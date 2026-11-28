@@ -35,9 +35,10 @@ const absentSecrets = value => {
 };
 
 test('one immutable saved slot and wire SQL digest bind this diagnostic', async () => {
+  assert.equal(PROFILE.runtimeSha, 'f85ee958cd086a55c63c4f9c2df4e1c407dea3d6');
   assert.equal(PROFILE.key, 'integrations/ajes/catalog-failure-pages/stats-list-1.json');
-  assert.equal(PROFILE.sqlSha256, '1880ccb86d834592edaf932d2f31fcd361fdf1ede96b397e18d33b33216310da');
-  assert.equal(PROFILE.sqlBytes, 3982); assert.equal(LIMIT.objects, 1);
+  assert.equal(PROFILE.sqlSha256, 'b8a19c352f8ec26350c42539eefe9bab27b5ae808e1024b0eba5340a4bf4e281');
+  assert.equal(PROFILE.sqlBytes, 2481); assert.equal(LIMIT.objects, 1);
   assert(Object.isFrozen(PROFILE)); assert(Object.isFrozen(LIMIT));
 });
 

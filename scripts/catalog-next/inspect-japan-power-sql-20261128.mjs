@@ -8,9 +8,9 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const MARKER = '.github/market-runs/japan-power-sql-20261128-readonly.json';
 export const OPERATION = 'inspect-japan-power-sql-20261128';
 export const WORKFLOW = 'jeep-jim/AvtoCena/.github/workflows/japan-power-sql-20261128-readonly.yml@refs/heads/main';
-export const PROFILE = Object.freeze({runtimeSha: 'deee0fefa0c50bab3397acb5232eca4eed47bbe1',
+export const PROFILE = Object.freeze({runtimeSha: 'f85ee958cd086a55c63c4f9c2df4e1c407dea3d6',
   key: 'integrations/ajes/catalog-failure-pages/stats-list-1.json',
-  sqlSha256: '1880ccb86d834592edaf932d2f31fcd361fdf1ede96b397e18d33b33216310da', sqlBytes: 3982,
+  sqlSha256: 'b8a19c352f8ec26350c42539eefe9bab27b5ae808e1024b0eba5340a4bf4e281', sqlBytes: 2481,
   table: 'stats', kind: 'list', page: 1, pageSize: 24, httpStatus: 500, outcome: 'http_500'});
 export const LIMIT = Object.freeze({objects: 1, objectBytes: 64 * 1024, sqlBytes: 16 * 1024,
   tokens: 8192, depth: 256, regexps: 128, regexpShapeBytes: 256,
