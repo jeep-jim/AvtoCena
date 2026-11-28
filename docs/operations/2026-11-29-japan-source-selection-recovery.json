@@ -1,8 +1,8 @@
 {
   "version": 1,
   "kind": "japan-source-selection-recovery-v1",
-  "checkedAt": "2026-11-28T19:38:04.449825+00:00",
-  "status": "selective_manual_id_candidate_ready_for_required_ci",
+  "checkedAt": "2026-11-28T20:15:53Z",
+  "status": "release46_needs_reconciliation_controller_read_revalidation_pending",
   "retainedAcceptedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
   "controllerBase": "5150b0c47ec4ad7110f899612b05276e6c2bc2cd",
   "runtimeBase": "deee0fefa0c50bab3397acb5232eca4eed47bbe1",
@@ -975,13 +975,141 @@
         "savedFailureSlotsMatchTheseEightRequests": false,
         "providerBlockOrHttpFailureNotEstablished": true
       }
+    },
+    {
+      "number": 46,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46182808446",
+      "jobId": 141095969459,
+      "controllerSha": "684708002daab764824223fa70c4cdb55c78798e",
+      "markerSha": "704feedf3d2e346beffd6f0490dec4e2f475282b",
+      "archiveBytes": 43204,
+      "archiveSha256": "ad8748bcd20576d7209b502611a84b2b218875364f1fa086e0eefb61c66a2e17",
+      "terminal": {
+        "version": 1,
+        "kind": "china-code-cycle-v1",
+        "market": "china",
+        "completed": false,
+        "published": false,
+        "status": "needs_reconciliation",
+        "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+        "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+        "sourceRequests": 0,
+        "generationRestores": 0,
+        "priceCalculations": 0,
+        "generationWrites": 0,
+        "encyclopediaWrites": 0,
+        "otherMarketWrites": 0,
+        "deletions": 0,
+        "acceptancePolicy": "japan-functional-observed-timing-v1",
+        "speedGateRequired": false,
+        "speedPassed": null,
+        "timingObserved": false,
+        "appImageCleanupBeforeReserve": {
+          "version": 1,
+          "kind": "china-terminal-app-image-cleanup-v1",
+          "completed": true,
+          "status": "already_absent",
+          "uncertain": false,
+          "imagesRemoved": 0,
+          "runtimeSha": "4077283be39bb1b1a9e74e7fb3e15fc96352c79a",
+          "imageId": "sha256:7875a6997eda8ce4fb8ba48648ebfd77b26a86f2a5e9c75b1e6d8814f69f2f95",
+          "witnessSha256": "00064fec4094d567ca1b80ff3c9f994bbf550bdb092a314c1e753c7b248b4024",
+          "diskFreeBytesBefore": 46783520768,
+          "diskFreeBytesAfter": 46783520768,
+          "measuredFreeBytesChange": 0,
+          "reason": "already_absent"
+        },
+        "retentionPreserved": true,
+        "errorCode": "china_state_storage_transport",
+        "finishedAt": "2026-11-28T20:02:54.525Z",
+        "stateStorageFailure": {
+          "version": 1,
+          "kind": "china-state-storage-failure-v1",
+          "method": "GET",
+          "target": "lease",
+          "part": "document",
+          "phase": "headers",
+          "attempts": 2,
+          "cause": "TIME_LIMIT"
+        },
+        "leaseReleased": true
+      },
+      "ci": {
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46182277315",
+        "controllerSha": "684708002daab764824223fa70c4cdb55c78798e",
+        "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+        "controllerPassed": 1933,
+        "nativePassed": 754,
+        "conclusion": "success",
+        "liveReleaseAccepted": false
+      },
+      "stageReturnRecorded": false,
+      "liveJapanProofAvailable": false,
+      "storageFailureOrigin": "unknown",
+      "backgroundHeartbeatAttributionProven": false,
+      "rollbackProven": false,
+      "publicHealthObservations": [
+        {
+          "checkedAt": "2026-11-28T19:55:14.387471+00:00",
+          "httpStatus": 200,
+          "body": {
+            "ok": true,
+            "service": "avtocena-web",
+            "catalogProjectionParts": "scoped-v1",
+            "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+            "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+          },
+          "releaseRunId": 46182808446,
+          "notAcceptanceProof": true
+        },
+        {
+          "checkedAt": "2026-11-28T19:58:06.492817+00:00",
+          "httpStatus": 200,
+          "body": {
+            "ok": true,
+            "service": "avtocena-web",
+            "catalogProjectionParts": "scoped-v1",
+            "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+            "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+          },
+          "releaseRunId": 46182808446,
+          "notAcceptanceProof": true
+        },
+        {
+          "checkedAt": "2026-11-28T19:59:55.811408+00:00",
+          "httpStatus": 200,
+          "body": {
+            "ok": true,
+            "service": "avtocena-web",
+            "catalogProjectionParts": "scoped-v1",
+            "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+            "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+          },
+          "releaseRunId": 46182808446,
+          "notAcceptanceProof": true
+        },
+        {
+          "checkedAt": "2026-11-28T20:01:49.611830+00:00",
+          "httpStatus": 200,
+          "body": {
+            "ok": true,
+            "service": "avtocena-web",
+            "catalogProjectionParts": "scoped-v1",
+            "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+            "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+          },
+          "releaseRunId": 46182808446,
+          "notAcceptanceProof": true
+        }
+      ]
     }
   ],
   "attribution": {
     "release41": "Ordinary petrol/power LIST request timeout; next read within cooldown used dated cache. No source-price proof was reached.",
     "release42": "HTTP500 on source K LIST1 surfaced as HTTP503 at power_api. Non-2xx body was not retained; the exact failing SQL expression and cause are not established.",
     "separateBrowserRestriction": "The later independent cloud-browser visitor_restricted observation is not assigned as the cause of either release.",
-    "release43": "The pre-copy browser binding failed; the exact oversized/header field cannot be recovered from the saved ZIP or job log. The screenshot shows zero crossover results but does not establish a completed acceptance gate. Saved source failures have no matching live report binding and are not treated as the proven cause."
+    "release43": "The pre-copy browser binding failed; the exact oversized/header field cannot be recovered from the saved ZIP or job log. The screenshot shows zero crossover results but does not establish a completed acceptance gate. Saved source failures have no matching live report binding and are not treated as the proven cause.",
+    "release46": "State storage GET lease/document timed out during headers after two attempts. No stage return or live Japan acceptance was recorded. The saved typed metadata does not distinguish a background heartbeat read from a foreground read. A confirmed rollback and supplier SQL result are not established by this release."
   },
   "changes": [
     "Preserve optional power bounds, applicable editorial make/model/power/body values and normalized supplier identities under final local admission.",
@@ -997,7 +1125,10 @@
     "Compatibility of the changed SQL with AJ before live acceptance",
     "Exact admitted market total",
     "Global delivered-RUB price order",
-    "A new authorization requirement from the supplier"
+    "A new authorization requirement from the supplier",
+    "A confirmed rollback of release46",
+    "Background heartbeat attribution for the release46 storage failure",
+    "Publication or verification of the pending controller read-revalidation change"
   ],
   "candidate": {
     "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
@@ -1207,7 +1338,18 @@
     "branch": "fix/japan-selection-recovery-20261128",
     "publishedToBranch": true,
     "installed": false,
-    "controllerBranch": "fix/japan-recovery-controller-20261129"
+    "controllerBranch": "fix/japan-recovery-controller-20261129",
+    "frozen": true,
+    "ci": {
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46182277315",
+      "controllerSha": "684708002daab764824223fa70c4cdb55c78798e",
+      "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+      "controllerPassed": 1933,
+      "nativePassed": 754,
+      "conclusion": "success",
+      "liveReleaseAccepted": false
+    },
+    "liveAcceptanceStatus": "not_reached_in_release46"
   },
   "localChecks": {
     "selectiveManualIds": {
@@ -1328,11 +1470,16 @@
     "deletions": 0
   },
   "latestPublicHealth": {
-    "checkedAt": "2026-11-28T19:23:54.073527+00:00",
+    "checkedAt": "2026-11-28T20:01:49.611830+00:00",
     "httpStatus": 200,
     "ok": true,
     "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
-    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "releaseRunId": 46182808446,
+    "notAcceptanceProof": true,
+    "beforeReleaseTerminal": true,
+    "stateReconciliationProof": false,
+    "authority": "public_health_observation_only"
   },
   "previousCombinedCandidateChecks": {
     "runtimeSha": "07c652aff1c707ac4f33181777e31a49c4022232",
@@ -1451,7 +1598,18 @@
     "unresolvedStateStopsBeforeNewStage": true,
     "retainedRuntimeMustMatch": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
     "conditionalD322ProfileApplied": false,
-    "liveJapanAcceptanceStillRequired": true
+    "liveJapanAcceptanceStillRequired": true,
+    "frozenRuntimeRequiredCiPassed": true,
+    "controllerOnlyChangeRequiredCiPending": true,
+    "release46ReconciliationRequired": true,
+    "executionOrder": [
+      "required_ci",
+      "approved_marker",
+      "normal_code_cycle_reconciliation",
+      "stage",
+      "live_acceptance"
+    ],
+    "separatePreMarkerStateWorkflowRequired": false
   },
   "controllerMergedParents": [
     "04065c53935fd1975209718fc73ddfb469efcd55",
@@ -1529,5 +1687,85 @@
     "newNetworkRequestsOrRetries": 0,
     "dailyChinaUsesAcceptedRuntimeAndImage": true,
     "additionalDailyRolloutRequired": false
-  }
+  },
+  "latestRelease": {
+    "number": 46,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46182808446",
+    "controllerSha": "684708002daab764824223fa70c4cdb55c78798e",
+    "markerSha": "704feedf3d2e346beffd6f0490dec4e2f475282b",
+    "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+    "status": "needs_reconciliation",
+    "finishedAt": "2026-11-28T20:02:54.525Z",
+    "completed": false,
+    "published": false,
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "liveJapanProofAvailable": false,
+    "storageFailureOrigin": "unknown"
+  },
+  "pendingControllerReadRevalidation": {
+    "status": "prepared_locally_verified_not_published",
+    "scope": "controller_only",
+    "runtimeShaUnchanged": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+    "eligibleUncertainty": "typed_transient_failure_during_initial_read_of_background_lease_check",
+    "continuationRequiresFreshAuthorityRevalidation": true,
+    "sameLeaseIdentityAndUnexpiredAuthorityRequired": true,
+    "failClosed": [
+      "foreground_failure",
+      "unknown_failure",
+      "write_failure",
+      "changed_state",
+      "expired_lease"
+    ],
+    "singleFlightBackgroundHeartbeat": true,
+    "publicationAndFunctionalGatesPreserved": true,
+    "attributedAsCauseOfRelease46": false,
+    "release46FailureOrigin": "unknown",
+    "reproducibleControllerPathSeparateFromRelease46Attribution": true,
+    "verificationAndPublicationPending": true,
+    "heartbeatPatchStateStorageTransportUnchanged": true,
+    "heartbeatPatchTransportTimeoutsAndRetriesUnchanged": true,
+    "localValidation": {
+      "focusedPassed": 28,
+      "wholeControllerFilePassed": 56,
+      "preIntegrationMandatoryPackPassed": 1960,
+      "failed": 0,
+      "skipped": 0,
+      "independentReview": "no_blockers",
+      "combinedStateAndControllerPassed": 87
+    },
+    "combinedExternalController": {
+      "sha": "b1fbab05ad9d7cde6ed604149c71534c154a5cc5",
+      "report": "2026-11-29-japan-release46-lease-recovery.json",
+      "preservedWithoutEdits": [
+        "scripts/catalog-next/china-state.mjs",
+        "tests/catalog-next-china-state.test.mjs",
+        "docs/operations/2026-11-29-japan-release46-lease-recovery.json"
+      ],
+      "leaseDocumentGetAttempts": 3,
+      "leaseDocumentAttemptTimeoutMs": 15000,
+      "aggregateBudgetMs": 45000,
+      "optInRequired": true,
+      "otherGetAndAclPoliciesChanged": false,
+      "putRetried": false,
+      "leaseTtlChanged": false,
+      "compatibilityReview": "no_blockers",
+      "combinedMandatoryPack": {
+        "passed": 1965,
+        "failed": 0,
+        "skipped": 0,
+        "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs"
+      },
+      "runtimeChanged": false
+    }
+  },
+  "previousPublicHealthObservations": [
+    {
+      "checkedAt": "2026-11-28T19:23:54.073527+00:00",
+      "httpStatus": 200,
+      "ok": true,
+      "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    }
+  ]
 }

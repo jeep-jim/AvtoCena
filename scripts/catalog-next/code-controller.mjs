@@ -13,6 +13,26 @@ const ordered = value => Array.isArray(value) ? value.map(ordered) : value && ty
 const equal = (a, b) => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
 const defaultHeartbeat = (fn, interval) => { const timer = setInterval(fn, interval); timer.unref?.(); return () => clearInterval(timer); };
 
+function storageFailureEvidence(error) {
+  try {
+    const descriptor = Object.getOwnPropertyDescriptor(error, 'stateStorageFailure');
+    if (!descriptor || !Object.hasOwn(descriptor, 'value')) return null;
+    return checkedChinaStateStorageFailure(descriptor.value);
+  } catch { return null; }
+}
+
+function transientHeartbeatReadFailure(error) {
+  try {
+    const failure = storageFailureEvidence(error);
+    if (!failure) return null;
+    const message = Object.getOwnPropertyDescriptor(error, 'message')?.value;
+    return failure.method === 'GET' && failure.target === 'lease' && failure.part === 'document'
+      && failure.cause !== 'UNKNOWN'
+      && message === (failure.phase === 'headers' ? 'china_state_storage_transport' : 'china_state_storage_response_incomplete')
+      ? failure : null;
+  } catch { return null; }
+}
+
 /** Explicit app-only transition. There is no supplier client, prepare callback,
  * generation restore, price calculation, source write or private-generation
  * deletion capability. A proved obsolete host deployment must be retired before
@@ -45,7 +65,8 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
   const observedJapanTiming = japanObservedTimingRequired(plan);
   if (observedJapanTiming) Object.assign(report, {acceptancePolicy: JAPAN_OBSERVED_TIMING_POLICY,
     speedGateRequired: false, speedPassed: null, timingObserved: false});
-  let lease, expected, staged, stopHeartbeat, authorityFailure, candidate, closed = false, closeConfirmed = false, queue = Promise.resolve();
+  let lease, expected, staged, stopHeartbeat, authorityFailure, candidate, closed = false, closeConfirmed = false,
+    heartbeatPending = false, queue = Promise.resolve();
   const at = () => {
     const value = now();
     need(typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/.test(value)
@@ -55,15 +76,26 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
   const readPair = async () => {
     const [accepted, intent] = await Promise.all([state.read('accepted'), state.read('intent')]); return {accepted, intent};
   };
-  async function verifyLease() {
+  async function verifyLease({background = false} = {}) {
     if (authorityFailure) throw authorityFailure;
-    const current = await state.read('lease'), clock = Date.parse(at());
+    let current;
+    try { current = await state.read('lease'); }
+    catch (error) {
+      const failure = background ? transientHeartbeatReadFailure(error) : null;
+      if (!failure) throw error;
+      // A missing background observation grants no authority. Every foreground
+      // guard must still freshly verify the exact lease and publication state.
+      report.heartbeatReadUncertainty = {observations: Math.min(Number.MAX_SAFE_INTEGER,
+        (report.heartbeatReadUncertainty?.observations ?? 0) + 1), lastFailure: failure};
+      return;
+    }
+    const clock = Date.parse(at());
     need(lease && sameObservation(current, lease) && current.value.status === 'held'
       && Date.parse(current.value.expiresAt) > clock, 'lease_lost');
     if (Date.parse(lease.value.expiresAt) - clock <= leaseMs / 2)
       lease = await state.renewLease({lease, expiresAt: new Date(clock + leaseMs).toISOString()});
   }
-  const assertLeaseOnly = () => serial(verifyLease);
+  const assertLeaseOnly = () => serial(() => verifyLease());
   const assertAuthority = () => serial(async () => {
     await verifyLease();
     if (expected) {
@@ -166,11 +198,17 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     if (previousLease.value?.status === 'held' && Date.parse(previousLease.value.expiresAt) > clock)
       return complete('lease_busy', false);
     lease = await state.acquireLease({previous: previousLease, owner, nonce, expiresAt: new Date(clock + leaseMs).toISOString()});
-    stopHeartbeat = scheduleHeartbeat(() => { void assertLeaseOnly().catch(error => {
-      if (authorityFailure) return;
-      authorityFailure = Error(safeCode(error));
-      try { authorityFailure.stateStorageFailure = checkedChinaStateStorageFailure(error?.stateStorageFailure); } catch {}
-    }); }, heartbeatMs);
+    stopHeartbeat = scheduleHeartbeat(() => {
+      // Coalesce before enqueueing: a bounded read can outlast one timer tick.
+      if (heartbeatPending || authorityFailure) return;
+      heartbeatPending = true;
+      void serial(() => verifyLease({background: true})).catch(error => {
+        if (authorityFailure) return;
+        authorityFailure = Error(safeCode(error));
+        const failure = storageFailureEvidence(error);
+        if (failure) authorityFailure.stateStorageFailure = failure;
+      }).finally(() => { heartbeatPending = false; });
+    }, heartbeatMs);
     need(typeof stopHeartbeat === 'function', 'heartbeat');
     const recovered = await reconcile();
     need(recovered.kind !== 'unresolved', 'pending_host_outcome');
@@ -244,7 +282,8 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
       } catch { report.status = 'needs_reconciliation'; }
     } else report.status = lease ? 'needs_reconciliation' : 'failed';
     Object.assign(report, {errorCode: originalFailure, finishedAt: at()});
-    try { report.stateStorageFailure = checkedChinaStateStorageFailure(error?.stateStorageFailure); } catch {}
+    const storageFailure = storageFailureEvidence(error);
+    if (storageFailure) report.stateStorageFailure = storageFailure;
     try { if (error?.serverSpeed !== undefined) report.serverSpeedFailure = checkedServerSpeedReport(error.serverSpeed); } catch {}
     try { if (error?.homePhaseTiming !== undefined)
       report.homePhaseTiming = checkedHomePhaseTimingReport(error.homePhaseTiming, {runtimeSha: plan.runtimeSha, nonce}); } catch {}
