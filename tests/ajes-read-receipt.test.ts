@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createAjesClient,AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
-import {ajesQuery} from '../apps/web/lib/catalog/ajes-query';
+import {ajesQuery,AjesInputError,AjesFilterUnavailable,AjesCursorRefreshRequired} from '../apps/web/lib/catalog/ajes-query';
 import {ajesErrorResponse} from '../apps/web/lib/catalog/ajes-error-response';
-import {publicAjesReadReceipt} from '../apps/web/lib/catalog/ajes-read-receipt';
+import {publicAjesReadReceipt,noteAjesCatalogFailure,ajesCatalogFailureEvidence,startAjesReadTrace,finishAjesReadReceipt} from '../apps/web/lib/catalog/ajes-read-receipt';
+import {CollectionDisabledError} from '../apps/web/lib/catalog/collection-controls';
 import {sanitizeAjesResponseValidation,saveAjesRequestFailure,type AjesRequestDiagnostic} from '../apps/web/lib/catalog/ajes-request-diagnostic';
 
 const row={ID:'receipt1',MARKA_NAME:'TOYOTA',MODEL_NAME:'AQUA',YEAR:'2021',AUCTION_TYPE:'2',STATUS:'Sold',FINISH:'100000',PW:'74',KPP:'AT',TIME:'P',RATE:'5'};
@@ -52,6 +53,110 @@ test('real IP and owner restrictions remain enforced before supplier access',asy
  await assert.rejects(client.read(query,''),error=>error instanceof AjesUnavailable&&error.reason==='client_ip_missing');assert.equal(calls,0);
  const disabled=createAjesClient({...base,assertEnabled:async()=>{throw denied;},fetcher:async()=>{calls++;return Response.json([row]);}});
  await assert.rejects(disabled.read(query,'203.0.113.1'),error=>error===denied);assert.equal(calls,0);
+});
+
+test('catalog failure notes distinguish setup from post-source errors without changing frozen errors or fabricating reads',async()=>{
+ let calls=0;
+ const setupError=Object.freeze(Error('object_storage_GET_unreachable:private-password:path=private body'));
+ const blocked=createAjesClient({...base,password:async()=>{throw setupError;},fetcher:async()=>{calls++;return Response.json([row]);}});
+ let caught:unknown;try{await blocked.read(query,'203.0.113.1');}catch(error){caught=noteAjesCatalogFailure(error,'settings');}
+ assert.equal(caught,setupError);assert.equal(calls,0);
+ assert.equal(noteAjesCatalogFailure(caught,'query'),setupError);
+ const before=ajesErrorResponse(caught);
+ assert.equal(before.status,503);assert.equal(before.body.reason,'operation_failed');
+ assert.deepEqual(before.body.catalogFailureDiagnostic,{version:1,kind:'japan-catalog-failure-v1',stage:'settings',code:'storage_unavailable'});
+ assert.deepEqual(before.body.sourceReceipts,[]);assert.equal(before.body.sourceReceiptsLimited,false);safe(before);
+
+ const client=createAjesClient({...base,fetcher:async()=>{calls++;return Response.json([row]);}});
+ const source=await client.read(query,'203.0.113.1');
+ const error=Object.freeze(new TypeError('private body private-password')),keys=Reflect.ownKeys(error);
+ assert.equal(noteAjesCatalogFailure(error,'rate_conversion',[source.sourceReceipt]),error);
+ assert.equal(noteAjesCatalogFailure(error,'pricing',[source.sourceReceipt]),error);
+ const after=ajesErrorResponse(error);
+ assert.equal(after.status,503);assert.equal(after.body.reason,'operation_failed');assert.equal(calls,1);
+ assert.deepEqual(after.body.catalogFailureDiagnostic,{version:1,kind:'japan-catalog-failure-v1',stage:'rate_conversion',code:'type_error'});
+ assert.deepEqual(after.body.sourceReceipts,[source.sourceReceipt]);assert.equal(after.body.sourceReceiptsLimited,false);
+ assert.equal(after.body.sourceReceipts![0].outcome,'fresh','a downstream failure cannot rewrite a successful source observation');
+ assert.equal(after.body.sourceReceipt,undefined);assert.deepEqual(Reflect.ownKeys(error),keys);safe(after);
+ const snapshot=ajesCatalogFailureEvidence(error)!;snapshot.diagnostic.stage='query';snapshot.sourceReceipts[0].queryHash='f'.repeat(64);
+ assert.deepEqual(ajesCatalogFailureEvidence(error)!.sourceReceipts,[source.sourceReceipt]);
+ assert.equal(ajesCatalogFailureEvidence(error)!.diagnostic.stage,'rate_conversion');
+});
+
+test('catalog failure notes retain the typed failed receipt and earlier successful page without changing status or reasons',async()=>{
+ let calls=0;const client=createAjesClient({...base,fetcher:async()=>++calls===1?Response.json([row]):new Response('private body',{status:500})});
+ const first=await client.read({...query,page:1},'203.0.113.1');
+ let caught:unknown;try{await client.read({...query,page:2},'203.0.113.1');}catch(error){caught=error;}
+ assert(caught instanceof AjesUnavailable);const original=publicAjesReadReceipt((caught as any).sourceReceipt)!;
+ Object.freeze(caught);noteAjesCatalogFailure(caught,'source_read');noteAjesCatalogFailure(caught,'pagination',[first.sourceReceipt,original]);
+ const failure=ajesErrorResponse(caught);assert.equal(failure.status,503);assert.equal(failure.body.reason,'http_500');
+ assert.deepEqual(failure.body.sourceReceipt,original);assert.equal(failure.body.sourceReceipts!.length,2);
+ assert.deepEqual(failure.body.sourceReceipts!.map(receipt=>receipt.requestId),[first.sourceReceipt.requestId,original.requestId]);
+ assert.equal(failure.body.catalogFailureDiagnostic!.stage,'source_read');assert.equal(failure.body.sourceReceiptsLimited,false);safe(failure);
+ for(const [error,status,reason]of [[new AjesInputError(),400,undefined],[new AjesFilterUnavailable(),400,undefined],
+  [new AjesCursorRefreshRequired(),409,undefined],[new CollectionDisabledError('ajes_japan_feed'),503,'source_disabled']] as const){
+  const before=ajesErrorResponse(error);assert.equal(noteAjesCatalogFailure(error,'query'),error);const after=ajesErrorResponse(error);
+  assert.equal(after.status,status);assert.equal(after.body.error,before.body.error);assert.equal(after.body.reason,reason);safe(after);
+ }
+});
+
+test('catalog diagnostic codes are closed and primitive or unnoted errors disclose no arbitrary text',()=>{
+ const cases:Array<[unknown,string]>=[
+  [new SyntaxError('private body'),'invalid_json'],[new RangeError('private body'),'range_error'],
+  [Error('encyclopedia_calculation_index_invalid'),'calculation_index_invalid'],[Error('invalid_collection_controls'),'controls_invalid'],
+  [Error('ajes_configuration_unavailable'),'settings_unavailable'],[Error('object_storage_not_configured'),'storage_configuration'],
+  [Error('object_storage_GET_unreachable:object_storage_read_deadline:path=private body'),'storage_timeout'],
+  [Error('object_storage_response_timeout'),'storage_timeout'],[Error('object_storage_GET_403:private body'),'storage_unavailable'],
+  [Error('ajes_currency_unavailable'),'rate_unavailable'],[Object.assign(Error('private body'),{code:'EIO'}),'local_read_failed'],
+  [Object.assign(Error('private body'),{name:'AbortError'}),'abort'],[Object.assign(Error('private body'),{code:'ETIMEDOUT'}),'timeout'],
+  [Error('private body'),'unclassified'],[Object.assign(Error('private body'),{cause:{code:'ETIMEDOUT'}}),'unclassified'],
+  ['private-password','unclassified'],[null,'unclassified'],[17,'unclassified'],
+ ];
+ for(const [error,code]of cases){const noted=noteAjesCatalogFailure(error,'editorial'),evidence=ajesCatalogFailureEvidence(noted)!;
+  assert.equal(evidence.diagnostic.code,code);assert.deepEqual(Object.keys(evidence.diagnostic),['version','kind','stage','code']);safe(evidence);
+  if(error&&typeof error==='object')assert.equal(noted,error);else assert.equal((noted as Error).message,'ajes_catalog_operation_failed');
+ }
+ const forged=Object.assign(Error('private body'),{catalogFailureDiagnostic:{version:1,kind:'japan-catalog-failure-v1',stage:'settings',code:'type_error'}});
+ assert.equal(ajesCatalogFailureEvidence(forged),undefined);assert.equal(ajesErrorResponse(forged).body.catalogFailureDiagnostic,undefined);
+ assert.equal(ajesCatalogFailureEvidence(noteAjesCatalogFailure(forged,'private body' as any)),undefined);
+});
+
+const catalogReceipt=(index:number)=>finishAjesReadReceipt({...startAjesReadTrace(),
+ query:{queryHash:queryHash,table:'stats',kind:'list',page:index+1,pageSize:24},
+ startedAt:new Date(Date.parse('2026-11-28T01:00:00Z')+index*1000).toISOString()},
+ {stale:false,partial:false,observedAt:'2026-11-28T00:59:00Z'})!;
+
+test('catalog notes bound and deduplicate receipts while preserving a typed failure even after truncation',()=>{
+ const receipts=Array.from({length:10},(_,index)=>catalogReceipt(index)),error=Error('private body');
+ noteAjesCatalogFailure(error,'pricing',receipts);const first=ajesCatalogFailureEvidence(error)!;
+ assert.equal(first.sourceReceipts.length,8);assert.equal(first.sourceReceiptsLimited,true);
+ assert.deepEqual(first.sourceReceipts.map(receipt=>receipt.requestId),[...receipts.slice(0,7),receipts[9]].map(receipt=>receipt.requestId));
+ noteAjesCatalogFailure(error,'projection',[receipts[0],receipts[9]]);assert.deepEqual(ajesCatalogFailureEvidence(error),first);
+ const failed=Object.assign(new AjesUnavailable('http_500'),{sourceReceipt:{...receipts[8],outcome:'unavailable',reason:'http_500'}});
+ noteAjesCatalogFailure(failed,'source_read',receipts);const result=ajesErrorResponse(failed);
+ assert.equal(result.body.sourceReceipts!.length,8);assert.equal(result.body.sourceReceiptsLimited,true);
+ assert(result.body.sourceReceipts!.some(receipt=>receipt.requestId===receipts[8].requestId));
+ assert.deepEqual(result.body.sourceReceipt,(failed as any).sourceReceipt);safe(result);
+ const conflicting=Object.assign(new AjesUnavailable('http_500'),{sourceReceipt:{...receipts[0],outcome:'unavailable',reason:'http_500'}});
+ noteAjesCatalogFailure(conflicting,'source_read',[receipts[0]]);const conflict=ajesErrorResponse(conflicting);
+ assert.deepEqual(conflict.body.sourceReceipts,[conflict.body.sourceReceipt]);assert.equal(conflict.body.sourceReceiptsLimited,true);
+});
+
+test('catalog notes and receipt projection never invoke getters, toJSON or inherited private fields',()=>{
+ let invoked=0;const fail=()=>{invoked++;throw Error('private-password');};
+ const error=Error('private body');for(const key of ['message','code','name','cause','sourceReceipt','toJSON'])Object.defineProperty(error,key,{get:fail});
+ assert.equal(noteAjesCatalogFailure(error,'editorial'),error);const evidence=ajesCatalogFailureEvidence(error)!;
+ assert.equal(evidence.diagnostic.code,'unclassified');assert.deepEqual(evidence.sourceReceipts,[]);safe(ajesErrorResponse(error));
+ const inherited=Object.create({message:'encyclopedia_calculation_index_invalid',code:'EIO',toJSON:fail});
+ noteAjesCatalogFailure(inherited,'calculation_index');assert.equal(ajesCatalogFailureEvidence(inherited)!.diagnostic.code,'unclassified');
+ const receipt=catalogReceipt(0);
+ for(const input of [Object.create(receipt),Object.assign(Object.create({toJSON:fail}),receipt),
+  {...receipt,get queryHash(){return fail();}},{...receipt,get reason(){return fail();}},
+  {...receipt,requestId:{toString:fail}},new Proxy(receipt,{getOwnPropertyDescriptor:fail})])assert.equal(publicAjesReadReceipt(input),undefined);
+ const bad=Error('private body'),input=[receipt];Object.defineProperty(input,'1',{get:fail});
+ noteAjesCatalogFailure(bad,'projection',input);assert.equal(ajesCatalogFailureEvidence(bad)!.sourceReceiptsLimited,true);
+ assert.deepEqual(ajesCatalogFailureEvidence(bad)!.sourceReceipts,[receipt]);
+ assert.equal(invoked,1,'only the explicitly supplied Proxy reflection trap may run; accessors and serializers are never called');
 });
 
 test('private invalid-response diagnostics distinguish JSON, row overflow and nested empty-page COUNT without changing recovery',async()=>{

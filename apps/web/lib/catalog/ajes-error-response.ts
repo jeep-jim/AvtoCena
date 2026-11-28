@@ -1,12 +1,22 @@
 import {AjesUnavailable} from './ajes-client';
 import {AjesFilterUnavailable,AjesInputError,AjesCursorRefreshRequired} from './ajes-query';
 import {CollectionDisabledError} from './collection-controls';
-import {ajesPublicFailureReason,publicAjesReadReceipt} from './ajes-read-receipt';
+import {ajesPublicFailureReason,publicAjesReadReceipt,ajesCatalogFailureEvidence} from './ajes-read-receipt';
+const instance=(error:unknown,type:Function)=>{try{return error instanceof type;}catch{return false;}};
+const ownData=(error:unknown,key:string):unknown=>{
+ try{if(!error||(typeof error!=='object'&&typeof error!=='function'))return undefined;
+  const descriptor=Object.getOwnPropertyDescriptor(error,key);return descriptor&&Object.hasOwn(descriptor,'value')?descriptor.value:undefined;}catch{return undefined;}
+};
 /** Fixed public codes only; never echo provider messages, credentials, SQL or IPs. */
 export function ajesErrorResponse(error:unknown){
- if(error instanceof AjesCursorRefreshRequired)return {status:409,body:{ok:false,error:'japan_cursor_refresh_required'}};
- const invalid=error instanceof AjesInputError||error instanceof AjesFilterUnavailable;
- const reason=error instanceof CollectionDisabledError?'source_disabled':error instanceof AjesUnavailable?ajesPublicFailureReason(error.reason):'operation_failed';
- const sourceReceipt=error instanceof AjesUnavailable?publicAjesReadReceipt((error as any).sourceReceipt):undefined;
- return {status:invalid?400:503,body:{ok:false,error:error instanceof AjesFilterUnavailable?'japan_filters_unavailable':invalid?'invalid_japan_query':'japan_search_unavailable',...(!invalid?{reason}:{}),...(sourceReceipt?{sourceReceipt}:{})}};
+ const unavailable=instance(error,AjesUnavailable),filter=instance(error,AjesFilterUnavailable);
+ const sourceReceipt=unavailable?publicAjesReadReceipt(ownData(error,'sourceReceipt')):undefined;
+ const evidence=ajesCatalogFailureEvidence(error);
+ const extra=evidence?{catalogFailureDiagnostic:evidence.diagnostic,sourceReceipts:evidence.sourceReceipts,
+  sourceReceiptsLimited:evidence.sourceReceiptsLimited}:sourceReceipt?{sourceReceipts:[sourceReceipt],sourceReceiptsLimited:false}:{};
+ if(instance(error,AjesCursorRefreshRequired))return {status:409,body:{ok:false,error:'japan_cursor_refresh_required',...extra}};
+ const invalid=instance(error,AjesInputError)||filter;
+ const reason=instance(error,CollectionDisabledError)?'source_disabled':unavailable?ajesPublicFailureReason(ownData(error,'reason')):'operation_failed';
+ return {status:invalid?400:503,body:{ok:false,error:filter?'japan_filters_unavailable':invalid?'invalid_japan_query':'japan_search_unavailable',
+  ...(!invalid?{reason}:{}),...(sourceReceipt?{sourceReceipt}:{}),...extra}};
 }

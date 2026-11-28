@@ -3,6 +3,9 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
+import {ajesQuery,ajesCatalogQuery,AjesInputError,AjesCursorRefreshRequired} from '../apps/web/lib/catalog/ajes-query';
+import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
 const require=createRequire(import.meta.url);
 test('ready cards do not wait for optional brand/model directories; exact selected controls survive',async t=>{
  t.mock.method(Date,'now',()=>Date.parse('2026-11-28T00:15:00Z'));
@@ -90,4 +93,107 @@ test('ready cards do not wait for optional brand/model directories; exact select
   assert.equal(scanning.find(n=>n.props?.resultScope)?.props.resultError,undefined,'fresh scan continuation is not mislabelled as a source failure');
   assert.equal(scanning.find(n=>n.type?.name==='CatalogLoadMore')?.props.initialHasMore,true);
  }finally{delete (globalThis as any).__ajesTest;}
+});
+
+/** Actual catalogue, public snapshot/read, pagination, failure annotation and
+ * response projection. Only dependency I/O and card calculations are controlled. */
+async function failureStageFixture(){
+ const state={failAt:'',failOnRead:1,error:Error('private-config 203.0.113.19 select secret'),
+  editorialReads:0,indexReads:0,sourceReads:0,rateReads:0,pricingReads:0,selectionReads:0,
+  fullFirstPage:false,changeRevisionAt:0,receipts:[] as any[],nullRate:false,
+  ajesQuery,ajesCatalogQuery,AjesInputError,AjesCursorRefreshRequired,AjesUnavailable,
+  read:async(query:any)=>{
+   state.sourceReads++;
+   const observedAt=new Date().toISOString();
+   const sourceReceipt={version:1,requestId:'00000000-0000-4000-8000-'+String(state.sourceReads).padStart(12,'0'),
+    queryHash:createHash('sha256').update(ajesQuery(query).sql).digest('hex'),table:'stats',kind:'list',page:query.page||1,pageSize:24,
+    startedAt:observedAt,finishedAt:observedAt,stage:'storage',supplierAttempted:false,outcome:'fresh',observedAt};
+   state.receipts.push(sourceReceipt);
+   if(state.failAt==='source_read'&&state.sourceReads===state.failOnRead)throw state.error;
+   return {items:[{id:'ajes-stats-fixture-'+state.sourceReads,market:'japan',make:'TOYOTA',model:'AQUA',
+    finalPriceJpy:100000,sourcePrice:100000,currency:'JPY',powerHp:150,operational:{raw:{finalPriceJpy:100000}}}],
+    page:query.page||1,pageSize:24,received:state.fullFirstPage&&state.sourceReads===1?24:1,stale:false,partial:false,observedAt,sourceReceipt};
+  }};
+ (globalThis as any).__ajesFailureStage=state;
+ const stubs:Record<string,string>={
+  'server-only':'','next/headers':"export const headers=async()=>new Map([['x-real-ip','203.0.113.19']]);",
+  './ajes-census':'export const AJES_CENSUS_PREDICATE_VERSION="fixture";export const ajesSourceScopeSupportsExactCount=()=>true;export const ajesRequestedCountQuery=x=>x;export const ajesRequestedCountQueryHash=()=>"a".repeat(64);export const readAjesCensusCount=()=>{throw Error("unexpected census");};',
+  './ajes-count-pricing-context':'export const captureAjesCountPricingContext=async()=>{throw Error("unexpected budget pricing");};',
+  './ajes-query':'export const {ajesQuery,ajesCatalogQuery,AjesInputError,AjesCursorRefreshRequired}=globalThis.__ajesFailureStage;export class AjesFilterUnavailable extends Error{};',
+  './ajes-client':'export const {AjesUnavailable}=globalThis.__ajesFailureStage;export const readAjesModelDirectory=()=>{throw Error("unexpected models read");};export const readAjesMakeDirectory=()=>{throw Error("unexpected makes read");};',
+  './ajes-runtime':'const state=globalThis.__ajesFailureStage;export const ajesClient={read:query=>state.read(query)};',
+  './ajes-model-resolution':'const state=globalThis.__ajesFailureStage;export const resolveAjesQueryModels=async query=>{if(state.failAt==="query_resolution")throw state.error;return {query,modelDirectoryUnavailable:false};};',
+  './ajes-source-selection':'const state=globalThis.__ajesFailureStage;export const readAjesSourceSelection=async query=>{state.selectionReads++;if(state.failAt==="source_selection")throw state.error;return {query,selectionIncomplete:false,sourceScopeComplete:true};};',
+  './editorial':'const state=globalThis.__ajesFailureStage;export const readCatalogEditorial=async()=>{state.editorialReads++;if(state.failAt==="editorial")throw state.error;return {revision:state.changeRevisionAt&&state.editorialReads>=state.changeRevisionAt?"changed":"fixture",entries:{}};};export const withCatalogEditorialSnapshot=async(_index,work)=>work();export const matchingEditorial=()=>undefined;',
+  '../encyclopedia/calculation-index':'const state=globalThis.__ajesFailureStage;export const readCalculationIndex=()=>{state.indexReads++;if(state.failAt==="calculation_index")throw state.error;return null;};',
+  './rates':'const state=globalThis.__ajesFailureStage;export const convertToRub=async()=>{state.rateReads++;if(state.failAt==="rate_conversion")throw state.error;return state.nullRate?null:{currency:"JPY",sourcePrice:100000,effectiveRate:0.6,sourcePriceRub:60000};};',
+  './ajes-admission':'const state=globalThis.__ajesFailureStage;export const applyAjesLotAdmission=lot=>{if(state.failAt==="admission")throw state.error;return lot;};',
+  './live-business-pricing':'const state=globalThis.__ajesFailureStage;export const applyActiveBusinessPricingBatch=async rows=>{state.pricingReads++;if(state.failAt==="pricing"&&state.sourceReads===state.failOnRead)throw state.error;return rows;};',
+  './japan-preview-parameters':'export const japanPreviewParameters=()=>({powerHp:150});',
+  '../encyclopedia/calculation-evidence':'export const hasEncyclopediaCalculationEvidence=()=>false;',
+  './storage':'const state=globalThis.__ajesFailureStage;export const publicOffer=offer=>{if(state.failAt==="projection")throw state.error;return offer;};',
+  './collection-controls':'export const assertCollectionEnabled=async()=>{};export class CollectionDisabledError extends Error{};',
+ };
+ const built=await build({stdin:{contents:`
+  export {readAjesCatalogPage as read} from './apps/web/lib/catalog/ajes-catalog';
+  export {readAjesPublic as readPublic} from './apps/web/lib/catalog/ajes-public';
+  export {ajesErrorResponse as format} from './apps/web/lib/catalog/ajes-error-response';
+ `,resolveDir:process.cwd(),loader:'ts'},bundle:true,platform:'node',format:'cjs',write:false,external:['react'],
+  define:{'process.env.AVTOCENA_RELEASE_SHA':'"'+ 'b'.repeat(40)+'"'},plugins:[{name:'catalog-failure-io',setup(b){
+   b.onResolve({filter:/.*/},args=>args.path in stubs?{path:args.path,namespace:'catalog-failure-io'}:undefined);
+   b.onLoad({filter:/.*/,namespace:'catalog-failure-io'},args=>({contents:stubs[args.path]}));
+  }}]});
+ const mod={exports:{} as any};
+ new Function('require','module','exports',built.outputFiles[0].text)((id:string)=>id==='react'?{cache:(fn:any)=>fn}:require(id),mod,mod.exports);
+ delete (globalThis as any).__ajesFailureStage;
+ return {state,...mod.exports,read:(params:any={market:'japan'})=>mod.exports.read(params,undefined,{includeCount:false})};
+}
+const safeStageResponse=(value:unknown)=>assert.doesNotMatch(JSON.stringify(value),/private-config|203\.0\.113\.19|select secret|"sql"|"stack"|"message"/);
+
+test('catalogue failures before source access keep the original error and the exact setup stage without extra reads',async t=>{
+ for(const stage of ['editorial','calculation_index','query_resolution','source_selection'])await t.test(stage,async()=>{
+  const f=await failureStageFixture();f.state.failAt=stage;
+  let caught:unknown;try{await f.read();}catch(error){caught=error;}
+  assert.equal(caught,f.state.error);assert.equal(f.state.sourceReads,0);
+  const result=f.format(caught);assert.equal(result.status,503);
+  assert.equal(result.body.catalogFailureDiagnostic?.stage,stage);
+  assert.equal(result.body.reason,'operation_failed');assert.deepEqual(result.body.sourceReceipts??[],[]);safeStageResponse(result);
+ });
+});
+
+test('post-source rate, admission, pricing and projection failures retain the successful read without another AJ attempt',async t=>{
+ for(const stage of ['rate_conversion','admission','pricing','projection'])await t.test(stage,async()=>{
+  const f=await failureStageFixture();f.state.failAt=stage;
+  let caught:unknown;try{await f.read();}catch(error){caught=error;}
+  assert.equal(caught,f.state.error);assert.equal(f.state.sourceReads,1);
+  const result=f.format(caught);assert.equal(result.status,503);assert.equal(result.body.catalogFailureDiagnostic?.stage,stage);
+  assert.deepEqual(result.body.sourceReceipts,f.state.receipts);assert.equal(result.body.sourceReceipts[0].outcome,'fresh');
+  assert.equal(result.body.sourceReceipts[0].supplierAttempted,false);safeStageResponse(result);
+ });
+});
+
+test('a later pricing failure preserves both actual page receipts and stops pagination immediately',async()=>{
+ const f=await failureStageFixture();f.state.fullFirstPage=true;f.state.failAt='pricing';f.state.failOnRead=2;
+ let caught:unknown;try{await f.read();}catch(error){caught=error;}
+ assert.equal(caught,f.state.error);assert.equal(f.state.sourceReads,2);assert.equal(f.state.pricingReads,2);
+ const result=f.format(caught);assert.equal(result.body.catalogFailureDiagnostic?.stage,'pricing');
+ assert.deepEqual(result.body.sourceReceipts,f.state.receipts);safeStageResponse(result);
+});
+
+test('evidence changes still return 409 and invalid queries 400 while their diagnostics remain nonauthoritative',async()=>{
+ const changed=await failureStageFixture();changed.state.changeRevisionAt=3;
+ let caught:unknown;try{await changed.read();}catch(error){caught=error;}
+ assert.ok(caught instanceof AjesCursorRefreshRequired);assert.equal(changed.state.sourceReads,1);
+ const response=changed.format(caught);assert.equal(response.status,409);assert.equal(response.body.error,'japan_cursor_refresh_required');
+ const invalid=await failureStageFixture();
+ await assert.rejects(invalid.read({market:'japan',page:'private-config'}),(error:unknown)=>{
+  assert.ok(error instanceof AjesInputError);const result=invalid.format(error);assert.equal(result.status,400);safeStageResponse(result);return true;
+ });
+ assert.equal(invalid.state.sourceReads,0);
+});
+
+test('successful plain reads keep their original result and do not add failure diagnostics or source calls',async()=>{
+ const f=await failureStageFixture(),result=await f.read();
+ assert.equal(f.state.sourceReads,1);assert.equal(result.items.length,1);assert.equal(result.partial,false);assert.equal(result.stale,false);
+ assert.deepEqual(result.sourceReceipts,f.state.receipts);assert.equal('catalogFailureDiagnostic' in result,false);
 });
