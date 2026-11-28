@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "kind": "japan-release46-lease-read-recovery-v1",
+  "checkpointDate": "2026-11-29",
+  "timezone": "Asia/Krasnoyarsk",
+  "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+  "runtimeTree": "f2fc9914d1d250456d773fb89393fd48f3304837",
+  "runtimeChanged": false,
+  "lastAcceptedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+  "ci87": {
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46182277315",
+    "controllerSha": "684708002daab764824223fa70c4cdb55c78798e",
+    "conclusion": "success",
+    "controllerPassed": 1933,
+    "nativePassed": 754,
+    "nativeFiles": 85,
+    "requiredBrowserFixturesPassed": true
+  },
+  "release46": {
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46182808446",
+    "markerSha": "704feedf3d2e346beffd6f0490dec4e2f475282b",
+    "conclusion": "failure",
+    "reportBytes": 1569,
+    "reportSha256": "06ada4e4f7c0bfd42f578e121529c95c9bf9be1efa22e029bdf4af0c1d7e5c85",
+    "artifactId": 15279360549,
+    "artifactZipSha256": "ad8748bcd20576d7209b502611a84b2b218875364f1fa086e0eefb61c66a2e17",
+    "report": {
+      "version": 1,
+      "kind": "china-code-cycle-v1",
+      "market": "china",
+      "completed": false,
+      "published": false,
+      "status": "needs_reconciliation",
+      "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+      "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "acceptancePolicy": "japan-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": false,
+      "appImageCleanupBeforeReserve": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "already_absent",
+        "uncertain": false,
+        "imagesRemoved": 0,
+        "runtimeSha": "4077283be39bb1b1a9e74e7fb3e15fc96352c79a",
+        "imageId": "sha256:7875a6997eda8ce4fb8ba48648ebfd77b26a86f2a5e9c75b1e6d8814f69f2f95",
+        "witnessSha256": "00064fec4094d567ca1b80ff3c9f994bbf550bdb092a314c1e753c7b248b4024",
+        "diskFreeBytesBefore": 46783520768,
+        "diskFreeBytesAfter": 46783520768,
+        "measuredFreeBytesChange": 0,
+        "reason": "already_absent"
+      },
+      "retentionPreserved": true,
+      "errorCode": "china_state_storage_transport",
+      "finishedAt": "2026-11-28T20:02:54.525Z",
+      "stateStorageFailure": {
+        "version": 1,
+        "kind": "china-state-storage-failure-v1",
+        "method": "GET",
+        "target": "lease",
+        "part": "document",
+        "phase": "headers",
+        "attempts": 2,
+        "cause": "TIME_LIMIT"
+      },
+      "leaseReleased": true
+    },
+    "liveJapanAcceptanceAvailable": false,
+    "staged92CleanupConfirmed": false,
+    "currentHostRuntimeConfirmedByThisReport": false
+  },
+  "change": {
+    "paths": [
+      "scripts/catalog-next/china-state.mjs",
+      "tests/catalog-next-china-state.test.mjs"
+    ],
+    "target": {
+      "method": "GET",
+      "target": "lease",
+      "part": "document",
+      "retryTransientReads": true
+    },
+    "maxAttemptsBefore": 2,
+    "maxAttemptsAfter": 3,
+    "attemptTimeoutMsBefore": 30000,
+    "attemptTimeoutMsAfter": 15000,
+    "aggregateBudgetMsBefore": 45000,
+    "aggregateBudgetMsAfter": 45000,
+    "retryDelayMs": 250,
+    "otherGetPoliciesChanged": false,
+    "putRetried": false,
+    "leaseTtlChanged": false,
+    "cachedAuthorityAllowed": false,
+    "authorityFailureCanBeCleared": false,
+    "freshEtagOwnershipAndExpiryChecksPreserved": true,
+    "casAndLostPutReadbackPreserved": true,
+    "httpAclSchemaFailuresRetried": false,
+    "tradeoff": "A lease-document request taking more than 15 seconds is aborted earlier; an additional fresh GET can run inside the same total budget. This does not guarantee recovery from actual storage unavailability."
+  },
+  "validation": {
+    "deterministicRegressionBeforeFix": "GET lease/document headers attempts=2 TIME_LIMIT",
+    "stateSuite": {
+      "passed": 31,
+      "failed": 0
+    },
+    "fullLocalPack": {
+      "passed": 1944,
+      "failed": 0,
+      "skipped": 0,
+      "includesAdditionalReadonlyMarkerTests": 6,
+      "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs tests/readonly-marker-invocation.test.mjs"
+    },
+    "frozenSpeedBaselinesPassed": true,
+    "independentReview": "no concrete blockers",
+    "thirdAttemptCases": [
+      "fresh unchanged lease succeeds",
+      "three timeouts exhaust exactly 45000ms",
+      "no retry after consumed aggregate deadline",
+      "ACL and accepted/intent document budgets remain unchanged",
+      "changed ownership rejected before a new PUT",
+      "expired lease rejected before a new PUT",
+      "attempts=3 evidence accepted only for GET lease/document"
+    ]
+  },
+  "nextStep": {
+    "requiredCiOnPublishedController": true,
+    "separateMarkerOnlyPublication": true,
+    "normalReconciliationBeforeStage": true,
+    "unresolvedStateMustStop": true,
+    "fullLiveJapanAcceptanceRequired": true,
+    "sourceProbesAdded": false,
+    "chinaGenerationOrPricingChanges": false
+  }
+}

@@ -1,6 +1,16 @@
 # Текущий шаг
 
-Checkpoint: **29.11.2026, Asia/Krasnoyarsk**. Последний принятый runtime — **5b1e513dc9af3735e3b757c6fe7da763aa92837e**, [выпуск №38](https://github.com/jeep-jim/AvtoCena/actions/runs/46137713595). [№45](https://github.com/jeep-jim/AvtoCena/actions/runs/46178613440) завершён автоматическим откатом в **02:23:05.809**, `recovered=true`, `retentionPreserved=true`, `leaseReleased=true`. Public health в 02:23:54.074 подтвердил HTTP 200 и 5b1. Новое исправление ещё не принято.
+Checkpoint: **29.11.2026, Asia/Krasnoyarsk**. Последний принятый runtime — **5b1e513dc9af3735e3b757c6fe7da763aa92837e**, [выпуск №38](https://github.com/jeep-jim/AvtoCena/actions/runs/46137713595). [№45](https://github.com/jeep-jim/AvtoCena/actions/runs/46178613440) подтверждённо откатился на него. Последующий [№46](https://github.com/jeep-jim/AvtoCena/actions/runs/46182808446) завершился в **03:02:54.525** со статусом `needs_reconciliation`: timeout чтения release lease до живой приёмки. Новая версия **92f3** ещё не принята; текущий host runtime и очистка её staged image отчётом46 не подтверждены.
+
+## Последняя остановка №46 и узкая поправка
+
+- [CI №87](https://github.com/jeep-jim/AvtoCena/actions/runs/46182277315) exact controller684708 прошёл: **1933/1933 controller**, **754/754 native**, все обязательные browser fixtures. Runtime92f3 остаётся прежним.
+- Сохранённый отчёт46: `GET / lease / document / headers`, **2 попытки**, `TIME_LIMIT`; `published=false`, `timingObserved=false`, `retentionPreserved=true`, `leaseReleased=true`. Это отказ транспорта состояния, не результат проверки нового SQL или интерфейса Японии. Фактическая длительность отдельных попыток не сохранена.
+- Только opted-in чтение lease document теперь получает до **3 попыток** по **15 секунд** в пределах прежних **45 секунд** суммарно. Остальные GET, ACL, PUT, срок lease, CAS и свежая проверка владельца/срока не меняются. Медленное чтение может быть прервано раньше; восстановление доступности хранилища не гарантируется.
+- Regression до изменения воспроизвёл точный typed timeout46; после — **31/31 state tests** и **1944/1944 полный локальный pack**, включая6 дополнительных readonly-marker tests, без fail/skip. Проверены третья успешная попытка, полный deadline, чужой/истёкший lease и запрет новой записи после потери authority. Независимый review не выявил блокеров.
+- Следующий обычный выпуск обязан сначала выполнить reconciliation и host preflight. `leaseReleased=true` не доказывает cleanup candidate92; sweep, принудительная смена состояния или повторный PUT не добавляются.
+
+[Доказательства №46 и поправки](../operations/2026-11-29-japan-release46-lease-recovery.json).
 
 ## Что установила живая приёмка №45
 
@@ -25,6 +35,6 @@ Checkpoint: **29.11.2026, Asia/Krasnoyarsk**. Последний приняты�
 - Китай сохраняет generation **gen_china_46077223993_1**, manifest **bdc53a25146a9a181c84c3b7fde2d3576ede0147b9e4cc70a4ad0788e1e022b7**, pricing64c633 и прежние формулы. Daily выбирает принятый runtime/image из состояния; после принятия кандидата дополнительный rollout для daily не нужен.
 - Счётчик **654060** из45 — свежая верхняя оценка исходных кандидатов на 19:18:44.129UTC, не точное число после локального отбора. FINISH JPY не объявляется глобальной доставленной ценой в рублях.
 - Предыдущие №41–43 подтверждённо откатились. №44 завершился `needs_reconciliation`/storage transport до завершения stage; этот статус не переименовывается в rollback. №45 прошёл штатное согласование состояния и завершил собственный подтверждённый откат.
-- Следующий шаг — обязательный CI точного92f3, затем отдельный marker-only выпуск и полная живая приёмка. Новое разрешение поставщика не требуется. Полный обход AJ, зеркало, подмена IP, изменения общей энциклопедии и ослабление gates не добавляются.
+- Следующий шаг — обязательный CI точного controller с поправкой чтения lease и прежним runtime92f3, затем отдельный marker-only выпуск, штатное reconciliation и полная живая приёмка. Новое разрешение поставщика не требуется. Полный обход AJ, зеркало, подмена IP, изменения общей энциклопедии и ослабление gates не добавляются.
 
 [Полные доказательства и история](../operations/2026-11-29-japan-source-selection-recovery.json). [Постоянные правила Японии](japan.md).
