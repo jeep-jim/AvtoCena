@@ -1,9 +1,9 @@
 {
   "version": 1,
   "kind": "japan-release50-catalog-failure-v1",
-  "checkpoint": "2026-11-29T06:09:15+07:00",
+  "checkpoint": "2026-11-29T06:20:54+07:00",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "release50_rolled_back_diagnostic_candidate_locally_verified",
+  "status": "release50_rolled_back_corrected_diagnostic_candidate_locally_verified",
   "sources": {
     "runId": 46196707385,
     "jobId": 141139434025,
@@ -331,19 +331,19 @@
   "nextChange": {
     "runtimeBase": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
     "purpose": "Retain closed catalog failure stage and code, and valid actual page receipts across post-source exceptions. No retry or data fallback is added.",
-    "status": "final_runtime_published_local_packs_passed_exact_ci_pending",
+    "status": "exact_400_409_restored_local_packs_passed_new_exact_ci_pending",
     "nativeTests": {
       "tests": 846,
       "pass": 846,
       "fail": 0,
       "skipped": 0,
       "files": 85,
-      "runtimeSha": "31cdeeb11b60940c41986184cad28a9bfbfe9013",
-      "runtimeTree": "05e602d7ccf61822f684ad68da25d74f9cad9827",
+      "runtimeSha": "e4afe87a8c6475370d7a6b12470cb68eabdab986",
+      "runtimeTree": "c3453c9c5d27e100fbebd46a99f1d521afe47a18",
       "compatibilityPatchApplied": false,
       "runtimeRestored": true
     },
-    "exactCi": "pending",
+    "exactCi": "pending_for_e4afe",
     "liveRelease": "pending",
     "controllerProjectionTests": {
       "pass": 49,
@@ -362,17 +362,17 @@
       "China generation/pricing/calculation",
       "lease/CAS/recovery"
     ],
-    "runtimeSha": "31cdeeb11b60940c41986184cad28a9bfbfe9013",
-    "runtimeTree": "05e602d7ccf61822f684ad68da25d74f9cad9827",
-    "runtimeDiffSha256": "7695570edd90962c335661e0b7a355e2ba386efb594e6d08a8ac4b37d6bf1135",
+    "runtimeSha": "e4afe87a8c6475370d7a6b12470cb68eabdab986",
+    "runtimeTree": "c3453c9c5d27e100fbebd46a99f1d521afe47a18",
+    "runtimeDiffSha256": "e755f1e31313b672dd85eaae95c4ec7859d4f7f49e3f2fd498ff6863febc77dc",
     "runtimePaths": 48,
-    "pricingToServingDiffSha256": "44c6fa8e78f08c8acf54b61eb2f4912358a0f63c8dd99b913ea69e7252ebe0a4",
+    "pricingToServingDiffSha256": "0a89a8452502843fe26220dc4df68b9b392d3195c675705ff733e05fe6d22810",
     "pricingPaths": 152,
     "runtimeBranch": "fix/japan-plain-startup-20261129",
     "focusedRuntimeTests": {
-      "pass": 60,
+      "pass": 24,
       "fail": 0,
-      "note": "36 cursor/progressive/continuation plus24 read-receipt/drive-budget on final correction; does not replace native85 pack."
+      "note": "exact corrected input/cursor envelope boundaries plus legacy URI-budget errors"
     },
     "controllerTests": {
       "tests": 1983,
@@ -389,7 +389,73 @@
       "requestAttributionRequires": "independent request identity or proven unique correspondence; timestamp/query-hash matches alone are insufficient for concurrent same-query requests",
       "acceptance": "existing HTTP200/ok:true prerequisite rejects every error response before freshness/receipt gates"
     },
-    "frozenBaselineHashesVerified": true
+    "frozenBaselineHashesVerified": true,
+    "firstExactCi": {
+      "runId": 46200275110,
+      "jobId": 141150680860,
+      "sourceSha": "024a0b362f45009807bc98984efe7d8d71268d4e",
+      "conclusion": "failure",
+      "runtimeSha": "31cdeeb11b60940c41986184cad28a9bfbfe9013",
+      "runtimeTree": "05e602d7ccf61822f684ad68da25d74f9cad9827",
+      "nativePass": 846,
+      "controllerPass": 1983,
+      "failedStep": 16,
+      "skippedStep": 17,
+      "failure": {
+        "step": 16,
+        "phase": "japan_evidence_epoch_reset",
+        "width": 390,
+        "errorClass": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "file": "tests/browser/ajes-pagination.mjs",
+        "line": 452,
+        "column": 9,
+        "assertion": "deepStrictEqual",
+        "expected": {
+          "ok": false,
+          "error": "japan_cursor_refresh_required"
+        },
+        "observedAdditionalFields": {
+          "catalogFailureDiagnostic": {
+            "version": 1,
+            "kind": "japan-catalog-failure-v1",
+            "stage": "query",
+            "code": "unclassified"
+          },
+          "sourceReceipts": [],
+          "sourceReceiptsLimited": false
+        },
+        "earlierAssertionsReached": {
+          "status409": true,
+          "existingCardsPreserved": true,
+          "sourcePagesRemainOneAndTwo": true
+        },
+        "laterRequiredStep17": "skipped"
+      },
+      "hostActivation": false,
+      "releaseMarkerPublished": false
+    },
+    "correction": {
+      "behavior": "Exact original400/409 envelopes return before diagnostic projection; only503 carries closed diagnostic evidence.",
+      "test": "Full deepEqual before/after annotation of frozen input/cursor errors with real successful receipt; existing browser assertions unchanged.",
+      "focusedTests": {
+        "pass": 24,
+        "fail": 0
+      },
+      "localBrowser": {
+        "bundlesBuilt": true,
+        "actualSsrCardBoundaryPassed": true,
+        "knownCards": 1,
+        "unknownCards": 1,
+        "jsonTransport": true,
+        "browserCasesRun": 0,
+        "blocker": "installed_browser_executable_missing",
+        "fullCiChromiumStillRequired": true
+      }
+    },
+    "webTypecheck": "pass",
+    "engineTypecheck": "pass_unchanged_engine",
+    "protectedPricingPathsUnchanged": true
   },
   "limitations": [
     "The cause of release50 plain503 is not established.",
