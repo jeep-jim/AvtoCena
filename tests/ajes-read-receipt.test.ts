@@ -93,10 +93,22 @@ test('catalog failure notes retain the typed failed receipt and earlier successf
  assert.deepEqual(failure.body.sourceReceipt,original);assert.equal(failure.body.sourceReceipts!.length,2);
  assert.deepEqual(failure.body.sourceReceipts!.map(receipt=>receipt.requestId),[first.sourceReceipt.requestId,original.requestId]);
  assert.equal(failure.body.catalogFailureDiagnostic!.stage,'source_read');assert.equal(failure.body.sourceReceiptsLimited,false);safe(failure);
- for(const [error,status,reason]of [[new AjesInputError(),400,undefined],[new AjesFilterUnavailable(),400,undefined],
-  [new AjesCursorRefreshRequired(),409,undefined],[new CollectionDisabledError('ajes_japan_feed'),503,'source_disabled']] as const){
-  const before=ajesErrorResponse(error);assert.equal(noteAjesCatalogFailure(error,'query'),error);const after=ajesErrorResponse(error);
-  assert.equal(after.status,status);assert.equal(after.body.error,before.body.error);assert.equal(after.body.reason,reason);safe(after);
+ for(const [error,expected]of [
+  [new AjesInputError(),{status:400,body:{ok:false,error:'invalid_japan_query'}}],
+  [new AjesFilterUnavailable(),{status:400,body:{ok:false,error:'japan_filters_unavailable'}}],
+  [new AjesCursorRefreshRequired(),{status:409,body:{ok:false,error:'japan_cursor_refresh_required'}}],
+  [new CollectionDisabledError('ajes_japan_feed'),{status:503,body:{ok:false,error:'japan_search_unavailable',reason:'source_disabled'}}],
+ ] as const){
+  assert.deepEqual(ajesErrorResponse(error),expected);Object.freeze(error);
+  assert.equal(noteAjesCatalogFailure(error,'query',[first.sourceReceipt]),error);
+  assert.deepEqual(ajesCatalogFailureEvidence(error)!.sourceReceipts,[first.sourceReceipt],
+   'the boundary test must contain a real note and successful read, not an unannotated error');
+  const after=ajesErrorResponse(error);
+  if(expected.status===503){
+   assert.equal(after.status,503);assert.equal(after.body.error,expected.body.error);assert.equal(after.body.reason,'source_disabled');
+   assert.equal(after.body.catalogFailureDiagnostic!.stage,'query');assert.deepEqual(after.body.sourceReceipts,[first.sourceReceipt]);
+  }else assert.deepEqual(after,expected,'400/409 cannot acquire diagnostic fields or receipts');
+  safe(after);
  }
 });
 
