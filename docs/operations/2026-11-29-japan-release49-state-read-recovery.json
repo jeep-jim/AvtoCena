@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "kind": "japan-release49-state-read-recovery-v1",
+  "checkpoint": "2026-11-29T05:18:09+07:00",
+  "timezone": "Asia/Krasnoyarsk",
+  "summary": "Release 49 failed before activation and live Japan acceptance while reading the private accepted state document. The retained runtime remains the last accepted version. A controller-only read recovery adjustment has passed local checks; its exact CI and next release are pending.",
+  "lastAccepted": {
+    "runtimeSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "releaseNumber": 38,
+    "runId": 46137713595,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46137713595"
+  },
+  "candidate": {
+    "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+    "runtimeTree": "63fe8ffcf1288b2393ef7ebfcb7a45ff54c935af",
+    "controllerSha": "659950d3b54df961227076962a62a8a7149bf8e7",
+    "markerSha": "7db3af3fff6ab3bd24e59395bad8b5aabb3b0bee",
+    "markerOnlyDiff": [
+      ".github/market-runs/catalog-next-china-photo-release.json"
+    ],
+    "runtimeFilesCount": 44,
+    "exactKnownScope": true,
+    "protectedPathsUnchanged": true,
+    "protectedPricingPathsUnchanged": true,
+    "runtimeDiffSha256": "b8753f650b3a58b3d1e320996e5276ddb9aa231d02441ff75cd35556329dc7a5",
+    "pricingToServingDiffSha256": "8226dfdb6384b4f24942ec074008b615d19c767449ad8d34bec160eccde6254b"
+  },
+  "ci": {
+    "runId": 46193785419,
+    "jobId": 141130277773,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46193785419",
+    "status": "completed",
+    "conclusion": "success",
+    "headSha": "659950d3b54df961227076962a62a8a7149bf8e7",
+    "event": "push",
+    "runAttempt": 1,
+    "controllerTests": {
+      "tests": 1967,
+      "pass": 1967,
+      "fail": 0,
+      "skipped": 0,
+      "observedAt": "2026-11-28T21:53:48.859Z"
+    },
+    "nativeTests": {
+      "tests": 828,
+      "pass": 828,
+      "fail": 0,
+      "skipped": 0,
+      "files": 85,
+      "observedAt": "2026-11-28T21:56:49.132Z",
+      "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+      "runtimeTree": "63fe8ffcf1288b2393ef7ebfcb7a45ff54c935af",
+      "runtimeRestored": true,
+      "compatibilityPatchApplied": false
+    },
+    "requiredSteps5Through17": "success",
+    "browserChecks": "offline exact-runtime fixtures; not live acceptance",
+    "appliesTo": "release49 controller659950 only; this success does not certify the subsequent controller read-recovery patch"
+  },
+  "release": {
+    "number": 49,
+    "runId": 46194346499,
+    "jobId": 141132075282,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46194346499",
+    "artifactId": 15283382498,
+    "archive": {
+      "bytes": 43157,
+      "sha256": "dcaa40f92036f17d4f9fa19cdeb224c0a2861d21bbf313f539a9d5727221a6cf",
+      "entries": 14
+    },
+    "terminal": {
+      "status": "failed",
+      "completed": false,
+      "published": false,
+      "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+      "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "retentionPreserved": true,
+      "leaseReleased": true,
+      "finishedAt": "2026-11-28T22:11:10.525Z",
+      "errorCode": "china_state_storage_transport",
+      "stateStorageFailure": {
+        "version": 1,
+        "kind": "china-state-storage-failure-v1",
+        "method": "GET",
+        "target": "accepted",
+        "part": "document",
+        "phase": "headers",
+        "attempts": 2,
+        "cause": "TIME_LIMIT"
+      }
+    },
+    "finishedAtKrasnoyarsk": "2026-11-29T05:11:10.525+07:00",
+    "failurePath": "foreground private accepted/document GET; headers TIME_LIMIT after two attempts",
+    "failurePathBasis": "Exact controller659: background heartbeat reads lease; accepted/intent reads belong to foreground state and authority checks.",
+    "activationReached": false,
+    "liveJapanAcceptanceStarted": false,
+    "liveJapanBrowserReportPresent": false,
+    "recoveredFieldPresent": false,
+    "rollbackClaimed": false,
+    "mutationCounters": {
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0
+    }
+  },
+  "evidence": {
+    "terminal": {
+      "archivePath": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+      "bytes": 1558,
+      "sha256": "99b257f04ec3c16fb39b6f9342b9891e8d26613c5212fbc269a66bb1dc3c4955"
+    },
+    "imageReceipt": {
+      "status": "read",
+      "bytes": 12096,
+      "sha256": "c28336ad224a5f0b51ddb29df0e18fe3473f8dd23a4f1053d2b8650cc6b734c3",
+      "limitBytes": null
+    },
+    "imageStorageProof": {
+      "status": "read",
+      "bytes": 1064,
+      "sha256": "753f4ab1991738a233cd53d8a128b501d140991f3740b418c84cf7dd2138d1a1",
+      "limitBytes": null
+    },
+    "localObservations": {
+      "japan-release49-audit.json": {
+        "bytes": 14029,
+        "sha256": "06dbd1e1a53b937350fdf63674f35c7ef09e5d3c8e9d3697a80b179fdf14b0f1"
+      },
+      "japan-release49-ci-observation.json": {
+        "bytes": 11584,
+        "sha256": "dda1c51c6f0419f9a464b1d62c898819d06338ea54b3c6668711ce7530dbd60a"
+      },
+      "health-release49-observations.json": {
+        "bytes": 930,
+        "sha256": "3579305a16c297f1b4f03d0320ca8cd4d8c08bfa6ef10ccf26b797a98f4ac00d"
+      }
+    },
+    "localZipAuditIsAcceptanceAuthority": false
+  },
+  "healthObservations": [
+    {
+      "checkedAt": "2026-11-28T22:06:32.057883Z",
+      "runId": 46194346499,
+      "notAcceptanceProof": true,
+      "httpStatus": 200,
+      "ok": true,
+      "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    {
+      "checkedAt": "2026-11-28T22:10:25.963123Z",
+      "runId": 46194346499,
+      "notAcceptanceProof": true,
+      "httpStatus": 200,
+      "ok": true,
+      "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    {
+      "checkedAt": "2026-11-28T22:12:13.230073Z",
+      "runId": 46194346499,
+      "notAcceptanceProof": true,
+      "httpStatus": 200,
+      "ok": true,
+      "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    }
+  ],
+  "healthInterpretation": "The post-terminal HTTP200/ok observation retains 5b1 and the protected calculation version. Health is not a publication, rollback or functional acceptance proof.",
+  "cleanup": {
+    "previousRelease48": {
+      "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+      "imageId": "sha256:3060d83c11aa757e32345fc740b89897a2ef307da09a6fa5187e2a9ff7cd1372",
+      "status": "already_absent",
+      "completed": true,
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "witnessSha256": "1701f549cdbae54d7915514a65c7c70a8badc05872b196b5e3e9d4602212c112"
+    },
+    "release49Image": {
+      "imageId": "sha256:ab5c1dda7f97eb950ee9caae0dd6e2e9f60d7f5fd2b9f647ff621a09bb312de8",
+      "cleanupStatus": "unknown",
+      "cleanupConfirmed": false
+    }
+  },
+  "savedSourceFailures": {
+    "archivePath": "AvtoCena/AvtoCena/catalog-next-japan-source-failure-report.json",
+    "bytes": 1440,
+    "sha256": "4702e094f6f389928f0ef531253fb763d009cfe899796ecf84ce991b23006130",
+    "savedRecords": 4,
+    "runtimeBindingPresent": false,
+    "nonceBindingPresent": false,
+    "failedStageBindingPresent": false,
+    "attributedToRelease49": false,
+    "interpretation": "Saved bot/HTTP500 records do not establish a provider failure during release49 and are not its recorded stop cause."
+  },
+  "nextChange": {
+    "scope": "controller only",
+    "status": "locally_verified_exact_ci_pending",
+    "intendedBehavior": "Private accepted/intent document GETs use the existing lease document recovery policy: at most three 15-second attempts within the same 45-second total read budget.",
+    "unchanged": [
+      "ACL reads: two attempts",
+      "PUT: one attempt",
+      "fresh operation authority checks",
+      "lease ownership and expiry checks",
+      "ETag/CAS conditions",
+      "fail-closed changed or unknown state",
+      "runtime ba351 and its exact scope",
+      "mandatory functional acceptance"
+    ],
+    "localTests": {
+      "targeted": {
+        "tests": 42,
+        "pass": 42,
+        "fail": 0
+      },
+      "controller": {
+        "tests": 1978,
+        "pass": 1978,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "durationMs": 26660.082762,
+        "logName": "controller-release50-local.log",
+        "logBytes": 196656,
+        "logSha256": "ef7354728d30ad44e35462652e66fabbd78fa65ccdf061fb4c20b28e7f76b201"
+      },
+      "regressions": [
+        "accepted and intent recover on their third read after two TIME_LIMIT failures within the same 45-second total budget",
+        "changed ETag or state content prevents commit before any write"
+      ],
+      "frozenBaselines": "passed",
+      "diffCheck": "passed",
+      "independentReview": "go"
+    },
+    "exactControllerCi": "pending",
+    "newRelease": "pending",
+    "upstreamTimeoutCauseResolved": false,
+    "files": [
+      "scripts/catalog-next/china-state.mjs",
+      "tests/catalog-next-china-state.test.mjs"
+    ],
+    "runtimeUnchanged": "ba3517da5d0597548d130fb8c399dc735b5c2aae"
+  },
+  "preservedConditions": {
+    "china": {
+      "generationId": "gen_china_46077223993_1",
+      "generationManifestSha256": "bdc53a25146a9a181c84c3b7fde2d3576ede0147b9e4cc70a4ad0788e1e022b7",
+      "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "japan": [
+      "real visitor IP and supplier access limits",
+      "no dump or mirror",
+      "8 source reads and existing 8-second broad-scan budget",
+      "24-card pages and 24 to 48 continuation",
+      "known then unknown power order",
+      "auction sorting",
+      "source freshness and original dates",
+      "full source model directory",
+      "source count, A4, crossover, city, detail and calculation checks"
+    ],
+    "exactScopePaths": {
+      "fromAccepted5b1": 44,
+      "fromPricing64c633": 152
+    }
+  },
+  "limitations": [
+    "TIME_LIMIT identifies the bounded read failure, not the upstream network or storage root cause.",
+    "No new Japan runtime was accepted by release49; exact CI success does not replace live acceptance.",
+    "The proposed controller change does not prove resolution of release48 HTTP500.",
+    "Private state contents, running host files and release49 image cleanup were not independently reread during this documentation update."
+  ]
+}

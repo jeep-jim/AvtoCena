@@ -241,9 +241,9 @@ const TRANSIENT_READ_CAUSES = new Set(['TIME_LIMIT', 'ECONNRESET', 'ETIMEDOUT', 
   'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT',
   'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'UND_ERR_SOCKET']);
 const READ_ATTEMPTS = 2, REQUEST_TIMEOUT_MS = 30_000, READ_BUDGET_MS = 45_000, READ_RETRY_DELAY_MS = 250;
-const LEASE_DOCUMENT_READ_ATTEMPTS = 3, LEASE_DOCUMENT_TIMEOUT_MS = 15_000;
-const readAttempts = (target, part) => target === 'lease' && part === 'document'
-  ? LEASE_DOCUMENT_READ_ATTEMPTS : READ_ATTEMPTS;
+const STATE_DOCUMENT_READ_ATTEMPTS = 3, STATE_DOCUMENT_TIMEOUT_MS = 15_000;
+const readAttempts = (target, part) => Object.hasOwn(CHINA_STATE_KEYS, target) && part === 'document'
+  ? STATE_DOCUMENT_READ_ATTEMPTS : READ_ATTEMPTS;
 
 /** Only typed, bounded transport facts may accompany a public release report.
  * URLs, credentials, response bodies and exception text never enter evidence. */
@@ -282,7 +282,7 @@ function transportCause(error, signal) {
 /** REG capability with exactly three private keys. There are no lists, deletes,
  * unconditional or retried PUTs, generic prefixes or neighbour-state access.
  * Transient GET transport failures have bounded, freshly signed retries.
- * Lease documents split the existing 45-second read budget across up to three
+ * State documents split the existing 45-second read budget across up to three
  * attempts, so two stalled connections do not consume every recovery chance.
  * ACL/other GET budgets, fresh ownership/expiry checks and every PUT stay intact.
  * A lost PUT reply remains the state machine's exact-readback responsibility. */
@@ -303,7 +303,7 @@ export function createChinaStateStorage({environment = process.env, fetcher = fe
     const target = '/avtocena-staging-8120751' + (name === null ? '' : '/migration-staging/full-20261011/' + CHINA_STATE_KEYS[name]);
     const part = Object.hasOwn(query, 'acl') ? 'acl' : Object.hasOwn(query, 'policy') ? 'policy' : 'document';
     const maxAttempts = method === 'GET' && retryTransientReads ? readAttempts(name, part) : 1;
-    const attemptTimeoutMs = maxAttempts === LEASE_DOCUMENT_READ_ATTEMPTS ? LEASE_DOCUMENT_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+    const attemptTimeoutMs = maxAttempts === STATE_DOCUMENT_READ_ATTEMPTS ? STATE_DOCUMENT_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
     const deadline = clock() + (maxAttempts > 1 ? READ_BUDGET_MS : REQUEST_TIMEOUT_MS);
     for (let attempts = 1; ; attempts++) {
       const at = clock(), remaining = deadline - at;
