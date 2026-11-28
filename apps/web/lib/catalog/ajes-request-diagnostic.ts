@@ -80,20 +80,25 @@ export async function inspectAjesHttpFailureResponse(response:Response,signal:Ab
  try{
   reader=response.body?.getReader();
   if(reader){
-   const timeLeft=Math.min(httpBodyTimeLimitMs,deadlineAt-Date.now());
+   const startedAt=Date.now(),remaining=deadlineAt-startedAt;
+   const timeLeft=Math.min(httpBodyTimeLimitMs,remaining);
    if(signal.aborted||!Number.isFinite(timeLeft)||timeLeft<=0)stop='deadline';
    else{
-    const bodyDeadline=Date.now()+timeLeft;
+    const bodyDeadline=startedAt+timeLeft;
+    // A timer can fire just before its wall-clock target. Preserve which
+    // existing limit scheduled it, instead of misreporting a short request
+    // deadline as the separate 200 ms diagnostic budget.
+    const limitStop=remaining<=httpBodyTimeLimitMs?'deadline':'time_limit';
     type Interrupted={kind:'stop';stop:'deadline'|'time_limit'};
     let interrupt!:(value:Interrupted)=>void;
     const interrupted=new Promise<Interrupted>(resolve=>{interrupt=resolve;});
     onAbort=()=>interrupt({kind:'stop',stop:'deadline'});
     signal.addEventListener('abort',onAbort,{once:true});
-    timer=setTimeout(()=>interrupt({kind:'stop',stop:Date.now()>=deadlineAt?'deadline':'time_limit'}),timeLeft);
+    timer=setTimeout(()=>interrupt({kind:'stop',stop:Date.now()>=deadlineAt?'deadline':limitStop}),timeLeft);
     stop='read_limit';
     for(let reads=0;reads<httpBodyReadLimit;reads++){
      if(signal.aborted||Date.now()>=deadlineAt){stop='deadline';break;}
-     if(Date.now()>=bodyDeadline){stop='time_limit';break;}
+     if(Date.now()>=bodyDeadline){stop=limitStop;break;}
      const result=await Promise.race([reader.read().then(value=>({kind:'read' as const,value}),()=>({kind:'error' as const})),interrupted]);
      if(result.kind==='stop'){stop=result.stop;break;}
      if(result.kind==='error'){stop='read_error';break;}

@@ -89,6 +89,31 @@ test('existing request deadline and abort take precedence over the short body ob
  }
 });
 
+test('the scheduled diagnostic limit keeps its cause when a timer fires before the wall clock reaches its target',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ let now=1_000_000;
+ t.mock.method(Date,'now',()=>now);
+ const cases=[
+  {remaining:15,elapsed:14,delay:15,expected:'deadline'},
+  {remaining:200,elapsed:199,delay:200,expected:'deadline'},
+  {remaining:1000,elapsed:199,delay:200,expected:'time_limit'},
+  {remaining:1000,elapsed:1001,delay:200,expected:'deadline'},
+ ] as const;
+ for(const scenario of cases){
+  now+=10_000;const started=now;
+  let pulls=0,cancelled=0;
+  const stream=new ReadableStream<Uint8Array>({pull(){pulls++;return new Promise(()=>{});},cancel(){cancelled++;}},{highWaterMark:0});
+  const pending=inspect(new Response(stream,{status:500}),new AbortController().signal,started+scenario.remaining);
+  await Promise.resolve();
+  now=started+scenario.elapsed;
+  t.mock.timers.tick(scenario.delay);
+  const value=await pending;
+  assert.equal(value.stop,scenario.expected,JSON.stringify(scenario));
+  assert.equal(value.truncated,true);assert.equal(value.inspectedBytes,0);
+  assert.equal(pulls,1);assert.equal(cancelled,1);assert(flags.every(flag=>!value[flag]));
+ }
+});
+
 test('stream errors preserve only finite read_error evidence',async()=>{
  const stream=new ReadableStream<Uint8Array>({pull(){throw Error(privateText);}},{highWaterMark:0});
  const value=await inspect(new Response(stream,{status:500}));

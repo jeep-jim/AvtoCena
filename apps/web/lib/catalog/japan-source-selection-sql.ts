@@ -31,6 +31,81 @@ function yearsSql(years:number[]):string {
  const list=`year in (${years.join(',')})`,range=`year>=${years[0]} and year<=${years[years.length-1]}`;
  return years[years.length-1]-years[0]===years.length-1&&range.length<list.length?range:list;
 }
+const any=(clauses:string[])=>clauses.length===1?clauses[0]:'('+clauses.join(' or ')+')';
+const shortest=(variants:string[])=>variants.sort((a,b)=>encodedLength(a)-encodedLength(b)||a.localeCompare(b))[0];
+type TokenYears={token:string;years:number[]};
+function canonicalCohorts(rows:unknown):TokenYears[]{
+ if(!Array.isArray(rows))throw Error('ajes_invalid_query');
+ const grouped=new Map<string,Set<number>>();
+ for(const row of rows){
+  if(!record(row)||!exactKeys(row,['token','years'])||typeof row.token!=='string'||!row.token
+   ||!/^[\p{L}\p{N}]+$/u.test(row.token)||row.token.normalize('NFKC').toLowerCase().replace(/ё/g,'е')!==row.token
+   ||!Array.isArray(row.years)||!row.years.length||row.years.some(year=>!Number.isInteger(year)||year<2008||year>2100))throw Error('ajes_invalid_query');
+  const years=grouped.get(row.token)||new Set<number>();row.years.forEach(year=>years.add(year));grouped.set(row.token,years);
+ }
+ return [...grouped].map(([token,years])=>({token,years:[...years].sort((a,b)=>a-b)})).sort((a,b)=>a.token.localeCompare(b.token));
+}
+
+/** Factor an entire finite token set. Explicit ASCII case classes work with
+ * case-sensitive and folding regexes. No token is guessed as a source name. */
+function tokenExpression(tokens:string[],separator:string):string {
+ type Trie={end:boolean;next:Map<string,Trie>};
+ const root:Trie={end:false,next:new Map()};
+ for(const token of orderedStrings(tokens)){
+  let node=root;
+  for(const character of token){let child=node.next.get(character);if(!child){child={end:false,next:new Map()};node.next.set(character,child);}node=child;}
+  node.end=true;
+ }
+ const characters=(values:string[])=>{
+  const letters=orderedStrings(values.flatMap(value=>/[a-z]/.test(value)?[value.toUpperCase(),value]:[value]));
+  return letters.length===1?letters[0]:'['+letters.join('')+']';
+ };
+ const compile=(node:Trie):string=>{
+  const tails=new Map<string,string[]>();
+  for(const [character,child] of node.next){const tail=compile(child),values=tails.get(tail)||[];values.push(character);tails.set(tail,values);}
+  const branches=[...tails].map(([tail,values])=>characters(values)+(tail?separator+tail:'')).sort();
+  if(!branches.length)return '';
+  const joined=branches.length===1?branches[0]:'('+branches.join('|')+')';
+  return node.end?'('+joined+')?':joined;
+ };
+ return compile(root);
+}
+
+/** Exact ASCII normalization preimages first; shorter subsequences/prefixes
+ * are explicit conservative candidates only when the URI budget requires it.
+ * Non-ASCII/entity spellings use the SAME regex engine as the main pattern:
+ * if its ASCII range folds Kelvin/long-s, [Kk]/[Ss] also accepts that spelling.
+ * A literal LIKE alias would instead broaden unrelated ordinary K/S models.
+ * This is not a claim about the supplier's actual regex implementation. */
+function tokenModelsSql(rows:unknown,mode:number):string[]{
+ const cohorts=canonicalCohorts(rows);if(!cohorts.length)return [];
+ const exact=mode===0,separator=exact?'[^A-Za-z0-9]*':'.*';
+ const pattern=(models:string[])=>{
+  const ascii=orderedStrings(models.filter(model=>/^[a-z0-9]+$/.test(model)));
+  const prefix=mode>=3?Math.max(2,7-mode):undefined;
+  const names=prefix?orderedStrings(ascii.map(value=>value.slice(0,prefix))):ascii;
+  const expression=names.length?tokenExpression(names,separator):'';
+  const main=expression?(exact?'^'+separator+'('+expression+')'+separator+'$':expression):'';
+  // Control characters also enter the anomaly branch, so a newline cannot
+  // escape a shorter subsequence merely because dot excludes line endings.
+  return "model_name regexp '"+[main,'[^ -~]','&'].filter(Boolean).join('|')+"'";
+ };
+ if(mode>=2){
+  const years=[...new Set(cohorts.flatMap(row=>row.years))].sort((a,b)=>a-b);
+  return ['('+pattern(cohorts.map(row=>row.token))+' and '+yearsSql(years)+')'];
+ }
+ const byYears=new Map<string,{years:number[];models:string[]}>(),byYear=new Map<number,string[]>();
+ for(const row of cohorts){
+  const key=JSON.stringify(row.years),group=byYears.get(key)||{years:row.years,models:[]};group.models.push(row.token);byYears.set(key,group);
+  for(const year of row.years){const models=byYear.get(year)||[];models.push(row.token);byYear.set(year,models);}
+ }
+ const byModels=new Map<string,{years:number[];models:string[]}>();
+ for(const [year,models] of byYear){const sorted=orderedStrings(models),key=JSON.stringify(sorted),group=byModels.get(key)||{years:[],models:sorted};group.years.push(year);byModels.set(key,group);}
+ return [shortest([byYears,byModels].map(groups=>any([...groups.values()].map(group=>
+  '('+pattern(group.models)+' and '+yearsSql(group.years.sort((a,b)=>a-b))+')').sort())))];
+}
+const ownerTokenSql=()=>"model_name regexp '[Ss][Tt][Ee][Pp]|[^ -~]|&'";
+
 function modelSql(rows:unknown,annual:boolean,mode=0):string[] {
  if(!Array.isArray(rows))throw Error('ajes_invalid_query');
  const grouped=new Map<string,{make:string;years?:number[];models:string[]}>();
@@ -77,11 +152,12 @@ function idsSql(value:unknown):string[]{
  // by entity decoding, NFKC or trim contains a character outside this class.
  // Preserve that normalization namespace alongside the exact edited IDs;
  // unrelated canonical IDs must not turn the whole K/body clause into TRUE.
- // Unicode case-folding regexes can include Kelvin sign/long s in [A-Za-z]
- // even when equality does not. Keep those NFKC spellings explicitly as well.
- // Actual admission still decides identity and power/body membership. Offline
- // regex fixtures do not establish the supplier's parser/collation behavior.
- return value.length?[`(id in (${orderedStrings(value).map(id=>`'${id}'`).join(',')}) or id regexp '[^A-Za-z0-9_-]' or id like '%K%' or id like '%ſ%')`]:[];
+ // Exact alternatives and the anomaly class share one REGEXP engine. If that
+ // engine folds Kelvin/long-s into ASCII, it also matches their target K/s in
+ // the chosen ID. No global LIKE alias can admit unrelated ordinary K/S IDs.
+ // Validated IDs contain no regexp operator outside this literal alternation.
+ // Actual admission still decides exact case-sensitive editorial identity.
+ return value.length?[`id regexp '^(${orderedStrings(value).join('|')})$|[^A-Za-z0-9_-]'`]:[];
 }
 const union=(clauses:string[])=>clauses.includes('(1=1)')?'(1=1)':'('+clauses.join(' or ')+')';
 function compileSelection(input:AjesSourceSelection,phase:'k'|'u'|undefined,mode:number):string {
@@ -89,22 +165,30 @@ function compileSelection(input:AjesSourceSelection,phase:'k'|'u'|undefined,mode
  const clauses:string[]=[];
  if(input.power){
   const power=input.power;
-  if(!record(power)||!exactKeys(power,['from','to','models','ids','ownerModels'])||!powerRange(power.from,power.to)||!['k','u'].includes(String(phase)))throw Error('ajes_invalid_query');
+  if(!record(power)||!exactKeys(power,['from','to','models','ids','ownerModels','modelTokens','ownerStepwgn'])||!powerRange(power.from,power.to)||!['k','u'].includes(String(phase))
+   ||power.ownerStepwgn!==undefined&&typeof power.ownerStepwgn!=='boolean')throw Error('ajes_invalid_query');
   idsSql(power.ids);
-  let powerModels=power.models,bodyIds:string[]=[];
+  if(power.modelTokens!==undefined)canonicalCohorts(power.modelTokens);
+  let powerModels=power.models,powerTokens=power.modelTokens,bodyIds:string[]=[];
   if(input.body&&!input.body.sourceBody&&input.body.pickupCandidates===false){
    // Both predicates still apply below. When body can only come from local
    // annual facts or an exact edited ID, irrelevant power-model exceptions
    // cannot add a matching car. Validate both complete sets before narrowing.
    modelSql(power.models,true);modelSql(input.body.models,true);idsSql(input.body.ids);
-   const bodyYears=new Map<string,Set<number>>();
-   for(const row of input.body.models){const key=JSON.stringify([row.make,row.model]),years=bodyYears.get(key)||new Set<number>();row.years.forEach(year=>years.add(year));bodyYears.set(key,years);}
-   powerModels=power.models.flatMap(row=>{const years=row.years.filter(year=>bodyYears.get(JSON.stringify([row.make,row.model]))?.has(year));return years.length?[{...row,years}]:[];});
+   if(power.modelTokens===undefined&&input.body.modelTokens===undefined){
+    const bodyYears=new Map<string,Set<number>>();
+    for(const row of input.body.models){const key=JSON.stringify([row.make,row.model]),years=bodyYears.get(key)||new Set<number>();row.years.forEach(year=>years.add(year));bodyYears.set(key,years);}
+    powerModels=power.models.flatMap(row=>{const years=row.years.filter(year=>bodyYears.get(JSON.stringify([row.make,row.model]))?.has(year));return years.length?[{...row,years}]:[];});
+   }else if(power.modelTokens!==undefined&&input.body.modelTokens!==undefined&&!power.models.length&&!input.body.models.length){
+    const bodyYears=new Map(canonicalCohorts(input.body.modelTokens).map(row=>[row.token,new Set(row.years)]));
+    powerTokens=canonicalCohorts(power.modelTokens).flatMap(row=>{const years=row.years.filter(year=>bodyYears.get(row.token)?.has(year));return years.length?[{...row,years}]:[];});
+   }
    // A manual body correction may be outside every body donor model. Keep its
    // ID in K even when PW contradicts the locally documented horsepower.
    bodyIds=input.body.ids;
   }
-  const local=[...modelSql(powerModels,true,mode),...idsSql([...power.ids,...bodyIds]),...modelSql(power.ownerModels,false,mode)];
+  const local=[...modelSql(powerModels,true,mode),...idsSql([...power.ids,...bodyIds]),...modelSql(power.ownerModels,false,mode),
+   ...(powerTokens===undefined?[]:tokenModelsSql(powerTokens,mode)),...(power.ownerStepwgn?[ownerTokenSql()]:[])];
   // NFKC/entity values can have numeric prefix zero or a prefix below the
   // requested lower bound. Keep them as candidates; only the local matcher
   // applies that lower bound and strict hp validity. A literal comma cannot
@@ -119,8 +203,8 @@ function compileSelection(input:AjesSourceSelection,phase:'k'|'u'|undefined,mode
  }else if(phase!==undefined)throw Error('ajes_invalid_query');
  if(input.body){
   const body=input.body;
-  if(!record(body)||!exactKeys(body,['models','ids','sourceBody','pickupCandidates'])||typeof body.pickupCandidates!=='boolean')throw Error('ajes_invalid_query');
-  const bodyClauses=[...modelSql(body.models,true,mode),...idsSql(body.ids)];
+  if(!record(body)||!exactKeys(body,['models','ids','sourceBody','pickupCandidates','modelTokens'])||typeof body.pickupCandidates!=='boolean')throw Error('ajes_invalid_query');
+  const bodyClauses=[...modelSql(body.models,true,mode),...idsSql(body.ids),...(body.modelTokens===undefined?[]:tokenModelsSql(body.modelTokens,mode))];
   if(body.sourceBody){
    const source=body.sourceBody;
    if(!record(source)||!exactKeys(source,['field','labels'])||source.field!=='BODY_TYPE'||!Array.isArray(source.labels)||!source.labels.length)throw Error('ajes_invalid_query');
@@ -141,10 +225,17 @@ function compileSelection(input:AjesSourceSelection,phase:'k'|'u'|undefined,mode
  * so page number, aggregation and sort cannot change candidate membership. */
 export function japanSourceSelectionSql(input:AjesSourceSelection,phase?:'k'|'u',maxEncodedBytes=6000):string {
  if(!Number.isSafeInteger(maxEncodedBytes)||maxEncodedBytes<0)throw Error('ajes_invalid_query');
- for(let mode=0;mode<=7;mode++){
+ const normalized=input?.power?.modelTokens!==undefined||input?.body?.modelTokens!==undefined;
+ // Mixed legacy/normalized descriptors cannot reach the legacy unrestricted
+ // mode either. Mode5 retains a positive two-character prefix for each token.
+ for(let mode=0;mode<=(normalized?5:7);mode++){
   const sql=compileSelection(input,phase,mode);
   if(encodedLength(sql)-4<=maxEncodedBytes)return sql;
  }
+ // Local normalized cohorts must never grant scoped traversal to an
+ // unrestricted fallback. The caller reports an unrepresentable plan as
+ // incomplete and retains the unchanged bounded ordinary reader.
+ if(normalized)throw Error('ajes_source_selection_too_large');
  // Every descriptor branch was validated above. When even the broad forms
  // cannot fit, leave admission to the bounded local reader instead of losing
  // selected identities. Outer user filters and source safeguards stay intact.

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {buildJapanPowerCandidatePlan,resolveJapanSourceSelection,japanSourceSelectionSql} from '../apps/web/lib/catalog/japan-source-selection';
+import {buildJapanPowerCandidatePlan,resolveJapanSourceSelection,resolveJapanLocalSourceSelection,japanSourceSelectionSql} from '../apps/web/lib/catalog/japan-source-selection';
 import {japanSourceHeavyCandidateSql} from '../apps/web/lib/catalog/japan-source-selection-sql';
 import {ajesQuery,ajesLot,ajesSourceCacheSql} from '../apps/web/lib/catalog/ajes-query';
 import {heavyVehicleFamilies,heavyVehicleSqlExclusion} from '../apps/web/lib/catalog/heavy-vehicle-families';
@@ -59,7 +59,7 @@ test('body cohorts use the same exact alias resolution and combine with power, n
  const result=resolveJapanSourceSelection({power,body,sourceModels:[{make:'AUDI',model:'A 4'}],directoryComplete:true});
  const sql=japanSourceSelectionSql(result.selection!,'k');
  assert.deepEqual(result.selection!.body!.ids,['saved-1']);
- assert(sql.includes("id in ('saved-1') or id regexp '[^A-Za-z0-9_-]'"),'canonical and normalized manual IDs remain source candidates');
+ assert(sql.includes("id regexp '^(saved-1)$|[^A-Za-z0-9_-]'"),'canonical and normalized manual IDs remain source candidates');
  const withoutManual=japanSourceSelectionSql({...result.selection!,body:{...result.selection!.body!,ids:[]}},'k');
  assert(withoutManual.includes("body_type is not null and body_type!=''"));assert(withoutManual.includes(') and ('));
  assert(!sql.includes('body_type) in'),'source body aliases cannot silently narrow NFKC/whitespace variants');
@@ -70,13 +70,13 @@ test('missing body schema keeps representable known candidates explicitly incomp
  const result=resolveJapanSourceSelection({body,sourceModels:[{make:'AUDI',model:'A 4'}],directoryComplete:true});
  assert.equal(result.complete,false);assert(result.selection);assert.deepEqual(result.unresolved,['body_source_schema_unobserved']);
  const sql=japanSourceSelectionSql(result.selection);
- assert(sql.includes("id in ('saved-1') or id regexp '[^A-Za-z0-9_-]'"));
+ assert(sql.includes("id regexp '^(saved-1)$|[^A-Za-z0-9_-]'"));
  assert(sql.includes("model_name like '%A 4%'"),'the model cohort remains selective alongside the manual exception');
  const modelOnly=japanSourceSelectionSql({...result.selection!,body:{...result.selection!.body!,ids:[]}});
  assert(modelOnly.includes("model_name like '%A 4%'"));assert(!modelOnly.includes('body_type'));
  const noIndex=resolveJapanSourceSelection({body:{...body,models:[],unresolved:['body_source_schema_unobserved','body_encyclopedia_unavailable']},sourceModels:[],directoryComplete:false});
  assert.equal(noIndex.complete,false);assert(noIndex.selection);
- assert.equal(japanSourceSelectionSql(noIndex.selection),"((id in ('saved-1') or id regexp '[^A-Za-z0-9_-]' or id like '%K%' or id like '%ſ%'))");
+ assert.equal(japanSourceSelectionSql(noIndex.selection),"(id regexp '^(saved-1)$|[^A-Za-z0-9_-]')");
  const invalid=resolveJapanSourceSelection({body:{...body,unresolved:['body_evidence_identity_invalid']},sourceModels:[{make:'AUDI',model:'A 4'}],directoryComplete:true});
  assert.equal(invalid.selection,null);
 });
@@ -96,8 +96,8 @@ test('local-only body scope intersects annual power exceptions while manual clau
   {make:'AUDI',model:'A4',years:[2020,2021]},{make:'TOYOTA',model:'POWER ONLY',years:[2020]},
  ],ids:['manual-power'],ownerModels:[]},body:{models:[{make:'AUDI',model:'A4',years:[2021,2022]}],ids:['manual-body'],pickupCandidates:false}};
  const before=JSON.stringify(selection),manual=japanSourceSelectionSql(selection,'k');
- assert(manual.includes("id in ('manual-body','manual-power') or id regexp '[^A-Za-z0-9_-]'"));
- assert(manual.includes("id in ('manual-body') or id regexp '[^A-Za-z0-9_-]'"));
+ assert(manual.includes("id regexp '^(manual-body|manual-power)$|[^A-Za-z0-9_-]'"));
+ assert(manual.includes("id regexp '^(manual-body)$|[^A-Za-z0-9_-]'"));
  assert(!manual.includes('POWER ONLY'));assert(manual.includes("model_name like '%A4%' and year=2021"));
  const unedited={...selection,power:{...selection.power,ids:[]},body:{...selection.body,ids:[]}},sql=japanSourceSelectionSql(unedited,'k');
  assert(!sql.includes('POWER ONLY'));assert(!sql.includes('2020'));assert(sql.includes("model_name like '%A4%' and year=2021"));
@@ -137,7 +137,7 @@ test('source power grammar preserves the normalization namespace and leaves the 
  assert.equal(japanSourceSelectionSql(selection,'u'),'(1=1)','U must preserve every malformed or absent wire value');
  const withBody={...selection,body:{models:[],ids:['body-only'],pickupCandidates:false}};
  const unknownBody=japanSourceSelectionSql(withBody,'u');
- assert.equal(unknownBody,"((1=1) and ((id in ('body-only') or id regexp '[^A-Za-z0-9_-]' or id like '%K%' or id like '%ſ%')))");
+ assert.equal(unknownBody,"((1=1) and (id regexp '^(body-only)$|[^A-Za-z0-9_-]'))");
  assert.doesNotMatch(unknownBody,/\bpw\b/);
 });
 
@@ -227,4 +227,65 @@ test('tiny budgets broaden complete validated model sets, including Unicode code
  assert(compiled.some(sql=>sql.includes('model_name like')),'the test exercises a compressed pattern stage before broad fallback');
  assert.equal(compiled.at(-1),'(1=1)');
  assert.throws(()=>japanSourceSelectionSql({...selection,power:{...selection.power,models:[{make:'BAD',model:"x'",years:[2023]}]}},'k',0),/ajes_invalid_query/,'a small budget never bypasses descriptor validation');
+});
+
+for(const count of [100,500,1500])test(`${count} canonical cohorts retain all candidates within one LIST/COUNT URI budget`,t=>{
+ const modelTokens=Array.from({length:count},(_,i)=>({token:'cohort'+String(i).padStart(4,'0')+'variant',years:[2008+i%19,2026]}));
+ const selection={version:1 as const,power:{to:160,models:[],modelTokens,ids:[],ownerModels:[],ownerStepwgn:false},
+  body:{models:[],modelTokens,ids:[],pickupCandidates:false}};
+ const scope={table:'stats' as const,powerTo:160,sourceSelection:selection,sourcePhase:'k' as const};
+ const where=(sql:string)=>sql.split(' where ')[1].split(' order by ')[0];
+ const emitted=[{}, {page:1000000,pageSize:48}, {sort:'auctionDateDesc,mileageDesc,totalRubDesc,year'},
+  {aggregate:'count' as const}, {aggregate:'count' as const,countIdentity:true as const}].map(patch=>ajesQuery({...scope,...patch}).sql);
+ for(const sql of emitted){
+  assert(new URLSearchParams({sql}).toString().length<=6000);
+  assert.equal(where(sql),where(emitted[0]),'sort, offset and COUNT retain the exact same candidate predicate');
+  assert.doesNotMatch(sql,/1=1|model_name like '%|\b(?:trim|replace|lower|upper)\(/i);
+ }
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.function('regexp',(pattern:any,value:any)=>value==null?null:Number(new RegExp(pattern,'iu').test(String(value))));
+ db.exec('create table stats(id text,year integer,auction_type integer,status text,finish integer,marka_name text,model_name text,auction_date text,pw text,mileage integer)');
+ const insert=db.prepare("insert into stats values(?,?,2,'Sold',1000000,'TOYOTA',?,'2026-11-28','400',1000)");
+ modelTokens.forEach((row,i)=>insert.run('cohort-'+i,row.years[0],row.token.toUpperCase().split('').join(' ')));
+ insert.run('unrelated-K-S',2023,'K SUV S');
+ const predicate=where(emitted[0]).replace(/\bpw\s*(>=|<=|>|<)\s*(\d+)/g,'cast(pw as real)$1$2');
+ const actual=db.prepare('select id from stats where '+predicate+' order by id').all().map(row=>row.id);
+ assert.deepEqual(actual,modelTokens.map((_,i)=>'cohort-'+i).sort());
+});
+
+test('canonical compiler uses full token subsequences only when exact separators exceed the budget',t=>{
+ const modelTokens=Array.from({length:40},(_,i)=>({token:'model'+String(i).padStart(2,'0')+'longvariant',years:[2023]}));
+ const selection={version:1 as const,power:{to:160,models:[],modelTokens,ids:[],ownerModels:[],ownerStepwgn:false}};
+ const exact=japanSourceSelectionSql(selection,'k');
+ assert(exact.includes('[^A-Za-z0-9]*'));assert.doesNotMatch(exact,/\.\*/);
+ const exactBytes=new URLSearchParams({sql:exact}).toString().length-4;
+ const compact=japanSourceSelectionSql(selection,'k',exactBytes-1);
+ assert(compact.includes('.*'),'subsequence is a documented superset, not exact modelKey equivalence');
+ assert.doesNotMatch(compact,/1=1/);assert(new URLSearchParams({sql:compact}).toString().length-4<exactBytes);
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.function('regexp',(pattern:any,value:any)=>Number(new RegExp(pattern).test(String(value))));
+ db.exec('create table stats(model_name text,year integer,pw text)');
+ const insert=db.prepare("insert into stats values(?,2023,'400')");
+ modelTokens.forEach(row=>insert.run(row.token.toUpperCase().split('').join('-')));
+ for(const sql of [exact,compact]){
+  const predicate=sql.replace(/\bpw\s*(>=|<=|>|<)\s*(\d+)/g,'cast(pw as real)$1$2');
+  assert.equal(db.prepare('select count(*) as total from stats where '+predicate).get()!.total,modelTokens.length);
+ }
+ assert.throws(()=>japanSourceSelectionSql(selection,'k',0),/ajes_source_selection_too_large/,'an unrepresentable local set never becomes an unrestricted scoped query');
+ const mixed={...selection,power:{...selection.power,models:[{make:'TOYOTA',model:'RAV4',years:[2020]}],modelTokens:[{token:'rav4',years:[2020]}]}};
+ for(const budget of [100,30])assert.throws(()=>japanSourceSelectionSql(mixed,'k',budget),/ajes_source_selection_too_large/,'legacy mode7 cannot turn a mixed normalized descriptor into TRUE');
+});
+
+test('canonical descriptor validates every cohort and preserves unknown body coverage',()=>{
+ const power=buildJapanPowerCandidatePlan({powerTo:160,index,editorial});
+ const body={models:[...power.models],ids:[],pickupCandidates:false,complete:false,unresolved:['body_source_schema_unobserved']};
+ const result=resolveJapanLocalSourceSelection({power,body});assert(result.selection);assert.equal(result.complete,false);
+ assert.deepEqual(result.selection.power!.modelTokens,[{token:'a4',years:[2020]}]);
+ assert.deepEqual(result.selection.body!.modelTokens,[{token:'a4',years:[2020]}]);
+ for(const invalid of [{token:"a'4",years:[2020]},{token:'A4',years:[2020]},{token:'a4',years:[]},{token:'a4',years:[2007]},
+  {token:'a4',years:[2020],sql:'1=1'}]){
+  assert.throws(()=>japanSourceSelectionSql({...result.selection,power:{...result.selection.power!,modelTokens:[invalid] as any}},'k'),/ajes_invalid_query/);
+ }
+ const broken=resolveJapanLocalSourceSelection({power:{...power,models:[{...power.models[0],modelKey:'audi:A4'}]}});
+ assert.equal(broken.selection,null);assert.equal(broken.complete,false);
 });
