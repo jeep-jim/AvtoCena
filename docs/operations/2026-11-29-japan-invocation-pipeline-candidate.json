@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "kind": "japan-invocation-pipeline-candidate-v1",
+  "observedAt": "2026-11-28T23:20:21.680916+00:00",
+  "selectedRuntime": {
+    "sha": "b2c4ef7cf48e76429e2f818f411420574778785c",
+    "tree": "2af965d2337d1d11d98cdc58c018e1fb86f9f0a1",
+    "localVerifiedCommit": "586766be88556fc4493a062eb6de0e5fb8cac7d1",
+    "remoteTreeEqualsVerifiedTree": true,
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "runtimePathCount": 49,
+    "pricingPathCount": 153,
+    "runtimeDiffSha256": "ab1175017b443549244adc3f7f79b2bfc66e1694f8b3ca7d26a5d8e1aa6194d8",
+    "pricingDiffSha256": "d8f55dc064bab0d41096b4ff1f17a9b3cbb9833bbdf02f51f5cda1373d1b189a"
+  },
+  "native": {
+    "tests": 841,
+    "pass": 841,
+    "fail": 0,
+    "skip": 0,
+    "files": 86,
+    "exitCode": 0,
+    "compatibilityPatchApplied": false,
+    "runtimeRestored": true,
+    "logBytes": 97308,
+    "logSha256": "bb974ffa9803311ae348381b22359e6ae0634bd670513b9ba4089466ea4b3004"
+  },
+  "typecheck": {
+    "web": "passed",
+    "engine": "passed",
+    "exitCode": 0,
+    "knownTsBuildInfoRestored": true,
+    "logBytes": 589,
+    "logSha256": "c73e4ebb872da2155f03e93dce17a67f34841b7217647e5cd4eb238698b94290"
+  },
+  "concurrentCandidate": {
+    "controller": "024a0b362f45009807bc98984efe7d8d71268d4e",
+    "runtime": "31cdeeb11b60940c41986184cad28a9bfbfe9013",
+    "ciRunId": 46200275110,
+    "ciJobId": 141150680860,
+    "ciConclusion": "failure",
+    "failedStep": 16,
+    "failedAssertion": "tests/browser/ajes-pagination.mjs:452 exact 409 response",
+    "selected": false,
+    "liveReleaseStarted": false,
+    "historicalProfileAndAuditPreserved": true
+  },
+  "controllerPack": {
+    "tests": 1990,
+    "pass": 1990,
+    "fail": 0,
+    "skip": 0,
+    "exitCode": 0,
+    "frozenBaselines": "passed",
+    "logBytes": 198631,
+    "logSha256": "f63fca78464d608278a40ca71c852128fc176e0ea10f927da6908f919788828d",
+    "durationMs": 53658.484798
+  },
+  "exactRemoteCi": "pending",
+  "liveAcceptance": "pending",
+  "production503Cause": "unknown",
+  "diagnosticContract": {
+    "fields": [
+      "version",
+      "kind",
+      "stage",
+      "category"
+    ],
+    "storage": "per-invocation closure",
+    "source": "same HTTP JSON response",
+    "maxBytes": 256,
+    "rawErrorsPublished": false,
+    "additionalRequests": 0,
+    "originalThrownValuePreserved": true,
+    "exact400And409Preserved": true,
+    "supplierReceiptRetentionExtended": false
+  },
+  "dataPolicy": "Read and preserve fresh accepted China identity; do not substitute historical generation.",
+  "localPaginationFixture": {
+    "build": "passed",
+    "execution": "unavailable",
+    "reason": "chromium_binary_absent",
+    "assertionsChanged": false,
+    "ciExecutionRequired": true
+  },
+  "independentReview": "passed selected runtime and merged controller"
+}

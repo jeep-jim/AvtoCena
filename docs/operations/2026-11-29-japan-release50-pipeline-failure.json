@@ -1,0 +1,839 @@
+{
+  "version": 1,
+  "kind": "japan-release50-plain-first-rollback-v1",
+  "preparedAt": "2026-11-28T22:49:33.071157+00:00",
+  "status": "rolled_back",
+  "productionAcceptance": false,
+  "sources": {
+    "run": {
+      "id": 46196707385,
+      "number": 50,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "headSha": "a4aa19b04055534ddbeda443be127f11f60a941b",
+      "headTree": "70cd51894810a77adc67a0157c1b9c6b9782b50a",
+      "createdAt": "2026-11-28T22:27:02Z",
+      "updatedAt": "2026-11-28T22:45:02Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46196707385"
+    },
+    "job": {
+      "id": 141139434025,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46196707385/job/141139434025",
+      "step21": "failure"
+    },
+    "artifact": {
+      "id": 15283949978,
+      "name": "china-photo-code-release-result",
+      "bytes": 46161,
+      "sha256": "1310415fd416a470f3c614b848d2ff6a7d1e5ebee95c87da84aaa387e2f012ae",
+      "createdAt": "2026-11-28T22:44:52Z"
+    },
+    "reports": {
+      "cycle": {
+        "file": "catalog-next-china-photo-release-report.json",
+        "bytes": 2457,
+        "sha256": "864f0fbb09f66e593827bf6713f32c4923cd65400a831653dd580dcb38faa130"
+      },
+      "browser": {
+        "file": "catalog-next-japan-browser-report.json",
+        "bytes": 3307,
+        "sha256": "c7a3508b5ffc45e6787fb9a1432193075883e50e3c1d92aa8a511686da329cc6"
+      },
+      "savedSourceFailure": {
+        "file": "catalog-next-japan-source-failure-report.json",
+        "bytes": 3445,
+        "sha256": "cbaf79ca0465aa5816aeb2e09dd53a9d3c86b04a118c6bfb009c981b22977591"
+      }
+    },
+    "safePublicationProgress": {
+      "file": "japan-release50-safe-progress.json",
+      "bytes": 2740,
+      "sha256": "86fe50c5b88c1e0f204e64895e93d744dca700c8cf4cb4a83e03424c872e9dc6"
+    },
+    "ci93Evidence": {
+      "file": "japan-ci93-evidence.json",
+      "bytes": 6738,
+      "sha256": "68a23cbfb2f9573f703d189c88a5d6ccc8a2f8fd825e9d21c1dd643bd02b136a"
+    },
+    "artifactValidation": {
+      "artifactId": 15283949978,
+      "archive": "/workspace/scratch/8fad368e6750/japan-release50.zip",
+      "bytes": 46161,
+      "sha256": "1310415fd416a470f3c614b848d2ff6a7d1e5ebee95c87da84aaa387e2f012ae",
+      "members": 16,
+      "uncompressedBytes": 202192,
+      "sizeBoundChecked": true,
+      "pathTraversalChecked": true,
+      "crcChecked": true,
+      "extractDirectory": "/workspace/scratch/8fad368e6750/japan-release50"
+    },
+    "controllerRequestDefinition": {
+      "commit": "a4aa19b04055534ddbeda443be127f11f60a941b",
+      "file": "scripts/catalog-next/japan-browser-acceptance.mjs",
+      "sha256": "9e040be190905ce9cb3909922594ce1065af66569f8919ee8aeb66bca0fd9e56"
+    }
+  },
+  "bindings": {
+    "markerSha": "a4aa19b04055534ddbeda443be127f11f60a941b",
+    "markerTree": "70cd51894810a77adc67a0157c1b9c6b9782b50a",
+    "approvedSourceSha": "6ddda0c8252b2008caac326786e03be177b18843",
+    "controllerTree": "6d302a6011ec29cbb40b5657966ce07054a99a8e",
+    "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+    "runtimeTree": "63fe8ffcf1288b2393ef7ebfcb7a45ff54c935af",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "browserNonce": "053be953501ada18bf92a2aacc26b192",
+    "captureNonceMatchesBrowserAndServerTiming": true,
+    "generationManifestSha256": "bdc53a25146a9a181c84c3b7fde2d3576ede0147b9e4cc70a4ad0788e1e022b7",
+    "oracleSha256": "5524a9eabf9dfe99f2871fb62f2d71dc44b6b666233359f33d86e65a627f9789"
+  },
+  "cycleReport": {
+    "version": 1,
+    "kind": "china-code-cycle-v1",
+    "market": "china",
+    "completed": false,
+    "published": false,
+    "status": "rolled_back",
+    "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0,
+    "acceptancePolicy": "japan-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": true,
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "already_absent",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+      "imageId": "sha256:3060d83c11aa757e32345fc740b89897a2ef307da09a6fa5187e2a9ff7cd1372",
+      "witnessSha256": "1701f549cdbae54d7915514a65c7c70a8badc05872b196b5e3e9d4602212c112",
+      "diskFreeBytesBefore": 45302099968,
+      "diskFreeBytesAfter": 45302099968,
+      "measuredFreeBytesChange": 0,
+      "reason": "already_absent"
+    },
+    "retentionPreserved": true,
+    "serverTiming": {
+      "version": 1,
+      "kind": "japan-server-timing-observation-v1",
+      "release": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+      "nonce": "053be953501ada18bf92a2aacc26b192",
+      "timingPolicy": "japan-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": true,
+      "broadServerBenchmarkExecuted": false,
+      "healthSeconds": 0.0038,
+      "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
+    },
+    "recovered": true,
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+      "imageId": "sha256:891f08f13caf387e1adfac429fc13238f5aab5cdf39659c7dcd189f68053dff6",
+      "witnessSha256": "bb3db083698ede4e298334bec5111f4d94d3ae993e5aca6de894a4ae52b0c4a9",
+      "diskFreeBytesBefore": 44107423744,
+      "diskFreeBytesAfter": 45299585024,
+      "measuredFreeBytesChange": 1192161280,
+      "reason": "exact_terminal_image"
+    },
+    "errorCode": "china_daily_release_japan_browser_failed",
+    "finishedAt": "2026-11-28T22:44:50.720Z",
+    "leaseReleased": true
+  },
+  "actualPublicationProgress": {
+    "version": 1,
+    "kind": "japan-release50-safe-publication-progress-v1",
+    "runId": 46196707385,
+    "jobId": 141139434025,
+    "headSha": "a4aa19b04055534ddbeda443be127f11f60a941b",
+    "step": 21,
+    "scope": "Only JSON progress from the publication step; preceding build and browser fixtures excluded.",
+    "window": {
+      "startedAt": "2026-11-28T22:35:49.3075718Z",
+      "followingStepStartedAt": "2026-11-28T22:44:51.6458897Z",
+      "firstLogLine": 3304,
+      "nextStepLogLine": 3335
+    },
+    "records": [
+      {
+        "loggedAt": "2026-11-28T22:35:56.4151695Z",
+        "phase": "app_image_cleanup",
+        "market": "china"
+      },
+      {
+        "loggedAt": "2026-11-28T22:36:13.9270271Z",
+        "phase": "code_stage",
+        "market": "china"
+      },
+      {
+        "loggedAt": "2026-11-28T22:36:18.6254290Z",
+        "phase": "code_verify_accepted_host_files",
+        "market": "china"
+      },
+      {
+        "loggedAt": "2026-11-28T22:36:22.4043977Z",
+        "phase": "code_crm_manifest",
+        "market": "china"
+      },
+      {
+        "loggedAt": "2026-11-28T22:36:36.9421958Z",
+        "phase": "code_capacity_checked",
+        "market": "china",
+        "generationBytes": 12566622723,
+        "availableDiskBytes": 45302079488,
+        "neededBytes": 16408473786
+      },
+      {
+        "loggedAt": "2026-11-28T22:43:25.5668075Z",
+        "phase": "daily_candidate_checked",
+        "market": "china"
+      },
+      {
+        "loggedAt": "2026-11-28T22:43:30.9551658Z",
+        "phase": "code_activate_and_verify",
+        "market": "china"
+      },
+      {
+        "loggedAt": "2026-11-28T22:43:33.9407038Z",
+        "phase": "code_japan_browser",
+        "market": "china"
+      },
+      {
+        "loggedAt": "2026-11-28T22:43:44.7635936Z",
+        "phase": "code_japan_report_observed",
+        "market": "china",
+        "bytes": 3307,
+        "exitCode": 1,
+        "sha256": "c7a3508b5ffc45e6787fb9a1432193075883e50e3c1d92aa8a511686da329cc6"
+      },
+      {
+        "loggedAt": "2026-11-28T22:44:34.2599289Z",
+        "phase": "app_image_cleanup",
+        "market": "china"
+      },
+      {
+        "loggedAt": "2026-11-28T22:44:51.6082458Z",
+        "kind": "china-code-cycle-v1",
+        "market": "china",
+        "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+        "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+        "status": "rolled_back",
+        "completed": false,
+        "published": false,
+        "recovered": true,
+        "retentionPreserved": true,
+        "leaseReleased": true,
+        "errorCode": "china_daily_release_japan_browser_failed",
+        "timingObserved": true,
+        "finishedAt": "2026-11-28T22:44:50.720Z"
+      },
+      {
+        "loggedAt": "2026-11-28T22:44:51.6091583Z",
+        "phase": "photo_code_failed",
+        "errorCode": "china_daily_release_japan_browser_failed"
+      }
+    ]
+  },
+  "liveBrowser": {
+    "present": true,
+    "release": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+    "checkedAt": "2026-11-28T22:43:44.743Z",
+    "passed": false,
+    "error": {
+      "stage": "plain_first",
+      "code": "japan_browser_http",
+      "timeout": false
+    },
+    "plainFirst": {
+      "stage": "plain_first",
+      "status": 503,
+      "ok": false,
+      "shown": null,
+      "received": null,
+      "observedAt": null,
+      "stale": null,
+      "partial": null,
+      "interrupted": null,
+      "scanLimited": null,
+      "hasMore": null,
+      "total": null,
+      "requestedAt": "2026-11-28T22:43:37.290Z",
+      "receivedAt": "2026-11-28T22:43:44.701Z",
+      "durationMs": 7411,
+      "responseHeaders": {
+        "cacheControl": "no-store",
+        "omitted": []
+      },
+      "sourceReadEvidence": {
+        "status": "missing",
+        "catalogReadReceipt": null,
+        "runtimeMatchesExpected": null,
+        "sourceReadReceipts": [],
+        "sourceReadReceiptsLimited": true,
+        "omittedReceipts": null,
+        "omissions": [
+          "catalog_receipt_missing"
+        ]
+      },
+      "pageReadEvidence": {
+        "status": "missing",
+        "receipts": [],
+        "received": 0,
+        "omitted": 0,
+        "limited": false,
+        "reason": "operation_failed"
+      }
+    },
+    "healthBefore": [
+      {
+        "stage": "before",
+        "requestedAt": "2026-11-28T22:43:34.532Z",
+        "receivedAt": "2026-11-28T22:43:37.290Z",
+        "durationMs": 2758,
+        "responseHeaders": {
+          "omitted": []
+        },
+        "status": 200,
+        "ok": true,
+        "releaseSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      }
+    ],
+    "explicitJapanApiRequests": 1,
+    "screenshots": 0,
+    "readOnlyBrowserFence": true,
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "supplierImageRequests": 0,
+    "blockedRequests": {
+      "mutation": 0,
+      "external": 0,
+      "private": 0,
+      "redirect": 0
+    },
+    "laterChecksExecution": "not_reached",
+    "unexecutedExamples": [
+      "plain_warm",
+      "power_api",
+      "pagination 24-to-48",
+      "detail and calculation",
+      "A4 power160",
+      "crossover power160",
+      "source price ASC and DESC"
+    ],
+    "actualLaterCountsAvailable": false
+  },
+  "plainRequest": {
+    "url": "https://avtocena.com/api/catalog/search?market=japan&page=1&pageSize=24&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+    "provenance": "Derived from exact marker controller ORIGIN + PLAIN, used by plain_first. No new request was made.",
+    "requestHeaders": {
+      "Cache-Control": "no-cache"
+    },
+    "configuredTimeoutMs": 45000,
+    "maxRedirects": 0,
+    "rawResponseBodyRetained": false,
+    "parsedPayloadOk": false,
+    "payloadEvidence": "Response summary ok=false is projected from payload.ok, not HTTP Response.ok. Full JSON error fields/raw text were not retained. Null summary fields do not establish an empty body.",
+    "supplierFailureCauseEstablished": false
+  },
+  "savedSupplierEvidence": {
+    "attribution": "saved_outer_request_metadata_only",
+    "capture": {
+      "version": 1,
+      "stage": "before_rollback",
+      "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+      "controllerSha": "a4aa19b04055534ddbeda443be127f11f60a941b",
+      "nonce": "053be953501ada18bf92a2aacc26b192",
+      "failedStage": "plain_first",
+      "capturedAt": "2026-11-28T22:43:46.397Z"
+    },
+    "captureBoundToRuntimeControllerNonceAndFailedStage": true,
+    "recordsAllPredatePlainRequest": true,
+    "records": [
+      {
+        "slot": "stats-list-1",
+        "readStatus": "ok",
+        "startedAt": "2026-11-28T22:43:18.121Z",
+        "finishedAt": "2026-11-28T22:43:18.612Z",
+        "kind": "list",
+        "outcome": "invalid_response",
+        "page": 1,
+        "pageSize": 24,
+        "httpStatus": 200,
+        "providerCode": null,
+        "sqlSha256": "8d41f2b19a3ae8b981642341cd432a53acd50fefec40f40fbd42e503c95e8497",
+        "sqlBytes": 3580,
+        "responseValidation": {
+          "version": 1,
+          "phase": "empty_confirmation",
+          "code": "count_unavailable",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array",
+          "originCode": "invalid_response"
+        }
+      },
+      {
+        "slot": "stats-list-2",
+        "readStatus": "ok",
+        "startedAt": "2026-11-28T21:42:56.560Z",
+        "finishedAt": "2026-11-28T21:42:56.731Z",
+        "kind": "list",
+        "outcome": "empty_response",
+        "page": 2,
+        "pageSize": 24,
+        "httpStatus": 200,
+        "providerCode": null,
+        "sqlSha256": "07bbb8d295269f9b2e6fb941ae1bbc9b714c98f47880b1a7c430a8a2322b761e",
+        "sqlBytes": 3583,
+        "responseValidation": {
+          "version": 1,
+          "phase": "empty_confirmation",
+          "code": "count_unverified",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array",
+          "originCode": "empty_response"
+        }
+      },
+      {
+        "slot": "stats-list-3",
+        "readStatus": "ok",
+        "startedAt": "2026-11-28T20:07:47.846Z",
+        "finishedAt": "2026-11-28T20:08:07.846Z",
+        "kind": "list",
+        "outcome": "request_timeout",
+        "page": 3,
+        "pageSize": 24,
+        "httpStatus": null,
+        "providerCode": null,
+        "sqlSha256": "00e527515a4b38833c425bc805828a47688bf6e0c4c457e993093fd8c4ceac40",
+        "sqlBytes": 3579
+      },
+      {
+        "slot": "stats-count",
+        "readStatus": "ok",
+        "startedAt": "2026-11-28T22:43:18.473Z",
+        "finishedAt": "2026-11-28T22:43:18.611Z",
+        "kind": "count",
+        "outcome": "invalid_response",
+        "page": 1,
+        "pageSize": 1,
+        "httpStatus": 200,
+        "providerCode": null,
+        "sqlSha256": "5086c664e40aee484ac5d0837cae78ee6b215d36c62e480d2e23da9592c6d739",
+        "sqlBytes": 3541,
+        "responseValidation": {
+          "version": 1,
+          "phase": "aggregate_shape",
+          "code": "count_row_count",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array"
+        }
+      },
+      {
+        "slot": "stats-latest",
+        "readStatus": "ok",
+        "startedAt": "2026-11-28T22:43:30.375Z",
+        "finishedAt": "2026-11-28T22:43:30.727Z",
+        "kind": "models",
+        "outcome": "visitor_restricted",
+        "page": 1,
+        "pageSize": 500,
+        "httpStatus": 200,
+        "providerCode": "bot",
+        "sqlSha256": "da9116f01fff2b8eaa808c00b753a396256fca3fe2ab21abb242c272f0552592",
+        "sqlBytes": 3656
+      }
+    ],
+    "plainRequestReceiptBindingPresent": false,
+    "causalAttributionToPlain503": false,
+    "limitation": "The capture is bound to this failed stage before rollback, but every saved slot predates the actual plain_first request. Missing catalog/page receipts provide no query/request identity binding. The earlier empty/count validation or models bot records do not establish the cause of this 503.",
+    "collection": {
+      "supplierRequests": 0,
+      "writes": 0,
+      "historyReads": 0
+    }
+  },
+  "proofLimits": {
+    "storageFailureReported": false,
+    "actualLiveBrowserReached": true,
+    "laterGateFalseFlagsAreIndividualExecutedFailures": false,
+    "newAcceptedRuntimeProved": false,
+    "candidate50ImageCleanupProved": true,
+    "candidate49ImageCleanupProvedByThisArtifact": false,
+    "freshAcceptedObjectSnapshotIncluded": false,
+    "postRollbackPublicHealthRequestedByThisReview": false,
+    "postRollbackCurrentServingIndependentlyMeasured": false,
+    "rollbackEvidenceScope": "The completed cycle reports rolled_back, recovered=true, retentionPreserved=true, leaseReleased=true and exact candidate image cleanup. Browser health is BEFORE its failed request on candidate ba351, not a post-rollback health check."
+  },
+  "collection": {
+    "existingRunOnly": true,
+    "newWorkflowStarted": false,
+    "workflowRerun": false,
+    "remoteRefsModified": false,
+    "sourceCodeModified": false,
+    "newHostRequests": 0,
+    "newSupplierRequests": 0,
+    "newStateStorageRequests": 0,
+    "newHealthRequests": 0,
+    "artifactDownloadedOnce": true,
+    "fullLogPrinted": false
+  },
+  "ci93": {
+    "version": 1,
+    "kind": "japan-ci93-verified-v1",
+    "verifiedAt": "2026-11-28T22:28:42.518Z",
+    "sources": {
+      "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46196083685",
+      "job": "https://github.com/jeep-jim/AvtoCena/actions/runs/46196083685/job/141137483847",
+      "logs": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/jobs/141137483847/logs",
+      "jobLogCharacters": 582159,
+      "jobLogLines": 3694
+    },
+    "run": {
+      "id": 46196083685,
+      "number": 93,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "createdAt": "2026-11-28T22:19:41Z",
+      "updatedAt": "2026-11-28T22:25:58Z",
+      "headSha": "6ddda0c8252b2008caac326786e03be177b18843",
+      "headTree": "6d302a6011ec29cbb40b5657966ce07054a99a8e"
+    },
+    "job": {
+      "id": 141137483847,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    "requiredSteps": [
+      {
+        "name": "Check publication, daily continuity, rollback and unchanged baselines",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 5
+      },
+      {
+        "name": "Checkout and verify the exact isolated code candidate",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 6
+      },
+      {
+        "name": "Select the verified code scope for its required checks",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 7
+      },
+      {
+        "name": "Prepare Chromium for the required runtime browser fixture",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 8
+      },
+      {
+        "name": "Verify the Japan legacy redirect with real Chromium before host contact",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 9
+      },
+      {
+        "name": "Verify hydrated Japan model controls on the exact runtime before host contact",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 10
+      },
+      {
+        "name": "Verify Japan power then price sorting and live count on the exact runtime",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 11
+      },
+      {
+        "name": "Verify exact Japan totals and complete model selection on the exact runtime",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 12
+      },
+      {
+        "name": "Verify bounded Japan directory retries on the exact runtime before host contact",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 13
+      },
+      {
+        "name": "Test the native runtime and every required check for its reviewed scope",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 14
+      },
+      {
+        "name": "Prepare Next optional tracing peer for offline page-fill browser test",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 15
+      },
+      {
+        "name": "Verify ordinary Japan page filling on the exact candidate before host contact",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 16
+      },
+      {
+        "name": "Verify Japan supplier-only brand and model controls on the exact candidate",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 17
+      }
+    ],
+    "allRequiredStepsSuccessful": true,
+    "requiredStepsSkipped": 0,
+    "optionalArtifactPreserversSkipped": [
+      {
+        "number": 25,
+        "name": "Preserve Japan complete brand directory evidence"
+      },
+      {
+        "number": 27,
+        "name": "Preserve the browser recovery evidence"
+      }
+    ],
+    "controllerTests": {
+      "metrics": {
+        "tests": 1978,
+        "suites": 0,
+        "pass": 1978,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 63369.123108
+      },
+      "loggedAt": "2026-11-28T22:21:19.5861172Z",
+      "line": 2190,
+      "excerpt": [
+        "2026-11-28T22:21:19.5861172Z ℹ tests 1978",
+        "2026-11-28T22:21:19.5861353Z ℹ suites 0",
+        "2026-11-28T22:21:19.5861533Z ℹ pass 1978",
+        "2026-11-28T22:21:19.5861702Z ℹ fail 0",
+        "2026-11-28T22:21:19.5861875Z ℹ cancelled 0",
+        "2026-11-28T22:21:19.5862182Z ℹ skipped 0",
+        "2026-11-28T22:21:19.5862350Z ℹ todo 0",
+        "2026-11-28T22:21:19.5862548Z ℹ duration_ms 63369.123108"
+      ]
+    },
+    "nativeTests": {
+      "metrics": {
+        "tests": 828,
+        "suites": 0,
+        "pass": 828,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 43184.445254
+      },
+      "loggedAt": "2026-11-28T22:24:30.7113733Z",
+      "line": 3280,
+      "excerpt": [
+        "2026-11-28T22:24:30.7113733Z ℹ tests 828",
+        "2026-11-28T22:24:30.7114104Z ℹ suites 0",
+        "2026-11-28T22:24:30.7114375Z ℹ pass 828",
+        "2026-11-28T22:24:30.7114631Z ℹ fail 0",
+        "2026-11-28T22:24:30.7115405Z ℹ cancelled 0",
+        "2026-11-28T22:24:30.7115695Z ℹ skipped 0",
+        "2026-11-28T22:24:30.7115961Z ℹ todo 0",
+        "2026-11-28T22:24:30.7116273Z ℹ duration_ms 43184.445254"
+      ],
+      "files": 85,
+      "binding": {
+        "version": 1,
+        "phase": "china_photo_runtime_tests_passed",
+        "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+        "runtimeTree": "63fe8ffcf1288b2393ef7ebfcb7a45ff54c935af",
+        "codeScope": "catalog-japan-stability-v1",
+        "passed": true,
+        "compatibilityPatchApplied": false,
+        "runtimeRestored": true,
+        "exitCode": 0
+      },
+      "bindingLogLine": 3288
+    },
+    "typecheck": {
+      "web": "passed",
+      "engine": "passed",
+      "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+      "runtimeTree": "63fe8ffcf1288b2393ef7ebfcb7a45ff54c935af",
+      "proof": "Required step 14 succeeded under set -euo pipefail after cd into the exact runtime. npm run typecheck executes web tsc --noEmit && engine tsc --noEmit.",
+      "logLines": [
+        "2026-11-28T22:23:47.1226619Z cd \"$RUNNER_TEMP/china-serving-runtime-$PHOTO_SHA\"",
+        "2026-11-28T22:23:47.1244957Z   cd \"$RUNNER_TEMP/china-serving-runtime-$PHOTO_SHA\"",
+        "2026-11-28T22:24:31.0272511Z > avtocena@0.1.0 typecheck",
+        "2026-11-28T22:24:31.0273334Z > npm --workspace=@avtocena/web exec tsc -- --noEmit && npm --workspace=@avtocena/engine exec tsc -- --noEmit"
+      ]
+    },
+    "frozenBaselines": {
+      "passed": true,
+      "logLine": "2026-11-28T22:20:16.1828149Z Original server and browser speed baseline hashes verified"
+    },
+    "productionAcceptance": false,
+    "collection": {
+      "workflowStarted": false,
+      "workflowRerun": false,
+      "refsModified": false,
+      "hostRequests": 0,
+      "supplierRequests": 0,
+      "stateStorageRequests": 0,
+      "publicHealthRequests": 0,
+      "scope": "Read only the existing CI93 run/job metadata and completed job logs; write this sanitized local evidence."
+    }
+  },
+  "offlineInvestigation": {
+    "version": 1,
+    "kind": "japan-release50-offline-plain-pipeline-review-v1",
+    "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+    "runtimeTree": "63fe8ffcf1288b2393ef7ebfcb7a45ff54c935af",
+    "plainRequest": {
+      "market": "japan",
+      "page": "1",
+      "pageSize": "24",
+      "city": "Новокузнецк"
+    },
+    "observedFailure": {
+      "stage": "plain_first",
+      "httpStatus": 503,
+      "publicReason": "operation_failed",
+      "sourceReceiptPresent": false,
+      "sourceReadReceipts": [],
+      "requestedAt": "2026-11-28T22:43:37.290Z",
+      "receivedAt": "2026-11-28T22:43:44.701Z",
+      "durationMs": 7411
+    },
+    "compilerProof": {
+      "revisions": [
+        "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+        "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+        "ba3517da5d0597548d130fb8c399dc735b5c2aae"
+      ],
+      "ordinaryQueryIdentical": true,
+      "yearCap": "year<=2027 (2026 current-year cap)",
+      "calculationIndexAnyPropertyAccessTrap": "passed; no property accessed",
+      "list": {
+        "bytes": 3556,
+        "sha256": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398"
+      },
+      "count": {
+        "bytes": 3517,
+        "sha256": "c67f816e676d6615764642df8051e222d615555cc8524f2322d7025a11fd88e0"
+      },
+      "models": {
+        "bytes": 3617,
+        "sha256": "fbdfbdb077f5aa43da3203840513602d12dacd99eb2f35b9fbca88635e4aec96"
+      },
+      "savedRelease50ListAndCountMatch": false
+    },
+    "offlineRepro": [
+      {
+        "dependency": "assertEnabled generic error",
+        "mockedSupplierCalls": 0,
+        "httpStatus": 503,
+        "reason": "operation_failed",
+        "sourceReceipt": null,
+        "originalErrorPreserved": true
+      },
+      {
+        "dependency": "password loader generic error",
+        "mockedSupplierCalls": 0,
+        "httpStatus": 503,
+        "reason": "operation_failed",
+        "sourceReceipt": null,
+        "originalErrorPreserved": true
+      },
+      {
+        "dependency": "endpoint routing generic error",
+        "mockedSupplierCalls": 0,
+        "httpStatus": 503,
+        "reason": "operation_failed",
+        "sourceReceipt": null,
+        "originalErrorPreserved": true
+      },
+      {
+        "dependency": "mock supplier bot response",
+        "mockedSupplierCalls": 1,
+        "httpStatus": 503,
+        "reason": "visitor_restricted",
+        "sourceReceipt": {
+          "stage": "supplier",
+          "supplierAttempted": true
+        }
+      },
+      {
+        "dependency": "mock supplier HTTP500",
+        "mockedSupplierCalls": 1,
+        "httpStatus": 503,
+        "reason": "http_500",
+        "sourceReceipt": {
+          "stage": "supplier",
+          "supplierAttempted": true
+        }
+      }
+    ],
+    "sourceFacts": {
+      "plainSourceSelection": "new pure ajesQuery validation then immediate return when neither body nor power; no directory planning",
+      "unchangedFromF85": [
+        "apps/web/lib/catalog/ajes-catalog.ts",
+        "apps/web/lib/catalog/ajes-client.ts",
+        "apps/web/lib/catalog/ajes-error-response.ts",
+        "apps/web/lib/catalog/editorial.ts",
+        "apps/web/lib/data.ts",
+        "apps/web/lib/catalog/ajes-runtime.ts"
+      ],
+      "receiptExceptionBoundary": "createAjesClient attaches sourceReceipt only to AjesUnavailable; generic dependency errors propagate unchanged",
+      "postSourceExceptionBoundary": "readAjesPublic reads supplier result before rate/admission enrichment; a generic enrichment exception discards successful sourceReceipt before caller receives result",
+      "savedFailureThrottleMs": 60000,
+      "savedFailureThrottleScope": "per kind/page fixed slot, so an older saved record can remain after a later failure within that minute",
+      "countExcluded": "ordinary API page calls readAjesCatalogPage with includeCount:false; positive count path is not run by this plain request"
+    },
+    "conclusion": {
+      "productionRootCauseIdentified": false,
+      "supplierFailureProvenForPlain": false,
+      "newSqlGrammarExercisedByPlain": false,
+      "causalRuntimeFixProven": false,
+      "recommendedNextDiagnostic": "Bounded ordinary-request pipeline stage and fixed cause classification; preserve existing fail-closed semantics, source freshness, actual visitor IP and all acceptance gates. Do not expose raw exception messages, stack, SQL, credentials, address or provider bodies."
+    },
+    "noExternalRequests": true,
+    "noSourceOrRefEdits": true,
+    "noLiveProbes": true
+  },
+  "nextStep": {
+    "status": "in_progress",
+    "goal": "Identify the exact ordinary catalog pipeline stage and fixed local failure category from the same failed HTTP response before selecting a functional fix.",
+    "runtimeBase": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+    "controllerBase": "a4aa19b04055534ddbeda443be127f11f60a941b",
+    "observationOnly": true,
+    "productionRootCauseEstablished": false,
+    "newReleaseAccepted": false
+  }
+}

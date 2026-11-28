@@ -363,6 +363,90 @@ test('new diagnostic evidence cannot turn a stale page into a passing page',()=>
  assert.throws(()=>verifyJapanPage(payload,200,now),/japan_browser_unavailable_or_stale/);
 });
 
+const pipelineDiagnostic=()=>({version:1,kind:'japan-pipeline-failure-v1',stage:'source_read',category:'unexpected'});
+const pipelineObservation=payload=>recordJapanResponse({checks:{}},'plain_first',{data:payload,status:503},release).pipelineFailureEvidence;
+
+test('pipeline failure projection copies only the fixed same-response diagnostic and never authorizes a failed page',()=>{
+ const stages=['query_resolution','evidence_snapshot','source_selection','source_read','admission_conversion','pricing','evidence_check','projection'];
+ const categories=['object_storage_read_timeout','object_storage_unavailable','configuration_unavailable','currency_unavailable','cache_queue','unexpected'];
+ for(const diagnostic of [...stages.map(stage=>({...pipelineDiagnostic(),stage})),...categories.map(category=>({...pipelineDiagnostic(),category}))]){
+  const payload={ok:false,reason:'operation_failed',pipelineFailureDiagnostic:diagnostic,
+   error:'pipeline-private-secret',supplierUrl:'https://pipeline-private-secret/',clientIp:'203.0.113.9',sql:'pipeline-private-secret'};
+  const observation=pipelineObservation(payload);
+  assert.deepEqual(observation,{status:'recorded',diagnostic,omissions:[]});
+  assert.notEqual(observation.diagnostic,diagnostic);
+  assert.ok(Buffer.byteLength(JSON.stringify(observation.diagnostic),'utf8')<=256);
+  diagnostic.category='pipeline-private-secret';assert.notEqual(observation.diagnostic.category,diagnostic.category);
+  assert.doesNotMatch(JSON.stringify(observation),/pipeline-private-secret|203\.0\.113\.9/);
+  assert.throws(()=>verifyJapanPage(payload,503,now),/japan_browser_http/);
+ }
+ const safe=Object.assign(Object.create(null),pipelineDiagnostic());
+ assert.deepEqual(pipelineObservation({pipelineFailureDiagnostic:safe}).diagnostic,pipelineDiagnostic());
+ const stale={...page(),stale:true,pipelineFailureDiagnostic:pipelineDiagnostic()};
+ assert.throws(()=>verifyJapanPage(stale,200,now),/japan_browser_unavailable_or_stale/);
+ assert.equal(verifyJapanPage(page(),200,now).shown,3);
+});
+
+test('pipeline failure projection explicitly omits malformed, private or executable fields without invoking hooks',()=>{
+ const omitted={status:'omitted',diagnostic:null,omissions:['pipeline_failure_malformed']};
+ let hooks=0;
+ const getter=pipelineDiagnostic();Object.defineProperty(getter,'stage',{get(){hooks++;return 'source_read';}});
+ const hidden=Object.defineProperty(pipelineDiagnostic(),'privateField',{value:'pipeline-private-secret'});
+ const symbol={...pipelineDiagnostic(),[Symbol('pipeline-private-secret')]:'pipeline-private-secret'};
+ const inherited=Object.assign(Object.create({privateField:'pipeline-private-secret'}),pipelineDiagnostic());
+ const hook={...pipelineDiagnostic(),toJSON(){hooks++;return 'pipeline-private-secret';}};
+ const proxy=new Proxy(pipelineDiagnostic(),{get(){hooks++;throw Error('pipeline-private-secret');},
+  getPrototypeOf(){hooks++;throw Error('pipeline-private-secret');},ownKeys(){hooks++;throw Error('pipeline-private-secret');}});
+ const transparentProxy=new Proxy(pipelineDiagnostic(),{});
+ const invalid=[undefined,null,[],{},'pipeline-private-secret',getter,hidden,symbol,inherited,hook,proxy,transparentProxy,
+  {...pipelineDiagnostic(),version:'1'},{...pipelineDiagnostic(),kind:'pipeline-private-secret'},
+  {...pipelineDiagnostic(),stage:'pipeline-private-secret'},{...pipelineDiagnostic(),category:'pipeline-private-secret'},
+  {...pipelineDiagnostic(),stage:'x'.repeat(1024*1024)},{...pipelineDiagnostic(),category:{toString(){hooks++;return 'unexpected';}}},
+  {...pipelineDiagnostic(),message:'pipeline-private-secret'},{...pipelineDiagnostic(),url:'https://pipeline-private-secret/'},
+  {...pipelineDiagnostic(),clientIp:'203.0.113.9'},{...pipelineDiagnostic(),sql:'pipeline-private-secret'}];
+ for(const diagnostic of invalid){
+  const observation=pipelineObservation({ok:false,pipelineFailureDiagnostic:diagnostic});
+  assert.deepEqual(observation,omitted);
+  assert.doesNotMatch(JSON.stringify(observation),/pipeline-private-secret|203\.0\.113\.9/);
+ }
+ const outer={ok:false};Object.defineProperty(outer,'pipelineFailureDiagnostic',{get(){hooks++;throw Error('pipeline-private-secret');}});
+ assert.deepEqual(pipelineObservation(outer),omitted);assert.equal(hooks,0);
+ assert.deepEqual(pipelineObservation({ok:false}),{status:'missing',diagnostic:null,omissions:['pipeline_failure_missing']});
+});
+
+test('the real reporter retains a pipeline diagnostic from the failing HTTP response with the same verdict and request count',async t=>{
+ t.mock.timers.enable({apis:['Date'],now});
+ const directory=await fs.mkdtemp(path.join(os.tmpdir(),'japan-pipeline-report-'));
+ const oraclePath=path.join(directory,'oracle.json'),outputFile=path.join(directory,'report.json'),fixtureKey='pipeline-'+randomUUID();
+ const calls=[],closed=[],diagnostic={...pipelineDiagnostic(),stage:'pricing',category:'currency_unavailable'};
+ const payload={ok:false,reason:'operation_failed',pipelineFailureDiagnostic:diagnostic,
+  error:'pipeline-private-secret',url:'https://pipeline-private-secret/',clientIp:'203.0.113.9',sql:'pipeline-private-secret'};
+ const context={route:async()=>{},close:async()=>{closed.push('context');},request:{get:async(url,options)=>{
+  const health=url.endsWith('/api/health');calls.push({url,options});t.mock.timers.tick(17);
+  return {status:()=>health?200:503,headers:()=>({'cache-control':'no-store'}),json:async()=>{
+   t.mock.timers.tick(3);return health?{ok:true,releaseSha:release,
+    calculationVersion:'4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'}:payload;}};
+ }}};
+ globalThis[fixtureKey]={launch:async()=>({newContext:async()=>context,close:async()=>{closed.push('browser');}})};
+ try{
+  await fs.writeFile(oraclePath,JSON.stringify({version:1,runtimeSha:release,expectedGeneration:'gen_china_45655051136_1',generationManifestSha256:manifest}));
+  const playwrightModule='data:text/javascript;base64,'+Buffer.from('export const chromium=globalThis['+JSON.stringify(fixtureKey)+'];').toString('base64');
+  const report=await runJapanBrowserAcceptance({oraclePath,releaseSha:release,nonce,outputFile,playwrightModule,codeScope:'catalog-japan-usability-v1'});
+  assert.equal(report.passed,false);assert.deepEqual(report.error,{stage:'plain_first',code:'japan_browser_http',timeout:false});
+  const saved=JSON.parse(await fs.readFile(outputFile,'utf8'));assert.deepEqual(saved,report);
+  const observed=saved.checks.responses[0];
+  assert.equal(observed.status,503);assert.equal(observed.ok,false);
+  assert.equal(observed.requestedAt,iso(now+20));assert.equal(observed.receivedAt,iso(now+40));assert.equal(observed.durationMs,20);
+  assert.deepEqual(observed.pipelineFailureEvidence,{status:'recorded',diagnostic,omissions:[]});
+  assert.equal(observed.pageReadEvidence.reason,'operation_failed');assert.equal(observed.pageReadEvidence.received,0);
+  assert.equal(saved.explicitJapanApiRequests,1);assert.equal(saved.productionMutations,0);assert.equal(saved.directSupplierApiRequests,0);
+  assert.equal(saved.japanFreshnessPassed,false);assert.equal(saved.japanPowerApiPassed,false);assert.deepEqual(saved.screenshots,[]);
+  assert.equal(calls.length,2);assert.ok(calls[0].url.endsWith('/api/health'));assert.ok(calls[1].url.includes('/api/catalog/search?'));
+  for(const call of calls)assert.deepEqual(call.options,{timeout:45000,maxRedirects:0,headers:{'Cache-Control':'no-cache'}});
+  assert.doesNotMatch(JSON.stringify(saved),/pipeline-private-secret|203\.0\.113\.9/);assert.deepEqual(closed,['context','browser']);
+ }finally{delete globalThis[fixtureKey];await fs.rm(directory,{recursive:true,force:true});}
+});
+
 test('the real reporter writes request times and sanitized receipt before its stale failure, without network',async t=>{
  t.mock.timers.enable({apis:['Date'],now});
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'japan-receipt-report-'));

@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
+import {types as utilTypes} from 'node:util';
 import {JAPAN_PAGINATION_CODE_SCOPE} from './japan-pagination-code-scope.mjs';
 import {JAPAN_STABILITY_CODE_SCOPE} from './japan-stability-code-scope.mjs';
 import {JAPAN_STABILITY_GATES, JAPAN_LEGACY_MAZDA_THREE_PAGES, japanStabilityApiAllowed, japanStabilitySearchApi, runJapanStabilityBrowser,
@@ -402,10 +403,43 @@ export function japanSourceReadEvidence(payload,expectedRelease){
  }
 }
 
+const pipelineFailureStages=new Set(['query_resolution','evidence_snapshot','source_selection','source_read',
+ 'admission_conversion','pricing','evidence_check','projection']);
+const pipelineFailureCategories=new Set(['object_storage_read_timeout','object_storage_unavailable',
+ 'configuration_unavailable','currency_unavailable','cache_queue','unexpected']);
+
+/** Copy only finite diagnostic facts from this HTTP response. Missing or
+ * malformed evidence stays an omission and cannot change a functional verdict. */
+function japanPipelineFailureEvidence(payload){
+ const omitted=(status,reason)=>({status,diagnostic:null,omissions:[reason]});
+ const malformed=()=>omitted('omitted','pipeline_failure_malformed');
+ try{
+  if(payload===null||typeof payload!=='object')return omitted('missing','pipeline_failure_missing');
+  if(utilTypes.isProxy(payload))return malformed();
+  const supplied=Object.getOwnPropertyDescriptor(payload,'pipelineFailureDiagnostic');
+  if(!supplied)return omitted('missing','pipeline_failure_missing');
+  if(!Object.hasOwn(supplied,'value'))return malformed();
+  const value=supplied.value;
+  if(value===null||typeof value!=='object'||utilTypes.isProxy(value))return malformed();
+  const prototype=Object.getPrototypeOf(value),fields=['version','kind','stage','category'];
+  if(prototype!==Object.prototype&&prototype!==null||Reflect.ownKeys(value).length!==fields.length)return malformed();
+  const diagnostic={};
+  for(const key of fields){
+   const descriptor=Object.getOwnPropertyDescriptor(value,key);
+   if(!descriptor||!Object.hasOwn(descriptor,'value'))return malformed();
+   diagnostic[key]=descriptor.value;
+  }
+  if(diagnostic.version!==1||diagnostic.kind!=='japan-pipeline-failure-v1'
+   ||!pipelineFailureStages.has(diagnostic.stage)||!pipelineFailureCategories.has(diagnostic.category)
+   ||Buffer.byteLength(JSON.stringify(diagnostic),'utf8')>256)return malformed();
+  return {status:'recorded',diagnostic,omissions:[]};
+ }catch{return malformed();}
+}
+
 export function recordJapanResponse(report,stage,response,expectedRelease){
  const observed={stage,...japanResponseObservation(response.data,response.status),...japanResponseTransport(response),
   sourceReadEvidence:japanSourceReadEvidence(response.data,expectedRelease),
-  pageReadEvidence:japanPageReadEvidence(response.data)};
+  pageReadEvidence:japanPageReadEvidence(response.data),pipelineFailureEvidence:japanPipelineFailureEvidence(response.data)};
  (report.checks.responses??=[]).push(observed);
  return observed;
 }
