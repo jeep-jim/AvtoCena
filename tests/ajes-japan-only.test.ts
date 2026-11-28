@@ -63,7 +63,7 @@ test('retired AJ search returns 410 before all dependencies; Japanese search and
    '@/app/api/catalog/green/route':`export const GET=async request=>{globalThis.__ajSearchRetirement.touch('greenSearch',request.url);return Response.json({ok:true,items:[{id:'green-unchanged'}]});};`,
    '@/lib/catalog/ajes-count-display':`export const exactAjesCount=summary=>summary.total;`,
    '@/lib/catalog/ajes-market-selection':`export const usesAjesMarket=async(market,source)=>{globalThis.__ajSearchRetirement.touch('usesAjesMarket',market,source);return market==='japan';};`,
-   '@/lib/catalog/ajes-error-response':forbidden('ajesErrorResponse'),
+   '@/lib/catalog/ajes-error-response':forbidden('ajesErrorResponse','createAjesPipelineFailureDiagnostic'),
    '@/lib/catalog/ajes-catalog':`export const readAjesCatalogPage=async params=>{globalThis.__ajSearchRetirement.touch('readAjesCatalogPage',params);return {total:1,items:[{id:'ajes-stats-unchanged',market:'japan'}]};};export const readAjesCountSummary=async key=>{globalThis.__ajSearchRetirement.touch('readAjesCountSummary',JSON.parse(key));return {total:12,stale:false,upperBound:false};};`+forbidden('withAjesCount'),
    '@/lib/catalog/market-page':forbidden('readCatalogMarketPage'),
    '@/lib/catalog/runtime-config':`export const PUBLIC_CATALOG_MARKET_SET=new Set(['china','korea','japan','uae','europe','georgia']);`,
@@ -135,7 +135,7 @@ test('AJ catalog counts, facets and pages reject non-Japan before shortcuts or d
   './storage':'export const publicOffer=x=>x;',
   './market-page':'export const sortCatalogRows=x=>x;',
   './live-business-pricing':'export const applyActiveBusinessPricingBatch=async x=>x;',
-  './collection-controls':'export const assertCollectionEnabled=()=>{throw Error("unexpected owner setting");};',
+  './collection-controls':'export class CollectionDisabledError extends Error{};export const assertCollectionEnabled=()=>{throw Error("unexpected owner setting");};',
   './japan-preview-parameters':'export const japanPreviewParameters=()=>null;',
   '../encyclopedia/calculation-evidence':'export const hasEncyclopediaCalculationEvidence=()=>false;',
  });

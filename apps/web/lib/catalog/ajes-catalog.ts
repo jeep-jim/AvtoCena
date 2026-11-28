@@ -27,6 +27,7 @@ import {ajesCatalogQuery,ajesQuery,AjesCursorRefreshRequired} from './ajes-query
 export {ajesCatalogQuery,AjesFilterUnavailable} from './ajes-query';
 import {publicOffer} from './storage';
 import type {AjesCountSummary} from './ajes-count-display';
+import {createAjesPipelineFailureDiagnostic,observeAjesPipeline,type AjesPipelineStage,type AjesPipelineFailureDiagnostic} from './ajes-error-response';
 
 const sourceMakes=cache(async(table:any)=>{
  assertAjesJapanTable(table);
@@ -127,7 +128,9 @@ export async function readAjesResolvedPublic(params:Record<string,unknown>,optio
  if(directoryUnavailable&&!result.items.length)throw Object.assign(new AjesUnavailable('directory_unavailable'),result.sourceReceipt?{sourceReceipt:result.sourceReceipt}:{});
  return {...result,...(directoryUnavailable?{partial:true}:{})};
 }
-export async function readAjesCatalogPage(params:Record<string,unknown>,measure?:(stage:string,ms:number)=>void,options:{includeCount?:boolean}={}){
+export async function readAjesCatalogPage(params:Record<string,unknown>,measure?:(stage:string,ms:number)=>void,options:{includeCount?:boolean;onFailure?:(diagnostic:AjesPipelineFailureDiagnostic)=>unknown}={}){
+ let pipelineStage:AjesPipelineStage='query_resolution';
+ try{
  assertAjesJapanMarket(params.market);
  const resolveStarted=performance.now();
  const filter=ajesResultFilter(params);
@@ -139,8 +142,11 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // known matches before unknown power even when auction-price sorting is set;
  // the existing cursor binds this query and its local evidence epoch.
  const powerOrdered=filter.powerFilter;
+ pipelineStage='evidence_snapshot';
  const evidenceSnapshot=await readAjesPublicEvidenceSnapshot();
+ pipelineStage='pricing';
  const pricingContext=filter.priceFilter?await captureAjesCountPricingContext(evidenceSnapshot):undefined;
+ pipelineStage='evidence_check';
  const evidenceEpoch=ajesPowerEvidenceEpoch({runtimeSha:process.env.AVTOCENA_RELEASE_SHA,
   editorialRevision:evidenceSnapshot.editorial.revision,calculationDigest:evidenceSnapshot.calculationIndex?.digest??null});
  if(powerOrdered){
@@ -148,13 +154,16 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   assertAjesPowerCursorEpoch({page:requested.page||1,pageSize:requested.pageSize||24,after:params.after,evidenceEpoch});
  }
  const checkEvidence=async()=>{
+  pipelineStage='evidence_check';
   const current=await readAjesPublicEvidenceSnapshot();
   const changed=ajesPowerEvidenceEpoch({runtimeSha:process.env.AVTOCENA_RELEASE_SHA,editorialRevision:current.editorial.revision,
    calculationDigest:current.calculationIndex?.digest??null})!==evidenceEpoch;
   if(changed)throw new AjesCursorRefreshRequired();
  };
  const powerIdentity=(offer:any)=>JSON.stringify([japanLocalPowerHp(offer)??null,japanSupplierPower(offer)?.hp??null,japanUnknownPower(offer)]);
+ pipelineStage='query_resolution';
  const {query:resolvedQuery,modelDirectoryUnavailable,makeDirectoryUnavailable}=await resolvedCatalogQuery(JSON.stringify(params));
+ pipelineStage='source_selection';
  const selectedSource=await readAjesSourceSelection(resolvedQuery,params,evidenceSnapshot);
  const query=selectedSource.query;
  const selectionIncomplete=modelDirectoryUnavailable||makeDirectoryUnavailable||selectedSource.selectionIncomplete;
@@ -171,10 +180,12 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  measure?.('count',performance.now()-countStarted);
  const read=async(sourcePage:number,phase?:'k'|'u')=>{
   await checkEvidence();
-  const received=await readAjesPublic({...sourceQuery,...(sourceQuery.sourceSelection&&phase?{sourcePhase:phase}:{}),page:sourcePage},{measure,evidenceSnapshot}).catch(error=>{
+  pipelineStage='source_read';
+  const received=await readAjesPublic({...sourceQuery,...(sourceQuery.sourceSelection&&phase?{sourcePhase:phase}:{}),page:sourcePage},{measure,evidenceSnapshot,onStage:stage=>{pipelineStage=stage;}}).catch(error=>{
    if(error?.sourceReceipt)sourceReceipts.push(error.sourceReceipt);
    throw error;
   });
+  pipelineStage='admission_conversion';
   if(received.sourceReceipt)sourceReceipts.push(received.sourceReceipt);
   // Apply local/manual and supplier discovery filters before delivered-price previews.
   // Non-matching cars never enter the expensive customs/management pipeline.
@@ -190,6 +201,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   const powerBefore=filter.powerFilter?new Map(page.items.map(offer=>[offer.id,powerIdentity(offer)])):null;
   const membershipBefore=!filter.priceFilter?new Map(page.items.map(offer=>[offer.id,filter.matches(offer)])):null;
   const pricingStarted=performance.now();
+  pipelineStage='pricing';
   let priced=page.items;
   if(filter.priceFilter)priced=await pricingContext!.run(()=>pricingContext!.price(page.items));
   else {
@@ -199,6 +211,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
    if(matched.length){const updated=new Map((await applyActiveBusinessPricingBatch(matched)).map(v=>[v.id,v]));priced=page.items.map(v=>updated.get(v.id)||v);}
   }
   await checkEvidence();
+  pipelineStage='admission_conversion';
   if(powerBefore)priced=priced.map(offer=>safePublicPricing(offer));
   if(powerBefore&&(priced.length!==page.items.length||priced.some(offer=>!offer||powerBefore.get(offer.id)!==powerIdentity(offer))))
    throw new AjesCursorRefreshRequired();
@@ -210,6 +223,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // Preserve the existing 24-row supplier query. Fill only this requested
  // visible page after local admission/filtering, then expose the exact cursor
  // in both numbered navigation and append.
+ pipelineStage='projection';
  const cursorQuery=JSON.stringify({
   source:Object.fromEntries(Object.entries(query).filter(([key])=>key!=='page').sort(([a],[b])=>a.localeCompare(b))),
   local:Object.fromEntries(['body','bodyType','budget','budgetFrom','budgetTo','hasPrice','powerFrom','powerTo','city'].map(key=>[key,String(params[key]??'')])),
@@ -218,13 +232,15 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  });
  const initial=powerOrdered||params.after?undefined:await read(query.page||1);
  let first:Awaited<ReturnType<typeof read>>|undefined=initial;
- const readPage=async(sourcePage:number,phase?:'k'|'u')=>{if(initial&&sourcePage===(query.page||1))return initial;const value=await read(sourcePage,phase);first??=value;return value;};
+ const readPage=async(sourcePage:number,phase?:'k'|'u')=>{if(initial&&sourcePage===(query.page||1))return initial;const value=await read(sourcePage,phase);first??=value;pipelineStage='projection';return value;};
+ pipelineStage='projection';
  const page=powerOrdered?await readPowerOrderedAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({
   startedAt,page:query.page||1,pageSize:query.pageSize||24,after:params.after,evidenceEpoch,
   minimumReads:2,sourceSelection:query.sourceSelection,cursorKey:cursorQuery,itemKey:offer=>offer.id,known:offer=>!japanUnknownPower(offer),read:readPage,
  }):await readFilteredAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({startedAt,page:query.page||1,pageSize:query.pageSize||24,after:params.after,
   minimumReads:2,sourceSelection:query.sourceSelection,cursorKey:cursorQuery,itemKey:offer=>offer.id,
   read:readPage});
+ pipelineStage='projection';
  const observedAt=page.observedAt??first!.observedAt;
  const completePage=!page.partial&&!page.stale&&!page.interrupted&&!page.scanLimited;
  const observationAge=Date.now()-Date.parse(observedAt);
@@ -253,6 +269,10 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  return {...first,...page,partial:page.partial||selectionIncomplete,selectionIncomplete,sourceScopeComplete:!sourceScopeUnproven,
   ...(selectedSource.diagnostic?{sourceSelectionDiagnostic:selectedSource.diagnostic}:{}),
   page:query.page||1,observedAt,filteredByPage:filter.active,total:exact,countSummary,...(filter.powerFilter?{powerFilterSummary:japanPowerFilterSummary(items)}:{}),items,generationId:observedAt,sourceReceipts};
+ }catch(error){
+  try{if(options.onFailure)observeAjesPipeline(options.onFailure,createAjesPipelineFailureDiagnostic(pipelineStage,error));}catch{}
+  throw error;
+ }
 }
 /** Add once to totals built from the separate local inventory. A failure is not zero inventory. */
 export async function withAjesCount<T extends {total:number;marketCounts?:Record<string,number>;independentChina?:boolean}>(value:T,params:Record<string,unknown>={}):Promise<T & {countIncomplete?:boolean;marketCountInfo:Record<string,AjesCountSummary|null>}>{

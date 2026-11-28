@@ -12,7 +12,7 @@ test('last China page beyond 10000 reaches search; invalid offsets never do',asy
   'route':'export const GET=()=>{};',
   'ajes-count-display':'export const exactAjesCount=()=>{};',
   'ajes-market-selection':'export const usesAjesMarket=async()=>false;',
-  'ajes-error-response':'export const ajesErrorResponse=()=>{};',
+  'ajes-error-response':'export const ajesErrorResponse=()=>{};export const createAjesPipelineFailureDiagnostic=()=>{throw Error("unexpected Japan diagnostic");};',
   'ajes-catalog':'export const readAjesCatalogPage=()=>{};export const readAjesCountSummary=()=>{};export const withAjesCount=x=>x;',
   'market-page':'export const readCatalogMarketPage=q=>globalThis.__marketBoundary(q);',
   'runtime-config':"export const PUBLIC_CATALOG_MARKETS=['china'];export const PUBLIC_CATALOG_MARKET_SET=new Set(PUBLIC_CATALOG_MARKETS);",

@@ -65,7 +65,7 @@ test('actual catalog wrapper keeps exact model cards on directory failure and ne
   './storage':"export const publicOffer=x=>x;",'./market-page':"export const sortCatalogRows=x=>x;",
   './live-business-pricing':"export const applyActiveBusinessPricingBatch=async x=>x;",
   './ajes-count-pricing-context':"export const captureAjesCountPricingContext=async()=>{throw Error('unexpected price-filter context');};",
-  './collection-controls':"export const assertCollectionEnabled=async()=>{};",
+  './collection-controls':"export class CollectionDisabledError extends Error{};export const assertCollectionEnabled=async()=>{};",
   './japan-preview-parameters':"export const japanPreviewParameters=()=>{throw Error('not attested');};",'../encyclopedia/calculation-evidence':"export const hasEncyclopediaCalculationEvidence=()=>false;",
  };
  try{
@@ -298,7 +298,7 @@ async function realPath(t:any,names=matched,modelDirectoryStale=false,source:{ma
   'ajes-public':'export const readAjesPublicEvidenceSnapshot=()=>{globalThis.__legacyMazda.snapshotReads++;return globalThis.__legacyMazda.snapshot;};export const cappedAjesQuery=async q=>q;export const readAjesPublic=q=>globalThis.__legacyMazda.read(q);',
   '../data':'export const getJsonStorage=()=>({readJson:async()=>null,writeJson:async()=>{}});',
   storage:'export const publicOffer=row=>globalThis.__legacyMazda.project(row);export const getUnavailableOffer=async()=>null;export const searchOffers=async query=>{globalThis.__legacyMazda.neighborQueries.push(query);return {items:[],total:0};};',
-  'collection-controls':'export const assertCollectionEnabled=async()=>{};',
+  'collection-controls':'export class CollectionDisabledError extends Error{};export const assertCollectionEnabled=async()=>{};',
   'market-page':'export const sortCatalogRows=x=>x;',
   'live-business-pricing':'export const applyActiveBusinessPricingBatch=async rows=>rows;',
   'ajes-count-pricing-context':'export const captureAjesCountPricingContext=async()=>{if(!globalThis.__legacyMazda.pricingContextEnabled)throw Error("unexpected price-filter context");return {run:fn=>fn(),price:async rows=>rows};};',

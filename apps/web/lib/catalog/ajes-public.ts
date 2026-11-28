@@ -4,6 +4,7 @@ import {assertAjesJapanTable} from './ajes-access-policy';
 import {headers} from 'next/headers';
 import {ajesClient} from './ajes-runtime';
 import {AjesUnavailable} from './ajes-client';
+import {observeAjesPipeline,type AjesPipelineStage} from './ajes-error-response';
 import {convertToRub} from './rates';
 import type {ajesLot,AjesQuery} from './ajes-query';
 import {readCatalogEditorial,type CatalogEditorialIndex} from './editorial';
@@ -20,7 +21,9 @@ export type AjesPublicEvidenceSnapshot=Readonly<{editorial:CatalogEditorialIndex
 export async function readAjesPublicEvidenceSnapshot():Promise<AjesPublicEvidenceSnapshot>{
  return Object.freeze({editorial:await readCatalogEditorial(),calculationIndex:readCalculationIndex()});
 }
-export async function readAjesPublic(query:AjesQuery,options:{editorial?:boolean;evidenceSnapshot?:AjesPublicEvidenceSnapshot;measure?:(stage:string,ms:number)=>void}={}){
+export async function readAjesPublic(query:AjesQuery,options:{editorial?:boolean;evidenceSnapshot?:AjesPublicEvidenceSnapshot;measure?:(stage:string,ms:number)=>void;onStage?:(stage:AjesPipelineStage)=>unknown}={}){
+ const mark=(stage:AjesPipelineStage)=>{try{observeAjesPipeline(options.onStage,stage);}catch{}};
+ mark('source_read');
  query=await cappedAjesQuery(query);
  const ip=(await headers()).get('x-real-ip')||'';
  const sourceStart=performance.now();
@@ -32,9 +35,11 @@ export async function readAjesPublic(query:AjesQuery,options:{editorial?:boolean
   throw error;
  });
  options.measure?.('supplier-read',performance.now()-sourceStart);
+ mark('evidence_snapshot');
  const indexStart=performance.now();const index=options.evidenceSnapshot?.editorial??await readCatalogEditorial();
  const calculationIndex=options.evidenceSnapshot?options.evidenceSnapshot.calculationIndex:readCalculationIndex();
  options.measure?.('editorial-read',performance.now()-indexStart);
+ mark('admission_conversion');
  const items=await Promise.all(result.items.map(async(lot:NonNullable<ReturnType<typeof ajesLot>>)=>{
   const enrichStart=performance.now();
   const rate=await convertToRub(lot.finalPriceJpy||lot.sourcePrice,lot.currency as 'JPY'|'KRW'|'CNY');
@@ -43,6 +48,7 @@ export async function readAjesPublic(query:AjesQuery,options:{editorial?:boolean
   options.measure?.('enrichment-sum',performance.now()-enrichStart);
   return offer;
  }));
+ mark('projection');
  const {sourceEvidence: _privateEvidence,sourceEvidenceById: _privateListEvidence,emptyPageEvidence: _privateEmptyEvidence,sourceFields:_privateSchema,...publicResult}=result;
  return {...publicResult,items:items.filter((offer):offer is NonNullable<typeof offer>=>Boolean(offer))};
 }

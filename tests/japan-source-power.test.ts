@@ -64,7 +64,7 @@ async function catalogPowerFixture(read:(query:any,options?:any)=>unknown|Promis
   './ajes-result-filter':'export const ajesResultFilter=p=>globalThis.__japanPowerPageFixture.filter(p);',
   './storage':'export const publicOffer=x=>globalThis.__japanPowerPageFixture.project(x);','./market-page':'export const sortCatalogRows=(...args)=>globalThis.__japanPowerPageFixture.sort(...args);',
   './live-business-pricing':'export const applyActiveBusinessPricingBatch=async rows=>{const s=globalThis.__japanPowerPageFixture;s.priced.push(rows.map(row=>row.id));return s.price?s.price(rows):rows;};',
-  './collection-controls':'export const assertCollectionEnabled=async()=>{};',
+  './collection-controls':'export class CollectionDisabledError extends Error{};export const assertCollectionEnabled=async()=>{};',
   './japan-preview-parameters':'export const japanPreviewParameters=()=>({});',
   '../encyclopedia/calculation-evidence':'export const hasEncyclopediaCalculationEvidence=()=>false;',
  };
@@ -304,7 +304,7 @@ async function cachedPowerEvidenceFixture(){
   'server-only':'','next/headers':'export const headers=async()=>new Map();',
   './ajes-source-selection':'export const readAjesSourceSelection=async query=>({query,selectionIncomplete:false,sourceScopeComplete:true});',
   './ajes-runtime':'export const ajesClient={read:async()=>{throw Error("unexpected source read");}};',
-  '../data':'export const getJsonStorage=()=>{throw Error("unexpected storage read");};export const readDataJson=async path=>{if(path!=="catalog-editorial/current.json")throw Error("unexpected private path");const s=globalThis.__japanPowerEvidenceFixture;s.reads++;return structuredClone(s.stored);};export const mutateDataJson=()=>{throw Error("unexpected private write");};',
+  '../data':'export class StorageConflictError extends Error{};export const getJsonStorage=()=>{throw Error("unexpected storage read");};export const readDataJson=async path=>{if(path!=="catalog-editorial/current.json")throw Error("unexpected private path");const s=globalThis.__japanPowerEvidenceFixture;s.reads++;return structuredClone(s.stored);};export const mutateDataJson=()=>{throw Error("unexpected private write");};',
   '../encyclopedia/calculation-index':'export const readCalculationIndex=()=>globalThis.__japanPowerEvidenceFixture.index;export const applyEncyclopediaCalculation=x=>x;',
  };
  const bundle=await build({stdin:{contents:`
