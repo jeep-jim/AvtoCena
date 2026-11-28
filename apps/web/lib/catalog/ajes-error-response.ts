@@ -13,7 +13,7 @@ export function ajesErrorResponse(error:unknown){
  const sourceReceipt=unavailable?publicAjesReadReceipt(ownData(error,'sourceReceipt')):undefined;
  const evidence=ajesCatalogFailureEvidence(error);
  const extra=evidence?{catalogFailureDiagnostic:evidence.diagnostic,sourceReceipts:evidence.sourceReceipts,
-  sourceReceiptsLimited:evidence.sourceReceiptsLimited}:sourceReceipt?{sourceReceipts:[sourceReceipt],sourceReceiptsLimited:false}:{};
+  sourceReceiptsLimited:evidence.sourceReceiptsLimited}:{};
  if(instance(error,AjesCursorRefreshRequired))return {status:409,body:{ok:false,error:'japan_cursor_refresh_required',...extra}};
  const invalid=instance(error,AjesInputError)||filter;
  const reason=instance(error,CollectionDisabledError)?'source_disabled':unavailable?ajesPublicFailureReason(ownData(error,'reason')):'operation_failed';

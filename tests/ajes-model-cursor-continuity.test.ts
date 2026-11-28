@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {stripTypeScriptTypes} from 'node:module';
 import {DatabaseSync} from 'node:sqlite';
 import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
+import {noteAjesCatalogFailure} from '../apps/web/lib/catalog/ajes-read-receipt';
 import {ajesCatalogQuery,ajesQuery,AjesCursorRefreshRequired} from '../apps/web/lib/catalog/ajes-query';
 import {resolveAjesQueryModels} from '../apps/web/lib/catalog/ajes-model-resolution';
 import {resolveAjesMakeSelection} from '../apps/web/lib/catalog/ajes-make-resolution';
@@ -83,6 +84,7 @@ function fixture(t:any,size=96){
   return {...await resolve(query,state.directory,names),makeDirectoryUnavailable:false};
  };
  const bindings={
+  noteAjesCatalogFailure,
   readAjesSourceSelection:async(query:any)=>({query,selectionIncomplete:false,sourceScopeComplete:true}),
   process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},assertAjesJapanMarket:(market:unknown)=>assert.equal(market,'japan'),
   ajesResultFilter,readAjesPublicEvidenceSnapshot:async()=>snapshot(),
