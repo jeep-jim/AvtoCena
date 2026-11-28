@@ -1,0 +1,807 @@
+{
+  "version": 1,
+  "kind": "japan-release48-unified-selection-v1",
+  "status": "controlled_live_check_preparation",
+  "sources": {
+    "releaseRun": {
+      "runId": 46190924851,
+      "runNumber": 48,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46190924851",
+      "createdAt": "2026-11-28T21:18:41Z",
+      "headSha": "07875c436c54092c17665a8863075c2c425c22ba",
+      "jobId": 141121282982,
+      "jobCompletedAt": "2026-11-28T21:38:57Z",
+      "runUpdatedAt": "2026-11-28T21:38:58Z",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    "ciRun": {
+      "runId": 46190419135,
+      "runNumber": 90,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46190419135",
+      "headSha": "c7df0d846ee778c34369b1d3daeba3e6dcf2f286",
+      "status": "completed",
+      "conclusion": "success",
+      "jobId": 141119689991,
+      "jobCompletedAt": "2026-11-28T21:18:05Z"
+    },
+    "artifact": {
+      "id": 15282172234,
+      "name": "china-photo-code-release-result",
+      "file": "japan-release48.zip",
+      "bytes": 46844,
+      "sha256": "4beb31b1de4c91ad2d3d49c59b435d196543b883cbf15e514262aa2161f6e4c4"
+    },
+    "reportProofs": {
+      "browser": {
+        "file": "catalog-next-japan-browser-report.json",
+        "bytes": 6553,
+        "sha256": "7ce2ccc63de7bc1c78c36edcbeac5bd6e6a16a883d0623d83e0056221ef6d4a0",
+        "artifactMember": "AvtoCena/AvtoCena/catalog-next-japan-browser-report.json"
+      },
+      "savedSourceFailure": {
+        "file": "catalog-next-japan-source-failure-report.json",
+        "bytes": 4106,
+        "sha256": "9fd0d8bc541c09d22b5d8ca9795ac2382bf905493a50bc6a43622969e5060a88",
+        "artifactMember": "AvtoCena/AvtoCena/catalog-next-japan-source-failure-report.json"
+      },
+      "cycle": {
+        "file": "catalog-next-china-photo-release-report.json",
+        "bytes": 2457,
+        "sha256": "70b29726f17921bac8bef13270a8c98f649209fae27dd25685fbf6a5bd444941",
+        "artifactMember": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json"
+      }
+    },
+    "completedLogAggregate": {
+      "file": "japan-release48-monitor.json",
+      "bytes": 18775,
+      "sha256": "4ceb52a48cf008ed3f702e1a3a44d5cd21554e5f475606c0c28e7901b10decb2"
+    },
+    "inspection": "Existing local artifact files and previously obtained completed workflow logs/metadata; no new external requests.",
+    "preparedEvidence": {
+      "file": "japan-release48-evidence-prepared.json",
+      "bytes": 18134,
+      "sha256": "55c8292ba67cd2fce2a3c05210509ef3c97253bd01dc1843cfee48e142b104e3"
+    },
+    "offlineQueryReview": {
+      "file": "japan-release48-query-review.json",
+      "bytes": 34412,
+      "sha256": "06ff75ea441eac1dfa92751a72343d78ae269be12d8719c19af3d09d9eafe916"
+    },
+    "existingReadOnlyInspection": {
+      "file": "japan-release48-existing-inspection.json",
+      "bytes": 904,
+      "sha256": "42f184059b39b614165ba8fce67adc1a3e41c6ed41bff33a3364f04a3db5b2d9",
+      "runId": 46193112386,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46193112386",
+      "artifactId": 15282433448
+    },
+    "nextCandidateNativeLog": {
+      "file": "native-local-ba351.log",
+      "bytes": 95409,
+      "sha256": "0e0b4a26bb3cfd30f6310d0f0c6918d3ddb450db1bc506bdf4cb4f160bc628be"
+    }
+  },
+  "bindings": {
+    "marker": {
+      "sha": "07875c436c54092c17665a8863075c2c425c22ba",
+      "tree": "b2232e5ecc2bf4a426019116caf7841fd79b2b76",
+      "parents": [
+        "c7df0d846ee778c34369b1d3daeba3e6dcf2f286"
+      ],
+      "approvedSourceSha": "c7df0d846ee778c34369b1d3daeba3e6dcf2f286",
+      "changedPaths": [
+        ".github/market-runs/catalog-next-china-photo-release.json"
+      ],
+      "markerOnly": true
+    },
+    "plan": {
+      "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+      "runtimeTree": "063f14a0f1e9eb09fb84d24a6d7760b29b5e62c8",
+      "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "runtimeDiffSha256": "fd587e3ed6da7e9ec4f3228ce75483b190dd06d29f02a88218aa584cf6d7878e",
+      "pricingToServingDiffSha256": "a54fcd8d61ffa261dcb5865847d8a1c1eea0608be2fb2c2ad1b72713a4aaf5b4",
+      "runtimeFileCount": 44,
+      "pricingFileCount": 152
+    },
+    "savedReportCapture": {
+      "version": 1,
+      "stage": "before_rollback",
+      "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+      "controllerSha": "07875c436c54092c17665a8863075c2c425c22ba",
+      "failedStage": "power_api",
+      "capturedAt": "2026-11-28T21:38:00.579Z"
+    },
+    "savedBrowserReportBindingVerified": true
+  },
+  "ci90": {
+    "controllerTests": {
+      "tests": 1967,
+      "pass": 1967,
+      "fail": 0,
+      "skipped": 0
+    },
+    "nativeTests": {
+      "tests": 802,
+      "pass": 802,
+      "fail": 0,
+      "skipped": 0,
+      "files": 85
+    },
+    "nativeBinding": {
+      "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+      "runtimeTree": "063f14a0f1e9eb09fb84d24a6d7760b29b5e62c8",
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true,
+      "passed": true,
+      "exitCode": 0
+    },
+    "typecheck": {
+      "web": "passed",
+      "engine": "passed"
+    },
+    "mandatorySteps5Through17": "passed",
+    "requiredStepSkips": 0,
+    "optionalArtifactSkips": [
+      25,
+      27
+    ],
+    "browserAggregate": {
+      "priceCases": [
+        {
+          "passed": true,
+          "sourcePriceOrderAcrossPages": true,
+          "crossoverPower160Passed": true
+        },
+        {
+          "passed": true,
+          "sourcePriceOrderAcrossPages": true,
+          "crossoverPower160Passed": true
+        }
+      ],
+      "countCases": [
+        {
+          "passed": true,
+          "sourceCountPassed": true,
+          "a4Power160ContinuationPassed": true
+        },
+        {
+          "passed": true,
+          "sourceCountPassed": true,
+          "a4Power160ContinuationPassed": true
+        }
+      ],
+      "productionAcceptance": false
+    },
+    "productionAcceptance": false
+  },
+  "releaseOutcome": {
+    "completed": false,
+    "published": false,
+    "status": "rolled_back",
+    "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "retentionPreserved": true,
+    "recovered": true,
+    "leaseReleased": true,
+    "errorCode": "china_daily_release_japan_browser_failed",
+    "finishedAt": "2026-11-28T21:38:46.728Z",
+    "timingObserved": true,
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "acceptancePolicy": "japan-functional-observed-timing-v1"
+  },
+  "progress": [
+    {
+      "timestamp": "2026-11-28T21:28:25.1077212Z",
+      "phase": "app_image_cleanup"
+    },
+    {
+      "timestamp": "2026-11-28T21:28:47.2417386Z",
+      "phase": "code_stage"
+    },
+    {
+      "timestamp": "2026-11-28T21:28:54.1221042Z",
+      "phase": "code_verify_accepted_host_files"
+    },
+    {
+      "timestamp": "2026-11-28T21:28:58.9852041Z",
+      "phase": "code_crm_manifest"
+    },
+    {
+      "timestamp": "2026-11-28T21:29:20.2197924Z",
+      "phase": "code_capacity_checked",
+      "generationBytes": 12566622723,
+      "availableDiskBytes": 45570736128,
+      "neededBytes": 16408473192
+    },
+    {
+      "timestamp": "2026-11-28T21:37:32.7819606Z",
+      "phase": "daily_candidate_checked"
+    },
+    {
+      "timestamp": "2026-11-28T21:37:41.6842961Z",
+      "phase": "code_activate_and_verify"
+    },
+    {
+      "timestamp": "2026-11-28T21:37:46.0424586Z",
+      "phase": "code_japan_browser"
+    },
+    {
+      "timestamp": "2026-11-28T21:37:58.7193736Z",
+      "phase": "code_japan_report_observed",
+      "bytes": 6553,
+      "exitCode": 1,
+      "sha256": "7ce2ccc63de7bc1c78c36edcbeac5bd6e6a16a883d0623d83e0056221ef6d4a0"
+    },
+    {
+      "timestamp": "2026-11-28T21:38:27.3182787Z",
+      "phase": "app_image_cleanup"
+    }
+  ],
+  "cleanup": {
+    "beforeReserve": {
+      "completed": true,
+      "status": "already_absent",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "reason": "already_absent",
+      "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+      "imageId": "sha256:b8faa6d4b752331201398cdf8959ec0069234e17d8e8d2d1df3709dabd298837"
+    },
+    "afterRollback": {
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "reason": "exact_terminal_image",
+      "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+      "imageId": "sha256:3060d83c11aa757e32345fc740b89897a2ef307da09a6fa5187e2a9ff7cd1372"
+    }
+  },
+  "liveBrowser": {
+    "passed": false,
+    "checkedAt": "2026-11-28T21:37:58.698Z",
+    "error": {
+      "stage": "power_api",
+      "code": "japan_browser_http",
+      "timeout": false
+    },
+    "classification": "The catalog power API returned HTTP503. Its attached LIST receipt records supplier http_500. Later UI journeys did not execute.",
+    "powerApi": {
+      "stage": "power_api",
+      "status": 503,
+      "ok": false,
+      "shown": null,
+      "received": null,
+      "observedAt": null,
+      "stale": null,
+      "partial": null,
+      "interrupted": null,
+      "scanLimited": null,
+      "hasMore": null,
+      "total": null,
+      "requestedAt": "2026-11-28T21:37:51.366Z",
+      "receivedAt": "2026-11-28T21:37:58.650Z",
+      "durationMs": 7284
+    },
+    "plainResponses": [
+      {
+        "stage": "plain_first",
+        "status": 200,
+        "ok": true,
+        "shown": 24,
+        "received": 24,
+        "stale": false,
+        "partial": false,
+        "scanLimited": false,
+        "durationMs": 3526
+      },
+      {
+        "stage": "plain_warm",
+        "status": 200,
+        "ok": true,
+        "shown": 24,
+        "received": 24,
+        "stale": false,
+        "partial": false,
+        "scanLimited": false,
+        "durationMs": 271
+      }
+    ],
+    "freshnessPassed": true,
+    "powerApiPassed": false,
+    "screenshots": 0,
+    "remainingFalseFlags": {
+      "execution": "unexecuted_after_power_api_rejection",
+      "flags": [
+        "japanUiPassed",
+        "japanVisibilityPassed",
+        "japanPetrolPowerUiPassed",
+        "japanDetailPowerInputPassed",
+        "japanDeliveredCalculationPassed",
+        "japanFullPagesPassed",
+        "japanPagination24Passed",
+        "japanCatalogWarningRemovedPassed",
+        "japanModelSelectionPassed",
+        "japanCombinedFiltersPassed",
+        "japanRelatedCardsPassed",
+        "japanVehiclePolicyPassed",
+        "japanPowerOrderPassed",
+        "japanBrandDirectoryPassed",
+        "japanPriceSortPassed",
+        "japanCountDisplayPassed",
+        "japanModelCoveragePassed",
+        "japanSourceCountPassed",
+        "japanA4Power160ContinuationPassed",
+        "japanSourcePriceOrderPassed",
+        "japanCrossoverPower160Passed"
+      ]
+    },
+    "requiredFlags": {
+      "japanPriceSortRequired": true,
+      "japanModelCoverageRequired": true,
+      "japanExactCountRequired": false,
+      "japanSourceCountRequired": true,
+      "japanA4Power160ContinuationRequired": true,
+      "japanSourcePriceOrderRequired": true,
+      "japanCrossoverPower160Required": true
+    },
+    "notRequired": {
+      "japanExactCountRequired": false,
+      "japanExactCountPassed": null
+    },
+    "browserFence": {
+      "readOnlyBrowserFence": true,
+      "productionMutations": 0,
+      "directSupplierApiRequests": 0,
+      "supplierImageRequests": 0,
+      "explicitJapanApiRequests": 3
+    },
+    "pageEvidence": {
+      "status": "recorded",
+      "received": 1,
+      "omitted": 0,
+      "limited": false
+    },
+    "attachedPageReceipt": {
+      "version": 1,
+      "queryHash": "b8a19c352f8ec26350c42539eefe9bab27b5ae808e1024b0eba5340a4bf4e281",
+      "table": "stats",
+      "kind": "list",
+      "page": 1,
+      "pageSize": 24,
+      "startedAt": "2026-11-28T21:37:55.886Z",
+      "finishedAt": "2026-11-28T21:37:58.565Z",
+      "stage": "supplier",
+      "supplierAttempted": true,
+      "outcome": "unavailable",
+      "reason": "http_500",
+      "requestIdPresent": true,
+      "requestIdOmitted": true
+    },
+    "sourceSelectionDiagnosticPresent": false,
+    "catalogReadReceiptPresent": false,
+    "sourceReadReceiptCount": 0
+  },
+  "causalEvidence": {
+    "boundSavedSupplierFailure": {
+      "kind": "list",
+      "outcome": "http_500",
+      "page": 1,
+      "pageSize": 24,
+      "startedAt": "2026-11-28T21:37:56.001Z",
+      "finishedAt": "2026-11-28T21:37:56.170Z",
+      "httpStatus": 500,
+      "providerCode": null,
+      "sqlSha256": "b8a19c352f8ec26350c42539eefe9bab27b5ae808e1024b0eba5340a4bf4e281",
+      "sqlBytes": 2481,
+      "responseValidation": {
+        "version": 1,
+        "phase": "http_status",
+        "code": "non_success_status",
+        "httpBody": {
+          "inspectedBytes": 0,
+          "truncated": false,
+          "stop": "complete",
+          "gzip": false,
+          "sqlSyntax": false,
+          "unknownColumn": false,
+          "unsupportedQuery": false,
+          "accessRefusal": false,
+          "credentialError": false,
+          "shortBotOrBan": false
+        }
+      },
+      "duplicateSavedSlots": [
+        "stats-latest",
+        "stats-list-1"
+      ],
+      "distinctObservedFailureEvents": 1,
+      "durationMs": 169,
+      "savedRequestIdPresent": false
+    },
+    "binding": {
+      "browserAttachedReceipt": true,
+      "queryHashMatches": true,
+      "kindPageAndPageSizeMatch": true,
+      "receiptReasonMatchesSavedOutcome": true,
+      "savedHttpIntervalInsideReceiptInterval": true,
+      "receiptIntervalInsideBrowserRequest": true,
+      "crossRecordRequestIdMatchAvailable": false,
+      "basis": "Attached browser page receipt plus exact SQL hash, list/page/pageSize, http_500 reason and nested timestamps. Saved source-failure metadata has no requestId.",
+      "tableEvidence": "The attached receipt explicitly records table stats. Saved records identify stats-list-1/stats-latest slots but contain no separate table field."
+    },
+    "observedDurationsMs": {
+      "browserPowerApi": 7284,
+      "attachedListReceipt": 2679,
+      "savedSupplierHttpAttempt": 169
+    },
+    "bodyDiagnosticInterpretation": "The bounded diagnostic inspected zero bytes and stopped complete without truncation. False content-classification flags do not identify or exclude a cause for HTTP500.",
+    "unboundOtherSavedRecords": [
+      {
+        "slot": "stats-list-2",
+        "kind": "list",
+        "outcome": "empty_response",
+        "startedAt": "2026-11-28T19:22:00.785Z",
+        "finishedAt": "2026-11-28T19:22:01.056Z",
+        "page": 2,
+        "pageSize": 24,
+        "httpStatus": 200,
+        "providerCode": null,
+        "sqlSha256": "068ed5f4e7f5fcff35c46dccfef012d5abed7f0c7e111e12d4f0dcba487da73b",
+        "sqlBytes": 3582,
+        "matchesPowerQueryHash": false,
+        "finishedBeforePowerApiRequest": true,
+        "attributedToPowerJourney": false
+      },
+      {
+        "slot": "stats-list-3",
+        "kind": "list",
+        "outcome": "request_timeout",
+        "startedAt": "2026-11-28T20:07:47.846Z",
+        "finishedAt": "2026-11-28T20:08:07.846Z",
+        "page": 3,
+        "pageSize": 24,
+        "httpStatus": null,
+        "providerCode": null,
+        "sqlSha256": "00e527515a4b38833c425bc805828a47688bf6e0c4c457e993093fd8c4ceac40",
+        "sqlBytes": 3579,
+        "matchesPowerQueryHash": false,
+        "finishedBeforePowerApiRequest": true,
+        "attributedToPowerJourney": false
+      },
+      {
+        "slot": "stats-count",
+        "kind": "count",
+        "outcome": "invalid_response",
+        "startedAt": "2026-11-28T21:37:09.151Z",
+        "finishedAt": "2026-11-28T21:37:09.312Z",
+        "page": 1,
+        "pageSize": 1,
+        "httpStatus": 200,
+        "providerCode": null,
+        "sqlSha256": "259a6049c7b5c51568e8399e0baef6693b3ab4fa60d40bee4b8b04f392ea09a7",
+        "sqlBytes": 3543,
+        "matchesPowerQueryHash": false,
+        "finishedBeforePowerApiRequest": true,
+        "attributedToPowerJourney": false
+      }
+    ],
+    "comparisonWithRelease47": {
+      "release47": {
+        "powerApiStatus": 200,
+        "shown": 11,
+        "received": 24,
+        "partial": true,
+        "scanLimited": true,
+        "browserReportSha256": "040b604f930a11373ef4bd8f3c55a5c37af21d2788864e3c97c01aa90ed7a000"
+      },
+      "release48": {
+        "powerApiStatus": 503,
+        "shown": null,
+        "received": null,
+        "partial": null,
+        "scanLimited": null
+      },
+      "interpretation": "Release48 is an observed HTTP failure, not the release47 HTTP200 partial-page result. The release47 broad-query attribution cannot be transferred to this different query hash."
+    },
+    "unknowns": [
+      "The cause of supplier HTTP500 is not established by the saved response metadata.",
+      "The HTTP503 response does not include sourceSelectionDiagnostic; descriptor contents, selected planning branch and fallback state remain unknown.",
+      "Raw SQL is not included in these reports; SQL syntax, unsupported features, column names, access refusal or credentials must not be inferred from HTTP500 alone.",
+      "Other saved count/list2/list3 slots have different hashes and precede this browser power request; they are not attributed to this journey.",
+      "Saved source-failure records have no requestId, so binding does not claim an exact cross-record requestId match.",
+      "Later UI, pagination, price, count, A4 and crossover gates were unexecuted; their initialized false flags do not establish independent failures.",
+      "Null catalog fields in HTTP503 are unavailable observations, not measured zero counts or partial=false."
+    ]
+  },
+  "privacy": {
+    "rawSql": false,
+    "sourceModelOrVehicleIdLiterals": false,
+    "requestIds": false,
+    "nonce": false,
+    "providerEndpointOrCredentials": false
+  },
+  "collection": {
+    "newExternalRequests": 0,
+    "publicHealthAfterTerminalRequested": false,
+    "controllerCheckoutModified": true,
+    "refsModified": false,
+    "sourceCodeModified": false,
+    "currentPublicHealth": "Not re-queried; rollback statements come from the saved cycle report.",
+    "permittedDocumentationFilesModified": [
+      "docs/markets/current.md",
+      "roadmap.md",
+      "docs/operations/2026-11-29-japan-release48-unified-selection.json"
+    ]
+  },
+  "independentReview": {
+    "status": "passed",
+    "scope": "Existing artifact browser/source-failure records: attached receipt, SQL hash, kind/page/pageSize, nested timestamps, duplicate slots and HTTP body diagnostic.",
+    "findings": "No factual corrections required. Cross-record requestId match is unavailable; table is explicit only in the browser receipt; two matching saved slots represent duplicate metadata, not two proven HTTP500 events."
+  },
+  "offlineQueryReview": {
+    "targetSqlSha256": "b8a19c352f8ec26350c42539eefe9bab27b5ae808e1024b0eba5340a4bf4e281",
+    "targetSqlBytes": 2481,
+    "networkRequests": 0,
+    "rawSqlIncluded": false,
+    "caseCount": 16,
+    "compiledCaseCount": 15,
+    "rejectedCaseCount": 1,
+    "matchingCompiledCases": 0,
+    "cases": [
+      {
+        "revision": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+        "name": "plain",
+        "sqlBytes": 3556,
+        "encodedBytes": 4520,
+        "hash": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+        "match": false
+      },
+      {
+        "revision": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+        "name": "power_no_descriptor",
+        "sqlBytes": 3556,
+        "encodedBytes": 4520,
+        "hash": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+        "match": false
+      },
+      {
+        "revision": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+        "name": "empty_power_k",
+        "sqlBytes": 1415,
+        "encodedBytes": 1971,
+        "hash": "e5dcee1427b8a89328d38e8f4d3709215465d97cd3983a9a2c946939854311ef",
+        "match": false
+      },
+      {
+        "revision": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+        "name": "empty_power_u",
+        "sqlBytes": 1354,
+        "encodedBytes": 1874,
+        "hash": "99b04bd88008c9097d7a030f5b78cc0d13a5dbbbb128a195ed7c8723ee45dc5d",
+        "match": false
+      },
+      {
+        "revision": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+        "name": "example_id_k",
+        "sqlBytes": 1513,
+        "encodedBytes": 2117,
+        "hash": "ab20421a6279b9ca6ac40c4a14b983770fa0fb88a997aff8a522680ec7b9798d",
+        "match": false
+      },
+      {
+        "revision": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+        "name": "example_model_k",
+        "sqlBytes": 1490,
+        "encodedBytes": 2068,
+        "hash": "aef2b2ea28b109151326ec873fc696e1e3111b22c409257e9d12e3a5f0adf3bb",
+        "match": false
+      },
+      {
+        "revision": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+        "name": "owner_known_variants",
+        "sqlBytes": 1581,
+        "encodedBytes": 2185,
+        "hash": "52a8894de23449ef9e0afad991c246e7b943689bd0ba7acc0c12dd0c902dfb07",
+        "match": false
+      },
+      {
+        "revision": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+        "name": "local_empty_power_k",
+        "errorCode": "ajes_invalid_query"
+      },
+      {
+        "revision": "88f069f5741c0395af0e7600bf8ebf478d822c78",
+        "name": "plain",
+        "sqlBytes": 3556,
+        "encodedBytes": 4520,
+        "hash": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+        "match": false
+      },
+      {
+        "revision": "88f069f5741c0395af0e7600bf8ebf478d822c78",
+        "name": "power_no_descriptor",
+        "sqlBytes": 3556,
+        "encodedBytes": 4520,
+        "hash": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+        "match": false
+      },
+      {
+        "revision": "88f069f5741c0395af0e7600bf8ebf478d822c78",
+        "name": "empty_power_k",
+        "sqlBytes": 1415,
+        "encodedBytes": 1971,
+        "hash": "e5dcee1427b8a89328d38e8f4d3709215465d97cd3983a9a2c946939854311ef",
+        "match": false
+      },
+      {
+        "revision": "88f069f5741c0395af0e7600bf8ebf478d822c78",
+        "name": "empty_power_u",
+        "sqlBytes": 1354,
+        "encodedBytes": 1874,
+        "hash": "99b04bd88008c9097d7a030f5b78cc0d13a5dbbbb128a195ed7c8723ee45dc5d",
+        "match": false
+      },
+      {
+        "revision": "88f069f5741c0395af0e7600bf8ebf478d822c78",
+        "name": "example_id_k",
+        "sqlBytes": 1465,
+        "encodedBytes": 2041,
+        "hash": "114994976b8f2e58eeb8620ad73035bc20ddda4fe7a5345e38da71b45ecce73b",
+        "match": false
+      },
+      {
+        "revision": "88f069f5741c0395af0e7600bf8ebf478d822c78",
+        "name": "example_model_k",
+        "sqlBytes": 1490,
+        "encodedBytes": 2068,
+        "hash": "aef2b2ea28b109151326ec873fc696e1e3111b22c409257e9d12e3a5f0adf3bb",
+        "match": false
+      },
+      {
+        "revision": "88f069f5741c0395af0e7600bf8ebf478d822c78",
+        "name": "owner_known_variants",
+        "sqlBytes": 1581,
+        "encodedBytes": 2185,
+        "hash": "52a8894de23449ef9e0afad991c246e7b943689bd0ba7acc0c12dd0c902dfb07",
+        "match": false
+      },
+      {
+        "revision": "88f069f5741c0395af0e7600bf8ebf478d822c78",
+        "name": "local_empty_power_k",
+        "sqlBytes": 1464,
+        "encodedBytes": 2054,
+        "hash": "a0999e07a19f75a68a9efbd009c313c3ab3ce00e58b5b2cacb1860cce9ad5598",
+        "match": false
+      }
+    ],
+    "conclusion": "The reconstructed broad/no-descriptor, empty K and empty U queries do not match the saved HTTP500 hash. The other compiled examples also differ. Exact production descriptor and the cause of HTTP500 remain unknown."
+  },
+  "nextCandidate": {
+    "localSha": "88f069f5741c0395af0e7600bf8ebf478d822c78",
+    "localTree": "63fe8ffcf1288b2393ef7ebfcb7a45ff54c935af",
+    "localParentShas": [
+      "c7a38bc1cdc5fa530f6c0ab8f026a74fee1ef0b7"
+    ],
+    "remoteSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+    "remoteTree": "63fe8ffcf1288b2393ef7ebfcb7a45ff54c935af",
+    "status": "locally_verified_awaiting_exact_ci",
+    "merge": {
+      "commit": "c7a38bc1cdc5fa530f6c0ab8f026a74fee1ef0b7",
+      "parents": [
+        "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+        "9fadc341ad7534af27e37db746729e3a09b66905"
+      ]
+    },
+    "changes": [
+      "Use complete local normalized power/body candidates before the source LIMIT.",
+      "Retain the completed-directory recovery from f85 only as a fallback when a validated local descriptor cannot fit the fixed URI reserve.",
+      "Validate all original query fields before metadata work and before allowing the size fallback."
+    ],
+    "intent": "Controlled live verification of the new source-query grammar. This is not a proven repair of supplier HTTP500 in release48.",
+    "bounds": {
+      "sourceReads": 8,
+      "pageSize": 24,
+      "runtimePathsFromRetained": 44,
+      "pricingToServingPaths": 152
+    },
+    "checks": {
+      "targetedValidationFix": {
+        "runtimeSha": "88f069f5741c0395af0e7600bf8ebf478d822c78",
+        "tests": 89,
+        "pass": 89,
+        "status": "passed"
+      },
+      "independentReview": "passed",
+      "webAndEngineTypecheck": {
+        "status": "passed",
+        "exactTree": "63fe8ffcf1288b2393ef7ebfcb7a45ff54c935af",
+        "logSHA256": "c73e4ebb872da2155f03e93dce17a67f34841b7217647e5cd4eb238698b94290",
+        "testedLocalRuntimeSha": "88f069f5741c0395af0e7600bf8ebf478d822c78"
+      },
+      "mandatoryNative": {
+        "status": "passed",
+        "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+        "runtimeTree": "63fe8ffcf1288b2393ef7ebfcb7a45ff54c935af",
+        "tests": 828,
+        "pass": 828,
+        "fail": 0,
+        "skipped": 0,
+        "files": 85,
+        "compatibilityPatchApplied": false,
+        "runtimeRestored": true,
+        "logSHA256": "0e0b4a26bb3cfd30f6310d0f0c6918d3ddb450db1bc506bdf4cb4f160bc628be"
+      },
+      "controllerPack": {
+        "status": "passed",
+        "tests": 1967,
+        "pass": 1967,
+        "fail": 0,
+        "skipped": 0,
+        "testedLocalControllerSha": "7e431b6fa406eaf942fae42b7423ebe9a8c73d01",
+        "baseMain": "e900556d83d23c0f0135c09e15c3a275047075a7",
+        "frozenBaselineHashesPassed": true,
+        "logSHA256": "91d42f25a6a065c242c13199127c2a79e886ae9b439aeaf004ec7f957808e032"
+      },
+      "CI": "pending",
+      "liveAcceptance": "pending"
+    },
+    "previousChecksNotTransferred": {
+      "runtimeSha": "c7a38bc1cdc5fa530f6c0ab8f026a74fee1ef0b7",
+      "native": 823,
+      "controller": 1967,
+      "countsDoNotVerifyLocal88": true
+    },
+    "publication": "The serving bindings select the reviewed remote candidate. Exact runtime native tests, exact-tree typecheck and the full rebased controller pack passed. Exact CI, a separate release marker and live acceptance remain pending.",
+    "remoteParentShas": [
+      "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+      "9fadc341ad7534af27e37db746729e3a09b66905"
+    ],
+    "remoteBranch": "fix/japan-unified-local-selection-20261129",
+    "remoteTreeMatchesReviewedLocalTree": true,
+    "runtimeDiffSha256": "b8753f650b3a58b3d1e320996e5276ddb9aa231d02441ff75cd35556329dc7a5",
+    "pricingToServingDiffSha256": "8226dfdb6384b4f24942ec074008b615d19c767449ad8d34bec160eccde6254b"
+  },
+  "protectedState": {
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "chinaGeneration": "gen_china_46077223993_1",
+    "chinaManifestSha256": "bdc53a25146a9a181c84c3b7fde2d3576ede0147b9e4cc70a4ad0788e1e022b7",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "chinaPricingAndFormulasChanged": false,
+    "acceptanceRelaxed": false
+  },
+  "existingReadOnlyInspection": {
+    "alreadyCompletedRun": true,
+    "initiatedDuringThisPreparation": false,
+    "report": {
+      "version": 1,
+      "kind": "japan-saved-power-sql-structure-v1",
+      "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+      "expectedSqlSha256": "b8a19c352f8ec26350c42539eefe9bab27b5ae808e1024b0eba5340a4bf4e281",
+      "expectedSqlBytes": 2481,
+      "attribution": "exact_saved_sql_hash_not_run_identity",
+      "completed": false,
+      "objectGets": 1,
+      "acceptedResponseBytes": 4145,
+      "historyReads": 0,
+      "bucketListings": 0,
+      "supplierRequests": 0,
+      "hostRequests": 0,
+      "storageWrites": 0,
+      "readStatus": "sql_binding_mismatch",
+      "sqlSha256": "57d46cd418856e5fb7748cd71d97cf4a18a89d610e27b223fee1b8ed60f0394f",
+      "sqlBytes": 3581,
+      "invocation": {
+        "version": 1,
+        "event": "push",
+        "sourceSha": "e900556d83d23c0f0135c09e15c3a275047075a7",
+        "approvedSourceSha": "defe33965dcedc063759d04923f6d677731a4ca2",
+        "markerPath": ".github/market-runs/japan-power-sql-20261128-readonly.json"
+      }
+    },
+    "interpretation": "The existing workflow performed one fixed saved-object GET, then rejected a different hash/size. It did not recover the release48 target SQL structure. The current preparation only consumed its already obtained artifact; no repeat diagnosis or supplier/host probe was started."
+  }
+}
