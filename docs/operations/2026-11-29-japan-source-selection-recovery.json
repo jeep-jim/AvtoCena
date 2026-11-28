@@ -1,8 +1,8 @@
 {
   "version": 1,
   "kind": "japan-source-selection-recovery-v1",
-  "checkedAt": "2026-11-28T20:15:53Z",
-  "status": "release46_needs_reconciliation_controller_read_revalidation_pending",
+  "checkedAt": "2026-11-28T21:12:01.958463+00:00",
+  "status": "runtime_f85ee_frozen_local_checks_passed_exact_controller_ci_pending",
   "retainedAcceptedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
   "controllerBase": "5150b0c47ec4ad7110f899612b05276e6c2bc2cd",
   "runtimeBase": "deee0fefa0c50bab3397acb5232eca4eed47bbe1",
@@ -1102,6 +1102,457 @@
           "notAcceptanceProof": true
         }
       ]
+    },
+    {
+      "number": 47,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46186228613",
+      "runId": 46186228613,
+      "controllerSha": "ccda8a2798582d88da1f347a4c885b66a4601b21",
+      "markerSha": "be2c134b6ecc679b9a23a63ad117115e8adcb8a8",
+      "artifactId": 15280257560,
+      "archiveBytes": 46857,
+      "archiveSha256": "6f7390c8494c8fed9fdc2c164c3eba579599efda65bcc2235180652ea3df2b26",
+      "terminal": {
+        "version": 1,
+        "kind": "china-code-cycle-v1",
+        "market": "china",
+        "completed": false,
+        "published": false,
+        "status": "rolled_back",
+        "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+        "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+        "sourceRequests": 0,
+        "generationRestores": 0,
+        "priceCalculations": 0,
+        "generationWrites": 0,
+        "encyclopediaWrites": 0,
+        "otherMarketWrites": 0,
+        "deletions": 0,
+        "acceptancePolicy": "japan-functional-observed-timing-v1",
+        "speedGateRequired": false,
+        "speedPassed": null,
+        "timingObserved": true,
+        "appImageCleanupBeforeReserve": {
+          "version": 1,
+          "kind": "china-terminal-app-image-cleanup-v1",
+          "completed": true,
+          "status": "already_absent",
+          "uncertain": false,
+          "imagesRemoved": 0,
+          "runtimeSha": "4077283be39bb1b1a9e74e7fb3e15fc96352c79a",
+          "imageId": "sha256:7875a6997eda8ce4fb8ba48648ebfd77b26a86f2a5e9c75b1e6d8814f69f2f95",
+          "witnessSha256": "00064fec4094d567ca1b80ff3c9f994bbf550bdb092a314c1e753c7b248b4024",
+          "diskFreeBytesBefore": 45581602816,
+          "diskFreeBytesAfter": 45581602816,
+          "measuredFreeBytesChange": 0,
+          "reason": "already_absent"
+        },
+        "retentionPreserved": true,
+        "serverTiming": {
+          "version": 1,
+          "kind": "japan-server-timing-observation-v1",
+          "release": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+          "nonce": "4a13ece6187267327759f8fd80e2f33b",
+          "timingPolicy": "japan-functional-observed-timing-v1",
+          "speedGateRequired": false,
+          "speedPassed": null,
+          "timingObserved": true,
+          "broadServerBenchmarkExecuted": false,
+          "healthSeconds": 0.0043,
+          "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
+        },
+        "recovered": true,
+        "appImageCleanup": {
+          "version": 1,
+          "kind": "china-terminal-app-image-cleanup-v1",
+          "completed": true,
+          "status": "removed",
+          "uncertain": false,
+          "imagesRemoved": 1,
+          "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+          "imageId": "sha256:b8faa6d4b752331201398cdf8959ec0069234e17d8e8d2d1df3709dabd298837",
+          "witnessSha256": "1a1c8ecfc97f9344b712e212cf0e707cecfd4d57eff6009613f9fe436fb47b9a",
+          "diskFreeBytesBefore": 44387717120,
+          "diskFreeBytesAfter": 45579862016,
+          "measuredFreeBytesChange": 1192144896,
+          "reason": "exact_terminal_image"
+        },
+        "errorCode": "china_daily_release_japan_browser_failed",
+        "finishedAt": "2026-11-28T20:43:34.246Z",
+        "leaseReleased": true
+      },
+      "ci": {
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46185548918",
+        "controllerSha": "ccda8a2798582d88da1f347a4c885b66a4601b21",
+        "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+        "controllerPassed": 1965,
+        "nativePassed": 754,
+        "conclusion": "success",
+        "typecheckPassed": true,
+        "requiredBrowserFixturesPassed": true,
+        "liveReleaseAccepted": false
+      },
+      "stageProgress": [
+        {
+          "phase": "code_capacity_checked",
+          "at": "2026-11-28T20:35:09Z"
+        },
+        {
+          "phase": "daily_candidate_checked",
+          "at": "2026-11-28T20:41:55Z"
+        },
+        {
+          "phase": "code_activate_and_verify",
+          "at": "2026-11-28T20:42:01Z"
+        }
+      ],
+      "browser": {
+        "error": {
+          "stage": "power_api",
+          "code": "japan_browser_unavailable_or_stale",
+          "timeout": false
+        },
+        "release": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+        "checkedAt": "2026-11-28T20:42:38.696Z",
+        "failedStageResponses": [
+          {
+            "stage": "power_api",
+            "status": 200,
+            "ok": true,
+            "shown": 11,
+            "received": 24,
+            "observedAt": "2026-11-28T20:37:48.838Z",
+            "stale": false,
+            "partial": true,
+            "interrupted": false,
+            "scanLimited": true,
+            "hasMore": true,
+            "total": null,
+            "requestedAt": "2026-11-28T20:42:09.538Z",
+            "receivedAt": "2026-11-28T20:42:38.646Z",
+            "durationMs": 29108,
+            "responseHeaders": {
+              "cacheControl": "private, max-age=15, stale-while-revalidate=30",
+              "omitted": []
+            },
+            "sourceReadEvidence": {
+              "status": "missing",
+              "catalogReadReceipt": null,
+              "runtimeMatchesExpected": null,
+              "sourceReadReceipts": [],
+              "sourceReadReceiptsLimited": true,
+              "omittedReceipts": null,
+              "omissions": [
+                "catalog_receipt_missing"
+              ]
+            },
+            "pageReadEvidence": {
+              "status": "recorded",
+              "receipts": [
+                {
+                  "version": 1,
+                  "queryHash": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+                  "table": "stats",
+                  "kind": "list",
+                  "page": 1,
+                  "pageSize": 24,
+                  "requestId": "371506f0-a1d8-4980-82d3-adf91bf8d2c4",
+                  "startedAt": "2026-11-28T20:42:30.010Z",
+                  "finishedAt": "2026-11-28T20:42:30.096Z",
+                  "stage": "storage",
+                  "supplierAttempted": false,
+                  "outcome": "fresh",
+                  "observedAt": "2026-11-28T20:37:48.838Z"
+                },
+                {
+                  "version": 1,
+                  "queryHash": "f368b3edba33f245754f7c58a85473de35d87025afba14ddc8a86f4fa9db23c2",
+                  "table": "stats",
+                  "kind": "list",
+                  "page": 2,
+                  "pageSize": 24,
+                  "requestId": "162e00be-a7d0-4bc9-b683-abf159331509",
+                  "startedAt": "2026-11-28T20:42:30.138Z",
+                  "finishedAt": "2026-11-28T20:42:34.255Z",
+                  "stage": "supplier",
+                  "supplierAttempted": true,
+                  "outcome": "fresh",
+                  "observedAt": "2026-11-28T20:42:34.254Z"
+                },
+                {
+                  "version": 1,
+                  "queryHash": "aee6a316fe78f521f28c7ad9d23f72d95303ba0aa5363c20132532dc1e64c3d4",
+                  "table": "stats",
+                  "kind": "list",
+                  "page": 3,
+                  "pageSize": 24,
+                  "requestId": "0f0eaf03-2eec-4e78-904a-2d7cf8f1cea3",
+                  "startedAt": "2026-11-28T20:42:34.285Z",
+                  "finishedAt": "2026-11-28T20:42:38.300Z",
+                  "stage": "supplier",
+                  "supplierAttempted": true,
+                  "outcome": "fresh",
+                  "observedAt": "2026-11-28T20:42:38.299Z"
+                }
+              ],
+              "received": 3,
+              "omitted": 0,
+              "limited": false
+            }
+          }
+        ],
+        "japanFreshnessPassed": true,
+        "japanPowerApiPassed": false,
+        "japanSourcePriceOrderPassed": false,
+        "japanCrossoverPower160Passed": false,
+        "japanFullPagesPassed": false,
+        "japanDeliveredCalculationPassed": false,
+        "readOnlyBrowserFence": true,
+        "directSupplierApiRequests": 0,
+        "productionMutations": 0
+      },
+      "savedFailureObservations": [
+        {
+          "slot": "stats-list-1",
+          "readStatus": "ok",
+          "startedAt": "2026-11-28T20:42:23.597Z",
+          "finishedAt": "2026-11-28T20:42:23.846Z",
+          "kind": "list",
+          "outcome": "visitor_restricted",
+          "page": 1,
+          "pageSize": 24,
+          "httpStatus": 200,
+          "providerCode": "bot",
+          "sqlSha256": "b873355c345ca5b6a794068580a13d718a59d35bf1e9fc793da7f67264656364",
+          "sqlBytes": 3584
+        },
+        {
+          "slot": "stats-list-2",
+          "readStatus": "ok",
+          "startedAt": "2026-11-28T19:22:00.785Z",
+          "finishedAt": "2026-11-28T19:22:01.056Z",
+          "kind": "list",
+          "outcome": "empty_response",
+          "page": 2,
+          "pageSize": 24,
+          "httpStatus": 200,
+          "providerCode": null,
+          "sqlSha256": "068ed5f4e7f5fcff35c46dccfef012d5abed7f0c7e111e12d4f0dcba487da73b",
+          "sqlBytes": 3582,
+          "responseValidation": {
+            "version": 1,
+            "phase": "empty_confirmation",
+            "code": "count_unverified",
+            "wireBytes": 2,
+            "decodedBytes": 2,
+            "rowCount": 0,
+            "rootKind": "array",
+            "originCode": "empty_response"
+          }
+        },
+        {
+          "slot": "stats-list-3",
+          "readStatus": "ok",
+          "startedAt": "2026-11-28T20:07:47.846Z",
+          "finishedAt": "2026-11-28T20:08:07.846Z",
+          "kind": "list",
+          "outcome": "request_timeout",
+          "page": 3,
+          "pageSize": 24,
+          "httpStatus": null,
+          "providerCode": null,
+          "sqlSha256": "00e527515a4b38833c425bc805828a47688bf6e0c4c457e993093fd8c4ceac40",
+          "sqlBytes": 3579
+        },
+        {
+          "slot": "stats-count",
+          "readStatus": "ok",
+          "startedAt": "2026-11-28T20:39:52.697Z",
+          "finishedAt": "2026-11-28T20:39:52.795Z",
+          "kind": "count",
+          "outcome": "invalid_response",
+          "page": 1,
+          "pageSize": 1,
+          "httpStatus": 200,
+          "providerCode": null,
+          "sqlSha256": "61d04f2e39da473f0538e4a056b4439041badeb281af32be4cc5bf3d5a607641",
+          "sqlBytes": 3541,
+          "responseValidation": {
+            "version": 1,
+            "phase": "aggregate_shape",
+            "code": "count_row_count",
+            "wireBytes": 2,
+            "decodedBytes": 2,
+            "rowCount": 0,
+            "rootKind": "array"
+          }
+        },
+        {
+          "slot": "stats-latest",
+          "readStatus": "ok",
+          "startedAt": "2026-11-28T20:42:09.901Z",
+          "finishedAt": "2026-11-28T20:42:29.902Z",
+          "kind": "models",
+          "outcome": "request_timeout",
+          "page": 1,
+          "pageSize": 500,
+          "httpStatus": null,
+          "providerCode": null,
+          "sqlSha256": "fbdfbdb077f5aa43da3203840513602d12dacd99eb2f35b9fbca88635e4aec96",
+          "sqlBytes": 3617
+        }
+      ],
+      "savedFailureCapture": {
+        "version": 1,
+        "stage": "before_rollback",
+        "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+        "controllerSha": "be2c134b6ecc679b9a23a63ad117115e8adcb8a8",
+        "nonce": "4a13ece6187267327759f8fd80e2f33b",
+        "failedStage": "power_api",
+        "capturedAt": "2026-11-28T20:42:40.741Z"
+      },
+      "savedFailureAttribution": "saved_outer_request_metadata_only",
+      "offlineSqlReconstruction": {
+        "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+        "sourceRequests": 0,
+        "queries": [
+          {
+            "kind": "models",
+            "page": 1,
+            "pageSize": 500,
+            "queryHash": "fbdfbdb077f5aa43da3203840513602d12dacd99eb2f35b9fbca88635e4aec96",
+            "sqlBytes": 3617,
+            "table": "stats",
+            "sourceSelection": false,
+            "wireRegexp": false,
+            "exactOfflineMatch": true
+          },
+          {
+            "kind": "list",
+            "page": 1,
+            "pageSize": 24,
+            "queryHash": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+            "sqlBytes": 3556,
+            "table": "stats",
+            "sourceSelection": false,
+            "wireRegexp": false,
+            "exactOfflineMatch": true
+          },
+          {
+            "kind": "list",
+            "page": 2,
+            "pageSize": 24,
+            "queryHash": "f368b3edba33f245754f7c58a85473de35d87025afba14ddc8a86f4fa9db23c2",
+            "sqlBytes": 3557,
+            "table": "stats",
+            "sourceSelection": false,
+            "wireRegexp": false,
+            "exactOfflineMatch": true
+          },
+          {
+            "kind": "list",
+            "page": 3,
+            "pageSize": 24,
+            "queryHash": "aee6a316fe78f521f28c7ad9d23f72d95303ba0aa5363c20132532dc1e64c3d4",
+            "sqlBytes": 3557,
+            "table": "stats",
+            "sourceSelection": false,
+            "wireRegexp": false,
+            "exactOfflineMatch": true
+          }
+        ]
+      },
+      "attribution": {
+        "responseSourceSelectionAbsent": true,
+        "observedListReadCount": 3,
+        "shownCards": 11,
+        "broadListReceiptWindowMs": 8290,
+        "modelsTimeoutMs": 20001,
+        "modelsTimeoutAssociation": "exact_query_hash_and_overlapping_directory_resolution_window",
+        "exactInternalFallbackBranchProven": false,
+        "actualDescriptorCaptured": false,
+        "retainedDirectoryStateCaptured": false,
+        "separateSavedBotQueryHash": "b873355c345ca5b6a794068580a13d718a59d35bf1e9fc793da7f67264656364",
+        "separateSavedBotBoundToPowerApi": false,
+        "supplierRegexpBanProven": false,
+        "visitorIpCauseProven": false,
+        "listScanLimit": "existing_broad_8000ms_minimum2_maximum8_reads",
+        "freshSupplierResponsesDoNotEstablishFullPage": true
+      },
+      "stageReturnRecorded": true,
+      "liveJapanProofAvailable": true,
+      "fullLiveJapanAcceptancePassed": false,
+      "storageFailureRecorded": false,
+      "rollbackProven": true,
+      "exactRemovedImageId": "sha256:b8faa6d4b752331201398cdf8959ec0069234e17d8e8d2d1df3709dabd298837",
+      "release46ImageCleanupProven": false,
+      "publicHealthObservations": [
+        {
+          "checkedAt": "2026-11-28T20:35:12.282524+00:00",
+          "httpStatus": 200,
+          "body": {
+            "ok": true,
+            "service": "avtocena-web",
+            "catalogProjectionParts": "scoped-v1",
+            "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+            "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+          },
+          "releaseRunId": 46186228613,
+          "notAcceptanceProof": true
+        },
+        {
+          "checkedAt": "2026-11-28T20:37:55.471109+00:00",
+          "httpStatus": 200,
+          "body": {
+            "ok": true,
+            "service": "avtocena-web",
+            "catalogProjectionParts": "scoped-v1",
+            "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+            "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+          },
+          "releaseRunId": 46186228613,
+          "notAcceptanceProof": true
+        },
+        {
+          "checkedAt": "2026-11-28T20:40:30.211100+00:00",
+          "httpStatus": 200,
+          "body": {
+            "ok": true,
+            "service": "avtocena-web",
+            "catalogProjectionParts": "scoped-v1",
+            "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+            "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+          },
+          "releaseRunId": 46186228613,
+          "notAcceptanceProof": true
+        },
+        {
+          "checkedAt": "2026-11-28T20:43:10.330012+00:00",
+          "httpStatus": 200,
+          "body": {
+            "ok": true,
+            "service": "avtocena-web",
+            "catalogProjectionParts": "scoped-v1",
+            "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+            "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+          },
+          "releaseRunId": 46186228613,
+          "notAcceptanceProof": true
+        },
+        {
+          "checkedAt": "2026-11-28T20:53:56.758246+00:00",
+          "httpStatus": 200,
+          "body": {
+            "ok": true,
+            "service": "avtocena-web",
+            "catalogProjectionParts": "scoped-v1",
+            "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+            "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+          },
+          "releaseRunId": 46186228613,
+          "notAcceptanceProof": true
+        }
+      ]
     }
   ],
   "attribution": {
@@ -1109,7 +1560,8 @@
     "release42": "HTTP500 on source K LIST1 surfaced as HTTP503 at power_api. Non-2xx body was not retained; the exact failing SQL expression and cause are not established.",
     "separateBrowserRestriction": "The later independent cloud-browser visitor_restricted observation is not assigned as the cause of either release.",
     "release43": "The pre-copy browser binding failed; the exact oversized/header field cannot be recovered from the saved ZIP or job log. The screenshot shows zero crossover results but does not establish a completed acceptance gate. Saved source failures have no matching live report binding and are not treated as the proven cause.",
-    "release46": "State storage GET lease/document timed out during headers after two attempts. No stage return or live Japan acceptance was recorded. The saved typed metadata does not distinguish a background heartbeat read from a foreground read. A confirmed rollback and supplier SQL result are not established by this release."
+    "release46": "State storage GET lease/document timed out during headers after two attempts. No stage return or live Japan acceptance was recorded. The saved typed metadata does not distinguish a background heartbeat read from a foreground read. A confirmed rollback and supplier SQL result are not established by this release.",
+    "release47": "Power API returned a fresh but partial broad fallback with 11 cards after three LIST receipts and the existing broad scan-time limit. Exact runtime92 reproduces the broad LIST and MODELS hashes without REGEXP. Saved MODELS timeout aligns with directory resolution, but internal fallback subbranch and retained-directory state were not captured. The different saved LIST1 bot record has no response-receipt binding; REGEXP or IP causation is not established."
   },
   "changes": [
     "Preserve optional power bounds, applicable editorial make/model/power/body values and normalized supplier identities under final local admission.",
@@ -1128,11 +1580,16 @@
     "A new authorization requirement from the supplier",
     "A confirmed rollback of release46",
     "Background heartbeat attribution for the release46 storage failure",
-    "Publication or verification of the pending controller read-revalidation change"
+    "Acceptance of runtime92 after release47",
+    "The exact internal directory fallback subbranch in release47",
+    "Binding the separate saved bot record to release47 power_api",
+    "A supplier REGEXP ban or visitor IP cause for release47",
+    "Cleanup of release46 image864996bf from the distinct release47 cleanup receipt",
+    "Publication or guaranteed live success of the pending completed-directory cache"
   ],
   "candidate": {
-    "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
-    "runtimeTree": "f2fc9914d1d250456d773fb89393fd48f3304837",
+    "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+    "runtimeTree": "063f14a0f1e9eb09fb84d24a6d7760b29b5e62c8",
     "runtimeFiles": [
       "apps/web/components/catalog/AjesCatalog.tsx",
       "apps/web/components/catalog/AjesRail.tsx",
@@ -1179,7 +1636,7 @@
       "tests/japan-source-selection-completeness.test.ts",
       "tests/japan-source-selection.test.ts"
     ],
-    "runtimeDiffSha256": "0cdba4c34a1e65f9ff1edfa2a98950ca6fe746be743b5b6bbef3beded12c642c",
+    "runtimeDiffSha256": "fd587e3ed6da7e9ec4f3228ce75483b190dd06d29f02a88218aa584cf6d7878e",
     "pricingToServingFiles": [
       "apps/web/app/(crm)/api/crm/china-catalog-status/route.ts",
       "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -1334,60 +1791,56 @@
       "tests/public-page-recovery.test.ts",
       "tests/related-offer-selection.test.ts"
     ],
-    "pricingToServingDiffSha256": "2385b87a3a8b842f20f356df8a108831ff1f96dbb56977de2834929f663f700e",
+    "pricingToServingDiffSha256": "a54fcd8d61ffa261dcb5865847d8a1c1eea0608be2fb2c2ad1b72713a4aaf5b4",
     "branch": "fix/japan-selection-recovery-20261128",
     "publishedToBranch": true,
     "installed": false,
     "controllerBranch": "fix/japan-recovery-controller-20261129",
     "frozen": true,
-    "ci": {
-      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46182277315",
-      "controllerSha": "684708002daab764824223fa70c4cdb55c78798e",
-      "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
-      "controllerPassed": 1933,
-      "nativePassed": 754,
-      "conclusion": "success",
-      "liveReleaseAccepted": false
-    },
-    "liveAcceptanceStatus": "not_reached_in_release46"
+    "ci": null,
+    "liveAcceptanceStatus": "pending"
   },
   "localChecks": {
-    "selectiveManualIds": {
-      "targetedPassed": 44,
+    "completedModelDirectory": {
+      "targetedPassed": 79,
       "failed": 0,
-      "productionFilesChanged": 1,
-      "testFilesChanged": 3,
-      "redToGreenFirstPage": true,
-      "firstTwoPages": [
-        24,
-        48
-      ],
-      "unknownAfterKnown": 6,
-      "unicodeRegexModes": [
-        "i",
-        "iu"
-      ],
+      "productionFilesChanged": 3,
+      "testFilesChanged": 2,
+      "realClientModelsAndEmptyCountCovered": true,
+      "coldRestartCovered": true,
+      "expiredAndMalformedCacheCovered": true,
+      "wrongReceiptCannotPoisonMemoryOrDurableCache": true,
+      "ownerDisableDuringReadCovered": true,
+      "publicSqlGoldenPreserved": true,
       "maxReadsPreserved": 8,
+      "broadScanTimeBudgetMsPreserved": 8000,
       "sourcePageSizePreserved": 24,
-      "sameListCountWhere": true,
-      "encodedSqlBudget": 6000,
-      "webTypecheckPassed": true,
-      "independentCriticalPassed": 3
+      "independentReview": "no_blockers"
     },
     "nativeFullSuite": {
-      "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
-      "passed": 754,
+      "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+      "passed": 802,
       "failed": 0,
+      "skipped": 0,
       "testFiles": 85,
       "runtimeRestored": true
     },
-    "supplierRegexpCompatibilityProven": false,
+    "controller": {
+      "passed": 1967,
+      "failed": 0,
+      "skipped": 0
+    },
+    "webTypecheck": {
+      "passed": true,
+      "incremental": false
+    },
     "finalPlanBindings": {
       "passed": 16,
       "failed": 0
     },
     "protectedPricingPathsUnchanged": true,
-    "frozenHttpOracleReusable": true
+    "frozenHttpOracleReusable": true,
+    "supplierRegexpCompatibilityProven": false
   },
   "preservedReadonlyInspection": {
     "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46168726644",
@@ -1447,37 +1900,29 @@
     }
   },
   "precedingRelease": {
-    "number": 45,
-    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46178613440",
-    "runtimeSha": "4077283be39bb1b1a9e74e7fb3e15fc96352c79a",
-    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "number": 46,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46182808446",
+    "controllerSha": "684708002daab764824223fa70c4cdb55c78798e",
+    "markerSha": "704feedf3d2e346beffd6f0490dec4e2f475282b",
+    "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+    "status": "needs_reconciliation",
+    "finishedAt": "2026-11-28T20:02:54.525Z",
     "completed": false,
     "published": false,
-    "status": "rolled_back",
-    "finishedAt": "2026-11-28T19:23:05.809Z",
-    "errorCode": "china_daily_release_japan_browser_failed",
-    "recovered": true,
-    "leaseReleased": true,
     "retentionPreserved": true,
-    "timingObserved": true,
-    "acceptancePolicy": "japan-functional-observed-timing-v1",
-    "sourceRequests": 0,
-    "generationRestores": 0,
-    "priceCalculations": 0,
-    "generationWrites": 0,
-    "encyclopediaWrites": 0,
-    "otherMarketWrites": 0,
-    "deletions": 0
+    "leaseReleased": true,
+    "liveJapanProofAvailable": false,
+    "storageFailureOrigin": "unknown"
   },
   "latestPublicHealth": {
-    "checkedAt": "2026-11-28T20:01:49.611830+00:00",
+    "checkedAt": "2026-11-28T20:53:56.758246+00:00",
     "httpStatus": 200,
     "ok": true,
     "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
     "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
-    "releaseRunId": 46182808446,
+    "releaseRunId": 46186228613,
     "notAcceptanceProof": true,
-    "beforeReleaseTerminal": true,
+    "beforeReleaseTerminal": false,
     "stateReconciliationProof": false,
     "authority": "public_health_observation_only"
   },
@@ -1573,10 +2018,23 @@
       "entryProgressScalarsPreserved": true,
       "stageTransportProjectionIdentical": true,
       "newExternalTestsPreserved": true
+    },
+    "sourceSelectionDiagnostic": {
+      "fixedFields": [
+        "version",
+        "kind",
+        "directoryQueryHash",
+        "reason"
+      ],
+      "rawSqlOrSupplierBodyIncluded": false,
+      "getterOrExtraFieldAccepted": false,
+      "acceptancePredicateChanged": false,
+      "targetedFileTestsPassed": 45,
+      "additionalSupplierRequests": 0
     }
   },
   "runtimeParents": [
-    "4077283be39bb1b1a9e74e7fb3e15fc96352c79a"
+    "92f3b904fbc6f58059d30b41361bc3867e9cded2"
   ],
   "release44": {
     "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46174247885",
@@ -1592,24 +2050,29 @@
     "liveJapanProofAvailable": false
   },
   "nextPublicationPrerequisites": {
-    "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+    "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
     "requiredCi": true,
     "existingCodeControllerReconcileBeforeStage": true,
     "unresolvedStateStopsBeforeNewStage": true,
     "retainedRuntimeMustMatch": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
     "conditionalD322ProfileApplied": false,
     "liveJapanAcceptanceStillRequired": true,
-    "frozenRuntimeRequiredCiPassed": true,
-    "controllerOnlyChangeRequiredCiPending": true,
-    "release46ReconciliationRequired": true,
+    "frozenRuntimeRequiredCiPassed": false,
+    "controllerOnlyChangeRequiredCiPending": false,
+    "release46ReconciliationRequired": false,
     "executionOrder": [
-      "required_ci",
+      "required_exact_controller_ci",
       "approved_marker",
       "normal_code_cycle_reconciliation",
       "stage",
       "live_acceptance"
     ],
-    "separatePreMarkerStateWorkflowRequired": false
+    "separatePreMarkerStateWorkflowRequired": false,
+    "runtimeBaseSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+    "nextRuntimeAndExactControllerCiRequired": true,
+    "release46ReconciliationWasRequiredBefore47": true,
+    "release46HistoricalTerminalStatus": "needs_reconciliation",
+    "release47PassedNormalReconciliationBeforeStage": true
   },
   "controllerMergedParents": [
     "04065c53935fd1975209718fc73ddfb469efcd55",
@@ -1689,22 +2152,26 @@
     "additionalDailyRolloutRequired": false
   },
   "latestRelease": {
-    "number": 46,
-    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46182808446",
-    "controllerSha": "684708002daab764824223fa70c4cdb55c78798e",
-    "markerSha": "704feedf3d2e346beffd6f0490dec4e2f475282b",
+    "number": 47,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46186228613",
+    "controllerSha": "ccda8a2798582d88da1f347a4c885b66a4601b21",
+    "markerSha": "be2c134b6ecc679b9a23a63ad117115e8adcb8a8",
     "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
-    "status": "needs_reconciliation",
-    "finishedAt": "2026-11-28T20:02:54.525Z",
+    "status": "rolled_back",
+    "finishedAt": "2026-11-28T20:43:34.246Z",
     "completed": false,
     "published": false,
     "retentionPreserved": true,
     "leaseReleased": true,
-    "liveJapanProofAvailable": false,
-    "storageFailureOrigin": "unknown"
+    "recovered": true,
+    "timingObserved": true,
+    "liveJapanProofAvailable": true,
+    "fullLiveJapanAcceptancePassed": false,
+    "storageFailureRecorded": false,
+    "failedStage": "power_api"
   },
   "pendingControllerReadRevalidation": {
-    "status": "prepared_locally_verified_not_published",
+    "status": "published_and_used_in_release47",
     "scope": "controller_only",
     "runtimeShaUnchanged": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
     "eligibleUncertainty": "typed_transient_failure_during_initial_read_of_background_lease_check",
@@ -1722,7 +2189,7 @@
     "attributedAsCauseOfRelease46": false,
     "release46FailureOrigin": "unknown",
     "reproducibleControllerPathSeparateFromRelease46Attribution": true,
-    "verificationAndPublicationPending": true,
+    "verificationAndPublicationPending": false,
     "heartbeatPatchStateStorageTransportUnchanged": true,
     "heartbeatPatchTransportTimeoutsAndRetriesUnchanged": true,
     "localValidation": {
@@ -1757,7 +2224,23 @@
         "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs"
       },
       "runtimeChanged": false
-    }
+    },
+    "controllerSha": "ccda8a2798582d88da1f347a4c885b66a4601b21",
+    "markerSha": "be2c134b6ecc679b9a23a63ad117115e8adcb8a8",
+    "ci": {
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46185548918",
+      "controllerSha": "ccda8a2798582d88da1f347a4c885b66a4601b21",
+      "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+      "controllerPassed": 1965,
+      "nativePassed": 754,
+      "conclusion": "success",
+      "typecheckPassed": true,
+      "requiredBrowserFixturesPassed": true,
+      "liveReleaseAccepted": false
+    },
+    "release47StageCompleted": true,
+    "release47StorageFailureRecorded": false,
+    "release46FailureCauseEstablishedBy47": false
   },
   "previousPublicHealthObservations": [
     {
@@ -1766,6 +2249,336 @@
       "ok": true,
       "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
       "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    {
+      "checkedAt": "2026-11-28T20:01:49.611830+00:00",
+      "httpStatus": 200,
+      "ok": true,
+      "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+      "releaseRunId": 46182808446,
+      "notAcceptanceProof": true,
+      "beforeReleaseTerminal": true,
+      "stateReconciliationProof": false,
+      "authority": "public_health_observation_only"
     }
-  ]
+  ],
+  "pendingCompletedModelsDirectoryCache": {
+    "status": "frozen_locally_verified_review_branch_published_live_pending",
+    "runtimeBaseSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+    "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+    "productionPaths": [
+      "apps/web/lib/catalog/ajes-source-selection.ts",
+      "apps/web/lib/catalog/ajes-query.ts",
+      "apps/web/lib/catalog/ajes-catalog.ts"
+    ],
+    "expectedExistingRuntimeScopePathCount": 44,
+    "purpose": "Reuse complete observed models directories across restart and reduce only the internal candidate metadata predicate.",
+    "limits": {
+      "slots": 16,
+      "maximumObjectBytes": 262144,
+      "maximumTotalActiveObjectBytes": 4194304,
+      "maximumPendingWrites": 16,
+      "freshMs": 1800000,
+      "retainedMs": 604800000
+    },
+    "requirements": {
+      "exactRawQueryBindingPerPage": true,
+      "terminalDirectoryCompletionRequired": true,
+      "originalOldestObservedAtPreserved": true,
+      "emptyDirectoryPersisted": false,
+      "partialOrStalePromotedToFresh": false,
+      "newSupplierRequestLoopsAdded": false,
+      "inventoryCrawlAdded": false,
+      "publicQueryFlagAccepted": false,
+      "finalAdmissionChanged": false,
+      "freshFullPageAndFunctionalGatesPreserved": true
+    },
+    "internalMetadataQuery": {
+      "aggregate": [
+        "models",
+        "count"
+      ],
+      "sameWhere": true,
+      "ordinaryDirectoryCacheIdentityReused": false,
+      "referenceOrdinarySqlBytes": 3617,
+      "referenceInternalSqlBytes": 1405,
+      "supplierLatencyEffectMeasured": false
+    },
+    "claimsSupplierTimeoutCause": false,
+    "guaranteesNextLiveAcceptance": false,
+    "publicationPending": true
+  },
+  "previous92CandidateChecks": {
+    "candidate": {
+      "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+      "runtimeTree": "f2fc9914d1d250456d773fb89393fd48f3304837",
+      "runtimeFiles": [
+        "apps/web/components/catalog/AjesCatalog.tsx",
+        "apps/web/components/catalog/AjesRail.tsx",
+        "apps/web/components/catalog/CatalogCard.tsx",
+        "apps/web/components/catalog/CatalogLoadMore.tsx",
+        "apps/web/components/catalog/CatalogSortSelect.tsx",
+        "apps/web/components/catalog/JapanCatalogCount.tsx",
+        "apps/web/components/catalog/japan-count-request.ts",
+        "apps/web/components/home/HomeJapanFilteredRail.tsx",
+        "apps/web/lib/catalog/ajes-catalog.ts",
+        "apps/web/lib/catalog/ajes-client.ts",
+        "apps/web/lib/catalog/ajes-count-display.ts",
+        "apps/web/lib/catalog/ajes-filtered-page.ts",
+        "apps/web/lib/catalog/ajes-offer.ts",
+        "apps/web/lib/catalog/ajes-query.ts",
+        "apps/web/lib/catalog/ajes-request-diagnostic.ts",
+        "apps/web/lib/catalog/ajes-source-selection.ts",
+        "apps/web/lib/catalog/catalog-sort.ts",
+        "apps/web/lib/catalog/japan-body-selection.ts",
+        "apps/web/lib/catalog/japan-source-body.ts",
+        "apps/web/lib/catalog/japan-source-selection-sql.ts",
+        "apps/web/lib/catalog/japan-source-selection.ts",
+        "tests/ajes-catalog-count-continuation.test.ts",
+        "tests/ajes-catalog-progressive.test.ts",
+        "tests/ajes-count-display.test.ts",
+        "tests/ajes-count-progressive.test.ts",
+        "tests/ajes-http-failure-diagnostic.test.ts",
+        "tests/ajes-japan-only.test.ts",
+        "tests/ajes-model-cursor-continuity.test.ts",
+        "tests/ajes-model-recovery.test.ts",
+        "tests/ajes-query-stability.test.ts",
+        "tests/ajes-saved-source-fields.test.ts",
+        "tests/ajes-source-count-display.test.ts",
+        "tests/ajes-source-selection-page.test.ts",
+        "tests/ajes-source-selection.test.ts",
+        "tests/browser/ajes-pagination-fixture.tsx",
+        "tests/home-japan-preview.test.ts",
+        "tests/japan-auction-sort-label.test.ts",
+        "tests/japan-body-selection.test.ts",
+        "tests/japan-count-lifecycle.test.ts",
+        "tests/japan-rail-visibility.test.ts",
+        "tests/japan-source-body.test.ts",
+        "tests/japan-source-power.test.ts",
+        "tests/japan-source-selection-completeness.test.ts",
+        "tests/japan-source-selection.test.ts"
+      ],
+      "runtimeDiffSha256": "0cdba4c34a1e65f9ff1edfa2a98950ca6fe746be743b5b6bbef3beded12c642c",
+      "pricingToServingFiles": [
+        "apps/web/app/(crm)/api/crm/china-catalog-status/route.ts",
+        "apps/web/app/(public)/api/catalog/search/route.ts",
+        "apps/web/app/(public)/cars/offer/[id]/page.tsx",
+        "apps/web/app/(public)/page.tsx",
+        "apps/web/app/api/catalog/brand-counts/route.ts",
+        "apps/web/app/api/catalog/home/route.ts",
+        "apps/web/app/api/catalog/recommendations/data.ts",
+        "apps/web/app/api/catalog/source-models/route.ts",
+        "apps/web/components/catalog/AjesCatalog.tsx",
+        "apps/web/components/catalog/AjesRail.tsx",
+        "apps/web/components/catalog/BrandLogoRail.tsx",
+        "apps/web/components/catalog/CatalogBrandMultiSelect.tsx",
+        "apps/web/components/catalog/CatalogCard.tsx",
+        "apps/web/components/catalog/CatalogContent.tsx",
+        "apps/web/components/catalog/CatalogFilters.tsx",
+        "apps/web/components/catalog/CatalogLoadMore.tsx",
+        "apps/web/components/catalog/CatalogPrice.tsx",
+        "apps/web/components/catalog/CatalogSelectionContext.tsx",
+        "apps/web/components/catalog/CatalogSortSelect.tsx",
+        "apps/web/components/catalog/InlineOfferParameters.tsx",
+        "apps/web/components/catalog/JapanCatalogCount.tsx",
+        "apps/web/components/catalog/JapanRailFrame.tsx",
+        "apps/web/components/catalog/RelatedOffersView.tsx",
+        "apps/web/components/catalog/VehicleModelSearch.tsx",
+        "apps/web/components/catalog/catalog-load-more-action.tsx",
+        "apps/web/components/catalog/japan-count-request.ts",
+        "apps/web/components/catalog/protected-photo-retry.ts",
+        "apps/web/components/home/HomeJapanFilteredRail.tsx",
+        "apps/web/components/home/HomePageClient.tsx",
+        "apps/web/components/site/CollectionControls.tsx",
+        "apps/web/lib/catalog/ajes-admission.ts",
+        "apps/web/lib/catalog/ajes-catalog.ts",
+        "apps/web/lib/catalog/ajes-census-protocol.ts",
+        "apps/web/lib/catalog/ajes-census.ts",
+        "apps/web/lib/catalog/ajes-client.ts",
+        "apps/web/lib/catalog/ajes-count-display.ts",
+        "apps/web/lib/catalog/ajes-count-pricing-context.ts",
+        "apps/web/lib/catalog/ajes-error-response.ts",
+        "apps/web/lib/catalog/ajes-filtered-page.ts",
+        "apps/web/lib/catalog/ajes-make-resolution.ts",
+        "apps/web/lib/catalog/ajes-model-resolution.ts",
+        "apps/web/lib/catalog/ajes-offer.ts",
+        "apps/web/lib/catalog/ajes-power-estimate.ts",
+        "apps/web/lib/catalog/ajes-public.ts",
+        "apps/web/lib/catalog/ajes-query-cache.ts",
+        "apps/web/lib/catalog/ajes-query.ts",
+        "apps/web/lib/catalog/ajes-read-receipt.ts",
+        "apps/web/lib/catalog/ajes-request-diagnostic.ts",
+        "apps/web/lib/catalog/ajes-result-filter.ts",
+        "apps/web/lib/catalog/ajes-runtime.ts",
+        "apps/web/lib/catalog/ajes-saved-search.ts",
+        "apps/web/lib/catalog/ajes-source-count.ts",
+        "apps/web/lib/catalog/ajes-source-selection.ts",
+        "apps/web/lib/catalog/ajes-ssr-read-evidence.ts",
+        "apps/web/lib/catalog/catalog-sort.ts",
+        "apps/web/lib/catalog/china-catalog-status.ts",
+        "apps/web/lib/catalog/china-city-query.mjs",
+        "apps/web/lib/catalog/china-local-reader.ts",
+        "apps/web/lib/catalog/collection-controls-schema.ts",
+        "apps/web/lib/catalog/detail-read-cache.ts",
+        "apps/web/lib/catalog/home-phase-timing.ts",
+        "apps/web/lib/catalog/inventory-admission.ts",
+        "apps/web/lib/catalog/japan-body-selection.ts",
+        "apps/web/lib/catalog/japan-source-body.ts",
+        "apps/web/lib/catalog/japan-source-power.ts",
+        "apps/web/lib/catalog/japan-source-selection-sql.ts",
+        "apps/web/lib/catalog/japan-source-selection.ts",
+        "apps/web/lib/catalog/japan-vehicle-policy.ts",
+        "apps/web/lib/catalog/model-suggestion-loader.ts",
+        "apps/web/lib/catalog/offer-page-data.ts",
+        "apps/web/lib/catalog/prepared-china-detail-city.ts",
+        "apps/web/lib/catalog/related-card-visibility.ts",
+        "apps/web/lib/catalog/storage.ts",
+        "apps/web/lib/catalog/types.ts",
+        "apps/web/lib/dealers/public-showcase.ts",
+        "apps/web/lib/location/selected-city.ts",
+        "tests/ajes-catalog-count-continuation.test.ts",
+        "tests/ajes-catalog-progressive.test.ts",
+        "tests/ajes-census.test.ts",
+        "tests/ajes-count-display.test.ts",
+        "tests/ajes-count-pricing-context.test.ts",
+        "tests/ajes-count-progressive.test.ts",
+        "tests/ajes-detail-queue-recovery.test.ts",
+        "tests/ajes-disabled-response.test.ts",
+        "tests/ajes-empty-page-validation.test.ts",
+        "tests/ajes-filtered-page.test.ts",
+        "tests/ajes-http-failure-diagnostic.test.ts",
+        "tests/ajes-japan-feed.test.ts",
+        "tests/ajes-japan-only.test.ts",
+        "tests/ajes-list-admission.test.ts",
+        "tests/ajes-model-cursor-continuity.test.ts",
+        "tests/ajes-model-loader.test.ts",
+        "tests/ajes-model-recovery.test.ts",
+        "tests/ajes-prepared-admission.test.ts",
+        "tests/ajes-query-stability.test.ts",
+        "tests/ajes-queue-fallback.test.ts",
+        "tests/ajes-rail-late-count.test.ts",
+        "tests/ajes-read-receipt.test.ts",
+        "tests/ajes-ready-metadata.test.ts",
+        "tests/ajes-recovery-isolation.test.ts",
+        "tests/ajes-saved-source-fields.test.ts",
+        "tests/ajes-source-count-display.test.ts",
+        "tests/ajes-source-count.test.ts",
+        "tests/ajes-source-selection-page.test.ts",
+        "tests/ajes-source-selection.test.ts",
+        "tests/ajes-ssr-read-evidence.test.ts",
+        "tests/browser/ajes-pagination-fixture.tsx",
+        "tests/browser/ajes-pagination.mjs",
+        "tests/browser/catalog-photo-retry-fixture.tsx",
+        "tests/browser/catalog-photo-retry.mjs",
+        "tests/browser/catalog-range-commit-fixture.tsx",
+        "tests/browser/catalog-range-commit.mjs",
+        "tests/browser/collection-controls.mjs",
+        "tests/browser/japan-catalog-city-fixture.tsx",
+        "tests/browser/japan-catalog-city.mjs",
+        "tests/browser/japan-filter-directory.mjs",
+        "tests/browser/model-suggestions.mjs",
+        "tests/catalog-current-read-model-empty-market-policy.test.ts",
+        "tests/catalog-editable-power-scenario.test.ts",
+        "tests/catalog-japan-filter-rail.test.ts",
+        "tests/catalog-market-page-boundary.test.ts",
+        "tests/catalog-market-page-city.test.ts",
+        "tests/catalog-next-home-isolation.test.ts",
+        "tests/catalog-next-home-parallel.test.ts",
+        "tests/catalog-next-home-phase-timing.test.ts",
+        "tests/catalog-next-local-reader.test.ts",
+        "tests/catalog-next-query-index.test.ts",
+        "tests/catalog-page-request.test.ts",
+        "tests/catalog-photo-retry.test.ts",
+        "tests/china-catalog-status.test.ts",
+        "tests/home-editorial-empty.test.ts",
+        "tests/home-initial-catalog.test.ts",
+        "tests/home-japan-preview.test.ts",
+        "tests/japan-auction-sort-label.test.ts",
+        "tests/japan-body-selection.test.ts",
+        "tests/japan-catalog-city.test.ts",
+        "tests/japan-count-lifecycle.test.ts",
+        "tests/japan-delivered-preview.test.ts",
+        "tests/japan-drive-saved-search.test.ts",
+        "tests/japan-drive-sql-budget.test.ts",
+        "tests/japan-model-directory-metadata.test.ts",
+        "tests/japan-preview-consistency.test.ts",
+        "tests/japan-rail-visibility.test.ts",
+        "tests/japan-recommendations.test.ts",
+        "tests/japan-source-body.test.ts",
+        "tests/japan-source-power.test.ts",
+        "tests/japan-source-selection-completeness.test.ts",
+        "tests/japan-source-selection.test.ts",
+        "tests/japan-vehicle-policy.test.ts",
+        "tests/offer-navigation-performance.test.ts",
+        "tests/public-page-recovery.test.ts",
+        "tests/related-offer-selection.test.ts"
+      ],
+      "pricingToServingDiffSha256": "2385b87a3a8b842f20f356df8a108831ff1f96dbb56977de2834929f663f700e",
+      "branch": "fix/japan-selection-recovery-20261128",
+      "publishedToBranch": true,
+      "installed": false,
+      "controllerBranch": "fix/japan-recovery-controller-20261129",
+      "frozen": true,
+      "ci": {
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46185548918",
+        "controllerSha": "ccda8a2798582d88da1f347a4c885b66a4601b21",
+        "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+        "controllerPassed": 1965,
+        "nativePassed": 754,
+        "conclusion": "success",
+        "typecheckPassed": true,
+        "requiredBrowserFixturesPassed": true,
+        "liveReleaseAccepted": false
+      },
+      "liveAcceptanceStatus": "failed_power_api_partial_broad_fallback_in_release47",
+      "previousCi": {
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46182277315",
+        "controllerSha": "684708002daab764824223fa70c4cdb55c78798e",
+        "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+        "controllerPassed": 1933,
+        "nativePassed": 754,
+        "conclusion": "success",
+        "liveReleaseAccepted": false
+      }
+    },
+    "localChecks": {
+      "selectiveManualIds": {
+        "targetedPassed": 44,
+        "failed": 0,
+        "productionFilesChanged": 1,
+        "testFilesChanged": 3,
+        "redToGreenFirstPage": true,
+        "firstTwoPages": [
+          24,
+          48
+        ],
+        "unknownAfterKnown": 6,
+        "unicodeRegexModes": [
+          "i",
+          "iu"
+        ],
+        "maxReadsPreserved": 8,
+        "sourcePageSizePreserved": 24,
+        "sameListCountWhere": true,
+        "encodedSqlBudget": 6000,
+        "webTypecheckPassed": true,
+        "independentCriticalPassed": 3
+      },
+      "nativeFullSuite": {
+        "runtimeSha": "92f3b904fbc6f58059d30b41361bc3867e9cded2",
+        "passed": 754,
+        "failed": 0,
+        "testFiles": 85,
+        "runtimeRestored": true
+      },
+      "supplierRegexpCompatibilityProven": false,
+      "finalPlanBindings": {
+        "passed": 16,
+        "failed": 0
+      },
+      "protectedPricingPathsUnchanged": true,
+      "frozenHttpOracleReusable": true
+    }
+  }
 }

@@ -166,16 +166,36 @@ export function verifyJapanPage(payload,status,now=Date.now(),{countAcceptance,q
 /** Preserve only public response aggregates before validation can reject them.
  * An interrupted continuation must remain diagnosable without publishing rows,
  * supplier URLs, visitor data or arbitrary upstream error text. */
+function ownData(value,key){
+ try{const descriptor=Object.getOwnPropertyDescriptor(value,key);return descriptor&&Object.hasOwn(descriptor,'value')?descriptor.value:undefined;}
+ catch{return undefined;}
+}
+function sourceSelectionObservation(payload){
+ const value=ownData(payload,'sourceSelectionDiagnostic');
+ try{
+  const fields=['version','kind','directoryQueryHash','reason'],prototype=Object.getPrototypeOf(value),descriptors=Object.getOwnPropertyDescriptors(value);
+  if(prototype!==Object.prototype&&prototype!==null||Reflect.ownKeys(descriptors).length!==fields.length
+   ||fields.some(key=>!Object.hasOwn(descriptors,key)||!Object.hasOwn(descriptors[key],'value')))return null;
+  const result=Object.fromEntries(fields.map(key=>[key,descriptors[key].value]));
+  if(result.version!==1||result.kind!=='japan-source-selection-diagnostic-v1'||typeof result.directoryQueryHash!=='string'||!/^[a-f0-9]{64}$/.test(result.directoryQueryHash)
+   ||!['directory_ready','completed_cache_fresh','retained_directory_stale','directory_unavailable','stale_no_completed','plan_unresolved'].includes(result.reason))return null;
+  return result;
+ }catch{return null;}
+}
 export function japanResponseObservation(payload,status){
  const natural=value=>Number.isSafeInteger(value)&&value>=0?value:null;
  const boolean=value=>typeof value==='boolean'?value:null;
  const sourceDate=payload?.observedAt||payload?.generationId;
  const observed=typeof sourceDate==='string'?Date.parse(sourceDate):NaN;
+ const selection=sourceSelectionObservation(payload),selectionIncomplete=ownData(payload,'selectionIncomplete'),sourceScopeComplete=ownData(payload,'sourceScopeComplete');
  return {status:Number.isInteger(status)&&status>=100&&status<=599?status:null,
   ok:boolean(payload?.ok),shown:Array.isArray(payload?.items)?payload.items.length:null,
   received:natural(payload?.received),observedAt:Number.isFinite(observed)?new Date(observed).toISOString():null,
   stale:boolean(payload?.stale),partial:boolean(payload?.partial),interrupted:boolean(payload?.interrupted),
-  scanLimited:boolean(payload?.scanLimited),hasMore:boolean(payload?.hasMore),total:natural(payload?.total)};
+  scanLimited:boolean(payload?.scanLimited),hasMore:boolean(payload?.hasMore),total:natural(payload?.total),
+  ...(typeof selectionIncomplete==='boolean'?{selectionIncomplete}:{}),
+  ...(typeof sourceScopeComplete==='boolean'?{sourceScopeComplete}:{}),
+  ...(selection?{sourceSelectionDiagnostic:selection}:{})};
 }
 
 /** Diagnostics must not copy opaque validators, proxy names, cookies or

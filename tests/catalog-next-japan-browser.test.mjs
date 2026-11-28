@@ -76,6 +76,38 @@ test('missing or wrongly typed response metadata is recorded as unknown, never a
   stale:'false',partial:0,interrupted:'false',scanLimited:1,hasMore:'true',total:-1},'200'),empty);
 });
 
+test('source selection observations retain only fixed typed metadata and preserve a partial failure',()=>{
+ for(const reason of ['directory_ready','completed_cache_fresh','retained_directory_stale','directory_unavailable','stale_no_completed','plan_unresolved']){
+  const diagnostic={version:1,kind:'japan-source-selection-diagnostic-v1',directoryQueryHash:'d'.repeat(64),reason};
+  const value={...page(),partial:true,scanLimited:true,selectionIncomplete:true,sourceScopeComplete:false,
+   sourceSelectionDiagnostic:diagnostic,privateDetails:'test-secret'};
+  const observed=japanResponseObservation(value,200);
+  assert.deepEqual(observed.sourceSelectionDiagnostic,diagnostic);assert.notEqual(observed.sourceSelectionDiagnostic,diagnostic);
+  assert.equal(observed.selectionIncomplete,true);assert.equal(observed.sourceScopeComplete,false);
+  assert.equal(observed.partial,true);assert.equal(observed.scanLimited,true);
+  assert.equal(JSON.stringify(observed).includes('test-secret'),false);
+  assert.throws(()=>verifyJapanPage(value,200,now),/japan_browser_unavailable_or_stale/);
+ }
+});
+
+test('selection diagnostic projection rejects private fields, unknown values and accessors without invoking them',()=>{
+ const base={version:1,kind:'japan-source-selection-diagnostic-v1',directoryQueryHash:'d'.repeat(64),reason:'directory_unavailable'};
+ let getters=0;
+ const nested={...base};Object.defineProperty(nested,'reason',{enumerable:true,get(){getters++;return 'test-secret';}});
+ const stringifier={toString(){getters++;return 'test-secret';}};
+ for(const value of [null,{...base,modelNames:['test-secret']},{...base,reason:'test-secret'},
+  {...base,directoryQueryHash:'test-secret'},{...base,directoryQueryHash:stringifier},nested,Object.create(base)]){
+  const observed=japanResponseObservation({...page(),sourceSelectionDiagnostic:value},200);
+  assert.equal(Object.hasOwn(observed,'sourceSelectionDiagnostic'),false);
+  assert.equal(JSON.stringify(observed).includes('test-secret'),false);
+ }
+ const outer={...page()};Object.defineProperty(outer,'sourceSelectionDiagnostic',{get(){getters++;throw Error('test-secret');}});
+ Object.defineProperty(outer,'selectionIncomplete',{get(){getters++;return true;}});
+ const observed=japanResponseObservation(outer,200);
+ assert.equal(Object.hasOwn(observed,'sourceSelectionDiagnostic'),false);
+ assert.equal(Object.hasOwn(observed,'selectionIncomplete'),false);assert.equal(getters,0);
+});
+
 test('HTTP diagnostics keep bounded cache directives, opaque ETag fingerprints and proxy protocols only',()=>{
  const etag='W/"opaque-validator-secret"';
  const result=japanResponseHeaders({'cache-control':'private, max-age=15, stale-while-revalidate=30, internal-secret=do-not-copy',
