@@ -5,7 +5,8 @@ import path from 'node:path';
 import os from 'node:os';
 import {EventEmitter} from 'node:events';
 import {PassThrough, Writable} from 'node:stream';
-import {ChinaSshSession, checkedTerminalAppImageCleanupReport, terminalAppImageCleanupPending} from '../scripts/catalog-next/release-ssh.mjs';
+import {ChinaSshSession, checkedTerminalAppImageCleanupReport, terminalAppImageCleanupPending,
+  terminalAppImageCleanupFailureDiagnostic} from '../scripts/catalog-next/release-ssh.mjs';
 
 function childWithInput(t, write) {
   const child = new EventEmitter();
@@ -122,6 +123,69 @@ test('terminal image pending projection is bounded and does not invoke or echo r
   for (const value of [null, {...pending, extra: 'private'}, {...pending, completed: true}, {...pending, errorCode: 'private-url'}]) {
     assert.deepEqual(terminalAppImageCleanupPending({appImageCleanup: value}), fallback);
   }
+});
+
+test('terminal image pending diagnostics preserve only exact finite metadata without changing failure authority', () => {
+  const pending = {version: 1, kind: 'china-terminal-app-image-cleanup-v1', completed: false,
+    status: 'pending', uncertain: false, errorCode: 'proof_invalid'};
+  const diagnostic = {version: 1, kind: 'china-terminal-app-image-failure-v1',
+    phase: 'host_prepare', code: 'china_host_app_image_failed_plan'};
+  const actual = terminalAppImageCleanupPending({appImageCleanup: {...pending, failureDiagnostic: diagnostic}});
+  assert.deepEqual(actual, {...pending, failureDiagnostic: diagnostic});
+  assert.notEqual(actual.failureDiagnostic, diagnostic);
+  assert(Object.isFrozen(actual) && Object.isFrozen(actual.failureDiagnostic));
+  assert(Buffer.byteLength(JSON.stringify(actual.failureDiagnostic)) <= 256);
+  assert.deepEqual(terminalAppImageCleanupPending({appImageCleanup: pending}), pending, 'legacy pending stays unchanged');
+  assert.throws(() => checkedTerminalAppImageCleanupReport({...imageResult(), failureDiagnostic: diagnostic}),
+    /china_ssh_app_image_report/, 'diagnostics cannot extend the completed proof contract');
+  for (const invalid of [null, [], {...diagnostic, version: 2}, {...diagnostic, phase: 'private phase'},
+    {...diagnostic, code: 'china_host_app_image_private_secret'}, {...diagnostic, extra: 'private://secret'},
+    {...diagnostic, code: 'x'.repeat(300)}, Object.assign(Object.create({private: true}), diagnostic),
+    {...diagnostic, [Symbol('private')]: true}]) {
+    assert.deepEqual(terminalAppImageCleanupPending({appImageCleanup: {...pending, failureDiagnostic: invalid}}), pending,
+      'malformed optional metadata must not change pending status or uncertainty');
+  }
+});
+
+test('terminal image pending diagnostics never invoke proxy traps or nested accessors', () => {
+  const pending = {version: 1, kind: 'china-terminal-app-image-cleanup-v1', completed: false,
+    status: 'pending', uncertain: false, errorCode: 'proof_invalid'};
+  const diagnostic = {version: 1, kind: 'china-terminal-app-image-failure-v1',
+    phase: 'host_prepare', code: 'china_host_app_image_failed_plan'};
+  let touched = 0;
+  const trap = () => { touched++; throw Error('private://must-not-escape'); };
+  const proxy = value => new Proxy(value, {get: trap, getPrototypeOf: trap, ownKeys: trap, getOwnPropertyDescriptor: trap});
+  const accessor = {...diagnostic}; Object.defineProperty(accessor, 'code', {enumerable: true, get: trap});
+  const optionalAccessor = {...pending}; Object.defineProperty(optionalAccessor, 'failureDiagnostic', {enumerable: true, get: trap});
+  for (const value of [proxy(diagnostic), accessor])
+    assert.deepEqual(terminalAppImageCleanupPending({appImageCleanup: {...pending, failureDiagnostic: value}}), pending);
+  assert.deepEqual(terminalAppImageCleanupPending({appImageCleanup: optionalAccessor}), pending);
+  const fallback = terminalAppImageCleanupPending({});
+  assert.deepEqual(terminalAppImageCleanupPending(proxy({appImageCleanup: pending})), fallback);
+  assert.deepEqual(terminalAppImageCleanupPending({appImageCleanup: proxy(pending)}), fallback);
+  const outerAccessor = Object.defineProperty({}, 'appImageCleanup', {get: trap});
+  assert.deepEqual(terminalAppImageCleanupPending(outerAccessor), fallback);
+  assert.equal(touched, 0);
+});
+
+test('terminal image failure factory records fixed causes without evaluating exception properties', () => {
+  const expected = code => ({version: 1, kind: 'china-terminal-app-image-failure-v1', phase: 'host_prepare', code});
+  for (const code of ['china_host_app_image_failed_plan', 'china_host_predecessor_proof_hash',
+    'china_host_docker_http_100', 'china_host_docker_http_200', 'china_host_docker_http_503', 'china_host_docker_http_599'])
+    assert.deepEqual(terminalAppImageCleanupFailureDiagnostic(Error(code), 'host_prepare'), expected(code));
+  for (const message of ['private://secret', 'china_host_app_image_private_secret',
+    'china_host_docker_http_99', 'china_host_docker_http_600'])
+    assert.deepEqual(terminalAppImageCleanupFailureDiagnostic(Error(message), 'host_prepare'), expected('operation_failed'));
+  assert.deepEqual(terminalAppImageCleanupFailureDiagnostic(Object.assign(Error('private path'), {code: 'ENOENT'}), 'policy'),
+    {...expected('ENOENT'), phase: 'policy'});
+  assert.equal(terminalAppImageCleanupFailureDiagnostic(Error('china_host_app_image_failed_plan'), 'private phase'), undefined);
+  let touched = 0;
+  const trap = () => { touched++; throw Error('private://secret'); };
+  const accessor = Object.create(null, {message: {get: trap}, code: {get: trap}});
+  const proxy = new Proxy({}, {get: trap, getPrototypeOf: trap, ownKeys: trap, getOwnPropertyDescriptor: trap});
+  for (const value of [accessor, proxy])
+    assert.deepEqual(terminalAppImageCleanupFailureDiagnostic(value, 'host_prepare'), expected('operation_failed'));
+  assert.equal(touched, 0);
 });
 
 test('the exact terminal-image RPC preserves only its safe pending receipt on a failed DELETE', async t => {

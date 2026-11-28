@@ -1,0 +1,589 @@
+{
+  "version": 1,
+  "kind": "japan-release51-cleanup-proof-v1",
+  "checkpoint": "2026-11-29T06:41:50.979475+07:00",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "failed_before_stage_reserve_activation_and_live_acceptance",
+  "release": {
+    "number": 51,
+    "runId": 46201736897,
+    "jobId": 141155277360,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46201736897",
+    "markerSha": "682616d291f60f36a4c22359fd6eb7c5df9eced0",
+    "controllerSha": "0b4c6bd5494c8d605db1dcdcadff07339e58ecca",
+    "controllerTree": "b6f99adfae677f2ef0ae74bcc2e223d8696820f7",
+    "runtimeSha": "b2c4ef7cf48e76429e2f818f411420574778785c",
+    "runtimeTree": "2af965d2337d1d11d98cdc58c018e1fb86f9f0a1",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "runtimeFiles": 49,
+    "runtimeDiffSha256": "ab1175017b443549244adc3f7f79b2bfc66e1694f8b3ca7d26a5d8e1aa6194d8",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingToServingFiles": 153,
+    "pricingToServingDiffSha256": "d8f55dc064bab0d41096b4ff1f17a9b3cbb9833bbdf02f51f5cda1373d1b189a"
+  },
+  "lastAcceptedRuntime": {
+    "sha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "releaseNumber": 38,
+    "runId": 46137713595,
+    "report": "2026-11-28-japan-model-cursor-publication.json",
+    "newRuntimeAccepted": false,
+    "scope": "Последний подтверждённый принятый runtime по истории выпусков; новый post-failure health или accepted snapshot этим отчётом не получен."
+  },
+  "ci95": {
+    "runId": 46201174236,
+    "jobId": 141153476950,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46201174236",
+    "controllerSha": "0b4c6bd5494c8d605db1dcdcadff07339e58ecca",
+    "controllerTree": "b6f99adfae677f2ef0ae74bcc2e223d8696820f7",
+    "runtimeSha": "b2c4ef7cf48e76429e2f818f411420574778785c",
+    "runtimeTree": "2af965d2337d1d11d98cdc58c018e1fb86f9f0a1",
+    "createdAt": "2026-11-28T23:21:07Z",
+    "updatedAt": "2026-11-28T23:26:42Z",
+    "status": "completed",
+    "conclusion": "success",
+    "controllerTests": {
+      "pass": 1990,
+      "fail": 0,
+      "skip": 0
+    },
+    "nativeTests": {
+      "pass": 841,
+      "fail": 0,
+      "skip": 0,
+      "files": 86
+    },
+    "typecheck": "passed",
+    "requiredSteps": [
+      {
+        "name": "Check publication, daily continuity, rollback and unchanged baselines",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 5
+      },
+      {
+        "name": "Checkout and verify the exact isolated code candidate",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 6
+      },
+      {
+        "name": "Select the verified code scope for its required checks",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 7
+      },
+      {
+        "name": "Prepare Chromium for the required runtime browser fixture",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 8
+      },
+      {
+        "name": "Verify the Japan legacy redirect with real Chromium before host contact",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 9
+      },
+      {
+        "name": "Verify hydrated Japan model controls on the exact runtime before host contact",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 10
+      },
+      {
+        "name": "Verify Japan power then price sorting and live count on the exact runtime",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 11
+      },
+      {
+        "name": "Verify exact Japan totals and complete model selection on the exact runtime",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 12
+      },
+      {
+        "name": "Verify bounded Japan directory retries on the exact runtime before host contact",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 13
+      },
+      {
+        "name": "Test the native runtime and every required check for its reviewed scope",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 14
+      },
+      {
+        "name": "Prepare Next optional tracing peer for offline page-fill browser test",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 15
+      },
+      {
+        "name": "Verify ordinary Japan page filling on the exact candidate before host contact",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 16
+      },
+      {
+        "name": "Verify Japan supplier-only brand and model controls on the exact candidate",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 17
+      }
+    ],
+    "nativeExactCi": {
+      "runtimeSha": "b2c4ef7cf48e76429e2f818f411420574778785c",
+      "runtimeTree": "2af965d2337d1d11d98cdc58c018e1fb86f9f0a1",
+      "files": 86,
+      "passed": true,
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true,
+      "exitCode": 0
+    },
+    "testSummary": [
+      "2026-11-28T23:22:28.0898589Z ℹ tests 1990",
+      "2026-11-28T23:22:28.0898950Z ℹ pass 1990",
+      "2026-11-28T23:22:28.0899124Z ℹ fail 0",
+      "2026-11-28T23:22:28.0899503Z ℹ skipped 0",
+      "2026-11-28T23:25:27.9631944Z ℹ tests 841",
+      "2026-11-28T23:25:27.9632509Z ℹ pass 841",
+      "2026-11-28T23:25:27.9632710Z ℹ fail 0",
+      "2026-11-28T23:25:27.9633161Z ℹ skipped 0"
+    ],
+    "paginationFixture": {
+      "version": 2,
+      "kind": "japan-pagination24-browser-v2",
+      "passed": true,
+      "caseCount": 12,
+      "widths": [
+        390,
+        1440
+      ],
+      "checks": {
+        "refill24": true,
+        "numberedContinuation": true,
+        "appendNoDuplicatesOrGaps": true,
+        "finiteExhaustion": true,
+        "unknownPowerPreserved": true,
+        "failureHonesty": true,
+        "cursorBinding": true,
+        "warningRemoved": true,
+        "sourcePageSize24": true,
+        "neighborPaginationPreserved": true,
+        "noExternalRequests": true,
+        "knownBeforeUnknown": true,
+        "boundedKnownContinuation": true,
+        "evidenceEpochReset": true
+      }
+    },
+    "paginationFixtureSource": "CI95 job141153476950 log at2026-11-28T23:26:05.0405311Z",
+    "paginationChecks": 14,
+    "evidenceSnapshot": {
+      "file": "japan-ci95-evidence.json",
+      "bytes": 4783,
+      "sha256": "46987df2d69906f279d07e81ee61949f974c5fead2fc8164d700151456cc6a5b"
+    },
+    "interpretation": "Точный CI95 прошёл. Offline browser fixtures и native tests не являются live-приёмкой публикации №51."
+  },
+  "artifact": {
+    "id": 15285777501,
+    "name": "china-photo-code-release-result",
+    "archive": {
+      "bytes": 42995,
+      "sha256": "2848b36c991098bdc2e549c4821ed56850d47f53f62223c6151be40a3cb7513b",
+      "members": 14,
+      "uniqueMemberNames": 14,
+      "expandedBytes": 194992,
+      "crcValid": true,
+      "unsafePaths": [],
+      "symlinks": [],
+      "extractedFilesMatchArchive": true
+    },
+    "members": [
+      {
+        "path": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+        "bytes": 951
+      },
+      {
+        "path": "_temp/china-crm-collection-controls-report.json",
+        "bytes": 422
+      },
+      {
+        "path": "_temp/japan-photo-retry-browser-report.json",
+        "bytes": 412
+      },
+      {
+        "path": "_temp/japan-pagination24-browser-report.json",
+        "bytes": 601
+      },
+      {
+        "path": "_temp/japan-filter-directory-browser-report.json",
+        "bytes": 2264
+      },
+      {
+        "path": "_temp/japan-model-controls-ready-browser-report.json",
+        "bytes": 5985
+      },
+      {
+        "path": "_temp/japan-legacy-redirect-browser-report.json",
+        "bytes": 2495
+      },
+      {
+        "path": "_temp/japan-price-sort-browser-report.json",
+        "bytes": 60955
+      },
+      {
+        "path": "_temp/japan-exact-count-browser-report.json",
+        "bytes": 95074
+      },
+      {
+        "path": "_temp/japan-brand-directory-retry-browser-report.json",
+        "bytes": 9104
+      },
+      {
+        "path": "_temp/japan-catalog-city-report.json",
+        "bytes": 1486
+      },
+      {
+        "path": "AvtoCena/AvtoCena/catalog-next-japan-source-failure-report.json",
+        "bytes": 1774
+      },
+      {
+        "path": "_temp/china-release-build/image-receipt.json",
+        "bytes": 12405
+      },
+      {
+        "path": "_temp/china-release-build/image-storage-proof.json",
+        "bytes": 1064
+      }
+    ],
+    "terminal": {
+      "artifactPath": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+      "bytes": 951,
+      "sha256": "3ff17fd003f626d79af21fe284c7f0efaf1991cab17f23bd1432e031f5334eae"
+    },
+    "savedSourceFailures": {
+      "artifactPath": "AvtoCena/AvtoCena/catalog-next-japan-source-failure-report.json",
+      "bytes": 1774,
+      "sha256": "6b386ca0b5102388471206feb5a89df80420a10fdfee2902b1e357e7d067fa43"
+    },
+    "imageReceipt": {
+      "artifactPath": "_temp/china-release-build/image-receipt.json",
+      "bytes": 12405,
+      "sha256": "dbb0cafbccfdf808fa2f8c5df5e75bd4a37d9414c6cc63176026f3cae104efb2"
+    },
+    "imageStorageProof": {
+      "artifactPath": "_temp/china-release-build/image-storage-proof.json",
+      "bytes": 1064,
+      "sha256": "f915cb00d35f0fb6447ef032919be1d615984e562e95129384beeee281b16b82"
+    },
+    "offlinePaginationFixture": {
+      "artifactPath": "_temp/japan-pagination24-browser-report.json",
+      "bytes": 601,
+      "sha256": "eb5f0f82f622c86a7cfa97986d2c0264c894aeec57d0a1e2cbce109bd5b7686c",
+      "passed": true,
+      "caseCount": 12,
+      "scope": "Подготовительная offline fixture из выпуска №51; не live browser."
+    }
+  },
+  "terminal": {
+    "version": 1,
+    "kind": "china-code-cycle-v1",
+    "market": "china",
+    "completed": false,
+    "published": false,
+    "status": "failed",
+    "runtimeSha": "b2c4ef7cf48e76429e2f818f411420574778785c",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0,
+    "acceptancePolicy": "japan-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": false,
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": false,
+      "status": "pending",
+      "uncertain": false,
+      "errorCode": "proof_invalid"
+    },
+    "appImageCleanupPending": true,
+    "errorCode": "china_code_app_image_cleanup_pending",
+    "finishedAt": "2026-11-28T23:35:51.602Z",
+    "leaseReleased": true
+  },
+  "step21": {
+    "excerpt": {
+      "file": "japan-release51-step21.log",
+      "bytes": 3418,
+      "sha256": "9334c6083c31a0b6dad60b3c8da4df46c465177c035857422e0ca7096e463841"
+    },
+    "events": [
+      {
+        "loggedAt": "2026-11-28T23:35:25.8140571Z",
+        "phase": "china_image_ready"
+      },
+      {
+        "loggedAt": "2026-11-28T23:35:34.5748843Z",
+        "phase": "app_image_cleanup"
+      },
+      {
+        "loggedAt": "2026-11-28T23:35:52.5745878Z",
+        "phase": "china-code-cycle-v1"
+      },
+      {
+        "loggedAt": "2026-11-28T23:35:52.5747714Z",
+        "phase": "photo_code_failed"
+      }
+    ],
+    "reportedExitCode": 1,
+    "innerHostProofCodePresent": false,
+    "scope": "Сохранённый excerpt содержит общий proof_invalid и итоговый pending error. Строки environment не включены."
+  },
+  "reachedStage": {
+    "cleanupPhase": "app_image_cleanup_before_reserve",
+    "codeStageReached": false,
+    "reservationReached": false,
+    "candidateActivationReached": false,
+    "liveJapanBrowserReached": false,
+    "liveJapanBrowserReportPresent": false,
+    "rollbackOfRelease51Proved": false,
+    "codeBasis": {
+      "revision": "0b4c6bd5494c8d605db1dcdcadff07339e58ecca",
+      "file": "scripts/catalog-next/code-controller.mjs",
+      "function": "runChinaCodeCycle",
+      "ordering": [
+        "cleanupTerminalAppImage(true)",
+        "stageCodeRelease",
+        "state.reserve",
+        "staged.activate"
+      ],
+      "failure": "Обязательный cleanup выбрасывает china_code_app_image_cleanup_pending до остальных перечисленных этапов."
+    },
+    "interpretation": "Выпуск №51 остановился до staging, reservation, активации и live browser. Его terminal не подтверждает rollback или supplier failure."
+  },
+  "cleanupProof": {
+    "reported": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": false,
+      "status": "pending",
+      "uncertain": false,
+      "errorCode": "proof_invalid"
+    },
+    "specificFailedPredicate": "unknown",
+    "innerFixedHostCode": null,
+    "targetRuntimeSha": null,
+    "targetImageId": null,
+    "witnessSha256": null,
+    "meaningOfUncertainFalse": "В отчёте pending uncertain=false; это не устанавливает конкретное нарушенное условие proof или target image.",
+    "classificationSources": [
+      {
+        "file": "scripts/catalog-next/daily-release.mjs",
+        "function": "retireTerminalAppImage",
+        "fact": "Несколько ошибок на стадии proof сводятся к proof_invalid; допустимый агрегированный host cleanup report сохраняется."
+      },
+      {
+        "file": "scripts/catalog-next/release-host.py",
+        "function": "TerminalAppImageCleanup.pending / command error reply",
+        "fact": "Может вернуть общий proof_invalid до удаления image."
+      },
+      {
+        "file": "scripts/catalog-next/release-ssh.mjs",
+        "function": "terminalAppImageCleanupPending",
+        "fact": "Прежний pending report содержит шесть фиксированных полей; конкретный внутренний host proof code не сохраняется."
+      }
+    ],
+    "conclusion": "Artifact и excerpt не позволяют назвать конкретный proof, target или witness. Нет основания обходить или ослаблять cleanup gate."
+  },
+  "builtCandidate": {
+    "imageId": "sha256:d0f76701a0d1756f8403fed7f5fde6ff844ff1b17abdb1af25de23ad514185d2",
+    "runtimeSha": "b2c4ef7cf48e76429e2f818f411420574778785c",
+    "runtimeTree": "2af965d2337d1d11d98cdc58c018e1fb86f9f0a1",
+    "runtimeDiffSha256": "ab1175017b443549244adc3f7f79b2bfc66e1694f8b3ca7d26a5d8e1aa6194d8",
+    "runtimeFiles": 49,
+    "archiveBytes": 258675712,
+    "imageAndStorageIdentityAgree": true
+  },
+  "builtCandidateInterpretation": "Build receipt и storage proof подтверждают подготовленный image. Они не доказывают его активацию и не устанавливают cleanup target №51.",
+  "savedSourceFailures": {
+    "supplierRequests": 0,
+    "writes": 0,
+    "historyReads": 0,
+    "attribution": "saved_outer_request_metadata_only",
+    "records": [
+      {
+        "slot": "stats-list-3",
+        "readStatus": "ok",
+        "startedAt": "2026-11-28T20:07:47.846Z",
+        "finishedAt": "2026-11-28T20:08:07.846Z",
+        "kind": "list",
+        "outcome": "request_timeout",
+        "page": 3,
+        "pageSize": 24,
+        "httpStatus": null,
+        "providerCode": null,
+        "sqlSha256": "00e527515a4b38833c425bc805828a47688bf6e0c4c457e993093fd8c4ceac40",
+        "sqlBytes": 3579
+      },
+      {
+        "slot": "stats-list-1",
+        "readStatus": "ok",
+        "startedAt": "2026-11-28T23:33:55.902Z",
+        "finishedAt": "2026-11-28T23:33:56.297Z",
+        "kind": "list",
+        "outcome": "empty_response",
+        "page": 1,
+        "pageSize": 24,
+        "httpStatus": 200,
+        "providerCode": null,
+        "sqlSha256": "98eb86b4868087ca7c85f2c5c0fd67a6ed593847dede7d0a2d2fe2126fa95db2",
+        "sqlBytes": 3582,
+        "responseValidation": {
+          "version": 1,
+          "phase": "empty_confirmation",
+          "code": "count_unverified",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array",
+          "originCode": "empty_response"
+        }
+      },
+      {
+        "slot": "stats-count",
+        "readStatus": "ok",
+        "startedAt": "2026-11-28T23:33:56.159Z",
+        "finishedAt": "2026-11-28T23:33:56.295Z",
+        "kind": "count",
+        "outcome": "invalid_response",
+        "page": 1,
+        "pageSize": 1,
+        "httpStatus": 200,
+        "providerCode": null,
+        "sqlSha256": "4c8477deff04f59324ad216889ef43ed5eabdb88be2a088623e538e1055f2a16",
+        "sqlBytes": 3543,
+        "responseValidation": {
+          "version": 1,
+          "phase": "aggregate_shape",
+          "code": "count_row_count",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array"
+        }
+      },
+      {
+        "slot": "stats-latest",
+        "readStatus": "ok",
+        "startedAt": "2026-11-28T23:35:43.840Z",
+        "finishedAt": "2026-11-28T23:35:44.077Z",
+        "kind": "detail",
+        "outcome": "visitor_restricted",
+        "page": 1,
+        "pageSize": 1,
+        "httpStatus": 200,
+        "providerCode": "bot",
+        "sqlSha256": "2513b81745792994b13e1a78efc2fea6aa9729c9e2cdd02b3a649c73b9ef50e6",
+        "sqlBytes": 45
+      }
+    ],
+    "interpretation": "Это сохранённые внешние request metadata. Связь с остановкой cleanup №51 не установлена; live Japan browser этого выпуска не запускался."
+  },
+  "release50StillUnresolved": {
+    "runId": 46196707385,
+    "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+    "result": "rolled_back",
+    "firstPlainHttpStatus": 503,
+    "publicReason": "operation_failed",
+    "durationMs": 7411,
+    "specificProductionCause": "unknown",
+    "report": "2026-11-29-japan-release50-pipeline-failure.json",
+    "interpretation": "Кандидат b2c4 сохраняет диагностику каждого вызова, но в №51 не достиг запроса, который мог бы уточнить прежнюю production503."
+  },
+  "nextStep": {
+    "status": "verified_locally",
+    "scope": "Минимальная JS-поправка сохраняет допустимый фиксированный внутренний код ошибки и этап штатного cleanup в pending terminal report.",
+    "newControllerSha": null,
+    "newControllerVerification": {
+      "tests": 1996,
+      "pass": 1996,
+      "fail": 0,
+      "skip": 0,
+      "exitCode": 0,
+      "durationMs": 23535.678725,
+      "frozenBaselines": "passed",
+      "logBytes": 198796,
+      "logSha256": "70486bdbdb53d414d5e2ae3f6a7b339b02bb1062a8de4e36a1d930f894dfb103",
+      "targetedTests": 15,
+      "targetedPass": 15,
+      "independentReview": "passed",
+      "fixedHostCodesChecked": 107
+    },
+    "exactNewControllerCi": "pending",
+    "liveAcceptance": "pending",
+    "specificCleanupCauseFixed": false,
+    "requirements": [
+      "Сохранить исходный отказ и обязательный cleanup перед новой публикацией.",
+      "Сохранить проверки proof, authority, защищённых images и все существующие ограничения.",
+      "Не публиковать сырой текст исключений, команды, пути, секреты или произвольные новые поля.",
+      "Сохранить все условия функциональной live-приёмки Японии."
+    ],
+    "implementationCommit": "95d56b7c2eeddab49608de236b6a5a5546d84f8a",
+    "implementationTree": "2d79f7b1711cb5113c142886f82fec3e8a90c75f",
+    "pendingDiagnostic": {
+      "field": "failureDiagnostic",
+      "keys": [
+        "version",
+        "kind",
+        "phase",
+        "code"
+      ],
+      "maxBytes": 256,
+      "unknownCode": "operation_failed",
+      "optionalMalformed": "omitted while preserving validated pending fields",
+      "authorityAndCompletedProofChanged": false
+    }
+  },
+  "preservedPolicy": {
+    "freshChinaAcceptedState": "Каждый следующий выпуск читает актуальное accepted-состояние Китая; исторический generation не подставляется вместо свежей принятой идентичности.",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "formulasEncyclopediaAndManualValues": "unchanged",
+    "japanRequirements": [
+      "known-before-unknown",
+      "auction source order within power groups",
+      "source observation dates and freshness",
+      "complete brand/model coverage",
+      "source upper bound labelled separately",
+      "city and filters",
+      "bounded pagination without duplicates",
+      "A4 continuation evaluated by actual report counts",
+      "crossover acceptance"
+    ],
+    "timing": "observational",
+    "historicalReportsPreserved": [
+      "2026-11-29-japan-invocation-pipeline-candidate.json",
+      "2026-11-29-japan-release50-catalog-failure.json",
+      "2026-11-29-japan-release50-pipeline-failure.json",
+      "2026-11-29-japan-release49-state-read-recovery.json",
+      "2026-11-29-japan-release48-unified-selection.json"
+    ]
+  },
+  "unknowns": [
+    "Конкретное условие cleanup proof и внутренний код ошибки №51.",
+    "Target runtime/image и witness неудавшегося cleanup №51.",
+    "Причина production HTTP503 из №50.",
+    "Результат будущего controller/CI/live после диагностической поправки.",
+    "Свежий post-failure health и accepted snapshot вне имеющихся артефактов."
+  ]
+}

@@ -6,12 +6,14 @@ import {createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {pipeline} from 'node:stream/promises';
 import {createGzip} from 'node:zlib';
+import {types} from 'node:util';
 import {verifyFrozenSpeedBaselines} from '../verify-frozen-speed-baselines.mjs';
 import {verifyServingCompatibility} from './serving-compatibility.mjs';
 import {createPrivateChinaGenerationStorage} from './generation-storage.mjs';
 import {restorePrivateChinaGeneration} from './private-generation.mjs';
 import {openChinaSshSession, checkedServerSpeedReport, checkedHomePhaseTimingReport, checkedJapanServerTimingObservation,
-  checkedTerminalAppImageCleanupReport, terminalAppImageCleanupPending} from './release-ssh.mjs';
+  checkedTerminalAppImageCleanupReport, terminalAppImageCleanupPending,
+  terminalAppImageCleanupFailureDiagnostic} from './release-ssh.mjs';
 import {verifyChinaPhotoCodeRuntime} from './photo-code-scope.mjs';
 import {verifyChinaImageStorageProof} from './build-release-image.mjs';
 import {CRM_CHINA_CODE_SCOPE, CRM_CHINA_PROTECTED_EXCEPTIONS} from './crm-china-code-scope.mjs';
@@ -733,7 +735,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
   /** Separate from container/private-file retirement. Only the resolved private
    * publication authorizes a target; a caller cannot supply an image ID. */
   async function retireTerminalAppImage({publication, readState, assertAuthority}) {
-    let directory, session, phase = 'proof', removalRequested = false;
+    // Failure attribution is observational; the existing phase/removal flags still decide uncertainty.
+    let directory, session, phase = 'proof', failurePhase = 'proof', removalRequested = false;
     try {
       need(typeof readState === 'function' && typeof assertAuthority === 'function', 'app_image_authority');
       publication = structuredClone({accepted: publication?.accepted, intent: publication?.intent});
@@ -744,7 +747,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           && intent.resolution?.kind === 'rolled_back' ? intent.candidate : null;
       const witnessSha256 = digest(publication);
       const authority = async () => {
-        phase = 'authority';
+        phase = 'authority'; failurePhase = 'authority';
         await assertAuthority();
         const value = await readState();
         await assertAuthority();
@@ -754,7 +757,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
         return currentState;
       };
       const checkedResult = value => {
-        phase = 'proof';
+        phase = 'proof'; failurePhase = 'result_binding';
         const result = checkedTerminalAppImageCleanupReport(value);
         need(result.witnessSha256 === witnessSha256
           && (target ? result.status !== 'not_applicable' && result.runtimeSha === target.runtimeSha && result.imageId === target.imageId
@@ -762,7 +765,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
         return result;
       };
       await authority();
-      phase = 'proof';
+      phase = 'proof'; failurePhase = 'policy';
       // Reuse the reviewed absolute pins without invoking its legacy cleanup.
       // The host independently pins these exact source bytes before import.
       const filename = path.join(root, 'scripts/regcloud-release-retention.py');
@@ -772,26 +775,26 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
       const raw = await fs.readFile(filename);
       need(raw.length === before.size && sameFile(before, await fs.lstat(filename)), 'app_image_policy_changed');
       directory = await fs.mkdtemp(path.join(await fs.realpath(runnerTemp), 'china-terminal-app-image-'));
-      phase = 'transport';
+      phase = 'transport'; failurePhase = 'host_prepare';
       session = await use.openSession({root, directory, privateKey});
       const currentState = await authority();
-      phase = 'transport';
+      phase = 'transport'; failurePhase = 'host_prepare';
       let value = await session.call('retire_terminal_app_image', {action: 'prepare', publication, currentState,
         policySource: raw.toString('utf8'), policySourceSha256: hash(raw)});
       if (value?.kind === 'china-terminal-app-image-prepared-v1') {
-        phase = 'proof';
+        phase = 'proof'; failurePhase = 'prepare_binding';
         need(value.version === 1 && Object.keys(value).sort().join(',') ===
           ['version', 'kind', 'runtimeSha', 'imageId', 'witnessSha256'].sort().join(',')
           && target && value.runtimeSha === target.runtimeSha && value.imageId === target.imageId
           && value.witnessSha256 === witnessSha256, 'app_image_prepare_binding');
         const refreshed = await authority();
-        phase = 'transport';
+        phase = 'transport'; failurePhase = 'host_remove';
         removalRequested = true;
         value = await session.call('retire_terminal_app_image', {action: 'remove', publication, currentState: refreshed});
       }
       const result = checkedResult(value);
       await authority();
-      phase = 'close';
+      phase = 'close'; failurePhase = 'close';
       const closed = await session.close();
       need(closed?.closed === true && closed?.readOnly === false, 'app_image_close');
       session = null;
@@ -799,13 +802,16 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
       return result;
     } catch (cause) {
       const error = Error('china_daily_release_app_image_cleanup_failed');
-      const descriptor = cause && Object.getOwnPropertyDescriptor(cause, 'appImageCleanup');
-      error.appImageCleanup = descriptor && Object.hasOwn(descriptor, 'value')
+      const descriptor = cause && ['object', 'function'].includes(typeof cause) && !types.isProxy(cause)
+        ? Object.getOwnPropertyDescriptor(cause, 'appImageCleanup') : undefined;
+      const pending = descriptor && Object.hasOwn(descriptor, 'value')
         ? terminalAppImageCleanupPending(cause)
         : Object.freeze({version: 1, kind: 'china-terminal-app-image-cleanup-v1', completed: false,
           status: 'pending', uncertain: removalRequested || phase === 'close',
           errorCode: phase === 'authority' ? 'authority_unavailable'
             : ['transport', 'close'].includes(phase) ? 'transport_unknown' : 'proof_invalid'});
+      error.appImageCleanup = Object.freeze({...pending,
+        failureDiagnostic: terminalAppImageCleanupFailureDiagnostic(cause, failurePhase)});
       throw error;
     } finally {
       await stop(session);

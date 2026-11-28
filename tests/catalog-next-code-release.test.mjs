@@ -5,7 +5,10 @@ import path from 'node:path';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
+import {EventEmitter} from 'node:events';
+import {PassThrough, Writable} from 'node:stream';
 import {createChinaDailyRelease, checkedChinaCodePreflight} from '../scripts/catalog-next/daily-release.mjs';
+import {ChinaSshSession} from '../scripts/catalog-next/release-ssh.mjs';
 import {createChinaState} from '../scripts/catalog-next/china-state.mjs';
 import {runChinaCodeCycle} from '../scripts/catalog-next/code-controller.mjs';
 import {checkedCatalogCodeScope,JAPAN_USABILITY_RETAINED_RUNTIME,JAPAN_USABILITY_CODE_PATHS} from '../scripts/catalog-next/photo-code-scope.mjs';
@@ -371,7 +374,7 @@ async function fixture(t, {combined = false, japan = false,completion=false, crm
           unauthorizedSetCookieAbsent: true, unsignedAccessDenied: true,
           ...(flags.accessChange ?? {})};
       },
-      async openSession() { return session; }, async checkControl() {}, async health(value) { assert.ok([retainedRuntime, nextSha].includes(value)); },
+      async openSession() { return flags.session ?? session; }, async checkControl() {}, async health(value) { assert.ok([retainedRuntime, nextSha].includes(value)); },
     }});
   return {...f, directory, imagePath, imageReceipt, imageReceiptRaw, storagePath, storageProof, servingPlan, calls, uploaded, release, flags, photoFixturePath, paginationFixturePath, directoryFixturePath};
 }
@@ -1251,6 +1254,45 @@ test('terminal app-image adapter refreshes exact resolved authority between prep
   assert.equal(f.uploaded.size, 0);
 });
 
+for (const hostCode of ['china_host_app_image_failed_plan', 'china_host_app_image_private_secret'])
+test('terminal cleanup preserves a bounded SSH cause through the adapter and failed cycle: ' + hostCode, async t => {
+  const f = await fixture(t), {publication, storage} = await exactFailedCodePublication(f);
+  const pending = {version: 1, kind: 'china-terminal-app-image-cleanup-v1', completed: false,
+    status: 'pending', uncertain: false, errorCode: 'proof_invalid'};
+  const child = new EventEmitter(), calls = [];
+  child.stdout = new PassThrough(); child.stderr = new PassThrough();
+  child.stdin = new Writable({write(raw, _encoding, callback) {
+    const request = JSON.parse(raw); calls.push({method: request.method, action: request.params.action});
+    assert.equal(request.method, 'retire_terminal_app_image'); assert.equal(request.params.action, 'prepare');
+    queueMicrotask(() => {
+      child.stdout.write(JSON.stringify({kind: 'error', id: request.id, code: hostCode,
+        appImageCleanup: pending, privateError: 'private://must-not-escape'}) + '\n');
+      callback();
+    });
+  }});
+  child.kill = () => { if (!child.killed) { child.killed = true; queueMicrotask(() => child.emit('close', null, 'SIGTERM')); } return true; };
+  f.flags.session = new ChinaSshSession(child); t.after(() => f.flags.session.abort());
+  const expectedCode = hostCode === 'china_host_app_image_failed_plan' ? hostCode : 'operation_failed';
+  await assert.rejects(runChinaCodeCycle({plan: {...f.servingPlan, minimumYear: 2014}, imageId: f.candidate.imageId,
+    invocation: {version: 1, sourceSha: '9'.repeat(40)}, owner: {runId: '200', attempt: '1', revision: '9'.repeat(40)},
+    nonce: 'd'.repeat(32), storage, now: () => '2026-11-25T11:00:00Z', scheduleHeartbeat: () => () => {},
+    stageCodeRelease: async () => assert.fail('cleanup failure must stop before staging'),
+    recoverRelease: async () => assert.fail('resolved publication needs no recovery'),
+    retireTerminalAppImage: f.release.retireTerminalAppImage}), error => {
+    assert.equal(error.message, 'china_code_app_image_cleanup_pending');
+    assert.equal(error.report.status, 'failed'); assert.equal(error.report.completed, false); assert.equal(error.report.published, false);
+    assert.equal(error.report.leaseReleased, true); assert.equal(error.report.appImageCleanupPending, true);
+    assert.deepEqual(error.report.appImageCleanupBeforeReserve, {...pending, failureDiagnostic: {
+      version: 1, kind: 'china-terminal-app-image-failure-v1', phase: 'host_prepare', code: expectedCode}});
+    assert.equal(JSON.stringify(error.report).includes('private'), false);
+    return true;
+  });
+  assert.deepEqual(calls, [{method: 'retire_terminal_app_image', action: 'prepare'}]);
+  assert.deepEqual({accepted: await storage.read('accepted'), intent: await storage.read('intent')}, publication);
+  assert.equal((await storage.read('lease')).value.status, 'released');
+  assert.equal(f.uploaded.size, 0);
+});
+
 for (const failure of ['authority_changed', 'wrong_target'])
 test('terminal image adapter refuses ' + failure + ' before removal and keeps the terminal witness', async t => {
   const f = await fixture(t), {publication, storage} = await exactFailedCodePublication(f);
@@ -1261,7 +1303,11 @@ test('terminal image adapter refuses ' + failure + ' before removal and keeps th
     readState: async () => changed ? {...publication, accepted: {...publication.accepted, etag: '"changed"'}} : copy(publication),
     assertAuthority: async () => {}}), error => {
       assert.equal(error.appImageCleanup.completed, false); assert.equal(error.appImageCleanup.uncertain, false);
-      assert.equal(error.appImageCleanup.errorCode, failure === 'wrong_target' ? 'proof_invalid' : 'authority_unavailable'); return true;
+      assert.equal(error.appImageCleanup.errorCode, failure === 'wrong_target' ? 'proof_invalid' : 'authority_unavailable');
+      assert.deepEqual(error.appImageCleanup.failureDiagnostic, {version: 1, kind: 'china-terminal-app-image-failure-v1',
+        phase: failure === 'wrong_target' ? 'prepare_binding' : 'authority',
+        code: 'china_daily_release_app_image_' + (failure === 'wrong_target' ? 'prepare_binding' : 'authority_changed')});
+      return true;
     });
   assert.equal(f.flags.imageDeletes ?? 0, 0); assert.equal(f.calls.includes('close'), false);
   assert.deepEqual(await storage.read('intent'), publication.intent);
@@ -1273,7 +1319,9 @@ test('lost terminal-image DELETE reply remains pending; exact retry can confirm 
   f.flags.imageLostDelete = true;
   await assert.rejects(f.release.retireTerminalAppImage(input), error => {
     assert.deepEqual(error.appImageCleanup, {version: 1, kind: 'china-terminal-app-image-cleanup-v1',
-      completed: false, status: 'pending', uncertain: true, errorCode: 'transport_unknown'}); return true;
+      completed: false, status: 'pending', uncertain: true, errorCode: 'transport_unknown',
+      failureDiagnostic: {version: 1, kind: 'china-terminal-app-image-failure-v1', phase: 'host_remove', code: 'china_ssh_closed'}});
+    return true;
   });
   assert.equal(f.flags.imageDeletes, 1); assert.deepEqual(await storage.read('intent'), publication.intent);
   f.flags.imageAbsent = true; f.flags.imageLostDelete = false;
@@ -1281,6 +1329,28 @@ test('lost terminal-image DELETE reply remains pending; exact retry can confirm 
   assert.equal(result.status, 'already_absent'); assert.equal(result.imagesRemoved, 0);
   assert.equal(result.measuredFreeBytesChange, 0); assert.equal(f.flags.imageDeletes, 1);
   assert.deepEqual(await storage.read('intent'), publication.intent);
+});
+
+test('terminal image adapter never evaluates exception getters or proxy traps while reporting failure', async t => {
+  let touched = 0;
+  const trap = () => { touched++; throw Error('private://must-not-escape'); };
+  const accessor = Object.create(null, {message: {get: trap}, code: {get: trap}, appImageCleanup: {get: trap}});
+  const proxy = new Proxy({}, {get: trap, getPrototypeOf: trap, ownKeys: trap, getOwnPropertyDescriptor: trap});
+  for (const cause of [accessor, proxy]) {
+    const f = await fixture(t), {publication, storage} = await exactFailedCodePublication(f);
+    f.flags.imagePrepare = () => { throw cause; };
+    await assert.rejects(f.release.retireTerminalAppImage({publication, readState: async () => copy(publication),
+      assertAuthority: async () => {}}), error => {
+      assert.equal(error.message, 'china_daily_release_app_image_cleanup_failed');
+      assert.deepEqual(error.appImageCleanup, {version: 1, kind: 'china-terminal-app-image-cleanup-v1',
+        completed: false, status: 'pending', uncertain: false, errorCode: 'transport_unknown',
+        failureDiagnostic: {version: 1, kind: 'china-terminal-app-image-failure-v1', phase: 'host_prepare', code: 'operation_failed'}});
+      return true;
+    });
+    assert.equal(f.flags.imageDeletes ?? 0, 0);
+    assert.deepEqual({accepted: await storage.read('accepted'), intent: await storage.read('intent')}, publication);
+  }
+  assert.equal(touched, 0);
 });
 
 for (const exactFlag of ['japanExactCountRequired', 'japanExactCountPassed', 'japanModelCoveragePassed'])

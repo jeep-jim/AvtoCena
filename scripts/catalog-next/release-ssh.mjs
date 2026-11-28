@@ -4,6 +4,7 @@ import {createReadStream} from 'node:fs';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {types} from 'node:util';
 
 const need = (value, code) => assert(value, 'china_ssh_' + code);
 const hash = raw => createHash('sha256').update(raw).digest('hex');
@@ -18,6 +19,78 @@ const APP_IMAGE_REASONS = Object.freeze({
 });
 const APP_IMAGE_PENDING_CODES = new Set(['operation_failed', 'authority_unavailable',
   'transport_unknown', 'proof_invalid', 'delete_not_confirmed']);
+const APP_IMAGE_FAILURE_KIND = 'china-terminal-app-image-failure-v1';
+const APP_IMAGE_FAILURE_PHASES = new Set(['proof', 'authority', 'policy', 'host_prepare',
+  'prepare_binding', 'host_remove', 'result_binding', 'close']);
+// Fixed literals reachable from terminal-image cleanup, not arbitrary host error text.
+const APP_IMAGE_FAILURE_CODES = new Set([
+  'operation_failed', 'EACCES', 'ENOENT', 'EIO', 'EMFILE', 'ENFILE', 'ENOSPC', 'EROFS', 'EPERM',
+  ...`app_image_authority app_image_publication app_image_authority_changed app_image_result_binding
+    app_image_policy app_image_policy_changed app_image_prepare_binding app_image_close`.split(/\s+/)
+    .map(code => 'china_daily_release_' + code),
+  ...`app_image_report host_pin key_missing transport closed input output_bound protocol protocol_version
+    reply_id remote_error request_order retire_terminal_app_image_timeout exit reply_kind aborted`.split(/\s+/)
+    .map(code => 'china_ssh_' + code),
+  ...`app_image_absence app_image_authority_changed app_image_bulk_cleanup app_image_candidate app_image_changed
+    app_image_container_changed app_image_container_identity app_image_containers app_image_delete_not_confirmed
+    app_image_delete_reply app_image_failed_plan app_image_failed_accepted app_image_image_identity
+    app_image_image_set_changed app_image_images app_image_ingress_changed app_image_lock app_image_other_reference
+    app_image_owner app_image_pinned app_image_policy app_image_prepare app_image_proof app_image_proof_changed
+    app_image_proof_size app_image_protected_container app_image_reference app_image_reference_depth
+    app_image_reference_hash app_image_retirement_incomplete app_image_rollback_proof app_image_rollback_state
+    app_image_sequence app_image_successor browser_evidence_encoding browser_evidence_size code_completion_predecessor
+    code_crm_predecessor code_only_identity code_pagination_predecessor code_scope code_source_binding
+    code_stability_predecessor code_storage_binding code_storage_builder code_storage_bytes code_storage_proof
+    code_storage_receipt code_usability_predecessor count_acceptance_scope data_only_identity environment
+    environment_duplicates file_owner file_size health_identity http_response ingress_backend mounted_generation
+    mounted_generation_hash mounted_generation_identity mounted_reference mounts_duplicate mounts_shape plan_digest
+    plan_file plan_files plan_generation plan_identity plan_mode plan_revision plan_scope predecessor_commit
+    predecessor_identity predecessor_proof predecessor_proof_hash predecessor_reference predecessor_state
+    predecessor_state_hash previous_state recovery_browser recovery_code_receipt recovery_conflict recovery_directory
+    recovery_identity recovery_plan recovery_receipt recovery_rollback recovery_serving_changed regular_file
+    retire_code_intent retire_commit retire_history retire_intent retire_intent_binding retire_intent_resolution
+    retire_observation retire_original_plan retire_plan_binding retire_protected retire_state retire_view
+    serving_container source_count_retained_image speed_baseline timing_policy_scope unexpected_predecessor
+    operation_failed protocol_input protocol_id app_image_protocol_scope diagnosis_read_only prune_protocol_scope
+    witness_protocol_scope resolved_protocol_scope unknown_method terminated disconnected browser_deadline`.split(/\s+/)
+    .map(code => 'china_host_' + code),
+  // The host also binds response size to these finite HTTP status codes.
+  ...Array.from({length: 500}, (_, index) => 'china_host_docker_http_' + (100 + index)),
+]);
+function imageCleanupFailureData(value) {
+  try {
+    if (!value || typeof value !== 'object' || types.isProxy(value)) return;
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return;
+    const keys = ['version', 'kind', 'phase', 'code'], descriptors = Object.getOwnPropertyDescriptors(value);
+    const names = Reflect.ownKeys(descriptors);
+    if (names.length !== keys.length || !names.every(key => typeof key === 'string' && keys.includes(key))) return;
+    const result = {};
+    for (const key of keys) {
+      const descriptor = descriptors[key];
+      if (!descriptor || !Object.hasOwn(descriptor, 'value') || descriptor.enumerable !== true) return;
+      result[key] = descriptor.value;
+    }
+    if (result.version !== 1 || result.kind !== APP_IMAGE_FAILURE_KIND
+      || !APP_IMAGE_FAILURE_PHASES.has(result.phase) || !APP_IMAGE_FAILURE_CODES.has(result.code)
+      || Buffer.byteLength(JSON.stringify(result)) > 256) return;
+    return Object.freeze(result);
+  } catch { return; }
+}
+/** Observe a fixed local phase and exact known cause; never evaluate error accessors. */
+export function terminalAppImageCleanupFailureDiagnostic(error, phase) {
+  if (!APP_IMAGE_FAILURE_PHASES.has(phase)) return;
+  let code = 'operation_failed';
+  if (error && ['object', 'function'].includes(typeof error) && !types.isProxy(error)) {
+    for (const key of ['message', 'code']) {
+      const descriptor = Object.getOwnPropertyDescriptor(error, key);
+      if (descriptor && Object.hasOwn(descriptor, 'value') && APP_IMAGE_FAILURE_CODES.has(descriptor.value)) {
+        code = descriptor.value; break;
+      }
+    }
+  }
+  return imageCleanupFailureData({version: 1, kind: APP_IMAGE_FAILURE_KIND, phase, code});
+}
 function imageCleanupData(value, keys) {
   need(value !== null && typeof value === 'object' && !Array.isArray(value), 'app_image_report');
   const descriptors = Object.getOwnPropertyDescriptors(value), names = Reflect.ownKeys(descriptors);
@@ -52,13 +125,25 @@ export function terminalAppImageCleanupPending(error) {
   const fallback = Object.freeze({version: 1, kind: APP_IMAGE_CLEANUP_KIND, completed: false,
     status: 'pending', uncertain: true, errorCode: 'operation_failed'});
   try {
+    if (!error || !['object', 'function'].includes(typeof error) || types.isProxy(error)) return fallback;
     const descriptor = Object.getOwnPropertyDescriptor(error ?? {}, 'appImageCleanup');
     if (!descriptor || !Object.hasOwn(descriptor, 'value')) return fallback;
-    const result = imageCleanupData(descriptor.value,
-      ['version', 'kind', 'completed', 'status', 'uncertain', 'errorCode']);
+    const value = descriptor.value;
+    if (!value || typeof value !== 'object' || types.isProxy(value) || Array.isArray(value)) return fallback;
+    const keys = ['version', 'kind', 'completed', 'status', 'uncertain', 'errorCode'];
+    const descriptors = Object.getOwnPropertyDescriptors(value), names = Reflect.ownKeys(descriptors);
+    if (!names.every(key => typeof key === 'string' && (keys.includes(key) || key === 'failureDiagnostic'))) return fallback;
+    const result = {};
+    for (const key of keys) {
+      if (!descriptors[key] || !Object.hasOwn(descriptors[key], 'value')) return fallback;
+      result[key] = descriptors[key].value;
+    }
     if (result.version !== 1 || result.kind !== APP_IMAGE_CLEANUP_KIND || result.completed !== false
       || result.status !== 'pending' || typeof result.uncertain !== 'boolean'
       || !APP_IMAGE_PENDING_CODES.has(result.errorCode)) return fallback;
+    const optional = descriptors.failureDiagnostic;
+    const diagnostic = optional && Object.hasOwn(optional, 'value') ? imageCleanupFailureData(optional.value) : undefined;
+    if (diagnostic) result.failureDiagnostic = diagnostic;
     return Object.freeze(result);
   } catch { return fallback; }
 }
