@@ -2,33 +2,73 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {createRequire} from 'node:module';
+import {createHash,randomUUID} from 'node:crypto';
 import {ajesQuery} from '../apps/web/lib/catalog/ajes-query';
+import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
 const require=createRequire(import.meta.url);
 const now=Date.parse('2026-11-28T12:00:00Z');
 const fact={modelId:'test',variantId:'one',revision:'one',year:2021,trims:['test'],constraints:{},
  values:{powerHp:150,bodyType:'suv'},sources:{powerHp:{kind:'manual'},bodyType:{kind:'manual'}}};
 const snapshot={editorial:{revision:'one',entries:{}},calculationIndex:{version:1,digest:'a'.repeat(64),manifestDigest:'b'.repeat(64),createdAt:new Date(now).toISOString(),models:{'toyota:test':[fact]}}};
 
-async function fixture(){
+function directoryStorage(){
+ const records=new Map<string,{value:any;etag:string}>(),reads:string[]=[],writes:any[]=[];
+ let revision=0;
+ const storage={records,reads,writes,readFailure:false,writeFailure:false,beforeWrite:null as null|(()=>void),beforeRead:null as null|(()=>Promise<void>),
+  async readJsonWithMeta(key:string,fallback:any){
+   reads.push(key);if(storage.readFailure)throw Error('offline storage unavailable');
+   await storage.beforeRead?.();
+   const saved=records.get(key);
+   return saved?{found:true,value:structuredClone(saved.value),etag:saved.etag}:{found:false,value:fallback,etag:null};
+  },
+  async writeJson(key:string,value:any,condition?:{ifMatch?:string;ifNoneMatch?:string}){
+   writes.push({key,value:structuredClone(value),condition:structuredClone(condition)});
+   storage.beforeWrite?.();
+   if(storage.writeFailure)throw Error('offline storage write unavailable');
+   const prior=records.get(key);
+   assert.ok(condition?.ifMatch||condition?.ifNoneMatch==='*','a cache write must be conditional');
+   if(condition?.ifMatch&&prior?.etag!==condition.ifMatch||condition?.ifNoneMatch==='*'&&prior)throw Error('offline storage conflict');
+   records.set(key,{value:structuredClone(value),etag:'"directory-'+ ++revision+'"'});
+  },
+  force(key:string,value:any){records.set(key,{value:structuredClone(value),etag:'"foreign-'+ ++revision+'"'});},
+ };
+ return storage;
+}
+const directoryHash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const settleDirectoryWrites=()=>new Promise(resolve=>setImmediate(resolve));
+
+async function fixture(storage=directoryStorage()){
  const state={calls:[] as any[],savedReads:0,sourceFields:undefined as string[]|undefined,stale:false,
+  partial:false,enabled:true,enabledChecks:0,pageObservedAt:{} as Record<number,string>,failOnPage:0,
+  beforeReturn:null as null|(()=>Promise<void>),receiptTransform:null as null|((receipt:any)=>any),
   observedAt:new Date(now).toISOString(),models:[{make:'TOYOTA',model:'T E S T',total:100}],failure:null as Error|null};
+ (globalThis as any).__selectionStorage=storage;(globalThis as any).__selectionState=state;
  (globalThis as any).__selectionClient={
-  read:async(query:any)=>{state.calls.push(query);if(state.failure)throw state.failure;
+  read:async(query:any)=>{state.calls.push(query);if(state.failure&&(!state.failOnPage||state.failOnPage===query.page))throw state.failure;
    assert.equal(query.aggregate,'models','selection planning reads names, never vehicle LISTs');
    const models=state.models.slice((query.page-1)*500,query.page*500);
-   return {models,received:models.length,page:query.page,pageSize:500,stale:state.stale,observedAt:state.observedAt};},
+   const observedAt=state.pageObservedAt[query.page]??state.observedAt;
+   const sourceReceipt={version:1,requestId:randomUUID(),queryHash:createHash('sha256').update(ajesQuery(query,snapshot.calculationIndex as any).sql).digest('hex'),
+    table:'stats',kind:'models',page:query.page,pageSize:500,startedAt:new Date(Date.now()).toISOString(),finishedAt:new Date(Date.now()).toISOString(),
+    stage:'supplier',supplierAttempted:true,outcome:state.stale?'stale':state.partial?'partial':'fresh',observedAt};
+   await state.beforeReturn?.();
+   return {models,received:models.length,page:query.page,pageSize:500,stale:state.stale,partial:state.partial,
+    observedAt,sourceReceipt:state.receiptTransform?state.receiptTransform(sourceReceipt):sourceReceipt};},
   readSavedSourceFields:async()=>{state.savedReads++;return state.sourceFields;},
  };
  const compiled=await build({entryPoints:['apps/web/lib/catalog/ajes-source-selection.ts'],bundle:true,platform:'node',format:'cjs',write:false,
   plugins:[{name:'offline-adapters',setup(b){
-   b.onResolve({filter:/^(server-only|next\/headers)$|^\.\/ajes-runtime$/},args=>({path:args.path,namespace:'fixture'}));
+   b.onResolve({filter:/^\.\/ajes-client$/},()=>({path:process.cwd()+'/apps/web/lib/catalog/ajes-client.ts',external:true}));
+   b.onResolve({filter:/^(server-only|next\/headers)$|^\.\/ajes-runtime$|^\.\.\/data$|^\.\/collection-controls$/},args=>({path:args.path,namespace:'fixture'}));
    b.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:args.path==='server-only'?'':args.path==='next/headers'
     ?"export const headers=async()=>({get:()=> '198.51.100.10'});"
+    :args.path==='../data'?'const storage=globalThis.__selectionStorage;export const getJsonStorage=()=>storage;export const getDataRoot=()=>{throw Error("unexpected fixture filesystem read");};'
+    :args.path==='./collection-controls'?'const state=globalThis.__selectionState;export const assertCollectionEnabled=async()=>{state.enabledChecks++;if(!state.enabled)throw Error("offline collection disabled");};'
     :'export const ajesClient=globalThis.__selectionClient;'}));
   }}]});
  const mod={exports:{} as any};new Function('require','module','exports',compiled.outputFiles[0].text)(require,mod,mod.exports);
- delete (globalThis as any).__selectionClient;
- return {state,read:mod.exports.readAjesSourceSelection};
+ delete (globalThis as any).__selectionClient;delete (globalThis as any).__selectionStorage;delete (globalThis as any).__selectionState;
+ return {state,read:mod.exports.readAjesSourceSelection,api:mod.exports,storage};
 }
 
 test('source selection resolves every permitted directory page before narrowing known-power candidates',async t=>{
@@ -102,4 +142,253 @@ test('unfiltered Japan leaves source requests and metadata work unchanged',async
  const {state,read}=await fixture();const query={table:'stats',page:1,pageSize:24};
  const result=await read(query,{},snapshot);
  assert.equal(result.query,query);assert.equal(state.calls.length,0);assert.equal(state.savedReads,0);
+});
+
+test('a complete names observation survives a process restart and preserves the final directory page without an AJ read',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const storage=directoryStorage(),first=await fixture(storage);
+ first.state.models=[...Array.from({length:500},(_,i)=>({make:'TOYOTA',model:'OTHER '+i,total:1})),
+  {make:'TOYOTA',model:'T E S T',total:100}];
+ first.state.pageObservedAt={1:new Date(now-10*60000).toISOString(),2:new Date(now-5*60000).toISOString()};
+ const query={table:'stats',powerTo:160,sort:'totalRubDesc',page:1,pageSize:24};
+ const selected=await first.read(query,{powerTo:'160'},snapshot);
+ await settleDirectoryWrites();
+ assert.deepEqual(first.state.calls.map(row=>row.page),[1,2]);
+ assert.equal(storage.writes.length,1);assert.deepEqual(storage.writes[0].condition,{ifNoneMatch:'*'});
+ const sql=ajesQuery(first.state.calls[0],snapshot.calculationIndex).sql;
+ const location=first.api.ajesCompletedModelDirectoryLocation(sql),saved=storage.records.get(location.key)!.value;
+ assert.equal(saved.models.length,501);assert.deepEqual(saved.pages.map((page:any)=>page.received),[500,1]);
+ assert.deepEqual(saved.pages.map((page:any)=>page.queryHash),first.state.calls.map(query=>createHash('sha256').update(ajesQuery(query,snapshot.calculationIndex as any).sql).digest('hex')));
+ assert.equal(saved.observedAt,first.state.pageObservedAt[1]);
+ assert.equal(saved.queryHash,location.hash);
+ assert.equal('sourceModelCandidates' in selected.query,false,'the private metadata flag never enters the vehicle LIST query');
+ assert.match(ajesQuery({...selected.query,sourcePhase:'k'}).sql,/model_name like '%T E S T%'/);
+ const restarted=await fixture(storage);restarted.state.failure=new AjesUnavailable('request_timeout');
+ const restored=await restarted.read(query,{powerTo:'160'},snapshot);
+ assert.deepEqual(restored.query,selected.query);assert.equal(restored.selectionIncomplete,false);
+ assert.equal(restored.sourceScopeComplete,true);assert.equal(restarted.state.calls.length,0);
+ assert.equal(restored.diagnostic.reason,'completed_cache_fresh');
+ assert.equal(storage.records.get(location.key)!.value.observedAt,saved.observedAt);
+ assert.equal(storage.writes.length,1,'loading a saved observation must not refresh its date or rewrite it');
+});
+
+test('a restarted reader refreshes an aged complete directory and retains its original date only as incomplete recovery',async t=>{
+ let clock=now;t.mock.method(Date,'now',()=>clock);
+ const storage=directoryStorage(),first=await fixture(storage),query={table:'stats',powerTo:160,page:1,pageSize:24};
+ const selected=await first.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+ const [key,saved]=[...storage.records][0];assert(saved);
+ clock+=31*60000;
+ const restarted=await fixture(storage);restarted.state.failure=new AjesUnavailable('request_timeout');
+ const retained=await restarted.read(query,{powerTo:'160'},snapshot);
+ assert.equal(restarted.state.calls.length,1,'an aged directory is not a fresh cache hit');
+ assert.deepEqual(retained.query,selected.query);assert.equal(retained.selectionIncomplete,true);
+ assert.equal(retained.sourceScopeComplete,false);assert.equal(retained.diagnostic.reason,'retained_directory_stale');
+ assert.deepEqual(storage.records.get(key),saved);assert.equal(storage.writes.length,1);
+ clock=now+7*86400000;
+ const expired=await fixture(storage);expired.state.failure=new AjesUnavailable('request_timeout');
+ const unavailable=await expired.read(query,{powerTo:'160'},snapshot);
+ assert.equal(unavailable.query,query);assert.equal(unavailable.selectionIncomplete,true);
+ assert.equal(unavailable.sourceScopeComplete,false);assert.equal(expired.state.calls.length,1);
+ assert.deepEqual(storage.records.get(key),saved,'expiry must not invent a later source date');
+});
+
+test('a stale or partial 500-name page and an interrupted directory cannot become a durable completion',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ for(const mode of ['stale','partial','interrupted']){
+  const storage=directoryStorage(),f=await fixture(storage);
+  f.state.models=Array.from({length:500},(_,i)=>({make:'TOYOTA',model:'OTHER '+i,total:1}));
+  if(mode==='stale')f.state.stale=true;
+  if(mode==='partial')f.state.partial=true;
+  if(mode==='interrupted'){f.state.failOnPage=2;f.state.failure=new AjesUnavailable('request_timeout');}
+  const query={table:'stats',powerTo:160,page:1,pageSize:24};
+  const result=await f.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+  assert.equal(result.query,query,mode);assert.equal(result.selectionIncomplete,true,mode);
+  assert.equal(result.sourceScopeComplete,false,mode);assert.equal(storage.records.size,0,mode);
+  assert.equal(storage.writes.length,0,mode);
+  assert.deepEqual(f.state.calls.map(row=>row.page),mode==='interrupted'?[1,2]:[1],mode);
+ }
+});
+
+test('an exact multiple of 500 names requires the real empty terminal page before durable completion',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const f=await fixture();f.state.models=Array.from({length:500},(_,i)=>({make:'TOYOTA',model:i===499?'T E S T':'OTHER '+i,total:1}));
+ const result=await f.read({table:'stats',powerTo:160,page:1,pageSize:24},{powerTo:'160'},snapshot);
+ await settleDirectoryWrites();assert.equal(result.selectionIncomplete,false);
+ assert.deepEqual(f.state.calls.map(row=>row.page),[1,2]);
+ const saved=f.storage.writes[0].value;
+ assert.deepEqual(saved.pages.map((row:any)=>row.received),[500,0]);
+ const sql=ajesQuery(f.state.calls[0],snapshot.calculationIndex).sql;
+ assert.equal(f.api.readCheckedAjesCompletedModelDirectory(sql,{...saved,pages:saved.pages.slice(0,1)},now),null);
+});
+
+test('completed directory records bind policy, SQL, every original page and the entire names membership',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const f=await fixture(),sql=ajesQuery({table:'stats',aggregate:'models',sourceModelCandidates:true} as any,snapshot.calculationIndex).sql;
+ const models=[{make:'TOYOTA',model:'T E S T',total:10},{make:'HONDA',model:'STEP WGN',total:5}];
+ const observedAt=new Date(now-5*60000).toISOString();
+ const proof={page:1,pageSize:500,received:models.length,observedAt,stale:false,partial:false,modelsSha256:directoryHash(models),queryHash:createHash('sha256').update(sql).digest('hex')};
+ const saved=f.api.createAjesCompletedModelDirectory(sql,{models,observedAt,stale:false},[proof],now);
+ assert(saved);assert.deepEqual(f.api.readCheckedAjesCompletedModelDirectory(sql,saved,now),saved);
+ assert.equal(saved.queryHash,directoryHash([f.api.AJES_COMPLETED_MODEL_DIRECTORY_POLICY,sql]));
+ const mutations:Array<[string,(value:any)=>void]>=[
+  ['policy',v=>{v.policy='previous-policy';}],
+  ['SQL hash',v=>{v.queryHash='f'.repeat(64);}],
+  ['extra record field',v=>{v.partial=false;}],
+  ['missing page',v=>{v.pages=[];}],
+  ['page sequence',v=>{v.pages[0].page=2;}],
+  ['page length',v=>{v.pages[0].received=1;}],
+  ['page checksum',v=>{v.pages[0].modelsSha256='0'.repeat(64);}],
+  ['page SQL hash',v=>{v.pages[0].queryHash='0'.repeat(64);}],
+  ['extra page field',v=>{v.pages[0].pageSize=500;}],
+  ['torn membership',v=>{v.models.pop();}],
+  ['oldest date mismatch',v=>{v.observedAt=new Date(now-60000).toISOString();}],
+  ['future',v=>{v.observedAt=v.pages[0].observedAt=new Date(now+1).toISOString();}],
+  ['expired',v=>{v.observedAt=v.pages[0].observedAt=new Date(now-7*86400000).toISOString();}],
+  ['duplicate identity with valid checksum',v=>{v.models[1]={...v.models[0]};v.pages[0].modelsSha256=directoryHash(v.models);}],
+  ['invalid count with valid checksum',v=>{v.models[0].total=-1;v.pages[0].modelsSha256=directoryHash(v.models);}],
+  ['blank name with valid checksum',v=>{v.models[0].model=' ';v.pages[0].modelsSha256=directoryHash(v.models);}],
+  ['unrecognized model field with valid checksum',v=>{v.models[0].source='extra';v.pages[0].modelsSha256=directoryHash(v.models);}],
+ ];
+ for(const [name,mutate]of mutations)await t.test(name,()=>{
+  const value=structuredClone(saved);mutate(value);
+  assert.equal(f.api.readCheckedAjesCompletedModelDirectory(sql,value,now),null);
+ });
+ const changedSql=ajesQuery({table:'stats',aggregate:'models',yearFrom:2010,sourceModelCandidates:true} as any,snapshot.calculationIndex).sql;
+ assert.notEqual(changedSql,sql);assert.equal(f.api.readCheckedAjesCompletedModelDirectory(changedSql,saved,now),null);
+ for(const patch of [{stale:true},{partial:true},{pageSize:499}])
+  assert.equal(f.api.createAjesCompletedModelDirectory(sql,{models,observedAt,stale:false},[{...proof,...patch}],now),null);
+ assert.equal(f.api.createAjesCompletedModelDirectory(sql,{models,observedAt,stale:true},[proof],now),null);
+ assert.equal(f.api.createAjesCompletedModelDirectory(sql,{models:[],observedAt,stale:false},
+  [{...proof,received:0,modelsSha256:directoryHash([])}],now),null,'an empty first directory requires its independent COUNT proof and cannot enter this cache');
+ const empty={...saved,models:[],pages:[{...saved.pages[0],received:0,modelsSha256:directoryHash([])}]};
+ assert.equal(f.api.readCheckedAjesCompletedModelDirectory(sql,empty,now),null);
+ const oversizedModels=[{make:'TOYOTA',model:'X'.repeat(256*1024),total:1}];
+ assert.equal(f.api.createAjesCompletedModelDirectory(sql,{models:oversizedModels,observedAt,stale:false},
+  [{...proof,received:1,modelsSha256:directoryHash(oversizedModels)}],now),null);
+ const locations=Array.from({length:512},(_,i)=>f.api.ajesCompletedModelDirectoryLocation(sql+' '+i));
+ assert.equal(new Set(locations.map(value=>value.key)).size,16);
+ assert.equal(new Set(locations.map(value=>value.hash)).size,locations.length);
+ assert(locations.every(value=>!value.key.includes(sql)));
+});
+
+test('a bad durable record is ignored after restart and cannot authorize a narrow selection during an outage',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const first=await fixture(),query={table:'stats',powerTo:160,page:1,pageSize:24};
+ await first.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+ const [key,entry]=[...first.storage.records][0];assert(entry);
+ const mutations:Array<[string,(value:any)=>void]>=[
+  ['foreign query',v=>{v.queryHash='f'.repeat(64);}],
+  ['foreign policy',v=>{v.policy='old';}],
+  ['torn record',v=>{v.pages=[];}],
+  ['future record',v=>{v.observedAt=v.pages[0].observedAt=new Date(now+1).toISOString();}],
+  ['expired record',v=>{v.observedAt=v.pages[0].observedAt=new Date(now-7*86400000).toISOString();}],
+ ];
+ for(const [name,mutate]of mutations)await t.test(name,async()=>{
+  const storage=directoryStorage(),value=structuredClone(entry.value);mutate(value);storage.force(key,value);
+  const f=await fixture(storage);f.state.failure=new AjesUnavailable('request_timeout');
+  const result=await f.read(query,{powerTo:'160'},snapshot);
+  assert.equal(result.query,query);assert.equal(result.selectionIncomplete,true);assert.equal(result.sourceScopeComplete,false);
+  assert.equal(f.state.calls.length,1);assert.equal(storage.writes.length,0);
+  assert.deepEqual(storage.records.get(key)!.value,value);
+ });
+});
+
+test('cache transport failure and a failed conditional write never replace live validity or authorize later recovery',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const query={table:'stats',powerTo:160,page:1,pageSize:24},storage=directoryStorage();
+ storage.readFailure=true;storage.writeFailure=true;
+ const live=await fixture(storage),selected=await live.read(query,{powerTo:'160'},snapshot);
+ await settleDirectoryWrites();assert.equal(selected.selectionIncomplete,false);assert.equal(selected.sourceScopeComplete,true);
+ assert.equal(live.state.calls.length,1);assert.equal(storage.writes.length,1);assert.equal(storage.records.size,0);
+ const cold=await fixture(storage);cold.state.failure=new AjesUnavailable('request_timeout');
+ const unavailable=await cold.read(query,{powerTo:'160'},snapshot);
+ assert.equal(unavailable.query,query);assert.equal(unavailable.selectionIncomplete,true);
+ assert.equal(unavailable.sourceScopeComplete,false);assert.equal(cold.state.calls.length,1);
+ assert.equal(storage.writes.length,1,'a refusal must not persist invented metadata');
+});
+
+test('a racing storage writer is preserved without a retry while the valid source directory remains usable',async t=>{
+ let clock=now;t.mock.method(Date,'now',()=>clock);
+ const storage=directoryStorage(),query={table:'stats',powerTo:160,page:1,pageSize:24},first=await fixture(storage);
+ await first.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+ const [key,entry]=[...storage.records][0];assert(entry);clock+=31*60000;
+ const racing={...entry.value,observedAt:new Date(clock).toISOString(),pages:entry.value.pages.map((page:any)=>({...page,observedAt:new Date(clock).toISOString()}))};
+ storage.beforeWrite=()=>{storage.beforeWrite=null;storage.force(key,racing);};
+ const refreshed=await fixture(storage);refreshed.state.observedAt=new Date(clock).toISOString();
+ const result=await refreshed.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+ assert.equal(result.selectionIncomplete,false);assert.equal(result.sourceScopeComplete,true);
+ assert.equal(refreshed.state.calls.length,1);assert.equal(storage.writes.length,2,'exactly one refresh write was attempted');
+ assert.deepEqual(storage.writes[1].condition,{ifMatch:entry.etag});
+ assert.deepEqual(storage.records.get(key)!.value,racing);
+});
+
+test('a fresh durable directory does not bypass the Japan collection switch',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const storage=directoryStorage(),query={table:'stats',powerTo:160,page:1,pageSize:24},first=await fixture(storage);
+ await first.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+ const restart=await fixture(storage);restart.state.enabled=false;
+ await assert.rejects(restart.read(query,{powerTo:'160'},snapshot),/offline collection disabled/);
+ assert.equal(restart.state.calls.length,0);assert.equal(storage.writes.length,1);
+});
+
+test('an unbound or inconsistent page receipt cannot authorize a selection or populate memory and durable directories',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const mutations:Array<[string,(receipt:any)=>any]>=[
+  ['missing receipt',()=>undefined],
+  ['different actual SQL',r=>({...r,queryHash:'f'.repeat(64)})],
+  ['different page',r=>({...r,page:2})],
+  ['different page size',r=>({...r,pageSize:24})],
+  ['different aggregate',r=>({...r,kind:'list'})],
+  ['different table',r=>({...r,table:'main'})],
+  ['stale result',r=>({...r,outcome:'stale'})],
+  ['different observation',r=>({...r,observedAt:new Date(now-1).toISOString()})],
+ ];
+ for(const [name,transform]of mutations)await t.test(name,async()=>{
+  const storage=directoryStorage(),f=await fixture(storage),query={table:'stats',powerTo:160,page:1,pageSize:24};
+  f.state.receiptTransform=transform;
+  const live=await f.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+  assert.equal(live.query,query,'unverified source membership cannot authorize a narrowed selection');
+  assert.equal(live.selectionIncomplete,true);assert.equal(live.sourceScopeComplete,false);
+  assert.equal(storage.writes.length,0);assert.equal(storage.records.size,0);
+  f.state.failure=new AjesUnavailable('request_timeout');
+  const sameProcess=await f.read(query,{powerTo:'160'},snapshot);
+  assert.equal(sameProcess.query,query);assert.equal(sameProcess.selectionIncomplete,true);
+  assert.equal(sameProcess.sourceScopeComplete,false);assert.equal(f.state.calls.length,2,'the invalid receipt populated neither fresh nor retained memory');
+  const restarted=await fixture(storage);restarted.state.failure=new AjesUnavailable('request_timeout');
+  const failed=await restarted.read(query,{powerTo:'160'},snapshot);
+  assert.equal(failed.query,query);assert.equal(failed.selectionIncomplete,true);
+  assert.equal(failed.sourceScopeComplete,false);assert.equal(restarted.state.calls.length,1);
+ });
+});
+
+test('disabling the collection during a pending durable read rejects the fresh cached selection',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const storage=directoryStorage(),query={table:'stats',powerTo:160,page:1,pageSize:24},first=await fixture(storage);
+ await first.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+ let release!:()=>void,started!:()=>void;
+ const held=new Promise<void>(resolve=>release=resolve),reading=new Promise<void>(resolve=>started=resolve);
+ storage.beforeRead=async()=>{started();await held;};
+ const restarted=await fixture(storage),pending=restarted.read(query,{powerTo:'160'},snapshot);
+ try{
+  await reading;restarted.state.enabled=false;release();
+  await assert.rejects(pending,/offline collection disabled/);
+  assert.equal(restarted.state.calls.length,0);assert.equal(storage.writes.length,1);
+  assert.ok(restarted.state.enabledChecks>=2,'authorization is checked again after awaiting cached metadata');
+ }finally{release();storage.beforeRead=null;await Promise.allSettled([pending]);}
+});
+
+test('disabling the collection before an in-flight fresh directory completes cannot return a selection',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const f=await fixture(),query={table:'stats',powerTo:160,page:1,pageSize:24};
+ let release!:()=>void,started!:()=>void;
+ const held=new Promise<void>(resolve=>release=resolve),reading=new Promise<void>(resolve=>started=resolve);
+ f.state.beforeReturn=async()=>{started();await held;};
+ const pending=f.read(query,{powerTo:'160'},snapshot);
+ try{
+  await reading;f.state.enabled=false;release();
+  await assert.rejects(pending,/offline collection disabled/);
+  assert.ok(f.state.enabledChecks>=2,'a pending source or memory-cache result cannot outlive collection authorization');
+  await assert.rejects(f.read(query,{powerTo:'160'},snapshot),/offline collection disabled/);
+  assert.equal(f.state.calls.length,1);
+ }finally{release();await Promise.allSettled([pending]);}
 });

@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
-import {ajesQuery,ajesSourceCacheSql,AJES_CENSUS_FIELDS,type AjesQuery} from '../apps/web/lib/catalog/ajes-query';
-import {createAjesClient} from '../apps/web/lib/catalog/ajes-client';
+import {ajesQuery,ajesCatalogQuery,ajesSourceCacheSql,AJES_CENSUS_FIELDS,type AjesQuery} from '../apps/web/lib/catalog/ajes-query';
+import {createAjesClient,readAjesModelDirectory} from '../apps/web/lib/catalog/ajes-client';
 import {heavyVehicleFamilies,heavyVehicleSqlExclusion} from '../apps/web/lib/catalog/heavy-vehicle-families';
 import {japanHeavyVehicleSqlExclusion,japanVehicleFamilySqlExclusion,japanVehicleFamilyCacheSqlExclusion} from '../apps/web/lib/catalog/japan-vehicle-policy';
 import {japanSourceHeavyCandidateSql} from '../apps/web/lib/catalog/japan-source-selection-sql';
@@ -101,6 +101,89 @@ test('internal heavy candidates retain a distinct cache scope and identical LIST
   assert(drive.includes(heavyVehicleSqlExclusion(false,false,true)),'the explicit-drive heavy branch remains unchanged');
   assert(!drive.includes(heavy));
  }
+});
+
+test('the private model-candidate scope permits only stats names and their matching scalar confirmation',()=>{
+ const where=(sql:string)=>sql.split(' where ')[1].split(/ group by | order by | limit /)[0];
+ for(const filters of [{},{make:'TOYOTA',yearFrom:2015,yearTo:2024,fuel:'petrol',transmission:'automatic',auctionGrade:'5'}]){
+  const input={table:'stats' as const,...filters},ordinary=ajesQuery({...input,aggregate:'models'}).sql;
+  const internal=ajesQuery({...input,aggregate:'models',sourceModelCandidates:true}).sql;
+  const confirmation=ajesQuery({...input,aggregate:'count',sourceModelCandidates:true}).sql;
+  assert.equal(internal,ordinary.replace(japanHeavyVehicleSqlExclusion(),japanSourceHeavyCandidateSql()),'the private names scope changes only the heavy candidate predicate');
+  assert.equal(where(internal),where(confirmation),'empty names and their scalar confirmation cover identical source rows');
+  assert.equal(ajesQuery({...input,aggregate:'count'}).sql.includes(japanHeavyVehicleSqlExclusion()),true,'ordinary public counts retain the full heavy policy');
+  assert.notEqual(ajesSourceCacheSql(internal),ajesSourceCacheSql(ordinary));
+  assert.notEqual(ajesQueryCacheLocation(ajesSourceCacheSql(internal)).hash,ajesQueryCacheLocation(ajesSourceCacheSql(ordinary)).hash);
+  assert.ok(ajesSourceCacheSql(internal).includes(japanSourceHeavyCandidateSql()),'the broader metadata membership never aliases an older narrow directory');
+  assert.ok(Buffer.byteLength(internal)<Buffer.byteLength(ordinary),'SQL length is observed here, not used as a source performance claim');
+ }
+ const invalid:any[]=[
+  ...[false,null,1,'true',{},[]].map(sourceModelCandidates=>({aggregate:'models',sourceModelCandidates})),
+  {aggregate:'models',table:'main'},
+  ...[undefined,'makes','colors','census','detail'].map(aggregate=>({aggregate})),
+  {aggregate:'models',sourceSelection:{}},{aggregate:'models',sourcePhase:'k'},
+  {aggregate:'count',countIdentity:true},{aggregate:'count',countIdentity:false},
+  {aggregate:'models',id:'fixture'},
+ ];
+ for(const patch of invalid)assert.throws(()=>ajesQuery({sourceModelCandidates:true,...patch}),/ajes_invalid_query/,JSON.stringify(patch));
+ const params={market:'japan',make:'TOYOTA',powerTo:'160'};
+ const ordinary=ajesCatalogQuery(params),attempted=ajesCatalogQuery({...params,sourceModelCandidates:true,aggregate:'models',countIdentity:true});
+ assert.deepEqual(attempted,ordinary,'a public URL cannot request the private directory or its COUNT scope');
+ assert.equal('sourceModelCandidates' in attempted,false);
+ assert.equal(ajesQuery(attempted).sql,ajesQuery(ordinary).sql);
+});
+
+test('the internal names predicate contains every ordinary heavy-policy candidate while final source policy remains unchanged',()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  db.exec('create table names(id integer,marka_name text,model_name text)');
+  const insert=db.prepare('insert into names values(?,?,?)');let id=0;
+  const makes=[...new Set(heavyVehicleFamilies.map(group=>group.make)),'MAZDA','NISSAN','FORD','UNKNOWN'];
+  const models=[...new Set(heavyVehicleFamilies.flatMap(group=>[...group.models])),'AQUA','STEP WGN','HIACE','TITAN','CARRY'];
+  for(const make of makes)for(const model of models)for(const suffix of ['',' X','-X','/X','X','_X'])insert.run(id++,make,model+suffix);
+  insert.run(id++,null,'ELF');insert.run(id++,'ISUZU',null);insert.run(id++,'ISUZU','elf x');
+  const selected=(predicate:string)=>new Set(db.prepare('select id from names where '+predicate).all().map(row=>Number(row.id)));
+  const ordinary=selected(japanHeavyVehicleSqlExclusion()),internal=selected(japanSourceHeavyCandidateSql());
+  assert.ok(ordinary.size>0);assert.ok(internal.size>ordinary.size,'suffixed heavy-family names remain extra metadata candidates');
+  for(const row of ordinary)assert.ok(internal.has(row),'no ordinary source name may be dropped by the planning directory');
+  for(const aggregate of [undefined,'models','makes','count'] as const){
+   const publicSql=ajesQuery({table:'stats',aggregate}).sql;
+   assert.ok(publicSql.includes(japanHeavyVehicleSqlExclusion()));assert.ok(!publicSql.includes(japanSourceHeavyCandidateSql()));
+  }
+ }finally{db.close();}
+});
+
+test('the actual client reads private first-page names and verifies empty names with the same COUNT scope',async t=>{
+ const where=(sql:string)=>sql.split(' where ')[1].split(/ group by | order by | limit /)[0];
+ const row=(index:number)=>({MARKA_NAME:'TOYOTA',MODEL_NAME:'MODEL '+index,TAG2:'1'});
+ for(const mode of ['short','full','empty'] as const)await t.test(mode,async()=>{
+  const input={table:'stats' as const,sourceModelCandidates:true as const,aggregate:'models' as const,make:'TOYOTA',yearFrom:2015,yearTo:2024};
+  const first=ajesQuery({...input,page:1}).sql,second=ajesQuery({...input,page:2}).sql;
+  const confirmation=ajesQuery({...input,aggregate:'count'}).sql,requests:string[]=[],saved:Array<{sql:string;value:any}>=[];
+  const client=createAjesClient({password:()=> 'fixture',assertEnabled:async()=>{},reserve:async()=>{},
+   endpoint:()=> 'http://192.0.2.123/api/',saveQuery:async(sql,value)=>{saved.push({sql,value});},
+   fetcher:async url=>{
+    const sql=new URL(String(url)).searchParams.get('sql')!;requests.push(sql);
+    if(sql===first)return Response.json(mode==='empty'?[]:Array.from({length:mode==='full'?500:1},(_,i)=>row(i)));
+    if(sql===second&&mode==='full')return Response.json([row(500)]);
+    if(sql===confirmation&&mode==='empty')return Response.json([{total:0}]);
+    throw Error('unexpected fixture query');
+   }});
+  const directory=await readAjesModelDirectory(client,input,'203.0.113.1');
+  assert.equal(directory.stale,false);assert.equal(directory.models.length,mode==='empty'?0:mode==='full'?501:1);
+  assert.ok(Number.isFinite(Date.parse(directory.observedAt)));
+  assert.deepEqual(requests,mode==='empty'?[first,confirmation]:mode==='full'?[first,second]:[first]);
+  assert.equal(where(first),where(confirmation));
+  assert.ok(first.includes(japanSourceHeavyCandidateSql()));assert.ok(confirmation.includes(japanSourceHeavyCandidateSql()));
+  assert.notEqual(where(confirmation),where(ajesQuery({...input,aggregate:'count',sourceModelCandidates:undefined}).sql));
+  await new Promise(resolve=>setImmediate(resolve));
+  if(mode==='empty'){
+   const verified=saved.find(value=>value.sql===ajesSourceCacheSql(first))?.value;
+   assert.equal(verified?.emptyPageEvidence?.countTotal,0);
+   assert.equal(verified?.emptyPageEvidence?.countQueryHash,createHash('sha256').update(ajesSourceCacheSql(confirmation)).digest('hex'));
+   assert.equal(verified?.emptyPageEvidence?.sourceQueryHash,createHash('sha256').update(ajesSourceCacheSql(first)).digest('hex'));
+  }else assert.equal(requests.some(sql=>sql.startsWith('select count(')),false,'nonempty names compile the confirmation safely without making an unnecessary COUNT request');
+ });
 });
 
 test('every displayed auction grade can be queried without relaxing SQL input validation',()=>{
