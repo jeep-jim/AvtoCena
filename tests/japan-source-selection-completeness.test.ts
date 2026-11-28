@@ -7,7 +7,7 @@ import {ajesResultFilter} from '../apps/web/lib/catalog/ajes-result-filter';
 import {readPowerOrderedAjesPage,ajesPowerEvidenceEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
 import {safePublicPricing} from '../apps/web/lib/catalog/safe-public-pricing';
 import {japanLocalPowerHp,japanSupplierPower,japanUnknownPower} from '../apps/web/lib/catalog/japan-source-power';
-import {buildJapanPowerCandidatePlan,resolveJapanSourceSelection} from '../apps/web/lib/catalog/japan-source-selection';
+import {buildJapanPowerCandidatePlan,resolveJapanSourceSelection,resolveJapanLocalSourceSelection} from '../apps/web/lib/catalog/japan-source-selection';
 import {buildJapanBodyCandidatePlan} from '../apps/web/lib/catalog/japan-body-selection';
 import {checksum,modelKey,type CalculationFact,type CalculationIndex} from '../apps/web/lib/encyclopedia/calculation-index';
 import type {CatalogEditorialIndex} from '../apps/web/lib/catalog/editorial';
@@ -19,10 +19,11 @@ const raw=(id:string,patch:Record<string,unknown>={})=>({ID:id,YEAR:2023,AUCTION
  ENG_V:2000,GRADE:'2.0 G',KUZOV:'',PRIV:'FF',KPP:'AT',BODY_TYPE:'',IMAGES:'',...patch});
 type WireRow=ReturnType<typeof raw>;
 type Bounds=Pick<AjesQuery,'powerFrom'|'powerTo'>;
-function knowledge(powerHp:number):CalculationIndex {
+function knowledge(powerHp:number,bodyType?:string):CalculationIndex {
  const fact:CalculationFact={make:'Audi',model:'A4',modelId:'Audi/A4',variantId:'A4-2.0-g',revision:'r1',year:2023,trims:['20g'],
   constraints:{engineCc:2000,fuel:'petrol',powerHp},values:{engineCc:2000,fuel:'petrol',powerHp},
   sources:{powerHp:{kind:'manufacturer',url:'https://example.com/offline-completeness-fixture'}}};
+ if(bodyType){fact.values.bodyType=bodyType;fact.sources.bodyType=fact.sources.powerHp;}
  const models={[modelKey(fact.make,fact.model)]:[fact]};
  return {version:1,digest:checksum(models),manifestDigest:'offline-completeness',createdAt:observedAt,models};
 }
@@ -37,7 +38,7 @@ function editorialFor(id:string,specifications:Record<string,unknown>,entryId='a
 /** Execute production SQL over a finite table, then use actual admission,
  * public safety and result filtering. Adapt only SQLite's numeric affinity and
  * absent POSIX whitespace class; this is not a supplier compatibility test. */
-function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyEditorial,regexFlags:'i'|'iu'='i'){
+function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyEditorial,regexFlags:''|'i'|'iu'='i'){
  const db=new DatabaseSync(':memory:');
  db.function('regexp',(pattern:any,value:any)=>value==null?null:Number(new RegExp(String(pattern).replaceAll('[[:space:]]','\\s'),regexFlags).test(String(value))));
  db.exec('create table stats(ID text,YEAR integer,AUCTION_TYPE integer,STATUS text,FINISH real,MARKA_NAME text collate nocase,MODEL_NAME text collate nocase,AUCTION_DATE text,PW text,TIME text,FUEL text,ENG_V integer,GRADE text,KUZOV text,PRIV text,KPP text,BODY_TYPE text,IMAGES text)');
@@ -73,6 +74,13 @@ function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyE
    assert(resolved.selection);
    return {table:'stats',...bounds,sourceSelection:resolved.selection,sourcePhase:'k'} as AjesQuery;
   },
+  localQuery(bounds:Bounds,bodyType?:string){
+   const power=buildJapanPowerCandidatePlan({...bounds,index,editorial});
+   const body=bodyType?buildJapanBodyCandidatePlan({selection:bodyType,index,editorial,observedSourceFields:['BODY_TYPE']}):undefined;
+   const resolved=resolveJapanLocalSourceSelection({power,body});
+   assert.equal(resolved.complete,!body||Boolean(index),JSON.stringify(resolved.unresolved));assert(resolved.selection);
+   return {table:'stats',...bounds,sourceSelection:resolved.selection,sourcePhase:'k'} as AjesQuery;
+  },
  };
 }
 
@@ -91,15 +99,15 @@ test('a legacy editorial identity change retains owner power without a direct ho
  assert.equal(ajesResultFilter({market:'japan',powerTo:160}).matches(unrelatedOffer),false,'the broad candidate scope cannot make an unrelated high-PW row visible');
 });
 
-for(const regexFlags of ['i','iu'] as const)test(`normalized supplier IDs retain actual editorial power with exact IN and regexp/${regexFlags}`,t=>{
+for(const regexFlags of ['','i','iu'] as const)test(`normalized supplier IDs retain actual editorial power with one regexp/${regexFlags||'case-sensitive'}`,t=>{
  const spellings=[['manual-direct','manual-direct'],['manual-direct','manual&#45;direct'],
   ['manual-direct',' manual-direct '],['manual-direct','ｍａｎｕａｌ-direct'],
   ['manual-K','manual-K'],['manual-s','manual-ſ']];
  const editorial={revision:'normalized-manual',entries:Object.assign({},...spellings.map(([id])=>
   editorialFor(id,{powerHp:150,powerDataConfidence:'verified'}).entries))};
- const rows=spellings.map(([,value])=>raw(value)),unrelated=raw('unrelated-canonical');
- const source=oracle([...rows,unrelated],null,editorial,regexFlags);t.after(source.close);
- const query=source.powerQuery({powerTo:160}),selected=new Set(source.select(query).map(row=>row.ID));
+ const rows=spellings.map(([,value])=>raw(value)),unrelated=['unrelated-canonical','unrelated-K','unrelated-S','unrelated-s'].map(id=>raw(id));
+ const source=oracle([...rows,...unrelated],null,editorial,regexFlags);t.after(source.close);
+ const query=source.localQuery({powerTo:160}),selected=new Set(source.select(query).map(row=>row.ID));
  for(const [position,row] of rows.entries()){
   const offer=source.admit(row);assert(offer);
   assert.equal(offer.id,'ajes-stats-'+spellings[position][0]);assert.equal(japanLocalPowerHp(offer),150);
@@ -107,7 +115,71 @@ for(const regexFlags of ['i','iu'] as const)test(`normalized supplier IDs retain
   assert(selected.has(row.ID),'retain raw spelling '+JSON.stringify(row.ID));
  }
  assert.equal(source.known(query).length,rows.length);
- assert(!selected.has(unrelated.ID),'the normalization exception must not retain every canonical ID');
+ for(const row of unrelated)assert(!selected.has(row.ID),'a global Kelvin/long-s alias must not retain unrelated canonical K/S IDs');
+ assert.doesNotMatch(ajesQuery(query).sql,/id like/);
+});
+
+for(const regexFlags of ['','i','iu'] as const)test(`local power and SUV tokens retain raw normalization preimages with regexp/${regexFlags||'case-sensitive'}`,t=>{
+ const index=knowledge(150,'suv'),base=index.models['audi:a4'][0];
+ index.models={...index.models,'audi:sk':[{...base,modelId:'Audi/SK',model:'SK'}],
+  'audi:東京':[{...base,modelId:'Audi/東京',model:'東京'}]};index.digest=checksum(index.models);
+ const spellings=['A4',' a4 ','A 4','A-4','Ａ４','A&#52;','A&amp;#52;','A\t4','Ａ\u00a0４','ſK','sK','東京'];
+ const rows=spellings.map((MODEL_NAME,i)=>raw('normalized-'+i,{MARKA_NAME:'AUDI',MODEL_NAME}));
+ const unrelated=raw('unrelated-model',{MARKA_NAME:'AUDI',MODEL_NAME:'K SUV S'});
+ const source=oracle([...rows,unrelated],index,emptyEditorial,regexFlags);t.after(source.close);
+ const query=source.localQuery({powerTo:160},'suv'),selected=new Set(source.select(query).map(row=>row.ID));
+ const filter=ajesResultFilter({market:'japan',powerTo:160,bodyType:'suv'});
+ for(const row of rows){
+  const offer=source.admit(row);assert(offer,JSON.stringify(row.MODEL_NAME));assert.equal(japanLocalPowerHp(offer),150);
+  assert(filter.matches(offer));assert(selected.has(row.ID),'normalization preimage '+JSON.stringify(row.MODEL_NAME));
+ }
+ assert(!selected.has(unrelated.ID),'ordinary unrelated K/S model names do not enter an anomaly branch');
+ assert.doesNotMatch(ajesQuery(query).sql,/model_name like '%/);
+});
+
+for(const regexFlags of ['','i','iu'] as const)test(`local owner candidates preserve every Stepwgn prefix with regexp/${regexFlags||'case-sensitive'}`,t=>{
+ const names=['STEP WGN','STEPWAGN','STEPWGON','STEPWAGON SPADA','Stepwgn','ステップワゴン','СТЕП ВАГОН','ＳＴＥＰＷＧＮ','STEP&#87;GN'];
+ const rows=names.map((MODEL_NAME,i)=>raw('owner-'+i,{MARKA_NAME:'HONDA',MODEL_NAME}));
+ const unrelated=raw('unrelated-owner',{MARKA_NAME:'HONDA',MODEL_NAME:'SKYLINE'});
+ const source=oracle([...rows,unrelated],null,emptyEditorial,regexFlags);t.after(source.close);
+ const query=source.localQuery({powerTo:160}),selected=new Set(source.select(query).map(row=>row.ID));
+ for(const row of rows){const offer=source.admit(row);assert(offer);assert.equal(japanLocalPowerHp(offer),150);assert(selected.has(row.ID));}
+ assert(!selected.has(unrelated.ID));
+});
+
+test('local cohort factoring preserves annual years and tries exact separators before subsequences',t=>{
+ const index=knowledge(150,'suv'),base=index.models['audi:a4'][0];
+ index.models={...index.models,'toyota:cr':[{...base,make:'Toyota',model:'CR',year:2021}]};index.digest=checksum(index.models);
+ const rows=[raw('a4-right',{MARKA_NAME:'AUDI',MODEL_NAME:'A 4'}),raw('a4-wrong-year',{MARKA_NAME:'AUDI',MODEL_NAME:'A4',YEAR:2021}),
+  raw('cr-right',{MODEL_NAME:'C-R',YEAR:2021}),raw('cr-wrong-year',{MODEL_NAME:'CR'}),raw('not-cr',{MODEL_NAME:'CROWN',YEAR:2021})];
+ const source=oracle(rows,index);t.after(source.close);
+ const query=source.localQuery({powerTo:160},'suv');
+ assert.deepEqual(source.select(query).map(row=>row.ID).sort(),['a4-right','cr-right']);
+ assert.doesNotMatch(ajesQuery(query).sql,/\.\*/,'small sets use exact separators, so CR does not select CROWN');
+});
+
+test('local body and power planning keeps legacy editorial identity changes without direct power/body edits',t=>{
+ const row=raw('owner-from-manual',{MODEL_NAME:'ORIGINAL',BODY_TYPE:'SUV'});
+ const editorial=editorialFor(row.ID,{make:'HONDA',model:'STEPWGN'},'legacy-value-id');
+ const source=oracle([row,raw('unrelated-K-S',{MODEL_NAME:'OTHER',BODY_TYPE:'SUV'})],null,editorial);t.after(source.close);
+ const query=source.localQuery({powerTo:160},'suv'),offer=source.admit(row);assert(offer);
+ assert.equal(japanLocalPowerHp(offer),150);assert.equal(offer.bodyType,'suv');
+ assert.deepEqual(source.select(query).map(value=>value.ID),[row.ID]);
+});
+
+test('a manual body outside annual body cohorts remains in K after canonical power/body intersection',t=>{
+ const index=knowledge(150,'sedan'),base=index.models['audi:a4'][0];
+ // A4 obtains its power from annual evidence; its body is only an editorial
+ // correction, while an unrelated annual model owns the SUV body cohort.
+ index.models={'audi:a4':[{...base,values:{...base.values,bodyType:'sedan'}}],
+  'toyota:bodydonor':[{...base,make:'Toyota',model:'BODYDONOR',values:{...base.values,bodyType:'suv'}}]};index.digest=checksum(index.models);
+ const row=raw('manual-body',{MARKA_NAME:'AUDI',MODEL_NAME:'A4'}),editorial=editorialFor(row.ID,{bodyType:'suv'});
+ const source=oracle([row,raw('unrelated-K-S',{MARKA_NAME:'AUDI',MODEL_NAME:'A4'})],index,editorial);t.after(source.close);
+ const power=buildJapanPowerCandidatePlan({powerTo:160,index,editorial}),body=buildJapanBodyCandidatePlan({selection:'suv',index,editorial,observedSourceFields:[]});
+ const selected=resolveJapanLocalSourceSelection({power:{...power,ids:[]},body});assert(selected.selection);assert.equal(selected.complete,false);
+ const query:AjesQuery={table:'stats',powerTo:160,sourceSelection:selected.selection,sourcePhase:'k'};
+ const offer=source.admit(row);assert(offer);assert.equal(japanLocalPowerHp(offer),150);assert.equal(offer.bodyType,'suv');
+ assert.deepEqual(source.select(query).map(value=>value.ID),[row.ID],'body IDs are a K obligation independently of power IDs or intersected annual tokens');
 });
 
 test('trimmed directory names cannot discard a matching normalized make or model',t=>{

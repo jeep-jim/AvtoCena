@@ -1,6 +1,6 @@
 import type {CalculationIndex} from '../encyclopedia/calculation-index';
 import {pickupSourceCandidateSql} from './pickup-body';
-import {japanSourceHeavyCandidateSql,japanSourceSelectionSql} from './japan-source-selection-sql';
+import {japanSourceHeavyCandidateSql,japanSourceSelectionSql,JapanSourceSelectionTooLarge} from './japan-source-selection-sql';
 import type {AjesSourceSelection} from './japan-source-selection';
 import {japanDriveSql} from './japan-drive';
 import {auctionSaleRange} from "./auction-sale-period";
@@ -162,7 +162,7 @@ export function ajesQuery(input: unknown,driveIndex:CalculationIndex|null=null) 
       +' order by auction_date desc, mileage desc, finish desc, year desc, id asc limit 47999952,48';
     const budget=Math.max(0,6000-new URLSearchParams({sql:reserve}).toString().length);
     try{where.push(japanSourceSelectionSql(q.sourceSelection,q.sourcePhase,budget));}
-    catch{throw new AjesInputError();}
+    catch(error){if(error instanceof JapanSourceSelectionTooLarge)throw error;throw new AjesInputError();}
   }else if(q.sourcePhase!==undefined)throw new AjesInputError();
   if(q.aggregate!==undefined&&!['count','models','makes','colors','census'].includes(q.aggregate))throw new AjesInputError();
   if(q.censusFields!==undefined&&q.aggregate!=='census')throw new AjesInputError();

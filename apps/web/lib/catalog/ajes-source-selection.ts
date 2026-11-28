@@ -8,10 +8,11 @@ import {assertCollectionEnabled} from './collection-controls';
 import {ajesClient} from './ajes-runtime';
 import {AjesUnavailable,readAjesModelDirectory} from './ajes-client';
 import {publicAjesReadReceipt} from './ajes-read-receipt';
-import {ajesQuery,type AjesQuery} from './ajes-query';
+import {ajesQuery,AjesInputError,type AjesQuery} from './ajes-query';
 import type {AjesPublicEvidenceSnapshot} from './ajes-public';
 import {buildJapanBodyCandidatePlan} from './japan-body-selection';
-import {buildJapanPowerCandidatePlan,resolveJapanSourceSelection} from './japan-source-selection';
+import {buildJapanPowerCandidatePlan,resolveJapanSourceSelection,resolveJapanLocalSourceSelection} from './japan-source-selection';
+import {JapanSourceSelectionTooLarge} from './japan-source-selection-sql';
 
 export const AJES_COMPLETED_MODEL_DIRECTORY_POLICY='japan-completed-model-directory-v1';
 const completedDirectoryBytes=256*1024,completedDirectorySlots=16;
@@ -115,9 +116,10 @@ const recoverable=(error:unknown)=>error instanceof AjesUnavailable
  * admission still decides each car's membership. A directory refusal keeps the
  * previous broad query available, with explicit incompleteness; it never proves
  * that the known phase is empty or authorizes a source-wide vehicle walk. */
-export async function readAjesSourceSelection(query:AjesQuery,params:Record<string,unknown>,snapshot:AjesPublicEvidenceSnapshot):Promise<{
+type SourceSelectionResult={
  query:AjesQuery;selectionIncomplete:boolean;sourceScopeComplete:boolean;diagnostic?:AjesSourceSelectionDiagnostic;
-}>{
+};
+export async function readAjesDirectorySourceSelection(query:AjesQuery,params:Record<string,unknown>,snapshot:AjesPublicEvidenceSnapshot):Promise<SourceSelectionResult>{
  const body=String(params.bodyType||params.body||'');
  const power=query.powerFrom!==undefined||query.powerTo!==undefined;
  if(!body&&!power)return {query,selectionIncomplete:false,sourceScopeComplete:true};
@@ -204,5 +206,47 @@ export async function readAjesSourceSelection(query:AjesQuery,params:Record<stri
  const plan=resolveJapanSourceSelection({power:powerPlan,body:bodyPlan,sourceModels:directory.models,directoryComplete:true});
  if(!plan.selection)return finish({query,selectionIncomplete:true,sourceScopeComplete:false,
   diagnostic:{...diagnostic,reason:'plan_unresolved' as const}});
- return finish({query:{...query,sourceSelection:plan.selection},selectionIncomplete:directory.stale,sourceScopeComplete:plan.complete&&!directory.stale,diagnostic});
+ const selected={...query,sourceSelection:plan.selection};
+ try{
+  // The legacy directory compiler also has a broad final mode. An oversized
+  // local plan may use a shorter observed-name plan, never a scoped TRUE that
+  // erases K or the body selection. Check the actual LIST reserve, not U's
+  // deliberately broad power predicate or a larger standalone SQL budget.
+  const compiled=ajesQuery({...selected,...(power?{sourcePhase:'k' as const}:{})},snapshot.calculationIndex);
+  if(compiled.sql.includes('(1=1)'))return finish({query,selectionIncomplete:true,sourceScopeComplete:false,
+   diagnostic:{...diagnostic,reason:'plan_unresolved' as const}});
+ }catch(error){
+  if(!(error instanceof AjesInputError)&&!(error instanceof JapanSourceSelectionTooLarge))throw error;
+  return finish({query,selectionIncomplete:true,sourceScopeComplete:false,
+   diagnostic:{...diagnostic,reason:'plan_unresolved' as const}});
+ }
+ return finish({query:selected,selectionIncomplete:directory.stale,sourceScopeComplete:plan.complete&&!directory.stale,diagnostic});
+}
+
+/** Local normalized candidates are the primary path for power and body.
+ * Only a fully validated descriptor that cannot fit the fixed URI reserve may
+ * consult the completed-directory fallback. Ordinary cold requests need no
+ * names/cache read, and local planning never fabricates directory evidence. */
+export async function readAjesSourceSelection(query:AjesQuery,params:Record<string,unknown>,snapshot:AjesPublicEvidenceSnapshot):Promise<SourceSelectionResult>{
+ // Check every original query field before metadata work. Candidate size can
+ // fail before later compiler checks such as sort/count/census validation;
+ // that failure must not hide invalid input behind a directory fallback.
+ ajesQuery(query,snapshot.calculationIndex);
+ const body=String(params.bodyType||params.body||'');
+ const power=query.powerFrom!==undefined||query.powerTo!==undefined;
+ if(!body&&!power)return {query,selectionIncomplete:false,sourceScopeComplete:true};
+ const observedSourceFields=body?await ajesClient.readSavedSourceFields(query):undefined;
+ const powerPlan=power?buildJapanPowerCandidatePlan({powerFrom:query.powerFrom,powerTo:query.powerTo,
+  index:snapshot.calculationIndex,editorial:snapshot.editorial}):undefined;
+ const bodyPlan=body?buildJapanBodyCandidatePlan({selection:body,index:snapshot.calculationIndex,
+  editorial:snapshot.editorial,observedSourceFields}):undefined;
+ const plan=resolveJapanLocalSourceSelection({power:powerPlan,body:bodyPlan});
+ if(!plan.selection)return {query,selectionIncomplete:true,sourceScopeComplete:false};
+ const selected={...query,sourceSelection:plan.selection};
+ try{ajesQuery({...selected,...(power?{sourcePhase:'k' as const}:{})},snapshot.calculationIndex);}
+ catch(error){
+  if(!(error instanceof JapanSourceSelectionTooLarge))throw error;
+  return readAjesDirectorySourceSelection(query,params,snapshot);
+ }
+ return {query:selected,selectionIncomplete:false,sourceScopeComplete:plan.complete};
 }

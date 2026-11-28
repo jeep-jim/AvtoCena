@@ -5,6 +5,9 @@ import {createRequire} from 'node:module';
 import {createHash,randomUUID} from 'node:crypto';
 import {ajesQuery} from '../apps/web/lib/catalog/ajes-query';
 import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
+import {buildJapanPowerCandidatePlan,resolveJapanLocalSourceSelection} from '../apps/web/lib/catalog/japan-source-selection';
+import {buildJapanBodyCandidatePlan} from '../apps/web/lib/catalog/japan-body-selection';
+import {JapanSourceSelectionTooLarge} from '../apps/web/lib/catalog/japan-source-selection-sql';
 const require=createRequire(import.meta.url);
 const now=Date.parse('2026-11-28T12:00:00Z');
 const fact={modelId:'test',variantId:'one',revision:'one',year:2021,trims:['test'],constraints:{},
@@ -68,23 +71,24 @@ async function fixture(storage=directoryStorage()){
   }}]});
  const mod={exports:{} as any};new Function('require','module','exports',compiled.outputFiles[0].text)(require,mod,mod.exports);
  delete (globalThis as any).__selectionClient;delete (globalThis as any).__selectionStorage;delete (globalThis as any).__selectionState;
- return {state,read:mod.exports.readAjesSourceSelection,api:mod.exports,storage};
+ return {state,read:mod.exports.readAjesSourceSelection,readDirectory:mod.exports.readAjesDirectorySourceSelection,api:mod.exports,storage};
 }
 
-test('source selection resolves every permitted directory page before narrowing known-power candidates',async t=>{
+test('source selection uses canonical annual cohorts without enumerating any supplier names',async t=>{
  t.mock.method(Date,'now',()=>now);
- const {state,read}=await fixture();
+ const {state,read,storage}=await fixture();
  state.models=[...Array.from({length:500},(_,i)=>({make:'TOYOTA',model:'OTHER '+i,total:1})),{make:'TOYOTA',model:'T E S T',total:100}];
  const query={table:'stats',powerTo:160,sort:'totalRubDesc',page:1,pageSize:24};
  const result=await read(query,{powerTo:'160'},snapshot);
  assert.equal(result.selectionIncomplete,false);assert.equal(result.sourceScopeComplete,true);
- assert.deepEqual(state.calls.map(q=>q.page),[1,2]);assert.equal(state.savedReads,0);
- assert.ok(state.calls.every(q=>q.powerTo===undefined&&q.sort===undefined));
+ assert.deepEqual(state.calls,[]);assert.equal(state.savedReads,0);
+ assert.deepEqual(storage.reads,[]);assert.deepEqual(storage.writes,[]);assert.equal(result.diagnostic,undefined);
+ assert.deepEqual(result.query.sourceSelection.power.modelTokens,[{token:'test',years:[2021]}]);
  const sql=ajesQuery({...result.query,sourcePhase:'k'}).sql;
- assert.match(sql,/marka_name like '%TOYOTA%' and model_name like '%T E S T%' and year=2021/);assert.match(sql,/pw<=160/);assert.match(sql,/order by finish desc/);
+ assert.match(sql,/model_name regexp/);assert.match(sql,/year=2021/);assert.match(sql,/pw<=160/);assert.match(sql,/order by finish desc/);
  assert.equal(query.powerTo,160);assert.equal('sourceSelection' in query,false,'cached source query is never mutated');
  const again=await read(query,{powerTo:'160'},snapshot);
- assert.deepEqual(again.query,result.query);assert.equal(state.calls.length,2,'complete fresh names are reused without LIST reads');
+ assert.deepEqual(again.query,result.query);assert.equal(state.calls.length,0,'the same immutable evidence produces the same candidate namespace');
 });
 
 test('a body selection without observed source schema retains verified candidates and reports incomplete scope',async t=>{
@@ -94,54 +98,127 @@ test('a body selection without observed source schema retains verified candidate
  assert.equal(result.selectionIncomplete,false);assert.equal(result.sourceScopeComplete,false);
  assert.ok(result.query.sourceSelection.body);assert.equal(state.savedReads,1);
  const sql=ajesQuery({...result.query,sourcePhase:'k'}).sql;
- assert.match(sql,/marka_name like '%TOYOTA%' and model_name like '%T E S T%' and year=2021/);assert.doesNotMatch(sql,/body_type/);
+ assert.deepEqual(result.query.sourceSelection.body.modelTokens,[{token:'test',years:[2021]}]);assert.match(sql,/year=2021/);assert.doesNotMatch(sql,/body_type/);
 });
 
 test('an already observed body field opens the nonempty source body branch without a schema fetch',async t=>{
  t.mock.method(Date,'now',()=>now);
  const {state,read}=await fixture();state.sourceFields=['BODY_TYPE','PW'];
  const result=await read({table:'stats',page:1,pageSize:24},{bodyType:'suv'},snapshot);
- assert.equal(result.sourceScopeComplete,true);assert.equal(state.calls.length,1);assert.equal(state.savedReads,1);
+ assert.equal(result.sourceScopeComplete,true);assert.equal(state.calls.length,0);assert.equal(state.savedReads,1);
  assert.match(ajesQuery(result.query).sql,/body_type is not null/);
 });
 
-test('directory reuse expires from its source observation, not from the selection request',async t=>{
+test('each selection binds the supplied immutable evidence instead of a cached names observation',async t=>{
  let clock=now;t.mock.method(Date,'now',()=>clock);
  const {state,read}=await fixture();state.observedAt=new Date(now-29*60000).toISOString();
  const query={table:'stats',powerTo:160,page:1,pageSize:24};
- await read(query,{powerTo:'160'},snapshot);clock=now+60001;
- state.observedAt=new Date(clock).toISOString();await read(query,{powerTo:'160'},snapshot);
- assert.equal(state.calls.length,2,'the source directory must refresh after its original thirty-minute expiry');
+ const before=await read(query,{powerTo:'160'},snapshot);clock=now+60001;
+ const changed={...snapshot,calculationIndex:{...snapshot.calculationIndex,digest:'c'.repeat(64),
+  models:{'toyota:test':[{...fact,values:{...fact.values,powerHp:180}}]}}};
+ const after=await read(query,{powerTo:'160'},changed);
+ assert.notDeepEqual(after.query.sourceSelection,before.query.sourceSelection);
+ assert.deepEqual(after.query.sourceSelection.power.modelTokens,[]);assert.equal(state.calls.length,0);
 });
 
-test('retained partial names keep the established query and cannot certify a narrowed known-power sequence',async t=>{
+test('partial names cannot narrow a locally derived complete candidate sequence',async t=>{
  t.mock.method(Date,'now',()=>now);
  const {state,read}=await fixture();state.stale=true;
  const query={table:'stats',powerTo:160,page:1,pageSize:24};
  const result=await read(query,{powerTo:'160'},snapshot);
- assert.equal(result.query,query);assert.equal(result.selectionIncomplete,true);assert.equal(result.sourceScopeComplete,false);
- assert.equal(state.calls.length,1);assert.equal(state.savedReads,0);
+ assert.equal(result.selectionIncomplete,false);assert.equal(result.sourceScopeComplete,true);
+ assert.deepEqual(result.query.sourceSelection.power.modelTokens,[{token:'test',years:[2021]}]);
+ assert.equal(state.calls.length,0);assert.equal(state.savedReads,0);
 });
 
-test('a complete retained directory preserves the issued selection through a later partial refresh without extending freshness',async t=>{
+test('directory age and refusal cannot change candidate identity or manufacture card freshness',async t=>{
  let clock=now;t.mock.method(Date,'now',()=>clock);
  const {state,read}=await fixture();
  const query={table:'stats',powerTo:160,page:1,pageSize:24};
  const fresh=await read(query,{powerTo:'160'},snapshot);
- clock+=31*60000;state.stale=true;state.models=[];
+ clock+=31*60000;state.stale=true;state.models=[];state.failure=Error('detail_cache_queue_timeout');
  const retained=await read(query,{powerTo:'160'},snapshot);
  assert.deepEqual(retained.query,fresh.query,'a metadata outage cannot silently change the K/U cursor selection');
- assert.equal(retained.selectionIncomplete,true);assert.equal(retained.sourceScopeComplete,false);
+ assert.equal(retained.selectionIncomplete,false);assert.equal(retained.sourceScopeComplete,true);
  clock=now+7*86400000;
  const expired=await read(query,{powerTo:'160'},snapshot);
- assert.equal(expired.query,query,'seven-day metadata cannot be resurrected or given a new observation date');
- assert.equal(expired.selectionIncomplete,true);
+ assert.deepEqual(expired.query,fresh.query);assert.equal(state.calls.length,0);
+ assert.equal('observedAt' in expired,false,'a local candidate definition is not a source observation');
+});
+
+test('an unrepresentable complete ID set stays an explicitly incomplete ordinary query',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const {state,read}=await fixture(),query={table:'stats',powerTo:160,page:1,pageSize:24};
+ const entries=Object.fromEntries(Array.from({length:500},(_,i)=>{const id='manual-'+String(i).padStart(4,'0')+'-'.repeat(50);
+  return ['ajes-stats-'+id,{market:'japan',sourceId:'ajes_japan_feed',sourceOfferId:id,status:'visible',specifications:{powerHp:150}}];}));
+ const result=await read(query,{powerTo:160},{...snapshot,editorial:{revision:'large',entries}});
+ assert.equal(result.query,query);assert.equal(result.selectionIncomplete,true);assert.equal(result.sourceScopeComplete,false);
+ assert.equal(state.calls.length,1,'only a genuine size refusal can consult the names fallback');
+ assert.equal(state.calls[0].aggregate,'models');assert.equal(result.diagnostic.reason,'plan_unresolved','legacy TRUE cannot authorize a scoped traversal');
 });
 
 test('unfiltered Japan leaves source requests and metadata work unchanged',async()=>{
  const {state,read}=await fixture();const query={table:'stats',page:1,pageSize:24};
  const result=await read(query,{},snapshot);
  assert.equal(result.query,query);assert.equal(state.calls.length,0);assert.equal(state.savedReads,0);
+});
+
+test('only a validated local size refusal uses the completed-directory fallback and its exact restart cache',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const alphabet='abcdefghijklmnopqrstuvwxyz0123456789',models:Record<string,any[]>={...snapshot.calculationIndex.models};let number=0;
+ for(const a of alphabet)for(const b of alphabet){
+  const seed=(a.charCodeAt(0)*911+b.charCodeAt(0)*719)>>>0;
+  if((Math.imul(seed^seed>>>4,2654435761)>>>0)%3)models['toyota:'+a+b+'cohort'+number++]=[fact];
+ }
+ const crowded={...snapshot,calculationIndex:{...snapshot.calculationIndex,models,digest:'c'.repeat(64)}};
+ const query={table:'stats' as const,powerTo:160,page:1,pageSize:24},params={powerTo:160,bodyType:'suv'};
+ const power=buildJapanPowerCandidatePlan({powerTo:160,index:crowded.calculationIndex as any,editorial:crowded.editorial});
+ const body=buildJapanBodyCandidatePlan({selection:'suv',index:crowded.calculationIndex as any,editorial:crowded.editorial,observedSourceFields:['BODY_TYPE']});
+ const local=resolveJapanLocalSourceSelection({power,body});assert(local.selection);assert(local.complete);
+ assert.throws(()=>ajesQuery({...query,sourceSelection:local.selection!,sourcePhase:'k'},crowded.calculationIndex as any),JapanSourceSelectionTooLarge,
+  'the real compiler and its actual reserve establish this fallback condition');
+ const storage=directoryStorage(),first=await fixture(storage);first.state.sourceFields=['BODY_TYPE'];
+ const selected=await first.read(query,params,crowded);await settleDirectoryWrites();
+ assert.equal(first.state.calls.length,1);assert.equal(first.state.calls[0].sourceModelCandidates,true);
+ assert.equal(selected.selectionIncomplete,false);assert.equal(selected.sourceScopeComplete,true);
+ assert.equal(selected.diagnostic.reason,'directory_ready');assert.equal(selected.query.sourceSelection.power.modelTokens,undefined);
+ assert.doesNotMatch(ajesQuery({...selected.query,sourcePhase:'k'}).sql,/\(1=1\)/);
+ assert.equal(storage.writes.length,1);const saved=structuredClone([...storage.records.values()][0]);
+ const restarted=await fixture(storage);restarted.state.sourceFields=['BODY_TYPE'];restarted.state.failure=new AjesUnavailable('request_timeout');
+ const reused=await restarted.read(query,params,crowded);await settleDirectoryWrites();
+ assert.deepEqual(reused.query,selected.query);assert.equal(restarted.state.calls.length,0);
+ assert.equal(reused.diagnostic.reason,'completed_cache_fresh');assert.equal(storage.writes.length,1);
+ assert.deepEqual([...storage.records.values()][0],saved,'fallback reuse cannot renew the original observation');
+});
+
+test('invalid or unresolved local input cannot masquerade as a size refusal and launch a directory',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const f=await fixture(),query={table:'stats',powerTo:160,page:1,pageSize:24};
+ const invalid={...snapshot,calculationIndex:{...snapshot.calculationIndex,models:{'toyota:TEST':[fact]}}};
+ const unresolved=await f.read(query,{powerTo:160},invalid);
+ assert.equal(unresolved.query,query);assert.equal(unresolved.selectionIncomplete,true);assert.equal(unresolved.sourceScopeComplete,false);
+ await assert.rejects(f.read({...query,yearFrom:2025,yearTo:2010},{powerTo:160},snapshot),/ajes_invalid_query/);
+ assert.deepEqual(f.state.calls,[]);assert.deepEqual(f.storage.reads,[]);assert.deepEqual(f.storage.writes,[]);
+});
+
+test('invalid late query fields cannot spend metadata work before a genuine oversized candidate plan',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const entries=Object.fromEntries(Array.from({length:500},(_,i)=>{const id='manual-'+String(i).padStart(4,'0')+'-'.repeat(50);
+  return ['ajes-stats-'+id,{market:'japan',sourceId:'ajes_japan_feed',sourceOfferId:id,status:'visible',specifications:{powerHp:150}}];}));
+ const oversized={...snapshot,calculationIndex:null,editorial:{revision:'large-valid-ids',entries}};
+ const query={table:'stats' as const,powerTo:160,page:1,pageSize:24};
+ const power=buildJapanPowerCandidatePlan({powerTo:160,index:null,editorial:oversized.editorial as any});
+ const local=resolveJapanLocalSourceSelection({power});assert(local.selection);
+ assert.throws(()=>ajesQuery({...query,sourceSelection:local.selection!,sourcePhase:'k'}),JapanSourceSelectionTooLarge);
+ for(const patch of [{sort:'INVALID_SORT'},{countIdentity:true},{countIdentity:false},{censusFields:['ID']}])await t.test(JSON.stringify(patch),async()=>{
+  const f=await fixture();let failure:unknown;
+  try{await f.read({...query,...patch},{powerTo:160,bodyType:'suv'},oversized);}catch(error){failure=error;}
+  await settleDirectoryWrites();
+  assert.equal(f.state.calls.length,0,'invalid input must fail before any private MODELS request');
+  assert.deepEqual(f.storage.reads,[],'invalid input must not inspect the durable directory cache');
+  assert.deepEqual(f.storage.writes,[]);assert.equal(f.state.savedReads,0,'validation also precedes saved source-field lookup');
+  assert(failure instanceof Error);assert.match(failure.message,/ajes_invalid_query/);
+ });
 });
 
 test('a complete names observation survives a process restart and preserves the final directory page without an AJ read',async t=>{
@@ -151,7 +228,7 @@ test('a complete names observation survives a process restart and preserves the 
   {make:'TOYOTA',model:'T E S T',total:100}];
  first.state.pageObservedAt={1:new Date(now-10*60000).toISOString(),2:new Date(now-5*60000).toISOString()};
  const query={table:'stats',powerTo:160,sort:'totalRubDesc',page:1,pageSize:24};
- const selected=await first.read(query,{powerTo:'160'},snapshot);
+ const selected=await first.readDirectory(query,{powerTo:'160'},snapshot);
  await settleDirectoryWrites();
  assert.deepEqual(first.state.calls.map(row=>row.page),[1,2]);
  assert.equal(storage.writes.length,1);assert.deepEqual(storage.writes[0].condition,{ifNoneMatch:'*'});
@@ -164,7 +241,7 @@ test('a complete names observation survives a process restart and preserves the 
  assert.equal('sourceModelCandidates' in selected.query,false,'the private metadata flag never enters the vehicle LIST query');
  assert.match(ajesQuery({...selected.query,sourcePhase:'k'}).sql,/model_name like '%T E S T%'/);
  const restarted=await fixture(storage);restarted.state.failure=new AjesUnavailable('request_timeout');
- const restored=await restarted.read(query,{powerTo:'160'},snapshot);
+ const restored=await restarted.readDirectory(query,{powerTo:'160'},snapshot);
  assert.deepEqual(restored.query,selected.query);assert.equal(restored.selectionIncomplete,false);
  assert.equal(restored.sourceScopeComplete,true);assert.equal(restarted.state.calls.length,0);
  assert.equal(restored.diagnostic.reason,'completed_cache_fresh');
@@ -175,18 +252,18 @@ test('a complete names observation survives a process restart and preserves the 
 test('a restarted reader refreshes an aged complete directory and retains its original date only as incomplete recovery',async t=>{
  let clock=now;t.mock.method(Date,'now',()=>clock);
  const storage=directoryStorage(),first=await fixture(storage),query={table:'stats',powerTo:160,page:1,pageSize:24};
- const selected=await first.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+ const selected=await first.readDirectory(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
  const [key,saved]=[...storage.records][0];assert(saved);
  clock+=31*60000;
  const restarted=await fixture(storage);restarted.state.failure=new AjesUnavailable('request_timeout');
- const retained=await restarted.read(query,{powerTo:'160'},snapshot);
+ const retained=await restarted.readDirectory(query,{powerTo:'160'},snapshot);
  assert.equal(restarted.state.calls.length,1,'an aged directory is not a fresh cache hit');
  assert.deepEqual(retained.query,selected.query);assert.equal(retained.selectionIncomplete,true);
  assert.equal(retained.sourceScopeComplete,false);assert.equal(retained.diagnostic.reason,'retained_directory_stale');
  assert.deepEqual(storage.records.get(key),saved);assert.equal(storage.writes.length,1);
  clock=now+7*86400000;
  const expired=await fixture(storage);expired.state.failure=new AjesUnavailable('request_timeout');
- const unavailable=await expired.read(query,{powerTo:'160'},snapshot);
+ const unavailable=await expired.readDirectory(query,{powerTo:'160'},snapshot);
  assert.equal(unavailable.query,query);assert.equal(unavailable.selectionIncomplete,true);
  assert.equal(unavailable.sourceScopeComplete,false);assert.equal(expired.state.calls.length,1);
  assert.deepEqual(storage.records.get(key),saved,'expiry must not invent a later source date');
@@ -201,7 +278,7 @@ test('a stale or partial 500-name page and an interrupted directory cannot becom
   if(mode==='partial')f.state.partial=true;
   if(mode==='interrupted'){f.state.failOnPage=2;f.state.failure=new AjesUnavailable('request_timeout');}
   const query={table:'stats',powerTo:160,page:1,pageSize:24};
-  const result=await f.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+  const result=await f.readDirectory(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
   assert.equal(result.query,query,mode);assert.equal(result.selectionIncomplete,true,mode);
   assert.equal(result.sourceScopeComplete,false,mode);assert.equal(storage.records.size,0,mode);
   assert.equal(storage.writes.length,0,mode);
@@ -212,7 +289,7 @@ test('a stale or partial 500-name page and an interrupted directory cannot becom
 test('an exact multiple of 500 names requires the real empty terminal page before durable completion',async t=>{
  t.mock.method(Date,'now',()=>now);
  const f=await fixture();f.state.models=Array.from({length:500},(_,i)=>({make:'TOYOTA',model:i===499?'T E S T':'OTHER '+i,total:1}));
- const result=await f.read({table:'stats',powerTo:160,page:1,pageSize:24},{powerTo:'160'},snapshot);
+ const result=await f.readDirectory({table:'stats',powerTo:160,page:1,pageSize:24},{powerTo:'160'},snapshot);
  await settleDirectoryWrites();assert.equal(result.selectionIncomplete,false);
  assert.deepEqual(f.state.calls.map(row=>row.page),[1,2]);
  const saved=f.storage.writes[0].value;
@@ -274,7 +351,7 @@ test('completed directory records bind policy, SQL, every original page and the 
 test('a bad durable record is ignored after restart and cannot authorize a narrow selection during an outage',async t=>{
  t.mock.method(Date,'now',()=>now);
  const first=await fixture(),query={table:'stats',powerTo:160,page:1,pageSize:24};
- await first.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+ await first.readDirectory(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
  const [key,entry]=[...first.storage.records][0];assert(entry);
  const mutations:Array<[string,(value:any)=>void]>=[
   ['foreign query',v=>{v.queryHash='f'.repeat(64);}],
@@ -286,7 +363,7 @@ test('a bad durable record is ignored after restart and cannot authorize a narro
  for(const [name,mutate]of mutations)await t.test(name,async()=>{
   const storage=directoryStorage(),value=structuredClone(entry.value);mutate(value);storage.force(key,value);
   const f=await fixture(storage);f.state.failure=new AjesUnavailable('request_timeout');
-  const result=await f.read(query,{powerTo:'160'},snapshot);
+  const result=await f.readDirectory(query,{powerTo:'160'},snapshot);
   assert.equal(result.query,query);assert.equal(result.selectionIncomplete,true);assert.equal(result.sourceScopeComplete,false);
   assert.equal(f.state.calls.length,1);assert.equal(storage.writes.length,0);
   assert.deepEqual(storage.records.get(key)!.value,value);
@@ -297,11 +374,11 @@ test('cache transport failure and a failed conditional write never replace live 
  t.mock.method(Date,'now',()=>now);
  const query={table:'stats',powerTo:160,page:1,pageSize:24},storage=directoryStorage();
  storage.readFailure=true;storage.writeFailure=true;
- const live=await fixture(storage),selected=await live.read(query,{powerTo:'160'},snapshot);
+ const live=await fixture(storage),selected=await live.readDirectory(query,{powerTo:'160'},snapshot);
  await settleDirectoryWrites();assert.equal(selected.selectionIncomplete,false);assert.equal(selected.sourceScopeComplete,true);
  assert.equal(live.state.calls.length,1);assert.equal(storage.writes.length,1);assert.equal(storage.records.size,0);
  const cold=await fixture(storage);cold.state.failure=new AjesUnavailable('request_timeout');
- const unavailable=await cold.read(query,{powerTo:'160'},snapshot);
+ const unavailable=await cold.readDirectory(query,{powerTo:'160'},snapshot);
  assert.equal(unavailable.query,query);assert.equal(unavailable.selectionIncomplete,true);
  assert.equal(unavailable.sourceScopeComplete,false);assert.equal(cold.state.calls.length,1);
  assert.equal(storage.writes.length,1,'a refusal must not persist invented metadata');
@@ -310,12 +387,12 @@ test('cache transport failure and a failed conditional write never replace live 
 test('a racing storage writer is preserved without a retry while the valid source directory remains usable',async t=>{
  let clock=now;t.mock.method(Date,'now',()=>clock);
  const storage=directoryStorage(),query={table:'stats',powerTo:160,page:1,pageSize:24},first=await fixture(storage);
- await first.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+ await first.readDirectory(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
  const [key,entry]=[...storage.records][0];assert(entry);clock+=31*60000;
  const racing={...entry.value,observedAt:new Date(clock).toISOString(),pages:entry.value.pages.map((page:any)=>({...page,observedAt:new Date(clock).toISOString()}))};
  storage.beforeWrite=()=>{storage.beforeWrite=null;storage.force(key,racing);};
  const refreshed=await fixture(storage);refreshed.state.observedAt=new Date(clock).toISOString();
- const result=await refreshed.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+ const result=await refreshed.readDirectory(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
  assert.equal(result.selectionIncomplete,false);assert.equal(result.sourceScopeComplete,true);
  assert.equal(refreshed.state.calls.length,1);assert.equal(storage.writes.length,2,'exactly one refresh write was attempted');
  assert.deepEqual(storage.writes[1].condition,{ifMatch:entry.etag});
@@ -325,9 +402,9 @@ test('a racing storage writer is preserved without a retry while the valid sourc
 test('a fresh durable directory does not bypass the Japan collection switch',async t=>{
  t.mock.method(Date,'now',()=>now);
  const storage=directoryStorage(),query={table:'stats',powerTo:160,page:1,pageSize:24},first=await fixture(storage);
- await first.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+ await first.readDirectory(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
  const restart=await fixture(storage);restart.state.enabled=false;
- await assert.rejects(restart.read(query,{powerTo:'160'},snapshot),/offline collection disabled/);
+ await assert.rejects(restart.readDirectory(query,{powerTo:'160'},snapshot),/offline collection disabled/);
  assert.equal(restart.state.calls.length,0);assert.equal(storage.writes.length,1);
 });
 
@@ -346,16 +423,16 @@ test('an unbound or inconsistent page receipt cannot authorize a selection or po
  for(const [name,transform]of mutations)await t.test(name,async()=>{
   const storage=directoryStorage(),f=await fixture(storage),query={table:'stats',powerTo:160,page:1,pageSize:24};
   f.state.receiptTransform=transform;
-  const live=await f.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+  const live=await f.readDirectory(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
   assert.equal(live.query,query,'unverified source membership cannot authorize a narrowed selection');
   assert.equal(live.selectionIncomplete,true);assert.equal(live.sourceScopeComplete,false);
   assert.equal(storage.writes.length,0);assert.equal(storage.records.size,0);
   f.state.failure=new AjesUnavailable('request_timeout');
-  const sameProcess=await f.read(query,{powerTo:'160'},snapshot);
+  const sameProcess=await f.readDirectory(query,{powerTo:'160'},snapshot);
   assert.equal(sameProcess.query,query);assert.equal(sameProcess.selectionIncomplete,true);
   assert.equal(sameProcess.sourceScopeComplete,false);assert.equal(f.state.calls.length,2,'the invalid receipt populated neither fresh nor retained memory');
   const restarted=await fixture(storage);restarted.state.failure=new AjesUnavailable('request_timeout');
-  const failed=await restarted.read(query,{powerTo:'160'},snapshot);
+  const failed=await restarted.readDirectory(query,{powerTo:'160'},snapshot);
   assert.equal(failed.query,query);assert.equal(failed.selectionIncomplete,true);
   assert.equal(failed.sourceScopeComplete,false);assert.equal(restarted.state.calls.length,1);
  });
@@ -364,11 +441,11 @@ test('an unbound or inconsistent page receipt cannot authorize a selection or po
 test('disabling the collection during a pending durable read rejects the fresh cached selection',async t=>{
  t.mock.method(Date,'now',()=>now);
  const storage=directoryStorage(),query={table:'stats',powerTo:160,page:1,pageSize:24},first=await fixture(storage);
- await first.read(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
+ await first.readDirectory(query,{powerTo:'160'},snapshot);await settleDirectoryWrites();
  let release!:()=>void,started!:()=>void;
  const held=new Promise<void>(resolve=>release=resolve),reading=new Promise<void>(resolve=>started=resolve);
  storage.beforeRead=async()=>{started();await held;};
- const restarted=await fixture(storage),pending=restarted.read(query,{powerTo:'160'},snapshot);
+ const restarted=await fixture(storage),pending=restarted.readDirectory(query,{powerTo:'160'},snapshot);
  try{
   await reading;restarted.state.enabled=false;release();
   await assert.rejects(pending,/offline collection disabled/);
@@ -383,12 +460,12 @@ test('disabling the collection before an in-flight fresh directory completes can
  let release!:()=>void,started!:()=>void;
  const held=new Promise<void>(resolve=>release=resolve),reading=new Promise<void>(resolve=>started=resolve);
  f.state.beforeReturn=async()=>{started();await held;};
- const pending=f.read(query,{powerTo:'160'},snapshot);
+ const pending=f.readDirectory(query,{powerTo:'160'},snapshot);
  try{
   await reading;f.state.enabled=false;release();
   await assert.rejects(pending,/offline collection disabled/);
   assert.ok(f.state.enabledChecks>=2,'a pending source or memory-cache result cannot outlive collection authorization');
-  await assert.rejects(f.read(query,{powerTo:'160'},snapshot),/offline collection disabled/);
+  await assert.rejects(f.readDirectory(query,{powerTo:'160'},snapshot),/offline collection disabled/);
   assert.equal(f.state.calls.length,1);
  }finally{release();await Promise.allSettled([pending]);}
 });

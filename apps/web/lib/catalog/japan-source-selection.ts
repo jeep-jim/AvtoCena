@@ -1,5 +1,5 @@
 import type {CalculationIndex} from '../encyclopedia/calculation-index';
-import {modelKey} from '../encyclopedia/calculation-index';
+import {modelKey,token} from '../encyclopedia/calculation-index';
 import type {CatalogEditorialIndex} from './editorial';
 import {ajesText} from './ajes-query';
 
@@ -17,10 +17,15 @@ export type JapanBodyCandidateScope={
 };
 export type JapanSourceModel={make:string;model:string};
 type ResolvedModel=JapanSourceModel&{years:number[]};
+/** Canonical lookup tokens, not source spellings. The compiler retains their
+ * entire normalization preimage; make is deliberately an overinclusive scope. */
+export type JapanCanonicalModelCohort={token:string;years:number[]};
 export type AjesSourceSelection={
  version:1;
- power?:{from?:number;to?:number;models:ResolvedModel[];ids:string[];ownerModels:JapanSourceModel[]};
- body?:{models:ResolvedModel[];ids:string[];sourceBody?:{field:'BODY_TYPE';labels:string[]};pickupCandidates:boolean};
+ power?:{from?:number;to?:number;models:ResolvedModel[];ids:string[];ownerModels:JapanSourceModel[];
+  modelTokens?:JapanCanonicalModelCohort[];ownerStepwgn?:boolean};
+ body?:{models:ResolvedModel[];ids:string[];sourceBody?:{field:'BODY_TYPE';labels:string[]};pickupCandidates:boolean;
+  modelTokens?:JapanCanonicalModelCohort[]};
 };
 const record=(value:unknown):value is Record<string,unknown>=>Boolean(value)&&typeof value==='object'&&!Array.isArray(value);
 const validId=(value:unknown):value is string=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(value);
@@ -68,6 +73,36 @@ export function buildJapanPowerCandidatePlan(options:{powerFrom?:number;powerTo?
  }
  return {powerFrom,powerTo,models:unique(models,row=>JSON.stringify([row.modelKey,row.year])).sort((a,b)=>a.modelKey.localeCompare(b.modelKey)||a.year-b.year),
   ids:orderedStrings(ids),ownerStepwgn:matches(150),complete:unresolved.length===0,unresolved:orderedStrings(unresolved)};
+}
+
+/** Candidate membership can be complete without enumerating current source
+ * names. Local annual evidence is indexed by modelKey, so preserve every raw
+ * preimage of its model token and let the unchanged admission check the make.
+ * This metadata-free plan is not an observation of current inventory. */
+export function resolveJapanLocalSourceSelection(options:{power?:JapanPowerCandidatePlan;body?:JapanBodyCandidateScope}){
+ const bodyCoverageWarnings=new Set(['body_source_schema_unobserved','body_encyclopedia_unavailable']);
+ const unresolved:string[]=[...(options.power?.unresolved??[]),...(options.body?.unresolved??[])];
+ if(options.power&&!options.power.complete)unresolved.push('power_plan_incomplete');
+ if(options.body&&!options.body.complete&&(!options.body.unresolved.length||options.body.unresolved.some(reason=>!bodyCoverageWarnings.has(reason))))unresolved.push('body_plan_incomplete');
+ const cohorts=(models:JapanSourceModelCohort[]):JapanCanonicalModelCohort[]=>{
+  const groups=new Map<string,Set<number>>();
+  for(const cohort of models){
+   const parts=typeof cohort.modelKey==='string'?cohort.modelKey.split(':'):[];
+   if(parts.length!==2||parts.some(value=>!value||token(value)!==value)||!Number.isInteger(cohort.year)||cohort.year<2008||cohort.year>2100){
+    unresolved.push('model_cohort_invalid');continue;
+   }
+   const years=groups.get(parts[1])||new Set<number>();years.add(cohort.year);groups.set(parts[1],years);
+  }
+  return [...groups].map(([token,years])=>({token,years:[...years].sort((a,b)=>a-b)})).sort((a,b)=>a.token.localeCompare(b.token));
+ };
+ const selection:AjesSourceSelection={version:1};
+ if(options.power)selection.power={from:options.power.powerFrom,to:options.power.powerTo,models:[],ids:options.power.ids,ownerModels:[],
+  modelTokens:cohorts(options.power.models),ownerStepwgn:options.power.ownerStepwgn};
+ if(options.body)selection.body={models:[],modelTokens:cohorts(options.body.models),ids:options.body.ids,
+  ...(options.body.sourceBody?{sourceBody:options.body.sourceBody}:{}),pickupCandidates:options.body.pickupCandidates===true};
+ if(!options.power&&!options.body)unresolved.push('source_selection_empty');
+ return {selection:unresolved.every(reason=>bodyCoverageWarnings.has(reason))?selection:null,
+  complete:unresolved.length===0,unresolved:orderedStrings(unresolved)};
 }
 
 /** Resolve canonical evidence against the complete names directory for this
