@@ -182,12 +182,29 @@ function sourceSelectionObservation(payload){
   return result;
  }catch{return null;}
 }
+const catalogFailureStages=new Set(['query','editorial','calculation_index','query_resolution','source_selection','source_read',
+ 'rate_conversion','admission','pricing','evidence_recheck','pagination','projection','owner_controls','settings']);
+const catalogFailureCodes=new Set(['unclassified','invalid_json','storage_unavailable','storage_timeout','storage_configuration',
+ 'calculation_index_invalid','local_read_failed','controls_invalid','settings_unavailable','rate_unavailable','type_error','range_error','abort','timeout']);
+function catalogFailureObservation(payload){
+ const value=ownData(payload,'catalogFailureDiagnostic');
+ try{
+  const fields=['version','kind','stage','code'],prototype=Object.getPrototypeOf(value),descriptors=Object.getOwnPropertyDescriptors(value);
+  if(prototype!==Object.prototype&&prototype!==null||Reflect.ownKeys(descriptors).length!==fields.length
+   ||fields.some(key=>!Object.hasOwn(descriptors,key)||!Object.hasOwn(descriptors[key],'value')))return null;
+  const result=Object.fromEntries(fields.map(key=>[key,descriptors[key].value]));
+  if(result.version!==1||result.kind!=='japan-catalog-failure-v1'
+   ||!catalogFailureStages.has(result.stage)||!catalogFailureCodes.has(result.code))return null;
+  return result;
+ }catch{return null;}
+}
 export function japanResponseObservation(payload,status){
  const natural=value=>Number.isSafeInteger(value)&&value>=0?value:null;
  const boolean=value=>typeof value==='boolean'?value:null;
  const sourceDate=payload?.observedAt||payload?.generationId;
  const observed=typeof sourceDate==='string'?Date.parse(sourceDate):NaN;
  const selection=sourceSelectionObservation(payload),selectionIncomplete=ownData(payload,'selectionIncomplete'),sourceScopeComplete=ownData(payload,'sourceScopeComplete');
+ const failure=catalogFailureObservation(payload);
  return {status:Number.isInteger(status)&&status>=100&&status<=599?status:null,
   ok:boolean(payload?.ok),shown:Array.isArray(payload?.items)?payload.items.length:null,
   received:natural(payload?.received),observedAt:Number.isFinite(observed)?new Date(observed).toISOString():null,
@@ -195,7 +212,8 @@ export function japanResponseObservation(payload,status){
   scanLimited:boolean(payload?.scanLimited),hasMore:boolean(payload?.hasMore),total:natural(payload?.total),
   ...(typeof selectionIncomplete==='boolean'?{selectionIncomplete}:{}),
   ...(typeof sourceScopeComplete==='boolean'?{sourceScopeComplete}:{}),
-  ...(selection?{sourceSelectionDiagnostic:selection}:{})};
+  ...(selection?{sourceSelectionDiagnostic:selection}:{}),
+  ...(failure?{catalogFailureDiagnostic:failure}:{})};
 }
 
 /** Diagnostics must not copy opaque validators, proxy names, cookies or
@@ -407,7 +425,10 @@ export function japanPageReadEvidence(payload){
  const safeReason=value=>typeof value==='string'&&(reasons.has(value)||/^http_[45]\d\d$/.test(value));
  const topReason=Object.getOwnPropertyDescriptor(payload??{},'reason')?.value;
  const reason=safeReason(topReason)?{reason:topReason}:{};
- const empty={status:'missing',receipts:[],received:0,omitted:0,limited:false,...reason};
+ const limitDescriptor=Object.getOwnPropertyDescriptor(payload??{},'sourceReceiptsLimited');
+ const declaredLimited=limitDescriptor!==undefined
+  &&(!Object.hasOwn(limitDescriptor,'value')||typeof limitDescriptor.value!=='boolean'||limitDescriptor.value);
+ const empty={status:'missing',receipts:[],received:0,omitted:0,limited:declaredLimited,...reason};
  try{
   const raw=Array.isArray(payload?.sourceReceipts)?payload.sourceReceipts:payload?.sourceReceipt!==undefined?[payload.sourceReceipt]:[];
   if(!raw.length)return empty;
@@ -431,7 +452,8 @@ export function japanPageReadEvidence(payload){
    seen.add(row.requestId);receipts.push(row);
   }
   const omitted=raw.length-receipts.length;
-  return {status:omitted?'partial':'recorded',receipts,received:raw.length,omitted,limited:omitted>0,...reason};
+  const limited=omitted>0||declaredLimited;
+  return {status:limited?'partial':'recorded',receipts,received:raw.length,omitted,limited,...reason};
  }catch{return {...empty,status:'omitted',limited:true};}
 }
 

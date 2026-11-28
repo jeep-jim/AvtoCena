@@ -6,6 +6,8 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
 import * as scope from '../scripts/catalog-next/japan-stability-code-scope.mjs';
+import {JAPAN_CATALOG_FAILURE_TEST_FILES, JAPAN_SOURCE_SELECTION_RECOVERY_TEST_FILES}
+  from '../scripts/catalog-next/check-photo-runtime-tests.mjs';
 import {japanCrossoverRequirement, japanCrossoverSelection, verifyJapanCrossoverRows, verifyJapanCrossoverAppend,
   japanCrossoverAcceptancePassed, readJapanCrossoverFirstPage, JAPAN_CROSSOVER_PAGE} from '../scripts/catalog-next/japan-crossover-browser.mjs';
 import {readJapanSsrPageEvidence} from '../scripts/catalog-next/japan-browser-acceptance.mjs';
@@ -224,7 +226,7 @@ test('controller, live producer, host seal and exact-runtime fixture all retain 
   assert.match(read('scripts/catalog-next/daily-release.mjs'), /CATALOG_JAPAN_CROSSOVER_POWER160_REQUIRED: japanSourceSelectionRequired\(servingPlan\)/);
   assert.match(read('scripts/catalog-next/daily-release.mjs'), /if \(japanSourceSelectionRequired\(servingPlan\)\) need\(japanSourceSelectionAcceptancePassed/);
   assert.match(read('scripts/catalog-next/japan-browser-acceptance.mjs'), /if\(requireCrossoverPower160\)await runJapanCrossoverBrowser/);
-  assert.match(read('scripts/catalog-next/release-host.py'), /if runtime_profile in \(JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES\):\n\s+need\(japan_crossover_acceptance_passed/);
+  assert.match(read('scripts/catalog-next/release-host.py'), /if runtime_profile in \(JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES\):\n\s+need\(japan_crossover_acceptance_passed/);
   assert.match(read('tests/browser/japan-price-sort.mjs'), /await runJapanCrossoverBrowser/);
   assert.match(read('tests/browser/japan-price-sort.mjs'), /need\(japanCrossoverAcceptancePassed\(result\),'crossover_proof'\)/);
 });
@@ -248,4 +250,26 @@ test('selection recovery preserves the exact historical profile and every live g
   const child = spawnSync('python3', ['-c', source, root], {encoding: 'utf8', input: JSON.stringify(files)});
   assert.equal(child.status, 0, child.stderr);
   assert.deepEqual(JSON.parse(child.stdout), [...files].sort());
+});
+
+test('catalog failure evidence keeps the full selection acceptance and native recovery suite', () => {
+  const files = scope.JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS;
+  const plan = {codeScope: scope.JAPAN_STABILITY_CODE_SCOPE, runtimeFiles: [...files],
+    retainedRuntime: scope.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME,
+    acceptancePolicy: scope.JAPAN_OBSERVED_TIMING_POLICY, countAcceptance: scope.JAPAN_SOURCE_COUNT_POLICY};
+  assert.equal(files.length, 48);
+  assert.equal(scope.JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS.length, 44);
+  assert.equal(scope.JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS.length, 41);
+  for (const name of ['isExactJapanStabilityScope', 'japanObservedTimingRequired', 'japanPowerOrderRequired',
+    'japanBrandDirectoryRequired', 'japanPriceSortRequired', 'japanLiteralFamilyRequired', 'japanSourceCountRequired',
+    'japanA4Power160ContinuationRequired', 'japanSourcePriceOrderRequired', 'japanSourceSelectionRequired'])
+    assert.equal(scope[name](plan), true, name);
+  assert.equal(scope.japanExactCountRequired(plan), false);
+  for (const changed of [files.slice(1), [...files, files[0]], [...files, 'packages/engine/index.ts']])
+    assert.equal(scope.isExactJapanStabilityScope({...plan, runtimeFiles: changed}), false);
+  assert(JAPAN_SOURCE_SELECTION_RECOVERY_TEST_FILES.every(file => JAPAN_CATALOG_FAILURE_TEST_FILES.includes(file)));
+  assert(JAPAN_CATALOG_FAILURE_TEST_FILES.includes('tests/ajes-read-receipt.test.ts'));
+  assert(files.every(file => scope.japanStabilityCompatibilityPaths(plan).includes(file)));
+  assert.equal(scope.japanSourceSelectionAcceptancePassed(report()), true);
+  for (const failed of rejected()) assert.equal(scope.japanSourceSelectionAcceptancePassed(failed), false);
 });

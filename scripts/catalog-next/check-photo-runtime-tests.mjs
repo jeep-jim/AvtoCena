@@ -11,7 +11,8 @@ import {CRM_JAPAN_PHOTO_CODE_SCOPE} from './crm-japan-photo-code-scope.mjs';
 import {JAPAN_PAGINATION_CODE_SCOPE, JAPAN_PAGINATION_CODE_PATHS} from './japan-pagination-code-scope.mjs';
 import {JAPAN_STABILITY_CODE_SCOPE, JAPAN_STABILITY_CODE_PATHS,
   JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_PATHS, JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_PATHS,
-  JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS, japanSourceSelectionRequired,
+  JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS,
+  JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, japanSourceSelectionRequired,
   japanStabilityCodePaths, japanSourcePriceOrderRequired} from './japan-stability-code-scope.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -122,6 +123,10 @@ export const JAPAN_SOURCE_SELECTION_RECOVERY_TEST_FILES = Object.freeze([...new 
   ...JAPAN_SOURCE_SELECTION_TEST_FILES,
   ...JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS.filter(name => /^tests\/[^/]+\.test\.ts$/.test(name)),
 ])].sort());
+export const JAPAN_CATALOG_FAILURE_TEST_FILES = Object.freeze([...new Set([
+  ...JAPAN_SOURCE_SELECTION_RECOVERY_TEST_FILES,
+  ...JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS.filter(name => /^tests\/[^/]+\.test\.ts$/.test(name)),
+])].sort());
 
 async function selectedFiles(runtimeRoot, codeScope, plan) {
   let tracked;
@@ -140,7 +145,8 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
   }
   const files = [...new Set([...PHOTO_COMMON_TEST_FILES, ...aj,
     ...(codeScope === JAPAN_STABILITY_CODE_SCOPE && japanSourceSelectionRequired(plan)
-      ? japanStabilityCodePaths(plan) === JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS
+      ? japanStabilityCodePaths(plan) === JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS
+        ? JAPAN_CATALOG_FAILURE_TEST_FILES : japanStabilityCodePaths(plan) === JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS
         ? JAPAN_SOURCE_SELECTION_RECOVERY_TEST_FILES : JAPAN_SOURCE_SELECTION_TEST_FILES : []),
     ...(codeScope === JAPAN_STABILITY_CODE_SCOPE ? japanSourcePriceOrderRequired(plan)
       ? japanStabilityCodePaths(plan) === JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_PATHS

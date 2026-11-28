@@ -1,0 +1,400 @@
+{
+  "version": 1,
+  "kind": "japan-release50-catalog-failure-v1",
+  "checkpoint": "2026-11-29T06:09:15+07:00",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "release50_rolled_back_diagnostic_candidate_locally_verified",
+  "sources": {
+    "runId": 46196707385,
+    "jobId": 141139434025,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46196707385",
+    "artifactId": 15283949978,
+    "archive": {
+      "bytes": 46161,
+      "sha256": "1310415fd416a470f3c614b848d2ff6a7d1e5ebee95c87da84aaa387e2f012ae"
+    },
+    "terminal": {
+      "file": "catalog-next-china-photo-release-report.json",
+      "bytes": 2457,
+      "sha256": "864f0fbb09f66e593827bf6713f32c4923cd65400a831653dd580dcb38faa130"
+    },
+    "browser": {
+      "file": "catalog-next-japan-browser-report.json",
+      "bytes": 3307,
+      "sha256": "c7a3508b5ffc45e6787fb9a1432193075883e50e3c1d92aa8a511686da329cc6"
+    },
+    "savedSourceFailures": {
+      "file": "catalog-next-japan-source-failure-report.json",
+      "bytes": 3445,
+      "sha256": "cbaf79ca0465aa5816aeb2e09dd53a9d3c86b04a118c6bfb009c981b22977591"
+    },
+    "imageReceipt": {
+      "file": "image-receipt.json",
+      "bytes": 12096,
+      "sha256": "101b81799d3d39943e477f85394f8e836bf06df1a4cdca8b944da51b05913def"
+    }
+  },
+  "bindings": {
+    "controllerSha": "6ddda0c8252b2008caac326786e03be177b18843",
+    "markerSha": "a4aa19b04055534ddbeda443be127f11f60a941b",
+    "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+    "runtimeTree": "63fe8ffcf1288b2393ef7ebfcb7a45ff54c935af",
+    "runtimeDiffSha256": "b8753f650b3a58b3d1e320996e5276ddb9aa231d02441ff75cd35556329dc7a5",
+    "runtimeFiles": 44,
+    "nonce": "053be953501ada18bf92a2aacc26b192"
+  },
+  "ci": {
+    "runId": 46196083685,
+    "jobId": 141137483847,
+    "sourceSha": "6ddda0c8252b2008caac326786e03be177b18843",
+    "conclusion": "success",
+    "metrics": [
+      "2026-11-28T22:21:19.5861172Z ℹ tests 1978",
+      "2026-11-28T22:21:19.5861533Z ℹ pass 1978",
+      "2026-11-28T22:21:19.5861702Z ℹ fail 0",
+      "2026-11-28T22:21:19.5862182Z ℹ skipped 0",
+      "2026-11-28T22:24:30.7113733Z ℹ tests 828",
+      "2026-11-28T22:24:30.7114375Z ℹ pass 828",
+      "2026-11-28T22:24:30.7114631Z ℹ fail 0",
+      "2026-11-28T22:24:30.7115695Z ℹ skipped 0"
+    ],
+    "native": [
+      {
+        "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+        "runtimeTree": "63fe8ffcf1288b2393ef7ebfcb7a45ff54c935af",
+        "codeScope": "catalog-japan-stability-v1",
+        "testFilesCount": 85,
+        "compatibilityPatchApplied": false,
+        "passed": true,
+        "runtimeRestored": true,
+        "exitCode": 0
+      }
+    ]
+  },
+  "terminal": {
+    "version": 1,
+    "kind": "china-code-cycle-v1",
+    "market": "china",
+    "completed": false,
+    "published": false,
+    "status": "rolled_back",
+    "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0,
+    "acceptancePolicy": "japan-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": true,
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "already_absent",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "f85ee958cd086a55c63c4f9c2df4e1c407dea3d6",
+      "imageId": "sha256:3060d83c11aa757e32345fc740b89897a2ef307da09a6fa5187e2a9ff7cd1372",
+      "witnessSha256": "1701f549cdbae54d7915514a65c7c70a8badc05872b196b5e3e9d4602212c112",
+      "diskFreeBytesBefore": 45302099968,
+      "diskFreeBytesAfter": 45302099968,
+      "measuredFreeBytesChange": 0,
+      "reason": "already_absent"
+    },
+    "retentionPreserved": true,
+    "serverTiming": {
+      "version": 1,
+      "kind": "japan-server-timing-observation-v1",
+      "release": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+      "nonce": "053be953501ada18bf92a2aacc26b192",
+      "timingPolicy": "japan-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": true,
+      "broadServerBenchmarkExecuted": false,
+      "healthSeconds": 0.0038,
+      "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
+    },
+    "recovered": true,
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+      "imageId": "sha256:891f08f13caf387e1adfac429fc13238f5aab5cdf39659c7dcd189f68053dff6",
+      "witnessSha256": "bb3db083698ede4e298334bec5111f4d94d3ae993e5aca6de894a4ae52b0c4a9",
+      "diskFreeBytesBefore": 44107423744,
+      "diskFreeBytesAfter": 45299585024,
+      "measuredFreeBytesChange": 1192161280,
+      "reason": "exact_terminal_image"
+    },
+    "errorCode": "china_daily_release_japan_browser_failed",
+    "finishedAt": "2026-11-28T22:44:50.720Z",
+    "leaseReleased": true
+  },
+  "browser": {
+    "checkedAt": "2026-11-28T22:43:44.743Z",
+    "error": {
+      "stage": "plain_first",
+      "code": "japan_browser_http",
+      "timeout": false
+    },
+    "healthBefore": {
+      "stage": "before",
+      "requestedAt": "2026-11-28T22:43:34.532Z",
+      "receivedAt": "2026-11-28T22:43:37.290Z",
+      "durationMs": 2758,
+      "responseHeaders": {
+        "omitted": []
+      },
+      "status": 200,
+      "ok": true,
+      "releaseSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "firstResponse": {
+      "stage": "plain_first",
+      "status": 503,
+      "ok": false,
+      "shown": null,
+      "received": null,
+      "observedAt": null,
+      "stale": null,
+      "partial": null,
+      "interrupted": null,
+      "scanLimited": null,
+      "hasMore": null,
+      "total": null,
+      "requestedAt": "2026-11-28T22:43:37.290Z",
+      "receivedAt": "2026-11-28T22:43:44.701Z",
+      "durationMs": 7411,
+      "responseHeaders": {
+        "cacheControl": "no-store",
+        "omitted": []
+      },
+      "sourceReadEvidence": {
+        "status": "missing",
+        "catalogReadReceipt": null,
+        "runtimeMatchesExpected": null,
+        "sourceReadReceipts": [],
+        "sourceReadReceiptsLimited": true,
+        "omittedReceipts": null,
+        "omissions": [
+          "catalog_receipt_missing"
+        ]
+      },
+      "pageReadEvidence": {
+        "status": "missing",
+        "receipts": [],
+        "received": 0,
+        "omitted": 0,
+        "limited": false,
+        "reason": "operation_failed"
+      }
+    },
+    "explicitJapanApiRequests": 1,
+    "screenshots": 0,
+    "previewCalculations": 0,
+    "laterScenariosReached": false,
+    "interpretation": "The first catalog response carried the generic operation_failed reason. Missing source receipts do not establish whether the source was called or where the exception occurred."
+  },
+  "savedSourceFailures": {
+    "capture": {
+      "version": 1,
+      "stage": "before_rollback",
+      "runtimeSha": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+      "controllerSha": "a4aa19b04055534ddbeda443be127f11f60a941b",
+      "nonce": "053be953501ada18bf92a2aacc26b192",
+      "failedStage": "plain_first",
+      "capturedAt": "2026-11-28T22:43:46.397Z"
+    },
+    "records": [
+      {
+        "slot": "stats-list-1",
+        "startedAt": "2026-11-28T22:43:18.121Z",
+        "finishedAt": "2026-11-28T22:43:18.612Z",
+        "kind": "list",
+        "outcome": "invalid_response",
+        "page": 1,
+        "pageSize": 24,
+        "httpStatus": 200,
+        "sqlSha256": "8d41f2b19a3ae8b981642341cd432a53acd50fefec40f40fbd42e503c95e8497",
+        "sqlBytes": 3580,
+        "responseValidation": {
+          "version": 1,
+          "phase": "empty_confirmation",
+          "code": "count_unavailable",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array",
+          "originCode": "invalid_response"
+        }
+      },
+      {
+        "slot": "stats-list-2",
+        "startedAt": "2026-11-28T21:42:56.560Z",
+        "finishedAt": "2026-11-28T21:42:56.731Z",
+        "kind": "list",
+        "outcome": "empty_response",
+        "page": 2,
+        "pageSize": 24,
+        "httpStatus": 200,
+        "sqlSha256": "07bbb8d295269f9b2e6fb941ae1bbc9b714c98f47880b1a7c430a8a2322b761e",
+        "sqlBytes": 3583,
+        "responseValidation": {
+          "version": 1,
+          "phase": "empty_confirmation",
+          "code": "count_unverified",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array",
+          "originCode": "empty_response"
+        }
+      },
+      {
+        "slot": "stats-list-3",
+        "startedAt": "2026-11-28T20:07:47.846Z",
+        "finishedAt": "2026-11-28T20:08:07.846Z",
+        "kind": "list",
+        "outcome": "request_timeout",
+        "page": 3,
+        "pageSize": 24,
+        "httpStatus": null,
+        "sqlSha256": "00e527515a4b38833c425bc805828a47688bf6e0c4c457e993093fd8c4ceac40",
+        "sqlBytes": 3579
+      },
+      {
+        "slot": "stats-count",
+        "startedAt": "2026-11-28T22:43:18.473Z",
+        "finishedAt": "2026-11-28T22:43:18.611Z",
+        "kind": "count",
+        "outcome": "invalid_response",
+        "page": 1,
+        "pageSize": 1,
+        "httpStatus": 200,
+        "sqlSha256": "5086c664e40aee484ac5d0837cae78ee6b215d36c62e480d2e23da9592c6d739",
+        "sqlBytes": 3541,
+        "responseValidation": {
+          "version": 1,
+          "phase": "aggregate_shape",
+          "code": "count_row_count",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array"
+        }
+      },
+      {
+        "slot": "stats-latest",
+        "startedAt": "2026-11-28T22:43:30.375Z",
+        "finishedAt": "2026-11-28T22:43:30.727Z",
+        "kind": "models",
+        "outcome": "visitor_restricted",
+        "page": 1,
+        "pageSize": 500,
+        "httpStatus": 200,
+        "sqlSha256": "da9116f01fff2b8eaa808c00b753a396256fca3fe2ab21abb242c272f0552592",
+        "sqlBytes": 3656
+      }
+    ],
+    "allPrecedeFirstRequest": true,
+    "attributedToFirstRequest": false,
+    "interpretation": "Capture binds collection of these slots to release50, not execution of their older source requests to plain_first. The saved MODELS bot refusal is not this request proof."
+  },
+  "postTerminalHealth": [
+    {
+      "checkedAt": "2026-11-28T22:45:46.878328Z",
+      "runId": 46196707385,
+      "notAcceptanceProof": true,
+      "httpStatus": 200,
+      "ok": true,
+      "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    }
+  ],
+  "postTerminalHealthIsAcceptanceProof": false,
+  "cleanupLimits": {
+    "release50ImageRemoved": "sha256:891f08f13caf387e1adfac429fc13238f5aab5cdf39659c7dcd189f68053dff6",
+    "release49ImageCleanupProven": false,
+    "release49Image": "sha256:ab5c1dda7f97eb950ee9caae0dd6e2e9f60d7f5fd2b9f647ff621a09bb312de8"
+  },
+  "nextChange": {
+    "runtimeBase": "ba3517da5d0597548d130fb8c399dc735b5c2aae",
+    "purpose": "Retain closed catalog failure stage and code, and valid actual page receipts across post-source exceptions. No retry or data fallback is added.",
+    "status": "final_runtime_published_local_packs_passed_exact_ci_pending",
+    "nativeTests": {
+      "tests": 846,
+      "pass": 846,
+      "fail": 0,
+      "skipped": 0,
+      "files": 85,
+      "runtimeSha": "31cdeeb11b60940c41986184cad28a9bfbfe9013",
+      "runtimeTree": "05e602d7ccf61822f684ad68da25d74f9cad9827",
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true
+    },
+    "exactCi": "pending",
+    "liveRelease": "pending",
+    "controllerProjectionTests": {
+      "pass": 49,
+      "fail": 0
+    },
+    "scopeTests": {
+      "pass": 24,
+      "fail": 0
+    },
+    "preserved": [
+      "original error classes and HTTP400/409/503",
+      "fresh editorial/owner authority",
+      "source limits and access identity",
+      "power/body selection and K-to-U",
+      "all existing page/freshness/count/price/A4/crossover/calculation gates",
+      "China generation/pricing/calculation",
+      "lease/CAS/recovery"
+    ],
+    "runtimeSha": "31cdeeb11b60940c41986184cad28a9bfbfe9013",
+    "runtimeTree": "05e602d7ccf61822f684ad68da25d74f9cad9827",
+    "runtimeDiffSha256": "7695570edd90962c335661e0b7a355e2ba386efb594e6d08a8ac4b37d6bf1135",
+    "runtimePaths": 48,
+    "pricingToServingDiffSha256": "44c6fa8e78f08c8acf54b61eb2f4912358a0f63c8dd99b913ea69e7252ebe0a4",
+    "pricingPaths": 152,
+    "runtimeBranch": "fix/japan-plain-startup-20261129",
+    "focusedRuntimeTests": {
+      "pass": 60,
+      "fail": 0,
+      "note": "36 cursor/progressive/continuation plus24 read-receipt/drive-budget on final correction; does not replace native85 pack."
+    },
+    "controllerTests": {
+      "tests": 1983,
+      "pass": 1983,
+      "fail": 0,
+      "skipped": 0
+    },
+    "diagnosticInterpretation": {
+      "scope": "shared_error_object",
+      "stage": "first recorded boundary of this error object, not guaranteed per HTTP request",
+      "code": "closed classification of the error object, not standalone root-cause proof",
+      "receipts": "actual sanitized receipts attached to the error object; a shared rejected Promise can merge concurrent callers",
+      "limitedFalseDoesNotProveRequestIsolation": true,
+      "requestAttributionRequires": "independent request identity or proven unique correspondence; timestamp/query-hash matches alone are insufficient for concurrent same-query requests",
+      "acceptance": "existing HTTP200/ok:true prerequisite rejects every error response before freshness/receipt gates"
+    },
+    "frozenBaselineHashesVerified": true
+  },
+  "limitations": [
+    "The cause of release50 plain503 is not established.",
+    "Several pre-source and post-source errors reproduce this public shape.",
+    "Release49 storage transport failure is a different incident; release50 reached activation but did not pass live Japan acceptance.",
+    "Controller sourceRequests counters do not count internal catalog source calls."
+  ]
+}

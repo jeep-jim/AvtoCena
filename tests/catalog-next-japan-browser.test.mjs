@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {createHash,randomUUID} from 'node:crypto';
 import {japanReleaseBinding,verifyJapanPage,verifyJapanWarmPage,verifyJapanPowerPage,japanVerificationRequestScope,installReadFence,japanResponseObservation,
- japanResponseHeaders,japanSourceReadEvidence,recordJapanResponse,runJapanBrowserAcceptance,japanNavigationErrorCode,
+ japanResponseHeaders,japanSourceReadEvidence,japanPageReadEvidence,recordJapanResponse,runJapanBrowserAcceptance,japanNavigationErrorCode,
  japanCalculationReadGrant,checkedJapanCalculationRead,verifyJapanDeliveredCalculation,japanPetrolPowerUrl,verifyJapanFullPage,verifyJapanKnownPowerOrder,verifyJapanVisibleVehiclePolicy,verifyJapanBrandDirectory,japanPetrolPowerPageApi}
  from '../scripts/catalog-next/japan-browser-acceptance.mjs';
 import {JAPAN_LEGACY_MAZDA_THREE_PAGES} from '../scripts/catalog-next/japan-stability-browser.mjs';
@@ -106,6 +106,71 @@ test('selection diagnostic projection rejects private fields, unknown values and
  const observed=japanResponseObservation(outer,200);
  assert.equal(Object.hasOwn(observed,'sourceSelectionDiagnostic'),false);
  assert.equal(Object.hasOwn(observed,'selectionIncomplete'),false);assert.equal(getters,0);
+});
+
+test('catalog failure observations copy only the fixed classification and never change page acceptance',()=>{
+ const base={version:1,kind:'japan-catalog-failure-v1',stage:'source_read',code:'unclassified'};
+ const stages=['query','editorial','calculation_index','query_resolution','source_selection','source_read',
+  'rate_conversion','admission','pricing','evidence_recheck','pagination','projection','owner_controls','settings'];
+ const codes=['unclassified','invalid_json','storage_unavailable','storage_timeout','storage_configuration',
+  'calculation_index_invalid','local_read_failed','controls_invalid','settings_unavailable','rate_unavailable','type_error','range_error','abort','timeout'];
+ for(const diagnostic of [...stages.map(stage=>({...base,stage})),...codes.map(code=>({...base,code})),Object.assign(Object.create(null),base)]){
+  const payload={ok:false,reason:'operation_failed',catalogFailureDiagnostic:diagnostic,privateError:'diagnostic-secret'};
+  const observed=japanResponseObservation(payload,503);
+  assert.deepEqual(observed.catalogFailureDiagnostic,{...diagnostic});assert.notEqual(observed.catalogFailureDiagnostic,diagnostic);
+  assert.deepEqual(Object.keys(observed.catalogFailureDiagnostic),['version','kind','stage','code']);
+  assert.equal(observed.status,503);assert.equal(observed.ok,false);
+  assert.doesNotMatch(JSON.stringify(observed),/diagnostic-secret/);
+  assert.throws(()=>verifyJapanPage(payload,503,now),/japan_browser_http/);
+ }
+ const stale={...page(),stale:true,catalogFailureDiagnostic:base};
+ assert.throws(()=>verifyJapanPage(stale,200,now),/japan_browser_unavailable_or_stale/);
+ assert.equal(verifyJapanPage({...page(),catalogFailureDiagnostic:base},200,now).shown,3);
+});
+
+test('catalog failure projection rejects extra fields, symbols, prototypes and hooks without invoking them',()=>{
+ const base={version:1,kind:'japan-catalog-failure-v1',stage:'editorial',code:'invalid_json'};
+ let invoked=0;
+ const hook=()=>{invoked++;throw Error('classification-private-secret');};
+ const hidden={...base};Object.defineProperty(hidden,'sql',{value:'classification-private-secret'});
+ const accessors=Object.keys(base).map(key=>Object.defineProperty({...base},key,{enumerable:true,get:hook}));
+ const coerced={toString:hook,valueOf:hook,toJSON:hook,[Symbol.toPrimitive]:hook};
+ const invalid=[null,undefined,'classification-private-secret',[],{...base,version:2},{...base,version:'1'},
+  {...base,kind:'classification-private-secret'},{...base,stage:'classification-private-secret'},
+  {...base,code:'classification-private-secret'},{...base,stage:coerced},{...base,code:coerced},
+  {...base,sql:'classification-private-secret'},{...base,toJSON:hook},{...base,[Symbol('private')]:hook},hidden,
+  Object.create(base),Object.assign(Object.create({toJSON:hook}),base),...accessors];
+ for(const diagnostic of invalid){
+  const observed=japanResponseObservation({ok:false,catalogFailureDiagnostic:diagnostic},503);
+  assert.equal(Object.hasOwn(observed,'catalogFailureDiagnostic'),false);
+  assert.doesNotMatch(JSON.stringify(observed),/classification-private-secret/);
+ }
+ const outer={ok:false};Object.defineProperty(outer,'catalogFailureDiagnostic',{enumerable:true,get:hook});
+ assert.equal(Object.hasOwn(japanResponseObservation(outer,503),'catalogFailureDiagnostic'),false);
+ const inherited=Object.assign(Object.create({catalogFailureDiagnostic:base}),{ok:false});
+ assert.equal(Object.hasOwn(japanResponseObservation(inherited,503),'catalogFailureDiagnostic'),false);
+ assert.equal(invoked,0);
+});
+
+test('bounded error receipts preserve producer limitation without inventing a dropped count',()=>{
+ const receipts=Array.from({length:8},(_,index)=>({version:1,requestId:receiptId(index+1),queryHash:'e'.repeat(64),
+  table:'stats',kind:'list',page:index+1,pageSize:24,startedAt:iso(now-500),finishedAt:iso(now-100),
+  stage:'supplier',supplierAttempted:true,outcome:'fresh',observedAt:iso(now-100)}));
+ const payload={ok:false,reason:'operation_failed',sourceReceipts:receipts};
+ assert.deepEqual(japanPageReadEvidence(payload),{status:'recorded',receipts,received:8,omitted:0,limited:false,reason:'operation_failed'});
+ assert.deepEqual(japanPageReadEvidence({...payload,sourceReceiptsLimited:false}),japanPageReadEvidence(payload));
+ for(const sourceReceiptsLimited of [true,'private-limit-secret',0,null,undefined]){
+  const evidence=japanPageReadEvidence({...payload,sourceReceiptsLimited});
+  assert.deepEqual(evidence,{status:'partial',receipts,received:8,omitted:0,limited:true,reason:'operation_failed'});
+  assert.doesNotMatch(JSON.stringify(evidence),/private-limit-secret/);
+ }
+ let invoked=0;const accessor={...payload};Object.defineProperty(accessor,'sourceReceiptsLimited',{get(){invoked++;return false;}});
+ assert.equal(japanPageReadEvidence(accessor).limited,true);assert.equal(invoked,0);
+ const bad={...receipts[0],rawSql:'private-receipt-secret'};
+ const omitted=japanPageReadEvidence({...payload,sourceReceipts:[bad,...receipts.slice(1)],sourceReceiptsLimited:false});
+ assert.equal(omitted.status,'partial');assert.equal(omitted.omitted,1);assert.equal(omitted.limited,true);
+ assert.equal(omitted.receipts.length,7);assert.doesNotMatch(JSON.stringify(omitted),/private-receipt-secret/);
+ assert.throws(()=>verifyJapanPage({...payload,sourceReceiptsLimited:false},503,now),/japan_browser_http/);
 });
 
 test('HTTP diagnostics keep bounded cache directives, opaque ETag fingerprints and proxy protocols only',()=>{
@@ -330,6 +395,40 @@ test('the real reporter writes request times and sanitized receipt before its st
   assert.equal(calls.length,2);assert.ok(calls[0].url.endsWith('/api/health'));assert.ok(calls[1].url.includes('/api/catalog/search?'));
   for(const call of calls)assert.deepEqual(call.options,{timeout:45000,maxRedirects:0,headers:{'Cache-Control':'no-cache'}});
   assert.doesNotMatch(JSON.stringify(saved),/source-secret|203\.0\.113\.8|validator-secret|proxy-secret|cookie-secret|health-secret/);
+  assert.deepEqual(closed,['context','browser']);
+ }finally{delete globalThis[fixtureKey];await fs.rm(directory,{recursive:true,force:true});}
+});
+
+test('the real reporter saves bounded catalog failure evidence before rejecting HTTP503 without later journeys',async t=>{
+ t.mock.timers.enable({apis:['Date'],now});
+ const directory=await fs.mkdtemp(path.join(os.tmpdir(),'japan-catalog-failure-report-'));
+ const oraclePath=path.join(directory,'oracle.json'),outputFile=path.join(directory,'report.json'),fixtureKey='failure-'+randomUUID();
+ const diagnostic={version:1,kind:'japan-catalog-failure-v1',stage:'pricing',code:'range_error'};
+ const receipt={version:1,requestId:receiptId(1),queryHash:'e'.repeat(64),table:'stats',kind:'list',page:1,pageSize:24,
+  startedAt:iso(now-500),finishedAt:iso(now-100),stage:'supplier',supplierAttempted:true,outcome:'fresh',observedAt:iso(now-100)};
+ const payload={ok:false,reason:'operation_failed',catalogFailureDiagnostic:diagnostic,
+  sourceReceipts:[receipt],sourceReceiptsLimited:false,stack:'failure-stack-secret',sql:'failure-sql-secret',
+  supplierUrl:'https://failure-provider-secret/?token=failure-key-secret',visitorIp:'203.0.113.8'};
+ const calls=[],closed=[];
+ const context={route:async()=>{},close:async()=>{closed.push('context');},request:{get:async(url)=>{
+  calls.push(url);t.mock.timers.tick(20);const health=url.endsWith('/api/health');
+  return {status:()=>health?200:503,headers:()=>({'cache-control':'no-store'}),json:async()=>health
+   ?{ok:true,releaseSha:release,calculationVersion:'4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'}:payload};
+ }}};
+ globalThis[fixtureKey]={launch:async()=>({newContext:async()=>context,close:async()=>{closed.push('browser');}})};
+ try{
+  await fs.writeFile(oraclePath,JSON.stringify({version:1,runtimeSha:release,expectedGeneration:'gen_china_45655051136_1',generationManifestSha256:manifest}));
+  const playwrightModule='data:text/javascript;base64,'+Buffer.from('export const chromium=globalThis['+JSON.stringify(fixtureKey)+'];').toString('base64');
+  const report=await runJapanBrowserAcceptance({oraclePath,releaseSha:release,nonce,outputFile,playwrightModule,codeScope:'catalog-japan-usability-v1'});
+  const saved=JSON.parse(await fs.readFile(outputFile,'utf8'));assert.deepEqual(saved,report);
+  assert.equal(saved.passed,false);assert.deepEqual(saved.error,{stage:'plain_first',code:'japan_browser_http',timeout:false});
+  assert.equal(saved.checks.responses.length,1);const observed=saved.checks.responses[0];
+  assert.equal(observed.status,503);assert.equal(observed.ok,false);assert.deepEqual(observed.catalogFailureDiagnostic,diagnostic);
+  assert.deepEqual(observed.pageReadEvidence,{status:'recorded',receipts:[receipt],received:1,omitted:0,limited:false,reason:'operation_failed'});
+  assert.equal(saved.japanFreshnessPassed,false);assert.equal(saved.japanPowerApiPassed,false);assert.equal(saved.japanUiPassed,false);
+  assert.equal(saved.explicitJapanApiRequests,1);assert.equal(saved.japanPreviewCalculationRequests,0);
+  assert.equal(calls.length,2);assert.ok(calls[0].endsWith('/api/health'));assert.ok(calls[1].includes('/api/catalog/search?'));
+  assert.doesNotMatch(JSON.stringify(saved),/failure-(?:stack|sql|provider|key)-secret|203\.0\.113\.8/);
   assert.deepEqual(closed,['context','browser']);
  }finally{delete globalThis[fixtureKey];await fs.rm(directory,{recursive:true,force:true});}
 });

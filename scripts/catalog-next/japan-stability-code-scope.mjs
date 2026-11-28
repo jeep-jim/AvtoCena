@@ -274,9 +274,19 @@ export const JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS = Object.freez
   'tests/ajes-http-failure-diagnostic.test.ts',
   'tests/japan-source-selection-completeness.test.ts',
 ].sort());
+/** Record the actual catalog failure boundary without changing the retained
+ * selection, pricing, source limits or any live acceptance requirement. */
+export const JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS = Object.freeze([
+  ...JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS,
+  'apps/web/lib/catalog/ajes-error-response.ts',
+  'apps/web/lib/catalog/ajes-public.ts',
+  'apps/web/lib/catalog/ajes-read-receipt.ts',
+  'tests/ajes-read-receipt.test.ts',
+].sort());
 const sourcePriceOrderProfiles = Object.freeze([
   JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_PATHS, JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_PATHS,
-  JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS]);
+  JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS,
+  JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS]);
 const reviewedProfiles = Object.freeze([JAPAN_STABILITY_CODE_PATHS, JAPAN_STABILITY_UI_CODE_PATHS,
   JAPAN_STABILITY_POWER_CODE_PATHS, JAPAN_STABILITY_RAILS_CODE_PATHS, JAPAN_STABILITY_HOME_CODE_PATHS,
   JAPAN_STABILITY_METADATA_CODE_PATHS, JAPAN_STABILITY_PRICE_SORT_CODE_PATHS, JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS,
@@ -395,7 +405,8 @@ export function japanSourcePriceOrderRequired(plan) {
 export function japanSourceSelectionRequired(plan) {
   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_source_selection_scope');
-  return [JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS]
+  return [JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS,
+    JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS]
     .includes(japanStabilityCodePaths(plan));
 }
 
