@@ -477,7 +477,7 @@
     "plaintextPublished": false,
     "supplierRequests": 0
   },
-  "nextStep": "Monitor the normal R5 code release46308420397 to terminal acceptance with all live gates, then independently verify accepted/resolved state and the ordinary public browser journey.",
+  "nextStep": "Monitor normal release66 through terminal acceptance. Exact controller1885 CI succeeded before host stage. Accepted/resolved-state and independent ordinary public-browser verification remain required.",
   "ci": {
     "ciRun": "46295146884",
     "ciJob": "141447312549",
@@ -1564,208 +1564,6 @@
         "createdAt": "2026-11-29T20:40:22Z",
         "updatedAt": "2026-11-29T20:45:46Z"
       },
-      "jobs": [
-        {
-          "id": 141487130735,
-          "name": "verify",
-          "status": "completed",
-          "conclusion": "success",
-          "steps": [
-            {
-              "name": "Set up job",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 1
-            },
-            {
-              "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 2
-            },
-            {
-              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 3
-            },
-            {
-              "name": "Run npm ci --no-audit --no-fund",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 4
-            },
-            {
-              "name": "Check publication, daily continuity, rollback and unchanged baselines",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 5
-            },
-            {
-              "name": "Checkout and verify the exact isolated code candidate",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 6
-            },
-            {
-              "name": "Select the verified code scope for its required checks",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 7
-            },
-            {
-              "name": "Prepare Chromium for the required runtime browser fixture",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 8
-            },
-            {
-              "name": "Verify the Japan legacy redirect with real Chromium before host contact",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 9
-            },
-            {
-              "name": "Verify hydrated Japan model controls on the exact runtime before host contact",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 10
-            },
-            {
-              "name": "Verify Japan power then price sorting and live count on the exact runtime",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 11
-            },
-            {
-              "name": "Verify exact Japan totals and complete model selection on the exact runtime",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 12
-            },
-            {
-              "name": "Verify bounded Japan directory retries on the exact runtime before host contact",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 13
-            },
-            {
-              "name": "Test the native runtime and every required check for its reviewed scope",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 14
-            },
-            {
-              "name": "Prepare Next optional tracing peer for offline page-fill browser test",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 15
-            },
-            {
-              "name": "Verify ordinary Japan page filling on the exact candidate before host contact",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 16
-            },
-            {
-              "name": "Verify Japan supplier-only brand and model controls on the exact candidate",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 17
-            },
-            {
-              "name": "Preserve Japan legacy redirect browser evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 18
-            },
-            {
-              "name": "Preserve Japan model controls readiness browser evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 19
-            },
-            {
-              "name": "Preserve Japan source directory and retry fixture evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 20
-            },
-            {
-              "name": "Preserve bounded Japan directory retry browser evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 21
-            },
-            {
-              "name": "Preserve Japan page-fill and continuation fixture evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 22
-            },
-            {
-              "name": "Preserve China CRM controls fixture evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 23
-            },
-            {
-              "name": "Preserve bounded Japan image recovery fixture evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 24
-            },
-            {
-              "name": "Preserve Japan complete brand directory evidence",
-              "status": "completed",
-              "conclusion": "skipped",
-              "number": 25
-            },
-            {
-              "name": "Preserve Japan city hydration and filter evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 26
-            },
-            {
-              "name": "Preserve the browser recovery evidence",
-              "status": "completed",
-              "conclusion": "skipped",
-              "number": 27
-            },
-            {
-              "name": "Preserve Japan price sort and count fixture proof",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 28
-            },
-            {
-              "name": "Preserve exact Japan count and model coverage proof",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 29
-            },
-            {
-              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 57
-            },
-            {
-              "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 58
-            },
-            {
-              "name": "Complete job",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 59
-            }
-          ]
-        }
-      ],
       "requiredSteps5Through17Passed": true,
       "controllerTests": {
         "tests": 2291,
@@ -1797,99 +1595,6 @@
         "runtimeTree": "14f392e2e80c9240854b7f498e04b273d5ae830e",
         "codeScope": "catalog-japan-stability-v1",
         "testFileCount": 91,
-        "testFiles": [
-          "tests/ajes-catalog-count-continuation.test.ts",
-          "tests/ajes-catalog-failure-diagnostic.test.ts",
-          "tests/ajes-catalog-progressive.test.ts",
-          "tests/ajes-census.test.ts",
-          "tests/ajes-count-display.test.ts",
-          "tests/ajes-count-pricing-context.test.ts",
-          "tests/ajes-count-progressive.test.ts",
-          "tests/ajes-critical-read-recovery.test.ts",
-          "tests/ajes-detail-queue-recovery.test.ts",
-          "tests/ajes-disabled-response.test.ts",
-          "tests/ajes-empty-page-validation.test.ts",
-          "tests/ajes-filtered-page.test.ts",
-          "tests/ajes-http-failure-diagnostic.test.ts",
-          "tests/ajes-japan-feed.test.ts",
-          "tests/ajes-japan-only.test.ts",
-          "tests/ajes-list-admission.test.ts",
-          "tests/ajes-market-preview.test.ts",
-          "tests/ajes-model-cursor-continuity.test.ts",
-          "tests/ajes-model-loader.test.ts",
-          "tests/ajes-model-recovery.test.ts",
-          "tests/ajes-page-cache-recovery.test.ts",
-          "tests/ajes-page-failure-evidence.test.ts",
-          "tests/ajes-persistence-isolation.test.ts",
-          "tests/ajes-prepared-admission.test.ts",
-          "tests/ajes-query-stability.test.ts",
-          "tests/ajes-queue-fallback.test.ts",
-          "tests/ajes-queue-unavailable.test.ts",
-          "tests/ajes-rail-late-count.test.ts",
-          "tests/ajes-read-receipt.test.ts",
-          "tests/ajes-ready-metadata.test.ts",
-          "tests/ajes-recovery-isolation.test.ts",
-          "tests/ajes-retired-tables.test.ts",
-          "tests/ajes-saved-source-fields.test.ts",
-          "tests/ajes-source-count-display.test.ts",
-          "tests/ajes-source-count.test.ts",
-          "tests/ajes-source-selection-page.test.ts",
-          "tests/ajes-source-selection.test.ts",
-          "tests/ajes-ssr-read-evidence.test.ts",
-          "tests/catalog-collection-controls.test.ts",
-          "tests/catalog-current-read-model-empty-market-policy.test.ts",
-          "tests/catalog-detail-read-cache.test.ts",
-          "tests/catalog-editable-power-scenario.test.ts",
-          "tests/catalog-frozen-fx-batch.test.ts",
-          "tests/catalog-japan-filter-rail.test.ts",
-          "tests/catalog-market-page-boundary.test.ts",
-          "tests/catalog-market-page-city.test.ts",
-          "tests/catalog-next-home-isolation.test.ts",
-          "tests/catalog-next-home-parallel.test.ts",
-          "tests/catalog-next-home-phase-timing.test.ts",
-          "tests/catalog-next-local-reader.test.ts",
-          "tests/catalog-next-pricing-worker.test.mjs",
-          "tests/catalog-next-query-index.test.ts",
-          "tests/catalog-photo-retry.test.ts",
-          "tests/catalog-pickup-markets.test.ts",
-          "tests/china-catalog-status.test.ts",
-          "tests/home-editorial-empty.test.ts",
-          "tests/home-initial-catalog.test.ts",
-          "tests/home-japan-preview.test.ts",
-          "tests/japan-auction-sort-label.test.ts",
-          "tests/japan-auction-statistics-source.test.ts",
-          "tests/japan-body-evidence.test.ts",
-          "tests/japan-body-selection.test.ts",
-          "tests/japan-carvector-jpauc-exact-scale.test.ts",
-          "tests/japan-catalog-city.test.ts",
-          "tests/japan-chassis-drive.test.ts",
-          "tests/japan-count-lifecycle.test.ts",
-          "tests/japan-default-fuel.test.ts",
-          "tests/japan-delivered-preview.test.ts",
-          "tests/japan-drive-saved-search.test.ts",
-          "tests/japan-drive-sql-budget.test.ts",
-          "tests/japan-drive.test.ts",
-          "tests/japan-literal-source-selection.test.ts",
-          "tests/japan-model-directory-metadata.test.ts",
-          "tests/japan-owner-exclusions.test.ts",
-          "tests/japan-preview-consistency.test.ts",
-          "tests/japan-rail-visibility.test.ts",
-          "tests/japan-recommendations.test.ts",
-          "tests/japan-sheet-restriction-display.test.ts",
-          "tests/japan-source-body.test.ts",
-          "tests/japan-source-power.test.ts",
-          "tests/japan-source-selection-completeness.test.ts",
-          "tests/japan-source-selection.test.ts",
-          "tests/japan-stepwgn-owner-power.test.ts",
-          "tests/japan-ui-completion.test.ts",
-          "tests/japan-vehicle-policy.test.ts",
-          "tests/model-directory-markets.test.ts",
-          "tests/offer-navigation-performance.test.ts",
-          "tests/photo-proxy.test.ts",
-          "tests/public-page-recovery.test.ts",
-          "tests/related-offer-selection.test.ts",
-          "tests/selection-city-persistence.test.ts"
-        ],
         "compatibilityPatchApplied": false,
         "runtimeRestored": true,
         "passed": true,
@@ -1988,7 +1693,8 @@
         "artifactContentsDownloaded": false,
         "rawLogsSaved": false,
         "observerSourceSiteHostRequests": 0
-      }
+      },
+      "jobId": 141487130735
     },
     "savedAdmissionReplay": {
       "firstAttempt": {
@@ -2535,208 +2241,6 @@
         "createdAt": "2026-11-29T20:33:15Z",
         "updatedAt": "2026-11-29T20:40:25Z"
       },
-      "jobs": [
-        {
-          "id": 141485012798,
-          "name": "verify",
-          "status": "completed",
-          "conclusion": "success",
-          "steps": [
-            {
-              "name": "Set up job",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 1
-            },
-            {
-              "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 2
-            },
-            {
-              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 3
-            },
-            {
-              "name": "Run npm ci --no-audit --no-fund",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 4
-            },
-            {
-              "name": "Check publication, daily continuity, rollback and unchanged baselines",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 5
-            },
-            {
-              "name": "Checkout and verify the exact isolated code candidate",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 6
-            },
-            {
-              "name": "Select the verified code scope for its required checks",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 7
-            },
-            {
-              "name": "Prepare Chromium for the required runtime browser fixture",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 8
-            },
-            {
-              "name": "Verify the Japan legacy redirect with real Chromium before host contact",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 9
-            },
-            {
-              "name": "Verify hydrated Japan model controls on the exact runtime before host contact",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 10
-            },
-            {
-              "name": "Verify Japan power then price sorting and live count on the exact runtime",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 11
-            },
-            {
-              "name": "Verify exact Japan totals and complete model selection on the exact runtime",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 12
-            },
-            {
-              "name": "Verify bounded Japan directory retries on the exact runtime before host contact",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 13
-            },
-            {
-              "name": "Test the native runtime and every required check for its reviewed scope",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 14
-            },
-            {
-              "name": "Prepare Next optional tracing peer for offline page-fill browser test",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 15
-            },
-            {
-              "name": "Verify ordinary Japan page filling on the exact candidate before host contact",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 16
-            },
-            {
-              "name": "Verify Japan supplier-only brand and model controls on the exact candidate",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 17
-            },
-            {
-              "name": "Preserve Japan legacy redirect browser evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 18
-            },
-            {
-              "name": "Preserve Japan model controls readiness browser evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 19
-            },
-            {
-              "name": "Preserve Japan source directory and retry fixture evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 20
-            },
-            {
-              "name": "Preserve bounded Japan directory retry browser evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 21
-            },
-            {
-              "name": "Preserve Japan page-fill and continuation fixture evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 22
-            },
-            {
-              "name": "Preserve China CRM controls fixture evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 23
-            },
-            {
-              "name": "Preserve bounded Japan image recovery fixture evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 24
-            },
-            {
-              "name": "Preserve Japan complete brand directory evidence",
-              "status": "completed",
-              "conclusion": "skipped",
-              "number": 25
-            },
-            {
-              "name": "Preserve Japan city hydration and filter evidence",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 26
-            },
-            {
-              "name": "Preserve the browser recovery evidence",
-              "status": "completed",
-              "conclusion": "skipped",
-              "number": 27
-            },
-            {
-              "name": "Preserve Japan price sort and count fixture proof",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 28
-            },
-            {
-              "name": "Preserve exact Japan count and model coverage proof",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 29
-            },
-            {
-              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 57
-            },
-            {
-              "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 58
-            },
-            {
-              "name": "Complete job",
-              "status": "completed",
-              "conclusion": "success",
-              "number": 59
-            }
-          ]
-        }
-      ],
       "requiredSteps5Through17Passed": true,
       "controllerTests": {
         "tests": 2289,
@@ -2766,99 +2270,6 @@
         "runtimeTree": "14f392e2e80c9240854b7f498e04b273d5ae830e",
         "codeScope": "catalog-japan-stability-v1",
         "testFileCount": 91,
-        "testFiles": [
-          "tests/ajes-catalog-count-continuation.test.ts",
-          "tests/ajes-catalog-failure-diagnostic.test.ts",
-          "tests/ajes-catalog-progressive.test.ts",
-          "tests/ajes-census.test.ts",
-          "tests/ajes-count-display.test.ts",
-          "tests/ajes-count-pricing-context.test.ts",
-          "tests/ajes-count-progressive.test.ts",
-          "tests/ajes-critical-read-recovery.test.ts",
-          "tests/ajes-detail-queue-recovery.test.ts",
-          "tests/ajes-disabled-response.test.ts",
-          "tests/ajes-empty-page-validation.test.ts",
-          "tests/ajes-filtered-page.test.ts",
-          "tests/ajes-http-failure-diagnostic.test.ts",
-          "tests/ajes-japan-feed.test.ts",
-          "tests/ajes-japan-only.test.ts",
-          "tests/ajes-list-admission.test.ts",
-          "tests/ajes-market-preview.test.ts",
-          "tests/ajes-model-cursor-continuity.test.ts",
-          "tests/ajes-model-loader.test.ts",
-          "tests/ajes-model-recovery.test.ts",
-          "tests/ajes-page-cache-recovery.test.ts",
-          "tests/ajes-page-failure-evidence.test.ts",
-          "tests/ajes-persistence-isolation.test.ts",
-          "tests/ajes-prepared-admission.test.ts",
-          "tests/ajes-query-stability.test.ts",
-          "tests/ajes-queue-fallback.test.ts",
-          "tests/ajes-queue-unavailable.test.ts",
-          "tests/ajes-rail-late-count.test.ts",
-          "tests/ajes-read-receipt.test.ts",
-          "tests/ajes-ready-metadata.test.ts",
-          "tests/ajes-recovery-isolation.test.ts",
-          "tests/ajes-retired-tables.test.ts",
-          "tests/ajes-saved-source-fields.test.ts",
-          "tests/ajes-source-count-display.test.ts",
-          "tests/ajes-source-count.test.ts",
-          "tests/ajes-source-selection-page.test.ts",
-          "tests/ajes-source-selection.test.ts",
-          "tests/ajes-ssr-read-evidence.test.ts",
-          "tests/catalog-collection-controls.test.ts",
-          "tests/catalog-current-read-model-empty-market-policy.test.ts",
-          "tests/catalog-detail-read-cache.test.ts",
-          "tests/catalog-editable-power-scenario.test.ts",
-          "tests/catalog-frozen-fx-batch.test.ts",
-          "tests/catalog-japan-filter-rail.test.ts",
-          "tests/catalog-market-page-boundary.test.ts",
-          "tests/catalog-market-page-city.test.ts",
-          "tests/catalog-next-home-isolation.test.ts",
-          "tests/catalog-next-home-parallel.test.ts",
-          "tests/catalog-next-home-phase-timing.test.ts",
-          "tests/catalog-next-local-reader.test.ts",
-          "tests/catalog-next-pricing-worker.test.mjs",
-          "tests/catalog-next-query-index.test.ts",
-          "tests/catalog-photo-retry.test.ts",
-          "tests/catalog-pickup-markets.test.ts",
-          "tests/china-catalog-status.test.ts",
-          "tests/home-editorial-empty.test.ts",
-          "tests/home-initial-catalog.test.ts",
-          "tests/home-japan-preview.test.ts",
-          "tests/japan-auction-sort-label.test.ts",
-          "tests/japan-auction-statistics-source.test.ts",
-          "tests/japan-body-evidence.test.ts",
-          "tests/japan-body-selection.test.ts",
-          "tests/japan-carvector-jpauc-exact-scale.test.ts",
-          "tests/japan-catalog-city.test.ts",
-          "tests/japan-chassis-drive.test.ts",
-          "tests/japan-count-lifecycle.test.ts",
-          "tests/japan-default-fuel.test.ts",
-          "tests/japan-delivered-preview.test.ts",
-          "tests/japan-drive-saved-search.test.ts",
-          "tests/japan-drive-sql-budget.test.ts",
-          "tests/japan-drive.test.ts",
-          "tests/japan-literal-source-selection.test.ts",
-          "tests/japan-model-directory-metadata.test.ts",
-          "tests/japan-owner-exclusions.test.ts",
-          "tests/japan-preview-consistency.test.ts",
-          "tests/japan-rail-visibility.test.ts",
-          "tests/japan-recommendations.test.ts",
-          "tests/japan-sheet-restriction-display.test.ts",
-          "tests/japan-source-body.test.ts",
-          "tests/japan-source-power.test.ts",
-          "tests/japan-source-selection-completeness.test.ts",
-          "tests/japan-source-selection.test.ts",
-          "tests/japan-stepwgn-owner-power.test.ts",
-          "tests/japan-ui-completion.test.ts",
-          "tests/japan-vehicle-policy.test.ts",
-          "tests/model-directory-markets.test.ts",
-          "tests/offer-navigation-performance.test.ts",
-          "tests/photo-proxy.test.ts",
-          "tests/public-page-recovery.test.ts",
-          "tests/related-offer-selection.test.ts",
-          "tests/selection-city-persistence.test.ts"
-        ],
         "compatibilityPatchApplied": false,
         "runtimeRestored": true,
         "passed": true,
@@ -2957,9 +2368,10 @@
         "artifactContentsDownloaded": false,
         "rawLogsSaved": false,
         "observerSourceSiteHostRequests": 0
-      }
+      },
+      "jobId": 141485012798
     },
-    "currentControllerSha": "8f8e66c2028d79e05e66a5bb518cfdf58620b0a1",
+    "currentControllerSha": "1885a4b31f045c71d25f69fd2c3813977218e9a9",
     "postAcceptancePlanReview": {
       "currentPlansSupportAcceptedB525": true,
       "immediateBasePlanPromotionRequired": false,
@@ -2979,9 +2391,384 @@
         ".github/market-runs/japan-suv64-admission-readonly.json"
       ],
       "normalGuardsAndLiveGatesPreserved": true,
+      "status": "needs_reconciliation",
+      "accepted": false,
+      "terminalEvidencePending": false,
+      "conclusion": "failure",
+      "published": false,
+      "jobId": 141489007672,
+      "jobCompletedAt": "2026-11-29T21:02:07Z",
+      "artifactId": 15328469798,
+      "artifactZipSha256": "91115215fc243e8f41f260760a41a45145c99bef6ba5569432555c5e336e0d29",
+      "report": {
+        "version": 1,
+        "kind": "china-code-cycle-v1",
+        "market": "china",
+        "completed": false,
+        "published": false,
+        "status": "needs_reconciliation",
+        "runtimeSha": "b525442a3b432c6702022745d9e415bcbc1dd555",
+        "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+        "sourceRequests": 0,
+        "generationRestores": 0,
+        "priceCalculations": 0,
+        "generationWrites": 0,
+        "encyclopediaWrites": 0,
+        "otherMarketWrites": 0,
+        "deletions": 0,
+        "acceptancePolicy": "japan-functional-observed-timing-v1",
+        "speedGateRequired": false,
+        "speedPassed": null,
+        "timingObserved": false,
+        "appImageCleanupBeforeReserve": {
+          "version": 1,
+          "kind": "china-terminal-app-image-cleanup-v1",
+          "completed": true,
+          "status": "already_absent",
+          "uncertain": false,
+          "imagesRemoved": 0,
+          "runtimeSha": "695385b1612ec5c0d37769b96e9874c4b324d3e8",
+          "imageId": "sha256:9146fcbe8267e8cbe71d6f980ca9098660be36efa58bcc04442edb1ccebddf3c",
+          "witnessSha256": "e9cd4155bd97cbbe73a68c96198f521631396514e43808f3309b653e0e9e96ac",
+          "diskFreeBytesBefore": 43633364992,
+          "diskFreeBytesAfter": 43633364992,
+          "measuredFreeBytesChange": 0,
+          "reason": "already_absent"
+        },
+        "retentionPreserved": true,
+        "errorCode": "china_state_storage_transport",
+        "finishedAt": "2026-11-29T21:01:50.398Z",
+        "stateStorageFailure": {
+          "version": 1,
+          "kind": "china-state-storage-failure-v1",
+          "method": "GET",
+          "target": "lease",
+          "part": "acl",
+          "phase": "headers",
+          "attempts": 3,
+          "cause": "TIME_LIMIT"
+        },
+        "leaseReleased": true
+      },
+      "imageBinding": {
+        "imageId": "sha256:bf004fda6aa85f9b2255d4984935f828819736284f5bb6e83c50c3d5db04c9a6",
+        "receiptAndStorageProofImageMatch": true,
+        "runtimeAndTreeMatchR5": true,
+        "archiveBytes": 258676736,
+        "archiveSha256": "4c505c15caef77e9e36a3bc071778c31aa48331ca38c21116c332621271247d1",
+        "archiveRoundTripVerified": true,
+        "acceptedHostBindingProved": false
+      },
+      "imageStagingObservations": {
+        "expectedCompressedBytes": 255674056,
+        "progress": [
+          {
+            "at": "2026-11-29T20:58:18.309Z",
+            "bytes": 0
+          },
+          {
+            "at": "2026-11-29T20:58:48.809Z",
+            "bytes": 100663296
+          },
+          {
+            "at": "2026-11-29T20:59:21.163Z",
+            "bytes": 134217728
+          },
+          {
+            "at": "2026-11-29T20:59:51.728Z",
+            "bytes": 162529280
+          },
+          {
+            "at": "2026-11-29T21:00:22.973Z",
+            "bytes": 200278016
+          },
+          {
+            "at": "2026-11-29T21:00:53.902Z",
+            "bytes": 224395264
+          }
+        ],
+        "cleanupFailedAt": "2026-11-29T21:01:50.367Z",
+        "fullPutCompletionProved": false,
+        "readbackObserved": false,
+        "productionJapanBrowserReportPresent": false,
+        "temporaryImageCleanupConfirmed": false
+      },
+      "interpretation": {
+        "typedFailure": "transient_GET_lease_acl_headers_TIMEOUT_after_three_attempts",
+        "stateReadBudgetMs": 45000,
+        "imageNoProgressTimeoutEstablishedAsCause": false,
+        "backgroundVersusForegroundFailureAttested": false,
+        "leaseReleasedRequiresFreshReadCasAndReadback": true,
+        "freshDurableStateObservationPending": false
+      },
+      "postFailureState": {
+        "runId": 46309952339,
+        "markerSha": "b39e0a05c674c87bb6dda76af8fab48f2c70fbca",
+        "artifactId": 15329089213,
+        "artifactZipSha256": "f62265b47b9c6f60ea06c96ca0cce01aa69ff9debf3385320f215bff541d1fb9",
+        "report": {
+          "version": 1,
+          "kind": "china-daily-state-readonly-v1",
+          "targetRunId": "46291804670",
+          "completed": true,
+          "startedAt": "2026-11-29T21:03:57.204Z",
+          "observedAt": "2026-11-29T21:04:00.448Z",
+          "atomicSnapshot": false,
+          "publicationStage": "resolved",
+          "acceptedOwnerIsTargetRun": false,
+          "intentOwnerIsTargetRun": false,
+          "intentCandidateOwnerIsTargetRun": false,
+          "leaseOwnerIsTargetRun": false,
+          "accepted": {
+            "found": true,
+            "hasCurrent": true,
+            "ownerRunId": "46238032535",
+            "runtimeSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+            "generationId": "gen_china_46238032535_1",
+            "acceptedAt": "2026-11-29T10:25:18.188483Z",
+            "hasPendingReservation": false,
+            "reservationCreatedAt": null
+          },
+          "intent": {
+            "found": true,
+            "status": "aborted",
+            "ownerRunId": "46300102539",
+            "candidateOwnerRunId": "46238032535",
+            "runtimeSha": "695385b1612ec5c0d37769b96e9874c4b324d3e8",
+            "generationId": "gen_china_46238032535_1",
+            "transition": "code-update",
+            "createdAt": "2026-11-29T19:51:18.081Z",
+            "resolvedAt": "2026-11-29T19:57:14.442Z",
+            "resolutionKind": "rolled_back"
+          },
+          "lease": {
+            "found": true,
+            "status": "released",
+            "ownerRunId": "46308420397",
+            "acquiredAt": "2026-11-29T20:57:04.086Z",
+            "expiresAt": "2026-11-29T21:17:04.086Z",
+            "releasedAt": "2026-11-29T21:01:52.695Z",
+            "expired": null
+          },
+          "scope": {
+            "stateDocumentGets": 3,
+            "metadataGets": 5,
+            "totalGets": 8,
+            "writes": 0,
+            "hostRequests": 0,
+            "sourceRequests": 0,
+            "hostPhaseProven": false,
+            "permitsCancel": false,
+            "permitsRollback": false,
+            "permitsLeaseMutation": false
+          }
+        }
+      }
+    },
+    "leaseAclHeartbeatFix": {
+      "controllerSha": "1885a4b31f045c71d25f69fd2c3813977218e9a9",
+      "controllerTree": "c84148babd6840a4d38aa4d5b83f8e3eb7464af0",
+      "runtimeUnchanged": "b525442a3b432c6702022745d9e415bcbc1dd555",
+      "changedFiles": [
+        "scripts/catalog-next/code-controller.mjs",
+        "tests/catalog-next-code-controller.test.mjs"
+      ],
+      "productionChangedLines": 1,
+      "localTests": {
+        "passed": 67,
+        "failed": 0,
+        "skipped": 0
+      },
+      "independentReview": "approved",
+      "foregroundAclLeasePublicationAuthorityRequired": true,
+      "ttlTimeoutsRetriesCasPrivacyPutRenewalUnchanged": true,
+      "fullCiRunId": 46310726576,
+      "fullCiStatus": "success",
+      "release65CallbackOriginAttested": false,
+      "fullCiCompletedAt": "2026-11-29T21:17:23Z",
+      "fullCiProof": {
+        "version": 1,
+        "kind": "japan-r5-ci-observation-v1",
+        "observedAt": "2026-11-29T21:18:26Z",
+        "run": {
+          "id": 46310726576,
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46310726576",
+          "workflow": ".github/workflows/verify-china-photo-code.yml",
+          "event": "push",
+          "attempt": 1,
+          "headSha": "1885a4b31f045c71d25f69fd2c3813977218e9a9",
+          "tree": "c84148babd6840a4d38aa4d5b83f8e3eb7464af0",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-11-29T21:11:24Z",
+          "updatedAt": "2026-11-29T21:17:23Z"
+        },
+        "requiredSteps5Through17Passed": true,
+        "controllerTests": {
+          "tests": 2302,
+          "suites": 0,
+          "pass": 2289,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 13,
+          "todo": 0,
+          "duration_ms": 51673.498605
+        },
+        "controllerSkippedFixtures": [
+          "﹣ the exact e4a pure compiler distinguishes actual body-schema coverage and emits only sampled counts (5.739625ms) # fixed runtime checkout is installed by the dedicated diagnostic workflow",
+          "﹣ exact e4a admission isolates prefix, source-power and fuel-order counterfactuals without changing saved inputs (3.361432ms) # fixed runtime checkout is installed by the dedicated diagnostic workflow",
+          "﹣ anonymous annual-body diagnostics retain every variant and distinguish absent, divergent and undocumented facts (9.025145ms) # fixed runtime checkout is installed by the dedicated diagnostic workflow",
+          "﹣ exact695 full admission adds private factory body, retains it through safety and reports pricing gap without prices (5.432381ms) # exact runtime checkout is installed by the dedicated workflow",
+          "﹣ actual filter applies power before K/body and never promotes unknown power into known phase (4.739033ms) # exact runtime checkout is installed by the dedicated workflow",
+          "﹣ factory evidence cannot override conflicting source body or chassis and editorial exclusions remain authoritative (0.718849ms) # exact runtime checkout is installed by the dedicated workflow",
+          "﹣ duplicate source IDs are counted rather than represented as additional distinct SUV (0.41948ms) # exact runtime checkout is installed by the dedicated workflow",
+          "﹣ missing constructor input is counted without leaking the source record or claiming a complete page (1.757086ms) # exact runtime checkout is installed by the dedicated workflow",
+          "﹣ real two-pass collector preserves same six reads, actual runtime admission and exact fixed observations (0.72383ms) # exact runtime checkout is installed by the dedicated workflow",
+          "﹣ changed compiled query is rejected after four facts and grants no LIST capabilities (0.828475ms) # exact runtime checkout is installed by the dedicated workflow",
+          "﹣ changed or missing plain witness does not block exact power admission or create historical schema assertions (0.750621ms) # exact runtime checkout is installed by the dedicated workflow",
+          "﹣ changed or missing power page still fails closed even with exact plain schema (0.510348ms) # exact runtime checkout is installed by the dedicated workflow",
+          "﹣ pinned quarantine cannot be replaced by an empty safety policy (0.703277ms) # exact runtime checkout is installed by the dedicated workflow"
+        ],
+        "nativeRuntime": {
+          "runtimeSha": "b525442a3b432c6702022745d9e415bcbc1dd555",
+          "runtimeTree": "14f392e2e80c9240854b7f498e04b273d5ae830e",
+          "codeScope": "catalog-japan-stability-v1",
+          "testFileCount": 91,
+          "compatibilityPatchApplied": false,
+          "runtimeRestored": true,
+          "passed": true,
+          "exitCode": 0,
+          "tests": {
+            "tests": 953,
+            "suites": 0,
+            "pass": 953,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0,
+            "duration_ms": 41351.220213
+          }
+        },
+        "typecheck": {
+          "requiredStep": 14,
+          "completed": true,
+          "command": "npm --workspace=@avtocena/web exec tsc -- --noEmit && npm --workspace=@avtocena/engine exec tsc -- --noEmit"
+        },
+        "artifacts": [
+          {
+            "id": 15330535065,
+            "name": "japan-exact-count-fixture",
+            "sizeInBytes": 18009,
+            "digest": "sha256:c2aa3116ff52a13278b9b402ea4bcf9843663d9974bf37e942cd1ae2200fa0e2",
+            "expired": false
+          },
+          {
+            "id": 15330525040,
+            "name": "japan-filter-directory-fixture",
+            "sizeInBytes": 547,
+            "digest": "sha256:607b10d57cf507571f5771d48e64884241323bacb4db61eae2a074939c6531bd",
+            "expired": false
+          },
+          {
+            "id": 15330187067,
+            "name": "japan-catalog-city-fixture",
+            "sizeInBytes": 491,
+            "digest": "sha256:cbd73e649598979d3daffc17b1e389190911e3a20e6a934373b74aa55c8bfbd4",
+            "expired": false
+          },
+          {
+            "id": 15330066471,
+            "name": "japan-model-controls-ready-fixture",
+            "sizeInBytes": 1626,
+            "digest": "sha256:0a4c3ab7c7009c4804f71cb76b71ea0837721ef61cf3ab18ae6e4ef3f92b5b14",
+            "expired": false
+          },
+          {
+            "id": 15329982895,
+            "name": "japan-photo-retry-fixture",
+            "sizeInBytes": 420,
+            "digest": "sha256:0d5bc1901b009b285890ac24d588789e545c6b3783fd72a8b151c6033ca55c8e",
+            "expired": false
+          },
+          {
+            "id": 15329753614,
+            "name": "japan-price-sort-fixture",
+            "sizeInBytes": 13024,
+            "digest": "sha256:37faab27aa31242ad74ab55a2393445c2109f3e13e187b52fb239c6273926903",
+            "expired": false
+          },
+          {
+            "id": 15329703696,
+            "name": "china-crm-collection-controls-fixture",
+            "sizeInBytes": 429,
+            "digest": "sha256:ec50cc37be1e46d3c1d208cabae74041febd7babda33697aaaaad13fcb77319c",
+            "expired": false
+          },
+          {
+            "id": 15329524295,
+            "name": "japan-pagination24-fixture",
+            "sizeInBytes": 496,
+            "digest": "sha256:effc7230e88f4582cfc9cc62d6801f2efa77e8954e65748031a44d547f4b779e",
+            "expired": false
+          },
+          {
+            "id": 15329492937,
+            "name": "japan-legacy-redirect-fixture",
+            "sizeInBytes": 709,
+            "digest": "sha256:24df436228f0b519c70ad2581b1418857824e74e62177c3824b3b724c143b0cc",
+            "expired": false
+          },
+          {
+            "id": 15329354943,
+            "name": "japan-brand-directory-retry-fixture",
+            "sizeInBytes": 2257,
+            "digest": "sha256:8917139761a0a36bd6123594225d909992092c929361602e147e39f2842088bc",
+            "expired": false
+          }
+        ],
+        "limits": {
+          "ciOnly": true,
+          "liveAcceptanceClaimed": false,
+          "artifactContentsDownloaded": false,
+          "rawLogsSaved": false,
+          "observerSourceSiteHostRequests": 0
+        },
+        "jobId": 141496270829
+      }
+    },
+    "release66": {
+      "runId": 46311001326,
+      "jobId": 141497129351,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46311001326",
+      "markerSha": "eadae28508e92a31573f2ae9e6db66bc9caf04f4",
+      "markerTree": "263d9faec17c023ba3d6b270edeef237b31dbd26",
+      "approvedSourceSha": "1885a4b31f045c71d25f69fd2c3813977218e9a9",
+      "runtimeSha": "b525442a3b432c6702022745d9e415bcbc1dd555",
+      "createdAt": "2026-11-29T21:14:14Z",
       "status": "in_progress",
       "accepted": false,
-      "terminalEvidencePending": true
+      "published": false,
+      "terminalEvidencePending": true,
+      "preparationParallelWithFullCi": true,
+      "controllerFullContractsGatePassedBeforeMarker": true,
+      "fullControllerCiAtMarker": "in_progress",
+      "unchangedRuntimeFullNativeCiRun": 46307818292,
+      "normalPreHostAndLiveGatesPreserved": true,
+      "fullCiSucceededBeforeHostStage": true,
+      "fullCiCompletedAt": "2026-11-29T21:17:23Z"
+    },
+    "scheduleObservation": {
+      "observedAt": "2026-11-29T21:17:58Z",
+      "runsCreatedSince": "2026-11-29T18:30:00Z",
+      "allRunsMatched": 22,
+      "allRunsReturned": 22,
+      "scheduleRunsMatched": 1,
+      "japanCachedDetailScheduleObserved": false,
+      "lastJapanCachedDetailRun": 46295640220,
+      "lastJapanCachedDetailEvent": "push",
+      "newChinaDailyRunsObserved": 0,
+      "scheduleAbsenceCauseEstablished": false,
+      "sourceHostWrites": 0
     }
   }
 }
