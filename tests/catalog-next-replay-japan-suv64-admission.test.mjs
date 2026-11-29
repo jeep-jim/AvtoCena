@@ -34,7 +34,7 @@ function fixture(){
   directory:{version:1,kind:'ajes-completed-model-directory-v1',policy:'japan-completed-model-directory-v1',
    queryHash:PROFILE.directoryCacheHash,observedAt,models:rows,
    pages:[{page:1,received:1,observedAt,modelsSha256:digest(JSON.stringify(rows)),queryHash:PROFILE.directorySqlSha256}]},
-  sourceSchemas:{powerList:['ID','PW'],plainList:['ID','PW']},
+  sourceSchemas:{powerList:['ID','PW'],plainList:['ID','PW']},plainSchemaReplayed:true,
   admissionItems:Array.from({length:24},(_,i)=>({table:'stats',id:'PRIVATE_'+i,make:'AUDI',model:'Q2',trim:'PRIVATE_TRIM',year:2020,
    mileageKm:20000,engineCc:1000,sourceFuel:'P',sourceTransmission:'AT',sourceDrive:'FF',sourcePower:'150',sourceBody:'',
    finalPriceJpy:1000000,sourcePrice:1000000,currency:'JPY',status:'Sold',chassisCode:'ABA-GACHZ',
@@ -44,7 +44,7 @@ function savedValue(items=fixture().admissionItems,observedAt=PROFILE.powerObser
  return {schemaVersion:2,stale:false,page:1,pageSize:24,observedAt,received:items.length,rejected:0,
   sourceFields:['ID','PW','PRIVATE_DYNAMIC_COLUMN'],items};
 }
-const readFixture=(value,profile,compiled)=>{
+const readFixture=(value,profile,compiled,patchByRole={})=>{
  const map={binding:{version:1,release:profile.bindingReleaseSha,digest:profile.indexDigest,
   key:'knowledge/encyclopedia/calculation-indexes/'+profile.indexDigest+'.json'},
  index:value.index,editorial:value.editorial,directory:value.directory};
@@ -52,7 +52,9 @@ const readFixture=(value,profile,compiled)=>{
  const read=async role=>{
   calls.push(role);if(Object.hasOwn(map,role))return map[role];
   const binding=bound.find(row=>row.role===role);
-  return {hash:binding.cacheSha256,value:savedValue(value.admissionItems,role==='powerList'?PROFILE.powerObservedAt:PROFILE.plainObservedAt)};
+  if(patchByRole[role]===null)return null;
+  return {hash:binding.cacheSha256,value:{...savedValue(value.admissionItems,role==='powerList'?PROFILE.powerObservedAt:PROFILE.plainObservedAt),
+   ...patchByRole[role]}};
  };
  read.bindSavedPages=values=>{bound=checkedSuv64Bindings(values,profile);};
  return {read,calls,compiled};
@@ -184,6 +186,41 @@ test('changed compiled query is rejected after four facts and grants no LIST cap
  const {read,calls}=readFixture(input,profile,compiled);
  await assert.rejects(collectSuv64Replay({readObject:read,compiler:c,now:()=>now,deadline:now+30000},profile),{code:'query_binding_mismatch'});
  assert.deepEqual(calls,OBJECTS.slice(0,4).map(row=>row.role));
+});
+test('changed or missing plain witness does not block exact power admission or create historical schema assertions',async t=>{
+ const c=await compiler(t);if(!c)return;const input=fixture();
+ const compiled=c.compile({...input,sourceSchemas:undefined,admissionItems:undefined});
+ const [power,plain]=compiled.savedPageBindings;
+ const profile={...PROFILE,indexDigest:input.index.digest,powerQuerySha256:power.querySha256,powerCacheSha256:power.cacheSha256,
+  plainQuerySha256:plain.querySha256,plainCacheSha256:plain.cacheSha256};
+ for(const [patch,status]of [[{observedAt:'2026-11-29T20:32:35.440Z',sourceFields:['BODY_TYPE']},'observation_changed'],[null,'missing']]){
+  const {read,calls}=readFixture(input,profile,compiled,{plainList:patch});
+  const observedNow=Date.parse('2026-11-29T20:40:00Z');
+  const result=await collectSuv64Replay({readObject:read,compiler:c,now:()=>observedNow,deadline:observedNow+30000},profile);
+  assert.equal(result.completed,true);assert.equal(result.completionScope,'exact_power_page_admission_only');
+  assert.equal(result.admissionReplay.uniqueEligibleKnownSuv,24);assert.equal(result.admissionReplay.bodyPricingEligible,24);
+  assert.equal(result.plainSchemaReplayed,false);assert.equal(result.noCaseReconstructionStatus,'plain_schema_unavailable');
+  for(const key of ['noCaseBaselineMatches','noCaseSqlSha256','bodyPlanComplete','observedBodySourceField'])assert.equal(result[key],null);
+  assert.equal(result.savedPages[0].status,'exact_observation');assert.equal(result.savedPages[1].status,status);
+  assert.equal(result.savedPages[1].sourceSchemaReplayed,false);
+  assert(!Object.hasOwn(result.savedPages[1],'sourceFields'));assert(!Object.hasOwn(result.savedPages[1],'bodyTypePresent'));
+  if(patch)assert.equal(result.savedPages[1].observedAt,patch.observedAt);
+  assert.deepEqual(calls,OBJECTS.map(row=>row.role));safe(result);
+ }
+});
+test('changed or missing power page still fails closed even with exact plain schema',async t=>{
+ const c=await compiler(t);if(!c)return;const input=fixture();
+ const compiled=c.compile({...input,sourceSchemas:undefined,admissionItems:undefined});
+ const [power,plain]=compiled.savedPageBindings;
+ const profile={...PROFILE,indexDigest:input.index.digest,powerQuerySha256:power.querySha256,powerCacheSha256:power.cacheSha256,
+  plainQuerySha256:plain.querySha256,plainCacheSha256:plain.cacheSha256};
+ for(const patch of [{observedAt:'2026-11-29T19:51:43.664Z'},null]){
+  const {read,calls}=readFixture(input,profile,compiled,{powerList:patch});
+  const result=await collectSuv64Replay({readObject:read,compiler:c,now:()=>now,deadline:now+30000},profile);
+  assert.equal(result.completed,false);assert.equal(result.status,'exact_power_page_unavailable');
+  assert.equal(result.plainSchemaReplayed,true);assert(!Object.hasOwn(result,'admissionReplay'));
+  assert.deepEqual(calls,OBJECTS.map(row=>row.role));safe(result);
+ }
 });
 test('pinned quarantine cannot be replaced by an empty safety policy',async t=>{
  if(!await compiler(t))return;

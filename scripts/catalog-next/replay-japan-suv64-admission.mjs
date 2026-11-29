@@ -127,16 +127,23 @@ export function reconstruct(input){
   directoryContentSha256:hash(JSON.stringify(input.directory)),editorialContentSha256:hash(JSON.stringify(input.editorial)),
   sqlBytes:Buffer.byteLength(powerSql),sqlSha256:hash(powerSql)};
  if(!input.sourceSchemas)return result;
- const bodyPlan=buildJapanBodyCandidatePlan({selection:'suv',index:input.index,editorial:input.editorial,
-  observedSourceFields:input.sourceSchemas.plainList,yearFrom:query.yearFrom,yearTo:query.yearTo});
- const full=resolveJapanSourceSelection({power,body:bodyPlan,sourceModels:input.directory.models,directoryComplete:true});
- if(!full.selection)return {...result,status:'body_plan_unresolved'};
- const selection={...full.selection};if(!bodyPlan.complete)delete selection.body;
- const noCaseSql=ajesQuery({...query,sourceSelection:selection,sourceSelectionMode:'literal',sourcePhase:'k'},input.index).sql;
- const noCaseBaselineMatches=noCaseSql===powerSql;
- return {...result,noCaseBaselineMatches,noCaseSqlSha256:hash(noCaseSql),bodyPlanComplete:bodyPlan.complete,
-  observedBodySourceField:!!bodyPlan.sourceBody,
-  ...(input.admissionItems?{admissionReplay:replay(input)}:{})};
+ // Admission depends on the exact saved power rows, not on the optional
+ // historical plain-page schema witness. Never substitute a newer schema.
+ const admitted={...result,...(input.admissionItems?{admissionReplay:replay(input)}:{}),
+  plainSchemaReplayed:input.plainSchemaReplayed===true,
+  noCaseBaselineMatches:null,noCaseSqlSha256:null,bodyPlanComplete:null,observedBodySourceField:null,
+  noCaseReconstructionStatus:'plain_schema_unavailable'};
+ if(!admitted.plainSchemaReplayed)return admitted;
+ try{
+  const bodyPlan=buildJapanBodyCandidatePlan({selection:'suv',index:input.index,editorial:input.editorial,
+   observedSourceFields:input.sourceSchemas.plainList,yearFrom:query.yearFrom,yearTo:query.yearTo});
+  const full=resolveJapanSourceSelection({power,body:bodyPlan,sourceModels:input.directory.models,directoryComplete:true});
+  if(!full.selection)return {...admitted,noCaseReconstructionStatus:'plan_unresolved'};
+  const selection={...full.selection};if(!bodyPlan.complete)delete selection.body;
+  const noCaseSql=ajesQuery({...query,sourceSelection:selection,sourceSelectionMode:'literal',sourcePhase:'k'},input.index).sql;
+  return {...admitted,noCaseBaselineMatches:noCaseSql===powerSql,noCaseSqlSha256:hash(noCaseSql),
+   bodyPlanComplete:bodyPlan.complete,observedBodySourceField:!!bodyPlan.sourceBody,noCaseReconstructionStatus:'compiled'};
+ }catch{return {...admitted,noCaseReconstructionStatus:'compile_unavailable'};}
 }
 function replay(input){
  const items=input.admissionItems,observedAt=input.admissionObservedAt;
@@ -281,10 +288,15 @@ export function inspectSuv64SavedPage(saved,binding,{expectedObservedAt,now}){
   &&now-Date.parse(inspected.report.observedAt)<30*60000,
   freshAtReplay:inspected.report.found&&Date.parse(PROFILE.replayAt)-Date.parse(inspected.report.observedAt)>=0
   &&Date.parse(PROFILE.replayAt)-Date.parse(inspected.report.observedAt)<30*60000};
+ const unavailable=value=>{
+  const {sourceFields,sourceFieldCount,unknownSourceFieldCount,bodyTypePresent,...metadata}=value;
+  return {...metadata,sourceSchemaReplayed:false};
+ };
  if(inspected.report.schemaUsable&&(value?.stale!==false||value?.partial===true)){
-  return {report:{...report,status:'stale_or_partial',schemaUsable:false}};
+  return {report:unavailable({...report,status:'stale_or_partial',schemaUsable:false})};
  }
- return {...inspected,report};
+ if(!inspected.report.schemaUsable)return {report:unavailable(report)};
+ return {...inspected,report:{...report,sourceSchemaReplayed:true}};
 }
 export async function collectSuv64Replay({readObject,compiler,deadline,now=Date.now},profile=PROFILE){
  const inputs={};
@@ -301,13 +313,14 @@ export async function collectSuv64Replay({readObject,compiler,deadline,now=Date.
   savedPages.push(result.report);sourceSchemas[binding.role]=result.fields;
   if(binding.role==='powerList')admissionItems=result.admissionItems;
  }
- if(!admissionItems||savedPages.some(row=>!row.schemaUsable))return {completed:false,status:'exact_saved_inputs_unavailable',savedPages};
+ const plainSchemaReplayed=savedPages[1]?.schemaUsable===true;
+ if(!admissionItems)return {completed:false,status:'exact_power_page_unavailable',plainSchemaReplayed,savedPages};
  const result=compiler.compile({...input,now:now(),sourceSchemas,admissionItems,
-  admissionObservedAt:profile.powerObservedAt,admissionNow:Date.parse(profile.replayAt)});
+  plainSchemaReplayed,admissionObservedAt:profile.powerObservedAt,admissionNow:Date.parse(profile.replayAt)});
  need(result?.status==='compiled'&&JSON.stringify(result.savedPageBindings)===JSON.stringify(base.savedPageBindings)
   &&result.admissionReplay?.completed===true,'compile_unavailable');
- need(result.noCaseBaselineMatches===true,'sql_binding_mismatch');
- return {...result,completed:true,status:'replayed',savedPages,sourceAudit:compiler.sourceAudit};
+ return {...result,completed:true,status:'replayed',completionScope:'exact_power_page_admission_only',
+  plainSchemaReplayed,savedPages,sourceAudit:compiler.sourceAudit};
 }
 export function boundSuv64Report(report){
  if(Buffer.byteLength(JSON.stringify(report)+'\n')<=LIMIT.outputBytes)return report;
@@ -318,9 +331,9 @@ export function boundSuv64Report(report){
 export async function replayJapanSuv64(runtimeRoot,{environment=process.env,fetcher=globalThis.fetch,now=Date.now}={}){
  const report={version:1,kind:'japan-suv64-saved-admission-v1',runtimeSha:PROFILE.runtimeSha,runtimeTree:PROFILE.runtimeTree,
   failedRunId:PROFILE.failedRunId,completed:false,status:'unavailable',sourceVerified:false,
-  attribution:'current_saved_facts_with_exact_release64_list_observations',originalRequestInputsAttested:false,
+  attribution:'current_saved_facts_with_exact_release64_power_observation',originalRequestInputsAttested:false,
   historicalInputSnapshotVerified:false,inventoryCoverageVerified:false,completeVisiblePageProved:false,
-  sourceScope:'one_exact_baseline_k_page_and_one_plain_schema_page',observedAt:new Date(now()).toISOString(),
+  sourceScope:'one_exact_baseline_k_page_with_optional_historical_plain_schema_witness',observedAt:new Date(now()).toISOString(),
   objectGets:0,acceptedResponseBytes:0,decodedBytes:0,supplierRequests:0,hostRequests:0,storageWrites:0,bucketListings:0,historyReads:0};
  const deadline=now()+LIMIT.totalMs;
  try{
