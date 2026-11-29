@@ -85,7 +85,7 @@ test('source selection uses canonical annual cohorts without enumerating any sup
  assert.deepEqual(storage.reads,[]);assert.deepEqual(storage.writes,[]);assert.equal(result.diagnostic,undefined);
  assert.deepEqual(result.query.sourceSelection.power.modelTokens,[{token:'test',years:[2021]}]);
  const sql=ajesQuery({...result.query,sourcePhase:'k'}).sql;
- assert.match(sql,/cast\(model_name as char character set utf8mb4\) regexp _utf8mb4'/);assert.match(sql,/year=2021/);assert.match(sql,/pw<=160/);assert.match(sql,/order by finish desc/);
+ assert.doesNotMatch(sql,/\bregexp\b/i);assert.match(sql,/lower\(cast\(model_name as char character set utf8mb4\)\)/);assert.match(sql,/year=2021/);assert.match(sql,/pw<=160/);assert.match(sql,/order by finish desc/);
  assert.equal(query.powerTo,160);assert.equal('sourceSelection' in query,false,'cached source query is never mutated');
  const again=await read(query,{powerTo:'160'},snapshot);
  assert.deepEqual(again.query,result.query);assert.equal(state.calls.length,0,'the same immutable evidence produces the same candidate namespace');
