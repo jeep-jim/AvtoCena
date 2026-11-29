@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "kind": "avtocena-japan-power56-readonly-public-evidence-v1",
+  "recordedAtUtc": "2026-11-29 04:04:44 UTC",
+  "repository": "jeep-jim/AvtoCena",
+  "result": "sql_binding_mismatch_no_exact_structure",
+  "taskClosed": false,
+  "applicationDeployment": false,
+  "bindings": {
+    "controllerSha": "4a2f7a4c279ad83436e8181e8486016e5805b843",
+    "controllerTree": "d11014a6e121c00ca356417f9157723928e6acd8",
+    "controllerParents": [
+      "00576ead2c7e4374ac1b4eb588152f5741a221e9"
+    ],
+    "locallyReviewedControllerSha": "64507849e11f140190c60e5c3f913954fceae1d4",
+    "localAndCanonicalControllerTreesMatch": true,
+    "markerSha": "2eb65a8080bb53480bf6ba52b1df91faacf3504a",
+    "markerTree": "302ae4a3f6889f0ad7d42366849492e5921ab92e",
+    "markerParents": [
+      "4a2f7a4c279ad83436e8181e8486016e5805b843"
+    ],
+    "operation": "inspect-japan-power56",
+    "markerPath": ".github/market-runs/japan-power56-readonly.json",
+    "commitMetadataSources": [
+      "https://api.github.com/repos/jeep-jim/AvtoCena/git/commits/4a2f7a4c279ad83436e8181e8486016e5805b843",
+      "https://api.github.com/repos/jeep-jim/AvtoCena/git/commits/2eb65a8080bb53480bf6ba52b1df91faacf3504a"
+    ]
+  },
+  "workflow": {
+    "runId": 46222849795,
+    "runNumber": 1,
+    "runAttempt": 1,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46222849795",
+    "jobId": 141221226078,
+    "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46222849795/job/141221226078",
+    "headSha": "2eb65a8080bb53480bf6ba52b1df91faacf3504a",
+    "createdAt": "2026-11-29T04:00:21Z",
+    "updatedAt": "2026-11-29T04:00:54Z",
+    "status": "completed",
+    "conclusion": "failure",
+    "step4": "success: fixed invocation and offline redaction tests without credentials",
+    "step5": "failure: one fixed saved failure object read",
+    "step6": "success: bounded sanitized artifact preserved",
+    "precredentialTests": {
+      "tests": 21,
+      "pass": 21,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "inspection": {
+    "readStatus": "sql_binding_mismatch",
+    "completed": false,
+    "sqlHashMatched": false,
+    "objectGets": 1,
+    "acceptedResponseBytes": 4141,
+    "expected": {
+      "runtimeSha": "69c8c5769575c29099de7e38dbee3339fc829290",
+      "runtimeTree": "5779e673d245c715d7b3418fdaa3952f08b778c5",
+      "releaseControllerSha": "00576ead2c7e4374ac1b4eb588152f5741a221e9",
+      "sqlSha256": "370583a38a159da91cca2bf1e2838e39e61a255483f960b60f144ec51e1f7265",
+      "sqlBytes": 2850,
+      "startedAt": "2026-11-29T03:41:51.682Z",
+      "finishedAt": "2026-11-29T03:41:51.833Z"
+    },
+    "returned": {
+      "sqlSha256": "a440d986e4819cae1232ca714ba6147d5203c026cd020ab38c9f67f942ee84c9",
+      "sqlBytes": 3580
+    },
+    "runtimeIdentitySource": "release56_primary_receipts_not_saved_record",
+    "recordRuntimeIdentityAvailable": false,
+    "attribution": "exact_saved_sql_hash_size_role_and_timestamps_only",
+    "sqlStructureEmitted": false,
+    "historyReads": 0,
+    "bucketListings": 0,
+    "supplierRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0
+  },
+  "artifact": {
+    "id": 15294970890,
+    "name": "japan-power56-readonly",
+    "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/15294970890",
+    "bytes": 898,
+    "sha256": "4484b2e8aa2e7951a2d2a2de0c676d93266129fbc5271b6e7cadcdb358884eef",
+    "rawZipDigestVerified": true,
+    "report": {
+      "member": "japan-power56-readonly-report.json",
+      "bytes": 1212,
+      "sha256": "d4f88ffe24e6a9eed336014cce1352684ac72e0e8f800caf7a015b0da8a0d944"
+    }
+  },
+  "primaryLog": {
+    "sha256": "2589f808d7001ed59960d984ea3f2ff5264aa0473d8cbc2452d42805d1195b83",
+    "bytes": 21020,
+    "representation": "Exact decoded GitHub job-log text encoded as UTF-8, including BOM."
+  },
+  "boundaries": [
+    "The one returned saved object does not match the expected release56 SQL hash and byte count. The reason for this mismatch is not established.",
+    "No structure or raw SQL was emitted after the mismatch; the inspected object cannot establish the failed release56 query structure or its HTTP500 cause.",
+    "Expected runtime and release fields are bindings from release56 primary receipts, not identities proven from the mismatching saved record.",
+    "There was one invocation, runAttempt=1, one owned-object GET, no retry or rerun, and no history/listing, supplier, host or storage-write operation.",
+    "This read-only workflow did not deploy an application. It does not establish live Japan acceptance or task completion.",
+    "A separate new three-owned-input compiler reconstruction for release56 is being prepared by other agents; it was not performed by this workflow, and this inspection does not reuse the historical release52 reconstruction as release56 proof."
+  ]
+}

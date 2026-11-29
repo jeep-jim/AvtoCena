@@ -1,6 +1,6 @@
 # Текущий шаг
 
-Checkpoint: **29.11.2026, 11:19, Asia/Krasnoyarsk**. **Япония ещё не принята, задача не закрыта**. Последний принятый runtime — **5b1e513dc9af3735e3b757c6fe7da763aa92837e**, [release38](https://github.com/jeep-jim/AvtoCena/actions/runs/46137713595). Кандидат **8772304a6a59f9bda499cfe96317521fb6b4f126** прошёл локальные проверки и точный [CI105](https://github.com/jeep-jim/AvtoCena/actions/runs/46223404285). **[Штатный release57](https://github.com/jeep-jim/AvtoCena/actions/runs/46223988148) выполняется; terminal/live acceptance ещё не получены. Повторный или параллельный выпуск не нужен.**
+Checkpoint: **29.11.2026, 11:22, Asia/Krasnoyarsk**. **Япония ещё не принята, задача не закрыта**. Последний принятый runtime — **5b1e513dc9af3735e3b757c6fe7da763aa92837e**, [release38](https://github.com/jeep-jim/AvtoCena/actions/runs/46137713595). Кандидат **8772304a6a59f9bda499cfe96317521fb6b4f126** прошёл локальные проверки и точный [CI105](https://github.com/jeep-jim/AvtoCena/actions/runs/46223404285). **[Штатный release57](https://github.com/jeep-jim/AvtoCena/actions/runs/46223988148) выполняется; terminal/live acceptance ещё не получены. Повторный или параллельный выпуск не нужен.**
 
 ## Выполняющийся выпуск57
 
@@ -31,6 +31,12 @@ Runtime **8772304a6a59f9bda499cfe96317521fb6b4f126**, tree **1174d73692d067a5ab2
 Контроллер сохраняет main **2eb65a8080bb53480bf6ba52b1df91faacf3504a** и все добавленные там диагностические файлы. Меняются только четыре runtime bindings и соответствующие четыре литерала current-successor fixture; закрытые профили53/pricing154 и обязательные acceptance gates прежние. [Отдельная inspection56](https://github.com/jeep-jim/AvtoCena/actions/runs/46222849795), созданная параллельной работой, завершилась `sql_binding_mismatch`: сохранённый слот уже содержит другой SQL hash/3580 байт вместо ожидаемых370583…/2850 байт; структура запроса56 не восстановлена, повтор не выполняется. Source pins, host scripts, доступ и критерии приёмки не меняются.
 
 Сохранены предыдущие изменения: [точечный повтор завершившегося controls/password read timeout](../operations/2026-11-29-japan-critical-read-recovery.json) и [ограничение сложности subsequence regexp](../operations/2026-11-29-japan-bounded-subsequence-comparison.json). Фактическое использование повтора в56 не установлено. Альтернативный runtime0585/373 с изменённым `data.ts` не выбран; его локальные доказательства сохранены отдельно, защита protected pricing не ослаблена.
+
+## Отдельная диагностика56
+
+[Первичный отчёт inspection56](../operations/2026-11-29-japan-release56-saved-sql-mismatch.json): единственный GET фиксированного слота вернул **a440d986e4819cae1232ca714ba6147d5203c026cd020ab38c9f67f942ee84c9 / 3580 байт** вместо ожидаемых **370583… / 2850 байт**. Анализ остановлен до SQL structure; повтор и поиск истории не выполнялись.
+
+**Read-only reconstruction56 подготовлена; marker и чтение ещё не запускались (PENDING).** Проверенные пять code files и отчёт inspection перенесены побайтово из cf913. Фиксированы runtime69c/tree5779 и только три owned GET: binding83ff, indexbf2c, текущий editorial. Полная redacted structure разрешается исключительно при hash370583 и размере2850; исторический snapshot и причина500 не аттестуются. CI105 относится к c31, а не к этому новому диагностическому controller; его workflow выполнит 37 offline checks до credentials. Все peer files, plan877, fixture и отчёты сохранены. Перед публикацией актуализировать status/main.
 
 ## Следующий шаг и условия закрытия
 
