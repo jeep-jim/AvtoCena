@@ -7,8 +7,8 @@ const env={REGCLOUD_S3_ACCESS_KEY_ID:'synthetic_access_key',REGCLOUD_S3_SECRET_A
 const now=Date.parse('2026-11-29T16:00:00Z');
 const counters=()=>({objectGets:0,acceptedResponseBytes:0,decodedBytes:0});
 test('four exact objects bind failed61 runtime and the completed directory slot',()=>{
- assert.equal(PROFILE.runtimeSha,'a1f502f4194bb1595dfb340cc1034694f0de44fd');
- assert.equal(PROFILE.runtimeTree,'8e3bcf65128e1255ee802ab8b8d61f75c5199bd2');
+ assert.equal(PROFILE.runtimeSha,'695385b1612ec5c0d37769b96e9874c4b324d3e8');
+ assert.equal(PROFILE.runtimeTree,'00151825c92ec1c706b55c8989ec926bcf3b650c');
  assert.equal(PROFILE.directorySqlSha256,'b8ca04002358cc6bc7b5b07e9c660bbefc8b5cf93354f386b5c281ae0c8ec174');
  assert.equal(PROFILE.directoryCacheHash,'3ca7d59547abc601810781b28d23f2e8cd205aeafdae5890737e6c8b19440bcd');
  assert.equal(OBJECTS.length,4);assert.equal(LIMIT.objects,4);
@@ -97,7 +97,7 @@ test('header and body stalls stop once at the unchanged thirty-second per-GET de
 // provider SQL compatibility or the candidate runtime's production correctness.
 const fixtureDirectorySql='select marka_name, model_name, count(*) from stats where fixture=1 limit 0,500';
 const fixtureHash=value=>createHash('sha256').update(value).digest('hex');
-async function fixtureCompiler(oversized=false){
+async function fixtureCompiler(oversized=false,registryInvalid=false){
  const files=new Map([
   ['apps/web/lib/encyclopedia/calculation-index.ts',`export const modelKey=(make,model)=>(make+'/'+model).toLowerCase();`],
   ['apps/web/lib/catalog/ajes-query.ts',`
@@ -121,9 +121,15 @@ async function fixtureCompiler(oversized=false){
    const selection={version:1,power:{models:[{make:'TOYOTA',model:'PRIVATE_MODEL_01',years:[2020]}],ids:['PRIVATE_ID_01'],ownerModels:[]}};
    export const buildJapanPowerCandidatePlan=()=>({models:[{modelKey:'toyota/private_model_01'}],ids:['PRIVATE_ID_01'],complete:true});
    export const resolveJapanLocalSourceSelection=()=>({selection,complete:true,unresolved:[]});
-   export const resolveJapanSourceSelection=({body})=>({selection:{...selection,...(body?{body:{models:[{make:'TOYOTA',model:'PRIVATE_MODEL_01',years:[2020]}],ids:['PRIVATE_ID_01']}}:{})},complete:!body,unresolved:body?['body_source_schema_unobserved']:[]});`],
+   export const resolveJapanSourceSelection=({body})=>({selection:body?.unresolved?.includes('body_reference_registry_invalid')?null:{...selection,...(body?{body:{models:[{make:'TOYOTA',model:'PRIVATE_MODEL_01',years:[2020]}],ids:['PRIVATE_ID_01']}}:{})},complete:!body,unresolved:body?(body.unresolved??['body_source_schema_unobserved']):[]});`],
   ['apps/web/lib/catalog/japan-body-selection.ts',`
-   export const buildJapanBodyCandidatePlan=({observedSourceFields})=>{if(observedSourceFields!==undefined)throw Error('schema must not be fabricated');return {models:[{year:2020}],ids:['PRIVATE_ID_01'],complete:false};};`],
+   export const buildJapanBodyCandidatePlan=({observedSourceFields,yearFrom,yearTo})=>{
+    if(observedSourceFields!==undefined)throw Error('schema must not be fabricated');
+    const url=new URL('https://manufacturer.invalid/reference');
+    if(url.protocol!=='https:'||url.hostname!=='manufacturer.invalid'||url.username||url.password)throw Error('URL must preserve native parsing');
+    if(typeof fetch!=='undefined'||typeof process!=='undefined'||typeof setTimeout!=='undefined')throw Error('pure VM gained IO authority');
+    if(yearFrom!==2008||yearTo!==2027)throw Error('body candidate range must equal the actual query range');
+    return {models:[{year:2020}],ids:['PRIVATE_ID_01'],complete:false,unresolved:${JSON.stringify(registryInvalid)}?['body_reference_registry_invalid']:['body_source_schema_unobserved']};};`],
   ['apps/web/lib/catalog/japan-source-selection-sql.ts',`
    export class JapanSourceSelectionTooLarge extends Error {}
    export const japanLiteralSourceSelectionSql=()=>"model_name='PRIVATE_MODEL_01'";
@@ -161,4 +167,9 @@ test('oversized combined SQL remains failed evidence and an invalid directory ne
  input.directory.pages[0].modelsSha256='0'.repeat(64);
  const invalid=compiler.compile(input);assert.equal(invalid.status,'directory_invalid');assert.equal(invalid.bodyPriority,undefined);
  assert.doesNotMatch(JSON.stringify(invalid),/PRIVATE_MODEL_01|PRIVATE_ID_01|PRIVATE_REVISION/);
+ const registryCompiler=await fixtureCompiler(false,true),registry=registryCompiler.compile(fixtureInput());
+ assert.equal(registry.status,'body_priority_unresolved');
+ assert.equal(registry.bodyPriority.status,'body_priority_branch_unavailable');
+ assert.deepEqual(Array.from(registry.bodyPriority.unresolved),['body_reference_registry_invalid']);
+ assert.doesNotMatch(JSON.stringify(registry),/PRIVATE_MODEL_01|PRIVATE_ID_01|PRIVATE_REVISION|https:\/\/manufacturer/);
 });

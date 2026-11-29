@@ -10,8 +10,8 @@ import {gunzipSync} from 'node:zlib';
 import {build} from 'esbuild';
 
 export const PROFILE = Object.freeze({
-  runtimeSha: 'a1f502f4194bb1595dfb340cc1034694f0de44fd',
-  runtimeTree: '8e3bcf65128e1255ee802ab8b8d61f75c5199bd2',
+  runtimeSha: '695385b1612ec5c0d37769b96e9874c4b324d3e8',
+  runtimeTree: '00151825c92ec1c706b55c8989ec926bcf3b650c',
   bindingReleaseSha: '83ff17075e9188dcf227c8752dc064248d5f42e0',
   indexDigest: 'bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b',
   directorySqlSha256: 'b8ca04002358cc6bc7b5b07e9c660bbefc8b5cf93354f386b5c281ae0c8ec174',
@@ -61,7 +61,7 @@ const timestamp=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d
 const encoded=value=>new URLSearchParams({sql:value}).toString().length;
 const wherePart=(sql,kind='list')=>{const start=sql.indexOf(' where ')+7,end=kind==='count'?-1:sql.lastIndexOf(' order by ');return sql.slice(start,end>=start?end:sql.length);};
 function bodyPriorityScenarios(input,query,power,rows){
- const body=buildJapanBodyCandidatePlan({selection:'suv',index:input.index,editorial:input.editorial,observedSourceFields:undefined});
+ const body=buildJapanBodyCandidatePlan({selection:'suv',index:input.index,editorial:input.editorial,observedSourceFields:undefined,yearFrom:query.yearFrom,yearTo:query.yearTo});
  const combined=resolveJapanSourceSelection({power,body,sourceModels:rows,directoryComplete:true});
  const years=[...new Set(body.models.map(row=>row.year))].sort((a,b)=>a-b);
  const report={bodyType:'suv',observedSourceFieldsRead:false,sourceSchemaAssumption:'undefined',
@@ -71,7 +71,7 @@ function bodyPriorityScenarios(input,query,power,rows){
   combinedSelectionPresent:!!combined.selection,combinedSourcePlanComplete:combined.complete,
   priorityOnly:true,membershipBodyNarrowing:false,wholeQueryEncodedLimit:6000};
  const allowed=new Set(['body_encyclopedia_unavailable','body_evidence_unproven','body_evidence_identity_invalid',
-  'body_editorial_invalid','body_editorial_identity_invalid','body_source_schema_unobserved',
+  'body_editorial_invalid','body_editorial_identity_invalid','body_source_schema_unobserved','body_reference_registry_invalid',
   'body_plan_incomplete','source_model_identity_invalid','source_model_spelling_unsupported',
   'source_model_directory_incomplete','source_selection_empty','model_cohort_invalid']);
  report.unresolved=[...new Set(combined.unresolved)].map(value=>allowed.has(value)?value:'other').sort();
@@ -227,7 +227,7 @@ export async function bundlePower61Compiler({readSource, files, deadline = Date.
     // No process, network, filesystem, timers or dynamic import capability is
     // available to the pinned application helpers, including during execution.
     const module = {exports: {}};
-    const context = vm.createContext({module, exports: module.exports, Buffer, URLSearchParams, TextDecoder, TextEncoder,
+    const context = vm.createContext({module, exports: module.exports, Buffer, URL, URLSearchParams, TextDecoder, TextEncoder,
       require: name => { need(name === 'node:crypto', 'module_scope'); return crypto; }},
     {codeGeneration: {strings: false, wasm: false}});
     new vm.Script(source, {filename: 'pinned-power61-compiler'}).runInContext(context, {timeout: LIMIT.compileMs});
