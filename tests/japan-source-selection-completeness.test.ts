@@ -88,6 +88,71 @@ function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyE
  };
 }
 
+for(const scenario of [
+ {name:'annual power from a nested model entity',power:true,body:false,make:'AUDI',model:'A&amp;#52;'},
+ {name:'annual body from a nested model entity',power:false,body:true,make:'AUDI',model:'A&amp;#52;'},
+ {name:'combined annual power and body from a nested model entity',power:true,body:true,make:'AUDI',model:'A&amp;#52;'},
+ {name:'combined annual power and body from a nested make entity',power:true,body:true,make:'A&amp;#85;DI',model:'A4'},
+])test(`directory fallback refuses a false-complete plan for ${scenario.name}`,t=>{
+ const index=knowledge(150,'suv'),row=raw('directory-annual',{MARKA_NAME:scenario.make,MODEL_NAME:scenario.model});
+ const source=oracle([row],index);t.after(source.close);
+ const offer=source.admit(row);assert(offer);
+ assert.equal(modelKey(offer.make,offer.model),'audi:a4');
+ assert.equal(japanLocalPowerHp(offer),150);assert.equal(offer.bodyType,'suv');
+ assert.equal(japanUnknownPower(offer),false);
+ assert(ajesResultFilter({market:'japan',...(scenario.power?{powerTo:160}:{}),...(scenario.body?{bodyType:'suv'}:{})}).matches(offer));
+ const power=scenario.power?buildJapanPowerCandidatePlan({powerTo:160,index,editorial:emptyEditorial}):undefined;
+ const body=scenario.body?buildJapanBodyCandidatePlan({selection:'suv',index,editorial:emptyEditorial,observedSourceFields:['BODY_TYPE']}):undefined;
+ const resolved=resolveJapanSourceSelection({power,body,sourceModels:source.sourceModels,directoryComplete:true});
+ // The actual known row passes admission, but its raw entity spelling is not
+ // representable by the existing source-name grammar. Do not certify omission.
+ assert.equal(resolved.complete,false);
+ assert.equal(resolved.selection,null);
+ assert(resolved.unresolved.includes('source_model_spelling_unsupported'));
+});
+
+for(const spelling of [
+ {name:'model',make:'HONDA',model:'STEP&amp;#87;GN'},
+ {name:'make',make:'H&amp;#79;NDA',model:'STEPWGN'},
+])test(`directory fallback refuses a false-complete owner plan for a nested ${spelling.name} entity`,t=>{
+ const row=raw('directory-owner',{MARKA_NAME:spelling.make,MODEL_NAME:spelling.model});
+ const source=oracle([row]);t.after(source.close);
+ const offer=source.admit(row);assert(offer);
+ assert.equal(offer.make,'HONDA');assert.equal(offer.model,'STEPWGN');
+ assert.equal(japanLocalPowerHp(offer),150);assert.equal(japanUnknownPower(offer),false);
+ assert(ajesResultFilter({market:'japan',powerTo:160}).matches(offer));
+ const power=buildJapanPowerCandidatePlan({powerTo:160,index:null,editorial:emptyEditorial});
+ const resolved=resolveJapanSourceSelection({power,sourceModels:source.sourceModels,directoryComplete:true});
+ assert.equal(resolved.complete,false);
+ assert.equal(resolved.selection,null);
+ assert(resolved.unresolved.includes('owner_model_spelling_unsupported'));
+});
+
+test('directory fallback preserves supported raw spellings in the descriptor and SQL',t=>{
+ const rows=[raw('directory-wide-annual',{MARKA_NAME:' ＡＵＤＩ ',MODEL_NAME:' Ａ４ '}),
+  raw('directory-wide-owner',{MARKA_NAME:' ＨＯＮＤＡ ',MODEL_NAME:' ＳＴＥＰＷＧＮ '})];
+ const source=oracle(rows,knowledge(150,'suv'));t.after(source.close);
+ const query=source.powerQuery({powerTo:160});
+ assert.deepEqual(query.sourceSelection!.power!.models,[{make:'ＡＵＤＩ',model:'Ａ４',years:[2023]}]);
+ assert.deepEqual(query.sourceSelection!.power!.ownerModels,[{make:'ＨＯＮＤＡ',model:'ＳＴＥＰＷＧＮ'}]);
+ const sql=ajesQuery(query).sql;
+ for(const spelling of ['ＡＵＤＩ','Ａ４','ＨＯＮＤＡ','ＳＴＥＰＷＧＮ'])assert(sql.includes(`'%${spelling}%'`));
+ assert.deepEqual(source.known(query).map(offer=>offer!.id).sort(),rows.map(row=>'ajes-stats-'+row.ID).sort());
+});
+
+test('directory fallback follows exactly two admission text passes without recursive decoding',t=>{
+ const index=knowledge(150,'suv'),row=raw('directory-depth-three',{MARKA_NAME:'AUDI',MODEL_NAME:'A&amp;amp;#52;'});
+ const source=oracle([row],index);t.after(source.close);
+ const offer=source.admit(row);assert(offer);
+ assert.equal(offer.model,'A&#52;');assert.equal(modelKey(offer.make,offer.model),'audi:a52');
+ assert.notEqual(japanLocalPowerHp(offer),150);
+ assert.equal(ajesResultFilter({market:'japan',powerTo:160}).matches(offer),false);
+ const power=buildJapanPowerCandidatePlan({powerTo:160,index,editorial:emptyEditorial});
+ const resolved=resolveJapanSourceSelection({power,sourceModels:source.sourceModels,directoryComplete:true});
+ assert.equal(resolved.complete,true);assert(resolved.selection);
+ assert.deepEqual(resolved.selection.power!.models,[]);
+});
+
 test('a legacy editorial identity change retains owner power without a direct horsepower edit',t=>{
  const row=raw('owner-from-editorial'),unrelated=raw('unrelated-canonical');
  const editorial=editorialFor(row.ID,{make:'HONDA',model:'STEPWGN'},'legacy-value-id');

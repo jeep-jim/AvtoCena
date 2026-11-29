@@ -120,10 +120,14 @@ export function resolveJapanSourceSelection(options:{power?:JapanPowerCandidateP
  // Directory rows also carry counts. Only source identities enter the typed
  // descriptor; ancillary metadata must not become an SQL field or cursor key.
  const sourceModels=unique(options.sourceModels.map(row=>({make:row?.make,model:row?.model})),row=>JSON.stringify([row.make,row.model]));
+ // Admission decodes names once in ajesLot and once again in ajesOffer.
+ // Match that exact depth for lookup, retaining the raw directory spelling
+ // for SQL validation below; unsupported spellings must not disappear silently.
+ const admittedText=(value:unknown)=>ajesText(ajesText(value));
  const byKey=new Map<string,JapanSourceModel[]>();
  for(const row of sourceModels){
   if(!row||typeof row.make!=='string'||typeof row.model!=='string'){unresolved.push('source_model_identity_invalid');continue;}
-  const key=modelKey(ajesText(row.make),ajesText(row.model)),rows=byKey.get(key)||[];
+  const key=modelKey(admittedText(row.make),admittedText(row.model)),rows=byKey.get(key)||[];
   rows.push(row);byKey.set(key,rows);
  }
  const resolve=(models:JapanSourceModelCohort[]):ResolvedModel[]=>{
@@ -141,8 +145,8 @@ export function resolveJapanSourceSelection(options:{power?:JapanPowerCandidateP
  };
  const selection:AjesSourceSelection={version:1};
  if(options.power){
-  const ownerModels=options.power.ownerStepwgn?sourceModels.filter(row=>/^honda$/i.test(ajesText(row.make))
-   &&/^(?:step\s*w(?:a)?g(?:o)?n|степ\s*вагон|ステップワゴン)(?:$|[\s-])/i.test(ajesText(row.model))):[];
+  const ownerModels=options.power.ownerStepwgn?sourceModels.filter(row=>/^honda$/i.test(admittedText(row.make))
+   &&/^(?:step\s*w(?:a)?g(?:o)?n|степ\s*вагон|ステップワゴン)(?:$|[\s-])/i.test(admittedText(row.model))):[];
   if(ownerModels.some(row=>!sourceName(row.make)||!sourceName(row.model)))unresolved.push('owner_model_spelling_unsupported');
   selection.power={from:options.power.powerFrom,to:options.power.powerTo,models:resolve(options.power.models),ids:options.power.ids,
    ownerModels:ownerModels.filter(row=>sourceName(row.make)&&sourceName(row.model)).sort((a,b)=>a.make.localeCompare(b.make)||a.model.localeCompare(b.model))};
