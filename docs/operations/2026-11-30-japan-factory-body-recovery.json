@@ -477,5 +477,212 @@
     "plaintextPublished": false,
     "supplierRequests": 0
   },
-  "nextStep": "Exact controller CI, marker-only activation, bound functional Japan browser acceptance, independent public verification with loaded photos."
+  "nextStep": "Wait for existing China workflow to release shared deployment concurrency; run queued release, require bound Japan browser acceptance, then independently verify public site and loaded photos.",
+  "ci": {
+    "ciRun": "46295146884",
+    "ciJob": "141447312549",
+    "ciController": "ba1de05925cdc9d4ef0158cde8f8ae11db0643f6",
+    "approvedParent": "b842a9116c80dc0530f42ae599a0c67eb67c9aca",
+    "interveningChanges": [
+      {
+        "sha": "b842a9116c80dc0530f42ae599a0c67eb67c9aca",
+        "paths": [
+          ".github/market-runs/japan-cached-detail-refresh.json"
+        ],
+        "executableControllerRuntimePlansTestsLockfileUnchanged": true
+      }
+    ],
+    "runtime": "695385b1612ec5c0d37769b96e9874c4b324d3e8",
+    "controllerTests": {
+      "pass": 2253,
+      "fail": 0,
+      "skipped": 3
+    },
+    "nativeTests": {
+      "pass": 952,
+      "fail": 0,
+      "skipped": 0
+    },
+    "activationMarker": "d9c5710fd211bcda2ac9d5f28b9e4bc673113f54"
+  },
+  "release": {
+    "runId": "46296112835",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46296112835",
+    "statusObserved": "pending",
+    "waitingForSharedConcurrencyRun": "46291804670",
+    "publishedToApplication": false,
+    "accepted": false
+  },
+  "cachedDetailRefresh": {
+    "proof": {
+      "version": 1,
+      "kind": "japan-cached-detail-refresh-v1",
+      "controller": "e8eabaf0fbe16943389cbacf004bda896ce7a3de",
+      "runId": "46295058087",
+      "mode": "one-existing-detail-proof",
+      "startedAt": "2026-11-29T18:25:08.811Z",
+      "finishedAt": "2026-11-29T18:25:15.840Z",
+      "status": "proof_fresh_saved",
+      "error": null,
+      "counts": {
+        "listed": 100,
+        "examined": 5,
+        "invalid": 4,
+        "missing": 0,
+        "expired": 0,
+        "fresh": 0,
+        "notDue": 0,
+        "due": 1,
+        "freshReadback": 1,
+        "unconfirmed": 0
+      },
+      "siteRequests": 1,
+      "leaseAcquired": true,
+      "leaseReleased": true,
+      "checkpointVerified": true,
+      "sweep": {
+        "startedAt": "2026-11-29T18:25:10.296Z",
+        "completedAt": null,
+        "inventoryComplete": false,
+        "pendingInCurrentPage": 95,
+        "moreInventoryPages": true,
+        "counts": {
+          "listed": 100,
+          "examined": 5,
+          "invalid": 4,
+          "missing": 0,
+          "expired": 0,
+          "fresh": 0,
+          "notDue": 0,
+          "due": 1,
+          "freshReadback": 1,
+          "unconfirmed": 0
+        },
+        "oldestObservedMissedAt": null,
+        "oldestObservedMissedAgeMs": null,
+        "unreadBacklogAge": "unknown",
+        "refreshCoverageComplete": false,
+        "continuationPersisted": false
+      },
+      "limits": {
+        "dueMs": 1800000,
+        "retentionMs": 604800000,
+        "siteRequests": 1,
+        "dailySiteRequests": 100,
+        "totalMs": 480000,
+        "inventoryPages": 4,
+        "examinedPerBatch": 100
+      },
+      "scope": {
+        "existingStatsDetailsOnly": true,
+        "directSupplierRequests": 0,
+        "supplierAttemptAttribution": "not_proven",
+        "applicationMayRequestSupplierAndWriteDetail": true,
+        "directVehicleCacheWrites": 0,
+        "checkpointWritesPossible": true,
+        "listCountDirectoryRefreshed": false,
+        "fullCatalogCoverageClaimed": false,
+        "sharedSupplierQuotaGuaranteed": false
+      },
+      "transport": {
+        "storageRequests": 29,
+        "responseBytes": 47255,
+        "siteRequests": 1,
+        "checkpointPutAttempts": 4,
+        "remainingMs": 472971,
+        "storageRemaining": 471
+      }
+    },
+    "normal": {
+      "version": 1,
+      "kind": "japan-cached-detail-refresh-v1",
+      "controller": "b842a9116c80dc0530f42ae599a0c67eb67c9aca",
+      "runId": "46295640220",
+      "mode": "daily-sweep",
+      "startedAt": "2026-11-29T18:31:06.280Z",
+      "finishedAt": "2026-11-29T18:32:50.285Z",
+      "status": "paused_budget",
+      "error": null,
+      "counts": {
+        "listed": 100,
+        "examined": 91,
+        "invalid": 62,
+        "missing": 0,
+        "expired": 4,
+        "fresh": 1,
+        "notDue": 19,
+        "due": 5,
+        "freshReadback": 5,
+        "unconfirmed": 0
+      },
+      "siteRequests": 5,
+      "leaseAcquired": true,
+      "leaseReleased": true,
+      "checkpointVerified": true,
+      "sweep": {
+        "startedAt": "2026-11-29T18:04:48.480Z",
+        "completedAt": null,
+        "inventoryComplete": false,
+        "pendingInCurrentPage": 9,
+        "moreInventoryPages": true,
+        "counts": {
+          "listed": 100,
+          "examined": 91,
+          "invalid": 62,
+          "missing": 0,
+          "expired": 4,
+          "fresh": 1,
+          "notDue": 19,
+          "due": 5,
+          "freshReadback": 5,
+          "unconfirmed": 0
+        },
+        "oldestObservedMissedAt": "2026-11-21T05:09:49.396Z",
+        "oldestObservedMissedAgeMs": 739380889,
+        "unreadBacklogAge": "unknown",
+        "refreshCoverageComplete": false,
+        "continuationPersisted": true
+      },
+      "limits": {
+        "dueMs": 518400000,
+        "retentionMs": 604800000,
+        "siteRequests": 20,
+        "dailySiteRequests": 100,
+        "totalMs": 480000,
+        "inventoryPages": 4,
+        "examinedPerBatch": 100
+      },
+      "scope": {
+        "existingStatsDetailsOnly": true,
+        "directSupplierRequests": 0,
+        "supplierAttemptAttribution": "not_proven",
+        "applicationMayRequestSupplierAndWriteDetail": true,
+        "directVehicleCacheWrites": 0,
+        "checkpointWritesPossible": true,
+        "listCountDirectoryRefreshed": false,
+        "fullCatalogCoverageClaimed": false,
+        "sharedSupplierQuotaGuaranteed": false
+      },
+      "transport": {
+        "storageRequests": 494,
+        "responseBytes": 660955,
+        "siteRequests": 5,
+        "checkpointPutAttempts": 99,
+        "remainingMs": 375996,
+        "storageRemaining": 6
+      }
+    },
+    "artifacts": [
+      {
+        "run": "46295058087",
+        "id": "15323348783",
+        "zipSha256": "0cf0177e0c9af06879f587eb751b60f7adef8cfffac11b6a6a6c1274690b2c1d"
+      },
+      {
+        "run": "46295640220",
+        "id": "15324190966",
+        "zipSha256": "d13d7fb7853b946d6d0089f80d5e2460a4e586e3c40c443278f2dee60916840c"
+      }
+    ]
+  }
 }
