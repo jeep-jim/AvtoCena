@@ -14,7 +14,7 @@ import {CHINA_RUNTIME_TEST_FILES} from '../scripts/catalog-next/check-runtime-te
 import {JAPAN_STABILITY_CODE_SCOPE,JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_PATHS,JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_PATHS,
   JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME,JAPAN_SOURCE_COUNT_POLICY,JAPAN_OBSERVED_TIMING_POLICY,
   JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS,
-  JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS}
+  JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS}
   from '../scripts/catalog-next/japan-stability-code-scope.mjs';
 import {CHINA_PHOTO_CODE_PATHS, CHINA_PHOTO_JAPAN_CODE_PATHS, JAPAN_RECOVERY_CODE_PATHS,
   JAPAN_RECOVERY_RETAINED_RUNTIME,JAPAN_COMPLETION_CODE_PATHS,JAPAN_COMPLETION_RETAINED_RUNTIME,JAPAN_COMPLETION_V2_CODE_PATHS,JAPAN_USABILITY_CODE_PATHS,JAPAN_USABILITY_RETAINED_RUNTIME} from '../scripts/catalog-next/photo-code-scope.mjs';
@@ -491,6 +491,54 @@ test('literal-source restoration requires model, literal and every preceding nat
     assert.deepEqual(files, [...new Set([...required, ...aj])].sort());
     assert(preceding.every(file => files.includes(file)));
     assert(Object.values(literalRestoreMandatory).every(file => files.includes(file)));
+    return outcome === 'failure' ? 1 : 0;
+  }});
+  if (missing) await assert.rejects(operation(), /china_photo_runtime_tests_test_missing/);
+  else if (outcome === 'failure') await assert.rejects(operation(), /china_photo_runtime_tests_failed/);
+  else {
+    const result = await operation();
+    assert.equal(result.passed, true);
+    assert.equal(result.compatibilityPatchApplied, false);
+    assert.equal(result.runtimeRestored, true);
+  }
+  assert.equal(calls, missing ? 0 : 1);
+  assert.equal(f.git(['diff', '--name-only', 'HEAD', '--']), '');
+});
+
+const bodyEvidenceMandatory = {
+  missing_body: 'tests/japan-body-evidence.test.ts',
+  missing_pickup_markets: 'tests/catalog-pickup-markets.test.ts',
+  missing_source_page: 'tests/ajes-source-selection-page.test.ts',
+  missing_prior_literal: 'tests/japan-literal-source-selection.test.ts',
+  missing_prior_critical: 'tests/ajes-critical-read-recovery.test.ts',
+};
+for (const outcome of ['success', 'failure', ...Object.keys(bodyEvidenceMandatory)])
+test('body evidence requires its native regression and every preceding native check: ' + outcome, async t => {
+  const f = await fixture(t, 'catalog-japan-completion-v2');
+  const required = runtimeChecks.JAPAN_BODY_EVIDENCE_TEST_FILES;
+  const preceding = runtimeChecks.JAPAN_LITERAL_SOURCE_SELECTION_TEST_FILES;
+  assert(Object.isFrozen(required));
+  assert.deepEqual(required.filter(file => !preceding.includes(file)),
+    ['tests/catalog-pickup-markets.test.ts', 'tests/japan-body-evidence.test.ts']);
+  assert(preceding.every(file => required.includes(file)));
+  for (const filename of required) {
+    await fs.mkdir(path.dirname(path.join(f.runtimeRoot, filename)), {recursive: true});
+    try { await fs.writeFile(path.join(f.runtimeRoot, filename), 'export const fixtureValue = 1;\n', {flag: 'wx'}); }
+    catch (error) { if (error.code !== 'EEXIST') throw error; }
+  }
+  f.git(['add', '.']); f.commit(); f.refreshPlan();
+  Object.assign(f.plan, {codeScope: JAPAN_STABILITY_CODE_SCOPE,
+    retainedRuntime: JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME,
+    runtimeFiles: [...JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS],
+    acceptancePolicy: JAPAN_OBSERVED_TIMING_POLICY, countAcceptance: JAPAN_SOURCE_COUNT_POLICY});
+  const missing = bodyEvidenceMandatory[outcome];
+  if (missing) { f.git(['rm', missing]); f.commit(); f.refreshPlan(); }
+  let calls = 0;
+  const operation = () => checkPhotoRuntimeTests({...f, patchPath: path.join(f.directory, 'must-not-open'), runTests: async ({files}) => {
+    calls++;
+    assert.deepEqual(files, [...new Set([...required, ...aj])].sort());
+    assert(preceding.every(file => files.includes(file)));
+    assert(Object.values(bodyEvidenceMandatory).every(file => files.includes(file)));
     return outcome === 'failure' ? 1 : 0;
   }});
   if (missing) await assert.rejects(operation(), /china_photo_runtime_tests_test_missing/);

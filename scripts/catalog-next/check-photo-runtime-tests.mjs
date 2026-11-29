@@ -14,7 +14,7 @@ import {JAPAN_STABILITY_CODE_SCOPE, JAPAN_STABILITY_CODE_PATHS,
   JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS,
   JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
   JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS,
-  JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, japanSourceSelectionRequired,
+  JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS, japanSourceSelectionRequired,
   japanStabilityCodePaths, japanSourcePriceOrderRequired} from './japan-stability-code-scope.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -158,6 +158,12 @@ export const JAPAN_LITERAL_SOURCE_SELECTION_TEST_FILES = Object.freeze([...new S
   ...JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS.filter(name => /^tests\/[^/]+\.test\.ts$/.test(name)),
 ])].sort());
 
+export const JAPAN_BODY_EVIDENCE_TEST_FILES = Object.freeze([...new Set([
+  ...JAPAN_LITERAL_SOURCE_SELECTION_TEST_FILES,
+  ...JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS.filter(name => /^tests\/[^/]+\.test\.ts$/.test(name)),
+  'tests/catalog-pickup-markets.test.ts',
+])].sort());
+
 async function selectedFiles(runtimeRoot, codeScope, plan) {
   let tracked;
   try {
@@ -175,7 +181,8 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
   }
   const files = [...new Set([...PHOTO_COMMON_TEST_FILES, ...aj,
     ...(codeScope === JAPAN_STABILITY_CODE_SCOPE && japanSourceSelectionRequired(plan)
-      ? japanStabilityCodePaths(plan) === JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS
+      ? japanStabilityCodePaths(plan) === JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS
+        ? JAPAN_BODY_EVIDENCE_TEST_FILES : japanStabilityCodePaths(plan) === JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS
         ? JAPAN_LITERAL_SOURCE_SELECTION_TEST_FILES : japanStabilityCodePaths(plan) === JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS
         ? JAPAN_CRITICAL_READ_RECOVERY_TEST_FILES : japanStabilityCodePaths(plan) === JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS
         ? JAPAN_STORAGE_READ_RETRY_TEST_FILES : japanStabilityCodePaths(plan) === JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS
