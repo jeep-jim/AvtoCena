@@ -1,4 +1,4 @@
-# Repeat the reviewed read-only observation during release 61.
+# Third reviewed read-only observation during release 61.
 name: Inspect Japan release61 upload bytes twice (read only)
 on:
   push:
