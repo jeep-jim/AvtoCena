@@ -1,0 +1,287 @@
+// Reconstruct bytes only. No supplier/host calls, application startup or storage writes.
+import {createHash, createHmac} from 'node:crypto';
+import * as crypto from 'node:crypto';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import vm from 'node:vm';
+import {gunzipSync} from 'node:zlib';
+import {build} from 'esbuild';
+import {summarizeSqlStructure} from './inspect-japan-power-sql-20261128.mjs';
+
+export const PROFILE = Object.freeze({
+  runtimeSha: 'b2c4ef7cf48e76429e2f818f411420574778785c',
+  runtimeTree: '2af965d2337d1d11d98cdc58c018e1fb86f9f0a1',
+  bindingReleaseSha: '83ff17075e9188dcf227c8752dc064248d5f42e0',
+  indexDigest: 'bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b',
+  sqlSha256: '8c02dacef9faa57f3b69fc2868a9093e73e75ecf226530bc5d7a00e2d5cd1961',
+});
+export const LIMIT = Object.freeze({objects: 3, totalMs: 45_000, requestMs: 10_000,
+  bindingBytes: 256 * 1024, indexBytes: 256 * 1024 * 1024, editorialBytes: 8 * 1024 * 1024,
+  modules: 192, moduleBytes: 2 * 1024 * 1024, sourceBytes: 8 * 1024 * 1024,
+  bundleBytes: 2 * 1024 * 1024, compileMs: 5000, sqlBytes: 16 * 1024, outputBytes: 32 * 1024,
+  bodyReads: 65_536});
+export const OBJECTS = Object.freeze([
+  Object.freeze({role: 'binding', key: `knowledge/encyclopedia/calculation-releases/${PROFILE.bindingReleaseSha}.json`, maxBytes: LIMIT.bindingBytes}),
+  Object.freeze({role: 'index', key: `knowledge/encyclopedia/calculation-indexes/${PROFILE.indexDigest}.json`, maxBytes: LIMIT.indexBytes}),
+  Object.freeze({role: 'editorial', key: 'catalog-editorial/current.json', maxBytes: LIMIT.editorialBytes}),
+]);
+const ERRORS = new Set(['arguments', 'runtime_pin_mismatch', 'runtime_source_changed', 'module_scope', 'module_limit',
+  'bundle_unavailable', 'configuration_unavailable', 'deadline', 'transport_unavailable', 'input_missing',
+  'object_limit', 'encoding_invalid', 'body_invalid', 'index_binding', 'editorial_invalid',
+  'directory_input_required', 'plan_unresolved', 'compile_unavailable', 'sql_limit', 'hash_mismatch', 'output_limit']);
+class ReconstructionError extends Error { constructor(code, cause) { super(code, {cause}); this.code = code; } }
+const need = (value, code) => { if (!value) throw new ReconstructionError(code); };
+const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const hash = value => createHash('sha256').update(value).digest('hex');
+const exec = promisify(execFile);
+const safeCode = error => error instanceof ReconstructionError && ERRORS.has(error.code) ? error.code : 'compile_unavailable';
+const checkTime = (deadline, now) => need(Number.isFinite(now()) && now() < deadline, 'deadline');
+const parse = bytes => {
+  try { return JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes)); }
+  catch { throw new ReconstructionError('body_invalid'); }
+};
+const cancel = body => { try { void body?.cancel().catch(() => {}); } catch {} };
+
+const ENTRY = `
+import {ajesCatalogQuery,ajesQuery} from './apps/web/lib/catalog/ajes-query.ts';
+import {buildJapanPowerCandidatePlan,resolveJapanLocalSourceSelection} from './apps/web/lib/catalog/japan-source-selection.ts';
+import {JapanSourceSelectionTooLarge} from './apps/web/lib/catalog/japan-source-selection-sql.ts';
+export function reconstruct(input){
+ const query=ajesCatalogQuery({market:'japan',page:'1',pageSize:'24',city:'Новокузнецк',powerTo:'160'});
+ ajesQuery(query,input.index);
+ const power=buildJapanPowerCandidatePlan({powerTo:query.powerTo,index:input.index,editorial:input.editorial});
+ const plan=resolveJapanLocalSourceSelection({power});
+ if(!plan.selection)return {status:'plan_unresolved'};
+ try{return {status:'compiled',sql:ajesQuery({...query,sourceSelection:plan.selection,sourcePhase:'k'},input.index).sql};}
+ catch(error){if(error instanceof JapanSourceSelectionTooLarge)return {status:'directory_input_required'};throw error;}
+}
+`;
+const ioStub = 'const denied=()=>{throw Error("readonly_io_denied")}; export const getDataRoot=denied; export default new Proxy({}, {get:()=>denied});';
+
+/** Pure compiler seam: readSource returns immutable source text, never code from
+ * JSON inputs. Relative imports stay within the pinned web-lib namespace. */
+export async function bundlePower52Compiler({readSource, files, deadline = Date.now() + LIMIT.totalMs, now = Date.now}) {
+  need(typeof readSource === 'function' && files instanceof Set, 'module_scope');
+  let modules = 0, bytes = 0;
+  const cache = new Map();
+  try {
+    const compiled = await build({stdin: {contents: ENTRY, sourcefile: 'power52-entry.ts', loader: 'ts'},
+      bundle: true, platform: 'node', format: 'cjs', write: false, logLevel: 'silent', treeShaking: true, tsconfigRaw: {},
+      plugins: [{name: 'pinned-readonly-modules', setup(b) {
+        b.onResolve({filter: /.*/}, args => {
+          checkTime(deadline, now);
+          if (args.path === 'node:crypto') return {path: args.path, external: true};
+          if (['node:fs', 'node:path', 'server-only'].includes(args.path)) return {path: args.path, namespace: 'denied-io'};
+          need(args.path.startsWith('./') || args.path.startsWith('../'), 'module_scope');
+          const base = args.importer ? path.posix.dirname(args.importer) : '.';
+          const relative = path.posix.normalize(path.posix.join(base, args.path));
+          need(relative.startsWith('apps/web/lib/') && !relative.includes('\\'), 'module_scope');
+          const found = [relative, ...['.ts','.tsx','.mjs','.js','/index.ts','/index.mjs','/index.js'].map(suffix => relative + suffix)]
+            .find(candidate => files.has(candidate));
+          need(found, 'module_scope');
+          if (found === 'apps/web/lib/data.ts') return {path: found, namespace: 'denied-io'};
+          return {path: found, namespace: 'pinned-source'};
+        });
+        b.onLoad({filter: /.*/, namespace: 'denied-io'}, args => ({contents: args.path === 'server-only' ? '' : ioStub, loader: 'js'}));
+        b.onLoad({filter: /.*/, namespace: 'pinned-source'}, async args => {
+          checkTime(deadline, now);
+          if (!cache.has(args.path)) {
+            need(++modules <= LIMIT.modules, 'module_limit');
+            const source = await readSource(args.path);
+            need(typeof source === 'string' && Buffer.byteLength(source) <= LIMIT.moduleBytes, 'module_limit');
+            bytes += Buffer.byteLength(source); need(bytes <= LIMIT.sourceBytes, 'module_limit'); cache.set(args.path, source);
+          }
+          return {contents: cache.get(args.path), loader: args.path.endsWith('.json') ? 'json'
+            : args.path.endsWith('.tsx') ? 'tsx' : args.path.endsWith('.ts') ? 'ts' : 'js'};
+        });
+      }}]});
+    checkTime(deadline, now);
+    const source = compiled.outputFiles?.[0]?.text;
+    need(typeof source === 'string' && Buffer.byteLength(source) <= LIMIT.bundleBytes, 'module_limit');
+    // No process, network, filesystem, timers or dynamic import capability is
+    // available to the pinned application helpers, including during execution.
+    const module = {exports: {}};
+    const context = vm.createContext({module, exports: module.exports, Buffer, URLSearchParams, TextDecoder, TextEncoder,
+      require: name => { need(name === 'node:crypto', 'module_scope'); return crypto; }},
+    {codeGeneration: {strings: false, wasm: false}});
+    new vm.Script(source, {filename: 'pinned-power52-compiler'}).runInContext(context, {timeout: LIMIT.compileMs});
+    need(typeof module.exports.reconstruct === 'function', 'bundle_unavailable');
+    return {compile(input) {
+      checkTime(deadline, now); context.power52Input = input;
+      try {
+        return new vm.Script('module.exports.reconstruct(power52Input)').runInContext(context,
+          {timeout: Math.max(1, Math.min(LIMIT.compileMs, deadline - now()))});
+      } catch (error) { throw new ReconstructionError('compile_unavailable', error); }
+      finally { delete context.power52Input; }
+    }};
+  } catch (error) {
+    if (error instanceof ReconstructionError) throw error;
+    throw new ReconstructionError('bundle_unavailable', error);
+  }
+}
+
+/** Actual source authority comes from git objects at the fixed commit. Neither
+ * working-tree files, node_modules, tsconfig nor user-provided modules are loaded. */
+export async function preparePower52Runtime(runtimeRoot, {deadline = Date.now() + LIMIT.totalMs, now = Date.now} = {}) {
+  need(typeof runtimeRoot === 'string' && path.isAbsolute(runtimeRoot), 'arguments');
+  const git = async args => {
+    checkTime(deadline, now);
+    try { return (await exec('git', ['-c', 'core.fsmonitor=false', '-C', runtimeRoot, ...args], {encoding: 'utf8',
+      timeout: Math.max(1, Math.min(5000, deadline - now())), maxBuffer: LIMIT.moduleBytes,
+      env: {PATH: process.env.PATH, LANG: 'C.UTF-8', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null',
+        GIT_OPTIONAL_LOCKS: '0', GIT_NO_REPLACE_OBJECTS: '1'}})).stdout; }
+    catch { throw new ReconstructionError('runtime_pin_mismatch'); }
+  };
+  const verify = async () => {
+    const identity = (await git(['rev-parse', 'HEAD', 'HEAD^{tree}'])).trim().split('\n');
+    need(identity[0] === PROFILE.runtimeSha && identity[1] === PROFILE.runtimeTree, 'runtime_pin_mismatch');
+    need((await git(['status', '--porcelain', '--untracked-files=no'])).trim() === '', 'runtime_source_changed');
+  };
+  await verify();
+  const files = new Set((await git(['ls-tree', '-r', '--name-only', PROFILE.runtimeSha, '--', 'apps/web/lib'])).trim().split('\n'));
+  const compiler = await bundlePower52Compiler({files, deadline, now,
+    readSource: file => git(['show', `${PROFILE.runtimeSha}:${file}`])});
+  await verify();
+  return compiler;
+}
+
+export function validatePower52Inputs(inputs, profile = PROFILE) {
+  const {binding, index, editorial} = inputs;
+  const key = `knowledge/encyclopedia/calculation-indexes/${profile.indexDigest}.json`;
+  need(object(binding) && binding.version === 1 && binding.release === profile.bindingReleaseSha
+    && binding.digest === profile.indexDigest && binding.key === key, 'index_binding');
+  need(object(index) && index.version === 1 && object(index.models) && index.digest === profile.indexDigest
+    && hash(JSON.stringify(index.models)) === profile.indexDigest, 'index_binding');
+  need(object(editorial) && typeof editorial.revision === 'string' && object(editorial.entries), 'editorial_invalid');
+  return {index, editorial};
+}
+
+/** This pure projection accepts fixture hashes in tests. The network entry
+ * always binds PROFILE and never accepts a replacement hash or SQL input. */
+export function summarizePower52Sql(sql, expectedHash = PROFILE.sqlSha256) {
+  need(typeof sql === 'string' && Buffer.byteLength(sql) > 0 && Buffer.byteLength(sql) <= LIMIT.sqlBytes, 'sql_limit');
+  need(/^[a-f0-9]{64}$/.test(expectedHash), 'sql_limit');
+  const sqlSha256 = hash(sql), sqlBytes = Buffer.byteLength(sql);
+  if (sqlSha256 !== expectedHash) return {completed: false, status: 'hash_mismatch', sqlSha256, sqlBytes};
+  return {completed: true, status: 'matched', sqlSha256, sqlBytes, structure: summarizeSqlStructure(sql)};
+}
+
+const encode = value => encodeURIComponent(value).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+const hmac = (key, value) => createHmac('sha256', key).update(value).digest();
+/** Exactly three fixed GET capabilities. No caller-supplied URL/key, retries,
+ * redirects, HEAD/listing, writes, provider or host transport is exposed. */
+export function createPower52Reader({environment, fetcher = globalThis.fetch, now = Date.now, deadline, counters}) {
+  const access = environment?.REGCLOUD_S3_ACCESS_KEY_ID, secret = environment?.REGCLOUD_S3_SECRET_ACCESS_KEY;
+  need(typeof access === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(access)
+    && typeof secret === 'string' && secret.length >= 16 && secret.length <= 256, 'configuration_unavailable');
+  let position = 0;
+  return async role => {
+    const object = OBJECTS[position];
+    need(object && role === object.role, 'object_limit'); position++;
+    checkTime(deadline, now);
+    const controller = new AbortController(), duration = Math.max(1, Math.min(LIMIT.requestMs, deadline - now()));
+    const timer = setTimeout(() => controller.abort(), duration);
+    let response, reader, received = 0, pulls = 0, onAbort;
+    const interrupted = new Promise((_, reject) => {
+      onAbort = () => reject(new ReconstructionError('deadline')); controller.signal.addEventListener('abort', onAbort, {once: true});
+    });
+    interrupted.catch(() => {});
+    const live = () => { checkTime(deadline, now); need(!controller.signal.aborted, 'deadline'); };
+    try {
+      const url = new URL('https://s3.regru.cloud/avtocena-staging-8120751/'
+        + ('migration-staging/full-20261011/' + object.key).split('/').map(encode).join('/'));
+      const stamp = new Date(now()).toISOString().replace(/[:-]|\.\d{3}/g, ''), day = stamp.slice(0, 8);
+      const scope = `${day}/us-east-1/s3/aws4_request`, payload = hash('');
+      const headers = {host: url.host, 'x-amz-content-sha256': payload, 'x-amz-date': stamp};
+      const names = Object.keys(headers).sort(), canonicalHeaders = names.map(name => `${name}:${headers[name]}\n`).join('');
+      const canonical = ['GET', url.pathname, '', canonicalHeaders, names.join(';'), payload].join('\n');
+      const signing = hmac(hmac(hmac(hmac('AWS4' + secret, day), 'us-east-1'), 's3'), 'aws4_request');
+      const signature = createHmac('sha256', signing).update(['AWS4-HMAC-SHA256', stamp, scope, hash(canonical)].join('\n')).digest('hex');
+      headers.authorization = `AWS4-HMAC-SHA256 Credential=${access}/${scope}, SignedHeaders=${names.join(';')}, Signature=${signature}`;
+      headers['accept-encoding'] = 'identity';
+      live(); counters.objectGets++;
+      response = await Promise.race([Promise.resolve(fetcher(url, {method: 'GET', headers, redirect: 'error', signal: controller.signal}))
+        .then(value => { if (controller.signal.aborted) { cancel(value.body); throw new ReconstructionError('deadline'); } return value; }), interrupted]);
+      live(); need(response.status !== 404, 'input_missing'); need(response.status === 200, 'transport_unavailable');
+      const encoding = response.headers.get('content-encoding') || 'identity';
+      need(['identity', 'gzip'].includes(encoding), 'encoding_invalid');
+      const declared = response.headers.get('content-length');
+      need(declared === null || /^\d{1,10}$/.test(declared) && Number(declared) > 0 && Number(declared) <= object.maxBytes, 'object_limit');
+      reader = response.body?.getReader(); need(reader, 'body_invalid'); const chunks = [];
+      while (true) {
+        live(); need(++pulls <= LIMIT.bodyReads, 'object_limit');
+        const item = await Promise.race([reader.read(), interrupted]); live(); if (item.done) break;
+        need(item.value instanceof Uint8Array && received + item.value.byteLength <= object.maxBytes, 'object_limit');
+        received += item.value.byteLength; chunks.push(item.value);
+      }
+      let body = Buffer.concat(chunks, received);
+      // Node fetch may already decode Content-Encoding:gzip. Bound both the
+      // streamed result and a still-compressed body's decoded size.
+      if (encoding === 'gzip' && body[0] === 0x1f && body[1] === 0x8b) {
+        need(declared === null || received === Number(declared), 'body_invalid');
+        try { body = gunzipSync(body, {maxOutputLength: object.maxBytes}); }
+        catch { throw new ReconstructionError('body_invalid'); }
+      } else if (encoding === 'identity') need(declared === null || received === Number(declared), 'body_invalid');
+      live(); need(body.length > 0 && body.length <= object.maxBytes, 'object_limit');
+      counters.acceptedResponseBytes += received; counters.decodedBytes += body.length;
+      return parse(body);
+    } catch (error) {
+      if (error instanceof ReconstructionError) throw error;
+      throw new ReconstructionError(controller.signal.aborted ? 'deadline' : 'transport_unavailable');
+    } finally {
+      clearTimeout(timer); controller.signal.removeEventListener('abort', onAbort); controller.abort();
+      if (reader) cancel(reader); else cancel(response?.body);
+    }
+  };
+}
+
+export async function collectPower52Reconstruction({readObject, compiler, deadline, now = Date.now}, profile = PROFILE) {
+  const inputs = {};
+  for (const {role} of OBJECTS) { checkTime(deadline, now); inputs[role] = await readObject(role); }
+  const input = validatePower52Inputs(inputs, profile); checkTime(deadline, now);
+  let result; try { result = compiler.compile(input); } catch (error) {
+    if (error instanceof ReconstructionError) throw error; throw new ReconstructionError('compile_unavailable');
+  }
+  checkTime(deadline, now);
+  need(result?.status !== 'directory_input_required', 'directory_input_required');
+  need(result?.status !== 'plan_unresolved', 'plan_unresolved');
+  need(result?.status === 'compiled', 'compile_unavailable');
+  return summarizePower52Sql(result.sql, profile.sqlSha256);
+}
+
+/** Remove the only two granted secrets before git/esbuild subprocesses exist.
+ * An injected environment cannot leave a real process credential behind. */
+export function takePower52Credentials(environment) {
+  const captured = {REGCLOUD_S3_ACCESS_KEY_ID: environment?.REGCLOUD_S3_ACCESS_KEY_ID,
+    REGCLOUD_S3_SECRET_ACCESS_KEY: environment?.REGCLOUD_S3_SECRET_ACCESS_KEY};
+  delete process.env.REGCLOUD_S3_ACCESS_KEY_ID; delete process.env.REGCLOUD_S3_SECRET_ACCESS_KEY;
+  return captured;
+}
+
+export async function reconstructJapanPower52(runtimeRoot, {environment = process.env, fetcher = globalThis.fetch, now = Date.now} = {}) {
+  const report = {version: 1, kind: 'japan-power52-reconstruction-v1', runtimeSha: PROFILE.runtimeSha,
+    runtimeTree: PROFILE.runtimeTree, expectedSqlSha256: PROFILE.sqlSha256, completed: false, status: 'unavailable',
+    attribution: 'exact_sql_bytes_only', historicalInputSnapshotVerified: false, supplierRootCauseEstablished: false,
+    sourceVerified: false, objectGets: 0, acceptedResponseBytes: 0, decodedBytes: 0,
+    supplierRequests: 0, hostRequests: 0, storageWrites: 0, bucketListings: 0, historyReads: 0};
+  const deadline = now() + LIMIT.totalMs;
+  try {
+    const credentials = takePower52Credentials(environment);
+    const compiler = await preparePower52Runtime(runtimeRoot, {deadline, now}); report.sourceVerified = true;
+    const readObject = createPower52Reader({environment: credentials, fetcher, now, deadline, counters: report});
+    Object.assign(report, await collectPower52Reconstruction({readObject, compiler, deadline, now}, PROFILE));
+  } catch (error) { report.status = safeCode(error); }
+  if (Buffer.byteLength(JSON.stringify(report)) > LIMIT.outputBytes)
+    return {...report, completed: false, status: 'output_limit', structure: undefined};
+  return report;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  try {
+    need(process.argv.length === 3, 'arguments');
+    process.stdout.write(JSON.stringify(await reconstructJapanPower52(path.resolve(process.argv[2]))) + '\n');
+  } catch (error) { process.stdout.write(JSON.stringify({version: 1, kind: 'japan-power52-reconstruction-v1', completed: false,
+    status: safeCode(error), supplierRequests: 0, hostRequests: 0, storageWrites: 0}) + '\n'); }
+}
