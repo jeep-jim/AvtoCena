@@ -11,7 +11,7 @@ import {verifyChinaDailyInvocation, checkoutChinaDailyRuntimes, runChinaDailyEnt
   CHINA_DAILY_JOB_TIMEOUT_MINUTES} from '../scripts/catalog-next/daily-entry.mjs';
 import {runChinaDailyCycle} from '../scripts/catalog-next/daily-controller.mjs';
 import {inspectChinaPublicationState} from '../scripts/catalog-next/china-state.mjs';
-import {validateChinaGenerationRetirementWitness} from '../scripts/catalog-next/china-generation-gc.mjs';
+import {validateChinaGenerationRetirementWitness, REG_RETENTION_COLLECTION_POLICY} from '../scripts/catalog-next/china-generation-gc.mjs';
 import {maintainChinaGenerationGcQueue} from '../scripts/catalog-next/china-generation-gc-queue.mjs';
 
 const root = process.cwd(), sha = 'a'.repeat(40), hash = value => createHash('sha256').update(value).digest('hex');
@@ -229,8 +229,12 @@ test('not_due entry bounds pending cleanup, defers missing metadata and stops ex
     },
     collectRetired: async input => {
       trace.push(input.mode);
-      if (input.mode === 'enqueue-only') return {market: 'china', completed: true, status: 'remembered',
-        witnessRemembered: true, pending: 1};
+      if (input.mode === 'enqueue-only') {
+        assert.equal(input.collectionPolicy, undefined); assert.equal(input.deadlineAt, undefined);
+        assert.equal(input.beforeCollect, undefined);
+        return {market: 'china', completed: true, status: 'remembered', witnessRemembered: true, pending: 1};
+      }
+      assert.equal(input.collectionPolicy, REG_RETENTION_COLLECTION_POLICY);
       assert.equal(input.deadlineAt, '2026-11-24T12:28:00.000Z');
       assert.deepEqual(input.acceptedPublication, publication); assert.equal(typeof input.beforeCollect, 'function');
       if (clock === '2026-11-24T12:28:00.000Z') return maintainChinaGenerationGcQueue({...input, now: () => clock,
@@ -247,15 +251,18 @@ test('not_due entry bounds pending cleanup, defers missing metadata and stops ex
     RUNNER_TEMP: f.temporary, JSON_STORAGE_DRIVER: 'object'}, capabilities, log: value => logs.push(value)});
   const drained = await invoke();
   assert.equal(drained.status, 'not_due'); assert.equal(drained.retention.completed, true);
+  assert.equal(drained.cleanupMode, 'drain');
   assert.equal(drained.cleanupDeadlineAt, '2026-11-24T12:28:00.000Z'); assert.deepEqual(trace, ['enqueue-only', 'drain', 'host']);
   deadlineAvailable = false; clock = '2026-11-24T12:06:00.000Z'; trace.length = 0;
   const deferred = await invoke();
   assert.equal(deferred.status, 'not_due'); assert.equal(deferred.cleanupDeadlineAt, null);
+  assert.equal(deferred.cleanupMode, 'deferred');
   assert.deepEqual(deferred.retention, {status: 'deferred', completed: false, errorCode: 'china_daily_cleanup_deadline_unavailable'});
   assert.equal(deferred.retentionResume.pending, 1); assert.deepEqual(trace, ['enqueue-only']);
   deadlineAvailable = true; clock = '2026-11-24T12:28:00.000Z'; trace.length = 0;
   const expired = await invoke();
   assert.equal(expired.status, 'not_due'); assert.equal(expired.retention.status, 'deadline');
+  assert.equal(expired.cleanupMode, 'drain');
   assert.equal(expired.retention.completed, false); assert.equal(expired.retentionResume.pending, 1);
   assert.deepEqual(trace, ['enqueue-only', 'drain']); assert.equal(deadlineReads, 3, 'each run reads job metadata only once');
   for (const result of [drained, deferred, expired]) {
@@ -318,6 +325,7 @@ test('primary and catch-up events skip preparation in a fresh source window and 
     schedule = cron; clock = at;
     const result = await invoke();
     assert.equal(result.status, 'not_due'); assert.equal(result.sourcePrepared, false);
+    assert.equal(result.cleanupMode, 'enqueue-only'); assert.equal(result.cleanupDeadlineAt, null);
     assert.equal(result.published, false); assert.equal(result.applicationBuilds, 0);
     assert.equal(result.leaseReleased, true); assert.equal(preparations, 0, 'source preparation is never entered while not due');
     assert.deepEqual(await storage.read('accepted'), initial);
@@ -497,10 +505,11 @@ test('production entry binds accepted state, passes pricing root to preparation 
       }}; },
     readDeadline: async () => '2026-11-24T18:00:00.000Z',
     collectRetired: async input => { called.push(input.mode);
-      if (input.mode === 'drain') { assert.equal(input.previousAccepted, observation);
+      assert.equal(input.mode, 'enqueue-only', 'an accepted publication cannot wait for object deletion');
+      assert.equal(input.deadlineAt, undefined); assert.equal(input.beforeCollect, undefined); assert.equal(input.collectionPolicy, undefined);
+      if (input.acceptedPublication) { assert.equal(input.previousAccepted, observation);
         assert.deepEqual(input.acceptedPublication, {accepted: observation, intent: 'exact-test-intent'});
-        assert.equal(input.deadlineAt, '2026-11-24T18:00:00.000Z'); assert.equal(typeof input.beforeCollect, 'function'); }
-      else assert.equal(input.deadlineAt, undefined);
+        assert.equal(typeof input.readState, 'function'); assert.equal(typeof input.assertAuthority, 'function'); }
       return {completed: true, market: 'china', status: 'no_previous_rollback'}; },
     runCycle: async input => { called.push('cycle'); assert.equal(input.runtimeRoot, f.runtimes.pricingRoot);
       assert.equal(input.plan.runtimeSha, f.pricingPlan.runtimeSha); assert.equal(input.invocation.sourceSha, sha);
@@ -514,8 +523,8 @@ test('production entry binds accepted state, passes pricing root to preparation 
   };
   const result = await runChinaDailyEntry({root: f.control, environment: {...env('workflow_dispatch'),
     RUNNER_TEMP: f.temporary, JSON_STORAGE_DRIVER: 'object'}, capabilities, log: value => logs.push(value)});
-  assert.equal(result.status, 'accepted'); assert.deepEqual(called, ['release', 'cycle', 'enqueue-only', 'host-retire', 'drain']);
-  assert.equal(result.cleanupDeadlineAt, '2026-11-24T18:00:00.000Z');
+  assert.equal(result.status, 'accepted'); assert.deepEqual(called, ['release', 'cycle', 'enqueue-only', 'host-retire', 'enqueue-only']);
+  assert.equal(result.cleanupMode, 'enqueue-only'); assert.equal(result.cleanupDeadlineAt, null);
   assert.deepEqual(logs[0], {phase: 'test_progress', market: 'china', sourceRows: 123});
   assert.ok(!JSON.stringify(logs).includes('private_supplier_token'));
   assert.deepEqual(JSON.parse(await fs.readFile(path.join(f.control, 'catalog-next-china-daily-report.json'))), result);
@@ -524,6 +533,7 @@ test('production entry binds accepted state, passes pricing root to preparation 
   const deferred = await runChinaDailyEntry({root: f.control, environment: {...env('workflow_dispatch'),
     RUNNER_TEMP: f.temporary, JSON_STORAGE_DRIVER: 'object'}, capabilities, log: value => logs.push(value)});
   assert.equal(deferred.status, 'accepted'); assert.equal(deferred.cleanupDeadlineAt, null);
+  assert.equal(deferred.cleanupMode, 'enqueue-only');
   assert.deepEqual(called, ['release', 'cycle', 'enqueue-only', 'host-retire', 'enqueue-only']);
   assert.ok(!JSON.stringify(logs).includes('private-gh-error'));
   capabilities.createStorage = () => ({...storage, read: async () => ({found: false, etag: null, sha256: null, value: null})});

@@ -7,6 +7,7 @@ import {verifyServingCompatibility} from './serving-compatibility.mjs';
 import {createChinaStateStorage, createChinaState, validateChinaGenerationReference, inspectChinaPublicationState} from './china-state.mjs';
 import {createChinaDailyRelease} from './daily-release.mjs';
 import {runChinaDailyCycle} from './daily-controller.mjs';
+import {REG_RETENTION_COLLECTION_POLICY} from './china-generation-gc.mjs';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -220,24 +221,37 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
     try { deadlineAt = await use.readDeadline({environment}); }
     catch { progress({phase: 'daily_cleanup_deadline_unavailable'}); }
     const notDueDeadlineAt = deadlineAt ? chinaNotDueCleanupDeadline(deadlineAt) : null;
+    let cleanupMode = null, cleanupDeadlineAt = null;
     const report = await use.runCycle({runtimeRoot: pricingRoot, plan: pricingPlan, invocation,
       owner: {runId: environment.GITHUB_RUN_ID, attempt: environment.GITHUB_RUN_ATTEMPT, revision: invocation.sourceSha},
       runnerTemp, prepareReportPath: path.join(root, 'catalog-next-china-daily-generation-report.json'),
       trigger: invocation.event === 'schedule' ? 'schedule' : 'manual', storage,
       stageRelease: release.stageRelease, recoverRelease: release.recoverRelease, retirePreviousHost: release.retireHost,
       retireTerminalAppImage: release.retireTerminalAppImage, onProgress: progress,
-      resumeCleanup: ({readState, assertAuthority}) => use.collectRetired({mode: 'enqueue-only', readState, assertAuthority,
-        environment, onProgress: progress}),
+      resumeCleanup: ({readState, assertAuthority}) => {
+        cleanupMode = 'enqueue-only';
+        return use.collectRetired({mode: 'enqueue-only', readState, assertAuthority, environment, onProgress: progress});
+      },
       afterAccepted: ({previousAccepted, accepted, intent, readState, assertAuthority, cleanupReason}) => {
-        const cleanupDeadlineAt = cleanupReason === 'not_due' ? notDueDeadlineAt : deadlineAt;
-        if (cleanupReason === 'not_due' && !cleanupDeadlineAt) return {
-          market: 'china', completed: false, status: 'deferred', errorCode: 'china_daily_cleanup_deadline_unavailable'};
-        return use.collectRetired({mode: cleanupDeadlineAt ? 'drain' : 'enqueue-only',
-          ...(cleanupDeadlineAt ? {deadlineAt: cleanupDeadlineAt} : {}), previousAccepted,
+        // A completed or recovered publication remembers its exact retirement
+        // witness, then releases the publication queue. Only a fresh-source
+        // catch-up drains the resumable queue within its existing 28-minute
+        // window; old object deletion must not consume the six-hour refresh.
+        const drain = cleanupReason === 'not_due';
+        cleanupMode = drain ? 'drain' : 'enqueue-only';
+        cleanupDeadlineAt = drain ? notDueDeadlineAt : null;
+        if (drain && !cleanupDeadlineAt) {
+          cleanupMode = 'deferred';
+          return {market: 'china', completed: false, status: 'deferred', errorCode: 'china_daily_cleanup_deadline_unavailable'};
+        }
+        return use.collectRetired({mode: cleanupMode,
+          ...(drain ? {deadlineAt: cleanupDeadlineAt, beforeCollect: release.retireHost,
+            collectionPolicy: REG_RETENTION_COLLECTION_POLICY} : {}), previousAccepted,
           acceptedPublication: {accepted, intent}, readState, assertAuthority, environment,
-          beforeCollect: release.retireHost, onProgress: progress});
+          onProgress: progress});
       }});
-    report.cleanupDeadlineAt = report.status === 'not_due' ? notDueDeadlineAt : deadlineAt;
+    report.cleanupMode = cleanupMode;
+    report.cleanupDeadlineAt = cleanupDeadlineAt;
     await fs.writeFile(reportPath, JSON.stringify(report, null, 2) + '\n', {mode: 0o600}); log(report); return report;
   } catch (error) {
     const report = error?.report?.kind === 'china-daily-cycle-v1' ? error.report : {version: 1, kind: 'china-daily-cycle-v1',
