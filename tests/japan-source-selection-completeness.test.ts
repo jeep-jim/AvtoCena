@@ -41,6 +41,8 @@ function editorialFor(id:string,specifications:Record<string,unknown>,entryId='a
  * The casts remain casts; this is not a supplier charset/compatibility test. */
 function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyEditorial,regexFlags:''|'i'|'iu'='i'){
  const db=new DatabaseSync(':memory:');
+ db.function('char_length',(value:unknown)=>value==null?null:Array.from(Buffer.isBuffer(value)?value.toString('utf8'):String(value)).length);
+ db.function('length',(value:unknown)=>value==null?null:Buffer.byteLength(Buffer.isBuffer(value)?value:Buffer.from(String(value))));
  db.function('regexp',(pattern:any,value:any)=>value==null?null:Number(new RegExp(String(pattern).replaceAll('[[:space:]]','\\s'),regexFlags).test(String(value))));
  db.exec('create table stats(ID text,YEAR integer,AUCTION_TYPE integer,STATUS text,FINISH real,MARKA_NAME text collate nocase,MODEL_NAME text collate nocase,AUCTION_DATE text,PW text,TIME text,FUEL text,ENG_V integer,GRADE text,KUZOV text,PRIV text,KPP text,BODY_TYPE text,IMAGES text)');
  const columns=Object.keys(raw('schema'));
@@ -103,7 +105,7 @@ test('a legacy editorial identity change retains owner power without a direct ho
  assert.equal(ajesResultFilter({market:'japan',powerTo:160}).matches(unrelatedOffer),false,'the broad candidate scope cannot make an unrelated high-PW row visible');
 });
 
-for(const regexFlags of ['','i','iu'] as const)test(`normalized supplier IDs retain actual editorial power with one regexp/${regexFlags||'case-sensitive'}`,t=>{
+for(const regexFlags of ['','i','iu'] as const)test(`normalized supplier IDs retain actual editorial power with plain SQL under oracle/${regexFlags||'case-sensitive'}`,t=>{
  const spellings=[['manual-direct','manual-direct'],['manual-direct','manual&#45;direct'],
   ['manual-direct',' manual-direct '],['manual-direct','ｍａｎｕａｌ-direct'],
   ['manual-K','manual-K'],['manual-s','manual-ſ']];
@@ -123,7 +125,7 @@ for(const regexFlags of ['','i','iu'] as const)test(`normalized supplier IDs ret
  assert.doesNotMatch(ajesQuery(query).sql,/id like/);
 });
 
-for(const regexFlags of ['','i','iu'] as const)test(`local power and SUV tokens retain raw normalization preimages with regexp/${regexFlags||'case-sensitive'}`,t=>{
+for(const regexFlags of ['','i','iu'] as const)test(`local power and SUV tokens retain raw normalization preimages with plain SQL under oracle/${regexFlags||'case-sensitive'}`,t=>{
  const index=knowledge(150,'suv'),base=index.models['audi:a4'][0];
  index.models={...index.models,'audi:sk':[{...base,modelId:'Audi/SK',model:'SK'}],
   'audi:東京':[{...base,modelId:'Audi/東京',model:'東京'}]};index.digest=checksum(index.models);
@@ -138,10 +140,10 @@ for(const regexFlags of ['','i','iu'] as const)test(`local power and SUV tokens 
   assert(filter.matches(offer));assert(selected.has(row.ID),'normalization preimage '+JSON.stringify(row.MODEL_NAME));
  }
  assert(!selected.has(unrelated.ID),'ordinary unrelated K/S model names do not enter an anomaly branch');
- assert.doesNotMatch(ajesQuery(query).sql,/model_name like '%/);
+ assert.doesNotMatch(ajesQuery(query).sql,/\bregexp\b/i);
 });
 
-for(const regexFlags of ['','i','iu'] as const)test(`local owner candidates preserve every Stepwgn prefix with regexp/${regexFlags||'case-sensitive'}`,t=>{
+for(const regexFlags of ['','i','iu'] as const)test(`local owner candidates preserve every Stepwgn prefix with plain SQL under oracle/${regexFlags||'case-sensitive'}`,t=>{
  const names=['STEP WGN','STEPWAGN','STEPWGON','STEPWAGON SPADA','Stepwgn','ステップワゴン','СТЕП ВАГОН','ＳＴＥＰＷＧＮ','STEP&#87;GN'];
  const rows=names.map((MODEL_NAME,i)=>raw('owner-'+i,{MARKA_NAME:'HONDA',MODEL_NAME}));
  const unrelated=raw('unrelated-owner',{MARKA_NAME:'HONDA',MODEL_NAME:'SKYLINE'});
@@ -158,7 +160,8 @@ test('local cohort factoring preserves annual years and tries exact separators b
   raw('cr-right',{MODEL_NAME:'C-R',YEAR:2021}),raw('cr-wrong-year',{MODEL_NAME:'CR'}),raw('not-cr',{MODEL_NAME:'CROWN',YEAR:2021})];
  const source=oracle(rows,index);t.after(source.close);
  const query=source.localQuery({powerTo:160},'suv');
- assert.deepEqual(source.select(query).map(row=>row.ID).sort(),['a4-right','cr-right']);
+ assert.deepEqual(source.known(query).map(offer=>offer!.id).sort(),['ajes-stats-a4-right','ajes-stats-cr-right']);
+ assert(source.select(query).some(row=>row.ID==='not-cr'),'a conservative subsequence may include CROWN before local admission');
  assert.doesNotMatch(ajesQuery(query).sql,/\.\*/,'small sets use exact separators, so CR does not select CROWN');
 });
 
