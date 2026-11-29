@@ -1,0 +1,216 @@
+{
+  "version": 1,
+  "kind": "japan-regexp-free-directory-combined-local-proof",
+  "recordedAt": "2026-11-29T05:41:38.002726+00:00",
+  "status": "prepared_remote_branch_controller_verification_pending",
+  "branch": "fix/japan-regexp-free-directory-20261129",
+  "worktree": "/workspace/scratch/75d08d19479f/AvtoCena-japan-combined",
+  "clean": true,
+  "baseRuntime": {
+    "commit": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "tree": "1174d73692d067a5ab2e552e2cc509120730e4b1",
+    "parents": [
+      "69c8c5769575c29099de7e38dbee3339fc829290"
+    ]
+  },
+  "frozenPeerCandidate": {
+    "commit": "6056edfa4520493397a2a9a48bb6a10ce33d8f80",
+    "tree": "b7b97e0418ff7982cc05a09342d23194c2f916e6",
+    "parents": [
+      "8772304a6a59f9bda499cfe96317521fb6b4f126"
+    ]
+  },
+  "directoryFix": {
+    "commit": "d985df9923dff28b6d7d28d71b5a1dd4c36af665",
+    "tree": "74cc439c7a0bd85fa8193f4ef3c1c9eca072ed4a",
+    "parents": [
+      "8772304a6a59f9bda499cfe96317521fb6b4f126"
+    ]
+  },
+  "combinedCandidate": {
+    "commit": "f5dec5b630dc37a546095402b4821850f9741f61",
+    "tree": "f57f18559c060b6b0427c11a5b388d817c5edb42",
+    "parents": [
+      "6056edfa4520493397a2a9a48bb6a10ce33d8f80"
+    ]
+  },
+  "combination": "Cherry-pick d985 onto frozen local6056. Git merged the shared test without conflict; no whole-file replacement or changes beyond the six-file union.",
+  "files": [
+    {
+      "path": "apps/web/lib/catalog/japan-source-selection-sql.ts",
+      "bytes": 18684,
+      "sha256": "b05d62049eac1e2d2c5892960b52d10efd02611f73fa0891adc137aaaab7a2a4",
+      "gitBlob": "e447ed0091e64a1c33fb7b99c373aea73a168bec"
+    },
+    {
+      "path": "apps/web/lib/catalog/japan-source-selection.ts",
+      "bytes": 11803,
+      "sha256": "2d9e33f2397e6d40fef95e288b9debbdf89b92ca1ed804cbdf79c5afd1a3ca1e",
+      "gitBlob": "504d7d5ec0cafae5c86511a768611893c5af163b"
+    },
+    {
+      "path": "tests/ajes-source-selection-page.test.ts",
+      "bytes": 37066,
+      "sha256": "e1f9b77fbab74ad35be3ffbfc1521085bae0aceb6efbbf322760ac2d38bf93af",
+      "gitBlob": "cfd2e97f2b7e2aa6b65d13e583f2a2f118aae271"
+    },
+    {
+      "path": "tests/ajes-source-selection.test.ts",
+      "bytes": 35486,
+      "sha256": "2339c2462152799af5e1e60d51553a76f8ce34ccc7a04f740836991a8397aeb8",
+      "gitBlob": "0b6b5757ca42a79f62edc9469aff456bf6189394"
+    },
+    {
+      "path": "tests/japan-source-selection-completeness.test.ts",
+      "bytes": 35123,
+      "sha256": "44ce3cfae07a873bd4983d6165433b66c8232f8f139240fe7a42146cbf549b84",
+      "gitBlob": "87613c37695b17c6bbf392be2bc6a2850811008d"
+    },
+    {
+      "path": "tests/japan-source-selection.test.ts",
+      "bytes": 43301,
+      "sha256": "aac25e7a7bb15c30d551ed88af3ce3f8dfd949598da2556c1290f04debc966a0",
+      "gitBlob": "ade7504fe51eb4a9c28f9120066cbd4345c27627"
+    }
+  ],
+  "canonicalDiff": {
+    "argv": [
+      "git",
+      "diff",
+      "--binary",
+      "--full-index",
+      "--no-ext-diff",
+      "--no-renames",
+      "8772304a6a59f9bda499cfe96317521fb6b4f126",
+      "f5dec5b630dc37a546095402b4821850f9741f61"
+    ],
+    "path": "/workspace/scratch/75d08d19479f/audit-latest/japan-combined/combined-from-877-full-index.patch",
+    "bytes": 73392,
+    "sha256": "7fe6364438eca7575e0bde9016fc950015c97da41c0742d207c0c5b3ec453318"
+  },
+  "integrationChecks": {
+    "compilerByteExactToPeer": true,
+    "resolverByteExactToDirectoryFix": true,
+    "threeUnsharedPeerTestFilesByteExact": true,
+    "sharedTestOriginalPeerSha256": "9b79b34b7e894d8a8c5d54e989a10940e0c70bd4fe3f5e8eec2f2bef92ce23a6",
+    "sharedTestRegressionBlockLines": 65,
+    "sharedTestRegressionBlockMatchesDirectoryFix": true,
+    "removingRegressionBlockExactlyRestoresPeerTest": true,
+    "changedPathsExactlySixFileUnion": true,
+    "allOtherTrackedPathsByteExactToBase": true,
+    "diffCheck": "PASS"
+  },
+  "testEvidence": {
+    "manifestPath": "/workspace/scratch/75d08d19479f/audit-latest/japan-combined/shared-completeness-integration.json",
+    "manifestBytes": 1772,
+    "manifestSha256": "0d3bb53474a9759b290a2c0f061073dfca5c5c64ef7b41d4a4525ee39b698246",
+    "manifest": {
+      "kind": "japan-combined-shared-completeness-test",
+      "head": "f5dec5b630dc37a546095402b4821850f9741f61",
+      "tree": "f57f18559c060b6b0427c11a5b388d817c5edb42",
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--import",
+        "./tests/helpers/offline-fetch.mjs",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "tests/japan-source-selection-completeness.test.ts"
+      ],
+      "nodeVersion": "v24.22.3",
+      "environment": {
+        "NODE_OPTIONS": null,
+        "TSX_DISABLE_CACHE": "1"
+      },
+      "offlineFetchGuard": true,
+      "startedAt": "2026-11-29T05:39:52.652681+00:00",
+      "exitCode": 0,
+      "counts": {
+        "tests": 30,
+        "pass": 30,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "sourceHashesBefore": {
+        "apps/web/lib/catalog/japan-source-selection-sql.ts": "b05d62049eac1e2d2c5892960b52d10efd02611f73fa0891adc137aaaab7a2a4",
+        "apps/web/lib/catalog/japan-source-selection.ts": "2d9e33f2397e6d40fef95e288b9debbdf89b92ca1ed804cbdf79c5afd1a3ca1e",
+        "tests/japan-source-selection-completeness.test.ts": "44ce3cfae07a873bd4983d6165433b66c8232f8f139240fe7a42146cbf549b84"
+      },
+      "sourceHashesAfter": {
+        "apps/web/lib/catalog/japan-source-selection-sql.ts": "b05d62049eac1e2d2c5892960b52d10efd02611f73fa0891adc137aaaab7a2a4",
+        "apps/web/lib/catalog/japan-source-selection.ts": "2d9e33f2397e6d40fef95e288b9debbdf89b92ca1ed804cbdf79c5afd1a3ca1e",
+        "tests/japan-source-selection-completeness.test.ts": "44ce3cfae07a873bd4983d6165433b66c8232f8f139240fe7a42146cbf549b84"
+      },
+      "sourceFreezeStable": true,
+      "log": "/workspace/scratch/75d08d19479f/audit-latest/japan-combined/shared-completeness-integration.log",
+      "logBytes": 7521,
+      "logSha256": "bc6adc60c0dea9a8b7e8c03ba2320fcd3274ef6e9d3589f94e414eeb92e6c7d7"
+    },
+    "logPath": "/workspace/scratch/75d08d19479f/audit-latest/japan-combined/shared-completeness-integration.log",
+    "logBytes": 7521,
+    "logSha256": "bc6adc60c0dea9a8b7e8c03ba2320fcd3274ef6e9d3589f94e414eeb92e6c7d7",
+    "singleInvocation": true,
+    "setupFailures": 0,
+    "peerCases": 22,
+    "directoryRegressionCases": 8,
+    "fullNativeSuiteRun": false,
+    "ciRun": false
+  },
+  "independentReview": {
+    "reviewer": "/root/audit_controller_release",
+    "codeIntegration": "PASS",
+    "testEvidence": "PASS",
+    "reviewerReruns": 0,
+    "reviewerEdits": 0,
+    "canonicalDiffSha256": "7fe6364438eca7575e0bde9016fc950015c97da41c0742d207c0c5b3ec453318"
+  },
+  "excludedCandidate": {
+    "commit": "ea4d4b0bebc8b64e5dde7cdfb49f2cf4519467f4",
+    "usedAsBasis": false,
+    "changesImported": false,
+    "reason": "Root identified it as a different remote compiler candidate; the approved basis for this integration is frozen local6056 only. No remote equivalence is claimed."
+  },
+  "boundaries": {
+    "sourceRequests": 0,
+    "hostRequests": 0,
+    "storageRequests": 0,
+    "networkRequests": 0,
+    "remoteMutations": 0,
+    "mainMutations": 0,
+    "releasePlanMutations": 0,
+    "deployments": 0,
+    "priceOrOtherMarketChanges": false,
+    "peerWorktreeMutations": 0,
+    "phase": "local implementation and integration verification by audit_runtime_fix; subsequent remote publication by root is recorded in publication"
+  },
+  "limits": [
+    "This proof establishes the exact local merge and one complete shared integration suite, not full native/CI/live acceptance.",
+    "Supplier SQL dialect, collation and execution cost remain unverified; release58 HTTP500 root cause is not established.",
+    "Actual complete production160/body/combined descriptor fit is unknown: exact local calculation/editorial snapshots were not found; synthetic budgets do not prove actual fit.",
+    "Offline SQLite scalar adaptations do not constitute AJ/MySQL execution.",
+    "Root owns any later publication, controller binding, gates or activation."
+  ],
+  "publication": {
+    "branch": "fix/japan-regexp-free-directory-20261129",
+    "remoteCommit": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "remoteTree": "f57f18559c060b6b0427c11a5b388d817c5edb42",
+    "remoteParent": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "remoteHistory": "Six changed paths flattened onto877; the local integration history remains f5dec5b630dc37a546095402b4821850f9741f61 with parent6056edfa4520493397a2a9a48bb6a10ce33d8f80.",
+    "remoteTreeMatchesLocalCombinedTree": true,
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "verificationReportedBy": "/root",
+    "verification": "Root reported exact six blob identities, tree and parent verification before successful branch creation.",
+    "independentNetworkVerificationByThisAgent": false,
+    "scope": "separate_source_branch",
+    "controllerBindingHandledSeparately": true,
+    "liveAcceptanceEstablished": false,
+    "deploymentPerformedByThisAgent": false,
+    "rootIndependentReadbackAt": "2026-11-29T05:41:48Z",
+    "rootVerifiedAllSixBlobIdentities": true
+  },
+  "localProofPhaseStatus": "prepared_local_combined_candidate"
+}

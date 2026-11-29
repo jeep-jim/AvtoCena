@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "kind": "japan-regexp-free-selection-local-freeze",
+  "createdAt": "2026-11-29T05:34:27.504327+00:00",
+  "baseRuntimeSha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+  "baseRuntimeTree": "1174d73692d067a5ab2e552e2cc509120730e4b1",
+  "branch": "fix/japan-regexp-free-selection-20261129",
+  "status": "source_and_targeted_types_frozen_local_commit",
+  "files": [
+    {
+      "path": "apps/web/lib/catalog/japan-source-selection-sql.ts",
+      "bytes": 18684,
+      "sha256": "b05d62049eac1e2d2c5892960b52d10efd02611f73fa0891adc137aaaab7a2a4",
+      "gitBlob": "e447ed0091e64a1c33fb7b99c373aea73a168bec",
+      "baseBytes": 18137,
+      "baseSha256": "87538222008e53c8fc0e25405f11857aaed0037d3c0b3879fc740f8677127284"
+    },
+    {
+      "path": "tests/ajes-source-selection-page.test.ts",
+      "bytes": 37066,
+      "sha256": "e1f9b77fbab74ad35be3ffbfc1521085bae0aceb6efbbf322760ac2d38bf93af",
+      "gitBlob": "cfd2e97f2b7e2aa6b65d13e583f2a2f118aae271",
+      "baseBytes": 36740,
+      "baseSha256": "213bae7fe87098e112268e373afebf8e41c42721b30d51c29176543b1715975a"
+    },
+    {
+      "path": "tests/ajes-source-selection.test.ts",
+      "bytes": 35486,
+      "sha256": "2339c2462152799af5e1e60d51553a76f8ce34ccc7a04f740836991a8397aeb8",
+      "gitBlob": "0b6b5757ca42a79f62edc9469aff456bf6189394",
+      "baseBytes": 35455,
+      "baseSha256": "d2fd9b9d1bb8805df63160bcc40c0db58cca118a9cd67adbe7705e29f9fe0da9"
+    },
+    {
+      "path": "tests/japan-source-selection-completeness.test.ts",
+      "bytes": 30521,
+      "sha256": "9b79b34b7e894d8a8c5d54e989a10940e0c70bd4fe3f5e8eec2f2bef92ce23a6",
+      "gitBlob": "09aa47553938ef0ed38ab70e3e8603a938971d33",
+      "baseBytes": 29997,
+      "baseSha256": "2722f988c8197585b98e6b795917f9e4e21cfa06f750a4810837b0d40fe511cc"
+    },
+    {
+      "path": "tests/japan-source-selection.test.ts",
+      "bytes": 43301,
+      "sha256": "aac25e7a7bb15c30d551ed88af3ce3f8dfd949598da2556c1290f04debc966a0",
+      "gitBlob": "ade7504fe51eb4a9c28f9120066cbd4345c27627",
+      "baseBytes": 33832,
+      "baseSha256": "7e3408144dc4cf1a0a9ba1806291480f2ff5ef479125af640f096f99fc4fbe07"
+    }
+  ],
+  "productionScope": [
+    "apps/web/lib/catalog/japan-source-selection-sql.ts"
+  ],
+  "changes": {
+    "manualIds": "Exact CAST text IN plus original non-ASCII byte/codepoint anomaly plus 38 fixed-ASCII REPLACE residue tested with LIKE _%; canonical IDs are never substring-matched.",
+    "normalizedModels": "66 fixed ASCII removals from LOWER explicit UTF8 CAST; complete exact token/year sets are represented by the shortest of grouped forms and CASE-IN. Original non-ASCII/entity anomaly preserves all admitted integer cohort years.",
+    "caseIn": "Each CASE arm retains its original yearsSql condition; an inactive or NULL arm cannot create a WHERE match. Claim is WHERE TRUE-set equivalence, not equality of every FALSE/UNKNOWN intermediate.",
+    "commonClauses": "Only byte-identical positive OR alternatives share across power AND body via distributivity; multiple common clauses and empty-residual absorption are covered. U remains unchanged and does not use power factoring.",
+    "modes": [
+      "exact tokens with original annual associations",
+      "exact tokens with the complete union of cohort years",
+      "complete full subsequences with original annual associations",
+      "complete full subsequences with union years",
+      "requested prefix 4 with union years",
+      "requested prefix 3 with union years",
+      "requested prefix 2 with union years"
+    ],
+    "shortWholeTokens": "An original token shorter than a requested prefix is retained whole; no token is dropped or padded.",
+    "owner": "ASCII LOWER CAST LIKE STEP plus the original non-ASCII/entity anomaly; owner authority is unchanged.",
+    "budgets": "All casts, scalar expressions, CASE arms, pattern and residue bytes enter the existing encoded SQL budget before mode selection. The 6000 bound and query header/tail reservation are unchanged.",
+    "tooLarge": "The existing explicit JapanSourceSelectionTooLarge and directory fallback remain; no response-500 fallback, scan or new read is introduced."
+  },
+  "unchangedByPath": [
+    "PW predicates and local/manual precedence",
+    "8-page traversal and K-to-U continuation",
+    "FINISH order, source JPY and COUNT/LIST scope contract",
+    "retry/authority code from runtime69c",
+    "protected pricing/data.ts",
+    "cursor release epoch and SQL cache identity code",
+    "drive/census REGEXP outside the internal selection compiler"
+  ],
+  "validation": {
+    "diffCheck": true,
+    "logs": {
+      "structuralRed": {
+        "path": "/workspace/scratch/8fad368e6750/japan-regexp-free-red.log",
+        "bytes": 3930,
+        "sha256": "df2e99859bd5c74d466d46bdca7d783573bed16896e2c45dcec17d1edf54a66a",
+        "exitCode": 1,
+        "counts": {
+          "tests": 4,
+          "pass": 0,
+          "fail": 4,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "structuralGreen": {
+        "path": "/workspace/scratch/8fad368e6750/japan-regexp-free-green.log",
+        "bytes": 375,
+        "sha256": "36e37172a4e0c0e776d064696b76d993462dd0c7fc047a7e41f9f26573f1c638",
+        "exitCode": 0,
+        "counts": {
+          "tests": 4,
+          "pass": 4,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "selectivityRegression": {
+        "path": "/workspace/scratch/8fad368e6750/japan-regexp-free-targeted-v1.log",
+        "bytes": 13255,
+        "sha256": "c0e599c8f0a8d56928730a24200272ad822ad56b914e14fdbeb470e3a0cc30c9",
+        "exitCode": 1,
+        "counts": {
+          "tests": 131,
+          "pass": 130,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "finalTargeted": {
+        "path": "/workspace/scratch/8fad368e6750/japan-regexp-free-targeted-v2.log",
+        "bytes": 12272,
+        "sha256": "b4a820f80a3b70e6f9d39611f8ca2e9317f920b7ecd4a48e5f3e946bd51f0617",
+        "exitCode": 0,
+        "counts": {
+          "tests": 132,
+          "pass": 132,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "webTypes": {
+        "path": "/workspace/scratch/8fad368e6750/japan-regexp-free-web-types.log",
+        "bytes": 150,
+        "sha256": "9aac3da9a7039a99c345545c32f286aa65c358d571bfce7e00d94625d095c829",
+        "exitCode": 0
+      },
+      "engineTypes": {
+        "path": "/workspace/scratch/8fad368e6750/japan-regexp-free-engine-types.log",
+        "bytes": 150,
+        "sha256": "9aac3da9a7039a99c345545c32f286aa65c358d571bfce7e00d94625d095c829",
+        "exitCode": 0
+      }
+    },
+    "targetedCommand": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/japan-source-selection.test.ts tests/japan-source-selection-completeness.test.ts tests/ajes-source-selection-page.test.ts tests/ajes-source-selection.test.ts",
+    "webTypeCommand": "npm --workspace=@avtocena/web exec tsc -- --noEmit --incremental false",
+    "engineTypeCommand": "npm --workspace=@avtocena/engine exec tsc -- --noEmit --incremental false",
+    "redMeaning": "The baseline fails the new no-server-REGEXP structural contract in the model/manual/owner branches; this is not a reproduction or proof of the supplier HTTP500 cause.",
+    "intermediateFailure": "The original CROWN negative exposed duplicated exact predicates forcing a broader subsequence. Its assertion was retained; byte-identical common-clause factoring fixed that case in the final 132-test run.",
+    "fullNative": "pending_parent_after_canonical_runtime",
+    "fullController": "pending_parent_after_canonical_runtime"
+  },
+  "oracleLimits": [
+    "Offline finite SQLite tables execute the SQL WHERE/AND/OR/IN/CASE/ORDER/LIMIT, with narrow scalar adaptations; this is not MySQL or AJ execution.",
+    "Only exact generated id/model_name UTF8 CAST forms and fixed ASCII hex literals are translated; PW numeric affinity uses the existing test adaptation.",
+    "Byte length, codepoint length and case-sensitive REPLACE including NUL are explicit scalar models. The compiler suite models generic LIKE percent/underscore/NUL with explicit ASCII case policy; it never replaces a whole predicate with regex.",
+    "The original-anomaly annual union is complete for admitted integer years. It is not claimed to preserve membership of invalid fractional raw YEAR values.",
+    "Actual AJ dialect, column types, collation, support and cost of these scalar expressions remain unverified; release58 HTTP500 cause remains unknown.",
+    "Production cohort/editorial snapshots were not read or dumped; synthetic budget fixtures do not prove that an unseen live selection fits a particular mode.",
+    "No network, supplier, host, storage or cache probes, new source reads, publication or release were performed for this candidate."
+  ],
+  "referenceSemanticsOnly": [
+    "https://dev.mysql.com/doc/refman/8.4/en/string-functions.html",
+    "https://dev.mysql.com/doc/refman/8.4/en/hexadecimal-literals.html",
+    "https://dev.mysql.com/doc/refman/8.0/en/string-functions-charset.html"
+  ],
+  "localRuntimeSha": "6056edfa4520493397a2a9a48bb6a10ce33d8f80",
+  "localRuntimeTree": "b7b97e0418ff7982cc05a09342d23194c2f916e6",
+  "ownership": "released_to_parent; no further source/test edits by author"
+}
