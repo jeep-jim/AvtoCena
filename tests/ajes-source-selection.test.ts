@@ -85,7 +85,7 @@ test('source selection uses canonical annual cohorts without enumerating any sup
  assert.deepEqual(storage.reads,[]);assert.deepEqual(storage.writes,[]);assert.equal(result.diagnostic,undefined);
  assert.deepEqual(result.query.sourceSelection.power.modelTokens,[{token:'test',years:[2021]}]);
  const sql=ajesQuery({...result.query,sourcePhase:'k'}).sql;
- assert.match(sql,/cast\(model_name as char character set utf8mb4\) regexp _utf8mb4'/);assert.match(sql,/year=2021/);assert.match(sql,/pw<=160/);assert.match(sql,/order by finish desc/);
+ assert.match(sql,/lower\(model_name\) like/);assert.doesNotMatch(sql,/\bregexp\b/i);assert.match(sql,/year=2021/);assert.match(sql,/pw<=160/);assert.match(sql,/order by finish desc/);
  assert.equal(query.powerTo,160);assert.equal('sourceSelection' in query,false,'cached source query is never mutated');
  const again=await read(query,{powerTo:'160'},snapshot);
  assert.deepEqual(again.query,result.query);assert.equal(state.calls.length,0,'the same immutable evidence produces the same candidate namespace');
@@ -163,7 +163,7 @@ test('unfiltered Japan leaves source requests and metadata work unchanged',async
  assert.equal(result.query,query);assert.equal(state.calls.length,0);assert.equal(state.savedReads,0);
 });
 
-test('only a validated local size refusal uses the completed-directory fallback and its exact restart cache',async t=>{
+test('crowded canonical cohorts stay bounded without unnecessary directory fallback',async t=>{
  t.mock.method(Date,'now',()=>now);
  const alphabet='abcdefghijklmnopqrstuvwxyz0123456789',models:Record<string,any[]>={...snapshot.calculationIndex.models};let number=0;
  for(const a of alphabet)for(const b of alphabet){
@@ -175,20 +175,16 @@ test('only a validated local size refusal uses the completed-directory fallback 
  const power=buildJapanPowerCandidatePlan({powerTo:160,index:crowded.calculationIndex as any,editorial:crowded.editorial});
  const body=buildJapanBodyCandidatePlan({selection:'suv',index:crowded.calculationIndex as any,editorial:crowded.editorial,observedSourceFields:['BODY_TYPE']});
  const local=resolveJapanLocalSourceSelection({power,body});assert(local.selection);assert(local.complete);
- assert.throws(()=>ajesQuery({...query,sourceSelection:local.selection!,sourcePhase:'k'},crowded.calculationIndex as any),JapanSourceSelectionTooLarge,
-  'the real compiler and its actual reserve establish this fallback condition');
+ const compiled=ajesQuery({...query,sourceSelection:local.selection!,sourcePhase:'k'},crowded.calculationIndex as any);
+ assert(new URLSearchParams({sql:compiled.sql}).toString().length<=6000);
+ assert.doesNotMatch(compiled.sql,/\\bregexp\\b|\\(1=1\\)/i);
+ assert.match(compiled.sql,/lower\\(model_name\\) like/);
  const storage=directoryStorage(),first=await fixture(storage);first.state.sourceFields=['BODY_TYPE'];
- const selected=await first.read(query,params,crowded);await settleDirectoryWrites();
- assert.equal(first.state.calls.length,1);assert.equal(first.state.calls[0].sourceModelCandidates,true);
+ const selected=await first.read(query,params,crowded);
  assert.equal(selected.selectionIncomplete,false);assert.equal(selected.sourceScopeComplete,true);
- assert.equal(selected.diagnostic.reason,'directory_ready');assert.equal(selected.query.sourceSelection.power.modelTokens,undefined);
- assert.doesNotMatch(ajesQuery({...selected.query,sourcePhase:'k'}).sql,/\(1=1\)/);
- assert.equal(storage.writes.length,1);const saved=structuredClone([...storage.records.values()][0]);
- const restarted=await fixture(storage);restarted.state.sourceFields=['BODY_TYPE'];restarted.state.failure=new AjesUnavailable('request_timeout');
- const reused=await restarted.read(query,params,crowded);await settleDirectoryWrites();
- assert.deepEqual(reused.query,selected.query);assert.equal(restarted.state.calls.length,0);
- assert.equal(reused.diagnostic.reason,'completed_cache_fresh');assert.equal(storage.writes.length,1);
- assert.deepEqual([...storage.records.values()][0],saved,'fallback reuse cannot renew the original observation');
+ assert.equal(first.state.calls.length,0,'a representable complete local scope must not consult the supplier names directory');
+ assert.deepEqual(storage.writes,[],'no directory cache should be manufactured');
+ assert.deepEqual(storage.reads,[],'there is no need for a saved directory read');
 });
 
 test('invalid or unresolved local input cannot masquerade as a size refusal and launch a directory',async t=>{
