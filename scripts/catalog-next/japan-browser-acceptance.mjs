@@ -444,6 +444,48 @@ export function recordJapanResponse(report,stage,response,expectedRelease){
  return observed;
 }
 
+const httpFailureBodyFlags=['sqlSyntax','unknownColumn','unsupportedQuery','accessRefusal','credentialError','shortBotOrBan'];
+const httpFailureBodyKeys=['inspectedBytes','truncated','stop','gzip',...httpFailureBodyFlags];
+function httpFailureOwnFields(value,keys){
+ if(value===null||typeof value!=='object'||utilTypes.isProxy(value))return null;
+ const prototype=Object.getPrototypeOf(value);
+ if(prototype!==Object.prototype&&prototype!==null||Reflect.ownKeys(value).length!==keys.length)return null;
+ const result={};
+ for(const key of keys){
+  const descriptor=Object.getOwnPropertyDescriptor(value,key);
+  if(!descriptor||!descriptor.enumerable||!Object.hasOwn(descriptor,'value'))return null;
+  result[key]=descriptor.value;
+ }
+ return result;
+}
+/** Classification of the prefix already inspected by this supplier attempt.
+ * It cannot be inherited from a cache/queue reader, and raw body text or SQL
+ * never enters this optional observation. Invalid metadata leaves the core
+ * receipt intact and is counted separately from omitted source receipts. */
+function copyPageHttpFailure(value,receipt){
+ try{
+  const failure=httpFailureOwnFields(value,['httpStatus','responseValidation']);
+  if(!failure||!Number.isSafeInteger(failure.httpStatus)||failure.httpStatus<400||failure.httpStatus>599
+   ||receipt.supplierAttempted!==true
+   ||receipt.reason!==(failure.httpStatus===414?'query_too_large':`http_${failure.httpStatus}`))return null;
+  const validation=httpFailureOwnFields(failure.responseValidation,['version','phase','code','httpBody']);
+  if(!validation||validation.version!==1||validation.phase!=='http_status'||validation.code!=='non_success_status')return null;
+  const body=httpFailureOwnFields(validation.httpBody,httpFailureBodyKeys);
+  if(!body||!Number.isSafeInteger(body.inspectedBytes)||body.inspectedBytes<0||body.inspectedBytes>4096
+   ||typeof body.truncated!=='boolean'||typeof body.gzip!=='boolean'
+   ||!['complete','byte_limit','read_limit','time_limit','deadline','read_error','no_body'].includes(body.stop)
+   ||httpFailureBodyFlags.some(key=>typeof body[key]!=='boolean'))return null;
+  if(body.truncated!==!['complete','no_body'].includes(body.stop)
+   ||body.stop==='byte_limit'&&body.inspectedBytes!==4096
+   ||body.gzip&&(body.inspectedBytes<2||httpFailureBodyFlags.some(key=>body[key]))
+   ||body.inspectedBytes===0&&(body.gzip||httpFailureBodyFlags.some(key=>body[key]))
+   ||body.stop==='no_body'&&body.inspectedBytes!==0
+   ||body.shortBotOrBan&&(!body.accessRefusal||body.stop!=='complete'||body.inspectedBytes>256))return null;
+  const result={httpStatus:failure.httpStatus,responseValidation:{version:1,phase:'http_status',code:'non_success_status',httpBody:body}};
+  return Buffer.byteLength(JSON.stringify(result),'utf8')<=512?result:null;
+ }catch{return null;}
+}
+
 /** The current query client emits one finite receipt per actual source page,
  * including a later refill failure. Retain only its public schema. When a
  * response has unusually many reads, keep the beginning and ending (including
@@ -452,7 +494,7 @@ export function recordJapanResponse(report,stage,response,expectedRelease){
 export function japanPageReadEvidence(payload){
  const required=['version','requestId','queryHash','table','kind','page','pageSize','startedAt','finishedAt',
   'stage','supplierAttempted','outcome'];
- const optional=['reason','observedAt'];
+ const optional=['reason','observedAt','httpFailure'];
  const reasons=new Set([...sourceReadReasons,'directory_too_large','directory_page_repeated']);
  const iso=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)
   &&Number.isFinite(Date.parse(value));
@@ -467,13 +509,14 @@ export function japanPageReadEvidence(payload){
   const raw=Array.isArray(payload?.sourceReceipts)?payload.sourceReceipts:payload?.sourceReceipt!==undefined?[payload.sourceReceipt]:[];
   if(!raw.length)return empty;
   const selected=raw.length>16?[...raw.slice(0,8),...raw.slice(-8)]:raw;
-  const receipts=[],seen=new Set();
+  const receipts=[],seen=new Set();let httpFailuresOmitted=0;
   for(const original of selected){
-   if(!original||typeof original!=='object'||Array.isArray(original))continue;
+   if(!original||typeof original!=='object'||utilTypes.isProxy(original)||Array.isArray(original))continue;
    const descriptors=Object.getOwnPropertyDescriptors(original),keys=Reflect.ownKeys(descriptors);
    if(!required.every(key=>Object.hasOwn(descriptors[key]??{},'value'))
-    ||keys.some(key=>typeof key!=='string'||![...required,...optional].includes(key)||!Object.hasOwn(descriptors[key],'value')))continue;
-   const row=Object.fromEntries(keys.map(key=>[key,descriptors[key].value]));
+    ||keys.some(key=>typeof key!=='string'||![...required,...optional].includes(key)
+     ||key!=='httpFailure'&&!Object.hasOwn(descriptors[key],'value')))continue;
+   const row=Object.fromEntries(keys.filter(key=>key!=='httpFailure').map(key=>[key,descriptors[key].value]));
    if(row.version!==1||!receiptUuid(row.requestId)||!receiptHash(row.queryHash,64)||typeof row.queryHash!=='string'
     ||!['stats','main'].includes(row.table)||!['list','detail','count','models','makes','colors'].includes(row.kind)
     ||!Number.isSafeInteger(row.page)||row.page<1||row.page>1_000_000
@@ -483,11 +526,17 @@ export function japanPageReadEvidence(payload){
     ||typeof row.supplierAttempted!=='boolean'||!['fresh','stale','partial','unavailable'].includes(row.outcome)
     ||Object.hasOwn(row,'reason')&&!safeReason(row.reason)||Object.hasOwn(row,'observedAt')&&!iso(row.observedAt)
     ||seen.has(row.requestId))continue;
+   if(Object.hasOwn(descriptors,'httpFailure')){
+    const field=descriptors.httpFailure;
+    const failure=field.enumerable&&Object.hasOwn(field,'value')?copyPageHttpFailure(field.value,row):null;
+    if(failure)row.httpFailure=failure;else httpFailuresOmitted++;
+   }
    seen.add(row.requestId);receipts.push(row);
   }
   const omitted=raw.length-receipts.length;
   const limited=omitted>0||declaredLimited;
-  return {status:limited?'partial':'recorded',receipts,received:raw.length,omitted,limited,...reason};
+  return {status:limited?'partial':'recorded',receipts,received:raw.length,omitted,limited,...reason,
+   ...(httpFailuresOmitted?{httpFailuresOmitted}:{})};
  }catch{return {...empty,status:'omitted',limited:true};}
 }
 

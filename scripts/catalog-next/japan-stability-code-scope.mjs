@@ -294,10 +294,20 @@ export const JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS = Object.freeze([
   'tests/ajes-catalog-failure-diagnostic.test.ts',
   'tests/catalog-market-page-boundary.test.ts',
 ].sort());
+/** Preserve the preceding pipeline profile. This exact successor carries the
+ * already inspected HTTP classification on the current read receipt and keeps
+ * the same receipt usable in the bounded SSR annotation. */
+export const JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS = Object.freeze([
+  ...JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
+  'apps/web/lib/catalog/ajes-read-receipt.ts',
+  'apps/web/lib/catalog/ajes-ssr-read-evidence.ts',
+  'tests/ajes-ssr-read-evidence.test.ts',
+].sort());
 const sourcePriceOrderProfiles = Object.freeze([
   JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_PATHS, JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_PATHS,
   JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS,
-  JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS]);
+  JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
+  JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS]);
 const reviewedProfiles = Object.freeze([JAPAN_STABILITY_CODE_PATHS, JAPAN_STABILITY_UI_CODE_PATHS,
   JAPAN_STABILITY_POWER_CODE_PATHS, JAPAN_STABILITY_RAILS_CODE_PATHS, JAPAN_STABILITY_HOME_CODE_PATHS,
   JAPAN_STABILITY_METADATA_CODE_PATHS, JAPAN_STABILITY_PRICE_SORT_CODE_PATHS, JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS,
@@ -417,7 +427,8 @@ export function japanSourceSelectionRequired(plan) {
   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_source_selection_scope');
   return [JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS,
-    JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS]
+    JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
+    JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS]
     .includes(japanStabilityCodePaths(plan));
 }
 

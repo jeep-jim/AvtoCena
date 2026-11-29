@@ -6,6 +6,7 @@ import os from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {checkPhotoRuntimeTests, PHOTO_COMMON_TEST_FILES, JAPAN_RECOVERY_TEST_FILES,JAPAN_COMPLETION_TEST_FILES,JAPAN_COMPLETION_V2_TEST_FILES,JAPAN_USABILITY_TEST_FILES,CRM_CHINA_TEST_FILES,JAPAN_PAGINATION_TEST_FILES,
   JAPAN_SOURCE_PRICE_ORDER_TEST_FILES,JAPAN_SOURCE_PRICE_CANDIDATE_TEST_FILES,JAPAN_PIPELINE_FAILURE_TEST_FILES} from '../scripts/catalog-next/check-photo-runtime-tests.mjs';
+import * as runtimeChecks from '../scripts/catalog-next/check-photo-runtime-tests.mjs';
 import {CRM_CHINA_CODE_SCOPE, CRM_CHINA_CODE_PATHS, CRM_CHINA_RETAINED_RUNTIME} from '../scripts/catalog-next/crm-china-code-scope.mjs';
 import {CRM_JAPAN_PHOTO_CODE_SCOPE, CRM_JAPAN_PHOTO_CODE_PATHS} from '../scripts/catalog-next/crm-japan-photo-code-scope.mjs';
 import {JAPAN_PAGINATION_CODE_SCOPE,JAPAN_PAGINATION_CODE_PATHS,JAPAN_PAGINATION_RETAINED_RUNTIME} from '../scripts/catalog-next/japan-pagination-code-scope.mjs';
@@ -320,5 +321,47 @@ test('pipeline observation keeps diagnostic and prior completeness tests mandato
   }});
   if (missing) await assert.rejects(operation(), /china_photo_runtime_tests_test_missing/);
   else assert.equal((await operation()).compatibilityPatchApplied, false);
+  assert.equal(calls, missing ? 0 : 1);
+});
+
+for (const outcome of ['success', 'failure', 'missing_http', 'missing_ssr', 'missing_pipeline', 'missing_completeness', 'missing_receipt'])
+test('HTTP receipt successor retains the native pipeline, source and SSR checks: ' + outcome, async t => {
+  const f = await fixture(t, 'catalog-japan-completion-v2');
+  for (const filename of JAPAN_PIPELINE_FAILURE_TEST_FILES) {
+    await fs.mkdir(path.dirname(path.join(f.runtimeRoot, filename)), {recursive: true});
+    try { await fs.writeFile(path.join(f.runtimeRoot, filename), 'export const fixtureValue = 1;\n', {flag: 'wx'}); }
+    catch (error) { if (error.code !== 'EEXIST') throw error; }
+  }
+  f.git(['add', '.']); f.commit(); f.refreshPlan();
+  Object.assign(f.plan, {codeScope: JAPAN_STABILITY_CODE_SCOPE,
+    retainedRuntime: JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME,
+    runtimeFiles: [...JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
+      'apps/web/lib/catalog/ajes-read-receipt.ts', 'apps/web/lib/catalog/ajes-ssr-read-evidence.ts',
+      'tests/ajes-ssr-read-evidence.test.ts'].sort(),
+    acceptancePolicy: JAPAN_OBSERVED_TIMING_POLICY, countAcceptance: JAPAN_SOURCE_COUNT_POLICY});
+  const mandatory = {
+    missing_http: 'tests/ajes-http-failure-diagnostic.test.ts',
+    missing_ssr: 'tests/ajes-ssr-read-evidence.test.ts',
+    missing_pipeline: 'tests/ajes-catalog-failure-diagnostic.test.ts',
+    missing_completeness: 'tests/japan-source-selection-completeness.test.ts',
+    missing_receipt: 'tests/ajes-read-receipt.test.ts',
+  }, missing = mandatory[outcome];
+  if (missing) { f.git(['rm', missing]); f.commit(); f.refreshPlan(); }
+  let calls = 0;
+  const operation = () => checkPhotoRuntimeTests({...f, patchPath: path.join(f.directory, 'must-not-open'), runTests: async ({files}) => {
+    calls++;
+    assert.deepEqual(files, [...new Set([...runtimeChecks.JAPAN_HTTP_FAILURE_TEST_FILES, ...aj])].sort());
+    assert(JAPAN_PIPELINE_FAILURE_TEST_FILES.every(file => files.includes(file)));
+    assert(Object.values(mandatory).every(file => files.includes(file)));
+    return outcome === 'failure' ? 1 : 0;
+  }});
+  if (missing) await assert.rejects(operation(), /china_photo_runtime_tests_test_missing/);
+  else if (outcome === 'failure') await assert.rejects(operation(), /china_photo_runtime_tests_failed/);
+  else {
+    const result = await operation();
+    assert.equal(result.passed, true);
+    assert.equal(result.compatibilityPatchApplied, false);
+    assert.equal(result.runtimeRestored, true);
+  }
   assert.equal(calls, missing ? 0 : 1);
 });

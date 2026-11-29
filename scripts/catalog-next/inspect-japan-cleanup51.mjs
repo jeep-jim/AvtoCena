@@ -18,8 +18,8 @@ export const EXACT=Object.freeze({runId:'46196707385',attempt:'1',revision:'a4aa
   imageId:'sha256:891f08f13caf387e1adfac429fc13238f5aab5cdf39659c7dcd189f68053dff6',
   retainedRuntimeSha:'5b1e513dc9af3735e3b757c6fe7da763aa92837e',
   witnessSha256:'bb3db083698ede4e298334bec5111f4d94d3ae993e5aca6de894a4ae52b0c4a9'});
-export const SOURCE_HASHES=Object.freeze({host:'b67d1bbb5b11911d5abcc8885ed20cb1240115cbf3e488c8f49578dd0a3a5d12',
-  policy:'e04ffcae01be1216df266866e4492d723c9f7c0289c597d2639b198d87f32366',probe:'e8df2bf30474a0bace799a3e877501b3e3afa7f893f8fd0ca329cdc2b04a6413'});
+export const SOURCE_HASHES=Object.freeze({host:'c432fd96247f64c6bcf3831e8e5113996345c6f870456c4dfce5e31e0a61d60f',
+  policy:'e04ffcae01be1216df266866e4492d723c9f7c0289c597d2639b198d87f32366',probe:'199b7db93421032576c241fa330064439d69709adfc705885011843d234ea4b4'});
 export const LIMITS=Object.freeze({input:2*1024*1024,stdout:16*1024,stderr:16*1024,hostMs:90_000,killMs:2_000,report:32*1024});
 const HOST_PIN='fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c';
 const NAMES=['accepted','intent','lease'];

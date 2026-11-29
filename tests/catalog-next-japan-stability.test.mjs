@@ -458,6 +458,84 @@ test('page receipt projection rejects private fields and preserves the last fail
   assert.deepEqual(evidence.receipts.at(-1), raw.at(-1));
 });
 
+const receiptHttpFailure = (flag = 'sqlSyntax', httpStatus = 500) => ({httpStatus,
+  responseValidation: {version: 1, phase: 'http_status', code: 'non_success_status', httpBody: {
+    inspectedBytes: 96, truncated: false, stop: 'complete', gzip: false,
+    sqlSyntax: false, unknownColumn: false, unsupportedQuery: false, accessRefusal: false,
+    credentialError: false, shortBotOrBan: false, [flag]: true,
+  }}});
+
+test('same-response HTTP failure evidence keeps each request classification and the last bounded receipt', () => {
+  const first = {...receipt(), outcome: 'unavailable', httpFailure: receiptHttpFailure()},
+    last = {...receipt(2), queryHash: 'b'.repeat(64), outcome: 'unavailable', httpFailure: receiptHttpFailure('unknownColumn')};
+  const report = {checks: {}};
+  recordJapanResponse(report, 'power_api', {status: 503, data: {ok: false, reason: 'http_500', sourceReceipts: [first, last]},
+    requestedAt: Date.parse(first.startedAt), receivedAt: Date.parse(last.finishedAt), durationMs: 1000, headers: {}}, 'f'.repeat(40));
+  const evidence = report.checks.responses[0].pageReadEvidence;
+  assert.equal(evidence.status, 'recorded');
+  assert.deepEqual(evidence.receipts, [first, last]);
+  assert.equal(evidence.receipts[1].httpFailure.responseValidation.httpBody.sqlSyntax, false);
+  assert.equal(evidence.receipts[1].httpFailure.responseValidation.httpBody.unknownColumn, true);
+  assert.notEqual(evidence.receipts[1].httpFailure, last.httpFailure);
+  assert.notEqual(evidence.receipts[1].httpFailure.responseValidation.httpBody, last.httpFailure.responseValidation.httpBody);
+  last.httpFailure.responseValidation.httpBody.unknownColumn = false;
+  assert.equal(evidence.receipts[1].httpFailure.responseValidation.httpBody.unknownColumn, true);
+  const many = Array.from({length: 20}, (_, index) => receipt(index + 1));
+  many[19] = {...many[19], httpFailure: receiptHttpFailure('unsupportedQuery')};
+  const bounded = japanPageReadEvidence({sourceReceipts: many});
+  assert.equal(bounded.receipts.length, 16); assert.equal(bounded.omitted, 4); assert.equal(bounded.limited, true);
+  assert.deepEqual(bounded.receipts.at(-1), many[19]);
+  assert.throws(() => verifyJapanPage({ok: false, sourceReceipt: first}, 503), /http/);
+});
+
+test('malformed optional HTTP failure metadata is omitted without losing the core failed receipt', () => {
+  let invoked = 0;
+  const counter = () => { invoked++; throw Error('must not execute diagnostic code'); };
+  const getter = receiptHttpFailure();
+  Object.defineProperty(getter.responseValidation.httpBody, 'sqlSyntax', {get: counter, enumerable: true});
+  const proxy = new Proxy(receiptHttpFailure(), {get: counter, getPrototypeOf: counter, ownKeys: counter, getOwnPropertyDescriptor: counter});
+  const bodyProxy = receiptHttpFailure();
+  bodyProxy.responseValidation.httpBody = new Proxy(bodyProxy.responseValidation.httpBody, {get: counter, getPrototypeOf: counter, ownKeys: counter});
+  const nonEnumerable = receiptHttpFailure();
+  Object.defineProperty(nonEnumerable, 'httpStatus', {value: 500, enumerable: false});
+  const privateBody = receiptHttpFailure(); privateBody.responseValidation.httpBody.body = 'PRIVATE_BODY';
+  const extra = receiptHttpFailure(); extra.sql = 'PRIVATE_SQL';
+  const symbol = receiptHttpFailure(); symbol[Symbol('PRIVATE')] = true;
+  const inherited = Object.assign(Object.create({private: 'PRIVATE'}), receiptHttpFailure());
+  const badCases = [getter, proxy, bodyProxy, nonEnumerable, privateBody, extra, symbol, inherited,
+    {...receiptHttpFailure(), httpStatus: 200}, {...receiptHttpFailure(), httpStatus: 600},
+    {...receiptHttpFailure(), responseValidation: {...receiptHttpFailure().responseValidation, code: 'PRIVATE'}},
+    ...[
+      {inspectedBytes: 4097}, {inspectedBytes: -1}, {inspectedBytes: 0.5}, {stop: 'PRIVATE'}, {truncated: true},
+      {stop: 'byte_limit', truncated: true}, {gzip: true}, {inspectedBytes: 0},
+      {shortBotOrBan: true}, {sqlSyntax: 'PRIVATE'},
+    ].map(patch => {const value = receiptHttpFailure(); Object.assign(value.responseValidation.httpBody, patch); return value;})];
+  for (const httpFailure of badCases) {
+    const core = receipt(), evidence = japanPageReadEvidence({sourceReceipt: {...core, httpFailure}});
+    assert.deepEqual(evidence.receipts, [core]);
+    assert.equal(evidence.omitted, 0); assert.equal(evidence.limited, false);
+    assert.equal(evidence.httpFailuresOmitted, 1);
+    assert(!JSON.stringify(evidence).includes('PRIVATE'));
+  }
+  const ownGetter = receipt(); Object.defineProperty(ownGetter, 'httpFailure', {get: counter, enumerable: true});
+  assert.deepEqual(japanPageReadEvidence({sourceReceipt: ownGetter}).receipts, [receipt()]);
+  assert.equal(invoked, 0);
+});
+
+test('HTTP failure metadata requires its own supplier attempt and exact public reason binding', () => {
+  for (const patch of [{supplierAttempted: false, stage: 'cooldown'}, {reason: 'http_502'}, {reason: 'operation_failed'}]) {
+    const core = {...receipt(), ...patch}, evidence = japanPageReadEvidence({sourceReceipt: {...core, httpFailure: receiptHttpFailure()}});
+    assert.deepEqual(evidence.receipts, [core]); assert.equal(evidence.httpFailuresOmitted, 1);
+  }
+  const tooLarge = {...receipt(), reason: 'query_too_large', httpFailure: receiptHttpFailure('unsupportedQuery', 414)};
+  assert.deepEqual(japanPageReadEvidence({sourceReceipt: tooLarge}).receipts, [tooLarge]);
+  const nullPrototype = receiptHttpFailure();
+  Object.setPrototypeOf(nullPrototype, null); Object.setPrototypeOf(nullPrototype.responseValidation, null);
+  Object.setPrototypeOf(nullPrototype.responseValidation.httpBody, null);
+  const accepted = japanPageReadEvidence({sourceReceipt: {...receipt(), httpFailure: nullPrototype}}).receipts[0];
+  assert.deepEqual(accepted.httpFailure, receiptHttpFailure());
+});
+
 const fixture = () => ({passed: true,
   scope: 'Actual Japan brand/model controls with bounded local source fixtures; no production or supplier calls',
   cases: [390, 1440].flatMap(width => ['source-options-only', 'make-change-clears-old-models',
