@@ -130,6 +130,7 @@ test('a body selection without observed source schema leaves body filtering broa
  assert.equal(result.sourceScopeComplete,false);
  assert.equal(result.query.sourceSelection.body,undefined);assert.equal(state.savedReads,1);
  assert.equal(result.query.sourceSelectionMode,'literal');assert.equal(state.calls.length,1);
+ assert.deepEqual(result.query.sourceBodyPriority,{version:1,models:['T E S T'],ids:[]});
  const sql=ajesQuery({...result.query,sourcePhase:'k'}).sql;
  assert.deepEqual(result.query.sourceSelection.power.models,[{make:'TOYOTA',model:'T E S T',years:[2021]}]);
  assert.match(sql,/year=2021/);assert.doesNotMatch(sql,/body_type/);
@@ -230,17 +231,63 @@ test('literal mode is internal, requires its descriptor and rejects normalized t
  assert.equal('sourceSelectionMode' in publicQuery,false);assert.equal('sourceSelection' in publicQuery,false);
 });
 
-test('body-only selection without observed schema and unsupported relevant raw names cannot create a false empty scope',async t=>{
+test('body-only selection without observed schema adds ranking without narrowing or claiming source completeness',async t=>{
  t.mock.method(Date,'now',()=>now);
  const bodyOnly=await fixture(),query={table:'stats',page:1,pageSize:24};
  const broad=await bodyOnly.read(query,{bodyType:'suv'},snapshot);
- assert.equal(broad.query,query);assert.equal(broad.sourceScopeComplete,false);
+ assert.equal(broad.sourceScopeComplete,false);assert.equal(broad.selectionIncomplete,false);
+ assert.deepEqual(broad.query.sourceBodyPriority,{version:1,models:['T E S T'],ids:[]});
  assert.equal(broad.query.sourceSelection,undefined);assert.doesNotMatch(ajesQuery(broad.query).sql,/body_type/);
+ const where=(sql:string)=>sql.split(' where ')[1].split(' order by ')[0];
+ assert.equal(where(ajesQuery(broad.query).sql),where(ajesQuery(query).sql));
+ assert.match(ajesQuery(broad.query).sql,/order by case when .* then 0 else 1 end, auction_date desc, id asc/);
+ assert.equal('sourceBodyPriority' in query,false);
+ assert.equal(bodyOnly.state.calls.length,1);assert.equal(bodyOnly.state.savedReads,1);
+ for(const sort of ['totalRub','totalRubDesc','auctionDateDesc','year','mileage']){
+  const explicit={...query,sort},result=await bodyOnly.read(explicit,{bodyType:'suv'},snapshot);
+  assert.equal(result.query,explicit,'explicit sorting keeps its existing broad query');
+ }
+});
+
+test('unsupported relevant raw names cannot create a false empty scope',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const query={table:'stats',page:1,pageSize:24};
  const unsupported=await fixture();unsupported.state.models=[{make:'TOYOTA',model:'T&amp;#69;ST',total:1}];
  const powered={...query,powerTo:160};
  const unresolved=await unsupported.read(powered,{powerTo:'160'},snapshot);
  assert.equal(unresolved.query,powered);assert.equal(unresolved.selectionIncomplete,true);
  assert.equal(unresolved.sourceScopeComplete,false);assert.equal(unresolved.diagnostic.reason,'plan_unresolved');
+});
+
+test('body priority keeps every edited ID, is internal only, and does not change the power candidate descriptor',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const {read}=await fixture(),query={table:'stats',powerTo:160,page:1,pageSize:24};
+ const edited={...snapshot,editorial:{...snapshot.editorial,entries:{
+  'ajes-stats-manual':{market:'japan',sourceId:'ajes_japan_feed',sourceOfferId:'manual',status:'visible',specifications:{bodyType:'suv'}},
+ }}};
+ const plain=await read(query,{powerTo:160},edited),ranked=await read(query,{powerTo:160,bodyType:'suv'},edited);
+ assert.deepEqual(ranked.query.sourceSelection,plain.query.sourceSelection);
+ assert.deepEqual(ranked.query.sourceBodyPriority,{version:1,models:['T E S T'],ids:['manual']});
+ const parsed=ajesCatalogQuery({market:'japan',sourceBodyPriority:ranked.query.sourceBodyPriority});
+ assert.equal('sourceBodyPriority' in parsed,false);
+});
+
+test('an oversized complete body ranking preserves the validated power selection and reports incomplete fallback',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const {state,read}=await fixture();
+ state.models=Array.from({length:80},(_,i)=>({make:'TOYOTA',model:'COMPLETE MODEL '+String(i).padStart(3,'0')+' LONG ORIGINAL SUPPLIER SPELLING TOURING',total:1}));
+ const models=Object.fromEntries(state.models.map(row=>['toyota:'+row.model.toLowerCase().replace(/ /g,''),
+  [{...fact,values:{...fact.values,powerHp:220}}]]));
+ const large={...snapshot,calculationIndex:{...snapshot.calculationIndex,models}},query={table:'stats',powerTo:160};
+ const plain=await read(query,{powerTo:160},large),ranked=await read(query,{powerTo:160,bodyType:'suv'},large);
+ assert(plain.query.sourceSelection,'the original power membership fits');
+ assert.deepEqual(ranked.query,plain.query,'priority overflow cannot drop or recompile the working power descriptor');
+ assert.equal(ranked.query.sourceBodyPriority,undefined);assert.equal(ranked.selectionIncomplete,true);
+ assert.equal(ranked.sourceScopeComplete,false);assert.equal(ranked.diagnostic.reason,'plan_unresolved');
+ assert.equal(state.calls.length,1,'overflow does not retry the source directory or issue a LIST');
+ const empty=await read({table:'stats'},{bodyType:'suv'},{...snapshot,calculationIndex:{...snapshot.calculationIndex,models:{}}});
+ assert.equal(empty.query.sourceBodyPriority,undefined,'an empty known subset cannot manufacture a useful priority');
+ assert.equal(empty.sourceScopeComplete,false);
 });
 
 test('a large local index resolves only actual source spellings and reuses the exact completed directory after restart',async t=>{

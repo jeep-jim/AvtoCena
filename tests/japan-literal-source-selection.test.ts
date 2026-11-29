@@ -184,3 +184,68 @@ test('source names, IDs, years and observed fields cannot introduce SQL or silen
   assert.throws(()=>japanLiteralSourceSelectionSql(body({sourceBody})),/ajes_invalid_query/);
  assert.throws(()=>japanLiteralSourceSelectionSql(body({pickupCandidates:'yes'})),/ajes_invalid_query/);
 });
+
+test('default body priority changes only ordering while K, U, COUNT and continuation membership stay exact',()=>{
+ const sourceSelection=power({models:[{make:'TOYOTA',model:'POWER ONLY',years:[2023]}],ids:['power-edit']});
+ const priority={version:1,models:['Q3 PLUS','Q3','RAV4'],ids:['body-edit']};
+ const where=(sql:string)=>sql.split(' where ')[1].split(' order by ')[0];
+ for(const phase of ['k','u'] as const){
+  const scope={table:'stats',powerTo:160,sourceSelection,sourceSelectionMode:'literal',sourcePhase:phase};
+  for(const patch of [{},{page:1000000,pageSize:48},{aggregate:'count'},{aggregate:'count',countIdentity:true}]){
+   const plain=ajesQuery({...scope,...patch}).sql,ranked=ajesQuery({...scope,...patch,sourceBodyPriority:priority}).sql;
+   assert.equal(where(ranked),where(plain),'ranking must not intersect or recompact the power WHERE');
+   assert(new URLSearchParams({sql:ranked}).toString().length<=6000);
+   if(patch.aggregate)assert.equal(ranked,plain,'COUNT validates the same reserve without executing an order');
+   else assert.match(ranked,/order by case when .* then 0 else 1 end, auction_date desc, id asc/);
+  }
+ }
+ const ordinary={table:'stats',sourceBodyPriority:priority};
+ assert.equal(where(ajesQuery(ordinary).sql),where(ajesQuery({table:'stats'}).sql));
+ assert.equal(ajesQuery(ordinary).sql,ajesQuery({...ordinary,sort:''}).sql);
+ assert.equal(ajesQuery(ordinary).sql,ajesQuery({...ordinary,sort:'updatedAt'}).sql);
+ for(const sort of ['totalRub','totalRubDesc','year','yearAsc','mileage','mileageDesc','auctionDateAsc','auctionDateDesc'])
+  assert.equal(ajesQuery({...ordinary,sort}).sql,ajesQuery({table:'stats',sort}).sql);
+});
+
+test('body ranking retains full names and IDs, with NULL and unmatched rows in the broad tail',()=>{
+ const sourceBodyPriority={version:1,models:['RAV4','Q3 PLUS','Q3','RAV4'],ids:['manual','manual']};
+ const sql=ajesQuery({table:'stats',sourceBodyPriority}).sql;
+ const order=sql.split(' order by ')[1].split(' limit ')[0];
+ assert.match(order,/model_name like '%RAV4%'/);assert.match(order,/model_name like '%Q3%'/);
+ assert.match(order,/id in \('manual'\)/);assert.doesNotMatch(order,/year|marka_name/);
+ const db=new DatabaseSync(':memory:');
+ try{
+  db.exec('create table stats(id text,model_name text,auction_date text)');
+  const insert=db.prepare('insert into stats values(?,?,?)');
+  for(const [id,model,date] of [['null',null,'2026-11-29'],['tail','SOURCE ONLY','2026-11-28'],
+   ['full',' Q3 PLUS ','2026-11-27'],['manual','UNKNOWN','2026-11-26'],['second','RAV4','2026-11-25']])insert.run(id,model,date);
+  assert.deepEqual(db.prepare('select id from stats order by '+order).all().map(row=>row.id),['full','manual','second','null','tail']);
+ }finally{db.close();}
+ assert.deepEqual(sourceBodyPriority.models,['RAV4','Q3 PLUS','Q3','RAV4'],'compilation never mutates cursor input');
+});
+
+test('priority validates the same combined reserve for every LIST and COUNT and refuses truncation',()=>{
+ const sourceSelection=power(),models=Array.from({length:200},(_,i)=>'COMPLETE MODEL '+String(i).padStart(3,'0')+' TOURING');
+ const scope={table:'stats',powerTo:160,sourceSelection,sourceSelectionMode:'literal',sourcePhase:'k'};
+ let fits=0;
+ for(let length=1;length<=models.length;length++){
+  try{ajesQuery({...scope,sourceBodyPriority:{version:1,models:models.slice(0,length),ids:[]}});fits=length;}
+  catch(error){assert(error instanceof JapanSourceSelectionTooLarge);break;}
+ }
+ assert(fits>0&&fits<models.length,'a finite combined boundary is enforced before truncating any model');
+ for(const patch of [{},{page:1000000,pageSize:48},{aggregate:'count'},{aggregate:'count',countIdentity:true}]){
+  const fit=ajesQuery({...scope,...patch,sourceBodyPriority:{version:1,models:models.slice(0,fits),ids:[]}}).sql;
+  assert(new URLSearchParams({sql:fit}).toString().length<=6000);
+  assert.throws(()=>ajesQuery({...scope,...patch,sourceBodyPriority:{version:1,models:models.slice(0,fits+1),ids:[]}}),JapanSourceSelectionTooLarge);
+ }
+});
+
+test('priority metadata cannot introduce SQL, invent a source column, or enter detail/directory queries',()=>{
+ const valid={version:1,models:['RAV4'],ids:['manual']};
+ for(const sourceBodyPriority of [null,{...valid,version:2},{...valid,extra:true},{...valid,models:["RAV4' or 1=1"]},
+  {...valid,models:['RAV%']},{...valid,models:[' RAV4']},{...valid,ids:['manual;']},{...valid,ids:null}])
+  assert.throws(()=>ajesQuery({table:'stats',sourceBodyPriority}),/ajes_invalid_query/);
+ for(const scope of [{table:'main'},{table:'stats',aggregate:'models'},{table:'stats',id:'manual'},
+  {table:'stats',sourceModelCandidates:true,aggregate:'models'}])
+  assert.throws(()=>ajesQuery({...scope,sourceBodyPriority:valid}),/ajes_invalid_query/);
+});

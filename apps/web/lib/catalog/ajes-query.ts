@@ -1,6 +1,6 @@
 import type {CalculationIndex} from '../encyclopedia/calculation-index';
 import {pickupSourceCandidateSql} from './pickup-body';
-import {japanSourceHeavyCandidateSql,japanSourceSelectionSql,japanLiteralSourceSelectionSql,JapanSourceSelectionTooLarge} from './japan-source-selection-sql';
+import {japanSourceHeavyCandidateSql,japanSourceSelectionSql,japanLiteralSourceSelectionSql,japanBodyPrioritySql,JapanSourceSelectionTooLarge,type AjesSourceBodyPriority} from './japan-source-selection-sql';
 import type {AjesSourceSelection} from './japan-source-selection';
 import {japanDriveSql} from './japan-drive';
 import {auctionSaleRange} from "./auction-sale-period";
@@ -31,8 +31,8 @@ export type AjesResolvedMakes = {exact:string[]};
 export const AJES_CENSUS_FIELDS = ['MARKA_NAME','MODEL_NAME','YEAR','GRADE','KUZOV','ENG_V','PRIV','KPP','TIME','PW','STATUS','COLOR','BODY_TYPE','VEHICLE_CATEGORY','FUEL'] as const;
 export type AjesCensusField = typeof AJES_CENSUS_FIELDS[number];
 export const AJES_CENSUS_REQUIRED_FIELDS = AJES_CENSUS_FIELDS.slice(0,12);
-export type AjesQuery = {sourceModelCandidates?:true;sourceSelection?:AjesSourceSelection;sourceSelectionMode?:'literal';sourcePhase?:'k'|'u';pickup?:boolean;salePeriod?:string; table?: AjesTable; aggregate?: 'count'|'models'|'makes'|'colors'|'census'; countIdentity?:boolean; censusFields?:AjesCensusField[]; correctionId?:string; sort?: string; color?:string; fuel?:string; transmission?:string; drive?:string; auctionGrade?:string; id?: string; make?: string; resolvedMakes?:AjesResolvedMakes; model?: string; modelFamilies?:string; resolvedModels?:AjesResolvedModels; chassis?:string; frameNumber?:string; lotNumber?:string; sourcePriceTo?:number; powerFrom?:number; powerTo?:number; yearFrom?: number; yearTo?: number; mileageFrom?:number; mileageTo?: number; engineFrom?:number; engineTo?:number; page?: number; pageSize?: number};
-const keys = new Set(['sourceModelCandidates','sourceSelection','sourceSelectionMode','sourcePhase','pickup','salePeriod','aggregate','countIdentity','censusFields','correctionId','sort','color','fuel','transmission','drive','auctionGrade','table','id','make','resolvedMakes','model','modelFamilies','resolvedModels','chassis','frameNumber','lotNumber','sourcePriceTo','powerFrom','powerTo','yearFrom','yearTo','mileageFrom','mileageTo','engineFrom','engineTo','page','pageSize']);
+export type AjesQuery = {sourceModelCandidates?:true;sourceSelection?:AjesSourceSelection;sourceBodyPriority?:AjesSourceBodyPriority;sourceSelectionMode?:'literal';sourcePhase?:'k'|'u';pickup?:boolean;salePeriod?:string; table?: AjesTable; aggregate?: 'count'|'models'|'makes'|'colors'|'census'; countIdentity?:boolean; censusFields?:AjesCensusField[]; correctionId?:string; sort?: string; color?:string; fuel?:string; transmission?:string; drive?:string; auctionGrade?:string; id?: string; make?: string; resolvedMakes?:AjesResolvedMakes; model?: string; modelFamilies?:string; resolvedModels?:AjesResolvedModels; chassis?:string; frameNumber?:string; lotNumber?:string; sourcePriceTo?:number; powerFrom?:number; powerTo?:number; yearFrom?: number; yearTo?: number; mileageFrom?:number; mileageTo?: number; engineFrom?:number; engineTo?:number; page?: number; pageSize?: number};
+const keys = new Set(['sourceModelCandidates','sourceSelection','sourceBodyPriority','sourceSelectionMode','sourcePhase','pickup','salePeriod','aggregate','countIdentity','censusFields','correctionId','sort','color','fuel','transmission','drive','auctionGrade','table','id','make','resolvedMakes','model','modelFamilies','resolvedModels','chassis','frameNumber','lotNumber','sourcePriceTo','powerFrom','powerTo','yearFrom','yearTo','mileageFrom','mileageTo','engineFrom','engineTo','page','pageSize']);
 /** These fixed predicates select the same raw rows. Sharing their cache identity
  * lets local power changes reuse an already requested page without another AJ read.
  * Keep the actual compact SQL on the wire for the existing URI-size boundary.
@@ -69,7 +69,7 @@ export function ajesQuery(input: unknown,driveIndex:CalculationIndex|null=null) 
   // retain their existing full policies and separate SQL cache identity.
   if(q.sourceModelCandidates!==undefined&&(q.sourceModelCandidates!==true||table!=='stats'
     ||!['models','count'].includes(String(q.aggregate))||q.countIdentity!==undefined
-    ||q.sourceSelection!==undefined||q.sourceSelectionMode!==undefined||q.sourcePhase!==undefined))throw new AjesInputError();
+    ||q.sourceSelection!==undefined||q.sourceBodyPriority!==undefined||q.sourceSelectionMode!==undefined||q.sourcePhase!==undefined))throw new AjesInputError();
   if (q.id !== undefined) {
     if (typeof q.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(q.id) || Object.keys(q).some(k=>!['table','id'].includes(k))) throw new AjesInputError();
     return {table, kind:'detail' as const, sql:`select * from ${table} where id='${q.id}'`, id:q.id, page:1, pageSize:1};
@@ -168,6 +168,23 @@ export function ajesQuery(input: unknown,driveIndex:CalculationIndex|null=null) 
     try{where.push(compile(q.sourceSelection,q.sourcePhase,budget));}
     catch(error){if(error instanceof JapanSourceSelectionTooLarge)throw error;throw new AjesInputError();}
   }else if(q.sourcePhase!==undefined)throw new AjesInputError();
+  let bodyPriorityOrder='';
+  if(q.sourceBodyPriority!==undefined){
+    if(table!=='stats'||q.aggregate!==undefined&&q.aggregate!=='count'
+      ||q.sort!==undefined&&typeof q.sort!=='string')throw new AjesInputError();
+    let predicate:string;
+    try{predicate=japanBodyPrioritySql(q.sourceBodyPriority);}catch{throw new AjesInputError();}
+    const terms=parseCatalogSort(q.sort);if(!terms)throw new AjesInputError();
+    if(!terms.length){
+      bodyPriorityOrder=`case when ${predicate} then 0 else 1 end, `;
+      // Keep the existing power compilation and WHERE byte-for-byte. Ranking
+      // consumes only remaining space, with one worst-case LIST/COUNT reserve
+      // for every continuation. No model or editorial ID is discarded to fit.
+      const reserve=`select count(*) as total, count(distinct binary id) as census_distinct_ids from ${table} where ${where.join(' and ')}`
+        +` order by ${bodyPriorityOrder}auction_date desc, mileage desc, finish desc, year desc, id asc limit 47999952,48`;
+      if(new URLSearchParams({sql:reserve}).toString().length>6000)throw new JapanSourceSelectionTooLarge();
+    }
+  }
   if(q.aggregate!==undefined&&!['count','models','makes','colors','census'].includes(q.aggregate))throw new AjesInputError();
   if(q.censusFields!==undefined&&q.aggregate!=='census')throw new AjesInputError();
   if(q.countIdentity!==undefined&&(q.countIdentity!==true||q.aggregate!=='count'))throw new AjesInputError();
@@ -192,7 +209,7 @@ export function ajesQuery(input: unknown,driveIndex:CalculationIndex|null=null) 
   const terms=parseCatalogSort(sort);if(!terms)throw new AjesInputError();
   const fields={auctionDateAsc:'auction_date asc',auctionDateDesc:'auction_date desc',mileage:'mileage asc',mileageDesc:'mileage desc',year:'year desc',yearAsc:'year asc',totalRub:'finish asc',totalRubDesc:'finish desc'};
   const order=terms.length?terms.map(term=>fields[term]).join(', ')+(terms.some(t=>t.startsWith('auctionDate'))||terms[0].startsWith('mileage')?'':', auction_date desc'):'auction_date desc';
-  return {table,empty,kind:'list' as const,sql:`select * from ${table} where ${where.join(' and ')} order by ${order}, id asc limit ${(page-1)*pageSize},${pageSize}`,page,pageSize,...(q.powerFrom!==undefined?{powerFrom:q.powerFrom}:{}),...(q.powerTo!==undefined?{powerTo:q.powerTo}:{})};
+  return {table,empty,kind:'list' as const,sql:`select * from ${table} where ${where.join(' and ')} order by ${bodyPriorityOrder}${order}, id asc limit ${(page-1)*pageSize},${pageSize}`,page,pageSize,...(q.powerFrom!==undefined?{powerFrom:q.powerFrom}:{}),...(q.powerTo!==undefined?{powerTo:q.powerTo}:{})};
 }
 
 /** Provider uses &w=320 even when no question mark is present. Never download images here. */

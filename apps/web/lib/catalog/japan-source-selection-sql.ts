@@ -37,6 +37,17 @@ function yearsSql(years:number[]):string {
 }
 const any=(clauses:string[])=>clauses.length===1?clauses[0]:'('+clauses.join(' or ')+')';
 const shortest=(variants:string[])=>variants.sort((a,b)=>encodedLength(a)-encodedLength(b)||a.localeCompare(b))[0];
+/** Ranking metadata only: complete observed model spellings and editorial IDs.
+ * It must never enter body membership or intersect the power candidate set. */
+export type AjesSourceBodyPriority={version:1;models:string[];ids:string[]};
+export function japanBodyPrioritySql(value:AjesSourceBodyPriority):string {
+ if(!record(value)||value.version!==1||!exactKeys(value,['version','models','ids'])
+  ||!Array.isArray(value.models)||value.models.some(model=>!sourceName(model))
+  ||!Array.isArray(value.ids)||value.ids.some(id=>!validId(id)))throw Error('ajes_invalid_query');
+ const clauses=orderedStrings(value.models).map(model=>`model_name like '%${model}%'`);
+ if(value.ids.length)clauses.push(`id in (${orderedStrings(value.ids).map(id=>`'${id}'`).join(',')})`);
+ return clauses.length?any(clauses):'(1=0)';
+}
 type TokenYears={token:string;years:number[]};
 function canonicalCohorts(rows:unknown):TokenYears[]{
  if(!Array.isArray(rows))throw Error('ajes_invalid_query');

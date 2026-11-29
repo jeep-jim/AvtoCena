@@ -214,13 +214,17 @@ export async function readAjesDirectorySourceSelection(query:AjesQuery,params:Re
  if(!plan.selection)return finish({query,selectionIncomplete:true,sourceScopeComplete:false,
   diagnostic:{...diagnostic,reason:'plan_unresolved' as const}});
  // Without observed body coverage, annual evidence is only a known subset.
- // Keep the ordinary source scope and apply body membership locally so filled
- // supplier characteristics cannot disappear behind an incomplete model list.
+ // For the default order, put that subset first while retaining one broad
+ // stream. Filled supplier bodies outside it still reach the local matcher.
+ // Ranking stays separate from membership and cannot intersect power models.
  const selection={...plan.selection};
+ const priority=bodyPlan&&!bodyPlan.complete&&selection.body&&(!query.sort||query.sort==='updatedAt')
+  ?{version:1 as const,models:[...new Set(selection.body.models.map(row=>row.model))].sort(),ids:[...new Set(selection.body.ids)].sort()}:undefined;
  if(bodyPlan&&!bodyPlan.complete)delete selection.body;
- if(!selection.power&&!selection.body)return finish({query,selectionIncomplete:directory.stale,
+ const membership=Boolean(selection.power||selection.body),ranked=Boolean(priority&&(priority.models.length||priority.ids.length));
+ if(!membership&&!ranked)return finish({query,selectionIncomplete:directory.stale,
   sourceScopeComplete:false,diagnostic});
- const selected:AjesQuery={...query,sourceSelection:selection,sourceSelectionMode:'literal'};
+ let selected:AjesQuery=membership?{...query,sourceSelection:selection,sourceSelectionMode:'literal'}:query;
  try{
   // The literal compiler keeps complete observed names, annual exceptions and
   // editorial IDs. If that cannot fit the existing URI budget, preserve the
@@ -232,6 +236,19 @@ export async function readAjesDirectorySourceSelection(query:AjesQuery,params:Re
   if(!(error instanceof AjesInputError)&&!(error instanceof JapanSourceSelectionTooLarge))throw error;
   return finish({query,selectionIncomplete:true,sourceScopeComplete:false,
    diagnostic:{...diagnostic,reason:'plan_unresolved' as const}});
+ }
+ if(ranked){
+  const prioritized={...selected,sourceBodyPriority:priority!};
+  try{ajesQuery({...prioritized,...(power?{sourcePhase:'k' as const}:{})},snapshot.calculationIndex);}
+  catch(error){
+   if(!(error instanceof AjesInputError)&&!(error instanceof JapanSourceSelectionTooLarge))throw error;
+   // Ranking cannot fit: keep every previously validated power candidate and
+   // the broad body tail, explicitly incomplete. Never trim the priority list
+   // or recompile the power WHERE with a smaller, different membership budget.
+   return finish({query:selected,selectionIncomplete:true,sourceScopeComplete:false,
+    diagnostic:{...diagnostic,reason:'plan_unresolved' as const}});
+  }
+  selected=prioritized;
  }
  return finish({query:selected,selectionIncomplete:directory.stale,sourceScopeComplete:plan.complete&&!directory.stale,diagnostic});
 }

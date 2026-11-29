@@ -86,7 +86,8 @@ function oracle(rows:WireRow[],index:CalculationIndex|null,editorial=emptyEditor
   read(query:AjesQuery,rawLots=false){
    const sql=ajesQuery(query,index).sql;
    const sqlite=sql.replace(/\bpw\s*(>=|<=|>|<)\s*(\d+)/g,'cast(pw as real)$1$2');
-   assert.doesNotMatch(sql,/\b(?:regexp|cast|replace|length|char_length|case)\b/i,'the selected wire query must use native literals');
+   assert.doesNotMatch(sql.split(' order by ')[0],/\b(?:regexp|cast|replace|length|char_length|case)\b/i,'candidate membership must retain native literals');
+   assert.doesNotMatch(sql.split(' order by ')[1]??'',/\b(?:regexp|cast|replace|length|char_length)\b/i,'body ranking uses only a literal CASE predicate');
    const selected=db.prepare(sqlite).all();calls.push({page:query.page||1,phase:query.sourcePhase,mode:query.sourceSelectionMode,rawIds:selected.map(row=>String(row.ID)),sql});
    const items:any[]=selected.map(row=>rawLots?ajesLot(row,'stats',false):admit(row)).filter(Boolean);
    return {items,received:selected.length,observedAt,stale:false,partial:false};
@@ -409,6 +410,69 @@ test('the active directory path keeps unknown-schema body filtering broad and fi
  assert(actual.some(offer=>offer.id==='ajes-stats-source-only-suv'),'filled supplier body remains available outside local donor cohorts');
  assert(source.calls.some(call=>call.rawIds.some(id=>id.startsWith('unfilled-body-'))));
  assert(source.calls.every(call=>call.mode===undefined),'broad fallback never silently invokes the normalized descriptor compiler');
+});
+
+for(const powered of [false,true])test(`default unknown-schema SUV ${powered?'with power160':'body-only'} ranks known candidates before LIMIT and retains the complete broad tail`,async t=>{
+ const clock={now:Date.parse(observedAt)};t.mock.method(Date,'now',()=>clock.now);
+ const index=knowledge([fact('Toyota','LOCAL',150),fact('Toyota','SEDAN',150,'sedan')]);
+ const editorial={revision:'body-priority',entries:{'ajes-stats-manual-body':{id:'ajes-stats-manual-body',market:'japan',
+  sourceId:'ajes_japan_feed',sourceOfferId:'manual-body',status:'visible',specifications:{bodyType:'suv'}}}} as unknown as CatalogEditorialIndex;
+ const snapshot={calculationIndex:index,editorial};
+ const rows=[...Array.from({length:240},(_,i)=>raw('sedan-'+String(i).padStart(3,'0'),{MODEL_NAME:'SEDAN',AUCTION_DATE:'2026-11-28'})),
+  ...Array.from({length:48},(_,i)=>raw('known-'+String(i).padStart(2,'0'),{MODEL_NAME:'L O C A L',AUCTION_DATE:'2026-11-27'})),
+  raw('manual-body',{AUCTION_DATE:'2026-11-26'}),
+  raw('source-only-suv',{MODEL_NAME:'SOURCE ONLY SUV',BODY_TYPE:'SUV',AUCTION_DATE:'2026-11-25'}),
+  raw('source-override-suv',{MODEL_NAME:'SEDAN',BODY_TYPE:'SUV',AUCTION_DATE:'2026-11-24'}),
+  raw('unknown-power-suv',{MODEL_NAME:'MYSTERY',PW:'',BODY_TYPE:'SUV',AUCTION_DATE:'2026-11-23'}),
+  raw('unknown-body',{AUCTION_DATE:'2026-11-22'}),
+ ];
+ const source=oracle(rows,index,editorial);t.after(source.close);
+ const client=await directorySourceSelection(clock,source.sourceModels,query=>source.read(query,true),['ID','MODEL_NAME','PW']);
+ const query:AjesQuery={table:'stats',page:1,pageSize:24,...(powered?{powerTo:160}:{})};
+ const params={market:'japan',bodyType:'suv',...(powered?{powerTo:160}:{})},filter=ajesResultFilter(params);
+ const selected=await client.read(query,params,snapshot);
+ assert.equal(selected.sourceScopeComplete,false);assert.equal(selected.selectionIncomplete,false);
+ assert.equal(selected.query.sourceSelection?.body,undefined,'priority never becomes a restrictive body predicate');
+ assert.equal(await client.cap(selected.query),selected.query,'the existing reader retains priority unchanged');
+ const epoch=ajesPowerEvidenceEpoch({runtimeSha:'f'.repeat(40),editorialRevision:editorial.revision,calculationDigest:index.digest});
+ const read=async(sourcePage:number,phase?:'k'|'u')=>{
+  clock.now+=9000;
+  const result=await client.readPublic({...selected.query,page:sourcePage,...(phase?{sourcePhase:phase}:{})},{evidenceSnapshot:snapshot});
+  return {...result,items:result.items.filter((offer:any)=>filter.matches(offer)&&(!phase||japanUnknownPower(offer)===(phase==='u')))};
+ };
+ let after:string|undefined,finished=false;const actual:any[]=[],pages:any[]=[];
+ for(let page=1;page<=40;page++){
+  const before=source.calls.length;
+  const common={page,pageSize:24,after,fillRequestedPage:true,cursorKey:JSON.stringify(selected.query),itemKey:(offer:any)=>offer.id,
+   sourceSelection:selected.query.sourceSelection,sourceSelectionMode:selected.query.sourceSelectionMode};
+  const result=powered?await readPowerOrderedAjesPage({...common,evidenceEpoch:epoch,known:offer=>!japanUnknownPower(offer),read})
+   :await readFilteredAjesPage({...common,read:sourcePage=>read(sourcePage)});
+  assert(source.calls.length-before<=8,'priority never increases the existing read ceiling');
+  assert.equal(result.partial,false);assert.equal(result.stale,false);assert.equal(Object.hasOwn(result,'total'),false);
+  if(page<=2){assert.equal(result.items.length,24,'known SUV rows must fill the first 24→48 despite a 240-row newer sedan window');assert.equal(result.scanLimited,false);}
+  if(page===1){
+   const changed={...selected.query};delete changed.sourceBodyPriority;
+   const forbidden=async()=>{throw Error('a priority-bound cursor must reject before reading');};
+   const changedOptions={...common,page:2,after:result.nextCursor,cursorKey:JSON.stringify(changed),read:forbidden};
+   if(powered)await assert.rejects(()=>readPowerOrderedAjesPage({...changedOptions,evidenceEpoch:epoch,known:offer=>!japanUnknownPower(offer)}),AjesCursorRefreshRequired);
+   else await assert.rejects(()=>readFilteredAjesPage(changedOptions),AjesCursorRefreshRequired);
+  }
+  pages.push(result);actual.push(...result.items);after=result.nextCursor??undefined;
+  if(!result.hasMore){finished=true;break;}
+ }
+ assert.deepEqual(selected.query.sourceBodyPriority,{version:1,models:['L O C A L'],ids:['manual-body']});
+ assert(finished);assert.equal(actual.length,52);assert.equal(new Set(actual.map(offer=>offer.id)).size,52);
+ for(const id of ['manual-body','source-only-suv','source-override-suv','unknown-power-suv'])
+  assert(actual.some(offer=>offer.id==='ajes-stats-'+id),'the broad tail retains '+id);
+ assert(!actual.some(offer=>offer.id==='ajes-stats-unknown-body'),'unproved body is not admitted as SUV');
+ if(powered){const firstUnknown=actual.findIndex(japanUnknownPower);assert.equal(firstUnknown,51);assert(actual.slice(firstUnknown).every(japanUnknownPower));}
+ const where=(sql:string)=>sql.split(' where ')[1].split(' order by ')[0];
+ for(const call of source.calls){
+  const plain={...selected.query,page:call.page,...(call.phase?{sourcePhase:call.phase}:{})};delete plain.sourceBodyPriority;
+  assert.equal(where(call.sql),where(ajesQuery(plain,index).sql),'every actual source read keeps identical membership');
+ }
+ assert.equal(client.calls.filter(query=>query.aggregate==='models').length,1,'ranking adds no directory or supplier request');
+ assert(source.calls.some(call=>call.rawIds.some(id=>id.startsWith('sedan-'))),'unsuitable known cohorts remain in the broad tail');
 });
 
 test('observed raw body candidates preserve fullwidth and repeated-space labels before final filtering',t=>{
