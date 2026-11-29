@@ -1,0 +1,382 @@
+{
+  "startedAt": "2026-11-29T01:22:21.285532+00:00",
+  "kind": "source_bound_optional_regexp_candidate_comparison",
+  "icuVersion": "76.1.0.0",
+  "libraries": [
+    "libicui18n.so.76",
+    "libicuuc.so.76"
+  ],
+  "regexFlags": 0,
+  "icuTimeLimit": 32,
+  "limitSemantics": "ICU engine-work units, not a 32 ms wall-clock deadline",
+  "records": [
+    {
+      "label": "before",
+      "runtimeSha": "cda60b0cd5967f3fc8ff5c90d0f28dd8e8dd8dec",
+      "runtimeTree": "2db18285b560ecc050eccbfd72f3f12fdda38b40",
+      "compilerPath": "apps/web/lib/catalog/japan-source-selection-sql.ts",
+      "compilerSha256": "adcf232cc3002c3a5e412460282b358e4b92089e2668fe3cd51427b0d1299277",
+      "compilerBytes": 17061,
+      "fixtures": [
+        {
+          "name": "a10b_exact",
+          "token": "aaaaaaaaaab",
+          "budget": 6000,
+          "status": "compiled",
+          "pattern": "^[^A-Za-z0-9]*([Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Bb])[^A-Za-z0-9]*$|[^ -~]|&",
+          "patternBytes": 213,
+          "encodedSqlBytes": 509,
+          "observations": [
+            {
+              "subject": "A repeated",
+              "subjectLength": 20,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.015
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 40,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.004
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 80,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.004
+            }
+          ]
+        },
+        {
+          "name": "a10b_subsequence",
+          "token": "aaaaaaaaaab",
+          "budget": 450,
+          "status": "compiled",
+          "pattern": "[Aa].*[Aa].*[Aa].*[Aa].*[Aa].*[Aa].*[Aa].*[Aa].*[Aa].*[Aa].*[Bb]|[^ -~]|&",
+          "patternBytes": 73,
+          "encodedSqlBytes": 289,
+          "observations": [
+            {
+              "subject": "A repeated",
+              "subjectLength": 20,
+              "matched": false,
+              "error": "U_REGEX_TIME_OUT",
+              "elapsedMs": 4.999
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 40,
+              "matched": false,
+              "error": "U_REGEX_TIME_OUT",
+              "elapsedMs": 5.155
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 80,
+              "matched": false,
+              "error": "U_REGEX_TIME_OUT",
+              "elapsedMs": 5.11
+            }
+          ]
+        },
+        {
+          "name": "a10b_tight_prefix4",
+          "token": "aaaaaaaaaab",
+          "budget": 250,
+          "status": "compiled",
+          "pattern": "[Aa].*[Aa].*[Aa].*[Aa]|[^ -~]|&",
+          "patternBytes": 31,
+          "encodedSqlBytes": 219,
+          "observations": [
+            {
+              "subject": "A repeated",
+              "subjectLength": 20,
+              "matched": true,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.003
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 40,
+              "matched": true,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.003
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 80,
+              "matched": true,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.001
+            }
+          ]
+        },
+        {
+          "name": "a10b_tight_prefix2",
+          "token": "aaaaaaaaaab",
+          "budget": 200,
+          "status": "compiled",
+          "pattern": "[Aa].*[Aa]|[^ -~]|&",
+          "patternBytes": 19,
+          "encodedSqlBytes": 199,
+          "observations": [
+            {
+              "subject": "A repeated",
+              "subjectLength": 20,
+              "matched": true,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.001
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 40,
+              "matched": true,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.001
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 80,
+              "matched": true,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.001
+            }
+          ]
+        },
+        {
+          "name": "aaab_tight_prefix4",
+          "token": "aaabxxxxxxxx",
+          "budget": 250,
+          "status": "compiled",
+          "pattern": "[Aa].*[Aa].*[Aa].*[Bb]|[^ -~]|&",
+          "patternBytes": 31,
+          "encodedSqlBytes": 219,
+          "observations": [
+            {
+              "subject": "A repeated",
+              "subjectLength": 20,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.15
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 40,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 1.439
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 80,
+              "matched": false,
+              "error": "U_REGEX_TIME_OUT",
+              "elapsedMs": 3.453
+            }
+          ]
+        },
+        {
+          "name": "ab_tight_prefix2",
+          "token": "abxxxxxxxx",
+          "budget": 200,
+          "status": "compiled",
+          "pattern": "[Aa].*[Bb]|[^ -~]|&",
+          "patternBytes": 19,
+          "encodedSqlBytes": 199,
+          "observations": [
+            {
+              "subject": "A repeated",
+              "subjectLength": 20,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.004
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 40,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.009
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 80,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.029
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "after",
+      "runtimeSha": "fe34c599f26697dd91a6cc4359c62ced71436a4b",
+      "runtimeTree": "a4d939e7b8f44dd01a76e6034acbde1da8132287",
+      "compilerPath": "apps/web/lib/catalog/japan-source-selection-sql.ts",
+      "compilerSha256": "99ba6633be6e919caa8ef4e1dde8f17d44099878e086cc620042f51294c2a1ff",
+      "compilerBytes": 17845,
+      "fixtures": [
+        {
+          "name": "a10b_exact",
+          "token": "aaaaaaaaaab",
+          "budget": 6000,
+          "status": "compiled",
+          "pattern": "^[^A-Za-z0-9]*([Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Aa][^A-Za-z0-9]*[Bb])[^A-Za-z0-9]*$|[^ -~]|&",
+          "patternBytes": 213,
+          "encodedSqlBytes": 509,
+          "observations": [
+            {
+              "subject": "A repeated",
+              "subjectLength": 20,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.008
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 40,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.003
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 80,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.004
+            }
+          ]
+        },
+        {
+          "name": "a10b_subsequence",
+          "token": "aaaaaaaaaab",
+          "budget": 450,
+          "status": "compiled",
+          "pattern": "^([^Aa]*[Aa][^Aa]*[Aa][^Aa]*[Aa][^Aa]*[Aa][^Aa]*[Aa][^Aa]*[Aa][^Aa]*[Aa][^Aa]*[Aa][^Aa]*[Aa][^Aa]*[Aa][^Bb]*[Bb])|[^ -~]|&",
+          "patternBytes": 122,
+          "encodedSqlBytes": 410,
+          "observations": [
+            {
+              "subject": "A repeated",
+              "subjectLength": 20,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.003
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 40,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.003
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 80,
+              "matched": false,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.005
+            }
+          ]
+        },
+        {
+          "name": "a10b_tight_prefix4",
+          "token": "aaaaaaaaaab",
+          "budget": 250,
+          "status": "compiled",
+          "pattern": "^([^Aa]*[Aa][^Aa]*[Aa][^Aa]*[Aa])|[^ -~]|&",
+          "patternBytes": 42,
+          "encodedSqlBytes": 250,
+          "observations": [
+            {
+              "subject": "A repeated",
+              "subjectLength": 20,
+              "matched": true,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.001
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 40,
+              "matched": true,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.001
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 80,
+              "matched": true,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.001
+            }
+          ]
+        },
+        {
+          "name": "a10b_tight_prefix2",
+          "token": "aaaaaaaaaab",
+          "budget": 200,
+          "status": "explicit_size_fallback",
+          "observations": []
+        },
+        {
+          "name": "aaab_tight_prefix4",
+          "token": "aaabxxxxxxxx",
+          "budget": 250,
+          "status": "compiled",
+          "pattern": "^([^Aa]*[Aa][^Aa]*[Aa][^Aa]*[Aa])|[^ -~]|&",
+          "patternBytes": 42,
+          "encodedSqlBytes": 250,
+          "observations": [
+            {
+              "subject": "A repeated",
+              "subjectLength": 20,
+              "matched": true,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.001
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 40,
+              "matched": true,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.001
+            },
+            {
+              "subject": "A repeated",
+              "subjectLength": 80,
+              "matched": true,
+              "error": "U_ZERO_ERROR",
+              "elapsedMs": 0.001
+            }
+          ]
+        },
+        {
+          "name": "ab_tight_prefix2",
+          "token": "abxxxxxxxx",
+          "budget": 200,
+          "status": "explicit_size_fallback",
+          "observations": []
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "exactPatternBytesPreserved": true,
+    "oldFullSubsequenceTimesOut": true,
+    "newFullSubsequenceRejectsWithoutTimeout": true,
+    "newFullSubsequenceKeepsFinalB": true,
+    "tightBudgetRemainsExplicitFallback": true
+  },
+  "passed": true,
+  "finishedAt": "2026-11-29T01:22:21.716248+00:00",
+  "supplierRequests": 0,
+  "storageRequests": 0,
+  "databaseConnections": 0,
+  "boundary": "Synthetic model/input fixtures only. This does not identify the supplier engine or release52/53 HTTP500 cause. Candidate not published or live-accepted.",
+  "tradeoff": "Larger expressions may select a broader existing mode or the existing bounded completed-directory fallback sooner; identical per-query source-call counts are not established."
+}
