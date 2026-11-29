@@ -177,8 +177,8 @@ test('crowded canonical cohorts stay bounded without unnecessary directory fallb
  const local=resolveJapanLocalSourceSelection({power,body});assert(local.selection);assert(local.complete);
  const compiled=ajesQuery({...query,sourceSelection:local.selection!,sourcePhase:'k'},crowded.calculationIndex as any);
  assert(new URLSearchParams({sql:compiled.sql}).toString().length<=6000);
- assert.doesNotMatch(compiled.sql,/\\bregexp\\b|\\(1=1\\)/i);
- assert.match(compiled.sql,/lower\\(model_name\\) like/);
+ assert.doesNotMatch(compiled.sql,/\bregexp\b|\(1=1\)/i);
+ assert.match(compiled.sql,/lower\(model_name\) like/);
  const storage=directoryStorage(),first=await fixture(storage);first.state.sourceFields=['BODY_TYPE'];
  const selected=await first.read(query,params,crowded);
  assert.equal(selected.selectionIncomplete,false);assert.equal(selected.sourceScopeComplete,true);
