@@ -1,6 +1,6 @@
 # Текущий шаг
 
-Checkpoint: **29.11.2026, 21:32, Asia/Krasnoyarsk**. **Япония ещё не принята.** [Выпуск60](https://github.com/jeep-jim/AvtoCena/actions/runs/46268031684) завершился `china_ssh_closed` до переключения и живой браузерной проверки; lease освобождён. Сохранён runtime5b1. Подготовлено исправление потери исходной ошибки транспорта, добавлены сроки отсутствия прогресса и счётчики передачи; полный controller suite2152/2152 прошёл; внешний предел выпуска увеличен120→360мин. [Доказательства и точные пределы вывода](../operations/2026-11-29-japan-release-transport-recovery.json). Следующий шаг: точный CI исправленного controller, новый отдельный выпуск того же runtime3a43 и полная функциональная приёмка Японии.
+Checkpoint: **29.11.2026, 21:41, Asia/Krasnoyarsk**. **Япония ещё не принята.** [Выпуск61](https://github.com/jeep-jim/AvtoCena/actions/runs/46274052648) запущен21:39:45 после успешного [CI111](https://github.com/jeep-jim/AvtoCena/actions/runs/46273510089) controller a40c3a0. В выпуске60 сервер получил222920704 из255679562 байт image (87,19%); приложение не запускалось. Исправлены маскирование ошибки и общий30-минутный предел отправки; введены отдельные таймеры и счётчики отправителя/сервера, внешний предел120→360мин. Полный controller suite2152/2152 прошёл. [Доказательства](../operations/2026-11-29-japan-release-transport-recovery.json). Следующий шаг: итог61, привязанный браузерный отчёт и независимая проверка сайта; пересекающийся выпуск не запускать.
 
 ## Подготовленный результат
 
@@ -16,7 +16,7 @@ Runtime **[3a43d3dae144c51f9dd14c0ec31f0e9be7222dd0](https://github.com/jeep-jim
 
 ## Привязка выпуска
 
-Подготовлен точный профиль58 runtime /157 pricing paths /89 native test files. Все11 обязательных условий приёмки сохранены. Штатная проверка runtime scope подтвердила diff и неизменность protected pricing; controller checks11/11, pin guards26/26, final plan6/6. [CI109](https://github.com/jeep-jim/AvtoCena/actions/runs/46248073940) проверил controller f4ebd19ec9559daa0c5a96d309db4ccbf4b2384c. Marker7f283188080258ec2b2e3987952a057c896730df запустил60 с этим точным parent; итог60 — ошибка транспорта до приёмки. Повтор использует новый marker после CI исправленного controller.
+Подготовлен точный профиль58 runtime /157 pricing paths /89 native test files. Все11 обязательных условий приёмки сохранены. Штатная проверка runtime scope подтвердила diff и неизменность protected pricing; controller checks11/11, pin guards26/26, final plan6/6. [CI109](https://github.com/jeep-jim/AvtoCena/actions/runs/46248073940) проверил controller f4ebd19ec9559daa0c5a96d309db4ccbf4b2384c. Marker7f283188080258ec2b2e3987952a057c896730df запустил60 с этим точным parent; итог60 — ошибка транспорта до приёмки. Новый marker6199767c34b030546f995293e304b223e2ac8a48 запустил61; его единственный parent — проверенный CI111 controller a40c3a0a03a02da13d6d436890be12e4c608440f.
 
 Прежний выпуск59 откатился: [run46231284031](https://github.com/jeep-jim/AvtoCena/actions/runs/46231284031), [проверенные результаты](../operations/2026-11-29-japan-release59-independent-evidence.json). Новый результат не подменяется теми проверками. Последний независимо наблюдённый runtime —5b1e513dc9af3735e3b757c6fe7da763aa92837e, проверка health с запретом кэша29.11 в21:12.
 

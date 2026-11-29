@@ -16,7 +16,7 @@
     "sourceRequests": 0,
     "imageArchiveBytes": 258678784,
     "generationBytes": 12926269351,
-    "evidenceLimit": "The old log did not distinguish upload from subsequent host preparation. Its roughly 30-minute gap agrees with the upload deadline, but does not prove which transport or host resource stalled. No live Japan browser acceptance ran."
+    "evidenceLimit": "The host snapshot confirms incomplete image reception before decoding or application start. One stat/mtime snapshot does not distinguish slow transfer from a stalled stream; a buffered partial block can be written at EOF. No live Japan browser acceptance ran."
   },
   "confirmedDefect": {
     "description": "A timed-out upload waiting for pipe capacity could replace china_ssh_upload_timeout with china_ssh_closed after abort destroyed stdin.",
@@ -52,8 +52,8 @@
       "passed": 54,
       "failed": 0
     },
-    "remoteCiConclusion": "not_started",
-    "publicationConclusion": "not_started",
+    "remoteCiConclusion": "success",
+    "publicationConclusion": "in_progress",
     "transportTests": {
       "passed": 17,
       "failed": 0
@@ -77,7 +77,30 @@
     "readOnlySnapshotWorkflow": {
       "yamlAndShellSyntax": "passed",
       "boundedScopeCasesPassed": 8,
-      "remoteRun": "not_started"
-    }
+      "remoteRun": "https://github.com/jeep-jim/AvtoCena/actions/runs/46273510079"
+    },
+    "remoteCiRun": "https://github.com/jeep-jim/AvtoCena/actions/runs/46273510089"
+  },
+  "controllerCommit": "a40c3a0a03a02da13d6d436890be12e4c608440f",
+  "hostSnapshot": {
+    "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46273510079",
+    "observedAt": "2026-11-29T14:34:09.461381Z",
+    "nonce": "8c0af71b488d0ecbe731dc6cd02de9cb",
+    "expectedCompressedBytes": 255679562,
+    "incomingBytes": 222920704,
+    "missingBytes": 32758858,
+    "receivedPercent": 87.18753358940751,
+    "archivePresent": false,
+    "startupPresent": false,
+    "acceptedPresent": false,
+    "rolledBackPresent": false
+  },
+  "release61": {
+    "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46274052648",
+    "markerCommit": "6199767c34b030546f995293e304b223e2ac8a48",
+    "approvedController": "a40c3a0a03a02da13d6d436890be12e4c608440f",
+    "startedAt": "2026-11-29T14:39:45Z",
+    "conclusion": "in_progress",
+    "accepted": false
   }
 }
