@@ -1,0 +1,290 @@
+{
+  "kind": "japan-release59-independent-retention-image-audit",
+  "reviewStatus": "PASS_FOR_RECORDED_RECOVERY_AND_BINDINGS",
+  "applicationAcceptancePassed": false,
+  "runId": 46231284031,
+  "jobId": 141247425078,
+  "releaseMarker": "33c03f258cc3c8882a2bd1addb00e163a8cf42b6",
+  "releaseMarkerTree": "d84c01364a616b811b113f157739c95ac04c073d",
+  "controllerParent": "9b1cace07aa48404100f023f2e6d42b871567c4c",
+  "runtimeSha": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+  "runtimeTree": "f57f18559c060b6b0427c11a5b388d817c5edb42",
+  "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+  "artifactIntegrity": {
+    "zipFiles": 16,
+    "expandedBytes": 207129,
+    "crcVerified": true,
+    "allExtractedFilesByteExact": true
+  },
+  "primaryFiles": [
+    {
+      "path": "release59.zip",
+      "bytes": 47083,
+      "sha256": "718e9b5a9a268ed5a85f37ace4956448686c7f4722cc972c7d1c3af25bd951b9"
+    },
+    {
+      "path": "job-141247425078-audit.log",
+      "bytes": 552268,
+      "sha256": "e27e430bf982fe6347efe03888316f2a3b99956e99018dcbb935d42ce1d6e7ee"
+    },
+    {
+      "path": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+      "bytes": 2461,
+      "sha256": "a4707fb8bc3be8de6dd74d9cb9f4ab5239ef517f60bcec0e6752e90d71ea79d9"
+    },
+    {
+      "path": "AvtoCena/AvtoCena/catalog-next-japan-browser-report.json",
+      "bytes": 7266,
+      "sha256": "915cf39c65acf1f94d085ea4e18c6083402491ba4948e74a8e17bfd25846ba20"
+    },
+    {
+      "path": "AvtoCena/AvtoCena/catalog-next-japan-source-failure-report.json",
+      "bytes": 3864,
+      "sha256": "7877ad0048453e11ac1cd9106b3c8681aa32baaf308406621d6f5edc8fbb50b1"
+    },
+    {
+      "path": "_temp/china-release-build/image-receipt.json",
+      "bytes": 12652,
+      "sha256": "6bc1a39ae7c9ac11fd2714eac9cd95065521a4627fa8ca0b93419f731ef68af1"
+    },
+    {
+      "path": "_temp/china-release-build/image-storage-proof.json",
+      "bytes": 1064,
+      "sha256": "6e887b66e244a4a4074e4303051e17f37e220625aa7b472324a44ca92c4b1641"
+    }
+  ],
+  "terminal": {
+    "rawLogTimestamp": "2026-11-29T06:15:03.8528370Z",
+    "finishedAt": "2026-11-29T06:15:02.854Z",
+    "publicAggregateEqualsRawLogObject": true,
+    "fields": {
+      "completed": false,
+      "published": false,
+      "status": "rolled_back",
+      "recovered": true,
+      "retentionPreserved": true,
+      "leaseReleased": true,
+      "errorCode": "china_daily_release_japan_browser_failed"
+    }
+  },
+  "phaseEvidence": [
+    {
+      "timestamp": "2026-11-29T06:05:19.9117643Z",
+      "event": {
+        "phase": "app_image_cleanup",
+        "market": "china"
+      }
+    },
+    {
+      "timestamp": "2026-11-29T06:05:43.5118432Z",
+      "event": {
+        "phase": "code_stage",
+        "market": "china"
+      }
+    },
+    {
+      "timestamp": "2026-11-29T06:06:10.7523839Z",
+      "event": {
+        "phase": "code_capacity_checked",
+        "market": "china",
+        "generationBytes": 12566622723,
+        "availableDiskBytes": 43526537216,
+        "neededBytes": 16408511580
+      }
+    },
+    {
+      "timestamp": "2026-11-29T06:13:55.3362961Z",
+      "event": {
+        "phase": "code_activate_and_verify",
+        "market": "china"
+      }
+    },
+    {
+      "timestamp": "2026-11-29T06:13:58.8653416Z",
+      "event": {
+        "phase": "code_japan_browser",
+        "market": "china"
+      }
+    },
+    {
+      "timestamp": "2026-11-29T06:14:12.5934309Z",
+      "event": {
+        "phase": "code_japan_report_observed",
+        "market": "china",
+        "bytes": 7266,
+        "exitCode": 1,
+        "sha256": "915cf39c65acf1f94d085ea4e18c6083402491ba4948e74a8e17bfd25846ba20"
+      }
+    },
+    {
+      "timestamp": "2026-11-29T06:14:40.4854494Z",
+      "event": {
+        "phase": "app_image_cleanup",
+        "market": "china"
+      }
+    },
+    {
+      "timestamp": "2026-11-29T06:15:03.8538441Z",
+      "event": {
+        "phase": "photo_code_failed",
+        "errorCode": "china_daily_release_japan_browser_failed"
+      }
+    }
+  ],
+  "image": {
+    "runtimeSha": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "runtimeTree": "f57f18559c060b6b0427c11a5b388d817c5edb42",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "runtimeDiffSha256": "4afee3d13ab51ff5d72933ba9aea8efc31ba65951a94fbbaa76e01ceff5a6166",
+    "codeScope": "catalog-japan-stability-v1",
+    "acceptancePolicy": "japan-functional-observed-timing-v1",
+    "countAcceptance": "japan-source-count-v1",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "runtimeFiles": 53,
+    "pricingToServingFiles": 154,
+    "pricingToServingDiffSha256": "dca59a1e6543a63374ea813bb21b85d7e29ef14112c8a5c1376ddf20a75d87e5",
+    "protectedPathsUnchanged": true,
+    "protectedPricingPathsUnchanged": true,
+    "archiveRoundTripVerified": true,
+    "imageId": "sha256:40e04ad91c9d56e3adfc58b68680f8d8562d3a1e49e7bfd88c18a6b5203a9af3",
+    "configSha256": "467f1bec94f5667517e03c05f87d227b863fed7194d36c478f536baa851c1ece",
+    "rootFsSha256": "f462f968ca1154ce2c4a43ebeb349455205e48d8a275b89728dc0b09c2d2860d",
+    "archiveBytes": 258684416,
+    "archiveSha256": "74cdea2f16d79fe7be2190f5b1960f3264e2e93676f0e5bb49d6763fac7a88a8",
+    "storageProofBindsActualReceiptBytes": true,
+    "storageProofTotalBytes": 1435661155,
+    "activationAuthorizedAndHostContactedFlagsDescribeBuildOnly": true
+  },
+  "actualActivationEvidence": {
+    "stage": "before",
+    "requestedAt": "2026-11-29T06:13:59.457Z",
+    "receivedAt": "2026-11-29T06:14:00.243Z",
+    "durationMs": 786,
+    "responseHeaders": {
+      "omitted": []
+    },
+    "status": 200,
+    "ok": true,
+    "releaseSha": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+  },
+  "cleanup": {
+    "version": 1,
+    "kind": "china-terminal-app-image-cleanup-v1",
+    "completed": true,
+    "status": "removed",
+    "uncertain": false,
+    "imagesRemoved": 1,
+    "runtimeSha": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "imageId": "sha256:40e04ad91c9d56e3adfc58b68680f8d8562d3a1e49e7bfd88c18a6b5203a9af3",
+    "witnessSha256": "587b6489c19d71a55866eeac83e8ce31c629d6f6ba6a6af6c57f3390a11d0008",
+    "diskFreeBytesBefore": 42332381184,
+    "diskFreeBytesAfter": 43524562944,
+    "measuredFreeBytesChange": 1192181760,
+    "reason": "exact_terminal_image"
+  },
+  "beforeReserveCleanup": {
+    "version": 1,
+    "kind": "china-terminal-app-image-cleanup-v1",
+    "completed": true,
+    "status": "already_absent",
+    "uncertain": false,
+    "imagesRemoved": 0,
+    "runtimeSha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "imageId": "sha256:d23c03d68f6cd171927ac88a76c11fb250a6ac0a2ce34a967901732eb76ee3b1",
+    "witnessSha256": "88e0014080b4a8467021ecf82df8de3ef5ed8bccfab5129dbb9049bc7d8b94d8",
+    "diskFreeBytesBefore": 43526676480,
+    "diskFreeBytesAfter": 43526672384,
+    "measuredFreeBytesChange": -4096,
+    "reason": "already_absent"
+  },
+  "beforeReserveWitnessMatchesRelease58Cleanup": true,
+  "cleanupBoundary": "Measured free-space differences are filesystem observations, not an attribution of the exact number of bytes freed by image removal. Retained generation files were not deleted by the terminal image cleanup operation.",
+  "recoveryProtocol": {
+    "rawPrivateHostRollbackReceiptExported": false,
+    "rawPrivateLeaseObjectExported": false,
+    "independentHostInspectionPerformed": false,
+    "path": "code-controller.reconcile -> daily-release.recoverRelease authenticated host recover -> read_outcome(verify_current=True) verifies prior serving reference -> china-state rollbackProof -> abortReserved/finalizeRollback CAS and exact readback",
+    "requiredRollbackBindings": [
+      "nonce",
+      "candidate runtime/image",
+      "generation manifest/source descriptor",
+      "previous accepted ETag/state hash",
+      "retained runtime/image",
+      "retainedRunning=true",
+      "ingressRestored=true",
+      "candidateRemoved=true"
+    ],
+    "leaseReleasedMeaning": "releaseLease verifies active lease, performs compareAndSwap, and accepts only exact readback with changed ETag",
+    "retentionPreservedMeaning": "enqueue-only retention completed with deletedObjects=0,collected=0,pruned=0",
+    "successfulStorageReadAttemptCountExported": false
+  },
+  "chinaDataBoundary": {
+    "controllerOperationCounters": {
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0
+    },
+    "countersAloneProveSevenFileHashes": false,
+    "generationManifestSha256": "bdc53a25146a9a181c84c3b7fde2d3576ede0147b9e4cc70a4ad0788e1e022b7",
+    "calculationVersionObservedOnCandidate": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "generationByteProof": "Mandatory exact host prepare_code_generation compares retained/current descriptors, copies each of seven files while calculating SHA256/bytes, verifies target readback SHA256 and independent inode identity, and verifies source/PLAN stability before activation. Private PLAN descriptor hashes are not exported in this public artifact.",
+    "generationFiles": [
+      "GENERATION.json",
+      "details.sqlite",
+      "query.sqlite",
+      "FILTER_SEMANTICS.json",
+      "FX_RECEIPT.json",
+      "RECONCILIATION.json",
+      "DISPOSITIONS.ndjson"
+    ],
+    "noNewGenerationHashProbePerformed": true
+  },
+  "sourceCounterBoundary": {
+    "explicitJapanApiRequests": 3,
+    "directSupplierApiRequestsFromBrowser": 0,
+    "supplierAttemptObservedThroughRuntime": true,
+    "powerApiStatus": 503,
+    "supplierStatus": 500,
+    "queryHash": "5955b1e660133a30e613775f43949e6a0defd15ce9e2372ae84a6919c8e31213",
+    "sqlBytes": 3258,
+    "savedRecordStartedAt": "2026-11-29T06:14:09.774Z",
+    "savedRecordFinishedAt": "2026-11-29T06:14:09.952Z",
+    "causeNotEstablished": true,
+    "plainResponsesUseStorage": true,
+    "laterUiGatesNotReached": true
+  },
+  "exactCodeEvidence": {
+    "scripts/catalog-next/code-controller.mjs": {
+      "sha256": "ea44c47289d066e952e982e44464cb44bde34faad9feab3e992e367675f7e68a",
+      "exactReleaseMarkerBytes": true
+    },
+    "scripts/catalog-next/daily-release.mjs": {
+      "sha256": "85549bc5976b8fa12122448572615ea798bd3bce5944664fd97f927a5e89683e",
+      "exactReleaseMarkerBytes": true
+    },
+    "scripts/catalog-next/china-state.mjs": {
+      "sha256": "ed9d46863bbe368e5b5b1e4619fe69b5ae65dcb038d2474e0f936e9aa0f7c4eb",
+      "exactReleaseMarkerBytes": true
+    },
+    "scripts/catalog-next/release-host.py": {
+      "sha256": "59bbde603b7826de1e12ec0b0cf2ea37fa2b1c1341d5e221089855dc165c7761",
+      "exactReleaseMarkerBytes": true
+    }
+  },
+  "postTerminalPublicHealthIncluded": false,
+  "auditOperations": {
+    "newNetworkReads": 0,
+    "newSourceCalls": 0,
+    "newHostCalls": 0,
+    "newProductionStorageCalls": 0,
+    "newSiteCalls": 0,
+    "testsRun": 0,
+    "remoteMutations": 0
+  }
+}

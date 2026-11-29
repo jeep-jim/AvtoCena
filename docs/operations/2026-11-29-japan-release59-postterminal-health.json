@@ -1,0 +1,28 @@
+{
+  "kind": "japan-release59-postterminal-public-health-observation",
+  "url": "https://avtocena.com/api/health",
+  "observationMethod": "fresh browser tab28 reload after release59 terminal; visible accessibility-tree JSON",
+  "observationWindowUtc": {
+    "start": "2026-11-29T06:16:25Z",
+    "end": "2026-11-29T06:17:32Z"
+  },
+  "observationWindowKrasnoyarsk": {
+    "start": "2026-11-29T13:16:25+07:00",
+    "end": "2026-11-29T13:17:32+07:00"
+  },
+  "afterTerminalUtc": "2026-11-29T06:15:02.854Z",
+  "visibleResponse": {
+    "ok": true,
+    "service": "avtocena-web",
+    "catalogProjectionParts": "scoped-v1",
+    "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+  },
+  "httpStatusExposed": false,
+  "directCatalogCalls": 0,
+  "directSupplierCalls": 0,
+  "limits": [
+    "Corroborates the visible retained runtime and calculation version after the recorded rollback.",
+    "Does not independently attest private host rollback or lease payloads, all seven generation file digests, or Japan functional acceptance."
+  ]
+}
