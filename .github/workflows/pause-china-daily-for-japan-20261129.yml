@@ -1,0 +1,53 @@
+name: Pause two fixed workflows after private publication guards
+on:
+  push:
+    branches: [main]
+    paths: ['.github/market-runs/pause-china-daily-for-japan-20261129.json']
+permissions:
+  contents: read
+concurrency:
+  group: pause-china-daily-for-japan-20261129
+  cancel-in-progress: false
+jobs:
+  pause:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    permissions:
+      contents: read
+      actions: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify fixed marker and cancellation guards without credentials
+        run: |
+          node scripts/catalog-next/pause-china-daily-for-japan-20261129.mjs --verify
+          node --check scripts/catalog-next/pause-china-daily-for-japan-20261129.mjs
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-pause-china-daily-for-japan-20261129.test.mjs tests/catalog-next-inspect-china-daily-46291804670-state.test.mjs tests/readonly-marker-invocation.test.mjs
+      - name: Cancel fixed pending Japan then active China only after fresh state guards
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          node scripts/catalog-next/pause-china-daily-for-japan-20261129.mjs --run > pause-china-daily-for-japan-20261129-report.json
+      - name: Preserve sanitized cancellation and post-terminal observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pause-china-daily-for-japan-20261129
+          path: pause-china-daily-for-japan-20261129-report.json
+          if-no-files-found: ignore
+          retention-days: 14
