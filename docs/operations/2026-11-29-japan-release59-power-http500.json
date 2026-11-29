@@ -1,0 +1,912 @@
+{
+  "version": 1,
+  "kind": "japan-release59-public-evidence-v1",
+  "outcome": {
+    "workflowConclusion": "failure",
+    "cycleStatus": "rolled_back",
+    "accepted": false,
+    "completed": false,
+    "published": false,
+    "firstFailedLiveStage": "power_api",
+    "apiHttpStatus": 503,
+    "ownSupplierHttpStatus": 500,
+    "supplierRootCauseEstablished": false
+  },
+  "run": {
+    "id": 46231284031,
+    "runNumber": 59,
+    "attempt": 1,
+    "headSha": "33c03f258cc3c8882a2bd1addb00e163a8cf42b6",
+    "status": "completed",
+    "conclusion": "failure",
+    "createdAt": "2026-11-29T05:56:37Z",
+    "updatedAt": "2026-11-29T06:15:15Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46231284031"
+  },
+  "job": {
+    "id": 141247425078,
+    "name": "release",
+    "status": "completed",
+    "conclusion": "failure",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46231284031/job/141247425078",
+    "successfulBeforePublication": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "step19": "success: new-image build and isolated image roundtrip",
+    "step20": "skipped: alternate previously-built-image path",
+    "step21": "failure: publication and automatic rollback",
+    "step22": "success: preserve bounded saved failure metadata",
+    "step23": "success: preserve aggregate publication and image proof"
+  },
+  "artifact": {
+    "id": 15298267489,
+    "name": "china-photo-code-release-result",
+    "bytes": 47083,
+    "digest": "sha256:718e9b5a9a268ed5a85f37ace4956448686c7f4722cc972c7d1c3af25bd951b9",
+    "expired": false,
+    "workflowRun": {
+      "id": 46231284031,
+      "repository_id": 1289722938,
+      "head_repository_id": 1289722938,
+      "head_branch": "main",
+      "head_sha": "33c03f258cc3c8882a2bd1addb00e163a8cf42b6"
+    },
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46231284031/artifacts/15298267489"
+  },
+  "sourceBindings": {
+    "runId": 46231284031,
+    "controllerSha": "33c03f258cc3c8882a2bd1addb00e163a8cf42b6",
+    "controllerTree": "d84c01364a616b811b113f157739c95ac04c073d",
+    "controllerParent": "9b1cace07aa48404100f023f2e6d42b871567c4c",
+    "approvedControllerTree": "5b04ab348dc3da0ef1d7ef5d326f75316fdfac05",
+    "runtimeSha": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "runtimeTree": "f57f18559c060b6b0427c11a5b388d817c5edb42",
+    "runtimeFiles": 53,
+    "pricingFiles": 154,
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "jobId": 141247425078,
+    "runtimeDiffSha256": "4afee3d13ab51ff5d72933ba9aea8efc31ba65951a94fbbaa76e01ceff5a6166",
+    "pricingToServingDiffSha256": "dca59a1e6543a63374ea813bb21b85d7e29ef14112c8a5c1376ddf20a75d87e5",
+    "marker": {
+      "sha": "33c03f258cc3c8882a2bd1addb00e163a8cf42b6",
+      "tree": "d84c01364a616b811b113f157739c95ac04c073d",
+      "parents": [
+        "9b1cace07aa48404100f023f2e6d42b871567c4c"
+      ],
+      "files": [
+        ".github/market-runs/catalog-next-china-photo-release.json"
+      ]
+    },
+    "markerUrl": "https://github.com/jeep-jim/AvtoCena/commit/33c03f258cc3c8882a2bd1addb00e163a8cf42b6",
+    "approvedControllerUrl": "https://github.com/jeep-jim/AvtoCena/commit/9b1cace07aa48404100f023f2e6d42b871567c4c",
+    "runtimeUrl": "https://github.com/jeep-jim/AvtoCena/commit/84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "diffPins": {
+      "runtimeDiffSha256": "4afee3d13ab51ff5d72933ba9aea8efc31ba65951a94fbbaa76e01ceff5a6166",
+      "pricingToServingDiffSha256": "dca59a1e6543a63374ea813bb21b85d7e29ef14112c8a5c1376ddf20a75d87e5",
+      "sourceProof": {
+        "name": "japan-regexp-free-combined-runtime-binding.json",
+        "bytes": 4013,
+        "sha256": "b14fa5e9d581d8dd5397a222abc9144ef4d8bbbefb402242b5179306301f892b",
+        "fullDiffs": {
+          "accepted": {
+            "base": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+            "files": 53,
+            "pathListExact": true,
+            "bytes": 546216,
+            "sha256": "4afee3d13ab51ff5d72933ba9aea8efc31ba65951a94fbbaa76e01ceff5a6166"
+          },
+          "pricing": {
+            "base": "64c6338e0db23c8999096bceefbf113c0136fe15",
+            "files": 154,
+            "pathListExact": true,
+            "bytes": 1561393,
+            "sha256": "dca59a1e6543a63374ea813bb21b85d7e29ef14112c8a5c1376ddf20a75d87e5"
+          }
+        }
+      },
+      "basis": "Matched to the root independently recomputed source proof supplied before this audit. Collector read that proof but did not rerun Git diff."
+    }
+  },
+  "auditorActions": {
+    "terminalLogFetches": 1,
+    "artifactDownloads": 1,
+    "repositoryEdits": 0,
+    "newWorkflowRuns": 0,
+    "newReleases": 0,
+    "supplierProbes": 0,
+    "hostProbes": 0,
+    "stateStorageProbes": 0
+  },
+  "archiveVerification": {
+    "bytes": 47083,
+    "sha256": "718e9b5a9a268ed5a85f37ace4956448686c7f4722cc972c7d1c3af25bd951b9",
+    "members": 16,
+    "expandedBytes": 207129,
+    "safePathsAndNoSymlinks": true,
+    "crcVerified": true,
+    "extractedBytesMatch": true
+  },
+  "files": [
+    {
+      "name": "japan-release59-job.log",
+      "bytes": 552268,
+      "sha256": "e27e430bf982fe6347efe03888316f2a3b99956e99018dcbb935d42ce1d6e7ee"
+    },
+    {
+      "name": "japan-release59.zip",
+      "bytes": 47083,
+      "sha256": "718e9b5a9a268ed5a85f37ace4956448686c7f4722cc972c7d1c3af25bd951b9"
+    },
+    {
+      "name": "japan-release59-publication-progress.jsonl",
+      "bytes": 3669,
+      "sha256": "81e9bbf4481cfb42472b11eb8860377a98c73eea8c9d9d9d563a4f124cc2266e"
+    },
+    {
+      "name": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+      "bytes": 2461,
+      "sha256": "a4707fb8bc3be8de6dd74d9cb9f4ab5239ef517f60bcec0e6752e90d71ea79d9"
+    },
+    {
+      "name": "AvtoCena/AvtoCena/catalog-next-japan-browser-report.json",
+      "bytes": 7266,
+      "sha256": "915cf39c65acf1f94d085ea4e18c6083402491ba4948e74a8e17bfd25846ba20"
+    },
+    {
+      "name": "AvtoCena/AvtoCena/catalog-next-japan-source-failure-report.json",
+      "bytes": 3864,
+      "sha256": "7877ad0048453e11ac1cd9106b3c8681aa32baaf308406621d6f5edc8fbb50b1"
+    },
+    {
+      "name": "_temp/china-release-build/image-receipt.json",
+      "bytes": 12652,
+      "sha256": "6bc1a39ae7c9ac11fd2714eac9cd95065521a4627fa8ca0b93419f731ef68af1"
+    },
+    {
+      "name": "_temp/china-release-build/image-storage-proof.json",
+      "bytes": 1064,
+      "sha256": "6e887b66e244a4a4074e4303051e17f37e220625aa7b472324a44ca92c4b1641"
+    }
+  ],
+  "rawLog": {
+    "encoding": "UTF-8",
+    "characters": 546564,
+    "bytes": 552268,
+    "terminalLF": 1,
+    "sha256": "e27e430bf982fe6347efe03888316f2a3b99956e99018dcbb935d42ce1d6e7ee",
+    "publicationWindow": {
+      "firstLine": 3469,
+      "lastLine": 3499
+    }
+  },
+  "actualPublicationProgress": [
+    {
+      "line": 3487,
+      "timestamp": "2026-11-29T06:05:19.9117643Z",
+      "data": {
+        "phase": "app_image_cleanup",
+        "market": "china"
+      }
+    },
+    {
+      "line": 3488,
+      "timestamp": "2026-11-29T06:05:43.5118432Z",
+      "data": {
+        "phase": "code_stage",
+        "market": "china"
+      }
+    },
+    {
+      "line": 3489,
+      "timestamp": "2026-11-29T06:05:47.6836302Z",
+      "data": {
+        "phase": "code_verify_accepted_host_files",
+        "market": "china"
+      }
+    },
+    {
+      "line": 3490,
+      "timestamp": "2026-11-29T06:05:54.0445698Z",
+      "data": {
+        "phase": "code_crm_manifest",
+        "market": "china"
+      }
+    },
+    {
+      "line": 3491,
+      "timestamp": "2026-11-29T06:06:10.7523839Z",
+      "data": {
+        "phase": "code_capacity_checked",
+        "market": "china",
+        "generationBytes": 12566622723,
+        "availableDiskBytes": 43526537216,
+        "neededBytes": 16408511580
+      }
+    },
+    {
+      "line": 3492,
+      "timestamp": "2026-11-29T06:13:48.4868572Z",
+      "data": {
+        "phase": "daily_candidate_checked",
+        "market": "china"
+      }
+    },
+    {
+      "line": 3493,
+      "timestamp": "2026-11-29T06:13:55.3362961Z",
+      "data": {
+        "phase": "code_activate_and_verify",
+        "market": "china"
+      }
+    },
+    {
+      "line": 3494,
+      "timestamp": "2026-11-29T06:13:58.8653416Z",
+      "data": {
+        "phase": "code_japan_browser",
+        "market": "china"
+      }
+    },
+    {
+      "line": 3495,
+      "timestamp": "2026-11-29T06:14:12.5934309Z",
+      "data": {
+        "phase": "code_japan_report_observed",
+        "market": "china",
+        "bytes": 7266,
+        "exitCode": 1,
+        "sha256": "915cf39c65acf1f94d085ea4e18c6083402491ba4948e74a8e17bfd25846ba20"
+      }
+    },
+    {
+      "line": 3496,
+      "timestamp": "2026-11-29T06:14:40.4854494Z",
+      "data": {
+        "phase": "app_image_cleanup",
+        "market": "china"
+      }
+    },
+    {
+      "line": 3498,
+      "timestamp": "2026-11-29T06:15:03.8538441Z",
+      "data": {
+        "phase": "photo_code_failed",
+        "errorCode": "china_daily_release_japan_browser_failed"
+      }
+    }
+  ],
+  "cycle": {
+    "version": 1,
+    "kind": "china-code-cycle-v1",
+    "market": "china",
+    "completed": false,
+    "published": false,
+    "status": "rolled_back",
+    "runtimeSha": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0,
+    "acceptancePolicy": "japan-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": true,
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "already_absent",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+      "imageId": "sha256:d23c03d68f6cd171927ac88a76c11fb250a6ac0a2ce34a967901732eb76ee3b1",
+      "witnessSha256": "88e0014080b4a8467021ecf82df8de3ef5ed8bccfab5129dbb9049bc7d8b94d8",
+      "diskFreeBytesBefore": 43526676480,
+      "diskFreeBytesAfter": 43526672384,
+      "measuredFreeBytesChange": -4096,
+      "reason": "already_absent"
+    },
+    "retentionPreserved": true,
+    "serverTiming": {
+      "version": 1,
+      "kind": "japan-server-timing-observation-v1",
+      "release": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+      "nonce": "b46e37bb29edc7985edafa9967f3fff6",
+      "timingPolicy": "japan-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": true,
+      "broadServerBenchmarkExecuted": false,
+      "healthSeconds": 0.0038,
+      "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
+    },
+    "recovered": true,
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+      "imageId": "sha256:40e04ad91c9d56e3adfc58b68680f8d8562d3a1e49e7bfd88c18a6b5203a9af3",
+      "witnessSha256": "587b6489c19d71a55866eeac83e8ce31c629d6f6ba6a6af6c57f3390a11d0008",
+      "diskFreeBytesBefore": 42332381184,
+      "diskFreeBytesAfter": 43524562944,
+      "measuredFreeBytesChange": 1192181760,
+      "reason": "exact_terminal_image"
+    },
+    "errorCode": "china_daily_release_japan_browser_failed",
+    "finishedAt": "2026-11-29T06:15:02.854Z",
+    "leaseReleased": true
+  },
+  "browser": {
+    "release": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "nonce": "b46e37bb29edc7985edafa9967f3fff6",
+    "checkedAt": "2026-11-29T06:14:12.572Z",
+    "error": {
+      "stage": "power_api",
+      "code": "japan_browser_http",
+      "timeout": false
+    },
+    "passed": false,
+    "generationManifestSha256": "bdc53a25146a9a181c84c3b7fde2d3576ede0147b9e4cc70a4ad0788e1e022b7",
+    "oracleSha256": "d8e94f64c0a4e81fb17b4f5c40c33552d50ec0d24c575b4224ed170bc8ba6f88",
+    "health": [
+      {
+        "stage": "before",
+        "requestedAt": "2026-11-29T06:13:59.457Z",
+        "receivedAt": "2026-11-29T06:14:00.243Z",
+        "durationMs": 786,
+        "responseHeaders": {
+          "omitted": []
+        },
+        "status": 200,
+        "ok": true,
+        "releaseSha": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      }
+    ],
+    "freshness": {
+      "observations": [
+        {
+          "status": 200,
+          "shown": 24,
+          "received": 24,
+          "observedAt": "2026-11-29T06:00:14.981Z",
+          "ageSeconds": 829.276,
+          "stale": false,
+          "partial": false,
+          "total": null,
+          "hasMore": true,
+          "durationMs": 4012,
+          "sourceObservedDuringRequest": false
+        },
+        {
+          "status": 200,
+          "shown": 24,
+          "received": 24,
+          "observedAt": "2026-11-29T06:00:14.981Z",
+          "ageSeconds": 829.585,
+          "stale": false,
+          "partial": false,
+          "total": null,
+          "hasMore": true,
+          "durationMs": 309,
+          "sourceObservedDuringRequest": false
+        }
+      ],
+      "sameObservation": true,
+      "sameRows": true
+    },
+    "flags": {
+      "japanFreshnessPassed": true,
+      "japanPowerApiPassed": false,
+      "japanUiPassed": false,
+      "japanVisibilityPassed": false,
+      "japanPetrolPowerUiPassed": false,
+      "japanDetailPowerInputPassed": false,
+      "japanDeliveredCalculationPassed": false,
+      "japanFullPagesPassed": false,
+      "japanPagination24Passed": false,
+      "japanCatalogWarningRemovedPassed": false,
+      "japanModelSelectionPassed": false,
+      "japanCombinedFiltersPassed": false,
+      "japanRelatedCardsPassed": false,
+      "japanVehiclePolicyPassed": false,
+      "japanPowerOrderPassed": false,
+      "japanBrandDirectoryPassed": false,
+      "japanPriceSortRequired": true,
+      "japanPriceSortPassed": false,
+      "japanCountDisplayPassed": false,
+      "japanModelCoverageRequired": true,
+      "japanModelCoveragePassed": false,
+      "japanExactCountRequired": false,
+      "japanExactCountPassed": null,
+      "japanSourceCountRequired": true,
+      "japanSourceCountPassed": false,
+      "japanA4Power160ContinuationRequired": true,
+      "japanA4Power160ContinuationPassed": false,
+      "japanSourcePriceOrderRequired": true,
+      "japanSourcePriceOrderPassed": false,
+      "japanCrossoverPower160Required": true,
+      "japanCrossoverPower160Passed": false,
+      "speedGateRequired": false,
+      "speedPassed": null
+    },
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "explicitJapanApiRequests": 3
+  },
+  "plainResponses": [
+    {
+      "stage": "plain_first",
+      "status": 200,
+      "ok": true,
+      "shown": 24,
+      "received": 24,
+      "observedAt": "2026-11-29T06:00:14.981Z",
+      "stale": false,
+      "partial": false,
+      "interrupted": false,
+      "scanLimited": false,
+      "hasMore": true,
+      "total": null,
+      "selectionIncomplete": false,
+      "sourceScopeComplete": true,
+      "requestedAt": "2026-11-29T06:14:00.244Z",
+      "receivedAt": "2026-11-29T06:14:04.256Z",
+      "durationMs": 4012,
+      "responseHeaders": {
+        "cacheControl": "private, max-age=15, stale-while-revalidate=30",
+        "omitted": []
+      },
+      "pageReadEvidence": {
+        "status": "recorded",
+        "receipts": [
+          {
+            "version": 1,
+            "queryHash": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+            "table": "stats",
+            "kind": "list",
+            "page": 1,
+            "pageSize": 24,
+            "requestId": "68b9cfaf-7893-4718-8d8a-cd32c1bcb872",
+            "startedAt": "2026-11-29T06:14:02.497Z",
+            "finishedAt": "2026-11-29T06:14:03.288Z",
+            "stage": "storage",
+            "supplierAttempted": false,
+            "outcome": "fresh",
+            "observedAt": "2026-11-29T06:00:14.981Z"
+          }
+        ],
+        "received": 1,
+        "omitted": 0,
+        "limited": false
+      },
+      "catalogReadReceiptStatus": "missing"
+    },
+    {
+      "stage": "plain_warm",
+      "status": 200,
+      "ok": true,
+      "shown": 24,
+      "received": 24,
+      "observedAt": "2026-11-29T06:00:14.981Z",
+      "stale": false,
+      "partial": false,
+      "interrupted": false,
+      "scanLimited": false,
+      "hasMore": true,
+      "total": null,
+      "selectionIncomplete": false,
+      "sourceScopeComplete": true,
+      "requestedAt": "2026-11-29T06:14:04.257Z",
+      "receivedAt": "2026-11-29T06:14:04.566Z",
+      "durationMs": 309,
+      "responseHeaders": {
+        "cacheControl": "private, max-age=15, stale-while-revalidate=30",
+        "omitted": []
+      },
+      "pageReadEvidence": {
+        "status": "recorded",
+        "receipts": [
+          {
+            "version": 1,
+            "queryHash": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+            "table": "stats",
+            "kind": "list",
+            "page": 1,
+            "pageSize": 24,
+            "requestId": "6baa48bd-575c-4e9c-946a-44fcd6ac5d3b",
+            "startedAt": "2026-11-29T06:14:04.388Z",
+            "finishedAt": "2026-11-29T06:14:04.447Z",
+            "stage": "storage",
+            "supplierAttempted": false,
+            "outcome": "fresh",
+            "observedAt": "2026-11-29T06:00:14.981Z"
+          }
+        ],
+        "received": 1,
+        "omitted": 0,
+        "limited": false
+      },
+      "catalogReadReceiptStatus": "missing"
+    }
+  ],
+  "powerSameResponseFailure": {
+    "api": {
+      "stage": "power_api",
+      "status": 503,
+      "ok": false,
+      "shown": null,
+      "received": null,
+      "observedAt": null,
+      "stale": null,
+      "partial": null,
+      "interrupted": null,
+      "scanLimited": null,
+      "hasMore": null,
+      "total": null,
+      "requestedAt": "2026-11-29T06:14:04.567Z",
+      "receivedAt": "2026-11-29T06:14:12.531Z",
+      "durationMs": 7964,
+      "responseHeaders": {
+        "cacheControl": "no-store",
+        "omitted": []
+      }
+    },
+    "catalogReadReceiptStatus": "missing",
+    "pageReadEvidence": {
+      "status": "recorded",
+      "receipts": [
+        {
+          "version": 1,
+          "requestId": "2bb77d40-dfe1-4800-97c9-70dd8a1942b2",
+          "queryHash": "5955b1e660133a30e613775f43949e6a0defd15ce9e2372ae84a6919c8e31213",
+          "table": "stats",
+          "kind": "list",
+          "page": 1,
+          "pageSize": 24,
+          "startedAt": "2026-11-29T06:14:09.619Z",
+          "finishedAt": "2026-11-29T06:14:12.438Z",
+          "stage": "supplier",
+          "supplierAttempted": true,
+          "outcome": "unavailable",
+          "reason": "http_500",
+          "httpFailure": {
+            "httpStatus": 500,
+            "responseValidation": {
+              "version": 1,
+              "phase": "http_status",
+              "code": "non_success_status",
+              "httpBody": {
+                "inspectedBytes": 0,
+                "truncated": false,
+                "stop": "complete",
+                "gzip": false,
+                "sqlSyntax": false,
+                "unknownColumn": false,
+                "unsupportedQuery": false,
+                "accessRefusal": false,
+                "credentialError": false,
+                "shortBotOrBan": false
+              }
+            }
+          }
+        }
+      ],
+      "received": 1,
+      "omitted": 0,
+      "limited": false,
+      "reason": "http_500"
+    },
+    "pipelineFailureEvidence": {
+      "status": "recorded",
+      "diagnostic": {
+        "version": 1,
+        "kind": "japan-pipeline-failure-v1",
+        "stage": "source_read",
+        "category": "unexpected"
+      },
+      "omissions": []
+    }
+  },
+  "savedFailure": {
+    "attribution": "saved_outer_request_metadata_only",
+    "capture": {
+      "version": 1,
+      "stage": "before_rollback",
+      "runtimeSha": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+      "controllerSha": "33c03f258cc3c8882a2bd1addb00e163a8cf42b6",
+      "nonce": "b46e37bb29edc7985edafa9967f3fff6",
+      "failedStage": "power_api",
+      "capturedAt": "2026-11-29T06:14:14.431Z"
+    },
+    "matchingMetadata": {
+      "slot": "stats-list-1",
+      "readStatus": "ok",
+      "startedAt": "2026-11-29T06:14:09.774Z",
+      "finishedAt": "2026-11-29T06:14:09.952Z",
+      "kind": "list",
+      "outcome": "http_500",
+      "page": 1,
+      "pageSize": 24,
+      "httpStatus": 500,
+      "providerCode": null,
+      "sqlSha256": "5955b1e660133a30e613775f43949e6a0defd15ce9e2372ae84a6919c8e31213",
+      "sqlBytes": 3258,
+      "responseValidation": {
+        "version": 1,
+        "phase": "http_status",
+        "code": "non_success_status",
+        "httpBody": {
+          "inspectedBytes": 0,
+          "truncated": false,
+          "stop": "complete",
+          "gzip": false,
+          "sqlSyntax": false,
+          "unknownColumn": false,
+          "unsupportedQuery": false,
+          "accessRefusal": false,
+          "credentialError": false,
+          "shortBotOrBan": false
+        }
+      },
+      "equivalentSavedSlots": [
+        "stats-list-1",
+        "stats-latest"
+      ]
+    },
+    "matchingRecordsHaveRequestId": false,
+    "otherRecords": [
+      {
+        "slot": "stats-list-2",
+        "readStatus": "ok",
+        "startedAt": "2026-11-29T05:46:17.340Z",
+        "finishedAt": "2026-11-29T05:46:17.589Z",
+        "kind": "list",
+        "outcome": "empty_response",
+        "page": 2,
+        "pageSize": 24,
+        "httpStatus": 200,
+        "providerCode": null,
+        "sqlSha256": "a8122eb19fc37c059d7009c3c7410becfafba203d14e88c104303e7324088d1b",
+        "sqlBytes": 3579,
+        "responseValidation": {
+          "version": 1,
+          "phase": "empty_confirmation",
+          "code": "count_unverified",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array",
+          "originCode": "empty_response"
+        }
+      },
+      {
+        "slot": "stats-list-3",
+        "readStatus": "ok",
+        "startedAt": "2026-11-29T00:32:10.049Z",
+        "finishedAt": "2026-11-29T00:32:30.050Z",
+        "kind": "list",
+        "outcome": "request_timeout",
+        "page": 3,
+        "pageSize": 24,
+        "httpStatus": null,
+        "providerCode": null,
+        "sqlSha256": "aee6a316fe78f521f28c7ad9d23f72d95303ba0aa5363c20132532dc1e64c3d4",
+        "sqlBytes": 3557
+      },
+      {
+        "slot": "stats-count",
+        "readStatus": "ok",
+        "startedAt": "2026-11-29T06:07:21.720Z",
+        "finishedAt": "2026-11-29T06:07:21.882Z",
+        "kind": "count",
+        "outcome": "http_500",
+        "page": 1,
+        "pageSize": 1,
+        "httpStatus": 500,
+        "providerCode": null,
+        "sqlSha256": "af7b4cf04c6c928839d63fc489e68d75abf1e587d4e8144bd1c5bb42cf242d8b",
+        "sqlBytes": 3548
+      }
+    ],
+    "causality": "Matching saved LIST1/latest metadata corroborates the query hash, response and time window but does not independently bind an invocation without a requestId. The own API receipt is the request-bound supplier evidence."
+  },
+  "image": {
+    "version": 1,
+    "kind": "china-runtime-image-v1",
+    "market": "china",
+    "codeScope": "catalog-japan-stability-v1",
+    "runtimeSha": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "runtimeTree": "f57f18559c060b6b0427c11a5b388d817c5edb42",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "runtimeDiffSha256": "4afee3d13ab51ff5d72933ba9aea8efc31ba65951a94fbbaa76e01ceff5a6166",
+    "protectedPathsUnchanged": true,
+    "acceptancePolicy": "japan-functional-observed-timing-v1",
+    "countAcceptance": "japan-source-count-v1",
+    "imageId": "sha256:40e04ad91c9d56e3adfc58b68680f8d8562d3a1e49e7bfd88c18a6b5203a9af3",
+    "imageUnpackedBytes": 1176993792,
+    "configSha256": "467f1bec94f5667517e03c05f87d227b863fed7194d36c478f536baa851c1ece",
+    "rootFsSha256": "f462f968ca1154ce2c4a43ebeb349455205e48d8a275b89728dc0b09c2d2860d",
+    "platform": "linux/amd64",
+    "bytes": 258684416,
+    "sha256": "74cdea2f16d79fe7be2190f5b1960f3264e2e93676f0e5bb49d6763fac7a88a8",
+    "builder": {
+      "version": "29.1.3",
+      "driver": "overlayfs",
+      "driverType": "io.containerd.snapshotter.v1"
+    },
+    "sourceArchive": {
+      "bytes": 1106094080,
+      "sha256": "e5b60377af2007fcb5ab17cd204516f9a651b9c990774f954abc210cd239e1b6"
+    },
+    "imageContentBytes": 258667363,
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "archiveRoundTripVerified": true,
+    "activationAuthorized": false,
+    "hostContacted": false,
+    "privateDataIncluded": false
+  },
+  "imageRuntimeFileCount": 53,
+  "pricingCompatibility": {
+    "version": 1,
+    "kind": "china-serving-pricing-compatibility-v1",
+    "runtimeSha": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "runtimeTree": "f57f18559c060b6b0427c11a5b388d817c5edb42",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingToServingDiffSha256": "dca59a1e6543a63374ea813bb21b85d7e29ef14112c8a5c1376ddf20a75d87e5",
+    "protectedPricingPathsUnchanged": true,
+    "typeOnlyChecks": [
+      {
+        "file": "apps/web/lib/catalog/offer-page-data.ts",
+        "emittedJavaScriptSha256": "7f8de1db3eae1862ad10a23a334a714fd2b6eb842abbabed98f687147e333a0f",
+        "compilerVersion": "5.9.3"
+      }
+    ]
+  },
+  "pricingFileCount": 154,
+  "imageStorage": {
+    "version": 1,
+    "kind": "china-image-storage-v1",
+    "imageId": "sha256:40e04ad91c9d56e3adfc58b68680f8d8562d3a1e49e7bfd88c18a6b5203a9af3",
+    "configSha256": "467f1bec94f5667517e03c05f87d227b863fed7194d36c478f536baa851c1ece",
+    "rootFsSha256": "f462f968ca1154ce2c4a43ebeb349455205e48d8a275b89728dc0b09c2d2860d",
+    "platform": "linux/amd64",
+    "manifestId": "sha256:40e04ad91c9d56e3adfc58b68680f8d8562d3a1e49e7bfd88c18a6b5203a9af3",
+    "contentBytes": 258667363,
+    "unpackedBytes": 1176993792,
+    "totalBytes": 1435661155,
+    "runtimeSha": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "runtimeTree": "f57f18559c060b6b0427c11a5b388d817c5edb42",
+    "runtimeDiffSha256": "4afee3d13ab51ff5d72933ba9aea8efc31ba65951a94fbbaa76e01ceff5a6166",
+    "archiveBytes": 258684416,
+    "archiveSha256": "74cdea2f16d79fe7be2190f5b1960f3264e2e93676f0e5bb49d6763fac7a88a8",
+    "imageReceiptSha256": "6bc1a39ae7c9ac11fd2714eac9cd95065521a4627fa8ca0b93419f731ef68af1",
+    "builder": {
+      "version": "29.1.3",
+      "driver": "overlayfs",
+      "driverType": "io.containerd.snapshotter.v1"
+    }
+  },
+  "photoProof": {
+    "release": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "nonce": "b46e37bb29edc7985edafa9967f3fff6",
+    "oracleSha256": "d8e94f64c0a4e81fb17b4f5c40c33552d50ec0d24c575b4224ed170bc8ba6f88",
+    "fixtureSha256": "5e25916224f7825b364f20b20ed4d26628baf03dcd20afa2084840fc464d7921",
+    "fixturePassed": true,
+    "basis": "Offline fixture wrapped by a release/nonce/oracle binding; not a live photo journey."
+  },
+  "boundaries": {
+    "accepted": false,
+    "bucketPrivacyPreflightPassed": true,
+    "bucketRetryAttemptActuallyExercised": null,
+    "activationReached": true,
+    "liveBrowserReached": true,
+    "rollbackReported": true,
+    "actualFailure": "power_api HTTP503 with own supplier HTTP500 receipt and complete empty inspected body",
+    "supplierRootCauseEstablished": false,
+    "plainSourceObservedDuringRequest": false,
+    "unexecuted": [
+      "source count",
+      "brand/model directory",
+      "AUDI A4 continuation",
+      "FINISH ASC/DESC",
+      "crossover continuation",
+      "UI 24-to-48",
+      "delivered calculation",
+      "detail power input"
+    ],
+    "rawOracleArtifactPresent": false,
+    "acceptedSnapshotArtifactPresent": false,
+    "postRollbackHealthProbePerformedByAuditor": false,
+    "retainedStateBasis": "Bound controller cycle reports recovered, retentionPreserved and leaseReleased; not an independent data or accepted-state dump.",
+    "generationAndOracleBindingBasis": "Hashes are bound across browser/photo/controller reports; raw generation and oracle contents are not in this artifact.",
+    "runtimeInterpretation": "The selected REGEXP-free candidate reached the live power request. Empty HTTP500 does not establish the offending SQL construct or supplier cause.",
+    "step20": "Expected skipped alternate restored-image path. Actual new-image build and isolated roundtrip passed in step19.",
+    "sourceCounterMeaning": "Controller sourceRequests0 and browser directSupplierApiRequests0 do not negate the backend supplierAttempted=true in the own power receipt.",
+    "auditMeaning": "All checks concern evidence integrity, binding and the observed failure. They do not mean runtime acceptance."
+  },
+  "integrityAudit": {
+    "checks": {
+      "exactRunHeadAndAttempt": true,
+      "exactMarkerParentTreeAndSinglePath": true,
+      "terminalFailureStep21": true,
+      "prepublicationStepsPassed": true,
+      "artifactDigestSizeAndSafety": true,
+      "artifactRunBinding": true,
+      "cycleMatchesPublicationLog": true,
+      "cycleRuntimeBinding": true,
+      "browserFileObservedByPublication": true,
+      "browserReleaseNonceAndTime": true,
+      "healthBoundRuntime": true,
+      "imageRuntimeAndScope": true,
+      "pricingRuntimeAndScope": true,
+      "imageStorageBinding": true,
+      "roundTripAndProtectedPaths": true,
+      "rollbackAndCleanup": true,
+      "powerSameResponseReceipt": true,
+      "powerHttpBodyCompleteEmpty": true,
+      "powerPipelineDiagnostic": true,
+      "plainStorageFreshBound": true,
+      "savedCaptureBinding": true,
+      "savedMatchingCorroboration": true,
+      "photoProofBinding": true,
+      "noLaterJourneyEvidence": true
+    },
+    "passed": 24,
+    "total": 24,
+    "meaning": "24/24 PASS refers to evidence integrity and binding of the observed failed/rolled-back cycle. It is not live acceptance.",
+    "collectionAudit": {
+      "name": "japan-release59-collection-audit.json",
+      "bytes": 41062,
+      "sha256": "dc5fc286f1144e5df094c3b7e6685d75297e7f8ed97e116ca76960707c6819b8"
+    }
+  },
+  "rootPrimaryReview": {
+    "browserCycleAndSavedFailureReportsRead": true,
+    "actualPublicationLogRead": true,
+    "ci108PrimaryVerified": true,
+    "accepted": false,
+    "supplierCauseEstablished": false,
+    "normalBrowserOriginalUrlVerified": false
+  },
+  "independentReview": {
+    "reportSha256": "ad55d919054a3ce277225b86d0a1e5251ef47a7feee84c7594e4a8571dd05579",
+    "reportBytes": 37975,
+    "createdAt": "2026-11-29T06:20:28.713992+00:00",
+    "auditOutcome": "consistent_terminal_failure",
+    "checkCounts": {
+      "passed": 40,
+      "failed": 0,
+      "scope": "artifact integrity and internal binding consistency, not functional acceptance"
+    },
+    "functionalAcceptancePassed": false,
+    "rootReadReviewSummaryAndLimitations": true,
+    "mismatchesReported": 0
+  }
+}
