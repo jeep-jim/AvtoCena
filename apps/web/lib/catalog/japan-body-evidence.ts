@@ -98,7 +98,10 @@ function identity(offer:any):string|undefined {
   ||!/^[A-Za-z0-9_-]{1,64}$/.test(offer.sourceOfferId)||offer.id!==`ajes-stats-${offer.sourceOfferId}`
   ||typeof offer.make!=='string'||!make(offer.make)||typeof offer.model!=='string'||!token(offer.model)
   ||!Number.isSafeInteger(offer.year)||offer.year<=0)return;
- return JSON.stringify([offer.id,offer.sourceId,offer.sourceOfferId,offer.market,offer.make,offer.model,offer.year,offer.trim??null,
+ // Bind the same make/model identities used by the reviewed-reference match.
+ // Display capitalization or a verified canonical brand spelling does not
+ // change the type; year, grade and every source chassis value remain bound.
+ return JSON.stringify([offer.id,offer.sourceId,offer.sourceOfferId,offer.market,make(offer.make),token(offer.model),offer.year,offer.trim??null,
   offer.chassisCode??null,offer.operational?.chassisCode??null,offer.operational?.raw?.chassisCode??null]);
 }
 function codes(offer:any):string[] {

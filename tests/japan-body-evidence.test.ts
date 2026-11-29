@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
 import {build} from 'esbuild';
 import {applyJapanBodyEvidence,japanBodyEvidence,JAPAN_BODY_REFERENCE_REGISTRY,type JapanBodyReference,type JapanBodyReferenceRegistry} from '../apps/web/lib/catalog/japan-body-evidence';
 import {catalogBodyType} from '../apps/web/lib/catalog/pickup-body';
@@ -9,6 +10,7 @@ import {applyAjesLotAdmission} from '../apps/web/lib/catalog/ajes-admission';
 import {evaluateAjesCensusGroup} from '../apps/web/lib/catalog/ajes-census';
 import {ajesLot} from '../apps/web/lib/catalog/ajes-query';
 import {publicOffer} from '../apps/web/lib/catalog/storage';
+import {safePublicPricing} from '../apps/web/lib/catalog/safe-public-pricing';
 
 const reference:JapanBodyReference={id:'offline-crossover-type',make:'Toyota',models:['BODY FIXTURE'],
  chassisCodes:['DBA-TEST1','TEST1'],yearScope:'years',yearFrom:2021,yearTo:2024,bodyType:'suv',
@@ -45,6 +47,58 @@ test('every reviewed production type is bound to its own make and model without 
   assert.equal(japanBodyEvidence({...result,make:'UNRELATED MAKE'}),undefined);
   assert.equal(japanBodyEvidence({...result,model:model+' UNREVIEWED'}),undefined);
   assert.equal(Object.isFrozen(ref),true);assert.equal(Object.isFrozen(ref.identitySource),true);assert.equal(Object.isFrozen(ref.bodySource),true);
+ }
+});
+
+test('actual display identity and public projection preserve checked Japan body across equivalent source spellings',async()=>{
+ // Only the identity dataset is synthetic. The real display resolver, central
+ // admission, safety policies (including the checked-in quarantine) and public
+ // projection run unchanged. Unit FX is a fixture, not a delivered-price claim.
+ const bundle=await build({entryPoints:['apps/web/lib/catalog/display-identity.ts'],bundle:true,
+  platform:'node',format:'cjs',write:false,plugins:[{name:'offline-body-display-dataset',setup(builder){
+   builder.onResolve({filter:/^\.\/encyclopedia-identity-data$/},args=>args.importer.endsWith('/display-identity.ts')
+    ?{path:'synthetic-body-display-dataset',namespace:'body-display-fixture'}:undefined);
+   builder.onLoad({filter:/.*/,namespace:'body-display-fixture'},()=>({loader:'js',contents:`
+    export async function readEncyclopediaIdentityDataset(){return {
+     brands:[{id:'audi',canonicalName:'Audi'}],models:[
+      {id:'audi/q2',brandId:'audi',canonicalName:'Q2',aliases:[],sourceNames:[]},
+      {id:'audi/q3-sportback',brandId:'audi',canonicalName:'Q3 Sportback',aliases:[],sourceNames:[]}
+     ],searchEntries:[]};}
+   `}));
+  }}]});
+ const module={exports:{} as {applyEncyclopediaDisplayIdentityBatch:(offers:any[])=>Promise<any[]>}};
+ new Function('require','module','exports',bundle.outputFiles[0].text)(createRequire(import.meta.url),module,module.exports);
+ const specimens=[{model:'Q2',type:'GACHZ'},{model:'Q3 SPORTBACK',type:'F3DFGF'}];
+ for(const [index,specimen] of specimens.entries()){
+  const raw={ID:'body-display-fixture-'+index,MARKA_NAME:'AUDI',MODEL_NAME:specimen.model,YEAR:2023,
+   STATUS:'Sold',FINISH:100000,AUCTION_TYPE:2,PW:'150',TIME:'P',ENG_V:2000,KUZOV:specimen.type,
+   BODY_TYPE:'',AUCTION_DATE:'2026-11-28'};
+  const rate={currency:'JPY',cbrRate:100,nominal:100,effectiveRate:1,rateDate:'2026-11-28',
+   rateSource:'cbr',sourcePrice:100000,sourcePriceRub:100000} as const;
+  const snapshot={editorial:{revision:'offline-display-fixture',entries:{}},calculationIndex:null};
+  const admitted=applyAjesLotAdmission(ajesLot(raw,'stats',false)!,rate,'2026-11-28T17:00:00Z',snapshot)!;
+  const original=structuredClone(admitted),safe=safePublicPricing(admitted),before=structuredClone(safe);
+  assert.equal(catalogBodyType(admitted),'suv');assert.equal(catalogBodyType(safe),'suv');
+  const [displayed]=await module.exports.applyEncyclopediaDisplayIdentityBatch([safe]);
+  assert.equal(displayed.make,'Audi');assert.equal(displayed.encyclopediaDisplayIdentity.match,'exact');
+  assert.equal(displayed.model,index===0?'Q2':'Q3 Sportback');
+  assert.equal(catalogBodyType(displayed),'suv','a verified spelling change is not a different source vehicle');
+  const {make:_make,model:_model,encyclopediaDisplayIdentity:_identity,...rest}=displayed;
+  const {make:_rawMake,model:_rawModel,...prior}=safe;
+  assert.deepEqual(rest,prior,'display keeps all raw, mechanical, price and private evidence fields');
+  assert.equal(displayed.bodyType,undefined);assert.equal(displayed.operational.encyclopediaCalculation,undefined);
+  const safeAgain=safePublicPricing(displayed),projected=publicOffer(safeAgain);
+  assert.equal(catalogBodyType(safeAgain),'suv');assert.equal(projected.bodyType,'suv');
+  assert.equal('operational' in projected,false);assert.doesNotMatch(JSON.stringify(projected),/japanBodyEvidence|audi-press\.jp/);
+  assert.deepEqual(admitted,original);assert.deepEqual(safe,before);
+  const equivalent={...displayed,make:'ＡＵＤＩ',model:displayed.model==='Q2'?'Ｑ２':'Ｑ３ ＳＰＯＲＴＢＡＣＫ'};
+  assert.equal(japanBodyEvidence(equivalent),'suv');
+  for(const patch of [{make:'BMW'},{model:'UNRELATED MODEL'},{year:2024},{trim:'DIFFERENT SOURCE GRADE'},
+   {operational:{...displayed.operational,chassisCode:'UNREVIEWED-TYPE'}}]){
+   assert.equal(japanBodyEvidence({...displayed,...patch}),undefined,'real identity changes still invalidate the proof');
+  }
+  assert.equal(japanBodyEvidence(displayed,{...JAPAN_BODY_REFERENCE_REGISTRY,references:[]}),undefined,
+   'equivalent presentation never bypasses registry withdrawal');
  }
 });
 

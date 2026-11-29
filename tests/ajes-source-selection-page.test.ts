@@ -88,7 +88,7 @@ function oracle(rows:WireRow[],index:CalculationIndex|null,editorial=emptyEditor
    const sql=ajesQuery(query,index).sql;
    const sqlite=sql.replace(/\bpw\s*(>=|<=|>|<)\s*(\d+)/g,'cast(pw as real)$1$2');
    assert.doesNotMatch(sql.split(' order by ')[0],/\b(?:regexp|cast|replace|length|char_length|case)\b/i,'candidate membership must retain native literals');
-   assert.doesNotMatch(sql.split(' order by ')[1]??'',/\b(?:regexp|cast|replace|length|char_length)\b/i,'body ranking uses only a literal CASE predicate');
+   assert.doesNotMatch(sql.split(' order by ')[1]??'',/\b(?:regexp|cast|replace|length|char_length|case)\b/i,'active source reads retain the ordinary column order');
    const selected=db.prepare(sqlite).all();calls.push({page:query.page||1,phase:query.sourcePhase,mode:query.sourceSelectionMode,rawIds:selected.map(row=>String(row.ID)),sql});
    const items:any[]=selected.map(row=>rawLots?ajesLot(row,'stats',false):admit(row)).filter(Boolean);
    return {items,received:selected.length,observedAt,stale:false,partial:false};
@@ -152,7 +152,8 @@ for(const body of [false,true])test(`cold ${body?'SUV + ':''}power selection res
 const price=(offer:any)=>Number(offer.operational.raw.finalPriceJpy);
 const order=(sort:'totalRub'|'totalRubDesc')=>(a:any,b:any)=>(sort==='totalRub'?price(a)-price(b):price(b)-price(a))||a.id.localeCompare(b.id);
 
-test('checked private chassis/body evidence fills 24→48 with source-only SUVs retained and unknown power after known',async t=>{
+test('the active default query uses checked private body evidence to fill 24→48 with source-only SUVs and known power before unknown',async t=>{
+ const clock={now:Date.parse(observedAt)};t.mock.method(Date,'now',()=>clock.now);
  const index=knowledge([]);
  const rows=[
   ...Array.from({length:48},(_,i)=>raw('reference-'+i,{MARKA_NAME:'AUDI',MODEL_NAME:'Q2',KUZOV:'GACHZ',ENG_V:1500,FINISH:1000000-i})),
@@ -162,13 +163,14 @@ test('checked private chassis/body evidence fills 24→48 with source-only SUVs 
   ...Array.from({length:2},(_,i)=>raw('unknown-reference-'+i,{MARKA_NAME:'AUDI',MODEL_NAME:'Q2',KUZOV:'GACHZ',PW:'',FINISH:800000-i})),
  ];
  const source=oracle(rows,index,emptyEditorial);t.after(source.close);
- const query:AjesQuery={table:'stats',sort:'totalRubDesc',powerTo:160,pageSize:24};
+ const query:AjesQuery={table:'stats',powerTo:160,pageSize:24};
  const countSql=ajesQuery({...query,aggregate:'count'},index).sql;
- const plan=buildJapanPowerCandidatePlan({powerTo:160,index,editorial:emptyEditorial});
- const resolved=resolveJapanSourceSelection({power:plan,sourceModels:source.sourceModels,directoryComplete:true});
- assert(resolved.selection);
+ const client=await directorySourceSelection(clock,source.sourceModels,query=>source.read(query,true),['ID','MODEL_NAME','PW']);
+ const selected=await client.read(query,{market:'japan',powerTo:160,bodyType:'suv'},{calculationIndex:index,editorial:emptyEditorial});
+ assert(selected.query.sourceSelection);assert.equal(selected.query.sourceSelection.body,undefined);
+ assert.equal(selected.query.sourceBodyPriority,undefined);assert.equal(selected.selectionIncomplete,false);assert.equal(selected.sourceScopeComplete,false);
  const filter=ajesResultFilter({market:'japan',powerTo:160,bodyType:'suv'});
- const result=await drainPowerPages(source,rows,query,resolved.selection,filter,index);
+ const result=await drainPowerPages(source,rows,query,selected.query.sourceSelection,filter,index);
  assert.deepEqual(result.pages.slice(0,2).map(page=>page.items.length),[24,24]);
  assert.equal(result.actual.length,51);assert.equal(new Set(result.actual.map(offer=>offer.id)).size,51);
  assert.equal(result.actual.findIndex(japanUnknownPower),49);
@@ -178,6 +180,8 @@ test('checked private chassis/body evidence fills 24→48 with source-only SUVs 
   if(offer.id!=='ajes-stats-source-body')assert.equal(offer.bodyType,undefined,'private classification is not a mechanical body input');
  }
  assert.equal(ajesQuery({...query,aggregate:'count'},index).sql,countSql,'independent source count scope remains unchanged');
+ assert(source.calls.every(call=>/order by auction_date desc, id asc limit /.test(call.sql)));
+ assert.equal(client.calls.length,1,'the active body adapter adds no supplier LIST or second directory request');
 });
 
 async function drainPowerPages(source:ReturnType<typeof oracle>,rows:WireRow[],query:AjesQuery,selection:AjesSourceSelection|undefined,
@@ -441,7 +445,7 @@ test('the active directory path keeps unknown-schema body filtering broad and fi
  assert(source.calls.every(call=>call.mode===undefined),'broad fallback never silently invokes the normalized descriptor compiler');
 });
 
-for(const powered of [false,true])test(`default unknown-schema SUV ${powered?'with power160':'body-only'} ranks known candidates before LIMIT and retains the complete broad tail`,async t=>{
+for(const powered of [false,true])test(`default unknown-schema SUV ${powered?'with power160':'body-only'} preserves source order and resumes after an eight-read nonmatching window`,async t=>{
  const clock={now:Date.parse(observedAt)};t.mock.method(Date,'now',()=>clock.now);
  const index=knowledge([fact('Toyota','LOCAL',150),fact('Toyota','SEDAN',150,'sedan')]);
  const editorial={revision:'body-priority',entries:{'ajes-stats-manual-body':{id:'ajes-stats-manual-body',market:'japan',
@@ -461,8 +465,9 @@ for(const powered of [false,true])test(`default unknown-schema SUV ${powered?'wi
  const params={market:'japan',bodyType:'suv',...(powered?{powerTo:160}:{})},filter=ajesResultFilter(params);
  const selected=await client.read(query,params,snapshot);
  assert.equal(selected.sourceScopeComplete,false);assert.equal(selected.selectionIncomplete,false);
- assert.equal(selected.query.sourceSelection?.body,undefined,'priority never becomes a restrictive body predicate');
- assert.equal(await client.cap(selected.query),selected.query,'the existing reader retains priority unchanged');
+ assert.equal(selected.query.sourceSelection?.body,undefined,'incomplete body evidence cannot restrict the supplier set');
+ assert.equal(selected.query.sourceBodyPriority,undefined);
+ assert.equal(await client.cap(selected.query),selected.query,'the existing reader retains ordinary membership and order');
  const epoch=ajesPowerEvidenceEpoch({runtimeSha:'f'.repeat(40),editorialRevision:editorial.revision,calculationDigest:index.digest});
  const read=async(sourcePage:number,phase?:'k'|'u')=>{
   clock.now+=9000;
@@ -476,12 +481,16 @@ for(const powered of [false,true])test(`default unknown-schema SUV ${powered?'wi
    sourceSelection:selected.query.sourceSelection,sourceSelectionMode:selected.query.sourceSelectionMode};
   const result=powered?await readPowerOrderedAjesPage({...common,evidenceEpoch:epoch,known:offer=>!japanUnknownPower(offer),read})
    :await readFilteredAjesPage({...common,read:sourcePage=>read(sourcePage)});
-  assert(source.calls.length-before<=8,'priority never increases the existing read ceiling');
+  assert(source.calls.length-before<=8,'a long nonmatching window cannot increase the existing read ceiling');
   assert.equal(result.partial,false);assert.equal(result.stale,false);assert.equal(Object.hasOwn(result,'total'),false);
-  if(page<=2){assert.equal(result.items.length,24,'known SUV rows must fill the first 24→48 despite a 240-row newer sedan window');assert.equal(result.scanLimited,false);}
   if(page===1){
-   const changed={...selected.query};delete changed.sourceBodyPriority;
-   const forbidden=async()=>{throw Error('a priority-bound cursor must reject before reading');};
+   assert.equal(result.items.length,0,'ordinary source order is preserved across all 240 newer sedans');
+   assert.equal(result.scanLimited,true);assert.equal(result.hasMore,true);assert(result.nextCursor,'a bounded empty window is not exhaustion');
+  }
+  if(page===2||page===3){assert.equal(result.items.length,24,'the exact continuation reaches both 24-row SUV pages');assert.equal(result.scanLimited,false);}
+  if(page===1){
+   const changed={...selected.query,sort:'totalRub'};
+   const forbidden=async()=>{throw Error('a changed-order cursor must reject before reading');};
    const changedOptions={...common,page:2,after:result.nextCursor,cursorKey:JSON.stringify(changed),read:forbidden};
    if(powered)await assert.rejects(()=>readPowerOrderedAjesPage({...changedOptions,evidenceEpoch:epoch,known:offer=>!japanUnknownPower(offer)}),AjesCursorRefreshRequired);
    else await assert.rejects(()=>readFilteredAjesPage(changedOptions),AjesCursorRefreshRequired);
@@ -489,7 +498,7 @@ for(const powered of [false,true])test(`default unknown-schema SUV ${powered?'wi
   pages.push(result);actual.push(...result.items);after=result.nextCursor??undefined;
   if(!result.hasMore){finished=true;break;}
  }
- assert.deepEqual(selected.query.sourceBodyPriority,{version:1,models:['L O C A L'],ids:['manual-body']});
+ assert.equal(selected.query.sourceBodyPriority,undefined);
  assert(finished);assert.equal(actual.length,52);assert.equal(new Set(actual.map(offer=>offer.id)).size,52);
  for(const id of ['manual-body','source-only-suv','source-override-suv','unknown-power-suv'])
   assert(actual.some(offer=>offer.id==='ajes-stats-'+id),'the broad tail retains '+id);
@@ -499,8 +508,9 @@ for(const powered of [false,true])test(`default unknown-schema SUV ${powered?'wi
  for(const call of source.calls){
   const plain={...selected.query,page:call.page,...(call.phase?{sourcePhase:call.phase}:{})};delete plain.sourceBodyPriority;
   assert.equal(where(call.sql),where(ajesQuery(plain,index).sql),'every actual source read keeps identical membership');
+  assert.match(call.sql,/order by auction_date desc, id asc limit /);
  }
- assert.equal(client.calls.filter(query=>query.aggregate==='models').length,1,'ranking adds no directory or supplier request');
+ assert.equal(client.calls.filter(query=>query.aggregate==='models').length,1,'local body filtering adds no directory or supplier request');
  assert(source.calls.some(call=>call.rawIds.some(id=>id.startsWith('sedan-'))),'unsuitable known cohorts remain in the broad tail');
 });
 
