@@ -1,0 +1,470 @@
+{
+  "version": 1,
+  "createdAt": "2026-11-29T09:34:06Z",
+  "userTimeZone": "Asia/Krasnoyarsk",
+  "task": "Restore the working October Japan request flow, include available supplier characteristics, complete model search/count/page behavior, and verify refresh behavior.",
+  "status": "prepared_not_yet_accepted",
+  "runtime": {
+    "sha": "3a43d3dae144c51f9dd14c0ec31f0e9be7222dd0",
+    "tree": "f9e9e45cf7d87bf5d982dfbc13df2ac897e6dfc6",
+    "parent": "84c9a06493c9a1103e6ce0aa1017f22b187e1af5",
+    "branch": "fix/japan-october-search-restore-20261129",
+    "changedFiles": [
+      {
+        "path": "apps/web/lib/catalog/ajes-catalog.ts",
+        "sha256": "c76102dce1d64ac3e6f1b08393b52575a90b3163971feb171028b8d5d535e58c",
+        "gitBlob": "3893f40a6b80d51c5facae3ed933bbf48ff42d0e",
+        "bytes": 21186
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-filtered-page.ts",
+        "sha256": "fc843de277e23c41638ba6d81ac0d1a1132bbf9cec04daaef1a6a0b0aea80514",
+        "gitBlob": "7e7a064d2ed7bf0de542eacadfa7847deed32d61",
+        "bytes": 11613
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-query.ts",
+        "sha256": "effe18bb930a860a1b81b46343e1fbe3f744acc2cc5ea0f57b07444f78b083c7",
+        "gitBlob": "c2010c924ed2bea2e2b9954db1bf5445815ce7a2",
+        "bytes": 23082
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-source-selection.ts",
+        "sha256": "e816ff723fc2aae1eb6d8cdd8aadd7fe51e7c1be799f1c8de0430974615dddc0",
+        "gitBlob": "fe2f245cd42097b8b54e0e4fd4cfef26264b4749",
+        "bytes": 16417
+      },
+      {
+        "path": "apps/web/lib/catalog/japan-source-selection-sql.ts",
+        "sha256": "1748dd17e93a96922523ba91c0047fbadee93da1fd8acee1bf1cda1c3af1ef69",
+        "gitBlob": "ef99966c04ea41bc202f93741391904acd5a732d",
+        "bytes": 23644
+      },
+      {
+        "path": "apps/web/lib/catalog/market-selection.ts",
+        "sha256": "ae74c2d7aa604ee1035fda7d6670d344fd2b8c440ce8b2656c1bdc33b198d3fc",
+        "gitBlob": "fc178eddab432955e1c6f4c4b72c94d8b5ed6c90",
+        "bytes": 856
+      },
+      {
+        "path": "tests/ajes-filtered-page.test.ts",
+        "sha256": "341a8247f297df8486cbb574a047e2a7b47e25463638ea1b9c2b78cd247daad6",
+        "gitBlob": "4199fd1fa99ef1c721c367cafe86a6a94a5b0a22",
+        "bytes": 19747
+      },
+      {
+        "path": "tests/ajes-model-loader.test.ts",
+        "sha256": "e01f67c9bcc830173c55b7f1bdc0fc515c8290a3085879a730f81a7113e77a78",
+        "gitBlob": "498c388087060d4b92de5c3588280c67bd5d5670",
+        "bytes": 6351
+      },
+      {
+        "path": "tests/ajes-source-selection-page.test.ts",
+        "sha256": "aff36a945f3a87962f2ff1cde0ec9a7073e529872b698e2ed020e52ba965bf7f",
+        "gitBlob": "8e75ee944e37c12b57a8d1eb7f0b5a3c41dc1420",
+        "bytes": 43963
+      },
+      {
+        "path": "tests/ajes-source-selection.test.ts",
+        "sha256": "484ea5f6b85ab4a081f722609ccbc1bd3329ffcf5e754a67d85ef73ef98a9818",
+        "gitBlob": "9dc40bb97c0dcb396ceccca151e1471170e5e344",
+        "bytes": 38620
+      },
+      {
+        "path": "tests/japan-literal-source-selection.test.ts",
+        "sha256": "2a17795ff6c061d38593143e990a3a8882877cb5dc78dd702ded826d6b0f7330",
+        "gitBlob": "91889828ab72a829887084bea02c9ba6a95db41d",
+        "bytes": 9380
+      },
+      {
+        "path": "tests/model-directory-markets.test.ts",
+        "sha256": "7b630873c22e304391fbc9d6066d8abe6037a56136aa79b3b2258a81b7909671",
+        "gitBlob": "0ec0d67c8ceaac3ee320a4119e617408c3b39399",
+        "bytes": 938
+      }
+    ]
+  },
+  "historicalReferents": [
+    {
+      "sha": "0bff4f3663d07d23697e5fb83ee20c7c2db50c15",
+      "dateLocal": "2026-10-19",
+      "role": "Deployed plain supplier LIST, scalar COUNT, and directory behavior",
+      "deploymentRun": "39193337722",
+      "deploymentJob": "117870670945"
+    },
+    {
+      "sha": "3dbae986c06b979b87f889f1f59bd9e2b42c6c7e",
+      "dateLocal": "2026-10-20",
+      "role": "Deployed complete contextual model family behavior",
+      "deploymentRun": "39394949018",
+      "deploymentJob": "118535257195"
+    }
+  ],
+  "changes": [
+    "Resolve complete supplier names in JavaScript, compile simple LIKE/IN/numeric predicates in the active power/body path.",
+    "Retain existing source characteristics, manual and encyclopedia priority, delivered calculation rules and K-before-U cursors.",
+    "Unknown body schema retains the ordinary source query and local body matching instead of narrowing to known encyclopedia models.",
+    "Global model picker includes Japan directory when opened without a selected make; explicit other markets remain unchanged.",
+    "Requested pages may fill after slow reads within the same eight-source-read ceiling; stale/refusal and phase boundaries still stop safely.",
+    "Independent scalar COUNT remains separate from 24/48 loaded cards and is not reclassified as an exact local filtered census."
+  ],
+  "localChecks": {
+    "literalCompiler": {
+      "pass": 12,
+      "fail": 0,
+      "skipped": 0
+    },
+    "directorySelection": {
+      "pass": 60,
+      "fail": 0,
+      "skipped": 0
+    },
+    "literalReaderAndPages": {
+      "pass": 16,
+      "fail": 0,
+      "skipped": 0
+    },
+    "pageAndCountContinuation": {
+      "pass": 39,
+      "fail": 0,
+      "skipped": 0
+    },
+    "actualDeliveredPreview": {
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0
+    },
+    "globalModelPicker": {
+      "before": {
+        "pass": 7,
+        "fail": 2
+      },
+      "after": {
+        "pass": 9,
+        "fail": 0
+      }
+    },
+    "types": {
+      "web": "passed",
+      "engine": "passed",
+      "command": "npm run typecheck"
+    },
+    "logRecords": [
+      {
+        "path": "literal-selection/japan-literal-source-selection.log",
+        "sha256": "c7ecb0743748bc9931b4598dbbd878ef78681240d409d53d9cfa9ebfd8a0607d",
+        "bytes": 3045,
+        "summary": [
+          "  ...",
+          "1..12",
+          "# tests 12",
+          "# suites 0",
+          "# pass 12",
+          "# fail 0",
+          "# cancelled 0",
+          "# skipped 0",
+          "# todo 0",
+          "# duration_ms 569.265252"
+        ]
+      },
+      {
+        "path": "literal-selection/ajes-source-selection-integration-final.log",
+        "sha256": "edcc882bfb3e2203f8180e3150e511d1dfd65b836b874e304a7a28b16058065b",
+        "bytes": 11442,
+        "summary": [
+          "  ...",
+          "1..26",
+          "# tests 60",
+          "# suites 0",
+          "# pass 60",
+          "# fail 0",
+          "# cancelled 0",
+          "# skipped 0",
+          "# todo 0",
+          "# duration_ms 2572.057256"
+        ]
+      },
+      {
+        "path": "native-restore-ui/literal-page-final-green.log",
+        "sha256": "26e497c1695d8ed49318f1e0c3e30dcc927ad5a1a31971814a4f3964688bb87e",
+        "bytes": 4423,
+        "summary": [
+          "  ...",
+          "1..16",
+          "# tests 16",
+          "# suites 0",
+          "# pass 16",
+          "# fail 0",
+          "# cancelled 0",
+          "# skipped 0",
+          "# todo 0",
+          "# duration_ms 2437.3183"
+        ]
+      },
+      {
+        "path": "native-restore-ui/global-model-picker-proof.json",
+        "sha256": "5b54e07780f7b3f8d5b719526235f0f65786a499f22a9c9a7a4942dd5f30956a",
+        "bytes": 6894
+      },
+      {
+        "path": "root-page-final.log",
+        "sha256": "13fd734168678db691e293471086efc31764c165f31f99154249a0dbe845e396",
+        "bytes": 4094,
+        "summary": [
+          "✔ a separately observed zero known total cannot skip an actual known row (0.27822ms)",
+          "✔ complete-page filling still stops on a real partial or stale source response (0.156935ms)",
+          "ℹ tests 39",
+          "ℹ suites 0",
+          "ℹ pass 39",
+          "ℹ fail 0",
+          "ℹ cancelled 0",
+          "ℹ skipped 0",
+          "ℹ todo 0",
+          "ℹ duration_ms 1073.418294"
+        ]
+      },
+      {
+        "path": "root-delivered-preview-final.log",
+        "sha256": "218308f00e093a5b4a3edc63a12a0dae101e4e58b87e3c1a82ebe3da9b85c226",
+        "bytes": 601,
+        "summary": [
+          "✔ tariff age notes are readable Russian for both engine formats (0.31877ms)",
+          "✔ Japanese EV and both hybrid types use documented motor totals, never peak power (3.422526ms)",
+          "ℹ tests 5",
+          "ℹ suites 0",
+          "ℹ pass 5",
+          "ℹ fail 0",
+          "ℹ cancelled 0",
+          "ℹ skipped 0",
+          "ℹ todo 0",
+          "ℹ duration_ms 834.319075"
+        ]
+      },
+      {
+        "path": "root-typecheck-complete.log",
+        "sha256": "c73e4ebb872da2155f03e93dce17a67f34841b7217647e5cd4eb238698b94290",
+        "bytes": 589,
+        "summary": [
+          "npm warn Unknown env config \"http-proxy\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.",
+          "",
+          "> avtocena@0.1.0 typecheck",
+          "> npm --workspace=@avtocena/web exec tsc -- --noEmit && npm --workspace=@avtocena/engine exec tsc -- --noEmit",
+          "",
+          "npm warn Unknown env config \"http-proxy\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.",
+          "npm warn Unknown env config \"http-proxy\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options."
+        ]
+      }
+    ],
+    "note": "Independent suites are not summed. Earlier local setup failures were missing original sparse-checkout files; original dependency bytes were materialized without source changes. One new test fixture crossed the 30-minute expiry and was corrected; dedicated expiry/refusal tests were retained."
+  },
+  "refresh": {
+    "legacy": {
+      "source": "retired ProAuctions collector",
+      "cron": "0 3 * * *",
+      "intervalDays": 14,
+      "removedByCommit": "19d36d08",
+      "lastObservedDecision": "2026-10-12 fresh_completed_collection; publish skipped"
+    },
+    "activeAj": {
+      "refresh": "next real visitor after 30 minutes for the exact previously requested query",
+      "retainedFallback": "less than 7 days, stale, original source observation date",
+      "backgroundFullSourceRefresh": false
+    },
+    "note": "The legacy 14-day policy did not schedule AJ. Hourly cache compaction does not refresh supplier inventory. No new source-wide scan, source identity or fabricated weekly freshness was introduced."
+  },
+  "unchanged": {
+    "pricingRevision": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "protectedGenerationManifest": "bdc53a25146a9a181c84c3b7fde2d3576ede0147b9e4cc70a4ad0788e1e022b7"
+  },
+  "limits": [
+    "Local SQL fixtures do not establish external AJ compatibility or live acceptance.",
+    "Literal editorial IN covers canonical source IDs; entity/NFKC wire spellings are not proven by that predicate alone.",
+    "Eight reads can still require an honest continuation across a long rejected prefix.",
+    "No published, accepted or fully verified live result is claimed in this preparation record."
+  ],
+  "controllerPreparation": {
+    "kind": "japan-october-restoration-controller-freeze-v1",
+    "baseController": "8d4fc792b1e00d99f4dab0f7a58528dc86e29cbb",
+    "branch": "fix/japan-october-restoration-controller-20261129",
+    "localOnly": true,
+    "controllerCommitCreated": false,
+    "runtimeSha": "3a43d3dae144c51f9dd14c0ec31f0e9be7222dd0",
+    "runtimeTree": "f9e9e45cf7d87bf5d982dfbc13df2ac897e6dfc6",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "runtimeDiffSha256": "68374bd333cb0fdd8f828d8d0cc1ee5b8780f8d1f13f4dfa70afeabdb2511bda",
+    "runtimeFiles": 58,
+    "pricingToServingDiffSha256": "055a2325ddb8ab5da4f3fb5f6af1eb5d441ac2f382fe3094b54b4e80ccdebf09",
+    "pricingToServingFiles": 157,
+    "requiredNativeFiles": 89,
+    "missingNativeFiles": [],
+    "gates": {
+      "isExactJapanStabilityScope": true,
+      "japanObservedTimingRequired": true,
+      "japanPowerOrderRequired": true,
+      "japanSourceNamesRequired": true,
+      "japanBrandDirectoryRequired": true,
+      "japanPriceSortRequired": true,
+      "japanLiteralFamilyRequired": true,
+      "japanSourceCountRequired": true,
+      "japanA4Power160ContinuationRequired": true,
+      "japanSourcePriceOrderRequired": true,
+      "japanSourceSelectionRequired": true
+    },
+    "planOnlyChangedFields": [
+      "runtimeSha",
+      "runtimeTree",
+      "runtimeDiffSha256",
+      "runtimeFiles",
+      "pricingToServingDiffSha256",
+      "pricingToServingFiles"
+    ],
+    "files": [
+      {
+        "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+        "bytes": 11592,
+        "sha256": "8ebec1986eba17bca02d139ded1067d0b4b3f4def2d5a50ebf7e4cbfd2b785c7",
+        "blob": "d9b02177a0a05d2f811415d098e987876c5ec344"
+      },
+      {
+        "path": "scripts/catalog-next/check-photo-runtime-tests.mjs",
+        "bytes": 14475,
+        "sha256": "09d3e2196fb450fc597a6a1c36c1de6fc821e4307acf044943eb3dfe6577eff0",
+        "blob": "e35269107c5c9e3fb2b0262edc2a1afb19612ddf"
+      },
+      {
+        "path": "scripts/catalog-next/inspect-japan-cleanup51-host.py",
+        "bytes": 17167,
+        "sha256": "315484951002807b0c9dc833614b609aed106f077c47dea00e102973b4221f3d",
+        "blob": "c5b45e681191ba153db5332d60d8fb383a43221f"
+      },
+      {
+        "path": "scripts/catalog-next/inspect-japan-cleanup51.mjs",
+        "bytes": 20623,
+        "sha256": "b66bc77073a34e86e620949ff9dc3d99f24e76406b7841b2d8dd3f17ac07581a",
+        "blob": "6ecb86c88c30ca9709eaed365bc5474e11bbd30c"
+      },
+      {
+        "path": "scripts/catalog-next/japan-stability-code-scope.mjs",
+        "bytes": 44915,
+        "sha256": "734f8a369a4732bcd8282b1dd523a49d411b42c2de428ec688f1277781ed23fa",
+        "blob": "09976d43fdd6bf17ba77f2e977b7e22fac435651"
+      },
+      {
+        "path": "scripts/catalog-next/release-host.py",
+        "bytes": 290597,
+        "sha256": "f3a5371efe2bd6b99105f0fa67b8aa9496ff533752bed4428b5c3c970eeb61b7",
+        "blob": "888bffc43a9865317042357668dd0973e0808e72"
+      },
+      {
+        "path": "tests/catalog-next-check-photo-runtime-tests.test.mjs",
+        "bytes": 34941,
+        "sha256": "724982c958fdeb38a51876a716ceab3ae4a650632a2018ad17a24ad58d21e880",
+        "blob": "2ed77c95b8779a1d5aff33f2d0857b815c4eec4a"
+      },
+      {
+        "path": "tests/catalog-next-cleanup51-host.test.mjs",
+        "bytes": 13315,
+        "sha256": "030c859c0cfc9577510a73a22bc8df1d8de9759a754ac2384cc7ad8447e844eb",
+        "blob": "15d0a5b69e06574b4ebb20510ac7de627b689d15"
+      },
+      {
+        "path": "tests/catalog-next-japan-pagination-scope.test.mjs",
+        "bytes": 10356,
+        "sha256": "0f699b393ae769bae0afb6f3f7a6296e3de05ff85d555be05ca33c263b4c4b9d",
+        "blob": "99acce8b0f7dfbe3d6a07f2f9da390be05b718bf"
+      },
+      {
+        "path": "tests/catalog-next-japan-source-price-order.test.mjs",
+        "bytes": 29533,
+        "sha256": "444f2332f83e99bdcc5b80e02dd6268d20853fea26a3e08530cd1796de94f074",
+        "blob": "3b71e47f8ca5da0c73661ab75e4ab09bf888debb"
+      },
+      {
+        "path": "tests/catalog-next-japan-source-selection.test.mjs",
+        "bytes": 39316,
+        "sha256": "d5be6515ec5ee5153a4685067b8a2b05b0b2f0aac371185a200c3df78f9b1e62",
+        "blob": "04d955e5b2da2997b14c6e41841075966edcb666"
+      }
+    ],
+    "diff": {
+      "path": "controller-final.diff",
+      "flags": [
+        "--binary",
+        "--full-index",
+        "--no-ext-diff",
+        "--no-renames"
+      ],
+      "bytes": 32353,
+      "sha256": "7d4fbf92fc6db2b68be78ebabee8d30a4f03445c23b81cc40cc90ca78bf1b52a"
+    },
+    "verification": {
+      "routine": "verifyChinaPhotoCodeRuntime",
+      "runtimeRoot": "/workspace/scratch/75d08d19479f/AvtoCena-runtime-october-verification",
+      "sparseGitOnlyCheckout": true,
+      "runtimeNativeTestsExecutedHere": false,
+      "protectedPricingPathsUnchanged": true,
+      "typeOnlyChecks": [
+        {
+          "file": "apps/web/lib/catalog/offer-page-data.ts",
+          "emittedJavaScriptSha256": "7f8de1db3eae1862ad10a23a334a714fd2b6eb842abbabed98f687147e333a0f",
+          "compilerVersion": "5.9.3"
+        }
+      ],
+      "sourceProof": "final-runtime-scope-proof.json",
+      "selectorProof": "final-selector-proof.json",
+      "diffCheck": "PASS",
+      "sourceProofSha256": "4dd794a0ec46dd8a49acbdac08b5d7387cb4a4b0e73546c366e6e2092395f4a9",
+      "selectorProofSha256": "cf28f2abbeb6645b869aa98acc6d20b161faa7087efe34b2bfc25feff7bee46f"
+    },
+    "tests": [
+      {
+        "path": "controller-literal58-targeted.log",
+        "exitCode": 0,
+        "pass": 11,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "bytes": 1371,
+        "sha256": "aa2524e69a9457bbd28ba0cead5a74ed78bb7d5352d07f57a89eeab8cd9f2e1c"
+      },
+      {
+        "path": "controller-pin-guards-complete.log",
+        "exitCode": 0,
+        "pass": 26,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "bytes": 2714,
+        "sha256": "04ecba0cb76877eae652878cff738e115f74ad52a389c4a75a6ae4d66163c365"
+      },
+      {
+        "path": "controller-final-plan-targeted.log",
+        "exitCode": 0,
+        "pass": 6,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "bytes": 746,
+        "sha256": "9bcc92df88dda9140e0e842b963618e791eaa32eb490efd4729f5cd71dbdf24d"
+      }
+    ],
+    "pinOnlyRefresh": {
+      "host": "f3a5371efe2bd6b99105f0fa67b8aa9496ff533752bed4428b5c3c970eeb61b7",
+      "probe": "315484951002807b0c9dc833614b609aed106f077c47dea00e102973b4221f3d",
+      "reverseHashLiteralsMatches8d": true,
+      "historicalTargetWitnessPolicyLimitsUnchanged": true
+    },
+    "priorChecks": "controller-profile-prepared-proof.json records superseded57 checks and interrupted sparse-fixture attempt; neither presented as final suite proof",
+    "fullCI": "not run here; exact pushed controller must pass verify-china-photo-code.yml",
+    "remoteMutations": 0,
+    "supplierRequests": 0,
+    "hostCalls": 0,
+    "siteCalls": 0
+  }
+}
