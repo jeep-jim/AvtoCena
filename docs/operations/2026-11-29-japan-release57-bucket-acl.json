@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "kind": "avtocena-japan-release57-bucket-acl-failure-public-evidence-v1",
+  "recordedAt": "2026-11-29T04:28:08.983492Z",
+  "repository": "jeep-jim/AvtoCena",
+  "result": "failed_state_storage_validation",
+  "taskClosed": false,
+  "bindings": {
+    "approvedControllerSha": "c31a0e44c7be21523ce109d3e89d0d51f7db3628",
+    "markerSha": "165248819f65d3cbcf7721a042667e996f2554ce",
+    "markerTree": "564220ed843bf6ec4fcfed5759163fb828cd87ca",
+    "markerParents": [
+      "c31a0e44c7be21523ce109d3e89d0d51f7db3628"
+    ],
+    "markerChangedPaths": [
+      ".github/market-runs/catalog-next-china-photo-release.json"
+    ],
+    "runtimeSha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "runtimeTree": "1174d73692d067a5ab2e552e2cc509120730e4b1"
+  },
+  "approvedCI105": {
+    "runId": 46223404285,
+    "jobId": 141222938164,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46223404285",
+    "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46223404285/job/141222938164",
+    "headSha": "c31a0e44c7be21523ce109d3e89d0d51f7db3628",
+    "conclusion": "success",
+    "updatedAt": "2026-11-29T04:13:17Z",
+    "requiredStepsPassed": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "controllerTests": {
+      "tests": 2098,
+      "pass": 2098,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "nativeTests": {
+      "tests": 888,
+      "pass": 888,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "testFiles": 87,
+      "criticalReadRegressionIncluded": true,
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true,
+      "exitCode": 0
+    },
+    "typeChecks": {
+      "web": "success",
+      "engine": "success",
+      "step": 14
+    },
+    "logDigest": {
+      "sha256": "d4bdfd7280edaa3ac351cc64c7705f3af58dea0ea4d28fc97ba7d21bfa266026",
+      "bytes": 613341,
+      "representation": "SHA256 of the complete decoded GitHub job-log text encoded as UTF-8, including BOM."
+    }
+  },
+  "release57": {
+    "runId": 46223988148,
+    "runNumber": 57,
+    "runAttempt": 1,
+    "jobId": 141224786097,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46223988148",
+    "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46223988148/job/141224786097",
+    "headSha": "165248819f65d3cbcf7721a042667e996f2554ce",
+    "createdAt": "2026-11-29T04:15:25Z",
+    "updatedAt": "2026-11-29T04:24:04Z",
+    "conclusion": "failure",
+    "preparationStepsPassed": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "failedStep": 21,
+    "preservationStepsPassed": [
+      22,
+      23
+    ],
+    "controllerTests": {
+      "tests": 2098,
+      "pass": 2098,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "nativeTestsReference": "CI105 above; no second native-test total is claimed from this release log.",
+    "logDigest": {
+      "sha256": "9e957b314b41120629914901700d37ab493045700bcefb1b9a9590f523a8b3e7",
+      "bytes": 544162,
+      "representation": "SHA256 of full decoded GitHub job-log text encoded as UTF-8, including BOM."
+    }
+  },
+  "terminalLogAt": "2026-11-29T04:23:50.6832731Z",
+  "terminal": {
+    "version": 1,
+    "kind": "china-code-cycle-v1",
+    "market": "china",
+    "completed": false,
+    "published": false,
+    "status": "failed",
+    "errorCode": "china_state_storage_transport",
+    "stateStorageFailure": {
+      "version": 1,
+      "kind": "china-state-storage-failure-v1",
+      "method": "GET",
+      "target": "bucket",
+      "part": "acl",
+      "phase": "headers",
+      "attempts": 2,
+      "cause": "TIME_LIMIT"
+    }
+  },
+  "terminalFieldsNotReported": [
+    "runtimeSha",
+    "finishedAt",
+    "recovered",
+    "retentionPreserved",
+    "leaseReleased",
+    "appImageCleanup"
+  ],
+  "buildProof": {
+    "imageReadyLogAt": "2026-11-29T04:23:02.8026494Z",
+    "imageId": "sha256:c67858700d099a8dc47129c35e4fdfd95d295ee60a65ed65522bc329b7010334",
+    "runtimeSha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "runtimeTree": "1174d73692d067a5ab2e552e2cc509120730e4b1",
+    "retainedRuntimeBinding": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "hostContacted": false,
+    "activationAuthorized": false,
+    "protectedPathsUnchanged": true,
+    "privateDataIncluded": false,
+    "scope": "Image preparation receipt; not a postfailure host or generation-state reading."
+  },
+  "liveAcceptanceEvidence": {
+    "codeStageLogCount": 0,
+    "codeActivateAndVerifyLogCount": 0,
+    "codeJapanBrowserLogCount": 0,
+    "japanBrowserReportPresent": false,
+    "sameResponseSupplierReceipt": null,
+    "result": "No live Japan power/UI/count/A4/model/price/pagination/detail/calculation result is established by this run."
+  },
+  "savedMetadata": {
+    "attribution": "saved_outer_request_metadata_only",
+    "captureBindingPresent": false,
+    "records": [
+      {
+        "slot": "stats-list-3",
+        "startedAt": "2026-11-29T00:32:10.049Z",
+        "finishedAt": "2026-11-29T00:32:30.050Z",
+        "kind": "list",
+        "outcome": "request_timeout",
+        "httpStatus": null,
+        "providerCode": null,
+        "sqlSha256": "aee6a316fe78f521f28c7ad9d23f72d95303ba0aa5363c20132532dc1e64c3d4",
+        "sqlBytes": 3557,
+        "attributedToRuntime877": false
+      },
+      {
+        "slot": "stats-list-1",
+        "startedAt": "2026-11-29T04:20:22.334Z",
+        "finishedAt": "2026-11-29T04:20:42.335Z",
+        "kind": "list",
+        "outcome": "request_timeout",
+        "httpStatus": null,
+        "providerCode": null,
+        "sqlSha256": "24004900a7ca6d0375ddea123cadac50f1a70cb0eca857fbe61fa211de32b3a2",
+        "sqlBytes": 3587,
+        "attributedToRuntime877": false
+      },
+      {
+        "slot": "stats-count",
+        "startedAt": "2026-11-29T04:20:42.645Z",
+        "finishedAt": "2026-11-29T04:20:42.864Z",
+        "kind": "count",
+        "outcome": "visitor_restricted",
+        "httpStatus": 200,
+        "providerCode": "bot",
+        "sqlSha256": "8ca1cae079cd330a3e72055a95e3e57bf4f7cb1a9eaf74e03e75ceb32fe22658",
+        "sqlBytes": 3548,
+        "attributedToRuntime877": false
+      },
+      {
+        "slot": "stats-latest",
+        "startedAt": "2026-11-29T04:20:42.645Z",
+        "finishedAt": "2026-11-29T04:20:42.864Z",
+        "kind": "count",
+        "outcome": "visitor_restricted",
+        "httpStatus": 200,
+        "providerCode": "bot",
+        "sqlSha256": "8ca1cae079cd330a3e72055a95e3e57bf4f7cb1a9eaf74e03e75ceb32fe22658",
+        "sqlBytes": 3548,
+        "attributedToRuntime877": false
+      }
+    ],
+    "diagnosticCollector": {
+      "supplierRequests": 0,
+      "writes": 0,
+      "historyReads": 0
+    },
+    "boundary": "All saved records precede image_ready. There is no capture binding and no same-response release57 browser receipt. The earlier LIST timeout and COUNT/latest bot records cannot be assigned to runtime877 or used as the cause of this bucket ACL failure."
+  },
+  "postFailureHealthObservation": {
+    "source": "Independent root CUA reload of the public health page, relayed to this audit agent; visible JSON only.",
+    "observedBetweenUtc": {
+      "from": "2026-11-29T04:25:44Z",
+      "to": "2026-11-29T04:26:27Z"
+    },
+    "httpStatus": null,
+    "httpStatusAvailable": false,
+    "visibleJsonFields": {
+      "ok": true,
+      "service": "avtocena-web",
+      "catalogProjectionParts": "scoped-v1",
+      "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "boundary": "This observes the retained runtime after failure; it does not prove that a rollback occurred."
+  },
+  "artifact": {
+    "id": 15295466184,
+    "name": "china-photo-code-release-result",
+    "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/15295466184",
+    "bytes": 42583,
+    "sha256": "30ffae7a0ce46ef08c017bc269957bdeb742dd55ae6b14318e4dc4dec1f6a2f0",
+    "rawZipDigestVerified": true,
+    "terminalReportEqualsLog": true,
+    "reports": [
+      {
+        "artifactMember": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+        "bytes": 416,
+        "sha256": "0ceaeaaea1bb625d2bf44193891bfd0908987d488783391049e44c9410c62c8b"
+      },
+      {
+        "artifactMember": "AvtoCena/AvtoCena/catalog-next-japan-source-failure-report.json",
+        "bytes": 1448,
+        "sha256": "dae0fe6eacd368e6def1df998dc3d0ab246f30f1e99f3f7ca7665d31ce3fd9a1"
+      },
+      {
+        "artifactMember": "_temp/china-release-build/image-receipt.json",
+        "bytes": 12652,
+        "sha256": "e865210830050a4b6d030c5950ad8d586983b27fc68ea8eb0ac92b64f0e24307"
+      },
+      {
+        "artifactMember": "_temp/china-release-build/image-storage-proof.json",
+        "bytes": 1064,
+        "sha256": "a5b0f02fb6a7728b1a03ab1c44a3012dfb5a04ab242bc07c9bdd1920516d14eb"
+      }
+    ]
+  },
+  "limits": [
+    "The proven failure is china_state_storage_transport: GET bucket ACL, response-header phase, attempts2, TIME_LIMIT. This is not evidence of an ACL-content/owner rejection, supplier HTTP500, or the root cause of the storage delay.",
+    "Terminal status is failed, not rolled_back. Missing retention, recovery, lease and cleanup fields are not inferred as true or false; no rollback claim is made.",
+    "Offline browser fixtures and green CI do not establish live acceptance. No candidate877 live result is supplied by this artifact.",
+    "The audit made no rerun, Git mutation, release marker, host, site or supplier request. Root health observation is separately attributed above. The Japan task remains open."
+  ]
+}

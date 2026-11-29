@@ -1,0 +1,418 @@
+{
+  "version": 1,
+  "kind": "japan-power56-exact-sql-reconstruction-public-evidence-v1",
+  "status": "exact-query-bytes-reconstructed-supplier-cause-unestablished",
+  "taskClosed": false,
+  "workflow": {
+    "repository": "jeep-jim/AvtoCena",
+    "repositoryId": 1289722938,
+    "name": "Reconstruct exact Japan power56 query - read only",
+    "path": ".github/workflows/japan-power56-reconstruction-readonly.yml",
+    "runId": 46224687927,
+    "runNumber": 1,
+    "runAttempt": 1,
+    "event": "push",
+    "branch": "main",
+    "status": "completed",
+    "conclusion": "success",
+    "createdAt": "2026-11-29T04:24:54Z",
+    "updatedAt": "2026-11-29T04:25:55Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46224687927",
+    "job": {
+      "id": 141226978160,
+      "name": "reconstruct",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-11-29T04:24:59Z",
+      "completedAt": "2026-11-29T04:25:54Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46224687927/job/141226978160"
+    },
+    "marker": {
+      "sha": "26f8325774bd6b9776caa0200927dd8dfbdc77f2",
+      "tree": "41322599b3e95aa4b6b5528d6cb769c306077b6f",
+      "url": "https://github.com/jeep-jim/AvtoCena/commit/26f8325774bd6b9776caa0200927dd8dfbdc77f2",
+      "path": ".github/market-runs/japan-power56-reconstruction-readonly.json",
+      "fileUrl": "https://github.com/jeep-jim/AvtoCena/blob/26f8325774bd6b9776caa0200927dd8dfbdc77f2/.github/market-runs/japan-power56-reconstruction-readonly.json"
+    },
+    "approvedController": {
+      "sha": "73cdc1f1849724e4e636815e4122a253464a57ce",
+      "tree": "1c97542211876fe5129c1fa59cf6b4e5dcfcf0d8",
+      "url": "https://github.com/jeep-jim/AvtoCena/commit/73cdc1f1849724e4e636815e4122a253464a57ce",
+      "workflowUrl": "https://github.com/jeep-jim/AvtoCena/blob/73cdc1f1849724e4e636815e4122a253464a57ce/.github/workflows/japan-power56-reconstruction-readonly.yml",
+      "moduleUrl": "https://github.com/jeep-jim/AvtoCena/blob/73cdc1f1849724e4e636815e4122a253464a57ce/scripts/catalog-next/reconstruct-japan-power56.mjs"
+    },
+    "invocationVerifiedBeforeDependenciesAndAgainBeforeRead": true
+  },
+  "compiler": {
+    "runtimeSha": "69c8c5769575c29099de7e38dbee3339fc829290",
+    "runtimeTree": "5779e673d245c715d7b3418fdaa3952f08b778c5",
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/69c8c5769575c29099de7e38dbee3339fc829290",
+    "sourceVerified": true,
+    "queryYearRange": {
+      "from": 2008,
+      "to": 2027,
+      "attribution": "fixed_2026_defaults_not_original_url_attestation"
+    },
+    "newRuntime877Exercised": false,
+    "newRuntime877Accepted": false
+  },
+  "offlineVerification": {
+    "counts": {
+      "tests": 37,
+      "pass": 37,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "completedBeforeCredentialReadStep": true,
+    "step": {
+      "number": 7,
+      "name": "Verify bounded reconstruction and redaction offline",
+      "conclusion": "success",
+      "started_at": "2026-11-29T04:25:44Z",
+      "completed_at": "2026-11-29T04:25:45Z"
+    },
+    "credentialReadStep": {
+      "number": 8,
+      "name": "Reconstruct one exact query from three fixed owned objects",
+      "conclusion": "success",
+      "started_at": "2026-11-29T04:25:45Z",
+      "completed_at": "2026-11-29T04:25:52Z"
+    },
+    "jobLog": {
+      "file": "job-141226978160.log",
+      "bytes": 38535,
+      "sha256": "f0250b82bd60e47e5d69ec737a059b33628445b28a4f03d3d704121e79d38e11"
+    },
+    "logUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/jobs/141226978160/logs",
+    "boundary": "These 37 tests passed in the fixed read-only workflow before its three-object read; they are not supplier SQL execution or live catalog acceptance."
+  },
+  "artifact": {
+    "id": 15295068656,
+    "name": "japan-power56-reconstruction-readonly",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46224687927/artifacts/15295068656",
+    "metadataUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/15295068656",
+    "createdAt": "2026-11-29T04:25:52Z",
+    "expiresAt": "2026-12-13T04:25:52Z",
+    "githubDigest": "sha256:20a171ae9baec885c66a0a3eda5b1e707e2f03c432a3c3b2067bc2ef83ad2bc3",
+    "archive": {
+      "file": "japan-power56-reconstruction-readonly.zip",
+      "bytes": 1765,
+      "sha256": "20a171ae9baec885c66a0a3eda5b1e707e2f03c432a3c3b2067bc2ef83ad2bc3"
+    },
+    "archiveDigestMatchedGithub": true,
+    "rawSanitizedReportFile": {
+      "file": "japan-power56-reconstruction-readonly-report.json",
+      "bytes": 5789,
+      "sha256": "6893c2531242d3448d2c44af6f847d2f27bf6f4e14d494eb26fe2cdbbf6b98e1"
+    },
+    "hashBoundary": "The report hash binds the original 5789 UTF-8 bytes in the downloaded artifact, including its newline. The complete parsed report below is included without omitted fields; reserializing that JSON object need not produce the same file bytes."
+  },
+  "boundedRead": {
+    "fixedOwnedObjects": [
+      "binding",
+      "index",
+      "editorial"
+    ],
+    "objectGets": 3,
+    "acceptedResponseBytes": 122311477,
+    "decodedBytes": 122311477,
+    "supplierRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0,
+    "bucketListings": 0,
+    "historyReads": 0,
+    "alternateKeysOrReadRetries": 0,
+    "historicalInputSnapshotVerified": false,
+    "originalRequestInputsAttested": false
+  },
+  "findings": [
+    {
+      "finding": "Exact failed-query byte binding",
+      "evidence": {
+        "sqlSha256": "370583a38a159da91cca2bf1e2838e39e61a255483f960b60f144ec51e1f7265",
+        "sqlBytes": 2850,
+        "completed": true,
+        "status": "matched"
+      },
+      "interpretation": "The pinned runtime69 compiler with the fixed candidate inputs reproduced the exact query hash and byte count recorded for release56. This does not attest the original historical input snapshot."
+    },
+    {
+      "finding": "Complete sanitized regexp structure",
+      "evidence": [
+        {
+          "column": "id",
+          "decodedUtf8Bytes": 32,
+          "pipeCharacters": 1,
+          "shapeComplete": true,
+          "containsNonAscii": false,
+          "backslashEscapes": 0,
+          "doubledQuotes": 0
+        },
+        {
+          "column": "model_name",
+          "decodedUtf8Bytes": 1282,
+          "pipeCharacters": 26,
+          "shapeComplete": true,
+          "containsNonAscii": false,
+          "backslashEscapes": 0,
+          "doubledQuotes": 0
+        },
+        {
+          "column": "model_name",
+          "decodedUtf8Bytes": 25,
+          "pipeCharacters": 2,
+          "shapeComplete": true,
+          "containsNonAscii": false,
+          "backslashEscapes": 0,
+          "doubledQuotes": 0
+        }
+      ],
+      "interpretation": "All three sanitized shapes are complete. The main model shape begins with an anchor and contains negated-character-class gaps; it contains no dot-star. The compiler mode is not reported and remains unknown."
+    },
+    {
+      "finding": "Bounded lexical projection",
+      "evidence": {
+        "comments": 0,
+        "maximumDepth": 2,
+        "balancedParentheses": true,
+        "tokens": 323,
+        "unknownIdentifiers": 2,
+        "unknownCharacters": 0,
+        "doubleQuotedTokens": 0,
+        "semicolons": 0,
+        "projectionComplete": true,
+        "literalDecoding": "local_quote_pairs_not_server_sql_mode",
+        "serverSyntaxValidated": false,
+        "serverSqlModeKnown": false,
+        "serverRegexpDialectKnown": false
+      },
+      "interpretation": "Balanced parentheses, zero comments and zero unknown characters are properties of the local projection. unknownIdentifiers=2 means two identifier tokens fell outside the sanitizer allowlist and were redacted; it is not an unknown-column diagnosis. The projection does not validate supplier SQL grammar, SQL mode, column types or regexp dialect."
+    },
+    {
+      "finding": "URL setter roundtrip",
+      "evidence": {
+        "sqlUtf8Bytes": 2850,
+        "sqlFormValueBytes": 4022,
+        "sqlFormComponentBytes": 4026,
+        "queryWithSyntheticCredentialsBytes": 4060,
+        "urlWithSyntheticEndpointAndCredentialsBytes": 4092,
+        "urlSetterRoundtrip": {
+          "byteExact": true,
+          "sha256Matches": true
+        },
+        "actualCredentialAndEndpointLengthsUsed": false,
+        "supplierUrlLimitKnown": false
+      },
+      "interpretation": "The actual URL.search setter with synthetic endpoint and credentials preserved the SQL bytes and hash. The synthetic URL length is not the actual supplier request length and does not establish a supplier URL limit."
+    },
+    {
+      "finding": "Raw length comparison",
+      "evidence": {
+        "failedPowerSqlBytes": 2850,
+        "knownSuccessfulPlainSqlBytes": 3556,
+        "plainProofFile": "plain-sql-local-proof.json",
+        "plainProofSha256": "ac933d19844b5c8a2865d43770732a2dea19bb851388c8c1d141041e62ceaf18"
+      },
+      "interpretation": "The reconstructed failing SQL is shorter in raw UTF-8 bytes than the previously verified successful plain SQL. This comparison alone neither establishes nor excludes a supplier transport or encoded-URL length limit."
+    }
+  ],
+  "limits": {
+    "supplierRootCauseEstablished": false,
+    "supplierEngineEstablished": false,
+    "supplierColumnTypesEstablished": false,
+    "supplierConnectionCharsetOrCollationEstablished": false,
+    "supplierSqlGrammarValidated": false,
+    "actualSupplierUrlLengthMeasured": false,
+    "supplierUrlLimitKnown": false,
+    "compilerModeEstablished": false,
+    "historicalInputSnapshotVerified": false,
+    "originalRequestInputsAttested": false,
+    "productionAcceptanceClaimed": false,
+    "runtime877CompatibilityClaimed": false,
+    "meaning": "This is exact-query reconstruction and sanitized structural evidence for release56/runtime69. The empty supplier HTTP500 remains unexplained. It neither exercised nor accepted runtime877 and did not repeat the failed supplier request."
+  },
+  "rawSanitizedReport": {
+    "version": 1,
+    "kind": "japan-power56-reconstruction-v1",
+    "runtimeSha": "69c8c5769575c29099de7e38dbee3339fc829290",
+    "runtimeTree": "5779e673d245c715d7b3418fdaa3952f08b778c5",
+    "expectedSqlSha256": "370583a38a159da91cca2bf1e2838e39e61a255483f960b60f144ec51e1f7265",
+    "expectedSqlBytes": 2850,
+    "completed": true,
+    "status": "matched",
+    "attribution": "exact_sql_bytes_only",
+    "historicalInputSnapshotVerified": false,
+    "supplierRootCauseEstablished": false,
+    "originalRequestInputsAttested": false,
+    "queryYearRange": {
+      "from": 2008,
+      "to": 2027,
+      "attribution": "fixed_2026_defaults_not_original_url_attestation"
+    },
+    "sourceVerified": true,
+    "objectGets": 3,
+    "acceptedResponseBytes": 122311477,
+    "decodedBytes": 122311477,
+    "supplierRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0,
+    "bucketListings": 0,
+    "historyReads": 0,
+    "sqlSha256": "370583a38a159da91cca2bf1e2838e39e61a255483f960b60f144ec51e1f7265",
+    "sqlBytes": 2850,
+    "structure": {
+      "template": "select * from stats where year >= <number> and year <= <number> and <identifier> != <number> and status = <string> and finish > <number> and marka_name != <string> and model_name != <string> and not ( marka_name in ( <string> ) and model_name in ( <string> , <string> , <string> ) ) and not ( marka_name in ( <string> ) and model_name in ( <string> , <string> , <string> , <string> , <string> ) ) and not ( marka_name in ( <string> ) and model_name in ( <string> , <string> , <string> , <string> , <string> ) ) and not ( marka_name in ( <string> , <string> , <string> ) and model_name in ( <string> , <string> , <string> , <string> , <string> , <string> , <string> ) ) and not ( marka_name in ( <string> , <string> , <string> ) and model_name in ( <string> , <string> ) ) and marka_name not in ( <string> , <string> , <string> , <string> , <string> , <string> , <string> , <string> , <string> , <string> , <string> , <string> , <string> , <string> , <string> , <string> ) and marka_name not in ( <string> , <string> , <string> , <string> , <string> , <string> , <string> , <string> , <string> , <string> ) and not ( marka_name in ( <string> ) and ( model_name = <string> or model_name like <string> or model_name like <string> or model_name like <string> ) ) and not ( marka_name in ( <string> ) and ( model_name = <string> or model_name like <string> or model_name like <string> or model_name like <string> ) ) and ( ( pw >= <number> and pw <= <number> and pw != <string> and pw != <string> and pw not like <string> ) or id regexp <regexp> or ( model_name regexp <regexp> and year >= <number> and year <= <number> ) or model_name regexp <regexp> ) order by <identifier> desc , id asc limit <number> , <number>",
+      "lexical": {
+        "comments": 0,
+        "maximumDepth": 2,
+        "balancedParentheses": true,
+        "tokens": 323,
+        "unknownIdentifiers": 2,
+        "unknownCharacters": 0,
+        "doubleQuotedTokens": 0,
+        "semicolons": 0,
+        "projectionComplete": true,
+        "literalDecoding": "local_quote_pairs_not_server_sql_mode",
+        "serverSyntaxValidated": false,
+        "serverSqlModeKnown": false,
+        "serverRegexpDialectKnown": false
+      },
+      "keywords": {
+        "select": 1,
+        "from": 1,
+        "where": 1,
+        "and": 29,
+        "not": 10,
+        "in": 14,
+        "or": 9,
+        "like": 7,
+        "regexp": 3,
+        "order": 1,
+        "by": 1,
+        "desc": 1,
+        "asc": 1,
+        "limit": 1
+      },
+      "columns": {
+        "stats": 1,
+        "year": 4,
+        "status": 1,
+        "finish": 1,
+        "marka_name": 10,
+        "model_name": 16,
+        "pw": 5,
+        "id": 2
+      },
+      "functions": {},
+      "operators": {
+        "*": 1,
+        ">=": 3,
+        "<=": 3,
+        "!=": 5,
+        "=": 3,
+        ">": 1
+      },
+      "regexps": [
+        {
+          "column": "id",
+          "backslashEscapes": 0,
+          "doubledQuotes": 0,
+          "decodedUtf8Bytes": 32,
+          "pipeCharacters": 1,
+          "containsNonAscii": false,
+          "policy": "metacharacters_only",
+          "shape": "^(<text>)$|[^<text>-<text>-<text>-<text>-]",
+          "shapeUtf8Bytes": 42,
+          "shapeComplete": true
+        },
+        {
+          "column": "model_name",
+          "backslashEscapes": 0,
+          "doubledQuotes": 0,
+          "decodedUtf8Bytes": 1282,
+          "pipeCharacters": 26,
+          "containsNonAscii": false,
+          "policy": "metacharacters_only",
+          "shape": "^(([^<text>]*<text>[^<text>]*[<text>]|[^<text>]*[<text>]|[^<text>]*<text>[^<text>]*<text>|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]|[^<text>]*[<text>][^<text>]*[<text>]))|[^ -<text>]|<text>",
+          "shapeUtf8Bytes": 924,
+          "shapeComplete": true
+        },
+        {
+          "column": "model_name",
+          "backslashEscapes": 0,
+          "doubledQuotes": 0,
+          "decodedUtf8Bytes": 25,
+          "pipeCharacters": 2,
+          "containsNonAscii": false,
+          "policy": "metacharacters_only",
+          "shape": "[<text>][<text>][<text>][<text>]|[^ -<text>]|<text>",
+          "shapeUtf8Bytes": 51,
+          "shapeComplete": true
+        }
+      ],
+      "literals": {
+        "strings": 76,
+        "numbers": 10
+      },
+      "comparisonLiteralCounts": {
+        "models": {
+          "comparisonPredicates": 9,
+          "inPredicates": 5,
+          "regexpPredicates": 2,
+          "literalOccurrences": 31,
+          "distinctLiteralSpellings": 31
+        },
+        "makes": {
+          "comparisonPredicates": 1,
+          "inPredicates": 9,
+          "regexpPredicates": 0,
+          "literalOccurrences": 38,
+          "distinctLiteralSpellings": 37
+        },
+        "years": {
+          "comparisonPredicates": 4,
+          "inPredicates": 0,
+          "regexpPredicates": 0,
+          "literalOccurrences": 4,
+          "distinctLiteralSpellings": 3
+        },
+        "ids": {
+          "comparisonPredicates": 0,
+          "inPredicates": 0,
+          "regexpPredicates": 1,
+          "literalOccurrences": 0,
+          "distinctLiteralSpellings": 0
+        }
+      },
+      "encoding": {
+        "sqlUtf8Bytes": 2850,
+        "sqlFormValueBytes": 4022,
+        "sqlFormComponentBytes": 4026,
+        "queryWithSyntheticCredentialsBytes": 4060,
+        "urlWithSyntheticEndpointAndCredentialsBytes": 4092,
+        "urlSetterRoundtrip": {
+          "byteExact": true,
+          "sha256Matches": true
+        },
+        "actualCredentialAndEndpointLengthsUsed": false,
+        "supplierUrlLimitKnown": false
+      }
+    }
+  },
+  "independentLocalVerification": {
+    "proof": {
+      "file": "independent-artifact-proof.json",
+      "bytes": 3366,
+      "sha256": "7ea05133ccac913bbe246601887d6ae58f986db4a76e23f8a0ea2464803ee9e6"
+    },
+    "networkDuringPublicEvidencePreparation": 0,
+    "newSupplierRequests": 0,
+    "newHostRequests": 0,
+    "newStorageRequests": 0,
+    "workflowReruns": 0,
+    "additionalTestSuites": 0,
+    "repositoryEdits": 0
+  }
+}
