@@ -365,3 +365,53 @@ test('HTTP receipt successor retains the native pipeline, source and SSR checks:
   }
   assert.equal(calls, missing ? 0 : 1);
 });
+
+const storageRetryMandatory = {
+  missing_retry: 'tests/ajes-storage-read-retry.test.ts',
+  missing_regcloud: 'tests/regcloud-storage-compatibility.test.ts',
+  missing_fairness: 'tests/storage-read-fairness.test.ts',
+  missing_performance: 'tests/performance-regression.test.ts',
+  missing_receipt: 'tests/ajes-read-receipt.test.ts',
+};
+for (const outcome of ['success', 'failure', ...Object.keys(storageRetryMandatory)])
+test('storage read retry successor requires shared-storage neighbors and prior native checks: ' + outcome, async t => {
+  const f = await fixture(t, 'catalog-japan-completion-v2');
+  const expected = [...new Set([...runtimeChecks.JAPAN_HTTP_FAILURE_TEST_FILES,
+    ...Object.values(storageRetryMandatory), ...aj])].sort();
+  for (const filename of expected) {
+    await fs.mkdir(path.dirname(path.join(f.runtimeRoot, filename)), {recursive: true});
+    try { await fs.writeFile(path.join(f.runtimeRoot, filename), 'export const fixtureValue = 1;\n', {flag: 'wx'}); }
+    catch (error) { if (error.code !== 'EEXIST') throw error; }
+  }
+  f.git(['add', '.']); f.commit(); f.refreshPlan();
+  Object.assign(f.plan, {codeScope: JAPAN_STABILITY_CODE_SCOPE,
+    retainedRuntime: JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME,
+    runtimeFiles: [...JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
+      'apps/web/lib/catalog/ajes-read-receipt.ts', 'apps/web/lib/catalog/ajes-ssr-read-evidence.ts',
+      'tests/ajes-ssr-read-evidence.test.ts', 'apps/web/lib/data.ts',
+      'apps/web/lib/catalog/ajes-runtime.ts', 'tests/ajes-storage-read-retry.test.ts'].sort(),
+    acceptancePolicy: JAPAN_OBSERVED_TIMING_POLICY, countAcceptance: JAPAN_SOURCE_COUNT_POLICY});
+  const missing = storageRetryMandatory[outcome];
+  if (missing) { f.git(['rm', missing]); f.commit(); f.refreshPlan(); }
+  let calls = 0;
+  const operation = () => checkPhotoRuntimeTests({...f, patchPath: path.join(f.directory, 'must-not-open'), runTests: async ({files}) => {
+    calls++;
+    assert.deepEqual(files, expected);
+    assert.deepEqual(files, [...new Set([...runtimeChecks.JAPAN_STORAGE_READ_RETRY_TEST_FILES, ...aj])].sort());
+    assert(runtimeChecks.JAPAN_HTTP_FAILURE_TEST_FILES.every(file => files.includes(file)));
+    for (const name of ['tests/catalog-collection-controls.test.ts', 'tests/ajes-retired-tables.test.ts',
+      'tests/ajes-disabled-response.test.ts', 'tests/ajes-read-receipt.test.ts']) assert(files.includes(name));
+    return outcome === 'failure' ? 1 : 0;
+  }});
+  if (missing) await assert.rejects(operation(), /china_photo_runtime_tests_test_missing/);
+  else if (outcome === 'failure') await assert.rejects(operation(), /china_photo_runtime_tests_failed/);
+  else {
+    const result = await operation();
+    assert.equal(result.passed, true);
+    assert.equal(result.compatibilityPatchApplied, false);
+    assert.equal(result.runtimeRestored, true);
+  }
+  assert.equal(calls, missing ? 0 : 1);
+  assert.equal(f.git(['diff', '--name-only', 'HEAD', '--']), '');
+  assert.equal(await fs.readFile(f.production, 'utf8'), 'original runtime bytes\n');
+});

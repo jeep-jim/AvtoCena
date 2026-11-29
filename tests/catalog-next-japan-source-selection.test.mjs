@@ -226,7 +226,7 @@ test('controller, live producer, host seal and exact-runtime fixture all retain 
   assert.match(read('scripts/catalog-next/daily-release.mjs'), /CATALOG_JAPAN_CROSSOVER_POWER160_REQUIRED: japanSourceSelectionRequired\(servingPlan\)/);
   assert.match(read('scripts/catalog-next/daily-release.mjs'), /if \(japanSourceSelectionRequired\(servingPlan\)\) need\(japanSourceSelectionAcceptancePassed/);
   assert.match(read('scripts/catalog-next/japan-browser-acceptance.mjs'), /if\(requireCrossoverPower160\)await runJapanCrossoverBrowser/);
-  assert.match(read('scripts/catalog-next/release-host.py'), /if runtime_profile in \(JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES\):\n\s+need\(japan_crossover_acceptance_passed/);
+  assert.match(read('scripts/catalog-next/release-host.py'), /if runtime_profile in \(JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES\):\n\s+need\(japan_crossover_acceptance_passed/);
   assert.match(read('tests/browser/japan-price-sort.mjs'), /await runJapanCrossoverBrowser/);
   assert.match(read('tests/browser/japan-price-sort.mjs'), /need\(japanCrossoverAcceptancePassed\(result\),'crossover_proof'\)/);
 });
@@ -346,6 +346,60 @@ for files in v['badFiles']:
  try: m.checked_japan_stability_image_files(files,True,m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)
  except m.ReleaseError: pass
  else: raise AssertionError('non-exact HTTP receipt profile accepted')
+print(json.dumps(sorted(accepted)))`;
+  const child = spawnSync('python3', ['-B', '-c', source, root], {encoding: 'utf8', input: JSON.stringify({files, badFiles})});
+  assert.equal(child.status, 0, child.stderr);
+  assert.deepEqual(JSON.parse(child.stdout), [...files].sort());
+});
+
+test('storage read retry successor admits only its exact 55 paths and preserves every live gate', () => {
+  const files = scope.JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS;
+  assert(Array.isArray(files), 'the scoped storage retry must have its own closed profile');
+  const preceding = scope.JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS;
+  assert.equal(preceding.length, 52);
+  assert.equal(files.length, 55);
+  assert(Object.isFrozen(files));
+  assert(preceding.every(file => files.includes(file)));
+  assert.deepEqual(files.filter(file => !preceding.includes(file)), [
+    'apps/web/lib/catalog/ajes-runtime.ts',
+    'apps/web/lib/data.ts',
+    'tests/ajes-storage-read-retry.test.ts',
+  ]);
+  assert.deepEqual(files, [...new Set(files)].sort());
+  const plan = {codeScope: scope.JAPAN_STABILITY_CODE_SCOPE, runtimeFiles: [...files],
+    retainedRuntime: scope.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME,
+    acceptancePolicy: scope.JAPAN_OBSERVED_TIMING_POLICY, countAcceptance: scope.JAPAN_SOURCE_COUNT_POLICY};
+  assert.equal(scope.isExactJapanStabilityScope(plan), true);
+  for (const name of ['japanObservedTimingRequired', 'japanPowerOrderRequired', 'japanSourceNamesRequired',
+    'japanBrandDirectoryRequired', 'japanPriceSortRequired', 'japanLiteralFamilyRequired', 'japanSourceCountRequired',
+    'japanA4Power160ContinuationRequired', 'japanSourcePriceOrderRequired', 'japanSourceSelectionRequired'])
+    assert.equal(scope[name](plan), true, name);
+  assert.equal(scope.japanExactCountRequired(plan), false);
+  assert.equal(scope.japanSourceBoundedIncrementalRequired(plan), false);
+  assert(files.every(file => scope.japanStabilityCompatibilityPaths(plan).includes(file)));
+  assert.equal(scope.japanSourceSelectionAcceptancePassed(report()), true);
+  for (const failed of rejected()) assert.equal(scope.japanSourceSelectionAcceptancePassed(failed), false);
+  const badFiles = [...files.map(file => files.filter(name => name !== file)),
+    [...files, files[0]], [...files, 'packages/engine/index.ts'],
+    [...files.slice(1), 'apps/web/lib/catalog/china-local-reader.ts']];
+  for (const runtimeFiles of badFiles)
+    assert.equal(scope.isExactJapanStabilityScope({...plan, runtimeFiles}), false);
+  for (const patch of [{retainedRuntime: scope.JAPAN_STABILITY_RETAINED_RUNTIME},
+    {acceptancePolicy: undefined}, {countAcceptance: undefined},
+    {countAcceptance: scope.JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY}])
+    assert.equal(scope.isExactJapanStabilityScope({...plan, ...patch}), false);
+  const source = `import importlib.util,json,sys
+from pathlib import Path
+p=Path(sys.argv[1])/'scripts/catalog-next/release-host.py'
+s=importlib.util.spec_from_file_location('host',p)
+m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
+v=json.load(sys.stdin)
+accepted=m.checked_japan_stability_image_files(v['files'],True,m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)
+assert accepted==m.JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES
+for files in v['badFiles']:
+ try: m.checked_japan_stability_image_files(files,True,m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)
+ except m.ReleaseError: pass
+ else: raise AssertionError('non-exact storage retry profile accepted')
 print(json.dumps(sorted(accepted)))`;
   const child = spawnSync('python3', ['-B', '-c', source, root], {encoding: 'utf8', input: JSON.stringify({files, badFiles})});
   assert.equal(child.status, 0, child.stderr);

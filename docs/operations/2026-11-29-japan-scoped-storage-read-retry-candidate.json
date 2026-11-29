@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "kind": "japan-scoped-storage-read-retry-candidate-v1",
+  "runtimeSha": "0585c54df73c79fb5a4be917271606882fd351f0",
+  "runtimeTree": "dfc2e1299bc74615abe0f9e96464bd8b5bb3dd46",
+  "equivalentLocalSha": "02bf9d46ad6490af03bf99839eeecc721f1ae4bc",
+  "parentSha": "1cdeba76f4a603564650017331491778d27d7c0c",
+  "exactChangedPaths": [
+    "apps/web/lib/catalog/ajes-runtime.ts",
+    "apps/web/lib/data.ts",
+    "tests/ajes-storage-read-retry.test.ts"
+  ],
+  "runtimeScopeCount": 55,
+  "pricingScopeCount": 155,
+  "runtimeDiffSha256": "c1c33874829df325bd22d8f165b507594c3b1901656195e4dec7a547ce624ee0",
+  "pricingToServingDiffSha256": "a2acc8802dd0d128e955483ea52831725af20a1e2c19b91f74eb00807e16ca0e",
+  "reason": {
+    "independentReproducedDefect": "A bounded first storage attempt can consume the full existing deadline and prevent a second attempt.",
+    "release55ExactObject": "unknown",
+    "release55ExactPhaseAndAttempts": "unknown",
+    "release52And54SupplierHttp500Cause": "unknown"
+  },
+  "change": {
+    "scope": "Invocation-local AsyncLocalStorage opt-in around only AJ assertEnabled, password and reserve dependencies.",
+    "transport": "GET only with existing positive finite interactive read budget.",
+    "maxAttempts": 2,
+    "totalReadBudgetIncreased": false,
+    "supplierOrWholeDependencyRetriesAdded": false,
+    "attemptHeadersAndBodyShareDeadline": true,
+    "partialOrLateBodyDiscarded": true,
+    "freshSigningAndAbortControllerPerAttempt": true,
+    "successfulResponseOwnsEtag": true,
+    "controlsCacheSeconds": 5,
+    "pendingControlReadPolicy": "The creator owns transport policy; a waiter shares the result without restarting it.",
+    "unchangedDefaultBranches": [
+      "unscoped GET",
+      "HEAD",
+      "PUT/CAS",
+      "unbounded reads",
+      "query-cache and index reads"
+    ],
+    "tradeoff": "The first opted-in metadata GET can be interrupted earlier to preserve a second attempt; two failures remain a failure."
+  },
+  "validation": {
+    "red": {
+      "cases": 2,
+      "failed": 2,
+      "reason": "object_storage_read_deadline",
+      "baselineRuntimeSha": "1cdeba76f4a603564650017331491778d27d7c0c"
+    },
+    "sameCasesGreen": {
+      "passed": 2
+    },
+    "focused": {
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "neighbors": {
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "files": [
+        "tests/regcloud-storage-compatibility.test.ts",
+        "tests/storage-read-fairness.test.ts",
+        "tests/performance-regression.test.ts",
+        "tests/catalog-collection-controls.test.ts",
+        "tests/ajes-retired-tables.test.ts",
+        "tests/ajes-disabled-response.test.ts",
+        "tests/ajes-read-receipt.test.ts"
+      ]
+    },
+    "typecheck": {
+      "web": true,
+      "engine": true,
+      "exitCode": 0
+    },
+    "independentFrozenReview": "PASS",
+    "testBudgetExample": {
+      "totalMs": 10000,
+      "firstAttemptMs": 4875,
+      "backoffMs": 250,
+      "secondAttemptMaximumMs": 4875,
+      "controlledFixtureOnly": true
+    },
+    "logIntegrity": {
+      "red": {
+        "bytes": 1369,
+        "sha256": "6ccc181504f5f289005c84fe809979b1f6fda91c7fbc23e45a2894e6ad5c9b88"
+      },
+      "green": {
+        "bytes": 338,
+        "sha256": "43d09f0bd0d29ea39048618d017fc3bfbb82621b29b4776307f52ee98ce553b8"
+      },
+      "focused": {
+        "bytes": 1894,
+        "sha256": "5893c716c83079bba6b68b175cacbd136b0ac5108e465458945c72edfefe9a84"
+      },
+      "neighbors": {
+        "bytes": 3871,
+        "sha256": "38ac12dbcc827f54011a2221caa67ec2197b55d782e1f5fc260786b1548e3c6a"
+      },
+      "types": {
+        "bytes": 589,
+        "sha256": "c73e4ebb872da2155f03e93dce17a67f34841b7217647e5cd4eb238698b94290"
+      }
+    },
+    "fullController": {
+      "summary": {
+        "tests": 2078,
+        "suites": 0,
+        "pass": 2078,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 28669.562406
+      },
+      "log": {
+        "name": "japan-storage-full-controller.log",
+        "bytes": 207162,
+        "sha256": "e9e77b823a3a14b3073f0939b4401b49f38cbd6a7e97cddcbb153dd6b1a1db00"
+      }
+    },
+    "fullNative": {
+      "summary": {
+        "tests": 874,
+        "suites": 0,
+        "pass": 874,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 52656.318827
+      },
+      "log": {
+        "name": "japan-storage-native90.log",
+        "bytes": 101455,
+        "sha256": "3b48328f55fd28cf74aa7bf582bc18d55fb86b34763222252ecb179397701e9c"
+      },
+      "runtimeSha": "0585c54df73c79fb5a4be917271606882fd351f0",
+      "runtimeTree": "dfc2e1299bc74615abe0f9e96464bd8b5bb3dd46",
+      "testFiles": 90,
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true,
+      "exitCode": 0
+    },
+    "frozenSpeedBaselines": "PASS; existing pinned baseline bytes unchanged"
+  },
+  "boundary": {
+    "newStandaloneProbes": 0,
+    "liveAcceptanceEstablished": false,
+    "fullNativeAndControllerValidation": "passed",
+    "exactRemoteCi": "pending"
+  },
+  "localControllerScope": {
+    "base": "9066760ee3b47b40661d8a6b7011f142d2113f83",
+    "historicalDeclarationsUnchanged": {
+      "javascriptProfiles": 17,
+      "pythonProfiles": 17,
+      "nativeTestSets": 14
+    },
+    "ownedFiles": [
+      {
+        "path": "scripts/catalog-next/japan-stability-code-scope.mjs",
+        "sha256": "dc4560d6b3d6260eb5f96e99e9d93e09d4e469bbf1165e3974c4546d58332874"
+      },
+      {
+        "path": "scripts/catalog-next/release-host.py",
+        "sha256": "3eddc2349e07de3b37c7970358343a7883c2f8684c6ead6e1253583f1042c3fd"
+      },
+      {
+        "path": "scripts/catalog-next/check-photo-runtime-tests.mjs",
+        "sha256": "b1f5a671fd65764d5072f6081c59add3fbc947bcfcb1b07595b48019ed52ec3a"
+      },
+      {
+        "path": "tests/catalog-next-japan-source-selection.test.mjs",
+        "sha256": "c569ee14fa8db4a42e4c83328b984e0e238021412a5021906062cf3bec6ba4df"
+      },
+      {
+        "path": "tests/catalog-next-japan-source-price-order.test.mjs",
+        "sha256": "176ad42d6cf24b536a83337cd1e32fc6b7d35cb724c466fd38814aee6ca17d3b"
+      },
+      {
+        "path": "tests/catalog-next-check-photo-runtime-tests.test.mjs",
+        "sha256": "877d777ba4e9ec83bb60d5ce6528d94f4861ee15c503aff1222e052932f19c9c"
+      },
+      {
+        "path": "scripts/catalog-next/inspect-japan-cleanup51-host.py",
+        "sha256": "659a868b7dc2342ec3e7a34234374b976249cbdd97850ea2ff16de9a8294a6a5"
+      },
+      {
+        "path": "scripts/catalog-next/inspect-japan-cleanup51.mjs",
+        "sha256": "a548bfd1229f98ae9d28232579e62aa74cd56e357ad54dc044ffd3969f3e9678"
+      },
+      {
+        "path": "tests/catalog-next-cleanup51-host.test.mjs",
+        "sha256": "d821a4e5919f3f0c1cb4e549008e5c57f83817f1811e7ab257b0c8af7fed98d7"
+      }
+    ],
+    "targetedTests": {
+      "red": {
+        "tests": 8,
+        "pass": 0,
+        "fail": 8
+      },
+      "green": {
+        "tests": 162,
+        "pass": 162,
+        "fail": 0,
+        "skip": 0,
+        "cancelled": 0,
+        "todo": 0
+      }
+    },
+    "logs": {
+      "japan-storage-scope-red.log": {
+        "bytes": 13432,
+        "sha256": "e270760b1cd4e7ac8f9bde9f7d33a38dd50a756da95ad4e3032f3a8b41717f7c"
+      },
+      "japan-storage-scope-green.log": {
+        "bytes": 18014,
+        "sha256": "bdd4df3c5637e9bd785b8658c33d02d6bc6cd1fa1f51c383daa572017e5cdfd9"
+      }
+    },
+    "frozenCommit": {
+      "sha": "931ef2b9f279aaa7ffc629bb4e69b8b3427a0197",
+      "tree": "37797e8b9d424a5a763e469436714b18637535a2",
+      "parent": "9066760ee3b47b40661d8a6b7011f142d2113f83",
+      "changedPathCount": 9
+    },
+    "requiredGates": {
+      "japanObservedTimingRequired": true,
+      "japanPowerOrderRequired": true,
+      "japanSourceNamesRequired": true,
+      "japanBrandDirectoryRequired": true,
+      "japanPriceSortRequired": true,
+      "japanLiteralFamilyRequired": true,
+      "japanSourceCountRequired": true,
+      "japanA4Power160ContinuationRequired": true,
+      "japanSourcePriceOrderRequired": true,
+      "japanSourceSelectionRequired": true
+    },
+    "fixedNative": 87,
+    "retainedPreviousNative": true,
+    "addedNative": [
+      "tests/ajes-storage-read-retry.test.ts",
+      "tests/performance-regression.test.ts",
+      "tests/regcloud-storage-compatibility.test.ts",
+      "tests/storage-read-fairness.test.ts"
+    ]
+  },
+  "recordedAt": "2026-11-29T03:01:55.932691+00:00"
+}
