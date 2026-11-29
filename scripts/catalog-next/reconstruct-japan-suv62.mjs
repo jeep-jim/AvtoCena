@@ -276,6 +276,69 @@ function suv62Trace(offer,index){
    &&suv62Chassis(identity.chassisCode)===suv62Chassis(fact.constraints.chassisCode))};
 }
 
+// Anonymous model/year groups. Every annual fact stays in the denominator,
+// including mechanically incompatible, undocumented and missing-body variants.
+function suv62AnnualBodyDiagnostics(offers,index){
+ const fields=suv62Fields.filter(field=>field!=='other');
+ const pairStates=()=>({bothMissing:0,sourceMissing:0,donorMissing:0,equal:0,conflict:0});
+ const constraintPairs=()=>Object.fromEntries(fields.map(field=>[field,pairStates()]));
+ const deltas=()=>({zero:0,upTo25:0,above25UpTo50:0,above50:0,bothMissing:0,sourceMissing:0,donorMissing:0,invalid:0});
+ const constraints={allAnnualFacts:constraintPairs(),suvFacts:constraintPairs()};
+ const groups=new Map();
+ for(const offer of offers){
+  const key=suv62ModelKey(offer.make,offer.model),id=JSON.stringify([key,offer.year]);
+  if(!groups.has(id))groups.set(id,{offers:[],facts:(index.models[key]||[]).filter(fact=>fact.year===offer.year)});
+  groups.get(id).offers.push(offer);
+ }
+ const cohorts=[];
+ for(const group of groups.values()){
+  const bodyTypes=Object.fromEntries(suv62Bodies.map(body=>[body,0]));
+  const bodySourceKinds={manufacturer:0,official_registry:0,manual:0,owner_reference:0,missing:0,other:0};
+  let missingBodyFacts=0,unrecognizedBodyFacts=0;
+  for(const fact of group.facts){
+   const raw=fact.values.bodyType,body=suv62SourceBody(raw),source=fact.sources.bodyType;
+   if(!suv62Exists(raw))missingBodyFacts++;else if(!body)unrecognizedBodyFacts++;
+   bodyTypes[body&&suv62Bodies.includes(body)?body:suv62Exists(raw)?'other':'unknown']++;
+   bodySourceKinds[!source?'missing':Object.hasOwn(bodySourceKinds,source.kind)&&!['missing','other'].includes(source.kind)?source.kind:'other']++;
+  }
+  const known=Object.entries(bodyTypes).filter(([body,count])=>!['unknown','other'].includes(body)&&count>0);
+  const allBodyDocumentedAndUnanimous=group.facts.length>0&&missingBodyFacts===0&&unrecognizedBodyFacts===0
+   &&bodySourceKinds.missing===0&&bodySourceKinds.other===0&&known.length===1;
+  const suvFacts=group.facts.filter(fact=>suv62SourceBody(fact.values.bodyType)==='suv'&&fact.sources.bodyType);
+  const engineCcDeltas={allAnnualFacts:deltas(),suvFacts:deltas()};
+  for(const [scope,facts] of [['allAnnualFacts',group.facts],['suvFacts',suvFacts]])for(const offer of group.offers){
+   const identity={...offer,chassisCode:offer.chassisCode||offer.operational?.chassisCode};
+   for(const fact of facts){
+    for(const field of fields){
+     const left=identity[field],right=fact.constraints[field],a=suv62Exists(left),b=suv62Exists(right);
+     constraints[scope][field][!a&&!b?'bothMissing':!a?'sourceMissing':!b?'donorMissing':suv62Same(field,left,right)?'equal':'conflict']++;
+    }
+    const left=identity.engineCc,right=fact.constraints.engineCc,a=suv62Exists(left),b=suv62Exists(right);
+    const delta=Math.abs(Number(left)-Number(right));
+    const bucket=!a&&!b?'bothMissing':!a?'sourceMissing':!b?'donorMissing'
+     :!Number.isFinite(delta)||!(Number(left)>0&&Number(right)>0)?'invalid'
+     :delta===0?'zero':delta<=25?'upTo25':delta<=50?'above25UpTo50':'above50';
+    engineCcDeltas[scope][bucket]++;
+   }
+  }
+  cohorts.push({sourceRows:group.offers.length,annualFacts:group.facts.length,suvFacts:suvFacts.length,
+   bodyTypes,missingBodyFacts,unrecognizedBodyFacts,bodySourceKinds,allBodyDocumentedAndUnanimous,
+   allBodySuv:allBodyDocumentedAndUnanimous&&bodyTypes.suv===group.facts.length,
+   allBodyMissing:missingBodyFacts===group.facts.length,bodyDivergent:known.length>1,engineCcDeltas});
+ }
+ cohorts.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+ const sum=predicate=>cohorts.reduce((total,cohort)=>total+(predicate(cohort)?cohort.sourceRows:0),0);
+ return {scope:'saved_rows_with_at_least_one_documented_suv_annual_fact',sourceRows:offers.length,cohortCount:cohorts.length,
+  constraintCountUnit:'source_row_times_donor_fact',engineCcDeltaBasis:'absolute_source_minus_donor_constraint',
+  constraintComparison:'normalized_equality_without_rounded_volume_exception',
+  rowsWithAllAnnualBodyDocumentedAndUnanimous:sum(row=>row.allBodyDocumentedAndUnanimous),
+  rowsWithAllAnnualBodySuv:sum(row=>row.allBodySuv),rowsWithAllAnnualBodyMissing:sum(row=>row.allBodyMissing),
+  rowsWithAllAnnualBodyDivergent:sum(row=>row.bodyDivergent),rowsWithAnyAnnualBodyMissing:sum(row=>row.missingBodyFacts>0),
+  rowsWithAnyAnnualBodyUnrecognized:sum(row=>row.unrecognizedBodyFacts>0),
+  rowsWithAnyAnnualBodySourceMissing:sum(row=>row.bodySourceKinds.missing>0),
+  rowsWithAnyAnnualBodySourceUnrecognized:sum(row=>row.bodySourceKinds.other>0),constraints,cohorts};
+}
+
 /** Fixed 24-lot replay only. No row, ID, model, trim, code, source value,
  * price, URL or private provenance is returned. Neutral rates satisfy the pure
  * constructor's shape and are not market/price evidence. */
@@ -284,14 +347,14 @@ export function replaySuv62Admission(input){
  const observedAt='2026-11-29T16:53:29.144Z',clock=new Date(Number.isFinite(input.admissionNow)?input.admissionNow:input.now);
  const stageNames=['source','drive','annual','factoryFuel','editorial','owner','admitted'];
  const stages=Object.fromEntries(stageNames.map(name=>[name,[]]));
- const traces=[],counterfactuals={canonicalChassis:[],factoryFuelBeforeAnnual:[],sourcePwIdentityAnchor:[],combinedAnchors:[]};
+ const traces=[],bodyInputs=[],counterfactuals={canonicalChassis:[],factoryFuelBeforeAnnual:[],sourcePwIdentityAnchor:[],combinedAnchors:[]};
  const eligible={canonicalChassis:0,factoryFuelBeforeAnnual:0,sourcePwIdentityAnchor:0,combinedAnchors:0};
  let editorialHidden=0,inventoryExcluded=0,vehicleExcluded=0;
  const rate=lot=>({currency:'JPY',cbrRate:1,nominal:1,effectiveRate:1,rateDate:observedAt,rateSource:'cbr',sourcePrice:lot.finalPriceJpy,sourcePriceRub:lot.finalPriceJpy});
  for(const lot of input.admissionItems){
   const source=suv62Offer(lot,rate(lot),observedAt);stages.source.push(source);
   const drive=suv62Drive(source,input.index);stages.drive.push(drive);
-  const trace=suv62Trace(drive,input.index);traces.push(trace);
+  const trace=suv62Trace(drive,input.index);traces.push(trace);if(trace.suvFacts>0)bodyInputs.push(drive);
   const annual=suv62Annual(drive,input.index);stages.annual.push(annual);
   const fueled=suv62Fuel(annual);stages.factoryFuel.push(fueled);
   if(suv62Hidden(fueled,input.editorial))editorialHidden++;
@@ -353,6 +416,7 @@ export function replaySuv62Admission(input){
   sourceObservedAt:observedAt,replayClock:new Date(clock).toISOString(),counterfactualComparisonStage:'annual',
   stages:Object.fromEntries(stageNames.map(name=>[name,suv62Summary(stages[name])])),
   exclusions:{editorialHidden,inventoryExcluded,vehicleExcluded},annualMatchDiagnostics,
+  annualBodyCohorts:suv62AnnualBodyDiagnostics(bodyInputs,input.index),
   counterfactuals:Object.fromEntries(Object.entries(counterfactuals).map(([name,rows])=>[name,{diagnosticOnly:true,eligibleRows:eligible[name],
    ...bodyOnly(rows),newSuvRows:suv62Count(rows,(row,index)=>suv62BodyLabel(row)==='suv'&&suv62BodyLabel(baseline[index])!=='suv')}]))};
 }

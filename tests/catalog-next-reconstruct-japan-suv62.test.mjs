@@ -295,6 +295,55 @@ test('exact e4a admission isolates prefix, source-power and fuel-order counterfa
  safe(collected);
 });
 
+test('anonymous annual-body diagnostics retain every variant and distinguish absent, divergent and undocumented facts',async t=>{
+ const runtime=process.env.JAPAN_SUV62_TEST_RUNTIME??fileURLToPath(new URL('../.japan-suv62-runtime',import.meta.url));
+ if(!await fs.stat(runtime).then(value=>value.isDirectory(),()=>false))return t.skip('fixed runtime checkout is installed by the dedicated diagnostic workflow');
+ const compiler=await prepareSuv62Runtime(runtime,{now:()=>savedAt,deadline:savedAt+30000});
+ const values={fuel:'petrol',powerHp:150,drive:'fwd',bodyType:'suv'};
+ const fact=(engineCc,bodyType='suv')=>{const value={...values,...(engineCc===undefined?{}:{engineCc}),...(bodyType===undefined?{}:{bodyType})};
+  if(bodyType===undefined)delete value.bodyType;return admissionFact({...value},value);};
+ const execute=input=>{const before=JSON.stringify(input),result=compiler.compile(input);
+  assert.equal(result.status,'compiled');assert.equal(result.admissionReplay.completed,true);
+  assert.equal(JSON.stringify(input),before);safe(result);assert(Buffer.byteLength(JSON.stringify(result))<LIMIT.outputBytes);
+  return result.admissionReplay.annualBodyCohorts;};
+ const complete=execute(admissionFixture(admissionBaseLot,[fact(1500)]));
+ assert.equal(complete.sourceRows,24);assert.equal(complete.cohortCount,1);
+ assert.equal(complete.rowsWithAllAnnualBodyDocumentedAndUnanimous,24);assert.equal(complete.rowsWithAllAnnualBodySuv,24);
+ const missing=fact(undefined);delete missing.values.bodyType;delete missing.constraints.bodyType;delete missing.sources.bodyType;
+ const facts=[fact(1500),fact(1475),fact(1474),fact(1450),fact(1449),missing];
+ facts[0].constraints.chassisCode=admissionBaseLot.chassisCode;facts[1].constraints.chassisCode='PRIVATE_OTHER_CHASSIS';
+ const incomplete=execute(admissionFixture(admissionBaseLot,facts)),group=incomplete.cohorts[0];
+ assert.equal(group.annualFacts,6);assert.equal(group.suvFacts,5);
+ assert.equal(group.bodyTypes.suv,5);assert.equal(group.missingBodyFacts,1);
+ assert.equal(incomplete.rowsWithAllAnnualBodyDocumentedAndUnanimous,0);
+ assert.equal(incomplete.rowsWithAnyAnnualBodyMissing,24);assert.equal(incomplete.rowsWithAnyAnnualBodySourceMissing,24);
+ assert.equal(incomplete.rowsWithAllAnnualBodyMissing,0);assert.equal(incomplete.rowsWithAllAnnualBodyDivergent,0);
+ assert.deepEqual(JSON.parse(JSON.stringify(group.engineCcDeltas.allAnnualFacts)),
+  {zero:24,upTo25:24,above25UpTo50:48,above50:24,bothMissing:0,sourceMissing:0,donorMissing:24,invalid:0});
+ assert.equal(Object.values(group.engineCcDeltas.allAnnualFacts).reduce((sum,n)=>sum+n,0),24*6);
+ assert.equal(Object.values(group.engineCcDeltas.suvFacts).reduce((sum,n)=>sum+n,0),24*5);
+ assert.deepEqual(JSON.parse(JSON.stringify(incomplete.constraints.allAnnualFacts.chassisCode)),
+  {bothMissing:0,sourceMissing:0,donorMissing:96,equal:24,conflict:24});
+ const noProof=fact(1500);delete noProof.sources.bodyType;
+ const undocumented=execute(admissionFixture(admissionBaseLot,[fact(1500),noProof]));
+ assert.equal(undocumented.rowsWithAllAnnualBodyDocumentedAndUnanimous,0);
+ assert.equal(undocumented.rowsWithAnyAnnualBodySourceMissing,24);assert.equal(undocumented.rowsWithAnyAnnualBodyMissing,0);
+ const unknown=execute(admissionFixture(admissionBaseLot,[fact(1500),fact(1500,'PRIVATE_UNKNOWN_BODY')]));
+ assert.equal(unknown.rowsWithAllAnnualBodyDocumentedAndUnanimous,0);assert.equal(unknown.rowsWithAnyAnnualBodyUnrecognized,24);
+ const two=admissionFixture(admissionBaseLot,[fact(1500)]);
+ two.index.models['toyota:other']=[fact(1500),fact(1400,'sedan')];
+ two.index.digest=digest(JSON.stringify(two.index.models));
+ for(const item of two.admissionItems.slice(12))item.model='OTHER';
+ two.directory.models.push({make:'TOYOTA',model:'OTHER',total:12});two.directory.pages[0].received=2;
+ two.directory.pages[0].modelsSha256=digest(JSON.stringify(two.directory.models));
+ const mixed=execute(two);
+ assert.equal(mixed.cohortCount,2);assert.equal(mixed.sourceRows,24);
+ assert.equal(mixed.rowsWithAllAnnualBodyDocumentedAndUnanimous,12);
+ assert.equal(mixed.rowsWithAllAnnualBodySuv,12);assert.equal(mixed.rowsWithAllAnnualBodyDivergent,12);
+ assert(mixed.cohorts.every(row=>row.sourceRows===12));
+ assert(mixed.cohorts.every(row=>!['model','make','year','modelKey','id'].some(key=>Object.hasOwn(row,key))));
+});
+
 test('dedicated workflow grants only fixed read-only marker, two REG secrets and sanitized report artifact',async()=>{
  const workflow=await fs.readFile(new URL('../.github/workflows/japan-suv62-reconstruction-readonly.yml',import.meta.url),'utf8');
  assert.match(workflow,/contents: read/);assert.match(workflow,/\.github\/market-runs\/japan-suv62-reconstruction-readonly\.json/);

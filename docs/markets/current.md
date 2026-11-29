@@ -1,6 +1,6 @@
 # Текущий шаг
 
-Checkpoint: **30.11.2026, 00:21, Asia/Krasnoyarsk**. **Япония ещё не принята.** [Выпуск62](https://github.com/jeep-jim/AvtoCena/actions/runs/46284942532) откатился на единственном оставшемся сценарии SUV≤160. [Первичный отчёт](../operations/2026-11-29-japan-reg-release62.json).
+Checkpoint: **30.11.2026, 00:43, Asia/Krasnoyarsk**. **Япония ещё не принята.** [Выпуск62](https://github.com/jeep-jim/AvtoCena/actions/runs/46284942532) откатился на единственном оставшемся сценарии SUV≤160. [Первичный отчёт](../operations/2026-11-29-japan-reg-release62.json).
 
 ## Что уже исправлено и проверено
 
@@ -16,7 +16,7 @@ Live прошли: свежесть, power API, desktop/mobile,24→48 без д
 
 SUV first page вернула0 карточек после8 свежих LIST страниц и cursor sourcePage9. За60с ожидания DOM остался прежним. Это завершённый ограниченный ответ, а не доказанный общий5минутный timeout. Generic power query hash5ecccf08… совпал с запросом без кузова. В actual runtime body branch снимается при неподтверждённом BODY_TYPE в exact saved source fields. Нельзя убирать эту защиту без сохранения source-only SUV за пределами локальных модельных фактов.
 
-[Проверка6 сохранённых объектов](https://github.com/jeep-jim/AvtoCena/actions/runs/46288584743) прошла безAJ/host/write calls: exact K page24/observed16:53:29 содержит31fieldnames, BODY_TYPE отсутствует, sourceBody0. Body facts:1290cohorts/451keys,22 source models/93 model-years. Из первых24 строк6 совпадают поbody/power model-year; это кандидаты, а не доказанныеSUV. Plain observation уже изменилось и не аттестует первоначальный lookup. Сейчас воспроизводится actual admission этих24 строк, включая сопоставление кодов кузова; совпадения cohort не разрешают ослаблять проверку технических характеристик. Следующий выпуск обязан пройти тот же полный набор live gates.
+[Проверка6 сохранённых объектов](https://github.com/jeep-jim/AvtoCena/actions/runs/46288584743) прошла безAJ/host/write calls: exact K page24/observed16:53:29 содержит31fieldnames, BODY_TYPE отсутствует, sourceBody0. Body facts:1290cohorts/451keys,22 source models/93 model-years. Из первых24 строк6 совпадают поbody/power model-year; это кандидаты, а не доказанныеSUV. Plain observation уже изменилось и не аттестует первоначальный lookup. [Actual admission replay](https://github.com/jeep-jim/AvtoCena/actions/runs/46290709489) подтвердил: все24 строки допущены, но body неизвестен на всех7 этапах. У6 SUV-кандидатов нет совместимого SUV-донорa: engineCc конфликтует во всех6, donor chassis отсутствует, топливо известно только у1. Ни canonical chassis, ни ранний factory fuel, ни допустимый PW-anchor результата не меняют. Проверяется единогласие кузова по ВСЕМ annual variants, включая отсутствующие доказательства; совпадение cohort само по себе не является доказаннымSUV и не разрешает менять мощность/формулы. Следующий выпуск обязан пройти тот же полный набор live gates.
 
 ## Сохранённое состояние и Китай
 
