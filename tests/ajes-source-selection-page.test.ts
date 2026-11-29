@@ -54,13 +54,16 @@ async function coldSourceSelection(clock:{now:number}){
 const rate=(price:number)=>({currency:'JPY',sourcePrice:price,effectiveRate:.6,cbrRate:60,nominal:100,
  rateDate:'2026-11-28',rateSource:'cbr',sourcePriceRub:Math.round(price*.6)} as const);
 
-/** This finite offline table executes the production WHERE/ORDER/LIMIT.
- * SQLite has different numeric affinity, lacks POSIX classes and uses TEXT
- * casts. Translate only exact id/model_name casts and ASCII literal introducers,
- * retaining text conversion. This does not prove AJ charset/SQL compatibility. */
+/** This finite table executes production WHERE/ORDER/LIMIT without a regex
+ * substitute. Adapt only numeric affinity, fixed UTF8 casts/ASCII byte literals
+ * and scalar byte/codepoint lengths plus case-sensitive REPLACE, including NUL.
+ * These local scalar semantics do not prove AJ charset/SQL compatibility. */
 function oracle(rows:WireRow[],index:CalculationIndex|null,editorial=emptyEditorial){
  const db=new DatabaseSync(':memory:');
- db.function('regexp',(pattern:any,value:any)=>value==null?null:Number(new RegExp(String(pattern).replaceAll('[[:space:]]','\\s'),'i').test(String(value))));
+ db.function('length',(value:any)=>value===null?null:Buffer.byteLength(String(value),'utf8'));
+ db.function('char_length',(value:any)=>value===null?null:[...String(value)].length);
+ db.function('replace',(value:any,from:any,to:any)=>value===null||from===null||to===null?null
+  :String(from)===''?String(value):String(value).split(String(from)).join(String(to)));
  db.exec('create table stats(ID text,YEAR integer,AUCTION_TYPE integer,STATUS text,FINISH real,MARKA_NAME text collate nocase,MODEL_NAME text collate nocase,AUCTION_DATE text,PW text,TIME text,FUEL text,ENG_V integer,GRADE text,KUZOV text,PRIV text,KPP text,BODY_TYPE text,IMAGES text)');
  const columns=Object.keys(rows[0]??raw('schema')),insert=db.prepare(`insert into stats (${columns.join(',')}) values (${columns.map(()=>'?').join(',')})`);
  for(const row of rows)insert.run(...columns.map(key=>(row as any)[key]??null));
@@ -74,8 +77,9 @@ function oracle(rows:WireRow[],index:CalculationIndex|null,editorial=emptyEditor
   read(query:AjesQuery){
    const sql=ajesQuery(query,index).sql;
    const sqlite=sql.replace(/cast\((id|model_name) as char character set utf8mb4\)/g,'cast($1 as text)')
-    .replace(/ regexp _utf8mb4'/g," regexp '")
+    .replace(/,0x([0-7][0-9a-f]),''\)/g,",cast(x'$1' as text),'')")
     .replace(/\bpw\s*(>=|<=|>|<)\s*(\d+)/g,'cast(pw as real)$1$2');
+   assert.doesNotMatch(sql,/\bregexp\b/i,'the production selection must execute without REGEXP');
    const selected=db.prepare(sqlite).all();calls.push({page:query.page||1,phase:query.sourcePhase,rawIds:selected.map(row=>String(row.ID)),sql});
    return {items:selected.map(admit).filter((value):value is NonNullable<ReturnType<typeof admit>>=>Boolean(value)),received:selected.length,observedAt,stale:false,partial:false};
   }};

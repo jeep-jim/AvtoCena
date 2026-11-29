@@ -50,77 +50,62 @@ function canonicalCohorts(rows:unknown):TokenYears[]{
  return [...grouped].map(([token,years])=>({token,years:[...years].sort((a,b)=>a-b)})).sort((a,b)=>a.token.localeCompare(b.token));
 }
 
-/** Factor an entire finite token set. Explicit ASCII case classes work with
- * case-sensitive and folding regexes. No token is guessed as a source name.
- * In a subsequence, the earliest next matching character leaves every suffix
- * available to a later match. Keep its gap inside that branch: characters
- * from different alternatives may share a gap only when their tails agree. */
-function tokenExpression(tokens:string[],exact:boolean):string {
- type Trie={end:boolean;next:Map<string,Trie>};
- const root:Trie={end:false,next:new Map()};
- for(const token of orderedStrings(tokens)){
-  let node=root;
-  for(const character of token){let child=node.next.get(character);if(!child){child={end:false,next:new Map()};node.next.set(character,child);}node=child;}
-  node.end=true;
- }
- const letters=(values:string[])=>orderedStrings(values.flatMap(value=>/[a-z]/.test(value)?[value.toUpperCase(),value]:[value]));
- const compile=(node:Trie):string=>{
-  // With no end anchor a completed token already admits every descendant.
-  // Exact normalization still needs its existing optional suffix branches.
-  if(!exact&&node.end)return '';
-  const tails=new Map<string,string[]>();
-  for(const [character,child] of node.next){const tail=compile(child),values=tails.get(tail)||[];values.push(character);tails.set(tail,values);}
-  const branches=[...tails].map(([tail,values])=>{
-   const alphabet=letters(values),character=alphabet.length===1?alphabet[0]:'['+alphabet.join('')+']';
-   // The gap cannot consume its following character. Unlike overlapping .*
-   // separators, a fixed token path has no combinatorial gap partitions.
-   return exact?character+(tail?'[^A-Za-z0-9]*'+tail:''):'[^'+alphabet.join('')+']*'+character+tail;
-  }).sort();
-  if(!branches.length)return '';
-  const joined=branches.length===1?branches[0]:'('+branches.join('|')+')';
-  return node.end?'('+joined+')?':joined;
- };
- return compile(root);
-}
+const textOperand=(column:'id'|'model_name')=>`cast(${column} as char character set utf8mb4)`;
+const nonAsciiSql=(column:'id'|'model_name')=>`length(${textOperand(column)})<>char_length(${textOperand(column)})`;
+const modelAnomalySql=()=>`(model_name like '%&%' or ${nonAsciiSql('model_name')})`;
+/** Fixed ASCII bytes, never supplied SQL or a guessed source spelling. Hex
+ * literals are string arguments of REPLACE. Explicit UTF8 text keeps byte vs
+ * character length independent of a binary column or connection character set.
+ * Test the ORIGINAL text for non-ASCII before any lowercasing can hide it. */
+const removeAscii=(expression:string,codes:number[])=>codes.reduce((sql,code)=>
+ `replace(${sql},0x${code.toString(16).padStart(2,'0')},'')`,expression);
+const lowerModelSql=`lower(${textOperand('model_name')})`;
+const asciiModelSql=removeAscii(lowerModelSql,Array.from({length:128},(_,code)=>code)
+ .filter(code=>!(code>=48&&code<=57||code>=65&&code<=90||code>=97&&code<=122)));
+const idResidueSql=removeAscii(`lower(${textOperand('id')})`,[...'abcdefghijklmnopqrstuvwxyz0123456789_-'].map(character=>character.charCodeAt(0)));
 
-/** Exact ASCII normalization preimages first; shorter subsequences/prefixes
- * are explicit conservative candidates only when the URI budget requires it.
- * Non-ASCII/entity spellings use the SAME regex engine as the main pattern:
- * if its ASCII range folds Kelvin/long-s, [Kk]/[Ss] also accepts that spelling.
- * A literal LIKE alias would instead broaden unrelated ordinary K/S models.
- * This is not a claim about the supplier's actual regex implementation. */
-function tokenModelsSql(rows:unknown,mode:number):string[]{
+/** Exact ASCII tokens first, with annual associations while they fit. A second
+ * exact mode may use the complete union of years before any subsequence mode.
+ * Original non-ASCII/entity spellings remain candidates with their full year
+ * union. ASCII controls are removed by the exact form or covered by LIKE gaps.
+ * Local NFKC/entity normalization and admission remain authoritative. */
+function tokenModelsSql(rows:unknown,mode:number,includeAnomaly=true):string[]{
  const cohorts=canonicalCohorts(rows);if(!cohorts.length)return [];
- const exact=mode===0,separator='[^A-Za-z0-9]*';
+ const years=[...new Set(cohorts.flatMap(row=>row.years))].sort((a,b)=>a-b);
+ const ascii=cohorts.filter(row=>/^[a-z0-9]+$/.test(row.token));
+ const exact=mode<=1,prefix=mode>=4?8-mode:undefined;
  const pattern=(models:string[])=>{
-  const ascii=orderedStrings(models.filter(model=>/^[a-z0-9]+$/.test(model)));
-  const prefix=mode>=3?Math.max(2,7-mode):undefined;
-  const names=prefix?orderedStrings(ascii.map(value=>value.slice(0,prefix))):ascii;
-  const expression=names.length?tokenExpression(names,exact):'';
-  // Broad paths consume to their earliest first character as well, so a
-  // failed match is not retried from every later occurrence of that character.
-  const main=expression?(exact?'^'+separator+'('+expression+')'+separator+'$':'^('+expression+')'):'';
-  // Keep the existing control/non-ASCII/entity candidate namespace outside
-  // the anchored path; final local normalization still decides membership.
-  // Make both REGEXP arguments text independently of column/connection types.
-  // Patterns stay ASCII; casts and introducers enter the same fixed URI budget.
-  return "cast(model_name as char character set utf8mb4) regexp _utf8mb4'"+[main,'[^ -~]','&'].filter(Boolean).join('|')+"'";
+  const names=orderedStrings(models.map(value=>prefix===undefined?value:value.slice(0,prefix)));
+  return exact?`${asciiModelSql} in (${names.map(value=>`'${value}'`).join(',')})`
+   :any(names.map(value=>`${lowerModelSql} like '%${[...value].join('%')}%'`));
  };
- if(mode>=2){
-  const years=[...new Set(cohorts.flatMap(row=>row.years))].sort((a,b)=>a-b);
-  return ['('+pattern(cohorts.map(row=>row.token))+' and '+yearsSql(years)+')'];
+ const clauses:string[]=[];
+ if(ascii.length){
+  if(mode===1||mode>=3)clauses.push('('+pattern(ascii.map(row=>row.token))+' and '+yearsSql(years)+')');
+  else{
+   const byYears=new Map<string,{years:number[];models:string[]}>(),byYear=new Map<number,string[]>();
+   for(const row of ascii){
+    const key=JSON.stringify(row.years),group=byYears.get(key)||{years:row.years,models:[]};group.models.push(row.token);byYears.set(key,group);
+    for(const year of row.years){const models=byYear.get(year)||[];models.push(row.token);byYear.set(year,models);}
+   }
+   const byModels=new Map<string,{years:number[];models:string[]}>();
+   for(const [year,models] of byYear){const sorted=orderedStrings(models),key=JSON.stringify(sorted),group=byModels.get(key)||{years:[],models:sorted};group.years.push(year);byModels.set(key,group);}
+   const variants=[byYears,byModels].map(groups=>any([...groups.values()].map(group=>
+    '('+pattern(group.models)+' and '+yearsSql(group.years.sort((a,b)=>a-b))+')').sort()));
+   // A CASE arm contributes its token only in that token's exact annual set.
+   // This shares the long normalizer without replacing the correspondence by
+   // a union of years. A false/NULL arm cannot add a WHERE match.
+   if(mode===0)variants.push(`${asciiModelSql} in (${ascii.map(row=>
+    `case when ${yearsSql(row.years)} then '${row.token}' end`).join(',')})`);
+   clauses.push(shortest(variants));
+  }
  }
- const byYears=new Map<string,{years:number[];models:string[]}>(),byYear=new Map<number,string[]>();
- for(const row of cohorts){
-  const key=JSON.stringify(row.years),group=byYears.get(key)||{years:row.years,models:[]};group.models.push(row.token);byYears.set(key,group);
-  for(const year of row.years){const models=byYear.get(year)||[];models.push(row.token);byYear.set(year,models);}
- }
- const byModels=new Map<string,{years:number[];models:string[]}>();
- for(const [year,models] of byYear){const sorted=orderedStrings(models),key=JSON.stringify(sorted),group=byModels.get(key)||{years:[],models:sorted};group.years.push(year);byModels.set(key,group);}
- return [shortest([byYears,byModels].map(groups=>any([...groups.values()].map(group=>
-  '('+pattern(group.models)+' and '+yearsSql(group.years.sort((a,b)=>a-b))+')').sort())))];
+ // Factoring the identical anomaly once retains every cohort's original year.
+ // Owner STEP already contributes the same anomaly without an annual limit.
+ if(includeAnomaly)clauses.push('('+modelAnomalySql()+' and '+yearsSql(years)+')');
+ return clauses;
 }
-const ownerTokenSql=()=>"cast(model_name as char character set utf8mb4) regexp _utf8mb4'[Ss][Tt][Ee][Pp]|[^ -~]|&'";
+const ownerTokenSql=()=>`(${lowerModelSql} like '%step%' or ${modelAnomalySql()})`;
 
 function modelSql(rows:unknown,annual:boolean,mode=0):string[] {
  if(!Array.isArray(rows))throw Error('ajes_invalid_query');
@@ -168,17 +153,21 @@ function idsSql(value:unknown):string[]{
  // by entity decoding, NFKC or trim contains a character outside this class.
  // Preserve that normalization namespace alongside the exact edited IDs;
  // unrelated canonical IDs must not turn the whole K/body clause into TRUE.
- // Exact alternatives and the anomaly class share one REGEXP engine. If that
- // engine folds Kelvin/long-s into ASCII, it also matches their target K/s in
- // the chosen ID. No global LIKE alias can admit unrelated ordinary K/S IDs.
- // Validated IDs contain no regexp operator outside this literal alternation.
+ // Non-ASCII is tested before LOWER; the remaining ASCII residue preserves
+ // whitespace, entities, decimal/noncanonical spellings and every other byte
+ // outside the canonical alphabet. LIKE '_%' tests nonempty residue without
+ // PAD SPACE equality discarding whitespace. Canonical IDs use exact IN,
+ // never substring LIKE that could admit unrelated ordinary IDs.
  // Actual admission still decides exact case-sensitive editorial identity.
- return value.length?[`cast(id as char character set utf8mb4) regexp _utf8mb4'^(${orderedStrings(value).join('|')})$|[^A-Za-z0-9_-]'`]:[];
+ return value.length?[`(${textOperand('id')} in (${orderedStrings(value).map(id=>`'${id}'`).join(',')}) or ${nonAsciiSql('id')} or ${idResidueSql} like '_%')`]:[];
 }
 const union=(clauses:string[])=>clauses.includes('(1=1)')?'(1=1)':'('+clauses.join(' or ')+')';
 function compileSelection(input:AjesSourceSelection,phase:'k'|'u'|undefined,mode:number):string {
  if(!record(input)||input.version!==1||!exactKeys(input,['version','power','body'])||!input.power&&!input.body)throw Error('ajes_invalid_query');
+ // The added exact union-year step must not widen the old legacy/mixed modes.
+ const modelMode=input.power?.modelTokens!==undefined||input.body?.modelTokens!==undefined?Math.max(0,mode-1):mode;
  const clauses:string[]=[];
+ let powerAlternatives:string[]|undefined,bodyAlternatives:string[]|undefined;
  if(input.power){
   const power=input.power;
   if(!record(power)||!exactKeys(power,['from','to','models','ids','ownerModels','modelTokens','ownerStepwgn'])||!powerRange(power.from,power.to)||!['k','u'].includes(String(phase))
@@ -203,8 +192,8 @@ function compileSelection(input:AjesSourceSelection,phase:'k'|'u'|undefined,mode
    // ID in K even when PW contradicts the locally documented horsepower.
    bodyIds=input.body.ids;
   }
-  const local=[...modelSql(powerModels,true,mode),...idsSql([...power.ids,...bodyIds]),...modelSql(power.ownerModels,false,mode),
-   ...(powerTokens===undefined?[]:tokenModelsSql(powerTokens,mode)),...(power.ownerStepwgn?[ownerTokenSql()]:[])];
+  const local=[...modelSql(powerModels,true,modelMode),...idsSql([...power.ids,...bodyIds]),...modelSql(power.ownerModels,false,modelMode),
+   ...(powerTokens===undefined?[]:tokenModelsSql(powerTokens,mode,!power.ownerStepwgn)),...(power.ownerStepwgn?[ownerTokenSql()]:[])];
   // NFKC/entity values can have numeric prefix zero or a prefix below the
   // requested lower bound. Keep them as candidates; only the local matcher
   // applies that lower bound and strict hp validity. A literal comma cannot
@@ -212,7 +201,8 @@ function compileSelection(input:AjesSourceSelection,phase:'k'|'u'|undefined,mode
   // Numeric comparison behavior: https://dev.mysql.com/doc/refman/8.4/en/type-conversion.html
   // This does not assert a supplier database version or parser compatibility.
   const wireBounds=['pw>=0',...(power.to===undefined?[]:[`pw<=${power.to}`]),"pw!=''","pw!='0'","pw not like '%,%'"];
-  clauses.push(phase==='k'?union([`(${wireBounds.join(' and ')})`,...local])
+  if(phase==='k')powerAlternatives=[`(${wireBounds.join(' and ')})`,...local];
+  clauses.push(phase==='k'?union(powerAlternatives!)
    // A numeric unknown predicate loses malformed positive numeric prefixes.
    // The broad source preserves them; actual classification selects U.
    :'(1=1)');
@@ -220,7 +210,7 @@ function compileSelection(input:AjesSourceSelection,phase:'k'|'u'|undefined,mode
  if(input.body){
   const body=input.body;
   if(!record(body)||!exactKeys(body,['models','ids','sourceBody','pickupCandidates','modelTokens'])||typeof body.pickupCandidates!=='boolean')throw Error('ajes_invalid_query');
-  const bodyClauses=[...modelSql(body.models,true,mode),...idsSql(body.ids),...(body.modelTokens===undefined?[]:tokenModelsSql(body.modelTokens,mode))];
+  const bodyClauses=[...modelSql(body.models,true,modelMode),...idsSql(body.ids),...(body.modelTokens===undefined?[]:tokenModelsSql(body.modelTokens,mode))];
   if(body.sourceBody){
    const source=body.sourceBody;
    if(!record(source)||!exactKeys(source,['field','labels'])||source.field!=='BODY_TYPE'||!Array.isArray(source.labels)||!source.labels.length)throw Error('ajes_invalid_query');
@@ -231,9 +221,24 @@ function compileSelection(input:AjesSourceSelection,phase:'k'|'u'|undefined,mode
    bodyClauses.push("(body_type is not null and body_type!='')");
   }
   if(body.pickupCandidates)bodyClauses.push(pickupSourceCandidateSql(false));
+  bodyAlternatives=bodyClauses;
   clauses.push(bodyClauses.length?union(bodyClauses):'(1=0)');
  }
- return clauses.length===1?clauses[0]:'('+clauses.join(' and ')+')';
+ const combined=clauses.length===1?clauses[0]:'('+clauses.join(' and ')+')';
+ if(powerAlternatives&&bodyAlternatives){
+  const common=orderedStrings(powerAlternatives.filter(clause=>bodyAlternatives.includes(clause)));
+  if(common.length){
+   const powerRest=powerAlternatives.filter(clause=>!common.includes(clause));
+   const bodyRest=bodyAlternatives.filter(clause=>!common.includes(clause));
+   // Positive SQL AND/OR distribute even with NULL: (X OR P) AND (X OR B)
+   // equals X OR (P AND B). Only byte-identical clauses may share X; an empty
+   // residual absorbs the other side. This avoids paying twice for the same
+   // exact normalizer and widening to a subsequence solely due to duplication.
+   const factored=union([...common,...(powerRest.length&&bodyRest.length?['('+union(powerRest)+' and '+union(bodyRest)+')']:[])]);
+   return shortest([combined,factored]);
+  }
+ }
+ return combined;
 }
 
 /** Prefer the most selective representable LIKE form. The caller reserves the
@@ -243,8 +248,8 @@ export function japanSourceSelectionSql(input:AjesSourceSelection,phase?:'k'|'u'
  if(!Number.isSafeInteger(maxEncodedBytes)||maxEncodedBytes<0)throw Error('ajes_invalid_query');
  const normalized=input?.power?.modelTokens!==undefined||input?.body?.modelTokens!==undefined;
  // Mixed legacy/normalized descriptors cannot reach the legacy unrestricted
- // mode either. Mode5 retains a positive two-character prefix for each token.
- for(let mode=0;mode<=(normalized?5:7);mode++){
+ // mode either. Mode6 retains a positive two-character prefix for each token.
+ for(let mode=0;mode<=(normalized?6:7);mode++){
   const sql=compileSelection(input,phase,mode);
   if(encodedLength(sql)-4<=maxEncodedBytes)return sql;
  }

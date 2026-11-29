@@ -35,13 +35,17 @@ function editorialFor(id:string,specifications:Record<string,unknown>,entryId='a
  }}} as unknown as CatalogEditorialIndex;
 }
 
-/** Execute production SQL over a finite table, then use actual admission,
- * public safety and result filtering. Adapt SQLite's numeric affinity, absent
- * POSIX class, exact id/model_name casts to TEXT and ASCII literal introducers.
- * The casts remain casts; this is not a supplier charset/compatibility test. */
-function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyEditorial,regexFlags:''|'i'|'iu'='i'){
+/** Execute production SQL over a finite table, then actual admission and public
+ * filtering. Adapt only numeric affinity, fixed text/byte literals and scalar
+ * byte/codepoint length plus case-sensitive REPLACE (including NUL). SQL
+ * predicates are not replaced by regex; this does not prove AJ compatibility. */
+function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyEditorial,likeFlags:''|'i'|'iu'='i'){
  const db=new DatabaseSync(':memory:');
- db.function('regexp',(pattern:any,value:any)=>value==null?null:Number(new RegExp(String(pattern).replaceAll('[[:space:]]','\\s'),regexFlags).test(String(value))));
+ db.exec('pragma case_sensitive_like = '+(likeFlags===''?'ON':'OFF'));
+ db.function('length',(value:any)=>value===null?null:Buffer.byteLength(String(value),'utf8'));
+ db.function('char_length',(value:any)=>value===null?null:[...String(value)].length);
+ db.function('replace',(value:any,from:any,to:any)=>value===null||from===null||to===null?null
+  :String(from)===''?String(value):String(value).split(String(from)).join(String(to)));
  db.exec('create table stats(ID text,YEAR integer,AUCTION_TYPE integer,STATUS text,FINISH real,MARKA_NAME text collate nocase,MODEL_NAME text collate nocase,AUCTION_DATE text,PW text,TIME text,FUEL text,ENG_V integer,GRADE text,KUZOV text,PRIV text,KPP text,BODY_TYPE text,IMAGES text)');
  const columns=Object.keys(raw('schema'));
  const insert=db.prepare(`insert into stats (${columns.join(',')}) values (${columns.map(()=>'?').join(',')})`);
@@ -62,8 +66,9 @@ function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyE
  const select=(query:AjesQuery)=>{
   const sql=ajesQuery(query,index).sql
    .replace(/cast\((id|model_name) as char character set utf8mb4\)/g,'cast($1 as text)')
-   .replace(/ regexp _utf8mb4'/g," regexp '")
+   .replace(/,0x([0-7][0-9a-f]),''\)/g,",cast(x'$1' as text),'')")
    .replace(/\bpw\s*(>=|<=|>|<)\s*(\d+(?:\.\d+)?)/g,'cast(pw as real)$1$2');
+  assert.doesNotMatch(sql,/\bregexp\b/i,'the production selection must execute without REGEXP');
   return db.prepare(sql).all();
  };
  return {admit,sourceModels,select,close:()=>db.close(),
@@ -88,6 +93,71 @@ function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyE
  };
 }
 
+for(const scenario of [
+ {name:'annual power from a nested model entity',power:true,body:false,make:'AUDI',model:'A&amp;#52;'},
+ {name:'annual body from a nested model entity',power:false,body:true,make:'AUDI',model:'A&amp;#52;'},
+ {name:'combined annual power and body from a nested model entity',power:true,body:true,make:'AUDI',model:'A&amp;#52;'},
+ {name:'combined annual power and body from a nested make entity',power:true,body:true,make:'A&amp;#85;DI',model:'A4'},
+])test(`directory fallback refuses a false-complete plan for ${scenario.name}`,t=>{
+ const index=knowledge(150,'suv'),row=raw('directory-annual',{MARKA_NAME:scenario.make,MODEL_NAME:scenario.model});
+ const source=oracle([row],index);t.after(source.close);
+ const offer=source.admit(row);assert(offer);
+ assert.equal(modelKey(offer.make,offer.model),'audi:a4');
+ assert.equal(japanLocalPowerHp(offer),150);assert.equal(offer.bodyType,'suv');
+ assert.equal(japanUnknownPower(offer),false);
+ assert(ajesResultFilter({market:'japan',...(scenario.power?{powerTo:160}:{}),...(scenario.body?{bodyType:'suv'}:{})}).matches(offer));
+ const power=scenario.power?buildJapanPowerCandidatePlan({powerTo:160,index,editorial:emptyEditorial}):undefined;
+ const body=scenario.body?buildJapanBodyCandidatePlan({selection:'suv',index,editorial:emptyEditorial,observedSourceFields:['BODY_TYPE']}):undefined;
+ const resolved=resolveJapanSourceSelection({power,body,sourceModels:source.sourceModels,directoryComplete:true});
+ // The actual known row passes admission, but its raw entity spelling is not
+ // representable by the existing source-name grammar. Do not certify omission.
+ assert.equal(resolved.complete,false);
+ assert.equal(resolved.selection,null);
+ assert(resolved.unresolved.includes('source_model_spelling_unsupported'));
+});
+
+for(const spelling of [
+ {name:'model',make:'HONDA',model:'STEP&amp;#87;GN'},
+ {name:'make',make:'H&amp;#79;NDA',model:'STEPWGN'},
+])test(`directory fallback refuses a false-complete owner plan for a nested ${spelling.name} entity`,t=>{
+ const row=raw('directory-owner',{MARKA_NAME:spelling.make,MODEL_NAME:spelling.model});
+ const source=oracle([row]);t.after(source.close);
+ const offer=source.admit(row);assert(offer);
+ assert.equal(offer.make,'HONDA');assert.equal(offer.model,'STEPWGN');
+ assert.equal(japanLocalPowerHp(offer),150);assert.equal(japanUnknownPower(offer),false);
+ assert(ajesResultFilter({market:'japan',powerTo:160}).matches(offer));
+ const power=buildJapanPowerCandidatePlan({powerTo:160,index:null,editorial:emptyEditorial});
+ const resolved=resolveJapanSourceSelection({power,sourceModels:source.sourceModels,directoryComplete:true});
+ assert.equal(resolved.complete,false);
+ assert.equal(resolved.selection,null);
+ assert(resolved.unresolved.includes('owner_model_spelling_unsupported'));
+});
+
+test('directory fallback preserves supported raw spellings in the descriptor and SQL',t=>{
+ const rows=[raw('directory-wide-annual',{MARKA_NAME:' ＡＵＤＩ ',MODEL_NAME:' Ａ４ '}),
+  raw('directory-wide-owner',{MARKA_NAME:' ＨＯＮＤＡ ',MODEL_NAME:' ＳＴＥＰＷＧＮ '})];
+ const source=oracle(rows,knowledge(150,'suv'));t.after(source.close);
+ const query=source.powerQuery({powerTo:160});
+ assert.deepEqual(query.sourceSelection!.power!.models,[{make:'ＡＵＤＩ',model:'Ａ４',years:[2023]}]);
+ assert.deepEqual(query.sourceSelection!.power!.ownerModels,[{make:'ＨＯＮＤＡ',model:'ＳＴＥＰＷＧＮ'}]);
+ const sql=ajesQuery(query).sql;
+ for(const spelling of ['ＡＵＤＩ','Ａ４','ＨＯＮＤＡ','ＳＴＥＰＷＧＮ'])assert(sql.includes(`'%${spelling}%'`));
+ assert.deepEqual(source.known(query).map(offer=>offer!.id).sort(),rows.map(row=>'ajes-stats-'+row.ID).sort());
+});
+
+test('directory fallback follows exactly two admission text passes without recursive decoding',t=>{
+ const index=knowledge(150,'suv'),row=raw('directory-depth-three',{MARKA_NAME:'AUDI',MODEL_NAME:'A&amp;amp;#52;'});
+ const source=oracle([row],index);t.after(source.close);
+ const offer=source.admit(row);assert(offer);
+ assert.equal(offer.model,'A&#52;');assert.equal(modelKey(offer.make,offer.model),'audi:a52');
+ assert.notEqual(japanLocalPowerHp(offer),150);
+ assert.equal(ajesResultFilter({market:'japan',powerTo:160}).matches(offer),false);
+ const power=buildJapanPowerCandidatePlan({powerTo:160,index,editorial:emptyEditorial});
+ const resolved=resolveJapanSourceSelection({power,sourceModels:source.sourceModels,directoryComplete:true});
+ assert.equal(resolved.complete,true);assert(resolved.selection);
+ assert.deepEqual(resolved.selection.power!.models,[]);
+});
+
 test('a legacy editorial identity change retains owner power without a direct horsepower edit',t=>{
  const row=raw('owner-from-editorial'),unrelated=raw('unrelated-canonical');
  const editorial=editorialFor(row.ID,{make:'HONDA',model:'STEPWGN'},'legacy-value-id');
@@ -103,14 +173,14 @@ test('a legacy editorial identity change retains owner power without a direct ho
  assert.equal(ajesResultFilter({market:'japan',powerTo:160}).matches(unrelatedOffer),false,'the broad candidate scope cannot make an unrelated high-PW row visible');
 });
 
-for(const regexFlags of ['','i','iu'] as const)test(`normalized supplier IDs retain actual editorial power with one regexp/${regexFlags||'case-sensitive'}`,t=>{
+for(const likeFlags of ['','i','iu'] as const)test(`normalized supplier IDs retain actual editorial power with SQL scalar case mode/${likeFlags||'case-sensitive'}`,t=>{
  const spellings=[['manual-direct','manual-direct'],['manual-direct','manual&#45;direct'],
   ['manual-direct',' manual-direct '],['manual-direct','ｍａｎｕａｌ-direct'],
   ['manual-K','manual-K'],['manual-s','manual-ſ']];
  const editorial={revision:'normalized-manual',entries:Object.assign({},...spellings.map(([id])=>
   editorialFor(id,{powerHp:150,powerDataConfidence:'verified'}).entries))};
  const rows=spellings.map(([,value])=>raw(value)),unrelated=['unrelated-canonical','unrelated-K','unrelated-S','unrelated-s'].map(id=>raw(id));
- const source=oracle([...rows,...unrelated],null,editorial,regexFlags);t.after(source.close);
+ const source=oracle([...rows,...unrelated],null,editorial,likeFlags);t.after(source.close);
  const query=source.localQuery({powerTo:160}),selected=new Set(source.select(query).map(row=>row.ID));
  for(const [position,row] of rows.entries()){
   const offer=source.admit(row);assert(offer);
@@ -123,14 +193,14 @@ for(const regexFlags of ['','i','iu'] as const)test(`normalized supplier IDs ret
  assert.doesNotMatch(ajesQuery(query).sql,/id like/);
 });
 
-for(const regexFlags of ['','i','iu'] as const)test(`local power and SUV tokens retain raw normalization preimages with regexp/${regexFlags||'case-sensitive'}`,t=>{
+for(const likeFlags of ['','i','iu'] as const)test(`local power and SUV tokens retain raw normalization preimages with SQL scalar case mode/${likeFlags||'case-sensitive'}`,t=>{
  const index=knowledge(150,'suv'),base=index.models['audi:a4'][0];
  index.models={...index.models,'audi:sk':[{...base,modelId:'Audi/SK',model:'SK'}],
   'audi:東京':[{...base,modelId:'Audi/東京',model:'東京'}]};index.digest=checksum(index.models);
  const spellings=['A4',' a4 ','A 4','A-4','Ａ４','A&#52;','A&amp;#52;','A\t4','Ａ\u00a0４','ſK','sK','東京'];
  const rows=spellings.map((MODEL_NAME,i)=>raw('normalized-'+i,{MARKA_NAME:'AUDI',MODEL_NAME}));
  const unrelated=raw('unrelated-model',{MARKA_NAME:'AUDI',MODEL_NAME:'K SUV S'});
- const source=oracle([...rows,unrelated],index,emptyEditorial,regexFlags);t.after(source.close);
+ const source=oracle([...rows,unrelated],index,emptyEditorial,likeFlags);t.after(source.close);
  const query=source.localQuery({powerTo:160},'suv'),selected=new Set(source.select(query).map(row=>row.ID));
  const filter=ajesResultFilter({market:'japan',powerTo:160,bodyType:'suv'});
  for(const row of rows){
@@ -138,14 +208,15 @@ for(const regexFlags of ['','i','iu'] as const)test(`local power and SUV tokens 
   assert(filter.matches(offer));assert(selected.has(row.ID),'normalization preimage '+JSON.stringify(row.MODEL_NAME));
  }
  assert(!selected.has(unrelated.ID),'ordinary unrelated K/S model names do not enter an anomaly branch');
- assert.doesNotMatch(ajesQuery(query).sql,/model_name like '%/);
+ assert.doesNotMatch(ajesQuery(query).sql,/\bregexp\b/i);
+ assert(ajesQuery(query).sql.includes("model_name like '%&%'"),'entities remain a separate original-text anomaly');
 });
 
-for(const regexFlags of ['','i','iu'] as const)test(`local owner candidates preserve every Stepwgn prefix with regexp/${regexFlags||'case-sensitive'}`,t=>{
+for(const likeFlags of ['','i','iu'] as const)test(`local owner candidates preserve every Stepwgn prefix with SQL scalar case mode/${likeFlags||'case-sensitive'}`,t=>{
  const names=['STEP WGN','STEPWAGN','STEPWGON','STEPWAGON SPADA','Stepwgn','ステップワゴン','СТЕП ВАГОН','ＳＴＥＰＷＧＮ','STEP&#87;GN'];
  const rows=names.map((MODEL_NAME,i)=>raw('owner-'+i,{MARKA_NAME:'HONDA',MODEL_NAME}));
  const unrelated=raw('unrelated-owner',{MARKA_NAME:'HONDA',MODEL_NAME:'SKYLINE'});
- const source=oracle([...rows,unrelated],null,emptyEditorial,regexFlags);t.after(source.close);
+ const source=oracle([...rows,unrelated],null,emptyEditorial,likeFlags);t.after(source.close);
  const query=source.localQuery({powerTo:160}),selected=new Set(source.select(query).map(row=>row.ID));
  for(const row of rows){const offer=source.admit(row);assert(offer);assert.equal(japanLocalPowerHp(offer),150);assert(selected.has(row.ID));}
  assert(!selected.has(unrelated.ID));
