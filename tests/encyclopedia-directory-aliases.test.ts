@@ -14,7 +14,8 @@ test('brand aliases share headings and old filter links retain every source reco
  assert.equal(view[7].model,'Example (ADRIA)','coachbuilder remains explicit without a duplicate brand');
  assert.equal(rows[7].make,'FIAT-ADRIA','stored technical identity is unchanged');
 });
-test('cursor page totals expose the aggregate rather than just the first 24 cards',()=>{
+test('cursor page totals expose the aggregate rather than just the first 24 cards',t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2026-11-03T18:10:00Z'));
  const s={total:577000,stale:false,upperBound:false,observedAt:'2026-11-03T18:00:00Z'};
  assert.match(ajesPaginationCountText(s),/577.*000/);
  assert.match(ajesPaginationCountText(s),/24.*042/);
