@@ -19,6 +19,7 @@ export const PROFILE = Object.freeze({
   failedRunId: '46284942532',
   failedRuntimeSha: 'e4a435f81adbc80c685850be587fd684e1082372',
   powerQuerySha256: '5ecccf08f4189b1455e01a305e0a4d49e52bee058b8fdb2845ceef66a54f42a8',
+  powerCacheSha256: '2801f31dc08e53bb44a5423c43d211ca9a5c666e585624acc37bf69f8f54a1a0',
   plainQuerySha256: '7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398',
   plainCacheSha256: '5bfd43524f9b1eb82c7537f4d56c4ee0820122836cae0f738ef01a55a6da5b43',
 });
@@ -35,8 +36,21 @@ export const OBJECTS = Object.freeze([
   Object.freeze({role: 'powerList', querySha256: PROFILE.powerQuerySha256, expectedObservedAt: '2026-11-29T16:53:29.144Z', maxBytes: 256 * 1024}),
   Object.freeze({role: 'plainList', querySha256: PROFILE.plainQuerySha256, expectedObservedAt: '2026-11-29T16:30:44.891Z', maxBytes: 256 * 1024}),
 ]);
+export const BODY_IDENTITY_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA1R18ZXxQST1Y9vc6s864
+JxQeTtht+uIULdyfp2n/YztMNYSzqDgPT18qdAjJ8QhTme8F1c4Sw20ma+e5/CcM
+Fut372Jei3jdBEjbPXDRb8I+7tCjl0ca3KbvcN6Yk4+wwRUymqr3t+TT1GRwiurc
+JtM+4kOqXIfmMSIAuCN8JcffPaYqYCLYgT48abaC4tHbRUGnFSbQi6IILI5XMIBQ
+RFOiOq1oixD62Os5y7QMNH903Ky+HfLzh2b1HnIRShASXpnQU8UZHsp7JwmNyIsh
+Rzsl3QL9hPt7jgfutzgh2Wjnje4BzXzDJ3KD/UqHpy3dOt2wS+lzMBpuSWhS7V+v
+/yOqyorGQBhH1EBzJY8/2AYOYQbksJyWr7CsuUEmdGQfgJnF2r3lr60AluhWTw77
+YWA6NxHi54V6uSOKkiUw743XsteHno61KjVrfsoiySSA74uxvhJ1LQh2T12CjGr6
+3O0KrG0kbuYPB4O6bHyBLhQrlWXRrXtyxY7HKAomLw/FAgMBAAE=
+-----END PUBLIC KEY-----
+`;
+export const BODY_IDENTITY_KEY_SHA256 = 'd6e08cfc6c8fca777e2f78511979f7f002891fbcc5a4021956c7b23e054ba620';
 const ERRORS = new Set(['arguments', 'runtime_pin_mismatch', 'runtime_source_changed', 'module_scope', 'module_limit',
-  'query_binding_mismatch', 'saved_page_invalid', 'bundle_unavailable', 'configuration_unavailable', 'deadline', 'transport_unavailable', 'input_missing',
+  'body_identity_invalid', 'body_identity_unavailable', 'query_binding_mismatch', 'saved_page_invalid', 'bundle_unavailable', 'configuration_unavailable', 'deadline', 'transport_unavailable', 'input_missing',
   'object_limit', 'encoding_invalid', 'body_invalid', 'index_binding', 'editorial_invalid',
   'directory_invalid', 'directory_input_required', 'plan_unresolved', 'compile_unavailable', 'sql_limit', 'sql_binding_mismatch', 'output_limit']);
 class ReconstructionError extends Error { constructor(code, cause) { super(code, {cause}); this.code = code; } }
@@ -616,7 +630,7 @@ export function checkedSuv62Bindings(values, profile = PROFILE) {
     const definition = OBJECTS[index + 4], expected = index ? profile.plainQuerySha256 : profile.powerQuerySha256;
     need(object(value) && Object.keys(value).sort().join(',') === 'cacheSha256,querySha256,role,slot'
       && value.role === definition.role && value.querySha256 === expected && /^[a-f0-9]{64}$/.test(value.cacheSha256 ?? '')
-      && (index === 0 || value.cacheSha256 === profile.plainCacheSha256)
+      && value.cacheSha256 === (index === 0 ? profile.powerCacheSha256 : profile.plainCacheSha256)
       && value.slot === Number.parseInt(value.cacheSha256.slice(0, 8), 16) % 128, 'query_binding_mismatch');
     return Object.freeze({...value, key: `catalog/partner-cache/ajes/queries/${value.slot}.json`});
   });
@@ -662,6 +676,46 @@ export function inspectSuv62SavedPage(saved, binding, {expectedObservedAt, now})
     && value.items.length === 24 && value.items.every(object) ? value.items : undefined;
   return {report, fields: report.schemaUsable ? report.sourceFields : undefined, candidateFacts, admissionItems};
 }
+/** Pure encryption seam. Production supplies the fixed embedded recipient;
+ * fixture keys/profiles are injected only by local tests, never by CLI or data. */
+export function sealSuv62BodyIdentities({items,binding,observedAt},
+  {publicKeyPem=BODY_IDENTITY_PUBLIC_KEY,profile=PROFILE}={}) {
+  need(binding?.role==='powerList'&&binding.querySha256===profile.powerQuerySha256
+    &&binding.cacheSha256===profile.powerCacheSha256&&binding.slot===Number.parseInt(binding.cacheSha256.slice(0,8),16)%128
+    &&profile.runtimeSha===PROFILE.runtimeSha&&observedAt===OBJECTS[4].expectedObservedAt
+    &&Array.isArray(items)&&items.length===24,'body_identity_invalid');
+  const text=(value,maxBytes,required)=>typeof value==='string'&&Buffer.byteLength(value,'utf8')<=maxBytes
+    &&(!required||value.trim().length>0)&&!/[\u0000-\u001f\u007f]/.test(value)&&!/(?:https?:\/\/|file:|data:)/i.test(value);
+  const rows=items.map(item=>{
+    need(object(item)&&text(item.make,160,true)&&text(item.model,160,true)&&text(item.chassisCode,96,false)
+      &&Number.isSafeInteger(item.year)&&item.year>=2008&&item.year<=2027,'body_identity_invalid');
+    return {make:item.make,model:item.model,year:item.year,chassisCode:item.chassisCode};
+  });
+  let plaintext,key;
+  try {
+    need(typeof publicKeyPem==='string'&&publicKeyPem.length<=4096
+      &&publicKeyPem.startsWith('-----BEGIN PUBLIC KEY-----\n')&&publicKeyPem.endsWith('-----END PUBLIC KEY-----\n'),'body_identity_invalid');
+    const keyFingerprintSha256=hash(publicKeyPem);
+    if(publicKeyPem===BODY_IDENTITY_PUBLIC_KEY)need(keyFingerprintSha256===BODY_IDENTITY_KEY_SHA256,'body_identity_invalid');
+    const recipient=crypto.createPublicKey(publicKeyPem);
+    need(recipient.asymmetricKeyType==='rsa'&&recipient.asymmetricKeyDetails?.modulusLength===3072
+      &&recipient.asymmetricKeyDetails?.publicExponent===65537n,'body_identity_invalid');
+    plaintext=Buffer.from(JSON.stringify(rows),'utf8');need(plaintext.length<=12*1024,'body_identity_invalid');
+    const aad=JSON.stringify({kind:'japan-suv62-body-identity-v1',runtimeSha:PROFILE.runtimeSha,
+      querySha256:binding.querySha256,cacheSha256:binding.cacheSha256,observedAt:OBJECTS[4].expectedObservedAt,rows:24});
+    key=crypto.randomBytes(32);const iv=crypto.randomBytes(12);
+    const cipher=crypto.createCipheriv('aes-256-gcm',key,iv,{authTagLength:16});
+    cipher.setAAD(Buffer.from(aad,'utf8'),{plaintextLength:plaintext.length});
+    const ciphertext=Buffer.concat([cipher.update(plaintext),cipher.final()]),tag=cipher.getAuthTag();
+    const encryptedKey=crypto.publicEncrypt({key:recipient,padding:crypto.constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},key);
+    return {version:1,scheme:'RSA-OAEP-SHA256+A256GCM',keyFingerprintFormat:'spki-pem-sha256',keyFingerprintSha256,
+      aad,encryptedKey:encryptedKey.toString('base64'),iv:iv.toString('base64'),tag:tag.toString('base64'),ciphertext:ciphertext.toString('base64')};
+  } catch(error) {
+    if(error instanceof ReconstructionError)throw error;
+    throw new ReconstructionError('body_identity_unavailable');
+  } finally {key?.fill(0);plaintext?.fill(0);}
+}
+
 export async function collectSuv62Reconstruction({readObject, compiler, deadline, now = Date.now}, profile = PROFILE) {
   const inputs = {};
   for (const {role} of OBJECTS.slice(0, 4)) { checkTime(deadline, now); inputs[role] = await readObject(role); }
@@ -686,7 +740,9 @@ export async function collectSuv62Reconstruction({readObject, compiler, deadline
     admissionNow: Date.parse(OBJECTS[4].expectedObservedAt), admissionObservedAt: OBJECTS[4].expectedObservedAt}); checkTime(deadline,now);
   need(final?.status === 'compiled' && JSON.stringify(final.savedPageBindings) === JSON.stringify(result.savedPageBindings)
     && Array.isArray(final.bodyPlans) && final.bodyPlans.length === 3, 'compile_unavailable');
-  return {...final, savedPages, completed: true};
+  const bodyIdentityEnvelope=admissionItems?sealSuv62BodyIdentities({items:admissionItems,binding:bindings[0],
+    observedAt:savedPages[0].observedAt},{profile}):undefined;
+  return {...final, savedPages, completed: true,...(bodyIdentityEnvelope?{bodyIdentityEnvelope}:{})};
 }
 
 /** Remove the only two granted secrets before git/esbuild subprocesses exist.
@@ -696,6 +752,17 @@ export function takeSuv62Credentials(environment) {
     REGCLOUD_S3_SECRET_ACCESS_KEY: environment?.REGCLOUD_S3_SECRET_ACCESS_KEY};
   delete process.env.REGCLOUD_S3_ACCESS_KEY_ID; delete process.env.REGCLOUD_S3_SECRET_ACCESS_KEY;
   return captured;
+}
+
+/** Oversized diagnostics fail with bounded metadata only. Neither a ciphertext
+ * envelope nor any rejected payload is echoed through an error report. */
+export function boundSuv62Report(report) {
+  if (Buffer.byteLength(JSON.stringify(report) + '\n') <= LIMIT.outputBytes) return report;
+  const count = name => Number.isSafeInteger(report[name]) && report[name] >= 0 ? report[name] : 0;
+  return {version: 1, kind: 'japan-suv62-reconstruction-v1', runtimeSha: PROFILE.runtimeSha,
+    completed: false, status: 'output_limit', sourceVerified: report.sourceVerified === true,
+    objectGets: count('objectGets'), acceptedResponseBytes: count('acceptedResponseBytes'), decodedBytes: count('decodedBytes'),
+    supplierRequests: 0, hostRequests: 0, storageWrites: 0, bucketListings: 0, historyReads: 0};
 }
 
 export async function reconstructJapanSuv62(runtimeRoot, {environment = process.env, fetcher = globalThis.fetch, now = Date.now} = {}) {
@@ -716,9 +783,7 @@ export async function reconstructJapanSuv62(runtimeRoot, {environment = process.
     const readObject = createSuv62Reader({environment: credentials, fetcher, now, deadline, counters: report});
     Object.assign(report, await collectSuv62Reconstruction({readObject, compiler, deadline, now}, PROFILE));
   } catch (error) { report.status = safeCode(error); }
-  if (Buffer.byteLength(JSON.stringify(report) + '\n') > LIMIT.outputBytes)
-    return {...report, completed: false, status: 'output_limit', structure: undefined};
-  return report;
+  return boundSuv62Report(report);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

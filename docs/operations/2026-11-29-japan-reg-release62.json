@@ -136,7 +136,7 @@
     "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
     "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
   },
-  "nextStep": "Inspect complete annual body evidence and missing/conflicting constraints for the six model/year SUV candidates. Actual admission leaves all 24 rows body-unknown. None of the canonical-chassis, earlier-fuel, or supplier-power identity diagnostics changes that result. Any body-only correction must retain all variants, original source/manual evidence, pricing and complete source coverage.",
+  "nextStep": "All five sampled annual cohorts have missing and divergent body facts; recorded body provenance is owner_reference, not manufacturer or official registry. Reject annual-model consensus as an ineffective correction. Verify primary manufacturer body-family evidence against exact make/model/chassis identities, then implement isolated Japan display/filter body evidence without creating numeric-calculation anchors.",
   "savedInputReconstruction": {
     "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46288584743",
     "sourceSha": "e3b054008d6b21f77f9b2223c1493afe0b2657c5",
@@ -751,6 +751,513 @@
           "newSuvRows": 0
         }
       }
+    }
+  },
+  "savedAnnualBodyReconstruction": {
+    "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46291520818",
+    "sourceSha": "c453502294e19c6cf7ab220ea03d5959101bf2be",
+    "markerSha": "c077f8e59b1c6f2d91eb821d0e34170fa21d1a18",
+    "artifactId": 15322087947,
+    "artifactZipSha256": "406eb7f4d4bc0c2fda642b27a373f107e67ed1e2dfb0637b52a9f863742ed6a9",
+    "runtimeSha": "e4a435f81adbc80c685850be587fd684e1082372",
+    "exactPowerObservationMatched": true,
+    "objectGets": 6,
+    "supplierRequests": 0,
+    "storageWrites": 0,
+    "report": {
+      "scope": "saved_rows_with_at_least_one_documented_suv_annual_fact",
+      "sourceRows": 6,
+      "cohortCount": 5,
+      "constraintCountUnit": "source_row_times_donor_fact",
+      "engineCcDeltaBasis": "absolute_source_minus_donor_constraint",
+      "constraintComparison": "normalized_equality_without_rounded_volume_exception",
+      "rowsWithAllAnnualBodyDocumentedAndUnanimous": 0,
+      "rowsWithAllAnnualBodySuv": 0,
+      "rowsWithAllAnnualBodyMissing": 0,
+      "rowsWithAllAnnualBodyDivergent": 6,
+      "rowsWithAnyAnnualBodyMissing": 6,
+      "rowsWithAnyAnnualBodyUnrecognized": 0,
+      "rowsWithAnyAnnualBodySourceMissing": 6,
+      "rowsWithAnyAnnualBodySourceUnrecognized": 0,
+      "constraints": {
+        "allAnnualFacts": {
+          "fuel": {
+            "bothMissing": 10,
+            "sourceMissing": 323,
+            "donorMissing": 2,
+            "equal": 19,
+            "conflict": 85
+          },
+          "powertrainKind": {
+            "bothMissing": 7,
+            "sourceMissing": 432,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "engineCc": {
+            "bothMissing": 0,
+            "sourceMissing": 0,
+            "donorMissing": 10,
+            "equal": 0,
+            "conflict": 429
+          },
+          "powerHp": {
+            "bothMissing": 4,
+            "sourceMissing": 435,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "powerKw": {
+            "bothMissing": 4,
+            "sourceMissing": 435,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "icePowerKw": {
+            "bothMissing": 57,
+            "sourceMissing": 382,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "power30MinKw": {
+            "bothMissing": 439,
+            "sourceMissing": 0,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "transmission": {
+            "bothMissing": 0,
+            "sourceMissing": 439,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "drive": {
+            "bothMissing": 16,
+            "sourceMissing": 7,
+            "donorMissing": 297,
+            "equal": 44,
+            "conflict": 75
+          },
+          "bodyType": {
+            "bothMissing": 190,
+            "sourceMissing": 249,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "engineCode": {
+            "bothMissing": 433,
+            "sourceMissing": 6,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "grossVehicleWeightKg": {
+            "bothMissing": 398,
+            "sourceMissing": 41,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "generation": {
+            "bothMissing": 439,
+            "sourceMissing": 0,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "chassisCode": {
+            "bothMissing": 0,
+            "sourceMissing": 0,
+            "donorMissing": 439,
+            "equal": 0,
+            "conflict": 0
+          }
+        },
+        "suvFacts": {
+          "fuel": {
+            "bothMissing": 0,
+            "sourceMissing": 40,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 3
+          },
+          "powertrainKind": {
+            "bothMissing": 0,
+            "sourceMissing": 43,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "engineCc": {
+            "bothMissing": 0,
+            "sourceMissing": 0,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 43
+          },
+          "powerHp": {
+            "bothMissing": 0,
+            "sourceMissing": 43,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "powerKw": {
+            "bothMissing": 0,
+            "sourceMissing": 43,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "icePowerKw": {
+            "bothMissing": 1,
+            "sourceMissing": 42,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "power30MinKw": {
+            "bothMissing": 43,
+            "sourceMissing": 0,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "transmission": {
+            "bothMissing": 0,
+            "sourceMissing": 43,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "drive": {
+            "bothMissing": 0,
+            "sourceMissing": 2,
+            "donorMissing": 0,
+            "equal": 10,
+            "conflict": 31
+          },
+          "bodyType": {
+            "bothMissing": 0,
+            "sourceMissing": 43,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "engineCode": {
+            "bothMissing": 43,
+            "sourceMissing": 0,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "grossVehicleWeightKg": {
+            "bothMissing": 2,
+            "sourceMissing": 41,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "generation": {
+            "bothMissing": 43,
+            "sourceMissing": 0,
+            "donorMissing": 0,
+            "equal": 0,
+            "conflict": 0
+          },
+          "chassisCode": {
+            "bothMissing": 0,
+            "sourceMissing": 0,
+            "donorMissing": 43,
+            "equal": 0,
+            "conflict": 0
+          }
+        }
+      },
+      "cohorts": [
+        {
+          "sourceRows": 1,
+          "annualFacts": 23,
+          "suvFacts": 2,
+          "bodyTypes": {
+            "suv": 2,
+            "offroad": 7,
+            "sedan": 0,
+            "hatchback": 0,
+            "wagon": 0,
+            "minivan": 0,
+            "coupe": 0,
+            "convertible": 0,
+            "pickup": 0,
+            "van": 0,
+            "unknown": 14,
+            "other": 0
+          },
+          "missingBodyFacts": 14,
+          "unrecognizedBodyFacts": 0,
+          "bodySourceKinds": {
+            "manufacturer": 0,
+            "official_registry": 0,
+            "manual": 0,
+            "owner_reference": 9,
+            "missing": 14,
+            "other": 0
+          },
+          "allBodyDocumentedAndUnanimous": false,
+          "allBodySuv": false,
+          "allBodyMissing": false,
+          "bodyDivergent": true,
+          "engineCcDeltas": {
+            "allAnnualFacts": {
+              "zero": 0,
+              "upTo25": 20,
+              "above25UpTo50": 0,
+              "above50": 3,
+              "bothMissing": 0,
+              "sourceMissing": 0,
+              "donorMissing": 0,
+              "invalid": 0
+            },
+            "suvFacts": {
+              "zero": 0,
+              "upTo25": 2,
+              "above25UpTo50": 0,
+              "above50": 0,
+              "bothMissing": 0,
+              "sourceMissing": 0,
+              "donorMissing": 0,
+              "invalid": 0
+            }
+          }
+        },
+        {
+          "sourceRows": 1,
+          "annualFacts": 53,
+          "suvFacts": 12,
+          "bodyTypes": {
+            "suv": 12,
+            "offroad": 22,
+            "sedan": 0,
+            "hatchback": 0,
+            "wagon": 0,
+            "minivan": 0,
+            "coupe": 0,
+            "convertible": 0,
+            "pickup": 0,
+            "van": 0,
+            "unknown": 19,
+            "other": 0
+          },
+          "missingBodyFacts": 19,
+          "unrecognizedBodyFacts": 0,
+          "bodySourceKinds": {
+            "manufacturer": 0,
+            "official_registry": 0,
+            "manual": 0,
+            "owner_reference": 34,
+            "missing": 19,
+            "other": 0
+          },
+          "allBodyDocumentedAndUnanimous": false,
+          "allBodySuv": false,
+          "allBodyMissing": false,
+          "bodyDivergent": true,
+          "engineCcDeltas": {
+            "allAnnualFacts": {
+              "zero": 0,
+              "upTo25": 14,
+              "above25UpTo50": 0,
+              "above50": 38,
+              "bothMissing": 0,
+              "sourceMissing": 0,
+              "donorMissing": 1,
+              "invalid": 0
+            },
+            "suvFacts": {
+              "zero": 0,
+              "upTo25": 0,
+              "above25UpTo50": 0,
+              "above50": 12,
+              "bothMissing": 0,
+              "sourceMissing": 0,
+              "donorMissing": 0,
+              "invalid": 0
+            }
+          }
+        },
+        {
+          "sourceRows": 1,
+          "annualFacts": 54,
+          "suvFacts": 2,
+          "bodyTypes": {
+            "suv": 2,
+            "offroad": 30,
+            "sedan": 0,
+            "hatchback": 0,
+            "wagon": 0,
+            "minivan": 0,
+            "coupe": 0,
+            "convertible": 0,
+            "pickup": 0,
+            "van": 0,
+            "unknown": 22,
+            "other": 0
+          },
+          "missingBodyFacts": 22,
+          "unrecognizedBodyFacts": 0,
+          "bodySourceKinds": {
+            "manufacturer": 0,
+            "official_registry": 0,
+            "manual": 0,
+            "owner_reference": 32,
+            "missing": 22,
+            "other": 0
+          },
+          "allBodyDocumentedAndUnanimous": false,
+          "allBodySuv": false,
+          "allBodyMissing": false,
+          "bodyDivergent": true,
+          "engineCcDeltas": {
+            "allAnnualFacts": {
+              "zero": 0,
+              "upTo25": 27,
+              "above25UpTo50": 0,
+              "above50": 26,
+              "bothMissing": 0,
+              "sourceMissing": 0,
+              "donorMissing": 1,
+              "invalid": 0
+            },
+            "suvFacts": {
+              "zero": 0,
+              "upTo25": 1,
+              "above25UpTo50": 0,
+              "above50": 1,
+              "bothMissing": 0,
+              "sourceMissing": 0,
+              "donorMissing": 0,
+              "invalid": 0
+            }
+          }
+        },
+        {
+          "sourceRows": 1,
+          "annualFacts": 97,
+          "suvFacts": 21,
+          "bodyTypes": {
+            "suv": 21,
+            "offroad": 39,
+            "sedan": 0,
+            "hatchback": 0,
+            "wagon": 0,
+            "minivan": 0,
+            "coupe": 0,
+            "convertible": 0,
+            "pickup": 0,
+            "van": 0,
+            "unknown": 37,
+            "other": 0
+          },
+          "missingBodyFacts": 37,
+          "unrecognizedBodyFacts": 0,
+          "bodySourceKinds": {
+            "manufacturer": 0,
+            "official_registry": 0,
+            "manual": 0,
+            "owner_reference": 60,
+            "missing": 37,
+            "other": 0
+          },
+          "allBodyDocumentedAndUnanimous": false,
+          "allBodySuv": false,
+          "allBodyMissing": false,
+          "bodyDivergent": true,
+          "engineCcDeltas": {
+            "allAnnualFacts": {
+              "zero": 0,
+              "upTo25": 56,
+              "above25UpTo50": 0,
+              "above50": 39,
+              "bothMissing": 0,
+              "sourceMissing": 0,
+              "donorMissing": 2,
+              "invalid": 0
+            },
+            "suvFacts": {
+              "zero": 0,
+              "upTo25": 12,
+              "above25UpTo50": 0,
+              "above50": 9,
+              "bothMissing": 0,
+              "sourceMissing": 0,
+              "donorMissing": 0,
+              "invalid": 0
+            }
+          }
+        },
+        {
+          "sourceRows": 2,
+          "annualFacts": 106,
+          "suvFacts": 3,
+          "bodyTypes": {
+            "suv": 3,
+            "offroad": 54,
+            "sedan": 0,
+            "hatchback": 0,
+            "wagon": 0,
+            "minivan": 0,
+            "coupe": 0,
+            "convertible": 0,
+            "pickup": 0,
+            "van": 0,
+            "unknown": 49,
+            "other": 0
+          },
+          "missingBodyFacts": 49,
+          "unrecognizedBodyFacts": 0,
+          "bodySourceKinds": {
+            "manufacturer": 0,
+            "official_registry": 0,
+            "manual": 0,
+            "owner_reference": 57,
+            "missing": 49,
+            "other": 0
+          },
+          "allBodyDocumentedAndUnanimous": false,
+          "allBodySuv": false,
+          "allBodyMissing": false,
+          "bodyDivergent": true,
+          "engineCcDeltas": {
+            "allAnnualFacts": {
+              "zero": 0,
+              "upTo25": 47,
+              "above25UpTo50": 30,
+              "above50": 129,
+              "bothMissing": 0,
+              "sourceMissing": 0,
+              "donorMissing": 6,
+              "invalid": 0
+            },
+            "suvFacts": {
+              "zero": 0,
+              "upTo25": 0,
+              "above25UpTo50": 0,
+              "above50": 6,
+              "bothMissing": 0,
+              "sourceMissing": 0,
+              "donorMissing": 0,
+              "invalid": 0
+            }
+          }
+        }
+      ]
     }
   }
 }

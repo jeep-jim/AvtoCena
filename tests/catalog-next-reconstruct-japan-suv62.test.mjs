@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gzipSync} from 'node:zlib';
-import {createHash} from 'node:crypto';
+import {createHash,generateKeyPairSync,privateDecrypt,createDecipheriv,constants} from 'node:crypto';
 import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
-import {PROFILE,LIMIT,OBJECTS,createSuv62Reader,collectSuv62Reconstruction,validateSuv62Inputs,takeSuv62Credentials,checkedSuv62Bindings,inspectSuv62SavedPage,prepareSuv62Runtime} from '../scripts/catalog-next/reconstruct-japan-suv62.mjs';
+import {PROFILE,LIMIT,OBJECTS,createSuv62Reader,collectSuv62Reconstruction,validateSuv62Inputs,takeSuv62Credentials,checkedSuv62Bindings,inspectSuv62SavedPage,prepareSuv62Runtime,sealSuv62BodyIdentities,boundSuv62Report,BODY_IDENTITY_PUBLIC_KEY,BODY_IDENTITY_KEY_SHA256} from '../scripts/catalog-next/reconstruct-japan-suv62.mjs';
 const env={REGCLOUD_S3_ACCESS_KEY_ID:'synthetic_access_key',REGCLOUD_S3_SECRET_ACCESS_KEY:'synthetic_secret_0123456789'};
 const now=Date.parse('2026-11-29T16:00:00Z');
 const counters=()=>({objectGets:0,acceptedResponseBytes:0,decodedBytes:0});
-const bindings = () => [{role:'powerList',querySha256:PROFILE.powerQuerySha256,cacheSha256:'1'.repeat(64),slot:17},
+const bindings = () => [{role:'powerList',querySha256:PROFILE.powerQuerySha256,cacheSha256:PROFILE.powerCacheSha256,slot:29},
  {role:'plainList',querySha256:PROFILE.plainQuerySha256,cacheSha256:PROFILE.plainCacheSha256,slot:82}];
 test('six reads have fixed runtime, index, directory and exact failed raw-query bindings',()=>{
  assert.equal(PROFILE.runtimeSha,'e4a435f81adbc80c685850be587fd684e1082372');
@@ -35,7 +35,7 @@ test('four fixed GETs precede exactly two hash-bound LIST slots, without retries
  await read('powerList');await read('plainList');
  await assert.rejects(read('powerList'),{code:'object_limit'});
  assert.equal(calls.length,6);assert.equal(count.objectGets,6);
- const keys=[...OBJECTS.slice(0,4).map(row=>row.key),'catalog/partner-cache/ajes/queries/17.json','catalog/partner-cache/ajes/queries/82.json'];
+ const keys=[...OBJECTS.slice(0,4).map(row=>row.key),'catalog/partner-cache/ajes/queries/29.json','catalog/partner-cache/ajes/queries/82.json'];
  for(const [i,{url,init}] of calls.entries()){
   assert.equal(url.origin,'https://s3.regru.cloud');assert.equal(url.search,'');
   assert.equal(decodeURIComponent(url.pathname),'/avtocena-staging-8120751/migration-staging/full-20261011/'+keys[i]);
@@ -182,7 +182,7 @@ test('the exact e4a pure compiler distinguishes actual body-schema coverage and 
  assert.equal(first.savedPageBindings[1].querySha256,PROFILE.plainQuerySha256);
  assert.equal(first.savedPageBindings[1].cacheSha256,PROFILE.plainCacheSha256);assert.equal(first.savedPageBindings[1].slot,82);
  assert.notEqual(first.savedPageBindings[0].querySha256,first.savedPageBindings[0].cacheSha256);
- const profile={...PROFILE,indexDigest,powerQuerySha256:first.savedPageBindings[0].querySha256};
+ const profile={...PROFILE,indexDigest,powerQuerySha256:first.savedPageBindings[0].querySha256,powerCacheSha256:first.savedPageBindings[0].cacheSha256};
  const inputs={...input,binding:{version:1,release:PROFILE.bindingReleaseSha,digest:indexDigest,
   key:`knowledge/encyclopedia/calculation-indexes/${indexDigest}.json`}};
  const calls=[];let bound;
@@ -195,6 +195,7 @@ test('the exact e4a pure compiler distinguishes actual body-schema coverage and 
  read.bindSavedPages=values=>{bound=checkedSuv62Bindings(values,profile);};
  const result=await collectSuv62Reconstruction({readObject:read,compiler,deadline:savedAt+30000,now:()=>savedAt},profile);
  assert.deepEqual(calls,OBJECTS.map(row=>row.role));assert.equal(result.completed,true);safe(result);
+ assert.equal(result.bodyIdentityEnvelope,undefined);
  assert.equal(result.admissionReplay.completed,false);
  assert.equal(result.admissionReplay.status,'exact_24_item_power_page_unavailable');
  const [unobserved,plain,power]=result.bodyPlans;
@@ -280,7 +281,7 @@ test('exact e4a admission isolates prefix, source-power and fuel-order counterfa
  // Exercise the real two-pass collector, not only its pure replay entry point.
  // The exact 24-lot page is the fifth of the same six granted object reads.
  const first=compiler.compile(prefixInput),indexDigest=prefixInput.index.digest;
- const profile={...PROFILE,indexDigest,powerQuerySha256:first.savedPageBindings[0].querySha256};
+ const profile={...PROFILE,indexDigest,powerQuerySha256:first.savedPageBindings[0].querySha256,powerCacheSha256:first.savedPageBindings[0].cacheSha256};
  const inputs={...prefixInput,binding:{version:1,release:PROFILE.bindingReleaseSha,digest:indexDigest,
   key:`knowledge/encyclopedia/calculation-indexes/${indexDigest}.json`}};
  const calls=[];let bound;
@@ -291,8 +292,10 @@ test('exact e4a admission isolates prefix, source-power and fuel-order counterfa
  read.bindSavedPages=values=>{bound=checkedSuv62Bindings(values,profile);};
  const collected=await collectSuv62Reconstruction({readObject:read,compiler,deadline:savedAt+30000,now:()=>savedAt},profile);
  assert.deepEqual(calls,OBJECTS.map(row=>row.role));assert.equal(collected.completed,true);
+ assert.equal(collected.bodyIdentityEnvelope.keyFingerprintSha256,BODY_IDENTITY_KEY_SHA256);
+ assert.equal(JSON.parse(collected.bodyIdentityEnvelope.aad).cacheSha256,profile.powerCacheSha256);
  assert.deepEqual(JSON.parse(JSON.stringify(collected.admissionReplay)),JSON.parse(JSON.stringify(prefix)));
- safe(collected);
+ safe(collected);assert(Buffer.byteLength(JSON.stringify(collected))<LIMIT.outputBytes);
 });
 
 test('anonymous annual-body diagnostics retain every variant and distinguish absent, divergent and undocumented facts',async t=>{
@@ -342,6 +345,77 @@ test('anonymous annual-body diagnostics retain every variant and distinguish abs
  assert.equal(mixed.rowsWithAllAnnualBodySuv,12);assert.equal(mixed.rowsWithAllAnnualBodyDivergent,12);
  assert(mixed.cohorts.every(row=>row.sourceRows===12));
  assert(mixed.cohorts.every(row=>!['model','make','year','modelKey','id'].some(key=>Object.hasOwn(row,key))));
+});
+
+test('body identity envelope binds exact24 and encrypts only four fields to a fresh authenticated key',()=>{
+ const keys=generateKeyPairSync('rsa',{modulusLength:3072,publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}});
+ const items=Array.from({length:24},(_,i)=>({make:'PRIVATE_MAKE',model:'PRIVATE_MODEL_'+i,year:2021,chassisCode:'PRIVATE_CHASSIS_'+i,
+  id:'PRIVATE_LOT',sourcePrice:987654321,images:['https://example.invalid/PRIVATE_IMAGE'],sourcePower:'PRIVATE_POWER',raw:{PRIVATE_FEED:true}}));
+ const payload={items,binding:checkedSuv62Bindings(bindings())[0],observedAt:OBJECTS[4].expectedObservedAt};
+ const before=JSON.stringify(payload),first=sealSuv62BodyIdentities(payload,{publicKeyPem:keys.publicKey}),second=sealSuv62BodyIdentities(payload,{publicKeyPem:keys.publicKey});
+ assert.equal(JSON.stringify(payload),before);safe(first);safe(second);
+ assert.deepEqual(Object.keys(first).sort(),['aad','ciphertext','encryptedKey','iv','keyFingerprintFormat','keyFingerprintSha256','scheme','tag','version']);
+ assert.equal(first.version,1);assert.equal(first.scheme,'RSA-OAEP-SHA256+A256GCM');
+ assert.equal(first.keyFingerprintFormat,'spki-pem-sha256');assert.equal(first.keyFingerprintSha256,digest(keys.publicKey));
+ assert.equal(Buffer.from(first.encryptedKey,'base64').length,384);assert.equal(Buffer.from(first.iv,'base64').length,12);
+ assert.equal(Buffer.from(first.tag,'base64').length,16);
+ assert.deepEqual(JSON.parse(first.aad),{kind:'japan-suv62-body-identity-v1',runtimeSha:PROFILE.runtimeSha,
+  querySha256:PROFILE.powerQuerySha256,cacheSha256:PROFILE.powerCacheSha256,observedAt:OBJECTS[4].expectedObservedAt,rows:24});
+ const decode=envelope=>{
+  const key=privateDecrypt({key:keys.privateKey,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},Buffer.from(envelope.encryptedKey,'base64'));
+  const cipher=createDecipheriv('aes-256-gcm',key,Buffer.from(envelope.iv,'base64'),{authTagLength:16});
+  cipher.setAAD(Buffer.from(envelope.aad,'utf8'));cipher.setAuthTag(Buffer.from(envelope.tag,'base64'));
+  const bytes=Buffer.concat([cipher.update(Buffer.from(envelope.ciphertext,'base64')),cipher.final()]);
+  try{return {key,rows:JSON.parse(bytes.toString('utf8'))};}finally{bytes.fill(0);}
+ };
+ const decoded=decode(first),other=decode(second);
+ assert.equal(decoded.key.length,32);assert.notDeepEqual(decoded.key,other.key);assert.notEqual(first.iv,second.iv);
+ assert.deepEqual(decoded.rows,items.map(({make,model,year,chassisCode})=>({make,model,year,chassisCode})));
+ assert(decoded.rows.every(row=>Object.keys(row).sort().join(',')==='chassisCode,make,model,year'));
+ decoded.key.fill(0);other.key.fill(0);
+ for(const field of ['ciphertext','tag','iv','encryptedKey']){
+  const value=Buffer.from(first[field],'base64');value[0]^=1;
+  assert.throws(()=>decode({...first,[field]:value.toString('base64')}));
+ }
+ assert.throws(()=>decode({...first,aad:first.aad.replace(PROFILE.runtimeSha,'0'.repeat(40))}));
+ assert.equal(digest(BODY_IDENTITY_PUBLIC_KEY),BODY_IDENTITY_KEY_SHA256);
+ assert.equal(BODY_IDENTITY_KEY_SHA256,'d6e08cfc6c8fca777e2f78511979f7f002891fbcc5a4021956c7b23e054ba620');
+ const recipient=sealSuv62BodyIdentities(payload);assert.equal(recipient.keyFingerprintSha256,BODY_IDENTITY_KEY_SHA256);safe(recipient);
+});
+
+test('body identity encryption refuses changed observation, hashes, scope, cardinality and invalid identity fields',()=>{
+ const items=Array.from({length:24},()=>({make:'Fixture',model:'Model',year:2021,chassisCode:'CODE'}));
+ const input={items,binding:checkedSuv62Bindings(bindings())[0],observedAt:OBJECTS[4].expectedObservedAt};
+ for(const patch of [{observedAt:'2026-11-29T17:00:00.000Z'},
+  {binding:{...input.binding,role:'plainList'}},{binding:{...input.binding,querySha256:'0'.repeat(64)}},
+  {binding:{...input.binding,cacheSha256:'0'.repeat(64)}},{binding:{...input.binding,slot:30}},
+  {items:items.slice(0,23)},{items:[...items,items[0]]}])assert.throws(()=>sealSuv62BodyIdentities({...input,...patch}),{code:'body_identity_invalid'});
+ for(const patch of [{make:''},{make:'X'.repeat(161)},{model:'Ж'.repeat(81)},{model:'https://example.invalid/PRIVATE'},
+  {chassisCode:undefined},{chassisCode:'X'.repeat(97)},{chassisCode:'bad\nPRIVATE'},{year:2007},{year:'2021'}]){
+  assert.throws(()=>sealSuv62BodyIdentities({...input,items:[{...items[0],...patch},...items.slice(1)]}),{code:'body_identity_invalid'});
+ }
+ assert.throws(()=>sealSuv62BodyIdentities(input,{publicKeyPem:'-----BEGIN PRIVATE KEY-----\nPRIVATE\n-----END PRIVATE KEY-----\n'}),{code:'body_identity_invalid'});
+ const wrongSize=generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'}}).publicKey;
+ assert.throws(()=>sealSuv62BodyIdentities(input,{publicKeyPem:wrongSize}),{code:'body_identity_invalid'});
+ const changed=bindings();changed[0].cacheSha256='1'.repeat(64);changed[0].slot=17;
+ assert.throws(()=>checkedSuv62Bindings(changed),{code:'query_binding_mismatch'});
+});
+
+test('maximum encrypted identity report fails within the unchanged output budget without echoing payloads',()=>{
+ const input={items:Array.from({length:24},()=>({make:'A'.repeat(160),model:'B'.repeat(160),year:2021,chassisCode:'C'.repeat(96)})),
+  binding:checkedSuv62Bindings(bindings())[0],observedAt:OBJECTS[4].expectedObservedAt};
+ const bodyIdentityEnvelope=sealSuv62BodyIdentities(input);
+ const report={version:1,completed:true,sourceVerified:true,objectGets:6,acceptedResponseBytes:1234,decodedBytes:1234,
+  diagnosticPadding:'X'.repeat(17814),bodyIdentityEnvelope};
+ assert(Buffer.byteLength(JSON.stringify(report))>LIMIT.outputBytes);
+ const bounded=boundSuv62Report(report);
+ assert.equal(bounded.completed,false);assert.equal(bounded.status,'output_limit');assert.equal(bounded.objectGets,6);
+ assert.equal(bounded.bodyIdentityEnvelope,undefined);assert.equal(bounded.diagnosticPadding,undefined);
+ assert(Buffer.byteLength(JSON.stringify(bounded))<1024);safe(bounded);
+ assert.doesNotMatch(JSON.stringify(bounded),/ciphertext|encryptedKey|PRIVATE|AAA|BBB|CCC/);
+ const ordinary={completed:true,objectGets:6,bodyIdentityEnvelope:sealSuv62BodyIdentities({...input,
+  items:input.items.map(()=>({make:'Fixture',model:'Model',year:2021,chassisCode:'CODE'}))})};
+ assert.equal(boundSuv62Report(ordinary),ordinary);
 });
 
 test('dedicated workflow grants only fixed read-only marker, two REG secrets and sanitized report artifact',async()=>{
