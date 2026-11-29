@@ -13,6 +13,35 @@ const receipt=(index=1)=>({version:1,requestId:'12345678-1234-4234-8234-'+String
   finishedAt:'2026-11-27T06:42:51.000Z',stage:'supplier',supplierAttempted:true,outcome:'stale',
   reason:'invalid_response',observedAt:'2026-11-27T01:56:14.520Z'});
 const parse=(value:string|undefined)=>{assert.equal(typeof value,'string');return JSON.parse(value!);};
+const httpFailure=()=>({httpStatus:500,responseValidation:{version:1,phase:'http_status',code:'non_success_status',httpBody:{
+ inspectedBytes:4096,truncated:true,stop:'byte_limit',gzip:false,sqlSyntax:true,unknownColumn:false,unsupportedQuery:false,
+ accessRefusal:false,credentialError:false,shortBotOrBan:false,
+}}});
+
+test('SSR retains supplier-owned HTTP evidence and preserves the core receipt when optional evidence is malformed',()=>{
+ const core={...receipt(),reason:'http_500'},row={...core,httpFailure:httpFailure()};
+ const raw=ajesSsrReadEvidence(1,'',[row]),value=parse(raw);
+ assert.deepEqual(value.receipts,[row]);assert.equal(value.omitted,0);
+ row.httpFailure.responseValidation.httpBody.sqlSyntax=false;
+ assert.equal(value.receipts[0].httpFailure.responseValidation.httpBody.sqlSyntax,true);
+ let touches=0;const touch=()=>{touches++;throw Error('PRIVATE_SECRET');};
+ const malformed=[{...httpFailure(),body:'PRIVATE_SECRET'},new Proxy(httpFailure(),{ownKeys:touch,get:touch,getPrototypeOf:touch,getOwnPropertyDescriptor:touch}),
+  {...httpFailure(),responseValidation:{...httpFailure().responseValidation,httpBody:{...httpFailure().responseValidation.httpBody,get sqlSyntax(){return touch();}}}}];
+ for(const optional of malformed){const projected=parse(ajesSsrReadEvidence(1,'',[{...core,httpFailure:optional}]));assert.deepEqual(projected.receipts,[core]);assert.equal(projected.omitted,0);}
+ const accessor=Object.defineProperty({...core},'httpFailure',{enumerable:true,get:touch});
+ assert.deepEqual(parse(ajesSsrReadEvidence(1,'',[accessor])).receipts,[core]);
+ const proxy=new Proxy(row,{ownKeys:touch,get:touch,getPrototypeOf:touch,getOwnPropertyDescriptor:touch});
+ assert.deepEqual(parse(ajesSsrReadEvidence(1,'',[proxy])).receipts,[]);assert.equal(touches,0);
+});
+
+test('eight maximal HTTP receipt blocks fit the unchanged SSR byte and receipt limits',()=>{
+ const rows=Array.from({length:8},(_,index)=>({...receipt(index+1),page:1_000_000,pageSize:500,reason:'http_599',
+  httpFailure:{...httpFailure(),httpStatus:599}}));
+ const raw=ajesSsrReadEvidence(1,'x'.repeat(512),rows)!,value=parse(raw);
+ assert.equal(value.receipts.length,8);assert.equal(value.omitted,0);assert(Buffer.byteLength(raw)<=8192);
+ assert.equal(AJES_SSR_READ_EVIDENCE_BYTES,8192);assert.equal(AJES_SSR_READ_EVIDENCE_LIMIT,8);
+ assert.deepEqual(value.receipts,rows);
+});
 
 test('SSR evidence is bound to visible page and exact after without serializing a query, URL or source body',()=>{
   const row=receipt(3),before=structuredClone(row),after='j1.2.3.2.'+'b'.repeat(64)+'.'+'c'.repeat(64);

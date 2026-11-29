@@ -1,5 +1,5 @@
 import {ajesFailureSlot,inspectAjesHttpFailureResponse,sanitizeAjesResponseValidation,type AjesRequestDiagnostic,type AjesResponseValidation} from './ajes-request-diagnostic';
-import {startAjesReadTrace,finishAjesReadReceipt,ajesPublicFailureReason,type AjesReadTrace} from './ajes-read-receipt';
+import {startAjesReadTrace,finishAjesReadReceipt,ajesPublicFailureReason,publicAjesHttpFailure,type AjesReadTrace} from './ajes-read-receipt';
 import type {CalculationIndex} from '../encyclopedia/calculation-index';
 import {createHash} from 'node:crypto';
 import {isIP} from 'node:net';
@@ -307,7 +307,12 @@ export function createAjesClient(deps:Dependencies) {
           if(!response.ok){
             // Diagnose this already failed response only. Inspection cannot
             // replace its HTTP failure or change receipt/recovery semantics.
-            try{responseValidation=sanitizeAjesResponseValidation(await inspectAjesHttpFailureResponse(response,controller.signal,deadlineAt));}catch{}
+            try{
+              responseValidation=sanitizeAjesResponseValidation(await inspectAjesHttpFailureResponse(response,controller.signal,deadlineAt));
+              // This closure owns the actual supplier request. Coalesced
+              // callers and retained/cache values must not borrow its flags.
+              if(trace)trace.httpFailure=publicAjesHttpFailure({httpStatus:response.status,responseValidation});
+            }catch{}
             throw new AjesUnavailable(response.status===414?'query_too_large':`http_${response.status}`);
           }
           if(Number(response.headers.get('content-length'))>2*1024*1024)throw new AjesUnavailable('response_too_large');
