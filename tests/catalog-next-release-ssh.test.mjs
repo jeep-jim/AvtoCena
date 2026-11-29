@@ -104,6 +104,92 @@ async function uploadFile(t, bytes = 8192) {
   await fs.writeFile(filename, Buffer.alloc(bytes, 1)); return filename;
 }
 
+const regSource = {amzDate: '20261129T180000Z', credential: 'test-key/20261129/us-east-1/s3/aws4_request',
+  signature: 'a'.repeat(64), etag: '"' + 'b'.repeat(32) + '"'};
+
+test('REG image upload sends only a closed capability and counts only host-confirmed bytes', async t => {
+  const progress = [], requests = [], clock = fakeClock();
+  const {child, session} = childWithInput(t, (raw, _encoding, callback) => {
+    const request = JSON.parse(raw); requests.push(request); callback();
+    queueMicrotask(() => {
+      child.stdout.write(JSON.stringify({kind: 'upload-ready', id: request.id}) + '\n');
+      for (const receivedBytes of [0, 4096, 8192]) {
+        clock.advance(60000);
+        child.stdout.write(JSON.stringify({kind: 'upload-progress', id: request.id,
+          value: {phase: 'receiving', receivedBytes, expectedBytes: 8192}}) + '\n');
+      }
+      child.stdout.write(JSON.stringify({kind: 'upload-progress', id: request.id,
+        value: {phase: 'verifying', receivedBytes: 8192, expectedBytes: 8192}}) + '\n');
+      child.stdout.write(JSON.stringify({kind: 'result', id: request.id,
+        value: {verified: true, file: 'image.tar', bytes: 16384}}) + '\n');
+    });
+  }, {clock});
+  assert.deepEqual(await session.uploadFromReg('image.tar', regSource, {expectedBytes: 8192, onProgress: row => progress.push(row)}),
+    {verified: true, file: 'image.tar', bytes: 16384});
+  assert.equal(requests.length, 1); assert.deepEqual(requests[0].params, {name: 'image.tar', regSource});
+  assert(progress.every(row => row.sentBytes === 0)); assert.equal(progress.at(-1).receivedBytes, 8192);
+  assert.equal(progress.at(-1).phase, 'upload_complete'); assert.equal(clock.pending(), 0);
+  assert(!JSON.stringify(progress).includes(regSource.signature)); assert(!JSON.stringify(progress).includes('test-key'));
+});
+
+test('REG stalled reads preserve the idle timeout and remote errors remain the first terminal cause', async t => {
+  for (const failure of ['idle', 'remote']) {
+    const clock = fakeClock(), progress = []; let request, entered;
+    const started = new Promise(resolve => { entered = resolve; });
+    const {child, session} = childWithInput(t, (raw, _encoding, callback) => {
+      request = JSON.parse(raw); callback();
+      queueMicrotask(() => { child.stdout.write(JSON.stringify({kind: 'upload-ready', id: request.id}) + '\n'); entered(); });
+    }, {clock});
+    const pending = session.uploadFromReg('image.tar', regSource, {expectedBytes: 8192, onProgress: row => progress.push(row)});
+    const rejected = assert.rejects(pending, failure === 'idle' ? /china_ssh_upload_idle_timeout/ : /china_host_reg_image_http/);
+    await started;
+    if (failure === 'idle') clock.advance(5 * 60 * 1000);
+    else child.stdout.write(JSON.stringify({kind: 'error', id: request.id, code: 'china_host_reg_image_http'}) + '\n');
+    await rejected; await session.exited;
+    assert.equal(progress.at(-1).phase, 'upload_failed'); assert.equal(progress.at(-1).sentBytes, 0);
+    assert.equal(clock.pending(), 0);
+  }
+});
+
+test('REG header completion starts one fresh body idle window, while repeated zero counts cannot renew it', async t => {
+  for (const progressing of [true, false]) {
+    const clock = fakeClock(), progress = []; let request, entered;
+    const started = new Promise(resolve => { entered = resolve; });
+    const {child, session} = childWithInput(t, (raw, _encoding, callback) => {
+      request = JSON.parse(raw); callback();
+      queueMicrotask(() => { child.stdout.write(JSON.stringify({kind: 'upload-ready', id: request.id}) + '\n'); entered(); });
+    }, {clock});
+    const pending = session.uploadFromReg('image.tar', regSource, {expectedBytes: 8192, onProgress: row => progress.push(row)});
+    const finished = progressing ? pending : assert.rejects(pending, /china_ssh_upload_idle_timeout/);
+    await started;
+    const host = (phase, receivedBytes) => child.stdout.write(JSON.stringify({kind: 'upload-progress', id: request.id,
+      value: {phase, receivedBytes, expectedBytes: 8192}}) + '\n');
+    clock.advance(4 * 60 * 1000); host('receiving', 0); // Validated HTTP headers after four minutes.
+    clock.advance(4 * 60 * 1000); assert.equal(session.failure, null); // Beyond the original ready deadline.
+    if (progressing) {
+      host('receiving', 4096); clock.advance(4 * 60 * 1000); assert.equal(session.failure, null);
+      host('verifying', 8192);
+      child.stdout.write(JSON.stringify({kind: 'result', id: request.id,
+        value: {verified: true, file: 'image.tar', bytes: 16384}}) + '\n');
+      assert.equal((await finished).verified, true); assert.equal(progress.at(-1).phase, 'upload_complete');
+    } else {
+      host('receiving', 0); // This duplicate must not move the deadline from minute nine to thirteen.
+      clock.advance(60 * 1000); await finished; await session.exited;
+      assert.equal(progress.at(-1).phase, 'upload_failed'); assert.equal(progress.at(-1).receivedBytes, 0);
+    }
+    assert.equal(clock.pending(), 0);
+  }
+});
+
+test('REG capabilities reject arbitrary URL/header fields and cannot transfer generation files', async t => {
+  const {session} = childWithInput(t, () => { assert.fail('invalid capability reached SSH'); });
+  for (const [name, source] of [['details.sqlite', regSource], ['image.tar', {...regSource, url: 'https://other.invalid'}],
+    ['image.tar', {...regSource, signature: 'raw-private-text'}], ['image.tar', {...regSource, etag: '"x"'}]]) {
+    await assert.rejects(session.uploadFromReg(name, source, {expectedBytes: 8192}), /china_ssh_reg_source/);
+  }
+  assert.equal(session.pending.size, 0);
+});
+
 test('a buffered write is unfinished until its callback and preserves the first timeout across pipe close', async t => {
   let complete;
   const {child, session} = childWithInput(t, (_raw, _encoding, callback) => { complete = callback; }, {highWaterMark: 65536});

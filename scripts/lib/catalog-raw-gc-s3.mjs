@@ -20,12 +20,12 @@ const compare=(a,b)=>a<b?-1:a>b?1:0;
 /** Pure SigV4 calculation; no network. The transport below supplies only its
  * pinned REG host. This is intentionally independent of data.ts's private
  * request method, which retries mutations and buffers unbounded bodies. */
-function signS3Bytes({method,host,path,query={},body='',headers:extra={},region,accessKeyId,secretAccessKey,at}) {
+function signS3Bytes({method,host,path,query={},body='',headers:extra={},region,accessKeyId,secretAccessKey,at}, suppliedPayloadHash) {
   const amzDate=new Date(at).toISOString().replace(/[:-]|\.\d{3}/g,''),date=amzDate.slice(0,8);
   const canonicalPath=path.split('/').map(encode).join('/');
   const canonicalQuery=Object.entries(query).map(([key,value])=>[encode(key),encode(value)])
     .sort(([a,av],[b,bv])=>compare(a,b)||compare(av,bv)).map(([key,value])=>key+'='+value).join('&');
-  const payloadHash=hash(body),headers={host,'x-amz-content-sha256':payloadHash,'x-amz-date':amzDate};
+  const payloadHash=suppliedPayloadHash??hash(body),headers={host,'x-amz-content-sha256':payloadHash,'x-amz-date':amzDate};
   for(const [key,value] of Object.entries(extra)) {
     assert.ok(/^[a-z][a-z0-9-]*$/.test(key)&&typeof value==='string'&&!/[\r\n\x00]/.test(value),'raw_gc_s3_header');
     assert.ok(!Object.hasOwn(headers,key)&&key!=='authorization','raw_gc_s3_reserved_header');
@@ -44,6 +44,13 @@ function signS3Bytes({method,host,path,query={},body='',headers:extra={},region,
 export function signRawGcS3Request(options) {
   assert.ok(['GET','HEAD','PUT','POST'].includes(options?.method),'raw_gc_s3_method');
   return signS3Bytes(options);
+}
+
+/** Pure signing for a sealed file streamed by its dedicated immutable writer.
+ * Existing buffered callers cannot override their computed payload digest. */
+export function signImmutableS3FilePut(options) {
+  assert.ok(options?.method==='PUT'&&options.body===undefined&&SHA.test(options.payloadSha256??''), 'immutable_s3_file_put');
+  return signS3Bytes(options,options.payloadSha256);
 }
 
 /** Pure signing only; no transport or authority to delete a cache object.

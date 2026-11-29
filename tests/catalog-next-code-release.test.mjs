@@ -178,7 +178,8 @@ async function fixture(t, {combined = false, japan = false,completion=false, crm
     manifestId: 'sha256:' + '7'.repeat(64), contentBytes: 10, unpackedBytes: 100, totalBytes: 110};
   const storagePath = path.join(imageDirectory, 'image-storage-proof.json');
   await fs.writeFile(storagePath, JSON.stringify(storageProof));
-  const calls = [], uploaded = new Map(), flags = {gateExit: 0, wrongNonce: false, changeReport: null}; let hostPlan, browserBytes;
+  const calls = [], uploaded = new Map(), imageCalls = [], sshUploads = [], progress = [];
+  const flags = {gateExit: 0, wrongNonce: false, changeReport: null}; let hostPlan, browserBytes, stagedImage;
   const session = {exited: Promise.resolve(), abort() { calls.push('abort'); },
     async call(method, args) {
       calls.push(method);
@@ -217,6 +218,8 @@ async function fixture(t, {combined = false, japan = false,completion=false, crm
       }
       if (method === 'start') {
         assert.equal(uploaded.size, 5);
+        assert.equal(imageCalls.at(-1), 'cleanup', 'temporary image cleanup is attempted before candidate startup');
+        assert.ok(!stagedImage?.packed || flags.imageCleanupFailure, 'successful cleanup removes the exact temporary image');
         return {started: true, release: nextSha, generationId: f.current.generationId};
       }
       if (method === 'functional') return {functionalPassed: !flags.functionalFailure, cases: f.oracle.cases};
@@ -267,18 +270,57 @@ async function fixture(t, {combined = false, japan = false,completion=false, crm
       assert.fail('unexpected method ' + method);
     },
     async upload(name, filename) {
+      assert.notEqual(name, 'image.tar', 'code images use the injected REG transport'); sshUploads.push(name);
       const raw = gunzipSync(await fs.readFile(filename)), descriptor = hostPlan.files.find(row => row.name === name);
       assert.equal(hash(raw), descriptor.sha256); assert.equal(raw.length, descriptor.bytes); uploaded.set(name, raw);
       return {verified: true, file: name, bytes: raw.length};
+    },
+    async uploadFromReg(name, source, options) {
+      imageCalls.push('transfer');
+      assert.equal(name, 'image.tar'); assert.equal(source, stagedImage.source);
+      assert.equal(options.expectedBytes, stagedImage.descriptor.compressedBytes); assert.equal(typeof options.onProgress, 'function');
+      if (flags.imageTransferFailure) throw Error('china_fixture_image_transfer_failed');
+      const raw = gunzipSync(stagedImage.packed), descriptor = hostPlan.files.find(row => row.name === name);
+      assert.equal(hash(raw), descriptor.sha256); assert.equal(raw.length, descriptor.bytes); uploaded.set(name, raw);
+      return flags.imageReadback ?? {verified: true, file: name, bytes: raw.length};
     },
     async close() { calls.push('close'); return {closed: true, readOnly: false}; },
   };
   const release = createChinaDailyRelease({root, servingRoot: directory, pricingPlan, servingPlan,
     controllerSha: '9'.repeat(40), runnerTemp: directory, environment: {SSH_PRIVATE_KEY: 'synthetic fixture'},
-    onProgress: row => { flags.onProgress?.(row); }, capabilities: {
+    onProgress: row => { progress.push(row); flags.onProgress?.(row); }, capabilities: {
       verifyBaselines() {}, async verifyCompatibility() { return {runtimeSha: nextSha, pricingRuntimeSha: pricingSha, protectedPricingPathsUnchanged: true}; },
       async verifyCodeCompatibility() { if(usability||crm)checkedCatalogCodeScope(servingPlan);return {retainedRuntime, frozenHttpOracleReusable: true}; },
       generationStorage() { assert.fail('app-only update must never restore private generation'); },
+      imageStorage(options) {
+        imageCalls.push('create');
+        assert.equal(options.runtimeSha, nextSha); assert.equal(options.nonce, hostPlan.nonce);
+        assert.deepEqual(options.descriptor, hostPlan.files.find(row => row.name === 'image.tar'));
+        assert.equal(typeof options.assertAuthority, 'function'); assert.equal(typeof options.onProgress, 'function');
+        stagedImage = {descriptor: options.descriptor, source: {privateFixtureCapability: 'PRIVATE_IMAGE_SOURCE'}};
+        return {
+          async stage(filename) {
+            imageCalls.push('stage'); await options.assertAuthority();
+            stagedImage.packed = await fs.readFile(filename);
+            assert.equal(stagedImage.packed.length, options.descriptor.compressedBytes);
+            assert.equal(hash(stagedImage.packed), options.descriptor.compressedSha256);
+            if (flags.imageStageFailure) throw Error('china_fixture_image_stage_failed');
+            flags.afterImageStage?.();
+            const receipt = {verified: true, bytes: stagedImage.packed.length, sha256: hash(stagedImage.packed)};
+            return flags.imageStageReceipt ? flags.imageStageReceipt(receipt) : receipt;
+          },
+          async downloadSource() {
+            imageCalls.push('source'); await options.assertAuthority();
+            return stagedImage.source;
+          },
+          async cleanup() {
+            imageCalls.push('cleanup');
+            if (flags.imageCleanupFailure) throw Error('PRIVATE_IMAGE_CLEANUP_ERROR');
+            delete stagedImage.packed;
+            return {completed: true, removed: 1};
+          },
+        };
+      },
       async runChild(args) {
         const name = path.basename(args.script); calls.push(name);
         assert.notEqual(name, 'acceptance-oracle.mjs', 'code-only preparation cannot recalculate the frozen oracle');
@@ -374,10 +416,72 @@ async function fixture(t, {combined = false, japan = false,completion=false, crm
           unauthorizedSetCookieAbsent: true, unsignedAccessDenied: true,
           ...(flags.accessChange ?? {})};
       },
-      async openSession() { return flags.session ?? session; }, async checkControl() {}, async health(value) { assert.ok([retainedRuntime, nextSha].includes(value)); },
+      async openSession() { return flags.session ?? session; }, async checkControl() { await flags.checkControl?.(); },
+      async health(value) { assert.ok([retainedRuntime, nextSha].includes(value)); },
     }});
-  return {...f, directory, imagePath, imageReceipt, imageReceiptRaw, storagePath, storageProof, servingPlan, calls, uploaded, release, flags, photoFixturePath, paginationFixturePath, directoryFixturePath};
+  return {...f, directory, imagePath, imageReceipt, imageReceiptRaw, storagePath, storageProof, servingPlan, calls, uploaded, release, flags,
+    imageCalls, sshUploads, progress, photoFixturePath, paginationFixturePath, directoryFixturePath};
 }
+
+test('code image uses one private REG stage and download while four small files keep SSH framing', async t => {
+  const f = await fixture(t);
+  const stage = await f.release.stageCodeRelease({candidate: f.candidate, previous: f.previous,
+    nonce: 'b'.repeat(32), assertAuthority: async () => {}});
+  t.after(() => stage.close());
+  assert.deepEqual(f.imageCalls, ['create', 'stage', 'source', 'transfer', 'cleanup']);
+  assert.deepEqual([...f.sshUploads].sort(), ['image-receipt.json', 'acceptance.json',
+    'regcloud-performance-gate.py', 'accepted-speed-baseline.json'].sort());
+  assert.deepEqual(f.uploaded.get('image.tar'), await fs.readFile(f.imagePath));
+  assert.equal(f.calls.includes('start'), true); assert.equal(f.calls.includes('switch'), false);
+  assert.equal(f.calls.includes('accept'), false); assert.doesNotMatch(JSON.stringify(f.progress), /PRIVATE/);
+});
+
+for (const failure of ['stage', 'transfer', 'stage_unverified', 'stage_bytes', 'stage_sha256',
+  'raw_unverified', 'raw_bytes', 'raw_file'])
+test('failed private image stage, transfer or receipt stops before startup and cleans the owned object: ' + failure, async t => {
+  const f = await fixture(t);
+  if (failure === 'stage') f.flags.imageStageFailure = true;
+  else if (failure === 'transfer') f.flags.imageTransferFailure = true;
+  else if (failure.startsWith('stage_')) {
+    f.flags.imageStageReceipt = receipt => ({...receipt, ...(failure === 'stage_unverified' ? {verified: false}
+      : failure === 'stage_bytes' ? {bytes: receipt.bytes + 1} : {sha256: 'f'.repeat(64)})});
+  } else f.flags.imageReadback = {verified: failure !== 'raw_unverified',
+    file: failure === 'raw_file' ? 'image-receipt.json' : 'image.tar',
+    bytes: failure === 'raw_bytes' ? f.imageReceipt.bytes + 1 : f.imageReceipt.bytes};
+  await assert.rejects(f.release.stageCodeRelease({candidate: f.candidate, previous: f.previous,
+    nonce: 'b'.repeat(32), assertAuthority: async () => {}}),
+  failure === 'stage' ? /china_fixture_image_stage_failed/ : failure === 'transfer' ? /china_fixture_image_transfer_failed/
+    : failure.startsWith('raw_') ? /china_daily_release_upload_readback/ : /china_daily_release_image_stage_readback/);
+  assert.equal(f.imageCalls.at(-1), 'cleanup'); assert.equal(f.imageCalls.filter(value => value === 'cleanup').length, 1);
+  assert.equal(f.imageCalls.includes('transfer'), failure === 'transfer' || failure.startsWith('raw_'));
+  assert.equal(f.calls.includes('start'), false); assert.equal(f.calls.includes('switch'), false); assert.equal(f.calls.includes('accept'), false);
+  assert.equal(f.sshUploads.length, 0, 'the large image is resolved before the small receipt uploads');
+});
+
+for (const failure of ['authority', 'collection_control'])
+test('a lost release authority or disabled collection after REG staging stops transfer and still cleans up: ' + failure, async t => {
+  const f = await fixture(t); let staged = false, rejectedChecks = 0;
+  f.flags.afterImageStage = () => { staged = true; };
+  const check = async () => { if (staged) { rejectedChecks++; throw Error('china_fixture_image_authority_lost'); } };
+  if (failure === 'collection_control') f.flags.checkControl = check;
+  await assert.rejects(f.release.stageCodeRelease({candidate: f.candidate, previous: f.previous,
+    nonce: 'b'.repeat(32), assertAuthority: failure === 'authority' ? check : async () => {}}), /china_fixture_image_authority_lost/);
+  assert.equal(staged, true); assert.ok(rejectedChecks > 0); assert.equal(f.imageCalls.at(-1), 'cleanup');
+  assert.equal(f.imageCalls.includes('transfer'), false); assert.equal(f.calls.includes('start'), false);
+});
+
+for (const transferFailed of [false, true])
+test('private image cleanup failure is sanitized and preserves the transfer outcome: ' + transferFailed, async t => {
+  const f = await fixture(t); f.flags.imageCleanupFailure = true; f.flags.imageTransferFailure = transferFailed;
+  const operation = f.release.stageCodeRelease({candidate: f.candidate, previous: f.previous,
+    nonce: 'b'.repeat(32), assertAuthority: async () => {}});
+  if (transferFailed) await assert.rejects(operation, /china_fixture_image_transfer_failed/);
+  else { const stage = await operation; t.after(() => stage.close()); }
+  assert.equal(f.imageCalls.at(-1), 'cleanup'); assert.equal(f.calls.includes('start'), !transferFailed);
+  assert.doesNotMatch(JSON.stringify(f.progress), /PRIVATE_IMAGE_CLEANUP_ERROR|PRIVATE_IMAGE_SOURCE/);
+  assert.deepEqual(f.progress.find(row => row.phase === 'image_reg_cleanup_failed'),
+    {phase: 'image_reg_cleanup_failed', market: 'china', completed: false});
+});
 
 function memoryStorage(previous) {
   const absent = {found: false, etag: null, sha256: null, value: null};

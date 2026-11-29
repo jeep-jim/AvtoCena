@@ -10,6 +10,7 @@ import {types} from 'node:util';
 import {verifyFrozenSpeedBaselines} from '../verify-frozen-speed-baselines.mjs';
 import {verifyServingCompatibility} from './serving-compatibility.mjs';
 import {createPrivateChinaGenerationStorage} from './generation-storage.mjs';
+import {createPrivateChinaImageStorage} from './image-storage.mjs';
 import {restorePrivateChinaGeneration} from './private-generation.mjs';
 import {openChinaSshSession, checkedServerSpeedReport, checkedHomePhaseTimingReport, checkedJapanServerTimingObservation,
   checkedTerminalAppImageCleanupReport, terminalAppImageCleanupPending,
@@ -183,6 +184,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
   const defaults = {verifyCompatibility: verifyServingCompatibility, verifyBaselines: verifyFrozenSpeedBaselines,
     verifyCodeCompatibility: verifyChinaPhotoCodeRuntime,
     generationStorage: owner => createPrivateChinaGenerationStorage({owner, environment}),
+    imageStorage: options => createPrivateChinaImageStorage({...options, environment}),
     openSession: openChinaSshSession, runChild, health, verifyCrmAccess: verifyCrmChinaUnauthorizedAccess,
     async inspectSavedActiveStabilityFailure({env}) {
       const {inspectSavedActiveStabilityFailure} = await import('./japan-usability-saved-failure-20261126.mjs');
@@ -378,12 +380,52 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
         'generation_disk_admission');
         await onProgress({phase: 'daily_disk_capacity_checked', market: 'china', ...admission});
       }
+      const imageProgress = async row => {
+        if (!/^image_reg_(?:staging|readback|ready|cleanup|cleanup_failed)$/.test(row?.phase ?? '')) return;
+        const safe = {phase: row.phase, market: 'china'};
+        for (const name of ['bytes', 'expectedBytes', 'elapsedMs', 'removed'])
+          if (Number.isSafeInteger(row[name]) && row[name] >= 0) safe[name] = row[name];
+        if (typeof row.completed === 'boolean') safe.completed = row.completed;
+        try { await onProgress(safe); } catch { /* Optional observations cannot change publication. */ }
+      };
       for (const file of packed) { await guard();
-        const saved = await session.upload(file.descriptor.name, file.packed, {
+        const transferOptions = {
           expectedBytes: file.descriptor.compressedBytes,
           onProgress: row => onProgress({...row, phase: 'release_' + row.phase, market: 'china'}),
-        });
-        need(saved?.verified === true && saved.file === file.descriptor.name && saved.bytes === file.descriptor.bytes, 'upload_readback'); }
+        };
+        if (codeUpdate && file.descriptor.name === 'image.tar') {
+          // Only this immutable packed code image uses REG transport. Its plan,
+          // raw receipt and host verification remain the same as SSH upload.
+          const imageStorage = await use.imageStorage({runtimeSha: candidate.runtimeSha, nonce,
+            descriptor: file.descriptor, assertAuthority: guard, onProgress: imageProgress});
+          need(imageStorage && ['stage', 'downloadSource', 'cleanup'].every(name => typeof imageStorage[name] === 'function')
+            && typeof session.uploadFromReg === 'function', 'image_transport');
+          try {
+            await guard();
+            const staged = await imageStorage.stage(file.packed);
+            need(staged?.verified === true && staged.bytes === file.descriptor.compressedBytes
+              && staged.sha256 === file.descriptor.compressedSha256, 'image_stage_readback');
+            await guard();
+            // The short-lived signed GET capability stays only in this call.
+            const source = await imageStorage.downloadSource();
+            const saved = await session.uploadFromReg(file.descriptor.name, source, transferOptions);
+            need(saved?.verified === true && saved.file === file.descriptor.name
+              && saved.bytes === file.descriptor.bytes, 'upload_readback');
+          } finally {
+            // Cleanup owns exactly the object created by this invocation. It
+            // neither retries a partial transfer nor masks its original error.
+            try {
+              const cleaned = await imageStorage.cleanup();
+              need(cleaned?.completed === true && [0, 1].includes(cleaned.removed), 'image_cleanup');
+              await imageProgress({phase: 'image_reg_cleanup', completed: true, removed: cleaned.removed});
+            } catch { await imageProgress({phase: 'image_reg_cleanup_failed', completed: false}); }
+          }
+        } else {
+          const saved = await session.upload(file.descriptor.name, file.packed, transferOptions);
+          need(saved?.verified === true && saved.file === file.descriptor.name
+            && saved.bytes === file.descriptor.bytes, 'upload_readback');
+        }
+      }
       await guard(); await progress('release_starting');
       const started = await session.call('start');
       need(started?.started === true && started.release === candidate.runtimeSha && started.generationId === candidate.generationId, 'start');

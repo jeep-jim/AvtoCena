@@ -188,6 +188,7 @@ async function fixture(t, {servingPlan: servingPlanOverride} = {}) {
       verifyCompatibility: async args => { assert.equal(args.runtimeRoot, servingRoot); assert.deepEqual(args.pricingPlan, pricingPlan);
         return {runtimeSha: servingPlan.runtimeSha, pricingRuntimeSha: pricingPlan.runtimeSha, protectedPricingPathsUnchanged: true}; },
       generationStorage: async actual => { assert.deepEqual(actual, owner(101)); return generationStorage; },
+      imageStorage() { assert.fail('a generation-only update must not stage an application image'); },
       openSession: async args => { assert.equal(args.privateKey, 'private-ssh-fixture'); return session(); },
       checkControl: async () => {}, health: async sha => assert.equal(sha, servingPlan.runtimeSha),
       async runChild(args) {

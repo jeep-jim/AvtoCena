@@ -392,10 +392,13 @@ export class ChinaSshSession {
         && (transfer.remotePhase !== 'verifying' || progress.phase === 'verifying')
         && (progress.phase !== 'verifying' || progress.receivedBytes === transfer.expectedBytes), 'upload_progress');
       const increased = progress.receivedBytes > transfer.receivedBytes, changed = transfer.remotePhase !== progress.phase;
+      // REG emits its first receiving row only after the HTTPS headers pass.
+      // Give that body its own idle window; repeated zero counts cannot renew it.
+      const regBodyStarted = transfer.transport === 'reg' && transfer.remotePhase === null && progress.phase === 'receiving';
       transfer.receivedBytes = progress.receivedBytes; transfer.remotePhase = progress.phase;
       if (progress.phase === 'verifying' && transfer.stage !== 'verifying') {
         transfer.stage = 'verifying'; this.arm(row, UPLOAD_VERIFY_MS, 'upload_verify_timeout');
-      } else if (increased && transfer.stage === 'sending') this.arm(row, UPLOAD_IDLE_MS, 'upload_idle_timeout');
+      } else if ((increased || regBodyStarted) && transfer.stage === 'sending') this.arm(row, UPLOAD_IDLE_MS, 'upload_idle_timeout');
       this.uploadProgress(transfer, progress.phase === 'verifying' ? 'upload_verifying' : 'upload_receiving', changed);
       return;
     }
@@ -443,6 +446,28 @@ export class ChinaSshSession {
     return {id, result, ready};
   }
   call(method, params) { return this.request(method, params).result; }
+  async uploadFromReg(name, regSource, {expectedBytes, onProgress} = {}) {
+    need(name === 'image.tar' && Number.isSafeInteger(expectedBytes) && expectedBytes > 0
+      && (onProgress === undefined || typeof onProgress === 'function')
+      && regSource && typeof regSource === 'object' && !Array.isArray(regSource)
+      && Object.keys(regSource).sort().join(',') === 'amzDate,credential,etag,signature'
+      && /^\d{8}T\d{6}Z$/.test(regSource.amzDate ?? '')
+      && /^[A-Za-z0-9_+=./-]{1,256}\/\d{8}\/us-east-1\/s3\/aws4_request$/.test(regSource.credential ?? '')
+      && /^[a-f0-9]{64}$/.test(regSource.signature ?? '') && /^"[a-f0-9]{32}"$/.test(regSource.etag ?? ''), 'reg_source');
+    const transfer = {name, expectedBytes, sentBytes: 0, receivedBytes: 0, stage: 'ready', remotePhase: null, transport: 'reg',
+      startedAt: this.now(), lastProgressAt: -Infinity, onProgress};
+    try {
+      // Only this JSON capability traverses SSH; body progress is exclusively
+      // the exact host's counted HTTP reads. No binary bytes enter stdin here.
+      const call = this.request('upload', {name, regSource: {...regSource}}, transfer);
+      const result = await call.result;
+      need(transfer.remotePhase === 'verifying' && transfer.receivedBytes === expectedBytes, 'reg_receipt');
+      this.uploadProgress(transfer, 'upload_complete', true); return result;
+    } catch (error) {
+      const failure = this.failure ?? (/^china_(?:ssh|host)_[a-z0-9_]+$/.test(error?.message ?? '') ? error : Error('china_ssh_reg_upload'));
+      this.abort(failure); this.uploadProgress(transfer, 'upload_failed', true); throw this.failure;
+    }
+  }
   async upload(name, filename, {expectedBytes, onProgress} = {}) {
     need(UPLOAD_FILES.has(name) && (onProgress === undefined || typeof onProgress === 'function'), 'upload_arguments');
     let info;

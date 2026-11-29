@@ -119,13 +119,28 @@ async function fixture(t, {scope = JAPAN_STABILITY_CODE_SCOPE, mode = 'failed', 
     let raw; try { raw = await fs.readFile(output); } catch {}
     snapshots.push({phase, raw});
   };
-  let hostPlan, stagedDirectory;
+  let hostPlan, stagedDirectory, stagedImage;
   const release = createChinaDailyRelease({root, servingRoot: directory, servingPlan,
     pricingPlan: {version: 1, market: 'china', runtimeSha: pricingRuntimeSha}, controllerSha,
     runnerTemp: directory, environment, onProgress: value => { progress.push(value); }, capabilities: {
       verifyBaselines() {}, async verifyCompatibility() { return {runtimeSha, pricingRuntimeSha, protectedPricingPathsUnchanged: true}; },
       async verifyCodeCompatibility() { return {retainedRuntime, frozenHttpOracleReusable: true}; },
       generationStorage() { assert.fail('app-only release cannot restore a source generation'); },
+      imageStorage(options) {
+        assert.equal(options.runtimeSha, runtimeSha); assert.equal(options.nonce, token);
+        assert.deepEqual(options.descriptor, hostPlan.files.find(row => row.name === 'image.tar'));
+        stagedImage = {source: {privateFixtureCapability: 'PRIVATE_IMAGE_SOURCE'}};
+        return {
+          async stage(filename) {
+            await options.assertAuthority(); stagedImage.packed = await fs.readFile(filename);
+            assert.equal(stagedImage.packed.length, options.descriptor.compressedBytes);
+            assert.equal(hash(stagedImage.packed), options.descriptor.compressedSha256);
+            return {verified: true, bytes: stagedImage.packed.length, sha256: hash(stagedImage.packed)};
+          },
+          async downloadSource() { await options.assertAuthority(); return stagedImage.source; },
+          async cleanup() { delete stagedImage.packed; return {completed: true, removed: 1}; },
+        };
+      },
       async checkControl() {}, async health(sha) { assert.ok([runtimeSha, retainedRuntime].includes(sha)); },
       async verifyCrmAccess() { return {unauthorizedStatus: 401, unauthorizedContentTypeJson: true,
         unauthorizedBodyIsAuthRequired: true, unauthorizedSetCookieAbsent: true, unsignedAccessDenied: true}; },
@@ -170,7 +185,15 @@ async function fixture(t, {scope = JAPAN_STABILITY_CODE_SCOPE, mode = 'failed', 
             assert.fail('unexpected host operation: ' + method);
           },
           async upload(name, filename) {
+            assert.notEqual(name, 'image.tar');
             const raw = gunzipSync(await fs.readFile(filename)), descriptor = hostPlan.files.find(row => row.name === name);
+            assert.equal(hash(raw), descriptor.sha256); assert.equal(raw.length, descriptor.bytes);
+            return {verified: true, file: name, bytes: raw.length};
+          },
+          async uploadFromReg(name, source, options) {
+            assert.equal(name, 'image.tar'); assert.equal(source, stagedImage.source);
+            const descriptor = hostPlan.files.find(row => row.name === name), raw = gunzipSync(stagedImage.packed);
+            assert.equal(options.expectedBytes, descriptor.compressedBytes);
             assert.equal(hash(raw), descriptor.sha256); assert.equal(raw.length, descriptor.bytes);
             return {verified: true, file: name, bytes: raw.length};
           },

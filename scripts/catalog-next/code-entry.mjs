@@ -63,6 +63,10 @@ export async function runChinaPhotoCodeEntry({root = ROOT, environment = process
         'regcloud-performance-gate.py', 'accepted-speed-baseline.json', 'acceptance.json'].includes(file)) result.file = file;
       for (const [name, value] of Object.entries({sentBytes, receivedBytes, expectedBytes, elapsedMs}))
         if (Number.isSafeInteger(value) && value >= 0) result[name] = value;
+    } else if (/^image_reg_(?:staging|readback|ready|cleanup|cleanup_failed)$/.test(phase)) {
+      for (const name of ['bytes', 'expectedBytes', 'elapsedMs', 'removed'])
+        if (Number.isSafeInteger(row[name]) && row[name] >= 0) result[name] = row[name];
+      if (typeof row.completed === 'boolean') result.completed = row.completed;
     } else for (const name of ['generationBytes', 'availableDiskBytes', 'neededBytes'])
       if (Number.isSafeInteger(row[name]) && row[name] >= 0) result[name] = row[name];
     log(result);

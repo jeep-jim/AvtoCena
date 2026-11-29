@@ -20,6 +20,7 @@ import re
 import select
 import signal
 import socket
+import ssl
 import stat
 import subprocess
 import sys
@@ -3447,6 +3448,50 @@ def resume_failed_upload(params):
             os.close(lock)
 
 
+REG_IMAGE_HOST = 's3.regru.cloud'
+REG_IMAGE_SIGNED_HEADERS = 'host;if-match;x-amz-content-sha256;x-amz-date'
+REG_IMAGE_MAX_AGE_SECONDS = 15 * 60
+REG_IMAGE_HEADERS_SECONDS = 5 * 60
+REG_IMAGE_IDLE_SECONDS = 5 * 60
+
+
+def checked_reg_image_source(plan, source):
+    """One signed GET for the image already bound by this exact release plan.
+
+    Only a signature and its fixed scalar inputs cross SSH. The host derives
+    the complete object path; it accepts no URL, query, arbitrary headers,
+    master credential, alternate object or destination from the caller.
+    """
+    need(code_update(plan) and isinstance(source, dict) and
+         set(source) == {'amzDate', 'credential', 'signature', 'etag'}, 'reg_image_capability')
+    need(isinstance(source['amzDate'], str) and re.fullmatch(r'\d{8}T\d{6}Z', source['amzDate']) and
+         isinstance(source['signature'], str) and re.fullmatch(r'[a-f0-9]{64}', source['signature']) and
+         isinstance(source['etag'], str) and re.fullmatch(r'"[a-f0-9]{32}"', source['etag']), 'reg_image_capability')
+    scope = '/' + source['amzDate'][:8] + '/us-east-1/s3/aws4_request'
+    credential = source['credential']
+    need(isinstance(credential, str) and credential.endswith(scope) and
+         re.fullmatch(r'[A-Za-z0-9_+=./-]{1,256}', credential[:-len(scope)]), 'reg_image_capability')
+    try:
+        issued = datetime.datetime.strptime(source['amzDate'], '%Y%m%dT%H%M%SZ').replace(
+            tzinfo=datetime.timezone.utc).timestamp()
+    except (ValueError, OverflowError):
+        raise ReleaseError('china_host_reg_image_capability')
+    now = time.time()
+    need(-60 <= now - issued < REG_IMAGE_MAX_AGE_SECONDS, 'reg_image_expired')
+    descriptor = next((row for row in plan['files'] if row['name'] == 'image.tar'), None)
+    need(descriptor is not None and re.fullmatch(r'[a-f0-9]{40}', plan['runtimeSha']) and
+         re.fullmatch(r'[a-f0-9]{32}', plan['nonce']) and
+         re.fullmatch(r'[a-f0-9]{64}', descriptor['compressedSha256']), 'reg_image_binding')
+    target = '/avtocena-staging-8120751/migration-staging/full-20261011/' + \
+        'catalog/market-rebuild/v1/china/code-images/' + plan['runtimeSha'] + '/' + plan['nonce'] + '/' + \
+        descriptor['compressedSha256'] + '/image.tar.gz'
+    headers = {'host': REG_IMAGE_HOST, 'if-match': source['etag'], 'x-amz-content-sha256': sha(b''),
+               'x-amz-date': source['amzDate'], 'accept-encoding': 'identity',
+               'authorization': 'AWS4-HMAC-SHA256 Credential=' + credential + ', SignedHeaders=' +
+               REG_IMAGE_SIGNED_HEADERS + ', Signature=' + source['signature']}
+    return target, headers, descriptor
+
+
 class Host:
     def __init__(self, plan):
         validate_plan(plan)
@@ -3568,6 +3613,91 @@ class Host:
         self.guard()
         self.code_generation_copy = {'files': len(GENERATION_FILES), 'bytes': copied_bytes,
                                      'sourceDownloads': 0, 'generationId': self.plan['generationId']}
+
+    def upload_from_reg(self, name, source, on_progress=None):
+        need(name == 'image.tar' and code_update(self.plan) and name not in self.uploaded and
+             not self.candidate and not self.switched and not self.accepted, 'reg_image_scope')
+        target, headers, descriptor = checked_reg_image_source(self.plan, source)
+        # This phase precedes start/switch. Never replace an active browser or
+        # other operation's alarm. The absolute alarm bounds connect/header
+        # stalls, including trickling headers which reset socket idle timeouts.
+        need(signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0), 'reg_image_deadline_state')
+        previous_handler = signal.getsignal(signal.SIGALRM)
+        connection = response = None
+        deadline = time.monotonic() + REG_IMAGE_HEADERS_SECONDS
+
+        def live():
+            left = deadline - time.monotonic()
+            need(left > 0, 'reg_image_deadline')
+            return left
+
+        def expired(*_):
+            raise ReleaseError('china_host_reg_image_deadline')
+
+        signal.signal(signal.SIGALRM, expired)
+        try:
+            signal.setitimer(signal.ITIMER_REAL, REG_IMAGE_HEADERS_SECONDS)
+            # Direct HTTPS ignores proxy environment variables and has no
+            # redirect machinery. Normal system TLS certificate/hostname
+            # validation remains enabled for the single fixed REG endpoint.
+            connection = http.client.HTTPSConnection(REG_IMAGE_HOST, 443,
+                timeout=min(REG_IMAGE_IDLE_SECONDS, live()), context=ssl.create_default_context())
+            connection.request('GET', target, headers=headers)
+            response = connection.getresponse()
+            live()
+            need(response.status == 200, 'reg_image_http')
+            metadata = {}
+            for key, value in response.getheaders():
+                key = key.lower()
+                if key in {'content-length', 'content-encoding', 'transfer-encoding', 'content-range', 'etag', 'location'}:
+                    need(key not in metadata, 'reg_image_headers')
+                    metadata[key] = value
+            need(metadata.get('content-length') == str(descriptor['compressedBytes']) and
+                 metadata.get('etag') == source['etag'] and
+                 metadata.get('content-encoding', 'identity').lower() == 'identity' and
+                 not any(key in metadata for key in ('transfer-encoding', 'content-range', 'location')),
+                 'reg_image_headers')
+            # SigV4 authorizes this GET when it opens. After the exact object
+            # and length are confirmed, preserve a progressing transfer across
+            # signature age; the socket and SSH byte-progress timers bound idle
+            # work without imposing another total download duration.
+            signal.setitimer(signal.ITIMER_REAL, 0)
+
+            class ImageBody:
+                received = 0
+
+                def read(body, size):
+                    if connection.sock is not None:
+                        connection.sock.settimeout(REG_IMAGE_IDLE_SECONDS)
+                    try:
+                        chunk = response.read1(size)
+                    except TimeoutError:
+                        raise ReleaseError('china_host_reg_image_idle_timeout') from None
+                    need(isinstance(chunk, bytes) and len(chunk) <= size, 'reg_image_body')
+                    first = body.received == 0
+                    body.received += len(chunk)
+                    if first and chunk and on_progress is not None:
+                        # The first real byte starts body liveness immediately;
+                        # a slow header phase cannot consume the first 30s of
+                        # the existing periodic byte-progress interval.
+                        on_progress({'phase': 'receiving', 'receivedBytes': body.received,
+                                     'expectedBytes': descriptor['compressedBytes']})
+                    if body.received == descriptor['compressedBytes']:
+                        connection.close()
+                    return chunk
+
+            return self.upload(name, ImageBody(), on_progress)
+        except ReleaseError:
+            raise
+        except (OSError, http.client.HTTPException):
+            raise ReleaseError('china_host_reg_image_transport') from None
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous_handler)
+            if response is not None:
+                response.close()
+            if connection is not None:
+                connection.close()
 
     def upload(self, name, stream, on_progress=None):
         need(name in expected_files(self.plan) and name not in self.uploaded and not self.candidate, 'upload_scope')
@@ -4516,10 +4646,13 @@ def main():
             else:
                 need(host is not None, 'not_initialized')
                 if method == 'upload':
+                    need(isinstance(params, dict) and
+                         (set(params) == {'name'} or set(params) == {'name', 'regSource'}), 'upload_params')
                     emit({'kind': 'upload-ready', 'id': identity})
-                    value = host.upload(params['name'], sys.stdin.buffer,
-                                        lambda observation: emit({'kind': 'upload-progress', 'id': identity,
-                                                                  'value': observation}))
+                    observe = lambda observation: emit({'kind': 'upload-progress', 'id': identity,
+                                                        'value': observation})
+                    value = host.upload_from_reg(params['name'], params['regSource'], observe) if 'regSource' in params \
+                        else host.upload(params['name'], sys.stdin.buffer, observe)
                 elif method == 'start':
                     value = host.start()
                 elif method == 'functional':
