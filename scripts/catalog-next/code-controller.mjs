@@ -26,7 +26,7 @@ function transientHeartbeatReadFailure(error) {
     const failure = storageFailureEvidence(error);
     if (!failure) return null;
     const message = Object.getOwnPropertyDescriptor(error, 'message')?.value;
-    return failure.method === 'GET' && failure.target === 'lease' && failure.part === 'document'
+    return failure.method === 'GET' && failure.target === 'lease' && ['document', 'acl'].includes(failure.part)
       && failure.cause !== 'UNKNOWN'
       && message === (failure.phase === 'headers' ? 'china_state_storage_transport' : 'china_state_storage_response_incomplete')
       ? failure : null;

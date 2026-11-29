@@ -470,9 +470,9 @@ function assertNoPublication(f) {
 }
 
 test('a pre-stage read failure is fatal except for a proven background uncertainty followed by fresh authority', async () => {
-  for (const throughHeartbeat of [false, true]) for (const validEvidence of [false, true]) {
+  for (const part of ['document', 'acl']) for (const throughHeartbeat of [false, true]) for (const validEvidence of [false, true]) {
     const f = await fixture(), originalRead = f.storage.read.bind(f.storage), preserve = f.args.preserveRetention;
-    const facts = heartbeatFacts({cause: 'UND_ERR_SOCKET'}), tick = manualHeartbeat(f), fresh = [];
+    const facts = heartbeatFacts({part, cause: 'UND_ERR_SOCKET'}), tick = manualHeartbeat(f), fresh = [];
     let armed = false, failed = false;
     f.storage.read = async name => {
       if (armed && name === 'lease') {
@@ -517,6 +517,64 @@ test('a pre-stage read failure is fatal except for a proven background uncertain
     assert.deepEqual(await f.storage.read('accepted'), f.first.accepted);
     assert.deepEqual(await f.storage.read('intent'), f.first.intent);
     assert.equal(f.storage.writes.filter(row => row.name === 'accepted' || row.name === 'intent').length, 0);
+  }
+});
+
+test('lease ACL heartbeat uncertainty during staging never substitutes for fresh foreground authority', async t => {
+  for (const scenario of ['recovered headers', 'recovered body', 'continued outage', 'owner', 'expired', 'accepted', 'intent']) {
+    await t.test(scenario, async () => {
+      const f = await fixture(), read = f.storage.read.bind(f.storage), tick = manualHeartbeat(f), fresh = [];
+      const facts = heartbeatFacts({part: 'acl', phase: scenario === 'recovered body' ? 'body' : 'headers', attempts: 3});
+      let armed = false, failedReads = 0, clock = codeAt, foregroundPassed = false;
+      f.args.now = () => clock;
+      f.storage.read = async name => {
+        if (armed && name === 'lease') {
+          failedReads++; armed = scenario === 'continued outage'; throw heartbeatReadFailure(facts);
+        }
+        const observed = await read(name); if (failedReads) fresh.push(name); return observed;
+      };
+      f.afterStage = async ({assertAuthority}) => {
+        assert.equal(f.events.includes('stage'), true);
+        const before = await read('lease'), writesBefore = f.storage.writes.length;
+        armed = true; tick(); await nextTurn();
+        assert.equal(failedReads, 1); assert.deepEqual(fresh, []);
+        assert.deepEqual(await read('lease'), before, 'uncertainty must not renew or modify the lease');
+        assert.equal(f.storage.writes.length, writesBefore, 'uncertainty must not perform a state write');
+        if (scenario === 'owner') f.storage.force('lease', {...before.value, owner: owner(9999)});
+        else if (scenario === 'expired') clock = new Date(Date.parse(before.value.expiresAt) + 1).toISOString();
+        else if (scenario === 'accepted' || scenario === 'intent') {
+          const current = await read(scenario); f.storage.force(scenario, {...current.value, revision: current.value.revision + 1});
+        }
+        await assertAuthority();
+        foregroundPassed = true;
+        assert.equal(fresh[0], 'lease'); assert.ok(fresh.includes('accepted') && fresh.includes('intent'));
+      };
+      if (scenario.startsWith('recovered')) {
+        const report = await runChinaCodeCycle(f.args);
+        assert.equal(report.status, 'accepted'); assert.equal(report.published, true);
+        assert.equal(foregroundPassed, true); assert.equal(report.leaseReleased, true);
+        assert.deepEqual(report.heartbeatReadUncertainty, {observations: 1, lastFailure: facts});
+        assert.equal(report.stateStorageFailure, undefined);
+        assert.equal(JSON.stringify(report).includes('test-secret'), false);
+      } else {
+        await assert.rejects(runChinaCodeCycle(f.args), error => {
+          assert.equal(error.message, scenario === 'continued outage' ? 'china_state_storage_transport'
+            : scenario === 'accepted' || scenario === 'intent' ? 'china_code_state_changed' : 'china_code_lease_lost');
+          assert.equal(error.report.published, false);
+          assert.deepEqual(error.report.heartbeatReadUncertainty, {observations: 1, lastFailure: facts});
+          if (scenario === 'continued outage') {
+            assert.deepEqual(error.report.stateStorageFailure, facts);
+            assert.equal(error.report.status, 'needs_reconciliation'); assert.equal(error.report.leaseReleasePending, true);
+          }
+          assert.equal(JSON.stringify(error.report).includes('test-secret'), false); return true;
+        });
+        assert.equal(foregroundPassed, false); assert.equal(f.events.includes('activate'), false);
+        assert.equal(f.storage.writes.filter(row => row.name === 'accepted' || row.name === 'intent').length, 0);
+        if (scenario === 'continued outage') assert.ok(failedReads >= 2);
+        else assert.equal(fresh[0], 'lease', 'a fresh lease observation must precede the rejection');
+      }
+      assert.equal(f.stopped, true);
+    });
   }
 });
 
@@ -607,12 +665,14 @@ test('unproved, non-readonly or mismatched heartbeat failures remain sticky and 
     ['extra private field', () => heartbeatReadFailure(heartbeatFacts({url: 'private://test-secret'}))],
     ['unknown cause', () => heartbeatReadFailure(heartbeatFacts({cause: 'UNKNOWN'}))],
     ['PUT', () => heartbeatReadFailure(heartbeatFacts({method: 'PUT', attempts: 1}))],
-    ['ACL', () => heartbeatReadFailure(heartbeatFacts({part: 'acl'}))],
+    ['bucket ACL', () => heartbeatReadFailure(heartbeatFacts({target: 'bucket', part: 'acl'}))],
     ['other target', () => heartbeatReadFailure(heartbeatFacts({target: 'accepted'}))],
     ['body/code mismatch', () => heartbeatReadFailure(heartbeatFacts({phase: 'body'}), 'china_state_storage_transport')],
     ['headers/code mismatch', () => heartbeatReadFailure(heartbeatFacts(), 'china_state_storage_response_incomplete')],
     ['privacy failure', () => heartbeatReadFailure(heartbeatFacts(), 'china_state_object_acl')],
     ['schema failure', () => heartbeatReadFailure(heartbeatFacts(), 'china_state_observation_binding')],
+    ['lease ACL privacy failure', () => heartbeatReadFailure(heartbeatFacts({part: 'acl'}), 'china_state_object_acl')],
+    ['lease ACL schema failure', () => heartbeatReadFailure(heartbeatFacts({part: 'acl'}), 'china_state_observation_binding')],
     ['metadata accessor', () => {
       const error = heartbeatReadFailure(null);
       Object.defineProperty(error, 'stateStorageFailure', {get() { getterCalls++; throw Error('test-secret'); }});
@@ -646,9 +706,9 @@ test('unproved, non-readonly or mismatched heartbeat failures remain sticky and 
   });
 });
 
-test('a heartbeat renewal PUT with unavailable GET readback remains sticky instead of becoming read uncertainty', async () => {
+for (const part of ['document', 'acl']) test(`a heartbeat renewal PUT with unavailable ${part} GET readback remains sticky instead of becoming read uncertainty`, async () => {
   const f = await fixture(), read = f.storage.read.bind(f.storage), write = f.storage.compareAndSwap.bind(f.storage);
-  const preserve = f.args.preserveRetention, tick = manualHeartbeat(f), facts = heartbeatFacts();
+  const preserve = f.args.preserveRetention, tick = manualHeartbeat(f), facts = heartbeatFacts({part});
   let clock = codeAt, failReadback = false, renewalWrites = 0;
   f.args.now = () => clock;
   f.storage.compareAndSwap = async (name, previous, value) => {
