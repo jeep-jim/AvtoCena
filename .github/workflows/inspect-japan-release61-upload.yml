@@ -1,4 +1,4 @@
-# Fourth reviewed read-only observation during release 61.
+# Fifth reviewed read-only observation during release 61.
 name: Inspect Japan release61 upload bytes twice (read only)
 on:
   push:
