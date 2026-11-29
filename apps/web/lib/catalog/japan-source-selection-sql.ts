@@ -50,61 +50,33 @@ function canonicalCohorts(rows:unknown):TokenYears[]{
  return [...grouped].map(([token,years])=>({token,years:[...years].sort((a,b)=>a-b)})).sort((a,b)=>a.token.localeCompare(b.token));
 }
 
-/** Factor an entire finite token set. Explicit ASCII case classes work with
- * case-sensitive and folding regexes. No token is guessed as a source name.
- * In a subsequence, the earliest next matching character leaves every suffix
- * available to a later match. Keep its gap inside that branch: characters
- * from different alternatives may share a gap only when their tails agree. */
-function tokenExpression(tokens:string[],exact:boolean):string {
- type Trie={end:boolean;next:Map<string,Trie>};
- const root:Trie={end:false,next:new Map()};
- for(const token of orderedStrings(tokens)){
-  let node=root;
-  for(const character of token){let child=node.next.get(character);if(!child){child={end:false,next:new Map()};node.next.set(character,child);}node=child;}
-  node.end=true;
- }
- const letters=(values:string[])=>orderedStrings(values.flatMap(value=>/[a-z]/.test(value)?[value.toUpperCase(),value]:[value]));
- const compile=(node:Trie):string=>{
-  // With no end anchor a completed token already admits every descendant.
-  // Exact normalization still needs its existing optional suffix branches.
-  if(!exact&&node.end)return '';
-  const tails=new Map<string,string[]>();
-  for(const [character,child] of node.next){const tail=compile(child),values=tails.get(tail)||[];values.push(character);tails.set(tail,values);}
-  const branches=[...tails].map(([tail,values])=>{
-   const alphabet=letters(values),character=alphabet.length===1?alphabet[0]:'['+alphabet.join('')+']';
-   // The gap cannot consume its following character. Unlike overlapping .*
-   // separators, a fixed token path has no combinatorial gap partitions.
-   return exact?character+(tail?'[^A-Za-z0-9]*'+tail:''):'[^'+alphabet.join('')+']*'+character+tail;
-  }).sort();
-  if(!branches.length)return '';
-  const joined=branches.length===1?branches[0]:'('+branches.join('|')+')';
-  return node.end?'('+joined+')?':joined;
- };
- return compile(root);
-}
+/** Only ordinary SQL predicates are sent to AJ.  A canonical token is a
+ * subsequence of the ASCII spelling of every locally normalizable raw name;
+ * spaces and punctuation may intervene.  Unicode compatibility spellings
+ * contain multibyte UTF-8, and HTML entities contain '&'.  The separate
+ * broad anomaly predicate preserves those potential local matches.  This is
+ * a candidate superset, never a verified source-side exact model matcher.
+ *
+ * Keep normalization on the application side.  Do not reintroduce REGEXP,
+ * guessed supplier collations or an unbounded list of manufactured aliases.
+ * The server's actual charset/SQL implementation still requires live acceptance.
+ */
+const anomalySql=(column:'id'|'model_name')=>
+ '('+'length('+column+')!=char_length('+column+')'+' or '+column+" like '%&%')";
 
-/** Exact ASCII normalization preimages first; shorter subsequences/prefixes
- * are explicit conservative candidates only when the URI budget requires it.
- * Non-ASCII/entity spellings use the SAME regex engine as the main pattern:
- * if its ASCII range folds Kelvin/long-s, [Kk]/[Ss] also accepts that spelling.
- * A literal LIKE alias would instead broaden unrelated ordinary K/S models.
- * This is not a claim about the supplier's actual regex implementation. */
+const asciiToken=(token:string)=>/^[a-z0-9]+$/.test(token);
+const foldedSubsequence=(column:'id'|'model_name',value:string)=>
+ 'lower('+column+") like '%"+Array.from(value).join('%')+"%'";
+
 function tokenModelsSql(rows:unknown,mode:number):string[]{
  const cohorts=canonicalCohorts(rows);if(!cohorts.length)return [];
- const exact=mode===0,separator='[^A-Za-z0-9]*';
+ // Modes grow progressively broader only when the complete earlier mode
+ // exceeds the fixed combined LIST/COUNT budget.  No token is dropped.
+ const prefix=mode===0?undefined:Math.max(1,7-2*mode);
  const pattern=(models:string[])=>{
-  const ascii=orderedStrings(models.filter(model=>/^[a-z0-9]+$/.test(model)));
-  const prefix=mode>=3?Math.max(2,7-mode):undefined;
-  const names=prefix?orderedStrings(ascii.map(value=>value.slice(0,prefix))):ascii;
-  const expression=names.length?tokenExpression(names,exact):'';
-  // Broad paths consume to their earliest first character as well, so a
-  // failed match is not retried from every later occurrence of that character.
-  const main=expression?(exact?'^'+separator+'('+expression+')'+separator+'$':'^('+expression+')'):'';
-  // Keep the existing control/non-ASCII/entity candidate namespace outside
-  // the anchored path; final local normalization still decides membership.
-  // Make both REGEXP arguments text independently of column/connection types.
-  // Patterns stay ASCII; casts and introducers enter the same fixed URI budget.
-  return "cast(model_name as char character set utf8mb4) regexp _utf8mb4'"+[main,'[^ -~]','&'].filter(Boolean).join('|')+"'";
+  const ascii=orderedStrings(models.filter(asciiToken));
+  const names=orderedStrings(prefix===undefined?ascii:ascii.map(value=>Array.from(value).slice(0,prefix).join('')));
+  return any([...names.map(value=>foldedSubsequence('model_name',value)),anomalySql('model_name')]);
  };
  if(mode>=2){
   const years=[...new Set(cohorts.flatMap(row=>row.years))].sort((a,b)=>a-b);
@@ -112,7 +84,8 @@ function tokenModelsSql(rows:unknown,mode:number):string[]{
  }
  const byYears=new Map<string,{years:number[];models:string[]}>(),byYear=new Map<number,string[]>();
  for(const row of cohorts){
-  const key=JSON.stringify(row.years),group=byYears.get(key)||{years:row.years,models:[]};group.models.push(row.token);byYears.set(key,group);
+  const key=JSON.stringify(row.years),group=byYears.get(key)||{years:row.years,models:[]};
+  group.models.push(row.token);byYears.set(key,group);
   for(const year of row.years){const models=byYear.get(year)||[];models.push(row.token);byYear.set(year,models);}
  }
  const byModels=new Map<string,{years:number[];models:string[]}>();
@@ -120,7 +93,8 @@ function tokenModelsSql(rows:unknown,mode:number):string[]{
  return [shortest([byYears,byModels].map(groups=>any([...groups.values()].map(group=>
   '('+pattern(group.models)+' and '+yearsSql(group.years.sort((a,b)=>a-b))+')').sort())))];
 }
-const ownerTokenSql=()=>"cast(model_name as char character set utf8mb4) regexp _utf8mb4'[Ss][Tt][Ee][Pp]|[^ -~]|&'";
+
+const ownerTokenSql=()=>any([foldedSubsequence('model_name','step'),anomalySql('model_name')]);
 
 function modelSql(rows:unknown,annual:boolean,mode=0):string[] {
  if(!Array.isArray(rows))throw Error('ajes_invalid_query');
@@ -164,16 +138,16 @@ function modelSql(rows:unknown,annual:boolean,mode=0):string[] {
 }
 function idsSql(value:unknown):string[]{
  if(!Array.isArray(value)||value.some(id=>!validId(id)))throw Error('ajes_invalid_query');
- // Canonical ASCII IDs are fixed points of ajesText. Any raw spelling changed
- // by entity decoding, NFKC or trim contains a character outside this class.
- // Preserve that normalization namespace alongside the exact edited IDs;
- // unrelated canonical IDs must not turn the whole K/body clause into TRUE.
- // Exact alternatives and the anomaly class share one REGEXP engine. If that
- // engine folds Kelvin/long-s into ASCII, it also matches their target K/s in
- // the chosen ID. No global LIKE alias can admit unrelated ordinary K/S IDs.
- // Validated IDs contain no regexp operator outside this literal alternation.
- // Actual admission still decides exact case-sensitive editorial identity.
- return value.length?[`cast(id as char character set utf8mb4) regexp _utf8mb4'^(${orderedStrings(value).join('|')})$|[^A-Za-z0-9_-]'`]:[];
+ const ids=orderedStrings(value);
+ // ASCII IDs are fixed points of local entity/NFKC/trim normalization.
+ // Substrings preserve padded spellings; anomalies preserve entities and
+ // non-ASCII preimages (including Kelvin sign and long s). Local matching
+ // still checks the exact editorial identity after reading.
+ return ids.length?[any([
+  'id in ('+ids.map(id=>"'"+id+"'").join(',')+')',
+  ...ids.map(id=>foldedSubsequence('id',id.toLowerCase())),
+  anomalySql('id'),
+ ])]:[];
 }
 const union=(clauses:string[])=>clauses.includes('(1=1)')?'(1=1)':'('+clauses.join(' or ')+')';
 function compileSelection(input:AjesSourceSelection,phase:'k'|'u'|undefined,mode:number):string {
@@ -236,7 +210,7 @@ function compileSelection(input:AjesSourceSelection,phase:'k'|'u'|undefined,mode
  return clauses.length===1?clauses[0]:'('+clauses.join(' and ')+')';
 }
 
-/** Prefer the most selective representable LIKE form. The caller reserves the
+/** Prefer the most selective representable plain-SQL candidate form. The caller reserves the
  * same worst-case SQL header/tail for LIST and its empty COUNT confirmation,
  * so page number, aggregation and sort cannot change candidate membership. */
 export function japanSourceSelectionSql(input:AjesSourceSelection,phase?:'k'|'u',maxEncodedBytes=6000):string {
