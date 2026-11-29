@@ -53,7 +53,7 @@
       "failed": 0
     },
     "remoteCiConclusion": "success",
-    "publicationConclusion": "in_progress",
+    "publicationConclusion": "failure",
     "transportTests": {
       "passed": 17,
       "failed": 0
@@ -100,7 +100,7 @@
     "markerCommit": "6199767c34b030546f995293e304b223e2ac8a48",
     "approvedController": "a40c3a0a03a02da13d6d436890be12e4c608440f",
     "startedAt": "2026-11-29T14:39:45Z",
-    "conclusion": "in_progress",
+    "conclusion": "failure",
     "accepted": false,
     "nonce": "a6294d78befa6ad3e6621f5675e448a8",
     "expectedCompressedBytes": 255663825,
@@ -176,11 +176,63 @@
         "archivePresent": false
       }
     ],
-    "progressInterpretation": "Two separate pairs of read-only host snapshots confirm increasing incoming-file size. These are transfer observations, not acceptance or a completion-time guarantee.",
+    "progressInterpretation": "The final release log confirms every expected image byte reached the host and passed existing archive verification. The later functional failure is independent of the upload timeout.",
     "lastIndependentPublicHealth": {
-      "observedAt": "2026-11-29T15:25:41Z",
+      "observedAt": "2026-11-29T16:02:48Z",
+      "timestampPrecision": "read_completed_before_clock_observation",
       "httpStatus": 200,
-      "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e"
+      "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "status": "rolled_back",
+    "published": false,
+    "completed": false,
+    "recovered": true,
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "finishedAt": "2026-11-29T15:48:38.190Z",
+    "errorCode": "china_daily_release_japan_browser_failed",
+    "artifact": {
+      "id": 15317702956,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46274052648/artifacts/15317702956",
+      "zipSha256": "729193194d85db2afec3ef01dee4d9c98e5ed21141770f434e8debc3a22d4dad"
+    },
+    "imageUpload": {
+      "completed": true,
+      "rawBytes": 258664448,
+      "compressedBytes": 255663825,
+      "receivedCompressedBytes": 255663825,
+      "elapsedMs": 2783794,
+      "completedAt": "2026-11-29T15:37:19.034Z",
+      "archiveSha256": "93b3988e39e875882857d89622f08bb23bf9ab76771972828bf330d08f28229e"
+    },
+    "browser": {
+      "passed": false,
+      "japanFreshnessPassed": true,
+      "japanPowerApiPassed": false,
+      "errorStage": "power_api",
+      "errorCode": "japan_browser_unavailable_or_stale",
+      "timeout": false,
+      "plainFirstWarm": {
+        "httpStatus": 200,
+        "items": 24,
+        "stale": false,
+        "partial": false
+      },
+      "power": {
+        "httpStatus": 200,
+        "items": 24,
+        "stale": false,
+        "partial": true,
+        "selectionIncomplete": true,
+        "sourceScopeComplete": false,
+        "reason": "plan_unresolved",
+        "directoryQueryHash": "b8ca04002358cc6bc7b5b07e9c660bbefc8b5cf93354f386b5c281ae0c8ec174",
+        "elapsedMs": 27633
+      },
+      "laterChecks": "not_reached",
+      "speedGateRequired": false
     }
-  }
+  },
+  "nextStep": "Reproduce power source-selection plan_unresolved using bounded saved directory, bound calculation index and current editorial data; fix the demonstrated branch and run the full functional acceptance on the next exact runtime."
 }

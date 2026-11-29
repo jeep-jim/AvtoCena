@@ -1,0 +1,57 @@
+name: Reconstruct exact Japan power61 query - read only
+on:
+  push:
+    branches: [main]
+    paths: ['.github/market-runs/japan-power61-reconstruction-readonly.json']
+permissions:
+  contents: read
+concurrency:
+  group: japan-power61-reconstruction-readonly
+  cancel-in-progress: false
+jobs:
+  reconstruct:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Verify one fixed main push without credentials
+        run: node scripts/catalog-next/reconstruct-japan-power61-entry.mjs --verify
+      - name: Install pinned compiler dependencies without credentials
+        run: npm ci --ignore-scripts
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 3a43d3dae144c51f9dd14c0ec31f0e9be7222dd0
+          path: .japan-power61-runtime
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify bounded reconstruction and redaction offline
+        run: |
+          node --check scripts/catalog-next/reconstruct-japan-power61.mjs
+          node --check scripts/catalog-next/reconstruct-japan-power61-entry.mjs
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-reconstruct-japan-power61.test.mjs tests/readonly-marker-invocation.test.mjs
+      - name: Reconstruct failed selection from four fixed owned objects
+        env:
+          REGCLOUD_S3_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          REGCLOUD_S3_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env -u REGCLOUD_S3_ACCESS_KEY_ID -u REGCLOUD_S3_SECRET_ACCESS_KEY node scripts/catalog-next/reconstruct-japan-power61-entry.mjs --verify
+          node scripts/catalog-next/reconstruct-japan-power61.mjs "$GITHUB_WORKSPACE/.japan-power61-runtime" > japan-power61-reconstruction-readonly-report.json
+      - name: Preserve sanitized counts and branch result only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-power61-reconstruction-readonly
+          path: japan-power61-reconstruction-readonly-report.json
+          if-no-files-found: ignore
+          retention-days: 14
