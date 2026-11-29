@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "kind": "japan-reg-release62-evidence-v1",
+  "publicationAccepted": false,
+  "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46284942532",
+  "controllerSha": "c3332e3b301d10661abbd22539e3021f9f83370e",
+  "markerSha": "51150e62440f08c0ecdd1498f983858fb0c6d985",
+  "runtimeSha": "e4a435f81adbc80c685850be587fd684e1082372",
+  "runtimeTree": "785121def629bbde740971e047afd83495f1340e",
+  "nonce": "f2d92f7b8c06170dd4b7f54c72d16edf",
+  "artifactId": 15320416782,
+  "artifactZipSha256": "2f725182125eefdba7cc3e60b4308241dfe2cf01742f4d161efdcad4ccfe1154",
+  "exactControllerCi": {
+    "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46284313022",
+    "conclusion": "success",
+    "controllerTestsPassed": 2195,
+    "nativeRuntimeTestsPassed": 925
+  },
+  "application": {
+    "completed": false,
+    "published": false,
+    "status": "rolled_back",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "retentionPreserved": true,
+    "recovered": true,
+    "leaseReleased": true,
+    "errorCode": "china_daily_release_japan_browser_failed",
+    "finishedAt": "2026-11-29T16:59:00.383Z",
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "e4a435f81adbc80c685850be587fd684e1082372",
+      "imageId": "sha256:316f23d877133e5d7eb814f98ea0b317a7421ad41caf84152ea91e1c94790250",
+      "witnessSha256": "17ec5536d150eaa850c9ecc873705c56e815d61eb93880d044f93496c8680b8d",
+      "diskFreeBytesBefore": 42789453824,
+      "diskFreeBytesAfter": 43981631488,
+      "measuredFreeBytesChange": 1192177664,
+      "reason": "exact_terminal_image"
+    }
+  },
+  "regImageTransport": {
+    "compressedBytes": 255685127,
+    "runnerStageAndReadbackMs": 22817,
+    "hostReceiveAndVerifyMs": 10165,
+    "temporaryObjectCycleMs": 47469,
+    "cleanupRemoved": 1,
+    "cleanupCompleted": true,
+    "priorSshTransferMs": 2783794,
+    "allBytesAndHashesVerified": true,
+    "sshBinaryBytes": 0
+  },
+  "liveChecks": {
+    "japanFreshnessPassed": true,
+    "japanPowerApiPassed": true,
+    "japanUiPassed": true,
+    "japanVisibilityPassed": true,
+    "japanPetrolPowerUiPassed": true,
+    "japanDetailPowerInputPassed": true,
+    "japanDeliveredCalculationPassed": true,
+    "japanFullPagesPassed": true,
+    "japanPagination24Passed": true,
+    "japanCatalogWarningRemovedPassed": true,
+    "japanModelSelectionPassed": true,
+    "japanCombinedFiltersPassed": true,
+    "japanRelatedCardsPassed": true,
+    "japanVehiclePolicyPassed": true,
+    "japanPowerOrderPassed": true,
+    "japanBrandDirectoryPassed": true,
+    "japanPriceSortPassed": true,
+    "japanCountDisplayPassed": true,
+    "japanModelCoveragePassed": true,
+    "japanExactCountPassed": null,
+    "japanSourceCountPassed": true,
+    "japanA4Power160ContinuationPassed": true,
+    "japanSourcePriceOrderPassed": true,
+    "japanCrossoverPower160Passed": false
+  },
+  "powerResponse": {
+    "status": 200,
+    "ok": true,
+    "shown": 24,
+    "partial": false,
+    "selectionIncomplete": false,
+    "sourceScopeComplete": true,
+    "sourceSelectionDiagnostic": {
+      "version": 1,
+      "kind": "japan-source-selection-diagnostic-v1",
+      "directoryQueryHash": "b8ca04002358cc6bc7b5b07e9c660bbefc8b5cf93354f386b5c281ae0c8ec174",
+      "reason": "directory_ready"
+    },
+    "requestedAt": "2026-11-29T16:53:19.869Z",
+    "receivedAt": "2026-11-29T16:53:34.267Z",
+    "durationMs": 14398
+  },
+  "deliveredCalculation": {
+    "city": "Новокузнецк",
+    "visibleRub": 601748,
+    "listVisibleRub": 601748,
+    "totalRub": 601748
+  },
+  "failure": {
+    "error": {
+      "stage": "stability_crossover_power160",
+      "code": "japan_browser_check_failed",
+      "timeout": true,
+      "navigationCode": "timeout"
+    },
+    "beforeWait": "2026-11-29T16:57:16.256Z",
+    "failedAt": "2026-11-29T16:58:16.262Z",
+    "shownBefore": 0,
+    "shownAfter": 0,
+    "sourceReadPages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "allReceiptsFresh": true,
+    "firstListSqlSha256": "5ecccf08f4189b1455e01a305e0a4d49e52bee058b8fdb2845ceef66a54f42a8",
+    "continuationSourcePage": 9,
+    "continuationPowerPhase": "k",
+    "waitTimeoutMs": 60000,
+    "wholeBrowserDeadlineEstablished": false
+  },
+  "rollbackIndependentHealth": {
+    "observedAt": "2026-11-29T17:04:54.728943Z",
+    "status": 200,
+    "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+  },
+  "nextStep": "Inspect exact saved source-field evidence and repair the SUV candidate selection while preserving source-only vehicle coverage, bounded traversal and every live acceptance gate."
+}

@@ -1,33 +1,33 @@
 # Текущий шаг
 
-Checkpoint: **29.11.2026, 23:29, Asia/Krasnoyarsk**. **Япония ещё не принята.** Исправлен и опубликован изолированный runtime **[e4a435f](https://github.com/jeep-jim/AvtoCena/commit/e4a435f81adbc80c685850be587fd684e1082372)**. Контроллер прошёл 2195/2195 локальных проверок. Изменения подготовлены к публикации и точному CI; новый выпуск ещё не запущен.
+Checkpoint: **30.11.2026, 00:06, Asia/Krasnoyarsk**. **Япония ещё не принята.** [Выпуск62](https://github.com/jeep-jim/AvtoCena/actions/runs/46284942532) откатился на единственном оставшемся сценарии SUV≤160. [Первичный отчёт](../operations/2026-11-29-japan-reg-release62.json).
 
-## Подтверждённая причина и исправление
+## Что уже исправлено и проверено
 
-[Выпуск61](https://github.com/jeep-jim/AvtoCena/actions/runs/46274052648) успешно передал image255663825 байт за46мин23,794с, но откатился на power API≤160:24 машины, partial:true / selectionIncomplete:true / sourceScopeComplete:false, reason:plan_unresolved. Обычная выдача прошла свежесть. Поздние UI-сценарии не достигнуты. Сохранён runtime5b1, leaseReleased:true, retentionPreserved:true. Независимый health29.11 в23:02 подтвердил5b1/HTTP200. [Отчёт транспорта](../operations/2026-11-29-japan-release-transport-recovery.json).
+Runtime **e4a435f81adbc80c685850be587fd684e1082372**, tree **785121def629bbde740971e047afd83495f1340e**. Controller **c3332e3b301d10661abbd22539e3021f9f83370e**, marker **51150e62440f08c0ecdd1498f983858fb0c6d985**. [Точный CI](https://github.com/jeep-jim/AvtoCena/actions/runs/46284313022) прошёл:2195 controller и925 native tests, все обязательные browser fixtures.
 
-[Реконструкция](https://github.com/jeep-jim/AvtoCena/actions/runs/46281830182) из4 фиксированных сохранённых объектов воспроизвела переполнение:6505байт predicate при бюджете4010. Полный справочник250 моделей,55 совпавших моделей,4425 годовых фактов,1 owner и1 ручное исключение; неподдержанных названий нет. Это текущие сохранённые входы точного запроса, а не аттестованный исторический снимок каждого входа.
+Переполнение power predicate устранено: на сохранённых входах полный запрос4958байт≤6000; live power API вернул24 машины, partial:false, selectionIncomplete:false, sourceScopeComplete:true. [Доказательство исходного исправления](../operations/2026-11-29-japan-power-plan-recovery.json).
 
-Новый runtime сначала выносит повторяющиеся условия, затем при необходимости объединяет полные наборы моделей и годов в допустимое надмножество кандидатов. Локальный отбор остаётся окончательным; названия, годы, ручные исключения, неизвестная мощность, курсоры и предел запроса сохранены. Исходный SQL остаётся прежним, когда помещается. Локальные regression75/75 прошли.
+REG передача проверена живым выпуском: staging/readback22,817с, получение и проверка сервером10,165с, весь цикл временного объекта с очисткой47,469с. Передано255685127 байт; compressed/raw checksum и Docker identity прошли. Прежняя SSH передача занимала46мин23,794с. Остальные4 малых файла передаются прежним SSH. Временный REG object удалён точно по его владельцу/nonce/hash.
 
-[Повторная реконструкция e4a435f](https://github.com/jeep-jim/AvtoCena/actions/runs/46282863492) на том же сохранённом справочнике прошла: полный запрос4958байт≤6000,55 моделей и исключения сохранены, sourcePlanComplete:true. Запросов AJ и записей данных не было. [Доказательства исправления](../operations/2026-11-29-japan-power-plan-recovery.json).
+Live прошли: свежесть, power API, desktop/mobile,24→48 без дублей, полный справочник, COUNT source candidates, AudiA4≤160 continuation, обе source-price сортировки, petrol+power+city, мощность и совпадение цены списка/детали в Новокузнецке, combined filters, related cards, vehicle policy и фотографии. Единственный непрошедший обязательный сценарий — SUV≤160.
 
-## Привязка следующего выпуска
+## Текущий блокер
 
-Runtime e4a435f81adbc80c685850be587fd684e1082372, tree785121def629bbde740971e047afd83495f1340e, parent3a43d3d. Delta:1production и2testфайла. Точный профиль58runtime/157pricing paths сохранён; штатные проверки diff и protected pricing прошли. Все обязательные функциональные условия приёмки сохранены. Новый controller CI и marker ещё требуются.
+SUV first page вернула0 карточек после8 свежих LIST страниц и cursor sourcePage9. За60с ожидания DOM остался прежним. Это завершённый ограниченный ответ, а не доказанный общий5минутный timeout. Generic power query hash5ecccf08… совпал с запросом без кузова. В actual runtime body branch снимается при неподтверждённом BODY_TYPE в exact saved source fields. Нельзя убирать эту защиту без сохранения source-only SUV за пределами локальных модельных фактов.
 
-Чтобы не повторять46минут SSH, подготовлен ограниченный путь передачи одного immutable image через REG: частный объект, полный readback и checksum, краткая подписанная GET-capability, затем прежние gzip/raw hash/readback и Docker image identity на сервере. Остальные файлы идут по прежнему SSH. Удаляется только созданный этим запуском временный image object. Все 2195 проверок контроллера прошли, независимая проверка цепочки передачи завершена. Фактическая скорость и совместимость на REG пока не измерены; их проверит выпуск до запуска кандидата.
+Проверяется точная сохранённая metadata plain/K запросов и body cohorts из связанного index. Никакого нового широкого сбора AJ для диагностики. Следующий выпуск обязан пройти тот же полный набор live gates; увеличение ожидания само по себе пустой завершённый ответ не исправит.
 
-## Китай и общая целостность
+## Сохранённое состояние и Китай
 
-[China daily46238032535](https://github.com/jeep-jim/AvtoCena/actions/runs/46238032535) завершился GitHub Cancelled после принятия gen_china_46238032535_1: собственный report published:true/status:accepted/leaseReleased:true. Повторный полный сбор не требуется. [Фиксd62c3f1](https://github.com/jeep-jim/AvtoCena/commit/d62c3f13520e7fd83fca066af36a218db1a48c3e) опубликован: после принятия сохраняется очередь очистки, not_due продолжает её bounded REG batch-путём. [Доказательство](../operations/2026-11-29-china-postaccept-cleanup-fix.json). Завершение оставшейся очистки ещё не наблюдено.
+Выпуск62: status:rolled_back, published:false, recovered:true, retentionPreserved:true, leaseReleased:true. Exact failed image удалён, uncertainty:false. Независимый health30.11 в00:04:54 подтвердилHTTP200/runtime5b1/calculation465438… .
 
-Daily, code release и compaction пока используют общий concurrency; его защита сохранена. Следующий выпуск переиспользует принятое поколение Китая без нового сбора или пересчёта. Lease/CAS, текущая версия и проверенный rollback сохраняются.
+[China daily46238032535](https://github.com/jeep-jim/AvtoCena/actions/runs/46238032535) принялgen_china_46238032535_1 до отмены GitHub во время очистки. [Фиксd62c3f1](https://github.com/jeep-jim/AvtoCena/commit/d62c3f13520e7fd83fca066af36a218db1a48c3e) сохраняет очередь очистки после acceptance и ограничивает not_due catchup. Повторный полный сбор не требуется. Завершение остатка очистки пока не наблюдено.
 
-## Что требуется для закрытия
+Daily выбирает reviewed plan по accepted.current.runtimeSha и сохраняет imageId/runtime при обновлении данных; pricing64c не становится serving image. При будущем изменении codePlan сначала сохранить принятый runtime в reviewed serving plans: иначе daily безопасно откажется, но приложение не откатит. Общая concurrency, lease/CAS и rollback сохранены.
 
-Принятый исправленный выпуск; живые COUNT, полный справочник, AudiA4,24→48 без дублей, обе сортировки FINISH, SUV и≤160; путь выбранный город→бензин→160→страница2→карточка с числовой мощностью и совпадающей ценой; Back/scroll и фотографии. Время — наблюдение, не veto. COUNT относится к source candidates; FINISH не является глобальной сортировкой конечной цены доставки.
+## Границы завершения
 
-Японский reader обновляет точный запрос при следующем реальном посещении после30минут; fallback строго<7дней сохраняет дату/stale. Hourly compaction не обновляет автомобили; установленный еженедельный сбор AJ не подтверждён.
+Нужен accepted application report + полный bound browser report, затем независимый public health и пользовательский путь. COUNT относится к source candidates; FINISH не является глобальной сортировкой конечной цены доставки. Тайминги наблюдаются и не заменяют функциональную приёмку.
 
-Постоянные границы: AJ только main/stats Японии, год≥2008, реальный IP, без дампа/зеркала и обхода квот. Энциклопедия, ручные сведения, формулы, админка, CRM, IDs и принятые соседние рынки сохраняются. [Япония](japan.md), [общий контракт](contract.md).
+AJ только main/stats Японии, год≥2008, реальный IP, без дампа/зеркала и обхода квот. Энциклопедия, ручные сведения, формулы, CRM, IDs и соседние рынки сохраняются. Свежесть30мин, stale fallback строго<7дней. Hourly compaction не обновляет автомобили; установленный weekly AJ сбор не подтверждён. [Контракт](contract.md), [Япония](japan.md).
