@@ -1,4 +1,4 @@
-# Sixth reviewed read-only observation during release 61.
+# Observe generation copy after the complete release 61 image upload.
 name: Inspect Japan release61 upload bytes twice (read only)
 on:
   push:
@@ -38,6 +38,8 @@ jobs:
           MAX_PLAN = 256 * 1024
           MAX_ENTRIES, MAX_NONCES = 128, 32
           SAFE_INTEGER = 2 ** 53 - 1
+          GENERATION_FILES = ('GENERATION.json', 'details.sqlite', 'query.sqlite', 'FILTER_SEMANTICS.json',
+                              'FX_RECEIPT.json', 'RECONCILIATION.json', 'DISPOSITIONS.ndjson')
 
           class ProbeError(Exception):
               pass
@@ -93,7 +95,36 @@ jobs:
               images = [row for row in files if type(row) is dict and row.get('name') == 'image.tar']
               need(len(images) == 1 and all(type(images[0].get(key)) is int and 0 < images[0][key] <= SAFE_INTEGER
                                           for key in ('bytes', 'compressedBytes')), 'image_descriptor')
-              return {'expectedCompressedBytes': images[0]['compressedBytes'], 'expectedRawBytes': images[0]['bytes']}
+              generation = [row for row in files if type(row) is dict and row.get('name') in GENERATION_FILES]
+              need(len(generation) == len(GENERATION_FILES) and
+                   {row['name'] for row in generation} == set(GENERATION_FILES) and
+                   all(type(row.get('bytes')) is int and 0 < row['bytes'] <= SAFE_INTEGER for row in generation),
+                   'generation_descriptors')
+              sizes = {row['name']: row['bytes'] for row in generation}
+              need(sum(sizes.values()) <= SAFE_INTEGER, 'generation_size')
+              return ({'expectedCompressedBytes': images[0]['compressedBytes'], 'expectedRawBytes': images[0]['bytes']}, sizes)
+
+          def generation_summary(parent, expected):
+              summary = {'directoryPresent': False, 'expectedFiles': len(GENERATION_FILES),
+                         'expectedBytes': sum(expected.values()), 'observedFiles': 0, 'observedBytes': 0,
+                         'files': [{'name': name, 'expectedBytes': expected[name], 'observedBytes': None}
+                                   for name in GENERATION_FILES]}
+              try:
+                  descriptor = directory(parent, 'generation')
+              except FileNotFoundError:
+                  return summary
+              try:
+                  summary['directoryPresent'] = True
+                  for row in summary['files']:
+                      value = regular(descriptor, row['name'])
+                      if value is not None:
+                          row['observedBytes'] = value.st_size
+                          summary['observedFiles'] += 1
+                          summary['observedBytes'] += value.st_size
+                  need(summary['observedBytes'] <= SAFE_INTEGER, 'generation_size')
+              finally:
+                  os.close(descriptor)
+              return summary
 
           def snapshot():
               report = {'version': 1, 'kind': 'japan-release61-upload-snapshot-v1', 'runtimeSha': RUNTIME,
@@ -121,9 +152,11 @@ jobs:
                   for nonce in sorted(nonces):
                       attempt = directory(current, nonce)
                       try:
-                          row = {'nonce': nonce, **plan_summary(attempt, nonce),
+                          image, generation = plan_summary(attempt, nonce)
+                          row = {'nonce': nonce, **image,
                                  'incoming': file_summary(attempt, 'image.tar.incoming.gz'),
                                  'archive': file_summary(attempt, 'image.tar'),
+                                 'generation': generation_summary(attempt, generation),
                                  'evidencePresent': {name: regular(attempt, name + '.json') is not None
                                                      for name in ('STARTUP', 'ACCEPTED', 'ROLLED_BACK')}}
                           report['attempts'].append(row)
