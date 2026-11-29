@@ -93,6 +93,36 @@ test('source selection resolves the complete observed directory before compiling
  assert.deepEqual(again.query,result.query);assert.equal(state.calls.length,2,'the complete directory is reused without repeating source metadata reads');
 });
 
+test('4425 annual cohorts with 55 observed models retain complete literal scope under the real query reserve',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const {state,read}=await fixture();
+ const makes=['TOYOTA','HONDA','NISSAN','SUZUKI','MAZDA','SUBARU','MITSUBISHI','DAIHATSU'];
+ const observed=Array.from({length:55},(_,i)=>({make:makes[i%makes.length],model:'MODEL '+String(i).padStart(2,'0')+' TOURING',
+  years:Array.from({length:19},(_,j)=>2008+j).filter(year=>(year+i)%4!==0)}));
+ const models:Record<string,any[]>={};
+ for(const row of observed)models[row.make.toLowerCase()+':'+row.model.toLowerCase().replace(/ /g,'')]=row.years.map(year=>({...fact,year}));
+ let cohorts=Object.values(models).reduce((total,rows)=>total+rows.length,0);
+ for(let i=0;cohorts<4425;i++){
+  const count=Math.min(19,4425-cohorts);models['absent:unobserved'+i]=Array.from({length:count},(_,j)=>({...fact,year:2008+j}));cohorts+=count;
+ }
+ const large={...snapshot,calculationIndex:{...snapshot.calculationIndex,models},editorial:{...snapshot.editorial,entries:{
+  'ajes-stats-manual':{market:'japan',sourceId:'ajes_japan_feed',sourceOfferId:'manual',status:'visible'},
+ }}};
+ assert.equal(buildJapanPowerCandidatePlan({powerTo:160,index:large.calculationIndex as any,editorial:large.editorial as any}).models.length,4425);
+ state.models=[...observed.map(({make,model})=>({make,model,total:1})),{make:'HONDA',model:'STEP WGN',total:1},
+  ...Array.from({length:194},(_,i)=>({make:'OTHER',model:'UNOBSERVED '+i,total:1}))];
+ const result=await read({table:'stats',powerTo:160},{powerTo:'160'},large);
+ assert.equal(result.selectionIncomplete,false);assert.equal(result.sourceScopeComplete,true);
+ assert.equal(result.diagnostic.reason,'directory_ready');assert.equal(result.query.sourceSelectionMode,'literal');
+ assert.equal(result.query.sourceSelection.power.models.length,55);assert.equal(result.query.sourceSelection.power.ownerModels.length,1);
+ assert.deepEqual(result.query.sourceSelection.power.ids,['manual']);assert.deepEqual(state.calls.map(row=>row.page),[1]);
+ const exact=japanLiteralSourceSelectionSql(result.query.sourceSelection,'k',30000);
+ assert(new URLSearchParams({sql:exact}).toString().length-4>4010);
+ const sql=ajesQuery({...result.query,sourcePhase:'k'}).sql;
+ assert(new URLSearchParams({sql}).toString().length<=6000);
+ assert.doesNotMatch(sql,/\b(?:regexp|cast|replace|length|char_length|case)\b/i);assert.doesNotMatch(sql,/1=1/);
+});
+
 test('a body selection without observed source schema leaves body filtering broad while retaining literal power exceptions',async t=>{
  t.mock.method(Date,'now',()=>now);
  const {state,read}=await fixture();

@@ -5,6 +5,7 @@ import {japanLiteralSourceSelectionSql,JapanSourceSelectionTooLarge} from '../ap
 import type {AjesSourceSelection} from '../apps/web/lib/catalog/japan-source-selection';
 import {japanLocalPowerHp,japanSupplierPower,japanUnknownPower} from '../apps/web/lib/catalog/japan-source-power';
 import {japanSourceBody} from '../apps/web/lib/catalog/japan-source-body';
+import {ajesQuery} from '../apps/web/lib/catalog/ajes-query';
 
 const power=(patch:Record<string,unknown>={}):AjesSourceSelection=>({version:1,power:{to:160,models:[],ids:[],ownerModels:[],...patch}} as AjesSourceSelection);
 const body=(patch:Record<string,unknown>={}):AjesSourceSelection=>({version:1,body:{models:[],ids:[],pickupCandidates:false,...patch}} as AjesSourceSelection);
@@ -104,13 +105,55 @@ test('all full names and independent year groups survive compact grouping',()=>{
  for(const row of models)assert(sql.includes(`'%${row.model}%'`));
 });
 
-test('encoded budget is exact and overflow throws instead of omitting groups or broadening the predicate',()=>{
+test('a repeated make is factored before model/year associations are broadened',()=>{
+ const models=Array.from({length:8},(_,i)=>({make:'TOYOTA',model:'MODEL '+i,years:[2010+i]}));
+ const selection=power({models}),exact=japanLiteralSourceSelectionSql(selection,'k');
+ assert(new URLSearchParams({sql:exact}).toString().length-4>900);
+ const compact=japanLiteralSourceSelectionSql(selection,'k',900);
+ const rows=models.map((row,i)=>({id:'row-'+i,marka_name:row.make,model_name:row.model,year:row.years[0]}));
+ assert.deepEqual(selected(compact,rows),rows.map(row=>row.id));
+ assert.deepEqual(selected(compact,rows.map(row=>({...row,year:row.year===2017?2010:row.year+1}))),[]);
+ assert.deepEqual(selected(compact,rows.map(row=>({...row,marka_name:'OTHER'}))),[]);
+ assert.doesNotMatch(compact,forbidden);
+});
+
+test('encoded budget keeps an exact fit and compaction retains candidates before rejecting an impossible budget',()=>{
  const selection=power({models:[{make:'ＡＵＤＩ',model:'Ａ４',years:[2022,2023]}]});
  const sql=japanLiteralSourceSelectionSql(selection,'k');
  const budget=new URLSearchParams({sql}).toString().length-4;
  assert.equal(japanLiteralSourceSelectionSql(selection,'k',budget),sql);
- assert.throws(()=>japanLiteralSourceSelectionSql(selection,'k',budget-1),JapanSourceSelectionTooLarge);
+ const compact=japanLiteralSourceSelectionSql(selection,'k',budget-1);
+ assert(new URLSearchParams({sql:compact}).toString().length-4<=budget-1);
+ assert.deepEqual(selected(compact,[{id:'candidate',marka_name:'ＡＵＤＩ',model_name:'Ａ４',year:2022},
+  {id:'unrelated',model_name:'OTHER',year:2022}]),['candidate']);
+ assert.doesNotMatch(compact,/1=1/);
  assert.throws(()=>japanLiteralSourceSelectionSql(selection,'k',0),JapanSourceSelectionTooLarge);
+});
+
+test('55 observed models keep every annual candidate, owner and edited ID within the shared LIST/COUNT reserve',()=>{
+ const makes=['TOYOTA','HONDA','NISSAN','SUZUKI','MAZDA','SUBARU','MITSUBISHI','DAIHATSU'];
+ const models=Array.from({length:55},(_,i)=>({make:makes[i%makes.length],model:'MODEL '+String(i).padStart(2,'0')+' TOURING',
+  years:Array.from({length:19},(_,j)=>2008+j).filter(year=>(year+i)%4!==0)}));
+ const selection=power({models,ids:['manual'],ownerModels:[{make:'HONDA',model:'STEP WGN'}]});
+ const original=JSON.stringify(selection),exact=japanLiteralSourceSelectionSql(selection,'k',30000);
+ assert(new URLSearchParams({sql:exact}).toString().length-4>4010,'the uncompressed real-query reserve is insufficient');
+ const compact=japanLiteralSourceSelectionSql(selection,'k',4010);
+ assert.doesNotMatch(compact,forbidden);assert.doesNotMatch(compact,/1=1/);
+ for(const row of models)assert(compact.includes(`'%${row.model}%'`),'every full source spelling remains present');
+ const rows=models.flatMap((row,i)=>row.years.map(year=>({id:`row-${i}-${year}`,marka_name:' '+row.make+' ',model_name:' '+row.model+' ',year})));
+ rows.push({id:'owner',marka_name:'HONDA',model_name:'STEP WGN',year:2009},
+  {id:'manual',marka_name:'OTHER',model_name:'OTHER',year:2023});
+ assert.deepEqual(selected(compact,[...rows,{id:'unrelated',model_name:'UNRELATED'}]),rows.map(row=>row.id).sort());
+ const where=(sql:string)=>sql.split(' where ')[1].split(' order by ')[0];
+ const scope={table:'stats' as const,powerTo:160,sourceSelection:selection,sourceSelectionMode:'literal' as const,sourcePhase:'k' as const};
+ const queries=[{}, {page:1000000,pageSize:48}, {sort:'auctionDateDesc,mileageDesc,totalRubDesc,year'},
+  {aggregate:'count' as const}, {aggregate:'count' as const,countIdentity:true as const}].map(patch=>ajesQuery({...scope,...patch}).sql);
+ for(const sql of queries){
+  assert(new URLSearchParams({sql}).toString().length<=6000);
+  assert.equal(where(sql),where(queries[0]),'LIST, COUNT and continuation use identical candidate membership');
+  assert(sql.includes(compact));
+ }
+ assert.equal(JSON.stringify(selection),original,'compilation does not change descriptor/cursor identity');
 });
 
 test('normalized descriptors and invalid phase, bounds or root fields are rejected even in broad U',()=>{

@@ -276,7 +276,7 @@ export function japanLiteralSourceSelectionSql(input:AjesSourceSelection,phase?:
  if(!Number.isSafeInteger(maxEncodedBytes)||maxEncodedBytes<0||!record(input)||input.version!==1
   ||!exactKeys(input,['version','power','body'])||!input.power&&!input.body)throw Error('ajes_invalid_query');
  const names=(column:'marka_name'|'model_name',values:string[])=>any(orderedStrings(values).map(value=>`${column} like '%${value}%'`));
- const models=(rows:unknown,annual:boolean):string[]=>{
+ const models=(rows:unknown,annual:boolean):string[][]=>{
   if(!Array.isArray(rows))throw Error('ajes_invalid_query');
   const byMake=new Map<string,{make:string;models:string[];years?:number[]}>();
   for(const row of rows){
@@ -295,15 +295,36 @@ export function japanLiteralSourceSelectionSql(input:AjesSourceSelection,phase?:
    const group=grouped.get(key)||{makes:[],models,years:row.years};
    group.makes.push(row.make);grouped.set(key,group);
   }
-  return [...grouped.values()].map(group=>'('+names('marka_name',group.makes)+' and '+names('model_name',group.models)
+  const exact=[...grouped.values()].map(group=>'('+names('marka_name',group.makes)+' and '+names('model_name',group.models)
    +(group.years?' and '+yearsSql(group.years):'')+')').sort();
+  // First factor a repeated make without changing any model/year association.
+  const factored=new Map<string,string[]>(),makeUnions=new Map<string,{models:string[];years:number[]}>();
+  for(const group of byMake.values()){
+   const clauses=factored.get(group.make)||[];
+   clauses.push('('+names('model_name',group.models)+(group.years?' and '+yearsSql(group.years):'')+')');
+   factored.set(group.make,clauses);
+   const combined=makeUnions.get(group.make)||{models:[],years:[]};
+   combined.models.push(...group.models);combined.years.push(...(group.years??[]));makeUnions.set(group.make,combined);
+  }
+  const sharedMakes=[...factored].map(([make,clauses])=>'('+names('marka_name',[make])+' and '+any(clauses.sort())+')').sort();
+  // If exact associations cannot fit, retain every full observed model name
+  // and the complete union of its candidate years. These are supersets only;
+  // local annual evidence/admission still decides membership. Never truncate a
+  // cohort, shorten a spelling, drop an edited ID or use an unrestricted scope.
+  const candidate=(values:string[],years:number[])=>names('model_name',values)
+   +(annual?' and '+yearsSql([...new Set(years)].sort((a,b)=>a-b)):'');
+  const byMakeUnion=[...makeUnions].map(([make,group])=>'('+names('marka_name',[make])+' and '+candidate(group.models,group.years)+')').sort();
+  const all=[...makeUnions.values()];
+  const allModels=all.length?['('+candidate(all.flatMap(group=>group.models),all.flatMap(group=>group.years))+')']:[];
+  return [exact,sharedMakes,byMakeUnion,allModels];
  };
  const ids=(value:unknown):string[]=>{
   if(!Array.isArray(value)||value.some(id=>!validId(id)))throw Error('ajes_invalid_query');
   return orderedStrings(value);
  };
  const idClause=(values:string[])=>values.length?[`id in (${values.map(id=>`'${id}'`).join(',')})`]:[];
- let powerModels:string[]=[],ownerModels:string[]=[],powerIds:string[]=[],bodyIds:string[]=[],bodyClauses:string[]=[];
+ let powerModels:string[][]=[[],[],[],[]],ownerModels:string[][]=[[],[],[],[]],bodyModels:string[][]=[[],[],[],[]];
+ let powerIds:string[]=[],bodyIds:string[]=[],bodyClauses:string[]=[];
  if(input.power){
   const power=input.power;
   // Even an undefined normalized key is not a directory-resolved descriptor.
@@ -315,7 +336,7 @@ export function japanLiteralSourceSelectionSql(input:AjesSourceSelection,phase?:
   const body=input.body;
   if(!record(body)||!exactKeys(body,['models','ids','sourceBody','pickupCandidates'])
    ||typeof body.pickupCandidates!=='boolean')throw Error('ajes_invalid_query');
-  bodyClauses=models(body.models,true);bodyIds=ids(body.ids);bodyClauses.push(...idClause(bodyIds));
+  bodyModels=models(body.models,true);bodyIds=ids(body.ids);bodyClauses.push(...idClause(bodyIds));
   if(body.sourceBody!==undefined){
    const source=body.sourceBody;
    if(!record(source)||!exactKeys(source,['field','labels'])||source.field!=='BODY_TYPE'
@@ -326,16 +347,18 @@ export function japanLiteralSourceSelectionSql(input:AjesSourceSelection,phase?:
   }
   if(body.pickupCandidates)bodyClauses.push(pickupSourceCandidateSql(false));
  }
- const clauses:string[]=[];
- if(input.power){
-  // Zero numeric prefixes can normalize into valid hp. Retain them and leave
-  // the lower bound plus strict integer validity to the unchanged local matcher.
-  const bounds=['pw>=0',...(input.power.to===undefined?[]:[`pw<=${input.power.to}`]),"pw!=''","pw!='0'","pw not like '%,%'"];
-  clauses.push(phase==='u'?'(1=1)':union([`(${bounds.join(' and ')})`,...powerModels,...ownerModels,
-   ...idClause(orderedStrings([...powerIds,...bodyIds]))]));
+ for(let mode=0;mode<4;mode++){
+  const clauses:string[]=[];
+  if(input.power){
+   // Zero numeric prefixes can normalize into valid hp. Retain them and leave
+   // the lower bound plus strict integer validity to the unchanged local matcher.
+   const bounds=['pw>=0',...(input.power.to===undefined?[]:[`pw<=${input.power.to}`]),"pw!=''","pw!='0'","pw not like '%,%'"];
+   clauses.push(phase==='u'?'(1=1)':union([`(${bounds.join(' and ')})`,...powerModels[mode],...ownerModels[mode],
+    ...idClause(orderedStrings([...powerIds,...bodyIds]))]));
+  }
+  if(input.body){const body=[...bodyModels[mode],...bodyClauses];clauses.push(body.length?union(body):'(1=0)');}
+  const sql=clauses.length===1?clauses[0]:'('+clauses.join(' and ')+')';
+  if(encodedLength(sql)-4<=maxEncodedBytes)return sql;
  }
- if(input.body)clauses.push(bodyClauses.length?union(bodyClauses):'(1=0)');
- const sql=clauses.length===1?clauses[0]:'('+clauses.join(' and ')+')';
- if(encodedLength(sql)-4>maxEncodedBytes)throw new JapanSourceSelectionTooLarge();
- return sql;
+ throw new JapanSourceSelectionTooLarge();
 }
