@@ -1,0 +1,423 @@
+{
+  "version": 1,
+  "kind": "japan-regexp-text-operands-compatibility-evidence-v1",
+  "recordedAt": "2026-11-29T04:06:17.808657Z",
+  "status": "source-candidate-locally-verified-live-acceptance-pending",
+  "taskClosed": false,
+  "runtime": {
+    "sha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "tree": "1174d73692d067a5ab2e552e2cc509120730e4b1",
+    "parent": "69c8c5769575c29099de7e38dbee3339fc829290",
+    "branch": "fix/japan-regexp-text-operands-20261129",
+    "localReviewedCommit": "25a5a5521aa588e001cc292cb7ebf2ca0c04eb70",
+    "localReviewedTree": "1174d73692d067a5ab2e552e2cc509120730e4b1",
+    "canonicalTreeEqualsLocalTree": true,
+    "canonicalFilesMatchFreeze": true,
+    "changedFiles": [
+      {
+        "path": "apps/web/lib/catalog/japan-source-selection-sql.ts",
+        "bytes": 18137,
+        "sha256": "87538222008e53c8fc0e25405f11857aaed0037d3c0b3879fc740f8677127284",
+        "gitBlob": "a1495fac6ecdae9f07e03502c16750bf28ea91f3"
+      },
+      {
+        "path": "tests/ajes-source-selection-page.test.ts",
+        "bytes": 36740,
+        "sha256": "213bae7fe87098e112268e373afebf8e41c42721b30d51c29176543b1715975a",
+        "gitBlob": "63dc615351ab603ccf1cb66f1022d02a0adacc2c"
+      },
+      {
+        "path": "tests/ajes-source-selection.test.ts",
+        "bytes": 35455,
+        "sha256": "d2fd9b9d1bb8805df63160bcc40c0db58cca118a9cd67adbe7705e29f9fe0da9",
+        "gitBlob": "961261be33e156ae4a2f2e15acd7cf6bd06cdee9"
+      },
+      {
+        "path": "tests/japan-source-selection-completeness.test.ts",
+        "bytes": 29997,
+        "sha256": "2722f988c8197585b98e6b795917f9e4e21cfa06f750a4810837b0d40fe511cc",
+        "gitBlob": "f57a392bff58906079745b6011b8738af8f65e5e"
+      },
+      {
+        "path": "tests/japan-source-selection.test.ts",
+        "bytes": 33832,
+        "sha256": "7e3408144dc4cf1a0a9ba1806291480f2ff5ef479125af640f096f99fc4fbe07",
+        "gitBlob": "36bc3aa8f00744e096f394d37be9ac7427c79c09"
+      }
+    ]
+  },
+  "incidentBoundary": {
+    "release": 56,
+    "runtime": "69c8c5769575c29099de7e38dbee3339fc829290",
+    "reports": [
+      "docs/operations/2026-11-29-japan-release56-power-http500.json",
+      "docs/operations/2026-11-29-japan-release56-empty-http500.json"
+    ],
+    "plainFirst": {
+      "status": 200,
+      "shown": 24,
+      "supplierAttempted": true,
+      "outcome": "fresh"
+    },
+    "powerRequest": {
+      "apiStatus": 503,
+      "supplierHttpStatus": 500,
+      "queryHash": "370583a38a159da91cca2bf1e2838e39e61a255483f960b60f144ec51e1f7265",
+      "bodyInspectedBytes": 0,
+      "bodyStop": "complete"
+    },
+    "causeEstablished": false,
+    "supplierSqlEngineEstablished": false,
+    "supplierColumnTypesEstablished": false,
+    "supplierConnectionCharsetEstablished": false,
+    "meaning": "The request-bound empty HTTP500 does not identify SQL syntax, binary types, collation, the backend or a gateway as its cause. This candidate addresses a documented compatibility class; it does not retroactively diagnose release56."
+  },
+  "change": {
+    "scope": "Only internal source-selection REGEXP argument types.",
+    "sites": [
+      {
+        "left": "model_name",
+        "purpose": "normalized annual model cohorts"
+      },
+      {
+        "left": "model_name",
+        "purpose": "owner STEP candidates"
+      },
+      {
+        "left": "id",
+        "purpose": "manual editorial identities"
+      }
+    ],
+    "leftArgument": "CAST(id or model_name AS CHAR CHARACTER SET utf8mb4), without a length limit.",
+    "rightArgument": "An _utf8mb4 introducer on the same generated ASCII pattern literal.",
+    "patternAlphabet": "The generated model regex uses ASCII tokens/classes; non-ASCII/entity candidates use fixed ASCII anomaly alternatives. Manual IDs are restricted to the existing ASCII ID alphabet. The introducer does not change pattern contents.",
+    "budget": {
+      "castEncodedOverheadPerSite": 40,
+      "literalIntroducerEncodedOverheadPerSite": 8,
+      "totalEncodedOverheadPerSite": 48,
+      "productionUriLimit": 6000,
+      "typesIncludedBeforeModeAndBudgetSelection": true,
+      "sharedListCountPageSortCandidateCheckPassed": true,
+      "modeCaveat": "Additional syntax can choose a broader existing compiler mode or the existing bounded overflow path. No previous mode width is promised; complete candidate membership and the fixed URI ceiling remain required."
+    },
+    "unchangedByThisDiff": [
+      "Per-mode regular-expression contents and normalization/anomaly alternatives",
+      "PW candidate bounds and final strict horsepower parsing",
+      "Local/manual precedence, body IDs in K and owner rules",
+      "Known-before-unknown cursor traversal and source-read bounds",
+      "Source FINISH/JPY order and independent count/directory scope",
+      "Request authorization, quota writes, supplier retries, cache aliasing and HTTP diagnostics",
+      "Protected shared storage and pricing code"
+    ]
+  },
+  "sourceProof": {
+    "freeze": {
+      "file": "japan-regexp-text-runtime-freeze.json",
+      "bytes": 8014,
+      "sha256": "e96786ac3296eba9d5c1706373eebee4cc5146f2c919df74fae9b761cc3fb35e"
+    },
+    "freezeRecordedAt": "2026-11-29T03:58:26.864052Z",
+    "workingDiffSha256AtFreeze": "1560fabefd6ccd9a21525b83a363d8a6d9028196287c645454144d5428c53400",
+    "production": {
+      "path": "apps/web/lib/catalog/japan-source-selection-sql.ts",
+      "beforeBytes": 17845,
+      "beforeSha256": "99ba6633be6e919caa8ef4e1dde8f17d44099878e086cc620042f51294c2a1ff",
+      "afterBytes": 18137,
+      "afterSha256": "87538222008e53c8fc0e25405f11857aaed0037d3c0b3879fc740f8677127284",
+      "reverseProjectionByteIdentical": true,
+      "reverseProjection": "Remove three fixed text casts, three ASCII literal introducers and two added comment lines; the complete remaining source equals baseRuntimeSha.",
+      "modelOperandCastSites": 2,
+      "idOperandCastSites": 1,
+      "literalIntroducerSites": 3,
+      "encodedOverheadPerArgumentPair": 48,
+      "productionUriBudget": 6000
+    },
+    "reverseProjectionIndependentlyRecomputedOnCanonicalCommit": true,
+    "method": "Remove exactly the three fixed casts, three literal introducers and two added comment lines. The entire resulting source file equals the 69c parent byte for byte.",
+    "publicSource": "https://github.com/jeep-jim/AvtoCena/blob/8772304a6a59f9bda499cfe96317521fb6b4f126/apps/web/lib/catalog/japan-source-selection-sql.ts"
+  },
+  "verification": {
+    "targeted": {
+      "exitCode": 0,
+      "counts": {
+        "tests": 125,
+        "pass": 125,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "artifact": {
+        "file": "japan-regexp-text-final-targeted-v2.log",
+        "bytes": 11464,
+        "sha256": "3f4ceafc4bf5c639c6b5abb07dc5ab135f9bd7a7f4cff4257d43256278278d99",
+        "counts": {
+          "tests": 125,
+          "pass": 125,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/japan-source-selection.test.ts tests/japan-source-selection-completeness.test.ts tests/ajes-source-selection-page.test.ts tests/ajes-source-selection.test.ts",
+      "newCases": 4
+    },
+    "redGreen": {
+      "originalNonTextOperand": {
+        "red": {
+          "file": "japan-regexp-text-red.log",
+          "bytes": 4567,
+          "sha256": "7ec34e26831b3c4bd0a3f179e7c33dc46ef00f0404d162a9a04d3eaddb3a5da0",
+          "counts": {
+            "tests": 4,
+            "pass": 0,
+            "fail": 4,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        },
+        "green": {
+          "file": "japan-regexp-text-green.log",
+          "bytes": 553,
+          "sha256": "96e31d3e336185f737bca1af08332c411bc9fe689d065fe169594d9ce7faecd7",
+          "counts": {
+            "tests": 4,
+            "pass": 4,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        }
+      },
+      "binaryDefaultPatternModel": {
+        "red": {
+          "file": "japan-regexp-text-both-args-red.log",
+          "bytes": 4581,
+          "sha256": "bfebbcad9711f2bef559f30b01e4ce9e4e4fec74f54a37e3d889d5436b185d1b",
+          "counts": {
+            "tests": 4,
+            "pass": 0,
+            "fail": 4,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        },
+        "green": {
+          "file": "japan-regexp-text-both-args-green.log",
+          "bytes": 555,
+          "sha256": "7c1db3846f53fc3d7ae6ac3ced523ffd0d4594828fdee2288ef8743b32838b4b",
+          "counts": {
+            "tests": 4,
+            "pass": 4,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        }
+      },
+      "boundary": "These are deliberately strict finite offline models, not a MySQL/AJ execution or an observation of the supplier schema."
+    },
+    "fixtureCorrection": {
+      "intermediate": {
+        "file": "japan-regexp-text-final-targeted.log",
+        "bytes": 12441,
+        "sha256": "c718029d88251fbf5b648845bcc5232d5326cdf22fe33dd3bdddbcdc54848699",
+        "counts": {
+          "tests": 125,
+          "pass": 124,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "oldBudget": 450,
+      "argumentTypingOverhead": 48,
+      "newBudget": 498,
+      "reason": "Preserve the former full-token repeated-character negative test after typed syntax would otherwise select an allowed prefix mode. B-required negative assertions and the separate 200-byte refusal remain unchanged. Production 6000-byte ceiling unchanged.",
+      "oldNegativeAssertionsRetained": true
+    },
+    "sqliteAdapter": "Only fixed id/model_name CHARACTER SET casts become actual SQLite TEXT casts; exact ASCII pattern introducers become ordinary text literals. PW numeric-affinity/POSIX adjustments are existing offline oracle adaptations.",
+    "supplementalBoundaryRun": {
+      "stage": "left-argument-only candidate, before adding literal introducers",
+      "artifact": {
+        "file": "japan-regexp-text-boundaries.log",
+        "bytes": 5668,
+        "sha256": "ce377e59fdccc1ee9043984122275e810db3bf32a712b33ae32ab58e2c75b3ca",
+        "counts": {
+          "tests": 51,
+          "pass": 51,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "supersededForFinalBindingByFullNative": true
+    },
+    "typechecks": [
+      {
+        "workspace": "@avtocena/web",
+        "exitCode": 0,
+        "command": "npm --workspace=@avtocena/web exec tsc -- --noEmit --incremental false",
+        "artifact": {
+          "file": "japan-regexp-text-final-web-types.log",
+          "bytes": 150,
+          "sha256": "9aac3da9a7039a99c345545c32f286aa65c358d571bfce7e00d94625d095c829"
+        }
+      },
+      {
+        "workspace": "@avtocena/engine",
+        "exitCode": 0,
+        "command": "npm --workspace=@avtocena/engine exec tsc -- --noEmit --incremental false",
+        "artifact": {
+          "file": "japan-regexp-text-final-engine-types.log",
+          "bytes": 150,
+          "sha256": "9aac3da9a7039a99c345545c32f286aa65c358d571bfce7e00d94625d095c829"
+        }
+      }
+    ],
+    "fullNative": {
+      "exitCode": 0,
+      "artifact": {
+        "file": "japan-regexp-text-full-native.log",
+        "bytes": 102598,
+        "sha256": "938a436bb98b8d7d29cf975fee5f05d2fea7b9afb9cd3e6c5618ac3e7c1adafa"
+      },
+      "footer": {
+        "tests": 888,
+        "suites": 0,
+        "pass": 888,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 53898.430429
+      },
+      "runtimeSha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+      "runtimeTree": "1174d73692d067a5ab2e552e2cc509120730e4b1",
+      "codeScope": "catalog-japan-stability-v1",
+      "testFileCount": 87,
+      "uniqueTestFileCount": 87,
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true,
+      "passed": true,
+      "testFilesCompactJsonSha256": "29d8130825c027a9b9194a71b8e1625c007309df44be7308483744974581c913"
+    },
+    "fullController": {
+      "exitCode": 0,
+      "artifact": {
+        "file": "japan-regexp-text-full-controller.log",
+        "bytes": 209493,
+        "sha256": "3b60ff6002ce6f25360dcb442217d6fc38f6fd1afd9e40329174c8067ed08369"
+      },
+      "footer": {
+        "tests": 2098,
+        "suites": 0,
+        "pass": 2098,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 31980.60716
+      },
+      "controllerBaseSha": "2eb65a8080bb53480bf6ba52b1df91faacf3504a",
+      "controllerBaseTree": "302ae4a3f6889f0ad7d42366849492e5921ab92e",
+      "testedPlan": {
+        "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+        "file": "china-code-serving-plan.json",
+        "bytes": 11223,
+        "sha256": "a5e9092d8b623d68773fc6128f75b259c48daf3161b602da1b7868bc768005fd"
+      },
+      "binding": "Local controller working tree with the candidate plan/literal bindings; not a remote exact-head CI result."
+    },
+    "sourceCompatibility": {
+      "exitCode": 0,
+      "artifact": {
+        "file": "japan-regexp-text-source-verifier.json",
+        "bytes": 8427,
+        "sha256": "d6a4374b47b0f2f801ea78179eda06f30d60abffa5c6e88d1a64e70d420af296"
+      },
+      "version": 1,
+      "kind": "china-serving-pricing-compatibility-v1",
+      "runtimeSha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+      "runtimeTree": "1174d73692d067a5ab2e552e2cc509120730e4b1",
+      "protectedPricingPathsUnchanged": true,
+      "frozenHttpOracleReusable": true,
+      "typeOnlyChecks": [
+        {
+          "file": "apps/web/lib/catalog/offer-page-data.ts",
+          "emittedJavaScriptSha256": "7f8de1db3eae1862ad10a23a334a714fd2b6eb842abbabed98f687147e333a0f",
+          "compilerVersion": "5.9.3"
+        }
+      ]
+    },
+    "independentReview": "The five frozen file hashes/Git blobs, saved test-log hashes, complete reverse source projection, exact scope and final 125/125 result were independently reviewed; no unresolved review blocker was reported."
+  },
+  "scopeBinding": {
+    "plan": ".github/operations/catalog-next/china-code-serving-plan.json",
+    "codeScope": "catalog-japan-stability-v1",
+    "acceptancePolicy": "japan-functional-observed-timing-v1",
+    "countAcceptance": "japan-source-count-v1",
+    "existingProfile": "JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS",
+    "profileExpanded": false,
+    "canonicalScopes": [
+      {
+        "scope": "runtime",
+        "ancestor": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+        "files": 53,
+        "exactPlanFileSet": true,
+        "canonicalDiffSha256": "9be13dfebcd36c45362bac33c11d54b85122063815b4802f9b0c080ae57d111f",
+        "independentlyRecomputed": true
+      },
+      {
+        "scope": "pricing",
+        "ancestor": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "files": 154,
+        "exactPlanFileSet": true,
+        "canonicalDiffSha256": "b3d85f6775a4aafc721a75012dff2a506d1a06aadaa299fc53765c6ef7358f3f",
+        "independentlyRecomputed": true
+      }
+    ],
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "pricingRuntime": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "protectedStorage": {
+      "path": "apps/web/lib/data.ts",
+      "bytes": 50361,
+      "sha256": "c7041edd1e814299828de94e1cacc62755f2962c2e7ac8497a13b98038df7308",
+      "equalsPricingBaselineBytes": true
+    }
+  },
+  "primaryReferences": [
+    {
+      "url": "https://dev.mysql.com/doc/refman/8.0/en/regexp.html",
+      "supports": "MySQL 8.0 documents rejection of binary-string REGEXP arguments from 8.0.22. This describes a compatibility class, not the actual AJ database or its error."
+    },
+    {
+      "url": "https://dev.mysql.com/doc/refman/8.4/en/cast-functions.html",
+      "supports": "CHAR casts can declare a character set. The candidate supplies utf8mb4 without a length limit; no truncation is introduced deliberately."
+    },
+    {
+      "url": "https://dev.mysql.com/doc/refman/8.4/en/charset-introducer.html",
+      "supports": "An introducer specifies the literal character set/default collation and does not transcode its contents. The generated patterns remain ASCII."
+    }
+  ],
+  "limitations": [
+    "The actual AJ engine, version, column types, connection charset and cause of release 56 HTTP500 remain unknown.",
+    "No live AJ/MySQL compatibility result follows from the SQLite or JavaScript oracle. Invalid source byte encodings and actual supplier collation behavior are not established by these fixtures.",
+    "The successful local source proof and tests do not establish production installation, supplier acceptance, directory/count acceptance or the original SUV power <=160 Novokuznetsk 24-to-48 flow.",
+    "The implementation and local verification recorded in this report did not perform a new supplier/host/storage probe, reconstruction run or source-wide collection. Existing operational evidence is recorded separately.",
+    "Source publication and a canonical runtime commit are separate from a completed exact-controller CI and a successful ordinary release."
+  ],
+  "requiredRemaining": [
+    "Exact published controller CI for the selected canonical runtime and plan.",
+    "One coordinated ordinary release under unchanged functional/source/price/count/directory/cursor gates.",
+    "Request-bound live acceptance including the original SUV power <=160 Novokuznetsk 24-to-48 continuation and source FINISH/JPY ordering."
+  ]
+}
