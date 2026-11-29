@@ -122,8 +122,8 @@ test('review plans retain accepted5b1 until the reviewed source-order and count 
   assert.equal(successors.length,1);
   const successor=successors[0];
   assert.equal(successor.retainedRuntime,base.runtimeSha);
-  assert.equal(successor.runtimeSha,'695385b1612ec5c0d37769b96e9874c4b324d3e8');
-  assert.equal(successor.runtimeTree,'00151825c92ec1c706b55c8989ec926bcf3b650c');
+  assert.equal(successor.runtimeSha,'b525442a3b432c6702022745d9e415bcbc1dd555');
+  assert.equal(successor.runtimeTree,'14f392e2e80c9240854b7f498e04b273d5ae830e');
   assert.equal(successor.runtimeFiles.length,62);
   assert.deepEqual([...successor.runtimeFiles].sort(),[...JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS].sort());
   assert.equal(successor.codeScope,JAPAN_STABILITY_CODE_SCOPE);
@@ -137,8 +137,8 @@ test('review plans retain accepted5b1 until the reviewed source-order and count 
   assert.equal(japanSourcePriceOrderRequired(successor),true);
   assert.equal(japanSourceSelectionRequired(successor),true);
   assert.equal(japanLiteralFamilyRequired(successor),true);
-  assert.equal(successor.runtimeDiffSha256,'c7ccad257c8a67b04cfad2bbf4d45fa5aaad139679035317e08ada8d8ae00794');
-  assert.equal(successor.pricingToServingDiffSha256,'3bb10abf160778c51baef94ec106a7bd2ab5e67245fb822a49a1539ef845378d');
+  assert.equal(successor.runtimeDiffSha256,'6beda29cfe8b12506042003863011f477751d526b0cab41c75b29c2d5e16c909');
+  assert.equal(successor.pricingToServingDiffSha256,'d1ea0b501ba2ddc8ce5f0003057bc779b3285010f2e9ecc4e8a05a1d575fa3ff');
   assert.equal(successor.pricingToServingFiles.length,160);
   for(const countAcceptance of [undefined,JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY]){
     const invalid={...successor,countAcceptance};
