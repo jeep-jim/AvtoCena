@@ -4,12 +4,39 @@ export const JAPAN_CROSSOVER_POWER_CONTRACT = 'japan-crossover-power160-browser-
 const hash = value => createHash('sha256').update(value).digest('hex');
 const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
+/** Only this body+power journey may use the reviewed preferred/tail stream.
+ * Ordinary power, source-count and explicit-price journeys retain j2. The
+ * descriptor and registry are bound by the runtime's query hash; partitions
+ * remain explicit so the browser can reject a backwards lane transition. */
+export function checkedJapanCrossoverCursor(value, visiblePage = 2) {
+  const need = condition => { if (!condition) throw Error('japan_browser_crossover_cursor'); };
+  need(typeof value === 'string' && value.length <= 320 && Number.isSafeInteger(visiblePage)
+    && visiblePage >= 2 && visiblePage <= 1_000_000);
+  const match = /^(j2|j3)\.([ku])\.(?:([pt])\.)?([1-9]\d{0,6})\.(0|[1-9]\d?)\.([1-9]\d{0,6})\.([a-f0-9]{64})\.([a-f0-9]{64})\.(-|[a-f0-9]{64})$/.exec(value);
+  need(match && (match[1] === 'j3') === (match[3] !== undefined)
+    && Number(match[4]) <= 1_000_000 && Number(match[5]) <= 24
+    && Number(match[6]) === visiblePage && (Number(match[5]) === 0) === (match[9] === '-'));
+  return {version: match[1], phase: match[2], partition: match[3] ?? null,
+    sourcePage: Number(match[4]), acceptedSkip: Number(match[5]), visiblePage,
+    queryHash: match[7], evidenceEpoch: match[8], membershipHash: match[9]};
+}
+
+export function japanCrossoverContinuationMatches(previous, following) {
+  if (previous.version !== following.version || previous.queryHash !== following.queryHash
+    || previous.evidenceEpoch !== following.evidenceEpoch || following.visiblePage !== previous.visiblePage + 1) return false;
+  const lane = value => value.version === 'j3' ? ['kp', 'kt', 'up', 'ut'].indexOf(value.phase + value.partition)
+    : ['k', 'u'].indexOf(value.phase);
+  const before = lane(previous), after = lane(following);
+  return before >= 0 && after >= before && (after > before || following.sourcePage > previous.sourcePage
+    || following.sourcePage === previous.sourcePage && following.acceptedSkip > previous.acceptedSkip);
+}
+
 /** An additional ordinary visitor journey. It cannot stand in for the existing
  * source-price, model, count, power-order or calculation proofs. */
 export function japanCrossoverAcceptancePassed(report) {
   const proof = report?.checks?.crossoverPower160, checkedAt = Date.parse(report?.checkedAt);
-  const cursor = typeof proof?.cursor === 'string'
-    ? /^j2\.[ku]\.([1-9]\d{0,6})\.(0|[1-9]\d?)\.2\.[a-f0-9]{64}\.[a-f0-9]{64}\.(-|[a-f0-9]{64})$/.exec(proof.cursor) : null;
+  let cursor;
+  try { cursor = checkedJapanCrossoverCursor(proof?.cursor); } catch { return false; }
   const fresh = value => Number.isFinite(Date.parse(value)) && Date.parse(value) <= checkedAt
     && checkedAt - Date.parse(value) < 30 * 60_000;
   const page = (value, ssr) => value?.kind === (ssr ? 'rendered-ssr' : 'append-api')
@@ -28,8 +55,7 @@ export function japanCrossoverAcceptancePassed(report) {
       'orderPreserved', 'followedEmittedCursor', 'allBodiesSuv', 'knownBeforeUnknown', 'powerValuesMatchApi']
       .every(key => proof[key] === true)
     && ['beforeIdsSha256', 'addedIdsSha256', 'afterIdsSha256', 'powersSha256'].every(key => digest(proof[key]))
-    && cursor && proof.cursor === proof.continuationCursor && Number(cursor[1]) <= 1_000_000
-    && Number(cursor[2]) <= 24 && (Number(cursor[2]) === 0) === (cursor[3] === '-')
+    && cursor && proof.cursor === proof.continuationCursor
     && page(proof.firstPage, true) && page(proof.nextPage, false)
     && Array.isArray(proof.powers) && proof.powers.length === 48
     && proof.powersSha256 === hash(JSON.stringify(proof.powers)))) return false;

@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
-import {checkedJapanSourceCountCursor} from './japan-source-count-browser.mjs';
 import {verifyJapanSourcePriceFreshReceipts, observeJapanSourcePriceReadiness} from './japan-source-price-order-browser.mjs';
-import {JAPAN_CROSSOVER_POWER_CONTRACT, japanCrossoverAcceptancePassed} from './japan-crossover-proof.mjs';
+import {JAPAN_CROSSOVER_POWER_CONTRACT, japanCrossoverAcceptancePassed,
+  checkedJapanCrossoverCursor, japanCrossoverContinuationMatches} from './japan-crossover-proof.mjs';
 
 export {japanCrossoverAcceptancePassed} from './japan-crossover-proof.mjs';
 const ORIGIN = 'https://avtocena.com', CITY = 'Новокузнецк';
@@ -29,7 +29,7 @@ export function japanCrossoverSelection(value, {append = false, expectedCursor} 
     && (!query.has('view') || ['grid', 'list'].includes(query.get('view'))), 'selection');
   if (!append) { need(!query.has('after') && (!query.has('page') || query.get('page') === '1'), 'first_page'); return null; }
   const cursor = query.get('after');
-  need(query.get('page') === '2' && checkedJapanSourceCountCursor(cursor).version === 'j2'
+  need(query.get('page') === '2' && checkedJapanCrossoverCursor(cursor)
     && (expectedCursor === undefined || cursor === expectedCursor), 'emitted_cursor');
   return cursor;
 }
@@ -118,7 +118,7 @@ export async function runJapanCrossoverBrowser({context, report, capture, onStag
   const catalog = view.locator('main.ac-ajes-catalog'), more = catalog.locator('a.ac-catalog-more[role="button"]');
   need(await more.count() === 1, 'append_control');
   const cursor = japanCrossoverSelection(await more.getAttribute('href'), {append: true});
-  const emitted = checkedJapanSourceCountCursor(cursor);
+  const emitted = checkedJapanCrossoverCursor(cursor);
   Object.assign(progress, {phase: 'append', firstPage, cursor}); onStage('stability_crossover_power160_append');
   const requestedAt = Date.now();
   const pending = view.waitForResponse(response => {
@@ -136,10 +136,8 @@ export async function runJapanCrossoverBrowser({context, report, capture, onStag
   need(next.page === 2 && next.pageSize === 24 && next.items.length === 24 && next.interrupted === false, 'append_page');
   const nextPage = verifyJapanSourcePriceFreshReceipts(pageReadEvidence(next), {reads: next.reads, observedAt: next.observedAt});
   if (next.hasMore) {
-    const following = checkedJapanSourceCountCursor(next.nextCursor, 3);
-    need(following.version === 'j2' && following.queryHash === emitted.queryHash
-      && following.evidenceEpoch === emitted.evidenceEpoch
-      && (!cursor.startsWith('j2.u.') || next.nextCursor.startsWith('j2.u.')), 'next_cursor');
+    const following = checkedJapanCrossoverCursor(next.nextCursor, 3);
+    need(japanCrossoverContinuationMatches(emitted, following), 'next_cursor');
   } else need(next.nextCursor === null, 'next_cursor');
   const after = await visibleRows(view, 48), append = verifyJapanCrossoverAppend({before, items: next.items, after});
   japanCrossoverSelection(view.url());

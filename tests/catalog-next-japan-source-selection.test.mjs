@@ -11,6 +11,9 @@ import {JAPAN_CATALOG_FAILURE_TEST_FILES, JAPAN_SOURCE_SELECTION_RECOVERY_TEST_F
 import {japanCrossoverRequirement, japanCrossoverSelection, verifyJapanCrossoverRows, verifyJapanCrossoverAppend,
   japanCrossoverAcceptancePassed, readJapanCrossoverFirstPage, JAPAN_CROSSOVER_PAGE} from '../scripts/catalog-next/japan-crossover-browser.mjs';
 import {readJapanSsrPageEvidence} from '../scripts/catalog-next/japan-browser-acceptance.mjs';
+import {checkedJapanPaginationCursor} from '../scripts/catalog-next/japan-browser-acceptance.mjs';
+import {checkedJapanSourceCountCursor} from '../scripts/catalog-next/japan-source-count-browser.mjs';
+import {checkedJapanCrossoverCursor, japanCrossoverContinuationMatches} from '../scripts/catalog-next/japan-crossover-proof.mjs';
 import {sourcePriceOrderReport} from './helpers/japan-source-price-order-report-fixture.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -20,6 +23,25 @@ const rows = Array.from({length: 48}, (_, index) => ({id: 'ajes-stats-crossover-
 const items = rows.slice(24).map(row => ({id: row.id, market: 'japan', bodyType: 'suv',
   ...(row.powerHp === null ? {japanPowerUnknown: true} : {japanSupplierPower: {offerId: row.id, hp: row.powerHp, unit: 'hp', source: 'ajes_pw'}})}));
 const appendHref = '/cars?' + new URLSearchParams({market: 'japan', city: 'Новокузнецк', bodyType: 'suv', powerTo: '160', page: '2', after: cursor});
+const partitionCursor = ({phase = 'k', partition = 'p', sourcePage = 2, skip = 0, page = 2,
+  query = hash('crossover'), epoch = hash('epoch'), membership = skip ? hash('membership') : '-'} = {}) =>
+  `j3.${phase}.${partition}.${sourcePage}.${skip}.${page}.${query}.${epoch}.${membership}`;
+function partitionReport(options) {
+  const value = report();
+  value.checks.crossoverPower160.cursor = value.checks.crossoverPower160.continuationCursor = partitionCursor(options);
+  return value;
+}
+function rejectedPartitionReports() {
+  return [
+    partitionCursor({partition: 'x'}), partitionCursor().replace('j3.k.p.', 'j3.k.'),
+    partitionCursor().replace('j3.', 'j2.'), partitionCursor({sourcePage: 1_000_001}),
+    partitionCursor({sourcePage: '02'}), partitionCursor({skip: 25}), partitionCursor({skip: '01'}),
+    partitionCursor({page: 3}), partitionCursor({skip: 1, membership: '-'}),
+    partitionCursor({skip: 0, membership: hash('membership')}), partitionCursor({epoch: 'A'.repeat(64)}),
+    partitionCursor() + '.extra',
+  ].map(cursor => { const value = report();
+    value.checks.crossoverPower160.cursor = value.checks.crossoverPower160.continuationCursor = cursor; return value; });
+}
 function report() {
   const value = sourcePriceOrderReport();
   Object.assign(value, {japanCrossoverPower160Required: true, japanCrossoverPower160Passed: true});
@@ -106,6 +128,48 @@ test('observed 24-to-48 rows must preserve body, power, identity, order and unkn
   assert.throws(() => verifyJapanCrossoverAppend({before: rows.slice(0, 24), items: wrong, after: rows}));
   const swapped = structuredClone(rows); [swapped[0], swapped[1]] = [swapped[1], swapped[0]];
   assert.throws(() => verifyJapanCrossoverAppend({before: rows.slice(0, 24), items, after: swapped}));
+});
+
+test('partition cursor belongs only to the exact crossover query and never broadens ordinary j2 gates', () => {
+  for (const phase of ['k', 'u']) for (const partition of ['p', 't']) {
+    const value = partitionCursor({phase, partition}), href = appendHref.replace(encodeURIComponent(cursor), encodeURIComponent(value));
+    const parsed = checkedJapanCrossoverCursor(value);
+    assert.equal(parsed.version, 'j3'); assert.equal(parsed.phase, phase); assert.equal(parsed.partition, partition);
+    assert.equal(japanCrossoverSelection(href, {append: true, expectedCursor: value}), value);
+    assert.equal(japanCrossoverAcceptancePassed(partitionReport({phase, partition})), true);
+    assert.throws(() => checkedJapanSourceCountCursor(value));
+    assert.throws(() => checkedJapanPaginationCursor(value, 2, {requirePowerOrder: true}));
+    for (const invalid of [href + '&sort=totalRub', href.replace('bodyType=suv', 'bodyType=sedan'),
+      href.replace('powerTo=160', 'powerTo=161'), href.replace('powerTo=160&', ''), href + '&bodyType=suv'])
+      assert.throws(() => japanCrossoverSelection(invalid, {append: true}));
+  }
+  for (const value of rejectedPartitionReports()) {
+    assert.throws(() => checkedJapanCrossoverCursor(value.checks.crossoverPower160.cursor));
+    assert.equal(japanCrossoverAcceptancePassed(value), false);
+  }
+  assert.equal(checkedJapanCrossoverCursor(cursor).version, 'j2');
+  assert.equal(checkedJapanCrossoverCursor(partitionCursor({skip: 24})).acceptedSkip, 24);
+  const short = partitionReport(); short.checks.crossoverPower160.firstPage.shown = 5;
+  assert.equal(japanCrossoverAcceptancePassed(short), false);
+});
+
+test('partition continuation binds query and epoch and moves forward through kp, kt, up, ut', () => {
+  const lanes = [['k', 'p'], ['k', 't'], ['u', 'p'], ['u', 't']];
+  for (let before = 0; before < lanes.length; before++) for (let after = 0; after < lanes.length; after++) {
+    const prior = checkedJapanCrossoverCursor(partitionCursor({phase: lanes[before][0], partition: lanes[before][1]}));
+    const next = checkedJapanCrossoverCursor(partitionCursor({phase: lanes[after][0], partition: lanes[after][1],
+      sourcePage: after === before ? 3 : 1, page: 3}), 3);
+    assert.equal(japanCrossoverContinuationMatches(prior, next), after >= before);
+  }
+  const previous = checkedJapanCrossoverCursor(partitionCursor({skip: 5}));
+  for (const options of [{skip: 5}, {skip: 4}, {sourcePage: 1}, {query: hash('different query')}, {epoch: hash('different epoch')}]) {
+    const next = checkedJapanCrossoverCursor(partitionCursor({...options, page: 3}), 3);
+    assert.equal(japanCrossoverContinuationMatches(previous, next), false);
+  }
+  assert.equal(japanCrossoverContinuationMatches(previous,
+    checkedJapanCrossoverCursor(partitionCursor({skip: 6, page: 3}), 3)), true);
+  assert.equal(japanCrossoverContinuationMatches(previous,
+    checkedJapanCrossoverCursor(cursor.replace('.2.0.2.', '.3.0.3.'), 3)), false);
 });
 
 function crossoverReadinessFixture({shown = 0, malformed = false} = {}) {
@@ -213,7 +277,8 @@ test('complete source selection requires crossover plus all prior source-price p
 });
 
 test('Python host requires the same exact successor and independently rejects incomplete crossover evidence', () => {
-  const values = [report(), ...rejected()], source = `import importlib.util,json,sys\nfrom pathlib import Path\np=Path(sys.argv[1])/'scripts/catalog-next/release-host.py'\ns=importlib.util.spec_from_file_location('host',p)\nm=importlib.util.module_from_spec(s);s.loader.exec_module(m)\nv=json.load(sys.stdin)\nfiles=sorted(m.checked_japan_stability_image_files(v['files'],True,m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY))\nprint(json.dumps({'files':files,'results':[m.japan_crossover_acceptance_passed(x) for x in v['reports']]}))`;
+  const values = [report(), ...['k', 'u'].flatMap(phase => ['p', 't'].map(partition => partitionReport({phase, partition}))),
+    partitionReport({skip: 24}), ...rejected(), ...rejectedPartitionReports()], source = `import importlib.util,json,sys\nfrom pathlib import Path\np=Path(sys.argv[1])/'scripts/catalog-next/release-host.py'\ns=importlib.util.spec_from_file_location('host',p)\nm=importlib.util.module_from_spec(s);s.loader.exec_module(m)\nv=json.load(sys.stdin)\nfiles=sorted(m.checked_japan_stability_image_files(v['files'],True,m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY))\nprint(json.dumps({'files':files,'results':[m.japan_crossover_acceptance_passed(x) for x in v['reports']]}))`;
   const child = spawnSync('python3', ['-c', source, root], {encoding: 'utf8', input: JSON.stringify({files: scope.JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, reports: values})});
   assert.equal(child.status, 0, child.stderr);
   const parsed = JSON.parse(child.stdout);

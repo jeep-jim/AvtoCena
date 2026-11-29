@@ -3,6 +3,9 @@ import {selectJapanPowerBeforePriceSort, selectJapanPriceSort, japanPriceSortSel
   from './japan-price-sort-browser.mjs';
 import {JAPAN_SOURCE_COUNT_ACCEPTANCE, verifyJapanSourceCountSummary, readVisibleSourceCount,
   checkedJapanSourceCountCursor} from './japan-source-count-browser.mjs';
+import {japanSourceCountAcceptancePassed, japanA4Power160ContinuationAcceptancePassed,
+  japanSourcePriceOrderAcceptancePassed} from './japan-stability-code-scope.mjs';
+import {japanCrossoverAcceptancePassed} from './japan-crossover-proof.mjs';
 
 const ORIGIN = 'https://avtocena.com', CITY = 'Новокузнецк';
 const CARD = 'article.ac-catalog-card,article.ac-catalog-list-row';
@@ -175,7 +178,10 @@ export async function observeJapanSourcePriceReadiness(view, readSsrPageEvidence
       let continuation = {controls: more.length};
       if (more.length === 1) try {
         const url = new URL(more[0].getAttribute('href'), location.origin), cursor = url.searchParams.get('after');
-        const power = /^j2\.([ku])\.([1-9]\d{0,6})\.(0|[1-9]\d?)\.([1-9]\d{0,6})\.[a-f0-9]{64}\.[a-f0-9]{64}\.(-|[a-f0-9]{64})$/.exec(cursor || '');
+        const partitioned = /^j3\.([ku])\.([pt])\.([1-9]\d{0,6})\.(0|[1-9]\d?)\.([1-9]\d{0,6})\.[a-f0-9]{64}\.[a-f0-9]{64}\.(-|[a-f0-9]{64})$/.exec(cursor || '');
+        const power = partitioned
+          ? [partitioned[0], partitioned[1], partitioned[3], partitioned[4], partitioned[5], partitioned[6]]
+          : /^j2\.([ku])\.([1-9]\d{0,6})\.(0|[1-9]\d?)\.([1-9]\d{0,6})\.[a-f0-9]{64}\.[a-f0-9]{64}\.(-|[a-f0-9]{64})$/.exec(cursor || '');
         const boundedPower = power && Number(power[2]) <= 1_000_000 && Number(power[3]) <= 48
           && Number(power[4]) >= 2 && Number(power[4]) <= 1_000_000
           && Number(power[4]) === integer(url.searchParams.get('page'))
@@ -183,8 +189,9 @@ export async function observeJapanSourcePriceReadiness(view, readSsrPageEvidence
         continuation = {...continuation, sameOrigin: url.origin === location.origin,
           sort: ['totalRub', 'totalRubDesc'].includes(url.searchParams.get('sort')) ? url.searchParams.get('sort') : null,
           page: integer(url.searchParams.get('page')), cursorPresent: Boolean(cursor),
-          cursorVersion: /^j[12]\./.test(cursor || '') ? cursor.slice(0, 2) : null,
-          powerPhase: /^j2\.[ku]\./.test(cursor || '') ? cursor[3] : null,
+          cursorVersion: /^j[123]\./.test(cursor || '') ? cursor.slice(0, 2) : null,
+          powerPhase: /^j[23]\.[ku]\./.test(cursor || '') ? cursor[3] : null,
+          sourcePartition: boundedPower && partitioned ? partitioned[2] : null,
           sourcePage: boundedPower ? Number(power[2]) : null,
           withinPageSkip: boundedPower ? Number(power[3]) : null};
       } catch { continuation.invalid = true; }
@@ -327,4 +334,70 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
     broadCountVisible: true, powerCountBoundToNewQuery: true};
   report.japanPriceSortPassed = true; report.japanCountDisplayPassed = true; report.japanSourcePriceOrderPassed = true;
   progress.phase = 'complete'; await view.close(); onPage(null); return pages;
+}
+
+function requiredFinalProofs(report) {
+  const options = {auctionDatabaseLabel: report.japanSourcePriceOrderRequired === true};
+  return {
+    ...(report.japanSourceCountRequired === true
+      ? {japanSourceCountPassed: japanSourceCountAcceptancePassed(report, options)} : {}),
+    ...(report.japanA4Power160ContinuationRequired === true
+      ? {japanA4Power160ContinuationPassed: japanA4Power160ContinuationAcceptancePassed(report, options)} : {}),
+    ...(report.japanSourcePriceOrderRequired === true
+      ? {japanSourcePriceOrderPassed: japanSourcePriceOrderAcceptancePassed(report)} : {}),
+    ...(report.japanCrossoverPower160Required === true
+      ? {japanCrossoverPower160Passed: japanCrossoverAcceptancePassed(report)} : {}),
+  };
+}
+
+/** Keep the common, real final-validation timestamp. Closing Chromium is not
+ * another observation and must not silently age an already sealed proof. */
+export function validateJapanBrowserFinalProofs(report, requiredGates) {
+  const proofs = requiredFinalProofs(report);
+  for (const [flag, passed] of Object.entries(proofs)) report[flag] = passed;
+  report.checks.finalProofValidation = {checkedAt: report.checkedAt, proofs};
+  report.passed = !report.error && Number.isFinite(Date.parse(report.checkedAt))
+    && requiredGates.every(flag => report[flag] === true) && Object.values(proofs).every(Boolean);
+  return report.passed;
+}
+
+/** The two COUNTs and all six UI observations are one bound proof. If COUNT
+ * expires during a later successful journey, repeat that existing bounded UI
+ * scenario once; never replace dates in old DOM observations or relax TTL. */
+export async function finalizeJapanSourcePriceProof({report, requiredGates, rerun, health, now = Date.now}) {
+  const stamp = () => {
+    const value = now(); need(Number.isSafeInteger(value) && value >= 0, 'final_clock');
+    report.checkedAt = new Date(value).toISOString(); return value;
+  };
+  const checked = stamp(), proofs = requiredFinalProofs(report), counts = report.checks.priceSort?.counts;
+  const expired = report.japanSourcePriceOrderRequired === true && Array.isArray(counts) && counts.length === 2
+    && counts.every((value, index) => value?.selection === (index ? 'power160' : 'plain')
+      && value.summary?.stale === false && Number.isFinite(Date.parse(value.summary.observedAt))
+      && Date.parse(value.summary.observedAt) <= checked
+      && value.summary.sourceCountProof?.sourceObservedAt === value.summary.observedAt)
+    ? counts.filter(value => checked - Date.parse(value.summary.observedAt) >= 30 * 60_000)
+      .map(value => ({selection: value.selection, observedAt: value.summary.observedAt,
+        ageMs: checked - Date.parse(value.summary.observedAt)})) : [];
+  const priorPassed = !report.error && requiredGates.every(flag => report[flag] === true);
+  const otherProofsPassed = Object.entries(proofs).every(([flag, passed]) => flag === 'japanSourcePriceOrderPassed' || passed);
+  if (priorPassed && otherProofsPassed && expired.length && !report.checks.priceSortFreshnessRecheck) {
+    need(typeof rerun === 'function' && typeof health === 'function', 'final_recheck');
+    const recheck = report.checks.priceSortFreshnessRecheck = {version: 1,
+      kind: 'japan-source-price-freshness-recheck-v1', reason: 'count_proof_expired_before_final_validation',
+      attempts: 1, detectedAt: report.checkedAt, expiredCounts: expired,
+      priorProofSha256: hash(JSON.stringify(report.checks.priceSort)),
+      explicitCountReadLimit: 2, ordinaryAppendRequestLimit: 2, status: 'running'};
+    report.japanSourcePriceOrderPassed = false;
+    try {
+      await rerun();
+      await health();
+      stamp();
+      recheck.status = 'completed'; recheck.finishedAt = report.checkedAt;
+    } catch (error) {
+      report.japanSourcePriceOrderPassed = false; report.passed = false;
+      stamp(); recheck.status = 'failed'; recheck.finishedAt = report.checkedAt;
+      throw error;
+    }
+  }
+  return validateJapanBrowserFinalProofs(report, requiredGates);
 }

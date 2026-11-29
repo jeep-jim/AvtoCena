@@ -9,7 +9,8 @@ import {JAPAN_STABILITY_GATES, JAPAN_LEGACY_MAZDA_THREE_PAGES, japanStabilityApi
  checkJapanStabilityBrandControl,verifyJapanStabilityBrandRequestCount} from './japan-stability-browser.mjs';
 import {JAPAN_PRICE_SORT_GATES, japanPriceSortApiAllowed, verifyJapanPriceSortVisible} from './japan-price-sort-browser.mjs';
 import {runJapanCrossoverBrowser, japanCrossoverRequirement} from './japan-crossover-browser.mjs';
-import {japanSourcePriceOrderRequirement, japanSourcePriceApiAllowed} from './japan-source-price-order-browser.mjs';
+import {japanSourcePriceOrderRequirement, japanSourcePriceApiAllowed, runJapanSourcePriceOrderBrowser,
+ finalizeJapanSourcePriceProof, validateJapanBrowserFinalProofs} from './japan-source-price-order-browser.mjs';
 import {JAPAN_EXACT_COUNT_GATES, JAPAN_MODEL_COVERAGE_GATES, JAPAN_SOURCE_BOUNDED_COUNT_ACCEPTANCE,
  japanExactCountRequirement, japanModelCoverageRequirement, japanExactCountApiAllowed, japanModelCoverageApiAllowed,
  verifyJapanExactCount, verifyJapanExactCountStable, runJapanExactCountBrowser, runJapanModelCoverageBrowser} from './japan-exact-count-browser.mjs';
@@ -1062,6 +1063,16 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
   {japanCrossoverPower160Required:true,japanCrossoverPower160Passed:false});
  if(timingPolicy===JAPAN_OBSERVED_TIMING_POLICY)Object.assign(report,
   {timingPolicy,speedGateRequired:false,speedPassed:null,timingObserved:false});
+ const requiredGates=['japanFreshnessPassed','japanPowerApiPassed','japanUiPassed','japanVisibilityPassed','readOnlyBrowserFence',
+  ...(completion?['japanPetrolPowerUiPassed','japanDetailPowerInputPassed','japanDeliveredCalculationPassed']:[]),
+  ...(usability?USABILITY_GATES:[]),...(pagination?['japanFullPagesPassed','japanPagination24Passed','japanCatalogWarningRemovedPassed']:[]),
+  ...(stability?JAPAN_STABILITY_GATES:[]),...(requirePowerOrder?['japanPowerOrderPassed']:[]),
+  ...(requireBrandDirectory?['japanBrandDirectoryPassed']:[]),...(requirePriceSort?JAPAN_PRICE_SORT_GATES:[]),
+  ...(requireExactCount?JAPAN_EXACT_COUNT_GATES:[]),...(requireModelCoverage?JAPAN_MODEL_COVERAGE_GATES:[]),
+  ...(requireSourceCount?JAPAN_SOURCE_COUNT_GATES:[]),
+  ...(requireA4Power160Continuation?JAPAN_A4_POWER160_CONTINUATION_GATES:[]),
+  ...(requireSourcePriceOrder?['japanSourcePriceOrderPassed']:[]),
+  ...(requireCrossoverPower160?['japanCrossoverPower160Passed']:[])];
  let browser,context,currentPage,calculationGrant=null,brandDirectory=null,stabilityBrandDirectory=null,stage='preconditions';
  const usabilityPages=[],quietChecks=[];
  const read=async(url,options={})=>{
@@ -1539,24 +1550,29 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
    pageReadEvidence:japanPageReadEvidence,readSsrPageEvidence:readJapanSsrPageEvidence,
    verifyVehiclePolicy:verifyJapanVisibleVehiclePolicy});
   stage='release_after';await health();
-  report.passed=['japanFreshnessPassed','japanPowerApiPassed','japanUiPassed','japanVisibilityPassed','readOnlyBrowserFence',
-   ...(completion?['japanPetrolPowerUiPassed','japanDetailPowerInputPassed','japanDeliveredCalculationPassed']:[]),
-   ...(usability?USABILITY_GATES:[]),...(pagination?['japanFullPagesPassed','japanPagination24Passed','japanCatalogWarningRemovedPassed']:[]),
-   ...(stability?JAPAN_STABILITY_GATES:[]),...(requirePowerOrder?['japanPowerOrderPassed']:[]),
-   ...(requireBrandDirectory?['japanBrandDirectoryPassed']:[]),...(requirePriceSort?JAPAN_PRICE_SORT_GATES:[]),
-   ...(requireExactCount?JAPAN_EXACT_COUNT_GATES:[]),...(requireModelCoverage?JAPAN_MODEL_COVERAGE_GATES:[]),
-   ...(requireSourceCount?JAPAN_SOURCE_COUNT_GATES:[]),
-   ...(requireA4Power160Continuation?JAPAN_A4_POWER160_CONTINUATION_GATES:[]),
-   ...(requireSourcePriceOrder?['japanSourcePriceOrderPassed']:[]),
-   ...(requireCrossoverPower160?['japanCrossoverPower160Passed']:[])].every(key=>report[key]===true);
+  stage='final_proof_validation';
+  const finalPassed=await finalizeJapanSourcePriceProof({report,requiredGates,
+   rerun:()=>runJapanSourcePriceOrderBrowser({context,report,
+    capture:(page,name)=>capture(page,name+'-freshness-recheck'),
+    onStage:value=>{stage=value;},onPage:value=>{currentPage=value;},
+    read:async url=>{report.explicitJapanApiRequests++;const value=await read(url,{stability:true,priceSort:requirePriceSort});
+     recordJapanResponse(report,stage,value,releaseSha);return value;},
+    observeResponse:value=>recordJapanResponse(report,stage,value,releaseSha),
+    verifyPage:(payload,status)=>verifyJapanPage(payload,status,Date.now(),{countAcceptance:report.countAcceptance}),
+    verifyFullPage:payload=>verifyJapanFullPage(payload,{countAcceptance:report.countAcceptance}),verifyPowerPage:verifyPower,
+    pageReadEvidence:japanPageReadEvidence,readSsrPageEvidence:readJapanSsrPageEvidence,
+    verifyVehiclePolicy:verifyJapanVisibleVehiclePolicy}),
+   health:async()=>{stage='release_after';await health();stage='final_proof_validation';}});
+  need(finalPassed,'final_proof_validation');
  }catch(error){
+  report.checkedAt=new Date().toISOString();
   const navigationCode=japanNavigationErrorCode(error);
   report.error={stage,code:/^japan_browser_[a-z_]+$/.test(error?.message||'')?error.message:'japan_browser_check_failed',
    timeout:error?.name==='TimeoutError',...(navigationCode==='unknown'?{}:{navigationCode})};
   if(currentPage&&/^[a-f0-9]{32}$/.test(nonce||''))await capture(currentPage,'failure').catch(()=>{});
  }finally{
   if(context)await context.close().catch(()=>{});if(browser)await browser.close().catch(()=>{});
-  if(requireSourceCount)report.checkedAt=new Date().toISOString();
+  validateJapanBrowserFinalProofs(report,requiredGates);
   collectJapanObservedTimings(report);
   await fs.writeFile(outputFile,serializeJapanBrowserReport(report),{flag:'wx',mode:0o600});
  }

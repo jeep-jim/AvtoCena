@@ -1101,7 +1101,9 @@ def japan_crossover_acceptance_passed(report):
              value.get('interrupted') is False and 'total' in value and value['total'] is None)
 
     cursor, powers = proof.get('cursor'), proof.get('powers')
-    matched = re.fullmatch(r'j2\.[ku]\.([1-9]\d{0,6})\.(0|[1-9]\d?)\.2\.[a-f0-9]{64}\.[a-f0-9]{64}\.(-|[a-f0-9]{64})', cursor) if isinstance(cursor, str) else None
+    # j3 is confined to this body+power journey. Generic power/count/price
+    # validators intentionally retain their j2-only contracts.
+    matched = re.fullmatch(r'(j2|j3)\.[ku]\.(?:([pt])\.)?([1-9]\d{0,6})\.(0|[1-9]\d?)\.2\.[a-f0-9]{64}\.[a-f0-9]{64}\.(-|[a-f0-9]{64})', cursor) if isinstance(cursor, str) and len(cursor) <= 320 else None
     if not (report.get('japanCrossoverPower160Required') is True and report.get('japanCrossoverPower160Passed') is True and
             proof.get('contract') == 'japan-crossover-power160-browser-v1' and proof.get('city') == 'Новокузнецк' and
             proof.get('bodyType') == 'suv' and same_int(proof.get('powerTo'), 160) and
@@ -1112,7 +1114,8 @@ def japan_crossover_acceptance_passed(report):
                 'oldIdsPreserved', 'orderPreserved', 'followedEmittedCursor', 'allBodiesSuv', 'knownBeforeUnknown', 'powerValuesMatchApi')) and
             all(digest(proof.get(key)) for key in ('beforeIdsSha256', 'addedIdsSha256', 'afterIdsSha256', 'powersSha256')) and
             isinstance(cursor, str) and cursor == proof.get('continuationCursor') and
-            matched and int(matched[1]) <= 1000000 and int(matched[2]) <= 24 and ((int(matched[2]) == 0) == (matched[3] == '-')) and
+            matched and ((matched[1] == 'j3') == (matched[2] is not None)) and
+            int(matched[3]) <= 1000000 and int(matched[4]) <= 24 and ((int(matched[4]) == 0) == (matched[5] == '-')) and
             page(proof.get('firstPage'), True) and page(proof.get('nextPage'), False) and
             isinstance(powers, list) and len(powers) == 48 and proof['powersSha256'] == sha(json.dumps(powers, separators=(',', ':')).encode())):
         return False

@@ -176,7 +176,10 @@ export function fixtureResult(query, now) {
     return (sort === 'totalRubDesc' ? -1 : 1) * (amount(a) - amount(b));
   });
   const queryHash = hash(JSON.stringify([sort, CITY, query.powerTo || '']));
-  const nextCursor = 'j2.k.' + (page + 1) + '.0.' + (page + 1) + '.' + queryHash + '.' + '2'.repeat(64) + '.-';
+  // The same exact runtime UI must carry the reviewed body partition cursor
+  // through its ordinary append. Explicit price sorts remain j2.
+  const nextCursor = (!sort && query.bodyType === 'suv' && query.powerTo === '160' ? 'j3.k.p.' : 'j2.k.')
+    + (page + 1) + '.0.' + (page + 1) + '.' + queryHash + '.' + '2'.repeat(64) + '.-';
   return {ok:true,page,pageSize:24,items:pageRows,received:24,total:null,hasMore:true,nextCursor,
     stale:false,partial:false,interrupted:false,scanLimited:false,observedAt:now,generationId:now,countSummary:null,
     powerFilterSummary:{shown:24,localPower:0,supplierPower:24,unknownPower:0}};
