@@ -10,13 +10,14 @@ import {gunzipSync} from 'node:zlib';
 import {build} from 'esbuild';
 
 export const PROFILE = Object.freeze({
-  runtimeSha: '3a43d3dae144c51f9dd14c0ec31f0e9be7222dd0',
-  runtimeTree: 'f9e9e45cf7d87bf5d982dfbc13df2ac897e6dfc6',
+  runtimeSha: 'e4a435f81adbc80c685850be587fd684e1082372',
+  runtimeTree: '785121def629bbde740971e047afd83495f1340e',
   bindingReleaseSha: '83ff17075e9188dcf227c8752dc064248d5f42e0',
   indexDigest: 'bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b',
   directorySqlSha256: 'b8ca04002358cc6bc7b5b07e9c660bbefc8b5cf93354f386b5c281ae0c8ec174',
   directoryCacheHash: '3ca7d59547abc601810781b28d23f2e8cd205aeafdae5890737e6c8b19440bcd',
   failedRunId: '46274052648',
+  failedRuntimeSha: '3a43d3dae144c51f9dd14c0ec31f0e9be7222dd0',
 });
 export const LIMIT = Object.freeze({objects: 4, totalMs: 120_000, requestMs: 30_000,
   bindingBytes: 256 * 1024, indexBytes: 256 * 1024 * 1024, editorialBytes: 8 * 1024 * 1024,
@@ -318,7 +319,7 @@ export function takePower61Credentials(environment) {
 
 export async function reconstructJapanPower61(runtimeRoot, {environment = process.env, fetcher = globalThis.fetch, now = Date.now} = {}) {
   const report = {version: 1, kind: 'japan-power61-reconstruction-v1', runtimeSha: PROFILE.runtimeSha,
-    runtimeTree: PROFILE.runtimeTree, failedRunId:PROFILE.failedRunId,
+    runtimeTree: PROFILE.runtimeTree, failedRunId:PROFILE.failedRunId, failedRuntimeSha:PROFILE.failedRuntimeSha,
     expectedDirectorySqlSha256:PROFILE.directorySqlSha256,
     completed: false, status: 'unavailable',
     attribution: 'current_saved_inputs_for_exact_failed_query', historicalInputSnapshotVerified: false, supplierRootCauseEstablished: false,

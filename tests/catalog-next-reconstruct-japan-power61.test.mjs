@@ -6,8 +6,8 @@ const env={REGCLOUD_S3_ACCESS_KEY_ID:'synthetic_access_key',REGCLOUD_S3_SECRET_A
 const now=Date.parse('2026-11-29T16:00:00Z');
 const counters=()=>({objectGets:0,acceptedResponseBytes:0,decodedBytes:0});
 test('four exact objects bind failed61 runtime and the completed directory slot',()=>{
- assert.equal(PROFILE.runtimeSha,'3a43d3dae144c51f9dd14c0ec31f0e9be7222dd0');
- assert.equal(PROFILE.runtimeTree,'f9e9e45cf7d87bf5d982dfbc13df2ac897e6dfc6');
+ assert.equal(PROFILE.runtimeSha,'e4a435f81adbc80c685850be587fd684e1082372');
+ assert.equal(PROFILE.runtimeTree,'785121def629bbde740971e047afd83495f1340e');
  assert.equal(PROFILE.directorySqlSha256,'b8ca04002358cc6bc7b5b07e9c660bbefc8b5cf93354f386b5c281ae0c8ec174');
  assert.equal(PROFILE.directoryCacheHash,'3ca7d59547abc601810781b28d23f2e8cd205aeafdae5890737e6c8b19440bcd');
  assert.equal(OBJECTS.length,4);assert.equal(LIMIT.objects,4);
