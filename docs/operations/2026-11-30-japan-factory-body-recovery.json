@@ -3256,7 +3256,7 @@
   },
   "r6": {
     "preparedAt": "2026-11-29T21:58:59.229573+00:00",
-    "status": "source_published_controller_ready",
+    "status": "normal_release_in_progress",
     "accepted": false,
     "publishedToApplication": false,
     "parentRuntimeSha": "b525442a3b432c6702022745d9e415bcbc1dd555",
@@ -3744,6 +3744,744 @@
       "pass": 6,
       "fail": 0,
       "skipped": 0
-    }
+    },
+    "controllerSha": "48adb19a3aff0b789d652a9ea638b62671596982",
+    "controllerTree": "90a64efebfef077197b2876394077684f39955d2",
+    "ci": {
+      "version": 1,
+      "kind": "catalog-r6-ci-terminal-evidence-v1",
+      "recordedAt": "2026-11-29 22:21:19 UTC",
+      "repository": "jeep-jim/AvtoCena",
+      "binding": {
+        "controllerSha": "48adb19a3aff0b789d652a9ea638b62671596982",
+        "controllerTree": "90a64efebfef077197b2876394077684f39955d2",
+        "runtimeSha": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+        "runtimeTree": "6010e0864ae1ad1be3b9effd8458ea465af236f8",
+        "runHeadMatches": true,
+        "localGitCommitTreesMatch": true,
+        "planRuntimeMatches": true,
+        "nativeReportRuntimeMatches": true,
+        "codeScope": "catalog-japan-stability-v1"
+      },
+      "workflow": {
+        "runId": 46316290913,
+        "runAttempt": 1,
+        "event": "push",
+        "path": ".github/workflows/verify-china-photo-code.yml",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46316290913",
+        "status": "completed",
+        "conclusion": "success",
+        "createdAt": "2026-11-29T22:10:35Z",
+        "updatedAt": "2026-11-29T22:17:55Z"
+      },
+      "job": {
+        "id": 141513812670,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46316290913/job/141513812670",
+        "name": "verify",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-11-29T22:10:39Z",
+        "completedAt": "2026-11-29T22:17:55Z",
+        "durationSeconds": 436
+      },
+      "controller": {
+        "step": {
+          "number": 5,
+          "name": "Check publication, daily continuity, rollback and unchanged baselines",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-11-29T22:11:09Z",
+          "completedAt": "2026-11-29T22:12:32Z",
+          "durationSeconds": 83
+        },
+        "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs",
+        "frozenSpeedBaselinesVerified": true,
+        "tests": 2315,
+        "suites": 0,
+        "pass": 2302,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 13,
+        "todo": 0,
+        "duration_ms": 83703.04612,
+        "summaryLogLines": [
+          2544,
+          2545,
+          2546,
+          2547,
+          2548,
+          2549,
+          2550,
+          2551
+        ],
+        "skips": [
+          {
+            "logLine": 2223,
+            "test": "the exact e4a pure compiler distinguishes actual body-schema coverage and emits only sampled counts",
+            "reason": "fixed runtime checkout is installed by the dedicated diagnostic workflow"
+          },
+          {
+            "logLine": 2224,
+            "test": "exact e4a admission isolates prefix, source-power and fuel-order counterfactuals without changing saved inputs",
+            "reason": "fixed runtime checkout is installed by the dedicated diagnostic workflow"
+          },
+          {
+            "logLine": 2225,
+            "test": "anonymous annual-body diagnostics retain every variant and distinguish absent, divergent and undocumented facts",
+            "reason": "fixed runtime checkout is installed by the dedicated diagnostic workflow"
+          },
+          {
+            "logLine": 2313,
+            "test": "exact695 full admission adds private factory body, retains it through safety and reports pricing gap without prices",
+            "reason": "exact runtime checkout is installed by the dedicated workflow"
+          },
+          {
+            "logLine": 2314,
+            "test": "actual filter applies power before K/body and never promotes unknown power into known phase",
+            "reason": "exact runtime checkout is installed by the dedicated workflow"
+          },
+          {
+            "logLine": 2315,
+            "test": "factory evidence cannot override conflicting source body or chassis and editorial exclusions remain authoritative",
+            "reason": "exact runtime checkout is installed by the dedicated workflow"
+          },
+          {
+            "logLine": 2316,
+            "test": "duplicate source IDs are counted rather than represented as additional distinct SUV",
+            "reason": "exact runtime checkout is installed by the dedicated workflow"
+          },
+          {
+            "logLine": 2317,
+            "test": "missing constructor input is counted without leaking the source record or claiming a complete page",
+            "reason": "exact runtime checkout is installed by the dedicated workflow"
+          },
+          {
+            "logLine": 2318,
+            "test": "real two-pass collector preserves same six reads, actual runtime admission and exact fixed observations",
+            "reason": "exact runtime checkout is installed by the dedicated workflow"
+          },
+          {
+            "logLine": 2319,
+            "test": "changed compiled query is rejected after four facts and grants no LIST capabilities",
+            "reason": "exact runtime checkout is installed by the dedicated workflow"
+          },
+          {
+            "logLine": 2320,
+            "test": "changed or missing plain witness does not block exact power admission or create historical schema assertions",
+            "reason": "exact runtime checkout is installed by the dedicated workflow"
+          },
+          {
+            "logLine": 2321,
+            "test": "changed or missing power page still fails closed even with exact plain schema",
+            "reason": "exact runtime checkout is installed by the dedicated workflow"
+          },
+          {
+            "logLine": 2322,
+            "test": "pinned quarantine cannot be replaced by an empty safety policy",
+            "reason": "exact runtime checkout is installed by the dedicated workflow"
+          }
+        ],
+        "skipAttribution": "Historical e4a/695 diagnostic fixtures require separate pinned checkouts installed by their dedicated workflows; not counted as passes."
+      },
+      "exactSource": {
+        "step": {
+          "number": 6,
+          "name": "Checkout and verify the exact isolated code candidate",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-11-29T22:12:32Z",
+          "completedAt": "2026-11-29T22:14:18Z",
+          "durationSeconds": 106
+        },
+        "logPhase": "photo_exact_source_verified",
+        "runtimeSha": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+        "hostContacted": false,
+        "logLine": 2558
+      },
+      "native": {
+        "step": {
+          "number": 14,
+          "name": "Test the native runtime and every required check for its reviewed scope",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-11-29T22:15:19Z",
+          "completedAt": "2026-11-29T22:16:57Z",
+          "durationSeconds": 98
+        },
+        "command": "node --import tsx scripts/catalog-next/check-photo-runtime-tests.mjs \"$RUNNER_TEMP/china-serving-runtime-$PHOTO_SHA\"",
+        "tests": 960,
+        "suites": 0,
+        "pass": 960,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 56842.633879,
+        "testFileCount": 91,
+        "reportLogLine": 3784,
+        "reportAt": "2026-11-29T22:16:18.7180198Z",
+        "compatibilityPatchApplied": false,
+        "runtimeRestored": true,
+        "exitCode": 0
+      },
+      "typechecks": {
+        "command": "npm run typecheck",
+        "expandedCommand": "npm --workspace=@avtocena/web exec tsc -- --noEmit && npm --workspace=@avtocena/engine exec tsc -- --noEmit",
+        "web": "passed",
+        "engine": "passed",
+        "commandLogLines": [
+          3786,
+          3787
+        ],
+        "proof": "Both commands ran under set -euo pipefail in the exact isolated runtime; following browser fixtures and the containing step completed successfully.",
+        "individualExitCodesLogged": false
+      },
+      "requiredBrowserSteps": [
+        {
+          "number": 9,
+          "name": "Verify the Japan legacy redirect with real Chromium before host contact",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-11-29T22:14:20Z",
+          "completedAt": "2026-11-29T22:14:32Z",
+          "durationSeconds": 12
+        },
+        {
+          "number": 10,
+          "name": "Verify hydrated Japan model controls on the exact runtime before host contact",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-11-29T22:14:32Z",
+          "completedAt": "2026-11-29T22:14:39Z",
+          "durationSeconds": 7
+        },
+        {
+          "number": 11,
+          "name": "Verify Japan power then price sorting and live count on the exact runtime",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-11-29T22:14:39Z",
+          "completedAt": "2026-11-29T22:14:48Z",
+          "durationSeconds": 9
+        },
+        {
+          "number": 12,
+          "name": "Verify exact Japan totals and complete model selection on the exact runtime",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-11-29T22:14:48Z",
+          "completedAt": "2026-11-29T22:15:15Z",
+          "durationSeconds": 27
+        },
+        {
+          "number": 13,
+          "name": "Verify bounded Japan directory retries on the exact runtime before host contact",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-11-29T22:15:15Z",
+          "completedAt": "2026-11-29T22:15:19Z",
+          "durationSeconds": 4
+        },
+        {
+          "number": 16,
+          "name": "Verify ordinary Japan page filling on the exact candidate before host contact",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-11-29T22:16:58Z",
+          "completedAt": "2026-11-29T22:17:07Z",
+          "durationSeconds": 9
+        },
+        {
+          "number": 17,
+          "name": "Verify Japan supplier-only brand and model controls on the exact candidate",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-11-29T22:17:07Z",
+          "completedAt": "2026-11-29T22:17:37Z",
+          "durationSeconds": 30
+        }
+      ],
+      "embeddedBrowserChecksInStep14": {
+        "japanCity": {
+          "passed": true,
+          "cases": 4,
+          "logLine": 3789
+        },
+        "chinaOwnerControls": {
+          "passed": true,
+          "widths": [
+            1440,
+            390
+          ],
+          "logLines": [
+            3790,
+            3791
+          ]
+        },
+        "japanPhotoRetry": {
+          "passed": true,
+          "cases": 12,
+          "logLine": 3816
+        }
+      },
+      "fixtureSummaries": [
+        {
+          "kind": "japan-price-sort-browser-v1",
+          "passed": true,
+          "logLine": 2617,
+          "at": "2026-11-29T22:14:48.4679134Z",
+          "runtimeSha": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+          "runtimeTree": "6010e0864ae1ad1be3b9effd8458ea465af236f8",
+          "caseCount": 2,
+          "productionRequests": 0,
+          "supplierRequests": 0,
+          "forbiddenTransportAttempts": 0
+        },
+        {
+          "kind": "japan-exact-count-browser-v1",
+          "passed": true,
+          "logLine": 2645,
+          "at": "2026-11-29T22:15:15.6892817Z",
+          "runtimeSha": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+          "runtimeTree": "6010e0864ae1ad1be3b9effd8458ea465af236f8",
+          "caseCount": 2,
+          "productionRequests": 0,
+          "supplierRequests": 0,
+          "forbiddenTransportAttempts": 0
+        },
+        {
+          "kind": "japan-photo-retry-browser-v1",
+          "passed": true,
+          "logLine": 3816,
+          "at": "2026-11-29T22:16:57.4676221Z",
+          "caseCount": 12,
+          "checks": {
+            "transientRecovery": true,
+            "persistentFailureBound": true,
+            "sourceChangeCancellation": true,
+            "unmountCancellation": true,
+            "exactUrl": true,
+            "noExternalRequests": true,
+            "protectedPhotoPreserved": true,
+            "lazyLoadRecovery": true
+          }
+        },
+        {
+          "kind": "japan-pagination24-browser-v2",
+          "passed": true,
+          "logLine": 3862,
+          "at": "2026-11-29T22:17:07.2860925Z",
+          "caseCount": 12,
+          "checks": {
+            "refill24": true,
+            "numberedContinuation": true,
+            "appendNoDuplicatesOrGaps": true,
+            "finiteExhaustion": true,
+            "unknownPowerPreserved": true,
+            "failureHonesty": true,
+            "cursorBinding": true,
+            "warningRemoved": true,
+            "sourcePageSize24": true,
+            "neighborPaginationPreserved": true,
+            "noExternalRequests": true,
+            "knownBeforeUnknown": true,
+            "boundedKnownContinuation": true,
+            "evidenceEpochReset": true
+          }
+        }
+      ],
+      "nonrequiredSkippedArtifactSteps": [
+        {
+          "number": 25,
+          "name": "Preserve Japan complete brand directory evidence"
+        },
+        {
+          "number": 27,
+          "name": "Preserve the browser recovery evidence"
+        }
+      ],
+      "failures": [],
+      "artifactInventory": [
+        {
+          "id": 15332695264,
+          "name": "japan-catalog-city-fixture",
+          "sizeBytes": 491,
+          "digest": "sha256:fe0ab38551a2a77fba32c7100a08bf803733c056418968184f4b7655b1e7bde6",
+          "expired": false
+        },
+        {
+          "id": 15332695253,
+          "name": "japan-pagination24-fixture",
+          "sizeBytes": 496,
+          "digest": "sha256:1fd17a108109762690a585fa723bea92bbedbf45422ccb2bb9b6dedebee22f9a",
+          "expired": false
+        },
+        {
+          "id": 15332406026,
+          "name": "japan-model-controls-ready-fixture",
+          "sizeBytes": 1626,
+          "digest": "sha256:c450cf249d5f7d4bd21bc1a3136b9156717e4b6183033c36700867af3a69c62f",
+          "expired": false
+        },
+        {
+          "id": 15332406018,
+          "name": "japan-legacy-redirect-fixture",
+          "sizeBytes": 709,
+          "digest": "sha256:da539964ca481b150614658f9d8ba049ad89ed0c1a17efd16031c42c859e4582",
+          "expired": false
+        },
+        {
+          "id": 15332296835,
+          "name": "japan-brand-directory-retry-fixture",
+          "sizeBytes": 2259,
+          "digest": "sha256:9af2a1862a977f33ba3f7afb25506c178c8f65491e16386aa1f212a03a3c1d8c",
+          "expired": false
+        },
+        {
+          "id": 15332277033,
+          "name": "japan-filter-directory-fixture",
+          "sizeBytes": 547,
+          "digest": "sha256:860b221e6d522cafe2750bb8079b0d49fa3bdb09f8439c76b0f051170993d0e0",
+          "expired": false
+        },
+        {
+          "id": 15332178296,
+          "name": "japan-exact-count-fixture",
+          "sizeBytes": 18012,
+          "digest": "sha256:0bb4f90e5e96fb61483529e0ca5ce06580b57d96bcd19f3e6c858ffd43cd6c83",
+          "expired": false
+        },
+        {
+          "id": 15332178281,
+          "name": "japan-photo-retry-fixture",
+          "sizeBytes": 420,
+          "digest": "sha256:e8d9ae21a64639e1a64f7e3a0ff476ca099a7c51f79e287b70833992c072ea3d",
+          "expired": false
+        },
+        {
+          "id": 15332173211,
+          "name": "china-crm-collection-controls-fixture",
+          "sizeBytes": 429,
+          "digest": "sha256:73e4b2f7a71cb911c0f79a0ee858ee7e67f34267a4cbe43f2941e7ec63c99e34",
+          "expired": false
+        },
+        {
+          "id": 15331999401,
+          "name": "japan-price-sort-fixture",
+          "sizeBytes": 13030,
+          "digest": "sha256:76bcc8799d4a6872fb47c041318564e8ecfed96f081f6119b1264e6d55f0f5a4",
+          "expired": false
+        }
+      ],
+      "evidenceAcquisition": {
+        "runAndJobApiReadOnly": true,
+        "archivedJobLogFetchedAfterTerminal": true,
+        "artifactInventoryRead": true,
+        "artifactContentDownloaded": false,
+        "reasonNoArtifactDownload": "Exact counts, runtime binding, compatibility status and required step conclusions are present in terminal job logs and API metadata.",
+        "rawLogsPublished": false,
+        "repoModified": false,
+        "sourceCalls": false,
+        "hostCalls": false,
+        "productionSiteCalls": false
+      },
+      "limitations": [
+        "CI fixture success does not establish production deployment or live browser acceptance.",
+        "The 13 skipped controller tests are not passes; current exact runtime native tests have zero skips.",
+        "Browser fixture claims apply to local controlled fixture transports; production image availability, current supplier inventory and final host publication were not tested by this monitor.",
+        "Artifact digests are inventory metadata only; artifact content was not downloaded or independently hashed."
+      ],
+      "sources": {
+        "runApi": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/46316290913",
+        "jobsApi": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/46316290913/jobs?per_page=100",
+        "archivedJobLogApi": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/jobs/141513812670/logs",
+        "planGitObject": "48adb19a3aff0b789d652a9ea638b62671596982:.github/operations/catalog-next/china-code-serving-plan.json"
+      }
+    },
+    "secondaryCi": {
+      "version": 1,
+      "kind": "japan-r6-secondary-ci-verification",
+      "observedAt": "2026-11-29T22:13:51Z",
+      "repository": "jeep-jim/AvtoCena",
+      "controllerSha": "48adb19a3aff0b789d652a9ea638b62671596982",
+      "scope": "GitHub run/job metadata and exact local Git blobs only",
+      "allCompletedSuccessfully": true,
+      "runs": [
+        {
+          "id": 46316290910,
+          "name": "Verify catalog selection and navigation",
+          "event": "push",
+          "headSha": "48adb19a3aff0b789d652a9ea638b62671596982",
+          "headBranch": "main",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "success",
+          "workflow": ".github/workflows/owner-navigation-retention.yml",
+          "createdAt": "2026-11-29T22:10:35Z",
+          "updatedAt": "2026-11-29T22:12:50Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46316290910",
+          "jobs": [
+            {
+              "id": 141513812926,
+              "name": "browser",
+              "status": "completed",
+              "conclusion": "success",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 2,
+                  "name": "Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/setup-node@v4",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 4,
+                  "name": "Run npm ci",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 5,
+                  "name": "Check preservation helpers and current types",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 6,
+                  "name": "Compare original behavior and fixes without production or supplier requests",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 7,
+                  "name": "Run actions/upload-artifact@v4",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 13,
+                  "name": "Post Run actions/setup-node@v4",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 14,
+                  "name": "Post Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 15,
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success"
+                }
+              ]
+            }
+          ],
+          "purpose": "12 named offline preservation/navigation test files, current typecheck, and five existing local browser navigation scenarios.",
+          "browserEntrypoints": [
+            "tests/browser/catalog-retention.mjs",
+            "tests/browser/catalog-load-more.mjs",
+            "tests/browser/catalog-navigation-recovery.mjs",
+            "tests/browser/dealer-selection-nested-navigation.mjs",
+            "tests/browser/dealer-selection.mjs"
+          ]
+        },
+        {
+          "id": 46316290902,
+          "name": "Verify catalog WebKit and sharing",
+          "event": "push",
+          "headSha": "48adb19a3aff0b789d652a9ea638b62671596982",
+          "headBranch": "main",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "success",
+          "workflow": ".github/workflows/owner-packaged-browser.yml",
+          "createdAt": "2026-11-29T22:10:35Z",
+          "updatedAt": "2026-11-29T22:13:25Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46316290902",
+          "jobs": [
+            {
+              "id": 141513812943,
+              "name": "verify",
+              "status": "completed",
+              "conclusion": "success",
+              "steps": [
+                {
+                  "number": 1,
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 2,
+                  "name": "Initialize containers",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 3,
+                  "name": "Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 4,
+                  "name": "Verify exact candidate",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 5,
+                  "name": "Run actions/setup-node@v4",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 6,
+                  "name": "Run npm ci",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 7,
+                  "name": "Install matching Playwright API only",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 8,
+                  "name": "Chromium selection and sharing",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 9,
+                  "name": "WebKit overlays at every existing size and theme",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 10,
+                  "name": "Desktop Android and iPhone native sharing",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 11,
+                  "name": "Run actions/upload-artifact@v4",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 20,
+                  "name": "Post Run actions/setup-node@v4",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 21,
+                  "name": "Post Run actions/checkout@v4",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 22,
+                  "name": "Stop containers",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "number": 23,
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success"
+                }
+              ]
+            }
+          ],
+          "purpose": "Exact candidate check; Chromium selection/sharing; WebKit overlays; desktop, Android and iPhone native sharing.",
+          "browserEntrypoints": [
+            "tests/browser/dealer-selection.mjs",
+            "tests/browser/dealer-selection-nested-navigation.mjs",
+            "tests/browser/mobile-filter-overlays.mjs",
+            "tests/browser/offer-share.mjs"
+          ]
+        }
+      ],
+      "fixtureIsolation": {
+        "changedRelevantPaths": [
+          "tests/browser/japan-price-sort.mjs"
+        ],
+        "relevantDiffScope": [
+          "apps/web",
+          "tests/browser",
+          ".github/workflows/owner-navigation-retention.yml",
+          ".github/workflows/owner-packaged-browser.yml"
+        ],
+        "mainRuntimeOrSecondaryWorkflowChanged": false,
+        "triggers": "Both workflows include tests/browser/**.",
+        "secondaryRunsExecuteChangedJapanPriceFixture": false,
+        "changedCursorCondition": "!sort && query.bodyType === 'suv' && query.powerTo === '160'",
+        "defaultSuvPowerCursor": "j3.k.p",
+        "ordinaryAndExplicitSortCursor": "j2.k",
+        "claimBoundary": "These successful runs prove the unchanged ordinary main navigation paths. Exact Japan runtime/j3 fixture is exercised by the separate photo-code CI, not by these secondary runs."
+      },
+      "evidenceEndpoints": [
+        "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/46316290910",
+        "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/46316290910/jobs",
+        "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/46316290902",
+        "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/46316290902/jobs"
+      ],
+      "logsDownloaded": false,
+      "artifactsDownloaded": false,
+      "supplierCallsPerformed": false,
+      "siteCallsPerformed": false,
+      "hostCallsPerformed": false,
+      "repositoryEditsPerformed": false
+    },
+    "secondaryCiReportSha256": "92aa8ce21af2c08d294428df694aae97eb3cf3d12d86a8d6fcfc8c62a9c0c966",
+    "release": {
+      "runId": 46316615809,
+      "jobId": 141514849174,
+      "runNumber": 67,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46316615809",
+      "markerSha": "2326927b441ac435348f7c84a25eb6ce466a0efc",
+      "markerTree": "37759eda4a7d460f1756eb4ef5377088dac16c53",
+      "approvedSourceSha": "48adb19a3aff0b789d652a9ea638b62671596982",
+      "runtimeSha": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+      "createdAt": "2026-11-29T22:13:56Z",
+      "status": "in_progress",
+      "accepted": null,
+      "published": null,
+      "terminalEvidencePending": true,
+      "preparationParallelWithFullCi": true,
+      "controllerContractGatePassedBeforeMarker": true,
+      "fullCiAtMarker": "in_progress",
+      "normalPreHostNativeBrowserAndLiveGatesPreserved": true,
+      "overlappingApplicationReleasesAtMarker": 0,
+      "imageBuildStartedAt": "2026-11-29T22:18:50Z",
+      "fullCiSucceededBeforeImageBuild": true,
+      "fullCiCompletedAt": "2026-11-29T22:17:55Z",
+      "preHostSteps1Through18": "success",
+      "imageBuildCompletedAt": "2026-11-29T22:21:44Z",
+      "hostPublicationStepStartedAt": "2026-11-29T22:21:44Z",
+      "fullCiSucceededBeforeHostStage": true,
+      "phase": "host_publication_step_in_progress",
+      "phaseObservedAt": "2026-11-29T22:23:07Z"
+    },
+    "ciReportSha256": "52499504f4819eae190785d8ce99ca20c2d47af0ca6a8f7a47828fc955dd86c1"
   }
 }
