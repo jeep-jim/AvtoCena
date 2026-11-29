@@ -182,10 +182,186 @@ function bodyReconstruction(input,query,power,rows,powerSql){
   bodyAndPowerEvidenceCohortMatches:items.filter(row=>{
    const key=JSON.stringify([modelKey(ajesText(row.make),ajesText(row.model)),row.year]);return bodyKeys.has(key)&&powerKeys.has(key);
   }).length}));
- return {savedPageBindings,bodyPlans,savedPageCandidateCounts};
+ return {savedPageBindings,bodyPlans,savedPageCandidateCounts,admissionReplay:Array.isArray(input.admissionItems)
+  ?replaySuv62Admission(input):{kind:'japan-suv62-admission-replay-v1',completed:false,
+   status:'exact_24_item_power_page_unavailable',pricingNotPerformed:true,publicSafetyNotReplayed:true}};
 }
+import {ajesOffer as suv62Offer} from './apps/web/lib/catalog/ajes-offer.ts';
+import {enrichJapanDrive as suv62Drive} from './apps/web/lib/catalog/japan-drive.ts';
+import {applyEncyclopediaCalculation as suv62Annual,modelKey as suv62ModelKey,token as suv62Token,normalizeCalculationFactValue as suv62Normalize} from './apps/web/lib/encyclopedia/calculation-index.ts';
+import {applyJapanFactoryFuel as suv62Fuel} from './apps/web/lib/encyclopedia/japan-fuel-reference.ts';
+import {applyCatalogEditorial as suv62Editorial,editorialHidden as suv62Hidden} from './apps/web/lib/catalog/editorial.ts';
+import {applyJapanOwnerSpecifications as suv62Owner} from './apps/web/lib/catalog/japan-owner-specifications.ts';
+import {catalogInventoryAgeDecision as suv62Age,catalogVehicleExcluded as suv62Excluded} from './apps/web/lib/catalog/inventory-admission.ts';
+import {catalogBodyType as suv62Body} from './apps/web/lib/catalog/pickup-body.ts';
+import {japanSourceBody as suv62SourceBody} from './apps/web/lib/catalog/japan-source-body.ts';
+import {japanLocalPowerHp as suv62LocalPower,japanSupplierPower as suv62SupplierPower,japanUnknownPower as suv62UnknownPower} from './apps/web/lib/catalog/japan-source-power.ts';
+import {japanChassisCode as suv62Chassis} from './apps/web/lib/encyclopedia/japan-chassis-drive.ts';
+
+const suv62Bodies=['suv','offroad','sedan','hatchback','wagon','minivan','coupe','convertible','pickup','van','unknown','other'];
+const suv62Fields=['fuel','powertrainKind','engineCc','powerHp','powerKw','icePowerKw','power30MinKw','transmission','drive','bodyType','engineCode','grossVehicleWeightKg','generation','chassisCode','other'];
+const suv62Exists=value=>value!==undefined&&value!==null&&value!==''&&value!==0&&suv62Token(value)!=='unknown';
+const suv62Same=(field,a,b)=>['powerHp','powerKw','icePowerKw'].includes(field)
+  ?Math.abs(Number(a)-Number(b))<=(field==='powerHp'?1:0.74):suv62Normalize(field,a)===suv62Normalize(field,b);
+const suv62BodyLabel=offer=>{const value=suv62Body(offer);return !value?'unknown':suv62Bodies.includes(value)?value:'other';};
+const suv62Count=(rows,predicate)=>rows.reduce((sum,row,index)=>sum+Number(Boolean(predicate(row,index))),0);
+function suv62Summary(rows){
+ const bodyTypes=Object.fromEntries(suv62Bodies.map(key=>[key,0]));
+ for(const row of rows)bodyTypes[suv62BodyLabel(row)]++;
+ return {rows:rows.length,bodyTypes,localPowerKnown:suv62Count(rows,row=>suv62LocalPower(row)!==undefined),
+  supplierPowerKnown:suv62Count(rows,row=>!!suv62SupplierPower(row)),powerUnknown:suv62Count(rows,suv62UnknownPower)};
+}
+
+// These predicates mirror e4a435f's annual matcher for diagnosis only. Results
+// come from the real exported matcher; this trace never supplies admission.
+function suv62Trace(offer,index){
+ const identity={...offer,chassisCode:offer.chassisCode||offer.operational?.chassisCode};
+ const annual=(index.models[suv62ModelKey(offer.make,offer.model)]||[]).filter(fact=>fact.year===offer.year);
+ const rounded=(fact,field,value)=>field==='engineCc'&&offer.market==='japan'
+  &&suv62Exists(identity.chassisCode)&&suv62Same('chassisCode',identity.chassisCode,fact.constraints.chassisCode)
+  &&Number(identity.engineCc)%100===0&&Math.abs(Number(identity.engineCc)-Number(value))<=25;
+ const failures=fact=>Object.entries(fact.constraints).filter(([field,value])=>suv62Exists(identity[field])
+  &&!suv62Same(field,identity[field],value)&&!rounded(fact,field,value)).map(([field])=>suv62Fields.includes(field)?field:'other');
+ const nonConflicting=fact=>failures(fact).length===0;
+ const missingCode=fact=>['generation','chassisCode','engineCode'].filter(field=>suv62Exists(identity[field])
+  &&(!suv62Exists(fact.constraints[field])||!suv62Same(field,identity[field],fact.constraints[field])));
+ const compatible=fact=>nonConflicting(fact)&&missingCode(fact).length===0;
+ const exact=annual.filter(fact=>fact.trims.includes(suv62Token(offer.trim)));
+ const specific=Boolean((/\d/u.test(suv62Token(offer.trim))&&/[\p{L}]/u.test(suv62Token(offer.trim)))||identity.engineCode||identity.chassisCode);
+ let candidates=specific?exact.filter(compatible):[],method=candidates.length?'exact_trim':null;
+ const technical=annual.filter(fact=>compatible(fact)&&['chassisCode','engineCode'].some(field=>suv62Exists(identity[field])
+  &&suv62Exists(fact.constraints[field])&&suv62Same(field,identity[field],fact.constraints[field])));
+ if(!candidates.length&&(suv62Exists(identity.chassisCode)||suv62Exists(identity.engineCode))&&technical.length){candidates=technical;method='technical_identity';}
+ const power=value=>Number(value.powerKw)||(Number(value.powerHp)*0.73549875);
+ const pool=annual.filter(nonConflicting);
+ const strong=fact=>{
+  const values=fact.values;
+  if(!suv62Exists(identity.fuel)||!suv62Exists(values.fuel)||!suv62Same('fuel',identity.fuel,values.fuel))return false;
+  if(suv62Exists(identity.powertrainKind)&&(!suv62Exists(values.powertrainKind)||!suv62Same('powertrainKind',identity.powertrainKind,values.powertrainKind)))return false;
+  const ice=Number(identity.icePowerKw)>0,a=ice?Number(identity.icePowerKw):power(identity),b=ice?Number(values.icePowerKw):power(values);
+  if(!(a>0&&b>0&&Math.abs(a-b)<=0.75))return false;
+  const anchor=field=>suv62Exists(identity[field])&&suv62Exists(values[field])&&suv62Same(field,identity[field],values[field]);
+  return suv62Normalize('fuel',identity.fuel)==='electric'?anchor('drive')&&anchor('bodyType'):anchor('engineCc')&&(anchor('drive')||anchor('bodyType'));
+ };
+ const ordinary=fact=>{
+  if(!['petrol','diesel'].includes(suv62Normalize('fuel',identity.fuel)))return false;
+  const values=fact.values;
+  if(!suv62Exists(values.fuel)||!suv62Same('fuel',identity.fuel,values.fuel))return false;
+  if(suv62Exists(identity.powertrainKind)&&(!suv62Exists(values.powertrainKind)||!suv62Same('powertrainKind',identity.powertrainKind,values.powertrainKind)))return false;
+  const a=Number(identity.icePowerKw)||power(identity),b=Number(identity.icePowerKw)>0?Number(values.icePowerKw):power(values);
+  const powerAnchor=a>0&&b>0&&Math.abs(a-b)<=0.75;
+  const volumeAnchor=suv62Exists(identity.engineCc)&&suv62Exists(values.engineCc)&&suv62Same('engineCc',identity.engineCc,values.engineCc);
+  const layoutAnchor=['drive','bodyType'].some(field=>suv62Exists(identity[field])&&suv62Exists(values[field])&&suv62Same(field,identity[field],values[field]));
+  const exactOutput=Number(identity.powerHp)>0&&Number(values.powerHp)>0?Math.abs(Number(identity.powerHp)-Number(values.powerHp))<0.01:Math.abs(a-b)<0.1;
+  const factoryGearbox=exactOutput&&suv62Exists(identity.transmission)&&suv62Exists(fact.constraints.transmission)&&suv62Same('transmission',identity.transmission,fact.constraints.transmission)
+   &&fact.sources.engineCc?.kind==='manufacturer'&&Boolean(fact.sources.engineCc.batchId)
+   &&['powerHp','powerKw','icePowerKw'].some(field=>fact.sources[field]?.kind==='manufacturer'&&Boolean(fact.sources[field].batchId));
+  return (powerAnchor&&(volumeAnchor||factoryGearbox))||((powerAnchor||volumeAnchor)&&layoutAnchor);
+ };
+ const strongCount=suv62Count(pool,strong),ordinaryCount=suv62Count(pool,ordinary);
+ if(!candidates.length&&(strongCount||ordinaryCount)){candidates=pool;method='specification_consensus';}
+ const suvFacts=annual.filter(fact=>suv62SourceBody(fact.values.bodyType)==='suv'&&fact.sources.bodyType);
+ const conflictFields=new Set(suvFacts.flatMap(failures)),missingCodes=new Set(suvFacts.flatMap(missingCode));
+ const bodyEntries=candidates.filter(fact=>suv62Exists(fact.values.bodyType));
+ const bodyUnanimous=bodyEntries.length===candidates.length&&bodyEntries.length>0
+  &&bodyEntries.every(fact=>suv62Same('bodyType',fact.values.bodyType,bodyEntries[0].values.bodyType));
+ return {annualFacts:annual.length,suvFacts:suvFacts.length,suvNonConflicting:suv62Count(suvFacts,nonConflicting),
+  suvCompatible:suv62Count(suvFacts,compatible),exact:exact.length,exactCompatible:suv62Count(exact,compatible),
+  technical:technical.length,pool:pool.length,strong:strongCount,ordinary:ordinaryCount,candidates:candidates.length,method,
+  bodyEntries:bodyEntries.length,bodyUnanimous,conflictFields:[...conflictFields],missingCodes:[...missingCodes],
+  sourcePresence:{fuel:suv62Exists(identity.fuel),drive:suv62Exists(identity.drive),transmission:suv62Exists(identity.transmission),
+   engineCc:suv62Exists(identity.engineCc),chassis:suv62Exists(identity.chassisCode),localPower:suv62Exists(identity.powerHp)||suv62Exists(identity.powerKw)||suv62Exists(identity.icePowerKw)},
+  prefixOnlyCompatible:suv62Count(suvFacts,fact=>suv62Exists(identity.chassisCode)&&suv62Exists(fact.constraints.chassisCode)
+   &&!suv62Same('chassisCode',identity.chassisCode,fact.constraints.chassisCode)
+   &&suv62Chassis(identity.chassisCode)===suv62Chassis(fact.constraints.chassisCode))};
+}
+
+/** Fixed 24-lot replay only. No row, ID, model, trim, code, source value,
+ * price, URL or private provenance is returned. Neutral rates satisfy the pure
+ * constructor's shape and are not market/price evidence. */
+export function replaySuv62Admission(input){
+ if(!Number.isFinite(input.now)||!input.index||!input.editorial||!Array.isArray(input.admissionItems)||input.admissionItems.length!==24)throw Error('admission_replay_input');
+ const observedAt='2026-11-29T16:53:29.144Z',clock=new Date(Number.isFinite(input.admissionNow)?input.admissionNow:input.now);
+ const stageNames=['source','drive','annual','factoryFuel','editorial','owner','admitted'];
+ const stages=Object.fromEntries(stageNames.map(name=>[name,[]]));
+ const traces=[],counterfactuals={canonicalChassis:[],factoryFuelBeforeAnnual:[],sourcePwIdentityAnchor:[],combinedAnchors:[]};
+ const eligible={canonicalChassis:0,factoryFuelBeforeAnnual:0,sourcePwIdentityAnchor:0,combinedAnchors:0};
+ let editorialHidden=0,inventoryExcluded=0,vehicleExcluded=0;
+ const rate=lot=>({currency:'JPY',cbrRate:1,nominal:1,effectiveRate:1,rateDate:observedAt,rateSource:'cbr',sourcePrice:lot.finalPriceJpy,sourcePriceRub:lot.finalPriceJpy});
+ for(const lot of input.admissionItems){
+  const source=suv62Offer(lot,rate(lot),observedAt);stages.source.push(source);
+  const drive=suv62Drive(source,input.index);stages.drive.push(drive);
+  const trace=suv62Trace(drive,input.index);traces.push(trace);
+  const annual=suv62Annual(drive,input.index);stages.annual.push(annual);
+  const fueled=suv62Fuel(annual);stages.factoryFuel.push(fueled);
+  if(suv62Hidden(fueled,input.editorial))editorialHidden++;
+  else{
+   const editorial=suv62Editorial(fueled,input.editorial);stages.editorial.push(editorial);
+   const owned=suv62Owner(editorial);stages.owner.push(owned);
+   const age=suv62Age(owned,clock),excluded=suv62Excluded(owned);
+   if(!age.eligible)inventoryExcluded++;if(excluded)vehicleExcluded++;
+   if(age.eligible&&!excluded)stages.admitted.push(owned);
+  }
+  // Three isolated counterfactuals and one explicitly requested combined
+  // diagnostic. All operate on immutable copies, never on production input.
+  const key=suv62ModelKey(drive.make,drive.model),code=drive.chassisCode||drive.operational?.chassisCode;
+  const canonicalCode=suv62Chassis(code),facts=input.index.models[key]||[];
+  const changed=suv62Exists(code)&&canonicalCode!==code||facts.some(fact=>fact.year===drive.year&&suv62Exists(fact.constraints.chassisCode)&&suv62Chassis(fact.constraints.chassisCode)!==fact.constraints.chassisCode);
+  if(changed)eligible.canonicalChassis++;
+  const canonicalOffer=changed?{...drive,...(drive.chassisCode?{chassisCode:canonicalCode}:{}),operational:{...drive.operational,chassisCode:canonicalCode}}:drive;
+  let canonicalIndex=input.index;
+  if(changed){
+   const canonicalFacts=facts.map(fact=>({...fact,constraints:{...fact.constraints,
+    ...(suv62Exists(fact.constraints.chassisCode)?{chassisCode:suv62Chassis(fact.constraints.chassisCode)}:{})}}));
+   // Preserve every other exact lookup/enumeration, including ASTRA siblings,
+   // without copying or walking the large index merely to replace one key.
+   canonicalIndex={...input.index,models:new Proxy(input.index.models,{get:(target,property,receiver)=>property===key?canonicalFacts:Reflect.get(target,property,receiver)})};
+   counterfactuals.canonicalChassis.push(suv62Annual(canonicalOffer,canonicalIndex));
+  }else counterfactuals.canonicalChassis.push(annual);
+  const earlyFuel=suv62Fuel(drive);if(earlyFuel!==drive)eligible.factoryFuelBeforeAnnual++;
+  counterfactuals.factoryFuelBeforeAnnual.push(suv62Annual(earlyFuel,input.index));
+  const supplier=suv62SupplierPower(drive),canAnchor=supplier?.combustionPreviewEligible===true;
+  if(canAnchor)eligible.sourcePwIdentityAnchor++;
+  // This is deliberately only a hypothetical identity input. Only body counts
+  // are projected, so injected hp cannot masquerade as verified/local power.
+  counterfactuals.sourcePwIdentityAnchor.push(canAnchor?suv62Annual({...drive,powerHp:supplier.hp},input.index):annual);
+  const combinedFuel=suv62Fuel(canonicalOffer),combinedPower=suv62SupplierPower(combinedFuel);
+  const combinedCanAnchor=combinedPower?.combustionPreviewEligible===true;
+  if(changed||combinedFuel!==canonicalOffer||combinedCanAnchor)eligible.combinedAnchors++;
+  counterfactuals.combinedAnchors.push(suv62Annual(combinedCanAnchor?{...combinedFuel,powerHp:combinedPower.hp}:combinedFuel,canonicalIndex));
+ }
+ const bodyRows=traces.filter(trace=>trace.suvFacts>0);
+ const count=predicate=>suv62Count(bodyRows,predicate);
+ const failedConstraintFields=Object.fromEntries(suv62Fields.map(field=>[field,count(trace=>trace.conflictFields.includes(field))]));
+ const missingOrConflictingCodes=Object.fromEntries(['generation','chassisCode','engineCode'].map(field=>[field,count(trace=>trace.missingCodes.includes(field))]));
+ const annualMatchDiagnostics={rowsWithAnnualFacts:suv62Count(traces,trace=>trace.annualFacts>0),rowsWithSuvFacts:bodyRows.length,
+  suvFactCount:bodyRows.reduce((sum,trace)=>sum+trace.suvFacts,0),rowsWithSuvNonConflicting:count(trace=>trace.suvNonConflicting>0),
+  rowsWithSuvCompatible:count(trace=>trace.suvCompatible>0),rowsWithAnyExactTrim:count(trace=>trace.exact>0),
+  rowsWithCompatibleExactTrim:count(trace=>trace.exactCompatible>0),rowsWithTechnicalIdentity:count(trace=>trace.technical>0),
+  rowsWithNonConflictingPool:count(trace=>trace.pool>0),rowsWithStrongAnchor:count(trace=>trace.strong>0),
+  rowsWithOrdinaryAnchor:count(trace=>trace.ordinary>0),rowsWithCandidatePool:count(trace=>trace.candidates>0),
+  rowsMissingBodyInPool:count(trace=>trace.candidates>trace.bodyEntries),rowsWithNonUnanimousBody:count(trace=>trace.bodyEntries>0&&!trace.bodyUnanimous),
+  rowsWithUnanimousBody:count(trace=>trace.bodyUnanimous),rowsWithPrefixOnlyCodeDifference:count(trace=>trace.prefixOnlyCompatible>0),
+  failedConstraintFields,missingOrConflictingCodes,
+  sourcePresence:Object.fromEntries(['fuel','drive','transmission','engineCc','chassis','localPower'].map(field=>[field,count(trace=>trace.sourcePresence[field])])),
+  diagnosticPredicates:'mirrored_exact_e4a_annual_matcher_not_admission_authority'};
+ const bodyOnly=rows=>{const summary=suv62Summary(rows);return {rows:summary.rows,bodyTypes:summary.bodyTypes};};
+ const baseline=stages.annual;
+ return {kind:'japan-suv62-admission-replay-v1',completed:true,status:'replayed',pricingNotPerformed:true,publicSafetyNotReplayed:true,
+  admissionBoundary:'before_public_safety_and_pricing',sourcePhase:'k',
+  ratePurpose:'synthetic_unit_rate_for_classification_only',actualCurrencyRateReplayed:false,rows:24,
+  sourceObservedAt:observedAt,replayClock:new Date(clock).toISOString(),counterfactualComparisonStage:'annual',
+  stages:Object.fromEntries(stageNames.map(name=>[name,suv62Summary(stages[name])])),
+  exclusions:{editorialHidden,inventoryExcluded,vehicleExcluded},annualMatchDiagnostics,
+  counterfactuals:Object.fromEntries(Object.entries(counterfactuals).map(([name,rows])=>[name,{diagnosticOnly:true,eligibleRows:eligible[name],
+   ...bodyOnly(rows),newSuvRows:suv62Count(rows,(row,index)=>suv62BodyLabel(row)==='suv'&&suv62BodyLabel(baseline[index])!=='suv')}]))};
+}
+
 `;
-const ioStub = 'const denied=()=>{throw Error("readonly_io_denied")}; export const getDataRoot=denied; export default new Proxy({}, {get:()=>denied});';
+const ioStub = 'const denied=()=>{throw Error("readonly_io_denied")}; export const getDataRoot=denied,readDataJson=denied,mutateDataJson=denied; export default new Proxy({}, {get:()=>denied});';
+// Editorial helpers construct this context at module load, but the replay always
+// passes the saved editorial snapshot explicitly. Ambient context is forbidden.
+const asyncContextStub = 'const denied=()=>{throw Error("readonly_io_denied")}; export class AsyncLocalStorage {getStore(){return denied()} run(){return denied()} enterWith(){return denied()} disable(){return denied()}}';
 
 /** Pure compiler seam: readSource returns immutable source text, never code from
  * JSON inputs. Relative imports stay within the pinned web-lib namespace. */
@@ -200,7 +376,7 @@ export async function bundleSuv62Compiler({readSource, files, deadline = Date.no
         b.onResolve({filter: /.*/}, args => {
           checkTime(deadline, now);
           if (args.path === 'node:crypto') return {path: args.path, external: true};
-          if (['node:fs', 'node:path', 'server-only'].includes(args.path)) return {path: args.path, namespace: 'denied-io'};
+          if (['node:fs', 'node:path', 'node:async_hooks', 'server-only'].includes(args.path)) return {path: args.path, namespace: 'denied-io'};
           need(args.path.startsWith('./') || args.path.startsWith('../'), 'module_scope');
           const base = args.importer ? path.posix.dirname(args.importer) : '.';
           const relative = path.posix.normalize(path.posix.join(base, args.path));
@@ -211,7 +387,8 @@ export async function bundleSuv62Compiler({readSource, files, deadline = Date.no
           if (found === 'apps/web/lib/data.ts') return {path: found, namespace: 'denied-io'};
           return {path: found, namespace: 'pinned-source'};
         });
-        b.onLoad({filter: /.*/, namespace: 'denied-io'}, args => ({contents: args.path === 'server-only' ? '' : ioStub, loader: 'js'}));
+        b.onLoad({filter: /.*/, namespace: 'denied-io'}, args => ({contents: args.path === 'server-only' ? ''
+          : args.path === 'node:async_hooks' ? asyncContextStub : ioStub, loader: 'js'}));
         b.onLoad({filter: /.*/, namespace: 'pinned-source'}, async args => {
           checkTime(deadline, now);
           if (!cache.has(args.path)) {
@@ -230,13 +407,18 @@ export async function bundleSuv62Compiler({readSource, files, deadline = Date.no
     // No process, network, filesystem, timers or dynamic import capability is
     // available to the pinned application helpers, including during execution.
     const module = {exports: {}};
-    const context = vm.createContext({module, exports: module.exports, Buffer, URLSearchParams, TextDecoder, TextEncoder,
+    const context = vm.createContext({module, exports: module.exports, Buffer, URLSearchParams, TextDecoder, TextEncoder, suv62Now: now(),
       require: name => { need(name === 'node:crypto', 'module_scope'); return crypto; }},
     {codeGeneration: {strings: false, wasm: false}});
+    // Pure helpers see one pinned clock. The inventory/public-safety replay uses
+    // the exact saved page observation, independent of the diagnostic run date.
+    new vm.Script('{const NativeDate=Date;globalThis.Date=class Date extends NativeDate {constructor(...args){super(...(args.length?args:[globalThis.suv62Now]))} static now(){return globalThis.suv62Now}}}')
+      .runInContext(context, {timeout: LIMIT.compileMs});
     new vm.Script(source, {filename: 'pinned-suv62-compiler'}).runInContext(context, {timeout: LIMIT.compileMs});
     need(typeof module.exports.reconstruct === 'function', 'bundle_unavailable');
     return {compile(input) {
-      checkTime(deadline, now); context.suv62Input = input;
+      checkTime(deadline, now); need(Number.isSafeInteger(input?.now), 'compile_unavailable'); context.suv62Input = input;
+      context.suv62Now = Number.isSafeInteger(input.admissionNow) ? input.admissionNow : input.now;
       try {
         return new vm.Script('module.exports.reconstruct(suv62Input)').runInContext(context,
           {timeout: Math.max(1, Math.min(LIMIT.compileMs, deadline - now()))});
@@ -410,7 +592,11 @@ export function inspectSuv62SavedPage(saved, binding, {expectedObservedAt, now})
     && Number.isSafeInteger(item.year) && item.year >= 2008 && item.year <= 2027)
     .map(item => ({make: item.make, model: item.model, year: item.year,
       ...(typeof item.sourceBody === 'string' && item.sourceBody.length <= 256 ? {sourceBody: item.sourceBody} : {})})) : undefined;
-  return {report, fields: report.schemaUsable ? report.sourceFields : undefined, candidateFacts};
+  // Keep the exact cached AjesLot records private to the VM. No normalization,
+  // fixture replacement, ID/image/source value or price is projected in report.
+  const admissionItems = binding.role === 'powerList' && report.schemaUsable
+    && value.items.length === 24 && value.items.every(object) ? value.items : undefined;
+  return {report, fields: report.schemaUsable ? report.sourceFields : undefined, candidateFacts, admissionItems};
 }
 export async function collectSuv62Reconstruction({readObject, compiler, deadline, now = Date.now}, profile = PROFILE) {
   const inputs = {};
@@ -423,14 +609,17 @@ export async function collectSuv62Reconstruction({readObject, compiler, deadline
   checkedSuv62Bindings(result.savedPageBindings, profile);
   readObject.bindSavedPages(result.savedPageBindings);
   const bindings = checkedSuv62Bindings(result.savedPageBindings, profile), savedPages = [], sourceSchemas = {}, pageCandidates = {};
+  let admissionItems;
   for (const [index, binding] of bindings.entries()) {
     checkTime(deadline, now);
     const inspected = inspectSuv62SavedPage(await readObject(binding.role), binding,
       {expectedObservedAt: OBJECTS[index + 4].expectedObservedAt, now: now()});
     savedPages.push(inspected.report); sourceSchemas[binding.role] = inspected.fields;
     if (inspected.candidateFacts) pageCandidates[binding.role] = inspected.candidateFacts;
+    if (binding.role === 'powerList') admissionItems = inspected.admissionItems;
   }
-  const final = compiler.compile({...input,now:now(),sourceSchemas,pageCandidates}); checkTime(deadline,now);
+  const final = compiler.compile({...input,now:now(),sourceSchemas,pageCandidates,admissionItems,
+    admissionNow: Date.parse(OBJECTS[4].expectedObservedAt), admissionObservedAt: OBJECTS[4].expectedObservedAt}); checkTime(deadline,now);
   need(final?.status === 'compiled' && JSON.stringify(final.savedPageBindings) === JSON.stringify(result.savedPageBindings)
     && Array.isArray(final.bodyPlans) && final.bodyPlans.length === 3, 'compile_unavailable');
   return {...final, savedPages, completed: true};

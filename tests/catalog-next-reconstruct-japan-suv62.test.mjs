@@ -129,8 +129,23 @@ test('changed observations, expired pages and malformed schema never supply evid
   const result=inspectSuv62SavedPage({hash:binding.cacheSha256,value:{...savedValue(),...patch}},binding,
    {expectedObservedAt:OBJECTS[4].expectedObservedAt,now:savedAt});
   assert.equal(result.report.status,status);assert.equal(result.fields,undefined);assert.equal(result.candidateFacts,undefined);
+  assert.equal(result.admissionItems,undefined);
   assert.equal(result.report.schemaUsable,false);safe(result.report);
  }
+});
+
+test('private admission input requires the exact 24-item power observation and preserves cached source values',()=>{
+ const [power,plain]=checkedSuv62Bindings(bindings());
+ const items=Array.from({length:24},(_,i)=>({...savedValue().items[0],id:'PRIVATE_'+i,
+  sourceBody:'PRIVATE_SOURCE_BODY',chassisCode:'PRIVATE_DBA-IDENTITY',sourcePower:'PRIVATE_PW'}));
+ const value={...savedValue(),items,received:24};
+ const inspect=(binding,patch={})=>inspectSuv62SavedPage({hash:binding.cacheSha256,value:{...value,...patch}},binding,
+  {expectedObservedAt:OBJECTS[4].expectedObservedAt,now:savedAt});
+ const actual=inspect(power);assert.deepEqual(actual.admissionItems,items);safe(actual.report);
+ assert.equal(inspect(plain).admissionItems,undefined,'plain LIST never becomes the power admission input');
+ assert.equal(inspect(power,{observedAt:'2026-11-29T17:00:00.000Z'}).admissionItems,undefined);
+ assert.equal(inspect(power,{items:items.slice(0,23),received:23}).admissionItems,undefined);
+ assert.equal(inspect(power,{items:[...items.slice(0,23),null]}).admissionItems,undefined);
 });
 
 test('missing saved LIST objects remain missing and never trigger another slot or provider request',async()=>{
@@ -180,6 +195,8 @@ test('the exact e4a pure compiler distinguishes actual body-schema coverage and 
  read.bindSavedPages=values=>{bound=checkedSuv62Bindings(values,profile);};
  const result=await collectSuv62Reconstruction({readObject:read,compiler,deadline:savedAt+30000,now:()=>savedAt},profile);
  assert.deepEqual(calls,OBJECTS.map(row=>row.role));assert.equal(result.completed,true);safe(result);
+ assert.equal(result.admissionReplay.completed,false);
+ assert.equal(result.admissionReplay.status,'exact_24_item_power_page_unavailable');
  const [unobserved,plain,power]=result.bodyPlans;
  assert.equal(unobserved.bodyCohorts,2);assert.equal(unobserved.directoryMatchedBodyModelKeys,2);
  assert.equal(unobserved.productionDropsBody,true);assert.equal(power.productionDropsBody,true);
@@ -192,6 +209,90 @@ test('the exact e4a pure compiler distinguishes actual body-schema coverage and 
  const changed={...profile,powerQuerySha256:'0'.repeat(64)};calls.length=0;
  await assert.rejects(collectSuv62Reconstruction({readObject:read,compiler,deadline:savedAt+30000,now:()=>savedAt},changed),{code:'query_binding_mismatch'});
  assert.deepEqual(calls,OBJECTS.slice(0,4).map(row=>row.role),'changed compiler query never grants saved-page reads');
+});
+
+// Synthetic records only; these are not observations of any real vehicle.
+const admissionAt='2026-11-29T16:53:29.144Z';
+const admissionBaseLot={table:'stats',id:'fixture',make:'TOYOTA',model:'TEST',trim:'X',year:2020,
+ mileageKm:20000,engineCc:1500,sourceFuel:'P',sourceTransmission:'CVT',sourceDrive:'FF',sourcePower:'150',sourceBody:'',
+ finalPriceJpy:1000000,sourcePrice:1000000,currency:'JPY',status:'Sold',chassisCode:'DBA-ABC123',images:[]};
+const admissionFact=(constraints,values)=>({modelId:'fixture-model',variantId:'fixture-variant',revision:'fixture',year:2020,
+ trims:['other'],constraints,values,sources:Object.fromEntries(Object.keys(values).map(key=>[key,{kind:'manual',url:'https://example.invalid/fixture'}]))});
+function admissionFixture(lot,facts,key='toyota:test'){
+ const models={[key]:facts},rows=[{make:lot.make,model:lot.model,total:24}],observedAt=admissionAt;
+ return {now:Date.parse(admissionAt),admissionNow:Date.parse(admissionAt),admissionObservedAt:admissionAt,
+  index:{version:1,digest:digest(JSON.stringify(models)),manifestDigest:'a'.repeat(64),createdAt:admissionAt,models},
+  editorial:{revision:'fixture',entries:{}},
+  sourceSchemas:{powerList:['ID','PW'],plainList:undefined},
+  directory:{version:1,kind:'ajes-completed-model-directory-v1',policy:'japan-completed-model-directory-v1',
+   queryHash:PROFILE.directoryCacheHash,observedAt,models:rows,pages:[{page:1,received:1,observedAt,
+    modelsSha256:digest(JSON.stringify(rows)),queryHash:PROFILE.directorySqlSha256}]},
+  admissionItems:Array.from({length:24},(_,i)=>({...lot,id:'fixture'+i,images:[]}))};
+}
+const prefixValues={fuel:'petrol',engineCc:1498,powerHp:150,drive:'fwd',transmission:'cvt',bodyType:'suv'};
+const prefixInput=admissionFixture(admissionBaseLot,[admissionFact({...prefixValues,chassisCode:'ABC123'},prefixValues)]);
+
+const admissionPwValues={fuel:'petrol',engineCc:1500,powerHp:150,bodyType:'suv'};
+const admissionPwInput=admissionFixture({...admissionBaseLot,chassisCode:'',sourceDrive:''},[admissionFact(admissionPwValues,admissionPwValues)]);
+const admissionFuelValues={fuel:'petrol',powertrainKind:'combustion',engineCc:1500,powerHp:109,drive:'fwd',transmission:'automatic',bodyType:'hatchback'};
+const admissionFuelInput=admissionFixture({...admissionBaseLot,make:'NISSAN',model:'TIIDA',chassisCode:'C11',sourceFuel:'',sourceTransmission:'AT',sourcePower:'109'},
+ [admissionFact(admissionFuelValues,admissionFuelValues)],'nissan:tiida');
+
+test('exact e4a admission isolates prefix, source-power and fuel-order counterfactuals without changing saved inputs',async t=>{
+ const runtime=process.env.JAPAN_SUV62_TEST_RUNTIME??fileURLToPath(new URL('../.japan-suv62-runtime',import.meta.url));
+ if(!await fs.stat(runtime).then(value=>value.isDirectory(),()=>false))return t.skip('fixed runtime checkout is installed by the dedicated diagnostic workflow');
+ const compiler=await prepareSuv62Runtime(runtime,{now:()=>savedAt,deadline:savedAt+30000});
+ const results=[];
+ for(const fixture of [prefixInput,admissionPwInput,admissionFuelInput]){
+  fixture.now=savedAt;
+  for(const lot of fixture.admissionItems){lot.equipment='PRIVATE_EQUIPMENT';lot.images=[{url:'https://example.invalid/PRIVATE_IMAGE',role:'vehicle'}];}
+  const before=JSON.stringify(fixture),result=compiler.compile(fixture),replay=result.admissionReplay;
+  assert.equal(result.status,'compiled');assert.equal(replay.completed,true);assert.equal(replay.status,'replayed');
+  assert.equal(replay.rows,24);assert.equal(replay.stages.admitted.rows,24);
+  assert.equal(replay.sourcePhase,'k');assert.equal(replay.replayClock,admissionAt);
+  assert.equal(replay.sourceObservedAt,admissionAt);
+  assert.equal(replay.pricingNotPerformed,true);assert.equal(replay.publicSafetyNotReplayed,true);
+  assert.equal(replay.actualCurrencyRateReplayed,false);
+  assert.equal(replay.ratePurpose,'synthetic_unit_rate_for_classification_only');
+  assert.equal(replay.admissionBoundary,'before_public_safety_and_pricing');
+  assert.equal(replay.counterfactualComparisonStage,'annual');
+  assert.equal(JSON.stringify(fixture),before,'diagnostic variants must never alter original cached source records or index facts');
+  assert.equal(Object.keys(replay.counterfactuals).length,4);
+  for(const value of Object.values(replay.counterfactuals)){
+   assert.equal(value.diagnosticOnly,true);assert.equal(value.rows,24);
+   assert.deepEqual(Object.keys(value).sort(),['bodyTypes','diagnosticOnly','eligibleRows','newSuvRows','rows']);
+  }
+  safe(result);assert(Buffer.byteLength(JSON.stringify(result))<LIMIT.outputBytes);
+  results.push(replay);
+ }
+ const [prefix,pw,fuel]=results;
+ assert.equal(prefix.stages.admitted.bodyTypes.suv,0);
+ assert.equal(prefix.counterfactuals.canonicalChassis.newSuvRows,24);
+ assert.equal(prefix.annualMatchDiagnostics.failedConstraintFields.chassisCode,24);
+ assert.equal(prefix.annualMatchDiagnostics.failedConstraintFields.engineCc,24);
+ assert.equal(prefix.counterfactuals.combinedAnchors.newSuvRows,24);
+ assert.equal(prefix.counterfactuals.sourcePwIdentityAnchor.newSuvRows,0,'power cannot erase a conflicting exact chassis constraint');
+ assert.equal(pw.stages.admitted.bodyTypes.suv,0);
+ assert.equal(pw.counterfactuals.sourcePwIdentityAnchor.newSuvRows,24);
+ assert.equal(pw.counterfactuals.canonicalChassis.newSuvRows,0);
+ assert.equal(fuel.stages.annual.bodyTypes.hatchback,0);
+ assert.equal(fuel.counterfactuals.factoryFuelBeforeAnnual.bodyTypes.hatchback,24);
+ // Exercise the real two-pass collector, not only its pure replay entry point.
+ // The exact 24-lot page is the fifth of the same six granted object reads.
+ const first=compiler.compile(prefixInput),indexDigest=prefixInput.index.digest;
+ const profile={...PROFILE,indexDigest,powerQuerySha256:first.savedPageBindings[0].querySha256};
+ const inputs={...prefixInput,binding:{version:1,release:PROFILE.bindingReleaseSha,digest:indexDigest,
+  key:`knowledge/encyclopedia/calculation-indexes/${indexDigest}.json`}};
+ const calls=[];let bound;
+ const read=async role=>{calls.push(role);if(inputs[role])return inputs[role];
+  const binding=bound.find(row=>row.role===role),definition=OBJECTS.find(row=>row.role===role);
+  return {hash:binding.cacheSha256,value:{...savedValue(definition.expectedObservedAt),
+   ...(role==='powerList'?{items:prefixInput.admissionItems,received:24,sourceFields:['ID','PW']}: {})}};};
+ read.bindSavedPages=values=>{bound=checkedSuv62Bindings(values,profile);};
+ const collected=await collectSuv62Reconstruction({readObject:read,compiler,deadline:savedAt+30000,now:()=>savedAt},profile);
+ assert.deepEqual(calls,OBJECTS.map(row=>row.role));assert.equal(collected.completed,true);
+ assert.deepEqual(JSON.parse(JSON.stringify(collected.admissionReplay)),JSON.parse(JSON.stringify(prefix)));
+ safe(collected);
 });
 
 test('dedicated workflow grants only fixed read-only marker, two REG secrets and sanitized report artifact',async()=>{

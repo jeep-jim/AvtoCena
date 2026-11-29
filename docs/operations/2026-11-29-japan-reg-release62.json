@@ -136,5 +136,315 @@
     "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
     "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
   },
-  "nextStep": "Inspect exact saved source-field evidence and repair the SUV candidate selection while preserving source-only vehicle coverage, bounded traversal and every live acceptance gate."
+  "nextStep": "Purely replay the actual 24 cached source items through the pinned admission path to identify why the six body model/year candidates do not become visible SUVs; preserve all existing vehicle evidence and source coverage.",
+  "savedInputReconstruction": {
+    "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46288584743",
+    "sourceSha": "e3b054008d6b21f77f9b2223c1493afe0b2657c5",
+    "markerSha": "4ceb5ca044d97a671f8748595d482129861444b3",
+    "artifactId": 15321486248,
+    "artifactZipSha256": "baf4c0d5da4f8eb3b8be4b5ed41a5bc026571a09bff6e6ba7b63bf31982ee0b3",
+    "report": {
+      "version": 1,
+      "kind": "japan-suv62-reconstruction-v1",
+      "runtimeSha": "e4a435f81adbc80c685850be587fd684e1082372",
+      "runtimeTree": "785121def629bbde740971e047afd83495f1340e",
+      "failedRunId": "46284942532",
+      "failedRuntimeSha": "e4a435f81adbc80c685850be587fd684e1082372",
+      "expectedDirectorySqlSha256": "b8ca04002358cc6bc7b5b07e9c660bbefc8b5cf93354f386b5c281ae0c8ec174",
+      "completed": true,
+      "status": "compiled",
+      "attribution": "current_saved_inputs_with_exact_list_observation_checks",
+      "historicalInputSnapshotVerified": false,
+      "supplierRootCauseEstablished": false,
+      "schemaEvidenceScope": "two_already_requested_list_pages",
+      "inventoryCoverageVerified": false,
+      "originalRequestInputsAttested": false,
+      "observedAt": "2026-11-29T17:16:24.686Z",
+      "queryYearRange": {
+        "from": 2008,
+        "to": 2027,
+        "attribution": "fixed_2026_defaults_not_original_url_attestation"
+      },
+      "sourceVerified": true,
+      "objectGets": 6,
+      "acceptedResponseBytes": 122454810,
+      "decodedBytes": 122454810,
+      "supplierRequests": 0,
+      "hostRequests": 0,
+      "storageWrites": 0,
+      "bucketListings": 0,
+      "historyReads": 0,
+      "directorySqlSha256": "b8ca04002358cc6bc7b5b07e9c660bbefc8b5cf93354f386b5c281ae0c8ec174",
+      "directoryCacheHash": "3ca7d59547abc601810781b28d23f2e8cd205aeafdae5890737e6c8b19440bcd",
+      "directoryRows": 250,
+      "directoryPages": 1,
+      "directoryObservedAt": "2026-11-29T16:53:24.849Z",
+      "directoryAgeMs": 1386389,
+      "directoryContentSha256": "b0bd8075eda3da0da45a883d0b4a48d09524f095cd325ab54b5b526140e73cdd",
+      "relevantUnsupportedNames": 0,
+      "unsupportedNameClasses": {
+        "bang": 0,
+        "apostrophe": 0,
+        "doubleQuote": 0,
+        "semicolon": 0,
+        "percent": 0,
+        "backslash": 0,
+        "over80": 0,
+        "trim": 0,
+        "other": 0
+      },
+      "localSelectionPresent": true,
+      "powerCohorts": 4425,
+      "powerEditorialIds": 1,
+      "powerPlanComplete": true,
+      "selectionPresent": true,
+      "sourcePlanComplete": true,
+      "resolvedModels": 55,
+      "ownerModels": 1,
+      "unresolved": [],
+      "literalEncodedBytes": 6505,
+      "literalBudgetEncodedBytes": 4010,
+      "sqlSha256": "5ecccf08f4189b1455e01a305e0a4d49e52bee058b8fdb2845ceef66a54f42a8",
+      "sqlBytes": 3704,
+      "encodedBytes": 4958,
+      "savedPageBindings": [
+        {
+          "role": "powerList",
+          "querySha256": "5ecccf08f4189b1455e01a305e0a4d49e52bee058b8fdb2845ceef66a54f42a8",
+          "cacheSha256": "2801f31dc08e53bb44a5423c43d211ca9a5c666e585624acc37bf69f8f54a1a0",
+          "slot": 29
+        },
+        {
+          "role": "plainList",
+          "querySha256": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+          "cacheSha256": "5bfd43524f9b1eb82c7537f4d56c4ee0820122836cae0f738ef01a55a6da5b43",
+          "slot": 82
+        }
+      ],
+      "bodyPlans": [
+        {
+          "schema": "unobserved",
+          "observedSchemaProvided": false,
+          "bodySourceFieldObserved": false,
+          "sourceBodyLabelCount": 0,
+          "bodyCohorts": 1290,
+          "bodyModelKeys": 451,
+          "bodyEditorialIds": 1,
+          "bodyPlanComplete": false,
+          "bodyUnresolved": [
+            "body_source_schema_unobserved"
+          ],
+          "bodyPowerCohortIntersection": 445,
+          "directoryMatchedBodyModelKeys": 22,
+          "directoryMatchedBodyRows": 22,
+          "localSelectionPresent": true,
+          "resolvedSelectionPresent": true,
+          "resolvedBodyModels": 22,
+          "resolvedBodyModelYears": 93,
+          "sourcePlanComplete": false,
+          "unresolved": [
+            "body_source_schema_unobserved"
+          ],
+          "productionDropsBody": true,
+          "knownBodyCandidate": {
+            "status": "compiled",
+            "sqlSha256": "e2f93c4f5a972d9e1d21593c1fdad7167112ebac600ad16a345d7c8ec7a5ea59",
+            "sqlBytes": 3746,
+            "encodedBytes": 4986,
+            "bodyFieldPredicate": false
+          },
+          "activeCompiler": {
+            "status": "compiled",
+            "sqlSha256": "5ecccf08f4189b1455e01a305e0a4d49e52bee058b8fdb2845ceef66a54f42a8",
+            "sqlBytes": 3704,
+            "encodedBytes": 4958,
+            "bodyFieldPredicate": false
+          }
+        },
+        {
+          "schema": "plainList",
+          "observedSchemaProvided": false,
+          "bodySourceFieldObserved": false,
+          "sourceBodyLabelCount": 0,
+          "bodyCohorts": 1290,
+          "bodyModelKeys": 451,
+          "bodyEditorialIds": 1,
+          "bodyPlanComplete": false,
+          "bodyUnresolved": [
+            "body_source_schema_unobserved"
+          ],
+          "bodyPowerCohortIntersection": 445,
+          "directoryMatchedBodyModelKeys": 22,
+          "directoryMatchedBodyRows": 22,
+          "localSelectionPresent": true,
+          "resolvedSelectionPresent": true,
+          "resolvedBodyModels": 22,
+          "resolvedBodyModelYears": 93,
+          "sourcePlanComplete": false,
+          "unresolved": [
+            "body_source_schema_unobserved"
+          ],
+          "productionDropsBody": true,
+          "knownBodyCandidate": {
+            "status": "compiled",
+            "sqlSha256": "e2f93c4f5a972d9e1d21593c1fdad7167112ebac600ad16a345d7c8ec7a5ea59",
+            "sqlBytes": 3746,
+            "encodedBytes": 4986,
+            "bodyFieldPredicate": false
+          },
+          "activeCompiler": {
+            "status": "compiled",
+            "sqlSha256": "5ecccf08f4189b1455e01a305e0a4d49e52bee058b8fdb2845ceef66a54f42a8",
+            "sqlBytes": 3704,
+            "encodedBytes": 4958,
+            "bodyFieldPredicate": false
+          }
+        },
+        {
+          "schema": "powerList",
+          "observedSchemaProvided": true,
+          "bodySourceFieldObserved": false,
+          "sourceBodyLabelCount": 0,
+          "bodyCohorts": 1290,
+          "bodyModelKeys": 451,
+          "bodyEditorialIds": 1,
+          "bodyPlanComplete": false,
+          "bodyUnresolved": [
+            "body_source_schema_unobserved"
+          ],
+          "bodyPowerCohortIntersection": 445,
+          "directoryMatchedBodyModelKeys": 22,
+          "directoryMatchedBodyRows": 22,
+          "localSelectionPresent": true,
+          "resolvedSelectionPresent": true,
+          "resolvedBodyModels": 22,
+          "resolvedBodyModelYears": 93,
+          "sourcePlanComplete": false,
+          "unresolved": [
+            "body_source_schema_unobserved"
+          ],
+          "productionDropsBody": true,
+          "knownBodyCandidate": {
+            "status": "compiled",
+            "sqlSha256": "e2f93c4f5a972d9e1d21593c1fdad7167112ebac600ad16a345d7c8ec7a5ea59",
+            "sqlBytes": 3746,
+            "encodedBytes": 4986,
+            "bodyFieldPredicate": false
+          },
+          "activeCompiler": {
+            "status": "compiled",
+            "sqlSha256": "5ecccf08f4189b1455e01a305e0a4d49e52bee058b8fdb2845ceef66a54f42a8",
+            "sqlBytes": 3704,
+            "encodedBytes": 4958,
+            "bodyFieldPredicate": false
+          }
+        }
+      ],
+      "savedPageCandidateCounts": [
+        {
+          "role": "powerList",
+          "sampledItems": 24,
+          "sourceBodyNonEmpty": 0,
+          "bodyEvidenceCohortMatches": 6,
+          "bodyAndPowerEvidenceCohortMatches": 6
+        }
+      ],
+      "savedPages": [
+        {
+          "role": "powerList",
+          "querySha256": "5ecccf08f4189b1455e01a305e0a4d49e52bee058b8fdb2845ceef66a54f42a8",
+          "cacheSha256": "2801f31dc08e53bb44a5423c43d211ca9a5c666e585624acc37bf69f8f54a1a0",
+          "slot": 29,
+          "expectedObservedAt": "2026-11-29T16:53:29.144Z",
+          "found": true,
+          "originalObservationMatched": true,
+          "schemaUsable": true,
+          "status": "exact_observation",
+          "position": 0,
+          "observedAt": "2026-11-29T16:53:29.144Z",
+          "ageMs": 1381906,
+          "sourceFieldCount": 31,
+          "sourceFields": [
+            "AUCTION",
+            "AUCTION_DATE",
+            "AUCTION_TYPE",
+            "COLOR",
+            "ENG_V",
+            "EQUIP",
+            "FINISH",
+            "GRADE",
+            "ID",
+            "IMAGES",
+            "KPP",
+            "KPP_TYPE",
+            "KUZOV",
+            "LOT",
+            "MARKA_NAME",
+            "MILEAGE",
+            "MODEL_NAME",
+            "PRIV",
+            "PW",
+            "RATE",
+            "START",
+            "STATUS",
+            "TIME",
+            "TOWN",
+            "YEAR"
+          ],
+          "unknownSourceFieldCount": 6,
+          "bodyTypePresent": false,
+          "received": 24,
+          "rejected": 0,
+          "itemCount": 24
+        },
+        {
+          "role": "plainList",
+          "querySha256": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+          "cacheSha256": "5bfd43524f9b1eb82c7537f4d56c4ee0820122836cae0f738ef01a55a6da5b43",
+          "slot": 82,
+          "expectedObservedAt": "2026-11-29T16:30:44.891Z",
+          "found": true,
+          "originalObservationMatched": false,
+          "schemaUsable": false,
+          "status": "observation_changed",
+          "position": 1,
+          "observedAt": "2026-11-29T17:04:40.884Z",
+          "ageMs": 710354,
+          "sourceFieldCount": 31,
+          "sourceFields": [
+            "AUCTION",
+            "AUCTION_DATE",
+            "AUCTION_TYPE",
+            "COLOR",
+            "ENG_V",
+            "EQUIP",
+            "FINISH",
+            "GRADE",
+            "ID",
+            "IMAGES",
+            "KPP",
+            "KPP_TYPE",
+            "KUZOV",
+            "LOT",
+            "MARKA_NAME",
+            "MILEAGE",
+            "MODEL_NAME",
+            "PRIV",
+            "PW",
+            "RATE",
+            "START",
+            "STATUS",
+            "TIME",
+            "TOWN",
+            "YEAR"
+          ],
+          "unknownSourceFieldCount": 6,
+          "bodyTypePresent": false,
+          "received": 24,
+          "rejected": 0,
+          "itemCount": 24
+        }
+      ]
+    }
+  }
 }
