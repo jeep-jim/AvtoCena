@@ -243,7 +243,7 @@ const TRANSIENT_READ_CAUSES = new Set(['TIME_LIMIT', 'ECONNRESET', 'ETIMEDOUT', 
 const READ_ATTEMPTS = 2, REQUEST_TIMEOUT_MS = 30_000, READ_BUDGET_MS = 45_000, READ_RETRY_DELAY_MS = 250;
 const STATE_READ_ATTEMPTS = 3, STATE_READ_TIMEOUT_MS = 15_000;
 const readAttempts = (target, part) => (Object.hasOwn(CHINA_STATE_KEYS, target) && part === 'document')
-  || (target === 'lease' && part === 'acl') ? STATE_READ_ATTEMPTS : READ_ATTEMPTS;
+  || (part === 'acl' && (target === 'lease' || target === null || target === 'bucket')) ? STATE_READ_ATTEMPTS : READ_ATTEMPTS;
 
 /** Only typed, bounded transport facts may accompany a public release report.
  * URLs, credentials, response bodies and exception text never enter evidence. */
@@ -282,7 +282,7 @@ function transportCause(error, signal) {
 /** REG capability with exactly three private keys. There are no lists, deletes,
  * unconditional or retried PUTs, generic prefixes or neighbour-state access.
  * Transient GET transport failures have bounded, freshly signed retries.
- * State documents and lease ACL split each existing 45-second GET budget across
+ * State documents, lease ACL and bucket ACL split each existing 45-second GET budget across
  * up to three attempts, so two stalled connections leave one recovery chance.
  * Other ACL/GET budgets, fresh ownership/expiry checks and every PUT stay intact.
  * A lost PUT reply remains the state machine's exact-readback responsibility. */

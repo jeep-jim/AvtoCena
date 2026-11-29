@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "kind": "japan-bucket-acl-read-budget-evidence-v1",
+  "status": "full-local-controller-verified-exact-remote-ci-pending",
+  "taskClosed": false,
+  "controllerBase": "26f8325774bd6b9776caa0200927dd8dfbdc77f2",
+  "unchangedRuntime": {
+    "sha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "tree": "1174d73692d067a5ab2e552e2cc509120730e4b1",
+    "runtimeFiles": 53,
+    "pricingFiles": 154,
+    "runtimeDiffSha256": "9be13dfebcd36c45362bac33c11d54b85122063815b4802f9b0c080ae57d111f",
+    "pricingToServingDiffSha256": "b3d85f6775a4aafc721a75012dff2a506d1a06aadaa299fc53765c6ef7358f3f"
+  },
+  "observedFailure": {
+    "runId": 46223988148,
+    "report": "docs/operations/2026-11-29-japan-release57-bucket-acl-timeout.json",
+    "code": "china_state_storage_transport",
+    "method": "GET",
+    "target": "bucket",
+    "part": "acl",
+    "phase": "headers",
+    "attempts": 2,
+    "finalCause": "TIME_LIMIT",
+    "firstAttemptCauseKnown": false,
+    "activationReached": false,
+    "liveRuntimeTested": false
+  },
+  "freezeFile": {
+    "file": "japan-bucket-acl-freeze.json",
+    "bytes": 4180,
+    "sha256": "f82ce45e3c8b65e2acd40969fbeee35164eb56757428cde493082873cdf79ba9"
+  },
+  "frozenEvidence": {
+    "version": 1,
+    "kind": "japan-bucket-acl-retry-freeze-v1",
+    "controllerBase": "26f8325774bd6b9776caa0200927dd8dfbdc77f2",
+    "files": [
+      {
+        "path": "scripts/catalog-next/china-state.mjs",
+        "sizeBytes": 44196,
+        "sha256": "ed9d46863bbe368e5b5b1e4619fe69b5ae65dcb038d2474e0f936e9aa0f7c4eb",
+        "gitBlob": "1d3fbecf25d4089b311a09113802ed10db610dc1",
+        "beforeSha256": "f7984f5bb3ca3a604002b64bbd7d729b7bfdf9a1b00eb9be720eaace9efeba01",
+        "beforeSizeBytes": 44140
+      },
+      {
+        "path": "tests/catalog-next-china-state.test.mjs",
+        "sizeBytes": 70915,
+        "sha256": "a8cd5b43a22a4aa73a78c4a2c12bd2cd5809b7d3c265ab5e932934c14456698c",
+        "gitBlob": "e673ed5cfc4f486c42973820e17289640e33191b",
+        "beforeSha256": "56c9e9808f1cf25dc8ff2f8afe4726bc2ef1d46d4c3ffcd306a2a43390be33ea",
+        "beforeSizeBytes": 60832
+      }
+    ],
+    "productionChange": {
+      "onlyRetrySelectorAndCommentChanged": true,
+      "newRequestTarget": null,
+      "newDiagnosticTarget": "bucket",
+      "part": "acl",
+      "maximumAttempts": 3,
+      "attemptTimeoutMs": 15000,
+      "totalAclGetBudgetMs": 45000,
+      "retryDelayMs": 250,
+      "fullyTimedOutAttemptLimitsMs": [
+        15000,
+        15000,
+        14500
+      ],
+      "defaultRetryFalseUnchanged": true,
+      "otherAclsAndBucketPolicyUnchanged": true,
+      "allWritesUnchanged": true,
+      "requestAllowlistUnchanged": true,
+      "freshSigningUnchanged": true
+    },
+    "logs": [
+      {
+        "sizeBytes": 1183,
+        "sha256": "c66319440f55560d26ddf8eb3eb49d4b236b7a75077fb449bb9c647d5cfef8db",
+        "observedExitCode": 1,
+        "counts": {
+          "tests": 1,
+          "pass": 0,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "file": "japan-bucket-acl-red.log"
+      },
+      {
+        "sizeBytes": 219,
+        "sha256": "3db85e4f69b4908576ef49aa1e8bd43d2b55a1342cf1fc11a8db001fe48fce3a",
+        "observedExitCode": 0,
+        "counts": {
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "file": "japan-bucket-acl-green.log"
+      },
+      {
+        "sizeBytes": 6846,
+        "sha256": "b55e735c73488c0671512707b4342c19e5ca32259845d4604dea8cfbef67cf3e",
+        "observedExitCode": 0,
+        "counts": {
+          "tests": 74,
+          "pass": 74,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "file": "japan-bucket-acl-targeted.log"
+      }
+    ],
+    "coverage": [
+      "two header timeouts then third private ACL and separate non-granting policy",
+      "fresh dates and signatures for the same GET URL",
+      "public ACL / 403 / unknown error / oversize rejection",
+      "non-granting policy required before and after recovery",
+      "owner and policy drift rejection after prior privacy observation",
+      "partial body discarded independently on each retry",
+      "three timeouts consume exactly the same 45-second ACL GET budget",
+      "a first attempt consuming the total deadline prevents further retries",
+      "default omitted or false remains one 30-second attempt",
+      "accepted and intent ACL plus bucket policy retain two attempts and the same budget",
+      "PUT is never retried; existing CAS, lease and schema tests pass",
+      "diagnostic bucket ACL attempt 3 accepted and attempt 4 rejected; strict field/privacy checks preserved"
+    ],
+    "limits": [
+      "The release57 report records two attempts and the final TIME_LIMIT. It does not retain the cause of the first attempt; controlled offline tests do not establish that cause.",
+      "A third attempt is a bounded recovery opportunity, not a guarantee of successful storage access or a successful release.",
+      "The 45-second limit applies to the ACL GET request, not to the entire assertPrivateBucket call, which also checks bucket policy."
+    ],
+    "verification": {
+      "meaningfulRedOnUnchanged26fProduction": true,
+      "focusedGreen": true,
+      "completeChinaStateSuitePassed": true,
+      "gitDiffCheckPassed": true,
+      "networkRequestsMade": false,
+      "probesStarted": false,
+      "commitsCreated": false,
+      "fullControllerSuiteOwnedByRoot": true
+    },
+    "ownershipReleased": true
+  },
+  "independentReview": {
+    "passed": true,
+    "productionChangeOnlySelectorAndComment": true,
+    "bothNullRequestAndBucketEvidenceFormsCovered": true,
+    "unchangedScope": true,
+    "additionalSourcePinsRequired": false,
+    "historicalRelease54BlobPreserved": true
+  },
+  "fullController": {
+    "status": "passed",
+    "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs",
+    "baselineCommand": "node scripts/verify-frozen-speed-baselines.mjs",
+    "exitCode": 0,
+    "baselineExitCode": 0,
+    "artifact": {
+      "file": "japan-bucket-acl-full-controller-v2.log",
+      "bytes": 212314,
+      "sha256": "5488a562ce7e84791151fb8ef115bb93613b354e6a7ed5d8d1ffc1feb9802b65",
+      "exitCode": 0,
+      "counts": {
+        "tests": 2132,
+        "suites": 0,
+        "pass": 2132,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    },
+    "initialIncompleteLocalCheckout": {
+      "artifact": {
+        "file": "japan-bucket-acl-full-controller.log",
+        "bytes": 215183,
+        "sha256": "86636c4ed98a31d2621546fcfbb1bc05c41a9e9bcffccf5f634782a2ea40b501",
+        "exitCode": 1,
+        "counts": {
+          "tests": 2115,
+          "suites": 0,
+          "pass": 2113,
+          "fail": 2,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "failures": [
+        "catalog-next-prepare-generation.test.mjs",
+        "catalog-next-refresh-china-source.test.mjs"
+      ],
+      "observedCause": "Both imports failed because public-quote-quarantine-20260916.json was absent from the local sparse checkout.",
+      "resolution": "Restored the two known required JSON fixtures byte-for-byte from the same HEAD; no source/test behavior was changed for these failures.",
+      "restoredExactHeadFixtures": [
+        "data/catalog/research/public-quote-quarantine-20260916.json",
+        "data/catalog/korea-official-power/snapshot.json"
+      ]
+    }
+  },
+  "references": {
+    "release57": "https://github.com/jeep-jim/AvtoCena/actions/runs/46223988148",
+    "runtimeCi105": "https://github.com/jeep-jim/AvtoCena/actions/runs/46223404285"
+  },
+  "remaining": [
+    "Exact remote CI for the controller fix",
+    "One ordinary release with all unchanged live Japan acceptance conditions",
+    "Ordinary browser verification after accepted publication"
+  ]
+}

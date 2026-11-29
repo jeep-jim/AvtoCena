@@ -458,7 +458,7 @@ test('a transient state GET is retried once with a fresh signature and no weaken
   assert.equal(fake.calls.filter(item => item.options.method === 'PUT').length, 1);
 });
 
-test('GET retries stop at two attempts or the total deadline and retain only bounded failure facts', async () => {
+test('bucket ACL GET retries stop at three attempts or the total deadline and retain only bounded failure facts', async () => {
   for (const consumeBudget of [false, true]) {
     let time = Date.parse(now), attempts = 0, pauses = 0;
     const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: () => time,
@@ -468,10 +468,10 @@ test('GET retries stop at two attempts or the total deadline and retain only bou
     await assert.rejects(transport.assertPrivateBucket(), error => {
       assert.equal(error.message, 'china_state_storage_transport');
       assert.deepEqual(error.stateStorageFailure, {version: 1, kind: 'china-state-storage-failure-v1',
-        method: 'GET', target: 'bucket', part: 'acl', phase: 'headers', attempts: consumeBudget ? 1 : 2, cause: 'ETIMEDOUT'});
+        method: 'GET', target: 'bucket', part: 'acl', phase: 'headers', attempts: consumeBudget ? 1 : 3, cause: 'ETIMEDOUT'});
       assert.equal(JSON.stringify(error).includes('test-secret'), false); return true;
     });
-    assert.equal(attempts, consumeBudget ? 1 : 2); assert.equal(pauses, consumeBudget ? 0 : 1);
+    assert.equal(attempts, consumeBudget ? 1 : 3); assert.equal(pauses, consumeBudget ? 0 : 2);
   }
 });
 
@@ -567,6 +567,153 @@ function controlledReadTimeouts(t) {
       time += limit; throw new DOMException('private storage endpoint test-secret', 'TimeoutError');
     }};
 }
+
+test('bucket ACL can recover from two header timeouts within the unchanged 45-second budget', async t => {
+  const clock = controlledReadTimeouts(t), fake = transportFixture(), attempts = [], pauses = [];
+  const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
+    pause: async ms => { pauses.push(ms); clock.advance(ms); }, fetcher: async (url, options) => {
+      const parsed = new URL(url);
+      if (options.method === 'GET' && parsed.pathname === '/avtocena-staging-8120751' && parsed.searchParams.has('acl')) {
+        attempts.push({url, options, limit: clock.limit(options.signal)});
+        if (attempts.length < 3) clock.expire(options.signal);
+      }
+      return fake.fetcher(url, options);
+    }});
+  const started = clock.now();
+  assert.deepEqual(await transport.assertPrivateBucket(), {verified: true});
+  assert.equal(attempts.length, 3); assert.deepEqual(pauses, [250, 250]);
+  assert.deepEqual(attempts.map(attempt => attempt.limit), [15_000, 15_000, 14_500]);
+  assert.equal(clock.now() - started, 30_500);
+  assert.equal(new Set(attempts.map(attempt => attempt.options.headers['x-amz-date'])).size, 3);
+  assert.equal(new Set(attempts.map(attempt => attempt.options.headers.authorization)).size, 3);
+  assert.equal(new Set(attempts.map(attempt => attempt.url)).size, 1);
+  assert.ok(attempts.every(attempt => attempt.options.redirect === 'error' && attempt.options.body === undefined));
+  assert.deepEqual(fake.calls.map(call => ({method: call.options.method, acl: new URL(call.url).searchParams.has('acl'),
+    policy: new URL(call.url).searchParams.has('policy')})), [
+    {method: 'GET', acl: true, policy: false}, {method: 'GET', acl: false, policy: true}]);
+  assert.equal(fake.data.size, 0);
+});
+
+test('bucket ACL recovery is opt-in and an unopted timeout still makes one 30-second attempt', async t => {
+  for (const settings of [{}, {retryTransientReads: false}]) await t.test(JSON.stringify(settings), async t => {
+    const clock = controlledReadTimeouts(t), attempts = [];
+    const transport = createChinaStateStorage({environment, ...settings, clock: clock.now,
+      pause: async () => assert.fail('retry not enabled'), fetcher: async (url, options) => {
+        assert.equal(options.method, 'GET'); assert.equal(new URL(url).searchParams.has('acl'), true);
+        attempts.push(clock.limit(options.signal)); clock.expire(options.signal);
+      }});
+    const started = clock.now();
+    await assert.rejects(transport.assertPrivateBucket(), error => {
+      assert.deepEqual(error.stateStorageFailure, {version: 1, kind: 'china-state-storage-failure-v1',
+        method: 'GET', target: 'bucket', part: 'acl', phase: 'headers', attempts: 1, cause: 'TIME_LIMIT'});
+      return true;
+    });
+    assert.deepEqual(attempts, [30_000]); assert.equal(clock.now() - started, 30_000);
+  });
+});
+
+test('a third bucket ACL response still rejects public grants, HTTP rejection, unknown failures and oversize bodies', async t => {
+  for (const behavior of ['public-grant', 'forbidden', 'unknown', 'oversize']) await t.test(behavior, async t => {
+    const clock = controlledReadTimeouts(t), attempts = [], pauses = [];
+    const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
+      pause: async ms => { pauses.push(ms); clock.advance(ms); }, fetcher: async (url, options) => {
+        assert.equal(options.method, 'GET'); assert.equal(new URL(url).searchParams.has('acl'), true);
+        attempts.push(clock.limit(options.signal));
+        if (attempts.length < 3) clock.expire(options.signal);
+        if (behavior === 'unknown') throw Error('private endpoint test-secret');
+        if (behavior === 'forbidden') return new Response('private test-secret', {status: 403});
+        if (behavior === 'oversize') return new Response('x'.repeat(256 * 1024 + 1));
+        return new Response(ACL.replace('</AccessControlList>',
+          '<Grant><Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Group">' +
+          '<URI>http://acs.amazonaws.com/groups/global/AllUsers</URI></Grantee><Permission>READ</Permission></Grant></AccessControlList>'));
+      }});
+    await assert.rejects(transport.assertPrivateBucket(), error => {
+      const expected = {'public-grant': 'china_private_owner_only_acl_required', forbidden: 'china_state_bucket_acl',
+        unknown: 'china_state_storage_transport', oversize: 'china_state_storage_response_incomplete'};
+      assert.equal(error.message, expected[behavior]);
+      if (behavior === 'unknown' || behavior === 'oversize')
+        assert.deepEqual(error.stateStorageFailure, {version: 1, kind: 'china-state-storage-failure-v1',
+          method: 'GET', target: 'bucket', part: 'acl', phase: behavior === 'unknown' ? 'headers' : 'body', attempts: 3, cause: 'UNKNOWN'});
+      assert.equal(JSON.stringify(error).includes('test-secret'), false); return true;
+    });
+    await assert.rejects(transport.read('lease'), /privacy_not_checked/);
+    assert.deepEqual(attempts, [15_000, 15_000, 14_500]); assert.deepEqual(pauses, [250, 250]);
+    assert.equal(clock.now() - Date.parse(now), 30_500);
+  });
+});
+
+test('bucket ACL recovery still requires a non-granting policy and stable owner and policy observations', async t => {
+  const cases = [['policy-forbidden', false], ['policy-grant', false], ['policy-forbidden', true],
+    ['policy-grant', true], ['owner-drift', true], ['policy-drift', true]];
+  for (const [behavior, recover] of cases) await t.test(behavior + '/' + recover, async t => {
+    const clock = controlledReadTimeouts(t), fake = transportFixture(), calls = [];
+    let armed = false, aclReads = 0, policyReads = 0;
+    const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
+      pause: async ms => clock.advance(ms), fetcher: async (url, options) => {
+        calls.push({url, options}); const parsed = new URL(url);
+        if (armed && parsed.searchParams.has('acl')) {
+          aclReads++; if (recover && aclReads < 3) clock.expire(options.signal);
+          if (behavior === 'owner-drift') return new Response(ACL.replace(/owner/g, 'stranger'));
+        }
+        if (armed && parsed.searchParams.has('policy')) {
+          policyReads++;
+          if (behavior === 'policy-forbidden') return new Response('private test-secret', {status: 403});
+          if (behavior === 'policy-grant' || behavior === 'policy-drift')
+            return new Response(JSON.stringify({Version: '2012-10-17', Statement: [{Effect: behavior === 'policy-grant' ? 'Allow' : 'Deny'}]}));
+        }
+        return fake.fetcher(url, options);
+      }});
+    if (behavior.endsWith('-drift')) await transport.assertPrivateBucket();
+    armed = true;
+    await assert.rejects(transport.assertPrivateBucket(), error => {
+      const expected = {'policy-forbidden': 'china_private_bucket_policy_unverified',
+        'policy-grant': 'china_private_bucket_policy_grant_not_supported',
+        'owner-drift': 'china_state_privacy_changed', 'policy-drift': 'china_state_privacy_changed'};
+      assert.equal(error.message, expected[behavior]);
+      assert.equal(JSON.stringify(error).includes('test-secret'), false); return true;
+    });
+    assert.equal(aclReads, recover ? 3 : 1); assert.equal(policyReads, 1);
+    assert.ok(calls.every(call => call.options.method === 'GET' && call.options.body === undefined));
+    assert.equal(fake.data.size, 0);
+  });
+});
+
+test('three bucket ACL header timeouts exhaust exactly 45 seconds with bounded private-safe evidence', async t => {
+  const clock = controlledReadTimeouts(t), attempts = [], pauses = [];
+  const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
+    pause: async ms => { pauses.push(ms); clock.advance(ms); }, fetcher: async (url, options) => {
+      assert.equal(options.method, 'GET'); assert.equal(new URL(url).searchParams.has('acl'), true);
+      attempts.push(clock.limit(options.signal)); clock.expire(options.signal);
+    }});
+  const started = clock.now();
+  await assert.rejects(transport.assertPrivateBucket(), error => {
+    assert.equal(error.message, 'china_state_storage_transport');
+    assert.deepEqual(error.stateStorageFailure, {version: 1, kind: 'china-state-storage-failure-v1',
+      method: 'GET', target: 'bucket', part: 'acl', phase: 'headers', attempts: 3, cause: 'TIME_LIMIT'});
+    assert.equal(Object.isFrozen(error.stateStorageFailure), true);
+    assert.equal(JSON.stringify(error).includes('test-secret'), false); return true;
+  });
+  assert.deepEqual(attempts, [15_000, 15_000, 14_500]); assert.deepEqual(pauses, [250, 250]);
+  assert.equal(clock.now() - started, 45_000);
+});
+
+test('bucket ACL recovery discards both truncated bodies before validating the final ACL and policy', async t => {
+  const clock = controlledReadTimeouts(t), fake = transportFixture(), attempts = [];
+  const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
+    pause: async ms => clock.advance(ms), fetcher: async (url, options) => {
+      if (new URL(url).searchParams.has('acl')) {
+        attempts.push(clock.limit(options.signal));
+        if (attempts.length < 3) return {status: 200, headers: new Headers(), body: (async function* () {
+          yield Buffer.from('partial private test-secret'); clock.expire(options.signal);
+        })()};
+      }
+      return fake.fetcher(url, options);
+    }});
+  assert.deepEqual(await transport.assertPrivateBucket(), {verified: true});
+  assert.deepEqual(attempts, [15_000, 15_000, 14_500]); assert.equal(clock.now() - Date.parse(now), 30_500);
+  assert.deepEqual(fake.calls.map(call => new URL(call.url).searchParams.has('acl') ? 'acl' : 'policy'), ['acl', 'policy']);
+  assert.ok(fake.calls.every(call => call.options.method === 'GET')); assert.equal(fake.data.size, 0);
+});
 
 test('lease document can recover from two header timeouts within the unchanged 45-second budget', async t => {
   const clock = controlledReadTimeouts(t), fake = transportFixture(), attempts = [], pauses = [];
@@ -792,9 +939,9 @@ test('lease recovery cannot start another attempt after the total deadline is co
   });
 });
 
-test('the extra state recovery attempt does not extend other ACL or bucket policy GETs', async t => {
+test('the extra state and bucket ACL recovery attempt does not extend other ACL or bucket policy GETs', async t => {
   const clock = controlledReadTimeouts(t);
-  for (const target of ['accepted-acl', 'intent-acl', 'bucket-acl', 'bucket-policy']) {
+  for (const target of ['accepted-acl', 'intent-acl', 'bucket-policy']) {
     const fake = transportFixture(), attempts = []; let armed = false;
     const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
       pause: async ms => clock.advance(ms), fetcher: async (url, options) => {
@@ -859,9 +1006,11 @@ test('failure evidence rejects extra fields, unknown operations, PUT retries and
   for (const target of ['lease', 'accepted', 'intent'])
     assert.deepEqual(checkedChinaStateStorageFailure({...base, target, attempts: 3}), {...base, target, attempts: 3});
   assert.deepEqual(checkedChinaStateStorageFailure({...base, part: 'acl', attempts: 3}), {...base, part: 'acl', attempts: 3});
+  assert.deepEqual(checkedChinaStateStorageFailure({...base, target: 'bucket', part: 'acl', attempts: 3}),
+    {...base, target: 'bucket', part: 'acl', attempts: 3});
   for (const change of [{url: 'private://secret'}, {method: 'DELETE'}, {target: 'catalog/raw/private'}, {cause: 'secret'},
     {attempts: 4}, {attempts: 4, part: 'acl'}, {attempts: 3, target: 'accepted', part: 'acl'},
-    {attempts: 3, target: 'intent', part: 'acl'}, {attempts: 3, target: 'bucket', part: 'acl'},
+    {attempts: 3, target: 'intent', part: 'acl'}, {attempts: 4, target: 'bucket', part: 'acl'},
     {attempts: 3, target: 'bucket', part: 'policy'}, {method: 'PUT'}, {part: 'policy'}])
     assert.throws(() => checkedChinaStateStorageFailure({...base, ...change}), /storage_failure_evidence/);
 });
