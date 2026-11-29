@@ -132,11 +132,53 @@
           }
         ],
         "archivePresent": false
+      },
+      {
+        "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46276864884",
+        "samples": [
+          {
+            "observedAt": "2026-11-29T15:10:41.817612Z",
+            "incomingBytes": 73400320
+          },
+          {
+            "observedAt": "2026-11-29T15:10:56.818725Z",
+            "incomingBytes": 74448896
+          }
+        ],
+        "archivePresent": false
+      },
+      {
+        "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46277814760",
+        "samples": [
+          {
+            "observedAt": "2026-11-29T15:20:25.622637Z",
+            "incomingBytes": 110100480
+          },
+          {
+            "observedAt": "2026-11-29T15:20:40.623542Z",
+            "incomingBytes": 111149056
+          }
+        ],
+        "archivePresent": false
+      },
+      {
+        "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46278685319",
+        "samples": [
+          {
+            "observedAt": "2026-11-29T15:29:47.415042Z",
+            "incomingBytes": 144703488
+          },
+          {
+            "observedAt": "2026-11-29T15:30:02.415869Z",
+            "incomingBytes": 145752064
+          }
+        ],
+        "archivePresent": false
       }
     ],
     "progressInterpretation": "Two separate pairs of read-only host snapshots confirm increasing incoming-file size. These are transfer observations, not acceptance or a completion-time guarantee.",
     "lastIndependentPublicHealth": {
-      "observedAt": "2026-11-29T15:04:56Z",
+      "observedAt": "2026-11-29T15:25:41Z",
       "httpStatus": 200,
       "releaseSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e"
     }
