@@ -356,7 +356,7 @@ import importlib.util,json,sys
 spec=importlib.util.spec_from_file_location('release_host','scripts/catalog-next/release-host.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 profiles=m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES
-assert len(profiles)==8 and [len(profile) for profile in profiles]==[24,28,41,44,48,49,52,55]
+assert len(profiles)==9 and [len(profile) for profile in profiles]==[24,28,41,44,48,49,52,55,53]
 for profile in profiles:
  assert m.checked_japan_stability_image_files(sorted(profile),True,m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==profile
  for rejected in [sorted(profile)[1:],sorted(profile)+['packages/engine/index.ts'],sorted(profile)+[sorted(profile)[0]]]:
@@ -379,6 +379,7 @@ print(json.dumps({'files':[sorted(profile) for profile in profiles],'results':[m
     [...scope.JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS].sort(),
     [...scope.JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS].sort(),
     [...scope.JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS].sort(),
-    [...scope.JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS].sort()]);
+    [...scope.JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS].sort(),
+    [...scope.JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS].sort()]);
   assert.deepEqual(parsed.results, reports.map(scope.japanSourcePriceOrderAcceptancePassed));
 });

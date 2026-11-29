@@ -20,7 +20,7 @@ const describe=()=>JSON.parse(python([probe,'--describe']));
 test('host definition binds the exact current module, retention policy and prior50 identity',()=>{
  const d=describe();
  assert.equal(d.hostSourceSha256,sha(readFileSync(host)));assert.equal(d.policySourceSha256,sha(readFileSync(policy)));
- assert.equal(d.hostSourceSha256,'3eddc2349e07de3b37c7970358343a7883c2f8684c6ead6e1253583f1042c3fd');
+ assert.equal(d.hostSourceSha256,'59bbde603b7826de1e12ec0b0cf2ea37fa2b1c1341d5e221089855dc165c7761');
  assert.equal(d.targetRuntimeSha,'ba3517da5d0597548d130fb8c399dc735b5c2aae');
  assert.equal(d.targetImageId,'sha256:891f08f13caf387e1adfac429fc13238f5aab5cdf39659c7dcd189f68053dff6');
  assert.equal(d.nonce,'053be953501ada18bf92a2aacc26b192');

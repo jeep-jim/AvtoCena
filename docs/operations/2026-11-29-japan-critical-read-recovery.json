@@ -1,0 +1,534 @@
+{
+  "version": 1,
+  "kind": "japan-critical-read-recovery-reviewed-evidence-v1",
+  "recordedAt": "2026-11-29T03:04:05Z",
+  "displayTimeZone": "Asia/Krasnoyarsk",
+  "runtime": {
+    "sha": "69c8c5769575c29099de7e38dbee3339fc829290",
+    "tree": "5779e673d245c715d7b3418fdaa3952f08b778c5",
+    "parent": "1cdeba76f4a603564650017331491778d27d7c0c",
+    "branch": "fix/japan-critical-read-recovery-69c8c57",
+    "localReviewedCommit": "5da79309ac1f40b564d0c587bcab0322e56f52f9",
+    "remoteTreeEqualsLocalTree": true,
+    "changedFiles": [
+      {
+        "path": "apps/web/lib/catalog/ajes-client.ts",
+        "sha256": "b4b54caef0a970efd9a2ef19bcb6dd61939e0eb2256392417851fd06f09d6b6f",
+        "gitBlob": "d4e691dd89b20b178896a4ce1f86a417fca65ef0"
+      },
+      {
+        "path": "tests/ajes-critical-read-recovery.test.ts",
+        "sha256": "b90fc829b87f31aa14a23314f7c890331a3e5d33360c940bac582ec20fcffdd5",
+        "gitBlob": "885012e67b116ca54f0718d67bd8c1e7c80f67c3"
+      }
+    ]
+  },
+  "incident": {
+    "report": "2026-11-29-japan-release55-storage-read-timeout.json",
+    "sameResponseStage": "source_read",
+    "sameResponseCategory": "object_storage_read_timeout",
+    "specificCallbackEstablished": false,
+    "specificObjectEstablished": false,
+    "runtimeReadBudgetEstablished": false,
+    "livePowerReached": false
+  },
+  "change": {
+    "scope": "AJ client critical pure read callbacks only: password and all 24 existing assertEnabled checks",
+    "retryable": "completed GET/HEAD object_storage_unreachable response_timeout or read_deadline, optional bounded path and bytes=0 suffix",
+    "maxCallbackOperationsPerInvocation": 2,
+    "sequential": true,
+    "finalFailureIdentityPreserved": true,
+    "noCommonDeadline": true,
+    "budget": "Each callback operation keeps its existing underlying transport limits. No universal transport-attempt count or fixed seconds is claimed; positive interactive budget selects the existing 2 attempts per operation, otherwise the existing configured attempt policy applies. There can be multiple authority invocations in one public API request.",
+    "notWrapped": [
+      "client.read",
+      "reserve/quota reads or writes",
+      "supplier fetch",
+      "cache writes",
+      "optional cache reads"
+    ],
+    "authorityCheckSitesBefore": 24,
+    "authorityCheckSitesAfter": 24
+  },
+  "unchangedSharedFiles": [
+    {
+      "path": "apps/web/lib/data.ts",
+      "sha256": "c7041edd1e814299828de94e1cacc62755f2962c2e7ac8497a13b98038df7308",
+      "byteExactParent": true
+    },
+    {
+      "path": "apps/web/lib/catalog/collection-controls.ts",
+      "sha256": "c8a7cbedd86f44d5b25eb764a2c858b53e720f85f3f15af92ab7b546ef331a4d",
+      "byteExactParent": true
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-settings.ts",
+      "sha256": "285844aedfdf496962690b8adef034efcc6debd00605d0baf20fea7ba4a52cdc",
+      "byteExactParent": true
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-quota.ts",
+      "sha256": "96eb35b1afe44885150f94f3e9823ec664a5cc8792253426aec79db16fca7734",
+      "byteExactParent": true
+    },
+    {
+      "path": "apps/web/lib/catalog/detail-read-cache.ts",
+      "sha256": "c08c373d89d56596bf5e20e2901a58f5d6333e10041c386781afd4bf2278078f",
+      "byteExactParent": true
+    }
+  ],
+  "commands": {
+    "focused": [
+      "node",
+      "--import",
+      "tsx",
+      "--import",
+      "./tests/helpers/offline-fetch.mjs",
+      "--test",
+      "--test-concurrency=1",
+      "tests/ajes-critical-read-recovery.test.ts"
+    ],
+    "regression": [
+      "node",
+      "--import",
+      "tsx",
+      "--import",
+      "./tests/helpers/offline-fetch.mjs",
+      "--test",
+      "--test-concurrency=1",
+      "tests/ajes-prepared-admission.test.ts",
+      "tests/ajes-recovery-isolation.test.ts",
+      "tests/ajes-queue-fallback.test.ts",
+      "tests/ajes-queue-unavailable.test.ts",
+      "tests/ajes-empty-page-validation.test.ts",
+      "tests/ajes-page-failure-evidence.test.ts",
+      "tests/ajes-saved-source-fields.test.ts",
+      "tests/ajes-read-receipt.test.ts",
+      "tests/ajes-disabled-response.test.ts",
+      "tests/ajes-persistence-isolation.test.ts"
+    ]
+  },
+  "tests": [
+    {
+      "phase": "RED",
+      "testVersion": "initial",
+      "sha256": "039f3ba9411045997c3408fee951943d318db5c6cb5e5270be484b3eba1e6ee5",
+      "tests": 33,
+      "pass": 15,
+      "fail": 18,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "sourceFile": "critical-read-recovery-red.log",
+      "rawSummaryLines": [
+        "ℹ tests 33",
+        "ℹ suites 0",
+        "ℹ pass 15",
+        "ℹ fail 18",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0",
+        "ℹ duration_ms 513.952163"
+      ]
+    },
+    {
+      "phase": "GREEN",
+      "testVersion": "initial",
+      "sha256": "8ff88955f72739df7ed1cbbb8bf4449158a10935771694ac8f9b0dd733a142d8",
+      "tests": 33,
+      "pass": 33,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "sourceFile": "critical-read-recovery-green.log",
+      "rawSummaryLines": [
+        "ℹ tests 33",
+        "ℹ suites 0",
+        "ℹ pass 33",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0",
+        "ℹ duration_ms 462.522652"
+      ]
+    },
+    {
+      "phase": "GREEN",
+      "testVersion": "final",
+      "sha256": "aa14fbb361c6d314272bffbf2f0aa5a3d12d150919f4d4a1a00e7ac0f6b8823c",
+      "tests": 34,
+      "pass": 34,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "sourceFile": "critical-read-recovery-final-green.log",
+      "rawSummaryLines": [
+        "ℹ tests 34",
+        "ℹ suites 0",
+        "ℹ pass 34",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0",
+        "ℹ duration_ms 550.011972"
+      ]
+    },
+    {
+      "phase": "REGRESSION",
+      "testVersion": "existing",
+      "sha256": "9ac3783af6103840b8ec4b7de0d78866726865080f6ad49ae888114150719349",
+      "tests": 84,
+      "pass": 84,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "sourceFile": "critical-read-recovery-regression.log",
+      "rawSummaryLines": [
+        "ℹ tests 84",
+        "ℹ suites 0",
+        "ℹ pass 84",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0",
+        "ℹ duration_ms 3702.576372"
+      ]
+    }
+  ],
+  "independentReview": {
+    "status": "PASS",
+    "scope": "final production diff, test bytes, saved RED/GREEN logs and shared-file identity",
+    "runtimeDeploymentVerified": false
+  },
+  "preparedControllerProfile": {
+    "base": "2f263dd4cb1ad3a848b62a152cc5b975a45487f3",
+    "runtimeFilesCount": 53,
+    "pricingToServingFilesCount": 154,
+    "requiredNativeFilesCount": 87,
+    "deltaFromPreviousProfile": [
+      "tests/ajes-critical-read-recovery.test.ts"
+    ],
+    "historical52ProfileRetained": true,
+    "sourceCountA4SourcePriceCrossoverGatesRequired": true,
+    "remoteControllerCi": "not_run_at_recording",
+    "priorLocalControllerTestsPassed": 2075,
+    "integrationValidationStatus": "passed",
+    "localControllerTestsPassed": 2083
+  },
+  "limitations": [
+    "Offline tests prove the critical-read recovery gap and its bounded repair; they do not identify the historically failing callback or object in release55.",
+    "There are at most two callback operations per individual wrapper invocation, each retaining its existing transport limits. Multiple authority checks may occur in one catalog request; no common end-to-end deadline or universal transport-attempt count is claimed.",
+    "The observed 12666ms API duration is not a measured storage-GET budget.",
+    "The supplier HTTP500 from release54 has no established cause, and the prior regex change was not reached by power_api in release55.",
+    "The canonical runtime branch is prepared. Exact remote controller CI, deployment and live functional acceptance remain required; the last observed accepted production runtime is5b1."
+  ],
+  "redInitialFixtureSha256": "8c9f23d43324eab6027261d98852c1494c1d889ec49e59722e0eda5c006ab3c7",
+  "controllerReviewCompletedAt": "2026-11-29T03:08:21Z",
+  "controllerVerification": {
+    "frozenBaselines": "PASS",
+    "targetedSuitesPassed": 131,
+    "cleanup51PinSuitesPassed": 34,
+    "independentReview": "PASS",
+    "nonDocDiffSha256": "3263929b8187d867469e95d500a76a9829283e9c9e01e5e9c25cfe68f8cafb71",
+    "runs": [
+      {
+        "phase": "before_pin_alignment",
+        "sourceFile": "japan-critical-read-controller-full.log",
+        "bytes": 228991,
+        "sha256": "701b72f6dc27f71c71571ad9416d3d83fa2718e900c98d96d664cf4f160b5a35",
+        "rawSummaryLines": [
+          "ℹ tests 2075",
+          "ℹ suites 0",
+          "ℹ pass 2060",
+          "ℹ fail 15",
+          "ℹ cancelled 0",
+          "ℹ skipped 0",
+          "ℹ todo 0",
+          "ℹ duration_ms 25914.128734"
+        ]
+      },
+      {
+        "phase": "after_pin_alignment",
+        "sourceFile": "japan-critical-read-controller-full-after-pin.log",
+        "bytes": 206774,
+        "sha256": "014655214d7accf16d503f9d759711accde89f5074a6ae27cd06ab882a65c0de",
+        "rawSummaryLines": [
+          "ℹ tests 2075",
+          "ℹ suites 0",
+          "ℹ pass 2075",
+          "ℹ fail 0",
+          "ℹ cancelled 0",
+          "ℹ skipped 0",
+          "ℹ todo 0",
+          "ℹ duration_ms 25482.895816"
+        ]
+      }
+    ],
+    "cleanup51PinChange": {
+      "reason": "new exact profile changed reviewed release-host bytes",
+      "hostBefore": "c432fd96247f64c6bcf3831e8e5113996345c6f870456c4dfce5e31e0a61d60f",
+      "hostAfter": "6b1b10194650dac0b15cd02c53e3097d2cbcf0192ce7b95e50d64ab8fdc8db69",
+      "probeAfter": "1db6a1158084364298b8f3deb6f154cd0b76c05d572d9a5318743a9216048d67",
+      "threePinFilesRestoreExactBaseAfterHashReversal": true,
+      "historicalTargetPolicyHostKeyLimitsAndReadonlyFencesUnchanged": true,
+      "diagnosticWorkflowLaunched": false
+    },
+    "controllerBase": "9066760ee3b47b40661d8a6b7011f142d2113f83",
+    "localCommit": "ef02318e874fa3cd1b7256c5755bd4ceafbb41f8"
+  },
+  "additiveIntegration": {
+    "preparedAt": "2026-11-29T03:12:49Z",
+    "controllerBase": "2f263dd4cb1ad3a848b62a152cc5b975a45487f3",
+    "heldReviewedController": "ef02318e874fa3cd1b7256c5755bd4ceafbb41f8",
+    "selectedRuntimeSha": "69c8c5769575c29099de7e38dbee3339fc829290",
+    "selectedProfileCounts": [
+      53,
+      154
+    ],
+    "alternativeProfileCounts": [
+      55,
+      155
+    ],
+    "alternativeRuntimeSha": "0585c54df73c79fb5a4be917271606882fd351f0",
+    "alternativeProfileTestsAndTwoReportsRetained": true,
+    "servingCompatibilityAndChinaStateByteExactNewBase": true,
+    "protectedDataGateRetained": true,
+    "exactRemoteCiRequired": true,
+    "concurrentCiEvidence": {
+      "sourceSha256": "17e489c369c68fcb27ecfce9ef7a59e516c7d9fb21494b9417e1cc995500c175",
+      "report": {
+        "version": 1,
+        "kind": "concurrent-runtime-ci102-readonly-failure-v1",
+        "repository": "jeep-jim/AvtoCena",
+        "primary": {
+          "run": {
+            "id": 46218547958,
+            "number": 102,
+            "headSha": "2f263dd4cb1ad3a848b62a152cc5b975a45487f3",
+            "status": "completed",
+            "conclusion": "failure",
+            "createdAt": "2026-11-29T03:02:47Z",
+            "updatedAt": "2026-11-29T03:06:23Z",
+            "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46218547958"
+          },
+          "job": {
+            "id": 141208004466,
+            "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46218547958/job/141208004466",
+            "status": "completed",
+            "conclusion": "failure"
+          },
+          "controllerTests": {
+            "step": 5,
+            "status": "completed",
+            "conclusion": "success",
+            "tests": 2078,
+            "pass": 2078,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0
+          },
+          "verification": {
+            "step": 6,
+            "status": "completed",
+            "conclusion": "failure",
+            "checkout": {
+              "at": "2026-11-29T03:06:16.9838520Z",
+              "phase": "photo_exact_sources_checked_out",
+              "hostContacted": false
+            },
+            "failure": {
+              "at": "2026-11-29T03:06:20.0046577Z",
+              "phase": "photo_code_failed",
+              "errorCode": "china_serving_git_failed"
+            },
+            "exit": {
+              "at": "2026-11-29T03:06:20.0172515Z",
+              "code": 1
+            },
+            "specificGitSubcommandExposed": false
+          },
+          "skippedRequiredSteps": [
+            {
+              "number": 7,
+              "name": "Select the verified code scope for its required checks",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "number": 8,
+              "name": "Prepare Chromium for the required runtime browser fixture",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "number": 9,
+              "name": "Verify the Japan legacy redirect with real Chromium before host contact",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "number": 10,
+              "name": "Verify hydrated Japan model controls on the exact runtime before host contact",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "number": 11,
+              "name": "Verify Japan power then price sorting and live count on the exact runtime",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "number": 12,
+              "name": "Verify exact Japan totals and complete model selection on the exact runtime",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "number": 13,
+              "name": "Verify bounded Japan directory retries on the exact runtime before host contact",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "number": 14,
+              "name": "Test the native runtime and every required check for its reviewed scope",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "number": 15,
+              "name": "Prepare Next optional tracing peer for offline page-fill browser test",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "number": 16,
+              "name": "Verify ordinary Japan page filling on the exact candidate before host contact",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "number": 17,
+              "name": "Verify Japan supplier-only brand and model controls on the exact candidate",
+              "status": "completed",
+              "conclusion": "skipped"
+            }
+          ],
+          "log": {
+            "representation": "UTF-8 encoding of decoded job-log text returned by the GitHub connector; no normalization",
+            "bytes": 287918,
+            "sha256": "d98feb9a82e9fe5ea478f66beed75b135db834e09f16f69d5a7fc3b2370504d3",
+            "rawExcerpt": [
+              "2026-11-29T03:04:35.7319177Z ℹ tests 2078",
+              "2026-11-29T03:04:35.7319638Z ℹ pass 2078",
+              "2026-11-29T03:04:35.7319858Z ℹ fail 0",
+              "2026-11-29T03:04:35.7320075Z ℹ cancelled 0",
+              "2026-11-29T03:04:35.7320300Z ℹ skipped 0",
+              "2026-11-29T03:06:16.9838520Z {\"phase\":\"photo_exact_sources_checked_out\",\"hostContacted\":false}",
+              "2026-11-29T03:06:20.0046577Z {\"phase\":\"photo_code_failed\",\"errorCode\":\"china_serving_git_failed\"}",
+              "2026-11-29T03:06:20.0172515Z ##[error]Process completed with exit code 1."
+            ]
+          }
+        },
+        "independentLocalReproduction": {
+          "controllerSha": "2f263dd4cb1ad3a848b62a152cc5b975a45487f3",
+          "controllerParent": "9066760ee3b47b40661d8a6b7011f142d2113f83",
+          "runtimeSha": "0585c54df73c79fb5a4be917271606882fd351f0",
+          "runtimeTree": "dfc2e1299bc74615abe0f9e96464bd8b5bb3dd46",
+          "runtimeTreeMatched": true,
+          "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+          "runtimeFileCount": 55,
+          "pricingToServingFileCount": 155,
+          "actualFileSetsMatchPlan": true,
+          "bothBinaryDiffHashesMatchPlan": true,
+          "verifierPath": "scripts/catalog-next/serving-compatibility.mjs",
+          "verifierBytesUnchangedFromControllerParent": true,
+          "protectedConstant": "CHINA_PROTECTED_PRICING_PATHS",
+          "protectedSetContainsDataTs": true,
+          "protectedChangedPaths": [
+            "apps/web/lib/data.ts"
+          ],
+          "protectedDiffExitCode": 1,
+          "command": [
+            "git",
+            "diff",
+            "--quiet",
+            "--no-ext-diff",
+            "64c6338e0db23c8999096bceefbf113c0136fe15",
+            "0585c54df73c79fb5a4be917271606882fd351f0",
+            "--",
+            "packages",
+            "data",
+            "scripts/catalog-next",
+            "apps/web/lib/encyclopedia",
+            "apps/web/lib/data.ts",
+            "apps/web/lib/business-settings.ts",
+            "apps/web/lib/effective-market-settings.ts",
+            "apps/web/lib/catalog/rates.ts",
+            "apps/web/lib/catalog/customs-pricing.ts",
+            "apps/web/lib/catalog/live-business-pricing.ts",
+            "apps/web/lib/catalog/market-logistics.ts",
+            "apps/web/lib/catalog/city-delivery.ts",
+            "apps/web/lib/catalog/estimated-market-config.ts",
+            "apps/web/lib/catalog/editorial.ts",
+            "apps/web/lib/catalog/editorial-specifications.ts",
+            "apps/web/lib/catalog/china-cny-price.ts",
+            "apps/web/lib/encyclopedia/calculation-index.ts"
+          ],
+          "commandNote": "All protected paths are expanded from the exact controller verifier; the command was read-only.",
+          "wrapperErrorCode": "china_serving_git_failed",
+          "verifierSha256": "b0247693f841c1d63dd3b086a1e19ad97327cac278db56dd6b35b1bd870f005b",
+          "runtimeDiffSha256": "c1c33874829df325bd22d8f165b507594c3b1901656195e4dec7a547ce624ee0",
+          "pricingToServingDiffSha256": "a2acc8802dd0d128e955483ea52831725af20a1e2c19b91f74eb00807e16ca0e"
+        },
+        "conclusions": {
+          "primary": "CI102 passed controller tests and checkout, then failed verification with the generic china_serving_git_failed code. The log does not identify the exact failing git subcommand.",
+          "independent": "The pinned runtime independently fails the unchanged protected-pricing-path check because apps/web/lib/data.ts differs from the pinned pricing ancestor. The check returns exit1, which this verifier maps to china_serving_git_failed.",
+          "boundary": "This is a separately reproduced mandatory gate failure consistent with the primary log, not a claim that the primary log itself exposed that command.",
+          "noReleaseAcceptance": true
+        },
+        "operations": {
+          "supplierRequests": 0,
+          "hostRequests": 0,
+          "browserRequests": 0,
+          "repositoryMutations": 0,
+          "pushes": 0,
+          "workflowReruns": 0
+        }
+      }
+    },
+    "reviewCompletedAt": "2026-11-29T03:15:21Z",
+    "frozenNonDocDiffSha256": "995b7444d3a0f72af1f76be88c1a897f5d781dcf556e65d861dd87da00be3e60",
+    "targetedTestsPassed": 173,
+    "fullControllerTestsPassed": 2083,
+    "fullLog": {
+      "sourceFile": "japan-critical-read-main2f-full.log",
+      "bytes": 207692,
+      "sha256": "234eb6a7f6847967327ba05d956159d4362d9efc0f2b837408e2b69b2c135c17",
+      "rawSummaryLines": [
+        "ℹ tests 2083",
+        "ℹ suites 0",
+        "ℹ pass 2083",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0",
+        "ℹ duration_ms 26202.174649"
+      ]
+    },
+    "frozenBaselines": "PASS",
+    "independentReview": "PASS",
+    "pinAlignment": {
+      "hostBase": "3eddc2349e07de3b37c7970358343a7883c2f8684c6ead6e1253583f1042c3fd",
+      "host": "59bbde603b7826de1e12ec0b0cf2ea37fa2b1c1341d5e221089855dc165c7761",
+      "probe": "838fa9388ec17730fa2b97a68b34cf71732ca012d0e4feff6c9b737cffe8d94b",
+      "threeFilesRestoreExactBase2fAfterHashReversal": true,
+      "historicalTargetPolicyHostKeyLimitsAndReadonlyFencesUnchanged": true
+    },
+    "remoteControllerCi": "not_run_at_recording"
+  }
+}
