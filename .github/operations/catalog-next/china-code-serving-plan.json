@@ -3,9 +3,9 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
-  "runtimeSha": "e4a435f81adbc80c685850be587fd684e1082372",
-  "runtimeTree": "785121def629bbde740971e047afd83495f1340e",
-  "runtimeDiffSha256": "1f81427dc6df5da1534092965d1e233bd3b31216309b391562ea11660f945b72",
+  "runtimeSha": "a1f502f4194bb1595dfb340cc1034694f0de44fd",
+  "runtimeTree": "8e3bcf65128e1255ee802ab8b8d61f75c5199bd2",
+  "runtimeDiffSha256": "e9bab07fd4c7b745d38224cec3f2d14f64e2b9c9083d9bbab3d4469c0e22dcca",
   "runtimeFiles": [
     "apps/web/app/(public)/api/catalog/search/route.ts",
     "apps/web/components/catalog/AjesCatalog.tsx",
@@ -80,7 +80,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "815e7b69972ce3721fe6d51830ee234f135ca29eaf9729ad8615be8a94feb043",
+  "pricingToServingDiffSha256": "649ce75714a6ba4136f2d81070e800f9fc8e9ca41bf43fef1513abd9970fa52b",
   "pricingToServingFiles": [
     "apps/web/app/(crm)/api/crm/china-catalog-status/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",

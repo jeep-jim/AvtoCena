@@ -25,6 +25,7 @@ const integer = value => Number.isSafeInteger(value) && value >= 0;
 const exact = (value, keys) => object(value) && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
 const iso = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 const tag = value => typeof value === 'string' && /^"[^"\\\x00-\x20\x7f]{1,250}"$/.test(value);
+const wireTag = value => typeof value === 'string' && value !== '*' && /^[^"\\,\x00-\x20\x7f]{1,250}$/.test(value);
 const cursor = value => value === null || typeof value === 'string' && value.length > 0 && value.length <= 4096 && !/[\x00-\x1f\x7f]/.test(value);
 const fail = code => { throw Error('japan_detail_refresh_' + code); };
 const need = (value, code) => { if (!value) fail(code); };
@@ -126,7 +127,7 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
     need(method === 'GET' || method === 'PUT' && key === P.checkpointKey, 'mutation_scope');
     if (method === 'PUT') {
       need(Buffer.isBuffer(body) && body.length <= P.checkpointBytes
-        && (headers['if-none-match'] === '*' || tag(headers['if-match'])), 'checkpoint_condition');
+        && (headers['if-none-match'] === '*' || wireTag(headers['if-match'])), 'checkpoint_condition');
       checkpointWrites++;
     }
     const signed = signRawGcS3Request({method, host: 's3.regru.cloud',
@@ -159,8 +160,10 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
     async saveCheckpoint(value, previousEtag) {
       need(privacy && (previousEtag === null || tag(previousEtag)), 'checkpoint_condition');
       const bytes = Buffer.from(JSON.stringify(value)); parseDetailRefreshCheckpoint(bytes);
+      // Native REG PUT uses the bare opaque ETag; retain quoted GET identity
+      // internally and sign precisely the transmitted condition. Never retry 412.
       const result = await storage('PUT', P.checkpointKey, {}, bytes,
-        {'content-type': 'application/json', 'x-amz-acl': 'private', ...(previousEtag === null ? {'if-none-match': '*'} : {'if-match': previousEtag})});
+        {'content-type': 'application/json', 'x-amz-acl': 'private', ...(previousEtag === null ? {'if-none-match': '*'} : {'if-match': previousEtag.slice(1, -1)})});
       if (result.status === 412) fail('checkpoint_conflict');
       need([200, 201].includes(result.status), 'checkpoint_write');
       const verified = await readPrivate(P.checkpointKey);

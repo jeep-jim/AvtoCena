@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
+import {signRawGcS3Request} from '../scripts/lib/catalog-raw-gc-s3.mjs';
 import {DETAIL_REFRESH as P, DETAIL_REFRESH_PROOF_OPERATION, existingDetailId, inspectExistingJapanDetail, parseDetailRefreshCheckpoint,
   createDetailRefreshCapabilities, runJapanCachedDetailRefresh} from '../scripts/catalog-next/japan-cached-detail-refresh.mjs';
 import {DETAIL_REFRESH_INVOCATION as I, verifyJapanDetailRefreshInvocation} from '../scripts/catalog-next/japan-cached-detail-refresh-entry.mjs';
@@ -196,7 +197,16 @@ function wire(options = {}) {
     if (u.searchParams.has('acl')) return new Response(options.acl ?? acl, {status: 200});
     if (init.method === 'PUT') {
       assert.equal(name, P.checkpointKey); assert.equal(new Headers(init.headers).get('x-amz-acl'), 'private');
-      if (options.conflict) return new Response('', {status: 412});
+      const headers = new Headers(init.headers), prior = headers.get('if-match'), absent = headers.get('if-none-match');
+      // Model native REG's existing adapter contract: GET ETag is quoted, but
+      // conditional PUT compares the exact bare opaque tag. No wildcard update.
+      if (options.conflict || (absent === '*' ? objects.has(name) || prior !== null
+          : absent !== null || !objects.has(name) || prior !== String(rev))) return new Response('', {status: 412});
+      const expected = signRawGcS3Request({method: 'PUT', host: 's3.regru.cloud', path: u.pathname, query: {},
+        body: init.body, headers: {'accept-encoding': 'identity', 'content-type': 'application/json', 'x-amz-acl': 'private',
+          ...(absent === '*' ? {'if-none-match': '*'} : {'if-match': String(rev)})},
+        region: P.region, accessKeyId: 'test-key', secretAccessKey: 'test-secret', at: clock});
+      assert.equal(headers.get('authorization'), expected.headers.authorization, 'sign precisely the transmitted CAS condition');
       objects.set(name, Buffer.from(init.body)); rev++; return new Response('', {status: 200});
     }
     if (u.searchParams.get('list-type') === '2') {
@@ -211,7 +221,7 @@ function wire(options = {}) {
     return new Response(options.corruptCheckpoint && name === P.checkpointKey ? '{}' : objects.get(name), {status: 200, headers: {etag: '"' + rev + '"'}});
   };
   const cap = createDetailRefreshCapabilities({environment: {REGCLOUD_S3_ACCESS_KEY_ID: 'test-key', REGCLOUD_S3_SECRET_ACCESS_KEY: 'test-secret'}, fetcher, now: () => clock});
-  return {cap, calls, objects, advance: ms => { clock += ms; }};
+  return {cap, calls, objects, now: () => clock, advance: ms => { clock += ms; }};
 }
 
 test('transport only permits existing retained stats IDs and ordinary nofollow GET with no forwarding identity or photos', async () => {
@@ -254,6 +264,51 @@ test('checkpoint writes are conditional/private, require exact readback and cann
   assert.equal(conflict.calls.filter(c => c.init.method === 'PUT').length, 1);
   const corrupted = wire({corruptCheckpoint: true}); await corrupted.cap.assertPrivate();
   await assert.rejects(corrupted.cap.saveCheckpoint(value, null), /checkpoint_readback/);
+});
+
+test('native REG CAS creates, updates with the exact bare signed ETag, and refuses stale or ambiguous conditions', async () => {
+  const h = harness(); await h.run(); const first = h.checkpoint();
+  const w = wire(); await w.cap.assertPrivate();
+  const etag = await w.cap.saveCheckpoint(first, null);
+  assert.equal(etag, '"2"', 'GET/readback identity remains HTTP-quoted');
+  const next = structuredClone(first); next.daily.siteAttempts++;
+  const updated = await w.cap.saveCheckpoint(next, etag);
+  assert.equal(updated, '"3"');
+  assert.deepEqual(JSON.parse((await w.cap.readCheckpoint()).bytes), next);
+  let puts = w.calls.filter(c => c.init.method === 'PUT');
+  assert.equal(new Headers(puts[1].init.headers).get('if-match'), '2');
+  assert.match(new Headers(puts[1].init.headers).get('authorization'), /SignedHeaders=[^,]*;if-match;/);
+  await assert.rejects(w.cap.saveCheckpoint(first, etag), /checkpoint_conflict/);
+  puts = w.calls.filter(c => c.init.method === 'PUT');
+  assert.equal(puts.length, 3, 'stale ETag gets exactly one failed PUT, without retry');
+  assert.equal(new Headers(puts[2].init.headers).get('if-match'), '2', 'never substitute a newly read tag');
+  assert.deepEqual(JSON.parse((await w.cap.readCheckpoint()).bytes), next, 'conflict leaves newer content intact');
+  for (const invalid of ['*', '"*"', '"2,3"', '3', '" 3"', '"3\n"', '""']) {
+    await assert.rejects(w.cap.saveCheckpoint(first, invalid), /checkpoint_condition/);
+  }
+  assert.equal(w.calls.filter(c => c.init.method === 'PUT').length, 3, 'unsafe conditions never reach storage');
+});
+
+test('native REG proof reserves budget before its single GET and releases the lease after fresh same-ID readback', async () => {
+  const w = wire({site: () => {
+    const reserved = JSON.parse(w.objects.get(P.checkpointKey));
+    assert.equal(reserved.daily.siteAttempts, 1, 'durable reservation precedes ordinary ingress');
+    assert.equal(reserved.holder.runId, '123');
+    w.advance(1); w.objects.set(key('A'), record('A', w.now()));
+    return new Response(null, {status: 308, headers: {location: '/cars/offer/ajes-stats-A/toyota-test-2015'}});
+  }});
+  const result = await runJapanCachedDetailRefresh({invocation: invocation('proof'), capabilities: w.cap,
+    now: w.now, delay: async ms => { w.advance(ms); }});
+  assert.equal(result.status, 'proof_fresh_saved'); assert.equal(result.error, null);
+  assert.equal(result.siteRequests, 1); assert.equal(result.counts.freshReadback, 1);
+  assert.equal(result.leaseAcquired, true); assert.equal(result.leaseReleased, true); assert.equal(result.checkpointVerified, true);
+  assert.equal(result.scope.supplierAttemptAttribution, 'not_proven');
+  const saved = JSON.parse(w.objects.get(P.checkpointKey));
+  assert.equal(saved.holder, null); assert.equal(saved.daily.siteAttempts, 1);
+  const puts = w.calls.filter(c => c.init.method === 'PUT');
+  assert.equal(puts.length, 4, 'claim, reservation, result, release each use exactly one PUT');
+  assert.deepEqual(puts.map(c => new Headers(c.init.headers).get('if-match')), [null, '2', '3', '4']);
+  assert.equal(w.calls.filter(c => c.url.origin === P.origin).length, 1);
 });
 
 test('public/foreign ACL is refused before any website request', async () => {
