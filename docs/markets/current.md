@@ -1,8 +1,14 @@
 # Текущий шаг
 
-Checkpoint: **29.11.2026, 11:34, Asia/Krasnoyarsk**. **Япония ещё не принята, задача не закрыта.** Последний принятый runtime — **5b1e513dc9af3735e3b757c6fe7da763aa92837e**, [release38](https://github.com/jeep-jim/AvtoCena/actions/runs/46137713595). Кандидат **8772304a6a59f9bda499cfe96317521fb6b4f126** прошёл точный CI105, но release57 остановился до установки. Подготовлена узкая правка controller для bucket ACL; её полный локальный прогон прошёл2132/2132, точного удалённого CI для неё ещё нет.
+Checkpoint: **29.11.2026, 11:43, Asia/Krasnoyarsk**. **Япония ещё не принята, задача не закрыта.** Последний принятый runtime — **5b1e513dc9af3735e3b757c6fe7da763aa92837e**, [release38](https://github.com/jeep-jim/AvtoCena/actions/runs/46137713595). Кандидат **8772304a6a59f9bda499cfe96317521fb6b4f126** прошёл точный CI105, но release57 остановился до установки. Узкая правка controller для bucket ACL прошла полный локальный прогон и точный **CI107**. **[Штатный release58](https://github.com/jeep-jim/AvtoCena/actions/runs/46225956612) выполняется; terminal/live acceptance пока не получены. Повторный или параллельный выпуск не нужен.**
 
-## Последний выпуск57
+## Выполняющийся выпуск58
+
+Run **46225956612**, job **141230955780**, attempt1, начат **04:42:14Z / 11:42:14 Asia/Krasnoyarsk**. Marker **4b94f01561921cd43e1dd505c9e68a08d48f44f4**, tree **f0272ff76a13fbc565d2c5a45c310f202e527fa3** — прямой child approved controller **834693f263927cc42f6579bfb88201bea5ce0056**, tree **e4a0ce575c4844b382121a4376f024a5e3effe2a**. В marker commit изменён только обычный release marker. Runtime877/tree1174, профиль53/pricing154 и все live gates прежние.
+
+[CI107](https://github.com/jeep-jim/AvtoCena/actions/runs/46225457155), exact834, attempt1, job **141229388256**, terminal success **04:40:55Z**: обязательные шаги5–17 успешны, **2132/2132 controller**, **888/888 native в87 файлах**, fail/cancelled/skipped/todo0, web+engine typechecks и все browser fixtures прошли. Native bound к877/tree1174, `compatibilityPatchApplied=false`, `runtimeRestored=true`. Root прочёл первичный журнал и terminal metadata; независимый audit17/17 PASS. [Привязки и hashes CI107](../operations/2026-11-29-japan-ci107.json). Это ещё не live acceptance.
+
+## Последний завершённый выпуск57
 
 [Run46223988148](https://github.com/jeep-jim/AvtoCena/actions/runs/46223988148), job **141224786097**, attempt1, marker **165248819f65d3cbcf7721a042667e996f2554ce**, tree **564220ed843bf6ec4fcfed5759163fb828cd87ca** — прямой child approved controller **c31a0e44c7be21523ce109d3e89d0d51f7db3628**. Изменён только обычный marker. [Первичные файлы, hashes и независимая сверка18/18](../operations/2026-11-29-japan-release57-bucket-acl-timeout.json).
 
@@ -11,7 +17,7 @@ Checkpoint: **29.11.2026, 11:34, Asia/Krasnoyarsk**. **Япония ещё не 
 - По точному порядку вызовов `assertPrivateBucket()` выполняется до создания state/report и захвата lease. В журнале нет staging/activation/browser events, live browser report отсутствует. Это остановка до установки; runtime877 и его SQL в этом выпуске ещё не проверены на живом источнике.
 - Cycle содержит только `failed`, `completed=false`, `published=false` и typed storage failure. Полей `leaseReleased`, `retentionPreserved`, `recovered` нет; их значения и rollback не утверждаются. Сохранённые более ранние LIST/COUNT с `saved_outer_request_metadata_only` не объясняют ACL failure.
 
-## Подготовленная правка controller
+## Проверенная правка controller
 
 База **26f8325774bd6b9776caa0200927dd8dfbdc77f2**, tree **41322599b3e95aa4b6b5528d6cb769c306077b6f**. Все параллельные reconstruction/docs файлы сохранены. [Изменение, замороженные bytes и тестовые доказательства](../operations/2026-11-29-japan-bucket-acl-read-budget.json).
 
@@ -37,8 +43,8 @@ Runtime **8772304a6a59f9bda499cfe96317521fb6b4f126**, tree **1174d73692d067a5ab2
 
 ## Следующий шаг и завершение
 
-1. Опубликовать полностью проверенную локально ACL-правку с текущим main и дождаться точного обязательного CI. При изменении main сначала согласовать новые bytes.
-2. Один новый штатный release с runtime877 и актуальным accepted Китая. Нужны terminal `accepted/published=true`, полный связанный live Japan report и сохранение данных/расчётов соседей. Старый marker57 не перезапускать.
+1. Дождаться terminal уже выполняющегося release58 и прочесть его связанные primary reports. Текущий marker не перезапускать и новый параллельный выпуск не создавать.
+2. Подтвердить `accepted/published=true`, точный runtime877, полный live Japan report и сохранение accepted данных/расчётов Китая. При отказе использовать фактический stage и typed evidence, не назначать причину по старым saved slots.
 3. Подтвердить свежий независимый source upper bound, полный справочник, A4≤160 continuation с фактическими размерами страниц, FINISH JPY обоих направлений внутри K→U и SUV+160/Новокузнецк24→48 без дублей/перестановки первых24. Не выдавать fixture transition за наблюдение unknown на сайте.
 4. После acceptance обычным браузером проверить исходную ссылку, «Кроссовер» без мощности24→48, обе FINISH сортировки без мощности через24/25, city→petrol→checkbox→page2→detail, числовую мощность и Back/scroll. Временные изменения поля не сохранять как глобальные ручные значения.
 
