@@ -8,15 +8,15 @@ import {PassThrough, Writable} from 'node:stream';
 import {ChinaSshSession, checkedTerminalAppImageCleanupReport, terminalAppImageCleanupPending,
   terminalAppImageCleanupFailureDiagnostic} from '../scripts/catalog-next/release-ssh.mjs';
 
-function childWithInput(t, write) {
+function childWithInput(t, write, {clock, highWaterMark = 1} = {}) {
   const child = new EventEmitter();
-  child.stdin = new Writable({highWaterMark: 1, write});
+  child.stdin = new Writable({highWaterMark, write});
   child.stdout = new PassThrough(); child.stderr = new PassThrough();
   child.kill = () => {
     if (!child.killed) { child.killed = true; queueMicrotask(() => child.emit('close', null, 'SIGTERM')); }
     return true;
   };
-  const session = new ChinaSshSession(child);
+  const session = new ChinaSshSession(child, clock);
   t.after(() => session.abort());
   return {child, session};
 }
@@ -24,12 +24,12 @@ function childWithInput(t, write) {
 test('abort rejects a write waiting for drain even when the pipe closes without error', {timeout: 2000}, async t => {
   const {child, session} = childWithInput(t, (_raw, _encoding, _callback) => {});
   const pending = session.write(Buffer.from('backpressured bytes'));
-  const rejected = assert.rejects(pending, /china_ssh_closed/);
+  const rejected = assert.rejects(pending, /china_ssh_aborted/);
   session.abort(); await session.exited; await rejected;
   assert.equal(child.stdin.destroyed, true);
   assert.equal(child.stdin.listenerCount('drain'), 0);
   assert.equal(child.stdin.listenerCount('close'), 0);
-  await assert.rejects(session.write(Buffer.from('late write')), /china_ssh_closed/);
+  await assert.rejects(session.write(Buffer.from('late write')), /china_ssh_aborted/);
 });
 
 test('a real streamed upload rejects after transport closes during a blocked body write', {timeout: 2000}, async t => {
@@ -62,18 +62,220 @@ test('a real streamed upload rejects after transport closes during a blocked bod
   assert.equal(child.stdin.listenerCount('close'), 0);
 });
 
-test('normal backpressure drains and removes only the temporary listeners', {timeout: 2000}, async t => {
+test('successful write callbacks remove only the temporary listeners', {timeout: 2000}, async t => {
   let release;
   const {child, session} = childWithInput(t, (_raw, _encoding, callback) => { release = callback; });
   const writes = 25;
   for (let i = 0; i < writes; i++) {
     const pending = session.write(Buffer.from('ordinary bytes'));
-    assert.equal(child.stdin.listenerCount('drain'), 1);
+    assert.equal(session.writes.size, 1);
     release(); await pending;
     assert.equal(child.stdin.listenerCount('drain'), 0);
     assert.equal(child.stdin.listenerCount('close'), 0);
     assert.equal(child.stdin.listenerCount('error'), 1); // Session's permanent error observer.
     assert.equal(child.listenerCount('close'), 1);
+  }
+});
+
+function fakeClock() {
+  let at = 0, sequence = 0;
+  const timers = new Map();
+  return {
+    now: () => at,
+    setTimer(fn, ms) { const id = ++sequence; timers.set(id, {fn, at: at + ms}); return id; },
+    clearTimer(id) { timers.delete(id); },
+    advance(ms) {
+      const until = at + ms;
+      for (;;) {
+        const due = [...timers].filter(([, row]) => row.at <= until).sort((a, b) => a[1].at - b[1].at)[0];
+        if (!due) break;
+        timers.delete(due[0]); at = due[1].at; due[1].fn();
+      }
+      at = until;
+    },
+    pending: () => timers.size,
+  };
+}
+
+async function uploadFile(t, bytes = 8192) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'china-ssh-progress-'));
+  t.after(() => fs.rm(directory, {recursive: true, force: true}));
+  const filename = path.join(directory, 'private-local-name.gz');
+  await fs.writeFile(filename, Buffer.alloc(bytes, 1)); return filename;
+}
+
+test('a buffered write is unfinished until its callback and preserves the first timeout across pipe close', async t => {
+  let complete;
+  const {child, session} = childWithInput(t, (_raw, _encoding, callback) => { complete = callback; }, {highWaterMark: 65536});
+  let finished = false;
+  const writing = session.write(Buffer.from('small buffered chunk')).then(() => { finished = true; });
+  const failure = Error('china_ssh_upload_idle_timeout');
+  const rejected = assert.rejects(writing, error => error === failure);
+  await Promise.resolve(); assert.equal(finished, false);
+  session.abort(failure); await session.exited; await rejected;
+  complete(); child.emit('error', Error('private transport text'));
+  assert.equal(session.failure, failure); assert.equal(session.writes.size, 0);
+  await assert.rejects(session.write(Buffer.from('late')), error => error === failure);
+});
+
+test('a progressing upload can exceed thirty minutes and reports only aggregate progress', {timeout: 5000}, async t => {
+  const bytes = 20 * 128 * 1024 + 7, filename = await uploadFile(t, bytes), clock = fakeClock(), progress = [];
+  let request, sent = 0;
+  const {child, session} = childWithInput(t, (raw, _encoding, callback) => {
+    if (!request) {
+      request = JSON.parse(raw); callback();
+      queueMicrotask(() => child.stdout.write(JSON.stringify({kind: 'upload-ready', id: request.id}) + '\n'));
+    } else {
+      clock.advance(2 * 60 * 1000); sent += raw.length; callback();
+      if (sent === bytes) queueMicrotask(() => {
+        child.stdout.write(JSON.stringify({kind: 'upload-progress', id: request.id,
+          value: {phase: 'verifying', receivedBytes: bytes, expectedBytes: bytes}}) + '\n');
+        child.stdout.write(JSON.stringify({kind: 'result', id: request.id, value: {verified: true, file: 'image.tar', bytes}}) + '\n');
+      });
+    }
+  }, {clock});
+  const result = await session.upload('image.tar', filename, {expectedBytes: bytes, onProgress: row => progress.push(row)});
+  assert.equal(result.verified, true); assert(clock.now() > 30 * 60 * 1000);
+  assert.equal(session.failure, null); assert.equal(clock.pending(), 0); assert.equal(session.pending.size, 0);
+  assert.equal(progress.at(-1).phase, 'upload_complete'); assert.equal(progress.at(-1).sentBytes, bytes);
+  assert.equal(progress.at(-1).receivedBytes, bytes); assert.equal(progress.at(-1).expectedBytes, bytes);
+  for (const row of progress) {
+    assert.deepEqual(Object.keys(row).sort(), ['elapsedMs', 'expectedBytes', 'file', 'phase', 'receivedBytes', 'sentBytes']);
+    assert.equal(row.file, 'image.tar'); assert(Number.isSafeInteger(row.elapsedMs) && row.elapsedMs >= 0);
+  }
+  assert(!JSON.stringify(progress).includes('private-local-name'));
+});
+
+test('ready and verification waits retain separate bounded deadlines', {timeout: 3000}, async t => {
+  for (const stage of ['ready', 'verify']) {
+    const filename = await uploadFile(t), clock = fakeClock(), progress = [];
+    let seen, request, bodySeen;
+    const waiting = new Promise(resolve => { seen = resolve; });
+    const body = new Promise(resolve => { bodySeen = resolve; });
+    const {child, session} = childWithInput(t, (raw, _encoding, callback) => {
+      if (!request) {
+        request = JSON.parse(raw); callback(); seen();
+        if (stage === 'verify') queueMicrotask(() => child.stdout.write(JSON.stringify({kind: 'upload-ready', id: request.id}) + '\n'));
+      } else {
+        callback(); bodySeen();
+        queueMicrotask(() => child.stdout.write(JSON.stringify({kind: 'upload-progress', id: request.id,
+          value: {phase: 'verifying', receivedBytes: 8192, expectedBytes: 8192}}) + '\n'));
+      }
+    }, {clock});
+    const upload = session.upload('image.tar', filename, {onProgress: row => progress.push(row)});
+    const rejected = assert.rejects(upload, new RegExp('china_ssh_upload_' + stage + '_timeout'));
+    await waiting;
+    if (stage === 'verify') {
+      await body;
+      while (!progress.some(row => row.phase === 'upload_verifying')) await new Promise(resolve => setImmediate(resolve));
+    }
+    clock.advance((stage === 'ready' ? 5 : 30) * 60 * 1000);
+    await rejected; await session.exited;
+    assert.equal(progress.at(-1).phase, 'upload_failed');
+    assert.equal(progress.at(-1).sentBytes, stage === 'ready' ? 0 : 8192);
+    assert.equal(clock.pending(), 0); assert.equal(session.failure.message, 'china_ssh_upload_' + stage + '_timeout');
+  }
+});
+
+test('local EOF waits for increasing remote receipt and equal-count verification without inventing host progress', {timeout: 3000}, async t => {
+  const filename = await uploadFile(t), clock = fakeClock(), progress = [];
+  let request;
+  const {child, session} = childWithInput(t, (raw, _encoding, callback) => {
+    if (!request) {
+      request = JSON.parse(raw); callback();
+      queueMicrotask(() => child.stdout.write(JSON.stringify({kind: 'upload-ready', id: request.id}) + '\n'));
+    } else callback();
+  }, {clock});
+  const upload = session.upload('image.tar', filename, {onProgress: row => progress.push(row)});
+  const rejected = assert.rejects(upload, /china_ssh_upload_verify_timeout/);
+  while (!progress.some(row => row.phase === 'upload_sending' && row.sentBytes === 8192))
+    await new Promise(resolve => setImmediate(resolve));
+  assert(!progress.some(row => row.phase === 'upload_verifying'));
+  assert.equal(progress.at(-1).receivedBytes, 0);
+  const host = (phase, receivedBytes) => child.stdout.write(JSON.stringify({kind: 'upload-progress', id: request.id,
+    value: {phase, receivedBytes, expectedBytes: 8192}}) + '\n');
+  for (const receivedBytes of [4096, 8192]) {
+    clock.advance(4 * 60 * 1000); host('receiving', receivedBytes);
+    assert.equal(session.failure, null);
+  }
+  host('verifying', 8192);
+  assert.equal(progress.at(-1).phase, 'upload_verifying');
+  assert.equal(progress.at(-1).receivedBytes, 8192);
+  clock.advance(29 * 60 * 1000); host('verifying', 8192);
+  assert.equal(session.failure, null);
+  clock.advance(60 * 1000); await rejected; await session.exited;
+  assert.equal(progress.at(-1).phase, 'upload_failed');
+  assert.equal(session.failure.message, 'china_ssh_upload_verify_timeout');
+  assert.equal(clock.pending(), 0);
+});
+
+test('a stalled body does not reset its idle timeout for repeated host counters', {timeout: 3000}, async t => {
+  const filename = await uploadFile(t), clock = fakeClock(), progress = [];
+  let request, entered;
+  const blocked = new Promise(resolve => { entered = resolve; });
+  const {child, session} = childWithInput(t, (raw, _encoding, callback) => {
+    if (!request) {
+      request = JSON.parse(raw); callback();
+      queueMicrotask(() => child.stdout.write(JSON.stringify({kind: 'upload-ready', id: request.id}) + '\n'));
+    } else entered();
+  }, {clock});
+  const upload = session.upload('image.tar', filename, {onProgress: row => progress.push(row)});
+  const rejected = assert.rejects(upload, error => error.message === 'china_ssh_upload_idle_timeout');
+  await blocked;
+  for (let i = 0; i < 4; i++) {
+    clock.advance(60 * 1000);
+    child.stdout.write(JSON.stringify({kind: 'upload-progress', id: request.id,
+      value: {phase: 'receiving', receivedBytes: 0, expectedBytes: 8192}}) + '\n');
+  }
+  clock.advance(60 * 1000); await rejected; await session.exited;
+  assert.equal(progress.at(-1).phase, 'upload_failed'); assert.equal(progress.at(-1).sentBytes, 0);
+  assert.equal(session.failure.message, 'china_ssh_upload_idle_timeout'); assert.equal(clock.pending(), 0);
+});
+
+test('an authenticated remote upload error releases a blocked writer without being masked by close', {timeout: 3000}, async t => {
+  const filename = await uploadFile(t);
+  let request, entered;
+  const blocked = new Promise(resolve => { entered = resolve; });
+  const {child, session} = childWithInput(t, (raw, _encoding, callback) => {
+    if (!request) {
+      request = JSON.parse(raw); callback();
+      queueMicrotask(() => child.stdout.write(JSON.stringify({kind: 'upload-ready', id: request.id}) + '\n'));
+    } else entered();
+  });
+  const upload = session.upload('image.tar', filename);
+  const rejected = assert.rejects(upload, error => error.message === 'china_host_upload_checksum');
+  await blocked;
+  child.stdout.write(JSON.stringify({kind: 'error', id: request.id, code: 'china_host_upload_checksum'}) + '\n');
+  await rejected; await session.exited;
+  assert.equal(session.failure.message, 'china_host_upload_checksum'); assert.equal(session.writes.size, 0);
+});
+
+test('host progress is bound to this upload size and refuses decreasing or premature verification counters', {timeout: 3000}, async t => {
+  for (const invalid of [
+    {phase: 'receiving', receivedBytes: 1, expectedBytes: 999},
+    {phase: 'receiving', receivedBytes: 8193, expectedBytes: 8192},
+    {phase: 'receiving', receivedBytes: -1, expectedBytes: 8192},
+    {phase: 'receiving', receivedBytes: 0, expectedBytes: 8192},
+    {phase: 'verifying', receivedBytes: 1, expectedBytes: 8192},
+    {phase: 'receiving', receivedBytes: 0, expectedBytes: 8192, private: 'must-not-escape'},
+  ]) {
+    const filename = await uploadFile(t), progress = [];
+    let request, entered;
+    const blocked = new Promise(resolve => { entered = resolve; });
+    const {child, session} = childWithInput(t, (raw, _encoding, callback) => {
+      if (!request) {
+        request = JSON.parse(raw); callback();
+        queueMicrotask(() => child.stdout.write(JSON.stringify({kind: 'upload-ready', id: request.id}) + '\n'));
+      } else entered();
+    });
+    const upload = session.upload('image.tar', filename, {onProgress: row => progress.push(row)});
+    const rejected = assert.rejects(upload, /china_ssh_protocol/);
+    await blocked;
+    child.stdout.write(JSON.stringify({kind: 'upload-progress', id: request.id,
+      value: {phase: 'receiving', receivedBytes: 1, expectedBytes: 8192}}) + '\n');
+    child.stdout.write(JSON.stringify({kind: 'upload-progress', id: request.id, value: invalid}) + '\n');
+    await rejected; await session.exited;
+    assert(!JSON.stringify(progress).includes('must-not-escape'));
   }
 });
 

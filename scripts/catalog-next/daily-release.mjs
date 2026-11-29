@@ -364,6 +364,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           ...(japanCountAcceptance(servingPlan) === undefined ? {} : {countAcceptance: japanCountAcceptance(servingPlan)}),
           ...(observedJapanTiming ? {acceptancePolicy: JAPAN_OBSERVED_TIMING_POLICY} : {})} : {})};
       await guard(); session ??= await use.openSession({root, directory, privateKey});
+      await progress('release_initializing');
       const initialized = await session.call('init', {plan});
       if (!codeUpdate) {
         const admission = initialized?.generationDiskAdmission;
@@ -377,12 +378,19 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
         'generation_disk_admission');
         await onProgress({phase: 'daily_disk_capacity_checked', market: 'china', ...admission});
       }
-      for (const file of packed) { await guard(); const saved = await session.upload(file.descriptor.name, file.packed);
+      for (const file of packed) { await guard();
+        const saved = await session.upload(file.descriptor.name, file.packed, {
+          expectedBytes: file.descriptor.compressedBytes,
+          onProgress: row => onProgress({...row, phase: 'release_' + row.phase, market: 'china'}),
+        });
         need(saved?.verified === true && saved.file === file.descriptor.name && saved.bytes === file.descriptor.bytes, 'upload_readback'); }
-      await guard(); const started = await session.call('start');
+      await guard(); await progress('release_starting');
+      const started = await session.call('start');
       need(started?.started === true && started.release === candidate.runtimeSha && started.generationId === candidate.generationId, 'start');
+      await progress('release_functional_check');
       const functional = await session.call('functional'); need(functional?.functionalPassed === true && functional.cases?.length >= 8, 'functional');
-      await guard(); const speed = await session.call('speed');
+      await guard(); await progress('release_timing_observation');
+      const speed = await session.call('speed');
       const serverTiming = observedJapanTiming ? checkedJapanServerTimingObservation(speed, {runtimeSha: candidate.runtimeSha, nonce}) : null;
       if (!observedJapanTiming) need(speed?.speedPassed === true, 'server_speed');
       await guard(); await progress('daily_candidate_checked');

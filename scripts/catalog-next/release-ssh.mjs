@@ -10,6 +10,11 @@ const need = (value, code) => assert(value, 'china_ssh_' + code);
 const hash = raw => createHash('sha256').update(raw).digest('hex');
 const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
 const methods = new Set(['init', 'code_preflight', 'resume_init', 'upload', 'start', 'functional', 'speed', 'switch', 'browser_evidence', 'accept', 'recover', 'diagnose', 'retire', 'retire_recovery', 'retire_terminal_app_image', 'prune_failed_uploads', 'prune_failed_witness', 'prune_resolved_failed_uploads', 'close']);
+const UPLOAD_FILES = new Set(['image.tar', 'image-receipt.json', 'GENERATION.json', 'details.sqlite', 'query.sqlite',
+  'FILTER_SEMANTICS.json', 'FX_RECEIPT.json', 'RECONCILIATION.json', 'DISPOSITIONS.ndjson',
+  'acceptance.json', 'regcloud-performance-gate.py', 'accepted-speed-baseline.json']);
+const UPLOAD_READY_MS = 5 * 60 * 1000, UPLOAD_IDLE_MS = 5 * 60 * 1000;
+const UPLOAD_VERIFY_MS = 30 * 60 * 1000, UPLOAD_PROGRESS_MS = 30 * 1000;
 
 const APP_IMAGE_CLEANUP_KIND = 'china-terminal-app-image-cleanup-v1';
 const APP_IMAGE_REASONS = Object.freeze({
@@ -298,8 +303,10 @@ export function checkedHomePhaseTimingReport(value, binding) {
 /** A single authenticated, ordered stream. Raw private files never enter JSON
  * logs; host reads exactly the already-approved compressed byte length. */
 export class ChinaSshSession {
-  constructor(child) {
+  constructor(child, {now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout} = {}) {
+    need([now, setTimer, clearTimer].every(value => typeof value === 'function'), 'clock');
     this.child = child; this.sequence = 0; this.pending = new Map(); this.buffer = ''; this.closed = false;
+    this.failure = null; this.writes = new Set(); this.now = now; this.setTimer = setTimer; this.clearTimer = clearTimer;
     this.ready = new Promise((resolve, reject) => { this.readyResolve = resolve; this.readyReject = reject; });
     this.ready.catch(() => {});
     this.exited = new Promise(resolve => child.once('close', (code, signal) => {
@@ -319,44 +326,82 @@ export class ChinaSshSession {
     });
   }
   fail(error) {
-    this.readyReject(error);
-    for (const row of this.pending.values()) { clearTimeout(row.timer); row.reject(error); row.readyReject(error); }
+    this.failure ??= error;
+    this.readyReject(this.failure);
+    for (const row of this.pending.values()) { this.clearTimer(row.timer); row.reject(this.failure); row.readyReject(this.failure); }
     this.pending.clear();
+    for (const finish of [...this.writes]) finish(this.failure);
   }
   abort(error = Error('china_ssh_aborted')) { this.fail(error); this.child.stdin.destroy(); this.child.kill('SIGTERM'); }
+  arm(row, milliseconds, code) {
+    this.clearTimer(row.timer);
+    row.timer = this.setTimer(() => this.abort(Error('china_ssh_' + code)), milliseconds);
+  }
+  uploadProgress(transfer, phase, force = false) {
+    const at = this.now();
+    if (!force && at - transfer.lastProgressAt < UPLOAD_PROGRESS_MS) return;
+    transfer.lastProgressAt = at;
+    const value = {phase, file: transfer.name, sentBytes: transfer.sentBytes, receivedBytes: transfer.receivedBytes,
+      expectedBytes: transfer.expectedBytes, elapsedMs: Math.max(0, Math.floor(at - transfer.startedAt))};
+    // Telemetry cannot change upload authority or reveal a local filename.
+    try { Promise.resolve(transfer.onProgress?.(value)).catch(() => {}); } catch {}
+  }
   async write(raw) {
+    if (this.failure) throw this.failure;
     const stream = this.child.stdin;
     need(!this.closed && !stream.destroyed && !stream.writableEnded, 'closed');
-    // A destroyed pipe need not emit drain or error. Register close before the
-    // write, and remove all listeners when this particular chunk is accepted.
-    // This keeps a timed-out/disconnected upload from waiting forever and does
-    // not retain one pending `exited.then` handler for every streamed chunk.
+    // Count progress only after the writable callback confirms this chunk was
+    // handled. A true write() return only describes buffering capacity. Keep
+    // terminal failures observable even while the pipe is backpressured.
     await new Promise((resolve, reject) => {
       let settled = false;
       const finish = error => {
         if (settled) return;
         settled = true;
-        stream.off('drain', drained); stream.off('close', closed); stream.off('error', inputError);
+        this.writes.delete(finish);
+        stream.off('close', closed); stream.off('error', inputError);
         this.child.off('close', closed); this.child.off('error', transportError);
-        if (error) reject(error); else resolve();
+        if (error) reject(this.failure ?? error); else resolve();
       };
-      const drained = () => finish();
       const closed = () => finish(Error('china_ssh_closed'));
       const inputError = () => finish(Error('china_ssh_input'));
       const transportError = () => finish(Error('china_ssh_transport'));
-      stream.once('drain', drained); stream.once('close', closed); stream.once('error', inputError);
+      this.writes.add(finish);
+      stream.once('close', closed); stream.once('error', inputError);
       this.child.once('close', closed); this.child.once('error', transportError);
-      try { if (stream.write(raw)) finish(); }
+      try { stream.write(raw, error => error ? inputError() : finish()); }
       catch { inputError(); }
     });
   }
   message(value) {
     if (value.kind === 'ready') { need(value.protocol === 1, 'protocol_version'); this.readyResolve(); return; }
     const row = this.pending.get(value.id); need(row, 'reply_id');
-    if (value.kind === 'upload-ready') { row.readyResolve(); return; }
+    if (value.kind === 'upload-ready') {
+      need(row.method === 'upload' && row.transfer.stage === 'ready', 'upload_ready');
+      row.transfer.stage = 'sending'; this.arm(row, UPLOAD_IDLE_MS, 'upload_idle_timeout');
+      this.uploadProgress(row.transfer, 'upload_ready', true); row.readyResolve(); return;
+    }
+    if (value.kind === 'upload-progress') {
+      const progress = value.value, transfer = row.transfer;
+      need(row.method === 'upload' && transfer && transfer.stage !== 'ready'
+        && progress && typeof progress === 'object' && !Array.isArray(progress)
+        && Object.keys(progress).sort().join(',') === 'expectedBytes,phase,receivedBytes'
+        && ['receiving', 'verifying'].includes(progress.phase)
+        && Number.isSafeInteger(progress.receivedBytes) && progress.receivedBytes >= transfer.receivedBytes
+        && progress.receivedBytes <= transfer.expectedBytes && progress.expectedBytes === transfer.expectedBytes
+        && (transfer.remotePhase !== 'verifying' || progress.phase === 'verifying')
+        && (progress.phase !== 'verifying' || progress.receivedBytes === transfer.expectedBytes), 'upload_progress');
+      const increased = progress.receivedBytes > transfer.receivedBytes, changed = transfer.remotePhase !== progress.phase;
+      transfer.receivedBytes = progress.receivedBytes; transfer.remotePhase = progress.phase;
+      if (progress.phase === 'verifying' && transfer.stage !== 'verifying') {
+        transfer.stage = 'verifying'; this.arm(row, UPLOAD_VERIFY_MS, 'upload_verify_timeout');
+      } else if (increased && transfer.stage === 'sending') this.arm(row, UPLOAD_IDLE_MS, 'upload_idle_timeout');
+      this.uploadProgress(transfer, progress.phase === 'verifying' ? 'upload_verifying' : 'upload_receiving', changed);
+      return;
+    }
     const startup = value.kind === 'error' && value.startup !== undefined ? checkedStartupReport(value.startup) : undefined;
     const retainedFence = value.kind === 'error' && value.retainedFence !== undefined ? checkedRetainedFenceReport(value.retainedFence) : undefined;
-    clearTimeout(row.timer); this.pending.delete(value.id);
+    this.clearTimer(row.timer); this.pending.delete(value.id);
     if (value.kind === 'result') {
       let result = value.value;
       if (row.method === 'speed' && result && typeof result === 'object' && Object.hasOwn(result, 'homePhaseTiming')) {
@@ -379,27 +424,56 @@ export class ChinaSshSession {
       if (value.homePhaseTiming !== undefined) {
         try { error.homePhaseTiming = checkedHomePhaseTimingReport(value.homePhaseTiming); } catch {}
       }
-      row.reject(error); row.readyReject(error);
+      this.fail(error); row.reject(this.failure); row.readyReject(this.failure);
     } else throw Error('china_ssh_reply_kind');
   }
-  request(method, params = {}) {
+  request(method, params = {}, transfer) {
+    if (this.failure) throw this.failure;
     need(methods.has(method) && this.pending.size === 0, 'request_order');
+    need(method !== 'upload' || transfer, 'upload_request');
     const id = ++this.sequence;
     let resolve, reject, readyResolve, readyReject;
     const result = new Promise((yes, no) => { resolve = yes; reject = no; }); result.catch(() => {});
     const ready = new Promise((yes, no) => { readyResolve = yes; readyReject = no; }); ready.catch(() => {});
-    const timeout = method === 'speed' ? 1600000 : method === 'start' ? 1200000 : ['upload', 'resume_init', 'prune_failed_uploads', 'prune_failed_witness', 'prune_resolved_failed_uploads'].includes(method) ? 1800000 : 300000;
-    const timer = setTimeout(() => this.abort(Error('china_ssh_' + method + '_timeout')), timeout);
-    this.pending.set(id, {method, resolve, reject, readyResolve, readyReject, timer});
+    const timeout = method === 'speed' ? 1600000 : method === 'start' ? 1200000 : ['resume_init', 'prune_failed_uploads', 'prune_failed_witness', 'prune_resolved_failed_uploads'].includes(method) ? 1800000 : 300000;
+    const row = {method, resolve, reject, readyResolve, readyReject, transfer, timer: undefined};
+    this.pending.set(id, row);
+    this.arm(row, method === 'upload' ? UPLOAD_READY_MS : timeout, method === 'upload' ? 'upload_ready_timeout' : method + '_timeout');
     this.write(Buffer.from(JSON.stringify({id, method, params}) + '\n')).catch(error => this.abort(error));
-    return {result, ready};
+    return {id, result, ready};
   }
   call(method, params) { return this.request(method, params).result; }
-  async upload(name, filename) {
-    const call = this.request('upload', {name});
-    const begun = await Promise.race([call.ready, call.result.then(() => false)]);
-    if (begun !== false) for await (const raw of createReadStream(filename, {highWaterMark: 128 * 1024})) await this.write(raw);
-    return call.result;
+  async upload(name, filename, {expectedBytes, onProgress} = {}) {
+    need(UPLOAD_FILES.has(name) && (onProgress === undefined || typeof onProgress === 'function'), 'upload_arguments');
+    let info;
+    try { info = await fs.lstat(filename); } catch { throw Error('china_ssh_upload_file'); }
+    need(info.isFile() && !info.isSymbolicLink() && info.nlink === 1 && Number.isSafeInteger(info.size) && info.size > 0
+      && (expectedBytes === undefined || expectedBytes === info.size), 'upload_file');
+    const transfer = {name, expectedBytes: info.size, sentBytes: 0, receivedBytes: 0, stage: 'ready', remotePhase: null,
+      startedAt: this.now(), lastProgressAt: -Infinity, onProgress};
+    try {
+      const call = this.request('upload', {name}, transfer);
+      const begun = await Promise.race([call.ready, call.result.then(() => false)]);
+      if (begun !== false) {
+        this.uploadProgress(transfer, 'upload_sending', true);
+        for await (const raw of createReadStream(filename, {highWaterMark: 128 * 1024})) {
+          need(transfer.sentBytes + raw.length <= transfer.expectedBytes, 'upload_size');
+          await this.write(raw); transfer.sentBytes += raw.length;
+          const row = this.pending.get(call.id);
+          if (row && transfer.stage === 'sending') this.arm(row, UPLOAD_IDLE_MS, 'upload_idle_timeout');
+          if (transfer.stage === 'sending') this.uploadProgress(transfer, 'upload_sending');
+        }
+        need(transfer.sentBytes === transfer.expectedBytes, 'upload_size');
+        // The local SSH pipe accepting every byte does not prove the host has
+        // received it. Keep the inactivity deadline until its verifying receipt.
+        if (transfer.stage === 'sending') this.uploadProgress(transfer, 'upload_sending', true);
+      }
+      const result = await call.result;
+      this.uploadProgress(transfer, 'upload_complete', true); return result;
+    } catch (error) {
+      const failure = this.failure ?? (/^china_(?:ssh|host)_[a-z0-9_]+$/.test(error?.message ?? '') ? error : Error('china_ssh_upload_file'));
+      this.abort(failure); this.uploadProgress(transfer, 'upload_failed', true); throw this.failure;
+    }
   }
   async close() { const value = await this.call('close'); this.child.stdin.end(); const exit = await this.exited; need(exit.code === 0, 'exit'); return value; }
 }

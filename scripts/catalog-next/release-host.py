@@ -3569,7 +3569,7 @@ class Host:
         self.code_generation_copy = {'files': len(GENERATION_FILES), 'bytes': copied_bytes,
                                      'sourceDownloads': 0, 'generationId': self.plan['generationId']}
 
-    def upload(self, name, stream):
+    def upload(self, name, stream, on_progress=None):
         need(name in expected_files(self.plan) and name not in self.uploaded and not self.candidate, 'upload_scope')
         descriptor = next(f for f in self.plan['files'] if f['name'] == name)
         data_update = generation_update(self.plan)
@@ -3579,9 +3579,24 @@ class Host:
             require_generation_space(self.directory, descriptor['compressedBytes'] + descriptor['bytes'])
         packed = self.directory / (name + '.incoming.gz')
         digest = hashlib.sha256()
+        remaining = descriptor['compressedBytes']
+        last_progress = None
+
+        def progress(phase, force=False):
+            nonlocal last_progress
+            if on_progress is None:
+                return
+            now = time.monotonic()
+            if force or last_progress is None or now - last_progress >= 30:
+                # Counts describe bytes read by this host, not a durable or
+                # accepted release. Never include payload, path or metadata.
+                on_progress({'phase': phase, 'receivedBytes': descriptor['compressedBytes'] - remaining,
+                             'expectedBytes': descriptor['compressedBytes']})
+                last_progress = now
+
         fd = os.open(packed, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         with os.fdopen(fd, 'wb') as target:
-            remaining = descriptor['compressedBytes']
+            progress('receiving', True)
             while remaining:
                 chunk = stream.read(min(1024 * 1024, remaining))
                 need(chunk, 'upload_incomplete')
@@ -3590,6 +3605,8 @@ class Host:
                 target.write(chunk)
                 digest.update(chunk)
                 remaining -= len(chunk)
+                progress('receiving')
+            progress('verifying', True)
             target.flush()
             os.fsync(target.fileno())
         if data_update:
@@ -4500,7 +4517,9 @@ def main():
                 need(host is not None, 'not_initialized')
                 if method == 'upload':
                     emit({'kind': 'upload-ready', 'id': identity})
-                    value = host.upload(params['name'], sys.stdin.buffer)
+                    value = host.upload(params['name'], sys.stdin.buffer,
+                                        lambda observation: emit({'kind': 'upload-progress', 'id': identity,
+                                                                  'value': observation}))
                 elif method == 'start':
                     value = host.start()
                 elif method == 'functional':

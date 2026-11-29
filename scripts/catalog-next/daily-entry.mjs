@@ -164,6 +164,14 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
       const record = {phase: value.phase, market: 'china'};
       for (const name of ['rows', 'sourceRows', 'parts', 'totalParts', 'bytes', 'storedBytes'])
         if (Number.isSafeInteger(value[name]) && value[name] >= 0) record[name] = value[name];
+      if (/^release_upload_(?:ready|sending|receiving|verifying|complete|failed)$/.test(value.phase)) {
+        const {file, sentBytes, receivedBytes, expectedBytes, elapsedMs} = value;
+        if (['GENERATION.json', 'details.sqlite', 'query.sqlite', 'FILTER_SEMANTICS.json', 'FX_RECEIPT.json',
+          'RECONCILIATION.json', 'DISPOSITIONS.ndjson', 'image.tar', 'image-receipt.json',
+          'regcloud-performance-gate.py', 'accepted-speed-baseline.json', 'acceptance.json'].includes(file)) record.file = file;
+        for (const [name, count] of Object.entries({sentBytes, receivedBytes, expectedBytes, elapsedMs}))
+          if (Number.isSafeInteger(count) && count >= 0) record[name] = count;
+      }
       log(record);
     };
     const releases = new Map();

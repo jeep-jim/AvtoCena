@@ -367,9 +367,25 @@ with tempfile.TemporaryDirectory(prefix='china-host-test-') as directory:
             'compressedBytes': len(packed), 'compressedSha256': m.sha(packed)}
         host.plan['files'] = [descriptor]
         tail = b'{"id":2,"method":"next"}\n'
-        stream = io.BytesIO(packed + tail)
-        assert host.upload(name, stream)['verified']
-        assert stream.read() == tail
+        clock, observations = [0], []
+        m.time.monotonic = lambda: clock[0]
+        class SlowInput(io.BytesIO):
+            def read(self, size=-1):
+                clock[0] += 10
+                # The final receive lands on the 30s progress boundary;
+                # verifying then legitimately repeats the same byte count.
+                return super().read(min(size, (len(packed) + 2) // 3))
+        stream = SlowInput(packed + tail)
+        assert host.upload(name, stream, lambda row: observations.append((clock[0], row)))['verified']
+        assert io.BytesIO.read(stream) == tail
+        assert observations[0][1] == {'phase': 'receiving', 'receivedBytes': 0, 'expectedBytes': len(packed)}
+        assert observations[-1][1] == {'phase': 'verifying', 'receivedBytes': len(packed), 'expectedBytes': len(packed)}
+        receiving = [(at, row) for at, row in observations if row['phase'] == 'receiving']
+        assert len(receiving) > 1 and all(right[0] - left[0] >= 30 for left, right in zip(receiving, receiving[1:]))
+        assert all(set(row) == {'phase', 'receivedBytes', 'expectedBytes'} and row['expectedBytes'] == len(packed)
+                   for _, row in observations)
+        counts = [row['receivedBytes'] for _, row in observations]
+        assert counts == sorted(counts) and 'private' not in json.dumps(observations)
         saved = host.file_path(name)
         assert saved.read_bytes() == raw and stat.S_IMODE(saved.stat().st_mode) == 0o400
         assert stat.S_IMODE(host.generation.stat().st_mode) == 0o700
@@ -378,6 +394,43 @@ with tempfile.TemporaryDirectory(prefix='china-host-test-') as directory:
         refused(lambda: host.upload('../escape', io.BytesIO(packed)), 'upload_scope')
         refused(host.start, 'upload_not_complete')
         assert not operations
+    elif case == 'upload_progress_protocol':
+        host.candidate = host.lock = None
+        raw = b'PRIVATE_SOURCE_BYTES\x00\x00'
+        packed, name = gzip.compress(raw), 'image.tar'
+        host.plan['files'] = [{'name': name, 'bytes': len(raw), 'sha256': m.sha(raw),
+            'compressedBytes': len(packed), 'compressedSha256': m.sha(packed)}]
+        wire = (m.json_bytes({'id': 1, 'method': 'init', 'params': {'plan': {}}}) + b'\n' +
+                m.json_bytes({'id': 2, 'method': 'upload', 'params': {'name': name}}) + b'\n' + packed +
+                m.json_bytes({'id': 3, 'method': 'close'}) + b'\n')
+        m.Host = lambda plan: host
+        host.cleanup = lambda: None
+        m.signal.signal = m.signal.setitimer = lambda *args: None
+        previous_input, previous_output = sys.stdin, sys.stdout
+        sys.stdin, sys.stdout = types.SimpleNamespace(buffer=io.BytesIO(wire)), io.StringIO()
+        try:
+            m.main()
+            output = sys.stdout.getvalue()
+        finally:
+            sys.stdin, sys.stdout = previous_input, previous_output
+        replies = [json.loads(line) for line in output.splitlines()]
+        progress = [row for row in replies if row['kind'] == 'upload-progress']
+        assert progress == [
+            {'kind': 'upload-progress', 'id': 2, 'value': {'phase': 'receiving', 'receivedBytes': 0, 'expectedBytes': len(packed)}},
+            {'kind': 'upload-progress', 'id': 2, 'value': {'phase': 'verifying', 'receivedBytes': len(packed), 'expectedBytes': len(packed)}}]
+        assert replies[-2] == {'kind': 'result', 'id': 2, 'value': {'file': name, 'bytes': len(raw), 'verified': True}}
+        assert replies[-1] == {'kind': 'result', 'id': 3, 'value': {'closed': True, 'accepted': False}}
+        assert host.file_path(name).read_bytes() == raw and 'PRIVATE_SOURCE_BYTES' not in output
+        assert not operations
+    elif case == 'empty_upload':
+        host.candidate = None
+        raw, name, observations = b'expected data', 'image.tar', []
+        packed = gzip.compress(raw)
+        host.plan['files'] = [{'name': name, 'bytes': len(raw), 'sha256': m.sha(raw),
+            'compressedBytes': len(packed), 'compressedSha256': m.sha(packed)}]
+        refused(lambda: host.upload(name, io.BytesIO(), observations.append), 'upload_incomplete')
+        assert observations == [{'phase': 'receiving', 'receivedBytes': 0, 'expectedBytes': len(packed)}]
+        assert name not in host.uploaded and not host.file_path(name).exists() and not operations
     elif case == 'damaged_upload':
         host.candidate = None
         raw = b'actual-data'
@@ -464,6 +517,8 @@ for (const [name, description] of [
   ['acceptance', 'binds browser acceptance to the nonce, deadline and exact generation'],
   ['acceptance_interrupted', 'keeps durable acceptance after interruption at the atomic commit point'],
   ['private_upload', 'verifies exact private uploaded bytes without consuming the next command'],
+  ['upload_progress_protocol', 'frames bounded host byte progress alongside binary uploads and the following command'],
+  ['empty_upload', 'keeps an empty incoming body incomplete without reporting verification'],
   ['damaged_upload', 'cannot start from truncated or oversized decoded private files'],
   ['partial_verdict', 'times the complete browser-verdict read and rolls back a partial stalled message'],
   ['unproved_recovery', 'keeps missing durable outcomes pending and never mutates during recovery'],

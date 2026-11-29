@@ -140,3 +140,19 @@ test('the observed scalars are snapshotted once before validation and cannot cha
   assert.deepEqual(result.getterReads, {bytes: 1, exitCode: 1, sha256: 1});
   assert.doesNotMatch(JSON.stringify(result.logs), /PRIVATE_/);
 });
+
+test('upload progress retains only fixed file names and aggregate counters before a transport failure', () => {
+  const uploadPhase = 'release_upload_receiving';
+  const result = run({daily: [{phase: uploadPhase, file: 'image.tar', sentBytes: 2097152,
+    receivedBytes: 1048576, expectedBytes: 258678784, elapsedMs: 30000,
+    path: 'PRIVATE_PATH', stderr: 'PRIVATE_STDERR', raw: 'PRIVATE_BYTES', nonce: 'PRIVATE_NONCE'},
+  {phase: uploadPhase, file: '/PRIVATE_PATH/image.tar', sentBytes: -1, receivedBytes: 'PRIVATE_COUNT',
+    expectedBytes: 1.5, elapsedMs: Number.MAX_SAFE_INTEGER + 1}], errorCode: 'china_ssh_upload_idle_timeout'});
+  assert.deepEqual(result.logs.slice(0, 2), [
+    {phase: uploadPhase, market: 'china', file: 'image.tar', sentBytes: 2097152,
+      receivedBytes: 1048576, expectedBytes: 258678784, elapsedMs: 30000},
+    {phase: uploadPhase, market: 'china'},
+  ]);
+  assert.equal(result.logs[2].errorCode, 'china_ssh_upload_idle_timeout');
+  assert.doesNotMatch(JSON.stringify(result.logs), /PRIVATE_/);
+});

@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdtempSync,mkdirSync,copyFileSync,writeFileSync,rmSync} from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
+import {readPinnedSources,SOURCE_HASHES} from '../scripts/catalog-next/inspect-japan-cleanup51.mjs';
 
 const probe=fileURLToPath(new URL('../scripts/catalog-next/inspect-japan-cleanup51-host.py',import.meta.url));
-const host=fileURLToPath(new URL('../scripts/catalog-next/release-host.py',import.meta.url));
+const host=fileURLToPath(new URL('../scripts/catalog-next/pinned/cleanup51-release-host.py',import.meta.url));
 const policy=fileURLToPath(new URL('../scripts/regcloud-release-retention.py',import.meta.url));
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const safe=value=>assert.doesNotMatch(JSON.stringify(value),/PRIVATE_CANARY|credential=|private\.invalid|secret\/path|"hostSource"|"policySource"|"traceback"/);
@@ -15,9 +18,18 @@ function python(args,input=''){
  assert.equal(result.error,undefined);assert.equal(result.status,0,result.stderr);assert.equal(result.stderr,'');
  return result.stdout;
 }
-const describe=()=>JSON.parse(python([probe,'--describe']));
+const describe=()=>{
+ const directory=mkdtempSync(path.join(os.tmpdir(),'cleanup51-definition-'));
+ try{
+  // Preserve the exact historical CLI and its adjacent-source lookup without
+  // replacing either program's pinned bytes or altering the current host.
+  const copiedProbe=path.join(directory,'inspect-japan-cleanup51-host.py');
+  copyFileSync(probe,copiedProbe);copyFileSync(host,path.join(directory,'release-host.py'));
+  return JSON.parse(python([copiedProbe,'--describe']));
+ }finally{rmSync(directory,{recursive:true,force:true});}
+};
 
-test('host definition binds the exact current module, retention policy and prior50 identity',()=>{
+test('host definition binds the exact historical module, retention policy and prior50 identity',()=>{
  const d=describe();
  assert.equal(d.hostSourceSha256,sha(readFileSync(host)));assert.equal(d.policySourceSha256,sha(readFileSync(policy)));
  assert.equal(d.hostSourceSha256,'f3a5371efe2bd6b99105f0fa67b8aa9496ff533752bed4428b5c3c970eeb61b7');
@@ -32,6 +44,21 @@ test('host definition binds the exact current module, retention policy and prior
  assert(d.errorCodes.includes('cleanup51_readonly_violation'));assert(d.errorCodes.includes(null));assert(d.errorClasses.includes(null));
  assert(d.errorSites.includes(null));assert(d.errorSites.includes('select_target'));assert(d.errorSites.includes('inspect_target'));
  assert.deepEqual(d.resultStatuses,[null,'already_absent','protected','not_applicable']);
+});
+
+test('historical source replay ignores a changed live host and still rejects changed pinned bytes',async()=>{
+ const directory=mkdtempSync(path.join(os.tmpdir(),'cleanup51-source-'));
+ try{
+  for(const [source,relative] of [[host,'scripts/catalog-next/pinned/cleanup51-release-host.py'],
+   [probe,'scripts/catalog-next/inspect-japan-cleanup51-host.py'],[policy,'scripts/regcloud-release-retention.py']]){
+   const target=path.join(directory,relative);mkdirSync(path.dirname(target),{recursive:true});copyFileSync(source,target);
+  }
+  writeFileSync(path.join(directory,'scripts/catalog-next/release-host.py'),'# Different current release transport\n');
+  const sources=await readPinnedSources(directory);
+  assert.equal(sha(sources.host),SOURCE_HASHES.host);assert.deepEqual(sources.host,readFileSync(host));
+  writeFileSync(path.join(directory,'scripts/catalog-next/pinned/cleanup51-release-host.py'),Buffer.concat([sources.host,Buffer.from('\n')]));
+  await assert.rejects(readPinnedSources(directory),/^Error: cleanup51_source_hash$/);
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
 test('CLI rejects malformed, duplicate, excessive and unpinned inputs before any host work without echoing them',()=>{

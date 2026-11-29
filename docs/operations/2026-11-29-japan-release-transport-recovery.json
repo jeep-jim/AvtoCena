@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "userTimeZone": "Asia/Krasnoyarsk",
+  "runtimeSha": "3a43d3dae144c51f9dd14c0ec31f0e9be7222dd0",
+  "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+  "release60": {
+    "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46268031684",
+    "jobId": 141362328296,
+    "githubConclusion": "failure",
+    "lastPreparationMarker": "2026-11-29T13:42:55.9791595Z",
+    "finishedAt": "2026-11-29T14:12:59.789Z",
+    "status": "failed",
+    "published": false,
+    "errorCode": "china_ssh_closed",
+    "leaseReleased": true,
+    "sourceRequests": 0,
+    "imageArchiveBytes": 258678784,
+    "generationBytes": 12926269351,
+    "evidenceLimit": "The old log did not distinguish upload from subsequent host preparation. Its roughly 30-minute gap agrees with the upload deadline, but does not prove which transport or host resource stalled. No live Japan browser acceptance ran."
+  },
+  "confirmedDefect": {
+    "description": "A timed-out upload waiting for pipe capacity could replace china_ssh_upload_timeout with china_ssh_closed after abort destroyed stdin.",
+    "reproduced": true,
+    "originalError": "china_ssh_upload_timeout",
+    "outwardErrorBeforeFix": "china_ssh_closed"
+  },
+  "localFramingCheck": {
+    "implementation": "Actual ChinaSshSession.upload and actual Python Host.upload",
+    "rawBytes": 33554555,
+    "gzipBytes": 33564818,
+    "uploadAndFollowingJsonCommandPassed": true,
+    "elapsedMs": 1054,
+    "scope": "Local protocol, size and checksum verification; not a measurement of REG network or disk.",
+    "newHostProgressProtocolPassed": true
+  },
+  "correction": {
+    "originalFailurePreserved": true,
+    "uploadReadyDeadlineMinutes": 5,
+    "uploadBodyIdleDeadlineMinutes": 5,
+    "uploadVerificationDeadlineMinutes": 30,
+    "progressingBodyHasNoThirtyMinuteWallClockDeadline": true,
+    "publicationWorkflowLimitMinutes": 360,
+    "progress": "Fixed file names, elapsed time, bytes accepted by the local stream and bytes read by the host; separate initialization, start, functional and timing phase markers.",
+    "integrity": "Existing compressed/raw byte counts, SHA256, exclusive file creation, readback, lease/CAS, retained generation and functional/browser acceptance are preserved."
+  },
+  "validation": {
+    "adapterAndControllerFocusedTests": {
+      "passed": 408,
+      "failed": 0
+    },
+    "hostAndGenerationUploadTests": {
+      "passed": 54,
+      "failed": 0
+    },
+    "remoteCiConclusion": "not_started",
+    "publicationConclusion": "not_started",
+    "transportTests": {
+      "passed": 17,
+      "failed": 0
+    },
+    "independentReview": "approved",
+    "firstFullControllerSuite": {
+      "passed": 2136,
+      "failed": 15,
+      "failureScope": "Historical cleanup51 diagnostic pins still read the moving release-host.py path; preserve its exact pinned bytes in a separate file before repeating the suite."
+    },
+    "finalFullControllerSuite": {
+      "passed": 2152,
+      "failed": 0,
+      "skipped": 0
+    },
+    "historicalPinIsolation": {
+      "frozenHostGitBlob": "888bffc43a9865317042357668dd0973e0808e72",
+      "originalSha256Preserved": true,
+      "focusedTestsPassed": 35
+    },
+    "readOnlySnapshotWorkflow": {
+      "yamlAndShellSyntax": "passed",
+      "boundedScopeCasesPassed": 8,
+      "remoteRun": "not_started"
+    }
+  }
+}

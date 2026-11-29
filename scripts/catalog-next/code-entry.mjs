@@ -54,6 +54,15 @@ export async function runChinaPhotoCodeEntry({root = ROOT, environment = process
         && (exitCode === null || Number.isSafeInteger(exitCode) && exitCode >= 0 && exitCode <= 255)
         && typeof sha256 === 'string' && /^[a-f0-9]{64}$/.test(sha256))
         Object.assign(result, {bytes, exitCode, sha256});
+    } else if (/^release_upload_(?:ready|sending|receiving|verifying|complete|failed)$/.test(phase)) {
+      const {file, sentBytes, receivedBytes, expectedBytes, elapsedMs} = row;
+      // These are fixed controller file names and aggregate counters, never
+      // local paths, SSH stderr, file contents or arbitrary remote fields.
+      if (['GENERATION.json', 'details.sqlite', 'query.sqlite', 'FILTER_SEMANTICS.json', 'FX_RECEIPT.json',
+        'RECONCILIATION.json', 'DISPOSITIONS.ndjson', 'image.tar', 'image-receipt.json',
+        'regcloud-performance-gate.py', 'accepted-speed-baseline.json', 'acceptance.json'].includes(file)) result.file = file;
+      for (const [name, value] of Object.entries({sentBytes, receivedBytes, expectedBytes, elapsedMs}))
+        if (Number.isSafeInteger(value) && value >= 0) result[name] = value;
     } else for (const name of ['generationBytes', 'availableDiskBytes', 'neededBytes'])
       if (Number.isSafeInteger(row[name]) && row[name] >= 0) result[name] = row[name];
     log(result);

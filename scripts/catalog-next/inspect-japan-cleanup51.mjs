@@ -55,7 +55,9 @@ async function pinnedFile(filename,maximum,expected){
 }
 export async function readPinnedSources(root=ROOT){
   const [host,policy,probe]=await Promise.all([
-    pinnedFile(path.join(root,'scripts/catalog-next/release-host.py'),512*1024,SOURCE_HASHES.host),
+    // Replay the original release51 definition, independently of later live
+    // transport changes. The historical checksum and selector stay unchanged.
+    pinnedFile(path.join(root,'scripts/catalog-next/pinned/cleanup51-release-host.py'),512*1024,SOURCE_HASHES.host),
     pinnedFile(path.join(root,'scripts/regcloud-release-retention.py'),64*1024,SOURCE_HASHES.policy),
     pinnedFile(path.join(root,'scripts/catalog-next/inspect-japan-cleanup51-host.py'),96*1024,SOURCE_HASHES.probe),
   ]);
