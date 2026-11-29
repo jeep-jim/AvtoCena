@@ -4,7 +4,7 @@ import 'server-only';
 import {ajesEndpoint} from './ajes-routing';
 import {readAjesQueryCache,readPreviousJapanPolicyRows,readPreviousTruckPolicyRows,readExpandedJapanRows,saveAjesQueryCache,retainedAjesQueryEntries} from './ajes-query-cache';
 import {ajesPassword} from './ajes-settings';
-import {getJsonStorage} from '../data';
+import {getJsonStorage,withObjectStorageReadRetryBudget} from '../data';
 import {assertCollectionEnabled} from './collection-controls';
 import {DetailReadCache} from './detail-read-cache';
 import {heavyVehicleSqlExclusion} from './heavy-vehicle-families';
@@ -37,7 +37,7 @@ async function readListedDetail(table:string,id:string){
 export const ajesClient=createAjesClient({
  calculationIndex:readCalculationIndex,
  saveRequestFailure:value=>saveAjesRequestFailure(getJsonStorage(),value),
-  password:ajesPassword,
+  password:()=>withObjectStorageReadRetryBudget(ajesPassword),
   endpoint:ajesEndpoint,
   readListedDetail,
   readSavedSearch:async input=>findSavedAjesSearch(input,await readSavedListIndex(),Date.now(),readCalculationIndex()),
@@ -59,8 +59,8 @@ export const ajesClient=createAjesClient({
     return saved?{...saved,schemaVersion:0}:null;
   },
   saveQuery:(sql,value)=>saveAjesQueryCache(getJsonStorage(),sql,value),
-  assertEnabled:()=>assertCollectionEnabled('ajes_japan_feed'),
-  reserve:table=>reserveAjesRequest(getJsonStorage(),table),
+  assertEnabled:()=>withObjectStorageReadRetryBudget(()=>assertCollectionEnabled('ajes_japan_feed')),
+  reserve:table=>withObjectStorageReadRetryBudget(()=>reserveAjesRequest(getJsonStorage(),table)),
   readDetail:(table,id)=>getJsonStorage().readJson(`catalog/partner-cache/ajes/${table}/${id}.json`,null),
   saveDetail:(table,id,value)=>getJsonStorage().writeJson(`catalog/partner-cache/ajes/${table}/${id}.json`,value),
 });

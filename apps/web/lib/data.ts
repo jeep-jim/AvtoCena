@@ -3,6 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import {gzipSync} from "node:zlib";
 import {setImmediate as yieldToEventLoop} from "node:timers/promises";
+import {AsyncLocalStorage} from "node:async_hooks";
 import {readCatalogProjectionParts, writeCatalogProjectionParts} from "./catalog-projection-parts";
 
 export const DEFAULT_MAX_RECORDS_PER_CHUNK = 500;
@@ -135,6 +136,15 @@ export function objectStorageRequestTimeoutMs(bodyBytes: number) {
 }
 
 const objectStorageResponseBodies = new WeakMap<Response, Buffer>();
+const objectStorageReadRetryScope = new AsyncLocalStorage<boolean>();
+
+/** Opt in only the invoking dependency's GETs, without retrying the dependency
+ * itself. Unrelated callers, HEADs, writes and unbounded reads keep their policy.
+ * A coalesced read keeps its creator's scope; joining it never restarts the IO.
+ */
+export function withObjectStorageReadRetryBudget<T>(read: () => T): T {
+  return objectStorageReadRetryScope.run(true, read);
+}
 
 export async function readObjectStorageResponseBody(
   response: Response,
@@ -219,10 +229,16 @@ export class ObjectJsonStorage implements JsonStorage {
     const boundedRead=(method==='GET'||method==='HEAD')&&Number.isFinite(readBudget)&&readBudget>0;
     const deadline=boundedRead?Date.now()+readBudget:Infinity;
     const attempts = boundedRead?2:Math.max(3, Number(process.env.YC_OBJECT_STORAGE_MAX_ATTEMPTS || 6));
+    const splitReadBudget=boundedRead&&method==='GET'&&objectStorageReadRetryScope.getStore()===true;
+    const retryBackoff=splitReadBudget?Math.min(250,Math.floor(readBudget/3)):250;
     const timeoutMs = objectStorageRequestTimeoutMs(Buffer.byteLength(body ?? ""));
     let lastError: unknown;
     for (let attempt = 0; attempt < attempts; attempt++) {
       if(Date.now()>=deadline){lastError=new Error('object_storage_read_deadline');break;}
+      // Headers and body share one attempt deadline. Reserve backoff and a
+      // second attempt inside the existing total budget, even for small budgets.
+      const attemptDeadline=splitReadBudget&&attempt===0
+        ? Math.min(deadline,Date.now()+Math.max(1,Math.floor((deadline-Date.now()-retryBackoff)/2))) : deadline;
       const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, "");
       const date = amzDate.slice(0, 8);
       const headers: Record<string, string> = { host: url.host, "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate, ...extraHeaders };
@@ -235,19 +251,26 @@ export class ObjectJsonStorage implements JsonStorage {
       const signingKey = hmac(hmac(hmac(hmac(`AWS4${cfg.secretAccessKey}`, date), cfg.region), "s3"), "aws4_request");
       headers.authorization = `AWS4-HMAC-SHA256 Credential=${cfg.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${crypto.createHmac("sha256", signingKey).update(stringToSign).digest("hex")}`;
       const controller = new AbortController();
-      const headerTimeout = setTimeout(() => controller.abort(), Math.min(timeoutMs,deadline-Date.now()));
+      const headerTimeout = setTimeout(() => controller.abort(), Math.min(timeoutMs,attemptDeadline-Date.now()));
       let response: Response;
       try {
+        if(splitReadBudget&&Date.now()>=attemptDeadline){controller.abort();throw new Error('object_storage_read_deadline');}
         response = await fetch(url, { method, headers, body: body as any, signal: controller.signal,
           ...(Number.isFinite(maximumResponseBytes)?{redirect:"error" as const}:{}) });
         clearTimeout(headerTimeout);
+        if(splitReadBudget&&Date.now()>=attemptDeadline){
+          controller.abort();void response.body?.cancel().catch(()=>undefined);throw new Error('object_storage_read_deadline');
+        }
         if (response.body && method !== "HEAD") {
-          const responseBytes = await readObjectStorageResponseBody(response, Math.min(timeoutMs,Math.max(1,deadline-Date.now())), controller, maximumResponseBytes);
+          const responseBytes = await readObjectStorageResponseBody(response, Math.min(timeoutMs,Math.max(1,attemptDeadline-Date.now())), controller, maximumResponseBytes);
+          if(splitReadBudget&&Date.now()>=attemptDeadline){controller.abort();throw new Error('object_storage_read_deadline');}
           objectStorageResponseBodies.set(response, responseBytes);
         }
       }
       catch (error) { if(error instanceof Error&&error.message==='object_storage_response_limit')throw error;
-        lastError = error; if (attempt + 1 >= attempts) break; await sleep(Math.max(0,Math.min(5_000, 250 * 2 ** attempt,deadline-Date.now()))); continue; }
+        lastError = error; if (attempt + 1 >= attempts || (splitReadBudget&&Date.now()>=deadline)) break;
+        const delay=Math.max(0,Math.min(5_000,retryBackoff * 2 ** attempt,deadline-Date.now()));
+        if(!splitReadBudget||delay>0)await sleep(delay);continue; }
       finally { clearTimeout(headerTimeout); }
       if (response.ok || response.status === 304 || response.status === 404 || response.status === 412 || response.status === 409) return response;
       if (!TRANSIENT_STATUS.has(response.status)) {
@@ -258,7 +281,11 @@ export class ObjectJsonStorage implements JsonStorage {
     }
       lastError = new Error(`object_storage_${method}_${response.status}`);
       if (response.body) await response.body.cancel().catch(() => undefined);
-      if (attempt + 1 < attempts) await sleep(Math.max(0,Math.min(5_000, 250 * 2 ** attempt,deadline-Date.now())));
+      if (attempt + 1 < attempts) {
+        if(splitReadBudget&&Date.now()>=deadline)break;
+        const delay=Math.max(0,Math.min(5_000,retryBackoff * 2 ** attempt,deadline-Date.now()));
+        if(!splitReadBudget||delay>0)await sleep(delay);
+      }
     }
     const detail = lastError instanceof Error ? lastError.message : String(lastError || "unknown");
     throw new Error(`object_storage_${method}_unreachable:${detail}`);
