@@ -477,7 +477,7 @@
     "plaintextPublished": false,
     "supplierRequests": 0
   },
-  "nextStep": "Prepare R5: remove active CASE-based source priority while preserving registry/full source membership and normal K/U pagination; fix reproduced body evidence loss on case-only display identity change. Run bounded saved-input admission replay and existing acceptance gates before publication.",
+  "nextStep": "Monitor the normal R5 code release46308420397 to terminal acceptance with all live gates, then independently verify accepted/resolved state and the ordinary public browser journey.",
   "ci": {
     "ciRun": "46295146884",
     "ciJob": "141447312549",
@@ -1499,5 +1499,1489 @@
     "displayIdentityLossReproducedWithSyntheticDataset": true,
     "displayIdentityLossEstablishedAsRelease64Cause": false,
     "r5Published": false
+  },
+  "r5": {
+    "preparedAt": "2026-11-30T03:37:57.336924+07:00",
+    "runtimeSha": "b525442a3b432c6702022745d9e415bcbc1dd555",
+    "runtimeTree": "14f392e2e80c9240854b7f498e04b273d5ae830e",
+    "parentRuntimeSha": "695385b1612ec5c0d37769b96e9874c4b324d3e8",
+    "controllerSha": "129d201da152ffda19f708be08dc2215cb869a8c",
+    "controllerTree": "9cf1e4143df9d57d75894bc9b35d9156870a9488",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "publishedToApplication": false,
+    "accepted": false,
+    "changes": {
+      "activeSourceCasePriorityRemoved": true,
+      "ordinarySourceOrder": "auction_date desc, id asc",
+      "literalMembershipAndSourceOnlyTailPreserved": true,
+      "bodyIdentityNormalizationUsesExistingRegistryMakeAndToken": true,
+      "identityProofStillBindsVehicleAndCurrentRegistry": true,
+      "rawBodyNumericPricingAndEditorialUnchanged": true,
+      "existingLiveAcceptanceGatesUnchanged": true
+    },
+    "localVerification": {
+      "adapterAndPageTests": {
+        "passed": 83,
+        "failed": 0,
+        "skipped": 0
+      },
+      "bodyEvidenceTests": {
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0
+      },
+      "mainPinTests": {
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0
+      },
+      "actualDisplayIdentityBoundaryExercised": true,
+      "sourceImageVerifierPassed": true,
+      "servingCompatibilityVerifierPassed": true,
+      "runtimeFiles": 62,
+      "runtimeDiffBytes": 653012,
+      "runtimeDiffSha256": "6beda29cfe8b12506042003863011f477751d526b0cab41c75b29c2d5e16c909",
+      "pricingFiles": 160,
+      "pricingDiffBytes": 1663419,
+      "pricingDiffSha256": "d1ea0b501ba2ddc8ce5f0003057bc779b3285010f2e9ecc4e8a05a1d575fa3ff",
+      "protectedRuntimeAndPricingPathsUnchanged": true,
+      "typeOnlyEmittedJavaScriptUnchanged": true
+    },
+    "ci": {
+      "version": 1,
+      "kind": "japan-r5-ci-observation-v1",
+      "observedAt": "2026-11-29T20:46:08Z",
+      "run": {
+        "id": 46307818292,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46307818292",
+        "workflow": ".github/workflows/verify-china-photo-code.yml",
+        "event": "push",
+        "attempt": 1,
+        "headSha": "8f8e66c2028d79e05e66a5bb518cfdf58620b0a1",
+        "tree": "f9791fcec115d4e209f42e47db7897c1809d4bbb",
+        "status": "completed",
+        "conclusion": "success",
+        "createdAt": "2026-11-29T20:40:22Z",
+        "updatedAt": "2026-11-29T20:45:46Z"
+      },
+      "jobs": [
+        {
+          "id": 141487130735,
+          "name": "verify",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Check publication, daily continuity, rollback and unchanged baselines",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Checkout and verify the exact isolated code candidate",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Select the verified code scope for its required checks",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Prepare Chromium for the required runtime browser fixture",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Verify the Japan legacy redirect with real Chromium before host contact",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Verify hydrated Japan model controls on the exact runtime before host contact",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Verify Japan power then price sorting and live count on the exact runtime",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Verify exact Japan totals and complete model selection on the exact runtime",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 12
+            },
+            {
+              "name": "Verify bounded Japan directory retries on the exact runtime before host contact",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13
+            },
+            {
+              "name": "Test the native runtime and every required check for its reviewed scope",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14
+            },
+            {
+              "name": "Prepare Next optional tracing peer for offline page-fill browser test",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            },
+            {
+              "name": "Verify ordinary Japan page filling on the exact candidate before host contact",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 16
+            },
+            {
+              "name": "Verify Japan supplier-only brand and model controls on the exact candidate",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 17
+            },
+            {
+              "name": "Preserve Japan legacy redirect browser evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 18
+            },
+            {
+              "name": "Preserve Japan model controls readiness browser evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 19
+            },
+            {
+              "name": "Preserve Japan source directory and retry fixture evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 20
+            },
+            {
+              "name": "Preserve bounded Japan directory retry browser evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 21
+            },
+            {
+              "name": "Preserve Japan page-fill and continuation fixture evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Preserve China CRM controls fixture evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            },
+            {
+              "name": "Preserve bounded Japan image recovery fixture evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 24
+            },
+            {
+              "name": "Preserve Japan complete brand directory evidence",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 25
+            },
+            {
+              "name": "Preserve Japan city hydration and filter evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 26
+            },
+            {
+              "name": "Preserve the browser recovery evidence",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 27
+            },
+            {
+              "name": "Preserve Japan price sort and count fixture proof",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 28
+            },
+            {
+              "name": "Preserve exact Japan count and model coverage proof",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 29
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 57
+            },
+            {
+              "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 58
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 59
+            }
+          ]
+        }
+      ],
+      "requiredSteps5Through17Passed": true,
+      "controllerTests": {
+        "tests": 2291,
+        "suites": 0,
+        "pass": 2278,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 13,
+        "todo": 0,
+        "duration_ms": 58464.855703
+      },
+      "controllerSkippedFixtures": [
+        "the exact e4a pure compiler distinguishes actual body-schema coverage and emits only sampled counts (5.970025ms) # fixed runtime checkout is installed by the dedicated diagnostic workflow",
+        "exact e4a admission isolates prefix, source-power and fuel-order counterfactuals without changing saved inputs (8.101126ms) # fixed runtime checkout is installed by the dedicated diagnostic workflow",
+        "anonymous annual-body diagnostics retain every variant and distinguish absent, divergent and undocumented facts (7.554451ms) # fixed runtime checkout is installed by the dedicated diagnostic workflow",
+        "exact695 full admission adds private factory body, retains it through safety and reports pricing gap without prices (5.928522ms) # exact runtime checkout is installed by the dedicated workflow",
+        "actual filter applies power before K/body and never promotes unknown power into known phase (8.825551ms) # exact runtime checkout is installed by the dedicated workflow",
+        "factory evidence cannot override conflicting source body or chassis and editorial exclusions remain authoritative (0.784476ms) # exact runtime checkout is installed by the dedicated workflow",
+        "duplicate source IDs are counted rather than represented as additional distinct SUV (0.604744ms) # exact runtime checkout is installed by the dedicated workflow",
+        "missing constructor input is counted without leaking the source record or claiming a complete page (0.44987ms) # exact runtime checkout is installed by the dedicated workflow",
+        "real two-pass collector preserves same six reads, actual runtime admission and exact fixed observations (0.733268ms) # exact runtime checkout is installed by the dedicated workflow",
+        "changed compiled query is rejected after four facts and grants no LIST capabilities (0.612286ms) # exact runtime checkout is installed by the dedicated workflow",
+        "changed or missing plain witness does not block exact power admission or create historical schema assertions (1.196999ms) # exact runtime checkout is installed by the dedicated workflow",
+        "changed or missing power page still fails closed even with exact plain schema (0.601289ms) # exact runtime checkout is installed by the dedicated workflow",
+        "pinned quarantine cannot be replaced by an empty safety policy (0.599997ms) # exact runtime checkout is installed by the dedicated workflow"
+      ],
+      "nativeRuntime": {
+        "runtimeSha": "b525442a3b432c6702022745d9e415bcbc1dd555",
+        "runtimeTree": "14f392e2e80c9240854b7f498e04b273d5ae830e",
+        "codeScope": "catalog-japan-stability-v1",
+        "testFileCount": 91,
+        "testFiles": [
+          "tests/ajes-catalog-count-continuation.test.ts",
+          "tests/ajes-catalog-failure-diagnostic.test.ts",
+          "tests/ajes-catalog-progressive.test.ts",
+          "tests/ajes-census.test.ts",
+          "tests/ajes-count-display.test.ts",
+          "tests/ajes-count-pricing-context.test.ts",
+          "tests/ajes-count-progressive.test.ts",
+          "tests/ajes-critical-read-recovery.test.ts",
+          "tests/ajes-detail-queue-recovery.test.ts",
+          "tests/ajes-disabled-response.test.ts",
+          "tests/ajes-empty-page-validation.test.ts",
+          "tests/ajes-filtered-page.test.ts",
+          "tests/ajes-http-failure-diagnostic.test.ts",
+          "tests/ajes-japan-feed.test.ts",
+          "tests/ajes-japan-only.test.ts",
+          "tests/ajes-list-admission.test.ts",
+          "tests/ajes-market-preview.test.ts",
+          "tests/ajes-model-cursor-continuity.test.ts",
+          "tests/ajes-model-loader.test.ts",
+          "tests/ajes-model-recovery.test.ts",
+          "tests/ajes-page-cache-recovery.test.ts",
+          "tests/ajes-page-failure-evidence.test.ts",
+          "tests/ajes-persistence-isolation.test.ts",
+          "tests/ajes-prepared-admission.test.ts",
+          "tests/ajes-query-stability.test.ts",
+          "tests/ajes-queue-fallback.test.ts",
+          "tests/ajes-queue-unavailable.test.ts",
+          "tests/ajes-rail-late-count.test.ts",
+          "tests/ajes-read-receipt.test.ts",
+          "tests/ajes-ready-metadata.test.ts",
+          "tests/ajes-recovery-isolation.test.ts",
+          "tests/ajes-retired-tables.test.ts",
+          "tests/ajes-saved-source-fields.test.ts",
+          "tests/ajes-source-count-display.test.ts",
+          "tests/ajes-source-count.test.ts",
+          "tests/ajes-source-selection-page.test.ts",
+          "tests/ajes-source-selection.test.ts",
+          "tests/ajes-ssr-read-evidence.test.ts",
+          "tests/catalog-collection-controls.test.ts",
+          "tests/catalog-current-read-model-empty-market-policy.test.ts",
+          "tests/catalog-detail-read-cache.test.ts",
+          "tests/catalog-editable-power-scenario.test.ts",
+          "tests/catalog-frozen-fx-batch.test.ts",
+          "tests/catalog-japan-filter-rail.test.ts",
+          "tests/catalog-market-page-boundary.test.ts",
+          "tests/catalog-market-page-city.test.ts",
+          "tests/catalog-next-home-isolation.test.ts",
+          "tests/catalog-next-home-parallel.test.ts",
+          "tests/catalog-next-home-phase-timing.test.ts",
+          "tests/catalog-next-local-reader.test.ts",
+          "tests/catalog-next-pricing-worker.test.mjs",
+          "tests/catalog-next-query-index.test.ts",
+          "tests/catalog-photo-retry.test.ts",
+          "tests/catalog-pickup-markets.test.ts",
+          "tests/china-catalog-status.test.ts",
+          "tests/home-editorial-empty.test.ts",
+          "tests/home-initial-catalog.test.ts",
+          "tests/home-japan-preview.test.ts",
+          "tests/japan-auction-sort-label.test.ts",
+          "tests/japan-auction-statistics-source.test.ts",
+          "tests/japan-body-evidence.test.ts",
+          "tests/japan-body-selection.test.ts",
+          "tests/japan-carvector-jpauc-exact-scale.test.ts",
+          "tests/japan-catalog-city.test.ts",
+          "tests/japan-chassis-drive.test.ts",
+          "tests/japan-count-lifecycle.test.ts",
+          "tests/japan-default-fuel.test.ts",
+          "tests/japan-delivered-preview.test.ts",
+          "tests/japan-drive-saved-search.test.ts",
+          "tests/japan-drive-sql-budget.test.ts",
+          "tests/japan-drive.test.ts",
+          "tests/japan-literal-source-selection.test.ts",
+          "tests/japan-model-directory-metadata.test.ts",
+          "tests/japan-owner-exclusions.test.ts",
+          "tests/japan-preview-consistency.test.ts",
+          "tests/japan-rail-visibility.test.ts",
+          "tests/japan-recommendations.test.ts",
+          "tests/japan-sheet-restriction-display.test.ts",
+          "tests/japan-source-body.test.ts",
+          "tests/japan-source-power.test.ts",
+          "tests/japan-source-selection-completeness.test.ts",
+          "tests/japan-source-selection.test.ts",
+          "tests/japan-stepwgn-owner-power.test.ts",
+          "tests/japan-ui-completion.test.ts",
+          "tests/japan-vehicle-policy.test.ts",
+          "tests/model-directory-markets.test.ts",
+          "tests/offer-navigation-performance.test.ts",
+          "tests/photo-proxy.test.ts",
+          "tests/public-page-recovery.test.ts",
+          "tests/related-offer-selection.test.ts",
+          "tests/selection-city-persistence.test.ts"
+        ],
+        "compatibilityPatchApplied": false,
+        "runtimeRestored": true,
+        "passed": true,
+        "exitCode": 0,
+        "tests": {
+          "tests": 953,
+          "suites": 0,
+          "pass": 953,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 36924.386008
+        }
+      },
+      "typecheck": {
+        "requiredStep": 14,
+        "completed": true,
+        "command": "npm --workspace=@avtocena/web exec tsc -- --noEmit && npm --workspace=@avtocena/engine exec tsc -- --noEmit"
+      },
+      "artifacts": [
+        {
+          "id": 15329180302,
+          "name": "japan-brand-directory-retry-fixture",
+          "sizeInBytes": 2257,
+          "digest": "sha256:c919cc1a0ab0f0d9796477d2cdbaeeda99c267ccd2ed7c9bfdeb3fc9abdedd44",
+          "expired": false
+        },
+        {
+          "id": 15329150422,
+          "name": "japan-exact-count-fixture",
+          "sizeInBytes": 17997,
+          "digest": "sha256:49865b28fcfac632c3d49e39e653b0a54fe3c15233ed0062bacb152879417cde",
+          "expired": false
+        },
+        {
+          "id": 15328932851,
+          "name": "japan-price-sort-fixture",
+          "sizeInBytes": 13018,
+          "digest": "sha256:635821e394220c2c715253faefce3ee6df5c79a597b6c48713a38681e0753114",
+          "expired": false
+        },
+        {
+          "id": 15328683816,
+          "name": "japan-legacy-redirect-fixture",
+          "sizeInBytes": 709,
+          "digest": "sha256:f655a85b9a3a09293bd82cdb1554d45ea0754b005f5f44bf8bae1acd338e7933",
+          "expired": false
+        },
+        {
+          "id": 15328494347,
+          "name": "japan-filter-directory-fixture",
+          "sizeInBytes": 547,
+          "digest": "sha256:f56c87ba768adb96adc1f8e3b3fbb2033c164e55da57e8295e1b36465eb66540",
+          "expired": false
+        },
+        {
+          "id": 15328464212,
+          "name": "japan-photo-retry-fixture",
+          "sizeInBytes": 420,
+          "digest": "sha256:497b7585cde50abd31bab5c26204669c5d8bb41a5c59dda52a8031e53546f3b8",
+          "expired": false
+        },
+        {
+          "id": 15328434586,
+          "name": "china-crm-collection-controls-fixture",
+          "sizeInBytes": 429,
+          "digest": "sha256:c48996da7ee8fc742a5272ad7c139cb34c3d111e104a69309d545b72b3044113",
+          "expired": false
+        },
+        {
+          "id": 15328369504,
+          "name": "japan-catalog-city-fixture",
+          "sizeInBytes": 491,
+          "digest": "sha256:ed447a9bd22f86e4f8ba1174fb25a6220964830fc34e02e58ebb4ce7d8ac3eb0",
+          "expired": false
+        },
+        {
+          "id": 15328319580,
+          "name": "japan-pagination24-fixture",
+          "sizeInBytes": 496,
+          "digest": "sha256:aacb8c48bdef428b1808775763fd39587a43813fb38276e05c9f6d10e697b4d1",
+          "expired": false
+        },
+        {
+          "id": 15328234862,
+          "name": "japan-model-controls-ready-fixture",
+          "sizeInBytes": 1626,
+          "digest": "sha256:b31477ab4ae3a4ca03466de90915ddfbeb0a46d452d09bf062f607403437ebe7",
+          "expired": false
+        }
+      ],
+      "limits": {
+        "ciOnly": true,
+        "liveAcceptanceClaimed": false,
+        "artifactContentsDownloaded": false,
+        "rawLogsSaved": false,
+        "observerSourceSiteHostRequests": 0
+      }
+    },
+    "savedAdmissionReplay": {
+      "firstAttempt": {
+        "firstRunId": 46307182791,
+        "status": "exact_saved_inputs_unavailable",
+        "artifactId": 15328746465,
+        "artifactSha256": "de425a6baeeee4afd664875ef494512addbf52935e164b82fabc8099de10f8b4",
+        "powerPageExactObservationVerified": true,
+        "powerPageRows": 24,
+        "powerObservedAt": "2026-11-29T19:51:43.663Z",
+        "plainExactObservationAvailable": false,
+        "plainObservedAt": "2026-11-29T20:32:35.440Z",
+        "plainExpectedObservedAt": "2026-11-29T19:51:32.308Z",
+        "admissionExecuted": false,
+        "objectGets": 6,
+        "supplierRequests": 0,
+        "hostRequests": 0,
+        "storageWrites": 0,
+        "nextStep": "Separate actual admission of exact saved power24 from unavailable historical plain-schema witness; preserve fixed GET scope and fail-closed exact power binding."
+      },
+      "secondAttempt": {
+        "runId": 46307835035,
+        "markerSha": "dd3db27ef628e278f3e8a65b4957eacdaa7311a6",
+        "sourceSha": "8f8e66c2028d79e05e66a5bb518cfdf58620b0a1",
+        "conclusion": "success",
+        "artifactId": 15327963355,
+        "artifactZipSha256": "ad4d4c13be83181dddad650774c5ecfb011ad45f91a4a285a528e49387db388b",
+        "focusedVerification": {
+          "passed": 41,
+          "failed": 0,
+          "skipped": 0
+        },
+        "report": {
+          "version": 1,
+          "kind": "japan-suv64-saved-admission-v1",
+          "runtimeSha": "695385b1612ec5c0d37769b96e9874c4b324d3e8",
+          "runtimeTree": "00151825c92ec1c706b55c8989ec926bcf3b650c",
+          "failedRunId": "46300102539",
+          "completed": true,
+          "status": "replayed",
+          "sourceVerified": true,
+          "attribution": "current_saved_facts_with_exact_release64_power_observation",
+          "originalRequestInputsAttested": false,
+          "historicalInputSnapshotVerified": false,
+          "inventoryCoverageVerified": false,
+          "completeVisiblePageProved": false,
+          "sourceScope": "one_exact_baseline_k_page_with_optional_historical_plain_schema_witness",
+          "observedAt": "2026-11-29T20:41:27.184Z",
+          "objectGets": 6,
+          "acceptedResponseBytes": 122423155,
+          "decodedBytes": 122423155,
+          "supplierRequests": 0,
+          "hostRequests": 0,
+          "storageWrites": 0,
+          "bucketListings": 0,
+          "historyReads": 0,
+          "directorySqlSha256": "b8ca04002358cc6bc7b5b07e9c660bbefc8b5cf93354f386b5c281ae0c8ec174",
+          "directoryCacheHash": "3ca7d59547abc601810781b28d23f2e8cd205aeafdae5890737e6c8b19440bcd",
+          "savedPageBindings": [
+            {
+              "role": "powerList",
+              "querySha256": "5ecccf08f4189b1455e01a305e0a4d49e52bee058b8fdb2845ceef66a54f42a8",
+              "cacheSha256": "2801f31dc08e53bb44a5423c43d211ca9a5c666e585624acc37bf69f8f54a1a0",
+              "slot": 29
+            },
+            {
+              "role": "plainList",
+              "querySha256": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+              "cacheSha256": "5bfd43524f9b1eb82c7537f4d56c4ee0820122836cae0f738ef01a55a6da5b43",
+              "slot": 82
+            }
+          ],
+          "directoryRows": 250,
+          "directoryPages": 1,
+          "directoryContentSha256": "66481ee5bf9ebebd39a8f0455bccdcc71965e3d74096a1539e2995b71a65fbb7",
+          "editorialContentSha256": "127421b62672aa40a980b2522b7fdbd653a16157c3fac9f9f6399d9ea6947392",
+          "sqlBytes": 3704,
+          "sqlSha256": "5ecccf08f4189b1455e01a305e0a4d49e52bee058b8fdb2845ceef66a54f42a8",
+          "admissionReplay": {
+            "kind": "japan-suv64-admission-replay-v1",
+            "completed": true,
+            "rows": 24,
+            "sourcePhase": "k",
+            "replayClock": "2026-11-29T19:55:35.161Z",
+            "sourceObservedAt": "2026-11-29T19:51:43.663Z",
+            "admissionAuthority": "actual_applyAjesLotAdmission_from_pinned_runtime",
+            "authorityMismatches": 0,
+            "stages": {
+              "source": {
+                "rows": 24,
+                "uniqueRows": 24,
+                "bodyTypes": {
+                  "suv": 0,
+                  "offroad": 0,
+                  "sedan": 0,
+                  "hatchback": 0,
+                  "wagon": 0,
+                  "minivan": 0,
+                  "coupe": 0,
+                  "convertible": 0,
+                  "pickup": 0,
+                  "van": 0,
+                  "unknown": 24,
+                  "other": 0
+                },
+                "localPowerKnown": 1,
+                "supplierPowerKnown": 19,
+                "powerUnknown": 4,
+                "powerFilterMatches": 17,
+                "knownPowerFilterMatches": 13,
+                "suvPowerFilterMatches": 0,
+                "knownSuvPowerFilterMatches": 0
+              },
+              "drive": {
+                "rows": 24,
+                "uniqueRows": 24,
+                "bodyTypes": {
+                  "suv": 0,
+                  "offroad": 0,
+                  "sedan": 0,
+                  "hatchback": 0,
+                  "wagon": 0,
+                  "minivan": 0,
+                  "coupe": 0,
+                  "convertible": 0,
+                  "pickup": 0,
+                  "van": 0,
+                  "unknown": 24,
+                  "other": 0
+                },
+                "localPowerKnown": 1,
+                "supplierPowerKnown": 19,
+                "powerUnknown": 4,
+                "powerFilterMatches": 17,
+                "knownPowerFilterMatches": 13,
+                "suvPowerFilterMatches": 0,
+                "knownSuvPowerFilterMatches": 0
+              },
+              "annual": {
+                "rows": 24,
+                "uniqueRows": 24,
+                "bodyTypes": {
+                  "suv": 0,
+                  "offroad": 0,
+                  "sedan": 0,
+                  "hatchback": 0,
+                  "wagon": 0,
+                  "minivan": 0,
+                  "coupe": 0,
+                  "convertible": 0,
+                  "pickup": 0,
+                  "van": 0,
+                  "unknown": 24,
+                  "other": 0
+                },
+                "localPowerKnown": 1,
+                "supplierPowerKnown": 19,
+                "powerUnknown": 4,
+                "powerFilterMatches": 17,
+                "knownPowerFilterMatches": 13,
+                "suvPowerFilterMatches": 0,
+                "knownSuvPowerFilterMatches": 0
+              },
+              "factoryFuel": {
+                "rows": 24,
+                "uniqueRows": 24,
+                "bodyTypes": {
+                  "suv": 0,
+                  "offroad": 0,
+                  "sedan": 0,
+                  "hatchback": 0,
+                  "wagon": 0,
+                  "minivan": 0,
+                  "coupe": 0,
+                  "convertible": 0,
+                  "pickup": 0,
+                  "van": 0,
+                  "unknown": 24,
+                  "other": 0
+                },
+                "localPowerKnown": 1,
+                "supplierPowerKnown": 19,
+                "powerUnknown": 4,
+                "powerFilterMatches": 17,
+                "knownPowerFilterMatches": 13,
+                "suvPowerFilterMatches": 0,
+                "knownSuvPowerFilterMatches": 0
+              },
+              "editorial": {
+                "rows": 24,
+                "uniqueRows": 24,
+                "bodyTypes": {
+                  "suv": 0,
+                  "offroad": 0,
+                  "sedan": 0,
+                  "hatchback": 0,
+                  "wagon": 0,
+                  "minivan": 0,
+                  "coupe": 0,
+                  "convertible": 0,
+                  "pickup": 0,
+                  "van": 0,
+                  "unknown": 24,
+                  "other": 0
+                },
+                "localPowerKnown": 1,
+                "supplierPowerKnown": 19,
+                "powerUnknown": 4,
+                "powerFilterMatches": 17,
+                "knownPowerFilterMatches": 13,
+                "suvPowerFilterMatches": 0,
+                "knownSuvPowerFilterMatches": 0
+              },
+              "owner": {
+                "rows": 24,
+                "uniqueRows": 24,
+                "bodyTypes": {
+                  "suv": 0,
+                  "offroad": 0,
+                  "sedan": 0,
+                  "hatchback": 0,
+                  "wagon": 0,
+                  "minivan": 0,
+                  "coupe": 0,
+                  "convertible": 0,
+                  "pickup": 0,
+                  "van": 0,
+                  "unknown": 24,
+                  "other": 0
+                },
+                "localPowerKnown": 1,
+                "supplierPowerKnown": 19,
+                "powerUnknown": 4,
+                "powerFilterMatches": 17,
+                "knownPowerFilterMatches": 13,
+                "suvPowerFilterMatches": 0,
+                "knownSuvPowerFilterMatches": 0
+              },
+              "bodyEvidence": {
+                "rows": 24,
+                "uniqueRows": 24,
+                "bodyTypes": {
+                  "suv": 9,
+                  "offroad": 0,
+                  "sedan": 0,
+                  "hatchback": 0,
+                  "wagon": 0,
+                  "minivan": 0,
+                  "coupe": 0,
+                  "convertible": 0,
+                  "pickup": 0,
+                  "van": 0,
+                  "unknown": 15,
+                  "other": 0
+                },
+                "localPowerKnown": 1,
+                "supplierPowerKnown": 19,
+                "powerUnknown": 4,
+                "powerFilterMatches": 17,
+                "knownPowerFilterMatches": 13,
+                "suvPowerFilterMatches": 7,
+                "knownSuvPowerFilterMatches": 5
+              },
+              "admitted": {
+                "rows": 24,
+                "uniqueRows": 24,
+                "bodyTypes": {
+                  "suv": 9,
+                  "offroad": 0,
+                  "sedan": 0,
+                  "hatchback": 0,
+                  "wagon": 0,
+                  "minivan": 0,
+                  "coupe": 0,
+                  "convertible": 0,
+                  "pickup": 0,
+                  "van": 0,
+                  "unknown": 15,
+                  "other": 0
+                },
+                "localPowerKnown": 1,
+                "supplierPowerKnown": 19,
+                "powerUnknown": 4,
+                "powerFilterMatches": 17,
+                "knownPowerFilterMatches": 13,
+                "suvPowerFilterMatches": 7,
+                "knownSuvPowerFilterMatches": 5
+              },
+              "publicSafety": {
+                "rows": 24,
+                "uniqueRows": 24,
+                "bodyTypes": {
+                  "suv": 9,
+                  "offroad": 0,
+                  "sedan": 0,
+                  "hatchback": 0,
+                  "wagon": 0,
+                  "minivan": 0,
+                  "coupe": 0,
+                  "convertible": 0,
+                  "pickup": 0,
+                  "van": 0,
+                  "unknown": 15,
+                  "other": 0
+                },
+                "localPowerKnown": 1,
+                "supplierPowerKnown": 19,
+                "powerUnknown": 4,
+                "powerFilterMatches": 17,
+                "knownPowerFilterMatches": 13,
+                "suvPowerFilterMatches": 7,
+                "knownSuvPowerFilterMatches": 5
+              },
+              "powerEligible": {
+                "rows": 17,
+                "uniqueRows": 17,
+                "bodyTypes": {
+                  "suv": 7,
+                  "offroad": 0,
+                  "sedan": 0,
+                  "hatchback": 0,
+                  "wagon": 0,
+                  "minivan": 0,
+                  "coupe": 0,
+                  "convertible": 0,
+                  "pickup": 0,
+                  "van": 0,
+                  "unknown": 10,
+                  "other": 0
+                },
+                "localPowerKnown": 1,
+                "supplierPowerKnown": 12,
+                "powerUnknown": 4,
+                "powerFilterMatches": 17,
+                "knownPowerFilterMatches": 13,
+                "suvPowerFilterMatches": 7,
+                "knownSuvPowerFilterMatches": 5
+              },
+              "knownPhase": {
+                "rows": 13,
+                "uniqueRows": 13,
+                "bodyTypes": {
+                  "suv": 5,
+                  "offroad": 0,
+                  "sedan": 0,
+                  "hatchback": 0,
+                  "wagon": 0,
+                  "minivan": 0,
+                  "coupe": 0,
+                  "convertible": 0,
+                  "pickup": 0,
+                  "van": 0,
+                  "unknown": 8,
+                  "other": 0
+                },
+                "localPowerKnown": 1,
+                "supplierPowerKnown": 12,
+                "powerUnknown": 0,
+                "powerFilterMatches": 13,
+                "knownPowerFilterMatches": 13,
+                "suvPowerFilterMatches": 5,
+                "knownSuvPowerFilterMatches": 5
+              },
+              "bodyFiltered": {
+                "rows": 5,
+                "uniqueRows": 5,
+                "bodyTypes": {
+                  "suv": 5,
+                  "offroad": 0,
+                  "sedan": 0,
+                  "hatchback": 0,
+                  "wagon": 0,
+                  "minivan": 0,
+                  "coupe": 0,
+                  "convertible": 0,
+                  "pickup": 0,
+                  "van": 0,
+                  "unknown": 0,
+                  "other": 0
+                },
+                "localPowerKnown": 0,
+                "supplierPowerKnown": 5,
+                "powerUnknown": 0,
+                "powerFilterMatches": 5,
+                "knownPowerFilterMatches": 5,
+                "suvPowerFilterMatches": 5,
+                "knownSuvPowerFilterMatches": 5
+              }
+            },
+            "exclusions": {
+              "constructionFailures": 0,
+              "editorialHidden": 0,
+              "inventoryExcluded": 0,
+              "vehicleExcluded": 0
+            },
+            "missingInputs": {
+              "id": 0,
+              "make": 0,
+              "model": 0,
+              "year": 0,
+              "finalPriceJpy": 0,
+              "currency": 0,
+              "chassisCode": 0,
+              "sourcePower": 0,
+              "sourceBody": 24,
+              "sourceFuel": 19,
+              "engineCc": 0,
+              "sourceTransmission": 0,
+              "sourceDrive": 5
+            },
+            "validInputIdentities": 24,
+            "uniqueInputIdentities": 24,
+            "duplicateInputIdentities": 0,
+            "invalidInputIdentities": 0,
+            "uniqueEligibleKnownSuv": 5,
+            "duplicateEligibleKnownSuv": 0,
+            "bodyEvidenceChangedPower": 0,
+            "bodyLostAtSafety": 0,
+            "bodyGainedAtSafety": 0,
+            "savedItemsUnchanged": true,
+            "pricingEligible": 10,
+            "bodyPricingEligible": 4,
+            "pricingSelectorEvaluated": true,
+            "publicSafetyReplayed": true,
+            "pricingNotPerformed": true,
+            "repricingPerformed": false,
+            "publicProjectionReplayed": false,
+            "displayIdentityReplayed": false,
+            "actualCurrencyRateReplayed": false,
+            "ratePurpose": "synthetic_unit_rate_for_classification_only",
+            "boundary": "after_actual_admission_public_safety_and_nonprice_filters_before_repricing_public_projection",
+            "completeVisiblePageProved": false,
+            "continuationProved": false
+          },
+          "plainSchemaReplayed": false,
+          "noCaseBaselineMatches": null,
+          "noCaseSqlSha256": null,
+          "bodyPlanComplete": null,
+          "observedBodySourceField": null,
+          "noCaseReconstructionStatus": "plain_schema_unavailable",
+          "completionScope": "exact_power_page_admission_only",
+          "savedPages": [
+            {
+              "role": "powerList",
+              "querySha256": "5ecccf08f4189b1455e01a305e0a4d49e52bee058b8fdb2845ceef66a54f42a8",
+              "cacheSha256": "2801f31dc08e53bb44a5423c43d211ca9a5c666e585624acc37bf69f8f54a1a0",
+              "slot": 29,
+              "expectedObservedAt": "2026-11-29T19:51:43.663Z",
+              "found": true,
+              "originalObservationMatched": true,
+              "schemaUsable": true,
+              "status": "exact_observation",
+              "position": 1,
+              "observedAt": "2026-11-29T19:51:43.663Z",
+              "ageMs": 2990586,
+              "sourceFieldCount": 31,
+              "sourceFields": [
+                "AUCTION",
+                "AUCTION_DATE",
+                "AUCTION_TYPE",
+                "COLOR",
+                "ENG_V",
+                "EQUIP",
+                "FINISH",
+                "GRADE",
+                "ID",
+                "IMAGES",
+                "KPP",
+                "KPP_TYPE",
+                "KUZOV",
+                "LOT",
+                "MARKA_NAME",
+                "MILEAGE",
+                "MODEL_NAME",
+                "PRIV",
+                "PW",
+                "RATE",
+                "START",
+                "STATUS",
+                "TIME",
+                "TOWN",
+                "YEAR"
+              ],
+              "unknownSourceFieldCount": 6,
+              "bodyTypePresent": false,
+              "received": 24,
+              "rejected": 0,
+              "itemCount": 24,
+              "freshAtRead": false,
+              "freshAtReplay": true,
+              "sourceSchemaReplayed": true
+            },
+            {
+              "role": "plainList",
+              "querySha256": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+              "cacheSha256": "5bfd43524f9b1eb82c7537f4d56c4ee0820122836cae0f738ef01a55a6da5b43",
+              "slot": 82,
+              "expectedObservedAt": "2026-11-29T19:51:32.308Z",
+              "found": true,
+              "originalObservationMatched": false,
+              "schemaUsable": false,
+              "status": "observation_changed",
+              "position": 0,
+              "observedAt": "2026-11-29T20:32:35.440Z",
+              "ageMs": 538967,
+              "received": 24,
+              "rejected": 0,
+              "itemCount": 24,
+              "freshAtRead": true,
+              "freshAtReplay": false,
+              "sourceSchemaReplayed": false
+            }
+          ],
+          "sourceAudit": {
+            "modules": 75,
+            "sourceBytes": 409467,
+            "bundleBytes": 311757,
+            "bundleSha256": "30df3ae903c086caea65dd7676ab3049b5c51279516e917e312d1f059eda9afa",
+            "quarantineSha256": "a98f7d2da19079c34afec93c889b110673c96108e08d93e7e5d5c91678dc91d3",
+            "extraSourcePaths": [
+              "data/catalog/research/public-quote-quarantine-20260916.json",
+              "packages/engine/src/calculation/calculateAvtocena.ts",
+              "packages/engine/src/calculation/market-cost-policy.ts",
+              "packages/engine/src/calculation/russiaCustoms.ts"
+            ]
+          }
+        }
+      }
+    },
+    "ciInitial": {
+      "version": 1,
+      "kind": "japan-r5-ci-observation-v1",
+      "observedAt": "2026-11-29T20:42:03Z",
+      "run": {
+        "id": 46307154809,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46307154809",
+        "workflow": ".github/workflows/verify-china-photo-code.yml",
+        "event": "push",
+        "attempt": 1,
+        "headSha": "129d201da152ffda19f708be08dc2215cb869a8c",
+        "tree": "9cf1e4143df9d57d75894bc9b35d9156870a9488",
+        "status": "completed",
+        "conclusion": "success",
+        "createdAt": "2026-11-29T20:33:15Z",
+        "updatedAt": "2026-11-29T20:40:25Z"
+      },
+      "jobs": [
+        {
+          "id": 141485012798,
+          "name": "verify",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run npm ci --no-audit --no-fund",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Check publication, daily continuity, rollback and unchanged baselines",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Checkout and verify the exact isolated code candidate",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Select the verified code scope for its required checks",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Prepare Chromium for the required runtime browser fixture",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Verify the Japan legacy redirect with real Chromium before host contact",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Verify hydrated Japan model controls on the exact runtime before host contact",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Verify Japan power then price sorting and live count on the exact runtime",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Verify exact Japan totals and complete model selection on the exact runtime",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 12
+            },
+            {
+              "name": "Verify bounded Japan directory retries on the exact runtime before host contact",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13
+            },
+            {
+              "name": "Test the native runtime and every required check for its reviewed scope",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14
+            },
+            {
+              "name": "Prepare Next optional tracing peer for offline page-fill browser test",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            },
+            {
+              "name": "Verify ordinary Japan page filling on the exact candidate before host contact",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 16
+            },
+            {
+              "name": "Verify Japan supplier-only brand and model controls on the exact candidate",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 17
+            },
+            {
+              "name": "Preserve Japan legacy redirect browser evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 18
+            },
+            {
+              "name": "Preserve Japan model controls readiness browser evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 19
+            },
+            {
+              "name": "Preserve Japan source directory and retry fixture evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 20
+            },
+            {
+              "name": "Preserve bounded Japan directory retry browser evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 21
+            },
+            {
+              "name": "Preserve Japan page-fill and continuation fixture evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Preserve China CRM controls fixture evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            },
+            {
+              "name": "Preserve bounded Japan image recovery fixture evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 24
+            },
+            {
+              "name": "Preserve Japan complete brand directory evidence",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 25
+            },
+            {
+              "name": "Preserve Japan city hydration and filter evidence",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 26
+            },
+            {
+              "name": "Preserve the browser recovery evidence",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 27
+            },
+            {
+              "name": "Preserve Japan price sort and count fixture proof",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 28
+            },
+            {
+              "name": "Preserve exact Japan count and model coverage proof",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 29
+            },
+            {
+              "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 57
+            },
+            {
+              "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 58
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 59
+            }
+          ]
+        }
+      ],
+      "requiredSteps5Through17Passed": true,
+      "controllerTests": {
+        "tests": 2289,
+        "suites": 0,
+        "pass": 2278,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 11,
+        "todo": 0,
+        "duration_ms": 83933.643765
+      },
+      "controllerSkippedFixtures": [
+        "the exact e4a pure compiler distinguishes actual body-schema coverage and emits only sampled counts (11.361313ms) # fixed runtime checkout is installed by the dedicated diagnostic workflow",
+        "exact e4a admission isolates prefix, source-power and fuel-order counterfactuals without changing saved inputs (4.503184ms) # fixed runtime checkout is installed by the dedicated diagnostic workflow",
+        "anonymous annual-body diagnostics retain every variant and distinguish absent, divergent and undocumented facts (6.248419ms) # fixed runtime checkout is installed by the dedicated diagnostic workflow",
+        "exact695 full admission adds private factory body, retains it through safety and reports pricing gap without prices (8.121376ms) # exact runtime checkout is installed by the dedicated workflow",
+        "actual filter applies power before K/body and never promotes unknown power into known phase (2.11666ms) # exact runtime checkout is installed by the dedicated workflow",
+        "factory evidence cannot override conflicting source body or chassis and editorial exclusions remain authoritative (6.284249ms) # exact runtime checkout is installed by the dedicated workflow",
+        "duplicate source IDs are counted rather than represented as additional distinct SUV (0.749392ms) # exact runtime checkout is installed by the dedicated workflow",
+        "missing constructor input is counted without leaking the source record or claiming a complete page (0.858035ms) # exact runtime checkout is installed by the dedicated workflow",
+        "real two-pass collector preserves same six reads, actual runtime admission and exact fixed observations (2.973133ms) # exact runtime checkout is installed by the dedicated workflow",
+        "changed compiled query is rejected after four facts and grants no LIST capabilities (0.87132ms) # exact runtime checkout is installed by the dedicated workflow",
+        "pinned quarantine cannot be replaced by an empty safety policy (3.833886ms) # exact runtime checkout is installed by the dedicated workflow"
+      ],
+      "nativeRuntime": {
+        "runtimeSha": "b525442a3b432c6702022745d9e415bcbc1dd555",
+        "runtimeTree": "14f392e2e80c9240854b7f498e04b273d5ae830e",
+        "codeScope": "catalog-japan-stability-v1",
+        "testFileCount": 91,
+        "testFiles": [
+          "tests/ajes-catalog-count-continuation.test.ts",
+          "tests/ajes-catalog-failure-diagnostic.test.ts",
+          "tests/ajes-catalog-progressive.test.ts",
+          "tests/ajes-census.test.ts",
+          "tests/ajes-count-display.test.ts",
+          "tests/ajes-count-pricing-context.test.ts",
+          "tests/ajes-count-progressive.test.ts",
+          "tests/ajes-critical-read-recovery.test.ts",
+          "tests/ajes-detail-queue-recovery.test.ts",
+          "tests/ajes-disabled-response.test.ts",
+          "tests/ajes-empty-page-validation.test.ts",
+          "tests/ajes-filtered-page.test.ts",
+          "tests/ajes-http-failure-diagnostic.test.ts",
+          "tests/ajes-japan-feed.test.ts",
+          "tests/ajes-japan-only.test.ts",
+          "tests/ajes-list-admission.test.ts",
+          "tests/ajes-market-preview.test.ts",
+          "tests/ajes-model-cursor-continuity.test.ts",
+          "tests/ajes-model-loader.test.ts",
+          "tests/ajes-model-recovery.test.ts",
+          "tests/ajes-page-cache-recovery.test.ts",
+          "tests/ajes-page-failure-evidence.test.ts",
+          "tests/ajes-persistence-isolation.test.ts",
+          "tests/ajes-prepared-admission.test.ts",
+          "tests/ajes-query-stability.test.ts",
+          "tests/ajes-queue-fallback.test.ts",
+          "tests/ajes-queue-unavailable.test.ts",
+          "tests/ajes-rail-late-count.test.ts",
+          "tests/ajes-read-receipt.test.ts",
+          "tests/ajes-ready-metadata.test.ts",
+          "tests/ajes-recovery-isolation.test.ts",
+          "tests/ajes-retired-tables.test.ts",
+          "tests/ajes-saved-source-fields.test.ts",
+          "tests/ajes-source-count-display.test.ts",
+          "tests/ajes-source-count.test.ts",
+          "tests/ajes-source-selection-page.test.ts",
+          "tests/ajes-source-selection.test.ts",
+          "tests/ajes-ssr-read-evidence.test.ts",
+          "tests/catalog-collection-controls.test.ts",
+          "tests/catalog-current-read-model-empty-market-policy.test.ts",
+          "tests/catalog-detail-read-cache.test.ts",
+          "tests/catalog-editable-power-scenario.test.ts",
+          "tests/catalog-frozen-fx-batch.test.ts",
+          "tests/catalog-japan-filter-rail.test.ts",
+          "tests/catalog-market-page-boundary.test.ts",
+          "tests/catalog-market-page-city.test.ts",
+          "tests/catalog-next-home-isolation.test.ts",
+          "tests/catalog-next-home-parallel.test.ts",
+          "tests/catalog-next-home-phase-timing.test.ts",
+          "tests/catalog-next-local-reader.test.ts",
+          "tests/catalog-next-pricing-worker.test.mjs",
+          "tests/catalog-next-query-index.test.ts",
+          "tests/catalog-photo-retry.test.ts",
+          "tests/catalog-pickup-markets.test.ts",
+          "tests/china-catalog-status.test.ts",
+          "tests/home-editorial-empty.test.ts",
+          "tests/home-initial-catalog.test.ts",
+          "tests/home-japan-preview.test.ts",
+          "tests/japan-auction-sort-label.test.ts",
+          "tests/japan-auction-statistics-source.test.ts",
+          "tests/japan-body-evidence.test.ts",
+          "tests/japan-body-selection.test.ts",
+          "tests/japan-carvector-jpauc-exact-scale.test.ts",
+          "tests/japan-catalog-city.test.ts",
+          "tests/japan-chassis-drive.test.ts",
+          "tests/japan-count-lifecycle.test.ts",
+          "tests/japan-default-fuel.test.ts",
+          "tests/japan-delivered-preview.test.ts",
+          "tests/japan-drive-saved-search.test.ts",
+          "tests/japan-drive-sql-budget.test.ts",
+          "tests/japan-drive.test.ts",
+          "tests/japan-literal-source-selection.test.ts",
+          "tests/japan-model-directory-metadata.test.ts",
+          "tests/japan-owner-exclusions.test.ts",
+          "tests/japan-preview-consistency.test.ts",
+          "tests/japan-rail-visibility.test.ts",
+          "tests/japan-recommendations.test.ts",
+          "tests/japan-sheet-restriction-display.test.ts",
+          "tests/japan-source-body.test.ts",
+          "tests/japan-source-power.test.ts",
+          "tests/japan-source-selection-completeness.test.ts",
+          "tests/japan-source-selection.test.ts",
+          "tests/japan-stepwgn-owner-power.test.ts",
+          "tests/japan-ui-completion.test.ts",
+          "tests/japan-vehicle-policy.test.ts",
+          "tests/model-directory-markets.test.ts",
+          "tests/offer-navigation-performance.test.ts",
+          "tests/photo-proxy.test.ts",
+          "tests/public-page-recovery.test.ts",
+          "tests/related-offer-selection.test.ts",
+          "tests/selection-city-persistence.test.ts"
+        ],
+        "compatibilityPatchApplied": false,
+        "runtimeRestored": true,
+        "passed": true,
+        "exitCode": 0,
+        "tests": {
+          "tests": 953,
+          "suites": 0,
+          "pass": 953,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 56532.273026
+        }
+      },
+      "typecheck": {
+        "requiredStep": 14,
+        "completed": true,
+        "command": "npm --workspace=@avtocena/web exec tsc -- --noEmit && npm --workspace=@avtocena/engine exec tsc -- --noEmit"
+      },
+      "artifacts": [
+        {
+          "id": 15328991479,
+          "name": "china-crm-collection-controls-fixture",
+          "sizeInBytes": 429,
+          "digest": "sha256:8580af0f54c4814cac3f9745733141ea732d91d0259315feab6aa97c9429cc7e",
+          "expired": false
+        },
+        {
+          "id": 15328976460,
+          "name": "japan-exact-count-fixture",
+          "sizeInBytes": 18022,
+          "digest": "sha256:21406e93eb6ac477a9506accc1d16a916d8673c123e22600208915ac4712648f",
+          "expired": false
+        },
+        {
+          "id": 15328966637,
+          "name": "japan-model-controls-ready-fixture",
+          "sizeInBytes": 1626,
+          "digest": "sha256:803720b572bfb58859d4c036566ddf4d7b186476fc4c42743cc28d9480c4e1ca",
+          "expired": false
+        },
+        {
+          "id": 15328956833,
+          "name": "japan-filter-directory-fixture",
+          "sizeInBytes": 547,
+          "digest": "sha256:e93276ecd6e86356ec8d8a3eb403503a97a931ec5e676737b8f619c4df3d9137",
+          "expired": false
+        },
+        {
+          "id": 15328877046,
+          "name": "japan-brand-directory-retry-fixture",
+          "sizeInBytes": 2257,
+          "digest": "sha256:68e18d635270a7666908181c77082fd451288946696c24a315726d0e391b84bc",
+          "expired": false
+        },
+        {
+          "id": 15328697806,
+          "name": "japan-catalog-city-fixture",
+          "sizeInBytes": 491,
+          "digest": "sha256:e4a44ac514a4a04f573c774697b521f60757bab8a79afa7d21089289546a4fda",
+          "expired": false
+        },
+        {
+          "id": 15328613031,
+          "name": "japan-price-sort-fixture",
+          "sizeInBytes": 13032,
+          "digest": "sha256:0e6e285fde648f154ce48b2658bcb8d426094c59228d7d7d054f81cb487ed8c3",
+          "expired": false
+        },
+        {
+          "id": 15328518256,
+          "name": "japan-pagination24-fixture",
+          "sizeInBytes": 496,
+          "digest": "sha256:6f56c5a477f08fa85d756ffbac3214a769f43d9d49d4f0f763e529a3e6297739",
+          "expired": false
+        },
+        {
+          "id": 15328383459,
+          "name": "japan-photo-retry-fixture",
+          "sizeInBytes": 420,
+          "digest": "sha256:5c1536752a949f1561c71184c9550381369af894b4aa9b5960e029e48419d7d2",
+          "expired": false
+        },
+        {
+          "id": 15327924971,
+          "name": "japan-legacy-redirect-fixture",
+          "sizeInBytes": 709,
+          "digest": "sha256:42c9610153f07307168b1a44f89a98bbda856e025a66ccab5f3959c128e26c39",
+          "expired": false
+        }
+      ],
+      "limits": {
+        "ciOnly": true,
+        "liveAcceptanceClaimed": false,
+        "artifactContentsDownloaded": false,
+        "rawLogsSaved": false,
+        "observerSourceSiteHostRequests": 0
+      }
+    },
+    "currentControllerSha": "8f8e66c2028d79e05e66a5bb518cfdf58620b0a1",
+    "postAcceptancePlanReview": {
+      "currentPlansSupportAcceptedB525": true,
+      "immediateBasePlanPromotionRequired": false,
+      "dailyKeepsAcceptedRuntimeAndImage": true,
+      "oldControllerCannotDowngradeRuntime": true,
+      "futureCodePlanReplacementMustRetainB525AsReviewedPlan": true,
+      "acceptedStateAndImageStillToVerifyAfterRelease": true
+    },
+    "release": {
+      "runId": 46308420397,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46308420397",
+      "markerSha": "71a0fedb7bc76ffdff1b31ffc43a794917a12b2f",
+      "markerTree": "dbd0411035f51eb77c70189f4e8d2f02bccd16dc",
+      "approvedSourceSha": "dd3db27ef628e278f3e8a65b4957eacdaa7311a6",
+      "verifiedCiSourceSha": "8f8e66c2028d79e05e66a5bb518cfdf58620b0a1",
+      "ciToApprovedSourceChangedFiles": [
+        ".github/market-runs/japan-suv64-admission-readonly.json"
+      ],
+      "normalGuardsAndLiveGatesPreserved": true,
+      "status": "in_progress",
+      "accepted": false,
+      "terminalEvidencePending": true
+    }
   }
 }
