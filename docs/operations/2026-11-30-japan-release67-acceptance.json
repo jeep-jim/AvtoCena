@@ -1,0 +1,569 @@
+{
+  "version": 1,
+  "kind": "japan-release67-production-acceptance-v1",
+  "recordedAt": "2026-11-29T22:46:48.529121Z",
+  "timezone": "Asia/Krasnoyarsk",
+  "accepted": true,
+  "productionBrowserVerified": true,
+  "release": {
+    "runId": 46316615809,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46316615809",
+    "runNumber": 67,
+    "jobId": 141514849174,
+    "conclusion": "success",
+    "attempt": 1,
+    "markerSha": "2326927b441ac435348f7c84a25eb6ce466a0efc",
+    "approvedControllerSha": "48adb19a3aff0b789d652a9ea638b62671596982",
+    "runtimeSha": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+    "runtimeTree": "6010e0864ae1ad1be3b9effd8458ea465af236f8",
+    "imageId": "sha256:8dcccb5452aa266a2208e6c2494d8d8a347bec096fb2a7eb778738094379c73c",
+    "finishedAt": "2026-11-29T22:37:40.070Z",
+    "jobStartedAt": "2026-11-29T22:14:02Z",
+    "jobCompletedAt": "2026-11-29T22:37:52Z",
+    "jobSeconds": 1430,
+    "publishStepSeconds": 957,
+    "buildStepSeconds": 174
+  },
+  "artifact": {
+    "id": 15333426041,
+    "zipBytes": 17189777,
+    "zipSha256": "527ce5e8456a00123324741e317c07c50bfb4af0420cf4c9ae9cdf120e04ae9a",
+    "githubDigestVerified": true,
+    "safeExtraction": true,
+    "entries": 42,
+    "mainReportSha256": "2e422be8a17912b4c69c977a26ee0c067ebc1a64cd6f72ab74ba8d4b0a2adb79",
+    "browserReportSha256": "a3d71beffde71c2b56cf8d02c4dd616c81c2bf51c76e8adaf3be4c563ebdeead",
+    "photoReportSha256": "6eea8091bd29b84360ea143f7da499a4b981399db6051a54237412421f34b988"
+  },
+  "terminalState": {
+    "version": 1,
+    "kind": "china-code-cycle-v1",
+    "market": "china",
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "runtimeSha": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0,
+    "acceptancePolicy": "japan-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": true,
+    "retentionPreserved": true,
+    "finishedAt": "2026-11-29T22:37:40.070Z",
+    "acceptedGenerationId": "gen_china_46238032535_1",
+    "acceptedRuntimeSha": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+    "imageId": "sha256:8dcccb5452aa266a2208e6c2494d8d8a347bec096fb2a7eb778738094379c73c",
+    "generationManifestSha256": "c531279bb1425dbaf0c60fa69ffc2275cc4009d663a6288a7ce418ca6f36fba8",
+    "leaseReleased": true
+  },
+  "terminalStateReadback": {
+    "acceptedCandidateAtTerminal": true,
+    "resolvedPublicationAtTerminal": true,
+    "pendingReservationClearedAtCommit": true,
+    "leaseReleaseReadbackSucceeded": true,
+    "proofBasis": "Terminal flags plus exact controller/state/adapter control flow, not a separately downloaded private state document.",
+    "freshEightGetProbeNeededForTerminalAcceptanceAndLease": false,
+    "freshEightGetProbeReason": "Successful commit/finalization and lease release already require exact private-state readback; hostCleanup=true also requires resolved state and fresh authority checks.",
+    "doesNotClaimStateUnchangedAfterRelease": true,
+    "exactAcceptedAtNotExported": true,
+    "exactLeaseReleasedAtNotExported": true
+  },
+  "image": {
+    "imageId": "sha256:8dcccb5452aa266a2208e6c2494d8d8a347bec096fb2a7eb778738094379c73c",
+    "platform": "linux/amd64",
+    "runtimeSha": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+    "runtimeTree": "6010e0864ae1ad1be3b9effd8458ea465af236f8",
+    "runtimeDiffSha256": "7b55ac2e20f2ea747c8059fdbad81aa73f260fdc2adf93eed7a5b9a2ea96f940",
+    "bytes": 258680832,
+    "sha256": "c905fb21ed4dd55bb6926930b41bf8f911cf0f55d89306ebb47df582858672c1",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "protectedPathsUnchanged": true,
+    "archiveRoundTripVerified": true,
+    "privateDataIncluded": false
+  },
+  "imageBindings": {
+    "imageId": true,
+    "configSha256": true,
+    "rootFsSha256": true,
+    "platform": true,
+    "runtimeSha": true,
+    "runtimeTree": true,
+    "runtimeDiffSha256": true,
+    "mainImageMatches": true,
+    "archiveBytesMatch": true,
+    "archiveShaMatches": true,
+    "receiptFileShaMatches": true
+  },
+  "servingPlanBindings": {
+    "runtimeSha": true,
+    "runtimeTree": true,
+    "codeScope": true,
+    "retainedRuntime": true,
+    "runtimeDiffSha256": true,
+    "runtimeFiles": true,
+    "acceptancePolicy": true
+  },
+  "cleanup": {
+    "retentionPreserved": true,
+    "host": {
+      "completed": true,
+      "retiredContainers": 1
+    },
+    "previousRuntimeImage": {
+      "completed": true,
+      "status": "protected",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "imageId": "sha256:164288e7d6f3836982d440e255727a7bcfa566b2c98acd54f31e0e0f724540d6",
+      "reason": "current_or_rollback"
+    },
+    "temporaryRegObjectDeletionNotExportedInJson": true
+  },
+  "ci": {
+    "runId": 46316290913,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46316290913",
+    "controllerSha": "48adb19a3aff0b789d652a9ea638b62671596982",
+    "runtimeSha": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+    "conclusion": "success",
+    "jobCompletedAt": "2026-11-29T22:17:55Z",
+    "controller": {
+      "tests": 2315,
+      "passed": 2302,
+      "skipped": 13,
+      "failed": 0,
+      "skipReason": "Historical diagnostic fixtures require separate old checkouts; not counted as passes."
+    },
+    "native": {
+      "tests": 960,
+      "passed": 960,
+      "skipped": 0,
+      "failed": 0,
+      "testFiles": 91,
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true
+    },
+    "webAndEngineTypechecks": "passed",
+    "requiredBrowserFixtures": "passed",
+    "evidenceSha256": "52499504f4819eae190785d8ce99ca20c2d47af0ca6a8f7a47828fc955dd86c1",
+    "secondaryRuns": [
+      {
+        "id": 46316290910,
+        "conclusion": "success"
+      },
+      {
+        "id": 46316290902,
+        "conclusion": "success"
+      }
+    ]
+  },
+  "liveAcceptance": {
+    "checkedAt": "2026-11-29T22:36:52.429Z",
+    "passed": true,
+    "codeScope": "catalog-japan-stability-v1",
+    "allRequiredPassedFlagsTrue": true,
+    "requiredPassedFlags": 23,
+    "readOnlyFence": true,
+    "productionMutations": 0,
+    "independentValidators": {
+      "js": {
+        "sourceCount": true,
+        "a4Power160Continuation": true,
+        "sourcePriceOrder": true,
+        "crossover": true,
+        "fullSourceSelection": true,
+        "finalProof": true
+      },
+      "pythonHost": {
+        "sourceCount": true,
+        "a4Power160Continuation": true,
+        "sourcePriceOrder": true,
+        "crossover": true,
+        "modelCoverage": true
+      },
+      "finalProofValidation": {
+        "checkedAt": "2026-11-29T22:36:52.429Z",
+        "proofs": {
+          "japanSourceCountPassed": true,
+          "japanA4Power160ContinuationPassed": true,
+          "japanSourcePriceOrderPassed": true,
+          "japanCrossoverPower160Passed": true
+        }
+      },
+      "finalProofAndTimestampUnchangedByRevalidation": true
+    },
+    "crossover": {
+      "loadedBefore": 24,
+      "added": 24,
+      "loadedAfter": 48,
+      "duplicateIds": 0,
+      "allBodiesSuv": true,
+      "oldIdsPreserved": true,
+      "orderPreserved": true,
+      "knownBeforeUnknown": true,
+      "powerValuesMatchApi": true,
+      "knownPowerRows": 48,
+      "unknownPowerRows": 0,
+      "minimumKnownHp": 116,
+      "maximumKnownHp": 150,
+      "cursor": {
+        "version": "j3",
+        "powerPhase": "k",
+        "partition": "p",
+        "sourcePage": 2,
+        "acceptedSkip": 10,
+        "visiblePage": 2,
+        "sha256": "59dd8c8d4f3839cf06502fe768b9121a0e592574416e4cc68e31b39c33b5c2c3",
+        "followedExactEmittedCursor": true,
+        "membershipHashPresent": true
+      },
+      "firstPage": {
+        "observedAt": "2026-11-29T22:36:46.950Z",
+        "ageMsAtFinal": 5479,
+        "sourcePages": 2,
+        "receiptsSha256": "4366aac6c5ce0885230530f1c7692fc04d817bc1ba805eb4e7266c8ff538d4e2",
+        "sourceReceiptsFresh": true,
+        "receiptPages": [
+          1,
+          2
+        ],
+        "receiptStages": [
+          "supplier",
+          "supplier"
+        ],
+        "received": 2,
+        "omitted": 0,
+        "limited": false,
+        "savedReceiptHashIndependentlyVerified": true
+      },
+      "appendPage": {
+        "observedAt": "2026-11-29T22:36:47.513Z",
+        "ageMsAtFinal": 4916,
+        "sourcePages": 2,
+        "receiptsSha256": "355151d597cc3844c8ded5aff4fae6a6356ff7886ec7f151ab3353794dbfbb95",
+        "sourceReceiptsFresh": true,
+        "receiptPages": [
+          2,
+          3
+        ],
+        "receiptStages": [
+          "access",
+          "supplier"
+        ],
+        "received": 2,
+        "omitted": 0,
+        "limited": false,
+        "savedReceiptHashIndependentlyVerified": true,
+        "status": 200,
+        "shown": 24,
+        "stale": false,
+        "partial": false,
+        "interrupted": false,
+        "scanLimited": false,
+        "sourceScopeComplete": false,
+        "selectionIncomplete": false,
+        "total": null
+      },
+      "explicitApiReads": 0,
+      "ordinaryAppendRequests": 1,
+      "pageErrors": 0,
+      "alerts": 0,
+      "liveExhaustiveScan": false
+    },
+    "sourceCount": {
+      "observedAt": "2026-11-29T22:36:30.785Z",
+      "ageMsAtFinal": 21644,
+      "sourceTotal": 579,
+      "precision": "source-upper-bound",
+      "loadedBefore": 24,
+      "loadedAfter": 48,
+      "duplicateIds": 0
+    },
+    "a4Continuations": [
+      {
+        "name": "after_power_toggle",
+        "status": 200,
+        "loadedBefore": 24,
+        "added": 24,
+        "loadedAfter": 48,
+        "duplicateIds": 0,
+        "oldIdsPreserved": true,
+        "orderPreserved": true,
+        "knownBeforeUnknown": true,
+        "cursorVersion": "j2",
+        "followedExactEmittedCursor": true,
+        "firstSourcePages": 2,
+        "nextSourcePages": 2
+      },
+      {
+        "name": "after_first_page_navigation",
+        "status": 200,
+        "loadedBefore": 24,
+        "added": 24,
+        "loadedAfter": 48,
+        "duplicateIds": 0,
+        "oldIdsPreserved": true,
+        "orderPreserved": true,
+        "knownBeforeUnknown": true,
+        "cursorVersion": "j2",
+        "followedExactEmittedCursor": true,
+        "firstSourcePages": 2,
+        "nextSourcePages": 2
+      }
+    ],
+    "sourcePriceOrder": {
+      "directions": [
+        "totalRubDesc",
+        "totalRub"
+      ],
+      "priceBasis": "source_FINISH_JPY",
+      "priceOrderScope": "source_order_within_power_lanes_across_append",
+      "sourcePriceOrderAcrossPages": true,
+      "globalDeliveredPriceOrderClaimed": false,
+      "powerLanesReordered": false,
+      "explicitApiReads": 2,
+      "ordinaryAppendRequests": 2,
+      "liveExhaustiveScan": false,
+      "pageErrors": 0
+    },
+    "priceCounts": [
+      {
+        "selection": "plain",
+        "observedAt": "2026-11-29T22:33:18.989Z",
+        "ageMsAtFinal": 213440,
+        "sourceTotal": 639014,
+        "precision": "source-upper-bound",
+        "stale": false,
+        "summarySourceAndUiTimestampsMatch": true
+      },
+      {
+        "selection": "power160",
+        "observedAt": "2026-11-29T22:33:18.989Z",
+        "ageMsAtFinal": 213440,
+        "sourceTotal": 639014,
+        "precision": "source-upper-bound",
+        "stale": false,
+        "summarySourceAndUiTimestampsMatch": true
+      }
+    ],
+    "freshnessRerunPerformed": false,
+    "detailPower": {
+      "sourcePowerHp": 60,
+      "inputPowerHp": 60,
+      "sameOffer": true,
+      "city": "Новокузнецк"
+    },
+    "deliveredCalculation": {
+      "status": 200,
+      "totalRub": 601748,
+      "carRub": 72804,
+      "city": "Новокузнецк",
+      "deliveryRub": 120000,
+      "customsReady": true,
+      "requiresConfirmation": true,
+      "requestPowerHp": 60,
+      "visibleRub": 601748,
+      "listVisibleRub": 601748,
+      "sourcePowerHp": 60,
+      "ephemeral": true,
+      "saved": false
+    },
+    "mobilePetrolPowerUi": {
+      "status": 200,
+      "shown": 24,
+      "received": 24,
+      "observedAt": "2026-11-29T22:34:29.438Z",
+      "ageSeconds": 5.696,
+      "stale": false,
+      "partial": false,
+      "total": null,
+      "hasMore": true,
+      "localPower": 2,
+      "supplierPower": 22,
+      "unknownPower": 0,
+      "unknownRetainedAndLabelled": true,
+      "countHonest": true,
+      "city": "Новокузнецк",
+      "previousCity": "Москва",
+      "cityPreserved": true,
+      "toggledThroughUi": true,
+      "cards": 24,
+      "durationMs": 21330,
+      "pageErrors": 0,
+      "pageTwo": {
+        "status": 200,
+        "shown": 24,
+        "received": 24,
+        "observedAt": "2026-11-29T22:34:33.480Z",
+        "ageSeconds": 9.215,
+        "stale": false,
+        "partial": false,
+        "total": null,
+        "hasMore": true,
+        "localPower": 0,
+        "supplierPower": 24,
+        "unknownPower": 0,
+        "unknownRetainedAndLabelled": true,
+        "countHonest": true,
+        "cityPreserved": true,
+        "distinctRows": true,
+        "navigatedThroughLink": true
+      }
+    },
+    "supplierImageRequestsAreNotDecodingProof": true
+  },
+  "ordinaryBrowser": {
+    "method": "Independent ordinary Chrome browser, UI actions and read-only rendered DOM; after accepted release, no mocked transport or source-response fixtures.",
+    "observedFrom": "2026-11-29T22:41:28.587Z",
+    "observedThrough": "2026-11-29T22:44:48.287Z",
+    "browserViewport": "desktop",
+    "mobileSeparatelyCheckedHere": false,
+    "health": {
+      "url": "https://avtocena.com/api/health",
+      "ok": true,
+      "releaseSha": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "petrolPower": {
+      "url": "https://avtocena.com/cars/japan?fuel=petrol&powerTo=160&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+      "city": "Новокузнецк",
+      "fuel": "petrol",
+      "powerTo": 160,
+      "firstObservedAt": "2026-11-29T22:41:28.587Z",
+      "loadedBefore": 24,
+      "appendObservedAt": "2026-11-29T22:41:44.108Z",
+      "loadedAfter": 48,
+      "distinctRows": 48,
+      "oldPrefixPreserved": true,
+      "numericPowerRows": 48,
+      "maximumDisplayedHp": 160,
+      "photosDecodedAtAppend": 45,
+      "remainingThreeNotAssertedFailed": true,
+      "sourceCountLabel": "В базе аукционов: 465 450",
+      "sourceCountIsNotExactAdmittedCount": true
+    },
+    "detail": {
+      "observedAt": "2026-11-29T22:42:18.028Z",
+      "publicTitle": "Toyota Harrier 240G L Package LTD",
+      "year": 2011,
+      "city": "Новокузнецк",
+      "listPriceRub": 1739465,
+      "detailDisplayedPriceRub": 1739465,
+      "fxDialogDisplayedPriceRub": 1739465,
+      "displayedPowerHp": 160,
+      "powerOrigin": "supplier, not certified mechanics",
+      "deliveryRub": 120000,
+      "priceConsistency": true,
+      "standalonePreviewRequestPerformedHere": false,
+      "galleryDecoded": [
+        {
+          "imageNumber": 1,
+          "width": 640,
+          "height": 480
+        },
+        {
+          "imageNumber": 2,
+          "width": 640,
+          "height": 480
+        }
+      ],
+      "relatedCards": {
+        "initialPartialWarningObserved": true,
+        "ordinaryRetryClicks": 1,
+        "warningVisibleBeforeBack": false,
+        "notClaimingEveryRelatedSourceSucceeded": true
+      }
+    },
+    "backNavigation": {
+      "observedAt": "2026-11-29T22:43:40.142Z",
+      "loadedRows": 48,
+      "distinctRows": 48,
+      "filtersRetained": true,
+      "lastSelectedCardInViewport": true,
+      "scrollY": 4663,
+      "sameListPriceRub": 1739465
+    },
+    "crossoverPower": {
+      "url": "https://avtocena.com/cars/japan?bodyType=suv&powerTo=160&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+      "city": "Новокузнецк",
+      "bodyType": "suv",
+      "powerTo": 160,
+      "sort": "default",
+      "firstObservedAt": "2026-11-29T22:44:00.012Z",
+      "loadedBefore": 24,
+      "appendObservedAt": "2026-11-29T22:44:24.290Z",
+      "loadedAfter": 48,
+      "distinctRows": 48,
+      "oldPrefixPreserved": true,
+      "numericPowerRows": 48,
+      "minimumDisplayedHp": 116,
+      "maximumDisplayedHp": 150,
+      "firstContinuation": {
+        "version": "j3",
+        "powerPhase": "k",
+        "partition": "p",
+        "sourcePage": 2,
+        "acceptedSkip": 10,
+        "visiblePage": 2
+      },
+      "followingContinuation": {
+        "version": "j3",
+        "powerPhase": "k",
+        "partition": "p",
+        "sourcePage": 3,
+        "acceptedSkip": 15,
+        "visiblePage": 3
+      },
+      "sourceCountLabel": "В базе аукционов: 639 014",
+      "sourceCountIsNotExactAdmittedCount": true
+    },
+    "crossoverPhotos": {
+      "observedAt": "2026-11-29T22:44:48.287Z",
+      "cards": 48,
+      "photos": 48,
+      "decodedWithPositiveNaturalDimensions": 48,
+      "failedCompleteZeroWidth": 0,
+      "pending": 0,
+      "lazyImagesObservedAfterScrolling": true
+    },
+    "persistentEditsPerformed": false,
+    "directSupplierApiCallsPerformed": false,
+    "sourceIdsPublished": false,
+    "privateImageUrlsPublished": false,
+    "allInventoryCoverageClaimed": false
+  },
+  "changeSummary": [
+    "R6 prioritizes existing checked factory chassis candidates for default body+power only, with a complete null-safe tail and bound j3 continuation.",
+    "Eight LIST reads remain a per-request safety budget; local admission and existing numeric/manual evidence retain authority.",
+    "Final saved browser proof is revalidated without falsifying timestamps; an expired price COUNT can trigger at most one real existing UI rerun. No rerun was needed in release67.",
+    "Public counts remain source upper bounds. Explicit source-price sorting stays within known/unknown power lanes.",
+    "Existing China generation13, pricing runtime64c, encyclopedia/manual values/formulas/CRM and other-market data were not rewritten by this code cycle."
+  ],
+  "operationalBoundaries": {
+    "timingPolicy": "japan-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "allSupplierInventoryEnumerated": false,
+    "globalDeliveredRubOrderClaimed": false,
+    "exactAdmittedCountClaimed": false,
+    "allInventoryPhotosAudited": false,
+    "fullWeeklyCachedDetailCoverageProven": false,
+    "baseAndCodeServingPlansRetained": true,
+    "futureCodePlanReplacementRequiresAcceptedRuntimeStillReviewed": true,
+    "chinaDaily15FailureNotReclassifiedAsSuccess": true
+  },
+  "priorDiagnosis": "2026-11-30-japan-factory-body-recovery.json",
+  "independentReviewEvidence": {
+    "browserReviewSha256": "9a0de774df27b4f9a78fbc43cfcbf63dd5bb4c1f7228fbbb2940c594f066efd0",
+    "transportStateReviewSha256": "99faddacc67ca6b24e06f4c87f885199da1138667a8415720bea6234f5f82208",
+    "ordinaryBrowserProofSha256": "d8202cbd3b358a56f43881e818c5a1c71cb288c71b86dd6063d623dc4fd5646b",
+    "reviewDecision": "approve"
+  }
+}
