@@ -1,0 +1,530 @@
+{
+  "version": 1,
+  "kind": "independent-japan-factory-body-pre-release-verification",
+  "verifiedAt": "2026-11-29T19:01:40.022101+00:00",
+  "runtimeSha": "695385b1612ec5c0d37769b96e9874c4b324d3e8",
+  "runtimeTree": "00151825c92ec1c706b55c8989ec926bcf3b650c",
+  "sourceFetchCompletedAt": "2026-11-29T18:38:04.295532+00:00",
+  "uniquePrimaryDocuments": 13,
+  "references": [
+    {
+      "id": "audi-q2-gachz",
+      "make": "Audi",
+      "models": [
+        "Q2"
+      ],
+      "explicitInputForms": [
+        "GACHZ",
+        "ABA-GACHZ"
+      ],
+      "bodyType": "suv",
+      "typeScope": "exact_type_not_model_year_inference",
+      "identity": {
+        "url": "https://www.audi-press.jp/press-releases/2020/11/074_Audi_Q2_DataInformation.pdf",
+        "finalUrl": "https://www.audi-press.jp/press-releases/2020/11/074_Audi_Q2_DataInformation.pdf",
+        "status": 200,
+        "bytes": 741336,
+        "sha256": "87ae62616c7774f7197a14f0680c1bd7b12522583dbf1c372d97cf4475a7b0fc",
+        "pdfPagesOneBased": [
+          2
+        ],
+        "tableColumnsVisuallyVerified": true
+      },
+      "body": {
+        "url": "https://www.audi-press.jp/press-releases/2017/b7rqqm0000002lu0.html",
+        "finalUrl": "https://www.audi-press.jp/press-releases/2017/b7rqqm0000002lu0.html",
+        "status": 200,
+        "bytes": 146252,
+        "sha256": "86a040a6d6d105daad1c8b905c50273855105119d5e4ef0bb26ffd46e29b8030",
+        "manufacturerBodyDescriptionVerified": true
+      }
+    },
+    {
+      "id": "audi-q3-f3dfgf",
+      "make": "Audi",
+      "models": [
+        "Q3",
+        "Q3 Sportback"
+      ],
+      "explicitInputForms": [
+        "F3DFGF",
+        "3DA-F3DFGF"
+      ],
+      "bodyType": "suv",
+      "typeScope": "exact_type_not_model_year_inference",
+      "identity": {
+        "url": "https://www.productinfo.audi.co.jp/related_link/57/top/162/pdf/Q3_DI_240415_s.pdf",
+        "finalUrl": "https://www.productinfo.audi.co.jp/related_link/57/top/162/pdf/Q3_DI_240415_s.pdf",
+        "status": 200,
+        "bytes": 823460,
+        "sha256": "cd11956064ab92ee7027ba89f9ab22b34fb1be92a229e7521173eb70f6d922a9",
+        "pdfPagesOneBased": [
+          2,
+          4
+        ],
+        "tableColumnsVisuallyVerified": true
+      },
+      "body": {
+        "url": "https://www.audi-press.jp/press-releases/2020/b7rqqm000000wcur.html",
+        "finalUrl": "https://www.audi-press.jp/press-releases/2020/b7rqqm000000wcur.html",
+        "status": 200,
+        "bytes": 64190,
+        "sha256": "18c710735347ad39f54de0007191620f8b3bda63b2278d625275a3be63ec54c3",
+        "manufacturerBodyDescriptionVerified": true
+      }
+    },
+    {
+      "id": "audi-q3-f3dfy",
+      "make": "Audi",
+      "models": [
+        "Q3",
+        "Q3 Sportback"
+      ],
+      "explicitInputForms": [
+        "F3DFY",
+        "3AA-F3DFY"
+      ],
+      "bodyType": "suv",
+      "typeScope": "exact_type_not_model_year_inference",
+      "identity": {
+        "url": "https://www.productinfo.audi.co.jp/related_link/57/top/162/pdf/Q3_DI_240415_s.pdf",
+        "finalUrl": "https://www.productinfo.audi.co.jp/related_link/57/top/162/pdf/Q3_DI_240415_s.pdf",
+        "status": 200,
+        "bytes": 823460,
+        "sha256": "cd11956064ab92ee7027ba89f9ab22b34fb1be92a229e7521173eb70f6d922a9",
+        "pdfPagesOneBased": [
+          2,
+          4
+        ],
+        "tableColumnsVisuallyVerified": true
+      },
+      "body": {
+        "url": "https://www.audi-press.jp/press-releases/2020/b7rqqm000000wcur.html",
+        "finalUrl": "https://www.audi-press.jp/press-releases/2020/b7rqqm000000wcur.html",
+        "status": 200,
+        "bytes": 64190,
+        "sha256": "18c710735347ad39f54de0007191620f8b3bda63b2278d625275a3be63ec54c3",
+        "manufacturerBodyDescriptionVerified": true
+      }
+    },
+    {
+      "id": "audi-q5-fydtps",
+      "make": "Audi",
+      "models": [
+        "Q5"
+      ],
+      "explicitInputForms": [
+        "FYDTPS",
+        "3CA-FYDTPS"
+      ],
+      "bodyType": "suv",
+      "typeScope": "exact_type_not_model_year_inference",
+      "identity": {
+        "url": "https://www.productinfo.audi.co.jp/category/15/diPdf/Q5_SQ5_Product_Information_250402.pdf",
+        "finalUrl": "https://www.productinfo.audi.co.jp/category/15/diPdf/Q5_SQ5_Product_Information_250402.pdf",
+        "status": 200,
+        "bytes": 18962768,
+        "sha256": "6722ef0c612dcbaa39ff3f5fe897b515313962a57a29f120841ffd7a38955475",
+        "pdfPagesOneBased": [
+          14
+        ],
+        "tableColumnsVisuallyVerified": true
+      },
+      "body": {
+        "url": "https://www.audi-press.jp/press-releases/2021/b7rqqm00000152l5.html",
+        "finalUrl": "https://www.audi-press.jp/press-releases/2021/b7rqqm00000152l5.html",
+        "status": 200,
+        "bytes": 58260,
+        "sha256": "ecd4edac434f1f54d657ac8495c5a0bec04b95e69e35d6b9230550cc5e603bc0",
+        "manufacturerBodyDescriptionVerified": true
+      }
+    },
+    {
+      "id": "audi-q5-gu20",
+      "make": "Audi",
+      "models": [
+        "Q5",
+        "Q5 Sportback"
+      ],
+      "explicitInputForms": [
+        "GU20",
+        "3AA-GU20",
+        "3CA-GU20"
+      ],
+      "bodyType": "suv",
+      "typeScope": "exact_type_not_model_year_inference",
+      "identity": {
+        "url": "https://media.audi.com/is/content/audi/country/jp/ja/assets/catalogue/q5/my26/MY26_Q5_SQ5_Product_Information_260409_02.pdf",
+        "finalUrl": "https://media.audi.com/is/content/audi/country/jp/ja/assets/catalogue/q5/my26/MY26_Q5_SQ5_Product_Information_260409_02.pdf",
+        "status": 200,
+        "bytes": 12214396,
+        "sha256": "79e5e9ce689684268b08682c00f01839e7c11dce49ccd8a029e46a18942e2a96",
+        "pdfPagesOneBased": [
+          13,
+          15
+        ],
+        "tableColumnsVisuallyVerified": true
+      },
+      "body": {
+        "url": "https://www.audi-press.jp/press-releases/2025/s5n52g0000003i3l.html",
+        "finalUrl": "https://www.audi-press.jp/press-releases/2025/s5n52g0000003i3l.html",
+        "status": 200,
+        "bytes": 101883,
+        "sha256": "d13e4bf9d625b820f92eeac650c84396c4df8e6c9ecbe991139429a7669418dc",
+        "manufacturerBodyDescriptionVerified": true
+      }
+    },
+    {
+      "id": "bmw-x1-52ee20",
+      "make": "BMW",
+      "models": [
+        "X1"
+      ],
+      "explicitInputForms": [
+        "52EE20",
+        "3BA-52EE20"
+      ],
+      "bodyType": "suv",
+      "typeScope": "exact_type_not_model_year_inference",
+      "identity": {
+        "url": "https://www.bmw.co.jp/content/dam/bmw/marketJP/bmw_co_jp/pdf/topics/service-and-accessory/tokutei/BMW_tokuteiseibi_202604.pdf.asset.1778743424865.pdf",
+        "finalUrl": "https://www.bmw.co.jp/content/dam/bmw/marketJP/bmw_co_jp/pdf/topics/service-and-accessory/tokutei/BMW_tokuteiseibi_202604.pdf.asset.1778743424865.pdf",
+        "status": 200,
+        "bytes": 89077,
+        "sha256": "4c07aa99f99dba748b9a04dd3411ddd902477fc57c67fc56d59581572ce5d957",
+        "pdfPagesOneBased": [
+          3
+        ],
+        "tableColumnsVisuallyVerified": true
+      },
+      "body": {
+        "url": "https://www.bmw.co.jp/ja/all-models/x-series/x1/bmw-x1.html",
+        "finalUrl": "https://www.bmw.co.jp/ja/all-models/x-series/x1/bmw-x1.html",
+        "status": 200,
+        "bytes": 482170,
+        "sha256": "850962a087ee56d87fd0e22ca9dd0b94bbb31cabb3944b810f37e979c8318c30",
+        "manufacturerBodyDescriptionVerified": true
+      }
+    },
+    {
+      "id": "bmw-x2-82gm20",
+      "make": "BMW",
+      "models": [
+        "X2"
+      ],
+      "explicitInputForms": [
+        "82GM20",
+        "3BA-82GM20"
+      ],
+      "bodyType": "suv",
+      "typeScope": "exact_type_not_model_year_inference",
+      "identity": {
+        "url": "https://www.bmw.co.jp/content/dam/bmw/marketJP/bmw_co_jp/pdf/topics/service-and-accessory/tokutei/BMW_tokuteiseibi_202604.pdf.asset.1778743424865.pdf",
+        "finalUrl": "https://www.bmw.co.jp/content/dam/bmw/marketJP/bmw_co_jp/pdf/topics/service-and-accessory/tokutei/BMW_tokuteiseibi_202604.pdf.asset.1778743424865.pdf",
+        "status": 200,
+        "bytes": 89077,
+        "sha256": "4c07aa99f99dba748b9a04dd3411ddd902477fc57c67fc56d59581572ce5d957",
+        "pdfPagesOneBased": [
+          3
+        ],
+        "tableColumnsVisuallyVerified": true
+      },
+      "body": {
+        "url": "https://www.bmw.co.jp/ja/all-models/x-series/x2/bmw-x2-overview.html",
+        "finalUrl": "https://www.bmw.co.jp/ja/all-models/x-series/x2/bmw-x2-overview.html",
+        "status": 200,
+        "bytes": 580610,
+        "sha256": "ef24bd5ae07901ba874ee8a540ef5df34759b3e52e32581ed189b8bec01d0be6",
+        "manufacturerBodyDescriptionVerified": true
+      }
+    },
+    {
+      "id": "mercedes-glb-247613m",
+      "make": "Mercedes-Benz",
+      "models": [
+        "GLB"
+      ],
+      "explicitInputForms": [
+        "247613M",
+        "3DA-247613M"
+      ],
+      "bodyType": "suv",
+      "typeScope": "exact_type_not_model_year_inference",
+      "identity": {
+        "url": "https://www.mlit.go.jp/en/jidosha/content/001492410.pdf",
+        "finalUrl": "https://www.mlit.go.jp/en/jidosha/content/001492410.pdf",
+        "status": 200,
+        "bytes": 102023,
+        "sha256": "8165c70c4369f8325ae2a4f78174c8d63a54a12138bd09ca1b901fb37f074510",
+        "pdfPagesOneBased": [
+          1
+        ],
+        "tableColumnsVisuallyVerified": true
+      },
+      "body": {
+        "url": "https://media.mercedes-benz.jp/download/1012172/20210405-glb180-200d4matic-.pdf",
+        "finalUrl": "https://media.mercedes-benz.jp/download/1012172/20210405-glb180-200d4matic-.pdf",
+        "status": 200,
+        "bytes": 399394,
+        "sha256": "f155627f6ac89d87a6b9ca71c1fc46c5c3ff1789e7e0c7675a275f9cd069bf6c",
+        "manufacturerBodyDescriptionVerified": true
+      }
+    }
+  ],
+  "referenceScopeNotes": [
+    "Prefixed Japanese type codes and their model columns were visually checked. Bare forms are explicitly enumerated suffix aliases in the reviewed input matcher; this is not a general prefix-stripping rule.",
+    "Model/body sources and identity sources are separate primary documents. Type-to-body mappings do not assert production years or any numeric power, displacement, drive or price.",
+    "Registry scope contains only these eight references; unverified types remain unknown. No source or manual specification is overwritten.",
+    "Audi FYDTPS source also contains Sportback columns; current registry deliberately admits only its explicitly named Q5 model. This review does not expand the runtime."
+  ],
+  "runtimeReview": {
+    "changedPathsReviewed": 9,
+    "privateDisplayFilterEvidence": true,
+    "rawMechanicalInputsUnchanged": true,
+    "sourceOnlyTailPreserved": true,
+    "currentRegistryWithdrawalChecks": true,
+    "reportSha256": "aaef02621b832571cae58534d1c85f298594e148f7d80032cc146ef42cfb4f3b"
+  },
+  "ci": {
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46295146884",
+    "controller": "ba1de05925cdc9d4ef0158cde8f8ae11db0643f6",
+    "runtimeSha": "695385b1612ec5c0d37769b96e9874c4b324d3e8",
+    "runtimeTree": "00151825c92ec1c706b55c8989ec926bcf3b650c",
+    "controllerTests": {
+      "pass": 2253,
+      "fail": 0,
+      "skipped": 3
+    },
+    "nativeTests": {
+      "pass": 952,
+      "fail": 0,
+      "skipped": 0,
+      "files": 91
+    },
+    "browserArtifactsVerified": 10,
+    "independentReportSha256": "4d4aac711d3ed0f23b73f6b25c2e39fbc7de7e2ae6fad08aace8e96b426a8160"
+  },
+  "cachedDetailProof": {
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46295058087",
+    "report": {
+      "version": 1,
+      "kind": "japan-cached-detail-refresh-v1",
+      "controller": "e8eabaf0fbe16943389cbacf004bda896ce7a3de",
+      "runId": "46295058087",
+      "mode": "one-existing-detail-proof",
+      "startedAt": "2026-11-29T18:25:08.811Z",
+      "finishedAt": "2026-11-29T18:25:15.840Z",
+      "status": "proof_fresh_saved",
+      "error": null,
+      "counts": {
+        "listed": 100,
+        "examined": 5,
+        "invalid": 4,
+        "missing": 0,
+        "expired": 0,
+        "fresh": 0,
+        "notDue": 0,
+        "due": 1,
+        "freshReadback": 1,
+        "unconfirmed": 0
+      },
+      "siteRequests": 1,
+      "leaseAcquired": true,
+      "leaseReleased": true,
+      "checkpointVerified": true,
+      "sweep": {
+        "startedAt": "2026-11-29T18:25:10.296Z",
+        "completedAt": null,
+        "inventoryComplete": false,
+        "pendingInCurrentPage": 95,
+        "moreInventoryPages": true,
+        "counts": {
+          "listed": 100,
+          "examined": 5,
+          "invalid": 4,
+          "missing": 0,
+          "expired": 0,
+          "fresh": 0,
+          "notDue": 0,
+          "due": 1,
+          "freshReadback": 1,
+          "unconfirmed": 0
+        },
+        "oldestObservedMissedAt": null,
+        "oldestObservedMissedAgeMs": null,
+        "unreadBacklogAge": "unknown",
+        "refreshCoverageComplete": false,
+        "continuationPersisted": false
+      },
+      "limits": {
+        "dueMs": 1800000,
+        "retentionMs": 604800000,
+        "siteRequests": 1,
+        "dailySiteRequests": 100,
+        "totalMs": 480000,
+        "inventoryPages": 4,
+        "examinedPerBatch": 100
+      },
+      "scope": {
+        "existingStatsDetailsOnly": true,
+        "directSupplierRequests": 0,
+        "supplierAttemptAttribution": "not_proven",
+        "applicationMayRequestSupplierAndWriteDetail": true,
+        "directVehicleCacheWrites": 0,
+        "checkpointWritesPossible": true,
+        "listCountDirectoryRefreshed": false,
+        "fullCatalogCoverageClaimed": false,
+        "sharedSupplierQuotaGuaranteed": false
+      },
+      "transport": {
+        "storageRequests": 29,
+        "responseBytes": 47255,
+        "siteRequests": 1,
+        "checkpointPutAttempts": 4,
+        "remainingMs": 472971,
+        "storageRemaining": 471
+      }
+    }
+  },
+  "cachedDetailOrdinaryPass": {
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46295640220",
+    "report": {
+      "version": 1,
+      "kind": "japan-cached-detail-refresh-v1",
+      "controller": "b842a9116c80dc0530f42ae599a0c67eb67c9aca",
+      "runId": "46295640220",
+      "mode": "daily-sweep",
+      "startedAt": "2026-11-29T18:31:06.280Z",
+      "finishedAt": "2026-11-29T18:32:50.285Z",
+      "status": "paused_budget",
+      "error": null,
+      "counts": {
+        "listed": 100,
+        "examined": 91,
+        "invalid": 62,
+        "missing": 0,
+        "expired": 4,
+        "fresh": 1,
+        "notDue": 19,
+        "due": 5,
+        "freshReadback": 5,
+        "unconfirmed": 0
+      },
+      "siteRequests": 5,
+      "leaseAcquired": true,
+      "leaseReleased": true,
+      "checkpointVerified": true,
+      "sweep": {
+        "startedAt": "2026-11-29T18:04:48.480Z",
+        "completedAt": null,
+        "inventoryComplete": false,
+        "pendingInCurrentPage": 9,
+        "moreInventoryPages": true,
+        "counts": {
+          "listed": 100,
+          "examined": 91,
+          "invalid": 62,
+          "missing": 0,
+          "expired": 4,
+          "fresh": 1,
+          "notDue": 19,
+          "due": 5,
+          "freshReadback": 5,
+          "unconfirmed": 0
+        },
+        "oldestObservedMissedAt": "2026-11-21T05:09:49.396Z",
+        "oldestObservedMissedAgeMs": 739380889,
+        "unreadBacklogAge": "unknown",
+        "refreshCoverageComplete": false,
+        "continuationPersisted": true
+      },
+      "limits": {
+        "dueMs": 518400000,
+        "retentionMs": 604800000,
+        "siteRequests": 20,
+        "dailySiteRequests": 100,
+        "totalMs": 480000,
+        "inventoryPages": 4,
+        "examinedPerBatch": 100
+      },
+      "scope": {
+        "existingStatsDetailsOnly": true,
+        "directSupplierRequests": 0,
+        "supplierAttemptAttribution": "not_proven",
+        "applicationMayRequestSupplierAndWriteDetail": true,
+        "directVehicleCacheWrites": 0,
+        "checkpointWritesPossible": true,
+        "listCountDirectoryRefreshed": false,
+        "fullCatalogCoverageClaimed": false,
+        "sharedSupplierQuotaGuaranteed": false
+      },
+      "transport": {
+        "storageRequests": 494,
+        "responseBytes": 660955,
+        "siteRequests": 5,
+        "checkpointPutAttempts": 99,
+        "remainingMs": 375996,
+        "storageRemaining": 6
+      }
+    }
+  },
+  "pending": {
+    "actualR4SavedInputBudget": false,
+    "release63Accepted": false,
+    "independentLiveUiAfterRelease": false,
+    "firstScheduledDeliveryObserved": false,
+    "fullCacheRefreshCoverageVerified": false
+  },
+  "publicationBoundary": "This report is pre-release evidence, not application acceptance. Release63 was queued by marker d9c5710fd211bcda2ac9d5f28b9e4bc673113f54 against approved source b842a9116c80dc0530f42ae599a0c67eb67c9aca.",
+  "actualSavedInputBudget": {
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46296768477",
+    "controller": "ae6c3968e8fe79ba6a7fe3a293c901789d597020",
+    "marker": "2956a04eaa6956acfaa13ddd728a8bf0668a1e6f",
+    "reportBytes": 8129,
+    "reportSha256": "d7c1e0fb36032f443619385b6cceb340e3be26abe61e4383b53fabc05882e715",
+    "independentReviewSha256": "e03257e883a07f2e43f42720e16b8cfbed47560682f46d416c8a663604f3966d",
+    "sourceVerified": true,
+    "compiledCases": 10,
+    "maximumEncodedComponentBytes": 5879,
+    "limit": 6000,
+    "membershipWhereUnchanged": true,
+    "sourceSchemaAssumption": "undefined",
+    "observedSourceFieldsRead": false,
+    "bodyPlanComplete": false,
+    "combinedSourcePlanComplete": false,
+    "unresolved": [
+      "body_source_schema_unobserved"
+    ],
+    "objectGets": 4,
+    "supplierRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0,
+    "liveProviderGrammarOrCoverageProven": false
+  },
+  "queueConfiguration": {
+    "commit": "0d88d39edea6e467e4fbc22f75a8ef83be8ada71",
+    "tree": "0a51ff5410df23a709748f4f0716bb5b1c8a8676",
+    "changedDefinitions": 4,
+    "change": "one queue:max insertion in each of the two scheduled workflows, application release workflow and disabled daily template",
+    "group": "catalog-next-china",
+    "cancelInProgress": false,
+    "existingContractTestsPassed": 3,
+    "existingTestsChanged": false,
+    "other25DefinitionsUnchanged": true,
+    "mixedExistingPendingMigrationProven": false,
+    "primaryDocumentation": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency",
+    "independentReviewSha256": "2859dd56f7574cca75367b76c45b95fd2d01d216592d73ec404f108901249285"
+  },
+  "chinaStateObservation": {
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46297693728",
+    "primaryReportSha256": "d9d54971d0376b4b17a5e470f1c34794b19363ea4010627a1ca51b9bd3d810fe",
+    "observedAt": "2026-11-29T18:53:12.795Z",
+    "atomicSnapshot": false,
+    "acceptedGeneration": "gen_china_46238032535_1",
+    "acceptedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "acceptedAt": "2026-11-29T10:25:18.188483Z",
+    "pendingReservation": false,
+    "heldLeaseOwner": "46291804670",
+    "hostOrSourcePhaseProven": false
+  }
+}
