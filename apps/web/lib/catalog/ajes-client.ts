@@ -70,8 +70,22 @@ function verifiedEmptyDirectory(value:any,sourceSql?:string,countSql?:string,fre
 }
 const directoryObservationTime=(value:any)=>Math.max(Date.parse(value?.observedAt||''),
   value?.emptyPageEvidence?.kind?Date.parse(value.emptyPageEvidence.countObservedAt||''):0);
+function criticalReadTimedOut(error:unknown):boolean {
+  try {
+    const message=error&&typeof error==='object'?Object.getOwnPropertyDescriptor(error,'message')?.value:undefined;
+    return typeof message==='string'&&/^object_storage_(?:GET|HEAD)_unreachable:object_storage_(?:response_timeout|read_deadline)(?::path=[^\r\n]{1,240}:bytes=0)?$/.test(message);
+  } catch {return false;}
+}
+/** Retry only completed, read-only control/configuration callbacks. Each of
+ * these two operations keeps its storage transport limits; this is not one
+ * shared deadline. Never use this around quota writes or supplier requests. */
+async function readCriticalAjesSetting<T>(read:()=>T|Promise<T>):Promise<T> {
+  try {return await read();}
+  catch(error){if(!criticalReadTimedOut(error))throw error;return read();}
+}
 type Dependencies={saveRequestFailure?:(value:AjesRequestDiagnostic)=>Promise<unknown>;calculationIndex?:()=>CalculationIndex|null;password:()=>string|undefined|Promise<string|undefined>; assertEnabled:(table?:AjesTable)=>Promise<void>; reserve:(table:AjesTable,kind?:string)=>Promise<void>; fetcher?:typeof fetch; endpoint?:(ip:string)=>string|Promise<string>; saveEvidence?:(table:AjesTable,value:any)=>Promise<void>; saveAggregateEvidence?:(kind:string,value:any)=>Promise<void>; readQuery?:(sql:string)=>Promise<any|null>; readLegacyQuery?:(sql:string)=>Promise<any|null>; saveQuery?:(sql:string,value:any)=>Promise<void>; readDetail?:(table:AjesTable,id:string)=>Promise<any|null>; readSavedSearch?:(input:AjesQuery)=>Promise<any|null>; readListedDetail?:(table:AjesTable,id:string)=>Promise<any|null>; saveDetail?:(table:AjesTable,id:string,value:any)=>Promise<void>};
 export function createAjesClient(deps:Dependencies) {
+  const assertEnabled=(table?:AjesTable)=>readCriticalAjesSetting(()=>deps.assertEnabled(table));
   // Scalar ordering only; actual payload ownership remains with the bounded
   // caches. A delayed zero must not replace an already observed newer result.
   const directoryOrder=new Map<string,number>(),directoryBindings=new WeakMap<object,{key:string;at:number}>();
@@ -149,8 +163,8 @@ export function createAjesClient(deps:Dependencies) {
         &&(value.emptyPageEvidence?.kind!==query.kind||!verifiedEmptyDirectory(value,cacheSql,countSql,fresh));
       const olderDirectory=(value:any)=>firstDirectory&&directoryObservationTime(value)<(directoryOrder.get(cacheSql)??-Infinity);
       if(!isIP(clientIp)) throw new AjesUnavailable('client_ip_missing');
-      await deps.assertEnabled(query.table); // Also applies to cache hits after an owner disables the source.
-      const password=await deps.password();
+      await assertEnabled(query.table); // Also applies to cache hits after an owner disables the source.
+      const password=await readCriticalAjesSetting(()=>deps.password());
       if(!password)throw new AjesUnavailable('not_configured');
       // A valid year interval outside admission policy is known empty, not a failure.
       // Retain visitor and owner-switch checks even when no supplier request is needed.
@@ -203,7 +217,7 @@ export function createAjesClient(deps:Dependencies) {
         return verifiedEmptyPage(value,cacheSql,countSql)?value:undefined;
       };
       const recoveredList=async(value:any)=>{
-        await deps.assertEnabled(query.table);
+        await assertEnabled(query.table);
         const latest=latestFresh();if(latest!==undefined)return remember(latest);
         if(isUsable(value)&&value.items.length&&!beforeBarrier(value))return remember({...value,stale:true});
         return null;
@@ -236,7 +250,7 @@ export function createAjesClient(deps:Dependencies) {
       if(recovered?.stale&&isUsable(recovered)&&!beforeBarrier(recovered)
         &&(cooling(quotaKey)||cooling('visitor:'+clientIp)||cooling(visitorKey))){
         if(trace){trace.stage='cooldown';trace.reason=cooling(quotaKey)||cooling('visitor:'+clientIp)||cooling(visitorKey)||undefined;}
-        await deps.assertEnabled(query.table);
+        await assertEnabled(query.table);
         return recovered;
       }
       const freshPrepared=(value:any)=>{
@@ -260,12 +274,12 @@ export function createAjesClient(deps:Dependencies) {
       }
       rememberEmpty(prepared);observeRows(prepared);
       if(inspectPrepared&&freshPrepared(prepared)){
-        await deps.assertEnabled(query.table);
+        await assertEnabled(query.table);
         const latest=latestFresh();if(latest!==undefined)return latest;
         if(freshPrepared(prepared)){const value={...prepared,stale:false};return query.kind==='list'?remember(value):firstDirectory?trackDirectory(cacheSql,value):value;}
       }
       return cache.get(cacheSql,async()=>{
-        await deps.assertEnabled(query.table); // Recheck after waiting for concurrency slot.
+        await assertEnabled(query.table); // Recheck after waiting for concurrency slot.
         // Only successful, user-requested responses are retained; never crawl the database.
         let saved:any=prepared;
         if(!inspectPrepared)try {saved=await deps.readDetail?.(query.table,query.id!);}catch{}
@@ -394,12 +408,12 @@ export function createAjesClient(deps:Dependencies) {
                   const verified={...result,emptyPageEvidence:{version:1,kind:query.kind,sourceQueryHash:sqlHash(cacheSql),countQueryHash:sqlHash(countSql),page:query.page,pageSize:query.pageSize,sourceObservedAt:result.observedAt,countObservedAt:count.observedAt,countTotal:0}};
                   if(!verifiedEmptyDirectory(verified,cacheSql,countSql))throw new AjesUnavailable('empty_response');
                   trackDirectory(cacheSql,verified);
-                  await deps.assertEnabled(query.table);
+                  await assertEnabled(query.table);
                   const newer=newerDirectory(verified);if(newer)return newer;
                   if(!currentDirectory(verified))throw new AjesUnavailable('empty_response');
                   cache.invalidate(cacheSql);preparedReads.invalidate(cacheSql);visitorCache.invalidate(visitorKey);
                   const accepted=await cache.get(cacheSql,async()=>{
-                    await deps.assertEnabled(query.table);
+                    await assertEnabled(query.table);
                     const newer=newerDirectory(verified);if(newer)return newer;
                     if(!currentDirectory(verified))throw new AjesUnavailable('empty_response');
                     if(!verifiedEmptyDirectory(verified,cacheSql,countSql))throw new AjesUnavailable('empty_response');
@@ -415,7 +429,7 @@ export function createAjesClient(deps:Dependencies) {
                   responseValidation=sanitizeAjesResponseValidation({version:1,phase:'empty_confirmation',code:countReturned?'count_unverified':'count_unavailable',
                     ...responseFacts,originCode:ajesPublicFailureReason(failure.reason)});
                 }
-                recordFailure(failure);await deps.assertEnabled(query.table);
+                recordFailure(failure);await assertEnabled(query.table);
                 // Actual COUNT/provider refusals retain their existing guards.
                 // Metadata contradiction adds no LIST-specific cooldown: one
                 // ordinary visitor retry may recover a new positive directory.
@@ -447,12 +461,12 @@ export function createAjesClient(deps:Dependencies) {
                   ||countAge<0||countAge>=sourceTtlMs||count.total>(query.page-1)*query.pageSize)throw new AjesUnavailable('empty_response');
                 const verified={...result,emptyPageEvidence:{version:1,sourceQueryHash:sqlHash(cacheSql),countQueryHash:sqlHash(countSql),page:query.page,pageSize:query.pageSize,sourceObservedAt:result.observedAt,countObservedAt:count.observedAt,countTotal:count.total}};
                 if(!verifiedEmptyPage(verified,cacheSql,countSql))throw new AjesUnavailable('empty_response');
-                await deps.assertEnabled(query.table);
+                await assertEnabled(query.table);
                 rememberEmpty(verified);
                 // No supplier request here. Its bounded cache stores only the
                 // verified result and expires at the older source observation.
                 return await cache.get(cacheSql,async()=>{
-                  await deps.assertEnabled(query.table);
+                  await assertEnabled(query.table);
                   if(!verifiedEmptyPage(verified,cacheSql,countSql))throw new AjesUnavailable('empty_response');
                   if(deps.saveQuery)persist(()=>deps.saveQuery!(cacheSql,verified));
                   return verified;
@@ -460,7 +474,7 @@ export function createAjesClient(deps:Dependencies) {
               }catch(error){failure=error instanceof AjesUnavailable?error:new AjesUnavailable('empty_response');if(trace)trace.reason=failure.reason;
                 responseValidation=sanitizeAjesResponseValidation({version:1,phase:'empty_confirmation',code:countReturned?'count_unverified':'count_unavailable',
                   ...responseFacts,originCode:ajesPublicFailureReason(failure.reason)});}
-              await deps.assertEnabled(query.table);
+              await assertEnabled(query.table);
               const key=failure.reason==='visitor_restricted'?'visitor:'+clientIp:visitorKey;
               if(!cooling(key))failures.set(key,{reason:failure.reason,until:Date.now()+(failure.reason==='visitor_restricted'?300000:30000)});
               while(failures.size>500)failures.delete(failures.keys().next().value!);
@@ -515,10 +529,10 @@ export function createAjesClient(deps:Dependencies) {
               let fallback=listed.get(query.table+':'+query.id)?.value;
               if(!fallback)try{fallback=await deps.readListedDetail?.(query.table,query.id!);}catch{}
               const fallbackAge=Date.now()-Date.parse(fallback?.observedAt||'');
-              if(fallbackAge>=0&&fallbackAge<7*86400000&&fallback?.items?.length===1&&fallback.items[0].id===query.id&&fallback.items[0].table===query.table){await deps.assertEnabled(query.table);return {...fallback,partial:true,stale:true};}
+              if(fallbackAge>=0&&fallbackAge<7*86400000&&fallback?.items?.length===1&&fallback.items[0].id===query.id&&fallback.items[0].table===query.table){await assertEnabled(query.table);return {...fallback,partial:true,stale:true};}
             }
             if(query.kind==='list'){const fallback=await listFallback(saved);if(fallback)return fallback;}
-            if(query.kind!=='list'&&usable&&(saved.items.length>0||query.kind==='count'||query.kind==='models'||query.kind==='makes'||query.kind==='colors'||query.kind==='census')){await deps.assertEnabled(query.table);return {...saved,stale:true};}
+            if(query.kind!=='list'&&usable&&(saved.items.length>0||query.kind==='count'||query.kind==='models'||query.kind==='makes'||query.kind==='colors'||query.kind==='census')){await assertEnabled(query.table);return {...saved,stale:true};}
             throw failure;
           });
         }finally{clearTimeout(timer);}
@@ -537,13 +551,13 @@ export function createAjesClient(deps:Dependencies) {
           // detail recovery uses its own bounded queue, never a supplier bypass.
           if(query.kind==='detail'){
             return visitorCache.get(visitorKey,async()=>{
-              await deps.assertEnabled(query.table);
+              await assertEnabled(query.table);
               let saved:any=null;try{saved=await deps.readDetail?.(query.table,query.id!);}catch{}
-              if(isUsable(saved)){await deps.assertEnabled(query.table);return {...saved,stale:true};}
+              if(isUsable(saved)){await assertEnabled(query.table);return {...saved,stale:true};}
               const memory=listed.get(query.table+':'+query.id)?.value;
-              if(isUsable(memory)){await deps.assertEnabled(query.table);return {...memory,partial:true,stale:true};}
+              if(isUsable(memory)){await assertEnabled(query.table);return {...memory,partial:true,stale:true};}
               let fallback:any=null;try{fallback=await deps.readListedDetail?.(query.table,query.id!);}catch{}
-              if(isUsable(fallback)){await deps.assertEnabled(query.table);return {...fallback,partial:true,stale:true};}
+              if(isUsable(fallback)){await assertEnabled(query.table);return {...fallback,partial:true,stale:true};}
               throw new AjesUnavailable('local_busy');
             }).catch(recoveryError=>{
               if(recoveryError instanceof Error&&/^detail_cache_queue_(?:timeout|full)$/.test(recoveryError.message))throw new AjesUnavailable('local_busy');
@@ -551,14 +565,14 @@ export function createAjesClient(deps:Dependencies) {
             });
           }
           if(query.kind==='list'){
-            await deps.assertEnabled(query.table);
+            await assertEnabled(query.table);
             const saved=prepared;
             const fallback=await listFallback(saved);if(fallback)return fallback;
           }else if(query.kind==='models'||query.kind==='makes'){
             // Retained directory pages are names, not a fresh inventory count.
-            await deps.assertEnabled(query.table);
+            await assertEnabled(query.table);
             const saved=prepared;
-            if(isUsable(saved)){await deps.assertEnabled(query.table);return {...saved,stale:true};}
+            if(isUsable(saved)){await assertEnabled(query.table);return {...saved,stale:true};}
           }
           throw new AjesUnavailable('local_busy');
         }
@@ -585,7 +599,7 @@ export function createAjesClient(deps:Dependencies) {
     // Validate the original input before replacing its page, so this metadata
     // read cannot silently accept an invalid UI query or a retired table.
     const query=requested.page===1?requested:ajesQuery({...input as AjesQuery,page:1},calculationIndex);
-    await deps.assertEnabled(query.table);
+    await assertEnabled(query.table);
     if(query.empty)return undefined;
     const cacheSql=ajesSourceCacheSql(query.sql);
     const fields=(value:any):string[]|undefined=>{
@@ -602,17 +616,17 @@ export function createAjesClient(deps:Dependencies) {
     let saved:any;
     try{
       saved=await preparedReads.get(cacheSql,async()=>{
-        await deps.assertEnabled(query.table);
+        await assertEnabled(query.table);
         const value=await deps.readQuery!(cacheSql);
         return fields(value)===undefined?null:value;
       },cacheSql,'prepared');
     }catch{
       // Keep the switch authoritative even if it changed while storage was
       // queued. Storage errors do not trigger a fallback scan or a source read.
-      await deps.assertEnabled(query.table);
+      await assertEnabled(query.table);
       return undefined;
     }
-    await deps.assertEnabled(query.table);
+    await assertEnabled(query.table);
     return fields(saved);
   }
   return {readSavedSourceFields,read:async(input:unknown,clientIp:string)=>{
