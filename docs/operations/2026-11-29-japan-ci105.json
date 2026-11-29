@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "kind": "japan-ci105-exact-verification-v1",
+  "repository": "jeep-jim/AvtoCena",
+  "run": {
+    "id": 46223404285,
+    "number": 105,
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "headSha": "c31a0e44c7be21523ce109d3e89d0d51f7db3628",
+    "createdAt": "2026-11-29T04:07:35Z",
+    "updatedAt": "2026-11-29T04:13:17Z",
+    "workflow": ".github/workflows/verify-china-photo-code.yml"
+  },
+  "controller": {
+    "sha": "c31a0e44c7be21523ce109d3e89d0d51f7db3628",
+    "tree": "02e15f38f8a172ce0e1d85a45030f8dadae7d6e4",
+    "parents": [
+      "2eb65a8080bb53480bf6ba52b1df91faacf3504a"
+    ]
+  },
+  "job": {
+    "id": 141222938164,
+    "name": "verify",
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "requiredSteps": [
+    {
+      "number": 5,
+      "name": "Check publication, daily continuity, rollback and unchanged baselines",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 6,
+      "name": "Checkout and verify the exact isolated code candidate",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 7,
+      "name": "Select the verified code scope for its required checks",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 8,
+      "name": "Prepare Chromium for the required runtime browser fixture",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 9,
+      "name": "Verify the Japan legacy redirect with real Chromium before host contact",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 10,
+      "name": "Verify hydrated Japan model controls on the exact runtime before host contact",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 11,
+      "name": "Verify Japan power then price sorting and live count on the exact runtime",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 12,
+      "name": "Verify exact Japan totals and complete model selection on the exact runtime",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 13,
+      "name": "Verify bounded Japan directory retries on the exact runtime before host contact",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 14,
+      "name": "Test the native runtime and every required check for its reviewed scope",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 15,
+      "name": "Prepare Next optional tracing peer for offline page-fill browser test",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 16,
+      "name": "Verify ordinary Japan page filling on the exact candidate before host contact",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 17,
+      "name": "Verify Japan supplier-only brand and model controls on the exact candidate",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "expectedRuntime": {
+    "sha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "tree": "1174d73692d067a5ab2e552e2cc509120730e4b1",
+    "codeScope": "catalog-japan-stability-v1",
+    "runtimeFiles": 53,
+    "pricingFiles": 154
+  },
+  "terminalLogFetchCount": 1,
+  "recordedAt": "2026-11-29T04:16:33.910179+00:00",
+  "allRequiredStepsSucceeded": true,
+  "controllerTests": {
+    "footerLine": 2312,
+    "tests": 2098,
+    "suites": 0,
+    "pass": 2098,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 49979.627808,
+    "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs",
+    "frozenBaselinesRequiredInSameSuccessfulStep": true
+  },
+  "nativeRuntime": {
+    "runtimeSha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "runtimeTree": "1174d73692d067a5ab2e552e2cc509120730e4b1",
+    "codeScope": "catalog-japan-stability-v1",
+    "compatibilityPatchApplied": false,
+    "passed": true,
+    "runtimeRestored": true,
+    "exitCode": 0,
+    "footerLine": 3471,
+    "boundReportLine": 3479,
+    "tests": 888,
+    "suites": 0,
+    "pass": 888,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 40351.747814,
+    "testFileCount": 87,
+    "testFilesSha256": "29d8130825c027a9b9194a71b8e1625c007309df44be7308483744974581c913",
+    "startAndFinishFileListsMatch": true,
+    "changedTestsIncluded": true,
+    "criticalReadRecoveryIncluded": true
+  },
+  "typechecks": {
+    "step": 14,
+    "commandLine": 3482,
+    "webAndEngineCommandSeen": true,
+    "webPassed": true,
+    "enginePassed": true,
+    "evidence": "Both commands joined by && in successful set-e step14; subsequent fixtures executed.",
+    "step15IsTypecheck": false
+  },
+  "ordinaryPagination": {
+    "reportLine": 3557,
+    "version": 2,
+    "kind": "japan-pagination24-browser-v2",
+    "passed": true,
+    "caseCount": 12,
+    "widths": [
+      390,
+      1440
+    ],
+    "checks": {
+      "refill24": true,
+      "numberedContinuation": true,
+      "appendNoDuplicatesOrGaps": true,
+      "finiteExhaustion": true,
+      "unknownPowerPreserved": true,
+      "failureHonesty": true,
+      "cursorBinding": true,
+      "warningRemoved": true,
+      "sourcePageSize24": true,
+      "neighborPaginationPreserved": true,
+      "noExternalRequests": true,
+      "knownBeforeUnknown": true,
+      "boundedKnownContinuation": true,
+      "evidenceEpochReset": true
+    },
+    "checkCount": 14,
+    "allChecksPassed": true
+  },
+  "photoRetry": {
+    "reportLine": 3511,
+    "version": 1,
+    "kind": "japan-photo-retry-browser-v1",
+    "passed": true,
+    "widths": [
+      1440,
+      390
+    ],
+    "caseCount": 12,
+    "checks": {
+      "transientRecovery": true,
+      "persistentFailureBound": true,
+      "sourceChangeCancellation": true,
+      "unmountCancellation": true,
+      "exactUrl": true,
+      "noExternalRequests": true,
+      "protectedPhotoPreserved": true,
+      "lazyLoadRecovery": true
+    },
+    "checkCount": 8,
+    "allChecksPassed": true
+  },
+  "boundFixtures": {
+    "priceSort": {
+      "reportLine": 2385,
+      "kind": "japan-price-sort-browser-v1",
+      "passed": true,
+      "runtimeSha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+      "runtimeTree": "1174d73692d067a5ab2e552e2cc509120730e4b1",
+      "productionRequests": 0,
+      "supplierRequests": 0,
+      "caseCount": 2,
+      "runtimeMatches": true
+    },
+    "modelSourceCount": {
+      "reportLine": 2413,
+      "kind": "japan-exact-count-browser-v1",
+      "passed": true,
+      "runtimeSha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+      "runtimeTree": "1174d73692d067a5ab2e552e2cc509120730e4b1",
+      "productionRequests": 0,
+      "supplierRequests": 0,
+      "caseCount": 2,
+      "runtimeMatches": true
+    }
+  },
+  "sourceVerification": {
+    "reportLine": 2326,
+    "phase": "photo_exact_source_verified",
+    "runtimeSha": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "hostContacted": false
+  },
+  "rawDecodedLog": {
+    "bytes": 613341,
+    "characters": 606755,
+    "sha256": "d4bdfd7280edaa3ac351cc64c7705f3af58dea0ea4d28fc97ba7d21bfa266026",
+    "exactToolDecodedUtf8Preserved": true,
+    "trailingLfCount": 1,
+    "serialization": "JSON roundtrip of tool string, then UTF-8 write_bytes; no appended newline",
+    "rawUpstreamArchiveHashClaimed": false,
+    "file": "japan-ci105-job.log"
+  },
+  "checks": {
+    "runExactHead": true,
+    "runFirstAttempt": true,
+    "controllerExactTree": true,
+    "controllerExactParent": true,
+    "runAndJobTerminalSuccess": true,
+    "requiredSteps": true,
+    "controllerCounts": true,
+    "nativeCounts": true,
+    "nativeIdentity": true,
+    "nativeFiles": true,
+    "nativeNoCompatRestored": true,
+    "typechecks": true,
+    "pagination": true,
+    "photoRetry": true,
+    "boundFixtures": true,
+    "sourceIdentityAndNoHost": true,
+    "exactDecodedLog": true
+  },
+  "allChecksPassed": true,
+  "scopeOfConclusion": "Exact controller/runtime offline CI passed. This does not establish live supplier SQL support, successful publication or acceptance.",
+  "auditorActions": {
+    "terminalLogFetches": 1,
+    "workflowMutations": 0,
+    "repositoryEdits": 0,
+    "hostRequests": 0,
+    "supplierRequests": 0,
+    "storageRequests": 0,
+    "releaseActions": 0
+  },
+  "references": {
+    "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46223404285",
+    "controller": "https://github.com/jeep-jim/AvtoCena/commit/c31a0e44c7be21523ce109d3e89d0d51f7db3628",
+    "runtime": "https://github.com/jeep-jim/AvtoCena/commit/8772304a6a59f9bda499cfe96317521fb6b4f126"
+  }
+}
