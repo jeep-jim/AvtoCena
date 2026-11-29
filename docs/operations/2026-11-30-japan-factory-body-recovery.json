@@ -477,7 +477,7 @@
     "plaintextPublished": false,
     "supplierRequests": 0
   },
-  "nextStep": "Complete release64 with all existing live gates, then independently verify the accepted runtime and ordinary public browsing with real images.",
+  "nextStep": "Prepare R5: remove active CASE-based source priority while preserving registry/full source membership and normal K/U pagination; fix reproduced body evidence loss on case-only display identity change. Run bounded saved-input admission replay and existing acceptance gates before publication.",
   "ci": {
     "ciRun": "46295146884",
     "ciJob": "141447312549",
@@ -523,10 +523,95 @@
     "runtimeSha": "695385b1612ec5c0d37769b96e9874c4b324d3e8",
     "runtimeTree": "00151825c92ec1c706b55c8989ec926bcf3b650c",
     "createdAt": "2026-11-29T19:18:01Z",
-    "statusObserved": "in_progress",
-    "statusObservedAt": "2026-11-29T19:19:13Z",
+    "statusObserved": "completed",
+    "statusObservedAt": "2026-11-29T19:58:30Z",
     "publishedToApplication": false,
-    "accepted": false
+    "accepted": false,
+    "conclusion": "failure",
+    "aggregate": {
+      "completed": false,
+      "published": false,
+      "status": "rolled_back",
+      "runtimeSha": "695385b1612ec5c0d37769b96e9874c4b324d3e8",
+      "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "retentionPreserved": true,
+      "recovered": true,
+      "leaseReleased": true,
+      "errorCode": "china_daily_release_japan_browser_failed",
+      "finishedAt": "2026-11-29T19:57:37.738Z",
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0
+    },
+    "artifactId": 15327605110,
+    "artifactZipSha256": "7f58a3afff750f61b5eb6987fca16b64fe7ada20d4e0f44a016fd562b9ce7a07",
+    "browserError": {
+      "stage": "stability_crossover_power160",
+      "code": "japan_browser_check_failed",
+      "timeout": true,
+      "navigationCode": "timeout"
+    },
+    "japanPassedFlags": {
+      "japanFreshnessPassed": true,
+      "japanPowerApiPassed": true,
+      "japanUiPassed": true,
+      "japanVisibilityPassed": true,
+      "japanPetrolPowerUiPassed": true,
+      "japanDetailPowerInputPassed": true,
+      "japanDeliveredCalculationPassed": true,
+      "japanFullPagesPassed": true,
+      "japanPagination24Passed": true,
+      "japanCatalogWarningRemovedPassed": true,
+      "japanModelSelectionPassed": true,
+      "japanCombinedFiltersPassed": true,
+      "japanRelatedCardsPassed": true,
+      "japanVehiclePolicyPassed": true,
+      "japanPowerOrderPassed": true,
+      "japanBrandDirectoryPassed": true,
+      "japanPriceSortPassed": true,
+      "japanCountDisplayPassed": true,
+      "japanModelCoveragePassed": true,
+      "japanExactCountPassed": null,
+      "japanSourceCountPassed": true,
+      "japanA4Power160ContinuationPassed": true,
+      "japanSourcePriceOrderPassed": true,
+      "japanCrossoverPower160Passed": false
+    },
+    "failedSupplierRead": {
+      "queryHash": "379b34670de38961ec3343d9142ebb17c86dfa26a9a1221ec984cad87cc73d9b",
+      "kind": "list",
+      "page": 1,
+      "pageSize": 24,
+      "startedAt": "2026-11-29T19:55:35.161Z",
+      "finishedAt": "2026-11-29T19:55:47.888Z",
+      "stage": "supplier",
+      "supplierAttempted": true,
+      "outcome": "unavailable",
+      "reason": "http_500",
+      "httpFailure": {
+        "httpStatus": 500,
+        "responseValidation": {
+          "version": 1,
+          "phase": "http_status",
+          "code": "non_success_status",
+          "httpBody": {
+            "inspectedBytes": 0,
+            "truncated": false,
+            "stop": "complete",
+            "gzip": false,
+            "sqlSyntax": false,
+            "unknownColumn": false,
+            "unsupportedQuery": false,
+            "accessRefusal": false,
+            "credentialError": false,
+            "shortBotOrBan": false
+          }
+        }
+      }
+    }
   },
   "cachedDetailRefresh": {
     "proof": {
@@ -1113,5 +1198,306 @@
         "permitsLeaseMutation": false
       }
     }
+  },
+  "release64TerminalEvidence": {
+    "version": 1,
+    "kind": "japan-release64-terminal-evidence-v1",
+    "observedAt": "2026-11-29 19:58:30 UTC",
+    "runId": 46300102539,
+    "jobId": 141462819550,
+    "markerSha": "6a97083b8f31845ee4cdd8242033f245c5074d1b",
+    "runStatus": "completed",
+    "runConclusion": "failure",
+    "jobStartedAt": "2026-11-29T19:18:07Z",
+    "jobCompletedAt": "2026-11-29T19:57:49Z",
+    "jobStatus": "completed",
+    "jobConclusion": "failure",
+    "publicationStep": {
+      "number": 21,
+      "status": "completed",
+      "conclusion": "failure",
+      "startedAt": "2026-11-29T19:27:51Z",
+      "completedAt": "2026-11-29T19:57:38Z"
+    },
+    "outcome": {
+      "kind": "china-code-cycle-v1",
+      "status": "rolled_back",
+      "completed": false,
+      "published": false,
+      "runtimeSha": "695385b1612ec5c0d37769b96e9874c4b324d3e8",
+      "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "finishedAt": "2026-11-29T19:57:37.738Z",
+      "errorCode": "china_daily_release_japan_browser_failed",
+      "leaseReleased": true,
+      "recovered": true,
+      "sourceRequests": 0,
+      "generationWrites": 0,
+      "otherMarketWrites": 0,
+      "encyclopediaWrites": 0
+    },
+    "artifact": {
+      "id": 15327605110,
+      "name": "china-photo-code-release-result",
+      "compressedBytes": 16103952,
+      "uncompressedBytes": 16933327,
+      "fileCount": 43,
+      "sha256": "7f58a3afff750f61b5eb6987fca16b64fe7ada20d4e0f44a016fd562b9ce7a07",
+      "apiDigestMatched": true,
+      "archivePathsValidated": true,
+      "extractionDirectory": "/workspace/scratch/3299cf77be61/japan-release64-result",
+      "mainReport": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+      "browserReport": "AvtoCena/AvtoCena/catalog-next-japan-browser-report.json"
+    },
+    "browser": {
+      "passed": false,
+      "failedGate": "japanCrossoverPower160Passed",
+      "error": {
+        "stage": "stability_crossover_power160",
+        "code": "japan_browser_check_failed",
+        "timeout": true,
+        "navigationCode": "timeout"
+      },
+      "otherJapanPassedTrueCount": 22,
+      "japanExactCountPassed": null
+    },
+    "phaseEvents": {
+      "code_capacity_checked": {
+        "count": 1,
+        "firstAt": "2026-11-29T19:28:51.0646624Z",
+        "lastAt": "2026-11-29T19:28:51.0646624Z"
+      },
+      "release_initializing": {
+        "count": 1,
+        "firstAt": "2026-11-29T19:28:52.1024722Z",
+        "lastAt": "2026-11-29T19:28:52.1024722Z"
+      },
+      "image_reg_staging": {
+        "count": 25,
+        "firstAt": "2026-11-29T19:28:57.9423841Z",
+        "lastAt": "2026-11-29T19:42:18.7240547Z"
+      },
+      "image_reg_readback": {
+        "count": 1,
+        "firstAt": "2026-11-29T19:42:32.5779614Z",
+        "lastAt": "2026-11-29T19:42:32.5779614Z"
+      },
+      "image_reg_ready": {
+        "count": 1,
+        "firstAt": "2026-11-29T19:42:41.8341821Z",
+        "lastAt": "2026-11-29T19:42:41.8341821Z"
+      },
+      "release_upload_ready": {
+        "count": 5,
+        "firstAt": "2026-11-29T19:42:46.4495277Z",
+        "lastAt": "2026-11-29T19:43:08.6781532Z"
+      },
+      "release_upload_receiving": {
+        "count": 5,
+        "firstAt": "2026-11-29T19:42:46.5417901Z",
+        "lastAt": "2026-11-29T19:43:08.6783825Z"
+      },
+      "release_upload_verifying": {
+        "count": 5,
+        "firstAt": "2026-11-29T19:42:53.8330066Z",
+        "lastAt": "2026-11-29T19:43:08.8778008Z"
+      },
+      "release_upload_complete": {
+        "count": 5,
+        "firstAt": "2026-11-29T19:42:54.8238831Z",
+        "lastAt": "2026-11-29T19:43:08.8808850Z"
+      },
+      "image_reg_cleanup": {
+        "count": 2,
+        "firstAt": "2026-11-29T19:43:01.0965069Z",
+        "lastAt": "2026-11-29T19:43:01.0966285Z"
+      },
+      "release_starting": {
+        "count": 1,
+        "firstAt": "2026-11-29T19:43:09.9977609Z",
+        "lastAt": "2026-11-29T19:43:09.9977609Z"
+      },
+      "release_functional_check": {
+        "count": 1,
+        "firstAt": "2026-11-29T19:50:59.3420877Z",
+        "lastAt": "2026-11-29T19:50:59.3420877Z"
+      },
+      "release_timing_observation": {
+        "count": 1,
+        "firstAt": "2026-11-29T19:51:13.9751570Z",
+        "lastAt": "2026-11-29T19:51:13.9751570Z"
+      },
+      "daily_candidate_checked": {
+        "count": 1,
+        "firstAt": "2026-11-29T19:51:16.0005898Z",
+        "lastAt": "2026-11-29T19:51:16.0005898Z"
+      },
+      "code_activate_and_verify": {
+        "count": 1,
+        "firstAt": "2026-11-29T19:51:21.9509470Z",
+        "lastAt": "2026-11-29T19:51:21.9509470Z"
+      },
+      "code_japan_browser": {
+        "count": 1,
+        "firstAt": "2026-11-29T19:51:25.3464703Z",
+        "lastAt": "2026-11-29T19:51:25.3464703Z"
+      },
+      "code_japan_report_observed": {
+        "count": 1,
+        "firstAt": "2026-11-29T19:56:49.1673033Z",
+        "lastAt": "2026-11-29T19:56:49.1673033Z"
+      },
+      "app_image_cleanup": {
+        "count": 2,
+        "firstAt": "2026-11-29T19:28:00.4403881Z",
+        "lastAt": "2026-11-29T19:57:17.3016029Z"
+      },
+      "photo_code_failed": {
+        "count": 1,
+        "firstAt": "2026-11-29T19:57:38.7436602Z",
+        "lastAt": "2026-11-29T19:57:38.7436602Z"
+      }
+    },
+    "limitations": [
+      "No public-site, AJ, supplier, or host requests were made by this monitoring agent.",
+      "Rolled-back/retained-runtime/lease-release facts come from the final release report; this monitoring did not independently re-query host or REG state.",
+      "Browser gate timed out; this evidence does not itself prove a source-field or body-classification root cause."
+    ]
+  },
+  "release64DurableObservations": [
+    {
+      "runId": 46302061579,
+      "markerSha": "ea2938fa1ecf439eeef3ad47edbeefaf8ed34a15",
+      "artifactId": 15326113343,
+      "zipSha256": "1a585332e39a65f74ec072e36f73fe71fe1c5ac48697005901a657f234e7c5c0",
+      "report": {
+        "version": 1,
+        "kind": "china-daily-state-readonly-v1",
+        "targetRunId": "46291804670",
+        "completed": true,
+        "startedAt": "2026-11-29T19:39:19.924Z",
+        "observedAt": "2026-11-29T19:39:22.619Z",
+        "atomicSnapshot": false,
+        "publicationStage": "resolved",
+        "acceptedOwnerIsTargetRun": false,
+        "intentOwnerIsTargetRun": false,
+        "intentCandidateOwnerIsTargetRun": false,
+        "leaseOwnerIsTargetRun": false,
+        "accepted": {
+          "found": true,
+          "hasCurrent": true,
+          "ownerRunId": "46238032535",
+          "runtimeSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+          "generationId": "gen_china_46238032535_1",
+          "acceptedAt": "2026-11-29T10:25:18.188483Z",
+          "hasPendingReservation": false,
+          "reservationCreatedAt": null
+        },
+        "intent": {
+          "found": true,
+          "status": "aborted",
+          "ownerRunId": "46284942532",
+          "candidateOwnerRunId": "46238032535",
+          "runtimeSha": "e4a435f81adbc80c685850be587fd684e1082372",
+          "generationId": "gen_china_46238032535_1",
+          "transition": "code-update",
+          "createdAt": "2026-11-29T16:53:11.469Z",
+          "resolvedAt": "2026-11-29T16:58:41.401Z",
+          "resolutionKind": "rolled_back"
+        },
+        "lease": {
+          "found": true,
+          "status": "held",
+          "ownerRunId": "46300102539",
+          "acquiredAt": "2026-11-29T19:27:56.712Z",
+          "expiresAt": "2026-11-29T19:57:58.646Z",
+          "releasedAt": null,
+          "expired": false
+        },
+        "scope": {
+          "stateDocumentGets": 3,
+          "metadataGets": 5,
+          "totalGets": 8,
+          "writes": 0,
+          "hostRequests": 0,
+          "sourceRequests": 0,
+          "hostPhaseProven": false,
+          "permitsCancel": false,
+          "permitsRollback": false,
+          "permitsLeaseMutation": false
+        }
+      }
+    },
+    {
+      "runId": 46302839815,
+      "markerSha": "0bee3dd71d838e512f539608aba04900fb2591a9",
+      "artifactId": 15326139656,
+      "zipSha256": "d86d5b774cd02bd5571b7d807e20616063a2c200b16c3723f400e36fc51fc09a",
+      "report": {
+        "version": 1,
+        "kind": "china-daily-state-readonly-v1",
+        "targetRunId": "46291804670",
+        "completed": true,
+        "startedAt": "2026-11-29T19:47:46.631Z",
+        "observedAt": "2026-11-29T19:47:49.674Z",
+        "atomicSnapshot": false,
+        "publicationStage": "resolved",
+        "acceptedOwnerIsTargetRun": false,
+        "intentOwnerIsTargetRun": false,
+        "intentCandidateOwnerIsTargetRun": false,
+        "leaseOwnerIsTargetRun": false,
+        "accepted": {
+          "found": true,
+          "hasCurrent": true,
+          "ownerRunId": "46238032535",
+          "runtimeSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+          "generationId": "gen_china_46238032535_1",
+          "acceptedAt": "2026-11-29T10:25:18.188483Z",
+          "hasPendingReservation": false,
+          "reservationCreatedAt": null
+        },
+        "intent": {
+          "found": true,
+          "status": "aborted",
+          "ownerRunId": "46284942532",
+          "candidateOwnerRunId": "46238032535",
+          "runtimeSha": "e4a435f81adbc80c685850be587fd684e1082372",
+          "generationId": "gen_china_46238032535_1",
+          "transition": "code-update",
+          "createdAt": "2026-11-29T16:53:11.469Z",
+          "resolvedAt": "2026-11-29T16:58:41.401Z",
+          "resolutionKind": "rolled_back"
+        },
+        "lease": {
+          "found": true,
+          "status": "held",
+          "ownerRunId": "46300102539",
+          "acquiredAt": "2026-11-29T19:27:56.712Z",
+          "expiresAt": "2026-11-29T19:57:58.646Z",
+          "releasedAt": null,
+          "expired": false
+        },
+        "scope": {
+          "stateDocumentGets": 3,
+          "metadataGets": 5,
+          "totalGets": 8,
+          "writes": 0,
+          "hostRequests": 0,
+          "sourceRequests": 0,
+          "hostPhaseProven": false,
+          "permitsCancel": false,
+          "permitsRollback": false,
+          "permitsLeaseMutation": false
+        }
+      }
+    }
+  ],
+  "release64Interpretation": {
+    "http500ProvesCaseUnsupported": false,
+    "http500ProvesExpensiveSort": false,
+    "bodyRegistryEvaluatedByFailedSuvRequest": false,
+    "differentFromRelease62EightFreshPages": true,
+    "displayIdentityLossReproducedWithSyntheticDataset": true,
+    "displayIdentityLossEstablishedAsRelease64Cause": false,
+    "r5Published": false
   }
 }

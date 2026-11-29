@@ -1,8 +1,8 @@
 # Текущий шаг
 
-Checkpoint: **30.11.2026, 02:19, Asia/Krasnoyarsk**. **Япония ещё не принята.** [Выпуск64](https://github.com/jeep-jim/AvtoCena/actions/runs/46300102539) выполняется, marker **6a97083b8f31845ee4cdd8242033f245c5074d1b**, approved source **335561627bf7d5161afeb52b1bb9a7fdbb274cf0**. [Управляемая остановка](https://github.com/jeep-jim/AvtoCena/actions/runs/46298854210) отменила ожидавший63 до jobs и China daily14, сохранив полные accepted/intent. [Повторный read-only снимок](https://github.com/jeep-jim/AvtoCena/actions/runs/46299980734) в 02:17:15.670 подтвердил resolved, отсутствие pending/target intent, прежние generation13/runtime5b1 и истёкший lease14. Ручного снятия lease не было. [Доказательства](../operations/2026-11-30-japan-factory-body-recovery.json).
+Checkpoint: **30.11.2026, 03:18, Asia/Krasnoyarsk**. **Япония ещё не принята.** [Выпуск64](https://github.com/jeep-jim/AvtoCena/actions/runs/46300102539) завершился rollback: published=false, recovered/retentionPreserved/leaseReleased=true, retained5b1. Единственный failed gate — SUV≤160: первый запрос получил HTTP500 с пустым телом за12,727с; строк поставщика не получено. Остальные22 Japan Passed flags=true; exactCount не требуется, speedGateRequired=false; их null не выданы за pass. Это другой отказ, чем восемь свежих страниц без SUV в62. Готовится R5 с прежним обычным SQL-order и исправлением потери factory body при display-only AUDI→Audi; подготовленный код не опубликован. [Доказательства](../operations/2026-11-30-japan-factory-body-recovery.json).
 
-## Готовый кандидат Японии
+## Проверенный исходник и текущий отказ
 
 Runtime **695385b1612ec5c0d37769b96e9874c4b324d3e8**, tree **00151825c92ec1c706b55c8989ec926bcf3b650c**. [Исходное доказательство](../operations/2026-11-30-japan-factory-body-recovery.json), [независимая проверка](../operations/2026-11-30-japan-r4-independent-checks.json). Кандидат сохраняет literal-source отбор, полный источник моделей, последовательность K→U, хвост машин вне локальных body cohorts и предел восьми чтений. Новые восемь точных type/body references сверены по 13 документам Audi, BMW, Mercedes-Benz и MLIT; таблицы типов проверены визуально. Это приватное свидетельство для отображения и фильтра кузова, без подмены raw bodyType, числовых характеристик, энциклопедии, ручных значений и расчётов.
 
@@ -11,6 +11,8 @@ Runtime **695385b1612ec5c0d37769b96e9874c4b324d3e8**, tree **00151825c92ec1c706b
 [Проверка R4 на четырёх сохранённых входах](https://github.com/jeep-jim/AvtoCena/actions/runs/46296768477) прошла **10/10**: максимум **5879/6000 form-encoded bytes**, запас 121; WHERE каждой K/U фазы побайтово прежний, COUNT и явная ценовая сортировка не получили body priority. Источник runtime/tree аттестован, supplier/host/write calls — 0. Использована явно неизвестная source body schema: bodyPlanComplete=false и источник неизвестных кузовов не сужается. Это бюджет компиляции, не доказательство выполнения CASE поставщиком или живой выдачи SUV.
 
 [Последний CI](https://github.com/jeep-jim/AvtoCena/actions/runs/46298832382) на controller **162fe09764dcff1b83b66270d2b5187a6217dd1b** завершён success в 02:11:02: **2271 controller pass / 0 fail / 3 diagnostic skip**, native **952/952**, 91 файл; required browser fixtures прошли. Runtime/tree695/001518 прежние, compatibility patch не применён, checkout восстановлен. Код guarded pause и queue:max включены в этот проверенный source.
+
+В64 REG staging/readback занял13м43,892с; приём/проверка образа сервером —8,571с, все5uploads —22,431с; start→functional —7м49,345с. Передача завершилась; browser failed после5м23,821с. Один пустой500 не доказывает запретCASE или причину ошибки сервера поставщика. План R5 сохраняет полный WHERE/source-only tail, registry8types, K→U,8-read budget, обычныйCOUNT/price sorts/cursor и все функциональные gates. Отдельная fixture воспроизвела потерю body evidence после изменения только регистра make; это подтверждённый latent defect, но не причина HTTP500.
 
 ## Плановое обновление сохранённых карточек
 
@@ -30,7 +32,7 @@ Workflow активен, cron **17 * * * * UTC**; новый sweep не чаще
 
 ## Что требуется для завершения
 
-Следующий обычный выпуск должен пройти прежние live gates и получить accepted report с привязанным browser report. Затем независимо проверить health SHA и обычный путь: явный Новокузнецк → бензин → до160 → вторая страница → числовое поле мощности и совпадение цены детали; полный выбор моделей, общий счётчик отдельно от 24/48, SUV, обе source-price сортировки, Back/scroll, фото списка и галереи. Плановый refresh подтвердить отдельным event=schedule и сохранённым прогрессом.
+После saved-input replay и CI следующий обычный выпуск должен пройти прежние live gates и получить accepted report с привязанным browser report. Затем независимо проверить health SHA и обычный путь: явный Новокузнецк → бензин → до160 → вторая страница → числовое поле мощности и совпадение цены детали; полный выбор моделей, общий счётчик отдельно от 24/48, SUV, обе source-price сортировки, Back/scroll, фото списка и галереи. Плановый refresh подтвердить отдельным event=schedule и сохранённым прогрессом.
 
 Последний [выпуск62](https://github.com/jeep-jim/AvtoCena/actions/runs/46284942532) откатился на SUV≤160: 0 карточек после восьми свежих source pages, прочие обязательные функциональные сценарии прошли. Retained5b1 восстановлен, lease снят. Обычный браузер в 30.11 00:35:45.122 подтвердил 24/24 загруженных фото retained5b1, город Москва; это не приёмка695. Защищённый runner блокирует image redirects, поэтому его network flags не заменяют обычную проверку фото.
 
