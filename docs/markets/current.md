@@ -1,6 +1,6 @@
 # Текущий шаг
 
-Checkpoint: **30.11.2026, 02:01, Asia/Krasnoyarsk**. **Задача Японии ещё не закрыта.** [Выпуск63](https://github.com/jeep-jim/AvtoCena/actions/runs/46296112835) ожидает общую очередь за [China daily14](https://github.com/jeep-jim/AvtoCena/actions/runs/46291804670); последний совместный снимок 30.11 в 01:57:44: pending / in_progress. Marker **d9c5710fd211bcda2ac9d5f28b9e4bc673113f54**, approved source **b842a9116c80dc0530f42ae599a0c67eb67c9aca**. Нового release marker и повторного сбора Китая не было.
+Checkpoint: **30.11.2026, 02:11, Asia/Krasnoyarsk**. **Задача Японии ещё не закрыта.** [Управляемая остановка](https://github.com/jeep-jim/AvtoCena/actions/runs/46298854210) завершена: ожидавший [выпуск63](https://github.com/jeep-jim/AvtoCena/actions/runs/46296112835) отменён до создания jobs, затем остановлен [China daily14](https://github.com/jeep-jim/AvtoCena/actions/runs/46291804670). Свежий post-terminal REG snapshot подтвердил неизменность полных accepted/intent и holder lease, resolved и отсутствие pending/target intent. Принятое поколение13/runtime5b1 сохранено. Последний lease expiresAt — **30.11 02:16:25.833**; ручного снятия нет. После истечения — новый свежий read-only снимок и один обычный защищённый выпуск Японии. [Доказательства](../operations/2026-11-30-japan-factory-body-recovery.json).
 
 ## Готовый кандидат Японии
 
@@ -9,6 +9,8 @@ Runtime **695385b1612ec5c0d37769b96e9874c4b324d3e8**, tree **00151825c92ec1c706b
 [CI121](https://github.com/jeep-jim/AvtoCena/actions/runs/46295146884) на controller **ba1de05925cdc9d4ef0158cde8f8ae11db0643f6**: 2253 controller pass / 0 fail / 3 диагностических skip; **952/952 native**, 91 файл, без skip; типы web/engine и десять browser artifacts прошли. Проверены 62 runtime paths и 160 pricing-diff paths, protected paths и прежние функциональные gates сохранены. Между CI source и activation parent b842 изменён только marker обновления карточек; это не отдельный CI на b842.
 
 [Проверка R4 на четырёх сохранённых входах](https://github.com/jeep-jim/AvtoCena/actions/runs/46296768477) прошла **10/10**: максимум **5879/6000 form-encoded bytes**, запас 121; WHERE каждой K/U фазы побайтово прежний, COUNT и явная ценовая сортировка не получили body priority. Источник runtime/tree аттестован, supplier/host/write calls — 0. Использована явно неизвестная source body schema: bodyPlanComplete=false и источник неизвестных кузовов не сужается. Это бюджет компиляции, не доказательство выполнения CASE поставщиком или живой выдачи SUV.
+
+[Последний CI](https://github.com/jeep-jim/AvtoCena/actions/runs/46298832382) на controller **162fe09764dcff1b83b66270d2b5187a6217dd1b** завершён success в 02:11:02: **2271 controller pass / 0 fail / 3 diagnostic skip**, native **952/952**, 91 файл; required browser fixtures прошли. Runtime/tree695/001518 прежние, compatibility patch не применён, checkout восстановлен. Код guarded pause и queue:max включены в этот проверенный source.
 
 ## Плановое обновление сохранённых карточек
 
@@ -24,11 +26,11 @@ Workflow активен, cron **17 * * * * UTC**; новый sweep не чаще
 
 [China daily13](https://github.com/jeep-jim/AvtoCena/actions/runs/46238032535) принял gen_china_46238032535_1 до шестичасовой отмены во время очистки. [Исправление d62](https://github.com/jeep-jim/AvtoCena/commit/d62c3f13520e7fd83fca066af36a218db1a48c3e) после новой публикации только сохраняет очередь очистки; not_due catch-up ограничен 28 минутами с резервом. Завершение остатка очистки пока не доказано.
 
-[Read-only наблюдение](https://github.com/jeep-jim/AvtoCena/actions/runs/46297693728) в 30.11 01:53:12.795: принятое поколение остаётся13, runtime5b1, pending reservation нет, действующий lease принадлежит14. Снимок неатомарный и не доказывает внутреннюю фазу host/source. Daily14 ещё не имеет terminal outcome. Его accepted image/pricing runtime сохраняются; при следующем изменении serving plan нельзя терять принятый runtime из reviewed plans.
+[Read-only наблюдение](https://github.com/jeep-jim/AvtoCena/actions/runs/46297693728) в 30.11 01:53:12.795: принятое поколение остаётся13, runtime5b1, pending reservation нет, действующий lease принадлежит14. Снимок неатомарный и не доказывает внутреннюю фазу host/source. Daily14 затем завершён cancelled в 02:06:04; его последний наблюдённый этап — сохранение нового частного поколения, до candidate checks. Своего final report и artifacts он не сохранил; состояние публикации подтверждено отдельным guarded control выше. Его accepted image/pricing runtime сохраняются; при следующем изменении serving plan нельзя терять принятый runtime из reviewed plans.
 
 ## Что требуется для завершения
 
-Выпуск63 должен пройти прежние live gates и получить accepted report с привязанным browser report. Затем независимо проверить health SHA и обычный путь: явный Новокузнецк → бензин → до160 → вторая страница → числовое поле мощности и совпадение цены детали; полный выбор моделей, общий счётчик отдельно от 24/48, SUV, обе source-price сортировки, Back/scroll, фото списка и галереи. Плановый refresh подтвердить отдельным event=schedule и сохранённым прогрессом.
+Следующий обычный выпуск должен пройти прежние live gates и получить accepted report с привязанным browser report. Затем независимо проверить health SHA и обычный путь: явный Новокузнецк → бензин → до160 → вторая страница → числовое поле мощности и совпадение цены детали; полный выбор моделей, общий счётчик отдельно от 24/48, SUV, обе source-price сортировки, Back/scroll, фото списка и галереи. Плановый refresh подтвердить отдельным event=schedule и сохранённым прогрессом.
 
 Последний [выпуск62](https://github.com/jeep-jim/AvtoCena/actions/runs/46284942532) откатился на SUV≤160: 0 карточек после восьми свежих source pages, прочие обязательные функциональные сценарии прошли. Retained5b1 восстановлен, lease снят. Обычный браузер в 30.11 00:35:45.122 подтвердил 24/24 загруженных фото retained5b1, город Москва; это не приёмка695. Защищённый runner блокирует image redirects, поэтому его network flags не заменяют обычную проверку фото.
 

@@ -477,7 +477,7 @@
     "plaintextPublished": false,
     "supplierRequests": 0
   },
-  "nextStep": "Wait for existing China workflow to release shared deployment concurrency; run queued release, require bound Japan browser acceptance, then independently verify public site and loaded photos.",
+  "nextStep": "After the unchanged post-terminal publication state is rechecked at the actual lease expiry, launch one ordinary protected Japan release; require all existing live gates and independent public-site verification.",
   "ci": {
     "ciRun": "46295146884",
     "ciJob": "141447312549",
@@ -508,10 +508,12 @@
   "release": {
     "runId": "46296112835",
     "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46296112835",
-    "statusObserved": "pending",
-    "waitingForSharedConcurrencyRun": "46291804670",
+    "statusObserved": "cancelled",
     "publishedToApplication": false,
-    "accepted": false
+    "accepted": false,
+    "cancelledBeforeAnyJob": true,
+    "cancelledByGuardedControlRun": 46298854210,
+    "previouslyWaitingForSharedConcurrencyRun": "46291804670"
   },
   "cachedDetailRefresh": {
     "proof": {
@@ -684,5 +686,345 @@
         "zipSha256": "d13d7fb7853b946d6d0089f80d5e2460a4e586e3c40c443278f2dee60916840c"
       }
     ]
+  },
+  "r4BodyPriorityBudget": {
+    "runId": 46296768477,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46296768477",
+    "runtimeSha": "695385b1612ec5c0d37769b96e9874c4b324d3e8",
+    "runtimeTree": "00151825c92ec1c706b55c8989ec926bcf3b650c",
+    "artifactId": 15324366826,
+    "zipSha256": "39fba552fbf80cc1b787f20b9ef351505157e575320ebf63cabc24f8a5ee47c4",
+    "observedAt": "2026-11-29T18:43:29.650Z",
+    "compiledCases": 10,
+    "totalCases": 10,
+    "maximumFormEncodedBytes": 5879,
+    "formEncodedLimit": 6000,
+    "minimumRemainingBytes": 121,
+    "membershipWhereUnchanged": true,
+    "supplierRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0,
+    "liveSupplierExecutionProven": false,
+    "historicalInputSnapshotVerified": false
+  },
+  "blockingChinaPause": {
+    "runId": 46298854210,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46298854210",
+    "controllerSha": "162fe09764dcff1b83b66270d2b5187a6217dd1b",
+    "markerSha": "4515e16985d117c656831905c50d34b695d1808e",
+    "artifactId": 15324833116,
+    "zipSha256": "33af6725e0c07b2e44015c25d71465d50bd7cb1781b5dbebc4e4396395e02584",
+    "offlineTests": {
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0
+    },
+    "report": {
+      "version": 1,
+      "kind": "pause-china-daily-for-japan-20261129-v1",
+      "japanRunId": "46296112835",
+      "chinaRunId": "46291804670",
+      "startedAt": "2026-11-29T19:05:31.678Z",
+      "finishedAt": "2026-11-29T19:06:09.474Z",
+      "completed": true,
+      "status": "cancelled_waiting_for_lease_expiry",
+      "stage": "observed",
+      "errorCode": null,
+      "japanCancelRequested": true,
+      "japanCancelAccepted": true,
+      "japanTerminalCancelled": true,
+      "japanJobsZeroAfterCancel": true,
+      "preChinaCancelStateRechecked": true,
+      "chinaCancelRequested": true,
+      "chinaCancelAccepted": true,
+      "chinaTerminalObserved": true,
+      "chinaConclusion": "cancelled",
+      "postTerminalStateRead": true,
+      "acceptedIntentUnchanged": true,
+      "leaseHolderUnchanged": true,
+      "permitsActivation": false,
+      "permitsLeaseMutation": false,
+      "permitsRollback": false,
+      "hostPhaseProven": false,
+      "acceptedRuntimeSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+      "acceptedGenerationId": "gen_china_46238032535_1",
+      "acceptedAt": "2026-11-29T10:25:18.188483Z",
+      "publicationStage": "resolved",
+      "publicationResolved": true,
+      "noTargetIntent": true,
+      "noPendingReservation": true,
+      "leaseStatus": "held",
+      "leaseReleased": false,
+      "leaseExpired": false,
+      "leaseExpiresAt": "2026-11-29T19:16:25.833Z"
+    }
+  },
+  "blockingChinaTerminal": {
+    "version": 1,
+    "kind": "china-daily-46291804670-terminal-evidence-v1",
+    "source": "GitHub existing run/job metadata and archived job logs, read only",
+    "run": {
+      "id": "46291804670",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46291804670",
+      "controllerSha": "c077f8e59b1c6f2d91eb821d0e34170fa21d1a18",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "createdAt": "2026-11-29T17:50:10Z",
+      "updatedAt": "2026-11-29T19:06:04Z"
+    },
+    "job": {
+      "id": "141436848854",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "startedAt": "2026-11-29T17:50:17Z",
+      "completedAt": "2026-11-29T19:06:04Z"
+    },
+    "terminalSteps": [
+      {
+        "number": 8,
+        "name": "Refresh accepted China and replace only its data generation",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "startedAt": "2026-11-29T17:53:24Z",
+        "completedAt": "2026-11-29T19:05:57Z"
+      },
+      {
+        "number": 9,
+        "name": "Preserve aggregate daily result only",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-11-29T19:05:57Z",
+        "completedAt": "2026-11-29T19:05:57Z"
+      },
+      {
+        "number": 17,
+        "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "status": "completed",
+        "conclusion": "skipped",
+        "startedAt": "2026-11-29T19:05:57Z",
+        "completedAt": "2026-11-29T19:05:57Z"
+      },
+      {
+        "number": 18,
+        "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-11-29T19:05:57Z",
+        "completedAt": "2026-11-29T19:05:58Z"
+      },
+      {
+        "number": 19,
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-11-29T19:05:58Z",
+        "completedAt": "2026-11-29T19:05:58Z"
+      }
+    ],
+    "durationsSeconds": {
+      "job": 4547,
+      "coreStep": 4353,
+      "prepareToCancellation": 4325.431,
+      "refreshSourceToPricingStage": 924.651,
+      "pricingStageToPrepared": 2172.425,
+      "privateGenerationSaveToCancellation": 1126.735
+    },
+    "phaseEvents": [
+      {
+        "phase": "daily_exact_runtimes_checked_out",
+        "count": 1,
+        "first": "2026-11-29T17:53:23.5375684Z",
+        "last": "2026-11-29T17:53:23.5375684Z",
+        "firstLine": 2450,
+        "lastLine": 2450
+      },
+      {
+        "phase": "app_image_cleanup",
+        "count": 1,
+        "first": "2026-11-29T17:53:35.3527384Z",
+        "last": "2026-11-29T17:53:35.3527384Z",
+        "firstLine": 2485,
+        "lastLine": 2485
+      },
+      {
+        "phase": "daily_prepare",
+        "count": 1,
+        "first": "2026-11-29T17:53:52.1941229Z",
+        "last": "2026-11-29T17:53:52.1941229Z",
+        "firstLine": 2486,
+        "lastLine": 2486
+      },
+      {
+        "phase": "capture_china_inputs",
+        "count": 1,
+        "first": "2026-11-29T17:53:53.6671193Z",
+        "last": "2026-11-29T17:53:53.6671193Z",
+        "firstLine": 2487,
+        "lastLine": 2487
+      },
+      {
+        "phase": "restore_complete_source",
+        "count": 1,
+        "first": "2026-11-29T17:54:02.5396495Z",
+        "last": "2026-11-29T17:54:02.5396495Z",
+        "firstLine": 2488,
+        "lastLine": 2488
+      },
+      {
+        "phase": "generation_parts_restored",
+        "count": 16,
+        "first": "2026-11-29T17:54:07.1348427Z",
+        "last": "2026-11-29T17:54:41.7406119Z",
+        "firstLine": 2489,
+        "lastLine": 2504
+      },
+      {
+        "phase": "refresh_complete_source",
+        "count": 1,
+        "first": "2026-11-29T17:55:31.1223527Z",
+        "last": "2026-11-29T17:55:31.1223527Z",
+        "firstLine": 2505,
+        "lastLine": 2505
+      },
+      {
+        "phase": "china_source_delta",
+        "count": 492,
+        "first": "2026-11-29T17:57:08.0408773Z",
+        "last": "2026-11-29T18:09:05.0456490Z",
+        "firstLine": 2506,
+        "lastLine": 2997
+      },
+      {
+        "phase": "prepare_frozen_prices_and_indexes",
+        "count": 1,
+        "first": "2026-11-29T18:10:55.7733512Z",
+        "last": "2026-11-29T18:10:55.7733512Z",
+        "firstLine": 2998,
+        "lastLine": 2998
+      },
+      {
+        "phase": "china_frozen_pricing",
+        "count": 279,
+        "first": "2026-11-29T18:11:37.6955922Z",
+        "last": "2026-11-29T18:24:44.2752460Z",
+        "firstLine": 2999,
+        "lastLine": 3277
+      },
+      {
+        "phase": "china_frozen_generation_prepared",
+        "count": 1,
+        "first": "2026-11-29T18:47:08.1986544Z",
+        "last": "2026-11-29T18:47:08.1986544Z",
+        "firstLine": 3278,
+        "lastLine": 3278
+      },
+      {
+        "phase": "save_complete_private_generation",
+        "count": 1,
+        "first": "2026-11-29T18:47:10.8909001Z",
+        "last": "2026-11-29T18:47:10.8909001Z",
+        "firstLine": 3280,
+        "lastLine": 3280
+      },
+      {
+        "phase": "generation_file_saved",
+        "count": 12,
+        "first": "2026-11-29T18:47:29.7349577Z",
+        "last": "2026-11-29T19:05:28.9377997Z",
+        "firstLine": 3281,
+        "lastLine": 3335
+      },
+      {
+        "phase": "generation_parts_saved",
+        "count": 44,
+        "first": "2026-11-29T18:48:24.2775198Z",
+        "last": "2026-11-29T19:05:55.9741098Z",
+        "firstLine": 3290,
+        "lastLine": 3336
+      }
+    ],
+    "notices": [
+      {
+        "at": "2026-11-29T19:05:57.6254548Z",
+        "line": 3337,
+        "kind": "operation_cancelled"
+      },
+      {
+        "at": "2026-11-29T19:05:57.7952952Z",
+        "line": 3358,
+        "kind": "artifact_no_files"
+      },
+      {
+        "at": "2026-11-29T19:05:57.7960799Z",
+        "line": 3359,
+        "kind": "warning"
+      },
+      {
+        "at": "2026-11-29T19:05:58.0582343Z",
+        "line": 3374,
+        "kind": "warning"
+      }
+    ],
+    "artifactEvidence": {
+      "artifactsReturned": 0,
+      "uploadStepConclusion": "success",
+      "noFilesWarningAt": "2026-11-29T19:05:57.7952952Z",
+      "downloadedArtifacts": 0
+    },
+    "applicationEvidence": {
+      "finalCycleReportFound": false,
+      "completePrivateGenerationObserved": false,
+      "candidateCheckedObserved": false,
+      "retiredGenerationGcObserved": false,
+      "acceptedGenerationFromThisJob": null,
+      "acceptedRuntimeFromThisJob": null,
+      "publishedFromThisJob": null,
+      "leaseReleasedFromThisJob": null,
+      "lastObservedPhase": "generation_parts_saved",
+      "parentStage": "save_complete_private_generation"
+    },
+    "separateControlReportedByParent": {
+      "controlRunId": "46298854210",
+      "acceptedIntentUnchanged": true,
+      "publicationStatus": "resolved",
+      "targetIntentPresent": false,
+      "targetPendingReservationPresent": false,
+      "sameLeaseHolder": true,
+      "latestLeaseExpiresAt": "2026-11-29T19:16:25.833Z",
+      "attribution": "Parent-reported validated postterminal REG control; not inferred from the cancelled job logs."
+    },
+    "limitations": [
+      "The cancelled job has no final application report; acceptance and lease release cannot be claimed from its GitHub conclusion.",
+      "The upload-artifact step succeeded as a no-op after a no-files warning; the artifacts API returned an empty list.",
+      "The last recorded activity was saving the private generation. No complete-generation or candidate-check marker appeared before cancellation.",
+      "No raw archived log, credentials, supplier rows, source identities, object keys, or host receipts are included.",
+      "Timestamp differences use millisecond precision; this is historical observed duration, not an ETA.",
+      "No cancellation, retry, new daily run, supplier request, host request, or remote write was performed by this monitoring agent."
+    ]
+  },
+  "postPauseCi": {
+    "runId": 46298832382,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46298832382",
+    "sourceSha": "162fe09764dcff1b83b66270d2b5187a6217dd1b",
+    "status": "completed",
+    "conclusion": "success",
+    "finishedAt": "2026-11-29T19:11:02Z",
+    "controllerTests": {
+      "total": 2274,
+      "passed": 2271,
+      "failed": 0,
+      "skipped": 3
+    },
+    "nativeTests": {
+      "total": 952,
+      "passed": 952,
+      "failed": 0,
+      "skipped": 0,
+      "testFiles": 91,
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true
+    },
+    "runtimeSha": "695385b1612ec5c0d37769b96e9874c4b324d3e8",
+    "runtimeTree": "00151825c92ec1c706b55c8989ec926bcf3b650c"
   }
 }
