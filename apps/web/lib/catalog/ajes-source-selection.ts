@@ -11,6 +11,8 @@ import {publicAjesReadReceipt} from './ajes-read-receipt';
 import {ajesQuery,AjesInputError,type AjesQuery} from './ajes-query';
 import type {AjesPublicEvidenceSnapshot} from './ajes-public';
 import {buildJapanBodyCandidatePlan} from './japan-body-selection';
+import {JAPAN_BODY_REFERENCE_REGISTRY,japanBodyReferences} from './japan-body-evidence';
+import {parseCatalogSort} from './catalog-sort';
 import {buildJapanPowerCandidatePlan,resolveJapanSourceSelection,resolveJapanLocalSourceSelection} from './japan-source-selection';
 import {JapanSourceSelectionTooLarge} from './japan-source-selection-sql';
 
@@ -233,7 +235,29 @@ export async function readAjesDirectorySourceSelection(query:AjesQuery,params:Re
   return finish({query,selectionIncomplete:true,sourceScopeComplete:false,
    diagnostic:{...diagnostic,reason:'plan_unresolved' as const}});
  }
- return finish({query:selected,selectionIncomplete:directory.stale,sourceScopeComplete:plan.complete&&!directory.stale,diagnostic});
+ let active=selected;
+ if(power&&bodyPreflight&&parseCatalogSort(query.sort)?.length===0){
+  const references=japanBodyReferences()?.filter(reference=>bodyPreflight.bodyTypes.includes(reference.bodyType));
+  if(references?.length){
+   // These reviewed raw type spellings only order candidate groups. They do
+   // not assert body, make, model, power or complete registry coverage. The
+   // null-safe tail keeps every candidate outside this finite preferred set.
+   const sourceBodyPartition={version:1 as const,
+    registryDigest:digest(JSON.stringify([JAPAN_BODY_REFERENCE_REGISTRY.revision,references])),
+    chassisCodes:[...new Set(references.flatMap(reference=>reference.chassisCodes))].sort()};
+   const candidate={...selected,sourceBodyPartition};
+   try{
+    // Select the protocol once, before any LIST. A URI overflow in any lane
+    // preserves the entire ordinary stream, never a partly partitioned walk.
+    for(const sourcePhase of ['k','u'] as const)for(const sourceBodyPartitionLane of ['p','t'] as const)
+     ajesQuery({...candidate,sourcePhase,sourceBodyPartitionLane},snapshot.calculationIndex);
+    active=candidate;
+   }catch(error){
+    if(!(error instanceof AjesInputError)&&!(error instanceof JapanSourceSelectionTooLarge))throw error;
+   }
+  }
+ }
+ return finish({query:active,selectionIncomplete:directory.stale,sourceScopeComplete:plan.complete&&!directory.stale,diagnostic});
 }
 
 /** Restore the source-directory path: resolve actual supplier spellings in JS

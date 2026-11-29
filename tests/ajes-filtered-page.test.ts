@@ -106,6 +106,64 @@ type PowerRow={id:string;known:boolean};
 const powerRows=(page:number,count:number)=>Array.from({length:count},(_,i)=>({id:page+'/'+i,known:i%3!==0}));
 const powerOptions={pageSize:24,evidenceEpoch:epoch,cursorKey:'japan|petrol|160|Новокузнецк',
  itemKey:(row:PowerRow)=>row.id,known:(row:PowerRow)=>row.known,now:()=>0};
+const partitionOptions={...powerOptions,sourceSelection:{version:1 as const,power:{to:160,models:[],ids:[],ownerModels:[]}},
+ sourceSelectionMode:'literal' as const,sourceBodyPartition:{version:1 as const,registryDigest:'b'.repeat(64),chassisCodes:['GACHZ']}};
+
+test('partitioned power uses one eight-read budget and visits all known lanes before any unknown lane',async()=>{
+ const calls:string[]=[];
+ const read=async(page:number,phase:'k'|'u',lane?:'p'|'t')=>{
+  calls.push(phase+lane+':'+page);
+  if(phase==='k'&&lane==='p')return {items:[],received:page<8?24:0,observedAt};
+  return {items:[{id:phase+lane,known:phase==='k'}],received:1,observedAt};
+ };
+ const first=await readPowerOrderedAjesPage({...partitionOptions,page:1,fillRequestedPage:true,read});
+ assert.equal(first.reads,8);assert.equal(first.items.length,0);assert.equal(first.scanLimited,true);
+ assert.deepEqual(calls,Array.from({length:8},(_,i)=>'kp:'+(i+1)));assert.match(first.nextCursor!,/^j3\.k\.t\.1\.0\.2\./);
+ const second=await readPowerOrderedAjesPage({...partitionOptions,page:2,after:first.nextCursor,fillRequestedPage:true,read});
+ assert.deepEqual(second.items.map(x=>x.id),['kt','up','ut']);assert.equal(second.hasMore,false);assert.equal(second.nextCursor,null);
+ assert.deepEqual(calls.slice(8),['kt:1','up:1','ut:1']);assert.equal(second.reads,3);
+});
+
+test('partition cursors bind registry, source query and protocol and reject malformed or obsolete positions before reads',async()=>{
+ let calls=0;
+ const read=async()=>{calls++;return {items:powerRows(1,24).map(x=>({...x,known:true})),received:24,observedAt};};
+ const first=await readPowerOrderedAjesPage({...partitionOptions,page:1,read}),before=calls;
+ assert.match(first.nextCursor!,/^j3\.k\.p\.2\.0\.2\./);
+ for(const patch of [{evidenceEpoch:'f'.repeat(64)},{cursorKey:'another-body-or-city'},{page:3},
+  {sourceBodyPartition:{...partitionOptions.sourceBodyPartition,registryDigest:'c'.repeat(64)}},
+  {sourceBodyPartition:{...partitionOptions.sourceBodyPartition,chassisCodes:['OTHER-TYPE']}},
+  {sourceBodyPartition:undefined},{after:first.nextCursor!.replace(/^j3\.k\.p\./,'j2.k.')}])
+  await assert.rejects(readPowerOrderedAjesPage({...partitionOptions,page:2,after:first.nextCursor!,read,...patch}),AjesCursorRefreshRequired);
+ for(const [index,value] of [[2,'r'],[3,'1000001'],[4,'00'],[4,'01'],[4,'25'],[5,'3']] as const){
+  const changed=first.nextCursor!.split('.');changed[index]=value;
+  assert.throws(()=>assertAjesPowerCursorEpoch({...powerOptions,page:2,after:changed.join('.')}),AjesCursorRefreshRequired);
+ }
+ assert.throws(()=>assertAjesPowerCursorEpoch({...powerOptions,page:2,after:first.nextCursor,partitioned:false}),AjesCursorRefreshRequired,
+  'ordinary or explicit-sort catalog context rejects j3 before directory resolution');
+ assert.throws(()=>assertAjesPowerCursorEpoch({...powerOptions,page:2,after:first.nextCursor,evidenceEpoch:'f'.repeat(64)}),AjesCursorRefreshRequired);
+ await assert.rejects(readPowerOrderedAjesPage({...partitionOptions,page:1,sourceSelection:undefined,read}),/ajes_invalid_query/);
+ assert.equal(calls,before);
+});
+
+test('partial, stale and undated preferred ends cannot authorize tail and changed consumed membership requests refresh',async()=>{
+ for(const flags of [{stale:true},{partial:true},{observedAt:undefined}]){
+  const calls:string[]=[];
+  const result=await readPowerOrderedAjesPage({...partitionOptions,page:1,read:async(page,phase,lane)=>{
+   calls.push(phase+lane+':'+page);return {items:[{id:'one',known:true}],received:1,observedAt,...flags};
+  }});
+  assert.deepEqual(calls,['kp:1']);assert.match(result.nextCursor!,/^j3\.k\.p\.1\.1\.2\./);
+  assert.equal(result.hasMore,true);
+ }
+ let changed=false,calls=0;
+ const read=async(page:number)=>{
+  calls++;const rows=powerRows(page,24).map(x=>({...x,known:true}));
+  return {items:page===1?rows.slice(0,23):changed?[...rows].reverse():rows,received:24,observedAt};
+ };
+ const first=await readPowerOrderedAjesPage({...partitionOptions,page:1,read});assert.match(first.nextCursor!,/^j3\.k\.p\.2\.1\.2\./);
+ changed=true;const before=calls;
+ await assert.rejects(readPowerOrderedAjesPage({...partitionOptions,page:2,after:first.nextCursor!,read}),AjesCursorRefreshRequired);
+ assert.equal(calls,before+1,'only the exact partially consumed source page is inspected');
+});
 
 test('power traversal emits every known row before every unknown row with one bounded budget and exact cursors',async()=>{
  const pages=[powerRows(1,24),powerRows(2,24),powerRows(3,5)],calls:{page:number;phase:string}[]=[];

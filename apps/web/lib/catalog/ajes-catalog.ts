@@ -23,6 +23,7 @@ import {ajesClient} from './ajes-runtime';
 import {AjesUnavailable,readAjesModelDirectory,readAjesMakeDirectory} from './ajes-client';
 import {readAjesPublic,cappedAjesQuery,readAjesPublicEvidenceSnapshot} from './ajes-public';
 import {readAjesSourceSelection} from './ajes-source-selection';
+import type {AjesSourceBodyPartitionLane} from './japan-source-selection-sql';
 import {ajesCatalogQuery,ajesQuery,AjesCursorRefreshRequired} from './ajes-query';
 export {ajesCatalogQuery,AjesFilterUnavailable} from './ajes-query';
 import {publicOffer} from './storage';
@@ -151,7 +152,9 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   editorialRevision:evidenceSnapshot.editorial.revision,calculationDigest:evidenceSnapshot.calculationIndex?.digest??null});
  if(powerOrdered){
   const requested=ajesCatalogQuery(params);
-  assertAjesPowerCursorEpoch({page:requested.page||1,pageSize:requested.pageSize||24,after:params.after,evidenceEpoch});
+  const partitionCandidate=Boolean(params.bodyType||params.body)&&parseCatalogSort(requested.sort)?.length===0;
+  assertAjesPowerCursorEpoch({page:requested.page||1,pageSize:requested.pageSize||24,after:params.after,evidenceEpoch,
+   partitioned:partitionCandidate?undefined:false});
  }
  const checkEvidence=async()=>{
   pipelineStage='evidence_check';
@@ -178,10 +181,11 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // A real source refusal keeps useful cars available, without manufacturing 0.
  const readyCount=selectionIncomplete||options.includeCount===false?null:await readAjesCountSummary(JSON.stringify(params)).catch(()=>null);
  measure?.('count',performance.now()-countStarted);
- const read=async(sourcePage:number,phase?:'k'|'u')=>{
+ const read=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{
   await checkEvidence();
   pipelineStage='source_read';
-  const received=await readAjesPublic({...sourceQuery,...(sourceQuery.sourceSelection&&phase?{sourcePhase:phase}:{}),page:sourcePage},{measure,evidenceSnapshot,onStage:stage=>{pipelineStage=stage;}}).catch(error=>{
+  const received=await readAjesPublic({...sourceQuery,...(sourceQuery.sourceSelection&&phase?{sourcePhase:phase}:{}),
+   ...(sourceQuery.sourceBodyPartition&&lane?{sourceBodyPartitionLane:lane}:{}),page:sourcePage},{measure,evidenceSnapshot,onStage:stage=>{pipelineStage=stage;}}).catch(error=>{
    if(error?.sourceReceipt)sourceReceipts.push(error.sourceReceipt);
    throw error;
   });
@@ -232,11 +236,11 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  });
  const initial=powerOrdered||params.after?undefined:await read(query.page||1);
  let first:Awaited<ReturnType<typeof read>>|undefined=initial;
- const readPage=async(sourcePage:number,phase?:'k'|'u')=>{if(initial&&sourcePage===(query.page||1))return initial;const value=await read(sourcePage,phase);first??=value;pipelineStage='projection';return value;};
+ const readPage=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{if(initial&&sourcePage===(query.page||1))return initial;const value=await read(sourcePage,phase,lane);first??=value;pipelineStage='projection';return value;};
  pipelineStage='projection';
  const page=powerOrdered?await readPowerOrderedAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({
   startedAt,page:query.page||1,pageSize:query.pageSize||24,after:params.after,evidenceEpoch,
-  minimumReads:2,fillRequestedPage:true,sourceSelection:query.sourceSelection,sourceSelectionMode:query.sourceSelectionMode,cursorKey:cursorQuery,itemKey:offer=>offer.id,known:offer=>!japanUnknownPower(offer),read:readPage,
+  minimumReads:2,fillRequestedPage:true,sourceSelection:query.sourceSelection,sourceSelectionMode:query.sourceSelectionMode,sourceBodyPartition:query.sourceBodyPartition,cursorKey:cursorQuery,itemKey:offer=>offer.id,known:offer=>!japanUnknownPower(offer),read:readPage,
  }):await readFilteredAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({startedAt,page:query.page||1,pageSize:query.pageSize||24,after:params.after,
   minimumReads:2,fillRequestedPage:true,sourceSelection:query.sourceSelection,sourceSelectionMode:query.sourceSelectionMode,cursorKey:cursorQuery,itemKey:offer=>offer.id,
   read:readPage});

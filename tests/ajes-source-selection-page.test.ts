@@ -9,7 +9,9 @@ import {applyAjesLotAdmission} from '../apps/web/lib/catalog/ajes-admission';
 import {ajesResultFilter} from '../apps/web/lib/catalog/ajes-result-filter';
 import {readPowerOrderedAjesPage,readFilteredAjesPage,ajesPowerEvidenceEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
 import {buildJapanPowerCandidatePlan,resolveJapanSourceSelection,type AjesSourceSelection} from '../apps/web/lib/catalog/japan-source-selection';
-import {JapanSourceSelectionTooLarge} from '../apps/web/lib/catalog/japan-source-selection-sql';
+import {JapanSourceSelectionTooLarge,type AjesSourceBodyPartitionLane} from '../apps/web/lib/catalog/japan-source-selection-sql';
+import {createAjesClient} from '../apps/web/lib/catalog/ajes-client';
+import {JAPAN_BODY_REFERENCE_REGISTRY} from '../apps/web/lib/catalog/japan-body-evidence';
 import {buildJapanBodyCandidatePlan} from '../apps/web/lib/catalog/japan-body-selection';
 import {japanUnknownPower,japanLocalPowerHp,japanSupplierPower} from '../apps/web/lib/catalog/japan-source-power';
 import {safePublicPricing} from '../apps/web/lib/catalog/safe-public-pricing';
@@ -82,14 +84,15 @@ function oracle(rows:WireRow[],index:CalculationIndex|null,editorial=emptyEditor
   const admitted=applyAjesLotAdmission(lot,rate(Number(row.FINISH)),observedAt,{calculationIndex:index,editorial});
   return admitted?safePublicPricing(admitted):null;
  };
- const calls:Array<{page:number;phase?:string;mode?:string;rawIds:string[];sql:string}>=[];
+ const calls:Array<{page:number;phase?:string;lane?:AjesSourceBodyPartitionLane;mode?:string;rawIds:string[];sql:string}>=[];
+ const execute=(sql:string)=>db.prepare(sql.replace(/\bpw\s*(>=|<=|>|<)\s*(\d+)/g,'cast(pw as real)$1$2')).all();
  return {calls,admit,close:()=>db.close(),sourceModels:[...new Map(rows.map(row=>[JSON.stringify([row.MARKA_NAME,row.MODEL_NAME]),{make:String(row.MARKA_NAME),model:String(row.MODEL_NAME),total:1}])).values()],
+  execute,
   read(query:AjesQuery,rawLots=false){
    const sql=ajesQuery(query,index).sql;
-   const sqlite=sql.replace(/\bpw\s*(>=|<=|>|<)\s*(\d+)/g,'cast(pw as real)$1$2');
    assert.doesNotMatch(sql.split(' order by ')[0],/\b(?:regexp|cast|replace|length|char_length|case)\b/i,'candidate membership must retain native literals');
    assert.doesNotMatch(sql.split(' order by ')[1]??'',/\b(?:regexp|cast|replace|length|char_length|case)\b/i,'active source reads retain the ordinary column order');
-   const selected=db.prepare(sqlite).all();calls.push({page:query.page||1,phase:query.sourcePhase,mode:query.sourceSelectionMode,rawIds:selected.map(row=>String(row.ID)),sql});
+   const selected=execute(sql);calls.push({page:query.page||1,phase:query.sourcePhase,lane:query.sourceBodyPartitionLane,mode:query.sourceSelectionMode,rawIds:selected.map(row=>String(row.ID)),sql});
    const items:any[]=selected.map(row=>rawLots?ajesLot(row,'stats',false):admit(row)).filter(Boolean);
    return {items,received:selected.length,observedAt,stale:false,partial:false};
   }};
@@ -170,7 +173,7 @@ test('the active default query uses checked private body evidence to fill 24→4
  assert(selected.query.sourceSelection);assert.equal(selected.query.sourceSelection.body,undefined);
  assert.equal(selected.query.sourceBodyPriority,undefined);assert.equal(selected.selectionIncomplete,false);assert.equal(selected.sourceScopeComplete,false);
  const filter=ajesResultFilter({market:'japan',powerTo:160,bodyType:'suv'});
- const result=await drainPowerPages(source,rows,query,selected.query.sourceSelection,filter,index);
+ const result=await drainPowerPages(source,rows,selected.query,selected.query.sourceSelection,filter,index);
  assert.deepEqual(result.pages.slice(0,2).map(page=>page.items.length),[24,24]);
  assert.equal(result.actual.length,51);assert.equal(new Set(result.actual.map(offer=>offer.id)).size,51);
  assert.equal(result.actual.findIndex(japanUnknownPower),49);
@@ -192,9 +195,9 @@ async function drainPowerPages(source:ReturnType<typeof oracle>,rows:WireRow[],q
  for(let page=1;page<=Math.ceil(rows.length/24)*2+4;page++){
   const previous=after,before=source.calls.length;
   const result=await readPowerOrderedAjesPage({page,pageSize:24,after,evidenceEpoch:epoch,cursorKey:JSON.stringify(selected),
-   itemKey:offer=>offer.id,known:offer=>!japanUnknownPower(offer),fillRequestedPage:true,sourceSelection:selection,sourceSelectionMode:selected.sourceSelectionMode,
-   read:async(sourcePage,phase)=>{
-    const value=source.read({...selected,page:sourcePage,pageSize:24,...(selection?{sourcePhase:phase}:{})});
+   itemKey:offer=>offer.id,known:offer=>!japanUnknownPower(offer),fillRequestedPage:true,sourceSelection:selection,sourceSelectionMode:selected.sourceSelectionMode,sourceBodyPartition:selected.sourceBodyPartition,
+   read:async(sourcePage,phase,lane)=>{
+    const value=source.read({...selected,page:sourcePage,pageSize:24,...(selection?{sourcePhase:phase}:{}),...(lane?{sourceBodyPartitionLane:lane}:{})});
     return {...value,items:value.items.filter(offer=>filter.matches(offer)&&japanUnknownPower(offer)===(phase==='u'))};
    }});
   assert(source.calls.length-before<=8);assert.equal(result.stale,false);assert.equal(result.partial,false);
@@ -205,6 +208,81 @@ async function drainPowerPages(source:ReturnType<typeof oracle>,rows:WireRow[],q
  assert(finished,'the finite K/U source must eventually exhaust without dropping unknown rows');
  return {actual,pages};
 }
+
+test('factory-type priority fills 24→48 after a five-of-192 broad prefix and retains the complete disjoint tail',async t=>{
+ const clock={now:Date.parse(observedAt)};t.mock.method(Date,'now',()=>clock.now);
+ const index=knowledge([]),reference=(ID:string,patch:Record<string,unknown>={})=>raw(ID,{MARKA_NAME:'AUDI',MODEL_NAME:'Q2',KUZOV:'GACHZ',...patch});
+ const rows=[...Array.from({length:192},(_,i)=>i<5?reference('a'+String(i).padStart(3,'0'))
+   :raw('a'+String(i).padStart(3,'0'),{BODY_TYPE:'sedan'})),
+  ...Array.from({length:48},(_,i)=>reference('r'+String(i).padStart(3,'0'),{KUZOV:i%2?'ABA-GACHZ':'GACHZ'})),
+  raw('tail-null',{KUZOV:null,BODY_TYPE:'SUV'}),raw('tail-other-code',{KUZOV:'FOREIGN-TYPE',BODY_TYPE:'SUV'}),
+  reference('wrong-make',{MARKA_NAME:'TOYOTA'}),reference('body-conflict',{BODY_TYPE:'sedan'}),
+  reference('wrong-type',{KUZOV:'UNREVIEWED'}),
+  reference('unknown-preferred-1',{PW:''}),reference('unknown-preferred-2',{PW:''}),
+  raw('unknown-tail',{PW:'',KUZOV:null,BODY_TYPE:'SUV'}),
+ ];
+ const source=oracle(rows,index);t.after(source.close);
+ const query:AjesQuery={table:'stats',powerTo:160,page:1,pageSize:24},params={market:'japan',powerTo:160,bodyType:'suv'};
+ const client=await directorySourceSelection(clock,source.sourceModels,query=>source.read(query,true),['ID','MODEL_NAME','PW']);
+ const selected=await client.read(query,params,{calculationIndex:index,editorial:emptyEditorial}),filter=ajesResultFilter(params);
+ const partition=selected.query.sourceBodyPartition!;
+ assert.deepEqual(partition.chassisCodes,[...new Set(JAPAN_BODY_REFERENCE_REGISTRY.references.flatMap(x=>x.chassisCodes))].sort());
+ assert.equal(partition.chassisCodes.length,17);assert.match(partition.registryDigest,/^[a-f0-9]{64}$/);
+ const baseline={...selected.query};delete baseline.sourceBodyPartition;
+ const epoch=ajesPowerEvidenceEpoch({runtimeSha:'f'.repeat(40),editorialRevision:emptyEditorial.revision,calculationDigest:index.digest});
+ const firstBroad=await readPowerOrderedAjesPage({page:1,pageSize:24,evidenceEpoch:epoch,cursorKey:JSON.stringify(baseline),
+  fillRequestedPage:true,sourceSelection:baseline.sourceSelection,sourceSelectionMode:baseline.sourceSelectionMode,
+  itemKey:offer=>offer.id,known:offer=>!japanUnknownPower(offer),read:async(page,phase)=>{
+   const value=source.read({...baseline,page,sourcePhase:phase});return {...value,items:value.items.filter(filter.matches)};
+  }});
+ assert.equal(firstBroad.reads,8);assert.equal(firstBroad.items.length,5);assert.equal(firstBroad.scanLimited,true);
+ source.calls.length=0;
+ const result=await drainPowerPages(source,rows,selected.query,selected.query.sourceSelection,filter,index);
+ assert.deepEqual(result.pages.slice(0,2).map(x=>x.items.length),[24,24]);
+ assert(result.pages.slice(0,2).every(x=>x.reads<=2&&!x.scanLimited));
+ assert.match(result.pages[0].nextCursor,/^j3\.k\.p\./);
+ const admitted=rows.map(source.admit).filter(offer=>offer&&filter.matches(offer));
+ const preferred=new Set(partition.chassisCodes);
+ const lane=(offer:any)=>preferred.has(offer.operational.raw.chassisCode)?'p':'t';
+ const expected=['kp','kt','up','ut'].flatMap(key=>admitted.filter(offer=>(japanUnknownPower(offer)?'u':'k')+lane(offer)===key)
+  .sort((a,b)=>a!.id.localeCompare(b!.id)));
+ assert.deepEqual(result.actual.map(x=>x.id),expected.map(x=>x!.id));assert.equal(result.actual.length,58);
+ assert.equal(new Set(result.actual.map(x=>x.id)).size,result.actual.length);
+ assert.equal(result.actual.findIndex(japanUnknownPower),55);
+ assert(result.actual.some(x=>x.id==='ajes-stats-tail-null')&&result.actual.some(x=>x.id==='ajes-stats-tail-other-code'));
+ for(const id of ['wrong-make','body-conflict','wrong-type'])assert(!result.actual.some(x=>x.id==='ajes-stats-'+id));
+ const transitions=source.calls.map(x=>x.phase!+x.lane!).filter((value,i,all)=>i===0||value!==all[i-1]);
+ assert.deepEqual(transitions,['kp','kt','up','ut']);
+ for(const phase of ['k','u'] as const){
+  const all=source.execute(ajesQuery({...baseline,pageSize:48,sourcePhase:phase},index).sql.replace(/ limit \d+,\d+$/,''));
+  const parts=(['p','t'] as const).map(sourceBodyPartitionLane=>source.execute(ajesQuery({...selected.query,sourcePhase:phase,sourceBodyPartitionLane},index).sql.replace(/ limit \d+,\d+$/,'')));
+  const ids=(items:Record<string,unknown>[])=>items.map(x=>String(x.ID)).sort();
+  assert.deepEqual(ids(parts.flat()),ids(all),'P and tail union retains the exact original native membership');
+  assert.equal(new Set(ids(parts.flat())).size,all.length,'P and NULL-safe tail never overlap');
+ }
+ assert.equal(client.calls.length,1,'planning performs only the already permitted model directory read');
+});
+
+test('an empty preferred first page confirms COUNT on its own partition before entering the nonempty tail',async t=>{
+ const index=knowledge([]),rows=[raw('tail-only',{KUZOV:null,BODY_TYPE:'SUV'})],source=oracle(rows,index);t.after(source.close);
+ const input:AjesQuery={table:'stats',powerTo:160,sourcePhase:'k',sourceSelectionMode:'literal',
+  sourceSelection:{version:1,power:{to:160,models:[],ids:[],ownerModels:[]}},
+  sourceBodyPartition:{version:1,registryDigest:'b'.repeat(64),chassisCodes:['GACHZ']},sourceBodyPartitionLane:'p'};
+ const calls:string[]=[];
+ const client=createAjesClient({password:()=> 'offline-fixture',assertEnabled:async()=>{},reserve:async()=>{},fetcher:async url=>{
+  const sql=new URL(String(url)).searchParams.get('sql')!;calls.push(sql);return Response.json(source.execute(sql));
+ }});
+ const first=await client.read(input,'198.51.100.10');
+ assert.equal(first.received,0);assert.equal(first.stale,false);assert.equal(first.emptyPageEvidence?.countTotal,0);
+ assert.equal(calls.length,2);assert.match(calls[1],/^select count\(\*\)/);
+ const where=(sql:string)=>sql.split(' where ')[1].split(' order by ')[0];
+ assert.equal(where(calls[0]),where(calls[1]),'empty-page COUNT cannot use the nonempty broad total');
+ const tail=await client.read({...input,sourceBodyPartitionLane:'t'},'198.51.100.10');
+ assert.equal(tail.received,1);assert.equal(tail.items[0].id,'tail-only');
+ assert.match(calls[2],/kuzov is null or kuzov not in/);
+ const publicCount=await client.read({table:'stats',powerTo:160,aggregate:'count'},'198.51.100.10');
+ assert.equal(publicCount.total,1);assert.doesNotMatch(calls[3],/kuzov/);
+});
 
 for(const sort of ['totalRubDesc','totalRub'] as const)test(`source ${sort} skips a long unrelated window and fills 24→48 before the unknown lane`,async t=>{
  const manual=fact('Toyota','MANUAL',120);manual.sources.powerHp={kind:'manual',url:'https://example.com/offline-manual-fixture'};
@@ -469,16 +547,16 @@ for(const powered of [false,true])test(`default unknown-schema SUV ${powered?'wi
  assert.equal(selected.query.sourceBodyPriority,undefined);
  assert.equal(await client.cap(selected.query),selected.query,'the existing reader retains ordinary membership and order');
  const epoch=ajesPowerEvidenceEpoch({runtimeSha:'f'.repeat(40),editorialRevision:editorial.revision,calculationDigest:index.digest});
- const read=async(sourcePage:number,phase?:'k'|'u')=>{
+ const read=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{
   clock.now+=9000;
-  const result=await client.readPublic({...selected.query,page:sourcePage,...(phase?{sourcePhase:phase}:{})},{evidenceSnapshot:snapshot});
+  const result=await client.readPublic({...selected.query,page:sourcePage,...(phase?{sourcePhase:phase}:{}),...(lane?{sourceBodyPartitionLane:lane}:{})},{evidenceSnapshot:snapshot});
   return {...result,items:result.items.filter((offer:any)=>filter.matches(offer)&&(!phase||japanUnknownPower(offer)===(phase==='u')))};
  };
  let after:string|undefined,finished=false;const actual:any[]=[],pages:any[]=[];
  for(let page=1;page<=40;page++){
   const before=source.calls.length;
   const common={page,pageSize:24,after,fillRequestedPage:true,cursorKey:JSON.stringify(selected.query),itemKey:(offer:any)=>offer.id,
-   sourceSelection:selected.query.sourceSelection,sourceSelectionMode:selected.query.sourceSelectionMode};
+   sourceSelection:selected.query.sourceSelection,sourceSelectionMode:selected.query.sourceSelectionMode,sourceBodyPartition:selected.query.sourceBodyPartition};
   const result=powered?await readPowerOrderedAjesPage({...common,evidenceEpoch:epoch,known:offer=>!japanUnknownPower(offer),read})
    :await readFilteredAjesPage({...common,read:sourcePage=>read(sourcePage)});
   assert(source.calls.length-before<=8,'a long nonmatching window cannot increase the existing read ceiling');
@@ -506,7 +584,7 @@ for(const powered of [false,true])test(`default unknown-schema SUV ${powered?'wi
  if(powered){const firstUnknown=actual.findIndex(japanUnknownPower);assert.equal(firstUnknown,51);assert(actual.slice(firstUnknown).every(japanUnknownPower));}
  const where=(sql:string)=>sql.split(' where ')[1].split(' order by ')[0];
  for(const call of source.calls){
-  const plain={...selected.query,page:call.page,...(call.phase?{sourcePhase:call.phase}:{})};delete plain.sourceBodyPriority;
+  const plain={...selected.query,page:call.page,...(call.phase?{sourcePhase:call.phase}:{}),...(call.lane?{sourceBodyPartitionLane:call.lane}:{})};delete plain.sourceBodyPriority;
   assert.equal(where(call.sql),where(ajesQuery(plain,index).sql),'every actual source read keeps identical membership');
   assert.match(call.sql,/order by auction_date desc, id asc limit /);
  }

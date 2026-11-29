@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {AjesUnavailable} from './ajes-client';
 import {AjesInputError,AjesCursorRefreshRequired} from './ajes-query';
-import {japanSourceSelectionSql,japanLiteralSourceSelectionSql} from './japan-source-selection-sql';
+import {japanSourceSelectionSql,japanLiteralSourceSelectionSql,japanBodyPartitionSql,type AjesSourceBodyPartition,type AjesSourceBodyPartitionLane} from './japan-source-selection-sql';
 import type {AjesSourceSelection} from './japan-source-selection';
 
 type SourcePage<T> = {items:T[]; received:number; partial?:boolean; stale?:boolean; observedAt?:string};
@@ -85,7 +85,16 @@ export async function readFilteredAjesPage<T>(options:{
 
 type PowerPhase='k'|'u';
 const powerCursor=/^j2\.([ku])\.([1-9]\d{0,6})\.(\d{1,2})\.([1-9]\d{0,6})\.([a-f0-9]{64})\.([a-f0-9]{64})\.([a-f0-9]{64}|-)$/;
+const partitionCursor=/^j3\.([ku])\.([pt])\.([1-9]\d{0,6})\.(0|[1-9]\d?)\.([1-9]\d{0,6})\.([a-f0-9]{64})\.([a-f0-9]{64})\.([a-f0-9]{64}|-)$/;
 const hash64=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+function powerPosition(value:string){
+ const partition=partitionCursor.exec(value),ordinary=partition?null:powerCursor.exec(value);
+ if(partition)return {phase:partition[1] as PowerPhase,lane:partition[2] as AjesSourceBodyPartitionLane,
+  sourcePage:Number(partition[3]),skip:Number(partition[4]),page:Number(partition[5]),queryHash:partition[6],epoch:partition[7],membership:partition[8]};
+ if(ordinary)return {phase:ordinary[1] as PowerPhase,lane:undefined,
+  sourcePage:Number(ordinary[2]),skip:Number(ordinary[3]),page:Number(ordinary[4]),queryHash:ordinary[5],epoch:ordinary[6],membership:ordinary[7]};
+ return null;
+}
 
 /** Hash only: neither editorial entries nor their private revision are public. */
 export function ajesPowerEvidenceEpoch(value:{runtimeSha:unknown;editorialRevision:unknown;calculationDigest:unknown}):string {
@@ -98,7 +107,7 @@ export function ajesPowerEvidenceEpoch(value:{runtimeSha:unknown;editorialRevisi
 /** Check the local epoch before model/make resolution can read the source.
  * Old mixed-power cursors are not positions in the new two-pass sequence.
  */
-export function assertAjesPowerCursorEpoch(options:{page:number;pageSize:number;after?:unknown;evidenceEpoch:string}) {
+export function assertAjesPowerCursorEpoch(options:{page:number;pageSize:number;after?:unknown;evidenceEpoch:string;partitioned?:boolean}) {
  if(!hash64(options.evidenceEpoch)||!Number.isSafeInteger(options.page)||options.page<1||options.page>1_000_000
   ||!Number.isSafeInteger(options.pageSize)||options.pageSize<1||options.pageSize>48)throw new AjesInputError();
  if(options.after===undefined||options.after===''){
@@ -106,9 +115,10 @@ export function assertAjesPowerCursorEpoch(options:{page:number;pageSize:number;
   return;
  }
  if(typeof options.after!=='string'||options.after.length>320)throw new AjesCursorRefreshRequired();
- const match=powerCursor.exec(options.after);
- if(!match||Number(match[2])>1_000_000||Number(match[3])>options.pageSize||Number(match[4])!==options.page
-  ||match[6]!==options.evidenceEpoch||(Number(match[3])===0)!==(match[7]==='-'))throw new AjesCursorRefreshRequired();
+ const position=powerPosition(options.after);
+ if(!position||position.sourcePage>1_000_000||position.skip>options.pageSize||position.page!==options.page
+  ||position.epoch!==options.evidenceEpoch||(position.skip===0)!==(position.membership==='-')
+  ||options.partitioned!==undefined&&options.partitioned!==Boolean(position.lane))throw new AjesCursorRefreshRequired();
 }
 
 /** Visitor-driven K then U traversal. Resolved candidate queries narrow each
@@ -119,23 +129,28 @@ export function assertAjesPowerCursorEpoch(options:{page:number;pageSize:number;
  */
 export async function readPowerOrderedAjesPage<T>(options:{
  startedAt?:number;page:number;pageSize:number;after?:unknown;evidenceEpoch:string;cursorKey:string;
- read:(page:number,phase:PowerPhase)=>Promise<SourcePage<T>>;known:(item:T)=>boolean;itemKey:(item:T)=>string;
+ read:(page:number,phase:PowerPhase,lane?:AjesSourceBodyPartitionLane)=>Promise<SourcePage<T>>;known:(item:T)=>boolean;itemKey:(item:T)=>string;
  // Legacy count hints cannot skip a phase or extend the shared read budget.
  now?:()=>number;minimumReads?:1|2;fillRequestedPage?:boolean;knownTotal?:number;
- sourceSelection?:AjesSourceSelection;sourceSelectionMode?:'literal';
+ sourceSelection?:AjesSourceSelection;sourceSelectionMode?:'literal';sourceBodyPartition?:AjesSourceBodyPartition;
 }) {
- assertAjesPowerCursorEpoch(options);
+ const partitioned=options.sourceBodyPartition!==undefined;
+ if(partitioned&&!options.sourceSelection?.power)throw new AjesInputError();
+ assertAjesPowerCursorEpoch({...options,partitioned});
  const {pageSize,read}=options,now=options.now??Date.now,started=options.startedAt??now();
  const sourceScoped=options.sourceSelection!==undefined;
  if(options.sourceSelectionMode!==undefined&&(!sourceScoped||options.sourceSelectionMode!=='literal'))throw new AjesInputError();
  if(sourceScoped)(options.sourceSelectionMode==='literal'?japanLiteralSourceSelectionSql:japanSourceSelectionSql)(options.sourceSelection!,'k');
- const queryHash=digest([pageSize,options.cursorKey,'japan-known-before-unknown-v1']);
+ if(partitioned)japanBodyPartitionSql(options.sourceBodyPartition!,'p');
+ const queryHash=partitioned?digest([pageSize,options.cursorKey,'japan-known-before-unknown-partition-v1',options.sourceBodyPartition])
+  :digest([pageSize,options.cursorKey,'japan-known-before-unknown-v1']);
  let phase:PowerPhase='k',sourcePage=1,skip=0,expectedMembership:string|undefined;
+ let lane:AjesSourceBodyPartitionLane|undefined=partitioned?'p':undefined;
  if(options.after){
-  const match=powerCursor.exec(String(options.after))!;
-  if(match[5]!==queryHash)throw new AjesCursorRefreshRequired();
-  phase=match[1] as PowerPhase;sourcePage=Number(match[2]);skip=Number(match[3]);
-  expectedMembership=match[7]==='-'?undefined:match[7];
+  const position=powerPosition(String(options.after))!;
+  if(position.queryHash!==queryHash)throw new AjesCursorRefreshRequired();
+  phase=position.phase;lane=position.lane;sourcePage=position.sourcePage;skip=position.skip;
+  expectedMembership=position.membership==='-'?undefined:position.membership;
  }
  const items:T[]=[];
  let exhausted=false,partial=false,stale=false,interrupted=false,reads=0;
@@ -146,7 +161,7 @@ export async function readPowerOrderedAjesPage<T>(options:{
  // membership and cursor still decide whether any continuation is possible.
  while(reads<8&&(options.fillRequestedPage===true||sourceScoped||reads<minimumReads||now()-started<8000)){
   let result:SourcePage<T>;
-  try{result=await read(sourcePage,phase);}catch(error){
+  try{result=await read(sourcePage,phase,lane);}catch(error){
    const recoverable=error instanceof AjesUnavailable&&(/^(?:http_(?:429|5\d\d)|visitor_restricted|quota_exhausted|quota_busy|local_busy|request_failed|request_timeout|connect_timeout|invalid_response|empty_response)$/.test(error.reason));
    if(!reads||!recoverable)throw error;
    interrupted=true;partial=true;break;
@@ -166,7 +181,8 @@ export async function readPowerOrderedAjesPage<T>(options:{
   if(skip>=selected.length){
    skip=0;membership=undefined;
    if(result.received<pageSize){
-    if(phase==='k'){phase='u';sourcePage=1;}
+    if(lane==='p'){lane='t';sourcePage=1;}
+    else if(phase==='k'){phase='u';sourcePage=1;if(partitioned)lane='p';}
     else{exhausted=true;break;}
    }else{
     if(sourcePage===1_000_000)throw new AjesCursorRefreshRequired();
@@ -177,7 +193,7 @@ export async function readPowerOrderedAjesPage<T>(options:{
  }
  const hasMore=!exhausted;
  if(hasMore&&options.page===1_000_000)throw new AjesCursorRefreshRequired();
- const nextCursor=hasMore?'j2.'+phase+'.'+sourcePage+'.'+skip+'.'+(options.page+1)+'.'+queryHash+'.'+options.evidenceEpoch+'.'+(skip?membership:'-'):null;
+ const nextCursor=hasMore?(partitioned?'j3.'+phase+'.'+lane:'j2.'+phase)+'.'+sourcePage+'.'+skip+'.'+(options.page+1)+'.'+queryHash+'.'+options.evidenceEpoch+'.'+(skip?membership:'-'):null;
  return {items,partial,stale,interrupted,hasMore,nextCursor,scanLimited:hasMore&&items.length<pageSize,reads,...(observedAt?{observedAt}:{})};
 }
 

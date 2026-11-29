@@ -6,7 +6,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {ajesCatalogQuery,ajesQuery} from '../apps/web/lib/catalog/ajes-query';
 import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
 import {buildJapanPowerCandidatePlan} from '../apps/web/lib/catalog/japan-source-selection';
-import {japanLiteralSourceSelectionSql,JapanSourceSelectionTooLarge} from '../apps/web/lib/catalog/japan-source-selection-sql';
+import {japanLiteralSourceSelectionSql,japanBodyPartitionSql,JapanSourceSelectionTooLarge} from '../apps/web/lib/catalog/japan-source-selection-sql';
 const require=createRequire(import.meta.url);
 const now=Date.parse('2026-11-28T12:00:00Z');
 const fact={modelId:'test',variantId:'one',revision:'one',year:2021,trims:['test'],constraints:{},
@@ -260,7 +260,7 @@ test('unsupported relevant raw names cannot create a false empty scope',async t=
  assert.equal(unresolved.sourceScopeComplete,false);assert.equal(unresolved.diagnostic.reason,'plan_unresolved');
 });
 
-test('default and explicit SUV sorts retain the ordinary power SQL, counts and continuation membership',async t=>{
+test('default SUV partitions preserve ordinary base membership while explicit sorts and public counts stay unchanged',async t=>{
  t.mock.method(Date,'now',()=>now);
  const {read}=await fixture(),query={table:'stats',powerTo:160,page:1,pageSize:24};
  const edited={...snapshot,editorial:{...snapshot.editorial,entries:{
@@ -270,20 +270,32 @@ test('default and explicit SUV sorts retain the ordinary power SQL, counts and c
   const requested={...query,...(sort?{sort}:{})};
   const independentCount=ajesQuery({...requested,aggregate:'count'}).sql;
   const plain=await read(requested,{powerTo:160},edited),body=await read(requested,{powerTo:160,bodyType:'suv'},edited);
-  assert.deepEqual(body.query,plain.query,'the local body filter does not alter supplier ordering or membership');
+  const {sourceBodyPartition,...unchanged}=body.query;
+  assert.deepEqual(unchanged,plain.query,'the partition never recompiles or discards a base power candidate');
+  assert.equal(Boolean(sourceBodyPartition),sort===undefined||sort==='updatedAt');
   assert.equal(body.query.sourceBodyPriority,undefined);assert.equal(body.sourceScopeComplete,false);assert.equal(body.selectionIncomplete,false);
   for(const phase of ['k','u'] as const)for(const bounds of [{page:1,pageSize:24},{page:1000000,pageSize:48}]){
-   const selected={...body.query,...bounds,sourcePhase:phase};
    const baseline={...plain.query,...bounds,sourcePhase:phase};
-   assert.equal(ajesQuery(selected).sql,ajesQuery(baseline).sql);
-   assert.doesNotMatch(ajesQuery(selected).sql,/case when/);
-   assert.equal(ajesQuery({...selected,aggregate:'count'}).sql,ajesQuery({...baseline,aggregate:'count'}).sql,
-    'empty-page confirmation retains the same K/U membership');
+   for(const lane of sourceBodyPartition?['p','t'] as const:[undefined]){
+    const selected={...body.query,...bounds,sourcePhase:phase,...(lane?{sourceBodyPartitionLane:lane}:{})};
+    const sql=ajesQuery(selected).sql,base=ajesQuery(baseline).sql;
+    const where=(value:string)=>value.split(' where ')[1].split(' order by ')[0];
+    assert.equal(where(sql),where(base)+(lane?' and '+japanBodyPartitionSql(sourceBodyPartition,lane):''));
+    assert.equal(sql.split(' order by ')[1],base.split(' order by ')[1]);assert.doesNotMatch(sql,/case when/);
+    for(const countIdentity of [undefined,true]){
+     const count=ajesQuery({...selected,aggregate:'count',...(countIdentity?{countIdentity}:{})}).sql;
+     assert.equal(where(count),where(sql),'empty-page and identity COUNT inherit exactly the selected lane');
+     assert(new URLSearchParams({sql:count}).toString().length<=6000);
+    }
+    assert(new URLSearchParams({sql}).toString().length<=6000);
+   }
   }
   assert.equal(ajesQuery({...requested,aggregate:'count'}).sql,independentCount,'selection planning does not mutate the independent count input');
  }
- const parsed=ajesCatalogQuery({market:'japan',sourceBodyPriority:{version:1,models:['T E S T'],ids:['manual']}});
+ const parsed=ajesCatalogQuery({market:'japan',sourceBodyPriority:{version:1,models:['T E S T'],ids:['manual']},
+  sourceBodyPartition:{version:1,registryDigest:'b'.repeat(64),chassisCodes:['GACHZ']},sourceBodyPartitionLane:'t'});
  assert.equal('sourceBodyPriority' in parsed,false);
+ assert.equal('sourceBodyPartition' in parsed,false);assert.equal('sourceBodyPartitionLane' in parsed,false);
 });
 
 test('a large known body subset cannot consume the working power query budget or manufacture an outage',async t=>{
@@ -295,13 +307,53 @@ test('a large known body subset cannot consume the working power query budget or
  const large={...snapshot,calculationIndex:{...snapshot.calculationIndex,models}},query={table:'stats',powerTo:160};
  const plain=await read(query,{powerTo:160},large),body=await read(query,{powerTo:160,bodyType:'suv'},large);
  assert(plain.query.sourceSelection,'the original power membership fits');
- assert.deepEqual(body.query,plain.query,'body references cannot drop or recompile the working power descriptor');
+ const {sourceBodyPartition,...unchanged}=body.query;
+ assert.deepEqual(unchanged,plain.query,'body references cannot drop or recompile the working power descriptor');
+ assert.equal(sourceBodyPartition.chassisCodes.length,17,'only the reviewed type forms are priorities, not the large annual subset');
  assert.equal(body.query.sourceBodyPriority,undefined);assert.equal(body.selectionIncomplete,false);
  assert.equal(body.sourceScopeComplete,false);assert.equal(body.diagnostic.reason,'directory_ready');
  assert.equal(state.calls.length,1,'body filtering does not retry the source directory or issue a LIST');
  const empty=await read({table:'stats'},{bodyType:'suv'},{...snapshot,calculationIndex:{...snapshot.calculationIndex,models:{}}});
  assert.equal(empty.query.sourceBodyPriority,undefined,'an empty known subset cannot manufacture a useful priority');
  assert.equal(empty.sourceScopeComplete,false);
+});
+
+test('a partition budget overflow falls back as one whole stream without changing any base power predicate',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const {read}=await fixture(),query={table:'stats',powerTo:160};
+ const template=await read(query,{powerTo:160,bodyType:'suv'},snapshot);
+ assert(template.query.sourceBodyPartition);
+ let oversized:typeof query&{resolvedModels:{exact:string[];families:string[]}}|undefined;
+ for(let count=1;count<=64&&!oversized;count++){
+  const resolvedModels={exact:['T E S T',...Array.from({length:count},(_,i)=>'MODEL '+String(i).padStart(2,'0')+' '+ 'X'.repeat(65))],families:[]};
+  const base={...template.query,resolvedModels};delete base.sourceBodyPartition;
+  try{
+   for(const sourcePhase of ['k','u'] as const)ajesQuery({...base,sourcePhase});
+   let rejected=false;
+   for(const sourcePhase of ['k','u'] as const)try{ajesQuery({...base,sourcePhase,sourceBodyPartition:template.query.sourceBodyPartition});}
+    catch(error){assert(error instanceof JapanSourceSelectionTooLarge);rejected=true;}
+   if(rejected)oversized={...query,resolvedModels};
+  }catch(error){if(!(error instanceof JapanSourceSelectionTooLarge))throw error;}
+ }
+ assert(oversized,'the finite fixture must reach a valid base query with insufficient space for both lanes');
+ const plain=await read(oversized,{powerTo:160},snapshot),body=await read(oversized,{powerTo:160,bodyType:'suv'},snapshot);
+ assert(plain.query.sourceSelection);assert.deepEqual(body.query,plain.query);
+ assert.equal(body.query.sourceBodyPartition,undefined);assert.equal(body.selectionIncomplete,false);
+ assert.equal(body.sourceScopeComplete,false);
+ for(const sourcePhase of ['k','u'] as const)assert.equal(ajesQuery({...body.query,sourcePhase}).sql,ajesQuery({...plain.query,sourcePhase}).sql);
+});
+
+test('private body partitions reject unproved descriptors, SQL characters and incompatible source operations',()=>{
+ const descriptor={version:1 as const,registryDigest:'b'.repeat(64),chassisCodes:['GACHZ','ABA-GACHZ']};
+ const input={table:'stats',powerTo:160,sourceSelectionMode:'literal',sourceSelection:{version:1,power:{to:160,models:[],ids:[],ownerModels:[]}},
+  sourceBodyPartition:descriptor,sourceBodyPartitionLane:'p'};
+ for(const sourceBodyPartition of [null,{...descriptor,version:2},{...descriptor,registryDigest:'invalid'},
+  {...descriptor,chassisCodes:[]},{...descriptor,chassisCodes:["GACHZ' OR 1=1"]},{...descriptor,chassisCodes:[' GACHZ']},
+  {...descriptor,privateSql:'kuzov is not null'}])assert.throws(()=>ajesQuery({...input,sourceBodyPartition}),/ajes_invalid_query/);
+ for(const patch of [{sourceBodyPartitionLane:'other'},{sourceSelection:undefined},{sourceSelection:{version:1}},
+  {table:'main'},{aggregate:'models'},{sourceModelCandidates:true},{sort:'totalRub'},{sort:'auctionDateDesc'},
+  {sourceBodyPriority:{version:1,models:['Q2'],ids:[]}}])assert.throws(()=>ajesQuery({...input,...patch}),/ajes_invalid_query/);
+ assert.throws(()=>ajesQuery({table:'stats',sourceBodyPartitionLane:'p'}),/ajes_invalid_query/);
 });
 
 test('a large local index resolves only actual source spellings and reuses the exact completed directory after restart',async t=>{

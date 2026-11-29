@@ -48,6 +48,19 @@ export function japanBodyPrioritySql(value:AjesSourceBodyPriority):string {
  if(value.ids.length)clauses.push(`id in (${orderedStrings(value.ids).map(id=>`'${id}'`).join(',')})`);
  return clauses.length?any(clauses):'(1=0)';
 }
+/** A priority partition, never body evidence or a restriction of the full
+ * source selection. The complementary lane retains NULL and every other type. */
+export type AjesSourceBodyPartition={version:1;registryDigest:string;chassisCodes:string[]};
+export type AjesSourceBodyPartitionLane='p'|'t';
+export function japanBodyPartitionSql(value:AjesSourceBodyPartition,lane:AjesSourceBodyPartitionLane):string {
+ if(!record(value)||!exactKeys(value,['version','registryDigest','chassisCodes'])||value.version!==1
+  ||typeof value.registryDigest!=='string'||!/^[a-f0-9]{64}$/.test(value.registryDigest)
+  ||!Array.isArray(value.chassisCodes)||!value.chassisCodes.length
+  ||value.chassisCodes.some(code=>typeof code!=='string'||!/^[A-Z0-9][A-Z0-9 ._-]{0,79}$/.test(code)||code.trim()!==code)
+  ||!['p','t'].includes(lane))throw Error('ajes_invalid_query');
+ const codes=orderedStrings(value.chassisCodes).map(code=>`'${code}'`).join(',');
+ return lane==='p'?`kuzov in (${codes})`:`(kuzov is null or kuzov not in (${codes}))`;
+}
 type TokenYears={token:string;years:number[]};
 function canonicalCohorts(rows:unknown):TokenYears[]{
  if(!Array.isArray(rows))throw Error('ajes_invalid_query');
