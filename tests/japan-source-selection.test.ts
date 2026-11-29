@@ -260,7 +260,7 @@ test('canonical compiler uses full token subsequences only when exact separators
  assert(exact.includes('[^A-Za-z0-9]*'));assert.doesNotMatch(exact,/\.\*/);
  const exactBytes=new URLSearchParams({sql:exact}).toString().length-4;
  const compact=japanSourceSelectionSql(selection,'k',exactBytes-1);
- assert(compact.includes('.*'),'subsequence is a documented superset, not exact modelKey equivalence');
+ assert.doesNotMatch(compact,/\.\*/,'subsequence gaps must not overlap their following character');
  assert.doesNotMatch(compact,/1=1/);assert(new URLSearchParams({sql:compact}).toString().length-4<exactBytes);
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
  db.function('regexp',(pattern:any,value:any)=>Number(new RegExp(pattern).test(String(value))));
@@ -274,6 +274,63 @@ test('canonical compiler uses full token subsequences only when exact separators
  assert.throws(()=>japanSourceSelectionSql(selection,'k',0),/ajes_source_selection_too_large/,'an unrepresentable local set never becomes an unrestricted scoped query');
  const mixed={...selection,power:{...selection.power,models:[{make:'TOYOTA',model:'RAV4',years:[2020]}],modelTokens:[{token:'rav4',years:[2020]}]}};
  for(const budget of [100,30])assert.throws(()=>japanSourceSelectionSql(mixed,'k',budget),/ajes_source_selection_too_large/,'legacy mode7 cannot turn a mixed normalized descriptor into TRUE');
+});
+
+test('anchored broad cohorts preserve subsequences through branches, prefix terminals and case modes',()=>{
+ const sets=[['ab','ac'],['a','ab','ac','bx','by'],['abx','acy'],['aaab','aba','abc','bac'],['1a','1b','a1','b1']];
+ const alphabet=['a','b','c','x','1','-'],words=[''];let layer=[''];
+ for(let length=1;length<=5;length++){layer=layer.flatMap(prefix=>alphabet.map(character=>prefix+character));words.push(...layer);}
+ const contains=(word:string,token:string)=>{let next=0;for(const character of word.toLowerCase())if(character===token[next])next++;return next===token.length;};
+ for(const tokens of sets){
+  const selection={version:1 as const,power:{to:160,models:[],ids:[],ownerModels:[],modelTokens:tokens.map(token=>({token,years:[2023]}))}};
+  const exact=japanSourceSelectionSql(selection,'k'),budget=new URLSearchParams({sql:exact}).toString().length-5;
+  const compact=japanSourceSelectionSql(selection,'k',budget),pattern=/model_name regexp '([^']*)'/.exec(compact)![1];
+  assert.doesNotMatch(pattern,/\.\*/);assert(pattern.startsWith('^('));
+  assert(new URLSearchParams({sql:compact}).toString().length-4<=budget);
+  for(const flags of ['','i','iu']){
+   const matcher=new RegExp(pattern,flags);
+   for(const word of words){const expected=tokens.some(token=>contains(word,token));
+    assert.equal(matcher.test(word),expected,JSON.stringify({tokens,flags,word}));
+    assert.equal(matcher.test(word.toUpperCase()),expected,JSON.stringify({tokens,flags,word:word.toUpperCase()}));
+   }
+  }
+ }
+ // An early B whose X tail fails must not hide the later successful C/Y path.
+ const branching={version:1 as const,power:{to:160,models:[],ids:[],ownerModels:[],modelTokens:['abx','acy'].map(token=>({token,years:[2023]}))}};
+ const exact=japanSourceSelectionSql(branching,'k'),sql=japanSourceSelectionSql(branching,'k',new URLSearchParams({sql:exact}).toString().length-5);
+ const matcher=new RegExp(/model_name regexp '([^']*)'/.exec(sql)![1]);
+ assert(matcher.test('abcy'));assert(matcher.test('ABACY'));assert(!matcher.test('abc'));
+});
+
+test('broad matching keeps normalization anomalies and bounded failed repeated-character paths',()=>{
+ const selection={version:1 as const,power:{to:160,models:[],ids:[],ownerModels:[],modelTokens:[{token:'aaaaaaaaaab',years:[2023]}]}};
+ const sql=japanSourceSelectionSql(selection,'k',450),pattern=/model_name regexp '([^']*)'/.exec(sql)![1];
+ // The former overlapping expression times out on ICU for this synthetic
+ // token and short nonmatching runs. Reject that form before exercising it.
+ assert.doesNotMatch(pattern,/\.\*/);assert(pattern.startsWith('^('));
+ assert(new URLSearchParams({sql}).toString().length-4<=450);
+ for(const flags of ['','i','iu']){
+  const matcher=new RegExp(pattern,flags);
+  for(const length of [20,40,80,10000]){
+   assert(!matcher.test('A'.repeat(length)));
+   assert(matcher.test('A'.repeat(length)+'B'));
+  }
+  for(const value of ['unrelated\nname','&irrelevant;','Ａ'])assert(matcher.test(value),'existing anomaly '+value);
+ }
+ for(const [token,value] of [['akb','AKB'],['asb','AſB']]){
+  const unicode={...selection,power:{...selection.power,modelTokens:[{token,years:[2023]}]}};
+  const exact=japanSourceSelectionSql(unicode,'k'),compact=japanSourceSelectionSql(unicode,'k',new URLSearchParams({sql:exact}).toString().length-5);
+  const pattern=/model_name regexp '([^']*)'/.exec(compact)![1];
+  for(const flags of ['','i','iu'])assert(new RegExp(pattern,flags).test(value),'same-engine folded class '+flags);
+ }
+ assert.throws(()=>japanSourceSelectionSql(selection,'k',200),/ajes_source_selection_too_large/,
+  'a larger safe expression retains the fixed budget and explicit fallback, never an unrestricted query');
+});
+
+test('exact normalized token expression retains its prior wire bytes',()=>{
+ const selection={version:1 as const,power:{to:160,models:[],ids:[],ownerModels:[],modelTokens:['a','ab','ac','bx','by'].map(token=>({token,years:[2023]}))}};
+ const pattern=/model_name regexp '([^']*)'/.exec(japanSourceSelectionSql(selection,'k'))![1];
+ assert.equal(pattern,'^[^A-Za-z0-9]*(([Aa][^A-Za-z0-9]*([BCbc])?|[Bb][^A-Za-z0-9]*[XYxy]))[^A-Za-z0-9]*$|[^ -~]|&');
 });
 
 test('canonical descriptor validates every cohort and preserves unknown body coverage',()=>{

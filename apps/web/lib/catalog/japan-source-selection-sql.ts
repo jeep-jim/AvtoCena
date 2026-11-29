@@ -51,8 +51,11 @@ function canonicalCohorts(rows:unknown):TokenYears[]{
 }
 
 /** Factor an entire finite token set. Explicit ASCII case classes work with
- * case-sensitive and folding regexes. No token is guessed as a source name. */
-function tokenExpression(tokens:string[],separator:string):string {
+ * case-sensitive and folding regexes. No token is guessed as a source name.
+ * In a subsequence, the earliest next matching character leaves every suffix
+ * available to a later match. Keep its gap inside that branch: characters
+ * from different alternatives may share a gap only when their tails agree. */
+function tokenExpression(tokens:string[],exact:boolean):string {
  type Trie={end:boolean;next:Map<string,Trie>};
  const root:Trie={end:false,next:new Map()};
  for(const token of orderedStrings(tokens)){
@@ -60,14 +63,19 @@ function tokenExpression(tokens:string[],separator:string):string {
   for(const character of token){let child=node.next.get(character);if(!child){child={end:false,next:new Map()};node.next.set(character,child);}node=child;}
   node.end=true;
  }
- const characters=(values:string[])=>{
-  const letters=orderedStrings(values.flatMap(value=>/[a-z]/.test(value)?[value.toUpperCase(),value]:[value]));
-  return letters.length===1?letters[0]:'['+letters.join('')+']';
- };
+ const letters=(values:string[])=>orderedStrings(values.flatMap(value=>/[a-z]/.test(value)?[value.toUpperCase(),value]:[value]));
  const compile=(node:Trie):string=>{
+  // With no end anchor a completed token already admits every descendant.
+  // Exact normalization still needs its existing optional suffix branches.
+  if(!exact&&node.end)return '';
   const tails=new Map<string,string[]>();
   for(const [character,child] of node.next){const tail=compile(child),values=tails.get(tail)||[];values.push(character);tails.set(tail,values);}
-  const branches=[...tails].map(([tail,values])=>characters(values)+(tail?separator+tail:'')).sort();
+  const branches=[...tails].map(([tail,values])=>{
+   const alphabet=letters(values),character=alphabet.length===1?alphabet[0]:'['+alphabet.join('')+']';
+   // The gap cannot consume its following character. Unlike overlapping .*
+   // separators, a fixed token path has no combinatorial gap partitions.
+   return exact?character+(tail?'[^A-Za-z0-9]*'+tail:''):'[^'+alphabet.join('')+']*'+character+tail;
+  }).sort();
   if(!branches.length)return '';
   const joined=branches.length===1?branches[0]:'('+branches.join('|')+')';
   return node.end?'('+joined+')?':joined;
@@ -83,15 +91,17 @@ function tokenExpression(tokens:string[],separator:string):string {
  * This is not a claim about the supplier's actual regex implementation. */
 function tokenModelsSql(rows:unknown,mode:number):string[]{
  const cohorts=canonicalCohorts(rows);if(!cohorts.length)return [];
- const exact=mode===0,separator=exact?'[^A-Za-z0-9]*':'.*';
+ const exact=mode===0,separator='[^A-Za-z0-9]*';
  const pattern=(models:string[])=>{
   const ascii=orderedStrings(models.filter(model=>/^[a-z0-9]+$/.test(model)));
   const prefix=mode>=3?Math.max(2,7-mode):undefined;
   const names=prefix?orderedStrings(ascii.map(value=>value.slice(0,prefix))):ascii;
-  const expression=names.length?tokenExpression(names,separator):'';
-  const main=expression?(exact?'^'+separator+'('+expression+')'+separator+'$':expression):'';
-  // Control characters also enter the anomaly branch, so a newline cannot
-  // escape a shorter subsequence merely because dot excludes line endings.
+  const expression=names.length?tokenExpression(names,exact):'';
+  // Broad paths consume to their earliest first character as well, so a
+  // failed match is not retried from every later occurrence of that character.
+  const main=expression?(exact?'^'+separator+'('+expression+')'+separator+'$':'^('+expression+')'):'';
+  // Keep the existing control/non-ASCII/entity candidate namespace outside
+  // the anchored path; final local normalization still decides membership.
   return "model_name regexp '"+[main,'[^ -~]','&'].filter(Boolean).join('|')+"'";
  };
  if(mode>=2){
