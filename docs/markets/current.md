@@ -1,6 +1,12 @@
 # Текущий шаг
 
-Checkpoint: **29.11.2026, 12:47, Asia/Krasnoyarsk**. **Япония ещё не принята, задача не закрыта.** Последний принятый runtime — **5b1e513dc9af3735e3b757c6fe7da763aa92837e**, [release38](https://github.com/jeep-jim/AvtoCena/actions/runs/46137713595). **[Release58](https://github.com/jeep-jim/AvtoCena/actions/runs/46225956612) завершён failure с подтверждённым rollback.** Кандидат877 дошёл до живого источника, но power API снова получил supplier500. Для следующей полной проверки выбран объединённый runtime **84c9a06493c9a1103e6ce0aa1017f22b187e1af5**, tree **f57f18559c060b6b0427c11a5b388d817c5edb42**. **Точный CI нового controller ещё ожидается; новый выпуск не запущен.**
+Checkpoint: **29.11.2026, 12:58, Asia/Krasnoyarsk**. **Япония ещё не принята, задача не закрыта.** Последний принятый runtime — **5b1e513dc9af3735e3b757c6fe7da763aa92837e**, [release38](https://github.com/jeep-jim/AvtoCena/actions/runs/46137713595). **[CI108](https://github.com/jeep-jim/AvtoCena/actions/runs/46230710441) завершён success; [выпуск59](https://github.com/jeep-jim/AvtoCena/actions/runs/46231284031) выполняется.** Выбран runtime **84c9a06493c9a1103e6ce0aa1017f22b187e1af5**, tree **f57f18559c060b6b0427c11a5b388d817c5edb42**. Результат живой приёмки ещё не получен.
+
+## Проверенный CI108 и активный выпуск59
+
+CI108: exact controller **9b1cace07aa48404100f023f2e6d42b871567c4c**, tree **5b04ab348dc3da0ef1d7ef5d326f75316fdfac05**, attempt1, job **141245643380**, terminal **05:54:58Z**. Все обязательные шаги5–17 успешны без пропусков: **2132/2132 controller**, **903/903 native в87 файлах**, web+engine types и browser fixtures. Native привязан к exact84c9/tree f57, `compatibilityPatchApplied=false`, `runtimeRestored=true`. Root независимо прочёл terminal metadata и первичные controller/native/type/browser anchors. [Привязки, хеши и область проверки](../operations/2026-11-29-japan-ci108.json).
+
+Release59: run **46231284031**, job **141247425078**, attempt1, created **05:56:37Z**. Marker **33c03f258cc3c8882a2bd1addb00e163a8cf42b6**, tree **d84c01364a616b811b113f157739c95ac04c073d**, direct parent approved9b. Изменён только `.github/market-runs/catalog-next-china-photo-release.json`. Перед CAS проверены свежий main и отсутствие активного ordinary code release. Новый marker/rerun не создавать: использовать этот run, actual reports и terminal log. Обычный pipeline сохраняет все прежние functional gates, protected China bytes и автоматический rollback; результат их живого выполнения ещё не известен.
 
 ## Фактический результат58
 
@@ -34,7 +40,7 @@ Resolver теперь использует ровно два прохода `aje
 
 [Привязка к controller и проверка профиля](../operations/2026-11-29-japan-combined-controller-binding.json) сохранили точные53/154 пути, все прежние условия приёмки и87 файлов native selector. В plan и существующем scope test синхронно изменены только четыре идентификатора/хеша; ограничения не ослаблены. Штатный локальный verifier прошёл на f5 с тем же деревом, но это не проверка удалённого checkout84.
 
-Следующий шаг — обязательный точный controller/native/types/browser-fixture CI на выборе84c9, затем один штатный release и фактические live gates. Удаление ручных исключений, урезание моделей, ранний переход K→U, снятие8-page/6000 ограничений или ослабление gates не допускаются. Дополнительных AJ/host/storage probes не запускать. Подготовленный [пакет диагностических вопросов по58](../operations/2026-11-29-japan-release58-diagnostic-questions.md) не отправлялся и не заменяет продолжающуюся проверку исправления.
+Следующий шаг — получить фактический результат уже запущенного release59, проверить все live gates и после принятия открыть исходную страницу обычным браузером. Удаление ручных исключений, урезание моделей, ранний переход K→U, снятие8-page/6000 ограничений или ослабление gates не допускаются. Дополнительных AJ/host/storage probes не запускать. Подготовленный [пакет диагностических вопросов по58](../operations/2026-11-29-japan-release58-diagnostic-questions.md) не отправлялся и не заменяет продолжающуюся проверку исправления.
 
 ## Предыдущий controller и CI
 
