@@ -2,12 +2,15 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loadModelSuggestions} from '../apps/web/lib/catalog/model-suggestion-loader';
 import {modelDirectoryMarkets} from '../apps/web/lib/catalog/market-selection';
-test('supplier suggestions include models outside the visible page and share mobile/desktop requests',async()=>{
+test('global suggestions without a make include all supplier models and share mobile/desktop requests',async()=>{
  const original=globalThis.fetch;let calls=0;
  globalThis.fetch=async(url:any)=>{calls++;assert.match(String(url),/source-models\?market=japan/);return Response.json({version:1,brands:[],models:Array.from({length:80},(_,i)=>['TEST','MODEL '+i,[],1])});};
  try{
-  const [a,b]=await Promise.all([loadModelSuggestions(true,{market:'japan',make:''}),loadModelSuggestions(true,{market:'japan',make:''})]);
-  assert.equal(calls,1);assert.equal(a,b);assert.ok(a('MODEL 79','TEST').some(row=>row.model==='MODEL 79'));
+  const markets=modelDirectoryMarkets('','');
+  assert.deepEqual(markets,['japan']);
+  const [a,b]=await Promise.all([...markets,...markets].map(market=>loadModelSuggestions(true,{market,make:''})));
+  assert.equal(calls,1);assert.equal(a,b);assert.equal(a('').length,80);
+  assert.ok(a('MODEL 79','TEST').some(row=>row.model==='MODEL 79'),'supplier-only names beyond the first 24 or 50 remain discoverable');
  }finally{globalThis.fetch=original;}
 });
 test('failed provider directory is evicted so explicit retry can recover',async()=>{
@@ -23,6 +26,17 @@ test('empty supplier directory is a valid result, with no browser HTTP cache',as
  const original=globalThis.fetch;let calls=0;
  globalThis.fetch=async(_url,options)=>{calls++;assert.equal(options?.cache,'no-store');return Response.json({version:1,brands:[],models:[]});};
  try{const search=await loadModelSuggestions(false,{market:'japan',make:'EMPTY'});assert.deepEqual(search('anything','EMPTY'),[]);assert.equal(calls,1);}finally{globalThis.fetch=original;}
+});
+
+test('an owner-disabled supplier directory stays unavailable instead of returning successful empty suggestions',async()=>{
+ const original=globalThis.fetch;let calls=0;
+ globalThis.fetch=async()=>{calls++;return Response.json({error:'directory_unavailable',reason:'source_disabled'},{status:503});};
+ try{
+  const source={market:'japan',make:'TEST_OWNER_DISABLED'};
+  await assert.rejects(loadModelSuggestions(true,source),/directory_unavailable/);
+  await assert.rejects(loadModelSuggestions(true,source),/directory_unavailable/);
+  assert.equal(calls,2,'explicit retry does not reuse a successful empty or stale replacement');
+ }finally{globalThis.fetch=original;}
 });
 
 test('stale supplier metadata preserves callable names and permits an immediate explicit retry',async()=>{

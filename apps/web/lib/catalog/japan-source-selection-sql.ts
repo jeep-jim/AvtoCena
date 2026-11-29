@@ -262,3 +262,80 @@ export function japanSourceSelectionSql(input:AjesSourceSelection,phase?:'k'|'u'
  // selected identities. Outer user filters and source safeguards stay intact.
  return '(1=1)';
 }
+
+/** Directory-resolved source spellings only. All normalization stays in the
+ * existing JS admission/resolver; this path emits the native scalar grammar.
+ * Directory names have trimmed edges, so literal LIKE retains those wire
+ * spellings. An underscore only broadens candidates; admission stays exact.
+ *
+ * Editorial IN covers canonical wire IDs. It does not prove coverage of an
+ * entity/NFKC spelling of an ID, nor turn a candidate COUNT into admitted COUNT.
+ * The caller owns directory/schema completeness and the bounded broad fallback.
+ */
+export function japanLiteralSourceSelectionSql(input:AjesSourceSelection,phase?:'k'|'u',maxEncodedBytes=6000):string {
+ if(!Number.isSafeInteger(maxEncodedBytes)||maxEncodedBytes<0||!record(input)||input.version!==1
+  ||!exactKeys(input,['version','power','body'])||!input.power&&!input.body)throw Error('ajes_invalid_query');
+ const names=(column:'marka_name'|'model_name',values:string[])=>any(orderedStrings(values).map(value=>`${column} like '%${value}%'`));
+ const models=(rows:unknown,annual:boolean):string[]=>{
+  if(!Array.isArray(rows))throw Error('ajes_invalid_query');
+  const byMake=new Map<string,{make:string;models:string[];years?:number[]}>();
+  for(const row of rows){
+   if(!record(row)||!exactKeys(row,annual?['make','model','years']:['make','model'])
+    ||!sourceName(row.make)||!sourceName(row.model))throw Error('ajes_invalid_query');
+   if(annual&&(!Array.isArray(row.years)||!row.years.length
+    ||row.years.some(year=>!Number.isInteger(year)||year<2008||year>2100)))throw Error('ajes_invalid_query');
+   const years=annual?[...new Set(row.years as number[])].sort((a,b)=>a-b):undefined;
+   const key=JSON.stringify([row.make,years]),group=byMake.get(key)||{make:row.make,models:[],years};
+   group.models.push(row.model);byMake.set(key,group);
+  }
+  // Share makes only when their full model list and annual set are identical.
+  const grouped=new Map<string,{makes:string[];models:string[];years?:number[]}>();
+  for(const row of byMake.values()){
+   const models=orderedStrings(row.models),key=JSON.stringify([models,row.years]);
+   const group=grouped.get(key)||{makes:[],models,years:row.years};
+   group.makes.push(row.make);grouped.set(key,group);
+  }
+  return [...grouped.values()].map(group=>'('+names('marka_name',group.makes)+' and '+names('model_name',group.models)
+   +(group.years?' and '+yearsSql(group.years):'')+')').sort();
+ };
+ const ids=(value:unknown):string[]=>{
+  if(!Array.isArray(value)||value.some(id=>!validId(id)))throw Error('ajes_invalid_query');
+  return orderedStrings(value);
+ };
+ const idClause=(values:string[])=>values.length?[`id in (${values.map(id=>`'${id}'`).join(',')})`]:[];
+ let powerModels:string[]=[],ownerModels:string[]=[],powerIds:string[]=[],bodyIds:string[]=[],bodyClauses:string[]=[];
+ if(input.power){
+  const power=input.power;
+  // Even an undefined normalized key is not a directory-resolved descriptor.
+  if(!record(power)||!exactKeys(power,['from','to','models','ids','ownerModels'])
+   ||!powerRange(power.from,power.to)||!['k','u'].includes(String(phase)))throw Error('ajes_invalid_query');
+  powerModels=models(power.models,true);ownerModels=models(power.ownerModels,false);powerIds=ids(power.ids);
+ }else if(phase!==undefined)throw Error('ajes_invalid_query');
+ if(input.body){
+  const body=input.body;
+  if(!record(body)||!exactKeys(body,['models','ids','sourceBody','pickupCandidates'])
+   ||typeof body.pickupCandidates!=='boolean')throw Error('ajes_invalid_query');
+  bodyClauses=models(body.models,true);bodyIds=ids(body.ids);bodyClauses.push(...idClause(bodyIds));
+  if(body.sourceBody!==undefined){
+   const source=body.sourceBody;
+   if(!record(source)||!exactKeys(source,['field','labels'])||source.field!=='BODY_TYPE'
+    ||!Array.isArray(source.labels)||!source.labels.length||source.labels.some(label=>!sourceName(label)))throw Error('ajes_invalid_query');
+   // This branch is permitted only for an explicitly observed source field.
+   // Labels remain an overinclusive source candidate; local body matching wins.
+   bodyClauses.push("(body_type is not null and body_type!='')");
+  }
+  if(body.pickupCandidates)bodyClauses.push(pickupSourceCandidateSql(false));
+ }
+ const clauses:string[]=[];
+ if(input.power){
+  // Zero numeric prefixes can normalize into valid hp. Retain them and leave
+  // the lower bound plus strict integer validity to the unchanged local matcher.
+  const bounds=['pw>=0',...(input.power.to===undefined?[]:[`pw<=${input.power.to}`]),"pw!=''","pw!='0'","pw not like '%,%'"];
+  clauses.push(phase==='u'?'(1=1)':union([`(${bounds.join(' and ')})`,...powerModels,...ownerModels,
+   ...idClause(orderedStrings([...powerIds,...bodyIds]))]));
+ }
+ if(input.body)clauses.push(bodyClauses.length?union(bodyClauses):'(1=0)');
+ const sql=clauses.length===1?clauses[0]:'('+clauses.join(' and ')+')';
+ if(encodedLength(sql)-4>maxEncodedBytes)throw new JapanSourceSelectionTooLarge();
+ return sql;
+}

@@ -154,7 +154,7 @@ test('a phase boundary shares the eight-read cap and the original time budget',a
  const result=await readPowerOrderedAjesPage({...powerOptions,page:1,pageSize:24,read,now:()=>clock});
  assert.equal(result.reads,8);assert.equal(result.items.length,24);assert.deepEqual(calls.at(-1),{page:1,phase:'u'});
  clock=0;calls.length=0;
- const slow=await readPowerOrderedAjesPage({...powerOptions,page:1,fillRequestedPage:true,now:()=>clock,read:async(page,phase)=>{
+ const slow=await readPowerOrderedAjesPage({...powerOptions,page:1,now:()=>clock,read:async(page,phase)=>{
   calls.push({page,phase});clock+=9000;return {items:[{id:'only',known:false}],received:1,observedAt};
  }});
  assert.equal(slow.reads,1);assert.equal(slow.items.length,0);assert.match(slow.nextCursor!,/^j2\.u\.1\.0\.2\./);
@@ -235,17 +235,34 @@ test('changed consumed membership requests refresh instead of silently moving th
  assert.equal(calls,before+1);
 });
 
-test('requested-page filling cannot bypass the elapsed or eight-read bounds',async()=>{
+test('requested-page filling survives slow reads and retains the eight-read bound',async()=>{
  let time=0;const calls:number[]=[];
  const slow=await readFilteredAjesPage({page:1,pageSize:24,minimumReads:2,fillRequestedPage:true,now:()=>time,read:async page=>{
   calls.push(page);time+=12000;return {items:[],received:24};
  }});
- assert.deepEqual(calls,[1,2]);assert.equal(slow.items.length,0);assert.equal(slow.scanLimited,true);assert.equal(slow.nextCursor,'3.0');
+ assert.deepEqual(calls,[1,2,3,4,5,6,7,8]);assert.equal(slow.items.length,0);assert.equal(slow.scanLimited,true);assert.equal(slow.nextCursor,'9.0');
+ calls.length=0;
+ const filled=await readFilteredAjesPage({page:1,pageSize:24,fillRequestedPage:true,now:()=>time,read:async page=>{
+  calls.push(page);time+=12000;return {items:Array.from({length:8},(_,i)=>page+'/'+i),received:24};
+ }});
+ assert.deepEqual(calls,[1,2,3]);assert.equal(filled.items.length,24);assert.equal(new Set(filled.items).size,24);
+ assert.equal(filled.scanLimited,false);assert.equal(filled.nextCursor,'4.0');
  calls.length=0;
  const bounded=await readFilteredAjesPage({page:1,pageSize:24,fillRequestedPage:true,now:()=>0,read:async page=>{
   calls.push(page);return {items:page===9?Array.from({length:24},(_,i)=>'match-'+i):[],received:24};
  }});
  assert.deepEqual(calls,[1,2,3,4,5,6,7,8]);assert.equal(bounded.items.length,0);assert.equal(bounded.scanLimited,true);assert.equal(bounded.nextCursor,'9.0');
+});
+
+test('slow requested power pages fill known cars before continuing to unknown',async()=>{
+ let time=0;const calls:{page:number;phase:string}[]=[];
+ const result=await readPowerOrderedAjesPage({...powerOptions,page:1,fillRequestedPage:true,now:()=>time,read:async(page,phase)=>{
+  calls.push({page,phase});time+=12000;
+  return {items:Array.from({length:8},(_,i)=>({id:page+'/'+i,known:true})),received:24,observedAt};
+ }});
+ assert.deepEqual(calls,[{page:1,phase:'k'},{page:2,phase:'k'},{page:3,phase:'k'}]);
+ assert.equal(result.items.length,24);assert.equal(result.scanLimited,false);assert.equal(result.hasMore,true);
+ assert.match(result.nextCursor!,/^j2\.k\.4\.0\.2\./);
 });
 
 test('a separately observed zero known total cannot skip an actual known row',async()=>{

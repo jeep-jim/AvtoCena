@@ -3,11 +3,10 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {createRequire} from 'node:module';
 import {createHash,randomUUID} from 'node:crypto';
-import {ajesQuery} from '../apps/web/lib/catalog/ajes-query';
+import {ajesCatalogQuery,ajesQuery} from '../apps/web/lib/catalog/ajes-query';
 import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
-import {buildJapanPowerCandidatePlan,resolveJapanLocalSourceSelection} from '../apps/web/lib/catalog/japan-source-selection';
-import {buildJapanBodyCandidatePlan} from '../apps/web/lib/catalog/japan-body-selection';
-import {JapanSourceSelectionTooLarge} from '../apps/web/lib/catalog/japan-source-selection-sql';
+import {buildJapanPowerCandidatePlan} from '../apps/web/lib/catalog/japan-source-selection';
+import {japanLiteralSourceSelectionSql,JapanSourceSelectionTooLarge} from '../apps/web/lib/catalog/japan-source-selection-sql';
 const require=createRequire(import.meta.url);
 const now=Date.parse('2026-11-28T12:00:00Z');
 const fact={modelId:'test',variantId:'one',revision:'one',year:2021,trims:['test'],constraints:{},
@@ -74,61 +73,68 @@ async function fixture(storage=directoryStorage()){
  return {state,read:mod.exports.readAjesSourceSelection,readDirectory:mod.exports.readAjesDirectorySourceSelection,api:mod.exports,storage};
 }
 
-test('source selection uses canonical annual cohorts without enumerating any supplier names',async t=>{
+test('source selection resolves the complete observed directory before compiling native literal candidates',async t=>{
  t.mock.method(Date,'now',()=>now);
  const {state,read,storage}=await fixture();
  state.models=[...Array.from({length:500},(_,i)=>({make:'TOYOTA',model:'OTHER '+i,total:1})),{make:'TOYOTA',model:'T E S T',total:100}];
  const query={table:'stats',powerTo:160,sort:'totalRubDesc',page:1,pageSize:24};
  const result=await read(query,{powerTo:'160'},snapshot);
  assert.equal(result.selectionIncomplete,false);assert.equal(result.sourceScopeComplete,true);
- assert.deepEqual(state.calls,[]);assert.equal(state.savedReads,0);
- assert.deepEqual(storage.reads,[]);assert.deepEqual(storage.writes,[]);assert.equal(result.diagnostic,undefined);
- assert.deepEqual(result.query.sourceSelection.power.modelTokens,[{token:'test',years:[2021]}]);
+ await settleDirectoryWrites();
+ assert.deepEqual(state.calls.map(row=>row.page),[1,2]);assert.equal(state.savedReads,0);
+ assert.equal(storage.reads.length,1);assert.equal(storage.writes.length,1);assert.equal(result.diagnostic.reason,'directory_ready');
+ assert.equal(result.query.sourceSelectionMode,'literal');assert.equal(result.query.sourceSelection.power.modelTokens,undefined);
+ assert.deepEqual(result.query.sourceSelection.power.models,[{make:'TOYOTA',model:'T E S T',years:[2021]}]);
  const sql=ajesQuery({...result.query,sourcePhase:'k'}).sql;
- assert.doesNotMatch(sql,/\bregexp\b/i);assert.match(sql,/lower\(cast\(model_name as char character set utf8mb4\)\)/);assert.match(sql,/year=2021/);assert.match(sql,/pw<=160/);assert.match(sql,/order by finish desc/);
+ assert.doesNotMatch(sql,/\b(?:regexp|cast|replace|length|char_length|case)\b/i);
+ assert.match(sql,/model_name like '%T E S T%'/);assert.match(sql,/year=2021/);assert.match(sql,/pw<=160/);assert.match(sql,/order by finish desc/);
  assert.equal(query.powerTo,160);assert.equal('sourceSelection' in query,false,'cached source query is never mutated');
  const again=await read(query,{powerTo:'160'},snapshot);
- assert.deepEqual(again.query,result.query);assert.equal(state.calls.length,0,'the same immutable evidence produces the same candidate namespace');
+ assert.deepEqual(again.query,result.query);assert.equal(state.calls.length,2,'the complete directory is reused without repeating source metadata reads');
 });
 
-test('a body selection without observed source schema retains verified candidates and reports incomplete scope',async t=>{
+test('a body selection without observed source schema leaves body filtering broad while retaining literal power exceptions',async t=>{
  t.mock.method(Date,'now',()=>now);
  const {state,read}=await fixture();
  const result=await read({table:'stats',powerTo:160,page:1,pageSize:24},{bodyType:'suv',powerTo:'160'},snapshot);
- assert.equal(result.selectionIncomplete,false);assert.equal(result.sourceScopeComplete,false);
- assert.ok(result.query.sourceSelection.body);assert.equal(state.savedReads,1);
+ assert.equal(result.sourceScopeComplete,false);
+ assert.equal(result.query.sourceSelection.body,undefined);assert.equal(state.savedReads,1);
+ assert.equal(result.query.sourceSelectionMode,'literal');assert.equal(state.calls.length,1);
  const sql=ajesQuery({...result.query,sourcePhase:'k'}).sql;
- assert.deepEqual(result.query.sourceSelection.body.modelTokens,[{token:'test',years:[2021]}]);assert.match(sql,/year=2021/);assert.doesNotMatch(sql,/body_type/);
+ assert.deepEqual(result.query.sourceSelection.power.models,[{make:'TOYOTA',model:'T E S T',years:[2021]}]);
+ assert.match(sql,/year=2021/);assert.doesNotMatch(sql,/body_type/);
 });
 
 test('an already observed body field opens the nonempty source body branch without a schema fetch',async t=>{
  t.mock.method(Date,'now',()=>now);
  const {state,read}=await fixture();state.sourceFields=['BODY_TYPE','PW'];
  const result=await read({table:'stats',page:1,pageSize:24},{bodyType:'suv'},snapshot);
- assert.equal(result.sourceScopeComplete,true);assert.equal(state.calls.length,0);assert.equal(state.savedReads,1);
+ assert.equal(result.sourceScopeComplete,true);assert.equal(state.calls.length,1);assert.equal(state.savedReads,1);
+ assert.equal(result.query.sourceSelectionMode,'literal');
  assert.match(ajesQuery(result.query).sql,/body_type is not null/);
 });
 
-test('each selection binds the supplied immutable evidence instead of a cached names observation',async t=>{
+test('cached source names are re-resolved against each supplied immutable evidence snapshot',async t=>{
  let clock=now;t.mock.method(Date,'now',()=>clock);
- const {state,read}=await fixture();state.observedAt=new Date(now-29*60000).toISOString();
+ const {state,read}=await fixture();state.observedAt=new Date(now-5*60000).toISOString();
  const query={table:'stats',powerTo:160,page:1,pageSize:24};
  const before=await read(query,{powerTo:'160'},snapshot);clock=now+60001;
  const changed={...snapshot,calculationIndex:{...snapshot.calculationIndex,digest:'c'.repeat(64),
   models:{'toyota:test':[{...fact,values:{...fact.values,powerHp:180}}]}}};
  const after=await read(query,{powerTo:'160'},changed);
  assert.notDeepEqual(after.query.sourceSelection,before.query.sourceSelection);
- assert.deepEqual(after.query.sourceSelection.power.modelTokens,[]);assert.equal(state.calls.length,0);
+ assert.deepEqual(after.query.sourceSelection.power.models,[]);assert.equal(after.query.sourceSelection.power.modelTokens,undefined);
+ assert.equal(state.calls.length,1,'reusing source names does not freeze older local power evidence');
 });
 
-test('partial names cannot narrow a locally derived complete candidate sequence',async t=>{
+test('a stale first names page cannot authorize a complete literal selection',async t=>{
  t.mock.method(Date,'now',()=>now);
  const {state,read}=await fixture();state.stale=true;
  const query={table:'stats',powerTo:160,page:1,pageSize:24};
  const result=await read(query,{powerTo:'160'},snapshot);
- assert.equal(result.selectionIncomplete,false);assert.equal(result.sourceScopeComplete,true);
- assert.deepEqual(result.query.sourceSelection.power.modelTokens,[{token:'test',years:[2021]}]);
- assert.equal(state.calls.length,0);assert.equal(state.savedReads,0);
+ assert.equal(result.selectionIncomplete,true);assert.equal(result.sourceScopeComplete,false);
+ assert.equal(result.query,query);assert.equal(result.query.sourceSelection,undefined);
+ assert.equal(state.calls.length,1);assert.equal(state.savedReads,0);
 });
 
 test('directory age and refusal cannot change candidate identity or manufacture card freshness',async t=>{
@@ -139,11 +145,12 @@ test('directory age and refusal cannot change candidate identity or manufacture 
  clock+=31*60000;state.stale=true;state.models=[];state.failure=Error('detail_cache_queue_timeout');
  const retained=await read(query,{powerTo:'160'},snapshot);
  assert.deepEqual(retained.query,fresh.query,'a metadata outage cannot silently change the K/U cursor selection');
- assert.equal(retained.selectionIncomplete,false);assert.equal(retained.sourceScopeComplete,true);
+ assert.equal(retained.selectionIncomplete,true);assert.equal(retained.sourceScopeComplete,false);
  clock=now+7*86400000;
  const expired=await read(query,{powerTo:'160'},snapshot);
- assert.deepEqual(expired.query,fresh.query);assert.equal(state.calls.length,0);
- assert.equal('observedAt' in expired,false,'a local candidate definition is not a source observation');
+ assert.equal(expired.query,query);assert.equal(expired.selectionIncomplete,true);assert.equal(expired.sourceScopeComplete,false);
+ assert.equal(state.calls.length,3);
+ assert.equal('observedAt' in expired,false,'metadata recovery never manufactures a vehicle observation');
 });
 
 test('an unrepresentable complete ID set stays an explicitly incomplete ordinary query',async t=>{
@@ -153,8 +160,8 @@ test('an unrepresentable complete ID set stays an explicitly incomplete ordinary
   return ['ajes-stats-'+id,{market:'japan',sourceId:'ajes_japan_feed',sourceOfferId:id,status:'visible',specifications:{powerHp:150}}];}));
  const result=await read(query,{powerTo:160},{...snapshot,editorial:{revision:'large',entries}});
  assert.equal(result.query,query);assert.equal(result.selectionIncomplete,true);assert.equal(result.sourceScopeComplete,false);
- assert.equal(state.calls.length,1,'only a genuine size refusal can consult the names fallback');
- assert.equal(state.calls[0].aggregate,'models');assert.equal(result.diagnostic.reason,'plan_unresolved','legacy TRUE cannot authorize a scoped traversal');
+ assert.equal(state.calls.length,1,'the complete directory does not authorize dropping any oversized editorial ID set');
+ assert.equal(state.calls[0].aggregate,'models');assert.equal(result.diagnostic.reason,'plan_unresolved','size refusal must retain the bounded ordinary query');
 });
 
 test('unfiltered Japan leaves source requests and metadata work unchanged',async()=>{
@@ -163,7 +170,50 @@ test('unfiltered Japan leaves source requests and metadata work unchanged',async
  assert.equal(result.query,query);assert.equal(state.calls.length,0);assert.equal(state.savedReads,0);
 });
 
-test('only a validated local size refusal uses the completed-directory fallback and its exact restart cache',async t=>{
+test('the literal mode uses one native candidate WHERE for LIST continuation and scalar COUNT',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const f=await fixture(),query={table:'stats',powerTo:160,sort:'totalRubDesc',page:1,pageSize:24};
+ const evidence={...snapshot,editorial:{revision:'literal-manual',entries:{'ajes-stats-manual':{
+  market:'japan',sourceId:'ajes_japan_feed',sourceOfferId:'manual',status:'visible',specifications:{powerHp:150},
+ }}}};
+ const result=await f.read(query,{powerTo:'160'},evidence);
+ assert.equal(result.query.sourceSelectionMode,'literal');
+ const list=ajesQuery({...result.query,sourcePhase:'k'}).sql;
+ const next=ajesQuery({...result.query,sourcePhase:'k',page:2}).sql;
+ const count=ajesQuery({...result.query,sourcePhase:'k',aggregate:'count'}).sql;
+ const where=(sql:string)=>sql.split(' where ')[1].split(' order by ')[0];
+ assert.equal(where(list),where(next));assert.equal(where(list),where(count));
+ assert.match(list,/id in \('manual'\)/);assert.match(list,/model_name like '%T E S T%'/);
+ for(const sql of [list,next,count])assert.doesNotMatch(sql,/\b(?:cast|regexp|replace|length|char_length|case)\b/i);
+ assert.match(next,/limit 24,24$/);assert.match(count,/^select count\(\*\) from stats where /);
+ assert.equal(f.state.calls.length,1,'native SQL generation itself performs no extra source reads');
+});
+
+test('literal mode is internal, requires its descriptor and rejects normalized token descriptors',()=>{
+ const power={to:160,models:[],ids:[],ownerModels:[]};
+ for(const input of [
+  {table:'stats',sourceSelectionMode:'literal'},
+  {table:'stats',sourceSelectionMode:'other',sourceSelection:{version:1,power},sourcePhase:'k'},
+  {table:'stats',sourceSelectionMode:'literal',sourceSelection:{version:1,power:{...power,modelTokens:[]}},sourcePhase:'k'},
+ ])assert.throws(()=>ajesQuery(input),/ajes_invalid_query/);
+ const publicQuery=ajesCatalogQuery({market:'japan',sourceSelectionMode:'literal',sourceSelection:{version:1,power}});
+ assert.equal('sourceSelectionMode' in publicQuery,false);assert.equal('sourceSelection' in publicQuery,false);
+});
+
+test('body-only selection without observed schema and unsupported relevant raw names cannot create a false empty scope',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const bodyOnly=await fixture(),query={table:'stats',page:1,pageSize:24};
+ const broad=await bodyOnly.read(query,{bodyType:'suv'},snapshot);
+ assert.equal(broad.query,query);assert.equal(broad.sourceScopeComplete,false);
+ assert.equal(broad.query.sourceSelection,undefined);assert.doesNotMatch(ajesQuery(broad.query).sql,/body_type/);
+ const unsupported=await fixture();unsupported.state.models=[{make:'TOYOTA',model:'T&amp;#69;ST',total:1}];
+ const powered={...query,powerTo:160};
+ const unresolved=await unsupported.read(powered,{powerTo:'160'},snapshot);
+ assert.equal(unresolved.query,powered);assert.equal(unresolved.selectionIncomplete,true);
+ assert.equal(unresolved.sourceScopeComplete,false);assert.equal(unresolved.diagnostic.reason,'plan_unresolved');
+});
+
+test('a large local index resolves only actual source spellings and reuses the exact completed directory after restart',async t=>{
  t.mock.method(Date,'now',()=>now);
  const alphabet='abcdefghijklmnopqrstuvwxyz0123456789',models:Record<string,any[]>={...snapshot.calculationIndex.models};let number=0;
  for(const a of alphabet)for(const b of alphabet){
@@ -172,26 +222,23 @@ test('only a validated local size refusal uses the completed-directory fallback 
  }
  const crowded={...snapshot,calculationIndex:{...snapshot.calculationIndex,models,digest:'c'.repeat(64)}};
  const query={table:'stats' as const,powerTo:160,page:1,pageSize:24},params={powerTo:160,bodyType:'suv'};
- const power=buildJapanPowerCandidatePlan({powerTo:160,index:crowded.calculationIndex as any,editorial:crowded.editorial});
- const body=buildJapanBodyCandidatePlan({selection:'suv',index:crowded.calculationIndex as any,editorial:crowded.editorial,observedSourceFields:['BODY_TYPE']});
- const local=resolveJapanLocalSourceSelection({power,body});assert(local.selection);assert(local.complete);
- assert.throws(()=>ajesQuery({...query,sourceSelection:local.selection!,sourcePhase:'k'},crowded.calculationIndex as any),JapanSourceSelectionTooLarge,
-  'the real compiler and its actual reserve establish this fallback condition');
  const storage=directoryStorage(),first=await fixture(storage);first.state.sourceFields=['BODY_TYPE'];
  const selected=await first.read(query,params,crowded);await settleDirectoryWrites();
  assert.equal(first.state.calls.length,1);assert.equal(first.state.calls[0].sourceModelCandidates,true);
  assert.equal(selected.selectionIncomplete,false);assert.equal(selected.sourceScopeComplete,true);
- assert.equal(selected.diagnostic.reason,'directory_ready');assert.equal(selected.query.sourceSelection.power.modelTokens,undefined);
+ assert.equal(selected.diagnostic.reason,'directory_ready');assert.equal(selected.query.sourceSelectionMode,'literal');
+ assert.equal(selected.query.sourceSelection.power.modelTokens,undefined);
+ assert.deepEqual(selected.query.sourceSelection.power.models,[{make:'TOYOTA',model:'T E S T',years:[2021]}]);
  assert.doesNotMatch(ajesQuery({...selected.query,sourcePhase:'k'}).sql,/\(1=1\)/);
  assert.equal(storage.writes.length,1);const saved=structuredClone([...storage.records.values()][0]);
  const restarted=await fixture(storage);restarted.state.sourceFields=['BODY_TYPE'];restarted.state.failure=new AjesUnavailable('request_timeout');
  const reused=await restarted.read(query,params,crowded);await settleDirectoryWrites();
  assert.deepEqual(reused.query,selected.query);assert.equal(restarted.state.calls.length,0);
  assert.equal(reused.diagnostic.reason,'completed_cache_fresh');assert.equal(storage.writes.length,1);
- assert.deepEqual([...storage.records.values()][0],saved,'fallback reuse cannot renew the original observation');
+ assert.deepEqual([...storage.records.values()][0],saved,'directory reuse cannot renew the original observation');
 });
 
-test('invalid or unresolved local input cannot masquerade as a size refusal and launch a directory',async t=>{
+test('invalid or unresolved local input cannot authorize a false-complete directory selection',async t=>{
  t.mock.method(Date,'now',()=>now);
  const f=await fixture(),query={table:'stats',powerTo:160,page:1,pageSize:24};
  const invalid={...snapshot,calculationIndex:{...snapshot.calculationIndex,models:{'toyota:TEST':[fact]}}};
@@ -201,15 +248,15 @@ test('invalid or unresolved local input cannot masquerade as a size refusal and 
  assert.deepEqual(f.state.calls,[]);assert.deepEqual(f.storage.reads,[]);assert.deepEqual(f.storage.writes,[]);
 });
 
-test('invalid late query fields cannot spend metadata work before a genuine oversized candidate plan',async t=>{
+test('invalid late query fields cannot spend metadata work even when the editorial literal set is oversized',async t=>{
  t.mock.method(Date,'now',()=>now);
  const entries=Object.fromEntries(Array.from({length:500},(_,i)=>{const id='manual-'+String(i).padStart(4,'0')+'-'.repeat(50);
   return ['ajes-stats-'+id,{market:'japan',sourceId:'ajes_japan_feed',sourceOfferId:id,status:'visible',specifications:{powerHp:150}}];}));
  const oversized={...snapshot,calculationIndex:null,editorial:{revision:'large-valid-ids',entries}};
  const query={table:'stats' as const,powerTo:160,page:1,pageSize:24};
  const power=buildJapanPowerCandidatePlan({powerTo:160,index:null,editorial:oversized.editorial as any});
- const local=resolveJapanLocalSourceSelection({power});assert(local.selection);
- assert.throws(()=>ajesQuery({...query,sourceSelection:local.selection!,sourcePhase:'k'}),JapanSourceSelectionTooLarge);
+ const literal={version:1 as const,power:{to:160,models:[],ownerModels:[],ids:power.ids}};
+ assert.throws(()=>japanLiteralSourceSelectionSql(literal,'k'),JapanSourceSelectionTooLarge);
  for(const patch of [{sort:'INVALID_SORT'},{countIdentity:true},{countIdentity:false},{censusFields:['ID']}])await t.test(JSON.stringify(patch),async()=>{
   const f=await fixture();let failure:unknown;
   try{await f.read({...query,...patch},{powerTo:160,bodyType:'suv'},oversized);}catch(error){failure=error;}

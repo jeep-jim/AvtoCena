@@ -8,5 +8,7 @@ test('only Japan adds an AJ directory to model suggestions',()=>{
  assert.deepEqual(modelDirectoryMarkets('china|korea','Toyota',true),[]);
  for(const market of ['europe','uae','georgia','green'])assert.deepEqual(modelDirectoryMarkets(market,'Toyota'),[]);
  assert.deepEqual(modelDirectoryMarkets('','Hyundai'),['japan']);
- assert.deepEqual(modelDirectoryMarkets('',''),[]);
+ assert.deepEqual(modelDirectoryMarkets('',''),['japan']);
+ assert.deepEqual(modelDirectoryMarkets('','',true),['japan']);
+ for(const market of ['china','korea','europe','uae','georgia','green'])assert.deepEqual(modelDirectoryMarkets(market,''),[]);
 });

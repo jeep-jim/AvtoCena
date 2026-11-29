@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {AjesUnavailable} from './ajes-client';
 import {AjesInputError,AjesCursorRefreshRequired} from './ajes-query';
-import {japanSourceSelectionSql} from './japan-source-selection-sql';
+import {japanSourceSelectionSql,japanLiteralSourceSelectionSql} from './japan-source-selection-sql';
 import type {AjesSourceSelection} from './japan-source-selection';
 
 type SourcePage<T> = {items:T[]; received:number; partial?:boolean; stale?:boolean; observedAt?:string};
@@ -16,11 +16,12 @@ export async function readFilteredAjesPage<T>(options:{
  startedAt?:number; page:number; pageSize:number; after?:unknown; sourceTotal?:number;
  read:(page:number)=>Promise<SourcePage<T>>; now?:()=>number;
  minimumReads?:1|2; cursorKey?:string; itemKey?:(item:T)=>string;fillRequestedPage?:boolean;
- sourceSelection?:AjesSourceSelection;
+ sourceSelection?:AjesSourceSelection;sourceSelectionMode?:'literal';
 }) {
  const {pageSize,read}=options,now=options.now??Date.now,started=options.startedAt??now();
  const sourceScoped=options.sourceSelection!==undefined;
- if(sourceScoped)japanSourceSelectionSql(options.sourceSelection!);
+ if(options.sourceSelectionMode!==undefined&&(!sourceScoped||options.sourceSelectionMode!=='literal'))throw new AjesInputError();
+ if(sourceScoped)(options.sourceSelectionMode==='literal'?japanLiteralSourceSelectionSql:japanSourceSelectionSql)(options.sourceSelection!);
  const bound=options.cursorKey!==undefined&&options.itemKey!==undefined;
  const queryHash=bound?digest([pageSize,options.cursorKey]):undefined;
  let sourcePage=options.page,skip=0,expectedMembership:string|undefined;
@@ -47,9 +48,10 @@ export async function readFilteredAjesPage<T>(options:{
  let membership:string|undefined,observedAt:string|undefined,observedTime=Infinity;
  const minimumReads=options.minimumReads===2?2:1;
  // A separately observed count cannot authorize an unbounded source walk.
- // Validated source predicates may fill a slow requested page, but retain the
- // same eight-read ceiling. A legacy fill boolean cannot extend either bound.
- while(reads<8&&(sourceScoped||reads<minimumReads||now()-started<8000)){
+ // Fill the page the visitor requested even when individual reads are slow.
+ // The existing eight-read ceiling and all source refusal/stale stops remain;
+ // elapsed time alone must not turn available cars into blank tile positions.
+ while(reads<8&&(options.fillRequestedPage===true||sourceScoped||reads<minimumReads||now()-started<8000)){
   let result:SourcePage<T>;
   try{result=await read(sourcePage);}catch(error){
    const recoverable=error instanceof AjesUnavailable&&(/^(?:http_(?:429|5\d\d)|visitor_restricted|quota_exhausted|quota_busy|local_busy|request_failed|request_timeout|connect_timeout|invalid_response|empty_response)$/.test(error.reason));
@@ -120,12 +122,13 @@ export async function readPowerOrderedAjesPage<T>(options:{
  read:(page:number,phase:PowerPhase)=>Promise<SourcePage<T>>;known:(item:T)=>boolean;itemKey:(item:T)=>string;
  // Legacy count hints cannot skip a phase or extend the shared read budget.
  now?:()=>number;minimumReads?:1|2;fillRequestedPage?:boolean;knownTotal?:number;
- sourceSelection?:AjesSourceSelection;
+ sourceSelection?:AjesSourceSelection;sourceSelectionMode?:'literal';
 }) {
  assertAjesPowerCursorEpoch(options);
  const {pageSize,read}=options,now=options.now??Date.now,started=options.startedAt??now();
  const sourceScoped=options.sourceSelection!==undefined;
- if(sourceScoped)japanSourceSelectionSql(options.sourceSelection!,'k');
+ if(options.sourceSelectionMode!==undefined&&(!sourceScoped||options.sourceSelectionMode!=='literal'))throw new AjesInputError();
+ if(sourceScoped)(options.sourceSelectionMode==='literal'?japanLiteralSourceSelectionSql:japanSourceSelectionSql)(options.sourceSelection!,'k');
  const queryHash=digest([pageSize,options.cursorKey,'japan-known-before-unknown-v1']);
  let phase:PowerPhase='k',sourcePage=1,skip=0,expectedMembership:string|undefined;
  if(options.after){
@@ -138,10 +141,10 @@ export async function readPowerOrderedAjesPage<T>(options:{
  let exhausted=false,partial=false,stale=false,interrupted=false,reads=0;
  let membership:string|undefined,observedAt:string|undefined,observedTime=Infinity;
  const minimumReads=options.minimumReads===2?2:1;
- // Both phases share the same eight-read limit, regardless of a count. Only a
- // validated candidate scope can fill despite slow reads; no broad scan gains
- // extra time merely because its caller passes an old fill/count hint.
- while(reads<8&&(sourceScoped||reads<minimumReads||now()-started<8000)){
+ // Both phases share the same eight-read limit, regardless of a count. A
+ // requested page may finish after a slow read; its real source ending, local
+ // membership and cursor still decide whether any continuation is possible.
+ while(reads<8&&(options.fillRequestedPage===true||sourceScoped||reads<minimumReads||now()-started<8000)){
   let result:SourcePage<T>;
   try{result=await read(sourcePage,phase);}catch(error){
    const recoverable=error instanceof AjesUnavailable&&(/^(?:http_(?:429|5\d\d)|visitor_restricted|quota_exhausted|quota_busy|local_busy|request_failed|request_timeout|connect_timeout|invalid_response|empty_response)$/.test(error.reason));

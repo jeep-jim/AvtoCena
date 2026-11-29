@@ -1,6 +1,6 @@
 import type {CalculationIndex} from '../encyclopedia/calculation-index';
 import {pickupSourceCandidateSql} from './pickup-body';
-import {japanSourceHeavyCandidateSql,japanSourceSelectionSql,JapanSourceSelectionTooLarge} from './japan-source-selection-sql';
+import {japanSourceHeavyCandidateSql,japanSourceSelectionSql,japanLiteralSourceSelectionSql,JapanSourceSelectionTooLarge} from './japan-source-selection-sql';
 import type {AjesSourceSelection} from './japan-source-selection';
 import {japanDriveSql} from './japan-drive';
 import {auctionSaleRange} from "./auction-sale-period";
@@ -31,8 +31,8 @@ export type AjesResolvedMakes = {exact:string[]};
 export const AJES_CENSUS_FIELDS = ['MARKA_NAME','MODEL_NAME','YEAR','GRADE','KUZOV','ENG_V','PRIV','KPP','TIME','PW','STATUS','COLOR','BODY_TYPE','VEHICLE_CATEGORY','FUEL'] as const;
 export type AjesCensusField = typeof AJES_CENSUS_FIELDS[number];
 export const AJES_CENSUS_REQUIRED_FIELDS = AJES_CENSUS_FIELDS.slice(0,12);
-export type AjesQuery = {sourceModelCandidates?:true;sourceSelection?:AjesSourceSelection;sourcePhase?:'k'|'u';pickup?:boolean;salePeriod?:string; table?: AjesTable; aggregate?: 'count'|'models'|'makes'|'colors'|'census'; countIdentity?:boolean; censusFields?:AjesCensusField[]; correctionId?:string; sort?: string; color?:string; fuel?:string; transmission?:string; drive?:string; auctionGrade?:string; id?: string; make?: string; resolvedMakes?:AjesResolvedMakes; model?: string; modelFamilies?:string; resolvedModels?:AjesResolvedModels; chassis?:string; frameNumber?:string; lotNumber?:string; sourcePriceTo?:number; powerFrom?:number; powerTo?:number; yearFrom?: number; yearTo?: number; mileageFrom?:number; mileageTo?: number; engineFrom?:number; engineTo?:number; page?: number; pageSize?: number};
-const keys = new Set(['sourceModelCandidates','sourceSelection','sourcePhase','pickup','salePeriod','aggregate','countIdentity','censusFields','correctionId','sort','color','fuel','transmission','drive','auctionGrade','table','id','make','resolvedMakes','model','modelFamilies','resolvedModels','chassis','frameNumber','lotNumber','sourcePriceTo','powerFrom','powerTo','yearFrom','yearTo','mileageFrom','mileageTo','engineFrom','engineTo','page','pageSize']);
+export type AjesQuery = {sourceModelCandidates?:true;sourceSelection?:AjesSourceSelection;sourceSelectionMode?:'literal';sourcePhase?:'k'|'u';pickup?:boolean;salePeriod?:string; table?: AjesTable; aggregate?: 'count'|'models'|'makes'|'colors'|'census'; countIdentity?:boolean; censusFields?:AjesCensusField[]; correctionId?:string; sort?: string; color?:string; fuel?:string; transmission?:string; drive?:string; auctionGrade?:string; id?: string; make?: string; resolvedMakes?:AjesResolvedMakes; model?: string; modelFamilies?:string; resolvedModels?:AjesResolvedModels; chassis?:string; frameNumber?:string; lotNumber?:string; sourcePriceTo?:number; powerFrom?:number; powerTo?:number; yearFrom?: number; yearTo?: number; mileageFrom?:number; mileageTo?: number; engineFrom?:number; engineTo?:number; page?: number; pageSize?: number};
+const keys = new Set(['sourceModelCandidates','sourceSelection','sourceSelectionMode','sourcePhase','pickup','salePeriod','aggregate','countIdentity','censusFields','correctionId','sort','color','fuel','transmission','drive','auctionGrade','table','id','make','resolvedMakes','model','modelFamilies','resolvedModels','chassis','frameNumber','lotNumber','sourcePriceTo','powerFrom','powerTo','yearFrom','yearTo','mileageFrom','mileageTo','engineFrom','engineTo','page','pageSize']);
 /** These fixed predicates select the same raw rows. Sharing their cache identity
  * lets local power changes reuse an already requested page without another AJ read.
  * Keep the actual compact SQL on the wire for the existing URI-size boundary.
@@ -59,6 +59,9 @@ export function ajesQuery(input: unknown,driveIndex:CalculationIndex|null=null) 
   const q = input as AjesQuery;
   const table = q.table ?? 'stats';
   if (!['stats','main'].includes(table)) throw new AjesInputError();
+  // The active Japan reader resolves literal names from the complete source
+  // directory. This descriptor and its mode are never parsed from public URLs.
+  if(q.sourceSelectionMode!==undefined&&(q.sourceSelectionMode!=='literal'||q.sourceSelection===undefined))throw new AjesInputError();
   // Internal planning metadata may contain extra heavy-family names. It must
   // cover every ordinary source name, but is never a public model/count scope
   // or a vehicle LIST. Its internal empty-page COUNT confirmation must use
@@ -66,7 +69,7 @@ export function ajesQuery(input: unknown,driveIndex:CalculationIndex|null=null) 
   // retain their existing full policies and separate SQL cache identity.
   if(q.sourceModelCandidates!==undefined&&(q.sourceModelCandidates!==true||table!=='stats'
     ||!['models','count'].includes(String(q.aggregate))||q.countIdentity!==undefined
-    ||q.sourceSelection!==undefined||q.sourcePhase!==undefined))throw new AjesInputError();
+    ||q.sourceSelection!==undefined||q.sourceSelectionMode!==undefined||q.sourcePhase!==undefined))throw new AjesInputError();
   if (q.id !== undefined) {
     if (typeof q.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(q.id) || Object.keys(q).some(k=>!['table','id'].includes(k))) throw new AjesInputError();
     return {table, kind:'detail' as const, sql:`select * from ${table} where id='${q.id}'`, id:q.id, page:1, pageSize:1};
@@ -161,7 +164,8 @@ export function ajesQuery(input: unknown,driveIndex:CalculationIndex|null=null) 
     const reserve=`select count(*) as total, count(distinct binary id) as census_distinct_ids from ${table} where ${where.join(' and ')} and `
       +' order by auction_date desc, mileage desc, finish desc, year desc, id asc limit 47999952,48';
     const budget=Math.max(0,6000-new URLSearchParams({sql:reserve}).toString().length);
-    try{where.push(japanSourceSelectionSql(q.sourceSelection,q.sourcePhase,budget));}
+    const compile=q.sourceSelectionMode==='literal'?japanLiteralSourceSelectionSql:japanSourceSelectionSql;
+    try{where.push(compile(q.sourceSelection,q.sourcePhase,budget));}
     catch(error){if(error instanceof JapanSourceSelectionTooLarge)throw error;throw new AjesInputError();}
   }else if(q.sourcePhase!==undefined)throw new AjesInputError();
   if(q.aggregate!==undefined&&!['count','models','makes','colors','census'].includes(q.aggregate))throw new AjesInputError();

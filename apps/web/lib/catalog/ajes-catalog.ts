@@ -236,9 +236,9 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  pipelineStage='projection';
  const page=powerOrdered?await readPowerOrderedAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({
   startedAt,page:query.page||1,pageSize:query.pageSize||24,after:params.after,evidenceEpoch,
-  minimumReads:2,sourceSelection:query.sourceSelection,cursorKey:cursorQuery,itemKey:offer=>offer.id,known:offer=>!japanUnknownPower(offer),read:readPage,
+  minimumReads:2,fillRequestedPage:true,sourceSelection:query.sourceSelection,sourceSelectionMode:query.sourceSelectionMode,cursorKey:cursorQuery,itemKey:offer=>offer.id,known:offer=>!japanUnknownPower(offer),read:readPage,
  }):await readFilteredAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({startedAt,page:query.page||1,pageSize:query.pageSize||24,after:params.after,
-  minimumReads:2,sourceSelection:query.sourceSelection,cursorKey:cursorQuery,itemKey:offer=>offer.id,
+  minimumReads:2,fillRequestedPage:true,sourceSelection:query.sourceSelection,sourceSelectionMode:query.sourceSelectionMode,cursorKey:cursorQuery,itemKey:offer=>offer.id,
   read:readPage});
  pipelineStage='projection';
  const observedAt=page.observedAt??first!.observedAt;
