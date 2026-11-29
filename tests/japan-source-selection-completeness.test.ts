@@ -11,6 +11,7 @@ import {buildJapanPowerCandidatePlan,resolveJapanSourceSelection,resolveJapanLoc
 import {buildJapanBodyCandidatePlan} from '../apps/web/lib/catalog/japan-body-selection';
 import {checksum,modelKey,type CalculationFact,type CalculationIndex} from '../apps/web/lib/encyclopedia/calculation-index';
 import type {CatalogEditorialIndex} from '../apps/web/lib/catalog/editorial';
+import type {JapanBodyReferenceRegistry} from '../apps/web/lib/catalog/japan-body-evidence';
 
 const observedAt='2026-11-28T17:00:00.000Z';
 const emptyEditorial:CatalogEditorialIndex={revision:'completeness-empty',entries:{}};
@@ -39,7 +40,7 @@ function editorialFor(id:string,specifications:Record<string,unknown>,entryId='a
  * filtering. Adapt only numeric affinity, fixed text/byte literals and scalar
  * byte/codepoint length plus case-sensitive REPLACE (including NUL). SQL
  * predicates are not replaced by regex; this does not prove AJ compatibility. */
-function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyEditorial,likeFlags:''|'i'|'iu'='i'){
+function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyEditorial,likeFlags:''|'i'|'iu'='i',bodyReferences?:JapanBodyReferenceRegistry){
  const db=new DatabaseSync(':memory:');
  db.exec('pragma case_sensitive_like = '+(likeFlags===''?'ON':'OFF'));
  db.function('length',(value:any)=>value===null?null:Buffer.byteLength(String(value),'utf8'));
@@ -85,7 +86,7 @@ function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyE
   },
   localQuery(bounds:Bounds,bodyType?:string){
    const power=buildJapanPowerCandidatePlan({...bounds,index,editorial});
-   const body=bodyType?buildJapanBodyCandidatePlan({selection:bodyType,index,editorial,observedSourceFields:['BODY_TYPE']}):undefined;
+   const body=bodyType?buildJapanBodyCandidatePlan({selection:bodyType,index,editorial,observedSourceFields:['BODY_TYPE'],bodyReferences}):undefined;
    const resolved=resolveJapanLocalSourceSelection({power,body});
    assert.equal(resolved.complete,!body||Boolean(index),JSON.stringify(resolved.unresolved));assert(resolved.selection);
    return {table:'stats',...bounds,sourceSelection:resolved.selection,sourcePhase:'k'} as AjesQuery;
@@ -227,7 +228,9 @@ test('local cohort factoring preserves annual years and tries exact separators b
  index.models={...index.models,'toyota:cr':[{...base,make:'Toyota',model:'CR',year:2021}]};index.digest=checksum(index.models);
  const rows=[raw('a4-right',{MARKA_NAME:'AUDI',MODEL_NAME:'A 4'}),raw('a4-wrong-year',{MARKA_NAME:'AUDI',MODEL_NAME:'A4',YEAR:2021}),
   raw('cr-right',{MODEL_NAME:'C-R',YEAR:2021}),raw('cr-wrong-year',{MODEL_NAME:'CR'}),raw('not-cr',{MODEL_NAME:'CROWN',YEAR:2021})];
- const source=oracle(rows,index);t.after(source.close);
+ // Hold the two-cohort budget fixture fixed as reviewed production type/body
+ // references grow; broader complete sets may legitimately use a superset.
+ const source=oracle(rows,index,emptyEditorial,'i',{version:1,revision:'offline-two-cohort-fixture',references:[]});t.after(source.close);
  const query=source.localQuery({powerTo:160},'suv');
  assert.deepEqual(source.select(query).map(row=>row.ID).sort(),['a4-right','cr-right']);
  assert.doesNotMatch(ajesQuery(query).sql,/\.\*/,'small sets use exact separators, so CR does not select CROWN');

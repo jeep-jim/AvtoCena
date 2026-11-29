@@ -1,3 +1,4 @@
+import {japanBodyEvidence} from './japan-body-evidence';
 /** Shared body classification for compact search rows and full offer cards.
  * Body shape never certifies M1/N1, gross weight or customs eligibility. */
 type Carrier = {make?:unknown;year?:unknown;model?:unknown;trim?:unknown;sourceTitle?:unknown;bodyType?:unknown;editorialSpecifications?:{bodyType?:unknown}};
@@ -36,7 +37,7 @@ export function catalogPickupBody(offer:Carrier):boolean {
  return /\b(?:pick[ -]?up|double cab|single cab|crew cab)\b|пикап|皮卡|픽업/.test(identity);
 }
 export function catalogBodyType(offer:Carrier):string {
- return catalogPickupBody(offer)?'pickup':String(offer.editorialSpecifications?.bodyType||offer.bodyType||'');
+ return catalogPickupBody(offer)?'pickup':String(offer.editorialSpecifications?.bodyType||offer.bodyType||japanBodyEvidence(offer)||'');
 }
 
 /** Broad source candidates, then catalogBodyType performs the precise check.

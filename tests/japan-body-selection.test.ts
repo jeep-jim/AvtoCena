@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {checksum,modelKey,compileModelFacts,type CalculationFact,type CalculationIndex} from '../apps/web/lib/encyclopedia/calculation-index';
-import {buildJapanBodyCandidatePlan} from '../apps/web/lib/catalog/japan-body-selection';
+import {buildJapanBodyCandidatePlan as bodyCandidatePlan,type JapanBodyCandidateOptions} from '../apps/web/lib/catalog/japan-body-selection';
 import {buildJapanPowerCandidatePlan,resolveJapanSourceSelection,japanSourceSelectionSql} from '../apps/web/lib/catalog/japan-source-selection';
 import {japanSourceBody,japanSourceBodyLabels} from '../apps/web/lib/catalog/japan-source-body';
+import {applyJapanBodyEvidence,japanBodyEvidence,type JapanBodyReferenceRegistry} from '../apps/web/lib/catalog/japan-body-evidence';
 
 const empty={revision:'0',entries:{}};
+const noBodyReferences:JapanBodyReferenceRegistry={version:1,revision:'offline-empty-fixture',references:[]};
+const buildJapanBodyCandidatePlan=(options:JapanBodyCandidateOptions)=>bodyCandidatePlan({bodyReferences:noBodyReferences,...options});
 function fact(make:string,model:string,year:number,bodyType?:string):CalculationFact {
  return {make,model,modelId:make+'/'+model,variantId:model+'-'+year,revision:'r',year,trims:['specific-trim'],constraints:{bodyType},
   values:{bodyType},sources:bodyType?{bodyType:{kind:'manufacturer',url:'https://example.com/fixture-only'}}:{}};
@@ -109,4 +112,37 @@ test('all parser labels are returned for a multiselect and pickup inference rema
  assert.deepEqual(plan.bodyTypes,['pickup','suv']);assert.equal(plan.pickupCandidates,true);
  assert.deepEqual(plan.sourceBody?.labels,japanSourceBodyLabels(['pickup','suv']));
  for(const selection of ['',"suv' OR 1=1",'bus','unknown'])assert.throws(()=>buildJapanBodyCandidatePlan({selection,index:index([]),editorial:empty}),/ajes_invalid_query/);
+});
+
+test('the complete checked type/body branch is a source candidate even with an empty source body and no annual facts',()=>{
+ const registry:JapanBodyReferenceRegistry={version:1,revision:'offline-body-candidates',references:[{
+  id:'offline-type-body',make:'Toyota',models:['BODY FIXTURE','BODY ALIAS'],chassisCodes:['TEST1'],yearScope:'type',bodyType:'suv',
+  identitySource:{kind:'manufacturer',url:'https://manufacturer.example/type-fixture',locator:'Synthetic exact type/model statement'},
+  bodySource:{kind:'manufacturer',url:'https://manufacturer.example/body-fixture',locator:'Synthetic exact body statement'},
+ }]};
+ const knowledge=index([]),queryRange={yearFrom:2021,yearTo:2023};
+ for(const observedSourceFields of [undefined,['BODY_TYPE']]){
+  const plan=buildJapanBodyCandidatePlan({selection:'suv',index:knowledge,editorial:empty,bodyReferences:registry,...queryRange,observedSourceFields});
+  assert.equal(plan.models.length,6);assert.deepEqual([...new Set(plan.models.map(value=>value.year))],[2021,2022,2023]);
+  assert.equal(plan.complete,Boolean(observedSourceFields));
+  const resolved=resolveJapanSourceSelection({body:plan,sourceModels:[{make:'TOYOTA',model:'B O D Y FIXTURE'},{make:'TOYOTA',model:'BODY ALIAS'}],directoryComplete:true});
+  assert(resolved.selection?.body);assert.deepEqual(resolved.selection.body.models.map(value=>value.years),[[2021,2022,2023],[2021,2022,2023]]);
+  for(const model of ['BODY FIXTURE','BODY ALIAS'])for(const year of [2021,2022,2023]){
+   const offer={id:'ajes-stats-body-candidate',sourceId:'ajes_japan_feed',sourceOfferId:'body-candidate',market:'japan',make:'Toyota',model,year,
+    operational:{chassisCode:'TEST1',raw:{sourceBody:''}}};
+   assert.equal(japanBodyEvidence(applyJapanBodyEvidence(offer,registry),registry),'suv');
+   assert(plan.models.some(value=>value.modelKey===modelKey(offer.make,offer.model)&&value.year===year));
+  }
+ }
+ const complete=buildJapanBodyCandidatePlan({selection:'suv',index:knowledge,editorial:empty,bodyReferences:registry,observedSourceFields:['BODY_TYPE']});
+ const years=[...new Set(complete.models.map(value=>value.year))];
+ assert.deepEqual(years,Array.from({length:new Date().getUTCFullYear()+2-2008},(_,i)=>2008+i),'default covers every current AJ source year, not a sampled set');
+ const bounded=buildJapanBodyCandidatePlan({selection:'suv',index:knowledge,editorial:empty,bodyReferences:{...registry,references:[{
+  ...registry.references[0],yearScope:'years',yearFrom:2022,yearTo:2022,
+ }]},...queryRange,observedSourceFields:['BODY_TYPE']});
+ assert.deepEqual([...new Set(bounded.models.map(value=>value.year))],[2022]);
+ const invalid=buildJapanBodyCandidatePlan({selection:'suv',index:knowledge,editorial:empty,bodyReferences:{...registry,references:[{
+  ...registry.references[0],bodySource:{kind:'owner_reference'} as any,
+ }]},observedSourceFields:['BODY_TYPE']});
+ assert.equal(invalid.complete,false);assert.deepEqual(invalid.unresolved,['body_reference_registry_invalid']);
 });

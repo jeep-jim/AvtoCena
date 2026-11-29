@@ -15,6 +15,7 @@ import {japanUnknownPower,japanLocalPowerHp,japanSupplierPower} from '../apps/we
 import {safePublicPricing} from '../apps/web/lib/catalog/safe-public-pricing';
 import {checksum,modelKey,type CalculationIndex,type CalculationFact} from '../apps/web/lib/encyclopedia/calculation-index';
 import type {CatalogEditorialIndex} from '../apps/web/lib/catalog/editorial';
+import {catalogBodyType} from '../apps/web/lib/catalog/pickup-body';
 
 const observedAt='2026-11-28T17:00:00.000Z';
 const raw=(id:string,patch:Record<string,unknown>={})=>({ID:id,YEAR:2023,AUCTION_TYPE:2,STATUS:'Sold',FINISH:950000,
@@ -150,6 +151,34 @@ for(const body of [false,true])test(`cold ${body?'SUV + ':''}power selection res
 });
 const price=(offer:any)=>Number(offer.operational.raw.finalPriceJpy);
 const order=(sort:'totalRub'|'totalRubDesc')=>(a:any,b:any)=>(sort==='totalRub'?price(a)-price(b):price(b)-price(a))||a.id.localeCompare(b.id);
+
+test('checked private chassis/body evidence fills 24→48 with source-only SUVs retained and unknown power after known',async t=>{
+ const index=knowledge([]);
+ const rows=[
+  ...Array.from({length:48},(_,i)=>raw('reference-'+i,{MARKA_NAME:'AUDI',MODEL_NAME:'Q2',KUZOV:'GACHZ',ENG_V:1500,FINISH:1000000-i})),
+  raw('source-body',{MODEL_NAME:'SOURCE ONLY',BODY_TYPE:'SUV',FINISH:900000}),
+  raw('wrong-type',{MARKA_NAME:'AUDI',MODEL_NAME:'Q2',KUZOV:'UNREVIEWED',FINISH:2000000}),
+  raw('source-conflict',{MARKA_NAME:'AUDI',MODEL_NAME:'Q2',KUZOV:'GACHZ',BODY_TYPE:'sedan',FINISH:2100000}),
+  ...Array.from({length:2},(_,i)=>raw('unknown-reference-'+i,{MARKA_NAME:'AUDI',MODEL_NAME:'Q2',KUZOV:'GACHZ',PW:'',FINISH:800000-i})),
+ ];
+ const source=oracle(rows,index,emptyEditorial);t.after(source.close);
+ const query:AjesQuery={table:'stats',sort:'totalRubDesc',powerTo:160,pageSize:24};
+ const countSql=ajesQuery({...query,aggregate:'count'},index).sql;
+ const plan=buildJapanPowerCandidatePlan({powerTo:160,index,editorial:emptyEditorial});
+ const resolved=resolveJapanSourceSelection({power:plan,sourceModels:source.sourceModels,directoryComplete:true});
+ assert(resolved.selection);
+ const filter=ajesResultFilter({market:'japan',powerTo:160,bodyType:'suv'});
+ const result=await drainPowerPages(source,rows,query,resolved.selection,filter,index);
+ assert.deepEqual(result.pages.slice(0,2).map(page=>page.items.length),[24,24]);
+ assert.equal(result.actual.length,51);assert.equal(new Set(result.actual.map(offer=>offer.id)).size,51);
+ assert.equal(result.actual.findIndex(japanUnknownPower),49);
+ assert(result.actual.some(offer=>offer.id==='ajes-stats-source-body'));
+ for(const offer of result.actual){
+  assert.equal(catalogBodyType(offer),'suv');assert.equal(offer.powerHp,undefined);
+  if(offer.id!=='ajes-stats-source-body')assert.equal(offer.bodyType,undefined,'private classification is not a mechanical body input');
+ }
+ assert.equal(ajesQuery({...query,aggregate:'count'},index).sql,countSql,'independent source count scope remains unchanged');
+});
 
 async function drainPowerPages(source:ReturnType<typeof oracle>,rows:WireRow[],query:AjesQuery,selection:AjesSourceSelection|undefined,
  filter:ReturnType<typeof ajesResultFilter>,index:CalculationIndex){
@@ -495,7 +524,7 @@ test('a manual body ID retains a local horsepower override outside every body do
  const rows=[raw('body-edited',{MODEL_NAME:'POWER ONLY',PW:'400'}),raw('unedited-same-model',{MODEL_NAME:'POWER ONLY',PW:'400'}),raw('supplier-only')];
  const source=oracle(rows,index,editorial);t.after(source.close);
  const power=buildJapanPowerCandidatePlan({powerTo:160,index,editorial}),body=buildJapanBodyCandidatePlan({selection:'suv',index,editorial,observedSourceFields:[]});
- assert.equal(body.models.length,0);assert.deepEqual(body.ids,['body-edited']);
+ assert(!body.models.some(cohort=>cohort.modelKey===modelKey('Toyota','POWER ONLY')));assert.deepEqual(body.ids,['body-edited']);
  const resolved=resolveJapanSourceSelection({power,body,sourceModels:source.sourceModels,directoryComplete:true});assert(resolved.selection);
  const filter=ajesResultFilter({market:'japan',bodyType:'suv',powerTo:160});
  const result=source.read({table:'stats',powerTo:160,sourceSelection:resolved.selection!,sourceSelectionMode:'literal',sourcePhase:'k'});

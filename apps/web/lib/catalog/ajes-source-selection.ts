@@ -127,7 +127,7 @@ export async function readAjesDirectorySourceSelection(query:AjesQuery,params:Re
  const powerPlan=power?buildJapanPowerCandidatePlan({powerFrom:query.powerFrom,powerTo:query.powerTo,
   index:snapshot.calculationIndex,editorial:snapshot.editorial}):undefined;
  const bodyPreflight=body?buildJapanBodyCandidatePlan({selection:body,index:snapshot.calculationIndex,
-  editorial:snapshot.editorial}):undefined;
+  editorial:snapshot.editorial,yearFrom:query.yearFrom,yearTo:query.yearTo}):undefined;
  // Validate local evidence before any metadata read. Canonical lookup keys
  // still need validation even though SQL no longer normalizes supplier names.
  if(!resolveJapanLocalSourceSelection({power:powerPlan,body:bodyPreflight}).selection)
@@ -209,7 +209,7 @@ export async function readAjesDirectorySourceSelection(query:AjesQuery,params:Re
  }
  const observedSourceFields=body?await ajesClient.readSavedSourceFields(query):undefined;
  const bodyPlan=body?buildJapanBodyCandidatePlan({selection:body,index:snapshot.calculationIndex,
-  editorial:snapshot.editorial,observedSourceFields}):undefined;
+  editorial:snapshot.editorial,observedSourceFields,yearFrom:query.yearFrom,yearTo:query.yearTo}):undefined;
  const plan=resolveJapanSourceSelection({power:powerPlan,body:bodyPlan,sourceModels:directory.models,directoryComplete:true});
  if(!plan.selection)return finish({query,selectionIncomplete:true,sourceScopeComplete:false,
   diagnostic:{...diagnostic,reason:'plan_unresolved' as const}});

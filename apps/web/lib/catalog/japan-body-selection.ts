@@ -1,8 +1,9 @@
-import type {CalculationIndex} from '../encyclopedia/calculation-index';
+import {modelKey,type CalculationIndex} from '../encyclopedia/calculation-index';
 import type {CatalogEditorialIndex} from './editorial';
 import {filterSelections} from './filter-selections';
 import {japanSourceBody,japanSourceBodyLabels} from './japan-source-body';
 import {JAPAN_MIN_MODEL_YEAR} from './japan-year-policy';
+import {japanBodyReferences,type JapanBodyReferenceRegistry} from './japan-body-evidence';
 
 export type JapanBodyModelCandidate={modelKey:string;make:string;model:string;year:number};
 export type JapanBodyCandidatePlan={
@@ -24,6 +25,9 @@ export type JapanBodyCandidateOptions={
  editorial:CatalogEditorialIndex;
  /** Observed fields from the same permitted AJ reader; never guessed schema. */
  observedSourceFields?:readonly string[];
+ /** Optional request range; absent means the complete current AJ year domain. */
+ yearFrom?:number;yearTo?:number;
+ bodyReferences?:JapanBodyReferenceRegistry;
 };
 
 const bodyTypes=new Set(['suv','offroad','sedan','hatchback','wagon','minivan','coupe','convertible','pickup','van']);
@@ -43,6 +47,22 @@ export function buildJapanBodyCandidatePlan(options:JapanBodyCandidateOptions):J
  if(!selected.length||selected.some(value=>!bodyTypes.has(value)))throw Error('ajes_invalid_query');
  const unresolved=new Set<string>();
  const models=new Map<string,JapanBodyModelCandidate>();
+ const requestedFrom=options.yearFrom??JAPAN_MIN_MODEL_YEAR,requestedTo=options.yearTo??2100;
+ if(!Number.isInteger(requestedFrom)||!Number.isInteger(requestedTo)||requestedFrom<1900||requestedTo>2100||requestedFrom>requestedTo)throw Error('ajes_invalid_query');
+ const firstYear=Math.max(JAPAN_MIN_MODEL_YEAR,requestedFrom),lastYear=Math.min(requestedTo,new Date().getUTCFullYear()+1);
+ const references=japanBodyReferences(options.bodyReferences);
+ if(!references)unresolved.add('body_reference_registry_invalid');
+ else for(const reference of references){
+  if(!selected.includes(reference.bodyType))continue;
+  // A type/body proof makes every source row of that type a candidate. These
+  // years cover the query domain; they are not asserted production years.
+  const first=reference.yearScope==='type'?firstYear:Math.max(firstYear,reference.yearFrom!);
+  const last=reference.yearScope==='type'?lastYear:Math.min(lastYear,reference.yearTo!);
+  for(const model of reference.models)for(let year=first;year<=last;year++){
+   const key=modelKey(reference.make,model);
+   models.set(JSON.stringify([key,year]),{modelKey:key,make:reference.make,model,year});
+  }
+ }
  if(!options.index)unresolved.add('body_encyclopedia_unavailable');
  for(const [key,facts] of Object.entries(options.index?.models||{}))for(const fact of facts){
   const body=japanSourceBody(fact.values.bodyType);

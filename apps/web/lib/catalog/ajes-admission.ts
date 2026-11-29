@@ -4,6 +4,7 @@ import {applyJapanFactoryFuel} from '../encyclopedia/japan-fuel-reference';
 import {applyEncyclopediaCalculation,type CalculationIndex} from '../encyclopedia/calculation-index';
 import {applyCatalogEditorial,editorialHidden,type CatalogEditorialIndex} from './editorial';
 import {applyJapanOwnerSpecifications} from './japan-owner-specifications';
+import {applyJapanBodyEvidence} from './japan-body-evidence';
 import {catalogInventoryAgeDecision,catalogVehicleExcluded} from './inventory-admission';
 import type {CurrencyRateSnapshot} from './rates';
 import type {ajesLot} from './ajes-query';
@@ -16,5 +17,6 @@ export function applyAjesLotAdmission(lot:NonNullable<ReturnType<typeof ajesLot>
  offer=applyJapanFactoryFuel(applyEncyclopediaCalculation(enrichJapanDrive(offer,snapshot.calculationIndex),snapshot.calculationIndex));
  if(editorial&&editorialHidden(offer,snapshot.editorial))return null;
  offer=applyJapanOwnerSpecifications(editorial?applyCatalogEditorial(offer,snapshot.editorial):offer);
+ offer=applyJapanBodyEvidence(offer);
  return catalogInventoryAgeDecision(offer).eligible&&!catalogVehicleExcluded(offer)?offer:null;
 }
