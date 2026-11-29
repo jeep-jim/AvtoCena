@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "userTimeZone": "Asia/Krasnoyarsk",
+  "incident": {
+    "run": "https://github.com/jeep-jim/AvtoCena/actions/runs/46238032535",
+    "job": "https://github.com/jeep-jim/AvtoCena/actions/runs/46238032535/job/141268307555",
+    "githubConclusion": "cancelled",
+    "applicationResult": {
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "acceptedGenerationId": "gen_china_46238032535_1",
+      "sourceObservedAt": "2026-11-29T08:36:05.310Z",
+      "leaseReleased": true
+    },
+    "retentionResult": {
+      "completed": false,
+      "status": "deadline",
+      "errorCode": "china_gc_queue_deadline",
+      "witnessRemembered": true,
+      "deletedObjects": 398,
+      "pending": 1,
+      "cleanupDeadlineAt": "2026-11-29T13:26:53.000Z"
+    },
+    "evidence": "The job printed an accepted publication report at 13:27:00.530Z and was cancelled at 13:27:00.578Z. The timeout occurred during post-acceptance retired-object cleanup, not source preparation or publication. No exact acceptedAt timestamp is asserted."
+  },
+  "fix": {
+    "commit": "d62c3f13520e7fd83fca066af36a218db1a48c3e",
+    "files": [
+      "scripts/catalog-next/daily-entry.mjs",
+      "tests/catalog-next-daily-entry.test.mjs"
+    ],
+    "afterAcceptance": "Persist the exact retirement witness using enqueue-only and finish publication without draining old objects.",
+    "catchUp": "Existing not_due source-window checks drain the durable queue within 28 minutes of the authenticated job start, retaining two minutes of finalization reserve in that cleanup window.",
+    "collectionPolicy": "reg-retention-bounded-v1",
+    "policyScope": "Only drain; enqueue-only has no deletion policy, deletion deadline or host retirement callback.",
+    "safety": "Existing lease/CAS, current and rollback generation protection, exact immutable object identities, ACL/ETag checks, retirement witness and outcome reconciliation are preserved.",
+    "unchanged": ["runtime", "pricing formulas", "market data", "workflow schedule", "source limits"]
+  },
+  "validation": {
+    "controllerSuiteBeforeBatchPolicyConnection": {"pass": 2141, "fail": 0, "skipped": 0},
+    "finalEntryQueueAndBoundedGcSuites": {"pass": 66, "fail": 0, "skipped": 0},
+    "diffCheck": "passed",
+    "independentReview": "approved",
+    "remoteCiRun": "https://github.com/jeep-jim/AvtoCena/actions/runs/46270143824",
+    "remoteCiConclusion": "success"
+  },
+  "observedLimits": {
+    "remainingCleanupCompleted": false,
+    "note": "The correction is committed to main. Actual completion of the remaining cleanup must be observed in a subsequent eligible run; a full China refresh was not relaunched for this already accepted generation."
+  }
+}
