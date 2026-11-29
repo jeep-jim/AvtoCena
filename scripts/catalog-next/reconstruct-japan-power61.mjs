@@ -10,14 +10,14 @@ import {gunzipSync} from 'node:zlib';
 import {build} from 'esbuild';
 
 export const PROFILE = Object.freeze({
-  runtimeSha: 'e4a435f81adbc80c685850be587fd684e1082372',
-  runtimeTree: '785121def629bbde740971e047afd83495f1340e',
+  runtimeSha: 'a1f502f4194bb1595dfb340cc1034694f0de44fd',
+  runtimeTree: '8e3bcf65128e1255ee802ab8b8d61f75c5199bd2',
   bindingReleaseSha: '83ff17075e9188dcf227c8752dc064248d5f42e0',
   indexDigest: 'bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b',
   directorySqlSha256: 'b8ca04002358cc6bc7b5b07e9c660bbefc8b5cf93354f386b5c281ae0c8ec174',
   directoryCacheHash: '3ca7d59547abc601810781b28d23f2e8cd205aeafdae5890737e6c8b19440bcd',
-  failedRunId: '46274052648',
-  failedRuntimeSha: '3a43d3dae144c51f9dd14c0ec31f0e9be7222dd0',
+  failedRunId: '46284942532',
+  failedRuntimeSha: 'e4a435f81adbc80c685850be587fd684e1082372',
 });
 export const LIMIT = Object.freeze({objects: 4, totalMs: 120_000, requestMs: 30_000,
   bindingBytes: 256 * 1024, indexBytes: 256 * 1024 * 1024, editorialBytes: 8 * 1024 * 1024,
@@ -52,11 +52,68 @@ import {createHash} from 'node:crypto';
 import {modelKey} from './apps/web/lib/encyclopedia/calculation-index.ts';
 import {ajesText,ajesCatalogQuery,ajesQuery,AjesInputError} from './apps/web/lib/catalog/ajes-query.ts';
 import {buildJapanPowerCandidatePlan,resolveJapanLocalSourceSelection,resolveJapanSourceSelection} from './apps/web/lib/catalog/japan-source-selection.ts';
-import {japanLiteralSourceSelectionSql,JapanSourceSelectionTooLarge} from './apps/web/lib/catalog/japan-source-selection-sql.ts';
+import {buildJapanBodyCandidatePlan} from './apps/web/lib/catalog/japan-body-selection.ts';
+import {japanLiteralSourceSelectionSql,japanBodyPrioritySql,JapanSourceSelectionTooLarge} from './apps/web/lib/catalog/japan-source-selection-sql.ts';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const record=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const exact=(value,keys)=>record(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
 const timestamp=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)?Date.parse(value):NaN;
+const encoded=value=>new URLSearchParams({sql:value}).toString().length;
+const wherePart=(sql,kind='list')=>{const start=sql.indexOf(' where ')+7,end=kind==='count'?-1:sql.lastIndexOf(' order by ');return sql.slice(start,end>=start?end:sql.length);};
+function bodyPriorityScenarios(input,query,power,rows){
+ const body=buildJapanBodyCandidatePlan({selection:'suv',index:input.index,editorial:input.editorial,observedSourceFields:undefined});
+ const combined=resolveJapanSourceSelection({power,body,sourceModels:rows,directoryComplete:true});
+ const years=[...new Set(body.models.map(row=>row.year))].sort((a,b)=>a-b);
+ const report={bodyType:'suv',observedSourceFieldsRead:false,sourceSchemaAssumption:'undefined',
+  historicalInputSnapshotVerified:false,bodyPlanComplete:body.complete,bodyCohorts:body.models.length,
+  bodyEditorialIds:body.ids.length,bodyAnnualYearCount:years.length,
+  bodyAnnualYearMinimum:years.length?years[0]:null,bodyAnnualYearMaximum:years.length?years.at(-1):null,
+  combinedSelectionPresent:!!combined.selection,combinedSourcePlanComplete:combined.complete,
+  priorityOnly:true,membershipBodyNarrowing:false,wholeQueryEncodedLimit:6000};
+ const allowed=new Set(['body_encyclopedia_unavailable','body_evidence_unproven','body_evidence_identity_invalid',
+  'body_editorial_invalid','body_editorial_identity_invalid','body_source_schema_unobserved',
+  'body_plan_incomplete','source_model_identity_invalid','source_model_spelling_unsupported',
+  'source_model_directory_incomplete','source_selection_empty','model_cohort_invalid']);
+ report.unresolved=[...new Set(combined.unresolved)].map(value=>allowed.has(value)?value:'other').sort();
+ if(!combined.selection?.body||body.complete)return {...report,status:'body_priority_branch_unavailable'};
+ const priority={version:1,models:[...new Set(combined.selection.body.models.map(row=>row.model))].sort(),
+  ids:[...new Set(combined.selection.body.ids)].sort()};
+ const selection={...combined.selection};delete selection.body;
+ Object.assign(report,{priorityModelNames:priority.models.length,priorityEditorialIds:priority.ids.length,
+  membershipDescriptorSha256:hash(JSON.stringify(selection)),priorityDescriptorSha256:hash(JSON.stringify(priority))});
+ try{report.priorityPredicateEncodedValueBytes=encoded(japanBodyPrioritySql(priority))-4;}
+ catch{return {...report,status:'priority_compile_failed'};}
+ const cases=[];
+ for(const phase of ['k','u']){
+  const base={...query,sourceSelection:selection,sourceSelectionMode:'literal',sourcePhase:phase};
+  let baseWhereSha256;
+  try{baseWhereSha256=hash(wherePart(ajesQuery(base,input.index).sql));}catch{return {...report,status:'baseline_compile_failed'};}
+  for(const spec of [
+   {name:'default_list',options:{},priority:true},
+   {name:'default_count_identity',options:{aggregate:'count',countIdentity:true},priority:true},
+   {name:'default_maximum_continuation',options:{page:1000000,pageSize:48},priority:true},
+   {name:'price_ascending_control',options:{sort:'totalRub'},priority:false},
+   {name:'price_descending_control',options:{sort:'totalRubDesc'},priority:false},
+  ]){
+   const row={phase,case:spec.name,priorityRequested:spec.priority};
+   try{
+    const compiled=ajesQuery({...base,...spec.options,...(spec.priority?{sourceBodyPriority:priority}:{})},input.index);
+    const bytes=encoded(compiled.sql),whereSha256=hash(wherePart(compiled.sql,compiled.kind));
+    const priorityOrderPresent=compiled.sql.includes(' order by case when ');
+    Object.assign(row,{status:'compiled',containsConstantTruePredicate:compiled.sql.includes('(1=1)'),kind:compiled.kind,
+     priorityOrderPresent,priorityExpectationMatched:compiled.kind==='count'?!priorityOrderPresent:priorityOrderPresent===spec.priority,
+     sqlSha256:hash(compiled.sql),sqlBytes:Buffer.byteLength(compiled.sql),encodedComponentBytes:bytes,
+     encodedValueBytes:bytes-4,remainingEncodedBytes:6000-bytes,fitsWholeQueryLimit:bytes<=6000,
+     whereSha256,whereUnchangedVersusPowerBaseline:whereSha256===baseWhereSha256});
+   }catch(error){row.status=error instanceof JapanSourceSelectionTooLarge?'literal_budget_exceeded':error instanceof AjesInputError?'compiled_query_invalid':'compiler_failed';}
+   cases.push(row);
+  }
+ }
+ const allCasesCompiledWithinBudget=cases.every(row=>row.status==='compiled'&&row.fitsWholeQueryLimit&&row.priorityExpectationMatched);
+ const membershipWhereUnchanged=cases.every(row=>row.whereUnchangedVersusPowerBaseline===true);
+ return {...report,status:!allCasesCompiledWithinBudget?'case_not_compiled_within_budget':!membershipWhereUnchanged?'membership_mismatch':'compiled',
+  allCasesCompiledWithinBudget,membershipWhereUnchanged,cases};
+}
 export function reconstruct(input){
  const query=ajesCatalogQuery({market:'japan',page:'1',pageSize:'24',city:'Новокузнецк',powerTo:'160',yearFrom:'2008',yearTo:'2027'});
  const names={...query};delete names.page;delete names.pageSize;delete names.sort;delete names.powerFrom;delete names.powerTo;
@@ -112,6 +169,7 @@ export function reconstruct(input){
  report.unresolved=[...new Set(plan.unresolved)].map(value=>allowed.has(value)?value:'other').sort();
  if(!local.selection)return {...report,status:'local_plan_unresolved'};
  if(!plan.selection)return {...report,status:'resolved_plan_unresolved'};
+ report.bodyPriority=bodyPriorityScenarios(input,query,power,rows);
  try{
   const predicate=japanLiteralSourceSelectionSql(plan.selection,'k',1000000);
   report.literalEncodedBytes=new URLSearchParams({sql:predicate}).toString().length-4;
@@ -119,7 +177,7 @@ export function reconstruct(input){
  }catch(error){report.literalError=error instanceof JapanSourceSelectionTooLarge?'too_large':error instanceof AjesInputError?'invalid_query':'invalid_descriptor';}
  try{
   const compiled=ajesQuery({...query,sourceSelection:plan.selection,sourceSelectionMode:'literal',sourcePhase:'k'},input.index);
-  return {...report,status:compiled.sql.includes('(1=1)')?'unbounded_predicate':'compiled',sqlSha256:hash(compiled.sql),
+  return {...report,status:compiled.sql.includes('(1=1)')?'unbounded_predicate':report.bodyPriority.status==='compiled'?'compiled':'body_priority_unresolved',sqlSha256:hash(compiled.sql),
    sqlBytes:Buffer.byteLength(compiled.sql),encodedBytes:new URLSearchParams({sql:compiled.sql}).toString().length};
  }catch(error){return {...report,status:error instanceof JapanSourceSelectionTooLarge?'literal_budget_exceeded':error instanceof AjesInputError?'compiled_query_invalid':'compiler_failed'};}
 }
@@ -301,7 +359,7 @@ export async function collectPower61Reconstruction({readObject, compiler, deadli
   const result = compiler.compile({...input,now:now()}); checkTime(deadline,now);
   need(result?.directorySqlSha256===profile.directorySqlSha256 && result?.directoryCacheHash===profile.directoryCacheHash,'sql_binding_mismatch');
   const statuses=new Set(['directory_invalid','local_plan_unresolved','resolved_plan_unresolved','literal_budget_exceeded',
-    'compiled_query_invalid','compiler_failed','compiled','unbounded_predicate']);
+    'compiled_query_invalid','compiler_failed','compiled','unbounded_predicate','body_priority_unresolved']);
   need(statuses.has(result.status),'compile_unavailable');
   // The sandboxed compiler itself constructs this fixed scalar/count projection.
   // No source names, SQL, editorial fields or private input objects are returned.
@@ -322,8 +380,9 @@ export async function reconstructJapanPower61(runtimeRoot, {environment = proces
     runtimeTree: PROFILE.runtimeTree, failedRunId:PROFILE.failedRunId, failedRuntimeSha:PROFILE.failedRuntimeSha,
     expectedDirectorySqlSha256:PROFILE.directorySqlSha256,
     completed: false, status: 'unavailable',
-    attribution: 'current_saved_inputs_for_exact_failed_query', historicalInputSnapshotVerified: false, supplierRootCauseEstablished: false,
+    attribution: 'current_saved_inputs_for_candidate_body_priority', historicalInputSnapshotVerified: false, supplierRootCauseEstablished: false,
     originalRequestInputsAttested: false, observedAt:new Date(now()).toISOString(),
+    queryScenario:{body:'suv',powerTo:160,sourceSchemaAssumption:'undefined',observedSourceFieldsRead:false},
     queryYearRange: {from: 2008, to: 2027, attribution: 'fixed_2026_defaults_not_original_url_attestation'},
     sourceVerified: false, objectGets: 0, acceptedResponseBytes: 0, decodedBytes: 0,
     supplierRequests: 0, hostRequests: 0, storageWrites: 0, bucketListings: 0, historyReads: 0};

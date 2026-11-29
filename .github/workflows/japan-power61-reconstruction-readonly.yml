@@ -29,7 +29,7 @@ jobs:
         run: npm ci --ignore-scripts
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: e4a435f81adbc80c685850be587fd684e1082372
+          ref: a1f502f4194bb1595dfb340cc1034694f0de44fd
           path: .japan-power61-runtime
           fetch-depth: 1
           persist-credentials: false

@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gzipSync} from 'node:zlib';
-import {PROFILE,LIMIT,OBJECTS,createPower61Reader,collectPower61Reconstruction,validatePower61Inputs,takePower61Credentials} from '../scripts/catalog-next/reconstruct-japan-power61.mjs';
+import {createHash} from 'node:crypto';
+import {PROFILE,LIMIT,OBJECTS,bundlePower61Compiler,createPower61Reader,collectPower61Reconstruction,validatePower61Inputs,takePower61Credentials} from '../scripts/catalog-next/reconstruct-japan-power61.mjs';
 const env={REGCLOUD_S3_ACCESS_KEY_ID:'synthetic_access_key',REGCLOUD_S3_SECRET_ACCESS_KEY:'synthetic_secret_0123456789'};
 const now=Date.parse('2026-11-29T16:00:00Z');
 const counters=()=>({objectGets:0,acceptedResponseBytes:0,decodedBytes:0});
 test('four exact objects bind failed61 runtime and the completed directory slot',()=>{
- assert.equal(PROFILE.runtimeSha,'e4a435f81adbc80c685850be587fd684e1082372');
- assert.equal(PROFILE.runtimeTree,'785121def629bbde740971e047afd83495f1340e');
+ assert.equal(PROFILE.runtimeSha,'a1f502f4194bb1595dfb340cc1034694f0de44fd');
+ assert.equal(PROFILE.runtimeTree,'8e3bcf65128e1255ee802ab8b8d61f75c5199bd2');
  assert.equal(PROFILE.directorySqlSha256,'b8ca04002358cc6bc7b5b07e9c660bbefc8b5cf93354f386b5c281ae0c8ec174');
  assert.equal(PROFILE.directoryCacheHash,'3ca7d59547abc601810781b28d23f2e8cd205aeafdae5890737e6c8b19440bcd');
  assert.equal(OBJECTS.length,4);assert.equal(LIMIT.objects,4);
@@ -91,3 +92,73 @@ test('header and body stalls stop once at the unchanged thirty-second per-GET de
   }
 });
 
+
+// Synthetic compiler seams exercise the diagnostic projection and cases, not
+// provider SQL compatibility or the candidate runtime's production correctness.
+const fixtureDirectorySql='select marka_name, model_name, count(*) from stats where fixture=1 limit 0,500';
+const fixtureHash=value=>createHash('sha256').update(value).digest('hex');
+async function fixtureCompiler(oversized=false){
+ const files=new Map([
+  ['apps/web/lib/encyclopedia/calculation-index.ts',`export const modelKey=(make,model)=>(make+'/'+model).toLowerCase();`],
+  ['apps/web/lib/catalog/ajes-query.ts',`
+   export class AjesInputError extends Error {}
+   export const ajesText=value=>String(value);
+   export const ajesCatalogQuery=()=>({table:'stats',page:1,pageSize:24,powerTo:160,yearFrom:2008,yearTo:2027});
+   export function ajesQuery(q){
+    if(q.aggregate==='models')return {sql:${JSON.stringify(fixtureDirectorySql)},kind:'models'};
+    if(q.sourceSelection.body)throw new AjesInputError('private body membership must be removed');
+    if(q.sort&&q.sourceBodyPriority)throw new AjesInputError('explicit sort cannot receive priority');
+    const priority=q.sourceBodyPriority;
+    if(priority&&(priority.version!==1||priority.models.length!==1||priority.ids.length!==1))throw new AjesInputError('invalid priority');
+    const where="model_name='PRIVATE_MODEL_01' and id<>'PRIVATE_ID_01'"+(q.sourcePhase==='u'?' and (1=1)':'');
+    const oversized=${JSON.stringify(oversized)}&&priority&&q.sourcePhase==='u'?' '.repeat(6100):'';
+    const order=priority?"case when model_name='PRIVATE_MODEL_01' then 0 else 1 end, auction_date desc":q.sort==='totalRub'?'finish asc':q.sort==='totalRubDesc'?'finish desc':'auction_date desc';
+    const sql=q.aggregate==='count'?'select count(*) from stats where '+where+oversized:
+     'select * from stats where '+where+oversized+' order by '+order+', id asc limit '+((q.page-1)*q.pageSize)+','+q.pageSize;
+    return {sql,kind:q.aggregate==='count'?'count':'list'};
+   }`],
+  ['apps/web/lib/catalog/japan-source-selection.ts',`
+   const selection={version:1,power:{models:[{make:'TOYOTA',model:'PRIVATE_MODEL_01',years:[2020]}],ids:['PRIVATE_ID_01'],ownerModels:[]}};
+   export const buildJapanPowerCandidatePlan=()=>({models:[{modelKey:'toyota/private_model_01'}],ids:['PRIVATE_ID_01'],complete:true});
+   export const resolveJapanLocalSourceSelection=()=>({selection,complete:true,unresolved:[]});
+   export const resolveJapanSourceSelection=({body})=>({selection:{...selection,...(body?{body:{models:[{make:'TOYOTA',model:'PRIVATE_MODEL_01',years:[2020]}],ids:['PRIVATE_ID_01']}}:{})},complete:!body,unresolved:body?['body_source_schema_unobserved']:[]});`],
+  ['apps/web/lib/catalog/japan-body-selection.ts',`
+   export const buildJapanBodyCandidatePlan=({observedSourceFields})=>{if(observedSourceFields!==undefined)throw Error('schema must not be fabricated');return {models:[{year:2020}],ids:['PRIVATE_ID_01'],complete:false};};`],
+  ['apps/web/lib/catalog/japan-source-selection-sql.ts',`
+   export class JapanSourceSelectionTooLarge extends Error {}
+   export const japanLiteralSourceSelectionSql=()=>"model_name='PRIVATE_MODEL_01'";
+   export const japanBodyPrioritySql=()=>"model_name like 'PRIVATE_MODEL_01' or id='PRIVATE_ID_01'";`],
+ ]);
+ return bundlePower61Compiler({files:new Set(files.keys()),readSource:async name=>files.get(name),now:()=>now,deadline:now+LIMIT.totalMs});
+}
+function fixtureInput(){
+ const models=[{make:'TOYOTA',model:'PRIVATE_MODEL_01',total:1}],observedAt=new Date(now-1000).toISOString();
+ return {now,index:{models:{}},editorial:{revision:'PRIVATE_REVISION',entries:{}},directory:{
+  version:1,kind:'ajes-completed-model-directory-v1',policy:'japan-completed-model-directory-v1',
+  queryHash:fixtureHash(JSON.stringify(['japan-completed-model-directory-v1',fixtureDirectorySql])),observedAt,models,
+  pages:[{page:1,received:1,observedAt,modelsSha256:fixtureHash(JSON.stringify(models)),queryHash:fixtureHash(fixtureDirectorySql)}]}};
+}
+test('fixed body-priority projection covers K/U, counts, continuation and explicit price controls without leaking inputs',async()=>{
+ const compiler=await fixtureCompiler(),result=compiler.compile(fixtureInput()),body=result.bodyPriority;
+ assert.equal(result.status,'compiled');assert.equal(body.status,'compiled');assert.equal(body.sourceSchemaAssumption,'undefined');assert.equal(body.observedSourceFieldsRead,false);
+ assert.equal(body.bodyPlanComplete,false);assert.equal(body.priorityOnly,true);assert.equal(body.membershipBodyNarrowing,false);
+ assert.equal(body.historicalInputSnapshotVerified,false);assert.equal(body.cases.length,10);
+ assert.equal(body.allCasesCompiledWithinBudget,true);assert.equal(body.membershipWhereUnchanged,true);
+ assert.equal(body.priorityModelNames,1);assert.equal(body.priorityEditorialIds,1);
+ for(const phase of ['k','u']){
+  const cases=body.cases.filter(row=>row.phase===phase);assert.equal(cases.length,5);
+  for(const row of cases){assert.equal(row.status,'compiled');assert.equal(row.priorityExpectationMatched,true);assert.equal(row.containsConstantTruePredicate,phase==='u');assert.equal(row.encodedComponentBytes-row.encodedValueBytes,4);assert.equal(row.remainingEncodedBytes,6000-row.encodedComponentBytes);}
+  assert(cases.filter(row=>row.case.startsWith('price_')).every(row=>row.priorityRequested===false));
+  assert(cases.filter(row=>row.case.startsWith('default_')).every(row=>row.priorityRequested===true));
+ }
+ const raw=JSON.stringify(result);assert(Buffer.byteLength(raw)<LIMIT.outputBytes);
+ assert.doesNotMatch(raw,/PRIVATE_MODEL_01|PRIVATE_ID_01|PRIVATE_REVISION|select \*|model_name like/);
+});
+test('oversized combined SQL remains failed evidence and an invalid directory never reaches body compilation',async()=>{
+ const compiler=await fixtureCompiler(true),input=fixtureInput(),result=compiler.compile(input);
+ assert.equal(result.status,'body_priority_unresolved');assert.equal(result.bodyPriority.status,'case_not_compiled_within_budget');assert.equal(result.bodyPriority.allCasesCompiledWithinBudget,false);
+ assert(result.bodyPriority.cases.some(row=>row.phase==='u'&&row.encodedComponentBytes>6000&&row.fitsWholeQueryLimit===false));
+ input.directory.pages[0].modelsSha256='0'.repeat(64);
+ const invalid=compiler.compile(input);assert.equal(invalid.status,'directory_invalid');assert.equal(invalid.bodyPriority,undefined);
+ assert.doesNotMatch(JSON.stringify(invalid),/PRIVATE_MODEL_01|PRIVATE_ID_01|PRIVATE_REVISION/);
+});
