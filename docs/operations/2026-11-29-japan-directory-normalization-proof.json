@@ -1,0 +1,642 @@
+{
+  "version": 1,
+  "kind": "japan-directory-admission-normalization-local-proof",
+  "recordedAt": "2026-11-29T05:25:27.706054+00:00",
+  "status": "prepared_branch_only_not_selected_not_deployed",
+  "commit": {
+    "commit": "d985df9923dff28b6d7d28d71b5a1dd4c36af665",
+    "tree": "74cc439c7a0bd85fa8193f4ef3c1c9eca072ed4a",
+    "parent": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "branch": "fix/japan-directory-normalization-20261129",
+    "status": "",
+    "changedFiles": [
+      "apps/web/lib/catalog/japan-source-selection.ts",
+      "tests/japan-source-selection-completeness.test.ts"
+    ]
+  },
+  "problem": "Directory fallback normalized make/model once, while actual ajesLot→ajesOffer admission normalizes twice. Nested entities could omit a known matching annual/owner row while reporting complete:true.",
+  "change": "Use exactly ajesText(ajesText(value)) only for directory lookup and Stepwgn candidate detection. Keep raw directory names and existing SQL validation: unsupported relevant spelling returns existing incomplete/unrepresentable status.",
+  "scope": {
+    "productionFiles": 1,
+    "testFiles": 1,
+    "newTestFiles": 0,
+    "primarySqlCompilerChanged": false,
+    "primaryLocalTokenPlannerChanged": false,
+    "routingChanged": false,
+    "castsChanged": false,
+    "readerRetryChanged": false,
+    "sourceCountChanged": false,
+    "paginationChanged": false,
+    "pricingChanged": false,
+    "otherMarketsChanged": false,
+    "sourceRequests": 0,
+    "networkRequests": 0,
+    "hostRequests": 0,
+    "workflowsStarted": 0,
+    "remoteWrites": 0,
+    "localCommitCreated": true,
+    "phase": "local implementation and verification by audit_runtime_fix; subsequent remote publication by root is recorded separately in publication"
+  },
+  "coverage": [
+    "actual admission of PW400 with annual150 and SUV from nested model entities: power, body, combined",
+    "nested make entity with annual power/body",
+    "owner Stepwgn150 through nested make and model entities",
+    "supported fullwidth/raw spellings retained in descriptor and SQL and still admitted",
+    "exactly two decoding passes; a third-level entity must not be decoded recursively"
+  ],
+  "sourceFreeze": {
+    "baseRuntime": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "branch": "fix/japan-directory-normalization-20261129",
+    "changedFiles": [
+      {
+        "path": "apps/web/lib/catalog/japan-source-selection.ts",
+        "sha256": "2d9e33f2397e6d40fef95e288b9debbdf89b92ca1ed804cbdf79c5afd1a3ca1e",
+        "blob": "504d7d5ec0cafae5c86511a768611893c5af163b"
+      },
+      {
+        "path": "tests/japan-source-selection-completeness.test.ts",
+        "sha256": "2ee0239b2ddf5264dc54ac9923af665a0dba048fd0b41546715cb7dfc29c1b58",
+        "blob": "1740a80efed036de57274f289916c675942369bb"
+      }
+    ],
+    "diffBytes": 7835,
+    "diffSha256": "f3cc2b1f33dc2cd3782b4fab2c5aa0180024274b78849af98bb63668200d1915",
+    "untouchedFiles": [
+      {
+        "path": "apps/web/lib/catalog/japan-source-selection-sql.ts",
+        "byteExactToBaseline": true,
+        "sha256": "87538222008e53c8fc0e25405f11857aaed0037d3c0b3879fc740f8677127284"
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-source-selection.ts",
+        "byteExactToBaseline": true,
+        "sha256": "f4d65f0b136305a5567fe4b82228bd06245470dfcd93d0a42843c1c6fff1c37e"
+      },
+      {
+        "path": "apps/web/lib/catalog/japan-body-selection.ts",
+        "byteExactToBaseline": true,
+        "sha256": "c97ea279096d19116a5b646a895776bdb9bb877c606586f6d6b66bebd25ec5a4"
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-query.ts",
+        "byteExactToBaseline": true,
+        "sha256": "9f880403145525a54f2df4d8e59e65a7cc5f57d91c38ef4cc48a92eaac34cb15"
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-client.ts",
+        "byteExactToBaseline": true,
+        "sha256": "b4b54caef0a970efd9a2ef19bcb6dd61939e0eb2256392417851fd06f09d6b6f"
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-filtered-page.ts",
+        "byteExactToBaseline": true,
+        "sha256": "be70d5672dbbfc2e0d00aa0e26221c90d4a7ab396a0774437ad7226b44dc918d"
+      }
+    ],
+    "abbreviatedDiffCommand": [
+      "git",
+      "diff",
+      "--binary",
+      "HEAD",
+      "--",
+      "apps/web/lib/catalog/japan-source-selection.ts",
+      "tests/japan-source-selection-completeness.test.ts"
+    ],
+    "canonicalDiffCommand": [
+      "git",
+      "diff",
+      "--binary",
+      "--full-index",
+      "--no-ext-diff",
+      "--no-renames",
+      "8772304a6a59f9bda499cfe96317521fb6b4f126",
+      "--",
+      "apps/web/lib/catalog/japan-source-selection.ts",
+      "tests/japan-source-selection-completeness.test.ts"
+    ],
+    "canonicalDiffBytes": 7959,
+    "canonicalDiffSha256": "c911b35723af3d8b56a542d1ca3fb48fee2c2c2ca93dc698e6b41b19e23c82ee",
+    "canonicalDiffPath": "/workspace/scratch/75d08d19479f/audit-latest/directory-normalization/directory-normalization-candidate-full-index.patch",
+    "repositoryScopeVerified": true
+  },
+  "committedCanonicalDiffCommand": [
+    "git",
+    "diff",
+    "--binary",
+    "--full-index",
+    "--no-ext-diff",
+    "--no-renames",
+    "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "d985df9923dff28b6d7d28d71b5a1dd4c36af665",
+    "--",
+    "apps/web/lib/catalog/japan-source-selection.ts",
+    "tests/japan-source-selection-completeness.test.ts"
+  ],
+  "patches": [
+    {
+      "name": "directory-normalization-candidate-full-index.patch",
+      "bytes": 7959,
+      "sha256": "c911b35723af3d8b56a542d1ca3fb48fee2c2c2ca93dc698e6b41b19e23c82ee"
+    },
+    {
+      "name": "directory-normalization-candidate.patch",
+      "bytes": 7835,
+      "sha256": "f3cc2b1f33dc2cd3782b4fab2c5aa0180024274b78849af98bb63668200d1915"
+    },
+    {
+      "name": "directory-normalization-regression.patch",
+      "bytes": 5306,
+      "sha256": "6e254c02ca5a7ed82bdaef0331472e9f36ee096c2bff1fbcf3e93b5e3e0f3de0"
+    }
+  ],
+  "red": {
+    "manifest": {
+      "name": "directory-normalization-red.json",
+      "bytes": 1098,
+      "sha256": "d97a76aecdc6ab4e59b7e3ec919aa697c09ea3be2de6641a50a28d463d110c5d"
+    },
+    "result": {
+      "phase": "RED",
+      "baseRuntime": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+      "sourceSha256": "39e7b3c16200d28329f7a29210681234c6fbd3710c19bce8ebb5e59a9c570a8b",
+      "testSha256": "2ee0239b2ddf5264dc54ac9923af665a0dba048fd0b41546715cb7dfc29c1b58",
+      "nodeVersion": "v24.22.3",
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--import",
+        "./tests/helpers/offline-fetch.mjs",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "--test-name-pattern=^directory fallback",
+        "tests/japan-source-selection-completeness.test.ts"
+      ],
+      "environment": {
+        "NODE_OPTIONS": "--conditions=react-server",
+        "TSX_DISABLE_CACHE": "1"
+      },
+      "offlineFetchGuard": true,
+      "startedAt": "2026-11-29T05:16:52.825816+00:00",
+      "exitCode": 1,
+      "counts": {
+        "tests": 8,
+        "pass": 2,
+        "fail": 6,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "/workspace/scratch/75d08d19479f/audit-latest/directory-normalization/directory-normalization-red.log",
+      "logBytes": 7370,
+      "logSha256": "fda0c91ac98986edef9a2dcfbed7aef9d626bd211a96c80abaefad25a50fc72f"
+    },
+    "log": {
+      "name": "directory-normalization-red.log",
+      "bytes": 7370,
+      "sha256": "fda0c91ac98986edef9a2dcfbed7aef9d626bd211a96c80abaefad25a50fc72f"
+    }
+  },
+  "green": {
+    "manifest": {
+      "name": "directory-normalization-green.json",
+      "bytes": 1102,
+      "sha256": "e7ceb5611f26a9d30e66cf868ed6eacbcb2e4b01655e98bda61e6849db9b2b68"
+    },
+    "result": {
+      "phase": "GREEN",
+      "baseRuntime": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+      "sourceSha256": "2d9e33f2397e6d40fef95e288b9debbdf89b92ca1ed804cbdf79c5afd1a3ca1e",
+      "testSha256": "2ee0239b2ddf5264dc54ac9923af665a0dba048fd0b41546715cb7dfc29c1b58",
+      "nodeVersion": "v24.22.3",
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--import",
+        "./tests/helpers/offline-fetch.mjs",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "--test-name-pattern=^directory fallback",
+        "tests/japan-source-selection-completeness.test.ts"
+      ],
+      "environment": {
+        "NODE_OPTIONS": "--conditions=react-server",
+        "TSX_DISABLE_CACHE": "1"
+      },
+      "offlineFetchGuard": true,
+      "startedAt": "2026-11-29T05:17:38.731542+00:00",
+      "exitCode": 0,
+      "counts": {
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "/workspace/scratch/75d08d19479f/audit-latest/directory-normalization/directory-normalization-green.log",
+      "logBytes": 2140,
+      "logSha256": "738e3809ba603f79649a2057f318507f4c288e639e35dffa9c2f86f0bff5c37f"
+    },
+    "log": {
+      "name": "directory-normalization-green.log",
+      "bytes": 2140,
+      "sha256": "738e3809ba603f79649a2057f318507f4c288e639e35dffa9c2f86f0bff5c37f"
+    }
+  },
+  "affectedNative": {
+    "files": [
+      "tests/japan-source-selection.test.ts",
+      "tests/japan-source-selection-completeness.test.ts",
+      "tests/japan-body-selection.test.ts",
+      "tests/ajes-source-selection.test.ts",
+      "tests/ajes-source-selection-page.test.ts",
+      "tests/japan-source-power.test.ts"
+    ],
+    "firstInvocation": {
+      "manifest": {
+        "name": "directory-normalization-affected-native.json",
+        "bytes": 1297,
+        "sha256": "7196bdcd20f53728cb807c7cfa7bc905688658abb9d3a9b354f0f6da6474ae20"
+      },
+      "result": {
+        "phase": "AFFECTED_NATIVE",
+        "baseRuntime": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+        "sourceSha256": "2d9e33f2397e6d40fef95e288b9debbdf89b92ca1ed804cbdf79c5afd1a3ca1e",
+        "testSha256": "2ee0239b2ddf5264dc54ac9923af665a0dba048fd0b41546715cb7dfc29c1b58",
+        "nodeVersion": "v24.22.3",
+        "argv": [
+          "node",
+          "--import",
+          "tsx",
+          "--import",
+          "./tests/helpers/offline-fetch.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "--test-concurrency=1",
+          "tests/japan-source-selection.test.ts",
+          "tests/japan-source-selection-completeness.test.ts",
+          "tests/japan-body-selection.test.ts",
+          "tests/ajes-source-selection.test.ts",
+          "tests/ajes-source-selection-page.test.ts",
+          "tests/japan-source-power.test.ts"
+        ],
+        "environment": {
+          "NODE_OPTIONS": "--conditions=react-server",
+          "TSX_DISABLE_CACHE": "1"
+        },
+        "offlineFetchGuard": true,
+        "startedAt": "2026-11-29T05:18:35.018134+00:00",
+        "exitCode": 1,
+        "counts": {
+          "tests": 142,
+          "pass": 141,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "log": "/workspace/scratch/75d08d19479f/audit-latest/directory-normalization/directory-normalization-affected-native.log",
+        "logBytes": 33695,
+        "logSha256": "3091e84bd48b0f705b9a4156b8a5afc72136f528bf22366b9d28c082a35e3b2c"
+      },
+      "log": {
+        "name": "directory-normalization-affected-native.log",
+        "bytes": 33695,
+        "sha256": "3091e84bd48b0f705b9a4156b8a5afc72136f528bf22366b9d28c082a35e3b2c"
+      }
+    },
+    "firstInvocationInterpretation": "141 test cases passed in five files. The sixth file failed before test registration because its tracked sparse dependency was absent. The process exited1; this invocation alone is not a passing full pack.",
+    "remainingFile": {
+      "manifest": {
+        "name": "directory-normalization-remaining-power.json",
+        "bytes": 1272,
+        "sha256": "7949c57f1f0d9813c38d64242da7d0d114a08cdd51c7c728ec11ec989371df6f"
+      },
+      "result": {
+        "phase": "REMAINING_AFFECTED_NATIVE",
+        "reason": "Sparse dependency and React condition setup failures are retained separately. This SSR suite uses the normal React condition, matching package.json test command; five passing source-only files were not rerun.",
+        "baseRuntime": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+        "sourceSha256": "2d9e33f2397e6d40fef95e288b9debbdf89b92ca1ed804cbdf79c5afd1a3ca1e",
+        "testSha256": "2ee0239b2ddf5264dc54ac9923af665a0dba048fd0b41546715cb7dfc29c1b58",
+        "nodeVersion": "v24.22.3",
+        "argv": [
+          "node",
+          "--import",
+          "tsx",
+          "--import",
+          "./tests/helpers/offline-fetch.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "--test-concurrency=1",
+          "tests/japan-source-power.test.ts"
+        ],
+        "environment": {
+          "NODE_OPTIONS": null,
+          "TSX_DISABLE_CACHE": "1"
+        },
+        "offlineFetchGuard": true,
+        "startedAt": "2026-11-29T05:22:44.618618+00:00",
+        "exitCode": 0,
+        "counts": {
+          "tests": 45,
+          "pass": 45,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "log": "/workspace/scratch/75d08d19479f/audit-latest/directory-normalization/directory-normalization-remaining-power.log",
+        "logBytes": 28121,
+        "logSha256": "14f35e957cd52bddb5376fc2373bd24afcf856f2fe3676291abdd7f1d5e93749"
+      },
+      "log": {
+        "name": "directory-normalization-remaining-power.log",
+        "bytes": 28121,
+        "sha256": "14f35e957cd52bddb5376fc2373bd24afcf856f2fe3676291abdd7f1d5e93749"
+      }
+    },
+    "combinedPassedCases": 186,
+    "allSixAffectedFilesCompleted": true,
+    "singleCleanPackInvocation": false,
+    "fullNativeSuiteExecuted": false,
+    "ciExecuted": false,
+    "remainingFileWarnings": "esbuild warned that ../config/typescript/base.json was absent in the sparse worktree; all45 registered cases passed. No typecheck/build claim is made.",
+    "environmentNote": "Source-only runs used react-server condition. The React SSR power suite passed under the normal package.json React condition, without NODE_OPTIONS. Earlier unsupported experimental React condition failure occurred before cases ran and is retained.",
+    "duplicateCounting": "The standalone8GREEN cases are included in the186 affected cases; they are not added again."
+  },
+  "setupFailuresPreserved": [
+    {
+      "manifest": {
+        "name": "directory-normalization-setup-failure.json",
+        "bytes": 1003,
+        "sha256": "bf4f7ab798d2843e2a5fc767a7bb8ee6d0fcb1807d3a593ef612e7c2a95e91aa"
+      },
+      "result": {
+        "phase": "SETUP_FAILURE_BEFORE_TESTS",
+        "baseRuntime": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+        "sourceSha256": "39e7b3c16200d28329f7a29210681234c6fbd3710c19bce8ebb5e59a9c570a8b",
+        "testSha256": "2ee0239b2ddf5264dc54ac9923af665a0dba048fd0b41546715cb7dfc29c1b58",
+        "nodeVersion": "v24.22.3",
+        "argv": [
+          "node",
+          "--import",
+          "tsx",
+          "--import",
+          "./tests/helpers/offline-fetch.mjs",
+          "--test",
+          "--test-concurrency=1",
+          "--test-name-pattern=^directory fallback",
+          "tests/japan-source-selection-completeness.test.ts"
+        ],
+        "environment": {
+          "NODE_OPTIONS": "--conditions=react-server",
+          "TSX_DISABLE_CACHE": "1"
+        },
+        "offlineFetchGuard": true,
+        "startedAt": "2026-11-29T05:16:03.831100+00:00",
+        "exitCode": 1,
+        "counts": {},
+        "log": "/workspace/scratch/75d08d19479f/audit-latest/directory-normalization/directory-normalization-setup-failure.log",
+        "logBytes": 2331,
+        "logSha256": "5e068a342cc57535ee86f5888f84a43ec90cd4e8caecce6746e53eb35f686614"
+      },
+      "log": {
+        "name": "directory-normalization-setup-failure.log",
+        "bytes": 2331,
+        "sha256": "5e068a342cc57535ee86f5888f84a43ec90cd4e8caecce6746e53eb35f686614"
+      }
+    },
+    {
+      "manifest": {
+        "name": "directory-normalization-power-setup-failure.json",
+        "bytes": 1239,
+        "sha256": "9b4555ad6ae5b068e9e16a7fb2719f0c1e076f93a7379ace33aa736328a403a6"
+      },
+      "result": {
+        "phase": "SETUP_FAILURE_BEFORE_REMAINING_FILE_TESTS",
+        "reason": "Only the sixth file failed to load in the prior pack because a tracked sparse dependency was absent; five passing files were not rerun.",
+        "baseRuntime": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+        "sourceSha256": "2d9e33f2397e6d40fef95e288b9debbdf89b92ca1ed804cbdf79c5afd1a3ca1e",
+        "testSha256": "2ee0239b2ddf5264dc54ac9923af665a0dba048fd0b41546715cb7dfc29c1b58",
+        "nodeVersion": "v24.22.3",
+        "argv": [
+          "node",
+          "--import",
+          "tsx",
+          "--import",
+          "./tests/helpers/offline-fetch.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "--test-concurrency=1",
+          "tests/japan-source-power.test.ts"
+        ],
+        "environment": {
+          "NODE_OPTIONS": "--conditions=react-server",
+          "TSX_DISABLE_CACHE": "1"
+        },
+        "offlineFetchGuard": true,
+        "startedAt": "2026-11-29T05:19:36.842764+00:00",
+        "exitCode": 1,
+        "counts": {
+          "tests": 1,
+          "pass": 0,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "log": "/workspace/scratch/75d08d19479f/audit-latest/directory-normalization/directory-normalization-power-setup-failure.log",
+        "logBytes": 2664,
+        "logSha256": "61e6f14902aee641e192977492ddadd6326a201a7f5c7862a34c5da6eccb6496"
+      },
+      "log": {
+        "name": "directory-normalization-power-setup-failure.log",
+        "bytes": 2664,
+        "sha256": "61e6f14902aee641e192977492ddadd6326a201a7f5c7862a34c5da6eccb6496"
+      }
+    },
+    {
+      "manifest": {
+        "name": "directory-normalization-power-setup-failure-2.json",
+        "bytes": 1246,
+        "sha256": "e89bbc66de2c98829579605a1f316378bba36e22f13346dfdb35dbb2da99daea"
+      },
+      "result": {
+        "phase": "SETUP_FAILURE_BEFORE_REMAINING_FILE_TESTS",
+        "reason": "Only the sixth file failed to load in the prior pack because two tracked sparse dependencies were absent; five passing files were not rerun.",
+        "baseRuntime": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+        "sourceSha256": "2d9e33f2397e6d40fef95e288b9debbdf89b92ca1ed804cbdf79c5afd1a3ca1e",
+        "testSha256": "2ee0239b2ddf5264dc54ac9923af665a0dba048fd0b41546715cb7dfc29c1b58",
+        "nodeVersion": "v24.22.3",
+        "argv": [
+          "node",
+          "--import",
+          "tsx",
+          "--import",
+          "./tests/helpers/offline-fetch.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "--test-concurrency=1",
+          "tests/japan-source-power.test.ts"
+        ],
+        "environment": {
+          "NODE_OPTIONS": "--conditions=react-server",
+          "TSX_DISABLE_CACHE": "1"
+        },
+        "offlineFetchGuard": true,
+        "startedAt": "2026-11-29T05:20:15.234455+00:00",
+        "exitCode": 1,
+        "counts": {
+          "tests": 1,
+          "pass": 0,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "log": "/workspace/scratch/75d08d19479f/audit-latest/directory-normalization/directory-normalization-power-setup-failure-2.log",
+        "logBytes": 3101,
+        "logSha256": "a75803fcdc04ebacdcc4ee763e7f93515f867ba855cd3258651084b37875762e"
+      },
+      "log": {
+        "name": "directory-normalization-power-setup-failure-2.log",
+        "bytes": 3101,
+        "sha256": "a75803fcdc04ebacdcc4ee763e7f93515f867ba855cd3258651084b37875762e"
+      }
+    },
+    {
+      "manifest": {
+        "name": "directory-normalization-power-setup-failure-3.json",
+        "bytes": 1251,
+        "sha256": "e58a7357e6d081dbf209d1fde4ffdfb9f6e6a6656d80aea1de26938b7490d0ff"
+      },
+      "result": {
+        "phase": "REACT_CONDITION_SETUP_FAILURE_BEFORE_TESTS",
+        "reason": "Earlier attempts stopped at module loading in the sparse worktree; exact tracked dependencies were added, and five passing files were not rerun.",
+        "baseRuntime": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+        "sourceSha256": "2d9e33f2397e6d40fef95e288b9debbdf89b92ca1ed804cbdf79c5afd1a3ca1e",
+        "testSha256": "2ee0239b2ddf5264dc54ac9923af665a0dba048fd0b41546715cb7dfc29c1b58",
+        "nodeVersion": "v24.22.3",
+        "argv": [
+          "node",
+          "--import",
+          "tsx",
+          "--import",
+          "./tests/helpers/offline-fetch.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "--test-concurrency=1",
+          "tests/japan-source-power.test.ts"
+        ],
+        "environment": {
+          "NODE_OPTIONS": "--conditions=react-server",
+          "TSX_DISABLE_CACHE": "1"
+        },
+        "offlineFetchGuard": true,
+        "startedAt": "2026-11-29T05:21:10.712487+00:00",
+        "exitCode": 1,
+        "counts": {
+          "tests": 1,
+          "pass": 0,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "log": "/workspace/scratch/75d08d19479f/audit-latest/directory-normalization/directory-normalization-power-setup-failure-3.log",
+        "logBytes": 1705,
+        "logSha256": "2ac2e091ba062499d5266ff4bf85867457b6620297e29f9ea4fb9d4a041bb3b3"
+      },
+      "log": {
+        "name": "directory-normalization-power-setup-failure-3.log",
+        "bytes": 1705,
+        "sha256": "2ac2e091ba062499d5266ff4bf85867457b6620297e29f9ea4fb9d4a041bb3b3"
+      }
+    },
+    {
+      "manifest": {
+        "name": "directory-normalization-power-setup-failure-4.json",
+        "bytes": 1291,
+        "sha256": "7745ce011c56c4a636070b2b152d8804c78da8c5cc7d4c519253b897158b4887"
+      },
+      "result": {
+        "phase": "SETUP_FAILURE_BEFORE_REMAINING_FILE_TESTS",
+        "reason": "Sparse dependency and React condition setup failures are retained separately. This SSR suite uses the normal React condition, matching package.json test command; five passing source-only files were not rerun.",
+        "baseRuntime": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+        "sourceSha256": "2d9e33f2397e6d40fef95e288b9debbdf89b92ca1ed804cbdf79c5afd1a3ca1e",
+        "testSha256": "2ee0239b2ddf5264dc54ac9923af665a0dba048fd0b41546715cb7dfc29c1b58",
+        "nodeVersion": "v24.22.3",
+        "argv": [
+          "node",
+          "--import",
+          "tsx",
+          "--import",
+          "./tests/helpers/offline-fetch.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "--test-concurrency=1",
+          "tests/japan-source-power.test.ts"
+        ],
+        "environment": {
+          "NODE_OPTIONS": null,
+          "TSX_DISABLE_CACHE": "1"
+        },
+        "offlineFetchGuard": true,
+        "startedAt": "2026-11-29T05:22:03.564225+00:00",
+        "exitCode": 1,
+        "counts": {
+          "tests": 1,
+          "pass": 0,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "log": "/workspace/scratch/75d08d19479f/audit-latest/directory-normalization/directory-normalization-power-setup-failure-4.log",
+        "logBytes": 4393,
+        "logSha256": "6b3d803c30a0c0afca2a9a8071eeb6cb00e2ca668411114bd150f8748e102c3c"
+      },
+      "log": {
+        "name": "directory-normalization-power-setup-failure-4.log",
+        "bytes": 4393,
+        "sha256": "6b3d803c30a0c0afca2a9a8071eeb6cb00e2ca668411114bd150f8748e102c3c"
+      }
+    }
+  ],
+  "review": {
+    "independentReviewer": "/root/audit_controller_release",
+    "result": "PASS",
+    "sourceAndTestsFrozen": true,
+    "reviewerReruns": 0,
+    "reviewerEdits": 0,
+    "reviewerConfirmedCanonicalDiffSha256": "c911b35723af3d8b56a542d1ca3fb48fee2c2c2ca93dc698e6b41b19e23c82ee"
+  },
+  "limits": [
+    "This fixes a demonstrated local fallback correctness defect; it does not establish or fix the cause of supplier HTTP500 in release58.",
+    "No source request, deployment, CI, or current release-plan mutation was performed.",
+    "The primary metadata-free query, its casts/REGEXP, cache/quota/access/CAS guards and K→U pagination remain unchanged.",
+    "The independent peer REGEXP-free candidate remains separate and was not edited or merged.",
+    "A prepared local commit is not production acceptance."
+  ],
+  "publication": {
+    "scope": "branch_only",
+    "branch": "fix/japan-directory-normalization-20261129",
+    "remoteCommit": "7c41194352875aca9a376315b8fead5182280735",
+    "remoteTree": "74cc439c7a0bd85fa8193f4ef3c1c9eca072ed4a",
+    "remoteParent": "8772304a6a59f9bda499cfe96317521fb6b4f126",
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/7c41194352875aca9a376315b8fead5182280735",
+    "rootReadbackAt": "2026-11-29T05:25:25Z",
+    "readbackReportedBy": "/root",
+    "independentRemoteReadByThisAgent": false,
+    "remoteTreeMatchesLocalCommitTree": true,
+    "localCommitPreserved": "d985df9923dff28b6d7d28d71b5a1dd4c36af665",
+    "selectedRuntime": false,
+    "deployed": false,
+    "limitation": "Preserved on a separate remote branch only; not selected as runtime and not deployed. Existing local identities and verification evidence are unchanged."
+  },
+  "localProofPhaseStatus": "prepared_local_commit_only"
+}
