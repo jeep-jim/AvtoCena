@@ -122,7 +122,8 @@ for(const regexFlags of ['','i','iu'] as const)test(`normalized supplier IDs ret
  }
  assert.equal(source.known(query).length,rows.length);
  for(const row of unrelated)assert(!selected.has(row.ID),'a global Kelvin/long-s alias must not retain unrelated canonical K/S IDs');
- assert.doesNotMatch(ajesQuery(query).sql,/id like/);
+ assert.match(ajesQuery(query).sql,/id in \('manual-K','manual-direct','manual-s'\)/);
+ assert.doesNotMatch(ajesQuery(query).sql,/\bregexp\b/i,'supplier SQL must not use REGEXP');
 });
 
 for(const regexFlags of ['','i','iu'] as const)test(`local power and SUV tokens retain raw normalization preimages with plain SQL under oracle/${regexFlags||'case-sensitive'}`,t=>{
