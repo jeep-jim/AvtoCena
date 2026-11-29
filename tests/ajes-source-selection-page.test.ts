@@ -55,9 +55,9 @@ const rate=(price:number)=>({currency:'JPY',sourcePrice:price,effectiveRate:.6,c
  rateDate:'2026-11-28',rateSource:'cbr',sourcePriceRub:Math.round(price*.6)} as const);
 
 /** This finite offline table executes the production WHERE/ORDER/LIMIT.
- * SQLite has different varchar/numeric affinity and lacks POSIX classes: adapt
- * only PW numeric comparisons and [[:space:]] in this test oracle. This is not
- * evidence that AJ accepts a newly generated SQL expression on its server. */
+ * SQLite has different numeric affinity, lacks POSIX classes and uses TEXT
+ * casts. Translate only exact id/model_name casts and ASCII literal introducers,
+ * retaining text conversion. This does not prove AJ charset/SQL compatibility. */
 function oracle(rows:WireRow[],index:CalculationIndex|null,editorial=emptyEditorial){
  const db=new DatabaseSync(':memory:');
  db.function('regexp',(pattern:any,value:any)=>value==null?null:Number(new RegExp(String(pattern).replaceAll('[[:space:]]','\\s'),'i').test(String(value))));
@@ -73,7 +73,9 @@ function oracle(rows:WireRow[],index:CalculationIndex|null,editorial=emptyEditor
  return {calls,admit,close:()=>db.close(),sourceModels:[...new Map(rows.map(row=>[JSON.stringify([row.MARKA_NAME,row.MODEL_NAME]),{make:String(row.MARKA_NAME),model:String(row.MODEL_NAME),total:1}])).values()],
   read(query:AjesQuery){
    const sql=ajesQuery(query,index).sql;
-   const sqlite=sql.replace(/\bpw\s*(>=|<=|>|<)\s*(\d+)/g,'cast(pw as real)$1$2');
+   const sqlite=sql.replace(/cast\((id|model_name) as char character set utf8mb4\)/g,'cast($1 as text)')
+    .replace(/ regexp _utf8mb4'/g," regexp '")
+    .replace(/\bpw\s*(>=|<=|>|<)\s*(\d+)/g,'cast(pw as real)$1$2');
    const selected=db.prepare(sqlite).all();calls.push({page:query.page||1,phase:query.sourcePhase,rawIds:selected.map(row=>String(row.ID)),sql});
    return {items:selected.map(admit).filter((value):value is NonNullable<ReturnType<typeof admit>>=>Boolean(value)),received:selected.length,observedAt,stale:false,partial:false};
   }};

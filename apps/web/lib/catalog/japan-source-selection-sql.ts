@@ -102,7 +102,9 @@ function tokenModelsSql(rows:unknown,mode:number):string[]{
   const main=expression?(exact?'^'+separator+'('+expression+')'+separator+'$':'^('+expression+')'):'';
   // Keep the existing control/non-ASCII/entity candidate namespace outside
   // the anchored path; final local normalization still decides membership.
-  return "model_name regexp '"+[main,'[^ -~]','&'].filter(Boolean).join('|')+"'";
+  // Make both REGEXP arguments text independently of column/connection types.
+  // Patterns stay ASCII; casts and introducers enter the same fixed URI budget.
+  return "cast(model_name as char character set utf8mb4) regexp _utf8mb4'"+[main,'[^ -~]','&'].filter(Boolean).join('|')+"'";
  };
  if(mode>=2){
   const years=[...new Set(cohorts.flatMap(row=>row.years))].sort((a,b)=>a-b);
@@ -118,7 +120,7 @@ function tokenModelsSql(rows:unknown,mode:number):string[]{
  return [shortest([byYears,byModels].map(groups=>any([...groups.values()].map(group=>
   '('+pattern(group.models)+' and '+yearsSql(group.years.sort((a,b)=>a-b))+')').sort())))];
 }
-const ownerTokenSql=()=>"model_name regexp '[Ss][Tt][Ee][Pp]|[^ -~]|&'";
+const ownerTokenSql=()=>"cast(model_name as char character set utf8mb4) regexp _utf8mb4'[Ss][Tt][Ee][Pp]|[^ -~]|&'";
 
 function modelSql(rows:unknown,annual:boolean,mode=0):string[] {
  if(!Array.isArray(rows))throw Error('ajes_invalid_query');
@@ -171,7 +173,7 @@ function idsSql(value:unknown):string[]{
  // the chosen ID. No global LIKE alias can admit unrelated ordinary K/S IDs.
  // Validated IDs contain no regexp operator outside this literal alternation.
  // Actual admission still decides exact case-sensitive editorial identity.
- return value.length?[`id regexp '^(${orderedStrings(value).join('|')})$|[^A-Za-z0-9_-]'`]:[];
+ return value.length?[`cast(id as char character set utf8mb4) regexp _utf8mb4'^(${orderedStrings(value).join('|')})$|[^A-Za-z0-9_-]'`]:[];
 }
 const union=(clauses:string[])=>clauses.includes('(1=1)')?'(1=1)':'('+clauses.join(' or ')+')';
 function compileSelection(input:AjesSourceSelection,phase:'k'|'u'|undefined,mode:number):string {

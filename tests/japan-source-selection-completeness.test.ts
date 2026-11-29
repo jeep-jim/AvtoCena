@@ -36,8 +36,9 @@ function editorialFor(id:string,specifications:Record<string,unknown>,entryId='a
 }
 
 /** Execute production SQL over a finite table, then use actual admission,
- * public safety and result filtering. Adapt only SQLite's numeric affinity and
- * absent POSIX whitespace class; this is not a supplier compatibility test. */
+ * public safety and result filtering. Adapt SQLite's numeric affinity, absent
+ * POSIX class, exact id/model_name casts to TEXT and ASCII literal introducers.
+ * The casts remain casts; this is not a supplier charset/compatibility test. */
 function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyEditorial,regexFlags:''|'i'|'iu'='i'){
  const db=new DatabaseSync(':memory:');
  db.function('regexp',(pattern:any,value:any)=>value==null?null:Number(new RegExp(String(pattern).replaceAll('[[:space:]]','\\s'),regexFlags).test(String(value))));
@@ -59,7 +60,10 @@ function oracle(rows:WireRow[],index:CalculationIndex|null=null,editorial=emptyE
   return [JSON.stringify([make,model]),{make,model,total:1}] as const;
  })).values()];
  const select=(query:AjesQuery)=>{
-  const sql=ajesQuery(query,index).sql.replace(/\bpw\s*(>=|<=|>|<)\s*(\d+(?:\.\d+)?)/g,'cast(pw as real)$1$2');
+  const sql=ajesQuery(query,index).sql
+   .replace(/cast\((id|model_name) as char character set utf8mb4\)/g,'cast($1 as text)')
+   .replace(/ regexp _utf8mb4'/g," regexp '")
+   .replace(/\bpw\s*(>=|<=|>|<)\s*(\d+(?:\.\d+)?)/g,'cast(pw as real)$1$2');
   return db.prepare(sql).all();
  };
  return {admit,sourceModels,select,close:()=>db.close(),
