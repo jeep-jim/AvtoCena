@@ -493,21 +493,25 @@ test('unknown failures, redirects, HTTP rejection and invalid ACLs are never ret
   }
 });
 
-test('a truncated transient GET discards partial bytes before revalidating the complete response', async () => {
-  const fake = transportFixture(); let armed = false, attempts = 0;
-  const transport = createChinaStateStorage({environment, retryTransientReads: true, pause: async () => {}, fetcher: async (url, options) => {
-    if (armed && options.method === 'GET' && !new URL(url).search) {
-      attempts++;
-      if (attempts === 1) return {status: 200, headers: new Headers(), body: (async function* () {
-        yield Buffer.from('partial private test-secret'); throw networkFailure('UND_ERR_BODY_TIMEOUT');
-      })()};
-    }
-    return fake.fetcher(url, options);
-  }});
-  await transport.assertPrivateBucket(); const state = createChinaState({storage: transport, now: () => now});
-  const lease = await state.acquireLease({previous: empty(), owner: holder, nonce, expiresAt: expiry});
-  armed = true;
-  assert.deepEqual(await state.read('lease'), lease); assert.equal(attempts, 2);
+test('a truncated transient GET discards partial bytes before revalidating the complete response', async t => {
+  for (const part of ['document', 'acl']) await t.test(part, async () => {
+    const fake = transportFixture(); let armed = false, attempts = 0;
+    const transport = createChinaStateStorage({environment, retryTransientReads: true, pause: async () => {}, fetcher: async (url, options) => {
+      const parsed = new URL(url);
+      if (armed && options.method === 'GET' && parsed.pathname.endsWith('/lease.json')
+        && (part === 'acl' ? parsed.searchParams.has('acl') : !parsed.search)) {
+        attempts++;
+        if (attempts === 1) return {status: 200, headers: new Headers(), body: (async function* () {
+          yield Buffer.from('partial private test-secret'); throw networkFailure('UND_ERR_BODY_TIMEOUT');
+        })()};
+      }
+      return fake.fetcher(url, options);
+    }});
+    await transport.assertPrivateBucket(); const state = createChinaState({storage: transport, now: () => now});
+    const lease = await state.acquireLease({previous: empty(), owner: holder, nonce, expiresAt: expiry});
+    armed = true;
+    assert.deepEqual(await state.read('lease'), lease); assert.equal(attempts, 2);
+  });
 });
 
 test('even an allowlisted transient lost PUT reply gets one write and exact readback, never a replay', async () => {
@@ -589,6 +593,94 @@ test('lease document can recover from two header timeouts within the unchanged 4
   assert.equal(fake.calls.filter(call => call.options.method === 'PUT').length, 1);
 });
 
+test('lease ACL can recover from two header timeouts before reading the fresh lease document', async t => {
+  const clock = controlledReadTimeouts(t), fake = transportFixture(), attempts = [], pauses = [];
+  let armed = false;
+  const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
+    pause: async ms => { pauses.push(ms); clock.advance(ms); }, fetcher: async (url, options) => {
+      const parsed = new URL(url);
+      if (armed && options.method === 'GET' && parsed.pathname.endsWith('/lease.json') && parsed.searchParams.has('acl')) {
+        attempts.push({url, options, limit: clock.limit(options.signal)});
+        if (attempts.length < 3) clock.expire(options.signal);
+      }
+      return fake.fetcher(url, options);
+    }});
+  await transport.assertPrivateBucket();
+  const state = createChinaState({storage: transport, now: clock.iso});
+  const lease = await state.acquireLease({previous: empty(), owner: holder, nonce, expiresAt: expiry});
+  const callsBefore = fake.calls.length;
+  armed = true; const started = clock.now();
+  assert.deepEqual(await state.read('lease'), lease);
+  assert.equal(attempts.length, 3); assert.deepEqual(pauses, [250, 250]);
+  assert.deepEqual(attempts.map(attempt => attempt.limit), [15_000, 15_000, 14_500]);
+  assert.equal(clock.now() - started, 30_500);
+  assert.equal(new Set(attempts.map(attempt => attempt.options.headers['x-amz-date'])).size, 3);
+  assert.equal(new Set(attempts.map(attempt => attempt.options.headers.authorization)).size, 3);
+  assert.equal(new Set(attempts.map(attempt => attempt.url)).size, 1);
+  assert.ok(attempts.every(attempt => attempt.options.redirect === 'error' && attempt.options.body === undefined));
+  assert.deepEqual(fake.calls.slice(callsBefore).map(call => ({method: call.options.method, name: call.name,
+    acl: new URL(call.url).searchParams.has('acl')})), [
+    {method: 'GET', name: 'lease', acl: true}, {method: 'GET', name: 'lease', acl: false}]);
+  assert.equal(fake.calls.filter(call => call.options.method === 'PUT').length, 1);
+});
+
+test('lease ACL recovery is opt-in and an unopted timeout still makes one 30-second attempt', async t => {
+  for (const settings of [{}, {retryTransientReads: false}]) await t.test(JSON.stringify(settings), async t => {
+    const clock = controlledReadTimeouts(t), fake = transportFixture(), attempts = []; let armed = false;
+    const transport = createChinaStateStorage({environment, ...settings, clock: clock.now,
+      pause: async () => assert.fail('retry not enabled'), fetcher: async (url, options) => {
+        const parsed = new URL(url);
+        if (armed && options.method === 'GET' && parsed.pathname.endsWith('/lease.json') && parsed.searchParams.has('acl')) {
+          attempts.push(clock.limit(options.signal)); clock.expire(options.signal);
+        }
+        return fake.fetcher(url, options);
+      }});
+    await transport.assertPrivateBucket();
+    const state = createChinaState({storage: transport, now: clock.iso});
+    await state.acquireLease({previous: empty(), owner: holder, nonce, expiresAt: expiry});
+    armed = true; const started = clock.now();
+    await assert.rejects(state.read('lease'), error => error.stateStorageFailure.attempts === 1);
+    assert.deepEqual(attempts, [30_000]); assert.equal(clock.now() - started, 30_000);
+    assert.equal(fake.calls.filter(call => call.options.method === 'PUT').length, 1);
+  });
+});
+
+test('a third lease ACL response cannot bypass private grants, size limits or a missing-object race', async t => {
+  for (const behavior of ['foreign-owner', 'public-grant', 'oversize', 'missing-changed']) await t.test(behavior, async t => {
+    const clock = controlledReadTimeouts(t), fake = transportFixture(); let armed = false, attempts = 0, documentReads = 0;
+    const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
+      pause: async ms => clock.advance(ms), fetcher: async (url, options) => {
+        const parsed = new URL(url);
+        if (armed && options.method === 'GET' && parsed.pathname.endsWith('/lease.json')) {
+          if (!parsed.search) documentReads++;
+          if (parsed.searchParams.has('acl')) {
+            attempts++; if (attempts < 3) clock.expire(options.signal);
+            if (behavior === 'foreign-owner') return new Response(ACL.replace(/owner/g, 'stranger'));
+            if (behavior === 'public-grant') return new Response(ACL.replace('</AccessControlList>',
+              '<Grant><Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Group">' +
+              '<URI>http://acs.amazonaws.com/groups/global/AllUsers</URI></Grantee><Permission>READ</Permission></Grant></AccessControlList>'));
+            if (behavior === 'oversize') return new Response('x'.repeat(256 * 1024 + 1));
+            return new Response('', {status: 404});
+          }
+        }
+        return fake.fetcher(url, options);
+      }});
+    await transport.assertPrivateBucket();
+    const state = createChinaState({storage: transport, now: clock.iso});
+    const lease = await state.acquireLease({previous: empty(), owner: holder, nonce, expiresAt: expiry});
+    armed = true;
+    await assert.rejects(reserve(state, lease), error => {
+      const expected = {'foreign-owner': 'china_state_object_acl', 'public-grant': 'china_private_owner_only_acl_required',
+        oversize: 'china_state_storage_response_incomplete', 'missing-changed': 'china_state_missing_changed'};
+      assert.equal(error.message, expected[behavior]);
+      assert.equal(JSON.stringify(error).includes('test-secret'), false); return true;
+    });
+    assert.equal(attempts, 3); assert.equal(documentReads, behavior === 'missing-changed' ? 1 : 0);
+    assert.equal(fake.data.has('intent'), false); assert.equal(fake.data.has('accepted'), false);
+    assert.equal(fake.calls.filter(call => call.options.method === 'PUT').length, 1);
+  });
+});
+
 test('accepted and intent documents recover after two timeouts without changing the observation or adding a write', async t => {
   for (const target of ['accepted', 'intent']) await t.test(target, async t => {
     const clock = controlledReadTimeouts(t), fake = transportFixture(), attempts = [], pauses = [];
@@ -647,14 +739,16 @@ test('a third accepted or intent response cannot rebase the publication CAS afte
   });
 });
 
-test('three timed-out state document reads exhaust 45 seconds and preserve bounded private-safe evidence', async t => {
-  for (const target of ['lease', 'accepted', 'intent']) await t.test(target, async t => {
+test('three timed-out state document or lease ACL reads exhaust 45 seconds and preserve bounded private-safe evidence', async t => {
+  const reads = [['lease', 'document'], ['accepted', 'document'], ['intent', 'document'], ['lease', 'acl']];
+  for (const [target, part] of reads) await t.test(target + '/' + part, async t => {
     const clock = controlledReadTimeouts(t), fake = transportFixture(), attempts = [], pauses = [];
     let armed = false;
     const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
       pause: async ms => { pauses.push(ms); clock.advance(ms); }, fetcher: async (url, options) => {
         const parsed = new URL(url);
-        if (armed && options.method === 'GET' && parsed.pathname.endsWith('/' + target + '.json') && !parsed.search) {
+        if (armed && options.method === 'GET' && parsed.pathname.endsWith('/' + target + '.json')
+          && (part === 'acl' ? parsed.searchParams.has('acl') : !parsed.search)) {
           attempts.push(clock.limit(options.signal)); clock.expire(options.signal);
         }
         return fake.fetcher(url, options);
@@ -668,7 +762,7 @@ test('three timed-out state document reads exhaust 45 seconds and preserve bound
     await assert.rejects(state.read(target), error => {
       assert.equal(error.message, 'china_state_storage_transport');
       assert.deepEqual(error.stateStorageFailure, {version: 1, kind: 'china-state-storage-failure-v1',
-        method: 'GET', target, part: 'document', phase: 'headers', attempts: 3, cause: 'TIME_LIMIT'});
+        method: 'GET', target, part, phase: 'headers', attempts: 3, cause: 'TIME_LIMIT'});
       assert.equal(JSON.stringify(error).includes('test-secret'), false); return true;
     });
     assert.deepEqual(attempts, [15_000, 15_000, 14_500]); assert.deepEqual(pauses, [250, 250]);
@@ -678,25 +772,29 @@ test('three timed-out state document reads exhaust 45 seconds and preserve bound
 });
 
 test('lease recovery cannot start another attempt after the total deadline is consumed', async t => {
-  const clock = controlledReadTimeouts(t), fake = transportFixture(); let armed = false, attempts = 0;
-  const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
-    pause: async () => assert.fail('no backoff after the total deadline'), fetcher: async (url, options) => {
-      if (armed && options.method === 'GET' && new URL(url).pathname.endsWith('/lease.json') && !new URL(url).search) {
-        attempts++; clock.advance(45_000); throw new DOMException('test-secret', 'TimeoutError');
-      }
-      return fake.fetcher(url, options);
-    }});
-  await transport.assertPrivateBucket();
-  const state = createChinaState({storage: transport, now: clock.iso});
-  await state.acquireLease({previous: empty(), owner: holder, nonce, expiresAt: expiry});
-  armed = true;
-  await assert.rejects(state.read('lease'), error => error.stateStorageFailure.attempts === 1);
-  assert.equal(attempts, 1);
+  for (const part of ['document', 'acl']) await t.test(part, async t => {
+    const clock = controlledReadTimeouts(t), fake = transportFixture(); let armed = false, attempts = 0;
+    const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
+      pause: async () => assert.fail('no backoff after the total deadline'), fetcher: async (url, options) => {
+        const parsed = new URL(url);
+        if (armed && options.method === 'GET' && parsed.pathname.endsWith('/lease.json')
+          && (part === 'acl' ? parsed.searchParams.has('acl') : !parsed.search)) {
+          attempts++; clock.advance(45_000); throw new DOMException('test-secret', 'TimeoutError');
+        }
+        return fake.fetcher(url, options);
+      }});
+    await transport.assertPrivateBucket();
+    const state = createChinaState({storage: transport, now: clock.iso});
+    await state.acquireLease({previous: empty(), owner: holder, nonce, expiresAt: expiry});
+    armed = true;
+    await assert.rejects(state.read('lease'), error => error.stateStorageFailure.attempts === 1);
+    assert.equal(attempts, 1);
+  });
 });
 
-test('the extra document recovery attempt does not extend any ACL or bucket policy GET', async t => {
+test('the extra state recovery attempt does not extend other ACL or bucket policy GETs', async t => {
   const clock = controlledReadTimeouts(t);
-  for (const target of ['lease-acl', 'accepted-acl', 'intent-acl', 'bucket-acl', 'bucket-policy']) {
+  for (const target of ['accepted-acl', 'intent-acl', 'bucket-acl', 'bucket-policy']) {
     const fake = transportFixture(), attempts = []; let armed = false;
     const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
       pause: async ms => clock.advance(ms), fetcher: async (url, options) => {
@@ -720,18 +818,22 @@ test('the extra document recovery attempt does not extend any ACL or bucket poli
   }
 });
 
-test('a third successful lease read still rejects changed ownership or expiry before any reservation write', async t => {
+test('a third successful lease read still rejects changed ownership, ETag or expiry before any reservation write', async t => {
   const clock = controlledReadTimeouts(t);
-  for (const change of ['ownership', 'expiry']) {
+  for (const part of ['document', 'acl']) for (const change of ['ownership', 'etag', 'expiry']) {
     const fake = transportFixture(); let armed = false, attempts = 0;
     const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
       pause: async ms => clock.advance(ms), fetcher: async (url, options) => {
-        if (armed && options.method === 'GET' && new URL(url).pathname.endsWith('/lease.json') && !new URL(url).search) {
+        const parsed = new URL(url);
+        if (armed && options.method === 'GET' && parsed.pathname.endsWith('/lease.json')
+          && (part === 'acl' ? parsed.searchParams.has('acl') : !parsed.search)) {
           attempts++;
           if (attempts < 3) clock.expire(options.signal);
-          if (change === 'ownership') {
+          if (change === 'ownership' || change === 'etag') {
             const saved = fake.data.get('lease'), value = JSON.parse(saved.bytes);
-            fake.data.set('lease', {bytes: bytes({...value, epoch: value.epoch + 1, nonce: 'a'.repeat(32)}), etag: '"new-holder"'});
+            fake.data.set('lease', change === 'ownership'
+              ? {bytes: bytes({...value, epoch: value.epoch + 1, nonce: 'a'.repeat(32)}), etag: saved.etag}
+              : {...saved, etag: '"new-holder"'});
           }
         }
         return fake.fetcher(url, options);
@@ -741,7 +843,7 @@ test('a third successful lease read still rejects changed ownership or expiry be
     const lease = await state.acquireLease({previous: empty(), owner: holder, nonce,
       expiresAt: new Date(clock.now() + (change === 'expiry' ? 30_000 : 60_000)).toISOString()});
     armed = true;
-    await assert.rejects(reserve(state, lease), change === 'ownership' ? /conflict/ : /lease_not_active/);
+    await assert.rejects(reserve(state, lease), change === 'expiry' ? /lease_not_active/ : /conflict/);
     assert.equal(attempts, 3); assert.equal(fake.data.has('intent'), false); assert.equal(fake.data.has('accepted'), false);
     assert.equal(fake.calls.filter(call => call.options.method === 'PUT').length, 1);
   }
@@ -756,8 +858,9 @@ test('failure evidence rejects extra fields, unknown operations, PUT retries and
   }
   for (const target of ['lease', 'accepted', 'intent'])
     assert.deepEqual(checkedChinaStateStorageFailure({...base, target, attempts: 3}), {...base, target, attempts: 3});
+  assert.deepEqual(checkedChinaStateStorageFailure({...base, part: 'acl', attempts: 3}), {...base, part: 'acl', attempts: 3});
   for (const change of [{url: 'private://secret'}, {method: 'DELETE'}, {target: 'catalog/raw/private'}, {cause: 'secret'},
-    {attempts: 4}, {attempts: 3, part: 'acl'}, {attempts: 3, target: 'accepted', part: 'acl'},
+    {attempts: 4}, {attempts: 4, part: 'acl'}, {attempts: 3, target: 'accepted', part: 'acl'},
     {attempts: 3, target: 'intent', part: 'acl'}, {attempts: 3, target: 'bucket', part: 'acl'},
     {attempts: 3, target: 'bucket', part: 'policy'}, {method: 'PUT'}, {part: 'policy'}])
     assert.throws(() => checkedChinaStateStorageFailure({...base, ...change}), /storage_failure_evidence/);

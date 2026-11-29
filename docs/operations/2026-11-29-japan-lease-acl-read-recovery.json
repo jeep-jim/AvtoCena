@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "kind": "japan-release-lease-acl-recovery-candidate",
+  "preparedAt": "2026-11-29T01:36:33.830349Z",
+  "status": "locally_verified_ci_and_live_pending",
+  "sourceRelease": {
+    "number": 53,
+    "runId": "46209935088",
+    "markerSha": "8e4b93b4b0258b186aa755d9e94ecdfe34772021",
+    "terminalEvidence": "2026-11-29-japan-release53-lease-acl-failure.json",
+    "immediateFailure": {
+      "method": "GET",
+      "target": "lease",
+      "part": "acl",
+      "phase": "headers",
+      "attempts": 2,
+      "cause": "TIME_LIMIT"
+    },
+    "perAttemptCausesNotRecorded": true,
+    "specificCallerUnknown": true,
+    "activationReached": false,
+    "liveBrowserReached": false
+  },
+  "implementation": {
+    "reviewedCommit": "f541873d656efd0355bcb9464b9c89daf7f65b23",
+    "reviewedTree": "9d2a432369e2fa6d2198d790f3a351ce33b42be4",
+    "rootCherryPick": "7fcc59f55cd0b2c436f01361f50a3f0e46d0487c",
+    "files": [
+      "scripts/catalog-next/china-state.mjs",
+      "tests/catalog-next-china-state.test.mjs"
+    ],
+    "productionDelta": "Only opt-in transient GET lease ACL joins the already existing three-attempt state-read policy. Evidence validation uses the same policy helper.",
+    "requestBudgetMs": 45000,
+    "attemptTimeoutsMs": [
+      15000,
+      15000,
+      14500
+    ],
+    "interAttemptDelaysMs": [
+      250,
+      250
+    ],
+    "budgetEquation": "15000+250+15000+250+14500=45000",
+    "budgetScope": "Each individual GET, not the whole authority check or release cycle.",
+    "defaultRetryDisabledAttempts": 1,
+    "defaultRetryDisabledTimeoutMs": 30000,
+    "otherAclAndPolicyAttempts": 2,
+    "otherAclAndPolicyBudgetMs": 45000,
+    "putAttempts": 1,
+    "responseBodyLimitBytes": 262144
+  },
+  "preservedChecks": [
+    "Only allowlisted transient transport failures are retried.",
+    "HTTP errors, non-private ACLs, schema/size/encoding failures and redirects remain fail-closed.",
+    "A successful ACL response is revalidated and followed by a new document GET.",
+    "Exact current ETag and content hash are compared after recovery.",
+    "Lease must still be held and unexpired after all reads.",
+    "No reserve or publication writes follow changed ownership, ETag, content or expired authority.",
+    "Failed PUT replies are never replayed; exact readback remains required.",
+    "Background lease ACL exhaustion does not grant optimistic authority.",
+    "Native runtime, runtime plan, source SQL, pricing, source data and all live acceptance conditions unchanged."
+  ],
+  "verification": {
+    "logs": {
+      "japan-lease-acl-read-retry-red.log": {
+        "bytes": 1327,
+        "sha256": "1d2e940630ddb72b0e928af0369dc4d99081eb641d1358447bbba5e2dafdbe07",
+        "counts": {
+          "tests": 1,
+          "pass": 0,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0
+        }
+      },
+      "japan-lease-acl-read-retry-green.log": {
+        "bytes": 220,
+        "sha256": "885cc9f1e7afdc9afb75a913d2780505c4a824f74d91a93005e80269c1b73f89",
+        "counts": {
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        }
+      },
+      "japan-lease-acl-read-retry-state.log": {
+        "bytes": 5425,
+        "sha256": "2a9c5c7cacea650f7e0c9bb2c2d7d5550a85ebab6bf2747685a8fb071d9955cd",
+        "counts": {
+          "tests": 56,
+          "pass": 56,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        }
+      },
+      "japan-lease-acl-read-retry-neighbors.log": {
+        "bytes": 8188,
+        "sha256": "f26e52ab99dd3b3c578c3354dd36266f11498d5c98c7fd702310ec83d668aac6",
+        "counts": {
+          "tests": 84,
+          "pass": 84,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        }
+      },
+      "japan-lease-acl-read-retry-targeted.log": {
+        "bytes": 13501,
+        "sha256": "85b0cc7cedb02ad93188f6d5fb630dd60762f2e443affd2cfad80d005a3f084c",
+        "counts": {
+          "tests": 140,
+          "pass": 140,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        }
+      },
+      "japan-lease-acl-read-controller-full.log": {
+        "bytes": 206151,
+        "sha256": "b8336d9880e44629b952123120b796fbbc7d238b904a9f3fbb2daa69ddc07bd0",
+        "counts": {
+          "tests": 2070,
+          "pass": 2070,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        }
+      }
+    },
+    "frozenBaselines": "passed",
+    "independentReview": "PASS",
+    "nativeAndTypes": "Runtime is byte-identical to CI99 cda; native847/86 files and web/engine types passed there. New exact controller CI remains mandatory.",
+    "ci99Evidence": "2026-11-29-japan-release53-lease-acl-failure.json",
+    "productionCauseLimit": "The RED scenario has two controlled header timeouts. It does not reconstruct the unrecorded first-attempt cause of production53."
+  },
+  "runtime": {
+    "runtimeSha": "cda60b0cd5967f3fc8ff5c90d0f28dd8e8dd8dec",
+    "runtimeTree": "2db18285b560ecc050eccbfd72f3f12fdda38b40",
+    "retainedRuntime": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "runtimeDiffSha256": "58b9f0392d1f688358d002744818f5d47f7dd4252c9fb0c8e86910a8241921e3",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingToServingDiffSha256": "697e47dc58aa099933bab20951c689ae14e70ad41945be9e413ccf0e22c22322"
+  },
+  "runtimePathCount": 52,
+  "pricingPathCount": 153,
+  "nextStep": "Exact CI; then one ordinary marker-only release from its exact green immediate parent; full live Japan acceptance and original URL ordinary browser verification.",
+  "liveAcceptance": {
+    "performedForThisController": false,
+    "lastAcceptedRuntimeSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+    "release52Supplier500CauseResolved": false
+  },
+  "probesOrStandaloneWorkflowsStarted": false
+}
