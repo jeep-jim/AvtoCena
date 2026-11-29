@@ -60,6 +60,8 @@ const rate=(price:number)=>({currency:'JPY',sourcePrice:price,effectiveRate:.6,c
  * retaining text conversion. This does not prove AJ charset/SQL compatibility. */
 function oracle(rows:WireRow[],index:CalculationIndex|null,editorial=emptyEditorial){
  const db=new DatabaseSync(':memory:');
+ db.function('char_length',(value:unknown)=>value==null?null:Array.from(Buffer.isBuffer(value)?value.toString('utf8'):String(value)).length);
+ db.function('length',(value:unknown)=>value==null?null:Buffer.byteLength(Buffer.isBuffer(value)?value:Buffer.from(String(value))));
  db.function('regexp',(pattern:any,value:any)=>value==null?null:Number(new RegExp(String(pattern).replaceAll('[[:space:]]','\\s'),'i').test(String(value))));
  db.exec('create table stats(ID text,YEAR integer,AUCTION_TYPE integer,STATUS text,FINISH real,MARKA_NAME text collate nocase,MODEL_NAME text collate nocase,AUCTION_DATE text,PW text,TIME text,FUEL text,ENG_V integer,GRADE text,KUZOV text,PRIV text,KPP text,BODY_TYPE text,IMAGES text)');
  const columns=Object.keys(rows[0]??raw('schema')),insert=db.prepare(`insert into stats (${columns.join(',')}) values (${columns.map(()=>'?').join(',')})`);

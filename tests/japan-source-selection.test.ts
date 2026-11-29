@@ -16,6 +16,16 @@ const sqliteSelectionSql=(sql:string)=>sql
  .replace(/ regexp _utf8mb4'/g," regexp '")
  .replace(/\bpw\s*(>=|<=|>|<)\s*(\d+(?:\.\d+)?)/g,'cast(pw as real)$1$2');
 
+/** SQLite's length(TEXT) counts characters, unlike MySQL's byte LENGTH.
+ * Register the narrower MySQL CHAR_LENGTH behavior only in the local oracle;
+ * this does not assert the upstream schema or charset. */
+const makeDb=()=>{
+ const db=new DatabaseSync(':memory:');
+ db.function('char_length',(value:unknown)=>value==null?null:Array.from(Buffer.isBuffer(value)?value.toString('utf8'):String(value)).length);
+ db.function('length',(value:unknown)=>value==null?null:Buffer.byteLength(Buffer.isBuffer(value)?value:Buffer.from(String(value))));
+ return db;
+};
+
 const editorial={revision:'e1',entries:{}};
 const index={version:1,digest:'d1',manifestDigest:'m1',createdAt:'2026-11-28T00:00:00Z',models:{
  'audi:a4':[
@@ -67,7 +77,7 @@ test('body cohorts use the same exact alias resolution and combine with power, n
  const result=resolveJapanSourceSelection({power,body,sourceModels:[{make:'AUDI',model:'A 4'}],directoryComplete:true});
  const sql=japanSourceSelectionSql(result.selection!,'k');
  assert.deepEqual(result.selection!.body!.ids,['saved-1']);
- assert(sql.includes("cast(id as char character set utf8mb4) regexp _utf8mb4'^(saved-1)$|[^A-Za-z0-9_-]'"),'canonical and normalized manual IDs remain source candidates');
+ assert(sql.includes("id in ('saved-1')")&&sql.includes("length(id)!=char_length(id)"),'preserve canonical and normalized ID candidates');
  const withoutManual=japanSourceSelectionSql({...result.selection!,body:{...result.selection!.body!,ids:[]}},'k');
  assert(withoutManual.includes("body_type is not null and body_type!=''"));assert(withoutManual.includes(') and ('));
  assert(!sql.includes('body_type) in'),'source body aliases cannot silently narrow NFKC/whitespace variants');
@@ -78,13 +88,13 @@ test('missing body schema keeps representable known candidates explicitly incomp
  const result=resolveJapanSourceSelection({body,sourceModels:[{make:'AUDI',model:'A 4'}],directoryComplete:true});
  assert.equal(result.complete,false);assert(result.selection);assert.deepEqual(result.unresolved,['body_source_schema_unobserved']);
  const sql=japanSourceSelectionSql(result.selection);
- assert(sql.includes("cast(id as char character set utf8mb4) regexp _utf8mb4'^(saved-1)$|[^A-Za-z0-9_-]'"));
+ assert(sql.includes("id in ('saved-1')")&&sql.includes("length(id)!=char_length(id)"));
  assert(sql.includes("model_name like '%A 4%'"),'the model cohort remains selective alongside the manual exception');
  const modelOnly=japanSourceSelectionSql({...result.selection!,body:{...result.selection!.body!,ids:[]}});
  assert(modelOnly.includes("model_name like '%A 4%'"));assert(!modelOnly.includes('body_type'));
  const noIndex=resolveJapanSourceSelection({body:{...body,models:[],unresolved:['body_source_schema_unobserved','body_encyclopedia_unavailable']},sourceModels:[],directoryComplete:false});
  assert.equal(noIndex.complete,false);assert(noIndex.selection);
- assert.equal(japanSourceSelectionSql(noIndex.selection),"(cast(id as char character set utf8mb4) regexp _utf8mb4'^(saved-1)$|[^A-Za-z0-9_-]')");
+ assert(japanSourceSelectionSql(noIndex.selection).includes("id in ('saved-1')"));
  const invalid=resolveJapanSourceSelection({body:{...body,unresolved:['body_evidence_identity_invalid']},sourceModels:[{make:'AUDI',model:'A 4'}],directoryComplete:true});
  assert.equal(invalid.selection,null);
 });
@@ -104,8 +114,8 @@ test('local-only body scope intersects annual power exceptions while manual clau
   {make:'AUDI',model:'A4',years:[2020,2021]},{make:'TOYOTA',model:'POWER ONLY',years:[2020]},
  ],ids:['manual-power'],ownerModels:[]},body:{models:[{make:'AUDI',model:'A4',years:[2021,2022]}],ids:['manual-body'],pickupCandidates:false}};
  const before=JSON.stringify(selection),manual=japanSourceSelectionSql(selection,'k');
- assert(manual.includes("cast(id as char character set utf8mb4) regexp _utf8mb4'^(manual-body|manual-power)$|[^A-Za-z0-9_-]'"));
- assert(manual.includes("cast(id as char character set utf8mb4) regexp _utf8mb4'^(manual-body)$|[^A-Za-z0-9_-]'"));
+ assert(manual.includes("id in ('manual-body','manual-power')"));
+ assert(manual.includes("id in ('manual-body')"));
  assert(!manual.includes('POWER ONLY'));assert(manual.includes("model_name like '%A4%' and year=2021"));
  const unedited={...selection,power:{...selection.power,ids:[]},body:{...selection.body,ids:[]}},sql=japanSourceSelectionSql(unedited,'k');
  assert(!sql.includes('POWER ONLY'));assert(!sql.includes('2020'));assert(sql.includes("model_name like '%A4%' and year=2021"));
@@ -145,12 +155,12 @@ test('source power grammar preserves the normalization namespace and leaves the 
  assert.equal(japanSourceSelectionSql(selection,'u'),'(1=1)','U must preserve every malformed or absent wire value');
  const withBody={...selection,body:{models:[],ids:['body-only'],pickupCandidates:false}};
  const unknownBody=japanSourceSelectionSql(withBody,'u');
- assert.equal(unknownBody,"((1=1) and (cast(id as char character set utf8mb4) regexp _utf8mb4'^(body-only)$|[^A-Za-z0-9_-]'))");
+ assert(unknownBody.includes("id in ('body-only')")&&unknownBody.includes('(1=1)'));
  assert.doesNotMatch(unknownBody,/\bpw\b/);
 });
 
 test('exact-family source exclusion covers the complete existing make/model roster without suffix guesses',t=>{
- const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ const db=makeDb();t.after(()=>db.close());
  db.exec('create table stats(marka_name text,model_name text)');
  const insert=db.prepare('insert into stats values (?,?)');
  for(const group of heavyVehicleFamilies)for(const model of group.models){insert.run(group.make,model);insert.run(group.make,model+' CUSTOM');}
@@ -163,7 +173,7 @@ test('exact-family source exclusion covers the complete existing make/model rost
 });
 
 test('a broad heavy-family suffix is only a source candidate and never becomes an admitted lot',t=>{
- const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ const db=makeDb();t.after(()=>db.close());
  db.exec('create table stats(ID text,YEAR integer,AUCTION_TYPE integer,STATUS text,FINISH integer,MARKA_NAME text,MODEL_NAME text,AUCTION_DATE text,PW text)');
  const insert=db.prepare('insert into stats values (?,2023,2,\'Sold\',1000000,?,?,\'2026-11-28\',\'150\')');
  for(const [id,make,model] of [['exact','TOYOTA','COASTER'],['suffix','TOYOTA','COASTER PREMIUM'],['van','TOYOTA','SIENTA'],['owner','HONDA','STEP WGN']])insert.run(id,make,model);
@@ -207,7 +217,7 @@ for(const count of [25,50,100])test(`${count} model cohorts fit the shared SQL b
   assert.doesNotMatch(sql,/regexp|trim\(|replace\(/i);
  }
  if(count===25)assert(where(emitted[0]).includes('marka_name like'),'make restriction is kept while it fits');
- const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ const db=makeDb();t.after(()=>db.close());
  db.exec('create table stats(id text,year integer,auction_type integer,status text,finish integer,marka_name text,model_name text,auction_date text,pw text,mileage integer)');
  const insert=db.prepare("insert into stats values(?,?,2,'Sold',1000000,?,?,'2026-11-28','400',1000)");
  models.forEach((row,i)=>insert.run('cohort-'+i,row.years[0],' '+row.make+' ', '\t'+row.model+'　'));
@@ -220,7 +230,7 @@ test('tiny budgets broaden complete validated model sets, including Unicode code
  const names=['𝟙XX','ＡＢ','АБ','A_B','1','.','A+B','X/Y'];
  const models=Array.from({length:40},(_,i)=>({make:'FIXTURE '+i,model:names[i%names.length]+i,years:[2023]}));
  const selection={version:1 as const,power:{to:160,models,ids:[],ownerModels:[]}};
- const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ const db=makeDb();t.after(()=>db.close());
  db.exec('create table stats(marka_name text,model_name text,year integer,pw text)');
  const insert=db.prepare("insert into stats values(?,?,2023,'400')");
  for(const row of models)insert.run(' '+row.make+' ', '\t'+row.model+'　');
@@ -248,9 +258,9 @@ for(const count of [100,500,1500])test(`${count} canonical cohorts retain all ca
  for(const sql of emitted){
   assert(new URLSearchParams({sql}).toString().length<=6000);
   assert.equal(where(sql),where(emitted[0]),'sort, offset and COUNT retain the exact same candidate predicate');
-  assert.doesNotMatch(sql,/1=1|model_name like '%|\b(?:trim|replace|lower|upper)\(/i);
+  assert.doesNotMatch(sql,/\bregexp\b|\b(?:trim|replace)\(/i);
  }
- const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ const db=makeDb();t.after(()=>db.close());
  db.function('regexp',(pattern:any,value:any)=>value==null?null:Number(new RegExp(pattern,'iu').test(String(value))));
  db.exec('create table stats(id text,year integer,auction_type integer,status text,finish integer,marka_name text,model_name text,auction_date text,pw text,mileage integer)');
  const insert=db.prepare("insert into stats values(?,?,2,'Sold',1000000,'TOYOTA',?,'2026-11-28','400',1000)");
@@ -265,12 +275,12 @@ test('canonical compiler uses full token subsequences only when exact separators
  const modelTokens=Array.from({length:40},(_,i)=>({token:'model'+String(i).padStart(2,'0')+'longvariant',years:[2023]}));
  const selection={version:1 as const,power:{to:160,models:[],modelTokens,ids:[],ownerModels:[],ownerStepwgn:false}};
  const exact=japanSourceSelectionSql(selection,'k');
- assert(exact.includes('[^A-Za-z0-9]*'));assert.doesNotMatch(exact,/\.\*/);
+ assert(exact.includes('lower(model_name) like'));assert.doesNotMatch(exact,/\bregexp\b/);
  const exactBytes=new URLSearchParams({sql:exact}).toString().length-4;
  const compact=japanSourceSelectionSql(selection,'k',exactBytes-1);
  assert.doesNotMatch(compact,/\.\*/,'subsequence gaps must not overlap their following character');
  assert.doesNotMatch(compact,/1=1/);assert(new URLSearchParams({sql:compact}).toString().length-4<exactBytes);
- const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ const db=makeDb();t.after(()=>db.close());
  db.function('regexp',(pattern:any,value:any)=>Number(new RegExp(pattern).test(String(value))));
  db.exec('create table stats(model_name text,year integer,pw text)');
  const insert=db.prepare("insert into stats values(?,2023,'400')");
@@ -284,64 +294,25 @@ test('canonical compiler uses full token subsequences only when exact separators
  for(const budget of [100,30])assert.throws(()=>japanSourceSelectionSql(mixed,'k',budget),/ajes_source_selection_too_large/,'legacy mode7 cannot turn a mixed normalized descriptor into TRUE');
 });
 
-test('anchored broad cohorts preserve subsequences through branches, prefix terminals and case modes',()=>{
- const sets=[['ab','ac'],['a','ab','ac','bx','by'],['abx','acy'],['aaab','aba','abc','bac'],['1a','1b','a1','b1']];
- const alphabet=['a','b','c','x','1','-'],words=[''];let layer=[''];
- for(let length=1;length<=5;length++){layer=layer.flatMap(prefix=>alphabet.map(character=>prefix+character));words.push(...layer);}
- const contains=(word:string,token:string)=>{let next=0;for(const character of word.toLowerCase())if(character===token[next])next++;return next===token.length;};
- for(const tokens of sets){
-  const selection={version:1 as const,power:{to:160,models:[],ids:[],ownerModels:[],modelTokens:tokens.map(token=>({token,years:[2023]}))}};
-  const exact=japanSourceSelectionSql(selection,'k'),budget=new URLSearchParams({sql:exact}).toString().length-5;
-  const compact=japanSourceSelectionSql(selection,'k',budget),pattern=/cast\(model_name as char character set utf8mb4\) regexp _utf8mb4'([^']*)'/.exec(compact)![1];
-  assert.doesNotMatch(pattern,/\.\*/);assert(pattern.startsWith('^('));
-  assert(new URLSearchParams({sql:compact}).toString().length-4<=budget);
-  for(const flags of ['','i','iu']){
-   const matcher=new RegExp(pattern,flags);
-   for(const word of words){const expected=tokens.some(token=>contains(word,token));
-    assert.equal(matcher.test(word),expected,JSON.stringify({tokens,flags,word}));
-    assert.equal(matcher.test(word.toUpperCase()),expected,JSON.stringify({tokens,flags,word:word.toUpperCase()}));
-   }
-  }
- }
- // An early B whose X tail fails must not hide the later successful C/Y path.
- const branching={version:1 as const,power:{to:160,models:[],ids:[],ownerModels:[],modelTokens:['abx','acy'].map(token=>({token,years:[2023]}))}};
- const exact=japanSourceSelectionSql(branching,'k'),sql=japanSourceSelectionSql(branching,'k',new URLSearchParams({sql:exact}).toString().length-5);
- const matcher=new RegExp(/cast\(model_name as char character set utf8mb4\) regexp _utf8mb4'([^']*)'/.exec(sql)![1]);
- assert(matcher.test('abcy'));assert(matcher.test('ABACY'));assert(!matcher.test('abc'));
-});
-
-test('broad matching keeps normalization anomalies and bounded failed repeated-character paths',()=>{
- const selection={version:1 as const,power:{to:160,models:[],ids:[],ownerModels:[],modelTokens:[{token:'aaaaaaaaaab',years:[2023]}]}};
- // Preserve this fixture's former 450-byte pattern budget plus the exact
- // 48-byte argument typing overhead; the production URI ceiling stays 6000.
- const budget=450+48;
- const sql=japanSourceSelectionSql(selection,'k',budget),pattern=/cast\(model_name as char character set utf8mb4\) regexp _utf8mb4'([^']*)'/.exec(sql)![1];
- // The former overlapping expression times out on ICU for this synthetic
- // token and short nonmatching runs. Reject that form before exercising it.
- assert.doesNotMatch(pattern,/\.\*/);assert(pattern.startsWith('^('));
- assert(new URLSearchParams({sql}).toString().length-4<=budget);
- for(const flags of ['','i','iu']){
-  const matcher=new RegExp(pattern,flags);
-  for(const length of [20,40,80,10000]){
-   assert(!matcher.test('A'.repeat(length)));
-   assert(matcher.test('A'.repeat(length)+'B'));
-  }
-  for(const value of ['unrelated\nname','&irrelevant;','Ａ'])assert(matcher.test(value),'existing anomaly '+value);
- }
- for(const [token,value] of [['akb','AKB'],['asb','AſB']]){
-  const unicode={...selection,power:{...selection.power,modelTokens:[{token,years:[2023]}]}};
-  const exact=japanSourceSelectionSql(unicode,'k'),compact=japanSourceSelectionSql(unicode,'k',new URLSearchParams({sql:exact}).toString().length-5);
-  const pattern=/cast\(model_name as char character set utf8mb4\) regexp _utf8mb4'([^']*)'/.exec(compact)![1];
-  for(const flags of ['','i','iu'])assert(new RegExp(pattern,flags).test(value),'same-engine folded class '+flags);
- }
- assert.throws(()=>japanSourceSelectionSql(selection,'k',200),/ajes_source_selection_too_large/,
-  'a larger safe expression retains the fixed budget and explicit fallback, never an unrestricted query');
-});
-
-test('exact normalized token expression retains its prior wire bytes',()=>{
- const selection={version:1 as const,power:{to:160,models:[],ids:[],ownerModels:[],modelTokens:['a','ab','ac','bx','by'].map(token=>({token,years:[2023]}))}};
- const pattern=/cast\(model_name as char character set utf8mb4\) regexp _utf8mb4'([^']*)'/.exec(japanSourceSelectionSql(selection,'k'))![1];
- assert.equal(pattern,'^[^A-Za-z0-9]*(([Aa][^A-Za-z0-9]*([BCbc])?|[Bb][^A-Za-z0-9]*[XYxy]))[^A-Za-z0-9]*$|[^ -~]|&');
+test('plain SQL keeps Unicode and entity candidate recovery and never emits REGEXP',t=>{
+ const selection={version:1 as const,power:{to:160,models:[],ids:['manual-K'],ownerModels:[],ownerStepwgn:true,
+  modelTokens:[{token:'a4',years:[2023]},{token:'東京',years:[2023]}]}};
+ const sql=japanSourceSelectionSql(selection,'k');
+ assert.doesNotMatch(sql,/\bregexp\b/i);
+ assert(sql.includes("lower(model_name) like '%a%4%'"));
+ assert(sql.includes("length(model_name)!=char_length(model_name)"));
+ assert(sql.includes("model_name like '%&%'"));
+ const db=makeDb();t.after(()=>db.close());
+ db.exec('create table stats(id text,model_name text,year integer,pw text)');
+ const add=db.prepare("insert into stats values(?,?,2023,'400')");
+ const candidates=[['manual-K','UNRELATED'],['manual&#45;K','UNRELATED'],['not-manual','Ａ４'],['not-manual-2','A-4'],
+  ['not-manual-3','A&#52;'],['not-manual-4','東京'],['not-manual-5','STEP WGN']];
+ const rejected=['unrelated-K','NOT A MODEL'];
+ for(const row of [...candidates,rejected])add.run(...row);
+ const selected=db.prepare('select id,model_name from stats where '+sqliteSelectionSql(sql)).all();
+ for(const [id,model] of candidates)assert(selected.some(row=>row.id===id&&row.model_name===model),
+  'missing normalized candidate '+JSON.stringify([id,model]));
+ assert(!selected.some(row=>row.id===rejected[0]));
 });
 
 test('canonical descriptor validates every cohort and preserves unknown body coverage',()=>{
@@ -358,72 +329,22 @@ test('canonical descriptor validates every cohort and preserves unknown body cov
  assert.equal(broken.selection,null);assert.equal(broken.complete,false);
 });
 
-for(const flags of ['','i','iu'])test(`explicit text REGEXP candidates preserve binary, numeric, Unicode and null inputs /${flags||'case-sensitive'}`,t=>{
- // A strict local REGEXP callback rejects non-text arguments. BLOB columns
- // and a synthetic binary-default literal model exercise both text contracts,
- // not AJ's actual schema, connection charset or regular-expression engine.
- const db=new DatabaseSync(':memory:');t.after(()=>db.close());
- db.function('regexp',(pattern:any,value:any)=>{
-  if(value===null)return null;
-  assert.equal(typeof pattern,'string','offline REGEXP requires a text pattern');
-  assert.equal(typeof value,'string','offline REGEXP requires a text operand');
-  return Number(new RegExp(pattern,flags).test(value));
- });
- db.exec('create table stats(label text,id,model_name,year integer,pw text)');
- const rows:Array<[string,string|number|Buffer|null,string|Buffer|null]>=[
-  ['manual-text','manual-K','UNRELATED'],
-  ['manual-binary',Buffer.from('manual-K'),'UNRELATED'],
-  ['manual-normalized',Buffer.from('ｍａｎｕａｌ-K'),'UNRELATED'],
-  ['manual-number',123,'UNRELATED'],
-  ['model-text','model-text','A-4'],
-  ['model-binary','model-binary',Buffer.from('Ａ４')],
-  ['model-unicode','model-unicode',Buffer.from('東京')],
-  ['owner-binary','owner-binary',Buffer.from('STEP WGN')],
-  ['null-id',null,Buffer.from('A4')],
-  ['null-model',Buffer.from('manual-K'),null],
-  ['null-both',null,null],
-  ['empty','',''],
-  ['unrelated','unrelated-K','K SUV S'],
- ];
- const insert=db.prepare("insert into stats values(?,?,?,2023,'400')");
- for(const row of rows)insert.run(...row);
- const selection={version:1 as const,power:{to:160,models:[],ids:['manual-K','123'],ownerModels:[],ownerStepwgn:true,
-  modelTokens:[{token:'a4',years:[2023]},{token:'東京',years:[2023]}]}};
- const known=japanSourceSelectionSql(selection,'k');
- // Only an unintroduced literal is binary in this deliberately strict model.
- const binaryDefault=known.replace(/ regexp '([^']*)'/g," regexp cast('$1' as blob)");
- const actual=db.prepare('select label from stats where '+sqliteSelectionSql(binaryDefault)+' order by label').all().map(row=>row.label);
- assert.deepEqual(actual,rows.slice(0,10).map(row=>row[0]).sort());
- assert.equal(db.prepare('select cast(null as text) regexp ? as matched').get('a')!.matched,null);
- const unknown=japanSourceSelectionSql(selection,'u');
- assert.equal(unknown,'(1=1)','unknown traversal retains all raw candidates for the actual local classifier');
- assert.equal(db.prepare('select count(*) as total from stats where '+unknown).get()!.total,rows.length);
-});
-
-test('explicit text operand budget is charged before mode selection and shared by LIST COUNT page and sort',()=>{
- const selection={version:1 as const,power:{to:160,models:[],ids:['manual'],ownerModels:[],modelTokens:[],ownerStepwgn:false}};
- const sql=japanSourceSelectionSql(selection,'k'),operand='cast(id as char character set utf8mb4)';
- assert(sql.includes(operand));assert(sql.includes("regexp _utf8mb4'"));
- const wireBytes=new URLSearchParams({sql}).toString().length-4;
- const withoutTextTypes=sql.replace(operand,'id').replace(" regexp _utf8mb4'"," regexp '");
- assert.equal(wireBytes-(new URLSearchParams({sql:withoutTextTypes}).toString().length-4),48);
- assert.equal(japanSourceSelectionSql(selection,'k',wireBytes),sql);
- assert.throws(()=>japanSourceSelectionSql(selection,'k',wireBytes-1),/ajes_source_selection_too_large/,
-  'a normalized descriptor cannot ignore cast overhead or broaden into unrestricted TRUE');
+test('plain SQL candidate budget is shared by LIST, COUNT, page and sort',()=>{
  const modelTokens=Array.from({length:100},(_,i)=>({token:'cohort'+String(i).padStart(4,'0')+'variant',years:[2008+i%19,2026]}));
- const complete={version:1 as const,power:{...selection.power,modelTokens,ownerStepwgn:true},
+ const selection={version:1 as const,power:{to:160,models:[],ids:['manual'],ownerModels:[],modelTokens,ownerStepwgn:true},
   body:{models:[],modelTokens,ids:['manual-body'],pickupCandidates:false}};
- const scope={table:'stats' as const,powerTo:160,sourceSelection:complete,sourcePhase:'k' as const};
+ const scope={table:'stats' as const,powerTo:160,sourceSelection:selection,sourcePhase:'k' as const};
  const where=(value:string)=>value.split(' where ')[1].split(' order by ')[0];
  const emitted=[{}, {page:1000000,pageSize:48}, {sort:'auctionDateDesc,mileageDesc,totalRubDesc,year'},
   {aggregate:'count' as const}, {aggregate:'count' as const,countIdentity:true as const}].map(patch=>ajesQuery({...scope,...patch}).sql);
  for(const value of emitted){
   assert(new URLSearchParams({sql:value}).toString().length<=6000);
   assert.equal(where(value),where(emitted[0]));
-  const explicit=[...value.matchAll(/cast\((id|model_name) as char character set utf8mb4\) regexp _utf8mb4'([^']*)'/g)];
-  assert(explicit.some(match=>match[1]==='id'));assert(explicit.some(match=>match[1]==='model_name'));
-  assert.equal(explicit.length,(value.match(/\bregexp\b/g)||[]).length,'both arguments of every internal REGEXP are explicitly text');
-  for(const match of explicit)assert.match(match[2],/^[\x20-\x7e]*$/,'an introducer labels the unchanged ASCII pattern without transcoding');
-  assert.doesNotMatch(value,/\b(?:id|model_name) regexp|\bcast\(pw\b|char\s*\(/i);
+  assert.doesNotMatch(value,/\bregexp\b/i,'AJ query may not depend on REGEXP');
+  assert(value.includes('length(model_name)!=char_length(model_name)'));
+  assert(value.includes('length(id)!=char_length(id)'));
  }
+ const exact=japanSourceSelectionSql(selection,'k'),budget=new URLSearchParams({sql:exact}).toString().length-4;
+ assert.equal(japanSourceSelectionSql(selection,'k',budget),exact);
+ assert.throws(()=>japanSourceSelectionSql(selection,'k',0),/ajes_source_selection_too_large/);
 });
