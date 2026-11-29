@@ -5,6 +5,7 @@ import {AUCTION_SALE_PERIODS} from "@/lib/catalog/auction-sale-period";
 import {CatalogChevron as Chevron} from "./CatalogChevron";
 import {CatalogSortSelect} from "./CatalogSortSelect";
 import {normalizedCatalogSort} from "@/lib/catalog/catalog-sort";
+import {catalogBrandSelections} from '@/lib/catalog/brands';
 import {filterSelections} from '@/lib/catalog/filter-selections';
 import {CHINA_MIN_MODEL_YEAR} from "@/lib/catalog/china-year-policy";
 import {JAPAN_MIN_MODEL_YEAR} from "@/lib/catalog/japan-year-policy";
@@ -164,7 +165,7 @@ function draftFromInitial(initial: Record<string, string>): FilterDraft {
     color: initial.color || "",
     stock: initial.stock || "",
     chassis:initial.chassis||"",frameNumber:initial.frameNumber||"",lotNumber:initial.lotNumber||"",
-    make: initial.make || "", model: initial.model || "", market: initial.market || "", bodyType: initial.bodyType || "", transmission: initial.transmission || "",
+    make: catalogBrandSelections(initial.make || initial.brand || '').join(','), model: initial.model || "", market: initial.market || "", bodyType: initial.bodyType || "", transmission: initial.transmission || "",
     yearFrom: initial.yearFrom || "", yearTo: initial.yearTo || "", budgetFrom: initial.budgetFrom || "", budget: (initial.budget || initial.budgetTo) || "",
     mileageFrom: initial.mileageFrom || "", mileageTo: initial.mileageTo || "", engineFrom: initial.engineFrom || "", engineTo: initial.engineTo || "",
     auctionGrade: initial.market === "japan" ? auctionGradeSelections(initial.auctionGrade).join("|") : "",
@@ -183,7 +184,7 @@ function catalogQuery(draft: FilterDraft, sortKey: SortKey, sortDirection: SortD
   const add = (key: string, value: string) => { if (clean(value)) params.set(key, clean(value)); };
   if (draft.market === "japan") { add("chassis",draft.chassis);add("frameNumber",draft.frameNumber);add("lotNumber",draft.lotNumber);add("auctionGrade", draft.auctionGrade); add("stock", draft.stock); }
   if(filterSelections(draft.market).includes("japan")&&draft.stock!=="green")add("salePeriod",draft.salePeriod);
-  add("color", draft.color); add("make", draft.make); add("model", draft.model); add("market", draft.market);
+  add("color", draft.color); add("make", catalogBrandSelections(draft.make).join(',')); add("model", draft.model); add("market", draft.market);
   add("bodyType", draft.bodyType); add("transmission", draft.transmission); add("fuel", draft.fuel); add("drive", draft.drive);
   add("yearFrom", draft.yearFrom); add("yearTo", draft.yearTo);
   add("budgetFrom", draft.budgetFrom); add("budget", draft.budget);
@@ -465,7 +466,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
   // Reuse the server's directory; a toggle must not launch a second full search.
   const activeFacets = facets;
   const selectedMakes = useMemo(() => splitMakeValues(draft.make), [draft.make]);
-  const makeOptions = useMemo<Option[]>(() => [{ value: "", label: "Любая марка" }, ...[...new Set<string>([...(activeFacets?.makes || []), ...selectedMakes].map(clean).filter(Boolean))].sort((a, b) => label(a).localeCompare(label(b), "ru")).map((value) => ({ value, label: label(value) }))], [activeFacets, selectedMakes]);
+  const makeOptions = useMemo<Option[]>(() => [{ value: "", label: "Любая марка" }, ...catalogBrandSelections([...(activeFacets?.makes || []), ...selectedMakes]).sort((a, b) => label(a).localeCompare(label(b), "ru")).map((value) => ({ value, label: value }))], [activeFacets, selectedMakes]);
   const marketOptions = dealer ? markets.filter(m=>!m.value||dealer.markets.includes((m.value==="green"?"japan":m.value) as any)) : markets;
   const brandStatsContext = useMemo(() => {
     // Japan make/model navigation must describe source inventory, not the

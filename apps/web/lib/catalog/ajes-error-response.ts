@@ -49,7 +49,10 @@ export function publicAjesPipelineFailureDiagnostic(value:unknown):AjesPipelineF
 }
 /** Fixed public codes only; never echo provider messages, credentials, SQL or IPs. */
 export function ajesErrorResponse(error:unknown,pipelineFailure?:unknown){
- if(error instanceof AjesCursorRefreshRequired)return {status:409,body:{ok:false,error:'japan_cursor_refresh_required'}};
+ if(error instanceof AjesCursorRefreshRequired){
+  const pipelineFailureDiagnostic=publicAjesPipelineFailureDiagnostic(pipelineFailure);
+  return {status:409,body:{ok:false,error:'japan_cursor_refresh_required',...(pipelineFailureDiagnostic?{pipelineFailureDiagnostic}:{})}};
+ }
  const invalid=error instanceof AjesInputError||error instanceof AjesFilterUnavailable;
  const reason=error instanceof CollectionDisabledError?'source_disabled':error instanceof AjesUnavailable?ajesPublicFailureReason(error.reason):'operation_failed';
  const sourceReceipt=error instanceof AjesUnavailable?publicAjesReadReceipt((error as any).sourceReceipt):undefined;

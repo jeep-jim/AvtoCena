@@ -1,5 +1,6 @@
 import {assertAjesJapanMarket} from '@/lib/catalog/ajes-access-policy';
 import {catalogSearchHeading} from '@/lib/catalog/catalog-routes';
+import {canonicalCatalogBrand,catalogBrandSelections} from '@/lib/catalog/brands';
 import {Suspense} from 'react';
 import {CatalogResultCountUpdate} from './CatalogSelectionContext';
 import {JapanCatalogCount} from './JapanCatalogCount';
@@ -22,6 +23,7 @@ import {ajesCountText,ajesVisibleCount,ajesPaginationCountText,latestAjesCountSu
 type Params=Record<string,string|string[]|undefined>;
 export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;embedded?:boolean;dealer?:DealerBrowsingContext|null}){
  const initial=Object.fromEntries(Object.entries(params).map(([k,v])=>[k,Array.isArray(v)?v[0]||'':v||'']));assertAjesJapanMarket(initial.market);const market='japan';const label='Япония';initial.market=market;if(!initial.make&&initial.brand)initial.make=initial.brand;
+ if(initial.make)initial.make=catalogBrandSelections(initial.make).join(',');
  let result:Awaited<ReturnType<typeof readAjesCatalogPage>>|undefined,error='',failedReceipt:unknown,refreshRequired=false;
  // Start the independent aggregate alongside LIST; neither a slow count nor
  // a slow page delays starting the other. Preserve a complete single-LIST count.
@@ -37,17 +39,20 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
  const loadedCount=result?.items.length;
  const displayTotal=ajesVisibleCount(sourceTotal,loadedCount).total;
  const models=[...new Map<string,{make:string;model:string;total:number}>((result?.items||[]).map((item:any)=>[`${item.make}|${item.model}`,{make:String(item.make),model:String(item.model),total:0}])).values()];
- const makes=[...new Set([...models.map(m=>m.make),...(initial.make||'').split(',').filter(Boolean)])];
+ const makes=catalogBrandSelections([...models.map(m=>m.make),...(initial.make||'').split(',').filter(Boolean)]);
  const facets={makes,models,markets:[market],bodyTypes:[],fuels:['petrol','diesel','hybrid','electric','lpg'],transmissions:['automatic','manual','cvt','dct'],drives:['fwd','rwd','awd']};
  const restartParams=new URLSearchParams(Object.entries(initial).filter(([key,value])=>key!=='after'&&key!=='page'&&value!==''));
  const restartHref='/cars?'+restartParams;
+ // A failed selection may retain only its own prior render. A different make,
+ // filter, city or continuation cannot display the previous query's cars.
+ const resultScope=JSON.stringify(['ajes',market,embedded,Object.entries(initial).filter(([,value])=>value!=='').sort(([a],[b])=>a.localeCompare(b))]);
  const Container=embedded?'div':'main';
  const readEvidence=embedded?undefined:ajesSsrReadEvidence(result?.page??(initial.page||1),initial.after,
   result?.sourceReceipts??(failedReceipt?[failedReceipt]:[]));
  return <Container data-japan-source-receipts={readEvidence} className={`ac-catalog-page ac-page-copy ac-ajes-catalog ${embedded?'dealer-shared-catalog':'min-h-screen text-[var(--ac-text)]'}`}>
  {!embedded&&<PublicHeader backHref="/" backLabel="На главную"/>}
  <section className={embedded?'ac-catalog-shell w-full py-5':'ac-catalog-shell mx-auto w-full max-w-[1500px] px-4 py-6 md:px-8 md:py-10'}>
- <CatalogSidebar dealerLayout={embedded} resultScope={`ajes:${market}:${embedded}`} resultError={error||undefined} filters={<CatalogFilters initial={initial} facets={facets} resultCount={displayTotal??undefined} auctionResults/>} header={<div className={embedded?"ac-dealer-catalog-title":"contents"}>
+ <CatalogSidebar dealerLayout={embedded} resultScope={resultScope} resultError={error||undefined} filters={<CatalogFilters initial={initial} facets={facets} resultCount={displayTotal??undefined} auctionResults/>} header={<div className={embedded?"ac-dealer-catalog-title":"contents"}>
 
 
  {!embedded&&<nav aria-label="Хлебные крошки" className="ac-catalog-breadcrumbs mb-4 flex items-center gap-2 text-xs font-black text-[var(--ac-muted)]"><Link href="/">Главная</Link><span>/</span><Link href="/cars">Каталог</Link><span>/</span><span aria-current="page">{label}</span></nav>}
@@ -59,7 +64,7 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
  </p>}
  </div>
  </div>}>
- <Suspense fallback={<BrandLogoRail initial={initial} brands={makes.filter(make=>!initial.make||initial.make.split(',').some(value=>value.toLowerCase()===make.toLowerCase()))} resultCount={displayTotal??undefined} sourceDirectoryState="loading"/>}>
+ <Suspense fallback={<BrandLogoRail initial={initial} brands={makes.filter(make=>!initial.make||initial.make.split(',').some(value=>canonicalCatalogBrand(value).toLowerCase()===canonicalCatalogBrand(make).toLowerCase()))} resultCount={displayTotal??undefined} sourceDirectoryState="loading"/>}>
   <AjesBrandRail initial={initial} fallbackBrands={makes} resultCount={displayTotal??undefined}/>
  </Suspense>
  <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-3 md:mt-9">
@@ -86,9 +91,9 @@ async function AjesBrandRail({initial,fallbackBrands,resultCount}:{initial:Recor
  const available=directory?.makes.filter(row=>row.total>0).map(row=>row.make)||[];
  // A zero-make directory contradicts visible Japan cards. Keep their verified
  // source identities even when the directory is temporarily empty/unavailable.
- const brands=[...new Set([...available,...fallbackBrands])];
+ const brands=catalogBrandSelections([...available,...fallbackBrands]);
  const complete=Boolean(directory&&!directory.stale&&available.length>0);
- return <BrandLogoRail initial={initial} brands={brands.filter(make=>!initial.make||initial.make.split(',').some(value=>value.toLowerCase()===make.toLowerCase()))} resultCount={resultCount} sourceDirectoryState={complete?'ready':'unavailable'}/>;
+ return <BrandLogoRail initial={initial} brands={brands.filter(make=>!initial.make||initial.make.split(',').some(value=>canonicalCatalogBrand(value).toLowerCase()===canonicalCatalogBrand(make).toLowerCase()))} resultCount={resultCount} sourceDirectoryState={complete?'ready':'unavailable'}/>;
 }
 
 async function AjesIndependentCount({initial,initialCount,previous,count}:{initial:Record<string,string>;initialCount?:number;previous?:AjesCountSummary|null;count:Promise<AjesCountSummary|null>}){

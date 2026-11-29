@@ -1,3 +1,4 @@
+import {catalogBrandSelections} from './brands';
 /** Preserve server-resolved country/source on country landing pages without query parameters. */
 export function brandContextQuery(search:string,initial:Record<string,string>={}){
  const params=new URLSearchParams(search);
@@ -6,7 +7,7 @@ export function brandContextQuery(search:string,initial:Record<string,string>={}
 }
 export function brandSelectionQuery(context:string,brands:string[]){
  const params=new URLSearchParams(context);
- const ordered=[...new Set(brands)].sort((a,b)=>a.localeCompare(b,'ru'));
+ const ordered=catalogBrandSelections(brands).sort((a,b)=>a.localeCompare(b,'ru'));
  if(ordered.length)params.set('make',ordered.join(','));else params.delete('make');
  for(const key of ['brand','model','page','after'])params.delete(key);
  return params.toString();

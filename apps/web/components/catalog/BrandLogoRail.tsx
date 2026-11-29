@@ -1,5 +1,5 @@
 "use client";
-import {catalogBrandMatches} from "@/lib/catalog/brands";
+import {catalogBrandMatches,catalogBrandSelections} from "@/lib/catalog/brands";
 import {PublicSheet} from "@/components/ui/PublicSheet";
 import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
 import {dealerBrowsingHref} from "@/lib/dealers/browsing-context";
@@ -160,26 +160,8 @@ function BrandLogoRailContent({
       ?<div role="status" className="px-4 py-6 text-sm font-bold text-[var(--ac-muted)]">Загружаем марки…</div>
       :<button type="button" className="min-h-11 px-4 py-3 text-sm font-bold" onClick={()=>retryDirectory(()=>router.refresh())}>Не удалось загрузить марки. Повторить</button>
     :null;
-  // Keep the familiar label while links retain every supplied spelling. Current
-  // selections also survive a directory outage without becoming display aliases.
-  const sourceMakesByBrand=useMemo(()=>{
-    const values=new Map<string,string[]>();
-    for(const name of brands){
-      const source=name.trim();if(!source)continue;
-      const key=canonicalCatalogBrand(source).toLocaleLowerCase('en-US');
-      const previous=values.get(key)||[];if(!previous.includes(source))values.set(key,[...previous,source]);
-    }
-    const observed=new Set(values.keys()),context=new URLSearchParams(searchParamsText);
-    for(const name of (context.get('make')||context.get('brand')||'').split(',')){
-      const source=name.trim();if(!source)continue;
-      const key=canonicalCatalogBrand(source).toLocaleLowerCase('en-US');if(observed.has(key))continue;
-      const previous=values.get(key)||[];if(!previous.includes(source))values.set(key,[...previous,source]);
-    }
-    return values;
-  },[brands,searchParamsText]);
-  const selectionValues=(names:string[])=>japaneseAuctions
-    ?[...new Set(names.flatMap(name=>sourceMakesByBrand.get(canonicalCatalogBrand(name).toLocaleLowerCase('en-US'))||[name]))]
-    :names;
+  // Source aliases are expanded by the reader, not shown as extra selections.
+  const selectionValues=(names:string[])=>catalogBrandSelections(names);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [brandCounts, setBrandCounts] = useState<Record<string, number>>({});

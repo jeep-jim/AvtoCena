@@ -9,13 +9,13 @@ import {catalogFailureDiagnostic} from './catalog-failure-diagnostic';
 import {MARKET_RAIL_CLASS} from './market-rail-layout';
 import {filterSelections} from "@/lib/catalog/filter-selections";
 import {CatalogBreadcrumbs} from "./CatalogBreadcrumbs";
-import {CatalogCountLabel} from "./CatalogCountLabel";
+import {CatalogCountLabel,type CatalogCountSummary} from "./CatalogCountLabel";
 import {MarketResultCount} from './MarketResultCount';
 import {normalizedCatalogSort} from '@/lib/catalog/catalog-sort';
 import {CatalogSidebar} from './CatalogSidebar';
 import {GreenCornerCatalog} from "./GreenCornerCatalog";
 import {usesAjesMarket} from '@/lib/catalog/ajes-market-selection';
-import {exactAjesCount} from '@/lib/catalog/ajes-count-display';
+import {exactAjesCount,ajesVisibleCount,latestAjesCountSummary} from '@/lib/catalog/ajes-count-display';
 import {AjesCatalog} from './AjesCatalog';
 import {AjesRail,readAjesRailData,readAjesRailCount,CatalogEmptyResults} from './AjesRail';
 import {JapanRailLoading} from './JapanRailFrame';
@@ -227,15 +227,26 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
   const visibleMarkets = selectedMarket ? groupedMarkets : groupedMarkets.filter((market) => market.unavailable || market.total > 0 || liveMarket(market.id) || market.id === "japan");
   const localIncomplete=groupedMarkets.some(m=>m.unavailable);
   const localTotal=groupedMarkets.reduce((sum, market) => sum + market.total, 0) + ((japanAll || !selectedMarket) ? greenTotal : 0);
-  const countSummary=Promise.all([...railReads].map(async([market,read])=>{
-    const rail=await read;if(rail.disabled)return {total:0,incomplete:false};
-    const count=rail.count||await readAjesRailCount(market as 'japan'|'china'|'korea',params);
-    const exact=exactAjesCount(count);
-    return {total:exact??0,incomplete:exact===undefined};
-  })).then(counts=>({
-    total:localTotal-groupedMarkets.filter(m=>railReads.has(m.id)).reduce((sum,m)=>sum+m.total,0)+counts.reduce((sum,c)=>sum+c.total,0),
-    countIncomplete:localIncomplete || (showGreen && !green) || counts.some(c=>c.incomplete),
-  }));
+  const countSummary:Promise<CatalogCountSummary>=Promise.all([...railReads].map(async([market,read])=>{
+    const rail=await read;if(rail.disabled)return {total:0,incomplete:false,precision:'exact' as const};
+    // Match the section's already requested, memoized counter. A source scalar
+    // can be displayed and summed without becoming an admitted exact total.
+    const count=exactAjesCount(rail.count)!==undefined?rail.count
+      :latestAjesCountSummary(rail.count,await readAjesRailCount(market as 'japan'|'china'|'korea',params));
+    const visible=ajesVisibleCount(count,rail.items.length);
+    const source=visible.status==='bounded'||visible.status==='source';
+    const total=visible.total??(source?count!.total:undefined);
+    return {total:total??0,incomplete:total===undefined,
+      precision:visible.status==='source'?'source-candidates' as const:source?'source-upper-bound' as const:'exact' as const};
+  })).then(counts=>{
+    const incomplete=localIncomplete || (showGreen && !green) || counts.some(c=>c.incomplete);
+    return {
+      total:localTotal-groupedMarkets.filter(m=>railReads.has(m.id)).reduce((sum,m)=>sum+m.total,0)+counts.reduce((sum,c)=>sum+c.total,0),
+      countIncomplete:incomplete,
+      countPrecision:incomplete?'unknown':counts.some(c=>c.precision==='source-candidates')?'source-candidates'
+        :counts.some(c=>c.precision==='source-upper-bound')?'source-upper-bound':'exact',
+    };
+  });
   const total=localTotal,countIncomplete=localIncomplete || railReads.size>0 || (showGreen && !green);
 
   const initialKeys = ["salePeriod","color","source", "stock", "auctionGrade", "advanced", "budget", "budgetTo", "budgetFrom", "market", "make", "model", "yearFrom", "yearTo", "hasPrice", "bodyType", "mileageFrom", "mileageTo", "engineFrom", "engineTo", "powerFrom", "powerTo", "fuel", "transmission", "drive", "sort"];
@@ -305,6 +316,6 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
   </Container>;
 }
 
-async function ResolvedCatalogCount({summary}:{summary:{total:number;countIncomplete?:boolean}|Promise<{total:number;countIncomplete?:boolean}>}){
+async function ResolvedCatalogCount({summary}:{summary:CatalogCountSummary|Promise<CatalogCountSummary>}){
  return <CatalogCountLabel {...await summary}/>;
 }

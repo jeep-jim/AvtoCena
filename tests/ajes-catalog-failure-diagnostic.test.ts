@@ -8,6 +8,8 @@ import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
 import {AjesInputError,AjesFilterUnavailable,AjesCursorRefreshRequired,ajesCatalogQuery} from '../apps/web/lib/catalog/ajes-query';
 import {readFilteredAjesPage,readPowerOrderedAjesPage,ajesPowerEvidenceEpoch,assertAjesPowerCursorEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
 import {finishAjesReadReceipt,startAjesReadTrace} from '../apps/web/lib/catalog/ajes-read-receipt';
+import {ajesResultFilter} from '../apps/web/lib/catalog/ajes-result-filter';
+import {japanLocalPowerHp,japanSupplierPower,japanUnknownPower} from '../apps/web/lib/catalog/japan-source-power';
 
 const params={market:'japan',page:'1',pageSize:'24',city:'Новокузнецк'};
 const diagnostic=(stage:string,category='unexpected')=>({version:1,kind:'japan-pipeline-failure-v1',stage,category});
@@ -48,13 +50,13 @@ function fixture(){
  },'readAjesPublic');
  const readPage=loadFunction('apps/web/lib/catalog/ajes-catalog.ts','export async function readAjesCatalogPage(', '/** Add once to totals',{
   ...errors,assertAjesJapanMarket:(value:unknown)=>assert.equal(value,'japan'),
-  ajesResultFilter:()=>({active:false,powerFilter:false,priceFilter:false,matchesPower:()=>true,matches:()=>true}),
+  ajesResultFilter,
   parseCatalogSort:()=>[],readAjesPublicEvidenceSnapshot:snapshot,
   captureAjesCountPricingContext:async()=>assert.fail('plain page has no price-filter context'),
   process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},ajesPowerEvidenceEpoch,assertAjesPowerCursorEpoch,ajesCatalogQuery,AjesCursorRefreshRequired,
   resolvedCatalogQuery:(key:string)=>hooks.query(key),readAjesSourceSelection:(q:any)=>hooks.selection(q),ajesSourceScopeSupportsExactCount:()=>true,
   readAjesCountSummary:async()=>{calls.count++;throw Error('unexpected optional count');},readAjesPublic:readPublic,
-  safePublicPricing:(row:any)=>row,japanLocalPowerHp:()=>150,japanSupplierPower:()=>undefined,japanUnknownPower:()=>false,
+  safePublicPricing:(row:any)=>row,japanLocalPowerHp,japanSupplierPower,japanUnknownPower,
   hasEncyclopediaCalculationEvidence:()=>true,japanPreviewParameters:()=>({powerHp:150}),
   applyActiveBusinessPricingBatch:async(items:any[])=>{calls.pricing++;return hooks.pricing(items);},
   readFilteredAjesPage,readPowerOrderedAjesPage,
@@ -143,12 +145,35 @@ test('existing typed source refusal retains its exact receipt, public reason and
  assert.deepEqual(Object.keys(failure),['reason','sourceReceipt']);
 });
 
-test('400 invalid/filter and 409 cursor responses stay unchanged even when a diagnostic is supplied',()=>{
- for(const failure of [new AjesInputError(),new AjesFilterUnavailable(),new AjesCursorRefreshRequired()]){
+test('400 invalid/filter responses stay unchanged and cursor responses retain 409 with bounded stage only',()=>{
+ for(const failure of [new AjesInputError(),new AjesFilterUnavailable()]){
   assert.deepEqual(errors.ajesErrorResponse(failure,diagnostic('evidence_check')),errors.ajesErrorResponse(failure));
-  assert.equal(errors.ajesErrorResponse(failure).status,failure instanceof AjesCursorRefreshRequired?409:400);
+  assert.equal(errors.ajesErrorResponse(failure).status,400);
  }
+ const cursor=new AjesCursorRefreshRequired();
+ assert.deepEqual(errors.ajesErrorResponse(cursor),{status:409,body:{ok:false,error:'japan_cursor_refresh_required'}});
+ assert.deepEqual(errors.ajesErrorResponse(cursor,diagnostic('evidence_check')),{status:409,body:{ok:false,error:'japan_cursor_refresh_required',pipelineFailureDiagnostic:diagnostic('evidence_check')}});
  assert.deepEqual(errors.ajesErrorResponse(Error('private')),{status:503,body:{ok:false,error:'japan_search_unavailable',reason:'operation_failed'}});
+});
+
+test('first-page power changes after pricing remain rejected and expose the actual guarded stage without another read',async()=>{
+ const f=fixture();f.hooks.pricing=async rows=>rows.map(row=>({...row,powerHp:170}));
+ const response=await f.route(new Request('https://example.test/api/catalog/search?'+new URLSearchParams({...params,make:'Audi',powerTo:'160'})));
+ assert.equal(response.status,409);assert.equal(response.headers.get('cache-control'),'no-store');
+ assert.deepEqual(await response.json(),{ok:false,error:'japan_cursor_refresh_required',pipelineFailureDiagnostic:diagnostic('admission_conversion')});
+ assert.equal(f.calls.source,1);assert.equal(f.calls.pricing,1);assert.equal(f.calls.projection,0);assert.equal(f.calls.count,0);
+});
+
+test('first-page epoch and final power projection failures retain distinct validated stages',async()=>{
+ for(const boundary of ['epoch','projection'] as const){
+  const f=fixture();
+  if(boundary==='epoch')f.hooks.snapshot=async()=>({revision:f.calls.snapshot>1?'changed':'fixture',entries:{}});
+  else f.hooks.projection=row=>({...row,powerHp:170});
+  const response=await f.route(new Request('https://example.test/api/catalog/search?'+new URLSearchParams({...params,make:'Audi',powerTo:'160'})));
+  assert.equal(response.status,409);
+  assert.deepEqual(await response.json(),{ok:false,error:'japan_cursor_refresh_required',pipelineFailureDiagnostic:diagnostic(boundary==='epoch'?'evidence_check':'projection')});
+  assert.equal(f.calls.source,boundary==='epoch'?0:2);assert.equal(f.calls.count,0);
+ }
 });
 
 test('route response projection failures are observed after a successful page while failed count reads stay unattributed',async()=>{
@@ -243,6 +268,7 @@ test('public diagnostic validation is exact, bounded and hook-free, with a fresh
   {...valid,toJSON(){touched++;throw Error('private');}},{...valid,get stage(){touched++;throw Error('private');}},proxy]){
   assert.equal(errors.publicAjesPipelineFailureDiagnostic(value),undefined);
   assert.equal('pipelineFailureDiagnostic' in errors.ajesErrorResponse(Error('original'),value).body,false);
+  assert.deepEqual(errors.ajesErrorResponse(new AjesCursorRefreshRequired(),value),{status:409,body:{ok:false,error:'japan_cursor_refresh_required'}});
  }
  assert.equal(touched,0);
  for(const stage of ['query_resolution','evidence_snapshot','source_selection','source_read','admission_conversion','pricing','evidence_check','projection']){

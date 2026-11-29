@@ -29,12 +29,15 @@ function compact(value: unknown) {
   return clean(value).toLocaleLowerCase("ru-RU").replace(/ё/g, "е").replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
-/** Auction options retain source names; display grouping cannot replace SQL values. */
+const japanModelCaseKey=(value:string)=>value.trim().toUpperCase();
+/** One canonical brand/model choice per SQL-equivalent case spelling.
+ * Different literal model spacing and width remain selectable. */
 export function japanSourceModelOptions(rows:ModelSuggestion[]){
   const exact=new Map<string,ModelSuggestion&{aliases:string[]}>();
   for(const row of rows){
-    const key=JSON.stringify([row.make,row.model]),previous=exact.get(key);
-    exact.set(key,{...(previous||row),aliases:[...new Set([...(previous?.aliases||[]),...(row.aliases||[])])]});
+    const make=canonicalCatalogBrand(row.make),model=japanModelCaseKey(row.model);
+    const key=JSON.stringify([make.toLocaleLowerCase('ru-RU'),model]),previous=exact.get(key);
+    exact.set(key,{...(previous||row),make,model,aliases:[...new Set([...(previous?.aliases||[]),...(row.aliases||[]),row.model])]});
   }
   return [...exact.values()];
 }
@@ -53,27 +56,27 @@ function japanModelText(value:string,items:ModelSuggestion[],make=''){
 
 export function japanTypedModelSelection(query:string,items:ModelSuggestion[],multiple:boolean,make='',complete=false){
   return [...new Set((multiple?query.split(','):[query]).map(value=>{
-    const literal=items.find(item=>item.model===value.trim());if(literal)return literal.model;
+    const literal=items.find(item=>japanModelCaseKey(item.model)===japanModelCaseKey(value));if(literal)return literal.model;
     const name=japanModelText(value,items,make);
     // A4 remains the requested family even if this page currently shows only
     // A4 AVANT or a normalized-equal Ａ４/A 4 spelling. Those suggestions must
     // not change the literal family used by incomplete-directory fallback.
-    if(items.some(item=>matchesCatalogModel(item.model,name,item.make)))return name;
+    if(items.some(item=>matchesCatalogModel(item.model,name,item.make)))return japanModelCaseKey(name);
     return typedModelSelection(name,items,false,complete);
   }).filter(Boolean))].join(multiple?'|':'');
 }
 
 export function japanTypedModelMake(selection:string,items:ModelSuggestion[],typed=''){
-  const makes=new Set<string>(),brands=new Set<string>();
+  const brands=new Set<string>();
   for(const model of selection.split('|').filter(Boolean)){
     const literal=items.filter(item=>item.model===model);
     let matches=literal.length?literal:items.filter(item=>[item.model,...(item.aliases||[])].some(name=>compact(name)===compact(model)));
     const explicitMake=typed.split(',').some(value=>japanModelText(value,items)!==value.trim()&&compact(japanModelText(value,items))===compact(model));
     if(!matches.length&&explicitMake)matches=items.filter(item=>matchesCatalogModel(item.model,model,item.make));
     if(!matches.length)return '';
-    for(const row of matches){makes.add(row.make);brands.add(canonicalCatalogBrand(row.make));}
+    for(const row of matches)brands.add(canonicalCatalogBrand(row.make));
   }
-  return brands.size===1&&makes.size<=20?[...makes].join(','):'';
+  return brands.size===1?[...brands][0]:'';
 }
 
 function ensureCatalogFilterLayoutPolish() {

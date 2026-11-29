@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {ajesCountText,exactAjesCount,ajesVisibleCount,latestAjesCountSummary} from '../apps/web/lib/catalog/ajes-count-display';
 import {ajesCatalogQuery,ajesQuery,type AjesQuery} from '../apps/web/lib/catalog/ajes-query';
+import {createAjesSourceCountSummary} from '../apps/web/lib/catalog/ajes-source-count';
 
 function assertModelSqlRows(make:string,selection:Pick<AjesQuery,'model'|'modelFamilies'|'resolvedModels'>,models:readonly string[],expected:readonly string[]){
  const db=new DatabaseSync(':memory:');
@@ -86,6 +87,18 @@ test('real Japan count badge renders exact and partial values without false inve
  assert.match(partial,/data-japan-loaded-count="24"/);assert.match(partial,/data-japan-count-status="partial"/);
  assert.match(partial,/Количество уточняется/);assert.doesNotMatch(partial,/data-catalog-market-count=|147867|Загружено/);
  assert.match(render(null,48),/Количество уточняется/);
+ const source=createAjesSourceCountSummary({total:147867,stale:false,observedAt:upper.observedAt},
+  {requestedQueryHash:'a'.repeat(64),sourceQueryHash:'b'.repeat(64),evidenceEpoch:'c'.repeat(64),sourceScopeComplete:true,directoryComplete:true});
+ for(const loaded of [24,48]){
+  const markup=render(source,loaded);
+  assert.match(markup,/data-japan-count-label[^>]*>147\u00a0867<\/span>/);
+  assert.doesNotMatch(markup,/базе аукционов|Найдено|data-catalog-market-count=/);
+  assert.match(markup,/data-japan-count-status="bounded"/);assert.match(markup,/data-japan-source-total="147867"/);
+  assert.match(markup,/data-japan-count-proof="japan-source-count"/);
+  assert.match(markup,new RegExp(`data-japan-count-query-hash="${'a'.repeat(64)}"`));
+  assert.match(markup,/data-japan-count-observed-at="2026-11-28T00:00:00Z"/);
+  assert.match(markup,new RegExp(`data-japan-loaded-count="${loaded}"`));
+ }
  const unknown=render(null);
  assert.match(unknown,/Количество уточняется/);assert.doesNotMatch(unknown,/data-japan-loaded-count=|data-catalog-market-count=|Загружено 0/);
  const exact=render({...upper,total:24,upperBound:false},24);

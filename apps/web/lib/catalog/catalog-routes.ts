@@ -1,3 +1,4 @@
+import {catalogBrandSelections} from './brands';
 /** Public catalog URL parsing/presentation; never changes vehicle or calculation facts. */
 export const CATALOG_COUNTRIES: Record<string, string> = {
  china: 'Китая', japan: 'Японии', korea: 'Кореи', uae: 'ОАЭ', europe: 'Европы', georgia: 'Грузии',
@@ -33,12 +34,19 @@ export function canonicalCatalogHref(href: string): string {
  const market = path?.market || url.searchParams.get('market') || '';
  if (!Object.hasOwn(CATALOG_COUNTRIES, market) || (!path && url.searchParams.getAll('market').length !== 1)) return href;
  if (url.searchParams.get('stock') === 'green') return href;
- const make = path?.make || url.searchParams.get('make') || '';
+ const rawMake = path?.make || url.searchParams.get('make') || url.searchParams.get('brand') || '';
+ const make = catalogBrandSelections(rawMake).join(',');
  const model = path?.model || url.searchParams.get('model') || '';
+ const singleMakeParameter = url.searchParams.getAll('make').length === 1
+  || !url.searchParams.has('make') && url.searchParams.getAll('brand').length === 1;
+ if (!path?.make && singleMakeParameter) {
+  if (make) url.searchParams.set('make', make); else url.searchParams.delete('make');
+  url.searchParams.delete('brand');
+ }
  const single = (value: string) => Boolean(value) && !/[|,\/\\\u0000-\u001f]/.test(value) && value !== '.' && value !== '..';
  url.pathname = '/cars/' + market;
  url.searchParams.delete('market');
- if (single(make) && (path?.make || url.searchParams.getAll('make').length === 1)) {
+ if (single(make) && (path?.make || singleMakeParameter)) {
   url.pathname += '/' + encodeURIComponent(make);
   url.searchParams.delete('make');
   if (single(model) && (path?.model || url.searchParams.getAll('model').length === 1)) {
@@ -52,6 +60,6 @@ export function catalogSearchHeading(params: Record<string, string | string[] | 
  const first = (v?: string | string[]) => Array.isArray(v) ? v[0] || '' : v || '';
  const market = first(params.market);
  const country = Object.hasOwn(CATALOG_COUNTRIES, market) ? CATALOG_COUNTRIES[market] : '';
- const name = [first(params.make) || first(params.brand), first(params.model)].filter(Boolean).join(' ').replace(/[<>"\u0000-\u001f]/g, '').slice(0, 160).trim();
+ const name = [catalogBrandSelections(first(params.make) || first(params.brand)).join(', '), first(params.model)].filter(Boolean).join(' ').replace(/[<>"\u0000-\u001f]/g, '').slice(0, 160).trim();
  return name ? `${name}${country ? ` из ${country}` : ''}` : country ? `Авто из ${country} под заказ` : 'Каталог автомобилей';
 }

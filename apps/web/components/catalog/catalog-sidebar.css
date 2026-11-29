@@ -1,7 +1,8 @@
 .ac-catalog-results{min-width:0}
 @media(min-width:1024px){
  .ac-catalog-results section.ac-brand-rail{border-top:1px solid var(--ac-border);border-bottom:1px solid var(--ac-border);border-radius:0}
- .ac-catalog-layout{display:grid;grid-template-columns:292px minmax(0,1fr);gap:28px;align-items:start;margin-top:0}
+ /* A tall spanning sidebar must not enlarge the heading above short/error results. */
+ .ac-catalog-layout{display:grid;grid-template-columns:292px minmax(0,1fr);grid-template-rows:max-content minmax(0,1fr);gap:28px;align-items:start;margin-top:0}
  .ac-catalog-sidebar{grid-column:1;grid-row:1 / span 2;position:sticky;top:88px;min-width:0;max-height:calc(100dvh - 104px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
  .ac-catalog-sidebar-inner{padding:0 24px 0 0;border-right:1px solid var(--ac-border);border-radius:0;background:transparent}
  .ac-catalog-heading{grid-column:2;grid-row:1;min-width:0}
@@ -175,6 +176,7 @@ html body :is(.ac-catalog-filter-panel,.ac-mobile-filter-sheet) button.ac-power-
 }
 
 @media(min-width:1024px){
+ .ac-dealer-catalog-layout{grid-template-rows:max-content max-content minmax(0,1fr)}
  .ac-dealer-catalog-layout>.ac-catalog-sidebar{grid-row:1 / span 3}
  .ac-dealer-catalog-layout>.ac-catalog-results{grid-row:3}
  .dealer-profile--with-catalog #catalog .ac-dealer-catalog-toolbar{grid-column:2;grid-row:auto}
@@ -186,7 +188,7 @@ html body :is(.ac-catalog-filter-panel,.ac-mobile-filter-sheet) button.ac-power-
 .ac-catalog-toolbar-slot{display:none}
 @media(max-width:1023px){.ac-catalog-brand-slot{max-width:56rem}}
 @media(min-width:1024px){
- .ac-catalog-layout.ac-catalog-layout--single-brand-rail{row-gap:0;--ac-catalog-heading-gap:28px}
+ .ac-catalog-layout.ac-catalog-layout--single-brand-rail{grid-template-rows:repeat(4,max-content) minmax(0,1fr);row-gap:0;--ac-catalog-heading-gap:28px}
  .ac-catalog-layout--single-brand-rail>.ac-catalog-heading{grid-column:2;grid-row:1}
  .ac-catalog-layout--single-brand-rail>.ac-catalog-count-slot{grid-column:2;grid-row:2}
  .ac-catalog-layout--single-brand-rail>.ac-catalog-sidebar{grid-column:1;grid-row:1 / span 5}

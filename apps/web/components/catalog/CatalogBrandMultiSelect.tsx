@@ -4,7 +4,7 @@ import {CatalogChevron as Chevron} from "./CatalogChevron";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BrandLogoVisual } from "@/components/catalog/BrandLogoRail";
 
-import {CATALOG_BRANDS,catalogBrandMatches} from "@/lib/catalog/brands";
+import {CATALOG_BRANDS,canonicalCatalogBrand,catalogBrandMatches,catalogBrandSelections} from "@/lib/catalog/brands";
 
 type Option = { value: string; label: string };
 type BrandStats = {
@@ -23,7 +23,7 @@ function clean(value: string) {
 }
 
 function splitMakes(value: string) {
-  return [...new Set(String(value || "").split(",").map(clean).filter(Boolean))];
+  return catalogBrandSelections(value);
 }
 
 function loadBrandStats(query: string) {
@@ -134,7 +134,7 @@ export function CatalogBrandMultiSelect({
   }, [open]);
 
   const brands = useMemo(() => {
-    const optionLabels = new Map(options.filter((option) => option.value).map((option) => [option.value.toLocaleLowerCase("ru-RU"), option.label]));
+    const optionLabels = new Map(options.filter((option) => option.value).map((option) => [canonicalCatalogBrand(option.value).toLocaleLowerCase("ru-RU"), canonicalCatalogBrand(option.label)]));
     const liveMakes = Object.keys(stats.counts).filter((make) => Number(stats.counts[make] || 0) > 0);
     const needle = query.trim().toLocaleLowerCase("ru-RU");
     // Known brand names remain searchable during an inventory metadata outage;
@@ -142,7 +142,7 @@ export function CatalogBrandMultiSelect({
     const known=!japaneseAuctions&&statsUnavailable&&needle.length>=2&&new URLSearchParams(contextQuery).get('stock')!=='green'?CATALOG_BRANDS.map(brand=>brand.name):[];
     const source = [...liveMakes, ...(japaneseAuctions&&statsLoaded?[]:options.map((option) => option.value)), ...selected, ...known];
     const seen = new Map<string, Option>();
-    for (const make of source.map(clean).filter(Boolean)) {
+    for (const make of catalogBrandSelections(source)) {
       const key = make.toLocaleLowerCase("ru-RU");
       if (!seen.has(key)) seen.set(key, { value: make, label: optionLabels.get(key) || make });
     }
@@ -164,7 +164,7 @@ export function CatalogBrandMultiSelect({
       : `Выбрано марок: ${selected.length}`;
 
   return <div ref={root} className={`relative min-w-0 ${open ? "z-[245]" : "z-0"} ${className}`}>
-    <input type="hidden" name="make" value={value} />
+    <input type="hidden" name="make" value={selected.join(',')} />
     <button type="button" onClick={() => setOpen((current) => !current)} className="ac-filter-control flex h-13 w-full items-center justify-between gap-2 rounded-[15px] px-4 text-left text-sm font-black" aria-expanded={open} aria-label="Выбрать марки автомобилей">
       <span className="flex min-w-0 items-center gap-2"><span className="truncate">{triggerLabel}</span></span><Chevron open={open} />
     </button>
@@ -177,7 +177,9 @@ export function CatalogBrandMultiSelect({
         {selected.length ? <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => choose("")} className="ac-filter-option mb-1 flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-black"><span>Любая марка</span><span className="text-[var(--ac-muted)]">×</span></button> : null}
         {brands.map((option) => {
           const active = selected.some(make => make.toLocaleLowerCase("ru-RU") === option.value.toLocaleLowerCase("ru-RU"));
-          const modelCount = Number(stats.modelCounts[option.value] || 0);
+          const sourceModelCounts=Object.entries(stats.modelCounts).filter(([make])=>canonicalCatalogBrand(make).toLocaleLowerCase('ru-RU')===option.value.toLocaleLowerCase('ru-RU'));
+          // Scalar counts of aliases cannot prove a distinct model total.
+          const modelCount = Number(sourceModelCounts.length===1?sourceModelCounts[0][1]:0);
           return <button key={option.value} type="button" data-facet-value={option.value} onPointerDown={(event) => event.preventDefault()} onClick={() => choose(option.value)} className={`ac-filter-option flex min-h-12 w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left ${active ? "is-brand-selected" : ""}`} aria-pressed={active}>
             <BrandLogoVisual brand={option.value} className="h-8 w-12 shrink-0" />
             <span className="min-w-0 flex-1 truncate text-sm font-black">{option.label}<span className="ml-1.5 text-[11px] font-bold text-[var(--ac-muted)]">· {modelCount ? modelCountLabel(modelCount) : "…"}</span></span>

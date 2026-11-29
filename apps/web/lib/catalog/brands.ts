@@ -283,6 +283,20 @@ export function catalogBrandSlug(value: string) {
   return byKey.get(key(canonical))?.slug || slugify(canonical);
 }
 
+/** One public choice per brand. Source spellings remain in the source reader.
+ * Invalid input stays invalid for the existing request validator. */
+export function catalogBrandSelections(values: string | readonly string[]): string[] {
+  const selected = new Map<string, string>();
+  for (const raw of (typeof values === 'string' ? values.split(',') : values)) {
+    const value = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!value) continue;
+    const canonical = /^[\p{L}\p{N} .+()&/-]{1,80}$/u.test(value) ? canonicalCatalogBrand(value) : value;
+    const identity = canonical.normalize('NFKC').toLocaleLowerCase('ru-RU');
+    if (!selected.has(identity)) selected.set(identity, canonical);
+  }
+  return [...selected.values()];
+}
+
 export function catalogBrandBySlug(slug: string) {
   return byKey.get(key(canonicalCatalogBrand(slug)));
 }
@@ -300,7 +314,10 @@ export function catalogBrandMatches(value:string,query:string){
  const normalize=(v:string)=>v.normalize('NFKC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim();
  const aliases:Record<string,string[]>={Hyundai:['хендай','хендэ','хундай','хюндай','хюндэ'],Toyota:['тойота','тоета'],Kia:['киа','кия'],Nissan:['ниссан'],Honda:['хонда'],Mazda:['мазда'],Mitsubishi:['митсубиси','мицубиси'],Volkswagen:['фольксваген'],BMW:['бмв'], 'Mercedes-Benz':['мерседес'],Renault:['рено'],Skoda:['шкода'],Chevrolet:['шевроле'],Geely:['джили'],Haval:['хавал','хавейл']};
  const needle=normalize(query),canonical=canonicalCatalogBrand(value);
- return !needle||[value,canonical,...(aliases[canonical]||[])].some(v=>normalize(v).includes(needle));
+ const compact=(v:string)=>normalize(v).replace(/[^\p{L}\p{N}]/gu,'');
+ const compactNeedle=compact(needle);
+ return !needle||[value,canonical,...(aliases[canonical]||[])].some(v=>normalize(v).includes(needle)
+  ||Boolean(compactNeedle)&&compact(v).includes(compactNeedle));
 }
 
 /** Display grouping only: coachbuilder identities remain separate in stored evidence. */

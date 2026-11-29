@@ -26,6 +26,23 @@ test('friendly catalog paths still stay in the server-authorized dealer workspac
  assert.equal(dealerBrowsingHref('/cars?market=china&powerTo=160',null),'/cars/china?powerTo=160');
  assert.match(dealerBrowsingHref('/cars/offer/car/model-2024',dealer),/dealer=pilot&preview=1$/);
 });
+
+test('old make aliases normalize to one URL and heading without dropping filters or model spelling',()=>{
+ const suffix='powerTo=160&city=Novokuznetsk&after=opaque&page=2&tag=a&tag=b#results';
+ for(const raw of ['Audi,AUDI','audi','AUDI']){
+  const href=canonicalCatalogHref('/cars?market=japan&make='+encodeURIComponent(raw)+'&model=A4%20AVANT&'+suffix);
+  assert.equal(href,'/cars/japan/Audi/A4%20AVANT?'+suffix);
+  assert.equal(canonicalCatalogHref(href),href);
+  assert.equal(catalogSearchHeading({market:'japan',make:raw,model:'A4 AVANT'}),'Audi A4 AVANT из Японии');
+ }
+ for(const raw of ['BENZ','MERCEDES BENZ,Mercedes-Benz','mercedes-benz']){
+  assert.equal(canonicalCatalogHref('/cars/japan?brand='+encodeURIComponent(raw)+'&powerTo=160'),'/cars/japan/Mercedes-Benz?powerTo=160');
+  assert.equal(catalogSearchHeading({market:'japan',make:raw}),'Mercedes-Benz из Японии');
+ }
+ assert.equal(canonicalCatalogHref('/cars/japan/AUDI?powerTo=160'),'/cars/japan/Audi?powerTo=160');
+ assert.equal(canonicalCatalogHref('/cars?market=japan&make=Audi%2CAUDI%2CBMW&powerTo=160'),'/cars/japan?make=Audi%2CBMW&powerTo=160');
+ assert.equal(catalogSearchHeading({market:'japan',make:'Audi,AUDI,BMW'}),'Audi, BMW из Японии');
+});
 test('legacy and new offer URLs resolve to the same identity across sharing, contracts and power30',()=>{
  const offer={id:'ajes-korea-12345',make:'Hyundai',model:'Avante',year:2024};
  const clean=offerPath(offer),old='/cars/offer/hyundai-avante-2024--ajes-korea-12345';

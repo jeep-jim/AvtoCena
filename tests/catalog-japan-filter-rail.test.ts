@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {createRequire} from 'node:module';
 import {renderToStaticMarkup} from 'react-dom/server';
+import {createAjesSourceCountSummary} from '../apps/web/lib/catalog/ajes-source-count';
 const require=createRequire(import.meta.url);
 test('all-market filtered results retain Japan, filtered stock and navigation conditions',async()=>{
  const mocks:Record<string,string>={
@@ -13,7 +14,7 @@ test('all-market filtered results retain Japan, filtered stock and navigation co
  'ajes-catalog':`export const withAjesCount=async x=>x;`,
  'green-corner-search':`export const filterGreenCorner=(items,params)=>items.filter(x=>x.make===params.make&&x.powerHp<=Number(params.powerTo));export const greenCornerFacets=()=>({makes:[],models:[],bodyTypes:[],fuels:[],transmissions:[],drives:[]});`,
  'green-corner':`export const readGreenCorner=async()=>({items:[{id:'match',make:'Volkswagen',powerHp:150},{id:'too-powerful',make:'Volkswagen',powerHp:200},{id:'wrong-brand',make:'Toyota',powerHp:100}]});export const publicGreenOffer=x=>x;export const readGreenCornerPage=async(items,params,clampPage,pageSize)=>{if(pageSize!==6)throw Error('preview must price six cards');const rows=items.filter(x=>x.make===params.make&&x.powerHp<=Number(params.powerTo));return {items:rows,total:rows.length}};`,
- 'storage':`export const readCatalogFacets=async()=>({});export const readCatalogNavigationFacets=async()=>{if(globalThis.__catalogFixtureFail)throw Error('fixture outage');return {}};export const searchOffers=async()=>({total:0,items:[],page:1,pageSize:10});`,
+ 'storage':`export const readCatalogFacets=async()=>({});export const readCatalogNavigationFacets=async()=>{if(globalThis.__catalogFixtureFail)throw Error('fixture outage');return {}};export const searchOffers=async({market})=>({total:globalThis.__catalogFixtureMarketCounts?.[market]??0,items:[],page:1,pageSize:10});`,
  'market-facets':`export const readGroupedCatalogFacets=async()=>({});`,
  'overview':`export const readCatalogOverview=async()=>null;`,
  'market-page':`export const readCatalogMarketPage=async()=>({total:0,items:[]});export const balanceBusinessRows=x=>x;export const businessOrder=()=>0;export const sortCatalogRows=x=>x;`,
@@ -26,7 +27,7 @@ test('all-market filtered results retain Japan, filtered stock and navigation co
  for(const name of ui)mocks[name]=`export function ${name}(){return null;}`;
  // A positive supplier aggregate currently has no coherent admitted proof.
  // The late rail counter therefore remains unavailable, independently of cards.
- mocks.AjesRail+=`export const readAjesRailData=async()=>({count:null,items:[{id:"one"}]});export const readAjesRailCount=async(market,params)=>{if(market!=="japan"||params.make!=="Volkswagen"||params.city!=="Новокузнецк"||params.powerTo!=="160"||params.sort!=="totalRub")throw Error("lost filter or unexpected market");return null;};export function CatalogEmptyResults(){return null;}`;
+ mocks.AjesRail+=`export const readAjesRailData=async()=>({count:globalThis.__catalogFixtureInitialCount??null,items:globalThis.__catalogFixtureRailItems??[{id:"one"}]});export const readAjesRailCount=async(market,params)=>{const expected=globalThis.__catalogFixtureExpectedParams??{make:"Volkswagen",city:"Новокузнецк",powerTo:"160",sort:"totalRub"};if(market!=="japan"||Object.entries(expected).some(([key,value])=>params[key]!==value))throw Error("lost filter or unexpected market");globalThis.__catalogFixtureCountReads=(globalThis.__catalogFixtureCountReads??0)+1;return globalThis.__catalogFixtureCount??null;};export function CatalogEmptyResults(){return null;}`;
  const output=await build({entryPoints:['apps/web/components/catalog/CatalogContent.tsx'],bundle:true,platform:'node',format:'cjs',write:false,loader:{'.css':'empty'},jsx:'automatic',packages:'external',plugins:[{name:'fixtures',setup(b){b.onResolve({filter:/.*/},a=>{const n=a.path.split('/').at(-1)!;if(mocks[n])return {path:n,namespace:'fixtures'};});b.onLoad({filter:/.*/,namespace:'fixtures'},a=>({contents:mocks[a.path],loader:'js'}));}}]});
  const m={exports:{} as any};new Function('require','module','exports',output.outputFiles[0].text)(require,m,m.exports);
  const params={make:'Volkswagen',powerTo:'160',sort:'totalRub',city:'Новокузнецк'};
@@ -35,12 +36,55 @@ test('all-market filtered results retain Japan, filtered stock and navigation co
  assert.equal(elements.filter(x=>x.type?.name==='ResolvedCatalogCount').length,1,'one public counter across layout slots');
  assert.equal(elements.filter(x=>x.type?.name==='BrandLogoRail').length,1,'one complete public brand rail');
  const counter=elements.find(x=>x.type?.name==='ResolvedCatalogCount');
- const summary=await counter.props.summary;assert.deepEqual(summary,{total:1,countIncomplete:true});
+ const summary=await counter.props.summary;assert.deepEqual(summary,{total:1,countIncomplete:true,countPrecision:'unknown'});
  const label=await counter.type(counter.props);assert.match(renderToStaticMarkup(label),/Общее количество уточняется/);
  assert.doesNotMatch(renderToStaticMarkup(label),/data-catalog-result-value/,'the confirmed stock subset is not a full inventory count');
  const dealer={id:'test',markets:['japan'],href:'/dealers/test',preview:false};
  elements.length=0;walk(await m.exports.CatalogContent({params,dealer,embedded:true}));
- assert.deepEqual(await elements.find(x=>x.type?.name==='ResolvedCatalogCount').props.summary,{total:1,countIncomplete:true});
+ assert.deepEqual(await elements.find(x=>x.type?.name==='ResolvedCatalogCount').props.summary,{total:1,countIncomplete:true,countPrecision:'unknown'});
+ const fixture=globalThis as any,observedAt=new Date().toISOString();
+ const binding={requestedQueryHash:'a'.repeat(64),sourceQueryHash:'b'.repeat(64),evidenceEpoch:'c'.repeat(64),sourceScopeComplete:true,directoryComplete:true};
+ const source=createAjesSourceCountSummary({total:147867,stale:false,observedAt},binding);
+ const audiParams={make:'Audi',city:'Новокузнецк'};
+ try{
+  fixture.__catalogFixtureExpectedParams=audiParams;
+  fixture.__catalogFixtureMarketCounts={china:120,korea:40,uae:15,europe:7,georgia:0};
+  for(const [count,precision,expectedTotal] of [
+   [source,'source-upper-bound',148049],
+   [createAjesSourceCountSummary({total:147867,stale:false,observedAt},{...binding,sourceScopeComplete:false}),'source-candidates',148049],
+   [{total:73,stale:false,observedAt,upperBound:false},'exact',255],
+  ] as const){
+   fixture.__catalogFixtureCount=count;fixture.__catalogFixtureCountReads=0;
+   elements.length=0;walk(await m.exports.CatalogContent({params:audiParams}));
+   const aggregate=elements.find(x=>x.type?.name==='ResolvedCatalogCount'),value=await aggregate.props.summary;
+   assert.equal(value.total,expectedTotal,'the global Audi number sums actual market aggregates, not the six visible cards');
+   assert.equal(value.countIncomplete,false);assert.equal(value.countPrecision,precision);
+   const markup=renderToStaticMarkup(await aggregate.type(aggregate.props));
+   assert.match(markup,/data-catalog-result-value/);assert.match(markup,new RegExp(`data-catalog-count-precision="${precision}"`));
+   assert.doesNotMatch(markup,/уточняется|базе аукционов/);
+   assert.equal(fixture.__catalogFixtureCountReads,1,'reuse the existing independent scalar; do not scan cards for a total');
+  }
+  for(const count of [null,{...source,stale:true},{...source,observedAt:new Date(Date.now()-1800001).toISOString()},
+   {total:147867,stale:false,observedAt,upperBound:true}, {...source,total:0}]){
+   fixture.__catalogFixtureCount=count;
+   elements.length=0;walk(await m.exports.CatalogContent({params:audiParams}));
+   const aggregate=elements.find(x=>x.type?.name==='ResolvedCatalogCount'),value=await aggregate.props.summary;
+   assert.equal(value.countIncomplete,true);assert.equal(value.countPrecision,'unknown');
+   const markup=renderToStaticMarkup(await aggregate.type(aggregate.props));
+   assert.match(markup,/Общее количество уточняется/);assert.doesNotMatch(markup,/data-catalog-result-value/);
+  }
+  fixture.__catalogFixtureCount=source;fixture.__catalogFixtureInitialCount={...source,stale:true};
+  elements.length=0;walk(await m.exports.CatalogContent({params:audiParams}));
+  assert.equal((await elements.find(x=>x.type?.name==='ResolvedCatalogCount').props.summary).total,148049,
+   'a fresh independently streamed counter supersedes stale rail data just as it does in the section');
+  fixture.__catalogFixtureInitialCount=null;fixture.__catalogFixtureRailItems=[];
+  fixture.__catalogFixtureCount=createAjesSourceCountSummary({total:0,stale:false,observedAt},binding);
+  elements.length=0;walk(await m.exports.CatalogContent({params:audiParams}));
+  assert.deepEqual(await elements.find(x=>x.type?.name==='ResolvedCatalogCount').props.summary,
+   {total:182,countIncomplete:false,countPrecision:'source-upper-bound'},'a genuine zero remains a known market count');
+ }finally{
+  for(const key of ['__catalogFixtureExpectedParams','__catalogFixtureMarketCounts','__catalogFixtureCount','__catalogFixtureCountReads','__catalogFixtureInitialCount','__catalogFixtureRailItems'])delete fixture[key];
+ }
  elements.length=0;walk(tree);
  const rails=elements.filter(x=>x.type?.name==='AjesRail');
  assert.equal(rails.length,1);assert.deepEqual(rails.find(x=>!x.props.market).props.params,params);
