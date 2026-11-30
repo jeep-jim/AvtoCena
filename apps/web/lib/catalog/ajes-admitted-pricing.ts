@@ -10,6 +10,7 @@ import {safePublicPricing} from './safe-public-pricing';
 import {withReplayInputs} from './pricing-replay-inputs';
 import {compactRepricedProjection} from './compact-pricing-snapshot';
 import {applyEncyclopediaDisplayIdentityBatch} from './display-identity';
+import {readCriticalAjesSetting} from './ajes-critical-read';
 
 type Markets=Awaited<ReturnType<typeof getEffectiveMarketsWithDefaults>>;
 function assertAdmittedAjesRows(offers:Partial<VehicleOffer>[]){
@@ -43,7 +44,8 @@ export async function applyAjesAdmittedPriceBatch<T extends Partial<VehicleOffer
  if(!offers.length)return offers;
  assertAdmittedAjesRows(offers);
  const [markets,editorial]=await Promise.all([
-  marketSnapshot?Promise.resolve(marketSnapshot):getEffectiveMarketsWithDefaults(),readCatalogEditorial(),
+  marketSnapshot?Promise.resolve(marketSnapshot):readCriticalAjesSetting(getEffectiveMarketsWithDefaults),
+  readCriticalAjesSetting(readCatalogEditorial),
  ]);
  const edited=offers.map(offer=>applyCatalogEditorial(offer as T&{id:string},editorial));
  assertAdmittedAjesRows(edited);
@@ -56,7 +58,7 @@ export async function applyAjesAdmittedPriceBatch<T extends Partial<VehicleOffer
 export async function applyAjesAdmittedPricingBatch<T extends Partial<VehicleOffer>>(offers:T[]):Promise<T[]>{
  if(!offers.length)return offers;
  assertAdmittedAjesRows(offers);
- const marketsPromise=getEffectiveMarketsWithDefaults();
+ const marketsPromise=readCriticalAjesSetting(getEffectiveMarketsWithDefaults);
  const [repriced,markets]=await Promise.all([applyAjesAdmittedPriceBatch(offers,marketsPromise),marketsPromise]);
  const configs=new Map(markets.map(market=>[market.id,market.effectiveVersion||null]));
  const identified=await applyEncyclopediaDisplayIdentityBatch(repriced as any[]) as T[];

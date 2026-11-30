@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {isIP} from 'node:net';
 import {gunzipSync} from 'node:zlib';
 import {DetailReadCache} from './detail-read-cache';
+import {readCriticalAjesSetting} from './ajes-critical-read';
 import {ajesQuery,ajesLot,ajesText,ajesSourceCacheSql,AjesInputError,AJES_CENSUS_FIELDS,type AjesTable,type AjesQuery} from './ajes-query';
 import {AjesUnavailable,assertAjesJapanTable} from './ajes-access-policy';
 
@@ -70,19 +71,6 @@ function verifiedEmptyDirectory(value:any,sourceSql?:string,countSql?:string,fre
 }
 const directoryObservationTime=(value:any)=>Math.max(Date.parse(value?.observedAt||''),
   value?.emptyPageEvidence?.kind?Date.parse(value.emptyPageEvidence.countObservedAt||''):0);
-function criticalReadTimedOut(error:unknown):boolean {
-  try {
-    const message=error&&typeof error==='object'?Object.getOwnPropertyDescriptor(error,'message')?.value:undefined;
-    return typeof message==='string'&&/^object_storage_(?:GET|HEAD)_unreachable:object_storage_(?:response_timeout|read_deadline)(?::path=[^\r\n]{1,240}:bytes=0)?$/.test(message);
-  } catch {return false;}
-}
-/** Retry only completed, read-only control/configuration callbacks. Each of
- * these two operations keeps its storage transport limits; this is not one
- * shared deadline. Never use this around quota writes or supplier requests. */
-async function readCriticalAjesSetting<T>(read:()=>T|Promise<T>):Promise<T> {
-  try {return await read();}
-  catch(error){if(!criticalReadTimedOut(error))throw error;return read();}
-}
 type Dependencies={saveRequestFailure?:(value:AjesRequestDiagnostic)=>Promise<unknown>;calculationIndex?:()=>CalculationIndex|null;password:()=>string|undefined|Promise<string|undefined>; assertEnabled:(table?:AjesTable)=>Promise<void>; reserve:(table:AjesTable,kind?:string)=>Promise<void>; fetcher?:typeof fetch; endpoint?:(ip:string)=>string|Promise<string>; saveEvidence?:(table:AjesTable,value:any)=>Promise<void>; saveAggregateEvidence?:(kind:string,value:any)=>Promise<void>; readQuery?:(sql:string)=>Promise<any|null>; readLegacyQuery?:(sql:string)=>Promise<any|null>; saveQuery?:(sql:string,value:any)=>Promise<void>; readDetail?:(table:AjesTable,id:string)=>Promise<any|null>; readSavedSearch?:(input:AjesQuery)=>Promise<any|null>; readListedDetail?:(table:AjesTable,id:string)=>Promise<any|null>; saveDetail?:(table:AjesTable,id:string,value:any)=>Promise<void>};
 export function createAjesClient(deps:Dependencies) {
   const assertEnabled=(table?:AjesTable)=>readCriticalAjesSetting(()=>deps.assertEnabled(table));
