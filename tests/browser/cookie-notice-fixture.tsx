@@ -5,6 +5,8 @@ import {createPortal} from 'react-dom';
 import {CookieNotice} from '../../apps/web/components/legal/CookieNotice';
 import {StickyCatalogControls} from '../../apps/web/components/catalog/StickyCatalogControls';
 import {LocalDirectory} from '../../apps/web/components/encyclopedia/LocalDirectory';
+import '@fontsource-variable/onest/wght.css';
+import '../../apps/web/app/public-typography.css';
 import '../../apps/web/app/(public)/cars/autocatalog/encyclopedia.css';
 import {PUBLIC_HEADER_LAYOUT_EVENT} from '../../apps/web/components/layout/public-header-layout';
 
@@ -23,9 +25,10 @@ function Fixture() {
     (window as any).__cookieNoticeFixture.ready = true;
   }, []);
   return <>
+    <span data-public-typography="onest" hidden aria-hidden="true"/>
     <CookieNotice key={revision}/>
-    <header className="ac-public-header">АвтоЦена · Каталог автомобилей</header>
-    <main>
+    <header className="ac-public-header"><span className="font-black" data-cookie-typography-probe>АвтоЦена · Каталог автомобилей</span></header>
+    <main className="ac-page-copy">
       <h1>Автомобили</h1>
       <p>Локальная проверка плашки и настоящих закреплённых элементов каталога.</p>
       <div style={{height: 220}}/>

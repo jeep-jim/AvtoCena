@@ -89,9 +89,10 @@ try {
   const utilities = await postcss([tailwindcss({content: [
     'tests/browser/catalog-photo-retry-fixture.tsx', 'apps/web/components/catalog/CatalogCover.tsx',
     'apps/web/components/catalog/CatalogCard.tsx', 'apps/web/components/catalog/FavoriteToggle.tsx',
+    'apps/web/components/catalog/CatalogSelectionContext.tsx',
     'apps/web/components/catalog/RecoverablePhoto.tsx', 'apps/web/components/catalog/VehicleGallery.tsx',
     'apps/web/components/catalog/PhotoBrowser.tsx']})]).process('@tailwind base;@tailwind components;@tailwind utilities;', {from: undefined});
-  const appCss = utilities.css + 'body{margin:16px;color:#223;background:#eef;--ac-surface-2:#e7eaf0;--ac-muted:#68758a}#photo-cover{width:320px;height:240px}#photo-cover[data-mode=gallery]{width:min(100%,900px);height:auto}#photo-cover[data-mode=card]{width:min(320px,calc((100vw - 44px)/2));height:auto}';
+  const appCss = utilities.css + 'body{margin:16px;color:#223;background:#eef;--ac-surface-2:#e7eaf0;--ac-muted:#68758a}#photo-cover{width:320px;height:240px}#photo-cover[data-mode=gallery]{width:min(100%,900px);height:auto}#photo-cover[data-mode=card]{width:min(320px,calc((100vw - 44px)/2));height:auto}#photo-cover[data-mode=list]{width:100%;height:auto}';
   const javascript = fs.readFileSync(path.join(temporary, 'fixture.js'));
   const moduleCss = fs.readFileSync(path.join(temporary, 'fixture.css'));
   server = http.createServer((request, response) => {
@@ -355,6 +356,52 @@ try {
             assert.equal(new URL(page.url()).pathname, '/', 'retry control must not navigate through its parent link');
             await page.clock.runFor(120_000);
             assert.equal(primary.count, recoveredCount, 'successful explicit recovery cancels pending work');
+            if (scenario === 'manual') {
+              // The real provider exposes list mode from 768px for dealers.
+              // Cover all three production photo sizes within this same case.
+              for (const listWidth of width === 390 ? [800] : [1100,1440]) {
+                const listSource = `https://8.ajes.com/img/fixture_list_${listWidth}&w=320`;
+                const listTarget = {count: 0, failures: Infinity, urls: []};
+                targets.set(listSource, listTarget);
+                await page.setViewportSize({width:listWidth,height:900});
+                await configure(page, {mode:'list',shown:false,src:listSource});
+                await page.clock.runFor(16);
+                const listToggle = page.getByRole('button', {name:'Список',exact:true});
+                await listToggle.click();
+                await until(() => listToggle.getAttribute('aria-pressed').then(value => value === 'true'), 'real list view selected');
+                await configure(page, {shown:true});
+                const listPhoto = page.locator('.ac-catalog-list-row .ac-list-photo');
+                const listImage = listPhoto.locator('[data-photo-primary]');
+                const retry = listPhoto.getByRole('button', {name:'Повторить фото',exact:true});
+                await until(() => retry.isVisible(), 'list failure exposes its retry control');
+                const fit = await retry.evaluate(control => {
+                  const box=control.getBoundingClientRect(),frame=control.closest('.ac-list-photo').getBoundingClientRect();
+                  return {width:frame.width,height:frame.height,controlWidth:box.width,controlHeight:box.height,
+                    inside:box.left>=frame.left&&box.top>=frame.top&&box.right<=frame.right&&box.bottom<=frame.bottom,
+                    textFits:control.scrollWidth<=control.clientWidth&&control.scrollHeight<=control.clientHeight,
+                    hit:control.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))};
+                });
+                assert.deepEqual([fit.width,fit.height],listWidth===800?[84,72]:listWidth===1100?[86,70]:[100,76]);
+                assert.deepEqual([fit.controlWidth,fit.controlHeight],[32,32]);
+                assert(fit.inside&&fit.textFits&&fit.hit,JSON.stringify({listWidth,fit}));
+                assert.equal(listTarget.count,1,'list starts with one exact image request');
+                for (const action of ['click','Enter','Space']) {
+                  const count=listTarget.count;
+                  if(action==='Space')listTarget.failures=count;
+                  if(action==='click')await retry.click();
+                  else {await retry.focus();await page.keyboard.press(action);}
+                  await until(() => listTarget.count===count+1,`list ${action} requests the same photo once`);
+                  await until(() => listImage.evaluate(image => image.complete),`list ${action} settled`);
+                  assert.equal(new URL(page.url()).pathname,'/',`list ${action} must not follow its parent link`);
+                  if(action!=='Space')assert.equal(await listPhoto.locator('[data-photo-failure]').count(),1);
+                }
+                await until(() => listImage.evaluate(image => image.complete&&image.naturalWidth>0),'list manual retry decoded');
+                assert.equal(await listPhoto.locator('[data-photo-failure]').count(),0);
+                await page.clock.runFor(120_000);
+                assert.equal(listTarget.count,4,'list recovery cancels its pending retry');
+              }
+              await page.setViewportSize({width,height:900});
+            }
           }
         }
         for (const [url, target] of targets) assert.deepEqual(target.urls, Array(target.count).fill(url), 'all requests retain their exact URLs');

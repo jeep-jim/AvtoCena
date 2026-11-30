@@ -58,9 +58,28 @@ async function geometry(page, width, shown) {
   }, {width, shown});
 }
 async function verifyGeometry(page, width, shown) {
+  await page.evaluate(async () => { await document.fonts.ready; });
   await page.evaluate(() => scrollTo({top: 650, behavior: 'instant'}));
   await until(async () => (await geometry(page, width, shown)).ok, `notice/header/sticky geometry ${width}/${shown}`);
   return geometry(page, width, shown);
+}
+async function verifyTypography(page) {
+  const typography = await page.evaluate(async () => {
+    const loaded = await document.fonts.load('12px "Onest Variable"', 'Файлы cookie');
+    await document.fonts.ready;
+    return {markerCount: document.querySelectorAll('[data-public-typography="onest"]').length,
+      pageWrapper: Boolean(document.querySelector('main.ac-page-copy')),
+      bodyFont: getComputedStyle(document.body).fontFamily,
+      headerFont: getComputedStyle(document.querySelector('.ac-public-header')).fontFamily,
+      noticeFont: getComputedStyle(document.querySelector('.ac-cookie-notice')).fontFamily,
+      probeWeight: getComputedStyle(document.querySelector('[data-cookie-typography-probe]')).fontWeight,
+      loadedFaces: loaded.filter(face => face.status === 'loaded').length};
+  });
+  assert.equal(typography.markerCount, 1);
+  assert(typography.pageWrapper && typography.loadedFaces > 0, JSON.stringify(typography));
+  for (const key of ['bodyFont', 'headerFont', 'noticeFont']) assert.match(typography[key], /Onest Variable/);
+  assert.equal(typography.probeWeight, '600', 'the real public typography override is active');
+  return typography;
 }
 
 try {
@@ -73,7 +92,7 @@ try {
   }};
   await build({entryPoints: ['tests/browser/cookie-notice-fixture.tsx'], bundle: true, platform: 'browser', format: 'iife',
     jsx: 'automatic', tsconfig: 'apps/web/tsconfig.json', outfile: path.join(temporary, 'fixture.js'),
-    define: {'process.env.NODE_ENV': '"production"', 'process.env': '{}'}, plugins: [mockNext]});
+    define: {'process.env.NODE_ENV': '"production"', 'process.env': '{}'}, loader: {'.woff2': 'dataurl'}, plugins: [mockNext]});
   const utilities = await postcss([tailwindcss({content: [
     'tests/browser/cookie-notice-fixture.tsx', 'apps/web/components/catalog/StickyCatalogControls.tsx',
     'apps/web/components/catalog/CatalogSortSelect.tsx', 'apps/web/components/catalog/SelectedFilterChip.tsx',
@@ -124,6 +143,7 @@ main{margin-top:64px;padding:20px}h1{font-size:24px;font-weight:700}button{curso
         await until(() => notice.isVisible(), 'first visit shows the cookie notice');
         assert.match(await notice.innerText(), /необходимые cookie и хранилище браузера/);
         assert.equal(await notice.getByRole('link', {name:'Подробнее о cookie'}).getAttribute('href'), '/cookies');
+        const typography = await verifyTypography(page);
         const initialGeometry = await verifyGeometry(page, width, true);
         await page.screenshot({path:path.join(artifacts, `${width}-${theme}-${scenario}.png`)});
 
@@ -167,7 +187,7 @@ main{margin-top:64px;padding:20px}h1{font-size:24px;font-weight:700}button{curso
         assert.equal(externalRequests, 0);
         assert.deepEqual(errors, []);
         caseCount++;
-        console.log(JSON.stringify({width,theme,scenario,passed:true,initialGeometry,externalRequests:0}));
+        console.log(JSON.stringify({width,theme,scenario,passed:true,initialGeometry,typography,externalRequests:0}));
       } catch (error) {
         const state = await geometry(page, width, await page.locator('.ac-cookie-notice').count() > 0).catch(() => ({pageUnavailable:true}));
         console.error(JSON.stringify({width,theme,scenario,state,pageErrors:errors.slice(0,5).map(message => message.replace(/https?:\/\/\S+/g,'[url]').slice(0,300))}));
