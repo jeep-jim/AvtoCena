@@ -184,3 +184,190 @@ test('fixture checker binds the helper/runtime and all four actual controlled me
     assert.throws(() => checkedJapanA4Power160ContinuationBrowserFixture(changed, expected), /power_continuation_fixture/);
   }
 });
+
+import {verifyJapanA4Power160Visible, runJapanA4Power160ContinuationBrowser}
+  from '../scripts/catalog-next/japan-source-count-browser.mjs';
+import {japanExactCountQueryHash} from '../scripts/catalog-next/japan-exact-count-browser.mjs';
+
+// Locator-only fixture: no browser, timers or source requests. Readiness waits
+// have already resumed; evaluateAll executes the real identity reader against
+// the supplied card links, independently of the expected IDs.
+function powerCountView(patch = {}) {
+  const ids = Array.from({length: 12}, (_, index) => row(index).id);
+  const state = {ids, badgeCount: 1, labelCount: 1, labelVisible: false, labelText: '', badgeText: '',
+    pulseCount: 1, pulseVisible: true, descendantExactCount: 0, loadedCount: 1,
+    loadedVisible: true, loadedValue: '12', alerts: 0, ...patch,
+    attributes: {'data-japan-count-status': 'partial', 'data-japan-loaded-count': '12', ...patch.attributes}};
+  const label = {count: async () => state.labelCount, isVisible: async () => state.labelVisible,
+    innerText: async () => state.labelText};
+  const pulse = {count: async () => state.pulseCount, isVisible: async () => state.pulseVisible};
+  const loaded = {count: async () => state.loadedCount, isVisible: async () => state.loadedVisible,
+    getAttribute: async name => name === 'data-catalog-loaded-count' ? state.loadedValue : null};
+  const badge = {
+    waitFor: async () => {}, count: async () => state.badgeCount,
+    getAttribute: async name => state.attributes[name] ?? null,
+    innerText: async () => state.badgeText,
+    locator(selector) {
+      if (selector === '[data-japan-count-label]') return label;
+      if (selector === '.ac-pulse-dot') return pulse;
+      if (selector === '[data-catalog-market-count]') return {count: async () => state.descendantExactCount};
+      assert.fail('unexpected badge selector: ' + selector);
+    },
+  };
+  const catalog = {locator(selector) {
+    if (/^\[data-japan-count-status\]\[data-japan-loaded-count="\d+"\]$/.test(selector)) return badge;
+    if (selector === '[data-catalog-loaded-count]') return loaded;
+    if (selector === '[role="alert"]') return {count: async () => state.alerts};
+    assert.fail('unexpected catalog selector: ' + selector);
+  }};
+  const cards = {evaluateAll: async callback => callback(state.ids.map(id => ({querySelectorAll(selector) {
+    assert.equal(selector, 'a[href]');
+    return [{getAttribute: name => name === 'href' ? '/cars/offer/' + id : null}];
+  }})))};
+  const view = {waitForFunction: async () => {}, locator(selector) {
+    if (selector === 'main.ac-ajes-catalog') return catalog;
+    if (selector === 'main.ac-ajes-catalog article.ac-catalog-card,main.ac-ajes-catalog article.ac-catalog-list-row') return cards;
+    assert.fail('unexpected view selector: ' + selector);
+  }};
+  return {view, state, expected: ids};
+}
+
+test('strict A4 visible count accepts an empty zero-width partial or pending label with one visible pulse', async () => {
+  for (const status of ['partial', 'pending']) {
+    for (const size of [12, 36]) {
+      const ids = Array.from({length: size}, (_, index) => row(index).id);
+      const {view} = powerCountView({ids, loadedValue: String(size),
+        attributes: {'data-japan-count-status': status, 'data-japan-loaded-count': String(size)}});
+      assert.deepEqual(await verifyJapanA4Power160Visible(view, ids, {numericLabelOnly: true}),
+        {status, label: '', loadedCount: size});
+    }
+  }
+});
+
+test('strict empty A4 count preserves rejected source or admitted aggregate metadata without exposing a false total', async () => {
+  const ids = Array.from({length: 24}, (_, index) => row(index).id);
+  const originalObservedAt = new Date(Date.now() - 60 * 60_000).toISOString();
+  const requestedQueryHash = japanExactCountQueryHash(japanA4Power160Api());
+  for (const retained of [{total: 10, kind: 'japan-source-count'}, {total: 0, kind: 'japan-admitted-census'}]) {
+    assert(retained.total < ids.length, 'the retained aggregate cannot describe the visible membership');
+    const {view, state} = powerCountView({ids, loadedValue: '24', attributes: {
+      'data-japan-loaded-count': '24', 'data-japan-count-proof': retained.kind,
+      'data-japan-count-query-hash': requestedQueryHash, 'data-japan-count-observed-at': originalObservedAt,
+    }});
+    const before = structuredClone(state.attributes);
+    assert.deepEqual(await verifyJapanA4Power160Visible(view, ids, {numericLabelOnly: true}),
+      {status: 'partial', label: '', loadedCount: 24});
+    assert.deepEqual(state.attributes, before, 'checking the empty label must not renew or erase retained evidence');
+    assert.equal(state.attributes['data-japan-count-observed-at'], originalObservedAt);
+    assert.equal(Object.hasOwn(state.attributes, 'data-japan-source-total'), false);
+    assert.equal(Object.hasOwn(state.attributes, 'data-catalog-market-count'), false);
+    assert.equal(state.labelVisible, false);
+    assert.equal(state.descendantExactCount, 0);
+  }
+});
+
+test('historical A4 visible counts retain the visible nonempty label contract', async () => {
+  const empty = powerCountView();
+  await assert.rejects(() => verifyJapanA4Power160Visible(empty.view, empty.expected), /power_continuation_loaded_count/);
+  const text = 'Показано 12 · общий итог уточняется';
+  const original = powerCountView({labelVisible: true, labelText: text, badgeText: text});
+  for (const options of [undefined, {numericLabelOnly: false}])
+    assert.deepEqual(await verifyJapanA4Power160Visible(original.view, original.expected, options),
+      {status: 'partial', label: text, loadedCount: 12});
+  await assert.rejects(() => verifyJapanA4Power160Visible(original.view, original.expected,
+    {numericLabelOnly: true}), /power_continuation_loaded_count/);
+  original.state.labelVisible = false;
+  await assert.rejects(() => verifyJapanA4Power160Visible(original.view, original.expected), /power_continuation_loaded_count/);
+});
+
+test('strict empty A4 count rejects words, dates, duplicates, exact or source totals and missing pulse evidence', async () => {
+  const patches = [
+    {badgeText: 'Показано 12'}, {badgeText: 'данные на 30.11.2026'}, {badgeText: '12'},
+    {labelText: '12', badgeText: '12', labelVisible: true},
+    {labelText: 'По последним данным: 12', badgeText: 'По последним данным: 12', labelVisible: true},
+    {badgeCount: 2}, {labelCount: 2}, {labelCount: 0},
+    {attributes: {'data-catalog-market-count': '12'}}, {descendantExactCount: 1},
+    {attributes: {'data-japan-source-total': '1234'}},
+    {pulseCount: 0}, {pulseCount: 2}, {pulseVisible: false},
+    ...['bounded', 'source', 'stale', 'exact'].map(status => ({attributes: {'data-japan-count-status': status}})),
+  ];
+  for (const patch of patches) {
+    const {view, expected} = powerCountView(patch);
+    await assert.rejects(() => verifyJapanA4Power160Visible(view, expected, {numericLabelOnly: true}),
+      /power_continuation_loaded_count/, JSON.stringify(patch));
+  }
+});
+
+test('strict A4 count keeps actual card identity, loaded container and alert checks', async () => {
+  for (const patch of [{loadedCount: 0}, {loadedCount: 2}, {loadedVisible: false}, {loadedValue: '11'}, {alerts: 1}]) {
+    const {view, expected} = powerCountView(patch);
+    await assert.rejects(() => verifyJapanA4Power160Visible(view, expected, {numericLabelOnly: true}),
+      /power_continuation_ui/, JSON.stringify(patch));
+  }
+  const mismatch = powerCountView({attributes: {'data-japan-loaded-count': '11'}});
+  await assert.rejects(() => verifyJapanA4Power160Visible(mismatch.view, mismatch.expected,
+    {numericLabelOnly: true}), /power_continuation_loaded_count/);
+  for (const change of [ids => ids.slice(1), ids => [...ids].reverse(), ids => [ids[0], ...ids.slice(0, -1)]]) {
+    const fixture = powerCountView(); fixture.state.ids = change(fixture.expected);
+    await assert.rejects(() => verifyJapanA4Power160Visible(fixture.view, fixture.expected,
+      {numericLabelOnly: true}), /power_continuation_identity/);
+  }
+});
+
+function knownPowerCountView(status = 'bounded', patch = {}) {
+  return powerCountView({labelVisible: true, labelText: '1\u00a0234', badgeText: '1\u00a0234', ...patch,
+    attributes: {'data-japan-count-status': status, 'data-japan-source-total': '1234',
+      'data-japan-count-proof': 'japan-source-count', 'data-japan-count-query-hash': japanExactCountQueryHash(japanA4Power160Api()),
+      'data-japan-count-observed-at': new Date(Date.now() - 1000).toISOString(), ...patch.attributes}});
+}
+
+test('strict known A4 count binds digits to current source metadata and the same power selection', async () => {
+  for (const status of ['bounded', 'source']) {
+    const {view, expected} = knownPowerCountView(status);
+    const proof = await verifyJapanA4Power160Visible(view, expected, {numericLabelOnly: true});
+    assert.equal(proof.status, status); assert.equal(proof.loadedCount, 12); assert.equal(proof.label, '1\u00a0234');
+  }
+  for (const patch of [
+    {labelVisible: false}, {labelText: '1 234 · данные на 30.11.2026', badgeText: '1 234 · данные на 30.11.2026'},
+    {labelText: 'В базе аукционов: 1 234', badgeText: 'В базе аукционов: 1 234'},
+    {badgeText: '1 234 1 234'}, {labelText: '1 235', badgeText: '1 235'},
+    {attributes: {'data-japan-source-total': '11'}}, {attributes: {'data-japan-source-total': null}},
+    {attributes: {'data-japan-count-proof': 'japan-admitted-census'}},
+    {attributes: {'data-japan-count-query-hash': japanExactCountQueryHash(japanA4Power160Api().replace('&powerTo=160', ''))}},
+    {attributes: {'data-japan-count-observed-at': new Date(Date.now() - 31 * 60_000).toISOString()}},
+    {attributes: {'data-japan-count-observed-at': new Date(Date.now() + 60_000).toISOString()}},
+  ]) {
+    const {view, expected} = knownPowerCountView('source', patch);
+    await assert.rejects(() => verifyJapanA4Power160Visible(view, expected, {numericLabelOnly: true}),
+      /japan_browser_source_count_(?:power_continuation_loaded_count|visible|single_count_label)/, JSON.stringify(patch));
+  }
+});
+
+test('strict stale A4 count retains its observation and requires visible digits instead of an empty unknown label', async () => {
+  const staleAt = new Date(Date.now() - 60 * 60_000).toISOString();
+  const fixture = knownPowerCountView('stale', {attributes: {'data-japan-source-total': null, 'data-japan-count-observed-at': staleAt}});
+  assert.equal((await verifyJapanA4Power160Visible(fixture.view, fixture.expected, {numericLabelOnly: true})).label, '1\u00a0234');
+  assert.equal(fixture.state.attributes['data-japan-count-observed-at'], staleAt);
+  for (const patch of [{labelText: '', badgeText: '', labelVisible: false}, {labelVisible: false},
+    {labelText: '1 234 · данные на 30.11.2026', badgeText: '1 234 · данные на 30.11.2026'}]) {
+    const {view, expected} = knownPowerCountView('stale', patch);
+    await assert.rejects(() => verifyJapanA4Power160Visible(view, expected, {numericLabelOnly: true}), /power_continuation_loaded_count/);
+  }
+});
+
+test('invalid strict count options and report capabilities reject before any DOM work', async () => {
+  const view = {locator: () => assert.fail('invalid profile must not read DOM')};
+  for (const numericLabelOnly of [null, 'true', 'false', 0, 1])
+    await assert.rejects(() => verifyJapanA4Power160Visible(view, [row(0).id], {numericLabelOnly}), /power_continuation_count_option/);
+  for (const flag of [null, 'true', 'false', 0, 1]) {
+    const report = {...a4Power160ContinuationReport(), japanNumericCountRequired: true, japanNumericLabelOnlyRequired: flag};
+    await assert.rejects(() => runJapanA4Power160ContinuationBrowser({view, report,
+      onStage: () => assert.fail('invalid profile must not begin a journey')}), /power_continuation_profile/);
+    assert.equal(Object.hasOwn(report.checks, 'a4Power160ContinuationProgress'), false);
+  }
+  for (const numeric of [undefined, false]) {
+    const report = {...a4Power160ContinuationReport(), japanNumericCountRequired: numeric, japanNumericLabelOnlyRequired: true};
+    await assert.rejects(() => runJapanA4Power160ContinuationBrowser({view, report,
+      onStage: () => assert.fail('strict capability requires numeric profile')}), /power_continuation_profile/);
+  }
+});

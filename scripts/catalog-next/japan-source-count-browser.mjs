@@ -294,7 +294,8 @@ async function visiblePowerRows(view) {
   return verifyJapanA4Power160DomRows(rows);
 }
 
-async function verifyPowerVisible(view, expected) {
+export async function verifyJapanA4Power160Visible(view, expected, {numericLabelOnly = false} = {}) {
+  need(typeof numericLabelOnly === 'boolean', 'power_continuation_count_option');
   const catalog = view.locator('main.ac-ajes-catalog');
   await view.waitForFunction(ids => {
     const nodes = [...document.querySelectorAll('main.ac-ajes-catalog article.ac-catalog-card,main.ac-ajes-catalog article.ac-catalog-list-row')];
@@ -305,16 +306,41 @@ async function verifyPowerVisible(view, expected) {
   const badge = catalog.locator('[data-japan-count-status][data-japan-loaded-count="' + expected.length + '"]');
   await badge.waitFor({state: 'visible', timeout: 30_000});
   const label = badge.locator('[data-japan-count-label]');
-  need(await badge.count() === 1 && await label.count() === 1 && await label.isVisible()
-    && ['bounded', 'source', 'partial', 'stale', 'pending'].includes(await badge.getAttribute('data-japan-count-status'))
+  const status = await badge.getAttribute('data-japan-count-status');
+  need(await badge.count() === 1 && await label.count() === 1
+    && ['bounded', 'source', 'partial', 'stale', 'pending'].includes(status)
+    && await badge.getAttribute('data-japan-loaded-count') === String(expected.length)
     && await badge.getAttribute('data-catalog-market-count') === null
-    && await badge.locator('[data-catalog-market-count]').count() === 0
-    && (await label.innerText()).trim().length > 0, 'power_continuation_loaded_count');
+    && await badge.locator('[data-catalog-market-count]').count() === 0, 'power_continuation_loaded_count');
+  const labelText = await label.innerText();
+  if (numericLabelOnly) {
+    const text = await badge.innerText(), normalizedLabel = normalize(labelText);
+    need(normalize(text) === normalizedLabel, 'power_continuation_loaded_count');
+    if (normalizedLabel === '') {
+      const pulse = badge.locator('.ac-pulse-dot');
+      // An unavailable or contradictory aggregate has an empty, zero-width
+      // label. Its original proof/date metadata can remain; only the visible
+      // pulse and loaded-card metadata establish this unknown-count state.
+      need(['partial', 'pending'].includes(status)
+        && await badge.getAttribute('data-japan-source-total') === null
+        && await pulse.count() === 1 && await pulse.isVisible(), 'power_continuation_loaded_count');
+    } else {
+      need(await label.isVisible() && /^[0-9]+(?: [0-9]+)*$/.test(normalizedLabel)
+        && ['bounded', 'source', 'stale'].includes(status), 'power_continuation_loaded_count');
+      if (['bounded', 'source'].includes(status)) verifyJapanSourceCountVisible({status, text, label: labelText,
+        loadedCount: await badge.getAttribute('data-japan-loaded-count'),
+        sourceTotal: await badge.getAttribute('data-japan-source-total'),
+        proofKind: await badge.getAttribute('data-japan-count-proof'),
+        requestedQueryHash: await badge.getAttribute('data-japan-count-query-hash'),
+        observedAt: await badge.getAttribute('data-japan-count-observed-at'), exactCount: null},
+      {query: japanA4Power160Api(), loaded: expected.length, numericCountLabel: true, numericLabelOnly: true});
+    }
+  } else need(await label.isVisible() && labelText.trim().length > 0, 'power_continuation_loaded_count');
   const loaded = catalog.locator('[data-catalog-loaded-count]');
   need(await loaded.count() === 1 && await loaded.isVisible()
     && await loaded.getAttribute('data-catalog-loaded-count') === String(expected.length)
     && await catalog.locator('[role="alert"]').count() === 0, 'power_continuation_ui');
-  return {status: await badge.getAttribute('data-japan-count-status'), label: await label.innerText(), loadedCount: expected.length};
+  return {status, label: labelText, loadedCount: expected.length};
 }
 
 /** Initial rows and cursor come from the rendered SSR response. A second
@@ -325,6 +351,9 @@ export async function runJapanA4Power160ContinuationBrowser({view, report, captu
   need(report.japanA4Power160ContinuationRequired === true && report.japanSourceCountPassed === true
     && report.countAcceptance === JAPAN_SOURCE_COUNT_ACCEPTANCE && report.japanExactCountRequired === false
     && report.japanExactCountPassed === null, 'power_continuation_profile');
+  const numericLabelOnly = report.japanNumericLabelOnlyRequired === true;
+  need((report.japanNumericLabelOnlyRequired === undefined || typeof report.japanNumericLabelOnlyRequired === 'boolean')
+    && (!numericLabelOnly || report.japanNumericCountRequired === true), 'power_continuation_profile');
   const progress = report.checks.a4Power160ContinuationProgress = {phase: 'power_toggle', explicitApiReads: 0,
     ordinaryAppendRequests: 0, firstPageNavigations: 0, attempts: []};
   onStage('source_count_a4_power160_toggle');
@@ -358,7 +387,7 @@ export async function runJapanA4Power160ContinuationBrowser({view, report, captu
     const firstPage = verifyJapanA4Power160SsrPage({ids: beforeIds, cursor, status: documentStatus,
       evidence: renderedEvidence});
     const first = {page: 1, items: rendered, nextCursor: cursor};
-    const initialCount = await verifyPowerVisible(view, beforeIds);
+    const initialCount = await verifyJapanA4Power160Visible(view, beforeIds, {numericLabelOnly});
     Object.assign(observation, {firstPage, phase: 'append', initialCount});
     const requestedAt = Date.now();
     const waited = view.waitForResponse(value => {
@@ -382,7 +411,7 @@ export async function runJapanA4Power160ContinuationBrowser({view, report, captu
     const powerOrder = powerPhaseOrder([...rendered, ...next.items.map(row => ({id: row.id, unknown: row.japanPowerUnknown === true}))]);
     verifyVehiclePolicy([next]);
     const loaded = [...first.items, ...next.items];
-    observation.loadedCount = await verifyPowerVisible(view, loaded.map(row => row.id));
+    observation.loadedCount = await verifyJapanA4Power160Visible(view, loaded.map(row => row.id), {numericLabelOnly});
     const afterRendered = await visiblePowerRows(view); powerPhaseOrder(afterRendered);
     need(JSON.stringify(afterRendered.map(row => row.unknown)) === JSON.stringify([...rendered.map(row => row.unknown),
       ...next.items.map(row => row.japanPowerUnknown === true)]), 'power_continuation_power_order');
