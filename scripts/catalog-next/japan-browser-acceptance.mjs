@@ -1523,6 +1523,14 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
    await panel.scrollIntoViewIfNeeded();await capture(view,'japan-petrol-delivered-detail-mobile');
    calculationGrant=null;await view.close();currentPage=null;
   }
+  // Check the owner's canonical Audi/count/append journey before the broader
+  // stability suite. All later gates and final proof freshness still apply.
+  if(requireNumericCount)await runJapanCatalogUiBrowser({context,report,capture,
+   onStage:value=>{stage=value;},onPage:value=>{currentPage=value;},
+   observeResponse:value=>recordJapanResponse(report,stage,value,releaseSha),
+   verifyPage:verifyJapanPage,verifyFullPage:verifyJapanFullPage,verifyPowerPage:verifyPower,
+   pageReadEvidence:japanPageReadEvidence,readSsrPageEvidence:readJapanSsrPageEvidence,
+   verifyVehiclePolicy:verifyJapanVisibleVehiclePolicy});
   if(stability){
    verifyJapanVisibleVehiclePolicy([plain[0],power.data]);
    const stabilityPageOptions=()=>({countAcceptance:report.countAcceptance,
@@ -1559,12 +1567,6 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
    verifyPage:verifyJapanPage,verifyFullPage:verifyJapanFullPage,
    verifyVehiclePolicy:verifyJapanVisibleVehiclePolicy,verifyVisible:verifyJapanPriceSortVisible});
   if(requireCrossoverPower160)await runJapanCrossoverBrowser({context,report,capture,
-   onStage:value=>{stage=value;},onPage:value=>{currentPage=value;},
-   observeResponse:value=>recordJapanResponse(report,stage,value,releaseSha),
-   verifyPage:verifyJapanPage,verifyFullPage:verifyJapanFullPage,verifyPowerPage:verifyPower,
-   pageReadEvidence:japanPageReadEvidence,readSsrPageEvidence:readJapanSsrPageEvidence,
-   verifyVehiclePolicy:verifyJapanVisibleVehiclePolicy});
-  if(requireNumericCount)await runJapanCatalogUiBrowser({context,report,capture,
    onStage:value=>{stage=value;},onPage:value=>{currentPage=value;},
    observeResponse:value=>recordJapanResponse(report,stage,value,releaseSha),
    verifyPage:verifyJapanPage,verifyFullPage:verifyJapanFullPage,verifyPowerPage:verifyPower,

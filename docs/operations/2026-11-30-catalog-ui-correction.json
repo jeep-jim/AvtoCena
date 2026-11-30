@@ -1,8 +1,8 @@
 {
   "version": 1,
   "kind": "catalog-ui-correction",
-  "status": "prepared_not_published",
-  "checkedAt": "2026-11-30T07:28:08+07:00",
+  "status": "release68_rolled_back_followup_prepared",
+  "checkedAt": "2026-11-30T08:06:59+07:00",
   "source": {
     "retainedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
     "runtimeSha": "fac85e9fd4ffc9b8cff7aa82484061596a8abb0a",
@@ -117,7 +117,7 @@
     "New live canonical Audi 24-to-48 journey",
     "Acceptance of this runtime on production"
   ],
-  "controllerCi": {
+  "previousFixtureCi": {
     "runId": "46328245043",
     "reviewedSourceSha": "9ef412f049d49a6adc2a394b8d09f50ee792ddce",
     "status": "completed",
@@ -141,5 +141,69 @@
     },
     "secondaryNavigation": "success",
     "secondaryWebkit": "success"
+  },
+  "controllerCi": {
+    "runId": "46329116803",
+    "reviewedSourceSha": "4e4bb0b10894ed9972ead77fa7c03db0b7693a5d",
+    "status": "completed",
+    "conclusion": "success",
+    "controller": {
+      "total": 2350,
+      "passed": 2337,
+      "failed": 0,
+      "skipped": 13
+    },
+    "native": {
+      "passed": 973,
+      "failed": 0,
+      "skipped": 0,
+      "runtimeSha": "fac85e9fd4ffc9b8cff7aa82484061596a8abb0a",
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true
+    },
+    "webTypecheckPassed": true,
+    "engineTypecheckPassed": true,
+    "requiredBrowserFixturesPassed": true
+  },
+  "release68": {
+    "runId": "46329742612",
+    "markerSha": "7b534d1f2ccb21e5c4992d24e0e914bca8d84b08",
+    "controllerSha": "4e4bb0b10894ed9972ead77fa7c03db0b7693a5d",
+    "status": "rolled_back",
+    "published": false,
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "retainedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+    "artifactId": "15337964393",
+    "artifactBytes": 12414735,
+    "artifactSha256": "53fb89fdf88d9de51413c7eff51ab3cb766cc088618be027cde99876f83e57cb",
+    "browserReportBytes": 65557,
+    "browserReportSha256": "c80b6a1fcbd7f33f4720f666698d8f506ff0af9008e43a0333b19bcf243e40ae",
+    "firstFailure": {
+      "stage": "stability_related_freshness",
+      "status": 503,
+      "requestedAt": "2026-11-30T00:57:03.465Z",
+      "receivedAt": "2026-11-30T00:57:33.321Z",
+      "durationMs": 29856,
+      "pipeline": {
+        "stage": "evidence_check",
+        "category": "object_storage_read_timeout"
+      }
+    },
+    "catalogUiStarted": false,
+    "audi409RootCauseClaimed": false,
+    "sourceRefusalInFailedRequestProven": false,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "followup": {
+    "runtimeUnchanged": true,
+    "action": "Run the existing mandatory canonical Audi/count/append journey before the broader stability group, once; retain every final functional, freshness, source, state and rollback gate.",
+    "storageRetryAdded": false,
+    "timeoutsChanged": false,
+    "automaticReleaseRetryLoop": false,
+    "next": "Exact controller CI, then one bounded release; diagnose its actual first failure if any."
   }
 }
