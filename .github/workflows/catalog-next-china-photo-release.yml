@@ -246,11 +246,13 @@ jobs:
           PRIVACY_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
           cd "$RUNNER_TEMP/china-serving-runtime-$PRIVACY_RUNTIME_SHA"
           export CHROMIUM_PATH="$CHROME_BIN"
-          node tests/browser/catalog-sidebar-check.mjs
-          node tests/browser/crm-mobile-layout.mjs
-          node tests/browser/qr-gallery-preview.mjs
-          node tests/browser/review-management.mjs
-          node tests/browser/site-chat.mjs
+          privacyFixturesFailed=0
+          node tests/browser/catalog-sidebar-check.mjs || privacyFixturesFailed=1
+          node tests/browser/crm-mobile-layout.mjs || privacyFixturesFailed=1
+          node tests/browser/qr-gallery-preview.mjs || privacyFixturesFailed=1
+          node tests/browser/review-management.mjs || privacyFixturesFailed=1
+          node tests/browser/site-chat.mjs || privacyFixturesFailed=1
+          exit "$privacyFixturesFailed"
       - name: Verify functional cookie notice and acknowledgement on the exact runtime
         if: steps.photo_scope.outputs.cookie_notice_required == 'true'
         run: |

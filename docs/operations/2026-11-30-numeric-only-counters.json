@@ -6,28 +6,28 @@
   "status": "prepared_not_published",
   "ownerRequest": "Remove the lower duplicate line beneath the market count. Display one known numeric value after the market and in vehicle results/filter counts, without Найдено/Нашли/Показано or unit suffixes.",
   "runtime": {
-    "sha": "663d171eb450ec9a8652d4b31267abf4117581a4",
-    "tree": "88c81dcda5bd310d8c9b2bdf9cc27d5d25f3d40a",
+    "sha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+    "tree": "547fc5391153013a69241664671c64a3f3f1d0f2",
     "parent": "70369b89422f8c32cb0e1c46b74248610be1dec2",
-    "branch": "fix/catalog-numeric-only-ui-20261130-v3",
-    "changedPaths": 15,
+    "branch": "fix/catalog-numeric-only-ui-20261130-v4",
+    "changedPaths": 16,
     "uiPaths": 7,
-    "existingTestPaths": 8,
-    "diffSha256": "f5f23b5e4a31757f8f99d5aaeff3243c3980c3b215c7d851d4591de967053ead",
-    "reviewedManifestSha256": "dd2dfaa61b6cdbf4dd88ed20990a1683bccce9ee176d28147865e4332c0a168e",
+    "existingTestPaths": 9,
+    "diffSha256": "c933f95b15c5a98a6ca259ae953541a87b4cd85d5f22537f827c399794fd1f19",
+    "reviewedManifestSha256": "d70154a0fcdc6bbf65a6ef86fdaf84f57f23ef109a5df1300bc8e868abbb97eb",
     "pricingRuntime": "64c6338e0db23c8999096bceefbf113c0136fe15",
-    "pricingDiffSha256": "a0d27592904e3737dab608288187671a17d91d35e1e153b32d0fca72c8f2604f",
+    "pricingDiffSha256": "00bba2d0612e1974ac3f0c72985c8c3dcc6c19476b9053946396d247de0bfbc0",
     "pricingDiffPaths": 273,
     "remoteTreeAndAllChangedBlobHashesMatched": true,
-    "supersedesCandidate": "737980f3336f1a55dfcca21d75421c4471f6e26a",
+    "supersedesCandidate": "663d171eb450ec9a8652d4b31267abf4117581a4",
     "differenceFromPreviousCandidate": {
       "changedPaths": [
-        "tests/browser/home-count.mjs"
+        "tests/browser/catalog-sidebar-check.mjs"
       ],
-      "insertions": 34,
-      "deletions": 3,
-      "allOther14PathsByteIdentical": true,
-      "deltaDiffSha256": "097506ef5d931a570572a1fcd190a884312553e8967cccbbf41a7eb51b35ceec"
+      "insertions": 3,
+      "deletions": 2,
+      "allPrevious15PathsByteIdentical": true,
+      "deltaDiffSha256": "c3706566c9ca3ea6a0a6e886fbf1262db033b8d9a03d9751bda0970c126f479e"
     }
   },
   "changes": [
@@ -92,17 +92,17 @@
       "diffCheckPassed": true
     },
     "revisedExactProfile": {
-      "runtimeSha": "663d171eb450ec9a8652d4b31267abf4117581a4",
+      "runtimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
       "testsPassed": 65,
       "failed": 0,
       "skipped": 0,
-      "gitBeforeAndAfterBlobProofsMatched": 30,
-      "runtimePathSetMatched": 15,
+      "gitBeforeAndAfterBlobProofsMatched": 32,
+      "runtimePathSetMatched": 16,
       "cumulativePricingPathSetMatched": 273,
       "canonicalDiffHashesMatched": true,
-      "bothPriorCandidatesRejected": true,
+      "allThreePriorCandidatesRejected": true,
       "acceptedServingPlanAndHistoricalScopesByteIdentical": true,
-      "includesWorkflowFailureAggregationCases": true
+      "includesBothWorkflowFailureAggregationGroups": true
     },
     "allFixturesFailureAggregation": {
       "testsPassed": 20,
@@ -110,7 +110,14 @@
       "skipped": 0,
       "allFiveCommandsRun": true,
       "anyFailureRejectsStep": true,
-      "continueOnError": false
+      "continueOnError": false,
+      "groups": [
+        "numeric",
+        "privacy"
+      ],
+      "commandsPerGroup": 5,
+      "shellScenarios": 28,
+      "workflowCount": 2
     },
     "homeFixtureScopeCorrection": {
       "runtimeSha": "663d171eb450ec9a8652d4b31267abf4117581a4",
@@ -127,11 +134,22 @@
       "railCountAndListCanonicalIdentityRequired": true,
       "exactSixBudgetQueriesRequired": true,
       "lateResponseUnknownAndZeroChecksRetained": true
+    },
+    "sidebarCopyCorrection": {
+      "runtimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+      "syntaxPassed": true,
+      "diffCheckPassed": true,
+      "wholeNumericMarketAndOverallTextRequired": true,
+      "wholeJapanBadgeMustEqualNumericLabel": true,
+      "styleCenteringCardsLayoutAndFilterChecksPreserved": true,
+      "activeBrowserScriptsReviewed": 26,
+      "otherStalePositiveCopyAssertionsFound": false,
+      "browserScenariosCompleted": 0
     }
   },
   "requiredCi": {
     "status": "new_exact_runtime_requires_ci",
-    "previousFailedRunId": 46429919962
+    "previousFailedRunId": 46433396606
   },
   "publication": null,
   "ordinaryBrowserQa": null,
@@ -190,6 +208,29 @@
       ],
       "failure": "home-count.mjs attributed a countOnly request from the independently mounted Japanese rail to the budget-form counter. The accepted application already excludes city from the form count until a price filter exists; that guard was unchanged by the UI patch.",
       "expectedCorrection": "Track and assert exact rail LIST/COUNT identities separately, while retaining zero form COUNT for city typing/selection without budget and every budget/late-response/error/zero assertion.",
+      "productionActivated": false
+    },
+    {
+      "runId": 46433396606,
+      "runNumber": 153,
+      "controllerSha": "32baa920d720e1ef3645f52841b713599a6f7376",
+      "runtimeSha": "663d171eb450ec9a8652d4b31267abf4117581a4",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46433396606",
+      "conclusion": "failure",
+      "passedBeforeFailure": [
+        "required controller and native suites",
+        "Japan count/sort/short-results fixtures",
+        "Japan pagination fixture",
+        "catalog-load-more",
+        "catalog-navigation-recovery",
+        "home-count:390/1440,dark/light;6budget and1JapanCOUNT+1JapanLIST per case",
+        "mobile-filter-overlays",
+        "sticky-catalog",
+        "supplier brand/model controls"
+      ],
+      "failedStep": "Verify counter styling and retired analytics removal in existing browser journeys",
+      "failure": "tests/browser/catalog-sidebar-check.mjs:130 still required the old 895838 авто suffix. The actual numeric-only component returned 895838, as requested.",
+      "expectedCorrection": "Require complete numeric-only text for the existing sidebar/count cases while retaining their layout, style, card, selection, pagination and query assertions.",
       "productionActivated": false
     }
   ],
