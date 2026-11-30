@@ -427,6 +427,33 @@ PRIVACY_UI_EXACT_SOURCE_PROOF = {'version': 1,
  'manifestSha256': 'fd566c232f7611ef39eb4ba072be3d2b689b55d67e1f585736616700f5dcd759',
  'files': 88}
 
+# Exact reviewed UI/photo successor of accepted release 71.
+JAPAN_UI_PHOTO_RETAINED = 'e7934c27983331cb51dca5aa1917341bbdca9732'
+JAPAN_UI_PHOTO_RETAINED_IMAGE = 'sha256:dc3bbd030f879fa5c0f15aa4f6c825af309f3c60636d2cad4030ec52e4b2b3fd'
+JAPAN_UI_PHOTO_CODE_FILES = {'apps/web/components/catalog/CatalogCard.tsx',
+ 'apps/web/components/catalog/CatalogCover.tsx',
+ 'apps/web/components/catalog/MarketResultCount.tsx',
+ 'apps/web/components/catalog/PhotoBrowser.tsx',
+ 'apps/web/components/catalog/RecoverablePhoto.tsx',
+ 'apps/web/components/catalog/SellerPrice.tsx',
+ 'apps/web/components/catalog/VehicleGallery.tsx',
+ 'apps/web/components/catalog/catalog-sidebar.css',
+ 'apps/web/components/catalog/protected-photo-retry.ts',
+ 'tests/browser/catalog-photo-retry-fixture.tsx',
+ 'tests/browser/catalog-photo-retry.mjs',
+ 'tests/browser/catalog-sidebar-check.mjs',
+ 'tests/browser/catalog-sidebar-fixture.tsx',
+ 'tests/catalog-japan-price-display.test.ts',
+ 'tests/catalog-photo-retry.test.ts'}
+JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF = {'version': 1,
+ 'kind': 'japan-ui-photo-source-v1',
+ 'retainedRuntime': 'e7934c27983331cb51dca5aa1917341bbdca9732',
+ 'runtimeSha': 'bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b',
+ 'runtimeTree': 'db76bb3dc1255c423ffa62024c39b2ac9c3c7838',
+ 'runtimeDiffSha256': 'ef5daa67c57bbdf8f4764f51a1fbd122936b41a42c33b021f2234c46d03e1fbc',
+ 'manifestSha256': '41d03004de2eb0c32cddc32eaadd536bfa43926b8a60e1b65e3eb10e15041d06',
+ 'files': 15}
+
 JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF = {
     'version': 1, 'kind': 'japan-admitted-pricing-export-only-v1',
     'file': 'apps/web/lib/catalog/live-business-pricing.ts', 'exportName': 'attachCurrentCurrencyRate',
@@ -451,7 +478,7 @@ JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES = (
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES,
-    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES)
+    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES)
 JAPAN_STABILITY_HOME_CODE_FILES = JAPAN_STABILITY_RAILS_CODE_FILES | {
     'apps/web/lib/catalog/storage.ts', 'tests/catalog-next-home-isolation.test.ts',
 }
@@ -1028,7 +1055,8 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
                 *JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES)
     selected = next((profile for profile in profiles if profile and set(files) == profile), None)
     need(selected is not None, 'code_image_receipt')
-    need(retained_runtime == (PRIVACY_UI_RETAINED if selected == PRIVACY_UI_CODE_FILES
+    need(retained_runtime == (JAPAN_UI_PHOTO_RETAINED if selected == JAPAN_UI_PHOTO_CODE_FILES
+                             else PRIVACY_UI_RETAINED if selected == PRIVACY_UI_CODE_FILES
                              else JAPAN_STABILITY_CATALOG_UI_RETAINED if selected in
                              (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES)
                              else JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED if selected in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES
@@ -1061,7 +1089,7 @@ def serving_pricing_compatibility_passed(proof, plan):
                 plan.get('retainedRuntime'), plan.get('countAcceptance'))
         except ReleaseError:
             return False
-    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES):
+    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES):
         return proof.get('protectedPricingPathsUnchanged') is True and \
             'sharedPricingExportOnly' not in proof and 'otherProtectedPricingPathsUnchanged' not in proof
     exact, exported, files = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF, proof.get('sharedPricingExportOnly'), proof.get('pricingToServingFiles')
@@ -1093,6 +1121,41 @@ def privacy_ui_source_proof_passed(proof, plan):
     return bool(PRIVACY_UI_CODE_FILES) and selected == PRIVACY_UI_CODE_FILES and expected.get('version') == 1 and \
         set(proof) == set(expected) and all(type(proof[key]) is type(value) and proof[key] == value for key, value in expected.items()) and \
         all(plan.get(key) == expected.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+def japan_ui_photo_source_proof_passed(proof, plan):
+    if not isinstance(proof, dict) or not isinstance(plan, dict):
+        return False
+    try:
+        selected = checked_japan_stability_image_files(plan.get('runtimeFiles'),
+            plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY,
+            plan.get('retainedRuntime'), plan.get('countAcceptance'))
+    except ReleaseError:
+        return False
+    expected = JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF
+    return bool(JAPAN_UI_PHOTO_CODE_FILES) and selected == JAPAN_UI_PHOTO_CODE_FILES and expected.get('version') == 1 and \
+        set(proof) == set(expected) and all(type(proof[key]) is type(value) and proof[key] == value for key, value in expected.items()) and \
+        all(plan.get(key) == expected.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+def japan_photo_retry_fixture_passed(fixture, recovery_required=False):
+    if not isinstance(fixture, dict) or type(recovery_required) is not bool:
+        return False
+    keys = {'version', 'kind', 'passed', 'widths', 'caseCount', 'checks'}
+    checks = {'transientRecovery', 'persistentFailureBound', 'sourceChangeCancellation',
+              'unmountCancellation', 'exactUrl', 'noExternalRequests', 'protectedPhotoPreserved', 'lazyLoadRecovery'}
+    if recovery_required:
+        keys |= {'recoveryCaseCount', 'recoveryChecks'}
+    if not (set(fixture) == keys and type(fixture.get('version')) is int and fixture['version'] == 1 and
+            fixture.get('kind') == 'japan-photo-retry-browser-v1' and fixture.get('passed') is True and
+            fixture.get('widths') == [1440, 390] and type(fixture.get('caseCount')) is int and fixture['caseCount'] == 12 and
+            isinstance(fixture.get('checks'), dict) and set(fixture['checks']) == checks and
+            all(fixture['checks'][key] is True for key in checks)):
+        return False
+    recovery = {'preHydrationFailure', 'manualRetry', 'decodedPreview', 'onlineBound'}
+    return not recovery_required or type(fixture.get('recoveryCaseCount')) is int and fixture['recoveryCaseCount'] == 8 and \
+        isinstance(fixture.get('recoveryChecks'), dict) and set(fixture['recoveryChecks']) == recovery and \
+        all(fixture['recoveryChecks'][key] is True for key in recovery)
 
 
 def japan_source_bounded_acceptance_passed(report):
@@ -1477,6 +1540,13 @@ def japan_source_price_order_acceptance_passed(report):
     proof = report['checks'].get('priceSort')
     if not isinstance(proof, dict):
         return False
+    if report.get('japanRubPriceDisplayRequired') is True:
+        if not japan_rub_price_display_acceptance_passed(report):
+            return False
+    elif 'japanRubPriceDisplayRequired' in report or 'japanRubPriceDisplayPassed' in report or \
+            'priceDisplay' in proof or any(isinstance(check, dict) and 'rubPriceDisplay' in check
+                                         for check in (proof['checks'] if isinstance(proof.get('checks'), list) else [])):
+        return False
     integer = lambda value: type(value) is int and 0 <= value <= 9007199254740991
     hash64 = lambda value: isinstance(value, str) and re.fullmatch(r'[a-f0-9]{64}', value) is not None
     equal_integer = lambda value, expected: type(value) is int and value == expected
@@ -1685,6 +1755,33 @@ def accepted_predecessor(plan):
     return reference, receipt, raw
 
 
+def japan_rub_price_display_acceptance_passed(report):
+    if not isinstance(report, dict) or not isinstance(report.get('checks'), dict):
+        return False
+    proof = report['checks'].get('priceSort')
+    if not isinstance(proof, dict):
+        return False
+
+    def display(value, shown):
+        return isinstance(value, dict) and set(value) == {'shown', 'sourceAttributeOnly', 'oneVisibleRubPricePerCard',
+            'visibleYenPrices', 'minimumFontPx', 'minimumFontWeight', 'rubPricesSha256'} and \
+            type(value.get('shown')) is int and value['shown'] == shown and value.get('sourceAttributeOnly') is True and \
+            value.get('oneVisibleRubPricePerCard') is True and type(value.get('visibleYenPrices')) is int and value['visibleYenPrices'] == 0 and \
+            type(value.get('minimumFontPx')) in (int, float) and math.isfinite(value['minimumFontPx']) and value['minimumFontPx'] >= 18 and \
+            type(value.get('minimumFontWeight')) in (int, float) and math.isfinite(value['minimumFontWeight']) and value['minimumFontWeight'] >= 700 and \
+            isinstance(value.get('rubPricesSha256'), str) and bool(re.fullmatch('[a-f0-9]{64}', value['rubPricesSha256']))
+
+    checks = proof.get('checks')
+    return all(report.get(key) is True for key in ('japanRubPriceDisplayRequired', 'japanRubPriceDisplayPassed',
+            'japanSourcePriceOrderRequired', 'japanSourcePriceOrderPassed')) and \
+        proof.get('contract') == 'japan-source-price-order-browser-v2' and proof.get('priceDisplay') == 'japan-rub-primary-price-v1' and \
+        isinstance(checks, list) and len(checks) == 2 and all(isinstance(check, dict) and
+            check.get('sort') == ('totalRubDesc' if index == 0 else 'totalRub') and
+            isinstance(check.get('rubPriceDisplay'), dict) and set(check['rubPriceDisplay']) == {'initial', 'final'} and
+            display(check['rubPriceDisplay']['initial'], 24) and display(check['rubPriceDisplay']['final'], 48)
+            for index, check in enumerate(checks))
+
+
 def validate_plan(plan):
     need(plan.get('mode') in (None, 'generation-update', 'code-update'), 'plan_mode')
     if 'acceptancePolicy' in plan:
@@ -1694,7 +1791,7 @@ def validate_plan(plan):
              ((plan.get('retainedRuntime') == JAPAN_STABILITY_EXACT_COUNT_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY) or
               (plan.get('retainedRuntime') in (JAPAN_STABILITY_SOURCE_COUNT_RETAINED, JAPAN_STABILITY_MODEL_CURSOR_RETAINED,
-                                             JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED, JAPAN_STABILITY_CATALOG_UI_RETAINED, PRIVACY_UI_RETAINED) and
+                                             JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED, JAPAN_STABILITY_CATALOG_UI_RETAINED, PRIVACY_UI_RETAINED, JAPAN_UI_PHOTO_RETAINED) and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY)), 'count_acceptance_scope')
     need(plan.get('version') == 1 and plan.get('market') == 'china' and
          (accepted_update(plan) or plan.get('retainedRuntime') == RETAINED) and
@@ -1728,7 +1825,8 @@ def validate_plan(plan):
                  (JAPAN_STABILITY_MODEL_CURSOR_RETAINED, JAPAN_STABILITY_MODEL_CURSOR_RETAINED_IMAGE),
                  (JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE),
                  (JAPAN_STABILITY_CATALOG_UI_RETAINED, JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE),
-                 (PRIVACY_UI_RETAINED, PRIVACY_UI_RETAINED_IMAGE)),
+                 (PRIVACY_UI_RETAINED, PRIVACY_UI_RETAINED_IMAGE),
+                 (JAPAN_UI_PHOTO_RETAINED, JAPAN_UI_PHOTO_RETAINED_IMAGE)),
                  'source_count_retained_image')
         if code_update(plan):
             scope = code_scope(plan)
@@ -1746,7 +1844,7 @@ def validate_plan(plan):
                  (plan.get('retainedRuntime') in (JAPAN_STABILITY_RETAINED, JAPAN_STABILITY_PRICE_SORT_RETAINED,
                                                JAPAN_STABILITY_EXACT_COUNT_RETAINED, JAPAN_STABILITY_SOURCE_COUNT_RETAINED,
                                                JAPAN_STABILITY_MODEL_CURSOR_RETAINED, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,
-                                               JAPAN_STABILITY_CATALOG_UI_RETAINED, PRIVACY_UI_RETAINED) and
+                                               JAPAN_STABILITY_CATALOG_UI_RETAINED, PRIVACY_UI_RETAINED, JAPAN_UI_PHOTO_RETAINED) and
                   bool(JAPAN_STABILITY_CODE_FILES) and JAPAN_PAGINATION_CODE_FILES <= JAPAN_STABILITY_CODE_FILES),
                  'code_stability_predecessor')
             need(all(isinstance(plan.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', plan[key])
@@ -3937,9 +4035,14 @@ class Host:
             need(image.get('protectedPathExceptions') == CRM_CHINA_PROTECTED_EXCEPTIONS, 'code_crm_image_scope')
         if required_code_files == PRIVACY_UI_CODE_FILES:
             need(image.get('protectedPathExceptions') == PRIVACY_UI_PROTECTED_EXCEPTIONS and
-                 privacy_ui_source_proof_passed(image.get('privacyUiReviewedSource'), image), 'code_privacy_ui_image_scope')
+                 privacy_ui_source_proof_passed(image.get('privacyUiReviewedSource'), image)
+                 and 'japanUiPhotoReviewedSource' not in image, 'code_privacy_ui_image_scope')
+        elif required_code_files == JAPAN_UI_PHOTO_CODE_FILES:
+            need('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image and
+                 japan_ui_photo_source_proof_passed(image.get('japanUiPhotoReviewedSource'), image), 'code_japan_ui_photo_image_scope')
         elif scope in (JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
-            need('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image, 'code_pagination_image_scope')
+            need('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image
+                 and 'japanUiPhotoReviewedSource' not in image, 'code_pagination_image_scope')
         storage = checked_code_image_storage_proof(self.plan, image)
         # Uploaded archives already occupy disk. Reserve the complete packed
         # content and actual unpacked snapshots measured in the isolated daemon.
@@ -4590,17 +4693,9 @@ class Host:
             except (ValueError, TypeError):
                 need(False, 'japan_photo_retry_date')
             fixture_raw, fixture = decode_report(retry.get('fixtureBase64'))
-            checks = {'transientRecovery', 'persistentFailureBound', 'sourceChangeCancellation',
-                      'unmountCancellation', 'exactUrl', 'noExternalRequests',
-                      'protectedPhotoPreserved', 'lazyLoadRecovery'}
             need(0 < len(fixture_raw) <= 16 * 1024 and sha(fixture_raw) == retry['fixtureSha256'] and
-                 set(fixture) == {'version', 'kind', 'passed', 'widths', 'caseCount', 'checks'} and
-                 type(fixture.get('version')) is int and fixture['version'] == 1 and
-                 fixture.get('kind') == 'japan-photo-retry-browser-v1' and fixture.get('passed') is True and
-                 fixture.get('widths') == [1440, 390] and
-                 type(fixture.get('caseCount')) is int and fixture['caseCount'] == 12 and
-                 isinstance(fixture.get('checks'), dict) and set(fixture['checks']) == checks and
-                 all(fixture['checks'][key] is True for key in checks), 'japan_photo_retry_fixture')
+                 japan_photo_retry_fixture_passed(fixture,
+                     recovery_required=self.plan.get('retainedRuntime') == JAPAN_UI_PHOTO_RETAINED), 'japan_photo_retry_fixture')
         if code_update(self.plan) and code_scope(self.plan) == PHOTO_CODE_SCOPE:
             need(isinstance(details.get('photoReportBase64'), str) and
                  isinstance(details.get('photoReportSha256'), str) and
@@ -4678,7 +4773,10 @@ class Host:
                      and ('countAcceptance' in image) == ('countAcceptance' in self.plan), 'count_acceptance_image_binding')
                 runtime_profile = checked_japan_stability_image_files(image.get('runtimeFiles'), observed,
                     self.plan.get('retainedRuntime'), self.plan.get('countAcceptance'))
-                numeric_count = runtime_profile in (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES)
+                numeric_count = runtime_profile in (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES)
+                need(japan_rub_price_display_acceptance_passed(japan) if runtime_profile == JAPAN_UI_PHOTO_CODE_FILES else
+                     'japanRubPriceDisplayRequired' not in japan and 'japanRubPriceDisplayPassed' not in japan
+                     and 'priceDisplay' not in japan.get('checks', {}).get('priceSort', {}), 'japan_rub_price_binding')
                 need(japan.get('japanNumericCountRequired') is True if numeric_count else
                      'japanNumericCountRequired' not in japan or japan['japanNumericCountRequired'] is False,
                      'japan_numeric_count_binding')
@@ -4715,7 +4813,7 @@ class Host:
                          numeric_count_label=numeric_count), 'japan_browser_binding')
                 if runtime_profile in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES:
                     need(japan_source_price_order_acceptance_passed(japan), 'japan_browser_binding')
-                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES):
+                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES):
                     need(japan_crossover_acceptance_passed(japan), 'japan_browser_binding')
                 if numeric_count:
                     need(japan_catalog_ui_acceptance_passed(japan), 'japan_catalog_ui_binding')

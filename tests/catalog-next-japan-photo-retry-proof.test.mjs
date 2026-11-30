@@ -4,8 +4,11 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {CRM_JAPAN_PHOTO_CODE_SCOPE} from '../scripts/catalog-next/crm-japan-photo-code-scope.mjs';
 import {JAPAN_PAGINATION_CODE_SCOPE} from '../scripts/catalog-next/japan-pagination-code-scope.mjs';
+import {JAPAN_STABILITY_CODE_SCOPE} from '../scripts/catalog-next/japan-stability-code-scope.mjs';
 import {checkedJapanPhotoRetryBrowserFixture, readJapanPhotoRetryFixture, checkedJapanPhotoRetryEvidence,
   JAPAN_PHOTO_RETRY_FIXTURE_MAX_BYTES} from '../scripts/catalog-next/japan-photo-retry-proof.mjs';
 
@@ -32,6 +35,52 @@ test('fixture requires both widths and all twelve actual component scenarios', (
       ...fixture(), checks: {...fixture().checks, [key]: bad}}));
   }
   refused(() => checkedJapanPhotoRetryBrowserFixture({...fixture(), checks: {...fixture().checks, extra: true}}));
+});
+
+const recoveryFixture = () => ({...fixture(), recoveryCaseCount: 8,
+  recoveryChecks: {preHydrationFailure: true, manualRetry: true, decodedPreview: true, onlineBound: true}});
+
+test('the UI/photo successor requires eight extra recovery cases and preserves the twelve historical cases', () => {
+  const report = recoveryFixture(), options = {recoveryRequired: true};
+  assert.deepEqual(checkedJapanPhotoRetryBrowserFixture(report, options), report);
+  refused(() => checkedJapanPhotoRetryBrowserFixture(fixture(), options));
+  refused(() => checkedJapanPhotoRetryBrowserFixture(report));
+  const cases = [{fixture: fixture(), required: false, passed: true}, {fixture: report, required: true, passed: true},
+    {fixture: fixture(), required: true, passed: false}, {fixture: report, required: false, passed: false}];
+  for (const patch of [{caseCount: 11}, {recoveryCaseCount: 7}, {recoveryCaseCount: '8'}, {recoveryCaseCount: true},
+    {recoveryChecks: {...report.recoveryChecks, extra: true}}, {checks: {...report.checks, exactUrl: false}}]) {
+    const bad = {...report, ...patch}; refused(() => checkedJapanPhotoRetryBrowserFixture(bad, options));
+    cases.push({fixture: bad, required: true, passed: false});
+  }
+  for (const key of Object.keys(report.recoveryChecks)) for (const value of [false, 1, 'true', null]) {
+    const bad = {...report, recoveryChecks: {...report.recoveryChecks, [key]: value}};
+    refused(() => checkedJapanPhotoRetryBrowserFixture(bad, options)); cases.push({fixture: bad, required: true, passed: false});
+  }
+  let calls = 0;
+  const accessor = recoveryFixture(); Object.defineProperty(accessor.recoveryChecks, 'manualRetry', {
+    enumerable: true, get() { calls++; throw Error('private'); }});
+  refused(() => checkedJapanPhotoRetryBrowserFixture(accessor, options)); assert.equal(calls, 0);
+  const result = spawnSync('python3', ['-I', '-B', '-c', String.raw`
+import importlib.util,json,sys
+spec=importlib.util.spec_from_file_location('host','scripts/catalog-next/release-host.py')
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+print(json.dumps([m.japan_photo_retry_fixture_passed(row['fixture'],row['required']) for row in json.load(sys.stdin)]))
+`], {cwd: fileURLToPath(new URL('../', import.meta.url)), input: JSON.stringify(cases), encoding: 'utf8'});
+  assert.equal(result.status, 0, result.stderr); assert.deepEqual(JSON.parse(result.stdout), cases.map(row => row.passed));
+});
+
+test('the enhanced fixture stays byte-sealed and cannot be substituted with historical proof', async t => {
+  const raw = Buffer.from(JSON.stringify(recoveryFixture()) + '\n');
+  const value = {...evidence(raw), codeScope: JAPAN_STABILITY_CODE_SCOPE};
+  const binding = {...context(), codeScope: JAPAN_STABILITY_CODE_SCOPE, recoveryRequired: true};
+  assert.deepEqual(checkedJapanPhotoRetryEvidence(value, binding), value);
+  refused(() => checkedJapanPhotoRetryEvidence(value, {...binding, recoveryRequired: false}));
+  refused(() => checkedJapanPhotoRetryEvidence({...evidence(), codeScope: JAPAN_STABILITY_CODE_SCOPE}, binding));
+  refused(() => checkedJapanPhotoRetryEvidence(value, {...binding, nonce: '7'.repeat(32)}));
+  refused(() => checkedJapanPhotoRetryEvidence(evidence(raw), {...context(), recoveryRequired: true}));
+  const dir = await directory(t), filename = path.join(dir, 'recovery.json'); await fs.writeFile(filename, raw);
+  assert.deepEqual(await readJapanPhotoRetryFixture(filename, {recoveryRequired: true}), raw);
+  await assert.rejects(readJapanPhotoRetryFixture(filename), /japan_photo_retry_proof_fixture/);
 });
 
 test('evidence binds the exact runtime, new scope, release nonce, oracle and current check interval', () => {

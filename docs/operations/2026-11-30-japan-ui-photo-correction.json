@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "status": "candidate_verified_locally_awaiting_required_ci",
+  "updatedAtUtc": "2026-11-30T06:15:41.111990Z",
+  "task": "Restore established market counter styling, keep RUB as the main Japan card price, and repair image recovery.",
+  "ownerCorrection": "Japan must match the established other-market counters; release71 incorrectly made every counter bold and bottom aligned.",
+  "acceptedBefore": {
+    "runtime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "tree": "baf2495e9cb848f35deb596afcdc119000583e78",
+    "image": "sha256:dc3bbd030f879fa5c0f15aa4f6c825af309f3c60636d2cad4030ec52e4b2b3fd",
+    "workflow": "https://github.com/jeep-jim/AvtoCena/actions/runs/46356618289"
+  },
+  "runtimeCandidate": {
+    "sha": "bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b",
+    "tree": "db76bb3dc1255c423ffa62024c39b2ac9c3c7838",
+    "parent": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "branch": "fix/japan-counter-price-photo-20261130",
+    "files": 15,
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b"
+  },
+  "controllerCandidate": null,
+  "requiredCi": null,
+  "release": null,
+  "changes": {
+    "counters": "Restore shared font-weight400 and centred alignment. Keep the normalized Japan wrapper. The browser fixture compares real JapanCatalogCount with the existing shared market count.",
+    "price": "Use the existing RUB CatalogPrice in grid and list for both source auction sorts. Preserve the original JPY source value only as article metadata. Label a seller-only price as excluding delivery and payments.",
+    "photos": "Handle image completion/failure before hydration, offer an explicit same-URL retry with a bounded automatic retry budget, and retain a previously decoded rendition of the same AJ photo when its original fails."
+  },
+  "productionObservationsBeforeFix": {
+    "version": 1,
+    "observedDateUtc": "2026-11-30",
+    "runtimeBeforeFix": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "browser": "Cloud Chromium",
+    "catalog": {
+      "url": "https://avtocena.com/cars/japan/Audi/A4?city=%D0%A3%D1%81%D1%81%D1%83%D1%80%D0%B8%D0%B9%D1%81%D0%BA&engineTo=1500&sort=totalRub",
+      "shown": 24,
+      "headingCount": 68,
+      "selectedCity": "Уссурийск",
+      "selectedSortLabel": "Дешевле на аукционе",
+      "largeJpyReproduced": true,
+      "pageFailureReproduced": false,
+      "attemptedImages": 18,
+      "decodedAttemptedImages": 18,
+      "remainingImagesDeferredByBrowser": 6,
+      "receiptStartedAt": "2026-11-30T05:44:50.466Z",
+      "receiptFinishedAt": "2026-11-30T05:44:50.526Z",
+      "stage": "storage",
+      "supplierAttempted": false,
+      "outcome": "fresh",
+      "sourceObservedAt": "2026-11-30T05:21:58.748Z"
+    },
+    "detail": {
+      "url": "https://avtocena.com/cars/offer/ajes-stats-6JGKIte4rU4lhG/audi-a4-avante-1-4tfsi-sp-2017",
+      "title": "Audi A4 Avante 1.4TFSI SP",
+      "selectedCity": "Уссурийск",
+      "displayedRub": 1236515,
+      "mainPhotoDecoded": true,
+      "mainPhotoDimensions": [
+        320,
+        240
+      ],
+      "visibleDecodedThumbnails": 6,
+      "decodedJapanRecommendations": 4,
+      "galleryVisuallyConfirmed": true
+    },
+    "afterCacheExpiry": {
+      "sameBrowserAndCatalogUrl": true,
+      "receiptStartedAt": "2026-11-30T05:52:12.571Z",
+      "receiptFinishedAt": "2026-11-30T05:52:12.833Z",
+      "stage": "supplier",
+      "supplierAttempted": true,
+      "outcome": "stale",
+      "reason": "visitor_restricted",
+      "sourceObservedAt": "2026-11-30T05:21:58.748Z",
+      "retainedCards": 24,
+      "countStatus": "partial",
+      "countLabel": "Количество уточняется",
+      "countApiHttpStatus": 503,
+      "message": "Показаны сохранённые автомобили. Полный список пока недоступен.",
+      "sourceRetriesAfterRestriction": 0
+    },
+    "firstAuctionPrice": {
+      "offerId": "ajes-stats-cI9Gl4UhzRCaLj1",
+      "fromSavedPublicApiResponse": true,
+      "auctionJpy": 169000,
+      "sellerPriceRub": 87261,
+      "totalRub": null,
+      "calculationStatus": "needs_data",
+      "engineCcProvided": false,
+      "deliveredPreviewProvided": false
+    },
+    "limits": [
+      "These observations precede the new fixes.",
+      "The successful catalog response was a cache read, not a fresh supplier fetch.",
+      "Current image success does not establish the cause of the earlier user failure or verify the user's VPN route."
+    ]
+  },
+  "sourceRestriction": {
+    "resolved": false,
+    "reason": "visitor_restricted observed on a fresh supplier attempt after cached data expired",
+    "sourceOrIdentityChanges": false,
+    "additionalSourceAttemptsAfterObservedRestriction": 0,
+    "historicalUserFailureCauseConfirmed": false,
+    "vpnCauseConfirmed": false
+  },
+  "preserved": {
+    "yandexRetirement": true,
+    "sourceQueriesAndFreshnessPolicy": true,
+    "auctionSourceSortAndCursor": true,
+    "formulasAndPricingInputs": true,
+    "crmAndCustomerData": true,
+    "acceptedOtherMarkets": true,
+    "supplierPhotoUrls": true,
+    "historicalPrivacyScope": true
+  },
+  "verification": {
+    "localPriceComponentTests": {
+      "passed": 3,
+      "failed": 0,
+      "runtimeAndMain": true
+    },
+    "localBrowserExecution": "unavailable: Chromium binary missing; official browser download returned403; required existing GitHub Chromium workflow will verify the exact candidate",
+    "requiredSourceAndPublicationGates": "unchanged; no release or live-fix claim until exact candidate succeeds",
+    "localPhotoNativeTests": {
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    },
+    "localWebTypecheck": "passed",
+    "localPhotoFixtureBuild": {
+      "browserJsBytes": 387702,
+      "cssBytes": 26489,
+      "realGallerySsrBytes": 1347,
+      "browserExecuted": false
+    },
+    "mainMirroredPriceAndPhotoTests": {
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0
+    },
+    "localControllerRequiredSuite": {
+      "tests": 2405,
+      "passed": 2374,
+      "failed": 0,
+      "skipped": 31,
+      "skipBasis": "unchanged historical diagnostics"
+    },
+    "mainWebTypecheck": "passed"
+  },
+  "limits": [
+    "Current successful photos do not establish why the earlier user screenshots showed blank images.",
+    "A photo recovery control cannot make a refusing source return a photograph.",
+    "The observed supplier visitor restriction remains a distinct source-availability issue."
+  ],
+  "sourceVerification": {
+    "reviewedSource": {
+      "version": 1,
+      "kind": "japan-ui-photo-source-v1",
+      "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+      "runtimeSha": "bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b",
+      "runtimeTree": "db76bb3dc1255c423ffa62024c39b2ac9c3c7838",
+      "runtimeDiffSha256": "ef5daa67c57bbdf8f4764f51a1fbd122936b41a42c33b021f2234c46d03e1fbc",
+      "manifestSha256": "41d03004de2eb0c32cddc32eaadd536bfa43926b8a60e1b65e3eb10e15041d06",
+      "files": 15
+    },
+    "protectedPathsUnchanged": true,
+    "newProtectedPathExceptions": [],
+    "pricingCompatibility": {
+      "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+      "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+      "pricingToServingDiffSha256": "87535166888b3d40e75a4a66d6922af3534361134dbc73b52a4696d8ae250a5f",
+      "otherProtectedPricingPathsUnchanged": true,
+      "sharedPricingExportOnly": {
+        "version": 1,
+        "kind": "japan-admitted-pricing-export-only-v1",
+        "file": "apps/web/lib/catalog/live-business-pricing.ts",
+        "exportName": "attachCurrentCurrencyRate",
+        "mode": "100644",
+        "beforeBytes": 22430,
+        "afterBytes": 22469,
+        "suffixBytes": 39,
+        "beforeSha256": "14bf55355dacbeb56168e1cf0d31feb306ba4c67bda78e47199c316439e42f11",
+        "afterSha256": "ad36937f1638eebc5693771e16eb1d2cbe05c06427b1c8b92b47a472e0cee8ef",
+        "suffixSha256": "0b115ad8aad448899c0be67a573e3bcca0ebcbd1fd7dca6e2ffe9f962fbc3b42",
+        "originalBytesRetained": true
+      }
+    },
+    "pricingToServingFileCount": 259
+  }
+}

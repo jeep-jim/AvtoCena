@@ -17,6 +17,7 @@ on:
       - scripts/catalog-next/japan-pagination-code-scope.mjs
       - scripts/catalog-next/japan-stability-code-scope.mjs
       - scripts/catalog-next/privacy-ui-code-scope.mjs
+      - scripts/catalog-next/japan-ui-photo-code-scope.mjs
       - scripts/catalog-next/japan-stability-browser.mjs
       - scripts/catalog-next/japan-crossover-browser.mjs
       - scripts/catalog-next/japan-catalog-ui-browser.mjs
@@ -54,6 +55,7 @@ on:
       - tests/browser/japan-model-controls-ready.mjs
       - scripts/catalog-next/japan-exact-count-browser.mjs
       - scripts/catalog-next/japan-source-count-browser.mjs
+      - scripts/catalog-next/japan-source-price-order-browser.mjs
       - tests/browser/japan-exact-count.mjs
       - scripts/catalog-next/japan-price-sort-browser.mjs
       - tests/browser/japan-price-sort.mjs
@@ -93,6 +95,7 @@ jobs:
           import fs from 'node:fs';
           import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
           import {isPrivacyUiProfile} from './scripts/catalog-next/privacy-ui-code-scope.mjs';
+          import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
@@ -102,7 +105,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'a4_power160_continuation_required=' + japanA4Power160ContinuationRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'source_price_order_required=' + japanSourcePriceOrderRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_required=' + japanNumericCountRequired(plan) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + isPrivacyUiProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'model_coverage_required=' + (japanSourceBoundedIncrementalRequired(plan) || japanSourceCountRequired(plan)) + '\n');
           JS
       - name: Prepare Chromium for the required runtime browser fixture
@@ -213,7 +216,11 @@ jobs:
             cd "$GITHUB_WORKSPACE"
             node --input-type=module <<'JS'
           import {readJapanPhotoRetryFixture} from './scripts/catalog-next/japan-photo-retry-proof.mjs';
-          await readJapanPhotoRetryFixture(process.env.RUNNER_TEMP + '/japan-photo-retry-browser-report.json');
+          import fs from 'node:fs/promises';
+          import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
+          const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+          await readJapanPhotoRetryFixture(process.env.RUNNER_TEMP + '/japan-photo-retry-browser-report.json',
+            {recoveryRequired: isJapanUiPhotoProfile(plan)});
           JS
           fi
       # The isolated Chromium fixture uses esbuild against Next's optional tracer.

@@ -5,7 +5,7 @@ import {selectJapanPowerBeforePriceSort, selectJapanPriceSort, japanPriceSortSel
 import {JAPAN_SOURCE_COUNT_ACCEPTANCE, verifyJapanSourceCountSummary, readVisibleSourceCount,
   checkedJapanSourceCountCursor} from './japan-source-count-browser.mjs';
 import {japanSourceCountAcceptancePassed, japanA4Power160ContinuationAcceptancePassed,
-  japanSourcePriceOrderAcceptancePassed} from './japan-stability-code-scope.mjs';
+  japanSourcePriceOrderAcceptancePassed, japanRubPriceDisplayAcceptancePassed} from './japan-stability-code-scope.mjs';
 import {japanCrossoverAcceptancePassed} from './japan-crossover-proof.mjs';
 
 const ORIGIN = 'https://avtocena.com', CITY = 'Новокузнецк';
@@ -15,9 +15,15 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
 const normalized = value => value.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
 export const JAPAN_SOURCE_PRICE_ORDER_CONTRACT = 'japan-source-price-order-browser-v2';
+export const JAPAN_RUB_PRICE_DISPLAY_CONTRACT = 'japan-rub-primary-price-v1';
 
 export function japanSourcePriceOrderRequirement(value) {
   need(value === undefined || value === '0' || value === '1', 'option');
+  return value === '1';
+}
+
+export function japanRubPriceDisplayRequirement(value) {
+  need(value === undefined || value === '0' || value === '1', 'rub_price_option');
   return value === '1';
 }
 
@@ -79,14 +85,36 @@ export function verifyJapanSourcePriceRows(rows, sort) {
     sourcePricesSha256: hash(JSON.stringify(rows.map(row => row.priceJpy))), sourcePriceOrder: true};
 }
 
-export function verifyJapanSourcePriceDomRows(rows) {
+export function verifyJapanRubPriceDisplayRows(rows) {
+  need(Array.isArray(rows) && [24, 48].includes(rows.length), 'rub_price_rows');
+  const rubPrices = rows.map(row => {
+    const text = typeof row.primaryPriceText === 'string' ? normalized(row.primaryPriceText) : '';
+    const match = /^([0-9][0-9 ]*) ?₽$/.exec(text);
+    const amount = match ? Number(match[1].replace(/ /g, '')) : NaN;
+    need(row.priceOnCard === true && row.nestedSourcePriceNodes === 0
+      && row.primaryPriceNodes === 1 && row.primaryPriceVisible === true && row.visibleYenPrice === false
+      && Number.isSafeInteger(amount) && amount > 0
+      && typeof row.primaryPriceFontPx === 'number' && Number.isFinite(row.primaryPriceFontPx) && row.primaryPriceFontPx >= 18
+      && typeof row.primaryPriceFontWeight === 'number' && Number.isFinite(row.primaryPriceFontWeight)
+      && row.primaryPriceFontWeight >= 700, 'rub_price_display');
+    return amount;
+  });
+  return {shown: rows.length, sourceAttributeOnly: true, oneVisibleRubPricePerCard: true, visibleYenPrices: 0,
+    minimumFontPx: Math.min(...rows.map(row => row.primaryPriceFontPx)),
+    minimumFontWeight: Math.min(...rows.map(row => row.primaryPriceFontWeight)),
+    rubPricesSha256: hash(JSON.stringify(rubPrices))};
+}
+
+export function verifyJapanSourcePriceDomRows(rows, {rubPrimary = false} = {}) {
+  need(typeof rubPrimary === 'boolean', 'rub_price_option');
   need(Array.isArray(rows) && rows.length > 0 && rows.length <= 48, 'dom_rows');
+  if (rubPrimary) verifyJapanRubPriceDisplayRows(rows);
   return rows.map(row => {
     need(/^ajes-stats-[A-Za-z0-9_-]{1,64}$/.test(row?.id || '') && row.priceNodes === 1
       && typeof row.priceAttribute === 'string' && row.priceAttribute.trim() === row.priceAttribute
-      && positive(Number(row.priceAttribute)) && typeof row.priceText === 'string'
-      && normalized(row.priceText) === normalized('Аукцион: '
-        + Number(row.priceAttribute).toLocaleString('ru-RU', {maximumFractionDigits: 2}) + ' ¥'), 'dom_price');
+      && positive(Number(row.priceAttribute)) && (rubPrimary || typeof row.priceText === 'string'
+        && normalized(row.priceText) === normalized('Аукцион: '
+          + Number(row.priceAttribute).toLocaleString('ru-RU', {maximumFractionDigits: 2}) + ' ¥')), 'dom_price');
     need(['known', 'unknown'].includes(row.powerPhase) && [0, 1].includes(row.supplierMarkers)
       && (row.powerPhase === 'known' ? row.unknownMarkers === 0
         : row.unknownMarkers === 1 && row.unknownVisible === true
@@ -135,29 +163,42 @@ export function verifyJapanSourcePriceFreshReceipts(evidence, {ssr = false, read
     sourceReceiptsFresh: true, ...(ssr ? {page: 1, afterSha256: evidence.afterSha256, ssrBindingMatched: true} : {})};
 }
 
-export async function readJapanSourcePriceDomRows(view, expectedCount, sort) {
+export async function readJapanSourcePriceDomRows(view, expectedCount, sort, {rubPrimary = false, onDisplay} = {}) {
+  need(typeof rubPrimary === 'boolean' && (onDisplay === undefined || typeof onDisplay === 'function'), 'rub_price_option');
   need([24, 48].includes(expectedCount), 'dom_count');
-  await view.waitForFunction(({selector, expectedCount, sort}) => {
+  await view.waitForFunction(({selector, expectedCount, sort, rubPrimary}) => {
     const root = document.querySelector('main.ac-ajes-catalog'), rows = [...(root?.querySelectorAll(selector) || [])];
     const selected = document.querySelector('form.ac-catalog-filter-panel .ac-sidebar-sort input[name="sort"]');
     return selected?.value === sort && rows.length === expectedCount
-      && rows.every(row => row.querySelectorAll('[data-japan-auction-price-jpy]').length === 1)
+      && rows.every(row => rubPrimary ? row.hasAttribute('data-japan-auction-price-jpy')
+        && row.querySelectorAll('[data-japan-auction-price-jpy]').length === 0
+        : row.querySelectorAll('[data-japan-auction-price-jpy]').length === 1)
       && root?.querySelector('[data-japan-loaded-count="' + expectedCount + '"]');
-  }, {selector: CARD, expectedCount, sort}, {timeout: 60_000});
-  const rows = await view.locator('main.ac-ajes-catalog').locator(CARD).evaluateAll(nodes => nodes.map(node => {
+  }, {selector: CARD, expectedCount, sort, rubPrimary}, {timeout: 60_000});
+  const rows = await view.locator('main.ac-ajes-catalog').locator(CARD).evaluateAll((nodes, rubPrimary) => nodes.map(node => {
     const ids = [...new Set([...node.querySelectorAll('a[href]')].flatMap(link => {
       const match = /\/cars\/offer\/([^/?#]+)/.exec(link.getAttribute('href') || ''); return match ? [match[1]] : [];
     }))];
-    const prices = [...node.querySelectorAll('[data-japan-auction-price-jpy]')];
+    const nested = [...node.querySelectorAll('[data-japan-auction-price-jpy]')];
+    const prices = rubPrimary && node.hasAttribute('data-japan-auction-price-jpy') ? [node] : nested;
+    const primary = rubPrimary ? [...node.querySelectorAll('.ac-price')] : [], style = primary.length === 1 ? getComputedStyle(primary[0]) : null;
     const unknown = [...node.querySelectorAll('[data-japan-power-unknown="true"]')];
     return {id: ids.length === 1 ? ids[0] : null, priceNodes: prices.length,
       priceAttribute: prices[0]?.getAttribute('data-japan-auction-price-jpy') ?? null,
       priceText: prices[0]?.textContent ?? null, powerPhase: node.getAttribute('data-japan-power-phase'),
       unknownMarkers: unknown.length, unknownVisible: unknown.length === 1 && unknown[0].getClientRects().length > 0,
       unknownText: unknown.length === 1 ? unknown[0].textContent || '' : '',
-      supplierMarkers: node.querySelectorAll('[data-japan-supplier-power="true"]').length};
-  }));
-  const result = verifyJapanSourcePriceDomRows(rows);
+      supplierMarkers: node.querySelectorAll('[data-japan-supplier-power="true"]').length,
+      ...(rubPrimary ? {priceOnCard: prices.length === 1 && prices[0] === node, nestedSourcePriceNodes: nested.length,
+        primaryPriceNodes: primary.length, primaryPriceText: primary[0]?.textContent ?? null,
+        primaryPriceVisible: primary.length === 1 && primary[0].getClientRects().length > 0
+          && style.display !== 'none' && style.visibility === 'visible' && Number(style.opacity) > 0,
+        primaryPriceFontPx: style ? parseFloat(style.fontSize) : null,
+        primaryPriceFontWeight: style ? Number(style.fontWeight) : null,
+        visibleYenPrice: /[¥￥]|\bJPY\b/.test(node.innerText)} : {})};
+  }), rubPrimary);
+  const result = verifyJapanSourcePriceDomRows(rows, {rubPrimary});
+  if (rubPrimary && onDisplay) onDisplay(verifyJapanRubPriceDisplayRows(rows));
   need(result.length === expectedCount, 'dom_count');
   return result;
 }
@@ -207,7 +248,9 @@ export async function observeJapanSourcePriceReadiness(view, readSsrPageEvidence
         countStatus: ['exact', 'stale', 'bounded', 'source', 'partial', 'pending'].includes(status) ? status : null,
         knownPowerCards: inspected.filter(node => node.getAttribute('data-japan-power-phase') === 'known').length,
         unknownPowerCards: inspected.filter(node => node.getAttribute('data-japan-power-phase') === 'unknown').length,
-        auctionPriceCards: inspected.filter(node => node.querySelectorAll('[data-japan-auction-price-jpy]').length === 1).length,
+        auctionPriceCards: inspected.filter(node => node.getAttribute('data-japan-auction-price-jpy') !== null
+          ? node.querySelectorAll('[data-japan-auction-price-jpy]').length === 0
+          : node.querySelectorAll('[data-japan-auction-price-jpy]').length === 1).length,
         incompleteNotice: incomplete, alerts: root?.querySelectorAll('[role="alert"]').length ?? 0, continuation};
     }, {selector: CARD})).catch(unavailable),
     Promise.resolve().then(() => readSsrPageEvidence(view, {page: 1, after: ''})).catch(unavailable),
@@ -215,7 +258,7 @@ export async function observeJapanSourcePriceReadiness(view, readSsrPageEvidence
   return {checkedAt: new Date().toISOString(), dom, sourceReadEvidence};
 }
 
-export async function readJapanSourcePriceFirstPage(view, {sort, previousCursor, progress, readSsrPageEvidence}) {
+export async function readJapanSourcePriceFirstPage(view, {sort, previousCursor, progress, readSsrPageEvidence, rubPrimary = false, onDisplay}) {
   const diagnostic = {sort, beforeWait: await observeJapanSourcePriceReadiness(view, readSsrPageEvidence)};
   progress.firstPageReadiness ??= []; progress.firstPageReadiness.push(diagnostic);
   try {
@@ -229,7 +272,7 @@ export async function readJapanSourcePriceFirstPage(view, {sort, previousCursor,
           && root.querySelectorAll('article.ac-catalog-card,article.ac-catalog-list-row').length === 24; }
       catch { return false; }
     }, {sort, previousCursor}, {timeout: 60_000});
-    return await readJapanSourcePriceDomRows(view, 24, sort);
+    return await readJapanSourcePriceDomRows(view, 24, sort, {rubPrimary, onDisplay});
   } catch (error) {
     diagnostic.failure = {timeout: error?.name === 'TimeoutError',
       observation: await observeJapanSourcePriceReadiness(view, readSsrPageEvidence)};
@@ -245,6 +288,7 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
   observeResponse = () => {}}) {
   need(report.countAcceptance === JAPAN_SOURCE_COUNT_ACCEPTANCE && report.japanSourcePriceOrderRequired === true,
     'profile');
+  const rubPrimary = report.japanRubPriceDisplayRequired === true;
   const countOptions = {auctionDatabaseLabel: true, numericCountLabel: report.japanNumericCountRequired === true};
   const progress = report.checks.priceSortProgress = {phase: 'navigate', explicitApiReads: 0};
   const pages = [], counts = [], checks = [];
@@ -281,7 +325,9 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
     const previousHref = await view.locator('main.ac-ajes-catalog a.ac-catalog-more[role="button"]').getAttribute('href');
     const previousCursor = previousHref ? new URL(previousHref, ORIGIN).searchParams.get('after') : null;
     await selectJapanPriceSort(view, sort, progress, {sourcePriceOrder: true});
-    const before = await readJapanSourcePriceFirstPage(view, {sort, previousCursor, progress, readSsrPageEvidence});
+    const display = {};
+    const before = await readJapanSourcePriceFirstPage(view, {sort, previousCursor, progress, readSsrPageEvidence,
+      rubPrimary, onDisplay: value => { display.initial = value; }});
     verifyJapanSourcePriceRows(before, sort);
     const firstPage = verifyJapanSourcePriceFreshReceipts(await readSsrPageEvidence(view, {page: 1, after: ''}), {ssr: true});
     const catalog = view.locator('main.ac-ajes-catalog'), more = catalog.locator('a.ac-catalog-more[role="button"]');
@@ -313,14 +359,16 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
         && following.evidenceEpoch === cursorProof.evidenceEpoch
         && (!cursor.startsWith('j2.u.') || next.nextCursor.startsWith('j2.u.')), 'next_cursor');
     } else need(next.nextCursor === null, 'next_cursor');
-    const after = await readJapanSourcePriceDomRows(view, 48, sort);
+    const after = await readJapanSourcePriceDomRows(view, 48, sort,
+      {rubPrimary, onDisplay: value => { display.final = value; }});
     const append = verifyJapanSourcePriceAppend({before, items: next.items, after, sort});
     const finalCount = await readVisibleSourceCount(view, powerCount.summary, 48, powerCount.query, countOptions);
     need(japanPriceSortSelectionUrl(view.url(), {sort})
       && await catalog.getByRole('alert').count() === 0, 'append_selection');
     checks.push({sort, status: received.status, ...append, firstPage: {...firstPage, shown: 24},
       nextPage: {...nextPage, ...observation, shown: 24}, cursor, continuationCursor: cursor,
-      sameFilter: true, followedEmittedCursor: true, initialCount, finalCount});
+      sameFilter: true, followedEmittedCursor: true, initialCount, finalCount,
+      ...(rubPrimary ? {rubPriceDisplay: display} : {})});
     progress.checks = checks; pages.push(next); verifyVehiclePolicy([next]);
     await capture(view, 'japan-source-price-' + (sort === 'totalRubDesc' ? 'descending' : 'ascending') + '-append-desktop');
   }
@@ -329,12 +377,14 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
     directions: ['totalRubDesc', 'totalRub'], priceBasis: 'source_FINISH_JPY', priceOrderScope: 'source_order_within_power_lanes_across_append',
     sourcePriceOrderAcrossPages: true, globalDeliveredPriceOrderClaimed: false, powerLanesReordered: false,
     counts, countRequestedQueryChangesWithPower: true, countSourceQueryPreservedWithPower: true,
+    ...(rubPrimary ? {priceDisplay: JAPAN_RUB_PRICE_DISPLAY_CONTRACT} : {}),
     explicitApiReads: 2, ordinaryAppendRequests: 2,
     liveExhaustiveScan: false, pageErrors: errors, checks};
   report.checks.countDisplay = {loadedCounts: [24, 24, 24, 48, 24, 48],
     visibleAfterEverySelection: true, appendUpdatesLoadedCount: true, supplierCountNotPresentedAsExact: true,
     broadCountVisible: true, powerCountBoundToNewQuery: true};
   report.japanPriceSortPassed = true; report.japanCountDisplayPassed = true; report.japanSourcePriceOrderPassed = true;
+  if (rubPrimary) report.japanRubPriceDisplayPassed = true;
   progress.phase = 'complete'; await view.close(); onPage(null); return pages;
 }
 
@@ -348,6 +398,8 @@ function requiredFinalProofs(report) {
       ? {japanA4Power160ContinuationPassed: japanA4Power160ContinuationAcceptancePassed(report, options)} : {}),
     ...(report.japanSourcePriceOrderRequired === true
       ? {japanSourcePriceOrderPassed: japanSourcePriceOrderAcceptancePassed(report)} : {}),
+    ...(report.japanRubPriceDisplayRequired === true
+      ? {japanRubPriceDisplayPassed: japanRubPriceDisplayAcceptancePassed(report)} : {}),
     ...(report.japanCrossoverPower160Required === true
       ? {japanCrossoverPower160Passed: japanCrossoverAcceptancePassed(report)} : {}),
     ...(report.japanCatalogUiRequired === true

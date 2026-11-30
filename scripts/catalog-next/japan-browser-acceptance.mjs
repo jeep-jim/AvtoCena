@@ -10,7 +10,7 @@ import {JAPAN_STABILITY_GATES, JAPAN_LEGACY_MAZDA_THREE_PAGES, japanStabilityApi
 import {JAPAN_PRICE_SORT_GATES, japanPriceSortApiAllowed, verifyJapanPriceSortVisible} from './japan-price-sort-browser.mjs';
 import {runJapanCrossoverBrowser, japanCrossoverRequirement} from './japan-crossover-browser.mjs';
 import {runJapanCatalogUiBrowser} from './japan-catalog-ui-browser.mjs';
-import {japanSourcePriceOrderRequirement, japanSourcePriceApiAllowed, runJapanSourcePriceOrderBrowser,
+import {japanSourcePriceOrderRequirement, japanRubPriceDisplayRequirement, japanSourcePriceApiAllowed, runJapanSourcePriceOrderBrowser,
  finalizeJapanSourcePriceProof, validateJapanBrowserFinalProofs} from './japan-source-price-order-browser.mjs';
 import {JAPAN_EXACT_COUNT_GATES, JAPAN_MODEL_COVERAGE_GATES, JAPAN_SOURCE_BOUNDED_COUNT_ACCEPTANCE,
  japanExactCountRequirement, japanModelCoverageRequirement, japanExactCountApiAllowed, japanModelCoverageApiAllowed,
@@ -1042,7 +1042,7 @@ async function readJson(context,url,{paginationKind,stability=false,requirePower
  return {status:response.status(),data,headers:response.headers(),durationMs:receivedAt-started,requestedAt:started,receivedAt};
 }
 
-export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,outputFile,playwrightModule,chromeBin,codeScope=SCOPE,requirePowerOrder=false,requireBrandDirectory=false,requirePriceSort=false,requireExactCount=false,requireModelCoverage=false,requireSourceCount=false,requireA4Power160Continuation=false,requireSourcePriceOrder=false,requireCrossoverPower160=false,requireNumericCount=false,timingPolicy}){
+export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,outputFile,playwrightModule,chromeBin,codeScope=SCOPE,requirePowerOrder=false,requireBrandDirectory=false,requirePriceSort=false,requireExactCount=false,requireModelCoverage=false,requireSourceCount=false,requireA4Power160Continuation=false,requireSourcePriceOrder=false,requireCrossoverPower160=false,requireNumericCount=false,requireRubPriceDisplay=false,timingPolicy}){
  const stability=codeScope===JAPAN_STABILITY_CODE_SCOPE;
  const pagination=codeScope===JAPAN_PAGINATION_CODE_SCOPE||stability;
  const completion=[COMPLETION_SCOPE,COMPLETION_V2_SCOPE,USABILITY_SCOPE,JAPAN_PAGINATION_CODE_SCOPE,JAPAN_STABILITY_CODE_SCOPE].includes(codeScope);
@@ -1070,6 +1070,8 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
   {japanA4Power160ContinuationRequired:true,japanA4Power160ContinuationPassed:false});
  if(requireSourcePriceOrder===true)Object.assign(report,
   {japanSourcePriceOrderRequired:true,japanSourcePriceOrderPassed:false});
+ if(requireRubPriceDisplay===true)Object.assign(report,
+  {japanRubPriceDisplayRequired:true,japanRubPriceDisplayPassed:false});
  if(requireNumericCount===true)Object.assign(report,{japanNumericCountRequired:true,
   japanCatalogUiRequired:true,japanCatalogUiPassed:false});
  if(requireCrossoverPower160===true)Object.assign(report,
@@ -1085,6 +1087,7 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
   ...(requireSourceCount?JAPAN_SOURCE_COUNT_GATES:[]),
   ...(requireA4Power160Continuation?JAPAN_A4_POWER160_CONTINUATION_GATES:[]),
   ...(requireSourcePriceOrder?['japanSourcePriceOrderPassed']:[]),
+  ...(requireRubPriceDisplay?['japanRubPriceDisplayPassed']:[]),
   ...(requireCrossoverPower160?['japanCrossoverPower160Passed']:[]),
   ...(requireNumericCount?['japanCatalogUiPassed']:[])];
  let browser,context,currentPage,calculationGrant=null,brandDirectory=null,stabilityBrandDirectory=null,stage='preconditions';
@@ -1127,6 +1130,7 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
    &&requireA4Power160Continuation&&requirePriceSort&&!requireExactCount),'source_price_option');
   need(typeof requireCrossoverPower160==='boolean'&&(!requireCrossoverPower160||requireSourcePriceOrder),'crossover_option');
   need(typeof requireNumericCount==='boolean'&&(!requireNumericCount||requireSourcePriceOrder&&requireCrossoverPower160),'numeric_count_option');
+  need(typeof requireRubPriceDisplay==='boolean'&&(!requireRubPriceDisplay||requireNumericCount&&requireSourcePriceOrder),'rub_price_option');
   japanTimingPolicy(timingPolicy);
   need(timingPolicy===undefined||stability&&requirePowerOrder&&requireBrandDirectory,'timing_policy_scope');
   need(path.isAbsolute(outputFile),'output');
@@ -1629,6 +1633,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
    requireSourceCount:japanSourceCountRequirement(process.env.CATALOG_JAPAN_SOURCE_COUNT_REQUIRED),
    requireA4Power160Continuation:japanA4Power160ContinuationRequirement(process.env.CATALOG_JAPAN_A4_POWER160_CONTINUATION_REQUIRED),
    requireSourcePriceOrder:japanSourcePriceOrderRequirement(process.env.CATALOG_JAPAN_SOURCE_PRICE_ORDER_REQUIRED),
+   requireRubPriceDisplay:japanRubPriceDisplayRequirement(process.env.CATALOG_JAPAN_RUB_PRICE_DISPLAY_REQUIRED),
    requireNumericCount:japanNumericCountRequirement(process.env.CATALOG_JAPAN_NUMERIC_COUNT_REQUIRED),
    requireCrossoverPower160:japanCrossoverRequirement(process.env.CATALOG_JAPAN_CROSSOVER_POWER160_REQUIRED),
    timingPolicy:japanTimingPolicy(process.env.CATALOG_JAPAN_TIMING_POLICY)});

@@ -5,9 +5,9 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
 import * as scope from '../scripts/catalog-next/japan-stability-code-scope.mjs';
-import {japanSourcePriceOrderRequirement, japanSourcePriceCountApi, japanSourcePriceApiAllowed,
+import {japanSourcePriceOrderRequirement, japanRubPriceDisplayRequirement, japanSourcePriceCountApi, japanSourcePriceApiAllowed,
   japanSourcePriceContinuation, verifyJapanSourcePriceRows, verifyJapanSourcePriceDomRows,
-  verifyJapanSourcePriceAppend, verifyJapanSourcePriceFreshReceipts, readJapanSourcePriceFirstPage}
+  verifyJapanSourcePriceAppend, verifyJapanSourcePriceFreshReceipts, readJapanSourcePriceFirstPage, verifyJapanRubPriceDisplayRows}
   from '../scripts/catalog-next/japan-source-price-order-browser.mjs';
 import {sourcePriceOrderReport} from './helpers/japan-source-price-order-report-fixture.mjs';
 import {sourceCountReport, a4Power160ContinuationReport} from './helpers/japan-source-count-report-fixture.mjs';
@@ -153,6 +153,88 @@ test('the visible auction label binds raw fractional JPY and ignores unrelated R
     assert.throws(() => verifyJapanSourcePriceDomRows([{...unknown, ...patch}]), /dom_power/);
 });
 
+function rubDomRows(count) {
+  return Array.from({length: count}, (_, index) => ({id: 'ajes-stats-rub-' + index,
+    priceNodes: 1, priceAttribute: String(12345.678 + index), priceText: null,
+    priceOnCard: true, nestedSourcePriceNodes: 0, primaryPriceNodes: 1,
+    primaryPriceText: (1500000 + index).toLocaleString('ru-RU') + '₽', primaryPriceVisible: true,
+    visibleYenPrice: false, primaryPriceFontPx: 22, primaryPriceFontWeight: 900,
+    powerPhase: 'known', unknownMarkers: 0, supplierMarkers: 1}));
+}
+
+test('the exact successor verifies a visible primary RUB price without relabeling raw source order', () => {
+  assert.equal(japanRubPriceDisplayRequirement('1'), true);
+  for (const value of [undefined, '0']) assert.equal(japanRubPriceDisplayRequirement(value), false);
+  for (const value of [true, null, 1, 'true', '']) assert.throws(() => japanRubPriceDisplayRequirement(value), /rub_price_option/);
+  for (const count of [24, 48]) {
+    const values = rubDomRows(count);
+    const source = verifyJapanSourcePriceDomRows(values, {rubPrimary: true});
+    assert.deepEqual(source.map(row => row.priceJpy), values.map(row => Number(row.priceAttribute)));
+    const proof = verifyJapanRubPriceDisplayRows(values);
+    assert.equal(proof.shown, count); assert.equal(proof.visibleYenPrices, 0);
+    assert.equal(proof.rubPricesSha256, hash(JSON.stringify(values.map((_, index) => 1500000 + index))));
+    assert.throws(() => verifyJapanSourcePriceDomRows(values), /dom_price/, 'historical DOM still requires its actual visible JPY text');
+    for (const patch of [{priceOnCard: false}, {nestedSourcePriceNodes: 1}, {primaryPriceNodes: 2},
+      {primaryPriceVisible: false}, {visibleYenPrice: true}, {primaryPriceText: '1 500 000 ¥'},
+      {primaryPriceText: 'Цена по запросу'}, {primaryPriceText: '0 ₽'}, {primaryPriceText: '1 500 000 ₽ 1 500 000 ₽'},
+      {primaryPriceFontPx: 14}, {primaryPriceFontWeight: 400}, {primaryPriceFontPx: Infinity}, {primaryPriceFontWeight: Infinity}]) {
+      const changed = values.map((row, index) => index ? row : {...row, ...patch});
+      assert.throws(() => verifyJapanSourcePriceDomRows(changed, {rubPrimary: true}), /rub_price_display/);
+    }
+    for (const patch of [{priceAttribute: 'Infinity'}, {priceAttribute: '0'}, {priceNodes: 2}, {powerPhase: 'unknown'}]) {
+      const changed = values.map((row, index) => index ? row : {...row, ...patch});
+      assert.throws(() => verifyJapanSourcePriceDomRows(changed, {rubPrimary: true}), /dom_(price|power)/);
+    }
+  }
+  assert.throws(() => verifyJapanRubPriceDisplayRows(rubDomRows(23)), /rub_price_rows/);
+});
+
+function rubDisplayReport() {
+  const report = sourcePriceOrderReport();
+  report.japanRubPriceDisplayRequired = report.japanRubPriceDisplayPassed = true;
+  report.checks.priceSort.priceDisplay = 'japan-rub-primary-price-v1';
+  for (const check of report.checks.priceSort.checks) check.rubPriceDisplay = {
+    initial: verifyJapanRubPriceDisplayRows(rubDomRows(24)), final: verifyJapanRubPriceDisplayRows(rubDomRows(48))};
+  return report;
+}
+
+test('JS and host bind both RUB observations while preserving all source-order, freshness and power gates', () => {
+  const accepted = rubDisplayReport(), rejected = [];
+  const edits = [
+    report => { delete report.japanRubPriceDisplayRequired; },
+    report => { report.japanRubPriceDisplayPassed = false; },
+    report => { report.checks.priceSort.priceDisplay = 'unknown'; },
+    report => { delete report.checks.priceSort.checks[0].rubPriceDisplay; },
+    report => { report.checks.priceSort.checks[1].rubPriceDisplay.final.shown = 24; },
+    report => { report.checks.priceSort.checks[0].rubPriceDisplay.initial.visibleYenPrices = 1; },
+    report => { report.checks.priceSort.checks[0].rubPriceDisplay.final.sourceAttributeOnly = false; },
+    report => { report.checks.priceSort.checks[0].rubPriceDisplay.final.oneVisibleRubPricePerCard = false; },
+    report => { report.checks.priceSort.checks[0].rubPriceDisplay.initial.minimumFontPx = 14; },
+    report => { report.checks.priceSort.checks[0].rubPriceDisplay.initial.minimumFontWeight = 400; },
+    report => { report.checks.priceSort.checks[0].rubPriceDisplay.final.rubPricesSha256 = 'bad'; },
+    report => { report.checks.priceSort.checks[0].rubPriceDisplay.final.extra = true; },
+    report => { report.checks.priceSort.checks[0].nextPage.stale = true; },
+    report => { report.checks.priceSort.counts[0].summary.stale = true; },
+    report => { report.checks.priceSort.checks[0].sourcePricesMatchApi = false; },
+    report => { report.checks.priceSort.checks[0].sourcePrices[24] = 90000000; },
+  ];
+  for (const edit of edits) { const report = structuredClone(accepted); edit(report); rejected.push(report); }
+  const reports = [sourcePriceOrderReport(), accepted, ...rejected];
+  const expected = reports.map(report => ({order: scope.japanSourcePriceOrderAcceptancePassed(report),
+    display: scope.japanRubPriceDisplayAcceptancePassed(report)}));
+  assert.deepEqual(expected.slice(0, 2), [{order: true, display: false}, {order: true, display: true}]);
+  assert(expected.slice(2).every(value => value.order === false));
+  const result = spawnSync('python3', ['-I', '-B', '-c', String.raw`
+import importlib.util,json,sys
+spec=importlib.util.spec_from_file_location('host','scripts/catalog-next/release-host.py')
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+print(json.dumps([{'order':m.japan_source_price_order_acceptance_passed(row),
+ 'display':m.japan_rub_price_display_acceptance_passed(row)} for row in json.load(sys.stdin)]))
+`], {cwd: root, input: JSON.stringify(reports), encoding: 'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), expected);
+});
+
 test('source price evidence rejects missing, stale, refused and mismatched SSR receipts', () => {
   const now = Date.now(), observedAt = new Date(now - 1000).toISOString();
   const evidence = {status: 'recorded', limited: false, omitted: 0, received: 1,
@@ -165,7 +247,7 @@ test('source price evidence rejects missing, stale, refused and mismatched SSR r
     assert.throws(() => verifyJapanSourcePriceFreshReceipts({...evidence, ...patch}, {ssr: true, now}));
 });
 
-function sourcePriceReadinessFixture({sort, shown = 0, scanLimited = false, malformed = false, cursorOverride}) {
+function sourcePriceReadinessFixture({sort, shown = 0, scanLimited = false, malformed = false, cursorOverride, rubPrimary = false}) {
   const now = new Date().toISOString(), calls = {dom: 0, receipts: 0, ready: 0, rows: 0};
   const timeout = Object.assign(Error('controlled ready timeout'), {name: 'TimeoutError'});
   const receipts = Array.from({length: scanLimited ? 8 : 1}, (_, index) => ({version: 1,
@@ -177,11 +259,15 @@ function sourcePriceReadinessFixture({sort, shown = 0, scanLimited = false, malf
   const annotation = JSON.stringify({version: 1, page: 1, afterSha256: hash(''), receipts, omitted: 0,
     ...(malformed ? {private: 'PRIVATE_RESPONSE_AND_URL'} : {})});
   const values = rows(1, shown, sort === 'totalRubDesc');
-  const cards = values.map(row => ({getAttribute: name => name === 'data-japan-power-phase' ? 'known' : null,
+  const cards = values.map((row, index) => ({getAttribute: name => name === 'data-japan-power-phase' ? 'known'
+    : name === 'data-japan-auction-price-jpy' && rubPrimary ? String(row.priceJpy) : null,
+    hasAttribute: name => name === 'data-japan-auction-price-jpy' && rubPrimary,
+    innerText: (1500000 + index).toLocaleString('ru-RU') + '₽',
     querySelectorAll(selector) {
       if (selector === 'a[href]') return [{getAttribute: () => '/cars/offer/' + row.id}];
-      if (selector === '[data-japan-auction-price-jpy]') return [{
+      if (selector === '[data-japan-auction-price-jpy]') return rubPrimary ? [] : [{
         getAttribute: () => String(row.priceJpy), textContent: 'Аукцион: ' + row.priceJpy.toLocaleString('ru-RU') + ' ¥'}];
+      if (selector === '.ac-price' && rubPrimary) return [{textContent: this.innerText, getClientRects: () => [{}]}];
       if (selector === '[data-japan-power-unknown="true"]') return [];
       if (selector === '[data-japan-supplier-power="true"]') return [{}];
       throw Error('unexpected card selector: ' + selector);
@@ -206,8 +292,9 @@ function sourcePriceReadinessFixture({sort, shown = 0, scanLimited = false, malf
     }};
   const document = {querySelectorAll: selector => selector === 'main.ac-ajes-catalog' ? [root] : [],
     querySelector: selector => selector === 'main.ac-ajes-catalog' ? root : selector.includes('name="sort"') ? selected : form};
-  const evaluate = (fn, input) => runInNewContext('(' + fn.toString() + ')(input)',
-    {document, location: {origin: 'https://avtocena.com'}, URL, input});
+  const evaluate = (fn, input, extra) => runInNewContext('(' + fn.toString() + ')(input, extra)',
+    {document, location: {origin: 'https://avtocena.com'}, URL, input, extra,
+      getComputedStyle: () => ({display: 'block', visibility: 'visible', opacity: '1', fontSize: '22px', fontWeight: '900'})});
   const view = {
     evaluate: async (fn, input) => { calls.dom++; return structuredClone(evaluate(fn, input)); },
     waitForFunction: async (fn, input, options) => {
@@ -218,7 +305,7 @@ function sourcePriceReadinessFixture({sort, shown = 0, scanLimited = false, malf
     },
     locator: selector => { assert.equal(selector, 'main.ac-ajes-catalog'); return {
       locator: selector => { assert.equal(selector, 'article.ac-catalog-card,article.ac-catalog-list-row'); return {
-        evaluateAll: async fn => structuredClone(evaluate(fn, cards)),
+        evaluateAll: async (fn, options) => structuredClone(evaluate(fn, cards, options)),
       }; },
     }; },
     goto: async () => { throw Error('diagnostic must not navigate'); },
@@ -279,6 +366,17 @@ test('readiness observations preserve the existing successful DOM gate and canno
     assert.deepEqual(observation.sourceReadEvidence, {status: 'unavailable'});
   }
   assert.equal(JSON.stringify(failed).includes('PRIVATE_'), false);
+});
+
+test('the actual DOM collector reads root FINISH metadata and independently proves visible RUB without another request', async () => {
+  const sort = 'totalRub', fixture = sourcePriceReadinessFixture({sort, shown: 24, rubPrimary: true}), progress = {};
+  let display;
+  const before = await readJapanSourcePriceFirstPage(fixture.view, {sort, previousCursor: cursor, progress,
+    readSsrPageEvidence: readJapanSsrPageEvidence, rubPrimary: true, onDisplay: value => { display = value; }});
+  assert.deepEqual(before, plainRows(fixture.values));
+  assert.deepEqual(display, verifyJapanRubPriceDisplayRows(rubDomRows(24)));
+  assert.equal(progress.firstPageReadiness[0].beforeWait.dom.auctionPriceCards, 24);
+  assert.deepEqual(fixture.calls, {dom: 1, receipts: 1, ready: 1, rows: 1});
 });
 
 test('malformed SSR diagnostics stay omitted without leaking their contents or accepting an empty page', async () => {
@@ -355,10 +453,11 @@ test('Python and JS agree on new proof and retain exact historical profiles', ()
 import importlib.util,json,sys
 spec=importlib.util.spec_from_file_location('release_host','scripts/catalog-next/release-host.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-profiles=m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[:-3]
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-3] is m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-2] is m.JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-1] is m.PRIVACY_UI_CODE_FILES
+profiles=m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[:-4]
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-4] is m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-3] is m.JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-2] is m.PRIVACY_UI_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-1] is m.JAPAN_UI_PHOTO_CODE_FILES
 assert m.checked_japan_stability_image_files(sorted(m.PRIVACY_UI_CODE_FILES),True,m.PRIVACY_UI_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.PRIVACY_UI_CODE_FILES
 assert len(profiles)==11 and [len(profile) for profile in profiles]==[24,28,41,44,48,49,52,55,53,58,62]
 for profile in profiles:

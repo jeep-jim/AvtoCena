@@ -10,7 +10,7 @@ import {PRIVACY_UI_CODE_PATHS, PRIVACY_UI_RETAINED_RUNTIME, PRIVACY_UI_RETAINED_
   isPrivacyUiProfile, privacyUiSourceProofPassed, verifyPrivacyUiReviewedSource}
   from '../scripts/catalog-next/privacy-ui-code-scope.mjs';
 import {CHINA_PROTECTED_PRICING_PATHS} from '../scripts/catalog-next/serving-compatibility.mjs';
-import {readChinaDailyPlans, selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
+import {selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const plan = () => ({codeScope: scope.JAPAN_STABILITY_CODE_SCOPE,
@@ -18,8 +18,9 @@ const plan = () => ({codeScope: scope.JAPAN_STABILITY_CODE_SCOPE,
   acceptancePolicy: scope.JAPAN_OBSERVED_TIMING_POLICY, countAcceptance: scope.JAPAN_SOURCE_COUNT_POLICY,
   ...Object.fromEntries(['runtimeSha', 'runtimeTree', 'runtimeDiffSha256'].map(key => [key, PRIVACY_UI_EXACT_SOURCE_PROOF[key]]))});
 
-test('daily continuity retains the complete accepted cf0 plan while binding the exact privacy/UI successor', async () => {
-  const plans = await readChinaDailyPlans();
+test('historical daily continuity retains the complete accepted cf0 plan while binding the exact privacy/UI successor', async () => {
+  const plans = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release71-serving-plans.json', import.meta.url), 'utf8'));
+  plans.servingPlan = plans.servingPlans.find(value => value.runtimeSha === plans.servingPlan.runtimeSha);
   const historical = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release70-serving-plans.json', import.meta.url), 'utf8'));
   const accepted = historical.servingPlans.find(value => value.runtimeSha === PRIVACY_UI_RETAINED_RUNTIME);
   assert.deepEqual(plans.servingPlan, accepted);
@@ -129,7 +130,7 @@ test('an unreviewed revision fails before source access, and a same-path byte ch
 test('verification and release require all five existing privacy/UI browser journeys on the exact runtime', async () => {
   for (const file of ['verify-china-photo-code.yml', 'catalog-next-china-photo-release.yml']) {
     const source = await fs.readFile(new URL('../.github/workflows/' + file, import.meta.url), 'utf8');
-    assert(source.includes("'privacy_ui_required=' + isPrivacyUiProfile(plan)"));
+    assert(source.includes("'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan))"));
     const name = '      - name: Verify counter styling and retired analytics removal in existing browser journeys';
     const index = source.indexOf(name); assert(index > 0);
     const step = source.slice(index, source.indexOf('\n      - ', index + name.length));

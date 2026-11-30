@@ -14,6 +14,7 @@ const SHA = /^[a-f0-9]{64}$/, RUNTIME = /^[a-f0-9]{40}$/, NONCE = /^[a-f0-9]{32}
 const FIXTURE_KEYS = ['version', 'kind', 'passed', 'widths', 'caseCount', 'checks'];
 const CHECKS = ['transientRecovery', 'persistentFailureBound', 'sourceChangeCancellation', 'unmountCancellation',
   'exactUrl', 'noExternalRequests', 'protectedPhotoPreserved', 'lazyLoadRecovery'];
+const RECOVERY_CHECKS = ['preHydrationFailure', 'manualRetry', 'decodedPreview', 'onlineBound'];
 const EVIDENCE_KEYS = ['version', 'kind', 'codeScope', 'release', 'nonce', 'checkedAt', 'oracleSha256',
   'fixtureBase64', 'fixtureSha256', 'passed', 'directSupplierRequests', 'productionMutations'];
 
@@ -34,24 +35,28 @@ function ownData(value, keys, code, array = false) {
   } catch { throw Error('japan_photo_retry_proof_' + code); }
 }
 
-export function checkedJapanPhotoRetryBrowserFixture(report) {
-  const value = ownData(report, FIXTURE_KEYS, 'fixture');
+export function checkedJapanPhotoRetryBrowserFixture(report, {recoveryRequired = false} = {}) {
+  need(typeof recoveryRequired === 'boolean', 'recovery_option');
+  const value = ownData(report, recoveryRequired ? [...FIXTURE_KEYS, 'recoveryCaseCount', 'recoveryChecks'] : FIXTURE_KEYS, 'fixture');
   need(value.version === 1 && value.kind === 'japan-photo-retry-browser-v1' && value.passed === true
     && value.caseCount === 12, 'fixture');
   const widths = ownData(value.widths, ['0', '1', 'length'], 'fixture_widths', true);
   need(widths.length === 2 && widths[0] === 1440 && widths[1] === 390, 'fixture_widths');
   const checks = ownData(value.checks, CHECKS, 'fixture_checks');
   need(CHECKS.every(key => checks[key] === true), 'fixture_checks');
+  const recoveryChecks = recoveryRequired ? ownData(value.recoveryChecks, RECOVERY_CHECKS, 'recovery_checks') : null;
+  if (recoveryRequired) need(value.recoveryCaseCount === 8 && RECOVERY_CHECKS.every(key => recoveryChecks[key] === true), 'recovery_checks');
   return Object.freeze({version: 1, kind: value.kind, passed: true, widths: Object.freeze([1440, 390]),
-    caseCount: 12, checks: Object.freeze(checks)});
+    caseCount: 12, checks: Object.freeze(checks),
+    ...(recoveryRequired ? {recoveryCaseCount: 8, recoveryChecks: Object.freeze(recoveryChecks)} : {})});
 }
 
-function checkedFixtureBytes(raw) {
+function checkedFixtureBytes(raw, options) {
   need(Buffer.isBuffer(raw) && raw.length > 0 && raw.length <= JAPAN_PHOTO_RETRY_FIXTURE_MAX_BYTES, 'fixture_size');
   let parsed;
   try { parsed = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(raw)); }
   catch { throw Error('japan_photo_retry_proof_fixture_json'); }
-  return checkedJapanPhotoRetryBrowserFixture(parsed);
+  return checkedJapanPhotoRetryBrowserFixture(parsed, options);
 }
 
 const regular = value => value.isFile() && !value.isSymbolicLink() && value.nlink === 1n
@@ -61,7 +66,7 @@ const unchanged = (left, right) => identity(left).every((value, index) => value 
 
 /** One local artifact, bounded by its original size and a fixed read buffer.
  * It is not accepted through a symlink, hard link, replaced path or changed fd. */
-export async function readJapanPhotoRetryFixture(filename) {
+export async function readJapanPhotoRetryFixture(filename, options) {
   let handle;
   try {
     need(typeof filename === 'string' && path.isAbsolute(filename) && path.resolve(filename) === filename, 'fixture_path');
@@ -83,7 +88,7 @@ export async function readJapanPhotoRetryFixture(filename) {
     need(regular(after) && regular(current) && unchanged(before, after) && unchanged(before, current)
       && await fs.realpath(filename) === filename, 'fixture_changed');
     const raw = Buffer.from(buffer.subarray(0, length));
-    checkedFixtureBytes(raw);
+    checkedFixtureBytes(raw, options);
     return raw;
   } catch (error) {
     if (/^japan_photo_retry_proof_[a-z_]+$/.test(error?.message ?? '')) throw error;
@@ -92,10 +97,11 @@ export async function readJapanPhotoRetryFixture(filename) {
 }
 
 export function checkedJapanPhotoRetryEvidence(report, {candidate, nonce, oracleSha256, codeScope,
-  startedAt, now = Date.now()} = {}) {
+  startedAt, now = Date.now(), recoveryRequired = false} = {}) {
   const value = ownData(report, EVIDENCE_KEYS, 'evidence');
   const expectedRelease = Object.getOwnPropertyDescriptor(candidate ?? {}, 'runtimeSha')?.value;
-  need([CRM_JAPAN_PHOTO_CODE_SCOPE, JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE].includes(codeScope) && RUNTIME.test(expectedRelease ?? '')
+  need(typeof recoveryRequired === 'boolean' && (!recoveryRequired || codeScope === JAPAN_STABILITY_CODE_SCOPE)
+    && [CRM_JAPAN_PHOTO_CODE_SCOPE, JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE].includes(codeScope) && RUNTIME.test(expectedRelease ?? '')
     && NONCE.test(nonce ?? '') && SHA.test(oracleSha256 ?? '')
     && Number.isSafeInteger(startedAt) && startedAt >= 0 && Number.isSafeInteger(now) && now >= startedAt, 'binding');
   need(value.version === 1 && value.kind === 'japan-photo-retry-proof-v1' && value.codeScope === codeScope
@@ -110,7 +116,7 @@ export function checkedJapanPhotoRetryEvidence(report, {candidate, nonce, oracle
     && typeof value.fixtureSha256 === 'string' && SHA.test(value.fixtureSha256), 'fixture_encoding');
   const raw = Buffer.from(value.fixtureBase64, 'base64');
   need(raw.toString('base64') === value.fixtureBase64 && sha(raw) === value.fixtureSha256, 'fixture_hash');
-  checkedFixtureBytes(raw);
+  checkedFixtureBytes(raw, {recoveryRequired});
   need(Buffer.byteLength(JSON.stringify(value)) <= JAPAN_PHOTO_RETRY_PROOF_MAX_BYTES, 'evidence_size');
   return Object.freeze(value);
 }

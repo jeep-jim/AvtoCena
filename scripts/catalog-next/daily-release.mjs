@@ -1,4 +1,5 @@
 import {isPrivacyUiProfile, PRIVACY_UI_PROTECTED_EXCEPTIONS, privacyUiSourceProofPassed} from './privacy-ui-code-scope.mjs';
+import {isJapanUiPhotoProfile, japanUiPhotoSourceProofPassed} from './japan-ui-photo-code-scope.mjs';
 import fs from 'node:fs/promises';
 import {japanCatalogUiAcceptancePassed} from './japan-catalog-ui-browser.mjs';
 import {createReadStream, createWriteStream} from 'node:fs';
@@ -27,6 +28,7 @@ import {JAPAN_STABILITY_CODE_SCOPE, japanPowerOrderRequired, japanSourceNamesReq
   japanSourceCountRequired, japanSourceCountAcceptancePassed, japanCountAcceptance,
   japanA4Power160ContinuationRequired, japanA4Power160ContinuationAcceptancePassed,
   japanSourcePriceOrderRequired, japanSourcePriceOrderAcceptancePassed, japanSourceSelectionRequired, japanSourceSelectionAcceptancePassed, japanNumericCountRequired,
+  japanRubPriceDisplayRequired, japanRubPriceDisplayAcceptancePassed,
   JAPAN_OBSERVED_TIMING_POLICY, japanObservedTimingRequired} from './japan-stability-code-scope.mjs';
 import {checkedCrmChinaManifestProof, checkedCrmChinaEvidence, verifyCrmChinaUnauthorizedAccess} from './crm-china-status-proof.mjs';
 import {readJapanPhotoRetryFixture, checkedJapanPhotoRetryEvidence} from './japan-photo-retry-proof.mjs';
@@ -252,7 +254,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
         {requireSourceNames: japanSourceNamesRequired(servingPlan), requireVisibleFallback: japanBrandDirectoryRequired(servingPlan),
           requireLiteralFamily: japanLiteralFamilyRequired(servingPlan)});
       const photoRetryFixture = photoRetryCodeUpdate
-        ? await readJapanPhotoRetryFixture(path.join(temporary, 'japan-photo-retry-browser-report.json')) : null;
+        ? await readJapanPhotoRetryFixture(path.join(temporary, 'japan-photo-retry-browser-report.json'),
+          {recoveryRequired: isJapanUiPhotoProfile(servingPlan)}) : null;
       const oraclePath = path.join(directory, 'acceptance.json');
       if (codeUpdate) {
         await guard(); await progress('code_verify_accepted_host_files');
@@ -297,9 +300,14 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
         'code_image');
         if (crmProtectedException) need(equal(imageReceipt.protectedPathExceptions, CRM_CHINA_PROTECTED_EXCEPTIONS), 'crm_image_scope');
         if (isPrivacyUiProfile(servingPlan)) need(equal(imageReceipt.protectedPathExceptions, PRIVACY_UI_PROTECTED_EXCEPTIONS)
-          && privacyUiSourceProofPassed(imageReceipt.privacyUiReviewedSource, servingPlan), 'privacy_ui_image_scope');
+          && privacyUiSourceProofPassed(imageReceipt.privacyUiReviewedSource, servingPlan)
+          && !Object.hasOwn(imageReceipt, 'japanUiPhotoReviewedSource'), 'privacy_ui_image_scope');
+        else if (isJapanUiPhotoProfile(servingPlan)) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions')
+          && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource')
+          && japanUiPhotoSourceProofPassed(imageReceipt.japanUiPhotoReviewedSource, servingPlan), 'japan_ui_photo_image_scope');
         else if (paginationCodeUpdate) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions')
-          && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource'), 'pagination_image_scope');
+          && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource')
+          && !Object.hasOwn(imageReceipt, 'japanUiPhotoReviewedSource'), 'pagination_image_scope');
         const storagePath = path.join(imageDirectory, 'image-storage-proof.json');
         const storageRaw = await fs.readFile(storagePath), storageSeal = await seal(storagePath);
         need(storageRaw.length <= 16 * 1024 && storageRaw.length === storageSeal.bytes
@@ -525,7 +533,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
               codeScope: servingPlan.codeScope, release: candidate.runtimeSha, nonce, checkedAt: new Date().toISOString(),
               oracleSha256, fixtureBase64: photoRetryFixture.toString('base64'), fixtureSha256: hash(photoRetryFixture),
               passed: true, directSupplierRequests: 0, productionMutations: 0},
-            {candidate, nonce, oracleSha256, codeScope: servingPlan.codeScope, startedAt: photoStartedAt});
+            {candidate, nonce, oracleSha256, codeScope: servingPlan.codeScope, startedAt: photoStartedAt,
+              recoveryRequired: isJapanUiPhotoProfile(servingPlan)});
             const photoRaw = Buffer.from(JSON.stringify(photo) + '\n');
             await fs.writeFile(path.join(root, 'catalog-next-japan-photo-retry-report.json'), photoRaw, {mode: 0o600, flag: 'wx'});
             detailsRaw = Buffer.from(JSON.stringify({...JSON.parse(detailsRaw),
@@ -591,6 +600,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
                   CATALOG_JAPAN_A4_POWER160_CONTINUATION_REQUIRED: japanA4Power160ContinuationRequired(servingPlan) ? '1' : '0',
                   CATALOG_JAPAN_CROSSOVER_POWER160_REQUIRED: japanSourceSelectionRequired(servingPlan) ? '1' : '0',
                   CATALOG_JAPAN_SOURCE_PRICE_ORDER_REQUIRED: japanSourcePriceOrderRequired(servingPlan) ? '1' : '0',
+                  CATALOG_JAPAN_RUB_PRICE_DISPLAY_REQUIRED: japanRubPriceDisplayRequired(servingPlan) ? '1' : '0',
                   CATALOG_JAPAN_NUMERIC_COUNT_REQUIRED: japanNumericCountRequired(servingPlan) ? '1' : '0',
                   CATALOG_JAPAN_BRAND_DIRECTORY_REQUIRED: japanBrandDirectoryRequired(servingPlan) ? '1' : '0'}});
               let japanRaw;
@@ -663,6 +673,10 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
               if (japanA4Power160ContinuationRequired(servingPlan)) need(japanA4Power160ContinuationAcceptancePassed(japan,
                 {auctionDatabaseLabel: sourcePriceOrder,numericCountLabel}), 'japan_browser_binding');
               if (sourcePriceOrder) need(japanSourcePriceOrderAcceptancePassed(japan), 'japan_browser_binding');
+              need(japanRubPriceDisplayRequired(servingPlan)
+                ? japanRubPriceDisplayAcceptancePassed(japan)
+                : !Object.hasOwn(japan, 'japanRubPriceDisplayRequired') && !Object.hasOwn(japan, 'japanRubPriceDisplayPassed')
+                  && !Object.hasOwn(japan.checks?.priceSort ?? {}, 'priceDisplay'), 'japan_rub_price_binding');
               if (japanSourceSelectionRequired(servingPlan)) need(japanSourceSelectionAcceptancePassed(japan), 'japan_browser_binding');
               if (observedJapanTiming) {
                 need(japan.timingPolicy === JAPAN_OBSERVED_TIMING_POLICY && japan.speedGateRequired === false
