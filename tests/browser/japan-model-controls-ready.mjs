@@ -12,6 +12,7 @@ import tailwindcss from 'tailwindcss';
 import {checkedJapanStabilityDirectory, selectJapanStabilityModelThroughUi}
   from '../../scripts/catalog-next/japan-stability-browser.mjs';
 import {japanNavigationErrorCode} from '../../scripts/catalog-next/japan-browser-acceptance.mjs';
+import {japanNumericCountRequired} from '../../scripts/catalog-next/japan-stability-code-scope.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const ORIGIN = 'https://avtocena.com', CITY = 'Новокузнецк';
@@ -30,6 +31,15 @@ const VARIANT_MODELS = {...MODELS, models: [['MAZDA', 'CAROL', [], 12], ['MAZDA'
 const EXTENDED_MODELS = {...VARIANT_MODELS, models: [['MAZDA', 'AXELA', [], 6], ...VARIANT_MODELS.models]};
 const MODEL_OPTION_SELECTOR = 'button[data-model-value]:visible';
 const tupleKey = value => JSON.stringify([value.make, value.model]);
+
+/** Only the versioned canonical UI successor folds case aliases. Historical
+ * runtimes must still expose every exact source pair in the existing fixture. */
+export function japanModelControlsFixtureIdentity(plan) {
+  const canonicalSelection = japanNumericCountRequired(plan);
+  return {canonicalSelection, make: canonicalSelection ? 'Mazda' : 'MAZDA',
+    options: canonicalSelection ? [{make: 'Mazda', model: 'CAROL'}, {make: 'Mazda', model: 'MAZDA2'}]
+      : SOURCE_VARIANTS.map(row => ({...row}))};
+}
 
 export function withSourceModelRows(fixture) {
   const replacements = [
@@ -60,12 +70,12 @@ function viewWithLateModelMetadata(page, state) {
           const snapshot = await real.evaluateAll(...readArgs);
           if (state.snapshotReleased) return snapshot;
           state.snapshotReleased = true;
-          need(Array.isArray(snapshot) && snapshot.length === SOURCE_VARIANTS.length
-            && new Set(snapshot.map(tupleKey)).size === SOURCE_VARIANTS.length, 'source_variant_snapshot');
+          need(Array.isArray(snapshot) && snapshot.length === state.expectedOptions.length
+            && JSON.stringify(snapshot.map(tupleKey).sort()) === JSON.stringify(state.expectedOptions.map(tupleKey).sort()), 'source_variant_snapshot');
           const originalIndex = snapshot.findIndex(row => tupleKey(row) === tupleKey(state.expected));
           need(originalIndex >= 0 && !snapshot.some(row => row.model === 'AXELA'), 'initial_selected_tuple');
           state.releaseModels();
-          await page.locator('button[data-model-value="AXELA"][data-model-make="MAZDA"]:visible')
+          await page.locator(`button[data-model-value="AXELA"][data-model-make="${state.expected.make}"]:visible`)
             .waitFor({state: 'visible', timeout: 5000});
           const current = await page.locator(MODEL_OPTION_SELECTOR).evaluateAll(nodes => nodes.map(node =>
             ({model: node.getAttribute('data-model-value'), make: node.getAttribute('data-model-make')})));
@@ -148,8 +158,10 @@ async function main() {
   try {
     need(process.argv.length === 2, 'arguments');
     const plan = JSON.parse(await fs.readFile(path.join(ROOT, '.github/operations/catalog-next/china-code-serving-plan.json'), 'utf8'));
+    const identity = japanModelControlsFixtureIdentity(plan);
     fixture = await prepareJapanModelControlsFixture(process.env.PHOTO_RUNTIME_ROOT, plan, {transformFixture: withSourceModelRows});
     Object.assign(report, {runtimeSha: plan.runtimeSha, runtimeTree: plan.runtimeTree, componentSha256: fixture.sources,
+      canonicalSelectionRequired: identity.canonicalSelection,
       controllerHelperSha256: hash(await fs.readFile(path.join(ROOT, 'scripts/catalog-next/japan-stability-browser.mjs')))});
     need(path.isAbsolute(process.env.PLAYWRIGHT_MODULE || '') && path.isAbsolute(process.env.CHROME_BIN || ''), 'browser_environment');
     const pkg = JSON.parse(await fs.readFile(path.join(path.dirname(process.env.PLAYWRIGHT_MODULE), 'package.json'), 'utf8'));
@@ -201,7 +213,8 @@ async function main() {
       activeCase = scenario.name;
       const {remount} = scenario;
       const state = active = {...scenario, sourceRows: scenario.sourceRows || [], brandRequests: 0, modelRequests: 0,
-        scriptHeld: false, expected: {make: 'MAZDA', model: scenario.sourceRows ? 'CAROL' : 'MAZDA3 FASTBACK'}};
+        scriptHeld: false, expectedOptions: identity.options,
+        expected: {make: identity.make, model: scenario.sourceRows ? 'CAROL' : 'MAZDA3 FASTBACK'}};
       state.modelsAllowed = new Promise(resolve => { state.releaseModels = resolve; });
       let releaseScript; const scriptAllowed = new Promise(resolve => { releaseScript = resolve; });
       const context = await browser.newContext({viewport: {width: 1440, height: 1000}, locale: 'ru-RU', serviceWorkers: 'block'});
@@ -242,18 +255,19 @@ async function main() {
           && await marker.isDisabled() && state.brandRequests === 0, 'helper_waits_for_hydration');
         releaseScript();
         const outcome = await selection; if (outcome.error) throw outcome.error;
-        need(outcome.value.sourceMake === 'MAZDA' && tupleKey(outcome.value.selected) === tupleKey(state.expected), 'source_selection');
+        need(outcome.value.sourceMake === identity.make && tupleKey(outcome.value.selected) === tupleKey(state.expected), 'source_selection');
         const clicked = await page.evaluate(() => window.__japanModelClicks);
         need(clicked.length === 1 && tupleKey(clicked[0]) === tupleKey(state.expected), 'exact_source_tuple_clicked');
-        if (scenario.sourceRows) need(progress.modelOptions === 4 && progress.modelDistinctPairs === 4
-          && progress.modelDistinctNormalizedNames === 2, 'literal_variants_preserved');
+        if (scenario.sourceRows) need(progress.modelOptions === identity.options.length && progress.modelDistinctPairs === identity.options.length
+          && progress.modelDistinctNormalizedNames === 2
+          && progress.modelOptionPairsSha256 === hash(JSON.stringify(identity.options.map(tupleKey).sort())), 'literal_variants_preserved');
         if (state.extendMetadata) need(state.snapshotReleased && state.reorder?.currentCount > state.reorder?.snapshotCount
           && state.reorder?.originalIndex !== state.reorder?.currentIndex && state.reorder?.originalTupleAtOldIndex === false,
           'late_metadata_reordered_before_click');
         need(progress.readyChecks === 3 && progress.brandExpanded === true && progress.brandUrlMatched === true
           && progress.modelUrlMatched === true && progress.selectedValueMatched === true && progress.phase === 'selection_complete', 'completed_real_journey');
         need(progress.modelPopupClose === (remount ? 'already_closed_after_navigation' : 'clicked_close'), 'popup_lifecycle');
-        need(await form.locator('input[name="make"]').inputValue() === 'MAZDA'
+        need(await form.locator('input[name="make"]').inputValue() === identity.make
           && await form.locator('input[name="model"]').inputValue() === state.expected.model
           && await form.locator('input[aria-label="Модель автомобиля"]:visible').inputValue() === state.expected.model
           && new URL(page.url()).searchParams.get('city') === CITY, 'final_form_identity');
@@ -263,7 +277,10 @@ async function main() {
         report.cases.push({name: activeCase, passed: true, width: 1440, actualRuntimeComponents: true,
           domContentLoadedBeforeHydration: true, earlyBrandClickLost: true, hiddenReadinessMarker: true,
           helperWaitedForInteractiveEffect: true, exactSourceModelAndCity: true,
-          exactRawTupleClicked: true, sourceCaseVariantsPresent: Boolean(scenario.sourceRows),
+          exactRawTupleClicked: !identity.canonicalSelection, exactRenderedTupleClicked: true,
+          sourceCaseVariantsPresent: Boolean(scenario.sourceRows) && !identity.canonicalSelection,
+          sourceCaseAliasesCovered: Boolean(scenario.sourceRows) && identity.canonicalSelection,
+          sourceVariantInputCount: scenario.sourceRows?.length ?? 0,
           metadataExtendedAfterSnapshot: Boolean(state.extendMetadata), reorderedBeforeClick: Boolean(state.reorder),
           ...(state.reorder ? {reorder: state.reorder} : {}),
           brandRequests: state.brandRequests, modelRequests: state.modelRequests, progress: {...progress}});

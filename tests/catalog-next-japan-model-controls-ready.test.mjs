@@ -3,11 +3,29 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {selectJapanStabilityModel, selectJapanStabilityModelThroughUi, waitForJapanStabilityControls}
   from '../scripts/catalog-next/japan-stability-browser.mjs';
+import {japanModelControlsFixtureIdentity} from './browser/japan-model-controls-ready.mjs';
+import {JAPAN_STABILITY_CODE_SCOPE,JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME,
+  JAPAN_STABILITY_CATALOG_UI_CODE_PATHS,JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME,
+  JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS,JAPAN_OBSERVED_TIMING_POLICY,JAPAN_SOURCE_COUNT_POLICY}
+  from '../scripts/catalog-next/japan-stability-code-scope.mjs';
 
 const CITY = 'Новокузнецк';
 const MODEL = 'MAZDA3 FASTBACK';
 const directory = [{model: MODEL, total: 24}, {model: 'AXELA', total: 12}];
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return {promise, resolve}; };
+
+test('readiness fixture canonical identities require the exact successor profile; all raw case aliases remain inputs', () => {
+  const plan = {codeScope:JAPAN_STABILITY_CODE_SCOPE,retainedRuntime:JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME,
+    runtimeFiles:[...JAPAN_STABILITY_CATALOG_UI_CODE_PATHS],acceptancePolicy:JAPAN_OBSERVED_TIMING_POLICY,countAcceptance:JAPAN_SOURCE_COUNT_POLICY};
+  assert.deepEqual(japanModelControlsFixtureIdentity(plan),{canonicalSelection:true,make:'Mazda',options:[
+    {make:'Mazda',model:'CAROL'},{make:'Mazda',model:'MAZDA2'}]});
+  const legacy = {...plan,retainedRuntime:JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME,runtimeFiles:[...JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS]};
+  assert.deepEqual(japanModelControlsFixtureIdentity(legacy),{canonicalSelection:false,make:'MAZDA',options:[
+    {make:'MAZDA',model:'CAROL'},{make:'Mazda',model:'CAROL'},{make:'MAZDA',model:'MAZDA2'},{make:'Mazda',model:'Mazda2'}]});
+  for (const changed of [{...plan,retainedRuntime:'0'.repeat(40)},{...plan,runtimeFiles:plan.runtimeFiles.slice(1)}])
+    assert.throws(()=>japanModelControlsFixtureIdentity(changed),/numeric_count_scope/);
+  assert.equal(japanModelControlsFixtureIdentity({...legacy,japanNumericCountRequired:true}).canonicalSelection,false);
+});
 
 /** Deliberately separate document appearance, hydration and route acknowledgement.
  * A visible SSR trigger is clickable before its event handler can work. */
@@ -180,6 +198,14 @@ for (const remount of [false, true]) test(`model selection survives ${remount ? 
   assert.equal(f.progress.modelUrlMatched, true);
   assert.equal(f.progress.phase, 'selection_complete');
   assert.equal(JSON.stringify(f.progress).includes('https://'), false);
+});
+
+for (const remount of [false,true]) test(`canonical Mazda keeps every readiness and exact click check with remount=${remount}`, async () => {
+  const f=journey({remount,sourceMake:'Mazda',options:[{make:'Mazda',model:MODEL},{make:'Mazda',model:'AXELA'}],reorderAfterSnapshot:true});
+  assert.deepEqual(await f.run(),{sourceMake:'Mazda',selected:{make:'Mazda',model:MODEL}});
+  assert.deepEqual(f.clicked,[{make:'Mazda',model:MODEL}]);assert.equal(f.progress.readyChecks,3);
+  assert.equal(f.progress.modelPopupClose,remount?'already_closed_after_navigation':'clicked_close');
+  assert.equal(f.progress.modelUrlMatched,true);assert.equal(f.progress.selectedValueMatched,true);
 });
 
 for (const [failure, phase] of [

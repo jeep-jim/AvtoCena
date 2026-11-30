@@ -295,13 +295,16 @@ export function fixtureResult(query, now) {
       supplierPower:items.filter(row=>!row.japanPowerUnknown).length,unknownPower:items.filter(row=>row.japanPowerUnknown).length}}:{})};
 }
 
-/** One displayed identity is canonically cased by the public offer path while
- * the source directory preserves its literal name. Its exact option pair is
- * therefore backed by a visible card, but is absent from the directory. */
-export function modelCoverageFixtureResult(query, now) {
+/** Historical UI keeps a card's case-only make alias as an extra option.
+ * Canonical UI folds that alias, so its verified card uses a distinct internal
+ * model space instead. Supplier model keys preserve that literal distinction;
+ * both profiles must still prove one card-backed option outside the directory. */
+export function modelCoverageFixtureResult(query, now, {canonicalSelection = false} = {}) {
+  need(typeof canonicalSelection === 'boolean', 'model_identity_option');
   const result = fixtureResult(query, now);
   return {...result, total: null, countSummary: null,
-    items: result.items.map(row => row.id === EXACT_FIXTURE_IDS[0] ? {...row, make: 'Audi'} : row)};
+    items: result.items.map(row => row.id === EXACT_FIXTURE_IDS[0]
+      ? {...row, make: 'Audi', ...(canonicalSelection ? {model: 'A4  AVANT'} : {})} : row)};
 }
 
 /** Independent source COUNT is intentionally broader than admitted cards.
@@ -364,7 +367,8 @@ export async function powerContinuationFixtureResult(core, query, now, directory
 
 export async function readExactCountFixtureResult(fixture, active, query, {advance = false, rendered = false} = {}) {
   const power = active.a4Power160Continuation && query.powerTo === '160' && query.make === 'Audi' && query.model === 'A4';
-  if (!power) return (active.sourceCount ? sourceCountFixtureResult : active.modelCoverage ? modelCoverageFixtureResult : fixtureResult)(query, active.now);
+  if (!power) return (active.sourceCount ? sourceCountFixtureResult : active.modelCoverage ? modelCoverageFixtureResult : fixtureResult)
+    (query, active.now, {canonicalSelection: active.numericCountRequired === true});
   const transition = active.powerTransitions[active.powerTransitionIndex] || {from: 'fresh', to: 'fresh'};
   const continuation = Number(query.page || '1') === 2, state = continuation ? transition.to : transition.from;
   if (query.countOnly === '1') {
@@ -523,7 +527,7 @@ async function main() {
     browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--disable-background-networking']});
     report.browserVersion=browser.version();
     for(const remount of [false,true]) {
-      active={remount,now:new Date().toISOString(),requests:[],failAppend:false,holdNext:false,held:false};
+      active={remount,numericCountRequired:requireNumericCount,now:new Date().toISOString(),requests:[],failAppend:false,holdNext:false,held:false};
       active.releaseWait=new Promise(resolve=>{active.release=resolve;});
       const state=active,context=await browser.newContext({viewport:{width:1440,height:1000},locale:'ru-RU',serviceWorkers:'block'});
       const errors=[],result={checks:{},screenshots:[],...(requireNumericCount?{japanNumericCountRequired:true}:{})};let currentPage;
