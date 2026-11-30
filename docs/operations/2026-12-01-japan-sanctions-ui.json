@@ -1,0 +1,510 @@
+{
+  "version": 1,
+  "kind": "japan-sanctions-ui-completion-v1",
+  "recordedAt": "2026-11-30T20:51:44.606Z",
+  "recordDate": "2026-12-01",
+  "timeZone": "Asia/Krasnoyarsk",
+  "status": "completed-and-published",
+  "ownerAcceptedFoundation": {
+    "release": 79,
+    "run": 46458108680,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46458108680",
+    "runtimeSha": "d203af11272e75009a5e8bed3baae5bbb89502a9",
+    "tree": "32c53007789fc8c684d585c037c9d830a5d332a2",
+    "imageId": "sha256:09a2712389370bfd1afae7456cf24b31fa313ee1d206203532d64fc5157ac822",
+    "acceptedAt": "2026-11-30T16:40:01.732Z",
+    "ownerAcceptedUiRelease81Claimed": false
+  },
+  "completedFeatures": {
+    "soldCaptionHiddenWhenSanctionsBadgeVisible": true,
+    "ordinaryStatusWithoutBadgePreserved": true,
+    "cardAndDetailBadgeOpenGuide": true,
+    "desktopModal": true,
+    "existingPublicSheetMobileDrawer": true,
+    "mobileSwipeDown": true,
+    "localReferenceSearch": true,
+    "standaloneDuplicatePowerAbovePriceRemoved": true,
+    "powerEditorPreservedAndEditable": true,
+    "referenceDoesNotAutomaticallyClearRestrictions": true,
+    "declaredOver1900ccHybridElectricReviewIsDisplayOnly": true
+  },
+  "reference": {
+    "rows": 36,
+    "codes": 75,
+    "brands": 8,
+    "originalNotes": 8,
+    "transcription": "2026-12-01-japan-sanctions-reference.json",
+    "automaticExportClearance": false
+  },
+  "source": {
+    "branch": "fix/japan-sanctions-sheet-20261130",
+    "proof": {
+      "version": 1,
+      "kind": "japan-sanctions-ui-source-v1",
+      "retainedRuntime": "d203af11272e75009a5e8bed3baae5bbb89502a9",
+      "runtimeSha": "6c0abce91fd092c3d556149ead931d9b41d1430f",
+      "runtimeTree": "1e74d9e28b57ee2ba38e1bc927d7a342e3c6d757",
+      "runtimeDiffSha256": "52ff7643b03c08e134c4f774f4e9f3ed695e3c6a234f06cdd30b0e5749e5f947",
+      "manifestSha256": "b62579393032add02ecccdaccb26cb67846b433840e76dfb69a1e6cc16a09793",
+      "files": 11
+    },
+    "reviewedFileCount": 11,
+    "applicationFileCount": 8,
+    "testFileCount": 3,
+    "reviewedFiles": [
+      {
+        "path": "apps/web/app/(public)/cars/offer/[id]/page.tsx",
+        "beforeMode": "100644",
+        "beforeSha256": "dd74211f6b1e8f083e87044beeff05535aa613f39e44bdcb2d5005af32d22cf9",
+        "afterMode": "100644",
+        "afterSha256": "abae376e77bbb132fca80ed81ee2d1e6cb6d94b2feab24aeeed6266c02fb1415"
+      },
+      {
+        "path": "apps/web/components/catalog/AuctionCardPrice.tsx",
+        "beforeMode": "100644",
+        "beforeSha256": "7f50ade27a2954a082287e21adffa5930bce6390bc687cc8c4c5f98dd1eb05a0",
+        "afterMode": "100644",
+        "afterSha256": "11ea19621800ce4af07d8d0a584aae3f9657acaef5ffc2d25f93b8270269a523"
+      },
+      {
+        "path": "apps/web/components/catalog/InlineOfferParameters.tsx",
+        "beforeMode": "100644",
+        "beforeSha256": "e5ba982341a215ced9d8e507bd11cfc0a6824632b90c463182aadf5e39e3313b",
+        "afterMode": "100644",
+        "afterSha256": "fdaaa06036f52e690013fb5313e4bd0d89f9c08d55223ce3749d128be0cb50b5"
+      },
+      {
+        "path": "apps/web/components/catalog/JapanAuctionBadges.tsx",
+        "beforeMode": "100644",
+        "beforeSha256": "54263bfd9718c1ed7b2e39bb30ac34e8c630db6bc545eb56fa3a3693fbcbd55d",
+        "afterMode": "100644",
+        "afterSha256": "1ccc20c15ea0d3e04c3801950ad92a4249f14cdd37efec28caef7b97f442fa6f"
+      },
+      {
+        "path": "apps/web/components/catalog/JapanSanctionsGuide.tsx",
+        "beforeMode": null,
+        "beforeSha256": null,
+        "afterMode": "100644",
+        "afterSha256": "a592a21b97fdd5fab74536b4aff0a9f9e28c1ff4ee2ec5de88cd33aa3d9ca4f2"
+      },
+      {
+        "path": "apps/web/components/catalog/SellerPrice.tsx",
+        "beforeMode": "100644",
+        "beforeSha256": "786e7ffe7f43e4ba46c58cfd21a4c26c2bfaec08eff9c88e8ce1ca845f6d79e6",
+        "afterMode": "100644",
+        "afterSha256": "97e012721a138156cbf25f2b14d36c554270aa5c50ae8147473728bb462e5554"
+      },
+      {
+        "path": "apps/web/lib/catalog/japan-sanctions-display.ts",
+        "beforeMode": null,
+        "beforeSha256": null,
+        "afterMode": "100644",
+        "afterSha256": "08c71c28cf8311e6f6ff6a37650fbeb5bdbee7e5c86596e554f99f3ef56b2d28"
+      },
+      {
+        "path": "apps/web/lib/catalog/japan-sanctions-reference.ts",
+        "beforeMode": null,
+        "beforeSha256": null,
+        "afterMode": "100644",
+        "afterSha256": "59933277ad54419eb2866bd25a66ce88750042f7cdeddaf361961a74caa08a58"
+      },
+      {
+        "path": "tests/browser/japan-sanctions-guide-fixture.tsx",
+        "beforeMode": null,
+        "beforeSha256": null,
+        "afterMode": "100644",
+        "afterSha256": "b6cd3aac805f7c67a21af0be96ad7c16188ee4a9c5103a2918f2592fa9649d12"
+      },
+      {
+        "path": "tests/browser/japan-sanctions-guide.mjs",
+        "beforeMode": null,
+        "beforeSha256": null,
+        "afterMode": "100644",
+        "afterSha256": "b8eb898442ceb59867885e7b0f34e5f23bc7013062726573ce1e2ee337fbdee0"
+      },
+      {
+        "path": "tests/japan-sanctions-guide.test.ts",
+        "beforeMode": null,
+        "beforeSha256": null,
+        "afterMode": "100644",
+        "afterSha256": "200e34370efcab0dc8c69fcae746bd12872e26d95abd15e488337043ee888e7e"
+      }
+    ],
+    "applicationFilesUnchangedSince": "7d818d79ff81333b3be86723d7a654b8dfd249ea",
+    "laterFixtureOnlyChanges": [
+      "Provide the process.env fixture global",
+      "Separate the next native tap from the completed swipe by 400 ms; the underlying Chromium cause is not proved"
+    ],
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingToServingDiffSha256": "b432a49b0739ffd317a33c920c0af467b69aadbf32efb8f17a774508a5c292ce",
+    "pricingToServingPaths": 283
+  },
+  "frozenBehavior": {
+    "unchanged": [
+      "AJ reader and source request rules",
+      "filtering",
+      "model lookup",
+      "sorting",
+      "numeric-only counters",
+      "pagination",
+      "admission assessor",
+      "calculation rules",
+      "cache",
+      "encyclopedia",
+      "owner switches",
+      "existing schedules",
+      "PublicSheet",
+      "useTapActivation"
+    ],
+    "counterUnknownValueIsNotFabricated": true,
+    "newWeeklyAjSchedulerInstalled": false,
+    "historicalAudiUssuriyskEngineTo1500TotalRubManuallyReprobed": false
+  },
+  "controller": {
+    "sha": "8ff093a3869f52029d3858380498cb1e8a245b11",
+    "tree": "487f77192c6b822864280fa69a51b49953029d42",
+    "authorityDiagnosticSource": "04899e4f8264c3577956ebd1fc7198268da234e2",
+    "diagnosticOnlyProductionLinesAdded": 20,
+    "diagnosticOnlyControllerPaths": 3,
+    "newIntegrationTests": 2,
+    "gatesLeaseCasTimeoutRetryAndCleanupDecisionsChanged": false,
+    "targetedCi": {
+      "run": 46499577076,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46499577076",
+      "wrapperSha": "0ee09a89c197d84f7340ea5e2f485449f892ad89",
+      "status": "success",
+      "tests": 475,
+      "pass": 475,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "artifactId": 15417141025,
+      "artifactBytes": 15070,
+      "artifactSha256": "d896a2e4cd3426c262092fa891d67018bc1e1b39d312b456c960d52b599c2cee",
+      "fullReleaseCiSubstituted": false
+    },
+    "release80UnderlyingCauseKnown": false
+  },
+  "ci": {
+    "number": 160,
+    "run": 46500102580,
+    "job": 142135467726,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46500102580",
+    "controllerSha": "8ff093a3869f52029d3858380498cb1e8a245b11",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "updatedAt": "2026-11-30T20:07:19Z",
+    "controllerTests": {
+      "tests": 2504,
+      "pass": 2473,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 31,
+      "todo": 0
+    },
+    "nativeRuntimeTests": {
+      "tests": 1043,
+      "pass": 1043,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "webTypecheck": "passed",
+    "engineTypecheck": "passed",
+    "requiredSteps": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22
+    ],
+    "requiredStepsAllPassed": true,
+    "skippedArtifactOnlySteps": [
+      31,
+      33
+    ],
+    "jobLogSha256": "f3f7187fd9ee037386924a7932d5438fca051033d7e0b3b8db26eed6bc9f3051",
+    "ui": {
+      "artifactId": 15418717533,
+      "bytes": 2417566,
+      "sha256": "be29eb721e6ec811eb81f4f9d3dff551833f7652cec02ddd8569400ccb2aa251",
+      "reportSha256": "822746c991629b4e0e2c29f87fbcaa4d52d804920ff7f2a44c920ff8f002e0b3",
+      "strictFixturePassed": true,
+      "cases": 4,
+      "screenshots": 24,
+      "widths": [
+        390,
+        1440
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "finishedAt": "2026-11-30T20:02:10.038Z"
+    }
+  },
+  "release": {
+    "number": 81,
+    "run": 46503183217,
+    "job": 142146370377,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46503183217",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "markerSha": "1fb8229f0c9925942d9d3dec4f9e90da01d77350",
+    "markerTree": "b4b9a3a4193d653ebf3c5b4823de7412d37746b7",
+    "controllerSha": "8ff093a3869f52029d3858380498cb1e8a245b11",
+    "acceptedAt": "2026-11-30T20:41:07.600Z",
+    "acceptedAtKrasnoyarsk": "2026-12-01T03:41:07.600+07:00",
+    "terminalUpdatedAt": "2026-11-30T20:41:30Z",
+    "codeCycle": {
+      "version": 1,
+      "kind": "china-code-cycle-v1",
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "runtimeSha": "6c0abce91fd092c3d556149ead931d9b41d1430f",
+      "retainedRuntime": "d203af11272e75009a5e8bed3baae5bbb89502a9",
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "acceptancePolicy": "japan-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "timingObserved": true,
+      "retentionPreserved": true,
+      "finishedAt": "2026-11-30T20:41:07.600Z",
+      "acceptedGenerationId": "gen_china_46238032535_1",
+      "acceptedRuntimeSha": "6c0abce91fd092c3d556149ead931d9b41d1430f",
+      "imageId": "sha256:4851c70cff38995ee68c767e008c8398a3f40c9d87c1226b738a31833b10b97b",
+      "sourceObservedAt": "2026-11-29T08:36:05.310Z",
+      "sourceCursor": 13419978,
+      "generationManifestSha256": "c531279bb1425dbaf0c60fa69ffc2275cc4009d663a6288a7ce418ca6f36fba8",
+      "leaseReleased": true
+    },
+    "aggregateArtifact": {
+      "artifactId": 15421158731,
+      "bytes": 17649429,
+      "sha256": "ed635dc698fcf4249d653801974682deccadfeab46777628437d752880a82d06",
+      "fileCount": 44,
+      "jsonFiles": [
+        {
+          "path": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+          "bytes": 2962,
+          "sha256": "1be51f20c4d7c42682fff6d643d43c449799cab2082fe372c46370070de42963"
+        },
+        {
+          "path": "_temp/japan-photo-retry-browser-report.json",
+          "bytes": 575,
+          "sha256": "5c6098e61186b6bcd8fd18ef683d1504a63c1a03e33bdf595dddbe7bdd203473"
+        },
+        {
+          "path": "AvtoCena/AvtoCena/catalog-next-japan-photo-retry-report.json",
+          "bytes": 1243,
+          "sha256": "7489de1f493bf9c5b377e22d2702f768bf74ff651e28c04b2cb1eccfd4775ba5"
+        },
+        {
+          "path": "_temp/china-crm-collection-controls-report.json",
+          "bytes": 422,
+          "sha256": "c3c8137ee16f91f3ad2e1d402f58de1c412c7b362d9a4690b80b957c5f4b3b8f"
+        },
+        {
+          "path": "_temp/japan-pagination24-browser-report.json",
+          "bytes": 601,
+          "sha256": "eb5f0f82f622c86a7cfa97986d2c0264c894aeec57d0a1e2cbce109bd5b7686c"
+        },
+        {
+          "path": "_temp/japan-filter-directory-browser-report.json",
+          "bytes": 2264,
+          "sha256": "3b664c10b756c6252666f011d03e9146b90bf386ca68b371a875bc97c8e2cb66"
+        },
+        {
+          "path": "_temp/japan-legacy-redirect-browser-report.json",
+          "bytes": 2495,
+          "sha256": "b397c88db363c1fed159d08215e94a0f640444914ab0184b14404ad83ea6718c"
+        },
+        {
+          "path": "_temp/japan-model-controls-ready-browser-report.json",
+          "bytes": 6499,
+          "sha256": "5c6641b1d61562be8f2513ff6e46686f79c6f6b03d630a79b14b950994bf4b7d"
+        },
+        {
+          "path": "_temp/catalog-short-results-layout-report.json",
+          "bytes": 13795,
+          "sha256": "1fa1f061561452d5add84dcd5ef104afa28effb7ee211f580f453d804cacc6d5"
+        },
+        {
+          "path": "_temp/japan-price-sort-browser-report.json",
+          "bytes": 65867,
+          "sha256": "37276bb8fdd50652d78263046959eec529c4e65327c6046e16e65b678d545f80"
+        },
+        {
+          "path": "_temp/japan-exact-count-browser-report.json",
+          "bytes": 95712,
+          "sha256": "608d1f8c8e78dee06dbef2371c490a7f4da99bd9599e94d0255021af6a631b84"
+        },
+        {
+          "path": "_temp/japan-brand-directory-retry-browser-report.json",
+          "bytes": 9104,
+          "sha256": "3eae6763af09fc07355b371942c01a198f434e16ff71406448671b4725f3cd80"
+        },
+        {
+          "path": "_temp/japan-catalog-city-report.json",
+          "bytes": 1486,
+          "sha256": "e7ff5e2189a4aef8a3f32501c93e0852192ec1f82e7153d9d47f9656f4b3a8c2"
+        },
+        {
+          "path": "AvtoCena/AvtoCena/catalog-next-japan-browser-report.json",
+          "bytes": 115933,
+          "sha256": "b8f982f2fd1bc86f72db6d9dc6b86cb84ad512ce6265789292a733e48694e207"
+        },
+        {
+          "path": "_temp/china-release-build/image-receipt.json",
+          "bytes": 18218,
+          "sha256": "da7b1dfb2dd423f7ac438cfd85fdd94790511c9e725225c9619f9f1f9fa9fada"
+        },
+        {
+          "path": "_temp/china-release-build/image-storage-proof.json",
+          "bytes": 1064,
+          "sha256": "5a1ba6cb21bf5bb55cc1f7fd759643a34e6c4ca0f509031b439d5a0a0ed3162e"
+        }
+      ]
+    },
+    "image": {
+      "imageId": "sha256:4851c70cff38995ee68c767e008c8398a3f40c9d87c1226b738a31833b10b97b",
+      "receiptSha256": "da7b1dfb2dd423f7ac438cfd85fdd94790511c9e725225c9619f9f1f9fa9fada",
+      "storageProofSha256": "5a1ba6cb21bf5bb55cc1f7fd759643a34e6c4ca0f509031b439d5a0a0ed3162e",
+      "archiveRoundTripVerified": true,
+      "protectedPathsUnchanged": true,
+      "privateDataIncluded": false,
+      "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15"
+    },
+    "liveBrowser": {
+      "reportSha256": "b8f982f2fd1bc86f72db6d9dc6b86cb84ad512ce6265789292a733e48694e207",
+      "passed": true,
+      "release": "6c0abce91fd092c3d556149ead931d9b41d1430f",
+      "japanSanctionsUiRequired": true,
+      "japanSanctionsUiPassed": true,
+      "japanNumericLabelOnlyRequired": true,
+      "sanctionsUi": {
+        "contract": "japan-sanctions-ui-browser-v1",
+        "detail": {
+          "standalonePowerDuplicateAbsent": true,
+          "powerEditorPreserved": true,
+          "powerEditorEditable": true,
+          "powerKind": "supplier-preview",
+          "expectedEditorHp": 109,
+          "editorHp": 109,
+          "supplierHp": 109,
+          "supplierPreviewEligible": true
+        }
+      },
+      "passedFlags": {
+        "japanFreshnessPassed": true,
+        "japanPowerApiPassed": true,
+        "japanUiPassed": true,
+        "japanVisibilityPassed": true,
+        "japanPetrolPowerUiPassed": true,
+        "japanDetailPowerInputPassed": true,
+        "japanDeliveredCalculationPassed": true,
+        "japanFullPagesPassed": true,
+        "japanPagination24Passed": true,
+        "japanCatalogWarningRemovedPassed": true,
+        "japanModelSelectionPassed": true,
+        "japanCombinedFiltersPassed": true,
+        "japanRelatedCardsPassed": true,
+        "japanVehiclePolicyPassed": true,
+        "japanPowerOrderPassed": true,
+        "japanBrandDirectoryPassed": true,
+        "japanPriceSortPassed": true,
+        "japanCountDisplayPassed": true,
+        "japanModelCoveragePassed": true,
+        "japanExactCountPassed": null,
+        "japanSourceCountPassed": true,
+        "japanA4Power160ContinuationPassed": true,
+        "japanSourcePriceOrderPassed": true,
+        "japanRubPriceDisplayPassed": true,
+        "japanCatalogUiPassed": true,
+        "japanSanctionsUiPassed": true,
+        "japanCrossoverPower160Passed": true,
+        "speedPassed": null
+      },
+      "productionMutations": 0,
+      "directSupplierApiRequests": 0,
+      "explicitJapanApiRequests": 19,
+      "supplierImageRequests": 781
+    },
+    "ui": {
+      "artifactId": 15422270966,
+      "bytes": 2417564,
+      "sha256": "00a9634c6ebfc1efe1f42ac088be3e1adc04b2381e2706f1ab3df0ef5b4e1ce1",
+      "reportSha256": "1b4016715207a712409f6e60e20d80ff87ed9a6c088f3bbb5243f8403cf76d1d",
+      "strictFixturePassed": true,
+      "cases": 4,
+      "screenshots": 24,
+      "finishedAt": "2026-11-30T20:17:29.142Z"
+    },
+    "retirement": {
+      "obsoleteContainerRetired": 1,
+      "obsoleteImagesRemoved": 1,
+      "retainedRuntime": "d203af11272e75009a5e8bed3baae5bbb89502a9",
+      "retentionPreserved": true
+    }
+  },
+  "publicHealth": {
+    "url": "https://avtocena.com/api/health",
+    "method": "ordinary browser navigation/reload; visible response",
+    "observedAt": "2026-11-30T20:42:57.634Z",
+    "observedAtKrasnoyarsk": "2026-12-01T03:42:57.634+07:00",
+    "afterTerminalReleaseSuccess": true,
+    "response": {
+      "ok": true,
+      "service": "avtocena-web",
+      "catalogProjectionParts": "scoped-v1",
+      "releaseSha": "6c0abce91fd092c3d556149ead931d9b41d1430f",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "httpStatusIndependentlyRecorded": false,
+    "fullCatalogVerification": false,
+    "earlierAvailabilityObservation": {
+      "observedAt": "2026-11-30T20:41:03.377Z",
+      "sameResponse": true,
+      "beforeCodeCycleFinished": true
+    },
+    "supplierOrCatalogRequestsOutsideApprovedWorkflow": 0
+  },
+  "previousAttempt": "2026-12-01-japan-sanctions-release80.json",
+  "verificationLimits": [
+    "Owner acceptance refers to the release79 foundation; release81 records technical completion of the requested UI.",
+    "Only aggregate and sanctions-UI release81 ZIP archives were independently downloaded and verified here; other artifact uploads were checked by workflow status and metadata.",
+    "The seven zero counters describe the code-cycle operation, not the separate approved live browser checks. The live report records 19 explicit Japan API requests and 781 supplier image requests, with zero direct supplier API requests and zero production mutations.",
+    "Local UI fixtures prove card/detail interactions in four viewport/theme cases; they do not verify every vehicle, city, URL or photograph.",
+    "Live acceptance preserves the source-count policy: japanExactCountPassed is null and japanSourceCountPassed is true; no complete admitted census is claimed.",
+    "Public health proves the observed serving identity after completion, not every catalog interaction.",
+    "The existing refresh policy and schedules are preserved; no new weekly AJ scheduler or physical seven-day deletion policy is claimed."
+  ]
+}
