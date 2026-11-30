@@ -135,7 +135,7 @@ test('stability CI and publication retain required fixtures on the exact runtime
   const publication=await fs.readFile('.github/workflows/catalog-next-china-photo-release.yml','utf8');
   for(const text of [verification,publication]){
     assert(text.includes('requirePowerOrder: japanPowerOrderRequired(plan)'));
-    const steps=text.split('\n      - name: ');
+    const steps=text.split('\n      - name: ').slice(1);
     const directory=steps.find(value=>value.startsWith('Verify Japan supplier-only brand and model controls'));
     assert(directory);
     assert(directory.includes("if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'"));
