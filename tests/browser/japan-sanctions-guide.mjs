@@ -159,6 +159,8 @@ async function swipeGrip(page, context) {
     }
     await session.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
   } finally { await session.detach(); }
+  // Separate the next native tap from the completed swipe gesture.
+  await page.waitForTimeout(400);
 }
 
 async function runCase(origin, width, theme) {
