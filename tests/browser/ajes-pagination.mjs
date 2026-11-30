@@ -168,7 +168,8 @@ try{
   const href=await page.getByRole('link',{name:'Страница 2',exact:true}).getAttribute('href');
   assert.equal(new URL(href,'http://local').searchParams.get('after'),'6.20');
   await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
-  await page.getByText('Показано 48',{exact:false}).waitFor();
+  await page.locator('[data-catalog-loaded-count="48"]').waitFor();
+  assert.equal(await page.locator('[data-catalog-loaded-count]').getAttribute('data-catalog-total'),null);
   assert.equal(await page.evaluate(()=>window.calls[0].after),'6.20');
   assert.equal(new URL(await page.getByRole('link',{name:'Страница 3',exact:true}).getAttribute('href'),'http://local').searchParams.get('after'),'12.16');
   assert.equal(new URL(await page.getByRole('link',{name:'Страница 2',exact:true}).getAttribute('href'),'http://local').searchParams.get('after'),'6.20');
@@ -185,21 +186,24 @@ try{
    fixturePhase='legacy_late_'+market;
    await page.goto(`http://127.0.0.1:${server.address().port}/?market=${market}&late=1`);
    const total=market==='korea'?89027:615568,last=Math.ceil(total/24);
+   await page.locator('[data-catalog-loaded-count="24"]').waitFor();
+   assert.equal(await page.locator('[data-catalog-loaded-count]').getAttribute('data-catalog-total'),null);
    assert.equal(await page.getByRole('link',{name:'Страница '+last,exact:true}).count(),0);
    await page.getByRole('button',{name:'Получить количество',exact:true}).click();
    await page.getByRole('link',{name:'Страница '+last,exact:true}).waitFor();
+   assert.equal(await page.locator('[data-catalog-loaded-count]').getAttribute('data-catalog-total'),String(total));
    for(const n of [1,2,3,4,5,last])assert.equal(await page.getByRole('link',{name:'Страница '+n,exact:true}).count(),1);
    const href=new URL(await page.getByRole('link',{name:'Страница 3',exact:true}).getAttribute('href'),'http://local');
    assert.equal(href.searchParams.get('city'),'Новокузнецк');assert.equal(href.searchParams.get('after'),null);
    await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
-   await page.getByText('Показано 48',{exact:false}).waitFor();
+   await page.locator('[data-catalog-loaded-count="48"]').waitFor();
    assert.equal(await page.getByRole('link',{name:'Страница '+last,exact:true}).count(),1,'unknown append total must preserve the independently resolved aggregate');
-   assert.equal(await page.getByText('Количество уточняется',{exact:true}).count(),0);
+   assert.equal(await page.locator('[data-catalog-loaded-count]').getAttribute('data-catalog-total'),String(total),'append keeps the independently resolved total separate from loaded cards');
    await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
-   await page.getByText('Показано 72',{exact:false}).waitFor();
+   await page.locator('[data-catalog-loaded-count="72"]').waitFor();
    assert.deepEqual(await page.evaluate(()=>window.calls.map(x=>x.page)),[2,3]);
    await page.getByRole('button',{name:'Другой фильтр',exact:true}).click();
-   await page.getByText('Количество уточняется',{exact:true}).waitFor();
+   await page.locator('[data-catalog-loaded-count="24"]:not([data-catalog-total])').waitFor();
    assert.equal(await page.getByRole('link',{name:'Страница '+last,exact:true}).count(),0,'old-query count must never apply to new filters');
   }
   await runJapanCases(page,width);
@@ -238,7 +242,7 @@ async function runJapanCases(page,width){
   const href=card.querySelector('a[href*="/cars/offer/"]').href;
   return decodeURIComponent(new URL(href).pathname.split('/')[3]);
  }));
- const waitCards=count=>page.waitForFunction(n=>document.querySelectorAll('#root article').length===n,count);
+ const waitCards=count=>page.waitForFunction(n=>document.querySelectorAll('#root article').length===n&&document.querySelector('#root [data-catalog-loaded-count]')?.getAttribute('data-catalog-loaded-count')===String(n),count);
  const warningAbsent=async()=>{
   assert.equal(await page.locator('[data-japan-power-summary-page]').count(),0);
   assert.equal(await page.getByText(/Отбор не подтверждает/).count(),0);
@@ -298,6 +302,7 @@ async function runJapanCases(page,width){
   await page.getByText('Вы посмотрели все доступные предложения',{exact:true}).waitFor();
   const result=responses.at(-1);assert.equal(result.data.items.length,1);assert.equal(result.data.hasMore,false);assert.equal(result.data.nextCursor,null);
   assert.equal(result.data.total,null,'a later finite page is not a fabricated global count');
+  assert.equal(await page.locator('[data-catalog-loaded-count]').getAttribute('data-catalog-total'),null,'finite loaded membership does not fabricate an exact DOM total');
   assert.deepEqual(fixture.queries.map(q=>q.page),power?[1,2,2,3,1,2,3]:[1,2,2,3,3]);
   assert.ok(fixture.queries.every(q=>q.pageSize===24));
   const sourceQueries=fixture.queries.map(({page,...q})=>JSON.stringify(q));

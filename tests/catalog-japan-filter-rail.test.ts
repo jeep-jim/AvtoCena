@@ -61,7 +61,8 @@ test('all-market filtered results retain Japan, filtered stock and navigation co
    assert.equal(value.countIncomplete,false);assert.equal(value.countPrecision,precision);
    const markup=renderToStaticMarkup(await aggregate.type(aggregate.props));
    assert.match(markup,/data-catalog-result-value/);assert.match(markup,new RegExp(`data-catalog-count-precision="${precision}"`));
-   assert.doesNotMatch(markup,/уточняется|базе аукционов/);
+   assert.equal(markup.replace(/<[^>]*>/g,''),expectedTotal.toLocaleString('ru-RU'),'one numeric result label retains the actual aggregate and precision');
+   assert.doesNotMatch(markup,/уточняется|базе аукционов|Найдено|Показано| авто/);
    assert.equal(fixture.__catalogFixtureCountReads,1,'reuse the existing independent scalar; do not scan cards for a total');
   }
   for(const count of [null,{...source,stale:true},{...source,observedAt:new Date(Date.now()-1800001).toISOString()},
