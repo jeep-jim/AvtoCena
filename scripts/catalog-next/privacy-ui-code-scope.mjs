@@ -22,6 +22,13 @@ export const PRIVACY_UI_REVIEWED_FILES = Object.freeze([
     "afterSha256": "0b3cbf07743f7b96d25d8c318f8d247ad7ec8a601bd41783bea51ae58b1d09b5"
   },
   {
+    "path": ".github/workflows/verify-autobot.yml",
+    "beforeMode": "100644",
+    "beforeSha256": "4e134dcfba45e7383f6fcc468f786bf1cb1e21ca0089c2fa51dae1281d23e8fb",
+    "afterMode": "100644",
+    "afterSha256": "7568d80ad8ceeb237693878b4f190e9c020f159eb3269b905df43cb0da6b8020"
+  },
+  {
     "path": ".github/workflows/verify-metrika-leads.yml",
     "beforeMode": "100644",
     "beforeSha256": "2250e31c464af652a31f142317388eb338e02ec54619a8e8a112572047685912",
@@ -155,11 +162,25 @@ export const PRIVACY_UI_REVIEWED_FILES = Object.freeze([
     "afterSha256": null
   },
   {
+    "path": "apps/web/components/autobot/Autobot.tsx",
+    "beforeMode": "100644",
+    "beforeSha256": "2a5e03851998b5b8931849cbccd7e21b48bc14c44a228d84e987af73507037f9",
+    "afterMode": "100644",
+    "afterSha256": "d731be2b71222f65d996bc66e633b83ed3f8bb45004d890bed3f584f7a9c6ed2"
+  },
+  {
     "path": "apps/web/components/catalog/CatalogFilters.tsx",
     "beforeMode": "100644",
     "beforeSha256": "19d786599f98c71569513da4eccf698cedba2a60aeea870151c04b122e0e4311",
     "afterMode": "100644",
     "afterSha256": "574d0597a66a2e8fb87ad0fe82c85649e03d9d459d59d16b3426ff81dd99f6e3"
+  },
+  {
+    "path": "apps/web/components/catalog/CatalogHelpForm.tsx",
+    "beforeMode": "100644",
+    "beforeSha256": "21dc848579a4d347d15e0f1cb1e936b6c635db0e642a8dae5fff29359717a8c9",
+    "afterMode": "100644",
+    "afterSha256": "826234fc660c30ec56eede3c8eca0374272b925c4f4b2e830b2475e4829ef3b7"
   },
   {
     "path": "apps/web/components/catalog/JapanCatalogCount.tsx",
@@ -180,7 +201,14 @@ export const PRIVACY_UI_REVIEWED_FILES = Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "0ba2b344074332adc9ac85a75384c9969f0ba8b71f97f4be20471fd096031aef",
     "afterMode": "100644",
-    "afterSha256": "a2925f22541b3a7fb6e55b3c2237d480b853dc09a688185788467a4761a4637f"
+    "afterSha256": "672134db54ecb5fa26646d31bedcd4e3de2c37c867546f607c243b26e8ea0bbb"
+  },
+  {
+    "path": "apps/web/components/catalog/catalog-sidebar.css",
+    "beforeMode": "100644",
+    "beforeSha256": "d957ff2a67618916bb882726174f3b6adac6ac5a139421353392ca573772bc60",
+    "afterMode": "100644",
+    "afterSha256": "d092eb5fd4da027446e7ed16bf6296b92d14711fb1dcaa6b498ffcb7c7669298"
   },
   {
     "path": "apps/web/components/crm/ActivityFeed.tsx",
@@ -246,6 +274,13 @@ export const PRIVACY_UI_REVIEWED_FILES = Object.freeze([
     "afterSha256": "39c54210f0c40829f91ccaf31744b8b4c28cb49f9b35dab2062b63d56294bc52"
   },
   {
+    "path": "apps/web/components/dealers/DealerRequestContent.tsx",
+    "beforeMode": "100644",
+    "beforeSha256": "8b4add9e87d8fcb0d09c48b82c5b68cac07bc9e183aa35f85627954727471c41",
+    "afterMode": "100644",
+    "afterSha256": "f114e10117885511967e9a4126d88ebbfed3a54f05d3ce6437a364565a48bb76"
+  },
+  {
     "path": "apps/web/components/home/HomePageClient.tsx",
     "beforeMode": "100644",
     "beforeSha256": "1ec99b3b7fca51b4ac90ce8327937aeb3b313d1ac73db73b159ac0a166aa94ef",
@@ -260,25 +295,32 @@ export const PRIVACY_UI_REVIEWED_FILES = Object.freeze([
     "afterSha256": "f0d50f50f4560cc60de2857ebbc1176a51258219b443da8ff4c7957a7693b76e"
   },
   {
+    "path": "apps/web/components/leads/PhoneInput.tsx",
+    "beforeMode": "100644",
+    "beforeSha256": "97badabb17c51e5f3134f262f2b44f2ea213f4f6dcc30a8a2c17f079f1a50983",
+    "afterMode": "100644",
+    "afterSha256": "8f78eb9487731c9ba06dc6d49a983b9929ac053bc3785add828cf49546e6cded"
+  },
+  {
     "path": "apps/web/components/leads/PublicLeadCapture.tsx",
     "beforeMode": "100644",
     "beforeSha256": "98816fd475d6812232dab9d30491a8894d6665daab3692226572f5460e8befd2",
     "afterMode": "100644",
-    "afterSha256": "2a2f146caa5c64069170bd9c2489dccdd2e02bd0746565b7508d78ca8e474378"
+    "afterSha256": "d90e270c11262175f2bd1b257d6667707dfc4a33528a7fc1db4466ad320fdada"
   },
   {
     "path": "apps/web/components/leads/PublicLeadCaptureV2.tsx",
     "beforeMode": "100644",
     "beforeSha256": "2e9c917a3270156cb85c01c3ded34b8e8baacb632a66741fd994802cb4de6107",
     "afterMode": "100644",
-    "afterSha256": "0d7b34bd63c64ec0c0e5681b294d835ed8df8a892fd07a64d22f7ffef3180025"
+    "afterSha256": "ffbbc87d23ed5d882740a998df07ee843ca26b958c252ca9684faf3673c67361"
   },
   {
     "path": "apps/web/components/results/LeadForm.tsx",
     "beforeMode": "100644",
     "beforeSha256": "f25407ca2b90ef7569973604b45f28aefb663070f5abc262d0ebd5bd3ddaa2d7",
     "afterMode": "100644",
-    "afterSha256": "d6c053ee864c43974cd007208bb8f07c5925b1a982dc8aa6919404e5e9523e8a"
+    "afterSha256": "323e1cb9d6c0e75c4ec22e2099ab178c09b018691b95ecaf5713e73614388f73"
   },
   {
     "path": "apps/web/lib/attribution.ts",
@@ -412,6 +454,13 @@ export const PRIVACY_UI_REVIEWED_FILES = Object.freeze([
     "beforeSha256": "dc7b2509ebcad99aa342ef0f14c91be72971f52d6ded68c5f6286dcd95ce5165",
     "afterMode": null,
     "afterSha256": null
+  },
+  {
+    "path": "scripts/verify-lead-recovery.ts",
+    "beforeMode": "100644",
+    "beforeSha256": "2900bb1ba5a5e2c919c7c0a01788fdc5fa7070aa160c54c646ae23b126ca9ee2",
+    "afterMode": "100644",
+    "afterSha256": "7f3bcb2d141621923467aff4772abd75a6e314b16d522546955c10580d9fa9da"
   },
   {
     "path": "tests/browser/analytics-choice-fixture.tsx",
@@ -579,11 +628,11 @@ export const PRIVACY_UI_EXACT_SOURCE_PROOF = Object.freeze({
   "version": 1,
   "kind": "owner-privacy-ui-source-v1",
   "retainedRuntime": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11",
-  "runtimeSha": "97fa236ba8a55edf415df0de1c37ec235f168079",
-  "runtimeTree": "05a005400b9684946b1698a9be6e8f56778fed28",
-  "runtimeDiffSha256": "441e09ceb3f0886c81a12986ef116a633810a1d4244f4eedde618a7a01e0e3c5",
-  "manifestSha256": "a21e6e27b6efc835af96573af48ac84e6e9b0c4e7c8aea084655cfb569a75852",
-  "files": 81
+  "runtimeSha": "e7934c27983331cb51dca5aa1917341bbdca9732",
+  "runtimeTree": "baf2495e9cb848f35deb596afcdc119000583e78",
+  "runtimeDiffSha256": "c6e811c9119ef9ed27dcff43e59211620e89038056d96e7c4ce97c0348d82441",
+  "manifestSha256": "fd566c232f7611ef39eb4ba072be3d2b689b55d67e1f585736616700f5dcd759",
+  "files": 88
 });
 export const PRIVACY_UI_CODE_PATHS = Object.freeze(PRIVACY_UI_REVIEWED_FILES.map(row => row.path).sort());
 export const PRIVACY_UI_PROTECTED_EXCEPTIONS = Object.freeze(PRIVACY_UI_CODE_PATHS.filter(name =>

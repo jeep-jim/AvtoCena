@@ -2,13 +2,13 @@
   "task": "market-counter-style-and-retired-yandex-advertising",
   "requestedDate": "2026-11-30",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "followup_source_published_waiting_required_ci_and_production_release",
+  "status": "final_source_published_waiting_required_ci_and_production_release",
   "runtime": {
-    "sha": "97fa236ba8a55edf415df0de1c37ec235f168079",
-    "tree": "05a005400b9684946b1698a9be6e8f56778fed28",
-    "parent": "247338884dfe0cbc5b084093336901dbe520d274",
+    "sha": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "tree": "baf2495e9cb848f35deb596afcdc119000583e78",
+    "parent": "5a846eb60bc8a9e5b664905b1ec9ce9f23e3de7b",
     "branch": "fix/counters-remove-yandex-20261130",
-    "changedFiles": 81,
+    "changedFiles": 88,
     "reviewedAgainst": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11"
   },
   "priorAccepted": {
@@ -29,7 +29,10 @@
     "Removed CRM reporting, settings, advertising permission and export worker",
     "Removed Yandex Direct feed and ad-specific offer scenario",
     "Removed obsolete scheduled advertising jobs and integration tests",
-    "Preserved required lead consent, CRM statuses and permissions, customer records, Telegram delivery, independent functional cookies"
+    "Preserved required lead consent, CRM statuses and permissions, customer records, Telegram delivery, independent functional cookies",
+    "Removed 22 retired Webvisor class tokens from 8 frontend files",
+    "Removed stale analytics-choice verification invocation and synthetic analytics consent flag",
+    "Corrected the scoped catalog CSS override from font weight 400 to 700"
   ],
   "verification": {
     "runtimeWebAndEngineTypes": "passed",
@@ -65,16 +68,17 @@
       "failed": 0,
       "skipped": 31,
       "skipReason": "Existing fixtures executed by dedicated diagnostic workflows",
-      "logSha256": "daf99e6554caf1481244aa1c90c3119f75f1f2a75dc4a42ae5f8473a310a82a9"
+      "logSha256": "1bb480e821424fb89d5a20c0a475952edc482108a31b528f70218e1ad840d61e",
+      "runtimeSha": "e7934c27983331cb51dca5aa1917341bbdca9732"
     },
     "exactSource": {
       "status": "passed",
-      "changedPaths": 81,
-      "manifestSha256": "a21e6e27b6efc835af96573af48ac84e6e9b0c4e7c8aea084655cfb569a75852",
-      "runtimeDiffSha256": "441e09ceb3f0886c81a12986ef116a633810a1d4244f4eedde618a7a01e0e3c5",
-      "pricingCompatibilityPaths": 247,
-      "independentReview": "initial_scope_passed_followup_pending",
-      "reportSha256": "f0d78bc2f2e9ace83a35bb53aceb975d8dd9e9a26d7d98060cf4945847843f47"
+      "changedPaths": 88,
+      "manifestSha256": "fd566c232f7611ef39eb4ba072be3d2b689b55d67e1f585736616700f5dcd759",
+      "runtimeDiffSha256": "c6e811c9119ef9ed27dcff43e59211620e89038056d96e7c4ce97c0348d82441",
+      "pricingCompatibilityPaths": 253,
+      "independentReview": "passed_for_retired_integration_and_removed_file_references",
+      "reportSha256": "940f7264dd746cb89f9b711c2855b2e9b7e99f8944545ef5fa34debc51111eac"
     },
     "navigationAndPowerFollowup": {
       "runtime": {
@@ -104,6 +108,47 @@
       "calculationDropdownCases": 48,
       "liveOfferCases": 36,
       "liveOfferRuntime": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11"
+    },
+    "secondRequiredCi": {
+      "run": "46353966485",
+      "controller": "ee2db919c94b8a4a589cdd30f757359db0ed67a0",
+      "runtime": "97fa236ba8a55edf415df0de1c37ec235f168079",
+      "conclusion": "failure",
+      "native": {
+        "passed": 1002,
+        "failed": 0,
+        "skipped": 0
+      },
+      "webAndEngineTypes": "passed",
+      "steps1Through18": "passed",
+      "reason": "Existing scoped catalog CSS overrode font-bold with font-weight400; browser assertion expected700. Actual CSS corrected to700 in e7934c2798; expectation preserved. Step33 artifact upload failed secondarily because assertion stopped before screenshots."
+    },
+    "autobotCi": {
+      "run": "46354749578",
+      "runtime": "5a846eb60bc8a9e5b664905b1ec9ce9f23e3de7b",
+      "conclusion": "success",
+      "native": {
+        "passed": 57,
+        "failed": 0
+      },
+      "typecheck": "passed",
+      "browserJourneys": "tab history/reload/reset; desktop1440 and mobile390/360 assistant form fill/no-submit/offline/logout passed"
+    },
+    "retiredFileReferences": {
+      "deletedPaths": 30,
+      "activeReferences": 0,
+      "scope": "Git objects including sparse files; executable application, scripts and workflows",
+      "historicalSourceProofsPreserved": true
+    },
+    "parallelLegacyMobileCi": {
+      "run": "46352705504",
+      "controller": "28eef502906e12aa8a571b1375c0766a86bc5708",
+      "conclusion": "failure",
+      "isolatedNativeTypesBuildAndChromiumWebkit": "passed",
+      "failedStep": "legacy production identity wait",
+      "expectedRelease": "2b5fc017a39ced52eafd4e4bade2c921254c4946",
+      "observedProductionRuntime": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11",
+      "finalRuntimeAcceptance": "handled by the exact reviewed catalog release workflow"
     }
   },
   "dataPreservation": {

@@ -5,7 +5,7 @@ async function main(){
 // Synthetic contact only; no customer contacts or comments appear in logs.
 const marker=`lead-recovery-20261031-${process.env.GITHUB_RUN_ID}`;
 assert(/^lead-recovery-20261031-\d+$/.test(marker));
-const body={operationId:marker,requestMode:'generic',source:'lead_incident_acceptance',phone:'+70000000000',name:'Техническая проверка — не звонить',comment:marker,contactPreference:'call',personalDataConsent:true,personalDataConsentVersion:LEAD_CONSENT_VERSION,analyticsConsent:false};
+const body={operationId:marker,requestMode:'generic',source:'lead_incident_acceptance',phone:'+70000000000',name:'Техническая проверка — не звонить',comment:marker,contactPreference:'call',personalDataConsent:true,personalDataConsentVersion:LEAD_CONSENT_VERSION};
 const before=await readChunkedDataJson<any>('leads/leads.json',[]);
 const daily:Record<string,number>={};for(const lead of before){const day=String(lead.createdAt||'').slice(0,10);if(day>='2026-10-25'&&day<='2026-10-31')daily[day]=(daily[day]||0)+1;}
 console.log('LEAD_COUNTS_UTC_DAYS',JSON.stringify(daily));
