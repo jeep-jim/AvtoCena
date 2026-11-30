@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "kind": "release77-accepted-evidence-v1",
+  "date": "2026-11-30",
+  "timezone": "Asia/Krasnoyarsk",
+  "release": {
+    "runNumber": 77,
+    "runId": 46413261002,
+    "jobId": 141829362667,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46413261002",
+    "markerSha": "cdf1497ec2eb4b40f7587c6dbcfb499964b39f56",
+    "controllerParent": "0abe4b72a9181d5d2bf244c0d3f33917c73b3d8d",
+    "status": "accepted",
+    "completed": true,
+    "published": true,
+    "runtimeSha": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+    "acceptedRuntimeSha": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+    "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "finishedAtUtc": "2026-11-30T12:20:04.394Z",
+    "finishedAtLocal": "2026-11-30T19:20:04.394+07:00"
+  },
+  "source": {
+    "runtimeTree": "a4d2beabb2c6a547ad851de2130873103330b8df",
+    "reviewedFiles": 25,
+    "runtimeDiffSha256": "e65efe3f92a3af4ccc954ae93af7cc28a3912b315fd185c667c047a0a3661430",
+    "manifestSha256": "cb7838458757973c0f89040fbe84846339c3ba959c4023db768e2feb3ee49ee0",
+    "exactSourceProofValidated": true,
+    "protectedPathsUnchanged": true,
+    "original21UiPathsUnchangedFromF732": true,
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingCompatibilityDiffSha256": "d6e28d45a8663a595cf5071811d12ff8d551d6c2db07a93dc965e0c28670207e",
+    "pricingCompatibilityFiles": 266,
+    "otherProtectedPricingPathsUnchanged": true,
+    "existingSharedPricingExportOnlyProofPreserved": true
+  },
+  "requiredCI": {
+    "runNumber": 150,
+    "runId": 46411528390,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46411528390",
+    "controllerSha": "0abe4b72a9181d5d2bf244c0d3f33917c73b3d8d",
+    "conclusion": "success",
+    "exactRuntimeMatched": true,
+    "requiredSteps1Through20Passed": true,
+    "controllerTests": {
+      "total": 2438,
+      "passed": 2407,
+      "failed": 0,
+      "historicalSkipped": 31
+    },
+    "runtimeTests": {
+      "total": 1032,
+      "passed": 1032,
+      "failed": 0,
+      "skipped": 0
+    },
+    "verificationSha256": "b4d1aeccc87323c21e2871a151e1603124dabf603fb21156ba99fe974c3d4f58"
+  },
+  "preflight": {
+    "photo": {
+      "passed": true,
+      "baseCases": 12,
+      "recoveryCases": 8,
+      "runtimeNonceOracleEvidenceValidated": true
+    },
+    "cookie": {
+      "passed": true,
+      "cases": 8,
+      "widths": [
+        390,
+        1440
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "storageAndGeometryChecksPassed": true
+    },
+    "price": {
+      "passed": true,
+      "cases": 2,
+      "delayedHydration24To48": true,
+      "rubMinimumFontWeight": 600,
+      "missingTypographyMarkerAndStylesRejected": true
+    },
+    "binding": "Exact source checkout and workflow/log evidence bind photo and cookie fixtures; the price report also embeds the runtime SHA and tree."
+  },
+  "liveBrowser": {
+    "passed": true,
+    "requiredGatesPassed": 25,
+    "finalProofsRevalidated": true,
+    "finalProofs": {
+      "japanSourceCountPassed": true,
+      "japanA4Power160ContinuationPassed": true,
+      "japanSourcePriceOrderPassed": true,
+      "japanRubPriceDisplayPassed": true,
+      "japanCrossoverPower160Passed": true,
+      "japanCatalogUiPassed": true
+    },
+    "overviewPageErrors": {
+      "/": 0,
+      "/cars": 0
+    },
+    "crossoverPower160": {
+      "loadedBefore": 24,
+      "added": 24,
+      "loadedAfter": 48,
+      "duplicateIds": 0,
+      "ordinaryAppendRequests": 1,
+      "pageErrors": 0
+    },
+    "rubMinimumFontWeight": 600,
+    "sourceCountsRemainUpperBounds": true,
+    "screenshotHashesVerified": 28,
+    "readOnlyBrowserFence": true,
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0
+  },
+  "image": {
+    "imageId": "sha256:fab9d166f88050113d33b6a52e617a75055eb9de41c2fea5cfb1117d83bb39bf",
+    "archiveBytes": 258430976,
+    "archiveSha256": "e5aa883f69f6b7a8335c35bf5d9e116ddb8a0bc8428f3e0837328ce2edaaeb26",
+    "receiptSha256": "1a3206b12bd8835b712ffcebcfcaa3cffbd12aec244772dbdaadfec83d029646",
+    "storageProofSha256": "62947962c900dcfd8b0a7d1a1d0cd8860cacc47a496f7a0ca9a1af61ebf34295",
+    "storageProofValidated": true,
+    "archiveRoundTripVerified": true,
+    "acceptedAndRetainedImagesExcludedFromCleanup": true
+  },
+  "evidence": {
+    "artifactId": 15376568148,
+    "artifactName": "china-photo-code-release-result",
+    "artifactBytes": 17442943,
+    "artifactSha256": "774dd112d47d6266fb912b139294a4853ad16b7a186bd150127fa9d4563ac39c",
+    "githubDigestSizeZipCrcAndPathsVerified": true,
+    "aggregateSha256": "b0b83dfea4e280aeb32a94459a7e8b8b57f587832725a0a3ae3bff3e80ff4e06",
+    "browserReportBytes": 117822,
+    "browserReportSha256": "8dc1a25b2dfb628ed1da9b8e8b0264074aec98fbe550d63935eb4ea468f99365",
+    "completedJobLogSha256": "625d80864b03cb94b33c018de76c37005ad98ae336a9139303f47c3e5d84f26a",
+    "reviewVerificationSha256": "9e4087d6c09f9bafe8e09cb4ae3f5a4be5cb749d7aafd693c21595f344d0fba9"
+  },
+  "postTerminal": {
+    "healthObservedAtUtc": "2026-11-30T12:20:48.303974+00:00",
+    "httpStatus": 200,
+    "ok": true,
+    "releaseSha": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "healthEvidenceSha256": "e67f03fc3dee5a338aa292cf63282186b790b441fcd79fa32c520217fa17fc27",
+    "dailySelectorMatchedAcceptedRuntime": true,
+    "dailySelectorUnknownRuntimeRejected": true,
+    "dailySelectorEvidenceSha256": "62cf59814fca2ec3a35ddc03116aa28fc298e611ade5e5f0c981b3c5ecd863e2"
+  },
+  "ordinaryBrowserReport": "2026-11-30-release77-ordinary-browser.json",
+  "limits": [
+    "Release77 success does not establish the cause of the release76 JavaScript error or the original user photo/network failure; no VPN cause is claimed.",
+    "Release-browser image requests are constrained by its read fence. The ordinary visitor browser review is recorded separately.",
+    "Source totals remain bounded source estimates, not a complete admitted census; no exhaustive supplier scan is claimed.",
+    "This report summarizes saved evidence and contains no raw logs, supplier URLs, credentials, private customer data or host/storage addresses."
+  ]
+}

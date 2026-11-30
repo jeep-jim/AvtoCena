@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "kind": "release77-ordinary-browser-verification",
+  "recordedAtUtc": "2026-11-30T12:30:43.121036+00:00",
+  "observationDate": "2026-11-30",
+  "release": {
+    "runId": 46413261002,
+    "runtimeSha": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+    "healthVerifiedAtUtc": "2026-11-30T12:20:48.303974+00:00"
+  },
+  "method": "Ordinary unsigned public browser navigation after accepted release; visible UI, screenshots and read-only DOM/computed styles. No direct supplier requests, altered network path or manual retry loop.",
+  "audiSearch": {
+    "url": "https://avtocena.com/cars/japan/Audi/A4?city=%D0%A3%D1%81%D1%81%D1%83%D1%80%D0%B8%D0%B9%D1%81%D0%BA&engineTo=1500&sort=totalRub",
+    "filters": [
+      "Audi",
+      "A4",
+      "Япония · Аукционы",
+      "Объём до 1 500 см³"
+    ],
+    "cards": 24,
+    "visibleYenInCards": false,
+    "firstRubPrices": [
+      87261,
+      906467,
+      934381
+    ],
+    "sellerOnlyCaption": "Без доставки и платежей",
+    "photoObservation": {
+      "primaryImages": 24,
+      "decoded": 21,
+      "remainingLoading": 3,
+      "loadedPhotosVisuallyConfirmed": true
+    },
+    "countLabel": "Количество уточняется",
+    "partialMessage": "Показано 24 Показаны сохранённые автомобили. Полный список пока недоступен.",
+    "wholePageErrorScreenObserved": false,
+    "fullSearchAndCountRestored": false,
+    "limit": "No claim that all 24 images or all search pages are complete; three primary images remained loading at inspection. The current partial-result cause was not identified."
+  },
+  "cookieNotice": {
+    "initialTextObserved": "Используем необходимые cookie и хранилище браузера для работы сайта и сохранения ваших настроек.",
+    "link": "https://avtocena.com/cookies",
+    "button": "Хорошо",
+    "laterVisibility": false,
+    "acknowledgementClickClaimed": false,
+    "limit": "Initial visible notice and later absence are observations; this ordinary browser review does not attribute the disappearance to a recorded click. Acknowledgement behavior is covered separately by the release cookie fixture."
+  },
+  "audiDetail": {
+    "url": "https://avtocena.com/cars/offer/ajes-stats-6JGKIte4rU4lhG/audi-a4-avante-1-4tfsi-sp-2017",
+    "heading": "Audi A4 Avante 1.4TFSI SP",
+    "mainPhoto": {
+      "complete": true,
+      "naturalWidth": 320,
+      "naturalHeight": 240,
+      "state": "loaded",
+      "visuallyShowsCar": true
+    },
+    "visibleThumbnails": 6,
+    "japanRecommendations": {
+      "cards": 4,
+      "decodedPhotos": 4,
+      "naturalDimensions": "320x240",
+      "visuallyShowsCars": true
+    },
+    "relatedResultsMessage": "Часть похожих предложений пока не загрузилась.",
+    "limit": "Displayed images are confirmed; full-resolution originals and complete related inventory are not guaranteed."
+  },
+  "catalogCounters": {
+    "url": "https://avtocena.com/cars",
+    "markets": [
+      {
+        "market": "Китай",
+        "displayedCount": "286 956"
+      },
+      {
+        "market": "Япония",
+        "displayedCount": "639 014"
+      },
+      {
+        "market": "Корея",
+        "displayedCount": "46 576"
+      },
+      {
+        "market": "ОАЭ",
+        "displayedCount": "23 385"
+      },
+      {
+        "market": "Европа",
+        "displayedCount": "2 880"
+      },
+      {
+        "market": "Грузия",
+        "displayedCount": "1 123"
+      }
+    ],
+    "sameComputedStylesForAllSix": {
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "numberFontWeight": "400",
+      "alignItems": "center",
+      "alignSelf": "auto",
+      "dotWidth": "9px",
+      "dotHeight": "9px"
+    },
+    "chinaAndJapanScreenshotsVisuallyReviewed": true,
+    "japanOverviewVisiblePhotos": 6,
+    "japanOverviewNotice": "Показана сохранённая подборка от 30.11.2026, 18:55. Обновить её пока не удалось.",
+    "limit": "These are displayed source counts at inspection, not an admitted inventory census or a promise of fresh data. Japan overview used a saved selection."
+  },
+  "limits": [
+    "The original user VPN hypothesis was not established.",
+    "Partial search/count and related-inventory availability remain visible; accepted release and passing CI do not prove universal source availability.",
+    "No new publication or code mutation occurred during this browser verification."
+  ]
+}
