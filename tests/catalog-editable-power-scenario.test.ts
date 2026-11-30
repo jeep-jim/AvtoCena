@@ -77,9 +77,10 @@ test("existing power control remains available alongside linked modification sel
   assert.match(offerPage, /calculateOfferWithUserPowerScenario/);
   const parameters = offerPage.match(/searchParams\?:\s*Promise<\{([^}]+)\}>/)?.[1];
   assert.ok(parameters, 'the page retains typed optional query parameters');
-  for (const name of ['powerHp', 'modificationId', 'direct', 'calculation', 'estimate', 'preview', 'dealer', 'edit']) {
+  for (const name of ['powerHp', 'modificationId', 'calculation', 'estimate', 'preview', 'dealer', 'edit']) {
     assert.match(parameters, new RegExp('\\b' + name + '\\?\\s*:\\s*string\\b'), name);
   }
+  assert.doesNotMatch(parameters, /\bdirect\?\s*:\s*string\b/, 'retired advertising scenarios are not page inputs');
   assert.match(editableTile, /Выбрать или ввести мощность в лошадиных силах/);
   assert.match(editableTile, /setTimeout\(\(\) => commitManual\(value\), 500\)/);
   assert.doesNotMatch(editableTile, /type="submit"|Пересчитать по введённой мощности/);
