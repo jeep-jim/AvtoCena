@@ -100,6 +100,16 @@ test('numeric-only manifest cannot rewrite accepted cookie or pricing authorizat
 test('JS and host reject unbound, partial, widened and substituted numeric-only proof', () => {
   const value = plan(), expected = NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF;
   const cases = [{plan: value, proof: expected, expected: bound}];
+  const staleProof = {version: 1, kind: 'numeric-count-ui-source-v1',
+    retainedRuntime: '70369b89422f8c32cb0e1c46b74248610be1dec2',
+    runtimeSha: '4c448c4740f5d3aba53f8c2263971ae26db0b1f9',
+    runtimeTree: 'e9e987a529d1682d350181a291f8654d5df57ead',
+    runtimeDiffSha256: 'a80b53c00e1de2a6a1db229448b7ff9ff67a3b45f22db688768ab0c3d5c55def',
+    manifestSha256: 'a947c94091bc34c803d7005c01822e27bbc6b7fd82fe1bc8132c46f1ee72d9b0', files: 15};
+  const stalePlan = {...value, ...Object.fromEntries(['runtimeSha', 'runtimeTree', 'runtimeDiffSha256']
+    .map(key => [key, staleProof[key]]))};
+  cases.push({plan: stalePlan, proof: staleProof, expected: false},
+    {plan: value, proof: staleProof, expected: false}, {plan: stalePlan, proof: expected, expected: false});
   for (const key of Object.keys(expected)) {
     const missing = {...expected}; delete missing[key]; cases.push({plan: value, proof: missing, expected: false});
     cases.push({plan: value, proof: {...expected, [key]: typeof expected[key] === 'number' ? expected[key] + 1 : String(expected[key]) + 'x'}, expected: false});
@@ -130,8 +140,9 @@ print(json.dumps({'results':[m.numeric_count_ui_source_proof_passed(row['proof']
 });
 
 test('unknown numeric-only source rejects before reads and same-path unreviewed bytes cannot pass', async () => {
-  await assert.rejects(verifyNumericCountUiReviewedSource({plan: {...plan(), runtimeSha: 'a'.repeat(40)},
-    git: () => assert.fail('unreviewed source read')}), /numeric_count_ui_reviewed_release/);
+  for (const runtimeSha of ['a'.repeat(40), '4c448c4740f5d3aba53f8c2263971ae26db0b1f9'])
+    await assert.rejects(verifyNumericCountUiReviewedSource({plan: {...plan(), runtimeSha},
+      git: () => assert.fail('unreviewed or stale source read')}), /numeric_count_ui_reviewed_release/);
   if (!bound) {
     await assert.rejects(verifyNumericCountUiReviewedSource({plan: plan(), git: () => assert.fail('unbound source read')}), /numeric_count_ui_reviewed_release/);
     return;

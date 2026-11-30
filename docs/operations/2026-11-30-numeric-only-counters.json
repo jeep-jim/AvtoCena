@@ -6,19 +6,29 @@
   "status": "prepared_not_published",
   "ownerRequest": "Remove the lower duplicate line beneath the market count. Display one known numeric value after the market and in vehicle results/filter counts, without Найдено/Нашли/Показано or unit suffixes.",
   "runtime": {
-    "sha": "4c448c4740f5d3aba53f8c2263971ae26db0b1f9",
-    "tree": "e9e987a529d1682d350181a291f8654d5df57ead",
+    "sha": "737980f3336f1a55dfcca21d75421c4471f6e26a",
+    "tree": "40a91f9262bfb040833a931d8571f710400c892e",
     "parent": "70369b89422f8c32cb0e1c46b74248610be1dec2",
-    "branch": "fix/catalog-numeric-only-20261130",
+    "branch": "fix/catalog-numeric-only-ui-20261130-v2",
     "changedPaths": 15,
     "uiPaths": 7,
     "existingTestPaths": 8,
-    "diffSha256": "a80b53c00e1de2a6a1db229448b7ff9ff67a3b45f22db688768ab0c3d5c55def",
-    "reviewedManifestSha256": "a947c94091bc34c803d7005c01822e27bbc6b7fd82fe1bc8132c46f1ee72d9b0",
+    "diffSha256": "b611ce2a7c44796880414e74e2adb15957c95fe39dcc649a6266e8fe561c9a2b",
+    "reviewedManifestSha256": "fdc2cc351d9e5cf60f8d5b90e8ad56b118cd20ec12643880eeb74f0467ff1198",
     "pricingRuntime": "64c6338e0db23c8999096bceefbf113c0136fe15",
-    "pricingDiffSha256": "679e3334392d134df22d34b93d888135fc62ff2efe45ed32b0a5b36f3cea75a0",
+    "pricingDiffSha256": "3cf27e044dbd852775f3468f2a21de3bdc361f222f7724b0a6cb6cf995f3ec07",
     "pricingDiffPaths": 273,
-    "remoteTreeAndAllChangedBlobHashesMatched": true
+    "remoteTreeAndAllChangedBlobHashesMatched": true,
+    "supersedesCandidate": "4c448c4740f5d3aba53f8c2263971ae26db0b1f9",
+    "differenceFromPreviousCandidate": {
+      "changedPaths": [
+        "tests/browser/ajes-pagination.mjs"
+      ],
+      "insertions": 56,
+      "deletions": 9,
+      "allOther14PathsByteIdentical": true,
+      "deltaDiffSha256": "514322c9e8aba3269a744f015581d5343ebe1620f94b9e9d1c40658b729ef56e"
+    }
   },
   "changes": [
     "JapanCatalogCount renders one value; the duplicate explanation child is removed.",
@@ -61,16 +71,43 @@
       "skipped": 31,
       "durationMs": 59431.929916,
       "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=4 tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs",
-      "temporaryFilesystem": "root filesystem with actual reserve; disk guards unchanged"
+      "temporaryFilesystem": "root filesystem with actual reserve; disk guards unchanged",
+      "lastPassedControllerSha": "5ddc40791337586fc2a652a4c561e62ead484e81"
     },
     "controllerContractFollowup": {
       "passed": 54,
       "failed": 0,
       "skipped": 0,
       "description": "Historical JPY and both current RUB profiles preserved; exact numeric profile required in existing host gates."
+    },
+    "fixturePreparation": {
+      "runtimeSha": "737980f3336f1a55dfcca21d75421c4471f6e26a",
+      "paginationBrowserAndServerBundlesPassed": 2,
+      "remainingBrowserScriptPreflightPassed": 5,
+      "actualBrowserScenariosCompleted": 0,
+      "localHarnessOnlyExternalPeer": "@opentelemetry/api",
+      "committedScriptPeerHandlingChanged": false,
+      "peerAlreadyInstalledByRequiredCi": true,
+      "syntaxPassed": true,
+      "diffCheckPassed": true
+    },
+    "revisedExactProfile": {
+      "runtimeSha": "737980f3336f1a55dfcca21d75421c4471f6e26a",
+      "testsPassed": 65,
+      "failed": 0,
+      "skipped": 0,
+      "gitBeforeAndAfterBlobProofsMatched": 30,
+      "runtimePathSetMatched": 15,
+      "cumulativePricingPathSetMatched": 273,
+      "canonicalDiffHashesMatched": true,
+      "priorCandidateRejected": true,
+      "acceptedServingPlanAndHistoricalScopesByteIdentical": true
     }
   },
-  "requiredCi": null,
+  "requiredCi": {
+    "status": "new_exact_runtime_requires_ci",
+    "previousFailedRunId": 46426624991
+  },
   "publication": null,
   "ordinaryBrowserQa": null,
   "retainedProduction": {
@@ -88,5 +125,42 @@
   "remainingSeparateLimitation": {
     "report": "2026-11-30-release77-ordinary-browser.json",
     "description": "The previously recorded Audi A4/Ussuriysk/engineTo1500/totalRub partial saved-result observation is not resolved by this presentation-only change."
-  }
+  },
+  "ciAttempts": [
+    {
+      "runId": 46426624991,
+      "runNumber": 151,
+      "controllerSha": "5ddc40791337586fc2a652a4c561e62ead484e81",
+      "runtimeSha": "4c448c4740f5d3aba53f8c2263971ae26db0b1f9",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46426624991",
+      "conclusion": "failure",
+      "controller": {
+        "passed": 2426,
+        "failed": 0,
+        "skipped": 31
+      },
+      "nativeRuntime": {
+        "passed": 1032,
+        "failed": 0,
+        "skipped": 0
+      },
+      "failedStep": "Verify ordinary Japan page filling on the exact candidate before host contact",
+      "failure": "The isolated browser fixture could not bundle: 29 missing exports in its mocked next/headers, storage and market-page dependencies. Exact-runtime fixture isolation was older than the accepted controller fixture. No host contact or publication occurred.",
+      "secondaryFailures": "Later mandatory artifact uploads had no files because their browser steps did not execute."
+    }
+  ],
+  "companionCi": [
+    {
+      "runId": 46426624959,
+      "name": "selection/navigation",
+      "controllerSha": "5ddc40791337586fc2a652a4c561e62ead484e81",
+      "conclusion": "success"
+    },
+    {
+      "runId": 46426624944,
+      "name": "WebKit/sharing",
+      "controllerSha": "5ddc40791337586fc2a652a4c561e62ead484e81",
+      "conclusion": "success"
+    }
+  ]
 }

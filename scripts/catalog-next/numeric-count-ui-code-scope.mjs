@@ -67,7 +67,7 @@ export const NUMERIC_COUNT_UI_REVIEWED_FILES = Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "a677c0fba0a8bfd8a60440d4e1dc317f632ee3fde2296e097f1acfb1c0edbb0c",
     "afterMode": "100644",
-    "afterSha256": "fca0805db2bc0e708776147ad191f7b848c9a651e9cf14a2a71397cdfc00e034"
+    "afterSha256": "1b35f789129503b795c3483557796a9efdf4159169b04c0dbf392ed572af8f22"
   },
   {
     "path": "tests/browser/catalog-load-more.mjs",
@@ -116,10 +116,10 @@ export const NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF = Object.freeze({
   "version": 1,
   "kind": "numeric-count-ui-source-v1",
   "retainedRuntime": "70369b89422f8c32cb0e1c46b74248610be1dec2",
-  "runtimeSha": "4c448c4740f5d3aba53f8c2263971ae26db0b1f9",
-  "runtimeTree": "e9e987a529d1682d350181a291f8654d5df57ead",
-  "runtimeDiffSha256": "a80b53c00e1de2a6a1db229448b7ff9ff67a3b45f22db688768ab0c3d5c55def",
-  "manifestSha256": "a947c94091bc34c803d7005c01822e27bbc6b7fd82fe1bc8132c46f1ee72d9b0",
+  "runtimeSha": "737980f3336f1a55dfcca21d75421c4471f6e26a",
+  "runtimeTree": "40a91f9262bfb040833a931d8571f710400c892e",
+  "runtimeDiffSha256": "b611ce2a7c44796880414e74e2adb15957c95fe39dcc649a6266e8fe561c9a2b",
+  "manifestSha256": "fdc2cc351d9e5cf60f8d5b90e8ad56b118cd20ec12643880eeb74f0467ff1198",
   "files": 15
 });
 export const NUMERIC_COUNT_UI_CODE_PATHS = Object.freeze(NUMERIC_COUNT_UI_REVIEWED_FILES.map(row => row.path).sort());
