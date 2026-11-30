@@ -3,7 +3,7 @@
   "kind": "numeric-only-catalog-counters",
   "date": "2026-11-30",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "published_accepted",
+  "status": "published_accepted_ui_verified_source_count_limitation_remains",
   "ownerRequest": "Remove the lower duplicate line beneath the market count. Display one known numeric value after the market and in vehicle results/filter counts, without Найдено/Нашли/Показано or unit suffixes.",
   "runtime": {
     "sha": "eddcd5564093a8982bf07e935167db91a887d5d1",
@@ -159,19 +159,58 @@
     "controllerExistingSkipped": 31,
     "nativePassed": 1032,
     "nativeFailed": 0,
-    "allNumericPrivacyCookieBrowserChecksPassed": true
+    "allNumericPrivacyCookieBrowserChecksPassed": true,
+    "attempt": 1,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46437314548",
+    "jobId": 141912655052,
+    "runtimeTree": "547fc5391153013a69241664671c64a3f3f1d0f2",
+    "controller": {
+      "tests": 2457,
+      "pass": 2426,
+      "fail": 0,
+      "skipped": 31
+    },
+    "nativeRuntime": {
+      "tests": 1032,
+      "pass": 1032,
+      "fail": 0,
+      "skipped": 0
+    },
+    "allMandatoryStepsPassed": true,
+    "numericCommandsPassed": 5,
+    "privacyCommandsPassed": 5,
+    "mobileFilterCasesPassed": 15,
+    "cookieCasesPassed": 8,
+    "paginationCasesPassed": 12,
+    "artifactMetadataBoundToRunAndController": true,
+    "artifactArchivesDownloaded": false,
+    "updatedAt": "2026-11-30T14:30:50Z"
   },
   "publication": {
     "runNumber": 78,
     "runId": 46440006349,
     "markerSha": "44988279159c0d4594abfb1a7db8ce407855f595",
     "runtimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
-    "status": "completed",
+    "status": "accepted",
     "conclusion": "success",
     "acceptedAt": "2026-11-30T15:00:13.873Z",
     "imageId": "sha256:abb4b54d222a6894f4644c0de09c683f39b7a6b032251111fa2156e6dcc4f3cb",
     "retentionPreserved": true,
-    "leaseReleased": true
+    "leaseReleased": true,
+    "report": "2026-11-30-release78-accepted.json",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46440006349",
+    "approvedControllerSha": "0f153d75393e7f995efaaf9715c035fa5fce7f3b",
+    "completed": true,
+    "published": true,
+    "finishedAt": "2026-11-30T15:00:13.873Z",
+    "runtimeTree": "547fc5391153013a69241664671c64a3f3f1d0f2",
+    "retainedRuntime": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+    "retainedImageId": "sha256:fab9d166f88050113d33b6a52e617a75055eb9de41c2fea5cfb1117d83bb39bf",
+    "aggregateArtifactSha256": "e1125cac8ee3541226a41de748674ac0b4b88182a563c2324cb6ae1ec5b4cf95",
+    "dailySelectorMatchedAcceptedRuntime": true,
+    "workflowStatus": "completed",
+    "workflowConclusion": "success",
+    "continuationVerificationReport": "2026-11-30-release78-continuation-verification.json"
   },
   "ordinaryBrowserQa": {
     "report": "2026-11-30-release78-continuation-verification.json",
@@ -179,7 +218,34 @@
     "installedRuntimeVerified": true,
     "oldVisibleCountCopyAbsent": true,
     "firstSixImagesDecoded": true,
-    "exactUserQueryStillSourceRestricted": true
+    "exactUserQueryStillSourceRestricted": true,
+    "additionalReport": "2026-11-30-release78-ordinary-browser.json",
+    "additionalExactQuery": {
+      "report": "2026-11-30-release78-ordinary-browser.json",
+      "healthObservedAt": "2026-11-30T15:00:58.611Z",
+      "runtimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+      "url": "https://avtocena.com/cars/japan/Audi/A4?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA&yearFrom=2023",
+      "viewport": {
+        "height": 936,
+        "width": 1363
+      },
+      "theme": "light",
+      "duplicateLowerLineAbsent": true,
+      "wholeMarketCountEqualsSingleLabel": true,
+      "loadedUniqueCards": 18,
+      "selectedFilters": [
+        "Убрать Audi",
+        "Убрать A4",
+        "Убрать Япония · Аукционы",
+        "Убрать Год от 2023"
+      ],
+      "sixMarketCountersNumericOnly": true,
+      "exactQueryKnownTotal": null,
+      "exactQueryCountState": "partial",
+      "countOnlyObservedHttpStatus": 503,
+      "ordinaryRetryCount": 1,
+      "manualMobileTested": false
+    }
   },
   "retainedProduction": {
     "releaseNumber": 77,
@@ -194,8 +260,11 @@
     "Strict functional/security/rollback gates and frozen speed baselines"
   ],
   "remainingSeparateLimitation": {
-    "report": "2026-11-30-release78-continuation-verification.json",
-    "description": "The exact Audi A4/Ussuriysk/engineTo1500/totalRub query still returned stale saved results to the ordinary verification browser. Its own LIST request received the supplier bot/ban refusal class (visitor_restricted), before and after publication. No scope-wide outage or VPN cause is established."
+    "report": "2026-11-30-release77-ordinary-browser.json",
+    "description": "The previously recorded Audi A4/Ussuriysk/engineTo1500/totalRub partial saved-result observation is not resolved by this presentation-only change.",
+    "newObservationReport": "2026-11-30-release78-ordinary-browser.json",
+    "additionalExactQuery": "Audi A4 / Новокузнецк / yearFrom=2023: 18 unique saved cards, countOnly HTTP503 and unknown total. One normal retry preserves the same IDs and warning. This UI task removes the duplicate row; it does not establish or repair the total/source failure.",
+    "nextTask": "Investigate the partial count/list response using current allowed reads and saved evidence; preserve loaded cards and explicit unknown state, and do not infer a total from 18 loaded cards."
   },
   "ciAttempts": [
     {

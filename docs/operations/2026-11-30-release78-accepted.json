@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "kind": "release78-independent-terminal-proof-v1",
+  "run": {
+    "id": 46440006349,
+    "number": 78,
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "headSha": "44988279159c0d4594abfb1a7db8ce407855f595",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46440006349",
+    "updatedAt": "2026-11-30T15:00:35Z"
+  },
+  "job": {
+    "id": 141922162900,
+    "status": "completed",
+    "conclusion": "success",
+    "publicationStep": {
+      "name": "Publish the code with existing China bytes and automatic rollback",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 25
+    },
+    "skippedSteps": [
+      {
+        "number": 24,
+        "name": "Restore the exact previously built combined image and repeat its isolated roundtrip"
+      },
+      {
+        "number": 26,
+        "name": "Preserve bounded saved Japan failure metadata after an unsuccessful publication"
+      }
+    ]
+  },
+  "accepted": true,
+  "completed": true,
+  "published": true,
+  "finishedAt": "2026-11-30T15:00:13.873Z",
+  "runtimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+  "runtimeTree": "547fc5391153013a69241664671c64a3f3f1d0f2",
+  "imageId": "sha256:abb4b54d222a6894f4644c0de09c683f39b7a6b032251111fa2156e6dcc4f3cb",
+  "retainedRuntime": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+  "retainedImageId": "sha256:fab9d166f88050113d33b6a52e617a75055eb9de41c2fea5cfb1117d83bb39bf",
+  "retainedImageEvidence": "previous accepted release77 receipt plus pinned numeric predecessor and release78 retentionPreserved",
+  "generation": "gen_china_46238032535_1",
+  "generationManifestSha256": "c531279bb1425dbaf0c60fa69ffc2275cc4009d663a6288a7ce418ca6f36fba8",
+  "sourceObservedAt": "2026-11-29T08:36:05.310Z",
+  "sourceCursor": 13419978,
+  "sourceAndGenerationUnchanged": true,
+  "zeroSourcePricingGenerationEncyclopediaOtherMarketWrites": true,
+  "leaseReleased": true,
+  "retentionPreserved": true,
+  "imageReceiptAndStorageProofMatched": true,
+  "exactNumericSourceProof": {
+    "version": 1,
+    "kind": "numeric-count-ui-source-v1",
+    "retainedRuntime": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+    "runtimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+    "runtimeTree": "547fc5391153013a69241664671c64a3f3f1d0f2",
+    "runtimeDiffSha256": "c933f95b15c5a98a6ca259ae953541a87b4cd85d5f22537f827c399794fd1f19",
+    "manifestSha256": "d70154a0fcdc6bbf65a6ef86fdaf84f57f23ef109a5df1300bc8e868abbb97eb",
+    "files": 16
+  },
+  "dailySelector": {
+    "function": "selectChinaDailyServingPlan",
+    "executedReadOnly": true,
+    "inputAcceptedRuntime": "eddcd5564093a8982bf07e935167db91a887d5d1",
+    "selectedRuntime": "eddcd5564093a8982bf07e935167db91a887d5d1",
+    "selectedRuntimeTree": "547fc5391153013a69241664671c64a3f3f1d0f2",
+    "selectedPricingRuntime": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "selectedPricingTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "availableServingRuntimes": [
+      "70369b89422f8c32cb0e1c46b74248610be1dec2",
+      "eddcd5564093a8982bf07e935167db91a887d5d1"
+    ],
+    "cycleOrCheckoutExecuted": false,
+    "hostWrites": false
+  },
+  "removedPriorTerminalImage": {
+    "runtimeSha": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "imageId": "sha256:dc3bbd030f879fa5c0f15aa4f6c825af309f3c60636d2cad4030ec52e4b2b3fd",
+    "imagesRemoved": 1
+  },
+  "artifactAndTerminalLogEquivalent": true,
+  "sourceBindings": {
+    "dailyModule": {
+      "sourceSha": "44988279159c0d4594abfb1a7db8ce407855f595",
+      "file": "scripts/catalog-next/daily-entry.mjs",
+      "localGitBlobSha": "094489ccae42f0db29a26cdce3bc3b0bae2478a9",
+      "exactRemoteFileBytesMatch": true
+    },
+    "plans": [
+      {
+        "path": ".github/operations/catalog-next/china-plan.json",
+        "exactRemoteFileBytesMatch": true,
+        "runtimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "runtimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3"
+      },
+      {
+        "path": ".github/operations/catalog-next/china-serving-plan.json",
+        "exactRemoteFileBytesMatch": true,
+        "runtimeSha": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+        "runtimeTree": "a4d2beabb2c6a547ad851de2130873103330b8df",
+        "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15"
+      },
+      {
+        "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+        "exactRemoteFileBytesMatch": true,
+        "runtimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+        "runtimeTree": "547fc5391153013a69241664671c64a3f3f1d0f2",
+        "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15"
+      }
+    ]
+  },
+  "browser": {
+    "version": 1,
+    "kind": "catalog-japan-browser-v1",
+    "codeScope": "catalog-japan-stability-v1",
+    "release": "eddcd5564093a8982bf07e935167db91a887d5d1",
+    "nonce": "f2d95d1d3724425da32d3142c5abadd1",
+    "checkedAt": "2026-11-30T14:59:23.433Z",
+    "passed": true,
+    "japanFreshnessPassed": true,
+    "japanPowerApiPassed": true,
+    "japanUiPassed": true,
+    "japanVisibilityPassed": true,
+    "readOnlyBrowserFence": true,
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "supplierImageRequests": 776,
+    "explicitJapanApiRequests": 19,
+    "japanPetrolPowerUiPassed": true,
+    "japanDetailPowerInputPassed": true,
+    "japanDeliveredCalculationPassed": true,
+    "japanPreviewCalculationRequests": 1,
+    "japanFullPagesPassed": true,
+    "japanPagination24Passed": true,
+    "japanCatalogWarningRemovedPassed": true,
+    "japanModelSelectionPassed": true,
+    "japanCombinedFiltersPassed": true,
+    "japanRelatedCardsPassed": true,
+    "japanVehiclePolicyPassed": true,
+    "japanPowerOrderPassed": true,
+    "japanBrandDirectoryPassed": true,
+    "japanBrandDirectoryUiRequests": 2,
+    "japanPriceSortRequired": true,
+    "japanPriceSortPassed": true,
+    "japanCountDisplayPassed": true,
+    "countAcceptance": "japan-source-count-v1",
+    "japanModelCoverageRequired": true,
+    "japanModelCoveragePassed": true,
+    "japanExactCountRequired": false,
+    "japanExactCountPassed": null,
+    "japanSourceCountRequired": true,
+    "japanSourceCountPassed": true,
+    "japanA4Power160ContinuationRequired": true,
+    "japanA4Power160ContinuationPassed": true,
+    "japanSourcePriceOrderRequired": true,
+    "japanSourcePriceOrderPassed": true,
+    "japanRubPriceDisplayRequired": true,
+    "japanRubPriceDisplayPassed": true,
+    "japanNumericCountRequired": true,
+    "japanCatalogUiRequired": true,
+    "japanCatalogUiPassed": true,
+    "japanCrossoverPower160Required": true,
+    "japanCrossoverPower160Passed": true,
+    "timingPolicy": "japan-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": true,
+    "generationManifestSha256": "c531279bb1425dbaf0c60fa69ffc2275cc4009d663a6288a7ce418ca6f36fba8",
+    "oracleSha256": "8453bf54953d6bf261220970f06e01e1fe9e089e4b5bb50a5d0bdc0a233e3fd0",
+    "nonceMatchedTerminalReceipt": true,
+    "generationMatchedTerminalReceipt": true,
+    "checkCount": 34,
+    "screenshotCount": 28,
+    "reportSha256": "b1725278fc5c1dec4ded4af60e135c899d1fc8b3c1cfb93922ed48157a35af96"
+  },
+  "artifacts": {
+    "allBoundToExactRunAndMarker": true,
+    "archiveVerification": {
+      "archiveBytes": 17241893,
+      "archiveSha256": "e1125cac8ee3541226a41de748674ac0b4b88182a563c2324cb6ae1ec5b4cf95",
+      "files": [
+        {
+          "artifactPath": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+          "bytes": 2961,
+          "sha256": "9db06dcba2306998ae6af80a92c6383bdb83a3ff3186c0b6226de332b3ab1b63"
+        },
+        {
+          "artifactPath": "_temp/china-release-build/image-receipt.json",
+          "bytes": 17839,
+          "sha256": "9fd782dfc89448dfd48283deaf69517570e5ca15210618b3d23c45801571441f"
+        },
+        {
+          "artifactPath": "_temp/china-release-build/image-storage-proof.json",
+          "bytes": 1064,
+          "sha256": "2e957be20c0ab4de2b14332090f5d6f7c0bab5b5c87c04d69a4500c4bfe53250"
+        },
+        {
+          "artifactPath": "AvtoCena/AvtoCena/catalog-next-japan-browser-report.json",
+          "bytes": 117817,
+          "sha256": "b1725278fc5c1dec4ded4af60e135c899d1fc8b3c1cfb93922ed48157a35af96"
+        }
+      ]
+    },
+    "metadata": [
+      {
+        "id": 15391527346,
+        "name": "china-photo-code-release-result",
+        "bytes": 17241893,
+        "sha256": "sha256:e1125cac8ee3541226a41de748674ac0b4b88182a563c2324cb6ae1ec5b4cf95",
+        "expired": false
+      },
+      {
+        "id": 15390952983,
+        "name": "functional-cookie-notice-fixture",
+        "bytes": 210811,
+        "sha256": "sha256:460571fab51a951b9f5f6bccaea912d8c8b803ed9a1515d95ea0ab80f47d1909",
+        "expired": false
+      },
+      {
+        "id": 15390748363,
+        "name": "privacy-counter-ui-fixtures",
+        "bytes": 38647618,
+        "sha256": "sha256:36462a249a31cee12c54eea02e28c4b9af272bd872ae6c35e723c108702c36fa",
+        "expired": false
+      },
+      {
+        "id": 15390708325,
+        "name": "numeric-only-counter-ui-fixtures",
+        "bytes": 3563668,
+        "sha256": "sha256:8d3537cb8b06c983239d2bfc9721a8a29a80476d69b0dfa60b813d9b5b348ad3",
+        "expired": false
+      }
+    ]
+  },
+  "observationScope": {
+    "productionStateWrites": false,
+    "cronRun": false,
+    "hostActions": false,
+    "providerQueries": false,
+    "notes": "Retained image ID is bound by previous accepted release77 receipt and pinned candidate predecessor; release78 terminal receipt confirms retentionPreserved. This check did not perform a fresh host image inventory."
+  },
+  "approvedControllerSha": "0f153d75393e7f995efaaf9715c035fa5fce7f3b",
+  "timezone": "Asia/Krasnoyarsk",
+  "acceptedAtLocal": "2026-11-30T22:00:13.873+07:00",
+  "postTerminalHealth": {
+    "observedAt": "2026-11-30T15:00:58.611Z",
+    "response": {
+      "ok": true,
+      "service": "avtocena-web",
+      "catalogProjectionParts": "scoped-v1",
+      "releaseSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    }
+  }
+}
