@@ -1,0 +1,49 @@
+name: Diagnose Japan sanctions pointer sequence
+on:
+  push:
+    branches: [diagnostics/japan-sanctions-pointer-20261201]
+permissions:
+  contents: read
+concurrency:
+  group: diagnose-japan-sanctions-pointer
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/diagnostics/japan-sanctions-pointer-20261201'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Install the exact runtime dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Prepare the existing Chromium fixture environment
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/sanctions-pointer-browser" --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome = fs.realpathSync(execFileSync('which', ['google-chrome'], {encoding: 'utf8'}).trim());
+          fs.appendFileSync(process.env.GITHUB_ENV,
+            'CHROME_BIN=' + chrome + '\nCHROMIUM_PATH=' + chrome
+            + '\nPLAYWRIGHT_MODULE=' + process.env.RUNNER_TEMP + '/sanctions-pointer-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Run the complete local fixture with pointer diagnostics
+        env:
+          LIVE_ORIGIN: ''
+        run: node tests/browser/japan-sanctions-guide-diagnostic.mjs
+      - name: Preserve pointer diagnostics and the actual fixture result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-sanctions-pointer-diagnostics
+          path: artifacts/japan-sanctions-guide/*
+          if-no-files-found: warn
+          retention-days: 7
