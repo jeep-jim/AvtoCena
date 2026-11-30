@@ -40,7 +40,13 @@ function prepareInput(c,input=fixture()){
   pages:[{page:1,received:input.modelRows.length,observedAt,modelsSha256:hash(JSON.stringify(input.modelRows)),queryHash:modelBinding.querySha256}]};
  return input;
 }
-const savedValue=items=>({schemaVersion:2,stale:false,page:1,pageSize:24,observedAt,received:items.length,rejected:0,sourceFields:['ID','PW','TIME','ENG_V'],items});
+const savedValue=(items,page=1)=>({schemaVersion:2,stale:false,page,pageSize:24,observedAt,received:items.length,rejected:0,sourceFields:['ID','PW','TIME','ENG_V'],items});
+function refillInput(c){
+ const input=prepareInput(c);
+ input.items=input.items.map((row,i)=>({...row,engineCc:0,trim:'SOURCE GRADE',sourcePower:i<16?'95':'200'}));
+ input.secondItems=input.items.map((row,i)=>({...row,id:'PRIVATE_PAGE2_'+i,sourcePower:'95'}));
+ return input;
+}
 function fixtureReader(c,input,changes={}){
  const profile={...PROFILE,indexDigest:input.index.digest,indexContentSha256:hash(JSON.stringify(input.index))};
  const binding={version:1,release:profile.bindingReleaseSha,digest:profile.indexDigest,key:'knowledge/encyclopedia/calculation-indexes/'+profile.indexDigest+'.json'};
@@ -50,16 +56,16 @@ function fixtureReader(c,input,changes={}){
   calls.push(role);if(Object.hasOwn(changes,role))return changes[role];if(objects[role])return objects[role];
   const b=bound.get(role);if(role==='makes')return envelope({hash:b.cacheSha256,value:input.makes});
   if(role==='models')return envelope(input.models);
-  return envelope({hash:b.cacheSha256,value:savedValue(input.items)});
+  return envelope({hash:b.cacheSha256,value:savedValue(role==='powerList2'?input.secondItems:input.items,role==='powerList2'?2:1)});
  };
  read.bind=(role,value)=>bound.set(role,checkedAudi69Binding(value,role));return {read,profile,calls};
 }
-test('fixed fac profile binds the existing readonly index bytes and only six capabilities',()=>{
+test('fixed fac profile binds the existing readonly index bytes and at most seven capabilities',()=>{
  assert.equal(PROFILE.runtimeSha,'fac85e9fd4ffc9b8cff7aa82484061596a8abb0a');
  assert.equal(PROFILE.runtimeTree,'64e8dc23ac6d41b0b2c57390fe19dd91c1bb1f31');
  assert.equal(PROFILE.indexContentSha256,'66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c');
  assert.equal(PROFILE.incidentAt,'2026-11-30T01:36:08.808Z');
- assert.deepEqual(OBJECTS.map(x=>x.role),['binding','index','editorial','makes','models','powerList']);assert.equal(LIMIT.objects,6);
+ assert.deepEqual(OBJECTS.map(x=>x.role),['binding','index','editorial','makes','models','powerList','powerList2']);assert.equal(LIMIT.objects,7);
 });
 test('actual compiler preserves fixed make query and derives Audi model/list slots without exposing source names',async t=>{
  const c=await compiler(t);if(!c)return;const input=prepareInput(c),r=c.compile(input);
@@ -108,12 +114,13 @@ test('real collector reads exactly six bound objects and reports a mechanism rep
  const c=await compiler(t);if(!c)return;const input=prepareInput(c),before=JSON.stringify(input),f=fixtureReader(c,input);
  const r=await collectAudi69Replay({readObject:f.read,compiler:c,now:()=>now,deadline:now+30000},f.profile);
  assert.equal(r.completed,true);assert.equal(r.status,'saved_mechanism_match');assert.equal(r.savedPage.status,'saved_mechanism_match');
- assert.equal(r.completionScope,'saved_current_power_page_mechanism_only');assert.equal(r.directoriesAfterIncident,false);
+ assert.equal(r.completionScope,'saved_current_two_K_source_pages_prefix_mechanism_only');assert.equal(r.directoriesAfterIncident,false);
  assert.equal(r.purpose,'saved_current_mechanism_replay');assert.equal(r.historicalInputSnapshotVerified,false);
  assert.equal(r.savedPage.observationBeforeIncident,true);assert.equal(r.savedPage.observationAfterIncident,false);
  assert.equal(r.facts.configuredIndexBindingVerified,true);assert.equal(r.facts.originalRequestInputsAttested,false);
  assert.equal(r.compiled.admissionReplay.stages.admitted.rows,24);assert.equal(JSON.stringify(input),before);safe(r);
- assert.deepEqual(f.calls,OBJECTS.map(x=>x.role));assert(Buffer.byteLength(JSON.stringify(r))<LIMIT.outputBytes);
+ assert.equal(r.compiled.refill.sourcePage2Required,false);assert.equal(r.compiled.refill.refillRowsBeforePublicProjection,24);
+ assert.deepEqual(f.calls,OBJECTS.slice(0,6).map(x=>x.role));assert(Buffer.byteLength(JSON.stringify(r))<LIMIT.outputBytes);
 });
 test('current and at most three previous entries require the complete cache hash, real observation and seven-day retention',async t=>{
  const c=await compiler(t);if(!c)return;const input=prepareInput(c),b=c.compile(input).bindings[2],v=savedValue(input.items);
@@ -150,7 +157,7 @@ test('post-incident directories and exact saved LIST replay at one captured curr
  assert.deepEqual(r.directorySnapshots.map(x=>[x.role,x.modifiedAfterIncident,x.observationAfterIncident,x.retainedAtRead]),
   [['makes',true,true,true],['models',true,true,true]]);
  assert.equal(r.directorySnapshots[1].pageObservationsAfterIncident,1);
- assert.equal(JSON.stringify(input),before);assert.deepEqual(f.calls,OBJECTS.map(x=>x.role));safe(r);
+ assert.equal(JSON.stringify(input),before);assert.deepEqual(f.calls,OBJECTS.slice(0,6).map(x=>x.role));safe(r);
  assert(Buffer.byteLength(JSON.stringify(r))<LIMIT.outputBytes);
 });
 test('current directory purpose still rejects future observations, expired directories and metadata newer than the captured clock',async t=>{
@@ -189,8 +196,77 @@ test('self digest plus exact index raw bytes are mandatory; snapshots written af
  const overlong=structuredClone(raw);overlong.editorial.value.revision='x'.repeat(129);
  assert.throws(()=>validateAudi69Facts(overlong,f.profile),{code:'editorial_invalid'});
 });
-test('transport allows only the fixed sequence and derived keys, GET, no redirects and no seventh request',async t=>{
- const c=await compiler(t);if(!c)return;const input=prepareInput(c),bindings=c.compile(input).bindings;
+test('conditional page2 replays its entire source batch and fills exactly eight remaining positions without a third GET',async t=>{
+ const c=await compiler(t);if(!c)return;const input=refillInput(c),before=JSON.stringify(input),f=fixtureReader(c,input);
+ const r=await collectAudi69Replay({readObject:f.read,compiler:c,now:()=>now,deadline:now+30000},f.profile);
+ assert.equal(r.completed,true);assert.equal(r.status,'saved_mechanism_match');assert.deepEqual(f.calls,OBJECTS.map(x=>x.role));
+ assert.equal(r.compiled.sourcePageReplays.length,2);assert.equal(r.compiled.sourcePageReplays[0].replay.stages.selectedKnown.rows,16);
+ assert.equal(r.compiled.sourcePageReplays[1].replay.stages.selectedKnown.rows,24);
+ assert.equal(r.compiled.refill.sourcePage2Required,true);assert.equal(r.compiled.refill.sourcePage2Replayed,true);
+ assert.equal(r.compiled.refill.refillRowsBeforePublicProjection,24);assert.equal(r.compiled.refill.page1RowsTaken,16);
+ assert.equal(r.compiled.refill.page2RowsTaken,8);assert.equal(r.compiled.refill.unusedPrefixRows,16);
+ assert.equal(r.compiled.refill.nextUnreplayedPosition,null);assert.equal(r.compiled.refill.guardsCheckedSeparatelyPerSourcePage,true);
+ assert.equal(r.compiled.refill.entireSelectedSourceBatchCheckedBeforeTake,true);assert.equal(r.compiled.refill.publicProjectionReplayed,false);
+ assert.equal(r.savedPages.length,2);assert.equal(r.savedPages[1].sourcePage,2);assert.equal(r.savedPages[1].sourcePhase,'k');
+ assert.notEqual(r.savedPages[0].querySha256,r.savedPages[1].querySha256);assert.notEqual(r.savedPages[0].cacheSha256,r.savedPages[1].cacheSha256);
+ assert.equal(JSON.stringify(input),before);safe(r);assert(Buffer.byteLength(JSON.stringify(r))<LIMIT.outputBytes);
+ const full={version:1,kind:'japan-audi69-saved-admission-v1',runtimeSha:PROFILE.runtimeSha,runtimeTree:PROFILE.runtimeTree,
+  failedRunId:PROFILE.failedRunId,incidentAt:PROFILE.incidentAt,sourceVerified:true,observedAt:new Date(now).toISOString(),
+  attribution:'saved_current_inputs_with_fixed_baseline_facts_not_incident_request_reconstruction',liveEpochMatched:null,
+  sourceScope:'saved_directories_and_Audi_K_source_page1_plus_page2_if_prefix_refill_needs_it_each_slot_max4_retained_under_7d',
+  objectGets:7,acceptedResponseBytes:LIMIT.indexBytes+LIMIT.editorialBytes+4*LIMIT.cacheBytes,decodedBytes:LIMIT.indexBytes,
+  objectEvidence:OBJECTS.map(x=>({role:x.role,contentSha256:'f'.repeat(64),lastModified:modifiedAt,receivedBytes:x.maxBytes,decodedBytes:x.maxBytes})),
+  supplierRequests:0,hostRequests:0,storageWrites:0,bucketListings:0,historyReads:0,...r};
+ const bytes=Buffer.byteLength(JSON.stringify(full)+'\n');assert(bytes<=LIMIT.outputBytes);
+ assert.equal(boundAudi69Report(full),full);safe(full);t.diagnostic('bounded two-page report bytes '+bytes);
+});
+test('cross-page duplicate power stays separate from the actual per-source-page ID guards',async t=>{
+ const c=await compiler(t);if(!c)return;const input=refillInput(c);
+ input.secondItems[0].id=input.items[0].id;input.secondItems[0].sourcePower='110';
+ const f=fixtureReader(c,input),r=await collectAudi69Replay({readObject:f.read,compiler:c,now:()=>now,deadline:now+30000},f.profile);
+ assert.equal(r.compiled.refill.prefixGuardPassed,true);assert.equal(r.compiled.refill.crossPageDuplicateGroups,1);
+ assert.equal(r.compiled.refill.crossPageHeterogeneousPowerGroups,1);assert.equal(r.compiled.refill.duplicateIdsInRefill,1);
+ for(const page of r.compiled.sourcePageReplays){assert.equal(page.replay.prefixGuardSimulation.powerMismatchRows,0);assert.equal(page.replay.duplicateSummary.groups,0);}
+ assert.equal(r.compiled.refill.deduplicationApplied,false);assert.equal(f.calls.length,7);safe(r);
+});
+test('a repeat-annual mismatch beyond the eight taken positions still blocks the second source batch',async t=>{
+ const c=await compiler(t);if(!c)return;const input=refillInput(c),last=input.secondItems[23];
+ Object.assign(last,{engineCc:999,trim:'25 TFSI',sourceDrive:'AWD',sourcePower:'150'});
+ const id='ajes-stats-'+last.id;
+ input.editorial.entries[id]={id,market:'japan',sourceId:'ajes_japan_feed',sourceOfferId:last.id,status:'visible',title:'',photos:null,specifications:{drive:'fwd'}};
+ const f=fixtureReader(c,input),r=await collectAudi69Replay({readObject:f.read,compiler:c,now:()=>now,deadline:now+30000},f.profile);
+ assert.equal(r.completed,true);assert.equal(r.compiled.sourcePageReplays[1].replay.transitions.repeatAnnual.changed,1);
+ assert.equal(r.compiled.sourcePageReplays[1].replay.prefixGuardSimulation.powerMismatchRows,1);
+ assert.equal(r.compiled.refill.prefixGuardPassed,false);assert.equal(r.compiled.refill.refillRowsBeforePublicProjection,null);
+ assert.equal(r.compiled.refill.status,'source_batch_guard_or_stage_failed');assert.equal(f.calls.length,7);safe(r);
+});
+test('missing, wrong-hash and wrong-page second slots stop at seven GET with no alternate slot or third page',async t=>{
+ const c=await compiler(t);if(!c)return;
+ for(const mode of ['missing','wrong_hash','wrong_page']){
+  const input=refillInput(c),binding=c.compile({...input,observedAt}).bindings[3];
+  const change=mode==='missing'?null:envelope({hash:mode==='wrong_hash'?'0'.repeat(64):binding.cacheSha256,
+   value:savedValue(input.secondItems,mode==='wrong_page'?3:2)});
+  const f=fixtureReader(c,input,{powerList2:change}),r=await collectAudi69Replay({readObject:f.read,compiler:c,now:()=>now,deadline:now+30000},f.profile);
+  assert.equal(r.completed,false);assert.equal(r.status,'saved_power_page2_unavailable');assert.equal(f.calls.length,7);
+  assert.equal(r.compiled.sourcePageReplays.length,1);assert.equal(r.historicalInputSnapshotVerified,false);safe(r);
+ }
+});
+test('short first pages and first-page guard failures cannot authorize a second GET; insufficient page2 cannot authorize a third',async t=>{
+ const c=await compiler(t);if(!c)return;
+ const short=refillInput(c);short.items=short.items.slice(0,8);
+ const firstFailure=refillInput(c);firstFailure.items[1].id=firstFailure.items[0].id;firstFailure.items[1].sourcePower='110';
+ for(const input of [short,firstFailure]){
+  const f=fixtureReader(c,input),r=await collectAudi69Replay({readObject:f.read,compiler:c,now:()=>now,deadline:now+30000},f.profile);
+  assert.equal(r.completed,true);assert.equal(r.compiled.refill.sourcePage2Required,false);assert.equal(f.calls.length,6);safe(r);
+ }
+ const input=refillInput(c);input.secondItems=input.secondItems.map((row,i)=>({...row,sourcePower:i<2?'95':'200'}));
+ const f=fixtureReader(c,input),r=await collectAudi69Replay({readObject:f.read,compiler:c,now:()=>now,deadline:now+30000},f.profile);
+ assert.equal(r.completed,true);assert.equal(r.compiled.refill.refillRowsBeforePublicProjection,18);
+ assert.equal(r.compiled.refill.status,'bounded_prefix_page_incomplete');assert.equal(r.compiled.refill.nextUnreplayedPosition.sourcePage,3);
+ assert.equal(r.compiled.refill.nextUnreplayedPosition.sourcePhase,'k');assert.equal(f.calls.length,7);safe(r);
+});
+test('transport allows only the fixed sequence and derived keys, GET, no redirects and no eighth request',async t=>{
+ const c=await compiler(t);if(!c)return;const input=refillInput(c),bindings=c.compile({...input,observedAt}).bindings;
  const calls=[],counters={objectGets:0,acceptedResponseBytes:0,decodedBytes:0};
  const read=createAudi69Reader({environment:env,now:()=>now,deadline:now+30000,counters,fetcher:async(url,init)=>{
   calls.push({url,init});return new Response('{}',{headers:{'last-modified':new Date(modifiedAt).toUTCString(),'content-length':'2'}});
@@ -198,9 +274,9 @@ test('transport allows only the fixed sequence and derived keys, GET, no redirec
  await assert.rejects(read('powerList'),{code:'object_limit'});assert.equal(calls.length,0);
  for(const role of ['binding','index','editorial'])await read(role);
  for(const b of bindings){read.bind(b.role,b);await read(b.role);}
- await assert.rejects(read('powerList'),{code:'object_limit'});assert.equal(calls.length,6);assert.equal(counters.objectGets,6);
+ await assert.rejects(read('powerList2'),{code:'object_limit'});assert.equal(calls.length,7);assert.equal(counters.objectGets,7);
  for(const {url,init}of calls){assert.equal(url.origin,'https://s3.regru.cloud');assert.equal(url.search,'');assert.equal(init.method,'GET');assert.equal(init.redirect,'error');assert.equal(init.headers['accept-encoding'],'identity');}
- assert.equal(counters.objectEvidence.length,6);assert(counters.objectEvidence.every(x=>x.contentSha256===hash('{}')));
+ assert.equal(counters.objectEvidence.length,7);assert(counters.objectEvidence.every(x=>x.contentSha256===hash('{}')));
  for(const b of bindings){assert.throws(()=>checkedAudi69Binding({...b,key:b.key+'/../other'},b.role),{code:'query_binding_mismatch'});assert.throws(()=>checkedAudi69Binding({...b,slot:b.slot+1},b.role),{code:'query_binding_mismatch'});}
 });
 test('transport bounds missing metadata, wrong status, oversized declared body and a stalled body',async()=>{

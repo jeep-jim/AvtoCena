@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "catalog-ui-correction",
   "status": "release69_rolled_back_audi_admission_mismatch_under_investigation",
-  "checkedAt": "2026-11-30T09:05:57+07:00",
+  "checkedAt": "2026-11-30T09:25:33+07:00",
   "source": {
     "retainedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
     "runtimeSha": "fac85e9fd4ffc9b8cff7aa82484061596a8abb0a",
@@ -205,7 +205,7 @@
     "storageRetryAdded": false,
     "timeoutsChanged": false,
     "automaticReleaseRetryLoop": false,
-    "next": "Use current retained directories and a single matching saved first K page for a clearly labeled mechanism reproduction. Keep historical request attribution false and retain real observation times; then make and verify the minimal runtime correction."
+    "next": "Replay the exact compiler-bound second saved K source page and its complete selected batch. Preserve per-source-page guards, observation times and the false historical-attribution flags; do not assert a first-page root cause from synthetic fixtures."
   },
   "followupControllerCi": {
     "runId": "46332997630",
@@ -408,5 +408,166 @@
     "sourceListRead": false,
     "mechanismReplayed": false,
     "originalRequestInputsAttested": false
+  },
+  "savedCurrentMechanismDiagnostic": {
+    "runId": "46339799081",
+    "controllerSha": "20fcdf44217704047f81ae63c53a6e863f2e47e2",
+    "markerSha": "d35582d57f7ab7f1f65bda4a00339ceb669e89c2",
+    "conclusion": "success",
+    "status": "saved_mechanism_match",
+    "completed": true,
+    "capturedAt": "2026-11-30T02:16:46.417Z",
+    "artifactId": "15342030687",
+    "artifactBytes": 3252,
+    "artifactSha256": "06edd8187016b261bb052677cf3cb901a6c4f0648651a4f05753394ddbc6e36f",
+    "reportBytes": 11430,
+    "reportSha256": "5966d102e97ba11eec0119737f1dc0aa3ee3002fb95d8c8f09bea0d32a9790b4",
+    "sourceVerified": true,
+    "objectGets": 6,
+    "supplierRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0,
+    "originalRequestInputsAttested": false,
+    "historicalInputSnapshotVerified": false,
+    "indexContentSha256": "66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c",
+    "sourcePage": {
+      "number": 1,
+      "phase": "k",
+      "received": 24,
+      "rejected": 0,
+      "uniqueIds": 24,
+      "querySha256": "238fe2e864934bdfb7ffc5b50416e369b58ff2a1e79eb00c19e6d02819903cd9",
+      "fullQueryHashMatched": true,
+      "observedAt": "2026-11-30T01:36:07.971Z",
+      "positionInSavedEnvelope": 3,
+      "freshAtIncident": true,
+      "freshAtRead": false,
+      "retainedAtRead": true
+    },
+    "prefixStages": {
+      "admitted": {
+        "rows": 24,
+        "uniqueIds": 24,
+        "powerKinds": {
+          "local": 0,
+          "supplier": 19,
+          "unknown": 5,
+          "other": 0
+        }
+      },
+      "firstSafe": {
+        "rows": 24,
+        "uniqueIds": 24,
+        "powerKinds": {
+          "local": 0,
+          "supplier": 19,
+          "unknown": 5,
+          "other": 0
+        }
+      },
+      "selectedKnown": {
+        "rows": 16,
+        "uniqueIds": 16,
+        "powerKinds": {
+          "local": 0,
+          "supplier": 16,
+          "unknown": 0,
+          "other": 0
+        }
+      },
+      "pricingEligible": {
+        "rows": 14,
+        "uniqueIds": 14,
+        "powerKinds": {
+          "local": 0,
+          "supplier": 14,
+          "unknown": 0,
+          "other": 0
+        }
+      },
+      "repeatEditorial": {
+        "rows": 14,
+        "uniqueIds": 14,
+        "powerKinds": {
+          "local": 0,
+          "supplier": 14,
+          "unknown": 0,
+          "other": 0
+        }
+      },
+      "repeatAnnual": {
+        "rows": 14,
+        "uniqueIds": 14,
+        "powerKinds": {
+          "local": 0,
+          "supplier": 14,
+          "unknown": 0,
+          "other": 0
+        }
+      },
+      "innerSafe": {
+        "rows": 14,
+        "uniqueIds": 14,
+        "powerKinds": {
+          "local": 0,
+          "supplier": 14,
+          "unknown": 0,
+          "other": 0
+        }
+      },
+      "idMergedPrefix": {
+        "rows": 16,
+        "uniqueIds": 16,
+        "powerKinds": {
+          "local": 0,
+          "supplier": 16,
+          "unknown": 0,
+          "other": 0
+        }
+      },
+      "safetyReentryPrefix": {
+        "rows": 16,
+        "uniqueIds": 16,
+        "powerKinds": {
+          "local": 0,
+          "supplier": 16,
+          "unknown": 0,
+          "other": 0
+        }
+      }
+    },
+    "prefixTransitionsChanged": {
+      "initialSafety": 0,
+      "repeatEditorial": 0,
+      "repeatAnnual": 0,
+      "innerSafety": 0,
+      "idMergePrefix": 0,
+      "safetyReentryPrefix": 0
+    },
+    "duplicateSummary": {
+      "groups": 0,
+      "rows": 0,
+      "extraRows": 0,
+      "heterogeneousPowerGroups": 0,
+      "heterogeneousMembershipGroups": 0,
+      "baselineGuardMismatchRows": 0
+    },
+    "prefixGuardSimulation": {
+      "powerMismatchRows": 0,
+      "membershipMismatchRows": 0
+    },
+    "actualIncidentMismatchReproduced": false,
+    "displayIdentityReplayed": false,
+    "previewAttachersReplayed": false,
+    "publicPageRefillStillRequired": true,
+    "reason": "Only 16 known-power rows survive the first source batch; the public 24-row page needs a later source batch. The source-page guards run before refill."
+  },
+  "savedReplayControllerCi": {
+    "runId": "46339694178",
+    "reviewedSourceSha": "20fcdf44217704047f81ae63c53a6e863f2e47e2",
+    "status": "completed",
+    "conclusion": "success",
+    "updatedAt": "2026-11-30T02:22:30Z",
+    "detailedCountsReextracted": false
   }
 }

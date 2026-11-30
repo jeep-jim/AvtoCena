@@ -21,7 +21,7 @@ export const PROFILE=Object.freeze({
  makeQuerySha256:'de490d380455625c0a655a554432724ca1c968236b73b938f96372266caae271',
  makeCacheSha256:'24d314a1297d2b4868f9fb3769112b883ac4f55f79392afa5cf9c58f623547f3'
 });
-export const LIMIT=Object.freeze({objects:6,totalMs:180000,requestMs:30000,
+export const LIMIT=Object.freeze({objects:7,totalMs:180000,requestMs:30000,
  bindingBytes:256*1024,indexBytes:256*1024*1024,editorialBytes:8*1024*1024,cacheBytes:256*1024,
  modules:192,moduleBytes:2*1024*1024,sourceBytes:8*1024*1024,bundleBytes:2*1024*1024,
  compileMs:5000,outputBytes:32*1024,bodyReads:65536});
@@ -29,7 +29,8 @@ export const OBJECTS=Object.freeze([
  {role:'binding',key:`knowledge/encyclopedia/calculation-releases/${PROFILE.bindingReleaseSha}.json`,maxBytes:LIMIT.bindingBytes},
  {role:'index',key:`knowledge/encyclopedia/calculation-indexes/${PROFILE.indexDigest}.json`,maxBytes:LIMIT.indexBytes},
  {role:'editorial',key:'catalog-editorial/current.json',maxBytes:LIMIT.editorialBytes},
- {role:'makes',maxBytes:LIMIT.cacheBytes},{role:'models',maxBytes:LIMIT.cacheBytes},{role:'powerList',maxBytes:LIMIT.cacheBytes}
+ {role:'makes',maxBytes:LIMIT.cacheBytes},{role:'models',maxBytes:LIMIT.cacheBytes},
+ {role:'powerList',maxBytes:LIMIT.cacheBytes},{role:'powerList2',maxBytes:LIMIT.cacheBytes}
 ].map(Object.freeze));
 export const QUARANTINE='data/catalog/research/public-quote-quarantine-20260916.json';
 export const EXTRA_SOURCE_PATHS=Object.freeze([QUARANTINE,
@@ -126,8 +127,17 @@ export function reconstruct(input){
  const final={...next,status:'compiled',bindings:[makesBinding,modelsBinding,binding],modelDirectoryRows:input.models.models.length,
   modelDirectoryPages:input.models.pages.length,modelDirectoryObservedAt:input.models.observedAt,
   sqlBytes:Buffer.byteLength(compiled.sql),encodedBytes:new URLSearchParams({sql:compiled.sql}).toString().length};
- if(input.items){try{final.admissionReplay=replayAudiPowerStages({items:input.items,index:input.index,editorial:input.editorial,
-  observedAt:input.observedAt,replayAt:new Date().toISOString()});}catch(error){
+ if(input.items||input.sourcePages){try{
+  const pages=input.sourcePages??[{sourcePage:1,items:input.items,observedAt:input.observedAt,received:input.items.length}];
+  const replay=replayAudiSourcePages(pages,input.index,input.editorial,new Date().toISOString());
+  final.admissionReplay=replay.sourcePageReplays[0].replay;final.sourcePageReplays=replay.sourcePageReplays;final.refill=replay.refill;
+  if(replay.refill.sourcePage2Required){
+   const second=ajesQuery({...resolved,sourceSelection:selected.selection,sourceSelectionMode:'literal',sourcePhase:'k',page:2},input.index);
+   if(second.kind!=='list'||second.page!==2||second.pageSize!==24
+    ||second.sql!==compiled.sql.replace(/ limit 0,24$/,' limit 24,24'))throw Error('admission_pipeline_mismatch');
+   final.bindings.push(safeBinding('powerList2',second.sql));
+  }
+ }catch(error){
   const failure=error?.replayFailure??{stage:'aggregate',errorClass:['Error','TypeError','RangeError'].includes(error?.name)?error.name:'other',rowsProcessed:null,failedRows:null};
   final.admissionReplay={kind:'audi-power-admission-prefix-replay-v1',completed:false,status:'stage_failed',failure,
    pricingPerformed:false,actualCurrencyRateReplayed:false,displayIdentityReplayed:false,finalPostPricingGuardReplayed:false};
@@ -207,6 +217,7 @@ export function replayAudiPowerStages({items,index,editorial,observedAt,replayAt
   heterogeneousPowerGroups:duplicateGroups.filter(g=>new Set(g.map(encoded)).size>1).length,
   heterogeneousMembershipGroups:duplicateGroups.filter(g=>new Set(g.map(filter.matches)).size>1).length,
   baselineGuardMismatchRows:selected.filter((row:any)=>powerBefore.get(row.id)!==encoded(row)).length};
+ const filtered=run('localFilterPrefix',safeReentry,(row:any)=>row&&filter.matches(row)?row:null).filter(Boolean);
  const report={version:1,kind:'audi-power-admission-prefix-replay-v1',completed:true,sourcePhase:'k',replayAt,sourceObservedAt:observedAt,
   currencyMode:'synthetic_unit_rate_for_classification_only',actualCurrencyRateReplayed:false,
   actualAdmissionReplayed:true,actualSpecificationChangingPricingPrefixReplayed:true,
@@ -215,14 +226,65 @@ export function replayAudiPowerStages({items,index,editorial,observedAt,replayAt
   boundary:'after_repeated_annual_and_safety_before_display_previews_and_final_public_projection',
   stages:{admitted:summarize(admitted),firstSafe:summarize(firstSafe),selectedKnown:summarize(selected),
    pricingEligible:summarize(eligible),repeatEditorial:summarize(repeatEditorial),repeatAnnual:summarize(repeatAnnual),innerSafe:summarize(innerSafe),
-   idMergedPrefix:summarize(merged),safetyReentryPrefix:summarize(safeReentry)},
+   idMergedPrefix:summarize(merged),safetyReentryPrefix:summarize(safeReentry),localFilterPrefix:summarize(filtered)},
   transitions:{initialSafety:compare(admitted,firstSafe),repeatEditorial:compare(eligible,repeatEditorial),repeatAnnual:compare(repeatEditorial,repeatAnnual),
    innerSafety:compare(repeatAnnual,innerSafe),idMergePrefix:compare(selected,merged),safetyReentryPrefix:compare(merged,safeReentry)},
   duplicateSummary,prefixGuardSimulation:{powerMismatchRows:safeReentry.filter((row:any)=>powerBefore.get(row.id)!==encoded(row)).length,
    membershipMismatchRows:safeReentry.filter((row:any)=>membershipBefore.get(row.id)!==filter.matches(row)).length},
   sourceInputsUnchanged:beforeInput===JSON.stringify({items,index,editorial})};
  if(!report.sourceInputsUnchanged)throw Error('admission_pipeline_mismatch');
- return report;
+ // These items stay inside this VM call. reconstruct emits only report/counts.
+ return {report,items:filtered};
+}
+
+function replayAudiSourcePages(pages:any[],index:any,editorial:any,replayAt:string){
+ if(!Array.isArray(pages)||pages.length<1||pages.length>2)throw Error('admission_pipeline_mismatch');
+ const sourcePageReplays:any[]=[],batches:any[]=[];
+ const guardPassed=(report:any)=>report.completed===true&&report.prefixGuardSimulation.powerMismatchRows===0
+  &&report.prefixGuardSimulation.membershipMismatchRows===0;
+ let sourcePage2Required=false;
+ for(let i=0;i<pages.length;i++){
+  const page=pages[i];
+  if(!record(page)||page.sourcePage!==i+1||!Array.isArray(page.items)||page.items.length>24
+   ||!Number.isSafeInteger(page.received)||page.received<page.items.length||page.received>24
+   ||i===1&&!sourcePage2Required)throw Error('admission_pipeline_mismatch');
+  try{
+   const batch=replayAudiPowerStages({items:page.items,index,editorial,observedAt:page.observedAt,replayAt});
+   sourcePageReplays.push({sourcePage:i+1,sourcePhase:'k',received:page.received,observedAt:page.observedAt,replay:batch.report});
+   batches.push(batch);
+   if(i===0)sourcePage2Required=guardPassed(batch.report)&&page.received===24&&batch.items.length<24;
+  }catch(error){
+   const failure=error?.replayFailure??{stage:'aggregate',errorClass:['Error','TypeError','RangeError'].includes(error?.name)?error.name:'other',rowsProcessed:null,failedRows:null};
+   sourcePageReplays.push({sourcePage:i+1,sourcePhase:'k',received:page.received,observedAt:page.observedAt,
+    replay:{kind:'audi-power-admission-prefix-replay-v1',completed:false,status:'stage_failed',failure,
+     pricingPerformed:false,actualCurrencyRateReplayed:false,displayIdentityReplayed:false,finalPostPricingGuardReplayed:false}});
+   break;
+  }
+ }
+ const allPassed=sourcePageReplays.every(page=>guardPassed(page.replay));
+ const allItems=batches.flatMap(batch=>batch.items),filled=allPassed?allItems.slice(0,24):[];
+ const groups=new Map<string,{pages:Set<number>,values:string[]}>();
+ for(let i=0;i<batches.length;i++)for(const row of batches[i].items){
+  const group=groups.get(row.id)??{pages:new Set<number>(),values:[]};group.pages.add(i+1);
+  group.values.push(JSON.stringify([audiLocal(row)??null,audiSupplier(row)?.hp??null,audiUnknown(row)]));groups.set(row.id,group);
+ }
+ const cross=[...groups.values()].filter(group=>group.pages.size>1);
+ const duplicateIds=filled.length-new Set(filled.map(row=>row.id)).size;
+ const last=sourcePageReplays.at(-1),needsSecond=sourcePage2Required&&sourcePageReplays.length===1&&allPassed;
+ const nextUnreplayedPosition=!allPassed||filled.length===24?null:needsSecond?{sourcePhase:'k',sourcePage:2}
+  :last.received<24?{sourcePhase:'u',sourcePage:1}:{sourcePhase:'k',sourcePage:last.sourcePage+1};
+ const refill={kind:'audi-page1-prefix-refill-simulation-v1',sourcePage2Required,sourcePage2Replayed:sourcePageReplays.length===2,
+  sourcePagesReplayed:sourcePageReplays.length,requestedPage:1,requestedPageSize:24,sourcePhase:'k',
+  sourceOrderPreserved:true,deduplicationApplied:false,guardsCheckedSeparatelyPerSourcePage:true,
+  entireSelectedSourceBatchCheckedBeforeTake:true,publicProjectionReplayed:false,fullPricingReplayed:false,
+  prefixGuardPassed:allPassed,refillRowsBeforePublicProjection:allPassed?filled.length:null,
+  page1RowsTaken:allPassed?Math.min(24,batches[0]?.items.length??0):null,
+  page2RowsTaken:allPassed?Math.max(0,filled.length-Math.min(24,batches[0]?.items.length??0)):null,
+  unusedPrefixRows:allPassed?allItems.length-filled.length:null,duplicateIdsInRefill:allPassed?duplicateIds:null,
+  crossPageDuplicateGroups:cross.length,crossPageHeterogeneousPowerGroups:cross.filter(group=>new Set(group.values).size>1).length,
+  nextUnreplayedPosition,status:!allPassed?'source_batch_guard_or_stage_failed':filled.length===24?'prefix_page_filled'
+   :needsSecond?'needs_source_page2':'bounded_prefix_page_incomplete'};
+ return {sourcePageReplays,refill};
 }
 
 `;
@@ -304,11 +366,11 @@ const cancel=body=>{try{void body?.cancel().catch(()=>{});}catch{}};
 const parse=bytes=>{try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw new ReplayError('body_invalid');}};
 export function checkedAudi69Binding(value,role){
  need(record(value)&&Object.keys(value).sort().join(',')==='cacheSha256,key,querySha256,role,slot'
-  &&value.role===role&&['makes','models','powerList'].includes(role)
+  &&value.role===role&&['makes','models','powerList','powerList2'].includes(role)
   &&/^[a-f0-9]{64}$/.test(value.querySha256??'')&&/^[a-f0-9]{64}$/.test(value.cacheSha256??''),'query_binding_mismatch');
  const slots=role==='models'?16:128,slot=parseInt(value.cacheSha256.slice(0,8),16)%slots;
  const expected=role==='models'?`catalog/partner-cache/ajes/queries/directories/completed-models-${slot}.json`
-  :role==='powerList'?`catalog/partner-cache/ajes/queries/${slot}.json`
+  :role.startsWith('powerList')?`catalog/partner-cache/ajes/queries/${slot}.json`
   :'catalog/partner-cache/ajes/queries/directories/makes-overall.json';
  need(value.slot===slot&&value.key===expected&&(role!=='makes'||value.querySha256===PROFILE.makeQuerySha256&&value.cacheSha256===PROFILE.makeCacheSha256),'query_binding_mismatch');
  return Object.freeze({...value});
@@ -319,9 +381,9 @@ export function takeAudi69Credentials(environment){
  delete process.env.REGCLOUD_S3_ACCESS_KEY_ID;delete process.env.REGCLOUD_S3_SECRET_ACCESS_KEY;
  return captured;
 }
-/** Six GET-only capabilities, in order. The compiler derives three exact
- * saved keys from the fixed public query; callers cannot supply an object URL.
- * Previous LIST entries are contained in the one slot, never extra requests. */
+/** At most seven GET-only capabilities, in order. The compiler derives exact
+ * saved keys; the second K slot is allowed only for an unfilled first page.
+ * Previous LIST entries stay inside each slot, never extra requests. */
 export function createAudi69Reader({environment,fetcher=globalThis.fetch,now=Date.now,deadline,counters}){
  const access=environment?.REGCLOUD_S3_ACCESS_KEY_ID,secret=environment?.REGCLOUD_S3_SECRET_ACCESS_KEY;
  need(typeof access==='string'&&/^[A-Za-z0-9_-]{8,128}$/.test(access)
@@ -412,6 +474,7 @@ export function validateAudi69Facts(inputs,profile=PROFILE){
 }
 export function inspectAudi69SavedPage(envelope,binding,{now=Date.now(),profile=PROFILE}={}){
  const report={role:binding.role,querySha256:binding.querySha256,cacheSha256:binding.cacheSha256,slot:binding.slot,
+  sourcePage:binding.role==='powerList2'?2:1,sourcePhase:'k',
   fullQueryHashMatched:false,found:false,status:'missing',originalRequestInputsAttested:false,historicalInputSnapshotVerified:false};
  if(!envelope)return {report};
  const saved=atDiagnostic(envelope,now);need(record(saved),'saved_page_invalid');
@@ -423,7 +486,7 @@ export function inspectAudi69SavedPage(envelope,binding,{now=Date.now(),profile=
  Object.assign(report,{found:true,position,fullQueryHashMatched:true,
   cacheEnvelopeLastModified:envelope.metadata.lastModified,
   cacheEnvelopeModifiedAfterIncident:Date.parse(envelope.metadata.lastModified)>Date.parse(profile.incidentAt)});
- if(!record(v)||v.schemaVersion!==2||v.page!==1||v.pageSize!==24||v.stale!==false||v.partial===true
+ if(!record(v)||v.schemaVersion!==2||v.page!==report.sourcePage||v.pageSize!==24||v.stale!==false||v.partial===true
   ||!Number.isFinite(timestamp(v.observedAt))
   ||!Array.isArray(v.items)||v.items.length>24||!v.items.every(record)
   ||![v.received,v.rejected].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=24)||v.items.length+v.rejected!==v.received
@@ -469,11 +532,23 @@ export async function collectAudi69Replay({readObject,compiler,deadline,now=Date
  const binding=checkedAudi69Binding(compiled.bindings[2],'powerList');readObject.bind('powerList',binding);
  const saved=inspectAudi69SavedPage(await readObject('powerList'),binding,{now:diagnosticNow,profile});
  if(!saved.items)return {...context(),completed:false,status:'saved_power_page_unavailable',facts,compiled:publicCompiled(compiled),savedPage:saved.report};
- const replay=compiler.compile({...at(),items:saved.items,observedAt:saved.observedAt});
- need(replay?.status==='compiled'&&JSON.stringify(replay.bindings)===JSON.stringify(compiled.bindings)
+ const sourcePages=[{sourcePage:1,items:saved.items,observedAt:saved.observedAt,received:saved.report.received}],savedPages=[saved.report];
+ let replay=compiler.compile({...at(),sourcePages});
+ need(replay?.status==='compiled'&&JSON.stringify(replay.bindings.slice(0,3))===JSON.stringify(compiled.bindings)
   &&record(replay.admissionReplay),'compile_unavailable');
- return {...context(),completed:replay.admissionReplay.completed===true,status:replay.admissionReplay.completed===true?'saved_mechanism_match':'admission_stage_failed',completionScope:'saved_current_power_page_mechanism_only',facts,
-  compiled:publicCompiled(replay),savedPage:saved.report,sourceAudit:compiler.sourceAudit};
+ if(replay.refill?.status==='needs_source_page2'){
+  need(replay.refill.sourcePage2Required===true&&replay.refill.sourcePage2Replayed===false&&replay.bindings.length===4,'compile_unavailable');
+  const secondBinding=checkedAudi69Binding(replay.bindings[3],'powerList2');readObject.bind('powerList2',secondBinding);
+  const second=inspectAudi69SavedPage(await readObject('powerList2'),secondBinding,{now:diagnosticNow,profile});savedPages.push(second.report);
+  if(!second.items)return {...context(),completed:false,status:'saved_power_page2_unavailable',facts,compiled:publicCompiled(replay),savedPage:saved.report,savedPages};
+  sourcePages.push({sourcePage:2,items:second.items,observedAt:second.observedAt,received:second.report.received});
+  const next=compiler.compile({...at(),sourcePages});
+  need(next?.status==='compiled'&&JSON.stringify(next.bindings)===JSON.stringify(replay.bindings)
+   &&Array.isArray(next.sourcePageReplays)&&next.sourcePageReplays.length===2,'compile_unavailable');replay=next;
+ }
+ const completed=replay.admissionReplay.completed===true&&replay.sourcePageReplays?.every(page=>page.replay.completed===true);
+ return {...context(),completed,status:completed?'saved_mechanism_match':'admission_stage_failed',completionScope:'saved_current_two_K_source_pages_prefix_mechanism_only',facts,
+  compiled:publicCompiled(replay),savedPage:saved.report,savedPages,sourceAudit:compiler.sourceAudit};
 }
 export function boundAudi69Report(report){
  if(Buffer.byteLength(JSON.stringify(report)+'\n')<=LIMIT.outputBytes)return report;
@@ -489,7 +564,7 @@ export async function replayJapanAudi69(runtimeRoot,{environment=process.env,fet
   observedAt:capturedAt,capturedAt,replayClock:capturedAt,purpose:'saved_current_mechanism_replay',
   attribution:'saved_current_inputs_with_fixed_baseline_facts_not_incident_request_reconstruction',
   originalRequestInputsAttested:false,historicalInputSnapshotVerified:false,liveEpochMatched:null,
-  sourceScope:'saved_directories_and_one_compiler_bound_Audi_page1_K_slot_current_and_existing_previous_max4_retained_under_7d',
+  sourceScope:'saved_directories_and_Audi_K_source_page1_plus_page2_if_prefix_refill_needs_it_each_slot_max4_retained_under_7d',
   objectGets:0,acceptedResponseBytes:0,decodedBytes:0,objectEvidence:[],supplierRequests:0,hostRequests:0,
   storageWrites:0,bucketListings:0,historyReads:0};
  const deadline=now()+LIMIT.totalMs;

@@ -40,7 +40,7 @@ jobs:
           node --check scripts/catalog-next/replay-japan-audi69-admission.mjs
           node --check scripts/catalog-next/replay-japan-audi69-admission-entry.mjs
           node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-replay-japan-audi69-admission.test.mjs tests/readonly-marker-invocation.test.mjs
-      - name: Replay fixed facts, Audi directories and one saved K LIST slot
+      - name: Replay fixed facts and at most two compiler-bound saved Audi K slots
         env:
           REGCLOUD_S3_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           REGCLOUD_S3_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
