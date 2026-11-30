@@ -214,11 +214,13 @@ jobs:
           set -euo pipefail
           NUMERIC_UI_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
           cd "$RUNNER_TEMP/china-serving-runtime-$NUMERIC_UI_SHA"
-          node tests/browser/catalog-load-more.mjs
-          node tests/browser/catalog-navigation-recovery.mjs
-          node tests/browser/home-count.mjs
-          node tests/browser/mobile-filter-overlays.mjs
-          node tests/browser/sticky-catalog.mjs
+          numericFixturesFailed=0
+          node tests/browser/catalog-load-more.mjs || numericFixturesFailed=1
+          node tests/browser/catalog-navigation-recovery.mjs || numericFixturesFailed=1
+          node tests/browser/home-count.mjs || numericFixturesFailed=1
+          node tests/browser/mobile-filter-overlays.mjs || numericFixturesFailed=1
+          node tests/browser/sticky-catalog.mjs || numericFixturesFailed=1
+          exit "$numericFixturesFailed"
       - name: Verify Japan supplier-only brand and model controls on the exact candidate
         if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
         run: |

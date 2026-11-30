@@ -6,28 +6,28 @@
   "status": "prepared_not_published",
   "ownerRequest": "Remove the lower duplicate line beneath the market count. Display one known numeric value after the market and in vehicle results/filter counts, without Найдено/Нашли/Показано or unit suffixes.",
   "runtime": {
-    "sha": "737980f3336f1a55dfcca21d75421c4471f6e26a",
-    "tree": "40a91f9262bfb040833a931d8571f710400c892e",
+    "sha": "663d171eb450ec9a8652d4b31267abf4117581a4",
+    "tree": "88c81dcda5bd310d8c9b2bdf9cc27d5d25f3d40a",
     "parent": "70369b89422f8c32cb0e1c46b74248610be1dec2",
-    "branch": "fix/catalog-numeric-only-ui-20261130-v2",
+    "branch": "fix/catalog-numeric-only-ui-20261130-v3",
     "changedPaths": 15,
     "uiPaths": 7,
     "existingTestPaths": 8,
-    "diffSha256": "b611ce2a7c44796880414e74e2adb15957c95fe39dcc649a6266e8fe561c9a2b",
-    "reviewedManifestSha256": "fdc2cc351d9e5cf60f8d5b90e8ad56b118cd20ec12643880eeb74f0467ff1198",
+    "diffSha256": "f5f23b5e4a31757f8f99d5aaeff3243c3980c3b215c7d851d4591de967053ead",
+    "reviewedManifestSha256": "dd2dfaa61b6cdbf4dd88ed20990a1683bccce9ee176d28147865e4332c0a168e",
     "pricingRuntime": "64c6338e0db23c8999096bceefbf113c0136fe15",
-    "pricingDiffSha256": "3cf27e044dbd852775f3468f2a21de3bdc361f222f7724b0a6cb6cf995f3ec07",
+    "pricingDiffSha256": "a0d27592904e3737dab608288187671a17d91d35e1e153b32d0fca72c8f2604f",
     "pricingDiffPaths": 273,
     "remoteTreeAndAllChangedBlobHashesMatched": true,
-    "supersedesCandidate": "4c448c4740f5d3aba53f8c2263971ae26db0b1f9",
+    "supersedesCandidate": "737980f3336f1a55dfcca21d75421c4471f6e26a",
     "differenceFromPreviousCandidate": {
       "changedPaths": [
-        "tests/browser/ajes-pagination.mjs"
+        "tests/browser/home-count.mjs"
       ],
-      "insertions": 56,
-      "deletions": 9,
+      "insertions": 34,
+      "deletions": 3,
       "allOther14PathsByteIdentical": true,
-      "deltaDiffSha256": "514322c9e8aba3269a744f015581d5343ebe1620f94b9e9d1c40658b729ef56e"
+      "deltaDiffSha256": "097506ef5d931a570572a1fcd190a884312553e8967cccbbf41a7eb51b35ceec"
     }
   },
   "changes": [
@@ -92,7 +92,7 @@
       "diffCheckPassed": true
     },
     "revisedExactProfile": {
-      "runtimeSha": "737980f3336f1a55dfcca21d75421c4471f6e26a",
+      "runtimeSha": "663d171eb450ec9a8652d4b31267abf4117581a4",
       "testsPassed": 65,
       "failed": 0,
       "skipped": 0,
@@ -100,13 +100,38 @@
       "runtimePathSetMatched": 15,
       "cumulativePricingPathSetMatched": 273,
       "canonicalDiffHashesMatched": true,
-      "priorCandidateRejected": true,
-      "acceptedServingPlanAndHistoricalScopesByteIdentical": true
+      "bothPriorCandidatesRejected": true,
+      "acceptedServingPlanAndHistoricalScopesByteIdentical": true,
+      "includesWorkflowFailureAggregationCases": true
+    },
+    "allFixturesFailureAggregation": {
+      "testsPassed": 20,
+      "failed": 0,
+      "skipped": 0,
+      "allFiveCommandsRun": true,
+      "anyFailureRejectsStep": true,
+      "continueOnError": false
+    },
+    "homeFixtureScopeCorrection": {
+      "runtimeSha": "663d171eb450ec9a8652d4b31267abf4117581a4",
+      "syntaxPassed": true,
+      "preBrowserBundlePassed": true,
+      "nativePassed": 14,
+      "nativeFailed": 0,
+      "nativeSuites": [
+        "tests/japan-count-lifecycle.test.ts",
+        "tests/home-japan-preview.test.ts"
+      ],
+      "browserScenariosCompleted": 0,
+      "budgetCountIdleWithoutPriceRetained": true,
+      "railCountAndListCanonicalIdentityRequired": true,
+      "exactSixBudgetQueriesRequired": true,
+      "lateResponseUnknownAndZeroChecksRetained": true
     }
   },
   "requiredCi": {
     "status": "new_exact_runtime_requires_ci",
-    "previousFailedRunId": 46426624991
+    "previousFailedRunId": 46429919962
   },
   "publication": null,
   "ordinaryBrowserQa": null,
@@ -147,6 +172,25 @@
       "failedStep": "Verify ordinary Japan page filling on the exact candidate before host contact",
       "failure": "The isolated browser fixture could not bundle: 29 missing exports in its mocked next/headers, storage and market-page dependencies. Exact-runtime fixture isolation was older than the accepted controller fixture. No host contact or publication occurred.",
       "secondaryFailures": "Later mandatory artifact uploads had no files because their browser steps did not execute."
+    },
+    {
+      "runId": 46429919962,
+      "runNumber": 152,
+      "controllerSha": "ffe56bc3ed656fe36ecf665979c19ab1a3026e17",
+      "runtimeSha": "737980f3336f1a55dfcca21d75421c4471f6e26a",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46429919962",
+      "conclusion": "failure",
+      "failedStep": "Verify numeric-only count, append, home and mobile flows on the exact runtime",
+      "passedBeforeFailure": [
+        "required controller and native suites",
+        "Japan count/sort/short-results fixtures",
+        "repaired Japan pagination fixture",
+        "catalog-load-more",
+        "catalog-navigation-recovery"
+      ],
+      "failure": "home-count.mjs attributed a countOnly request from the independently mounted Japanese rail to the budget-form counter. The accepted application already excludes city from the form count until a price filter exists; that guard was unchanged by the UI patch.",
+      "expectedCorrection": "Track and assert exact rail LIST/COUNT identities separately, while retaining zero form COUNT for city typing/selection without budget and every budget/late-response/error/zero assertion.",
+      "productionActivated": false
     }
   ],
   "companionCi": [

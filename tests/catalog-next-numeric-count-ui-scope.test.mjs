@@ -100,16 +100,23 @@ test('numeric-only manifest cannot rewrite accepted cookie or pricing authorizat
 test('JS and host reject unbound, partial, widened and substituted numeric-only proof', () => {
   const value = plan(), expected = NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF;
   const cases = [{plan: value, proof: expected, expected: bound}];
-  const staleProof = {version: 1, kind: 'numeric-count-ui-source-v1',
+  for (const staleProof of [{version: 1, kind: 'numeric-count-ui-source-v1',
     retainedRuntime: '70369b89422f8c32cb0e1c46b74248610be1dec2',
     runtimeSha: '4c448c4740f5d3aba53f8c2263971ae26db0b1f9',
     runtimeTree: 'e9e987a529d1682d350181a291f8654d5df57ead',
     runtimeDiffSha256: 'a80b53c00e1de2a6a1db229448b7ff9ff67a3b45f22db688768ab0c3d5c55def',
-    manifestSha256: 'a947c94091bc34c803d7005c01822e27bbc6b7fd82fe1bc8132c46f1ee72d9b0', files: 15};
-  const stalePlan = {...value, ...Object.fromEntries(['runtimeSha', 'runtimeTree', 'runtimeDiffSha256']
-    .map(key => [key, staleProof[key]]))};
-  cases.push({plan: stalePlan, proof: staleProof, expected: false},
-    {plan: value, proof: staleProof, expected: false}, {plan: stalePlan, proof: expected, expected: false});
+    manifestSha256: 'a947c94091bc34c803d7005c01822e27bbc6b7fd82fe1bc8132c46f1ee72d9b0', files: 15},
+  {version: 1, kind: 'numeric-count-ui-source-v1',
+    retainedRuntime: '70369b89422f8c32cb0e1c46b74248610be1dec2',
+    runtimeSha: '737980f3336f1a55dfcca21d75421c4471f6e26a',
+    runtimeTree: '40a91f9262bfb040833a931d8571f710400c892e',
+    runtimeDiffSha256: 'b611ce2a7c44796880414e74e2adb15957c95fe39dcc649a6266e8fe561c9a2b',
+    manifestSha256: 'fdc2cc351d9e5cf60f8d5b90e8ad56b118cd20ec12643880eeb74f0467ff1198', files: 15}]) {
+    const stalePlan = {...value, ...Object.fromEntries(['runtimeSha', 'runtimeTree', 'runtimeDiffSha256']
+      .map(key => [key, staleProof[key]]))};
+    cases.push({plan: stalePlan, proof: staleProof, expected: false},
+      {plan: value, proof: staleProof, expected: false}, {plan: stalePlan, proof: expected, expected: false});
+  }
   for (const key of Object.keys(expected)) {
     const missing = {...expected}; delete missing[key]; cases.push({plan: value, proof: missing, expected: false});
     cases.push({plan: value, proof: {...expected, [key]: typeof expected[key] === 'number' ? expected[key] + 1 : String(expected[key]) + 'x'}, expected: false});
@@ -140,7 +147,8 @@ print(json.dumps({'results':[m.numeric_count_ui_source_proof_passed(row['proof']
 });
 
 test('unknown numeric-only source rejects before reads and same-path unreviewed bytes cannot pass', async () => {
-  for (const runtimeSha of ['a'.repeat(40), '4c448c4740f5d3aba53f8c2263971ae26db0b1f9'])
+  for (const runtimeSha of ['a'.repeat(40), '4c448c4740f5d3aba53f8c2263971ae26db0b1f9',
+    '737980f3336f1a55dfcca21d75421c4471f6e26a'])
     await assert.rejects(verifyNumericCountUiReviewedSource({plan: {...plan(), runtimeSha},
       git: () => assert.fail('unreviewed or stale source read')}), /numeric_count_ui_reviewed_release/);
   if (!bound) {
@@ -169,8 +177,29 @@ test('required CI and publication keep cookie, privacy, counter and photo recove
       .split('\n      - name:')[0];
     assert(step.includes("if: steps.photo_scope.outputs.numeric_count_ui_required == 'true'"));
     assert(step.includes('cd "$RUNNER_TEMP/china-serving-runtime-$NUMERIC_UI_SHA"'));
-    for (const journey of ['catalog-load-more', 'catalog-navigation-recovery', 'home-count', 'mobile-filter-overlays', 'sticky-catalog'])
-      assert(step.includes('node tests/browser/' + journey + '.mjs'));
+    assert(step.includes('set -euo pipefail'));
+    assert.doesNotMatch(step, /continue-on-error/);
+    const fixtures = ['catalog-load-more', 'catalog-navigation-recovery', 'home-count', 'mobile-filter-overlays', 'sticky-catalog']
+      .map(journey => 'tests/browser/' + journey + '.mjs');
+    const aggregation = step.slice(step.indexOf('          numericFixturesFailed=0')).replace(/^ {10}/gm, '').trim();
+    assert.equal(aggregation, ['numericFixturesFailed=0',
+      ...fixtures.map(fixture => 'node ' + fixture + ' || numericFixturesFailed=1'),
+      'exit "$numericFixturesFailed"'].join('\n'));
+    for (const failures of [[], ...fixtures.map(fixture => [fixture]), fixtures]) {
+      const result = spawnSync('bash', ['-c', String.raw`
+set -euo pipefail
+node() {
+  printf '%s\n' "$1"
+  case " $NUMERIC_FIXTURE_FAILURES " in
+    *" $1 "*) return 17 ;;
+  esac
+  return 0
+}
+` + aggregation], {encoding: 'utf8', timeout: 5000,
+        env: {PATH: process.env.PATH, NUMERIC_FIXTURE_FAILURES: failures.join(' ')}});
+      assert.equal(result.status, failures.length ? 1 : 0, name + ': ' + result.stderr);
+      assert.deepEqual(result.stdout.trim().split('\n'), fixtures, name + ': every fixture must run even after a failure');
+    }
     assert(source.includes('node --import tsx tests/browser/ajes-pagination.mjs'));
     assert(source.includes('node --import tsx "$GITHUB_WORKSPACE/tests/browser/ajes-pagination.mjs"'));
     assert(source.includes('name: numeric-only-counter-ui-fixtures'));

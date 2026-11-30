@@ -513,10 +513,10 @@ NUMERIC_COUNT_UI_CODE_FILES = {'apps/web/app/(public)/results/results-impl.tsx',
 NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF = {'version': 1,
  'kind': 'numeric-count-ui-source-v1',
  'retainedRuntime': '70369b89422f8c32cb0e1c46b74248610be1dec2',
- 'runtimeSha': '737980f3336f1a55dfcca21d75421c4471f6e26a',
- 'runtimeTree': '40a91f9262bfb040833a931d8571f710400c892e',
- 'runtimeDiffSha256': 'b611ce2a7c44796880414e74e2adb15957c95fe39dcc649a6266e8fe561c9a2b',
- 'manifestSha256': 'fdc2cc351d9e5cf60f8d5b90e8ad56b118cd20ec12643880eeb74f0467ff1198',
+ 'runtimeSha': '663d171eb450ec9a8652d4b31267abf4117581a4',
+ 'runtimeTree': '88c81dcda5bd310d8c9b2bdf9cc27d5d25f3d40a',
+ 'runtimeDiffSha256': 'f5f23b5e4a31757f8f99d5aaeff3243c3980c3b215c7d851d4591de967053ead',
+ 'manifestSha256': 'dd2dfaa61b6cdbf4dd88ed20990a1683bccce9ee176d28147865e4332c0a168e',
  'files': 15}
 
 
