@@ -1,3 +1,4 @@
+import {isStrictNumericCountUiProfile, verifyStrictNumericCountUiReviewedSource} from './strict-numeric-count-ui-code-scope.mjs';
 import {isNumericCountUiProfile, verifyNumericCountUiReviewedSource} from './numeric-count-ui-code-scope.mjs';
 import {isPrivacyUiProfile, PRIVACY_UI_PROTECTED_EXCEPTIONS, verifyPrivacyUiReviewedSource} from './privacy-ui-code-scope.mjs';
 import {isJapanUiPhotoProfile, verifyJapanUiPhotoReviewedSource} from './japan-ui-photo-code-scope.mjs';
@@ -110,6 +111,8 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   const cookieNoticeReviewedSource = cookie ? await verifyCookieNoticeReviewedSource({git, plan}) : null;
   const numericUi = isNumericCountUiProfile(plan);
   const numericCountUiReviewedSource = numericUi ? await verifyNumericCountUiReviewedSource({git, plan}) : null;
+  const strictNumericUi = isStrictNumericCountUiProfile(plan);
+  const strictNumericCountUiReviewedSource = strictNumericUi ? await verifyStrictNumericCountUiReviewedSource({git, plan}) : null;
   // Historical exceptions retain their exact contract. The new owner-requested
   // removal checks every before/after blob before admitting explicit exceptions.
   const exceptions = privacy ? PRIVACY_UI_PROTECTED_EXCEPTIONS : crm ? CRM_CHINA_PROTECTED_EXCEPTIONS : [];
@@ -123,6 +126,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     ...(uiPhoto ? {japanUiPhotoReviewedSource} : {}),
     ...(cookie ? {cookieNoticeReviewedSource} : {}),
     ...(numericUi ? {numericCountUiReviewedSource} : {}),
+    ...(strictNumericUi ? {strictNumericCountUiReviewedSource} : {}),
     ...(privacy ? {protectedPathExceptions: [...PRIVACY_UI_PROTECTED_EXCEPTIONS], privacyUiReviewedSource}
       : crm ? {protectedPathExceptions: [...CRM_CHINA_PROTECTED_EXCEPTIONS]} : {})};
 }

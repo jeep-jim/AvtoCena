@@ -336,9 +336,12 @@ export function verifyJapanFiniteSelection(pages, {expectedIds, query} = {}) {
 /** The CI artifact is tied to the candidate runtime and the helper that ran.
  * A finite controlled source proves the browser's consumption of exact counts;
  * it never stands in for the separate real-source acceptance. */
-export function checkedJapanExactCountBrowserFixture(report, {runtimeSha, runtimeTree, helperSha256} = {}) {
+export function checkedJapanExactCountBrowserFixture(report, {runtimeSha, runtimeTree, helperSha256, numericLabelOnly = false} = {}) {
   need(/^[a-f0-9]{40}$/.test(runtimeSha || '') && /^[a-f0-9]{40}$/.test(runtimeTree || '')
-    && digest(helperSha256), 'fixture_binding');
+    && digest(helperSha256) && typeof numericLabelOnly === 'boolean'
+    && (report?.japanNumericLabelOnlyRequired === true) === numericLabelOnly
+    && (report?.japanNumericLabelOnlyRequired === undefined || typeof report.japanNumericLabelOnlyRequired === 'boolean')
+    && (!numericLabelOnly || report.japanNumericCountRequired === true), 'fixture_binding');
   need(report?.version === 1 && report.kind === 'japan-exact-count-browser-v1' && report.passed === true
     && report.runtimeSha === runtimeSha && report.runtimeTree === runtimeTree
     && report.helperSha256?.['scripts/catalog-next/japan-exact-count-browser.mjs'] === helperSha256
@@ -363,7 +366,8 @@ export function checkedJapanExactCountBrowserFixture(report, {runtimeSha, runtim
   for (const row of report.cases) {
     need(['passed', 'priceSortPassed', 'exactCountPassed', 'modelCoveragePassed', 'budgetExactCountPassed',
       'failedAppendKeepsTotal', 'pendingKeepsTotal', 'queryLoadedCountResets', 'lateOldAggregateIgnored',
-      'appendRestoresExactCount', 'lateOtherQueryDoesNotEraseCount', 'expiredCountDated',
+      'appendRestoresExactCount', 'lateOtherQueryDoesNotEraseCount',
+      numericLabelOnly ? 'expiredCountObservationPreserved' : 'expiredCountDated',
       'expiredCountNotCurrent', 'expiredAppendKeepsCards'].every(key => row[key] === true)
       && row.priceCountTotal === 73 && row.pageErrors === 0 && natural(row.requests) && row.requests > 0, 'fixture_case');
     const finite = row.finite;
@@ -396,6 +400,25 @@ export function checkedJapanExactCountBrowserFixture(report, {runtimeSha, runtim
     exactCount: true, modelCoverage: true, budgetExactCount: true, finiteTotal: 73,
     countProofContract: 'controlled-ui-mock-v1', liveSourceAccepted: false, backendCensusAccepted: false,
     productionRequests: 0, supplierRequests: 0};
+}
+
+/** Expiry preserves the original observation and loaded cards. A compact
+ * display is never allowed to turn retained evidence into a current total. */
+export function verifyJapanExpiredCountObservation(observation, {total, loaded, observedAt, now, numericLabelOnly = false} = {}) {
+  const original = Date.parse(observedAt), checked = typeof now === 'string' ? Date.parse(now) : now;
+  need(typeof numericLabelOnly === 'boolean' && natural(total) && natural(loaded) && total >= loaded
+    && typeof observedAt === 'string' && Number.isFinite(original) && Number.isFinite(checked)
+    && checked - original >= 30 * 60_000 && checked - original < 7 * 24 * 60 * 60_000,
+  'expired_observation_binding');
+  need(observation?.status === 'stale' && Number(observation.loadedCount) === loaded
+    && observation.observedAt === observedAt && observation.exactCount == null
+    && typeof observation.text === 'string', 'expired_observation_metadata');
+  const text = observation.text.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
+  const digits = total.toLocaleString('ru-RU').replace(/[\u00a0\u202f]/g, ' ');
+  need(numericLabelOnly ? text === digits : text.includes(digits) && /данные на/u.test(text),
+    'expired_observation_label');
+  return {status: 'stale', total, loaded, observedAt, checkedAt: new Date(checked).toISOString(),
+    numericLabelOnly, currentCountClaimed: false};
 }
 
 const selectedUrl = (value, make, model, power = false, budgetTo) => {

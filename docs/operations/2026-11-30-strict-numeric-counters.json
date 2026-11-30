@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "kind": "strict-numeric-catalog-counters",
+  "date": "2026-11-30",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "runtime_prepared_controller_checks_pending",
+  "ownerRequest": "All visible vehicle-count labels contain only a number; no last-known prefix, observation date, unknown/loading caption or second line, including retained counts and filters.",
+  "runtime": {
+    "retainedRuntime": "eddcd5564093a8982bf07e935167db91a887d5d1",
+    "runtimeSha": "d203af11272e75009a5e8bed3baae5bbb89502a9",
+    "runtimeTree": "32c53007789fc8c684d585c037c9d830a5d332a2",
+    "runtimeDiffSha256": "3ccdf2f6b1d2c79bef063c281eeecf1e148339abb277ca2f77472dab3ba93831",
+    "manifestSha256": "e64ab6756cf1c99afb4772c1614e765bf6debd327af66bb5332dd93a77432d06",
+    "files": 14,
+    "branch": "fix/catalog-bare-counts-20261130",
+    "applicationFiles": 7,
+    "testFiles": 7
+  },
+  "display": {
+    "knownFreshSourceAndRetained": "formatted number only",
+    "unavailable": "empty numeric slot with existing status dot; never loaded-card count or invented zero",
+    "provenZero": "0",
+    "sourcePrecisionFreshnessOriginalObservationTime": "preserved in metadata",
+    "formulaSourceQueryAndPaginationLogic": "unchanged"
+  },
+  "localVerification": {
+    "focusedNative": {
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0
+    },
+    "webTypecheck": "passed",
+    "engineTypecheck": "passed",
+    "browserScriptSyntax": "passed",
+    "diffCheck": "passed",
+    "browserExecution": "not executed; local chromium launcher has no underlying executable; required CI Chromium scenarios remain mandatory"
+  },
+  "requiredBrowserCases": [
+    "Fresh/source/retained/unknown/proven-zero values",
+    "Whole Japan heading 639014 with preserved original date and source proof at390/1440",
+    "Budget retained639014 and resolved-empty HTTP200 with invalid proof",
+    "Mobile filter retained639014 and one line while pending",
+    "Filter/query isolation and no unfiltered-total fallback",
+    "Existing exact count, pagination, source price, RUB, privacy, photos and cookie checks"
+  ],
+  "retainedProduction": {
+    "run": 46440006349,
+    "number": 78,
+    "runtime": "eddcd5564093a8982bf07e935167db91a887d5d1",
+    "image": "sha256:abb4b54d222a6894f4644c0de09c683f39b7a6b032251111fa2156e6dcc4f3cb"
+  },
+  "ci": null,
+  "publication": null,
+  "preserved": [
+    "China accepted generation and immutable pricing runtime",
+    "Original source observation dates, proof/query identity and exact-total rules",
+    "Supplier quotas, actual visitor IP and refusal handling",
+    "Vehicle IDs, cards, filters, paging and selected city",
+    "Encyclopedia, manual specifications, CRM and formulas"
+  ],
+  "sourceAccessLimitation": "Existing ordinary-browser visitor_restricted and unknown exact-query count remain separate; this change does not claim to repair supplier availability."
+}

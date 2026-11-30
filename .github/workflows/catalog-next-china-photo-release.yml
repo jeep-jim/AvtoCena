@@ -51,7 +51,8 @@ jobs:
           import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
           import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
           import {isNumericCountUiProfile} from './scripts/catalog-next/numeric-count-ui-code-scope.mjs';
-          import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
+          import {isStrictNumericCountUiProfile} from './scripts/catalog-next/strict-numeric-count-ui-code-scope.mjs';
+          import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'price_sort_required=' + japanPriceSortRequired(plan) + '\n');
@@ -60,9 +61,10 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'a4_power160_continuation_required=' + japanA4Power160ContinuationRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'source_price_order_required=' + japanSourcePriceOrderRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_required=' + japanNumericCountRequired(plan) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_ui_required=' + isNumericCountUiProfile(plan) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan)) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_label_only_required=' + japanNumericLabelOnlyRequired(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'model_coverage_required=' + (japanSourceBoundedIncrementalRequired(plan) || japanSourceCountRequired(plan)) + '\n');
           JS
       - name: Prepare real mobile and desktop browser acceptance
@@ -90,6 +92,7 @@ jobs:
           CATALOG_JAPAN_SOURCE_COUNT_REQUIRED: ${{ steps.photo_scope.outputs.source_count_required == 'true' && '1' || '0' }}
           CATALOG_JAPAN_SOURCE_PRICE_ORDER_REQUIRED: ${{ steps.photo_scope.outputs.source_price_order_required == 'true' && '1' || '0' }}
           CATALOG_JAPAN_NUMERIC_COUNT_REQUIRED: ${{ steps.photo_scope.outputs.numeric_count_required == 'true' && '1' || '0' }}
+          CATALOG_JAPAN_NUMERIC_LABEL_ONLY_REQUIRED: ${{ steps.photo_scope.outputs.numeric_label_only_required == 'true' && '1' || '0' }}
         run: |
           set -euo pipefail
           SORT_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
@@ -100,6 +103,7 @@ jobs:
           CATALOG_JAPAN_SOURCE_COUNT_REQUIRED: ${{ steps.photo_scope.outputs.source_count_required == 'true' && '1' || '0' }}
           CATALOG_JAPAN_SOURCE_PRICE_ORDER_REQUIRED: ${{ steps.photo_scope.outputs.source_price_order_required == 'true' && '1' || '0' }}
           CATALOG_JAPAN_NUMERIC_COUNT_REQUIRED: ${{ steps.photo_scope.outputs.numeric_count_required == 'true' && '1' || '0' }}
+          CATALOG_JAPAN_NUMERIC_LABEL_ONLY_REQUIRED: ${{ steps.photo_scope.outputs.numeric_label_only_required == 'true' && '1' || '0' }}
           CATALOG_JAPAN_A4_POWER160_CONTINUATION_REQUIRED: ${{ steps.photo_scope.outputs.a4_power160_continuation_required == 'true' && '1' || '0' }}
         run: |
           set -euo pipefail
@@ -110,11 +114,11 @@ jobs:
           import {createHash} from 'node:crypto';
           import {checkedJapanExactCountBrowserFixture,checkedJapanModelCoverageBrowserFixture} from './scripts/catalog-next/japan-exact-count-browser.mjs';
           import {checkedJapanA4Power160ContinuationBrowserFixture} from './scripts/catalog-next/japan-source-count-browser.mjs';
-          import {japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
+          import {japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
           const plan=JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json','utf8'));
           const helperSha256=createHash('sha256').update(fs.readFileSync('scripts/catalog-next/japan-exact-count-browser.mjs')).digest('hex');
           const report=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/japan-exact-count-browser-report.json','utf8'));
-          const expected={runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,helperSha256};
+          const expected={runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,helperSha256,numericLabelOnly:japanNumericLabelOnlyRequired(plan)};
           checkedJapanExactCountBrowserFixture(report,expected);
           if (['japan-source-bounded-incremental-v1','japan-source-count-v1'].includes(plan.countAcceptance)) checkedJapanModelCoverageBrowserFixture(report,expected);
           if (japanA4Power160ContinuationRequired(plan)) checkedJapanA4Power160ContinuationBrowserFixture(report,
@@ -170,9 +174,10 @@ jobs:
           import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
           import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
           import {isNumericCountUiProfile} from './scripts/catalog-next/numeric-count-ui-code-scope.mjs';
+          import {isStrictNumericCountUiProfile} from './scripts/catalog-next/strict-numeric-count-ui-code-scope.mjs';
           const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           await readJapanPhotoRetryFixture(process.env.RUNNER_TEMP + '/japan-photo-retry-browser-report.json',
-            {recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan)});
+            {recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan)});
           JS
       # The isolated Chromium fixture uses esbuild against Next's optional tracer.
       # npm ci intentionally does not install that peer; add it only under the

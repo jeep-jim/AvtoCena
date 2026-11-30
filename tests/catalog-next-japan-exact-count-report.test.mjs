@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {checkedJapanExactCountBrowserFixture, checkedJapanAudiDirectory, verifyJapanModelCoverage,
-  verifyJapanFiniteSelection} from '../scripts/catalog-next/japan-exact-count-browser.mjs';
+  verifyJapanFiniteSelection, verifyJapanExpiredCountObservation} from '../scripts/catalog-next/japan-exact-count-browser.mjs';
 import {EXACT_FIXTURE_IDS, BUDGET_FIXTURE_IDS, fixtureResult, fixtureDirectory} from './browser/japan-exact-count.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -55,6 +55,37 @@ test('artifact reader binds exact runtime/helper and requires both real-control 
   assert.equal(proof.backendCensusAccepted, false); assert.equal(proof.countProofContract, 'controlled-ui-mock-v1');
   for (const patch of [{runtimeSha: '3'.repeat(40)}, {runtimeTree: '4'.repeat(40)}, {helperSha256: '5'.repeat(64)}])
     assert.throws(() => checkedJapanExactCountBrowserFixture(artifact(), {...binding, ...patch}), /fixture_binding/);
+});
+
+test('strict expiry proof keeps the real original observation while requiring digits across the complete badge', () => {
+  const observedAt = '2026-11-30T12:00:00.000Z', checkedAt = '2026-11-30T12:31:00.000Z';
+  const input = {status: 'stale', loadedCount: '48', exactCount: null, observedAt, text: '639\u00a0014'};
+  const options = {total: 639014, loaded: 48, observedAt, now: checkedAt, numericLabelOnly: true};
+  const result = verifyJapanExpiredCountObservation(input, options);
+  assert.equal(result.observedAt, observedAt); assert.equal(result.total, 639014); assert.equal(result.currentCountClaimed, false);
+  for (const patch of [{status: 'exact'}, {status: 'source'}, {observedAt: checkedAt}, {observedAt: undefined},
+    {exactCount: '639014'}, {loadedCount: '24'}])
+    assert.throws(() => verifyJapanExpiredCountObservation({...input, ...patch}, options), /expired_observation_metadata/);
+  for (const text of ['', '48', '0', 'По последним данным: 639 014', '639 014 · данные на 30.11.2026'])
+    assert.throws(() => verifyJapanExpiredCountObservation({...input, text}, options), /expired_observation_label/);
+  assert.throws(() => verifyJapanExpiredCountObservation(input, {...options, now: observedAt}), /expired_observation_binding/);
+  assert.throws(() => verifyJapanExpiredCountObservation(input, {...options, numericLabelOnly: false}), /expired_observation_label/);
+  assert.equal(verifyJapanExpiredCountObservation({...input, text: 'По последним данным: 639 014 · данные на 30.11.2026'},
+    {...options, numericLabelOnly: false}).numericLabelOnly, false);
+});
+
+test('strict fixture claims original observation preservation without claiming the old visible date contract', () => {
+  const value = artifact(); value.japanNumericCountRequired = true; value.japanNumericLabelOnlyRequired = true;
+  for (const row of value.cases) { delete row.expiredCountDated; row.expiredCountObservationPreserved = true; }
+  assert.equal(checkedJapanExactCountBrowserFixture(value, {...binding, numericLabelOnly: true}).passed, true);
+  assert.throws(() => checkedJapanExactCountBrowserFixture(value, binding), /fixture_binding/);
+  assert.throws(() => checkedJapanExactCountBrowserFixture(artifact(), {...binding, numericLabelOnly: true}), /fixture_binding/);
+  const missing = structuredClone(value); delete missing.cases[0].expiredCountObservationPreserved;
+  assert.throws(() => checkedJapanExactCountBrowserFixture(missing, {...binding, numericLabelOnly: true}), /fixture_case/);
+  const relabelled = structuredClone(value); relabelled.japanNumericLabelOnlyRequired = 'true';
+  assert.throws(() => checkedJapanExactCountBrowserFixture(relabelled, {...binding, numericLabelOnly: true}), /fixture_binding/);
+  const old = artifact(); delete old.cases[0].expiredCountDated; old.cases[0].expiredCountObservationPreserved = true;
+  assert.throws(() => checkedJapanExactCountBrowserFixture(old, binding), /fixture_case/);
 });
 
 test('green boolean cannot hide absent exact proof, loaded-only totals, missing tail/models or incomplete recovery scenarios', () => {

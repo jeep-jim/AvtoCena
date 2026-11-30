@@ -13,14 +13,14 @@ import {verifyJapanPage, verifyJapanFullPage, verifyJapanPowerPage, verifyJapanV
   from '../../scripts/catalog-next/japan-browser-acceptance.mjs';
 import {JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY, JAPAN_SOURCE_COUNT_POLICY,
   japanSourceBoundedIncrementalRequired, japanSourceCountRequired, japanSourcePriceOrderRequired,
-  japanSourcePriceOrderAcceptancePassed, japanSourceSelectionRequired, japanNumericCountRequired,
+  japanSourcePriceOrderAcceptancePassed, japanSourceSelectionRequired, japanNumericCountRequired, japanNumericLabelOnlyRequired,
   japanRubPriceDisplayRequired, japanRubPriceDisplayAcceptancePassed}
   from '../../scripts/catalog-next/japan-stability-code-scope.mjs';
 import {japanExactCountQueryHash} from '../../scripts/catalog-next/japan-exact-count-browser.mjs';
 import {runJapanSourcePriceOrderBrowser, japanSourcePriceOrderRequirement, japanSourcePriceCountApi,
   readJapanSourcePriceDomRows}
   from '../../scripts/catalog-next/japan-source-price-order-browser.mjs';
-import {japanNumericCountRequirement} from '../../scripts/catalog-next/japan-source-count-browser.mjs';
+import {japanNumericCountRequirement, japanNumericLabelOnlyRequirement} from '../../scripts/catalog-next/japan-source-count-browser.mjs';
 
 import {runJapanCrossoverBrowser, japanCrossoverSelection, japanCrossoverAcceptancePassed} from '../../scripts/catalog-next/japan-crossover-browser.mjs';
 
@@ -249,6 +249,7 @@ export function checkedJapanPriceSortFixtureCountAcceptance(plan, {modelCoverage
 export function japanPriceSortFixtureReportFlags(plan) {
   return {
     ...(japanNumericCountRequired(plan) ? {japanNumericCountRequired: true} : {}),
+    ...(japanNumericLabelOnlyRequired(plan) ? {japanNumericLabelOnlyRequired: true} : {}),
     ...(japanSourcePriceOrderRequired(plan) ? {countAcceptance: plan.countAcceptance,
       japanSourcePriceOrderRequired: true, japanPriceSortRequired: true} : {}),
     ...(japanRubPriceDisplayRequired(plan)
@@ -299,6 +300,8 @@ async function main() {
       && (!sourcePriceOrder || countAcceptance === JAPAN_SOURCE_COUNT_POLICY), 'source_price_plan');
     const numericCountLabel = japanNumericCountRequirement(process.env.CATALOG_JAPAN_NUMERIC_COUNT_REQUIRED);
     need(numericCountLabel === japanNumericCountRequired(plan) && (!numericCountLabel || sourcePriceOrder), 'numeric_count_plan');
+    const numericLabelOnly = japanNumericLabelOnlyRequirement(process.env.CATALOG_JAPAN_NUMERIC_LABEL_ONLY_REQUIRED);
+    need(numericLabelOnly === japanNumericLabelOnlyRequired(plan) && (!numericLabelOnly || numericCountLabel), 'numeric_label_only_plan');
     const fixtureReportFlags = japanPriceSortFixtureReportFlags(plan);
     Object.assign(report, fixtureReportFlags);
     if (countAcceptance !== undefined) report.countAcceptance = countAcceptance;
@@ -394,7 +397,7 @@ async function main() {
           const realClose=currentPage.close.bind(currentPage);currentPage.fixtureClose=realClose;
           return new Proxy(currentPage,{get(target,key){if(key==='close')return async()=>{};const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value;}});
         }};
-        const pages=await (sourcePriceOrder?runJapanSourcePriceOrderBrowser:runJapanPriceSortBrowser)({context:wrapped,report:result,countAcceptance,numericCountLabel,
+        const pages=await (sourcePriceOrder?runJapanSourcePriceOrderBrowser:runJapanPriceSortBrowser)({context:wrapped,report:result,countAcceptance,numericCountLabel,numericLabelOnly,
           read:async api=>{const query=Object.fromEntries(new URL(api,ORIGIN).searchParams);return {status:200,data:resultFor(query,state.now)};},
           capture:async()=>{},onStage:stage=>{result.stage=stage;},onPage:()=>{},
           verifyPage:verifyJapanPage,verifyFullPage:verifyJapanFullPage,
@@ -408,7 +411,7 @@ async function main() {
           result.stage='fixture_public_typography';
           result.publicTypography=await verifyFixturePublicTypography(currentPage);
         }
-        const visibleOptions=sort=>({countAcceptance,numericCountLabel,...(sourcePriceOrder?
+        const visibleOptions=sort=>({countAcceptance,numericCountLabel,numericLabelOnly,...(sourcePriceOrder?
           {auctionDatabaseLabel:true,query:japanSourcePriceCountApi({power:true,countOnly:false})}:{sort})});
         const page=currentPage,prior=sourcePriceOrder
           ?[...resultFor({market:'japan',city:CITY,powerTo:'160',sort:'totalRub'},state.now).items,...pages.at(-1).items]
@@ -487,6 +490,7 @@ async function main() {
         }
         report.cases.push({name:remount?'remounted_controls':'preserved_controls',passed:true,
           ...(numericCountLabel?{japanNumericCountRequired:true}:{}),
+          ...(numericLabelOnly?{japanNumericLabelOnlyRequired:true}:{}),
           ...(fixtureReportFlags.japanRubPriceDisplayRequired?{japanRubPriceDisplayPassed:true,
             publicTypography:result.publicTypography}:{}),
           sequence:result.checks.priceSort.directions,powerSelectedThroughUi:true,countChecks:result.checks.countDisplay,

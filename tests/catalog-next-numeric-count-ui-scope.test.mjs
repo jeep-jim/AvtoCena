@@ -31,7 +31,8 @@ test('numeric-only UI keeps accepted release77 authorization and advances plans 
   assert.equal(hash(raw), '95168ca0a29cb52bc776d3fc825b4d6504a65aec969c581abbb7192dbe9f3342');
   const historical = JSON.parse(raw), accepted = historical.servingPlans.find(value => value.runtimeSha === NUMERIC_COUNT_UI_RETAINED_RUNTIME);
   assert(accepted); assert.equal(cookieNoticeSourceProofPassed(COOKIE_NOTICE_EXACT_SOURCE_PROOF, accepted), true);
-  const plans = await readChinaDailyPlans(root);
+  const frozen = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release78-serving-plans.json', import.meta.url)));
+  const plans = {pricingPlan: frozen.pricingPlan, servingPlan: frozen.servingPlans[0], servingPlans: frozen.servingPlans};
   assert.deepEqual(plans.pricingPlan, historical.pricingPlan);
   assert.equal(plans.servingPlans.length, 2);
   if (!bound) {
@@ -178,10 +179,10 @@ test('unknown numeric-only source rejects before reads and same-path unreviewed 
 test('required CI and publication keep cookie, privacy, counter and photo recovery gates for the new profile', async () => {
   for (const name of ['verify-china-photo-code.yml', 'catalog-next-china-photo-release.yml']) {
     const source = await fs.readFile(new URL('../.github/workflows/' + name, import.meta.url), 'utf8');
-    assert(source.includes("'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan))"));
-    assert(source.includes("'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan))"));
-    assert(source.includes("'numeric_count_ui_required=' + isNumericCountUiProfile(plan)"));
-    assert(source.includes('{recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan)}'));
+    assert(source.includes("'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan))"));
+    assert(source.includes("'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan))"));
+    assert(source.includes("'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan))"));
+    assert(source.includes('{recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan)}'));
     for (const journey of ['catalog-sidebar-check', 'crm-mobile-layout', 'qr-gallery-preview', 'review-management', 'site-chat', 'cookie-notice'])
       assert(source.includes('node tests/browser/' + journey + '.mjs'));
     for (const group of [{title: 'Verify numeric-only count, append, home and mobile flows on the exact runtime',

@@ -309,7 +309,8 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
   need(report.countAcceptance === JAPAN_SOURCE_COUNT_ACCEPTANCE && report.japanSourcePriceOrderRequired === true,
     'profile');
   const rubPrimary = report.japanRubPriceDisplayRequired === true;
-  const countOptions = {auctionDatabaseLabel: true, numericCountLabel: report.japanNumericCountRequired === true};
+  const countOptions = {auctionDatabaseLabel: true, numericCountLabel: report.japanNumericCountRequired === true,
+    numericLabelOnly: report.japanNumericLabelOnlyRequired === true};
   const progress = report.checks.priceSortProgress = {phase: 'navigate', explicitApiReads: 0};
   const pages = [], counts = [], checks = [];
   const view = await context.newPage(); onPage(view); let errors = 0;
@@ -411,7 +412,8 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
 
 function requiredFinalProofs(report) {
   const options = {auctionDatabaseLabel: report.japanSourcePriceOrderRequired === true,
-    numericCountLabel: report.japanNumericCountRequired === true};
+    numericCountLabel: report.japanNumericCountRequired === true,
+    numericLabelOnly: report.japanNumericLabelOnlyRequired === true};
   return {
     ...(report.japanSourceCountRequired === true
       ? {japanSourceCountPassed: japanSourceCountAcceptancePassed(report, options)} : {}),

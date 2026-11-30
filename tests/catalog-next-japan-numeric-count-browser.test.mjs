@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {japanNumericCountRequirement, verifyJapanSourceCountVisible, readVisibleSourceCount,
+import {japanNumericCountRequirement, japanNumericLabelOnlyRequirement, verifyJapanSourceCountVisible, readVisibleSourceCount,
   checkedJapanA4Power160ContinuationBrowserFixture, runJapanSourceCountBrowser}
   from '../scripts/catalog-next/japan-source-count-browser.mjs';
 import {verifyJapanPriceSortCount, runJapanPriceSortBrowser}
@@ -35,6 +35,53 @@ test('numeric count option is explicit; strings and truthy values cannot activat
   assert.equal(japanNumericCountRequirement('1'), true);
   for (const value of [true, false, null, 0, 1, 'true', '', '2'])
     assert.throws(() => japanNumericCountRequirement(value), /numeric_count_option/);
+});
+
+test('strict numeric-only capability has its own explicit parser and cannot be inferred from old numeric mode', () => {
+  for (const value of [undefined, '0']) assert.equal(japanNumericLabelOnlyRequirement(value), false);
+  assert.equal(japanNumericLabelOnlyRequirement('1'), true);
+  for (const value of [true, false, null, 0, 1, 'true', '', '2'])
+    assert.throws(() => japanNumericLabelOnlyRequirement(value), /numeric_label_only_option/);
+});
+
+test('strict known badges contain only the aggregate digits across their complete visible text', () => {
+  const value = numericReport().checks.priceSort.counts[1], input = observation(value);
+  const options = {loaded: 24, total: null, countSummary: value.summary, query: value.query,
+    countAcceptance: 'japan-source-count-v1', auctionDatabaseLabel: true, numericCountLabel: true, numericLabelOnly: true};
+  assert.equal(verifyJapanPriceSortCount(input, options).sourceCount.sourceTotal, value.summary.total);
+  for (const text of ['В базе аукционов: ' + input.label, 'По последним данным: ' + input.label,
+    input.label + '\nданные на 30.11.2026', input.label + '\nПоказано 24', input.label + ' авто'])
+    assert.throws(() => verifyJapanPriceSortCount({...input, text}, options), /single_count_label/);
+  assert.throws(() => verifyJapanSourceCountVisible({...input, text: input.label + '\nданные на 30.11.2026'},
+    {...options, summary: value.summary, now}), /single_count_label/);
+  const exact = {status: 'exact', loadedCount: '24', exactCount: '1234', text: '1\u00a0234', label: '1\u00a0234'};
+  const exactOptions = {loaded: 24, total: 1234, requireExactCount: true, numericCountLabel: true, numericLabelOnly: true};
+  assert.equal(verifyJapanPriceSortCount(exact, exactOptions).exact, true);
+  assert.throws(() => verifyJapanPriceSortCount({...exact, text: '1 234\nданные на 30.11.2026'}, exactOptions), /single_count_label/);
+  assert.equal(verifyJapanPriceSortCount({status: 'exact', loadedCount: '0', exactCount: '0', text: '0', label: '0'},
+    {...exactOptions, loaded: 0, total: 0}).exact, true);
+});
+
+test('strict unknown badge is empty only without a known aggregate and never substitutes loaded cards or a fake zero', () => {
+  const input = {status: 'partial', loadedCount: '24', exactCount: null, text: '', label: ''};
+  const options = {loaded: 24, total: null, countAcceptance: 'japan-source-count-v1', numericCountLabel: true, numericLabelOnly: true};
+  assert.equal(verifyJapanPriceSortCount(input, options).exact, false);
+  for (const status of ['pending', 'stale']) assert.equal(verifyJapanPriceSortCount({...input, status}, options).exact, false);
+  for (const text of ['Количество уточняется', 'Показано 24 · общий итог уточняется', '24', '0'])
+    assert.throws(() => verifyJapanPriceSortCount({...input, text, label: text}, options), /count_visible/);
+  assert.throws(() => verifyJapanPriceSortCount(input, {...options, total: 24}), /count_visible/);
+  assert.throws(() => verifyJapanPriceSortCount({...input, status: 'stale'}, {...options,
+    countSummary: {...numericReport().checks.priceSort.counts[0].summary, stale: true}}), /count_visible/);
+  assert.throws(() => verifyJapanPriceSortCount(input, {...options, numericLabelOnly: false}), /count_visible/);
+  assert.throws(() => verifyJapanPriceSortCount(input, {...options, numericCountLabel: false}), /numeric_label_only_option/);
+});
+
+test('strict producer flags must agree before any visitor page can be opened', async () => {
+  const report = numericReport(); report.japanNumericLabelOnlyRequired = true;
+  await assert.rejects(runJapanSourceCountBrowser({report, numericCountLabel: true, numericLabelOnly: false}), /profile/);
+  await assert.rejects(runJapanSourceCountBrowser({report: numericReport(), numericCountLabel: true, numericLabelOnly: true}), /profile/);
+  await assert.rejects(runJapanPriceSortBrowser({report, numericCountLabel: true, numericLabelOnly: false}), /numeric_label_only_option/);
+  await assert.rejects(runJapanPriceSortBrowser({report: numericReport(), numericCountLabel: true, numericLabelOnly: true}), /numeric_label_only_option/);
 });
 
 test('numeric source labels retain exact query, date, proof and loaded bindings in both source scopes', () => {
