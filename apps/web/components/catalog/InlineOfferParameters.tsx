@@ -20,7 +20,7 @@ import { quoteCityDelivery, deliveryDescription } from "../../lib/catalog/city-d
 import type { BusinessPaymentPlan } from "../../../../packages/engine/src/types";
 import { recyclingPowerInfo } from "../../lib/catalog/recycling-power";
 import { RecyclingPowerLabel, RecyclingPowerExplanation, RecyclingFeeHelp } from "./RecyclingPower";
-import priceStyles from "./OfferPricePanel.module.css";
+import { JapanSanctionsGuide } from "./JapanSanctionsGuide";
 import powerStyles from "./RecyclingPower.module.css";
 import editorStyles from "./InlineParameterPanels.module.css";
 import { CalculationDateControl } from "./CalculationDateControl";
@@ -224,7 +224,7 @@ export function InlineOfferParameters({onKnowledgeRefresh,estimatedPowerHp,initi
    {priceBadges ? <div className="mt-3 flex justify-end">{priceBadges}</div> : null}
   </div> : !showCalculation || keepSellerPrice ? price : <div className="ac-offer-price-panel rounded-[1.35rem] bg-[var(--ac-surface-2)] p-4" role="status">{pending?"Пересчитываем…":error||"Заполните параметры для расчёта"}</div>}
   {!result && (keepSellerPrice || (!dirty && autoCalculate)) ? <p role="status" className="mt-3 text-xs text-[var(--ac-muted)]" data-parameter-calculation-status>{pending?"Рассчитываем стоимость под ключ…":error||"Для расчёта под ключ заполните характеристики автомобиля."}</p> : null}
-  {exportWarning ? <p role="note" className={priceStyles.warning}><span className={priceStyles.sanctionsBadge}>Санкции</span>{" "}{exportWarning} Расчёт использует обычные расходы Японии; возможность и стоимость поставки не подтверждены.</p> : null}
+  {exportWarning ? <JapanSanctionsGuide description={exportWarning} variant="detail" /> : null}
   {reportedVolume ? <p className="mt-2 text-xs text-[var(--ac-muted)]">Объём {reportedVolume} см³ указан в аукционных данных и может быть округлён. Расчёт ориентировочный; точный объём уточняется по документам или у менеджера.</p> : null}
   {estimated30Active ? <p role="note" data-power30-precedent className="mt-2 text-xs text-[var(--ac-muted)]">30-минутная мощность {Number(draft.power30MinKw).toLocaleString("ru-RU")} кВт — оценка по близкой версии, не подтверждённая характеристика этой машины. Расчёт предварительный — подтвердите мощность по документам автомобиля.</p> : null}
   {afterPrice}
