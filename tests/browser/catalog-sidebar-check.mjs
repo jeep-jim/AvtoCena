@@ -100,7 +100,8 @@ try{
   const context=await contextFor(width),page=await context.newPage();
   await page.goto(origin+'/cars?marketPreview=1');
   const count=page.locator('.ac-market-result-count').first();await count.waitFor();
-  assert.match(await count.innerText(),/614\s?583/);assert.doesNotMatch(await count.innerText(),/Найдено/);
+  assert.equal((await count.innerText()).replace(/\u00a0/g,' '),'614 583','market count contains only the known number');
+  assert.equal(await count.innerText(),await count.locator('[data-japan-count-label]').innerText(),'Japan badge contains no duplicate lower count');
   assert.equal(await count.evaluate(el=>getComputedStyle(el).fontWeight),'400');
   // Render the real Japanese wrapper beside the established market counter.
   // Both the numeric label and the dot must keep the existing centred style.
@@ -127,7 +128,7 @@ try{
   const context=await contextFor(width),page=await context.newPage();
   await page.goto(origin+'/cars?marketPreview=1&sidebar=1');
   await page.locator('[data-test-overall-count]').waitFor();
-  assert.match(await page.locator('[data-test-overall-count]').innerText(),/895\s?838 авто/);
+  assert.equal((await page.locator('[data-test-overall-count]').innerText()).replace(/\u00a0/g,' '),'895 838','overall count contains only the known number');
   assert.equal(await page.locator('.ac-catalog-card:visible').count(),6);
   const tops=await page.locator('.ac-catalog-card:visible').evaluateAll(els=>els.map(el=>Math.round(el.getBoundingClientRect().top)));
   assert.equal(new Set(tops).size,width>=1024?2:1);

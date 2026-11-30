@@ -14,14 +14,25 @@ const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewpor
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');if(['/','/autocalc'].includes(u.pathname)){res.setHeader('Content-Type','text/html');res.end(html);return;}const base=/^\/(buyers|pdf-flags|brands|avatars|logo)\//.test(u.pathname)?path.resolve('apps/web/public'):path.resolve(out);const file=path.resolve(base,'.'+u.pathname);if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',/\.m?js$/.test(file)?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.webp')?'image/webp':file.endsWith('.svg')?'image/svg+xml':'application/octet-stream');res.end(fs.readFileSync(file));});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});const results=[];
+const queryIdentity=value=>[...new URLSearchParams(value)].sort(([a,av],[b,bv])=>a.localeCompare(b)||av.localeCompare(bv));
 try {
  for(const width of [390,1440])for(const theme of ['dark','light']) {
   const context=await browser.newContext({viewport:{width,height:950}}), page=await context.newPage();
-  const calls=[], errors=[]; let mode='normal';
+  const calls=[], japanCountCalls=[], japanPreviewCalls=[], errors=[]; let mode='normal';
   page.on('pageerror',e=>{errors.push(e.message);console.error('BROWSER',e.message);});
   await page.addInitScript(()=>{localStorage.setItem('avtocena_cookie_notice_acknowledged_v1','1');});
   await page.route('**/api/**',async route=>{
    const url=new URL(route.request().url());
+   // Committing the city refreshes the independent Japan rail. Its COUNT is
+   // separate from the budget form, which must stay idle without a price filter.
+   if(url.pathname==='/api/catalog/search'&&url.searchParams.get('market')==='japan') {
+    if(url.searchParams.get('countOnly')==='1') {
+     japanCountCalls.push(url.searchParams.toString());
+     return route.fulfill({status:503,json:{ok:false}});
+    }
+    japanPreviewCalls.push(url.searchParams.toString());
+    return route.fulfill({json:{ok:true,items:[],countSummary:null,partial:false,stale:false,hasMore:false}});
+   }
    if(url.pathname==='/api/catalog/search'&&url.searchParams.get('countOnly')==='1') {
     calls.push(url.searchParams.toString());
     if(mode==='error')return route.fulfill({status:503,json:{error:'unavailable'}});
@@ -34,36 +45,66 @@ try {
   });
   await page.goto(origin);await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
   await page.locator('#form').waitFor().catch(async error=>{console.error(await page.locator('body').innerText());await page.screenshot({path:`${out}/failure.png`});throw error;});
-  const badge=page.locator('#form').getByText(/Нашли|Считаем варианты|Количество уточняется/);
-  await badge.getByText(/Нашли/).count();
-  assert.match(await badge.textContent(),/100/);
+  const badge=page.locator('#form [data-home-result-count]');
+  const waitCount=count=>page.waitForFunction(n=>{
+   const badge=document.querySelector('#form [data-home-result-count]');
+   return badge?.textContent.replace(/\s/g,'')===String(n)&&badge.getAttribute('aria-busy')==='false';
+  },count);
+  const waitUnknown=()=>page.waitForFunction(()=>{
+   const badge=document.querySelector('#form [data-home-result-count]');
+   return badge?.textContent.trim()==='Количество уточняется'&&badge.getAttribute('aria-busy')==='false';
+  });
+  await waitCount(100000);
+  assert.equal(await badge.getAttribute('role'),'status');assert.equal(await badge.getAttribute('aria-live'),'polite');
+  assert.equal(await badge.evaluate(el=>getComputedStyle(el).fontWeight),'400','the numeric home count uses normal weight');
   const city=page.locator('h1').getByRole('button',{name:/Выбрать город/});
   await city.click();let dialog=page.getByRole('dialog',{name:'Выбор города',exact:true});
   await dialog.getByRole('textbox',{name:'Поиск города'}).pressSequentially('Новокуз',{delay:220});
+  assert.equal(calls.length,0,'typing a city must not search the budget form');
+  assert.equal(japanCountCalls.length,0);assert.equal(japanPreviewCalls.length,0,'typing does not commit the Japan rail city');
+  const japanResponse=countOnly=>page.waitForResponse(response=>{const url=new URL(response.url());return url.pathname==='/api/catalog/search'&&url.searchParams.get('market')==='japan'&&(url.searchParams.get('countOnly')==='1')===countOnly;});
+  const railResponses=Promise.all([japanResponse(true),japanResponse(false)]);
   await dialog.getByRole('button',{name:/Новокузнецк/}).click();await dialog.waitFor({state:'hidden'});
+  await railResponses;
   assert.equal(await city.evaluate(e=>getComputedStyle(e).outlineStyle),'none');
-  await page.waitForTimeout(300);assert.equal(calls.length,0,'city typing/selection without budget must not search');
+  await page.waitForTimeout(300);assert.equal(calls.length,0,'committed city without budget must not search the budget form');
+  assert.deepEqual(japanCountCalls.map(queryIdentity),[queryIdentity({city:'Новокузнецк',market:'japan',countOnly:'1'})]);
+  assert.deepEqual(japanPreviewCalls.map(queryIdentity),[queryIdentity({city:'Новокузнецк',market:'japan',page:'1',pageSize:'24'})]);
+  const rail=page.locator('[data-japan-auction-rail]');
+  assert.equal((await rail.locator('[data-japan-count-label]').innerText()).trim(),'Количество уточняется','an unavailable rail COUNT is not a zero or the budget count');
+  assert.equal(new URL(await rail.getByRole('link',{name:'Все →',exact:true}).getAttribute('href'),origin).searchParams.get('city'),'Новокузнецк');
+  assert.equal((await badge.textContent()).replace(/\s/g,''),'100000','the independent rail response does not replace the form count');
   async function chooseBudget(label) {
    const trigger=page.locator('#form button.ac-filter-control:visible').first();
    await trigger.click();await page.locator('#form').getByRole('button',{name:label,exact:true}).last().click();
   }
   await chooseBudget('до 1 500 000 ₽');
+  assert.equal(await badge.getAttribute('aria-busy'),'true');assert.equal((await badge.textContent()).trim(),'Считаем варианты');
   await page.waitForTimeout(250);assert.equal(calls.length,1);
-  await chooseBudget('до 2 000 000 ₽');await page.waitForFunction(()=>document.querySelector('#form').textContent.includes('Нашли 200 вариантов'));
-  await page.waitForTimeout(1000);assert.match(await badge.textContent(),/Нашли 200 вариантов/,'late response cannot overwrite latest budget');assert.equal(calls.length,2);
+  await chooseBudget('до 2 000 000 ₽');await waitCount(200);
+  await page.waitForTimeout(1000);assert.equal((await badge.textContent()).trim(),'200','late response cannot overwrite latest budget');assert.equal(calls.length,2);
   await city.click();await page.getByRole('button',{name:'Не выбирать город',exact:true}).click();
   await page.waitForTimeout(350);assert.equal(calls.length,3);assert.ok(!new URLSearchParams(calls.at(-1)).has('city'));
-  mode='error';await chooseBudget('до 3 000 000 ₽');await page.getByText('Количество уточняется',{exact:true}).waitFor();assert.ok(!/Нашли 0/.test(await badge.textContent()));
-  mode='invalid';await chooseBudget('до 4 000 000 ₽');await page.getByText('Количество уточняется',{exact:true}).waitFor();
-  mode='zero';await chooseBudget('до 5 000 000 ₽');await page.getByText('Нашли 0 вариантов',{exact:true}).waitFor();
-  await chooseBudget('Любой бюджет');assert.match(await badge.textContent(),/100/);
+  mode='error';await chooseBudget('до 3 000 000 ₽');await waitUnknown();assert.notEqual((await badge.textContent()).trim(),'0','an error is not an empty inventory');
+  mode='invalid';await chooseBudget('до 4 000 000 ₽');await waitUnknown();
+  mode='zero';await chooseBudget('до 5 000 000 ₽');await waitCount(0);
+  await chooseBudget('Любой бюджет');await waitCount(100000);
+  assert.deepEqual(calls.map(queryIdentity),[
+   {countOnly:'1',city:'Новокузнецк',budgetTo:'1500000'},
+   {countOnly:'1',city:'Новокузнецк',budgetTo:'2000000'},
+   {countOnly:'1',budgetTo:'2000000'},
+   {countOnly:'1',budgetTo:'3000000'},
+   {countOnly:'1',budgetTo:'4000000'},
+   {countOnly:'1',budgetTo:'5000000'},
+  ].map(queryIdentity),'only committed price queries own the budget-form count');
+  assert.equal(japanCountCalls.length,1);assert.equal(japanPreviewCalls.length,1,'budget changes must not refetch the unchanged Japan rail');
   const footer=page.locator('footer.ac-public-legal-footer');
   assert.equal(await footer.getByRole('link',{name:'Автокаталог',exact:true}).getAttribute('href'),'/cars/autocatalog');
   const login=footer.locator('a[href="/login"]');assert.equal(await login.count(),1);assert.equal(await login.textContent(),'Дилер');
   assert.equal(await login.evaluate(e=>getComputedStyle(e).textDecorationLine),'none');
   await city.focus();await page.keyboard.press('Enter');await page.keyboard.press('Escape');assert.ok(await city.evaluate(e=>document.activeElement===e));assert.equal(await city.evaluate(e=>getComputedStyle(e).outlineWidth),'2px');
   await page.screenshot({path:`${out}/${width}-${theme}.png`,fullPage:true});assert.deepEqual(errors,[]);
-  results.push({width,theme,calls:calls.length,staleResponse:true,errorNotZero:true,footer:true});await context.close();
+  results.push({width,theme,calls:calls.length,japanCountCalls:japanCountCalls.length,japanPreviewCalls:japanPreviewCalls.length,cityTypingIdle:true,independentRail:true,staleResponse:true,errorNotZero:true,footer:true});await context.close();
  }
  console.log(JSON.stringify(results));
 }finally{await browser.close();await new Promise(r=>server.close(r));fs.writeFileSync(`${out}/results.json`,JSON.stringify(results,null,2));}

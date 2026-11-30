@@ -119,8 +119,11 @@ try{
   try{
    await page.goto(`${origin}/cars?theme=light`);const sheet=await openSheet(page);
    const status=sheet.locator('.ac-mobile-filter-header [role="status"]');
+   const countLabel=status.locator('[data-catalog-filter-count-label]');
    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('fixture:catalog-count',{detail:{count:{queryKey:'{}',text:'321'}}})));
-   await page.waitForFunction(()=>document.querySelector('.ac-mobile-filter-header [role="status"]')?.textContent.includes('Найдено 321 машин'));
+   await page.waitForFunction(()=>document.querySelector('.ac-mobile-filter-header [data-catalog-filter-count-label]')?.textContent.trim()==='321');
+   assert.equal(await status.getAttribute('aria-live'),'polite');
+   assert.equal(await countLabel.evaluate(el=>getComputedStyle(el).fontWeight),'400','the numeric filter count uses normal weight');
    assert.equal(await sheet.locator('input[name="make"]').locator('..').locator(':scope > button svg.ac-filter-leading-icon').count(),0);
    assert.equal(await sheet.locator('.ac-model-filter-icon').count(),0);
    const fuel=sheet.locator('input[name="fuel"]').locator('..');
@@ -131,17 +134,20 @@ try{
    assert.notEqual(await close.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 53, 61)');
    await fuel.locator(':scope > button').click();await fuel.getByRole('checkbox',{name:'Дизель',exact:true}).check();
    await page.waitForFunction(()=>new URLSearchParams(location.search).get('fuel')==='diesel');
-   assert.match(await status.textContent(),/Было: 321/);
+   assert.equal((await countLabel.textContent()).trim(),'321');
+   assert.equal(await status.getAttribute('aria-busy'),'true');
+   assert.match(await status.textContent(),/Обновляем…/,'the retained numeric value remains visibly pending');
    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('fixture:catalog-count',{detail:{initial:{fuel:'diesel'},count:{queryKey:'{}',text:'999'}}})));
-   await page.waitForFunction(()=>document.querySelector('.ac-mobile-filter-header [role="status"]')?.textContent.includes('Количество уточняется'));
+   await page.waitForFunction(()=>document.querySelector('.ac-mobile-filter-header [data-catalog-filter-count-label]')?.textContent.trim()==='Количество уточняется');
    assert.equal((await status.textContent()).includes('999'),false);
    const requestCount=requests.length;const viewRenders=await page.locator('[data-view-render-count]').getAttribute('data-view-render-count');
    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('fixture:catalog-count',{detail:{count:{queryKey:JSON.stringify({fuel:'diesel'}),text:'17'}}})));
-   await page.waitForFunction(()=>document.querySelector('.ac-mobile-filter-header [role="status"]')?.textContent.includes('Найдено 17 машин'));
+   await page.waitForFunction(()=>document.querySelector('.ac-mobile-filter-header [data-catalog-filter-count-label]')?.textContent.trim()==='17');
+   assert.equal(await status.getAttribute('aria-busy'),'false');
    assert.equal(requests.length,requestCount,'streamed count must not issue another request');
    assert.equal(await page.locator('[data-view-render-count]').getAttribute('data-view-render-count'),viewRenders,'count-only updates must not rerender view consumers');
    await close.click();await sheet.waitFor({state:'hidden'});await openSheet(page);
-   assert.equal(await sheet.locator('input[name="fuel"]').inputValue(),'diesel');assert.match(await status.textContent(),/Найдено 17 машин/);
+   assert.equal(await sheet.locator('input[name="fuel"]').inputValue(),'diesel');assert.equal((await countLabel.textContent()).trim(),'17');
    await page.screenshot({path:`${out}/counter-collapse-light.png`,fullPage:true});
    await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.screenshot({path:`${out}/counter-collapse-dark.png`,fullPage:true});
    results.push({streamedCounter:true,staleQueryIgnored:true,extraCountRequests:0,collapsePreservesFilters:true,offerIcons:true,boldRestored:true});save();
