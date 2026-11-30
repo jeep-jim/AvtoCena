@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "status": "pre_hydration_fixture_sequence_verified_locally_awaiting_ci4",
-  "updatedAtUtc": "2026-11-30T07:17:05.049184Z",
+  "status": "exact_fixture_style_mismatch_corrected_awaiting_ci5",
+  "updatedAtUtc": "2026-11-30T07:28:52.987292Z",
   "task": "Restore established market counter styling, keep RUB as the main Japan card price, and repair image recovery.",
   "ownerCorrection": "Japan must match the established other-market counters; release71 incorrectly made every counter bold and bottom aligned.",
   "acceptedBefore": {
@@ -11,13 +11,13 @@
     "workflow": "https://github.com/jeep-jim/AvtoCena/actions/runs/46356618289"
   },
   "runtimeCandidate": {
-    "sha": "2347b2191aeef1e743ce612b4b50e185ad223f31",
-    "tree": "8098d558aadbd8c4523094e430766529f345e2a1",
-    "parent": "19ccd0de10e2179661dfb9540b9a0b18c953a967",
+    "sha": "2f38102fd1c46e480684805ec879626c70e6eaa2",
+    "tree": "7de11790c6654c4d1e067bfb6e78816f230d581e",
+    "parent": "2347b2191aeef1e743ce612b4b50e185ad223f31",
     "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
     "branch": "fix/japan-counter-price-photo-20261130",
     "files": 15,
-    "url": "https://github.com/jeep-jim/AvtoCena/commit/2347b2191aeef1e743ce612b4b50e185ad223f31"
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/2f38102fd1c46e480684805ec879626c70e6eaa2"
   },
   "controllerCandidate": null,
   "requiredCi": null,
@@ -141,13 +141,13 @@
       "skipped": 0
     },
     "localControllerRequiredSuite": {
-      "runtimeSha": "2347b2191aeef1e743ce612b4b50e185ad223f31",
+      "runtimeSha": "2f38102fd1c46e480684805ec879626c70e6eaa2",
       "total": 2410,
       "passed": 2379,
       "failed": 0,
       "historicalSkipped": 31,
       "frozenSpeedBaselinesPassed": true,
-      "logSha256": "672a6fb110fc0caa9e5075ca9be4c7c47d2dca4b353ff876d48a2f1645faf833"
+      "logSha256": "900fdf9b5fc442156f6289aadfa2fbf4125e27bb96f1bfc9349b19b0cbd5f566"
     },
     "mainWebTypecheck": "passed",
     "controllerFixtureWiringRegression": {
@@ -217,9 +217,41 @@
         "zero blank photo regions",
         "photo availability remains diagnostic"
       ],
-      "browserAndLiveVerification": "required CI4 and release acceptance pending",
+      "browserAndLiveVerification": "required CI5 and release acceptance pending",
       "existingObserverMockUpdated": true,
       "finalTargetedPassed": 19
+    },
+    "photoFixtureStyleSerialization": {
+      "mismatch": {
+        "reactVersion": "18.3.1",
+        "nextVersion": "15.5.28",
+        "nextReactVersion": "19.2.0-canary-0bdb9206-20250818",
+        "legacyStyle": "@media(max-width:639px){.ac-offer-page button[aria-label=&quot;Открыть фотографии автомобиля&quot;]{height:auto!important;aspect-ratio:4/3!important}.ac-offer-page .ac-vehicle-thumbnails{margin-top:10px!important}}",
+        "clientStyleLiteral": "@media(max-width:639px){.ac-offer-page button[aria-label=\"Открыть фотографии автомобиля\"]{height:auto!important;aspect-ratio:4/3!important}.ac-offer-page .ac-vehicle-thumbnails{margin-top:10px!important}}",
+        "nextServerStyle": "@media(max-width:639px){.ac-offer-page button[aria-label=\"Открыть фотографии автомобиля\"]{height:auto!important;aspect-ratio:4/3!important}.ac-offer-page .ac-vehicle-thumbnails{margin-top:10px!important}}",
+        "h1Matches": true,
+        "counterMatches": true,
+        "exactOnlyDifference": "Legacy React18 SSR encodes double quotes inside the raw-text style; Next compiled renderer preserves literal CSS quotes."
+      },
+      "normalization": {
+        "passed": true,
+        "runId": 46372580070,
+        "jobId": 141692612743,
+        "ciFailure": "React hydration text mismatch #425/#423, failed SSR image replaced (requests2, loaded1, retainedSsrNode:false)",
+        "nextStyleAndClientLiteralMatch": true,
+        "onlyKnownStyleChanged": true,
+        "ssrImageCount": 1,
+        "ssrImageTagAndSourceUnchanged": true,
+        "h1AndCounterUnchanged": true,
+        "serializedBytes": 1365,
+        "normalizedBytes": 1355,
+        "javascriptBytes": 564295,
+        "nodeSyntax": true,
+        "diffCheck": true,
+        "browserStatus": "Requires next exact CI; no local browser execution"
+      },
+      "productionCodeChanged": false,
+      "nextBrowserRun": "required CI5"
     }
   },
   "limits": [
@@ -294,6 +326,33 @@
         "bounded sanitized page errors"
       ],
       "hostContacted": false
+    },
+    {
+      "runId": 46372580070,
+      "jobId": 141692612743,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46372580070",
+      "controllerSha": "a2b3a183ac5c2d4eabd211220f1e1c447d87a7ba",
+      "runtimeSha": "2347b2191aeef1e743ce612b4b50e185ad223f31",
+      "status": "failure",
+      "stage": "pre-hydration recovery",
+      "observed": {
+        "baseCasesPassed": 6,
+        "recoveryCasesPassed": 0,
+        "primaryRequests": 2,
+        "imageLoads": 1,
+        "naturalWidth": 400,
+        "photoState": "loaded",
+        "retainedSsrNode": false,
+        "reactErrors": [
+          425,
+          423
+        ],
+        "photoArtifactId": 15354654570
+      },
+      "causeConfirmed": true,
+      "reason": "Standalone React18 SSR escaped quotes inside the gallery raw-text style. Next compiled renderer and client emit literal quotes. Text mismatch replaced the failed SSR image and loaded a new image, invalidating the intended pre-hydration case.",
+      "clockHypothesisRejected": true,
+      "hostContacted": false
     }
   ],
   "auxiliaryCi": [
@@ -355,6 +414,15 @@
       "branch": "fix/japan-counter-price-photo-20261130",
       "files": 15,
       "url": "https://github.com/jeep-jim/AvtoCena/commit/19ccd0de10e2179661dfb9540b9a0b18c953a967"
+    },
+    {
+      "sha": "2347b2191aeef1e743ce612b4b50e185ad223f31",
+      "tree": "8098d558aadbd8c4523094e430766529f345e2a1",
+      "parent": "19ccd0de10e2179661dfb9540b9a0b18c953a967",
+      "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+      "branch": "fix/japan-counter-price-photo-20261130",
+      "files": 15,
+      "url": "https://github.com/jeep-jim/AvtoCena/commit/2347b2191aeef1e743ce612b4b50e185ad223f31"
     }
   ],
   "sourceVerification": {
@@ -362,10 +430,10 @@
       "version": 1,
       "kind": "japan-ui-photo-source-v1",
       "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
-      "runtimeSha": "2347b2191aeef1e743ce612b4b50e185ad223f31",
-      "runtimeTree": "8098d558aadbd8c4523094e430766529f345e2a1",
-      "runtimeDiffSha256": "ac65610711e3816c5bc3bd5f2b1c6705fc80b68ff2ea5066eded88ae9c5a5d97",
-      "manifestSha256": "19f5d5a2d9e8b98ba4f550cd321e62a74eae6937e73d91ec993553ac3d154432",
+      "runtimeSha": "2f38102fd1c46e480684805ec879626c70e6eaa2",
+      "runtimeTree": "7de11790c6654c4d1e067bfb6e78816f230d581e",
+      "runtimeDiffSha256": "166dadb8708b3e61f213f9364d9442233cd5acc5f117feb47f293162e9d9816c",
+      "manifestSha256": "44a17db6e76ac306dfe33ebccdec40b1820074c8731bfebef168b6173f2ab9b2",
       "files": 15
     },
     "protectedPathsUnchanged": true,
@@ -376,7 +444,7 @@
       "historicalExportOnlyPreserved": true
     },
     "pricingToServingFileCount": 259,
-    "evidenceSha256": "b15ccf6858a4f96dd81a286c1072e4e3b75998fbe6289d89ba13db9302cefd12"
+    "evidenceSha256": "d391e374e1019857fc041af246f0d49157800147cc2426457365aa78a376c323"
   },
   "auxiliaryCi2": [
     {
@@ -425,6 +493,28 @@
       "name": "WebKit and sharing",
       "status": "success",
       "controllerSha": "359d761e8b8b30e4fccc281e891c30c637637f5a",
+      "webkitCases": 15,
+      "sharingScenarios": 21
+    }
+  ],
+  "auxiliaryCi4": [
+    {
+      "runId": 46372580062,
+      "name": "navigation retention",
+      "status": "success",
+      "controllerSha": "a2b3a183ac5c2d4eabd211220f1e1c447d87a7ba",
+      "nativePassed": 50,
+      "afterChecksPerWidth": 14,
+      "widths": [
+        390,
+        1440
+      ]
+    },
+    {
+      "runId": 46372580092,
+      "name": "WebKit and sharing",
+      "status": "success",
+      "controllerSha": "a2b3a183ac5c2d4eabd211220f1e1c447d87a7ba",
       "webkitCases": 15,
       "sharingScenarios": 21
     }

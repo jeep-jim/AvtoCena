@@ -79,7 +79,13 @@ try {
   const renderFixture = createRequire(import.meta.url)(path.join(temporary, 'fixture-server.cjs')).render;
   const hydrationSource = 'https://7.tru.ru/img/fixture_early_gallery&w=320';
   const hydrationInitial = {mode: 'gallery', src: hydrationSource, shown: true};
-  const hydratedMarkup = renderFixture(hydrationInitial);
+  const serializedMarkup = renderFixture(hydrationInitial);
+  // Standalone React 18 escapes this raw-text style's selector; Next's compiled
+  // renderer preserves its quotes. Match that exact gallery style for hydration.
+  const hydratedMarkup = serializedMarkup.replace(
+    /<style>(@media\(max-width:639px\)\{\.ac-offer-page button\[aria-label=&quot;Открыть фотографии автомобиля&quot;\][^<]*)<\/style>/,
+    (_tag, css) => `<style>${css.replace('[aria-label=&quot;Открыть фотографии автомобиля&quot;]', '[aria-label="Открыть фотографии автомобиля"]')}</style>`);
+  assert.notEqual(hydratedMarkup, serializedMarkup, 'normalize only the known React 18 gallery style serialization');
   const utilities = await postcss([tailwindcss({content: [
     'tests/browser/catalog-photo-retry-fixture.tsx', 'apps/web/components/catalog/CatalogCover.tsx',
     'apps/web/components/catalog/CatalogCard.tsx', 'apps/web/components/catalog/FavoriteToggle.tsx',

@@ -81,7 +81,7 @@ export const JAPAN_UI_PHOTO_REVIEWED_FILES = Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "abdd0b6545f4b6580d13ba2d5021b5bd696ff033cf35c894b0b4d235f9c240b5",
     "afterMode": "100644",
-    "afterSha256": "425c68291208cd9ee423c1430e77d4b646968257e6a4d8c982e1c0860833f55a"
+    "afterSha256": "1b158df0b8225f95de4b269d7ee366241704108ea645c66e4fb619dcbc125d9e"
   },
   {
     "path": "tests/browser/catalog-sidebar-check.mjs",
@@ -116,10 +116,10 @@ export const JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF = Object.freeze({
   "version": 1,
   "kind": "japan-ui-photo-source-v1",
   "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
-  "runtimeSha": "2347b2191aeef1e743ce612b4b50e185ad223f31",
-  "runtimeTree": "8098d558aadbd8c4523094e430766529f345e2a1",
-  "runtimeDiffSha256": "ac65610711e3816c5bc3bd5f2b1c6705fc80b68ff2ea5066eded88ae9c5a5d97",
-  "manifestSha256": "19f5d5a2d9e8b98ba4f550cd321e62a74eae6937e73d91ec993553ac3d154432",
+  "runtimeSha": "2f38102fd1c46e480684805ec879626c70e6eaa2",
+  "runtimeTree": "7de11790c6654c4d1e067bfb6e78816f230d581e",
+  "runtimeDiffSha256": "166dadb8708b3e61f213f9364d9442233cd5acc5f117feb47f293162e9d9816c",
+  "manifestSha256": "44a17db6e76ac306dfe33ebccdec40b1820074c8731bfebef168b6173f2ab9b2",
   "files": 15
 });
 export const JAPAN_UI_PHOTO_CODE_PATHS = Object.freeze(JAPAN_UI_PHOTO_REVIEWED_FILES.map(row => row.path).sort());
