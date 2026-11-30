@@ -2,7 +2,7 @@
   "task": "market-counter-style-and-retired-yandex-advertising",
   "requestedDate": "2026-11-30",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "final_source_published_waiting_required_ci_and_production_release",
+  "status": "published_and_verified_on_production",
   "runtime": {
     "sha": "e7934c27983331cb51dca5aa1917341bbdca9732",
     "tree": "baf2495e9cb848f35deb596afcdc119000583e78",
@@ -60,8 +60,166 @@
       "status": "bundles_compiled_browser_unavailable",
       "reason": "Installed Chromium/Playwright executable absent; cloud browser Page.enable timed out"
     },
-    "requiredRemoteCi": "pending",
-    "productionRelease": "pending",
+    "requiredRemoteCi": {
+      "run": "46355247224",
+      "controller": "1abd1def047d38e930761e81e8566a09f90174ba",
+      "conclusion": "success",
+      "completedAt": "2026-11-30T04:57:40Z",
+      "native": {
+        "passed": 1002,
+        "failed": 0,
+        "skipped": 0
+      },
+      "requiredSteps1Through19": "success",
+      "fivePrivacyUiJourneys": "passed",
+      "artifact": {
+        "id": 15348592605,
+        "name": "privacy-counter-ui-fixtures",
+        "sha256": "ab2e7ddb035235b1677a5d8bfb54cbac68a1700dd5966635f06b4037af38b3ed"
+      },
+      "logSha256": "b2f05cfd6c666bd11e3cf081262a1411c584453a670025fe86603a295fac3057"
+    },
+    "productionRelease": {
+      "run": "46356618289",
+      "marker": "17711a49f0c4f8315f15285bebcb3931fd54bb33",
+      "approvedController": "1abd1def047d38e930761e81e8566a09f90174ba",
+      "status": "accepted",
+      "prepublicationSteps1Through21": "passed",
+      "priorImageRestoreStep22": "not_applicable_new_image_built",
+      "releaseNumber": 71,
+      "conclusion": "success",
+      "completedAt": "2026-11-30T05:30:55Z",
+      "result": {
+        "version": 1,
+        "kind": "china-code-cycle-v1",
+        "market": "china",
+        "completed": true,
+        "published": true,
+        "status": "accepted",
+        "runtimeSha": "e7934c27983331cb51dca5aa1917341bbdca9732",
+        "retainedRuntime": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11",
+        "sourceRequests": 0,
+        "generationRestores": 0,
+        "priceCalculations": 0,
+        "generationWrites": 0,
+        "encyclopediaWrites": 0,
+        "otherMarketWrites": 0,
+        "deletions": 0,
+        "acceptancePolicy": "japan-functional-observed-timing-v1",
+        "speedGateRequired": false,
+        "speedPassed": null,
+        "timingObserved": true,
+        "hostCleanupBeforeReserve": {
+          "completed": true,
+          "retiredContainers": 0,
+          "filesDeleted": 0,
+          "freedBytes": 0
+        },
+        "appImageCleanupBeforeReserve": {
+          "version": 1,
+          "kind": "china-terminal-app-image-cleanup-v1",
+          "completed": true,
+          "status": "already_absent",
+          "uncertain": false,
+          "imagesRemoved": 0,
+          "runtimeSha": "5b1e513dc9af3735e3b757c6fe7da763aa92837e",
+          "imageId": "sha256:164288e7d6f3836982d440e255727a7bcfa566b2c98acd54f31e0e0f724540d6",
+          "witnessSha256": "80ed6269d183d4c64c7a60eb200503c23f1d27c61642d0528d556b372f401039",
+          "diskFreeBytesBefore": 42225709056,
+          "diskFreeBytesAfter": 42225709056,
+          "measuredFreeBytesChange": 0,
+          "reason": "already_absent"
+        },
+        "retentionPreserved": true,
+        "serverTiming": {
+          "version": 1,
+          "kind": "japan-server-timing-observation-v1",
+          "release": "e7934c27983331cb51dca5aa1917341bbdca9732",
+          "nonce": "a0184efbbe0156a40ed2c528c6d97cd7",
+          "timingPolicy": "japan-functional-observed-timing-v1",
+          "speedGateRequired": false,
+          "speedPassed": null,
+          "timingObserved": true,
+          "broadServerBenchmarkExecuted": false,
+          "healthSeconds": 0.0035,
+          "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
+        },
+        "hostCleanup": {
+          "completed": true,
+          "retiredContainers": 1
+        },
+        "appImageCleanup": {
+          "version": 1,
+          "kind": "china-terminal-app-image-cleanup-v1",
+          "completed": true,
+          "status": "removed",
+          "uncertain": false,
+          "imagesRemoved": 1,
+          "runtimeSha": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+          "imageId": "sha256:8dcccb5452aa266a2208e6c2494d8d8a347bec096fb2a7eb778738094379c73c",
+          "witnessSha256": "bb1e27d3fcdc35e323cbf2671cb5fd35b3e730a2612cdcc5d216b8bce470ca37",
+          "diskFreeBytesBefore": 41097519104,
+          "diskFreeBytesAfter": 42289717248,
+          "measuredFreeBytesChange": 1192198144,
+          "reason": "exact_terminal_image"
+        },
+        "finishedAt": "2026-11-30T05:30:38.977Z",
+        "acceptedGenerationId": "gen_china_46238032535_1",
+        "acceptedRuntimeSha": "e7934c27983331cb51dca5aa1917341bbdca9732",
+        "imageId": "sha256:dc3bbd030f879fa5c0f15aa4f6c825af309f3c60636d2cad4030ec52e4b2b3fd",
+        "sourceObservedAt": "2026-11-29T08:36:05.310Z",
+        "sourceCursor": 13419978,
+        "generationManifestSha256": "c531279bb1425dbaf0c60fa69ffc2275cc4009d663a6288a7ce418ca6f36fba8",
+        "leaseReleased": true
+      },
+      "reportSha256": "0597af65a47ad37a838961c7b891659387767ae41577f3bdf5073eb0f54777b9",
+      "logSha256": "0ccd63553b44c56d932c72f0d276e5182f496064b755f202ff52bbee2a875e56",
+      "artifact": {
+        "id": 15350112622,
+        "name": "china-photo-code-release-result",
+        "sha256": "264998b9fd79b553c14df71e3dc9928c2768d6ff8dc890ddda93de22e2ccb894"
+      },
+      "bindingsSha256": "a405edd852948009585ea495531d750c15c44f8d335487bd7db5165a3be2645e",
+      "imageReceipt": {
+        "sha256": "4495bcfeac306ad599b2531d2f8f510b030a1c0eb4f34d5560b0b7299dd7f655",
+        "archiveRoundTripVerified": true,
+        "privateDataIncluded": false
+      },
+      "liveBrowserAcceptance": {
+        "sha256": "40ab655da201ac8b21a83fd06cc2d0fa60c1caa10117ca43a2beab92b7d0624f",
+        "passed": true,
+        "applicablePassedFlags": 24,
+        "productionMutations": 0,
+        "flags": {
+          "japanFreshnessPassed": true,
+          "japanPowerApiPassed": true,
+          "japanUiPassed": true,
+          "japanVisibilityPassed": true,
+          "japanPetrolPowerUiPassed": true,
+          "japanDetailPowerInputPassed": true,
+          "japanDeliveredCalculationPassed": true,
+          "japanFullPagesPassed": true,
+          "japanPagination24Passed": true,
+          "japanCatalogWarningRemovedPassed": true,
+          "japanModelSelectionPassed": true,
+          "japanCombinedFiltersPassed": true,
+          "japanRelatedCardsPassed": true,
+          "japanVehiclePolicyPassed": true,
+          "japanPowerOrderPassed": true,
+          "japanBrandDirectoryPassed": true,
+          "japanPriceSortPassed": true,
+          "japanCountDisplayPassed": true,
+          "japanModelCoveragePassed": true,
+          "japanExactCountPassed": null,
+          "japanSourceCountPassed": true,
+          "japanA4Power160ContinuationPassed": true,
+          "japanSourcePriceOrderPassed": true,
+          "japanCatalogUiPassed": true,
+          "japanCrossoverPower160Passed": true,
+          "speedPassed": null
+        }
+      }
+    },
     "controller": {
       "tests": 2392,
       "passed": 2361,
@@ -149,6 +307,96 @@
       "expectedRelease": "2b5fc017a39ced52eafd4e4bade2c921254c4946",
       "observedProductionRuntime": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11",
       "finalRuntimeAcceptance": "handled by the exact reviewed catalog release workflow"
+    },
+    "mainSidebarVisual": {
+      "run": "46355247009",
+      "controller": "1abd1def047d38e930761e81e8566a09f90174ba",
+      "conclusion": "success",
+      "nativePassed": 66,
+      "computedFontWeight": 700,
+      "viewports": [
+        390,
+        1280
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "agentVisualReview": "passed",
+      "rootVisualReview": "passed mobile and desktop light",
+      "artifactId": 15347463502,
+      "artifactSha256": "347be539cc27bbf50afca9fcf54150dd69b24ea6184801b38dac6a97a6dace1d"
+    },
+    "mainAutobotCi": {
+      "run": "46355247074",
+      "controller": "1abd1def047d38e930761e81e8566a09f90174ba",
+      "conclusion": "success",
+      "nativePassed": 51,
+      "typecheck": "passed",
+      "browserSessionAndAssistant": "passed"
+    },
+    "livePublicReadback": {
+      "passed": true,
+      "checkedAt": "2026-11-30T05:29:13.478489+00:00",
+      "reportSha256": "075c7f3e41d57677e42437b47d28622877cd1ed9ed8d1799a2e495117cedd166",
+      "pages": [
+        {
+          "url": "https://avtocena.com/",
+          "http": 200,
+          "sha256": "338775fe0bf7847f0c17eca478cc38a2d10616596b3f89ec9964bff9d1fb67d4",
+          "counterCount": 9,
+          "retiredAnalyticsReferences": []
+        },
+        {
+          "url": "https://avtocena.com/cars",
+          "http": 200,
+          "sha256": "6714bf6a651f6da308b90fe2da609a9998a280dd0fb464403e045f8268f20455",
+          "counterCount": 9,
+          "retiredAnalyticsReferences": []
+        },
+        {
+          "url": "https://avtocena.com/cookies",
+          "http": 200,
+          "sha256": "e9e0c601a2470ceb5834ae7f5066bbac490ca334099290988c8cc2d51bd36105",
+          "counterCount": 0,
+          "retiredAnalyticsReferences": []
+        },
+        {
+          "url": "https://avtocena.com/privacy",
+          "http": 200,
+          "sha256": "64e482a3c9e41b9f14cbc359ccf31d9d9ede6391f82031dc2217681f6d52420b",
+          "counterCount": 0,
+          "retiredAnalyticsReferences": []
+        }
+      ],
+      "allMarketCountersHaveFontBoldAndSelfEnd": true,
+      "counterStyles": [
+        {
+          "url": "https://avtocena.com/_next/static/css/1d4c8f253993bf5d.css",
+          "selector": "html body .ac-page-copy .ac-market-result-count",
+          "weights": [
+            "700"
+          ]
+        }
+      ],
+      "postAcceptanceHealth": {
+        "checkedAt": "2026-11-30T05:31:34.235761+00:00",
+        "url": "https://avtocena.com/api/health",
+        "http": 200,
+        "payload": {
+          "ok": true,
+          "service": "avtocena-web",
+          "catalogProjectionParts": "scoped-v1",
+          "releaseSha": "e7934c27983331cb51dca5aa1917341bbdca9732",
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+        }
+      },
+      "scope": "Public HTML and published CSS readback; mobile/desktop visual rendering checked in exact-source browser fixtures. No live customer form submitted."
+    },
+    "releasePrivacyUiArtifact": {
+      "id": 15349798239,
+      "name": "privacy-counter-ui-fixtures",
+      "sha256": "949f639f14d1eaafb7f1dde9376b0c2a7c4588e53116a6ed11e2aad2eb26558c"
     }
   },
   "dataPreservation": {
@@ -162,5 +410,10 @@
       "packages/engine",
       "data"
     ]
-  }
+  },
+  "controller": {
+    "sha": "1abd1def047d38e930761e81e8566a09f90174ba",
+    "tree": "4d1af3f2b1d0f4f9b55291e8d1c4dcb900d5a30a"
+  },
+  "completedAt": "2026-11-30T05:31:34.235761+00:00"
 }
