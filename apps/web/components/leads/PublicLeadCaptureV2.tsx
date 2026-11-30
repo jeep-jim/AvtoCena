@@ -14,7 +14,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {PhoneInput} from "./PhoneInput";
 import {normalizeRuPhone} from "@/lib/ru-phone";
 import {ShareLinkButton} from "@/components/catalog/ShareLinkButton";
-import { captureAttributionFromBrowser } from "@/lib/attribution";
 
 type FavoriteLeadItem = {
   fuel?:string; powertrainKind?:string;
@@ -300,7 +299,6 @@ export function LeadDialog({ request, favorites, onClose, preview=false, portalD
         selectedOffers: isFavorites ? selectedFavorites.slice(0, 5).map((item) => ({ id: item.id, title: cleanText(item.title), totalRub: Number(item.totalRub ?? item.price ?? 0) || null, year: item.year || null, marketLabel: cleanText(item.marketLabel), href: cleanText(item.href) })) : [],
         personalDataConsent: true,
         personalDataConsentVersion: CONSENT_VERSION,
-        attribution: captureAttributionFromBrowser(),
       }) });
       const json = await response.json().catch(() => ({}));
       if (!response.ok || !json?.ok) throw new Error(json?.error || "Не удалось отправить заявку");

@@ -1,8 +1,6 @@
 "use client";
 import {syncMiniAppPresentation} from "./telegram-miniapp";
-import {analyticsAllowed} from "./privacy-consent";
 import {LEAD_CONSENT_VERSION} from "./privacy-documents";
-import {metrikaAttribution,METRIKA_COUNTER} from "./metrika-client";
 
 type CaptchaApi = {
   render: (node: HTMLElement, options: {sitekey:string; hl:string; callback:(token:string)=>void}) => number;
@@ -64,19 +62,7 @@ export async function leadFetch(url: string, init: RequestInit): Promise<Respons
   const privacyRequest=url==="/api/privacy-request";
   if (!privacyRequest) {const dealer=document.querySelector<HTMLElement>("[data-dealer-context]")?.dataset.dealerContext;if(dealer)payload.dealerId ||= dealer;}
   if (!privacyRequest) payload.submissionChannel = syncMiniAppPresentation() ? "telegram_miniapp" : "site";
-  // Analytics is optional and never enabled by the required lead consent.
-  payload.analyticsConsent=!privacyRequest&&analyticsAllowed();
-  payload.attribution = privacyRequest?{}:{...payload.attribution,...await metrikaAttribution()};
-  const send = async () => {
-    const response=await fetch(url, {...init, body:JSON.stringify(payload)});
-    if(response.ok) {
-      try {
-        const key=`ac_metrika_lead_${payload.operationId}`;
-        if(!privacyRequest&&analyticsAllowed()&&!sessionStorage.getItem(key)){window.ym?.(METRIKA_COUNTER,'reachGoal','lead_submitted');sessionStorage.setItem(key,'1');}
-      } catch { /* Analytics must never interrupt a saved application. */ }
-    }
-    return response;
-  };
+  const send = () => fetch(url, {...init, body:JSON.stringify(payload)});
   const response = await send();
   if (response.status !== 429) return response;
   const result = await response.clone().json().catch(() => ({}));

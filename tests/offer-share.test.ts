@@ -18,7 +18,7 @@ test('Korean and Chinese source names do not become encoded slug noise; old IDs 
 });
 test('share URL keeps an explicit calculation and selected modification but strips tracking',()=>{
  const url=offerShareUrl('https://avtocena.com/cars/offer/old--id?calculation=old&direct=novokuznetsk&powerHp=150&modificationId=m1&utm_source=x#photo','/cars/offer/car-2024--id','new');
- assert.equal(url,'https://avtocena.com/cars/offer/car-2024--id?calculation=new&direct=novokuznetsk&powerHp=150&modificationId=m1');
+ assert.equal(url,'https://avtocena.com/cars/offer/car-2024--id?calculation=new&powerHp=150&modificationId=m1');
  assert.equal(offerShareUrl('https://avtocena.com/cars/offer/id','https://evil.example/car'),'https://avtocena.com/cars/offer/id');
 });
 test('metadata uses displayed calculation, archived client version and proxy images',async()=>{
@@ -30,7 +30,6 @@ test('metadata uses displayed calculation, archived client version and proxy ima
   'offer-page-data':`export const getOfferDetailRecord=async()=>globalThis.__shareTest.offer;export const readOfferDetailForPage=async()=>({offer:globalThis.__shareTest.offer,unavailable:false});`,
   'offer-display-data':`export const resolveOfferDisplay=async(offer,power,modification)=>{globalThis.__shareTest.queryCalls.push([power,modification]);return {offer,raw:offer,pricedOffer:offer,visibleRub:globalThis.__shareTest.visible,sellerPricing:!!globalThis.__shareTest.seller,selectionRequired:false}};`,
   'saved-offer-calculation':`export const getSavedOfferCalculation=async(offer,version)=>version==='11111111-1111-1111-1111-111111111111'?globalThis.__shareTest.client:null;`,
-  'yandex-direct-scenario':`export const directOfferScenario=async()=>null;`,
   'image-quality':`export const rankedCatalogImageUrls=()=>['https://source.example/car.jpg'];`,
   'photo-proxy-policy':`export const protectedPhotoUrl=()=>'/api/catalog/photo/test?url=car';`,
   'ai-discovery':`export const absoluteAvtocenaUrl=url=>new URL(url,'https://avtocena.com').toString();`,

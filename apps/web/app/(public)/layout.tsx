@@ -5,9 +5,6 @@ import "../flat-ui.css";
 import "../public-regression-fixes.css";
 import "../public-price-sheet-fix.css";
 import "../catalog-filter-compact.css";
-import {AnalyticsChoiceNotice} from '@/components/analytics/AnalyticsChoiceNotice';
-import {ConsentMetrika} from "@/components/analytics/ConsentMetrika";
-import { YandexMetrikaRouteTracker } from "@/components/analytics/YandexMetrikaRouteTracker";
 
 
 
@@ -293,9 +290,8 @@ html[data-theme="light"] .ac-public-footer-dealers:focus-visible {
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <span data-public-typography="onest" hidden aria-hidden="true"/><ConsentMetrika /><AnalyticsChoiceNotice/>
+      <span data-public-typography="onest" hidden aria-hidden="true"/>
       {children}
-      <YandexMetrikaRouteTracker />
       <style dangerouslySetInnerHTML={{ __html: publicPageFixes }} />
       <script dangerouslySetInnerHTML={{ __html: priceTrendTapGuard }} />
     </>

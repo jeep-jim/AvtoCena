@@ -14,7 +14,7 @@ export async function POST(request:Request){
  const blocked=await guardLead(new Request(request.url,{headers}),body,[],[phone||email]);if(blocked)return blocked;
  const id='privacy_'+createHash('sha256').update(`${body.operationId}:${name}:${phone||email}:${message}`).digest('hex').slice(0,32),now=new Date().toISOString();
  try{
-  await appendChunkedDataJson('leads/leads.json',{id,source:'privacy_request',name,phone,email,car:'Обращение по персональным данным',comment:email?`Контакт для ответа: ${email}\n${message}`:message,status:'new',contactPreference:'call',createdAt:now,updatedAt:now,notificationRequestedAt:now,legalBasis:'152-FZ:14,20,21',privacyPolicyVersion:PRIVACY_VERSION,analyticsConsent:false});
+  await appendChunkedDataJson('leads/leads.json',{id,source:'privacy_request',name,phone,email,car:'Обращение по персональным данным',comment:email?`Контакт для ответа: ${email}\n${message}`:message,status:'new',contactPreference:'call',createdAt:now,updatedAt:now,notificationRequestedAt:now,legalBasis:'152-FZ:14,20,21',privacyPolicyVersion:PRIVACY_VERSION});
   after(()=>requestCrmDelivery().catch(()=>undefined));
   const response=NextResponse.json({ok:true,id});response.cookies.set('ac_lead_visitor',visitor.cookie,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:86400*30});response.headers.set('cache-control','no-store');return response;
  }catch{return NextResponse.json({error:'Не удалось сохранить обращение. Повторите отправку.'},{status:503});}

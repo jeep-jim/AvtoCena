@@ -34,7 +34,7 @@ import { readChunkedDataJson } from "@/lib/data";
 const isAdminRole=(role:string)=>role==='owner'||role==='admin';
 import { readCrmUsers } from "@/lib/crm-users";
 import { filterLeads } from "@/lib/crm-visibility";
-import { LEAD_STATUSES, leadStatusLabel, leadStatusOptionLabel, leadMetrikaStage } from "@/lib/crm";
+import { LEAD_STATUSES, leadStatusLabel, leadStatusOptionLabel, leadStatusStage } from "@/lib/crm";
 const rub = (value: any) =>
   Number(value) > 0 ? `${Number(value).toLocaleString("ru-RU")} ₽` : "";
 const date = (value: any) =>
@@ -131,12 +131,11 @@ export function CrmLeadCard({lead,id,user,users=[],managers=[],registrationAvata
                 </div>
                 <div className="crm-lead-status text-xs">
                   <span
-                    data-metrika-stage={leadMetrikaStage(lead.status)?.tone}
-                    title={leadMetrikaStage(lead.status) ? `Цель Метрики: ${leadMetrikaStage(lead.status)?.name}` : undefined}
+                    data-lead-stage={leadStatusStage(lead.status)?.tone}
                     data-stage={leadColumn(lead.status)}
                     className="crm-stage-badge inline-block rounded-lg px-2 py-1 font-bold"
                   >
-                    {leadMetrikaStage(lead.status)?.marker} {leadStatusLabel(lead.status)}
+                    {leadStatusStage(lead.status)?.marker} {leadStatusLabel(lead.status)}
                   </span>
                   <div className="crm-lead-manager mt-2 text-[var(--ac-muted)]">
                     {manager?.displayName || "Без ответственного"}

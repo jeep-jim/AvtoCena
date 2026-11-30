@@ -1,14 +1,12 @@
 "use client";
 import {BrandMarkMono} from "../brand/BrandMarkMono";
 
-import {enablePageAnalytics,setAnalyticsChoice} from "@/lib/privacy-consent";
 import { AutoCalcButton } from "../autocalc/AutoCalcButton";
 import { PageQrButton } from "../sharing/PageQrButton";
 import { isPublicPagePath } from "../../lib/public-page-url";
 import { TOPAVTO_DEALER } from "@/lib/topavto-dealer";
 import Link from "next/link";
 import { Bot } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { CatalogFooterStop } from "./CatalogFooterStop";
 
@@ -49,21 +47,7 @@ function FooterLinkGroup({ title, links }: { title: string; links: Array<{ href:
 export function PublicLegalFooter({partnersEnabled=false,knowledgeEnabled=false}:{partnersEnabled?:boolean;knowledgeEnabled?:boolean}) {
   const pathname = usePathname();
   const publicPath = isPublicPath(pathname || "/") && !["/partners","/knowledge","/dealers","/dealer-cabinet"].includes(pathname || "");
-  const [cookieOpen, setCookieOpen] = useState(false);
   const currentYear = new Date().getFullYear();
-
-  const closeCookieNotice = useCallback(() => {
-    setCookieOpen(false);
-  }, []);
-
-  const chooseAnalytics=(allowed:boolean)=>{setAnalyticsChoice(allowed);setCookieOpen(false);};
-
-  useEffect(() => {
-    if (!cookieOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") closeCookieNotice(); };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [cookieOpen, closeCookieNotice]);
 
   if (!publicPath) return null;
 
@@ -113,7 +97,7 @@ export function PublicLegalFooter({partnersEnabled=false,knowledgeEnabled=false}
           <p className="lg:col-span-2">Цены и расчёты в каталоге предварительные. Наличие автомобиля, итоговая стоимость и условия доставки согласовываются перед заключением договора.</p>
           <span className="whitespace-nowrap">© {currentYear} АвтоЦена</span>
           <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 lg:justify-end" aria-label="Правовая информация">
-            <button type="button" onClick={() => setCookieOpen(true)} className="ac-public-legal-link">Настройки cookie</button>
+            <Link href="/cookies" className="ac-public-legal-link">Файлы cookie</Link>
             <Link href="/privacy" className="ac-public-legal-link font-bold">Политика конфиденциальности</Link>
             <Link href="/terms" className="ac-public-legal-link">Правила использования сервиса</Link>
             <Link href="/consent" className="ac-public-legal-link">Согласие</Link>
@@ -140,25 +124,6 @@ body:has([data-dealer-context]) .ac-public-legal-footer-line,body:has(.dealer-pr
 @media(min-width:640px){body:has([data-dealer-context]) .ac-public-footer-tools,body:has(.dealer-profile) .ac-public-footer-tools{max-width:590px;grid-template-columns:repeat(3,minmax(0,1fr))}body:has([data-dealer-context]) .ac-footer-autobot,body:has(.dealer-profile) .ac-footer-autobot{grid-column:auto;order:0}}
 @media(min-width:1024px){body:has([data-dealer-context]) .ac-public-legal-footer-line,body:has(.dealer-profile) .ac-public-legal-footer-line{grid-template-columns:1fr;gap:12px}body:has([data-dealer-context]) .ac-public-legal-footer-line>p,body:has(.dealer-profile) .ac-public-legal-footer-line>p{grid-column:auto;max-width:850px}body:has([data-dealer-context]) .ac-public-legal-footer-line nav,body:has(.dealer-profile) .ac-public-legal-footer-line nav{justify-content:flex-start}}
 `}</style>
-      {cookieOpen ? (
-        <div data-nosnippet="" className="fixed inset-0 z-[10100] flex items-center justify-center bg-black/[0.72] p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="avtocena-cookie-title" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCookieNotice(); }}>
-          <section className="max-h-[90vh] w-full max-w-[780px] overflow-y-auto rounded-[1.35rem] bg-[#18191f] text-[#e8e9ed] shadow-[0_30px_100px_rgba(0,0,0,.52)]">
-            <header className="sticky top-0 z-10 flex items-start justify-between gap-5 border-b border-white/10 bg-[#18191f]/[0.96] px-5 py-5 backdrop-blur sm:px-7">
-              <h2 id="avtocena-cookie-title" className="text-xl font-bold leading-tight text-white sm:text-2xl">Условия использования файлов cookie</h2>
-              <button type="button" onClick={closeCookieNotice} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/55 transition hover:bg-white/[0.08] hover:text-white" aria-label="Закрыть уведомление">
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 3L15 15M15 3L3 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-              </button>
-            </header>
-            <div className="space-y-5 px-5 py-6 text-sm leading-6 text-white/[0.78] sm:px-7 sm:py-7 sm:text-[15px] sm:leading-7">
-              <p>Необходимые cookie обеспечивают работу сайта и сохраняют ваши настройки. Яндекс Метрика запускается только после вашего разрешения. Отказ не мешает пользоваться сайтом и отправлять заявки. Информация об аналитике доступна в настройках cookie и политике обработки данных.</p>
-              <p>Метрика получает сведения об устройстве, посещённых страницах и рекламных переходах. Запись Вебвизора отключена. При разрешённой аналитике номер, время и стадия заявки могут сопоставляться с идентификатором посетителя для оценки рекламы. Имя, телефон и комментарий в эту выгрузку не входят.</p>
-              <p><Link href="/cookies" className="underline">Подробнее о cookie</Link> · <Link href="/privacy" className="underline">Политика обработки данных</Link></p>
-              <div className="flex flex-wrap gap-3"><button type="button" onClick={()=>{enablePageAnalytics();setCookieOpen(false);}} className="rounded-xl border border-white/30 px-5 py-3 font-bold">Включить статистику посещений</button><button type="button" onClick={()=>chooseAnalytics(false)} className="rounded-xl border border-white/30 px-5 py-3 font-bold">Отключить аналитику</button></div>
-
-            </div>
-          </section>
-        </div>
-      ) : null}
     </>
   );
 }

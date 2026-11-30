@@ -35,7 +35,7 @@ import { readChunkedDataJson } from "@/lib/data";
 import { getCurrentUser, isAdminRole } from "@/lib/auth";
 import { readCrmUsers } from "@/lib/crm-users";
 import { filterLeads } from "@/lib/crm-visibility";
-import { LEAD_STATUSES, leadStatusLabel, leadStatusOptionLabel, leadMetrikaStage } from "@/lib/crm";
+import { LEAD_STATUSES, leadStatusLabel, leadStatusOptionLabel, leadStatusStage } from "@/lib/crm";
 export const dynamic = "force-dynamic";
 const first = (value?: string | string[]) =>
   Array.isArray(value) ? value[0] : value || "";

@@ -18,7 +18,7 @@ test('staff writes enforce capability, owner boundary and prevent granting absen
  state.actor.permissions.deleteReviews=true;response=await save({userId:'new-staff',permission_deleteReviews:'on'});assert.match(response.headers.get('location'),/state=error/);assert.notEqual(state.users[0].permissions.deleteReviews,true,'delegates cannot grant moderation');
  state.actor={...state.actor,role:'owner'};
  const previousVersion=state.users[0].sessionVersion||0;
- response=await save({userId:'new-staff',permission_chat:'on',permission_analytics:'on'});assert.match(response.headers.get('location'),/state=saved/);assert.equal(state.users[0].permissions.chat,true);assert.equal(state.users[0].permissions.analytics,true);assert.equal(state.users[0].sessionVersion,previousVersion+1);
+ response=await save({userId:'new-staff',permission_chat:'on',permission_game:'on'});assert.match(response.headers.get('location'),/state=saved/);assert.equal(state.users[0].permissions.chat,true);assert.equal(state.users[0].permissions.game,true);assert.equal(state.users[0].sessionVersion,previousVersion+1);
  response=await save({userId:'new-staff',permission_site:'on'});assert.equal(state.users[0].permissions.site,false,'manager cannot receive site administration');assert.equal(state.users[0].permissions.chat,false,'unchecked chat is revoked');
  response=await save({userId:'new-staff',offerCopyPresent:'1',offerCopyEnabled:'on'});assert.match(response.headers.get('location'),/state=saved/);assert.equal(state.users[0].offerCopyEnabled,true);
  state.actor={...state.actor,role:'admin'};
