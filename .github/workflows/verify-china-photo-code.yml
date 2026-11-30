@@ -19,6 +19,8 @@ on:
       - scripts/catalog-next/privacy-ui-code-scope.mjs
       - scripts/catalog-next/japan-ui-photo-code-scope.mjs
       - scripts/catalog-next/cookie-notice-code-scope.mjs
+      - scripts/catalog-next/numeric-count-ui-code-scope.mjs
+      - tests/fixtures/catalog-next/release77-serving-plans.json
       - scripts/catalog-next/japan-stability-browser.mjs
       - scripts/catalog-next/japan-crossover-browser.mjs
       - scripts/catalog-next/japan-catalog-ui-browser.mjs
@@ -106,6 +108,7 @@ jobs:
           import {isPrivacyUiProfile} from './scripts/catalog-next/privacy-ui-code-scope.mjs';
           import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
           import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
+          import {isNumericCountUiProfile} from './scripts/catalog-next/numeric-count-ui-code-scope.mjs';
           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
@@ -115,8 +118,9 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'a4_power160_continuation_required=' + japanA4Power160ContinuationRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'source_price_order_required=' + japanSourcePriceOrderRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_required=' + japanNumericCountRequired(plan) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan)) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + isCookieNoticeProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_ui_required=' + isNumericCountUiProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'model_coverage_required=' + (japanSourceBoundedIncrementalRequired(plan) || japanSourceCountRequired(plan)) + '\n');
           JS
       - name: Prepare Chromium for the required runtime browser fixture
@@ -230,9 +234,10 @@ jobs:
           import fs from 'node:fs/promises';
           import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
           import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
+          import {isNumericCountUiProfile} from './scripts/catalog-next/numeric-count-ui-code-scope.mjs';
           const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           await readJapanPhotoRetryFixture(process.env.RUNNER_TEMP + '/japan-photo-retry-browser-report.json',
-            {recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan)});
+            {recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan)});
           JS
           fi
       # The isolated Chromium fixture uses esbuild against Next's optional tracer.
@@ -251,7 +256,11 @@ jobs:
           set -euo pipefail
           PAGINATION_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
           cd "$RUNNER_TEMP/china-serving-runtime-$PAGINATION_SHA"
-          JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx "$GITHUB_WORKSPACE/tests/browser/ajes-pagination.mjs"
+          if [[ "${{ steps.photo_scope.outputs.numeric_count_ui_required }}" == 'true' ]]; then
+            JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx tests/browser/ajes-pagination.mjs
+          else
+            JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx "$GITHUB_WORKSPACE/tests/browser/ajes-pagination.mjs"
+          fi
           cd "$GITHUB_WORKSPACE"
           node --input-type=module <<'JS'
           import fs from 'node:fs/promises';
@@ -261,6 +270,20 @@ jobs:
           await readJapanPaginationFixture(process.env.RUNNER_TEMP + '/japan-pagination24-browser-report.json',
             {requirePowerOrder: japanPowerOrderRequired(plan)});
           JS
+      - name: Verify numeric-only count, append, home and mobile flows on the exact runtime
+        if: steps.photo_scope.outputs.numeric_count_ui_required == 'true'
+        env:
+          FILTER_BROWSER: chromium
+          LIVE_ORIGIN: ''
+        run: |
+          set -euo pipefail
+          NUMERIC_UI_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$NUMERIC_UI_SHA"
+          node tests/browser/catalog-load-more.mjs
+          node tests/browser/catalog-navigation-recovery.mjs
+          node tests/browser/home-count.mjs
+          node tests/browser/mobile-filter-overlays.mjs
+          node tests/browser/sticky-catalog.mjs
       - name: Verify Japan supplier-only brand and model controls on the exact candidate
         if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
         run: |
@@ -428,5 +451,23 @@ jobs:
           path: |
             ${{ runner.temp }}/cookie-notice-browser-report.json
             ${{ runner.temp }}/cookie-notice-browser/*.png
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve numeric-only counter browser evidence
+        if: always() && steps.photo_scope.outputs.numeric_count_ui_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: numeric-only-counter-ui-fixtures
+          path: |
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-load-more/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-load-more/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-navigation-recovery/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-navigation-recovery/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/home-count/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/home-count/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/mobile-filter-local-chromium/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/mobile-filter-local-chromium/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/sticky-catalog-local-chromium/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/sticky-catalog-local-chromium/*.json
           if-no-files-found: error
           retention-days: 14

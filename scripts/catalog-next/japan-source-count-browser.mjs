@@ -303,8 +303,9 @@ async function verifyPowerVisible(view, expected) {
     && await badge.getAttribute('data-catalog-market-count') === null
     && await badge.locator('[data-catalog-market-count]').count() === 0
     && (await label.innerText()).trim().length > 0, 'power_continuation_loaded_count');
-  const footer = catalog.locator('p[role="status"]').filter({hasText: new RegExp('^Показано\\s+' + expected.length + '(?:\\s|$)')});
-  need(await footer.count() === 1 && await footer.isVisible()
+  const loaded = catalog.locator('[data-catalog-loaded-count]');
+  need(await loaded.count() === 1 && await loaded.isVisible()
+    && await loaded.getAttribute('data-catalog-loaded-count') === String(expected.length)
     && await catalog.locator('[role="alert"]').count() === 0, 'power_continuation_ui');
   return {status: await badge.getAttribute('data-japan-count-status'), label: await label.innerText(), loadedCount: expected.length};
 }
@@ -472,6 +473,7 @@ export async function readVisibleSourceCount(view, summary, loaded, query, {auct
   need(await badge.count() === 1, 'visible_unique');
   const label = badge.locator('[data-japan-count-label]');
   need(await label.count() === 1 && await label.isVisible(), 'visible_label');
+  if (numericCountLabel) need(normalize(await badge.innerText()) === normalize(await label.innerText()), 'single_count_label');
   const exact = badge.locator('[data-catalog-market-count]');
   need(await exact.count() === 0, 'false_admitted_total');
   return verifyJapanSourceCountVisible({status: await badge.getAttribute('data-japan-count-status'),

@@ -1,4 +1,5 @@
 import {COOKIE_NOTICE_CODE_PATHS} from '../scripts/catalog-next/cookie-notice-code-scope.mjs';
+import {NUMERIC_COUNT_UI_CODE_PATHS} from '../scripts/catalog-next/numeric-count-ui-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -52,7 +53,7 @@ def add_rub_price_proof(report):
    'visibleYenPrices':0,'minimumFontPx':22,'minimumFontWeight':600,'rubPricesSha256':m.sha(('rub:'+check['sort']+':'+key).encode())}
    for key,shown in (('initial',24),('final',48))}
 @contextlib.contextmanager
-def fixture(catalog_ui=False, admitted_pricing=False, privacy_ui=False, ui_photo=False, cookie_notice=False):
+def fixture(catalog_ui=False, admitted_pricing=False, privacy_ui=False, ui_photo=False, cookie_notice=False, numeric_ui=False):
  with tempfile.TemporaryDirectory(prefix='japan-report-host-') as temporary:
   root=pathlib.Path(temporary);root.chmod(0o700);m.BASE=root/'releases';m.BASE.mkdir(mode=0o700)
   def regular(filename,maximum=None):
@@ -64,8 +65,9 @@ def fixture(catalog_ui=False, admitted_pricing=False, privacy_ui=False, ui_photo
   m.private_directory=lambda directory:m.need(directory.resolve().is_relative_to(root) and directory.is_dir() and not directory.stat().st_mode&0o022,'recovery_directory')
   runtime,pricing,nonce='a'*40,'b'*40,'c'*32
   if cookie_notice:runtime=m.COOKIE_NOTICE_EXACT_SOURCE_PROOF['runtimeSha']
-  retained=m.COOKIE_NOTICE_RETAINED if cookie_notice else m.JAPAN_UI_PHOTO_RETAINED if ui_photo else m.PRIVACY_UI_RETAINED if privacy_ui else m.JAPAN_STABILITY_CATALOG_UI_RETAINED if catalog_ui else m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED
-  retained_image=m.COOKIE_NOTICE_RETAINED_IMAGE if cookie_notice else m.JAPAN_UI_PHOTO_RETAINED_IMAGE if ui_photo else m.PRIVACY_UI_RETAINED_IMAGE if privacy_ui else m.JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE if catalog_ui else m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE
+  if numeric_ui:runtime=m.NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF['runtimeSha']
+  retained=m.NUMERIC_COUNT_UI_RETAINED if numeric_ui else m.COOKIE_NOTICE_RETAINED if cookie_notice else m.JAPAN_UI_PHOTO_RETAINED if ui_photo else m.PRIVACY_UI_RETAINED if privacy_ui else m.JAPAN_STABILITY_CATALOG_UI_RETAINED if catalog_ui else m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED
+  retained_image=m.NUMERIC_COUNT_UI_RETAINED_IMAGE if numeric_ui else m.COOKIE_NOTICE_RETAINED_IMAGE if cookie_notice else m.JAPAN_UI_PHOTO_RETAINED_IMAGE if ui_photo else m.PRIVACY_UI_RETAINED_IMAGE if privacy_ui else m.JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE if catalog_ui else m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE
   generation={'runtimeSha':pricing,'source':{'cursor':8,'sourceObservedAt':'2026-11-28T00:00:00Z'}}
   manifest=m.json_bytes(generation);manifest_sha=m.sha(manifest)
   reference={'market':'china','runtimeSha':retained,'pricingRuntimeSha':pricing,'imageId':retained_image,
@@ -80,7 +82,7 @@ def fixture(catalog_ui=False, admitted_pricing=False, privacy_ui=False, ui_photo
   reference['proof']={'kind':'china-accepted-proof-v1','hostReceiptBase64':encode(receipt_raw),'hostReceiptSha256':m.sha(receipt_raw)}
   previous={'version':1,'kind':'china-accepted-state-v1','market':'china','revision':2,'pending':None,'current':reference,
    'commit':{'nonce':receipt['nonce'],'acceptedAt':receipt['acceptedAt']}}
-  image=m.json_bytes({'runtimeFiles':sorted(m.COOKIE_NOTICE_CODE_FILES if cookie_notice else m.JAPAN_UI_PHOTO_CODE_FILES if ui_photo else m.PRIVACY_UI_CODE_FILES if privacy_ui else m.JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES if admitted_pricing else m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES if catalog_ui else m.JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES),'countAcceptance':m.JAPAN_SOURCE_COUNT_POLICY})
+  image=m.json_bytes({'runtimeFiles':sorted(m.NUMERIC_COUNT_UI_CODE_FILES if numeric_ui else m.COOKIE_NOTICE_CODE_FILES if cookie_notice else m.JAPAN_UI_PHOTO_CODE_FILES if ui_photo else m.PRIVACY_UI_CODE_FILES if privacy_ui else m.JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES if admitted_pricing else m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES if catalog_ui else m.JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES),'countAcceptance':m.JAPAN_SOURCE_COUNT_POLICY})
   contents={name:manifest if name=='GENERATION.json' else image if name=='image-receipt.json' else b'offline-fixture' for name in m.CODE_UPLOAD_FILES|m.GENERATION_FILES}
   def descriptor(name,raw):return {'name':name,'bytes':len(raw),'sha256':'32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59' if name=='accepted-speed-baseline.json' else m.sha(raw),'compressedBytes':len(raw)+1,'compressedSha256':'1'*64}
   plan={'version':1,'market':'china','mode':'code-update','codeScope':m.JAPAN_STABILITY_CODE_SCOPE,
@@ -110,7 +112,7 @@ def fixture(catalog_ui=False, admitted_pricing=False, privacy_ui=False, ui_photo
   oracle_sha=next(row['sha256'] for row in plan['files'] if row['name']=='acceptance.json')
   report=copy.deepcopy(sample);report.update(version=1,kind='catalog-japan-browser-v1',codeScope=plan['codeScope'],
    release=runtime,nonce=nonce,generationManifestSha256=manifest_sha,oracleSha256=oracle_sha,**timing)
-  if catalog_ui or ui_photo or cookie_notice:
+  if catalog_ui or ui_photo or cookie_notice or numeric_ui:
    report.update(japanNumericCountRequired=True,japanCatalogUiRequired=True,japanCatalogUiPassed=True)
    count_uis=[report['checks']['sourceCount']['ui']]+[value['ui'] for value in report['checks']['priceSort']['counts']]
    count_uis += [value[key] for value in report['checks']['priceSort']['checks'] for key in ('initialCount','finalCount')]
@@ -130,7 +132,7 @@ def fixture(catalog_ui=False, admitted_pricing=False, privacy_ui=False, ui_photo
      'requestedQueryHash':query,'observedAt':'2026-11-28T11:59:00.000Z','loadedCount':6,'proofKind':'japan-source-count'}},
      {'market':'china','total':20,'precision':'exact','numericLabel':True}]}
    report['checks']['catalogUi']=proof
-  if ui_photo or cookie_notice:add_rub_price_proof(report)
+  if ui_photo or cookie_notice or numeric_ui:add_rub_price_proof(report)
   for key in ('passed','japanFreshnessPassed','japanPowerApiPassed','japanUiPassed','japanVisibilityPassed','readOnlyBrowserFence',
    'japanPetrolPowerUiPassed','japanDetailPowerInputPassed','japanDeliveredCalculationPassed','japanFullPagesPassed',
    'japanPagination24Passed','japanCatalogWarningRemovedPassed','japanModelSelectionPassed','japanCombinedFiltersPassed',
@@ -138,7 +140,7 @@ def fixture(catalog_ui=False, admitted_pricing=False, privacy_ui=False, ui_photo
   report.update(productionMutations=0,directSupplierApiRequests=0,japanPreviewCalculationRequests=1)
   retry_value={'version':1,'kind':'japan-photo-retry-browser-v1','passed':True,'widths':[1440,390],'caseCount':12,
    'checks':{key:True for key in ('transientRecovery','persistentFailureBound','sourceChangeCancellation','unmountCancellation','exactUrl','noExternalRequests','protectedPhotoPreserved','lazyLoadRecovery')}}
-  if ui_photo or cookie_notice:retry_value.update(recoveryCaseCount=8,recoveryChecks={key:True for key in ('preHydrationFailure','manualRetry','decodedPreview','onlineBound')})
+  if ui_photo or cookie_notice or numeric_ui:retry_value.update(recoveryCaseCount=8,recoveryChecks={key:True for key in ('preHydrationFailure','manualRetry','decodedPreview','onlineBound')})
   retry_fixture=m.json_bytes(retry_value)
   retry=m.json_bytes({'version':1,'kind':'japan-photo-retry-proof-v1','codeScope':plan['codeScope'],'release':runtime,'nonce':nonce,
    'checkedAt':'2026-11-28T12:00:00.000Z','oracleSha256':oracle_sha,'fixtureBase64':encode(retry_fixture),'fixtureSha256':m.sha(retry_fixture),
@@ -221,12 +223,12 @@ elif case in ('numeric_profile','admitted_numeric_profile','privacy_numeric_prof
  with fixture() as (host,reports,submit,operations):
   speed,details,_=reports(change=lambda x:x.update(japanNumericCountRequired=False))
   assert submit(speed,details)['saved'] is True
-elif case in ('ui_photo_profile','cookie_notice_profile'):
- cookie_notice=case=='cookie_notice_profile'
+elif case in ('ui_photo_profile','cookie_notice_profile','numeric_ui_profile'):
+ cookie_notice=case=='cookie_notice_profile';numeric_ui=case=='numeric_ui_profile'
  # The real frozen allowlist is required. An unfinished empty profile must not
  # be populated or bypassed by this fixture just to make a positive case pass.
- assert m.COOKIE_NOTICE_CODE_FILES if cookie_notice else m.JAPAN_UI_PHOTO_CODE_FILES,'Runtime manifest is not frozen'
- def selected_fixture():return fixture(cookie_notice=True) if cookie_notice else fixture(ui_photo=True)
+ assert m.NUMERIC_COUNT_UI_CODE_FILES if numeric_ui else m.COOKIE_NOTICE_CODE_FILES if cookie_notice else m.JAPAN_UI_PHOTO_CODE_FILES,'Runtime manifest is not frozen'
+ def selected_fixture():return fixture(numeric_ui=True) if numeric_ui else fixture(cookie_notice=True) if cookie_notice else fixture(ui_photo=True)
  with selected_fixture() as (host,reports,submit,operations):
   wrong=copy.deepcopy(host.plan);current=wrong['previousAcceptedState']['current']
   current['imageId']='sha256:'+'0'*64
@@ -275,6 +277,12 @@ elif case in ('ui_photo_profile','cookie_notice_profile'):
   (lambda x:x['checks']['priceSort']['checks'][0]['sourcePrices'].__setitem__(1,999999999),'japan_browser_binding'),
   (lambda x:x['checks']['sourceCount']['summary'].update(upperBound=False),'japan_browser_binding'),
   (lambda x:x['checks']['catalogUi']['layout'].update(holes=1),'japan_catalog_ui_binding')]
+ if numeric_ui:changes.extend([
+  (lambda x:x.pop('japanNumericCountRequired'),'japan_numeric_count_binding'),
+  (lambda x:x.update(japanNumericCountRequired=False),'japan_numeric_count_binding'),
+  (lambda x:x.update(japanCatalogUiRequired=False),'japan_catalog_ui_binding'),
+  (lambda x:x['checks']['crossoverPower160'].update(ordinaryAppendRequests=0),'japan_browser_binding'),
+  (lambda x:x['checks']['sourceCount']['ui'].update(loadedCount=999),'japan_browser_binding')])
  for change,code in changes:
   with selected_fixture() as (host,reports,submit,operations):
    speed,details,_=reports(change=change);refused(lambda:submit(speed,details),code)
@@ -379,6 +387,8 @@ for (const [name, scenario] of [
   ['UI/photo successor requires RUB display and photo recovery through real host acceptance, recovery and history', 'ui_photo_profile'],
   ...(COOKIE_NOTICE_CODE_PATHS.length > 0
     ? [['cookie successor retains RUB, source, layout and photo recovery through real host acceptance and history', 'cookie_notice_profile']] : []),
+  ...(NUMERIC_COUNT_UI_CODE_PATHS.length > 0
+    ? [['numeric-only successor retains exact predecessor, RUB, source, count, layout and photo recovery through real host acceptance and history', 'numeric_ui_profile']] : []),
   ['historical source-price and privacy profiles reject successor RUB fields', 'historical_rub_fields'],
   ['larger capacity preserves identity, functional, crossover, hash and deadline rejection', 'binding_failures'],
   ['stored proof rereads reject oversized or modified details before acceptance or recovery', 'stored_bounds'],

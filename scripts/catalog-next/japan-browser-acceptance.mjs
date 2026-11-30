@@ -1431,9 +1431,9 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
     const card=visibleCards.filter({has:view.locator('a[href*="'+row.id+'"]')});
     await card.waitFor({state:'attached',timeout:30_000});need(await card.count()===1,'petrol_ui_identity');
    }
-   const shown=catalog.locator('p[role="status"]').filter({hasText:/^Показано\s+\d+/}).first();
+   const shown=catalog.locator('[data-catalog-loaded-count]');
    await shown.waitFor({state:'visible',timeout:15_000});
-   need(new RegExp('^Показано\\s+'+filtered.data.items.length+'(?:\\s|$)').test((await shown.innerText()).trim()),'petrol_ui_shown');
+   need(await shown.count()===1&&await shown.getAttribute('data-catalog-loaded-count')===String(filtered.data.items.length),'petrol_ui_shown');
    need(new URL(view.url()).searchParams.get('city')===CITY&&errors===0,'petrol_ui_city');
    report.checks.petrolPowerUi={...aggregate,city:CITY,previousCity:'Москва',cityPreserved:true,
     toggledThroughUi:true,cards:await visibleCards.count(),durationMs:Date.now()-started,pageErrors:errors};

@@ -696,7 +696,7 @@ async function main() {
         }
 
         // A successful append must repair an initially unknown aggregate in
-        // both heading and footer, using the real context and append action.
+        // both heading and list evidence, using the real context and append action.
         result.stage='fixture_append_count_recovery';state.recoverCount=true;
         const recovery=await context.newPage();currentPage=recovery;
         recovery.on('pageerror',error=>errors.push(String(error.message)));
@@ -734,8 +734,10 @@ async function main() {
         need(/73.*данные на/u.test(await expired.innerText())
           &&await expired.getAttribute('data-japan-count-observed-at')===state.now
           &&await recovery.locator('main.ac-ajes-catalog [data-catalog-market-count]').count()===0,'expired_count_not_current');
-        const expiredFooter=recovery.locator('main.ac-ajes-catalog').getByText(/^Показано\s+48(?:\s|$)/);
-        need((await expiredFooter.innerText()).replace(/\s/g,'')==='Показано48','expired_footer_not_current');
+        const expiredList=recovery.locator('main.ac-ajes-catalog [data-catalog-loaded-count]');
+        need(await expiredList.count()===1&&await expiredList.isVisible()
+          &&await expiredList.getAttribute('data-catalog-loaded-count')==='48'
+          &&await expiredList.getAttribute('data-catalog-total')===null,'expired_list_count_not_current');
         state.failAppend=true;
         const expiredFailure=recovery.waitForResponse(response=>new URL(response.url()).pathname==='/api/catalog/search'
           &&new URL(response.url()).searchParams.get('page')==='3');

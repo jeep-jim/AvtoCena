@@ -1,5 +1,7 @@
 import {COOKIE_NOTICE_RETAINED_RUNTIME, COOKIE_NOTICE_RETAINED_IMAGE, COOKIE_NOTICE_EXACT_SOURCE_PROOF, COOKIE_NOTICE_CODE_PATHS}
   from '../scripts/catalog-next/cookie-notice-code-scope.mjs';
+import {NUMERIC_COUNT_UI_RETAINED_RUNTIME, NUMERIC_COUNT_UI_RETAINED_IMAGE, NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF, NUMERIC_COUNT_UI_CODE_PATHS}
+  from '../scripts/catalog-next/numeric-count-ui-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -234,7 +236,9 @@ function evidence(reference, nonce, previous, change = () => {}) {
     if (previous.value.current.runtimeSha === JAPAN_UI_PHOTO_RETAINED_RUNTIME
       && reference.runtimeSha === JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF.runtimeSha
       || COOKIE_NOTICE_CODE_PATHS.length > 0 && previous.value.current.runtimeSha === COOKIE_NOTICE_RETAINED_RUNTIME
-      && reference.runtimeSha === COOKIE_NOTICE_EXACT_SOURCE_PROOF.runtimeSha) addRubDisplayProof(speed);
+      && reference.runtimeSha === COOKIE_NOTICE_EXACT_SOURCE_PROOF.runtimeSha
+      || NUMERIC_COUNT_UI_CODE_PATHS.length > 0 && previous.value.current.runtimeSha === NUMERIC_COUNT_UI_RETAINED_RUNTIME
+      && reference.runtimeSha === NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF.runtimeSha) addRubDisplayProof(speed);
   } else speed = {release: reference.runtimeSha, passed: true, browserPassed: true, speedGuard: {passed: true}};
   const receipt = {version: 1, kind: 'china-host-acceptance-v1', release: reference.runtimeSha, pricingRuntimeSha: reference.pricingRuntimeSha,
     generationId: reference.generationId, generationManifestSha256: reference.generationManifestSha256,
@@ -311,6 +315,8 @@ for (const [label, retainedRuntime, retainedImage, runtimeSha] of [
   ['UI/photo', JAPAN_UI_PHOTO_RETAINED_RUNTIME, JAPAN_UI_PHOTO_RETAINED_IMAGE, JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF.runtimeSha],
   ...(COOKIE_NOTICE_CODE_PATHS.length > 0
     ? [['cookie notice', COOKIE_NOTICE_RETAINED_RUNTIME, COOKIE_NOTICE_RETAINED_IMAGE, COOKIE_NOTICE_EXACT_SOURCE_PROOF.runtimeSha]] : []),
+  ...(NUMERIC_COUNT_UI_CODE_PATHS.length > 0
+    ? [['numeric-only UI', NUMERIC_COUNT_UI_RETAINED_RUNTIME, NUMERIC_COUNT_UI_RETAINED_IMAGE, NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF.runtimeSha]] : []),
 ]) test('state CAS accepts the exact ' + label + ' successor with sealed RUB proof and preserves retained data, rollback and lease', async () => {
   const storage = memoryStorage(), state = createChinaState({storage, now: () => checkedAt});
   const owner = {runId: '102', attempt: '1', revision: '1'.repeat(40)}, nonce = 'b'.repeat(32);

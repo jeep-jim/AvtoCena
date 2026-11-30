@@ -9,6 +9,8 @@ import {checkPhotoRuntimeTests, PHOTO_COMMON_TEST_FILES, JAPAN_RECOVERY_TEST_FIL
 import * as runtimeChecks from '../scripts/catalog-next/check-photo-runtime-tests.mjs';
 import {COOKIE_NOTICE_CODE_PATHS, COOKIE_NOTICE_RETAINED_RUNTIME, COOKIE_NOTICE_REVIEWED_FILES}
   from '../scripts/catalog-next/cookie-notice-code-scope.mjs';
+import {NUMERIC_COUNT_UI_CODE_PATHS, NUMERIC_COUNT_UI_RETAINED_RUNTIME, NUMERIC_COUNT_UI_REVIEWED_FILES}
+  from '../scripts/catalog-next/numeric-count-ui-code-scope.mjs';
 import {PRIVACY_UI_REVIEWED_FILES} from '../scripts/catalog-next/privacy-ui-code-scope.mjs';
 import {JAPAN_UI_PHOTO_REVIEWED_FILES} from '../scripts/catalog-next/japan-ui-photo-code-scope.mjs';
 import {CRM_CHINA_CODE_SCOPE, CRM_CHINA_CODE_PATHS, CRM_CHINA_RETAINED_RUNTIME} from '../scripts/catalog-next/crm-china-code-scope.mjs';
@@ -205,6 +207,48 @@ const cookiePricingReadMandatory = {
   missing_price_display: 'tests/catalog-japan-price-display.test.ts',
   missing_photo_recovery: 'tests/catalog-photo-retry.test.ts',
 };
+const numericUiMandatory = {...cookiePricingReadMandatory,
+  missing_count_display: 'tests/ajes-count-display.test.ts',
+  missing_filter_rail: 'tests/catalog-japan-filter-rail.test.ts',
+};
+for (const outcome of (NUMERIC_COUNT_UI_CODE_PATHS.length > 0
+  ? ['success', 'failure', ...Object.keys(numericUiMandatory)] : ['unbound']))
+test('numeric-only UI requires its native regressions and every accepted prior gate: ' + outcome, async t => {
+  const f = await fixture(t, 'catalog-japan-completion-v2');
+  const changedTests = [...PRIVACY_UI_REVIEWED_FILES, ...JAPAN_UI_PHOTO_REVIEWED_FILES,
+    ...COOKIE_NOTICE_REVIEWED_FILES, ...NUMERIC_COUNT_UI_REVIEWED_FILES]
+    .filter(row => row.afterSha256 !== null && /^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(row.path)).map(row => row.path);
+  const required = [...new Set([...runtimeChecks.JAPAN_ADMITTED_PRICING_TEST_FILES, ...changedTests])].sort();
+  assert(Object.values(numericUiMandatory).every(name => required.includes(name)));
+  for (const filename of required) {
+    await fs.mkdir(path.dirname(path.join(f.runtimeRoot, filename)), {recursive: true});
+    try { await fs.writeFile(path.join(f.runtimeRoot, filename), 'export const fixtureValue = 1;\n', {flag: 'wx'}); }
+    catch (error) { if (error.code !== 'EEXIST') throw error; }
+  }
+  f.git(['add', '.']); f.commit(); f.refreshPlan();
+  Object.assign(f.plan, {codeScope: JAPAN_STABILITY_CODE_SCOPE,
+    retainedRuntime: NUMERIC_COUNT_UI_RETAINED_RUNTIME, runtimeFiles: [...NUMERIC_COUNT_UI_CODE_PATHS],
+    acceptancePolicy: JAPAN_OBSERVED_TIMING_POLICY, countAcceptance: JAPAN_SOURCE_COUNT_POLICY});
+  const missing = numericUiMandatory[outcome];
+  if (missing) { f.git(['rm', missing]); f.commit(); f.refreshPlan(); }
+  let calls = 0;
+  const operation = () => checkPhotoRuntimeTests({...f, patchPath: path.join(f.directory, 'must-not-open'), runTests: async ({files}) => {
+    calls++;
+    assert.deepEqual(files, [...new Set([...required, ...aj])].sort());
+    assert(Object.values(numericUiMandatory).every(name => files.includes(name)));
+    return outcome === 'failure' ? 1 : 0;
+  }});
+  if (outcome === 'unbound') await assert.rejects(operation(), /scope/);
+  else if (missing) await assert.rejects(operation(), /china_photo_runtime_tests_test_missing/);
+  else if (outcome === 'failure') await assert.rejects(operation(), /china_photo_runtime_tests_failed/);
+  else {
+    const result = await operation();
+    assert.equal(result.passed, true); assert.equal(result.compatibilityPatchApplied, false);
+    assert.equal(result.runtimeRestored, true);
+  }
+  assert.equal(calls, missing || outcome === 'unbound' ? 0 : 1);
+  assert.equal(f.git(['diff', '--name-only', 'HEAD', '--']), '');
+});
 for (const outcome of ['success', 'failure', ...Object.keys(cookiePricingReadMandatory)])
 test('cookie pricing read recovery requires its regression and every prior native gate: ' + outcome, async t => {
   const f = await fixture(t, 'catalog-japan-completion-v2');

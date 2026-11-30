@@ -243,10 +243,14 @@ export async function verifyJapanPriceSortVisible(view, items, countInput, {sort
   {loaded: items.length, ...countInput, requireExactCount, countAcceptance, query, auctionDatabaseLabel, numericCountLabel});
   if (requireExactCount) need(await badge.getAttribute('data-japan-count-proof') === 'japan-admitted-census'
     && await badge.getAttribute('data-japan-count-query-hash') === exactProof.requestedQueryHash, 'visible_count_binding');
-  const footer = catalog.locator('p[role="status"]').filter({hasText: new RegExp('^Показано\\s+' + items.length + '(?:\\s|$)')});
-  need(await footer.count() === 1 && await footer.isVisible(), 'loaded_count');
-  if (requireExactCount) need((await footer.innerText()).replace(/[\s\u00a0\u202f]/g, '')
-    === 'Показано' + items.length + 'из' + exactProof.total, 'footer_exact_count');
+  // Loaded cardinality is bound to the real list, independently of public
+  // count copy. The owner requires one visible number beside the market.
+  const loaded = catalog.locator('[data-catalog-loaded-count]');
+  need(await loaded.count() === 1 && await loaded.isVisible()
+    && await loaded.getAttribute('data-catalog-loaded-count') === String(items.length), 'loaded_count');
+  if (requireExactCount) need(await loaded.getAttribute('data-catalog-total') === String(exactProof.total), 'loaded_exact_count');
+  if (numericCountLabel) need((await badge.innerText()).replace(/\s+/g, ' ').trim()
+    === (await label.innerText()).replace(/\s+/g, ' ').trim(), 'single_count_label');
   need(await catalog.getByText('Не удалось загрузить эту страницу', {exact: true}).count() === 0
     && (requireExactCount && items.length === 0
       || await catalog.getByText('По выбранным параметрам автомобили не найдены. Попробуйте изменить условия поиска.', {exact: true}).count() === 0), 'ui_error');

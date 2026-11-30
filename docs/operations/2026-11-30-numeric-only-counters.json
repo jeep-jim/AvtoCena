@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "kind": "numeric-only-catalog-counters",
+  "date": "2026-11-30",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "prepared_not_published",
+  "ownerRequest": "Remove the lower duplicate line beneath the market count. Display one known numeric value after the market and in vehicle results/filter counts, without Найдено/Нашли/Показано or unit suffixes.",
+  "runtime": {
+    "sha": "4c448c4740f5d3aba53f8c2263971ae26db0b1f9",
+    "tree": "e9e987a529d1682d350181a291f8654d5df57ead",
+    "parent": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+    "branch": "fix/catalog-numeric-only-20261130",
+    "changedPaths": 15,
+    "uiPaths": 7,
+    "existingTestPaths": 8,
+    "diffSha256": "a80b53c00e1de2a6a1db229448b7ff9ff67a3b45f22db688768ab0c3d5c55def",
+    "reviewedManifestSha256": "a947c94091bc34c803d7005c01822e27bbc6b7fd82fe1bc8132c46f1ee72d9b0",
+    "pricingRuntime": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingDiffSha256": "679e3334392d134df22d34b93d888135fc62ff2efe45ed32b0a5b36f3cea75a0",
+    "pricingDiffPaths": 273,
+    "remoteTreeAndAllChangedBlobHashesMatched": true
+  },
+  "changes": [
+    "JapanCatalogCount renders one value; the duplicate explanation child is removed.",
+    "CatalogLoadMore keeps loaded/known-total DOM evidence and an accessible sr-only live status; visible duplicate counters are removed.",
+    "General result, dealer, home and mobile-filter known counts have numeric-only copy; uncertain and stale state remains explicit.",
+    "Existing source, loaded-card, query, epoch, cursor, order and exact/upper-bound count semantics remain unchanged."
+  ],
+  "localValidation": {
+    "native": {
+      "passed": 25,
+      "failed": 0
+    },
+    "browserScriptSyntax": {
+      "passed": 6,
+      "failed": 0
+    },
+    "controllerCounterChecks": {
+      "passed": 60,
+      "failed": 0
+    },
+    "controllerScopeHostPlanImageChecks": {
+      "passed": 273,
+      "failed": 0,
+      "skipped": 0
+    },
+    "actualComponentSsr": {
+      "exact18VisibleText": "18",
+      "provenZeroVisibleText": "0",
+      "appendedMembershipDoesNotDuplicateTotal": true,
+      "unknownAndStaleStatesRetained": true,
+      "proofAndQueryAttributesRetained": true
+    },
+    "browserScenariosCompleted": 0,
+    "browserLimitation": "The local sparse environment lacks the Chromium executable; real exact-runtime browser checks are required in CI.",
+    "diffCheckPassed": true,
+    "controllerRequiredSuite": {
+      "tests": 2457,
+      "passed": 2426,
+      "failed": 0,
+      "skipped": 31,
+      "durationMs": 59431.929916,
+      "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=4 tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs",
+      "temporaryFilesystem": "root filesystem with actual reserve; disk guards unchanged"
+    },
+    "controllerContractFollowup": {
+      "passed": 54,
+      "failed": 0,
+      "skipped": 0,
+      "description": "Historical JPY and both current RUB profiles preserved; exact numeric profile required in existing host gates."
+    }
+  },
+  "requiredCi": null,
+  "publication": null,
+  "ordinaryBrowserQa": null,
+  "retainedProduction": {
+    "releaseNumber": 77,
+    "runtime": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+    "image": "sha256:fab9d166f88050113d33b6a52e617a75055eb9de41c2fea5cfb1117d83bb39bf"
+  },
+  "preserved": [
+    "Pricing formulas and business settings",
+    "All supplier reads, quotas, IP and freshness restrictions",
+    "Encyclopedia/manual facts/CRM/offer IDs",
+    "Accepted China generation and all neighboring-market data",
+    "Strict functional/security/rollback gates and frozen speed baselines"
+  ],
+  "remainingSeparateLimitation": {
+    "report": "2026-11-30-release77-ordinary-browser.json",
+    "description": "The previously recorded Audi A4/Ussuriysk/engineTo1500/totalRub partial saved-result observation is not resolved by this presentation-only change."
+  }
+}

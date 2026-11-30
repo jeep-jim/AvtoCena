@@ -156,7 +156,7 @@ test('visible partial count follows loaded rows and never turns supplier upper b
 /** Execute the actual browser-side ID readers against DOM-shaped cards. The
  * legacy locator is modelled too, so the overlapping-ID regression fails on
  * the old helper with the same 11-card strict-mode collision as Chromium. */
-function visibleCards(hrefs) {
+function visibleCards(hrefs, {loadedCount = hrefs.length, listCount = 1, listVisible = true} = {}) {
   const nodes = hrefs.map(href => ({href, querySelectorAll(selector) {
     assert.equal(selector, 'a[href]');
     // The image and title can both link to the same offer within one card.
@@ -173,7 +173,8 @@ function visibleCards(hrefs) {
     getAttribute: async name => ({'data-japan-count-status': 'partial', 'data-japan-loaded-count': String(nodes.length)})[name] ?? null,
     innerText: async () => 'Загружено ' + nodes.length + ' · количество уточняется'};
   const catalog = {locator: selector => selector.startsWith('article.') ? cards
-    : selector === 'p[role="status"]' ? {filter: () => ({count: async () => 1, isVisible: async () => true})} : badge,
+    : selector === '[data-catalog-loaded-count]' ? {count: async () => listCount, isVisible: async () => listVisible,
+      getAttribute: async name => name === 'data-catalog-loaded-count' ? String(loadedCount) : null} : badge,
     getByText: text => ({count: async () => text instanceof RegExp ? 1 : 0, isVisible: async () => true})};
   return {locator(selector) {
     if (selector === 'main.ac-ajes-catalog') return catalog;
@@ -200,6 +201,8 @@ test('visible card waits distinguish ID 1 from 10–19 at every real offer path 
   await assert.rejects(verifyJapanPriceSortVisible(visibleCards(reversed), items, {total: null, hasMore: true}), /ui_order/);
   const missing = [...hrefs]; missing[1] = hrefs[10];
   await assert.rejects(verifyJapanPriceSortVisible(visibleCards(missing), items, {total: null, hasMore: true}), /exact offer membership/);
+  for (const wrong of [{loadedCount: 23}, {listCount: 2}, {listVisible: false}])
+    await assert.rejects(verifyJapanPriceSortVisible(visibleCards(hrefs, wrong), items, {total: null, hasMore: true}), /loaded_count/);
 });
 
 /** The helpers must wait for real hydration and acknowledgement before the

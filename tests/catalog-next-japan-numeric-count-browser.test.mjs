@@ -68,7 +68,8 @@ test('ordinary visible-count reader forwards the numeric mode without changing i
     'data-japan-source-total': input.sourceTotal, 'data-japan-count-proof': input.proofKind,
     'data-japan-count-query-hash': input.requestedQueryHash, 'data-japan-count-observed-at': input.observedAt,
     'data-catalog-market-count': null};
-  const badge = {waitFor: async () => {}, count: async () => 1,
+  let headingText = input.label;
+  const badge = {waitFor: async () => {}, count: async () => 1, innerText: async () => headingText,
     getAttribute: async name => attrs[name], locator: selector => selector === '[data-japan-count-label]'
       ? {count: async () => 1, isVisible: async () => true, innerText: async () => input.label}
       : {count: async () => 0}};
@@ -78,6 +79,10 @@ test('ordinary visible-count reader forwards the numeric mode without changing i
     {auctionDatabaseLabel: true, numericCountLabel: true});
   assert.equal(result.label, input.label); assert.equal(result.sourceTotal, value.summary.total);
   assert.equal(JSON.stringify(value.summary), before);
+  headingText = input.label + '\nПоказано 24.';
+  await assert.rejects(readVisibleSourceCount(view, value.summary, 24, value.query,
+    {auctionDatabaseLabel: true, numericCountLabel: true}), /single_count_label/);
+  headingText = input.label;
   await assert.rejects(readVisibleSourceCount(view, value.summary, 24, value.query, {auctionDatabaseLabel: true}), /visible_label/);
 });
 

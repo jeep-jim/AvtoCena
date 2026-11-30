@@ -1,3 +1,4 @@
+import {isNumericCountUiProfile, numericCountUiSourceProofPassed} from './numeric-count-ui-code-scope.mjs';
 import {isCookieNoticeProfile, cookieNoticeSourceProofPassed} from './cookie-notice-code-scope.mjs';
 import {isPrivacyUiProfile, PRIVACY_UI_PROTECTED_EXCEPTIONS, privacyUiSourceProofPassed} from './privacy-ui-code-scope.mjs';
 import {isJapanUiPhotoProfile, japanUiPhotoSourceProofPassed} from './japan-ui-photo-code-scope.mjs';
@@ -256,7 +257,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           requireLiteralFamily: japanLiteralFamilyRequired(servingPlan)});
       const photoRetryFixture = photoRetryCodeUpdate
         ? await readJapanPhotoRetryFixture(path.join(temporary, 'japan-photo-retry-browser-report.json'),
-          {recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan)}) : null;
+          {recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan)}) : null;
       const oraclePath = path.join(directory, 'acceptance.json');
       if (codeUpdate) {
         await guard(); await progress('code_verify_accepted_host_files');
@@ -303,18 +304,26 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
         if (isPrivacyUiProfile(servingPlan)) need(equal(imageReceipt.protectedPathExceptions, PRIVACY_UI_PROTECTED_EXCEPTIONS)
           && privacyUiSourceProofPassed(imageReceipt.privacyUiReviewedSource, servingPlan)
           && !Object.hasOwn(imageReceipt, 'japanUiPhotoReviewedSource')
-          && !Object.hasOwn(imageReceipt, 'cookieNoticeReviewedSource'), 'privacy_ui_image_scope');
+          && !Object.hasOwn(imageReceipt, 'cookieNoticeReviewedSource')
+          && !Object.hasOwn(imageReceipt, 'numericCountUiReviewedSource'), 'privacy_ui_image_scope');
         else if (isJapanUiPhotoProfile(servingPlan)) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions')
           && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource')
           && !Object.hasOwn(imageReceipt, 'cookieNoticeReviewedSource')
+          && !Object.hasOwn(imageReceipt, 'numericCountUiReviewedSource')
           && japanUiPhotoSourceProofPassed(imageReceipt.japanUiPhotoReviewedSource, servingPlan), 'japan_ui_photo_image_scope');
         else if (isCookieNoticeProfile(servingPlan)) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions')
           && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource') && !Object.hasOwn(imageReceipt, 'japanUiPhotoReviewedSource')
+          && !Object.hasOwn(imageReceipt, 'numericCountUiReviewedSource')
           && cookieNoticeSourceProofPassed(imageReceipt.cookieNoticeReviewedSource, servingPlan), 'cookie_notice_image_scope');
+        else if (isNumericCountUiProfile(servingPlan)) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions')
+          && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource') && !Object.hasOwn(imageReceipt, 'japanUiPhotoReviewedSource')
+          && !Object.hasOwn(imageReceipt, 'cookieNoticeReviewedSource')
+          && numericCountUiSourceProofPassed(imageReceipt.numericCountUiReviewedSource, servingPlan), 'numeric_count_ui_image_scope');
         else if (paginationCodeUpdate) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions')
           && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource')
           && !Object.hasOwn(imageReceipt, 'japanUiPhotoReviewedSource')
-          && !Object.hasOwn(imageReceipt, 'cookieNoticeReviewedSource'), 'pagination_image_scope');
+          && !Object.hasOwn(imageReceipt, 'cookieNoticeReviewedSource')
+          && !Object.hasOwn(imageReceipt, 'numericCountUiReviewedSource'), 'pagination_image_scope');
         const storagePath = path.join(imageDirectory, 'image-storage-proof.json');
         const storageRaw = await fs.readFile(storagePath), storageSeal = await seal(storagePath);
         need(storageRaw.length <= 16 * 1024 && storageRaw.length === storageSeal.bytes
@@ -541,7 +550,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
               oracleSha256, fixtureBase64: photoRetryFixture.toString('base64'), fixtureSha256: hash(photoRetryFixture),
               passed: true, directSupplierRequests: 0, productionMutations: 0},
             {candidate, nonce, oracleSha256, codeScope: servingPlan.codeScope, startedAt: photoStartedAt,
-              recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan)});
+              recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan)});
             const photoRaw = Buffer.from(JSON.stringify(photo) + '\n');
             await fs.writeFile(path.join(root, 'catalog-next-japan-photo-retry-report.json'), photoRaw, {mode: 0o600, flag: 'wx'});
             detailsRaw = Buffer.from(JSON.stringify({...JSON.parse(detailsRaw),

@@ -1,5 +1,7 @@
 # Текущий шаг
 
+**30.11.2026 — выполняется поручение убрать повтор числа и нижнюю строку. Код `4c448c4` сохранён и проверен локально; на сайте пока принят выпуск77. Следующий шаг — обязательный CI нового точного runtime, затем отдельный guarded выпуск и проверка того же Audi A4/2023 в обычном браузере.** [Текущая правка](../operations/2026-11-30-numeric-only-counters.json).
+
 **30.11.2026, Asia/Krasnoyarsk — выпуск77 принят в19:20:04. Счётчики возвращены к прежнему общему стилю; RUB, восстановление фото и cookie-плашка опубликованы. Обычный браузер подтвердил фото и общий стиль, но точный пользовательский поиск Audi A4 остаётся частичным.** [Принятие77](../operations/2026-11-30-release77-accepted.json), [обычный браузер](../operations/2026-11-30-release77-ordinary-browser.json).
 
 ## Действующий production
@@ -40,11 +42,11 @@ Release77: source/manifest/diff, image receipt/storage proof и aggregate/log с
 
 Дальнейшая работа по этому ограничению — только в разрешённых чтениях AJ и текущем кэше, без полного обхода, зеркала или сменыIP; сохранённые автомобили не удалять при отказе источника. Новая активация для уже принятых UI-исправлений не требуется. Успех77 не устанавливает причину прежней JavaScript-ошибки76. [Разбор76](../operations/2026-11-30-release76-overview-javascript.json), [разбор75](../operations/2026-11-30-release75-pricing-read-recovery.json).
 
-## Новая задача владельца: только число
+## Текущая правка владельца: только число
 
-Уточнение30.11 во время75: везде один числовой счётчик после рынка и в автомобильной выдаче/фильтрах, без «Найдено», «Показано» и повтора второй строкой. Пример screenshot: «Япония •18» и ниже «Показано18.». Задача добавлена; в опубликованный runtime70369 она ещё не внесена.
+Уточнение30.11 во время75: везде один числовой счётчик после рынка и в автомобильной выдаче/фильтрах, без «Найдено», «Показано» и повтора второй строкой. Пример screenshot: «Япония •18» и ниже «Показано18.». Исправлено в отдельном runtime **4c448c4740f5d3aba53f8c2263971ae26db0b1f9**, tree **e9e987a529d1682d350181a291f8654d5df57ead**: нижняя строка Japan и видимые footer counts удалены, остальные автомобильные счётчики выводят число. На сайте это пока **не опубликовано**.
 
-Места: JapanCatalogCount + ajesCountExplanation (вторая строка), CatalogLoadMore (footer), CatalogFilters, CatalogCountLabel, HomePageClient, DealerGreenCatalog и public results-impl. Энциклопедия марок вне этой UI-задачи. Сохранить достоверность числа, source/query/loaded proof attrs, ARIA status/busy, состояния неизвестного/устаревшего значения и действие «Показать ещё». Helpers japan-browser-acceptance/japan-price-sort-browser/japan-source-count-browser и fixture japan-exact-count ищут footer ^Показано: согласованно перевести их на данные/реальные карточки, не удаляя функциональные проверки.
+Места: JapanCatalogCount + ajesCountExplanation (вторая строка), CatalogLoadMore (footer), CatalogFilters, CatalogCountLabel, HomePageClient, DealerGreenCatalog и public results-impl. Энциклопедия марок вне этой UI-задачи. Сохранить достоверность числа, source/query/loaded proof attrs, ARIA status/busy, состояния неизвестного/устаревшего значения и действие «Показать ещё». Helpers japan-browser-acceptance/japan-price-sort-browser/japan-source-count-browser и fixture japan-exact-count переведены на data-catalog-loaded-count/data-catalog-total с сохранением проверки реальных карточек, total/query/cursor/order. Numeric mode дополнительно отвергает вторую строку в заголовке. Native25/25 PASS. Полный обязательный controller suite: 2426 PASS, 0 FAIL, 31 прежний skip; исходные защитные проверки сохранены. Реальная browser-проверка нового runtime ещё обязательна в CI.
 
 
 ## Отдельные операционные остатки
