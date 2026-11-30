@@ -2,13 +2,14 @@
   "task": "market-counter-style-and-retired-yandex-advertising",
   "requestedDate": "2026-11-30",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "source_published_waiting_required_ci_and_production_release",
+  "status": "followup_source_published_waiting_required_ci_and_production_release",
   "runtime": {
-    "sha": "247338884dfe0cbc5b084093336901dbe520d274",
-    "tree": "7d13f33dc38093b6ef4a3680f51d9c531d940b7b",
-    "parent": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11",
+    "sha": "97fa236ba8a55edf415df0de1c37ec235f168079",
+    "tree": "05a005400b9684946b1698a9be6e8f56778fed28",
+    "parent": "247338884dfe0cbc5b084093336901dbe520d274",
     "branch": "fix/counters-remove-yandex-20261130",
-    "changedFiles": 79
+    "changedFiles": 81,
+    "reviewedAgainst": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11"
   },
   "priorAccepted": {
     "release": 70,
@@ -64,15 +65,45 @@
       "failed": 0,
       "skipped": 31,
       "skipReason": "Existing fixtures executed by dedicated diagnostic workflows",
-      "logSha256": "c0f8f2a2b925b9b7dfec5fd3f017310ff8f6a9bce20c11a1745b80def945118e"
+      "logSha256": "daf99e6554caf1481244aa1c90c3119f75f1f2a75dc4a42ae5f8473a310a82a9"
     },
     "exactSource": {
       "status": "passed",
-      "changedPaths": 79,
-      "manifestSha256": "f06ec01b2567f8bbe3d77e1dda0153573d1f1436a0f51f946ea6abdf4c556395",
-      "runtimeDiffSha256": "5fe4acb2dcef294eb9a4c49192f013a9f99113b6e6b280c69d5c0f9f8bb0e654",
+      "changedPaths": 81,
+      "manifestSha256": "a21e6e27b6efc835af96573af48ac84e6e9b0c4e7c8aea084655cfb569a75852",
+      "runtimeDiffSha256": "441e09ceb3f0886c81a12986ef116a633810a1d4244f4eedde618a7a01e0e3c5",
       "pricingCompatibilityPaths": 247,
-      "independentReview": "passed"
+      "independentReview": "initial_scope_passed_followup_pending",
+      "reportSha256": "f0d78bc2f2e9ace83a35bb53aceb975d8dd9e9a26d7d98060cf4945847843f47"
+    },
+    "navigationAndPowerFollowup": {
+      "runtime": {
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0
+      },
+      "mainMirror": {
+        "passed": 24,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "firstRequiredCi": {
+      "run": "46352705717",
+      "controller": "28eef502906e12aa8a571b1375c0766a86bc5708",
+      "conclusion": "failure",
+      "nativePassed": 999,
+      "nativeFailed": 3,
+      "reason": "Three existing assertions still required retired Direct page inputs and scenarios; updated in runtime 97fa236b. All power, detail-admission, fallback and publication-gate coverage preserved."
+    },
+    "parallelMainCrmCi": {
+      "run": "46352705525",
+      "controller": "28eef502906e12aa8a571b1375c0766a86bc5708",
+      "conclusion": "success",
+      "uiCases": 88,
+      "calculationDropdownCases": 48,
+      "liveOfferCases": 36,
+      "liveOfferRuntime": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11"
     }
   },
   "dataPreservation": {
