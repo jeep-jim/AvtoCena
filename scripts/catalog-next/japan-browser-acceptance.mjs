@@ -1,3 +1,4 @@
+import {japanSanctionsUiRequirement, verifyJapanSanctionsDetailPower} from './japan-sanctions-ui-browser.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -1079,7 +1080,7 @@ async function readJson(context,url,{paginationKind,stability=false,requirePower
  return {status:response.status(),data,headers:response.headers(),durationMs:receivedAt-started,requestedAt:started,receivedAt};
 }
 
-export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,outputFile,playwrightModule,chromeBin,codeScope=SCOPE,requirePowerOrder=false,requireBrandDirectory=false,requirePriceSort=false,requireExactCount=false,requireModelCoverage=false,requireSourceCount=false,requireA4Power160Continuation=false,requireSourcePriceOrder=false,requireCrossoverPower160=false,requireNumericCount=false,requireNumericLabelOnly=false,requireRubPriceDisplay=false,timingPolicy}){
+export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,outputFile,playwrightModule,chromeBin,codeScope=SCOPE,requirePowerOrder=false,requireBrandDirectory=false,requirePriceSort=false,requireExactCount=false,requireModelCoverage=false,requireSourceCount=false,requireA4Power160Continuation=false,requireSourcePriceOrder=false,requireCrossoverPower160=false,requireNumericCount=false,requireNumericLabelOnly=false,requireRubPriceDisplay=false,requireSanctionsUi=false,timingPolicy}){
  const stability=codeScope===JAPAN_STABILITY_CODE_SCOPE;
  const pagination=codeScope===JAPAN_PAGINATION_CODE_SCOPE||stability;
  const completion=[COMPLETION_SCOPE,COMPLETION_V2_SCOPE,USABILITY_SCOPE,JAPAN_PAGINATION_CODE_SCOPE,JAPAN_STABILITY_CODE_SCOPE].includes(codeScope);
@@ -1112,6 +1113,7 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
  if(requireNumericCount===true)Object.assign(report,{japanNumericCountRequired:true,
   japanCatalogUiRequired:true,japanCatalogUiPassed:false});
  if(requireNumericLabelOnly===true)report.japanNumericLabelOnlyRequired=true;
+ if(requireSanctionsUi===true)Object.assign(report,{japanSanctionsUiRequired:true,japanSanctionsUiPassed:false});
  if(requireCrossoverPower160===true)Object.assign(report,
   {japanCrossoverPower160Required:true,japanCrossoverPower160Passed:false});
  if(timingPolicy===JAPAN_OBSERVED_TIMING_POLICY)Object.assign(report,
@@ -1169,6 +1171,7 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
   need(typeof requireCrossoverPower160==='boolean'&&(!requireCrossoverPower160||requireSourcePriceOrder),'crossover_option');
   need(typeof requireNumericCount==='boolean'&&(!requireNumericCount||requireSourcePriceOrder&&requireCrossoverPower160),'numeric_count_option');
   need(typeof requireNumericLabelOnly==='boolean'&&(!requireNumericLabelOnly||requireNumericCount),'numeric_label_only_option');
+  need(typeof requireSanctionsUi==='boolean'&&(!requireSanctionsUi||stability&&requireNumericLabelOnly),'sanctions_ui_option');
   need(typeof requireRubPriceDisplay==='boolean'&&(!requireRubPriceDisplay||requireNumericCount&&requireSourcePriceOrder),'rub_price_option');
   japanTimingPolicy(timingPolicy);
   need(timingPolicy===undefined||stability&&requirePowerOrder&&requireBrandDirectory,'timing_policy_scope');
@@ -1335,7 +1338,10 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
   const detailResponse=await page.goto(detailUrl.href,{waitUntil:'domcontentloaded',timeout:90_000});
   need(detailResponse?.status()===200,'detail_http');
   await page.locator('#offer-parameters').waitFor({state:'attached',timeout:60_000});
-  if(detailRow.japanSupplierPower){
+  if(requireSanctionsUi){
+   report.checks.sanctionsUi=await verifyJapanSanctionsDetailPower(page,detailRow);
+   report.japanSanctionsUiPassed=true;
+  }else if(detailRow.japanSupplierPower){
    const label=page.locator('[data-japan-supplier-power]').first();await label.scrollIntoViewIfNeeded();
    need(await label.isVisible()&&(await label.innerText()).includes(detailRow.japanSupplierPower.hp+' л.с.'),'detail_supplier_power');
   }else if(detailRow.japanPowerUnknown){
@@ -1680,6 +1686,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
    requireRubPriceDisplay:japanRubPriceDisplayRequirement(process.env.CATALOG_JAPAN_RUB_PRICE_DISPLAY_REQUIRED),
    requireNumericCount:japanNumericCountRequirement(process.env.CATALOG_JAPAN_NUMERIC_COUNT_REQUIRED),
    requireNumericLabelOnly:japanNumericLabelOnlyRequirement(process.env.CATALOG_JAPAN_NUMERIC_LABEL_ONLY_REQUIRED),
+   requireSanctionsUi:japanSanctionsUiRequirement(process.env.CATALOG_JAPAN_SANCTIONS_UI_REQUIRED),
    requireCrossoverPower160:japanCrossoverRequirement(process.env.CATALOG_JAPAN_CROSSOVER_POWER160_REQUIRED),
    timingPolicy:japanTimingPolicy(process.env.CATALOG_JAPAN_TIMING_POLICY)});
   console.log('JAPAN_BROWSER '+JSON.stringify(report));if(!report.passed)process.exitCode=1;

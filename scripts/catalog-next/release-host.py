@@ -548,6 +548,33 @@ STRICT_NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF = {'version': 1,
  'manifestSha256': 'e64ab6756cf1c99afb4772c1614e765bf6debd327af66bb5332dd93a77432d06',
  'files': 14}
 
+# Separately reviewed sanctions presentation successor of accepted release79.
+# All previous source proofs remain frozen; only these exact UI/test bytes pass.
+JAPAN_SANCTIONS_UI_RETAINED = 'd203af11272e75009a5e8bed3baae5bbb89502a9'
+JAPAN_SANCTIONS_UI_RETAINED_IMAGE = 'sha256:09a2712389370bfd1afae7456cf24b31fa313ee1d206203532d64fc5157ac822'
+JAPAN_SANCTIONS_UI_CODE_FILES = {
+    'apps/web/app/(public)/cars/offer/[id]/page.tsx',
+    'apps/web/components/catalog/AuctionCardPrice.tsx',
+    'apps/web/components/catalog/InlineOfferParameters.tsx',
+    'apps/web/components/catalog/JapanAuctionBadges.tsx',
+    'apps/web/components/catalog/JapanSanctionsGuide.tsx',
+    'apps/web/components/catalog/SellerPrice.tsx',
+    'apps/web/lib/catalog/japan-sanctions-display.ts',
+    'apps/web/lib/catalog/japan-sanctions-reference.ts',
+    'tests/browser/japan-sanctions-guide-fixture.tsx',
+    'tests/browser/japan-sanctions-guide.mjs',
+    'tests/japan-sanctions-guide.test.ts',
+}
+JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF = {
+    'version': 1, 'kind': 'japan-sanctions-ui-source-v1',
+    'retainedRuntime': JAPAN_SANCTIONS_UI_RETAINED,
+    'runtimeSha': '7d818d79ff81333b3be86723d7a654b8dfd249ea',
+    'runtimeTree': '0accd22d8b6ab9844f165b4a4af9e35421a149b0',
+    'runtimeDiffSha256': '25749785e64d049dd03c1d669a64f0c4fc6d2fe78b4e8aba7bc9f27d6711aad3',
+    'manifestSha256': '3ee2e964571486a2b0567ad12c60fb2e43228cac21e2d6249c4503a5cf303fdc',
+    'files': 11,
+}
+
 
 JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF = {
     'version': 1, 'kind': 'japan-admitted-pricing-export-only-v1',
@@ -573,7 +600,7 @@ JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES = (
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES,
-    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES)
+    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES)
 JAPAN_STABILITY_HOME_CODE_FILES = JAPAN_STABILITY_RAILS_CODE_FILES | {
     'apps/web/lib/catalog/storage.ts', 'tests/catalog-next-home-isolation.test.ts',
 }
@@ -1153,7 +1180,9 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
     need(selected != COOKIE_NOTICE_CODE_FILES or cookie_notice_binding_ready(), 'code_cookie_notice_unbound')
     need(selected != NUMERIC_COUNT_UI_CODE_FILES or numeric_count_ui_binding_ready(), 'code_numeric_count_ui_unbound')
     need(selected != STRICT_NUMERIC_COUNT_UI_CODE_FILES or strict_numeric_count_ui_binding_ready(), 'code_strict_numeric_count_ui_unbound')
-    need(retained_runtime == (STRICT_NUMERIC_COUNT_UI_RETAINED if selected == STRICT_NUMERIC_COUNT_UI_CODE_FILES
+    need(selected != JAPAN_SANCTIONS_UI_CODE_FILES or japan_sanctions_ui_binding_ready(), 'code_japan_sanctions_ui_unbound')
+    need(retained_runtime == (JAPAN_SANCTIONS_UI_RETAINED if selected == JAPAN_SANCTIONS_UI_CODE_FILES
+                             else STRICT_NUMERIC_COUNT_UI_RETAINED if selected == STRICT_NUMERIC_COUNT_UI_CODE_FILES
                              else NUMERIC_COUNT_UI_RETAINED if selected == NUMERIC_COUNT_UI_CODE_FILES
                              else COOKIE_NOTICE_RETAINED if selected == COOKIE_NOTICE_CODE_FILES
                              else JAPAN_UI_PHOTO_RETAINED if selected == JAPAN_UI_PHOTO_CODE_FILES
@@ -1190,7 +1219,7 @@ def serving_pricing_compatibility_passed(proof, plan):
                 plan.get('retainedRuntime'), plan.get('countAcceptance'))
         except ReleaseError:
             return False
-    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES):
+    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES):
         return proof.get('protectedPricingPathsUnchanged') is True and \
             'sharedPricingExportOnly' not in proof and 'otherProtectedPricingPathsUnchanged' not in proof
     exact, exported, files = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF, proof.get('sharedPricingExportOnly'), proof.get('pricingToServingFiles')
@@ -1312,6 +1341,34 @@ def strict_numeric_count_ui_source_proof_passed(proof, plan):
     expected = STRICT_NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF
     return selected == STRICT_NUMERIC_COUNT_UI_CODE_FILES and expected.get('version') == 1 and \
         set(proof) == set(expected) and all(type(proof[key]) is type(value) and proof[key] == value for key, value in expected.items()) and \
+        all(plan.get(key) == expected.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+def japan_sanctions_ui_binding_ready():
+    proof = JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF
+    return bool(JAPAN_SANCTIONS_UI_CODE_FILES) and isinstance(JAPAN_SANCTIONS_UI_RETAINED, str) and \
+        bool(re.fullmatch(r'[a-f0-9]{40}', JAPAN_SANCTIONS_UI_RETAINED)) and \
+        isinstance(JAPAN_SANCTIONS_UI_RETAINED_IMAGE, str) and bool(re.fullmatch(r'sha256:[a-f0-9]{64}', JAPAN_SANCTIONS_UI_RETAINED_IMAGE)) and \
+        type(proof.get('version')) is int and proof['version'] == 1 and proof.get('kind') == 'japan-sanctions-ui-source-v1' and \
+        all(isinstance(proof.get(key), str) and bool(re.fullmatch(r'[a-f0-9]{40}', proof[key])) for key in ('runtimeSha', 'runtimeTree')) and \
+        all(isinstance(proof.get(key), str) and bool(re.fullmatch(r'[a-f0-9]{64}', proof[key])) for key in ('runtimeDiffSha256', 'manifestSha256')) and \
+        proof.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED and type(proof.get('files')) is int and \
+        proof['files'] == len(JAPAN_SANCTIONS_UI_CODE_FILES)
+
+
+def japan_sanctions_ui_source_proof_passed(proof, plan):
+    if not japan_sanctions_ui_binding_ready() or not isinstance(proof, dict) or not isinstance(plan, dict) or \
+            plan.get('codeScope') != JAPAN_STABILITY_CODE_SCOPE:
+        return False
+    try:
+        selected = checked_japan_stability_image_files(plan.get('runtimeFiles'),
+            plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY,
+            plan.get('retainedRuntime'), plan.get('countAcceptance'))
+    except ReleaseError:
+        return False
+    expected = JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF
+    return selected == JAPAN_SANCTIONS_UI_CODE_FILES and set(proof) == set(expected) and \
+        all(type(proof[key]) is type(value) and proof[key] == value for key, value in expected.items()) and \
         all(plan.get(key) == expected.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
 
 
@@ -1961,6 +2018,55 @@ def japan_rub_price_display_acceptance_passed(report):
             for index, check in enumerate(checks))
 
 
+def japan_sanctions_ui_acceptance_passed(report):
+    """Only the exact successor may replace the old duplicate detail paragraph.
+
+    Supplier PW remains governed by the existing API/grid/list proofs. An
+    ineligible hybrid/EV PW is never required to seed a certified-power editor.
+    """
+    if not isinstance(report, dict) or not isinstance(report.get('checks'), dict):
+        return False
+    proof = report['checks'].get('sanctionsUi')
+    if not (all(report.get(key) is True for key in
+                ('japanSanctionsUiRequired', 'japanSanctionsUiPassed', 'japanNumericLabelOnlyRequired')) and
+            isinstance(proof, dict) and set(proof) == {'contract', 'detail'} and
+            proof.get('contract') == 'japan-sanctions-ui-browser-v1'):
+        return False
+    detail = proof.get('detail')
+    keys = {'standalonePowerDuplicateAbsent', 'powerEditorPreserved', 'powerEditorEditable', 'powerKind',
+            'expectedEditorHp', 'editorHp', 'supplierHp', 'supplierPreviewEligible'}
+    if not (isinstance(detail, dict) and set(detail) == keys and
+            all(detail.get(key) is True for key in
+                ('standalonePowerDuplicateAbsent', 'powerEditorPreserved', 'powerEditorEditable')) and
+            type(detail.get('supplierPreviewEligible')) is bool):
+        return False
+
+    def positive(value):
+        try:
+            return type(value) in (int, float) and value > 0 and math.isfinite(value)
+        except OverflowError:
+            return False
+
+    expected, editor, supplier = detail['expectedEditorHp'], detail['editorHp'], detail['supplierHp']
+    if not (all(value is None or positive(value) for value in (expected, editor)) and
+            (supplier is None or type(supplier) is int and 0 < supplier <= 9007199254740991)):
+        return False
+    if detail['powerKind'] == 'supplier-preview':
+        return detail['supplierPreviewEligible'] is True and supplier is not None and expected == supplier == editor
+    if detail['powerKind'] == 'local':
+        return positive(expected) and editor == expected
+    return detail['powerKind'] == 'unseeded' and detail['supplierPreviewEligible'] is False and expected is None
+
+
+def japan_sanctions_ui_report_binding_passed(report, required):
+    if not isinstance(report, dict) or type(required) is not bool:
+        return False
+    if required:
+        return japan_sanctions_ui_acceptance_passed(report)
+    return 'japanSanctionsUiRequired' not in report and 'japanSanctionsUiPassed' not in report and \
+        (not isinstance(report.get('checks'), dict) or 'sanctionsUi' not in report['checks'])
+
+
 def validate_plan(plan):
     need(plan.get('mode') in (None, 'generation-update', 'code-update'), 'plan_mode')
     if 'acceptancePolicy' in plan:
@@ -1977,6 +2083,8 @@ def validate_plan(plan):
               (numeric_count_ui_binding_ready() and plan.get('retainedRuntime') == NUMERIC_COUNT_UI_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY) or
               (strict_numeric_count_ui_binding_ready() and plan.get('retainedRuntime') == STRICT_NUMERIC_COUNT_UI_RETAINED and
+               plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY) or
+              (japan_sanctions_ui_binding_ready() and plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY)), 'count_acceptance_scope')
     need(plan.get('version') == 1 and plan.get('market') == 'china' and
          (accepted_update(plan) or plan.get('retainedRuntime') == RETAINED) and
@@ -2017,7 +2125,9 @@ def validate_plan(plan):
                  (numeric_count_ui_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
                   (NUMERIC_COUNT_UI_RETAINED, NUMERIC_COUNT_UI_RETAINED_IMAGE)) or
                  (strict_numeric_count_ui_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
-                  (STRICT_NUMERIC_COUNT_UI_RETAINED, STRICT_NUMERIC_COUNT_UI_RETAINED_IMAGE)),
+                  (STRICT_NUMERIC_COUNT_UI_RETAINED, STRICT_NUMERIC_COUNT_UI_RETAINED_IMAGE)) or
+                 (japan_sanctions_ui_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
+                  (JAPAN_SANCTIONS_UI_RETAINED, JAPAN_SANCTIONS_UI_RETAINED_IMAGE)),
                  'source_count_retained_image')
         if code_update(plan):
             scope = code_scope(plan)
@@ -2038,7 +2148,8 @@ def validate_plan(plan):
                                                JAPAN_STABILITY_CATALOG_UI_RETAINED, PRIVACY_UI_RETAINED, JAPAN_UI_PHOTO_RETAINED) or
                   cookie_notice_binding_ready() and plan.get('retainedRuntime') == COOKIE_NOTICE_RETAINED or
                   numeric_count_ui_binding_ready() and plan.get('retainedRuntime') == NUMERIC_COUNT_UI_RETAINED or
-                  strict_numeric_count_ui_binding_ready() and plan.get('retainedRuntime') == STRICT_NUMERIC_COUNT_UI_RETAINED) and
+                  strict_numeric_count_ui_binding_ready() and plan.get('retainedRuntime') == STRICT_NUMERIC_COUNT_UI_RETAINED or
+                  japan_sanctions_ui_binding_ready() and plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED) and
                   bool(JAPAN_STABILITY_CODE_FILES) and JAPAN_PAGINATION_CODE_FILES <= JAPAN_STABILITY_CODE_FILES),
                  'code_stability_predecessor')
             need(all(isinstance(plan.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', plan[key])
@@ -4227,6 +4338,8 @@ class Host:
              and ('countAcceptance' in image) == ('countAcceptance' in self.plan), 'count_acceptance_image_binding')
         if scope in (CRM_CHINA_CODE_SCOPE, CRM_JAPAN_PHOTO_CODE_SCOPE):
             need(image.get('protectedPathExceptions') == CRM_CHINA_PROTECTED_EXCEPTIONS, 'code_crm_image_scope')
+        need(required_code_files == JAPAN_SANCTIONS_UI_CODE_FILES or 'japanSanctionsUiReviewedSource' not in image,
+             'code_japan_sanctions_ui_image_scope')
         if required_code_files == PRIVACY_UI_CODE_FILES:
             need(image.get('protectedPathExceptions') == PRIVACY_UI_PROTECTED_EXCEPTIONS and
                  privacy_ui_source_proof_passed(image.get('privacyUiReviewedSource'), image)
@@ -4255,6 +4368,12 @@ class Host:
                  'japanUiPhotoReviewedSource' not in image and 'cookieNoticeReviewedSource' not in image and
                  'numericCountUiReviewedSource' not in image and
                  strict_numeric_count_ui_source_proof_passed(image.get('strictNumericCountUiReviewedSource'), image), 'code_strict_numeric_count_ui_image_scope')
+        elif required_code_files == JAPAN_SANCTIONS_UI_CODE_FILES:
+            need('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image and
+                 'japanUiPhotoReviewedSource' not in image and 'cookieNoticeReviewedSource' not in image and
+                 'numericCountUiReviewedSource' not in image and 'strictNumericCountUiReviewedSource' not in image and
+                 japan_sanctions_ui_source_proof_passed(image.get('japanSanctionsUiReviewedSource'), image),
+                 'code_japan_sanctions_ui_image_scope')
         elif scope in (JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
             need('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image
                  and 'japanUiPhotoReviewedSource' not in image
@@ -4916,7 +5035,8 @@ class Host:
                      recovery_required=self.plan.get('retainedRuntime') == JAPAN_UI_PHOTO_RETAINED or
                      cookie_notice_binding_ready() and self.plan.get('retainedRuntime') == COOKIE_NOTICE_RETAINED or
                      numeric_count_ui_binding_ready() and self.plan.get('retainedRuntime') == NUMERIC_COUNT_UI_RETAINED or
-                     strict_numeric_count_ui_binding_ready() and self.plan.get('retainedRuntime') == STRICT_NUMERIC_COUNT_UI_RETAINED), 'japan_photo_retry_fixture')
+                     strict_numeric_count_ui_binding_ready() and self.plan.get('retainedRuntime') == STRICT_NUMERIC_COUNT_UI_RETAINED or
+                     japan_sanctions_ui_binding_ready() and self.plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED), 'japan_photo_retry_fixture')
         if code_update(self.plan) and code_scope(self.plan) == PHOTO_CODE_SCOPE:
             need(isinstance(details.get('photoReportBase64'), str) and
                  isinstance(details.get('photoReportSha256'), str) and
@@ -4982,6 +5102,7 @@ class Host:
             if code_scope(self.plan) != JAPAN_STABILITY_CODE_SCOPE:
                 need('japanNumericLabelOnlyRequired' not in japan or japan['japanNumericLabelOnlyRequired'] is False,
                      'japan_numeric_label_only_binding')
+                need(japan_sanctions_ui_report_binding_passed(japan, False), 'japan_sanctions_ui_binding')
             if code_scope(self.plan) == JAPAN_STABILITY_CODE_SCOPE:
                 need(all(japan.get(key) is True for key in ('japanModelSelectionPassed', 'japanCombinedFiltersPassed',
                      'japanRelatedCardsPassed', 'japanVehiclePolicyPassed')), 'japan_browser_binding')
@@ -4997,16 +5118,18 @@ class Host:
                      and ('countAcceptance' in image) == ('countAcceptance' in self.plan), 'count_acceptance_image_binding')
                 runtime_profile = checked_japan_stability_image_files(image.get('runtimeFiles'), observed,
                     self.plan.get('retainedRuntime'), self.plan.get('countAcceptance'))
-                numeric_count = runtime_profile in (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES)
-                need(japan_rub_price_display_acceptance_passed(japan) if runtime_profile in (JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES) else
+                numeric_count = runtime_profile in (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES)
+                need(japan_rub_price_display_acceptance_passed(japan) if runtime_profile in (JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES) else
                      'japanRubPriceDisplayRequired' not in japan and 'japanRubPriceDisplayPassed' not in japan
                      and 'priceDisplay' not in japan.get('checks', {}).get('priceSort', {}), 'japan_rub_price_binding')
                 need(japan.get('japanNumericCountRequired') is True if numeric_count else
                      'japanNumericCountRequired' not in japan or japan['japanNumericCountRequired'] is False,
                      'japan_numeric_count_binding')
-                need(japan.get('japanNumericLabelOnlyRequired') is True if runtime_profile == STRICT_NUMERIC_COUNT_UI_CODE_FILES else
+                need(japan.get('japanNumericLabelOnlyRequired') is True if runtime_profile in (STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES) else
                      'japanNumericLabelOnlyRequired' not in japan or japan['japanNumericLabelOnlyRequired'] is False,
                      'japan_numeric_label_only_binding')
+                need(japan_sanctions_ui_report_binding_passed(japan, runtime_profile == JAPAN_SANCTIONS_UI_CODE_FILES),
+                     'japan_sanctions_ui_binding')
                 if runtime_profile in (JAPAN_STABILITY_POWER_CODE_FILES, JAPAN_STABILITY_RAILS_CODE_FILES,
                                        JAPAN_STABILITY_HOME_CODE_FILES, JAPAN_STABILITY_METADATA_CODE_FILES,
                                        JAPAN_STABILITY_PRICE_SORT_CODE_FILES, JAPAN_STABILITY_EXACT_COUNT_CODE_FILES,
@@ -5040,7 +5163,7 @@ class Host:
                          numeric_count_label=numeric_count), 'japan_browser_binding')
                 if runtime_profile in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES:
                     need(japan_source_price_order_acceptance_passed(japan), 'japan_browser_binding')
-                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES):
+                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES):
                     need(japan_crossover_acceptance_passed(japan), 'japan_browser_binding')
                 if numeric_count:
                     need(japan_catalog_ui_acceptance_passed(japan), 'japan_catalog_ui_binding')

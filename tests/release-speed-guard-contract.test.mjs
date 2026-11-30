@@ -285,7 +285,9 @@ test('Japan recovery and its exact successor build fresh source and preserve sep
  assert.doesNotMatch(restoration,/catalog-japan-completion-v2/);
  assert.doesNotMatch(restoration,/catalog-japan-usability-v1/);
  assert.doesNotMatch(restoration,/catalog-japan-stability-v1/);
- const upload=steps.find(step=>step.includes('actions/upload-artifact'));
+ const upload=steps.find(step=>step.includes('name: Preserve aggregate publication and image proof'));
+ assert.match(upload,/uses: actions\/upload-artifact/);
+ assert.match(upload,/name: china-photo-code-release-result/);
  assert.match(upload,/if: always\(\)/);
  for(const filename of ['catalog-next-japan-browser-report.json','artifacts/catalog-japan-live/**',
   'catalog-next-photo-browser-report.json','artifacts/catalog-photo-live/**',

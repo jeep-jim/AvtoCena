@@ -1,3 +1,4 @@
+import {JAPAN_SANCTIONS_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_REVIEWED_FILES} from './japan-sanctions-ui-code-scope.mjs';
 import {STRICT_NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_REVIEWED_FILES} from './strict-numeric-count-ui-code-scope.mjs';
 import {NUMERIC_COUNT_UI_CODE_PATHS, NUMERIC_COUNT_UI_REVIEWED_FILES} from './numeric-count-ui-code-scope.mjs';
 import {COOKIE_NOTICE_CODE_PATHS, COOKIE_NOTICE_REVIEWED_FILES} from './cookie-notice-code-scope.mjs';
@@ -197,7 +198,11 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
   }
   const files = [...new Set([...PHOTO_COMMON_TEST_FILES, ...aj,
     ...(codeScope === JAPAN_STABILITY_CODE_SCOPE && japanSourceSelectionRequired(plan)
-      ? japanStabilityCodePaths(plan) === STRICT_NUMERIC_COUNT_UI_CODE_PATHS
+      ? japanStabilityCodePaths(plan) === JAPAN_SANCTIONS_UI_CODE_PATHS
+        ? [...JAPAN_ADMITTED_PRICING_TEST_FILES, ...[...PRIVACY_UI_REVIEWED_FILES, ...JAPAN_UI_PHOTO_REVIEWED_FILES,
+          ...COOKIE_NOTICE_REVIEWED_FILES, ...NUMERIC_COUNT_UI_REVIEWED_FILES, ...STRICT_NUMERIC_COUNT_UI_REVIEWED_FILES, ...JAPAN_SANCTIONS_UI_REVIEWED_FILES]
+          .filter(row => row.afterSha256 !== null && /^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(row.path)).map(row => row.path)]
+        : japanStabilityCodePaths(plan) === STRICT_NUMERIC_COUNT_UI_CODE_PATHS
         ? [...JAPAN_ADMITTED_PRICING_TEST_FILES, ...[...PRIVACY_UI_REVIEWED_FILES, ...JAPAN_UI_PHOTO_REVIEWED_FILES,
           ...COOKIE_NOTICE_REVIEWED_FILES, ...NUMERIC_COUNT_UI_REVIEWED_FILES, ...STRICT_NUMERIC_COUNT_UI_REVIEWED_FILES]
           .filter(row => row.afterSha256 !== null && /^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(row.path)).map(row => row.path)]

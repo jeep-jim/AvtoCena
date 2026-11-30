@@ -1,3 +1,5 @@
+import {JAPAN_SANCTIONS_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_RETAINED_RUNTIME, JAPAN_SANCTIONS_UI_REVIEWED_FILES} from '../scripts/catalog-next/japan-sanctions-ui-code-scope.mjs';
+import {STRICT_NUMERIC_COUNT_UI_REVIEWED_FILES} from '../scripts/catalog-next/strict-numeric-count-ui-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -236,6 +238,46 @@ test('numeric-only UI requires its native regressions and every accepted prior g
     calls++;
     assert.deepEqual(files, [...new Set([...required, ...aj])].sort());
     assert(Object.values(numericUiMandatory).every(name => files.includes(name)));
+    return outcome === 'failure' ? 1 : 0;
+  }});
+  if (outcome === 'unbound') await assert.rejects(operation(), /scope/);
+  else if (missing) await assert.rejects(operation(), /china_photo_runtime_tests_test_missing/);
+  else if (outcome === 'failure') await assert.rejects(operation(), /china_photo_runtime_tests_failed/);
+  else {
+    const result = await operation();
+    assert.equal(result.passed, true); assert.equal(result.compatibilityPatchApplied, false);
+    assert.equal(result.runtimeRestored, true);
+  }
+  assert.equal(calls, missing || outcome === 'unbound' ? 0 : 1);
+  assert.equal(f.git(['diff', '--name-only', 'HEAD', '--']), '');
+});
+const sanctionsMandatory = {...numericUiMandatory,
+  missing_sanctions_guide: 'tests/japan-sanctions-guide.test.ts',
+  missing_strict_source_count: 'tests/ajes-source-count-display.test.ts'};
+for (const outcome of ['success', 'failure', 'missing_sanctions_guide', 'missing_strict_source_count'])
+test('sanctions UI requires its own, strict numeric and all earlier native regressions: ' + outcome, async t => {
+  const f = await fixture(t, 'catalog-japan-completion-v2');
+  const changedTests = [...PRIVACY_UI_REVIEWED_FILES, ...JAPAN_UI_PHOTO_REVIEWED_FILES,
+    ...COOKIE_NOTICE_REVIEWED_FILES, ...NUMERIC_COUNT_UI_REVIEWED_FILES, ...STRICT_NUMERIC_COUNT_UI_REVIEWED_FILES, ...JAPAN_SANCTIONS_UI_REVIEWED_FILES]
+    .filter(row => row.afterSha256 !== null && /^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(row.path)).map(row => row.path);
+  const required = [...new Set([...runtimeChecks.JAPAN_ADMITTED_PRICING_TEST_FILES, ...changedTests])].sort();
+  assert(Object.values(sanctionsMandatory).every(name => required.includes(name)));
+  for (const filename of required) {
+    await fs.mkdir(path.dirname(path.join(f.runtimeRoot, filename)), {recursive: true});
+    try { await fs.writeFile(path.join(f.runtimeRoot, filename), 'export const fixtureValue = 1;\n', {flag: 'wx'}); }
+    catch (error) { if (error.code !== 'EEXIST') throw error; }
+  }
+  f.git(['add', '.']); f.commit(); f.refreshPlan();
+  Object.assign(f.plan, {codeScope: JAPAN_STABILITY_CODE_SCOPE,
+    retainedRuntime: JAPAN_SANCTIONS_UI_RETAINED_RUNTIME, runtimeFiles: [...JAPAN_SANCTIONS_UI_CODE_PATHS],
+    acceptancePolicy: JAPAN_OBSERVED_TIMING_POLICY, countAcceptance: JAPAN_SOURCE_COUNT_POLICY});
+  const missing = sanctionsMandatory[outcome];
+  if (missing) { f.git(['rm', missing]); f.commit(); f.refreshPlan(); }
+  let calls = 0;
+  const operation = () => checkPhotoRuntimeTests({...f, patchPath: path.join(f.directory, 'must-not-open'), runTests: async ({files}) => {
+    calls++;
+    assert.deepEqual(files, [...new Set([...required, ...aj])].sort());
+    assert(Object.values(sanctionsMandatory).every(name => files.includes(name)));
     return outcome === 'failure' ? 1 : 0;
   }});
   if (outcome === 'unbound') await assert.rejects(operation(), /scope/);

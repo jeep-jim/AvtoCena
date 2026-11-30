@@ -11,7 +11,7 @@ import {STRICT_NUMERIC_COUNT_UI_RETAINED_RUNTIME, STRICT_NUMERIC_COUNT_UI_RETAIN
 import {NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF, NUMERIC_COUNT_UI_CODE_PATHS, NUMERIC_COUNT_UI_RETAINED_RUNTIME,
   numericCountUiSourceProofPassed} from '../scripts/catalog-next/numeric-count-ui-code-scope.mjs';
 import {CHINA_PROTECTED_PRICING_PATHS} from '../scripts/catalog-next/serving-compatibility.mjs';
-import {readChinaDailyPlans, selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
+import {selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
 import {japanPriceSortFixtureReportFlags} from './browser/japan-price-sort.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -30,7 +30,8 @@ test('strict numeric display advances only from accepted release78 and retains i
   assert.equal(hash(raw), '6d5b1e5cd59beec7e8161ef7bd806c0d3d558474a3f61a08f73268b21a861b84');
   const frozen = JSON.parse(raw), accepted = frozen.servingPlans.find(value => value.runtimeSha === STRICT_NUMERIC_COUNT_UI_RETAINED_RUNTIME);
   assert(accepted); assert.equal(numericCountUiSourceProofPassed(NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF, accepted), true);
-  const active = await readChinaDailyPlans(root);
+  const release79 = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release79-serving-plans.json', import.meta.url)));
+  const active = {...release79, servingPlan: release79.servingPlans[0]};
   assert.deepEqual(active.pricingPlan, frozen.pricingPlan);
   assert.deepEqual(active.servingPlan, accepted);
   assert.equal(active.servingPlans.length, 2);
@@ -115,8 +116,8 @@ test('both required workflows propagate strict display capability through exact 
     assert(source.includes("'numeric_label_only_required=' + japanNumericLabelOnlyRequired(plan)"));
     assert.equal(source.split('CATALOG_JAPAN_NUMERIC_LABEL_ONLY_REQUIRED:').length - 1, 2);
     assert(source.includes('numericLabelOnly:japanNumericLabelOnlyRequired(plan)'));
-    assert(source.includes("'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan))"));
-    assert(source.includes('{recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan)}'));
+    assert(source.includes("'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan))"));
+    assert(source.includes('{recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan)}'));
     for (const journey of ['catalog-load-more', 'catalog-navigation-recovery', 'home-count', 'mobile-filter-overlays', 'sticky-catalog',
       'catalog-sidebar-check', 'crm-mobile-layout', 'qr-gallery-preview', 'review-management', 'site-chat', 'cookie-notice'])
       assert(source.includes('node tests/browser/' + journey + '.mjs'), journey);

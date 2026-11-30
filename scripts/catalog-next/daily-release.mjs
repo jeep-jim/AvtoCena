@@ -1,3 +1,4 @@
+import {isJapanSanctionsUiProfile, japanSanctionsUiSourceProofPassed} from './japan-sanctions-ui-code-scope.mjs';
 import {isStrictNumericCountUiProfile, strictNumericCountUiSourceProofPassed} from './strict-numeric-count-ui-code-scope.mjs';
 import {isNumericCountUiProfile, numericCountUiSourceProofPassed} from './numeric-count-ui-code-scope.mjs';
 import {isCookieNoticeProfile, cookieNoticeSourceProofPassed} from './cookie-notice-code-scope.mjs';
@@ -30,7 +31,7 @@ import {JAPAN_STABILITY_CODE_SCOPE, japanPowerOrderRequired, japanSourceNamesReq
   japanSourceBoundedIncrementalRequired, japanLiteralFamilyRequired, japanSourceBoundedAcceptancePassed,
   japanSourceCountRequired, japanSourceCountAcceptancePassed, japanCountAcceptance,
   japanA4Power160ContinuationRequired, japanA4Power160ContinuationAcceptancePassed,
-  japanSourcePriceOrderRequired, japanSourcePriceOrderAcceptancePassed, japanSourceSelectionRequired, japanSourceSelectionAcceptancePassed, japanNumericCountRequired, japanNumericLabelOnlyRequired,
+  japanSourcePriceOrderRequired, japanSourcePriceOrderAcceptancePassed, japanSourceSelectionRequired, japanSourceSelectionAcceptancePassed, japanNumericCountRequired, japanNumericLabelOnlyRequired, japanSanctionsUiRequired, japanSanctionsUiAcceptancePassed,
   japanRubPriceDisplayRequired, japanRubPriceDisplayAcceptancePassed,
   JAPAN_OBSERVED_TIMING_POLICY, japanObservedTimingRequired} from './japan-stability-code-scope.mjs';
 import {checkedCrmChinaManifestProof, checkedCrmChinaEvidence, verifyCrmChinaUnauthorizedAccess} from './crm-china-status-proof.mjs';
@@ -258,7 +259,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           requireLiteralFamily: japanLiteralFamilyRequired(servingPlan)});
       const photoRetryFixture = photoRetryCodeUpdate
         ? await readJapanPhotoRetryFixture(path.join(temporary, 'japan-photo-retry-browser-report.json'),
-          {recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan) || isStrictNumericCountUiProfile(servingPlan)}) : null;
+          {recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan) || isStrictNumericCountUiProfile(servingPlan) || isJapanSanctionsUiProfile(servingPlan)}) : null;
       const oraclePath = path.join(directory, 'acceptance.json');
       if (codeUpdate) {
         await guard(); await progress('code_verify_accepted_host_files');
@@ -301,6 +302,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           && imageReceipt.archiveRoundTripVerified === true && imageReceipt.privateDataIncluded === false
           && imageReceipt.protectedPathsUnchanged === true && servingPricingCompatibilityPassed(imageReceipt.servingCompatibility, servingPlan),
         'code_image');
+        need(isJapanSanctionsUiProfile(servingPlan) || !Object.hasOwn(imageReceipt, 'japanSanctionsUiReviewedSource'), 'japan_sanctions_ui_image_scope');
         if (crmProtectedException) need(equal(imageReceipt.protectedPathExceptions, CRM_CHINA_PROTECTED_EXCEPTIONS), 'crm_image_scope');
         if (isPrivacyUiProfile(servingPlan)) need(equal(imageReceipt.protectedPathExceptions, PRIVACY_UI_PROTECTED_EXCEPTIONS)
           && privacyUiSourceProofPassed(imageReceipt.privacyUiReviewedSource, servingPlan)
@@ -328,6 +330,11 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource') && !Object.hasOwn(imageReceipt, 'japanUiPhotoReviewedSource')
           && !Object.hasOwn(imageReceipt, 'cookieNoticeReviewedSource') && !Object.hasOwn(imageReceipt, 'numericCountUiReviewedSource')
           && strictNumericCountUiSourceProofPassed(imageReceipt.strictNumericCountUiReviewedSource, servingPlan), 'strict_numeric_count_ui_image_scope');
+        else if (isJapanSanctionsUiProfile(servingPlan)) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions')
+          && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource') && !Object.hasOwn(imageReceipt, 'japanUiPhotoReviewedSource')
+          && !Object.hasOwn(imageReceipt, 'cookieNoticeReviewedSource') && !Object.hasOwn(imageReceipt, 'numericCountUiReviewedSource')
+          && !Object.hasOwn(imageReceipt, 'strictNumericCountUiReviewedSource')
+          && japanSanctionsUiSourceProofPassed(imageReceipt.japanSanctionsUiReviewedSource, servingPlan), 'japan_sanctions_ui_image_scope');
         else if (paginationCodeUpdate) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions')
           && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource')
           && !Object.hasOwn(imageReceipt, 'japanUiPhotoReviewedSource')
@@ -560,7 +567,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
               oracleSha256, fixtureBase64: photoRetryFixture.toString('base64'), fixtureSha256: hash(photoRetryFixture),
               passed: true, directSupplierRequests: 0, productionMutations: 0},
             {candidate, nonce, oracleSha256, codeScope: servingPlan.codeScope, startedAt: photoStartedAt,
-              recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan) || isStrictNumericCountUiProfile(servingPlan)});
+              recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan) || isStrictNumericCountUiProfile(servingPlan) || isJapanSanctionsUiProfile(servingPlan)});
             const photoRaw = Buffer.from(JSON.stringify(photo) + '\n');
             await fs.writeFile(path.join(root, 'catalog-next-japan-photo-retry-report.json'), photoRaw, {mode: 0o600, flag: 'wx'});
             detailsRaw = Buffer.from(JSON.stringify({...JSON.parse(detailsRaw),
@@ -629,6 +636,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
                   CATALOG_JAPAN_RUB_PRICE_DISPLAY_REQUIRED: japanRubPriceDisplayRequired(servingPlan) ? '1' : '0',
                   CATALOG_JAPAN_NUMERIC_COUNT_REQUIRED: japanNumericCountRequired(servingPlan) ? '1' : '0',
                   CATALOG_JAPAN_NUMERIC_LABEL_ONLY_REQUIRED: japanNumericLabelOnlyRequired(servingPlan) ? '1' : '0',
+                  CATALOG_JAPAN_SANCTIONS_UI_REQUIRED: japanSanctionsUiRequired(servingPlan) ? '1' : '0',
                   CATALOG_JAPAN_BRAND_DIRECTORY_REQUIRED: japanBrandDirectoryRequired(servingPlan) ? '1' : '0'}});
               let japanRaw;
               try { japanRaw = await fs.readFile(japanOutput); }
@@ -692,6 +700,9 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
               if (japanSourceBoundedIncrementalRequired(servingPlan)) need(japanSourceBoundedAcceptancePassed(japan), 'japan_browser_binding');
               const sourcePriceOrder = japanSourcePriceOrderRequired(servingPlan);
               const numericCountLabel = japanNumericCountRequired(servingPlan);
+              need(japanSanctionsUiRequired(servingPlan) ? japanSanctionsUiAcceptancePassed(japan)
+                : japan.japanSanctionsUiRequired === undefined && japan.japanSanctionsUiPassed === undefined
+                  && japan.checks?.sanctionsUi === undefined, 'japan_sanctions_ui_binding');
               need(japanNumericLabelOnlyRequired(servingPlan) ? japan.japanNumericLabelOnlyRequired === true
                 : japan.japanNumericLabelOnlyRequired === undefined || japan.japanNumericLabelOnlyRequired === false,
               'japan_numeric_label_only_binding');
