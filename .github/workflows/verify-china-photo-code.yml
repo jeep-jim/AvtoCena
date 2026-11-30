@@ -64,6 +64,11 @@ on:
       - tests/browser/cookie-notice-fixture.tsx
       - tests/browser/cookie-notice.mjs
       - tests/cookie-notice.test.ts
+      - apps/web/lib/catalog/ajes-admitted-pricing.ts
+      - apps/web/lib/catalog/ajes-client.ts
+      - apps/web/lib/catalog/ajes-critical-read.ts
+      - tests/ajes-pricing-read-recovery.test.ts
+      - tests/fixtures/catalog-next/cookie-pricing-read-followup-20261130.json
 permissions:
   contents: read
 concurrency:

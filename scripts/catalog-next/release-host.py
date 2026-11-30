@@ -457,7 +457,8 @@ JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF = {'version': 1,
 # Not an authorization until the accepted predecessor and exact cookie source are bound.
 COOKIE_NOTICE_RETAINED = 'e7934c27983331cb51dca5aa1917341bbdca9732'
 COOKIE_NOTICE_RETAINED_IMAGE = 'sha256:dc3bbd030f879fa5c0f15aa4f6c825af309f3c60636d2cad4030ec52e4b2b3fd'
-COOKIE_NOTICE_CODE_FILES = {'apps/web/app/(public)/layout.tsx',
+COOKIE_NOTICE_CODE_FILES = {
+ 'apps/web/app/(public)/layout.tsx',
  'apps/web/components/catalog/CatalogCard.tsx',
  'apps/web/components/catalog/CatalogCover.tsx',
  'apps/web/components/catalog/MarketResultCount.tsx',
@@ -468,7 +469,11 @@ COOKIE_NOTICE_CODE_FILES = {'apps/web/app/(public)/layout.tsx',
  'apps/web/components/catalog/catalog-sidebar.css',
  'apps/web/components/catalog/protected-photo-retry.ts',
  'apps/web/components/legal/CookieNotice.tsx',
+ 'apps/web/lib/catalog/ajes-admitted-pricing.ts',
+ 'apps/web/lib/catalog/ajes-client.ts',
+ 'apps/web/lib/catalog/ajes-critical-read.ts',
  'apps/web/lib/cookie-notice.ts',
+ 'tests/ajes-pricing-read-recovery.test.ts',
  'tests/browser/catalog-photo-retry-fixture.tsx',
  'tests/browser/catalog-photo-retry.mjs',
  'tests/browser/catalog-sidebar-check.mjs',
@@ -481,11 +486,11 @@ COOKIE_NOTICE_CODE_FILES = {'apps/web/app/(public)/layout.tsx',
 COOKIE_NOTICE_EXACT_SOURCE_PROOF = {'version': 1,
  'kind': 'cookie-notice-source-v1',
  'retainedRuntime': 'e7934c27983331cb51dca5aa1917341bbdca9732',
- 'runtimeSha': 'f732615c11b75220d6d40e1de36c9412d7382491',
- 'runtimeTree': 'c385d3869f9cda647485ddd76eb4433ff565fcea',
- 'runtimeDiffSha256': 'c879004b4d448cb8a3aba45d7928ace1f3462c35f215053d49eb428c24ef5295',
- 'manifestSha256': '13b63d52092ccfc5db28b4e52ff48b97e32ec7699dc88f2000643c7ea2eab224',
- 'files': 21}
+ 'runtimeSha': '70369b89422f8c32cb0e1c46b74248610be1dec2',
+ 'runtimeTree': 'a4d2beabb2c6a547ad851de2130873103330b8df',
+ 'runtimeDiffSha256': 'e65efe3f92a3af4ccc954ae93af7cc28a3912b315fd185c667c047a0a3661430',
+ 'manifestSha256': 'cb7838458757973c0f89040fbe84846339c3ba959c4023db768e2feb3ee49ee0',
+ 'files': 25}
 
 JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF = {
     'version': 1, 'kind': 'japan-admitted-pricing-export-only-v1',

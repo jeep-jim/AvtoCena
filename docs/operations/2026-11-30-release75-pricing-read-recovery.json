@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "kind": "release75-pricing-read-recovery-investigation",
+  "date": "2026-11-30",
+  "timezone": "Asia/Krasnoyarsk",
+  "release": {
+    "runId": 46399360423,
+    "runNumber": 75,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46399360423",
+    "controllerSha": "72cba626c3acc9c8bf6e8247367dc2d13c880499",
+    "runtimeSha": "f732615c11b75220d6d40e1de36c9412d7382491",
+    "status": "rolled_back",
+    "published": false,
+    "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "candidateImageRemoved": true,
+    "imageStorageTransferCompleted": true,
+    "errorCode": "china_daily_release_japan_browser_failed",
+    "finishedAt": "2026-11-30T10:51:30.004Z",
+    "sourceRequestsByCodePublisher": 0,
+    "generationWrites": 0,
+    "priceCalculationsByCodePublisher": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0
+  },
+  "artifact": {
+    "id": 15371372478,
+    "bytes": 49744,
+    "sha256": "f8afaef214b43f59d40824517a9955b3a979dd837172ee1585fe8bb7ddb26d75",
+    "downloadVerified": true,
+    "browserReportSha256": "800b158bc12e00fe13626727ca9685040ed5a187402c3690b4bf7d5f3e082e30",
+    "savedFailureReportSha256": "5d18c3e6fe36f70dfd66eb181d882c955eb85388f74fd2618de5acfcb8d50924"
+  },
+  "observations": {
+    "plainFirst": {
+      "status": 200,
+      "freshCards": 24,
+      "durationMs": 7422
+    },
+    "plainWarm": {
+      "status": 200,
+      "freshCards": 24,
+      "durationMs": 401,
+      "sameRows": true
+    },
+    "powerApi": {
+      "status": 503,
+      "durationMs": 20488,
+      "pipelineStage": "pricing",
+      "category": "object_storage_read_timeout",
+      "browserTimeout": false
+    },
+    "latencyThresholdApplied": false,
+    "crossoverReached": false,
+    "screenshots": 0,
+    "release74SameRuntimePowerApi": {
+      "status": 200,
+      "freshCards": 24,
+      "durationMs": 14158
+    }
+  },
+  "evidenceLimits": {
+    "failedObjectRecorded": false,
+    "transportPhaseAndAttemptCountRecorded": false,
+    "storageTimeoutMillisecondsEstablished": false,
+    "providerOutageEstablished": false,
+    "savedMetadataDeadlineUsesOneSharedFiveSecondBudget": true,
+    "fiveIndependentStorageFailuresEstablished": false,
+    "laterUiAndHydrationAcceptanceEstablished": false
+  },
+  "sourceInspection": {
+    "unmaskedMandatoryPricingInputs": [
+      "effective_market_settings",
+      "catalog_editorial"
+    ],
+    "exactFailedInputUnknown": true,
+    "existingTransportReadAttemptsShareOneDeadline": true,
+    "existingCompletedReadRecoveryCoversControlsAndConfigurationOnly": true,
+    "formulasChangedByUiCandidate": false
+  },
+  "implementation": {
+    "status": "prepared_in_isolated_branch",
+    "baseRuntime": "f732615c11b75220d6d40e1de36c9412d7382491",
+    "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "plannedRuntimePaths": [
+      "apps/web/lib/catalog/ajes-critical-read.ts",
+      "apps/web/lib/catalog/ajes-client.ts",
+      "apps/web/lib/catalog/ajes-admitted-pricing.ts",
+      "tests/ajes-pricing-read-recovery.test.ts"
+    ],
+    "strategy": "Reuse the existing exact completed GET/HEAD timeout/deadline classifier for at most one new callback operation per mandatory pricing input; preserve the shared successful market snapshot and fail closed on the final error.",
+    "wholeBatchSupplierOrQuotaReplay": false,
+    "timeoutIncrease": false,
+    "staleOrDefaultFallbackOnTimeout": false,
+    "formulaOrBusinessSettingChanges": false,
+    "existingUiPathsUnchanged": 21,
+    "plannedCombinedRuntimePaths": 25,
+    "runtimeSha": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+    "runtimeTree": "a4d2beabb2c6a547ad851de2130873103330b8df",
+    "branch": "fix/japan-pricing-read-recovery-20261130",
+    "diffFromF732Sha256": "11cfb9cd892a5449f86f7a4749309eed2380e3bf3f86d780d974c242b3f89a7c",
+    "diffFromE793Sha256": "e65efe3f92a3af4ccc954ae93af7cc28a3912b315fd185c667c047a0a3661430",
+    "remoteTreeMatchesTestedStagedTree": true,
+    "original21PathsByteIdentical": true,
+    "diffRepresentation": "git diff --binary --full-index --no-renames",
+    "pricingToServingDiffSha256": "d6e28d45a8663a595cf5071811d12ff8d551d6c2db07a93dc965e0c28670207e"
+  },
+  "verification": {
+    "independentEvidenceReviewPassed": true,
+    "nativeRegressionPending": false,
+    "requiredCiPending": true,
+    "newPublicationPending": true,
+    "ordinaryBrowserPhotoVerificationPending": true,
+    "nativeTestsPassed": 66,
+    "nativeTestsFailed": 0,
+    "newRecoveryCasesPassed": 19,
+    "independentRuntimeReviewPassed": true,
+    "localFullCheckoutComplete": false,
+    "missingUnchangedBlobRetainsOriginalOid": true,
+    "focusedControllerChecksPassed": 356,
+    "nonHostControllerChecksPassed": 187,
+    "hostControllerChecksPassed": 169,
+    "hostResourceBlockedFirstAttempt": 78,
+    "hostRerunUsedActuallySufficientFilesystem": true,
+    "hostGuardOrFixtureChangedForRerun": false,
+    "controllerDraftPredecessor": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "controllerDraftCannotAutoActivateAfterAcceptedF732": true
+  },
+  "concurrentPublication": {
+    "runId": 46405346669,
+    "runNumber": 76,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46405346669",
+    "markerCommit": "7b148c0fef5c0ee5d7e4d55cec2dabc20a4c59d2",
+    "runtimeSha": "f732615c11b75220d6d40e1de36c9412d7382491",
+    "status": "rolled_back",
+    "observedBeforeControllerPublication": true,
+    "published": false,
+    "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "leaseReleased": true,
+    "retentionPreserved": true,
+    "finishedAt": "2026-11-30T11:25:44.587Z",
+    "failureStage": "catalog_visibility",
+    "failureCode": "japan_browser_overview_javascript",
+    "evidence": "2026-11-30-release76-overview-javascript.json"
+  }
+}

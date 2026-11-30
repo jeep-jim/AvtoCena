@@ -59,8 +59,85 @@
     "frozenBaselinesPassed": true,
     "independentDiffReviewPassed": true,
     "localChromiumAvailable": false,
-    "requiredCiPending": true,
+    "requiredCiPending": false,
     "newPublicationPending": true,
     "ordinaryBrowserPhotoVerificationPending": true
+  },
+  "requiredCi": {
+    "runId": 46397530301,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46397530301",
+    "controllerSha": "b9e99df8ef793a3fa3bb3588a09689587b43b357",
+    "conclusion": "success",
+    "navigationRunId": 46397530319,
+    "webkitRunId": 46397530294,
+    "companionConclusions": "success",
+    "priceSortArtifactId": 15369107188,
+    "priceSortArtifactBytes": 13481,
+    "priceSortArtifactSha256": "34539365e77e6a57945950f63772abcc54ebdaa8866cc63839d5d1cf45e321a4",
+    "priceSortReportSha256": "6e3708e6fea328f6b741e295a8964f801a1ad83eb69b323b5236f2ec782c1bf6",
+    "crossoverHelperSha256": "13d184fb89e36d696db7944f98ee0c614160de93516e7bf150096584d58c26d2",
+    "exactRuntimeComponentHashesVerified": 163,
+    "delayedJavascriptCases": [
+      "preserved_controls",
+      "remounted_controls"
+    ],
+    "eachCase": {
+      "scriptHeld": true,
+      "ssrCards": 24,
+      "clientUnavailableBeforeRelease": true,
+      "noAppendBeforeHydration": true,
+      "nativePageTwoRequests": 0,
+      "ordinaryAppendRequests": 1,
+      "loadedAfter": 48,
+      "duplicateIds": 0
+    },
+    "productionRequests": 0,
+    "supplierRequests": 0,
+    "independentArtifactReviewPassed": true,
+    "counterVisualReview": {
+      "artifactId": 15369736618,
+      "artifactBytes": 38436189,
+      "artifactSha256": "b1779a2b88a10f213aea9c2df66cdbd8639f6d110ea411addd18a205b0416d7c",
+      "reviewedFrames": [
+        "1280-light",
+        "390-dark"
+      ],
+      "computedFontWeight": 400,
+      "sharedComponentMetricsMatched": true,
+      "maximumAbsoluteCentreOffsetPx": 1,
+      "visuallyReadableWithoutClipping": true,
+      "scope": "offline fixture, Japan versus established shared GreenCornerRail counter"
+    },
+    "cookieVisualReview": {
+      "artifactId": 15369192273,
+      "artifactBytes": 210811,
+      "artifactSha256": "9d7f1fc17150ae2d3f0b867bc875fa824b02fe3e4f50594e3a8efbbfc0390d36",
+      "casesPassed": 8,
+      "reviewedFrames": [
+        "1440-light",
+        "390-dark"
+      ],
+      "noticeTextAndAcknowledgementReadable": true,
+      "desktopPlacement": "bottom-left",
+      "mobilePlacement": "separate strip above header",
+      "scope": "offline exact-runtime fixture"
+    }
+  },
+  "newPublication": {
+    "runId": 46399360423,
+    "runNumber": 75,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46399360423",
+    "markerCommit": "72cba626c3acc9c8bf6e8247367dc2d13c880499",
+    "approvedSourceSha": "b9e99df8ef793a3fa3bb3588a09689587b43b357",
+    "status": "rolled_back",
+    "published": false,
+    "errorCode": "china_daily_release_japan_browser_failed",
+    "failedStage": "power_api",
+    "pipelineStage": "pricing",
+    "pipelineCategory": "object_storage_read_timeout",
+    "crossoverReached": false,
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "followupReport": "2026-11-30-release75-pricing-read-recovery.json"
   }
 }

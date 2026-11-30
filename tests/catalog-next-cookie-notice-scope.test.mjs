@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import * as scope from '../scripts/catalog-next/japan-stability-code-scope.mjs';
 import {COOKIE_NOTICE_RETAINED_RUNTIME, COOKIE_NOTICE_RETAINED_IMAGE, COOKIE_NOTICE_CODE_PATHS,
-  COOKIE_NOTICE_REVIEWED_FILES, COOKIE_NOTICE_EXACT_SOURCE_PROOF,
+  COOKIE_NOTICE_REVIEWED_FILES, COOKIE_NOTICE_EXACT_SOURCE_PROOF, COOKIE_NOTICE_PRICING_READ_RECOVERY_PATHS,
   isCookieNoticeProfile, cookieNoticeSourceProofPassed, verifyCookieNoticeReviewedSource}
   from '../scripts/catalog-next/cookie-notice-code-scope.mjs';
 import {JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF, JAPAN_UI_PHOTO_CODE_PATHS, JAPAN_UI_PHOTO_RETAINED_RUNTIME, JAPAN_UI_PHOTO_REVIEWED_FILES}
@@ -51,25 +51,34 @@ test('cookie source stays fail-closed until complete binding, then inherits ever
   assert.equal(isCookieNoticeProfile(uiPlan()), false);
 });
 
-test('cookie notice never expands protected paths or rewrites historical privacy and Japan manifests', async () => {
+test('pricing read recovery keeps every original cookie blob and protected path unchanged', async () => {
   for (const [name, digest] of [
     ['privacy-ui-code-scope.mjs', '955277cc42722d24991cdefb55f584240e075574ac93f60eb76cc1f0ee64d6c1'],
     ['japan-ui-photo-code-scope.mjs', '7c574509293605abc059241354a15f3c34d33e21c0df7916859a95bbef013fa4'],
   ]) assert.equal(hash(await fs.readFile(new URL('../scripts/catalog-next/' + name, import.meta.url))), digest);
-  const allowed = new Set([...JAPAN_UI_PHOTO_CODE_PATHS, 'apps/web/components/legal/CookieNotice.tsx', 'apps/web/app/(public)/layout.tsx',
+  const originalPaths = [...new Set([...JAPAN_UI_PHOTO_CODE_PATHS, 'apps/web/components/legal/CookieNotice.tsx', 'apps/web/app/(public)/layout.tsx',
     'apps/web/lib/cookie-notice.ts', 'tests/cookie-notice.test.ts',
-    'tests/browser/cookie-notice-fixture.tsx', 'tests/browser/cookie-notice.mjs']);
+    'tests/browser/cookie-notice-fixture.tsx', 'tests/browser/cookie-notice.mjs'])].sort();
+  assert.deepEqual(COOKIE_NOTICE_PRICING_READ_RECOVERY_PATHS, [
+    'apps/web/lib/catalog/ajes-admitted-pricing.ts', 'apps/web/lib/catalog/ajes-client.ts',
+    'apps/web/lib/catalog/ajes-critical-read.ts', 'tests/ajes-pricing-read-recovery.test.ts',
+  ]);
+  const allowed = new Set([...originalPaths, ...COOKIE_NOTICE_PRICING_READ_RECOVERY_PATHS]);
   if (bound) {
     assert.deepEqual(COOKIE_NOTICE_CODE_PATHS, [...allowed].sort());
-    assert.equal(COOKIE_NOTICE_CODE_PATHS.length, 21);
+    assert.equal(COOKIE_NOTICE_CODE_PATHS.length, 25);
+    const original = COOKIE_NOTICE_REVIEWED_FILES.filter(row => originalPaths.includes(row.path));
+    assert.deepEqual(original.map(row => row.path), originalPaths);
+    assert.equal(original.length, 21);
+    assert.equal(hash(JSON.stringify(original)), '13b63d52092ccfc5db28b4e52ff48b97e32ec7699dc88f2000643c7ea2eab224');
     const followupRaw = await fs.readFile(new URL('./fixtures/catalog-next/cookie-ui-photo-followup-f732615.json', import.meta.url));
     assert.equal(hash(followupRaw), '22009bf3565ff1c7662fc65ae02a9d10c4ca60faa1dd972ac9507036c578c43f');
     const followup = JSON.parse(followupRaw);
     assert.equal(followup.kind, 'cookie-ui-photo-reviewed-followup-v1');
     assert.equal(followup.baseRuntimeSha, 'd950ae6d8bbb61a76018e5dfadb98471395a9076');
     assert.equal(followup.baseRuntimeTree, '166e76d203c81057f86413ede0547cb265fe6563');
-    assert.equal(followup.runtimeSha, COOKIE_NOTICE_EXACT_SOURCE_PROOF.runtimeSha);
-    assert.equal(followup.runtimeTree, COOKIE_NOTICE_EXACT_SOURCE_PROOF.runtimeTree);
+    assert.equal(followup.runtimeSha, 'f732615c11b75220d6d40e1de36c9412d7382491');
+    assert.equal(followup.runtimeTree, 'c385d3869f9cda647485ddd76eb4433ff565fcea');
     assert.equal(followup.gitDiffSha256, 'ff39b49511e3d8dcfd493e7c7f8abc0d891301be515504228ca545bc29635d16');
     assert.deepEqual(followup.files.map(row => row.path), [
       'apps/web/components/catalog/CatalogCard.tsx', 'tests/browser/catalog-photo-retry-fixture.tsx',
@@ -103,6 +112,23 @@ test('cookie notice never expands protected paths or rewrites historical privacy
   }
 });
 
+test('the exact pricing read successor authorizes only four reviewed blobs beyond unchanged f732 UI', async () => {
+  const raw = await fs.readFile(new URL('./fixtures/catalog-next/cookie-pricing-read-followup-20261130.json', import.meta.url));
+  assert.equal(hash(raw), '1bd6791e1aa6510b740ad9d5e6eeacf39524d692c42be33bd0418c2187288433');
+  const followup = JSON.parse(raw);
+  assert.equal(followup.version, 1);
+  assert.equal(followup.kind, 'cookie-pricing-read-reviewed-followup-v1');
+  assert.equal(followup.baseRuntimeSha, 'f732615c11b75220d6d40e1de36c9412d7382491');
+  assert.equal(followup.baseRuntimeTree, 'c385d3869f9cda647485ddd76eb4433ff565fcea');
+  assert.equal(followup.runtimeSha, COOKIE_NOTICE_EXACT_SOURCE_PROOF.runtimeSha);
+  assert.equal(followup.runtimeTree, COOKIE_NOTICE_EXACT_SOURCE_PROOF.runtimeTree);
+  assert.equal(followup.gitDiffSha256, '11cfb9cd892a5449f86f7a4749309eed2380e3bf3f86d780d974c242b3f89a7c');
+  assert.equal(followup.files.length, 4);
+  assert.deepEqual(followup.files.map(row => row.path), COOKIE_NOTICE_PRICING_READ_RECOVERY_PATHS);
+  assert.deepEqual(followup.files, COOKIE_NOTICE_REVIEWED_FILES.filter(row => COOKIE_NOTICE_PRICING_READ_RECOVERY_PATHS.includes(row.path)));
+  assert.notEqual(followup.baseRuntimeSha, followup.runtimeSha);
+});
+
 test('JS and Python reject partial or substituted cookie authorization without borrowing historical proof', () => {
   const expected = COOKIE_NOTICE_EXACT_SOURCE_PROOF, value = plan();
   const cases = [{plan: value, proof: expected, expected: bound}];
@@ -113,6 +139,8 @@ test('JS and Python reject partial or substituted cookie authorization without b
   for (const patch of [{runtimeSha: 'a'.repeat(40)}, {runtimeTree: 'a'.repeat(40)}, {runtimeDiffSha256: 'a'.repeat(64)},
     {retainedRuntime: 'a'.repeat(40)}, {runtimeFiles: [...value.runtimeFiles, 'apps/web/components/site/CollectionControls.tsx']},
     {acceptancePolicy: undefined}, {countAcceptance: undefined}]) cases.push({plan: {...value, ...patch}, proof: expected, expected: false});
+  for (const missing of COOKIE_NOTICE_PRICING_READ_RECOVERY_PATHS)
+    cases.push({plan: {...value, runtimeFiles: value.runtimeFiles.filter(name => name !== missing)}, proof: expected, expected: false});
   cases.push({plan: value, proof: {...expected, protectedPathExceptions: []}, expected: false},
     {plan: uiPlan(), proof: expected, expected: false}, {plan: value, proof: JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF, expected: false});
   for (const row of cases) assert.equal(cookieNoticeSourceProofPassed(row.proof, row.plan), row.expected);
@@ -157,5 +185,11 @@ test('required CI and release run exact-runtime cookie browser proof before imag
     }
     assert(source.includes('name: functional-cookie-notice-fixture'));
     assert(source.includes('if-no-files-found: error'));
+    if (file === 'verify-china-photo-code.yml') {
+      for (const name of [...COOKIE_NOTICE_PRICING_READ_RECOVERY_PATHS,
+        'tests/fixtures/catalog-next/cookie-pricing-read-followup-20261130.json'])
+        assert(source.includes('      - ' + name + '\n'), 'required CI trigger: ' + name);
+      assert(source.includes('node --import tsx scripts/catalog-next/check-photo-runtime-tests.mjs'));
+    }
   }
 });

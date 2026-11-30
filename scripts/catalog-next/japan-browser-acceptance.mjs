@@ -106,6 +106,43 @@ export async function navigateJapanOverview(view,pathname,timingPolicy){
  return view.goto(ORIGIN+pathname+'?'+new URLSearchParams({city:CITY}),
   {waitUntil:timingPolicy===JAPAN_OBSERVED_TIMING_POLICY?'commit':'domcontentloaded',timeout:90_000});
 }
+const overviewErrorCategories=new Map([
+ ['Error','error'],['TypeError','type_error'],['ReferenceError','reference_error'],['RangeError','range_error'],
+ ['SyntaxError','syntax_error'],['URIError','uri_error'],['EvalError','eval_error'],
+ ['AbortError','abort'],['SecurityError','security_error'],['ChunkLoadError','chunk_load'],
+]);
+const overviewNativeErrorCategories=new Map([Error,TypeError,ReferenceError,RangeError,SyntaxError,URIError,EvalError]
+ .map(Type=>[Type.prototype,overviewErrorCategories.get(Type.name)]));
+function overviewErrorObservation(error){
+ let category='unknown',message;
+ if(error!==null&&typeof error==='object'&&!utilTypes.isProxy(error)){
+  try{
+   category=overviewErrorCategories.get(ownData(error,'name'))
+    ||(utilTypes.isNativeError(error)?overviewNativeErrorCategories.get(Object.getPrototypeOf(error)):null)||'unknown';
+   message=ownData(error,'message');
+  }catch{}
+ }
+ const readable=typeof message==='string',bounded=readable?message.slice(0,4096):'';
+ const react=/^Minified React error #([1-9][0-9]{0,4});(?: |$)/.exec(bounded);
+ const row={category:react?'react_minified':category,messageSha256:readable?sha(bounded):null,
+  messageTruncated:readable&&message.length>4096};
+ if(react)row.reactCode=Number(react[1]);
+ return row;
+}
+/** Preserve a bounded diagnostic before the overview gate can throw. Only
+ * fixed categories, numeric React codes and bounded message digests leave the
+ * observer; stack/URLs are never read and omitted/unsafe events still veto. */
+export function observeJapanOverviewErrors(view,observation){
+ let count=0;
+ const evidence={version:1,kind:'japan-overview-page-errors-v1',errors:[],omitted:0};
+ observation.pageErrors=0;observation.pageErrorEvidence=evidence;
+ view.on('pageerror',error=>{
+  count=Math.min(Number.MAX_SAFE_INTEGER,count+1);observation.pageErrors=count;
+  if(evidence.errors.length<8)evidence.errors.push(overviewErrorObservation(error));
+  evidence.omitted=count-evidence.errors.length;
+ });
+ return {assertNoErrors(){need(count===0,'overview_javascript');}};
+}
 export function japanPetrolPowerUrl(value,pageNumber=1){
  let url;try{url=new URL(value,ORIGIN);}catch{return false;}
  return url.origin===ORIGIN&&(url.pathname==='/cars/japan'||url.pathname==='/cars'&&url.searchParams.get('market')==='japan')
@@ -1311,7 +1348,9 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
   report.checks.visibility=[];
   for(const pathname of ['/','/cars']){
    stage=pathname==='/'?'home_visibility':'catalog_visibility';
-   const view=await context.newPage();currentPage=view;let errors=0;view.on('pageerror',()=>{errors++;});
+   const view=await context.newPage();currentPage=view;
+   const observation={path:pathname};report.checks.visibility.push(observation);
+   const errors=observeJapanOverviewErrors(view,observation);
    const began=Date.now(),result=await navigateJapanOverview(view,pathname,timingPolicy);
    need(result?.status()===200,'overview_http');
    const rail=view.locator('[data-japan-auction-rail="true"][data-status="ready"]');
@@ -1325,9 +1364,9 @@ export async function runJapanBrowserAcceptance({oraclePath,releaseSha,nonce,out
    await capture(view,pathname==='/'?'japan-home-desktop':'japan-catalog-desktop');
    await view.setViewportSize({width:390,height:900});await rail.scrollIntoViewIfNeeded();
    await capture(view,pathname==='/'?'japan-home-mobile':'japan-catalog-mobile');
-   need(errors===0,'overview_javascript');
-   report.checks.visibility.push({path:pathname,headingVisible:true,cards:await rail.locator(CARD).count(),
-    linkCityMatched:true,durationMs:Date.now()-began,pageErrors:errors});
+   Object.assign(observation,{headingVisible:true,cards:await rail.locator(CARD).count(),
+    linkCityMatched:true,durationMs:Date.now()-began});
+   errors.assertNoErrors();
    await view.close();currentPage=null;
   }
   report.japanVisibilityPassed=true;

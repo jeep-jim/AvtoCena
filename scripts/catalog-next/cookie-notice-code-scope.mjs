@@ -1,11 +1,18 @@
 import {createHash} from 'node:crypto';
 
-/** Exact combined UI/photo and functional-cookie delta from accepted release71.
+/** Exact combined UI/photo, functional-cookie and pricing-read recovery delta
+ * from accepted release71. The original 21 UI/cookie blobs remain unchanged.
  * The unaccepted UI candidate is reviewed source ancestry only. Its immutable
  * 15-file proof is retained alongside the six new cookie blobs; no protected
  * exception or accepted-state promotion is granted to that failed candidate. */
 export const COOKIE_NOTICE_RETAINED_RUNTIME = 'e7934c27983331cb51dca5aa1917341bbdca9732';
 export const COOKIE_NOTICE_RETAINED_IMAGE = 'sha256:dc3bbd030f879fa5c0f15aa4f6c825af309f3c60636d2cad4030ec52e4b2b3fd';
+export const COOKIE_NOTICE_PRICING_READ_RECOVERY_PATHS = Object.freeze([
+  'apps/web/lib/catalog/ajes-admitted-pricing.ts',
+  'apps/web/lib/catalog/ajes-client.ts',
+  'apps/web/lib/catalog/ajes-critical-read.ts',
+  'tests/ajes-pricing-read-recovery.test.ts',
+]);
 export const COOKIE_NOTICE_REVIEWED_FILES = Object.freeze([
   {
     "path": "apps/web/app/(public)/layout.tsx",
@@ -85,11 +92,39 @@ export const COOKIE_NOTICE_REVIEWED_FILES = Object.freeze([
     "afterSha256": "44abf0cfc7de618e8ea9492ad239f44c9aa905189ad9b94a6418e9c86f428556"
   },
   {
+    "path": "apps/web/lib/catalog/ajes-admitted-pricing.ts",
+    "beforeMode": "100644",
+    "beforeSha256": "e7e85e907a944738065615def5399e8476995905efc2e17981f21eb4b41dba57",
+    "afterMode": "100644",
+    "afterSha256": "f4cde3bc8ac552097775dbec5ee06d8aac17a301e1f0cd44ad8a8d318abd4731"
+  },
+  {
+    "path": "apps/web/lib/catalog/ajes-client.ts",
+    "beforeMode": "100644",
+    "beforeSha256": "b4b54caef0a970efd9a2ef19bcb6dd61939e0eb2256392417851fd06f09d6b6f",
+    "afterMode": "100644",
+    "afterSha256": "2f5c40ee6cd9cbb674a845b0e2f17c1817f9cedde45c2c661f36d2615faeca24"
+  },
+  {
+    "path": "apps/web/lib/catalog/ajes-critical-read.ts",
+    "beforeMode": null,
+    "beforeSha256": null,
+    "afterMode": "100644",
+    "afterSha256": "a42e9417ee58f18425dee75f6020bcac214163bb18a1442435a4c1b827c5bf8b"
+  },
+  {
     "path": "apps/web/lib/cookie-notice.ts",
     "beforeMode": null,
     "beforeSha256": null,
     "afterMode": "100644",
     "afterSha256": "17ec7f8dd7799783d621aa392f285ead3887c0ffbb8f25bbc95660cf2327db51"
+  },
+  {
+    "path": "tests/ajes-pricing-read-recovery.test.ts",
+    "beforeMode": null,
+    "beforeSha256": null,
+    "afterMode": "100644",
+    "afterSha256": "7ff70da558caaac060fe100c95f43f2d55fafe01685ea492cbb5d34bed717191"
   },
   {
     "path": "tests/browser/catalog-photo-retry-fixture.tsx",
@@ -159,11 +194,11 @@ export const COOKIE_NOTICE_EXACT_SOURCE_PROOF = Object.freeze({
   "version": 1,
   "kind": "cookie-notice-source-v1",
   "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
-  "runtimeSha": "f732615c11b75220d6d40e1de36c9412d7382491",
-  "runtimeTree": "c385d3869f9cda647485ddd76eb4433ff565fcea",
-  "runtimeDiffSha256": "c879004b4d448cb8a3aba45d7928ace1f3462c35f215053d49eb428c24ef5295",
-  "manifestSha256": "13b63d52092ccfc5db28b4e52ff48b97e32ec7699dc88f2000643c7ea2eab224",
-  "files": 21
+  "runtimeSha": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+  "runtimeTree": "a4d2beabb2c6a547ad851de2130873103330b8df",
+  "runtimeDiffSha256": "e65efe3f92a3af4ccc954ae93af7cc28a3912b315fd185c667c047a0a3661430",
+  "manifestSha256": "cb7838458757973c0f89040fbe84846339c3ba959c4023db768e2feb3ee49ee0",
+  "files": 25
 });
 export const COOKIE_NOTICE_CODE_PATHS = Object.freeze(COOKIE_NOTICE_REVIEWED_FILES.map(row => row.path).sort());
 const hash = raw => createHash('sha256').update(raw).digest('hex');

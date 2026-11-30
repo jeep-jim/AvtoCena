@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "kind": "cookie-pricing-read-reviewed-followup-v1",
+  "baseRuntimeSha": "f732615c11b75220d6d40e1de36c9412d7382491",
+  "baseRuntimeTree": "c385d3869f9cda647485ddd76eb4433ff565fcea",
+  "runtimeSha": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+  "runtimeTree": "a4d2beabb2c6a547ad851de2130873103330b8df",
+  "gitDiffSha256": "11cfb9cd892a5449f86f7a4749309eed2380e3bf3f86d780d974c242b3f89a7c",
+  "files": [
+    {
+      "path": "apps/web/lib/catalog/ajes-admitted-pricing.ts",
+      "beforeMode": "100644",
+      "beforeSha256": "e7e85e907a944738065615def5399e8476995905efc2e17981f21eb4b41dba57",
+      "afterMode": "100644",
+      "afterSha256": "f4cde3bc8ac552097775dbec5ee06d8aac17a301e1f0cd44ad8a8d318abd4731"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-client.ts",
+      "beforeMode": "100644",
+      "beforeSha256": "b4b54caef0a970efd9a2ef19bcb6dd61939e0eb2256392417851fd06f09d6b6f",
+      "afterMode": "100644",
+      "afterSha256": "2f5c40ee6cd9cbb674a845b0e2f17c1817f9cedde45c2c661f36d2615faeca24"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-critical-read.ts",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "a42e9417ee58f18425dee75f6020bcac214163bb18a1442435a4c1b827c5bf8b"
+    },
+    {
+      "path": "tests/ajes-pricing-read-recovery.test.ts",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "7ff70da558caaac060fe100c95f43f2d55fafe01685ea492cbb5d34bed717191"
+    }
+  ]
+}

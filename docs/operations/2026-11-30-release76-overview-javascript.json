@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "kind": "release76-overview-javascript-investigation",
+  "date": "2026-11-30",
+  "timezone": "Asia/Krasnoyarsk",
+  "release": {
+    "runId": 46405346669,
+    "runNumber": 76,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46405346669",
+    "controllerSha": "7b148c0fef5c0ee5d7e4d55cec2dabc20a4c59d2",
+    "runtimeSha": "f732615c11b75220d6d40e1de36c9412d7382491",
+    "status": "rolled_back",
+    "published": false,
+    "completed": false,
+    "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "finishedAt": "2026-11-30T11:25:44.587Z",
+    "sourceRequests": 0,
+    "generationWrites": 0,
+    "priceCalculations": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0
+  },
+  "artifact": {
+    "id": 15373138194,
+    "bytes": 6522969,
+    "sha256": "ec78cae8edbd62134640b4124e2ac0435ab813bf5a83dca4c052ac079f652e30",
+    "downloadVerified": true,
+    "zipCrcVerified": true,
+    "browserReportSha256": "b61c0fcb82e3bea42ba297b2fa89acf5a1222d722acc6102e67151081c51d997",
+    "savedFailureReportSha256": "663a722c54f53c59aa2bc4147fae01132a7b52dd388d2899cb68c59c265b0bfc"
+  },
+  "browser": {
+    "error": {
+      "stage": "catalog_visibility",
+      "code": "japan_browser_overview_javascript",
+      "timeout": false
+    },
+    "healthRuntime": "f732615c11b75220d6d40e1de36c9412d7382491",
+    "powerApi": {
+      "status": 200,
+      "shown": 24,
+      "received": 24,
+      "stale": false,
+      "partial": false,
+      "durationMs": 13076
+    },
+    "plainPageTwoPassed": true,
+    "powerPageTwoPassed": true,
+    "sourceBrandsComplete": true,
+    "sourceBrands": 44,
+    "ui": {
+      "cards": 24,
+      "supplierVisible": 23,
+      "unknownVisible": 0,
+      "durationMs": 3342,
+      "city": "Новокузнецк",
+      "powerTo": 160,
+      "pageErrors": 0,
+      "listCards": 24,
+      "detailOpened": true,
+      "detailSourceKind": "supplier"
+    },
+    "homeVisibility": [
+      {
+        "path": "/",
+        "headingVisible": true,
+        "cards": 6,
+        "linkCityMatched": true,
+        "durationMs": 21156,
+        "pageErrors": 0
+      }
+    ],
+    "speedGateRequired": false,
+    "directSupplierApiRequests": 0,
+    "productionMutations": 0
+  },
+  "failureBoundary": {
+    "path": "/cars",
+    "http200AndJapanReadyRailHeadingCardsAndCityLinkPassed": true,
+    "desktopAndMobileScreenshotsSaved": true,
+    "failedAssertion": "need(errors === 0, overview_javascript)",
+    "errorMessagesRecorded": false,
+    "errorStacksRecorded": false,
+    "exactErrorCountRecorded": false,
+    "pricingReadFailureRecorded": false,
+    "crossoverReached": false,
+    "causeEstablished": false
+  },
+  "limits": [
+    "The report counts pageerror events but discards their messages and stacks; the final visibility row is written after the failed assertion.",
+    "The saved source failure slots include older records and do not prove the cause of the overview JavaScript error.",
+    "The pricing read recovery candidate addresses release75; its causal relevance to release76 is not established.",
+    "Blocked image redirects in the release read fence are not evidence that photos fail in an ordinary visitor browser."
+  ],
+  "nextAction": "Preserve strict zero-pageerror acceptance and add bounded sanitized error evidence before its assertion; verify exact 70369 candidate and controller in required CI before a new guarded publication.",
+  "ordinaryBrowserAfterRollback": {
+    "healthRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "catalogHeadingVisible": true,
+    "japanHeadingVisible": true,
+    "japanCountText": "639 014",
+    "applicationConsoleErrorsObserved": 0,
+    "browserExtensionErrorExcluded": true,
+    "candidateRuntimeTested": false
+  },
+  "hydrationFixture": {
+    "sha256": "d38f466e667d613811cee781cb597ae8b4a0a497ec629a20bbc979318a7dcdea",
+    "runtimeSha": "f732615c11b75220d6d40e1de36c9412d7382491",
+    "runtimeTree": "c385d3869f9cda647485ddd76eb4433ff565fcea",
+    "passed": true,
+    "cases": [
+      {
+        "name": "preserved_controls",
+        "passed": true,
+        "delayedCrossoverHydration": {
+          "scriptHeld": true,
+          "ssrCards": 24,
+          "clientUnavailableBeforeRelease": true,
+          "noAppendBeforeHydration": true,
+          "nativePageTwoRequests": 0,
+          "ordinaryAppendRequests": 1,
+          "loadedAfter": 48
+        }
+      },
+      {
+        "name": "remounted_controls",
+        "passed": true,
+        "delayedCrossoverHydration": {
+          "scriptHeld": true,
+          "ssrCards": 24,
+          "clientUnavailableBeforeRelease": true,
+          "noAppendBeforeHydration": true,
+          "nativePageTwoRequests": 0,
+          "ordinaryAppendRequests": 1,
+          "loadedAfter": 48
+        }
+      }
+    ]
+  },
+  "diagnosticController": {
+    "status": "implemented_and_locally_verified",
+    "helper": "scripts/catalog-next/japan-browser-acceptance.mjs",
+    "helperSha256": "19de7128ecc4cf993bba31af81f5a6efac67271dae9ece127df755121939cd71",
+    "test": "tests/catalog-next-japan-overview-errors.test.mjs",
+    "testSha256": "df8a47c2c4df7a2ef0e116acd645ed0ee845b40235711fe9332801461a71b953",
+    "targetedTestsPassed": 19,
+    "newTestsPassed": 7,
+    "unchangedZeroErrorVeto": true,
+    "maxRecordedErrors": 8,
+    "maxMessageHashInputCharacters": 4096,
+    "rawMessageOrStackExported": false,
+    "sourceReviewPassed": true,
+    "frozenSpeedBaselinesVerified": true,
+    "candidateAccepted": false
+  }
+}
