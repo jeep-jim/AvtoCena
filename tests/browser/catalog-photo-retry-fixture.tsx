@@ -2,10 +2,11 @@ import React, {useEffect, useState} from 'react';
 import {createRoot, hydrateRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 import {CatalogCover} from '../../apps/web/components/catalog/CatalogCover';
+import {CatalogCard} from '../../apps/web/components/catalog/CatalogCard';
 import {VehicleGallery} from '../../apps/web/components/catalog/VehicleGallery';
 import {PhotoBrowser} from '../../apps/web/components/catalog/PhotoBrowser';
 
-type PhotoState = {src: string; secondSrc: string; mode: 'cover'|'gallery'|'browser'; shown: boolean; eager: boolean; belowFold: boolean; revision: number};
+type PhotoState = {src: string; secondSrc: string; mode: 'cover'|'card'|'gallery'|'browser'; shown: boolean; eager: boolean; belowFold: boolean; revision: number};
 export function PhotoRetryFixture({initial = {}}: {initial?: Partial<PhotoState>}) {
   const [photo, setPhoto] = useState<PhotoState>({src: '', secondSrc: '', mode: 'cover', shown: false, eager: true, belowFold: false, revision: 0, ...initial});
   useEffect(() => {
@@ -22,6 +23,11 @@ export function PhotoRetryFixture({initial = {}}: {initial?: Partial<PhotoState>
         ? <VehicleGallery images={photo.secondSrc ? [photo.src, photo.secondSrc] : [photo.src]} title="Тестовый автомобиль"/>
         : photo.mode === 'browser'
           ? <PhotoBrowser images={[photo.src]} title="Тестовый автомобиль" onClose={() => setPhoto(current => ({...current, shown: false}))}/>
+          : photo.mode === 'card'
+            ? <CatalogCard dense eagerPrefetch offer={{id: 'ajes-stats-fixture-card', sourceId: 'ajes_japan_feed', market: 'japan',
+                make: 'Audi', model: 'A4', trim: 'Avant 1.4 TFSI Sport', year: 2017, cardImageUrl: photo.src,
+                catalogPricingMode: 'seller', calculationStatus: 'needs_data', sourcePrice: 169000, sourceCurrency: 'JPY', sellerPriceRub: 84500,
+                calculationSnapshot: {currencyRate: {currency: 'JPY', sourcePrice: 169000, effectiveRate: 0.5, rateSource: 'cbr'}}}} />
           : <a data-cover-link href="/unexpected-navigation" style={{display: 'block', width: '100%', height: '100%'}}><CatalogCover src={photo.src} alt="Тестовый автомобиль" eager={photo.eager} /></a>
         : null}
     </div>
