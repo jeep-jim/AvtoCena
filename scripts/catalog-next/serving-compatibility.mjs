@@ -5,7 +5,8 @@ import {execFileSync} from 'node:child_process';
 import {CRM_CHINA_CODE_SCOPE, CRM_CHINA_CODE_PATHS} from './crm-china-code-scope.mjs';
 import {CRM_JAPAN_PHOTO_CODE_SCOPE, CRM_JAPAN_PHOTO_CODE_PATHS} from './crm-japan-photo-code-scope.mjs';
 import {JAPAN_PAGINATION_CODE_SCOPE, JAPAN_PAGINATION_CODE_PATHS} from './japan-pagination-code-scope.mjs';
-import {JAPAN_STABILITY_CODE_SCOPE, japanStabilityCompatibilityPaths, isExactJapanStabilityScope} from './japan-stability-code-scope.mjs';
+import {JAPAN_STABILITY_CODE_SCOPE, japanStabilityCompatibilityPaths, isExactJapanStabilityScope,
+  japanAdmittedPricingRequired} from './japan-stability-code-scope.mjs';
 
 const need = (value, code) => assert(value, 'china_serving_' + code);
 const hash = raw => createHash('sha256').update(raw).digest('hex');
@@ -182,6 +183,43 @@ export const CHINA_PROTECTED_PRICING_PATHS = Object.freeze([
   'apps/web/lib/catalog/china-cny-price.ts', 'apps/web/lib/encyclopedia/calculation-index.ts',
 ]);
 
+const admittedPricingExportSuffix = '\nexport { attachCurrentCurrencyRate };\n';
+export const JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF = Object.freeze({
+  version: 1, kind: 'japan-admitted-pricing-export-only-v1',
+  file: 'apps/web/lib/catalog/live-business-pricing.ts', exportName: 'attachCurrentCurrencyRate',
+  mode: '100644', beforeBytes: 22430, afterBytes: 22469, suffixBytes: 39,
+  beforeSha256: '14bf55355dacbeb56168e1cf0d31feb306ba4c67bda78e47199c316439e42f11',
+  afterSha256: 'ad36937f1638eebc5693771e16eb1d2cbe05c06427b1c8b92b47a472e0cee8ef',
+  suffixSha256: '0b115ad8aad448899c0be67a573e3bcca0ebcbd1fd7dca6e2ffe9f962fbc3b42',
+  originalBytesRetained: true,
+});
+const protectedPricingFile = file => CHINA_PROTECTED_PRICING_PATHS.some(prefix => file === prefix || file.startsWith(prefix + '/'));
+const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** The changed-path exception is a fixed byte proof for one exact profile.
+ * Historical receipts keep their unchanged-path contract and cannot borrow it. */
+export function servingPricingCompatibilityPassed(proof, plan) {
+  if (!object(proof) || !object(plan)) return false;
+  let admitted;
+  try { admitted = japanAdmittedPricingRequired(plan); } catch { return false; }
+  if (!admitted) return proof.protectedPricingPathsUnchanged === true
+    && !Object.hasOwn(proof, 'sharedPricingExportOnly') && !Object.hasOwn(proof, 'otherProtectedPricingPathsUnchanged');
+  const exact = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF, exported = proof.sharedPricingExportOnly;
+  const files = proof.pricingToServingFiles;
+  return proof.version === 1 && proof.kind === 'china-serving-pricing-compatibility-v1'
+    && ['runtimeSha', 'runtimeTree', 'pricingRuntimeSha', 'pricingRuntimeTree'].every(key => revision(proof[key]) && proof[key] === plan[key])
+    && /^[a-f0-9]{64}$/.test(proof.pricingToServingDiffSha256 ?? '')
+    && (!Object.hasOwn(plan, 'pricingToServingDiffSha256') || proof.pricingToServingDiffSha256 === plan.pricingToServingDiffSha256)
+    && Array.isArray(files) && new Set(files).size === files.length && files.every(file => typeof file === 'string')
+    && JSON.stringify(files.filter(protectedPricingFile)) === JSON.stringify([exact.file])
+    && (!Object.hasOwn(plan, 'pricingToServingFiles') || Array.isArray(plan.pricingToServingFiles)
+      && plan.pricingToServingFiles.every(file => typeof file === 'string')
+      && JSON.stringify(files) === JSON.stringify([...plan.pricingToServingFiles].sort()))
+    && proof.protectedPricingPathsUnchanged === false && proof.otherProtectedPricingPathsUnchanged === true
+    && object(exported) && Object.keys(exported).length === Object.keys(exact).length
+    && Object.entries(exact).every(([key, value]) => Object.hasOwn(exported, key) && exported[key] === value);
+}
+
 /** A serving-only reader correction may use a generation priced by its exact
  * ancestor. Both plans are reviewed fixed files; no runtime SHA is inferred
  * from a mutable pointer, Docker label, environment override or a newer branch. */
@@ -227,7 +265,25 @@ export async function verifyServingCompatibility({runtimeRoot, servingPlan, pric
   need(JSON.stringify(changed) === JSON.stringify([...files].sort()), 'changed_files');
   const difference = git(['diff', '--binary', '--full-index', '--no-ext-diff', '--no-renames', pricingPlan.runtimeSha, servingPlan.runtimeSha]);
   need(hash(difference) === servingPlan.pricingToServingDiffSha256, 'changed_bytes');
-  git(['diff', '--quiet', '--no-ext-diff', pricingPlan.runtimeSha, servingPlan.runtimeSha, '--', ...CHINA_PROTECTED_PRICING_PATHS]);
+  let pricingProtection = {protectedPricingPathsUnchanged: true};
+  if (japanAdmittedPricingRequired(servingPlan)) {
+    const exact = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF;
+    const protectedChanged = String(git(['diff', '--name-only', '-z', '--no-renames', pricingPlan.runtimeSha,
+      servingPlan.runtimeSha, '--', ...CHINA_PROTECTED_PRICING_PATHS])).split('\0').filter(Boolean);
+    need(JSON.stringify(protectedChanged) === JSON.stringify([exact.file]), 'admitted_pricing_protected_scope');
+    const before = git(['show', pricingPlan.runtimeSha + ':' + exact.file]);
+    const after = git(['show', servingPlan.runtimeSha + ':' + exact.file]);
+    const mode = revision => String(git(['ls-tree', '-z', revision, '--', exact.file])).split(' ')[0];
+    need(mode(pricingPlan.runtimeSha) === exact.mode && mode(servingPlan.runtimeSha) === exact.mode
+      && before.length === exact.beforeBytes && hash(before) === exact.beforeSha256
+      && after.length === exact.afterBytes && hash(after) === exact.afterSha256
+      && Buffer.byteLength(admittedPricingExportSuffix) === exact.suffixBytes && hash(admittedPricingExportSuffix) === exact.suffixSha256
+      && after.equals(Buffer.concat([before, Buffer.from(admittedPricingExportSuffix)])), 'admitted_pricing_export_bytes');
+    pricingProtection = {protectedPricingPathsUnchanged: false, otherProtectedPricingPathsUnchanged: true,
+      sharedPricingExportOnly: exact};
+  } else {
+    git(['diff', '--quiet', '--no-ext-diff', pricingPlan.runtimeSha, servingPlan.runtimeSha, '--', ...CHINA_PROTECTED_PRICING_PATHS]);
+  }
   const typeOnlyChecks = [];
   if (changed.includes(typeOnlyPath)) {
     // This one reader annotation fixes a union inference error. It may change
@@ -251,5 +307,5 @@ export async function verifyServingCompatibility({runtimeRoot, servingPlan, pric
     runtimeSha: servingPlan.runtimeSha, runtimeTree: servingPlan.runtimeTree,
     pricingRuntimeSha: pricingPlan.runtimeSha, pricingRuntimeTree: pricingPlan.runtimeTree,
     pricingToServingDiffSha256: servingPlan.pricingToServingDiffSha256, pricingToServingFiles: Object.freeze(changed),
-    protectedPricingPathsUnchanged: true, typeOnlyChecks: Object.freeze(typeOnlyChecks)});
+    ...pricingProtection, typeOnlyChecks: Object.freeze(typeOnlyChecks)});
 }

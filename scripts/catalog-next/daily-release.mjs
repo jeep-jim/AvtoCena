@@ -9,7 +9,7 @@ import {pipeline} from 'node:stream/promises';
 import {createGzip} from 'node:zlib';
 import {types} from 'node:util';
 import {verifyFrozenSpeedBaselines} from '../verify-frozen-speed-baselines.mjs';
-import {verifyServingCompatibility} from './serving-compatibility.mjs';
+import {verifyServingCompatibility, servingPricingCompatibilityPassed} from './serving-compatibility.mjs';
 import {createPrivateChinaGenerationStorage} from './generation-storage.mjs';
 import {createPrivateChinaImageStorage} from './image-storage.mjs';
 import {restorePrivateChinaGeneration} from './private-generation.mjs';
@@ -208,7 +208,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
     use.verifyBaselines(root);
     const result = await use.verifyCompatibility({runtimeRoot: servingRoot, servingPlan, pricingPlan});
     need(result.runtimeSha === servingPlan.runtimeSha && result.pricingRuntimeSha === pricingPlan.runtimeSha
-      && result.protectedPricingPathsUnchanged === true, 'runtime_binding');
+      && servingPricingCompatibilityPassed(result, servingPlan), 'runtime_binding');
   };
   const progress = phase => onProgress({phase, market: 'china', applicationBuilds: 0});
   const childEnv = () => ({PATH: environment.PATH, NODE_ENV: 'production', JSON_STORAGE_DRIVER: 'local', TZ: 'Asia/Krasnoyarsk'});
@@ -292,7 +292,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           && imageReceipt.sha256 === image.sha256 && imageReceipt.bytes === image.bytes
           && Number.isSafeInteger(imageReceipt.imageUnpackedBytes) && imageReceipt.imageUnpackedBytes > 0
           && imageReceipt.archiveRoundTripVerified === true && imageReceipt.privateDataIncluded === false
-          && imageReceipt.protectedPathsUnchanged === true && imageReceipt.servingCompatibility?.protectedPricingPathsUnchanged === true,
+          && imageReceipt.protectedPathsUnchanged === true && servingPricingCompatibilityPassed(imageReceipt.servingCompatibility, servingPlan),
         'code_image');
         if (crmProtectedException) need(equal(imageReceipt.protectedPathExceptions, CRM_CHINA_PROTECTED_EXCEPTIONS), 'crm_image_scope');
         if (paginationCodeUpdate) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions'), 'pagination_image_scope');

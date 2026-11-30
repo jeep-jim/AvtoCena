@@ -304,13 +304,47 @@ JAPAN_STABILITY_CATALOG_UI_CODE_FILES = {
     'tests/catalog-reference-routes.test.ts',
     'tests/japan-model-directory-metadata.test.ts',
 }
+JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES = JAPAN_STABILITY_CATALOG_UI_CODE_FILES | {
+    'apps/web/lib/catalog/ajes-admitted-pricing.ts',
+    'apps/web/lib/catalog/ajes-catalog.ts',
+    'apps/web/lib/catalog/ajes-count-pricing-context.ts',
+    'apps/web/lib/catalog/live-business-pricing.ts',
+    'tests/ajes-admitted-pricing.test.ts',
+    'tests/ajes-catalog-count-continuation.test.ts',
+    'tests/ajes-catalog-failure-diagnostic.test.ts',
+    'tests/ajes-count-pricing-context.test.ts',
+    'tests/ajes-count-progressive.test.ts',
+    'tests/ajes-japan-only.test.ts',
+    'tests/ajes-model-cursor-continuity.test.ts',
+    'tests/ajes-model-recovery.test.ts',
+    'tests/japan-source-power.test.ts',
+    'tests/browser/ajes-pagination.mjs',
+}
+JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF = {
+    'version': 1, 'kind': 'japan-admitted-pricing-export-only-v1',
+    'file': 'apps/web/lib/catalog/live-business-pricing.ts', 'exportName': 'attachCurrentCurrencyRate',
+    'mode': '100644', 'beforeBytes': 22430, 'afterBytes': 22469, 'suffixBytes': 39,
+    'beforeSha256': '14bf55355dacbeb56168e1cf0d31feb306ba4c67bda78e47199c316439e42f11',
+    'afterSha256': 'ad36937f1638eebc5693771e16eb1d2cbe05c06427b1c8b92b47a472e0cee8ef',
+    'suffixSha256': '0b115ad8aad448899c0be67a573e3bcca0ebcbd1fd7dca6e2ffe9f962fbc3b42',
+    'originalBytesRetained': True,
+}
+CHINA_PROTECTED_PRICING_PATHS = (
+    'packages', 'data', 'scripts/catalog-next', 'apps/web/lib/encyclopedia',
+    'apps/web/lib/data.ts', 'apps/web/lib/business-settings.ts', 'apps/web/lib/effective-market-settings.ts',
+    'apps/web/lib/catalog/rates.ts', 'apps/web/lib/catalog/customs-pricing.ts',
+    'apps/web/lib/catalog/live-business-pricing.ts', 'apps/web/lib/catalog/market-logistics.ts',
+    'apps/web/lib/catalog/city-delivery.ts', 'apps/web/lib/catalog/estimated-market-config.ts',
+    'apps/web/lib/catalog/editorial.ts', 'apps/web/lib/catalog/editorial-specifications.ts',
+    'apps/web/lib/catalog/china-cny-price.ts', 'apps/web/lib/encyclopedia/calculation-index.ts',
+)
 JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES = (
     JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_FILES, JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_FILES,
     JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES,
-    JAPAN_STABILITY_CATALOG_UI_CODE_FILES)
+    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES)
 JAPAN_STABILITY_HOME_CODE_FILES = JAPAN_STABILITY_RAILS_CODE_FILES | {
     'apps/web/lib/catalog/storage.ts', 'tests/catalog-next-home-isolation.test.ts',
 }
@@ -887,7 +921,8 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
                 *JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES)
     selected = next((profile for profile in profiles if profile and set(files) == profile), None)
     need(selected is not None, 'code_image_receipt')
-    need(retained_runtime == (JAPAN_STABILITY_CATALOG_UI_RETAINED if selected == JAPAN_STABILITY_CATALOG_UI_CODE_FILES
+    need(retained_runtime == (JAPAN_STABILITY_CATALOG_UI_RETAINED if selected in
+                             (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES)
                              else JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED if selected in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES
                              else JAPAN_STABILITY_MODEL_CURSOR_RETAINED if selected == JAPAN_STABILITY_MODEL_CURSOR_CODE_FILES
                              else JAPAN_STABILITY_SOURCE_COUNT_RETAINED if selected == JAPAN_STABILITY_SOURCE_COUNT_CODE_FILES
@@ -904,6 +939,37 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
           else count_acceptance is None or (selected == JAPAN_STABILITY_EXACT_COUNT_CODE_FILES
           and count_acceptance == JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY)), 'count_acceptance_image_scope')
     return selected
+
+
+def serving_pricing_compatibility_passed(proof, plan):
+    """Only the exact admitted-pricing profile may present the fixed byte proof."""
+    if not isinstance(proof, dict) or not isinstance(plan, dict):
+        return False
+    selected = None
+    if plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE:
+        try:
+            selected = checked_japan_stability_image_files(plan.get('runtimeFiles'),
+                plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY,
+                plan.get('retainedRuntime'), plan.get('countAcceptance'))
+        except ReleaseError:
+            return False
+    if selected != JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES:
+        return proof.get('protectedPricingPathsUnchanged') is True and \
+            'sharedPricingExportOnly' not in proof and 'otherProtectedPricingPathsUnchanged' not in proof
+    exact, exported, files = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF, proof.get('sharedPricingExportOnly'), proof.get('pricingToServingFiles')
+    return type(proof.get('version')) is int and proof['version'] == 1 and \
+        proof.get('kind') == 'china-serving-pricing-compatibility-v1' and \
+        all(isinstance(proof.get(key), str) and re.fullmatch('[a-f0-9]{40}', proof[key]) and proof[key] == plan.get(key)
+            for key in ('runtimeSha', 'runtimeTree', 'pricingRuntimeSha', 'pricingRuntimeTree')) and \
+        isinstance(proof.get('pricingToServingDiffSha256'), str) and bool(re.fullmatch('[a-f0-9]{64}', proof['pricingToServingDiffSha256'])) and \
+        ('pricingToServingDiffSha256' not in plan or proof['pricingToServingDiffSha256'] == plan['pricingToServingDiffSha256']) and \
+        isinstance(files, list) and all(isinstance(name, str) for name in files) and len(set(files)) == len(files) and \
+        [name for name in files if any(name == prefix or name.startswith(prefix + '/') for prefix in CHINA_PROTECTED_PRICING_PATHS)] == [exact['file']] and \
+        ('pricingToServingFiles' not in plan or isinstance(plan['pricingToServingFiles'], list) and
+         all(isinstance(name, str) for name in plan['pricingToServingFiles']) and files == sorted(plan['pricingToServingFiles'])) and \
+        proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True and \
+        isinstance(exported, dict) and set(exported) == set(exact) and \
+        all(type(exported[key]) is type(value) and exported[key] == value for key, value in exact.items())
 
 
 def japan_source_bounded_acceptance_passed(report):
@@ -3734,7 +3800,7 @@ class Host:
              image.get('bytes') == new_files['image.tar']['bytes'] and image.get('sha256') == new_files['image.tar']['sha256'] and
              image.get('platform') == 'linux/amd64' and image.get('archiveRoundTripVerified') is True and
              image.get('protectedPathsUnchanged') is True and image.get('privateDataIncluded') is False and
-             image.get('servingCompatibility', {}).get('protectedPricingPathsUnchanged') is True and
+             serving_pricing_compatibility_passed(image.get('servingCompatibility'), image) and
              image.get('codeScope', PHOTO_CODE_SCOPE) == scope and
              isinstance(image.get('runtimeFiles'), list) and len(image['runtimeFiles']) == len(required_code_files) and
              all(isinstance(name, str) for name in image['runtimeFiles']) and
@@ -4485,7 +4551,7 @@ class Host:
                      and ('countAcceptance' in image) == ('countAcceptance' in self.plan), 'count_acceptance_image_binding')
                 runtime_profile = checked_japan_stability_image_files(image.get('runtimeFiles'), observed,
                     self.plan.get('retainedRuntime'), self.plan.get('countAcceptance'))
-                numeric_count = runtime_profile == JAPAN_STABILITY_CATALOG_UI_CODE_FILES
+                numeric_count = runtime_profile in (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES)
                 need(japan.get('japanNumericCountRequired') is True if numeric_count else
                      'japanNumericCountRequired' not in japan or japan['japanNumericCountRequired'] is False,
                      'japan_numeric_count_binding')
@@ -4522,7 +4588,7 @@ class Host:
                          numeric_count_label=numeric_count), 'japan_browser_binding')
                 if runtime_profile in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES:
                     need(japan_source_price_order_acceptance_passed(japan), 'japan_browser_binding')
-                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES):
+                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES):
                     need(japan_crossover_acceptance_passed(japan), 'japan_browser_binding')
                 if numeric_count:
                     need(japan_catalog_ui_acceptance_passed(japan), 'japan_catalog_ui_binding')

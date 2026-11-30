@@ -1,8 +1,8 @@
 {
   "version": 1,
   "kind": "catalog-ui-correction",
-  "status": "release69_rolled_back_audi_admission_mismatch_under_investigation",
-  "checkedAt": "2026-11-30T09:25:33+07:00",
+  "status": "saved_audi_refill_power_mutation_reproduced_candidate_under_verification",
+  "checkedAt": "2026-11-30T09:36:00+07:00",
   "source": {
     "retainedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
     "runtimeSha": "fac85e9fd4ffc9b8cff7aa82484061596a8abb0a",
@@ -113,9 +113,9 @@
     }
   },
   "notYetProven": [
-    "Root cause and fresh recovery of the observed first-page Audi409",
-    "New live canonical Audi 24-to-48 journey",
-    "Acceptance of this runtime on production"
+    "Fresh live Audi24-to-48 journey and decoded photo grid on the candidate",
+    "Production acceptance of cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11",
+    "Complete historical request input reconstruction for release69"
   ],
   "previousFixtureCi": {
     "runId": "46328245043",
@@ -199,13 +199,13 @@
     "deletions": 0
   },
   "followup": {
-    "runtimeUnchanged": true,
-    "action": "Reconstruct bounded saved first-page Audi inputs with the exact pinned runtime; inspect admission and postpricing identity without relaxing power, membership, cursor, source or rollback guards.",
+    "runtimeUnchanged": false,
+    "action": "Preserve admitted AJ specifications through pricing by removing repeated annual enrichment. Reuse existing currency and price functions, preserve exact per-source-page power/membership/epoch guards, verify strict export-only shared-source compatibility, run all mandatory CI/live gates.",
     "supplierDiagnosticRequests": 0,
     "storageRetryAdded": false,
     "timeoutsChanged": false,
     "automaticReleaseRetryLoop": false,
-    "next": "Replay the exact compiler-bound second saved K source page and its complete selected batch. Preserve per-source-page guards, observation times and the false historical-attribution flags; do not assert a first-page root cause from synthetic fixtures."
+    "next": "Complete candidate controller compatibility checks, publish exact reviewed pins, pass required CI, then one guarded release with the mandatory Audi24-to-48 UI and photo checks."
   },
   "followupControllerCi": {
     "runId": "46332997630",
@@ -569,5 +569,212 @@
     "conclusion": "success",
     "updatedAt": "2026-11-30T02:22:30Z",
     "detailedCountsReextracted": false
+  },
+  "savedRefillDiagnostic": {
+    "runId": "46341671941",
+    "jobId": "141594545721",
+    "controllerSha": "5e10805b2f29d7b2eff838b6df1e9b402b842673",
+    "markerSha": "f215ec7743e93856da5818a82274bca114fc9d52",
+    "conclusion": "success",
+    "status": "saved_mechanism_match",
+    "completed": true,
+    "capturedAt": "2026-11-30T02:34:50.497Z",
+    "artifactId": "15342432367",
+    "artifactBytes": 4081,
+    "artifactSha256": "9338644983d95ff8d767b5cf86b89d51375f050e694128799ede77c294ff53cc",
+    "reportBytes": 25310,
+    "reportSha256": "268a26ef2978b1a98971e0803e32715edb19c2d00203b962545332f9ed31becd",
+    "objectGets": 7,
+    "supplierRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0,
+    "originalRequestInputsAttested": false,
+    "historicalInputSnapshotVerified": false,
+    "sourcePages": [
+      {
+        "sourcePage": 1,
+        "sourcePhase": "k",
+        "querySha256": "238fe2e864934bdfb7ffc5b50416e369b58ff2a1e79eb00c19e6d02819903cd9",
+        "cacheSha256": "f063fa6b7e557847edd3d7a4e0fb38ea1651f0646745f103facfb5a16dd66fce",
+        "slot": 107,
+        "fullQueryHashMatched": true,
+        "observedAt": "2026-11-30T01:36:07.971Z",
+        "ageAtIncidentMs": 837,
+        "received": 24,
+        "rejected": 0,
+        "itemCount": 24,
+        "contentSha256": "59730a63e332e70565c08b8b0d0f136626bf9fe8bdb2ec13ccdadc50ee5a613d",
+        "freshAtIncident": true,
+        "freshAtRead": false
+      },
+      {
+        "sourcePage": 2,
+        "sourcePhase": "k",
+        "querySha256": "eebb8bc70e14f94880b2cc0c8fe1eda8e71b26062888d7fce8a9dd6a3cab402c",
+        "cacheSha256": "23c656710a46fdba26b9f7deeed0ad1d30afb7cadf505e7c5eb757590cd2c616",
+        "slot": 113,
+        "fullQueryHashMatched": true,
+        "observedAt": "2026-11-30T01:36:08.430Z",
+        "ageAtIncidentMs": 378,
+        "received": 24,
+        "rejected": 0,
+        "itemCount": 24,
+        "contentSha256": "01c0c2e80ed1c4e2b00f3938180f56076a6ceef65d4ef5f5291272811ef82762",
+        "freshAtIncident": true,
+        "freshAtRead": false
+      }
+    ],
+    "page1PowerMismatchRows": 0,
+    "page2SelectedKnownRows": 22,
+    "page2PricingEligibleRows": 20,
+    "page2RepeatedAnnualTransition": {
+      "rows": 20,
+      "changed": 1,
+      "effectiveChanged": 1,
+      "originOnlyChanged": 0,
+      "identityChanged": 0,
+      "pairs": {
+        "local__local": 0,
+        "local__supplier": 0,
+        "local__unknown": 0,
+        "local__other": 0,
+        "supplier__local": 1,
+        "supplier__supplier": 19,
+        "supplier__unknown": 0,
+        "supplier__other": 0,
+        "unknown__local": 0,
+        "unknown__supplier": 0,
+        "unknown__unknown": 0,
+        "unknown__other": 0,
+        "other__local": 0,
+        "other__supplier": 0,
+        "other__unknown": 0,
+        "other__other": 0
+      }
+    },
+    "page2GuardSimulation": {
+      "powerMismatchRows": 1,
+      "membershipMismatchRows": 0
+    },
+    "page2DuplicateSummary": {
+      "groups": 0,
+      "rows": 0,
+      "extraRows": 0,
+      "heterogeneousPowerGroups": 0,
+      "heterogeneousMembershipGroups": 0,
+      "baselineGuardMismatchRows": 0
+    },
+    "refill": {
+      "kind": "audi-page1-prefix-refill-simulation-v1",
+      "sourcePage2Required": true,
+      "sourcePage2Replayed": true,
+      "sourcePagesReplayed": 2,
+      "requestedPage": 1,
+      "requestedPageSize": 24,
+      "sourcePhase": "k",
+      "sourceOrderPreserved": true,
+      "deduplicationApplied": false,
+      "guardsCheckedSeparatelyPerSourcePage": true,
+      "entireSelectedSourceBatchCheckedBeforeTake": true,
+      "publicProjectionReplayed": false,
+      "fullPricingReplayed": false,
+      "prefixGuardPassed": false,
+      "refillRowsBeforePublicProjection": null,
+      "page1RowsTaken": null,
+      "page2RowsTaken": null,
+      "unusedPrefixRows": null,
+      "duplicateIdsInRefill": null,
+      "crossPageDuplicateGroups": 0,
+      "crossPageHeterogeneousPowerGroups": 0,
+      "nextUnreplayedPosition": null,
+      "status": "source_batch_guard_or_stage_failed"
+    },
+    "savedMechanismReproduced": true,
+    "explanation": "The second saved source batch changes one selected supplier-power tuple to local annual power during repeated encyclopedia enrichment. Its numeric power changes and the exact postpricing guard rejects the batch. Both source batch observations precede the failed diagnostic by less than one second; complete historical request inputs remain unattested.",
+    "actualCurrencyRateReplayed": false,
+    "displayIdentityReplayed": false,
+    "previewAttachersReplayed": false,
+    "publicProjectionReplayed": false,
+    "finalPostPricingGuardReplayed": false
+  },
+  "candidateSource": {
+    "runtimeSha": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11",
+    "runtimeTree": "eb980a29d63bb18971b9ddc587e11cd29514b756",
+    "retainedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+    "runtimeDiffSha256": "0dcf8e01c9ed1e326919da068f610e066d7e1e12be585f051436190e9e61b265",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingToServingDiffSha256": "e3dbc7aabcde23339db1c8921f36eb83810c16cb0b78815707a779a8fab1f958",
+    "runtimeFiles": 37,
+    "pricingToServingFiles": 172,
+    "publishedToProduction": false
+  },
+  "admittedPricingCandidate": {
+    "runtimeSha": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11",
+    "filesChangedFromFac85": 14,
+    "sourceVerifiedAfterFetch": true,
+    "reviewApproved": true,
+    "validation": {
+      "targetedSuites": 9,
+      "targetedTests": 146,
+      "targetedPassed": 146,
+      "targetedFailed": 0,
+      "targetedSkipped": 0,
+      "finalNewSuiteAfterRawTypeAnnotation": {
+        "tests": 8,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0
+      },
+      "webTypecheck": "passed",
+      "incremental": false,
+      "diffCheck": "passed",
+      "boundaries": "Actual admission, annual matcher, safety, FX attachment, business price function, display function and caller guards. FX/settings values and preview I/O use controlled fixtures. No source or host calls.",
+      "browserFixture": {
+        "path": "tests/browser/ajes-pagination.mjs",
+        "change": "Adds only the new AJ pricing mock; preserves original generic mock, all inputs and assertions.",
+        "localStatus": "build_failed_before_browser_launch",
+        "localError": "Missing installed peer @opentelemetry/api required by Next trace module.",
+        "reportProduced": false,
+        "acceptanceClaimed": false,
+        "exactCiFixtureStillRequired": true
+      }
+    },
+    "compatibility": {
+      "sharedPath": "apps/web/lib/catalog/live-business-pricing.ts",
+      "sharedBaseSha256": "14bf55355dacbeb56168e1cf0d31feb306ba4c67bda78e47199c316439e42f11",
+      "exactSuffixUtf8": "\nexport { attachCurrentCurrencyRate };\n",
+      "originalSharedBytesRetained": true,
+      "sharedExecutableFunctionsUnchanged": true,
+      "catalogOnlyImportAndCallChanged": true,
+      "countContextOnlyImportAndCallChanged": true,
+      "sourceSqlChanged": false,
+      "idOrDedupChanged": false,
+      "powerMembershipEpochProjectionGuardsChanged": false
+    },
+    "liveAccepted": false,
+    "exactSourceCompatibility": {
+      "verified": true,
+      "reportSha256": "cfda047706e54efaf487564e38fb9279b2cf0490bbad55d3f9654fff176c0e82",
+      "runtimePaths": 37,
+      "pricingPaths": 172,
+      "protectedPricingPathsUnchanged": false,
+      "otherProtectedPricingPathsUnchanged": true,
+      "sharedOriginalBytesPreserved": true,
+      "exportSuffixBytes": 39,
+      "pythonExactPlanAndImageShapeAccepted": true
+    }
+  },
+  "admittedPricingController": {
+    "profilePaths": 37,
+    "historicalUiProfilePaths": 24,
+    "retainedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+    "targetedPassed": 478,
+    "targetedFailed": 0,
+    "targetedSkipped": 0,
+    "diffCheckPassed": true,
+    "pythonSyntaxPassed": true,
+    "proofSha256": "46f3ccf2fceb28780cfbc8834aed62a2b854cf1e7be388a98ee69a82fd9f5064",
+    "productionIncidentCauseClaimedFromSavedMechanismOnly": true
   }
 }

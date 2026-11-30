@@ -16,7 +16,7 @@ import {JAPAN_STABILITY_CODE_SCOPE, JAPAN_STABILITY_EXACT_COUNT_RETAINED_RUNTIME
   JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME,
   JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_PATHS, JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_PATHS,
   JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS, japanSourceSelectionRequired, japanSourcePriceOrderRequired,
-  JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME, JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, japanNumericCountRequired,
+  JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME, JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, japanNumericCountRequired,
   isExactJapanStabilityScope, japanPriceSortRequired, japanExactCountRequired,
   japanSourceBoundedIncrementalRequired, japanSourceCountRequired,
   japanLiteralFamilyRequired, japanA4Power160ContinuationRequired} from '../scripts/catalog-next/japan-stability-code-scope.mjs';
@@ -96,7 +96,7 @@ test('pagination image verification keeps every CRM path protected and grants no
     execute:()=>assert.fail('wrong predecessor must fail before git')}),/china_image_pagination_scope/);
 });
 
-test('review plans retain full accepted f267 while the exact catalog UI successor preserves pricing64c',async()=>{
+test('review plans retain full accepted f267 while the exact admitted-pricing successor preserves pricing64c',async()=>{
   const plans=await readChinaDailyPlans(),base=plans.servingPlan;
   assert.equal(base.runtimeSha,JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME);
   assert.equal(base.retainedRuntime,JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME);
@@ -125,10 +125,10 @@ test('review plans retain full accepted f267 while the exact catalog UI successo
   assert.equal(successors.length,1);
   const successor=successors[0];
   assert.equal(successor.retainedRuntime,base.runtimeSha);
-  assert.equal(successor.runtimeSha,'fac85e9fd4ffc9b8cff7aa82484061596a8abb0a');
-  assert.equal(successor.runtimeTree,'64e8dc23ac6d41b0b2c57390fe19dd91c1bb1f31');
-  assert.equal(successor.runtimeFiles.length,24);
-  assert.deepEqual([...successor.runtimeFiles].sort(),[...JAPAN_STABILITY_CATALOG_UI_CODE_PATHS].sort());
+  assert.equal(successor.runtimeSha,'cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11');
+  assert.equal(successor.runtimeTree,'eb980a29d63bb18971b9ddc587e11cd29514b756');
+  assert.equal(successor.runtimeFiles.length,37);
+  assert.deepEqual([...successor.runtimeFiles].sort(),[...JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS].sort());
   assert.equal(successor.codeScope,JAPAN_STABILITY_CODE_SCOPE);
   assert.equal(isExactJapanStabilityScope(successor),true);
   assert.equal(successor.countAcceptance,JAPAN_SOURCE_COUNT_POLICY);
@@ -141,9 +141,9 @@ test('review plans retain full accepted f267 while the exact catalog UI successo
   assert.equal(japanSourceSelectionRequired(successor),true);
   assert.equal(japanNumericCountRequired(successor),true);
   assert.equal(japanLiteralFamilyRequired(successor),true);
-  assert.equal(successor.runtimeDiffSha256,'bbcdb5718858e635bf40f721007029cd454a88d49f0eb095f86bf80751fe4ee5');
-  assert.equal(successor.pricingToServingDiffSha256,'0b52af1c3dca3a23433069c1087cff4f1ab36a26bef11895e0752dc348175b25');
-  assert.equal(successor.pricingToServingFiles.length,169);
+  assert.equal(successor.runtimeDiffSha256,'0dcf8e01c9ed1e326919da068f610e066d7e1e12be585f051436190e9e61b265');
+  assert.equal(successor.pricingToServingDiffSha256,'e3dbc7aabcde23339db1c8921f36eb83810c16cb0b78815707a779a8fab1f958');
+  assert.equal(successor.pricingToServingFiles.length,172);
   for(const countAcceptance of [undefined,JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY]){
     const invalid={...successor,countAcceptance};
     assert.equal(isExactJapanStabilityScope(invalid),false);

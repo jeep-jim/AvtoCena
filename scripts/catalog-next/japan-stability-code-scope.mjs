@@ -366,13 +366,33 @@ export const JAPAN_STABILITY_CATALOG_UI_CODE_PATHS = Object.freeze([
   'tests/catalog-reference-routes.test.ts',
   'tests/japan-model-directory-metadata.test.ts',
 ].sort());
+/** The UI correction plus the admitted AJ pricing orchestration. The shared
+ * pricing module has one separately checked export-only suffix; no formula,
+ * prior function body, source selection or identity guard is exempted. */
+export const JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS = Object.freeze([...new Set([
+  ...JAPAN_STABILITY_CATALOG_UI_CODE_PATHS,
+  'apps/web/lib/catalog/ajes-admitted-pricing.ts',
+  'apps/web/lib/catalog/ajes-catalog.ts',
+  'apps/web/lib/catalog/ajes-count-pricing-context.ts',
+  'apps/web/lib/catalog/live-business-pricing.ts',
+  'tests/ajes-admitted-pricing.test.ts',
+  'tests/ajes-catalog-count-continuation.test.ts',
+  'tests/ajes-catalog-failure-diagnostic.test.ts',
+  'tests/ajes-count-pricing-context.test.ts',
+  'tests/ajes-count-progressive.test.ts',
+  'tests/ajes-japan-only.test.ts',
+  'tests/ajes-model-cursor-continuity.test.ts',
+  'tests/ajes-model-recovery.test.ts',
+  'tests/japan-source-power.test.ts',
+  'tests/browser/ajes-pagination.mjs',
+])].sort());
 const sourcePriceOrderProfiles = Object.freeze([
   JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_PATHS, JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_PATHS,
   JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS,
   JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
   JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS,
   JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS,
-  JAPAN_STABILITY_CATALOG_UI_CODE_PATHS]);
+  JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS]);
 const reviewedProfiles = Object.freeze([JAPAN_STABILITY_CODE_PATHS, JAPAN_STABILITY_UI_CODE_PATHS,
   JAPAN_STABILITY_POWER_CODE_PATHS, JAPAN_STABILITY_RAILS_CODE_PATHS, JAPAN_STABILITY_HOME_CODE_PATHS,
   JAPAN_STABILITY_METADATA_CODE_PATHS, JAPAN_STABILITY_PRICE_SORT_CODE_PATHS, JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS,
@@ -389,7 +409,7 @@ export function isExactJapanStabilityScope(plan) {
   return JAPAN_STABILITY_CODE_PATHS.length > 0
     && JAPAN_PAGINATION_CODE_PATHS.every(name => JAPAN_STABILITY_CODE_PATHS.includes(name))
     && plan?.codeScope === JAPAN_STABILITY_CODE_SCOPE
-    && plan.retainedRuntime === (paths === JAPAN_STABILITY_CATALOG_UI_CODE_PATHS
+    && plan.retainedRuntime === ([JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS].includes(paths)
       ? JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME : sourcePriceOrderProfiles.includes(paths)
       ? JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME : paths === JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS
       ? JAPAN_STABILITY_MODEL_CURSOR_RETAINED_RUNTIME : paths === JAPAN_STABILITY_SOURCE_COUNT_CODE_PATHS
@@ -494,7 +514,13 @@ export function japanSourcePriceOrderRequired(plan) {
 export function japanNumericCountRequired(plan) {
   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_numeric_count_scope');
-  return japanStabilityCodePaths(plan) === JAPAN_STABILITY_CATALOG_UI_CODE_PATHS;
+  return [JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS].includes(japanStabilityCodePaths(plan));
+}
+
+export function japanAdmittedPricingRequired(plan) {
+  if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
+  if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_admitted_pricing_scope');
+  return japanStabilityCodePaths(plan) === JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS;
 }
 
 export function japanSourceSelectionRequired(plan) {
@@ -504,7 +530,7 @@ export function japanSourceSelectionRequired(plan) {
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS,
     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS,
-    JAPAN_STABILITY_CATALOG_UI_CODE_PATHS]
+    JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS]
     .includes(japanStabilityCodePaths(plan));
 }
 
@@ -740,7 +766,8 @@ export function japanStabilityCompatibilityPaths(plan) {
     return [...new Set([...JAPAN_STABILITY_METADATA_CODE_PATHS, ...JAPAN_STABILITY_PRICE_SORT_CODE_PATHS,
       ...JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS, ...JAPAN_STABILITY_SOURCE_COUNT_CODE_PATHS,
       ...JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS,
-      ...(paths === JAPAN_STABILITY_CATALOG_UI_CODE_PATHS ? JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS : []),
+      ...([JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS].includes(paths)
+        ? JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS : []),
       ...paths])].sort();
   if (paths === JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS)
     return [...new Set([...JAPAN_STABILITY_METADATA_CODE_PATHS, ...JAPAN_STABILITY_PRICE_SORT_CODE_PATHS,

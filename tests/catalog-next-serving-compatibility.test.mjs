@@ -5,14 +5,17 @@ import path from 'node:path';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {verifyServingCompatibility} from '../scripts/catalog-next/serving-compatibility.mjs';
+import {verifyServingCompatibility, servingPricingCompatibilityPassed, JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF}
+  from '../scripts/catalog-next/serving-compatibility.mjs';
 import {JAPAN_RECOVERY_CODE_PATHS,JAPAN_COMPLETION_CODE_PATHS,JAPAN_COMPLETION_V2_CODE_PATHS,JAPAN_USABILITY_CODE_PATHS} from '../scripts/catalog-next/photo-code-scope.mjs';
 import {CRM_CHINA_CODE_SCOPE, CRM_CHINA_CODE_PATHS} from '../scripts/catalog-next/crm-china-code-scope.mjs';
 import {CRM_JAPAN_PHOTO_CODE_SCOPE, CRM_JAPAN_PHOTO_CODE_PATHS} from '../scripts/catalog-next/crm-japan-photo-code-scope.mjs';
 import {JAPAN_PAGINATION_CODE_SCOPE,JAPAN_PAGINATION_CODE_PATHS} from '../scripts/catalog-next/japan-pagination-code-scope.mjs';
 import {JAPAN_STABILITY_CODE_SCOPE,JAPAN_STABILITY_CODE_PATHS,JAPAN_STABILITY_UI_CODE_PATHS,
   JAPAN_STABILITY_RETAINED_RUNTIME,JAPAN_STABILITY_HOME_CODE_PATHS,JAPAN_STABILITY_METADATA_CODE_PATHS,
-  JAPAN_OBSERVED_TIMING_POLICY} from '../scripts/catalog-next/japan-stability-code-scope.mjs';
+  JAPAN_OBSERVED_TIMING_POLICY, JAPAN_SOURCE_COUNT_POLICY, JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME,
+  JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS}
+  from '../scripts/catalog-next/japan-stability-code-scope.mjs';
 
 const hash = raw => createHash('sha256').update(raw).digest('hex');
 async function fixture(t) {
@@ -43,6 +46,53 @@ async function fixture(t) {
     pricingToServingFiles: git(['diff', '--name-only', '--no-renames', pricingPlan.runtimeSha, 'HEAD']).trim().split('\n').filter(Boolean)});
   return {runtimeRoot, git, write, commit, pricingPlan, servingPlan};
 }
+
+async function admittedFixture(t, {beforeSuffix = '', afterSuffix = '\nexport { attachCurrentCurrencyRate };\n', mutateOriginal = false} = {}) {
+  const f = await fixture(t), exact = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF;
+  // Public, immutable baseline bytes let this test exercise the actual fixed
+  // hashes without a fetched runtime object, alternate expected hash or skip.
+  const before = await fs.readFile(new URL('./fixtures/catalog-next-admitted-pricing-before.txt', import.meta.url));
+  assert.equal(hash(before), exact.beforeSha256); assert.equal(before.length, exact.beforeBytes);
+  await f.write(exact.file, Buffer.concat([before, Buffer.from(beforeSuffix)])); f.commit();
+  Object.assign(f.pricingPlan, {runtimeSha: f.git(['rev-parse', 'HEAD']).trim(), runtimeTree: f.git(['rev-parse', 'HEAD^{tree}']).trim()});
+  const retained = mutateOriginal ? Buffer.from(String(before).replace('attachCurrentCurrencyRate', 'attachDifferentCurrencyRate')) : before;
+  await f.write(exact.file, Buffer.concat([retained, Buffer.from(afterSuffix)])); f.commit();
+  return {...f, plan: () => ({...f.servingPlan(), codeScope: JAPAN_STABILITY_CODE_SCOPE,
+    retainedRuntime: JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME, runtimeFiles: [...JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS],
+    acceptancePolicy: JAPAN_OBSERVED_TIMING_POLICY, countAcceptance: JAPAN_SOURCE_COUNT_POLICY})};
+}
+
+test('admitted AJ profile proves the exact export suffix and truthfully reports the protected shared path changed', async t => {
+  const f = await admittedFixture(t), plan = f.plan();
+  const proof = await verifyServingCompatibility({...f, servingPlan: plan});
+  assert.equal(proof.protectedPricingPathsUnchanged, false);
+  assert.equal(proof.otherProtectedPricingPathsUnchanged, true);
+  assert.deepEqual(proof.sharedPricingExportOnly, JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF);
+  assert.deepEqual(proof.pricingToServingFiles, [JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF.file]);
+  assert.equal(servingPricingCompatibilityPassed(proof, plan), true);
+  assert.equal(f.git(['status', '--porcelain']), '');
+  await assert.rejects(verifyServingCompatibility({...f, servingPlan: {...plan,
+    runtimeFiles: [...JAPAN_STABILITY_CATALOG_UI_CODE_PATHS]}}), /china_serving_change_scope/);
+});
+
+for (const [name, options] of [
+  ['original function mutation', {mutateOriginal: true}],
+  ['different baseline', {beforeSuffix: '// different baseline\n'}],
+  ['extra suffix bytes', {afterSuffix: '\nexport { attachCurrentCurrencyRate };\n\n'}],
+  ['alternate export', {afterSuffix: '\nexport { attachCurrentCurrencyRate, applyActiveBusinessPriceBatch };\n'}],
+]) test('export-only compatibility rejects ' + name, async t => {
+  const f = await admittedFixture(t, options);
+  await assert.rejects(verifyServingCompatibility({...f, servingPlan: f.plan()}), /china_serving_admitted_pricing_export_bytes/);
+});
+
+test('export-only compatibility rejects a mode change and every other protected path', async t => {
+  const f = await admittedFixture(t), exact = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF;
+  await fs.chmod(path.join(f.runtimeRoot, exact.file), 0o755); f.commit();
+  await assert.rejects(verifyServingCompatibility({...f, servingPlan: f.plan()}), /china_serving_admitted_pricing_export_bytes/);
+  f.git(['reset', '--hard', 'HEAD~1']);
+  await f.write('apps/web/lib/catalog/rates.ts', 'changed pricing value\n'); f.commit();
+  await assert.rejects(verifyServingCompatibility({...f, servingPlan: f.plan()}), /china_serving_change_scope|china_serving_admitted_pricing_protected_scope/);
+});
 
 test('the identical serving/pricing runtime is valid with an exact empty diff', async t => {
   const f = await fixture(t);
