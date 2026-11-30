@@ -30,6 +30,7 @@ export function SellerPrice({ offer, showSaleDate=false,deliveryCity = "", panel
       {japan && !hideJapanBadges ? <JapanAuctionBadges offer={offer} dense={dense} interactive={panel} /> : null}
       {panel ? <div className="ac-seller-help">{!isGreenCornerOffer(offer) ? <SellerPriceHelp /> : null}<span>{isGreenCornerOffer(offer) ? <>CIF: фрахт включён<br />Без таможенных платежей</> : <>Без доставки<br />и платежей</>}</span></div> : null}
     </div>
+    {!panel && japan && !isGreenCornerOffer(offer) ? <p className="mt-1 text-[10px] font-medium leading-snug text-[var(--ac-muted)]">Без доставки и платежей</p> : null}
 
     {panel ? <style dangerouslySetInnerHTML={{ __html: `html[data-theme="light"] .ac-seller-currency{background:var(--ac-surface-2);border:1px solid var(--ac-border);color:var(--ac-text)}` }} /> : null}
     {rate?.effectiveRate ? <>

@@ -130,9 +130,9 @@ html body :is(.ac-catalog-filter-panel,.ac-mobile-filter-sheet) .ac-brand-option
  html body .ac-catalog-sidebar .ac-filter-dropdown.ac-model-dropdown{max-height:min(520px,70dvh)}
 }
 
-/* Market counters share the same bold typography across all headings. */
+/* Market counters retain the typography of the overall catalog count. */
 html body .ac-page-copy .ac-market-result-count {
-  font-size:14px;font-weight:700;letter-spacing:normal;
+  font-size:14px;font-weight:400;letter-spacing:normal;
   color:var(--ac-muted)!important;-webkit-text-fill-color:var(--ac-muted)!important;
 }
 

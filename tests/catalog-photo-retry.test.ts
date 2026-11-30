@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cancelProtectedPhotoRetry, retryProtectedPhotoImage} from '../apps/web/components/catalog/protected-photo-retry';
+import {cancelProtectedPhotoRetry, retryPhotoManually, retryProtectedPhotoImage} from '../apps/web/components/catalog/protected-photo-retry';
 
 function image(src = '/api/catalog/photo/signed?url=source&market=china') {
   let writes = 0;
@@ -105,4 +105,44 @@ test('a different allowed AJ source gets its own bounded budget without an old p
   assert.equal(img.writes(), afterChange + 2);
   assert.equal(retryProtectedPhotoImage(img.element), false);
   assert.equal(img.element.src, 'https://8.ajes.com/img/second&h=50');
+});
+
+test('only an explicit user retry resets the exhausted budget and keeps the exact source', t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  t.mock.method(Math, 'random', () => 0);
+  const src = 'https://7.tru.ru/img/visitor_photo&w=320', img = image(src);
+  for (const delay of [15_000, 35_000]) {
+    assert.equal(retryProtectedPhotoImage(img.element), true);
+    t.mock.timers.tick(delay);
+  }
+  assert.equal(img.writes(), 2);
+  cancelProtectedPhotoRetry(img.element);
+  assert.equal(retryProtectedPhotoImage(img.element), false, 'ordinary cancellation does not refresh the budget');
+  assert.equal(retryPhotoManually(img.element), true);
+  assert.equal(img.writes(), 3, 'one explicit same-URL request');
+  for (const delay of [15_000, 35_000]) {
+    assert.equal(retryProtectedPhotoImage(img.element), true);
+    t.mock.timers.tick(delay);
+  }
+  assert.equal(img.writes(), 5);
+  assert.equal(retryProtectedPhotoImage(img.element), false);
+  t.mock.timers.tick(120_000);
+  assert.equal(img.writes(), 5, 'the new cycle still ends after two automatic retries');
+  assert.equal(img.element.src, src);
+});
+
+test('user retry cancels an old timer and cannot write to an unmounted or empty image', t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  t.mock.method(Math, 'random', () => 0);
+  const img = image();
+  retryProtectedPhotoImage(img.element);
+  assert.equal(retryPhotoManually(img.element), true);
+  t.mock.timers.tick(120_000);
+  assert.equal(img.writes(), 1, 'the timer from before the click was cancelled');
+  const removed = image(); Object.assign(removed.element, {isConnected: false});
+  assert.equal(retryPhotoManually(removed.element), false);
+  assert.equal(removed.writes(), 0);
+  const empty = image('');
+  assert.equal(retryPhotoManually(empty.element), false);
+  assert.equal(empty.writes(), 0);
 });

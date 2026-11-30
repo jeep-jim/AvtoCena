@@ -4,8 +4,8 @@ import {ajesImageUrl} from '@/lib/catalog/ajes-query';
 import {offerImages} from '@/lib/catalog/offer-images';
 import { PhotoBrowser } from "./PhotoBrowser";
 import type { FavoriteSnapshot } from "./FavoriteToggle";
-import { retryProtectedPhoto, cancelProtectedPhotoRetry } from "./protected-photo-retry";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { RecoverablePhoto } from "./RecoverablePhoto";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AuctionSheetHelp } from "./AuctionSheetHelp";
 import styles from "./VehicleGallery.module.css";
@@ -17,6 +17,13 @@ function dominantWheelDelta(event: WheelEvent) {
 
 export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, snapshot, editor }: { editor?: ReactNode; images: string[]; title: string; auctionSheetUrls?: string[]; offerId?: string; snapshot?: FavoriteSnapshot }) {
   const cleanImages = offerImages(images);
+  const album = cleanImages.join("|");
+  const [decoded, setDecoded] = useState({album, sources: [] as string[]});
+  const decodedImages = decoded.album === album ? decoded.sources : [];
+  const rememberDecoded = useCallback((src: string) => setDecoded(current => {
+    const sources = current.album === album ? current.sources : [];
+    return sources.includes(src) ? current : {album, sources: [...sources, src]};
+  }), [album]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [photoRequested,setPhotoRequested]=useState(false);
   const [browserOpen, setBrowserOpen] = useState(false);
@@ -40,11 +47,6 @@ export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, 
     setBrowserOpen(false);
     setHelpOpen(false);
   }, [images.join("|")]);
-
-  useEffect(() => {
-    const image=mainImageButton.current?.querySelector('img');
-    return ()=>{if(image)cancelProtectedPhotoRetry(image);};
-  },[activeIndex,photoRequested]);
 
   useEffect(() => {
     // Move only the visible thumbnail rail. scrollIntoView also scrolls the
@@ -174,8 +176,9 @@ export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, 
   }
 
   const image = (
-    <img onError={retryProtectedPhoto}
+    <RecoverablePhoto onDecoded={rememberDecoded}
       src={photoRequested?(ajesImageUrl(cleanImages[activeIndex],'original')||cleanImages[activeIndex]):cleanImages[activeIndex]}
+      decodedFallbackSrc={decodedImages.includes(cleanImages[activeIndex]) ? cleanImages[activeIndex] : undefined}
       alt={`${title}, фото ${activeIndex + 1}`}
       className={`block h-full w-full max-w-full select-none ${isSheet ? "object-contain" : "object-cover"}`}
       loading="eager"
@@ -196,7 +199,7 @@ export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, 
       aria-label={`Открыть фото ${index + 1}`}
       aria-pressed={index === activeIndex}
     >
-      <img onError={retryProtectedPhoto} src={thumbnail} alt={`${title}, миниатюра ${index + 1}`} className="pointer-events-none h-full w-full object-cover" loading="lazy" decoding="async" fetchPriority="low" draggable={false} />
+      <RecoverablePhoto compact onDecoded={rememberDecoded} src={thumbnail} alt={`${title}, миниатюра ${index + 1}`} className="pointer-events-none h-full w-full object-cover" loading="lazy" decoding="async" fetchPriority="low" draggable={false} />
       {index === activeIndex ? <span className="absolute inset-x-2 bottom-0 h-1 rounded-full bg-red-500" /> : null}
     </button>
   );
@@ -231,10 +234,11 @@ export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, 
           onTouchStart={(event) => startSwipe(event.touches[0]?.clientX || 0)}
           onTouchEnd={(event) => finishSwipe(event.changedTouches[0]?.clientX || 0)}
         >
-          <img onError={retryProtectedPhoto}
+          <RecoverablePhoto onDecoded={rememberDecoded}
             data-fullscreen-image
             key={`fullscreen-${cleanImages[activeIndex]}`}
             src={ajesImageUrl(cleanImages[activeIndex],'original')||cleanImages[activeIndex]}
+            decodedFallbackSrc={decodedImages.includes(cleanImages[activeIndex]) ? cleanImages[activeIndex] : undefined}
             alt={`${title}, фото ${activeIndex + 1}`}
             className="max-h-[68dvh] max-w-full select-none rounded-2xl object-contain"
             loading="eager"
@@ -255,7 +259,7 @@ export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, 
                 aria-label={`Открыть фото ${index + 1}`}
                 aria-pressed={index === activeIndex}
               >
-                <img onError={retryProtectedPhoto} src={thumbnail} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" fetchPriority="low" draggable={false} />
+                <RecoverablePhoto compact onDecoded={rememberDecoded} src={thumbnail} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" fetchPriority="low" draggable={false} />
               </button>
             ))}
           </div>
@@ -340,7 +344,7 @@ export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, 
       </div>
 
       <style>{`@media(max-width:639px){.ac-offer-page button[aria-label="Открыть фотографии автомобиля"]{height:auto!important;aspect-ratio:4/3!important}.ac-offer-page .ac-vehicle-thumbnails{margin-top:10px!important}}`}</style>
-      {browserOpen && typeof document !== "undefined" ? createPortal(<PhotoBrowser images={cleanImages.filter(src=>!auctionSheetUrls.includes(src))} title={title} initialIndex={Math.max(0,cleanImages.filter(src=>!auctionSheetUrls.includes(src)).indexOf(cleanImages[activeIndex]))} offerId={offerId} snapshot={snapshot} onClose={()=>setBrowserOpen(false)} />, document.body) : null}
+      {browserOpen && typeof document !== "undefined" ? createPortal(<PhotoBrowser images={cleanImages.filter(src=>!auctionSheetUrls.includes(src))} decodedImages={decodedImages} title={title} initialIndex={Math.max(0,cleanImages.filter(src=>!auctionSheetUrls.includes(src)).indexOf(cleanImages[activeIndex]))} offerId={offerId} snapshot={snapshot} onClose={()=>setBrowserOpen(false)} />, document.body) : null}
       {fullscreenGallery && typeof document !== "undefined" ? createPortal(fullscreenGallery, document.body) : null}
     </>
   );

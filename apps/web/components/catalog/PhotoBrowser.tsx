@@ -1,13 +1,15 @@
 'use client';
 import {ajesImageUrl} from '@/lib/catalog/ajes-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { ShareLinkButton } from './ShareLinkButton';
 import { FavoriteToggle, type FavoriteSnapshot } from './FavoriteToggle';
-import { retryProtectedPhoto } from './protected-photo-retry';
+import { RecoverablePhoto } from './RecoverablePhoto';
 import styles from './PhotoBrowser.module.css';
-export function PhotoBrowser({images,title,initialIndex=0,offerId,snapshot,onClose}:{images:string[];title:string;initialIndex?:number;offerId?:string;snapshot?:FavoriteSnapshot;onClose:()=>void}) {
+export function PhotoBrowser({images,title,initialIndex=0,offerId,snapshot,onClose,decodedImages=[]}:{images:string[];title:string;initialIndex?:number;offerId?:string;snapshot?:FavoriteSnapshot;onClose:()=>void;decodedImages?:readonly string[]}) {
  const dialog=useRef<HTMLDialogElement>(null),viewport=useRef<HTMLDivElement>(null),tiles=useRef<HTMLDivElement>(null);
+ const [decoded,setDecoded]=useState<string[]>([]);
+ const rememberDecoded=useCallback((src:string)=>setDecoded(current=>current.includes(src)?current:[...current,src]),[]);
  const [selected,setSelected]=useState<number|null>(()=>ajesImageUrl(images[initialIndex])?initialIndex:null),[scale,setScale]=useState(1),[pan,setPan]=useState({x:0,y:0});
  const gesture=useRef({scale:1,pan:{x:0,y:0}}),pointers=useRef(new Map<number,{x:number;y:number}>());
  const swiped=useRef(false);
@@ -47,11 +49,13 @@ export function PhotoBrowser({images,title,initialIndex=0,offerId,snapshot,onClo
    {selected!==null?<button type="button" onClick={onClose} className={styles.control} aria-label="Закрыть галерею"><X/></button>:null}
   </header>
   <div ref={tiles} className={styles.tiles} hidden={selected!==null}>
-   {images.map((src,index)=><button type="button" data-photo-index={index} key={src} className={styles.tile} onClick={()=>open(index)} aria-label={`Увеличить фото ${index+1}`}><img src={src} alt={`${title}, фото ${index+1}`} loading={index===initialIndex?'eager':'lazy'} decoding="async" draggable={false} onError={retryProtectedPhoto}/></button>)}
+   {images.map((src,index)=><button type="button" data-photo-index={index} key={src} className={styles.tile} onClick={()=>open(index)} aria-label={`Увеличить фото ${index+1}`}><RecoverablePhoto naturalHeight onDecoded={rememberDecoded} src={src} alt={`${title}, фото ${index+1}`} loading={index===initialIndex?'eager':'lazy'} decoding="async" draggable={false}/></button>)}
   </div>
   {selected!==null?<>
    <div ref={viewport} data-back-layer className={styles.viewport} onDragStart={e=>e.preventDefault()} onContextMenu={e=>e.preventDefault()} onPointerDown={begin} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onDoubleClick={()=>zoom(scale===1?2:1)}>
-    <img data-zoom-image src={ajesImageUrl(images[selected],'original')||images[selected]} alt={`${title}, фото ${selected+1}`} style={{transform:`translate(${pan.x}px,${pan.y}px) scale(${scale})`}} draggable={false} onError={retryProtectedPhoto}/>
+    <RecoverablePhoto data-zoom-image onDecoded={rememberDecoded} src={ajesImageUrl(images[selected],'original')||images[selected]}
+      decodedFallbackSrc={decodedImages.includes(images[selected])||decoded.includes(images[selected])?images[selected]:undefined}
+      alt={`${title}, фото ${selected+1}`} style={{transform:`translate(${pan.x}px,${pan.y}px) scale(${scale})`}} draggable={false}/>
    </div>
    <div className={styles.zoom}>
     <button type="button" className={styles.control} onClick={()=>open((selected+images.length-1)%images.length)} aria-label="Предыдущее фото">←</button>

@@ -5,6 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {build} from 'esbuild';
+import {createRequire} from 'node:module';
+import postcss from 'postcss';
+import tailwindcss from 'tailwindcss';
 
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const reportPath = process.env.JAPAN_PHOTO_RETRY_REPORT;
@@ -13,11 +16,13 @@ const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-photo-retry-'))
 const completedWidths = [], checkNames = ['transientRecovery', 'persistentFailureBound',
   'sourceChangeCancellation', 'unmountCancellation', 'exactUrl', 'noExternalRequests',
   'protectedPhotoPreserved', 'lazyLoadRecovery'];
-let passed = false, caseCount = 0, browser, server, unexpectedRequests = 0;
+const recoveryCheckNames = ['preHydrationFailure', 'manualRetry', 'decodedPreview', 'onlineBound'];
+let passed = false, caseCount = 0, recoveryCaseCount = 0, browser, server, unexpectedRequests = 0;
 function writeReport() {
   const report = {version: 1, kind: 'japan-photo-retry-browser-v1', passed,
     widths: [...completedWidths], caseCount,
-    checks: Object.fromEntries(checkNames.map(name => [name, passed]))};
+    checks: Object.fromEntries(checkNames.map(name => [name, passed])), recoveryCaseCount,
+    recoveryChecks: Object.fromEntries(recoveryCheckNames.map(name => [name, passed]))};
   if (reportPath) fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n', {mode: 0o600});
   return report;
 }
@@ -32,8 +37,9 @@ async function until(check, message) {
   assert.fail(message);
 }
 const state = page => page.evaluate(() => {
-  const image = document.querySelector('#photo-cover img');
-  return {images: image ? 1 : 0, placeholder: Boolean(document.querySelector('#photo-cover [role="img"]')),
+  const image = document.querySelector('#photo-cover img[data-photo-primary]');
+  return {images: image ? 1 : 0, placeholder: Boolean(document.querySelector('#photo-cover [data-photo-failure]')),
+    visible: Boolean(image && getComputedStyle(image).visibility !== 'hidden'),
     decoded: Boolean(image?.complete && image.naturalWidth > 0),
     src: image?.getAttribute('src') ?? null, scheduled: Boolean(image?.dataset.photoRetried),
     errors: window.__photoRetryFixture.errors, loads: window.__photoRetryFixture.loads};
@@ -41,17 +47,43 @@ const state = page => page.evaluate(() => {
 const configure = (page, value) => page.evaluate(next => window.__photoRetryFixture.configure(next), value);
 
 try {
+  const mockNext = {name: 'next', setup(builder) {
+    builder.onResolve({filter: /^next\/(link|navigation)$/}, args => ({path: args.path, namespace: 'mock-next'}));
+    builder.onLoad({filter: /.*/, namespace: 'mock-next'}, args => ({contents: args.path === 'next/link'
+      ? `import React from 'react';export default function Link(props){return React.createElement('a',props)}`
+      : `export const usePathname=()=>typeof window==='undefined'?'/':window.location.pathname;export const useSearchParams=()=>new URLSearchParams(typeof window==='undefined'?'':window.location.search);export const useRouter=()=>({push:()=>{},replace:()=>{}});`,
+      loader: 'jsx', resolveDir: process.cwd()}));
+  }};
   await build({entryPoints: ['tests/browser/catalog-photo-retry-fixture.tsx'], bundle: true,
     format: 'iife', platform: 'browser', jsx: 'automatic', tsconfig: 'apps/web/tsconfig.json',
-    outfile: path.join(temporary, 'fixture.js'), define: {'process.env.NODE_ENV': '"production"'}});
+    outfile: path.join(temporary, 'fixture.js'), define: {'process.env.NODE_ENV': '"production"'}, plugins: [mockNext]});
+  await build({stdin: {contents: `import React from 'react';import {renderToString} from 'react-dom/server';import {PhotoRetryFixture} from './tests/browser/catalog-photo-retry-fixture';export const render=initial=>renderToString(React.createElement(PhotoRetryFixture,{initial}));`, resolveDir: process.cwd()},
+    bundle: true, format: 'cjs', platform: 'node', jsx: 'automatic', tsconfig: 'apps/web/tsconfig.json',
+    outfile: path.join(temporary, 'fixture-server.cjs'), define: {'process.env.NODE_ENV': '"production"'}, plugins: [mockNext]});
+  const renderFixture = createRequire(import.meta.url)(path.join(temporary, 'fixture-server.cjs')).render;
+  const hydrationSource = 'https://7.tru.ru/img/fixture_early_gallery&w=320';
+  const hydrationInitial = {mode: 'gallery', src: hydrationSource, shown: true};
+  const hydratedMarkup = renderFixture(hydrationInitial);
+  const utilities = await postcss([tailwindcss({content: [
+    'tests/browser/catalog-photo-retry-fixture.tsx', 'apps/web/components/catalog/CatalogCover.tsx',
+    'apps/web/components/catalog/RecoverablePhoto.tsx', 'apps/web/components/catalog/VehicleGallery.tsx',
+    'apps/web/components/catalog/PhotoBrowser.tsx']})]).process('@tailwind base;@tailwind components;@tailwind utilities;', {from: undefined});
+  const appCss = utilities.css + 'body{margin:16px;color:#223;background:#eef;--ac-surface-2:#e7eaf0;--ac-muted:#68758a}#photo-cover{width:320px;height:240px}#photo-cover[data-mode=gallery]{width:min(100%,900px);height:auto}';
   const javascript = fs.readFileSync(path.join(temporary, 'fixture.js'));
+  const moduleCss = fs.readFileSync(path.join(temporary, 'fixture.css'));
   server = http.createServer((request, response) => {
     if (request.url === '/fixture.js') {
       response.writeHead(200, {'content-type': 'application/javascript'}); response.end(javascript); return;
     }
-    if (request.url !== '/') { response.writeHead(404); response.end(); return; }
+    if (request.url === '/app.css' || request.url === '/fixture.css') {
+      response.writeHead(200, {'content-type': 'text/css'}); response.end(request.url === '/app.css' ? appCss : moduleCss); return;
+    }
+    if (!['/', '/hydrate'].includes(request.url)) { response.writeHead(404); response.end(); return; }
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
-    response.end('<!doctype html><html lang="ru"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><style>body{margin:16px;color:#223;background:#eef}#photo-cover{width:320px;height:240px}#photo-cover>img,#photo-cover>[role=img]{width:100%;height:100%;object-fit:cover}</style><div id="root"></div><script src="/fixture.js"></script></html>');
+    const hydrate = request.url === '/hydrate';
+    response.end('<!doctype html><html lang="ru"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/fixture.css"><div id="root">'
+      + (hydrate ? hydratedMarkup : '') + '</div>' + (hydrate ? `<script>window.__photoRetryInitial=${JSON.stringify(hydrationInitial)};window.__photoRetryHydrate=true;</script>` : '')
+      + '<script defer src="/fixture.js"></script></html>');
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -73,7 +105,7 @@ try {
       if (scenario === 'source-change') targets.set(replacement, next);
       await page.route('**/*', async route => {
         const request = route.request(), url = request.url();
-        if (request.method() === 'GET' && [origin + '/', origin + '/fixture.js'].includes(url)) return route.continue();
+        if (request.method() === 'GET' && ['/', '/fixture.js', '/fixture.css', '/app.css'].some(path => origin + path === url)) return route.continue();
         const target = request.method() === 'GET' && request.resourceType() === 'image' ? targets.get(url) : null;
         if (!target) { unexpectedRequests++; return route.abort('blockedbyclient'); }
         // These exact fake AJ-shaped requests never leave Playwright. A source
@@ -101,7 +133,8 @@ try {
         console.log(JSON.stringify({width, scenario, observation: 'initial_failure', requests: initial.count,
           images: failed.images, placeholder: failed.placeholder}));
         assert.equal(failed.images, 1, 'transient direct-image failure must retain the image for its bounded retry');
-        assert.equal(failed.placeholder, false);
+        assert.equal(failed.placeholder, true, 'show a useful status while retrying');
+        assert.equal(failed.visible, false, 'hide the broken image icon and raw alternative text');
         assert.equal(failed.scheduled, true);
         assert.equal(failed.src, scenario === 'protected' ? source + '&view=card' : source);
 
@@ -123,13 +156,14 @@ try {
           await until(async () => initial.count === 2 && (scenario === 'persistent'
             ? (await state(page)).errors >= 2 : (await state(page)).decoded), 'first bounded retry completed');
           if (scenario === 'persistent') {
-            assert.equal((await state(page)).placeholder, false);
+            assert.equal((await state(page)).placeholder, true);
             await page.clock.runFor(34_999);
             assert.equal(initial.count, 2, 'second retry is not early');
             await page.clock.runFor(1);
             await until(async () => initial.count === 3 && (await state(page)).placeholder,
               'persistent failure stops after two retries');
-            assert.equal((await state(page)).images, 0);
+            assert.equal((await state(page)).images, 1, 'retain the exact image element for explicit user recovery');
+            assert.equal((await state(page)).visible, false);
             await page.clock.runFor(120_000);
             assert.equal(initial.count, 3, 'no unbounded retries');
           } else {
@@ -148,9 +182,135 @@ try {
           replacementRequests: next.count, externalRequests: 0}));
       } finally { await context.close(); }
     }
+    for (const scenario of ['pre-hydration', 'manual', 'preview', 'online']) {
+      const context = await browser.newContext({viewport: {width, height: 900}, serviceWorkers: 'block'});
+      const page = await context.newPage(), errors = [], targets = new Map();
+      page.on('pageerror', error => errors.push(error.message));
+      const medium = scenario === 'pre-hydration' ? hydrationSource : `https://7.tru.ru/img/fixture_${scenario}&w=320`;
+      const original = medium.replace('&w=320', '');
+      const second = 'https://8.ajes.com/img/fixture_compact&w=320';
+      const primary = {count: 0, failures: scenario === 'pre-hydration' ? 1 : Infinity, urls: []};
+      const thumbnail = {count: 0, failures: 0, urls: []};
+      const compactThumbnail = {count: 0, failures: Infinity, urls: []};
+      if (['preview', 'online'].includes(scenario)) {
+        targets.set(medium, thumbnail); targets.set(original, primary);
+      } else targets.set(medium, primary);
+      if (scenario === 'preview') targets.set(second, compactThumbnail);
+      let releaseHydration;
+      const hydrationGate = new Promise(resolve => { releaseHydration = resolve; });
+      await page.route('**/*', async route => {
+        const request = route.request(), url = request.url();
+        if (request.method() === 'GET' && ['/', '/hydrate', '/fixture.js', '/fixture.css', '/app.css'].some(path => origin + path === url)) {
+          if (scenario === 'pre-hydration' && url === origin + '/fixture.js') await hydrationGate;
+          return route.continue();
+        }
+        const target = request.method() === 'GET' && request.resourceType() === 'image' ? targets.get(url) : null;
+        if (!target) { unexpectedRequests++; return route.abort('blockedbyclient'); }
+        target.count++; target.urls.push(url);
+        if (target.count <= target.failures) return route.abort('failed');
+        return route.fulfill({status: 200, contentType: 'image/svg+xml',
+          headers: {'cache-control': 'public, max-age=3600'}, body: svg});
+      });
+      try {
+        await page.addInitScript(() => { Math.random = () => 0; });
+        await page.clock.install({time: new Date('2026-11-26T10:00:00.000Z')});
+        if (scenario === 'pre-hydration') {
+          await page.goto(origin + '/hydrate', {waitUntil: 'commit'});
+          const hero = page.locator('button[aria-label="Открыть фотографии автомобиля"] [data-photo-primary]');
+          await until(() => hero.evaluate(image => image.complete && image.naturalWidth === 0).catch(() => false),
+            'the real SSR gallery image failed before hydration');
+          assert.equal(primary.count, 1);
+          assert.equal(await page.evaluate(() => Boolean(window.__photoRetryFixture)), false, 'React handlers are not installed yet');
+          releaseHydration();
+          await until(() => page.evaluate(() => window.__photoRetryFixture?.ready === true), 'SSR gallery hydrated');
+          await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10);
+          await until(() => hero.evaluate(image => getComputedStyle(image).visibility === 'hidden'), 'early broken image is hidden');
+          assert.equal(await page.locator('[data-photo-failure]').count(), 1);
+          assert.equal((await page.evaluate(() => window.__photoRetryFixture.errors)), 0, 'the initial error was missed, not artificially replayed');
+          assert.equal(primary.count, 1, 'hydration keeps the original image rather than remounting it');
+          await page.clock.runFor(15_100);
+          await until(() => hero.evaluate(image => image.complete && image.naturalWidth > 0), 'early SSR failure recovered');
+          assert.equal(primary.count, 2);
+          assert.equal(await page.locator('[data-photo-failure]').count(), 0);
+        } else {
+          await page.goto(origin + '/', {waitUntil: 'load'});
+          await until(() => page.evaluate(() => window.__photoRetryFixture?.ready === true), 'fixture mounted');
+          await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10);
+          await configure(page, {src: medium, secondSrc: scenario === 'preview' ? second : '', shown: true,
+            mode: scenario === 'preview' ? 'gallery' : scenario === 'online' ? 'browser' : 'cover'});
+          if (scenario === 'preview') {
+            const heroButton = page.getByRole('button', {name: 'Открыть фотографии автомобиля', exact: true});
+            const hero = heroButton.locator('[data-photo-primary]');
+            await until(() => hero.evaluate(image => image.complete && image.naturalWidth > 0), 'medium hero decoded');
+            await hero.evaluate(image => { window.__decodedMediumElement = image; });
+            const secondButton = page.getByRole('button', {name: 'Открыть фото 2', exact: true}).filter({visible: true});
+            await until(() => secondButton.locator('[data-photo-failure]').count().then(value => value === 1), 'compact thumbnail failure is visible');
+            const retryControl = secondButton.getByRole('button', {name: 'Повторить фото', exact: true});
+            const dimensions = await retryControl.evaluate(control => {
+              const box = control.getBoundingClientRect(), frame = control.closest('[data-recoverable-photo]').getBoundingClientRect();
+              return {inside: box.left >= frame.left && box.top >= frame.top && box.right <= frame.right + 1 && box.bottom <= frame.bottom + 1,
+                width: box.width, height: box.height, scrollWidth: control.scrollWidth, clientWidth: control.clientWidth};
+            });
+            assert(dimensions.inside, JSON.stringify({width, dimensions}));
+            assert(dimensions.scrollWidth <= dimensions.clientWidth + 1, 'compact label fits horizontally');
+            compactThumbnail.failures = compactThumbnail.count;
+            await retryControl.focus(); await page.keyboard.press(width === 390 ? 'Space' : 'Enter');
+            await until(() => secondButton.locator('[data-photo-primary]').evaluate(image => image.complete && image.naturalWidth > 0), 'compact manual retry decoded');
+            assert.equal(await hero.getAttribute('src'), medium, 'retry must not activate its parent thumbnail');
+            assert.equal(await page.getByRole('dialog').count(), 0);
+            await page.getByRole('button', {name: 'Открыть фото 1', exact: true}).filter({visible: true}).click();
+            await until(() => heroButton.locator('[data-photo-failure]').count().then(value => value === 1), 'original image failed');
+            const preview = heroButton.locator('[data-photo-decoded-preview]');
+            assert.equal(await preview.evaluate(image => image === window.__decodedMediumElement), true, 'retain the already decoded image node');
+            assert.equal(await preview.evaluate(image => image.complete && image.naturalWidth > 0 && getComputedStyle(image).visibility === 'visible'), true);
+            assert.equal(await heroButton.locator('[data-photo-primary]').getAttribute('src'), original, 'the retry target remains the exact original URL');
+            await heroButton.click({position: {x: 20, y: 20}});
+            const dialog = page.getByRole('dialog', {name: 'Фотографии Тестовый автомобиль', exact: true});
+            await until(() => dialog.locator('[data-zoom-image]').evaluate(image => image.complete && image.naturalWidth === 0), 'enlarged photo failed');
+            await until(() => dialog.locator('[data-back-layer] [data-photo-decoded-preview]').evaluate(image => image.complete && image.naturalWidth > 0 && getComputedStyle(image).visibility === 'visible'), 'photo browser preserves the decoded medium rendition');
+            primary.failures = primary.count;
+            await dialog.locator('[data-back-layer]').getByRole('button', {name: 'Повторить фото', exact: true}).click();
+            await until(() => dialog.locator('[data-zoom-image]').evaluate(image => image.complete && image.naturalWidth > 0), 'full photo recovers by explicit retry');
+            assert.equal(await dialog.locator('[data-zoom-image]').getAttribute('src'), original);
+          } else {
+            const root = scenario === 'manual' ? page.locator('#photo-cover') : page.locator('[data-back-layer]');
+            const photo = root.locator('[data-photo-primary]');
+            await until(() => photo.evaluate(image => image.complete && image.naturalWidth === 0), 'initial failure settled');
+            await until(() => root.locator('[data-photo-failure]').count().then(value => value === 1), 'status shown');
+            await page.clock.runFor(15_000);
+            await until(() => primary.count === 2, 'first retry reached the same source');
+            await until(() => photo.evaluate(image => image.complete && image.naturalWidth === 0), 'first retry failed');
+            await page.clock.runFor(35_000);
+            await until(() => primary.count === 3 && root.locator('[data-photo-state="unavailable"]').count().then(Boolean), 'second retry exhausts the budget');
+            if (scenario === 'online') await page.evaluate(() => {
+              for (let index = 0; index < 20; index++) {
+                window.dispatchEvent(new Event('offline')); window.dispatchEvent(new Event('online'));
+              }
+            });
+            await page.clock.runFor(120_000);
+            assert.equal(primary.count, 3, 'time and online events never create an unbounded new budget');
+            primary.failures = primary.count;
+            const control = root.getByRole('button', {name: 'Повторить фото', exact: true});
+            await control.focus(); await page.keyboard.press(width === 390 ? 'Space' : 'Enter');
+            await until(() => photo.evaluate(image => image.complete && image.naturalWidth > 0), 'manual retry decoded');
+            assert.equal(primary.count, 4);
+            assert.equal(await root.locator('[data-photo-failure]').count(), 0);
+            assert.equal(new URL(page.url()).pathname, '/', 'retry control must not navigate through its parent link');
+            await page.clock.runFor(120_000);
+            assert.equal(primary.count, 4, 'successful explicit recovery cancels pending work');
+          }
+        }
+        for (const [url, target] of targets) assert.deepEqual(target.urls, Array(target.count).fill(url), 'all requests retain their exact URLs');
+        assert.equal(unexpectedRequests, 0);
+        assert.deepEqual(errors, []);
+        recoveryCaseCount++;
+        console.log(JSON.stringify({width, scenario, recoveryPassed: true, imageRequests: primary.count, externalRequests: 0}));
+      } finally { releaseHydration(); await context.close(); }
+    }
     completedWidths.push(width);
   }
   assert.equal(caseCount, 12);
+  assert.equal(recoveryCaseCount, 8);
   passed = true;
 } catch (error) {
   process.exitCode = 1;

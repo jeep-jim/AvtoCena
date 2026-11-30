@@ -9,6 +9,17 @@ export function cancelProtectedPhotoRetry(image: HTMLImageElement) {
   pending.delete(image);
 }
 
+/** Start a new bounded cycle only after an explicit user retry. */
+export function retryPhotoManually(image: HTMLImageElement) {
+  const src = image.getAttribute("src") || "";
+  if (!src || !image.isConnected) return false;
+  cancelProtectedPhotoRetry(image);
+  attempts.delete(image);
+  delete image.dataset.photoRetried;
+  image.src = src;
+  return true;
+}
+
 /** Bounded, spaced retries of the same signed or validated AJ image URL. */
 export function retryProtectedPhotoImage(image: HTMLImageElement) {
   const src = image.getAttribute("src") || "";

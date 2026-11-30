@@ -101,7 +101,17 @@ try{
   await page.goto(origin+'/cars?marketPreview=1');
   const count=page.locator('.ac-market-result-count').first();await count.waitFor();
   assert.match(await count.innerText(),/614\s?583/);assert.doesNotMatch(await count.innerText(),/Найдено/);
-  assert.equal(await count.evaluate(el=>getComputedStyle(el).fontWeight),'700');
+  assert.equal(await count.evaluate(el=>getComputedStyle(el).fontWeight),'400');
+  // Render the real Japanese wrapper beside the established market counter.
+  // Both the numeric label and the dot must keep the existing centred style.
+  const counterStyles=await page.locator('.ac-market-result-count').evaluateAll(els=>els.map(el=>{
+   const number=el.querySelector('[data-japan-count-label]')||el.lastElementChild;
+   const style=getComputedStyle(number),box=el.getBoundingClientRect(),heading=el.closest('h2,h3').getBoundingClientRect();
+   return {fontSize:style.fontSize,fontWeight:style.fontWeight,color:style.color,centreOffset:box.y+box.height/2-heading.y-heading.height/2};
+  }));
+  assert.equal(counterStyles.length,2);
+  assert.deepEqual(counterStyles[0],counterStyles[1],'Japan matches the established market count');
+  assert.ok(Math.abs(counterStyles[0].centreOffset)<=1,'market counts stay centred alongside the heading');
   const visible=await page.locator('.ac-catalog-market-rail > div').evaluateAll(els=>els.filter(el=>getComputedStyle(el).display!=='none').length);
   assert.equal(visible,width<768?6:5);
   assert.equal(await page.locator('.ac-catalog-card:visible').count(),width<768?6:5);
