@@ -1762,7 +1762,10 @@ async function failedTerminalImageAuthorityDiagnostic(t, sourceError) {
 test('terminal image authority diagnostics survive both cleanup wrappers', async t => {
   const facts = {version: 1, kind: 'china-state-storage-failure-v1', method: 'GET',
     target: 'accepted', part: 'document', phase: 'headers', attempts: 3, cause: 'UND_ERR_SOCKET'};
-  for (const code of ['china_state_storage_transport', 'china_code_lease_lost', 'china_code_state_changed']) {
+  for (const code of ['china_state_storage_transport', 'china_code_lease_lost', 'china_code_state_changed',
+    'china_state_object_acl', 'china_state_read', 'china_state_missing_changed', 'china_state_canonical_document',
+    'china_state_storage_clock', 'china_state_document', 'china_private_owner_only_acl_required',
+    'china_state_accepted_state', 'china_state_intent', 'china_state_lease']) {
     const sourceError = Object.assign(Error(code), {cause: Error('PRIVATE transport detail'), rawOutput: 'PRIVATE output'});
     if (code === 'china_state_storage_transport') sourceError.stateStorageFailure = copy(facts);
     const {adapterError, report} = await failedTerminalImageAuthorityDiagnostic(t, sourceError);
@@ -1782,7 +1785,7 @@ test('terminal image authority diagnostics survive both cleanup wrappers', async
 });
 
 test('terminal image authority spoofed diagnostics never expose private data or execute traps', async t => {
-  for (const mode of ['extra-field', 'evidence-getter', 'outer-getter', 'inherited', 'outer-proxy', 'evidence-proxy', 'private-code']) {
+  for (const mode of ['extra-field', 'evidence-getter', 'outer-getter', 'inherited', 'outer-proxy', 'evidence-proxy', 'private-code', 'private-read-code']) {
     const facts = {version: 1, kind: 'china-state-storage-failure-v1', method: 'GET',
       target: 'accepted', part: 'document', phase: 'headers', attempts: 3, cause: 'UND_ERR_SOCKET'};
     let traps = 0;
@@ -1799,8 +1802,8 @@ test('terminal image authority spoofed diagnostics never expose private data or 
     }
     if (mode === 'outer-proxy') sourceError = new Proxy(sourceError, handler);
     if (mode === 'evidence-proxy') sourceError.stateStorageFailure = new Proxy(copy(facts), handler);
-    if (mode === 'private-code') {
-      sourceError.message = 'china_code_lease_lost_PRIVATE';
+    if (mode === 'private-code' || mode === 'private-read-code') {
+      sourceError.message = mode === 'private-code' ? 'china_code_lease_lost_PRIVATE' : 'china_state_read_PRIVATE';
       delete sourceError.stateStorageFailure;
     }
     const {adapterError, report} = await failedTerminalImageAuthorityDiagnostic(t, sourceError);

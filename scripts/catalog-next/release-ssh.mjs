@@ -33,6 +33,10 @@ const APP_IMAGE_FAILURE_CODES = new Set([
   // Exact authority causes only; no arbitrary exception text enters diagnostics.
   'china_code_lease_lost', 'china_code_state_changed',
   'china_state_storage_transport', 'china_state_storage_response_incomplete',
+  'china_state_object_acl', 'china_state_read', 'china_state_missing_changed',
+  'china_state_canonical_document', 'china_state_storage_clock', 'china_state_document',
+  'china_private_owner_only_acl_required',
+  'china_state_accepted_state', 'china_state_intent', 'china_state_lease',
   ...`app_image_authority app_image_publication app_image_authority_changed app_image_result_binding
     app_image_policy app_image_policy_changed app_image_prepare_binding app_image_close`.split(/\s+/)
     .map(code => 'china_daily_release_' + code),
