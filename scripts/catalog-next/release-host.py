@@ -448,10 +448,10 @@ JAPAN_UI_PHOTO_CODE_FILES = {'apps/web/components/catalog/CatalogCard.tsx',
 JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF = {'version': 1,
  'kind': 'japan-ui-photo-source-v1',
  'retainedRuntime': 'e7934c27983331cb51dca5aa1917341bbdca9732',
- 'runtimeSha': '19ccd0de10e2179661dfb9540b9a0b18c953a967',
- 'runtimeTree': 'ae81837324abb7e9c701ef20996d63bde3bdd875',
- 'runtimeDiffSha256': '32b6857d5b49c9929b6853adf6cecb3f8b7b1e78671f65aa6f96b1a9d4d88f8b',
- 'manifestSha256': '875a3d97c31ec1a1093f85e9d0f10665087d8232ef04719806ed69b1201989a2',
+ 'runtimeSha': '2347b2191aeef1e743ce612b4b50e185ad223f31',
+ 'runtimeTree': '8098d558aadbd8c4523094e430766529f345e2a1',
+ 'runtimeDiffSha256': 'ac65610711e3816c5bc3bd5f2b1c6705fc80b68ff2ea5066eded88ae9c5a5d97',
+ 'manifestSha256': '19f5d5a2d9e8b98ba4f550cd321e62a74eae6937e73d91ec993553ac3d154432',
  'files': 15}
 
 JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF = {

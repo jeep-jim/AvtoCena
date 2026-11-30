@@ -236,14 +236,18 @@ try {
           const hero = page.locator('button[aria-label="Открыть фотографии автомобиля"] [data-photo-primary]');
           await until(() => hero.evaluate(image => image.complete && image.naturalWidth === 0).catch(() => false),
             'the real SSR gallery image failed before hydration');
+          await hero.evaluate(image => { window.__preHydrationImage = image; });
           assert.equal(primary.count, 1);
           assert.equal(await page.evaluate(() => Boolean(window.__photoRetryFixture)), false, 'React handlers are not installed yet');
           releaseHydration();
           await fixtureReady(page, errors, 'SSR gallery hydrated');
-          await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10);
+          // Parent effects can signal readiness before the child's state update
+          // commits. Let the real failure UI render before pausing its timers.
           await until(() => hero.evaluate(image => getComputedStyle(image).visibility === 'hidden'), 'early broken image is hidden');
+          await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10);
           assert.equal(await page.locator('[data-photo-failure]').count(), 1);
           assert.equal((await page.evaluate(() => window.__photoRetryFixture.errors)), 0, 'the initial error was missed, not artificially replayed');
+          assert.equal(await hero.evaluate(image => image === window.__preHydrationImage), true, 'hydration preserves the actual failed SSR image node');
           assert.equal(primary.count, 1, 'hydration keeps the original image rather than remounting it');
           await page.clock.runFor(15_100);
           await until(() => hero.evaluate(image => image.complete && image.naturalWidth > 0), 'early SSR failure recovered');
@@ -352,6 +356,22 @@ try {
         assert.deepEqual(errors, []);
         recoveryCaseCount++;
         console.log(JSON.stringify({width, scenario, recoveryPassed: true, imageRequests: primary.count, externalRequests: 0}));
+      } catch (error) {
+        const recovery = await page.evaluate(() => ({
+          ready: window.__photoRetryFixture?.ready === true,
+          imageErrors: window.__photoRetryFixture?.errors ?? null, imageLoads: window.__photoRetryFixture?.loads ?? null,
+          failureCount: document.querySelectorAll('[data-photo-failure]').length,
+          images: [...document.querySelectorAll('img[data-photo-primary],img[data-photo-decoded-preview]')].slice(0,12).map(image => ({
+            primary: image.hasAttribute('data-photo-primary'), complete: image.complete, naturalWidth: image.naturalWidth,
+            visibility: getComputedStyle(image).visibility, inlineVisibility: image.style.visibility,
+            state: image.closest('[data-recoverable-photo]')?.getAttribute('data-photo-state') ?? null,
+            retainedSsrNode: image === window.__preHydrationImage,
+          })),
+        })).catch(() => ({pageUnavailable: true}));
+        console.error(JSON.stringify({observation: 'photo_recovery_failed', width, scenario,
+          requests: {primary: primary.count, thumbnail: thumbnail.count, compact: compactThumbnail.count}, recovery,
+          pageErrors: errors.slice(0,5).map(message => message.replace(/https?:\/\/\S+/g, '[url]').slice(0,300))}));
+        throw error;
       } finally { releaseHydration(); await context.close(); }
     }
     completedWidths.push(width);

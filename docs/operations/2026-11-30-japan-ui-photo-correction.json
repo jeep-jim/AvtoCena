@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "status": "source_and_local_gates_verified_awaiting_required_ci3",
-  "updatedAtUtc": "2026-11-30T07:03:17.593828Z",
+  "status": "pre_hydration_fixture_sequence_verified_locally_awaiting_ci4",
+  "updatedAtUtc": "2026-11-30T07:17:05.049184Z",
   "task": "Restore established market counter styling, keep RUB as the main Japan card price, and repair image recovery.",
   "ownerCorrection": "Japan must match the established other-market counters; release71 incorrectly made every counter bold and bottom aligned.",
   "acceptedBefore": {
@@ -11,13 +11,13 @@
     "workflow": "https://github.com/jeep-jim/AvtoCena/actions/runs/46356618289"
   },
   "runtimeCandidate": {
-    "sha": "19ccd0de10e2179661dfb9540b9a0b18c953a967",
-    "tree": "ae81837324abb7e9c701ef20996d63bde3bdd875",
-    "parent": "22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833",
+    "sha": "2347b2191aeef1e743ce612b4b50e185ad223f31",
+    "tree": "8098d558aadbd8c4523094e430766529f345e2a1",
+    "parent": "19ccd0de10e2179661dfb9540b9a0b18c953a967",
     "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
     "branch": "fix/japan-counter-price-photo-20261130",
     "files": 15,
-    "url": "https://github.com/jeep-jim/AvtoCena/commit/19ccd0de10e2179661dfb9540b9a0b18c953a967"
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/2347b2191aeef1e743ce612b4b50e185ad223f31"
   },
   "controllerCandidate": null,
   "requiredCi": null,
@@ -141,13 +141,13 @@
       "skipped": 0
     },
     "localControllerRequiredSuite": {
-      "runtimeSha": "19ccd0de10e2179661dfb9540b9a0b18c953a967",
+      "runtimeSha": "2347b2191aeef1e743ce612b4b50e185ad223f31",
       "total": 2410,
       "passed": 2379,
       "failed": 0,
       "historicalSkipped": 31,
       "frozenSpeedBaselinesPassed": true,
-      "logSha256": "a81ce4335a7d90a44d6e13b6b72377c6c10e82250213b07d77aad3458a86462b"
+      "logSha256": "672a6fb110fc0caa9e5075ca9be4c7c47d2dca4b353ff876d48a2f1645faf833"
     },
     "mainWebTypecheck": "passed",
     "controllerFixtureWiringRegression": {
@@ -163,7 +163,7 @@
       "clientAndServerBuildPassed": true,
       "realCardSsrBytes": 4025,
       "nativePhotoPassed": 7,
-      "browserVerification": "pending required CI3",
+      "browserVerification": "CI3 bootstrap and six desktop base cases passed; full recovery verification awaits CI4",
       "productionFilesChangedSince22f": 0,
       "reportContractPreserved": {
         "baseCases": 12,
@@ -217,7 +217,7 @@
         "zero blank photo regions",
         "photo availability remains diagnostic"
       ],
-      "browserAndLiveVerification": "required CI3 and release acceptance pending",
+      "browserAndLiveVerification": "required CI4 and release acceptance pending",
       "existingObserverMockUpdated": true,
       "finalTargetedPassed": 19
     }
@@ -266,6 +266,33 @@
         "photoArtifactId": 15353023845,
         "priceSortArtifactId": 15353980375
       },
+      "hostContacted": false
+    },
+    {
+      "runId": 46370900712,
+      "jobId": 141687230855,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46370900712",
+      "controllerSha": "359d761e8b8b30e4fccc281e891c30c637637f5a",
+      "runtimeSha": "19ccd0de10e2179661dfb9540b9a0b18c953a967",
+      "status": "failure",
+      "stage": "first desktop pre-hydration recovery case",
+      "observed": {
+        "assertion": "early broken image is hidden",
+        "baseCasesPassed": 6,
+        "recoveryCasesPassed": 0,
+        "bootstrapPassed": true,
+        "photoArtifactId": 15354144171
+      },
+      "causeConfirmed": false,
+      "clockSequenceHypothesis": "Parent effect readiness does not guarantee the child failure-state render committed before pauseAt. Await actual failure UI before pausing; retain all URL/count/no-replay assertions and add SSR node identity.",
+      "diagnosticsAdded": [
+        "request counts",
+        "image complete/naturalWidth",
+        "computed and inline visibility",
+        "photo state",
+        "SSR node identity",
+        "bounded sanitized page errors"
+      ],
       "hostContacted": false
     }
   ],
@@ -319,6 +346,15 @@
       "branch": "fix/japan-counter-price-photo-20261130",
       "files": 15,
       "url": "https://github.com/jeep-jim/AvtoCena/commit/22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833"
+    },
+    {
+      "sha": "19ccd0de10e2179661dfb9540b9a0b18c953a967",
+      "tree": "ae81837324abb7e9c701ef20996d63bde3bdd875",
+      "parent": "22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833",
+      "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+      "branch": "fix/japan-counter-price-photo-20261130",
+      "files": 15,
+      "url": "https://github.com/jeep-jim/AvtoCena/commit/19ccd0de10e2179661dfb9540b9a0b18c953a967"
     }
   ],
   "sourceVerification": {
@@ -326,10 +362,10 @@
       "version": 1,
       "kind": "japan-ui-photo-source-v1",
       "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
-      "runtimeSha": "19ccd0de10e2179661dfb9540b9a0b18c953a967",
-      "runtimeTree": "ae81837324abb7e9c701ef20996d63bde3bdd875",
-      "runtimeDiffSha256": "32b6857d5b49c9929b6853adf6cecb3f8b7b1e78671f65aa6f96b1a9d4d88f8b",
-      "manifestSha256": "875a3d97c31ec1a1093f85e9d0f10665087d8232ef04719806ed69b1201989a2",
+      "runtimeSha": "2347b2191aeef1e743ce612b4b50e185ad223f31",
+      "runtimeTree": "8098d558aadbd8c4523094e430766529f345e2a1",
+      "runtimeDiffSha256": "ac65610711e3816c5bc3bd5f2b1c6705fc80b68ff2ea5066eded88ae9c5a5d97",
+      "manifestSha256": "19f5d5a2d9e8b98ba4f550cd321e62a74eae6937e73d91ec993553ac3d154432",
       "files": 15
     },
     "protectedPathsUnchanged": true,
@@ -340,7 +376,7 @@
       "historicalExportOnlyPreserved": true
     },
     "pricingToServingFileCount": 259,
-    "evidenceSha256": "b1d37fc8b9eab21ba444686f853f1191b091c120f70a558a8f30d21493571fb6"
+    "evidenceSha256": "b15ccf6858a4f96dd81a286c1072e4e3b75998fbe6289d89ba13db9302cefd12"
   },
   "auxiliaryCi2": [
     {
@@ -369,6 +405,28 @@
       "nativePassed": 58,
       "dealerLayoutCases": 10,
       "liveChecksSkippedOnPush": true
+    }
+  ],
+  "auxiliaryCi3": [
+    {
+      "runId": 46370900705,
+      "name": "navigation retention",
+      "status": "success",
+      "controllerSha": "359d761e8b8b30e4fccc281e891c30c637637f5a",
+      "nativePassed": 50,
+      "afterChecksPerWidth": 14,
+      "widths": [
+        390,
+        1440
+      ]
+    },
+    {
+      "runId": 46370900721,
+      "name": "WebKit and sharing",
+      "status": "success",
+      "controllerSha": "359d761e8b8b30e4fccc281e891c30c637637f5a",
+      "webkitCases": 15,
+      "sharingScenarios": 21
     }
   ]
 }
