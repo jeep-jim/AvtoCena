@@ -298,6 +298,7 @@ JAPAN_STABILITY_CATALOG_UI_CODE_FILES = {
     'tests/ajes-source-count-display.test.ts',
     'tests/browser/catalog-short-results-layout-fixture.tsx',
     'tests/browser/catalog-short-results-layout.mjs',
+    'tests/browser/japan-filter-directory.mjs',
     'tests/catalog-brand-navigation.test.ts',
     'tests/catalog-japan-filter-rail.test.ts',
     'tests/catalog-reference-routes.test.ts',

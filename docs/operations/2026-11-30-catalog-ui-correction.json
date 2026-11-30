@@ -2,15 +2,15 @@
   "version": 1,
   "kind": "catalog-ui-correction",
   "status": "prepared_not_published",
-  "checkedAt": "2026-11-30T06:52:00+07:00",
+  "checkedAt": "2026-11-30T07:28:08+07:00",
   "source": {
     "retainedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
-    "runtimeSha": "cc9915e263c963e098c536b787b5bbd323ee5375",
-    "runtimeTree": "1958726707c38a47401e6b575a7a303b168bb5bb",
-    "runtimeDiffSha256": "634125f47cc72806b14a8751839b4b8f795bb5eb5f865e0a78ad8bd991691396",
+    "runtimeSha": "fac85e9fd4ffc9b8cff7aa82484061596a8abb0a",
+    "runtimeTree": "64e8dc23ac6d41b0b2c57390fe19dd91c1bb1f31",
+    "runtimeDiffSha256": "bbcdb5718858e635bf40f721007029cd454a88d49f0eb095f86bf80751fe4ee5",
     "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
-    "pricingToServingDiffSha256": "403571c2de4c8f9c230a3ebd63cce63629ab0f834b306f8c21435350c5753be6",
-    "runtimeFiles": 23,
+    "pricingToServingDiffSha256": "0b52af1c3dca3a23433069c1087cff4f1ab36a26bef11895e0752dc348175b25",
+    "runtimeFiles": 24,
     "pricingToServingFiles": 169
   },
   "acceptedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
@@ -44,7 +44,52 @@
       "skipped": 0
     },
     "webTypecheckPassed": true,
-    "exactRuntimeAndPricingCompatibilityPassed": true
+    "exactRuntimeAndPricingCompatibilityPassed": true,
+    "requiredBrowserFixtures": {
+      "previousRuntime": "cc9915e263c963e098c536b787b5bbd323ee5375",
+      "applicationSourceUnchanged": true,
+      "directoryFixtureIncludedInCurrentRuntime": true,
+      "modelControls": {
+        "passed": 4,
+        "failed": 0
+      },
+      "priceSort": {
+        "passed": 2,
+        "failed": 0
+      },
+      "countAndModelCoverage": {
+        "passed": 2,
+        "failed": 0
+      },
+      "shortResultsLayout": {
+        "passed": 21,
+        "failed": 0
+      },
+      "directoryRetry": {
+        "passed": 3,
+        "failed": 0
+      },
+      "city": {
+        "passed": 4,
+        "failed": 0
+      },
+      "modelSuggestions": {
+        "exitCode": 0
+      },
+      "filterDirectory": {
+        "passed": 20,
+        "failed": 0
+      },
+      "liveAcceptanceClaimed": false
+    },
+    "finalSourceAndProfile": {
+      "runtimeSha": "fac85e9fd4ffc9b8cff7aa82484061596a8abb0a",
+      "exactSourceVerified": true,
+      "hostContacted": false,
+      "controllerTargetedPassed": 159,
+      "controllerTargetedFailed": 0,
+      "controllerTargetedSkipped": 0
+    }
   },
   "liveBeforeChange": {
     "duplicateBrandPage": "Audi,AUDI",
@@ -69,8 +114,32 @@
   },
   "notYetProven": [
     "Root cause and fresh recovery of the observed first-page Audi409",
-    "Short-results geometry in Chromium",
     "New live canonical Audi 24-to-48 journey",
     "Acceptance of this runtime on production"
-  ]
+  ],
+  "controllerCi": {
+    "runId": "46328245043",
+    "reviewedSourceSha": "9ef412f049d49a6adc2a394b8d09f50ee792ddce",
+    "status": "completed",
+    "supersededReason": "Required runtime fixture still expected duplicate raw source makes; canonical successor fixture now preserves both raw inputs and requires one public selection.",
+    "conclusion": "failure",
+    "failedStep": 18,
+    "failure": "Pinned historical directory fixture expected raw MAZDA selector; replacement fixture passed20/20 in real Chromium and is included in fac85e9.",
+    "controller": {
+      "total": 2350,
+      "passed": 2337,
+      "failed": 0,
+      "skipped": 13
+    },
+    "native": {
+      "passed": 973,
+      "failed": 0,
+      "skipped": 0,
+      "runtimeSha": "cc9915e263c963e098c536b787b5bbd323ee5375",
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true
+    },
+    "secondaryNavigation": "success",
+    "secondaryWebkit": "success"
+  }
 }
