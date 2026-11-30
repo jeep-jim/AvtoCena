@@ -13,6 +13,7 @@ import autoprefixer from 'autoprefixer';
 const out = 'artifacts/japan-sanctions-guide';
 const diagnosticBaseRuntime = '199f2ecbd145bf54f85714fdcec78de0b0d02b40';
 const diagnosticActions = [];
+const diagnosticTouchSessions = new WeakMap();
 const traceAction = (name, details = {}) => diagnosticActions.push({name, at: Date.now(), ...details});
 const buildOnly = process.argv.includes('--build-only');
 const require = createRequire(import.meta.url);
@@ -295,6 +296,9 @@ async function swipeGrip(page, context) {
   assert.ok(box && box.y >= 0);
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   const session = await context.newCDPSession(page);
+  const retainedSessions = diagnosticTouchSessions.get(context) || [];
+  retainedSessions.push(session);
+  diagnosticTouchSessions.set(context, retainedSessions);
   traceAction('swipeGrip:session-created', {x, y});
   try {
     const point = dy => [{x, y: y + dy, radiusX: 5, radiusY: 5, force: 1}];
@@ -311,9 +315,8 @@ async function swipeGrip(page, context) {
     await session.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
     traceAction('swipeGrip:touchEnd-replied');
   } finally {
-    traceAction('swipeGrip:detach-start');
-    await session.detach();
-    traceAction('swipeGrip:detach-finished');
+    // Control: keep the touch input session alive until its context closes.
+    traceAction('swipeGrip:session-retained-until-context-close');
   }
 }
 
@@ -508,6 +511,7 @@ async function runCase(origin, width, theme) {
     traceAction('case:finished', {passed: result.passed});
     await savePointerTrace(page, result);
     save(); await context.close();
+    diagnosticTouchSessions.delete(context);
   }
 }
 
