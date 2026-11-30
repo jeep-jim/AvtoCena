@@ -1,4 +1,4 @@
-// Fixed saved-input mechanism replay for release 69. No supplier/host calls,
+// Fixed saved-current mechanism replay prompted by release 69. No supplier/host calls,
 // application startup, source writes, listing or caller-selected object keys.
 import {createHash,createHmac} from 'node:crypto';
 import * as crypto from 'node:crypto';
@@ -59,22 +59,22 @@ const hash=v=>createHash('sha256').update(v).digest('hex');
 const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const exact=(v,keys)=>record(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const at=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(v)?Date.parse(v):NaN;
-const validTime=(value,incident)=>Number.isFinite(at(value))&&at(value)<=incident&&incident-at(value)<7*86400000;
+const validTime=(value,now)=>Number.isFinite(at(value))&&at(value)<=now&&now-at(value)<7*86400000;
 const safeBinding=(role,sql)=>{const cached=ajesSourceCacheSql(sql),v=ajesQueryCacheLocation(cached);
  return {role,querySha256:hash(sql),cacheSha256:v.hash,slot:parseInt(v.hash.slice(0,8),16)%128,
   key:v.key};};
-function validMakes(value,incident){
+function validMakes(value,now){
  return record(value)&&value.page===1&&value.pageSize===500&&value.stale===false&&value.partial!==true
-  &&validTime(value.observedAt,incident)&&Array.isArray(value.makes)&&value.makes.length>0&&value.makes.length<500
+  &&validTime(value.observedAt,now)&&Array.isArray(value.makes)&&value.makes.length>0&&value.makes.length<500
   &&value.received===value.makes.length&&value.makes.every(row=>exact(row,['make','total'])
    &&typeof row.make==='string'&&row.make.trim()&&row.make.length<=160&&Number.isSafeInteger(row.total)&&row.total>=0)
   &&new Set(value.makes.map(row=>row.make.toUpperCase())).size===value.makes.length;
 }
-function validModels(value,sql,incident){
+function validModels(value,sql,now){
  if(!exact(value,['version','kind','policy','queryHash','observedAt','models','pages'])||value.version!==1
   ||value.kind!=='ajes-completed-model-directory-v1'||value.policy!=='japan-completed-model-directory-v1'
   ||value.queryHash!==hash(JSON.stringify(['japan-completed-model-directory-v1',sql]))
-  ||Buffer.byteLength(JSON.stringify(value))>256*1024||!validTime(value.observedAt,incident)
+  ||Buffer.byteLength(JSON.stringify(value))>256*1024||!validTime(value.observedAt,now)
   ||!Array.isArray(value.models)||!value.models.length||!Array.isArray(value.pages)
   ||value.pages.length!==Math.floor(value.models.length/500)+1
   ||value.models.some(row=>!exact(row,['make','model','total'])||typeof row.make!=='string'||!row.make.trim()
@@ -85,24 +85,25 @@ function validModels(value,sql,incident){
  for(let i=0;i<value.pages.length;i++){
   const p=value.pages[i],rows=value.models.slice(i*500,(i+1)*500);
   if(!exact(p,['page','received','observedAt','modelsSha256','queryHash'])||p.page!==i+1||p.received!==rows.length
-   ||p.received!==(i===value.pages.length-1?value.models.length%500:500)||!validTime(p.observedAt,incident)
+   ||p.received!==(i===value.pages.length-1?value.models.length%500:500)||!validTime(p.observedAt,now)
    ||p.modelsSha256!==hash(JSON.stringify(rows))||p.queryHash!==hash(sql.replace(/ limit 0,500$/,' limit '+i*500+',500')))return false;
   if(at(p.observedAt)<oldest){oldest=at(p.observedAt);observedAt=p.observedAt;}
  }
  return value.observedAt===observedAt;
 }
 export function reconstruct(input){
- const incident=Date.parse('2026-11-30T01:36:08.808Z');
- if(Date.now()!==incident)throw Error('compile_unavailable');
+ const now=input.now;
+ if(!Number.isSafeInteger(now)||Date.now()!==now)throw Error('compile_unavailable');
  const query=ajesCatalogQuery({market:'japan',make:'Audi',city:'Новокузнецк',powerTo:'160',page:'1',pageSize:'24'});
  const makesSql=ajesQuery({table:query.table,aggregate:'makes'},input.index).sql;
  const makesBinding=safeBinding('makes',makesSql);
- const result={status:'needs_makes',bindings:[makesBinding],queryScope:'Audi_Novokuznetsk_powerTo160_page1_K_noafter',
+ const result={status:'needs_makes',purpose:'saved_current_mechanism_replay',replayClock:new Date().toISOString(),
+  bindings:[makesBinding],queryScope:'Audi_Novokuznetsk_powerTo160_page1_K_noafter',
   queryDescriptorSha256:hash(JSON.stringify({market:'japan',make:'Audi',city:'Новокузнецк',powerTo:160,page:1,pageSize:24,phase:'k',after:null})),
   computedEvidenceEpoch:hash(JSON.stringify(['japan-known-before-unknown-v1','fac85e9fd4ffc9b8cff7aa82484061596a8abb0a',input.editorial.revision,input.index.digest])),
-  originalRequestInputsAttested:false,liveEpochMatched:null};
+  originalRequestInputsAttested:false,historicalInputSnapshotVerified:false,liveEpochMatched:null};
  if(!input.makes)return result;
- if(!validMakes(input.makes,incident))return {...result,status:'makes_unavailable'};
+ if(!validMakes(input.makes,now))return {...result,status:'makes_unavailable'};
  const audi=input.makes.makes.filter(row=>canonicalCatalogBrand(row.make)==='Audi');
  if(!audi.length)return {...result,status:'makes_unavailable'};
  const resolved={...query,...resolveAjesMakeSelection(query.make,input.makes.makes)};
@@ -115,7 +116,7 @@ export function reconstruct(input){
  const next={...result,status:'needs_models',bindings:[makesBinding,modelsBinding],makeAliasCount:audi.length,
   makeDirectoryRows:input.makes.makes.length,makeDirectoryObservedAt:input.makes.observedAt};
  if(!input.models)return next;
- if(!validModels(input.models,sql,incident))return {...next,status:'models_unavailable'};
+ if(!validModels(input.models,sql,now))return {...next,status:'models_unavailable'};
  const power=buildJapanPowerCandidatePlan({powerTo:query.powerTo,index:input.index,editorial:input.editorial});
  const selected=resolveJapanSourceSelection({power,sourceModels:input.models.models,directoryComplete:true});
  if(!selected.selection)return {...next,status:'plan_unresolved'};
@@ -126,7 +127,7 @@ export function reconstruct(input){
   modelDirectoryPages:input.models.pages.length,modelDirectoryObservedAt:input.models.observedAt,
   sqlBytes:Buffer.byteLength(compiled.sql),encodedBytes:new URLSearchParams({sql:compiled.sql}).toString().length};
  if(input.items){try{final.admissionReplay=replayAudiPowerStages({items:input.items,index:input.index,editorial:input.editorial,
-  observedAt:input.observedAt,replayAt:'2026-11-30T01:36:08.808Z'});}catch(error){
+  observedAt:input.observedAt,replayAt:new Date().toISOString()});}catch(error){
   const failure=error?.replayFailure??{stage:'aggregate',errorClass:['Error','TypeError','RangeError'].includes(error?.name)?error.name:'other',rowsProcessed:null,failedRows:null};
   final.admissionReplay={kind:'audi-power-admission-prefix-replay-v1',completed:false,status:'stage_failed',failure,
    pricingPerformed:false,actualCurrencyRateReplayed:false,displayIdentityReplayed:false,finalPostPricingGuardReplayed:false};
@@ -206,7 +207,7 @@ export function replayAudiPowerStages({items,index,editorial,observedAt,replayAt
   heterogeneousPowerGroups:duplicateGroups.filter(g=>new Set(g.map(encoded)).size>1).length,
   heterogeneousMembershipGroups:duplicateGroups.filter(g=>new Set(g.map(filter.matches)).size>1).length,
   baselineGuardMismatchRows:selected.filter((row:any)=>powerBefore.get(row.id)!==encoded(row)).length};
- const report={version:1,kind:'audi-power-admission-prefix-replay-v1',completed:true,sourcePhase:'k',
+ const report={version:1,kind:'audi-power-admission-prefix-replay-v1',completed:true,sourcePhase:'k',replayAt,sourceObservedAt:observedAt,
   currencyMode:'synthetic_unit_rate_for_classification_only',actualCurrencyRateReplayed:false,
   actualAdmissionReplayed:true,actualSpecificationChangingPricingPrefixReplayed:true,
   pricingPerformed:false,displayIdentityReplayed:false,previewAttachersReplayed:false,publicProjectionReplayed:false,
@@ -227,8 +228,9 @@ export function replayAudiPowerStages({items,index,editorial,observedAt,replayAt
 `;
 const ioStub='const denied=()=>{throw Error("readonly_io_denied")}; export const getJsonStorage=denied,getDataRoot=denied,readDataJson=denied,mutateDataJson=denied; export default new Proxy({}, {get:()=>denied});';
 const asyncStub='const denied=()=>{throw Error("readonly_io_denied")}; export class AsyncLocalStorage {getStore(){return denied()} run(){return denied()} enterWith(){return denied()} disable(){return denied()}}';
-export async function bundleAudi69Compiler({readSource,files,deadline=Date.now()+LIMIT.totalMs,now=Date.now}){
+export async function bundleAudi69Compiler({readSource,files,deadline=Date.now()+LIMIT.totalMs,now=Date.now,diagnosticNow=now()}){
  need(typeof readSource==='function'&&files instanceof Set,'module_scope');
+ need(Number.isSafeInteger(diagnosticNow)&&diagnosticNow<=now(),'arguments');
  let modules=0,bytes=0;const cache=new Map();
  try{
   const compiled=await build({stdin:{contents:ENTRY,sourcefile:'audi69-entry.ts',loader:'ts'},bundle:true,platform:'node',
@@ -258,25 +260,25 @@ export async function bundleAudi69Compiler({readSource,files,deadline=Date.now()
   const source=compiled.outputFiles?.[0]?.text;
   need(typeof source==='string'&&Buffer.byteLength(source)<=LIMIT.bundleBytes,'module_limit');
   need(cache.has(QUARANTINE),'quarantine_binding');
-  const sourceAudit={modules,sourceBytes:bytes,bundleBytes:Buffer.byteLength(source),bundleSha256:hash(source),
+  const sourceAudit={modules,sourceBytes:bytes,bundleBytes:Buffer.byteLength(source),bundleSha256:hash(source),evaluationClock:new Date(diagnosticNow).toISOString(),
    quarantineSha256:hash(cache.get(QUARANTINE)),extraSourcePaths:EXTRA_SOURCE_PATHS.filter(file=>cache.has(file))};
   const module={exports:{}};
   const context=vm.createContext({module,exports:module.exports,Buffer,URL,URLSearchParams,TextEncoder,TextDecoder,
-   replayNow:Date.parse(PROFILE.incidentAt),require:name=>{need(name==='node:crypto','module_scope');return crypto;}},{codeGeneration:{strings:false,wasm:false}});
+   replayNow:diagnosticNow,require:name=>{need(name==='node:crypto','module_scope');return crypto;}},{codeGeneration:{strings:false,wasm:false}});
   new vm.Script('{const NativeDate=Date;globalThis.Date=class Date extends NativeDate {constructor(...args){super(...(args.length?args:[globalThis.replayNow]))} static now(){return globalThis.replayNow}}}')
    .runInContext(context,{timeout:LIMIT.compileMs});
   new vm.Script(source,{filename:'pinned-audi69-replay'}).runInContext(context,{timeout:LIMIT.compileMs});
   need(typeof module.exports.reconstruct==='function','bundle_unavailable');
   return {sourceAudit,compile(input){
-   checkTime(deadline,now);need(Number.isSafeInteger(input?.now),'compile_unavailable');
-   context.replayInput=input;context.replayNow=Date.parse(PROFILE.incidentAt);
+   checkTime(deadline,now);need(input?.now===diagnosticNow,'compile_unavailable');
+   context.replayInput=input;context.replayNow=input.now;
    try{return new vm.Script('module.exports.reconstruct(replayInput)').runInContext(context,{timeout:Math.max(1,Math.min(LIMIT.compileMs,deadline-now()))});}
    catch(error){throw new ReplayError(error?.message==='admission_pipeline_mismatch'?'admission_pipeline_mismatch':'compile_unavailable');}
    finally{delete context.replayInput;}
   }};
  }catch(error){if(error instanceof ReplayError)throw error;throw new ReplayError('bundle_unavailable',error);}
 }
-export async function prepareAudi69Runtime(runtimeRoot,{deadline=Date.now()+LIMIT.totalMs,now=Date.now}={}){
+export async function prepareAudi69Runtime(runtimeRoot,{deadline=Date.now()+LIMIT.totalMs,now=Date.now,diagnosticNow=now()}={}){
  need(typeof runtimeRoot==='string'&&path.isAbsolute(runtimeRoot),'arguments');
  const git=async args=>{
   checkTime(deadline,now);
@@ -292,7 +294,7 @@ export async function prepareAudi69Runtime(runtimeRoot,{deadline=Date.now()+LIMI
  };
  await verify();
  const files=new Set((await git(['ls-tree','-r','--name-only',PROFILE.runtimeSha,'--','apps/web/lib',...EXTRA_SOURCE_PATHS])).trim().split('\n'));
- const compiler=await bundleAudi69Compiler({files,deadline,now,readSource:file=>git(['show',PROFILE.runtimeSha+':'+file])});
+ const compiler=await bundleAudi69Compiler({files,deadline,now,diagnosticNow,readSource:file=>git(['show',PROFILE.runtimeSha+':'+file])});
  await verify();return compiler;
 }
 
@@ -379,6 +381,26 @@ function beforeIncident(envelope,profile=PROFILE){
  need(Number.isFinite(at),'metadata_unavailable');need(at<=Date.parse(profile.incidentAt),'snapshot_after_incident');
  return envelope.value;
 }
+function atDiagnostic(envelope,now){
+ need(record(envelope)&&record(envelope.metadata)&&record(envelope.value),'input_missing');
+ const modified=timestamp(envelope.metadata.lastModified);
+ need(Number.isFinite(modified)&&modified<=now,'metadata_unavailable');return envelope.value;
+}
+function observationTiming(observedAt,now,profile){
+ const observed=timestamp(observedAt);if(!Number.isFinite(observed))return {};
+ const incidentAge=Date.parse(profile.incidentAt)-observed,readAge=now-observed;
+ return {observedAt,observationBeforeIncident:incidentAge>=0,observationAfterIncident:incidentAge<0,
+  freshAtIncident:incidentAge>=0&&incidentAge<30*60000,freshAtRead:readAge>=0&&readAge<30*60000,
+  retainedAtRead:readAge>=0&&readAge<7*86400000,ageAtIncidentMs:incidentAge,ageAtReadMs:readAge};
+}
+function directorySnapshot(role,envelope,value,now,profile){
+ const incident=Date.parse(profile.incidentAt),pages=Array.isArray(value?.pages)?value.pages:[];
+ const pageObservationsAfterIncident=pages.filter(page=>timestamp(page?.observedAt)>incident).length;
+ return {role,contentSha256:envelope.metadata.contentSha256,lastModified:envelope.metadata.lastModified,
+  modifiedAfterIncident:timestamp(envelope.metadata.lastModified)>incident,
+  ...observationTiming(value?.observedAt,now,profile),pageObservationsAfterIncident,
+  anyObservationAfterIncident:timestamp(value?.observedAt)>incident||pageObservationsAfterIncident>0};
+}
 export function validateAudi69Facts(inputs,profile=PROFILE){
  const binding=beforeIncident(inputs.binding,profile),index=beforeIncident(inputs.index,profile),editorial=beforeIncident(inputs.editorial,profile);
  need(binding.version===1&&binding.release===profile.bindingReleaseSha&&binding.digest===profile.indexDigest
@@ -390,32 +412,31 @@ export function validateAudi69Facts(inputs,profile=PROFILE){
 }
 export function inspectAudi69SavedPage(envelope,binding,{now=Date.now(),profile=PROFILE}={}){
  const report={role:binding.role,querySha256:binding.querySha256,cacheSha256:binding.cacheSha256,slot:binding.slot,
-  fullQueryHashMatched:false,found:false,status:'missing',originalRequestInputsAttested:false};
+  fullQueryHashMatched:false,found:false,status:'missing',originalRequestInputsAttested:false,historicalInputSnapshotVerified:false};
  if(!envelope)return {report};
- const saved=envelope.value;need(record(saved),'saved_page_invalid');
+ const saved=atDiagnostic(envelope,now);need(record(saved),'saved_page_invalid');
  need(saved.previous===undefined||Array.isArray(saved.previous)&&saved.previous.length<=3,'saved_page_invalid');
  const entries=[saved,...(saved.previous??[])];report.retainedEntriesExamined=entries.length;
  const matches=entries.map((entry,position)=>({entry,position})).filter(r=>r.entry?.hash===binding.cacheSha256);
  need(matches.length<=1,'saved_page_invalid');if(!matches.length)return {report:{...report,status:'hash_not_retained'}};
  const {entry,position}=matches[0],v=entry.value;
  Object.assign(report,{found:true,position,fullQueryHashMatched:true,
-  cacheEnvelopeModifiedAfterIncident:Date.parse(envelope.metadata?.lastModified)>Date.parse(profile.incidentAt)});
+  cacheEnvelopeLastModified:envelope.metadata.lastModified,
+  cacheEnvelopeModifiedAfterIncident:Date.parse(envelope.metadata.lastModified)>Date.parse(profile.incidentAt)});
  if(!record(v)||v.schemaVersion!==2||v.page!==1||v.pageSize!==24||v.stale!==false||v.partial===true
-  ||!Number.isFinite(timestamp(v.observedAt))||timestamp(v.observedAt)>now
+  ||!Number.isFinite(timestamp(v.observedAt))
   ||!Array.isArray(v.items)||v.items.length>24||!v.items.every(record)
   ||![v.received,v.rejected].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=24)||v.items.length+v.rejected!==v.received
   ||!Array.isArray(v.sourceFields)||v.sourceFields.length>128||v.sourceFields.some(s=>typeof s!=='string'||!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(s)))return {report:{...report,status:'invalid'}};
- const incidentAge=Date.parse(profile.incidentAt)-timestamp(v.observedAt),readAge=now-timestamp(v.observedAt);
- Object.assign(report,{observedAt:v.observedAt,observationBeforeIncident:incidentAge>=0,freshAtIncident:incidentAge>=0&&incidentAge<30*60000,
-  freshAtRead:readAge>=0&&readAge<30*60000,retainedAtRead:readAge>=0&&readAge<7*86400000,
-  ageAtIncidentMs:incidentAge,ageAtReadMs:readAge,received:v.received,rejected:v.rejected,itemCount:v.items.length,
+ const readAge=now-timestamp(v.observedAt);
+ Object.assign(report,{...observationTiming(v.observedAt,now,profile),received:v.received,rejected:v.rejected,itemCount:v.items.length,
   contentSha256:hash(JSON.stringify(v)),sourceSchemaFieldCount:new Set(v.sourceFields).size});
- const status=incidentAge<0?'observation_after_incident':incidentAge>=30*60000?'stale_at_incident':readAge>=7*86400000?'expired_at_read':!v.items.length?'no_admission_rows':'incident_window_match';
+ const status=readAge<0?'observation_after_read':readAge>=7*86400000?'expired_at_read':!v.items.length?'no_admission_rows':'saved_mechanism_match';
  report.status=status;
- return status==='incident_window_match'?{report,items:v.items,observedAt:v.observedAt}:{report};
+ return status==='saved_mechanism_match'?{report,items:v.items,observedAt:v.observedAt}:{report};
 }
-function findMakes(envelope,binding,profile){
- const saved=beforeIncident(envelope,profile);
+function findMakes(envelope,binding,now){
+ const saved=atDiagnostic(envelope,now);
  need(saved.previous===undefined||Array.isArray(saved.previous)&&saved.previous.length<=3,'directory_invalid');
  const matches=[saved,...(saved.previous??[])].filter(v=>v?.hash===binding.cacheSha256);
  need(matches.length===1&&record(matches[0].value),'directory_invalid');return matches[0].value;
@@ -425,47 +446,57 @@ function publicCompiled(value){
  if(Array.isArray(output.bindings))output.bindings=output.bindings.map(({role,querySha256,cacheSha256,slot})=>({role,querySha256,cacheSha256,slot}));
  return output;
 }
-export async function collectAudi69Replay({readObject,compiler,deadline,now=Date.now},profile=PROFILE){
+export async function collectAudi69Replay({readObject,compiler,deadline,now=Date.now,diagnosticNow=now()},profile=PROFILE){
+ need(Number.isSafeInteger(diagnosticNow)&&diagnosticNow<=now(),'arguments');
+ const capturedAt=new Date(diagnosticNow).toISOString(),directorySnapshots=[];
+ const context=()=>({purpose:'saved_current_mechanism_replay',capturedAt,replayClock:capturedAt,
+  originalRequestInputsAttested:false,historicalInputSnapshotVerified:false,directorySnapshots,
+  directoriesAfterIncident:directorySnapshots.some(row=>row.modifiedAfterIncident||row.anyObservationAfterIncident)});
  const raw={};for(const {role}of OBJECTS.slice(0,3)){checkTime(deadline,now);raw[role]=await readObject(role);}
- const input=validateAudi69Facts(raw,profile),at=()=>({...input,now:now(),admissionNow:Date.parse(profile.incidentAt)});
+ const input=validateAudi69Facts(raw,profile),at=()=>({...input,now:diagnosticNow});
  const facts={bindingReleaseSha:profile.bindingReleaseSha,indexDigest:input.index.digest,
   indexContentSha256:raw.index.metadata.contentSha256,configuredIndexBindingVerified:true,editorialContentSha256:hash(JSON.stringify(input.editorial)),
-  originalRequestInputsAttested:false,incidentIndexBindingAttested:false,liveEpochMatched:null};
+  originalRequestInputsAttested:false,historicalInputSnapshotVerified:false,incidentIndexBindingAttested:false,liveEpochMatched:null};
  let compiled=compiler.compile(at());need(compiled?.status==='needs_makes'&&compiled.bindings?.length===1,'compile_unavailable');
  const makesBinding=checkedAudi69Binding(compiled.bindings[0],'makes');readObject.bind('makes',makesBinding);
- input.makes=findMakes(await readObject('makes'),makesBinding,profile);
- compiled=compiler.compile(at());if(compiled.status!=='needs_models')return {completed:false,status:compiled.status,facts,compiled:publicCompiled(compiled)};
+ const makes=await readObject('makes');input.makes=findMakes(makes,makesBinding,diagnosticNow);
+ directorySnapshots.push(directorySnapshot('makes',makes,input.makes,diagnosticNow,profile));
+ compiled=compiler.compile(at());if(compiled.status!=='needs_models')return {...context(),completed:false,status:compiled.status,facts,compiled:publicCompiled(compiled)};
  const modelsBinding=checkedAudi69Binding(compiled.bindings[1],'models');readObject.bind('models',modelsBinding);
- input.models=beforeIncident(await readObject('models'),profile);
- compiled=compiler.compile(at());if(compiled.status!=='compiled')return {completed:false,status:compiled.status,facts,compiled:publicCompiled(compiled)};
+ const models=await readObject('models');input.models=atDiagnostic(models,diagnosticNow);
+ directorySnapshots.push(directorySnapshot('models',models,input.models,diagnosticNow,profile));
+ compiled=compiler.compile(at());if(compiled.status!=='compiled')return {...context(),completed:false,status:compiled.status,facts,compiled:publicCompiled(compiled)};
  const binding=checkedAudi69Binding(compiled.bindings[2],'powerList');readObject.bind('powerList',binding);
- const saved=inspectAudi69SavedPage(await readObject('powerList'),binding,{now:now(),profile});
- if(!saved.items)return {completed:false,status:'saved_power_page_unavailable',facts,compiled:publicCompiled(compiled),savedPage:saved.report};
+ const saved=inspectAudi69SavedPage(await readObject('powerList'),binding,{now:diagnosticNow,profile});
+ if(!saved.items)return {...context(),completed:false,status:'saved_power_page_unavailable',facts,compiled:publicCompiled(compiled),savedPage:saved.report};
  const replay=compiler.compile({...at(),items:saved.items,observedAt:saved.observedAt});
  need(replay?.status==='compiled'&&JSON.stringify(replay.bindings)===JSON.stringify(compiled.bindings)
   &&record(replay.admissionReplay),'compile_unavailable');
- return {completed:replay.admissionReplay.completed===true,status:replay.admissionReplay.completed===true?'replayed':'admission_stage_failed',completionScope:'saved_incident_window_power_page_mechanism_only',facts,
+ return {...context(),completed:replay.admissionReplay.completed===true,status:replay.admissionReplay.completed===true?'saved_mechanism_match':'admission_stage_failed',completionScope:'saved_current_power_page_mechanism_only',facts,
   compiled:publicCompiled(replay),savedPage:saved.report,sourceAudit:compiler.sourceAudit};
 }
 export function boundAudi69Report(report){
  if(Buffer.byteLength(JSON.stringify(report)+'\n')<=LIMIT.outputBytes)return report;
  return {version:1,kind:'japan-audi69-saved-admission-v1',runtimeSha:PROFILE.runtimeSha,completed:false,status:'output_limit',
   sourceVerified:report.sourceVerified===true,objectGets:Number.isSafeInteger(report.objectGets)?report.objectGets:0,
-  originalRequestInputsAttested:false,supplierRequests:0,hostRequests:0,storageWrites:0,bucketListings:0,historyReads:0};
+  purpose:'saved_current_mechanism_replay',originalRequestInputsAttested:false,historicalInputSnapshotVerified:false,
+  supplierRequests:0,hostRequests:0,storageWrites:0,bucketListings:0,historyReads:0};
 }
 export async function replayJapanAudi69(runtimeRoot,{environment=process.env,fetcher=globalThis.fetch,now=Date.now}={}){
+ const diagnosticNow=now(),capturedAt=new Date(diagnosticNow).toISOString();
  const report={version:1,kind:'japan-audi69-saved-admission-v1',runtimeSha:PROFILE.runtimeSha,runtimeTree:PROFILE.runtimeTree,
   failedRunId:PROFILE.failedRunId,incidentAt:PROFILE.incidentAt,completed:false,status:'unavailable',sourceVerified:false,
-  observedAt:new Date(now()).toISOString(),attribution:'fixed_saved_inputs_mechanism_replay_not_original_request_attestation',
+  observedAt:capturedAt,capturedAt,replayClock:capturedAt,purpose:'saved_current_mechanism_replay',
+  attribution:'saved_current_inputs_with_fixed_baseline_facts_not_incident_request_reconstruction',
   originalRequestInputsAttested:false,historicalInputSnapshotVerified:false,liveEpochMatched:null,
-  sourceScope:'one_compiler_bound_Audi_page1_K_slot_current_and_existing_previous_max4',
+  sourceScope:'saved_directories_and_one_compiler_bound_Audi_page1_K_slot_current_and_existing_previous_max4_retained_under_7d',
   objectGets:0,acceptedResponseBytes:0,decodedBytes:0,objectEvidence:[],supplierRequests:0,hostRequests:0,
   storageWrites:0,bucketListings:0,historyReads:0};
  const deadline=now()+LIMIT.totalMs;
  try{
-  const credentials=takeAudi69Credentials(environment),compiler=await prepareAudi69Runtime(runtimeRoot,{deadline,now});report.sourceVerified=true;
+  const credentials=takeAudi69Credentials(environment),compiler=await prepareAudi69Runtime(runtimeRoot,{deadline,now,diagnosticNow});report.sourceVerified=true;
   const readObject=createAudi69Reader({environment:credentials,fetcher,now,deadline,counters:report});
-  Object.assign(report,await collectAudi69Replay({readObject,compiler,deadline,now}));
+  Object.assign(report,await collectAudi69Replay({readObject,compiler,deadline,now,diagnosticNow}));
  }catch(error){report.status=safeCode(error);}
  return boundAudi69Report(report);
 }

@@ -66,6 +66,9 @@ test('actual compiler preserves fixed make query and derives Audi model/list slo
  assert.equal(r.status,'compiled');assert.equal(r.bindings[0].querySha256,PROFILE.makeQuerySha256);assert.equal(r.bindings[0].cacheSha256,PROFILE.makeCacheSha256);
  for(const b of r.bindings)assert.deepEqual(checkedAudi69Binding(b,b.role),JSON.parse(JSON.stringify(b)));
  assert.equal(r.makeAliasCount,1);assert.equal(r.modelDirectoryRows,1);assert.equal(r.originalRequestInputsAttested,false);assert.equal(r.liveEpochMatched,null);
+ assert.equal(r.purpose,'saved_current_mechanism_replay');assert.equal(r.replayClock,new Date(now).toISOString());assert.equal(r.historicalInputSnapshotVerified,false);
+ assert.equal(c.sourceAudit.evaluationClock,r.replayClock);
+ assert.throws(()=>c.compile({...input,now:now+1}),{code:'compile_unavailable'});
  assert(!JSON.stringify(r).includes('PRIVATE'));assert.equal(c.sourceAudit.quarantineSha256,PROFILE.quarantineSha256);
 });
 test('actual full admission and repeated annual prefix keep a consistent public factory fixture stable',async t=>{
@@ -76,6 +79,7 @@ test('actual full admission and repeated annual prefix keep a consistent public 
  assert.equal(r.sourceInputsUnchanged,true);assert.equal(JSON.stringify(input),before);
  assert.equal(r.actualCurrencyRateReplayed,false);assert.equal(r.pricingPerformed,false);assert.equal(r.displayIdentityReplayed,false);
  assert.equal(r.finalPostPricingGuardReplayed,false);safe(r);
+ assert.equal(r.replayAt,new Date(now).toISOString());assert.equal(r.sourceObservedAt,observedAt);
 });
 test('post-admission editorial drive creates a real repeat-annual power transition, with no raw values',async t=>{
  const c=await compiler(t);if(!c)return;const input=prepareInput(c);input.items=input.items.slice(0,1);
@@ -103,21 +107,64 @@ test('construction exceptions report only a finite stage and class, never payloa
 test('real collector reads exactly six bound objects and reports a mechanism replay rather than historical attestation',async t=>{
  const c=await compiler(t);if(!c)return;const input=prepareInput(c),before=JSON.stringify(input),f=fixtureReader(c,input);
  const r=await collectAudi69Replay({readObject:f.read,compiler:c,now:()=>now,deadline:now+30000},f.profile);
- assert.equal(r.completed,true);assert.equal(r.status,'replayed');assert.equal(r.savedPage.status,'incident_window_match');
+ assert.equal(r.completed,true);assert.equal(r.status,'saved_mechanism_match');assert.equal(r.savedPage.status,'saved_mechanism_match');
+ assert.equal(r.completionScope,'saved_current_power_page_mechanism_only');assert.equal(r.directoriesAfterIncident,false);
+ assert.equal(r.purpose,'saved_current_mechanism_replay');assert.equal(r.historicalInputSnapshotVerified,false);
+ assert.equal(r.savedPage.observationBeforeIncident,true);assert.equal(r.savedPage.observationAfterIncident,false);
  assert.equal(r.facts.configuredIndexBindingVerified,true);assert.equal(r.facts.originalRequestInputsAttested,false);
  assert.equal(r.compiled.admissionReplay.stages.admitted.rows,24);assert.equal(JSON.stringify(input),before);safe(r);
  assert.deepEqual(f.calls,OBJECTS.map(x=>x.role));assert(Buffer.byteLength(JSON.stringify(r))<LIMIT.outputBytes);
 });
-test('current and at most three previous entries require the complete cache hash and incident time window',async t=>{
+test('current and at most three previous entries require the complete cache hash, real observation and seven-day retention',async t=>{
  const c=await compiler(t);if(!c)return;const input=prepareInput(c),b=c.compile(input).bindings[2],v=savedValue(input.items);
  const r=inspectAudi69SavedPage(envelope({hash:'0'.repeat(64),value:v,previous:[{hash:b.cacheSha256,value:v}]}),b,{now});
  assert.equal(r.report.position,1);assert.equal(r.report.fullQueryHashMatched,true);assert.equal(r.report.freshAtIncident,true);assert.equal(r.items,v.items);safe(r.report);
- for(const [patch,status]of [[{observedAt:'2026-11-30T01:36:08.809Z'},'observation_after_incident'],[{observedAt:'2026-11-30T01:06:08.808Z'},'stale_at_incident'],[{stale:true},'invalid'],[{partial:true},'invalid'],[{page:2},'invalid'],[{pageSize:48},'invalid']]){
+ for(const value of ['2026-11-30T01:36:08.809Z','2026-11-30T01:06:08.808Z']){
+  const x=inspectAudi69SavedPage(envelope({hash:b.cacheSha256,value:{...v,observedAt:value}}),b,{now});
+  assert.equal(x.report.status,'saved_mechanism_match');assert.equal(x.report.freshAtIncident,false);assert.equal(x.report.retainedAtRead,true);
+  assert.equal(x.report.observationAfterIncident,Date.parse(value)>Date.parse(PROFILE.incidentAt));
+  assert.equal(x.report.ageAtIncidentMs,Date.parse(PROFILE.incidentAt)-Date.parse(value));assert.equal(x.report.ageAtReadMs,now-Date.parse(value));
+  assert.equal(x.observedAt,value);assert.equal(x.items,v.items);assert.equal(x.report.historicalInputSnapshotVerified,false);safe(x.report);
+ }
+ for(const [patch,status]of [[{observedAt:new Date(now+1).toISOString()},'observation_after_read'],[{observedAt:new Date(now-7*86400000).toISOString()},'expired_at_read'],[{stale:true},'invalid'],[{partial:true},'invalid'],[{page:2},'invalid'],[{pageSize:48},'invalid']]){
   const x=inspectAudi69SavedPage(envelope({hash:b.cacheSha256,value:{...v,...patch}}),b,{now});assert.equal(x.report.status,status);assert.equal(x.items,undefined);safe(x.report);
  }
  assert.equal(inspectAudi69SavedPage(envelope({hash:'0'.repeat(64),value:v}),b,{now}).report.status,'hash_not_retained');
  assert.throws(()=>inspectAudi69SavedPage(envelope({hash:b.cacheSha256,value:v,previous:Array(4).fill({hash:'0'.repeat(64),value:v})}),b,{now}),{code:'saved_page_invalid'});
  assert.throws(()=>inspectAudi69SavedPage(envelope({hash:b.cacheSha256,value:v,previous:[{hash:b.cacheSha256,value:v}]}),b,{now}),{code:'saved_page_invalid'});
+});
+test('post-incident directories and exact saved LIST replay at one captured current clock with honest comparison flags',async t=>{
+ const c=await compiler(t);if(!c)return;const input=prepareInput(c),after='2026-11-30T01:53:36.000Z';
+ input.makes.observedAt=after;input.models.observedAt=after;input.models.pages[0].observedAt=after;
+ const bindings=c.compile(input).bindings,before=JSON.stringify(input),saved={...savedValue(input.items),observedAt:after};
+ const f=fixtureReader(c,input,{makes:envelope({hash:bindings[0].cacheSha256,value:input.makes},after),
+  models:envelope(input.models,after),powerList:envelope({hash:bindings[2].cacheSha256,value:saved},after)});
+ let clock=now;const read=async role=>{clock+=1000;return f.read(role);};read.bind=f.read.bind;
+ const r=await collectAudi69Replay({readObject:read,compiler:c,now:()=>clock,deadline:now+30000},f.profile);
+ assert.equal(r.completed,true);assert.equal(r.status,'saved_mechanism_match');assert.equal(r.directoriesAfterIncident,true);
+ assert.equal(r.capturedAt,new Date(now).toISOString());assert.equal(r.replayClock,r.capturedAt);assert.equal(r.compiled.replayClock,r.capturedAt);
+ assert.equal(r.compiled.admissionReplay.replayAt,r.capturedAt);assert.equal(r.compiled.admissionReplay.sourceObservedAt,after);
+ assert.equal(r.compiled.admissionReplay.stages.admitted.rows,24);assert.equal(r.savedPage.ageAtReadMs,now-Date.parse(after));
+ assert.equal(r.savedPage.observationAfterIncident,true);assert.equal(r.savedPage.freshAtIncident,false);assert.equal(r.savedPage.cacheEnvelopeModifiedAfterIncident,true);
+ assert.equal(r.originalRequestInputsAttested,false);assert.equal(r.historicalInputSnapshotVerified,false);
+ assert.deepEqual(r.directorySnapshots.map(x=>[x.role,x.modifiedAfterIncident,x.observationAfterIncident,x.retainedAtRead]),
+  [['makes',true,true,true],['models',true,true,true]]);
+ assert.equal(r.directorySnapshots[1].pageObservationsAfterIncident,1);
+ assert.equal(JSON.stringify(input),before);assert.deepEqual(f.calls,OBJECTS.map(x=>x.role));safe(r);
+ assert(Buffer.byteLength(JSON.stringify(r))<LIMIT.outputBytes);
+});
+test('current directory purpose still rejects future observations, expired directories and metadata newer than the captured clock',async t=>{
+ const c=await compiler(t);if(!c)return;
+ for(const role of ['makes','models'])for(const value of [new Date(now+1).toISOString(),new Date(now-7*86400000).toISOString()]){
+  const input=prepareInput(c);input[role].observedAt=value;if(role==='models')input.models.pages[0].observedAt=value;
+  const f=fixtureReader(c,input),r=await collectAudi69Replay({readObject:f.read,compiler:c,now:()=>now,deadline:now+30000},f.profile);
+  assert.equal(r.completed,false);assert.equal(r.status,role+'_unavailable');assert.equal(f.calls.length,role==='makes'?4:5);
+  assert.equal(r.historicalInputSnapshotVerified,false);safe(r);
+ }
+ const input=prepareInput(c),binding=c.compile(input).bindings[0];
+ const f=fixtureReader(c,input,{makes:envelope({hash:binding.cacheSha256,value:input.makes},new Date(now+1).toISOString())});
+ await assert.rejects(collectAudi69Replay({readObject:f.read,compiler:c,now:()=>now+1000,diagnosticNow:now,deadline:now+30000},f.profile),{code:'metadata_unavailable'});
+ assert.equal(f.calls.length,4);
 });
 test('overwritten or absent target is unavailable without another source, slot or page request',async t=>{
  const c=await compiler(t);if(!c)return;const input=prepareInput(c);
@@ -134,8 +181,10 @@ test('self digest plus exact index raw bytes are mandatory; snapshots written af
  assert.throws(()=>validateAudi69Facts(modified,f.profile),{code:'index_binding'});
  const changed=structuredClone(raw);changed.index.value.models['audi:a1'][0].values.powerHp=111;
  assert.throws(()=>validateAudi69Facts(changed,f.profile),{code:'index_binding'});
- const newer=structuredClone(raw);newer.editorial.metadata.lastModified='2026-11-30T01:36:09.000Z';
- assert.throws(()=>validateAudi69Facts(newer,f.profile),{code:'snapshot_after_incident'});
+ for(const role of ['binding','index','editorial']){
+  const newer=structuredClone(raw);newer[role].metadata.lastModified='2026-11-30T01:36:09.000Z';
+  assert.throws(()=>validateAudi69Facts(newer,f.profile),{code:'snapshot_after_incident'});
+ }
  const absent=structuredClone(raw);delete absent.index.metadata.lastModified;assert.throws(()=>validateAudi69Facts(absent,f.profile),{code:'metadata_unavailable'});
  const overlong=structuredClone(raw);overlong.editorial.value.revision='x'.repeat(129);
  assert.throws(()=>validateAudi69Facts(overlong,f.profile),{code:'editorial_invalid'});

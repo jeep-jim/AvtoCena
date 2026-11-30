@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "catalog-ui-correction",
   "status": "release69_rolled_back_audi_admission_mismatch_under_investigation",
-  "checkedAt": "2026-11-30T08:52:41+07:00",
+  "checkedAt": "2026-11-30T09:05:57+07:00",
   "source": {
     "retainedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
     "runtimeSha": "fac85e9fd4ffc9b8cff7aa82484061596a8abb0a",
@@ -205,7 +205,7 @@
     "storageRetryAdded": false,
     "timeoutsChanged": false,
     "automaticReleaseRetryLoop": false,
-    "next": "Prove a reproducible transition, make a minimal runtime correction, then repeat exact CI and complete live acceptance."
+    "next": "Use current retained directories and a single matching saved first K page for a clearly labeled mechanism reproduction. Keep historical request attribution false and retain real observation times; then make and verify the minimal runtime correction."
   },
   "followupControllerCi": {
     "runId": "46332997630",
@@ -379,5 +379,34 @@
       "imageId": "sha256:2ea258326dcf50995dba673e4ac1379437ac00384bd94a800ad1c937ee3084ed",
       "reason": "exact_terminal_image"
     }
+  },
+  "savedInputDiagnostic": {
+    "runId": "46338192580",
+    "controllerSha": "74bb19822b28d4a6be89181c90ea37ba418959c9",
+    "markerSha": "cac5e4f51a7ad51ef1ca9089d60acf4a4ff24e78",
+    "status": "snapshot_after_incident",
+    "completed": false,
+    "artifactId": "15341127126",
+    "artifactBytes": 1017,
+    "artifactSha256": "4e71ca26b69675b5e345e882c3574da4be54222e6812a939dbbb50160dd48f29",
+    "reportBytes": 1559,
+    "reportSha256": "d8c390d0fdf15c09666a34db95d94e1ecd8762b75390dd8d32f6de9332889a44",
+    "sourceVerified": true,
+    "objectGets": 4,
+    "supplierRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0,
+    "indexExactMountedBytesMatched": true,
+    "indexDigest": "bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b",
+    "indexContentSha256": "66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c",
+    "editorialContentSha256": "a0b3f45e32d0a1be244f8a8d28946d15523d83aaa2792f1a8fbf9b59f8895275",
+    "blockingInput": {
+      "role": "makes",
+      "lastModified": "2026-11-30T01:53:36.000Z",
+      "incidentAt": "2026-11-30T01:36:08.808Z"
+    },
+    "sourceListRead": false,
+    "mechanismReplayed": false,
+    "originalRequestInputsAttested": false
   }
 }
