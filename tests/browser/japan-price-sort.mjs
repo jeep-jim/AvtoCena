@@ -369,6 +369,15 @@ async function main() {
       const errors=[],result={checks:{},screenshots:[],...fixtureReportFlags};let currentPage;
       await context.route('**/*',async route=>{
         const request=route.request(),url=new URL(request.url());
+        // A pre-hydration click follows CatalogLoadMore's real /cars href
+        // instead of issuing an append API read. Record that before the
+        // ordinary fixture fence refuses the unplanned document request.
+        if(state.crossoverHydration && request.isNavigationRequest() && request.frame()===request.frame().page().mainFrame()
+          && url.origin===ORIGIN && ['/cars','/cars/japan'].includes(url.pathname) && url.searchParams.get('page')==='2')
+          state.crossoverHydration.nativePageTwoRequests++;
+        if(url.origin===ORIGIN && url.pathname==='/fixture.js' && state.crossoverHydration){
+          const gate=state.crossoverHydration;gate.held=true;gate.scriptHeld();await gate.wait;
+        }
         const allowed=request.method()==='GET'&&url.origin===ORIGIN&&(url.pathname==='/cars/japan'
           ||['/fixture.js','/fixture.css','/api/catalog/search','/api/catalog/brand-counts','/api/catalog/source-models','/api/catalog/saved-previews','/api/catalog/rates'].includes(url.pathname)
           ||url.pathname.startsWith('/brand-logos/'));
@@ -434,10 +443,46 @@ async function main() {
         need(errors.length===0 && (await page.evaluate(()=>window.__japanPriceSort.errors)).length===0 && !state.serverError,'javascript');
         if(sourceSelection){
           state.failAppend=false;result.japanCrossoverPower160Required=true;
-          await runJapanCrossoverBrowser({context,report:result,capture:async()=>{},
-            onStage:stage=>{result.stage=stage;},onPage:page=>{currentPage=page;},
+          // Keep the exact runtime JavaScript unavailable while the SSR page
+          // is already visible. The live helper must wait for the real
+          // controls' hydration, then perform one ordinary 24 -> 48 append.
+          let releaseScript,controlsReady,scriptHeld,gateTimer;
+          const heldScript=new Promise(resolve=>{scriptHeld=resolve;});
+          const gate={held:false,nativePageTwoRequests:0,scriptHeld,wait:new Promise(resolve=>{releaseScript=resolve;})};
+          state.crossoverHydration=gate;
+          const appendReads=()=>state.requests.filter(query=>query.bodyType==='suv'&&query.powerTo==='160'
+            &&query.page==='2'&&typeof query.after==='string').length;
+          const beforeAppendReads=appendReads();
+          const waitingForControls=new Promise(resolve=>{controlsReady=resolve;});
+          const gateDeadline=new Promise((resolve,reject)=>{
+            gateTimer=setTimeout(()=>reject(Error('japan_price_sort_fixture_crossover_hydration_stage')),15_000);
+          });
+          const journey=runJapanCrossoverBrowser({context,report:result,capture:async()=>{},
+            onStage:stage=>{result.stage=stage;if(stage==='stability_crossover_power160_controls')controlsReady();},
+            onPage:page=>{currentPage=page;},
             verifyPage:verifyJapanPage,verifyFullPage:verifyJapanFullPage,verifyPowerPage:verifyJapanPowerPage,
             verifyVehiclePolicy:verifyJapanVisibleVehiclePolicy,pageReadEvidence:japanPageReadEvidence,readSsrPageEvidence:readJapanSsrPageEvidence});
+          journey.catch(()=>{});
+          try{
+            await Promise.race([Promise.all([waitingForControls,heldScript]),gateDeadline,
+              journey.then(()=>{throw Error('japan_price_sort_fixture_crossover_hydration_stage');})]);
+            clearTimeout(gateTimer);
+            const heldPage=currentPage;
+            await heldPage.waitForFunction(()=>document.querySelectorAll('main.ac-ajes-catalog article').length===24
+              &&document.querySelector('form.ac-catalog-filter-panel button[aria-label="Расширенные фильтры"]:disabled[aria-busy="true"]')
+              &&!window.__japanPriceSort,undefined,{timeout:5000});
+            await heldPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+            need(gate.held && gate.nativePageTwoRequests===0 && appendReads()===beforeAppendReads
+              &&result.checks.crossoverPower160Progress.phase==='controls_wait'
+              &&result.checks.crossoverPower160Progress.controlsReady!==true,'crossover_waits_before_hydration');
+            japanCrossoverSelection(heldPage.url());
+            releaseScript();await journey;
+            need(gate.nativePageTwoRequests===0 && appendReads()===beforeAppendReads+1
+              &&result.checks.crossoverPower160Progress.controlsReady===true,'crossover_hydrated_single_append');
+            result.crossoverHydration={scriptHeld:true,ssrCards:24,clientUnavailableBeforeRelease:true,
+              noAppendBeforeHydration:true,nativePageTwoRequests:0,ordinaryAppendRequests:1,
+              loadedAfter:result.checks.crossoverPower160.loadedAfter};
+          }finally{clearTimeout(gateTimer);releaseScript();state.crossoverHydration=null;}
           result.checkedAt=new Date().toISOString();need(japanCrossoverAcceptancePassed(result),'crossover_proof');
         }
         report.cases.push({name:remount?'remounted_controls':'preserved_controls',passed:true,
@@ -451,10 +496,14 @@ async function main() {
           failedAppendKeeps48:true,pendingKeeps48:true,
           changedQueryRestartsAt24:true,lateOldAggregateIgnored:true,pageErrors:0,requests:state.requests.length,
           helperChecks:result.checks.priceSort,
-          ...(sourceSelection?{crossoverPower160Passed:true,crossoverProof:result.checks.crossoverPower160}: {})});
+          ...(sourceSelection?{crossoverPower160Passed:true,crossoverProof:result.checks.crossoverPower160,
+            delayedCrossoverHydration:result.crossoverHydration}: {})});
       }catch(error){
         report.failure={case:remount?'remounted_controls':'preserved_controls',stage:result.stage,
-          progress:result.checks.priceSortProgress};
+          progress:result.checks.priceSortProgress,
+          ...(sourceSelection?{crossoverProgress:result.checks.crossoverPower160Progress,
+            hydrationGate:state.crossoverHydration?{held:state.crossoverHydration.held,
+              nativePageTwoRequests:state.crossoverHydration.nativePageTwoRequests}:null}:{})};
         if(currentPage&&!currentPage.isClosed())report.failure.controls=await currentPage.evaluate(()=>{
           const describe=node=>node?{tag:node.tagName.toLowerCase(),className:String(node.className).slice(0,240),
             name:node.getAttribute('name'),ariaLabel:node.getAttribute('aria-label')?.slice(0,160)}:null;

@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "kind": "release74-crossover-hydration-investigation",
+  "date": "2026-11-30",
+  "timezone": "Asia/Krasnoyarsk",
+  "release": {
+    "runId": 46390588358,
+    "runNumber": 74,
+    "jobId": 141751750512,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46390588358",
+    "controllerSha": "17b89316ca7851f22ebec1317906c761e52d1c78",
+    "runtimeSha": "f732615c11b75220d6d40e1de36c9412d7382491",
+    "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "status": "rolled_back",
+    "published": false,
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "imageStorageTransferCompleted": true,
+    "errorCode": "china_daily_release_japan_browser_failed"
+  },
+  "artifact": {
+    "id": 15365434573,
+    "bytes": 18489140,
+    "sha256": "dfd41ac8338f1c17cd50ab6342cc0c672f1df038d79be2da39fa3c812b335c09",
+    "downloadVerified": true,
+    "browserReportSha256": "446f8ab215649ffbecf18b9e54f628f67572f306a075c39d6ff491d7bcae040b",
+    "failureScreenshotSha256": "3034d624c44781f9e83365088b2185e56226f1f577dabd8df21e04d52b8290ab"
+  },
+  "observedFailure": {
+    "stage": "stability_crossover_power160_append",
+    "timeout": true,
+    "firstPageCards": 24,
+    "firstPageFreshSsrReceipts": true,
+    "cursorVersion": "j3",
+    "appendResponseRecorded": false,
+    "failureScreenshotActivePage": 2,
+    "failureScreenshotShownCards": 24,
+    "navigationTraceRecorded": false,
+    "precedingRubSourcePriceCountsAudiAndCatalogChecksPassed": true
+  },
+  "diagnosis": {
+    "status": "inference_from_source_and_saved_browser_evidence",
+    "mechanism": "The SSR load-more anchor can follow its page-two href before the client click handler is attached. The crossover helper checked SSR rows but omitted the existing interactive-controls readiness wait.",
+    "supplierInvalidResponseEstablishedAsCause": false,
+    "transportFailureBelongsToPreviousRun": 46385842801
+  },
+  "change": {
+    "runtimeUnchanged": true,
+    "waitForExistingHydratedControls": true,
+    "boundedAppendFailureObservation": true,
+    "delayedJavascriptFixture": true,
+    "acceptanceChecksWeakened": false,
+    "newSupplierRequestsAddedByHelper": 0
+  },
+  "verification": {
+    "targetedNativeTests": 90,
+    "passed": 90,
+    "failed": 0,
+    "frozenBaselinesPassed": true,
+    "independentDiffReviewPassed": true,
+    "localChromiumAvailable": false,
+    "requiredCiPending": true,
+    "newPublicationPending": true,
+    "ordinaryBrowserPhotoVerificationPending": true
+  }
+}

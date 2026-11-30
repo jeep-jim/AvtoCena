@@ -1,6 +1,6 @@
 # Текущий шаг
 
-**30.11.2026, 15:42, Asia/Krasnoyarsk — выпуск72 откатился; готовим объединённое исправление счётчиков, рублёвой цены, восстановления фото и cookie-плашки от действующего runtime e793.** Публикация новой версии пока не подтверждена. [Отчёт исправлений](../operations/2026-11-30-japan-ui-photo-correction.json), [восстановление cookie-плашки](../operations/2026-11-30-cookie-notice-restoration.json).
+**30.11.2026, Asia/Krasnoyarsk — выпуск74 откатился к e793 после browser timeout подгрузки SUV до160; подготовлено узкое исправление ожидания гидратации контролов.** Runtime f732 со счётчиками, рублёвыми ценами, восстановлением фото и cookie-плашкой остаётся тем же. Новая публикация пока не принята. [Разбор74](../operations/2026-11-30-release74-crossover-hydration.json), [отчёт UI](../operations/2026-11-30-japan-ui-photo-correction.json), [cookie](../operations/2026-11-30-cookie-notice-restoration.json).
 
 ## Действующий production
 
@@ -8,7 +8,15 @@
 
 China generation **gen_china_46238032535_1** сохраняется. Pricing runtime **64c6338e0db23c8999096bceefbf113c0136fe15** неизменен. Удаление Метрики/Директа сохраняется; исторический [отчёт выпуска71](../operations/2026-11-30-yandex-retirement.json) не переписывается. В71 ошибочно изменили стиль всех счётчиков и удалили стартовую плашку целиком. Пользователь просил Японию привести к прежнему виду остальных рынков, а плашку оставить без Яндекса.
 
-## Выпуск72 и точная причина остановки
+## Последний выпуск74
+
+[Выпуск74](https://github.com/jeep-jim/AvtoCena/actions/runs/46390588358), controller **17b89316ca7851f22ebec1317906c761e52d1c78**, успешно передал и активировал candidate f732, затем завершился `rolled_back`, `china_daily_release_japan_browser_failed`, `leaseReleased=true`, `retentionPreserved=true`. Транспортная ошибка относится к предшествующему [выпуску73](https://github.com/jeep-jim/AvtoCena/actions/runs/46385842801), а не74. Повторный attempt73 пропущен штатным условием workflow; для следующей публикации нужен новый marker после CI.
+
+Артефакт74 **15365434573**,18 489 140bytes, SHA256 **dfd41ac8338f1c17cd50ab6342cc0c672f1df038d79be2da39fa3c812b335c09** проверен. На `stability_crossover_power160_append` нет append response; screenshot показывает активную страницу2 и24 карточки. Перед кликом SSR имел24 свежих SUV и корректный j3 cursor. До этой точки прошли RUB, source-price order, Audi/A4 continuation, source counts, каталог/город/фильтры. Прямой event/URL перехода74 не сохранён: ранний клик до гидратации — вывод из кода и screenshot, проверяемый новой задержанной JS-фикстурой. Сохранённый `invalid_response` источника сам по себе причиной этого timeout не доказан.
+
+Controller ожидает уже существующий interactive marker CatalogFilters перед обычным кликом; без него отказывает до клика. Добавлена ограниченная диагностика click/request/response/page/count, без URL и сырых ошибок. Exact runtime,21-path scope,формулы,source freshness,24→48,порядок,lease и rollback не меняются. Локальные targeted suites90/90 и исходные baselines PASS; delayed-JS Chromium fixture должна пройти в обязательном CI. Локальный chromium wrapper не имеет бинарника.
+
+## Исторический выпуск72
 
 [RequiredCI5](https://github.com/jeep-jim/AvtoCena/actions/runs/46374172018) на controller **1a444640e254e84389c9c841ceb2daadc7e4796f** и runtime **2f38102fd1c46e480684805ec879626c70e6eaa2** прошёл:1007 native,12 основных photo-сценариев и8 recovery-сценариев. Дополнительные navigation и WebKit/sharing workflows прошли. Снимки счётчиков на1280/light и390/dark просмотрены: общий стиль400 и центрирование, включая реальный JapanCatalogCount.
 
@@ -20,7 +28,7 @@ China generation **gen_china_46238032535_1** сохраняется. Pricing run
 
 ## Кандидат и границы изменений
 
-Опубликован runtime **f732615c11b75220d6d40e1de36c9412d7382491**, tree **c385d3869f9cda647485ddd76eb4433ff565fcea**, ветка `fix/functional-cookie-notice-20261130`. Его source parent d950 и промежуточный2f381 не являются accepted. Объединённый manifest от действующего e793 включает21 путь: 15 Japan UI/test paths и6 cookie/layout/test paths. Из старых15 blobs12 неизменны;3 получили отдельно проверенный узкий follow-up — compact recovery в списке и две photo-фикстуры. Accepted serving plan и retained image остаются e793/dc3.
+Подготовлен исходник runtime **f732615c11b75220d6d40e1de36c9412d7382491**, tree **c385d3869f9cda647485ddd76eb4433ff565fcea**, ветка `fix/functional-cookie-notice-20261130`. Его source parent d950 и промежуточный2f381 не являются accepted. Объединённый manifest от действующего e793 включает21 путь: 15 Japan UI/test paths и6 cookie/layout/test paths. Из старых15 blobs12 неизменны;3 получили отдельно проверенный узкий follow-up — compact recovery в списке и две photo-фикстуры. Accepted serving plan и retained image остаются e793/dc3.
 
 Счётчики возвращены к exact pre71 component/CSS:400 и центрирование. Japan использует тот же стиль. RUB остаётся основной ценой плитки и списка при аукционной сортировке; исходная FINISH JPY остаётся атрибутом статьи для проверки прежнего порядка внутри групп мощности. Для seller-only RUB есть подпись «Без доставки и платежей». Формулы и данные расчёта не меняются.
 
@@ -40,7 +48,7 @@ Cookie-плашка: «Используем необходимые cookie и х�
 
 ## Следующий обязательный шаг
 
-Exact combined21 source binding и pricing compatibility f732 прошли; RUB native37/37 прошли. Общий controller/host/state suite:2418 tests,2387 PASS,31 прежних SKIP,0 FAIL; baselines PASS. Следующий шаг — новый requiredCI на f732 со всеми прежними gates и cookie8. Только после success — marker с единственным проверенным родителем и guarded publication. Исторические privacy88/Japan15 modules неизменны; новых protected/CRM exceptions нет. Freshness/count/source-order/pricing/cursor/lease/rollback gates сохраняются.
+RequiredCI на новом controller с прежним exact f732 и задержанной JS-фикстурой. После success — отдельный marker-only commit, указывающий проверенный main parent, guarded publication и проверка результата до завершения. Затем обычным браузером проверить счётчики,cookie,рублёвые цены и реальные фото: release fence запрещает image redirects, поэтому его пустые фото не доказывают отказ обычного посетителя. Исторические privacy88/Japan15 modules неизменны; новых protected/CRM exceptions нет. Freshness/count/source-order/pricing/cursor/lease/rollback gates сохраняются.
 
 ## Отдельные операционные остатки
 

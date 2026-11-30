@@ -9,7 +9,8 @@ import * as scope from '../scripts/catalog-next/japan-stability-code-scope.mjs';
 import {JAPAN_CATALOG_FAILURE_TEST_FILES, JAPAN_SOURCE_SELECTION_RECOVERY_TEST_FILES}
   from '../scripts/catalog-next/check-photo-runtime-tests.mjs';
 import {japanCrossoverRequirement, japanCrossoverSelection, verifyJapanCrossoverRows, verifyJapanCrossoverAppend,
-  japanCrossoverAcceptancePassed, readJapanCrossoverFirstPage, JAPAN_CROSSOVER_PAGE} from '../scripts/catalog-next/japan-crossover-browser.mjs';
+  japanCrossoverAcceptancePassed, readJapanCrossoverFirstPage, runJapanCrossoverBrowser,
+  observeJapanCrossoverFailure, JAPAN_CROSSOVER_PAGE} from '../scripts/catalog-next/japan-crossover-browser.mjs';
 import {readJapanSsrPageEvidence} from '../scripts/catalog-next/japan-browser-acceptance.mjs';
 import {checkedJapanPaginationCursor} from '../scripts/catalog-next/japan-browser-acceptance.mjs';
 import {checkedJapanSourceCountCursor} from '../scripts/catalog-next/japan-source-count-browser.mjs';
@@ -248,6 +249,91 @@ test('crossover readiness still requires all 24 actual SUV rows and never promot
   assert.equal(progress.phase, 'navigate'); assert.equal(progress.firstPage, undefined);
 });
 
+function crossoverHydrationJourney() {
+  const fixture = crossoverReadinessFixture({shown: 24}), view = fixture.view, priorLocator = view.locator;
+  const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => {resolve = yes; reject = no;});
+    return {promise, resolve, reject}; };
+  const entered = deferred(), hydrated = deferred(), listeners = new Map();
+  const calls = {documents: 0, clicks: 0, responses: 0}, stages = [];
+  const responseTimeout = Object.assign(Error('PRIVATE_RESPONSE_TIMEOUT'), {name: 'TimeoutError'});
+  const marker = {async waitFor(options) {
+    assert.deepEqual(options, {state: 'attached', timeout: 30_000});
+    entered.resolve(); await hydrated.promise;
+  }};
+  const form = {async waitFor({state}) { assert.equal(state, 'visible'); }, locator(selector) {
+    assert.equal(selector, 'button[aria-label="Расширенные фильтры"]:enabled[aria-busy="false"]'); return marker;
+  }};
+  const more = {count: async () => 1, getAttribute: async () => appendHref,
+    click: async () => { calls.clicks++; }};
+  Object.assign(view, {
+    on: (event, listener) => { listeners.set(event, listener); },
+    off: (event, listener) => { assert.equal(listeners.get(event), listener); listeners.delete(event); },
+    setViewportSize: async () => {}, url: () => 'https://avtocena.com' + JAPAN_CROSSOVER_PAGE,
+    goto: async url => { assert.equal(url, view.url()); calls.documents++; return {status: () => 200}; },
+    waitForResponse: () => { calls.responses++; return Promise.reject(responseTimeout); },
+    locator: selector => {
+      if (selector.startsWith('form.ac-catalog-filter-panel:visible')) return form;
+      const catalog = priorLocator(selector), priorChild = catalog.locator;
+      return {...catalog, locator: child => child === 'a.ac-catalog-more[role="button"]' ? more : priorChild(child)};
+    },
+  });
+  const report = {japanCrossoverPower160Required: true, checks: {}};
+  const run = () => runJapanCrossoverBrowser({context: {newPage: async () => view}, report,
+    capture: async () => assert.fail('an incomplete append cannot pass'), onStage: stage => stages.push(stage), onPage: () => {},
+    readSsrPageEvidence: readJapanSsrPageEvidence,
+    verifyPage: () => assert.fail('no append response'), verifyFullPage: () => assert.fail('no append response'),
+    verifyPowerPage: () => assert.fail('no append response'), verifyVehiclePolicy: () => assert.fail('no append response'),
+    pageReadEvidence: () => assert.fail('no append response')});
+  return {entered, hydrated, calls, stages, report, run, responseTimeout, listeners};
+}
+
+test('SSR crossover rows cannot trigger an append before delayed controls hydrate', async () => {
+  const f = crossoverHydrationJourney(); let settled = false;
+  const pending = f.run().then(() => {settled = true; return null;}, error => {settled = true; return error;});
+  await f.entered.promise;
+  const progress = f.report.checks.crossoverPower160Progress;
+  assert.equal(progress.firstPageReadiness.beforeWait.dom.shown, 24);
+  assert.equal(progress.phase, 'controls_wait'); assert.equal(progress.controlsReady, undefined);
+  assert.equal(settled, false); assert.deepEqual(f.calls, {documents: 1, clicks: 0, responses: 0});
+  f.hydrated.resolve(); assert.equal(await pending, f.responseTimeout);
+  assert.equal(progress.controlsReady, true); assert.equal(progress.controlsReadiness.readyChecks, 1);
+  assert.deepEqual(f.calls, {documents: 1, clicks: 1, responses: 1});
+  assert.equal(progress.appendClickCompleted, true); assert.equal(progress.appendResponseObserved, false);
+  assert.equal(progress.failure.phase, 'append'); assert.equal(progress.failure.timeout, true);
+  assert.equal(f.report.japanCrossoverPower160Passed, undefined); assert.equal(f.report.checks.crossoverPower160, undefined);
+  assert.equal(f.listeners.has('request'), false); assert.equal(f.listeners.has('requestfailed'), false);
+  assert.doesNotMatch(JSON.stringify(f.report), /PRIVATE_/);
+});
+
+test('missing hydration fails before click or API wait and preserves the original failure', async () => {
+  const f = crossoverHydrationJourney(), timeout = Object.assign(Error('PRIVATE_HYDRATION_TIMEOUT'), {name: 'TimeoutError'});
+  const pending = f.run().then(() => null, error => error);
+  await f.entered.promise; f.hydrated.reject(timeout);
+  assert.equal(await pending, timeout);
+  assert.deepEqual(f.calls, {documents: 1, clicks: 0, responses: 0});
+  const progress = f.report.checks.crossoverPower160Progress;
+  assert.equal(progress.controlsReady, undefined); assert.equal(progress.failure.phase, 'controls_wait');
+  assert.equal(progress.failure.timeout, true); assert.equal(progress.firstPageReadiness.beforeWait.dom.shown, 24);
+  assert.equal(f.report.japanCrossoverPower160Passed, undefined);
+  assert.doesNotMatch(JSON.stringify(f.report), /PRIVATE_/);
+});
+
+test('append failure observation distinguishes fallback navigation without leaking query or page contents', async () => {
+  const root = {querySelector: () => ({getAttribute: () => '24'}), querySelectorAll: selector =>
+    selector === 'article.ac-catalog-card,article.ac-catalog-list-row' ? Array(24).fill({textContent: 'PRIVATE_CARD_TEXT'})
+      : selector === 'a.ac-catalog-more[role="button"]' ? [{getAttribute: () => 'false'}] : []};
+  const form = {querySelector: () => ({disabled: false, getAttribute: () => 'false'}), getAttribute: () => 'false'};
+  const document = {querySelectorAll: () => [root], querySelector: () => form};
+  const href = 'https://avtocena.com/cars?page=2&after=PRIVATE_CURSOR&private=PRIVATE_QUERY#PRIVATE_FRAGMENT';
+  const observation = await observeJapanCrossoverFailure({evaluate: async (fn, input) => structuredClone(
+    runInNewContext('(' + fn.toString() + ')(input)', {document, location: {href}, URL, input}))});
+  assert.deepEqual(observation, {status: 'recorded', sameOrigin: true, catalogRoute: true, page: 2, hasAfter: true,
+    roots: 1, shown: 24, loadedCount: 24, controlsReady: true, continuationControls: 1, continuationBusy: false, alerts: 0});
+  assert.doesNotMatch(JSON.stringify(observation), /PRIVATE_|https?:|after=/);
+  assert.deepEqual(await observeJapanCrossoverFailure({evaluate: async () => { throw Error('PRIVATE_DOM_ERROR'); }}),
+    {status: 'unavailable'});
+});
+
 test('crossover preserves the row error when observations fail and omits malformed private receipt data', async () => {
   const fixture = crossoverReadinessFixture({malformed: true}), progress = {};
   await assert.rejects(readJapanCrossoverFirstPage(fixture.view, {progress, readSsrPageEvidence: readJapanSsrPageEvidence}),
@@ -292,7 +378,8 @@ test('controller, live producer, host seal and exact-runtime fixture all retain 
   assert.match(read('scripts/catalog-next/daily-release.mjs'), /if \(japanSourceSelectionRequired\(servingPlan\)\) need\(japanSourceSelectionAcceptancePassed/);
   assert.match(read('scripts/catalog-next/japan-browser-acceptance.mjs'), /if\(requireCrossoverPower160\)await runJapanCrossoverBrowser/);
   assert.match(read('scripts/catalog-next/release-host.py'), /if runtime_profile in \(JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES\):\n\s+need\(japan_crossover_acceptance_passed/);
-  assert.match(read('tests/browser/japan-price-sort.mjs'), /await runJapanCrossoverBrowser/);
+  assert.match(read('tests/browser/japan-price-sort.mjs'), /const journey=runJapanCrossoverBrowser/);
+  assert.match(read('tests/browser/japan-price-sort.mjs'), /releaseScript\(\);await journey;/);
   assert.match(read('tests/browser/japan-price-sort.mjs'), /need\(japanCrossoverAcceptancePassed\(result\),'crossover_proof'\)/);
 });
 
