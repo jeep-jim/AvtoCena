@@ -44,7 +44,7 @@ def padded(value,size):
  value['offlinePadding']='x'*(size-len(raw));raw=m.json_bytes(value);assert len(raw)==size
  return raw
 @contextlib.contextmanager
-def fixture():
+def fixture(catalog_ui=False):
  with tempfile.TemporaryDirectory(prefix='japan-report-host-') as temporary:
   root=pathlib.Path(temporary);root.chmod(0o700);m.BASE=root/'releases';m.BASE.mkdir(mode=0o700)
   def regular(filename,maximum=None):
@@ -55,7 +55,8 @@ def fixture():
   m.regular=regular
   m.private_directory=lambda directory:m.need(directory.resolve().is_relative_to(root) and directory.is_dir() and not directory.stat().st_mode&0o022,'recovery_directory')
   runtime,pricing,nonce='a'*40,'b'*40,'c'*32
-  retained=m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED;retained_image=m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE
+  retained=m.JAPAN_STABILITY_CATALOG_UI_RETAINED if catalog_ui else m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED
+  retained_image=m.JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE if catalog_ui else m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE
   generation={'runtimeSha':pricing,'source':{'cursor':8,'sourceObservedAt':'2026-11-28T00:00:00Z'}}
   manifest=m.json_bytes(generation);manifest_sha=m.sha(manifest)
   reference={'market':'china','runtimeSha':retained,'pricingRuntimeSha':pricing,'imageId':retained_image,
@@ -70,7 +71,7 @@ def fixture():
   reference['proof']={'kind':'china-accepted-proof-v1','hostReceiptBase64':encode(receipt_raw),'hostReceiptSha256':m.sha(receipt_raw)}
   previous={'version':1,'kind':'china-accepted-state-v1','market':'china','revision':2,'pending':None,'current':reference,
    'commit':{'nonce':receipt['nonce'],'acceptedAt':receipt['acceptedAt']}}
-  image=m.json_bytes({'runtimeFiles':sorted(m.JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES),'countAcceptance':m.JAPAN_SOURCE_COUNT_POLICY})
+  image=m.json_bytes({'runtimeFiles':sorted(m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES if catalog_ui else m.JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES),'countAcceptance':m.JAPAN_SOURCE_COUNT_POLICY})
   contents={name:manifest if name=='GENERATION.json' else image if name=='image-receipt.json' else b'offline-fixture' for name in m.CODE_UPLOAD_FILES|m.GENERATION_FILES}
   def descriptor(name,raw):return {'name':name,'bytes':len(raw),'sha256':'32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59' if name=='accepted-speed-baseline.json' else m.sha(raw),'compressedBytes':len(raw)+1,'compressedSha256':'1'*64}
   plan={'version':1,'market':'china','mode':'code-update','codeScope':m.JAPAN_STABILITY_CODE_SCOPE,
@@ -100,6 +101,26 @@ def fixture():
   oracle_sha=next(row['sha256'] for row in plan['files'] if row['name']=='acceptance.json')
   report=copy.deepcopy(sample);report.update(version=1,kind='catalog-japan-browser-v1',codeScope=plan['codeScope'],
    release=runtime,nonce=nonce,generationManifestSha256=manifest_sha,oracleSha256=oracle_sha,**timing)
+  if catalog_ui:
+   report.update(japanNumericCountRequired=True,japanCatalogUiRequired=True,japanCatalogUiPassed=True)
+   count_uis=[report['checks']['sourceCount']['ui']]+[value['ui'] for value in report['checks']['priceSort']['counts']]
+   count_uis += [value[key] for value in report['checks']['priceSort']['checks'] for key in ('initialCount','finalCount')]
+   for ui in count_uis:ui['label']=ui['label'].removeprefix('В базе аукционов: ')
+   proof=copy.deepcopy(report['checks']['crossoverPower160'])
+   proof.update(contract='japan-catalog-ui-browser-v1',make='Audi',brandSelectedThroughLogo=True,japanSelectedThroughUi=True,
+    powerSelectedThroughUi=True,canonicalSelection=True,uniqueBrandChips=True,allMakesAudi=True,failedSearchResponses=0,nextCursor=None)
+   proof['nextPage'].update(scanLimited=False,selectionIncomplete=False)
+   proof['layout']={'contract':'rendered-catalog-grid-v1','cards':48,'batches':2,'nonzeroCards':48,'blankChildren':0,'holes':0,
+    'photoRegions':48,'blankPhotoRegions':0,'boundedScrolls':16,'photoAvailabilityDiagnosticOnly':True,
+    'photos':{'decoded':45,'placeholder':1,'pending':1,'failed':1}}
+   proof['directory']=[{'brand':'Audi','slug':'audi','status':'checked','occurrences':1,'labelCanonical':True,'hrefCanonical':True,'logoCanonical':True,'decoded':True},
+    {'brand':'Mercedes-Benz','slug':'mercedes-benz','status':'absent'},{'brand':'Alfa Romeo','slug':'alfa-romeo','status':'absent'}]
+   query=m.sha(json.dumps({'city':'Новокузнецк','make':'Audi','market':'japan'},ensure_ascii=False,separators=(',',':')).encode())
+   proof['aggregate']={'total':1020,'sectionSum':1020,'precision':'source-upper-bound','numericLabel':True,'sourcePrecisionPreserved':True,'exactAdmittedTotalClaimed':False,
+    'sections':[{'market':'japan','total':1000,'precision':'source-upper-bound','numericLabel':True,'sourceCount':{'status':'bounded','sourceTotal':1000,
+     'requestedQueryHash':query,'observedAt':'2026-11-28T11:59:00.000Z','loadedCount':6,'proofKind':'japan-source-count'}},
+     {'market':'china','total':20,'precision':'exact','numericLabel':True}]}
+   report['checks']['catalogUi']=proof
   for key in ('passed','japanFreshnessPassed','japanPowerApiPassed','japanUiPassed','japanVisibilityPassed','readOnlyBrowserFence',
    'japanPetrolPowerUiPassed','japanDetailPowerInputPassed','japanDeliveredCalculationPassed','japanFullPagesPassed',
    'japanPagination24Passed','japanCatalogWarningRemovedPassed','japanModelSelectionPassed','japanCombinedFiltersPassed',
@@ -155,6 +176,35 @@ elif case=='accept_recover':
   reference={**host.plan['previousAcceptedState']['current'],'runtimeSha':host.plan['runtimeSha'],'imageId':host.plan['imageId'],
    'proof':{'kind':'china-accepted-proof-v1','hostReceiptBase64':outcome['hostReceiptBase64'],'hostReceiptSha256':outcome['hostReceiptSha256']}}
   saved=m.verified_history(reference);assert saved['browser']==verdict
+elif case=='numeric_profile':
+ changes=[(lambda x:x.pop('japanNumericCountRequired'),'japan_numeric_count_binding'),
+  (lambda x:x.update(japanNumericCountRequired=False),'japan_numeric_count_binding'),
+  (lambda x:x.update(japanNumericCountRequired='true'),'japan_numeric_count_binding'),
+  (lambda x:x['checks']['sourceCount']['ui'].update(label='В базе аукционов: 1 234'),'japan_browser_binding'),
+  (lambda x:x['checks']['sourceCount']['summary'].update(upperBound=False),'japan_browser_binding'),
+  (lambda x:x.update(japanA4Power160ContinuationPassed=False),'japan_browser_binding'),
+  (lambda x:x.update(japanSourcePriceOrderPassed=False),'japan_browser_binding'),
+  (lambda x:(x.pop('japanCrossoverPower160Required'),x.pop('japanCrossoverPower160Passed'),x['checks'].pop('crossoverPower160')),'japan_browser_binding'),
+  (lambda x:(x.pop('japanCatalogUiRequired'),x.pop('japanCatalogUiPassed'),x['checks'].pop('catalogUi')),'japan_catalog_ui_binding'),
+  (lambda x:x['checks']['catalogUi'].update(failedSearchResponses=1),'japan_catalog_ui_binding'),
+  (lambda x:x['checks']['catalogUi']['aggregate'].update(total=1021),'japan_catalog_ui_binding'),
+  (lambda x:x['checks']['catalogUi']['layout'].update(holes=1),'japan_catalog_ui_binding')]
+ for change,code in changes:
+  with fixture(catalog_ui=True) as (host,reports,submit,operations):
+   speed,details,_=reports(change=change);refused(lambda:submit(speed,details),code)
+   assert not operations and not (host.directory/'BROWSER_SPEED.json').exists()
+ with fixture(catalog_ui=True) as (host,reports,submit,operations):
+  speed,details,verdict=reports();assert submit(speed,details)['saved'] is True
+  assert host.accept(verdict)['accepted'] is True and len(operations)==1
+  outcome=m.read_outcome({'runtimeSha':host.plan['runtimeSha'],'nonce':host.plan['nonce']},verify_current=False)
+  assert base64.b64decode(outcome['browserSpeedBase64'])==speed
+ for flag in (True,'false',0,None):
+  with fixture() as (host,reports,submit,operations):
+   speed,details,_=reports(change=lambda x:x.update(japanNumericCountRequired=flag))
+   refused(lambda:submit(speed,details),'japan_numeric_count_binding');assert not operations
+ with fixture() as (host,reports,submit,operations):
+  speed,details,_=reports(change=lambda x:x.update(japanNumericCountRequired=False))
+  assert submit(speed,details)['saved'] is True
 elif case=='binding_failures':
  changes=[lambda x:x.update(nonce='0'*32),lambda x:x.update(passed=False),lambda x:x.update(productionMutations=1),
   lambda x:x.update(japanSourcePriceOrderPassed=False),lambda x:x.update(japanCrossoverPower160Passed=False)]
@@ -230,6 +280,7 @@ print('ok')
 for (const [name, scenario] of [
   ['Japan-specific decoded and canonical Base64 limits retain every other scope', 'bounds'],
   ['complete source-price/crossover report survives ingest, acceptance, recovery and history at both exact caps', 'accept_recover'],
+  ['new f267 UI profile seals numeric labels without weakening provenance or historical profile binding', 'numeric_profile'],
   ['larger capacity preserves identity, functional, crossover, hash and deadline rejection', 'binding_failures'],
   ['stored proof rereads reject oversized or modified details before acceptance or recovery', 'stored_bounds'],
   ['report ingestion rejects one byte over either cap and keeps photo-Japan details at 256 KiB', 'ingestion_bounds'],

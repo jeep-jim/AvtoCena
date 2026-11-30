@@ -7,6 +7,8 @@ import {prepareJapanModelControlsFixture} from './japan-model-controls-ready.mjs
 import {checkJapanStabilityBrandControl, waitForJapanStabilityControls}
   from '../../scripts/catalog-next/japan-stability-browser.mjs';
 import {japanNavigationErrorCode} from '../../scripts/catalog-next/japan-browser-acceptance.mjs';
+import {japanNumericCountRequired} from '../../scripts/catalog-next/japan-stability-code-scope.mjs';
+import {canonicalCatalogBrand} from '../../apps/web/lib/catalog/brands.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const ORIGIN = 'https://avtocena.com', CITY = 'Новокузнецк';
@@ -187,6 +189,9 @@ async function main() {
     checkpoint('setup');
     need(process.argv.length === 2, 'arguments');
     const plan = JSON.parse(await fs.readFile(path.join(ROOT, '.github/operations/catalog-next/china-code-serving-plan.json'), 'utf8'));
+    const canonicalSelection = japanNumericCountRequired(plan);
+    const expectedMakes = canonicalSelection ? [...new Set(SOURCE_MAKES.map(canonicalCatalogBrand))] : SOURCE_MAKES;
+    const expectedFallback = canonicalSelection ? canonicalCatalogBrand(FALLBACK) : FALLBACK;
     checkpoint('prepare_runtime');
     fixture = await withJapanDirectoryFixtureDeadline(() => prepareJapanBrandDirectoryRetryFixture(process.env.PHOTO_RUNTIME_ROOT, plan), 60_000);
     Object.assign(report, {runtimeSha: plan.runtimeSha, runtimeTree: plan.runtimeTree, componentSha256: fixture.sources,
@@ -297,13 +302,13 @@ async function main() {
         let outcome, rejected;
         try {
           checkpoint('check_directory');
-          outcome = await checkJapanStabilityBrandControl({view: page, controls, rail, visibleRows: VISIBLE_ROWS, progress,
+          outcome = await checkJapanStabilityBrandControl({view: page, controls, rail, visibleRows: VISIBLE_ROWS, progress, canonicalSelection,
             onResponse: async ({data, status}) => {
               const dropdown = controls.locator('.ac-filter-dropdown[data-japan-source-directory-state]');
               if (status !== 200 || Object.keys(data?.counts || {}).length === 0) {
                 await controls.locator('.ac-filter-dropdown[data-japan-source-directory-state="unavailable"]')
                   .waitFor({state: 'visible', timeout: 5000});
-                need(same(await dropdown.locator('button[data-facet-value]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-facet-value'))), [FALLBACK])
+                need(same(await dropdown.locator('button[data-facet-value]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-facet-value'))), [expectedFallback])
                   && await dropdown.getByRole('button', {name: RETRY, exact: true}).isVisible()
                   && await dropdown.getByText('Марка не найдена', {exact: true}).count() === 0, 'honest_source_fallback');
                 state.fallbackObservations++;
@@ -330,7 +335,7 @@ async function main() {
             await trigger.click();
             const warm = remounted.locator('.ac-filter-dropdown[data-japan-source-directory-state="ready"]');
             await warm.waitFor({state: 'visible', timeout: 5000});
-            need(same(await warm.locator('button[data-facet-value]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-facet-value'))), SOURCE_MAKES)
+            need(same(await warm.locator('button[data-facet-value]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-facet-value'))), expectedMakes)
               && state.metadataRequests === 2, 'remount_reuses_successful_cache');
             await trigger.click();
           }

@@ -11,6 +11,10 @@ const sourceName = value => typeof value === 'string' && value.trim() === value 
   && value.length <= 100 && !/[\x00-\x1f\x7f<>|]/.test(value);
 const normalized = value => String(value).normalize('NFKC').toUpperCase().replace(/\s+/g, ' ').trim();
 const pairKey = row => JSON.stringify([row.make, row.model]);
+// The canonical UI still has to cover every source choice. Only the supplier
+// SQL's case/outer-whitespace equivalence is folded for a model; internal
+// spacing, punctuation and full-width spellings remain separate literals.
+const canonicalPairKey = row => JSON.stringify(['AUDI', row.model.trim().toUpperCase()]);
 export const JAPAN_EXACT_COUNT_GATES = Object.freeze(['japanExactCountPassed', 'japanModelCoveragePassed']);
 export const JAPAN_MODEL_COVERAGE_GATES = Object.freeze(['japanModelCoveragePassed']);
 export const JAPAN_SOURCE_BOUNDED_COUNT_ACCEPTANCE = 'japan-source-bounded-incremental-v1';
@@ -231,17 +235,21 @@ export function japanAudiA4Family(value) {
   return /^A4(?:$|[\s(\/-]|[A-Z]+(?:$|[\s(\/-]))/.test(model);
 }
 
-export function verifyJapanModelCoverage(directory, options) {
+export function verifyJapanModelCoverage(directory, options, {canonicalSelection = false} = {}) {
   need(Array.isArray(directory) && directory.length > 0 && Array.isArray(options), 'model_options');
-  need(options.every(row => sourceName(row.make) && sourceName(row.model))
-    && new Set(options.map(pairKey)).size === options.length, 'model_option_identity');
-  const source = directory.map(pairKey).sort(), visible = options.map(pairKey).sort();
+  need(typeof canonicalSelection === 'boolean', 'model_identity_option');
+  const key = canonicalSelection ? canonicalPairKey : pairKey;
+  need(options.every(row => sourceName(row.make) && sourceName(row.model) && (!canonicalSelection || row.make === 'Audi'))
+    && new Set(options.map(key)).size === options.length, 'model_option_identity');
+  const source = [...new Set(directory.map(key))].sort(), visible = options.map(key).sort();
   need(JSON.stringify(source) === JSON.stringify(visible), 'model_coverage');
   return {sourcePairs: source.length, accessiblePairs: visible.length,
     allSourceModelsAccessible: true, noForeignModels: true, pairsSha256: hash(JSON.stringify(source))};
 }
 
-function checkedJapanSourceModelInputs(directory, visibleCards) {
+function checkedJapanSourceModelInputs(directory, visibleCards, {canonicalSelection = false} = {}) {
+  need(typeof canonicalSelection === 'boolean', 'model_identity_option');
+  const key = canonicalSelection ? canonicalPairKey : pairKey;
   need(Array.isArray(directory) && directory.length > 0
     && directory.every(row => sourceName(row?.make) && normalized(row.make) === 'AUDI' && sourceName(row.model))
     && new Set(directory.map(pairKey)).size === directory.length, 'model_source_directory');
@@ -249,7 +257,7 @@ function checkedJapanSourceModelInputs(directory, visibleCards) {
     && visibleCards.every(row => row?.market === 'japan' && /^ajes-stats-[A-Za-z0-9_-]{1,64}$/.test(row.id || '')
       && sourceName(row.make) && normalized(row.make) === 'AUDI' && sourceName(row.model))
     && new Set(visibleCards.map(row => row.id)).size === visibleCards.length, 'model_visible_cards');
-  const source = directory.map(pairKey).sort(), cards = [...new Set(visibleCards.map(pairKey))].sort();
+  const source = [...new Set(directory.map(key))].sort(), cards = [...new Set(visibleCards.map(key))].sort();
   return {source, cards, allowed: new Set([...source, ...cards]),
     cardProvenanceSha256: hash(JSON.stringify(visibleCards.map(row => [row.id, row.make, row.model])
       .sort(([a], [b]) => a.localeCompare(b, 'en'))))};
@@ -259,11 +267,13 @@ function checkedJapanSourceModelInputs(directory, visibleCards) {
  * auction cards. Every literal directory pair remains mandatory; another
  * spelling is permitted only when that exact pair occurs on a verified card.
  * This does not change the strict directory-equality verifier above. */
-export function verifyJapanSourceModelCoverage(directory, options, visibleCards, progress = {}) {
-  const {source, cards, allowed, cardProvenanceSha256} = checkedJapanSourceModelInputs(directory, visibleCards);
+export function verifyJapanSourceModelCoverage(directory, options, visibleCards, progress = {}, {canonicalSelection = false} = {}) {
+  const {source, cards, allowed, cardProvenanceSha256} = checkedJapanSourceModelInputs(directory, visibleCards, {canonicalSelection});
+  const key = canonicalSelection ? canonicalPairKey : pairKey;
   need(Array.isArray(options), 'model_options');
-  const valid = options.filter(row => sourceName(row?.make) && sourceName(row.model));
-  const visible = [...new Set(valid.map(pairKey))].sort(), sourceSet = new Set(source), visibleSet = new Set(visible);
+  const valid = options.filter(row => sourceName(row?.make) && sourceName(row.model)
+    && (!canonicalSelection || row.make === 'Audi'));
+  const visible = [...new Set(valid.map(key))].sort(), sourceSet = new Set(source), visibleSet = new Set(visible);
   const missing = source.filter(key => !visibleSet.has(key));
   const unbacked = visible.filter(key => !allowed.has(key));
   const extras = visible.filter(key => !sourceSet.has(key));
@@ -416,10 +426,11 @@ async function readyControls(view, progress) {
 
 /** The loop expands only already downloaded model options. It never walks
  * supplier listings or silently accepts the picker's first sixty names. */
-export async function collectJapanModelOptions(view, directory, progress = {}) {
+export async function collectJapanModelOptions(view, directory, progress = {}, {canonicalSelection = false} = {}) {
+  const uniqueCount = new Set(directory.map(canonicalSelection ? canonicalPairKey : pairKey)).size;
   const options = view.locator('button[data-model-value][data-model-make]:visible');
-  await options.nth(Math.min(60, directory.length) - 1).waitFor({state: 'visible', timeout: 60_000});
-  for (let expansion = 0; expansion < Math.ceil(directory.length / 60); expansion++) {
+  await options.nth(Math.min(60, uniqueCount) - 1).waitFor({state: 'visible', timeout: 60_000});
+  for (let expansion = 0; expansion < Math.ceil(uniqueCount / 60); expansion++) {
     const more = view.getByRole('button', {name: /^Показать ещё · \d+$/, exact: false});
     if (await more.count() === 0) break;
     need(await more.count() === 1, 'model_more_unique');
@@ -429,14 +440,14 @@ export async function collectJapanModelOptions(view, directory, progress = {}) {
   }
   const rows = await options.evaluateAll(nodes => nodes.map(node =>
     ({make: node.getAttribute('data-model-make'), model: node.getAttribute('data-model-value')})));
-  return {rows, proof: verifyJapanModelCoverage(directory, rows)};
+  return {rows, proof: verifyJapanModelCoverage(directory, rows, {canonicalSelection})};
 }
 
 /** A response event precedes React applying its directory. Wait for actual
  * directory pairs (or a bounded expansion exposing them), not a count that
  * the card-backed fallback may already satisfy. All waits inspect the DOM. */
-export async function collectJapanSourceModelOptions(view, directory, visibleCards, progress = {}, make = 'AUDI') {
-  const inputs = checkedJapanSourceModelInputs(directory, visibleCards);
+export async function collectJapanSourceModelOptions(view, directory, visibleCards, progress = {}, make = 'AUDI', {canonicalSelection = false} = {}) {
+  const inputs = checkedJapanSourceModelInputs(directory, visibleCards, {canonicalSelection});
   need(['AUDI', 'Audi'].includes(make), 'audi_make');
   const options = view.locator('button[data-model-value][data-model-make]:visible');
   const readOptions = () => options.evaluateAll(nodes => nodes.map(node =>
@@ -445,7 +456,7 @@ export async function collectJapanSourceModelOptions(view, directory, visibleCar
   try {
     for (let expansion = 0; expansion <= maxExpansions; expansion++) {
       const remaining = deadline - Date.now(); need(remaining > 0, 'model_directory_ready');
-      const ready = await view.waitForFunction(({make, source, bound, limit}) => {
+      const ready = await view.waitForFunction(({make, source, bound, limit, canonicalSelection}) => {
         const visible = node => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
         const forms = [...document.querySelectorAll('form.ac-catalog-filter-panel')].filter(visible);
         if (forms.length !== 1 || forms[0].querySelector('input[name="make"]')?.value !== make) return false;
@@ -453,25 +464,27 @@ export async function collectJapanSourceModelOptions(view, directory, visibleCar
         if (!input || input.value !== '' || input.getAttribute('aria-expanded') !== 'true') return false;
         const root = input.parentElement;
         const nodes = [...root.querySelectorAll('button[data-model-value][data-model-make]')].filter(visible);
-        const pairs = new Set(nodes.map(node => JSON.stringify([node.getAttribute('data-model-make'), node.getAttribute('data-model-value')])));
+        const pairs = new Set(nodes.map(node => JSON.stringify(canonicalSelection
+          ? ['AUDI', node.getAttribute('data-model-value').trim().toUpperCase()]
+          : [node.getAttribute('data-model-make'), node.getAttribute('data-model-value')])));
         const more = [...root.querySelectorAll('button')].filter(node => visible(node) && /^Показать ещё · \d+$/.test(node.textContent.trim()));
         if (more.length === 0) return nodes.length <= bound && source.every(pair => pairs.has(pair));
         if (more.length !== 1 || nodes.length !== limit) return false;
         const remaining = Number(more[0].textContent.trim().match(/\d+$/)[0]);
         return Number.isSafeInteger(remaining) && remaining > 0
           && nodes.length + remaining >= source.length && nodes.length + remaining <= bound;
-      }, {make, source: inputs.source, bound, limit: 60 * (expansion + 1)}, {timeout: remaining});
+      }, {make, source: inputs.source, bound, limit: 60 * (expansion + 1), canonicalSelection}, {timeout: remaining});
       await ready.dispose();
       const more = view.getByRole('button', {name: /^Показать ещё · \d+$/, exact: false});
       if (await more.count() === 0) break;
       need(await more.count() === 1 && expansion < maxExpansions, 'model_more_unique');
       await more.click(); progress.modelExpansions = (progress.modelExpansions || 0) + 1;
     }
-    const rows = await readOptions(), proof = verifyJapanSourceModelCoverage(directory, rows, visibleCards, progress);
+    const rows = await readOptions(), proof = verifyJapanSourceModelCoverage(directory, rows, visibleCards, progress, {canonicalSelection});
     progress.directoryOptionsReady = true;
     return {rows, proof};
   } catch (error) {
-    try { verifyJapanSourceModelCoverage(directory, await readOptions(), visibleCards, progress); } catch {}
+    try { verifyJapanSourceModelCoverage(directory, await readOptions(), visibleCards, progress, {canonicalSelection}); } catch {}
     throw error;
   }
 }
@@ -535,7 +548,8 @@ export async function runJapanModelCoverageBrowser({context, report, read, captu
   const modelResponse = await downloaded;
   const browserDirectory = checkedJapanAudiDirectory(await modelResponse.json(), modelResponse.status());
   need(JSON.stringify(directory) === JSON.stringify(browserDirectory), 'directory_changed');
-  const coverage = await collectJapanSourceModelOptions(view, directory, makePage.items, progress, make);
+  const canonicalSelection = report.japanNumericCountRequired === true;
+  const coverage = await collectJapanSourceModelOptions(view, directory, makePage.items, progress, make, {canonicalSelection});
   need(coverage.proof.optionPairs <= 60 || progress.modelExpansions > 0, 'model_expansion');
   await capture(view, 'japan-source-models-audi-desktop');
 
@@ -552,8 +566,8 @@ export async function runJapanModelCoverageBrowser({context, report, read, captu
   verifyVehiclePolicy(pages); need(errors === 0 && explicitApiReads === 3, 'model_complete');
   report.checks.modelCoverage = {...coverage.proof, make, sourceMatchesUi: true,
     typedBase: 'A4', typedFamilyNotNarrowed: true, modelExpansions: progress.modelExpansions,
-    sourceFamilyModels: directory.filter(row => japanAudiA4Family(row.model)).length,
-    directory: {status: result.status, stale: false, sourcePairs: directory.length,
+    sourceFamilyModels: new Set(directory.filter(row => japanAudiA4Family(row.model)).map(canonicalSelection ? canonicalPairKey : pairKey)).size,
+    directory: {status: result.status, stale: false, sourcePairs: coverage.proof.sourcePairs,
       pairsSha256: coverage.proof.pairsSha256, browserMatchesApi: true},
     selection, countHonest: true, fullPage: true, checks,
     explicitApiReads, liveExhaustiveScan: false, pageErrors: errors};
@@ -661,7 +675,7 @@ export async function runJapanExactCountBrowser({context, report, read, capture,
   const modelResponse = await downloaded;
   const browserDirectory = checkedJapanAudiDirectory(await modelResponse.json(), modelResponse.status());
   need(JSON.stringify(directory) === JSON.stringify(browserDirectory), 'directory_changed');
-  const coverage = await collectJapanModelOptions(view, directory, progress);
+  const coverage = await collectJapanModelOptions(view, directory, progress, {canonicalSelection: report.japanNumericCountRequired === true});
   progress.phase = 'typed_a4';
   await input.fill('A4');
   await form.getByRole('button', {name: 'Применить', exact: true}).click();
@@ -751,7 +765,8 @@ export async function runJapanExactCountBrowser({context, report, read, capture,
     budgetExactCountPassed: true, liveExhaustiveScan: false,
     explicitApiReads: 6 + Number(continuation.followed) + Number(budgetNext.followed), pageErrors: errors};
   report.checks.modelCoverage = {...coverage.proof, make, typedBase: 'A4', typedFamilyNotNarrowed: true,
-    modelExpansions: progress.modelExpansions || 0, sourceFamilyModels: directory.filter(row => japanAudiA4Family(row.model)).length};
+    modelExpansions: progress.modelExpansions || 0, sourceFamilyModels: new Set(directory.filter(row => japanAudiA4Family(row.model))
+      .map(report.japanNumericCountRequired === true ? canonicalPairKey : pairKey)).size};
   report.japanExactCountPassed = true; report.japanModelCoveragePassed = true;
   progress.phase = 'complete'; await capture(view, 'japan-exact-count-audi-a4-desktop');
   await view.close(); onPage(null); return pages;

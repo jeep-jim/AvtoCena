@@ -1,5 +1,9 @@
 # Текущий шаг
 
+**30.11.2026, 06:52, Asia/Krasnoyarsk — текущая задача: замечания владельца к маркам, счётчикам и пустым участкам каталога.** Подготовлен и точно проверен runtime `cc9915e263c963e098c536b787b5bbd323ee5375`, на production он ещё не опубликован. [Короткое доказательство и оставшиеся проверки](../operations/2026-11-30-catalog-ui-correction.json). Канонические марки, числовые счётчики, привязка сохранённой выдачи к запросу и CSS короткой страницы исправлены; причина first-page Audi409 пока не установлена. Последняя одиночная Audi выдача была stale/partial:16 карточек, supplier `visitor_restricted`/cooldown без новой попытки. Предстоят exact CI и bounded live gate, без обхода ограничения источника. Принятое production состояние ниже сохраняется.
+
+## Принятый выпуск 67
+
 Checkpoint: **30.11.2026, 05:47, Asia/Krasnoyarsk**. **Япония принята на production и независимо проверена обычным браузером.** [Выпуск №67](https://github.com/jeep-jim/AvtoCena/actions/runs/46316615809) завершён SUCCESS: completed/published=true, status=accepted, retentionPreserved/leaseReleased=true. Runtime **f26793ce858e5dc3e94fa706e3bca632ba2f893f**, tree **6010e0864ae1ad1be3b9effd8458ea465af236f8**; controller **48adb19a3aff0b789d652a9ea638b62671596982**, marker **2326927b441ac435348f7c84a25eb6ce466a0efc**. [Проверяемый итоговый отчёт](../operations/2026-11-30-japan-release67-acceptance.json).
 
 ## Принятый результат

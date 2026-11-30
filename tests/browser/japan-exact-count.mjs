@@ -19,9 +19,9 @@ import {runJapanExactCountBrowser, runJapanModelCoverageBrowser, japanExactCount
   verifyJapanFiniteSelection, JAPAN_SOURCE_BOUNDED_COUNT_ACCEPTANCE}
   from '../../scripts/catalog-next/japan-exact-count-browser.mjs';
 import {JAPAN_SOURCE_COUNT_ACCEPTANCE, japanSourceCountRequirement, runJapanSourceCountBrowser,
-  japanA4Power160ContinuationRequirement, runJapanA4Power160ContinuationBrowser}
+  japanA4Power160ContinuationRequirement, runJapanA4Power160ContinuationBrowser, japanNumericCountRequirement}
   from '../../scripts/catalog-next/japan-source-count-browser.mjs';
-import {japanA4Power160ContinuationRequired, japanSourcePriceOrderRequired} from '../../scripts/catalog-next/japan-stability-code-scope.mjs';
+import {japanA4Power160ContinuationRequired, japanSourcePriceOrderRequired, japanNumericCountRequired} from '../../scripts/catalog-next/japan-stability-code-scope.mjs';
 import {japanSourcePriceOrderRequirement} from '../../scripts/catalog-next/japan-source-price-order-browser.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -502,6 +502,11 @@ async function main() {
     need(requireSourcePriceOrder===japanSourcePriceOrderRequired(plan)
       &&(!requireSourcePriceOrder||requireSourceCount&&requirePowerContinuation),'source_price_order_profile');
     if(requireSourcePriceOrder)report.japanSourcePriceOrderRequired=true;
+    const requireNumericCount=japanNumericCountRequirement(process.env.CATALOG_JAPAN_NUMERIC_COUNT_REQUIRED);
+    need(requireNumericCount===japanNumericCountRequired(plan)&&(!requireNumericCount||requireSourcePriceOrder),'numeric_count_profile');
+    if(requireNumericCount)report.japanNumericCountRequired=true;
+    const verifyFixtureVisible=(view,items,payload,options)=>verifyJapanPriceSortVisible(view,items,payload,
+      {...options,numericCountLabel:requireNumericCount});
     fixture=await prepare(process.env.PHOTO_RUNTIME_ROOT,plan,{powerContinuation:requirePowerContinuation});
     const helperFiles=['scripts/catalog-next/japan-exact-count-browser.mjs','scripts/catalog-next/japan-price-sort-browser.mjs',
       'scripts/catalog-next/japan-source-count-browser.mjs',
@@ -521,7 +526,7 @@ async function main() {
       active={remount,now:new Date().toISOString(),requests:[],failAppend:false,holdNext:false,held:false};
       active.releaseWait=new Promise(resolve=>{active.release=resolve;});
       const state=active,context=await browser.newContext({viewport:{width:1440,height:1000},locale:'ru-RU',serviceWorkers:'block'});
-      const errors=[],result={checks:{},screenshots:[]};let currentPage;
+      const errors=[],result={checks:{},screenshots:[],...(requireNumericCount?{japanNumericCountRequired:true}:{})};let currentPage;
       await context.route('**/*',async route=>{
         const request=route.request(),url=new URL(request.url());
         const allowed=request.method()==='GET'&&url.origin===ORIGIN&&(url.pathname==='/cars/japan'||state.sourceCount&&url.pathname==='/cars/japan/Audi/A4'
@@ -550,7 +555,7 @@ async function main() {
           verifyPage:verifyJapanPage,verifyFullPage:verifyJapanFullPage,verifyPowerPage:verifyJapanPowerPage,
           pageReadEvidence:japanPageReadEvidence,readSsrPageEvidence:readJapanSsrPageEvidence,
           verifyVehiclePolicy:verifyJapanVisibleVehiclePolicy};
-        const pages=await runJapanPriceSortBrowser({...callbacks,requireExactCount:true,sourcePriceOrder:requireSourcePriceOrder});
+        const pages=await runJapanPriceSortBrowser({...callbacks,requireExactCount:true,sourcePriceOrder:requireSourcePriceOrder,numericCountLabel:requireNumericCount});
         need(result.japanPriceSortPassed&&result.japanCountDisplayPassed,'price_journey');
         const page=currentPage,prior=[...pages[2].items,...pages[3].items];
         result.stage='fixture_failed_append';state.failAppend=true;
@@ -558,7 +563,7 @@ async function main() {
         await page.locator('main.ac-ajes-catalog').getByRole('button',{name:'Показать ещё',exact:true}).click();
         need((await failed).status()===503,'failed_append_transport');
         await page.locator('main.ac-ajes-catalog [role="alert"]').waitFor({state:'visible',timeout:5000});
-        const retained=await verifyJapanPriceSortVisible(page,prior,pages[3],{requireExactCount:true,query:japanPriceSortApi('totalRub')});
+        const retained=await verifyFixtureVisible(page,prior,pages[3],{requireExactCount:true,query:japanPriceSortApi('totalRub')});
         need(retained.loaded===48&&retained.exactProof.total===73,'failed_append_count');
         const oldKey=await page.evaluate(()=>JSON.stringify(window.__japanExactCount.current.initial));
         state.failAppend=false;state.holdNext=true;result.stage='fixture_pending_sort';
@@ -569,13 +574,13 @@ async function main() {
         state.release();const selected=await selection;if(selected.error)throw selected.error;state.holdNext=false;
         const query={market:'japan',city:CITY,powerTo:'160',sort:'totalRubDesc'};
         const first=fixtureResult(query,state.now);
-        const reset=await verifyJapanPriceSortVisible(page,first.items,first,{sort:'totalRubDesc',requireExactCount:true,query});
+        const reset=await verifyFixtureVisible(page,first.items,first,{sort:'totalRubDesc',requireExactCount:true,query});
         need(reset.loaded===24&&reset.exactProof.total===73,'reset_count');
         const oldSummary={...pages[3].countSummary,total:999999,countProof:{...pages[3].countSummary.countProof,
           sourceTotal:999999,sourceDistinctTotal:999999,groupedTotal:999999,baseAdmittedTotal:999999,admittedTotal:999999,knownTotal:999999,unknownTotal:0}};
         await page.evaluate(({key,summary})=>window.__japanExactCount.late({queryKey:key,summary,text:'999999',total:999999}),{key:oldKey,summary:oldSummary});
         await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-        await verifyJapanPriceSortVisible(page,first.items,first,{requireExactCount:true,query});
+        await verifyFixtureVisible(page,first.items,first,{requireExactCount:true,query});
         result.stage='fixture_finite_exhaustion';
         const finite=[first];let loaded=[...first.items];
         while(finite.at(-1).hasMore){
@@ -586,15 +591,15 @@ async function main() {
           await page.locator('main.ac-ajes-catalog').getByRole('button',{name:'Показать ещё',exact:true}).click();
           need((await appended).status()===200,'finite_http');
           const next=fixtureResult({...query,page:String(nextPage),after},state.now);finite.push(next);loaded.push(...next.items);
-          await verifyJapanPriceSortVisible(page,loaded,next,{requireExactCount:true,query});
+          await verifyFixtureVisible(page,loaded,next,{requireExactCount:true,query});
         }
         const finiteProof=verifyJapanFiniteSelection(finite,{expectedIds:EXACT_FIXTURE_IDS,query});
         need(await page.locator('main.ac-ajes-catalog').getByRole('button',{name:'Показать ещё',exact:true}).count()===0,'finite_no_more');
         need((await page.evaluate(()=>window.__japanExactCount.errors)).length===0,'finite_hydration');
         await page.close();
-        const audiPages=await runJapanExactCountBrowser({...callbacks,verifyVisible:verifyJapanPriceSortVisible});
+        const audiPages=await runJapanExactCountBrowser({...callbacks,verifyVisible:verifyFixtureVisible});
         need(result.japanExactCountPassed&&result.japanModelCoveragePassed&&result.checks.modelCoverage.sourcePairs>60,'exact_journey');
-        const budgetQuery={market:'japan',city:CITY,make:'AUDI',model:'A4',powerTo:'160',budgetTo:'1303000'};
+        const budgetQuery={market:'japan',city:CITY,make:requireNumericCount?'Audi':'AUDI',model:'A4',powerTo:'160',budgetTo:'1303000'};
         const budgetPages=audiPages.filter(value=>value.countSummary.countProof.requestedQueryHash===japanExactCountQueryHash(budgetQuery));
         const budgetFinite=verifyJapanFiniteSelection(budgetPages,{expectedIds:BUDGET_FIXTURE_IDS,query:budgetQuery});
         need(budgetFinite.total===38&&budgetFinite.pageSizes.join(',')==='24,14','budget_finite');
@@ -605,11 +610,11 @@ async function main() {
         // Exercise the independent release branch with no positive aggregate
         // supplied to SSR, the real controls, or the explicit API verifier.
         state.modelCoverage=true;result.stage='fixture_incremental_models';
-        const modelReport={checks:{},screenshots:[]};let positiveExactCountsSupplied=0;
+        const modelReport={checks:{},screenshots:[],...(requireNumericCount?{japanNumericCountRequired:true}:{})};let positiveExactCountsSupplied=0;
         const modelPages=await runJapanModelCoverageBrowser({...callbacks,report:modelReport,
           read:async api=>{const value=await callbacks.read(api);
             if(Array.isArray(value.data.items)&&value.data.total!==null)positiveExactCountsSupplied++;
-            return value;},verifyVisible:verifyJapanPriceSortVisible});
+            return value;},verifyVisible:verifyFixtureVisible});
         const countsIncomplete=modelPages.length===2&&modelPages.every(value=>value.total===null&&value.countSummary===null);
         need(modelReport.countAcceptance===JAPAN_SOURCE_BOUNDED_COUNT_ACCEPTANCE
           &&modelReport.japanModelCoveragePassed===true&&modelReport.japanExactCountPassed===null
@@ -640,15 +645,17 @@ async function main() {
             japanSourceCountPassed:false,japanModelCoverageRequired:true,japanModelCoveragePassed:false,
             japanExactCountRequired:false,japanExactCountPassed:null,checks:{},screenshots:[],
             ...(requireSourcePriceOrder?{japanSourcePriceOrderRequired:true}:{}),
+            ...(requireNumericCount?{japanNumericCountRequired:true}:{}),
             ...(requirePowerContinuation?{japanA4Power160ContinuationRequired:true,japanA4Power160ContinuationPassed:false}:{})};
           result.sourceCountReport=sourceReport;
-          const sourcePages=await runJapanSourceCountBrowser({...callbacks,report:sourceReport,verifyVisible:verifyJapanPriceSortVisible,
-            auctionDatabaseLabel:requireSourcePriceOrder});
+          const sourcePages=await runJapanSourceCountBrowser({...callbacks,report:sourceReport,verifyVisible:verifyFixtureVisible,
+            auctionDatabaseLabel:requireSourcePriceOrder,numericCountLabel:requireNumericCount});
           need(sourceReport.japanSourceCountPassed===true&&sourceReport.japanModelCoveragePassed===true
             &&sourcePages.every(value=>value.total===null&&value.countSummary===null)
             &&sourceReport.checks.sourceCount.pagination.loadedAfter===48,'source_count_journey');
           sourceCountAcceptance={passed:true,countAcceptance:sourceReport.countAcceptance,
             ...(requireSourcePriceOrder?{japanSourcePriceOrderRequired:true}:{}),
+            ...(requireNumericCount?{japanNumericCountRequired:true}:{}),
             sourceCount:sourceReport.checks.sourceCount,modelCoverage:sourceReport.checks.modelCoverage};
           if(requirePowerContinuation){
             need(sourceReport.japanA4Power160ContinuationPassed===true&&state.controlledPowerTransitions.length===2,
@@ -674,7 +681,7 @@ async function main() {
             const inverseReport={...sourceReport,japanA4Power160ContinuationPassed:false,checks:{...sourceReport.checks}};
             result.sourceCountReport=inverseReport;
             await runJapanA4Power160ContinuationBrowser({...callbacks,view:currentPage,report:inverseReport,
-              verifyVisible:verifyJapanPriceSortVisible,pageErrors:()=>errors.length});
+              verifyVisible:verifyFixtureVisible,pageErrors:()=>errors.length});
             collectTransitions(inverseReport.checks.a4Power160Continuation,state.controlledPowerTransitions);
             a4Power160ContinuationAcceptance={passed:true,checkedAt:new Date().toISOString(),
               japanA4Power160ContinuationRequired:true,japanA4Power160ContinuationPassed:true,
@@ -708,13 +715,13 @@ async function main() {
         await recovery.locator('main.ac-ajes-catalog').getByRole('button',{name:'Показать ещё',exact:true}).click();
         need((await recoveryAppend).status()===200,'recovery_append_http');
         const recoveredRows=[...recoveryFirst.items,...recoveryNext.items];
-        await verifyJapanPriceSortVisible(recovery,recoveredRows,recoveryNext,{requireExactCount:true,query:recoveryQuery});
+        await verifyFixtureVisible(recovery,recoveredRows,recoveryNext,{requireExactCount:true,query:recoveryQuery});
         const oldBudgetSummary={...oldSummary,countProof:{...oldSummary.countProof,
           requestedQueryHash:japanExactCountQueryHash(budgetQuery),queryHash:audiPages.at(-1).countSummary.countProof.queryHash}};
         await recovery.evaluate(({key,summary})=>window.__japanExactCount.late({queryKey:key,summary,text:'999999',total:999999}),
           {key:oldBudgetKey,summary:oldBudgetSummary});
         await recovery.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-        await verifyJapanPriceSortVisible(recovery,recoveredRows,recoveryNext,{requireExactCount:true,query:recoveryQuery});
+        await verifyFixtureVisible(recovery,recoveredRows,recoveryNext,{requireExactCount:true,query:recoveryQuery});
 
         result.stage='fixture_count_expiry';
         await recovery.clock.fastForward(31*60_000);

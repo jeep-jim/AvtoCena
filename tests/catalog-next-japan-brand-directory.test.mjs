@@ -4,8 +4,6 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {canonicalCatalogHref} from '../apps/web/lib/catalog/catalog-routes.ts';
-import {brandSelectionQuery} from '../apps/web/lib/catalog/brand-navigation.ts';
 import {canonicalCatalogBrand} from '../apps/web/lib/catalog/brands.ts';
 import {JAPAN_STABILITY_BRANDS_API, checkedJapanStabilityBrandDirectory,
   verifyJapanStabilityBrandOptions, verifyJapanStabilityBrandRail as verifyRail, checkJapanStabilityBrandControl,
@@ -26,13 +24,40 @@ const visibleRows = [{id: 'ajes-stats-T1', market: 'japan', make: 'TOYOTA'},
 const sourceValues = ['BENZ', 'MERCEDES', 'MAZDA', 'TOYOTA'];
 const verifyJapanStabilityBrandRail = (...args) => verifyRail(...args, canonicalCatalogBrand);
 function link(label, makes) {
+  // Historical controller receipts carried literal source spellings in their
+  // URL. Keep this synthetic fixture independent of the corrected UI builder.
   const query = new URL(pageUrl).searchParams;
-  query.set('market', 'japan');
-  return {title: 'Автомобили ' + label + ' под заказ',
-    href: canonicalCatalogHref('/cars?' + brandSelectionQuery(query.toString(), makes))};
+  for (const key of ['market', 'make', 'brand', 'page', 'after']) query.delete(key);
+  if (makes.length > 1) query.set('make', makes.join(','));
+  return {title: 'Автомобили ' + label + ' под заказ', href: '/cars/japan'
+    + (makes.length === 1 ? '/' + encodeURIComponent(makes[0]) : '') + '?' + query};
 }
 const links = () => [link('Mercedes-Benz', ['BENZ', 'MERCEDES']), link('Mazda', ['MAZDA']),
   link('Toyota', ['TOYOTA']), link('Honda', ['HONDA'])];
+
+test('canonical UI keeps one brand selection while covering every observed source spelling', () => {
+  const source = checkedJapanStabilityBrandDirectory({...payload(), counts: {
+    AUDI: 30, Audi: 20, 'MERCEDES BENZ': 12, 'Mercedes-Benz': 11, ALFAROMEO: 4, 'Alfa Romeo': 3,
+  }}, 200, now);
+  const identity = {canonicalSelection: true, canonicalMake: canonicalCatalogBrand};
+  const values = ['Audi', 'Mercedes-Benz', 'Alfa Romeo'];
+  const proof = verifyJapanStabilityBrandOptions(source, values, 'ready', identity);
+  assert.equal(proof.sourceMakes, 6); assert.equal(proof.filterMakes, 3);
+  assert.equal(proof.completeSourceCovered, true);
+  for (const bad of [values.slice(1), [...values, 'AUDI'], [...values, 'Ford'], ['AUDI', ...values.slice(1)]])
+    assert.throws(() => verifyJapanStabilityBrandOptions(source, bad, 'ready', identity), /brand_filter_/);
+  const cards = [{id: 'ajes-stats-A1', market: 'japan', make: 'AUDI'}];
+  const canonicalLinks = values.map(label => link(label, [label]));
+  assert.equal(verifyRail(source, canonicalLinks, cards, pageUrl, 'ready', canonicalCatalogBrand,
+    {canonicalSelection: true}).sourceLinksMatched, true);
+  const duplicate = [...canonicalLinks]; duplicate[0] = link('Audi', ['Audi', 'AUDI']);
+  assert.throws(() => verifyRail(source, duplicate, cards, pageUrl, 'ready', canonicalCatalogBrand,
+    {canonicalSelection: true}), /brand_rail_source_names/);
+  assert.equal(verifyJapanStabilityBrandFallback(['Audi'], cards, null, 503, identity).sourceFallbackVerified, true);
+  assert.throws(() => verifyJapanStabilityBrandFallback(['Audi', 'AUDI'], cards, null, 503, identity), /brand_fallback_/);
+  assert.equal(verifyJapanStabilityBrandRailFallback(canonicalLinks, cards, source, pageUrl, canonicalCatalogBrand,
+    undefined, {canonicalSelection: true}).sourceFallbackVerified, true);
+});
 
 test('current counts metadata certifies only fresh positive source names without legacy directory markers', () => {
   const checked = directory();

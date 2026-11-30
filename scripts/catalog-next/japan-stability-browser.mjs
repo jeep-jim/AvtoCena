@@ -67,10 +67,13 @@ export function checkedJapanStabilityBrandDirectory(payload, status, now = Date.
     sourceNamesSha256: hash(JSON.stringify(sortedValues(makes)))};
 }
 
-export function verifyJapanStabilityBrandOptions(directory, values, state) {
+export function verifyJapanStabilityBrandOptions(directory, values, state, {canonicalSelection = false, canonicalMake} = {}) {
   need(state === 'ready', 'brand_filter_unavailable');
   need(Array.isArray(values) && values.every(name), 'brand_filter_rows');
-  const keys = values.map(makeKey), expected = distinctMakes(directory.makes).map(makeKey);
+  need(typeof canonicalSelection === 'boolean' && (!canonicalSelection || typeof canonicalMake === 'function'), 'brand_filter_identity');
+  const identity = canonicalSelection ? value => makeKey(canonicalMake(value)) : makeKey;
+  const keys = values.map(identity), expected = [...new Set(directory.makes.map(identity))];
+  if (canonicalSelection) need(values.every(value => value === canonicalMake(value)), 'brand_filter_canonical');
   need(keys.length > 0 && new Set(keys).size === keys.length && sameValues(keys, expected), 'brand_filter_names');
   return {sourceMakes: directory.makes.length, filterMakes: keys.length,
     sourceNamesSha256: directory.sourceNamesSha256, observedAt: directory.observedAt,
@@ -106,7 +109,7 @@ function railMakeValues(href, pageUrl) {
 /** Display aliases may group source names, but every link must retain all of
  * its actual source spellings. Extra rail makes require a verified visible
  * Japan card; those fallbacks never stand in for the complete counts response. */
-export function verifyJapanStabilityBrandRail(directory, links, visibleRows, pageUrl, state, canonicalMake) {
+export function verifyJapanStabilityBrandRail(directory, links, visibleRows, pageUrl, state, canonicalMake, {canonicalSelection = false} = {}) {
   need(state === 'ready', 'brand_rail_unavailable');
   need(typeof canonicalMake === 'function', 'brand_rail_presentation');
   need(Array.isArray(visibleRows) && visibleRows.length > 0 && visibleRows.every(row => auctionRow(row) && name(row.make)),
@@ -124,7 +127,7 @@ export function verifyJapanStabilityBrandRail(directory, links, visibleRows, pag
     need(name(label), 'brand_rail_names');
     const key = label.toLocaleLowerCase('en-US'), group = groups.get(key);
     need(group && group.label === label && !seen.has(key), 'brand_rail_names'); seen.add(key);
-    need(sameValues(railMakeValues(link.href, pageUrl), [...group.makes]), 'brand_rail_source_names');
+    need(sameValues(railMakeValues(link.href, pageUrl), canonicalSelection ? [group.label] : [...group.makes]), 'brand_rail_source_names');
   }
   const source = new Set(directory.makes);
   return {railMakes: groups.size, completeSourceCovered: true,
@@ -160,17 +163,20 @@ function fallbackSourceMakes(visibleRows, payload, status) {
   return distinctMakes([...visibleRows.map(row => row.make), ...source]);
 }
 
-export function verifyJapanStabilityBrandFallback(values, visibleRows, payload, status) {
-  const allowed = fallbackSourceMakes(visibleRows, payload, status).map(makeKey);
+export function verifyJapanStabilityBrandFallback(values, visibleRows, payload, status, {canonicalSelection = false, canonicalMake} = {}) {
+  need(typeof canonicalSelection === 'boolean' && (!canonicalSelection || typeof canonicalMake === 'function'), 'brand_fallback_identity');
+  const identity = canonicalSelection ? value => makeKey(canonicalMake(value)) : makeKey;
+  const allowed = fallbackSourceMakes(visibleRows, payload, status).map(identity);
   need(Array.isArray(values) && values.length > 0 && values.every(name), 'brand_fallback_rows');
-  const keys = values.map(makeKey);
+  const keys = values.map(identity);
+  if (canonicalSelection) need(values.every(value => value === canonicalMake(value)), 'brand_fallback_canonical');
   need(new Set(keys).size === keys.length && keys.every(value => allowed.includes(value))
-    && visibleRows.every(row => keys.includes(makeKey(row.make))), 'brand_fallback_source_names');
+    && visibleRows.every(row => keys.includes(identity(row.make))), 'brand_fallback_source_names');
   return {sourceFallbackVerified: true, fallbackMakes: keys.length,
     sourceNamesSha256: hash(JSON.stringify(sortedValues(values))), completeSourceCovered: false, fallbackOnly: true};
 }
 
-export function verifyJapanStabilityBrandRailFallback(links, visibleRows, directory, pageUrl, canonicalMake, initialObservation) {
+export function verifyJapanStabilityBrandRailFallback(links, visibleRows, directory, pageUrl, canonicalMake, initialObservation, {canonicalSelection = false} = {}) {
   need(typeof canonicalMake === 'function' && Array.isArray(directory?.makes), 'brand_rail_presentation');
   const allowed = fallbackSourceMakes(visibleRows, null, 0);
   const first = initialObservation?.data, observed = Date.parse(first?.generationId || '');
@@ -181,7 +187,13 @@ export function verifyJapanStabilityBrandRailFallback(links, visibleRows, direct
   for (const link of links) {
     const label = typeof link?.title === 'string' && /^Автомобили (.+) под заказ$/u.exec(link.title)?.[1];
     need(name(label) && !seen.has(label), 'brand_rail_fallback_names'); seen.add(label);
-    for (const make of railMakeValues(link.href, pageUrl)) {
+    const values = railMakeValues(link.href, pageUrl);
+    if (canonicalSelection) {
+      need(values.length === 1 && values[0] === label && canonicalMake(label) === label, 'brand_rail_fallback_source_names');
+      const aliases = [...source].filter(make => canonicalMake(make) === label);
+      need(aliases.length > 0, 'brand_rail_fallback_source_names');
+      for (const make of aliases) covered.add(make);
+    } else for (const make of values) {
       need(source.has(make) && canonicalMake(make) === label, 'brand_rail_fallback_source_names'); covered.add(make);
     }
   }
@@ -204,7 +216,9 @@ export function verifyJapanStabilityBrandRequestCount(actual, proofs) {
  * one actual Retry; success still requires the original fresh complete source
  * and exact option/rail identity checks. There is no explicit metadata fetch. */
 export async function checkJapanStabilityBrandControl({view, controls, rail, visibleRows,
-  expectedDirectory, onResponse = () => {}, capture = async () => {}, progress = {}}) {
+  expectedDirectory, onResponse = () => {}, capture = async () => {}, progress = {}, canonicalSelection = false}) {
+  need(typeof canonicalSelection === 'boolean', 'brand_selection_option');
+  const canonicalMake = canonicalSelection ? (await import('../../apps/web/lib/catalog/brands.ts')).canonicalCatalogBrand : undefined;
   Object.assign(progress, {phase: 'opening', attempts: [], dropdownRetries: 0, railRetries: 0});
   const before = view.url(), trigger = controls.locator('button[aria-label="Выбрать марки автомобилей"]:visible');
   need(new URL(before).searchParams.get('city') === CITY && await trigger.count() === 1
@@ -257,7 +271,7 @@ export async function checkJapanStabilityBrandControl({view, controls, rail, vis
     need(await retry.count() === 1 && await retry.isVisible()
       && await dropdown.getByText('Марка не найдена', {exact: true}).count() === 0, 'brand_fallback_notice');
     const values = await dropdown.locator('button[data-facet-value]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-facet-value')));
-    const fallback = verifyJapanStabilityBrandFallback(values, visibleRows, observed.data, observed.status);
+    const fallback = verifyJapanStabilityBrandFallback(values, visibleRows, observed.data, observed.status, {canonicalSelection, canonicalMake});
     await visibleCardsMatch(view, view.locator('main.ac-ajes-catalog'), visibleRows);
     progress.dropdownFallback = fallback;
     progress.dropdownRetries = 1;
@@ -271,7 +285,7 @@ export async function checkJapanStabilityBrandControl({view, controls, rail, vis
   await parent.locator('.ac-filter-dropdown[data-japan-source-directory-state="ready"]')
     .waitFor({state: 'visible', timeout: 15_000});
   const values = await dropdown.locator('button[data-facet-value]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-facet-value')));
-  const proof = verifyJapanStabilityBrandOptions(directory, values, await dropdown.getAttribute('data-japan-source-directory-state'));
+  const proof = verifyJapanStabilityBrandOptions(directory, values, await dropdown.getAttribute('data-japan-source-directory-state'), {canonicalSelection, canonicalMake});
   need(await dropdown.getByText('Марка не найдена', {exact: true}).count() === 0
     && await dropdown.getByRole('button', {name: retryName, exact: true}).count() === 0, 'brand_filter_unavailable');
   progress.phase = 'dropdown_capture'; await capture(view);
@@ -292,14 +306,14 @@ export async function checkJapanStabilityBrandControl({view, controls, rail, vis
       need(await retry.count() === 1 && await retry.isVisible(), 'brand_rail_fallback_notice');
       await visibleCardsMatch(view, view.locator('main.ac-ajes-catalog'), visibleRows);
       progress.railFallback = verifyJapanStabilityBrandRailFallback(await readLinks(), visibleRows, directory, before,
-        canonicalCatalogBrand, initialObservation);
+        canonicalCatalogBrand, initialObservation, {canonicalSelection});
       progress.phase = 'rail_retry'; progress.railRetries = 1; await retry.click();
     }
     progress.phase = 'rail_ready';
     await view.locator(railSelector + '[data-japan-source-directory-state="ready"]')
       .waitFor({state: 'visible', timeout: 60_000});
     Object.assign(proof, verifyJapanStabilityBrandRail(directory, await readLinks(), visibleRows, before,
-      await rail.getAttribute('data-japan-source-directory-state'), canonicalCatalogBrand));
+      await rail.getAttribute('data-japan-source-directory-state'), canonicalCatalogBrand, {canonicalSelection}));
     if (progress.railRetries) {
       // router.refresh may remount the controls; do not open them again or wait
       // for a metadata request that the component's fresh cache need not make.

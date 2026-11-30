@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import {japanCatalogUiAcceptancePassed} from './japan-catalog-ui-browser.mjs';
 import {createReadStream, createWriteStream} from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -24,7 +25,7 @@ import {JAPAN_STABILITY_CODE_SCOPE, japanPowerOrderRequired, japanSourceNamesReq
   japanSourceBoundedIncrementalRequired, japanLiteralFamilyRequired, japanSourceBoundedAcceptancePassed,
   japanSourceCountRequired, japanSourceCountAcceptancePassed, japanCountAcceptance,
   japanA4Power160ContinuationRequired, japanA4Power160ContinuationAcceptancePassed,
-  japanSourcePriceOrderRequired, japanSourcePriceOrderAcceptancePassed, japanSourceSelectionRequired, japanSourceSelectionAcceptancePassed,
+  japanSourcePriceOrderRequired, japanSourcePriceOrderAcceptancePassed, japanSourceSelectionRequired, japanSourceSelectionAcceptancePassed, japanNumericCountRequired,
   JAPAN_OBSERVED_TIMING_POLICY, japanObservedTimingRequired} from './japan-stability-code-scope.mjs';
 import {checkedCrmChinaManifestProof, checkedCrmChinaEvidence, verifyCrmChinaUnauthorizedAccess} from './crm-china-status-proof.mjs';
 import {readJapanPhotoRetryFixture, checkedJapanPhotoRetryEvidence} from './japan-photo-retry-proof.mjs';
@@ -586,6 +587,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
                   CATALOG_JAPAN_A4_POWER160_CONTINUATION_REQUIRED: japanA4Power160ContinuationRequired(servingPlan) ? '1' : '0',
                   CATALOG_JAPAN_CROSSOVER_POWER160_REQUIRED: japanSourceSelectionRequired(servingPlan) ? '1' : '0',
                   CATALOG_JAPAN_SOURCE_PRICE_ORDER_REQUIRED: japanSourcePriceOrderRequired(servingPlan) ? '1' : '0',
+                  CATALOG_JAPAN_NUMERIC_COUNT_REQUIRED: japanNumericCountRequired(servingPlan) ? '1' : '0',
                   CATALOG_JAPAN_BRAND_DIRECTORY_REQUIRED: japanBrandDirectoryRequired(servingPlan) ? '1' : '0'}});
               let japanRaw;
               try { japanRaw = await fs.readFile(japanOutput); }
@@ -648,10 +650,14 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
                 && japan.japanModelCoveragePassed === true, 'japan_browser_binding');
               if (japanSourceBoundedIncrementalRequired(servingPlan)) need(japanSourceBoundedAcceptancePassed(japan), 'japan_browser_binding');
               const sourcePriceOrder = japanSourcePriceOrderRequired(servingPlan);
+              const numericCountLabel = japanNumericCountRequired(servingPlan);
+              need(numericCountLabel ? japan.japanNumericCountRequired === true
+                : japan.japanNumericCountRequired === undefined || japan.japanNumericCountRequired === false, 'japan_numeric_count_binding');
+              if (numericCountLabel) need(japanCatalogUiAcceptancePassed(japan), 'japan_catalog_ui_binding');
               if (japanSourceCountRequired(servingPlan)) need(japanSourceCountAcceptancePassed(japan,
-                {auctionDatabaseLabel: sourcePriceOrder}), 'japan_browser_binding');
+                {auctionDatabaseLabel: sourcePriceOrder,numericCountLabel}), 'japan_browser_binding');
               if (japanA4Power160ContinuationRequired(servingPlan)) need(japanA4Power160ContinuationAcceptancePassed(japan,
-                {auctionDatabaseLabel: sourcePriceOrder}), 'japan_browser_binding');
+                {auctionDatabaseLabel: sourcePriceOrder,numericCountLabel}), 'japan_browser_binding');
               if (sourcePriceOrder) need(japanSourcePriceOrderAcceptancePassed(japan), 'japan_browser_binding');
               if (japanSourceSelectionRequired(servingPlan)) need(japanSourceSelectionAcceptancePassed(japan), 'japan_browser_binding');
               if (observedJapanTiming) {

@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {japanCatalogUiAcceptancePassed} from './japan-catalog-ui-browser.mjs';
 import {selectJapanPowerBeforePriceSort, selectJapanPriceSort, japanPriceSortSelectionUrl}
   from './japan-price-sort-browser.mjs';
 import {JAPAN_SOURCE_COUNT_ACCEPTANCE, verifyJapanSourceCountSummary, readVisibleSourceCount,
@@ -244,6 +245,7 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
   observeResponse = () => {}}) {
   need(report.countAcceptance === JAPAN_SOURCE_COUNT_ACCEPTANCE && report.japanSourcePriceOrderRequired === true,
     'profile');
+  const countOptions = {auctionDatabaseLabel: true, numericCountLabel: report.japanNumericCountRequired === true};
   const progress = report.checks.priceSortProgress = {phase: 'navigate', explicitApiReads: 0};
   const pages = [], counts = [], checks = [];
   const view = await context.newPage(); onPage(view); let errors = 0;
@@ -262,7 +264,7 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
       && received.data.countIncomplete === true && Array.isArray(received.data.items) && received.data.items.length === 0,
     'count_response');
     const summary = verifyJapanSourceCountSummary(received.data.countSummary, {query, positive: true, fresh: true});
-    const ui = await readVisibleSourceCount(view, summary, 24, query, {auctionDatabaseLabel: true});
+    const ui = await readVisibleSourceCount(view, summary, 24, query, countOptions);
     const value = {selection: power ? 'power160' : 'plain', query, summary, ui,
       independentCount: true, queryHashVerified: true, admittedTotal: null};
     counts.push(value); progress.counts = counts; return value;
@@ -286,7 +288,7 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
     need(await more.count() === 1, 'append_control');
     const cursor = japanSourcePriceContinuation(await more.getAttribute('href'), {sort});
     const cursorProof = checkedJapanSourceCountCursor(cursor);
-    const initialCount = await readVisibleSourceCount(view, powerCount.summary, 24, powerCount.query, {auctionDatabaseLabel: true});
+    const initialCount = await readVisibleSourceCount(view, powerCount.summary, 24, powerCount.query, countOptions);
     Object.assign(progress, {phase: 'append', sort, cursor, beforeIdsSha256: hash(JSON.stringify(before.map(row => row.id))), firstPage});
     onStage(sort === 'totalRubDesc' ? 'stability_source_price_desc_append' : 'stability_source_price_asc_append');
     const requestedAt = Date.now();
@@ -313,7 +315,7 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
     } else need(next.nextCursor === null, 'next_cursor');
     const after = await readJapanSourcePriceDomRows(view, 48, sort);
     const append = verifyJapanSourcePriceAppend({before, items: next.items, after, sort});
-    const finalCount = await readVisibleSourceCount(view, powerCount.summary, 48, powerCount.query, {auctionDatabaseLabel: true});
+    const finalCount = await readVisibleSourceCount(view, powerCount.summary, 48, powerCount.query, countOptions);
     need(japanPriceSortSelectionUrl(view.url(), {sort})
       && await catalog.getByRole('alert').count() === 0, 'append_selection');
     checks.push({sort, status: received.status, ...append, firstPage: {...firstPage, shown: 24},
@@ -337,7 +339,8 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
 }
 
 function requiredFinalProofs(report) {
-  const options = {auctionDatabaseLabel: report.japanSourcePriceOrderRequired === true};
+  const options = {auctionDatabaseLabel: report.japanSourcePriceOrderRequired === true,
+    numericCountLabel: report.japanNumericCountRequired === true};
   return {
     ...(report.japanSourceCountRequired === true
       ? {japanSourceCountPassed: japanSourceCountAcceptancePassed(report, options)} : {}),
@@ -347,6 +350,8 @@ function requiredFinalProofs(report) {
       ? {japanSourcePriceOrderPassed: japanSourcePriceOrderAcceptancePassed(report)} : {}),
     ...(report.japanCrossoverPower160Required === true
       ? {japanCrossoverPower160Passed: japanCrossoverAcceptancePassed(report)} : {}),
+    ...(report.japanCatalogUiRequired === true
+      ? {japanCatalogUiPassed: japanCatalogUiAcceptancePassed(report)} : {}),
   };
 }
 

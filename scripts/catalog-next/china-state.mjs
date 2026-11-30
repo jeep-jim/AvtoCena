@@ -6,8 +6,10 @@ import {JAPAN_OBSERVED_TIMING_POLICY, JAPAN_STABILITY_CODE_SCOPE, JAPAN_STABILIT
   JAPAN_STABILITY_SOURCE_COUNT_RETAINED_RUNTIME, JAPAN_STABILITY_SOURCE_COUNT_RETAINED_IMAGE,
   JAPAN_STABILITY_MODEL_CURSOR_RETAINED_RUNTIME, JAPAN_STABILITY_MODEL_CURSOR_RETAINED_IMAGE,
   JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE,
+  JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME, JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE,
   japanSourceCountAcceptancePassed, japanA4Power160ContinuationAcceptancePassed,
   japanSourcePriceOrderAcceptancePassed, japanSourceSelectionAcceptancePassed} from './japan-stability-code-scope.mjs';
+import {japanCatalogUiAcceptancePassed} from './japan-catalog-ui-browser.mjs';
 
 export const CHINA_STATE_KEYS = Object.freeze(Object.fromEntries(['accepted', 'intent', 'lease']
   .map(name => [name, `catalog/market-rebuild/v1/china/${name}.json`])));
@@ -75,7 +77,9 @@ function hostProof(value, reference) {
           || receipt.retainedRuntimeSha === JAPAN_STABILITY_MODEL_CURSOR_RETAINED_RUNTIME
             && receipt.retainedImageId === JAPAN_STABILITY_MODEL_CURSOR_RETAINED_IMAGE
           || receipt.retainedRuntimeSha === JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME
-            && receipt.retainedImageId === JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE)), 'count_acceptance_scope');
+            && receipt.retainedImageId === JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE
+          || receipt.retainedRuntimeSha === JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME
+            && receipt.retainedImageId === JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE)), 'count_acceptance_scope');
   need(browser?.release === receipt.release && browser.nonce === receipt.nonce && browser.passed === true
     && browser.functionalPassed === true && (japanPolicy ? observedTiming(browser) : browser.speedPassed === true)
     && browser.countAcceptance === receipt.countAcceptance
@@ -470,18 +474,24 @@ function acceptanceProof(candidate, intent, evidence) {
       && speed.japanPreviewCalculationRequests >= 1 && speed.japanPreviewCalculationRequests <= 2, 'japan_functional_binding');
     const sourceBounded = receipt.countAcceptance === JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY;
     const sourceCount = receipt.countAcceptance === JAPAN_SOURCE_COUNT_POLICY;
+    const numericCountLabel = receipt.retainedRuntimeSha === JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME;
+    need(numericCountLabel ? sourceCount && speed.japanNumericCountRequired === true
+      : !Object.hasOwn(speed, 'japanNumericCountRequired') || speed.japanNumericCountRequired === false,
+    'japan_numeric_count_binding');
     if (sourceBounded || sourceCount || ['japanPriceSortRequired', 'japanPriceSortPassed', 'japanCountDisplayPassed'].some(key => Object.hasOwn(speed, key)))
       need(speed.japanPriceSortRequired === true && speed.japanPriceSortPassed === true
         && speed.japanCountDisplayPassed === true, 'japan_price_sort_binding');
     if (sourceBounded) need(japanSourceBoundedAcceptancePassed(speed), 'japan_source_bounded_binding');
     else if (sourceCount) {
-      const sourcePriceOrder = receipt.retainedRuntimeSha === JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME;
-      need(japanSourceCountAcceptancePassed(speed, {auctionDatabaseLabel: sourcePriceOrder}), 'japan_source_count_binding');
+      const sourcePriceOrder = numericCountLabel
+        || receipt.retainedRuntimeSha === JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME;
+      need(japanSourceCountAcceptancePassed(speed, {auctionDatabaseLabel: sourcePriceOrder, numericCountLabel}), 'japan_source_count_binding');
       if (sourcePriceOrder || receipt.retainedRuntimeSha === JAPAN_STABILITY_MODEL_CURSOR_RETAINED_RUNTIME)
-        need(japanA4Power160ContinuationAcceptancePassed(speed, {auctionDatabaseLabel: sourcePriceOrder}), 'japan_a4_power160_continuation_binding');
+        need(japanA4Power160ContinuationAcceptancePassed(speed, {auctionDatabaseLabel: sourcePriceOrder, numericCountLabel}), 'japan_a4_power160_continuation_binding');
       if (sourcePriceOrder) need(japanSourcePriceOrderAcceptancePassed(speed), 'japan_source_price_order_binding');
-      if (['japanCrossoverPower160Required', 'japanCrossoverPower160Passed'].some(key => Object.hasOwn(speed, key)))
+      if (numericCountLabel || ['japanCrossoverPower160Required', 'japanCrossoverPower160Passed'].some(key => Object.hasOwn(speed, key)))
         need(sourcePriceOrder && japanSourceSelectionAcceptancePassed(speed), 'japan_source_selection_binding');
+      if (numericCountLabel) need(japanCatalogUiAcceptancePassed(speed), 'japan_catalog_ui_binding');
     }
     else if (intent.previous.value.current.runtimeSha === JAPAN_STABILITY_EXACT_COUNT_RETAINED_RUNTIME
       || ['japanExactCountRequired', 'japanExactCountPassed', 'japanModelCoveragePassed'].some(key => Object.hasOwn(speed, key)))

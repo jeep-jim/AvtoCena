@@ -29,6 +29,26 @@ const scoped=()=>({...page(),partial:true,sourceReceipts:[receipt()]});
 const modelDirectory=count=>Array.from({length:count},(_,index)=>({make:'AUDI',model:'A4 EDITION '+index,total:1}));
 const modelCard=(pair,index)=>({id:'ajes-stats-model-'+index,market:'japan',make:pair.make,model:pair.model});
 
+test('canonical model options cover case-equivalent source pairs once without losing distinct literals',()=>{
+  const directory=[{make:'AUDI',model:'A4 AVANT'},{make:'Audi',model:'a4 avant'},
+    {make:'AUDI',model:'A4  AVANT'},{make:'AUDI',model:'A4-AVANT'},{make:'AUDI',model:'Ａ4 AVANT'}];
+  const cards=directory.slice(0,3).map(modelCard);
+  const options=[{make:'Audi',model:'A4 Avant'},...directory.slice(2).map(row=>({...row,make:'Audi'}))];
+  const identity={canonicalSelection:true};
+  const proof=verifyJapanSourceModelCoverage(directory,options,cards,{},identity);
+  assert.equal(verifyJapanModelCoverage(directory,options,identity).allSourceModelsAccessible,true);
+  assert.equal(proof.sourcePairs,4);assert.equal(proof.optionPairs,4);
+  assert.equal(proof.accessiblePairs,4);assert.equal(proof.cardBackedExtraPairs,0);
+  assert.equal(proof.uiEqualsDirectory,true);assert.equal(proof.allSourceModelsAccessible,true);
+  for(const bad of [options.slice(0,3),[...options,{make:'Audi',model:'a4 avant'}],
+    [{make:'AUDI',model:'A4 Avant'},...options.slice(1)],
+    [{make:'Toyota',model:'A4 Avant'},...options.slice(1)],
+    [...options,{make:'Audi',model:'A6 invented'}]])
+    assert.throws(()=>verifyJapanSourceModelCoverage(directory,bad,cards,{},identity),/model_/);
+  assert.throws(()=>verifyJapanSourceModelCoverage(directory,options,cards),/model_coverage/,
+    'historical literal coverage is not silently reinterpreted');
+});
+
 test('incremental coverage retains every literal directory pair and separately proves exact card-backed UI extras',()=>{
   const directory=modelDirectory(94),cards=directory.slice(0,24).map(modelCard);
   cards[0]={...cards[0],make:'Audi'};

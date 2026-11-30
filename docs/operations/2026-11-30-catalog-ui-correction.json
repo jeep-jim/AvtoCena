@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "kind": "catalog-ui-correction",
+  "status": "prepared_not_published",
+  "checkedAt": "2026-11-30T06:52:00+07:00",
+  "source": {
+    "retainedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+    "runtimeSha": "cc9915e263c963e098c536b787b5bbd323ee5375",
+    "runtimeTree": "1958726707c38a47401e6b575a7a303b168bb5bb",
+    "runtimeDiffSha256": "634125f47cc72806b14a8751839b4b8f795bb5eb5f865e0a78ad8bd991691396",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingToServingDiffSha256": "403571c2de4c8f9c230a3ebd63cce63629ab0f834b306f8c21435350c5753be6",
+    "runtimeFiles": 23,
+    "pricingToServingFiles": 169
+  },
+  "acceptedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+  "changes": [
+    "Canonical public brand selection with complete existing server alias coverage",
+    "Case-insensitive Japan model selection without merging distinct literal source models",
+    "Numeric auction labels and aggregate using the same validated section counters",
+    "Query-bound retained Japan results",
+    "Bounded short-results CSS rows",
+    "Allowlisted existing pipeline stage retained on HTTP409"
+  ],
+  "localVerification": {
+    "runtimeFocused": {
+      "passed": 68,
+      "failed": 0,
+      "skipped": 0
+    },
+    "countFocused": {
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0
+    },
+    "controllerCanonicalAndNumeric": {
+      "passed": 45,
+      "failed": 0,
+      "skipped": 0
+    },
+    "controllerProfileAndHistoricalState": {
+      "passed": 138,
+      "failed": 0,
+      "skipped": 0
+    },
+    "webTypecheckPassed": true,
+    "exactRuntimeAndPricingCompatibilityPassed": true
+  },
+  "liveBeforeChange": {
+    "duplicateBrandPage": "Audi,AUDI",
+    "apiFailure": {
+      "status": 409,
+      "code": "japan_cursor_refresh_required",
+      "page": 1,
+      "afterPresent": false
+    },
+    "singleBrandRecovery": {
+      "visibleCards": 16,
+      "partial": true,
+      "stale": true,
+      "sourceReceipt": {
+        "stage": "cooldown",
+        "supplierAttempted": false,
+        "outcome": "stale",
+        "reason": "visitor_restricted",
+        "observedAt": "2026-11-29T23:10:30.579Z"
+      }
+    }
+  },
+  "notYetProven": [
+    "Root cause and fresh recovery of the observed first-page Audi409",
+    "Short-results geometry in Chromium",
+    "New live canonical Audi 24-to-48 journey",
+    "Acceptance of this runtime on production"
+  ]
+}

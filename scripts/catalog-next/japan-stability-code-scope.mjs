@@ -336,12 +336,42 @@ export const JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS = Object.freeze([
   'apps/web/lib/catalog/pickup-body.ts',
   'tests/japan-body-evidence.test.ts',
 ].sort());
+/** Exact catalog UI delta from accepted R6. Count copy is separately versioned;
+ * inherited R6 source, ordering, body and pricing guards remain mandatory. */
+export const JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME = 'f26793ce858e5dc3e94fa706e3bca632ba2f893f';
+export const JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE = 'sha256:8dcccb5452aa266a2208e6c2494d8d8a347bec096fb2a7eb778738094379c73c';
+export const JAPAN_STABILITY_CATALOG_UI_CODE_PATHS = Object.freeze([
+  'apps/web/components/catalog/AjesCatalog.tsx',
+  'apps/web/components/catalog/BrandLogoRail.tsx',
+  'apps/web/components/catalog/CatalogBrandMultiSelect.tsx',
+  'apps/web/components/catalog/CatalogContent.tsx',
+  'apps/web/components/catalog/CatalogCountLabel.tsx',
+  'apps/web/components/catalog/CatalogFilters.tsx',
+  'apps/web/components/catalog/VehicleModelSearch.tsx',
+  'apps/web/components/catalog/catalog-sidebar.css',
+  'apps/web/lib/catalog/ajes-count-display.ts',
+  'apps/web/lib/catalog/ajes-error-response.ts',
+  'apps/web/lib/catalog/brand-navigation.ts',
+  'apps/web/lib/catalog/brands.ts',
+  'apps/web/lib/catalog/catalog-routes.ts',
+  'tests/ajes-catalog-failure-diagnostic.test.ts',
+  'tests/ajes-catalog-progressive.test.ts',
+  'tests/ajes-count-display.test.ts',
+  'tests/ajes-source-count-display.test.ts',
+  'tests/browser/catalog-short-results-layout-fixture.tsx',
+  'tests/browser/catalog-short-results-layout.mjs',
+  'tests/catalog-brand-navigation.test.ts',
+  'tests/catalog-japan-filter-rail.test.ts',
+  'tests/catalog-reference-routes.test.ts',
+  'tests/japan-model-directory-metadata.test.ts',
+].sort());
 const sourcePriceOrderProfiles = Object.freeze([
   JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_PATHS, JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_PATHS,
   JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS,
   JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
   JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS,
-  JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS]);
+  JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS,
+  JAPAN_STABILITY_CATALOG_UI_CODE_PATHS]);
 const reviewedProfiles = Object.freeze([JAPAN_STABILITY_CODE_PATHS, JAPAN_STABILITY_UI_CODE_PATHS,
   JAPAN_STABILITY_POWER_CODE_PATHS, JAPAN_STABILITY_RAILS_CODE_PATHS, JAPAN_STABILITY_HOME_CODE_PATHS,
   JAPAN_STABILITY_METADATA_CODE_PATHS, JAPAN_STABILITY_PRICE_SORT_CODE_PATHS, JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS,
@@ -358,7 +388,8 @@ export function isExactJapanStabilityScope(plan) {
   return JAPAN_STABILITY_CODE_PATHS.length > 0
     && JAPAN_PAGINATION_CODE_PATHS.every(name => JAPAN_STABILITY_CODE_PATHS.includes(name))
     && plan?.codeScope === JAPAN_STABILITY_CODE_SCOPE
-    && plan.retainedRuntime === (sourcePriceOrderProfiles.includes(paths)
+    && plan.retainedRuntime === (paths === JAPAN_STABILITY_CATALOG_UI_CODE_PATHS
+      ? JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME : sourcePriceOrderProfiles.includes(paths)
       ? JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME : paths === JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS
       ? JAPAN_STABILITY_MODEL_CURSOR_RETAINED_RUNTIME : paths === JAPAN_STABILITY_SOURCE_COUNT_CODE_PATHS
       ? JAPAN_STABILITY_SOURCE_COUNT_RETAINED_RUNTIME : paths === JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS
@@ -457,13 +488,22 @@ export function japanSourcePriceOrderRequired(plan) {
   return sourcePriceOrderProfiles.includes(japanStabilityCodePaths(plan));
 }
 
+/** Only this exact transition changes the visible count copy; its source,
+ * freshness, precision and continuation evidence remain mandatory. */
+export function japanNumericCountRequired(plan) {
+  if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
+  if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_numeric_count_scope');
+  return japanStabilityCodePaths(plan) === JAPAN_STABILITY_CATALOG_UI_CODE_PATHS;
+}
+
 export function japanSourceSelectionRequired(plan) {
   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_source_selection_scope');
   return [JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS,
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS,
-    JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS]
+    JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS,
+    JAPAN_STABILITY_CATALOG_UI_CODE_PATHS]
     .includes(japanStabilityCodePaths(plan));
 }
 
@@ -521,14 +561,15 @@ function sourceCountCursor(value) {
 
 /** Candidate counts are accepted only with their own source and UI evidence.
  * Data freshness is separate from request duration; elapsed speed is not a gate. */
-export function japanSourceCountAcceptancePassed(report, {auctionDatabaseLabel = false} = {}) {
+export function japanSourceCountAcceptancePassed(report, {auctionDatabaseLabel = false, numericCountLabel = false} = {}) {
   const proof = report?.checks?.sourceCount, summary = proof?.summary, source = summary?.sourceCountProof;
   const ui = proof?.ui, pagination = proof?.pagination;
   const checkedAt = Date.parse(report?.checkedAt), observedAt = Date.parse(summary?.observedAt);
   const integer = value => Number.isSafeInteger(value) && value >= 0;
   const hash64 = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
   const totalText = integer(summary?.total) ? String(summary.total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : undefined;
-  return typeof auctionDatabaseLabel === 'boolean' && report?.countAcceptance === JAPAN_SOURCE_COUNT_POLICY && japanModelCoverageAcceptancePassed(report)
+  return typeof auctionDatabaseLabel === 'boolean' && typeof numericCountLabel === 'boolean'
+    && report?.countAcceptance === JAPAN_SOURCE_COUNT_POLICY && japanModelCoverageAcceptancePassed(report)
     && report.japanSourceCountRequired === true && report.japanSourceCountPassed === true
     && proof?.contract === 'japan-source-count-browser-v1'
     && integer(summary?.total) && summary.total > 0 && summary.stale === false
@@ -549,7 +590,7 @@ export function japanSourceCountAcceptancePassed(report, {auctionDatabaseLabel =
     && ui.observedAt === summary.observedAt && integer(ui.loadedCount) && ui.loadedCount >= 1 && ui.loadedCount <= 24
     && ui.sourceTotal >= ui.loadedCount
     && typeof ui.label === 'string' && ui.label.replace(/[\u00a0\u202f]/g, ' ')
-      === (auctionDatabaseLabel ? 'В базе аукционов: ' : source.sourceScopeComplete ? 'Найдено до ' : 'В источнике: ') + totalText
+      === (numericCountLabel ? '' : auctionDatabaseLabel ? 'В базе аукционов: ' : source.sourceScopeComplete ? 'Найдено до ' : 'В источнике: ') + totalText
     && pagination?.sameFilter === true && sourceCountCursor(pagination.cursorBeforeCount)
     && pagination.cursorAfterCount === pagination.cursorBeforeCount
     && pagination.continuationCursor === pagination.cursorBeforeCount && pagination.continuationFollowed === true
@@ -625,7 +666,8 @@ export function japanSourcePriceOrderAcceptancePassed(report) {
   const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
   const fresh = value => Number.isFinite(Date.parse(value)) && Date.parse(value) <= checkedAt
     && checkedAt - Date.parse(value) < 30 * 60_000;
-  const label = total => 'В базе аукционов: ' + String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const label = total => (report?.japanNumericCountRequired === true ? '' : 'В базе аукционов: ')
+    + String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   const uiPassed = (ui, summary, loaded) => ui?.status === (summary.sourceScopeComplete ? 'bounded' : 'source')
     && ui.sourceTotal === summary.total && ui.sourceTotal >= loaded && ui.loadedCount === loaded
     && ui.requestedQueryHash === summary.sourceCountProof.requestedQueryHash && ui.observedAt === summary.observedAt
@@ -652,6 +694,7 @@ export function japanSourcePriceOrderAcceptancePassed(report) {
     && hash64(page.receiptsSha256) && (ssr ? page.page === 1 && page.afterSha256 === hash('') && page.ssrBindingMatched === true
       : page.status === 200 && page.stale === false && page.partial === false && page.total === null);
   if (!Number.isFinite(checkedAt) || report?.countAcceptance !== JAPAN_SOURCE_COUNT_POLICY
+    || Object.hasOwn(report, 'japanNumericCountRequired') && typeof report.japanNumericCountRequired !== 'boolean'
     || report.japanSourcePriceOrderRequired !== true || report.japanSourcePriceOrderPassed !== true
     || report.japanPriceSortRequired !== true || report.japanPriceSortPassed !== true || report.japanCountDisplayPassed !== true
     || proof?.contract !== 'japan-source-price-order-browser-v2' || proof.selectedThroughUi !== true
@@ -695,7 +738,9 @@ export function japanStabilityCompatibilityPaths(plan) {
   if (sourcePriceOrderProfiles.includes(paths))
     return [...new Set([...JAPAN_STABILITY_METADATA_CODE_PATHS, ...JAPAN_STABILITY_PRICE_SORT_CODE_PATHS,
       ...JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS, ...JAPAN_STABILITY_SOURCE_COUNT_CODE_PATHS,
-      ...JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS, ...paths])].sort();
+      ...JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS,
+      ...(paths === JAPAN_STABILITY_CATALOG_UI_CODE_PATHS ? JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS : []),
+      ...paths])].sort();
   if (paths === JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS)
     return [...new Set([...JAPAN_STABILITY_METADATA_CODE_PATHS, ...JAPAN_STABILITY_PRICE_SORT_CODE_PATHS,
       ...JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS, ...JAPAN_STABILITY_SOURCE_COUNT_CODE_PATHS, ...paths])].sort();

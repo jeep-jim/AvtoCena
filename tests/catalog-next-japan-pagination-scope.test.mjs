@@ -16,6 +16,7 @@ import {JAPAN_STABILITY_CODE_SCOPE, JAPAN_STABILITY_EXACT_COUNT_RETAINED_RUNTIME
   JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME,
   JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_PATHS, JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_PATHS,
   JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_PATHS, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS, japanSourceSelectionRequired, japanSourcePriceOrderRequired,
+  JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME, JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, japanNumericCountRequired,
   isExactJapanStabilityScope, japanPriceSortRequired, japanExactCountRequired,
   japanSourceBoundedIncrementalRequired, japanSourceCountRequired,
   japanLiteralFamilyRequired, japanA4Power160ContinuationRequired} from '../scripts/catalog-next/japan-stability-code-scope.mjs';
@@ -95,13 +96,13 @@ test('pagination image verification keeps every CRM path protected and grants no
     execute:()=>assert.fail('wrong predecessor must fail before git')}),/china_image_pagination_scope/);
 });
 
-test('review plans retain accepted5b1 until the reviewed source-order and count successor is accepted',async()=>{
+test('review plans retain full accepted f267 while the exact catalog UI successor preserves pricing64c',async()=>{
   const plans=await readChinaDailyPlans(),base=plans.servingPlan;
-  assert.equal(base.runtimeSha,JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME);
-  assert.equal(base.retainedRuntime,JAPAN_STABILITY_MODEL_CURSOR_RETAINED_RUNTIME);
-  assert.equal(base.runtimeTree,'ac4c70c441c161e22599c27f45dd60cce9dd117b');
-  assert.equal(base.runtimeFiles.length,5);
-  assert.deepEqual([...base.runtimeFiles].sort(),[...JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS].sort());
+  assert.equal(base.runtimeSha,JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME);
+  assert.equal(base.retainedRuntime,JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME);
+  assert.equal(base.runtimeTree,'6010e0864ae1ad1be3b9effd8458ea465af236f8');
+  assert.equal(base.runtimeFiles.length,62);
+  assert.deepEqual([...base.runtimeFiles].sort(),[...JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS].sort());
   assert.equal(base.codeScope,JAPAN_STABILITY_CODE_SCOPE);
   assert.equal(isExactJapanStabilityScope(base),true);
   assert.equal(base.countAcceptance,JAPAN_SOURCE_COUNT_POLICY);
@@ -110,22 +111,24 @@ test('review plans retain accepted5b1 until the reviewed source-order and count 
   assert.equal(japanSourceBoundedIncrementalRequired(base),false);
   assert.equal(japanSourceCountRequired(base),true);
   assert.equal(japanA4Power160ContinuationRequired(base),true);
-  assert.equal(japanSourcePriceOrderRequired(base),false);
+  assert.equal(japanSourcePriceOrderRequired(base),true);
+  assert.equal(japanSourceSelectionRequired(base),true);
+  assert.equal(japanNumericCountRequired(base),false);
   assert.equal(japanLiteralFamilyRequired(base),true);
   assert.equal(japanExactCountRequired({...base,retainedRuntime:JAPAN_STABILITY_EXACT_COUNT_RETAINED_RUNTIME,
     runtimeFiles:[...JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS],countAcceptance:undefined}),true);
-  assert.equal(base.runtimeDiffSha256,'e1da31f4c7070154f25345be61bd366ecdacd426eb7873aa4a4fddd5f543c5be');
-  assert.equal(base.pricingToServingDiffSha256,'5728ee0506775dc4f0d828828cae59837be164592bde27898ed3424a29024b95');
-  assert.equal(base.pricingToServingFiles.length,133);
+  assert.equal(base.runtimeDiffSha256,'7b55ac2e20f2ea747c8059fdbad81aa73f260fdc2adf93eed7a5b9a2ea96f940');
+  assert.equal(base.pricingToServingDiffSha256,'dd39255b646570213bb2927bdf0b9e62d0a52f01d0799ef81ca5a9871d17e095');
+  assert.equal(base.pricingToServingFiles.length,160);
   assert.equal(selectChinaDailyServingPlan(plans,base.runtimeSha),base);
   const successors=plans.servingPlans.filter(value=>value!==base);
   assert.equal(successors.length,1);
   const successor=successors[0];
   assert.equal(successor.retainedRuntime,base.runtimeSha);
-  assert.equal(successor.runtimeSha,'f26793ce858e5dc3e94fa706e3bca632ba2f893f');
-  assert.equal(successor.runtimeTree,'6010e0864ae1ad1be3b9effd8458ea465af236f8');
-  assert.equal(successor.runtimeFiles.length,62);
-  assert.deepEqual([...successor.runtimeFiles].sort(),[...JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS].sort());
+  assert.equal(successor.runtimeSha,'cc9915e263c963e098c536b787b5bbd323ee5375');
+  assert.equal(successor.runtimeTree,'1958726707c38a47401e6b575a7a303b168bb5bb');
+  assert.equal(successor.runtimeFiles.length,23);
+  assert.deepEqual([...successor.runtimeFiles].sort(),[...JAPAN_STABILITY_CATALOG_UI_CODE_PATHS].sort());
   assert.equal(successor.codeScope,JAPAN_STABILITY_CODE_SCOPE);
   assert.equal(isExactJapanStabilityScope(successor),true);
   assert.equal(successor.countAcceptance,JAPAN_SOURCE_COUNT_POLICY);
@@ -136,10 +139,11 @@ test('review plans retain accepted5b1 until the reviewed source-order and count 
   assert.equal(japanA4Power160ContinuationRequired(successor),true);
   assert.equal(japanSourcePriceOrderRequired(successor),true);
   assert.equal(japanSourceSelectionRequired(successor),true);
+  assert.equal(japanNumericCountRequired(successor),true);
   assert.equal(japanLiteralFamilyRequired(successor),true);
-  assert.equal(successor.runtimeDiffSha256,'7b55ac2e20f2ea747c8059fdbad81aa73f260fdc2adf93eed7a5b9a2ea96f940');
-  assert.equal(successor.pricingToServingDiffSha256,'dd39255b646570213bb2927bdf0b9e62d0a52f01d0799ef81ca5a9871d17e095');
-  assert.equal(successor.pricingToServingFiles.length,160);
+  assert.equal(successor.runtimeDiffSha256,'634125f47cc72806b14a8751839b4b8f795bb5eb5f865e0a78ad8bd991691396');
+  assert.equal(successor.pricingToServingDiffSha256,'403571c2de4c8f9c230a3ebd63cce63629ab0f834b306f8c21435350c5753be6');
+  assert.equal(successor.pricingToServingFiles.length,169);
   for(const countAcceptance of [undefined,JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY]){
     const invalid={...successor,countAcceptance};
     assert.equal(isExactJapanStabilityScope(invalid),false);
@@ -148,6 +152,10 @@ test('review plans retain accepted5b1 until the reviewed source-order and count 
   }
   assert.equal(selectChinaDailyServingPlan(plans,successor.runtimeSha),successor);
   assert.deepEqual(successor.source,base.source);assert.deepEqual(successor.encyclopedia,base.encyclopedia);
+  assert.equal(plans.pricingPlan.runtimeSha,'64c6338e0db23c8999096bceefbf113c0136fe15');
+  assert.equal(plans.pricingPlan.runtimeTree,'d2fc1f171316bfb0dc76f09e90409d4d7336f6b3');
+  assert.equal(base.pricingRuntimeSha,plans.pricingPlan.runtimeSha);
+  assert.equal(base.pricingRuntimeTree,plans.pricingPlan.runtimeTree);
   assert.equal(successor.pricingRuntimeSha,base.pricingRuntimeSha);
   assert.equal(successor.pricingRuntimeTree,base.pricingRuntimeTree);
   assert.throws(()=>selectChinaDailyServingPlan(plans,'b25a95122199378afc5166ed7ac8882a84ed9fe3'),/accepted_runtime/);

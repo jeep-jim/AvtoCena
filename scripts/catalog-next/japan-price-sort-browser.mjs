@@ -112,9 +112,10 @@ export function verifyJapanPriceSortRows(payload, sort, {visiblePrices} = {}) {
     priceBasis: visiblePrices ? 'displayed_selected_city' : 'supplied_fixture_prices'};
 }
 
-export function verifyJapanPriceSortCount(observation, {loaded, total = null, countSummary, hasMore = true, requireExactCount = false, countAcceptance, query, auctionDatabaseLabel = false} = {}) {
+export function verifyJapanPriceSortCount(observation, {loaded, total = null, countSummary, hasMore = true, requireExactCount = false, countAcceptance, query, auctionDatabaseLabel = false, numericCountLabel = false} = {}) {
   const {status, loadedCount, exactCount, text, label = text} = observation;
   need(typeof requireExactCount === 'boolean', 'exact_count_option');
+  need(typeof numericCountLabel === 'boolean', 'numeric_count_option');
   need(countAcceptance === undefined || [JAPAN_SOURCE_BOUNDED_COUNT_ACCEPTANCE, JAPAN_SOURCE_COUNT_ACCEPTANCE].includes(countAcceptance) && !requireExactCount, 'count_acceptance');
   need(Number.isSafeInteger(loaded) && (requireExactCount ? loaded >= 0 : loaded > 0) && Number(loadedCount) === loaded
     && typeof text === 'string' && text.trim().length > 0, 'count_visible');
@@ -127,15 +128,16 @@ export function verifyJapanPriceSortCount(observation, {loaded, total = null, co
   if (status === 'exact') {
     need(Number.isSafeInteger(total) && total >= loaded && (requireExactCount || hasMore === false)
       && String(total) === exactCount && !/уточняется/i.test(normalized)
+      && (!numericCountLabel || normalizedLabel === total.toLocaleString('ru-RU').replace(/[\u00a0\u202f]/g, ' '))
       && (!requireExactCount || !/Загружено/i.test(normalized) && [String(total), 'Найдено' + total]
         .includes(normalizedLabel.replace(/\s/g, ''))), 'false_exact_count');
   } else if (['bounded', 'source'].includes(status)) {
     need(countAcceptance === JAPAN_SOURCE_COUNT_ACCEPTANCE && !requireExactCount && total === null, 'false_exact_count');
-    sourceCount = verifyJapanSourceCountVisible({...observation, label}, {summary: countSummary, query, loaded, auctionDatabaseLabel});
+    sourceCount = verifyJapanSourceCountVisible({...observation, label}, {summary: countSummary, query, loaded, auctionDatabaseLabel, numericCountLabel});
   } else {
     need(['partial', 'stale', 'pending'].includes(status) && (exactCount === null || exactCount === undefined)
       && (countAcceptance === JAPAN_SOURCE_COUNT_ACCEPTANCE ? total === null
-        && (explicitUnknown || auctionDatabaseLabel === true && normalizedLabel === 'Количество уточняется')
+        && (explicitUnknown || (auctionDatabaseLabel === true || numericCountLabel) && normalizedLabel === 'Количество уточняется')
         : countAcceptance === JAPAN_SOURCE_BOUNDED_COUNT_ACCEPTANCE
           ? total === null && (normalized === 'Количество уточняется' || explicitUnknown)
           : explicitUnknown || normalized.includes('Загружено ' + shown) && /количество уточняется/i.test(normalized)), 'count_visible');
@@ -196,7 +198,7 @@ export async function selectJapanPriceSort(view, sort, progress = {}, {sourcePri
   progress.sortsSelectedThroughUi ??= []; progress.sortsSelectedThroughUi.push(sort); progress.phase = 'sort_selected';
 }
 
-export async function verifyJapanPriceSortVisible(view, items, countInput, {sort, priceItems = items, requireExactCount = false, countAcceptance, query, auctionDatabaseLabel = false} = {}) {
+export async function verifyJapanPriceSortVisible(view, items, countInput, {sort, priceItems = items, requireExactCount = false, countAcceptance, query, auctionDatabaseLabel = false, numericCountLabel = false} = {}) {
   need(Array.isArray(items) && (items.length > 0 || requireExactCount && countInput?.total === 0), 'ui_rows');
   const exactProof = requireExactCount ? verifyJapanExactCount(countInput, {query, loadedCount: items.length}) : undefined;
   const catalog = view.locator('main.ac-ajes-catalog'), cards = catalog.locator(CARD);
@@ -238,7 +240,7 @@ export async function verifyJapanPriceSortVisible(view, items, countInput, {sort
     requestedQueryHash: await badge.getAttribute('data-japan-count-query-hash'),
     observedAt: await badge.getAttribute('data-japan-count-observed-at'),
     text: await badge.innerText(), ...(await label.count() === 1 ? {label: await label.innerText()} : {})},
-  {loaded: items.length, ...countInput, requireExactCount, countAcceptance, query, auctionDatabaseLabel});
+  {loaded: items.length, ...countInput, requireExactCount, countAcceptance, query, auctionDatabaseLabel, numericCountLabel});
   if (requireExactCount) need(await badge.getAttribute('data-japan-count-proof') === 'japan-admitted-census'
     && await badge.getAttribute('data-japan-count-query-hash') === exactProof.requestedQueryHash, 'visible_count_binding');
   const footer = catalog.locator('p[role="status"]').filter({hasText: new RegExp('^Показано\\s+' + items.length + '(?:\\s|$)')});
@@ -266,9 +268,10 @@ export async function verifyJapanPriceSortVisible(view, items, countInput, {sort
 /** One desktop journey, three first-page reads and one emitted continuation.
  * It cannot crawl an arbitrary supplier/page or turn elapsed time into a veto. */
 export async function runJapanPriceSortBrowser({context, report, read, capture, onStage, onPage,
-  verifyPage, verifyFullPage, verifyPowerPage, verifyVehiclePolicy, requireExactCount = false, countAcceptance, sourcePriceOrder = false}) {
+  verifyPage, verifyFullPage, verifyPowerPage, verifyVehiclePolicy, requireExactCount = false, countAcceptance, sourcePriceOrder = false, numericCountLabel = false}) {
   need(typeof requireExactCount === 'boolean', 'exact_count_option');
   need(typeof sourcePriceOrder === 'boolean', 'source_price_option');
+  need(typeof numericCountLabel === 'boolean' && (report.japanNumericCountRequired === true) === numericCountLabel, 'numeric_count_option');
   need(countAcceptance === undefined || [JAPAN_SOURCE_BOUNDED_COUNT_ACCEPTANCE, JAPAN_SOURCE_COUNT_ACCEPTANCE].includes(countAcceptance) && !requireExactCount, 'count_acceptance');
   const progress = report.checks.priceSortProgress = {phase: 'page_navigation', readyChecks: 0};
   const pages = [], checks = [];
@@ -285,7 +288,7 @@ export async function runJapanPriceSortBrowser({context, report, read, capture, 
   verifyPowerPage(value.data, 1, {requireExactCount, query: japanPriceSortApi()});
   pages.push(value.data);
   const initialCount = await verifyJapanPriceSortVisible(view, value.data.items, value.data,
-    {requireExactCount, countAcceptance, query: japanPriceSortApi()});
+    {requireExactCount, countAcceptance, query: japanPriceSortApi(), numericCountLabel});
   checks.push({phase: 'power', ...observation,
     count: initialCount});
   for (const sort of ['totalRubDesc', 'totalRub']) {
@@ -295,7 +298,7 @@ export async function runJapanPriceSortBrowser({context, report, read, capture, 
     observation = verifyPage(value.data, value.status); verifyFullPage(value.data);
     verifyPowerPage(value.data, 1, {requireExactCount, query: japanPriceSortApi(sort)});
     const count = await verifyJapanPriceSortVisible(view, value.data.items, value.data,
-      {sort, requireExactCount, countAcceptance, query: japanPriceSortApi(sort)});
+      {sort, requireExactCount, countAcceptance, query: japanPriceSortApi(sort), numericCountLabel});
     if (requireExactCount) verifyJapanExactCountStable(initialCount.exactProof, count.exactProof);
     const {priceOrder: order} = count; pages.push(value.data);
     checks.push({...observation, ...order, count});
@@ -335,7 +338,7 @@ export async function runJapanPriceSortBrowser({context, report, read, capture, 
   need(japanPriceSortSelectionUrl(view.url(), {sort: 'totalRub'}), 'append_url');
   const count = await verifyJapanPriceSortVisible(view, combined,
     requireExactCount ? value.data : {total: null, hasMore: value.data.hasMore},
-    {sort: 'totalRub', priceItems: value.data.items, requireExactCount, countAcceptance, query: api});
+    {sort: 'totalRub', priceItems: value.data.items, requireExactCount, countAcceptance, query: api, numericCountLabel});
   if (requireExactCount) verifyJapanExactCountStable(initialCount.exactProof, count.exactProof);
   const {priceOrder: order} = count;
   pages.push(value.data);

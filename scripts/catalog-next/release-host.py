@@ -274,12 +274,42 @@ JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES = JAPAN_STABILITY_LITERAL_SOURCE_SELECT
     'apps/web/lib/catalog/pickup-body.ts',
     'tests/japan-body-evidence.test.ts',
 }
+# Exact reviewed catalog UI delta from the accepted R6 image. Historical
+# manifests and every prior source, ordering, body and pricing gate stay intact.
+JAPAN_STABILITY_CATALOG_UI_RETAINED = 'f26793ce858e5dc3e94fa706e3bca632ba2f893f'
+JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE = 'sha256:8dcccb5452aa266a2208e6c2494d8d8a347bec096fb2a7eb778738094379c73c'
+JAPAN_STABILITY_CATALOG_UI_CODE_FILES = {
+    'apps/web/components/catalog/AjesCatalog.tsx',
+    'apps/web/components/catalog/BrandLogoRail.tsx',
+    'apps/web/components/catalog/CatalogBrandMultiSelect.tsx',
+    'apps/web/components/catalog/CatalogContent.tsx',
+    'apps/web/components/catalog/CatalogCountLabel.tsx',
+    'apps/web/components/catalog/CatalogFilters.tsx',
+    'apps/web/components/catalog/VehicleModelSearch.tsx',
+    'apps/web/components/catalog/catalog-sidebar.css',
+    'apps/web/lib/catalog/ajes-count-display.ts',
+    'apps/web/lib/catalog/ajes-error-response.ts',
+    'apps/web/lib/catalog/brand-navigation.ts',
+    'apps/web/lib/catalog/brands.ts',
+    'apps/web/lib/catalog/catalog-routes.ts',
+    'tests/ajes-catalog-failure-diagnostic.test.ts',
+    'tests/ajes-catalog-progressive.test.ts',
+    'tests/ajes-count-display.test.ts',
+    'tests/ajes-source-count-display.test.ts',
+    'tests/browser/catalog-short-results-layout-fixture.tsx',
+    'tests/browser/catalog-short-results-layout.mjs',
+    'tests/catalog-brand-navigation.test.ts',
+    'tests/catalog-japan-filter-rail.test.ts',
+    'tests/catalog-reference-routes.test.ts',
+    'tests/japan-model-directory-metadata.test.ts',
+}
 JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES = (
     JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_FILES, JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_FILES,
     JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,
-    JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES)
+    JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES,
+    JAPAN_STABILITY_CATALOG_UI_CODE_FILES)
 JAPAN_STABILITY_HOME_CODE_FILES = JAPAN_STABILITY_RAILS_CODE_FILES | {
     'apps/web/lib/catalog/storage.ts', 'tests/catalog-next-home-isolation.test.ts',
 }
@@ -856,7 +886,8 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
                 *JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES)
     selected = next((profile for profile in profiles if profile and set(files) == profile), None)
     need(selected is not None, 'code_image_receipt')
-    need(retained_runtime == (JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED if selected in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES
+    need(retained_runtime == (JAPAN_STABILITY_CATALOG_UI_RETAINED if selected == JAPAN_STABILITY_CATALOG_UI_CODE_FILES
+                             else JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED if selected in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES
                              else JAPAN_STABILITY_MODEL_CURSOR_RETAINED if selected == JAPAN_STABILITY_MODEL_CURSOR_CODE_FILES
                              else JAPAN_STABILITY_SOURCE_COUNT_RETAINED if selected == JAPAN_STABILITY_SOURCE_COUNT_CODE_FILES
                              else JAPAN_STABILITY_EXACT_COUNT_RETAINED if selected == JAPAN_STABILITY_EXACT_COUNT_CODE_FILES
@@ -930,8 +961,8 @@ def source_count_cursor(value):
         (int(power[3]) == 0) == (power[7] == '-')
 
 
-def japan_source_count_acceptance_passed(report, auction_database_label=False):
-    if type(auction_database_label) is not bool or not isinstance(report, dict) or not japan_model_coverage_acceptance_passed(report):
+def japan_source_count_acceptance_passed(report, auction_database_label=False, numeric_count_label=False):
+    if type(auction_database_label) is not bool or type(numeric_count_label) is not bool or not isinstance(report, dict) or not japan_model_coverage_acceptance_passed(report):
         return False
     proof = report.get('checks', {}).get('sourceCount')
     if not isinstance(proof, dict):
@@ -974,7 +1005,7 @@ def japan_source_count_acceptance_passed(report, auction_database_label=False):
         ui.get('requestedQueryHash') == source['requestedQueryHash'] and ui.get('observedAt') == summary['observedAt'] and \
         integer(ui.get('loadedCount')) and 1 <= ui['loadedCount'] <= 24 and ui['sourceTotal'] >= ui['loadedCount'] and isinstance(ui.get('label'), str) and \
         ui['label'].replace('\u00a0', ' ').replace('\u202f', ' ') == \
-            ('В базе аукционов: ' if auction_database_label else 'Найдено до ' if source['sourceScopeComplete'] else 'В источнике: ') + total_text and \
+            ('' if numeric_count_label else 'В базе аукционов: ' if auction_database_label else 'Найдено до ' if source['sourceScopeComplete'] else 'В источнике: ') + total_text and \
         pagination.get('sameFilter') is True and source_count_cursor(pagination.get('cursorBeforeCount')) and \
         pagination.get('cursorAfterCount') == pagination['cursorBeforeCount'] and \
         pagination.get('continuationCursor') == pagination['cursorBeforeCount'] and pagination.get('continuationFollowed') is True and \
@@ -984,8 +1015,9 @@ def japan_source_count_acceptance_passed(report, auction_database_label=False):
         proof.get('liveExhaustiveScan') is False and type(proof.get('pageErrors')) is int and proof['pageErrors'] == 0
 
 
-def japan_a4_power160_continuation_acceptance_passed(report, auction_database_label=False):
-    if not japan_source_count_acceptance_passed(report, auction_database_label=auction_database_label):
+def japan_a4_power160_continuation_acceptance_passed(report, auction_database_label=False, numeric_count_label=False):
+    if not japan_source_count_acceptance_passed(report, auction_database_label=auction_database_label,
+                                              numeric_count_label=numeric_count_label):
         return False
     proof = report.get('checks', {}).get('a4Power160Continuation')
     if not isinstance(proof, dict):
@@ -1128,6 +1160,120 @@ def japan_crossover_acceptance_passed(report):
     return True
 
 
+def japan_catalog_ui_acceptance_passed(report):
+    """The accepted R6 successor must prove the ordinary canonical Audi UI path.
+
+    Count copy remains bound to fresh source-candidate metadata; the aggregate
+    is a sum of visible market sections, never an admitted Japan census.
+    """
+    if not isinstance(report, dict) or not isinstance(report.get('checks'), dict):
+        return False
+    proof = report['checks'].get('catalogUi')
+    if not isinstance(proof, dict):
+        return False
+    natural = lambda value: type(value) is int and 0 <= value <= 9007199254740991
+    same_int = lambda value, expected: type(value) is int and value == expected
+    digest = lambda value: isinstance(value, str) and re.fullmatch(r'[a-f0-9]{64}', value) is not None
+    try:
+        checked = datetime.datetime.fromisoformat(report['checkedAt'].replace('Z', '+00:00'))
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+    def fresh(value):
+        try:
+            observed = datetime.datetime.fromisoformat(value.replace('Z', '+00:00'))
+            return 0 <= (checked - observed).total_seconds() < 30 * 60
+        except (TypeError, ValueError, AttributeError):
+            return False
+
+    def cursor(value, page=2):
+        matched = re.fullmatch(r'j2\.([ku])\.([1-9]\d{0,6})\.(0|[1-9]\d?)\.([1-9]\d{0,6})\.([a-f0-9]{64})\.([a-f0-9]{64})\.(-|[a-f0-9]{64})', value) if isinstance(value, str) else None
+        if not (matched and int(matched[2]) <= 1000000 and int(matched[3]) <= 24 and int(matched[4]) == page
+                and ((int(matched[3]) == 0) == (matched[7] == '-'))):
+            return None
+        return (matched[1], int(matched[2]), int(matched[3]), matched[5], matched[6], matched[7])
+
+    def forward(before, after):
+        return after is not None and before[3:5] == after[3:5] and (before[0] == 'k' and after[0] == 'u' or
+            before[0] == after[0] and (after[1] > before[1] or
+                after[1] == before[1] and after[2] > before[2] and after[5] == before[5]))
+
+    def page(value, ssr):
+        return isinstance(value, dict) and value.get('kind') == ('rendered-ssr' if ssr else 'append-api') and \
+            same_int(value.get('shown'), 24) and value.get('sourceReceiptsFresh') is True and fresh(value.get('observedAt')) and \
+            natural(value.get('sourcePages')) and 1 <= value['sourcePages'] <= 8 and digest(value.get('receiptsSha256')) and \
+            (same_int(value.get('page'), 1) and value.get('afterSha256') == sha(b'') and value.get('ssrBindingMatched') is True if ssr else
+             same_int(value.get('status'), 200) and all(value.get(key) is False for key in
+                ('stale', 'partial', 'interrupted', 'scanLimited', 'selectionIncomplete')) and 'total' in value and value['total'] is None)
+
+    first_cursor = cursor(proof.get('cursor'))
+    if not (report.get('japanNumericCountRequired') is True and report.get('japanCatalogUiRequired') is True and
+            report.get('japanCatalogUiPassed') is True and proof.get('contract') == 'japan-catalog-ui-browser-v1' and
+            proof.get('make') == 'Audi' and proof.get('city') == 'Новокузнецк' and same_int(proof.get('powerTo'), 160) and
+            all(same_int(proof.get(key), value) for key, value in (('documentStatus', 200), ('loadedBefore', 24), ('added', 24),
+                ('loadedAfter', 48), ('duplicateIds', 0), ('explicitApiReads', 0), ('ordinaryAppendRequests', 1),
+                ('pageErrors', 0), ('alerts', 0), ('failedSearchResponses', 0))) and proof.get('liveExhaustiveScan') is False and
+            all(proof.get(key) is True for key in ('brandSelectedThroughLogo', 'japanSelectedThroughUi', 'powerSelectedThroughUi',
+                'canonicalSelection', 'uniqueBrandChips', 'oldIdsPreserved', 'orderPreserved', 'allMakesAudi',
+                'knownBeforeUnknown', 'powerValuesMatchApi', 'followedEmittedCursor')) and first_cursor is not None and
+            proof.get('continuationCursor') == proof['cursor'] and 'nextCursor' in proof and
+            (proof['nextCursor'] is None or forward(first_cursor, cursor(proof['nextCursor'], 3))) and
+            page(proof.get('firstPage'), True) and page(proof.get('nextPage'), False) and
+            all(digest(proof.get(key)) for key in ('beforeIdsSha256', 'addedIdsSha256', 'afterIdsSha256', 'powersSha256'))):
+        return False
+    aggregate = proof.get('aggregate')
+    if not (isinstance(aggregate, dict) and natural(aggregate.get('total')) and aggregate['total'] > 0 and
+            aggregate.get('numericLabel') is True and isinstance(aggregate.get('sections'), list) and 1 <= len(aggregate['sections']) <= 7):
+        return False
+    sections = aggregate['sections']
+    markets = ('japan', 'china', 'korea', 'uae', 'europe', 'georgia', 'green')
+    if not (all(isinstance(row, dict) and row.get('market') in markets and natural(row.get('total')) and
+                row.get('numericLabel') is True for row in sections) and len({row['market'] for row in sections}) == len(sections)):
+        return False
+    japan = next((row for row in sections if row['market'] == 'japan'), None)
+    source = japan.get('sourceCount') if japan is not None else None
+    source_hash = sha(json.dumps({'city': 'Новокузнецк', 'make': 'Audi', 'market': 'japan'}, ensure_ascii=False, separators=(',', ':')).encode())
+    if not (japan is not None and japan.get('precision') in ('source-upper-bound', 'source-candidates') and
+            isinstance(source, dict) and source.get('proofKind') == 'japan-source-count' and source.get('requestedQueryHash') == source_hash and
+            same_int(source.get('sourceTotal'), japan['total']) and natural(source.get('loadedCount')) and source['loadedCount'] <= 6 and
+            japan['total'] >= source['loadedCount'] and source.get('status') == ('bounded' if japan['precision'] == 'source-upper-bound' else 'source') and
+            fresh(source.get('observedAt')) and all(row.get('precision') == 'exact' for row in sections if row['market'] != 'japan')):
+        return False
+    total = sum(row['total'] for row in sections)
+    if not (natural(total) and total == aggregate['total'] and same_int(aggregate.get('sectionSum'), total) and
+            aggregate.get('precision') == japan['precision'] and aggregate.get('sourcePrecisionPreserved') is True and
+            aggregate.get('exactAdmittedTotalClaimed') is False):
+        return False
+    layout = proof.get('layout')
+    if not (isinstance(layout, dict) and layout.get('contract') == 'rendered-catalog-grid-v1' and
+            all(same_int(layout.get(key), value) for key, value in (('cards', 48), ('batches', 2), ('nonzeroCards', 48),
+                ('blankChildren', 0), ('holes', 0), ('photoRegions', 48), ('blankPhotoRegions', 0))) and
+            natural(layout.get('boundedScrolls')) and 1 <= layout['boundedScrolls'] <= 48 and
+            layout.get('photoAvailabilityDiagnosticOnly') is True and isinstance(layout.get('photos'), dict) and
+            all(natural(layout['photos'].get(key)) for key in ('decoded', 'placeholder', 'pending', 'failed')) and
+            sum(layout['photos'][key] for key in ('decoded', 'placeholder', 'pending', 'failed')) == 48):
+        return False
+    directory, brands = proof.get('directory'), (('Audi', 'audi'), ('Mercedes-Benz', 'mercedes-benz'), ('Alfa Romeo', 'alfa-romeo'))
+    if not (isinstance(directory, list) and len(directory) == len(brands) and all(isinstance(row, dict) and
+            row.get('brand') == brands[index][0] and row.get('slug') == brands[index][1] and
+            (index > 0 and row.get('status') == 'absent' or row.get('status') == 'checked' and same_int(row.get('occurrences'), 1) and
+             all(row.get(key) is True for key in ('labelCanonical', 'hrefCanonical', 'logoCanonical', 'decoded')))
+            for index, row in enumerate(directory))):
+        return False
+    powers = proof.get('powers')
+    if not (isinstance(powers, list) and len(powers) == 48 and proof['powersSha256'] == sha(json.dumps(powers, separators=(',', ':')).encode())):
+        return False
+    unknown, known = False, 0
+    for value in powers:
+        if value is None:
+            unknown = True
+        elif unknown or type(value) not in (int, float) or not math.isfinite(value) or not 0 < value <= 160:
+            return False
+        else:
+            known += 1
+    return known > 0
+
+
 def japan_source_price_order_acceptance_passed(report):
     """Bind both ordinary 24-to-48 walks to source-price order in power lanes.
 
@@ -1135,7 +1281,8 @@ def japan_source_price_order_acceptance_passed(report):
     delivered-price census. The sealed whole report binds price arrays and
     their producer hashes without reserializing fractional numbers.
     """
-    if not isinstance(report, dict) or not isinstance(report.get('checks'), dict):
+    if not isinstance(report, dict) or not isinstance(report.get('checks'), dict) or \
+            ('japanNumericCountRequired' in report and type(report['japanNumericCountRequired']) is not bool):
         return False
     proof = report['checks'].get('priceSort')
     if not isinstance(proof, dict):
@@ -1170,7 +1317,7 @@ def japan_source_price_order_acceptance_passed(report):
             equal_integer(ui.get('loadedCount'), loaded) and \
             ui.get('requestedQueryHash') == source['requestedQueryHash'] and ui.get('observedAt') == summary['observedAt'] and \
             isinstance(ui.get('label'), str) and ui['label'].replace('\u00a0', ' ').replace('\u202f', ' ') == \
-            'В базе аукционов: ' + f"{summary['total']:,}".replace(',', ' ')
+            ('' if report.get('japanNumericCountRequired') is True else 'В базе аукционов: ') + f"{summary['total']:,}".replace(',', ' ')
 
     def count_passed(value, power):
         if not isinstance(value, dict) or not isinstance(value.get('summary'), dict):
@@ -1357,7 +1504,7 @@ def validate_plan(plan):
              ((plan.get('retainedRuntime') == JAPAN_STABILITY_EXACT_COUNT_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY) or
               (plan.get('retainedRuntime') in (JAPAN_STABILITY_SOURCE_COUNT_RETAINED, JAPAN_STABILITY_MODEL_CURSOR_RETAINED,
-                                             JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED) and
+                                             JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED, JAPAN_STABILITY_CATALOG_UI_RETAINED) and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY)), 'count_acceptance_scope')
     need(plan.get('version') == 1 and plan.get('market') == 'china' and
          (accepted_update(plan) or plan.get('retainedRuntime') == RETAINED) and
@@ -1389,7 +1536,8 @@ def validate_plan(plan):
             need((reference.get('runtimeSha'), reference.get('imageId')) in (
                  (JAPAN_STABILITY_SOURCE_COUNT_RETAINED, JAPAN_STABILITY_SOURCE_COUNT_RETAINED_IMAGE),
                  (JAPAN_STABILITY_MODEL_CURSOR_RETAINED, JAPAN_STABILITY_MODEL_CURSOR_RETAINED_IMAGE),
-                 (JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE)),
+                 (JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE),
+                 (JAPAN_STABILITY_CATALOG_UI_RETAINED, JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE)),
                  'source_count_retained_image')
         if code_update(plan):
             scope = code_scope(plan)
@@ -1406,7 +1554,8 @@ def validate_plan(plan):
             need(scope != JAPAN_STABILITY_CODE_SCOPE or
                  (plan.get('retainedRuntime') in (JAPAN_STABILITY_RETAINED, JAPAN_STABILITY_PRICE_SORT_RETAINED,
                                                JAPAN_STABILITY_EXACT_COUNT_RETAINED, JAPAN_STABILITY_SOURCE_COUNT_RETAINED,
-                                               JAPAN_STABILITY_MODEL_CURSOR_RETAINED, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED) and
+                                               JAPAN_STABILITY_MODEL_CURSOR_RETAINED, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,
+                                               JAPAN_STABILITY_CATALOG_UI_RETAINED) and
                   bool(JAPAN_STABILITY_CODE_FILES) and JAPAN_PAGINATION_CODE_FILES <= JAPAN_STABILITY_CODE_FILES),
                  'code_stability_predecessor')
             need(all(isinstance(plan.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', plan[key])
@@ -4335,6 +4484,10 @@ class Host:
                      and ('countAcceptance' in image) == ('countAcceptance' in self.plan), 'count_acceptance_image_binding')
                 runtime_profile = checked_japan_stability_image_files(image.get('runtimeFiles'), observed,
                     self.plan.get('retainedRuntime'), self.plan.get('countAcceptance'))
+                numeric_count = runtime_profile == JAPAN_STABILITY_CATALOG_UI_CODE_FILES
+                need(japan.get('japanNumericCountRequired') is True if numeric_count else
+                     'japanNumericCountRequired' not in japan or japan['japanNumericCountRequired'] is False,
+                     'japan_numeric_count_binding')
                 if runtime_profile in (JAPAN_STABILITY_POWER_CODE_FILES, JAPAN_STABILITY_RAILS_CODE_FILES,
                                        JAPAN_STABILITY_HOME_CODE_FILES, JAPAN_STABILITY_METADATA_CODE_FILES,
                                        JAPAN_STABILITY_PRICE_SORT_CODE_FILES, JAPAN_STABILITY_EXACT_COUNT_CODE_FILES,
@@ -4360,14 +4513,18 @@ class Host:
                 if runtime_profile in (JAPAN_STABILITY_SOURCE_COUNT_CODE_FILES, JAPAN_STABILITY_MODEL_CURSOR_CODE_FILES,
                                        *JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES):
                     need(japan_source_count_acceptance_passed(japan,
-                         auction_database_label=runtime_profile in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES), 'japan_browser_binding')
+                         auction_database_label=runtime_profile in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES,
+                         numeric_count_label=numeric_count), 'japan_browser_binding')
                 if runtime_profile in (JAPAN_STABILITY_MODEL_CURSOR_CODE_FILES, *JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES):
                     need(japan_a4_power160_continuation_acceptance_passed(japan,
-                         auction_database_label=runtime_profile in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES), 'japan_browser_binding')
+                         auction_database_label=runtime_profile in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES,
+                         numeric_count_label=numeric_count), 'japan_browser_binding')
                 if runtime_profile in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES:
                     need(japan_source_price_order_acceptance_passed(japan), 'japan_browser_binding')
-                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES):
+                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES):
                     need(japan_crossover_acceptance_passed(japan), 'japan_browser_binding')
+                if numeric_count:
+                    need(japan_catalog_ui_acceptance_passed(japan), 'japan_catalog_ui_binding')
         for name, raw in [('BROWSER_SPEED.json', speed_raw), ('BROWSER_DETAILS.json', details_raw)]:
             new_file(self.directory / name, raw)
             need(file_sha(self.directory / name) == sha(raw), 'browser_evidence_readback')

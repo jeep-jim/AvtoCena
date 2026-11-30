@@ -355,7 +355,8 @@ test('Python and JS agree on new proof and retain exact historical profiles', ()
 import importlib.util,json,sys
 spec=importlib.util.spec_from_file_location('release_host','scripts/catalog-next/release-host.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-profiles=m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES
+profiles=m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[:-1]
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-1] is m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES
 assert len(profiles)==11 and [len(profile) for profile in profiles]==[24,28,41,44,48,49,52,55,53,58,62]
 for profile in profiles:
  assert m.checked_japan_stability_image_files(sorted(profile),True,m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==profile
