@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "kind": "japan-sanctions-release80-attempts-v1",
+  "recordDate": "2026-12-01",
+  "timeZone": "Asia/Krasnoyarsk",
+  "status": "not-published",
+  "runtimeSha": "6c0abce91fd092c3d556149ead931d9b41d1430f",
+  "runtimeTree": "1e74d9e28b57ee2ba38e1bc927d7a342e3c6d757",
+  "controller": "a0a186f559026a56f1ea6f138b5a7df37448ab54",
+  "marker": "dd22a93f4e8adf534fcca0fb2b0f1ad50b18e2b3",
+  "ci": {
+    "number": 159,
+    "run": 46486774869,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46486774869",
+    "conclusion": "success",
+    "controllerTests": {
+      "tests": 2502,
+      "pass": 2471,
+      "fail": 0,
+      "skipped": 31
+    },
+    "runtimeTests": {
+      "tests": 1043,
+      "pass": 1043,
+      "fail": 0,
+      "skipped": 0
+    },
+    "typecheck": "passed",
+    "normalSanctionsUi": {
+      "passed": true,
+      "cases": 4,
+      "screenshots": 24,
+      "artifact": 15411216736,
+      "artifactBytes": 2417567,
+      "artifactSha256": "15a85727626048895fcc6b1bf4fdcef6f73d63e59c4dded620cf38ff654b6038",
+      "reportSha256": "0d9c4b2b4ad81ec069113854d59524bf4566c6edcce5f4df12600f5ff3316b9d"
+    }
+  },
+  "releaseRun": 46489583933,
+  "releaseUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46489583933",
+  "attempts": [
+    {
+      "attempt": 1,
+      "job": 142098225176,
+      "conclusion": "failure",
+      "report": {
+        "version": 1,
+        "kind": "china-code-cycle-v1",
+        "market": "china",
+        "completed": false,
+        "published": false,
+        "status": "failed",
+        "runtimeSha": "6c0abce91fd092c3d556149ead931d9b41d1430f",
+        "retainedRuntime": "d203af11272e75009a5e8bed3baae5bbb89502a9",
+        "sourceRequests": 0,
+        "generationRestores": 0,
+        "priceCalculations": 0,
+        "generationWrites": 0,
+        "encyclopediaWrites": 0,
+        "otherMarketWrites": 0,
+        "deletions": 0,
+        "acceptancePolicy": "japan-functional-observed-timing-v1",
+        "speedGateRequired": false,
+        "speedPassed": null,
+        "timingObserved": false,
+        "hostCleanupBeforeReserve": {
+          "completed": true,
+          "retiredContainers": 0,
+          "filesDeleted": 0,
+          "freedBytes": 0
+        },
+        "appImageCleanupBeforeReserve": {
+          "version": 1,
+          "kind": "china-terminal-app-image-cleanup-v1",
+          "completed": false,
+          "status": "pending",
+          "uncertain": false,
+          "errorCode": "authority_unavailable",
+          "failureDiagnostic": {
+            "version": 1,
+            "kind": "china-terminal-app-image-failure-v1",
+            "phase": "authority",
+            "code": "operation_failed"
+          }
+        },
+        "appImageCleanupPending": true,
+        "errorCode": "china_code_app_image_cleanup_pending",
+        "finishedAt": "2026-11-30T19:11:31.164Z",
+        "leaseReleased": true
+      },
+      "aggregateArtifact": {
+        "id": 15411579256,
+        "bytes": 46805,
+        "sha256": "b832b1b83e5953a13ba8c5ca7a1d77cd1a1d1072e2b6cce4f666453e73c54bf4",
+        "reportSha256": "558f170d1718e47ebc218f2d19d25e41b9420353a66cc8e3a9d887c88cd63259"
+      },
+      "image": {
+        "id": "sha256:efb2b3399d2c2c0c547afe32811684ae5b4310df943f819e4ccbb9a50aaec489",
+        "archiveRoundTripVerified": true,
+        "activationAuthorized": false,
+        "receiptSha256": "9955ccb5e94fb6d50c0e6022181d5f0da38830932f093fba88db4856ab7f4078"
+      }
+    },
+    {
+      "attempt": 2,
+      "job": 142114925271,
+      "conclusion": "skipped",
+      "updatedAt": "2026-11-30T19:21:25Z",
+      "steps": null,
+      "reason": "Existing job condition requires github.run_attempt == '1'; no second publication attempt ran"
+    }
+  ],
+  "finding": {
+    "phase": "private lease/accepted/intent authority check before reserve",
+    "underlyingCauseKnown": false,
+    "newProfileOrSshPinMismatchFound": false,
+    "diagnosticLoss": "The existing wrappers discard checked stateStorageFailure and normalize unlisted state/lease error codes to operation_failed",
+    "sourceReference": "a0a186f559026a56f1ea6f138b5a7df37448ab54:scripts/catalog-next/daily-release.mjs; scripts/catalog-next/code-controller.mjs; scripts/catalog-next/release-ssh.mjs"
+  },
+  "lastAccepted": {
+    "number": 79,
+    "run": 46458108680,
+    "runtimeSha": "d203af11272e75009a5e8bed3baae5bbb89502a9",
+    "imageId": "sha256:09a2712389370bfd1afae7456cf24b31fa313ee1d206203532d64fc5157ac822"
+  },
+  "postFailureHealth": null,
+  "sourceRequestsOutsideApprovedWorkflow": 0,
+  "limits": [
+    "CI success and a built image do not prove publication",
+    "No new ordinary public health observation was made after attempt1",
+    "Secondary release80 privacy artifact materialization was interrupted; the complete secondary artifact set is not claimed as locally verified"
+  ],
+  "recordedAt": "2026-11-30T19:52:18Z",
+  "followUpDiagnostics": {
+    "sourceCommit": "04899e4f8264c3577956ebd1fc7198268da234e2",
+    "sourceTree": "e7a0125a8998c21197f4fb0771a2bb9b31109031",
+    "changes": "20 added production lines across 3 controller files plus 2 integration tests; no runtime, plan, host, gate, retry, timeout or cleanup decision change",
+    "diagnosticScope": "Checked stateStorageFailure and 14 exact public error codes; deep receipt/schema failures may remain operation_failed",
+    "targetedCI": {
+      "run": 46499577076,
+      "job": 142133596650,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46499577076",
+      "wrapperCommit": "0ee09a89c197d84f7340ea5e2f485449f892ad89",
+      "conclusion": "success",
+      "attempt": 1,
+      "completedAt": "2026-11-30T19:51:05Z",
+      "counts": {
+        "tests": 475,
+        "pass": 475,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "newIntegrationTestsPassed": true,
+      "artifact": {
+        "id": 15417141025,
+        "bytes": 15070,
+        "sha256": "d896a2e4cd3426c262092fa891d67018bc1e1b39d312b456c960d52b599c2cee"
+      },
+      "fullReleaseCiSatisfied": false
+    }
+  }
+}
