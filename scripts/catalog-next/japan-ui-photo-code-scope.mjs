@@ -11,14 +11,14 @@ export const JAPAN_UI_PHOTO_REVIEWED_FILES = Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "e154fb9b25b5f7f8845aee3ed72ebfa138105da5585d2e177dfae139680c8801",
     "afterMode": "100644",
-    "afterSha256": "c822e29199c8f3368c5020fbf3945790b7929967323d90a045e553816f0f812d"
+    "afterSha256": "b315547acc5a94a94056d679e2e497272e5fe860e4b58888aac77435dac49f5b"
   },
   {
     "path": "apps/web/components/catalog/CatalogCover.tsx",
     "beforeMode": "100644",
     "beforeSha256": "0eab7a3bb5da222a4c4aef2c0f10ab582c0ded9374021667b2b0565e904021fb",
     "afterMode": "100644",
-    "afterSha256": "2be9ce5c15b9f75219ec688d041ce6154b07bdb804faf463033dd7c1a1892132"
+    "afterSha256": "963928c921d4475cc9f3e61bc379b4666d1a034cd1190fae8133cd7e5f1b0aa6"
   },
   {
     "path": "apps/web/components/catalog/MarketResultCount.tsx",
@@ -39,7 +39,7 @@ export const JAPAN_UI_PHOTO_REVIEWED_FILES = Object.freeze([
     "beforeMode": null,
     "beforeSha256": null,
     "afterMode": "100644",
-    "afterSha256": "7224f389c80541d092c3779492e64f4e74ec116019a761152275e5b1fecf7dca"
+    "afterSha256": "59444063e58a7a0746b92648c99268f57c600b316ef89f9ecc8af5fbd591dc7d"
   },
   {
     "path": "apps/web/components/catalog/SellerPrice.tsx",
@@ -74,14 +74,14 @@ export const JAPAN_UI_PHOTO_REVIEWED_FILES = Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "a18fbecf9af2839b0f3a86a421a267ea0f3c4f4963c4661a302921cb395cd6f3",
     "afterMode": "100644",
-    "afterSha256": "1b52c9010cd747277959dc76ae731e5b426bb12efeebb630dbdd6e2fbb889833"
+    "afterSha256": "423b2a576266cf0a7202b7d329daf553867ff78686d32e2efedf5f1129af02ff"
   },
   {
     "path": "tests/browser/catalog-photo-retry.mjs",
     "beforeMode": "100644",
     "beforeSha256": "abdd0b6545f4b6580d13ba2d5021b5bd696ff033cf35c894b0b4d235f9c240b5",
     "afterMode": "100644",
-    "afterSha256": "f1a23c7da9127a54c9fe0049a957fb50f45e54bdb1a8be4d2efe8d6cde448480"
+    "afterSha256": "962906ff2a617045cc8627aa1b8e958cfbf8034b2fbe8019af49501b5360923e"
   },
   {
     "path": "tests/browser/catalog-sidebar-check.mjs",
@@ -116,10 +116,10 @@ export const JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF = Object.freeze({
   "version": 1,
   "kind": "japan-ui-photo-source-v1",
   "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
-  "runtimeSha": "bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b",
-  "runtimeTree": "db76bb3dc1255c423ffa62024c39b2ac9c3c7838",
-  "runtimeDiffSha256": "ef5daa67c57bbdf8f4764f51a1fbd122936b41a42c33b021f2234c46d03e1fbc",
-  "manifestSha256": "41d03004de2eb0c32cddc32eaadd536bfa43926b8a60e1b65e3eb10e15041d06",
+  "runtimeSha": "22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833",
+  "runtimeTree": "23b6cfef0ba645076a4f63553bf824ec17adecaa",
+  "runtimeDiffSha256": "c9bf92a84f7227208285b5f5347a8200a3daa2feed594669f1b87555babca79d",
+  "manifestSha256": "e584523f30cb39992ae9b256ea6ba05350601443c943cc6a46e5e7d914cd0781",
   "files": 15
 });
 export const JAPAN_UI_PHOTO_CODE_PATHS = Object.freeze(JAPAN_UI_PHOTO_REVIEWED_FILES.map(row => row.path).sort());

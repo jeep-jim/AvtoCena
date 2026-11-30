@@ -13,7 +13,8 @@ import {verifyJapanPage, verifyJapanFullPage, verifyJapanPowerPage, verifyJapanV
   from '../../scripts/catalog-next/japan-browser-acceptance.mjs';
 import {JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY, JAPAN_SOURCE_COUNT_POLICY,
   japanSourceBoundedIncrementalRequired, japanSourceCountRequired, japanSourcePriceOrderRequired,
-  japanSourcePriceOrderAcceptancePassed, japanSourceSelectionRequired, japanNumericCountRequired}
+  japanSourcePriceOrderAcceptancePassed, japanSourceSelectionRequired, japanNumericCountRequired,
+  japanRubPriceDisplayRequired, japanRubPriceDisplayAcceptancePassed}
   from '../../scripts/catalog-next/japan-stability-code-scope.mjs';
 import {japanExactCountQueryHash} from '../../scripts/catalog-next/japan-exact-count-browser.mjs';
 import {runJapanSourcePriceOrderBrowser, japanSourcePriceOrderRequirement, japanSourcePriceCountApi}
@@ -242,6 +243,18 @@ export function checkedJapanPriceSortFixtureCountAcceptance(plan, {modelCoverage
   return sourceCount ? JAPAN_SOURCE_COUNT_POLICY : sourceBounded ? JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY : undefined;
 }
 
+/** The isolated fixture uses the same exact-plan display mode as live
+ * acceptance. Historical source-price profiles keep their visible JPY gate. */
+export function japanPriceSortFixtureReportFlags(plan) {
+  return {
+    ...(japanNumericCountRequired(plan) ? {japanNumericCountRequired: true} : {}),
+    ...(japanSourcePriceOrderRequired(plan) ? {countAcceptance: plan.countAcceptance,
+      japanSourcePriceOrderRequired: true, japanPriceSortRequired: true} : {}),
+    ...(japanRubPriceDisplayRequired(plan)
+      ? {japanRubPriceDisplayRequired: true, japanRubPriceDisplayPassed: false} : {}),
+  };
+}
+
 async function main() {
   const report = {version:1,kind:'japan-price-sort-browser-v1',passed:false,
     scope:'Exact runtime filter, count, card and append components; controlled local list transport; selected-city rendered prices',
@@ -258,10 +271,10 @@ async function main() {
       && (!sourcePriceOrder || countAcceptance === JAPAN_SOURCE_COUNT_POLICY), 'source_price_plan');
     const numericCountLabel = japanNumericCountRequirement(process.env.CATALOG_JAPAN_NUMERIC_COUNT_REQUIRED);
     need(numericCountLabel === japanNumericCountRequired(plan) && (!numericCountLabel || sourcePriceOrder), 'numeric_count_plan');
-    if (numericCountLabel) report.japanNumericCountRequired = true;
+    const fixtureReportFlags = japanPriceSortFixtureReportFlags(plan);
+    Object.assign(report, fixtureReportFlags);
     if (countAcceptance !== undefined) report.countAcceptance = countAcceptance;
     if (sourcePriceOrder) {
-      report.japanSourcePriceOrderRequired = true;
       report.scope = 'Exact runtime components; controlled source JPY order across append, independent bounded counts and unchanged RUB estimates';
     }
     const sourceSelection = japanSourceSelectionRequired(plan);
@@ -325,8 +338,7 @@ async function main() {
       active={remount,now:new Date().toISOString(),requests:[],failAppend:false,holdNext:false,held:false};
       active.releaseWait=new Promise(resolve=>{active.release=resolve;});
       const state=active,context=await browser.newContext({viewport:{width:1440,height:1000},locale:'ru-RU',serviceWorkers:'block'});
-      const errors=[],result={checks:{},screenshots:[],...(numericCountLabel?{japanNumericCountRequired:true}:{}),...(sourcePriceOrder?
-        {countAcceptance,japanSourcePriceOrderRequired:true,japanPriceSortRequired:true}:{})};let currentPage;
+      const errors=[],result={checks:{},screenshots:[],...fixtureReportFlags};let currentPage;
       await context.route('**/*',async route=>{
         const request=route.request(),url=new URL(request.url());
         const allowed=request.method()==='GET'&&url.origin===ORIGIN&&(url.pathname==='/cars/japan'
@@ -353,6 +365,8 @@ async function main() {
           verifyPowerPage:verifyJapanPowerPage,verifyVehiclePolicy:verifyJapanVisibleVehiclePolicy});
         need(result.japanPriceSortPassed && result.japanCountDisplayPassed,'complete_journey');
         if(sourcePriceOrder){result.checkedAt=new Date().toISOString();need(japanSourcePriceOrderAcceptancePassed(result),'source_price_proof');}
+        if(fixtureReportFlags.japanRubPriceDisplayRequired)
+          need(japanRubPriceDisplayAcceptancePassed(result),'rub_price_proof');
         const visibleOptions=sort=>({countAcceptance,numericCountLabel,...(sourcePriceOrder?
           {auctionDatabaseLabel:true,query:japanSourcePriceCountApi({power:true,countOnly:false})}:{sort})});
         const page=currentPage,prior=sourcePriceOrder
@@ -396,6 +410,7 @@ async function main() {
         }
         report.cases.push({name:remount?'remounted_controls':'preserved_controls',passed:true,
           ...(numericCountLabel?{japanNumericCountRequired:true}:{}),
+          ...(fixtureReportFlags.japanRubPriceDisplayRequired?{japanRubPriceDisplayPassed:true}:{}),
           sequence:result.checks.priceSort.directions,powerSelectedThroughUi:true,countChecks:result.checks.countDisplay,
           ...(sourcePriceOrder?{sourcePriceOrderAcrossPages:true,rawJpyIncludingFractions:true,
             knownBeforeUnknown:true,sourcePriceOrderWithinPowerLanes:true,
@@ -425,6 +440,10 @@ async function main() {
       }finally{state.release();await context.close();}
     }
     need(report.cases.length===2&&report.cases.every(value=>value.passed)&&report.forbiddenTransportAttempts===0,'complete');
+    if(fixtureReportFlags.japanRubPriceDisplayRequired){
+      need(report.cases.every(value=>value.japanRubPriceDisplayPassed===true),'rub_price_proof');
+      report.japanRubPriceDisplayPassed=true;
+    }
     report.passed=true;
   }catch(error){
     const message=String(error?.message||'');

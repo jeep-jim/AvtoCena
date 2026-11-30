@@ -47,11 +47,14 @@ const state = page => page.evaluate(() => {
 const configure = (page, value) => page.evaluate(next => window.__photoRetryFixture.configure(next), value);
 
 try {
+  // Render the real card media, overlays and link without unrelated price reads.
   const mockNext = {name: 'next', setup(builder) {
-    builder.onResolve({filter: /^next\/(link|navigation)$/}, args => ({path: args.path, namespace: 'mock-next'}));
+    builder.onResolve({filter: /^next\/(link|navigation)$|(?:^|\/)useSavedCalculationPreview$|(?:^|\/)CatalogPrice$/}, args => ({path: args.path, namespace: 'mock-next'}));
     builder.onLoad({filter: /.*/, namespace: 'mock-next'}, args => ({contents: args.path === 'next/link'
-      ? `import React from 'react';export default function Link(props){return React.createElement('a',props)}`
-      : `export const usePathname=()=>typeof window==='undefined'?'/':window.location.pathname;export const useSearchParams=()=>new URLSearchParams(typeof window==='undefined'?'':window.location.search);export const useRouter=()=>({push:()=>{},replace:()=>{}});`,
+      ? `import React from 'react';export default function Link({prefetch,...props}){return React.createElement('a',props)}`
+      : args.path.endsWith('useSavedCalculationPreview') ? `export const useSavedCalculationPreview=()=>undefined;`
+      : args.path.endsWith('CatalogPrice') ? `import React from 'react';export const CatalogPrice=()=>React.createElement('span',null,'84 500 ₽');`
+      : `export const usePathname=()=>typeof window==='undefined'?'/':window.location.pathname;export const useSearchParams=()=>new URLSearchParams(typeof window==='undefined'?'':window.location.search);export const useRouter=()=>({push:()=>{},replace:()=>{},prefetch:()=>{}});`,
       loader: 'jsx', resolveDir: process.cwd()}));
   }};
   await build({entryPoints: ['tests/browser/catalog-photo-retry-fixture.tsx'], bundle: true,
@@ -66,9 +69,10 @@ try {
   const hydratedMarkup = renderFixture(hydrationInitial);
   const utilities = await postcss([tailwindcss({content: [
     'tests/browser/catalog-photo-retry-fixture.tsx', 'apps/web/components/catalog/CatalogCover.tsx',
+    'apps/web/components/catalog/CatalogCard.tsx', 'apps/web/components/catalog/FavoriteToggle.tsx',
     'apps/web/components/catalog/RecoverablePhoto.tsx', 'apps/web/components/catalog/VehicleGallery.tsx',
     'apps/web/components/catalog/PhotoBrowser.tsx']})]).process('@tailwind base;@tailwind components;@tailwind utilities;', {from: undefined});
-  const appCss = utilities.css + 'body{margin:16px;color:#223;background:#eef;--ac-surface-2:#e7eaf0;--ac-muted:#68758a}#photo-cover{width:320px;height:240px}#photo-cover[data-mode=gallery]{width:min(100%,900px);height:auto}';
+  const appCss = utilities.css + 'body{margin:16px;color:#223;background:#eef;--ac-surface-2:#e7eaf0;--ac-muted:#68758a}#photo-cover{width:320px;height:240px}#photo-cover[data-mode=gallery]{width:min(100%,900px);height:auto}#photo-cover[data-mode=card]{width:min(320px,calc((100vw - 44px)/2));height:auto}';
   const javascript = fs.readFileSync(path.join(temporary, 'fixture.js'));
   const moduleCss = fs.readFileSync(path.join(temporary, 'fixture.css'));
   server = http.createServer((request, response) => {
@@ -237,7 +241,7 @@ try {
           await until(() => page.evaluate(() => window.__photoRetryFixture?.ready === true), 'fixture mounted');
           await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10);
           await configure(page, {src: medium, secondSrc: scenario === 'preview' ? second : '', shown: true,
-            mode: scenario === 'preview' ? 'gallery' : scenario === 'online' ? 'browser' : 'cover'});
+            mode: scenario === 'preview' ? 'gallery' : scenario === 'online' ? 'browser' : 'card'});
           if (scenario === 'preview') {
             const heroButton = page.getByRole('button', {name: 'Открыть фотографии автомобиля', exact: true});
             const hero = heroButton.locator('[data-photo-primary]');
@@ -289,15 +293,45 @@ try {
             });
             await page.clock.runFor(120_000);
             assert.equal(primary.count, 3, 'time and online events never create an unbounded new budget');
-            primary.failures = primary.count;
             const control = root.getByRole('button', {name: 'Повторить фото', exact: true});
-            await control.focus(); await page.keyboard.press(width === 390 ? 'Space' : 'Enter');
+            if (scenario === 'manual') {
+              const geometry = await root.evaluate(frame => {
+                const photo = frame.querySelector('[data-recoverable-photo]');
+                const retry = frame.querySelector('[role="button"][aria-label="Повторить фото"]');
+                const overlays = [...frame.querySelectorAll('.ac-on-image')];
+                const hit = element => {
+                  const box = element.getBoundingClientRect();
+                  return box.width > 0 && box.height > 0 && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+                };
+                return {height: photo.getBoundingClientRect().height, isolation: getComputedStyle(photo).isolation,
+                  retryHit: hit(retry), overlays: overlays.map(element => ({text: element.textContent.trim() || element.getAttribute('aria-label'), hit: hit(element)}))};
+              });
+              assert.equal(geometry.height, width === 390 ? 96 : 176, 'exercise the real dense media height');
+              assert.equal(geometry.isolation, 'isolate');
+              assert.equal(geometry.overlays.length, 3, 'market, title and favorite are real CatalogCard overlays');
+              assert(geometry.overlays.every(overlay => overlay.hit), JSON.stringify({width, geometry}));
+              assert(geometry.retryHit, JSON.stringify({width, geometry}));
+              for (const action of ['click', 'Enter', 'Space']) {
+                const count = primary.count;
+                if (action === 'Space') primary.failures = count;
+                if (action === 'click') await control.click();
+                else { await control.focus(); await page.keyboard.press(action); }
+                await until(() => primary.count === count + 1, `${action} requests the same photo once`);
+                await until(() => photo.evaluate(image => image.complete), `${action} image request settled`);
+                assert.equal(new URL(page.url()).pathname, '/', `${action} retry must not activate the card link`);
+                if (action !== 'Space') assert.equal(await root.locator('[data-photo-failure]').count(), 1);
+              }
+            } else {
+              primary.failures = primary.count;
+              await control.focus(); await page.keyboard.press(width === 390 ? 'Space' : 'Enter');
+            }
             await until(() => photo.evaluate(image => image.complete && image.naturalWidth > 0), 'manual retry decoded');
-            assert.equal(primary.count, 4);
+            const recoveredCount = scenario === 'manual' ? 6 : 4;
+            assert.equal(primary.count, recoveredCount);
             assert.equal(await root.locator('[data-photo-failure]').count(), 0);
             assert.equal(new URL(page.url()).pathname, '/', 'retry control must not navigate through its parent link');
             await page.clock.runFor(120_000);
-            assert.equal(primary.count, 4, 'successful explicit recovery cancels pending work');
+            assert.equal(primary.count, recoveredCount, 'successful explicit recovery cancels pending work');
           }
         }
         for (const [url, target] of targets) assert.deepEqual(target.urls, Array(target.count).fill(url), 'all requests retain their exact URLs');

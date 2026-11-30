@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "status": "candidate_verified_locally_awaiting_required_ci",
-  "updatedAtUtc": "2026-11-30T06:15:41.111990Z",
+  "status": "revised_candidate_verified_awaiting_required_ci",
+  "updatedAtUtc": "2026-11-30T06:38:10.121527Z",
   "task": "Restore established market counter styling, keep RUB as the main Japan card price, and repair image recovery.",
   "ownerCorrection": "Japan must match the established other-market counters; release71 incorrectly made every counter bold and bottom aligned.",
   "acceptedBefore": {
@@ -11,12 +11,13 @@
     "workflow": "https://github.com/jeep-jim/AvtoCena/actions/runs/46356618289"
   },
   "runtimeCandidate": {
-    "sha": "bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b",
-    "tree": "db76bb3dc1255c423ffa62024c39b2ac9c3c7838",
-    "parent": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "sha": "22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833",
+    "tree": "23b6cfef0ba645076a4f63553bf824ec17adecaa",
+    "parent": "bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b",
+    "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
     "branch": "fix/japan-counter-price-photo-20261130",
     "files": 15,
-    "url": "https://github.com/jeep-jim/AvtoCena/commit/bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b"
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833"
   },
   "controllerCandidate": null,
   "requiredCi": null,
@@ -24,7 +25,8 @@
   "changes": {
     "counters": "Restore shared font-weight400 and centred alignment. Keep the normalized Japan wrapper. The browser fixture compares real JapanCatalogCount with the existing shared market count.",
     "price": "Use the existing RUB CatalogPrice in grid and list for both source auction sorts. Preserve the original JPY source value only as article metadata. Label a seller-only price as excluding delivery and payments.",
-    "photos": "Handle image completion/failure before hydration, offer an explicit same-URL retry with a bounded automatic retry budget, and retain a previously decoded rendition of the same AJ photo when its original fails."
+    "photos": "Handle image completion/failure before hydration, offer an explicit same-URL retry with a bounded automatic retry budget, and retain a previously decoded rendition of the same AJ photo when its original fails.",
+    "photoLayout": "Isolate the failure layer inside the photo, make the card gradient ignore pointer events, and use a compact recovery control in dense cards so labels and favorite remain visible and clickable."
   },
   "productionObservationsBeforeFix": {
     "version": 1,
@@ -128,9 +130,9 @@
     },
     "localWebTypecheck": "passed",
     "localPhotoFixtureBuild": {
-      "browserJsBytes": 387702,
-      "cssBytes": 26489,
-      "realGallerySsrBytes": 1347,
+      "browserJsBytes": 557815,
+      "cssBytes": 24917,
+      "realCardSsrBytes": 4025,
       "browserExecuted": false
     },
     "mainMirroredPriceAndPhotoTests": {
@@ -139,28 +141,101 @@
       "skipped": 0
     },
     "localControllerRequiredSuite": {
-      "tests": 2405,
-      "passed": 2374,
+      "tests": 2406,
+      "passed": 2375,
       "failed": 0,
       "skipped": 31,
-      "skipBasis": "unchanged historical diagnostics"
+      "skipBasis": "unchanged historical diagnostics",
+      "logSha256": "34164eca89f299263ff292ef91a4b70287ff65196e8105620ac1788ac2a5ac85"
     },
-    "mainWebTypecheck": "passed"
+    "mainWebTypecheck": "passed",
+    "controllerFixtureWiringRegression": {
+      "targetedPassed": 58,
+      "fullTests": 2406,
+      "fullPassed": 2375,
+      "fullFailed": 0,
+      "historicalSkipped": 31
+    }
   },
   "limits": [
     "Current successful photos do not establish why the earlier user screenshots showed blank images.",
     "A photo recovery control cannot make a refusing source return a photograph.",
     "The observed supplier visitor restriction remains a distinct source-availability issue."
   ],
+  "ciAttempts": [
+    {
+      "runId": 46365419889,
+      "jobId": 141669888020,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46365419889",
+      "controllerSha": "65e00a8a0a73caf24eacb901d68165bf632431e3",
+      "runtimeSha": "bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b",
+      "status": "failure",
+      "stage": "offline Japan source-price browser fixture",
+      "reason": "The fixture did not pass the exact successor RUB display option into the source-price helper. It waited for the historical nested visible JPY block while the new runtime correctly exposed source JPY on article metadata.",
+      "observed": {
+        "cards": 24,
+        "auctionMetadataCards": 24,
+        "sort": "totalRubDesc",
+        "knownPowerCards": 24,
+        "freshSsrReceipt": true,
+        "timeoutSeconds": 60
+      },
+      "photoFixtureExecuted": false,
+      "hostContacted": false
+    }
+  ],
+  "auxiliaryCi": [
+    {
+      "runId": 46365419930,
+      "name": "WebKit and sharing",
+      "status": "success",
+      "webkitCases": 15,
+      "sharingScenarios": 21
+    },
+    {
+      "runId": 46365419834,
+      "name": "navigation retention",
+      "status": "success",
+      "nativePassed": 50,
+      "afterChecksPerWidth": 14,
+      "widths": [
+        390,
+        1440
+      ]
+    },
+    {
+      "runId": 46365419794,
+      "name": "sidebar",
+      "status": "success",
+      "nativePassed": 66,
+      "artifactId": 15352476313,
+      "artifactSha256": "8d1799a125f18317dfe0996dfd07b093db8c41f069f9a60f28f3c916f4796f40",
+      "rootViewed": [
+        "market-preview-1280-light.png",
+        "market-preview-390-dark.png"
+      ],
+      "fixtureOnly": true
+    }
+  ],
+  "priorRuntimeCandidates": [
+    {
+      "sha": "bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b",
+      "tree": "db76bb3dc1255c423ffa62024c39b2ac9c3c7838",
+      "parent": "e7934c27983331cb51dca5aa1917341bbdca9732",
+      "branch": "fix/japan-counter-price-photo-20261130",
+      "files": 15,
+      "url": "https://github.com/jeep-jim/AvtoCena/commit/bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b"
+    }
+  ],
   "sourceVerification": {
     "reviewedSource": {
       "version": 1,
       "kind": "japan-ui-photo-source-v1",
       "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
-      "runtimeSha": "bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b",
-      "runtimeTree": "db76bb3dc1255c423ffa62024c39b2ac9c3c7838",
-      "runtimeDiffSha256": "ef5daa67c57bbdf8f4764f51a1fbd122936b41a42c33b021f2234c46d03e1fbc",
-      "manifestSha256": "41d03004de2eb0c32cddc32eaadd536bfa43926b8a60e1b65e3eb10e15041d06",
+      "runtimeSha": "22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833",
+      "runtimeTree": "23b6cfef0ba645076a4f63553bf824ec17adecaa",
+      "runtimeDiffSha256": "c9bf92a84f7227208285b5f5347a8200a3daa2feed594669f1b87555babca79d",
+      "manifestSha256": "e584523f30cb39992ae9b256ea6ba05350601443c943cc6a46e5e7d914cd0781",
       "files": 15
     },
     "protectedPathsUnchanged": true,
@@ -168,7 +243,7 @@
     "pricingCompatibility": {
       "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
       "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-      "pricingToServingDiffSha256": "87535166888b3d40e75a4a66d6922af3534361134dbc73b52a4696d8ae250a5f",
+      "pricingToServingDiffSha256": "3ab70fd22aefba5801f6ae8e94406b06fc146393a0de94bf8c53cfd3cd6b4932",
       "otherProtectedPricingPathsUnchanged": true,
       "sharedPricingExportOnly": {
         "version": 1,

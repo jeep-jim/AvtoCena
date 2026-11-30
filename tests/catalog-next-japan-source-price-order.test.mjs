@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -13,6 +14,7 @@ import {sourcePriceOrderReport} from './helpers/japan-source-price-order-report-
 import {sourceCountReport, a4Power160ContinuationReport} from './helpers/japan-source-count-report-fixture.mjs';
 import {verifyJapanPriceSortCount} from '../scripts/catalog-next/japan-price-sort-browser.mjs';
 import {readJapanSsrPageEvidence} from '../scripts/catalog-next/japan-browser-acceptance.mjs';
+import {japanPriceSortFixtureReportFlags} from './browser/japan-price-sort.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const root = fileURLToPath(new URL('../', import.meta.url)), CITY = 'Новокузнецк';
@@ -377,6 +379,35 @@ test('the actual DOM collector reads root FINISH metadata and independently prov
   assert.deepEqual(display, verifyJapanRubPriceDisplayRows(rubDomRows(24)));
   assert.equal(progress.firstPageReadiness[0].beforeWait.dom.auctionPriceCards, 24);
   assert.deepEqual(fixture.calls, {dom: 1, receipts: 1, ready: 1, rows: 1});
+});
+
+test('the exact runtime fixture selects root FINISH with RUB proof while the retained profile still requires nested JPY', async () => {
+  const plans = await Promise.all(['china-code-serving-plan', 'china-serving-plan'].map(async name =>
+    JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/' + name + '.json', import.meta.url), 'utf8'))));
+  for (const [index, plan] of plans.entries()) {
+    const flags = japanPriceSortFixtureReportFlags(plan), rubPrimary = index === 0;
+    assert.equal(flags.japanRubPriceDisplayRequired === true, rubPrimary);
+    assert.equal(flags.japanSourcePriceOrderRequired, true);
+    assert.equal(flags.japanNumericCountRequired, true);
+    assert.equal(flags.japanPriceSortRequired, true);
+    assert.equal(flags.countAcceptance, scope.JAPAN_SOURCE_COUNT_POLICY);
+    if (rubPrimary) assert.equal(flags.japanRubPriceDisplayPassed, false);
+    else assert.equal(Object.hasOwn(flags, 'japanRubPriceDisplayPassed'), false);
+    for (const sort of ['totalRubDesc', 'totalRub']) {
+      const fixture = sourcePriceReadinessFixture({sort, shown: 24, rubPrimary});
+      let display;
+      const actual = await readJapanSourcePriceFirstPage(fixture.view, {sort, previousCursor: cursor, progress: {},
+        readSsrPageEvidence: readJapanSsrPageEvidence, rubPrimary: flags.japanRubPriceDisplayRequired === true,
+        onDisplay: value => { display = value; }});
+      assert.deepEqual(actual, plainRows(fixture.values));
+      assert.equal(display?.oneVisibleRubPricePerCard === true, rubPrimary);
+      const wrong = sourcePriceReadinessFixture({sort, shown: 24, rubPrimary: !rubPrimary});
+      await assert.rejects(readJapanSourcePriceFirstPage(wrong.view, {sort, previousCursor: cursor, progress: {},
+        readSsrPageEvidence: readJapanSsrPageEvidence, rubPrimary: flags.japanRubPriceDisplayRequired === true}),
+      error => error === wrong.timeout);
+    }
+  }
+  assert.throws(() => japanPriceSortFixtureReportFlags({...plans[0], runtimeFiles: plans[0].runtimeFiles.slice(1)}), /scope/);
 });
 
 test('malformed SSR diagnostics stay omitted without leaking their contents or accepting an empty page', async () => {

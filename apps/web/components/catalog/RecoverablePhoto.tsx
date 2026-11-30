@@ -66,7 +66,7 @@ export function RecoverablePhoto({src, decodedFallbackSrc, naturalHeight = false
   }
 
   return <span data-recoverable-photo data-photo-state={failed ? failure.retrying ? "retrying" : "unavailable" : ready ? "loaded" : "loading"}
-    style={{position: "relative", display: naturalHeight ? "block" : "flex", width: "100%", height: naturalHeight ? "auto" : "100%",
+    style={{position: "relative", isolation: "isolate", display: naturalHeight ? "block" : "flex", width: "100%", height: naturalHeight ? "auto" : "100%",
       alignItems: "center", justifyContent: "center", ...(naturalHeight && failed ? {minHeight: "8rem"} : {})}}>
     {sources.map(source => source === src ? <img {...imageProps} key={source} ref={imageRef} src={source} alt={alt}
       data-photo-primary="true" style={{...style, visibility: failed || (backup && !ready) ? "hidden" : style?.visibility}}
