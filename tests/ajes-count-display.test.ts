@@ -82,6 +82,7 @@ test('real Japan count badge renders exact and partial values without false inve
  const mod={exports:{} as any};new Function('require','module','exports',built.outputFiles[0].text)(require,mod,mod.exports);
  const {createElement}=require('react'),{renderToStaticMarkup}=require('react-dom/server');
  const render=(summary:any,initialCount?:number)=>renderToStaticMarkup(createElement(mod.exports.JapanCatalogCount,{queryKey:'current-power-sort-query',summary,initialCount}));
+ const text=(markup:string)=>markup.replace(/<[^>]*>/g,'');
  const upper={total:147867,stale:false,observedAt:'2026-11-28T00:00:00Z',upperBound:true};
  const partial=render(upper,24);
  assert.match(partial,/data-japan-loaded-count="24"/);assert.match(partial,/data-japan-count-status="partial"/);
@@ -91,6 +92,7 @@ test('real Japan count badge renders exact and partial values without false inve
   {requestedQueryHash:'a'.repeat(64),sourceQueryHash:'b'.repeat(64),evidenceEpoch:'c'.repeat(64),sourceScopeComplete:true,directoryComplete:true});
  for(const loaded of [24,48]){
   const markup=render(source,loaded);
+  assert.equal(text(markup),'147\u00a0867','one numeric source label; no loaded-count explanation beneath it');
   assert.match(markup,/data-japan-count-label[^>]*>147\u00a0867<\/span>/);
   assert.doesNotMatch(markup,/базе аукционов|Найдено|data-catalog-market-count=/);
   assert.match(markup,/data-japan-count-status="bounded"/);assert.match(markup,/data-japan-source-total="147867"/);
@@ -103,12 +105,20 @@ test('real Japan count badge renders exact and partial values without false inve
  assert.match(unknown,/Количество уточняется/);assert.doesNotMatch(unknown,/data-japan-loaded-count=|data-catalog-market-count=|Загружено 0/);
  const exact=render({...upper,total:24,upperBound:false},24);
  assert.match(exact,/data-japan-count-status="exact"/);assert.match(exact,/data-catalog-market-count="24"/);
+ assert.equal(text(exact),'24');
+ const eighteen=render({...upper,total:18,upperBound:false},18);
+ assert.equal(text(eighteen),'18','the exact eighteen-result case renders the number once, without a second row');
+ assert.match(eighteen,/data-japan-loaded-count="18"/);assert.match(eighteen,/data-catalog-market-count="18"/);
+ assert.match(eighteen,/aria-live="polite"/);assert.doesNotMatch(eighteen,/Показано|Найдено| авто/);
+ assert.equal(text(render({...upper,total:0,upperBound:false},0)),'0','a proven zero stays visible as a number');
  const stale=render({...upper,total:24,upperBound:false,stale:true},24);
  assert.match(stale,/data-japan-count-status="stale"/);assert.doesNotMatch(stale,/data-catalog-market-count=/);
  assert.match(stale,/24 · данные на 28 ноября 2026 г./);assert.match(stale,/data-japan-count-observed-at="2026-11-28T00:00:00Z"/);
+ assert.equal(text(stale),'По последним данным: 24 · данные на 28 ноября 2026 г.','stale qualification remains, without a repeated loaded count');
  const proof={version:1,kind:'japan-admitted-census',complete:true,admittedTotal:73,sourceTotal:73,sourceDistinctTotal:73,groupedTotal:73,knownTotal:51,unknownTotal:22,requestedQueryHash:'a'.repeat(64)};
  for(const loaded of [24,48,72,73]){
   const full=render({...upper,total:73,upperBound:false,countProof:proof},loaded);
+  assert.equal(text(full),'73','appended membership does not add a second visible counter');
   assert.match(full,/data-catalog-market-count="73"/);assert.match(full,new RegExp(`data-japan-loaded-count="${loaded}"`));
   assert.match(full,/data-japan-count-proof="japan-admitted-census"/);assert.match(full,new RegExp(`data-japan-count-query-hash="${'a'.repeat(64)}"`));
  }

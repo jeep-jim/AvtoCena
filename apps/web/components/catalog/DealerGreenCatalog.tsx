@@ -22,7 +22,7 @@ export async function DealerGreenCatalog({params:input}:{params:Record<string,st
   <p className="mt-4 max-w-2xl text-[var(--ac-muted)]">Автомобили в наличии в Японии — без участия в аукционе.</p>
   </div><GreenCornerDeliveryBanner /></div>
   <CatalogFilters initial={initial} facets={result.facets} resultCount={result.total} />
-  <p className="mt-5 flex items-center gap-2 text-sm text-[var(--ac-muted)]" role="status" data-catalog-result-count={result.total}><span className="ac-pulse-dot ac-pulse-dot--status shrink-0" aria-hidden="true"><span /></span><span>Найдено: {result.total.toLocaleString("ru-RU")}</span></p>
+  <p className="mt-5 flex items-center gap-2 text-sm font-normal text-[var(--ac-muted)]" role="status" data-catalog-result-count={result.total}><span className="ac-pulse-dot ac-pulse-dot--status shrink-0" aria-hidden="true"><span /></span><span>{result.total.toLocaleString("ru-RU")}</span></p>
   <div className="mt-5"><CatalogLoadMore key={`${JSON.stringify(initial)}:${page}`} query={{}} greenQuery={initial} initialPage={page} initialTotal={result.total} initialCount={items.length} initialCards={items.map(offer=><CatalogCard key={offer.id} offer={offer} compact dense />)} /></div>
   {!items.length?<p className="py-8">Подходящих автомобилей пока нет.</p>:null}
  </div></div>;

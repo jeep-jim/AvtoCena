@@ -7,6 +7,8 @@ import { PublicHeader } from "@/components/layout/PublicHeader";
 import { CatalogCard } from "@/components/catalog/CatalogCard";
 import { CatalogMarketFlag } from "@/components/catalog/CatalogMarketFlag";
 import { CatalogFilters } from "@/components/catalog/CatalogFilters";
+import { MarketResultCount } from "@/components/catalog/MarketResultCount";
+import { formatCatalogCount } from "@/lib/catalog/count-format";
 
 function firstParam(value?: string | string[]) { return Array.isArray(value) ? value[0] : value; }
 function numberParam(value?: string | string[]) { const parsed = Number(firstParam(value)); return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined; }
@@ -113,15 +115,15 @@ export default async function ResultsPage({ searchParams }: { searchParams?: Pro
 
       <section className="mt-9 min-w-0">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_82px] items-start gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_112px] md:gap-x-6">
-          <h1 className="min-w-0 text-[36px] font-black leading-[.94] tracking-[-0.045em] md:text-6xl">{electricOnly ? "Электромобили" : "Актуальные автомобили"}</h1>
+          <h1 className="flex min-w-0 flex-wrap items-center gap-2 text-[36px] font-black leading-[.94] tracking-[-0.045em] md:text-6xl"><span>{electricOnly ? "Электромобили" : "Актуальные автомобили"}</span><MarketResultCount total={foundCount}>{formatCatalogCount(foundCount)}</MarketResultCount></h1>
           <Link href={`/cars${electricOnly ? "?fuel=electric" : ""}`} className="ac-results-catalog-link flex min-h-16 w-[82px] items-center justify-center self-start rounded-2xl px-2 py-2 text-center text-sm font-black leading-[1.05] md:w-[112px] md:px-4 md:text-base"><span>Весь<br />каталог</span></Link>
-          <p className="col-span-2 max-w-3xl text-sm font-bold leading-6 text-white/55 md:text-base">{relaxed ? "Точного совпадения нет — показываем реальные варианты в бюджете по каждому рынку." : "Показываем реальные совпадения по выбранным параметрам."} Найдено: {foundCount}.</p>
+          <p className="col-span-2 max-w-3xl text-sm font-bold leading-6 text-white/55 md:text-base">{relaxed ? "Точного совпадения нет — показываем реальные варианты в бюджете по каждому рынку." : "Показываем реальные совпадения по выбранным параметрам."}</p>
         </div>
         <div className="mt-8 grid min-w-0 gap-10 md:gap-12">{grouped.map((group) => {
           const query = new URLSearchParams({ market: group.id });
           if (powerTo) query.set("powerTo", String(powerTo));
           if (electricOnly) query.set("fuel", "electric");
-          return <section key={group.id} className="min-w-0"><div className="mb-4 flex min-w-0 items-end justify-between gap-3"><h2 className="flex min-w-0 items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={group.id} className="h-5 w-7 md:h-6 md:w-9" /><span>{group.label}</span><span className="text-sm text-[var(--ac-muted)] md:text-base">· {group.total}</span></h2><Link href={`/cars?${query}`} className="ac-market-all-link shrink-0 whitespace-nowrap text-sm font-black">Все →</Link></div>{group.items.length ? <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 xl:grid-cols-4">{group.items.map((offer:any) => <CatalogCard key={offer.id} offer={offer} compact dense />)}</div> : <div className="rounded-2xl bg-white/[0.035] p-5 text-sm font-bold text-white/45">Варианты этого рынка ещё загружаются.</div>}</section>;
+          return <section key={group.id} className="min-w-0"><div className="mb-4 flex min-w-0 items-end justify-between gap-3"><h2 className="flex min-w-0 items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={group.id} className="h-5 w-7 md:h-6 md:w-9" /><span>{group.label}</span><MarketResultCount total={group.total}>{formatCatalogCount(group.total)}</MarketResultCount></h2><Link href={`/cars?${query}`} className="ac-market-all-link shrink-0 whitespace-nowrap text-sm font-black">Все →</Link></div>{group.items.length ? <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 xl:grid-cols-4">{group.items.map((offer:any) => <CatalogCard key={offer.id} offer={offer} compact dense />)}</div> : <div className="rounded-2xl bg-white/[0.035] p-5 text-sm font-bold text-white/45">Варианты этого рынка ещё загружаются.</div>}</section>;
         })}</div>
       </section>
     </section>
