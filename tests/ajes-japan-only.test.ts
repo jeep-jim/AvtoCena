@@ -134,7 +134,7 @@ test('AJ catalog counts, facets and pages reject non-Japan before shortcuts or d
   './ajes-result-filter':'export const ajesResultFilter=()=>{throw Error("unexpected filter");};',
   './storage':'export const publicOffer=x=>x;',
   './market-page':'export const sortCatalogRows=x=>x;',
-  './live-business-pricing':'export const applyActiveBusinessPricingBatch=async x=>x;',
+  './ajes-admitted-pricing':'export const applyAjesAdmittedPricingBatch=async x=>x;',
   './collection-controls':'export class CollectionDisabledError extends Error{};export const assertCollectionEnabled=()=>{throw Error("unexpected owner setting");};',
   './japan-preview-parameters':'export const japanPreviewParameters=()=>null;',
   '../encyclopedia/calculation-evidence':'export const hasEncyclopediaCalculationEvidence=()=>false;',

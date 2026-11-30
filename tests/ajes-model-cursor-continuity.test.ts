@@ -104,7 +104,7 @@ function fixture(t:any,size=96){
     powerHp:row.power,fuel:'petrol'})),received:rows.length,observedAt:new Date().toISOString(),stale:false,partial:false},query);
   },
   safePublicPricing:(row:any)=>row,hasEncyclopediaCalculationEvidence:()=>false,japanPreviewParameters:()=>({}),
-  applyActiveBusinessPricingBatch:async(rows:any[])=>rows,readFilteredAjesPage,readPowerOrderedAjesPage,
+  applyAjesAdmittedPricingBatch:async(rows:any[])=>rows,readFilteredAjesPage,readPowerOrderedAjesPage,
   sortCatalogRows:(rows:any[])=>rows,withCatalogEditorialSnapshot:async(_snapshot:unknown,work:()=>Promise<any>)=>work(),publicOffer:(row:any)=>row,
  };
  const readPage=new Function(...Object.keys(bindings),pageBody+'\nreturn readAjesCatalogPage;')(...Object.values(bindings));

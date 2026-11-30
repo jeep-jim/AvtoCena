@@ -66,6 +66,7 @@ const serverStubs={
  './storage':"export const publicOffer=x=>x;",
  './market-page':"export const sortCatalogRows=x=>x;",
  './live-business-pricing':"export const applyActiveBusinessPricingBatch=async rows=>rows;",
+ './ajes-admitted-pricing':"export const applyAjesAdmittedPricingBatch=async rows=>rows;",
  './collection-controls':"export const assertCollectionEnabled=async()=>{};export class CollectionDisabledError extends Error{};",
  './japan-preview-parameters':"export const japanPreviewParameters=()=>{throw Error('not attested');};",
  '../encyclopedia/calculation-evidence':"export const hasEncyclopediaCalculationEvidence=()=>false;",

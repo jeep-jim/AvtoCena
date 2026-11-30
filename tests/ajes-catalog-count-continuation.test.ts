@@ -33,7 +33,7 @@ function fixture(){
   readAjesCountSummary:async()=>{state.countReads++;if(state.count===null)throw new AjesUnavailable('count_unavailable');return state.count;},
   readAjesPublic:async(q:{page:number;sort?:string})=>{state.reads.push(q.page);state.sourceSorts.push(q.sort);return state.source(q.page);},
   safePublicPricing:(row:Row)=>row,hasEncyclopediaCalculationEvidence:()=>false,japanPreviewParameters:()=>({}),
-  applyActiveBusinessPricingBatch:async(items:Row[])=>items,readFilteredAjesPage,readPowerOrderedAjesPage,
+  applyAjesAdmittedPricingBatch:async(items:Row[])=>items,readFilteredAjesPage,readPowerOrderedAjesPage,
   sortCatalogRows:(items:Row[],sort:string)=>[...items].sort((a,b)=>(sort==='totalRubDesc'?-1:1)*(Number(a.totalRub)-Number(b.totalRub))),withCatalogEditorialSnapshot:async(_index:unknown,work:()=>Promise<any>)=>work(),
   publicOffer:(row:Row)=>row,japanPowerFilterSummary:(items:Row[])=>({shown:items.length}),
  };

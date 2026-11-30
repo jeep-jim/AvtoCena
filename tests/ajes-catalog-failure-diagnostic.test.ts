@@ -58,7 +58,7 @@ function fixture(){
   readAjesCountSummary:async()=>{calls.count++;throw Error('unexpected optional count');},readAjesPublic:readPublic,
   safePublicPricing:(row:any)=>row,japanLocalPowerHp,japanSupplierPower,japanUnknownPower,
   hasEncyclopediaCalculationEvidence:()=>true,japanPreviewParameters:()=>({powerHp:150}),
-  applyActiveBusinessPricingBatch:async(items:any[])=>{calls.pricing++;return hooks.pricing(items);},
+  applyAjesAdmittedPricingBatch:async(items:any[])=>{calls.pricing++;return hooks.pricing(items);},
   readFilteredAjesPage,readPowerOrderedAjesPage,
   withCatalogEditorialSnapshot:async(_snapshot:unknown,work:()=>Promise<any>)=>work(),
   publicOffer:(row:any)=>{calls.projection++;return hooks.projection(row);},japanPowerFilterSummary:()=>({}),

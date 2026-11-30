@@ -322,3 +322,5 @@ export async function applyActiveBusinessPricingBatch<T extends Partial<VehicleO
   const {attachManagementPreviews}=await import("./management-previews");
   return attachManagementPreviews(japan,markets);
 }
+
+export { attachCurrentCurrencyRate };

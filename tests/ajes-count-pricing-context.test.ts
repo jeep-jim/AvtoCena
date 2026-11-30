@@ -73,7 +73,7 @@ test('complete AJ records reuse calculation stages and local saved inputs withou
     b.onResolve({filter:/.*/},args=>args.kind==='entry-point'||args.path.startsWith('node:')?undefined:{path:args.path,namespace:'stage-fixture'});
     b.onLoad({filter:/.*/,namespace:'stage-fixture'},args=>{
      const prefix='const {calls}=globalThis.__japanCountPrice;';
-     const code=args.path.endsWith('/live-business-pricing')?`export const applyActiveBusinessPriceBatch=async(rows,options,markets)=>{calls.push(['business',rows.map(o=>o.id),markets]);return rows;};`
+     const code=args.path.endsWith('/ajes-admitted-pricing')?`export const applyAjesAdmittedPriceBatch=async(rows,markets)=>{calls.push(['business',rows.map(o=>o.id),markets]);return rows;};`
       :args.path.endsWith('/display-identity')?`export const applyEncyclopediaDisplayIdentityBatch=async rows=>{calls.push(['identity']);return rows;};`
       :args.path.endsWith('/saved-offer-calculation')?`export const getSavedOfferCalculation=async(offer,version,knowledge)=>{calls.push(['saved',offer.id,knowledge.revision]);return {offerId:offer.id};};`
       :args.path.endsWith('/saved-calculation-previews')?`export const SAVED_PREVIEW_PATH='local-previews';export const savedPreviewEntry=(record,offer)=>({preview:{totalRub:800000}});export const readSavedPreviewIndex=()=>{throw Error('unexpected supplier detail refresh');};`

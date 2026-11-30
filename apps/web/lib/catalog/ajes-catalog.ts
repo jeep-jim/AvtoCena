@@ -13,7 +13,7 @@ import {ajesResultFilter} from './ajes-result-filter';
 import {japanPowerFilterSummary,japanUnknownPower,japanLocalPowerHp,japanSupplierPower} from './japan-source-power';
 import {safePublicPricing} from './safe-public-pricing';
 import {withCatalogEditorialSnapshot} from './editorial';
-import {applyActiveBusinessPricingBatch} from './live-business-pricing';
+import {applyAjesAdmittedPricingBatch} from './ajes-admitted-pricing';
 import {hasEncyclopediaCalculationEvidence} from '../encyclopedia/calculation-evidence';
 import {assertCollectionEnabled} from './collection-controls';
 import {headers} from 'next/headers';
@@ -212,7 +212,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
    // Only newly attested auction cards need the existing delivered-preview path.
    // Leave unmatched supplier rows on their current inexpensive path.
    const matched=page.items.filter(v=>{if(v.powerHp!=null&&hasEncyclopediaCalculationEvidence(v))return true;try{const parameters=japanPreviewParameters(v);return parameters.powerHp!=null||parameters.vehicleCategory==='N1';}catch{return false;}});
-   if(matched.length){const updated=new Map((await applyActiveBusinessPricingBatch(matched)).map(v=>[v.id,v]));priced=page.items.map(v=>updated.get(v.id)||v);}
+   if(matched.length){const updated=new Map((await applyAjesAdmittedPricingBatch(matched)).map(v=>[v.id,v]));priced=page.items.map(v=>updated.get(v.id)||v);}
   }
   await checkEvidence();
   pipelineStage='admission_conversion';

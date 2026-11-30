@@ -63,7 +63,7 @@ async function catalogPowerFixture(read:(query:any,options?:any)=>unknown|Promis
   './ajes-client':'export const readAjesModelDirectory=async()=>({models:[]});export const readAjesMakeDirectory=async()=>({makes:[]});export const AjesUnavailable=globalThis.__japanPowerPageFixture.Unavailable;',
   './ajes-result-filter':'export const ajesResultFilter=p=>globalThis.__japanPowerPageFixture.filter(p);',
   './storage':'export const publicOffer=x=>globalThis.__japanPowerPageFixture.project(x);','./market-page':'export const sortCatalogRows=(...args)=>globalThis.__japanPowerPageFixture.sort(...args);',
-  './live-business-pricing':'export const applyActiveBusinessPricingBatch=async rows=>{const s=globalThis.__japanPowerPageFixture;s.priced.push(rows.map(row=>row.id));return s.price?s.price(rows):rows;};',
+  './ajes-admitted-pricing':'export const applyAjesAdmittedPricingBatch=async rows=>{const s=globalThis.__japanPowerPageFixture;s.priced.push(rows.map(row=>row.id));return s.price?s.price(rows):rows;};',
   './collection-controls':'export class CollectionDisabledError extends Error{};export const assertCollectionEnabled=async()=>{};',
   './japan-preview-parameters':'export const japanPreviewParameters=()=>({});',
   '../encyclopedia/calculation-evidence':'export const hasEncyclopediaCalculationEvidence=()=>false;',
