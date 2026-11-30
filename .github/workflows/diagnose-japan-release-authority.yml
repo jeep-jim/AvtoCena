@@ -1,0 +1,60 @@
+name: Diagnose Japan release authority contracts
+on:
+  push:
+    branches: [diagnostics/japan-release-authority-20261201]
+permissions:
+  contents: read
+concurrency:
+  group: diagnose-japan-release-authority
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Install the exact controller dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run the targeted offline authority contracts
+        env:
+          TAP_REPORT: ${{ runner.temp }}/japan-release-authority-tests.tap
+          SUMMARY_REPORT: ${{ runner.temp }}/japan-release-authority-summary.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-reporter=tap tests/catalog-next-code-release.test.mjs tests/catalog-next-code-controller.test.mjs tests/catalog-next-release-ssh.test.mjs tests/catalog-next-daily-release.test.mjs | tee "$TAP_REPORT"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const tap = fs.readFileSync(process.env.TAP_REPORT, 'utf8');
+          const counts = Object.fromEntries(['tests', 'pass', 'fail', 'cancelled', 'skipped', 'todo'].map(name => {
+            const value = tap.match(new RegExp('^# ' + name + ' ([0-9]+)$', 'm'))?.[1];
+            if (value === undefined) throw new Error('missing_tap_count_' + name);
+            return [name, Number(value)];
+          }));
+          if (counts.tests < 1 || counts.pass < 1 || counts.fail !== 0 || counts.cancelled !== 0)
+            throw new Error('targeted_authority_contracts_not_passed');
+          const summary = {
+            version: 1, kind: 'japan-release-authority-targeted-ci-v1',
+            status: 'passed', passed: true, commitSha: process.env.GITHUB_SHA,
+            runId: process.env.GITHUB_RUN_ID, attempt: Number(process.env.GITHUB_RUN_ATTEMPT),
+            counts, fullReleaseCiSatisfied: false
+          };
+          fs.writeFileSync(process.env.SUMMARY_REPORT, JSON.stringify(summary, null, 2) + String.fromCharCode(10));
+          console.log(JSON.stringify(summary));
+          JS
+      - name: Preserve targeted TAP and its exact result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-release-authority-targeted-tests
+          path: |
+            ${{ runner.temp }}/japan-release-authority-tests.tap
+            ${{ runner.temp }}/japan-release-authority-summary.json
+          if-no-files-found: warn
+          retention-days: 7
