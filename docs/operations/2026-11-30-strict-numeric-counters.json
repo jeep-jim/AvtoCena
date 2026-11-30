@@ -3,7 +3,7 @@
   "kind": "strict-numeric-catalog-counters",
   "date": "2026-11-30",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "runtime_prepared_ci_fixture_alignment",
+  "status": "accepted_published_health_verified",
   "ownerRequest": "All visible vehicle-count labels contain only a number; no last-known prefix, observation date, unknown/loading caption or second line, including retained counts and filters.",
   "runtime": {
     "retainedRuntime": "eddcd5564093a8982bf07e935167db91a887d5d1",
@@ -49,8 +49,47 @@
     "runtime": "eddcd5564093a8982bf07e935167db91a887d5d1",
     "image": "sha256:abb4b54d222a6894f4644c0de09c683f39b7a6b032251111fa2156e6dcc4f3cb"
   },
-  "ci": null,
-  "publication": null,
+  "ci": {
+    "id": 46455082477,
+    "number": 156,
+    "controller": "f86a89752738ad32b7ade39e3c765ae6388e4754",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46455082477",
+    "controllerTests": {
+      "tests": 2480,
+      "passed": 2449,
+      "failed": 0,
+      "skipped": 31
+    },
+    "nativeRuntimeTests": {
+      "tests": 1038,
+      "passed": 1038,
+      "failed": 0,
+      "skipped": 0
+    },
+    "allRequiredStepsPassed": true
+  },
+  "publication": {
+    "id": 46458108680,
+    "number": 79,
+    "marker": "d29fd91e561107b3f49fdacc4bb7e75c0da06e4c",
+    "approvedController": "f86a89752738ad32b7ade39e3c765ae6388e4754",
+    "runtime": "d203af11272e75009a5e8bed3baae5bbb89502a9",
+    "status": "completed",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46458108680",
+    "conclusion": "success",
+    "job": 141986555273,
+    "jobCompletedAt": "2026-11-30T16:40:22Z",
+    "accepted": true,
+    "completed": true,
+    "published": true,
+    "finishedAt": "2026-11-30T16:40:01.732Z",
+    "acceptedAtLocal": "2026-11-30T23:40:01.732000+07:00",
+    "imageId": "sha256:09a2712389370bfd1afae7456cf24b31fa313ee1d206203532d64fc5157ac822",
+    "retentionPreserved": true,
+    "leaseReleased": true
+  },
   "preserved": [
     "China accepted generation and immutable pricing runtime",
     "Original source observation dates, proof/query identity and exact-total rules",
@@ -58,7 +97,7 @@
     "Vehicle IDs, cards, filters, paging and selected city",
     "Encyclopedia, manual specifications, CRM and formulas"
   ],
-  "sourceAccessLimitation": "Existing ordinary-browser visitor_restricted and unknown exact-query count remain separate; this change does not claim to repair supplier availability.",
+  "sourceAccessLimitation": "Historical ordinary-browser Audi A4 / Уссурийск / engineTo1500 / totalRub visitor_restricted and unknown-count observations were not retried after release79. The strict numeric UI and bounded successful live acceptance do not establish availability or an exact census for every saved query.",
   "ciAttempts": [
     {
       "id": 46452326681,
@@ -77,6 +116,297 @@
       "observed": "12 visible cards, partial count, loadedCount12, empty unknown label after first-page navigation. The legacy continuation verifier required visible nonempty label text.",
       "applicationRuntimeUnchanged": "d203af11272e75009a5e8bed3baae5bbb89502a9",
       "productionOrSupplierRequests": 0
+    },
+    {
+      "id": 46455082477,
+      "number": 156,
+      "controller": "f86a89752738ad32b7ade39e3c765ae6388e4754",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46455082477",
+      "controllerTests": {
+        "tests": 2480,
+        "passed": 2449,
+        "failed": 0,
+        "skipped": 31
+      },
+      "nativeRuntimeTests": {
+        "tests": 1038,
+        "passed": 1038,
+        "failed": 0,
+        "skipped": 0
+      },
+      "allRequiredStepsPassed": true
     }
-  ]
+  ],
+  "visualVerification": {
+    "artifact": {
+      "id": 15395358646,
+      "name": "numeric-only-counter-ui-fixtures",
+      "size_in_bytes": 4592695,
+      "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/15395358646",
+      "archive_download_url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/15395358646/zip",
+      "expired": false,
+      "created_at": "2026-11-30T16:04:57Z",
+      "expires_at": "2026-12-14T16:04:55Z",
+      "updated_at": "2026-11-30T16:04:57Z",
+      "digest": "sha256:a25970b8fc6f16472de72cd0bdb31a75032f355429a77c37fe7d0078cf2d1de7",
+      "workflow_run": {
+        "id": 46455082477,
+        "repository_id": 1289722938,
+        "head_repository_id": 1289722938,
+        "head_branch": "main",
+        "head_sha": "f86a89752738ad32b7ade39e3c765ae6388e4754"
+      }
+    },
+    "archiveDigestVerified": true,
+    "rootAndIndependentReviewerInspected": true,
+    "scope": "Exact-runtime controlled browser fixtures, not live supplier or production-page observations",
+    "numericHeadingWidths": [
+      390,
+      1440
+    ],
+    "mobileFilterNumericOnly": true,
+    "staleTotal": 639014,
+    "noVisiblePrefixDateOrSecondLine": true,
+    "files": [
+      {
+        "path": "evidence/2026-11-30-ci156-1440-japan-rail-stale-639014.png",
+        "bytes": 9899,
+        "sha256": "43b01f8494e3d7b3730aa3211308ba84c57b16c953473d02a7b3a8b94f4350e3"
+      },
+      {
+        "path": "evidence/2026-11-30-ci156-390-japan-rail-stale-639014.png",
+        "bytes": 11975,
+        "sha256": "ec23a69d29a4671eb7da32377570f401dc0fc226234f63d55cf84e580f8e7a7e"
+      },
+      {
+        "path": "evidence/2026-11-30-ci156-counter-stale-639014-light.png",
+        "bytes": 40799,
+        "sha256": "eec83c0c35b0954f708ff98875d96f7204cf5402fbde9ac11dc36cc9aa06ab15"
+      }
+    ]
+  },
+  "duringPublicationHealth": {
+    "url": "https://avtocena.com/api/health",
+    "stage": "release79 step25 still in progress",
+    "response": {
+      "ok": true,
+      "service": "avtocena-web",
+      "catalogProjectionParts": "scoped-v1",
+      "releaseSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "scope": "Public health page only; no supplier or catalog requests. Not a terminal release result."
+  },
+  "postTerminalHealth": {
+    "url": "https://avtocena.com/api/health",
+    "observedAfterTerminalRunSuccess": true,
+    "response": {
+      "ok": true,
+      "service": "avtocena-web",
+      "catalogProjectionParts": "scoped-v1",
+      "releaseSha": "d203af11272e75009a5e8bed3baae5bbb89502a9",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "method": "One normal reload of the existing public health tab in the ordinary cloud browser",
+    "scope": "Source-free health observation only, no catalog or supplier request; not a visual production-counter observation."
+  },
+  "acceptanceVerification": {
+    "version": 1,
+    "kind": "release79-independent-offline-verification",
+    "verified": true,
+    "runId": 46458108680,
+    "jobId": 141986555273,
+    "workflowConclusion": "success",
+    "controllerSha": "f86a89752738ad32b7ade39e3c765ae6388e4754",
+    "markerSha": "d29fd91e561107b3f49fdacc4bb7e75c0da06e4c",
+    "runtime": {
+      "version": 1,
+      "kind": "strict-numeric-count-ui-source-v1",
+      "retainedRuntime": "eddcd5564093a8982bf07e935167db91a887d5d1",
+      "runtimeSha": "d203af11272e75009a5e8bed3baae5bbb89502a9",
+      "runtimeTree": "32c53007789fc8c684d585c037c9d830a5d332a2",
+      "runtimeDiffSha256": "3ccdf2f6b1d2c79bef063c281eeecf1e148339abb277ca2f77472dab3ba93831",
+      "manifestSha256": "e64ab6756cf1c99afb4772c1614e765bf6debd327af66bb5332dd93a77432d06",
+      "files": 14
+    },
+    "imageId": "sha256:09a2712389370bfd1afae7456cf24b31fa313ee1d206203532d64fc5157ac822",
+    "retainedRuntime": "eddcd5564093a8982bf07e935167db91a887d5d1",
+    "retainedImageId": "sha256:abb4b54d222a6894f4644c0de09c683f39b7a6b032251111fa2156e6dcc4f3cb",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "artifact": {
+      "id": 15400456755,
+      "name": "china-photo-code-release-result",
+      "bytes": 16990171,
+      "sha256": "dd7ae7e532c7fc94addccd185d7c3f1a16f588029a341a6459766e5605f7429d",
+      "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/15400456755",
+      "expiresAt": "2026-12-14T16:40:03Z"
+    },
+    "archiveDigestVerified": true,
+    "aggregate": {
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "finishedAt": "2026-11-30T16:40:01.732Z",
+      "retentionPreserved": true,
+      "leaseReleased": true,
+      "acceptedGenerationId": "gen_china_46238032535_1",
+      "generationManifestSha256": "c531279bb1425dbaf0c60fa69ffc2275cc4009d663a6288a7ce418ca6f36fba8",
+      "sourceObservedAt": "2026-11-29T08:36:05.310Z",
+      "sourceCursor": 13419978,
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0
+    },
+    "acceptedAt": "2026-11-30T16:40:01.732Z",
+    "liveCheckedAt": "2026-11-30T16:39:11.491Z",
+    "nonce": "67ce87a86ba12022df13c4253c85179f",
+    "strictNumericLabelOnlyRequired": true,
+    "sixLiveProofsRechecked": {
+      "japanSourceCountPassed": true,
+      "japanA4Power160ContinuationPassed": true,
+      "japanSourcePriceOrderPassed": true,
+      "japanRubPriceDisplayPassed": true,
+      "japanCrossoverPower160Passed": true,
+      "japanCatalogUiPassed": true
+    },
+    "terminalBindingsVerified": {
+      "nonce": true,
+      "imageId": true,
+      "japanReportSha256": true,
+      "acceptedAt": true
+    },
+    "combinedBrowserHashVerified": false,
+    "sourceCount": {
+      "total": 579,
+      "precision": "source-upper-bound",
+      "observedAt": "2026-11-30T16:38:40.179Z",
+      "label": "579",
+      "admittedTotal": null
+    },
+    "liveQueryScope": {
+      "a4Power160": {
+        "market": "japan",
+        "make": "Audi",
+        "model": "A4",
+        "city": "Новокузнецк",
+        "powerTo": 160
+      },
+      "a4Attempts": [
+        {
+          "name": "after_power_toggle",
+          "loadedBefore": 24,
+          "added": 24,
+          "loadedAfter": 48,
+          "duplicateIds": 0,
+          "sameFilter": true
+        },
+        {
+          "name": "after_first_page_navigation",
+          "loadedBefore": 24,
+          "added": 24,
+          "loadedAfter": 48,
+          "duplicateIds": 0,
+          "sameFilter": true
+        }
+      ],
+      "crossover": {
+        "city": "Новокузнецк",
+        "bodyType": "suv",
+        "powerTo": 160,
+        "loadedBefore": 24,
+        "added": 24,
+        "loadedAfter": 48,
+        "duplicateIds": 0
+      },
+      "catalog": {
+        "city": "Новокузнецк",
+        "make": "Audi",
+        "powerTo": 160,
+        "loadedBefore": 24,
+        "added": 24,
+        "loadedAfter": 48
+      }
+    },
+    "photos": {
+      "decoded": 0,
+      "placeholder": 48,
+      "pending": 0,
+      "failed": 0,
+      "cards": 48,
+      "holes": 0,
+      "photoAvailabilityDiagnosticOnly": true
+    },
+    "browserRequestCounts": {
+      "productionMutations": 0,
+      "directSupplierApiRequests": 0,
+      "explicitJapanApiRequests": 19,
+      "supplierImageRequests": 776
+    },
+    "photoRecoveryVerified": true,
+    "warnings": [],
+    "limits": [
+      "Source count is an upper bound of source candidates, not an admitted census or an exhaustive source scan.",
+      "Live acceptance covers only the selections recorded below; it does not verify every city, model or saved URL.",
+      "Photo decoded/placeholder counters are diagnostics for this browser run; they do not prove every production image loads.",
+      "Timing is observed; no speed threshold was applied.",
+      "Unchanged generation/source and zero data writes are verified from accepted reports and pinned scope, not a new private-server read.",
+      "Combined speed+details browser hash cannot be rechecked without both saved report bytes; only available bindings are marked verified."
+    ],
+    "reports": {
+      "aggregate": {
+        "bytes": 2962,
+        "sha256": "2e6979b992175f8f28485d45a8c264b2f64e3faa79d021cfc041fe73b641a534",
+        "archiveEntry": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json"
+      },
+      "japan": {
+        "bytes": 117862,
+        "sha256": "35188ee40fc0b94530fc633ca6a488fbd2e88298eaaec844ba06801283c8042b",
+        "archiveEntry": "AvtoCena/AvtoCena/catalog-next-japan-browser-report.json"
+      },
+      "photoRetry": {
+        "bytes": 1243,
+        "sha256": "1077cb1fe3880d73e1aaae01c77c6ec3f33a1e059b073d37c428fedcd84ff063",
+        "archiveEntry": "AvtoCena/AvtoCena/catalog-next-japan-photo-retry-report.json"
+      },
+      "image": {
+        "bytes": 17876,
+        "sha256": "7cbad3377466accb6ff99d939d8a3a402a3bd678c4a9fa4a3aa5681ee76743be",
+        "archiveEntry": "_temp/china-release-build/image-receipt.json"
+      },
+      "imageStorage": {
+        "bytes": 1064,
+        "sha256": "6ce75ec75732eadd6cfbd026428926ed798cba9fbd032503f1a9a33f33b303c2",
+        "archiveEntry": "_temp/china-release-build/image-storage-proof.json"
+      }
+    },
+    "terminalMetadata": {
+      "bytes": 8473,
+      "sha256": "7b68deba2daf4feffd259838ed1a8ddd44f7f4464bf3dc61222bf9bbc25a177a",
+      "source": "GitHub Actions run46458108680 / job141986555273 / marker commitd29fd91e561107b3f49fdacc4bb7e75c0da06e4c"
+    },
+    "validator": {
+      "path": "scripts/catalog-next/release-host.py",
+      "sha256": "ffac7d194c645970941ffefdf094f31e59f1454b13bbb7f9740944b5bb83e1cf",
+      "pinnedControllerSha": "f86a89752738ad32b7ade39e3c765ae6388e4754"
+    },
+    "references": {
+      "release78Aggregate": {
+        "bytes": 2961,
+        "sha256": "9db06dcba2306998ae6af80a92c6383bdb83a3ff3186c0b6226de332b3ab1b63"
+      },
+      "release78Image": {
+        "bytes": 17839,
+        "sha256": "9fd782dfc89448dfd48283deaf69517570e5ca15210618b3d23c45801571441f"
+      },
+      "record": "docs/operations/2026-11-30-release78-accepted.json"
+    },
+    "rootReadRawAggregateAndJapanReport": true
+  },
+  "completionScope": "Visible vehicle-count presentation on homepage, catalog, dealer market totals and filters. This does not declare all Japan/provider/photo work complete."
 }
