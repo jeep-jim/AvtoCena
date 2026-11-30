@@ -13,8 +13,6 @@ import autoprefixer from 'autoprefixer';
 const out = 'artifacts/japan-sanctions-guide';
 const diagnosticBaseRuntime = '199f2ecbd145bf54f85714fdcec78de0b0d02b40';
 const diagnosticActions = [];
-const diagnosticTouchSessions = new WeakMap();
-const diagnosticLastMobileTrigger = new WeakMap();
 const traceAction = (name, details = {}) => diagnosticActions.push({name, at: Date.now(), ...details});
 const buildOnly = process.argv.includes('--build-only');
 const require = createRequire(import.meta.url);
@@ -259,74 +257,15 @@ async function fitWithinViewport(page, dialog) {
   return geometry;
 }
 
-// Control 3: every mobile tap and grip swipe uses one public CDP session.
-// Real hit-tested coordinates and native touch events; no synthetic DOM click.
-async function getDiagnosticTouchSession(page) {
-  const context = page.context();
-  const existing = diagnosticTouchSessions.get(context)?.[0];
-  if (existing) return existing;
-  const session = await context.newCDPSession(page);
-  diagnosticTouchSessions.set(context, [session]);
-  traceAction('nativeTouch:session-created');
-  return session;
-}
-
-async function nativeTouchTap(page, x, y) {
-  const session = await getDiagnosticTouchSession(page);
-  traceAction('nativeTouch:tap-start', {x, y});
-  await session.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
-  traceAction('nativeTouch:tap-start-replied');
-  await session.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
-  traceAction('nativeTouch:tap-end-replied');
-}
-
-async function nativeLocatorTap(page, locator) {
-  await locator.scrollIntoViewIfNeeded();
-  const box = await locator.boundingBox();
-  assert.ok(box && box.width > 0 && box.height > 0, 'native tap target has visible bounds');
-  const x = box.x + box.width / 2, y = box.y + box.height / 2;
-  assert.equal(await locator.evaluate((node, point) => {
-    const hit = node.ownerDocument.elementFromPoint(point.x, point.y);
-    return hit === node || node.contains(hit);
-  }, {x, y}), true, 'native tap hit-tests the actual target without bypass');
-  await nativeTouchTap(page, x, y);
-}
-
-async function recoveryProbe(page, result, mobile) {
-  const trigger = diagnosticLastMobileTrigger.get(page);
-  if (!mobile || !trigger) { result.recoveryProbe = {attempted: false}; return; }
-  const state = () => page.evaluate(() => {
-    const trace = window.__sanctionsPointerTrace?.snapshot();
-    return {url: location.href, dialogs: document.querySelectorAll('[role="dialog"]').length,
-      clicks: trace?.entries.filter(row => row.kind === 'native-capture' && row.event?.type === 'click').length || 0,
-      guideOpens: trace?.entries.filter(row => row.kind === 'guide-set-open').length || 0,
-      lastTraceSequence: trace?.entries.at(-1)?.sequence || 0};
-  });
-  const probe = {attempted: true, input: 'original-playwright-locator-tap', before: await state()};
-  result.recoveryProbe = probe;
-  traceAction('recoveryProbe:original-locator-tap-start');
-  try {
-    await trigger.tap({timeout: 5_000});
-    traceAction('recoveryProbe:original-locator-tap-finished');
-    try {
-      await page.getByRole('dialog', {name: sheetName, exact: true}).waitFor({state: 'visible', timeout: 1_000});
-    } catch (error) { probe.dialogWaitError = String(error); }
-  } catch (error) { probe.inputError = String(error); }
-  probe.after = await state();
-  traceAction('recoveryProbe:recorded', {dialogs: probe.after.dialogs, clicks: probe.after.clicks});
-  // Diagnostic evidence only: caller rethrows the original failure unchanged.
-}
-
 async function openGuide(page, trigger, mobile) {
   traceAction('openGuide:start', {mobile});
-  if (mobile) diagnosticLastMobileTrigger.set(page, trigger);
   await trigger.scrollIntoViewIfNeeded();
   traceAction('openGuide:scrolled');
   await trigger.focus();
   traceAction('openGuide:focused');
   const url = page.url();
   traceAction('openGuide:input-start', {mobile});
-  if (mobile) await nativeLocatorTap(page, trigger); else await trigger.click();
+  if (mobile) await trigger.tap(); else await trigger.click();
   traceAction('openGuide:input-finished', {mobile});
   const dialog = page.getByRole('dialog', {name: sheetName, exact: true});
   await dialog.waitFor({state: 'visible'});
@@ -355,8 +294,8 @@ async function swipeGrip(page, context) {
   const box = await grip.boundingBox();
   assert.ok(box && box.y >= 0);
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
-  const session = await getDiagnosticTouchSession(page);
-  traceAction('swipeGrip:shared-session-selected', {x, y});
+  const session = await context.newCDPSession(page);
+  traceAction('swipeGrip:session-created', {x, y});
   try {
     const point = dy => [{x, y: y + dy, radiusX: 5, radiusY: 5, force: 1}];
     traceAction('swipeGrip:touchStart-send');
@@ -372,9 +311,14 @@ async function swipeGrip(page, context) {
     await session.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
     traceAction('swipeGrip:touchEnd-replied');
   } finally {
-    // Control: keep the touch input session alive until its context closes.
-    traceAction('swipeGrip:session-retained-until-context-close');
+    traceAction('swipeGrip:detach-start');
+    await session.detach();
+    traceAction('swipeGrip:detach-finished');
   }
+  // Timing control only: preserve the original gesture and first subsequent tap.
+  traceAction('swipeGrip:post-gesture-wait-start', {durationMs: 400});
+  await page.waitForTimeout(400);
+  traceAction('swipeGrip:post-gesture-wait-finished', {durationMs: 400});
 }
 
 async function runCase(origin, width, theme) {
@@ -506,7 +450,7 @@ async function runCase(origin, width, theme) {
     await dialog.waitFor({state: 'visible'});
     assert.equal(await table.locator('tbody tr').count(), 36, 'reopening resets only the local search');
     assert.equal(page.url(), originalUrl, 'Enter on badge does not activate its parent link');
-    if (mobile) await nativeTouchTap(page, 4, 4); else await page.mouse.click(4, 4);
+    if (mobile) await page.touchscreen.tap(4, 4); else await page.mouse.click(4, 4);
     await expectClosed(page, trigger, previousOverflow);
 
     await trigger.press('Space');
@@ -522,8 +466,8 @@ async function runCase(origin, width, theme) {
       await swipeGrip(page, context);
       await expectClosed(page, trigger, previousOverflow);
       await openGuide(page, trigger, true);
-      await nativeLocatorTap(page, dialog.getByRole('searchbox', {name: searchName, exact: true}));
-      await nativeLocatorTap(page, close);
+      await dialog.getByRole('searchbox', {name: searchName, exact: true}).tap();
+      await close.tap();
       await expectClosed(page, trigger, previousOverflow);
     }
 
@@ -563,14 +507,11 @@ async function runCase(origin, width, theme) {
   } catch (error) {
     Object.assign(result, {error: String(error?.stack || error), apiRequests, blockedRequests, pageErrors: errors});
     await screenshot('failure').catch(() => {});
-    await recoveryProbe(page, result, mobile).catch(probeError => { result.recoveryProbeError = String(probeError); });
     throw error;
   } finally {
     traceAction('case:finished', {passed: result.passed});
     await savePointerTrace(page, result);
     save(); await context.close();
-    diagnosticTouchSessions.delete(context);
-    diagnosticLastMobileTrigger.delete(page);
   }
 }
 
