@@ -16,6 +16,7 @@ on:
       - scripts/catalog-next/japan-photo-retry-proof.mjs
       - scripts/catalog-next/japan-pagination-code-scope.mjs
       - scripts/catalog-next/japan-stability-code-scope.mjs
+      - scripts/catalog-next/privacy-ui-code-scope.mjs
       - scripts/catalog-next/japan-stability-browser.mjs
       - scripts/catalog-next/japan-crossover-browser.mjs
       - scripts/catalog-next/japan-catalog-ui-browser.mjs
@@ -91,6 +92,7 @@ jobs:
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
+          import {isPrivacyUiProfile} from './scripts/catalog-next/privacy-ui-code-scope.mjs';
           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
@@ -100,6 +102,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'a4_power160_continuation_required=' + japanA4Power160ContinuationRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'source_price_order_required=' + japanSourcePriceOrderRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_required=' + japanNumericCountRequired(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + isPrivacyUiProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'model_coverage_required=' + (japanSourceBoundedIncrementalRequired(plan) || japanSourceCountRequired(plan)) + '\n');
           JS
       - name: Prepare Chromium for the required runtime browser fixture
@@ -257,6 +260,18 @@ jobs:
             {requireSourceNames: japanSourceNamesRequired(plan), requireVisibleFallback: japanBrandDirectoryRequired(plan),
               requireLiteralFamily: japanLiteralFamilyRequired(plan)});
           JS
+      - name: Verify counter styling and retired analytics removal in existing browser journeys
+        if: steps.photo_scope.outputs.privacy_ui_required == 'true'
+        run: |
+          set -euo pipefail
+          PRIVACY_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$PRIVACY_RUNTIME_SHA"
+          export CHROMIUM_PATH="$CHROME_BIN"
+          node tests/browser/catalog-sidebar-check.mjs
+          node tests/browser/crm-mobile-layout.mjs
+          node tests/browser/qr-gallery-preview.mjs
+          node tests/browser/review-management.mjs
+          node tests/browser/site-chat.mjs
       - name: Preserve Japan legacy redirect browser evidence
         if: always() && steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
         uses: actions/upload-artifact@v4
@@ -362,4 +377,19 @@ jobs:
           name: japan-exact-count-fixture
           path: ${{ runner.temp }}/japan-exact-count-browser-report.json
           if-no-files-found: ignore
+          retention-days: 14
+      - name: Preserve counter and privacy browser screenshots
+        if: always() && steps.photo_scope.outputs.privacy_ui_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: privacy-counter-ui-fixtures
+          path: |
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/mobile-filter-local-chromium/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/crm-mobile/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/crm-mobile/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/qr-gallery/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/qr-gallery/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/review-management/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/site-chat/*.png
+          if-no-files-found: error
           retention-days: 14

@@ -72,29 +72,17 @@ html[data-theme] .crm-root .crm-navigation a.crm-documents-button{background:#F5
 .crm-lid-button{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:11px;background:#f59e0b;color:#171c24;font-size:14px;font-weight:900;text-decoration:none}
 .crm-lid-button:hover{background:#fbbf24}
 .crm-lid-button[aria-current="page"]{box-shadow:inset 0 0 0 2px #92400e}
-.crm-metrika-status{display:flex;align-items:center;gap:12px;padding:16px;border-radius:16px;background:var(--ac-surface-2);border:1px solid var(--ac-border)}
-.crm-metrika-status-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:var(--ac-surface);font-weight:900}
-.crm-metrika-status-icon svg{width:24px;height:24px}
-.crm-metrika-status.is-connected{background:#103e2b;border-color:#258254;color:#d1fae5}
-.crm-metrika-status.is-connected .crm-metrika-status-icon{background:#16a34a;color:#fff}
-.crm-metrika-notice{padding:12px 16px;border-radius:12px;background:var(--ac-surface-2);color:var(--ac-text);font-weight:700;border-left:4px solid #22c55e}
-html[data-theme="light"] .crm-metrika-status.is-connected{background:#dcfce7;border-color:#86efac;color:#14532d}
 
-.crm-workspace [data-metrika-stage="qualified"]{background:#dcfce7!important;color:#14532d!important;border-color:#86efac!important}
-.crm-workspace [data-metrika-stage="contract"]{background:#dbeafe!important;color:#1e3a8a!important;border-color:#93c5fd!important}
-.crm-workspace [data-metrika-stage="spam"]{background:#fee2e2!important;color:#991b1b!important;border-color:#fca5a5!important}
-html[data-theme="dark"] .crm-workspace [data-metrika-stage="qualified"]{background:#163b2b!important;color:#bbf7d0!important;border-color:#258254!important}
-html[data-theme="dark"] .crm-workspace [data-metrika-stage="contract"]{background:#1e3457!important;color:#bfdbfe!important;border-color:#3b82f6!important}
-html[data-theme="dark"] .crm-workspace [data-metrika-stage="spam"]{background:#4c242c!important;color:#fecaca!important;border-color:#e05261!important}
-.crm-metrika-legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:16px;font-size:12px}
-.crm-metrika-legend>span{padding:6px 10px;border-radius:10px;border:1px solid;font-weight:700}
-.crm-metrika-legend>p{flex-basis:100%;color:var(--ac-muted);line-height:1.5}
-.crm-metrika-lead-hint{padding:12px;border:1px solid;border-radius:12px;font-size:12px;line-height:1.5}
+.crm-workspace [data-lead-stage="qualified"]{background:#dcfce7!important;color:#14532d!important;border-color:#86efac!important}
+.crm-workspace [data-lead-stage="contract"]{background:#dbeafe!important;color:#1e3a8a!important;border-color:#93c5fd!important}
+.crm-workspace [data-lead-stage="spam"]{background:#fee2e2!important;color:#991b1b!important;border-color:#fca5a5!important}
+html[data-theme="dark"] .crm-workspace [data-lead-stage="qualified"]{background:#163b2b!important;color:#bbf7d0!important;border-color:#258254!important}
+html[data-theme="dark"] .crm-workspace [data-lead-stage="contract"]{background:#1e3457!important;color:#bfdbfe!important;border-color:#3b82f6!important}
+html[data-theme="dark"] .crm-workspace [data-lead-stage="spam"]{background:#4c242c!important;color:#fecaca!important;border-color:#e05261!important}
 
 .crm-status-picker{display:flex;align-items:center;gap:6px;min-width:0}
 .crm-status-picker>select{flex:1;min-width:0;width:0}
 .crm-status-help-button{display:inline-grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid currentColor;border-radius:50%;font-size:16px;font-weight:900;line-height:1;background:transparent;color:inherit;cursor:pointer}
-.crm-goal-help-chip{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 10px;border:1px solid;border-radius:12px;font-weight:700}
 .crm-status-help-dialog{position:fixed;inset:0;margin:auto;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:20px;border:1px solid var(--ac-border);border-radius:20px;background:var(--ac-surface);color:var(--ac-text);box-shadow:0 20px 70px #0006;font-size:14px;font-weight:400;line-height:1.55;text-align:left}
 .crm-status-help-dialog::backdrop{background:#0009}
 .crm-status-help-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -107,18 +95,11 @@ html[data-theme="dark"] .crm-workspace [data-metrika-stage="spam"]{background:#4
 .crm-status-help-item>summary::-webkit-details-marker{color:#9ca3af}
 .crm-status-help-item>div{padding-bottom:14px}
 .crm-status-help-item p+p{margin-top:10px}
-.crm-status-help-goal{color:var(--ac-muted);font-size:12px}
-@media(max-width:767px){.crm-lead-actions>.crm-status-picker{grid-column:1/-1}.crm-status-help-dialog{padding:16px}.crm-goal-help-chip{max-width:100%}}
+@media(max-width:767px){.crm-lead-actions>.crm-status-picker{grid-column:1/-1}.crm-status-help-dialog{padding:16px}}
 
 /* Keep the mobile explanation compact; align desktop guidance with Create. */
 .crm-lead-create-toolbar{display:flex;align-items:center;gap:24px}
 .crm-lead-create-toolbar>button{flex-shrink:0}
-.crm-lead-create-toolbar>.crm-metrika-legend{flex:1;min-width:0;margin-bottom:0}
-.crm-metrika-legend-mobile{display:none}
-@media(max-width:767px){
-  .crm-metrika-legend-mobile{display:flex}
-  .crm-lead-create-toolbar>.crm-metrika-legend-desktop{display:none}
-}
 
 .crm-lead-date-filter{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 14px;font-size:12px}
 .crm-lead-date-filter label span{color:var(--ac-muted)}
@@ -149,8 +130,8 @@ html[data-theme="light"] .crm-lead-date-filter input[type="date"]{color-scheme:l
 @media(max-width:767px){.crm-brand{gap:6px}.crm-header-actions{gap:4px}.crm-topbar{gap:6px}.crm-client-card{grid-template-columns:36px minmax(0,1fr)}.crm-client-manager{grid-column:2}.crm-client-files{padding:14px}.crm-lead-date-filter{justify-content:flex-start}.crm-lead-date-filter input[type="date"]{flex:1;min-width:120px}}
 
 .crm-lead-toolbar-aside{display:flex;flex:1;align-items:center;justify-content:space-between;gap:12px;min-width:0;flex-wrap:wrap}
-.crm-lead-toolbar-aside .crm-metrika-legend,.crm-lead-toolbar-aside .crm-lead-date-filter{margin:0}
-@media(max-width:767px){.crm-lead-create-toolbar{flex-wrap:wrap;gap:12px}.crm-lead-toolbar-aside .crm-metrika-legend-desktop{display:none}.crm-lead-toolbar-aside{flex-basis:100%}}
+.crm-lead-toolbar-aside .crm-lead-date-filter{margin:0}
+@media(max-width:767px){.crm-lead-create-toolbar{flex-wrap:wrap;gap:12px}.crm-lead-toolbar-aside{flex-basis:100%}}
 
 .crm-client-file-strip{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .crm-client-file-strip>span{display:flex;gap:5px;align-items:center;max-width:130px;font-size:11px;color:var(--ac-muted)}
@@ -403,17 +384,6 @@ html[data-theme] .crm-root .crm-permission input[role="switch"]:disabled{opacity
 }
 
 /* Separate reports use the full width; only their headings remain pinned. */
-.crm-analytics{min-width:0;padding:0;border:0;background:none}
-.crm-analytics-report{min-width:0;border:1px solid var(--ac-border);border-radius:16px;scroll-margin-top:var(--analytics-top,124px)}
-.crm-analytics-report-heading{position:sticky;top:var(--analytics-top,124px);z-index:20;background:var(--ac-surface);border-radius:15px;margin:0}
-.crm-analytics-report-heading button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:16px;text-align:left;font-weight:700;border-radius:15px}
-.crm-analytics-report-heading small{display:block;font-size:12px;line-height:1.4;font-weight:400;color:var(--ac-muted);margin-top:5px}
-.crm-analytics-report-heading svg{flex-shrink:0;transition:transform .15s}
-.crm-analytics-report[data-open="true"] .crm-analytics-report-heading svg{transform:rotate(180deg)}
-.crm-analytics-report-heading button:focus-visible{outline:2px solid var(--ac-text);outline-offset:-3px}
-.crm-analytics-report-body{padding:0 16px 8px}
-.crm-analytics-report-body li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;border-top:1px solid var(--ac-border);padding:12px 0;font-size:14px}
-.crm-analytics-report-body li>div{min-width:0;overflow-wrap:anywhere}
 
 
 /* Leads: compact controls, semantic stages, and a bottom sheet on phones. */

@@ -11,7 +11,7 @@ export function offerShareUrl(locationUrl:string,canonical:string|null,version?:
   // A canonical tag can only select a route within this site.
   if(target.origin!==current.origin)target.href=current.origin+current.pathname;
   target.search='';target.hash='';
-  for(const key of ['calculation','direct','powerHp','modificationId','estimate','share','dealer']){const value=current.searchParams.get(key);if(value)target.searchParams.set(key,value);}
+  for(const key of ['calculation','powerHp','modificationId','estimate','share','dealer']){const value=current.searchParams.get(key);if(value)target.searchParams.set(key,value);}
   if(version)target.searchParams.set('calculation',version);
   return target.toString();
 }

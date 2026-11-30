@@ -1,3 +1,4 @@
+import {PRIVACY_UI_RETAINED_RUNTIME, PRIVACY_UI_RETAINED_IMAGE} from './privacy-ui-code-scope.mjs';
 import {createHash} from 'node:crypto';
 import {signRawGcS3Request} from '../lib/catalog-raw-gc-s3.mjs';
 import {privateOwnerAcl, nonGrantingPolicy} from './private-storage.mjs';
@@ -79,7 +80,9 @@ function hostProof(value, reference) {
           || receipt.retainedRuntimeSha === JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME
             && receipt.retainedImageId === JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE
           || receipt.retainedRuntimeSha === JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME
-            && receipt.retainedImageId === JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE)), 'count_acceptance_scope');
+            && receipt.retainedImageId === JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE
+          || receipt.retainedRuntimeSha === PRIVACY_UI_RETAINED_RUNTIME
+            && receipt.retainedImageId === PRIVACY_UI_RETAINED_IMAGE)), 'count_acceptance_scope');
   need(browser?.release === receipt.release && browser.nonce === receipt.nonce && browser.passed === true
     && browser.functionalPassed === true && (japanPolicy ? observedTiming(browser) : browser.speedPassed === true)
     && browser.countAcceptance === receipt.countAcceptance
@@ -474,7 +477,7 @@ function acceptanceProof(candidate, intent, evidence) {
       && speed.japanPreviewCalculationRequests >= 1 && speed.japanPreviewCalculationRequests <= 2, 'japan_functional_binding');
     const sourceBounded = receipt.countAcceptance === JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY;
     const sourceCount = receipt.countAcceptance === JAPAN_SOURCE_COUNT_POLICY;
-    const numericCountLabel = receipt.retainedRuntimeSha === JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME;
+    const numericCountLabel = [JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME, PRIVACY_UI_RETAINED_RUNTIME].includes(receipt.retainedRuntimeSha);
     need(numericCountLabel ? sourceCount && speed.japanNumericCountRequired === true
       : !Object.hasOwn(speed, 'japanNumericCountRequired') || speed.japanNumericCountRequired === false,
     'japan_numeric_count_binding');

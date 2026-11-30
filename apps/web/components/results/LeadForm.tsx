@@ -4,14 +4,9 @@ import {leadFetch} from "@/lib/lead-submit-client";
 import {PhoneInput} from "@/components/leads/PhoneInput";
 import {normalizeRuPhone} from "@/lib/ru-phone";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { AvtocenaCase } from "@/lib/avtocena";
-import {
-  captureAttributionFromBrowser,
-  trackAttributionEvent,
-  type AttributionData,
-} from "@/lib/attribution";
 
 type ResultCar = AvtocenaCase & {
   budgetDeltaRub?: number;
@@ -30,7 +25,6 @@ type SearchRequest = {
 type LeadFormProps = {
   car: ResultCar;
   budgetRub?: number;
-  attribution?: Partial<AttributionData>;
   searchRequest?: SearchRequest;
 };
 
@@ -38,7 +32,7 @@ function money(value: number) {
   return new Intl.NumberFormat("ru-RU").format(Math.round(value));
 }
 
-export function LeadForm({ car, budgetRub, attribution, searchRequest }: LeadFormProps) {
+export function LeadForm({ car, budgetRub, searchRequest }: LeadFormProps) {
   const [consent,setConsent]=useState(false);
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
@@ -51,30 +45,6 @@ export function LeadForm({ car, budgetRub, attribution, searchRequest }: LeadFor
     city: "",
     comment: "",
   });
-
-  const calculationKey = useMemo(
-    () =>
-      [
-        searchRequest?.budgetRub || budgetRub || "",
-        searchRequest?.brand || "",
-        searchRequest?.model || "",
-        searchRequest?.yearFrom || "",
-        searchRequest?.market || "",
-        searchRequest?.body || "",
-      ].join("|"),
-    [budgetRub, searchRequest],
-  );
-
-  useEffect(() => {
-    const currentAttribution = captureAttributionFromBrowser(attribution);
-
-    if (currentAttribution.clickId) {
-      void trackAttributionEvent("calculation_completed", currentAttribution, {
-        calculationKey,
-        search: searchRequest || { budgetRub },
-      });
-    }
-  }, [attribution, budgetRub, calculationKey, searchRequest]);
 
   useEffect(() => {
     if (!open) return;
@@ -116,7 +86,6 @@ export function LeadForm({ car, budgetRub, attribution, searchRequest }: LeadFor
     setLoading(true);
 
     try {
-      const currentAttribution = captureAttributionFromBrowser(attribution);
       const response = await leadFetch("/api/leads", {
         method: "POST",
         headers: {
@@ -138,7 +107,6 @@ export function LeadForm({ car, budgetRub, attribution, searchRequest }: LeadFor
           budgetRub,
           totalRub: car.totalRub,
           source: "results", personalDataConsent:consent,
-          attribution: currentAttribution,
           searchRequest: searchRequest || { budgetRub },
           offerId: (car as any).offerId || car.id,
           offerSnapshot: (car as any).offerSnapshot,

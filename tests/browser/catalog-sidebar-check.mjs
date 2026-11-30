@@ -101,7 +101,7 @@ try{
   await page.goto(origin+'/cars?marketPreview=1');
   const count=page.locator('.ac-market-result-count').first();await count.waitFor();
   assert.match(await count.innerText(),/614\s?583/);assert.doesNotMatch(await count.innerText(),/Найдено/);
-  assert.equal(await count.evaluate(el=>getComputedStyle(el).fontWeight),'400');
+  assert.equal(await count.evaluate(el=>getComputedStyle(el).fontWeight),'700');
   const visible=await page.locator('.ac-catalog-market-rail > div').evaluateAll(els=>els.filter(el=>getComputedStyle(el).display!=='none').length);
   assert.equal(visible,width<768?6:5);
   assert.equal(await page.locator('.ac-catalog-card:visible').count(),width<768?6:5);

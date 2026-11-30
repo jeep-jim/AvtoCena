@@ -1,0 +1,90 @@
+{
+  "task": "market-counter-style-and-retired-yandex-advertising",
+  "requestedDate": "2026-11-30",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "source_published_waiting_required_ci_and_production_release",
+  "runtime": {
+    "sha": "247338884dfe0cbc5b084093336901dbe520d274",
+    "tree": "7d13f33dc38093b6ef4a3680f51d9c531d940b7b",
+    "parent": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11",
+    "branch": "fix/counters-remove-yandex-20261130",
+    "changedFiles": 79
+  },
+  "priorAccepted": {
+    "release": 70,
+    "workflowRun": "46345127546",
+    "runtime": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11",
+    "image": "sha256:b8c94846facce7815ab17ef960fef81e16309d233bd4cfe4c1618490dadfb096",
+    "generation": "gen_china_46238032535_1",
+    "healthReadback": {
+      "url": "https://avtocena.com/api/health",
+      "http": 200,
+      "releaseSha": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11"
+    }
+  },
+  "scope": [
+    "Shared market count font weight 700 and lower heading alignment",
+    "Removed Metrika browser scripts, consent UI, attribution capture and lead goals",
+    "Removed CRM reporting, settings, advertising permission and export worker",
+    "Removed Yandex Direct feed and ad-specific offer scenario",
+    "Removed obsolete scheduled advertising jobs and integration tests",
+    "Preserved required lead consent, CRM statuses and permissions, customer records, Telegram delivery, independent functional cookies"
+  ],
+  "verification": {
+    "runtimeWebAndEngineTypes": "passed",
+    "backend": {
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0
+    },
+    "leadClient": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "counts": {
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    },
+    "mainMirror": {
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    },
+    "localBrowser": {
+      "status": "bundles_compiled_browser_unavailable",
+      "reason": "Installed Chromium/Playwright executable absent; cloud browser Page.enable timed out"
+    },
+    "requiredRemoteCi": "pending",
+    "productionRelease": "pending",
+    "controller": {
+      "tests": 2392,
+      "passed": 2361,
+      "failed": 0,
+      "skipped": 31,
+      "skipReason": "Existing fixtures executed by dedicated diagnostic workflows",
+      "logSha256": "c0f8f2a2b925b9b7dfec5fd3f017310ff8f6a9bce20c11a1745b80def945118e"
+    },
+    "exactSource": {
+      "status": "passed",
+      "changedPaths": 79,
+      "manifestSha256": "f06ec01b2567f8bbe3d77e1dda0153573d1f1436a0f51f946ea6abdf4c556395",
+      "runtimeDiffSha256": "5fe4acb2dcef294eb9a4c49192f013a9f99113b6e6b280c69d5c0f9f8bb0e654",
+      "pricingCompatibilityPaths": 247,
+      "independentReview": "passed"
+    }
+  },
+  "dataPreservation": {
+    "productionRecordsMutated": false,
+    "protectedRuntimePathsChanged": false,
+    "paths": [
+      "apps/web/lib/data.ts",
+      "apps/web/lib/business-settings.ts",
+      "apps/web/lib/catalog/offer-page-data.ts",
+      "apps/web/lib/catalog/customs-pricing.ts",
+      "packages/engine",
+      "data"
+    ]
+  }
+}

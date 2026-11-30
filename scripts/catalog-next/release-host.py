@@ -320,6 +320,104 @@ JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES = JAPAN_STABILITY_CATALOG_UI_CODE_FI
     'tests/japan-source-power.test.ts',
     'tests/browser/ajes-pagination.mjs',
 }
+# Exact reviewed owner-requested delta; historical profile constants remain unchanged.
+PRIVACY_UI_RETAINED = 'cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11'
+PRIVACY_UI_RETAINED_IMAGE = 'sha256:b8c94846facce7815ab17ef960fef81e16309d233bd4cfe4c1618490dadfb096'
+PRIVACY_UI_CODE_FILES = {'.github/workflows/ci.yml',
+ '.github/workflows/crm-telegram-delivery.yml',
+ '.github/workflows/verify-metrika-leads.yml',
+ '.github/workflows/yandex-direct-feed.yml',
+ 'apps/web/app/(crm)/api/crm/analytics/route.ts',
+ 'apps/web/app/(crm)/api/crm/settings/metrika/route.ts',
+ 'apps/web/app/(crm)/crm-responsive.css',
+ 'apps/web/app/(crm)/crm/leads/page.tsx',
+ 'apps/web/app/(crm)/crm/page.tsx',
+ 'apps/web/app/(crm)/crm/settings/metrika/page.tsx',
+ 'apps/web/app/(crm)/crm/site/page.tsx',
+ 'apps/web/app/(public)/api/privacy-request/route.ts',
+ 'apps/web/app/(public)/cars/offer/[id]/page.tsx',
+ 'apps/web/app/(public)/consent/page.tsx',
+ 'apps/web/app/(public)/cookies/page.tsx',
+ 'apps/web/app/(public)/feeds/yandex-auto/[file]/route.ts',
+ 'apps/web/app/(public)/layout.tsx',
+ 'apps/web/app/(public)/terms/page.tsx',
+ 'apps/web/components/analytics/AnalyticsChoiceNotice.tsx',
+ 'apps/web/components/analytics/ConsentMetrika.tsx',
+ 'apps/web/components/analytics/YandexMetrikaRouteTracker.tsx',
+ 'apps/web/components/catalog/CatalogFilters.tsx',
+ 'apps/web/components/catalog/JapanCatalogCount.tsx',
+ 'apps/web/components/catalog/MarketResultCount.tsx',
+ 'apps/web/components/catalog/OfferLeadForm.tsx',
+ 'apps/web/components/crm/ActivityFeed.tsx',
+ 'apps/web/components/crm/CrmLeadCard.tsx',
+ 'apps/web/components/crm/LeadActions.tsx',
+ 'apps/web/components/crm/LeadBoard.tsx',
+ 'apps/web/components/crm/LeadStatusHelp.tsx',
+ 'apps/web/components/crm/SiteAnalytics.tsx',
+ 'apps/web/components/crm/StaffPermissions.tsx',
+ 'apps/web/components/crm/settings/MetrikaSettings.tsx',
+ 'apps/web/components/dealers/DealerLeadActions.tsx',
+ 'apps/web/components/home/HomePageClient.tsx',
+ 'apps/web/components/layout/PublicLegalFooter.tsx',
+ 'apps/web/components/leads/PublicLeadCapture.tsx',
+ 'apps/web/components/leads/PublicLeadCaptureV2.tsx',
+ 'apps/web/components/results/LeadForm.tsx',
+ 'apps/web/lib/attribution.ts',
+ 'apps/web/lib/catalog/offer-metadata.ts',
+ 'apps/web/lib/catalog/offer-share.ts',
+ 'apps/web/lib/catalog/yandex-direct-feed.ts',
+ 'apps/web/lib/catalog/yandex-direct-scenario.ts',
+ 'apps/web/lib/crm-permissions.ts',
+ 'apps/web/lib/crm.ts',
+ 'apps/web/lib/lead-intake.ts',
+ 'apps/web/lib/lead-submit-client.ts',
+ 'apps/web/lib/metrika-client.ts',
+ 'apps/web/lib/metrika-crm.ts',
+ 'apps/web/lib/metrika-pageviews.ts',
+ 'apps/web/lib/metrika-reports.ts',
+ 'apps/web/lib/privacy-consent.ts',
+ 'apps/web/lib/privacy-documents.ts',
+ 'docs/advertising/yandex-direct-feed.md',
+ 'docs/integrations/metrika-crm.md',
+ 'scripts/crm-metrika-delivery.ts',
+ 'scripts/publish-yandex-direct-feed.mjs',
+ 'tests/browser/analytics-choice-fixture.tsx',
+ 'tests/browser/analytics-choice.mjs',
+ 'tests/browser/catalog-sidebar-check.mjs',
+ 'tests/browser/crm-mobile-layout.mjs',
+ 'tests/browser/metrika-fixture.tsx',
+ 'tests/browser/metrika.mjs',
+ 'tests/browser/qr-gallery-preview.mjs',
+ 'tests/browser/review-management.mjs',
+ 'tests/browser/site-chat.mjs',
+ 'tests/crm-new-section-access.test.ts',
+ 'tests/crm-staff-permissions-route.test.ts',
+ 'tests/dealer-document-workspace.test.ts',
+ 'tests/lead-submit-client.test.ts',
+ 'tests/metrika-crm.test.ts',
+ 'tests/miniapp-lead-source.test.ts',
+ 'tests/offer-share.test.ts',
+ 'tests/privacy-consent.test.ts',
+ 'tests/privacy-routes.test.ts',
+ 'tests/reg-service-destinations.test.mjs',
+ 'tests/yandex-direct-feed.test.ts',
+ 'tests/yandex-metrika.test.ts'}
+PRIVACY_UI_PROTECTED_EXCEPTIONS = ['apps/web/app/(crm)/api/crm/analytics/route.ts',
+ 'apps/web/app/(crm)/api/crm/settings/metrika/route.ts',
+ 'apps/web/app/(crm)/crm-responsive.css',
+ 'apps/web/app/(crm)/crm/leads/page.tsx',
+ 'apps/web/app/(crm)/crm/page.tsx',
+ 'apps/web/app/(crm)/crm/settings/metrika/page.tsx',
+ 'apps/web/app/(crm)/crm/site/page.tsx']
+PRIVACY_UI_EXACT_SOURCE_PROOF = {'version': 1,
+ 'kind': 'owner-privacy-ui-source-v1',
+ 'retainedRuntime': 'cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11',
+ 'runtimeSha': '247338884dfe0cbc5b084093336901dbe520d274',
+ 'runtimeTree': '7d13f33dc38093b6ef4a3680f51d9c531d940b7b',
+ 'runtimeDiffSha256': '5fe4acb2dcef294eb9a4c49192f013a9f99113b6e6b280c69d5c0f9f8bb0e654',
+ 'manifestSha256': 'f06ec01b2567f8bbe3d77e1dda0153573d1f1436a0f51f946ea6abdf4c556395',
+ 'files': 79}
+
 JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF = {
     'version': 1, 'kind': 'japan-admitted-pricing-export-only-v1',
     'file': 'apps/web/lib/catalog/live-business-pricing.ts', 'exportName': 'attachCurrentCurrencyRate',
@@ -344,7 +442,7 @@ JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES = (
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES,
-    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES)
+    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES)
 JAPAN_STABILITY_HOME_CODE_FILES = JAPAN_STABILITY_RAILS_CODE_FILES | {
     'apps/web/lib/catalog/storage.ts', 'tests/catalog-next-home-isolation.test.ts',
 }
@@ -921,7 +1019,8 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
                 *JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES)
     selected = next((profile for profile in profiles if profile and set(files) == profile), None)
     need(selected is not None, 'code_image_receipt')
-    need(retained_runtime == (JAPAN_STABILITY_CATALOG_UI_RETAINED if selected in
+    need(retained_runtime == (PRIVACY_UI_RETAINED if selected == PRIVACY_UI_CODE_FILES
+                             else JAPAN_STABILITY_CATALOG_UI_RETAINED if selected in
                              (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES)
                              else JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED if selected in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES
                              else JAPAN_STABILITY_MODEL_CURSOR_RETAINED if selected == JAPAN_STABILITY_MODEL_CURSOR_CODE_FILES
@@ -953,7 +1052,7 @@ def serving_pricing_compatibility_passed(proof, plan):
                 plan.get('retainedRuntime'), plan.get('countAcceptance'))
         except ReleaseError:
             return False
-    if selected != JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES:
+    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES):
         return proof.get('protectedPricingPathsUnchanged') is True and \
             'sharedPricingExportOnly' not in proof and 'otherProtectedPricingPathsUnchanged' not in proof
     exact, exported, files = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF, proof.get('sharedPricingExportOnly'), proof.get('pricingToServingFiles')
@@ -970,6 +1069,21 @@ def serving_pricing_compatibility_passed(proof, plan):
         proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True and \
         isinstance(exported, dict) and set(exported) == set(exact) and \
         all(type(exported[key]) is type(value) and exported[key] == value for key, value in exact.items())
+
+
+def privacy_ui_source_proof_passed(proof, plan):
+    if not isinstance(proof, dict) or not isinstance(plan, dict):
+        return False
+    try:
+        selected = checked_japan_stability_image_files(plan.get('runtimeFiles'),
+            plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY,
+            plan.get('retainedRuntime'), plan.get('countAcceptance'))
+    except ReleaseError:
+        return False
+    expected = PRIVACY_UI_EXACT_SOURCE_PROOF
+    return bool(PRIVACY_UI_CODE_FILES) and selected == PRIVACY_UI_CODE_FILES and expected.get('version') == 1 and \
+        set(proof) == set(expected) and all(type(proof[key]) is type(value) and proof[key] == value for key, value in expected.items()) and \
+        all(plan.get(key) == expected.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
 
 
 def japan_source_bounded_acceptance_passed(report):
@@ -1571,7 +1685,7 @@ def validate_plan(plan):
              ((plan.get('retainedRuntime') == JAPAN_STABILITY_EXACT_COUNT_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY) or
               (plan.get('retainedRuntime') in (JAPAN_STABILITY_SOURCE_COUNT_RETAINED, JAPAN_STABILITY_MODEL_CURSOR_RETAINED,
-                                             JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED, JAPAN_STABILITY_CATALOG_UI_RETAINED) and
+                                             JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED, JAPAN_STABILITY_CATALOG_UI_RETAINED, PRIVACY_UI_RETAINED) and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY)), 'count_acceptance_scope')
     need(plan.get('version') == 1 and plan.get('market') == 'china' and
          (accepted_update(plan) or plan.get('retainedRuntime') == RETAINED) and
@@ -1604,7 +1718,8 @@ def validate_plan(plan):
                  (JAPAN_STABILITY_SOURCE_COUNT_RETAINED, JAPAN_STABILITY_SOURCE_COUNT_RETAINED_IMAGE),
                  (JAPAN_STABILITY_MODEL_CURSOR_RETAINED, JAPAN_STABILITY_MODEL_CURSOR_RETAINED_IMAGE),
                  (JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE),
-                 (JAPAN_STABILITY_CATALOG_UI_RETAINED, JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE)),
+                 (JAPAN_STABILITY_CATALOG_UI_RETAINED, JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE),
+                 (PRIVACY_UI_RETAINED, PRIVACY_UI_RETAINED_IMAGE)),
                  'source_count_retained_image')
         if code_update(plan):
             scope = code_scope(plan)
@@ -1622,7 +1737,7 @@ def validate_plan(plan):
                  (plan.get('retainedRuntime') in (JAPAN_STABILITY_RETAINED, JAPAN_STABILITY_PRICE_SORT_RETAINED,
                                                JAPAN_STABILITY_EXACT_COUNT_RETAINED, JAPAN_STABILITY_SOURCE_COUNT_RETAINED,
                                                JAPAN_STABILITY_MODEL_CURSOR_RETAINED, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,
-                                               JAPAN_STABILITY_CATALOG_UI_RETAINED) and
+                                               JAPAN_STABILITY_CATALOG_UI_RETAINED, PRIVACY_UI_RETAINED) and
                   bool(JAPAN_STABILITY_CODE_FILES) and JAPAN_PAGINATION_CODE_FILES <= JAPAN_STABILITY_CODE_FILES),
                  'code_stability_predecessor')
             need(all(isinstance(plan.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', plan[key])
@@ -3811,8 +3926,11 @@ class Host:
              and ('countAcceptance' in image) == ('countAcceptance' in self.plan), 'count_acceptance_image_binding')
         if scope in (CRM_CHINA_CODE_SCOPE, CRM_JAPAN_PHOTO_CODE_SCOPE):
             need(image.get('protectedPathExceptions') == CRM_CHINA_PROTECTED_EXCEPTIONS, 'code_crm_image_scope')
-        if scope in (JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
-            need('protectedPathExceptions' not in image, 'code_pagination_image_scope')
+        if required_code_files == PRIVACY_UI_CODE_FILES:
+            need(image.get('protectedPathExceptions') == PRIVACY_UI_PROTECTED_EXCEPTIONS and
+                 privacy_ui_source_proof_passed(image.get('privacyUiReviewedSource'), image), 'code_privacy_ui_image_scope')
+        elif scope in (JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
+            need('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image, 'code_pagination_image_scope')
         storage = checked_code_image_storage_proof(self.plan, image)
         # Uploaded archives already occupy disk. Reserve the complete packed
         # content and actual unpacked snapshots measured in the isolated daemon.
@@ -4551,7 +4669,7 @@ class Host:
                      and ('countAcceptance' in image) == ('countAcceptance' in self.plan), 'count_acceptance_image_binding')
                 runtime_profile = checked_japan_stability_image_files(image.get('runtimeFiles'), observed,
                     self.plan.get('retainedRuntime'), self.plan.get('countAcceptance'))
-                numeric_count = runtime_profile in (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES)
+                numeric_count = runtime_profile in (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES)
                 need(japan.get('japanNumericCountRequired') is True if numeric_count else
                      'japanNumericCountRequired' not in japan or japan['japanNumericCountRequired'] is False,
                      'japan_numeric_count_binding')
@@ -4588,7 +4706,7 @@ class Host:
                          numeric_count_label=numeric_count), 'japan_browser_binding')
                 if runtime_profile in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES:
                     need(japan_source_price_order_acceptance_passed(japan), 'japan_browser_binding')
-                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES):
+                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES):
                     need(japan_crossover_acceptance_passed(japan), 'japan_browser_binding')
                 if numeric_count:
                     need(japan_catalog_ui_acceptance_passed(japan), 'japan_catalog_ui_binding')

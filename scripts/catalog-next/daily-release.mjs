@@ -1,3 +1,4 @@
+import {isPrivacyUiProfile, PRIVACY_UI_PROTECTED_EXCEPTIONS, privacyUiSourceProofPassed} from './privacy-ui-code-scope.mjs';
 import fs from 'node:fs/promises';
 import {japanCatalogUiAcceptancePassed} from './japan-catalog-ui-browser.mjs';
 import {createReadStream, createWriteStream} from 'node:fs';
@@ -295,7 +296,10 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           && imageReceipt.protectedPathsUnchanged === true && servingPricingCompatibilityPassed(imageReceipt.servingCompatibility, servingPlan),
         'code_image');
         if (crmProtectedException) need(equal(imageReceipt.protectedPathExceptions, CRM_CHINA_PROTECTED_EXCEPTIONS), 'crm_image_scope');
-        if (paginationCodeUpdate) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions'), 'pagination_image_scope');
+        if (isPrivacyUiProfile(servingPlan)) need(equal(imageReceipt.protectedPathExceptions, PRIVACY_UI_PROTECTED_EXCEPTIONS)
+          && privacyUiSourceProofPassed(imageReceipt.privacyUiReviewedSource, servingPlan), 'privacy_ui_image_scope');
+        else if (paginationCodeUpdate) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions')
+          && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource'), 'pagination_image_scope');
         const storagePath = path.join(imageDirectory, 'image-storage-proof.json');
         const storageRaw = await fs.readFile(storagePath), storageSeal = await seal(storagePath);
         need(storageRaw.length <= 16 * 1024 && storageRaw.length === storageSeal.bytes

@@ -77,26 +77,3 @@ jobs:
           else
             node scripts/crm-telegram-delivery.mjs "$OPERATION"
           fi
-
-  metrika:
-    if: inputs.operation != 'recover' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
-    environment: regcloud-staging
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci --ignore-scripts
-      - name: Deliver CRM orders to Metrika
-        env:
-          JSON_STORAGE_DRIVER: object
-          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
-          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
-          YC_OBJECT_STORAGE_REGION: us-east-1
-          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
-          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
-          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
-          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
-        run: node --import tsx scripts/crm-metrika-delivery.ts

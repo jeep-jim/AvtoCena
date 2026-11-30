@@ -18,7 +18,7 @@ test('Korean and Chinese source names do not become encoded slug noise; old IDs 
 });
 test('share URL keeps an explicit calculation and selected modification but strips tracking',()=>{
  const url=offerShareUrl('https://avtocena.com/cars/offer/old--id?calculation=old&direct=novokuznetsk&powerHp=150&modificationId=m1&utm_source=x#photo','/cars/offer/car-2024--id','new');
- assert.equal(url,'https://avtocena.com/cars/offer/car-2024--id?calculation=new&direct=novokuznetsk&powerHp=150&modificationId=m1');
+ assert.equal(url,'https://avtocena.com/cars/offer/car-2024--id?calculation=new&powerHp=150&modificationId=m1');
  assert.equal(offerShareUrl('https://avtocena.com/cars/offer/id','https://evil.example/car'),'https://avtocena.com/cars/offer/id');
 });
 test('metadata uses displayed calculation, archived client version and proxy images',async()=>{

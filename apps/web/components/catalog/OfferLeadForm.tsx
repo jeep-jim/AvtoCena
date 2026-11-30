@@ -5,7 +5,6 @@ import {PhoneInput} from "@/components/leads/PhoneInput";
 import {normalizeRuPhone} from "@/lib/ru-phone";
 
 import { useMemo, useState } from "react";
-import { captureAttributionFromBrowser } from "@/lib/attribution";
 
 type Props = { offerId: string; title?: string };
 function newUuid() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; }
@@ -26,7 +25,7 @@ export function OfferLeadForm({ offerId, title="Запросить точный 
   async function submit(event: React.FormEvent) {
     event.preventDefault(); if(!consent){setMessage("Подтвердите согласие на обработку заявки.");return;} setStatus("sending"); setMessage("");
     try {
-      const response = await leadFetch("/api/leads", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ operationId:getOperationId(), offerId, name, phone, source:"catalog_offer", personalDataConsent:consent, attribution:captureAttributionFromBrowser() }) });
+      const response = await leadFetch("/api/leads", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ operationId:getOperationId(), offerId, name, phone, source:"catalog_offer", personalDataConsent:consent }) });
       const json = await response.json(); if (!response.ok || !json.ok) throw new Error(json.error || "Не удалось отправить заявку");
       sessionStorage.removeItem(storageKey); setStatus("success"); setMessage("Заявка отправлена. Менеджер проверит наличие и точную стоимость автомобиля."); setName(""); setPhone("+7");
     } catch (error:any) { setStatus("error"); setMessage(error?.message || "Ошибка сети. Повторная отправка не создаст дубль."); }

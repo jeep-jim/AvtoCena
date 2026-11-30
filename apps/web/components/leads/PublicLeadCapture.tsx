@@ -10,7 +10,6 @@ import {normalizeRuPhone} from "@/lib/ru-phone";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { captureAttributionFromBrowser } from "@/lib/attribution";
 
 type FavoriteLeadItem = {
   id: string;
@@ -294,7 +293,6 @@ function LeadDialog({
           })) : [],
           personalDataConsent: true,
           personalDataConsentVersion: CONSENT_VERSION,
-          attribution: captureAttributionFromBrowser(),
         }),
       });
       const json = await response.json().catch(() => ({}));

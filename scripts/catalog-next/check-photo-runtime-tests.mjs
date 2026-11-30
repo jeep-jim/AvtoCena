@@ -1,3 +1,4 @@
+import {PRIVACY_UI_CODE_PATHS, PRIVACY_UI_REVIEWED_FILES} from './privacy-ui-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -192,7 +193,10 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
   }
   const files = [...new Set([...PHOTO_COMMON_TEST_FILES, ...aj,
     ...(codeScope === JAPAN_STABILITY_CODE_SCOPE && japanSourceSelectionRequired(plan)
-      ? japanStabilityCodePaths(plan) === JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS
+      ? japanStabilityCodePaths(plan) === PRIVACY_UI_CODE_PATHS
+        ? [...JAPAN_ADMITTED_PRICING_TEST_FILES, ...PRIVACY_UI_REVIEWED_FILES.filter(row => row.afterSha256 !== null
+          && /^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(row.path)).map(row => row.path)]
+        : japanStabilityCodePaths(plan) === JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS
         ? JAPAN_ADMITTED_PRICING_TEST_FILES : japanStabilityCodePaths(plan) === JAPAN_STABILITY_CATALOG_UI_CODE_PATHS
         ? JAPAN_CATALOG_UI_TEST_FILES : japanStabilityCodePaths(plan) === JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS
         ? JAPAN_BODY_EVIDENCE_TEST_FILES : japanStabilityCodePaths(plan) === JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS

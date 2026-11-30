@@ -1,3 +1,5 @@
+import {JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF} from '../scripts/catalog-next/serving-compatibility.mjs';
+import {japanAdmittedPricingRequired} from '../scripts/catalog-next/japan-stability-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -186,7 +188,12 @@ async function fixture(t, {servingPlan: servingPlanOverride} = {}) {
     environment: {PATH: process.env.PATH, SSH_PRIVATE_KEY: 'private-ssh-fixture', AUTO_API_CHE168_KEY: 'private-supplier-fixture'},
     capabilities: {
       verifyCompatibility: async args => { assert.equal(args.runtimeRoot, servingRoot); assert.deepEqual(args.pricingPlan, pricingPlan);
-        return {runtimeSha: servingPlan.runtimeSha, pricingRuntimeSha: pricingPlan.runtimeSha, protectedPricingPathsUnchanged: true}; },
+        return japanAdmittedPricingRequired(servingPlan) ? {version: 1, kind: 'china-serving-pricing-compatibility-v1',
+          ...Object.fromEntries(['runtimeSha', 'runtimeTree', 'pricingRuntimeSha', 'pricingRuntimeTree', 'pricingToServingDiffSha256',
+            'pricingToServingFiles'].map(key => [key, structuredClone(servingPlan[key])])),
+          protectedPricingPathsUnchanged: false, otherProtectedPricingPathsUnchanged: true,
+          sharedPricingExportOnly: {...JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF}}
+          : {runtimeSha: servingPlan.runtimeSha, pricingRuntimeSha: pricingPlan.runtimeSha, protectedPricingPathsUnchanged: true}; },
       generationStorage: async actual => { assert.deepEqual(actual, owner(101)); return generationStorage; },
       imageStorage() { assert.fail('a generation-only update must not stage an application image'); },
       openSession: async args => { assert.equal(args.privateKey, 'private-ssh-fixture'); return session(); },

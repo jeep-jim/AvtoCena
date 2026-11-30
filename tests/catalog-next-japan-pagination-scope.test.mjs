@@ -96,8 +96,9 @@ test('pagination image verification keeps every CRM path protected and grants no
     execute:()=>assert.fail('wrong predecessor must fail before git')}),/china_image_pagination_scope/);
 });
 
-test('review plans retain full accepted f267 while the exact admitted-pricing successor preserves pricing64c',async()=>{
-  const plans=await readChinaDailyPlans(),base=plans.servingPlan;
+test('historical release70 plans retain full accepted f267 and its exact admitted-pricing successor',async()=>{
+  const plans=JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release70-serving-plans.json',import.meta.url),'utf8')),base=plans.servingPlans[0];
+  plans.servingPlan=base;
   assert.equal(base.runtimeSha,JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME);
   assert.equal(base.retainedRuntime,JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME);
   assert.equal(base.runtimeTree,'6010e0864ae1ad1be3b9effd8458ea465af236f8');

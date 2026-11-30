@@ -1,3 +1,4 @@
+import {isPrivacyUiProfile, PRIVACY_UI_PROTECTED_EXCEPTIONS, verifyPrivacyUiReviewedSource} from './privacy-ui-code-scope.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {constants, createReadStream} from 'node:fs';
@@ -98,16 +99,20 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   const difference = await git(['diff', '--binary', '--full-index', '--no-ext-diff', '--no-renames',
     plan.retainedRuntime, plan.runtimeSha]);
   need(hash(difference) === plan.runtimeDiffSha256, 'runtime_diff');
-  // Only this exact reviewed profile may change its two named CRM/UI files.
-  // Every other CRM route, auth file and site component remains protected.
+  const privacy = isPrivacyUiProfile(plan);
+  const privacyUiReviewedSource = privacy ? await verifyPrivacyUiReviewedSource({git, plan}) : null;
+  // Historical exceptions retain their exact contract. The new owner-requested
+  // removal checks every before/after blob before admitting explicit exceptions.
+  const exceptions = privacy ? PRIVACY_UI_PROTECTED_EXCEPTIONS : crm ? CRM_CHINA_PROTECTED_EXCEPTIONS : [];
   await git(['diff', '--quiet', '--no-ext-diff', plan.retainedRuntime, plan.runtimeSha, '--', ...protectedPaths,
-    ...(crm ? CRM_CHINA_PROTECTED_EXCEPTIONS.map(name => ':(exclude,literal)' + name) : [])]);
+    ...exceptions.map(name => ':(exclude,literal)' + name)]);
   return {runtimeSha: plan.runtimeSha, runtimeTree: plan.runtimeTree,
     retainedRuntime: plan.retainedRuntime, runtimeDiffSha256: plan.runtimeDiffSha256,
     runtimeFiles: changed, protectedPathsUnchanged: true,
     ...(plan.acceptancePolicy === undefined ? {} : {acceptancePolicy: plan.acceptancePolicy}),
     ...(plan.countAcceptance === undefined ? {} : {countAcceptance: plan.countAcceptance}),
-    ...(crm ? {protectedPathExceptions: [...CRM_CHINA_PROTECTED_EXCEPTIONS]} : {})};
+    ...(privacy ? {protectedPathExceptions: [...PRIVACY_UI_PROTECTED_EXCEPTIONS], privacyUiReviewedSource}
+      : crm ? {protectedPathExceptions: [...CRM_CHINA_PROTECTED_EXCEPTIONS]} : {})};
 }
 
 export function verifyChinaImageBuilder(info) {
