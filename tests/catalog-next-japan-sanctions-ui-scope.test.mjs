@@ -52,7 +52,7 @@ test('historical release79 keeps all sixteen gates and does not claim the sancti
 
 test('exact sanctions source rejects changed identities, missing paths, old proofs and unreviewed blobs', async () => {
   const expected = JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF;
-  assert.equal(expected.runtimeSha, '199f2ecbd145bf54f85714fdcec78de0b0d02b40');
+  assert.equal(expected.runtimeSha, '6c0abce91fd092c3d556149ead931d9b41d1430f');
   assert.equal(japanSanctionsUiSourceProofPassed(expected, candidatePlan()), true);
   for (const key of Object.keys(expected)) {
     assert.equal(japanSanctionsUiSourceProofPassed({...expected, [key]: null}, candidatePlan()), false, key);
@@ -85,7 +85,7 @@ test('eleven-file manifest admits only the requested UI and tests, preserving pr
   const expected = JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF;
   assert.equal(expected.files, 11);
   assert.equal(expected.files, JAPAN_SANCTIONS_UI_REVIEWED_FILES.length);
-  assert.equal(expected.manifestSha256, '2b7db9e90e24dfb6a2d7b00a0fd00bf014923e8c93e216b4198b5207d07a5e8b');
+  assert.equal(expected.manifestSha256, 'b62579393032add02ecccdaccb26cb67846b433840e76dfb69a1e6cc16a09793');
   assert.equal(expected.manifestSha256, hash(JSON.stringify(JAPAN_SANCTIONS_UI_REVIEWED_FILES)));
   assert.deepEqual(JAPAN_SANCTIONS_UI_CODE_PATHS, [...new Set(JAPAN_SANCTIONS_UI_CODE_PATHS)].sort());
   for (const row of JAPAN_SANCTIONS_UI_REVIEWED_FILES) {
@@ -110,7 +110,7 @@ test('active plans retain accepted release79 and advance only its UI code with u
   assert.equal(japanSanctionsUiSourceProofPassed(JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF, next), true);
   for (const key of ['source', 'encyclopedia', 'pricingRuntimeSha', 'pricingRuntimeTree', 'codeScope', 'acceptancePolicy', 'countAcceptance'])
     assert.deepEqual(next[key], accepted[key]);
-  assert.equal(next.pricingToServingDiffSha256, '0a2762aeedcfc52bd8a64713d8580bbda408572025f30b8a5dea8269a2ea17bd');
+  assert.equal(next.pricingToServingDiffSha256, 'b432a49b0739ffd317a33c920c0af467b69aadbf32efb8f17a774508a5c292ce');
   assert.equal(next.pricingToServingFiles.length, 283);
   assert(next.pricingToServingFiles.every(name => scope.japanStabilityCompatibilityPaths(next).includes(name)
     || accepted.pricingToServingFiles.includes(name)));

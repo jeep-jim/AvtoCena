@@ -568,10 +568,10 @@ JAPAN_SANCTIONS_UI_CODE_FILES = {
 JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF = {
     'version': 1, 'kind': 'japan-sanctions-ui-source-v1',
     'retainedRuntime': JAPAN_SANCTIONS_UI_RETAINED,
-    'runtimeSha': '199f2ecbd145bf54f85714fdcec78de0b0d02b40',
-    'runtimeTree': '1736799c57aa34818685db569df21bf743125341',
-    'runtimeDiffSha256': '09c3ebe6e2ed5256dbc6f4bd6125714ee059edc1f9c09a6b6b6fed5445a7a093',
-    'manifestSha256': '2b7db9e90e24dfb6a2d7b00a0fd00bf014923e8c93e216b4198b5207d07a5e8b',
+    'runtimeSha': '6c0abce91fd092c3d556149ead931d9b41d1430f',
+    'runtimeTree': '1e74d9e28b57ee2ba38e1bc927d7a342e3c6d757',
+    'runtimeDiffSha256': '52ff7643b03c08e134c4f774f4e9f3ed695e3c6a234f06cdd30b0e5749e5f947',
+    'manifestSha256': 'b62579393032add02ecccdaccb26cb67846b433840e76dfb69a1e6cc16a09793',
     'files': 11,
 }
 
