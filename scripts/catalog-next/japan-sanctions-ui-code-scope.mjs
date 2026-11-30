@@ -74,7 +74,7 @@ export const JAPAN_SANCTIONS_UI_REVIEWED_FILES = Object.freeze([
     "beforeMode": null,
     "beforeSha256": null,
     "afterMode": "100644",
-    "afterSha256": "ab6ff3ef340869c931810343b3c275768f39716179aa6ae24d36922d365fd92f"
+    "afterSha256": "266c694bf0b2d57acd89b3971c1f8b1c7efbcb3ceb2ccb2d42d799a15a923785"
   },
   {
     "path": "tests/japan-sanctions-guide.test.ts",
@@ -88,10 +88,10 @@ export const JAPAN_SANCTIONS_UI_REVIEWED_FILES = Object.freeze([
 export const JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF = Object.freeze({
   version: 1, kind: 'japan-sanctions-ui-source-v1',
   retainedRuntime: 'd203af11272e75009a5e8bed3baae5bbb89502a9',
-  runtimeSha: "7d818d79ff81333b3be86723d7a654b8dfd249ea",
-  runtimeTree: "0accd22d8b6ab9844f165b4a4af9e35421a149b0",
-  runtimeDiffSha256: "25749785e64d049dd03c1d669a64f0c4fc6d2fe78b4e8aba7bc9f27d6711aad3",
-  manifestSha256: "3ee2e964571486a2b0567ad12c60fb2e43228cac21e2d6249c4503a5cf303fdc",
+  runtimeSha: "199f2ecbd145bf54f85714fdcec78de0b0d02b40",
+  runtimeTree: "1736799c57aa34818685db569df21bf743125341",
+  runtimeDiffSha256: "09c3ebe6e2ed5256dbc6f4bd6125714ee059edc1f9c09a6b6b6fed5445a7a093",
+  manifestSha256: "2b7db9e90e24dfb6a2d7b00a0fd00bf014923e8c93e216b4198b5207d07a5e8b",
   files: 11,
 });
 export const JAPAN_SANCTIONS_UI_CODE_PATHS = Object.freeze(JAPAN_SANCTIONS_UI_REVIEWED_FILES.map(row => row.path).sort());
