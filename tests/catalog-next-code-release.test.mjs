@@ -1711,3 +1711,104 @@ test('model-cursor CAS independently rejects missing, resealed or mismatched fil
   const committed = await state.commit({lease, intent: input.intent, reservation: input.reservation, evidence: outcome.evidence});
   assert.deepEqual(committed.accepted.value.rollback, f.current);
 });
+
+async function failedTerminalImageAuthorityDiagnostic(t, sourceError) {
+  const f = await fixture(t), {publication, storage} = await exactFailedCodePublication(f);
+  const read = storage.read.bind(storage), write = storage.compareAndSwap.bind(storage), writes = [];
+  let cleanupStarted = false, injected = false, adapterError, report;
+  storage.read = async name => {
+    if (cleanupStarted && !injected && name === 'accepted') {
+      injected = true; throw sourceError;
+    }
+    return read(name);
+  };
+  storage.compareAndSwap = async (name, previous, value) => {
+    writes.push(name); return write(name, previous, value);
+  };
+  await assert.rejects(runChinaCodeCycle({
+    plan: {...f.servingPlan, minimumYear: 2014}, imageId: f.candidate.imageId,
+    invocation: {version: 1, sourceSha: '9'.repeat(40)},
+    owner: {runId: '200', attempt: '1', revision: '9'.repeat(40)},
+    nonce: 'd'.repeat(32), storage, now: () => '2026-11-25T11:00:00Z', scheduleHeartbeat: () => () => {},
+    stageCodeRelease: async () => assert.fail('authority failure must stop before staging'),
+    recoverRelease: async () => assert.fail('resolved publication needs no recovery'),
+    async retireTerminalAppImage(input) {
+      cleanupStarted = true;
+      try { return await f.release.retireTerminalAppImage(input); }
+      catch (error) { adapterError = error; throw error; }
+    },
+  }), error => {
+    report = error.report;
+    assert.equal(error.message, 'china_code_app_image_cleanup_pending');
+    assert.equal(report.errorCode, error.message);
+    assert.equal(report.status, 'failed'); assert.equal(report.completed, false); assert.equal(report.published, false);
+    assert.equal(report.leaseReleased, true); assert.equal(report.appImageCleanupPending, true);
+    assert.equal(report.appImageCleanupBeforeReserve.completed, false);
+    assert.equal(report.appImageCleanupBeforeReserve.status, 'pending');
+    assert.equal(report.appImageCleanupBeforeReserve.uncertain, false);
+    assert.equal(report.appImageCleanupBeforeReserve.errorCode, 'authority_unavailable');
+    assert.equal(report.sourceRequests, 0); assert.equal(report.generationWrites, 0); assert.equal(report.deletions, 0);
+    assert.doesNotMatch(JSON.stringify(report), /PRIVATE/);
+    return true;
+  });
+  assert.equal(injected, true); assert.ok(adapterError);
+  assert.deepEqual(f.calls, []); assert.equal(f.uploaded.size, 0); assert.equal(f.flags.imageDeletes ?? 0, 0);
+  assert.equal(writes.some(name => name !== 'lease'), false);
+  assert.deepEqual({accepted: await storage.read('accepted'), intent: await storage.read('intent')}, publication);
+  assert.equal((await storage.read('lease')).value.status, 'released');
+  return {adapterError, report};
+}
+
+test('terminal image authority diagnostics survive both cleanup wrappers', async t => {
+  const facts = {version: 1, kind: 'china-state-storage-failure-v1', method: 'GET',
+    target: 'accepted', part: 'document', phase: 'headers', attempts: 3, cause: 'UND_ERR_SOCKET'};
+  for (const code of ['china_state_storage_transport', 'china_code_lease_lost', 'china_code_state_changed']) {
+    const sourceError = Object.assign(Error(code), {cause: Error('PRIVATE transport detail'), rawOutput: 'PRIVATE output'});
+    if (code === 'china_state_storage_transport') sourceError.stateStorageFailure = copy(facts);
+    const {adapterError, report} = await failedTerminalImageAuthorityDiagnostic(t, sourceError);
+    assert.deepEqual(report.appImageCleanupBeforeReserve.failureDiagnostic, {
+      version: 1, kind: 'china-terminal-app-image-failure-v1', phase: 'authority', code});
+    const expected = code === 'china_state_storage_transport' ? facts : undefined;
+    assert.deepEqual(adapterError.stateStorageFailure, expected);
+    assert.deepEqual(report.stateStorageFailure, expected);
+    if (expected) {
+      assert.notEqual(adapterError.stateStorageFailure, sourceError.stateStorageFailure);
+      assert.notEqual(report.stateStorageFailure, adapterError.stateStorageFailure);
+      assert.equal(Object.isFrozen(adapterError.stateStorageFailure), true);
+      assert.equal(Object.isFrozen(report.stateStorageFailure), true);
+    }
+    assert.doesNotMatch(JSON.stringify({adapterError, report}), /PRIVATE/);
+  }
+});
+
+test('terminal image authority spoofed diagnostics never expose private data or execute traps', async t => {
+  for (const mode of ['extra-field', 'evidence-getter', 'outer-getter', 'inherited', 'outer-proxy', 'evidence-proxy', 'private-code']) {
+    const facts = {version: 1, kind: 'china-state-storage-failure-v1', method: 'GET',
+      target: 'accepted', part: 'document', phase: 'headers', attempts: 3, cause: 'UND_ERR_SOCKET'};
+    let traps = 0;
+    const trap = () => { traps++; throw Error('PRIVATE trap'); };
+    const handler = {get: trap, getPrototypeOf: trap, getOwnPropertyDescriptor: trap, ownKeys: trap};
+    let sourceError = Object.assign(Error('PRIVATE transport failure'), {
+      stateStorageFailure: copy(facts), privateUrl: 'PRIVATE endpoint', rawOutput: 'PRIVATE output'});
+    if (mode === 'extra-field') sourceError.stateStorageFailure.url = 'PRIVATE endpoint';
+    if (mode === 'evidence-getter') Object.defineProperty(sourceError.stateStorageFailure, 'cause', {enumerable: true, get: trap});
+    if (mode === 'outer-getter') Object.defineProperty(sourceError, 'stateStorageFailure', {enumerable: true, get: trap});
+    if (mode === 'inherited') {
+      delete sourceError.stateStorageFailure;
+      Object.setPrototypeOf(sourceError, {stateStorageFailure: copy(facts)});
+    }
+    if (mode === 'outer-proxy') sourceError = new Proxy(sourceError, handler);
+    if (mode === 'evidence-proxy') sourceError.stateStorageFailure = new Proxy(copy(facts), handler);
+    if (mode === 'private-code') {
+      sourceError.message = 'china_code_lease_lost_PRIVATE';
+      delete sourceError.stateStorageFailure;
+    }
+    const {adapterError, report} = await failedTerminalImageAuthorityDiagnostic(t, sourceError);
+    assert.equal(traps, 0);
+    assert.equal(Object.hasOwn(adapterError, 'stateStorageFailure'), false);
+    assert.equal(Object.hasOwn(report, 'stateStorageFailure'), false);
+    assert.deepEqual(report.appImageCleanupBeforeReserve.failureDiagnostic, {
+      version: 1, kind: 'china-terminal-app-image-failure-v1', phase: 'authority', code: 'operation_failed'});
+    assert.doesNotMatch(JSON.stringify({adapterError, report}), /PRIVATE/);
+  }
+});

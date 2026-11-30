@@ -917,6 +917,12 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
       return result;
     } catch (cause) {
       const error = Error('china_daily_release_app_image_cleanup_failed');
+      try {
+        const evidence = cause && ['object', 'function'].includes(typeof cause) && !types.isProxy(cause)
+          ? Object.getOwnPropertyDescriptor(cause, 'stateStorageFailure') : undefined;
+        if (evidence && Object.hasOwn(evidence, 'value') && !types.isProxy(evidence.value))
+          error.stateStorageFailure = checkedChinaStateStorageFailure(evidence.value);
+      } catch {}
       const descriptor = cause && ['object', 'function'].includes(typeof cause) && !types.isProxy(cause)
         ? Object.getOwnPropertyDescriptor(cause, 'appImageCleanup') : undefined;
       const pending = descriptor && Object.hasOwn(descriptor, 'value')

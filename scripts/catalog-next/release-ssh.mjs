@@ -30,6 +30,9 @@ const APP_IMAGE_FAILURE_PHASES = new Set(['proof', 'authority', 'policy', 'host_
 // Fixed literals reachable from terminal-image cleanup, not arbitrary host error text.
 const APP_IMAGE_FAILURE_CODES = new Set([
   'operation_failed', 'EACCES', 'ENOENT', 'EIO', 'EMFILE', 'ENFILE', 'ENOSPC', 'EROFS', 'EPERM',
+  // Exact authority causes only; no arbitrary exception text enters diagnostics.
+  'china_code_lease_lost', 'china_code_state_changed',
+  'china_state_storage_transport', 'china_state_storage_response_incomplete',
   ...`app_image_authority app_image_publication app_image_authority_changed app_image_result_binding
     app_image_policy app_image_policy_changed app_image_prepare_binding app_image_close`.split(/\s+/)
     .map(code => 'china_daily_release_' + code),

@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto';
+import {types} from 'node:util';
 import {createChinaState, createChinaStateStorage, validateChinaCodeTransition,
   validateChinaGenerationReference, inspectChinaPublicationState, checkedChinaStateStorageFailure} from './china-state.mjs';
 import {checkedServerSpeedReport, checkedHomePhaseTimingReport, checkedJapanServerTimingObservation,
@@ -179,6 +180,12 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
       report[field] = result;
     } catch (error) {
       report[field] = terminalAppImageCleanupPending(error);
+      try {
+        const evidence = error && ['object', 'function'].includes(typeof error) && !types.isProxy(error)
+          ? Object.getOwnPropertyDescriptor(error, 'stateStorageFailure') : undefined;
+        if (evidence && Object.hasOwn(evidence, 'value') && !types.isProxy(evidence.value))
+          report.stateStorageFailure = checkedChinaStateStorageFailure(evidence.value);
+      } catch {}
       report.appImageCleanupPending = true;
       // The durable terminal witness cannot be replaced until its image cleanup
       // has a known outcome. A finished publication itself remains accepted.
