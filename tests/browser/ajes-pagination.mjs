@@ -22,7 +22,7 @@ await build({entryPoints:['tests/browser/ajes-pagination-fixture.tsx'],bundle:tr
 // Actual Japanese catalog caller/helper and server component, with only local
 // source/pricing/metadata transports. No provider or production request is made.
 class FixtureUnavailable extends Error {constructor(reason){super(reason);this.reason=reason;}}
-const fixture={queries:[],counts:0,sequence:0,mode:'normal',changed:false,editorialRevision:'fixture-1',snapshot:null,Unavailable:FixtureUnavailable,
+const fixture={queries:[],counts:0,independentCounts:0,ssrRenders:0,sequence:0,mode:'normal',changed:false,editorialRevision:'fixture-1',snapshot:null,Unavailable:FixtureUnavailable,
  read:async(query,options={})=>{
   fixture.queries.push({...query});
   if(options.evidenceSnapshot){
@@ -59,12 +59,16 @@ const fixture={queries:[],counts:0,sequence:0,mode:'normal',changed:false,editor
 globalThis.__japanRefillFixture=fixture;
 const serverStubs={
  'server-only':'',
- 'next/headers':"export const headers=async()=>new Map([['x-real-ip','127.0.0.1']]);",
+ 'next/headers':"export const headers=async()=>new Map([['x-real-ip','127.0.0.1']]);export const cookies=()=>{throw Error('unexpected_cookies_in_japan_fixture');};",
  './ajes-runtime':"export const ajesClient={read:async()=>{globalThis.__japanRefillFixture.counts++;throw Error('unexpected aggregate');}};",
+ // This finite source already defines every known/unknown row. Keep its
+ // source adapter independent of the production names-directory planner;
+ // the actual catalog admission, cursor, refill and card code remain active.
+ './ajes-source-selection':"export const readAjesSourceSelection=async query=>({query,selectionIncomplete:false,sourceScopeComplete:true});",
  './ajes-public':"export const cappedAjesQuery=async q=>q;export const readAjesPublic=(q,options)=>globalThis.__japanRefillFixture.read(q,options);export const readAjesPublicEvidenceSnapshot=async()=>{const fixture=globalThis.__japanRefillFixture;if(fixture.snapshot?.editorial.revision!==fixture.editorialRevision)fixture.snapshot=Object.freeze({editorial:Object.freeze({revision:fixture.editorialRevision,entries:Object.freeze({})}),calculationIndex:null});return fixture.snapshot;};",
  './ajes-client':"export const readAjesModelDirectory=async()=>({models:[]});export const readAjesMakeDirectory=async()=>({makes:[]});export const AjesUnavailable=globalThis.__japanRefillFixture.Unavailable;",
- './storage':"export const publicOffer=x=>x;",
- './market-page':"export const sortCatalogRows=x=>x;",
+ './storage':"export const publicOffer=x=>x;const unused=()=>{throw Error('unexpected_non_japan_fixture_dependency');};export const catalogMakeFilterValues=unused;export const catalogSearchProjectionMatches=unused;export const projectionCanRenderCard=unused;export const offerPath=unused;export const catalogSearchProjectionComparator=unused;export const facetsForPreparedChinaCompatibilityRows=unused;export const orderPreparedChinaCompatibilityRows=unused;export const compilePreparedChinaModelScope=unused;export const preparedChinaModelIndexedPrice=unused;export const compilePreparedChinaCompatibilityPredicate=unused;export const preparedChinaModelPublicItem=unused;export const selectPreparedChinaCompatibilityRows=unused;export const getOfferWithoutEditorial=unused;export const getOfferFromCurrentShard=unused;export const getOfferFromCurrentProjection=unused;export const isJapanCatalogOfferId=unused;export const catalogGenerationId=unused;",
+ './market-page':"export const sortCatalogRows=x=>x;const unused=()=>{throw Error('unexpected_non_japan_fixture_dependency');};export const balanceBusinessRows=unused;export const businessOrder=unused;export const MARKET_DIVERSITY_WINDOW_PAGES=undefined;export const MARKET_PAGE_SIZE=undefined;",
  './live-business-pricing':"export const applyActiveBusinessPricingBatch=async rows=>rows;",
  './ajes-admitted-pricing':"export const applyAjesAdmittedPricingBatch=async rows=>rows;",
  './collection-controls':"export const assertCollectionEnabled=async()=>{};export class CollectionDisabledError extends Error{};",
@@ -93,11 +97,13 @@ const cardStubs={
 await build({stdin:{contents:"import React from 'react';\nimport {renderToStaticMarkup} from 'react-dom/server';\nimport {AjesCatalog} from './apps/web/components/catalog/AjesCatalog';\nimport {CatalogCard as ActualCatalogCard} from './apps/web/components/catalog/CatalogCard';\nexport function renderCard(offer){return renderToStaticMarkup(React.createElement(ActualCatalogCard,{offer,compact:true,dense:true}));}\nimport {readAjesCatalogPage} from './apps/web/lib/catalog/ajes-catalog';\nexport {AjesInputError} from './apps/web/lib/catalog/ajes-query';\nexport {ajesErrorResponse} from './apps/web/lib/catalog/ajes-error-response';\nfunction withoutOptionalAsync(node){\n if(Array.isArray(node))return node.map(withoutOptionalAsync);\n if(!React.isValidElement(node))return node;\n if(typeof node.type==='function'&&node.type.constructor.name==='AsyncFunction')return null;\n const props={...node.props};\n for(const key of ['children','header','filters'])if(key in props)props[key]=withoutOptionalAsync(props[key]);\n return React.cloneElement(node,props);\n}\nexport async function render(params){\n globalThis.__japanRefillPageProps=undefined;\n const html=renderToStaticMarkup(withoutOptionalAsync(await AjesCatalog({params})));\n const {initialCards,...props}=globalThis.__japanRefillPageProps;\n return {html,initial:{props,items:initialCards.map(card=>card.props.offer)}};\n}\nexport const read=params=>readAjesCatalogPage(params,undefined,{includeCount:false});\n",resolveDir:process.cwd(),loader:'tsx'},bundle:true,platform:'node',format:'cjs',jsx:'automatic',tsconfig:'apps/web/tsconfig.json',define:{'process.env.AVTOCENA_RELEASE_SHA':JSON.stringify('1'.repeat(40))},outfile:out+'/server.cjs',external:['react','react/jsx-runtime','react-dom/server'],plugins:[{name:'local-japan-caller',setup(b){
  b.onResolve({filter:/.*/},args=>{
   const name=args.path.split('/').pop();
+  if(args.importer.endsWith('/AjesCatalog.tsx')&&name==='ajes-catalog')return {path:name,namespace:'japan-independent-count-fixture'};
   if(args.importer.endsWith('/AjesCatalog.tsx')&&name in uiStubs)return {path:name,namespace:'japan-ui-fixture'};
   if(name in cardStubs)return {path:name,namespace:'japan-card-fixture'};
   if(args.path in serverStubs)return {path:args.path,namespace:'japan-source-fixture'};
  });
  b.onLoad({filter:/.*/,namespace:'japan-source-fixture'},args=>({contents:serverStubs[args.path]}));
+ b.onLoad({filter:/.*/,namespace:'japan-independent-count-fixture'},()=>({resolveDir:process.cwd(),contents:`export * from ${JSON.stringify(path.resolve('apps/web/lib/catalog/ajes-catalog.ts'))};export const readAjesCountSummary=async()=>{globalThis.__japanRefillFixture.independentCounts++;return null;};`}));
  b.onLoad({filter:/.*/,namespace:'japan-ui-fixture'},args=>({contents:uiStubs[args.path],resolveDir:process.cwd()}));
  b.onLoad({filter:/.*/,namespace:'japan-card-fixture'},args=>({contents:cardStubs[args.path],resolveDir:process.cwd()}));
 }}]});
@@ -109,8 +115,15 @@ const react=require('react');
 const fixtureRequire=id=>id==='react'?{...react,cache:fn=>fn}:require(id);
 new Function('require','module','exports',fs.readFileSync(path.resolve(out+'/server.cjs'),'utf8'))(fixtureRequire,serverModule,serverModule.exports);
 const actual=serverModule.exports;
+async function renderJapanFixture(params){
+ const before=fixture.independentCounts;
+ const value=await actual.render(params);
+ fixture.ssrRenders++;
+ assert.equal(fixture.independentCounts,before+1,'each actual SSR render starts exactly one independent COUNT');
+ return value;
+}
 const boundaryQuery={market:'japan',fixture:'refill',fuel:'petrol',city:'Новокузнецк',powerTo:'160'};
-const boundaryFirst=await actual.render(boundaryQuery);
+const boundaryFirst=await renderJapanFixture(boundaryQuery);
 const boundaryNext=await actual.read({...boundaryQuery,page:'2',after:boundaryFirst.initial.props.initialNextCursor});
 const boundarySamples=[boundaryFirst.initial.items.find(row=>row.japanSupplierPower),boundaryNext.items.find(row=>row.japanPowerUnknown)];
 assert.equal(boundaryFirst.initial.items.length,boundaryFirst.initial.props.initialCount);
@@ -142,7 +155,7 @@ const server=http.createServer(async(req,res)=>{
   if(params.fixture==='refill'){
    params.market='japan';
    fixture.mode=params.case==='failure'?'failure':params.case==='empty-known'?'empty-known':'normal';
-   const value=await actual.render(params);
+   const value=await renderJapanFixture(params);
    res.setHeader('Content-Type','text/html; charset=utf-8');
    res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+value.html+'<script>window.__japanRefillInitial='+JSON.stringify(value.initial).replace(/</g,'\\u003c')+'</script><script src="/app.js"></script>');
    return;
@@ -168,7 +181,8 @@ try{
   const href=await page.getByRole('link',{name:'Страница 2',exact:true}).getAttribute('href');
   assert.equal(new URL(href,'http://local').searchParams.get('after'),'6.20');
   await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
-  await page.getByText('Показано 48',{exact:false}).waitFor();
+  await page.locator('[data-catalog-loaded-count="48"]').waitFor();
+  assert.equal(await page.locator('[data-catalog-loaded-count]').getAttribute('data-catalog-total'),null);
   assert.equal(await page.evaluate(()=>window.calls[0].after),'6.20');
   assert.equal(new URL(await page.getByRole('link',{name:'Страница 3',exact:true}).getAttribute('href'),'http://local').searchParams.get('after'),'12.16');
   assert.equal(new URL(await page.getByRole('link',{name:'Страница 2',exact:true}).getAttribute('href'),'http://local').searchParams.get('after'),'6.20');
@@ -185,21 +199,24 @@ try{
    fixturePhase='legacy_late_'+market;
    await page.goto(`http://127.0.0.1:${server.address().port}/?market=${market}&late=1`);
    const total=market==='korea'?89027:615568,last=Math.ceil(total/24);
+   await page.locator('[data-catalog-loaded-count="24"]').waitFor();
+   assert.equal(await page.locator('[data-catalog-loaded-count]').getAttribute('data-catalog-total'),null);
    assert.equal(await page.getByRole('link',{name:'Страница '+last,exact:true}).count(),0);
    await page.getByRole('button',{name:'Получить количество',exact:true}).click();
    await page.getByRole('link',{name:'Страница '+last,exact:true}).waitFor();
+   assert.equal(await page.locator('[data-catalog-loaded-count]').getAttribute('data-catalog-total'),String(total));
    for(const n of [1,2,3,4,5,last])assert.equal(await page.getByRole('link',{name:'Страница '+n,exact:true}).count(),1);
    const href=new URL(await page.getByRole('link',{name:'Страница 3',exact:true}).getAttribute('href'),'http://local');
    assert.equal(href.searchParams.get('city'),'Новокузнецк');assert.equal(href.searchParams.get('after'),null);
    await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
-   await page.getByText('Показано 48',{exact:false}).waitFor();
+   await page.locator('[data-catalog-loaded-count="48"]').waitFor();
    assert.equal(await page.getByRole('link',{name:'Страница '+last,exact:true}).count(),1,'unknown append total must preserve the independently resolved aggregate');
-   assert.equal(await page.getByText('Количество уточняется',{exact:true}).count(),0);
+   assert.equal(await page.locator('[data-catalog-loaded-count]').getAttribute('data-catalog-total'),String(total),'append keeps the independently resolved total separate from loaded cards');
    await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
-   await page.getByText('Показано 72',{exact:false}).waitFor();
+   await page.locator('[data-catalog-loaded-count="72"]').waitFor();
    assert.deepEqual(await page.evaluate(()=>window.calls.map(x=>x.page)),[2,3]);
    await page.getByRole('button',{name:'Другой фильтр',exact:true}).click();
-   await page.getByText('Количество уточняется',{exact:true}).waitFor();
+   await page.locator('[data-catalog-loaded-count="24"]:not([data-catalog-total])').waitFor();
    assert.equal(await page.getByRole('link',{name:'Страница '+last,exact:true}).count(),0,'old-query count must never apply to new filters');
   }
   await runJapanCases(page,width);
@@ -207,6 +224,8 @@ try{
   await page.close();activePage=undefined;
  }
  assert.equal(fixture.counts,0,'the local Japanese list fixture never invokes an aggregate');
+ assert(fixture.ssrRenders>0);assert.equal(fixture.independentCounts,fixture.ssrRenders);
+ console.log('PAGINATION_FIXTURE_INDEPENDENT_COUNT '+JSON.stringify({ssrRenders:fixture.ssrRenders,independentCounts:fixture.independentCounts,lowLevelAggregates:fixture.counts}));
  assert.equal(blockedExternal,0);assert.equal(report.caseCount,12);
  report.checks={refill24:true,numberedContinuation:true,appendNoDuplicatesOrGaps:true,finiteExhaustion:true,unknownPowerPreserved:true,failureHonesty:true,cursorBinding:true,warningRemoved:true,sourcePageSize24:true,neighborPaginationPreserved:true,noExternalRequests:true,knownBeforeUnknown:true,boundedKnownContinuation:true,evidenceEpochReset:true};
  report.passed=true;
@@ -238,7 +257,7 @@ async function runJapanCases(page,width){
   const href=card.querySelector('a[href*="/cars/offer/"]').href;
   return decodeURIComponent(new URL(href).pathname.split('/')[3]);
  }));
- const waitCards=count=>page.waitForFunction(n=>document.querySelectorAll('#root article').length===n,count);
+ const waitCards=count=>page.waitForFunction(n=>document.querySelectorAll('#root article').length===n&&document.querySelector('#root [data-catalog-loaded-count]')?.getAttribute('data-catalog-loaded-count')===String(n),count);
  const warningAbsent=async()=>{
   assert.equal(await page.locator('[data-japan-power-summary-page]').count(),0);
   assert.equal(await page.getByText(/Отбор не подтверждает/).count(),0);
@@ -295,15 +314,41 @@ async function runJapanCases(page,width){
   assert.equal(await page.getByRole('button',{name:'Показать ещё',exact:true}).count(),0);
   assert.equal(await page.getByRole('link',{name:'Следующая страница',exact:true}).count(),0);
   assert.equal(await page.getByRole('link',{name:'Страница 4',exact:true}).count(),0);
-  await page.getByText('Вы посмотрели все доступные предложения',{exact:true}).waitFor();
+  // AJ fuel predicates can omit locally corrected matching cars. Exhausted
+  // provider pages cannot certify the complete user selection in that scope.
   const result=responses.at(-1);assert.equal(result.data.items.length,1);assert.equal(result.data.hasMore,false);assert.equal(result.data.nextCursor,null);
+  assert.equal(result.data.partial,false,'a fresh source-scoped selection is not a transport failure');
+  assert.equal(result.data.sourceScopeComplete,false,'exhausting a source-scoped selection cannot prove every locally matching car');
+  assert.equal(Boolean(result.data.stale||result.data.interrupted||result.data.scanLimited),false);
+  await page.getByText('Вы просмотрели эту подборку.',{exact:true}).waitFor();
+  assert.equal(await page.getByText(/Полный список пока недоступен|Не удалось обновить автомобили/).count(),0);
+  assert.equal(await page.getByRole('button',{name:'Повторить',exact:true}).count(),0);
+  assert.equal(await page.getByRole('alert').count(),0);
+  assert.equal(await page.getByText('Вы посмотрели все доступные предложения',{exact:true}).count(),0);
   assert.equal(result.data.total,null,'a later finite page is not a fabricated global count');
+  assert.equal(await page.locator('[data-catalog-loaded-count]').getAttribute('data-catalog-total'),null,'finite loaded membership does not fabricate an exact DOM total');
   assert.deepEqual(fixture.queries.map(q=>q.page),power?[1,2,2,3,1,2,3]:[1,2,2,3,3]);
   assert.ok(fixture.queries.every(q=>q.pageSize===24));
   const sourceQueries=fixture.queries.map(({page,...q})=>JSON.stringify(q));
   assert.ok(sourceQueries.every(q=>q===sourceQueries[0]),'continuation changes only the source page');
   report.caseCount++;
  }
+ // A source-supported selection separately proves that exhausted visitor pages
+ // end normally. This is a bounded offline fixture, never a live AJ total.
+ fixturePhase='japan_supported_scope_exhaustion';
+ fixture.changed=false;fixture.queries.length=0;responses.length=0;
+ await page.goto(origin+'/cars/japan?fixture=refill&city='+encodeURIComponent('Новокузнецк'));
+ await waitCards(24);
+ await page.getByRole('link',{name:'Страница 2',exact:true}).click();await waitCards(24);
+ await page.getByRole('button',{name:'Показать ещё',exact:true}).click();await waitCards(25);
+ const supported=responses.at(-1);
+ assert.equal(supported.data.partial,false,'a proven source scope must not inherit unproved-filter state');
+ assert.equal(supported.data.hasMore,false);assert.equal(supported.data.nextCursor,null);
+ await page.getByText('Вы посмотрели все доступные предложения',{exact:true}).waitFor();
+ assert.equal(await page.getByText('Показаны сохранённые автомобили. Полный список пока недоступен.',{exact:true}).count(),0);
+ assert.deepEqual(fixture.queries.map(query=>query.page),[1,2,2,3,3]);
+ assert.deepEqual(await cardIds(),expected.slice(24));
+
  fixturePhase='japan_failure_recovery';
  fixture.changed=false;fixture.queries.length=0;responses.length=0;
  await page.goto(origin+'/cars/japan?fixture=refill&case=failure&fuel=petrol&city='+encodeURIComponent('Новокузнецк'));
@@ -382,7 +427,11 @@ async function runJapanCases(page,width){
  fixture.editorialRevision='fixture-1';fixture.queries.length=0;responses.length=0;
  await page.goto(origin+'/cars/japan?fixture=refill&powerTo=160&fuel=petrol&city='+encodeURIComponent('Новокузнецк'));
  await waitCards(24);const oldRows=await cardIds();assert.deepEqual(oldRows,powerExpected.slice(0,24));
- const oldCursor=new URL(await page.getByRole('link',{name:'Страница 2',exact:true}).getAttribute('href'),origin).searchParams.get('after');
+ const selectedQuery=url=>({pathname:url.pathname,params:[...url.searchParams].filter(([key])=>key!=='page'&&key!=='after').sort(([a,av],[b,bv])=>a.localeCompare(b)||av.localeCompare(bv))});
+ const expectedSelection=selectedQuery(new URL(page.url()));
+ const oldNext=new URL(await page.getByRole('link',{name:'Страница 2',exact:true}).getAttribute('href'),origin);
+ assert.deepEqual(selectedQuery(oldNext),expectedSelection,'the original continuation preserves every selected query parameter');
+ const oldCursor=oldNext.searchParams.get('after');assert.match(oldCursor,/^j2\.k\./);
  await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
  fixture.editorialRevision='fixture-2';
  await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
@@ -398,8 +447,10 @@ async function runJapanCases(page,width){
  const reset=page.getByRole('link',{name:'Открыть первую страницу',exact:true});
  const resetUrl=new URL(await reset.getAttribute('href'),origin);
  assert.equal(resetUrl.searchParams.get('after'),null);assert.equal(resetUrl.searchParams.get('page'),'1');
+ assert.deepEqual(selectedQuery(resetUrl),expectedSelection,'the reset link preserves every selected query parameter');
  for(const [key,value] of [['fuel','petrol'],['powerTo','160'],['city','Новокузнецк']])assert.equal(resetUrl.searchParams.get(key),value);
  await reset.click();await waitCards(24);
+ assert.deepEqual(selectedQuery(new URL(page.url())),expectedSelection,'the reopened page preserves every selected query parameter');
  await page.waitForFunction(()=>Array.from(document.querySelectorAll('#root article a[href*="/cars/offer/"]')).some(link=>link.href.includes('ajes-stats-refill-1-0')));
  const updatedKnown=id=>known(id)||id==='ajes-stats-refill-1-0';
  const updatedOrder=[...expected.filter(updatedKnown),...expected.filter(id=>!updatedKnown(id))];
@@ -407,7 +458,8 @@ async function runJapanCases(page,width){
  const renewed=new URL(await page.getByRole('link',{name:'Страница 2',exact:true}).getAttribute('href'),origin);
  const newCursor=renewed.searchParams.get('after');assert.match(newCursor,/^j2\.k\./);
  assert.notEqual(newCursor.split('.')[6],oldCursor.split('.')[6],'new evidence must mint a different opaque epoch');
- assert.equal(newCursor.split('.')[5],oldCursor.split('.')[5],'the selected query stays unchanged');
+ assert.notEqual(newCursor.split('.')[5],oldCursor.split('.')[5],'new evidence must rotate the bound cursor query hash');
+ assert.deepEqual(selectedQuery(renewed),expectedSelection,'the selected query stays unchanged');
  for(const [key,value] of [['fuel','petrol'],['powerTo','160'],['city','Новокузнецк']])assert.equal(renewed.searchParams.get(key),value);
  assert.deepEqual(fixture.queries.map(query=>query.page),[1,2,1,2]);
  assert.equal(await page.getByRole('alert').count(),0);await warningAbsent();

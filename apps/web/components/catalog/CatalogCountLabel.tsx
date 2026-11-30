@@ -5,5 +5,5 @@ export type CatalogCountSummary={total:number;countIncomplete?:boolean;countPrec
 
 export function CatalogCountLabel({total,countIncomplete,countPrecision='exact'}:CatalogCountSummary){
  if(countIncomplete)return <span data-catalog-count-precision="unknown">Общее количество уточняется</span>;
- return <span data-catalog-count-precision={countPrecision}><span className="whitespace-nowrap tabular-nums" data-catalog-result-value>{formatCatalogCount(total)}</span><span className="ac-catalog-count-unit"> авто</span></span>;
+ return <span data-catalog-count-precision={countPrecision}><span className="whitespace-nowrap tabular-nums" data-catalog-result-value>{formatCatalogCount(total)}</span></span>;
 }

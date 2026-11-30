@@ -34,9 +34,18 @@ try {
   });
   await page.goto(origin);await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
   await page.locator('#form').waitFor().catch(async error=>{console.error(await page.locator('body').innerText());await page.screenshot({path:`${out}/failure.png`});throw error;});
-  const badge=page.locator('#form').getByText(/Нашли|Считаем варианты|Количество уточняется/);
-  await badge.getByText(/Нашли/).count();
-  assert.match(await badge.textContent(),/100/);
+  const badge=page.locator('#form [data-home-result-count]');
+  const waitCount=count=>page.waitForFunction(n=>{
+   const badge=document.querySelector('#form [data-home-result-count]');
+   return badge?.textContent.replace(/\s/g,'')===String(n)&&badge.getAttribute('aria-busy')==='false';
+  },count);
+  const waitUnknown=()=>page.waitForFunction(()=>{
+   const badge=document.querySelector('#form [data-home-result-count]');
+   return badge?.textContent.trim()==='Количество уточняется'&&badge.getAttribute('aria-busy')==='false';
+  });
+  await waitCount(100000);
+  assert.equal(await badge.getAttribute('role'),'status');assert.equal(await badge.getAttribute('aria-live'),'polite');
+  assert.equal(await badge.evaluate(el=>getComputedStyle(el).fontWeight),'400','the numeric home count uses normal weight');
   const city=page.locator('h1').getByRole('button',{name:/Выбрать город/});
   await city.click();let dialog=page.getByRole('dialog',{name:'Выбор города',exact:true});
   await dialog.getByRole('textbox',{name:'Поиск города'}).pressSequentially('Новокуз',{delay:220});
@@ -48,15 +57,16 @@ try {
    await trigger.click();await page.locator('#form').getByRole('button',{name:label,exact:true}).last().click();
   }
   await chooseBudget('до 1 500 000 ₽');
+  assert.equal(await badge.getAttribute('aria-busy'),'true');assert.equal((await badge.textContent()).trim(),'Считаем варианты');
   await page.waitForTimeout(250);assert.equal(calls.length,1);
-  await chooseBudget('до 2 000 000 ₽');await page.waitForFunction(()=>document.querySelector('#form').textContent.includes('Нашли 200 вариантов'));
-  await page.waitForTimeout(1000);assert.match(await badge.textContent(),/Нашли 200 вариантов/,'late response cannot overwrite latest budget');assert.equal(calls.length,2);
+  await chooseBudget('до 2 000 000 ₽');await waitCount(200);
+  await page.waitForTimeout(1000);assert.equal((await badge.textContent()).trim(),'200','late response cannot overwrite latest budget');assert.equal(calls.length,2);
   await city.click();await page.getByRole('button',{name:'Не выбирать город',exact:true}).click();
   await page.waitForTimeout(350);assert.equal(calls.length,3);assert.ok(!new URLSearchParams(calls.at(-1)).has('city'));
-  mode='error';await chooseBudget('до 3 000 000 ₽');await page.getByText('Количество уточняется',{exact:true}).waitFor();assert.ok(!/Нашли 0/.test(await badge.textContent()));
-  mode='invalid';await chooseBudget('до 4 000 000 ₽');await page.getByText('Количество уточняется',{exact:true}).waitFor();
-  mode='zero';await chooseBudget('до 5 000 000 ₽');await page.getByText('Нашли 0 вариантов',{exact:true}).waitFor();
-  await chooseBudget('Любой бюджет');assert.match(await badge.textContent(),/100/);
+  mode='error';await chooseBudget('до 3 000 000 ₽');await waitUnknown();assert.notEqual((await badge.textContent()).trim(),'0','an error is not an empty inventory');
+  mode='invalid';await chooseBudget('до 4 000 000 ₽');await waitUnknown();
+  mode='zero';await chooseBudget('до 5 000 000 ₽');await waitCount(0);
+  await chooseBudget('Любой бюджет');await waitCount(100000);
   const footer=page.locator('footer.ac-public-legal-footer');
   assert.equal(await footer.getByRole('link',{name:'Автокаталог',exact:true}).getAttribute('href'),'/cars/autocatalog');
   const login=footer.locator('a[href="/login"]');assert.equal(await login.count(),1);assert.equal(await login.textContent(),'Дилер');
