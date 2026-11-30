@@ -41,7 +41,8 @@ async function bundle() {
     format: 'iife', platform: 'browser', jsx: 'automatic',
     tsconfig: 'apps/web/tsconfig.json', outfile: `${out}/fixture.js`,
     loader: {'.module.css': 'local-css'}, plugins: [nextFixture],
-    define: {'process.env.NODE_ENV': '"production"'},
+    // Match the existing catalog-sidebar fixture: no server environment leaks into the browser.
+    define: {'process.env.NODE_ENV': '"production"', 'process.env': '{}'},
   });
   const layouts = ['apps/web/app/layout.tsx', 'apps/web/app/(public)/layout.tsx']
     .map(file => ({file, text: fs.readFileSync(file, 'utf8')}));
