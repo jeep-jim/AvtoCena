@@ -1,0 +1,617 @@
+{
+  "version": 1,
+  "kind": "japan-sanctions-reference-review",
+  "reviewDate": "2026-11-30",
+  "language": "ru",
+  "scope": {
+    "applicationChanged": false,
+    "supplierRequests": 0,
+    "purpose": "Транскрипция предоставленной справочной таблицы и сверка общих экспортных ограничений по первичным официальным источникам; не индивидуальное разрешение на экспорт.",
+    "automaticRestrictionRemovalAllowed": false
+  },
+  "images": [
+    {
+      "role": "standalone_table",
+      "width": 502,
+      "height": 735,
+      "sha256": "636cfdfa6827eb8e6674150c8828c9cb71d098f674cd721794a4990fc30de20c",
+      "uploadedFilename": "image(20261130-165050).png"
+    },
+    {
+      "role": "chat_context_with_embedded_table",
+      "width": 640,
+      "height": 1226,
+      "sha256": "a86fc62d90d177b876cd1ded2e70fe76971307670c0ae84a0480c98297fec5c1",
+      "uploadedFilename": "image(20261130-165035).png"
+    }
+  ],
+  "transcription": {
+    "sourceType": "user_provided_unattributed_image",
+    "issuer": null,
+    "publicationDate": null,
+    "officialAllowlistVerified": false,
+    "titleRaw": "Список разрешенных к вывозу в Россию автомобилей [MHV]",
+    "columnsRaw": [
+      "Марка",
+      "Модель",
+      "Кузов"
+    ],
+    "rows": [
+      {
+        "row": 1,
+        "brand": "AUDI",
+        "model": "A3",
+        "bodyCodes": [
+          "3AA-GYDLA"
+        ],
+        "bodyText": "3AA-GYDLA"
+      },
+      {
+        "row": 2,
+        "brand": "AUDI",
+        "model": "Q3",
+        "bodyCodes": [
+          "3AA-F3DFY"
+        ],
+        "bodyText": "3AA-F3DFY"
+      },
+      {
+        "row": 3,
+        "brand": "HONDA",
+        "model": "CR-Z MHV",
+        "bodyCodes": [
+          "ZF1"
+        ],
+        "bodyText": "ZF1"
+      },
+      {
+        "row": 4,
+        "brand": "HONDA",
+        "model": "CR-Z MHV",
+        "bodyCodes": [
+          "ZF2"
+        ],
+        "bodyText": "ZF2"
+      },
+      {
+        "row": 5,
+        "brand": "HONDA",
+        "model": "FIT HYBRID",
+        "bodyCodes": [
+          "GP4"
+        ],
+        "bodyText": "GP4"
+      },
+      {
+        "row": 6,
+        "brand": "HONDA",
+        "model": "INSIGHT HYBRID",
+        "bodyCodes": [
+          "ZE3"
+        ],
+        "bodyText": "ZE3"
+      },
+      {
+        "row": 7,
+        "brand": "MAZDA",
+        "model": "FLAIR",
+        "bodyCodes": [
+          "MJ55S",
+          "MM53S",
+          "MJ44S",
+          "MJ95S"
+        ],
+        "bodyText": "MJ55S, MM53S, MJ44S, MJ95S"
+      },
+      {
+        "row": 8,
+        "brand": "MAZDA",
+        "model": "FLAIR CROSSOVER",
+        "bodyCodes": [
+          "MS41S",
+          "MS52S",
+          "MS92S"
+        ],
+        "bodyText": "MS41S, MS52S, MS92S"
+      },
+      {
+        "row": 9,
+        "brand": "MAZDA",
+        "model": "FLAIR WAGON",
+        "bodyCodes": [
+          "MM42S",
+          "MM54S",
+          "MM94S"
+        ],
+        "bodyText": "MM42S, MM54S, MM94S"
+      },
+      {
+        "row": 10,
+        "brand": "MAZDA",
+        "model": "CAROL",
+        "bodyCodes": [
+          "HB97S"
+        ],
+        "bodyText": "HB97S"
+      },
+      {
+        "row": 11,
+        "brand": "MITSUBISHI",
+        "model": "EK X SPACE (DELICA MINI)",
+        "bodyCodes": [
+          "B38A"
+        ],
+        "bodyText": "B38A"
+      },
+      {
+        "row": 12,
+        "brand": "MITSUBISHI",
+        "model": "EK SPACE (DELICA MINI)",
+        "bodyCodes": [
+          "B35A"
+        ],
+        "bodyText": "B35A"
+      },
+      {
+        "row": 13,
+        "brand": "MITSUBISHI",
+        "model": "EK SPACE (DELICA MINI)",
+        "bodyCodes": [
+          "B34A",
+          "B37A"
+        ],
+        "bodyText": "B34A, B37A"
+      },
+      {
+        "row": 14,
+        "brand": "MITSUBISHI",
+        "model": "DELICA D:2",
+        "bodyCodes": [
+          "MB36S",
+          "MB37S"
+        ],
+        "bodyText": "MB36S, MB37S"
+      },
+      {
+        "row": 15,
+        "brand": "MITSUBISHI",
+        "model": "EK-X MHV",
+        "bodyCodes": [
+          "B34W",
+          "B35W",
+          "B37W",
+          "B38W"
+        ],
+        "bodyText": "B34W, B35W, B37W, B38W"
+      },
+      {
+        "row": 16,
+        "brand": "NISSAN",
+        "model": "Dayz MHV",
+        "bodyCodes": [
+          "B44W",
+          "B45W",
+          "B47W",
+          "B48W"
+        ],
+        "bodyText": "B44W, B45W, B47W, B48W"
+      },
+      {
+        "row": 17,
+        "brand": "NISSAN",
+        "model": "Roox MHV",
+        "bodyCodes": [
+          "B44A",
+          "B45A",
+          "B47A",
+          "B48A"
+        ],
+        "bodyText": "B44A, B45A, B47A, B48A"
+      },
+      {
+        "row": 18,
+        "brand": "SUZUKI",
+        "model": "ALTO",
+        "bodyCodes": [
+          "HA97S"
+        ],
+        "bodyText": "HA97S"
+      },
+      {
+        "row": 19,
+        "brand": "SUZUKI",
+        "model": "HUSTLER",
+        "bodyCodes": [
+          "MR41S",
+          "MR52S",
+          "MR92S"
+        ],
+        "bodyText": "MR41S, MR52S, MR92S"
+      },
+      {
+        "row": 20,
+        "brand": "SUZUKI",
+        "model": "IGNIS",
+        "bodyCodes": [
+          "FF21S"
+        ],
+        "bodyText": "FF21S"
+      },
+      {
+        "row": 21,
+        "brand": "SUZUKI",
+        "model": "SOLIO",
+        "bodyCodes": [
+          "MA36S",
+          "MA37S",
+          "MAD7S"
+        ],
+        "bodyText": "MA36S, MA37S, MAD7S"
+      },
+      {
+        "row": 22,
+        "brand": "SUZUKI",
+        "model": "SPACIA",
+        "bodyCodes": [
+          "MK42S",
+          "MK53S",
+          "MK54S",
+          "MK94S"
+        ],
+        "bodyText": "MK42S, MK53S, MK54S, MK94S"
+      },
+      {
+        "row": 23,
+        "brand": "SUZUKI",
+        "model": "SWIFT",
+        "bodyCodes": [
+          "ZD53S",
+          "ZC53S",
+          "ZDEDS"
+        ],
+        "bodyText": "ZD53S, ZC53S, ZDEDS"
+      },
+      {
+        "row": 24,
+        "brand": "SUZUKI",
+        "model": "WAGON R",
+        "bodyCodes": [
+          "MH55S",
+          "MH44S",
+          "MH95S"
+        ],
+        "bodyText": "MH55S, MH44S, MH95S"
+      },
+      {
+        "row": 25,
+        "brand": "SUZUKI",
+        "model": "WAGON R SMILE",
+        "bodyCodes": [
+          "MX91S"
+        ],
+        "bodyText": "MX91S"
+      },
+      {
+        "row": 26,
+        "brand": "SUZUKI",
+        "model": "FRONX",
+        "bodyCodes": [
+          "WEB3S",
+          "WDB3S"
+        ],
+        "bodyText": "WEB3S, WDB3S"
+      },
+      {
+        "row": 27,
+        "brand": "SUZUKI",
+        "model": "XBEE",
+        "bodyCodes": [
+          "MN71S",
+          "MND1S"
+        ],
+        "bodyText": "MN71S, MND1S"
+      },
+      {
+        "row": 28,
+        "brand": "MERCEDES-BENZ",
+        "model": "A-CLASS",
+        "bodyCodes": [
+          "5AA-177084"
+        ],
+        "bodyText": "5AA-177084"
+      },
+      {
+        "row": 29,
+        "brand": "MERCEDES-BENZ",
+        "model": "B-CLASS",
+        "bodyCodes": [
+          "5AA-247084"
+        ],
+        "bodyText": "5AA-247084"
+      },
+      {
+        "row": 30,
+        "brand": "MERCEDES-BENZ",
+        "model": "C-CLASS",
+        "bodyCodes": [
+          "205077",
+          "205078",
+          "205277",
+          "205277C"
+        ],
+        "bodyText": "205077, 205078, 205277, 205277C"
+      },
+      {
+        "row": 31,
+        "brand": "MERCEDES-BENZ",
+        "model": "E-CLASS",
+        "bodyCodes": [
+          "213077C",
+          "213078C",
+          "213277C",
+          "213278C"
+        ],
+        "bodyText": "213077C, 213078C, 213277C, 213278C"
+      },
+      {
+        "row": 32,
+        "brand": "MERCEDES-BENZ",
+        "model": "CLA-CLASS",
+        "bodyCodes": [
+          "5AA-118384M"
+        ],
+        "bodyText": "5AA-118384M"
+      },
+      {
+        "row": 33,
+        "brand": "MERCEDES-BENZ",
+        "model": "GLA-CLASS",
+        "bodyCodes": [
+          "4AA-247784M"
+        ],
+        "bodyText": "4AA-247784M"
+      },
+      {
+        "row": 34,
+        "brand": "MERCEDES-BENZ",
+        "model": "GLB-CLASS",
+        "bodyCodes": [
+          "4AA-247684M"
+        ],
+        "bodyText": "4AA-247684M"
+      },
+      {
+        "row": 35,
+        "brand": "VOLKSWAGEN",
+        "model": "GOLF",
+        "bodyCodes": [
+          "3AA-CDDLA",
+          "3AA-CDDFY"
+        ],
+        "bodyText": "3AA-CDDLA, 3AA-CDDFY"
+      },
+      {
+        "row": 36,
+        "brand": "VOLKSWAGEN",
+        "model": "GOLV VARIANT",
+        "bodyCodes": [
+          "3AA-CDDFYV",
+          "3AA-CDDLAV"
+        ],
+        "bodyText": "3AA-CDDFYV, 3AA-CDDLAV"
+      }
+    ],
+    "footnotesRaw": [
+      "Автомобили Suzuki с объемом двигателя до 660 см³ не имеют полного гибрида, а только Mild Hybrid.",
+      "Автомобили Mild Hybrid с мотором WA05A — экспорт разрешен.",
+      "Гибридные автомобили с мотором PB05A — экспорт запрещен.",
+      "Важно! У некоторых автомобилей может быть другая комплектация, которая является полным гибридом с мотором PB05A. Модель двигателя указывается в документах сразу после модели автомобиля.",
+      "Примеры:",
+      "MB46S DELICA D:2 MITSUBISHI PB05A (Экспорт запрещен)",
+      "MA46S SOLIO SUZUKI PB05A (Экспорт запрещен)",
+      "ZC43S SWIFT SUZUKI PB05A (Экспорт запрещен)"
+    ],
+    "footnotesAreUnverifiedClaimsOfImage": true,
+    "highlightedInImage": [
+      {
+        "type": "footnote",
+        "text": "Гибридные автомобили с мотором PB05A — экспорт запрещен."
+      },
+      {
+        "type": "examples",
+        "bodyCodes": [
+          "MB46S",
+          "MA46S",
+          "ZC43S"
+        ]
+      }
+    ],
+    "unreadableFragments": [],
+    "editorialNotes": [
+      "CR-Z MHV в оригинале — одна объединённая ячейка напротив отдельных строк ZF1 и ZF2; здесь модель повторена для структуры данных.",
+      "В строке MAZDA FLAIR второй код прочитан MM53S и сохранён без исправления.",
+      "Последняя модель в изображении напечатана GOLV VARIANT; не исправлена на GOLF VARIANT.",
+      "В C-CLASS последний код прочитан 205277C.",
+      "Растровое изображение не позволяет установить, какие визуально одинаковые символы набраны латиницей или кириллицей; коды переданы латиницей.",
+      "Пробелы, объединённые ячейки и переносы строк нормализованы; содержание, порядок, необычные коды и заявленные оговорки сохранены.",
+      "Оригинал и увеличенные фрагменты дополнительно прочитаны независимым агентом; юридическая достоверность строк этим не подтверждена."
+    ],
+    "rowCount": 36,
+    "brandCount": 8,
+    "bodyCodeCount": 75
+  },
+  "officialFindings": [
+    {
+      "id": "ice_threshold",
+      "finding": "METI включило в запрет экспорта в РФ бензиновые и дизельные автомобили с объёмом двигателя строго более 1 900 см³. Порог сформулирован как >1900, а не >=1900. Расширение вступило в силу 9 августа 2023 года; обзор METI от 12 сентября 2025 продолжает перечислять эту категорию.",
+      "sourceIds": [
+        "meti_2023_expansion",
+        "meti_2025_overview"
+      ],
+      "status": "supported_by_official_documents"
+    },
+    {
+      "id": "hybrid_phev_ev",
+      "finding": "В том же расширении отдельно перечислены гибридные автомобили, подключаемые гибриды и электромобили. Порог 1 900 см³ в пресс-релизе относится к указанным бензиновым/дизельным автомобилям, а не задаёт общее исключение для гибридов или EV.",
+      "sourceIds": [
+        "meti_2023_expansion"
+      ],
+      "status": "supported_by_official_document"
+    },
+    {
+      "id": "mhv_classification",
+      "finding": "Пояснения Japan Customs к 87.03 включают mild hybrid среди разновидностей HEV. Вместе с тем системы, используемые только для недвигательных функций, например интегрированный стартер/генератор без тягового электромотора, не классифицируются как HEV. Одного названия Mild Hybrid недостаточно для вывода.",
+      "sourceIds": [
+        "customs_chapter87"
+      ],
+      "status": "supported_by_official_document"
+    },
+    {
+      "id": "mhv_specific_example",
+      "finding": "Официальное классификационное резюме Japan Customs, применяемое с 1 сентября 2022, относит описанный MHV со стартером/генератором для помощи запуску/остановке и без самостоятельного движения от электродвигателя к 8703.22 как бензиновый автомобиль. Это пример классификации определённой конструкции, не разрешение всем MHV и не перечень кузовных кодов.",
+      "sourceIds": [
+        "customs_mhv_2022"
+      ],
+      "status": "supported_specific_example_not_blanket_exemption"
+    },
+    {
+      "id": "body_codes",
+      "finding": "Проверенные официальные документы задают категории/HS-классификацию, а не подтверждают приведённый в изображении перечень кузовных кодов. Официального подтверждения каждой строки, двигателей WA05A/PB05A или универсального исключения Suzuki до 660 см³ в рамках этой проверки не получено.",
+      "sourceIds": [
+        "meti_faq",
+        "customs_chapter87",
+        "customs_mhv_2022"
+      ],
+      "status": "not_verified_for_individual_image_rows"
+    },
+    {
+      "id": "other_restrictions",
+      "finding": "METI также описывает отдельное ограничение для легковых автомобилей стоимостью свыше 6 млн иен; в примере ведомство подчёркивает значение экспортной цены/FOB, а не закупочной цены. Отсутствие признака >1900/HEV/EV само по себе не подтверждает возможность конкретной сделки.",
+      "sourceIds": [
+        "meti_enforcement_2025"
+      ],
+      "status": "supported_additional_condition"
+    }
+  ],
+  "sources": [
+    {
+      "id": "meti_2023_expansion",
+      "authority": "METI",
+      "title": "ウクライナ情勢に関する外国為替及び外国貿易法に基づく措置を実施します（輸出貿易管理令の一部を改正）",
+      "documentDate": "2023-07-28",
+      "effectiveDate": "2023-08-09",
+      "url": "https://www.meti.go.jp/press/2023/07/20230728001/20230728001.html",
+      "retrieval": "Primary-domain search result; direct web open returned403.",
+      "supports": [
+        "ICE >1900cc",
+        "hybrid/PHEV/EV categories",
+        "effective date"
+      ]
+    },
+    {
+      "id": "meti_2025_overview",
+      "authority": "METI",
+      "title": "対ロシア輸出入等禁止措置（全体像）",
+      "documentDate": "2025-09-12",
+      "url": "https://www.meti.go.jp/press/2025/09/20250912003/20250912003-1.pdf",
+      "location": "Обзор, раздел(5), строки 48–49 в извлечённом тексте.",
+      "retrieval": "Full PDF text opened successfully.",
+      "supports": [
+        "2025 continuation of >1900cc and hybrid restrictions"
+      ]
+    },
+    {
+      "id": "customs_chapter87",
+      "authority": "Japan Customs",
+      "title": "関税率表解説 第87類 — 87.03",
+      "documentDate": null,
+      "url": "https://www.customs.go.jp/tariff/kaisetu/data/87r.pdf",
+      "location": "87.03, PDF page 8: HEV / MHV and non-propulsion starter-generator distinction (tool lines 267–282 in latest extraction).",
+      "retrieval": "Full current-address PDF text opened successfully; publication date not established.",
+      "supports": [
+        "mild hybrid classification",
+        "non-propulsion starter/generator distinction"
+      ]
+    },
+    {
+      "id": "customs_mhv_2022",
+      "authority": "Japan Customs",
+      "title": "主な改正の概要（令和4年9月1日適用）",
+      "documentDate": "2022-09-01",
+      "url": "https://www.customs.go.jp/kaisei/tsutatsu/2022tsutatsu/2022tsutatsu574/annex3.pdf",
+      "location": "PDF page 4, HS 8703.22, tool lines 115–120 in latest extraction.",
+      "retrieval": "Full PDF text opened successfully.",
+      "supports": [
+        "specific MHV classification as8703.22"
+      ]
+    },
+    {
+      "id": "meti_faq",
+      "authority": "METI",
+      "title": "ロシア等への輸出入に関するFAQ",
+      "documentDate": null,
+      "url": "https://www.meti.go.jp/policy/external_economy/trade_control/02_export/17_russia/qa.html",
+      "location": "Q11–Q13",
+      "retrieval": "Primary-domain search result; direct web open returned403.",
+      "supports": [
+        "check actual HS classification",
+        "regulated export requires authorization generally not granted"
+      ]
+    },
+    {
+      "id": "meti_enforcement_2025",
+      "authority": "METI",
+      "title": "事後審査事案の傾向・事例（2025年5月）",
+      "documentDate": "2025-05",
+      "url": "https://www.meti.go.jp/policy/external_economy/trade_control/01_seido/02_jigo/download/202505jigoshinsajiannokeikoujirei.pdf",
+      "location": "Страница 28, санкции по РФ, пример④.",
+      "retrieval": "Primary-domain search result.",
+      "supports": [
+        "6m JPY luxury-car restriction and export/FOB price distinction"
+      ]
+    },
+    {
+      "id": "meti_current_landing",
+      "authority": "METI",
+      "title": "ロシア等への輸出",
+      "documentDate": null,
+      "url": "https://www.meti.go.jp/policy/external_economy/trade_control/02_export/17_russia/russia.html",
+      "retrieval": "Primary-domain search result; direct web open returned403.",
+      "supports": [
+        "official entry point for current requirements"
+      ]
+    }
+  ],
+  "recencyAndScopeLimits": {
+    "searchedOn": "2026-11-30",
+    "searchMethod": "Search1 verification, with additional searches restricted to meti.go.jp and customs.go.jp; only official primary documents used for findings.",
+    "newer2026VehicleAmendmentConfirmed": false,
+    "fullCurrentLegislationConsolidationVerified": false,
+    "explanation": "Найдены и сверены официальное расширение 2023, подтверждающий обзор METI от 12.09.2025 и действующий адрес пояснений Japan Customs. Прямое открытие нескольких HTML-страниц METI вернуло 403. Это не подтверждает полную сводную редакцию всех правил на 30.11.2026 и не доказывает отсутствие более поздних изменений.",
+    "noIndividualVehicleExportApproval": true
+  },
+  "uiRecommendation": {
+    "badge": "Санкции",
+    "dialogTitle": "Санкции и справочная таблица MHV",
+    "sectionTitle": "Модели и коды кузова из предоставленной таблицы",
+    "intro": "Для некоторых версий Mild Hybrid порядок вывоза зависит от конструкции силовой установки и документов автомобиля.",
+    "tableCaption": "Справочная таблица предоставлена владельцем. Её строки не являются подтверждением разрешения на экспорт.",
+    "shortCaveat": "Совпадение кода кузова не подтверждает возможность экспорта. Нужно проверить комплектацию, силовую установку и документы конкретного автомобиля.",
+    "provenanceLine": "Источник таблицы: предоставленное изображение; составитель и дата в нём не указаны.",
+    "footnoteHandling": "Сохранить WA05A/PB05A и три примера из изображения с явной пометкой «Примечания к предоставленной таблице», не выдавая их за независимую юридическую проверку.",
+    "originalTitleHandling": "Заголовок изображения со словами «Список разрешенных» хранить в транскрипции. В основном заголовке интерфейса использовать нейтральное «Справочная таблица MHV».",
+    "automaticBehavior": "Не снимать restrictions автоматически по совпадению модели/кузовного кода и не объявлять автомобиль разрешённым на основании этой таблицы.",
+    "officialLinks": [
+      "https://www.meti.go.jp/press/2023/07/20230728001/20230728001.html",
+      "https://www.customs.go.jp/tariff/kaisetu/data/87r.pdf"
+    ]
+  },
+  "rootReview": {
+    "transcriptionImageViewed": true,
+    "officialPrimarySourcesOpenedOrSearched": true,
+    "search1FaqSource": "https://www.meti.go.jp/policy/external_economy/trade_control/02_export/17_russia/qa.html",
+    "faqSearchResultUpdateDate": "2026-05-19",
+    "fullConsolidatedLawClaim": false,
+    "automaticClearance": false
+  }
+}
