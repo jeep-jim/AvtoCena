@@ -92,7 +92,18 @@ export async function readJapanCatalogUiLayout(view){
    blankChildren+=children.filter(node=>!node.matches(cardSelector)||!node.textContent?.trim()).length;if(style.display!=='grid'||columns<1||columns>4||children.length!==24){holes++;continue;}
    const boxes=children.map(node=>node.getBoundingClientRect());for(let i=0;i<boxes.length;i++){const box=boxes[i],row=Math.floor(i/columns)*columns,previous=row-columns;
     if(Math.abs(box.left-boxes[i%columns].left)>2||Math.abs(box.top-boxes[row].top)>2||previous>=0&&Math.abs(boxes[row].top-Math.max(...boxes.slice(previous,row).map(item=>item.bottom))-rowGap)>2)holes++;}}
-  for(const card of cards){const media=card.matches('.ac-catalog-list-row')?card.querySelector('.ac-list-photo'):card.querySelector('a>div'),image=media?.querySelector(':scope > img'),placeholder=media&&[...media.querySelectorAll('[role="img"],div,span')].find(node=>/^(Фото временно недоступно|Фото загружается|Нет фото)$/.test(node.textContent?.trim()||'')&&visible(node));
+  for(const card of cards){
+   const media=card.matches('.ac-catalog-list-row')?card.querySelector('.ac-list-photo'):card.querySelector('a>div');
+   const recovery=media?.querySelector(':scope > [data-recoverable-photo]');
+   const primary=media?.querySelector(':scope > img')??recovery?.querySelector(':scope > img[data-photo-primary="true"]');
+   const preview=recovery?.querySelector(':scope > img[data-photo-decoded-preview="true"]');
+   const image=[primary,preview].find(visible),failure=recovery?.querySelector(':scope > [data-photo-failure]');
+   const status=failure?.querySelector('[role="status"]'),retry=failure?.querySelector('[role="button"][aria-label="Повторить фото"]');
+   const recoveryPlaceholder=visible(failure)&&status?.textContent?.trim()==='Фото временно недоступно'
+    &&visible(retry)&&retry.getAttribute('tabindex')==='0'&&/^(↻|Повторить фото)$/.test(retry.textContent?.trim()||'');
+   const legacyPlaceholder=media&&[...media.querySelectorAll('[role="img"],div,span')].find(node=>!recovery?.contains(node)
+    &&/^(Фото временно недоступно|Фото загружается|Нет фото)$/.test(node.textContent?.trim()||'')&&visible(node));
+   const placeholder=recoveryPlaceholder||legacyPlaceholder;
    if(visible(media))photoRegions++;if(!visible(media)||!(image&&visible(image)||placeholder))blankPhotoRegions++;
    if(image)photos[image.complete?(image.naturalWidth>0?'decoded':'failed'):'pending']++;else if(placeholder)photos.placeholder++;}
   return {contract:'rendered-catalog-grid-v1',cards:cards.length,batches:batches.length,nonzeroCards:cards.filter(visible).length,blankChildren,holes,photoRegions,blankPhotoRegions,photos,photoAvailabilityDiagnosticOnly:true};});

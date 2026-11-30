@@ -1,4 +1,6 @@
 import {PRIVACY_UI_RETAINED_RUNTIME, PRIVACY_UI_RETAINED_IMAGE} from './privacy-ui-code-scope.mjs';
+import {JAPAN_UI_PHOTO_RETAINED_RUNTIME, JAPAN_UI_PHOTO_RETAINED_IMAGE, JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF}
+  from './japan-ui-photo-code-scope.mjs';
 import {createHash} from 'node:crypto';
 import {signRawGcS3Request} from '../lib/catalog-raw-gc-s3.mjs';
 import {privateOwnerAcl, nonGrantingPolicy} from './private-storage.mjs';
@@ -9,7 +11,8 @@ import {JAPAN_OBSERVED_TIMING_POLICY, JAPAN_STABILITY_CODE_SCOPE, JAPAN_STABILIT
   JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_RUNTIME, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE,
   JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME, JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE,
   japanSourceCountAcceptancePassed, japanA4Power160ContinuationAcceptancePassed,
-  japanSourcePriceOrderAcceptancePassed, japanSourceSelectionAcceptancePassed} from './japan-stability-code-scope.mjs';
+  japanSourcePriceOrderAcceptancePassed, japanSourceSelectionAcceptancePassed,
+  japanRubPriceDisplayAcceptancePassed} from './japan-stability-code-scope.mjs';
 import {japanCatalogUiAcceptancePassed} from './japan-catalog-ui-browser.mjs';
 
 export const CHINA_STATE_KEYS = Object.freeze(Object.fromEntries(['accepted', 'intent', 'lease']
@@ -35,6 +38,9 @@ const equal = (a, b) => digest(a) === digest(b);
 const clone = value => JSON.parse(JSON.stringify(value));
 const observedTiming = value => value?.timingPolicy === JAPAN_OBSERVED_TIMING_POLICY
   && value.speedGateRequired === false && value.speedPassed === null && value.timingObserved === true;
+const japanUiPhotoReceipt = receipt => receipt?.release === JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF.runtimeSha
+  && receipt.retainedRuntimeSha === JAPAN_UI_PHOTO_RETAINED_RUNTIME
+  && receipt.retainedImageId === JAPAN_UI_PHOTO_RETAINED_IMAGE;
 function immutable(value) {
   if (value && typeof value === 'object') { Object.values(value).forEach(immutable); Object.freeze(value); }
   return value;
@@ -82,7 +88,8 @@ function hostProof(value, reference) {
           || receipt.retainedRuntimeSha === JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME
             && receipt.retainedImageId === JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE
           || receipt.retainedRuntimeSha === PRIVACY_UI_RETAINED_RUNTIME
-            && receipt.retainedImageId === PRIVACY_UI_RETAINED_IMAGE)), 'count_acceptance_scope');
+            && receipt.retainedImageId === PRIVACY_UI_RETAINED_IMAGE
+          || japanUiPhotoReceipt(receipt))), 'count_acceptance_scope');
   need(browser?.release === receipt.release && browser.nonce === receipt.nonce && browser.passed === true
     && browser.functionalPassed === true && (japanPolicy ? observedTiming(browser) : browser.speedPassed === true)
     && browser.countAcceptance === receipt.countAcceptance
@@ -477,10 +484,15 @@ function acceptanceProof(candidate, intent, evidence) {
       && speed.japanPreviewCalculationRequests >= 1 && speed.japanPreviewCalculationRequests <= 2, 'japan_functional_binding');
     const sourceBounded = receipt.countAcceptance === JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY;
     const sourceCount = receipt.countAcceptance === JAPAN_SOURCE_COUNT_POLICY;
-    const numericCountLabel = [JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME, PRIVACY_UI_RETAINED_RUNTIME].includes(receipt.retainedRuntimeSha);
+    const uiPhoto = japanUiPhotoReceipt(receipt);
+    const numericCountLabel = uiPhoto
+      || [JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME, PRIVACY_UI_RETAINED_RUNTIME].includes(receipt.retainedRuntimeSha);
     need(numericCountLabel ? sourceCount && speed.japanNumericCountRequired === true
       : !Object.hasOwn(speed, 'japanNumericCountRequired') || speed.japanNumericCountRequired === false,
     'japan_numeric_count_binding');
+    need(uiPhoto ? sourceCount && japanRubPriceDisplayAcceptancePassed(speed)
+      : !Object.hasOwn(speed, 'japanRubPriceDisplayRequired') && !Object.hasOwn(speed, 'japanRubPriceDisplayPassed'),
+    'japan_rub_price_binding');
     if (sourceBounded || sourceCount || ['japanPriceSortRequired', 'japanPriceSortPassed', 'japanCountDisplayPassed'].some(key => Object.hasOwn(speed, key)))
       need(speed.japanPriceSortRequired === true && speed.japanPriceSortPassed === true
         && speed.japanCountDisplayPassed === true, 'japan_price_sort_binding');

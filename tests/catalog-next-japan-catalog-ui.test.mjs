@@ -4,7 +4,9 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import * as scope from '../scripts/catalog-next/japan-stability-code-scope.mjs';
-import {createChinaState} from '../scripts/catalog-next/china-state.mjs';
+import {createChinaState, inspectChinaPublicationState, validateChinaGenerationReference} from '../scripts/catalog-next/china-state.mjs';
+import {JAPAN_UI_PHOTO_RETAINED_RUNTIME, JAPAN_UI_PHOTO_RETAINED_IMAGE, JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF}
+  from '../scripts/catalog-next/japan-ui-photo-code-scope.mjs';
 import {sourcePriceOrderReport} from './helpers/japan-source-price-order-report-fixture.mjs';
 import {verifyJapanCrossoverAppend} from '../scripts/catalog-next/japan-crossover-browser.mjs';
 import {japanCatalogUiAcceptancePassed} from '../scripts/catalog-next/japan-catalog-ui-browser.mjs';
@@ -208,6 +210,14 @@ function memoryStorage() {
       values.set(name, {found: true, etag: '"test-' + ++sequence + '"', sha256: digest(value), value: structuredClone(value)});
     }};
 }
+function addRubDisplayProof(speed) {
+  Object.assign(speed, {japanRubPriceDisplayRequired: true, japanRubPriceDisplayPassed: true});
+  speed.checks.priceSort.priceDisplay = 'japan-rub-primary-price-v1';
+  for (const check of speed.checks.priceSort.checks) check.rubPriceDisplay = Object.fromEntries(
+    [['initial', 24], ['final', 48]].map(([name, shown]) => [name, {shown, sourceAttributeOnly: true,
+      oneVisibleRubPricePerCard: true, visibleYenPrices: 0, minimumFontPx: 22, minimumFontWeight: 900,
+      rubPricesSha256: hash('synthetic RUB:' + check.sort + ':' + name)}]));
+}
 function evidence(reference, nonce, previous, change = () => {}) {
   const timing = {timingPolicy: scope.JAPAN_OBSERVED_TIMING_POLICY, speedGateRequired: false, speedPassed: null, timingObserved: true};
   let speed, details;
@@ -219,6 +229,8 @@ function evidence(reference, nonce, previous, change = () => {}) {
       'japanPetrolPowerUiPassed', 'japanDetailPowerInputPassed', 'japanDeliveredCalculationPassed', 'japanFullPagesPassed',
       'japanPagination24Passed', 'japanCatalogWarningRemovedPassed', 'japanModelSelectionPassed', 'japanCombinedFiltersPassed',
       'japanRelatedCardsPassed', 'japanVehiclePolicyPassed', 'japanPowerOrderPassed', 'japanBrandDirectoryPassed']) speed[flag] = true;
+    if (previous.value.current.runtimeSha === JAPAN_UI_PHOTO_RETAINED_RUNTIME
+      && reference.runtimeSha === JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF.runtimeSha) addRubDisplayProof(speed);
   } else speed = {release: reference.runtimeSha, passed: true, browserPassed: true, speedGuard: {passed: true}};
   const receipt = {version: 1, kind: 'china-host-acceptance-v1', release: reference.runtimeSha, pricingRuntimeSha: reference.pricingRuntimeSha,
     generationId: reference.generationId, generationManifestSha256: reference.generationManifestSha256,
@@ -267,6 +279,8 @@ test('state CAS binds numeric evidence to accepted f267/image8dcc and rejects re
     [({speed}) => { delete speed.japanNumericCountRequired; }, /japan_numeric_count_binding/],
     [({speed}) => { speed.japanNumericCountRequired = false; }, /japan_numeric_count_binding/],
     [({speed}) => { speed.japanNumericCountRequired = 'true'; }, /japan_numeric_count_binding/],
+    [({speed}) => { speed.japanRubPriceDisplayRequired = false; }, /japan_rub_price_binding/],
+    [({speed}) => { addRubDisplayProof(speed); }, /japan_rub_price_binding/],
     [({speed}) => { speed.checks.sourceCount.ui.label = 'В базе аукционов: 1 234'; }, /japan_source_count_binding/],
     [({speed}) => { speed.checks.sourceCount.summary.upperBound = false; }, /japan_source_count_binding/],
     [({speed}) => { speed.japanA4Power160ContinuationPassed = false; }, /japan_a4_power160_continuation_binding/],
@@ -287,4 +301,72 @@ test('state CAS binds numeric evidence to accepted f267/image8dcc and rejects re
   assert.equal(committed.accepted.value.current.runtimeSha, candidate.runtimeSha);
   for (const key of ['generationId', 'generationManifestSha256', 'receiptSha256', 'sourceDescriptorSha256',
     'sourceCursor', 'sourceObservedAt', 'pricingRuntimeSha']) assert.equal(committed.accepted.value.current[key], current[key], key);
+});
+
+test('state CAS accepts the exact UI/photo successor with sealed RUB proof and preserves retained data, rollback and lease', async () => {
+  const storage = memoryStorage(), state = createChinaState({storage, now: () => checkedAt});
+  const owner = {runId: '102', attempt: '1', revision: '1'.repeat(40)}, nonce = 'b'.repeat(32);
+  const current = {market: 'china', generationId: 'gen_china_102_1', owner, receiptSha256: hash('receipt'),
+    sourceDescriptorSha256: hash('source'), generationManifestSha256: hash('manifest'), sourceCursor: 100,
+    sourceObservedAt: observedAt, runtimeSha: JAPAN_UI_PHOTO_RETAINED_RUNTIME,
+    pricingRuntimeSha: 'c'.repeat(40), imageId: JAPAN_UI_PHOTO_RETAINED_IMAGE};
+  const initialNonce = 'a'.repeat(32), expiresAt = '2026-11-28T13:00:00Z';
+  const initialLease = await state.acquireLease({previous: empty(), owner, nonce: initialNonce, expiresAt});
+  const first = await state.commit({lease: initialLease,
+    ...await state.reserve({lease: initialLease, previous: empty(), previousIntent: empty(), candidate: current}),
+    evidence: evidence(current, initialNonce)});
+  await state.releaseLease({lease: initialLease});
+  const lease = await state.acquireLease({previous: await state.read('lease'), owner, nonce, expiresAt});
+  const candidate = {...current, runtimeSha: JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF.runtimeSha,
+    imageId: 'sha256:' + hash('synthetic reviewed candidate-image')};
+  const staged = await state.reserve({lease, previous: first.accepted, previousIntent: first.intent, candidate, transition: 'code-update'});
+  const valid = evidence(candidate, nonce, first.accepted);
+  const acceptedReference = {...candidate, proof: {kind: 'china-accepted-proof-v1',
+    hostReceiptBase64: valid.hostReceiptBase64, hostReceiptSha256: valid.hostReceiptSha256}};
+  assert.doesNotThrow(() => validateChinaGenerationReference(acceptedReference, {requireAccepted: true}));
+  for (const change of [
+    (reference, receipt) => { reference.runtimeSha = receipt.release = 'd'.repeat(40); },
+    (_reference, receipt) => { receipt.retainedImageId = 'sha256:' + hash('unreviewed retained image'); },
+    (_reference, receipt) => { receipt.retainedRuntimeSha = 'e'.repeat(40); },
+  ]) {
+    const reference = structuredClone(acceptedReference), receipt = JSON.parse(Buffer.from(valid.hostReceiptBase64, 'base64'));
+    change(reference, receipt);
+    const raw = Buffer.from(JSON.stringify(receipt));
+    reference.proof.hostReceiptBase64 = raw.toString('base64'); reference.proof.hostReceiptSha256 = hash(raw);
+    assert.throws(() => validateChinaGenerationReference(reference, {requireAccepted: true}), /count_acceptance_scope/);
+  }
+  const before = {accepted: await state.read('accepted'), intent: await state.read('intent')};
+  for (const [change, expected] of [
+    [({receipt}) => { receipt.retainedImageId = scope.JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE; }, /count_acceptance_scope/],
+    [({speed}) => { delete speed.japanNumericCountRequired; }, /japan_numeric_count_binding/],
+    [({speed}) => { delete speed.japanRubPriceDisplayRequired; }, /japan_rub_price_binding/],
+    [({speed}) => { speed.japanRubPriceDisplayRequired = 'true'; }, /japan_rub_price_binding/],
+    [({speed}) => { speed.japanRubPriceDisplayPassed = false; }, /japan_rub_price_binding/],
+    [({speed}) => { delete speed.checks.priceSort.priceDisplay; }, /japan_rub_price_binding/],
+    [({speed}) => { delete speed.checks.priceSort.checks[0].rubPriceDisplay.initial; }, /japan_rub_price_binding/],
+    [({speed}) => { speed.checks.priceSort.checks[0].rubPriceDisplay.final.minimumFontPx = 17; }, /japan_rub_price_binding/],
+    [({speed}) => { speed.checks.priceSort.checks[1].rubPriceDisplay.initial.sourceAttributeOnly = false; }, /japan_rub_price_binding/],
+    [({speed}) => { speed.checks.sourceCount.summary.upperBound = false; }, /japan_source_count_binding/],
+    [({speed}) => { speed.japanA4Power160ContinuationPassed = false; }, /japan_a4_power160_continuation_binding/],
+    [({speed}) => { speed.checks.priceSort.checks[0].sourcePrices[1] = 9999999; }, /japan_source_price_order_binding/],
+    [({speed}) => { speed.checks.priceSort.checks[0].firstPage.sourceReceiptsFresh = false; }, /japan_source_price_order_binding/],
+    [({speed}) => { speed.checks.priceSort.checks[1].continuationCursor = 'changed'; }, /japan_source_price_order_binding/],
+    [({speed}) => { delete speed.checks.crossoverPower160; }, /japan_source_selection_binding/],
+    [({speed}) => { speed.checks.catalogUi.layout.blankChildren = 1; }, /japan_catalog_ui_binding/],
+  ]) {
+    await assert.rejects(state.commit({lease, ...staged, evidence: evidence(candidate, nonce, first.accepted, change)}), expected);
+    assert.deepEqual({accepted: await state.read('accepted'), intent: await state.read('intent')}, before);
+  }
+  const committed = await state.commit({lease, ...staged, evidence: valid});
+  assert.equal(inspectChinaPublicationState(committed).status, 'resolved');
+  assert.equal(committed.intent.value.status, 'committed');
+  assert.equal(committed.intent.value.resolution.kind, 'accepted');
+  assert.equal(committed.accepted.value.pending, null);
+  assert.deepEqual(committed.accepted.value.rollback, first.accepted.value.current);
+  assert.equal(committed.accepted.value.current.runtimeSha, candidate.runtimeSha);
+  for (const key of ['market', 'generationId', 'owner', 'generationManifestSha256', 'receiptSha256', 'sourceDescriptorSha256',
+    'sourceCursor', 'sourceObservedAt', 'pricingRuntimeSha']) assert.deepEqual(committed.accepted.value.current[key], current[key], key);
+  assert.deepEqual((await state.read('accepted')).value.current, committed.accepted.value.current);
+  await state.releaseLease({lease});
+  assert.equal((await state.read('lease')).value.status, 'released');
 });

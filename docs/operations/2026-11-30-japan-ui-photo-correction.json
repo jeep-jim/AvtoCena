@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "status": "revised_candidate_verified_awaiting_required_ci",
-  "updatedAtUtc": "2026-11-30T06:38:10.121527Z",
+  "status": "source_and_local_gates_verified_awaiting_required_ci3",
+  "updatedAtUtc": "2026-11-30T07:03:17.593828Z",
   "task": "Restore established market counter styling, keep RUB as the main Japan card price, and repair image recovery.",
   "ownerCorrection": "Japan must match the established other-market counters; release71 incorrectly made every counter bold and bottom aligned.",
   "acceptedBefore": {
@@ -11,13 +11,13 @@
     "workflow": "https://github.com/jeep-jim/AvtoCena/actions/runs/46356618289"
   },
   "runtimeCandidate": {
-    "sha": "22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833",
-    "tree": "23b6cfef0ba645076a4f63553bf824ec17adecaa",
-    "parent": "bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b",
+    "sha": "19ccd0de10e2179661dfb9540b9a0b18c953a967",
+    "tree": "ae81837324abb7e9c701ef20996d63bde3bdd875",
+    "parent": "22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833",
     "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
     "branch": "fix/japan-counter-price-photo-20261130",
     "files": 15,
-    "url": "https://github.com/jeep-jim/AvtoCena/commit/22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833"
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/19ccd0de10e2179661dfb9540b9a0b18c953a967"
   },
   "controllerCandidate": null,
   "requiredCi": null,
@@ -141,12 +141,13 @@
       "skipped": 0
     },
     "localControllerRequiredSuite": {
-      "tests": 2406,
-      "passed": 2375,
+      "runtimeSha": "19ccd0de10e2179661dfb9540b9a0b18c953a967",
+      "total": 2410,
+      "passed": 2379,
       "failed": 0,
-      "skipped": 31,
-      "skipBasis": "unchanged historical diagnostics",
-      "logSha256": "34164eca89f299263ff292ef91a4b70287ff65196e8105620ac1788ac2a5ac85"
+      "historicalSkipped": 31,
+      "frozenSpeedBaselinesPassed": true,
+      "logSha256": "a81ce4335a7d90a44d6e13b6b72377c6c10e82250213b07d77aad3458a86462b"
     },
     "mainWebTypecheck": "passed",
     "controllerFixtureWiringRegression": {
@@ -155,6 +156,70 @@
       "fullPassed": 2375,
       "fullFailed": 0,
       "historicalSkipped": 31
+    },
+    "photoFixtureBootstrap": {
+      "oldBundleVmError": "ReferenceError: process is not defined",
+      "newBundleVmImportsPassed": true,
+      "clientAndServerBuildPassed": true,
+      "realCardSsrBytes": 4025,
+      "nativePhotoPassed": 7,
+      "browserVerification": "pending required CI3",
+      "productionFilesChangedSince22f": 0,
+      "reportContractPreserved": {
+        "baseCases": 12,
+        "recoveryCases": 8
+      }
+    },
+    "stateAcceptanceCorrection": {
+      "reproducedBeforeFix": "china_state_count_acceptance_scope",
+      "secondConfirmedFailure": "japan_numeric_count_binding",
+      "exactRuntimeRetainedImagePairRequired": true,
+      "rubProofRequiredForSuccessorOnly": true,
+      "targetedPassed": 80,
+      "negativeCasesCover": [
+        "runtime substitution",
+        "retained image substitution",
+        "missing or invalid RUB proof",
+        "COUNT source evidence",
+        "A4 continuation",
+        "FINISH order",
+        "fresh receipt",
+        "cursor",
+        "crossover",
+        "layout"
+      ],
+      "rollbackAndLeaseVerified": true,
+      "historicalPrivacySha256": "955277cc42722d24991cdefb55f584240e075574ac93f60eb76cc1f0ee64d6c1"
+    },
+    "catalogPhotoLayoutCollector": {
+      "exactRuntimeSsrCards": 24,
+      "previousDirectImageMatches": 0,
+      "actualNestedPrimaryImages": 24,
+      "targetedDomAndStatePassed": 83,
+      "handles": [
+        "historical direct img",
+        "actual primary image",
+        "visible decoded preview",
+        "visible failure panel with status and retry control"
+      ],
+      "rejects": [
+        "empty wrapper",
+        "hidden primary without preview or panel",
+        "zero-size image or media",
+        "empty or hidden failure panel",
+        "failure panel without retry",
+        "preview claim without visible image"
+      ],
+      "unchanged": [
+        "48 cards",
+        "2 batches",
+        "grid geometry",
+        "zero blank photo regions",
+        "photo availability remains diagnostic"
+      ],
+      "browserAndLiveVerification": "required CI3 and release acceptance pending",
+      "existingObserverMockUpdated": true,
+      "finalTargetedPassed": 19
     }
   },
   "limits": [
@@ -181,6 +246,26 @@
         "timeoutSeconds": 60
       },
       "photoFixtureExecuted": false,
+      "hostContacted": false
+    },
+    {
+      "runId": 46367780434,
+      "jobId": 141677384030,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46367780434",
+      "controllerSha": "6ac71b8e665a59265a71af8d74f9aa61e5400c78",
+      "runtimeSha": "22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833",
+      "status": "failure",
+      "stage": "photo fixture bootstrap before the first image case",
+      "reason": "Importing the real CatalogCard brought inventory-quota process.env into the standalone test bundle; unlike the existing browser fixtures, this runner did not define process.env. VM reproduction confirmed ReferenceError before React entrypoint.",
+      "observed": {
+        "photoCaseCount": 0,
+        "photoRecoveryCaseCount": 0,
+        "japanRubPriceDisplayPassed": true,
+        "priceSortPassed": true,
+        "exactCountPassed": true,
+        "photoArtifactId": 15353023845,
+        "priceSortArtifactId": 15353980375
+      },
       "hostContacted": false
     }
   ],
@@ -225,6 +310,15 @@
       "branch": "fix/japan-counter-price-photo-20261130",
       "files": 15,
       "url": "https://github.com/jeep-jim/AvtoCena/commit/bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b"
+    },
+    {
+      "sha": "22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833",
+      "tree": "23b6cfef0ba645076a4f63553bf824ec17adecaa",
+      "parent": "bec80b5cb8c1053742f0d6dae3ab575f39f0ae0b",
+      "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+      "branch": "fix/japan-counter-price-photo-20261130",
+      "files": 15,
+      "url": "https://github.com/jeep-jim/AvtoCena/commit/22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833"
     }
   ],
   "sourceVerification": {
@@ -232,34 +326,49 @@
       "version": 1,
       "kind": "japan-ui-photo-source-v1",
       "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
-      "runtimeSha": "22f3773f14e5e8cf0bcfb1ab1c8b88ee7c436833",
-      "runtimeTree": "23b6cfef0ba645076a4f63553bf824ec17adecaa",
-      "runtimeDiffSha256": "c9bf92a84f7227208285b5f5347a8200a3daa2feed594669f1b87555babca79d",
-      "manifestSha256": "e584523f30cb39992ae9b256ea6ba05350601443c943cc6a46e5e7d914cd0781",
+      "runtimeSha": "19ccd0de10e2179661dfb9540b9a0b18c953a967",
+      "runtimeTree": "ae81837324abb7e9c701ef20996d63bde3bdd875",
+      "runtimeDiffSha256": "32b6857d5b49c9929b6853adf6cecb3f8b7b1e78671f65aa6f96b1a9d4d88f8b",
+      "manifestSha256": "875a3d97c31ec1a1093f85e9d0f10665087d8232ef04719806ed69b1201989a2",
       "files": 15
     },
     "protectedPathsUnchanged": true,
-    "newProtectedPathExceptions": [],
+    "newProtectedPathExceptions": 0,
     "pricingCompatibility": {
       "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
-      "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-      "pricingToServingDiffSha256": "3ab70fd22aefba5801f6ae8e94406b06fc146393a0de94bf8c53cfd3cd6b4932",
       "otherProtectedPricingPathsUnchanged": true,
-      "sharedPricingExportOnly": {
-        "version": 1,
-        "kind": "japan-admitted-pricing-export-only-v1",
-        "file": "apps/web/lib/catalog/live-business-pricing.ts",
-        "exportName": "attachCurrentCurrencyRate",
-        "mode": "100644",
-        "beforeBytes": 22430,
-        "afterBytes": 22469,
-        "suffixBytes": 39,
-        "beforeSha256": "14bf55355dacbeb56168e1cf0d31feb306ba4c67bda78e47199c316439e42f11",
-        "afterSha256": "ad36937f1638eebc5693771e16eb1d2cbe05c06427b1c8b92b47a472e0cee8ef",
-        "suffixSha256": "0b115ad8aad448899c0be67a573e3bcca0ebcbd1fd7dca6e2ffe9f962fbc3b42",
-        "originalBytesRetained": true
-      }
+      "historicalExportOnlyPreserved": true
     },
-    "pricingToServingFileCount": 259
-  }
+    "pricingToServingFileCount": 259,
+    "evidenceSha256": "b1d37fc8b9eab21ba444686f853f1191b091c120f70a558a8f30d21493571fb6"
+  },
+  "auxiliaryCi2": [
+    {
+      "runId": 46367780391,
+      "name": "navigation retention",
+      "status": "success",
+      "controllerSha": "6ac71b8e665a59265a71af8d74f9aa61e5400c78",
+      "nativePassed": 50,
+      "afterChecksPerWidth": 14,
+      "widths": [
+        390,
+        1440
+      ]
+    },
+    {
+      "runId": 46367780379,
+      "name": "WebKit and sharing",
+      "status": "success",
+      "webkitCases": 15,
+      "sharingScenarios": 21
+    },
+    {
+      "runId": 46367780457,
+      "name": "green budget",
+      "status": "success",
+      "nativePassed": 58,
+      "dealerLayoutCases": 10,
+      "liveChecksSkippedOnPush": true
+    }
+  ]
 }

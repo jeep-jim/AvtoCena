@@ -104,7 +104,7 @@ test('grid requires real nonblank geometry but photo availability remains diagno
 test('actual layout observer detects a missing tile and a geometry hole without retries or API reads',async()=>{
  const css={display:'grid',visibility:'visible',gridTemplateColumns:'300px 300px 300px',rowGap:'12px'};
  const cards=Array.from({length:48},(_,i)=>{const image={complete:true,naturalWidth:400,getBoundingClientRect:()=>({width:300,height:200})};
-  const media={getBoundingClientRect:()=>({width:300,height:200}),querySelector:()=>image,querySelectorAll:()=>[]};
+  const media={getBoundingClientRect:()=>({width:300,height:200}),querySelector:selector=>selector===':scope > img'?image:null,querySelectorAll:()=>[]};
   return {textContent:'Audi 150 л.с.',matches:selector=>selector!=='.ac-catalog-list-row',querySelector:()=>media,
    getBoundingClientRect:()=>({left:(i%3)*312,top:Math.floor(i/3)*412,bottom:Math.floor(i/3)*412+400,width:300,height:400})};});
  const batches=[{children:cards.slice(0,24)},{children:cards.slice(24)}];let scrolls=0;

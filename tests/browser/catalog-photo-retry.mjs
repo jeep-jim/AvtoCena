@@ -36,6 +36,19 @@ async function until(check, message) {
   }
   assert.fail(message);
 }
+async function fixtureReady(page, errors, label) {
+  try {
+    await until(() => page.evaluate(() => window.__photoRetryFixture?.ready === true), label);
+  } catch (error) {
+    const bootstrap = await page.evaluate(() => ({readyState: document.readyState,
+      fixturePresent: Boolean(window.__photoRetryFixture), fixtureReady: window.__photoRetryFixture?.ready === true,
+      rootPresent: Boolean(document.getElementById('root')), rootChildren: document.getElementById('root')?.childElementCount ?? 0,
+      scriptCount: document.querySelectorAll('script[src]').length})).catch(() => ({pageUnavailable: true}));
+    console.error(JSON.stringify({observation: 'fixture_bootstrap_failed', label, bootstrap,
+      pageErrors: errors.slice(0,5).map(message => message.replace(/https?:\/\/\S+/g, '[url]').slice(0,300))}));
+    throw error;
+  }
+}
 const state = page => page.evaluate(() => {
   const image = document.querySelector('#photo-cover img[data-photo-primary]');
   return {images: image ? 1 : 0, placeholder: Boolean(document.querySelector('#photo-cover [data-photo-failure]')),
@@ -59,10 +72,10 @@ try {
   }};
   await build({entryPoints: ['tests/browser/catalog-photo-retry-fixture.tsx'], bundle: true,
     format: 'iife', platform: 'browser', jsx: 'automatic', tsconfig: 'apps/web/tsconfig.json',
-    outfile: path.join(temporary, 'fixture.js'), define: {'process.env.NODE_ENV': '"production"'}, plugins: [mockNext]});
+    outfile: path.join(temporary, 'fixture.js'), define: {'process.env.NODE_ENV': '"production"', 'process.env': '{}'}, plugins: [mockNext]});
   await build({stdin: {contents: `import React from 'react';import {renderToString} from 'react-dom/server';import {PhotoRetryFixture} from './tests/browser/catalog-photo-retry-fixture';export const render=initial=>renderToString(React.createElement(PhotoRetryFixture,{initial}));`, resolveDir: process.cwd()},
     bundle: true, format: 'cjs', platform: 'node', jsx: 'automatic', tsconfig: 'apps/web/tsconfig.json',
-    outfile: path.join(temporary, 'fixture-server.cjs'), define: {'process.env.NODE_ENV': '"production"'}, plugins: [mockNext]});
+    outfile: path.join(temporary, 'fixture-server.cjs'), define: {'process.env.NODE_ENV': '"production"', 'process.env': '{}'}, plugins: [mockNext]});
   const renderFixture = createRequire(import.meta.url)(path.join(temporary, 'fixture-server.cjs')).render;
   const hydrationSource = 'https://7.tru.ru/img/fixture_early_gallery&w=320';
   const hydrationInitial = {mode: 'gallery', src: hydrationSource, shown: true};
@@ -123,7 +136,7 @@ try {
         await page.addInitScript(() => { Math.random = () => 0; });
         await page.clock.install({time: new Date('2026-11-26T10:00:00.000Z')});
         await page.goto(origin + '/', {waitUntil: 'load'});
-        await until(() => page.evaluate(() => window.__photoRetryFixture?.ready === true), 'fixture mounted');
+        await fixtureReady(page, errors, 'fixture mounted');
         await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10);
         await configure(page, {src: source, shown: true, eager: scenario !== 'lazy', belowFold: scenario === 'lazy'});
         if (scenario === 'lazy') {
@@ -226,7 +239,7 @@ try {
           assert.equal(primary.count, 1);
           assert.equal(await page.evaluate(() => Boolean(window.__photoRetryFixture)), false, 'React handlers are not installed yet');
           releaseHydration();
-          await until(() => page.evaluate(() => window.__photoRetryFixture?.ready === true), 'SSR gallery hydrated');
+          await fixtureReady(page, errors, 'SSR gallery hydrated');
           await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10);
           await until(() => hero.evaluate(image => getComputedStyle(image).visibility === 'hidden'), 'early broken image is hidden');
           assert.equal(await page.locator('[data-photo-failure]').count(), 1);
@@ -238,7 +251,7 @@ try {
           assert.equal(await page.locator('[data-photo-failure]').count(), 0);
         } else {
           await page.goto(origin + '/', {waitUntil: 'load'});
-          await until(() => page.evaluate(() => window.__photoRetryFixture?.ready === true), 'fixture mounted');
+          await fixtureReady(page, errors, 'fixture mounted');
           await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10);
           await configure(page, {src: medium, secondSrc: scenario === 'preview' ? second : '', shown: true,
             mode: scenario === 'preview' ? 'gallery' : scenario === 'online' ? 'browser' : 'card'});
