@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "status": "final_controller_verified_required_ci_pending",
+  "updatedAtUtc": "2026-11-30T08:41:22.891357+00:00",
+  "task": "Restore the initial functional cookie notice without advertising or analytics logic.",
+  "ownerInstruction": "Preserve the notice itself; remove Yandex mentions and logic.",
+  "priorMistake": {
+    "release": 71,
+    "runtime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "removed": "AnalyticsChoiceNotice and its public-layout mount were removed along with analytics. The /cookies page and footer link remained.",
+    "alsoAbsentFromRuntime": "2f38102fd1c46e480684805ec879626c70e6eaa2"
+  },
+  "candidate": {
+    "runtimeSha": "f732615c11b75220d6d40e1de36c9412d7382491",
+    "runtimeTree": "c385d3869f9cda647485ddd76eb4433ff565fcea",
+    "parent": "d950ae6d8bbb61a76018e5dfadb98471395a9076",
+    "branch": "fix/functional-cookie-notice-20261130",
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/f732615c11b75220d6d40e1de36c9412d7382491",
+    "published": true,
+    "filesFromAccepted": 21,
+    "diffSha256": "c879004b4d448cb8a3aba45d7928ace1f3462c35f215053d49eb428c24ef5295"
+  },
+  "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+  "retainedImage": "sha256:dc3bbd030f879fa5c0f15aa4f6c825af309f3c60636d2cad4030ec52e4b2b3fd",
+  "controller": null,
+  "requiredCi": null,
+  "release": null,
+  "changes": {
+    "copy": "Используем необходимые cookie и хранилище браузера для работы сайта и сохранения ваших настроек.",
+    "link": "/cookies",
+    "button": "Хорошо",
+    "storageKey": "avtocena_cookie_notice_v1",
+    "acknowledgementDays": 180,
+    "permissionGrant": false,
+    "networkCalls": false,
+    "mobile": "Top notice with measured reserved height and public-header layout event.",
+    "desktop": "Bottom-left notice without a top spacer.",
+    "legacyLayoutIntegration": "While the notice is mounted, mobile-only CSS offsets the encyclopedia filter dock, sidebar position/available height and directory scroll-margin. Original encyclopedia component and data files remain unchanged."
+  },
+  "verification": {
+    "nativeCookieAndPrivacy": {
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    "webTypecheck": "passed",
+    "runnerSyntax": "passed",
+    "fixtureBuild": {
+      "realStickyCatalogControls": true,
+      "realLocalDirectory": true,
+      "productionEncyclopediaCss": true,
+      "productionPublicTypographyCss": true,
+      "productionPublicMarker": true,
+      "embeddedOnestFaces": 7
+    },
+    "browserVmImport": "passed without a global process",
+    "inlineCssParse": "passed",
+    "peerReview": "passed",
+    "protectedFilesUnchanged": true,
+    "newProtectedExceptions": 0,
+    "browserExecution": "pending exact required GitHub Chromium run; no local browser available",
+    "browserContract": {
+      "kind": "cookie-notice-browser-v1",
+      "caseCount": 8,
+      "widths": [
+        390,
+        1440
+      ],
+      "resizeWidth": 744,
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "checks": [
+        "firstVisit",
+        "acknowledgement",
+        "reloadPersistence",
+        "storageSync",
+        "memoryFallback",
+        "headerGeometry",
+        "resizeGeometry",
+        "noExternalRequests"
+      ]
+    },
+    "finalControllerSuite": {
+      "total": 2418,
+      "passed": 2387,
+      "failed": 0,
+      "historicalSkipped": 31,
+      "frozenBaselinesPassed": true,
+      "logSha256": "26ac192ec3c46a92b20b04ca83a716ecca4ce91e5fb2c1c789e002968565e184",
+      "cookieHostAndStateCasesExecuted": true,
+      "initialLocalSparseFixtureIssue": "Tracked power reference JSON files were absent from sparse checkout; exact HEAD blobs materialized,19 focused tests and final full suite passed. No source edits for that issue."
+    },
+    "finalControllerPeerReview": "No blockers in exact source/profile/state/host/workflow review."
+  },
+  "preserved": {
+    "yandexRetirement": true,
+    "japanCounterRubAndPhotoFixes": true,
+    "pricingFormulasAndInputs": true,
+    "sourceFreshnessAndVisitorRules": true,
+    "crmAndCustomerData": true,
+    "protectedEncyclopediaFiles": true,
+    "historicalPrivacyAndJapanUiProfiles": true
+  },
+  "limits": [
+    "Actual browser geometry and persistence need required CI on the exact published runtime.",
+    "Publication must retain the actual accepted predecessor image and pass all existing functional, source, price, lease and rollback gates."
+  ],
+  "release72Predecessor": {
+    "runId": 46375974673,
+    "status": "rolled_back",
+    "completed": false,
+    "published": false,
+    "runtime": "2f38102fd1c46e480684805ec879626c70e6eaa2",
+    "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "liveHealthObservedAtUtc": "2026-11-30T08:17:34.961821+00:00",
+    "liveHealthReleaseSha": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "artifactSha256": "616b4aaa559ab5f4bfa3047995edc7ec48709449259a63b9067568e0c9048e1f"
+  },
+  "combinedScope": {
+    "acceptedBase": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "changedPaths": 21,
+    "existingJapanUiPaths": 15,
+    "newCookieNoticePaths": 6,
+    "intermediateParent2fIsAccepted": false,
+    "reviewedJapanBlobsUnchanged": false,
+    "historicalJapanBlobsPreserved": 12,
+    "reviewedJapanFollowupPaths": [
+      "apps/web/components/catalog/CatalogCard.tsx",
+      "tests/browser/catalog-photo-retry-fixture.tsx",
+      "tests/browser/catalog-photo-retry.mjs"
+    ]
+  },
+  "runtimeFollowup": {
+    "scopePaths": 5,
+    "patchSha256": "53a6ae24c77a67b490dbc18b9be368275c1ff031ba2e7abdf64da5b58b116d2a",
+    "productChange": "List CatalogCover uses the existing compact recovery control.",
+    "fixtures": "Real provider/list styles cover84x72/86x70/100x76 retry controls; cookie fixture includes local Onest, public marker and CSS, waits for fonts and checks canonical600.",
+    "nativePassed": 14,
+    "typecheck": "passed",
+    "fixtureClientAndSsrBuild": "passed",
+    "knownSsrNormalizationAndImagePreserved": true,
+    "peerReview": "no blockers",
+    "browserCasesUnchanged": {
+      "photo": 12,
+      "photoRecovery": 8,
+      "cookie": 8
+    }
+  },
+  "initialCookieCandidate": {
+    "runtimeSha": "d950ae6d8bbb61a76018e5dfadb98471395a9076",
+    "runtimeTree": "166e76d203c81057f86413ede0547cb265fe6563",
+    "parent": "2f38102fd1c46e480684805ec879626c70e6eaa2",
+    "branch": "fix/functional-cookie-notice-20261130",
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/d950ae6d8bbb61a76018e5dfadb98471395a9076",
+    "files": 6,
+    "diffSha256": "4fad2b1f71718fd4c13fb89f39a393c69026aa6f6c3fac24fe16c3274ca02c35"
+  },
+  "sourceVerification": {
+    "verified": true,
+    "reportSha256": "047017e4ad5e2a1754062cf26161f234ff0b2659230e6aabb1c3d2be9dc45c6d",
+    "sourceProof": {
+      "version": 1,
+      "kind": "cookie-notice-source-v1",
+      "retainedRuntime": "e7934c27983331cb51dca5aa1917341bbdca9732",
+      "runtimeSha": "f732615c11b75220d6d40e1de36c9412d7382491",
+      "runtimeTree": "c385d3869f9cda647485ddd76eb4433ff565fcea",
+      "runtimeDiffSha256": "c879004b4d448cb8a3aba45d7928ace1f3462c35f215053d49eb428c24ef5295",
+      "manifestSha256": "13b63d52092ccfc5db28b4e52ff48b97e32ec7699dc88f2000643c7ea2eab224",
+      "files": 21
+    },
+    "protectedPathsUnchanged": true,
+    "protectedPathExceptions": [],
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingToServingDiffSha256": "e15e3f2ad0d4c307404cd03477846da70d431769870d135b1ba7e952df290400",
+    "pricingToServingFiles": 264,
+    "otherProtectedPricingPathsUnchanged": true,
+    "existingSharedPricingExportProofPreserved": true
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "kind": "cookie-ui-photo-reviewed-followup-v1",
+  "baseRuntimeSha": "d950ae6d8bbb61a76018e5dfadb98471395a9076",
+  "baseRuntimeTree": "166e76d203c81057f86413ede0547cb265fe6563",
+  "runtimeSha": "f732615c11b75220d6d40e1de36c9412d7382491",
+  "runtimeTree": "c385d3869f9cda647485ddd76eb4433ff565fcea",
+  "gitDiffSha256": "ff39b49511e3d8dcfd493e7c7f8abc0d891301be515504228ca545bc29635d16",
+  "files": [
+    {
+      "path": "apps/web/components/catalog/CatalogCard.tsx",
+      "beforeMode": "100644",
+      "beforeSha256": "b315547acc5a94a94056d679e2e497272e5fe860e4b58888aac77435dac49f5b",
+      "afterMode": "100644",
+      "afterSha256": "f8fbf12cae608c858526c9090f9f97540fb90adf5f7e5b613f9b00e337c8eff7"
+    },
+    {
+      "path": "tests/browser/catalog-photo-retry-fixture.tsx",
+      "beforeMode": "100644",
+      "beforeSha256": "423b2a576266cf0a7202b7d329daf553867ff78686d32e2efedf5f1129af02ff",
+      "afterMode": "100644",
+      "afterSha256": "ead5091b6e1b941030be9fc80916f598ea54ef92673134e3a4b9b29793cdf37c"
+    },
+    {
+      "path": "tests/browser/catalog-photo-retry.mjs",
+      "beforeMode": "100644",
+      "beforeSha256": "1b158df0b8225f95de4b269d7ee366241704108ea645c66e4fb619dcbc125d9e",
+      "afterMode": "100644",
+      "afterSha256": "f8613d3da33070988f8526ef03708acac1403cd17dba9bc98bb4a7eb9ff8b827"
+    },
+    {
+      "path": "tests/browser/cookie-notice-fixture.tsx",
+      "beforeMode": "100644",
+      "beforeSha256": "7c5f49df95cf0ec8ae5f134bd0f96d12b383087b2d4f04f85b8c5aef60e909ad",
+      "afterMode": "100644",
+      "afterSha256": "2d3b665a7b57a4d29f3d9cbea6aa4653c305e1825695d35b83d1a9bc1b5006bd"
+    },
+    {
+      "path": "tests/browser/cookie-notice.mjs",
+      "beforeMode": "100644",
+      "beforeSha256": "261257b249102f83dc1a8a4e9df3d14c39c35d9a2dd56a9e7402d4bb4b265635",
+      "afterMode": "100644",
+      "afterSha256": "1d6bd02e702d94946bdf06aeb45e00d3b2a091296feddd93ddc99fddacc5c96d"
+    }
+  ]
+}

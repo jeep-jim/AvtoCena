@@ -17,7 +17,8 @@ import {JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY, JAPAN_SOURCE_COUNT_POLICY,
   japanRubPriceDisplayRequired, japanRubPriceDisplayAcceptancePassed}
   from '../../scripts/catalog-next/japan-stability-code-scope.mjs';
 import {japanExactCountQueryHash} from '../../scripts/catalog-next/japan-exact-count-browser.mjs';
-import {runJapanSourcePriceOrderBrowser, japanSourcePriceOrderRequirement, japanSourcePriceCountApi}
+import {runJapanSourcePriceOrderBrowser, japanSourcePriceOrderRequirement, japanSourcePriceCountApi,
+  readJapanSourcePriceDomRows}
   from '../../scripts/catalog-next/japan-source-price-order-browser.mjs';
 import {japanNumericCountRequirement} from '../../scripts/catalog-next/japan-source-count-browser.mjs';
 
@@ -40,7 +41,7 @@ const runtimeFiles = {
 const extraFiles = ['apps/web/components/catalog/CatalogSortSelect.tsx',
   'apps/web/components/catalog/catalog-load-more-action.tsx', 'apps/web/lib/catalog/ajes-count-display.ts',
   'apps/web/lib/catalog/catalog-sort.ts', 'apps/web/lib/catalog/card-city-delivery.ts',
-  'apps/web/lib/catalog/calculated-price.ts', 'apps/web/tailwind.config.ts'];
+  'apps/web/lib/catalog/calculated-price.ts', 'apps/web/tailwind.config.ts', 'apps/web/app/(public)/layout.tsx'];
 // Public layout imports, in their source order. Component CSS (including CSS
 // module class names) is supplied by esbuild's separate generated CSS bundle.
 const layoutStyles = ['apps/web/app/select-controls.css', 'apps/web/app/globals.css',
@@ -255,6 +256,33 @@ export function japanPriceSortFixtureReportFlags(plan) {
   };
 }
 
+/** Exercise the real public CSS activation, not a Tailwind-only approximation.
+ * These are local DOM mutations after the complete source-order journey; they
+ * never navigate, fetch source data, or replace either successful append proof. */
+async function verifyFixturePublicTypography(page) {
+  const marker = page.locator('body > span[hidden][aria-hidden="true"]');
+  const stylesheet = page.locator('link[rel="stylesheet"][href="/fixture.css"]');
+  need(await marker.count() === 1 && await marker.getAttribute('data-public-typography') === 'onest'
+    && await stylesheet.count() === 1, 'public_typography_shell');
+  const read = () => readJapanSourcePriceDomRows(page, 48, 'totalRub', {rubPrimary: true});
+  await read();
+  const rejectUnstyled = async code => {
+    let failure;
+    try { await read(); } catch (error) { failure = error; }
+    need(failure?.message === 'japan_browser_source_price_rub_price_display'
+      && failure.rubPriceDisplayDiagnostic?.failedRows.length > 0
+      && failure.rubPriceDisplayDiagnostic.failedRows.every(row => row.failedChecks.includes('fontWeight')), code);
+  };
+  await marker.evaluate(node => node.removeAttribute('data-public-typography'));
+  try { await rejectUnstyled('missing_public_marker_rejected'); }
+  finally { await marker.evaluate(node => node.setAttribute('data-public-typography', 'onest')); }
+  await stylesheet.evaluate(node => { node.sheet.disabled = true; });
+  try { await rejectUnstyled('missing_public_css_rejected'); }
+  finally { await stylesheet.evaluate(node => { node.sheet.disabled = false; }); }
+  await read();
+  return {minimumFontWeight: 600, missingMarkerRejected: true, missingStylesRejected: true, restored: true};
+}
+
 async function main() {
   const report = {version:1,kind:'japan-price-sort-browser-v1',passed:false,
     scope:'Exact runtime filter, count, card and append components; controlled local list transport; selected-city rendered prices',
@@ -324,7 +352,7 @@ async function main() {
         if(url.searchParams.size!==1){need(sourceSelection,'document_scope');japanCrossoverSelection(url.href);}
         const initial={...Object.fromEntries(url.searchParams),market:'japan'},result=resultFor(initial,active.now),props={initial,result,remount:active.remount,sourcePriceOrder};
         response.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
-        response.end('<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><link rel="stylesheet" href="/fixture.css"></head><body><div id="root">'
+        response.end('<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><link rel="stylesheet" href="/fixture.css"></head><body><span data-public-typography="onest" hidden aria-hidden="true"></span><div id="root">'
           +fixture.renderMarkup(props)+'</div><script>window.__japanPriceSortInitial='+JSON.stringify(props).replace(/</g,'\\u003c')
           +'</script><script async src="/fixture.js"></script></body></html>');
       }catch(error){active && (active.serverError=error.message);response.writeHead(400);response.end();}
@@ -367,6 +395,10 @@ async function main() {
         if(sourcePriceOrder){result.checkedAt=new Date().toISOString();need(japanSourcePriceOrderAcceptancePassed(result),'source_price_proof');}
         if(fixtureReportFlags.japanRubPriceDisplayRequired)
           need(japanRubPriceDisplayAcceptancePassed(result),'rub_price_proof');
+        if(fixtureReportFlags.japanRubPriceDisplayRequired){
+          result.stage='fixture_public_typography';
+          result.publicTypography=await verifyFixturePublicTypography(currentPage);
+        }
         const visibleOptions=sort=>({countAcceptance,numericCountLabel,...(sourcePriceOrder?
           {auctionDatabaseLabel:true,query:japanSourcePriceCountApi({power:true,countOnly:false})}:{sort})});
         const page=currentPage,prior=sourcePriceOrder
@@ -410,7 +442,8 @@ async function main() {
         }
         report.cases.push({name:remount?'remounted_controls':'preserved_controls',passed:true,
           ...(numericCountLabel?{japanNumericCountRequired:true}:{}),
-          ...(fixtureReportFlags.japanRubPriceDisplayRequired?{japanRubPriceDisplayPassed:true}:{}),
+          ...(fixtureReportFlags.japanRubPriceDisplayRequired?{japanRubPriceDisplayPassed:true,
+            publicTypography:result.publicTypography}:{}),
           sequence:result.checks.priceSort.directions,powerSelectedThroughUi:true,countChecks:result.checks.countDisplay,
           ...(sourcePriceOrder?{sourcePriceOrderAcrossPages:true,rawJpyIncludingFractions:true,
             knownBeforeUnknown:true,sourcePriceOrderWithinPowerLanes:true,

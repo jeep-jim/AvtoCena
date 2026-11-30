@@ -5,6 +5,7 @@ import "../flat-ui.css";
 import "../public-regression-fixes.css";
 import "../public-price-sheet-fix.css";
 import "../catalog-filter-compact.css";
+import {CookieNotice} from '@/components/legal/CookieNotice';
 
 
 
@@ -290,7 +291,7 @@ html[data-theme="light"] .ac-public-footer-dealers:focus-visible {
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <span data-public-typography="onest" hidden aria-hidden="true"/>
+      <span data-public-typography="onest" hidden aria-hidden="true"/><CookieNotice/>
       {children}
       <style dangerouslySetInnerHTML={{ __html: publicPageFixes }} />
       <script dangerouslySetInnerHTML={{ __html: priceTrendTapGuard }} />

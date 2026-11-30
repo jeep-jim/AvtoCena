@@ -12,7 +12,7 @@ import {JAPAN_UI_PHOTO_RETAINED_RUNTIME, JAPAN_UI_PHOTO_RETAINED_IMAGE, JAPAN_UI
 import {PRIVACY_UI_CODE_PATHS, PRIVACY_UI_EXACT_SOURCE_PROOF, PRIVACY_UI_RETAINED_RUNTIME,
   PRIVACY_UI_PROTECTED_EXCEPTIONS, privacyUiSourceProofPassed} from '../scripts/catalog-next/privacy-ui-code-scope.mjs';
 import {CHINA_PROTECTED_PRICING_PATHS} from '../scripts/catalog-next/serving-compatibility.mjs';
-import {readChinaDailyPlans, selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
+import {selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -21,8 +21,9 @@ const plan = () => ({codeScope: scope.JAPAN_STABILITY_CODE_SCOPE,
   acceptancePolicy: scope.JAPAN_OBSERVED_TIMING_POLICY, countAcceptance: scope.JAPAN_SOURCE_COUNT_POLICY,
   ...Object.fromEntries(['runtimeSha', 'runtimeTree', 'runtimeDiffSha256'].map(key => [key, JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF[key]]))});
 
-test('daily continuity retains the exact accepted release71 and only the reviewed UI/photo successor', async () => {
-  const plans = await readChinaDailyPlans();
+test('reviewed planning continuity retains accepted release71 and the unaccepted UI/photo candidate', async () => {
+  const plans = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/reviewed-ui-photo-plans-2f381.json', import.meta.url), 'utf8'));
+  plans.servingPlan = plans.servingPlans.find(value => value.runtimeSha === plans.servingPlan.runtimeSha);
   const historical = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release71-serving-plans.json', import.meta.url), 'utf8'));
   const accepted = historical.servingPlans.find(value => value.runtimeSha === JAPAN_UI_PHOTO_RETAINED_RUNTIME);
   assert.deepEqual(plans.servingPlan, accepted);
@@ -129,8 +130,8 @@ test('unknown revision is rejected before reading source and same-path unreviewe
 test('the same required workflows run runtime counter/privacy journeys and stronger photo recovery proof', async () => {
   for (const name of ['verify-china-photo-code.yml', 'catalog-next-china-photo-release.yml']) {
     const source = await fs.readFile(new URL('../.github/workflows/' + name, import.meta.url), 'utf8');
-    assert(source.includes("'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan))"));
-    assert(source.includes('{recoveryRequired: isJapanUiPhotoProfile(plan)}'));
+    assert(source.includes("'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan))"));
+    assert(source.includes('{recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan)}'));
     assert(source.includes('cd "$RUNNER_TEMP/china-serving-runtime-$PRIVACY_RUNTIME_SHA"'));
     assert(source.includes('name: privacy-counter-ui-fixtures'));
     for (const journey of ['catalog-sidebar-check', 'crm-mobile-layout', 'qr-gallery-preview', 'review-management', 'site-chat'])

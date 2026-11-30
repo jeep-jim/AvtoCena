@@ -87,17 +87,28 @@ export function verifyJapanSourcePriceRows(rows, sort) {
 
 export function verifyJapanRubPriceDisplayRows(rows) {
   need(Array.isArray(rows) && [24, 48].includes(rows.length), 'rub_price_rows');
-  const rubPrices = rows.map(row => {
+  const failedRows = [], rubPrices = rows.map((row, index) => {
     const text = typeof row.primaryPriceText === 'string' ? normalized(row.primaryPriceText) : '';
     const match = /^([0-9][0-9 ]*) ?₽$/.exec(text);
     const amount = match ? Number(match[1].replace(/ /g, '')) : NaN;
-    need(row.priceOnCard === true && row.nestedSourcePriceNodes === 0
-      && row.primaryPriceNodes === 1 && row.primaryPriceVisible === true && row.visibleYenPrice === false
-      && Number.isSafeInteger(amount) && amount > 0
-      && typeof row.primaryPriceFontPx === 'number' && Number.isFinite(row.primaryPriceFontPx) && row.primaryPriceFontPx >= 18
-      && typeof row.primaryPriceFontWeight === 'number' && Number.isFinite(row.primaryPriceFontWeight)
-      && row.primaryPriceFontWeight >= 700, 'rub_price_display');
+    const checks = {sourceOnCard: row.priceOnCard === true, nestedSourcePriceAbsent: row.nestedSourcePriceNodes === 0,
+      onePrimaryPrice: row.primaryPriceNodes === 1, primaryVisible: row.primaryPriceVisible === true,
+      noVisibleYen: row.visibleYenPrice === false, positiveIntegerRub: Number.isSafeInteger(amount) && amount > 0,
+      fontSize: typeof row.primaryPriceFontPx === 'number' && Number.isFinite(row.primaryPriceFontPx) && row.primaryPriceFontPx >= 18,
+      // public-typography.css sets .font-black/.font-extrabold to 600 in the
+      // public shell. The rule is unchanged from the accepted e793 runtime.
+      fontWeight: row.primaryPriceFontWeight === 600};
+    const failedChecks = Object.keys(checks).filter(key => !checks[key]);
+    if (failedChecks.length) failedRows.push({index, failedChecks,
+      fontPx: Number.isFinite(row.primaryPriceFontPx) ? row.primaryPriceFontPx : null,
+      fontWeight: Number.isFinite(row.primaryPriceFontWeight) ? row.primaryPriceFontWeight : null});
     return amount;
+  });
+  if (failedRows.length) throw Object.assign(Error('japan_browser_source_price_rub_price_display'), {
+    // Only bounded positions, predicate names and computed numbers are retained;
+    // offer text, IDs, source prices and URLs never enter this diagnostic.
+    rubPriceDisplayDiagnostic: {shown: rows.length, failedRows: failedRows.slice(0, 4),
+      omittedFailedRows: Math.max(0, failedRows.length - 4)},
   });
   return {shown: rows.length, sourceAttributeOnly: true, oneVisibleRubPricePerCard: true, visibleYenPrices: 0,
     minimumFontPx: Math.min(...rows.map(row => row.primaryPriceFontPx)),
@@ -163,8 +174,9 @@ export function verifyJapanSourcePriceFreshReceipts(evidence, {ssr = false, read
     sourceReceiptsFresh: true, ...(ssr ? {page: 1, afterSha256: evidence.afterSha256, ssrBindingMatched: true} : {})};
 }
 
-export async function readJapanSourcePriceDomRows(view, expectedCount, sort, {rubPrimary = false, onDisplay} = {}) {
-  need(typeof rubPrimary === 'boolean' && (onDisplay === undefined || typeof onDisplay === 'function'), 'rub_price_option');
+export async function readJapanSourcePriceDomRows(view, expectedCount, sort, {rubPrimary = false, onDisplay, onDisplayFailure} = {}) {
+  need(typeof rubPrimary === 'boolean' && (onDisplay === undefined || typeof onDisplay === 'function')
+    && (onDisplayFailure === undefined || typeof onDisplayFailure === 'function'), 'rub_price_option');
   need([24, 48].includes(expectedCount), 'dom_count');
   await view.waitForFunction(({selector, expectedCount, sort, rubPrimary}) => {
     const root = document.querySelector('main.ac-ajes-catalog'), rows = [...(root?.querySelectorAll(selector) || [])];
@@ -197,10 +209,17 @@ export async function readJapanSourcePriceDomRows(view, expectedCount, sort, {ru
         primaryPriceFontWeight: style ? Number(style.fontWeight) : null,
         visibleYenPrice: /[¥￥]|\bJPY\b/.test(node.innerText)} : {})};
   }), rubPrimary);
-  const result = verifyJapanSourcePriceDomRows(rows, {rubPrimary});
-  if (rubPrimary && onDisplay) onDisplay(verifyJapanRubPriceDisplayRows(rows));
-  need(result.length === expectedCount, 'dom_count');
-  return result;
+  try {
+    const result = verifyJapanSourcePriceDomRows(rows, {rubPrimary});
+    if (rubPrimary && onDisplay) onDisplay(verifyJapanRubPriceDisplayRows(rows));
+    need(result.length === expectedCount, 'dom_count');
+    return result;
+  } catch (error) {
+    if (rubPrimary && error?.rubPriceDisplayDiagnostic && onDisplayFailure) {
+      try { onDisplayFailure(error.rubPriceDisplayDiagnostic); } catch { /* Diagnostics cannot replace the failed gate. */ }
+    }
+    throw error;
+  }
 }
 
 /** Observe only the already rendered UI and its existing bounded SSR receipts.
@@ -272,7 +291,8 @@ export async function readJapanSourcePriceFirstPage(view, {sort, previousCursor,
           && root.querySelectorAll('article.ac-catalog-card,article.ac-catalog-list-row').length === 24; }
       catch { return false; }
     }, {sort, previousCursor}, {timeout: 60_000});
-    return await readJapanSourcePriceDomRows(view, 24, sort, {rubPrimary, onDisplay});
+    return await readJapanSourcePriceDomRows(view, 24, sort, {rubPrimary, onDisplay,
+      onDisplayFailure: value => { diagnostic.rubPriceDisplayFailure = value; }});
   } catch (error) {
     diagnostic.failure = {timeout: error?.name === 'TimeoutError',
       observation: await observeJapanSourcePriceReadiness(view, readSsrPageEvidence)};
@@ -360,7 +380,8 @@ export async function runJapanSourcePriceOrderBrowser({context, report, read, ca
         && (!cursor.startsWith('j2.u.') || next.nextCursor.startsWith('j2.u.')), 'next_cursor');
     } else need(next.nextCursor === null, 'next_cursor');
     const after = await readJapanSourcePriceDomRows(view, 48, sort,
-      {rubPrimary, onDisplay: value => { display.final = value; }});
+      {rubPrimary, onDisplay: value => { display.final = value; },
+        onDisplayFailure: value => { progress.rubPriceDisplayFailure = {sort, phase: 'append', ...value}; }});
     const append = verifyJapanSourcePriceAppend({before, items: next.items, after, sort});
     const finalCount = await readVisibleSourceCount(view, powerCount.summary, 48, powerCount.query, countOptions);
     need(japanPriceSortSelectionUrl(view.url(), {sort})

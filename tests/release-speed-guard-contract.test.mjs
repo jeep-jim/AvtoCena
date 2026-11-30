@@ -463,7 +463,7 @@ test('pagination24 retains CRM/photo gates and requires offline and live ordinar
  const adapter=read('scripts/catalog-next/daily-release.mjs'),host=read('scripts/catalog-next/release-host.py');
  assert.ok(adapter.indexOf('await readJapanPaginationFixture')<adapter.indexOf('session = await use.openSession'));
  assert.ok(adapter.includes("if (paginationCodeUpdate) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions')"));
- assert.match(host,/need\('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image\s+and 'japanUiPhotoReviewedSource' not in image, 'code_pagination_image_scope'\)/);
+ assert.match(host,/need\('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image\s+and 'japanUiPhotoReviewedSource' not in image\s+and 'cookieNoticeReviewedSource' not in image, 'code_pagination_image_scope'\)/);
  assert.ok(adapter.includes("privacyUiSourceProofPassed(imageReceipt.privacyUiReviewedSource, servingPlan)"));
  assert.ok(host.includes("privacy_ui_source_proof_passed(image.get('privacyUiReviewedSource'), image)"));
  assert.ok(adapter.includes('...JSON.parse(detailsRaw), japanReportBase64'), 'CRM and photo reports survive adding Japan evidence');

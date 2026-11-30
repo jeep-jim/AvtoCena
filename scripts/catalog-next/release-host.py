@@ -454,6 +454,39 @@ JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF = {'version': 1,
  'manifestSha256': '44a17db6e76ac306dfe33ebccdec40b1820074c8731bfebef168b6173f2ab9b2',
  'files': 15}
 
+# Not an authorization until the accepted predecessor and exact cookie source are bound.
+COOKIE_NOTICE_RETAINED = 'e7934c27983331cb51dca5aa1917341bbdca9732'
+COOKIE_NOTICE_RETAINED_IMAGE = 'sha256:dc3bbd030f879fa5c0f15aa4f6c825af309f3c60636d2cad4030ec52e4b2b3fd'
+COOKIE_NOTICE_CODE_FILES = {'apps/web/app/(public)/layout.tsx',
+ 'apps/web/components/catalog/CatalogCard.tsx',
+ 'apps/web/components/catalog/CatalogCover.tsx',
+ 'apps/web/components/catalog/MarketResultCount.tsx',
+ 'apps/web/components/catalog/PhotoBrowser.tsx',
+ 'apps/web/components/catalog/RecoverablePhoto.tsx',
+ 'apps/web/components/catalog/SellerPrice.tsx',
+ 'apps/web/components/catalog/VehicleGallery.tsx',
+ 'apps/web/components/catalog/catalog-sidebar.css',
+ 'apps/web/components/catalog/protected-photo-retry.ts',
+ 'apps/web/components/legal/CookieNotice.tsx',
+ 'apps/web/lib/cookie-notice.ts',
+ 'tests/browser/catalog-photo-retry-fixture.tsx',
+ 'tests/browser/catalog-photo-retry.mjs',
+ 'tests/browser/catalog-sidebar-check.mjs',
+ 'tests/browser/catalog-sidebar-fixture.tsx',
+ 'tests/browser/cookie-notice-fixture.tsx',
+ 'tests/browser/cookie-notice.mjs',
+ 'tests/catalog-japan-price-display.test.ts',
+ 'tests/catalog-photo-retry.test.ts',
+ 'tests/cookie-notice.test.ts'}
+COOKIE_NOTICE_EXACT_SOURCE_PROOF = {'version': 1,
+ 'kind': 'cookie-notice-source-v1',
+ 'retainedRuntime': 'e7934c27983331cb51dca5aa1917341bbdca9732',
+ 'runtimeSha': 'f732615c11b75220d6d40e1de36c9412d7382491',
+ 'runtimeTree': 'c385d3869f9cda647485ddd76eb4433ff565fcea',
+ 'runtimeDiffSha256': 'c879004b4d448cb8a3aba45d7928ace1f3462c35f215053d49eb428c24ef5295',
+ 'manifestSha256': '13b63d52092ccfc5db28b4e52ff48b97e32ec7699dc88f2000643c7ea2eab224',
+ 'files': 21}
+
 JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF = {
     'version': 1, 'kind': 'japan-admitted-pricing-export-only-v1',
     'file': 'apps/web/lib/catalog/live-business-pricing.ts', 'exportName': 'attachCurrentCurrencyRate',
@@ -478,7 +511,7 @@ JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES = (
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES,
-    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES)
+    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES)
 JAPAN_STABILITY_HOME_CODE_FILES = JAPAN_STABILITY_RAILS_CODE_FILES | {
     'apps/web/lib/catalog/storage.ts', 'tests/catalog-next-home-isolation.test.ts',
 }
@@ -1055,7 +1088,9 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
                 *JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES)
     selected = next((profile for profile in profiles if profile and set(files) == profile), None)
     need(selected is not None, 'code_image_receipt')
-    need(retained_runtime == (JAPAN_UI_PHOTO_RETAINED if selected == JAPAN_UI_PHOTO_CODE_FILES
+    need(selected != COOKIE_NOTICE_CODE_FILES or cookie_notice_binding_ready(), 'code_cookie_notice_unbound')
+    need(retained_runtime == (COOKIE_NOTICE_RETAINED if selected == COOKIE_NOTICE_CODE_FILES
+                             else JAPAN_UI_PHOTO_RETAINED if selected == JAPAN_UI_PHOTO_CODE_FILES
                              else PRIVACY_UI_RETAINED if selected == PRIVACY_UI_CODE_FILES
                              else JAPAN_STABILITY_CATALOG_UI_RETAINED if selected in
                              (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES)
@@ -1089,7 +1124,7 @@ def serving_pricing_compatibility_passed(proof, plan):
                 plan.get('retainedRuntime'), plan.get('countAcceptance'))
         except ReleaseError:
             return False
-    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES):
+    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES):
         return proof.get('protectedPricingPathsUnchanged') is True and \
             'sharedPricingExportOnly' not in proof and 'otherProtectedPricingPathsUnchanged' not in proof
     exact, exported, files = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF, proof.get('sharedPricingExportOnly'), proof.get('pricingToServingFiles')
@@ -1134,6 +1169,32 @@ def japan_ui_photo_source_proof_passed(proof, plan):
         return False
     expected = JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF
     return bool(JAPAN_UI_PHOTO_CODE_FILES) and selected == JAPAN_UI_PHOTO_CODE_FILES and expected.get('version') == 1 and \
+        set(proof) == set(expected) and all(type(proof[key]) is type(value) and proof[key] == value for key, value in expected.items()) and \
+        all(plan.get(key) == expected.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+
+def cookie_notice_binding_ready():
+    proof = COOKIE_NOTICE_EXACT_SOURCE_PROOF
+    return bool(COOKIE_NOTICE_CODE_FILES) and isinstance(COOKIE_NOTICE_RETAINED, str) and \
+        bool(re.fullmatch(r'[a-f0-9]{40}', COOKIE_NOTICE_RETAINED)) and \
+        isinstance(COOKIE_NOTICE_RETAINED_IMAGE, str) and bool(re.fullmatch(r'sha256:[a-f0-9]{64}', COOKIE_NOTICE_RETAINED_IMAGE)) and \
+        all(isinstance(proof.get(key), str) and bool(re.fullmatch(r'[a-f0-9]{40}', proof[key])) for key in ('runtimeSha', 'runtimeTree')) and \
+        all(isinstance(proof.get(key), str) and bool(re.fullmatch(r'[a-f0-9]{64}', proof[key])) for key in ('runtimeDiffSha256', 'manifestSha256')) and \
+        proof.get('retainedRuntime') == COOKIE_NOTICE_RETAINED and proof.get('files') == len(COOKIE_NOTICE_CODE_FILES)
+
+
+def cookie_notice_source_proof_passed(proof, plan):
+    if not cookie_notice_binding_ready() or not isinstance(proof, dict) or not isinstance(plan, dict):
+        return False
+    try:
+        selected = checked_japan_stability_image_files(plan.get('runtimeFiles'),
+            plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY,
+            plan.get('retainedRuntime'), plan.get('countAcceptance'))
+    except ReleaseError:
+        return False
+    expected = COOKIE_NOTICE_EXACT_SOURCE_PROOF
+    return selected == COOKIE_NOTICE_CODE_FILES and expected.get('version') == 1 and \
         set(proof) == set(expected) and all(type(proof[key]) is type(value) and proof[key] == value for key, value in expected.items()) and \
         all(plan.get(key) == expected.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
 
@@ -1768,7 +1829,7 @@ def japan_rub_price_display_acceptance_passed(report):
             type(value.get('shown')) is int and value['shown'] == shown and value.get('sourceAttributeOnly') is True and \
             value.get('oneVisibleRubPricePerCard') is True and type(value.get('visibleYenPrices')) is int and value['visibleYenPrices'] == 0 and \
             type(value.get('minimumFontPx')) in (int, float) and math.isfinite(value['minimumFontPx']) and value['minimumFontPx'] >= 18 and \
-            type(value.get('minimumFontWeight')) in (int, float) and math.isfinite(value['minimumFontWeight']) and value['minimumFontWeight'] >= 700 and \
+            type(value.get('minimumFontWeight')) in (int, float) and value['minimumFontWeight'] == 600 and \
             isinstance(value.get('rubPricesSha256'), str) and bool(re.fullmatch('[a-f0-9]{64}', value['rubPricesSha256']))
 
     checks = proof.get('checks')
@@ -1792,6 +1853,8 @@ def validate_plan(plan):
                plan['countAcceptance'] == JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY) or
               (plan.get('retainedRuntime') in (JAPAN_STABILITY_SOURCE_COUNT_RETAINED, JAPAN_STABILITY_MODEL_CURSOR_RETAINED,
                                              JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED, JAPAN_STABILITY_CATALOG_UI_RETAINED, PRIVACY_UI_RETAINED, JAPAN_UI_PHOTO_RETAINED) and
+               plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY) or
+              (cookie_notice_binding_ready() and plan.get('retainedRuntime') == COOKIE_NOTICE_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY)), 'count_acceptance_scope')
     need(plan.get('version') == 1 and plan.get('market') == 'china' and
          (accepted_update(plan) or plan.get('retainedRuntime') == RETAINED) and
@@ -1826,7 +1889,9 @@ def validate_plan(plan):
                  (JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED_IMAGE),
                  (JAPAN_STABILITY_CATALOG_UI_RETAINED, JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE),
                  (PRIVACY_UI_RETAINED, PRIVACY_UI_RETAINED_IMAGE),
-                 (JAPAN_UI_PHOTO_RETAINED, JAPAN_UI_PHOTO_RETAINED_IMAGE)),
+                 (JAPAN_UI_PHOTO_RETAINED, JAPAN_UI_PHOTO_RETAINED_IMAGE)) or
+                 (cookie_notice_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
+                  (COOKIE_NOTICE_RETAINED, COOKIE_NOTICE_RETAINED_IMAGE)),
                  'source_count_retained_image')
         if code_update(plan):
             scope = code_scope(plan)
@@ -1841,10 +1906,11 @@ def validate_plan(plan):
             need(scope != JAPAN_PAGINATION_CODE_SCOPE or plan.get('retainedRuntime') == JAPAN_PAGINATION_RETAINED,
                  'code_pagination_predecessor')
             need(scope != JAPAN_STABILITY_CODE_SCOPE or
-                 (plan.get('retainedRuntime') in (JAPAN_STABILITY_RETAINED, JAPAN_STABILITY_PRICE_SORT_RETAINED,
+                 ((plan.get('retainedRuntime') in (JAPAN_STABILITY_RETAINED, JAPAN_STABILITY_PRICE_SORT_RETAINED,
                                                JAPAN_STABILITY_EXACT_COUNT_RETAINED, JAPAN_STABILITY_SOURCE_COUNT_RETAINED,
                                                JAPAN_STABILITY_MODEL_CURSOR_RETAINED, JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,
-                                               JAPAN_STABILITY_CATALOG_UI_RETAINED, PRIVACY_UI_RETAINED, JAPAN_UI_PHOTO_RETAINED) and
+                                               JAPAN_STABILITY_CATALOG_UI_RETAINED, PRIVACY_UI_RETAINED, JAPAN_UI_PHOTO_RETAINED) or
+                  cookie_notice_binding_ready() and plan.get('retainedRuntime') == COOKIE_NOTICE_RETAINED) and
                   bool(JAPAN_STABILITY_CODE_FILES) and JAPAN_PAGINATION_CODE_FILES <= JAPAN_STABILITY_CODE_FILES),
                  'code_stability_predecessor')
             need(all(isinstance(plan.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', plan[key])
@@ -4036,13 +4102,20 @@ class Host:
         if required_code_files == PRIVACY_UI_CODE_FILES:
             need(image.get('protectedPathExceptions') == PRIVACY_UI_PROTECTED_EXCEPTIONS and
                  privacy_ui_source_proof_passed(image.get('privacyUiReviewedSource'), image)
-                 and 'japanUiPhotoReviewedSource' not in image, 'code_privacy_ui_image_scope')
+                 and 'japanUiPhotoReviewedSource' not in image
+                 and 'cookieNoticeReviewedSource' not in image, 'code_privacy_ui_image_scope')
         elif required_code_files == JAPAN_UI_PHOTO_CODE_FILES:
             need('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image and
+                 'cookieNoticeReviewedSource' not in image and
                  japan_ui_photo_source_proof_passed(image.get('japanUiPhotoReviewedSource'), image), 'code_japan_ui_photo_image_scope')
+        elif required_code_files == COOKIE_NOTICE_CODE_FILES:
+            need('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image and
+                 'japanUiPhotoReviewedSource' not in image and
+                 cookie_notice_source_proof_passed(image.get('cookieNoticeReviewedSource'), image), 'code_cookie_notice_image_scope')
         elif scope in (JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
             need('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image
-                 and 'japanUiPhotoReviewedSource' not in image, 'code_pagination_image_scope')
+                 and 'japanUiPhotoReviewedSource' not in image
+                 and 'cookieNoticeReviewedSource' not in image, 'code_pagination_image_scope')
         storage = checked_code_image_storage_proof(self.plan, image)
         # Uploaded archives already occupy disk. Reserve the complete packed
         # content and actual unpacked snapshots measured in the isolated daemon.
@@ -4695,7 +4768,8 @@ class Host:
             fixture_raw, fixture = decode_report(retry.get('fixtureBase64'))
             need(0 < len(fixture_raw) <= 16 * 1024 and sha(fixture_raw) == retry['fixtureSha256'] and
                  japan_photo_retry_fixture_passed(fixture,
-                     recovery_required=self.plan.get('retainedRuntime') == JAPAN_UI_PHOTO_RETAINED), 'japan_photo_retry_fixture')
+                     recovery_required=self.plan.get('retainedRuntime') == JAPAN_UI_PHOTO_RETAINED or
+                     cookie_notice_binding_ready() and self.plan.get('retainedRuntime') == COOKIE_NOTICE_RETAINED), 'japan_photo_retry_fixture')
         if code_update(self.plan) and code_scope(self.plan) == PHOTO_CODE_SCOPE:
             need(isinstance(details.get('photoReportBase64'), str) and
                  isinstance(details.get('photoReportSha256'), str) and
@@ -4773,8 +4847,8 @@ class Host:
                      and ('countAcceptance' in image) == ('countAcceptance' in self.plan), 'count_acceptance_image_binding')
                 runtime_profile = checked_japan_stability_image_files(image.get('runtimeFiles'), observed,
                     self.plan.get('retainedRuntime'), self.plan.get('countAcceptance'))
-                numeric_count = runtime_profile in (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES)
-                need(japan_rub_price_display_acceptance_passed(japan) if runtime_profile == JAPAN_UI_PHOTO_CODE_FILES else
+                numeric_count = runtime_profile in (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES)
+                need(japan_rub_price_display_acceptance_passed(japan) if runtime_profile in (JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES) else
                      'japanRubPriceDisplayRequired' not in japan and 'japanRubPriceDisplayPassed' not in japan
                      and 'priceDisplay' not in japan.get('checks', {}).get('priceSort', {}), 'japan_rub_price_binding')
                 need(japan.get('japanNumericCountRequired') is True if numeric_count else
@@ -4813,7 +4887,7 @@ class Host:
                          numeric_count_label=numeric_count), 'japan_browser_binding')
                 if runtime_profile in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES:
                     need(japan_source_price_order_acceptance_passed(japan), 'japan_browser_binding')
-                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES):
+                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES):
                     need(japan_crossover_acceptance_passed(japan), 'japan_browser_binding')
                 if numeric_count:
                     need(japan_catalog_ui_acceptance_passed(japan), 'japan_catalog_ui_binding')

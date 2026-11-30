@@ -1,3 +1,5 @@
+import {COOKIE_NOTICE_RETAINED_RUNTIME, COOKIE_NOTICE_RETAINED_IMAGE, COOKIE_NOTICE_EXACT_SOURCE_PROOF, COOKIE_NOTICE_CODE_PATHS}
+  from '../scripts/catalog-next/cookie-notice-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -215,7 +217,7 @@ function addRubDisplayProof(speed) {
   speed.checks.priceSort.priceDisplay = 'japan-rub-primary-price-v1';
   for (const check of speed.checks.priceSort.checks) check.rubPriceDisplay = Object.fromEntries(
     [['initial', 24], ['final', 48]].map(([name, shown]) => [name, {shown, sourceAttributeOnly: true,
-      oneVisibleRubPricePerCard: true, visibleYenPrices: 0, minimumFontPx: 22, minimumFontWeight: 900,
+      oneVisibleRubPricePerCard: true, visibleYenPrices: 0, minimumFontPx: 22, minimumFontWeight: 600,
       rubPricesSha256: hash('synthetic RUB:' + check.sort + ':' + name)}]));
 }
 function evidence(reference, nonce, previous, change = () => {}) {
@@ -230,7 +232,9 @@ function evidence(reference, nonce, previous, change = () => {}) {
       'japanPagination24Passed', 'japanCatalogWarningRemovedPassed', 'japanModelSelectionPassed', 'japanCombinedFiltersPassed',
       'japanRelatedCardsPassed', 'japanVehiclePolicyPassed', 'japanPowerOrderPassed', 'japanBrandDirectoryPassed']) speed[flag] = true;
     if (previous.value.current.runtimeSha === JAPAN_UI_PHOTO_RETAINED_RUNTIME
-      && reference.runtimeSha === JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF.runtimeSha) addRubDisplayProof(speed);
+      && reference.runtimeSha === JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF.runtimeSha
+      || COOKIE_NOTICE_CODE_PATHS.length > 0 && previous.value.current.runtimeSha === COOKIE_NOTICE_RETAINED_RUNTIME
+      && reference.runtimeSha === COOKIE_NOTICE_EXACT_SOURCE_PROOF.runtimeSha) addRubDisplayProof(speed);
   } else speed = {release: reference.runtimeSha, passed: true, browserPassed: true, speedGuard: {passed: true}};
   const receipt = {version: 1, kind: 'china-host-acceptance-v1', release: reference.runtimeSha, pricingRuntimeSha: reference.pricingRuntimeSha,
     generationId: reference.generationId, generationManifestSha256: reference.generationManifestSha256,
@@ -303,13 +307,17 @@ test('state CAS binds numeric evidence to accepted f267/image8dcc and rejects re
     'sourceCursor', 'sourceObservedAt', 'pricingRuntimeSha']) assert.equal(committed.accepted.value.current[key], current[key], key);
 });
 
-test('state CAS accepts the exact UI/photo successor with sealed RUB proof and preserves retained data, rollback and lease', async () => {
+for (const [label, retainedRuntime, retainedImage, runtimeSha] of [
+  ['UI/photo', JAPAN_UI_PHOTO_RETAINED_RUNTIME, JAPAN_UI_PHOTO_RETAINED_IMAGE, JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF.runtimeSha],
+  ...(COOKIE_NOTICE_CODE_PATHS.length > 0
+    ? [['cookie notice', COOKIE_NOTICE_RETAINED_RUNTIME, COOKIE_NOTICE_RETAINED_IMAGE, COOKIE_NOTICE_EXACT_SOURCE_PROOF.runtimeSha]] : []),
+]) test('state CAS accepts the exact ' + label + ' successor with sealed RUB proof and preserves retained data, rollback and lease', async () => {
   const storage = memoryStorage(), state = createChinaState({storage, now: () => checkedAt});
   const owner = {runId: '102', attempt: '1', revision: '1'.repeat(40)}, nonce = 'b'.repeat(32);
   const current = {market: 'china', generationId: 'gen_china_102_1', owner, receiptSha256: hash('receipt'),
     sourceDescriptorSha256: hash('source'), generationManifestSha256: hash('manifest'), sourceCursor: 100,
-    sourceObservedAt: observedAt, runtimeSha: JAPAN_UI_PHOTO_RETAINED_RUNTIME,
-    pricingRuntimeSha: 'c'.repeat(40), imageId: JAPAN_UI_PHOTO_RETAINED_IMAGE};
+    sourceObservedAt: observedAt, runtimeSha: retainedRuntime,
+    pricingRuntimeSha: 'c'.repeat(40), imageId: retainedImage};
   const initialNonce = 'a'.repeat(32), expiresAt = '2026-11-28T13:00:00Z';
   const initialLease = await state.acquireLease({previous: empty(), owner, nonce: initialNonce, expiresAt});
   const first = await state.commit({lease: initialLease,
@@ -317,7 +325,7 @@ test('state CAS accepts the exact UI/photo successor with sealed RUB proof and p
     evidence: evidence(current, initialNonce)});
   await state.releaseLease({lease: initialLease});
   const lease = await state.acquireLease({previous: await state.read('lease'), owner, nonce, expiresAt});
-  const candidate = {...current, runtimeSha: JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF.runtimeSha,
+  const candidate = {...current, runtimeSha: runtimeSha,
     imageId: 'sha256:' + hash('synthetic reviewed candidate-image')};
   const staged = await state.reserve({lease, previous: first.accepted, previousIntent: first.intent, candidate, transition: 'code-update'});
   const valid = evidence(candidate, nonce, first.accepted);

@@ -1,5 +1,6 @@
 import {isPrivacyUiProfile, PRIVACY_UI_PROTECTED_EXCEPTIONS, verifyPrivacyUiReviewedSource} from './privacy-ui-code-scope.mjs';
 import {isJapanUiPhotoProfile, verifyJapanUiPhotoReviewedSource} from './japan-ui-photo-code-scope.mjs';
+import {isCookieNoticeProfile, verifyCookieNoticeReviewedSource} from './cookie-notice-code-scope.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {constants, createReadStream} from 'node:fs';
@@ -104,6 +105,8 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   const privacyUiReviewedSource = privacy ? await verifyPrivacyUiReviewedSource({git, plan}) : null;
   const uiPhoto = isJapanUiPhotoProfile(plan);
   const japanUiPhotoReviewedSource = uiPhoto ? await verifyJapanUiPhotoReviewedSource({git, plan}) : null;
+  const cookie = isCookieNoticeProfile(plan);
+  const cookieNoticeReviewedSource = cookie ? await verifyCookieNoticeReviewedSource({git, plan}) : null;
   // Historical exceptions retain their exact contract. The new owner-requested
   // removal checks every before/after blob before admitting explicit exceptions.
   const exceptions = privacy ? PRIVACY_UI_PROTECTED_EXCEPTIONS : crm ? CRM_CHINA_PROTECTED_EXCEPTIONS : [];
@@ -115,6 +118,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     ...(plan.acceptancePolicy === undefined ? {} : {acceptancePolicy: plan.acceptancePolicy}),
     ...(plan.countAcceptance === undefined ? {} : {countAcceptance: plan.countAcceptance}),
     ...(uiPhoto ? {japanUiPhotoReviewedSource} : {}),
+    ...(cookie ? {cookieNoticeReviewedSource} : {}),
     ...(privacy ? {protectedPathExceptions: [...PRIVACY_UI_PROTECTED_EXCEPTIONS], privacyUiReviewedSource}
       : crm ? {protectedPathExceptions: [...CRM_CHINA_PROTECTED_EXCEPTIONS]} : {})};
 }

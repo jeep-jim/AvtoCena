@@ -1,3 +1,5 @@
+import {COOKIE_NOTICE_RETAINED_RUNTIME, COOKIE_NOTICE_RETAINED_IMAGE, COOKIE_NOTICE_EXACT_SOURCE_PROOF}
+  from './cookie-notice-code-scope.mjs';
 import {PRIVACY_UI_RETAINED_RUNTIME, PRIVACY_UI_RETAINED_IMAGE} from './privacy-ui-code-scope.mjs';
 import {JAPAN_UI_PHOTO_RETAINED_RUNTIME, JAPAN_UI_PHOTO_RETAINED_IMAGE, JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF}
   from './japan-ui-photo-code-scope.mjs';
@@ -41,6 +43,12 @@ const observedTiming = value => value?.timingPolicy === JAPAN_OBSERVED_TIMING_PO
 const japanUiPhotoReceipt = receipt => receipt?.release === JAPAN_UI_PHOTO_EXACT_SOURCE_PROOF.runtimeSha
   && receipt.retainedRuntimeSha === JAPAN_UI_PHOTO_RETAINED_RUNTIME
   && receipt.retainedImageId === JAPAN_UI_PHOTO_RETAINED_IMAGE;
+const cookieNoticeReceipt = receipt => REVISION.test(COOKIE_NOTICE_EXACT_SOURCE_PROOF.runtimeSha ?? '')
+  && REVISION.test(COOKIE_NOTICE_RETAINED_RUNTIME ?? '')
+  && /^sha256:[a-f0-9]{64}$/.test(COOKIE_NOTICE_RETAINED_IMAGE ?? '')
+  && receipt?.release === COOKIE_NOTICE_EXACT_SOURCE_PROOF.runtimeSha
+  && receipt.retainedRuntimeSha === COOKIE_NOTICE_RETAINED_RUNTIME
+  && receipt.retainedImageId === COOKIE_NOTICE_RETAINED_IMAGE;
 function immutable(value) {
   if (value && typeof value === 'object') { Object.values(value).forEach(immutable); Object.freeze(value); }
   return value;
@@ -89,7 +97,7 @@ function hostProof(value, reference) {
             && receipt.retainedImageId === JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE
           || receipt.retainedRuntimeSha === PRIVACY_UI_RETAINED_RUNTIME
             && receipt.retainedImageId === PRIVACY_UI_RETAINED_IMAGE
-          || japanUiPhotoReceipt(receipt))), 'count_acceptance_scope');
+          || japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt))), 'count_acceptance_scope');
   need(browser?.release === receipt.release && browser.nonce === receipt.nonce && browser.passed === true
     && browser.functionalPassed === true && (japanPolicy ? observedTiming(browser) : browser.speedPassed === true)
     && browser.countAcceptance === receipt.countAcceptance
@@ -484,7 +492,7 @@ function acceptanceProof(candidate, intent, evidence) {
       && speed.japanPreviewCalculationRequests >= 1 && speed.japanPreviewCalculationRequests <= 2, 'japan_functional_binding');
     const sourceBounded = receipt.countAcceptance === JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY;
     const sourceCount = receipt.countAcceptance === JAPAN_SOURCE_COUNT_POLICY;
-    const uiPhoto = japanUiPhotoReceipt(receipt);
+    const uiPhoto = japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt);
     const numericCountLabel = uiPhoto
       || [JAPAN_STABILITY_CATALOG_UI_RETAINED_RUNTIME, PRIVACY_UI_RETAINED_RUNTIME].includes(receipt.retainedRuntimeSha);
     need(numericCountLabel ? sourceCount && speed.japanNumericCountRequired === true

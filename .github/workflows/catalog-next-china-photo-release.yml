@@ -49,6 +49,7 @@ jobs:
           import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
           import {isPrivacyUiProfile} from './scripts/catalog-next/privacy-ui-code-scope.mjs';
           import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
+          import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
@@ -58,7 +59,8 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'a4_power160_continuation_required=' + japanA4Power160ContinuationRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'source_price_order_required=' + japanSourcePriceOrderRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_required=' + japanNumericCountRequired(plan) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + isCookieNoticeProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'model_coverage_required=' + (japanSourceBoundedIncrementalRequired(plan) || japanSourceCountRequired(plan)) + '\n');
           JS
       - name: Prepare real mobile and desktop browser acceptance
@@ -164,9 +166,10 @@ jobs:
           import {readJapanPhotoRetryFixture} from './scripts/catalog-next/japan-photo-retry-proof.mjs';
           import fs from 'node:fs/promises';
           import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
+          import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
           const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           await readJapanPhotoRetryFixture(process.env.RUNNER_TEMP + '/japan-photo-retry-browser-report.json',
-            {recoveryRequired: isJapanUiPhotoProfile(plan)});
+            {recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan)});
           JS
       # The isolated Chromium fixture uses esbuild against Next's optional tracer.
       # npm ci intentionally does not install that peer; add it only under the
@@ -225,6 +228,14 @@ jobs:
           node tests/browser/qr-gallery-preview.mjs
           node tests/browser/review-management.mjs
           node tests/browser/site-chat.mjs
+      - name: Verify functional cookie notice and acknowledgement on the exact runtime
+        if: steps.photo_scope.outputs.cookie_notice_required == 'true'
+        run: |
+          set -euo pipefail
+          COOKIE_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$COOKIE_RUNTIME_SHA"
+          export CHROMIUM_PATH="$CHROME_BIN"
+          COOKIE_NOTICE_REPORT="$RUNNER_TEMP/cookie-notice-browser-report.json" COOKIE_NOTICE_ARTIFACT_DIR="$RUNNER_TEMP/cookie-notice-browser" node tests/browser/cookie-notice.mjs
       - name: Build the verified source and check its image roundtrip
         if: steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
         env:
@@ -309,5 +320,15 @@ jobs:
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/qr-gallery/*.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/review-management/*.png
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/site-chat/*.png
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve functional cookie notice browser evidence
+        if: always() && steps.photo_scope.outputs.cookie_notice_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: functional-cookie-notice-fixture
+          path: |
+            ${{ runner.temp }}/cookie-notice-browser-report.json
+            ${{ runner.temp }}/cookie-notice-browser/*.png
           if-no-files-found: error
           retention-days: 14

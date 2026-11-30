@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "status": "exact_fixture_style_mismatch_corrected_awaiting_ci5",
-  "updatedAtUtc": "2026-11-30T07:28:52.987292Z",
+  "status": "release72_rolled_back_retained_e793_combined_successor_preparing",
+  "updatedAtUtc": "2026-11-30T08:25:08.788976+00:00",
   "task": "Restore established market counter styling, keep RUB as the main Japan card price, and repair image recovery.",
   "ownerCorrection": "Japan must match the established other-market counters; release71 incorrectly made every counter bold and bottom aligned.",
   "acceptedBefore": {
@@ -19,9 +19,44 @@
     "files": 15,
     "url": "https://github.com/jeep-jim/AvtoCena/commit/2f38102fd1c46e480684805ec879626c70e6eaa2"
   },
-  "controllerCandidate": null,
-  "requiredCi": null,
-  "release": null,
+  "controllerCandidate": {
+    "sha": "1a444640e254e84389c9c841ceb2daadc7e4796f",
+    "tree": "0fe12cb137a2750d2ac5d99290e741a53f9e8bb5",
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/1a444640e254e84389c9c841ceb2daadc7e4796f"
+  },
+  "requiredCi": {
+    "runId": 46374172018,
+    "status": "completed",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46374172018",
+    "jobId": 141697709585,
+    "conclusion": "success",
+    "nativePassed": 1007,
+    "photoCases": 12,
+    "recoveryCases": 8
+  },
+  "release": {
+    "runId": 46375974673,
+    "runNumber": 72,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46375974673",
+    "status": "completed",
+    "startedAtUtc": "2026-11-30T07:43:52Z",
+    "markerSha": "cdbee4a7c1af7c232434e7dcb95d9b67af5a75d2",
+    "jobId": 141703460171,
+    "phase": "terminal_rollback",
+    "conclusion": "failure",
+    "aggregateStatus": "rolled_back",
+    "completed": false,
+    "published": false,
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "errorCode": "china_daily_release_japan_browser_failed",
+    "browserStage": "stability_source_price_desc",
+    "browserError": "japan_browser_source_price_rub_price_display",
+    "evidenceVerification": "release72-evidence/release72-verification.json",
+    "artifactSha256": "616b4aaa559ab5f4bfa3047995edc7ec48709449259a63b9067568e0c9048e1f",
+    "liveHealth": "release72-rollback-health.json",
+    "failedCandidateImageRemoved": true
+  },
   "changes": {
     "counters": "Restore shared font-weight400 and centred alignment. Keep the normalized Japan wrapper. The browser fixture compares real JapanCatalogCount with the existing shared market count.",
     "price": "Use the existing RUB CatalogPrice in grid and list for both source auction sorts. Preserve the original JPY source value only as article metadata. Label a seller-only price as excluding delivery and payments.",
@@ -122,7 +157,7 @@
       "runtimeAndMain": true
     },
     "localBrowserExecution": "unavailable: Chromium binary missing; official browser download returned403; required existing GitHub Chromium workflow will verify the exact candidate",
-    "requiredSourceAndPublicationGates": "unchanged; no release or live-fix claim until exact candidate succeeds",
+    "requiredSourceAndPublicationGates": "Exact CI5 passed; release72 runs unchanged source/count/price/functional/state/lease/rollback gates. No production claim until accepted artifact and live readback.",
     "localPhotoNativeTests": {
       "passed": 22,
       "failed": 0,
@@ -163,7 +198,7 @@
       "clientAndServerBuildPassed": true,
       "realCardSsrBytes": 4025,
       "nativePhotoPassed": 7,
-      "browserVerification": "CI3 bootstrap and six desktop base cases passed; full recovery verification awaits CI4",
+      "browserVerification": "Passed in exact-runtime requiredCI5:12 base and8 recovery cases.",
       "productionFilesChangedSince22f": 0,
       "reportContractPreserved": {
         "baseCases": 12,
@@ -217,7 +252,7 @@
         "zero blank photo regions",
         "photo availability remains diagnostic"
       ],
-      "browserAndLiveVerification": "required CI5 and release acceptance pending",
+      "browserAndLiveVerification": "CI5 passed; release72 observed48cards/2batches/zero blank regions and useful photo fallback controls. Release72 was rolled back for the independent RUB style proof failure.",
       "existingObserverMockUpdated": true,
       "finalTargetedPassed": 19
     },
@@ -248,10 +283,51 @@
         "javascriptBytes": 564295,
         "nodeSyntax": true,
         "diffCheck": true,
-        "browserStatus": "Requires next exact CI; no local browser execution"
+        "browserStatus": "Passed exact-runtime CI5."
       },
       "productionCodeChanged": false,
-      "nextBrowserRun": "required CI5"
+      "nextBrowserRun": "CI5 completed success; successor requires a new exact runtime run."
+    },
+    "rootVisualReview": {
+      "artifactId": 15356910035,
+      "artifactSha256": "297ffe29ef3875fa50cf456341c88b83562839b479fc54b62f182fb188a263cd",
+      "screenshots": [
+        "market-preview-1280-light.png",
+        "market-preview-390-dark.png"
+      ],
+      "fixtureOnly": true,
+      "verified": "Shared regular-weight centered counter appearance, including real Japan counter."
+    },
+    "photoArtifact": {
+      "id": 15356910020,
+      "sha256": "da7a538e86a7d5226c2a72ba98e38707e168f8223d3ff23fd24bb586add0c2c0",
+      "report": {
+        "version": 1,
+        "kind": "japan-photo-retry-browser-v1",
+        "passed": true,
+        "widths": [
+          1440,
+          390
+        ],
+        "caseCount": 12,
+        "checks": {
+          "transientRecovery": true,
+          "persistentFailureBound": true,
+          "sourceChangeCancellation": true,
+          "unmountCancellation": true,
+          "exactUrl": true,
+          "noExternalRequests": true,
+          "protectedPhotoPreserved": true,
+          "lazyLoadRecovery": true
+        },
+        "recoveryCaseCount": 8,
+        "recoveryChecks": {
+          "preHydrationFailure": true,
+          "manualRetry": true,
+          "decodedPreview": true,
+          "onlineBound": true
+        }
+      }
     }
   },
   "limits": [
@@ -518,5 +594,87 @@
       "webkitCases": 15,
       "sharingScenarios": 21
     }
-  ]
+  ],
+  "auxiliaryCi5": [
+    {
+      "runId": 46374172001,
+      "name": "navigation retention",
+      "controllerSha": "1a444640e254e84389c9c841ceb2daadc7e4796f",
+      "status": "success",
+      "jobId": 141697710075,
+      "artifactId": 15355941558,
+      "artifactSha256": "fae04a56eefcbac47623a38dc022f85d45ee0c1c8dd53f60afe0bbd46657dddf",
+      "nativePassed": 50,
+      "afterChecksPerWidth": 14,
+      "widths": [
+        390,
+        1440
+      ]
+    },
+    {
+      "runId": 46374171988,
+      "name": "WebKit and sharing",
+      "controllerSha": "1a444640e254e84389c9c841ceb2daadc7e4796f",
+      "status": "success",
+      "jobId": 141697709904,
+      "artifactId": 15355961538,
+      "artifactSha256": "dad731b9e73546570c14e089b6c0206157c5e9808579189a56280506bbe2a6b6",
+      "webkitCases": 15,
+      "sharingScenarios": 21
+    }
+  ],
+  "cookieNoticeFollowup": {
+    "reason": "User required retaining the initial cookie notice; release71 incorrectly removed the entire AnalyticsChoiceNotice. A functional notice without analytics is restored in candidate d950.",
+    "report": "2026-11-30-cookie-notice-restoration.json",
+    "runtimeSha": "f732615c11b75220d6d40e1de36c9412d7382491",
+    "acceptedBase": "e7934c27983331cb51dca5aa1917341bbdca9732",
+    "combinedChangedPaths": 21,
+    "runtimeTree": "c385d3869f9cda647485ddd76eb4433ff565fcea",
+    "reviewedListRecoveryFollowup": true
+  },
+  "rootVisualReview": {
+    "artifactId": 15356910035,
+    "artifactSha256": "297ffe29ef3875fa50cf456341c88b83562839b479fc54b62f182fb188a263cd",
+    "screenshots": [
+      "market-preview-1280-light.png",
+      "market-preview-390-dark.png"
+    ],
+    "fixtureOnly": true,
+    "verified": "Shared regular-weight centered counter appearance, including real Japan counter."
+  },
+  "rubProofFailureDiagnosis": {
+    "stage": "stability_source_price_desc",
+    "code": "japan_browser_source_price_rub_price_display",
+    "timeout": false,
+    "freshPageReceipts": 6,
+    "cards": 24,
+    "productionCss": "apps/web/app/public-typography.css: .font-black/.font-extrabold under public marker and .ac-page-copy use600",
+    "oldProof": "requires fontWeight>=700",
+    "fixtureGap": "Price-sort fixture loads public CSS but omits data-public-typography marker, so600 rule is inactive.",
+    "rawPerRowFailureValuesSaved": false,
+    "next": "Align proof with actual canonical600 and activate production wrapper in fixture; preserve all other price/source/count gates.",
+    "correction": {
+      "status": "local targeted checks passed; real Chromium requiredCI pending",
+      "canonicalFontWeight": 600,
+      "exactWeightRequired": true,
+      "nativePassed": 37,
+      "otherPriceSourceCountPredicatesPreserved": true,
+      "missingPublicMarkerAndCssRejectionAdded": true,
+      "boundedFailureDiagnostic": {
+        "positions": 4,
+        "includes": [
+          "failed predicate names",
+          "computed fontPx",
+          "computed fontWeight"
+        ],
+        "omits": [
+          "card text",
+          "offer ID",
+          "URLs",
+          "source JPY"
+        ]
+      },
+      "scopedPatchSha256": "678a7e49e10c44e67e0c6d6b926017ff8cffd90fb36531a48e58488362556934"
+    }
+  }
 }

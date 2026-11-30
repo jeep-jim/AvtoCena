@@ -8,7 +8,8 @@ import {runInNewContext} from 'node:vm';
 import * as scope from '../scripts/catalog-next/japan-stability-code-scope.mjs';
 import {japanSourcePriceOrderRequirement, japanRubPriceDisplayRequirement, japanSourcePriceCountApi, japanSourcePriceApiAllowed,
   japanSourcePriceContinuation, verifyJapanSourcePriceRows, verifyJapanSourcePriceDomRows,
-  verifyJapanSourcePriceAppend, verifyJapanSourcePriceFreshReceipts, readJapanSourcePriceFirstPage, verifyJapanRubPriceDisplayRows}
+  verifyJapanSourcePriceAppend, verifyJapanSourcePriceFreshReceipts, readJapanSourcePriceFirstPage,
+  readJapanSourcePriceDomRows, verifyJapanRubPriceDisplayRows}
   from '../scripts/catalog-next/japan-source-price-order-browser.mjs';
 import {sourcePriceOrderReport} from './helpers/japan-source-price-order-report-fixture.mjs';
 import {sourceCountReport, a4Power160ContinuationReport} from './helpers/japan-source-count-report-fixture.mjs';
@@ -160,7 +161,7 @@ function rubDomRows(count) {
     priceNodes: 1, priceAttribute: String(12345.678 + index), priceText: null,
     priceOnCard: true, nestedSourcePriceNodes: 0, primaryPriceNodes: 1,
     primaryPriceText: (1500000 + index).toLocaleString('ru-RU') + '₽', primaryPriceVisible: true,
-    visibleYenPrice: false, primaryPriceFontPx: 22, primaryPriceFontWeight: 900,
+    visibleYenPrice: false, primaryPriceFontPx: 22, primaryPriceFontWeight: 600,
     powerPhase: 'known', unknownMarkers: 0, supplierMarkers: 1}));
 }
 
@@ -174,12 +175,14 @@ test('the exact successor verifies a visible primary RUB price without relabelin
     assert.deepEqual(source.map(row => row.priceJpy), values.map(row => Number(row.priceAttribute)));
     const proof = verifyJapanRubPriceDisplayRows(values);
     assert.equal(proof.shown, count); assert.equal(proof.visibleYenPrices, 0);
+    assert.equal(proof.minimumFontWeight, 600);
     assert.equal(proof.rubPricesSha256, hash(JSON.stringify(values.map((_, index) => 1500000 + index))));
     assert.throws(() => verifyJapanSourcePriceDomRows(values), /dom_price/, 'historical DOM still requires its actual visible JPY text');
     for (const patch of [{priceOnCard: false}, {nestedSourcePriceNodes: 1}, {primaryPriceNodes: 2},
       {primaryPriceVisible: false}, {visibleYenPrice: true}, {primaryPriceText: '1 500 000 ¥'},
       {primaryPriceText: 'Цена по запросу'}, {primaryPriceText: '0 ₽'}, {primaryPriceText: '1 500 000 ₽ 1 500 000 ₽'},
-      {primaryPriceFontPx: 14}, {primaryPriceFontWeight: 400}, {primaryPriceFontPx: Infinity}, {primaryPriceFontWeight: Infinity}]) {
+      {primaryPriceFontPx: 14}, {primaryPriceFontWeight: 400}, {primaryPriceFontWeight: 700}, {primaryPriceFontWeight: 900},
+      {primaryPriceFontWeight: '600'}, {primaryPriceFontPx: Infinity}, {primaryPriceFontWeight: Infinity}]) {
       const changed = values.map((row, index) => index ? row : {...row, ...patch});
       assert.throws(() => verifyJapanSourcePriceDomRows(changed, {rubPrimary: true}), /rub_price_display/);
     }
@@ -213,6 +216,9 @@ test('JS and host bind both RUB observations while preserving all source-order, 
     report => { report.checks.priceSort.checks[0].rubPriceDisplay.final.oneVisibleRubPricePerCard = false; },
     report => { report.checks.priceSort.checks[0].rubPriceDisplay.initial.minimumFontPx = 14; },
     report => { report.checks.priceSort.checks[0].rubPriceDisplay.initial.minimumFontWeight = 400; },
+    report => { report.checks.priceSort.checks[0].rubPriceDisplay.initial.minimumFontWeight = 700; },
+    report => { report.checks.priceSort.checks[0].rubPriceDisplay.initial.minimumFontWeight = 900; },
+    report => { report.checks.priceSort.checks[0].rubPriceDisplay.initial.minimumFontWeight = '600'; },
     report => { report.checks.priceSort.checks[0].rubPriceDisplay.final.rubPricesSha256 = 'bad'; },
     report => { report.checks.priceSort.checks[0].rubPriceDisplay.final.extra = true; },
     report => { report.checks.priceSort.checks[0].nextPage.stale = true; },
@@ -249,7 +255,8 @@ test('source price evidence rejects missing, stale, refused and mismatched SSR r
     assert.throws(() => verifyJapanSourcePriceFreshReceipts({...evidence, ...patch}, {ssr: true, now}));
 });
 
-function sourcePriceReadinessFixture({sort, shown = 0, scanLimited = false, malformed = false, cursorOverride, rubPrimary = false}) {
+function sourcePriceReadinessFixture({sort, shown = 0, scanLimited = false, malformed = false, cursorOverride, rubPrimary = false,
+  fontWeight = '600'}) {
   const now = new Date().toISOString(), calls = {dom: 0, receipts: 0, ready: 0, rows: 0};
   const timeout = Object.assign(Error('controlled ready timeout'), {name: 'TimeoutError'});
   const receipts = Array.from({length: scanLimited ? 8 : 1}, (_, index) => ({version: 1,
@@ -296,7 +303,7 @@ function sourcePriceReadinessFixture({sort, shown = 0, scanLimited = false, malf
     querySelector: selector => selector === 'main.ac-ajes-catalog' ? root : selector.includes('name="sort"') ? selected : form};
   const evaluate = (fn, input, extra) => runInNewContext('(' + fn.toString() + ')(input, extra)',
     {document, location: {origin: 'https://avtocena.com'}, URL, input, extra,
-      getComputedStyle: () => ({display: 'block', visibility: 'visible', opacity: '1', fontSize: '22px', fontWeight: '900'})});
+      getComputedStyle: () => ({display: 'block', visibility: 'visible', opacity: '1', fontSize: '22px', fontWeight})});
   const view = {
     evaluate: async (fn, input) => { calls.dom++; return structuredClone(evaluate(fn, input)); },
     waitForFunction: async (fn, input, options) => {
@@ -379,6 +386,37 @@ test('the actual DOM collector reads root FINISH metadata and independently prov
   assert.deepEqual(display, verifyJapanRubPriceDisplayRows(rubDomRows(24)));
   assert.equal(progress.firstPageReadiness[0].beforeWait.dom.auctionPriceCards, 24);
   assert.deepEqual(fixture.calls, {dom: 1, receipts: 1, ready: 1, rows: 1});
+});
+
+test('failed public typography retains bounded row diagnostics without substituting for the RUB or source proof', async () => {
+  const sort = 'totalRub';
+  for (const fontWeight of ['400', '700', '900']) {
+    const fixture = sourcePriceReadinessFixture({sort, shown: 24, rubPrimary: true, fontWeight}), progress = {};
+    let display;
+    await assert.rejects(readJapanSourcePriceFirstPage(fixture.view, {sort, previousCursor: cursor, progress,
+      readSsrPageEvidence: readJapanSsrPageEvidence, rubPrimary: true, onDisplay: value => { display = value; }}),
+    /japan_browser_source_price_rub_price_display/);
+    const diagnostic = progress.firstPageReadiness[0];
+    assert.equal(diagnostic.failure.timeout, false);
+    assert.deepEqual(diagnostic.rubPriceDisplayFailure, {shown: 24, omittedFailedRows: 20,
+      failedRows: Array.from({length: 4}, (_, index) => ({index, failedChecks: ['fontWeight'], fontPx: 22, fontWeight: Number(fontWeight)}))});
+    assert.equal(display, undefined); assert.equal(progress.checks, undefined);
+    assert.deepEqual(fixture.calls, {dom: 2, receipts: 2, ready: 1, rows: 1});
+  }
+  const fixture = sourcePriceReadinessFixture({sort, shown: 48, rubPrimary: true, fontWeight: '900'});
+  let appendDiagnostic;
+  await assert.rejects(readJapanSourcePriceDomRows(fixture.view, 48, sort, {rubPrimary: true,
+    onDisplayFailure: value => { appendDiagnostic = value; throw Error('DIAGNOSTIC_CALLBACK_FAILURE'); }}),
+  /japan_browser_source_price_rub_price_display/);
+  assert.equal(appendDiagnostic.failedRows.length, 4); assert.equal(appendDiagnostic.omittedFailedRows, 44);
+  assert.deepEqual(fixture.calls, {dom: 0, receipts: 0, ready: 0, rows: 1});
+  const privateRows = rubDomRows(24).map(row => ({...row, id: 'PRIVATE_OFFER', primaryPriceText: 'PRIVATE_PRICE_AND_URL'}));
+  assert.throws(() => verifyJapanRubPriceDisplayRows(privateRows), error => {
+    const diagnostic = error.rubPriceDisplayDiagnostic;
+    assert(diagnostic.failedRows.every(row => row.failedChecks.join() === 'positiveIntegerRub'));
+    assert.equal(JSON.stringify(diagnostic).includes('PRIVATE_'), false);
+    return error.message === 'japan_browser_source_price_rub_price_display';
+  });
 });
 
 test('the exact runtime fixture selects root FINISH with RUB proof while the retained profile still requires nested JPY', async () => {
@@ -484,11 +522,12 @@ test('Python and JS agree on new proof and retain exact historical profiles', ()
 import importlib.util,json,sys
 spec=importlib.util.spec_from_file_location('release_host','scripts/catalog-next/release-host.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-profiles=m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[:-4]
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-4] is m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-3] is m.JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-2] is m.PRIVACY_UI_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-1] is m.JAPAN_UI_PHOTO_CODE_FILES
+profiles=m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[:-5]
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-5] is m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-4] is m.JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-3] is m.PRIVACY_UI_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-2] is m.JAPAN_UI_PHOTO_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-1] is m.COOKIE_NOTICE_CODE_FILES
 assert m.checked_japan_stability_image_files(sorted(m.PRIVACY_UI_CODE_FILES),True,m.PRIVACY_UI_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.PRIVACY_UI_CODE_FILES
 assert len(profiles)==11 and [len(profile) for profile in profiles]==[24,28,41,44,48,49,52,55,53,58,62]
 for profile in profiles:
