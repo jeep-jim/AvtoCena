@@ -136,9 +136,9 @@ try{
    await page.waitForFunction(()=>new URLSearchParams(location.search).get('fuel')==='diesel');
    assert.equal((await countLabel.textContent()).trim(),'321');
    assert.equal(await status.getAttribute('aria-busy'),'true');
-   assert.match(await status.textContent(),/Обновляем…/,'the retained numeric value remains visibly pending');
+   assert.equal((await status.innerText()).trim(),'321','pending state keeps one numeric line and uses aria-busy without a second caption');
    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('fixture:catalog-count',{detail:{initial:{fuel:'diesel'},count:{queryKey:'{}',text:'999'}}})));
-   await page.waitForFunction(()=>document.querySelector('.ac-mobile-filter-header [data-catalog-filter-count-label]')?.textContent.trim()==='Количество уточняется');
+   await page.waitForFunction(()=>document.querySelector('.ac-mobile-filter-header [data-catalog-filter-count-label]')?.textContent.trim()==='');
    assert.equal((await status.textContent()).includes('999'),false);
    const requestCount=requests.length;const viewRenders=await page.locator('[data-view-render-count]').getAttribute('data-view-render-count');
    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('fixture:catalog-count',{detail:{count:{queryKey:JSON.stringify({fuel:'diesel'}),text:'17'}}})));
@@ -149,8 +149,18 @@ try{
    await close.click();await sheet.waitFor({state:'hidden'});await openSheet(page);
    assert.equal(await sheet.locator('input[name="fuel"]').inputValue(),'diesel');assert.equal((await countLabel.textContent()).trim(),'17');
    await page.screenshot({path:`${out}/counter-collapse-light.png`,fullPage:true});
+   const observedAt=new Date(Date.now()-60*60_000).toISOString();
+   const summary={total:639014,stale:true,observedAt,upperBound:true,precision:'source-upper-bound',selectionScope:'source-candidates',sourceScopeComplete:true,
+    sourceCountProof:{version:1,kind:'japan-source-count',predicateVersion:'japan-source-candidates-v1',requestedQueryHash:'d'.repeat(64),sourceQueryHash:'e'.repeat(64),evidenceEpoch:'f'.repeat(64),sourceTotal:639014,sourceObservedAt:observedAt,sourceScopeComplete:true,directoryComplete:true}};
+   await page.evaluate(summary=>window.dispatchEvent(new CustomEvent('fixture:catalog-count',{detail:{count:{queryKey:JSON.stringify({fuel:'diesel'}),text:'639014',summary}}})),summary);
+   await page.waitForFunction(()=>document.querySelector('.ac-mobile-filter-header [data-catalog-filter-count-label]')?.textContent.replace(/\s/g,'')==='639014');
+   assert.equal((await status.innerText()).trim(),'639\u00a0014','retained source count is numeric-only across the complete filter status');
+   assert.equal(await status.getAttribute('aria-busy'),'false');
+   assert.equal(requests.length,requestCount,'rendering retained metadata must not issue another count or list request');
+   assert.equal(await page.locator('[data-view-render-count]').getAttribute('data-view-render-count'),viewRenders,'retained count updates stay isolated from view consumers');
+   await page.screenshot({path:`${out}/counter-stale-639014-light.png`,fullPage:true});
    await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.screenshot({path:`${out}/counter-collapse-dark.png`,fullPage:true});
-   results.push({streamedCounter:true,staleQueryIgnored:true,extraCountRequests:0,collapsePreservesFilters:true,offerIcons:true,boldRestored:true});save();
+   results.push({streamedCounter:true,staleQueryIgnored:true,stale639014NumericOnly:true,unknownEmpty:true,singleLinePending:true,extraCountRequests:0,collapsePreservesFilters:true,offerIcons:true,boldRestored:true});save();
   }finally{await c.close();}
  }
  console.log(JSON.stringify({passed:true,mode:live?'live':'fixture',browser:browserName,cases:results.length}));

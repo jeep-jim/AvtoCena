@@ -65,7 +65,7 @@ test('an unreadable collection switch stays fail-closed and visibly unavailable 
  assert.match(markup,/aria-label="Япония"/);assert.match(markup,/Не удалось загрузить автомобили/);
  assert.match(markup,/data-status="unavailable"/);assert.match(markup,/data-japan-count-status="pending"/);
  assert.match(markup,/data-japan-loaded-count="0"/);
- assert.match(markup,/data-japan-count-label="true"[^>]*>Количество уточняется</);
+ assert.match(markup,/data-japan-count-label="true"[^>]*><\/span>/);
  assert.doesNotMatch(markup,/data-catalog-market-count/);assert.doesNotMatch(markup,/Найдено\s*(?:до\s*)?0(?:\s|<|$)/);
  assert.doesNotMatch(markup,/data-car-id=/);
  assert.equal(state.pageReads.length,0);assert.equal(state.countReads.length,0);
@@ -94,7 +94,7 @@ test('the streamed Japanese fallback has the same accessible title and preserves
  const markup=await html(api.JapanRailLoading({params:{city:'Казань',fuel:'electric',powerTo:'160'}}));
  assert.match(markup,/aria-label="Япония"/);assert.match(markup,/aria-busy="true"/);assert.match(markup,/Загружаем автомобили/);
  assert.match(markup,/\/cars\/japan\?/);assert.match(markup,/fuel=electric/);assert.match(markup,/powerTo=160/);
- assert.match(markup,/Количество уточняется/);assert.doesNotMatch(markup,/data-catalog-market-count="0"/);
+ assert.doesNotMatch(markup,/Количество уточняется|data-catalog-market-count="0"/);
 });
 
 test('a Japanese power preview preserves supplier and unknown card facts without a long summary or false exact count',async t=>{
@@ -109,7 +109,7 @@ test('a Japanese power preview preserves supplier and unknown card facts without
  assert.match(markup,/data-japan-auction-rail="true"/);assert.match(markup,/data-status="ready"/);
  assert.doesNotMatch(markup,/Мощность по данным поставщика:|Мощность не указана:|Отбор не подтверждает право/);
  assert.match(markup,/data-japan-count-status="partial"/);assert.match(markup,/data-japan-loaded-count="2"/);
- assert.match(markup,/data-japan-count-label="true"[^>]*>Количество уточняется</);
+ assert.match(markup,/data-japan-count-label="true"[^>]*><\/span>/);
  assert.doesNotMatch(markup,/data-catalog-market-count/);assert.doesNotMatch(markup,/Найдено\s*(?:до\s*)?0(?:\s|<|$)/);
  assert.equal((markup.match(/data-car-id=/g)||[]).length,2);
  assert.deepEqual(state.cardOffers,original,'the rail passes each known/unknown source fact unchanged to its card');

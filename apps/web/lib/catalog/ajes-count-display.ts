@@ -2,7 +2,6 @@ import {formatCatalogCount} from './count-format';
 import type {AjesCountProof} from './ajes-census';
 import {isAjesSourceCountSummary,type AjesSourceCountProof} from './ajes-source-count';
 
-const countDate=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Novokuznetsk',day:'numeric',month:'long',year:'numeric'});
 export const AJES_COUNT_FRESH_MS=30*60_000;
 
 export type AjesCountSummary = {total:number; stale:boolean; observedAt:string; upperBound:boolean;countProof?:AjesCountProof;
@@ -30,15 +29,11 @@ function admittedCount(summary?:AjesCountSummary|null):summary is AjesCountSumma
 function usableCount(summary?:AjesCountSummary|null):summary is AjesCountSummary {
  return admittedCount(summary)||isAjesSourceCountSummary(summary);
 }
-/** A list outage must not discard an independently received aggregate. */
+/** Display only the validated aggregate. Freshness and provenance remain in
+ * metadata; an unavailable aggregate never becomes the number of loaded cards. */
 export function ajesCountText(summary?:AjesCountSummary|null):string {
  summary=agedCount(summary);
- if(!usableCount(summary))return 'Количество уточняется';
- const total=formatCatalogCount(summary.total);
- if(!summary.stale)return total;
- const observedAt=new Date(summary.observedAt);
- if(!Number.isFinite(observedAt.getTime()))return 'Количество уточняется';
- return `${total} · данные на ${countDate.format(observedAt)}`;
+ return usableCount(summary)?formatCatalogCount(summary.total):'';
 }
 export function exactAjesCount(summary?:AjesCountSummary|null):number|undefined {
  summary=agedCount(summary);
@@ -72,16 +67,13 @@ export function ajesVisibleCount(summary?:AjesCountSummary|null,loaded?:number) 
  // Only a complete candidate scope is an upper bound of the user's selection.
  if(isAjesSourceCountSummary(summary)&&(loadedCount===undefined||summary.total>=loadedCount))
   return {text:ajesCountText(summary),total,loadedCount,status:summary.sourceScopeComplete?'bounded' as const:'source' as const};
- const text='Количество уточняется';
+ const text='';
  return {text,total,loadedCount,status:loadedCount&&loadedCount>0?'partial' as const:'pending' as const};
 }
 /** The shared heading, home rail and filter label show the same numeric value.
  * Exact/source precision stays in count metadata; loaded rows never populate `total`. */
 export function ajesCountLabel(summary?:AjesCountSummary|null,loaded?:number):string {
- const count=ajesVisibleCount(summary,loaded);
- if(count.status==='exact'||count.status==='bounded'||count.status==='source')return count.text;
- if(count.status==='stale')return `По последним данным: ${count.text}`;
- return count.text;
+ return ajesVisibleCount(summary,loaded).text;
 }
 export function ajesCountExplanation(summary?:AjesCountSummary|null,loaded?:number):string|undefined {
  const count=ajesVisibleCount(summary,loaded);
@@ -94,11 +86,8 @@ export function ajesCountExplanation(summary?:AjesCountSummary|null,loaded?:numb
  if(count.status==='exact'&&shown)return shown;
  return undefined;
 }
-/** Aggregate counts survive cursor page filling. Admission may remove rows, so
- * a cursor's eventual page count is an upper bound, never an exact last link. */
-export function ajesPaginationCountText(summary?:AjesCountSummary|null,pageSize=24):string {
- if(!admittedCount(summary)||!Number.isSafeInteger(pageSize)||pageSize<1)return ajesCountText(summary);
- const text=ajesCountText(summary);
- return text==='Количество уточняется'?text:`${text} · ${formatCatalogCount(Math.ceil(summary.total/pageSize))} стр.`;
+/** A count label is independent of cursor pagination and contains no copy. */
+export function ajesPaginationCountText(summary?:AjesCountSummary|null,_pageSize=24):string {
+ return ajesCountText(summary);
 }
 

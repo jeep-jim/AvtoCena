@@ -22,7 +22,7 @@ export function japanRailHref(params:JapanRailParams={}) {
 export function JapanRailFrame({params={},count,children,busy=false,status='ready'}:{params?:JapanRailParams;count?:ReactNode;children:ReactNode;busy?:boolean;status?:'loading'|'ready'|'empty'|'unavailable'}) {
  return <section aria-label="Япония" aria-busy={busy||undefined} data-japan-auction-rail="true" data-status={status} className="min-w-0">
   <div className="mb-3 flex items-end justify-between gap-3">
-   <h2 className="flex flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market="japan" className="h-5 w-7 md:h-6 md:w-9"/><span>Япония</span>{count??<MarketResultCount>Количество уточняется</MarketResultCount>}</h2>
+   <h2 className="flex flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market="japan" className="h-5 w-7 md:h-6 md:w-9"/><span>Япония</span>{count??<MarketResultCount>{null}</MarketResultCount>}</h2>
    <Link href={japanRailHref(params)} className="ac-market-all-link shrink-0 text-sm font-black">Все →</Link>
   </div>
   {children}

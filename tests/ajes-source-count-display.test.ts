@@ -29,18 +29,18 @@ test('a source scope that can lose local matches is not labelled a global upper 
   assert.equal(ajesCountExplanation(source,shown),undefined);
  }
 });
-test('failed or contradictory counts retain explicitly labelled loaded matches',t=>{
+test('failed or contradictory counts stay empty without promoting loaded matches',t=>{
  t.mock.method(Date,'now',()=>Date.parse('2026-11-28T08:15:00Z'));
  for(const summary of [null,{total:0,stale:false,observedAt,upperBound:true},createAjesSourceCountSummary({total:10,stale:false,observedAt},binding)]){
-  assert.equal(ajesCountLabel(summary,24),'Количество уточняется');
+  assert.equal(ajesCountLabel(summary,24),'');
   assert.equal(ajesVisibleCount(summary,24).total,undefined);
  }
- assert.equal(ajesCountLabel(null,0),'Количество уточняется');
- assert.equal(ajesCountLabel(null),'Количество уточняется');
+ assert.equal(ajesCountLabel(null,0),'');
+ assert.equal(ajesCountLabel(null),'');
  const exact={total:0,stale:false,observedAt,upperBound:false};
  assert.equal(ajesCountLabel(exact,0),'0');
 });
-test('count cache retains dates, expires to a historical label and never renews on failure',t=>{
+test('count cache keeps original dates and stale metadata while its visible label remains numeric',t=>{
  let now=Date.parse('2026-11-28T08:15:00Z');t.mock.method(Date,'now',()=>now);
  const source=createAjesSourceCountSummary({total:46,stale:false,observedAt},binding);
  assert.equal(latestAjesCountSummary(source,null),source);
@@ -49,10 +49,10 @@ test('count cache retains dates, expires to a historical label and never renews 
  now=Date.parse('2026-11-28T08:30:01Z');
  const retained=latestAjesCountSummary(source,null)!;
  assert.equal(retained.stale,true);assert.equal(retained.observedAt,observedAt);
- assert.match(ajesCountLabel(retained,24),/^По последним данным: 46 · данные на/);
+ assert.equal(ajesCountLabel(retained,24),'46');
  assert.equal(ajesVisibleCount(retained,24).status,'stale');
  assert.equal(exactAjesCount(retained),undefined);
  now=Date.parse('2026-12-05T08:00:00Z');
  assert.equal(latestAjesCountSummary(retained,null),null);
- assert.equal(ajesCountLabel(retained,24),'Количество уточняется');
+ assert.equal(ajesCountLabel(retained,24),'');
 });

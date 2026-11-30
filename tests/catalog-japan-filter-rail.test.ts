@@ -37,7 +37,8 @@ test('all-market filtered results retain Japan, filtered stock and navigation co
  assert.equal(elements.filter(x=>x.type?.name==='BrandLogoRail').length,1,'one complete public brand rail');
  const counter=elements.find(x=>x.type?.name==='ResolvedCatalogCount');
  const summary=await counter.props.summary;assert.deepEqual(summary,{total:1,countIncomplete:true,countPrecision:'unknown'});
- const label=await counter.type(counter.props);assert.match(renderToStaticMarkup(label),/Общее количество уточняется/);
+ const label=await counter.type(counter.props);assert.equal(renderToStaticMarkup(label).replace(/<[^>]*>/g,''),'');
+ assert.match(renderToStaticMarkup(label),/data-catalog-count-precision="unknown"/);
  assert.doesNotMatch(renderToStaticMarkup(label),/data-catalog-result-value/,'the confirmed stock subset is not a full inventory count');
  const dealer={id:'test',markets:['japan'],href:'/dealers/test',preview:false};
  elements.length=0;walk(await m.exports.CatalogContent({params,dealer,embedded:true}));
@@ -72,7 +73,7 @@ test('all-market filtered results retain Japan, filtered stock and navigation co
    const aggregate=elements.find(x=>x.type?.name==='ResolvedCatalogCount'),value=await aggregate.props.summary;
    assert.equal(value.countIncomplete,true);assert.equal(value.countPrecision,'unknown');
    const markup=renderToStaticMarkup(await aggregate.type(aggregate.props));
-   assert.match(markup,/Общее количество уточняется/);assert.doesNotMatch(markup,/data-catalog-result-value/);
+   assert.equal(markup.replace(/<[^>]*>/g,''),'');assert.match(markup,/data-catalog-count-precision="unknown"/);assert.doesNotMatch(markup,/data-catalog-result-value/);
   }
   fixture.__catalogFixtureCount=source;fixture.__catalogFixtureInitialCount={...source,stale:true};
   elements.length=0;walk(await m.exports.CatalogContent({params:audiParams}));
