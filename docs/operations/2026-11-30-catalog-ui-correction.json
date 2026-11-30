@@ -1,8 +1,8 @@
 {
   "version": 1,
   "kind": "catalog-ui-correction",
-  "status": "release68_rolled_back_followup_prepared",
-  "checkedAt": "2026-11-30T08:06:59+07:00",
+  "status": "release69_rolled_back_audi_admission_mismatch_under_investigation",
+  "checkedAt": "2026-11-30T08:52:41+07:00",
   "source": {
     "retainedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
     "runtimeSha": "fac85e9fd4ffc9b8cff7aa82484061596a8abb0a",
@@ -200,10 +200,184 @@
   },
   "followup": {
     "runtimeUnchanged": true,
-    "action": "Run the existing mandatory canonical Audi/count/append journey before the broader stability group, once; retain every final functional, freshness, source, state and rollback gate.",
+    "action": "Reconstruct bounded saved first-page Audi inputs with the exact pinned runtime; inspect admission and postpricing identity without relaxing power, membership, cursor, source or rollback guards.",
+    "supplierDiagnosticRequests": 0,
     "storageRetryAdded": false,
     "timeoutsChanged": false,
     "automaticReleaseRetryLoop": false,
-    "next": "Exact controller CI, then one bounded release; diagnose its actual first failure if any."
+    "next": "Prove a reproducible transition, make a minimal runtime correction, then repeat exact CI and complete live acceptance."
+  },
+  "followupControllerCi": {
+    "runId": "46332997630",
+    "reviewedSourceSha": "c6b74818332725fa284ebc4bb5276caafe416168",
+    "reviewedSourceTree": "3e4a7d6790840dd6998b432543c172c62dab7a2c",
+    "status": "completed",
+    "conclusion": "success",
+    "requiredSteps": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "allRequiredStepsSucceeded": true,
+    "detailedCountsReextracted": false
+  },
+  "release69": {
+    "runId": "46333855873",
+    "markerSha": "d244ea72ac6b40d906a3c0e44cfbfcc41188794e",
+    "controllerSha": "c6b74818332725fa284ebc4bb5276caafe416168",
+    "status": "rolled_back",
+    "published": false,
+    "completed": false,
+    "finishedAt": "2026-11-30T01:37:08.437Z",
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "recovered": true,
+    "retainedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0,
+    "artifactId": "15340360137",
+    "artifactBytes": 7790059,
+    "artifactSha256": "854dfe808777b829208587d923653b5850ffd87caee4e255d8baafe4cd5f483a",
+    "browserReportBytes": 31508,
+    "browserReportSha256": "8a8d047113c7ba5ae2df1dd015e073ac151a27397b83d310f734c34c2195a423",
+    "firstFailure": {
+      "stage": "catalog_ui_power",
+      "code": "japan_browser_catalog_ui_fresh_receipts",
+      "diagnosticStage": "catalog_ui_first_page_diagnostic",
+      "status": 409,
+      "requestedAt": "2026-11-30T01:36:08.808Z",
+      "receivedAt": "2026-11-30T01:36:09.270Z",
+      "durationMs": 462,
+      "pipeline": {
+        "version": 1,
+        "kind": "japan-pipeline-failure-v1",
+        "stage": "admission_conversion",
+        "category": "unexpected"
+      },
+      "page": 1,
+      "afterPresent": false,
+      "sourceReceiptsPresent": false
+    },
+    "partialUiProof": {
+      "logoDirectory": [
+        {
+          "brand": "Audi",
+          "slug": "audi",
+          "status": "checked",
+          "occurrences": 1,
+          "labelCanonical": true,
+          "hrefCanonical": true,
+          "logoCanonical": true,
+          "decoded": true
+        },
+        {
+          "brand": "Mercedes-Benz",
+          "slug": "mercedes-benz",
+          "status": "checked",
+          "occurrences": 1,
+          "labelCanonical": true,
+          "hrefCanonical": true,
+          "logoCanonical": true,
+          "decoded": true
+        },
+        {
+          "brand": "Alfa Romeo",
+          "slug": "alfa-romeo",
+          "status": "checked",
+          "occurrences": 1,
+          "labelCanonical": true,
+          "hrefCanonical": true,
+          "logoCanonical": true,
+          "decoded": true
+        }
+      ],
+      "aggregate": {
+        "total": 20879,
+        "sectionSum": 20879,
+        "precision": "source-upper-bound",
+        "numericLabel": true,
+        "sourcePrecisionPreserved": true,
+        "exactAdmittedTotalClaimed": false,
+        "sections": [
+          {
+            "market": "china",
+            "total": 16046,
+            "precision": "exact",
+            "numericLabel": true
+          },
+          {
+            "market": "japan",
+            "total": 3024,
+            "precision": "source-upper-bound",
+            "numericLabel": true,
+            "sourceCount": {
+              "status": "bounded",
+              "sourceTotal": 3024,
+              "requestedQueryHash": "d746b58639acc2c7f8f07c60b74252378eccc17c108abd49f06ba8128769f7eb",
+              "observedAt": "2026-11-30T01:35:59.079Z",
+              "loadedCount": 6,
+              "proofKind": "japan-source-count"
+            }
+          },
+          {
+            "market": "green",
+            "total": 7,
+            "precision": "exact",
+            "numericLabel": true
+          },
+          {
+            "market": "korea",
+            "total": 955,
+            "precision": "exact",
+            "numericLabel": true
+          },
+          {
+            "market": "uae",
+            "total": 535,
+            "precision": "exact",
+            "numericLabel": true
+          },
+          {
+            "market": "europe",
+            "total": 289,
+            "precision": "exact",
+            "numericLabel": true
+          },
+          {
+            "market": "georgia",
+            "total": 23,
+            "precision": "exact",
+            "numericLabel": true
+          }
+        ]
+      },
+      "ordinaryAppendRequests": 0,
+      "fullCatalogUiAccepted": false
+    },
+    "postPricingIdentityOrMembershipGuardIdentified": true,
+    "specificRowOrTransitionIdentified": false,
+    "olderSourceFailureAttributedToTarget": false,
+    "candidateImageCleanup": {
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "fac85e9fd4ffc9b8cff7aa82484061596a8abb0a",
+      "imageId": "sha256:2ea258326dcf50995dba673e4ac1379437ac00384bd94a800ad1c937ee3084ed",
+      "reason": "exact_terminal_image"
+    }
   }
 }
