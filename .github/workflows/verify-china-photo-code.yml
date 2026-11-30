@@ -48,6 +48,7 @@ on:
       - tests/catalog-next-serving-compatibility.test.mjs
       - tests/release-speed-guard-contract.test.mjs
       - tests/browser/photo-japan-recovery-clock.mjs
+      - tests/browser/ajes-pagination.mjs
       - tests/browser/japan-legacy-redirect.mjs
       - tests/browser/japan-model-controls-ready.mjs
       - scripts/catalog-next/japan-exact-count-browser.mjs
