@@ -3,7 +3,7 @@
   "kind": "numeric-only-catalog-counters",
   "date": "2026-11-30",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "prepared_not_published",
+  "status": "published_accepted",
   "ownerRequest": "Remove the lower duplicate line beneath the market count. Display one known numeric value after the market and in vehicle results/filter counts, without Найдено/Нашли/Показано or unit suffixes.",
   "runtime": {
     "sha": "eddcd5564093a8982bf07e935167db91a887d5d1",
@@ -148,11 +148,39 @@
     }
   },
   "requiredCi": {
-    "status": "new_exact_runtime_requires_ci",
-    "previousFailedRunId": 46433396606
+    "status": "completed",
+    "conclusion": "success",
+    "runId": 46437314548,
+    "runNumber": 154,
+    "controllerSha": "0f153d75393e7f995efaaf9715c035fa5fce7f3b",
+    "runtimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+    "controllerPassed": 2426,
+    "controllerFailed": 0,
+    "controllerExistingSkipped": 31,
+    "nativePassed": 1032,
+    "nativeFailed": 0,
+    "allNumericPrivacyCookieBrowserChecksPassed": true
   },
-  "publication": null,
-  "ordinaryBrowserQa": null,
+  "publication": {
+    "runNumber": 78,
+    "runId": 46440006349,
+    "markerSha": "44988279159c0d4594abfb1a7db8ce407855f595",
+    "runtimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+    "status": "completed",
+    "conclusion": "success",
+    "acceptedAt": "2026-11-30T15:00:13.873Z",
+    "imageId": "sha256:abb4b54d222a6894f4644c0de09c683f39b7a6b032251111fa2156e6dcc4f3cb",
+    "retentionPreserved": true,
+    "leaseReleased": true
+  },
+  "ordinaryBrowserQa": {
+    "report": "2026-11-30-release78-continuation-verification.json",
+    "checkedAt": "2026-11-30T15:02:10.485Z",
+    "installedRuntimeVerified": true,
+    "oldVisibleCountCopyAbsent": true,
+    "firstSixImagesDecoded": true,
+    "exactUserQueryStillSourceRestricted": true
+  },
   "retainedProduction": {
     "releaseNumber": 77,
     "runtime": "70369b89422f8c32cb0e1c46b74248610be1dec2",
@@ -166,8 +194,8 @@
     "Strict functional/security/rollback gates and frozen speed baselines"
   ],
   "remainingSeparateLimitation": {
-    "report": "2026-11-30-release77-ordinary-browser.json",
-    "description": "The previously recorded Audi A4/Ussuriysk/engineTo1500/totalRub partial saved-result observation is not resolved by this presentation-only change."
+    "report": "2026-11-30-release78-continuation-verification.json",
+    "description": "The exact Audi A4/Ussuriysk/engineTo1500/totalRub query still returned stale saved results to the ordinary verification browser. Its own LIST request received the supplier bot/ban refusal class (visitor_restricted), before and after publication. No scope-wide outage or VPN cause is established."
   },
   "ciAttempts": [
     {
@@ -232,6 +260,14 @@
       "failure": "tests/browser/catalog-sidebar-check.mjs:130 still required the old 895838 авто suffix. The actual numeric-only component returned 895838, as requested.",
       "expectedCorrection": "Require complete numeric-only text for the existing sidebar/count cases while retaining their layout, style, card, selection, pagination and query assertions.",
       "productionActivated": false
+    },
+    {
+      "runId": 46437314548,
+      "runNumber": 154,
+      "controllerSha": "0f153d75393e7f995efaaf9715c035fa5fce7f3b",
+      "runtimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46437314548",
+      "conclusion": "success"
     }
   ],
   "companionCi": [

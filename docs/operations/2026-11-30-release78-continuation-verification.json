@@ -1,0 +1,413 @@
+{
+  "version": 1,
+  "date": "2026-11-30",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "published_accepted_with_ordinary_browser_source_limit",
+  "ci": {
+    "runNumber": 154,
+    "runId": 46437314548,
+    "jobId": 141912655052,
+    "conclusion": "success",
+    "controllerSha": "0f153d75393e7f995efaaf9715c035fa5fce7f3b",
+    "controller": {
+      "tests": 2457,
+      "passed": 2426,
+      "failed": 0,
+      "skipped": 31,
+      "skipScope": "Existing diagnostics needing dedicated historical/isolated runtime checkouts"
+    },
+    "nativeRuntime": {
+      "testFiles": 106,
+      "passed": 1032,
+      "failed": 0,
+      "skipped": 0
+    },
+    "numericBrowserGroup": {
+      "commands": 5,
+      "allPassed": true
+    },
+    "privacyBrowserGroup": {
+      "commands": 5,
+      "allPassed": true
+    },
+    "cookieCases": 8,
+    "mobileOverlayCases": 15,
+    "fixtureLimit": "Fixture CI uses no production or supplier requests and does not establish live source completeness.",
+    "browserEvidence": {
+      "sidebarWidths": [
+        390,
+        1280,
+        1600
+      ],
+      "allModelsSelectable": {
+        "widths": [
+          390,
+          1440
+        ],
+        "perCase": 180
+      },
+      "paginationCases": 12,
+      "imageRecoveryCases": 12,
+      "shortLayoutCases": 21,
+      "cookieCases": 8,
+      "requiredTestStepsAllPassed": true,
+      "conditionalArtifactUploadSkips": 2
+    },
+    "visualQa": {
+      "artifactName": "numeric-only-counter-ui-fixtures",
+      "artifactId": 15388848175,
+      "artifactBytes": 3565007,
+      "sha256": "0cd678175e80ca04fd609f9b8bcb26996c21c339e250ddff1109acc458647c33",
+      "inspected": [
+        "mobile-filter-local-chromium/sidebar-preview-390-light.png",
+        "mobile-filter-local-chromium/sidebar-preview-1440-light.png",
+        "sticky-catalog-local-chromium/sheet-390-light.png",
+        "mobile-filter-local-chromium/japan-power-390.png",
+        "mobile-filter-local-chromium/japan-power-1280.png",
+        "home-count/390-light.png",
+        "home-count/1440-light.png"
+      ],
+      "singleNumericLabelsConfirmed": true,
+      "noDuplicateJapanLineConfirmed": true,
+      "limits": [
+        "Fixtures do not establish live supplier completeness.",
+        "Mock home has no populated Japan rail.",
+        "Placeholder load-more cards do not establish production card styling."
+      ]
+    }
+  },
+  "publication": {
+    "runNumber": 78,
+    "runId": 46440006349,
+    "jobId": 141922162900,
+    "markerSha": "44988279159c0d4594abfb1a7db8ce407855f595",
+    "runtimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+    "status": "completed",
+    "lastObservedStep": "completed",
+    "preBuildRequiredChecks": "all successful, including numeric, privacy and cookie browser groups",
+    "conclusion": "success",
+    "acceptedAt": "2026-11-30T15:00:13.873Z",
+    "acceptedAtLocal": "2026-11-30T22:00:13.873+07:00",
+    "imageId": "sha256:abb4b54d222a6894f4644c0de09c683f39b7a6b032251111fa2156e6dcc4f3cb",
+    "aggregate": {
+      "version": 1,
+      "kind": "china-code-cycle-v1",
+      "market": "china",
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "runtimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+      "retainedRuntime": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "acceptancePolicy": "japan-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": true,
+      "retentionPreserved": true,
+      "finishedAt": "2026-11-30T15:00:13.873Z",
+      "acceptedGenerationId": "gen_china_46238032535_1",
+      "acceptedRuntimeSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+      "imageId": "sha256:abb4b54d222a6894f4644c0de09c683f39b7a6b032251111fa2156e6dcc4f3cb",
+      "sourceObservedAt": "2026-11-29T08:36:05.310Z",
+      "sourceCursor": 13419978,
+      "generationManifestSha256": "c531279bb1425dbaf0c60fa69ffc2275cc4009d663a6288a7ce418ca6f36fba8",
+      "leaseReleased": true
+    },
+    "artifact": {
+      "id": 15391527346,
+      "name": "china-photo-code-release-result",
+      "bytes": 17241893,
+      "sha256": "e1125cac8ee3541226a41de748674ac0b4b88182a563c2324cb6ae1ec5b4cf95"
+    },
+    "reportSha256": {
+      "aggregate": "9db06dcba2306998ae6af80a92c6383bdb83a3ff3186c0b6226de332b3ab1b63",
+      "japan": "b1725278fc5c1dec4ded4af60e135c899d1fc8b3c1cfb93922ed48157a35af96",
+      "image": "9fd782dfc89448dfd48283deaf69517570e5ca15210618b3d23c45801571441f"
+    },
+    "bindingChecks": {
+      "runtimeAndTreeMatched": true,
+      "retainedPredecessorMatched": true,
+      "generationAndManifestUnchanged": true,
+      "sourceObservationAndCursorUnchanged": true,
+      "browserNonceMatched": true,
+      "browserReportHashMatchedTerminalLog": true
+    }
+  },
+  "preReleaseOrdinaryBrowser": {
+    "runtimeExpectedFromRelease77": "70369b89422f8c32cb0e1c46b74248610be1dec2",
+    "runtimeIdentityIndependentlyChecked": false,
+    "url": "https://avtocena.com/cars/japan/Audi/A4?city=%D0%A3%D1%81%D1%81%D1%83%D1%80%D0%B8%D0%B9%D1%81%D0%BA&engineTo=1500&sort=totalRub",
+    "cards": 24,
+    "knownTotal": null,
+    "countText": "Количество уточняется",
+    "visibleFooterCount": "Показано 24",
+    "notice": "Показаны сохранённые автомобили. Полный список пока недоступен.",
+    "firstSixImagesDecoded": true,
+    "firstSixImageDimensions": [
+      320,
+      240
+    ],
+    "countHttpStatus": 503,
+    "receipt": {
+      "stage": "supplier",
+      "supplierAttempted": true,
+      "outcome": "stale",
+      "reason": "visitor_restricted",
+      "table": "stats",
+      "kind": "list",
+      "page": 1,
+      "pageSize": 24,
+      "startedAt": "2026-11-30T14:29:53.919Z",
+      "finishedAt": "2026-11-30T14:29:56.131Z",
+      "observedAt": "2026-11-30T13:32:47.283Z"
+    },
+    "codeMeaning": "The runtime maps only an HTTP-success short supplier body starting with bot or ban (optionally digits) to visitor_restricted. Exact marker and cause not disclosed by receipt.",
+    "scopeLimitation": "This browser visitor only; no inference about all users or VPN. No identity, network route, supplier quota or source restrictions changed."
+  },
+  "postReleaseOrdinaryBrowser": {
+    "checkedAt": "2026-11-30T15:02:10.485Z",
+    "url": "https://avtocena.com/cars/japan/Audi/A4?city=%D0%A3%D1%81%D1%81%D1%83%D1%80%D0%B8%D0%B9%D1%81%D0%BA&engineTo=1500&sort=totalRub",
+    "cards": 24,
+    "uniqueCards": 24,
+    "oldVisibleCountCopyAbsent": true,
+    "japanCountLineChildren": 1,
+    "countText": "Количество уточняется",
+    "countStatus": "partial",
+    "knownTotal": null,
+    "accessibleLoadedStatus": {
+      "text": "Загружено автомобилей: 24",
+      "className": "sr-only",
+      "width": 1,
+      "height": 1,
+      "overflow": "hidden",
+      "position": "absolute",
+      "clip": "rect(0px, 0px, 0px, 0px)"
+    },
+    "actualLabelStyle": {
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "alignItems": "center"
+    },
+    "firstSixImagesDecoded": true,
+    "firstSixImageDimensions": [
+      320,
+      240
+    ],
+    "yenOnCards": false,
+    "rubPricesPresent": true,
+    "receipt": {
+      "stage": "supplier",
+      "supplierAttempted": true,
+      "outcome": "stale",
+      "reason": "visitor_restricted",
+      "table": "stats",
+      "kind": "list",
+      "page": 1,
+      "pageSize": 24,
+      "startedAt": "2026-11-30T15:01:43.324Z",
+      "finishedAt": "2026-11-30T15:01:43.698Z",
+      "observedAt": "2026-11-30T13:32:47.283Z"
+    },
+    "supplierRecoveryAttempts": 1,
+    "furtherSupplierAttemptsStopped": true,
+    "limits": [
+      "The supplier refused this browser visitor again with the bot/ban response class.",
+      "No conclusion about all visitors, VPN, full source count or source completeness.",
+      "The exact Ussuriysk/engineTo1500 query remains partial; no fabricated total or fresh-source claim.",
+      "Six decoded thumbnails do not prove availability of every full-resolution original."
+    ]
+  },
+  "releaseAcceptanceChecklist": [
+    "workflow completed/success",
+    "aggregate accepted/completed/published",
+    "exact accepted runtime eddcd5564093a8982bf07e935167db91a887d5d1",
+    "retentionPreserved true and leaseReleased true",
+    "same accepted China generation and no neighbor/encyclopedia/pricing rewrites",
+    "required live browser evidence bound to runtime and image",
+    "numeric-only visible labels, no duplicate count row",
+    "source-restricted ordinary-browser query remains accurately recorded"
+  ],
+  "liveJapanAcceptance": {
+    "checkedAt": "2026-11-30T14:59:23.433Z",
+    "passed": true,
+    "required": {
+      "japanPriceSortRequired": true,
+      "japanModelCoverageRequired": true,
+      "japanExactCountRequired": false,
+      "japanSourceCountRequired": true,
+      "japanA4Power160ContinuationRequired": true,
+      "japanSourcePriceOrderRequired": true,
+      "japanRubPriceDisplayRequired": true,
+      "japanNumericCountRequired": true,
+      "japanCatalogUiRequired": true,
+      "japanCrossoverPower160Required": true,
+      "speedGateRequired": false
+    },
+    "passedFlags": {
+      "japanFreshnessPassed": true,
+      "japanPowerApiPassed": true,
+      "japanUiPassed": true,
+      "japanVisibilityPassed": true,
+      "japanPetrolPowerUiPassed": true,
+      "japanDetailPowerInputPassed": true,
+      "japanDeliveredCalculationPassed": true,
+      "japanFullPagesPassed": true,
+      "japanPagination24Passed": true,
+      "japanCatalogWarningRemovedPassed": true,
+      "japanModelSelectionPassed": true,
+      "japanCombinedFiltersPassed": true,
+      "japanRelatedCardsPassed": true,
+      "japanVehiclePolicyPassed": true,
+      "japanPowerOrderPassed": true,
+      "japanBrandDirectoryPassed": true,
+      "japanPriceSortPassed": true,
+      "japanCountDisplayPassed": true,
+      "japanModelCoveragePassed": true,
+      "japanExactCountPassed": null,
+      "japanSourceCountPassed": true,
+      "japanA4Power160ContinuationPassed": true,
+      "japanSourcePriceOrderPassed": true,
+      "japanRubPriceDisplayPassed": true,
+      "japanCatalogUiPassed": true,
+      "japanCrossoverPower160Passed": true,
+      "speedPassed": null
+    },
+    "finalProofValidation": {
+      "checkedAt": "2026-11-30T14:59:23.433Z",
+      "proofs": {
+        "japanSourceCountPassed": true,
+        "japanA4Power160ContinuationPassed": true,
+        "japanSourcePriceOrderPassed": true,
+        "japanRubPriceDisplayPassed": true,
+        "japanCrossoverPower160Passed": true,
+        "japanCatalogUiPassed": true
+      }
+    },
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "explicitJapanApiRequests": 19,
+    "supplierImageRequests": 776,
+    "visibility": [
+      {
+        "path": "/",
+        "pageErrors": 0,
+        "pageErrorEvidence": {
+          "version": 1,
+          "kind": "japan-overview-page-errors-v1",
+          "errors": [],
+          "omitted": 0
+        },
+        "headingVisible": true,
+        "cards": 6,
+        "linkCityMatched": true,
+        "durationMs": 20066
+      },
+      {
+        "path": "/cars",
+        "pageErrors": 0,
+        "pageErrorEvidence": {
+          "version": 1,
+          "kind": "japan-overview-page-errors-v1",
+          "errors": [],
+          "omitted": 0
+        },
+        "headingVisible": true,
+        "cards": 6,
+        "linkCityMatched": true,
+        "durationMs": 6870
+      }
+    ],
+    "catalogLayout": {
+      "contract": "rendered-catalog-grid-v1",
+      "cards": 48,
+      "batches": 2,
+      "nonzeroCards": 48,
+      "blankChildren": 0,
+      "holes": 0,
+      "photoRegions": 48,
+      "blankPhotoRegions": 0,
+      "photos": {
+        "decoded": 0,
+        "placeholder": 48,
+        "pending": 0,
+        "failed": 0
+      },
+      "photoAvailabilityDiagnosticOnly": true,
+      "boundedScrolls": 16
+    },
+    "sourceCount": {
+      "total": 579,
+      "precision": "source-upper-bound",
+      "label": "579",
+      "admittedTotal": null,
+      "loadedBefore": 24,
+      "loadedAfter": 48,
+      "duplicateIds": 0
+    },
+    "a4Power160": {
+      "selection": {
+        "market": "japan",
+        "make": "Audi",
+        "model": "A4",
+        "city": "Новокузнецк",
+        "powerTo": 160
+      },
+      "attempts": [
+        {
+          "name": "after_power_toggle",
+          "sameFilter": true,
+          "loadedBefore": 24,
+          "added": 24,
+          "loadedAfter": 48,
+          "duplicateIds": 0,
+          "oldIdsPreserved": true,
+          "orderPreserved": true,
+          "knownBeforeUnknown": true
+        },
+        {
+          "name": "after_first_page_navigation",
+          "sameFilter": true,
+          "loadedBefore": 24,
+          "added": 24,
+          "loadedAfter": 48,
+          "duplicateIds": 0,
+          "oldIdsPreserved": true,
+          "orderPreserved": true,
+          "knownBeforeUnknown": true
+        }
+      ]
+    },
+    "crossoverPower160": {
+      "city": "Новокузнецк",
+      "bodyType": "suv",
+      "powerTo": 160,
+      "loadedBefore": 24,
+      "added": 24,
+      "loadedAfter": 48,
+      "duplicateIds": 0,
+      "oldIdsPreserved": true,
+      "orderPreserved": true,
+      "knownBeforeUnknown": true,
+      "sameFilter": true,
+      "pageErrors": 0
+    },
+    "warningsAndLimits": [
+      "Source count remains an upper bound of source candidates; no admitted census or exhaustive source scan claimed.",
+      "Catalog grid had no holes, but live grid photo diagnostic was decoded=0,placeholder=48; no proof of actual photo decoding.",
+      "The previously partial Audi A4/Ussuriysk/engineTo1500/sort=totalRub query was not this acceptance query.",
+      "Timing is observed, not a speed gate."
+    ]
+  },
+  "postReleaseHealth": {
+    "url": "https://avtocena.com/api/health",
+    "ok": true,
+    "releaseSha": "eddcd5564093a8982bf07e935167db91a887d5d1",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+  }
+}
