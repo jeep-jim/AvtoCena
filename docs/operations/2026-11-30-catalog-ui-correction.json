@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "catalog-ui-correction",
   "status": "saved_audi_refill_power_mutation_reproduced_candidate_under_verification",
-  "checkedAt": "2026-11-30T09:36:00+07:00",
+  "checkedAt": "2026-11-30T09:51:00+07:00",
   "source": {
     "retainedRuntime": "f26793ce858e5dc3e94fa706e3bca632ba2f893f",
     "runtimeSha": "fac85e9fd4ffc9b8cff7aa82484061596a8abb0a",
@@ -776,5 +776,46 @@
     "pythonSyntaxPassed": true,
     "proofSha256": "46f3ccf2fceb28780cfbc8834aed62a2b854cf1e7be388a98ee69a82fd9f5064",
     "productionIncidentCauseClaimedFromSavedMechanismOnly": true
+  },
+  "admittedControllerCi": {
+    "runId": "46342515503",
+    "jobId": "141597227481",
+    "controllerSha": "546375796f56be313114784b9629daff72b72be1",
+    "runtimeSha": "cf0f5c07cb33ca77d9ef3f0129d1ffb8cf1dcc11",
+    "status": "completed",
+    "conclusion": "failure",
+    "controller": {
+      "total": 2385,
+      "passed": 2354,
+      "failed": 0,
+      "skipped": 31
+    },
+    "native": {
+      "total": 981,
+      "passed": 981,
+      "failed": 0,
+      "skipped": 0
+    },
+    "nativeAndTypechecksStepSucceeded": true,
+    "firstFailedStep": 17,
+    "failureAt": "2026-11-30T02:48:52.704Z",
+    "failure": "The controller-carried ordinary page-fill fixture still mocked only the old shared pricing module. Its actual-runtime bundle could not resolve attachCurrentCurrencyRate and repriceOfferWithBusinessConfig from that test mock.",
+    "supplierDirectoryStep18": "skipped_after_failure",
+    "hostContacted": false
+  },
+  "controllerPaginationFixtureCorrection": {
+    "path": "tests/browser/ajes-pagination.mjs",
+    "sha256": "5bd105d10c6713f0287c23a473d3b5d4c41416f624993f849f70db555ba9cbcb",
+    "addedLines": 1,
+    "removedLines": 0,
+    "inputsAssertionsAndOldSharedStubUnchanged": true,
+    "targetedPassed": 19,
+    "targetedFailed": 0,
+    "targetedSkipped": 0,
+    "independentReviewApproved": true,
+    "runtimeUnchanged": true,
+    "localBrowser": "blocked_before_launch_missing_optional_opentelemetry_peer",
+    "proofSha256": "ede0e827d3dfc9a36e9cae94ab439c92d3604b46621970cb9548cfe4659b1fe8",
+    "next": "Full exact-head CI; no release before success."
   }
 }
