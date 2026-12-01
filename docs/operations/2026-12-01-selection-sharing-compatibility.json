@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "selection-sharing-compatibility-owner-followup-v1",
-  "status": "prepared_not_installed",
+  "status": "r4_prepared_not_installed",
   "ownerRequest": "Fix actual Copy button failure and missing messenger card observed after technical release86; verify before and after installation",
   "actualMessengerDeliveryTested": false,
   "actualMessengerFailureCauseEstablished": false,
@@ -14,23 +14,35 @@
     "ownerReportedSharingStillFailed": true
   },
   "candidate": {
-    "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
-    "runtimeTree": "5fbf89ced39608de1065b97145679f6992cd643d",
+    "parentSha": "c0604712f0d88240657cea214871772f5f507d38",
+    "retainedRuntime": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+    "runtimeTree": "7687716839286fe9edbbd5f146de2ab7bf8795a0",
+    "runtimeDiffSha256": "ed56dc49c1ca12d9f7924738ab45d2461e5e09489ac4f7e7b5273d61b1cf9dab",
+    "runtimeDiffBytes": 39961,
+    "runtimeFiles": [
+      "apps/web/app/robots.txt/route.ts",
+      "apps/web/components/dealers/DealerSelectionShare.tsx",
+      "apps/web/lib/dealers/selection-clipboard.ts",
+      "tests/browser/dealer-selection-share-fallback.mjs",
+      "tests/browser/dealer-selection.mjs",
+      "tests/dealer-selection-clipboard.test.ts",
+      "tests/helpers/selection-social-preview-fixture.mjs",
+      "tests/selection-social-preview.test.ts"
+    ],
+    "files": 8,
+    "manifestSha256": "cc5293e94e8dadd5f673b9587b64336abe9f9859acc21d38f025896548896f7d",
     "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
     "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-    "pricingToServingDiffSha256": "1739c25c4b06c40d8e3f41f69362cc1da1deb121e7e41d371ca437a591b46e7d",
-    "pricingToServingDiffBytes": 2583969,
-    "pricingToServingDiffFiles": 318,
-    "pricingToServingDiffOptions": [
-      "--binary",
-      "--full-index"
-    ],
-    "sourceBranch": "fix/selection-sharing-compatibility-20261201-c060471",
-    "trackedTreeClean": true,
-    "runtimeDiffSha256": "5a993d27a8069cff5fae259b7010ee09f1f19e814179da1164a47b2c26acacc7",
-    "runtimeDiffBytes": 34331,
-    "runtimeDiffFiles": 7,
-    "manifestSha256": "9c311914159539f18c315676adaad3d7b2933db5110280acdcd2322733e89783",
+    "pricingToServingDiffSha256": "146b74356f5899aec3db5c9d109ef7026776012b9ebd48fa03b72bb4cc6e556c",
+    "pricingToServingDiffBytes": 2586210,
+    "pricingToServingFiles": 318,
+    "onlyChangeFromR3": "tests/browser/dealer-selection.mjs",
+    "applicationBytesIdenticalToR3": true,
+    "payloadParts": 3,
+    "runtimeSha": "c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f",
+    "sourceBranch": "fix/selection-sharing-compatibility-20261202-c9f9e7f",
+    "sourcePublished": true,
+    "retainedImage": "sha256:ab2de51d116da6a8a09b4fa2fdc8e3b284d7ab17e5a6ae004911ed3d2ac0cc64",
     "installed": false
   },
   "confirmedCorrections": [
@@ -380,14 +392,56 @@
       "passed": true,
       "hostContacted": false
     },
-    "browser": "Native clipboard preflight passed; six-fixture required CI remains pending",
+    "browser": "R4 combined sharing and native-clipboard preflight passed; exact full required CI remains pending",
     "controllerFullSuite": {
       "tests": 2707,
       "pass": 2676,
       "fail": 0,
       "skip": 31
     },
-    "controllerPreparation": {
+    "clipboardNativePreflight": {
+      "version": 1,
+      "kind": "selection-clipboard-r3-preflight",
+      "preflightOnly": true,
+      "applicationAcceptance": false,
+      "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
+      "runtimeTree": "5fbf89ced39608de1065b97145679f6992cd643d",
+      "startedAt": "2026-12-01T16:43:27.011Z",
+      "finishedAt": "2026-12-01T16:43:31.010Z",
+      "cases": 2,
+      "checksPerCase": 24,
+      "clipboardVerification": "trusted-keyboard-paste",
+      "clipboardPermissionsGranted": false,
+      "report": {
+        "bytes": 2887,
+        "sha256": "ea78de523a6c953798af2286c37320c2705517ee8e6408ee5079f56f47cbb868"
+      },
+      "pngs": [
+        {
+          "file": "390-clipboard-denied.png",
+          "bytes": 36899,
+          "sha256": "8f2f01d5a601f57fee3638264e355ac63ab2e4ebff27d9d0b32261172879faa6",
+          "width": 390,
+          "height": 850
+        },
+        {
+          "file": "1440-clipboard-denied.png",
+          "bytes": 43912,
+          "sha256": "2f0c0afa639214c6fb9567df778884f9fbfc1d2aa7eaa81d7c85692f59ea0049",
+          "width": 1440,
+          "height": 850
+        }
+      ],
+      "externalRequests": 0,
+      "pageErrors": 0,
+      "realMessengerDeliveryTested": false,
+      "runId": 46694526326,
+      "jobId": 142810725684,
+      "conclusion": "success",
+      "downloadedReportIndependentlyValidated": true,
+      "actualPngsDecodedHashedAndViewed": 2
+    },
+    "historicalR3ControllerPreparation": {
       "version": 1,
       "kind": "selection-sharing-compatibility-controller-preparation-v1",
       "checkedAt": "2026-12-01T16:40:38.874550+00:00",
@@ -611,7 +665,7 @@
         "by": "preview_round2"
       }
     },
-    "independentBoundReview": {
+    "historicalR3IndependentBoundReview": {
       "version": 1,
       "kind": "selection-sharing-bound-independent-review-v1",
       "checkedAt": "2026-12-01T16:40:38.572Z",
@@ -776,47 +830,251 @@
         "negativeLogResultNotProofOfNoRequest": true
       }
     },
-    "clipboardNativePreflight": {
+    "r4ControllerPreparation": {
       "version": 1,
-      "kind": "selection-clipboard-r3-preflight",
-      "preflightOnly": true,
-      "applicationAcceptance": false,
-      "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
-      "runtimeTree": "5fbf89ced39608de1065b97145679f6992cd643d",
-      "startedAt": "2026-12-01T16:43:27.011Z",
-      "finishedAt": "2026-12-01T16:43:31.010Z",
-      "cases": 2,
-      "checksPerCase": 24,
-      "clipboardVerification": "trusted-keyboard-paste",
-      "clipboardPermissionsGranted": false,
-      "report": {
-        "bytes": 2887,
-        "sha256": "ea78de523a6c953798af2286c37320c2705517ee8e6408ee5079f56f47cbb868"
+      "kind": "selection-sharing-compatibility-r4-controller-preparation-v1",
+      "checkedAt": "2026-12-01T17:08:29.630055+00:00",
+      "controllerBaseSha": "c19e6e41ca819294224c61da134f5caf7cd76900",
+      "runtime": {
+        "runtimeSha": "c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f",
+        "runtimeTree": "7687716839286fe9edbbd5f146de2ab7bf8795a0",
+        "retainedRuntime": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+        "runtimeDiffSha256": "ed56dc49c1ca12d9f7924738ab45d2461e5e09489ac4f7e7b5273d61b1cf9dab",
+        "runtimeFiles": [
+          "apps/web/app/robots.txt/route.ts",
+          "apps/web/components/dealers/DealerSelectionShare.tsx",
+          "apps/web/lib/dealers/selection-clipboard.ts",
+          "tests/browser/dealer-selection-share-fallback.mjs",
+          "tests/browser/dealer-selection.mjs",
+          "tests/dealer-selection-clipboard.test.ts",
+          "tests/helpers/selection-social-preview-fixture.mjs",
+          "tests/selection-social-preview.test.ts"
+        ],
+        "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+        "pricingToServingDiffSha256": "146b74356f5899aec3db5c9d109ef7026776012b9ebd48fa03b72bb4cc6e556c"
       },
-      "pngs": [
+      "manifestCanonicalSha256": "cc5293e94e8dadd5f673b9587b64336abe9f9859acc21d38f025896548896f7d",
+      "manifestFileSha256": "eba5f9e24a68e837f97adce7be87e87e49c80b8de37e0949c2b07f5f47ff0739",
+      "runtimeDiffBytes": 39961,
+      "pricingToServingDiffBytes": 2586210,
+      "pricingToServingFiles": 318,
+      "applicationBytesUnchangedFromR3": true,
+      "onlyR3ToR4Change": "tests/browser/dealer-selection.mjs",
+      "priorUnacceptedCandidate": {
+        "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
+        "controllerSha": "c19e6e41ca819294224c61da134f5caf7cd76900",
+        "ciRunId": "46695165785",
+        "ciRunNumber": 174,
+        "ciOutcome": "failure",
+        "sourceOfCiOutcome": "parent-observed native CI evidence",
+        "admittedByNewProfile": false,
+        "installedOnProduction": false
+      },
+      "sourceVerification": {
+        "result": {
+          "phase": "photo_exact_source_verified",
+          "runtimeSha": "c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f",
+          "retainedRuntime": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+          "hostContacted": false
+        },
+        "freshDetachedWorktree": "selection-round2-r4-controller-verify/china-serving-runtime-c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f",
+        "log": "selection-round2-r4-source-verify.log",
+        "logSha256": "311b75d7a098142f1b0ad161ee258ee1224a4cf2cd3af502907679899f0eed07",
+        "exitCode": 0
+      },
+      "targetedBindingAndPreservationTests": {
+        "tests": 62,
+        "pass": 62,
+        "fail": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "log": "selection-round2-r4-controller-targeted.log",
+        "logSha256": "057664076efbbcac4579515b388ba1552078366c6574e419ee7303aa374d3f90"
+      },
+      "fullLocalControllerSuiteRepeated": false,
+      "nativeRequiredCiPending": true,
+      "admissionRequirementsPreserved": 17,
+      "fixtureContract": {
+        "reports": 6,
+        "socialHttpCases": 9,
+        "clipboardChecksPerViewport": 24,
+        "totalCases": 33,
+        "screenshots": 56
+      },
+      "historicalR2SourceSha256": "17c9560f3e3f755c306f6bafd5ca0b7ca8ed091ff2f4ea490bb76d811659b431",
+      "files": [
         {
-          "file": "390-clipboard-denied.png",
-          "bytes": 36899,
-          "sha256": "8f2f01d5a601f57fee3638264e355ac63ab2e4ebff27d9d0b32261172879faa6",
-          "width": 390,
-          "height": 850
+          "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+          "bytes": 16944,
+          "sha256": "e853694b8853f48d2118b6086640d2ae376793b37545fdce3c3bb97d28c8cf62"
         },
         {
-          "file": "1440-clipboard-denied.png",
-          "bytes": 43912,
-          "sha256": "2f0c0afa639214c6fb9567df778884f9fbfc1d2aa7eaa81d7c85692f59ea0049",
-          "width": 1440,
-          "height": 850
+          "path": "scripts/catalog-next/selection-sharing-compatibility-code-scope.mjs",
+          "bytes": 9830,
+          "sha256": "f5abee07b02b90fbe234edac781e3e9890beec85cb87be35a626dbe8d2d75acb"
+        },
+        {
+          "path": "scripts/catalog-next/release-host.py",
+          "bytes": 418963,
+          "sha256": "75bb96b3350bb6c98edf810425ec16ddae157575062c5d56018e66fe40d5fe42"
         }
       ],
-      "externalRequests": 0,
-      "pageErrors": 0,
-      "realMessengerDeliveryTested": false,
-      "runId": 46694526326,
-      "jobId": 142810725684,
+      "staged": false,
+      "publishedByThisAgent": false,
+      "hostContacted": false
+    },
+    "ci174": {
+      "version": 1,
+      "kind": "selection-ci174-failure-evidence",
+      "runId": 46695165785,
+      "runNumber": 174,
+      "headSha": "c19e6e41ca819294224c61da134f5caf7cd76900",
+      "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
+      "conclusion": "failure",
+      "controllerTests": {
+        "tests": 2707,
+        "pass": 2676,
+        "fail": 0,
+        "skip": 31
+      },
+      "nativeRuntimeTests": {
+        "tests": 1129,
+        "pass": 1129,
+        "fail": 0,
+        "skip": 0
+      },
+      "typecheck": {
+        "web": true,
+        "engine": true,
+        "evidence": "The chained required runtime step15 completed successfully."
+      },
+      "failedStep": {
+        "number": 25,
+        "name": "Verify selection social previews, clipboard recovery and accepted behavior on the exact runtime",
+        "startedAt": "2026-12-01T16:59:18Z",
+        "completedAt": "2026-12-01T17:00:45Z"
+      },
+      "failure": {
+        "test": "tests/browser/dealer-selection.mjs",
+        "line": 280,
+        "assertion": "window.calls.length===1",
+        "error": "page.waitForFunction timeout30000ms",
+        "uiCopiedStatusObservedInLog": true,
+        "establishedHarnessGap": "window.calls observes AsyncClipboard only; the newly successful synchronous browser-copy path bypasses this observation",
+        "actualClipboardContentReadInFailedCase": false
+      },
+      "partialFixtureArtifact": {
+        "id": 15513269228,
+        "name": "selection-social-preview-fixtures",
+        "size_in_bytes": 3692720,
+        "digest": "sha256:632b0aaa9b5aeb1691fbc5e0cf06c01f8fd3be4fe77a5a5e42a1f199b9de11f1"
+      },
+      "partialReports": {
+        "city": {
+          "passed": true,
+          "cases": 12
+        },
+        "sanctions": {
+          "passed": true,
+          "cases": 4
+        },
+        "sharing": {
+          "passed": false,
+          "completedCases": 2
+        },
+        "aggregatePresent": false,
+        "remainingExactCandidateCasesNotExecuted": true
+      },
+      "jobLog": {
+        "bytes": 843057,
+        "sha256": "0d91795e9064d2a36b451276881c4d23728f7071e5796a89d23b5e87f5193657",
+        "exactDecodedToolTextPreserved": true
+      },
+      "productionDeployment": false,
+      "markerPublished": false,
+      "correctiveScope": "Legacy browser fixture observation and trusted-paste assertion only; application bytes remain R3",
+      "recordedAt": "2026-12-01T17:04:34.946875+00:00"
+    },
+    "r4FocusedWorkflow": {
+      "runId": 46699674397,
+      "runNumber": 3,
+      "headSha": "39b3ca603643a193ac69db9fd1e9126d3d323965",
+      "status": "completed",
       "conclusion": "success",
-      "downloadedReportIndependentlyValidated": true,
-      "actualPngsDecodedHashedAndViewed": 2
+      "productionRequests": 0,
+      "startedAt": "2026-12-01T17:08:49Z",
+      "updatedAt": "2026-12-01T17:10:04Z",
+      "actualProof": {
+        "version": 1,
+        "kind": "selection-clipboard-r4-preflight",
+        "preflightOnly": true,
+        "applicationAcceptance": false,
+        "runtimeSha": "c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f",
+        "runtimeTree": "7687716839286fe9edbbd5f146de2ab7bf8795a0",
+        "startedAt": "2026-12-01T17:09:28.297Z",
+        "finishedAt": "2026-12-01T17:10:00.466Z",
+        "sharing": {
+          "cases": 4,
+          "legacyFlows": 2,
+          "reportBytes": 1889,
+          "reportSha256": "2e383ff0c07e4bd0adce4019662d6255d4672e7045e3f25e133afbfb72ff16a0",
+          "preparedMiniappClipboardVerification": "trusted-keyboard-paste",
+          "startedAt": "2026-12-01T17:09:28.297Z",
+          "finishedAt": "2026-12-01T17:09:57.037Z"
+        },
+        "cases": 2,
+        "checksPerCase": 24,
+        "clipboardVerification": "trusted-keyboard-paste",
+        "clipboardPermissionsGranted": false,
+        "report": {
+          "bytes": 2887,
+          "sha256": "c89a707489b30987b66d3dd4801cd84faab48d132ddc8e146ba39df3d3dd0d74"
+        },
+        "pngs": [
+          {
+            "file": "390-clipboard-denied.png",
+            "bytes": 37007,
+            "sha256": "699763d7eddd36cf0b906f26d6358da2514afd87ed60f0297bb590ac90481651",
+            "width": 390,
+            "height": 850
+          },
+          {
+            "file": "1440-clipboard-denied.png",
+            "bytes": 43981,
+            "sha256": "5df61c4f627c67f629da4924563fda89bffd95bcd9e12b4e7fc946acf26c276f",
+            "width": 1440,
+            "height": 850
+          }
+        ],
+        "externalRequests": 0,
+        "pageErrors": 0,
+        "realMessengerDeliveryTested": false,
+        "downloadedArchiveDigestVerified": true,
+        "downloadedReportsIndependentlyValidated": true,
+        "allPngsDecoded": 8,
+        "clipboardPngHashesReverified": true
+      },
+      "artifact": {
+        "id": 15514972117,
+        "name": "selection-clipboard-r4-preflight",
+        "bytes": 313427,
+        "digest": "sha256:6b75211372f70a4d669f1bfdca31cca90eae3f995cb9787bb03b891b2112aef0",
+        "zipDigestVerified": true,
+        "files": [
+          "dealer-selection/1440.png",
+          "dealer-selection/sharing-miniapp-390.png",
+          "dealer-selection/canonical-selection.png",
+          "dealer-selection/multiselect-390.png",
+          "dealer-selection/390.png",
+          "dealer-selection/results.json",
+          "dealer-selection/multiselect-1440.png",
+          "dealer-selection-share-fallback/preflight-verification.json",
+          "dealer-selection-share-fallback/results.json",
+          "dealer-selection-share-fallback/390-clipboard-denied.png",
+          "dealer-selection-share-fallback/1440-clipboard-denied.png"
+        ]
+      }
     }
   },
   "diagnostic": {
@@ -920,5 +1178,104 @@
     "The screenshot does not prove a missing terminal URL character. No token generation or token repair change is made.",
     "The user reports the Japan error has stopped; no cause or additional repair is claimed."
   ],
-  "updatedAt": "2026-12-01T16:45:22.410817+00:00"
+  "updatedAt": "2026-12-01T17:12:44.131953+00:00",
+  "candidateHistory": [
+    {
+      "candidate": {
+        "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
+        "runtimeTree": "5fbf89ced39608de1065b97145679f6992cd643d",
+        "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+        "pricingToServingDiffSha256": "1739c25c4b06c40d8e3f41f69362cc1da1deb121e7e41d371ca437a591b46e7d",
+        "pricingToServingDiffBytes": 2583969,
+        "pricingToServingDiffFiles": 318,
+        "pricingToServingDiffOptions": [
+          "--binary",
+          "--full-index"
+        ],
+        "sourceBranch": "fix/selection-sharing-compatibility-20261201-c060471",
+        "trackedTreeClean": true,
+        "runtimeDiffSha256": "5a993d27a8069cff5fae259b7010ee09f1f19e814179da1164a47b2c26acacc7",
+        "runtimeDiffBytes": 34331,
+        "runtimeDiffFiles": 7,
+        "manifestSha256": "9c311914159539f18c315676adaad3d7b2933db5110280acdcd2322733e89783",
+        "installed": false
+      },
+      "controllerSha": "c19e6e41ca819294224c61da134f5caf7cd76900",
+      "ci": {
+        "version": 1,
+        "kind": "selection-ci174-failure-evidence",
+        "runId": 46695165785,
+        "runNumber": 174,
+        "headSha": "c19e6e41ca819294224c61da134f5caf7cd76900",
+        "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
+        "conclusion": "failure",
+        "controllerTests": {
+          "tests": 2707,
+          "pass": 2676,
+          "fail": 0,
+          "skip": 31
+        },
+        "nativeRuntimeTests": {
+          "tests": 1129,
+          "pass": 1129,
+          "fail": 0,
+          "skip": 0
+        },
+        "typecheck": {
+          "web": true,
+          "engine": true,
+          "evidence": "The chained required runtime step15 completed successfully."
+        },
+        "failedStep": {
+          "number": 25,
+          "name": "Verify selection social previews, clipboard recovery and accepted behavior on the exact runtime",
+          "startedAt": "2026-12-01T16:59:18Z",
+          "completedAt": "2026-12-01T17:00:45Z"
+        },
+        "failure": {
+          "test": "tests/browser/dealer-selection.mjs",
+          "line": 280,
+          "assertion": "window.calls.length===1",
+          "error": "page.waitForFunction timeout30000ms",
+          "uiCopiedStatusObservedInLog": true,
+          "establishedHarnessGap": "window.calls observes AsyncClipboard only; the newly successful synchronous browser-copy path bypasses this observation",
+          "actualClipboardContentReadInFailedCase": false
+        },
+        "partialFixtureArtifact": {
+          "id": 15513269228,
+          "name": "selection-social-preview-fixtures",
+          "size_in_bytes": 3692720,
+          "digest": "sha256:632b0aaa9b5aeb1691fbc5e0cf06c01f8fd3be4fe77a5a5e42a1f199b9de11f1"
+        },
+        "partialReports": {
+          "city": {
+            "passed": true,
+            "cases": 12
+          },
+          "sanctions": {
+            "passed": true,
+            "cases": 4
+          },
+          "sharing": {
+            "passed": false,
+            "completedCases": 2
+          },
+          "aggregatePresent": false,
+          "remainingExactCandidateCasesNotExecuted": true
+        },
+        "jobLog": {
+          "bytes": 843057,
+          "sha256": "0d91795e9064d2a36b451276881c4d23728f7071e5796a89d23b5e87f5193657",
+          "exactDecodedToolTextPreserved": true
+        },
+        "productionDeployment": false,
+        "markerPublished": false,
+        "correctiveScope": "Legacy browser fixture observation and trusted-paste assertion only; application bytes remain R3",
+        "recordedAt": "2026-12-01T17:04:34.946875+00:00"
+      },
+      "installedOnProduction": false,
+      "successorReason": "Preserved sharing fixture observed only Async Clipboard and missed actual synchronous copy; correction adds truthful observation and trusted-paste assertion without changing application code."
+    }
+  ]
 }

@@ -2,7 +2,7 @@ import {isSelectionSocialPreviewProfile, selectionSocialPreviewSourceProofPassed
 import {createHash} from 'node:crypto';
 
 /** Exact owner-requested sharing-compatibility successor of accepted R2.
- * Frozen seven-file clipboard/public-preview delta; all unbound identities fail closed.
+ * Frozen eight-file sharing delta; all unbound identities fail closed.
  * Reviewed source bytes are pinned independently. Historical profiles remain immutable. */
 export const SELECTION_SHARING_COMPATIBILITY_RETAINED_RUNTIME = 'd3d505fcd969a6a0d984def99bc4f71c2a43d210';
 export const SELECTION_SHARING_COMPATIBILITY_RETAINED_IMAGE = 'sha256:ab2de51d116da6a8a09b4fa2fdc8e3b284d7ab17e5a6ae004911ed3d2ac0cc64';
@@ -12,6 +12,7 @@ export const SELECTION_SHARING_COMPATIBILITY_REQUIRED_PATHS = Object.freeze([
   "apps/web/components/dealers/DealerSelectionShare.tsx",
   "apps/web/lib/dealers/selection-clipboard.ts",
   "tests/browser/dealer-selection-share-fallback.mjs",
+  "tests/browser/dealer-selection.mjs",
   "tests/dealer-selection-clipboard.test.ts",
   "tests/helpers/selection-social-preview-fixture.mjs",
   "tests/selection-social-preview.test.ts"
@@ -46,6 +47,13 @@ export const SELECTION_SHARING_COMPATIBILITY_REVIEWED_FILES = Object.freeze([
     "afterSha256": "c70546a05995fc4f5e11f723f1bcde970dc4566ce2ad8f34ad7ad9ec85b6bac8"
   },
   {
+    "path": "tests/browser/dealer-selection.mjs",
+    "beforeMode": "100644",
+    "beforeSha256": "f294380e905669245ac0d6049121d79e5c6e9fbad7645db25ea79e8516cdabd7",
+    "afterMode": "100644",
+    "afterSha256": "071ce8861f81c56b54644bfd1a813fe561b507c8f944a8785ce1e1d5a0bf5a37"
+  },
+  {
     "path": "tests/dealer-selection-clipboard.test.ts",
     "beforeMode": "100644",
     "beforeSha256": "58ecd10ed996b123a819ba838b33ed4bf466fd673a0d3c98885bc880ed907223",
@@ -71,11 +79,11 @@ export const SELECTION_SHARING_COMPATIBILITY_EXACT_SOURCE_PROOF = Object.freeze(
   "version": 1,
   "kind": "selection-sharing-compatibility-source-v1",
   "retainedRuntime": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
-  "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
-  "runtimeTree": "5fbf89ced39608de1065b97145679f6992cd643d",
-  "runtimeDiffSha256": "5a993d27a8069cff5fae259b7010ee09f1f19e814179da1164a47b2c26acacc7",
-  "manifestSha256": "9c311914159539f18c315676adaad3d7b2933db5110280acdcd2322733e89783",
-  "files": 7
+  "runtimeSha": "c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f",
+  "runtimeTree": "7687716839286fe9edbbd5f146de2ab7bf8795a0",
+  "runtimeDiffSha256": "ed56dc49c1ca12d9f7924738ab45d2461e5e09489ac4f7e7b5273d61b1cf9dab",
+  "manifestSha256": "cc5293e94e8dadd5f673b9587b64336abe9f9859acc21d38f025896548896f7d",
+  "files": 8
 });
 export const SELECTION_SHARING_COMPATIBILITY_CODE_PATHS = Object.freeze(
   SELECTION_SHARING_COMPATIBILITY_REVIEWED_FILES.map(row => row.path).sort());

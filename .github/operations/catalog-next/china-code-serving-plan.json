@@ -3,14 +3,15 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
-  "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
-  "runtimeTree": "5fbf89ced39608de1065b97145679f6992cd643d",
-  "runtimeDiffSha256": "5a993d27a8069cff5fae259b7010ee09f1f19e814179da1164a47b2c26acacc7",
+  "runtimeSha": "c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f",
+  "runtimeTree": "7687716839286fe9edbbd5f146de2ab7bf8795a0",
+  "runtimeDiffSha256": "ed56dc49c1ca12d9f7924738ab45d2461e5e09489ac4f7e7b5273d61b1cf9dab",
   "runtimeFiles": [
     "apps/web/app/robots.txt/route.ts",
     "apps/web/components/dealers/DealerSelectionShare.tsx",
     "apps/web/lib/dealers/selection-clipboard.ts",
     "tests/browser/dealer-selection-share-fallback.mjs",
+    "tests/browser/dealer-selection.mjs",
     "tests/dealer-selection-clipboard.test.ts",
     "tests/helpers/selection-social-preview-fixture.mjs",
     "tests/selection-social-preview.test.ts"
@@ -29,7 +30,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "1739c25c4b06c40d8e3f41f69362cc1da1deb121e7e41d371ca437a591b46e7d",
+  "pricingToServingDiffSha256": "146b74356f5899aec3db5c9d109ef7026776012b9ebd48fa03b72bb4cc6e556c",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",
