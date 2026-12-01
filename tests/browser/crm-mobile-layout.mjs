@@ -25,7 +25,7 @@ await build({entryPoints:['tests/browser/crm-mobile-fixture.tsx'],bundle:true,fo
  b.onResolve({filter:/^@\/lib\/document-workspace$/},()=>({path:'document-scope',namespace:'document-test'}));
  b.onLoad({filter:/.*/,namespace:'document-test'},()=>({contents:`export const documentCompany=()=>"dealer_fixture";export const workspaceClientsPath=()=>"clients/clients.json";export const canUseDocuments=async()=>true;export const canAccessDocumentClient=()=>true;`,loader:'js'}));
  b.onResolve({filter:/^next\/(navigation|link)$/},args=>({path:args.path,namespace:'next-test'}));
- b.onLoad({filter:/.*/,namespace:'next-test'},args=>({contents:args.path.endsWith('navigation')?`export const redirect=()=>{throw Error('redirect')};export const notFound=()=>{throw Error('notFound')};export const usePathname=()=>'/crm';export const useRouter=()=>({refresh(){},push(){}});`:`import React from 'react';export default function Link({href,children,...props}){return React.createElement('a',{href,...props},children);}`,loader:'jsx',resolveDir:process.cwd()}));
+ b.onLoad({filter:/.*/,namespace:'next-test'},args=>({contents:args.path.endsWith('navigation')?`export const redirect=()=>{throw Error('redirect')};export const notFound=()=>{throw Error('notFound')};export const usePathname=()=>'/crm';export const useSearchParams=()=>new URLSearchParams(location.search);export const useRouter=()=>({refresh(){},push(){}});`:`import React from 'react';export default function Link({href,children,...props}){return React.createElement('a',{href,...props},children);}`,loader:'jsx',resolveDir:process.cwd()}));
 }}]});
 const layouts=['apps/web/app/layout.tsx','apps/web/app/(crm)/layout.tsx'];
 const sources=layouts.map(file=>({file,text:fs.readFileSync(file,'utf8')}));
