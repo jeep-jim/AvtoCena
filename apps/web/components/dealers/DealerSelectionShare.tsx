@@ -3,6 +3,7 @@ import {useEffect,useLayoutEffect,useRef,useState,useId} from 'react';
 import {Type,ChevronDown,Share2,X} from 'lucide-react';
 import {SELECTION_EVENT,OPEN_SELECTION_PANEL,SELECTION_TITLE,selectionTitle,selectionQuery,selectionTarget} from '@/lib/dealers/selection-share';
 import {emptySelectionDraft,readSelectionDraft,saveSelectionDraft,type SelectionDraft} from '@/lib/dealers/selection-draft';
+import {copySelectionUrl} from '@/lib/dealers/selection-clipboard';
 const queryKey=(dealerId:string,query:string)=>selectionTarget(dealerId,selectionQuery(new URLSearchParams(query),false).toString());
 type Selection={dealerId:string;query:string;pending:boolean;filtersOpen:boolean};
 export function DealerSelectionShare({dealerId,initialQuery=''}:{dealerId:string;initialQuery?:string}){
@@ -36,26 +37,25 @@ export function DealerSelectionShare({dealerId,initialQuery=''}:{dealerId:string
   measure();const observer=new ResizeObserver(measure);observer.observe(element);
   return()=>{observer.disconnect();root.style.removeProperty('--dealer-selection-dock-height');};
  },[active,selection.filtersOpen,draft.textOpen]);
- async function copyReadyUrl(url:string,current:string){
-  try{
-   if(!navigator.clipboard?.writeText)throw Error('clipboard_unavailable');
-   await navigator.clipboard.writeText(url);
-   if(latest.current!==current)return;
-   setReadyLink(null);setStatus('Ссылка скопирована');
-  }catch{
-   if(latest.current!==current)return;
-   setReadyLink({key:current,url});setStatus('Ссылка готова. Скопируйте её из поля или нажмите «Копировать» ещё раз.');
+ async function copyReadyUrl(url:string,current:string,synchronousFirst:boolean){
+  const copied=await copySelectionUrl(url,{synchronousFirst,isCurrent:()=>latest.current===current});
+  if(latest.current!==current)return;
+  if(copied){setReadyLink(null);setStatus('Ссылка скопирована');}
+  else{
+   setReadyLink({key:current,url});setStatus('Не удалось скопировать автоматически. Скопируйте ссылку из поля вручную.');
+   linkField.current?.focus();linkField.current?.select();
   }
  }
  async function share(copyOnly=false){
   if(inFlight.current)return;inFlight.current=true;setBusy(true);const current=shareKey;const target=key;
   try{
    let url=prepared.current?.key===current?prepared.current.url:'';
+   const readyAtClick=Boolean(url);
    if(!url){setStatus('Готовим ссылку…');const response=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:target,mini:false,title:selectionTitle(customTitle)}),signal:AbortSignal.timeout(45000)});const result=await response.json().catch(()=>null);if(!response.ok||!/^\/s\/[A-Za-z0-9_-]{16}$/.test(result?.path))throw Error('Не удалось подготовить ссылку. Попробуйте ещё раз.');url=new URL(result.path,location.origin).toString();prepared.current={key:current,url};}
    if(latest.current!==current){setStatus('Параметры изменились — поделитесь новой подборкой');return;}
    if(!copyOnly&&!window.matchMedia('(hover: hover) and (pointer: fine)').matches&&navigator.share){try{await navigator.share({url});if(latest.current===current){setReadyLink(null);setStatus('');}return;}catch(e){if((e as Error).name==='AbortError'){if(latest.current===current)setStatus('');return;}}}
    if(latest.current!==current)return;
-   await copyReadyUrl(url,current);
+   await copyReadyUrl(url,current,readyAtClick);
   }catch(e){if(latest.current===current)setStatus(e instanceof Error&&['TimeoutError','AbortError'].includes(e.name)?'Подготовка заняла слишком много времени. Нажмите ещё раз.':'Не удалось подготовить ссылку. Попробуйте ещё раз.');}finally{inFlight.current=false;setBusy(false);}
  }
  if(!active)return null;

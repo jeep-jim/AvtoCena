@@ -7,6 +7,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {build} from 'esbuild';
 import sharp from 'sharp';
+import {evaluateRobots} from '../../scripts/catalog-source-access-probe-v1.mjs';
 
 const htmlParser = String.raw`
 import sys,json
@@ -78,7 +79,7 @@ export async function runSelectionSocialPreviewFixture() {
   // Keep the actual token validation/storage, public field projection, metadata and route response.
   const built = await build({
     stdin: {
-      contents: `export {GET,HEAD} from ${JSON.stringify(path.resolve('apps/web/app/(public)/s/[token]/route.ts'))};export {GET as imageGET,HEAD as imageHEAD} from ${JSON.stringify(path.resolve('apps/web/app/(public)/api/dealers/social-image/[asset]/route.ts'))};export {DEALER_STATIC_SOCIAL_ASSETS} from ${JSON.stringify(path.resolve('apps/web/lib/dealers/social-preview-assets.ts'))};export {cleanShareTarget,createShortShareRecord} from '@/lib/catalog/short-share';`,
+      contents: `export {GET,HEAD} from ${JSON.stringify(path.resolve('apps/web/app/(public)/s/[token]/route.ts'))};export {GET as imageGET,HEAD as imageHEAD} from ${JSON.stringify(path.resolve('apps/web/app/(public)/api/dealers/social-image/[asset]/route.ts'))};export {GET as robotsGET} from ${JSON.stringify(path.resolve('apps/web/app/robots.txt/route.ts'))};export {DEALER_STATIC_SOCIAL_ASSETS} from ${JSON.stringify(path.resolve('apps/web/lib/dealers/social-preview-assets.ts'))};export {cleanShareTarget,createShortShareRecord} from '@/lib/catalog/short-share';`,
       resolveDir: process.cwd(), sourcefile: 'selection-social-fixture-entry.ts', loader: 'ts',
     },
     bundle: true, platform: 'node', format: 'cjs', packages: 'external', write: false,
@@ -95,14 +96,14 @@ export async function runSelectionSocialPreviewFixture() {
   });
   const module = {exports: {}};
   new Function('require', 'module', 'exports', built.outputFiles[0].text)(require, module, module.exports);
-  const {GET, HEAD, imageGET, imageHEAD, DEALER_STATIC_SOCIAL_ASSETS, cleanShareTarget, createShortShareRecord} = module.exports;
+  const {GET, HEAD, imageGET, imageHEAD, robotsGET, DEALER_STATIC_SOCIAL_ASSETS, cleanShareTarget, createShortShareRecord} = module.exports;
   const server = http.createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://127.0.0.1');
       const token = decodeURIComponent(url.pathname.slice('/s/'.length));
       const incoming = new Request('https://avtocena.com' + request.url, {method: request.method, headers: request.headers});
       const imagePrefix = '/api/dealers/social-image/';
-      const result = url.pathname.startsWith(imagePrefix)
+      const result = url.pathname === '/robots.txt' ? robotsGET() : url.pathname.startsWith(imagePrefix)
         ? await (request.method === 'HEAD' ? imageHEAD : imageGET)(incoming, {params: Promise.resolve({asset: decodeURIComponent(url.pathname.slice(imagePrefix.length))})})
         : await (request.method === 'HEAD' ? HEAD : GET)(incoming, {params: Promise.resolve({token})});
       response.writeHead(result.status, Object.fromEntries(result.headers));
@@ -305,6 +306,35 @@ export async function runSelectionSocialPreviewFixture() {
     }
     state.storageFailure = false;
     passed('head-parity', ['success', 'missing', 'unavailable', 'noBody', 'sameHeaders']);
+
+    // A successful direct image GET does not establish that a crawler may fetch it.
+    // Evaluate the actual public policy with the existing independent REP reader.
+    const robots = await request('/robots.txt');
+    assert.equal(robots.status, 200);
+    assert.match(robots.headers['content-type'], /^text\/plain; charset=utf-8$/);
+    for (const userAgent of ['TelegramBot', 'WhatsApp', 'MaxBot', 'vkShare', 'Discordbot',
+      'UnidentifiedPreview', 'OAI-SearchBot', 'ChatGPT-User', 'GPTBot']) {
+      const allowed = url => evaluateRobots(robots.html, new URL(url, 'https://avtocena.com').href, userAgent).allowed;
+      assert.equal(allowed(defaultUrl), true, 'short selection page remains crawlable');
+      assert.equal(allowed(defaultPage.meta['og:image'][0]), true, 'uploaded dealer preview image must be crawlable');
+      assert.equal(allowed(publicImage(1)), true, 'the original public dealer media remains crawlable');
+      for (const asset of Object.keys(DEALER_STATIC_SOCIAL_ASSETS))
+        assert.equal(allowed('/api/dealers/social-image/' + asset), true, 'static dealer preview image must be crawlable');
+      for (const url of ['/api/catalog/images/example.jpg', '/api/catalog/photo/example.jpg'])
+        assert.equal(allowed(url), true, 'existing catalogue image policy is preserved');
+      for (const url of ['/api/', '/api/share', '/api/dealers/external', '/api/dealers/external/showcase',
+        '/api/dealers/external/staff', '/api/dealers/external/media', '/api/crm/clients',
+        '/crm', '/login', '/favorites', '/mcp'])
+        assert.equal(allowed(url), false, 'private and administrative routes remain excluded');
+    }
+    assert.deepEqual(robots.html.split(/\r?\n/).filter(line => line.startsWith('Sitemap: ')), [
+      'Sitemap: https://avtocena.com/sitemap.xml',
+      'Sitemap: https://avtocena.com/cars/autocatalog/sitemap.xml',
+      'Sitemap: https://avtocena.com/cars/models-sitemap.xml',
+      'Sitemap: https://avtocena.com/cars/sitemap.xml',
+    ]);
+    passed('public-preview-robots', ['shortLinkAllowed', 'uploadedDealerPhotoAllowed', 'staticDealerPhotoAllowed',
+      'catalogPhotosPreserved', 'privateApiBlocked', 'sitemapsPreserved']);
     assert.deepEqual(state.externalRequests, []);
     return {startedAt, finishedAt: new Date().toISOString(), cases, evidence, externalRequests: state.externalRequests};
   } finally {

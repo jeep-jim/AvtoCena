@@ -14,15 +14,21 @@ function descendants(node:any):any[]{
  if(!node||typeof node!=='object')return [];
  return [node,...descendants(node.props?.children)];
 }
-async function harness({touch=false,native,clipboard}:{touch?:boolean;native?:(value:any)=>Promise<void>;clipboard?:{writeText:(value:string)=>Promise<void>}}={}){
+async function harness({touch=false,native,clipboard,legacy}:{touch?:boolean;native?:(value:any)=>Promise<void>;clipboard?:{writeText:(value:string)=>Promise<void>};legacy?:(value:string)=>boolean}={}){
  const built=await buildPromise;
  const original=new Map<string,PropertyDescriptor|undefined>();
  const setGlobal=(key:string,value:unknown)=>{if(!original.has(key))original.set(key,Object.getOwnPropertyDescriptor(globalThis,key));Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});};
- const requests:any[]=[],slots:any[]=[],frames:((time:number)=>void)[]=[];let cursor=0,tree:any;
+ const requests:any[]=[],slots:any[]=[],frames:((time:number)=>void)[]=[],legacyAttempts:string[]=[],copyFields:any[]=[];let cursor=0,tree:any;
  let requestGate:Promise<void>|null=null;
  setGlobal('window',{matchMedia:()=>({matches:!touch})});
  setGlobal('location',{origin:'https://avtocena.com'});
  setGlobal('navigator',{share:native,clipboard});
+ const document:any={activeElement:null,getSelection:()=>null,
+  body:{appendChild(field:any){copyFields.push(field);field.isConnected=true;}},
+  createElement(tag:string){assert.equal(tag,'textarea');return {value:'',style:{},isConnected:false,selectionStart:0,selectionEnd:0,setAttribute(){},focus(){document.activeElement=this;},select(){this.selectionStart=0;this.selectionEnd=this.value.length;},setSelectionRange(start:number,end:number){this.selectionStart=start;this.selectionEnd=end;},remove(){this.isConnected=false;copyFields.splice(copyFields.indexOf(this),1);if(document.activeElement===this)document.activeElement=null;}};},
+  execCommand(command:string){assert.equal(command,'copy');const field=document.activeElement;assert.equal(field.selectionStart,0);assert.equal(field.selectionEnd,field.value.length);legacyAttempts.push(field.value);return legacy?.(field.value)??false;}
+ };
+ setGlobal('document',document);
  setGlobal('requestAnimationFrame',(callback:(time:number)=>void)=>{frames.push(callback);return frames.length;});
  setGlobal('fetch',async(_url:unknown,init:any)=>{requests.push(JSON.parse(init.body));const index=requests.length;if(requestGate)await requestGate;return {ok:true,json:async()=>({path:'/s/'+String(index).padStart(16,'0')})};});
  const react={
@@ -40,10 +46,11 @@ async function harness({touch=false,native,clipboard}:{touch?:boolean;native?:(v
  const field=()=>nodes().find(node=>node.type==='input'&&node.props['aria-label']==='Ссылка на подборку');
  const status=()=>nodes().find(node=>node.props?.role==='status')?.props.children||'';
  const flush=async()=>{for(let tick=0;tick<100;tick++){await new Promise<void>(resolve=>setImmediate(resolve));if(!send().props.disabled)return;}throw Error('fixture_share_not_finished');};
- return {requests,render,send,copy,field,status,flush,nextFrame(){for(const callback of frames.splice(0))callback(0);},
+ return {requests,legacyAttempts,copyFields,render,send,copy,field,status,flush,nextFrame(){for(const callback of frames.splice(0))callback(0);},
   title(value:string){nodes().find(node=>node.type==='input'&&node.props['aria-label']==='Название подборки').props.onChange({target:{value}});render();},
   gate(value:Promise<void>|null){requestGate=value;},
   clipboard(value:any){(globalThis as any).navigator.clipboard=value;},
+  legacy(value:typeof legacy){legacy=value;},
   restore(){for(const [key,descriptor] of original){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete (globalThis as any)[key];}}
  };
 }
@@ -60,6 +67,52 @@ test('denied clipboard exposes only the prepared URL and retries without creatin
   h.copy().props.onClick();await h.flush();assert.equal(h.field().props.value,url);assert.equal(h.requests.length,1);assert.deepEqual(attempts,[url,url]);
   h.clipboard({writeText:async(value:string)=>{attempts.push(value);}});h.copy().props.onClick();await h.flush();
   assert.equal(h.field(),undefined);assert.equal(h.status(),'Ссылка скопирована');assert.deepEqual(attempts,[url,url,url]);assert.equal(h.requests.length,1);
+ }finally{h.restore();}
+});
+
+test('prepared copy retries use the synchronous browser command before any async clipboard attempt',async()=>{
+ const attempted:string[]=[];
+ const h=await harness({clipboard:{writeText:async value=>{attempted.push(value);throw new DOMException('Denied','NotAllowedError');}}});
+ try{
+  h.send().props.onClick();await h.flush();const url=h.field().props.value;
+  const beforeLegacy=h.legacyAttempts.length,beforeAsync=attempted.length;
+  h.legacy(()=>true);h.copy().props.onClick();
+  assert.equal(h.legacyAttempts.length,beforeLegacy+1);assert.equal(h.legacyAttempts.at(-1),url);
+  assert.equal(attempted.length,beforeAsync);assert.equal(h.copyFields.length,0);
+  await h.flush();assert.equal(h.status(),'Ссылка скопирована');assert.equal(h.field(),undefined);assert.equal(h.requests.length,1);
+ }finally{h.restore();}
+});
+
+test('newly prepared links can use a permitted browser copy when async clipboard is denied or missing',async()=>{
+ for(const clipboard of [undefined,{writeText:async()=>{throw new DOMException('Denied','NotAllowedError');}}]){
+  const h=await harness({clipboard,legacy:()=>true});
+  try{
+   h.send().props.onClick();await h.flush();
+   assert.equal(h.legacyAttempts.length,1);assert.match(h.legacyAttempts[0],/^https:\/\/avtocena\.com\/s\/[A-Za-z0-9_-]{16}$/);
+   assert.equal(h.status(),'Ссылка скопирована');assert.equal(h.field(),undefined);assert.equal(h.copyFields.length,0);assert.equal(h.requests.length,1);
+  }finally{h.restore();}
+ }
+});
+
+test('a denied or throwing browser copy preserves manual recovery and cleans up its temporary field',async()=>{
+ for(const legacy of [()=>false,()=>{throw new DOMException('Denied','NotAllowedError');}]){
+  const h=await harness({legacy});
+  try{
+   h.send().props.onClick();await h.flush();const url=h.field().props.value;
+   h.copy().props.onClick();await h.flush();
+   assert.equal(h.field().props.value,url);assert.equal(h.requests.length,1);assert.equal(h.copyFields.length,0);
+   assert.doesNotMatch(h.status(),/NotAllowed|permission|Ссылка скопирована/);
+  }finally{h.restore();}
+ }
+});
+
+test('late async clipboard rejection never starts a browser copy for an obsolete selection',async()=>{
+ let reject!:(error:Error)=>void,started!:()=>void;
+ const attempted=new Promise<void>(resolve=>started=resolve);
+ const h=await harness({clipboard:{writeText:()=>new Promise<void>((_resolve,fail)=>{reject=fail;started();})},legacy:()=>true});
+ try{
+  h.send().props.onClick();await attempted;h.title('Уже другая подборка');reject(new DOMException('Denied','NotAllowedError'));await h.flush();
+  assert.deepEqual(h.legacyAttempts,[]);assert.equal(h.copyFields.length,0);assert.equal(h.field(),undefined);assert.notEqual(h.status(),'Ссылка скопирована');
  }finally{h.restore();}
 });
 

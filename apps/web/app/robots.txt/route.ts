@@ -9,6 +9,8 @@ function blockFor(userAgent: string) {
     "Allow: /",
     "Allow: /api/catalog/images/",
     "Allow: /api/catalog/photo/",
+    "Allow: /api/dealers/*/media/",
+    "Allow: /api/dealers/social-image/",
     ...PRIVATE_PATHS.map((path) => `Disallow: ${path}`),
   ].join("\n");
 }

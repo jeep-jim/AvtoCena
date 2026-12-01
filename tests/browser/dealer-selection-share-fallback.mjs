@@ -44,6 +44,19 @@ try{
   await page.addInitScript(()=>{
    window.clipboardMode='denied';window.nativeShareMode='not-allowed';window.forceTouch=false;
    window.clipboardAttempts=[];window.nativeShareAttempts=[];window.copied=[];
+   window.nativeCopyMode='denied';window.nativeCopyAttempts=[];
+   const realExecCommand=document.execCommand.bind(document);
+   document.execCommand=(command,...args)=>{
+    if(command!=='copy')return realExecCommand(command,...args);
+    const field=document.activeElement;
+    const attempt={value:field?.value,selectionStart:field?.selectionStart,selectionEnd:field?.selectionEnd,
+     eventType:window.event?.type||null,eventTrusted:window.event?.isTrusted===true,userActive:navigator.userActivation?.isActive===true,
+     native:window.nativeCopyMode==='native',result:false};
+    window.nativeCopyAttempts.push(attempt);
+    if(window.nativeCopyMode==='throws')throw new DOMException('Command not allowed','NotAllowedError');
+    if(window.nativeCopyMode==='native')attempt.result=realExecCommand(command,...args);
+    return attempt.result;
+   };
    const originalMatchMedia=window.matchMedia.bind(window);
    window.matchMedia=query=>window.forceTouch&&query==='(hover: hover) and (pointer: fine)'?{matches:false}:originalMatchMedia(query);
    Object.defineProperty(navigator,'share',{configurable:true,get(){
@@ -52,7 +65,7 @@ try{
    }});
    Object.defineProperty(navigator,'clipboard',{configurable:true,get(){
     if(window.clipboardMode==='unavailable')return undefined;
-    return {writeText:async value=>{window.clipboardAttempts.push(value);if(window.clipboardMode==='denied')throw new DOMException("Failed to execute 'writeText' on 'Clipboard': Write permission denied.",'NotAllowedError');window.copied.push(value);}};
+    return {writeText:async value=>{window.clipboardAttempts.push(value);if(window.clipboardMode==='pending-denied')await new Promise((_resolve,reject)=>window.rejectClipboard=()=>reject(new DOMException('Delayed denial','NotAllowedError')));if(window.clipboardMode==='denied')throw new DOMException("Failed to execute 'writeText' on 'Clipboard': Write permission denied.",'NotAllowedError');window.copied.push(value);}};
    }});
   });
   try{
@@ -106,8 +119,10 @@ try{
 
    await page.evaluate(()=>{window.forceTouch=true;window.nativeShareMode='cancelled';window.clipboardMode='denied';});
    const beforeCancel=await page.evaluate(()=>window.clipboardAttempts.length),beforeCancelRequests=shares.length;
+   const nativeCopyBeforeCancel=await page.evaluate(()=>window.nativeCopyAttempts.length);
    await send.click();await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
    assert.equal(await page.evaluate(()=>window.clipboardAttempts.length),beforeCancel);assert.equal(shares.length,beforeCancelRequests);assert.deepEqual(await page.evaluate(()=>window.copied),[]);
+   assert.equal(await page.evaluate(()=>window.nativeCopyAttempts.length),nativeCopyBeforeCancel);
    await page.evaluate(()=>window.nativeShareMode='not-allowed');
    for(let attempt=0;attempt<2;attempt++){
     await send.click();await page.waitForFunction(expected=>window.clipboardAttempts.length===expected,beforeCancel+attempt+1);await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
@@ -127,7 +142,78 @@ try{
    assert.equal(await field.count(),0);assert.equal(await page.evaluate(()=>window.clipboardAttempts.length),beforeStale);assert.deepEqual(await page.evaluate(()=>window.copied),[filtered]);
    for(const value of await page.evaluate(()=>window.clipboardAttempts))expectUrlOnly(value);
    for(const value of await page.evaluate(()=>window.nativeShareAttempts)){assert.deepEqual(Object.keys(value),['url']);expectUrlOnly(value.url);}
-   report.cases.push({id:`clipboard-fallback-${width}`,width,checks:{customTitleStored:true,filtersAndCityPreserved:true,urlOnly:true,deniedClipboardVisible:true,manualSelection:true,responsiveFallback:true,retryReusesLink:true,missingClipboardVisible:true,titleChangeInvalidates:true,filtersChangeInvalidates:true,closeReopenPreserves:true,nativeCancelDoesNotCopy:true,repeatedNativeDeniedFallsBack:true,successfulRetry:true,stalePreparationNotShared:true,noRawError:true,noFalseCopied:true}});
+
+   // Verify the system clipboard with a trusted keyboard paste. Granting a read
+   // permission can also broaden writing in Chromium and would mask this bug.
+   const readNativeClipboard=async()=>{
+    await page.evaluate(()=>{
+     window.clipboardPasteObserved=null;window.clipboardPastePrevious=document.activeElement;
+     const field=document.createElement('textarea');field.id='native-clipboard-paste-probe';
+     field.setAttribute('aria-label','Native clipboard verification');
+     field.style.cssText='position:fixed;top:0;left:0;width:200px;height:40px;font-size:16px;z-index:999';
+     field.addEventListener('paste',event=>window.clipboardPasteObserved={trusted:event.isTrusted,text:event.clipboardData?.getData('text/plain')});
+     document.body.appendChild(field);field.focus({preventScroll:true});
+    });
+    try{
+     await page.keyboard.press(process.platform==='darwin'?'Meta+V':'Control+V');
+     await page.waitForFunction(()=>window.clipboardPasteObserved!==null,null,{timeout:2000});
+     const pasted=await page.evaluate(()=>({event:window.clipboardPasteObserved,value:document.getElementById('native-clipboard-paste-probe').value}));
+     assert.equal(pasted.event.trusted,true);assert.equal(pasted.event.text,pasted.value);return pasted.value;
+    }finally{
+     await page.evaluate(()=>{document.getElementById('native-clipboard-paste-probe')?.remove();if(window.clipboardPastePrevious?.isConnected)window.clipboardPastePrevious.focus({preventScroll:true});delete window.clipboardPastePrevious;delete window.clipboardPasteObserved;});
+    }
+   };
+   const changeQuery=async make=>page.evaluate(async make=>{
+    window.dispatchEvent(new CustomEvent('avtocena:dealer-selection',{detail:{dealerId:'dealer_topavto',query:'make='+make+'&city=Новокузнецк',pending:false,filtersOpen:false}}));
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+   },make);
+   const assertRealCopy=async(expected,insideClick=true)=>{
+    assert.equal(await readNativeClipboard(),expected);
+    const attempt=await page.evaluate(()=>window.nativeCopyAttempts.at(-1));
+    assert.equal(attempt.native,true);assert.equal(attempt.result,true);assert.equal(attempt.value,expected);
+    assert.deepEqual([attempt.selectionStart,attempt.selectionEnd],[0,expected.length]);
+    if(insideClick){assert.equal(attempt.eventType,'click');assert.equal(attempt.eventTrusted,true);}
+    assert.equal(attempt.userActive,true);
+    assert.equal(await page.locator('[data-selection-copy]').count(),0);
+   };
+   await page.evaluate(()=>{window.clipboardMode='denied';window.nativeCopyMode='denied';});
+   await changeQuery('Volvo');await send.click();await field.waitFor();await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
+   const nativeDeniedUrl=expectUrlOnly(await field.inputValue()),nativeDeniedRequestCount=shares.length;
+   const asyncBeforeNativeRetry=await page.evaluate(()=>window.clipboardAttempts.length);
+   await page.evaluate(()=>window.nativeCopyMode='native');await copy.click();await field.waitFor({state:'detached'});
+   assert.equal(await page.getByRole('status').innerText(),'Ссылка скопирована');await assertRealCopy(nativeDeniedUrl);
+   assert.equal(await page.evaluate(()=>window.clipboardAttempts.length),asyncBeforeNativeRetry);assert.equal(shares.length,nativeDeniedRequestCount);
+
+   // The primary button must also copy after a normal fast preparation response
+   // when the browser permits its native command and Async Clipboard is denied.
+   await changeQuery('Subaru');const beforeFreshRequests=shares.length;
+   const beforeFreshAsync=await page.evaluate(()=>window.clipboardAttempts.length);
+   await send.click();await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
+   assert.equal(shares.length,beforeFreshRequests+1);assert.equal(new URL(shares.at(-1).path,origin).searchParams.get('make'),'Subaru');
+   const freshUrl=expectUrlOnly(origin+'/s/'+String(shares.length).padStart(16,'0'));
+   assert.equal(await field.count(),0);assert.equal(await page.getByRole('status').innerText(),'Ссылка скопирована');
+   assert.equal(await page.evaluate(()=>window.clipboardAttempts.length),beforeFreshAsync+1);await assertRealCopy(freshUrl,false);
+
+   await page.evaluate(()=>{window.clipboardMode='unavailable';window.nativeCopyMode='denied';});
+   await changeQuery('Kia');await send.click();await field.waitFor();await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
+   const nativeMissingUrl=expectUrlOnly(await field.inputValue()),nativeMissingRequestCount=shares.length;
+   assert.notEqual(nativeMissingUrl,nativeDeniedUrl);
+   await page.evaluate(()=>window.nativeCopyMode='native');await copy.click();await field.waitFor({state:'detached'});
+   assert.equal(await page.getByRole('status').innerText(),'Ссылка скопирована');await assertRealCopy(nativeMissingUrl);assert.equal(shares.length,nativeMissingRequestCount);
+
+   await page.evaluate(()=>{window.clipboardMode='pending-denied';window.nativeCopyMode='native';});
+   await changeQuery('Mazda');const beforeStaleNative=await page.evaluate(()=>window.nativeCopyAttempts.length);
+   await send.click();await page.waitForFunction(()=>typeof window.rejectClipboard==='function');
+   await changeQuery('Lexus');await page.evaluate(()=>window.rejectClipboard());
+   await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
+   assert.equal(await page.evaluate(()=>window.nativeCopyAttempts.length),beforeStaleNative);assert.equal(await field.count(),0);
+   assert.equal(await readNativeClipboard(),nativeMissingUrl);assert.notEqual(await page.getByRole('status').count()?await page.getByRole('status').innerText():'','Ссылка скопирована');
+
+   await page.evaluate(()=>{window.clipboardMode='unavailable';window.nativeCopyMode='throws';});
+   await send.click();await field.waitFor();await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
+   expectUrlOnly(await field.inputValue());assert.doesNotMatch(await page.getByRole('status').innerText(),/NotAllowed|permission|Ссылка скопирована/);
+   assert.equal(await page.locator('[data-selection-copy]').count(),0);assert.equal(await readNativeClipboard(),nativeMissingUrl);
+   report.cases.push({id:`clipboard-fallback-${width}`,width,checks:{customTitleStored:true,filtersAndCityPreserved:true,urlOnly:true,deniedClipboardVisible:true,manualSelection:true,responsiveFallback:true,retryReusesLink:true,missingClipboardVisible:true,titleChangeInvalidates:true,filtersChangeInvalidates:true,closeReopenPreserves:true,nativeCancelDoesNotCopy:true,repeatedNativeDeniedFallsBack:true,successfulRetry:true,stalePreparationNotShared:true,noRawError:true,noFalseCopied:true,legacyRetryInsideClick:true,deniedAsyncNativeClipboard:true,missingAsyncNativeClipboard:true,actualClipboardTextMatches:true,nativeCopyFailureVisible:true,temporaryCopyFieldCleanup:true,staleAsyncFailureNotCopied:true}});
   }catch(error){await page.screenshot({path:`${out}/${width}-failure.png`,fullPage:true});throw error;}finally{writeReport();await context.close();}
  }
  assert.deepEqual(report.externalRequests,[]);assert.deepEqual(report.pageErrors,[]);assert.equal(report.cases.length,2);assert.equal(report.screenshots.length,2);
