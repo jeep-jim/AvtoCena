@@ -133,11 +133,11 @@ test('actual short-link metadata retains custom or default title and public JPEG
   '@/components/catalog/ShortShareRedirect':'export const ShortShareRedirect=()=>null;'
  };
  try{
-  await build({entryPoints:['apps/web/app/(public)/s/[token]/page.tsx'],outfile:dir+'/metadata.cjs',bundle:true,platform:'node',format:'cjs',jsx:'automatic',packages:'external',plugins:[{name:'selection-fixtures',setup(b){
+  await build({entryPoints:['apps/web/lib/catalog/short-share-page.ts'],outfile:dir+'/metadata.cjs',bundle:true,platform:'node',format:'cjs',jsx:'automatic',packages:'external',plugins:[{name:'selection-fixtures',setup(b){
    b.onResolve({filter:/.*/},args=>Object.hasOwn(mocks,args.path)?{path:args.path,namespace:'fixture'}:undefined);
    b.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:mocks[args.path],resolveDir:process.cwd()}));
   }}]});
-  const {generateMetadata}=createRequire(import.meta.url)(dir+'/metadata.cjs');
+  const {generateShortShareMetadata:generateMetadata}=createRequire(import.meta.url)(dir+'/metadata.cjs');
   const token='abcdefghijklmnop',url='https://avtocena.com/s/'+token;
   const images=['https://avtocena.com/api/dealers/external/media/00000000-0000-0000-0000-000000000000?format=jpeg'];
   state.__selectionMetadataPublic={path:'/dealers/external?city=Новокузнецк#catalog',description:'Описание синтетической подборки',images};
@@ -148,8 +148,9 @@ test('actual short-link metadata retains custom or default title and public JPEG
    assert.equal(metadata.description,state.__selectionMetadataPublic.description);
    assert.equal(metadata.openGraph.description,state.__selectionMetadataPublic.description);
    assert.equal(metadata.alternates.canonical,url);assert.equal(metadata.openGraph.url,url);
-   assert.deepEqual(metadata.openGraph.images,images);assert.deepEqual(metadata.twitter.images,images);
-   assert.equal(metadata.twitter.card,'summary_large_image');assert.deepEqual(metadata.robots,{index:false,follow:true});
+   const expectedImages=images.map(url=>({url,secureUrl:url,alt:title,type:'image/jpeg'}));
+   assert.deepEqual(metadata.openGraph.images,expectedImages);assert.deepEqual(metadata.twitter.images,expectedImages);
+   assert.equal(metadata.twitter.card,'summary_large_image');assert.deepEqual(metadata.robots,{index:false,follow:true,'max-image-preview':'large'});
   }
   state.__selectionMetadataPublic=null;
   const unavailable=await generateMetadata({params:Promise.resolve({token})});

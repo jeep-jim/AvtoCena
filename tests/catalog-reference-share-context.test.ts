@@ -26,7 +26,7 @@ test('short-link social preview resolves stable identity from both URL forms and
   '@/lib/catalog/offer-metadata':"export async function generateOfferMetadata(input){const {id}=await input.params;const query=await input.searchParams;return {title:id,description:query.calculation,openGraph:{title:id}};}",
   '@/components/catalog/ShortShareRedirect':"export const ShortShareRedirect=()=>null;",
  };
- const compiled=await build({entryPoints:['apps/web/app/(public)/s/[token]/page.tsx'],bundle:true,platform:'node',format:'cjs',packages:'external',write:false,jsx:'automatic',plugins:[{name:'reference-share-fixtures',setup(b){
+ const compiled=await build({entryPoints:['apps/web/lib/catalog/short-share-page.ts'],bundle:true,platform:'node',format:'cjs',packages:'external',write:false,jsx:'automatic',plugins:[{name:'reference-share-fixtures',setup(b){
   b.onResolve({filter:/.*/},args=>mocks[args.path]?{path:args.path,namespace:'fixtures'}:args.path==='@/lib/catalog/offer-url'?{path:path.resolve('apps/web/lib/catalog/offer-url.ts')}:undefined);
   b.onLoad({filter:/.*/,namespace:'fixtures'},args=>({contents:mocks[args.path],resolveDir:process.cwd()}));
  }}]});
@@ -35,7 +35,7 @@ test('short-link social preview resolves stable identity from both URL forms and
  try{
   for(const href of ['/cars/offer/abc/model-2024','/cars/offer/model-2024--abc','/cars/offer/abc']){
    global.__referenceShortRecord={version:1,path:href+'?calculation=saved-version&dealer=pilot',mini:false};
-   const metadata=await module.exports.generateMetadata({params:Promise.resolve({token:'1234567890123456'})});
+   const metadata=await module.exports.generateShortShareMetadata({params:Promise.resolve({token:'1234567890123456'})});
    assert.equal(metadata.title,'abc',href);assert.equal(metadata.description,'saved-version');
    assert.equal(metadata.openGraph.url,'https://avtocena.com/s/1234567890123456');
    assert.equal(metadata.robots.index,false);

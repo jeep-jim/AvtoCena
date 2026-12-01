@@ -11,6 +11,6 @@ export const readDealerSelection=cache(async(record:Extract<ShortShare,{version:
  const p=publicDealerProfile(s),target=new URL(record.path,'https://avtocena.com');
  const city=target.searchParams.get('city');
  const description=[p.name,city?`Доставка: ${city}`:'', 'Выбранные параметры и актуальные автомобили — в каталоге компании.'].filter(Boolean).join('. ');
- const photo=p.banner||p.logoLight||p.logoDark;
- return {path:dealerProfilePath(s)+target.search+'#catalog',description,images:photo?[socialImageUrl(photo)]:[]};
+ const photo=p.banner||p.bannerMobile||p.extraBanners?.find(b=>b.desktop||b.mobile)?.desktop||p.extraBanners?.find(b=>b.desktop||b.mobile)?.mobile||p.logoLight||p.logoDark||p.headerIcon;
+ return {path:dealerProfilePath(s)+target.search+'#catalog',dealerName:p.name,description,images:photo?[socialImageUrl(photo)]:[]};
 });
