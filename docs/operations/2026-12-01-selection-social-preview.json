@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "selection-social-preview-and-clipboard",
-  "status": "r2_controller_reviewed_ready_for_required_ci",
+  "status": "installed_accepted_and_public_http_verified",
   "date": "2026-12-01",
   "timeZone": "Asia/Krasnoyarsk",
   "task": "Restore dealer selection rich previews with public dealer imagery and optional owner-written title; provide usable sharing fallback when clipboard/native sharing is denied.",
@@ -172,7 +172,7 @@
       "tests/selection-social-preview.test.ts"
     ],
     "runtimeSourcePublished": true,
-    "applicationDeployed": false,
+    "applicationDeployed": true,
     "nativeParentAndTreeVerified": true,
     "changes": [
       "Complete compact HTML metadata in the initial head for every User-Agent, without the React application shell.",
@@ -209,7 +209,20 @@
         "logSha256": "8f8c888bf8d3a7b4d3d315b8076b9ab8f55f9e95eff82b21ebb45345921058af"
       },
       "independentSourceReview": "approved; all3 exact file hashes checked; metadata/short-link/JPEG files and tests byte-identical to105",
-      "fullBrowserResult": "pending required CI for new exact runtime"
+      "fullBrowserResult": {
+        "status": "passed_required_ci173",
+        "runId": 46674267729,
+        "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+        "actualClipboardCases": 2,
+        "checksPerCase": 17,
+        "widths": [
+          390,
+          1440
+        ],
+        "strictArtifactAndPngVerified": true,
+        "rootVisualReview": true,
+        "realMessengerDeliveryTested": false
+      }
     }
   },
   "verification": {
@@ -359,12 +372,629 @@
           "pngCount": 55,
           "diagnosticFailurePngs": 1,
           "strictAggregateValidation": "rejected: selection_social_preview_fixture_clipboard_report"
+        },
+        {
+          "controllerSha": "761870b03d8a268ca4ee6cf18d914fb6a7db360d",
+          "controllerTree": "9a13ab3ce6ad045ccb4da70ab2d615bd8f2cd540",
+          "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+          "runtimeTree": "9439507a9d0ce68e8572a45f72d5b7e9150d913f",
+          "runId": 46674267729,
+          "jobId": 142737625963,
+          "runAttempt": 1,
+          "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46674267729",
+          "conclusion": "success",
+          "runStartedAt": "2026-12-01T15:02:06Z",
+          "jobStartedAt": "2026-12-01T15:02:10Z",
+          "jobCompletedAt": "2026-12-01T15:16:23Z",
+          "runUpdatedAt": "2026-12-01T15:16:23Z",
+          "controllerTests": {
+            "emittedAt": "2026-12-01T15:03:51.1063821Z",
+            "tests": 2692,
+            "pass": 2661,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 31,
+            "todo": 0,
+            "duration_ms": 61502.019274
+          },
+          "nativeRuntimeTests": {
+            "emittedAt": "2026-12-01T15:07:31.8050427Z",
+            "tests": 1125,
+            "pass": 1125,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0,
+            "duration_ms": 51060.551755
+          },
+          "typecheck": {
+            "web": "passed",
+            "engine": "passed",
+            "commandObservedAt": "2026-12-01T15:07:32.2828775Z",
+            "command": "npm --workspace=@avtocena/web exec tsc -- --noEmit && npm --workspace=@avtocena/engine exec tsc -- --noEmit",
+            "step15CompletedAt": "2026-12-01T15:08:05Z",
+            "evidence": "The chained web/engine tsc command executed under set -euo pipefail and its step completed successfully. Individual compiler timing markers were not emitted."
+          },
+          "realMessengerDeliveryTested": false,
+          "productionDeploymentPerformedByThisVerification": false,
+          "oldR1ArtifactSubstituted": false,
+          "artifact": {
+            "id": 15503466407,
+            "name": "selection-social-preview-fixtures",
+            "officialDownloadCalls": 1,
+            "officialDigestMatched": true,
+            "bytes": 3804954,
+            "sha256": "acef8f8d7e43cff5972a5f6e50da8f6a5d8e70a9dc4d6c89e08a221f50377a35"
+          },
+          "jobLog": {
+            "bytes": 844942,
+            "sha256": "0944d7c89b436a5d313dbd18bb304eff327a08af79826b6ef0bac55e56a86e56"
+          }
         }
       ],
-      "successfulRun": null
+      "successfulRun": {
+        "controllerSha": "761870b03d8a268ca4ee6cf18d914fb6a7db360d",
+        "controllerTree": "9a13ab3ce6ad045ccb4da70ab2d615bd8f2cd540",
+        "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+        "runtimeTree": "9439507a9d0ce68e8572a45f72d5b7e9150d913f",
+        "runId": 46674267729,
+        "jobId": 142737625963,
+        "runAttempt": 1,
+        "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46674267729",
+        "conclusion": "success",
+        "runStartedAt": "2026-12-01T15:02:06Z",
+        "jobStartedAt": "2026-12-01T15:02:10Z",
+        "jobCompletedAt": "2026-12-01T15:16:23Z",
+        "runUpdatedAt": "2026-12-01T15:16:23Z",
+        "controllerTests": {
+          "emittedAt": "2026-12-01T15:03:51.1063821Z",
+          "tests": 2692,
+          "pass": 2661,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 31,
+          "todo": 0,
+          "duration_ms": 61502.019274
+        },
+        "nativeRuntimeTests": {
+          "emittedAt": "2026-12-01T15:07:31.8050427Z",
+          "tests": 1125,
+          "pass": 1125,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 51060.551755
+        },
+        "typecheck": {
+          "web": "passed",
+          "engine": "passed",
+          "commandObservedAt": "2026-12-01T15:07:32.2828775Z",
+          "command": "npm --workspace=@avtocena/web exec tsc -- --noEmit && npm --workspace=@avtocena/engine exec tsc -- --noEmit",
+          "step15CompletedAt": "2026-12-01T15:08:05Z",
+          "evidence": "The chained web/engine tsc command executed under set -euo pipefail and its step completed successfully. Individual compiler timing markers were not emitted."
+        },
+        "realMessengerDeliveryTested": false,
+        "productionDeploymentPerformedByThisVerification": false,
+        "oldR1ArtifactSubstituted": false,
+        "artifact": {
+          "id": 15503466407,
+          "name": "selection-social-preview-fixtures",
+          "officialDownloadCalls": 1,
+          "officialDigestMatched": true,
+          "bytes": 3804954,
+          "sha256": "acef8f8d7e43cff5972a5f6e50da8f6a5d8e70a9dc4d6c89e08a221f50377a35"
+        },
+        "jobLog": {
+          "bytes": 844942,
+          "sha256": "0944d7c89b436a5d313dbd18bb304eff327a08af79826b6ef0bac55e56a86e56"
+        }
+      },
+      "status": "success_on_exact_r2_and_c4",
+      "acceptedRunId": 46674267729,
+      "historicalFailuresPreserved": true
     },
-    "browserArtifact": null,
-    "actualPublicAfter": null,
+    "browserArtifact": {
+      "actualReports": 6,
+      "cases": 32,
+      "actualPngs": 56,
+      "aggregateMatchesArtifact": true,
+      "aggregateSha256": "e8b0423cf63637996800dd12220bb2d8fd9dc1d915dee4afc9e00ed361307720",
+      "reports": [
+        {
+          "name": "city",
+          "contract": "prepared-china-detail-city-browser-v1",
+          "sha256": "282e526701b8a3a355f1155d5f234af91555431cc7dd638bc231a226df654b42",
+          "bytes": 19203,
+          "caseCount": 12,
+          "screenshotCount": 24,
+          "screenshotManifestSha256": "fe04fec4ed85a7bc1b982b2557c1264f2396288685bb6ff431715e1e1fc0051f"
+        },
+        {
+          "name": "sharing",
+          "contract": "dealer-selection-sharing-browser-v1",
+          "sha256": "2109f5f68a84d3b27ef1150bc7aea83ee134d063f9762f5ca6ffd5dce9689574",
+          "bytes": 1889,
+          "caseCount": 4,
+          "screenshotCount": 0,
+          "screenshotManifestSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "name": "sanctions",
+          "contract": "japan-sanctions-guide-successor-browser-v1",
+          "sha256": "256cf0756ef799702ca279c0972a7bba11d1e671c4408570a23257208f2983b3",
+          "bytes": 16763,
+          "caseCount": 4,
+          "screenshotCount": 28,
+          "screenshotManifestSha256": "1a9a5d64850cddbe2cf03803e06d311a1e3d31e92075cd95fa1a927a09d4c661"
+        },
+        {
+          "name": "corrections",
+          "contract": "japan-mini-related-count-browser-v1",
+          "sha256": "f2f317ebaebeedefafe43ad5d522c32548795d7b15a4f93b48f935b5347ff413",
+          "bytes": 1850,
+          "caseCount": 2,
+          "screenshotCount": 2,
+          "screenshotManifestSha256": "b805a8b2d71e2465d962ede180f82bebe03c5bdcfa1a4c30e746bf86f43a8642"
+        },
+        {
+          "name": "social",
+          "contract": "selection-social-preview-http-v1",
+          "sha256": "17e22dfea3fe165b477e00a756a349043aab9c388429451e4c407a19480816a3",
+          "bytes": 2628,
+          "caseCount": 8,
+          "screenshotCount": 0,
+          "screenshotManifestSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "name": "clipboard",
+          "contract": "dealer-selection-clipboard-browser-v1",
+          "sha256": "e423c58616625e4836f7bbbf218e2ace692bc814325700fd7ab9325daffa1a93",
+          "bytes": 2283,
+          "caseCount": 2,
+          "screenshotCount": 2,
+          "screenshotManifestSha256": "c016f6662ea5f84de8ca6e9dd0e41f50ea98971c9ba9be35c39e492cc6eee007"
+        }
+      ],
+      "fixtureTimes": {
+        "city": {
+          "startedAt": "2026-12-01T15:14:43.948Z",
+          "finishedAt": "2026-12-01T15:15:27.578Z"
+        },
+        "sharing": {
+          "startedAt": "2026-12-01T15:15:27.851Z",
+          "finishedAt": "2026-12-01T15:15:44.018Z"
+        },
+        "sanctions": {
+          "startedAt": "2026-12-01T15:10:09.742Z",
+          "finishedAt": "2026-12-01T15:10:26.797Z"
+        },
+        "corrections": {
+          "startedAt": "2026-12-01T15:15:44.274Z",
+          "finishedAt": "2026-12-01T15:15:45.825Z"
+        },
+        "social": {
+          "startedAt": "2026-12-01T15:15:45.966Z",
+          "finishedAt": "2026-12-01T15:15:48.081Z"
+        },
+        "clipboard": {
+          "startedAt": "2026-12-01T15:15:48.302Z",
+          "finishedAt": "2026-12-01T15:15:50.271Z"
+        }
+      },
+      "runId": 46674267729,
+      "artifact": {
+        "id": 15503466407,
+        "name": "selection-social-preview-fixtures",
+        "officialDownloadCalls": 1,
+        "officialDigestMatched": true,
+        "bytes": 3804954,
+        "sha256": "acef8f8d7e43cff5972a5f6e50da8f6a5d8e70a9dc4d6c89e08a221f50377a35"
+      },
+      "proof": {
+        "version": 1,
+        "kind": "selection-social-preview-fixture-proof-v1",
+        "passed": true,
+        "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+        "runtimeTree": "9439507a9d0ce68e8572a45f72d5b7e9150d913f",
+        "offlineFixtures": true,
+        "externalRequests": 0,
+        "pageErrors": 0,
+        "realMessengerDeliveryTested": false,
+        "reports": {
+          "city": {
+            "contract": "prepared-china-detail-city-browser-v1",
+            "sha256": "282e526701b8a3a355f1155d5f234af91555431cc7dd638bc231a226df654b42",
+            "bytes": 19203,
+            "caseCount": 12,
+            "screenshotCount": 24,
+            "screenshotManifestSha256": "fe04fec4ed85a7bc1b982b2557c1264f2396288685bb6ff431715e1e1fc0051f"
+          },
+          "sharing": {
+            "contract": "dealer-selection-sharing-browser-v1",
+            "sha256": "2109f5f68a84d3b27ef1150bc7aea83ee134d063f9762f5ca6ffd5dce9689574",
+            "bytes": 1889,
+            "caseCount": 4,
+            "screenshotCount": 0,
+            "screenshotManifestSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "sanctions": {
+            "contract": "japan-sanctions-guide-successor-browser-v1",
+            "sha256": "256cf0756ef799702ca279c0972a7bba11d1e671c4408570a23257208f2983b3",
+            "bytes": 16763,
+            "caseCount": 4,
+            "screenshotCount": 28,
+            "screenshotManifestSha256": "1a9a5d64850cddbe2cf03803e06d311a1e3d31e92075cd95fa1a927a09d4c661"
+          },
+          "corrections": {
+            "contract": "japan-mini-related-count-browser-v1",
+            "sha256": "f2f317ebaebeedefafe43ad5d522c32548795d7b15a4f93b48f935b5347ff413",
+            "bytes": 1850,
+            "caseCount": 2,
+            "screenshotCount": 2,
+            "screenshotManifestSha256": "b805a8b2d71e2465d962ede180f82bebe03c5bdcfa1a4c30e746bf86f43a8642"
+          },
+          "social": {
+            "contract": "selection-social-preview-http-v1",
+            "sha256": "17e22dfea3fe165b477e00a756a349043aab9c388429451e4c407a19480816a3",
+            "bytes": 2628,
+            "caseCount": 8,
+            "screenshotCount": 0,
+            "screenshotManifestSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "clipboard": {
+            "contract": "dealer-selection-clipboard-browser-v1",
+            "sha256": "e423c58616625e4836f7bbbf218e2ace692bc814325700fd7ab9325daffa1a93",
+            "bytes": 2283,
+            "caseCount": 2,
+            "screenshotCount": 2,
+            "screenshotManifestSha256": "c016f6662ea5f84de8ca6e9dd0e41f50ea98971c9ba9be35c39e492cc6eee007"
+          }
+        }
+      },
+      "rootVisualReview": {
+        "passed": true,
+        "viewports": [
+          390,
+          1440
+        ],
+        "finding": "Actual required-CI PNGs show full URL selection, readable fallback and input/copy button inside both viewports."
+      },
+      "caseKinds": {
+        "browser": 24,
+        "http": 8
+      }
+    },
+    "actualPublicAfter": {
+      "report": {
+        "file": "verification.json",
+        "bytes": 10556,
+        "sha256": "443ba380e4f79762fdff99dcc942bf703cc7ef824f2038097e87aedd4fc089e7"
+      },
+      "observations": {
+        "version": 1,
+        "kind": "selection-social-public-http-v1",
+        "startedAt": "2026-12-01T15:51:26.330395+00:00",
+        "finishedAt": "2026-12-01T15:52:39.962669+00:00",
+        "passed": true,
+        "anonymous": true,
+        "cookiesSent": false,
+        "authorizationSent": false,
+        "redirectsFollowed": false,
+        "actualMessengerDeliveryTested": false,
+        "productionMutations": 0,
+        "privateTokensPublished": false,
+        "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+        "cases": [
+          {
+            "linkNumber": 1,
+            "agent": "browser",
+            "status": 200,
+            "checkedAt": "2026-12-01T15:51:37.450177+00:00",
+            "durationMs": 3738.6,
+            "file": "link-1-browser.html",
+            "bytes": 5026,
+            "sha256": "bbcf5e3040028a42febf6125dbf3408e36f2517c6daec2e611a1a9509796f877",
+            "metadataInInitialHead": true,
+            "titlePreserved": true,
+            "descriptionPreserved": true,
+            "dealerImageUrlPreserved": true,
+            "canonicalAndOgUrlMatchRequested": true,
+            "twitterMatchesOg": true,
+            "scriptlessLinkPresent": true,
+            "appShellAbsent": true,
+            "headSha256": "e1b3b3c90f4f7ed8803fb2c3de9ee3f514241123fed4acc0bae18b74353a9af5"
+          },
+          {
+            "linkNumber": 1,
+            "agent": "telegram",
+            "status": 200,
+            "checkedAt": "2026-12-01T15:51:37.435997+00:00",
+            "durationMs": 3723.5,
+            "file": "link-1-telegram.html",
+            "bytes": 5026,
+            "sha256": "bbcf5e3040028a42febf6125dbf3408e36f2517c6daec2e611a1a9509796f877",
+            "metadataInInitialHead": true,
+            "titlePreserved": true,
+            "descriptionPreserved": true,
+            "dealerImageUrlPreserved": true,
+            "canonicalAndOgUrlMatchRequested": true,
+            "twitterMatchesOg": true,
+            "scriptlessLinkPresent": true,
+            "appShellAbsent": true,
+            "headSha256": "e1b3b3c90f4f7ed8803fb2c3de9ee3f514241123fed4acc0bae18b74353a9af5"
+          },
+          {
+            "linkNumber": 1,
+            "agent": "whatsapp",
+            "status": 200,
+            "checkedAt": "2026-12-01T15:51:41.195615+00:00",
+            "durationMs": 3756.5,
+            "file": "link-1-whatsapp.html",
+            "bytes": 5026,
+            "sha256": "bbcf5e3040028a42febf6125dbf3408e36f2517c6daec2e611a1a9509796f877",
+            "metadataInInitialHead": true,
+            "titlePreserved": true,
+            "descriptionPreserved": true,
+            "dealerImageUrlPreserved": true,
+            "canonicalAndOgUrlMatchRequested": true,
+            "twitterMatchesOg": true,
+            "scriptlessLinkPresent": true,
+            "appShellAbsent": true,
+            "headSha256": "e1b3b3c90f4f7ed8803fb2c3de9ee3f514241123fed4acc0bae18b74353a9af5"
+          },
+          {
+            "linkNumber": 1,
+            "agent": "max",
+            "status": 200,
+            "checkedAt": "2026-12-01T15:51:40.992791+00:00",
+            "durationMs": 3542.0,
+            "file": "link-1-max.html",
+            "bytes": 5026,
+            "sha256": "bbcf5e3040028a42febf6125dbf3408e36f2517c6daec2e611a1a9509796f877",
+            "metadataInInitialHead": true,
+            "titlePreserved": true,
+            "descriptionPreserved": true,
+            "dealerImageUrlPreserved": true,
+            "canonicalAndOgUrlMatchRequested": true,
+            "twitterMatchesOg": true,
+            "scriptlessLinkPresent": true,
+            "appShellAbsent": true,
+            "headSha256": "e1b3b3c90f4f7ed8803fb2c3de9ee3f514241123fed4acc0bae18b74353a9af5"
+          },
+          {
+            "linkNumber": 1,
+            "agent": "generic",
+            "status": 200,
+            "checkedAt": "2026-12-01T15:51:44.435784+00:00",
+            "durationMs": 3442.0,
+            "file": "link-1-generic.html",
+            "bytes": 5026,
+            "sha256": "bbcf5e3040028a42febf6125dbf3408e36f2517c6daec2e611a1a9509796f877",
+            "metadataInInitialHead": true,
+            "titlePreserved": true,
+            "descriptionPreserved": true,
+            "dealerImageUrlPreserved": true,
+            "canonicalAndOgUrlMatchRequested": true,
+            "twitterMatchesOg": true,
+            "scriptlessLinkPresent": true,
+            "appShellAbsent": true,
+            "headSha256": "e1b3b3c90f4f7ed8803fb2c3de9ee3f514241123fed4acc0bae18b74353a9af5"
+          },
+          {
+            "linkNumber": 2,
+            "agent": "browser",
+            "status": 200,
+            "checkedAt": "2026-12-01T15:51:44.439130+00:00",
+            "durationMs": 3242.5,
+            "file": "link-2-browser.html",
+            "bytes": 5238,
+            "sha256": "bc7366dcaa4a7c762877bf1a2df7dfc513c4f794ffac74b7771fa7548adc2b9c",
+            "metadataInInitialHead": true,
+            "titlePreserved": true,
+            "descriptionPreserved": true,
+            "dealerImageUrlPreserved": true,
+            "canonicalAndOgUrlMatchRequested": true,
+            "twitterMatchesOg": true,
+            "scriptlessLinkPresent": true,
+            "appShellAbsent": true,
+            "headSha256": "78747810de03422b03b24a2afab868c47f79a6883e79a6ae21d7dc741c3abb51"
+          },
+          {
+            "linkNumber": 2,
+            "agent": "telegram",
+            "status": 200,
+            "checkedAt": "2026-12-01T15:51:47.785851+00:00",
+            "durationMs": 3349.1,
+            "file": "link-2-telegram.html",
+            "bytes": 5238,
+            "sha256": "bc7366dcaa4a7c762877bf1a2df7dfc513c4f794ffac74b7771fa7548adc2b9c",
+            "metadataInInitialHead": true,
+            "titlePreserved": true,
+            "descriptionPreserved": true,
+            "dealerImageUrlPreserved": true,
+            "canonicalAndOgUrlMatchRequested": true,
+            "twitterMatchesOg": true,
+            "scriptlessLinkPresent": true,
+            "appShellAbsent": true,
+            "headSha256": "78747810de03422b03b24a2afab868c47f79a6883e79a6ae21d7dc741c3abb51"
+          },
+          {
+            "linkNumber": 2,
+            "agent": "whatsapp",
+            "status": 200,
+            "checkedAt": "2026-12-01T15:51:47.801937+00:00",
+            "durationMs": 3362.3,
+            "file": "link-2-whatsapp.html",
+            "bytes": 5238,
+            "sha256": "bc7366dcaa4a7c762877bf1a2df7dfc513c4f794ffac74b7771fa7548adc2b9c",
+            "metadataInInitialHead": true,
+            "titlePreserved": true,
+            "descriptionPreserved": true,
+            "dealerImageUrlPreserved": true,
+            "canonicalAndOgUrlMatchRequested": true,
+            "twitterMatchesOg": true,
+            "scriptlessLinkPresent": true,
+            "appShellAbsent": true,
+            "headSha256": "78747810de03422b03b24a2afab868c47f79a6883e79a6ae21d7dc741c3abb51"
+          },
+          {
+            "linkNumber": 2,
+            "agent": "max",
+            "status": 200,
+            "checkedAt": "2026-12-01T15:51:51.673748+00:00",
+            "durationMs": 3886.9,
+            "file": "link-2-max.html",
+            "bytes": 5238,
+            "sha256": "bc7366dcaa4a7c762877bf1a2df7dfc513c4f794ffac74b7771fa7548adc2b9c",
+            "metadataInInitialHead": true,
+            "titlePreserved": true,
+            "descriptionPreserved": true,
+            "dealerImageUrlPreserved": true,
+            "canonicalAndOgUrlMatchRequested": true,
+            "twitterMatchesOg": true,
+            "scriptlessLinkPresent": true,
+            "appShellAbsent": true,
+            "headSha256": "78747810de03422b03b24a2afab868c47f79a6883e79a6ae21d7dc741c3abb51"
+          },
+          {
+            "linkNumber": 2,
+            "agent": "generic",
+            "status": 200,
+            "checkedAt": "2026-12-01T15:51:51.509108+00:00",
+            "durationMs": 3706.4,
+            "file": "link-2-generic.html",
+            "bytes": 5238,
+            "sha256": "bc7366dcaa4a7c762877bf1a2df7dfc513c4f794ffac74b7771fa7548adc2b9c",
+            "metadataInInitialHead": true,
+            "titlePreserved": true,
+            "descriptionPreserved": true,
+            "dealerImageUrlPreserved": true,
+            "canonicalAndOgUrlMatchRequested": true,
+            "twitterMatchesOg": true,
+            "scriptlessLinkPresent": true,
+            "appShellAbsent": true,
+            "headSha256": "78747810de03422b03b24a2afab868c47f79a6883e79a6ae21d7dc741c3abb51"
+          }
+        ],
+        "images": [
+          {
+            "file": "dealer-banner-1.jpg",
+            "bytes": 204691,
+            "sha256": "0e39cfd83039102466a9bf23899461b4fd91d42c0b4356eb40e24d123a54718f",
+            "status": 200,
+            "contentType": "image/jpeg",
+            "format": "JPEG",
+            "width": 1200,
+            "height": 675,
+            "mode": "RGB",
+            "checkedAt": "2026-12-01T15:52:02.613594+00:00",
+            "matchesBeforeDeploymentBytes": true
+          }
+        ],
+        "healthBefore": {
+          "file": "health-before.json",
+          "bytes": 217,
+          "sha256": "cf7e02c7e00425918bc7c2fde2e466e78b227f51b4ffeaecb13a372a25118a3c",
+          "status": 200,
+          "checkedAt": "2026-12-01T15:51:33.707321+00:00",
+          "releaseSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+        },
+        "calculationVersionMatchesBeforeDeployment": true,
+        "headRequests": [
+          {
+            "linkNumber": 1,
+            "status": 200,
+            "bodyBytes": 0,
+            "contentType": "text/html; charset=utf-8",
+            "checkedAt": "2026-12-01T15:51:55.105270+00:00"
+          },
+          {
+            "linkNumber": 2,
+            "status": 200,
+            "bodyBytes": 0,
+            "contentType": "text/html; charset=utf-8",
+            "checkedAt": "2026-12-01T15:51:58.540931+00:00"
+          }
+        ],
+        "sameHtmlAcrossUserAgents": true,
+        "staticDealerImages": [
+          {
+            "file": "static-topavto-banner-1800x600.jpg",
+            "bytes": 73194,
+            "sha256": "c67ba2e7d40c39ea7d1251b26ecbe23a36fd49585680b4b59804c2511b99cd64",
+            "asset": "topavto-banner-1800x600.jpg",
+            "status": 200,
+            "headStatus": 200,
+            "format": "JPEG",
+            "width": 1200,
+            "height": 400,
+            "mode": "RGB",
+            "checkedAt": "2026-12-01T15:52:09.973096+00:00"
+          },
+          {
+            "file": "static-topavto-banner-v2.jpg",
+            "bytes": 57444,
+            "sha256": "e7680e887241be626cf477d3f3282ea4473dce23067b3b187550a9e0cada13fc",
+            "asset": "topavto-banner-v2.jpg",
+            "status": 200,
+            "headStatus": 200,
+            "format": "JPEG",
+            "width": 1200,
+            "height": 400,
+            "mode": "RGB",
+            "checkedAt": "2026-12-01T15:52:18.639311+00:00"
+          },
+          {
+            "file": "static-topavto-banner-v3.jpg",
+            "bytes": 84250,
+            "sha256": "fe2ad569937d392cb9e70f0f3d75521bdca26147f25573c18070393b82649a44",
+            "asset": "topavto-banner-v3.jpg",
+            "status": 200,
+            "headStatus": 200,
+            "format": "JPEG",
+            "width": 1200,
+            "height": 400,
+            "mode": "RGB",
+            "checkedAt": "2026-12-01T15:52:26.209531+00:00"
+          },
+          {
+            "file": "static-topavto-logo.jpg",
+            "bytes": 17422,
+            "sha256": "70c7171203b3ea353bf10759647c32e50236acf897e79ae480993b8805b465e8",
+            "asset": "topavto-logo.jpg",
+            "status": 200,
+            "headStatus": 200,
+            "format": "JPEG",
+            "width": 765,
+            "height": 200,
+            "mode": "RGB",
+            "checkedAt": "2026-12-01T15:52:33.406740+00:00"
+          }
+        ],
+        "healthAfter": {
+          "file": "health-after.json",
+          "bytes": 217,
+          "sha256": "cf7e02c7e00425918bc7c2fde2e466e78b227f51b4ffeaecb13a372a25118a3c",
+          "status": 200,
+          "checkedAt": "2026-12-01T15:52:39.962092+00:00",
+          "releaseSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+        }
+      },
+      "independentStoredBytesReview": {
+        "status": "passed",
+        "networkRequests": 0,
+        "actualHtmlFiles": 10,
+        "baselineHtmlFiles": 8,
+        "dealerImageBytesExactlyPreserved": true,
+        "staticJpegFilesDecoded": 4,
+        "healthRuntimeAndCalculationVerified": true,
+        "noPrivateTokensTitlesDescriptionsOrMediaUrlsInReport": true,
+        "limit": "Statuses/MIME/HEAD results are observations of the executed verifier; separate raw response headers were not retained. No live messenger delivery or recipient JavaScript transition is claimed."
+      }
+    },
     "browserArtifactHistory": [
       {
         "status": "partial_failed",
@@ -378,9 +1008,460 @@
         "realMessengerDeliveryTested": false,
         "note": "Actual partial artifact is retained; its failed clipboard report is rejected by the unchanged strict aggregate reader."
       }
+    ],
+    "clipboardTargetedPreflight": {
+      "controllerSha": "761870b03d8a268ca4ee6cf18d914fb6a7db360d",
+      "runId": 46674267806,
+      "jobId": 142737625143,
+      "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46674267806",
+      "conclusion": "success",
+      "runStartedAt": "2026-12-01T15:02:06Z",
+      "jobStartedAt": "2026-12-01T15:02:10Z",
+      "jobCompletedAt": "2026-12-01T15:03:07Z",
+      "runUpdatedAt": "2026-12-01T15:03:08Z",
+      "preflightOnly": true,
+      "applicationAcceptance": false,
+      "realMessengerDeliveryTested": false,
+      "fixtureVerification": {
+        "kind": "selection-clipboard-r2-preflight-independent-verification",
+        "controllerSha": "761870b03d8a268ca4ee6cf18d914fb6a7db360d",
+        "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+        "runtimeTree": "9439507a9d0ce68e8572a45f72d5b7e9150d913f",
+        "reportSha256": "e2f26983ff9b4e4c3aa5f123acb48c201092653464e9d850697126ce3805b010",
+        "reportBytes": 2283,
+        "startedAt": "2026-12-01T15:02:48.116Z",
+        "finishedAt": "2026-12-01T15:03:02.058Z",
+        "cases": [
+          {
+            "id": "clipboard-fallback-390",
+            "width": 390,
+            "checks": 17
+          },
+          {
+            "id": "clipboard-fallback-1440",
+            "width": 1440,
+            "checks": 17
+          }
+        ],
+        "pngs": [
+          {
+            "path": "390-clipboard-denied.png",
+            "bytes": 36962,
+            "sha256": "11eb8a93173aa2206b55b9fcb47bc3cefa4781c2dfb0cf73e2f938201d3eaf2c",
+            "width": 390,
+            "height": 850
+          },
+          {
+            "path": "1440-clipboard-denied.png",
+            "bytes": 43806,
+            "sha256": "41635702fd9f3e45eae97ebfeb58a34fd1183032f9f4fa7ee90ec9360a9e2678",
+            "width": 1440,
+            "height": 850
+          }
+        ],
+        "externalRequests": [],
+        "pageErrors": [],
+        "realMessengerDeliveryTested": false,
+        "preflightOnly": true,
+        "applicationAcceptance": false,
+        "strictReportAndPngBytesVerified": true
+      },
+      "artifact": {
+        "id": 15502377007,
+        "name": "selection-clipboard-r2-preflight",
+        "officialDownloadCalls": 1,
+        "officialDigestMatched": true,
+        "bytes": 73828,
+        "sha256": "a6c480d36c4c74211fe156cb2a3843b392f9f2b588001b7a0d5a25e47302f7e4"
+      }
+    }
+  },
+  "publication": {
+    "approvedControllerSha": "761870b03d8a268ca4ee6cf18d914fb6a7db360d",
+    "approvedControllerTree": "9a13ab3ce6ad045ccb4da70ab2d615bd8f2cd540",
+    "markerSha": "074a2c70066c36c7be2e663de2b06f23dc9938f7",
+    "markerTree": "b9ae6c37ba3511c19dc9293d94324c20b66f6949",
+    "markerOnly": true,
+    "markerParentIsApprovedController": true,
+    "nativeTreesParentsAndExpectedHeadCasVerified": true,
+    "requiredCiRunId": 46674267729,
+    "releaseRunId": 46677524463,
+    "releaseNumber": 86,
+    "releaseUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46677524463",
+    "releaseStatus": "completed",
+    "applicationAcceptanceVerified": true,
+    "releaseConclusion": "success",
+    "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+    "imageId": "sha256:ab2de51d116da6a8a09b4fa2fdc8e3b284d7ab17e5a6ae004911ed3d2ac0cc64",
+    "cycleFinishedAt": "2026-12-01T15:49:36.916Z",
+    "cycleFinishedAtLocal": "2026-12-01T22:49:36.916+07:00",
+    "acceptedAtSeparatelyExported": false,
+    "runStartedAt": "2026-12-01T15:18:35Z",
+    "runUpdatedAt": "2026-12-01T15:49:55Z",
+    "jobStartedAt": "2026-12-01T15:18:42Z",
+    "jobCompletedAt": "2026-12-01T15:49:54Z",
+    "jobId": 142749416497,
+    "runAttempt": 1,
+    "terminalArtifact": {
+      "id": 15508120927,
+      "name": "china-photo-code-release-result",
+      "bytes": 50436,
+      "sha256": "27c62aec2ff5f110031c215b16840a9f0192e33293c47c0ea12896e10d6023c6",
+      "officialDigestMatched": true,
+      "officialDownloadCalls": 1
+    },
+    "cycle": {
+      "version": 1,
+      "kind": "china-code-cycle-v1",
+      "market": "china",
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+      "retainedRuntime": "88a17d804fb049477d893d69d79defe70b928dd5",
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "acceptancePolicy": "japan-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": true,
+      "hostCleanupBeforeReserve": {
+        "completed": true,
+        "retiredContainers": 0,
+        "filesDeleted": 0,
+        "freedBytes": 0
+      },
+      "appImageCleanupBeforeReserve": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "protected",
+        "uncertain": false,
+        "imagesRemoved": 0,
+        "runtimeSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+        "imageId": "sha256:be0ce5d72a55eb2d19e656129547746e08f7bf953dd9de50db0b46b81ca6c887",
+        "witnessSha256": "856decacfa623743112a0907ad0048265ff2090b71e09eb5b11ca045e5251a7a",
+        "diskFreeBytesBefore": 40006672384,
+        "diskFreeBytesAfter": 40006672384,
+        "measuredFreeBytesChange": 0,
+        "reason": "current_or_rollback"
+      },
+      "retentionPreserved": true,
+      "hostCleanup": {
+        "completed": true,
+        "retiredContainers": 1
+      },
+      "appImageCleanup": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "removed",
+        "uncertain": false,
+        "imagesRemoved": 1,
+        "runtimeSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+        "imageId": "sha256:be0ce5d72a55eb2d19e656129547746e08f7bf953dd9de50db0b46b81ca6c887",
+        "witnessSha256": "ef9accdb0e55290fd38eb0e756664c778d83a7900b0c468506a8dc1829cf5542",
+        "diskFreeBytesBefore": 38634242048,
+        "diskFreeBytesAfter": 39823556608,
+        "measuredFreeBytesChange": 1189314560,
+        "reason": "exact_terminal_image"
+      },
+      "finishedAt": "2026-12-01T15:49:36.916Z",
+      "acceptedGenerationId": "gen_china_46590205696_1",
+      "acceptedRuntimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+      "imageId": "sha256:ab2de51d116da6a8a09b4fa2fdc8e3b284d7ab17e5a6ae004911ed3d2ac0cc64",
+      "sourceObservedAt": "2026-12-01T07:30:44.184Z",
+      "sourceCursor": 13467480,
+      "generationManifestSha256": "cb02372c86cf43f2c3487e16fcfad3121a0c1e56b2cfa4fe964e34e572183bae",
+      "leaseReleased": true
+    },
+    "serverTiming": {
+      "independentlyVerified": true,
+      "freshNonceBindingVerified": true,
+      "rawNoncePublished": false
+    },
+    "jsVerification": {
+      "version": 1,
+      "kind": "selection-release86-independent-js-verification",
+      "markerSha": "074a2c70066c36c7be2e663de2b06f23dc9938f7",
+      "approvedControllerSha": "761870b03d8a268ca4ee6cf18d914fb6a7db360d",
+      "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+      "runtimeTree": "9439507a9d0ce68e8572a45f72d5b7e9150d913f",
+      "imageId": "sha256:ab2de51d116da6a8a09b4fa2fdc8e3b284d7ab17e5a6ae004911ed3d2ac0cc64",
+      "retainedRuntime": "88a17d804fb049477d893d69d79defe70b928dd5",
+      "retainedImagePinMatchesActualPriorReceipt": true,
+      "currentChinaIdentityMatchesActualPriorCycle": true,
+      "publication": {
+        "status": "accepted",
+        "completed": true,
+        "published": true,
+        "leaseReleased": true,
+        "finishedAt": "2026-12-01T15:49:36.916Z"
+      },
+      "sourceProofVerified": true,
+      "imageFixtureProofStructureAndRuntimeBindingVerified": true,
+      "actualReleaseFixtureReportsRehashed": false,
+      "fixtureReportHashesDifferFromCi173": {
+        "city": true,
+        "sharing": true,
+        "sanctions": true,
+        "corrections": true,
+        "social": true,
+        "clipboard": true
+      },
+      "pricingCompatibilityVerified": true,
+      "imageStorageProofVerified": true,
+      "imageArchiveRoundTripVerified": true,
+      "freshLiveAcceptanceVerified": true,
+      "liveCheckedAt": "2026-12-01T15:48:53.715Z",
+      "liveBoundToCycleRuntimeGenerationAndTimingNonce": true,
+      "serverTimingObservationVerified": true,
+      "rawPrivateStateOrHostReceiptReplayed": false,
+      "realMessengerDeliveryTested": false,
+      "files": {
+        "cycle": {
+          "path": "artifact/AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+          "bytes": 2962,
+          "sha256": "25a4f33afc363f531bfab1951435396870f75253f863f92447874ef1512ddf0c"
+        },
+        "live": {
+          "path": "artifact/AvtoCena/AvtoCena/catalog-next-japan-mini-related-count-live.json",
+          "bytes": 5181,
+          "sha256": "2b6e598c9430098ae9fb7008bb568be10bb020b1160aae5a659cb3cc3ab91dcd"
+        },
+        "image": {
+          "path": "artifact/_temp/china-release-build/image-receipt.json",
+          "bytes": 22879,
+          "sha256": "24edf689414af06e40bd2ef12338fd7066902cc1f49a6486778092fe8944492a"
+        },
+        "storage": {
+          "path": "artifact/_temp/china-release-build/image-storage-proof.json",
+          "bytes": 1064,
+          "sha256": "b05d978b1a53ca307225b3b45be0b3423a50f1dd011249c7fe7b566b4176fb25"
+        }
+      }
+    },
+    "pythonVerification": {
+      "version": 1,
+      "kind": "selection-release86-independent-python-verification",
+      "markerSha": "074a2c70066c36c7be2e663de2b06f23dc9938f7",
+      "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+      "runtimeTree": "9439507a9d0ce68e8572a45f72d5b7e9150d913f",
+      "hostScriptSha256": "eb3b19a0148d57fcea21f6214a5909d1cad3224a3b5f4fedbf13ab85c4eed8eb",
+      "checks": {
+        "reviewedSource": true,
+        "fixtureProof": true,
+        "freshMiniLive": true,
+        "pricingCompatibility": true
+      },
+      "hostSessionInstantiated": false,
+      "privateHostStateFetched": false,
+      "rawPrivateStateOrHostReceiptReplayed": false,
+      "inputFiles": {
+        "image": {
+          "path": "artifact/_temp/china-release-build/image-receipt.json",
+          "sha256": "24edf689414af06e40bd2ef12338fd7066902cc1f49a6486778092fe8944492a"
+        },
+        "live": {
+          "path": "artifact/AvtoCena/AvtoCena/catalog-next-japan-mini-related-count-live.json",
+          "sha256": "2b6e598c9430098ae9fb7008bb568be10bb020b1160aae5a659cb3cc3ab91dcd"
+        }
+      }
+    },
+    "proofFileHashes": [
+      {
+        "file": "independent-js-verification.json",
+        "bytes": 2537,
+        "sha256": "ccf17890ff255316f49a24566f5e1caf320dabdf40581294f07b3f8314878165"
+      },
+      {
+        "file": "independent-python-verification.json",
+        "bytes": 1108,
+        "sha256": "9c8737e1579de48eccc78d71b729488cd079bcd5f824224e1e6e3286b8101e50"
+      }
+    ],
+    "live": {
+      "file": {
+        "file": "catalog-next-japan-mini-related-count-live.json",
+        "bytes": 5181,
+        "sha256": "2b6e598c9430098ae9fb7008bb568be10bb020b1160aae5a659cb3cc3ab91dcd"
+      },
+      "checkedAt": "2026-12-01T15:48:53.715Z",
+      "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+      "generationManifestSha256": "cb02372c86cf43f2c3487e16fcfad3121a0c1e56b2cfa4fe964e34e572183bae",
+      "passed": true,
+      "checks": {
+        "targetPath": "/cars/offer/ajes-stats-72zZtSVvDKpoFAq/bmw-mini-2013",
+        "recommendationScope": "same-market-japan-only",
+        "responseSubstitution": false,
+        "health": [
+          {
+            "phase": "before",
+            "status": 200,
+            "releaseSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+            "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+          },
+          {
+            "phase": "after",
+            "status": 200,
+            "releaseSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+            "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+          }
+        ],
+        "cases": [
+          {
+            "viewport": {
+              "width": 390,
+              "height": 850
+            },
+            "passed": true,
+            "documentStatus": 200,
+            "pathPreserved": true,
+            "title": "MINI",
+            "breadcrumb": {
+              "label": "MINI",
+              "href": "/cars/japan/BMW/MINI"
+            },
+            "api": {
+              "status": 200,
+              "bodySha256": "32f2c295b469045f47d93ecd2e2857caf0c52e16cdc940fa747ea32ed4e7473b",
+              "requestMarkets": "japan",
+              "sourceMake": "BMW",
+              "sourceModel": "Mini",
+              "modelTitle": "MINI",
+              "partial": false,
+              "sourceCountSummary": {
+                "total": 634857,
+                "stale": false,
+                "observedAt": "2026-12-01T15:48:45.131Z",
+                "upperBound": true,
+                "precision": "source-upper-bound",
+                "selectionScope": "source-candidates",
+                "sourceScopeComplete": true,
+                "sourceCountProof": {
+                  "version": 1,
+                  "kind": "japan-source-count",
+                  "predicateVersion": "japan-source-candidates-v1",
+                  "requestedQueryHash": "847043a77033f668eb45c3ba9d16ca80794934cdaaa1fb1a8bb93192962360db",
+                  "sourceQueryHash": "c67f816e676d6615764642df8051e222d615555cc8524f2322d7025a11fd88e0",
+                  "evidenceEpoch": "ba9bc69988528c3935c155fac5141681d36d67c6268a0ad0ca988fc9c711b642",
+                  "sourceTotal": 634857,
+                  "sourceObservedAt": "2026-12-01T15:48:45.131Z",
+                  "sourceScopeComplete": true,
+                  "directoryComplete": true
+                }
+              },
+              "stockTotal": 503,
+              "marketPreviewCount": 4,
+              "loadedAuctionCount": 8,
+              "previewIdsSha256": "7aa22bf1cc03d50183aa9f07ce0846fc3478fdca2ab47df4459d9b743669ee63"
+            },
+            "dom": {
+              "countLabel": "635 360",
+              "displayTotal": 635360,
+              "status": "bounded",
+              "exactCount": null,
+              "sourceTotal": 634857,
+              "stockTotal": 503,
+              "proofKind": "japan-source-count",
+              "requestedQueryHash": "847043a77033f668eb45c3ba9d16ca80794934cdaaa1fb1a8bb93192962360db",
+              "observedAt": "2026-12-01T15:48:45.131Z",
+              "loadedAuctionCount": 8,
+              "marketPreviewCount": 4,
+              "stockAllHref": "/cars/japan?stock=all",
+              "numericOnly": true,
+              "previewMatchesApi": true,
+              "previewIdsSha256": "7aa22bf1cc03d50183aa9f07ce0846fc3478fdca2ab47df4459d9b743669ee63"
+            },
+            "observedAt": "2026-12-01T15:48:45.778Z",
+            "durationMs": 20626
+          },
+          {
+            "viewport": {
+              "width": 1440,
+              "height": 850
+            },
+            "passed": true,
+            "documentStatus": 200,
+            "pathPreserved": true,
+            "title": "MINI",
+            "breadcrumb": {
+              "label": "MINI",
+              "href": "/cars/japan/BMW/MINI"
+            },
+            "api": {
+              "status": 200,
+              "bodySha256": "32f2c295b469045f47d93ecd2e2857caf0c52e16cdc940fa747ea32ed4e7473b",
+              "requestMarkets": "japan",
+              "sourceMake": "BMW",
+              "sourceModel": "Mini",
+              "modelTitle": "MINI",
+              "partial": false,
+              "sourceCountSummary": {
+                "total": 634857,
+                "stale": false,
+                "observedAt": "2026-12-01T15:48:45.131Z",
+                "upperBound": true,
+                "precision": "source-upper-bound",
+                "selectionScope": "source-candidates",
+                "sourceScopeComplete": true,
+                "sourceCountProof": {
+                  "version": 1,
+                  "kind": "japan-source-count",
+                  "predicateVersion": "japan-source-candidates-v1",
+                  "requestedQueryHash": "847043a77033f668eb45c3ba9d16ca80794934cdaaa1fb1a8bb93192962360db",
+                  "sourceQueryHash": "c67f816e676d6615764642df8051e222d615555cc8524f2322d7025a11fd88e0",
+                  "evidenceEpoch": "ba9bc69988528c3935c155fac5141681d36d67c6268a0ad0ca988fc9c711b642",
+                  "sourceTotal": 634857,
+                  "sourceObservedAt": "2026-12-01T15:48:45.131Z",
+                  "sourceScopeComplete": true,
+                  "directoryComplete": true
+                }
+              },
+              "stockTotal": 503,
+              "marketPreviewCount": 4,
+              "loadedAuctionCount": 8,
+              "previewIdsSha256": "7aa22bf1cc03d50183aa9f07ce0846fc3478fdca2ab47df4459d9b743669ee63"
+            },
+            "dom": {
+              "countLabel": "635 360",
+              "displayTotal": 635360,
+              "status": "bounded",
+              "exactCount": null,
+              "sourceTotal": 634857,
+              "stockTotal": 503,
+              "proofKind": "japan-source-count",
+              "requestedQueryHash": "847043a77033f668eb45c3ba9d16ca80794934cdaaa1fb1a8bb93192962360db",
+              "observedAt": "2026-12-01T15:48:45.131Z",
+              "loadedAuctionCount": 8,
+              "marketPreviewCount": 4,
+              "stockAllHref": "/cars/japan?stock=all",
+              "numericOnly": true,
+              "previewMatchesApi": true,
+              "previewIdsSha256": "7aa22bf1cc03d50183aa9f07ce0846fc3478fdca2ab47df4459d9b743669ee63"
+            },
+            "observedAt": "2026-12-01T15:48:53.480Z",
+            "durationMs": 7681
+          }
+        ]
+      },
+      "productionMutations": 0,
+      "directSupplierApiRequests": 0,
+      "japanPreviewCalculationRequests": 0,
+      "scope": "Actual bounded MINI and same-market-count preservation; does not verify every Japan listing or the unknown new owner screenshot URL."
+    },
+    "evidenceLimits": [
+      "Cycle accepted/lease fields are actual exported observations, not independent replay of private accepted-state/intent or raw host receipt.",
+      "Fresh release fixture proofs are validated and bound to the actual image; their separate raw reports/PNGs were not downloaded again. CI173 actual reports and56PNGs were independently rehashed and inspected.",
+      "Seven zero cycle counters describe controller operations; they do not assert that ordinary live Japan reads never consult the source.",
+      "No real messenger message was sent or externally rendered in this task."
     ]
   },
-  "publication": null,
   "preservedBoundaries": [
     "URL-only sending; optional custom title remains in metadata.",
     "Old short links, exact filters/city, website recipient navigation and ordinary offer sharing.",
@@ -410,7 +1491,8 @@
       "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
       "diffSha256": "7fcfd3315bb86997182e0ca51281469b231c1bb2e4a835baedbf7ebfaa3e63e2",
       "files": 316,
-      "bytes": 2563849
+      "bytes": 2563849,
+      "scope": "Historical C1/R1 preparation; exact current R2 pricing proof is recorded under r2Rebinding."
     },
     "newSourceFixtureStateHostTests": {
       "pass": 17,
@@ -555,7 +1637,8 @@
         "strictJsonAndActualPngChecks": true,
         "applicationAcceptance": false,
         "mainRequiredCiStillAuthoritative": true,
-        "workflowRemovedAfterUse": false
+        "workflowRemovedAfterUse": true,
+        "removalScope": "The final documentation commit deletes the standalone temporary workflow; required CI/release gates and source pins are unchanged."
       },
       "temporaryEventDiagnosticScriptRemoved": true,
       "actualEntryVerification": {
@@ -932,5 +2015,17 @@
         "Real404 for missing/unpublished selection;503 for storage failure without private-data leakage; GET/HEAD parity."
       ]
     }
-  ]
+  ],
+  "documentationCompletion": {
+    "temporaryWorkflowRemoved": ".github/workflows/diagnose-selection-clipboard.yml",
+    "temporaryDiagnosticScriptAlreadyRemovedInController": "761870b03d8a268ca4ee6cf18d914fb6a7db360d",
+    "runtimeFilesChangedByThisCommit": false,
+    "sourceAndReleaseBindingsChangedByThisCommit": false
+  },
+  "followupJapanInvestigation": {
+    "separateReport": "docs/operations/2026-12-01-japan-mobile-listing-investigation.json",
+    "status": "cause_unestablished",
+    "requestedFailingUrlNeeded": true,
+    "noSpeculativeRuntimeChanges": true
+  }
 }

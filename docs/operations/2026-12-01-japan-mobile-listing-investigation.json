@@ -1,0 +1,634 @@
+{
+  "version": 1,
+  "kind": "japan-mobile-listing-readonly-investigation",
+  "date": "2026-12-01",
+  "assembledAt": "2026-12-01T15:52:42.692416+00:00",
+  "status": "cause_unestablished",
+  "causeUnestablished": true,
+  "userUrlNeeded": true,
+  "userFailureReproduced": false,
+  "purpose": "Investigate the reported Japan listing difference on phone versus desktop and unavailable details from the phone first list. This report records observations and limits; it is not release acceptance or a claim that the user issue is fixed.",
+  "scope": {
+    "anonymousListingGetCount": 4,
+    "anonymousDetailGetCount": 3,
+    "healthGetCount": 2,
+    "forcedRefresh": false,
+    "paginationRequested": false,
+    "explicitSourceMutations": 0,
+    "codeChanges": 0,
+    "publicationActions": 0,
+    "javascriptExecuted": false,
+    "realDeviceUsed": false,
+    "ordinaryReadSupplierOrCacheEffects": "Allowed normal exact visitor reads only. Catalogue receipts prove no supplier attempt for the two /cars/japan reads; detail HTML does not establish source/cache behavior."
+  },
+  "runtimeContext": {
+    "observedPublicHealthReleaseSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "inspectedSourceRuntimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+    "inspectedSourceTreeSha": "9439507a9d0ce68e8572a45f72d5b7e9150d913f",
+    "healthObservations": [
+      {
+        "placement": "Requested after listing requests started and before home pair; timestamp not captured",
+        "ok": true,
+        "releaseSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      },
+      {
+        "placement": "After both home responses",
+        "checkedAt": "2026-12-01T15:46:22.294893+00:00",
+        "responseDate": "Tue, 01 Dec 2026 15:46:22 GMT",
+        "status": 200,
+        "ok": true,
+        "releaseSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      }
+    ],
+    "limits": [
+      "Health was not captured before the first listing requests. The first observation was after their start and before the home pair.",
+      "The last included health check is at 15:46:22Z; later detail HTML responses do not carry a checked release SHA. Do not relabel the inspected R2 source SHA as their observed public runtime."
+    ]
+  },
+  "evidenceInputs": [
+    {
+      "file": "japan-mobile-listing-read-20261201.json",
+      "sha256": "565c7da8a56907523e574d208b18b8b69f7923ae588a442c58d4a97131cb1821",
+      "recording": "Successful bounded GET outputs transcribed into JSON; original listing HTML bodies were not retained."
+    },
+    {
+      "file": "japan-detail-read-20261201/investigation.json",
+      "sha256": "d5e8164659e58e6726aca5639356a18ee339f4581e71aa7d0fbe9a6cd99410d0",
+      "recording": "Raw detail JSON and HTML retained; all three independently rechecked locally for status metadata consistency, exact byte count, SHA256, H1 and rendered offer ID."
+    }
+  ],
+  "listingRequests": {
+    "origin": "https://avtocena.com",
+    "requestHeadersCommon": {
+      "Accept": "text/html"
+    },
+    "userAgents": {
+      "desktop": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "mobile": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"
+    },
+    "cookiesSent": false,
+    "queryForAllCases": "",
+    "sameOriginatingClient": true,
+    "cases": [
+      {
+        "path": "/cars/japan",
+        "query": "",
+        "ua": "desktop",
+        "status": 200,
+        "responseDate": "Tue, 01 Dec 2026 15:45:37 GMT",
+        "bytes": 436848,
+        "sha256": "3d0c949adda0bf4ed69d13d12b7269c39c26145051f04d5a945dec3d6d0cd810",
+        "elapsedSeconds": 7.82,
+        "finalPath": "/cars/japan",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate",
+        "truncated": false,
+        "id": "catalogue-desktop",
+        "offerCount": 24,
+        "orderedOfferIdsRef": "catalogueSnapshot.orderedOfferIds",
+        "htmlRetained": false,
+        "sourceReceipt": {
+          "requestId": "1305fcbb-6ee8-48d1-95b4-eaf22e7351da",
+          "queryHash": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+          "table": "stats",
+          "kind": "list",
+          "page": 1,
+          "pageSize": 24,
+          "startedAt": "2026-12-01T15:45:37.851Z",
+          "finishedAt": "2026-12-01T15:45:37.923Z",
+          "stage": "access",
+          "supplierAttempted": false,
+          "outcome": "fresh",
+          "observedAt": "2026-12-01T15:16:41.041Z"
+        }
+      },
+      {
+        "path": "/cars/japan",
+        "query": "",
+        "ua": "mobile",
+        "status": 200,
+        "responseDate": "Tue, 01 Dec 2026 15:45:37 GMT",
+        "bytes": 436848,
+        "sha256": "babe45b7f749f3e47365de6b096680dec0010565776f04a7ecb0cae732b8db4c",
+        "elapsedSeconds": 7.7,
+        "finalPath": "/cars/japan",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate",
+        "truncated": false,
+        "id": "catalogue-mobile",
+        "offerCount": 24,
+        "orderedOfferIdsRef": "catalogueSnapshot.orderedOfferIds",
+        "htmlRetained": false,
+        "sourceReceipt": {
+          "requestId": "9439fe6d-6bbc-4d12-acbb-68c1bace899c",
+          "queryHash": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+          "table": "stats",
+          "kind": "list",
+          "page": 1,
+          "pageSize": 24,
+          "startedAt": "2026-12-01T15:45:37.823Z",
+          "finishedAt": "2026-12-01T15:45:37.887Z",
+          "stage": "access",
+          "supplierAttempted": false,
+          "outcome": "fresh",
+          "observedAt": "2026-12-01T15:16:41.041Z"
+        }
+      },
+      {
+        "path": "/",
+        "query": "",
+        "ua": "desktop",
+        "status": 200,
+        "responseDate": "Tue, 01 Dec 2026 15:46:10 GMT",
+        "bytes": 991325,
+        "sha256": "d090fa1ba139f3610ae4c57d558b7a480ad1239fc7ff564a488dac4fc1740b74",
+        "elapsedSeconds": 12.9,
+        "finalPath": "/",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate",
+        "truncated": false,
+        "id": "home-desktop",
+        "offerCount": 6,
+        "orderedOfferIdsRef": "catalogueSnapshot.homeFirstSixIds",
+        "htmlRetained": false,
+        "sourceReceiptAvailable": false
+      },
+      {
+        "path": "/",
+        "query": "",
+        "ua": "mobile",
+        "status": 200,
+        "responseDate": "Tue, 01 Dec 2026 15:46:10 GMT",
+        "bytes": 991325,
+        "sha256": "d09c3416eab4e92b5f1c69f785d39bd2a30b513750c635e692366edadf1ceb6f",
+        "elapsedSeconds": 12.91,
+        "finalPath": "/",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate",
+        "truncated": false,
+        "id": "home-mobile",
+        "offerCount": 6,
+        "orderedOfferIdsRef": "catalogueSnapshot.homeFirstSixIds",
+        "htmlRetained": false,
+        "sourceReceiptAvailable": false
+      }
+    ]
+  },
+  "catalogueSnapshot": {
+    "table": "stats",
+    "page": 1,
+    "pageSize": 24,
+    "observedAt": "2026-12-01T15:16:41.041Z",
+    "queryHash": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+    "orderedOfferIds": [
+      "ajes-stats-0lKO222w34z8NHq",
+      "ajes-stats-0lQHeRleupw95VP",
+      "ajes-stats-0lWAsHEWWLt9mae",
+      "ajes-stats-0lt9lu5mEZI7Y1d",
+      "ajes-stats-0mHIfscGBB6aA2s",
+      "ajes-stats-0mTuH9Q8wiZb9ug",
+      "ajes-stats-0mZnUZ0PYEWbpIF",
+      "ajes-stats-0meg9eC7jPk0bRr",
+      "ajes-stats-0mk0m5VOMbh0t6Q",
+      "ajes-stats-0n6h9Ptyr1TbGX5",
+      "ajes-stats-0nWi0ql1ycsec3H",
+      "ajes-stats-0nbamFNgTmQbYbt",
+      "ajes-stats-0nh4Aw7ZlINcfpS",
+      "ajes-stats-0nmWOmqHO5KcwEh",
+      "ajes-stats-0nsQ3cKqgqHcNSG",
+      "ajes-stats-0o3bngEJ1ypeth7",
+      "ajes-stats-0o95B7YrsUmeKvv",
+      "ajes-stats-0oBwIkz2KG8g9Fw",
+      "ajes-stats-0oHpWaSKd35gpTV",
+      "ajes-stats-0oNja2csFo2gH9k",
+      "ajes-stats-0opKgDVAPYdfAcI",
+      "ajes-stats-0ovDuufjikafRr8",
+      "ajes-stats-0pEkaC4UMzAjcdX",
+      "ajes-stats-0pKdosnDeVxjtsm"
+    ],
+    "homeFirstSixIds": [
+      "ajes-stats-0lKO222w34z8NHq",
+      "ajes-stats-0lQHeRleupw95VP",
+      "ajes-stats-0lWAsHEWWLt9mae",
+      "ajes-stats-0lt9lu5mEZI7Y1d",
+      "ajes-stats-0mHIfscGBB6aA2s",
+      "ajes-stats-0mTuH9Q8wiZb9ug"
+    ],
+    "sameCatalogueIdsAndOrderAcrossUserAgents": true,
+    "sameHomeIdsAndOrderAcrossUserAgents": true,
+    "homeMatchesCataloguePrefix": true,
+    "loadedOfferCount": 24,
+    "inventoryTotalClaimed": false
+  },
+  "detailRequests": {
+    "cases": [
+      {
+        "id": "first-card-iphone",
+        "recordedAt": "2026-12-01T15:46:58Z",
+        "url": "https://avtocena.com/cars/offer/ajes-stats-0lKO222w34z8NHq/nissan-wingroad-2012",
+        "finalUrl": "https://avtocena.com/cars/offer/ajes-stats-0lKO222w34z8NHq/nissan-wingroad-2012",
+        "status": 200,
+        "responseDate": "Tue, 01 Dec 2026 15:46:57 GMT",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate",
+        "elapsedMs": 7605,
+        "bodyBytes": 266787,
+        "bodySha256": "23d44667422289554b7562a5628882da5be9c370a19f98bf611987efe1464e46",
+        "h1": [
+          "Nissan WINGROAD"
+        ],
+        "renderedOfferIds": [
+          "ajes-stats-0lKO222w34z8NHq"
+        ],
+        "unavailableMarkersPresent": false,
+        "htmlRetained": true,
+        "jsonEvidence": {
+          "file": "japan-detail-read-20261201/first-card-iphone.json",
+          "sha256": "66c99917c7bed09ac075c364591e944e91241f74be84d196c4603ad25a6f071b"
+        },
+        "htmlEvidenceFile": "japan-detail-read-20261201/first-card-iphone.html",
+        "independentLocalRecheck": {
+          "bodyLength": true,
+          "bodySha256": true,
+          "h1": true,
+          "renderedOfferId": true,
+          "unavailableMarkersAbsent": true
+        }
+      },
+      {
+        "id": "second-card-android",
+        "recordedAt": "2026-12-01T15:48:18Z",
+        "url": "https://avtocena.com/cars/offer/ajes-stats-0lQHeRleupw95VP/suzuki-wagon-r-x-2011",
+        "finalUrl": "https://avtocena.com/cars/offer/ajes-stats-0lQHeRleupw95VP/suzuki-wagon-r-x-2011",
+        "status": 200,
+        "responseDate": "Tue, 01 Dec 2026 15:48:17 GMT",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate",
+        "elapsedMs": 7070,
+        "bodyBytes": 264706,
+        "bodySha256": "c4622b6ebc663c686d3b0814f32bc7785ef08db0c7536ac98aa9a90a32584c91",
+        "h1": [
+          "Suzuki Wagon R X"
+        ],
+        "renderedOfferIds": [
+          "ajes-stats-0lQHeRleupw95VP"
+        ],
+        "unavailableMarkersPresent": false,
+        "htmlRetained": true,
+        "jsonEvidence": {
+          "file": "japan-detail-read-20261201/second-card-android.json",
+          "sha256": "29faa31c75d65d2f2835b5900f9d50426c6cfc1d9bbce7756bf8a07554fb058e"
+        },
+        "htmlEvidenceFile": "japan-detail-read-20261201/second-card-android.html",
+        "independentLocalRecheck": {
+          "bodyLength": true,
+          "bodySha256": true,
+          "h1": true,
+          "renderedOfferId": true,
+          "unavailableMarkersAbsent": true
+        }
+      },
+      {
+        "id": "first-card-desktop",
+        "recordedAt": "2026-12-01T15:48:23Z",
+        "url": "https://avtocena.com/cars/offer/ajes-stats-0lKO222w34z8NHq/nissan-wingroad-2012",
+        "finalUrl": "https://avtocena.com/cars/offer/ajes-stats-0lKO222w34z8NHq/nissan-wingroad-2012",
+        "status": 200,
+        "responseDate": "Tue, 01 Dec 2026 15:48:22 GMT",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate",
+        "elapsedMs": 4667,
+        "bodyBytes": 266787,
+        "bodySha256": "1a24bbfb55c83fc3604465b3d4fd87b2e5c925656ae4a81641d9aed5e3c3866a",
+        "h1": [
+          "Nissan WINGROAD"
+        ],
+        "renderedOfferIds": [
+          "ajes-stats-0lKO222w34z8NHq"
+        ],
+        "unavailableMarkersPresent": false,
+        "htmlRetained": true,
+        "jsonEvidence": {
+          "file": "japan-detail-read-20261201/first-card-desktop.json",
+          "sha256": "de21736e3b1b2a986f570d3e0c43015f555e67026c0477e4c231c6964392f15d"
+        },
+        "htmlEvidenceFile": "japan-detail-read-20261201/first-card-desktop.html",
+        "independentLocalRecheck": {
+          "bodyLength": true,
+          "bodySha256": true,
+          "h1": true,
+          "renderedOfferId": true,
+          "unavailableMarkersAbsent": true
+        }
+      }
+    ],
+    "userAgentEvidence": "Case labels identify iPhone, Android and desktop requests; the per-response JSON did not retain exact User-Agent strings. No real-device or JavaScript navigation claim is made.",
+    "sourceSupplierAttempted": null
+  },
+  "sourceDerivedFindings": [
+    {
+      "id": "shared-listing-reader",
+      "fact": "SSR catalogue, SSR Japan teaser, and filtered client teaser use readAjesCatalogPage. No incoming mobile/desktop user-agent branch was found in these inspected paths. The teaser requests the ordinary first 24-row page and takes its first six offers.",
+      "references": [
+        {
+          "path": "apps/web/app/(public)/cars/page.tsx",
+          "lines": [
+            6,
+            9
+          ]
+        },
+        {
+          "path": "apps/web/app/(public)/cars/[market]/page.tsx",
+          "lines": [
+            4,
+            6
+          ]
+        },
+        {
+          "path": "apps/web/components/catalog/AjesCatalog.tsx",
+          "lines": [
+            31,
+            77
+          ]
+        },
+        {
+          "path": "apps/web/components/catalog/AjesRail.tsx",
+          "lines": [
+            15,
+            37,
+            38
+          ]
+        },
+        {
+          "path": "apps/web/components/home/HomeJapanFilteredRail.tsx",
+          "lines": [
+            14,
+            18,
+            23
+          ]
+        },
+        {
+          "path": "apps/web/app/(public)/api/catalog/search/route.ts",
+          "lines": [
+            57,
+            67,
+            69
+          ]
+        }
+      ],
+      "evidenceType": "source-derived",
+      "provesUserFailureCause": false
+    },
+    {
+      "id": "common-offer-link",
+      "fact": "Both card layouts use offerCardPath with the original source identity. Dealer context adds query parameters without replacing the offer ID. All 24 observed IDs lack the legacy double-hyphen delimiter.",
+      "references": [
+        {
+          "path": "apps/web/components/catalog/CatalogCard.tsx",
+          "lines": [
+            94
+          ]
+        },
+        {
+          "path": "apps/web/lib/catalog/offer-url.ts",
+          "lines": [
+            7,
+            11,
+            35
+          ]
+        },
+        {
+          "path": "apps/web/lib/dealers/browsing-context.ts",
+          "lines": [
+            15,
+            16,
+            18
+          ]
+        }
+      ],
+      "evidenceType": "source-derived",
+      "provesUserFailureCause": false
+    },
+    {
+      "id": "home-teaser-layout",
+      "fact": "The shared rail class defines a horizontal six-card mobile teaser and hides the sixth and later cards at the desktop breakpoint for the full-width home layout. Five versus six visible cards is derived from source; no browser layout measurement was performed.",
+      "desktopVisibleCardCount": 5,
+      "mobileCarouselCardCount": 6,
+      "browserVerified": false,
+      "references": [
+        {
+          "path": "apps/web/components/catalog/market-rail-layout.ts",
+          "lines": [
+            2
+          ]
+        },
+        {
+          "path": "apps/web/components/catalog/AjesRail.tsx",
+          "lines": [
+            38,
+            52
+          ]
+        }
+      ],
+      "evidenceType": "source-derived",
+      "provesUserFailureCause": false
+    },
+    {
+      "id": "tab-local-restoration",
+      "fact": "CatalogLoadMore keeps React nodes in a tab-local map for 30 minutes. Its key includes dealer, query, initial page and the Japan initialPageKey containing observation generation, actual offer IDs and next cursor. Catalog view localStorage controls list/grid presentation, with grid on mobile.",
+      "references": [
+        {
+          "path": "apps/web/components/catalog/CatalogLoadMore.tsx",
+          "lines": [
+            20,
+            21,
+            31,
+            47,
+            60
+          ]
+        },
+        {
+          "path": "apps/web/components/catalog/AjesCatalog.tsx",
+          "lines": [
+            77
+          ]
+        },
+        {
+          "path": "apps/web/components/catalog/CatalogSelectionContext.tsx",
+          "lines": [
+            12,
+            21
+          ]
+        }
+      ],
+      "evidenceType": "source-derived",
+      "provesUserFailureCause": false
+    },
+    {
+      "id": "long-lived-home-render",
+      "fact": "The mounted home component refreshes general items on its five-minute/focus path, but the unfiltered Japan section uses the received japanAuctions server node while city equals initialCity. A new server render or changed conditions can replace it. This is source-derived retained-page behavior, not a demonstrated cause of the user failure.",
+      "provenUserCause": false,
+      "references": [
+        {
+          "path": "apps/web/components/home/HomePageClient.tsx",
+          "lines": [
+            243,
+            285,
+            290,
+            326,
+            327
+          ]
+        },
+        {
+          "path": "apps/web/components/dealers/DealerCitySync.tsx",
+          "lines": [
+            9,
+            10
+          ]
+        },
+        {
+          "path": "apps/web/app/(public)/page.tsx",
+          "lines": [
+            52,
+            54,
+            71,
+            72
+          ]
+        }
+      ],
+      "evidenceType": "source-derived",
+      "provesUserFailureCause": false
+    },
+    {
+      "id": "other-client-state",
+      "fact": "Explicit URL/cookie/localStorage city selection exists; retained failure results are bounded to two minutes and the same query scope. Inspected service workers implement notifications and do not intercept catalogue fetches. AJES stats detail links skip interaction prefetch.",
+      "references": [
+        {
+          "path": "apps/web/lib/location/selected-city.ts",
+          "lines": [
+            17,
+            24,
+            26,
+            39
+          ]
+        },
+        {
+          "path": "apps/web/components/catalog/RetainedCatalogResults.tsx",
+          "lines": [
+            8,
+            17
+          ]
+        },
+        {
+          "path": "apps/web/components/catalog/IntentPrefetchLink.tsx",
+          "lines": [
+            25
+          ]
+        },
+        {
+          "path": "apps/web/public/crm-push-sw.js",
+          "lines": [
+            1,
+            2
+          ]
+        },
+        {
+          "path": "apps/web/public/account-notifications-sw.js",
+          "lines": [
+            1,
+            2
+          ]
+        }
+      ],
+      "evidenceType": "source-derived",
+      "provesUserFailureCause": false
+    },
+    {
+      "id": "identity-and-unavailable-screen",
+      "fact": "AJES stats detail lookup uses the exact stats ID. The generic unavailable heading differs from supplier-unavailable and calculation-unavailable states. A descriptive slug is not the source identity.",
+      "references": [
+        {
+          "path": "apps/web/lib/catalog/ajes-public.ts",
+          "lines": [
+            55,
+            56,
+            58
+          ]
+        },
+        {
+          "path": "apps/web/lib/catalog/offer-page-data.ts"
+        },
+        {
+          "path": "apps/web/components/catalog/UnavailableOfferView.tsx",
+          "lines": [
+            7
+          ]
+        },
+        {
+          "path": "apps/web/components/catalog/SupplierUnavailableOffer.tsx",
+          "lines": [
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "evidenceType": "source-derived",
+      "provesUserFailureCause": false
+    }
+  ],
+  "sourceBindings": {
+    "allIdenticalAtObserved88AndInspectedR2": true,
+    "files": {
+      "apps/web/app/(public)/api/catalog/search/route.ts": "aec4ecba278ce2e9bd5af45200608028bd7a79056c338872652cf3c686d0c816",
+      "apps/web/app/(public)/cars/[market]/page.tsx": "1a8577b58d00830f3e6bbbb04f74a324628d1f8af2687aeede7672ac5a0f42ea",
+      "apps/web/app/(public)/cars/offer/[id]/page.tsx": "2d11c368ac6a216799d2922d29deb758d9937a93521bdd84608f5c56268b3417",
+      "apps/web/app/(public)/cars/page.tsx": "ab86b74926322011ff2880eb65ec9587c57c54aeb314a90e45f49300abeba130",
+      "apps/web/app/(public)/page.tsx": "794a2e7d8723f937223ac51bdd842ecff31dcac488a4a0f7213f3da90a7042e6",
+      "apps/web/components/catalog/AjesCatalog.tsx": "f653d4cc03f49185ad5f6b5b91ecac292c9f9d9f0162255ee4b951d6e9d287ae",
+      "apps/web/components/catalog/AjesRail.tsx": "982674029218b91f545bb087b90730110bb3d24bb7d8f3bf4a807e44b2fe1610",
+      "apps/web/components/catalog/CatalogCard.tsx": "f8fbf12cae608c858526c9090f9f97540fb90adf5f7e5b613f9b00e337c8eff7",
+      "apps/web/components/catalog/CatalogLoadMore.tsx": "3d6beaa1d888cf196c1c204856247cd9087cfc6014d9cb2dbd9c16624c108956",
+      "apps/web/components/catalog/CatalogSelectionContext.tsx": "84cb22329e7c9f5ebd5941ba52a0abc43246b04f0da7b152393fa28697d07458",
+      "apps/web/components/catalog/IntentPrefetchLink.tsx": "4504a5a21ec853c17c7355b26af602f795ace4d1166f2019582121aef47f1623",
+      "apps/web/components/catalog/RetainedCatalogResults.tsx": "7c380aae9d9542454008891bc99584f5e4576bffb2112455f727e5d058fc7b97",
+      "apps/web/components/catalog/SupplierUnavailableOffer.tsx": "3e2032c9bbc16fd1e4ad0f26e924fe41a05ab9cdb167b7d7491745bc8d707c8c",
+      "apps/web/components/catalog/UnavailableOfferView.tsx": "d1cbc74208f7898a2fcdb1604ce110000ff9f20dc68c60d79eca6eaa9cb0cf22",
+      "apps/web/components/catalog/market-rail-layout.ts": "c0dd3e880eb5002939b56f79b5affb315be56ebadc0bec8c962d57253d96cb45",
+      "apps/web/components/dealers/DealerCitySync.tsx": "d92b586417e58e689d090e7b6e8ab2615427d1bd3628ee0c3bb6b293ee9ede74",
+      "apps/web/components/home/HomeJapanFilteredRail.tsx": "58d14a0e5d4daa8925643318fa33cc2152ed7b6088a05334e451f29f70e96189",
+      "apps/web/components/home/HomePageClient.tsx": "04ce7897dadb99dfc61012992682376fd64fbcc38651c5fbfea26b9ca56d9b74",
+      "apps/web/lib/catalog/ajes-admission.ts": "924c972a32e6e68c91888646b9358a67c3e063189ee948ccdece6d00ae9823a9",
+      "apps/web/lib/catalog/ajes-client.ts": "2f5c40ee6cd9cbb674a845b0e2f17c1817f9cedde45c2c661f36d2615faeca24",
+      "apps/web/lib/catalog/ajes-public.ts": "7dad4183adf4ed3e63618cfe1c31b64cfbfe36fc1205cd9b01ee1ed38701f659",
+      "apps/web/lib/catalog/ajes-query.ts": "62eeb81502bb1d606b61b2d410b86a8ab3dcec8a92b635f01cd721dcf83ac729",
+      "apps/web/lib/catalog/offer-page-data.ts": "dd7b42e4e485318dab9ddcb39e8213d56a400e5485bcc912ea7ace0c77df7ae6",
+      "apps/web/lib/catalog/offer-url.ts": "6da86177f5a39dc247ed6c91e91437f38370a9cefbd6ae0195763b8e42bc9161",
+      "apps/web/lib/catalog/storage.ts": "8fc413c77b2141689791ce8155b04db476981a118a65c3d3f98a855181523e74",
+      "apps/web/lib/dealers/browsing-context.ts": "aa1be491eb863c23c54c2451811013c13ecd25b161c5e1c54d101d5b8ce147f0",
+      "apps/web/lib/location/selected-city.ts": "f20121ef9a84d3ebb5528a7a8ea33d25b65dacea41cc889adf530ac50d6ca044",
+      "apps/web/public/account-notifications-sw.js": "74806141bd60be9d300bea7462de3e1a5b8a6e9ed758eb4fca927b70862f5e8a",
+      "apps/web/public/crm-push-sw.js": "cebc16ab62693dce02911b44fcceff7da7cce9616cf6a180021ff81077f914be"
+    }
+  },
+  "syntheticDiagnostics": {
+    "notPublicEvidence": true,
+    "networkRequests": 0,
+    "file": "japan-detail-read-20261201/local-diagnostic.json",
+    "sha256": "852b41a865ebbabde5a014c6cdce15960715c734a0218374ad5ad8c62db1c306",
+    "observations": [
+      "An allowed synthetic ID containing -- is truncated by current legacy parsing. None of the 24 actual first-page IDs contains --, and no synthetic URL was requested publicly.",
+      "A successful empty exact detail response is reusable as fresh empty source data. This can correctly represent an absent listing; it is not established as a defect and is not evidence for the user screenshot."
+    ],
+    "userFailureReproduced": false
+  },
+  "limits": [
+    "Equal anonymous server HTML lists do not reproduce the user phone, filters, selected city, persisted tab, navigation history, or network.",
+    "Only the two listed detail identities were read, through three ordinary GETs. Their success does not establish the availability of the unknown failing user URL.",
+    "No browser layout or JavaScript execution occurred; the desktop/mobile visible-card difference and long-lived home behavior are source-derived.",
+    "The homepage HTML exposes no list source receipt; no supplier/cache claim is made for those two requests.",
+    "No current-price recalculation endpoint, supplier diagnostic, forced refresh, crawl, or publication was invoked."
+  ],
+  "nextRequiredEvidence": {
+    "unavailableOfferUrl": "Exact copied URL from the failing phone card.",
+    "sourceListingUrl": "Exact list URL with the applied public query parameters and selected city, if different.",
+    "privateDataNeeded": false
+  },
+  "decision": "Leave the inspected application unchanged until the failing identity or a concrete list/detail mismatch is reproduced. Preserve the existing source access, cache and publication safeguards."
+}
