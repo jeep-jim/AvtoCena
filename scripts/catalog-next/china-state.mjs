@@ -1,5 +1,7 @@
 import {JAPAN_SANCTIONS_UI_RETAINED_RUNTIME, JAPAN_SANCTIONS_UI_RETAINED_IMAGE, JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF}
   from './japan-sanctions-ui-code-scope.mjs';
+import {SELECTION_CITY_SHARING_RETAINED_RUNTIME, SELECTION_CITY_SHARING_RETAINED_IMAGE, SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF}
+  from './selection-city-sharing-code-scope.mjs';
 import {japanSanctionsUiAcceptancePassed} from './japan-sanctions-ui-browser.mjs';
 import {STRICT_NUMERIC_COUNT_UI_RETAINED_RUNTIME, STRICT_NUMERIC_COUNT_UI_RETAINED_IMAGE, STRICT_NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF}
   from './strict-numeric-count-ui-code-scope.mjs';
@@ -70,6 +72,10 @@ const japanSanctionsUiReceipt = receipt => REVISION.test(JAPAN_SANCTIONS_UI_EXAC
   && receipt?.release === JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF.runtimeSha
   && receipt.retainedRuntimeSha === JAPAN_SANCTIONS_UI_RETAINED_RUNTIME
   && receipt.retainedImageId === JAPAN_SANCTIONS_UI_RETAINED_IMAGE;
+const selectionCitySharingReceipt = receipt => REVISION.test(SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF.runtimeSha ?? '')
+  && receipt?.release === SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF.runtimeSha
+  && receipt.retainedRuntimeSha === SELECTION_CITY_SHARING_RETAINED_RUNTIME
+  && receipt.retainedImageId === SELECTION_CITY_SHARING_RETAINED_IMAGE;
 function immutable(value) {
   if (value && typeof value === 'object') { Object.values(value).forEach(immutable); Object.freeze(value); }
   return value;
@@ -118,7 +124,7 @@ function hostProof(value, reference) {
             && receipt.retainedImageId === JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE
           || receipt.retainedRuntimeSha === PRIVACY_UI_RETAINED_RUNTIME
             && receipt.retainedImageId === PRIVACY_UI_RETAINED_IMAGE
-          || japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt) || numericCountUiReceipt(receipt) || strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt))), 'count_acceptance_scope');
+          || japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt) || numericCountUiReceipt(receipt) || strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt) || selectionCitySharingReceipt(receipt))), 'count_acceptance_scope');
   need(browser?.release === receipt.release && browser.nonce === receipt.nonce && browser.passed === true
     && browser.functionalPassed === true && (japanPolicy ? observedTiming(browser) : browser.speedPassed === true)
     && browser.countAcceptance === receipt.countAcceptance
@@ -513,11 +519,11 @@ function acceptanceProof(candidate, intent, evidence) {
       && speed.japanPreviewCalculationRequests >= 1 && speed.japanPreviewCalculationRequests <= 2, 'japan_functional_binding');
     const sourceBounded = receipt.countAcceptance === JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY;
     const sourceCount = receipt.countAcceptance === JAPAN_SOURCE_COUNT_POLICY;
-    const uiPhoto = japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt) || numericCountUiReceipt(receipt) || strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt);
-    need(strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt) ? speed.japanNumericLabelOnlyRequired === true
+    const uiPhoto = japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt) || numericCountUiReceipt(receipt) || strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt) || selectionCitySharingReceipt(receipt);
+    need(strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt) || selectionCitySharingReceipt(receipt) ? speed.japanNumericLabelOnlyRequired === true
       : speed.japanNumericLabelOnlyRequired === undefined || speed.japanNumericLabelOnlyRequired === false,
     'japan_numeric_label_only_binding');
-    need(japanSanctionsUiReceipt(receipt) ? japanSanctionsUiAcceptancePassed(speed)
+    need(japanSanctionsUiReceipt(receipt) || selectionCitySharingReceipt(receipt) ? japanSanctionsUiAcceptancePassed(speed)
       : speed.japanSanctionsUiRequired === undefined && speed.japanSanctionsUiPassed === undefined
         && speed.checks?.sanctionsUi === undefined, 'japan_sanctions_ui_binding');
     const numericCountLabel = uiPhoto

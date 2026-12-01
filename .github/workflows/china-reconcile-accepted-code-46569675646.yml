@@ -1,0 +1,51 @@
+name: Reconcile exact accepted release83 state from durable host proof
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/china-reconcile-accepted-code-46569675646.json]
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-china
+  cancel-in-progress: false
+  queue: max
+jobs:
+  reconcile:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Install reviewed controller dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify exact invocation and offline acceptance refusal contracts without credentials
+        run: |
+          node scripts/catalog-next/reconcile-accepted-code-46569675646.mjs --verify
+          node --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/catalog-next-reconcile-accepted-code-46569675646.test.mjs tests/catalog-next-selection-city-sharing-state.test.mjs tests/catalog-next-china-state.test.mjs tests/catalog-next-release-ssh.test.mjs tests/readonly-marker-invocation.test.mjs tests/release-speed-guard-contract.test.mjs
+      - name: Finalize only release83 original accepted host outcome
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+          JSON_STORAGE_DRIVER: object
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node scripts/catalog-next/reconcile-accepted-code-46569675646.mjs --run
+      - name: Preserve bounded reconciliation hashes and outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exact-accepted-code-reconciliation-46569675646
+          path: china-exact-accepted-code-reconciliation-46569675646-report.json
+          if-no-files-found: ignore
+          retention-days: 14
