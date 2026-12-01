@@ -55,7 +55,7 @@ jobs:
           import {isJapanSanctionsUiProfile} from './scripts/catalog-next/japan-sanctions-ui-code-scope.mjs';
           import {isSelectionCitySharingProfile} from './scripts/catalog-next/selection-city-sharing-code-scope.mjs';
           import {isJapanMiniRelatedCountProfile} from './scripts/catalog-next/japan-mini-related-count-code-scope.mjs';
-          import {isSelectionSocialPreviewProfile} from './scripts/catalog-next/selection-social-preview-code-scope.mjs';
+          import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile} from './scripts/catalog-next/selection-sharing-compatibility-code-scope.mjs';
           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired,japanSanctionsUiRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
@@ -186,7 +186,7 @@ jobs:
           import {isJapanSanctionsUiProfile} from './scripts/catalog-next/japan-sanctions-ui-code-scope.mjs';
           import {isSelectionCitySharingProfile} from './scripts/catalog-next/selection-city-sharing-code-scope.mjs';
           import {isJapanMiniRelatedCountProfile} from './scripts/catalog-next/japan-mini-related-count-code-scope.mjs';
-          import {isSelectionSocialPreviewProfile} from './scripts/catalog-next/selection-social-preview-code-scope.mjs';
+          import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile} from './scripts/catalog-next/selection-sharing-compatibility-code-scope.mjs';
           const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           await readJapanPhotoRetryFixture(process.env.RUNNER_TEMP + '/japan-photo-retry-browser-report.json',
             {recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)});

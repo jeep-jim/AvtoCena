@@ -1,3 +1,4 @@
+import {SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_REVIEWED_FILES} from './selection-sharing-compatibility-code-scope.mjs';
 import {SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_REVIEWED_FILES} from './selection-social-preview-code-scope.mjs';
 import {JAPAN_MINI_RELATED_COUNT_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_REVIEWED_FILES} from './japan-mini-related-count-code-scope.mjs';
 import {SELECTION_CITY_SHARING_CODE_PATHS, SELECTION_CITY_SHARING_REVIEWED_FILES} from './selection-city-sharing-code-scope.mjs';
@@ -201,14 +202,15 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
   }
   const files = [...new Set([...PHOTO_COMMON_TEST_FILES, ...aj,
     ...(codeScope === JAPAN_STABILITY_CODE_SCOPE && japanSourceSelectionRequired(plan)
-      ? japanStabilityCodePaths(plan) === SELECTION_SOCIAL_PREVIEW_CODE_PATHS
+      ? (japanStabilityCodePaths(plan) === SELECTION_SOCIAL_PREVIEW_CODE_PATHS || japanStabilityCodePaths(plan) === SELECTION_SHARING_COMPATIBILITY_CODE_PATHS)
         ? [...JAPAN_ADMITTED_PRICING_TEST_FILES, 'tests/catalog-presentation.test.ts', 'tests/catalog-display-identity.test.ts',
           'tests/catalog-encyclopedia-identity-master.test.ts', 'tests/offer-share.test.ts',
           'tests/short-share.test.ts', 'tests/short-share-browser.test.ts', 'tests/dealer-selection-share.test.ts',
           ...[...PRIVACY_UI_REVIEWED_FILES, ...JAPAN_UI_PHOTO_REVIEWED_FILES,
           ...COOKIE_NOTICE_REVIEWED_FILES, ...NUMERIC_COUNT_UI_REVIEWED_FILES, ...STRICT_NUMERIC_COUNT_UI_REVIEWED_FILES,
           ...JAPAN_SANCTIONS_UI_REVIEWED_FILES, ...SELECTION_CITY_SHARING_REVIEWED_FILES, ...JAPAN_MINI_RELATED_COUNT_REVIEWED_FILES,
-          ...SELECTION_SOCIAL_PREVIEW_REVIEWED_FILES]
+          ...SELECTION_SOCIAL_PREVIEW_REVIEWED_FILES,
+          ...(japanStabilityCodePaths(plan) === SELECTION_SHARING_COMPATIBILITY_CODE_PATHS ? SELECTION_SHARING_COMPATIBILITY_REVIEWED_FILES : [])]
           .filter(row => row.afterSha256 !== null && /^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(row.path)).map(row => row.path)]
         : japanStabilityCodePaths(plan) === JAPAN_MINI_RELATED_COUNT_CODE_PATHS
         ? [...JAPAN_ADMITTED_PRICING_TEST_FILES, 'tests/catalog-presentation.test.ts', 'tests/catalog-display-identity.test.ts',

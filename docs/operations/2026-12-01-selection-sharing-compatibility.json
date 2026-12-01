@@ -1,0 +1,924 @@
+{
+  "version": 1,
+  "kind": "selection-sharing-compatibility-owner-followup-v1",
+  "status": "prepared_not_installed",
+  "ownerRequest": "Fix actual Copy button failure and missing messenger card observed after technical release86; verify before and after installation",
+  "actualMessengerDeliveryTested": false,
+  "actualMessengerFailureCauseEstablished": false,
+  "japanOwnerUpdate": "Owner reports the unavailable-car error no longer occurs; cause remains unestablished and no further user URL request is pending",
+  "acceptedPredecessor": {
+    "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+    "imageDigest": "sha256:ab2de51d116da6a8a09b4fa2fdc8e3b284d7ab17e5a6ae004911ed3d2ac0cc64",
+    "releaseRunId": 46677524463,
+    "oldTechnicalAcceptancePreserved": true,
+    "ownerReportedSharingStillFailed": true
+  },
+  "candidate": {
+    "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
+    "runtimeTree": "5fbf89ced39608de1065b97145679f6992cd643d",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingToServingDiffSha256": "1739c25c4b06c40d8e3f41f69362cc1da1deb121e7e41d371ca437a591b46e7d",
+    "pricingToServingDiffBytes": 2583969,
+    "pricingToServingDiffFiles": 318,
+    "pricingToServingDiffOptions": [
+      "--binary",
+      "--full-index"
+    ],
+    "sourceBranch": "fix/selection-sharing-compatibility-20261201-c060471",
+    "trackedTreeClean": true,
+    "runtimeDiffSha256": "5a993d27a8069cff5fae259b7010ee09f1f19e814179da1164a47b2c26acacc7",
+    "runtimeDiffBytes": 34331,
+    "runtimeDiffFiles": 7,
+    "manifestSha256": "9c311914159539f18c315676adaad3d7b2933db5110280acdcd2322733e89783",
+    "installed": false
+  },
+  "confirmedCorrections": [
+    {
+      "area": "clipboard",
+      "gap": "The explicit Copy retry reused the already-denied Async Clipboard method without another permitted copying mechanism",
+      "change": "Prepared URL copies synchronously within the original click using the browser copy command; Async Clipboard fallback preserves native browser permission authority, full URL selection, cleanup and truthful failure state",
+      "browserPermissionChanged": false,
+      "internalMouseFailureCauseEstablished": false
+    },
+    {
+      "area": "public-preview-robots",
+      "gap": "Generic API robots exclusion also excluded the public dealer image used by OG metadata",
+      "change": "Allow only public dealer media and static social image routes while preserving private API exclusions and existing access authorization",
+      "specificTelegramFailureCauseEstablished": false
+    }
+  ],
+  "preserved": [
+    "URL-only sharing",
+    "Stored optional title and default title",
+    "Existing short links and original destinations",
+    "Exact filters and selected city",
+    "Native sharing cancellation",
+    "Private dealer access rules",
+    "Accepted China/Japan behavior and data",
+    "Pricing, encyclopedia, schedules, source limits and release gates"
+  ],
+  "previewInvestigation": {
+    "version": 1,
+    "kind": "selection-round2-preview-investigation",
+    "scope": "new owner-provided selection link after release86; read-only bounded HTTP and current-source correction",
+    "runtimeObserved": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "publicRequests": 7,
+    "cookiesSent": false,
+    "productionPostRequests": 0,
+    "realMessengerDeliveryTested": false,
+    "exactMessengerFailureCauseEstablished": false,
+    "sourceGapEstablished": "robots.txt disallows the existing public dealer-image URLs used by OG metadata",
+    "requests": [
+      {
+        "label": "new-browser",
+        "method": "GET",
+        "status": 200,
+        "checkedAt": "2026-12-01T16:20:49.096682+00:00",
+        "bytes": 4966,
+        "sha256": "34d4d791cd1b1cc8d4a9fc20a439ef995518a37b138368f3526349af44052dcb",
+        "elapsedMs": 7325
+      },
+      {
+        "label": "new-telegram",
+        "method": "GET",
+        "status": 200,
+        "checkedAt": "2026-12-01T16:20:49.095404+00:00",
+        "bytes": 4966,
+        "sha256": "34d4d791cd1b1cc8d4a9fc20a439ef995518a37b138368f3526349af44052dcb",
+        "elapsedMs": 7323
+      },
+      {
+        "label": "new-head",
+        "method": "HEAD",
+        "status": 200,
+        "checkedAt": "2026-12-01T16:20:54.148726+00:00",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "elapsedMs": 5051
+      },
+      {
+        "label": "truncated-telegram",
+        "method": "GET",
+        "status": 404,
+        "checkedAt": "2026-12-01T16:20:53.843754+00:00",
+        "bytes": 1591,
+        "sha256": "a8b0df8dfe7bbecb843dee71ecf414993823c9c7a1b698b48565176ed5ae9423",
+        "elapsedMs": 4746
+      },
+      {
+        "label": "robots",
+        "method": "GET",
+        "status": 200,
+        "checkedAt": "2026-12-01T16:20:58.532561+00:00",
+        "bytes": 914,
+        "sha256": "57f7b99e280500e58e136a8f24fb9fbb31e518b772466a4feb2cad0c2059beb7",
+        "elapsedMs": 4688
+      },
+      {
+        "label": "health",
+        "method": "GET",
+        "status": 200,
+        "checkedAt": "2026-12-01T16:20:57.893884+00:00",
+        "bytes": 217,
+        "sha256": "cf7e02c7e00425918bc7c2fde2e466e78b227f51b4ffeaecb13a372a25118a3c",
+        "elapsedMs": 3745
+      },
+      {
+        "label": "dealer-photo",
+        "method": "GET",
+        "status": 200,
+        "checkedAt": "2026-12-01T16:21:02.761169+00:00",
+        "bytes": 204691,
+        "sha256": "0e39cfd83039102466a9bf23899461b4fd91d42c0b4356eb40e24d123a54718f",
+        "elapsedMs": 4227
+      }
+    ],
+    "newSelection": {
+      "exactTokenLength": 16,
+      "browserAndTelegramHtmlIdentical": true,
+      "titleMatchesOwnerScreenshot": true,
+      "ogAndTwitterInInitialHead": true,
+      "headStatus": 200,
+      "robotsMeta": "noindex, follow, max-image-preview:large",
+      "dealerImage": {
+        "status": 200,
+        "format": "JPEG",
+        "width": 1200,
+        "height": 675,
+        "bytes": 204691,
+        "sha256": "0e39cfd83039102466a9bf23899461b4fd91d42c0b4356eb40e24d123a54718f",
+        "matchesAcceptedEarlierImageBytes": true
+      }
+    },
+    "truncation": {
+      "comparatorTokenLength": 15,
+      "status": 404,
+      "ogImagePresent": false,
+      "actualScreenshotTruncationEstablished": false,
+      "officialTdlibParserDoesNotListUnderscoreAsTrimCharacter": true,
+      "source": "https://github.com/tdlib/td/blob/master/td/telegram/MessageEntity.cpp"
+    },
+    "robots": {
+      "currentResponseSha256": "57f7b99e280500e58e136a8f24fb9fbb31e518b772466a4feb2cad0c2059beb7",
+      "preparedBodySha256": "da7fbd5dd2814cfc343cf076562b6a08ecdc7284efab5f2b323cc223987c4a08",
+      "newAllowPatterns": [
+        "/api/dealers/*/media/",
+        "/api/dealers/social-image/"
+      ],
+      "privatePathsEvaluated": [
+        "/api/",
+        "/api/share",
+        "/api/dealers/external",
+        "/api/dealers/external/showcase",
+        "/api/dealers/external/staff",
+        "/api/dealers/external/media",
+        "/api/crm/clients",
+        "/crm",
+        "/login",
+        "/favorites",
+        "/mcp"
+      ],
+      "observations": [
+        {
+          "agent": "TelegramBot",
+          "before": {
+            "shortPage": true,
+            "uploadedImage": false,
+            "staticImage": false
+          },
+          "prepared": {
+            "shortPage": true,
+            "uploadedImage": true,
+            "staticImage": true,
+            "privatePathsAllDisallowed": true
+          }
+        },
+        {
+          "agent": "WhatsApp",
+          "before": {
+            "shortPage": true,
+            "uploadedImage": false,
+            "staticImage": false
+          },
+          "prepared": {
+            "shortPage": true,
+            "uploadedImage": true,
+            "staticImage": true,
+            "privatePathsAllDisallowed": true
+          }
+        },
+        {
+          "agent": "MaxBot",
+          "before": {
+            "shortPage": true,
+            "uploadedImage": false,
+            "staticImage": false
+          },
+          "prepared": {
+            "shortPage": true,
+            "uploadedImage": true,
+            "staticImage": true,
+            "privatePathsAllDisallowed": true
+          }
+        },
+        {
+          "agent": "vkShare",
+          "before": {
+            "shortPage": true,
+            "uploadedImage": false,
+            "staticImage": false
+          },
+          "prepared": {
+            "shortPage": true,
+            "uploadedImage": true,
+            "staticImage": true,
+            "privatePathsAllDisallowed": true
+          }
+        },
+        {
+          "agent": "Discordbot",
+          "before": {
+            "shortPage": true,
+            "uploadedImage": false,
+            "staticImage": false
+          },
+          "prepared": {
+            "shortPage": true,
+            "uploadedImage": true,
+            "staticImage": true,
+            "privatePathsAllDisallowed": true
+          }
+        },
+        {
+          "agent": "UnidentifiedPreview",
+          "before": {
+            "shortPage": true,
+            "uploadedImage": false,
+            "staticImage": false
+          },
+          "prepared": {
+            "shortPage": true,
+            "uploadedImage": true,
+            "staticImage": true,
+            "privatePathsAllDisallowed": true
+          }
+        },
+        {
+          "agent": "OAI-SearchBot",
+          "before": {
+            "shortPage": true,
+            "uploadedImage": false,
+            "staticImage": false
+          },
+          "prepared": {
+            "shortPage": true,
+            "uploadedImage": true,
+            "staticImage": true,
+            "privatePathsAllDisallowed": true
+          }
+        },
+        {
+          "agent": "ChatGPT-User",
+          "before": {
+            "shortPage": true,
+            "uploadedImage": false,
+            "staticImage": false
+          },
+          "prepared": {
+            "shortPage": true,
+            "uploadedImage": true,
+            "staticImage": true,
+            "privatePathsAllDisallowed": true
+          }
+        },
+        {
+          "agent": "GPTBot",
+          "before": {
+            "shortPage": true,
+            "uploadedImage": false,
+            "staticImage": false
+          },
+          "prepared": {
+            "shortPage": true,
+            "uploadedImage": true,
+            "staticImage": true,
+            "privatePathsAllDisallowed": true
+          }
+        }
+      ],
+      "standard": "https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2.2",
+      "standardsLimit": "Robots exclusion is crawler policy, not access authorization; no route authorization was changed."
+    },
+    "implementation": {
+      "files": [
+        {
+          "path": "apps/web/app/robots.txt/route.ts",
+          "bytes": 1088,
+          "sha256": "059a042d1c4358144905f47648a21197865b17147f1ae33cb953c77068c699a7"
+        },
+        {
+          "path": "tests/helpers/selection-social-preview-fixture.mjs",
+          "bytes": 25050,
+          "sha256": "9777daf374310dd3a151f88902c47f47c157213810797396c229d967e752fa15"
+        },
+        {
+          "path": "tests/selection-social-preview.test.ts",
+          "bytes": 603,
+          "sha256": "54777a5b2b0fde8797672f6fc1706d7cbeb371e7edcc8261deda4c270fe7b458"
+        }
+      ],
+      "metadataTokenAndPrivateApiHandlersChanged": false,
+      "existingEightSocialCasesPreserved": true,
+      "newCaseId": "public-preview-robots",
+      "newCaseChecks": [
+        "shortLinkAllowed",
+        "uploadedDealerPhotoAllowed",
+        "staticDealerPhotoAllowed",
+        "catalogPhotosPreserved",
+        "privateApiBlocked",
+        "sitemapsPreserved"
+      ]
+    },
+    "verification": {
+      "red": {
+        "tests": 1,
+        "pass": 0,
+        "fail": 1,
+        "skip": 0,
+        "exitCode": 1,
+        "assertion": "uploaded dealer preview image must be crawlable",
+        "logSha256": "48892879aad0ffd8ea1d2edee9cd581e57ba24c3608eec1a959c3108a674c943"
+      },
+      "green": {
+        "tests": 23,
+        "pass": 23,
+        "fail": 0,
+        "skip": 0,
+        "exitCode": 0,
+        "logSha256": "38dd5c3057740d6b898d257bc8c0dc0b87ca17f56e79c38e8875f22f9221ecdc"
+      }
+    },
+    "limits": [
+      "No Telegram, MAX or WhatsApp message was sent, and no authenticated preview API was used.",
+      "The synthetic TelegramBot HTTP request does not establish connectivity or response seen by Telegram backend IPs.",
+      "The screenshot underline makes its terminal underscore visually ambiguous; no missing-character cause is asserted.",
+      "The current robots gap is confirmed, but cannot by itself prove why the particular Telegram message has no card.",
+      "Existing crawler-side caches are outside the observed site HTTP responses."
+    ]
+  },
+  "verification": {
+    "clipboardFocused": {
+      "tests": 21,
+      "pass": 21,
+      "fail": 0,
+      "skip": 0,
+      "logSha256": "d3e33ae98818c455c18d211674fd53ee23c278e0fcfde3f16ae970482655fd46"
+    },
+    "actualCodeEntry": {
+      "passed": true,
+      "hostContacted": false
+    },
+    "browser": "Native clipboard preflight passed; six-fixture required CI remains pending",
+    "controllerFullSuite": {
+      "tests": 2707,
+      "pass": 2676,
+      "fail": 0,
+      "skip": 31
+    },
+    "controllerPreparation": {
+      "version": 1,
+      "kind": "selection-sharing-compatibility-controller-preparation-v1",
+      "checkedAt": "2026-12-01T16:40:38.874550+00:00",
+      "controllerBaseSha": "9d02b537b19ce9f7575cdd020d2d6c072652e586",
+      "staged": false,
+      "publishedByThisAgent": false,
+      "runtime": {
+        "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
+        "runtimeTree": "5fbf89ced39608de1065b97145679f6992cd643d",
+        "retainedRuntime": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+        "runtimeDiffSha256": "5a993d27a8069cff5fae259b7010ee09f1f19e814179da1164a47b2c26acacc7",
+        "runtimeFiles": [
+          "apps/web/app/robots.txt/route.ts",
+          "apps/web/components/dealers/DealerSelectionShare.tsx",
+          "apps/web/lib/dealers/selection-clipboard.ts",
+          "tests/browser/dealer-selection-share-fallback.mjs",
+          "tests/dealer-selection-clipboard.test.ts",
+          "tests/helpers/selection-social-preview-fixture.mjs",
+          "tests/selection-social-preview.test.ts"
+        ],
+        "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+        "pricingToServingDiffSha256": "1739c25c4b06c40d8e3f41f69362cc1da1deb121e7e41d371ca437a591b46e7d"
+      },
+      "pricingToServingFiles": 318,
+      "reviewedManifestSha256": "9c311914159539f18c315676adaad3d7b2933db5110280acdcd2322733e89783",
+      "sourceVerification": {
+        "command": "RUNNER_TEMP=<fresh-local-directory> node --import tsx scripts/catalog-next/code-entry.mjs --verify",
+        "exitCode": 0,
+        "result": {
+          "phase": "photo_exact_source_verified",
+          "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
+          "retainedRuntime": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+          "hostContacted": false
+        },
+        "freshDetachedWorktree": "selection-round2-controller-verify/china-serving-runtime-c0604712f0d88240657cea214871772f5f507d38",
+        "includesExactReviewedSourceAndPricingAndFrozenBaselines": true
+      },
+      "focusedRegression": {
+        "tests": 62,
+        "pass": 62,
+        "fail": 0,
+        "skipped": 0
+      },
+      "requiredControllerCommand": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs",
+      "requiredControllerAttempts": [
+        {
+          "file": "selection-round2-controller-suite.log",
+          "sha256": "d4126065adce1feb3a3700b3b093dd27adf87a7a6d9b10b5ee6a09547851fa64",
+          "bytes": 39819,
+          "exitCode": 130,
+          "completed": false,
+          "counts": null,
+          "reason": "Absent unchanged known-host fixture caused a historical retention-test ENOENT; run was stopped after output remained pending."
+        },
+        {
+          "file": "selection-round2-controller-suite-verified.log",
+          "sha256": "fa58b6702d5e14363b5e1b803723b336c7c21c4159ea831de31d0ea908b053a1",
+          "bytes": 274946,
+          "exitCode": 1,
+          "completed": true,
+          "counts": {
+            "tests": 2707,
+            "pass": 2675,
+            "fail": 1,
+            "skipped": 31
+          },
+          "reason": "Only remaining failure was ENOENT for unchanged japan-cache-retention-audit.md."
+        },
+        {
+          "file": "selection-round2-controller-suite-final.log",
+          "sha256": "c54b398b746d730ebc0dd3a5de56a7865680b67063046381d033cf1904dc3046",
+          "bytes": 274089,
+          "exitCode": 0,
+          "completed": true,
+          "counts": {
+            "tests": 2707,
+            "pass": 2676,
+            "fail": 0,
+            "skipped": 31
+          },
+          "reason": null
+        }
+      ],
+      "unchangedBaselineFixturesRestored": [
+        {
+          "path": "docs/operations/regcloud-staging-known-hosts",
+          "sha256": "fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c",
+          "exactUnchangedHeadBytes": true
+        },
+        {
+          "path": "docs/operations/japan-cache-retention-audit.md",
+          "sha256": "6661c5a37d0ab7d5f9b3535f7165b3c1f2ed8ce43dfba4cf467f449279f8cc79",
+          "exactUnchangedHeadBytes": true
+        }
+      ],
+      "expectedRuntimeEvidence": {
+        "reports": 6,
+        "totalCases": 33,
+        "browserCases": 24,
+        "socialHttpCases": 9,
+        "clipboardChecksPerViewport": 24,
+        "screenshots": 56,
+        "executedByThisAgent": false,
+        "actualMessengerDeliveryTested": false
+      },
+      "historicalR2SourceUnchanged": {
+        "file": "scripts/catalog-next/selection-social-preview-code-scope.mjs",
+        "sha256": "17c9560f3e3f755c306f6bafd5ca0b7ca8ed091ff2f4ea490bb76d811659b431"
+      },
+      "controllerFiles": [
+        {
+          "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+          "sha256": "7d6d0c4a8c5d8234fe50f0b5a498c3d0c24de0293e3d7d1ba22d1cc2b4baf73d",
+          "bytes": 16902
+        },
+        {
+          "path": ".github/workflows/catalog-next-china-photo-release.yml",
+          "sha256": "956fafcc3b2a0a5daf3f58b743a5d9e228d53e6f02bdfae5c9c3bfedd450fe50",
+          "bytes": 40458
+        },
+        {
+          "path": ".github/workflows/verify-china-photo-code.yml",
+          "sha256": "1fc22ea206f477cfe56b2556925ab1118ff02cc9119d156285e91468a6d43101",
+          "bytes": 46949
+        },
+        {
+          "path": "scripts/catalog-next/build-release-image.mjs",
+          "sha256": "078d0da6dfec1785aa88eb9525bb8cd5162e2ff99d70c0227237697e87b11848",
+          "bytes": 28697
+        },
+        {
+          "path": "scripts/catalog-next/check-photo-runtime-tests.mjs",
+          "sha256": "ccb9f07df2f6e162bbcfce6c810502897f8e4e233a11de857b7c0878c147bfaa",
+          "bytes": 21598
+        },
+        {
+          "path": "scripts/catalog-next/china-state.mjs",
+          "sha256": "ca15d6c933d6fba506040a787f2764832721abd0af6c0f0bd67330ddcf6a86c1",
+          "bytes": 52385
+        },
+        {
+          "path": "scripts/catalog-next/code-entry.mjs",
+          "sha256": "4152f2aa38ce350ff676c6bb8569fe647ce31d7a1960b3e47a7c660eafa99ac9",
+          "bytes": 10539
+        },
+        {
+          "path": "scripts/catalog-next/daily-release.mjs",
+          "sha256": "70359e211163ac6f25e4cee33290f9d37759d2408bbbf477500bf5f9e13f55b4",
+          "bytes": 84324
+        },
+        {
+          "path": "scripts/catalog-next/japan-stability-code-scope.mjs",
+          "sha256": "66d7c7109231ca11e30aab17cca604a6d2d184d072c07ef849728bb7275d469d",
+          "bytes": 61125
+        },
+        {
+          "path": "scripts/catalog-next/release-host.py",
+          "sha256": "294cfe89f670df20af232bb45421244f3600fe02b3262187711d298189e832d1",
+          "bytes": 418653
+        },
+        {
+          "path": "scripts/catalog-next/selection-sharing-compatibility-code-scope.mjs",
+          "sha256": "b51457f935efe8ddf00d456357cf1729924470c6467ad4077c7de9fc5fc695fc",
+          "bytes": 9519
+        },
+        {
+          "path": "scripts/catalog-next/selection-social-preview-browser.mjs",
+          "sha256": "1fbfdc959f21ce31dda0547013a2207e1c2c28c4f46866710d8bf625475b70f3",
+          "bytes": 13506
+        },
+        {
+          "path": "tests/catalog-next-code-entry-predecessor.test.mjs",
+          "sha256": "5e09233ac0503f78bc9459eaf70a9b5c39e4212670279216931903ae2aea6932",
+          "bytes": 11811
+        },
+        {
+          "path": "tests/catalog-next-code-entry-progress.test.mjs",
+          "sha256": "5438e86d78edc13265142bf6d49efd01419b01ecba83d08a1f6522df4a6fac38",
+          "bytes": 10519
+        },
+        {
+          "path": "tests/catalog-next-japan-source-price-order.test.mjs",
+          "sha256": "1ad1e0790c15482bebb3f96892e1cedc16ccf0825799e45d541d1fc13adee457",
+          "bytes": 45181
+        },
+        {
+          "path": "tests/catalog-next-selection-sharing-compatibility-browser.test.mjs",
+          "sha256": "847696e663cbc9e24b75277224573dcab6dfaca740079f8a8f0de5974835bfa8",
+          "bytes": 3821
+        },
+        {
+          "path": "tests/catalog-next-selection-sharing-compatibility-host.test.mjs",
+          "sha256": "0a12b0cc6ceef92ea321ef8da831978afcac0d77bd96649e581b13eba010f330",
+          "bytes": 7313
+        },
+        {
+          "path": "tests/catalog-next-selection-sharing-compatibility-scope.test.mjs",
+          "sha256": "076f5c9103515b79bd3f2643391dcf60253319f4d4769516fde214ea64743274",
+          "bytes": 8573
+        },
+        {
+          "path": "tests/catalog-next-selection-sharing-compatibility-state.test.mjs",
+          "sha256": "084e991ec694a3bc698729fe584282418cbb9c5763d28f3a406187ebc24bfd0f",
+          "bytes": 6568
+        },
+        {
+          "path": "tests/helpers/selection-sharing-compatibility-fixture.mjs",
+          "sha256": "d24c5a61d0ff709ba03c258eb23fd00044d813d03ab05317921936b69acca782",
+          "bytes": 2386
+        },
+        {
+          "path": "tests/helpers/selection-sharing-compatibility-state-fixture.mjs",
+          "sha256": "03b9633800dace9a749d3abfea5ff6b473fc31a779cf39632f4d56cdc47dddc5",
+          "bytes": 4684
+        }
+      ],
+      "independentReview": {
+        "materialDefectsFound": 0,
+        "scope": "additive admission/profile/workflow/source/pricing/live/state changes",
+        "by": "preview_round2"
+      }
+    },
+    "independentBoundReview": {
+      "version": 1,
+      "kind": "selection-sharing-bound-independent-review-v1",
+      "checkedAt": "2026-12-01T16:40:38.572Z",
+      "controllerHead": "9d02b537b19ce9f7575cdd020d2d6c072652e586",
+      "runtime": {
+        "version": 1,
+        "kind": "selection-sharing-compatibility-source-v1",
+        "retainedRuntime": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+        "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
+        "runtimeTree": "5fbf89ced39608de1065b97145679f6992cd643d",
+        "runtimeDiffSha256": "5a993d27a8069cff5fae259b7010ee09f1f19e814179da1164a47b2c26acacc7",
+        "manifestSha256": "9c311914159539f18c315676adaad3d7b2933db5110280acdcd2322733e89783",
+        "files": 7
+      },
+      "retainedImage": "sha256:ab2de51d116da6a8a09b4fa2fdc8e3b284d7ab17e5a6ae004911ed3d2ac0cc64",
+      "materialDefects": [],
+      "readOnly": true,
+      "productionRequests": 0,
+      "messagesSent": 0,
+      "fullSuiteRerun": false,
+      "source": {
+        "actualGitBeforeAfterVerified": true,
+        "actualRuntimeDiffAndTreeVerified": true,
+        "oldR2SourceSha256": "17c9560f3e3f755c306f6bafd5ca0b7ca8ed091ff2f4ea490bb76d811659b431",
+        "oldR2SourceByteIdentical": true,
+        "pricingAndDailyPlanByteIdentical": true,
+        "acceptedChainVerified": true,
+        "acceptedChain": [
+          "c0604712f0d88240657cea214871772f5f507d38",
+          "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+          "88a17d804fb049477d893d69d79defe70b928dd5",
+          "27558a99671fadc349669e9b4ad2e1010fbb6dd0"
+        ]
+      },
+      "gates": {
+        "sameSeventeenRequirements": true,
+        "requirements": {
+          "japanA4Power160ContinuationRequired": true,
+          "japanAdmittedPricingRequired": true,
+          "japanBrandDirectoryRequired": true,
+          "japanExactCountRequired": false,
+          "japanLiteralFamilyRequired": true,
+          "japanNumericCountRequired": true,
+          "japanNumericLabelOnlyRequired": true,
+          "japanObservedTimingRequired": true,
+          "japanPowerOrderRequired": true,
+          "japanPriceSortRequired": true,
+          "japanRubPriceDisplayRequired": true,
+          "japanSanctionsUiRequired": true,
+          "japanSourceBoundedIncrementalRequired": false,
+          "japanSourceCountRequired": true,
+          "japanSourceNamesRequired": true,
+          "japanSourcePriceOrderRequired": true,
+          "japanSourceSelectionRequired": true
+        }
+      },
+      "pricing": {
+        "runtimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "runtimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+        "changedPaths": 318,
+        "diffSha256": "1739c25c4b06c40d8e3f41f69362cc1da1deb121e7e41d371ca437a591b46e7d",
+        "actualGitProofPassed": true,
+        "otherProtectedPricingPathsUnchanged": true,
+        "exactSharedExportOnlyVerified": true,
+        "typeOnlyEmissionVerified": 1
+      },
+      "matrices": {
+        "socialCases": 9,
+        "clipboardChecksPerWidth": 24,
+        "widths": [
+          390,
+          1440
+        ],
+        "sixReportsAccepted": true,
+        "missingReportsRejected": 6,
+        "downgradeToHistoricalMatricesRejected": true,
+        "historicalProofRetained": true,
+        "syntheticAdmissionDataOnly": true
+      },
+      "python": {
+        "exactSourceMirror": true,
+        "newProofAccepted": true,
+        "historicalProofAccepted": true,
+        "pricingAccepted": true
+      },
+      "files": [
+        {
+          "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+          "sha256": "7d6d0c4a8c5d8234fe50f0b5a498c3d0c24de0293e3d7d1ba22d1cc2b4baf73d"
+        },
+        {
+          "path": ".github/workflows/catalog-next-china-photo-release.yml",
+          "sha256": "956fafcc3b2a0a5daf3f58b743a5d9e228d53e6f02bdfae5c9c3bfedd450fe50"
+        },
+        {
+          "path": ".github/workflows/verify-china-photo-code.yml",
+          "sha256": "1fc22ea206f477cfe56b2556925ab1118ff02cc9119d156285e91468a6d43101"
+        },
+        {
+          "path": "scripts/catalog-next/selection-sharing-compatibility-code-scope.mjs",
+          "sha256": "b51457f935efe8ddf00d456357cf1729924470c6467ad4077c7de9fc5fc695fc"
+        },
+        {
+          "path": "scripts/catalog-next/selection-social-preview-browser.mjs",
+          "sha256": "1fbfdc959f21ce31dda0547013a2207e1c2c28c4f46866710d8bf625475b70f3"
+        },
+        {
+          "path": "scripts/catalog-next/japan-stability-code-scope.mjs",
+          "sha256": "66d7c7109231ca11e30aab17cca604a6d2d184d072c07ef849728bb7275d469d"
+        },
+        {
+          "path": "scripts/catalog-next/release-host.py",
+          "sha256": "294cfe89f670df20af232bb45421244f3600fe02b3262187711d298189e832d1"
+        },
+        {
+          "path": "scripts/catalog-next/code-entry.mjs",
+          "sha256": "4152f2aa38ce350ff676c6bb8569fe647ce31d7a1960b3e47a7c660eafa99ac9"
+        },
+        {
+          "path": "scripts/catalog-next/build-release-image.mjs",
+          "sha256": "078d0da6dfec1785aa88eb9525bb8cd5162e2ff99d70c0227237697e87b11848"
+        },
+        {
+          "path": "scripts/catalog-next/check-photo-runtime-tests.mjs",
+          "sha256": "ccb9f07df2f6e162bbcfce6c810502897f8e4e233a11de857b7c0878c147bfaa"
+        },
+        {
+          "path": "scripts/catalog-next/china-state.mjs",
+          "sha256": "ca15d6c933d6fba506040a787f2764832721abd0af6c0f0bd67330ddcf6a86c1"
+        },
+        {
+          "path": "scripts/catalog-next/daily-release.mjs",
+          "sha256": "70359e211163ac6f25e4cee33290f9d37759d2408bbbf477500bf5f9e13f55b4"
+        }
+      ],
+      "limits": [
+        "This is read-only source and gate verification, not the full suite.",
+        "Synthetic report admission checks do not substitute for six actual runtime reports.",
+        "No workflow, host or production acceptance executed."
+      ],
+      "diagnosticWorkflow": {
+        "path": "/workspace/scratch/86218c6e1433/inspect-selection-preview-traffic.yml",
+        "sha256": "b51306bd1df61aa9ba466cf89b312ace25f2e50d43a029ee33edf4e60f68f627",
+        "shellSyntaxPassed": true,
+        "pythonSyntaxPassed": true,
+        "tlsVerificationPreserved": true,
+        "strictSshKnownHostsPreserved": true,
+        "loopbackIpResolutionFixed": true,
+        "proxyUseDisabled": true,
+        "redirectFollowingDisabled": true,
+        "twoHealthGuardsBeforeAndAfterLogs": true,
+        "guardRequiresExactAcceptedR2": true,
+        "siteRequestsOnSuccessfulExecution": 2,
+        "guardCurlMaxSeconds": 15,
+        "guardSubprocessTimeoutSeconds": 20,
+        "maximumLogFiles": 8,
+        "maximumBytesPerLog": 8388608,
+        "readOnlyLogConfiguration": true,
+        "privateTargetPathsHashedAndNotPrinted": true,
+        "actualWorkflowExecutedByReviewer": false,
+        "previousAttemptExecutionNotIndependentlyReviewed": true,
+        "negativeLogResultNotProofOfNoRequest": true
+      }
+    },
+    "clipboardNativePreflight": {
+      "version": 1,
+      "kind": "selection-clipboard-r3-preflight",
+      "preflightOnly": true,
+      "applicationAcceptance": false,
+      "runtimeSha": "c0604712f0d88240657cea214871772f5f507d38",
+      "runtimeTree": "5fbf89ced39608de1065b97145679f6992cd643d",
+      "startedAt": "2026-12-01T16:43:27.011Z",
+      "finishedAt": "2026-12-01T16:43:31.010Z",
+      "cases": 2,
+      "checksPerCase": 24,
+      "clipboardVerification": "trusted-keyboard-paste",
+      "clipboardPermissionsGranted": false,
+      "report": {
+        "bytes": 2887,
+        "sha256": "ea78de523a6c953798af2286c37320c2705517ee8e6408ee5079f56f47cbb868"
+      },
+      "pngs": [
+        {
+          "file": "390-clipboard-denied.png",
+          "bytes": 36899,
+          "sha256": "8f2f01d5a601f57fee3638264e355ac63ab2e4ebff27d9d0b32261172879faa6",
+          "width": 390,
+          "height": 850
+        },
+        {
+          "file": "1440-clipboard-denied.png",
+          "bytes": 43912,
+          "sha256": "2f0c0afa639214c6fb9567df778884f9fbfc1d2aa7eaa81d7c85692f59ea0049",
+          "width": 1440,
+          "height": 850
+        }
+      ],
+      "externalRequests": 0,
+      "pageErrors": 0,
+      "realMessengerDeliveryTested": false,
+      "runId": 46694526326,
+      "jobId": 142810725684,
+      "conclusion": "success",
+      "downloadedReportIndependentlyValidated": true,
+      "actualPngsDecodedHashedAndViewed": 2
+    }
+  },
+  "diagnostic": {
+    "runId": 46691754832,
+    "headSha": "e70dae47363ceb0bd770b2e3b7bae595e50b19e3",
+    "conclusion": "failure",
+    "reason": "Legacy fixed container is stopped; no log records read. Replace fixed-container guard with verified actual origin health; no source or configuration mutation occurred.",
+    "temporaryWorkflow": ".github/workflows/inspect-selection-preview-traffic.yml",
+    "correctedGuard": "Two TLS-verified loopback origin health reads instead of stopped legacy fixed container",
+    "correctedRun": {
+      "runId": 46694526326,
+      "runNumber": 2,
+      "headSha": "c929f303028dc38d7dd9aaa5be6a847bd899c16e",
+      "status": "completed",
+      "conclusion": "success",
+      "healthRequests": 2,
+      "productionMutations": 0,
+      "newLoggingEnabled": false,
+      "clipboardPreflightOnly": true,
+      "updatedAt": "2026-12-01T16:43:38Z"
+    },
+    "retainedTraffic": {
+      "version": 1,
+      "kind": "selection-preview-retained-traffic-readonly-v1",
+      "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+      "checkedAt": "2026-12-01T16:43:27.643917+00:00",
+      "windowStart": "2026-12-01T16:10:00+00:00",
+      "windowEnd": "2026-12-01T16:19:59+00:00",
+      "scope": "Retained existing proxy logs only; this historical window ends before our16:20:49 probe. User-Agent is a classification, not proof of requester identity.",
+      "readOnly": true,
+      "siteRequests": 2,
+      "sourceRequests": 0,
+      "newLoggingEnabled": false,
+      "messagesSent": 0,
+      "privatePathsIpsUserAgentsOmitted": true,
+      "configuredLogFilesFound": false,
+      "accessLogOffDirectives": 2,
+      "socialPreviewLimiterMentioned": true,
+      "clipboardPermissionPolicyMentioned": false,
+      "logs": [
+        {
+          "file": "access.log",
+          "exists": true,
+          "configuredForCurrentVhost": false,
+          "fileBytes": 5487,
+          "tailBytesRead": 5487,
+          "parsedLines": 38,
+          "firstParsedAt": "2026-12-01T00:51:36+00:00",
+          "lastParsedAt": "2026-12-01T14:39:19+00:00",
+          "fullTimeWindowCovered": false,
+          "windowRequests": 0,
+          "routeCounts": [],
+          "targetCounts": [],
+          "targetRowsTruncated": false
+        }
+      ],
+      "runtimeStable": true,
+      "negativeResultProvesNoRequest": false,
+      "limits": [
+        "Missing/stale/unconfigured logs do not prove no crawler request.",
+        "No request source IP or real messaging account was verified.",
+        "No application, proxy configuration, logging, credentials, catalog or storage was changed."
+      ]
+    },
+    "artifacts": [
+      {
+        "id": 15513676394,
+        "name": "selection-preview-retained-traffic",
+        "bytes": 945,
+        "digest": "sha256:75f7ce6de1939ef44f8e51473bba915367cec8cfb86ef0d9ef3f433187847603",
+        "zipDigestVerified": true,
+        "files": [
+          "selection-preview-retained-traffic.json"
+        ]
+      },
+      {
+        "id": 15511348138,
+        "name": "selection-clipboard-r3-preflight",
+        "bytes": 74626,
+        "digest": "sha256:998b7d993f5fff3da486cef71fffb8c5a86f3b228d31047e720a233ec411b8b7",
+        "zipDigestVerified": true,
+        "files": [
+          "preflight-verification.json",
+          "results.json",
+          "390-clipboard-denied.png",
+          "1440-clipboard-denied.png"
+        ]
+      }
+    ],
+    "temporaryWorkflowRemoval": "Deleted by the controller publication after terminal diagnostic success and independent artifact verification"
+  },
+  "publication": {
+    "runtimeSourcePublished": true,
+    "controllerPublished": false,
+    "releaseMarkerPublished": false,
+    "installed": false
+  },
+  "limits": [
+    "No real Telegram, MAX or WhatsApp message has been sent. HTTP crawler simulations and local browser fixtures do not prove real messenger delivery.",
+    "The robots gap is established; its connection to the exact bare Telegram message is not established.",
+    "The screenshot does not prove a missing terminal URL character. No token generation or token repair change is made.",
+    "The user reports the Japan error has stopped; no cause or additional repair is claimed."
+  ],
+  "updatedAt": "2026-12-01T16:45:22.410817+00:00"
+}

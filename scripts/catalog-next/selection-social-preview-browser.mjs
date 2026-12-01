@@ -2,7 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
-import {isSelectionSocialPreviewProfile} from './selection-social-preview-code-scope.mjs';
+import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile,
+  isSelectionSharingCompatibilityProfile} from './selection-sharing-compatibility-code-scope.mjs';
 import {checkedJapanMiniRelatedCountFixture} from './japan-mini-related-count-browser.mjs';
 import {checkedPreparedChinaDetailCityFixture, checkedDealerSelectionSharingFixture,
   checkedSelectionSanctionsFixture} from './selection-city-sharing-browser.mjs';
@@ -38,6 +39,22 @@ export const SELECTION_SOCIAL_HTTP_CASES = Object.freeze([
   {id:'head-parity', checks:['success', 'missing', 'unavailable', 'noBody', 'sameHeaders']},
 ].map(row => Object.freeze({id:row.id, checks:Object.freeze(row.checks)})));
 
+// The successor adds checks without changing the accepted R2 receipt contract.
+export const SELECTION_SHARING_COMPATIBILITY_SOCIAL_HTTP_CASES = Object.freeze([
+  ...SELECTION_SOCIAL_HTTP_CASES,
+  Object.freeze({id:'public-preview-robots', checks:Object.freeze(['shortLinkAllowed',
+    'uploadedDealerPhotoAllowed', 'staticDealerPhotoAllowed', 'catalogPhotosPreserved',
+    'privateApiBlocked', 'sitemapsPreserved'])}),
+]);
+export const SELECTION_SHARING_COMPATIBILITY_CLIPBOARD_CHECKS = Object.freeze([
+  ...clipboardChecks, 'legacyRetryInsideClick', 'deniedAsyncNativeClipboard', 'missingAsyncNativeClipboard',
+  'actualClipboardTextMatches', 'nativeCopyFailureVisible', 'temporaryCopyFieldCleanup', 'staleAsyncFailureNotCopied',
+]);
+const socialCasesForPlan = plan => isSelectionSharingCompatibilityProfile(plan)
+  ? SELECTION_SHARING_COMPATIBILITY_SOCIAL_HTTP_CASES : SELECTION_SOCIAL_HTTP_CASES;
+const clipboardChecksForPlan = plan => isSelectionSharingCompatibilityProfile(plan)
+  ? SELECTION_SHARING_COMPATIBILITY_CLIPBOARD_CHECKS : clipboardChecks;
+
 export function checkedSelectionSocialHttpFixture(report, plan) {
   need(keys(report, ['version', 'kind', 'mode', 'runtimeSha', 'runtimeTree', 'workingTreeClean',
     'startedAt', 'finishedAt', 'passed', 'httpVerified', 'browserVerified', 'externalRequests', 'pageErrors', 'realMessengerDeliveryTested', 'cases', 'screenshots'])
@@ -46,9 +63,10 @@ export function checkedSelectionSocialHttpFixture(report, plan) {
     && report.workingTreeClean === true && identity(report, plan) && time(report)
     && report.realMessengerDeliveryTested === false && empty(report.externalRequests) && empty(report.pageErrors)
     && empty(report.screenshots), 'social_report');
-  need(SELECTION_SOCIAL_HTTP_CASES.length > 0 && Array.isArray(report.cases)
-    && report.cases.length === SELECTION_SOCIAL_HTTP_CASES.length, 'social_matrix');
-  const expected = new Map(SELECTION_SOCIAL_HTTP_CASES.map(row => [row.id, row.checks]));
+  const cases = socialCasesForPlan(plan);
+  need(cases.length > 0 && Array.isArray(report.cases)
+    && report.cases.length === cases.length, 'social_matrix');
+  const expected = new Map(cases.map(row => [row.id, row.checks]));
   for (const row of report.cases) {
     const checks = expected.get(row?.id);
     need(checks && expected.delete(row.id) && keys(row, ['id', 'passed', 'checks']) && row.passed === true
@@ -68,10 +86,11 @@ export function checkedSelectionClipboardFixture(report, plan) {
   'clipboard_report');
   need(Array.isArray(report.cases) && report.cases.length === 2
     && Array.isArray(report.screenshots) && report.screenshots.length === 2, 'clipboard_matrix');
+  const requiredChecks = clipboardChecksForPlan(plan);
   const widths = new Set([390, 1440]), screenshotWidths = new Set([390, 1440]);
   for (const row of report.cases) need(keys(row, ['id', 'width', 'checks']) && widths.delete(row.width)
-    && row.id === 'clipboard-fallback-' + row.width && keys(row.checks, clipboardChecks)
-    && clipboardChecks.every(key => row.checks[key] === true), 'clipboard_checks');
+    && row.id === 'clipboard-fallback-' + row.width && keys(row.checks, requiredChecks)
+    && requiredChecks.every(key => row.checks[key] === true), 'clipboard_checks');
   for (const row of report.screenshots) need(keys(row, ['width', 'height', 'path', 'sha256'])
     && screenshotWidths.delete(row.width) && row.height === 850
     && row.path === row.width + '-clipboard-denied.png' && digest(row.sha256), 'clipboard_screenshots');
@@ -88,6 +107,10 @@ const descriptors = Object.freeze({
   clipboard: {file:'artifacts/dealer-selection-share-fallback/results.json', contract:'dealer-selection-clipboard-browser-v1', caseCount:2, screenshotCount:2},
 });
 
+const descriptorsForPlan = plan => isSelectionSharingCompatibilityProfile(plan)
+  ? {...descriptors, social:{...descriptors.social, caseCount:SELECTION_SHARING_COMPATIBILITY_SOCIAL_HTTP_CASES.length}}
+  : descriptors;
+
 export function selectionSocialPreviewFixtureProofPassed(proof, plan) {
   if (!isSelectionSocialPreviewProfile(plan)
     || !keys(proof, ['version', 'kind', 'passed', 'runtimeSha', 'runtimeTree', 'offlineFixtures',
@@ -95,7 +118,7 @@ export function selectionSocialPreviewFixtureProofPassed(proof, plan) {
     || proof.version !== 1 || proof.kind !== 'selection-social-preview-fixture-proof-v1' || proof.passed !== true
     || !identity(proof, plan) || proof.offlineFixtures !== true || proof.externalRequests !== 0
     || proof.pageErrors !== 0 || proof.realMessengerDeliveryTested !== false || !keys(proof.reports, Object.keys(descriptors))) return false;
-  return Object.entries(descriptors).every(([name, expected]) => {
+  return Object.entries(descriptorsForPlan(plan)).every(([name, expected]) => {
     const row = proof.reports[name];
     return expected.caseCount > 0 && keys(row, ['contract', 'sha256', 'bytes', 'caseCount', 'screenshotCount', 'screenshotManifestSha256'])
       && row.contract === expected.contract && row.caseCount === expected.caseCount && row.screenshotCount === expected.screenshotCount
@@ -115,7 +138,7 @@ async function regularFile(filename, maximum) {
 export async function readSelectionSocialPreviewFixtures({runtimeRoot, plan}) {
   need(isSelectionSocialPreviewProfile(plan), 'scope');
   const root = await fs.realpath(runtimeRoot), reports = {};
-  for (const [name, expected] of Object.entries(descriptors)) {
+  for (const [name, expected] of Object.entries(descriptorsForPlan(plan))) {
     const filename = path.join(root, expected.file), raw = await regularFile(filename, 256 * 1024);
     const report = JSON.parse(raw);
     if (name === 'city') checkedPreparedChinaDetailCityFixture(report, plan);
