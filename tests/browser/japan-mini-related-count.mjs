@@ -10,7 +10,9 @@ fs.rmSync(out+'/results.json',{force:true});
 const startedAt=new Date().toISOString();
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
 const runtimeSha=git('rev-parse','HEAD'),runtimeTree=git('rev-parse','HEAD^{tree}');
-const workingTreeClean=git('status','--porcelain','--untracked-files=normal')==='';
+// Earlier browser fixtures generate artifacts; tracked changes and other untracked files remain forbidden.
+const workingTreeClean=git('status','--porcelain','--untracked-files=no')===''
+ && git('ls-files','--others','--exclude-standard','--','.',':(top,exclude)artifacts/**')==='';
 const built=await build({entryPoints:['tests/browser/japan-mini-related-count-fixture.tsx'],bundle:true,format:'iife',platform:'browser',jsx:'automatic',write:false,tsconfig:'apps/web/tsconfig.json',
  define:{'process.env.NODE_ENV':'"production"','process.env':'{}'},plugins:[{name:'local-recommendation-fixture',setup(builder){
   builder.onResolve({filter:/\/DealerBrowsingContext$|\/CatalogCard$/},args=>({path:args.path,namespace:'fixture'}));

@@ -36,7 +36,7 @@ test("similar offers start only when their rail is visible, not during primary S
   assert.match(loader,/controller.abort\(\)/);
   assert.match(related,/model:familyModel/);
   assert.match(view,/Ещё \{modelTitle\}/);
-  assert.match(view,/marketTotal===null\?"—":marketTotal.toLocaleString\("ru-RU"\)/);
+  // Rendered count semantics are covered in japan-recommendations.test.ts.
   assert.match(view,/CatalogMarketFlag/);
 });
 
