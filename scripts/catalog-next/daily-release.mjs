@@ -1,3 +1,5 @@
+import {isSelectionCitySharingProfile, selectionCitySharingSourceProofPassed} from './selection-city-sharing-code-scope.mjs';
+import {readSelectionCitySharingFixtures, selectionCitySharingFixtureProofPassed} from './selection-city-sharing-browser.mjs';
 import {isJapanSanctionsUiProfile, japanSanctionsUiSourceProofPassed} from './japan-sanctions-ui-code-scope.mjs';
 import {isStrictNumericCountUiProfile, strictNumericCountUiSourceProofPassed} from './strict-numeric-count-ui-code-scope.mjs';
 import {isNumericCountUiProfile, numericCountUiSourceProofPassed} from './numeric-count-ui-code-scope.mjs';
@@ -259,7 +261,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           requireLiteralFamily: japanLiteralFamilyRequired(servingPlan)});
       const photoRetryFixture = photoRetryCodeUpdate
         ? await readJapanPhotoRetryFixture(path.join(temporary, 'japan-photo-retry-browser-report.json'),
-          {recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan) || isStrictNumericCountUiProfile(servingPlan) || isJapanSanctionsUiProfile(servingPlan)}) : null;
+          {recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan) || isStrictNumericCountUiProfile(servingPlan) || isJapanSanctionsUiProfile(servingPlan) || isSelectionCitySharingProfile(servingPlan)}) : null;
       const oraclePath = path.join(directory, 'acceptance.json');
       if (codeUpdate) {
         await guard(); await progress('code_verify_accepted_host_files');
@@ -303,6 +305,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           && imageReceipt.protectedPathsUnchanged === true && servingPricingCompatibilityPassed(imageReceipt.servingCompatibility, servingPlan),
         'code_image');
         need(isJapanSanctionsUiProfile(servingPlan) || !Object.hasOwn(imageReceipt, 'japanSanctionsUiReviewedSource'), 'japan_sanctions_ui_image_scope');
+        need(isSelectionCitySharingProfile(servingPlan) || !Object.hasOwn(imageReceipt, 'selectionCitySharingReviewedSource')
+          && !Object.hasOwn(imageReceipt, 'selectionCitySharingFixtures'), 'selection_city_sharing_image_scope');
         if (crmProtectedException) need(equal(imageReceipt.protectedPathExceptions, CRM_CHINA_PROTECTED_EXCEPTIONS), 'crm_image_scope');
         if (isPrivacyUiProfile(servingPlan)) need(equal(imageReceipt.protectedPathExceptions, PRIVACY_UI_PROTECTED_EXCEPTIONS)
           && privacyUiSourceProofPassed(imageReceipt.privacyUiReviewedSource, servingPlan)
@@ -335,6 +339,15 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           && !Object.hasOwn(imageReceipt, 'cookieNoticeReviewedSource') && !Object.hasOwn(imageReceipt, 'numericCountUiReviewedSource')
           && !Object.hasOwn(imageReceipt, 'strictNumericCountUiReviewedSource')
           && japanSanctionsUiSourceProofPassed(imageReceipt.japanSanctionsUiReviewedSource, servingPlan), 'japan_sanctions_ui_image_scope');
+        else if (isSelectionCitySharingProfile(servingPlan)) {
+          need(['protectedPathExceptions', 'privacyUiReviewedSource', 'japanUiPhotoReviewedSource',
+            'cookieNoticeReviewedSource', 'numericCountUiReviewedSource', 'strictNumericCountUiReviewedSource',
+            'japanSanctionsUiReviewedSource'].every(key => !Object.hasOwn(imageReceipt, key))
+            && selectionCitySharingSourceProofPassed(imageReceipt.selectionCitySharingReviewedSource, servingPlan)
+            && selectionCitySharingFixtureProofPassed(imageReceipt.selectionCitySharingFixtures, servingPlan), 'selection_city_sharing_image_scope');
+          const fixtureProof = await readSelectionCitySharingFixtures({runtimeRoot: servingRoot, plan: servingPlan});
+          need(equal(fixtureProof, imageReceipt.selectionCitySharingFixtures), 'selection_city_sharing_fixture_binding');
+        }
         else if (paginationCodeUpdate) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions')
           && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource')
           && !Object.hasOwn(imageReceipt, 'japanUiPhotoReviewedSource')
@@ -567,7 +580,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
               oracleSha256, fixtureBase64: photoRetryFixture.toString('base64'), fixtureSha256: hash(photoRetryFixture),
               passed: true, directSupplierRequests: 0, productionMutations: 0},
             {candidate, nonce, oracleSha256, codeScope: servingPlan.codeScope, startedAt: photoStartedAt,
-              recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan) || isStrictNumericCountUiProfile(servingPlan) || isJapanSanctionsUiProfile(servingPlan)});
+              recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan) || isStrictNumericCountUiProfile(servingPlan) || isJapanSanctionsUiProfile(servingPlan) || isSelectionCitySharingProfile(servingPlan)});
             const photoRaw = Buffer.from(JSON.stringify(photo) + '\n');
             await fs.writeFile(path.join(root, 'catalog-next-japan-photo-retry-report.json'), photoRaw, {mode: 0o600, flag: 'wx'});
             detailsRaw = Buffer.from(JSON.stringify({...JSON.parse(detailsRaw),

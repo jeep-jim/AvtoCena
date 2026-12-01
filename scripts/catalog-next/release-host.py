@@ -576,6 +576,106 @@ JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF = {
 }
 
 
+# Separately reviewed fourteen-file successor of accepted release81. Unknown bindings reject.
+SELECTION_CITY_SHARING_RETAINED = '6c0abce91fd092c3d556149ead931d9b41d1430f'
+SELECTION_CITY_SHARING_RETAINED_IMAGE = 'sha256:4851c70cff38995ee68c767e008c8398a3f40c9d87c1226b738a31833b10b97b'
+SELECTION_CITY_SHARING_REQUIRED_FILES = {
+    'apps/web/app/(public)/cars/offer/[id]/page.tsx',
+    'apps/web/components/catalog/JapanSanctionsGuide.tsx',
+    'apps/web/components/dealers/DealerSelectionShare.tsx',
+    'apps/web/components/layout/RoutePreloader.tsx',
+    'apps/web/lib/catalog/prepared-china-detail-city.ts',
+    'apps/web/lib/catalog/short-share.ts',
+    'tests/browser/dealer-selection.mjs',
+    'tests/browser/japan-sanctions-guide-fixture.tsx',
+    'tests/browser/japan-sanctions-guide.mjs',
+    'tests/browser/prepared-china-detail-city-fixture.tsx',
+    'tests/browser/prepared-china-detail-city.mjs',
+    'tests/dealer-selection-share.test.ts',
+    'tests/japan-sanctions-guide.test.ts',
+    'tests/prepared-china-detail-city.test.ts',
+}
+SELECTION_CITY_SHARING_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/cars/offer/[id]/page.tsx',
+  'beforeMode': '100644',
+  'beforeSha256': 'abae376e77bbb132fca80ed81ee2d1e6cb6d94b2feab24aeeed6266c02fb1415',
+  'afterMode': '100644',
+  'afterSha256': '71707f8975929041a11083ba4c353d3e3b6986813897b5c353e80836f51564e0'},
+ {'path': 'apps/web/components/catalog/JapanSanctionsGuide.tsx',
+  'beforeMode': '100644',
+  'beforeSha256': 'a592a21b97fdd5fab74536b4aff0a9f9e28c1ff4ee2ec5de88cd33aa3d9ca4f2',
+  'afterMode': '100644',
+  'afterSha256': '19dc5e8b0997ceb9c942027adfc8342ddd926701d8ea1075a1cd5bcf0977633a'},
+ {'path': 'apps/web/components/dealers/DealerSelectionShare.tsx',
+  'beforeMode': '100644',
+  'beforeSha256': '53a2bc24d77e7fc93b5ab3d0db60a3327b0fa94758bd0f59d38936e3b1672c6f',
+  'afterMode': '100644',
+  'afterSha256': '3f6ce316f07b139d04be9d0ca3afacf9dfddad0d91f2d65113b545db1dba2c0b'},
+ {'path': 'apps/web/components/layout/RoutePreloader.tsx',
+  'beforeMode': '100644',
+  'beforeSha256': 'c8e96dfaf70d345069fd7e485798474af0f494a314aa6f29da2f6eff9e401305',
+  'afterMode': '100644',
+  'afterSha256': '756b361bc181d6a1510e1df1c0910003c3232a67a48795010139acb0da6bbca7'},
+ {'path': 'apps/web/lib/catalog/prepared-china-detail-city.ts',
+  'beforeMode': '100644',
+  'beforeSha256': 'e50eeda3079dd123e360dfde3da0a54eb1c640b0b5a949e4e72b9884c5c1247b',
+  'afterMode': '100644',
+  'afterSha256': '608b1b6bef439d87e81a6166944f2c915ce02aea5b46476ccd7b4801d722c50c'},
+ {'path': 'apps/web/lib/catalog/short-share.ts',
+  'beforeMode': '100644',
+  'beforeSha256': '7793193a3901c464f8dde8c0d7451d93092001091b1cde06b3b73c41005e9c60',
+  'afterMode': '100644',
+  'afterSha256': '5df3b2bcf9a0c491cb318599fe51101a8f873bebcf7b65390dde0cf23820de88'},
+ {'path': 'tests/browser/dealer-selection.mjs',
+  'beforeMode': '100644',
+  'beforeSha256': '2178d5069e3b376c5ce0994781e82b434f113631f929c0e17bf597f14db11b5d',
+  'afterMode': '100644',
+  'afterSha256': 'f294380e905669245ac0d6049121d79e5c6e9fbad7645db25ea79e8516cdabd7'},
+ {'path': 'tests/browser/japan-sanctions-guide-fixture.tsx',
+  'beforeMode': '100644',
+  'beforeSha256': 'b6cd3aac805f7c67a21af0be96ad7c16188ee4a9c5103a2918f2592fa9649d12',
+  'afterMode': '100644',
+  'afterSha256': '7dad60ea2650d6378f5273fac4b7cf7825c9ab4fdc4ca44f5ca911923a31fa7c'},
+ {'path': 'tests/browser/japan-sanctions-guide.mjs',
+  'beforeMode': '100644',
+  'beforeSha256': 'b8eb898442ceb59867885e7b0f34e5f23bc7013062726573ce1e2ee337fbdee0',
+  'afterMode': '100644',
+  'afterSha256': '9985182d7b56a6daddff5ce3e3524cffbbfc2673d48b773cc38926daf5804b4e'},
+ {'path': 'tests/browser/prepared-china-detail-city-fixture.tsx',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': '21c199fba5ac596ddef1070fe981dba1750b8a3f56b2487bccdb9c6a95bd2f5e'},
+ {'path': 'tests/browser/prepared-china-detail-city.mjs',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': 'b0fc85a99919de1ec9d45e313f4e4d55f113c65a82c3c3dc9a53c797415ccefc'},
+ {'path': 'tests/dealer-selection-share.test.ts',
+  'beforeMode': '100644',
+  'beforeSha256': 'fcd65f986b27fe7acad42b7f3c6f54906b11e1177b65d4406e2ab1942c3d5797',
+  'afterMode': '100644',
+  'afterSha256': 'c2fed981329174ad37a4faadcb191f3c54cb125b033700778c169caaa06bc971'},
+ {'path': 'tests/japan-sanctions-guide.test.ts',
+  'beforeMode': '100644',
+  'beforeSha256': '200e34370efcab0dc8c69fcae746bd12872e26d95abd15e488337043ee888e7e',
+  'afterMode': '100644',
+  'afterSha256': '86d9bd50074de8312e94f8f7319cff27c0adb1b80aa106511cd901c0a011aa36'},
+ {'path': 'tests/prepared-china-detail-city.test.ts',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': 'e591bdda477685949c320845fe8d308ff316de1b378e12ab05a63429f4b2d304'}]
+SELECTION_CITY_SHARING_CODE_FILES = {row['path'] for row in SELECTION_CITY_SHARING_REVIEWED_FILES}
+SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF = {'version': 1,
+ 'kind': 'selection-city-sharing-source-v1',
+ 'retainedRuntime': '6c0abce91fd092c3d556149ead931d9b41d1430f',
+ 'runtimeSha': '4927ff9985e491745b9f8fa91719695d3785d2df',
+ 'runtimeTree': '27a3abc8b4df383ca3bd6d5b16c9ef89bca555a0',
+ 'runtimeDiffSha256': '653413ced82422882e69acc58b81feccfd57855e1d356b21375f1d1b6541252d',
+ 'manifestSha256': '07e6f7a9df068da7885a1c63d514ab7960e4dd366da154106506133ff4d2b74d',
+ 'files': 14}
+
+
 JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF = {
     'version': 1, 'kind': 'japan-admitted-pricing-export-only-v1',
     'file': 'apps/web/lib/catalog/live-business-pricing.ts', 'exportName': 'attachCurrentCurrencyRate',
@@ -600,7 +700,7 @@ JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES = (
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES,
-    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES)
+    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES)
 JAPAN_STABILITY_HOME_CODE_FILES = JAPAN_STABILITY_RAILS_CODE_FILES | {
     'apps/web/lib/catalog/storage.ts', 'tests/catalog-next-home-isolation.test.ts',
 }
@@ -1181,7 +1281,9 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
     need(selected != NUMERIC_COUNT_UI_CODE_FILES or numeric_count_ui_binding_ready(), 'code_numeric_count_ui_unbound')
     need(selected != STRICT_NUMERIC_COUNT_UI_CODE_FILES or strict_numeric_count_ui_binding_ready(), 'code_strict_numeric_count_ui_unbound')
     need(selected != JAPAN_SANCTIONS_UI_CODE_FILES or japan_sanctions_ui_binding_ready(), 'code_japan_sanctions_ui_unbound')
-    need(retained_runtime == (JAPAN_SANCTIONS_UI_RETAINED if selected == JAPAN_SANCTIONS_UI_CODE_FILES
+    need(selected != SELECTION_CITY_SHARING_CODE_FILES or selection_city_sharing_binding_ready(), 'code_selection_city_sharing_unbound')
+    need(retained_runtime == (SELECTION_CITY_SHARING_RETAINED if selected == SELECTION_CITY_SHARING_CODE_FILES
+                             else JAPAN_SANCTIONS_UI_RETAINED if selected == JAPAN_SANCTIONS_UI_CODE_FILES
                              else STRICT_NUMERIC_COUNT_UI_RETAINED if selected == STRICT_NUMERIC_COUNT_UI_CODE_FILES
                              else NUMERIC_COUNT_UI_RETAINED if selected == NUMERIC_COUNT_UI_CODE_FILES
                              else COOKIE_NOTICE_RETAINED if selected == COOKIE_NOTICE_CODE_FILES
@@ -1219,7 +1321,7 @@ def serving_pricing_compatibility_passed(proof, plan):
                 plan.get('retainedRuntime'), plan.get('countAcceptance'))
         except ReleaseError:
             return False
-    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES):
+    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES):
         return proof.get('protectedPricingPathsUnchanged') is True and \
             'sharedPricingExportOnly' not in proof and 'otherProtectedPricingPathsUnchanged' not in proof
     exact, exported, files = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF, proof.get('sharedPricingExportOnly'), proof.get('pricingToServingFiles')
@@ -1370,6 +1472,70 @@ def japan_sanctions_ui_source_proof_passed(proof, plan):
     return selected == JAPAN_SANCTIONS_UI_CODE_FILES and set(proof) == set(expected) and \
         all(type(proof[key]) is type(value) and proof[key] == value for key, value in expected.items()) and \
         all(plan.get(key) == expected.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+def selection_city_sharing_binding_ready():
+    proof, rows, files = SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF, SELECTION_CITY_SHARING_REVIEWED_FILES, SELECTION_CITY_SHARING_CODE_FILES
+    if not (bool(files) and SELECTION_CITY_SHARING_REQUIRED_FILES <= files and len(rows) == len(files) and
+            isinstance(SELECTION_CITY_SHARING_RETAINED, str) and re.fullmatch(r'[a-f0-9]{40}', SELECTION_CITY_SHARING_RETAINED) and
+            isinstance(SELECTION_CITY_SHARING_RETAINED_IMAGE, str) and re.fullmatch(r'sha256:[a-f0-9]{64}', SELECTION_CITY_SHARING_RETAINED_IMAGE) and
+            type(proof.get('version')) is int and proof['version'] == 1 and proof.get('kind') == 'selection-city-sharing-source-v1' and
+            proof.get('retainedRuntime') == SELECTION_CITY_SHARING_RETAINED and proof.get('runtimeSha') != SELECTION_CITY_SHARING_RETAINED and
+            type(proof.get('files')) is int and proof['files'] == len(files) and
+            all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{40}', proof[key]) for key in ('runtimeSha', 'runtimeTree')) and
+            all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', proof[key]) for key in ('runtimeDiffSha256', 'manifestSha256'))):
+        return False
+    if [row['path'] for row in rows] != sorted(files):
+        return False
+    for row in rows:
+        if not (isinstance(row, dict) and set(row) == {'path', 'beforeMode', 'beforeSha256', 'afterMode', 'afterSha256'} and
+                isinstance(row.get('path'), str) and row['path'] and not row['path'].startswith('/') and
+                not re.search(r'[\x00-\x1f\x7f\\]', row['path']) and all(part not in ('', '.', '..') for part in row['path'].split('/')) and
+                row.get('afterMode') in ('100644', '100755') and isinstance(row.get('afterSha256'), str) and re.fullmatch(r'[a-f0-9]{64}', row['afterSha256']) and
+                ((row.get('beforeMode') is None and row.get('beforeSha256') is None) or
+                 (row.get('beforeMode') in ('100644', '100755') and isinstance(row.get('beforeSha256'), str) and re.fullmatch(r'[a-f0-9]{64}', row['beforeSha256']))) and
+                (row['beforeMode'] != row['afterMode'] or row['beforeSha256'] != row['afterSha256'])):
+            return False
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest() == proof['manifestSha256']
+
+
+def selection_city_sharing_source_proof_passed(proof, plan):
+    if not selection_city_sharing_binding_ready() or not isinstance(proof, dict) or not isinstance(plan, dict) or plan.get('codeScope') != JAPAN_STABILITY_CODE_SCOPE:
+        return False
+    try:
+        selected = checked_japan_stability_image_files(plan.get('runtimeFiles'),
+            plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY, plan.get('retainedRuntime'), plan.get('countAcceptance'))
+    except ReleaseError:
+        return False
+    exact = SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF
+    return selected == SELECTION_CITY_SHARING_CODE_FILES and set(proof) == set(exact) and \
+        all(type(proof[key]) is type(value) and proof[key] == value for key, value in exact.items()) and \
+        all(plan.get(key) == exact.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+def selection_city_sharing_fixture_proof_passed(proof, plan):
+    if not selection_city_sharing_source_proof_passed(SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF, plan) or not isinstance(proof, dict):
+        return False
+    if not (set(proof) == {'version', 'kind', 'passed', 'runtimeSha', 'runtimeTree', 'offlineFixtures',
+                         'externalRequests', 'pageErrors', 'realMessengerDeliveryTested', 'reports'} and
+            type(proof.get('version')) is int and proof['version'] == 1 and proof.get('kind') == 'selection-city-sharing-fixture-proof-v1' and
+            proof.get('passed') is True and proof.get('offlineFixtures') is True and proof.get('realMessengerDeliveryTested') is False and
+            all(proof.get(key) == plan.get(key) for key in ('runtimeSha', 'runtimeTree')) and
+            all(type(proof.get(key)) is int and proof[key] == 0 for key in ('externalRequests', 'pageErrors')) and
+            isinstance(proof.get('reports'), dict) and set(proof['reports']) == {'city', 'sharing', 'sanctions'}):
+        return False
+    for name, contract, cases, screenshots in (
+            ('city', 'prepared-china-detail-city-browser-v1', 12, 24),
+            ('sharing', 'dealer-selection-sharing-browser-v1', 4, 0),
+            ('sanctions', 'japan-sanctions-guide-successor-browser-v1', 4, 28)):
+        row = proof['reports'][name]
+        if not (isinstance(row, dict) and set(row) == {'contract', 'sha256', 'bytes', 'caseCount', 'screenshotCount', 'screenshotManifestSha256'} and
+                row.get('contract') == contract and type(row.get('caseCount')) is int and row['caseCount'] == cases and
+                type(row.get('screenshotCount')) is int and row['screenshotCount'] == screenshots and
+                type(row.get('bytes')) is int and 0 < row['bytes'] <= 256 * 1024 and
+                all(isinstance(row.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', row[key]) for key in ('sha256', 'screenshotManifestSha256'))):
+            return False
+    return True
 
 
 def japan_photo_retry_fixture_passed(fixture, recovery_required=False):
@@ -2085,6 +2251,8 @@ def validate_plan(plan):
               (strict_numeric_count_ui_binding_ready() and plan.get('retainedRuntime') == STRICT_NUMERIC_COUNT_UI_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY) or
               (japan_sanctions_ui_binding_ready() and plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED and
+               plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY) or
+              (selection_city_sharing_binding_ready() and plan.get('retainedRuntime') == SELECTION_CITY_SHARING_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY)), 'count_acceptance_scope')
     need(plan.get('version') == 1 and plan.get('market') == 'china' and
          (accepted_update(plan) or plan.get('retainedRuntime') == RETAINED) and
@@ -2127,7 +2295,9 @@ def validate_plan(plan):
                  (strict_numeric_count_ui_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
                   (STRICT_NUMERIC_COUNT_UI_RETAINED, STRICT_NUMERIC_COUNT_UI_RETAINED_IMAGE)) or
                  (japan_sanctions_ui_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
-                  (JAPAN_SANCTIONS_UI_RETAINED, JAPAN_SANCTIONS_UI_RETAINED_IMAGE)),
+                  (JAPAN_SANCTIONS_UI_RETAINED, JAPAN_SANCTIONS_UI_RETAINED_IMAGE)) or
+                 (selection_city_sharing_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
+                  (SELECTION_CITY_SHARING_RETAINED, SELECTION_CITY_SHARING_RETAINED_IMAGE)),
                  'source_count_retained_image')
         if code_update(plan):
             scope = code_scope(plan)
@@ -2149,7 +2319,8 @@ def validate_plan(plan):
                   cookie_notice_binding_ready() and plan.get('retainedRuntime') == COOKIE_NOTICE_RETAINED or
                   numeric_count_ui_binding_ready() and plan.get('retainedRuntime') == NUMERIC_COUNT_UI_RETAINED or
                   strict_numeric_count_ui_binding_ready() and plan.get('retainedRuntime') == STRICT_NUMERIC_COUNT_UI_RETAINED or
-                  japan_sanctions_ui_binding_ready() and plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED) and
+                  japan_sanctions_ui_binding_ready() and plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED or
+                  selection_city_sharing_binding_ready() and plan.get('retainedRuntime') == SELECTION_CITY_SHARING_RETAINED) and
                   bool(JAPAN_STABILITY_CODE_FILES) and JAPAN_PAGINATION_CODE_FILES <= JAPAN_STABILITY_CODE_FILES),
                  'code_stability_predecessor')
             need(all(isinstance(plan.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', plan[key])
@@ -4340,6 +4511,9 @@ class Host:
             need(image.get('protectedPathExceptions') == CRM_CHINA_PROTECTED_EXCEPTIONS, 'code_crm_image_scope')
         need(required_code_files == JAPAN_SANCTIONS_UI_CODE_FILES or 'japanSanctionsUiReviewedSource' not in image,
              'code_japan_sanctions_ui_image_scope')
+        need(required_code_files == SELECTION_CITY_SHARING_CODE_FILES or
+             'selectionCitySharingReviewedSource' not in image and 'selectionCitySharingFixtures' not in image,
+             'code_selection_city_sharing_image_scope')
         if required_code_files == PRIVACY_UI_CODE_FILES:
             need(image.get('protectedPathExceptions') == PRIVACY_UI_PROTECTED_EXCEPTIONS and
                  privacy_ui_source_proof_passed(image.get('privacyUiReviewedSource'), image)
@@ -4374,6 +4548,13 @@ class Host:
                  'numericCountUiReviewedSource' not in image and 'strictNumericCountUiReviewedSource' not in image and
                  japan_sanctions_ui_source_proof_passed(image.get('japanSanctionsUiReviewedSource'), image),
                  'code_japan_sanctions_ui_image_scope')
+        elif required_code_files == SELECTION_CITY_SHARING_CODE_FILES:
+            need(all(key not in image for key in ('protectedPathExceptions', 'privacyUiReviewedSource',
+                 'japanUiPhotoReviewedSource', 'cookieNoticeReviewedSource', 'numericCountUiReviewedSource',
+                 'strictNumericCountUiReviewedSource', 'japanSanctionsUiReviewedSource')) and
+                 selection_city_sharing_source_proof_passed(image.get('selectionCitySharingReviewedSource'), image) and
+                 selection_city_sharing_fixture_proof_passed(image.get('selectionCitySharingFixtures'), image),
+                 'code_selection_city_sharing_image_scope')
         elif scope in (JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
             need('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image
                  and 'japanUiPhotoReviewedSource' not in image
@@ -5036,7 +5217,8 @@ class Host:
                      cookie_notice_binding_ready() and self.plan.get('retainedRuntime') == COOKIE_NOTICE_RETAINED or
                      numeric_count_ui_binding_ready() and self.plan.get('retainedRuntime') == NUMERIC_COUNT_UI_RETAINED or
                      strict_numeric_count_ui_binding_ready() and self.plan.get('retainedRuntime') == STRICT_NUMERIC_COUNT_UI_RETAINED or
-                     japan_sanctions_ui_binding_ready() and self.plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED), 'japan_photo_retry_fixture')
+                     japan_sanctions_ui_binding_ready() and self.plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED or
+                     selection_city_sharing_binding_ready() and self.plan.get('retainedRuntime') == SELECTION_CITY_SHARING_RETAINED), 'japan_photo_retry_fixture')
         if code_update(self.plan) and code_scope(self.plan) == PHOTO_CODE_SCOPE:
             need(isinstance(details.get('photoReportBase64'), str) and
                  isinstance(details.get('photoReportSha256'), str) and
@@ -5118,17 +5300,20 @@ class Host:
                      and ('countAcceptance' in image) == ('countAcceptance' in self.plan), 'count_acceptance_image_binding')
                 runtime_profile = checked_japan_stability_image_files(image.get('runtimeFiles'), observed,
                     self.plan.get('retainedRuntime'), self.plan.get('countAcceptance'))
-                numeric_count = runtime_profile in (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES)
-                need(japan_rub_price_display_acceptance_passed(japan) if runtime_profile in (JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES) else
+                need(runtime_profile != SELECTION_CITY_SHARING_CODE_FILES or
+                     selection_city_sharing_fixture_proof_passed(image.get('selectionCitySharingFixtures'), image),
+                     'selection_city_sharing_fixture_binding')
+                numeric_count = runtime_profile in (JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES)
+                need(japan_rub_price_display_acceptance_passed(japan) if runtime_profile in (JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES) else
                      'japanRubPriceDisplayRequired' not in japan and 'japanRubPriceDisplayPassed' not in japan
                      and 'priceDisplay' not in japan.get('checks', {}).get('priceSort', {}), 'japan_rub_price_binding')
                 need(japan.get('japanNumericCountRequired') is True if numeric_count else
                      'japanNumericCountRequired' not in japan or japan['japanNumericCountRequired'] is False,
                      'japan_numeric_count_binding')
-                need(japan.get('japanNumericLabelOnlyRequired') is True if runtime_profile in (STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES) else
+                need(japan.get('japanNumericLabelOnlyRequired') is True if runtime_profile in (STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES) else
                      'japanNumericLabelOnlyRequired' not in japan or japan['japanNumericLabelOnlyRequired'] is False,
                      'japan_numeric_label_only_binding')
-                need(japan_sanctions_ui_report_binding_passed(japan, runtime_profile == JAPAN_SANCTIONS_UI_CODE_FILES),
+                need(japan_sanctions_ui_report_binding_passed(japan, runtime_profile in (JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES)),
                      'japan_sanctions_ui_binding')
                 if runtime_profile in (JAPAN_STABILITY_POWER_CODE_FILES, JAPAN_STABILITY_RAILS_CODE_FILES,
                                        JAPAN_STABILITY_HOME_CODE_FILES, JAPAN_STABILITY_METADATA_CODE_FILES,
@@ -5163,7 +5348,7 @@ class Host:
                          numeric_count_label=numeric_count), 'japan_browser_binding')
                 if runtime_profile in JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES:
                     need(japan_source_price_order_acceptance_passed(japan), 'japan_browser_binding')
-                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES):
+                if runtime_profile in (JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES, JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES, JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES, JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES, JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES):
                     need(japan_crossover_acceptance_passed(japan), 'japan_browser_binding')
                 if numeric_count:
                     need(japan_catalog_ui_acceptance_passed(japan), 'japan_catalog_ui_binding')

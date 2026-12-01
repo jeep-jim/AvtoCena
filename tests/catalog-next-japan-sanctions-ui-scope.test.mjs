@@ -9,9 +9,8 @@ import {JAPAN_SANCTIONS_UI_RETAINED_RUNTIME, JAPAN_SANCTIONS_UI_RETAINED_IMAGE,
   from '../scripts/catalog-next/japan-sanctions-ui-code-scope.mjs';
 import {STRICT_NUMERIC_COUNT_UI_EXACT_SOURCE_PROOF, strictNumericCountUiSourceProofPassed}
   from '../scripts/catalog-next/strict-numeric-count-ui-code-scope.mjs';
-import {readChinaDailyPlans, selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
+import {selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
 import {CHINA_PROTECTED_PRICING_PATHS} from '../scripts/catalog-next/serving-compatibility.mjs';
-import {fileURLToPath} from 'node:url';
 
 const hash = raw => createHash('sha256').update(raw).digest('hex');
 const frozenPath = new URL('./fixtures/catalog-next/release79-serving-plans.json', import.meta.url);
@@ -101,8 +100,9 @@ test('eleven-file manifest admits only the requested UI and tests, preserving pr
   }
 });
 
-test('active plans retain accepted release79 and advance only its UI code with unchanged source and pricing', async () => {
-  const active = await readChinaDailyPlans(fileURLToPath(new URL('../', import.meta.url)));
+test('frozen release81 plans retain accepted release79 and advance only its UI code with unchanged source and pricing', async () => {
+  const historical = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release81-serving-plans.json', import.meta.url)));
+  const active = {...historical, servingPlan: historical.servingPlans[0]};
   assert.deepEqual(active.pricingPlan, frozen.pricingPlan);
   assert.deepEqual(active.servingPlan, accepted);
   assert.equal(active.servingPlans.length, 2);
