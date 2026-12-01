@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "selection-social-preview-and-clipboard",
-  "status": "predecessor_correction_reviewed_ready_for_required_ci",
+  "status": "ci172_mobile_manual_selection_failure_under_diagnosis",
   "date": "2026-12-01",
   "timeZone": "Asia/Krasnoyarsk",
   "task": "Restore dealer selection rich previews with public dealer imagery and optional owner-written title; provide usable sharing fallback when clipboard/native sharing is denied.",
@@ -239,6 +239,12 @@
         "finishedAt": "2026-12-01T14:00:54.763Z",
         "externalRequests": 0,
         "screenshots": 0
+      },
+      "browserDiagnosticPreparation": {
+        "status": "pending_remote_readonly_diagnosis",
+        "scope": "Frozen runtime105 on existing GitHub Chromium; bounded synthetic localhost inputs, no deployed pages or outgoing messenger/supplier requests. Separate diagnostic output grants no application acceptance.",
+        "localBrowserUnavailable": true,
+        "officialBrowserInstaller": "failed HTTP403 Site Unavailable; no alternate mirror or network-policy change used"
       }
     },
     "requiredCi": {
@@ -268,11 +274,78 @@
           "decodedLogBytes": 371210,
           "decodedLogSha256": "c9588877f859cfd78db31f78e0471c1cf24c915226af477926404285c1609706",
           "runUpdatedAt": "2026-12-01T14:16:28Z"
+        },
+        {
+          "controllerSha": "a8dc1e6175b11c64890f67f39b655d6deeeea10c",
+          "runId": 46667218710,
+          "runNumber": 172,
+          "runAttempt": 1,
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46667218710",
+          "status": "completed",
+          "conclusion": "failure",
+          "controllerSuite": {
+            "tests": 2692,
+            "passed": 2661,
+            "failed": 0,
+            "skipped": 31
+          },
+          "nativeRuntimeSuite": {
+            "tests": 1124,
+            "passed": 1124,
+            "failed": 0,
+            "skipped": 0
+          },
+          "typecheck": {
+            "web": "passed",
+            "engine": "passed",
+            "evidence": "Both commands chained with && in set -euo pipefail; required step15 continued to browser checks and ended success. No separate compiler durations."
+          },
+          "failedStep": "Verify selection social previews, clipboard recovery and accepted behavior on the exact runtime",
+          "failure": {
+            "file": "tests/browser/dealer-selection-share-fallback.mjs",
+            "line": 72,
+            "viewportWidth": 390,
+            "assertion": "manual URL input full selection after click",
+            "expected": [
+              0,
+              41
+            ],
+            "actual": [
+              0,
+              0
+            ]
+          },
+          "failureObservedAt": "2026-12-01T14:39:01.643Z",
+          "jobCompletedAt": "2026-12-01T14:39:25Z",
+          "socialHttpCasesPassed": 8,
+          "completedClipboardCases": 0,
+          "aggregateCommandReached": false,
+          "applicationBuildOrDeployPerformed": false,
+          "artifactId": 15499991191,
+          "artifactBytes": 3764357,
+          "artifactSha256": "c613fa3e5175e3a7eb5af79ee6cb6394f52ffadac7881f08df13d2f07c69414e",
+          "downloadedOnce": true,
+          "officialDigestMatched": true,
+          "reportCount": 6,
+          "pngCount": 55,
+          "diagnosticFailurePngs": 1,
+          "strictAggregateValidation": "rejected: selection_social_preview_fixture_clipboard_report"
         }
       ],
       "successfulRun": null
     },
-    "browserArtifact": null,
+    "browserArtifact": {
+      "status": "partial_failed",
+      "runId": 46667218710,
+      "artifactId": 15499991191,
+      "successfulReports": 5,
+      "completedCasesInSuccessfulReports": 30,
+      "clipboardCompletedCases": 0,
+      "aggregateAccepted": false,
+      "sourceRuntime": "105b9c2e0d1d8e9af509a67f545587b3fd57a382",
+      "realMessengerDeliveryTested": false,
+      "note": "Actual partial artifact is retained; its failed clipboard report is rejected by the unchanged strict aggregate reader."
+    },
     "actualPublicAfter": null
   },
   "publication": null,
