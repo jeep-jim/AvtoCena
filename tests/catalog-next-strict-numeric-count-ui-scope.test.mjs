@@ -116,8 +116,8 @@ test('both required workflows propagate strict display capability through exact 
     assert(source.includes("'numeric_label_only_required=' + japanNumericLabelOnlyRequired(plan)"));
     assert.equal(source.split('CATALOG_JAPAN_NUMERIC_LABEL_ONLY_REQUIRED:').length - 1, 2);
     assert(source.includes('numericLabelOnly:japanNumericLabelOnlyRequired(plan)'));
-    assert(source.includes("'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan))"));
-    assert(source.includes('{recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan)}'));
+    assert(source.includes("'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan))"));
+    assert(source.includes('{recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan)}'));
     for (const journey of ['catalog-load-more', 'catalog-navigation-recovery', 'home-count', 'mobile-filter-overlays', 'sticky-catalog',
       'catalog-sidebar-check', 'crm-mobile-layout', 'qr-gallery-preview', 'review-management', 'site-chat', 'cookie-notice'])
       assert(source.includes('node tests/browser/' + journey + '.mjs'), journey);

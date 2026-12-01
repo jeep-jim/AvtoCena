@@ -424,12 +424,17 @@ test('the exact candidate and accepted runtime fixtures select root FINISH with 
     JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/' + name + '.json', import.meta.url), 'utf8'))));
   const historical = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release77-serving-plans.json', import.meta.url), 'utf8'));
   assert.equal(historical.servingPlan.runtimeSha, 'e7934c27983331cb51dca5aa1917341bbdca9732');
-  assert.equal(plans[1].runtimeSha, 'd203af11272e75009a5e8bed3baae5bbb89502a9');
+  const release81 = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release81-serving-plans.json', import.meta.url), 'utf8'));
+  const priorSanctionsBase = release81.servingPlans.find(plan => plan.runtimeSha === 'd203af11272e75009a5e8bed3baae5bbb89502a9');
+  const acceptedSanctions = release81.servingPlans.find(plan => plan.runtimeSha === '6c0abce91fd092c3d556149ead931d9b41d1430f');
+  assert(priorSanctionsBase); assert(acceptedSanctions);
+  assert.equal(acceptedSanctions.retainedRuntime, priorSanctionsBase.runtimeSha);
+  assert.deepEqual(plans[1], acceptedSanctions);
   const release79 = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release79-serving-plans.json', import.meta.url), 'utf8'));
   const priorNumeric = release79.servingPlans.find(plan => plan.runtimeSha === 'eddcd5564093a8982bf07e935167db91a887d5d1');
   assert(priorNumeric);
   assert.equal(plans[0].retainedRuntime, plans[1].runtimeSha);
-  for (const [plan, rubPrimary] of [[plans[0], true], [plans[1], true], [priorNumeric, true], [historical.servingPlan, false]]) {
+  for (const [plan, rubPrimary] of [[plans[0], true], [plans[1], true], [priorSanctionsBase, true], [priorNumeric, true], [historical.servingPlan, false]]) {
     const flags = japanPriceSortFixtureReportFlags(plan);
     assert.equal(flags.japanRubPriceDisplayRequired === true, rubPrimary);
     assert.equal(flags.japanSourcePriceOrderRequired, true);
@@ -529,19 +534,21 @@ test('Python and JS agree on new proof and retain exact historical profiles', ()
 import importlib.util,json,sys
 spec=importlib.util.spec_from_file_location('release_host','scripts/catalog-next/release-host.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-profiles=m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[:-8]
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-8] is m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-7] is m.JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-6] is m.PRIVACY_UI_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-5] is m.JAPAN_UI_PHOTO_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-4] is m.COOKIE_NOTICE_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-3] is m.NUMERIC_COUNT_UI_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-2] is m.STRICT_NUMERIC_COUNT_UI_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-1] is m.JAPAN_SANCTIONS_UI_CODE_FILES
+profiles=m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[:-9]
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-9] is m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-8] is m.JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-7] is m.PRIVACY_UI_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-6] is m.JAPAN_UI_PHOTO_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-5] is m.COOKIE_NOTICE_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-4] is m.NUMERIC_COUNT_UI_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-3] is m.STRICT_NUMERIC_COUNT_UI_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-2] is m.JAPAN_SANCTIONS_UI_CODE_FILES
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-1] is m.SELECTION_CITY_SHARING_CODE_FILES
 assert m.checked_japan_stability_image_files(sorted(m.PRIVACY_UI_CODE_FILES),True,m.PRIVACY_UI_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.PRIVACY_UI_CODE_FILES
 assert m.checked_japan_stability_image_files(sorted(m.NUMERIC_COUNT_UI_CODE_FILES),True,m.NUMERIC_COUNT_UI_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.NUMERIC_COUNT_UI_CODE_FILES
 assert m.checked_japan_stability_image_files(sorted(m.STRICT_NUMERIC_COUNT_UI_CODE_FILES),True,m.STRICT_NUMERIC_COUNT_UI_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.STRICT_NUMERIC_COUNT_UI_CODE_FILES
 assert m.checked_japan_stability_image_files(sorted(m.JAPAN_SANCTIONS_UI_CODE_FILES),True,m.JAPAN_SANCTIONS_UI_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.JAPAN_SANCTIONS_UI_CODE_FILES
+assert m.checked_japan_stability_image_files(sorted(m.SELECTION_CITY_SHARING_CODE_FILES),True,m.SELECTION_CITY_SHARING_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.SELECTION_CITY_SHARING_CODE_FILES
 assert len(profiles)==11 and [len(profile) for profile in profiles]==[24,28,41,44,48,49,52,55,53,58,62]
 for profile in profiles:
  assert m.checked_japan_stability_image_files(sorted(profile),True,m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==profile
