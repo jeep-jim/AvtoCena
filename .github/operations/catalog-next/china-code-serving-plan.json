@@ -3,9 +3,9 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "6c0abce91fd092c3d556149ead931d9b41d1430f",
-  "runtimeSha": "4927ff9985e491745b9f8fa91719695d3785d2df",
-  "runtimeTree": "27a3abc8b4df383ca3bd6d5b16c9ef89bca555a0",
-  "runtimeDiffSha256": "653413ced82422882e69acc58b81feccfd57855e1d356b21375f1d1b6541252d",
+  "runtimeSha": "f5292c58c4351b6e62984993b64e9756eee051f5",
+  "runtimeTree": "068ca38ab8ffd3587e0ef83b455399e6cfe33a07",
+  "runtimeDiffSha256": "85b31c62848213dca705e32fd285203832595c31ad111dbedf50dc1bfef94046",
   "runtimeFiles": [
     "apps/web/app/(public)/cars/offer/[id]/page.tsx",
     "apps/web/components/catalog/JapanSanctionsGuide.tsx",
@@ -18,8 +18,10 @@
     "tests/browser/japan-sanctions-guide.mjs",
     "tests/browser/prepared-china-detail-city-fixture.tsx",
     "tests/browser/prepared-china-detail-city.mjs",
+    "tests/catalog-editable-power-scenario.test.ts",
     "tests/dealer-selection-share.test.ts",
     "tests/japan-sanctions-guide.test.ts",
+    "tests/japan-ui-completion.test.ts",
     "tests/prepared-china-detail-city.test.ts"
   ],
   "source": {
@@ -36,7 +38,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "0b1cedd2720b7cce5a3d0e764449a3707ee4b0f6bbde05d10f8921de87bd9f31",
+  "pricingToServingDiffSha256": "489325e59f823b01a67152cbd1706957115c62d11c99b3f00eae03b61dbdf847",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",
@@ -314,6 +316,7 @@
     "tests/japan-source-power.test.ts",
     "tests/japan-source-selection-completeness.test.ts",
     "tests/japan-source-selection.test.ts",
+    "tests/japan-ui-completion.test.ts",
     "tests/japan-vehicle-policy.test.ts",
     "tests/lead-submit-client.test.ts",
     "tests/metrika-crm.test.ts",

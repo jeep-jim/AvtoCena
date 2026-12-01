@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 
 /** Exact owner-requested successor of accepted release81.
- * Bound to the verified fourteen-file R3 source manifest. Missing or changed
+ * Bound to the verified sixteen-file R4 source manifest. Missing or changed
  * identities must fail before image building or any host contact. */
 export const SELECTION_CITY_SHARING_RETAINED_RUNTIME = '6c0abce91fd092c3d556149ead931d9b41d1430f';
 export const SELECTION_CITY_SHARING_RETAINED_IMAGE = 'sha256:4851c70cff38995ee68c767e008c8398a3f40c9d87c1226b738a31833b10b97b';
@@ -17,8 +17,10 @@ export const SELECTION_CITY_SHARING_REQUIRED_PATHS = Object.freeze([
   'tests/browser/japan-sanctions-guide.mjs',
   'tests/browser/prepared-china-detail-city-fixture.tsx',
   'tests/browser/prepared-china-detail-city.mjs',
+  'tests/catalog-editable-power-scenario.test.ts',
   'tests/dealer-selection-share.test.ts',
   'tests/japan-sanctions-guide.test.ts',
+  'tests/japan-ui-completion.test.ts',
   'tests/prepared-china-detail-city.test.ts',
 ]);
 export const SELECTION_CITY_SHARING_REVIEWED_FILES = Object.freeze([
@@ -100,6 +102,13 @@ export const SELECTION_CITY_SHARING_REVIEWED_FILES = Object.freeze([
     "afterSha256": "b0fc85a99919de1ec9d45e313f4e4d55f113c65a82c3c3dc9a53c797415ccefc"
   },
   {
+    "path": "tests/catalog-editable-power-scenario.test.ts",
+    "beforeMode": "100644",
+    "beforeSha256": "dc92cfd40fc1579112bdf1061125b1e6bffecae08fe2ec4681fc330b829c3b29",
+    "afterMode": "100644",
+    "afterSha256": "78a81b7ffb94ef8a83cdc5e1a14170b538395e2ba856f9c9262b90293d72ea9d"
+  },
+  {
     "path": "tests/dealer-selection-share.test.ts",
     "beforeMode": "100644",
     "beforeSha256": "fcd65f986b27fe7acad42b7f3c6f54906b11e1177b65d4406e2ab1942c3d5797",
@@ -114,6 +123,13 @@ export const SELECTION_CITY_SHARING_REVIEWED_FILES = Object.freeze([
     "afterSha256": "86d9bd50074de8312e94f8f7319cff27c0adb1b80aa106511cd901c0a011aa36"
   },
   {
+    "path": "tests/japan-ui-completion.test.ts",
+    "beforeMode": "100644",
+    "beforeSha256": "bb032a95f1a51b276075f66b513e52537ac34880262a166df07802aa7862b113",
+    "afterMode": "100644",
+    "afterSha256": "b1278eed3c13643d85f630475c71436f49d3f5e1f88db98620b49da9e1eba118"
+  },
+  {
     "path": "tests/prepared-china-detail-city.test.ts",
     "beforeMode": null,
     "beforeSha256": null,
@@ -125,11 +141,11 @@ export const SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF = Object.freeze({
   "version": 1,
   "kind": "selection-city-sharing-source-v1",
   "retainedRuntime": "6c0abce91fd092c3d556149ead931d9b41d1430f",
-  "runtimeSha": "4927ff9985e491745b9f8fa91719695d3785d2df",
-  "runtimeTree": "27a3abc8b4df383ca3bd6d5b16c9ef89bca555a0",
-  "runtimeDiffSha256": "653413ced82422882e69acc58b81feccfd57855e1d356b21375f1d1b6541252d",
-  "manifestSha256": "07e6f7a9df068da7885a1c63d514ab7960e4dd366da154106506133ff4d2b74d",
-  "files": 14
+  "runtimeSha": "f5292c58c4351b6e62984993b64e9756eee051f5",
+  "runtimeTree": "068ca38ab8ffd3587e0ef83b455399e6cfe33a07",
+  "runtimeDiffSha256": "85b31c62848213dca705e32fd285203832595c31ad111dbedf50dc1bfef94046",
+  "manifestSha256": "e43d47d37194d2646cbe49444b1397048d9fcfe5b90a42c17e00d313849cf733",
+  "files": 16
 });
 export const SELECTION_CITY_SHARING_CODE_PATHS = Object.freeze(
   SELECTION_CITY_SHARING_REVIEWED_FILES.map(row => row.path).sort());
