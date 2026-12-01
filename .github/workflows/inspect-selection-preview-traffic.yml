@@ -1,0 +1,80 @@
+name: Inspect selection preview traffic once
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inspect-selection-preview-traffic.yml']
+permissions:
+  contents: read
+concurrency:
+  group: regcloud-production-release
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: '9d02b537b19ce9f7575cdd020d2d6c072652e586'
+      - name: Read retained preview traffic on the exact accepted runtime
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=2 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' > selection-preview-retained-traffic.json <<'REMOTE'
+          import json,pathlib,re,datetime,collections,urllib.parse,subprocess,hashlib
+          expected='d3d505fcd969a6a0d984def99bc4f71c2a43d210'
+          def runtime():return subprocess.check_output(['docker','exec','avtocena-production','node','-e','process.stdout.write(process.env.AVTOCENA_RELEASE_SHA||\"\")'],timeout=20,text=True).strip()
+          assert runtime()==expected,'runtime_changed_before_read'
+          start=datetime.datetime.fromisoformat('2026-12-01T16:10:00+00:00');end=datetime.datetime.fromisoformat('2026-12-01T16:19:59+00:00')
+          targets={"5d023bf2202e1f7bd1fea23eab32d9cac50dae68def80a1bc19e319078c7fc23": "exact-short-link", "55818badb4a4b9ec06d09fb65e152f531484668dc4b23ea3ea5ff913286b14ad": "short-link-without-last-character", "f1507ee1bb5901baaf76f76373202f6a305e80fc18b9363598577039c53b0ea7": "dealer-preview-image"}
+          config=pathlib.Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text()
+          files=set(re.findall(r'access_log\s+(/var/log/nginx/[A-Za-z0-9_.-]+)',config))
+          configured=bool(files)
+          if not files:files.add('/var/log/nginx/access.log')
+          assert len(files)<=8,'too_many_log_paths'
+          report={'version':1,'kind':'selection-preview-retained-traffic-readonly-v1','runtimeSha':expected,'checkedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'windowStart':start.isoformat(),'windowEnd':end.isoformat(),'scope':'Retained existing proxy logs only; this historical window ends before our16:20:49 probe. User-Agent is a classification, not proof of requester identity.','readOnly':True,'siteRequests':0,'sourceRequests':0,'newLoggingEnabled':False,'messagesSent':0,'privatePathsIpsUserAgentsOmitted':True,'configuredLogFilesFound':configured,'accessLogOffDirectives':len(re.findall(r'access_log\s+off\s*;',config)),'socialPreviewLimiterMentioned':'avtocena_social_previews' in config,'clipboardPermissionPolicyMentioned':'clipboard-write' in config,'logs':[]}
+          pattern=re.compile(r'\[([^\]]+)\]\s+"([^"]*)"\s+(\d{3})\s+\S+\s+"[^"]*"\s+"([^"]*)"')
+          for name in sorted(files):
+           path=pathlib.Path(name)
+           if not path.is_file():report['logs'].append({'file':path.name,'exists':False});continue
+           size=path.stat().st_size
+           with path.open('rb') as stream:stream.seek(max(0,size-8*1024*1024));chunk=stream.read(8*1024*1024)
+           buckets=collections.Counter();matches=collections.Counter();earliest=None;latest=None;parsed=0;window=0
+           for line in chunk.decode('utf8',errors='replace').splitlines():
+            match=pattern.search(line)
+            if not match:continue
+            raw,request,status,ua=match.groups()
+            try:at=datetime.datetime.strptime(raw,'%d/%b/%Y:%H:%M:%S %z')
+            except ValueError:continue
+            parsed+=1;earliest=min(earliest,at) if earliest else at;latest=max(latest,at) if latest else at
+            if not start<=at<=end:continue
+            parts=request.split(' ')
+            if len(parts)!=3:continue
+            target=urllib.parse.urlsplit(parts[1]).path;window+=1
+            agent='telegram' if re.search(r'TelegramBot',ua,re.I) else 'other-social' if re.search(r'TwitterBot|WhatsApp|facebookexternalhit|Facebot|vkShare|vkbot|Viber|TamTam|OdklBot|Pinterest|Snapchat|MaxBot',ua,re.I) else 'crawler' if re.search(r'bot|crawler|spider',ua,re.I) else 'other'
+            category='short-link' if target.startswith('/s/') else 'dealer-image' if re.fullmatch(r'/api/dealers/[^/]+/media/[^/]+',target) or target.startswith('/api/dealers/social-image/') else 'robots' if target=='/robots.txt' else 'other'
+            if category!='other':buckets[(category,agent,status)]+=1
+            role=targets.get(hashlib.sha256(target.encode()).hexdigest())
+            if role:matches[(role,at.astimezone(datetime.timezone.utc).isoformat(),agent,parts[0],status)]+=1
+           report['logs'].append({'file':path.name,'exists':True,'configuredForCurrentVhost':configured,'fileBytes':size,'tailBytesRead':len(chunk),'parsedLines':parsed,'firstParsedAt':earliest.isoformat() if earliest else None,'lastParsedAt':latest.isoformat() if latest else None,'fullTimeWindowCovered':bool(earliest and earliest<=start and latest>=end),'windowRequests':window,'routeCounts':[{'route':k[0],'agentClass':k[1],'status':int(k[2]),'count':v} for k,v in sorted(buckets.items())],'targetCounts':[{'targetRole':k[0],'at':k[1],'agentClass':k[2],'method':k[3],'status':int(k[4]),'count':v} for k,v in sorted(matches.items())][:100],'targetRowsTruncated':len(matches)>100})
+          assert runtime()==expected,'runtime_changed_after_read'
+          report['runtimeStable']=True
+          report['negativeResultProvesNoRequest']=False
+          report['limits']=['Missing/stale/unconfigured logs do not prove no crawler request.','No request source IP or real messaging account was verified.','No application, proxy configuration, logging, credentials, catalog or storage was changed.']
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          REMOTE
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: selection-preview-retained-traffic
+          path: selection-preview-retained-traffic.json
+          retention-days: 7
+          if-no-files-found: error
