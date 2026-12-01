@@ -130,7 +130,7 @@ test('an unreviewed revision fails before source access, and a same-path byte ch
 test('verification and release require all five existing privacy/UI browser journeys on the exact runtime', async () => {
   for (const file of ['verify-china-photo-code.yml', 'catalog-next-china-photo-release.yml']) {
     const source = await fs.readFile(new URL('../.github/workflows/' + file, import.meta.url), 'utf8');
-    assert(source.includes("'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan))"));
+    assert(source.includes("'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan))"));
     const name = '      - name: Verify counter styling and retired analytics removal in existing browser journeys';
     const index = source.indexOf(name); assert(index > 0);
     const step = source.slice(index, source.indexOf('\n      - ', index + name.length));

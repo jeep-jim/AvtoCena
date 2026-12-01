@@ -16,7 +16,8 @@ const json = async file => JSON.parse(await read(file));
 const hash = raw => createHash('sha256').update(raw).digest('hex');
 const frozenFile = 'tests/fixtures/catalog-next/release81-serving-plans.json';
 const frozen = await json(frozenFile), accepted = frozen.servingPlans[1];
-const plan = await json('.github/operations/catalog-next/china-code-serving-plan.json');
+const retainedPlans = await json('tests/fixtures/catalog-next/release83-serving-plans.json');
+const plan = retainedPlans.servingPlans[1];
 // Neither R3 nor R4 was accepted. Only the current exact profile includes all
 // native and browser harness repairs; earlier bindings are not retained.
 const nativeRepairs = ['tests/catalog-editable-power-scenario.test.ts', 'tests/japan-ui-completion.test.ts'];
@@ -65,7 +66,7 @@ test('accepted seventeen-gate vector is retained; only exact and bounded census 
 
 test('plans retain exact accepted6c and pricing/source identities; unknown successor bindings block', async () => {
   assert.deepEqual(await json('.github/operations/catalog-next/china-plan.json'), frozen.pricingPlan);
-  assert.deepEqual(await json('.github/operations/catalog-next/china-serving-plan.json'), accepted);
+  assert.deepEqual(retainedPlans.servingPlans[0], accepted);
   for (const key of ['source', 'encyclopedia', 'pricingRuntimeSha', 'pricingRuntimeTree', 'codeScope', 'acceptancePolicy', 'countAcceptance'])
     assert.deepEqual(plan[key], accepted[key], key);
   assert.equal(plan.retainedRuntime, accepted.runtimeSha);

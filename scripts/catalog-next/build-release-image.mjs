@@ -1,3 +1,5 @@
+import {readJapanMiniRelatedCountFixtures} from './japan-mini-related-count-browser.mjs';
+import {isJapanMiniRelatedCountProfile, verifyJapanMiniRelatedCountReviewedSource} from './japan-mini-related-count-code-scope.mjs';
 import {readSelectionCitySharingFixtures} from './selection-city-sharing-browser.mjs';
 import {isSelectionCitySharingProfile, verifySelectionCitySharingReviewedSource} from './selection-city-sharing-code-scope.mjs';
 import {isJapanSanctionsUiProfile, verifyJapanSanctionsUiReviewedSource} from './japan-sanctions-ui-code-scope.mjs';
@@ -118,6 +120,8 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   const strictNumericCountUiReviewedSource = strictNumericUi ? await verifyStrictNumericCountUiReviewedSource({git, plan}) : null;
   const sanctionsUi = isJapanSanctionsUiProfile(plan);
   const japanSanctionsUiReviewedSource = sanctionsUi ? await verifyJapanSanctionsUiReviewedSource({git, plan}) : null;
+  const japanMiniRelatedCount = isJapanMiniRelatedCountProfile(plan);
+  const japanMiniRelatedCountReviewedSource = japanMiniRelatedCount ? await verifyJapanMiniRelatedCountReviewedSource({git, plan}) : null;
   const selectionCitySharing = isSelectionCitySharingProfile(plan);
   const selectionCitySharingReviewedSource = selectionCitySharing ? await verifySelectionCitySharingReviewedSource({git, plan}) : null;
   // Historical exceptions retain their exact contract. The new owner-requested
@@ -136,6 +140,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     ...(strictNumericUi ? {strictNumericCountUiReviewedSource} : {}),
     ...(sanctionsUi ? {japanSanctionsUiReviewedSource} : {}),
     ...(selectionCitySharing ? {selectionCitySharingReviewedSource} : {}),
+    ...(japanMiniRelatedCount ? {japanMiniRelatedCountReviewedSource} : {}),
     ...(privacy ? {protectedPathExceptions: [...PRIVACY_UI_PROTECTED_EXCEPTIONS], privacyUiReviewedSource}
       : crm ? {protectedPathExceptions: [...CRM_CHINA_PROTECTED_EXCEPTIONS]} : {})};
 }
@@ -299,10 +304,15 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
   const servingCompatibility = await verifyServingCompatibility({runtimeRoot, servingPlan: plan, pricingPlan});
   // Source verification runs before browser fixtures in CI. Generated evidence
   // is mandatory at build admission and remains bound to the final receipt.
+  const japanMiniRelatedCount = isJapanMiniRelatedCountProfile(plan);
+  const japanMiniRelatedCountFixtures = japanMiniRelatedCount
+    ? await readJapanMiniRelatedCountFixtures({runtimeRoot, plan}) : null;
   const selectionCitySharing = isSelectionCitySharingProfile(plan);
   const selectionCitySharingFixtures = selectionCitySharing
     ? await readSelectionCitySharingFixtures({runtimeRoot, plan}) : null;
   const verifyFixtureEvidenceUnchanged = async () => {
+    if (japanMiniRelatedCount) need(JSON.stringify(await readJapanMiniRelatedCountFixtures({runtimeRoot, plan}))
+      === JSON.stringify(japanMiniRelatedCountFixtures), 'japan_mini_related_count_fixture_changed');
     if (selectionCitySharing) need(JSON.stringify(await readSelectionCitySharingFixtures({runtimeRoot, plan}))
       === JSON.stringify(selectionCitySharingFixtures), 'selection_fixture_changed');
   };
@@ -357,6 +367,7 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
       ...(plan.codeScope === undefined ? {} : {codeScope: plan.codeScope}),
       ...proof, ...inspected, ...archiveSeal, builder, sourceArchive, servingCompatibility,
       ...(selectionCitySharing ? {selectionCitySharingFixtures} : {}),
+      ...(japanMiniRelatedCount ? {japanMiniRelatedCountFixtures} : {}),
       imageContentBytes: storage.contentBytes, imageUnpackedBytes: storage.unpackedBytes,
       pricingRuntimeSha: pricingPlan.runtimeSha, pricingRuntimeTree: pricingPlan.runtimeTree,
       archiveRoundTripVerified: true, activationAuthorized: false,

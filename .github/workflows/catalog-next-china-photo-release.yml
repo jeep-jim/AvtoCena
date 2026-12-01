@@ -54,6 +54,7 @@ jobs:
           import {isStrictNumericCountUiProfile} from './scripts/catalog-next/strict-numeric-count-ui-code-scope.mjs';
           import {isJapanSanctionsUiProfile} from './scripts/catalog-next/japan-sanctions-ui-code-scope.mjs';
           import {isSelectionCitySharingProfile} from './scripts/catalog-next/selection-city-sharing-code-scope.mjs';
+          import {isJapanMiniRelatedCountProfile} from './scripts/catalog-next/japan-mini-related-count-code-scope.mjs';
           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired,japanSanctionsUiRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
@@ -66,9 +67,10 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_label_only_required=' + japanNumericLabelOnlyRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'sanctions_ui_required=' + japanSanctionsUiRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_city_sharing_required=' + isSelectionCitySharingProfile(plan) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan)) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan)) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_mini_related_count_required=' + isJapanMiniRelatedCountProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'model_coverage_required=' + (japanSourceBoundedIncrementalRequired(plan) || japanSourceCountRequired(plan)) + '\n');
           JS
       - name: Prepare real mobile and desktop browser acceptance
@@ -181,9 +183,10 @@ jobs:
           import {isStrictNumericCountUiProfile} from './scripts/catalog-next/strict-numeric-count-ui-code-scope.mjs';
           import {isJapanSanctionsUiProfile} from './scripts/catalog-next/japan-sanctions-ui-code-scope.mjs';
           import {isSelectionCitySharingProfile} from './scripts/catalog-next/selection-city-sharing-code-scope.mjs';
+          import {isJapanMiniRelatedCountProfile} from './scripts/catalog-next/japan-mini-related-count-code-scope.mjs';
           const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           await readJapanPhotoRetryFixture(process.env.RUNNER_TEMP + '/japan-photo-retry-browser-report.json',
-            {recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan)});
+            {recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan)});
           JS
       # The isolated Chromium fixture uses esbuild against Next's optional tracer.
       # npm ci intentionally does not install that peer; add it only under the
@@ -303,6 +306,21 @@ jobs:
           node tests/browser/dealer-selection.mjs
           cd "$GITHUB_WORKSPACE"
           node scripts/catalog-next/selection-city-sharing-browser.mjs .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$SELECTION_RUNTIME_SHA" "$RUNNER_TEMP/selection-city-sharing-fixture-proof.json"
+      - name: Verify MINI, related-market count and retained R5 behavior on the exact runtime
+        if: steps.photo_scope.outputs.japan_mini_related_count_required == 'true'
+        env:
+          LIVE_ORIGIN: ''
+        run: |
+          set -euo pipefail
+          CORRECTIONS_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          CORRECTIONS_RUNTIME_TREE=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeTree")
+          cd "$RUNNER_TEMP/china-serving-runtime-$CORRECTIONS_RUNTIME_SHA"
+          export CHROMIUM_PATH="$CHROME_BIN"
+          PREPARED_CHINA_CITY_RUNTIME_SHA="$CORRECTIONS_RUNTIME_SHA" PREPARED_CHINA_CITY_RUNTIME_TREE="$CORRECTIONS_RUNTIME_TREE" node tests/browser/prepared-china-detail-city.mjs
+          node tests/browser/dealer-selection.mjs
+          node tests/browser/japan-mini-related-count.mjs
+          cd "$GITHUB_WORKSPACE"
+          node scripts/catalog-next/japan-mini-related-count-browser.mjs .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$CORRECTIONS_RUNTIME_SHA" "$RUNNER_TEMP/japan-mini-related-count-fixture-proof.json"
       - name: Build the verified source and check its image roundtrip
         if: steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
         env:
@@ -326,7 +344,7 @@ jobs:
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
         run: node scripts/run-node-with-resources.mjs --import tsx scripts/catalog-next/code-entry.mjs --run
       - name: Preserve bounded saved Japan failure metadata after an unsuccessful publication
-        if: failure()
+        if: failure() && steps.photo_scope.outputs.japan_mini_related_count_required == 'false'
         env:
           CATALOG_CODE_SCOPE: ${{ steps.photo_scope.outputs.scope }}
           REGCLOUD_S3_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
@@ -340,6 +358,22 @@ jobs:
           else
             node scripts/catalog-next/japan-usability-saved-failure-20261126.mjs --run > catalog-next-japan-source-failure-report.json
           fi
+      - name: Preserve exact MINI and related-count preservation evidence
+        if: always() && steps.photo_scope.outputs.japan_mini_related_count_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-mini-related-count-fixtures
+          path: |
+            ${{ runner.temp }}/japan-mini-related-count-fixture-proof.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-mini-related-count/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-mini-related-count/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-china-detail-city/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-china-detail-city/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/dealer-selection/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-sanctions-guide/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-sanctions-guide/*.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Preserve selection city and sharing fixture evidence
         if: always() && steps.photo_scope.outputs.selection_city_sharing_required == 'true'
         uses: actions/upload-artifact@v4
@@ -387,6 +421,7 @@ jobs:
             catalog-next-photo-japan-browser-report.json
             artifacts/catalog-photo-japan-live/**
             catalog-next-japan-browser-report.json
+            catalog-next-japan-mini-related-count-live.json
             catalog-next-japan-browser-binding-failure.json
             catalog-next-japan-source-failure-report.json
             artifacts/catalog-japan-live/**

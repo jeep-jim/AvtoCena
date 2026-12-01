@@ -694,6 +694,101 @@ SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF = {'version': 1,
  'files': 17}
 
 
+
+# Separately reviewed MINI presentation / related-count successor of accepted R5.
+# Exact source bytes are pinned in both host and controller.
+JAPAN_MINI_RELATED_COUNT_RETAINED = '27558a99671fadc349669e9b4ad2e1010fbb6dd0'
+JAPAN_MINI_RELATED_COUNT_RETAINED_IMAGE = 'sha256:be0ce5d72a55eb2d19e656129547746e08f7bf953dd9de50db0b46b81ca6c887'
+JAPAN_MINI_RELATED_COUNT_REQUIRED_FILES = {
+    'apps/web/app/(public)/cars/offer/[id]/page.tsx',
+    'apps/web/app/api/catalog/recommendations/data.ts',
+    'apps/web/components/catalog/RelatedOffersView.tsx',
+    'apps/web/components/catalog/recommendation-types.ts',
+    'apps/web/lib/catalog/display-identity.ts',
+    'apps/web/lib/catalog/encyclopedia-identity-master.ts',
+    'apps/web/lib/catalog/japan-mini-presentation.ts',
+    'apps/web/lib/catalog/offer-url.ts',
+    'apps/web/lib/catalog/presentation.ts',
+    'tests/browser/japan-mini-related-count-fixture.tsx',
+    'tests/browser/japan-mini-related-count.mjs',
+    'tests/japan-mini-presentation.test.ts',
+    'tests/japan-recommendations.test.ts',
+}
+JAPAN_MINI_RELATED_COUNT_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/cars/offer/[id]/page.tsx',
+  'beforeMode': '100644',
+  'beforeSha256': '71707f8975929041a11083ba4c353d3e3b6986813897b5c353e80836f51564e0',
+  'afterMode': '100644',
+  'afterSha256': '2d11c368ac6a216799d2922d29deb758d9937a93521bdd84608f5c56268b3417'},
+ {'path': 'apps/web/app/api/catalog/recommendations/data.ts',
+  'beforeMode': '100644',
+  'beforeSha256': 'e9654e1173999ad3565b11eee86f7814b10101efea366b44cf349453f5704e3e',
+  'afterMode': '100644',
+  'afterSha256': 'a7692091c1b0025e90a09c08068211c22745cc1a65c0bc8d9dc60f170c547ef6'},
+ {'path': 'apps/web/components/catalog/RelatedOffersView.tsx',
+  'beforeMode': '100644',
+  'beforeSha256': 'be823c431a3de4deed67b8368a1ec2427dbd167419ef7f28d820307c0f4dc529',
+  'afterMode': '100644',
+  'afterSha256': 'd158dc990511cfc9e98a9d628cf76f6075261b95f50739871770520b5552ec1a'},
+ {'path': 'apps/web/components/catalog/recommendation-types.ts',
+  'beforeMode': '100644',
+  'beforeSha256': '3353ae0610cd777155d548cd6e22c6c6a0115ee01a62bbab77b520b90e3cd158',
+  'afterMode': '100644',
+  'afterSha256': '537e3ef21d11ac78b36c22fd8f5ce65f4ff95651238c14071c06be93a146f4b1'},
+ {'path': 'apps/web/lib/catalog/display-identity.ts',
+  'beforeMode': '100644',
+  'beforeSha256': '7175d4f19b6e701e86fc6e12dbe3b3d28ef522e75cba084f8c82bafcc2e4416f',
+  'afterMode': '100644',
+  'afterSha256': '47b1560400108f1ef051284ed6886e3b98d5d78955d75c7974ee00e7f02e904f'},
+ {'path': 'apps/web/lib/catalog/encyclopedia-identity-master.ts',
+  'beforeMode': '100644',
+  'beforeSha256': '3d05e44194ba4e45168e6dbbabd732e483908a7389bc3e7acfca7003e4b26cd5',
+  'afterMode': '100644',
+  'afterSha256': 'ed2f7ac4d2b35f002f25b55c9b138adf93ee41783406942df280837f7bac4997'},
+ {'path': 'apps/web/lib/catalog/japan-mini-presentation.ts',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': 'b24294f0e1b17fbbc3a76e64089c1ede093a165ac75f1d0bfda35d092a31aa28'},
+ {'path': 'apps/web/lib/catalog/offer-url.ts',
+  'beforeMode': '100644',
+  'beforeSha256': '5ef758d40ba42d0d4ba7b0c47c256c32fbe8d2ee2f7a923a8303ded90493de97',
+  'afterMode': '100644',
+  'afterSha256': '6da86177f5a39dc247ed6c91e91437f38370a9cefbd6ae0195763b8e42bc9161'},
+ {'path': 'apps/web/lib/catalog/presentation.ts',
+  'beforeMode': '100644',
+  'beforeSha256': '226df44a48f33952a8c2226b90f00762cd1e95bd3c4d31ac580a47e9dc030e0a',
+  'afterMode': '100644',
+  'afterSha256': '512109a47594be2d3a6a3e5179df02165114e4aebaecdd47c0132c9f297424c4'},
+ {'path': 'tests/browser/japan-mini-related-count-fixture.tsx',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': 'ffbe4720fb46afe6593a8a388885688dc2c0585995b2850c0be38f81b3735b9f'},
+ {'path': 'tests/browser/japan-mini-related-count.mjs',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': '24bc6edf62f93288a5bc8f48b2d93145c8df21b641b905cd6ec2e8d0f0029ec6'},
+ {'path': 'tests/japan-mini-presentation.test.ts',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': '6e1edbe3bd5b52af605fb8cb1ffc34567ca32470684b038cf75317616f8eb31a'},
+ {'path': 'tests/japan-recommendations.test.ts',
+  'beforeMode': '100644',
+  'beforeSha256': 'df76b5c8f4197de188d3c97538f80a26c8e30e669ee54da90ced5cfd35061455',
+  'afterMode': '100644',
+  'afterSha256': 'ce41955934466d2b71f9b4fe5772fe9058137e1428b384ea11cc770f69f9c27d'}]
+JAPAN_MINI_RELATED_COUNT_CODE_FILES = {row['path'] for row in JAPAN_MINI_RELATED_COUNT_REVIEWED_FILES}
+JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF = {'version': 1,
+ 'kind': 'japan-mini-related-count-source-v1',
+ 'retainedRuntime': '27558a99671fadc349669e9b4ad2e1010fbb6dd0',
+ 'runtimeSha': '828c9d5bb419d99d5d0b95fecc0ae18be81ff1ad',
+ 'runtimeTree': '6d37da4b1a292b83d44497c6efe13557b63ca8df',
+ 'runtimeDiffSha256': '5aed0b6aab5274ff9b1a531a372dcab5cc27743a1163b201e46db625b687dd95',
+ 'manifestSha256': 'c92ada284c62abaeb7a8c25f6f0b28e65776e35cdf1b9e31a0e61a9bde8e9338',
+ 'files': 13}
+
 JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF = {
     'version': 1, 'kind': 'japan-admitted-pricing-export-only-v1',
     'file': 'apps/web/lib/catalog/live-business-pricing.ts', 'exportName': 'attachCurrentCurrencyRate',
@@ -718,7 +813,7 @@ JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES = (
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES,
-    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES)
+    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES)
 JAPAN_STABILITY_HOME_CODE_FILES = JAPAN_STABILITY_RAILS_CODE_FILES | {
     'apps/web/lib/catalog/storage.ts', 'tests/catalog-next-home-isolation.test.ts',
 }
@@ -1300,7 +1395,9 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
     need(selected != STRICT_NUMERIC_COUNT_UI_CODE_FILES or strict_numeric_count_ui_binding_ready(), 'code_strict_numeric_count_ui_unbound')
     need(selected != JAPAN_SANCTIONS_UI_CODE_FILES or japan_sanctions_ui_binding_ready(), 'code_japan_sanctions_ui_unbound')
     need(selected != SELECTION_CITY_SHARING_CODE_FILES or selection_city_sharing_binding_ready(), 'code_selection_city_sharing_unbound')
-    need(retained_runtime == (SELECTION_CITY_SHARING_RETAINED if selected == SELECTION_CITY_SHARING_CODE_FILES
+    need(selected != JAPAN_MINI_RELATED_COUNT_CODE_FILES or japan_mini_related_count_binding_ready(), 'code_japan_mini_related_count_unbound')
+    need(retained_runtime == (JAPAN_MINI_RELATED_COUNT_RETAINED if selected == JAPAN_MINI_RELATED_COUNT_CODE_FILES
+                             else SELECTION_CITY_SHARING_RETAINED if selected == SELECTION_CITY_SHARING_CODE_FILES
                              else JAPAN_SANCTIONS_UI_RETAINED if selected == JAPAN_SANCTIONS_UI_CODE_FILES
                              else STRICT_NUMERIC_COUNT_UI_RETAINED if selected == STRICT_NUMERIC_COUNT_UI_CODE_FILES
                              else NUMERIC_COUNT_UI_RETAINED if selected == NUMERIC_COUNT_UI_CODE_FILES
@@ -1339,7 +1436,7 @@ def serving_pricing_compatibility_passed(proof, plan):
                 plan.get('retainedRuntime'), plan.get('countAcceptance'))
         except ReleaseError:
             return False
-    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES):
+    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES):
         return proof.get('protectedPricingPathsUnchanged') is True and \
             'sharedPricingExportOnly' not in proof and 'otherProtectedPricingPathsUnchanged' not in proof
     exact, exported, files = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF, proof.get('sharedPricingExportOnly'), proof.get('pricingToServingFiles')
@@ -1554,6 +1651,214 @@ def selection_city_sharing_fixture_proof_passed(proof, plan):
                 all(isinstance(row.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', row[key]) for key in ('sha256', 'screenshotManifestSha256'))):
             return False
     return True
+
+
+def japan_mini_related_count_binding_ready():
+    proof, rows, files = JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF, JAPAN_MINI_RELATED_COUNT_REVIEWED_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES
+    if not (bool(files) and JAPAN_MINI_RELATED_COUNT_REQUIRED_FILES <= files and len(rows) == len(files) and
+            isinstance(JAPAN_MINI_RELATED_COUNT_RETAINED, str) and re.fullmatch(r'[a-f0-9]{40}', JAPAN_MINI_RELATED_COUNT_RETAINED) and
+            isinstance(JAPAN_MINI_RELATED_COUNT_RETAINED_IMAGE, str) and re.fullmatch(r'sha256:[a-f0-9]{64}', JAPAN_MINI_RELATED_COUNT_RETAINED_IMAGE) and
+            type(proof.get('version')) is int and proof['version'] == 1 and proof.get('kind') == 'japan-mini-related-count-source-v1' and
+            proof.get('retainedRuntime') == JAPAN_MINI_RELATED_COUNT_RETAINED and proof.get('runtimeSha') != JAPAN_MINI_RELATED_COUNT_RETAINED and
+            type(proof.get('files')) is int and proof['files'] == len(files) and
+            all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{40}', proof[key]) for key in ('runtimeSha', 'runtimeTree')) and
+            all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', proof[key]) for key in ('runtimeDiffSha256', 'manifestSha256'))):
+        return False
+    if [row['path'] for row in rows] != sorted(files):
+        return False
+    for row in rows:
+        if not (isinstance(row, dict) and set(row) == {'path', 'beforeMode', 'beforeSha256', 'afterMode', 'afterSha256'} and
+                isinstance(row.get('path'), str) and row['path'] and not row['path'].startswith('/') and
+                not re.search(r'[\x00-\x1f\x7f\\]', row['path']) and all(part not in ('', '.', '..') for part in row['path'].split('/')) and
+                row.get('afterMode') in ('100644', '100755') and isinstance(row.get('afterSha256'), str) and re.fullmatch(r'[a-f0-9]{64}', row['afterSha256']) and
+                ((row.get('beforeMode') is None and row.get('beforeSha256') is None) or
+                 (row.get('beforeMode') in ('100644', '100755') and isinstance(row.get('beforeSha256'), str) and re.fullmatch(r'[a-f0-9]{64}', row['beforeSha256']))) and
+                (row['beforeMode'] != row['afterMode'] or row['beforeSha256'] != row['afterSha256'])):
+            return False
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest() == proof['manifestSha256']
+
+
+def japan_mini_related_count_plan(plan):
+    exact = JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF
+    return japan_mini_related_count_binding_ready() and isinstance(plan, dict) and \
+        plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE and \
+        plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and \
+        plan.get('countAcceptance') == JAPAN_SOURCE_COUNT_POLICY and \
+        all(plan.get(key) == exact[key] for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+def japan_mini_related_count_source_proof_passed(proof, plan):
+    if not japan_mini_related_count_binding_ready() or not isinstance(proof, dict) or not isinstance(plan, dict) or plan.get('codeScope') != JAPAN_STABILITY_CODE_SCOPE:
+        return False
+    try:
+        selected = checked_japan_stability_image_files(plan.get('runtimeFiles'),
+            plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY, plan.get('retainedRuntime'), plan.get('countAcceptance'))
+    except ReleaseError:
+        return False
+    exact = JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF
+    return selected == JAPAN_MINI_RELATED_COUNT_CODE_FILES and set(proof) == set(exact) and \
+        all(type(proof[key]) is type(value) and proof[key] == value for key, value in exact.items()) and \
+        all(plan.get(key) == exact.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+def japan_mini_related_count_fixture_proof_passed(proof, plan):
+    if not japan_mini_related_count_source_proof_passed(JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF, plan) or not isinstance(proof, dict):
+        return False
+    if not (set(proof) == {'version', 'kind', 'passed', 'runtimeSha', 'runtimeTree', 'offlineFixtures',
+                         'externalRequests', 'pageErrors', 'realMessengerDeliveryTested', 'reports'} and
+            type(proof.get('version')) is int and proof['version'] == 1 and proof.get('kind') == 'japan-mini-related-count-fixture-proof-v1' and
+            proof.get('passed') is True and proof.get('offlineFixtures') is True and proof.get('realMessengerDeliveryTested') is False and
+            all(proof.get(key) == plan.get(key) for key in ('runtimeSha', 'runtimeTree')) and
+            all(type(proof.get(key)) is int and proof[key] == 0 for key in ('externalRequests', 'pageErrors')) and
+            isinstance(proof.get('reports'), dict) and set(proof['reports']) == {'city', 'sharing', 'sanctions', 'corrections'}):
+        return False
+    for name, contract, cases, screenshots in (
+            ('city', 'prepared-china-detail-city-browser-v1', 12, 24),
+            ('sharing', 'dealer-selection-sharing-browser-v1', 4, 0),
+            ('sanctions', 'japan-sanctions-guide-successor-browser-v1', 4, 28),
+            ('corrections', 'japan-mini-related-count-browser-v1', 2, 2)):
+        row = proof['reports'][name]
+        if not (isinstance(row, dict) and set(row) == {'contract', 'sha256', 'bytes', 'caseCount', 'screenshotCount', 'screenshotManifestSha256'} and
+                row.get('contract') == contract and type(row.get('caseCount')) is int and row['caseCount'] == cases and
+                type(row.get('screenshotCount')) is int and row['screenshotCount'] == screenshots and
+                type(row.get('bytes')) is int and 0 < row['bytes'] <= 256 * 1024 and
+                all(isinstance(row.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', row[key]) for key in ('sha256', 'screenshotManifestSha256'))):
+            return False
+    return True
+
+
+def japan_mini_related_count_live_acceptance_passed(report):
+    """Independent admission for the exact requested public MINI/count journey.
+
+    This carries no success claims about historical live Japan investigations.
+    Source identity and retained behavior are checked separately on the image.
+    """
+    def keys(value, expected):
+        return isinstance(value, dict) and set(value) == set(expected)
+
+    def natural(value):
+        return type(value) is int and 0 <= value <= 9007199254740991
+
+    def number(value, expected):
+        return natural(value) and value == expected
+
+    def digest(value, width=64):
+        return isinstance(value, str) and re.fullmatch('[a-f0-9]{' + str(width) + '}', value) is not None
+
+    def duration(value):
+        return type(value) in (int, float) and math.isfinite(value) and value >= 0
+
+    def timestamp(value):
+        if not (isinstance(value, str) and len(value) <= 32 and
+                re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z', value)):
+            raise ValueError('timestamp')
+        return int(datetime.datetime.fromisoformat(value.replace('Z', '+00:00')).timestamp() * 1000)
+
+    def normalize(value):
+        return re.sub(r'\s+', ' ', value.replace('\u00a0', ' ').replace('\u202f', ' ')).strip() if isinstance(value, str) else ''
+
+    def check(value):
+        if not value:
+            raise ValueError('report')
+
+    query_hash = '847043a77033f668eb45c3ba9d16ca80794934cdaaa1fb1a8bb93192962360db'
+    target_path = '/cars/offer/ajes-stats-72zZtSVvDKpoFAq/bmw-mini-2013'
+    brand_href = '/cars?market=japan&make=BMW&model=MINI'
+    all_href = '/cars?market=japan&stock=all'
+    root_keys = ('version', 'kind', 'codeScope', 'countAcceptance', 'release', 'nonce',
+        'generationManifestSha256', 'oracleSha256', 'checkedAt', 'passed', 'timingPolicy', 'speedGateRequired',
+        'speedPassed', 'timingObserved', 'timings', 'readOnlyBrowserFence', 'productionMutations',
+        'directSupplierApiRequests', 'japanPreviewCalculationRequests', 'unrelatedBrowserBenchmarksExecuted',
+        'blockedRequests', 'relatedRequests', 'supplierImageRequests', 'pageErrors', 'checks')
+    source_keys = ('total', 'stale', 'observedAt', 'upperBound', 'precision', 'selectionScope',
+                   'sourceScopeComplete', 'sourceCountProof')
+    proof_keys = ('version', 'kind', 'predicateVersion', 'requestedQueryHash', 'sourceQueryHash',
+        'evidenceEpoch', 'sourceTotal', 'sourceObservedAt', 'sourceScopeComplete', 'directoryComplete')
+    api_keys = ('status', 'bodySha256', 'requestMarkets', 'sourceMake', 'sourceModel', 'modelTitle',
+        'partial', 'sourceCountSummary', 'stockTotal', 'marketPreviewCount', 'loadedAuctionCount', 'previewIdsSha256')
+    dom_keys = ('countLabel', 'displayTotal', 'status', 'exactCount', 'sourceTotal', 'stockTotal', 'proofKind',
+        'requestedQueryHash', 'observedAt', 'loadedAuctionCount', 'marketPreviewCount', 'stockAllHref',
+        'numericOnly', 'previewMatchesApi', 'previewIdsSha256')
+    try:
+        check(keys(report, root_keys) and number(report['version'], 1) and
+              report['kind'] == 'japan-mini-related-count-live-v1' and report['codeScope'] == JAPAN_STABILITY_CODE_SCOPE and
+              report['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY and digest(report['release'], 40) and
+              digest(report['nonce'], 32) and digest(report['generationManifestSha256']) and digest(report['oracleSha256']) and
+              report['passed'] is True and report['timingPolicy'] == JAPAN_OBSERVED_TIMING_POLICY and
+              report['speedGateRequired'] is False and report['speedPassed'] is None and report['timingObserved'] is True and
+              report['readOnlyBrowserFence'] is True and all(number(report[key], 0) for key in
+                ('productionMutations', 'directSupplierApiRequests', 'japanPreviewCalculationRequests', 'pageErrors')) and
+              report['unrelatedBrowserBenchmarksExecuted'] is False and number(report['relatedRequests'], 2) and
+              natural(report['supplierImageRequests']))
+        now = timestamp(report['checkedAt'])
+        blocked = report['blockedRequests']
+        check(keys(blocked, ('mutation', 'external', 'private', 'unrelated', 'redirect')) and
+              all(natural(value) for value in blocked.values()))
+        checks = report['checks']
+        check(keys(checks, ('targetPath', 'recommendationScope', 'responseSubstitution', 'health', 'cases')) and
+              checks['targetPath'] == target_path and checks['recommendationScope'] == 'same-market-japan-only' and
+              checks['responseSubstitution'] is False and isinstance(checks['health'], list) and len(checks['health']) == 2 and
+              isinstance(checks['cases'], list) and len(checks['cases']) == 2)
+        for index, row in enumerate(checks['health']):
+            check(keys(row, ('phase', 'status', 'releaseSha', 'calculationVersion')) and
+                  row['phase'] == ('before', 'after')[index] and number(row['status'], 200) and
+                  row['releaseSha'] == report['release'] and row['calculationVersion'] == CALCULATION)
+        previous_observed = None
+        for index, row in enumerate(checks['cases']):
+            check(keys(row, ('viewport', 'passed', 'documentStatus', 'pathPreserved', 'title', 'breadcrumb', 'api', 'dom', 'durationMs', 'observedAt')) and
+                  keys(row['viewport'], ('width', 'height')) and number(row['viewport']['width'], (390, 1440)[index]) and
+                  number(row['viewport']['height'], 850) and row['passed'] is True and number(row['documentStatus'], 200) and
+                  row['pathPreserved'] is True and row['title'] == 'MINI' and keys(row['breadcrumb'], ('label', 'href')) and
+                  row['breadcrumb']['label'] == 'MINI' and row['breadcrumb']['href'] == brand_href and duration(row['durationMs']))
+            case_observed = timestamp(row['observedAt'])
+            check(case_observed <= now and (previous_observed is None or case_observed >= previous_observed))
+            previous_observed = case_observed
+            api = row['api']
+            check(keys(api, api_keys) and number(api['status'], 200) and digest(api['bodySha256']) and
+                  api['requestMarkets'] == 'japan' and api['sourceMake'] == 'BMW' and isinstance(api['sourceModel'], str) and
+                  re.fullmatch('mini', api['sourceModel'], re.IGNORECASE) is not None and api['modelTitle'] == 'MINI' and
+                  type(api['partial']) is bool and natural(api['stockTotal']) and natural(api['marketPreviewCount']) and
+                  1 <= api['marketPreviewCount'] <= 4 and natural(api['loadedAuctionCount']) and
+                  1 <= api['loadedAuctionCount'] <= 8 and digest(api['previewIdsSha256']))
+            summary = api['sourceCountSummary']
+            check(keys(summary, source_keys) and natural(summary['total']) and summary['total'] > 0 and
+                  type(summary['stale']) is bool and summary['upperBound'] is True and summary['precision'] == 'source-upper-bound' and
+                  summary['selectionScope'] == 'source-candidates' and type(summary['sourceScopeComplete']) is bool)
+            proof = summary['sourceCountProof']
+            check(keys(proof, proof_keys) and number(proof['version'], 1) and proof['kind'] == 'japan-source-count' and
+                  proof['predicateVersion'] == 'japan-source-candidates-v1' and
+                  all(digest(proof[key]) for key in ('requestedQueryHash', 'sourceQueryHash', 'evidenceEpoch')) and
+                  proof['requestedQueryHash'] == query_hash and number(proof['sourceTotal'], summary['total']) and
+                  proof['sourceObservedAt'] == summary['observedAt'] and
+                  proof['sourceScopeComplete'] is summary['sourceScopeComplete'] and type(proof['directoryComplete']) is bool and
+                  (not proof['sourceScopeComplete'] or proof['directoryComplete']))
+            source_observed = timestamp(summary['observedAt'])
+            age = case_observed - source_observed
+            stale = summary['stale'] or age >= 30 * 60 * 1000
+            check(0 <= age < (7 * 24 * 60 * 60 * 1000 if stale else 30 * 60 * 1000) and
+                  summary['total'] >= api['loadedAuctionCount'] and natural(summary['total'] + api['stockTotal']))
+            acceptance_age = now - source_observed
+            acceptance_stale = summary['stale'] or acceptance_age >= 30 * 60 * 1000
+            check(0 <= acceptance_age < (7 * 24 * 60 * 60 * 1000 if acceptance_stale else 30 * 60 * 1000))
+            status = 'stale' if stale else 'bounded' if summary['sourceScopeComplete'] else 'source'
+            total, dom = summary['total'] + api['stockTotal'], row['dom']
+            check(keys(dom, dom_keys) and normalize(dom['countLabel']) == format(total, ',').replace(',', ' ') and
+                  number(dom['displayTotal'], total) and dom['status'] == status and dom['exactCount'] is None and
+                  number(dom['sourceTotal'], summary['total']) and number(dom['stockTotal'], api['stockTotal']) and
+                  dom['proofKind'] == 'japan-source-count' and dom['requestedQueryHash'] == query_hash and
+                  dom['observedAt'] == summary['observedAt'] and number(dom['loadedAuctionCount'], api['loadedAuctionCount']) and
+                  number(dom['marketPreviewCount'], api['marketPreviewCount']) and dom['stockAllHref'] == all_href and
+                  dom['numericOnly'] is True and dom['previewMatchesApi'] is True and dom['previewIdsSha256'] == api['previewIdsSha256'])
+        timings = report['timings']
+        check(keys(timings, ('version', 'unit', 'scope', 'latencyThresholdApplied', 'samples')) and number(timings['version'], 1) and
+              timings['unit'] == 'ms' and timings['scope'] == 'japan-mini-related-count' and timings['latencyThresholdApplied'] is False and
+              isinstance(timings['samples'], list) and len(timings['samples']) == 2)
+        for index, sample in enumerate(timings['samples']):
+            check(keys(sample, ('name', 'durationMs')) and sample['name'] == 'mini_related_' + str((390, 1440)[index]) and
+                  duration(sample['durationMs']) and sample['durationMs'] == checks['cases'][index]['durationMs'])
+        return True
+    except (ValueError, TypeError, KeyError, IndexError, OverflowError, AttributeError):
+        return False
 
 
 def japan_photo_retry_fixture_passed(fixture, recovery_required=False):
@@ -2271,6 +2576,8 @@ def validate_plan(plan):
               (japan_sanctions_ui_binding_ready() and plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY) or
               (selection_city_sharing_binding_ready() and plan.get('retainedRuntime') == SELECTION_CITY_SHARING_RETAINED and
+               plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY) or
+              (japan_mini_related_count_binding_ready() and plan.get('retainedRuntime') == JAPAN_MINI_RELATED_COUNT_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY)), 'count_acceptance_scope')
     need(plan.get('version') == 1 and plan.get('market') == 'china' and
          (accepted_update(plan) or plan.get('retainedRuntime') == RETAINED) and
@@ -2315,7 +2622,9 @@ def validate_plan(plan):
                  (japan_sanctions_ui_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
                   (JAPAN_SANCTIONS_UI_RETAINED, JAPAN_SANCTIONS_UI_RETAINED_IMAGE)) or
                  (selection_city_sharing_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
-                  (SELECTION_CITY_SHARING_RETAINED, SELECTION_CITY_SHARING_RETAINED_IMAGE)),
+                  (SELECTION_CITY_SHARING_RETAINED, SELECTION_CITY_SHARING_RETAINED_IMAGE)) or
+                 (japan_mini_related_count_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
+                  (JAPAN_MINI_RELATED_COUNT_RETAINED, JAPAN_MINI_RELATED_COUNT_RETAINED_IMAGE)),
                  'source_count_retained_image')
         if code_update(plan):
             scope = code_scope(plan)
@@ -2338,7 +2647,8 @@ def validate_plan(plan):
                   numeric_count_ui_binding_ready() and plan.get('retainedRuntime') == NUMERIC_COUNT_UI_RETAINED or
                   strict_numeric_count_ui_binding_ready() and plan.get('retainedRuntime') == STRICT_NUMERIC_COUNT_UI_RETAINED or
                   japan_sanctions_ui_binding_ready() and plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED or
-                  selection_city_sharing_binding_ready() and plan.get('retainedRuntime') == SELECTION_CITY_SHARING_RETAINED) and
+                  selection_city_sharing_binding_ready() and plan.get('retainedRuntime') == SELECTION_CITY_SHARING_RETAINED or
+                  japan_mini_related_count_binding_ready() and plan.get('retainedRuntime') == JAPAN_MINI_RELATED_COUNT_RETAINED) and
                   bool(JAPAN_STABILITY_CODE_FILES) and JAPAN_PAGINATION_CODE_FILES <= JAPAN_STABILITY_CODE_FILES),
                  'code_stability_predecessor')
             need(all(isinstance(plan.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', plan[key])
@@ -4529,6 +4839,9 @@ class Host:
             need(image.get('protectedPathExceptions') == CRM_CHINA_PROTECTED_EXCEPTIONS, 'code_crm_image_scope')
         need(required_code_files == JAPAN_SANCTIONS_UI_CODE_FILES or 'japanSanctionsUiReviewedSource' not in image,
              'code_japan_sanctions_ui_image_scope')
+        need(required_code_files == JAPAN_MINI_RELATED_COUNT_CODE_FILES or
+             'japanMiniRelatedCountReviewedSource' not in image and 'japanMiniRelatedCountFixtures' not in image,
+             'code_japan_mini_related_count_image_scope')
         need(required_code_files == SELECTION_CITY_SHARING_CODE_FILES or
              'selectionCitySharingReviewedSource' not in image and 'selectionCitySharingFixtures' not in image,
              'code_selection_city_sharing_image_scope')
@@ -4573,6 +4886,14 @@ class Host:
                  selection_city_sharing_source_proof_passed(image.get('selectionCitySharingReviewedSource'), image) and
                  selection_city_sharing_fixture_proof_passed(image.get('selectionCitySharingFixtures'), image),
                  'code_selection_city_sharing_image_scope')
+        elif required_code_files == JAPAN_MINI_RELATED_COUNT_CODE_FILES:
+            need(all(key not in image for key in ('protectedPathExceptions', 'privacyUiReviewedSource',
+                 'japanUiPhotoReviewedSource', 'cookieNoticeReviewedSource', 'numericCountUiReviewedSource',
+                 'strictNumericCountUiReviewedSource', 'japanSanctionsUiReviewedSource',
+                 'selectionCitySharingReviewedSource', 'selectionCitySharingFixtures')) and
+                 japan_mini_related_count_source_proof_passed(image.get('japanMiniRelatedCountReviewedSource'), image) and
+                 japan_mini_related_count_fixture_proof_passed(image.get('japanMiniRelatedCountFixtures'), image),
+                 'code_japan_mini_related_count_image_scope')
         elif scope in (JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
             need('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image
                  and 'japanUiPhotoReviewedSource' not in image
@@ -5151,7 +5472,9 @@ class Host:
         speed_raw, speed = decode_report(params.get('speedBase64'))
         details_raw, details = decode_report(params.get('detailsBase64'), browser_report_limit(self.plan, 'BROWSER_DETAILS.json'))
         observed = japan_observed_timing(self.plan)
-        timing_bound = (observed_timing_fields(speed) and speed.get('kind') == 'catalog-japan-browser-v1'
+        mini_related_count = japan_mini_related_count_plan(self.plan)
+        timing_bound = (observed_timing_fields(speed) and speed.get('kind') ==
+                        ('japan-mini-related-count-live-v1' if mini_related_count else 'catalog-japan-browser-v1')
                         and speed.get('nonce') == self.plan['nonce']) if observed else \
             (speed.get('browserPassed') is True and speed.get('speedGuard', {}).get('passed') is True)
         need(speed.get('release') == self.plan['runtimeSha'] and speed.get('passed') is True and timing_bound and
@@ -5236,7 +5559,8 @@ class Host:
                      numeric_count_ui_binding_ready() and self.plan.get('retainedRuntime') == NUMERIC_COUNT_UI_RETAINED or
                      strict_numeric_count_ui_binding_ready() and self.plan.get('retainedRuntime') == STRICT_NUMERIC_COUNT_UI_RETAINED or
                      japan_sanctions_ui_binding_ready() and self.plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED or
-                     selection_city_sharing_binding_ready() and self.plan.get('retainedRuntime') == SELECTION_CITY_SHARING_RETAINED), 'japan_photo_retry_fixture')
+                     selection_city_sharing_binding_ready() and self.plan.get('retainedRuntime') == SELECTION_CITY_SHARING_RETAINED or
+                     japan_mini_related_count_binding_ready() and self.plan.get('retainedRuntime') == JAPAN_MINI_RELATED_COUNT_RETAINED), 'japan_photo_retry_fixture')
         if code_update(self.plan) and code_scope(self.plan) == PHOTO_CODE_SCOPE:
             need(isinstance(details.get('photoReportBase64'), str) and
                  isinstance(details.get('photoReportSha256'), str) and
@@ -5267,7 +5591,29 @@ class Host:
                  all(photo.get(key) is True for key in ('passed', 'chinaPhotoPassed', 'japanFreshnessPassed',
                                                        'japanPowerApiPassed', 'japanUiPassed')),
                  'photo_japan_browser_binding')
-        if code_update(self.plan) and code_scope(self.plan) in (JAPAN_CODE_SCOPE, JAPAN_COMPLETION_CODE_SCOPE, JAPAN_COMPLETION_V2_CODE_SCOPE, JAPAN_USABILITY_CODE_SCOPE, JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
+        if mini_related_count:
+            # Only the new requested route is live. Exact source and all retained
+            # offline behavior proofs remain mandatory in the verified image.
+            oracle_sha = next(row['sha256'] for row in self.plan['files'] if row['name'] == 'acceptance.json')
+            need(code_update(self.plan) and observed and
+                 speed.get('codeScope') == code_scope(self.plan) and
+                 speed.get('generationManifestSha256') == self.plan['generationManifestSha256'] and
+                 speed.get('oracleSha256') == oracle_sha and details.get('oracleSha256') == oracle_sha and
+                 details.get('japanReportBase64') == base64.b64encode(speed_raw).decode() and
+                 details.get('japanReportSha256') == sha(speed_raw) and
+                 japan_mini_related_count_live_acceptance_passed(speed), 'japan_mini_related_count_live_binding')
+            image_descriptor = next(row for row in self.plan['files'] if row['name'] == 'image-receipt.json')
+            regular(self.directory / 'image-receipt.json', 256 * 1024)
+            image_raw = (self.directory / 'image-receipt.json').read_bytes()
+            need(len(image_raw) == image_descriptor['bytes'] and sha(image_raw) == image_descriptor['sha256'],
+                 'code_image_receipt_hash')
+            image = json.loads(image_raw)
+            need(japan_mini_related_count_source_proof_passed(image.get('japanMiniRelatedCountReviewedSource'), image) and
+                 japan_mini_related_count_fixture_proof_passed(image.get('japanMiniRelatedCountFixtures'), image) and
+                 all(image.get(key) == self.plan.get(key) for key in
+                     ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime', 'countAcceptance', 'acceptancePolicy')),
+                 'japan_mini_related_count_fixture_binding')
+        if not mini_related_count and code_update(self.plan) and code_scope(self.plan) in (JAPAN_CODE_SCOPE, JAPAN_COMPLETION_CODE_SCOPE, JAPAN_COMPLETION_V2_CODE_SCOPE, JAPAN_USABILITY_CODE_SCOPE, JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
             # This session's nonce and the live browser deadline above bind
             # freshness without assuming the runner and host clocks are equal.
             need(isinstance(details.get('japanReportBase64'), str) and

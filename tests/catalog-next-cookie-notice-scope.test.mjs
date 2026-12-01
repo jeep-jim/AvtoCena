@@ -170,7 +170,7 @@ test('unbound or unknown cookie revision rejects before any source read', async 
 test('required CI and release run exact-runtime cookie browser proof before image build and host contact', async () => {
   for (const file of ['verify-china-photo-code.yml', 'catalog-next-china-photo-release.yml']) {
     const source = await fs.readFile(new URL('../.github/workflows/' + file, import.meta.url), 'utf8');
-    assert(source.includes("'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan))"));
+    assert(source.includes("'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan))"));
     const invocation = 'node tests/browser/cookie-notice.mjs';
     const position = source.indexOf(invocation); assert(position > 0);
     const start = source.lastIndexOf('\n      - ', position), end = source.indexOf('\n      - ', position);

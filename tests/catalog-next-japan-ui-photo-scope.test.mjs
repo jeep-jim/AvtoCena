@@ -130,8 +130,8 @@ test('unknown revision is rejected before reading source and same-path unreviewe
 test('the same required workflows run runtime counter/privacy journeys and stronger photo recovery proof', async () => {
   for (const name of ['verify-china-photo-code.yml', 'catalog-next-china-photo-release.yml']) {
     const source = await fs.readFile(new URL('../.github/workflows/' + name, import.meta.url), 'utf8');
-    assert(source.includes("'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan))"));
-    assert(source.includes('{recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan)}'));
+    assert(source.includes("'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan))"));
+    assert(source.includes('{recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan)}'));
     assert(source.includes('cd "$RUNNER_TEMP/china-serving-runtime-$PRIVACY_RUNTIME_SHA"'));
     assert(source.includes('name: privacy-counter-ui-fixtures'));
     for (const journey of ['catalog-sidebar-check', 'crm-mobile-layout', 'qr-gallery-preview', 'review-management', 'site-chat'])

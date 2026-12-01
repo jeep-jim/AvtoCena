@@ -420,8 +420,8 @@ test('failed public typography retains bounded row diagnostics without substitut
 });
 
 test('the exact candidate and accepted runtime fixtures select root FINISH with RUB proof while historical e793 still requires nested JPY', async () => {
-  const plans = await Promise.all(['china-code-serving-plan', 'china-serving-plan'].map(async name =>
-    JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/' + name + '.json', import.meta.url), 'utf8'))));
+  const release83 = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release83-serving-plans.json', import.meta.url), 'utf8'));
+  const plans = [release83.servingPlans[1], release83.servingPlans[0]];
   const historical = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release77-serving-plans.json', import.meta.url), 'utf8'));
   assert.equal(historical.servingPlan.runtimeSha, 'e7934c27983331cb51dca5aa1917341bbdca9732');
   const release81 = JSON.parse(await fs.readFile(new URL('./fixtures/catalog-next/release81-serving-plans.json', import.meta.url), 'utf8'));
@@ -534,16 +534,18 @@ test('Python and JS agree on new proof and retain exact historical profiles', ()
 import importlib.util,json,sys
 spec=importlib.util.spec_from_file_location('release_host','scripts/catalog-next/release-host.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-profiles=m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[:-9]
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-9] is m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-8] is m.JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-7] is m.PRIVACY_UI_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-6] is m.JAPAN_UI_PHOTO_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-5] is m.COOKIE_NOTICE_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-4] is m.NUMERIC_COUNT_UI_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-3] is m.STRICT_NUMERIC_COUNT_UI_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-2] is m.JAPAN_SANCTIONS_UI_CODE_FILES
-assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES[-1] is m.SELECTION_CITY_SHARING_CODE_FILES
+profiles=(m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_FILES,m.JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_FILES,
+ m.JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES,m.JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES,
+ m.JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES,m.JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
+ m.JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES,m.JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES,
+ m.JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,m.JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES,
+ m.JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES)
+successors=(m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES,m.JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES,
+ m.PRIVACY_UI_CODE_FILES,m.JAPAN_UI_PHOTO_CODE_FILES,m.COOKIE_NOTICE_CODE_FILES,m.NUMERIC_COUNT_UI_CODE_FILES,
+ m.STRICT_NUMERIC_COUNT_UI_CODE_FILES,m.JAPAN_SANCTIONS_UI_CODE_FILES,m.SELECTION_CITY_SHARING_CODE_FILES,
+ m.JAPAN_MINI_RELATED_COUNT_CODE_FILES)
+assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES == profiles + successors
+assert all(actual is expected for actual,expected in zip(m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES,profiles+successors))
 assert m.checked_japan_stability_image_files(sorted(m.PRIVACY_UI_CODE_FILES),True,m.PRIVACY_UI_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.PRIVACY_UI_CODE_FILES
 assert m.checked_japan_stability_image_files(sorted(m.NUMERIC_COUNT_UI_CODE_FILES),True,m.NUMERIC_COUNT_UI_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.NUMERIC_COUNT_UI_CODE_FILES
 assert m.checked_japan_stability_image_files(sorted(m.STRICT_NUMERIC_COUNT_UI_CODE_FILES),True,m.STRICT_NUMERIC_COUNT_UI_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.STRICT_NUMERIC_COUNT_UI_CODE_FILES
