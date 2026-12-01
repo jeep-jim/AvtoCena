@@ -31,7 +31,11 @@ jobs:
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=2 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' > selection-preview-retained-traffic.json <<'REMOTE'
           import json,pathlib,re,datetime,collections,urllib.parse,subprocess,hashlib
           expected='d3d505fcd969a6a0d984def99bc4f71c2a43d210'
-          def runtime():return subprocess.check_output(['docker','exec','avtocena-production','node','-e','process.stdout.write(process.env.AVTOCENA_RELEASE_SHA||\"\")'],timeout=20,text=True).strip()
+          def runtime():
+           raw=subprocess.check_output(['curl','--fail','--silent','--show-error','--max-time','15','--noproxy','*','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'],timeout=20,text=True)
+           value=json.loads(raw)
+           assert value.get('ok') is True,'origin_health_not_ok'
+           return value.get('releaseSha')
           assert runtime()==expected,'runtime_changed_before_read'
           start=datetime.datetime.fromisoformat('2026-12-01T16:10:00+00:00');end=datetime.datetime.fromisoformat('2026-12-01T16:19:59+00:00')
           targets={"5d023bf2202e1f7bd1fea23eab32d9cac50dae68def80a1bc19e319078c7fc23": "exact-short-link", "55818badb4a4b9ec06d09fb65e152f531484668dc4b23ea3ea5ff913286b14ad": "short-link-without-last-character", "f1507ee1bb5901baaf76f76373202f6a305e80fc18b9363598577039c53b0ea7": "dealer-preview-image"}
@@ -40,7 +44,7 @@ jobs:
           configured=bool(files)
           if not files:files.add('/var/log/nginx/access.log')
           assert len(files)<=8,'too_many_log_paths'
-          report={'version':1,'kind':'selection-preview-retained-traffic-readonly-v1','runtimeSha':expected,'checkedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'windowStart':start.isoformat(),'windowEnd':end.isoformat(),'scope':'Retained existing proxy logs only; this historical window ends before our16:20:49 probe. User-Agent is a classification, not proof of requester identity.','readOnly':True,'siteRequests':0,'sourceRequests':0,'newLoggingEnabled':False,'messagesSent':0,'privatePathsIpsUserAgentsOmitted':True,'configuredLogFilesFound':configured,'accessLogOffDirectives':len(re.findall(r'access_log\s+off\s*;',config)),'socialPreviewLimiterMentioned':'avtocena_social_previews' in config,'clipboardPermissionPolicyMentioned':'clipboard-write' in config,'logs':[]}
+          report={'version':1,'kind':'selection-preview-retained-traffic-readonly-v1','runtimeSha':expected,'checkedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'windowStart':start.isoformat(),'windowEnd':end.isoformat(),'scope':'Retained existing proxy logs only; this historical window ends before our16:20:49 probe. User-Agent is a classification, not proof of requester identity.','readOnly':True,'siteRequests':2,'sourceRequests':0,'newLoggingEnabled':False,'messagesSent':0,'privatePathsIpsUserAgentsOmitted':True,'configuredLogFilesFound':configured,'accessLogOffDirectives':len(re.findall(r'access_log\s+off\s*;',config)),'socialPreviewLimiterMentioned':'avtocena_social_previews' in config,'clipboardPermissionPolicyMentioned':'clipboard-write' in config,'logs':[]}
           pattern=re.compile(r'\[([^\]]+)\]\s+"([^"]*)"\s+(\d{3})\s+\S+\s+"[^"]*"\s+"([^"]*)"')
           for name in sorted(files):
            path=pathlib.Path(name)
@@ -78,3 +82,142 @@ jobs:
           path: selection-preview-retained-traffic.json
           retention-days: 7
           if-no-files-found: error
+  clipboard_preflight:
+    name: Check frozen R3 clipboard with native paste
+    # Diagnostic only. Required CI and the publication gates remain authoritative.
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Read the exact R3 source without changing any plan
+        id: clipboard_source
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin c0604712f0d88240657cea214871772f5f507d38
+          git worktree add --detach "$RUNNER_TEMP/selection-clipboard-runtime-r3" c0604712f0d88240657cea214871772f5f507d38
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {execFileSync} from 'node:child_process';
+          const root=path.join(process.env.RUNNER_TEMP,'selection-clipboard-runtime-r3');
+          const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+          const sha='c0604712f0d88240657cea214871772f5f507d38',tree='5fbf89ced39608de1065b97145679f6992cd643d';
+          if(git(['rev-parse','HEAD'])!==sha||git(['rev-parse','HEAD^{tree}'])!==tree
+            ||git(['status','--porcelain','--untracked-files=all']))throw Error('clipboard_r3_preflight_source_mismatch');
+          const checkedAt=new Date().toISOString();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CLIPBOARD_PREFLIGHT_RUNTIME_ROOT='+root+'\nCLIPBOARD_PREFLIGHT_STARTED_AT='+checkedAt+'\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'ready=true\n');
+          console.log(JSON.stringify({kind:'selection-clipboard-r3-source',runtimeSha:sha,runtimeTree:tree,clean:true,checkedAt}));
+          JS
+      - name: Install the exact runtime locked dependencies
+        run: npm --prefix "$CLIPBOARD_PREFLIGHT_RUNTIME_ROOT" ci --no-audit --no-fund
+      - name: Use runner Chrome and pinned Playwright without browser downloads
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/selection-clipboard-browser-r3" --no-package-lock --ignore-scripts playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {execFileSync} from 'node:child_process';
+          const chrome=fs.realpathSync(execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim());
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+chrome+'\nPLAYWRIGHT_MODULE='
+            +path.join(process.env.RUNNER_TEMP,'selection-clipboard-browser-r3/node_modules/playwright/index.mjs')+'\n');
+          JS
+      - name: Run the frozen R3 clipboard fixture with native copy and trusted paste
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          cd "$CLIPBOARD_PREFLIGHT_RUNTIME_ROOT"
+          node tests/browser/dealer-selection-share-fallback.mjs
+      - name: Validate both actual cases, all 24 checks and PNG bytes
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {createHash} from 'node:crypto';
+          const sha='c0604712f0d88240657cea214871772f5f507d38',tree='5fbf89ced39608de1065b97145679f6992cd643d';
+          const checks=['customTitleStored','filtersAndCityPreserved','urlOnly','deniedClipboardVisible','manualSelection',
+            'responsiveFallback','retryReusesLink','missingClipboardVisible','titleChangeInvalidates','filtersChangeInvalidates',
+            'closeReopenPreserves','nativeCancelDoesNotCopy','repeatedNativeDeniedFallsBack','successfulRetry','stalePreparationNotShared',
+            'noRawError','noFalseCopied','legacyRetryInsideClick','deniedAsyncNativeClipboard','missingAsyncNativeClipboard',
+            'actualClipboardTextMatches','nativeCopyFailureVisible','temporaryCopyFieldCleanup','staleAsyncFailureNotCopied'];
+          const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+          const keys=(value,expected)=>object(value)&&JSON.stringify(Object.keys(value).sort())===JSON.stringify([...expected].sort());
+          const hash=raw=>createHash('sha256').update(raw).digest('hex');
+          const root=path.join(process.env.CLIPBOARD_PREFLIGHT_RUNTIME_ROOT,'artifacts/dealer-selection-share-fallback');
+          const regular=(name,maximum)=>{
+            assert(/^[A-Za-z0-9_.-]+$/.test(name),'fixture_file_name');
+            const file=path.join(root,name),stat=fs.lstatSync(file);
+            assert(stat.isFile()&&!stat.isSymbolicLink()&&stat.nlink===1&&stat.size>0&&stat.size<=maximum,'fixture_regular_file');
+            const raw=fs.readFileSync(file);assert.equal(raw.length,stat.size);return raw;
+          };
+          const raw=regular('results.json',256*1024),report=JSON.parse(raw);
+          assert(keys(report,['version','kind','passed','source','workingTreeClean','startedAt','finishedAt','cases','screenshots','externalRequests','pageErrors','realMessengerDeliveryTested']),'fixture_report_keys');
+          assert.equal(report.version,1);assert.equal(report.kind,'dealer-selection-clipboard-browser-v1');assert.equal(report.passed,true);
+          assert(keys(report.source,['runtimeSha','runtimeTreeSha']));assert.equal(report.source.runtimeSha,sha);assert.equal(report.source.runtimeTreeSha,tree);
+          assert.equal(report.workingTreeClean,true);assert.equal(report.realMessengerDeliveryTested,false);
+          assert.deepEqual(report.externalRequests,[]);assert.deepEqual(report.pageErrors,[]);
+          const timestamp=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)?Date.parse(value):NaN;
+          const started=timestamp(report.startedAt),finished=timestamp(report.finishedAt),prepared=timestamp(process.env.CLIPBOARD_PREFLIGHT_STARTED_AT);
+          assert(Number.isFinite(started)&&Number.isFinite(finished)&&Number.isFinite(prepared)&&started>=prepared&&finished>=started&&finished<=Date.now(),'fixture_fresh_times');
+          assert.equal(checks.length,24);assert(Array.isArray(report.cases)&&report.cases.length===2);
+          const widths=new Set([390,1440]);
+          for(const row of report.cases){
+            assert(keys(row,['id','width','checks'])&&widths.delete(row.width),'fixture_case_identity');
+            assert.equal(row.id,'clipboard-fallback-'+row.width);assert(keys(row.checks,checks),'fixture_exact_24_checks');
+            for(const check of checks)assert.equal(row.checks[check],true,'fixture_check_'+check);
+          }
+          assert.equal(widths.size,0);assert(Array.isArray(report.screenshots)&&report.screenshots.length===2);
+          const screenshotWidths=new Set([390,1440]),pngs=[];
+          for(const row of report.screenshots){
+            assert(keys(row,['width','height','path','sha256'])&&screenshotWidths.delete(row.width),'fixture_screenshot_identity');
+            assert.equal(row.height,850);assert.equal(row.path,row.width+'-clipboard-denied.png');assert(/^[a-f0-9]{64}$/.test(row.sha256));
+            const png=regular(row.path,32*1024*1024);
+            assert(png.length>=24&&png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),'fixture_png_signature');
+            assert.equal(png.toString('ascii',12,16),'IHDR');assert.equal(png.readUInt32BE(16),row.width);assert.equal(png.readUInt32BE(20),row.height);
+            assert.equal(hash(png),row.sha256);pngs.push({file:row.path,bytes:png.length,sha256:row.sha256,width:row.width,height:row.height});
+          }
+          assert.equal(screenshotWidths.size,0);
+          const proof={version:1,kind:'selection-clipboard-r3-preflight',preflightOnly:true,applicationAcceptance:false,
+            runtimeSha:sha,runtimeTree:tree,startedAt:report.startedAt,finishedAt:report.finishedAt,
+            cases:report.cases.length,checksPerCase:checks.length,clipboardVerification:'trusted-keyboard-paste',clipboardPermissionsGranted:false,
+            report:{bytes:raw.length,sha256:hash(raw)},pngs,externalRequests:0,pageErrors:0,realMessengerDeliveryTested:false};
+          fs.writeFileSync(path.join(root,'preflight-verification.json'),JSON.stringify(proof,null,2)+'\n');
+          console.log(JSON.stringify(proof));
+          JS
+      - name: Confirm the frozen source is unchanged after the fixture
+        if: always() && steps.clipboard_source.outputs.ready == 'true'
+        run: |
+          node --input-type=module <<'JS'
+          import {execFileSync} from 'node:child_process';
+          const git=args=>execFileSync('git',args,{cwd:process.env.CLIPBOARD_PREFLIGHT_RUNTIME_ROOT,encoding:'utf8'}).trim();
+          const sha='c0604712f0d88240657cea214871772f5f507d38',tree='5fbf89ced39608de1065b97145679f6992cd643d';
+          const extra=git(['ls-files','--others','--exclude-standard','-z']).split('\0').filter(Boolean);
+          if(git(['rev-parse','HEAD'])!==sha||git(['rev-parse','HEAD^{tree}'])!==tree
+            ||git(['status','--porcelain','--untracked-files=no'])
+            ||extra.some(name=>!name.startsWith('artifacts/dealer-selection-share-fallback/')))
+            throw Error('clipboard_r3_preflight_source_changed');
+          console.log(JSON.stringify({kind:'selection-clipboard-r3-source',runtimeSha:sha,runtimeTree:tree,trackedClean:true}));
+          JS
+      - name: Preserve actual clipboard output even when the diagnostic fails
+        if: always() && steps.clipboard_source.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: selection-clipboard-r3-preflight
+          path: |
+            ${{ runner.temp }}/selection-clipboard-runtime-r3/artifacts/dealer-selection-share-fallback/*.json
+            ${{ runner.temp }}/selection-clipboard-runtime-r3/artifacts/dealer-selection-share-fallback/*.png
+          if-no-files-found: error
+          retention-days: 7
