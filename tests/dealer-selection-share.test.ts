@@ -123,6 +123,7 @@ test('actual short-link metadata retains custom or default title and public JPEG
  const state=globalThis as any;
  const mocks:Record<string,string>={
   react:'export const cache=fn=>fn;',
+  'react/jsx-runtime':"export const jsx=()=>{throw Error('unexpected_page_render')};export const jsxs=jsx;",
   'next/navigation':"export const notFound=()=>{throw Error('fixture_not_found')};",
   '@/lib/catalog/offer-url':'export const offerIdFromPath=value=>value;',
   '@/lib/catalog/short-share':'export const readShortShare=async()=>globalThis.__selectionMetadataRecord;',
