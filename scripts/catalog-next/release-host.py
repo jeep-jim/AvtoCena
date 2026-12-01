@@ -1994,13 +1994,17 @@ def selection_sharing_compatibility_binding_ready():
     return hashlib.sha256(json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest() == proof['manifestSha256']
 
 
-def selection_sharing_compatibility_plan(plan):
+def selection_sharing_compatibility_identity(plan):
     exact = SELECTION_SHARING_COMPATIBILITY_EXACT_SOURCE_PROOF
     return selection_sharing_compatibility_binding_ready() and isinstance(plan, dict) and \
         plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE and \
         plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and \
         plan.get('countAcceptance') == JAPAN_SOURCE_COUNT_POLICY and \
-        all(plan.get(key) == exact[key] for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime')) and \
+        all(plan.get(key) == exact[key] for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+def selection_sharing_compatibility_plan(plan):
+    return selection_sharing_compatibility_identity(plan) and \
         isinstance(plan.get('runtimeFiles'), list) and all(isinstance(name, str) for name in plan['runtimeFiles']) and \
         len(plan['runtimeFiles']) == len(set(plan['runtimeFiles'])) and \
         set(plan['runtimeFiles']) == SELECTION_SHARING_COMPATIBILITY_CODE_FILES
@@ -2022,6 +2026,18 @@ def selection_sharing_compatibility_source_proof_passed(proof, plan):
 
 def selection_social_preview_family_plan(plan):
     return selection_social_preview_plan(plan) or selection_sharing_compatibility_plan(plan)
+
+
+def selection_social_preview_family_host_plan(plan):
+    """The init plan carries exact identity; file admission uses its bound image receipt.
+
+    Keep full image/source/fixture matching strict. If a caller also supplies
+    runtimeFiles, they must still match the complete reviewed profile.
+    """
+    return isinstance(plan, dict) and code_update(plan) and \
+        (selection_social_preview_plan(plan) or
+         selection_sharing_compatibility_identity(plan) and
+         ('runtimeFiles' not in plan or selection_sharing_compatibility_plan(plan)))
 
 
 def selection_social_preview_family_source_proof_passed(proof, plan):
@@ -5828,7 +5844,7 @@ class Host:
         details_raw, details = decode_report(params.get('detailsBase64'), browser_report_limit(self.plan, 'BROWSER_DETAILS.json'))
         observed = japan_observed_timing(self.plan)
         mini_related_count = japan_mini_related_count_plan(self.plan)
-        social_preview = selection_social_preview_family_plan(self.plan)
+        social_preview = selection_social_preview_family_host_plan(self.plan)
         timing_bound = (observed_timing_fields(speed) and speed.get('kind') ==
                         ('japan-mini-related-count-live-v1' if mini_related_count or social_preview else 'catalog-japan-browser-v1')
                         and speed.get('nonce') == self.plan['nonce']) if observed else \
