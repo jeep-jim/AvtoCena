@@ -543,6 +543,47 @@ test('production entry binds accepted state, passes pricing root to preparation 
   assert.deepEqual(called, [], 'no bootstrap, preparation, release or GC without accepted state');
 });
 
+test('the daily entry enables only existing bounded native state GET retries before entering its cycle', async t => {
+  const f = await fixture(t), observation = accepted(f), calls = [], logs = [];
+  const acl = '<AccessControlPolicy><Owner><ID>owner</ID></Owner><AccessControlList><Grant>'
+    + '<Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="CanonicalUser"><ID>owner</ID></Grantee>'
+    + '<Permission>FULL_CONTROL</Permission></Grant></AccessControlList></AccessControlPolicy>';
+  let aclAttempts = 0, cycleCalls = 0;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const parsed = new URL(url); calls.push({method: options.method, pathname: parsed.pathname, query: parsed.search});
+    assert.equal(parsed.hostname, 's3.regru.cloud'); assert.equal(options.method, 'GET');
+    assert.equal(options.redirect, 'error'); assert(options.signal instanceof AbortSignal);
+    if (parsed.searchParams.has('acl')) {
+      if (parsed.pathname === '/avtocena-staging-8120751' && ++aclAttempts < 3)
+        throw Object.assign(Error('private transport credential-canary'), {cause: {code: 'ECONNRESET'}});
+      return new Response(acl);
+    }
+    if (parsed.searchParams.has('policy')) return new Response('<Error><Code>NoSuchBucketPolicy</Code></Error>', {status: 404});
+    assert(parsed.pathname.endsWith('/catalog/market-rebuild/v1/china/accepted.json'));
+    return new Response(JSON.stringify(ordered(observation.value)), {headers: {etag: observation.etag}});
+  });
+  const capabilities = {
+    verifyInvocation: async () => ({version: 1, event: 'schedule', sourceSha: sha}), verifyBaselines: () => {},
+    runtimeGit: () => args => args[0] === 'diff' ? '' : args[1] === 'HEAD' ? f.pricingPlan.runtimeSha : f.pricingPlan.runtimeTree,
+    verifyCompatibility: async () => ({}), readDeadline: async () => '2026-11-24T18:00:00.000Z',
+    createRelease: () => ({stageRelease: async () => assert.fail('no host operation'),
+      recoverRelease: async () => assert.fail('no host operation'), retireHost: async () => assert.fail('no host operation'),
+      retireTerminalAppImage: async () => assert.fail('no host operation')}),
+    runCycle: async input => {
+      cycleCalls++; assert.equal(typeof input.storage.compareAndSwap, 'function');
+      assert.equal(aclAttempts, 3, 'two transient reads were retried before granting entry to the cycle');
+      return {kind: 'china-daily-cycle-v1', market: 'china', completed: true, published: false, status: 'not_due'};
+    },
+  };
+  const result = await runChinaDailyEntry({root: f.control, environment: {...env('schedule'), RUNNER_TEMP: f.temporary,
+    JSON_STORAGE_DRIVER: 'object', YC_OBJECT_STORAGE_ENDPOINT: 'https://s3.regru.cloud', YC_OBJECT_STORAGE_REGION: 'us-east-1',
+    YC_OBJECT_STORAGE_BUCKET: 'avtocena-staging-8120751', YC_OBJECT_STORAGE_PREFIX: 'migration-staging/full-20261011/',
+    YC_OBJECT_STORAGE_ACCESS_KEY_ID: 'test-access', YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: 'test-secret'},
+  capabilities, log: value => logs.push(value)});
+  assert.equal(result.status, 'not_due'); assert.equal(cycleCalls, 1); assert.equal(aclAttempts, 3);
+  assert(calls.every(call => call.method === 'GET')); assert(!JSON.stringify(logs).includes('credential-canary'));
+});
+
 test('the production daily workflow has exact primary and catch-up schedules, one writer, no image build and aggregate-only artifacts', async () => {
   const text = await fs.readFile(path.join(root, '.github/workflows/catalog-next-china-daily.yml'), 'utf8');
   assert.match(text, /^name: China independent daily/m);

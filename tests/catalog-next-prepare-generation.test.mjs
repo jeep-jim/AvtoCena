@@ -266,12 +266,72 @@ test('a disabled China source stops before context capture, private restoration,
 test('loss of the caller authority before upload cannot publish a completed private generation', async t => {
   const f = await fixture(t), run = await orchestration(f);
   await assert.rejects(prepareChinaGeneration({...run.args, assertAuthority: async () => {
-    if (run.pricingCalls.length) throw Error('china_state_lease_lost');
-  }}), /china_state_lease_lost/);
+    if (run.pricingCalls.length) throw Error('china_daily_lease_lost');
+  }}), /china_refresh_control_refused/);
   assert.equal(run.pricingCalls.length, 1);
   assert.equal(f.calls.filter(call => call.method === 'put').length, 0);
   assert(!f.objects.has(chinaGenerationRoot(nextOwner) + '/complete.json'));
   const report = JSON.parse(await fs.readFile(run.args.reportPath));
   assert.equal(report.completed, false); assert.equal(report.published, false);
-  assert.equal(report.errorCode, 'china_state_lease_lost');
+  assert.equal(report.errorCode, 'china_refresh_control_refused');
+  assert.equal(report.failureDiagnostic.code, 'china_daily_lease_lost');
+  assert.equal(report.failureDiagnostic.controlOrigin, 'authority');
+});
+
+test('an authority error inside real source refresh preserves typed origin and stops further supplier work', async t => {
+  const f = await fixture(t), run = await orchestration(f);
+  const facts = {version: 1, kind: 'china-state-storage-failure-v1', method: 'GET', target: 'lease',
+    part: 'acl', phase: 'body', attempts: 3, cause: 'UND_ERR_BODY_TIMEOUT'};
+  await assert.rejects(prepareChinaGeneration({...run.args, assertAuthority: async () => {
+    if (run.providerCalls.length) {
+      const error = Error('china_state_storage_response_incomplete'); error.stateStorageFailure = facts;
+      error.cause = Error('private://credential-canary'); throw error;
+    }
+  }}), error => {
+    assert.equal(error.message, 'china_refresh_control_refused');
+    assert.deepEqual(error.dailyFailureDiagnostic, error.report.failureDiagnostic); return true;
+  });
+  const report = JSON.parse(await fs.readFile(run.args.reportPath));
+  assert.equal(report.phase, 'refresh_complete_source'); assert.equal(report.errorCode, 'china_refresh_control_refused');
+  assert.equal(report.failureDiagnostic.controlOrigin, 'authority');
+  assert.equal(report.failureDiagnostic.code, 'china_state_storage_response_incomplete');
+  assert.deepEqual(report.failureDiagnostic.stateStorageFailure, facts);
+  assert.equal(run.providerCalls.length, 1); assert.equal(run.pricingCalls.length, 0);
+  assert.equal(f.calls.filter(call => call.method === 'put').length, 0);
+  assert(!JSON.stringify(report).includes('credential-canary'));
+});
+
+test('collection control read failures are distinct from authority and cannot expose private object errors', async t => {
+  const f = await fixture(t), run = await orchestration(f, {readCollectionControls: async () => {
+    throw Error('object_storage_GET_unreachable:credential-canary:path=private-object');
+  }});
+  await assert.rejects(prepareChinaGeneration(run.args), /china_refresh_control_refused/);
+  const report = JSON.parse(await fs.readFile(run.args.reportPath));
+  assert.equal(report.failureDiagnostic.phase, 'preparation-control');
+  assert.equal(report.failureDiagnostic.controlOrigin, 'collection-controls');
+  assert.equal(report.failureDiagnostic.code, 'operation_failed');
+  assert.equal(run.contextCalls.length, 0); assert.equal(run.providerCalls.length, 0); assert.equal(f.calls.length, 0);
+  assert(!JSON.stringify(report).includes('credential-canary') && !JSON.stringify(report).includes('private-object'));
+});
+
+test('a failed private generation restore retains bounded transport evidence without entering source or pricing', async t => {
+  const f = await fixture(t), run = await orchestration(f);
+  const facts = {version: 1, kind: 'china-generation-storage-failure-v1', method: 'GET', target: 'generation',
+    part: 'object', phase: 'headers', attempts: 3, cause: 'ECONNRESET'};
+  f.storage.getBinary = async () => {
+    const error = Error('china_generation_storage_transport'); error.generationStorageFailure = facts;
+    error.cause = Error('private-object credential-canary'); throw error;
+  };
+  await assert.rejects(prepareChinaGeneration(run.args), error => {
+    assert.equal(error.message, 'china_generation_storage_transport');
+    assert.deepEqual(error.dailyFailureDiagnostic, error.report.failureDiagnostic); return true;
+  });
+  const report = JSON.parse(await fs.readFile(run.args.reportPath));
+  assert.equal(report.phase, 'restore_complete_source'); assert.equal(report.sourceInput, undefined);
+  assert.equal(report.failureDiagnostic.phase, 'preparation-storage');
+  assert.equal(report.failureDiagnostic.code, 'china_generation_storage_transport');
+  assert.deepEqual(report.failureDiagnostic.generationStorageFailure, facts);
+  assert.equal(run.providerCalls.length, 0); assert.equal(run.pricingCalls.length, 0);
+  assert.equal(f.calls.filter(call => call.method === 'put').length, 0);
+  assert(!JSON.stringify(report).includes('credential-canary'));
 });

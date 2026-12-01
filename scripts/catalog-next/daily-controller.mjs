@@ -4,6 +4,8 @@ import {chinaGenerationRoot} from './generation-storage.mjs';
 import {createChinaStateStorage, createChinaState, validateChinaGenerationReference,
   inspectChinaPublicationState, protectedChinaGenerations} from './china-state.mjs';
 import {checkedTerminalAppImageCleanupReport, terminalAppImageCleanupPending} from './release-ssh.mjs';
+import {chinaDailyFailureDiagnostic, chinaDailyFailureError, transientChinaDailyHeartbeatReadFailure}
+  from './daily-failure-diagnostic.mjs';
 
 const HASH = /^[a-f0-9]{64}$/, REVISION = /^[a-f0-9]{40}$/;
 const need = (value, code) => { if (!value) throw Error('china_daily_' + code); };
@@ -90,29 +92,51 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
   const state = createChinaState({storage, now});
   const report = {version: 1, kind: 'china-daily-cycle-v1', market: 'china', completed: false, published: false,
     status: 'starting', recovered: false, sourcePrepared: false, applicationBuilds: 0, encyclopediaWrites: 0, otherMarketWrites: 0, deletions: 0};
-  let lease, expected, staged, closed = false, closeConfirmed = false, stopHeartbeat, authorityFailure, queue = Promise.resolve();
+  let lease, expected, staged, closed = false, closeConfirmed = false, stopHeartbeat, authorityFailure,
+    heartbeatPending = false, queue = Promise.resolve();
   const retentionAttempted = new Set();
   const serial = work => { const operation = queue.then(work); queue = operation.catch(() => {}); return operation; };
   const at = () => { const value = now(); time(value); return value; };
-  const readPair = async () => { const [accepted, intent] = await Promise.all([state.read('accepted'), state.read('intent')]); return {accepted, intent}; };
-  async function verifyLease() {
-    if (authorityFailure) throw Error(authorityFailure);
-    const current = await state.read('lease'), clock = time(at());
-    need(lease && sameObservation(current, lease) && current.value?.status === 'held' && time(current.value.expiresAt) > clock, 'lease_lost');
-    if (time(lease.value.expiresAt) - clock <= leaseMs / 2)
-      lease = await state.renewLease({lease, expiresAt: new Date(clock + leaseMs).toISOString()});
+  const readPair = async () => {
+    try { const [accepted, intent] = await Promise.all([state.read('accepted'), state.read('intent')]); return {accepted, intent}; }
+    catch (error) { throw chinaDailyFailureError(error, 'publication-state-read'); }
+  };
+  async function verifyLease({background = false} = {}) {
+    if (authorityFailure) throw authorityFailure;
+    let current;
+    try { current = await state.read('lease'); }
+    catch (error) {
+      const failure = background ? transientChinaDailyHeartbeatReadFailure(error) : null;
+      if (!failure) throw chinaDailyFailureError(error, background ? 'background-lease-read' : 'foreground-lease-read');
+      // Missing background data grants no authority. Each foreground source or
+      // publication guard must still freshly validate the exact lease and state.
+      report.heartbeatReadUncertainty = {observations: Math.min(Number.MAX_SAFE_INTEGER,
+        (report.heartbeatReadUncertainty?.observations ?? 0) + 1), lastFailure: failure};
+      return;
+    }
+    let clock;
+    try {
+      clock = time(at());
+      need(lease && sameObservation(current, lease) && current.value?.status === 'held' && time(current.value.expiresAt) > clock, 'lease_lost');
+    } catch (error) { throw chinaDailyFailureError(error, background ? 'background-lease-validation' : 'foreground-lease-validation'); }
+    if (time(lease.value.expiresAt) - clock <= leaseMs / 2) {
+      try { lease = await state.renewLease({lease, expiresAt: new Date(clock + leaseMs).toISOString()}); }
+      catch (error) { throw chinaDailyFailureError(error, 'lease-renewal'); }
+    }
   }
   const assertAuthority = () => serial(async () => {
     await verifyLease();
     if (expected) {
       const current = await readPair();
-      need(sameObservation(current.accepted, expected.accepted) && sameObservation(current.intent, expected.intent), 'state_changed');
+      try { need(sameObservation(current.accepted, expected.accepted) && sameObservation(current.intent, expected.intent), 'state_changed'); }
+      catch (error) { throw chinaDailyFailureError(error, 'publication-state-validation'); }
     }
   });
-  const assertLeaseOnly = () => serial(verifyLease);
+  const assertLeaseOnly = () => serial(() => verifyLease());
   const readOwnedState = () => serial(async () => {
     await verifyLease(); const current = await readPair();
-    need(sameObservation(current.accepted, expected.accepted) && sameObservation(current.intent, expected.intent), 'state_changed');
+    try { need(sameObservation(current.accepted, expected.accepted) && sameObservation(current.intent, expected.intent), 'state_changed'); }
+    catch (error) { throw chinaDailyFailureError(error, 'publication-state-validation'); }
     return current;
   });
   async function closeStage() {
@@ -246,7 +270,14 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
     if (previousLease.value?.status === 'held' && time(previousLease.value.expiresAt) > clock)
       return complete('lease_busy', false, null);
     lease = await state.acquireLease({previous: previousLease, owner, nonce, expiresAt: new Date(clock + leaseMs).toISOString()});
-    stopHeartbeat = scheduleHeartbeat(() => { void assertLeaseOnly().catch(error => { authorityFailure ??= safeCode(error); }); }, heartbeatMs);
+    stopHeartbeat = scheduleHeartbeat(() => {
+      // Coalesce before enqueueing: bounded reads may outlast a timer tick.
+      if (heartbeatPending || authorityFailure) return;
+      heartbeatPending = true;
+      void serial(() => verifyLease({background: true})).catch(error => {
+        authorityFailure ??= chinaDailyFailureError(error, 'background-lease-read');
+      }).finally(() => { heartbeatPending = false; });
+    }, heartbeatMs);
     need(typeof stopHeartbeat === 'function', 'heartbeat');
     const recovered = await reconcile();
     need(recovered.kind !== 'unresolved', 'pending_host_outcome');
@@ -324,6 +355,7 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
       } catch { report.status = 'needs_reconciliation'; }
     } else report.status = lease ? 'needs_reconciliation' : 'failed';
     Object.assign(report, {errorCode: originalFailure, finishedAt: at()});
+    report.failureDiagnostic = chinaDailyFailureDiagnostic(error, 'cycle');
     const failure = Error(originalFailure); failure.report = report; throw failure;
   } finally {
     stopHeartbeat?.(); await queue;
@@ -331,7 +363,10 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
       // Releasing the lease does not erase a pending intent or allow a new
       // publication to skip its actual host outcome. No expiry-based abort.
       try { await state.releaseLease({lease}); report.leaseReleased = true; }
-      catch { report.leaseReleasePending = true; /* Never release a different holder. */ }
+      catch (error) {
+        report.leaseReleasePending = true; /* Never release a different holder. */
+        report.leaseReleaseFailure = chinaDailyFailureDiagnostic(error, 'lease-release');
+      }
     }
   }
 }

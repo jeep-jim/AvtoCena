@@ -12,6 +12,8 @@ import {materializeChinaRuntimeContext, createChinaRuntimeReader} from './runtim
 import {createPrivateChinaGenerationStorage, chinaGenerationRoot} from './generation-storage.mjs';
 import {savePrivateChinaGeneration, restorePrivateChinaGeneration} from './private-generation.mjs';
 import {validateChinaGenerationReference} from './china-state.mjs';
+import {chinaDailyControlFailure, readChinaDailyFailureDiagnostic,
+  chinaDailyGenerationStorageFailure, chinaDailyFailureDiagnostic} from './daily-failure-diagnostic.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -144,7 +146,7 @@ function preparationCapabilities(overrides) {
       readObject: createChinaRuntimeReader({credentials: {accessKeyId: process.env.YC_OBJECT_STORAGE_ACCESS_KEY_ID,
         secretAccessKey: process.env.YC_OBJECT_STORAGE_SECRET_ACCESS_KEY}})}),
     initialSourceStorage: owner => createPrivateChinaStorage({root: chinaSourceOutputRoot(owner)}),
-    generationStorage: owner => createPrivateChinaGenerationStorage({owner}),
+    generationStorage: owner => createPrivateChinaGenerationStorage({owner, retryTransientReads: true}),
     async createProviderClient() {
       const {autoApiChe168Client} = await import('../lib/auto-api-che168-client.mjs');
       return autoApiChe168Client({apiKey: process.env.AUTO_API_CHE168_KEY, platform: 'che168',
@@ -192,9 +194,11 @@ export async function prepareChinaGeneration({runtimeRoot, plan, invocation, own
     const {refreshChinaSource, assertChinaFeedControl} = await import('./refresh-china-source.mjs');
     let controlsUntil = 0;
     const checkControl = async (force = false) => {
-      await assertAuthority();
+      try { await assertAuthority(); }
+      catch (error) { throw chinaDailyControlFailure(error, 'authority'); }
       if (!force && Date.now() < controlsUntil) return true;
-      assertChinaFeedControl(await capabilitiesForRun.readCollectionControls());
+      try { assertChinaFeedControl(await capabilitiesForRun.readCollectionControls()); }
+      catch (error) { throw chinaDailyControlFailure(error, 'collection-controls'); }
       controlsUntil = Date.now() + 5000; return true;
     };
     await checkControl(true);
@@ -255,8 +259,13 @@ export async function prepareChinaGeneration({runtimeRoot, plan, invocation, own
     await persist(); return report;
   } catch (error) {
     report.phase = phase; report.errorCode = safeCode(error); report.finishedAt = capabilitiesForRun.now();
+    const diagnostic = readChinaDailyFailureDiagnostic(error) ?? (chinaDailyGenerationStorageFailure(error)
+      ? chinaDailyFailureDiagnostic(error, 'preparation-storage') : null);
+    if (diagnostic) report.failureDiagnostic = diagnostic;
     await persist();
-    const failure = Error(report.errorCode); failure.report = report; throw failure;
+    const failure = Error(report.errorCode); failure.report = report;
+    if (diagnostic) failure.dailyFailureDiagnostic = diagnostic;
+    throw failure;
   }
 }
 

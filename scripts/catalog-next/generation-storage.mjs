@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {types} from 'node:util';
 import {signRawGcS3Request} from '../lib/catalog-raw-gc-s3.mjs';
 import {privateOwnerAcl, nonGrantingPolicy} from './private-storage.mjs';
 
@@ -11,6 +12,42 @@ export const CHINA_GENERATION_FILES = Object.freeze([
 ]);
 const hash = value => createHash('sha256').update(value).digest('hex');
 const need = (value, code) => assert(value, 'china_generation_storage_' + code);
+const TRANSIENT_READ_CAUSES = new Set(['TIME_LIMIT', 'ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN',
+  'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'UND_ERR_SOCKET']);
+const REQUEST_BUDGET_MS = 60000, READ_ATTEMPTS = 3, READ_RETRY_DELAY_MS = 250;
+const ownData = (value, key) => {
+  if (!value || typeof value !== 'object' || types.isProxy(value)) return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  return descriptor && Object.hasOwn(descriptor, 'value') ? descriptor.value : undefined;
+};
+
+/** Safe aggregate transport evidence; private generation keys and exception text
+ * must never escape through preparation reports. */
+export function checkedChinaGenerationStorageFailure(value) {
+  need(value && typeof value === 'object' && !types.isProxy(value), 'failure_evidence');
+  const fields = ['version', 'kind', 'method', 'target', 'part', 'phase', 'attempts', 'cause'];
+  const prototype = Object.getPrototypeOf(value), descriptors = Object.getOwnPropertyDescriptors(value);
+  need((prototype === Object.prototype || prototype === null) && Reflect.ownKeys(descriptors).length === fields.length
+    && fields.every(key => Object.hasOwn(descriptors, key) && Object.hasOwn(descriptors[key], 'value')), 'failure_evidence');
+  const result = Object.fromEntries(fields.map(key => [key, descriptors[key].value]));
+  need(result.version === 1 && result.kind === 'china-generation-storage-failure-v1'
+    && ['GET', 'PUT'].includes(result.method) && ['bucket', 'generation'].includes(result.target)
+    && ['acl', 'policy', 'object'].includes(result.part) && ['headers', 'body'].includes(result.phase)
+    && Number.isSafeInteger(result.attempts) && result.attempts >= 1
+    && result.attempts <= (result.method === 'GET' ? READ_ATTEMPTS : 1)
+    && (result.cause === 'UNKNOWN' || TRANSIENT_READ_CAUSES.has(result.cause))
+    && (result.target !== 'bucket' || result.part !== 'object')
+    && (result.part !== 'policy' || result.target === 'bucket')
+    && (result.method !== 'PUT' || result.target === 'generation' && result.part === 'object'), 'failure_evidence');
+  return Object.freeze(result);
+}
+
+function transportCause(error, signal) {
+  if (signal.aborted && signal.reason?.name === 'TimeoutError' || ownData(error, 'name') === 'TimeoutError') return 'TIME_LIMIT';
+  const code = ownData(ownData(error, 'cause'), 'code') ?? ownData(error, 'code');
+  return TRANSIENT_READ_CAUSES.has(code) ? code : 'UNKNOWN';
+}
 
 export function chinaGenerationRoot(owner) {
   need(owner && /^[1-9]\d{0,19}$/.test(owner.runId ?? '') && /^[1-9]\d{0,5}$/.test(owner.attempt ?? '') &&
@@ -20,7 +57,10 @@ export function chinaGenerationRoot(owner) {
 
 /** Private create-only transport for one complete China generation. Neither
  * live heads nor any other market are addressable. No list/delete capability. */
-export function createPrivateChinaGenerationStorage({owner, environment = process.env, fetcher = fetch}) {
+export function createPrivateChinaGenerationStorage({owner, environment = process.env, fetcher = fetch,
+  retryTransientReads = false, clock = Date.now, pause = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
+  need(typeof fetcher === 'function' && typeof retryTransientReads === 'boolean'
+    && typeof clock === 'function' && typeof pause === 'function', 'capability');
   const root = chinaGenerationRoot(owner);
   for (const [key, value] of Object.entries({YC_OBJECT_STORAGE_ENDPOINT: 'https://s3.regru.cloud',
     YC_OBJECT_STORAGE_REGION: 'us-east-1', YC_OBJECT_STORAGE_BUCKET: 'avtocena-staging-8120751',
@@ -33,18 +73,43 @@ export function createPrivateChinaGenerationStorage({owner, environment = proces
   const request = async (method, key, query = {}, body, headers = {}, limit = 64 * 1024) => {
     need(key === null || valid(key), 'key');
     const target = '/avtocena-staging-8120751' + (key === null ? '' : '/migration-staging/full-20261011/' + key);
-    const signed = signRawGcS3Request({method, host: 's3.regru.cloud', path: target, query, body: body ?? '', headers,
-      region: 'us-east-1', accessKeyId, secretAccessKey, at: Date.now()});
-    let response;
-    try { response = await fetcher('https://s3.regru.cloud' + signed.canonicalPath +
-      (signed.canonicalQuery ? '?' + signed.canonicalQuery : ''), {method, headers: signed.headers, body,
-      redirect: 'error', signal: AbortSignal.timeout(60000)}); }
-    catch { throw Error('china_generation_storage_transport'); }
-    const chunks = []; let bytes = 0;
-    try { for await (const chunk of response.body ?? []) {
-      bytes += chunk.byteLength; need(bytes <= limit, 'response_size'); chunks.push(Buffer.from(chunk));
-    }} catch { throw Error('china_generation_storage_incomplete'); }
-    return {status: response.status, data: Buffer.concat(chunks, bytes)};
+    const part = Object.hasOwn(query, 'acl') ? 'acl' : Object.hasOwn(query, 'policy') ? 'policy' : 'object';
+    const maxAttempts = method === 'GET' && retryTransientReads ? READ_ATTEMPTS : 1;
+    const deadline = clock() + REQUEST_BUDGET_MS;
+    for (let attempts = 1; ; attempts++) {
+      const at = clock(), remaining = deadline - at;
+      need(Number.isSafeInteger(at) && remaining > 0 && remaining <= REQUEST_BUDGET_MS, 'clock');
+      const signed = signRawGcS3Request({method, host: 's3.regru.cloud', path: target, query, body: body ?? '', headers,
+        region: 'us-east-1', accessKeyId, secretAccessKey, at});
+      const signal = AbortSignal.timeout(remaining);
+      let phase = 'headers', responseStatus;
+      try {
+        const response = await fetcher('https://s3.regru.cloud' + signed.canonicalPath +
+          (signed.canonicalQuery ? '?' + signed.canonicalQuery : ''), {method, headers: signed.headers, body,
+          redirect: 'error', signal});
+        phase = 'body'; responseStatus = response.status;
+        const chunks = []; let bytes = 0;
+        for await (const chunk of response.body ?? []) {
+          bytes += chunk.byteLength; need(bytes <= limit, 'response_size'); chunks.push(Buffer.from(chunk));
+        }
+        return {status: response.status, data: Buffer.concat(chunks, bytes)};
+      } catch (error) {
+        const cause = transportCause(error, signal);
+        const failure = Error('china_generation_storage_' + (phase === 'headers' ? 'transport' : 'incomplete'));
+        failure.generationStorageFailure = checkedChinaGenerationStorageFailure({version: 1,
+          kind: 'china-generation-storage-failure-v1', method, target: key === null ? 'bucket' : 'generation',
+          part, phase, attempts, cause});
+        // Retry only known transient GET transport failures inside the original
+        // one-minute budget. Partial bodies are discarded; immutable receipt,
+        // ACL, size and checksum validation remain in their original callers.
+        // A PUT is never replayed, including when its acknowledgement is lost.
+        if (method !== 'GET' || attempts >= maxAttempts || !TRANSIENT_READ_CAUSES.has(cause)
+          || responseStatus !== undefined && ![200, 404].includes(responseStatus)
+          || deadline - clock() <= READ_RETRY_DELAY_MS) throw failure;
+        await pause(READ_RETRY_DELAY_MS);
+        if (clock() >= deadline) throw failure;
+      }
+    }
   };
   const assertPrivateBucket = async () => {
     const acl = await request('GET', null, {acl: ''}); need(acl.status === 200, 'bucket_acl');

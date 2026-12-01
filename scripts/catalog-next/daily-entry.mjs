@@ -135,7 +135,7 @@ export async function checkoutChinaDailyRuntimes({root = ROOT, runnerTemp = proc
 export async function runChinaDailyEntry({root = ROOT, environment = process.env, capabilities = {}, log = () => {}} = {}) {
   const defaults = {verifyInvocation: verifyChinaDailyInvocation, verifyCompatibility: verifyServingCompatibility,
     verifyBaselines: verifyFrozenSpeedBaselines, runtimeGit: gitAt,
-    createStorage: () => createChinaStateStorage({environment}), createRelease: createChinaDailyRelease, runCycle: runChinaDailyCycle,
+    createStorage: () => createChinaStateStorage({environment, retryTransientReads: true}), createRelease: createChinaDailyRelease, runCycle: runChinaDailyCycle,
     readDeadline: readChinaDailyDeadline,
     collectRetired: args => import('./china-generation-gc-queue.mjs').then(module => module.maintainChinaGenerationGcQueue(args))};
   need(capabilities && Object.keys(capabilities).every(key => Object.hasOwn(defaults, key) && typeof capabilities[key] === 'function'), 'capabilities');

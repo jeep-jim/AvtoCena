@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createChinaState, CHINA_STATE_KEYS, inspectChinaPublicationState} from '../scripts/catalog-next/china-state.mjs';
 import {runChinaDailyCycle, chinaDailyIsDue} from '../scripts/catalog-next/daily-controller.mjs';
+import {chinaDailyControlFailure, chinaDailyFailureError} from '../scripts/catalog-next/daily-failure-diagnostic.mjs';
 import {maintainChinaGenerationGcQueue} from '../scripts/catalog-next/china-generation-gc-queue.mjs';
 import {fixture as generationFixture, candidate as generationCandidate, pricingSha}
   from './helpers/catalog-next-gc-fixture.mjs';
@@ -432,6 +433,208 @@ test('heartbeat renews the exact lease observation during preparation and later 
   assert.equal(leases.at(-2).value.expiresAt, '2026-11-24T12:23:00.000Z');
   assert.notEqual(leases.at(-1).previous.etag, leases.at(-2).previous.etag);
   assert.equal(leases.at(-1).value.epoch, leases.at(-2).value.epoch);
+});
+
+const dailyHeartbeatFacts = (extra = {}) => ({version: 1, kind: 'china-state-storage-failure-v1', method: 'GET',
+  target: 'lease', part: 'document', phase: 'headers', attempts: 3, cause: 'TIME_LIMIT', ...extra});
+function dailyHeartbeatFailure(facts = dailyHeartbeatFacts(), code = facts.phase === 'body'
+  ? 'china_state_storage_response_incomplete' : 'china_state_storage_transport') {
+  const error = Error(code); error.stateStorageFailure = facts;
+  error.cause = Error('private://credential-canary'); return error;
+}
+const dailyNextTurn = () => new Promise(resolve => setImmediate(resolve));
+const publicationWrites = f => f.storage.writes.filter(row => row.name === 'accepted' || row.name === 'intent').length;
+
+test('only a typed background lease read miss can recover, and a fresh foreground fence precedes source work', async t => {
+  for (const part of ['acl', 'document']) for (const phase of ['headers', 'body']) for (const background of [false, true])
+    await t.test(`${part}/${phase}/${background ? 'background' : 'foreground'}`, async () => {
+      const f = await fixture(), read = f.storage.read.bind(f.storage), prepare = f.args.prepare;
+      const facts = dailyHeartbeatFacts({part, phase}), beforeWrites = publicationWrites(f), fresh = [];
+      let armed = false, failed = false;
+      f.storage.read = async name => {
+        if (armed && name === 'lease') { armed = false; failed = true; throw dailyHeartbeatFailure(facts); }
+        const value = await read(name); if (failed) fresh.push(name); return value;
+      };
+      f.args.prepare = async input => {
+        armed = true;
+        if (background) { f.tick(); await dailyNextTurn(); }
+        await input.assertAuthority();
+        assert.equal(fresh[0], 'lease'); assert(fresh.includes('accepted') && fresh.includes('intent'));
+        return prepare(input);
+      };
+      if (background) {
+        const report = await runChinaDailyCycle(f.args);
+        assert.equal(report.status, 'accepted'); assert.equal(report.published, true); assert.equal(report.leaseReleased, true);
+        assert.deepEqual(report.heartbeatReadUncertainty, {observations: 1, lastFailure: facts});
+        assert.equal(report.failureDiagnostic, undefined); assert(!JSON.stringify(report).includes('credential-canary'));
+      } else {
+        await assert.rejects(runChinaDailyCycle(f.args), error => {
+          assert.equal(error.report.published, false); assert.equal(error.report.heartbeatReadUncertainty, undefined);
+          assert.equal(error.report.failureDiagnostic.phase, 'foreground-lease-read');
+          assert.deepEqual(error.report.failureDiagnostic.stateStorageFailure, facts);
+          assert(!JSON.stringify(error.report).includes('credential-canary')); return true;
+        });
+        assert.equal(publicationWrites(f), beforeWrites);
+        assert.deepEqual(await read('accepted'), f.first.accepted); assert.deepEqual(await read('intent'), f.first.intent);
+        assert(!f.events.includes('stage') && !f.events.includes('activate'));
+      }
+      assert.equal(f.stopped(), true);
+    });
+});
+
+test('background uncertainty cannot authorize an outage, changed owner/ETag/state, released or expired lease', async t => {
+  for (const drift of ['outage', 'etag', 'hash', 'owner', 'nonce', 'released', 'expired', 'accepted', 'intent'])
+    await t.test(drift, async () => {
+      const f = await fixture(), read = f.storage.read.bind(f.storage), prepare = f.args.prepare;
+      const beforeWrites = publicationWrites(f); let armed = false, outage = false;
+      f.storage.read = async name => {
+        if ((armed || outage) && name === 'lease') { armed = false; throw dailyHeartbeatFailure(); }
+        return read(name);
+      };
+      f.args.prepare = async input => {
+        armed = true; f.tick(); await dailyNextTurn();
+        const observed = await read('lease');
+        if (drift === 'outage') outage = true;
+        else if (drift === 'expired') f.clock(new Date(Date.parse(observed.value.expiresAt) + 1).toISOString());
+        else if (drift === 'accepted' || drift === 'intent') f.storage.force(drift, (await read(drift)).value);
+        else if (drift === 'etag') f.storage.objects.set('lease', {...observed, etag: '"foreign-etag"'});
+        else if (drift === 'hash') f.storage.objects.set('lease', {...observed, sha256: 'f'.repeat(64)});
+        else f.storage.force('lease', {...observed.value,
+          ...(drift === 'owner' ? {owner: owner(999)} : drift === 'nonce' ? {nonce: 'e'.repeat(32)}
+            : {status: 'released', releasedAt: nextAt})});
+        return prepare(input);
+      };
+      await assert.rejects(runChinaDailyCycle(f.args), error => {
+        assert.equal(error.report.published, false);
+        assert.deepEqual(error.report.heartbeatReadUncertainty, {observations: 1, lastFailure: dailyHeartbeatFacts()});
+        assert(error.report.failureDiagnostic); return true;
+      });
+      assert.equal(publicationWrites(f), beforeWrites);
+      assert(!f.events.includes('stage') && !f.events.includes('activate')); assert.equal(f.stopped(), true);
+    });
+});
+
+test('unproved or non-readonly background failures remain fatal even when a later read could succeed', async t => {
+  for (const [name, facts, code] of [
+    ['unknown', dailyHeartbeatFacts({cause: 'UNKNOWN'}), 'china_state_storage_transport'],
+    ['PUT', dailyHeartbeatFacts({method: 'PUT', attempts: 1}), 'china_state_storage_transport'],
+    ['private field', {...dailyHeartbeatFacts(), url: 'private://credential-canary'}, 'china_state_storage_transport'],
+    ['ACL privacy', dailyHeartbeatFacts({part: 'acl'}), 'china_state_object_acl'],
+  ]) await t.test(name, async () => {
+    const f = await fixture(), read = f.storage.read.bind(f.storage), prepare = f.args.prepare;
+    const beforeWrites = publicationWrites(f); let armed = false;
+    f.storage.read = async key => {
+      if (armed && key === 'lease') { armed = false; throw dailyHeartbeatFailure(facts, code); }
+      return read(key);
+    };
+    f.args.prepare = async input => { armed = true; f.tick(); await dailyNextTurn(); return prepare(input); };
+    await assert.rejects(runChinaDailyCycle(f.args), error => {
+      assert.equal(error.report.heartbeatReadUncertainty, undefined);
+      assert.equal(error.report.failureDiagnostic.phase, 'background-lease-read');
+      assert(!JSON.stringify(error.report).includes('credential-canary')); return true;
+    });
+    assert.equal(publicationWrites(f), beforeWrites); assert(!f.events.includes('stage'));
+  });
+});
+
+test('a renewal PUT with unavailable readback stays fatal and release failure is reported separately', async t => {
+  for (const part of ['document', 'acl']) await t.test(part, async () => {
+    const f = await fixture(), read = f.storage.read.bind(f.storage), write = f.storage.compareAndSwap.bind(f.storage);
+    const prepare = f.args.prepare, beforeWrites = publicationWrites(f), facts = dailyHeartbeatFacts({part});
+    let failReadback = false, renewalWrites = 0;
+    f.storage.compareAndSwap = async (name, previous, value) => {
+      await write(name, previous, value);
+      if (name === 'lease' && value.status === 'held' && previous.value?.status === 'held'
+        && value.expiresAt !== previous.value.expiresAt) { renewalWrites++; failReadback = true; }
+    };
+    f.storage.read = async name => {
+      if (name === 'lease' && failReadback) { failReadback = false; throw dailyHeartbeatFailure(facts); }
+      return read(name);
+    };
+    f.args.prepare = async input => {
+      f.clock('2026-11-24T12:08:00.000Z'); f.tick(); await dailyNextTurn(); return prepare(input);
+    };
+    await assert.rejects(runChinaDailyCycle(f.args), error => {
+      assert.equal(error.report.published, false); assert.equal(error.report.heartbeatReadUncertainty, undefined);
+      assert.equal(error.report.failureDiagnostic.phase, 'lease-renewal');
+      assert.deepEqual(error.report.failureDiagnostic.stateStorageFailure, facts);
+      assert.equal(error.report.leaseReleasePending, true); assert.equal(error.report.leaseReleased, undefined);
+      assert.equal(error.report.leaseReleaseFailure.phase, 'lease-release');
+      assert.equal(error.report.leaseReleaseFailure.code, 'china_state_conflict'); return true;
+    });
+    assert.equal(renewalWrites, 1); assert.equal((await read('lease')).value.expiresAt, '2026-11-24T12:23:00.000Z');
+    assert.equal(publicationWrites(f), beforeWrites); assert(!f.events.includes('stage'));
+  });
+});
+
+test('heartbeat ticks coalesce before queueing behind a foreground source guard', async () => {
+  const f = await fixture(), read = f.storage.read.bind(f.storage), prepare = f.args.prepare;
+  let probing = false, block = false, reads = 0, entered, release;
+  const waiting = new Promise(resolve => { entered = resolve; }), held = new Promise(resolve => { release = resolve; });
+  f.storage.read = async name => {
+    if (probing && name === 'lease') { reads++; if (block) { block = false; entered(); await held; } }
+    return read(name);
+  };
+  f.args.prepare = async input => {
+    probing = true; block = true;
+    const foreground = input.assertAuthority(); await waiting;
+    for (let i = 0; i < 6; i++) f.tick();
+    assert.equal(reads, 1); release(); await foreground; await dailyNextTurn();
+    assert.equal(reads, 2, 'six ticks enqueue one background read');
+    f.tick(); await dailyNextTurn(); assert.equal(reads, 3);
+    probing = false; return prepare(input);
+  };
+  const report = await runChinaDailyCycle(f.args);
+  assert.equal(report.status, 'accepted'); assert.equal(report.leaseReleased, true); assert.equal(f.stopped(), true);
+});
+
+test('preparation control facts survive the outer cycle without raw supplier errors', async () => {
+  const f = await fixture(), beforeWrites = publicationWrites(f);
+  f.args.prepare = async () => { throw chinaDailyControlFailure(dailyHeartbeatFailure(), 'authority'); };
+  await assert.rejects(runChinaDailyCycle(f.args), error => {
+    assert.equal(error.report.failureDiagnostic.phase, 'preparation-control');
+    assert.equal(error.report.failureDiagnostic.controlOrigin, 'authority');
+    assert.deepEqual(error.report.failureDiagnostic.stateStorageFailure, dailyHeartbeatFacts());
+    assert.equal(error.report.leaseReleased, true); assert(!JSON.stringify(error.report).includes('credential-canary'));
+    return true;
+  });
+  assert.equal(publicationWrites(f), beforeWrites);
+});
+
+test('an exhausted private generation read remains fatal and retains its separate preparation-storage facts', async () => {
+  const f = await fixture(), beforeWrites = publicationWrites(f);
+  const facts = {version: 1, kind: 'china-generation-storage-failure-v1', method: 'GET', target: 'generation',
+    part: 'object', phase: 'headers', attempts: 3, cause: 'ECONNRESET'};
+  f.args.prepare = async () => {
+    const error = Error('china_generation_storage_transport'); error.generationStorageFailure = facts;
+    error.cause = Error('private://credential-canary'); throw chinaDailyFailureError(error, 'preparation-storage');
+  };
+  await assert.rejects(runChinaDailyCycle(f.args), error => {
+    assert.equal(error.report.sourcePrepared, false); assert.equal(error.report.published, false);
+    assert.equal(error.report.errorCode, 'china_generation_storage_transport');
+    assert.equal(error.report.failureDiagnostic.phase, 'preparation-storage');
+    assert.deepEqual(error.report.failureDiagnostic.generationStorageFailure, facts);
+    assert.equal(error.report.heartbeatReadUncertainty, undefined);
+    assert.equal(error.report.leaseReleased, true); assert(!JSON.stringify(error.report).includes('credential-canary'));
+    return true;
+  });
+  assert.equal(publicationWrites(f), beforeWrites); assert(!f.events.includes('stage'));
+});
+
+test('a failed lease release preserves completed acceptance and reports only bounded release facts', async () => {
+  const f = await fixture(), read = f.storage.read.bind(f.storage); let releasing = false;
+  f.args.scheduleHeartbeat = () => () => { releasing = true; };
+  f.storage.read = async name => {
+    if (releasing && name === 'lease') throw dailyHeartbeatFailure();
+    return read(name);
+  };
+  const report = await runChinaDailyCycle(f.args);
+  assert.equal(report.status, 'accepted'); assert.equal(report.completed, true); assert.equal(report.published, true);
+  assert.equal(report.leaseReleasePending, true); assert.equal(report.leaseReleased, undefined);
+  assert.equal(report.failureDiagnostic, undefined);
+  assert.deepEqual(report.leaseReleaseFailure, {version: 1, kind: 'china-daily-failure-v1',
+    phase: 'lease-release', code: 'china_state_storage_transport', stateStorageFailure: dailyHeartbeatFacts()});
+  assert(!JSON.stringify(report).includes('credential-canary'));
 });
 
 test('a source refreshed after midnight covers the delayed schedule but is due at the next 21:00 window', () => {

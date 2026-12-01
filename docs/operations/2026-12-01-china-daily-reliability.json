@@ -1,0 +1,377 @@
+{
+  "version": 1,
+  "kind": "china-daily-reliability-repair-v1",
+  "recordedAt": "2026-12-01",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "prepared-full-offline-and-independent-review-pass-publication-live-pending",
+  "ownerRequest": "Complete the ordinary China update pipeline before moving to other markets; preserve accepted China/Japan application, pricing, source rules and schedules.",
+  "acceptedBaseline": {
+    "ownerAcceptance": "2026-12-01 07:23 Asia/Krasnoyarsk",
+    "applicationRuntime": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+    "generationId": "gen_china_46238032535_1",
+    "sourceCursor": 13419978,
+    "sourceObservedAt": "2026-11-29T08:36:05.310Z",
+    "pricingRuntime": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "previousRecord": "docs/operations/2026-12-01-selection-city-sharing.json"
+  },
+  "historicalSixHourIncident": {
+    "runId": 46238032535,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46238032535",
+    "githubConclusion": "cancelled",
+    "jobElapsedSeconds": 21612,
+    "cycleCompleted": true,
+    "cyclePublished": true,
+    "cycleStatus": "accepted",
+    "sourcePrepared": true,
+    "leaseReleased": true,
+    "acceptedAt": null,
+    "acceptedNoLaterThan": "2026-11-29T10:25:39.9954734Z",
+    "cleanupStatus": "deadline",
+    "cleanupPending": 1,
+    "deletedObjects": 398,
+    "deletedBytes": 671541391,
+    "artifactId": 15312543685,
+    "artifactSha256": "f65a6e297b2b8d5790003c7ec0e81224d84c595a9abe7fae37bc92b0935b1c1f",
+    "existingRepairCommit": "d62c3f13520e7fd83fca066af36a218db1a48c3e",
+    "existingRepairCommittedAt": "2026-11-29T13:56:53Z",
+    "existingRepairPresentInBase": true,
+    "sameCauseAsLaterFailuresEstablished": false
+  },
+  "subsequentFailures15to18": [
+    {
+      "runId": 46313096797,
+      "runNumber": 15,
+      "jobId": 141504546853,
+      "controllerSha": "4a60618c3bd34dd5c2e7e2a86c256f56531be609",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46313096797",
+      "generationPhase": "refresh_complete_source",
+      "generationErrorCode": "china_refresh_control_refused",
+      "cycleErrorCode": "china_daily_failed",
+      "sourcePrepared": false,
+      "published": false,
+      "leaseReleased": true,
+      "artifactId": 15330704511,
+      "artifactBytes": 1714,
+      "artifactSha256": "de099dbe3854c902649a8baf9d2742d73cf1ad1d7cdc7f0a02cf3c64d93df1ea"
+    },
+    {
+      "runId": 46327586811,
+      "runNumber": 16,
+      "jobId": 141549835731,
+      "controllerSha": "dadfb6e3a8395e202a8c6bd7ec688ed0f959140c",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46327586811",
+      "generationPhase": "restore_complete_source",
+      "generationErrorCode": "china_generation_storage_transport",
+      "cycleErrorCode": "china_generation_storage_transport",
+      "sourcePrepared": false,
+      "published": false,
+      "leaseReleased": true,
+      "artifactId": 15336578561,
+      "artifactBytes": 1475,
+      "artifactSha256": "8f93085b2d7c5a03fae2a36e44c346ae4f8d2f593ec3d1b0809a93b7989fcd11"
+    },
+    {
+      "runId": 46381621267,
+      "runNumber": 17,
+      "jobId": 141721835896,
+      "controllerSha": "cdbee4a7c1af7c232434e7dcb95d9b67af5a75d2",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46381621267",
+      "generationPhase": "refresh_complete_source",
+      "generationErrorCode": "china_refresh_control_refused",
+      "cycleErrorCode": "china_daily_failed",
+      "sourcePrepared": false,
+      "published": false,
+      "leaseReleased": true,
+      "artifactId": 15359187439,
+      "artifactBytes": 1715,
+      "artifactSha256": "bc0ffec4f3f90ff7ed244abae97f5dc8b3ca5c35529584e57871948eacc584d7"
+    },
+    {
+      "runId": 46528356140,
+      "runNumber": 18,
+      "jobId": 142235353957,
+      "controllerSha": "e5910fd21d798e3bfe68472f25d705e2a10012f1",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46528356140",
+      "generationPhase": "refresh_complete_source",
+      "generationErrorCode": "china_refresh_control_refused",
+      "cycleErrorCode": "china_daily_failed",
+      "sourcePrepared": false,
+      "published": false,
+      "leaseReleased": true,
+      "artifactId": 15434652281,
+      "artifactBytes": 1730,
+      "artifactSha256": "86fd4f23bc933aeb60075f9673fb819cbcd1a981cfcd881b746f283ccc7be363"
+    }
+  ],
+  "daily19": {
+    "runId": 46576394442,
+    "jobId": 142399826468,
+    "controllerSha": "db728b120a7d02db0ea85c98bf6f98df552ed314",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46576394442",
+    "recovered": true,
+    "acceptedSourceRuntime": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+    "acceptedSourceGeneration": "gen_china_46238032535_1",
+    "sourcePrepared": false,
+    "published": false,
+    "cycleStatus": "needs_reconciliation",
+    "generationPhase": "refresh_complete_source",
+    "generationErrorCode": "china_refresh_control_refused",
+    "underlyingLeafCause": null,
+    "leaseReleasePending": true,
+    "leaseReleased": null,
+    "leaseReleasedFieldPresent": false,
+    "artifactId": 15454082384,
+    "artifactSha256": "1ce9607fb5161fc32bed7cfa38bbef31a7f1356e108404330d83abbd5c42b3fb",
+    "fullJobLogSha256": "18461785ce594b647a13f0e9be10717cabdc3585dc4fbc4cd784c74d40bdcf59"
+  },
+  "verifiedLocalDefect": {
+    "oldControllerBlob": "c80cd3178f9c8f564b3226fc833f535c384d7e1b",
+    "scenario": "Six heartbeat ticks queue behind one pending foreground lease read",
+    "oldObservedReads": 7,
+    "newObservedReads": 2,
+    "negativeControlFailedOldCode": true,
+    "newRegressionPassed": true,
+    "provesSpecificHistoricalFailureCause": false
+  },
+  "preparedRepair": {
+    "dailyStateReads": "Opt in to existing bounded known-transient GET retries; no unconditional or repeated PUT.",
+    "heartbeat": "Coalesce before enqueue. Only a typed matching background lease GET transport miss is uncertainty. Every foreground source/publication operation still needs fresh exact lease and state authority.",
+    "generationReads": "Opt-in maximum 3 known-transient GET attempts within the existing total 60000ms request budget; freshly signed exact object. No PUT/HTTP/ACL/hash/schema retry.",
+    "diagnostics": "Finite validated public categories distinguish foreground/background reads, renewal/CAS, preparation authority/collection-controls/storage and lease release; no arbitrary messages, private keys or URLs.",
+    "dailyLeaseMs": 900000,
+    "heartbeatMs": 30000,
+    "ttlChanged": false,
+    "runtimeChanged": false,
+    "pricingFormulaChanged": false,
+    "providerOrSourceSemanticsChanged": false,
+    "scheduleChanged": false,
+    "configuredTimeoutConstantsChanged": false,
+    "dailyStateReadPolicy": {
+      "optInToExistingReviewedPolicy": true,
+      "previousSingleAttemptMs": 30000,
+      "transientGetMaximumAttempts": 3,
+      "stateDocumentAndLeaseAclAttemptMs": 15000,
+      "totalGetBudgetMs": 45000,
+      "putRetry": false
+    }
+  },
+  "automaticCleanupFollower": {
+    "status": "prepared-independent-review-pass-publication-pending",
+    "publicationStatus": "pending",
+    "trigger": "Separate workflow_run follower after successful ordinary China daily",
+    "queue": "Existing retirement queue and exact durable witnesses",
+    "concurrency": "catalog-next-china",
+    "preservesExistingNotDueFallback": true,
+    "supplierCallsPermitted": false,
+    "applicationBuildPermitted": false,
+    "sourcePreparationOrActivationPermitted": false,
+    "controllerSha": null,
+    "runId": null,
+    "acceptedResult": null,
+    "independentReviewReportSha256": "b203beaa7d748e6414fb474cb5a39db8cd6907fb78df66e9cb2b2b39159cdaad"
+  },
+  "localValidation": {
+    "parityTargeted": {
+      "tests": 92,
+      "pass": 92,
+      "fail": 0,
+      "skip": 0,
+      "tapSha256": "1b88878544689c0def543f638c58f3227fbe7c7ff9d3f4a12191ee0457027b1a"
+    },
+    "negativeControl": {
+      "tests": 1,
+      "pass": 0,
+      "fail": 1,
+      "expectedFailure": true,
+      "tapSha256": "fa1f358aa1552dbee515c3c58e955ef11330c9a14ba7606f8c32383da66fc890"
+    },
+    "combinedOffline": {
+      "status": "pass",
+      "tests": 2633,
+      "pass": 2602,
+      "fail": 0,
+      "skip": 31,
+      "finalPassConfirmed": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "conclusion": "failure",
+          "tests": 2633,
+          "pass": 2600,
+          "fail": 2,
+          "skip": 31,
+          "tapSha256": "f796390203291f7488aba0dec644cbf4eb3ebb4325be6f264b8c97d36bea5e83",
+          "failureClassification": "Two unchanged pinned helpers absent from sparse checkout; both materialized byte-identical to the exact base before the final full pass.",
+          "missingTrackedPaths": [
+            ".github/operations/ajes-japan-only-20261124/release.mjs",
+            ".github/owner-rollback/restore-accepted-speed.py"
+          ],
+          "implementationFailureEstablished": false
+        },
+        {
+          "attempt": 2,
+          "conclusion": "failure",
+          "tests": 2633,
+          "pass": 2601,
+          "fail": 1,
+          "skip": 31,
+          "tapSha256": "8d69f00b0d0b9127f8a2f6f8aa7758c2c4ab87290c5b12eb35d2323e78f6344c",
+          "missingTrackedPaths": [
+            ".github/owner-rollback/restore-accepted-speed.py"
+          ],
+          "implementationFailureEstablished": false
+        },
+        {
+          "attempt": 3,
+          "conclusion": "success",
+          "tests": 2633,
+          "pass": 2602,
+          "fail": 0,
+          "skip": 31,
+          "tapSha256": "2231f3157d5d64551cabec80b93c9c81e4478e03c7bbcb66da9410f4eca8bd90"
+        }
+      ],
+      "tapSha256": "2231f3157d5d64551cabec80b93c9c81e4478e03c7bbcb66da9410f4eca8bd90",
+      "testFiles": 146,
+      "testConcurrency": 2
+    },
+    "generationTransportTests": {
+      "status": "pass",
+      "tests": 24,
+      "pass": 24,
+      "fail": 0,
+      "skip": 0,
+      "tapSha256": "4791e445a19dcaaa50d150fd5901db6e34bbd1258413d4f8fbfe83a114316d00"
+    },
+    "retentionFollowerTests": {
+      "status": "pass",
+      "tests": 84,
+      "pass": 84,
+      "fail": 0,
+      "skip": 0,
+      "tapSha256": "42e8ce0ca3c6e2db3fc65689c1e019e66329fd31de7f8c481b87e4bc93d3c9fe"
+    },
+    "independentReview": {
+      "status": "PASS",
+      "reviewedCodeAndTestPaths": 13,
+      "reviewedAt": "2026-12-01T05:58:43.622050+00:00",
+      "reportFile": "independent-repair-review.json",
+      "reportSha256": "b203beaa7d748e6414fb474cb5a39db8cd6907fb78df66e9cb2b2b39159cdaad",
+      "findings": [],
+      "doesNotProveLiveExecution": true
+    },
+    "checkoutFailureReview": {
+      "status": "PASS",
+      "reportSha256": "41eb5dea1df3474ee90324fa30ef13d71b5efb3dee2d638888d7912cd98d7020",
+      "unchangedBaseHelpersRestored": true,
+      "assertionsChanged": false
+    },
+    "frozenBaselines": {
+      "status": "pass",
+      "logSha256": "ac5aaab7bfd22467e4867b78e352aea47b8598f76b602519abb9f54f301e16d1"
+    }
+  },
+  "publication": {
+    "status": "pending",
+    "baseSha": "75670ac4194a66bc62bce63e7e238015b5766e16",
+    "sourceSha": null,
+    "sourceTree": null,
+    "changedBlobs": [
+      {
+        "path": "scripts/catalog-next/daily-controller.mjs",
+        "sha256": "44f49550a6fde177d159ed637fe15e77a0b97cfe0a256e2c1e311afbc23147bc",
+        "gitBlob": "9519e7d63881e6c002e39776bb9b0c461dcf6851"
+      },
+      {
+        "path": "scripts/catalog-next/daily-entry.mjs",
+        "sha256": "2b4cac59a82b04d87fdafa56ca51a0b5b1ad7abac68cbf9792fe279bb0b29b8f",
+        "gitBlob": "ff0dcf68df7cbe8aa6726404f936a48f94d136d2"
+      },
+      {
+        "path": "scripts/catalog-next/daily-failure-diagnostic.mjs",
+        "sha256": "1bb8355b642179cb8724d3deffa73a66d79b84c7e18992924d0b10fc772ef398",
+        "gitBlob": "d9e103e79f1f8d36ac1a93fbeeba3f9d76642ee8"
+      },
+      {
+        "path": "scripts/catalog-next/prepare-generation.mjs",
+        "sha256": "90478554f1eeff737e3bdb2ccd7348da2a04557412b95120cf8e193fdd4832eb",
+        "gitBlob": "fc107d233280b391330d50b0af3bc11ec2d9f1bf"
+      },
+      {
+        "path": "tests/catalog-next-daily-controller.test.mjs",
+        "sha256": "3abd135dc0f9e58390299eefe725addb47fe72df8685ebb8f5c09a762dfefbca",
+        "gitBlob": "4673954013747fa10c7efa569530c21b2be82da1"
+      },
+      {
+        "path": "tests/catalog-next-daily-entry.test.mjs",
+        "sha256": "90dc077ff48c7cb02b8f185ead9cde03134e3b11235bf17d400a4fe6732a13b6",
+        "gitBlob": "8275c2cfca3dcd29a60d0734a979726b00989b05"
+      },
+      {
+        "path": "tests/catalog-next-daily-failure-diagnostic.test.mjs",
+        "sha256": "b0abe44a26991f6a2a79ab4f9b88393a3646be3fca4d2a63efb4e29d5a672245",
+        "gitBlob": "92fef90f8f2ef72d59fff986f96bc32093f7d7dd"
+      },
+      {
+        "path": "tests/catalog-next-prepare-generation.test.mjs",
+        "sha256": "1300cc8d57c3ae14002f04733a32e3fad7e91bff39bfe64b2f35445eca621327",
+        "gitBlob": "c24ebef28a22e835d145ecbf164bdec510344f82"
+      },
+      {
+        "path": "scripts/catalog-next/generation-storage.mjs",
+        "sha256": "da1e418c9cf09b618ccc1663061ed7f126b5e5bcdc4b485bb519b8a920d6e32a",
+        "gitBlob": "f850a9440ef28d6a4f4026f88351060f4846e00d"
+      },
+      {
+        "path": "tests/catalog-next-generation-read-retry.test.mjs",
+        "sha256": "02e70ba9240ef2882989ca340372e7837a54b92e6cf33f5848b1bfb9846e17ab",
+        "gitBlob": "a3ac9d56bca3327d9e74f6ed4c5920380d7a3bd4"
+      },
+      {
+        "path": ".github/workflows/catalog-next-china-retention.yml",
+        "sha256": "6fdfd2a6ca060ab7784c7543f854d16130bd545fdcd11c037b01087ec7cdd95a",
+        "gitBlob": "0a4a29077e4ddbaeeb672e34563a01cdb4a4be98"
+      },
+      {
+        "path": "scripts/catalog-next/china-retention-entry.mjs",
+        "sha256": "cd7b1a9168cfd8432d57baccaacdd9fcda5a8e678b80114b9953bc43a6040ecd",
+        "gitBlob": "56a9e36fe3e6ea23adce67a864b5c2bf42ca4739"
+      },
+      {
+        "path": "tests/catalog-next-china-retention-entry.test.mjs",
+        "sha256": "f1ea8e9c92e77a39cb20f4f82dbb45245e0ca8d06264ea3715c8ba79896d06a7",
+        "gitBlob": "8c667e6132d1b381b9041c132a9da7c764ae3369"
+      }
+    ],
+    "controllerSha": null,
+    "requiredCiRunId": null,
+    "requiredCiConclusion": null,
+    "dailyRunId": null,
+    "dailyConclusion": null,
+    "generationId": null,
+    "leaseReleased": null,
+    "liveAccepted": false
+  },
+  "verificationRecords": [
+    {
+      "name": "verified-incident-summary.json",
+      "sha256": "270dbb5a59701c54c93d47a907fc9003668eb8b4e28c3fdc4d899ee88506498c"
+    },
+    {
+      "name": "later-runs-15-18-summary.json",
+      "sha256": "550227af87228bff2fdcb9ced1444e69b8381ae454fc5406fed2fdb6355732f4"
+    },
+    {
+      "name": "verified-daily19-summary.json",
+      "sha256": "7d27e6455af2bed92dd1827be32d0aa5e0daca4b00647c7b9a931f6c35d42991"
+    }
+  ],
+  "limits": [
+    "No exact underlying control-refused cause is exported by the historical 15/17/18/19 artifacts. A parity gap or successful local test does not identify that missing historical cause.",
+    "The restored-generation transport failure in 16 is distinct from supplier access and from the post-acceptance cleanup incident in 13.",
+    "Old six-hour cleanup separation was already fixed 29 November; the new follower schedules the existing queue separately and does not rewrite that history.",
+    "New controller publication, successful live refresh, final lease release and actual follower cleanup remain pending.",
+    "No new workflow, private probe, supplier call or application publication was performed to prepare this record.",
+    "The previous exact83 reconciliation marker remains unreferenced; its receipt pins are not reused for this repair."
+  ]
+}
