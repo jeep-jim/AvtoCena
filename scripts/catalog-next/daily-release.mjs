@@ -1,3 +1,5 @@
+import {isSelectionSocialPreviewProfile, selectionSocialPreviewSourceProofPassed} from './selection-social-preview-code-scope.mjs';
+import {readSelectionSocialPreviewFixtures, selectionSocialPreviewFixtureProofPassed} from './selection-social-preview-browser.mjs';
 import {japanMiniRelatedCountLiveAcceptancePassed} from './japan-mini-related-count-live.mjs';
 import {isJapanMiniRelatedCountProfile, japanMiniRelatedCountSourceProofPassed} from './japan-mini-related-count-code-scope.mjs';
 import {readJapanMiniRelatedCountFixtures, japanMiniRelatedCountFixtureProofPassed} from './japan-mini-related-count-browser.mjs';
@@ -264,7 +266,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           requireLiteralFamily: japanLiteralFamilyRequired(servingPlan)});
       const photoRetryFixture = photoRetryCodeUpdate
         ? await readJapanPhotoRetryFixture(path.join(temporary, 'japan-photo-retry-browser-report.json'),
-          {recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan) || isStrictNumericCountUiProfile(servingPlan) || isJapanSanctionsUiProfile(servingPlan) || isSelectionCitySharingProfile(servingPlan) || isJapanMiniRelatedCountProfile(servingPlan)}) : null;
+          {recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan) || isStrictNumericCountUiProfile(servingPlan) || isJapanSanctionsUiProfile(servingPlan) || isSelectionCitySharingProfile(servingPlan) || isJapanMiniRelatedCountProfile(servingPlan) || isSelectionSocialPreviewProfile(servingPlan)}) : null;
       const oraclePath = path.join(directory, 'acceptance.json');
       if (codeUpdate) {
         await guard(); await progress('code_verify_accepted_host_files');
@@ -308,6 +310,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           && imageReceipt.protectedPathsUnchanged === true && servingPricingCompatibilityPassed(imageReceipt.servingCompatibility, servingPlan),
         'code_image');
         need(isJapanSanctionsUiProfile(servingPlan) || !Object.hasOwn(imageReceipt, 'japanSanctionsUiReviewedSource'), 'japan_sanctions_ui_image_scope');
+        need(isSelectionSocialPreviewProfile(servingPlan) || !Object.hasOwn(imageReceipt, 'selectionSocialPreviewReviewedSource')
+          && !Object.hasOwn(imageReceipt, 'selectionSocialPreviewFixtures'), 'selection_social_preview_image_scope');
         need(isJapanMiniRelatedCountProfile(servingPlan) || !Object.hasOwn(imageReceipt, 'japanMiniRelatedCountReviewedSource')
           && !Object.hasOwn(imageReceipt, 'japanMiniRelatedCountFixtures'), 'japan_mini_related_count_image_scope');
         need(isSelectionCitySharingProfile(servingPlan) || !Object.hasOwn(imageReceipt, 'selectionCitySharingReviewedSource')
@@ -362,6 +366,17 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
             && japanMiniRelatedCountFixtureProofPassed(imageReceipt.japanMiniRelatedCountFixtures, servingPlan), 'japan_mini_related_count_image_scope');
           const fixtureProof = await readJapanMiniRelatedCountFixtures({runtimeRoot: servingRoot, plan: servingPlan});
           need(equal(fixtureProof, imageReceipt.japanMiniRelatedCountFixtures), 'japan_mini_related_count_fixture_binding');
+        }
+        else if (isSelectionSocialPreviewProfile(servingPlan)) {
+          need(['protectedPathExceptions', 'privacyUiReviewedSource', 'japanUiPhotoReviewedSource',
+            'cookieNoticeReviewedSource', 'numericCountUiReviewedSource', 'strictNumericCountUiReviewedSource',
+            'japanSanctionsUiReviewedSource', 'selectionCitySharingReviewedSource', 'selectionCitySharingFixtures',
+            'japanMiniRelatedCountReviewedSource', 'japanMiniRelatedCountFixtures']
+            .every(key => !Object.hasOwn(imageReceipt, key))
+            && selectionSocialPreviewSourceProofPassed(imageReceipt.selectionSocialPreviewReviewedSource, servingPlan)
+            && selectionSocialPreviewFixtureProofPassed(imageReceipt.selectionSocialPreviewFixtures, servingPlan), 'selection_social_preview_image_scope');
+          const fixtureProof = await readSelectionSocialPreviewFixtures({runtimeRoot: servingRoot, plan: servingPlan});
+          need(equal(fixtureProof, imageReceipt.selectionSocialPreviewFixtures), 'selection_social_preview_fixture_binding');
         }
         else if (paginationCodeUpdate) need(!Object.hasOwn(imageReceipt, 'protectedPathExceptions')
           && !Object.hasOwn(imageReceipt, 'privacyUiReviewedSource')
@@ -595,7 +610,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
               oracleSha256, fixtureBase64: photoRetryFixture.toString('base64'), fixtureSha256: hash(photoRetryFixture),
               passed: true, directSupplierRequests: 0, productionMutations: 0},
             {candidate, nonce, oracleSha256, codeScope: servingPlan.codeScope, startedAt: photoStartedAt,
-              recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan) || isStrictNumericCountUiProfile(servingPlan) || isJapanSanctionsUiProfile(servingPlan) || isSelectionCitySharingProfile(servingPlan) || isJapanMiniRelatedCountProfile(servingPlan)});
+              recoveryRequired: isJapanUiPhotoProfile(servingPlan) || isCookieNoticeProfile(servingPlan) || isNumericCountUiProfile(servingPlan) || isStrictNumericCountUiProfile(servingPlan) || isJapanSanctionsUiProfile(servingPlan) || isSelectionCitySharingProfile(servingPlan) || isJapanMiniRelatedCountProfile(servingPlan) || isSelectionSocialPreviewProfile(servingPlan)});
             const photoRaw = Buffer.from(JSON.stringify(photo) + '\n');
             await fs.writeFile(path.join(root, 'catalog-next-japan-photo-retry-report.json'), photoRaw, {mode: 0o600, flag: 'wx'});
             detailsRaw = Buffer.from(JSON.stringify({...JSON.parse(detailsRaw),
@@ -643,9 +658,10 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
             need(detailsRaw.length <= 256 * 1024, 'browser_details_size');
             await fs.writeFile(detailsPath, detailsRaw, {mode: 0o600});
           }
-          if (codeUpdate && isJapanMiniRelatedCountProfile(servingPlan)) {
-            // The requested MINI/count route is the only live Japan journey for
-            // this successor. Inherited coverage is sealed offline in its image.
+          if (codeUpdate && (isJapanMiniRelatedCountProfile(servingPlan) || isSelectionSocialPreviewProfile(servingPlan))) {
+            // Preserve the bounded MINI/count journey for both exact successors.
+            // Social previews and clipboard behavior have separately sealed fixtures;
+            // client selection tokens never become public controller inputs.
             await activeGuard(); await progress('code_japan_mini_related_count_browser');
             const liveOutput = path.join(browserDirectory, 'japan-mini-related-count-live.json');
             const liveStartedAt = Date.now(), oracleSha256 = hash(await fs.readFile(oraclePath));
@@ -670,7 +686,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
             need(detailsRaw.length <= JAPAN_BROWSER_DETAILS_LIMIT, 'browser_details_size');
             await fs.writeFile(detailsPath, detailsRaw, {mode:0o600});
           }
-          if (codeUpdate && JAPAN_BROWSER_CODE_SCOPES.has(plan.codeScope) && !isJapanMiniRelatedCountProfile(servingPlan)) {
+          if (codeUpdate && JAPAN_BROWSER_CODE_SCOPES.has(plan.codeScope) && !isJapanMiniRelatedCountProfile(servingPlan)
+            && !isSelectionSocialPreviewProfile(servingPlan)) {
             await activeGuard(); await progress('code_japan_browser');
             const japanOutput = path.join(browserDirectory, 'japan-browser-report.json'), japanStartedAt = Date.now();
             let failedJapanStage;

@@ -813,13 +813,133 @@ CHINA_PROTECTED_PRICING_PATHS = (
     'apps/web/lib/catalog/editorial.ts', 'apps/web/lib/catalog/editorial-specifications.ts',
     'apps/web/lib/catalog/china-cny-price.ts', 'apps/web/lib/encyclopedia/calculation-index.ts',
 )
+SELECTION_SOCIAL_PREVIEW_RETAINED = '88a17d804fb049477d893d69d79defe70b928dd5'
+SELECTION_SOCIAL_PREVIEW_RETAINED_IMAGE = 'sha256:b9cac54f7dca00d2e98af0c01f60d94a294193f946ca8df30fe055575d4ec129'
+SELECTION_SOCIAL_PREVIEW_REQUIRED_FILES = set(['apps/web/app/(public)/api/dealers/social-image/[asset]/route.ts',
+ 'apps/web/app/(public)/s/[token]/page.tsx',
+ 'apps/web/app/(public)/s/[token]/route.ts',
+ 'apps/web/components/dealers/DealerSelectionShare.tsx',
+ 'apps/web/lib/catalog/short-share-document.ts',
+ 'apps/web/lib/catalog/short-share-page.ts',
+ 'apps/web/lib/catalog/short-share.ts',
+ 'apps/web/lib/catalog/social-image.ts',
+ 'apps/web/lib/dealers/selection-share-server.ts',
+ 'apps/web/lib/dealers/social-preview-assets.ts',
+ 'tests/browser/dealer-selection-share-fallback-fixture.tsx',
+ 'tests/browser/dealer-selection-share-fallback.mjs',
+ 'tests/browser/selection-social-preview.mjs',
+ 'tests/catalog-reference-share-context.test.ts',
+ 'tests/dealer-selection-clipboard.test.ts',
+ 'tests/dealer-selection-share.test.ts',
+ 'tests/helpers/selection-social-preview-fixture.mjs',
+ 'tests/selection-social-preview.test.ts'])
+SELECTION_SOCIAL_PREVIEW_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/api/dealers/social-image/[asset]/route.ts',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': 'c1c790e8581e5cbd30cc4c7a7bc62455931906933b2bbd3786be6936877a97ed'},
+ {'path': 'apps/web/app/(public)/s/[token]/page.tsx',
+  'beforeMode': '100644',
+  'beforeSha256': 'e7c009b4814116712479069d204c21ece65ce40d9b4fd6f5fc9f836c5671d483',
+  'afterMode': None,
+  'afterSha256': None},
+ {'path': 'apps/web/app/(public)/s/[token]/route.ts',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': '9ad303a6d14a882b490a5560904a2f3575745dc7b283a8dfef1a5a218855cb83'},
+ {'path': 'apps/web/components/dealers/DealerSelectionShare.tsx',
+  'beforeMode': '100644',
+  'beforeSha256': '3f6ce316f07b139d04be9d0ca3afacf9dfddad0d91f2d65113b545db1dba2c0b',
+  'afterMode': '100644',
+  'afterSha256': '630ea34552172010d4e4345813a4dcdad487c379706eb913d7b8cb638b3cbb70'},
+ {'path': 'apps/web/lib/catalog/short-share-document.ts',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': 'b2e810b1653d62af3f2d908f7fbb53f67f7e26f41553feb3b28f006c91a4ef84'},
+ {'path': 'apps/web/lib/catalog/short-share-page.ts',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': '6c9704205d2968d6b927e64cf58cfc19bb41eaccb0543d9e2d2b507d5ef6f629'},
+ {'path': 'apps/web/lib/catalog/short-share.ts',
+  'beforeMode': '100644',
+  'beforeSha256': '5df3b2bcf9a0c491cb318599fe51101a8f873bebcf7b65390dde0cf23820de88',
+  'afterMode': '100644',
+  'afterSha256': 'afebd612bf0866db4d4f3917dd41d3f1f2331f0d793b21154f2a8b90758a966a'},
+ {'path': 'apps/web/lib/catalog/social-image.ts',
+  'beforeMode': '100644',
+  'beforeSha256': '2046408e230c070b14a855ad2d8e2998ed4c30378849d3002c4ca8b754df729d',
+  'afterMode': '100644',
+  'afterSha256': '07cddc8353a69780a74e2add7851a01909356b7e2fcd5c3c0e7be5f639bde4ac'},
+ {'path': 'apps/web/lib/dealers/selection-share-server.ts',
+  'beforeMode': '100644',
+  'beforeSha256': '26fdb29acdebf4916f12555604a0bdf70b45a6b2de13ae7cb2db17af8d8d8999',
+  'afterMode': '100644',
+  'afterSha256': 'f623a9fe27b3a1ad2b615878b64262bd689bc2009a4bfa054a46b8b497a7d7c9'},
+ {'path': 'apps/web/lib/dealers/social-preview-assets.ts',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': 'f8c49c7a2d4cfe9f5419194144e1f037b312f68d5fea60c0024c5e908f416aba'},
+ {'path': 'tests/browser/dealer-selection-share-fallback-fixture.tsx',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': '0290057c01e457b21b2e36edd1dbf060c2574083594224ac969b41e13d7ce683'},
+ {'path': 'tests/browser/dealer-selection-share-fallback.mjs',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': '706e1f3027d4e4f39357798d6b78c68cd9acd9f21213291e58470810c2c845d2'},
+ {'path': 'tests/browser/selection-social-preview.mjs',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': 'e0a079e74d44bbfea3c42a1b466fa60395e13fa8dfe587895b826c7a226f120b'},
+ {'path': 'tests/catalog-reference-share-context.test.ts',
+  'beforeMode': '100644',
+  'beforeSha256': '5e19928fc1920261adc3a1dd6ceae5fb2d5f55bf4d1b46cac714ab7089a3d80c',
+  'afterMode': '100644',
+  'afterSha256': '1f3c82aa5e8d37f7ad82a65cb67d74f79f075e2c92497b99803a832020aa7e5a'},
+ {'path': 'tests/dealer-selection-clipboard.test.ts',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': 'ef270f15ec02bccd0183889f886186547e63f2fc6183b42fa46b7d8d1469f005'},
+ {'path': 'tests/dealer-selection-share.test.ts',
+  'beforeMode': '100644',
+  'beforeSha256': 'c2fed981329174ad37a4faadcb191f3c54cb125b033700778c169caaa06bc971',
+  'afterMode': '100644',
+  'afterSha256': '86d13fac396914039a3b6c494a4ab216522cfa52e13b6159362841143b8bafc3'},
+ {'path': 'tests/helpers/selection-social-preview-fixture.mjs',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': 'cd87334a4f239c32554b905e4d07f272dbd08b02fc77e96525d64f66820d6e16'},
+ {'path': 'tests/selection-social-preview.test.ts',
+  'beforeMode': None,
+  'beforeSha256': None,
+  'afterMode': '100644',
+  'afterSha256': 'a11a5d65f5997030622d7f9a68cfb13a9ffb5e4dbdb7c762caffe867b46215cd'}]
+SELECTION_SOCIAL_PREVIEW_CODE_FILES = {row['path'] for row in SELECTION_SOCIAL_PREVIEW_REVIEWED_FILES}
+SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF = {'version': 1,
+ 'kind': 'selection-social-preview-source-v1',
+ 'retainedRuntime': '88a17d804fb049477d893d69d79defe70b928dd5',
+ 'runtimeSha': '105b9c2e0d1d8e9af509a67f545587b3fd57a382',
+ 'runtimeTree': '05f068932b9d1f05f4a1b416b4e134b854fc0acf',
+ 'runtimeDiffSha256': 'c4199263b23f121130392cc3675f31dfa82871d0d18c5ece47e1582143edd610',
+ 'manifestSha256': '5e15b4ff9058acdfab39627d837a2f920595d1b30cdcd862a510cf0427ba6d2a',
+ 'files': 18}
+
 JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES = (
     JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_FILES, JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_FILES,
     JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES,
-    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES)
+    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES)
 JAPAN_STABILITY_HOME_CODE_FILES = JAPAN_STABILITY_RAILS_CODE_FILES | {
     'apps/web/lib/catalog/storage.ts', 'tests/catalog-next-home-isolation.test.ts',
 }
@@ -1402,7 +1522,9 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
     need(selected != JAPAN_SANCTIONS_UI_CODE_FILES or japan_sanctions_ui_binding_ready(), 'code_japan_sanctions_ui_unbound')
     need(selected != SELECTION_CITY_SHARING_CODE_FILES or selection_city_sharing_binding_ready(), 'code_selection_city_sharing_unbound')
     need(selected != JAPAN_MINI_RELATED_COUNT_CODE_FILES or japan_mini_related_count_binding_ready(), 'code_japan_mini_related_count_unbound')
-    need(retained_runtime == (JAPAN_MINI_RELATED_COUNT_RETAINED if selected == JAPAN_MINI_RELATED_COUNT_CODE_FILES
+    need(selected != SELECTION_SOCIAL_PREVIEW_CODE_FILES or selection_social_preview_binding_ready(), 'code_selection_social_preview_unbound')
+    need(retained_runtime == (SELECTION_SOCIAL_PREVIEW_RETAINED if selected == SELECTION_SOCIAL_PREVIEW_CODE_FILES
+                             else JAPAN_MINI_RELATED_COUNT_RETAINED if selected == JAPAN_MINI_RELATED_COUNT_CODE_FILES
                              else SELECTION_CITY_SHARING_RETAINED if selected == SELECTION_CITY_SHARING_CODE_FILES
                              else JAPAN_SANCTIONS_UI_RETAINED if selected == JAPAN_SANCTIONS_UI_CODE_FILES
                              else STRICT_NUMERIC_COUNT_UI_RETAINED if selected == STRICT_NUMERIC_COUNT_UI_CODE_FILES
@@ -1442,7 +1564,7 @@ def serving_pricing_compatibility_passed(proof, plan):
                 plan.get('retainedRuntime'), plan.get('countAcceptance'))
         except ReleaseError:
             return False
-    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES):
+    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES):
         return proof.get('protectedPricingPathsUnchanged') is True and \
             'sharedPricingExportOnly' not in proof and 'otherProtectedPricingPathsUnchanged' not in proof
     exact, exported, files = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF, proof.get('sharedPricingExportOnly'), proof.get('pricingToServingFiles')
@@ -1723,6 +1845,83 @@ def japan_mini_related_count_fixture_proof_passed(proof, plan):
             ('sharing', 'dealer-selection-sharing-browser-v1', 4, 0),
             ('sanctions', 'japan-sanctions-guide-successor-browser-v1', 4, 28),
             ('corrections', 'japan-mini-related-count-browser-v1', 2, 2)):
+        row = proof['reports'][name]
+        if not (isinstance(row, dict) and set(row) == {'contract', 'sha256', 'bytes', 'caseCount', 'screenshotCount', 'screenshotManifestSha256'} and
+                row.get('contract') == contract and type(row.get('caseCount')) is int and row['caseCount'] == cases and
+                type(row.get('screenshotCount')) is int and row['screenshotCount'] == screenshots and
+                type(row.get('bytes')) is int and 0 < row['bytes'] <= 256 * 1024 and
+                all(isinstance(row.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', row[key]) for key in ('sha256', 'screenshotManifestSha256'))):
+            return False
+    return True
+
+
+def selection_social_preview_binding_ready():
+    proof, rows, files = SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF, SELECTION_SOCIAL_PREVIEW_REVIEWED_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES
+    if not (bool(files) and SELECTION_SOCIAL_PREVIEW_REQUIRED_FILES <= files and len(rows) == len(files) and
+            isinstance(SELECTION_SOCIAL_PREVIEW_RETAINED, str) and re.fullmatch(r'[a-f0-9]{40}', SELECTION_SOCIAL_PREVIEW_RETAINED) and
+            isinstance(SELECTION_SOCIAL_PREVIEW_RETAINED_IMAGE, str) and re.fullmatch(r'sha256:[a-f0-9]{64}', SELECTION_SOCIAL_PREVIEW_RETAINED_IMAGE) and
+            type(proof.get('version')) is int and proof['version'] == 1 and proof.get('kind') == 'selection-social-preview-source-v1' and
+            proof.get('retainedRuntime') == SELECTION_SOCIAL_PREVIEW_RETAINED and proof.get('runtimeSha') != SELECTION_SOCIAL_PREVIEW_RETAINED and
+            type(proof.get('files')) is int and proof['files'] == len(files) and
+            all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{40}', proof[key]) for key in ('runtimeSha', 'runtimeTree')) and
+            all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', proof[key]) for key in ('runtimeDiffSha256', 'manifestSha256'))):
+        return False
+    if [row['path'] for row in rows] != sorted(files):
+        return False
+    for row in rows:
+        if not (isinstance(row, dict) and set(row) == {'path', 'beforeMode', 'beforeSha256', 'afterMode', 'afterSha256'} and
+                isinstance(row.get('path'), str) and row['path'] and not row['path'].startswith('/') and
+                not re.search(r'[\x00-\x1f\x7f\\]', row['path']) and all(part not in ('', '.', '..') for part in row['path'].split('/')) and
+                ((row.get('afterMode') is None and row.get('afterSha256') is None) or
+                 (row.get('afterMode') in ('100644', '100755') and isinstance(row.get('afterSha256'), str) and re.fullmatch(r'[a-f0-9]{64}', row['afterSha256']))) and
+                ((row.get('beforeMode') is None and row.get('beforeSha256') is None) or
+                 (row.get('beforeMode') in ('100644', '100755') and isinstance(row.get('beforeSha256'), str) and re.fullmatch(r'[a-f0-9]{64}', row['beforeSha256']))) and
+                (row['beforeMode'] != row['afterMode'] or row['beforeSha256'] != row['afterSha256'])):
+            return False
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest() == proof['manifestSha256']
+
+
+def selection_social_preview_plan(plan):
+    exact = SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF
+    return selection_social_preview_binding_ready() and isinstance(plan, dict) and \
+        plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE and \
+        plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and \
+        plan.get('countAcceptance') == JAPAN_SOURCE_COUNT_POLICY and \
+        all(plan.get(key) == exact[key] for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+def selection_social_preview_source_proof_passed(proof, plan):
+    if not selection_social_preview_binding_ready() or not isinstance(proof, dict) or not isinstance(plan, dict) or plan.get('codeScope') != JAPAN_STABILITY_CODE_SCOPE:
+        return False
+    try:
+        selected = checked_japan_stability_image_files(plan.get('runtimeFiles'),
+            plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY, plan.get('retainedRuntime'), plan.get('countAcceptance'))
+    except ReleaseError:
+        return False
+    exact = SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF
+    return selected == SELECTION_SOCIAL_PREVIEW_CODE_FILES and set(proof) == set(exact) and \
+        all(type(proof[key]) is type(value) and proof[key] == value for key, value in exact.items()) and \
+        all(plan.get(key) == exact.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+def selection_social_preview_fixture_proof_passed(proof, plan):
+    if not selection_social_preview_source_proof_passed(SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF, plan) or not isinstance(proof, dict):
+        return False
+    if not (set(proof) == {'version', 'kind', 'passed', 'runtimeSha', 'runtimeTree', 'offlineFixtures',
+                         'externalRequests', 'pageErrors', 'realMessengerDeliveryTested', 'reports'} and
+            type(proof.get('version')) is int and proof['version'] == 1 and proof.get('kind') == 'selection-social-preview-fixture-proof-v1' and
+            proof.get('passed') is True and proof.get('offlineFixtures') is True and proof.get('realMessengerDeliveryTested') is False and
+            all(proof.get(key) == plan.get(key) for key in ('runtimeSha', 'runtimeTree')) and
+            all(type(proof.get(key)) is int and proof[key] == 0 for key in ('externalRequests', 'pageErrors')) and
+            isinstance(proof.get('reports'), dict) and set(proof['reports']) == {'city', 'sharing', 'sanctions', 'corrections', 'social', 'clipboard'}):
+        return False
+    for name, contract, cases, screenshots in (
+            ('city', 'prepared-china-detail-city-browser-v1', 12, 24),
+            ('sharing', 'dealer-selection-sharing-browser-v1', 4, 0),
+            ('sanctions', 'japan-sanctions-guide-successor-browser-v1', 4, 28),
+            ('corrections', 'japan-mini-related-count-browser-v1', 2, 2),
+            ('social', 'selection-social-preview-http-v1', 8, 0),
+            ('clipboard', 'dealer-selection-clipboard-browser-v1', 2, 2)):
         row = proof['reports'][name]
         if not (isinstance(row, dict) and set(row) == {'contract', 'sha256', 'bytes', 'caseCount', 'screenshotCount', 'screenshotManifestSha256'} and
                 row.get('contract') == contract and type(row.get('caseCount')) is int and row['caseCount'] == cases and
@@ -2584,6 +2783,8 @@ def validate_plan(plan):
               (selection_city_sharing_binding_ready() and plan.get('retainedRuntime') == SELECTION_CITY_SHARING_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY) or
               (japan_mini_related_count_binding_ready() and plan.get('retainedRuntime') == JAPAN_MINI_RELATED_COUNT_RETAINED and
+               plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY) or
+              (selection_social_preview_binding_ready() and plan.get('retainedRuntime') == SELECTION_SOCIAL_PREVIEW_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY)), 'count_acceptance_scope')
     need(plan.get('version') == 1 and plan.get('market') == 'china' and
          (accepted_update(plan) or plan.get('retainedRuntime') == RETAINED) and
@@ -2630,7 +2831,9 @@ def validate_plan(plan):
                  (selection_city_sharing_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
                   (SELECTION_CITY_SHARING_RETAINED, SELECTION_CITY_SHARING_RETAINED_IMAGE)) or
                  (japan_mini_related_count_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
-                  (JAPAN_MINI_RELATED_COUNT_RETAINED, JAPAN_MINI_RELATED_COUNT_RETAINED_IMAGE)),
+                  (JAPAN_MINI_RELATED_COUNT_RETAINED, JAPAN_MINI_RELATED_COUNT_RETAINED_IMAGE)) or
+                 (selection_social_preview_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
+                  (SELECTION_SOCIAL_PREVIEW_RETAINED, SELECTION_SOCIAL_PREVIEW_RETAINED_IMAGE)),
                  'source_count_retained_image')
         if code_update(plan):
             scope = code_scope(plan)
@@ -2654,7 +2857,8 @@ def validate_plan(plan):
                   strict_numeric_count_ui_binding_ready() and plan.get('retainedRuntime') == STRICT_NUMERIC_COUNT_UI_RETAINED or
                   japan_sanctions_ui_binding_ready() and plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED or
                   selection_city_sharing_binding_ready() and plan.get('retainedRuntime') == SELECTION_CITY_SHARING_RETAINED or
-                  japan_mini_related_count_binding_ready() and plan.get('retainedRuntime') == JAPAN_MINI_RELATED_COUNT_RETAINED) and
+                  japan_mini_related_count_binding_ready() and plan.get('retainedRuntime') == JAPAN_MINI_RELATED_COUNT_RETAINED or
+                  selection_social_preview_binding_ready() and plan.get('retainedRuntime') == SELECTION_SOCIAL_PREVIEW_RETAINED) and
                   bool(JAPAN_STABILITY_CODE_FILES) and JAPAN_PAGINATION_CODE_FILES <= JAPAN_STABILITY_CODE_FILES),
                  'code_stability_predecessor')
             need(all(isinstance(plan.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', plan[key])
@@ -4845,6 +5049,9 @@ class Host:
             need(image.get('protectedPathExceptions') == CRM_CHINA_PROTECTED_EXCEPTIONS, 'code_crm_image_scope')
         need(required_code_files == JAPAN_SANCTIONS_UI_CODE_FILES or 'japanSanctionsUiReviewedSource' not in image,
              'code_japan_sanctions_ui_image_scope')
+        need(required_code_files == SELECTION_SOCIAL_PREVIEW_CODE_FILES or
+             'selectionSocialPreviewReviewedSource' not in image and 'selectionSocialPreviewFixtures' not in image,
+             'code_selection_social_preview_image_scope')
         need(required_code_files == JAPAN_MINI_RELATED_COUNT_CODE_FILES or
              'japanMiniRelatedCountReviewedSource' not in image and 'japanMiniRelatedCountFixtures' not in image,
              'code_japan_mini_related_count_image_scope')
@@ -4900,6 +5107,15 @@ class Host:
                  japan_mini_related_count_source_proof_passed(image.get('japanMiniRelatedCountReviewedSource'), image) and
                  japan_mini_related_count_fixture_proof_passed(image.get('japanMiniRelatedCountFixtures'), image),
                  'code_japan_mini_related_count_image_scope')
+        elif required_code_files == SELECTION_SOCIAL_PREVIEW_CODE_FILES:
+            need(all(key not in image for key in ('protectedPathExceptions', 'privacyUiReviewedSource',
+                 'japanUiPhotoReviewedSource', 'cookieNoticeReviewedSource', 'numericCountUiReviewedSource',
+                 'strictNumericCountUiReviewedSource', 'japanSanctionsUiReviewedSource',
+                 'selectionCitySharingReviewedSource', 'selectionCitySharingFixtures',
+                 'japanMiniRelatedCountReviewedSource', 'japanMiniRelatedCountFixtures')) and
+                 selection_social_preview_source_proof_passed(image.get('selectionSocialPreviewReviewedSource'), image) and
+                 selection_social_preview_fixture_proof_passed(image.get('selectionSocialPreviewFixtures'), image),
+                 'code_selection_social_preview_image_scope')
         elif scope in (JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
             need('protectedPathExceptions' not in image and 'privacyUiReviewedSource' not in image
                  and 'japanUiPhotoReviewedSource' not in image
@@ -5479,8 +5695,9 @@ class Host:
         details_raw, details = decode_report(params.get('detailsBase64'), browser_report_limit(self.plan, 'BROWSER_DETAILS.json'))
         observed = japan_observed_timing(self.plan)
         mini_related_count = japan_mini_related_count_plan(self.plan)
+        social_preview = selection_social_preview_plan(self.plan)
         timing_bound = (observed_timing_fields(speed) and speed.get('kind') ==
-                        ('japan-mini-related-count-live-v1' if mini_related_count else 'catalog-japan-browser-v1')
+                        ('japan-mini-related-count-live-v1' if mini_related_count or social_preview else 'catalog-japan-browser-v1')
                         and speed.get('nonce') == self.plan['nonce']) if observed else \
             (speed.get('browserPassed') is True and speed.get('speedGuard', {}).get('passed') is True)
         need(speed.get('release') == self.plan['runtimeSha'] and speed.get('passed') is True and timing_bound and
@@ -5566,7 +5783,8 @@ class Host:
                      strict_numeric_count_ui_binding_ready() and self.plan.get('retainedRuntime') == STRICT_NUMERIC_COUNT_UI_RETAINED or
                      japan_sanctions_ui_binding_ready() and self.plan.get('retainedRuntime') == JAPAN_SANCTIONS_UI_RETAINED or
                      selection_city_sharing_binding_ready() and self.plan.get('retainedRuntime') == SELECTION_CITY_SHARING_RETAINED or
-                     japan_mini_related_count_binding_ready() and self.plan.get('retainedRuntime') == JAPAN_MINI_RELATED_COUNT_RETAINED), 'japan_photo_retry_fixture')
+                     japan_mini_related_count_binding_ready() and self.plan.get('retainedRuntime') == JAPAN_MINI_RELATED_COUNT_RETAINED or
+                     selection_social_preview_binding_ready() and self.plan.get('retainedRuntime') == SELECTION_SOCIAL_PREVIEW_RETAINED), 'japan_photo_retry_fixture')
         if code_update(self.plan) and code_scope(self.plan) == PHOTO_CODE_SCOPE:
             need(isinstance(details.get('photoReportBase64'), str) and
                  isinstance(details.get('photoReportSha256'), str) and
@@ -5619,7 +5837,29 @@ class Host:
                  all(image.get(key) == self.plan.get(key) for key in
                      ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime', 'countAcceptance', 'acceptancePolicy')),
                  'japan_mini_related_count_fixture_binding')
-        if not mini_related_count and code_update(self.plan) and code_scope(self.plan) in (JAPAN_CODE_SCOPE, JAPAN_COMPLETION_CODE_SCOPE, JAPAN_COMPLETION_V2_CODE_SCOPE, JAPAN_USABILITY_CODE_SCOPE, JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
+        if social_preview:
+            # The unchanged MINI live proof is runtime/nonce/oracle bound.
+            # Fresh social/clipboard and retained fixtures are sealed in this image.
+            oracle_sha = next(row['sha256'] for row in self.plan['files'] if row['name'] == 'acceptance.json')
+            need(code_update(self.plan) and observed and
+                 speed.get('codeScope') == code_scope(self.plan) and
+                 speed.get('generationManifestSha256') == self.plan['generationManifestSha256'] and
+                 speed.get('oracleSha256') == oracle_sha and details.get('oracleSha256') == oracle_sha and
+                 details.get('japanReportBase64') == base64.b64encode(speed_raw).decode() and
+                 details.get('japanReportSha256') == sha(speed_raw) and
+                 japan_mini_related_count_live_acceptance_passed(speed), 'selection_social_preview_live_binding')
+            image_descriptor = next(row for row in self.plan['files'] if row['name'] == 'image-receipt.json')
+            regular(self.directory / 'image-receipt.json', 256 * 1024)
+            image_raw = (self.directory / 'image-receipt.json').read_bytes()
+            need(len(image_raw) == image_descriptor['bytes'] and sha(image_raw) == image_descriptor['sha256'],
+                 'code_image_receipt_hash')
+            image = json.loads(image_raw)
+            need(selection_social_preview_source_proof_passed(image.get('selectionSocialPreviewReviewedSource'), image) and
+                 selection_social_preview_fixture_proof_passed(image.get('selectionSocialPreviewFixtures'), image) and
+                 all(image.get(key) == self.plan.get(key) for key in
+                     ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime', 'countAcceptance', 'acceptancePolicy')),
+                 'selection_social_preview_fixture_binding')
+        if not mini_related_count and not social_preview and code_update(self.plan) and code_scope(self.plan) in (JAPAN_CODE_SCOPE, JAPAN_COMPLETION_CODE_SCOPE, JAPAN_COMPLETION_V2_CODE_SCOPE, JAPAN_USABILITY_CODE_SCOPE, JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
             # This session's nonce and the live browser deadline above bind
             # freshness without assuming the runner and host clocks are equal.
             need(isinstance(details.get('japanReportBase64'), str) and

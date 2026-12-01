@@ -299,7 +299,7 @@ test('Japan recovery and its exact successor build fresh source and preserve sep
  for(const scope of ["'catalog-japan-recovery-v1'","'catalog-japan-completion-v1'","'catalog-japan-completion-v2'",
   "'catalog-japan-usability-v1'",'JAPAN_PAGINATION_CODE_SCOPE','JAPAN_STABILITY_CODE_SCOPE'])
   assert.ok(scopeDeclaration[1].includes(scope),'retained Japan browser scope: '+scope);
- const japan=adapter.indexOf("if (codeUpdate && JAPAN_BROWSER_CODE_SCOPES.has(plan.codeScope) && !isJapanMiniRelatedCountProfile(servingPlan))");
+ const japan=adapter.indexOf("if (codeUpdate && JAPAN_BROWSER_CODE_SCOPES.has(plan.codeScope) && !isJapanMiniRelatedCountProfile(servingPlan)\n            && !isSelectionSocialPreviewProfile(servingPlan))");
  const gate=adapter.indexOf('scripts/catalog-next/japan-browser-acceptance.mjs',japan);
  const evidence=adapter.indexOf("session.call('browser_evidence'",gate);
  const accept=adapter.indexOf("session.call('accept'",evidence);

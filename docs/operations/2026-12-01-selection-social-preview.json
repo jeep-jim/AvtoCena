@@ -1,0 +1,318 @@
+{
+  "version": 1,
+  "kind": "selection-social-preview-and-clipboard",
+  "status": "reviewed_controller_ready_for_required_ci",
+  "date": "2026-12-01",
+  "timeZone": "Asia/Krasnoyarsk",
+  "task": "Restore dealer selection rich previews with public dealer imagery and optional owner-written title; provide usable sharing fallback when clipboard/native sharing is denied.",
+  "acceptedBaseline": {
+    "runtimeSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+    "runtimeTree": "14696ea1093f0526458ccc4bf61cdfad0720132d",
+    "releaseRunId": 46643071018,
+    "controllerHeadAtStart": "180bf3afc61a11e3c6566519808f78cb2ce8cf64"
+  },
+  "diagnosis": {
+    "customTitle": "Present throughout stored selection draft, API creation, version2 short record and metadata. Not lost in the accepted source.",
+    "clipboard": "DealerSelectionShare awaited navigator.clipboard.writeText without denial/missing-API fallback and rendered the raw exception message. Mobile native NotAllowedError only returned a retry status.",
+    "metadata": "Recognized Telegram/WhatsApp/MAX User-Agents received valid original metadata in head; browser-like User-Agent received the same metadata later in body. This establishes a compatibility gap, not the exact cause of an already-sent messenger message.",
+    "sourceReferences": [
+      "https://github.com/jeep-jim/AvtoCena/blob/88a17d804fb049477d893d69d79defe70b928dd5/apps/web/components/dealers/DealerSelectionShare.tsx",
+      "https://github.com/jeep-jim/AvtoCena/blob/88a17d804fb049477d893d69d79defe70b928dd5/apps/web/app/(public)/s/[token]/page.tsx",
+      "https://github.com/jeep-jim/AvtoCena/blob/88a17d804fb049477d893d69d79defe70b928dd5/apps/web/lib/dealers/selection-share-server.ts"
+    ]
+  },
+  "beforePublicHttp": {
+    "mode": "anonymous bounded HTTP with synthetic User-Agents",
+    "shortLinkCount": 2,
+    "requests": [
+      {
+        "linkNumber": 1,
+        "userAgentClass": "browser",
+        "httpStatus": 200,
+        "redirected": false,
+        "bytes": 103541,
+        "sha256": "40ac803f8ec8dfb8129b752a107678a8d941a82337a8699c2f3e0a8bfaedf8f7",
+        "headMetaCount": 3,
+        "ogTitleInInitialHead": false,
+        "ogImageInInitialHead": false,
+        "metadataPresentInFullResponse": true
+      },
+      {
+        "linkNumber": 1,
+        "userAgentClass": "telegram",
+        "httpStatus": 200,
+        "redirected": false,
+        "bytes": 94472,
+        "sha256": "74ef28d455c25812e932437499f8aa213e078a6198a9cf524f5aa44ec89458bc",
+        "headMetaCount": 14,
+        "ogTitleInInitialHead": true,
+        "ogImageInInitialHead": true,
+        "metadataPresentInFullResponse": true
+      },
+      {
+        "linkNumber": 1,
+        "userAgentClass": "whatsapp",
+        "httpStatus": 200,
+        "redirected": false,
+        "bytes": 94472,
+        "sha256": "74ef28d455c25812e932437499f8aa213e078a6198a9cf524f5aa44ec89458bc",
+        "headMetaCount": 14,
+        "ogTitleInInitialHead": true,
+        "ogImageInInitialHead": true,
+        "metadataPresentInFullResponse": true
+      },
+      {
+        "linkNumber": 1,
+        "userAgentClass": "max",
+        "httpStatus": 200,
+        "redirected": false,
+        "bytes": 94472,
+        "sha256": "74ef28d455c25812e932437499f8aa213e078a6198a9cf524f5aa44ec89458bc",
+        "headMetaCount": 14,
+        "ogTitleInInitialHead": true,
+        "ogImageInInitialHead": true,
+        "metadataPresentInFullResponse": true
+      },
+      {
+        "linkNumber": 2,
+        "userAgentClass": "browser",
+        "httpStatus": 200,
+        "redirected": false,
+        "bytes": 103758,
+        "sha256": "37a5476d293fc134f319ad5daa73d4297b04c2a000bb00c0dcb26b892cca48a8",
+        "headMetaCount": 3,
+        "ogTitleInInitialHead": false,
+        "ogImageInInitialHead": false,
+        "metadataPresentInFullResponse": true
+      },
+      {
+        "linkNumber": 2,
+        "userAgentClass": "telegram",
+        "httpStatus": 200,
+        "redirected": false,
+        "bytes": 94689,
+        "sha256": "a8313e94ffea0255a1708e07e08d4e78bc34fe286ff96ac503841aa87220609f",
+        "headMetaCount": 14,
+        "ogTitleInInitialHead": true,
+        "ogImageInInitialHead": true,
+        "metadataPresentInFullResponse": true
+      },
+      {
+        "linkNumber": 2,
+        "userAgentClass": "whatsapp",
+        "httpStatus": 200,
+        "redirected": false,
+        "bytes": 94689,
+        "sha256": "a8313e94ffea0255a1708e07e08d4e78bc34fe286ff96ac503841aa87220609f",
+        "headMetaCount": 14,
+        "ogTitleInInitialHead": true,
+        "ogImageInInitialHead": true,
+        "metadataPresentInFullResponse": true
+      },
+      {
+        "linkNumber": 2,
+        "userAgentClass": "max",
+        "httpStatus": 200,
+        "redirected": false,
+        "bytes": 94689,
+        "sha256": "a8313e94ffea0255a1708e07e08d4e78bc34fe286ff96ac503841aa87220609f",
+        "headMetaCount": 14,
+        "ogTitleInInitialHead": true,
+        "ogImageInInitialHead": true,
+        "metadataPresentInFullResponse": true
+      }
+    ],
+    "image": {
+      "status": 200,
+      "contentType": "image/jpeg",
+      "bytes": 204691,
+      "sha256": "0e39cfd83039102466a9bf23899461b4fd91d42c0b4356eb40e24d123a54718f",
+      "width": 1200,
+      "height": 675
+    },
+    "actualMessengerDeliveryTested": false,
+    "privateTokensOrTitlesPublished": false
+  },
+  "candidate": {
+    "runtimeSha": "105b9c2e0d1d8e9af509a67f545587b3fd57a382",
+    "runtimeTree": "05f068932b9d1f05f4a1b416b4e134b854fc0acf",
+    "retainedRuntime": "88a17d804fb049477d893d69d79defe70b928dd5",
+    "runtimeBranch": "fix/selection-social-preview-20261201-r1-105b9c2",
+    "runtimeDiffSha256": "c4199263b23f121130392cc3675f31dfa82871d0d18c5ece47e1582143edd610",
+    "manifestSha256": "5e15b4ff9058acdfab39627d837a2f920595d1b30cdcd862a510cf0427ba6d2a",
+    "files": 18,
+    "paths": [
+      "apps/web/app/(public)/api/dealers/social-image/[asset]/route.ts",
+      "apps/web/app/(public)/s/[token]/page.tsx",
+      "apps/web/app/(public)/s/[token]/route.ts",
+      "apps/web/components/dealers/DealerSelectionShare.tsx",
+      "apps/web/lib/catalog/short-share-document.ts",
+      "apps/web/lib/catalog/short-share-page.ts",
+      "apps/web/lib/catalog/short-share.ts",
+      "apps/web/lib/catalog/social-image.ts",
+      "apps/web/lib/dealers/selection-share-server.ts",
+      "apps/web/lib/dealers/social-preview-assets.ts",
+      "tests/browser/dealer-selection-share-fallback-fixture.tsx",
+      "tests/browser/dealer-selection-share-fallback.mjs",
+      "tests/browser/selection-social-preview.mjs",
+      "tests/catalog-reference-share-context.test.ts",
+      "tests/dealer-selection-clipboard.test.ts",
+      "tests/dealer-selection-share.test.ts",
+      "tests/helpers/selection-social-preview-fixture.mjs",
+      "tests/selection-social-preview.test.ts"
+    ],
+    "runtimeSourcePublished": true,
+    "applicationDeployed": false,
+    "nativeParentAndTreeVerified": true,
+    "changes": [
+      "Complete compact HTML metadata in the initial head for every User-Agent, without the React application shell.",
+      "Stored optional custom title, exact filters/city and destination preserved; old records remain readable; newly created selection links use preview revision2.",
+      "Public dealer desktop/mobile/extra-banner/logo/header-icon fallback; no fabricated image when none exists.",
+      "JPEG renditions for the existing four allowlisted public static dealer assets, with no arbitrary path, remote URL or storage write.",
+      "Safe manual URL and fresh-gesture copy retry after native/clipboard denial or missing API; URL-only payload, cancellation and stale-selection guard preserved.",
+      "Real404 for missing/unpublished selection;503 for storage failure without private-data leakage; GET/HEAD parity."
+    ]
+  },
+  "verification": {
+    "local": {
+      "previewFocused": {
+        "passed": 17,
+        "failed": 0,
+        "skipped": 0
+      },
+      "clipboardAndPreservationFocused": {
+        "passed": 19,
+        "failed": 0,
+        "skipped": 0
+      },
+      "independentPreviewFocused": {
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0
+      },
+      "countNote": "Groups overlap; totals are not added.",
+      "typecheck": {
+        "status": "blocked_by_existing_local_missing_ambient_dependencies",
+        "exitCode": 2,
+        "diagnosticCode": "TS2688",
+        "webCompleted": false,
+        "engineExecuted": false,
+        "missingLibraries": [
+          "geojson",
+          "leaflet",
+          "node",
+          "pdfkit",
+          "prop-types",
+          "qrcode",
+          "react",
+          "react-dom",
+          "web-push"
+        ],
+        "generatedTrackedBuildInfoRestoredToBase": true,
+        "meaning": "Not a passed full typecheck. Required CI must run both workspaces against installed locked dependencies."
+      },
+      "actualBrowserExecuted": false,
+      "browserLimit": "Local Chromium executable unavailable; no local browser pass claimed. Required CI runs actual browser fixtures.",
+      "frozenRuntimeHttpFixture": {
+        "file": "artifacts/selection-social-preview/results.json",
+        "sha256": "a54ea8c0eb5ecda7cc69b1d592dea0a24d991b8d458eb21f8158f293e8bc13c8",
+        "bytes": 2628,
+        "runtimeSha": "105b9c2e0d1d8e9af509a67f545587b3fd57a382",
+        "runtimeTree": "05f068932b9d1f05f4a1b416b4e134b854fc0acf",
+        "workingTreeClean": true,
+        "passed": true,
+        "httpVerified": true,
+        "browserVerified": false,
+        "realMessengerDeliveryTested": false,
+        "cases": 8,
+        "startedAt": "2026-12-01T14:00:52.632Z",
+        "finishedAt": "2026-12-01T14:00:54.763Z",
+        "externalRequests": 0,
+        "screenshots": 0
+      }
+    },
+    "requiredCi": null,
+    "browserArtifact": null,
+    "actualPublicAfter": null
+  },
+  "publication": null,
+  "preservedBoundaries": [
+    "URL-only sending; optional custom title remains in metadata.",
+    "Old short links, exact filters/city, website recipient navigation and ordinary offer sharing.",
+    "Public dealer availability, company authorization and private data.",
+    "Accepted China/Japan readers, MINI identity, counts, source/cache rules, prices, encyclopedia, schedules and selection-city/sanctions behavior.",
+    "Exact-source/browser/image gates, independent host validation, lease/CAS, retained runtime and rollback.",
+    "No supplier refresh or real messenger send for verification."
+  ],
+  "externalDeliveryLimit": "Actual Telegram/MAX/WhatsApp message delivery or rendering is not established by synthetic User-Agent HTTP checks; no messages sent.",
+  "separatePriorCleanup": {
+    "lastKnownPending": 1,
+    "fullCompletionVerified": false,
+    "source": "2026-12-01-china-daily-reliability.json"
+  },
+  "controllerPreparation": {
+    "changedFiles": 24,
+    "independentReview": {
+      "file": "selection-social-independent-review.json",
+      "sha256": "e6e0a945989e2d77bafda9410bb3eaa562e669d5e9712901c1adf141e06c82d0",
+      "approved": true,
+      "runtimeFiles": 18,
+      "controllerFiles": 24,
+      "oldGateAssertionsPreserved": true
+    },
+    "frozenRuntimeSourceVerificationPassed": true,
+    "pricingCompatibility": {
+      "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+      "diffSha256": "7fcfd3315bb86997182e0ca51281469b231c1bb2e4a835baedbf7ebfaa3e63e2",
+      "files": 316,
+      "bytes": 2563849
+    },
+    "newSourceFixtureStateHostTests": {
+      "pass": 17,
+      "fail": 0,
+      "skip": 0
+    },
+    "fullCatalogNextSuite": {
+      "tests": 2672,
+      "pass": 2641,
+      "fail": 0,
+      "skip": 31,
+      "durationMs": 89294.194701,
+      "logSha256": "ae921cf167371956158a8b9dc35da81835dc09b98a526c4661801a338836759f"
+    },
+    "separateReleaseSpeedGuardSuite": {
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skip": 0
+    },
+    "preflightFailureHistory": [
+      {
+        "scope": "initial local default-concurrency run",
+        "status": "failed_checkout_prerequisite_partial_report",
+        "cause": "An unchanged tracked known-hosts fixture was absent from sparse checkout; restored exactly from HEAD. No network or host mutation occurred."
+      },
+      {
+        "scope": "catalog-next complete rerun before wiring assertion updates",
+        "tests": 2672,
+        "pass": 2634,
+        "fail": 7,
+        "skip": 31,
+        "causes": [
+          "Six existing tests expected the previous exact workflow/profile enumeration and omitted the newly reviewed successor.",
+          "One unchanged tracked historical cache-retention document was absent from sparse checkout."
+        ],
+        "resolution": "Append only the new exact profile to expected wiring/tuple; preserve all previous assertions; restore the tracked document byte-for-byte."
+      },
+      {
+        "scope": "separate release-speed-guard preflight",
+        "tests": 14,
+        "pass": 13,
+        "fail": 1,
+        "cause": "Expected broad Japan condition omitted exclusion of the newly reviewed bounded successor.",
+        "resolution": "Require the full condition including both original MINI and new successor exclusions, preserving all nonce/oracle/host assertions."
+      }
+    ],
+    "publicationScope": "Existing code workflow; no new source writer, private-token probe or schedule. Reuses unchanged bounded MINI live observer and seals six offline reports."
+  }
+}
