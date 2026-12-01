@@ -3,7 +3,7 @@
   "kind": "china-daily-reliability-repair-v1",
   "recordedAt": "2026-12-01",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "prepared-full-offline-and-independent-review-pass-publication-live-pending",
+  "status": "daily20-accepted-live-verified-independent-retention-partial-resumable",
   "ownerRequest": "Complete the ordinary China update pipeline before moving to other markets; preserve accepted China/Japan application, pricing, source rules and schedules.",
   "acceptedBaseline": {
     "ownerAcceptance": "2026-12-01 07:23 Asia/Krasnoyarsk",
@@ -12,7 +12,8 @@
     "sourceCursor": 13419978,
     "sourceObservedAt": "2026-11-29T08:36:05.310Z",
     "pricingRuntime": "64c6338e0db23c8999096bceefbf113c0136fe15",
-    "previousRecord": "docs/operations/2026-12-01-selection-city-sharing.json"
+    "previousRecord": "docs/operations/2026-12-01-selection-city-sharing.json",
+    "role": "Accepted predecessor at the start of this repair; replaced by verified daily20 data below; application R5 preserved."
   },
   "historicalSixHourIncident": {
     "runId": 46238032535,
@@ -156,8 +157,8 @@
     }
   },
   "automaticCleanupFollower": {
-    "status": "prepared-independent-review-pass-publication-pending",
-    "publicationStatus": "pending",
+    "status": "terminal-bounded-partial-deadline",
+    "publicationStatus": "published",
     "trigger": "Separate workflow_run follower after successful ordinary China daily",
     "queue": "Existing retirement queue and exact durable witnesses",
     "concurrency": "catalog-next-china",
@@ -165,10 +166,198 @@
     "supplierCallsPermitted": false,
     "applicationBuildPermitted": false,
     "sourcePreparationOrActivationPermitted": false,
-    "controllerSha": null,
-    "runId": null,
-    "acceptedResult": null,
-    "independentReviewReportSha256": "b203beaa7d748e6414fb474cb5a39db8cd6907fb78df66e9cb2b2b39159cdaad"
+    "controllerSha": "c63118993dcf964f08367730591d1446f135980c",
+    "runId": 46614809894,
+    "acceptedResult": {
+      "classification": "bounded_partial_deadline",
+      "acceptedDailyRunId": 46590205696,
+      "acceptedDailyConclusion": "success",
+      "separateCleanupConclusion": "failure",
+      "queueTasksCollectedAndPruned": 1,
+      "queueTasksRemaining": 1,
+      "deletionCountersAreActualObserved": true,
+      "allRetiredDataRemoved": false
+    },
+    "independentReviewReportSha256": "b203beaa7d748e6414fb474cb5a39db8cd6907fb78df66e9cb2b2b39159cdaad",
+    "predeleteBudgetReview": {
+      "status": "NO_PROVEN_28_MINUTE_STARVATION_FROM_OLD_INTERVAL",
+      "summarySha256": "1e27820e32696091a674bf72b809c8924e8510d4642c4efc906dec89a374875c",
+      "oldPreFirstProgressSecondsApprox": 1766.864246,
+      "oldIntervalIsNotPureCaptureTime": true,
+      "oldDailyCollectionPolicyOmitted": true,
+      "newFollowerCollectionPolicy": "reg-retention-bounded-v1",
+      "existingCaptureConcurrency": 8,
+      "existingDeleteBatchLimit": 64,
+      "retirementRecordAllowsPartialDeletionResume": true,
+      "initialCaptureCheckpointedBeforeFullRecord": false,
+      "actualFollowerOutcomeStillRequired": false,
+      "codeOrLimitChangedByReview": false,
+      "actualPendingCaptureCompleted": true,
+      "actualPendingImmutableRecordVerified": true,
+      "initialCaptureRestartRiskObserved": false
+    },
+    "runNumber": 1,
+    "jobId": 142529000487,
+    "event": "workflow_run",
+    "headSha": "c63118993dcf964f08367730591d1446f135980c",
+    "createdAt": "2026-12-01T09:16:25Z",
+    "jobStartedAt": "2026-12-01T09:16:30Z",
+    "drainStartedAt": "2026-12-01T09:16:58Z",
+    "cleanupDeadlineAt": "2026-12-01T09:44:30Z",
+    "actualProducerBindingFromReportVerified": true,
+    "reviewedSourceSha": "0951312872ffbbdc9094f2c186a57c8edd9cc5fe",
+    "run": {
+      "id": 46614809894,
+      "number": 1,
+      "path": ".github/workflows/catalog-next-china-retention.yml",
+      "event": "workflow_run",
+      "status": "completed",
+      "conclusion": "failure",
+      "headSha": "c63118993dcf964f08367730591d1446f135980c",
+      "headBranch": "main",
+      "attempt": 1,
+      "createdAt": "2026-12-01T09:16:25Z",
+      "updatedAt": "2026-12-01T09:44:35Z"
+    },
+    "job": {
+      "id": 142529000487,
+      "name": "retain",
+      "startedAt": "2026-12-01T09:16:30Z",
+      "completedAt": "2026-12-01T09:44:34Z",
+      "conclusion": "failure"
+    },
+    "producer": {
+      "runId": "46590205696",
+      "attempt": "1",
+      "headSha": "c63118993dcf964f08367730591d1446f135980c",
+      "workflowId": 429950403,
+      "event": "push"
+    },
+    "report": {
+      "version": 1,
+      "kind": "china-retention-cycle-v1",
+      "market": "china",
+      "completed": false,
+      "status": "deadline",
+      "supplierRequests": 0,
+      "sourcePreparations": 0,
+      "applicationBuilds": 0,
+      "publicationReservations": 0,
+      "acceptedStateWrites": 0,
+      "intentStateWrites": 0,
+      "leaseAcquired": true,
+      "leaseReleased": true,
+      "startedAt": "2026-12-01T09:16:58.348Z",
+      "controllerSha": "c63118993dcf964f08367730591d1446f135980c",
+      "producer": {
+        "runId": "46590205696",
+        "attempt": "1",
+        "headSha": "c63118993dcf964f08367730591d1446f135980c",
+        "workflowId": 429950403,
+        "event": "push"
+      },
+      "deadlineAt": "2026-12-01T09:44:30.000Z",
+      "acceptedGenerationId": "gen_china_46590205696_1",
+      "currentRuntimeSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+      "acceptedRevision": 146,
+      "retention": {
+        "completed": false,
+        "status": "deadline",
+        "pending": 1,
+        "enqueued": 0,
+        "collected": 1,
+        "pruned": 1,
+        "deletedObjects": 1716,
+        "deletedBytes": 2875302679,
+        "alreadyAbsentObjects": 398,
+        "hostCleanupsCompleted": 2,
+        "retiredContainers": 0,
+        "filesDeleted": 0,
+        "freedBytes": 0,
+        "errorCode": "deadline",
+        "stage": "collection",
+        "collectionProgress": {
+          "stage": "delete_parts",
+          "plannedObjects": 1906,
+          "capturedObjects": 1906,
+          "checkedObjects": 193,
+          "tombstonesWritten": 1,
+          "retirementRecordVerified": true
+        }
+      },
+      "errorCode": "deadline",
+      "failure": {
+        "phase": "maintenance",
+        "reason": "deadline"
+      },
+      "finishedAt": "2026-12-01T09:44:31.237Z"
+    },
+    "artifactVerification": {
+      "artifactId": 15471956958,
+      "runId": 46614809894,
+      "zipBytes": 878,
+      "zipSha256": "609bb264ce7dc4f72f6d8f61970a7a3be39a988289e39e7b62137f501eead58f",
+      "crcVerified": true,
+      "entries": [
+        {
+          "path": "catalog-next-china-retention-report.json",
+          "bytes": 1579,
+          "sha256": "e50c52c3ca37e2a989a0b19aadf73a07ff30cd19a73984fe2a857d59e0ddae7c"
+        }
+      ]
+    },
+    "summarySha256": "b9a7595f41af63f284b8cfb4ad02e2ba2404a5ead87872f2eb5dc18a70eadcd5",
+    "fullJobLogSha256": "8bba8a215843905f91b1cec1717014e2422ef915994af07df446731b0e637caf",
+    "checkpointEvidence": {
+      "captureCompletedForPendingTask": true,
+      "immutableRetirementRecordVerified": true,
+      "tombstoneWrittenThisAttempt": true,
+      "lastCollectionStage": "delete_parts",
+      "plannedObjects": 1906,
+      "capturedObjects": 1906,
+      "checkedObjects": 193,
+      "exactRemainingPresentObjectsExported": false,
+      "resumeContract": "The existing collector reads and validates an existing immutable RETIREMENT record before any fresh capture; current/rollback/pending state and lease fences are rechecked before mutations."
+    },
+    "protectedReferenceEvidence": {
+      "observedAcceptedGenerationId": "gen_china_46590205696_1",
+      "observedCurrentRuntimeSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+      "observedAcceptedRevision": 146,
+      "acceptedStateWrites": 0,
+      "intentStateWrites": 0,
+      "rawAcceptedAndRollbackPointersExported": false,
+      "rawRetirementRecordExported": false,
+      "retirementRecordDigestExported": false,
+      "sourceGuard": "Unchanged queue candidateFence rejects current, rollback and pending references before collection; collector fence rechecks accepted/intent observations and retirement seal before mutations."
+    },
+    "logEvidence": {
+      "invocationAt": "2026-12-01T09:16:58.0979611Z",
+      "finalReportAt": "2026-12-01T09:44:31.2388023Z",
+      "intermediateStructuredGcEvents": 0,
+      "individualCaptureOrDeletionTimestampsExported": false,
+      "finalReportEqualsArtifact": true
+    },
+    "hostCleanupEvidence": {
+      "completedChecks": 2,
+      "retiredContainers": 0,
+      "filesDeleted": 0,
+      "freedBytes": 0,
+      "interpretation": "Two host cleanup checks completed; their exported counters report no containers, files or bytes removed during this follower."
+    },
+    "rawLogsPublished": false,
+    "continuation": {
+      "mechanism": "Existing scheduled not_due catch-up drains the same durable queue, under fresh lease and current/rollback/state fences. The next successful data daily also triggers a separate follower.",
+      "existingDailyScheduleUtc": [
+        "0 14 * * *",
+        "17 0,3,6,9,12,15,18,21 * * *"
+      ],
+      "nextRunActuallyObserved": false,
+      "queueEmptyVerified": false,
+      "manualRefreshForCleanupInvoked": false,
+      "timeoutsOrGuardsChangedAfterPartialResult": false,
+      "completedInitialCaptureNeedNotRepeat": true,
+      "basis": "Reviewed existing daily-controller schedule-only due guard and daily-entry not_due drain path; actual pending retirement record is verified in retention1. Future completion remains unobserved."
+    }
   },
   "localValidation": {
     "parityTargeted": {
@@ -272,10 +461,10 @@
     }
   },
   "publication": {
-    "status": "pending",
+    "status": "controller-published-daily20-accepted",
     "baseSha": "75670ac4194a66bc62bce63e7e238015b5766e16",
-    "sourceSha": null,
-    "sourceTree": null,
+    "sourceSha": "0951312872ffbbdc9094f2c186a57c8edd9cc5fe",
+    "sourceTree": "7ca10fc3a4b0491a68c5925950467ad568222b07",
     "changedBlobs": [
       {
         "path": "scripts/catalog-next/daily-controller.mjs",
@@ -343,14 +532,20 @@
         "gitBlob": "8c667e6132d1b381b9041c132a9da7c764ae3369"
       }
     ],
-    "controllerSha": null,
-    "requiredCiRunId": null,
-    "requiredCiConclusion": null,
-    "dailyRunId": null,
-    "dailyConclusion": null,
-    "generationId": null,
-    "leaseReleased": null,
-    "liveAccepted": false
+    "controllerSha": "c63118993dcf964f08367730591d1446f135980c",
+    "requiredCiRunId": 46588333315,
+    "requiredCiConclusion": "success",
+    "dailyRunId": 46590205696,
+    "dailyConclusion": "success",
+    "generationId": "gen_china_46590205696_1",
+    "leaseReleased": true,
+    "liveAccepted": true,
+    "controllerPublishedWithCas": true,
+    "markerOnlyPushVerified": true,
+    "dailyEvent": "push",
+    "dailyAttempt": 1,
+    "controllerGitProofSha256": "58c17b8cc11d53d874ab145d89052bd84dbbe086d087c23b46610c68c51afc41",
+    "finalIndependentReviewSha256": "13119343b51cb6ec9c76eeaedd80ab09a576876ceb01144521a79f5cebd08ebf"
   },
   "verificationRecords": [
     {
@@ -364,14 +559,523 @@
     {
       "name": "verified-daily19-summary.json",
       "sha256": "7d27e6455af2bed92dd1827be32d0aa5e0daca4b00647c7b9a931f6c35d42991"
+    },
+    {
+      "name": "later-runs-full-log-summary.json",
+      "sha256": "9039f8450ec9e8aceb49fe2bf7d0302a8da142ded48d3b262dac1ee8a212b036"
+    },
+    {
+      "name": "verified-impact-summary.json",
+      "sha256": "ae0d0de8e70d93efa3dbe1a5f76990f40f2d9e110b46dd7414449c5cae31f1c5"
+    },
+    {
+      "name": "retention-predelete-window-review.json",
+      "sha256": "1e27820e32696091a674bf72b809c8924e8510d4642c4efc906dec89a374875c"
+    },
+    {
+      "name": "verified-daily20-summary.json",
+      "sha256": "25dcb2a2ff33cba43ea93338f88c25aa7eb5b8baf44a1dfa112ed1d515b87b63"
+    },
+    {
+      "name": "public-after-daily20.json",
+      "sha256": "422bd519d0410603ab65915c742f0e46764abdb9a713910d5ba6d380586a74ad"
+    },
+    {
+      "name": "verified-retention1-summary.json",
+      "sha256": "b9a7595f41af63f284b8cfb4ad02e2ba2404a5ead87872f2eb5dc18a70eadcd5"
+    },
+    {
+      "name": "public-after-retention1.json",
+      "sha256": "4aa18874bc73192bf77a7aa8691a5ff8e8e8bcd8d71434d9cbcc2823a7873fc7"
+    },
+    {
+      "name": "daily20-docs-independent-review.json",
+      "sha256": "d55a01aa2d4bb7b413d57343d6f450bc16844f1b20ce15f7f19ed16b0ef50961"
     }
   ],
   "limits": [
     "No exact underlying control-refused cause is exported by the historical 15/17/18/19 artifacts. A parity gap or successful local test does not identify that missing historical cause.",
     "The restored-generation transport failure in 16 is distinct from supplier access and from the post-acceptance cleanup incident in 13.",
     "Old six-hour cleanup separation was already fixed 29 November; the new follower schedules the existing queue separately and does not rewrite that history.",
-    "New controller publication, successful live refresh, final lease release and actual follower cleanup remain pending.",
-    "No new workflow, private probe, supplier call or application publication was performed to prepare this record.",
-    "The previous exact83 reconciliation marker remains unreferenced; its receipt pins are not reused for this repair."
-  ]
+    "The previous exact83 reconciliation marker remains unreferenced; its receipt pins are not reused for this repair.",
+    "Historical investigation/local preparation did not probe suppliers or the private host. The separately authorized ordinary daily20 completed; applicationBuilds, encyclopediaWrites and otherMarketWrites are0.",
+    "Daily20 source preparation and pricing phase published:false/zero-write fields are scoped to those phases; the outer cycle published:true and durable generation storage are separately confirmed.",
+    "Daily20 reports no typed failure/heartbeat uncertainty. Actual internal GET retry counts are not exported; successful completion does not identify the historical leaf causes.",
+    "The actual active image digest, host receipt hash, accepted-state ETags and raw current/rollback tuple are not separately exported. Source-derived predecessor rollback must remain labelled as inference.",
+    "The target live selection/detail/price/city journey passed. A similar-offers warning remained visible; no successful check of all other-market recommendations or real messenger delivery is claimed.",
+    "Daily20 is terminal success and its separate follower is terminal failure/deadline after real partial deletion. One durable queue task remains. Continuation is available through the existing scheduled catch-up; completed=true/pending=0 has not yet been observed and all old data removed is not claimed.",
+    "After retention1, fresh public health again reports R5. A new selection journey could not be completed because of cloud browser renderer/protocol errors; this is not evidence of a site failure and does not replace the earlier completed journey."
+  ],
+  "requiredCi": {
+    "status": "PASS",
+    "runId": 46588333315,
+    "runNumber": 167,
+    "runAttempt": 1,
+    "conclusion": "success",
+    "controllerSha": "0951312872ffbbdc9094f2c186a57c8edd9cc5fe",
+    "runtimeSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+    "controllerTests": {
+      "tests": 2633,
+      "pass": 2602,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 31
+    },
+    "nativeRuntimeTests": {
+      "tests": 1071,
+      "pass": 1071,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "testFiles": 110,
+      "runtimeRestored": true,
+      "compatibilityPatchApplied": false
+    },
+    "typecheck": {
+      "web": "PASS",
+      "engine": "PASS",
+      "evidence": "Both compiler commands in the successful mandatory step 15"
+    },
+    "summarySha256": "1e033f14092ef68932dc29c9c432e9b791b1857a66f8a336d93db6aaeb41147c",
+    "jobLogSha256": "2d83592663fc6b32b0eb6b143e5d19dba5100dbdc1995d139be7dc29f7218038",
+    "realMessengerDeliveryTested": false
+  },
+  "publicDuringPreparation": {
+    "record": "public-during-daily20.json",
+    "sha256": "7ee0b3d696095f70a0da6b448423255a20f6344de2cddd49261b27bdb29bbaef",
+    "acceptedRuntimePreserved": true,
+    "doesNotProveNewDataAcceptance": true,
+    "latestRecheck": {
+      "record": "public-during-daily20-recheck-0857.json",
+      "observedAt": "2026-12-01T08:57:57.145Z",
+      "sha256": "d80a64ae81f41b85ec20ea3facf4a1d9f53ccf0370c853d5218a1a9a97271af3",
+      "observedPreparedGeneration": "gen_china_46238032535_1",
+      "city": "Новокузнецк",
+      "resultCount": 6,
+      "firstCardPriceRub": 2572434,
+      "newGenerationObserved": false
+    },
+    "observedPreparedGeneration": "gen_china_46238032535_1"
+  },
+  "fullHistoricalJobLogsReview": {
+    "result": "NO_ADDITIONAL_LEAF_DIAGNOSTIC_EXPORTED",
+    "runIds": [
+      46313096797,
+      46327586811,
+      46381621267,
+      46528356140
+    ],
+    "summarySha256": "9039f8450ec9e8aceb49fe2bf7d0302a8da142ded48d3b262dac1ee8a212b036",
+    "findings": [
+      "Daily15/17/18 full production stdout contains phase/source-delta progress and only china_daily_failed at the outer failure boundary. The more specific china_refresh_control_refused is present in generation artifacts, not in the corresponding stdout.",
+      "Daily16 full stdout repeats china_generation_storage_transport. Its last reported restoration checkpoint is 200 of 416 parts; the exact failed part and underlying transport error are not exported.",
+      "All four logged terminal cycle JSON objects equal the corresponding previously verified artifact objects, including sourcePrepared:false, published:false and leaseReleased:true.",
+      "No extra cause, errno, timeout, HTTP status, exception stack or authority-versus-collection-controls origin is exported in the actual --run step.",
+      "The original why-not-updated classification remains incomplete at the underlying-cause level; elapsed duration is not used as causal evidence."
+    ],
+    "rawLogsPublished": false
+  },
+  "concurrentRegistryCleanupReview": {
+    "runId": 46596091550,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46596091550",
+    "conclusion": "failure",
+    "result": "AUTHENTICATION_REFUSAL_BEFORE_REGISTRY_INVENTORY_OR_CLEANUP",
+    "observedFailure": {
+      "code": "IAM_HTTP_401",
+      "at": "2026-12-01T07:10:02.2272989Z",
+      "specificCredentialFailureCause": null
+    },
+    "imageInventoryReached": false,
+    "imageDeleteReached": false,
+    "regHostSshContact": false,
+    "chinaStateOrLeaseReadWrite": false,
+    "basis": "Observed IAM exception terminates the exact entry before inventory, report creation or DELETE. Imported helpers define functions without top-level network or host operations.",
+    "connectionToDaily20DurationEstablished": false,
+    "summarySha256": "ae0d0de8e70d93efa3dbe1a5f76990f40f2d9e110b46dd7414449c5cae31f1c5",
+    "repairOrRerunAttempted": false,
+    "rawLogsPublished": false
+  },
+  "daily20": {
+    "run": {
+      "id": 46590205696,
+      "number": 20,
+      "path": ".github/workflows/catalog-next-china-daily.yml",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "headSha": "c63118993dcf964f08367730591d1446f135980c",
+      "headBranch": "main",
+      "attempt": 1,
+      "createdAt": "2026-12-01T06:24:37Z",
+      "updatedAt": "2026-12-01T09:16:20Z"
+    },
+    "job": {
+      "id": 142445905476,
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-12-01T06:24:43Z",
+      "completedAt": "2026-12-01T09:16:19Z"
+    },
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46590205696",
+    "artifact": {
+      "id": 15470285547,
+      "name": "catalog-next-china-daily-report",
+      "bytes": 3285,
+      "sha256": "de469bbb01df58a107bfd038462208e385c27b051d0081be0b2d67d4b2b102e5",
+      "digestVerified": true,
+      "crcVerified": true
+    },
+    "summarySha256": "25dcb2a2ff33cba43ea93338f88c25aa7eb5b8baf44a1dfa112ed1d515b87b63",
+    "fullJobLogSha256": "2d1126ecb4b7cde83ee5dd290b94467416fbcf9a4e7a8a8f3085c861a8eeee20",
+    "cycle": {
+      "version": 1,
+      "kind": "china-daily-cycle-v1",
+      "market": "china",
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "recovered": false,
+      "sourcePrepared": true,
+      "applicationBuilds": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "retentionResume": {
+        "status": "remembered",
+        "completed": true,
+        "witnessRemembered": true,
+        "deletedObjects": 0,
+        "deletedBytes": 0,
+        "alreadyAbsentObjects": 0,
+        "enqueued": 0,
+        "collected": 0,
+        "pruned": 0,
+        "pending": 2,
+        "retiredContainers": 0,
+        "filesDeleted": 0,
+        "freedBytes": 0
+      },
+      "hostCleanupBeforeReserve": {
+        "completed": true,
+        "retiredContainers": 0,
+        "filesDeleted": 0,
+        "freedBytes": 0
+      },
+      "appImageCleanupBeforeReserve": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "already_absent",
+        "uncertain": false,
+        "imagesRemoved": 0,
+        "runtimeSha": "d203af11272e75009a5e8bed3baae5bbb89502a9",
+        "imageId": "sha256:09a2712389370bfd1afae7456cf24b31fa313ee1d206203532d64fc5157ac822",
+        "witnessSha256": "d4288d8760429f5ce3e002b6d03ed93f5764e47afab7fd155747c037d19ad586",
+        "diskFreeBytesBefore": 40338210816,
+        "diskFreeBytesAfter": 40338210816,
+        "measuredFreeBytesChange": 0,
+        "reason": "already_absent"
+      },
+      "preparedGenerationId": "gen_china_46590205696_1",
+      "hostCleanup": {
+        "completed": true,
+        "retiredContainers": 1,
+        "filesDeleted": 7,
+        "freedBytes": 13184728051
+      },
+      "appImageCleanup": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "removed",
+        "uncertain": false,
+        "imagesRemoved": 1,
+        "runtimeSha": "6c0abce91fd092c3d556149ead931d9b41d1430f",
+        "imageId": "sha256:4851c70cff38995ee68c767e008c8398a3f40c9d87c1226b738a31833b10b97b",
+        "witnessSha256": "612dd9ed4220d949bfa7bbe8d9fb8d70ec93271ace52aeb761e40b6c44e1a65b",
+        "diskFreeBytesBefore": 40641372160,
+        "diskFreeBytesAfter": 41830703104,
+        "measuredFreeBytesChange": 1189330944,
+        "reason": "exact_terminal_image"
+      },
+      "retention": {
+        "status": "remembered",
+        "completed": true,
+        "witnessRemembered": true,
+        "deletedObjects": 0,
+        "deletedBytes": 0,
+        "alreadyAbsentObjects": 0,
+        "enqueued": 0,
+        "collected": 0,
+        "pruned": 0,
+        "pending": 2,
+        "retiredContainers": 0,
+        "filesDeleted": 0,
+        "freedBytes": 0
+      },
+      "finishedAt": "2026-12-01T09:16:14.190Z",
+      "acceptedGenerationId": "gen_china_46590205696_1",
+      "sourceObservedAt": "2026-12-01T07:30:44.184Z",
+      "sourceCursor": 13467480,
+      "leaseReleased": true,
+      "cleanupMode": "enqueue-only",
+      "cleanupDeadlineAt": null
+    },
+    "source": {
+      "sourceObservedAt": "2026-12-01T07:30:44.184Z",
+      "sourceCursor": 13467480,
+      "supplierLatestVerified": true,
+      "sourceDescriptorSha256": "1098115fd82b3adc8bd18570b9f0ea795eaaae0699154677102b8711b00989ad",
+      "reconciliation": {
+        "version": 1,
+        "market": "china",
+        "inputCoverage": "verified_private_source_and_complete_delta",
+        "sourceObservedAt": "2026-12-01T07:30:44.184Z",
+        "supplierLatestVerified": true,
+        "minimumYear": 2014,
+        "finalAdmissionApplied": false,
+        "sourceRows": 295749,
+        "eligible": 287664,
+        "yearBeforeMinimum": 8085,
+        "yearUnknown": 0,
+        "missingPrice": 0,
+        "missingPower": 17736,
+        "idsSha256": "3e1042217344911fe8f8cc3c140b67922b9c605075422d4d8168e50008c0cba0",
+        "rowsSha256": "f17552c9ee7c0547e491c26ec5296d52002642aa142425fc58c0abe1954f5942",
+        "baseSourceRows": 295592,
+        "insertedRows": 16123,
+        "updatedRows": 13497,
+        "unchangedRows": 266129,
+        "removedRows": 15966,
+        "quarantinedRows": 0,
+        "removedOutsideBase": 358,
+        "quarantinedOutsideBase": 49,
+        "unresolvedDetails": 0,
+        "priorReportedQuarantined": 32,
+        "allInputRowsAccountedFor": true,
+        "missingValuesInvented": false,
+        "pricesRecalculated": false,
+        "publicationReady": false
+      }
+    },
+    "pricingRuntime": {
+      "runtimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+      "runtimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+      "runtimeDiffSha256": "b4a945a00093e5bf2d8ee06891634d75c23d4fdd2c88668583f1345f59a614c5"
+    },
+    "pricingReconciliation": {
+      "version": 1,
+      "kind": "china-frozen-pricing-reconciliation-v1",
+      "market": "china",
+      "generationId": "gen_china_46590205696_1",
+      "sourceObservedAt": "2026-12-01T07:30:44.184Z",
+      "supplierLatestVerified": true,
+      "pricingAsOf": "2026-12-01T07:33:37.898Z",
+      "sourceRows": 295749,
+      "admittedRows": 287021,
+      "excludedRows": 8728,
+      "pricedRows": 183419,
+      "sellerOnlyRows": 103602,
+      "unpricedRows": 0,
+      "missingPhotoRows": 0,
+      "missingIdentityRows": 0,
+      "editorialChangedRows": 1,
+      "encyclopediaChangedRows": 206941,
+      "cityPatchJsonBytes": 7236668734,
+      "cityPatchStoredBytes": 560656533,
+      "maxCityMapJsonBytes": 32733,
+      "excluded": {
+        "year_before_minimum": 8085,
+        "vehicle_excluded": 642,
+        "reviewed_duplicate": 1
+      },
+      "cityCount": 33,
+      "cityLedgerRows": 287021,
+      "cityPriceRows": 9471693,
+      "allInputRowsAccountedFor": true,
+      "priorPricesReused": false,
+      "missingValuesInvented": false,
+      "orderedInputRowsSha256": "94a4d67d69cac534e093689cb4c714fa864f6d6b09493a1a9c55047ff0a732fe",
+      "preparedDetailsSha256": "3fc17fac6c63e60557aa9ec8203f759315567c4f67de0f678533e55f478024a2",
+      "preparedCityLedgersSha256": "44a890343694f37245f3540f7f3f4a83b941af4802a0a5d23f2ca260b438393c",
+      "published": false,
+      "sourceApiCalls": 0,
+      "remoteStorageWrites": 0,
+      "localOnlyPricing": true,
+      "encyclopediaWritten": false,
+      "otherMarketsWritten": false
+    },
+    "sourceInput": {
+      "kind": "accepted-generation",
+      "owner": {
+        "runId": "46238032535",
+        "attempt": "1",
+        "revision": "8d4fc792b1e00d99f4dab0f7a58528dc86e29cbb"
+      },
+      "receiptSha256": "76d5f5a5e1e5dc43dd518b26ac637de6f2ddfdf7a6b6b35c94c75bb95dbccf85",
+      "sourceDescriptorSha256": "b00e8865def6f3c8d30b1315a1e555e94ea65d615933fbd58c9f2aef20796cfe",
+      "generationId": "gen_china_46238032535_1",
+      "runtimeSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+      "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+      "sourceCursor": 13419978,
+      "sourceObservedAt": "2026-11-29T08:36:05.310Z"
+    },
+    "generationManifestSha256": "cb02372c86cf43f2c3487e16fcfad3121a0c1e56b2cfa4fe964e34e572183bae",
+    "generationReceiptSha256": "acf29264df29d7a6cce01231cdc23f92ea37ac7264cbc5533b2b8227c76262d0",
+    "generationStoredBytes": 3316936600,
+    "derivedBalances": {
+      "cursorAdvance": 47502,
+      "sourceRowsFormula": "295592 + 16123 - 15966 - 0 = 295749",
+      "admissionFormula": "287021 + 8728 = 295749",
+      "priceCategoriesFormula": "183419 + 103602 + 0 = 287021",
+      "cityPriceRowsFormula": "287021 x 33 = 9471693"
+    },
+    "servingRuntime": {
+      "sourceInputRuntime": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+      "sourceInputPricing": "64c6338e0db23c8999096bceefbf113c0136fe15",
+      "sameRuntimeAndImageRequiredByReviewedDailyStage": true,
+      "applicationBuilds": 0,
+      "currentImageDigestExported": false,
+      "actualImageDigest": null
+    },
+    "rollback": {
+      "rawAcceptedStateExported": false,
+      "rawHostReceiptExported": false,
+      "actualHostReceiptSha256": null,
+      "rawCurrentRollbackTuple": null,
+      "codeDerivedPredecessor": {
+        "generationId": "gen_china_46238032535_1",
+        "runtimeSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+        "basis": "daily-controller passes previous accepted state; china-state commit sets rollback to intent.previous.value.current; artifact does not expose a fresh raw pointer"
+      },
+      "obsolete6cImageRemoval": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "removed",
+        "uncertain": false,
+        "imagesRemoved": 1,
+        "runtimeSha": "6c0abce91fd092c3d556149ead931d9b41d1430f",
+        "imageId": "sha256:4851c70cff38995ee68c767e008c8398a3f40c9d87c1226b738a31833b10b97b",
+        "witnessSha256": "612dd9ed4220d949bfa7bbe8d9fb8d70ec93271ace52aeb761e40b6c44e1a65b",
+        "diskFreeBytesBefore": 40641372160,
+        "diskFreeBytesAfter": 41830703104,
+        "measuredFreeBytesChange": 1189330944,
+        "reason": "exact_terminal_image"
+      }
+    },
+    "diagnostics": {
+      "cycleFailureDiagnosticPresent": false,
+      "generationFailureDiagnosticPresent": false,
+      "heartbeatReadUncertaintyPresent": false,
+      "leaseReleaseFailurePresent": false,
+      "leaseReleased": true,
+      "retryAttemptCountersExported": false
+    },
+    "browserAndHostEvidence": {
+      "functionalPhaseObserved": true,
+      "timingPhaseObserved": true,
+      "candidateCheckedPhaseObserved": true,
+      "rawBrowserDetailsInLog": false,
+      "independentCaseMatrixVerifiedFromExport": false,
+      "basis": "accepted cycle passes the existing host/browser acceptance gate; aggregate and progress phases exported, individual raw browser/host receipts are not"
+    },
+    "controllerContracts": {
+      "tests": 2633,
+      "suites": 0,
+      "pass": 2602,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 31,
+      "todo": 0,
+      "duration_ms": 102032.275148
+    },
+    "verifiedCheckCount": 30,
+    "verificationChecksSha256": "a44ddaf51d3310084e737c401dc08c79b36788267715212e6a45966444803378",
+    "acceptedAtExported": false,
+    "finishedAtMeaning": "Cycle completion after successful acceptance; not a separately exported exact acceptance timestamp."
+  },
+  "publicAfterAcceptance": {
+    "record": "public-after-daily20.json",
+    "sha256": "422bd519d0410603ab65915c742f0e46764abdb9a713910d5ba6d380586a74ad",
+    "observedFrom": "2026-12-01T09:18:15.921Z",
+    "observedThrough": "2026-12-01T09:23:17.499Z",
+    "selection": {
+      "source": "owner-provided existing short selection link; token deliberately omitted from report",
+      "market": "china",
+      "make": "Volkswagen",
+      "model": "Tiguan",
+      "city": "Новокузнецк",
+      "yearFrom": 2021,
+      "yearTo": 2023,
+      "budgetFrom": 2400000,
+      "budgetTo": 2700000,
+      "mileageTo": 80000,
+      "engineTo": 1500,
+      "resultCount": 5,
+      "overallCounter": 5,
+      "chinaCounter": 5,
+      "numericOnlyCounters": true,
+      "observedPreparedGeneration": "gen_china_46590205696_1",
+      "firstCardPriceRub": 2577888
+    },
+    "detail": {
+      "openedViaActualSelectionCard": true,
+      "title": "Volkswagen Tiguan L — 2023, 1,4 л — 2 577 888 ₽",
+      "observedPreparedGeneration": "gen_china_46590205696_1",
+      "selectedCity": "Новокузнецк",
+      "priceLabel": "Стоимость под ключ",
+      "priceRub": 2577888,
+      "deliveryFrom": "Уссурийск",
+      "deliveryTo": "Новокузнецк",
+      "deliveryRub": 120000,
+      "expandedPriceStructureCity": "Новокузнецк",
+      "expandedPriceStructureDeliveryRub": 120000,
+      "sameCityChosenThroughPicker": true,
+      "priceAfterSameCityRub": 2577888,
+      "deliveryAfterSameCityRub": 120000,
+      "pageChinaCount": 287021
+    },
+    "health": {
+      "url": "https://avtocena.com/api/health",
+      "ok": true,
+      "service": "avtocena-web",
+      "catalogProjectionParts": "scoped-v1",
+      "releaseSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "checks": {
+      "newGenerationObservedOnListAndDetail": true,
+      "listDetailPricesEqual": true,
+      "sameCityPriceStable": true,
+      "cityMatchesDeliveryStructure": true,
+      "acceptedApplicationRuntimePreserved": true
+    },
+    "limitations": [
+      "The selection count changed from6 to5 under the new data/prices; this check does not establish which supplier or budget condition caused the change.",
+      "The page displayed a warning that some similar offers were not loaded. Target selection, detail and price/city checks completed; other-market recommendations were not clicked or retried.",
+      "Public health establishes runtime releaseSha, not a private active-image digest or rollback pointer.",
+      "No messenger message was sent; real Telegram/MAX delivery is not claimed."
+    ]
+  },
+  "postRetentionPublicCheck": {
+    "record": "public-after-retention1.json",
+    "sha256": "4aa18874bc73192bf77a7aa8691a5ff8e8e8bcd8d71434d9cbcc2823a7873fc7",
+    "version": 1,
+    "kind": "china-retention1-post-terminal-public-check-v1",
+    "recordedAt": "2026-12-01T09:48:28.143Z",
+    "afterRetentionRunId": 46614809894,
+    "health": {
+      "url": "https://avtocena.com/api/health",
+      "ok": true,
+      "service": "avtocena-web",
+      "catalogProjectionParts": "scoped-v1",
+      "releaseSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "selectionRecheckCompleted": false,
+    "selectionRecheckLimitation": "Cloud browser renderer crash and protocol timeouts; no new full selection/detail journey obtained after retention terminal. The completed09:18-09:23 journey is recorded separately.",
+    "siteFailureEstablished": false,
+    "privateHostOrSupplierProbes": false
+  }
 }
