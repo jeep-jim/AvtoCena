@@ -3,9 +3,9 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
-  "runtimeSha": "828c9d5bb419d99d5d0b95fecc0ae18be81ff1ad",
-  "runtimeTree": "6d37da4b1a292b83d44497c6efe13557b63ca8df",
-  "runtimeDiffSha256": "5aed0b6aab5274ff9b1a531a372dcab5cc27743a1163b201e46db625b687dd95",
+  "runtimeSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+  "runtimeTree": "14696ea1093f0526458ccc4bf61cdfad0720132d",
+  "runtimeDiffSha256": "99594c8ef202447af04630f97012d39c0a2e5efefe43456872b28da3f26a6578",
   "runtimeFiles": [
     "apps/web/app/(public)/cars/offer/[id]/page.tsx",
     "apps/web/app/api/catalog/recommendations/data.ts",
@@ -19,7 +19,8 @@
     "tests/browser/japan-mini-related-count-fixture.tsx",
     "tests/browser/japan-mini-related-count.mjs",
     "tests/japan-mini-presentation.test.ts",
-    "tests/japan-recommendations.test.ts"
+    "tests/japan-recommendations.test.ts",
+    "tests/offer-navigation-performance.test.ts"
   ],
   "source": {
     "owner": {
@@ -35,7 +36,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "2579a64771a73442e939498a6a4cddb4e77ff2c36edd8a9885ec2110561bc6cd",
+  "pricingToServingDiffSha256": "0fbd44c581af7571c9e3f92fb8126acf14e7bc2966b24b224ef2fa3e5b3e287d",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",

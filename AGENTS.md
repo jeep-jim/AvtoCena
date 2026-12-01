@@ -1,7 +1,7 @@
 # Subsequent owner request — MINI identity and related-market count
 
 - On 01.12.2026 the owner asks why the Japan MINI detail displays BMW MINI and why the same-market recommendations show no number. This is a narrow new correction to the accepted application: public MINI presentation and propagation of the existing verified Japan count. Preserve source identity, original URLs, editorial titles, encyclopedia/technical matching, prices, numeric-only count semantics and source/cache limits. The observed raw BMW/MINI pair is not evidence of a recent source reclassification.
-- Exact candidate `828c9d5bb419d99d5d0b95fecc0ae18be81ff1ad` is a 13-file successor of accepted R5. Admit it through a separate exact source/profile and truthful bounded MINI/count live proof; retain historical profile pins and existing preservation fixtures. Do not manufacture the old broad Japan live flags or resume the old Audi inquiry. Preserve the accepted China generation and current/rollback authority without a new supplier refresh. See `docs/operations/2026-12-01-japan-mini-related-count.json` for preparation versus actual publication evidence.
+- Exact candidate `88a17d804fb049477d893d69d79defe70b928dd5` is a 14-file successor of accepted R5. Admit it through a separate exact source/profile and truthful bounded MINI/count live proof; retain historical profile pins and existing preservation fixtures. Do not manufacture the old broad Japan live flags or resume the old Audi inquiry. Preserve the accepted China generation and current/rollback authority without a new supplier refresh. See `docs/operations/2026-12-01-japan-mini-related-count.json` for preparation versus actual publication evidence.
 
 # Owner accepted China and Japan — 01.12.2026, 07:23 Asia/Krasnoyarsk
 

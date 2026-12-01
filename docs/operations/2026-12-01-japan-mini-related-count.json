@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "japan-mini-related-count-owner-correction-v1",
-  "updatedAt": "2026-12-01T17:32:00+07:00",
+  "updatedAt": "2026-12-01T17:44:47+07:00",
   "status": "prepared_not_deployed",
   "ownerRequest": "Проверить BMW MINI вместо MINI и отсутствие количества в других автомобилях того же рынка.",
   "scope": "Presentation of the AJ Japan BMW/MINI pair and the existing Japan related-market count; no new supplier collection or technical identity rewrite.",
@@ -27,12 +27,12 @@
     "countCause": "Recommendations retained only exactAjesCount, losing the verified source-count proof used by the existing numeric display policy; null rendered as a dash."
   },
   "candidate": {
-    "runtimeSha": "828c9d5bb419d99d5d0b95fecc0ae18be81ff1ad",
-    "runtimeTree": "6d37da4b1a292b83d44497c6efe13557b63ca8df",
+    "runtimeSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+    "runtimeTree": "14696ea1093f0526458ccc4bf61cdfad0720132d",
     "retainedRuntime": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
-    "runtimeDiffSha256": "5aed0b6aab5274ff9b1a531a372dcab5cc27743a1163b201e46db625b687dd95",
-    "manifestSha256": "c92ada284c62abaeb7a8c25f6f0b28e65776e35cdf1b9e31a0e61a9bde8e9338",
-    "changedFiles": 13,
+    "runtimeDiffSha256": "99594c8ef202447af04630f97012d39c0a2e5efefe43456872b28da3f26a6578",
+    "manifestSha256": "3b9113671655c36ea2a5b2a4c3da00bd65eec049a87089a3704848d77a395bf0",
+    "changedFiles": 14,
     "publicIdentity": "MINI",
     "preserved": [
       "Original offer identifier and BMW/MINI URL slug",
@@ -42,7 +42,9 @@
       "Prices, power evidence, formulas and source/cache limits",
       "Known zero, unknown count and source precision as distinct states"
     ],
-    "countBehavior": "Pass the original Japan count summary and known stock inventory to the shared numeric display policy. Never substitute the number of recommendation cards or label a source upper bound as an exact count."
+    "countBehavior": "Pass the original Japan count summary and known stock inventory to the shared numeric display policy. Never substitute the number of recommendation cards or label a source upper bound as an exact count.",
+    "previousCandidate": "828c9d5bb419d99d5d0b95fecc0ae18be81ff1ad",
+    "applicationBehaviorUnchangedFromPreviousCandidate": true
   },
   "localVerification": {
     "identityAndAdjacentNative": {
@@ -65,12 +67,18 @@
     "controllerReview": {
       "status": "passed",
       "files": 29,
-      "manifestSha256": "79828757af7efffcaea049befe23fb0b975ec4ba158f5682c74cc60591a7c5e8",
+      "manifestSha256": "17f4f6fa6ba26609ed5e3584792f19072a5cad4b09f14e7c0e798acac168938e",
       "manifest": "docs/operations/2026-12-01-japan-mini-related-count-review.json",
-      "independentChangedContracts": {
-        "passed": 63,
+      "reviewedRuntime": "88a17d804fb049477d893d69d79defe70b928dd5",
+      "previousReviewManifestSha256": "79828757af7efffcaea049befe23fb0b975ec4ba158f5682c74cc60591a7c5e8",
+      "repinOnlyFiles": 3,
+      "otherReviewedFilesByteIdentical": 26,
+      "actualGitSourcePricingAndPythonPins": "passed",
+      "narrowRepinContracts": {
+        "passed": 17,
         "failed": 0,
-        "skipped": 0
+        "skipped": 0,
+        "cancelled": 0
       }
     },
     "controllerPreparation": {
@@ -113,6 +121,19 @@
         "logSha256": "5e07ec1ca6d84611a1a95cac11aa72d078c733c9cf391a2c5c63c103a4b701c5"
       },
       "fullSuccessfulRemoteCiRequiredBeforeActivation": true
+    },
+    "successorCorrections": {
+      "navigationAndRenderedRecommendations": {
+        "passed": 23,
+        "failed": 0,
+        "skipped": 0
+      },
+      "actualFixtureGitGuard": {
+        "passed": 11,
+        "failed": 0
+      },
+      "changes": "Remove obsolete spelling assertion; accept generated untracked root artifacts while rejecting tracked/index edits and other untracked source",
+      "browserAndTypecheck": "still_require_successful_CI"
     }
   },
   "release": {
@@ -131,5 +152,33 @@
     "lastObservedPending": 1,
     "fullCleanupVerified": false,
     "priorEvidence": "docs/operations/2026-12-01-china-daily-reliability.json"
-  }
+  },
+  "priorCandidates": [
+    {
+      "runtimeSha": "828c9d5bb419d99d5d0b95fecc0ae18be81ff1ad",
+      "runtimeTree": "6d37da4b1a292b83d44497c6efe13557b63ca8df",
+      "runtimeDiffSha256": "5aed0b6aab5274ff9b1a531a372dcab5cc27743a1163b201e46db625b687dd95",
+      "manifestSha256": "c92ada284c62abaeb7a8c25f6f0b28e65776e35cdf1b9e31a0e61a9bde8e9338",
+      "changedFiles": 13,
+      "controllerSha": "eca073438af6214100bfefd957330f4ba619a634",
+      "requiredCiRunId": "46627610327",
+      "requiredCiNumber": 168,
+      "result": "failure_before_typecheck_and_mini_browser",
+      "controllerTests": {
+        "tests": 2666,
+        "passed": 2635,
+        "failed": 0,
+        "skipped": 31
+      },
+      "runtimeTests": {
+        "tests": 1113,
+        "passed": 1112,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failure": "obsolete count-expression spelling assertion in offer-navigation-performance.test.ts; lazy-loading assertions and actual rendered count tests retained",
+      "earlyBrowserGatesPassed": 6,
+      "deployed": false
+    }
+  ]
 }

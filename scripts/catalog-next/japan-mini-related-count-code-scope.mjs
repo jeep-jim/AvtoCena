@@ -17,7 +17,8 @@ export const JAPAN_MINI_RELATED_COUNT_REQUIRED_PATHS = Object.freeze([
   "tests/browser/japan-mini-related-count-fixture.tsx",
   "tests/browser/japan-mini-related-count.mjs",
   "tests/japan-mini-presentation.test.ts",
-  "tests/japan-recommendations.test.ts"
+  "tests/japan-recommendations.test.ts",
+  "tests/offer-navigation-performance.test.ts"
 ]);
 export const JAPAN_MINI_RELATED_COUNT_REVIEWED_FILES = Object.freeze([
   {
@@ -95,7 +96,7 @@ export const JAPAN_MINI_RELATED_COUNT_REVIEWED_FILES = Object.freeze([
     "beforeMode": null,
     "beforeSha256": null,
     "afterMode": "100644",
-    "afterSha256": "24bc6edf62f93288a5bc8f48b2d93145c8df21b641b905cd6ec2e8d0f0029ec6"
+    "afterSha256": "57a0734f9c5a05f3278f03bfc618a6003d9f73774f2a406a40f9565382f01fbf"
   },
   {
     "path": "tests/japan-mini-presentation.test.ts",
@@ -110,17 +111,24 @@ export const JAPAN_MINI_RELATED_COUNT_REVIEWED_FILES = Object.freeze([
     "beforeSha256": "df76b5c8f4197de188d3c97538f80a26c8e30e669ee54da90ced5cfd35061455",
     "afterMode": "100644",
     "afterSha256": "ce41955934466d2b71f9b4fe5772fe9058137e1428b384ea11cc770f69f9c27d"
+  },
+  {
+    "path": "tests/offer-navigation-performance.test.ts",
+    "beforeMode": "100644",
+    "beforeSha256": "c7b74eb2c860330abd8d5fbe7311928df5d76b964f0fac2f579bef62e9895e0e",
+    "afterMode": "100644",
+    "afterSha256": "4639fd65c2b33b3e6705c82bb67744b1ea011087eb3ffdd7fe740c67cd062694"
   }
 ].map(row => Object.freeze(row)));
 export const JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF = Object.freeze({
   "version": 1,
   "kind": "japan-mini-related-count-source-v1",
   "retainedRuntime": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
-  "runtimeSha": "828c9d5bb419d99d5d0b95fecc0ae18be81ff1ad",
-  "runtimeTree": "6d37da4b1a292b83d44497c6efe13557b63ca8df",
-  "runtimeDiffSha256": "5aed0b6aab5274ff9b1a531a372dcab5cc27743a1163b201e46db625b687dd95",
-  "manifestSha256": "c92ada284c62abaeb7a8c25f6f0b28e65776e35cdf1b9e31a0e61a9bde8e9338",
-  "files": 13
+  "runtimeSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+  "runtimeTree": "14696ea1093f0526458ccc4bf61cdfad0720132d",
+  "runtimeDiffSha256": "99594c8ef202447af04630f97012d39c0a2e5efefe43456872b28da3f26a6578",
+  "manifestSha256": "3b9113671655c36ea2a5b2a4c3da00bd65eec049a87089a3704848d77a395bf0",
+  "files": 14
 });
 export const JAPAN_MINI_RELATED_COUNT_CODE_PATHS = Object.freeze(
   JAPAN_MINI_RELATED_COUNT_REVIEWED_FILES.map(row => row.path).sort());
