@@ -1,8 +1,8 @@
 {
   "version": 1,
   "kind": "japan-mini-related-count-owner-correction-v1",
-  "updatedAt": "2026-12-01T17:44:47+07:00",
-  "status": "prepared_not_deployed",
+  "updatedAt": "2026-12-01T18:47:47+07:00",
+  "status": "controller_correction_reviewed_awaiting_required_ci_and_new_release",
   "ownerRequest": "Проверить BMW MINI вместо MINI и отсутствие количества в других автомобилях того же рынка.",
   "scope": "Presentation of the AJ Japan BMW/MINI pair and the existing Japan related-market count; no new supplier collection or technical identity rewrite.",
   "before": {
@@ -67,19 +67,32 @@
     "controllerReview": {
       "status": "passed",
       "files": 29,
-      "manifestSha256": "17f4f6fa6ba26609ed5e3584792f19072a5cad4b09f14e7c0e798acac168938e",
+      "manifestSha256": "61ad863f3bd87bdddc3ebb0489c84905dfefeefb390f29481f36de90461cac2c",
       "manifest": "docs/operations/2026-12-01-japan-mini-related-count-review.json",
       "reviewedRuntime": "88a17d804fb049477d893d69d79defe70b928dd5",
-      "previousReviewManifestSha256": "79828757af7efffcaea049befe23fb0b975ec4ba158f5682c74cc60591a7c5e8",
-      "repinOnlyFiles": 3,
-      "otherReviewedFilesByteIdentical": 26,
-      "actualGitSourcePricingAndPythonPins": "passed",
-      "narrowRepinContracts": {
-        "passed": 17,
+      "previousReviewManifestSha256": "17f4f6fa6ba26609ed5e3584792f19072a5cad4b09f14e7c0e798acac168938e",
+      "changedReviewedFiles": [
+        "scripts/catalog-next/japan-mini-related-count-live.mjs",
+        "scripts/catalog-next/release-host.py",
+        "tests/catalog-next-japan-mini-related-count-host.test.mjs",
+        "tests/catalog-next-japan-mini-related-count-live.test.mjs",
+        "tests/helpers/japan-mini-related-count-live-fixture.mjs"
+      ],
+      "otherReviewedFilesByteIdentical": 24,
+      "runtimeWorkingTreeClean": true,
+      "successSchemaAndReadFenceByteIdentical": true,
+      "independentLiveAndHost": {
+        "passed": 21,
+        "failed": 0,
+        "skipped": 0
+      },
+      "liveHostAndState": {
+        "passed": 27,
         "failed": 0,
         "skipped": 0,
-        "cancelled": 0
-      }
+        "logSha256": "4144be305ce9e4936ce613af41e361e4d2471339d23fd9d0cc0c46891fd261ea"
+      },
+      "testGroupsOverlap": true
     },
     "controllerPreparation": {
       "initialRun": "interrupted after exact pinned known-host file missing from sparse checkout",
@@ -133,16 +146,84 @@
         "failed": 0
       },
       "changes": "Remove obsolete spelling assertion; accept generated untracked root artifacts while rejecting tracked/index edits and other untracked source",
-      "browserAndTypecheck": "still_require_successful_CI"
-    }
+      "browserAndTypecheck": "passed_in_required_CI169_not_executed_locally"
+    },
+    "priorControllerReviews": [
+      {
+        "status": "passed",
+        "files": 29,
+        "manifestSha256": "17f4f6fa6ba26609ed5e3584792f19072a5cad4b09f14e7c0e798acac168938e",
+        "manifest": "docs/operations/2026-12-01-japan-mini-related-count-review.json",
+        "reviewedRuntime": "88a17d804fb049477d893d69d79defe70b928dd5",
+        "previousReviewManifestSha256": "79828757af7efffcaea049befe23fb0b975ec4ba158f5682c74cc60591a7c5e8",
+        "repinOnlyFiles": 3,
+        "otherReviewedFilesByteIdentical": 26,
+        "actualGitSourcePricingAndPythonPins": "passed",
+        "narrowRepinContracts": {
+          "passed": 17,
+          "failed": 0,
+          "skipped": 0,
+          "cancelled": 0
+        }
+      }
+    ]
   },
   "release": {
-    "controllerSha": null,
-    "requiredCiRunId": null,
-    "markerSha": null,
-    "releaseRunId": null,
+    "controllerSha": "9f1684085adf908138183d70d66ef08fd627eb48",
+    "requiredCiRunId": "46629688706",
+    "markerSha": "7f7b35279c9e3c7d9cf8b1c9b9045d079f158968",
+    "releaseRunId": "46633136897",
     "accepted": false,
-    "independentLiveVerified": false
+    "independentLiveVerified": false,
+    "releaseNumber": 84,
+    "attempt": 1,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46633136897",
+    "conclusion": "failure",
+    "completed": false,
+    "published": false,
+    "status": "rolled_back",
+    "recovered": true,
+    "leaseReleased": true,
+    "errorCode": "china_daily_release_japan_mini_related_count_live",
+    "finishedAt": "2026-12-01T18:38:05.807000+07:00",
+    "runtimeSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+    "retainedRuntime": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+    "artifact": {
+      "id": "15482422010",
+      "name": "china-photo-code-release-result",
+      "bytes": 49330,
+      "zipSha256": "1dca20a2b68a5805dabcd00fc69cdc8b099900bc9ba0642efd5003d99ad3202e",
+      "actualBytesVerified": true,
+      "aggregateSha256": "c599f47617b8d69a45abe79ed2ef4cbaa626040036c7a2c24879f6532347b114",
+      "liveReportSha256": "589c2488d2cb1404241253881c13c6337182df183954406f4adc0ad218ae8da6"
+    },
+    "liveFailure": {
+      "kind": "japan-mini-related-count-live-v1",
+      "passed": false,
+      "error": {
+        "stage": "mini_related_390",
+        "code": "japan_mini_live_mini_dom",
+        "timeout": false
+      },
+      "relatedRequests": 1,
+      "pageErrors": 0,
+      "storedAcceptedCases": 0,
+      "limits": "Failure occurred in the combined identity DOM predicate after real API proof and visible count-label checks. Failed DOM values were not retained; no exact differing field or live count value was exported. Desktop was not reached."
+    },
+    "publicHealthAfterRollback": {
+      "observedAt": "2026-12-01T11:44:05.425314+00:00",
+      "status": 200,
+      "sha256": "d89eb5b19fe6df25b200171752bad263500e4506597fc9a6a2dd9dc3c140c381",
+      "health": {
+        "ok": true,
+        "service": "avtocena-web",
+        "catalogProjectionParts": "scoped-v1",
+        "releaseSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      }
+    },
+    "offlineBrowserAndImageBuild": "passed_before_live_failure",
+    "candidateImageCleanup": "completed_removed_one_failed_candidate_image_not_generation_queue"
   },
   "chinaPreservation": {
     "acceptedGeneration": "gen_china_46590205696_1",
@@ -151,7 +232,20 @@
     "retentionRunId": "46614809894",
     "lastObservedPending": 1,
     "fullCleanupVerified": false,
-    "priorEvidence": "docs/operations/2026-12-01-china-daily-reliability.json"
+    "priorEvidence": "docs/operations/2026-12-01-china-daily-reliability.json",
+    "release84": {
+      "retentionPreserved": true,
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "generationManifestBinding": "cb02372c86cf43f2c3487e16fcfad3121a0c1e56b2cfa4fe964e34e572183bae",
+      "acceptedPointerSnapshotExported": false
+    },
+    "queueCountObservation": "last observed in retention1; release84 does not export a fresh queue count"
   },
   "priorCandidates": [
     {
@@ -180,5 +274,72 @@
       "earlyBrowserGatesPassed": 6,
       "deployed": false
     }
-  ]
+  ],
+  "requiredCi": {
+    "controllerSha": "9f1684085adf908138183d70d66ef08fd627eb48",
+    "runId": "46629688706",
+    "runNumber": 169,
+    "attempt": 1,
+    "conclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46629688706",
+    "controllerTests": {
+      "tests": 2666,
+      "passed": 2635,
+      "failed": 0,
+      "skipped": 31
+    },
+    "runtimeTests": {
+      "tests": 1113,
+      "passed": 1113,
+      "failed": 0,
+      "skipped": 0
+    },
+    "typecheck": "passed",
+    "requiredBrowserGates": "passed",
+    "miniPreservationArtifact": {
+      "id": "15479239919",
+      "name": "japan-mini-related-count-fixtures",
+      "files": 59,
+      "zipBytes": 3728535,
+      "zipSha256": "9e66cb8a604b0f57c7fed1f73db2a1a80986b325437336ef3a65955fed90afb4",
+      "proofSha256": "08d2da44a2383e962d3c710cbad076ff416c407ee3a5120dbc4728e1d149817f",
+      "miniReportSha256": "748bbf52532aac5d77e86625ee468f0bb22f450d2f305f769e999609544f1e29",
+      "actualBytesVerified": true,
+      "strictProofReconstructed": true,
+      "sourceWorkingTreeClean": true,
+      "cases": 22,
+      "screenshots": 54,
+      "miniViewports": [
+        390,
+        1440
+      ],
+      "miniChecksPerViewport": 12,
+      "externalRequests": 0,
+      "pageErrors": 0,
+      "rootMiniScreenshotsViewed": true,
+      "syntheticFixtureNotProductionCount": true
+    },
+    "githubUpdatedAt": "2026-12-01T18:01:09+07:00"
+  },
+  "nextAttempt": {
+    "scope": "controller_only_live_observer_canonical_link_correction",
+    "runtimeSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+    "applicationUnchanged": true,
+    "deterministicDefect": "DealerLink canonicalizes source-preserving query URLs; the observer and host acceptor expected the unrendered query forms.",
+    "exactRuntimeHelperComposition": {
+      "status": "passed",
+      "runtimeSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+      "sourceBrandHref": "/cars?market=japan&make=BMW&model=MINI",
+      "renderedBrandHref": "/cars/japan/BMW/MINI",
+      "sourceAllHref": "/cars?market=japan&stock=all",
+      "renderedAllHref": "/cars/japan?stock=all"
+    },
+    "failureAttributionLimit": "The wrong expected href is demonstrably incompatible with the real link helper and the failure category; the report does not prove it was the only differing identity field.",
+    "requiredCiPending": true,
+    "publicationPending": true,
+    "liveAcceptancePending": true,
+    "controllerCorrectionReview": "passed",
+    "plannedVerification": "Verified real canonical link composition and strict negative routes; individual boolean identity failure diagnostics; exact offer-main selection excluding loading fallback; unchanged source/count/title/path/fence/source pins.",
+    "publicationsStarted": false
+  }
 }

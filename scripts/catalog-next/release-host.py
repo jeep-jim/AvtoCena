@@ -1769,8 +1769,8 @@ def japan_mini_related_count_live_acceptance_passed(report):
 
     query_hash = '847043a77033f668eb45c3ba9d16ca80794934cdaaa1fb1a8bb93192962360db'
     target_path = '/cars/offer/ajes-stats-72zZtSVvDKpoFAq/bmw-mini-2013'
-    brand_href = '/cars?market=japan&make=BMW&model=MINI'
-    all_href = '/cars?market=japan&stock=all'
+    brand_href = '/cars/japan/BMW/MINI'
+    all_href = '/cars/japan?stock=all'
     root_keys = ('version', 'kind', 'codeScope', 'countAcceptance', 'release', 'nonce',
         'generationManifestSha256', 'oracleSha256', 'checkedAt', 'passed', 'timingPolicy', 'speedGateRequired',
         'speedPassed', 'timingObserved', 'timings', 'readOnlyBrowserFence', 'productionMutations',

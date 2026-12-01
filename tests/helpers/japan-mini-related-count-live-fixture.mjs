@@ -21,13 +21,13 @@ export function miniRelatedCountPayload(checkedAt='2026-11-28T12:00:00.000Z'){
 export function miniRelatedCountDomObservation(payload=miniRelatedCountPayload()){
  const summary=payload.japanMarketCount;
  const countLabel=(summary.total+payload.greenMarketTotal).toLocaleString('ru-RU');
- return {path:JAPAN_MINI_RELATED_COUNT_PATH,offerId:JAPAN_MINI_RELATED_COUNT_OFFER_ID,title:'MINI',titleCount:1,
-  breadcrumb:{label:'MINI',href:'/cars?market=japan&make=BMW&model=MINI',text:'Япония/MINI'},
+ return {path:JAPAN_MINI_RELATED_COUNT_PATH,offerId:JAPAN_MINI_RELATED_COUNT_OFFER_ID,offerMainCount:1,title:'MINI',titleCount:1,
+  breadcrumb:{label:'MINI',href:'/cars/japan/BMW/MINI',text:'Япония/MINI'},
   heading:'Япония'+countLabel,marketLabel:'Япония',countLabel,countLabelCount:1,status:summary.stale?'stale':summary.sourceScopeComplete?'bounded':'source',
   exactCount:null,exactCountMarkers:0,sourceTotal:String(summary.total),stockTotal:String(payload.greenMarketTotal),
   proofKind:'japan-source-count',requestedQueryHash:summary.sourceCountProof.requestedQueryHash,observedAt:summary.observedAt,
   loadedAuctionCount:String([...payload.sameModel,...payload.marketRows].filter(row=>row.sourceId!=='akebono_green_japan_open').length),
-  stockAllHref:'/cars?market=japan&stock=all',marketIds:payload.marketRows.map(row=>row.id)};
+  stockAllHref:'/cars/japan?stock=all',marketIds:payload.marketRows.map(row=>row.id)};
 }
 export function miniRelatedCountLiveReport(checkedAt='2026-11-28T12:00:00.000Z'){
  const payload=miniRelatedCountPayload(checkedAt),parsed=checkedJapanMiniRelatedCountPayload(payload,

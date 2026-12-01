@@ -15,7 +15,9 @@ export const JAPAN_MINI_RELATED_COUNT_QUERY_HASH=japanExactCountQueryHash({marke
 export const JAPAN_MINI_RELATED_COUNT_CALCULATION='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90';
 const ORIGIN='https://avtocena.com', SCOPE='catalog-japan-stability-v1';
 const POLICY='japan-functional-observed-timing-v1';
-const BRAND_HREF='/cars?market=japan&make=BMW&model=MINI', ALL_HREF='/cars?market=japan&stock=all';
+// DealerLink renders these source selections through canonicalCatalogHref.
+const BRAND_HREF='/cars/japan/BMW/MINI', ALL_HREF='/cars/japan?stock=all';
+const OFFER_MAIN='main.ac-offer-page[data-offer-id="'+JAPAN_MINI_RELATED_COUNT_OFFER_ID+'"]';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
@@ -35,6 +37,7 @@ const proofKeys=['version','kind','predicateVersion','requestedQueryHash','sourc
 const apiKeys=['status','bodySha256','requestMarkets','sourceMake','sourceModel','modelTitle','partial','sourceCountSummary','stockTotal','marketPreviewCount','loadedAuctionCount','previewIdsSha256'];
 const domKeys=['countLabel','displayTotal','status','exactCount','sourceTotal','stockTotal','proofKind','requestedQueryHash','observedAt','loadedAuctionCount','marketPreviewCount','stockAllHref','numericOnly','previewMatchesApi','previewIdsSha256'];
 const caseKeys=['viewport','passed','documentStatus','pathPreserved','title','breadcrumb','api','dom','observedAt','durationMs'];
+const identityKeys=['path','offerId','singleOfferMain','title','singleTitle','breadcrumbLabel','breadcrumbHref','breadcrumbText'];
 const rootKeys=['version','kind','codeScope','countAcceptance','release','nonce','generationManifestSha256','oracleSha256','checkedAt','passed','timingPolicy','speedGateRequired','speedPassed','timingObserved','timings','readOnlyBrowserFence','productionMutations','directSupplierApiRequests','japanPreviewCalculationRequests','unrelatedBrowserBenchmarksExecuted','blockedRequests','relatedRequests','supplierImageRequests','pageErrors','checks'];
 
 export function japanMiniRelatedCountReleaseBinding(oracle,release,nonce){
@@ -144,10 +147,14 @@ export function checkedJapanMiniRelatedCountPayload(payload,{status,bodySha256,n
 export function checkedJapanMiniRelatedCountDom(observed,parsed,{now=Date.now()}={}){
  const {api,marketIds}=parsed,status=checkedApiEvidence(api,now),summary=api.sourceCountSummary;
  const total=summary.total+api.stockTotal,expectedLabel=numberText(total);
- need(observed?.path===JAPAN_MINI_RELATED_COUNT_PATH&&observed.offerId===JAPAN_MINI_RELATED_COUNT_OFFER_ID
-  &&observed.title==='MINI'&&observed.titleCount===1
-  &&observed.breadcrumb?.label==='MINI'&&observed.breadcrumb.href===BRAND_HREF
-  &&normalize(observed.breadcrumb.text).replace(/\s*\/\s*/g,' / ')==='Япония / MINI','mini_dom');
+ const identityPredicates={path:observed?.path===JAPAN_MINI_RELATED_COUNT_PATH,
+  offerId:observed?.offerId===JAPAN_MINI_RELATED_COUNT_OFFER_ID,singleOfferMain:observed?.offerMainCount===1,
+  title:observed?.title==='MINI',singleTitle:observed?.titleCount===1,
+  breadcrumbLabel:observed?.breadcrumb?.label==='MINI',breadcrumbHref:observed?.breadcrumb?.href===BRAND_HREF,
+  breadcrumbText:normalize(observed?.breadcrumb?.text).replace(/\s*\/\s*/g,' / ')==='Япония / MINI'};
+ if(!Object.values(identityPredicates).every(Boolean)){
+  const error=Error('japan_mini_live_mini_dom');error.identityPredicates=identityPredicates;throw error;
+ }
  need(observed.countLabelCount===1&&normalize(observed.countLabel)===expectedLabel
   &&observed.marketLabel==='Япония'&&normalize(observed.heading).replace(/\s/g,'')==='Япония'+String(total)&&observed.exactCount===null
   &&observed.exactCountMarkers===0&&observed.status===status
@@ -266,16 +273,16 @@ export async function installJapanMiniRelatedCountReadFence(context,report,obser
  report.readOnlyBrowserFence=true;
 }
 
-async function domObservation(page){
- return page.evaluate(()=>{
-  const main=document.querySelector('main.ac-offer-page'),heading=main?.querySelector('header h1');
+export async function japanMiniRelatedCountDomObservation(page){
+ return page.evaluate(selector=>{
+  const mains=document.querySelectorAll(selector),main=mains[0],heading=main?.querySelector('header h1');
   const breadcrumb=main?.querySelector('nav[aria-label="Хлебные крошки"]'),brand=breadcrumb?.querySelectorAll('a')[1];
   const market=main?.querySelector('[data-related-section="market"]'),meta=market?.querySelector('[data-japan-count-status]');
   const marketIds=[...(market?.querySelectorAll('article.ac-catalog-card,article.ac-catalog-list-row')||[])].map(card=>{
    const ids=[...new Set([...card.querySelectorAll('a[href]')].map(link=>/^\/cars\/offer\/([^/?#]+)(?:[/?#]|$)/.exec(link.getAttribute('href')||'')?.[1]).filter(Boolean))];
    return ids.length===1?ids[0]:null;
   });
-  return {path:location.pathname+location.search+location.hash,offerId:main?.getAttribute('data-offer-id'),title:heading?.textContent?.trim(),
+  return {path:location.pathname+location.search+location.hash,offerId:main?.getAttribute('data-offer-id'),offerMainCount:mains.length,title:heading?.textContent?.trim(),
    titleCount:main?.querySelectorAll('header h1').length,breadcrumb:{label:brand?.textContent?.trim(),href:brand?.getAttribute('href'),text:breadcrumb?.textContent},
    heading:market?.querySelector('h2')?.textContent,marketLabel:market?.querySelector('h2 > span')?.textContent,
    countLabel:market?.querySelector('[data-japan-count-label]')?.textContent,
@@ -286,7 +293,7 @@ async function domObservation(page){
    proofKind:meta?.getAttribute('data-japan-count-proof'),requestedQueryHash:meta?.getAttribute('data-japan-count-query-hash'),
    observedAt:meta?.getAttribute('data-japan-count-observed-at'),loadedAuctionCount:meta?.getAttribute('data-japan-loaded-count'),
    stockAllHref:market?.querySelector('a.ac-market-all-link')?.getAttribute('href'),marketIds};
- });
+ },OFFER_MAIN);
 }
 
 export async function runJapanMiniRelatedCountLive({oraclePath,releaseSha,nonce,outputFile,playwrightModule,chromeBin,codeScope=SCOPE}){
@@ -313,11 +320,11 @@ export async function runJapanMiniRelatedCountLive({oraclePath,releaseSha,nonce,
    const page=await context.newPage();observation.mainFrame=page.mainFrame();page.on('pageerror',()=>report.pageErrors++);
    const document=await page.goto(ORIGIN+JAPAN_MINI_RELATED_COUNT_PATH,{waitUntil:'domcontentloaded',timeout:90_000});
    need(document?.status()===200&&page.url()===ORIGIN+JAPAN_MINI_RELATED_COUNT_PATH,'document');
-   await page.locator('main.ac-offer-page header h1').waitFor({state:'visible',timeout:30_000});
-   await page.locator('[data-deferred-recommendations="related"]').scrollIntoViewIfNeeded({timeout:30_000});
-   await page.locator('[data-related-section="market"] [data-japan-count-label]').waitFor({state:'visible',timeout:30_000});
+   await page.locator(OFFER_MAIN+' header h1').waitFor({state:'visible',timeout:30_000});
+   await page.locator(OFFER_MAIN+' [data-deferred-recommendations="related"]').scrollIntoViewIfNeeded({timeout:30_000});
+   await page.locator(OFFER_MAIN+' [data-related-section="market"] [data-japan-count-label]').waitFor({state:'visible',timeout:30_000});
    need(observation.parsed&&observation.requests===1&&!observation.failure,'recommendations_absent');
-   const observed=await domObservation(page),observedAt=new Date().toISOString();
+   const observed=await japanMiniRelatedCountDomObservation(page),observedAt=new Date().toISOString();
    const dom=checkedJapanMiniRelatedCountDom(observed,observation.parsed,{now:Date.parse(observedAt)});
    const durationMs=Date.now()-began;
    report.checks.cases.push({viewport:{width,height:850},passed:true,documentStatus:200,pathPreserved:true,title:observed.title,
@@ -331,6 +338,9 @@ export async function runJapanMiniRelatedCountLive({oraclePath,releaseSha,nonce,
  }catch(error){
   report.passed=false;report.checkedAt=new Date().toISOString();
   report.error={stage,code:/^japan_mini_live_[a-z_]+$/.test(error?.message||'')?error.message:'japan_mini_live_check_failed',timeout:error?.name==='TimeoutError'};
+  if(report.error.code==='japan_mini_live_mini_dom'&&keys(error.identityPredicates,identityKeys)
+   &&Object.values(error.identityPredicates).every(value=>typeof value==='boolean'))
+   report.error.identityPredicates={...error.identityPredicates};
  }finally{
   if(context)await context.close().catch(()=>{});if(browser)await browser.close().catch(()=>{});
   const output=JSON.stringify(report);need(Buffer.byteLength(output)<=64*1024,'report_size');

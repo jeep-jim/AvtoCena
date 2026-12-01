@@ -6,7 +6,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {japanMiniRelatedCountRequest,japanMiniRelatedCountRequestScope,japanMiniRelatedCountReleaseBinding,
  checkedJapanMiniRelatedCountPayload,checkedJapanMiniRelatedCountDom,japanMiniRelatedCountLiveAcceptancePassed,
- installJapanMiniRelatedCountReadFence,runJapanMiniRelatedCountLive,
+ installJapanMiniRelatedCountReadFence,runJapanMiniRelatedCountLive,japanMiniRelatedCountDomObservation,
  JAPAN_MINI_RELATED_COUNT_PATH,JAPAN_MINI_RELATED_COUNT_OFFER_ID} from '../scripts/catalog-next/japan-mini-related-count-live.mjs';
 import {miniRelatedCountPayload,miniRelatedCountDomObservation,miniRelatedCountLiveReport} from './helpers/japan-mini-related-count-live-fixture.mjs';
 
@@ -163,6 +163,64 @@ test('DOM proof requires exact MINI breadcrumb/source URL and the same numeric a
   d=>{d.stockAllHref='/cars?market=japan&stock=auction';},d=>{d.marketIds.reverse();},d=>{d.heading+='·4';}]){
   const observed=copy(base);change(observed);assert.throws(()=>checkedJapanMiniRelatedCountDom(observed,result,{now}),/japan_mini_live_/);
  }
+});
+
+test('DOM admission follows real DealerLink canonicalization while retaining the raw BMW/MINI selection',async()=>{
+ const {tsImport}=await import('tsx/esm/api');
+ const {dealerBrowsingHref}=await tsImport('../apps/web/lib/dealers/browsing-context.ts',import.meta.url);
+ const {canonicalCatalogHref,catalogRouteParams}=await tsImport('../apps/web/lib/catalog/catalog-routes.ts',import.meta.url);
+ const observed=miniRelatedCountDomObservation(),rawBrand='/cars?market=japan&make=BMW&model=MINI',rawAll='/cars?market=japan&stock=all';
+ // These are the actual helper calls made by DealerLink, without an anchor mock.
+ observed.breadcrumb.href=dealerBrowsingHref(rawBrand,null,'');observed.stockAllHref=dealerBrowsingHref(rawAll,null,'');
+ assert.equal(observed.breadcrumb.href,canonicalCatalogHref(rawBrand));assert.equal(observed.breadcrumb.href,'/cars/japan/BMW/MINI');
+ assert.equal(observed.stockAllHref,canonicalCatalogHref(rawAll));assert.equal(observed.stockAllHref,'/cars/japan?stock=all');
+ assert.deepEqual(catalogRouteParams(observed.breadcrumb.href),{market:'japan',make:'BMW',model:'MINI'});
+ assert.equal(new URL(observed.stockAllHref,ORIGIN).searchParams.get('stock'),'all');
+ assert.equal(checkedJapanMiniRelatedCountDom(observed,parsed(),{now}).displayTotal,639017);
+ for(const href of [rawBrand,'/cars/japan/BMW','/cars/japan/MINI/MINI','/cars/japan/BMW/3%20SERIES',
+  '/cars/china/BMW/MINI','/cars/japan/BMW/MINI?city=x']){
+  assert.throws(()=>checkedJapanMiniRelatedCountDom({...observed,breadcrumb:{...observed.breadcrumb,href}},parsed(),{now}),/mini_dom/);
+ }
+ for(const stockAllHref of [rawAll,'/cars/japan','/cars/japan?stock=auction','/cars/china?stock=all','/cars/japan?stock=all&city=x'])
+  assert.throws(()=>checkedJapanMiniRelatedCountDom({...observed,stockAllHref},parsed(),{now}),/count_dom/);
+});
+
+test('identity failures expose only fixed predicate booleans and retain single-main and single-title checks',()=>{
+ const fields=['path','offerId','singleOfferMain','title','singleTitle','breadcrumbLabel','breadcrumbHref','breadcrumbText'];
+ const changes=[['path',d=>{d.path='/not-exported';}],['offerId',d=>{d.offerId='not-exported';}],
+  ['singleOfferMain',d=>{d.offerMainCount=2;}],['title',d=>{d.title='BMW MINI';}],['singleTitle',d=>{d.titleCount=2;}],
+  ['breadcrumbLabel',d=>{d.breadcrumb.label='not-exported';}],['breadcrumbHref',d=>{d.breadcrumb.href='/not-exported';}],
+  ['breadcrumbText',d=>{d.breadcrumb.text='not-exported';}]];
+ for(const [failed,change] of changes){
+  const observed=miniRelatedCountDomObservation();change(observed);
+  assert.throws(()=>checkedJapanMiniRelatedCountDom(observed,parsed(),{now}),error=>{
+   assert.equal(error.message,'japan_mini_live_mini_dom');
+   assert.deepEqual(error.identityPredicates,Object.fromEntries(fields.map(name=>[name,name!==failed])));
+   assert.deepEqual(Object.keys(error),['identityPredicates']);assert.doesNotMatch(JSON.stringify(error),/not-exported|BMW MINI/);return true;
+  });
+ }
+ const report=miniRelatedCountLiveReport();report.error={stage:'mini_related_390',code:'japan_mini_live_mini_dom',timeout:false,
+  identityPredicates:Object.fromEntries(fields.map(name=>[name,true]))};
+ assert.equal(japanMiniRelatedCountLiveAcceptancePassed(report),false,'failure diagnostics can never replace successful evidence');
+});
+
+test('DOM extraction selects the exact offer main after an earlier streaming fallback',async t=>{
+ const previous={document:globalThis.document,location:globalThis.location};
+ t.after(()=>{for(const [key,value] of Object.entries(previous)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}});
+ const title={textContent:'MINI'},brand={textContent:'MINI',getAttribute:()=>'/cars/japan/BMW/MINI'};
+ const breadcrumb={textContent:'Япония/MINI',querySelectorAll:()=>[{},brand]};
+ const main={getAttribute:()=>JAPAN_MINI_RELATED_COUNT_OFFER_ID,querySelector:selector=>selector==='header h1'?title:
+  selector==='nav[aria-label="Хлебные крошки"]'?breadcrumb:undefined,querySelectorAll:()=>[title]};
+ const loading={getAttribute:()=>null,querySelector:()=>undefined,querySelectorAll:()=>[]};
+ let duplicates=false;
+ globalThis.document={querySelectorAll:selector=>selector==='main.ac-offer-page[data-offer-id="'+JAPAN_MINI_RELATED_COUNT_OFFER_ID+'"]'
+  ?duplicates?[main,main]:[main]:[loading,main]};
+ globalThis.location={pathname:JAPAN_MINI_RELATED_COUNT_PATH,search:'',hash:''};
+ const page={evaluate:async(callback,selector)=>callback(selector)};
+ const observed=await japanMiniRelatedCountDomObservation(page);
+ assert.equal(observed.offerId,JAPAN_MINI_RELATED_COUNT_OFFER_ID);assert.equal(observed.title,'MINI');
+ assert.equal(observed.offerMainCount,1);assert.equal(observed.titleCount,1);
+ duplicates=true;assert.equal((await japanMiniRelatedCountDomObservation(page)).offerMainCount,2);
 });
 
 test('DOM heading text is taken from real MarketResultCount rendering, whose status dot has no text',async t=>{
