@@ -120,7 +120,6 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   const japanSanctionsUiReviewedSource = sanctionsUi ? await verifyJapanSanctionsUiReviewedSource({git, plan}) : null;
   const selectionCitySharing = isSelectionCitySharingProfile(plan);
   const selectionCitySharingReviewedSource = selectionCitySharing ? await verifySelectionCitySharingReviewedSource({git, plan}) : null;
-  const selectionCitySharingFixtures = selectionCitySharing ? await readSelectionCitySharingFixtures({runtimeRoot: sourceRoot, plan}) : null;
   // Historical exceptions retain their exact contract. The new owner-requested
   // removal checks every before/after blob before admitting explicit exceptions.
   const exceptions = privacy ? PRIVACY_UI_PROTECTED_EXCEPTIONS : crm ? CRM_CHINA_PROTECTED_EXCEPTIONS : [];
@@ -136,7 +135,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     ...(numericUi ? {numericCountUiReviewedSource} : {}),
     ...(strictNumericUi ? {strictNumericCountUiReviewedSource} : {}),
     ...(sanctionsUi ? {japanSanctionsUiReviewedSource} : {}),
-    ...(selectionCitySharing ? {selectionCitySharingReviewedSource, selectionCitySharingFixtures} : {}),
+    ...(selectionCitySharing ? {selectionCitySharingReviewedSource} : {}),
     ...(privacy ? {protectedPathExceptions: [...PRIVACY_UI_PROTECTED_EXCEPTIONS], privacyUiReviewedSource}
       : crm ? {protectedPathExceptions: [...CRM_CHINA_PROTECTED_EXCEPTIONS]} : {})};
 }
@@ -298,6 +297,15 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
     && await fs.realpath(socketPath) === socketPath && (await fs.lstat(socketPath)).isSocket(), 'builder_socket');
   const proof = await verifyChinaImageRuntime({runtimeRoot, plan, execute});
   const servingCompatibility = await verifyServingCompatibility({runtimeRoot, servingPlan: plan, pricingPlan});
+  // Source verification runs before browser fixtures in CI. Generated evidence
+  // is mandatory at build admission and remains bound to the final receipt.
+  const selectionCitySharing = isSelectionCitySharingProfile(plan);
+  const selectionCitySharingFixtures = selectionCitySharing
+    ? await readSelectionCitySharingFixtures({runtimeRoot, plan}) : null;
+  const verifyFixtureEvidenceUnchanged = async () => {
+    if (selectionCitySharing) need(JSON.stringify(await readSelectionCitySharingFixtures({runtimeRoot, plan}))
+      === JSON.stringify(selectionCitySharingFixtures), 'selection_fixture_changed');
+  };
   const directory = path.join(temporary, 'china-release-build');
   await fs.mkdir(directory, {mode: 0o700}); // A previous completed or incomplete build is never overwritten.
   const context = path.join(directory, 'context');
@@ -308,6 +316,7 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
   const docker = (args, options = {}) => execute('/usr/bin/docker', ['--host=' + dockerHost, ...args], {...options, env});
   try {
     for (const folder of [context, dockerConfig]) await fs.mkdir(folder, {mode: 0o700});
+    await verifyFixtureEvidenceUnchanged();
     const builder = verifyChinaImageBuilder(json(await docker(['info', '--format', '{{json .}}']), 'builder_json'));
     onProgress({phase: 'china_image_source', runtimeSha: proof.runtimeSha});
     await execute('/usr/bin/git', ['-C', runtimeRoot, 'archive', '--format=tar', '--output=' + archive, plan.runtimeSha]);
@@ -318,6 +327,7 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
     const sourceArchive = await fileSeal(archive);
     const tag = 'avtocena-china-runtime:' + plan.runtimeSha + '-' + randomBytes(6).toString('hex');
     onProgress({phase: 'china_image_build', runtimeSha: proof.runtimeSha});
+    await verifyFixtureEvidenceUnchanged();
     await docker(['build', '--pull', '--platform=linux/amd64', '--provenance=false', '--sbom=false',
       '--label', 'org.opencontainers.image.revision=' + plan.runtimeSha,
       '--label', 'org.opencontainers.image.source=https://github.com/jeep-jim/AvtoCena',
@@ -342,9 +352,11 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
     await verifyChinaImageRuntime({runtimeRoot, plan, execute});
     const storageInspection = await readStorageInspection({dockerHost, imageId: inspected.imageId});
     const storage = verifyChinaImageStorageInspection(storageInspection, plan.runtimeSha);
+    await verifyFixtureEvidenceUnchanged();
     const receipt = {version: 1, kind: 'china-runtime-image-v1', market: 'china',
       ...(plan.codeScope === undefined ? {} : {codeScope: plan.codeScope}),
       ...proof, ...inspected, ...archiveSeal, builder, sourceArchive, servingCompatibility,
+      ...(selectionCitySharing ? {selectionCitySharingFixtures} : {}),
       imageContentBytes: storage.contentBytes, imageUnpackedBytes: storage.unpackedBytes,
       pricingRuntimeSha: pricingPlan.runtimeSha, pricingRuntimeTree: pricingPlan.runtimeTree,
       archiveRoundTripVerified: true, activationAuthorized: false,

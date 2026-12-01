@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
 import {buildChinaReleaseImage, executeImageCommand, verifyChinaImageBuilder,
   verifyChinaImageRuntime, verifyChinaImageInspection, createChinaImageStorageProof, verifyChinaImageStorageInspection,
   verifyChinaImageStorageProof} from '../scripts/catalog-next/build-release-image.mjs';
@@ -13,6 +14,123 @@ const hash = raw => createHash('sha256').update(raw).digest('hex');
 const validBuilder = {ServerVersion: '29.1.3', Driver: 'overlayfs',
   DriverStatus: [['driver-type', 'io.containerd.snapshotter.v1']]};
 const absent = filename => assert.rejects(fs.lstat(filename), {code: 'ENOENT'});
+
+// Isolate the pinned profile and already-validated fixture-reader boundary in
+// a child process. Git/tar/files, build ordering and receipt generation remain
+// real; the strict browser JSON/PNG admission has its own contract tests.
+test('selection evidence phase boundaries keep source verification independent and build admission mandatory', async t => {
+  if (!process.execArgv.includes('--experimental-test-module-mocks')) {
+    const env = {...process.env};
+    delete env.NODE_TEST_CONTEXT;
+    const result = execFileSync(process.execPath, ['--experimental-test-module-mocks', '--test', '--test-reporter=tap',
+      '--test-name-pattern=^selection evidence', fileURLToPath(import.meta.url)],
+    {env, stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000, maxBuffer: 2 * 1024 ** 2});
+    for (const line of ['# tests 8', '# pass 8', '# fail 0', '# skipped 0'])
+      assert(result.toString().split('\n').includes(line), 'all seven phase scenarios must execute: ' + line);
+    return;
+  }
+  const scopeUrl = new URL('../scripts/catalog-next/selection-city-sharing-code-scope.mjs', import.meta.url);
+  const originalScope = await import(scopeUrl.href);
+  const selectedPlans = new WeakSet(), fixtureReads = [];
+  t.mock.module(scopeUrl.href, {namedExports: {...originalScope,
+    isSelectionCitySharingProfile: plan => selectedPlans.has(plan) || originalScope.isSelectionCitySharingProfile(plan),
+    verifySelectionCitySharingReviewedSource: async options => selectedPlans.has(options.plan)
+      ? {kind: 'synthetic-reviewed-source', runtimeSha: options.plan.runtimeSha}
+      : originalScope.verifySelectionCitySharingReviewedSource(options),
+  }});
+  const fixtureFile = runtimeRoot => path.join(runtimeRoot, 'artifacts', 'validated-selection-fixtures.json');
+  t.mock.module(new URL('../scripts/catalog-next/selection-city-sharing-browser.mjs', import.meta.url).href,
+    {namedExports: {readSelectionCitySharingFixtures: async ({runtimeRoot, plan}) => {
+      fixtureReads.push(runtimeRoot);
+      const proof = JSON.parse(await fs.readFile(fixtureFile(runtimeRoot), 'utf8'));
+      assert(proof.passed === true && proof.runtimeSha === plan.runtimeSha
+        && proof.runtimeTree === plan.runtimeTree, 'synthetic_fixture_invalid');
+      return proof;
+    }}});
+  const selectedBuilder = await import(new URL('../scripts/catalog-next/build-release-image.mjs?selection-phase-test', import.meta.url).href);
+  const prepare = async subtest => {
+    const f = await fixture(subtest);
+    selectedPlans.add(f.options.plan);
+    f.proof = {version: 1, kind: 'selection-city-sharing-fixture-proof-v1', passed: true,
+      runtimeSha: f.options.plan.runtimeSha, runtimeTree: f.options.plan.runtimeTree,
+      reports: {city: {sha256: hash('reviewed fixture bytes')}}};
+    f.writeProof = async proof => {
+      await fs.mkdir(path.dirname(fixtureFile(f.runtimeRoot)), {recursive: true});
+      await fs.writeFile(fixtureFile(f.runtimeRoot), JSON.stringify(proof));
+    };
+    return f;
+  };
+  await t.test('selection evidence: source-only verification succeeds before any generated fixture exists', async subtest => {
+    const f = await prepare(subtest), before = fixtureReads.length;
+    const source = await selectedBuilder.verifyChinaImageRuntime(f.options);
+    assert.equal(source.selectionCitySharingReviewedSource.runtimeSha, f.options.plan.runtimeSha);
+    assert.equal(Object.hasOwn(source, 'selectionCitySharingFixtures'), false);
+    assert.equal(fixtureReads.length, before);
+    await absent(path.dirname(fixtureFile(f.runtimeRoot)));
+  });
+  await t.test('selection evidence: missing fixture refuses the build before any Docker command or build directory', async subtest => {
+    const f = await prepare(subtest), docker = fakeDocker(f);
+    await assert.rejects(selectedBuilder.buildChinaReleaseImage({...f.options,
+      execute: docker.execute, readStorageInspection: docker.readStorageInspection}), {code: 'ENOENT'});
+    assert.equal(docker.calls.length, 0);
+    await absent(path.join(f.runnerTemp, 'china-release-build'));
+  });
+  await t.test('selection evidence: invalid fixture cannot fall back to source-only approval', async subtest => {
+    const f = await prepare(subtest), docker = fakeDocker(f);
+    await f.writeProof({...f.proof, passed: false});
+    await assert.rejects(selectedBuilder.buildChinaReleaseImage({...f.options,
+      execute: docker.execute, readStorageInspection: docker.readStorageInspection}), /synthetic_fixture_invalid/);
+    assert.equal(docker.calls.length, 0);
+  });
+  await t.test('selection evidence: fixture changed after admission is refused before the first Docker command', async subtest => {
+    const f = await prepare(subtest), docker = fakeDocker(f);
+    await f.writeProof(f.proof);
+    const mkdir = fs.mkdir.bind(fs);
+    subtest.mock.method(fs, 'mkdir', async (directory, options) => {
+      const result = await mkdir(directory, options);
+      if (directory === path.join(f.runnerTemp, 'china-release-build'))
+        await f.writeProof({...f.proof, reports: {city: {sha256: hash('changed fixture bytes')}}});
+      return result;
+    });
+    await assert.rejects(selectedBuilder.buildChinaReleaseImage({...f.options,
+      execute: docker.execute, readStorageInspection: docker.readStorageInspection}), /china_image_selection_fixture_changed/);
+    assert.equal(docker.calls.length, 0);
+    await absent(path.join(f.runnerTemp, 'china-release-build', 'image-receipt.json'));
+  });
+  await t.test('selection evidence: fixture changed during source preparation is refused before Docker build', async subtest => {
+    const f = await prepare(subtest);
+    await f.writeProof(f.proof);
+    const docker = fakeDocker(f), execute = async (command, args, options) => {
+      const result = await docker.execute(command, args, options);
+      if (command === '/usr/bin/tar') await f.writeProof({...f.proof, reports: {city: {sha256: hash('changed before build')}}});
+      return result;
+    };
+    await assert.rejects(selectedBuilder.buildChinaReleaseImage({...f.options, execute,
+      readStorageInspection: docker.readStorageInspection}), /china_image_selection_fixture_changed/);
+    assert.equal(docker.calls.some(args => args[0] === 'build'), false);
+    await absent(path.join(f.runnerTemp, 'china-release-build', 'image-receipt.json'));
+  });
+  await t.test('selection evidence: fixture changed during image roundtrip cannot produce a receipt', async subtest => {
+    const f = await prepare(subtest);
+    await f.writeProof(f.proof);
+    const docker = fakeDocker(f, {onLoad: () => f.writeProof({...f.proof,
+      reports: {city: {sha256: hash('changed after build')}}})});
+    await assert.rejects(selectedBuilder.buildChinaReleaseImage({...f.options,
+      execute: docker.execute, readStorageInspection: docker.readStorageInspection}), /china_image_selection_fixture_changed/);
+    assert.equal(docker.calls.some(args => args[1] === 'load'), true);
+    await absent(path.join(f.runnerTemp, 'china-release-build', 'image-receipt.json'));
+  });
+  await t.test('selection evidence: unchanged evidence is reread and included exactly in the sealed receipt', async subtest => {
+    const f = await prepare(subtest), before = fixtureReads.length, docker = fakeDocker(f);
+    await f.writeProof(f.proof);
+    const receipt = await selectedBuilder.buildChinaReleaseImage({...f.options,
+      execute: docker.execute, readStorageInspection: docker.readStorageInspection});
+    assert.equal(fixtureReads.length - before, 4);
+    assert.deepEqual(receipt.selectionCitySharingFixtures, f.proof);
+    assert.deepEqual(JSON.parse(await fs.readFile(path.join(f.runnerTemp, 'china-release-build', 'image-receipt.json')))
+      .selectionCitySharingFixtures, f.proof);
+  });
+});
 
 async function fixture(t) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'china-image-'));
