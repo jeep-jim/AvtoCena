@@ -31,7 +31,7 @@ const nextFixture = {
     b.onLoad({filter: /.*/, namespace: 'next-fixture'}, args => ({
       loader: 'js', resolveDir: process.cwd(),
       contents: args.path.endsWith('navigation')
-        ? `const router={prefetch(href){(window.__fixturePrefetches ||= []).push(href);},push(href){location.assign(href);},replace(href){location.replace(href);}};export const useRouter=()=>router;export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);`
+        ? `import {useSyncExternalStore} from 'react';const subscribe=notify=>{window.addEventListener('fixture-route-commit',notify);return()=>window.removeEventListener('fixture-route-commit',notify);};const route=()=>location.pathname+location.search;const useRoute=()=>useSyncExternalStore(subscribe,route,route);const router={prefetch(href){(window.__fixturePrefetches ||= []).push(href);},push(href){location.assign(href);},replace(href){location.replace(href);}};export const useRouter=()=>router;export const usePathname=()=>{useRoute();return location.pathname;};export const useSearchParams=()=>{useRoute();return new URLSearchParams(location.search);};`
         : `import React from 'react';export default function Link({href,children,prefetch,scroll,replace,...props}){return React.createElement('a',{...props,href},children);}`,
     }));
   },
@@ -390,21 +390,28 @@ async function runCase(origin, width, theme) {
     assert.deepEqual(errors, []);
 
     // The opt-out belongs to the local button, never its containing card.
-    // Hold a real card navigation briefly: its normal route indicator must work.
-    let heldNavigation;
-    await page.route(`${origin}/cars/offer/**`, route => { heldNavigation = route; });
+    // Model Next's client navigation only for this positive control: the real
+    // document-capture handler runs before the link prevents a full-page load.
+    // The earlier guide cases still use an ordinary anchor so accidental
+    // navigation cannot be hidden by this fixture transport.
     const anchor = sellerCard.locator('a[data-intent-prefetch="true"]');
     const cardHref = await anchor.getAttribute('href');
     assert.ok(cardHref.startsWith('/cars/offer/'));
-    const navigationStarted = page.waitForRequest(request => request.isNavigationRequest()
-      && request.url() === new URL(cardHref, origin).toString(), {timeout: 15_000});
-    await anchor.click({position: {x: 10, y: 10}, noWaitAfter: true});
-    await navigationStarted;
+    await anchor.evaluate(el => el.addEventListener('click', event => {
+      event.preventDefault();
+      window.__fixtureClientNavigation = el.getAttribute('href');
+    }, {once: true}));
+    await anchor.click({position: {x: 10, y: 10}});
+    assert.equal(await page.evaluate(() => window.__fixtureClientNavigation), cardHref);
     await page.waitForFunction(() => document.querySelector('.ac-route-loader')?.getAttribute('aria-hidden') === 'false');
     assert.ok(await page.evaluate(() => window.__fixtureRouteLoaderShown > 0));
     await screenshot('normal-card-navigation', true);
-    await heldNavigation.fulfill({contentType: 'text/html', body: '<!doctype html><title>Local detail fixture</title><p>Карточка открыта</p>'});
-    await page.waitForURL(new URL(cardHref, origin).toString());
+    await page.evaluate(href => {
+      history.pushState({}, '', href);
+      window.dispatchEvent(new Event('fixture-route-commit'));
+    }, cardHref);
+    assert.equal(page.url(), new URL(cardHref, origin).toString());
+    await page.waitForFunction(() => document.querySelector('.ac-route-loader')?.getAttribute('aria-hidden') === 'true');
     Object.assign(result, {
       passed: true, realCatalogCard: true, realCatalogPriceVariants: ['seller', 'calculated'],
       soldHiddenWithSanctions: true, soldPreservedWithoutSanctions: true,
