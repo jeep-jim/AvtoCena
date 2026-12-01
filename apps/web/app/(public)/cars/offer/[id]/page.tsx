@@ -22,7 +22,7 @@ export {generateOfferMetadata as generateMetadata} from '@/lib/catalog/offer-met
 import {SpecialOfferPage} from "@/components/dealers/SpecialOfferPage";
 import {parseSpecialId} from "@/lib/dealers/showcase-model";
 import { canCopyOffer } from "@/lib/offer-copy";
-import { offerPath, offerRouteId } from "@/lib/catalog/offer-url";
+import { offerPath, offerRouteId, offerBrandPath } from "@/lib/catalog/offer-url";
 import { permanentRedirect } from "next/navigation";
 import { OfferUpdatedStatus } from "@/components/catalog/OfferUpdatedStatus";
 import { protectedPhotoUrl } from "@/lib/catalog/photo-proxy-policy";
@@ -65,7 +65,6 @@ import { PreliminaryPrice } from "@/components/catalog/PreliminaryPrice";
 import { AuctionResultPrice, PriceTrend } from "@/components/catalog/PriceTrend";
 import { VehicleGallery } from "@/components/catalog/VehicleGallery";
 import { PublicHeader } from "@/components/layout/PublicHeader";
-import { catalogBrandSlug } from "@/lib/catalog/brands";
 import { enrichOfferForDisplay } from "@/lib/catalog/display-enrichment";
 import { rankedCatalogImageUrls, catalogAuctionSheetUrls } from "@/lib/catalog/image-quality";
 import { isRenderablePublicCatalogOffer } from "@/lib/catalog/offer-quality";
@@ -276,7 +275,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   const favoriteRub = retro ? 0 : initialScenario?.calculation.totalRub || savedCalculation?.calculation.totalRub || catalogOfferVisibleRub(initialPublic);
   const snapshot = { sourceId: offer.sourceId, offerType: offer.offerType, fuel:offer.fuel,powertrainKind:offer.powertrainKind, catalogPricingMode: offer.catalogPricingMode, sellerPriceRub: offer.sellerPriceRub, calculationStatus: initialPublic.calculationStatus, catalogKind: offer.catalogKind, id: o.id, title: o.title, price: favoriteRub || null, totalRub: favoriteRub || null, previousTotalRub: o.previousTotalRub, priceDeltaRub: o.priceDeltaRub, priceChangedAt: o.priceChangedAt, sourcePrice: o.sourcePrice, sourceCurrency: o.sourceCurrency, calculationSnapshot: selectionRequired ? {} : initialPublic.calculationSnapshot, imageUrl: o.images[0], year: o.year, mileageKm: o.mileageKm, market: raw.market, marketLabel: o.marketLabel, auctionDate: o.auctionDate, auctionGrade: o.auctionGrade, japanExportRestriction: o.japanExportRestriction, href: offerPath(storedOffer) };
   const marketHref = isGreenCornerOffer(offer) ? "/cars/green" : `/cars?market=${encodeURIComponent(raw.market || "")}`;
-  const makeHref = `/cars/brand/${catalogBrandSlug(raw.make || "")}`;
+  const makeHref = offerBrandPath(raw);
   const powerDisplay = catalogPowerDisplay(raw);
   const safePowerHp = publicCatalogPowerHp(raw);
   const preliminaryPricing = Boolean(powerScenario)

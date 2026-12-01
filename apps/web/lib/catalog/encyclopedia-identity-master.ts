@@ -73,7 +73,8 @@ export function applyEncyclopediaIdentityMaster<T extends IdentityCarrier>(
   const directMeta = identityMeta(direct);
   if (directMeta?.canonicalModelId) return direct;
 
-  const presented = presentCatalogOffer(input);
+  // Display-only source aliases are not encyclopedia identity evidence.
+  const presented = presentCatalogOffer(input, {sourceIdentity: true});
   const translatedMake = clean(presented.makeLabel || input.make);
   const translatedModel = clean(presented.modelLabel || input.model);
   const sourceMake = clean(input.make);

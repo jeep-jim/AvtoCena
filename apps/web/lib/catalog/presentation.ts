@@ -3,6 +3,7 @@ import {catalogBodyType} from './pickup-body';
 import {internationalModel} from './international-model';
 import { CATALOG_MARKET_LABELS } from "./runtime-config";
 import { CATALOG_BRANDS } from "./brands";
+import {japanMiniPresentation} from './japan-mini-presentation';
 
 const directPhrases: Array<[RegExp, string]> = [
   [/쉐보레\s*\(GM대우\)/gi, "Chevrolet"],
@@ -458,6 +459,14 @@ function publicResolvedModelLabel(offer: any, fallback: string) {
   return fallback;
 }
 
+function publicJapanMiniModel(offer: any, fallback: string, market: string) {
+  // Keep a source suffix already proven by the existing identity resolver.
+  // Resolve against the source model, not the empty display model of a bare MINI.
+  const sourceModel = publicResolvedModelLabel(offer, publicMarketIdentity(offer?.model, market));
+  const mini = japanMiniPresentation({...offer, model: sourceModel});
+  return publicMarketIdentity(mini?.model ?? fallback, market);
+}
+
 function publicTitleTrim(value: unknown) {
   const original = compactListingText(value);
   if (!original) return "";
@@ -580,13 +589,16 @@ function collapseAdjacentRepeatedPhrases(value: string) {
   return tokens.join(" ").replace(/\s+/g, " ").trim();
 }
 
-export function catalogOfferTitle(offer: any) {
+type PresentationOptions = {sourceIdentity?: boolean};
+
+export function catalogOfferTitle(offer: any, options: PresentationOptions = {}) {
   if(typeof offer?.editorialTitle === "string" && offer.editorialTitle.trim())return offer.editorialTitle.trim().slice(0,200);
   const china = isChinaOffer(offer);
   const market = safeCatalogText(offer?.market).toLowerCase();
-  const make = china ? publicChinaMake(offer) : publicMarketIdentity(offer?.make, market);
-  const canonicalModel = china ? publicChinaModel(offer) : publicMarketIdentity(offer?.model, market);
-  const model = china ? canonicalModel : publicResolvedModelLabel(offer, canonicalModel);
+  const mini = options.sourceIdentity ? null : japanMiniPresentation(offer);
+  const make = mini ? mini.make : china ? publicChinaMake(offer) : publicMarketIdentity(offer?.make, market);
+  const canonicalModel = mini ? publicJapanMiniModel(offer, mini.model, market) : china ? publicChinaModel(offer) : publicMarketIdentity(offer?.model, market);
+  const model = mini || china ? canonicalModel : publicResolvedModelLabel(offer, canonicalModel);
   const rawBase = model && make && normalizedIdentity(model).startsWith(`${normalizedIdentity(make)} `)
     ? model
     : [make, model].filter(Boolean).join(" ").trim();
@@ -614,17 +626,18 @@ export function catalogOfferTitle(offer: any) {
   return `${catalogMarketName(offer?.market)} · автомобиль ${offer?.year || ""}`.trim();
 }
 
-export function presentCatalogOffer(offer: any) {
+export function presentCatalogOffer(offer: any, options: PresentationOptions = {}) {
  offer=applyJapanOwnerSpecifications(offer);
   const images = Array.isArray(offer?.images)
     ? offer.images.map((image: any) => safeCatalogText(image?.url)).filter(Boolean)
     : [];
   const market = safeCatalogText(offer?.market).toLowerCase();
+  const mini = options.sourceIdentity ? null : japanMiniPresentation(offer);
   return {
     ...offer,
-    title: catalogOfferTitle(offer),
-    makeLabel: isChinaOffer(offer) ? publicChinaMake(offer) : publicMarketIdentity(offer?.make, market),
-    modelLabel: isChinaOffer(offer)
+    title: catalogOfferTitle(offer, options),
+    makeLabel: mini ? mini.make : isChinaOffer(offer) ? publicChinaMake(offer) : publicMarketIdentity(offer?.make, market),
+    modelLabel: mini ? collapseAdjacentRepeatedPhrases(publicJapanMiniModel(offer, mini.model, market)) : isChinaOffer(offer)
       ? collapseAdjacentRepeatedPhrases(publicChinaModel(offer))
       : publicResolvedModelLabel(offer, collapseAdjacentRepeatedPhrases(publicMarketIdentity(offer?.model, market))),
     trimLabel: collapseAdjacentRepeatedPhrases(publicTitleTrim(offer?.trim)),

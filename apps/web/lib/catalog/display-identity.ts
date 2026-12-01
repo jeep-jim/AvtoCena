@@ -240,7 +240,8 @@ function hasUnresolvedAsianScript(value: string) {
 async function applyDisplayIdentity<T extends DisplayCarrier>(offer: T): Promise<T & { encyclopediaDisplayIdentity?: DisplayIdentity }> {
   const restored = restoreSourceModelName(offer);
   if (restored.model === "Yaris L" && restored.market === "china" && /^Toyota$/i.test(String(restored.make))) return restored;
-  const presented = presentCatalogOffer(offer);
+  // Display-only source aliases are not technical/model matching authority.
+  const presented = presentCatalogOffer(offer, {sourceIdentity: true});
   const presentedMake = duplicateParentheticalMake(clean(presented.makeLabel || offer.make));
   const canonicalMake = trustedCanonicalMake(presentedMake);
   const modelLabel = duplicateMakePrefixRemoved(presentedMake, clean(presented.modelLabel || offer.model));

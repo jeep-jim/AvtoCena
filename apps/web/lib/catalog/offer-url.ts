@@ -1,4 +1,6 @@
 import {catalogOfferTitle} from './presentation';
+import {catalogBrandSlug} from './brands';
+import {japanMiniPresentation} from './japan-mini-presentation';
 /** Stable identity is a separate path segment; legacy slug--id links remain resolvable. */
 export type OfferUrlData = {id: unknown; make?: unknown; model?: unknown; trim?: unknown; year?: unknown; title?: unknown; market?: unknown};
 const cyrillic: Record<string,string> = Object.fromEntries('а:a б:b в:v г:g д:d е:e ё:yo ж:zh з:z и:i й:y к:k л:l м:m н:n о:o п:p р:r с:s т:t у:u ф:f х:kh ц:ts ч:ch ш:sh щ:shch ъ: ы:y ь: э:e ю:yu я:ya'.split(' ').map(pair=>pair.split(':')));
@@ -8,10 +10,19 @@ export function offerRouteId(value: string) {
 }
 export function offerPath(offer: OfferUrlData) {
   const id=String(offer.id||'').trim();
-  const name=[catalogOfferTitle(offer),offer.year].filter(Boolean).join(' ');
+  // Display-only make corrections must not redirect existing saved/share URLs.
+  const name=[catalogOfferTitle(offer,{sourceIdentity:true}),offer.year].filter(Boolean).join(' ');
   const slug=name.toLowerCase().normalize('NFKD').replace(/[а-яё]/g,c=>cyrillic[c]??c).replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,160).replace(/-$/,'');
   if(id.startsWith('special_'))return `/cars/offer/${encodeURIComponent(id)}`;
   return `/cars/offer/${encodeURIComponent(id)}${slug ? `/${encodeURIComponent(slug)}` : ''}`;
+}
+
+/** A corrected MINI label still selects the supplier's exact BMW / MINI pair.
+ * Treating MINI as a supplier make would lose these existing Japanese rows. */
+export function offerBrandPath(offer: OfferUrlData & {sourceId?: unknown}) {
+  const mini = japanMiniPresentation(offer);
+  return mini ? '/cars?' + new URLSearchParams({market: 'japan', make: mini.sourceMake, model: mini.sourceModel})
+    : `/cars/brand/${catalogBrandSlug(String(offer.make || ''))}`;
 }
 
 export function preparedChinaCardContext(offer:{market?:unknown;preparedChinaSelection?:unknown}){

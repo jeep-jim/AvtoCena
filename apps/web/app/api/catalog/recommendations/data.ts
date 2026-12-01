@@ -12,6 +12,7 @@ import {japanRecommendationCardVisible} from '@/lib/catalog/related-card-visibil
 import {applyActiveBusinessPricingBatch} from '@/lib/catalog/live-business-pricing';
 import {priceCandidatesUntil} from '@/lib/catalog/price-candidates';
 import {presentCatalogOffer} from '@/lib/catalog/presentation';
+import {japanMiniPresentation} from '@/lib/catalog/japan-mini-presentation';
 import {PUBLIC_CATALOG_MARKETS} from '@/lib/catalog/runtime-config';
 import type {RelatedRecommendations,AlternativeRecommendations} from '@/components/catalog/recommendation-types';
 
@@ -58,9 +59,9 @@ export async function loadRelatedRecommendations({id,markets}:{id:string;markets
   ]);
   const [modelResult,marketResult]=results;
   const crossResults=otherMarkets.map((market,index)=>({market,...results[index+2]}));
-  const green=familyModel&&make&&(!markets||markets.includes('japan')||current.market==='japan')
+  const green=current.market==='japan'||familyModel&&make&&(!markets||markets.includes('japan'))
     ? await readGreenCorner().catch(()=>{partial=true;return null;}):null;
-  const greenModels=green?filterGreenCorner(green.items,{make,model:familyModel}).map(publicGreenOffer):[];
+  const greenModels=green&&make&&familyModel?filterGreenCorner(green.items,{make,model:familyModel}).map(publicGreenOffer):[];
   const groups=await selectRelatedOfferGroups({
     current,modelRows:modelResult.items,marketRows:marketResult.items,crossResults,
     greenModels,greenRows:(green?.items||[]).map(publicGreenOffer),
@@ -68,11 +69,16 @@ export async function loadRelatedRecommendations({id,markets}:{id:string;markets
   });
   const japanCount=current.market==='japan'?await readAjesCountSummary(JSON.stringify({market:'japan'})).catch(()=>{partial=true;return null;}):null;
   const japanTotal=exactAjesCount(japanCount)??null;
-  const marketTotal=current.market==='japan'?(japanTotal===null?null:japanTotal+(green?.items.length||0))
+  // The stock=all link includes both inventories. Keep the source aggregate's
+  // proof separate from an exact total, and an unavailable stock read from zero.
+  const greenMarketTotal=green?green.items.length:null;
+  const combinedTotal=japanTotal===null||greenMarketTotal===null?null:japanTotal+greenMarketTotal;
+  const marketTotal=current.market==='japan'?(Number.isSafeInteger(combinedTotal)?combinedTotal:null)
     :marketResult.total===null?null:Math.max(0,Number(marketResult.total||0));
   return {kind:'related',current:{id:current.id,market:current.market},make,familyModel,
-    greenCurrent:isGreenCornerOffer(current),modelTitle:[presented.makeLabel,familyModel||presented.modelLabel].filter(Boolean).join(' '),
+    greenCurrent:isGreenCornerOffer(current),modelTitle:[presented.makeLabel,japanMiniPresentation(current)?presented.modelLabel:familyModel||presented.modelLabel].filter(Boolean).join(' '),
     marketLabel:String(presented.marketLabel||current.market||'рынка'),marketTotal,
+    ...(current.market==='japan'?{japanMarketCount:japanCount,greenMarketTotal}:{}),
     stockModels:groups.stockModels.map(publicRecommendationOffer),sameModel:groups.sameModel.map(publicRecommendationOffer),
     crossMarketGroups:groups.crossMarketGroups.map(group=>({market:group.market,items:group.items.map(publicRecommendationOffer)})),
     marketRows:groups.marketRows.map(publicRecommendationOffer),partial};
