@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "selection-social-preview-and-clipboard",
-  "status": "ci172_mobile_manual_selection_failure_under_diagnosis",
+  "status": "r2_controller_reviewed_ready_for_required_ci",
   "date": "2026-12-01",
   "timeZone": "Asia/Krasnoyarsk",
   "task": "Restore dealer selection rich previews with public dealer imagery and optional owner-written title; provide usable sharing fallback when clipboard/native sharing is denied.",
@@ -144,12 +144,12 @@
     }
   },
   "candidate": {
-    "runtimeSha": "105b9c2e0d1d8e9af509a67f545587b3fd57a382",
-    "runtimeTree": "05f068932b9d1f05f4a1b416b4e134b854fc0acf",
+    "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+    "runtimeTree": "9439507a9d0ce68e8572a45f72d5b7e9150d913f",
     "retainedRuntime": "88a17d804fb049477d893d69d79defe70b928dd5",
-    "runtimeBranch": "fix/selection-social-preview-20261201-r1-105b9c2",
-    "runtimeDiffSha256": "c4199263b23f121130392cc3675f31dfa82871d0d18c5ece47e1582143edd610",
-    "manifestSha256": "5e15b4ff9058acdfab39627d837a2f920595d1b30cdcd862a510cf0427ba6d2a",
+    "runtimeBranch": "fix/selection-social-preview-20261201-r2-d3d505f",
+    "runtimeDiffSha256": "3036732592bd97d990886c8663e1ba1d630e234e5a3a028bdf55efb60021c386",
+    "manifestSha256": "f98d282d716955e382834224033134a7428cb162f528b33eda040854f84c02e0",
     "files": 18,
     "paths": [
       "apps/web/app/(public)/api/dealers/social-image/[asset]/route.ts",
@@ -181,7 +181,36 @@
       "JPEG renditions for the existing four allowlisted public static dealer assets, with no arbitrary path, remote URL or storage write.",
       "Safe manual URL and fresh-gesture copy retry after native/clipboard denial or missing API; URL-only payload, cancellation and stale-selection guard preserved.",
       "Real404 for missing/unpublished selection;503 for storage failure without private-data leakage; GET/HEAD parity."
-    ]
+    ],
+    "parentRuntimeSha": "105b9c2e0d1d8e9af509a67f545587b3fd57a382",
+    "runtimeDiffBytes": 85745,
+    "runtimeDiffOptions": [
+      "--binary",
+      "--full-index"
+    ],
+    "followupCorrection": {
+      "reason": "CI172 plus actual diagnostic1 establish post-click selection collapse on390/1440.",
+      "changedPathsFromPreviousCandidate": [
+        "apps/web/components/dealers/DealerSelectionShare.tsx",
+        "tests/browser/dealer-selection-share-fallback.mjs",
+        "tests/dealer-selection-clipboard.test.ts"
+      ],
+      "deferredSelection": true,
+      "focusedConnectedGuard": true,
+      "allOriginal17BrowserChecksRetained": true,
+      "selectionAssertion": "exact current URL, focused input, full selection within2s, preserved another frame",
+      "focusedUnitSuite": {
+        "tests": 20,
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "logBytes": 2254,
+        "logSha256": "8f8c888bf8d3a7b4d3d315b8076b9ab8f55f9e95eff82b21ebb45345921058af"
+      },
+      "independentSourceReview": "approved; all3 exact file hashes checked; metadata/short-link/JPEG files and tests byte-identical to105",
+      "fullBrowserResult": "pending required CI for new exact runtime"
+    }
   },
   "verification": {
     "local": {
@@ -241,7 +270,7 @@
         "screenshots": 0
       },
       "browserDiagnosticPreparation": {
-        "status": "pending_remote_readonly_diagnosis",
+        "status": "completed_remote_readonly_diagnosis",
         "scope": "Frozen runtime105 on existing GitHub Chromium; bounded synthetic localhost inputs, no deployed pages or outgoing messenger/supplier requests. Separate diagnostic output grants no application acceptance.",
         "localBrowserUnavailable": true,
         "officialBrowserInstaller": "failed HTTP403 Site Unavailable; no alternate mirror or network-policy change used"
@@ -334,19 +363,22 @@
       ],
       "successfulRun": null
     },
-    "browserArtifact": {
-      "status": "partial_failed",
-      "runId": 46667218710,
-      "artifactId": 15499991191,
-      "successfulReports": 5,
-      "completedCasesInSuccessfulReports": 30,
-      "clipboardCompletedCases": 0,
-      "aggregateAccepted": false,
-      "sourceRuntime": "105b9c2e0d1d8e9af509a67f545587b3fd57a382",
-      "realMessengerDeliveryTested": false,
-      "note": "Actual partial artifact is retained; its failed clipboard report is rejected by the unchanged strict aggregate reader."
-    },
-    "actualPublicAfter": null
+    "browserArtifact": null,
+    "actualPublicAfter": null,
+    "browserArtifactHistory": [
+      {
+        "status": "partial_failed",
+        "runId": 46667218710,
+        "artifactId": 15499991191,
+        "successfulReports": 5,
+        "completedCasesInSuccessfulReports": 30,
+        "clipboardCompletedCases": 0,
+        "aggregateAccepted": false,
+        "sourceRuntime": "105b9c2e0d1d8e9af509a67f545587b3fd57a382",
+        "realMessengerDeliveryTested": false,
+        "note": "Actual partial artifact is retained; its failed clipboard report is rejected by the unchanged strict aggregate reader."
+      }
+    ]
   },
   "publication": null,
   "preservedBoundaries": [
@@ -487,6 +519,418 @@
           "sha256": "b48a871372a7b1caa4c4f8dccbdb0d6a0d702c39ac529e68714908a288da4b45"
         }
       ]
+    },
+    "r2Rebinding": {
+      "parentController": "4bbc12e62e0fc5c295b34114149be5bfaaa3cbfa",
+      "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+      "runtimeTree": "9439507a9d0ce68e8572a45f72d5b7e9150d913f",
+      "changedSourceBindingFiles": [
+        "scripts/catalog-next/selection-social-preview-code-scope.mjs",
+        "scripts/catalog-next/release-host.py",
+        ".github/operations/catalog-next/china-code-serving-plan.json"
+      ],
+      "manifestSha256": "f98d282d716955e382834224033134a7428cb162f528b33eda040854f84c02e0",
+      "runtimeDiffSha256": "3036732592bd97d990886c8663e1ba1d630e234e5a3a028bdf55efb60021c386",
+      "runtimeDiffBytes": 85745,
+      "pricingCompatibility": {
+        "runtimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "runtimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+        "diffSha256": "4d160b5a3369f60d5bbc1ebf494de2c1a513d574465cf57324112fe104b2a453",
+        "diffBytes": 2565419,
+        "paths": 316
+      },
+      "independentReview": "Approved. Actual18 Git before/after blobs and modes, source ancestry, canonical diffs, JS/Python parity verified. Exactly7 intended constant replacements per mirror,4 plan fields; all predicates, accepted history, lists, fixed pricing and release gates unchanged.105 evidence rejected forR2.",
+      "focusedSuite": {
+        "tests": 29,
+        "passed": 29,
+        "failed": 0,
+        "skipped": 0,
+        "logBytes": 3511,
+        "logSha256": "d913a4198827e606b87e87757db74e71a1435c8b1397376aea81e9fa2b0e374f"
+      },
+      "temporaryTargetedPreflight": {
+        "runtimePinned": true,
+        "fullR2ClipboardFixture": true,
+        "original17ChecksPerWidthRetained": true,
+        "strictJsonAndActualPngChecks": true,
+        "applicationAcceptance": false,
+        "mainRequiredCiStillAuthoritative": true,
+        "workflowRemovedAfterUse": false
+      },
+      "temporaryEventDiagnosticScriptRemoved": true,
+      "actualEntryVerification": {
+        "command": "node --import tsx scripts/catalog-next/code-entry.mjs --verify",
+        "exitCode": 0,
+        "phase": "photo_exact_source_verified",
+        "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+        "retainedRuntime": "88a17d804fb049477d893d69d79defe70b928dd5",
+        "hostContacted": false,
+        "logBytes": 179,
+        "logSha256": "4d8a2c184e3e296ec5da2a4a507e8f64666edc51ec648561f13f364c55270753"
+      }
     }
-  }
+  },
+  "clipboardDiagnostic": {
+    "controllerSha": "4bbc12e62e0fc5c295b34114149be5bfaaa3cbfa",
+    "runId": 46671503796,
+    "runNumber": 1,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46671503796",
+    "conclusion": "success",
+    "diagnosticOnly": true,
+    "runtimeSha": "105b9c2e0d1d8e9af509a67f545587b3fd57a382",
+    "runtimeTree": "05f068932b9d1f05f4a1b416b4e134b854fc0acf",
+    "sourceUnchangedAfter": true,
+    "browserVersion": "158.0.8127.36",
+    "startedAt": "2026-12-01T14:48:37.573Z",
+    "finishedAt": "2026-12-01T14:48:50.893Z",
+    "artifactId": 15501412354,
+    "artifactBytes": 369933,
+    "artifactSha256": "d5cdf8429e89e878de71bd71f89493391d25f9387dcc567987c84ba4a35b0d90",
+    "downloadedOnce": true,
+    "officialDigestMatched": true,
+    "reportSha256": "1ddf42f3bbc087e27fb54daa246086bfb983a25fc44a6fe77ec180b8ad648b38",
+    "pngCount": 10,
+    "externalRequests": 0,
+    "pageErrors": 0,
+    "actualMessengerDeliveryTested": false,
+    "observations": [
+      {
+        "width": 390,
+        "variant": "control",
+        "ranges": {
+          "afterClick": [
+            0,
+            0
+          ],
+          "afterTask": [
+            0,
+            0
+          ],
+          "afterFrame": [
+            0,
+            0
+          ],
+          "directSelect": [
+            0,
+            41
+          ],
+          "directRange": [
+            0,
+            41
+          ]
+        }
+      },
+      {
+        "width": 390,
+        "variant": "original",
+        "ranges": {
+          "beforeClick": [
+            0,
+            41
+          ],
+          "afterClick": [
+            0,
+            0
+          ],
+          "afterTask": [
+            0,
+            0
+          ],
+          "afterFrame": [
+            0,
+            0
+          ],
+          "directSelect": [
+            0,
+            41
+          ],
+          "directRange": [
+            0,
+            41
+          ]
+        }
+      },
+      {
+        "width": 390,
+        "variant": "css-text",
+        "ranges": {
+          "beforeClick": [
+            0,
+            41
+          ],
+          "afterClick": [
+            0,
+            0
+          ],
+          "afterTask": [
+            0,
+            0
+          ],
+          "afterFrame": [
+            0,
+            0
+          ],
+          "directSelect": [
+            0,
+            41
+          ],
+          "directRange": [
+            0,
+            41
+          ]
+        }
+      },
+      {
+        "width": 390,
+        "variant": "explicit-range",
+        "ranges": {
+          "beforeClick": [
+            0,
+            41
+          ],
+          "afterClick": [
+            0,
+            0
+          ],
+          "afterTask": [
+            0,
+            0
+          ],
+          "afterFrame": [
+            0,
+            0
+          ],
+          "directSelect": [
+            0,
+            41
+          ],
+          "directRange": [
+            0,
+            41
+          ]
+        }
+      },
+      {
+        "width": 390,
+        "variant": "deferred-select",
+        "ranges": {
+          "beforeClick": [
+            0,
+            41
+          ],
+          "afterClick": [
+            0,
+            0
+          ],
+          "afterTask": [
+            0,
+            41
+          ],
+          "afterFrame": [
+            0,
+            41
+          ],
+          "directSelect": [
+            0,
+            41
+          ],
+          "directRange": [
+            0,
+            41
+          ]
+        }
+      },
+      {
+        "width": 1440,
+        "variant": "control",
+        "ranges": {
+          "afterClick": [
+            0,
+            0
+          ],
+          "afterTask": [
+            0,
+            0
+          ],
+          "afterFrame": [
+            0,
+            0
+          ],
+          "directSelect": [
+            0,
+            41
+          ],
+          "directRange": [
+            0,
+            41
+          ]
+        }
+      },
+      {
+        "width": 1440,
+        "variant": "original",
+        "ranges": {
+          "beforeClick": [
+            0,
+            41
+          ],
+          "afterClick": [
+            0,
+            0
+          ],
+          "afterTask": [
+            0,
+            0
+          ],
+          "afterFrame": [
+            0,
+            0
+          ],
+          "directSelect": [
+            0,
+            41
+          ],
+          "directRange": [
+            0,
+            41
+          ]
+        }
+      },
+      {
+        "width": 1440,
+        "variant": "css-text",
+        "ranges": {
+          "beforeClick": [
+            0,
+            41
+          ],
+          "afterClick": [
+            0,
+            0
+          ],
+          "afterTask": [
+            0,
+            0
+          ],
+          "afterFrame": [
+            0,
+            0
+          ],
+          "directSelect": [
+            0,
+            41
+          ],
+          "directRange": [
+            0,
+            41
+          ]
+        }
+      },
+      {
+        "width": 1440,
+        "variant": "explicit-range",
+        "ranges": {
+          "beforeClick": [
+            0,
+            41
+          ],
+          "afterClick": [
+            0,
+            0
+          ],
+          "afterTask": [
+            0,
+            0
+          ],
+          "afterFrame": [
+            0,
+            0
+          ],
+          "directSelect": [
+            0,
+            41
+          ],
+          "directRange": [
+            0,
+            41
+          ]
+        }
+      },
+      {
+        "width": 1440,
+        "variant": "deferred-select",
+        "ranges": {
+          "beforeClick": [
+            0,
+            41
+          ],
+          "afterClick": [
+            0,
+            0
+          ],
+          "afterTask": [
+            0,
+            41
+          ],
+          "afterFrame": [
+            0,
+            41
+          ],
+          "directSelect": [
+            0,
+            41
+          ],
+          "directRange": [
+            0,
+            41
+          ]
+        }
+      }
+    ],
+    "finding": "On both viewport widths, the original synchronous click handler selects the full URL, then the subsequent selectionchange collapses it to [0,0]. Waiting alone, CSS user-select:text and synchronous setSelectionRange do not retain it. Selecting in requestAnimationFrame restores [0,41] after the task and next frame.",
+    "implementationDecision": "Capture the clicked field synchronously; defer selection one frame only while it remains connected and focused. Preserve focus/effect and all sharing behavior. Keep the exact full-selection assertion, allow the scheduled frame, then check another-frame stability.",
+    "applicationAcceptance": false
+  },
+  "candidateHistory": [
+    {
+      "runtimeSha": "105b9c2e0d1d8e9af509a67f545587b3fd57a382",
+      "runtimeTree": "05f068932b9d1f05f4a1b416b4e134b854fc0acf",
+      "retainedRuntime": "88a17d804fb049477d893d69d79defe70b928dd5",
+      "runtimeBranch": "fix/selection-social-preview-20261201-r1-105b9c2",
+      "runtimeDiffSha256": "c4199263b23f121130392cc3675f31dfa82871d0d18c5ece47e1582143edd610",
+      "manifestSha256": "5e15b4ff9058acdfab39627d837a2f920595d1b30cdcd862a510cf0427ba6d2a",
+      "files": 18,
+      "paths": [
+        "apps/web/app/(public)/api/dealers/social-image/[asset]/route.ts",
+        "apps/web/app/(public)/s/[token]/page.tsx",
+        "apps/web/app/(public)/s/[token]/route.ts",
+        "apps/web/components/dealers/DealerSelectionShare.tsx",
+        "apps/web/lib/catalog/short-share-document.ts",
+        "apps/web/lib/catalog/short-share-page.ts",
+        "apps/web/lib/catalog/short-share.ts",
+        "apps/web/lib/catalog/social-image.ts",
+        "apps/web/lib/dealers/selection-share-server.ts",
+        "apps/web/lib/dealers/social-preview-assets.ts",
+        "tests/browser/dealer-selection-share-fallback-fixture.tsx",
+        "tests/browser/dealer-selection-share-fallback.mjs",
+        "tests/browser/selection-social-preview.mjs",
+        "tests/catalog-reference-share-context.test.ts",
+        "tests/dealer-selection-clipboard.test.ts",
+        "tests/dealer-selection-share.test.ts",
+        "tests/helpers/selection-social-preview-fixture.mjs",
+        "tests/selection-social-preview.test.ts"
+      ],
+      "runtimeSourcePublished": true,
+      "applicationDeployed": false,
+      "nativeParentAndTreeVerified": true,
+      "changes": [
+        "Complete compact HTML metadata in the initial head for every User-Agent, without the React application shell.",
+        "Stored optional custom title, exact filters/city and destination preserved; old records remain readable; newly created selection links use preview revision2.",
+        "Public dealer desktop/mobile/extra-banner/logo/header-icon fallback; no fabricated image when none exists.",
+        "JPEG renditions for the existing four allowlisted public static dealer assets, with no arbitrary path, remote URL or storage write.",
+        "Safe manual URL and fresh-gesture copy retry after native/clipboard denial or missing API; URL-only payload, cancellation and stale-selection guard preserved.",
+        "Real404 for missing/unpublished selection;503 for storage failure without private-data leakage; GET/HEAD parity."
+      ]
+    }
+  ]
 }

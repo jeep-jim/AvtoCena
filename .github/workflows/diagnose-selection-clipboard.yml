@@ -1,13 +1,12 @@
-name: Diagnose frozen selection clipboard event order
+name: Preflight frozen R2 selection clipboard
 
-# Temporary observation of CI172's exact browser failure. This workflow has
-# no application build, release, source refresh or acceptance capability.
+# Temporary parallel readiness check after CI172. The unchanged required CI
+# and release gates remain authoritative; this workflow cannot accept an app.
 on:
   push:
     branches: [main]
     paths:
       - .github/workflows/diagnose-selection-clipboard.yml
-      - scripts/diagnostics/selection-clipboard-event-order.mjs
 
 permissions:
   contents: read
@@ -17,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  diagnose:
+  preflight:
     if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -29,29 +28,28 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
-      - name: Read and verify the exact failed runtime without changing any plan
+      - name: Read and verify the exact R2 source without changing any plan
         id: source
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin 105b9c2e0d1d8e9af509a67f545587b3fd57a382
-          git worktree add --detach "$RUNNER_TEMP/selection-clipboard-runtime105" 105b9c2e0d1d8e9af509a67f545587b3fd57a382
+          git fetch --no-tags --depth=1 origin d3d505fcd969a6a0d984def99bc4f71c2a43d210
+          git worktree add --detach "$RUNNER_TEMP/selection-clipboard-runtime-r2" d3d505fcd969a6a0d984def99bc4f71c2a43d210
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import path from 'node:path';
           import {execFileSync} from 'node:child_process';
-          const root=path.join(process.env.RUNNER_TEMP,'selection-clipboard-runtime105');
+          const root=path.join(process.env.RUNNER_TEMP,'selection-clipboard-runtime-r2');
           const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
-          const sha='105b9c2e0d1d8e9af509a67f545587b3fd57a382', tree='05f068932b9d1f05f4a1b416b4e134b854fc0acf';
+          const sha='d3d505fcd969a6a0d984def99bc4f71c2a43d210', tree='9439507a9d0ce68e8572a45f72d5b7e9150d913f';
           if(git(['rev-parse','HEAD'])!==sha || git(['rev-parse','HEAD^{tree}'])!==tree
-            || git(['status','--porcelain','--untracked-files=all'])) throw Error('diagnostic_runtime_source_mismatch');
-          fs.appendFileSync(process.env.GITHUB_ENV,'PHOTO_RUNTIME_ROOT='+root+'\nSELECTION_CLIPBOARD_DIAGNOSTIC_OUT='
-            +path.join(process.env.RUNNER_TEMP,'selection-clipboard-diagnostic')+'\n');
+            || git(['status','--porcelain','--untracked-files=all'])) throw Error('clipboard_preflight_source_mismatch');
+          fs.appendFileSync(process.env.GITHUB_ENV,'PHOTO_RUNTIME_ROOT='+root+'\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT,'ready=true\n');
-          console.log(JSON.stringify({kind:'selection-clipboard-diagnostic-source',runtimeSha:sha,runtimeTree:tree,clean:true}));
+          console.log(JSON.stringify({kind:'selection-clipboard-r2-source',runtimeSha:sha,runtimeTree:tree,clean:true}));
           JS
-      - name: Install the frozen runtime's locked dependencies
+      - name: Install the exact runtime's locked dependencies
         run: npm --prefix "$PHOTO_RUNTIME_ROOT" ci --no-audit --no-fund
-      - name: Use the runner Chromium and the existing pinned Playwright version
+      - name: Use runner Chromium and the existing pinned Playwright version
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
@@ -60,30 +58,66 @@ jobs:
           import path from 'node:path';
           import {execFileSync} from 'node:child_process';
           const chrome=fs.realpathSync(execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim());
-          fs.appendFileSync(process.env.GITHUB_ENV,'CHROMIUM_PATH='+chrome+'\nPLAYWRIGHT_MODULE='
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+chrome+'\nPLAYWRIGHT_MODULE='
             +path.join(process.env.RUNNER_TEMP,'photo-browser/node_modules/playwright/index.mjs')+'\n');
           JS
-      - name: Observe only the frozen component on bounded localhost fixtures
+      - name: Run the full unchanged R2 clipboard fixture on localhost
         timeout-minutes: 2
-        run: node scripts/diagnostics/selection-clipboard-event-order.mjs
-      - name: Confirm the fixed source remains unchanged after diagnosis
+        run: |
+          set -euo pipefail
+          cd "$PHOTO_RUNTIME_ROOT"
+          node tests/browser/dealer-selection-share-fallback.mjs
+      - name: Validate the actual clipboard report and both PNG byte hashes
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {createHash} from 'node:crypto';
+          import {checkedSelectionClipboardFixture} from './scripts/catalog-next/selection-social-preview-browser.mjs';
+          import {isSelectionSocialPreviewProfile} from './scripts/catalog-next/selection-social-preview-code-scope.mjs';
+          const plan=JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json'));
+          assert(isSelectionSocialPreviewProfile(plan));
+          assert.equal(plan.runtimeSha,'d3d505fcd969a6a0d984def99bc4f71c2a43d210');
+          assert.equal(plan.runtimeTree,'9439507a9d0ce68e8572a45f72d5b7e9150d913f');
+          const root=path.join(process.env.PHOTO_RUNTIME_ROOT,'artifacts/dealer-selection-share-fallback');
+          const regular=(name,maximum)=>{
+            const file=path.join(root,name),stat=fs.lstatSync(file);
+            assert(stat.isFile()&&!stat.isSymbolicLink()&&stat.nlink===1&&stat.size>0&&stat.size<=maximum);
+            const raw=fs.readFileSync(file);assert.equal(raw.length,stat.size);return raw;
+          };
+          const report=checkedSelectionClipboardFixture(JSON.parse(regular('results.json',256*1024)),plan);
+          for(const row of report.screenshots){
+            const png=regular(row.path,32*1024*1024);
+            assert(png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));
+            assert.equal(png.toString('ascii',12,16),'IHDR');
+            assert.equal(png.readUInt32BE(16),row.width);assert.equal(png.readUInt32BE(20),row.height);
+            assert.equal(createHash('sha256').update(png).digest('hex'),row.sha256);
+          }
+          console.log(JSON.stringify({kind:'selection-clipboard-r2-preflight',preflightOnly:true,applicationAcceptance:false,
+            runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,cases:report.cases.length,pngs:report.screenshots.length}));
+          JS
+      - name: Confirm fixed source remains unchanged outside its known fixture output
         if: always() && steps.source.outputs.ready == 'true'
         run: |
           node --input-type=module <<'JS'
           import {execFileSync} from 'node:child_process';
           const git=args=>execFileSync('git',args,{cwd:process.env.PHOTO_RUNTIME_ROOT,encoding:'utf8'}).trim();
-          const sha='105b9c2e0d1d8e9af509a67f545587b3fd57a382', tree='05f068932b9d1f05f4a1b416b4e134b854fc0acf';
+          const sha='d3d505fcd969a6a0d984def99bc4f71c2a43d210', tree='9439507a9d0ce68e8572a45f72d5b7e9150d913f';
+          const extra=git(['ls-files','--others','--exclude-standard','-z']).split('\0').filter(Boolean);
           if(git(['rev-parse','HEAD'])!==sha || git(['rev-parse','HEAD^{tree}'])!==tree
-            || git(['status','--porcelain','--untracked-files=all'])) throw Error('diagnostic_runtime_changed');
-          console.log(JSON.stringify({kind:'selection-clipboard-diagnostic-source',runtimeSha:sha,runtimeTree:tree,clean:true}));
+            || git(['status','--porcelain','--untracked-files=no'])
+            || extra.some(name=>!name.startsWith('artifacts/dealer-selection-share-fallback/')))
+            throw Error('clipboard_preflight_source_changed');
+          console.log(JSON.stringify({kind:'selection-clipboard-r2-source',runtimeSha:sha,runtimeTree:tree,trackedClean:true}));
           JS
-      - name: Preserve bounded diagnostics without claiming application acceptance
+      - name: Preserve the targeted fixture separately from required CI acceptance
         if: always() && steps.source.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: selection-clipboard-event-order-diagnostic
+          name: selection-clipboard-r2-preflight
           path: |
-            ${{ runner.temp }}/selection-clipboard-diagnostic/results.json
-            ${{ runner.temp }}/selection-clipboard-diagnostic/*.png
+            ${{ runner.temp }}/selection-clipboard-runtime-r2/artifacts/dealer-selection-share-fallback/results.json
+            ${{ runner.temp }}/selection-clipboard-runtime-r2/artifacts/dealer-selection-share-fallback/*.png
           if-no-files-found: error
           retention-days: 7
