@@ -64,6 +64,9 @@ const mocks={
     return {version:1,kind:'china-code-cycle-v1',market:'china',completed:true,published:true,status:'accepted'};
   }},
 };
+for(const specifier of ['./japan-mini-related-count-code-scope.mjs', './selection-city-sharing-code-scope.mjs',
+  './selection-social-preview-code-scope.mjs'])
+  mocks[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
 const localProcess={argv:[process.execPath,entry,'--run'],env:environment,exitCode:0,
   stdout:{write:value=>logs.push(String(value))}};
 const context=vm.createContext({process:localProcess,Buffer,URL});

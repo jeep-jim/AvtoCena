@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "selection-social-preview-and-clipboard",
-  "status": "reviewed_controller_ready_for_required_ci",
+  "status": "predecessor_correction_reviewed_ready_for_required_ci",
   "date": "2026-12-01",
   "timeZone": "Asia/Krasnoyarsk",
   "task": "Restore dealer selection rich previews with public dealer imagery and optional owner-written title; provide usable sharing fallback when clipboard/native sharing is denied.",
@@ -131,7 +131,17 @@
       "height": 675
     },
     "actualMessengerDeliveryTested": false,
-    "privateTokensOrTitlesPublished": false
+    "privateTokensOrTitlesPublished": false,
+    "healthBeforeDeployment": {
+      "checkedAt": "2026-12-01T14:23:26.188049+00:00",
+      "status": 200,
+      "releaseSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+      "bytes": 217,
+      "sha256": "c1177ad67ac40212775072c26ead94b15ffa760375c49d4739dc418dfad12231",
+      "anonymous": true,
+      "productionMutations": 0
+    }
   },
   "candidate": {
     "runtimeSha": "105b9c2e0d1d8e9af509a67f545587b3fd57a382",
@@ -231,7 +241,37 @@
         "screenshots": 0
       }
     },
-    "requiredCi": null,
+    "requiredCi": {
+      "attempts": [
+        {
+          "controllerSha": "abf9cfd6e4059cfadef6c400de0aa882bbae6373",
+          "runId": 46664697677,
+          "runNumber": 171,
+          "runAttempt": 1,
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46664697677",
+          "status": "completed",
+          "conclusion": "failure",
+          "controllerSuite": {
+            "tests": 2686,
+            "passed": 2655,
+            "failed": 0,
+            "skipped": 31
+          },
+          "failedStep": "Checkout and verify the exact isolated code candidate",
+          "errorCode": "china_code_entry_plan_predecessor",
+          "failureObservedAt": "2026-12-01T14:16:23.126Z",
+          "runtimeTestsReached": false,
+          "typechecksReached": false,
+          "browserFixturesReached": false,
+          "artifacts": 0,
+          "hostContacted": false,
+          "decodedLogBytes": 371210,
+          "decodedLogSha256": "c9588877f859cfd78db31f78e0471c1cf24c915226af477926404285c1609706",
+          "runUpdatedAt": "2026-12-01T14:16:28Z"
+        }
+      ],
+      "successfulRun": null
+    },
     "browserArtifact": null,
     "actualPublicAfter": null
   },
@@ -313,6 +353,67 @@
         "resolution": "Require the full condition including both original MINI and new successor exclusions, preserving all nonce/oracle/host assertions."
       }
     ],
-    "publicationScope": "Existing code workflow; no new source writer, private-token probe or schedule. Reuses unchanged bounded MINI live observer and seals six offline reports."
+    "publicationScope": "Existing code workflow; no new source writer, private-token probe or schedule. Reuses unchanged bounded MINI live observer and seals six offline reports.",
+    "requiredCiFailureCorrection": {
+      "cause": "The entry verifier required the successor retained runtime to equal the unchanged daily serving runtime275. The exact social successor retains the accepted MINI runtime88, whose historical profile retains275. The two direct-base comparisons rejected the exact valid successor chain before runtime source verification.",
+      "scope": "Only an exact social105 -> accepted MINI88 -> unchanged selection-city-sharing275 bridge with fixed pricing anchors; preserve direct-base behavior for existing profiles and recheck returned retained runtime.",
+      "status": "implemented_independently_reviewed_focused_and_actual_entry_verified",
+      "runtimeChanged": false,
+      "dailyPlanChanged": false,
+      "pricingPlanChanged": false,
+      "releaseMarkerActivated": false,
+      "changedCodeAndTestPaths": [
+        "scripts/catalog-next/code-entry.mjs",
+        "tests/catalog-next-code-entry-progress.test.mjs",
+        "tests/catalog-next-code-entry-predecessor.test.mjs"
+      ],
+      "files": [
+        {
+          "path": "scripts/catalog-next/code-entry.mjs",
+          "sha256": "df1d921d0ffdc8dc15522b31868c90e7e6211c59d5ec7dc101b7c2a34d19e2cf"
+        },
+        {
+          "path": "tests/catalog-next-code-entry-progress.test.mjs",
+          "sha256": "ba4c80f98f3448f1e663a5f9bd6e0fdd7663459e5a372a072782db65ab842833"
+        },
+        {
+          "path": "tests/catalog-next-code-entry-predecessor.test.mjs",
+          "sha256": "7a68cdea56b13820d966a240cdaf788d8a918622cb9ae97000e8dc79abd0808a"
+        }
+      ],
+      "focusedTests": {
+        "tests": 29,
+        "passed": 29,
+        "failed": 0,
+        "skipped": 0
+      },
+      "independentEntryTests": {
+        "tests": 12,
+        "passed": 12,
+        "failed": 0,
+        "skipped": 0,
+        "newEntryScenarios": 37
+      },
+      "actualEntryVerification": {
+        "command": "node --import tsx scripts/catalog-next/code-entry.mjs --verify",
+        "exitCode": 0,
+        "runtimeSha": "105b9c2e0d1d8e9af509a67f545587b3fd57a382",
+        "retainedRuntime": "88a17d804fb049477d893d69d79defe70b928dd5",
+        "phase": "photo_exact_source_verified",
+        "hostContacted": false
+      },
+      "localLogs": [
+        {
+          "file": "selection-controller-c2-focused.log",
+          "bytes": 3509,
+          "sha256": "2ed37fbf2729a1a37bcd3b17474eb74a816842b6fe462ad1a6b5c13ed32be637"
+        },
+        {
+          "file": "selection-controller-c2-real-entry.log",
+          "bytes": 179,
+          "sha256": "b48a871372a7b1caa4c4f8dccbdb0d6a0d702c39ac529e68714908a288da4b45"
+        }
+      ]
+    }
   }
 }

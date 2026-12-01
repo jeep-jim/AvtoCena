@@ -1,0 +1,151 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF, JAPAN_MINI_RELATED_COUNT_CODE_PATHS}
+  from '../scripts/catalog-next/japan-mini-related-count-code-scope.mjs';
+
+const entry = fileURLToPath(new URL('../scripts/catalog-next/code-entry.mjs', import.meta.url));
+const names = ['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json'];
+const actualPlans = Object.fromEntries(names.map(name => [name,
+  JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/' + name, import.meta.url)))]));
+const fixture = () => ({plans: structuredClone(actualPlans)});
+
+// Exercise the real --verify entrypoint and real immutable profile/scope
+// predicates. Only local filesystem and source-byte verification are replaced;
+// all build, storage, release and host capabilities are forbidden. Actual Git
+// verification is a separate required CI step, never synthesized by this test.
+const harness = String.raw`
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import vm from 'node:vm';
+const entry=process.argv[1],inputs=JSON.parse(readFileSync(0,'utf8'));
+const checkedScope=(await import(new URL('./photo-code-scope.mjs',pathToFileURL(entry)))).checkedCatalogCodeScope;
+const pure={};
+for(const specifier of ['./japan-mini-related-count-code-scope.mjs','./selection-city-sharing-code-scope.mjs',
+  './selection-social-preview-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
+const forbidden=()=>assert.fail('release capability forbidden in source verification');
+const results=[];
+for(const input of inputs){
+  const calls=[],logs=[];
+  const mocks={...pure,
+    'node:fs/promises':{default:{async realpath(value){return value;},async readFile(value){
+      const name=path.basename(value);assert(Object.hasOwn(input.plans,name),'unexpected file read');
+      return Buffer.from(JSON.stringify(input.plans[name]));
+    },writeFile:forbidden}},
+    'node:path':{default:path},'node:url':{fileURLToPath},
+    '../lib/readonly-marker-invocation.mjs':{verifyReadonlyInvocation:forbidden},
+    '../verify-frozen-speed-baselines.mjs':{verifyFrozenSpeedBaselines(){calls.push('baselines');}},
+    './daily-entry.mjs':{checkoutChinaDailyRuntimes:forbidden},
+    './build-release-image.mjs':{buildChinaReleaseImage:forbidden},
+    './photo-code-scope.mjs':{async verifyChinaPhotoCodeRuntime({servingPlan}){
+      calls.push('source');checkedScope(servingPlan);
+      return {frozenHttpOracleReusable:true,retainedRuntime:servingPlan.retainedRuntime,...input.verified};
+    }},
+    './daily-release.mjs':{createChinaDailyRelease:forbidden},
+    './china-state.mjs':{createChinaStateStorage:forbidden,checkedChinaStateStorageFailure:forbidden},
+    './code-controller.mjs':{runChinaCodeCycle:forbidden},
+  };
+  const localProcess={argv:[process.execPath,entry,'--verify'],env:{RUNNER_TEMP:'/fixture-runner'},exitCode:0,
+    stdout:{write:value=>logs.push(JSON.parse(value))}};
+  const context=vm.createContext({process:localProcess,Buffer,URL});
+  const module=new vm.SourceTextModule(readFileSync(entry,'utf8'),{context,identifier:pathToFileURL(entry).href,
+    initializeImportMeta:meta=>{meta.url=pathToFileURL(entry).href;},importModuleDynamically:forbidden});
+  await module.link(async specifier=>{
+    assert(Object.hasOwn(mocks,specifier),'unmocked capability '+specifier);
+    const exports=mocks[specifier];return new vm.SyntheticModule(Object.keys(exports),function(){
+      for(const [name,value]of Object.entries(exports))this.setExport(name,value);
+    },{context});
+  });
+  await module.evaluate();results.push({calls,logs,exitCode:localProcess.exitCode});
+}
+process.stdout.write(JSON.stringify(results));
+`;
+
+function run(inputs) {
+  return JSON.parse(execFileSync(process.execPath, ['--experimental-vm-modules', '--input-type=module', '-e', harness, entry],
+    {input: JSON.stringify(inputs), encoding: 'utf8', timeout: 15_000, maxBuffer: 256 * 1024,
+      stdio: ['pipe', 'pipe', 'pipe']}));
+}
+
+function rejected(result, expected = /^china_code_entry_plan_predecessor$/, sourceReached = false) {
+  assert.equal(result.exitCode, 1);
+  assert.equal(result.logs.length, 1);
+  assert.equal(result.logs[0].phase, 'photo_code_failed');
+  assert.match(result.logs[0].errorCode, expected);
+  if (!sourceReached) assert.deepEqual(result.calls, ['baselines']);
+}
+
+test('actual entry verification accepts only the exact social-to-MINI-to-daily bridge with fixed pricing', () => {
+  const input = fixture(), [result] = run([input]);
+  assert.equal(input.plans['china-code-serving-plan.json'].retainedRuntime, JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF.runtimeSha);
+  assert.equal(input.plans['china-serving-plan.json'].runtimeSha, JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF.retainedRuntime);
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(result.calls, ['baselines', 'source']);
+  assert.deepEqual(result.logs, [{phase: 'photo_exact_source_verified',
+    runtimeSha: input.plans['china-code-serving-plan.json'].runtimeSha,
+    retainedRuntime: JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF.runtimeSha, hostContacted: false}]);
+});
+
+test('historical MINI verification preserves the original direct daily predecessor and pricing checks', () => {
+  const input = fixture();
+  Object.assign(input.plans['china-code-serving-plan.json'], JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF,
+    {runtimeFiles: [...JAPAN_MINI_RELATED_COUNT_CODE_PATHS]});
+  const changedBase = structuredClone(input); changedBase.plans['china-serving-plan.json'].runtimeSha = 'a'.repeat(40);
+  const changedPricing = structuredClone(input); changedPricing.plans['china-code-serving-plan.json'].pricingRuntimeTree = 'b'.repeat(40);
+  const [accepted, baseRejected, pricingRejected] = run([input, changedBase, changedPricing]);
+  assert.equal(accepted.exitCode, 0);
+  assert.equal(accepted.logs[0].retainedRuntime, input.plans['china-serving-plan.json'].runtimeSha);
+  assert.deepEqual(accepted.calls, ['baselines', 'source']);
+  rejected(baseRejected); rejected(pricingRejected);
+});
+
+test('changed social identity, source paths, policy or retained bridge cannot borrow the predecessor exception', () => {
+  const changes = [p => p.runtimeSha = 'a'.repeat(40), p => p.runtimeTree = 'b'.repeat(40),
+    p => p.runtimeDiffSha256 = 'c'.repeat(64), p => p.retainedRuntime = 'd'.repeat(40),
+    p => p.retainedRuntime = JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF.retainedRuntime,
+    p => p.codeScope = 'catalog-photo-recovery-v1', p => p.acceptancePolicy = 'changed', p => delete p.countAcceptance,
+    p => p.runtimeFiles.push('packages/engine/src/index.ts'), p => p.runtimeFiles.push(p.runtimeFiles[0]), p => p.runtimeFiles.pop()];
+  const inputs = changes.map(change => {const input = fixture(); change(input.plans['china-code-serving-plan.json']); return input;});
+  for (const result of run(inputs)) rejected(result, /^(?:china_code_entry_plan_predecessor|china_photo_scope_)/, true);
+});
+
+test('the social exception rejects any changed daily profile including a fabricated direct retained match', () => {
+  const changes = [p => p.runtimeSha = JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF.runtimeSha,
+    p => p.runtimeTree = 'a'.repeat(40), p => p.runtimeDiffSha256 = 'b'.repeat(64), p => p.retainedRuntime = 'c'.repeat(40),
+    p => p.codeScope = 'changed', p => p.acceptancePolicy = 'changed', p => delete p.countAcceptance,
+    p => p.runtimeFiles.push('packages/engine/src/index.ts'), p => p.runtimeFiles.pop()];
+  const inputs = changes.map(change => {const input = fixture(); change(input.plans['china-serving-plan.json']); return input;});
+  for (const result of run(inputs)) rejected(result);
+});
+
+test('serving, daily and pricing identities must agree with both fixed pricing anchors', () => {
+  const inputs = [];
+  for (const name of names) for (const suffix of ['Sha', 'Tree']) {
+    const input = fixture(), key = (name === 'china-plan.json' ? 'runtime' : 'pricingRuntime') + suffix;
+    input.plans[name][key] = 'e'.repeat(40); inputs.push(input);
+  }
+  for (const suffix of ['Sha', 'Tree']) {
+    const input = fixture();
+    for (const name of names) input.plans[name][(name === 'china-plan.json' ? 'runtime' : 'pricingRuntime') + suffix] = 'f'.repeat(40);
+    inputs.push(input);
+  }
+  for (const result of run(inputs)) rejected(result);
+});
+
+test('returned source proof must bind the resolved retained runtime and preserve the frozen oracle requirement', () => {
+  const inputs = [{retainedRuntime: JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF.retainedRuntime},
+    {retainedRuntime: 'a'.repeat(40)}, {frozenHttpOracleReusable: false}, {frozenHttpOracleReusable: null}]
+    .map(verified => ({...fixture(), verified}));
+  const old = fixture();
+  Object.assign(old.plans['china-code-serving-plan.json'], JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF,
+    {runtimeFiles: [...JAPAN_MINI_RELATED_COUNT_CODE_PATHS]});
+  old.verified = {retainedRuntime: JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF.runtimeSha}; inputs.push(old);
+  for (const result of run(inputs)) {
+    rejected(result, /^china_code_entry_scope$/, true);
+    assert.deepEqual(result.calls, ['baselines', 'source']);
+  }
+});

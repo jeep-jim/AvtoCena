@@ -6,6 +6,9 @@ import {verifyFrozenSpeedBaselines} from '../verify-frozen-speed-baselines.mjs';
 import {checkoutChinaDailyRuntimes} from './daily-entry.mjs';
 import {buildChinaReleaseImage} from './build-release-image.mjs';
 import {verifyChinaPhotoCodeRuntime} from './photo-code-scope.mjs';
+import {JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF} from './japan-mini-related-count-code-scope.mjs';
+import {isSelectionCitySharingProfile} from './selection-city-sharing-code-scope.mjs';
+import {isSelectionSocialPreviewProfile} from './selection-social-preview-code-scope.mjs';
 import {createChinaDailyRelease} from './daily-release.mjs';
 import {createChinaStateStorage, checkedChinaStateStorageFailure} from './china-state.mjs';
 import {runChinaCodeCycle} from './code-controller.mjs';
@@ -25,11 +28,26 @@ export function verifyChinaCodeInvocation({root = ROOT, environment = process.en
 async function configuration(root, temporary) {
   const [pricingPlan, servingPlan, basePlan] = await Promise.all(['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json']
     .map(async name => JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name)))));
-  need(servingPlan.retainedRuntime === basePlan.runtimeSha && servingPlan.pricingRuntimeSha === pricingPlan.runtimeSha
-    && servingPlan.pricingRuntimeTree === pricingPlan.runtimeTree, 'plan_predecessor');
+  let expectedRetainedRuntime = basePlan.runtimeSha;
+  if (isSelectionSocialPreviewProfile(servingPlan)) {
+    // The daily plan remains the accepted selection-city source. Only this
+    // exact successor may retain its independently pinned MINI successor.
+    const mini = JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF;
+    need(isSelectionCitySharingProfile(basePlan)
+      && servingPlan.retainedRuntime === mini.runtimeSha && basePlan.runtimeSha === mini.retainedRuntime
+      && pricingPlan.runtimeSha === '64c6338e0db23c8999096bceefbf113c0136fe15'
+      && pricingPlan.runtimeTree === 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3'
+      && basePlan.pricingRuntimeSha === pricingPlan.runtimeSha && basePlan.pricingRuntimeTree === pricingPlan.runtimeTree
+      && servingPlan.pricingRuntimeSha === pricingPlan.runtimeSha && servingPlan.pricingRuntimeTree === pricingPlan.runtimeTree,
+    'plan_predecessor');
+    expectedRetainedRuntime = mini.runtimeSha;
+  } else {
+    need(servingPlan.retainedRuntime === basePlan.runtimeSha && servingPlan.pricingRuntimeSha === pricingPlan.runtimeSha
+      && servingPlan.pricingRuntimeTree === pricingPlan.runtimeTree, 'plan_predecessor');
+  }
   const servingRoot = await fs.realpath(path.join(temporary, 'china-serving-runtime-' + servingPlan.runtimeSha));
   const verified = await verifyChinaPhotoCodeRuntime({runtimeRoot: servingRoot, servingPlan, pricingPlan});
-  need(verified.frozenHttpOracleReusable === true && verified.retainedRuntime === basePlan.runtimeSha, 'scope');
+  need(verified.frozenHttpOracleReusable === true && verified.retainedRuntime === expectedRetainedRuntime, 'scope');
   return {pricingPlan, servingPlan, servingRoot};
 }
 
