@@ -1,10 +1,10 @@
 {
   "version": 1,
   "kind": "japan-mini-related-count-owner-correction-v1",
-  "updatedAt": "2026-12-01T18:47:47+07:00",
-  "status": "controller_correction_reviewed_awaiting_required_ci_and_new_release",
+  "updatedAt": "2026-12-01T19:42:41+07:00",
+  "status": "deployed_accepted_and_independently_verified",
   "ownerRequest": "Проверить BMW MINI вместо MINI и отсутствие количества в других автомобилях того же рынка.",
-  "scope": "Presentation of the AJ Japan BMW/MINI pair and the existing Japan related-market count; no new supplier collection or technical identity rewrite.",
+  "scope": "Presentation of the AJ Japan BMW/MINI pair and the existing Japan related-market count, using the existing bounded on-demand source/cache path; no bulk supplier collection or technical identity rewrite.",
   "before": {
     "runtimeSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
     "publicOfferUrl": "https://avtocena.com/cars/offer/ajes-stats-72zZtSVvDKpoFAq/bmw-mini-2013",
@@ -169,61 +169,41 @@
     ]
   },
   "release": {
-    "controllerSha": "9f1684085adf908138183d70d66ef08fd627eb48",
-    "requiredCiRunId": "46629688706",
-    "markerSha": "7f7b35279c9e3c7d9cf8b1c9b9045d079f158968",
-    "releaseRunId": "46633136897",
-    "accepted": false,
-    "independentLiveVerified": false,
-    "releaseNumber": 84,
+    "controllerSha": "4b4f775b93a46444e52c1fb73635f44583f400c0",
+    "requiredCiRunId": "46640089317",
+    "markerSha": "081d3921c1f15b5f9ea0328748431f87c824ccbc",
+    "releaseRunId": "46643071018",
+    "releaseNumber": 85,
     "attempt": 1,
-    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46633136897",
-    "conclusion": "failure",
-    "completed": false,
-    "published": false,
-    "status": "rolled_back",
-    "recovered": true,
-    "leaseReleased": true,
-    "errorCode": "china_daily_release_japan_mini_related_count_live",
-    "finishedAt": "2026-12-01T18:38:05.807000+07:00",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46643071018",
+    "conclusion": "success",
+    "accepted": true,
+    "published": true,
+    "independentLiveVerified": true,
+    "offlineBrowserAndImageBuild": "passed_before_server_publication",
     "runtimeSha": "88a17d804fb049477d893d69d79defe70b928dd5",
     "retainedRuntime": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+    "completed": true,
+    "status": "accepted",
+    "leaseReleased": true,
+    "finishedAt": "2026-12-01T19:38:09.371000+07:00",
+    "githubUpdatedAt": "2026-12-01T12:38:24Z",
+    "acceptedRuntimeSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+    "acceptedGenerationId": "gen_china_46590205696_1",
+    "acceptedImageId": "sha256:b9cac54f7dca00d2e98af0c01f60d94a294193f946ca8df30fe055575d4ec129",
     "artifact": {
-      "id": "15482422010",
+      "id": "15489820066",
       "name": "china-photo-code-release-result",
-      "bytes": 49330,
-      "zipSha256": "1dca20a2b68a5805dabcd00fc69cdc8b099900bc9ba0642efd5003d99ad3202e",
+      "bytes": 50094,
+      "zipSha256": "b56518d373c54b76cf1a5baff28b7fc53ef565dd134b8035e2e76d04693c9926",
       "actualBytesVerified": true,
-      "aggregateSha256": "c599f47617b8d69a45abe79ed2ef4cbaa626040036c7a2c24879f6532347b114",
-      "liveReportSha256": "589c2488d2cb1404241253881c13c6337182df183954406f4adc0ad218ae8da6"
-    },
-    "liveFailure": {
-      "kind": "japan-mini-related-count-live-v1",
-      "passed": false,
-      "error": {
-        "stage": "mini_related_390",
-        "code": "japan_mini_live_mini_dom",
-        "timeout": false
-      },
-      "relatedRequests": 1,
-      "pageErrors": 0,
-      "storedAcceptedCases": 0,
-      "limits": "Failure occurred in the combined identity DOM predicate after real API proof and visible count-label checks. Failed DOM values were not retained; no exact differing field or live count value was exported. Desktop was not reached."
-    },
-    "publicHealthAfterRollback": {
-      "observedAt": "2026-12-01T11:44:05.425314+00:00",
-      "status": 200,
-      "sha256": "d89eb5b19fe6df25b200171752bad263500e4506597fc9a6a2dd9dc3c140c381",
-      "health": {
-        "ok": true,
-        "service": "avtocena-web",
-        "catalogProjectionParts": "scoped-v1",
-        "releaseSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
-        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
-      }
-    },
-    "offlineBrowserAndImageBuild": "passed_before_live_failure",
-    "candidateImageCleanup": "completed_removed_one_failed_candidate_image_not_generation_queue"
+      "aggregateSha256": "3a550094c2fbced377b972935a5fcf8f7616f7327e628b22e441090a7278e5fb",
+      "liveReportBytes": 5181,
+      "liveReportSha256": "d6eff47c5fe3fac9350d73baabea2f9c129d6da1a98ac34f41a0056cb6cd0198",
+      "emittedAggregateMatchesArtifact": true,
+      "actualLiveJsAndPythonValidatorsPassed": true,
+      "validatorsMatchApprovedController": true
+    }
   },
   "chinaPreservation": {
     "acceptedGeneration": "gen_china_46590205696_1",
@@ -245,7 +225,29 @@
       "generationManifestBinding": "cb02372c86cf43f2c3487e16fcfad3121a0c1e56b2cfa4fe964e34e572183bae",
       "acceptedPointerSnapshotExported": false
     },
-    "queueCountObservation": "last observed in retention1; release84 does not export a fresh queue count"
+    "queueCountObservation": "last observed in retention1; release84 does not export a fresh queue count",
+    "release85": {
+      "acceptedGenerationId": "gen_china_46590205696_1",
+      "sourceCursor": 13467480,
+      "sourceObservedAt": "2026-12-01T07:30:44.184Z",
+      "generationManifestSha256": "cb02372c86cf43f2c3487e16fcfad3121a0c1e56b2cfa4fe964e34e572183bae",
+      "retentionPreserved": true,
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "retainedR5ImageProtectionVerified": true,
+      "retainedR5ImageProtectionReason": "current_or_rollback",
+      "retainedImageRemovals": 0,
+      "retiredContainersRemoved": 1,
+      "rawAcceptedCurrentRollbackSnapshotExported": false,
+      "freshQueueCountExported": false
+    },
+    "lastActionsReviewAt": "2026-12-01T19:39:39+07:00",
+    "newerDailyOrRetentionObservedAtThatReview": false
   },
   "priorCandidates": [
     {
@@ -276,15 +278,16 @@
     }
   ],
   "requiredCi": {
-    "controllerSha": "9f1684085adf908138183d70d66ef08fd627eb48",
-    "runId": "46629688706",
-    "runNumber": 169,
+    "controllerSha": "4b4f775b93a46444e52c1fb73635f44583f400c0",
+    "runId": "46640089317",
+    "runNumber": 170,
     "attempt": 1,
     "conclusion": "success",
-    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46629688706",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46640089317",
+    "githubUpdatedAt": "2026-12-01T12:05:43Z",
     "controllerTests": {
-      "tests": 2666,
-      "passed": 2635,
+      "tests": 2669,
+      "passed": 2638,
       "failed": 0,
       "skipped": 31
     },
@@ -294,16 +297,16 @@
       "failed": 0,
       "skipped": 0
     },
-    "typecheck": "passed",
+    "typecheck": "passed_web_and_engine",
     "requiredBrowserGates": "passed",
     "miniPreservationArtifact": {
-      "id": "15479239919",
+      "id": "15486400636",
       "name": "japan-mini-related-count-fixtures",
       "files": 59,
-      "zipBytes": 3728535,
-      "zipSha256": "9e66cb8a604b0f57c7fed1f73db2a1a80986b325437336ef3a65955fed90afb4",
-      "proofSha256": "08d2da44a2383e962d3c710cbad076ff416c407ee3a5120dbc4728e1d149817f",
-      "miniReportSha256": "748bbf52532aac5d77e86625ee468f0bb22f450d2f305f769e999609544f1e29",
+      "zipBytes": 3727973,
+      "zipSha256": "e98a6f3a91b0698ff326c8921b3ca2ccf1d2cea8d3446d227cfeee914000b1e7",
+      "proofSha256": "5953fde869c39526b2f782cc70b1398bfe24cef34b8a14e72816c9f326f4321f",
+      "miniReportSha256": "f185e77c7efc365417b0c8c04180c9dac674e72e3860b14414f016fb7b1d1713",
       "actualBytesVerified": true,
       "strictProofReconstructed": true,
       "sourceWorkingTreeClean": true,
@@ -316,12 +319,237 @@
       "miniChecksPerViewport": 12,
       "externalRequests": 0,
       "pageErrors": 0,
-      "rootMiniScreenshotsViewed": true,
+      "rootProofVerified": true,
+      "rootMiniPngsIdenticalToPreviouslyViewedCI169": true,
       "syntheticFixtureNotProductionCount": true
-    },
-    "githubUpdatedAt": "2026-12-01T18:01:09+07:00"
+    }
   },
-  "nextAttempt": {
+  "priorReleases": [
+    {
+      "controllerSha": "9f1684085adf908138183d70d66ef08fd627eb48",
+      "requiredCiRunId": "46629688706",
+      "markerSha": "7f7b35279c9e3c7d9cf8b1c9b9045d079f158968",
+      "releaseRunId": "46633136897",
+      "accepted": false,
+      "independentLiveVerified": false,
+      "releaseNumber": 84,
+      "attempt": 1,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46633136897",
+      "conclusion": "failure",
+      "completed": false,
+      "published": false,
+      "status": "rolled_back",
+      "recovered": true,
+      "leaseReleased": true,
+      "errorCode": "china_daily_release_japan_mini_related_count_live",
+      "finishedAt": "2026-12-01T18:38:05.807000+07:00",
+      "runtimeSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+      "retainedRuntime": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+      "artifact": {
+        "id": "15482422010",
+        "name": "china-photo-code-release-result",
+        "bytes": 49330,
+        "zipSha256": "1dca20a2b68a5805dabcd00fc69cdc8b099900bc9ba0642efd5003d99ad3202e",
+        "actualBytesVerified": true,
+        "aggregateSha256": "c599f47617b8d69a45abe79ed2ef4cbaa626040036c7a2c24879f6532347b114",
+        "liveReportSha256": "589c2488d2cb1404241253881c13c6337182df183954406f4adc0ad218ae8da6"
+      },
+      "liveFailure": {
+        "kind": "japan-mini-related-count-live-v1",
+        "passed": false,
+        "error": {
+          "stage": "mini_related_390",
+          "code": "japan_mini_live_mini_dom",
+          "timeout": false
+        },
+        "relatedRequests": 1,
+        "pageErrors": 0,
+        "storedAcceptedCases": 0,
+        "limits": "Failure occurred in the combined identity DOM predicate after real API proof and visible count-label checks. Failed DOM values were not retained; no exact differing field or live count value was exported. Desktop was not reached."
+      },
+      "publicHealthAfterRollback": {
+        "observedAt": "2026-12-01T11:44:05.425314+00:00",
+        "status": 200,
+        "sha256": "d89eb5b19fe6df25b200171752bad263500e4506597fc9a6a2dd9dc3c140c381",
+        "health": {
+          "ok": true,
+          "service": "avtocena-web",
+          "catalogProjectionParts": "scoped-v1",
+          "releaseSha": "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+        }
+      },
+      "offlineBrowserAndImageBuild": "passed_before_live_failure",
+      "candidateImageCleanup": "completed_removed_one_failed_candidate_image_not_generation_queue"
+    }
+  ],
+  "priorRequiredCi": [
+    {
+      "controllerSha": "9f1684085adf908138183d70d66ef08fd627eb48",
+      "runId": "46629688706",
+      "runNumber": 169,
+      "attempt": 1,
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46629688706",
+      "controllerTests": {
+        "tests": 2666,
+        "passed": 2635,
+        "failed": 0,
+        "skipped": 31
+      },
+      "runtimeTests": {
+        "tests": 1113,
+        "passed": 1113,
+        "failed": 0,
+        "skipped": 0
+      },
+      "typecheck": "passed",
+      "requiredBrowserGates": "passed",
+      "miniPreservationArtifact": {
+        "id": "15479239919",
+        "name": "japan-mini-related-count-fixtures",
+        "files": 59,
+        "zipBytes": 3728535,
+        "zipSha256": "9e66cb8a604b0f57c7fed1f73db2a1a80986b325437336ef3a65955fed90afb4",
+        "proofSha256": "08d2da44a2383e962d3c710cbad076ff416c407ee3a5120dbc4728e1d149817f",
+        "miniReportSha256": "748bbf52532aac5d77e86625ee468f0bb22f450d2f305f769e999609544f1e29",
+        "actualBytesVerified": true,
+        "strictProofReconstructed": true,
+        "sourceWorkingTreeClean": true,
+        "cases": 22,
+        "screenshots": 54,
+        "miniViewports": [
+          390,
+          1440
+        ],
+        "miniChecksPerViewport": 12,
+        "externalRequests": 0,
+        "pageErrors": 0,
+        "rootMiniScreenshotsViewed": true,
+        "syntheticFixtureNotProductionCount": true
+      },
+      "githubUpdatedAt": "2026-12-01T18:01:09+07:00"
+    }
+  ],
+  "liveVerification": {
+    "kind": "japan-mini-related-count-live-v1",
+    "passed": true,
+    "checkedAt": "2026-12-01T19:37:34.542000+07:00",
+    "actualPublicResponsesNotFixtures": true,
+    "sameMarketJapanOnly": true,
+    "originalOfferPathPreserved": true,
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "previewCalculationRequests": 0,
+    "relatedRequests": 2,
+    "pageErrors": 0,
+    "health": [
+      {
+        "phase": "before",
+        "status": 200,
+        "releaseSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      },
+      {
+        "phase": "after",
+        "status": 200,
+        "releaseSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      }
+    ],
+    "generationManifestSha256": "cb02372c86cf43f2c3487e16fcfad3121a0c1e56b2cfa4fe964e34e572183bae",
+    "oracleSha256": "2e8b408fd3d6a290f62e021880932574b25f837f200ac896caee7dc3aeed57c3",
+    "nonceBoundToAggregateServerTiming": true,
+    "cases": [
+      {
+        "viewport": {
+          "width": 390,
+          "height": 850
+        },
+        "passed": true,
+        "documentStatus": 200,
+        "pathPreserved": true,
+        "title": "MINI",
+        "breadcrumb": {
+          "label": "MINI",
+          "href": "/cars/japan/BMW/MINI"
+        },
+        "sourceMake": "BMW",
+        "sourceModel": "Mini",
+        "sourceCount": 634857,
+        "stockTotal": 503,
+        "displayTotal": 635360,
+        "countLabel": "635 360",
+        "countStatus": "bounded",
+        "precision": "source-upper-bound",
+        "upperBound": true,
+        "exactCount": null,
+        "sourceObservedAt": "2026-12-01T12:37:30.833Z",
+        "sourceProofKind": "japan-source-count",
+        "requestedQueryHash": "847043a77033f668eb45c3ba9d16ca80794934cdaaa1fb1a8bb93192962360db",
+        "marketPreviewCount": 4,
+        "stockAllHref": "/cars/japan?stock=all",
+        "observedAt": "2026-12-01T19:37:31.446000+07:00"
+      },
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 850
+        },
+        "passed": true,
+        "documentStatus": 200,
+        "pathPreserved": true,
+        "title": "MINI",
+        "breadcrumb": {
+          "label": "MINI",
+          "href": "/cars/japan/BMW/MINI"
+        },
+        "sourceMake": "BMW",
+        "sourceModel": "Mini",
+        "sourceCount": 634857,
+        "stockTotal": 503,
+        "displayTotal": 635360,
+        "countLabel": "635 360",
+        "countStatus": "bounded",
+        "precision": "source-upper-bound",
+        "upperBound": true,
+        "exactCount": null,
+        "sourceObservedAt": "2026-12-01T12:37:30.833Z",
+        "sourceProofKind": "japan-source-count",
+        "requestedQueryHash": "847043a77033f668eb45c3ba9d16ca80794934cdaaa1fb1a8bb93192962360db",
+        "marketPreviewCount": 4,
+        "stockAllHref": "/cars/japan?stock=all",
+        "observedAt": "2026-12-01T19:37:34.388000+07:00"
+      }
+    ]
+  },
+  "independentPublicHttp": {
+    "observedAt": "2026-12-01T19:38:52.845441+07:00",
+    "releaseSha": "88a17d804fb049477d893d69d79defe70b928dd5",
+    "healthBeforeStatus": 200,
+    "healthAfterStatus": 200,
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "offerUrl": "https://avtocena.com/cars/offer/ajes-stats-72zZtSVvDKpoFAq/bmw-mini-2013",
+    "documentStatus": 200,
+    "redirected": false,
+    "title": "MINI",
+    "breadcrumbLabel": "MINI",
+    "breadcrumbHref": "/cars/japan/BMW/MINI",
+    "pageBodySha256": "9c649c4ca2c14f842e0c7210babae7bc4b20fe9f365a7ee92bc650d734f121a3",
+    "recommendationsStatus": 200,
+    "recommendationsBodySha256": "0dd4763e3576f8dee2aef76673c9b18137fe95238a29b4c72face102c66c7c7c",
+    "recommendationsProofIndependentlyValidated": true,
+    "sourceTotal": 634857,
+    "stockTotal": 503,
+    "derivedDisplayTotal": 635360,
+    "precision": "source-upper-bound",
+    "sourceObservedAt": "2026-12-01T12:37:30.833Z",
+    "marketRows": 4,
+    "sameModelRows": 4,
+    "httpReportSha256": "31d34c333052a0dec15f06db5f5fd39aa1b44c060e2f1584856e102b4dd5992f",
+    "limits": "Independent HTTP checks corroborate release browser proof; no hydrated DOM claim is made from HTML alone."
+  },
+  "controllerRecovery": {
     "scope": "controller_only_live_observer_canonical_link_correction",
     "runtimeSha": "88a17d804fb049477d893d69d79defe70b928dd5",
     "applicationUnchanged": true,
@@ -335,11 +563,19 @@
       "renderedAllHref": "/cars/japan?stock=all"
     },
     "failureAttributionLimit": "The wrong expected href is demonstrably incompatible with the real link helper and the failure category; the report does not prove it was the only differing identity field.",
-    "requiredCiPending": true,
-    "publicationPending": true,
-    "liveAcceptancePending": true,
+    "requiredCiPending": false,
+    "publicationPending": false,
+    "liveAcceptancePending": false,
     "controllerCorrectionReview": "passed",
     "plannedVerification": "Verified real canonical link composition and strict negative routes; individual boolean identity failure diagnostics; exact offer-main selection excluding loading fallback; unchanged source/count/title/path/fence/source pins.",
-    "publicationsStarted": false
+    "publicationsStarted": true,
+    "controllerSha": "4b4f775b93a46444e52c1fb73635f44583f400c0",
+    "publicationRunId": "46643071018",
+    "result": "accepted"
+  },
+  "verificationEnvironment": {
+    "temporaryLocalOutageDuringPublication": true,
+    "restoredBeforeFinalVerification": true,
+    "finalArtifactAndPublicChecksCompleted": true
   }
 }
