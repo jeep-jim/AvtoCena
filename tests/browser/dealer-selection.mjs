@@ -29,6 +29,23 @@ function expectUrlOnly(value,method,origin){
  const parsed=new URL(url);assert.equal(parsed.origin,origin);assert.equal(parsed.search,'');assert.equal(parsed.hash,'');
  return url;
 }
+async function expectNativeClipboardUrl(page,expected){
+ await page.evaluate(()=>{
+  window.selectionPasteObserved=null;window.selectionPastePrevious=document.activeElement;
+  const field=document.createElement('textarea');field.id='selection-native-paste-probe';
+  field.style.cssText='position:fixed;top:0;left:0;width:200px;height:40px;font-size:16px;z-index:999';
+  field.addEventListener('paste',event=>window.selectionPasteObserved={trusted:event.isTrusted,text:event.clipboardData?.getData('text/plain')});
+  document.body.appendChild(field);field.focus({preventScroll:true});
+ });
+ try{
+  await page.keyboard.press(process.platform==='darwin'?'Meta+V':'Control+V');
+  await page.waitForFunction(()=>window.selectionPasteObserved!==null,null,{timeout:2000});
+  const pasted=await page.evaluate(()=>({event:window.selectionPasteObserved,value:document.getElementById('selection-native-paste-probe').value}));
+  assert.equal(pasted.event.trusted,true);assert.equal(pasted.event.text,expected);assert.equal(pasted.value,expected);
+ }finally{
+  await page.evaluate(()=>{document.getElementById('selection-native-paste-probe')?.remove();if(window.selectionPastePrevious?.isConnected)window.selectionPastePrevious.focus({preventScroll:true});delete window.selectionPastePrevious;delete window.selectionPasteObserved;});
+ }
+}
 await build({
   entryPoints: ["tests/browser/dealer-selection-fixture.tsx"],
   bundle: true,
@@ -82,13 +99,24 @@ try{for(const width of [390,1440]){
  });
  try{
  await page.addInitScript(()=>{
-  window.calls=[];window.nativeShareMode='success';window.nativeShareAttempts=[];window.messengerCalls=[];
+  window.calls=[];window.nativeShareMode='success';window.nativeShareAttempts=[];window.messengerCalls=[];window.nativeClipboardCopies=[];
   document.cookie='avtocena_city='+encodeURIComponent('Москва')+';path=/';
   Object.defineProperty(navigator,'share',{configurable:true,get(){
    if(window.nativeShareMode==='unavailable')return undefined;
    return async value=>{window.nativeShareAttempts.push(value);if(window.nativeShareMode==='error')throw Error('fixture_native_share_unavailable');window.calls.push(value);};
   }});
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>window.calls.push(value)}});
+  // Prepared links may use the native copy command before Async Clipboard.
+  // Observe its real result without changing success, failure or the payload.
+  const nativeCopy=document.execCommand.bind(document);
+  document.execCommand=(command,...args)=>{
+   const field=document.activeElement;
+   const selected=command==='copy'&&field instanceof HTMLTextAreaElement&&field.hasAttribute('data-selection-copy')
+    &&field.selectionStart===0&&field.selectionEnd===field.value.length?field.value:null;
+   const copied=nativeCopy(command,...args);
+   if(copied===true&&selected!==null){window.calls.push(selected);window.nativeClipboardCopies.push(selected);}
+   return copied;
+  };
  });
  await page.goto(origin+'/test/dealer?make=Audi&budget=2500000&city=Новокузнецк&selection=1#catalog');
  const send=page.getByRole('button',{name:'Поделиться подборкой',exact:true});await page.waitForTimeout(200);assert.equal(await send.count(),0,'filters must not activate selection');await page.evaluate(()=>window.dispatchEvent(new CustomEvent('avtocena:dealer-selection-open',{detail:{dealerId:'external'}})));await send.waitFor();await page.locator('[data-city]').filter({hasText:'Новокузнецк'}).waitFor();
@@ -274,11 +302,13 @@ try{for(const width of [390,1440]){
   report.cases.push({id:'mobile-native-error-clipboard',width,method:'clipboard',miniapp:false,checks:{urlOnly:true,captionAbsent:true,nativeAttemptUrlOnly:true,customTitleStored:true,queryPreserved:true}});
   const preparedCount=shares.length;
   await page.evaluate(()=>{
-   window.nativeShareMode='unavailable';window.calls=[];document.documentElement.dataset.miniapp='true';
+   window.nativeShareMode='unavailable';window.calls=[];window.nativeClipboardCopies=[];document.documentElement.dataset.miniapp='true';
    window.Telegram={WebApp:{openTelegramLink:()=>window.messengerCalls.push('openTelegramLink'),openLink:()=>window.messengerCalls.push('openLink'),shareMessage:()=>window.messengerCalls.push('shareMessage')}};
   });
   await send.click();await page.waitForFunction(()=>window.calls.length===1);
   assert.equal(expectUrlOnly(await page.evaluate(()=>window.calls[0]),'clipboard',origin),fallbackUrl);
+  assert.deepEqual(await page.evaluate(()=>window.nativeClipboardCopies),[fallbackUrl]);
+  await expectNativeClipboardUrl(page,fallbackUrl);
   assert.equal(shares.length,preparedCount);assert.equal(await page.evaluate(()=>window.nativeShareAttempts.length),1);assert.deepEqual(await page.evaluate(()=>window.messengerCalls),[]);
   report.cases.push({id:'mobile-miniapp-clipboard',width,method:'clipboard',miniapp:true,checks:{urlOnly:true,captionAbsent:true,preparedUrlPreserved:true,noExtraLinkCreation:true,noMessengerApiCalls:true}});
   await page.screenshot({path:path.join(out,'sharing-miniapp-390.png')});
