@@ -96,7 +96,8 @@ test("existing power control remains available alongside linked modification sel
 
 
 test("customer-entered horsepower stays visible as an on-page preliminary calculation", () => {
-  assert.match(offerPage, /initial=\{offerParameterDraft\(offer,raw\)\}/);
+  assert.match(offerPage, /initial=\{preparedCity.initialDraft\}/);
+  assert.match(offerPage, /draft: offerParameterDraft\(offer,raw\)/);
   assert.match(fs.readFileSync("apps/web/lib/catalog/offer-parameter-draft.ts","utf8"), /powerHp:powerScenario\?\.source==="fallback_100"\?"":String\(safePowerHp/);
   assert.match(editableTile, /powerDataConfidence === "reference"/);
   assert.match(editableTile, /powerDataConfidence === "estimated"/);
