@@ -576,7 +576,7 @@ JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF = {
 }
 
 
-# Separately reviewed sixteen-file successor of accepted release81. Unknown bindings reject.
+# Separately reviewed seventeen-file successor of accepted release81. Unknown bindings reject.
 SELECTION_CITY_SHARING_RETAINED = '6c0abce91fd092c3d556149ead931d9b41d1430f'
 SELECTION_CITY_SHARING_RETAINED_IMAGE = 'sha256:4851c70cff38995ee68c767e008c8398a3f40c9d87c1226b738a31833b10b97b'
 SELECTION_CITY_SHARING_REQUIRED_FILES = {
@@ -586,6 +586,7 @@ SELECTION_CITY_SHARING_REQUIRED_FILES = {
     'apps/web/components/layout/RoutePreloader.tsx',
     'apps/web/lib/catalog/prepared-china-detail-city.ts',
     'apps/web/lib/catalog/short-share.ts',
+    'tests/browser/crm-mobile-layout.mjs',
     'tests/browser/dealer-selection.mjs',
     'tests/browser/japan-sanctions-guide-fixture.tsx',
     'tests/browser/japan-sanctions-guide.mjs',
@@ -627,6 +628,11 @@ SELECTION_CITY_SHARING_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/cars/of
   'beforeSha256': '7793193a3901c464f8dde8c0d7451d93092001091b1cde06b3b73c41005e9c60',
   'afterMode': '100644',
   'afterSha256': '5df3b2bcf9a0c491cb318599fe51101a8f873bebcf7b65390dde0cf23820de88'},
+ {'path': 'tests/browser/crm-mobile-layout.mjs',
+  'beforeMode': '100644',
+  'beforeSha256': '05a3a5ddfd980f3c74033e1d8f1bdc73f2648b6841efad57f602d1c5fa777b96',
+  'afterMode': '100644',
+  'afterSha256': 'ca76497033838fad9de86c0ad9d9b6248034a8d41552d152feea330eb4a80590'},
  {'path': 'tests/browser/dealer-selection.mjs',
   'beforeMode': '100644',
   'beforeSha256': '2178d5069e3b376c5ce0994781e82b434f113631f929c0e17bf597f14db11b5d',
@@ -681,11 +687,11 @@ SELECTION_CITY_SHARING_CODE_FILES = {row['path'] for row in SELECTION_CITY_SHARI
 SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF = {'version': 1,
  'kind': 'selection-city-sharing-source-v1',
  'retainedRuntime': '6c0abce91fd092c3d556149ead931d9b41d1430f',
- 'runtimeSha': 'f5292c58c4351b6e62984993b64e9756eee051f5',
- 'runtimeTree': '068ca38ab8ffd3587e0ef83b455399e6cfe33a07',
- 'runtimeDiffSha256': '85b31c62848213dca705e32fd285203832595c31ad111dbedf50dc1bfef94046',
- 'manifestSha256': 'e43d47d37194d2646cbe49444b1397048d9fcfe5b90a42c17e00d313849cf733',
- 'files': 16}
+ 'runtimeSha': '27558a99671fadc349669e9b4ad2e1010fbb6dd0',
+ 'runtimeTree': '228bf40f83fe88edb0b623e9331e8604e2a7e04f',
+ 'runtimeDiffSha256': 'ab6ba750203bae4e7f1887c2b169984bf0adfcdb3c8d2204aa6c8fe2ecc9ac33',
+ 'manifestSha256': 'cc46faf4fbd76eeafc7c6c753cafc07e5544772658c44aaf772c308d375fd7ee',
+ 'files': 17}
 
 
 JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF = {

@@ -17,14 +17,21 @@ const hash = raw => createHash('sha256').update(raw).digest('hex');
 const frozenFile = 'tests/fixtures/catalog-next/release81-serving-plans.json';
 const frozen = await json(frozenFile), accepted = frozen.servingPlans[1];
 const plan = await json('.github/operations/catalog-next/china-code-serving-plan.json');
-// R3 was never accepted. The two native harness repairs belong to the one
-// current exact profile; the earlier fourteen-file binding is not retained.
+// Neither R3 nor R4 was accepted. Only the current exact profile includes all
+// native and browser harness repairs; earlier bindings are not retained.
 const nativeRepairs = ['tests/catalog-editable-power-scenario.test.ts', 'tests/japan-ui-completion.test.ts'];
-const unacceptedR3 = {...plan,
+const crmFixtureRepair = 'tests/browser/crm-mobile-layout.mjs';
+const unacceptedR4 = {...plan,
+  runtimeSha:'f5292c58c4351b6e62984993b64e9756eee051f5',
+  runtimeTree:'068ca38ab8ffd3587e0ef83b455399e6cfe33a07',
+  runtimeDiffSha256:'85b31c62848213dca705e32fd285203832595c31ad111dbedf50dc1bfef94046',
+  runtimeFiles:plan.runtimeFiles.filter(name => name !== crmFixtureRepair),
+};
+const unacceptedR3 = {...unacceptedR4,
   runtimeSha:'4927ff9985e491745b9f8fa91719695d3785d2df',
   runtimeTree:'27a3abc8b4df383ca3bd6d5b16c9ef89bca555a0',
   runtimeDiffSha256:'653413ced82422882e69acc58b81feccfd57855e1d356b21375f1d1b6541252d',
-  runtimeFiles:plan.runtimeFiles.filter(name => !nativeRepairs.includes(name)),
+  runtimeFiles:unacceptedR4.runtimeFiles.filter(name => !nativeRepairs.includes(name)),
 };
 
 test('accepted release81 and all six historical exact source helpers remain immutable', async () => {
@@ -70,7 +77,7 @@ test('plans retain exact accepted6c and pricing/source identities; unknown succe
     assert(successor.SELECTION_CITY_SHARING_REVIEWED_FILES.every(row => Object.isFrozen(row)));
     assert.equal(proof.files, plan.runtimeFiles.length);
     assert.deepEqual(plan.runtimeFiles, successor.SELECTION_CITY_SHARING_CODE_PATHS);
-    for (const name of nativeRepairs) assert(plan.runtimeFiles.includes(name), name);
+    for (const name of [...nativeRepairs, crmFixtureRepair]) assert(plan.runtimeFiles.includes(name), name);
   } else {
     for (const key of ['runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'manifestSha256', 'files']) assert.equal(proof[key], null, key);
     for (const key of ['runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'pricingToServingDiffSha256']) assert.equal(plan[key], null, key);
@@ -84,10 +91,13 @@ test('unknown, altered and historical source proofs cannot authorize successor G
   const git = async () => { calls++; throw Error('unexpected_git'); };
   await assert.rejects(successor.verifySelectionCitySharingReviewedSource({git, plan:{...plan, runtimeSha:null}}), /reviewed_release/);
   assert.equal(unacceptedR3.runtimeFiles.length, 14);
-  assert.equal(successor.isSelectionCitySharingProfile(unacceptedR3), false);
-  assert.equal(gates.isExactJapanStabilityScope(unacceptedR3), false);
-  assert.equal(successor.selectionCitySharingSourceProofPassed(successor.SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF, unacceptedR3), false);
-  await assert.rejects(successor.verifySelectionCitySharingReviewedSource({git, plan:unacceptedR3}), /reviewed_release/);
+  assert.equal(unacceptedR4.runtimeFiles.length, 16);
+  for (const unaccepted of [unacceptedR3, unacceptedR4]) {
+    assert.equal(successor.isSelectionCitySharingProfile(unaccepted), false);
+    assert.equal(gates.isExactJapanStabilityScope(unaccepted), false);
+    assert.equal(successor.selectionCitySharingSourceProofPassed(successor.SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF, unaccepted), false);
+    await assert.rejects(successor.verifySelectionCitySharingReviewedSource({git, plan:unaccepted}), /reviewed_release/);
+  }
   assert.equal(calls, 0);
   assert.equal(successor.isSelectionCitySharingProfile(accepted), false);
   assert.equal(successor.selectionCitySharingSourceProofPassed(JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF, plan), false);
@@ -101,16 +111,17 @@ test('unknown, altered and historical source proofs cannot authorize successor G
 test('Python host independently retains release81 admission and rejects incomplete successor authority', async () => {
   const source = `import importlib.util,json,sys
 spec=importlib.util.spec_from_file_location('selection_host',sys.argv[1]); host=importlib.util.module_from_spec(spec); spec.loader.exec_module(host)
-data=json.load(sys.stdin); old=data['old']; plan=data['plan']; unaccepted=data['unaccepted']
+data=json.load(sys.stdin); old=data['old']; plan=data['plan']
 assert host.checked_japan_stability_image_files(old['runtimeFiles'],True,old['retainedRuntime'],old['countAcceptance'])==host.JAPAN_SANCTIONS_UI_CODE_FILES
 assert host.japan_sanctions_ui_source_proof_passed(host.JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF,old)
 assert host.selection_city_sharing_binding_ready()==data['bound']
 assert not host.selection_city_sharing_source_proof_passed(host.JAPAN_SANCTIONS_UI_EXACT_SOURCE_PROOF,plan)
 assert not host.selection_city_sharing_fixture_proof_passed({'passed':True},plan)
-assert not host.selection_city_sharing_source_proof_passed(host.SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF,unaccepted)
-try: host.checked_japan_stability_image_files(unaccepted['runtimeFiles'],True,unaccepted['retainedRuntime'],unaccepted['countAcceptance'])
-except host.ReleaseError: pass
-else: raise AssertionError('unaccepted R3 admitted')
+for unaccepted in data['unaccepted']:
+ assert not host.selection_city_sharing_source_proof_passed(host.SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF,unaccepted)
+ try: host.checked_japan_stability_image_files(unaccepted['runtimeFiles'],True,unaccepted['retainedRuntime'],unaccepted['countAcceptance'])
+ except host.ReleaseError: pass
+ else: raise AssertionError('unaccepted prior runtime admitted')
 if data['bound']:
  assert host.checked_japan_stability_image_files(plan['runtimeFiles'],True,plan['retainedRuntime'],plan['countAcceptance'])==host.SELECTION_CITY_SHARING_CODE_FILES
  assert host.selection_city_sharing_source_proof_passed(host.SELECTION_CITY_SHARING_EXACT_SOURCE_PROOF,plan)
@@ -121,7 +132,7 @@ else:
 print(json.dumps({'historicalPassed':True,'successorBound':data['bound'],'incompleteRejected':True}))
 `;
   const result = spawnSync('python3', ['-c', source, fileURLToPath(new URL('scripts/catalog-next/release-host.py', root))],
-    {input:JSON.stringify({old:accepted, plan, unaccepted:unacceptedR3, bound:successor.selectionCitySharingBindingReady()}), encoding:'utf8', timeout:15000});
+    {input:JSON.stringify({old:accepted, plan, unaccepted:[unacceptedR3,unacceptedR4], bound:successor.selectionCitySharingBindingReady()}), encoding:'utf8', timeout:15000});
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout), {historicalPassed:true, successorBound:successor.selectionCitySharingBindingReady(), incompleteRejected:true});
 });
