@@ -1,0 +1,296 @@
+name: Verify exact selection runtime candidate
+
+on:
+  push:
+    branches: [diagnostics/selection-runtime-verification-20261201-v3]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: selection-runtime-verification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+        working-directory: runtime
+    env:
+      CI: 'true'
+      REVIEWED_RUNTIME_SHA: 4927ff9985e491745b9f8fa91719695d3785d2df
+      REVIEWED_RUNTIME_TREE: 27a3abc8b4df383ca3bd6d5b16c9ef89bca555a0
+      EXPECTED_RUNTIME_DIFF_SHA256: ''
+      EXPECTED_MANIFEST_SHA256: ''
+      EXPECTED_PRICING_DIFF_SHA256: ''
+    steps:
+      - name: Check out the exact reviewed runtime
+        uses: actions/checkout@v4
+        with:
+          ref: 4927ff9985e491745b9f8fa91719695d3785d2df
+          path: runtime
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Use the accepted Node version
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: runtime/package-lock.json
+
+      - name: Bind exact runtime, delta, manifest and pricing basis
+        id: source
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/selection-runtime-verification
+          node --input-type=module <<'SOURCE_PROOF' 2>&1 | tee artifacts/selection-runtime-verification/source-proof.log
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {createHash} from 'node:crypto';
+          import {execFileSync} from 'node:child_process';
+          
+          const out = path.resolve('artifacts/selection-runtime-verification');
+          fs.mkdirSync(out, {recursive:true});
+          const retainedRuntime = '6c0abce91fd092c3d556149ead931d9b41d1430f';
+          const retainedRuntimeTree = '1e74d9e28b57ee2ba38e1bc927d7a342e3c6d757';
+          const pricingRuntimeSha = '64c6338e0db23c8999096bceefbf113c0136fe15';
+          const pricingRuntimeTree = 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3';
+          const git = args => execFileSync('git', args, {encoding:null, maxBuffer:128 * 1024 * 1024});
+          const sha256 = raw => createHash('sha256').update(raw).digest('hex');
+          const required = (name, digits) => {
+            const value = process.env[name] || '';
+            assert.match(value, new RegExp(`^[0-9a-f]{${digits}}$`), `${name} must be a filled exact identity`);
+            return value;
+          };
+          const revision = ref => git(['rev-parse', ref]).toString('ascii').trim();
+          const names = (before, after) => git(['diff', '--name-only', '-z', '--no-renames', before, after]).toString('utf8').split('\0').filter(Boolean).sort();
+          const diff = (before, after) => git(['diff', '--binary', '--full-index', '--no-ext-diff', '--no-renames', before, after]);
+          
+          // Read the NUL-delimited complete tree once; exact Map lookup treats every
+          // path literally, including the route's brackets and parentheses.
+          function treeEntries(ref) {
+            const result = new Map();
+            for (const raw of git(['ls-tree', '-r', '-z', '--full-tree', ref]).toString('utf8').split('\0').filter(Boolean)) {
+              const tab = raw.indexOf('\t');
+              assert.ok(tab > 0, 'ls-tree record must have metadata and an exact path');
+              const [mode, type, oid] = raw.slice(0, tab).split(' ');
+              const name = raw.slice(tab + 1);
+              assert.ok(!result.has(name), 'duplicate tree path');
+              result.set(name, {mode, type, oid});
+            }
+            return result;
+          }
+          function state(entries, name) {
+            const entry = entries.get(name);
+            if (!entry) return {mode:null, sha256:null};
+            assert.equal(entry.type, 'blob', `${name}: regular file required`);
+            assert.ok(['100644','100755'].includes(entry.mode), `${name}: unsupported file mode`);
+            assert.match(entry.oid, /^[0-9a-f]{40}$/);
+            return {mode:entry.mode, sha256:sha256(git(['show', entry.oid]))};
+          }
+          
+          try {
+            const runtimeSha = required('REVIEWED_RUNTIME_SHA', 40);
+            const expectedTree = required('REVIEWED_RUNTIME_TREE', 40);
+            assert.equal(revision('HEAD'), runtimeSha, 'checkout must be the reviewed runtime, not the wrapper commit');
+            assert.equal(git(['status', '--porcelain', '-z', '--untracked-files=no']).length, 0, 'tracked runtime must be clean');
+            const runtimeTree = revision(`${runtimeSha}^{tree}`);
+            assert.equal(runtimeTree, expectedTree);
+            assert.equal(revision(`${retainedRuntime}^{tree}`), retainedRuntimeTree);
+            assert.equal(revision(`${pricingRuntimeSha}^{tree}`), pricingRuntimeTree);
+            const runtimeFiles = names(retainedRuntime, runtimeSha);
+            assert.ok(runtimeFiles.length > 0, 'a reviewed successor must have a nonempty exact delta');
+            assert.equal(new Set(runtimeFiles).size, runtimeFiles.length);
+            const expectedRuntimeFiles = [
+            "apps/web/app/(public)/cars/offer/[id]/page.tsx",
+            "apps/web/components/catalog/JapanSanctionsGuide.tsx",
+            "apps/web/components/dealers/DealerSelectionShare.tsx",
+            "apps/web/components/layout/RoutePreloader.tsx",
+            "apps/web/lib/catalog/prepared-china-detail-city.ts",
+            "apps/web/lib/catalog/short-share.ts",
+            "tests/browser/dealer-selection.mjs",
+            "tests/browser/japan-sanctions-guide-fixture.tsx",
+            "tests/browser/japan-sanctions-guide.mjs",
+            "tests/browser/prepared-china-detail-city-fixture.tsx",
+            "tests/browser/prepared-china-detail-city.mjs",
+            "tests/dealer-selection-share.test.ts",
+            "tests/japan-sanctions-guide.test.ts",
+            "tests/prepared-china-detail-city.test.ts"
+          ];
+            assert.deepEqual(runtimeFiles, expectedRuntimeFiles, 'only the exact fourteen reviewed paths may change');
+            const beforeTree = treeEntries(retainedRuntime), afterTree = treeEntries(runtimeSha);
+            const reviewedFiles = runtimeFiles.map(name => {
+              const before = state(beforeTree, name), after = state(afterTree, name);
+              return {path:name, beforeMode:before.mode, beforeSha256:before.sha256, afterMode:after.mode, afterSha256:after.sha256};
+            });
+            const manifestRaw = Buffer.from(JSON.stringify(reviewedFiles), 'utf8');
+            const runtimeDiff = diff(retainedRuntime, runtimeSha);
+            const pricingDiff = diff(pricingRuntimeSha, runtimeSha);
+            const sourceProof = {
+              version:1, kind:'selection-city-sharing-source-v1', retainedRuntime,
+              runtimeSha, runtimeTree, runtimeDiffSha256:sha256(runtimeDiff),
+              manifestSha256:sha256(manifestRaw), files:reviewedFiles.length,
+            };
+            const review = {
+              version:1, kind:'selection-runtime-verification-source-v1', sourceProof,
+              retainedRuntimeTree, reviewedFiles, runtimeFiles,
+              pricingRuntimeSha, pricingRuntimeTree,
+              pricingToServingDiffSha256:sha256(pricingDiff),
+              pricingToServingFiles:names(pricingRuntimeSha, runtimeSha),
+              runtimeDiffBytes:runtimeDiff.length, pricingDiffBytes:pricingDiff.length,
+            };
+            // Preserve the observed proof before assertions, so a failed expected binding
+            // remains reviewable without pretending that validation succeeded.
+            fs.writeFileSync(path.join(out, 'source-proof.json'), JSON.stringify(sourceProof, null, 2) + '\n');
+            fs.writeFileSync(path.join(out, 'runtime-review.json'), JSON.stringify(review, null, 2) + '\n');
+            fs.writeFileSync(path.join(out, 'reviewed-files.canonical.json'), manifestRaw);
+            fs.writeFileSync(path.join(out, 'runtime.patch'), runtimeDiff);
+            const checkedExpectedDigests = [];
+            for (const [name, actual] of [
+              ['EXPECTED_RUNTIME_DIFF_SHA256', sourceProof.runtimeDiffSha256],
+              ['EXPECTED_MANIFEST_SHA256', sourceProof.manifestSha256],
+              ['EXPECTED_PRICING_DIFF_SHA256', review.pricingToServingDiffSha256],
+            ]) {
+              if (!process.env[name]) continue;
+              assert.equal(actual, required(name, 64), name);
+              checkedExpectedDigests.push(name);
+            }
+            fs.writeFileSync(path.join(out, 'source-validation.json'), JSON.stringify({passed:true, runtimeSha, runtimeTree, files:sourceProof.files, exactIdentitiesMatched:true, pathScopeMatched:true, checkedExpectedDigests}, null, 2) + '\n');
+            console.log(JSON.stringify({kind:'selection-source-validation', passed:true, ...sourceProof, pricingToServingDiffSha256:review.pricingToServingDiffSha256, pricingFiles:review.pricingToServingFiles.length}));
+          } catch (error) {
+            const failure = {passed:false, error:String(error.stack || error)};
+            fs.writeFileSync(path.join(out, 'source-validation.json'), JSON.stringify(failure, null, 2) + '\n');
+            console.error(JSON.stringify(failure));
+            process.exitCode = 1;
+          }
+          SOURCE_PROOF
+
+      - name: Install the locked application dependencies
+        id: dependencies
+        run: |
+          set -euo pipefail
+          npm ci 2>&1 | tee artifacts/selection-runtime-verification/npm-ci.log
+
+      - name: Run focused native regressions without live fetch
+        id: native
+        run: |
+          set -euo pipefail
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 --test-reporter=tap \
+            tests/prepared-china-detail-city.test.ts \
+            tests/selection-city-persistence.test.ts \
+            tests/city-delivery.test.ts \
+            tests/card-city-delivery.test.ts \
+            tests/catalog-inline-parameters.test.ts \
+            tests/japan-catalog-city.test.ts \
+            tests/japan-sanctions-guide.test.ts \
+            tests/route-preloader-candy.test.ts \
+            tests/dealer-selection-share.test.ts \
+            tests/offer-share.test.ts \
+            tests/short-share.test.ts \
+            tests/short-share-browser.test.ts \
+            tests/photo-proxy.test.ts \
+            tests/brand-theme-store.test.ts \
+            2>&1 | tee artifacts/selection-runtime-verification/native.tap
+
+      - name: Check the exact web runtime types
+        id: typecheck
+        if: always() && steps.dependencies.outcome == 'success'
+        run: |
+          set -euo pipefail
+          node node_modules/typescript/bin/tsc --project apps/web/tsconfig.json --noEmit --incremental false \
+            2>&1 | tee artifacts/selection-runtime-verification/web-typecheck.log
+
+      - name: Prepare the existing isolated Chromium fixture toolchain
+        id: browser_tools
+        if: always() && steps.dependencies.outcome == 'success'
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/selection-browser" --no-package-lock --ignore-scripts --no-fund --no-audit playwright@1.55.0 \
+            2>&1 | tee artifacts/selection-runtime-verification/browser-install.log
+          CHROME_BIN="$(command -v google-chrome)"
+          test -x "$CHROME_BIN"
+          "$CHROME_BIN" --version | tee artifacts/selection-runtime-verification/chromium-version.log
+
+      - name: Verify prepared city, price and explicit city changes in Chromium
+        id: city
+        if: always() && steps.browser_tools.outcome == 'success'
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome)"
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/selection-browser/node_modules/playwright/index.mjs"
+          export PREPARED_CHINA_CITY_RUNTIME_SHA="$REVIEWED_RUNTIME_SHA"
+          export PREPARED_CHINA_CITY_RUNTIME_TREE="$REVIEWED_RUNTIME_TREE"
+          node --import ./tests/helpers/offline-fetch.mjs tests/browser/prepared-china-detail-city.mjs \
+            2>&1 | tee artifacts/selection-runtime-verification/prepared-city-browser.log
+
+      - name: Verify sanctions controls, logos and normal card navigation in Chromium
+        id: sanctions
+        if: always() && steps.browser_tools.outcome == 'success'
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome)"
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/selection-browser/node_modules/playwright/index.mjs"
+          node --import ./tests/helpers/offline-fetch.mjs tests/browser/japan-sanctions-guide.mjs \
+            2>&1 | tee artifacts/selection-runtime-verification/sanctions-browser.log
+
+      - name: Verify selection sharing and preserved dealer flows in Chromium
+        id: sharing
+        if: always() && steps.browser_tools.outcome == 'success'
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome)"
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/selection-browser/node_modules/playwright/index.mjs"
+          node --import ./tests/helpers/offline-fetch.mjs tests/browser/dealer-selection.mjs \
+            2>&1 | tee artifacts/selection-runtime-verification/dealer-selection-browser.log
+
+      - name: Confirm tracked runtime stayed unchanged
+        id: clean
+        if: always() && steps.dependencies.outcome == 'success'
+        run: |
+          set -euo pipefail
+          git diff --exit-code
+          git diff --cached --exit-code
+          test "$(git rev-parse HEAD)" = "$REVIEWED_RUNTIME_SHA"
+
+      - name: Preserve actual verification outcomes
+        if: always()
+        working-directory: ${{ github.workspace }}
+        env:
+          SOURCE_OUTCOME: ${{ steps.source.outcome }}
+          DEPENDENCIES_OUTCOME: ${{ steps.dependencies.outcome }}
+          NATIVE_OUTCOME: ${{ steps.native.outcome }}
+          TYPECHECK_OUTCOME: ${{ steps.typecheck.outcome }}
+          BROWSER_TOOLS_OUTCOME: ${{ steps.browser_tools.outcome }}
+          CITY_OUTCOME: ${{ steps.city.outcome }}
+          SANCTIONS_OUTCOME: ${{ steps.sanctions.outcome }}
+          SHARING_OUTCOME: ${{ steps.sharing.outcome }}
+          CLEAN_OUTCOME: ${{ steps.clean.outcome }}
+        run: |
+          set -euo pipefail
+          mkdir -p runtime/artifacts/selection-runtime-verification
+          node --input-type=module <<'STATUS'
+          import fs from 'node:fs';
+          const names = ['SOURCE','DEPENDENCIES','NATIVE','TYPECHECK','BROWSER_TOOLS','CITY','SANCTIONS','SHARING','CLEAN'];
+          const outcomes = Object.fromEntries(names.map(name => [name.toLowerCase(), process.env[`${name}_OUTCOME`] || 'not-run']));
+          const report = {version:1, kind:'selection-runtime-validation-status-v1', requestedRuntimeSha:process.env.REVIEWED_RUNTIME_SHA, requestedRuntimeTree:process.env.REVIEWED_RUNTIME_TREE, passed:Object.values(outcomes).every(value => value === 'success'), outcomes, finishedAt:new Date().toISOString(), productionPublished:false};
+          fs.writeFileSync('runtime/artifacts/selection-runtime-verification/verification-status.json', JSON.stringify(report, null, 2) + '\n');
+          console.log(JSON.stringify(report));
+          STATUS
+
+      - name: Upload exact source proof, test logs and all browser evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selection-runtime-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            runtime/artifacts/selection-runtime-verification/**
+            runtime/artifacts/prepared-china-detail-city/**
+            runtime/artifacts/japan-sanctions-guide/**
+            runtime/artifacts/dealer-selection/**
