@@ -64,7 +64,10 @@ export function DealerSelectionShare({dealerId,initialQuery=''}:{dealerId:string
   <button type="button" className="dealer-selection-close" aria-label="Скрыть панель подборки" onClick={()=>updateDraft({dismissed:key,opened:false})}><X size={23}/></button>
   <button type="button" className="dealer-selection-text" aria-label="Текст подборки" aria-expanded={draft.textOpen} aria-controls={fieldId} onClick={()=>updateDraft({textOpen:!draft.textOpen})}><Type size={23}/><ChevronDown size={12} style={{transform:draft.textOpen?'rotate(180deg)':undefined}}/></button>
   <button type="button" className="dealer-selection-send" onClick={()=>void share()} disabled={busy}><Share2 size={19}/><span>{busy?'Готовим ссылку…':'Поделиться подборкой'}</span></button>
-  {readyUrl&&<div className="dealer-selection-ready"><input ref={linkField} aria-label="Ссылка на подборку" readOnly value={readyUrl} onFocus={event=>event.currentTarget.select()} onClick={event=>event.currentTarget.select()}/><button type="button" onClick={()=>void share(true)} disabled={busy}>Копировать</button></div>}
+  {readyUrl&&<div className="dealer-selection-ready"><input ref={linkField} aria-label="Ссылка на подборку" readOnly value={readyUrl} onFocus={event=>event.currentTarget.select()} onClick={event=>{
+   const field=event.currentTarget;
+   requestAnimationFrame(()=>{if(field.isConnected&&field.ownerDocument.activeElement===field)field.select();});
+  }}/><button type="button" onClick={()=>void share(true)} disabled={busy}>Копировать</button></div>}
   {status&&<p role="status">{status}</p>}
  </nav><style>{`
  .dealer-profile:has([data-selection-dock])>.dealer-dock{display:none!important}

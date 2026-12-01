@@ -18,11 +18,12 @@ async function harness({touch=false,native,clipboard}:{touch?:boolean;native?:(v
  const built=await buildPromise;
  const original=new Map<string,PropertyDescriptor|undefined>();
  const setGlobal=(key:string,value:unknown)=>{if(!original.has(key))original.set(key,Object.getOwnPropertyDescriptor(globalThis,key));Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});};
- const requests:any[]=[],slots:any[]=[];let cursor=0,tree:any;
+ const requests:any[]=[],slots:any[]=[],frames:((time:number)=>void)[]=[];let cursor=0,tree:any;
  let requestGate:Promise<void>|null=null;
  setGlobal('window',{matchMedia:()=>({matches:!touch})});
  setGlobal('location',{origin:'https://avtocena.com'});
  setGlobal('navigator',{share:native,clipboard});
+ setGlobal('requestAnimationFrame',(callback:(time:number)=>void)=>{frames.push(callback);return frames.length;});
  setGlobal('fetch',async(_url:unknown,init:any)=>{requests.push(JSON.parse(init.body));const index=requests.length;if(requestGate)await requestGate;return {ok:true,json:async()=>({path:'/s/'+String(index).padStart(16,'0')})};});
  const react={
   ...require('react'),
@@ -39,7 +40,7 @@ async function harness({touch=false,native,clipboard}:{touch?:boolean;native?:(v
  const field=()=>nodes().find(node=>node.type==='input'&&node.props['aria-label']==='Ссылка на подборку');
  const status=()=>nodes().find(node=>node.props?.role==='status')?.props.children||'';
  const flush=async()=>{for(let tick=0;tick<100;tick++){await new Promise<void>(resolve=>setImmediate(resolve));if(!send().props.disabled)return;}throw Error('fixture_share_not_finished');};
- return {requests,render,send,copy,field,status,flush,
+ return {requests,render,send,copy,field,status,flush,nextFrame(){for(const callback of frames.splice(0))callback(0);},
   title(value:string){nodes().find(node=>node.type==='input'&&node.props['aria-label']==='Название подборки').props.onChange({target:{value}});render();},
   gate(value:Promise<void>|null){requestGate=value;},
   clipboard(value:any){(globalThis as any).navigator.clipboard=value;},
@@ -90,5 +91,21 @@ test('an in-flight link for an old custom title is neither copied nor exposed af
   h.send().props.onClick();h.title('Изменённая подпись');release();h.gate(null);await h.flush();
   assert.deepEqual(copied,[]);assert.equal(h.field(),undefined);assert.equal(h.requests.length,1);
   h.send().props.onClick();await h.flush();assert.equal(copied.length,1);assert.equal(h.requests[1].title,'Изменённая подпись');assert.equal(h.status(),'Ссылка скопирована');
+ }finally{h.restore();}
+});
+
+test('manual link selection waits for the next frame and ignores a removed or unfocused field',async()=>{
+ const h=await harness();
+ try{
+  h.send().props.onClick();await h.flush();
+  let selections=0;const document={activeElement:null as unknown};
+  const field={isConnected:true,ownerDocument:document,select(){selections++;}};document.activeElement=field;
+  const event:{currentTarget:typeof field|null}={currentTarget:field};
+  h.field().props.onClick(event);event.currentTarget=null;
+  assert.equal(selections,0);h.nextFrame();assert.equal(selections,1);
+  h.field().props.onClick({currentTarget:field});document.activeElement={};
+  h.nextFrame();assert.equal(selections,1);
+  document.activeElement=field;h.field().props.onClick({currentTarget:field});field.isConnected=false;
+  h.nextFrame();assert.equal(selections,1);
  }finally{h.restore();}
 });

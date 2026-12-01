@@ -69,7 +69,12 @@ try{
    const query=new URL(shares.at(-1).path,origin);
    assert.equal(query.searchParams.get('make'),'Audi');assert.equal(query.searchParams.get('city'),'Новокузнецк');assert.equal(query.searchParams.get('budget'),'2500000');assert.equal(query.searchParams.get('selection'),'1');assert.equal(query.hash,'#catalog');
    assert.equal(await field.getAttribute('readonly'),'');
-   await field.click();assert.deepEqual(await field.evaluate(el=>[el.selectionStart,el.selectionEnd]),[0,first.length]);
+   await field.click();
+   await page.waitForFunction(expected=>{
+    const el=document.querySelector('input[aria-label="Ссылка на подборку"]');
+    return el?.value===expected&&document.activeElement===el&&el.selectionStart===0&&el.selectionEnd===expected.length;
+   },first,{timeout:2000});
+   assert.deepEqual(await field.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>resolve([el.selectionStart,el.selectionEnd])))),[0,first.length]);
    assert.deepEqual(await page.evaluate(()=>window.copied),[]);
    assert.doesNotMatch(await page.getByRole('status').innerText(),/writeText|Clipboard|permission|Ссылка скопирована/);
    const nativeAttempts=await page.evaluate(()=>window.nativeShareAttempts);
