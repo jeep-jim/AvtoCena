@@ -286,6 +286,7 @@ function RoutePreloaderInner(){
   const handleClick=(event:MouseEvent)=>{
    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
    const target=event.target instanceof Element?event.target:null;
+   if(target?.closest('[data-no-route-loader="true"]'))return;
    const button=target?.closest("button") as HTMLButtonElement|null;
    if(button&&!button.disabled&&/Узнать\s+Цену/i.test(button.textContent||"")){show();return;}
    const anchor=target?.closest("a[href]") as HTMLAnchorElement|null;
@@ -300,6 +301,7 @@ function RoutePreloaderInner(){
   const cancelWarm=()=>{if(warmTimer!==null)clearTimeout(warmTimer);warmTimer=null;warmingRoute="";};
   const anchorFor=(event:Event)=>event.target instanceof Element?event.target.closest<HTMLAnchorElement>("a[href]"):null;
   const warm=(event:Event)=>{
+   if(event.target instanceof Element&&event.target.closest('[data-no-route-loader="true"]'))return;
    if(document.visibilityState!=="visible"||(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData)return;
    // A touch/pen pointerdown is also the start of a scroll. Only an intentional
    // mouse interaction or keyboard focus should warm an unowned link.

@@ -2,6 +2,7 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {CatalogCard} from '../../apps/web/components/catalog/CatalogCard';
 import {JapanSanctionsGuide} from '../../apps/web/components/catalog/JapanSanctionsGuide';
+import {RoutePreloader} from '../../apps/web/components/layout/RoutePreloader';
 import {japanSanctionsDescription} from '../../apps/web/lib/catalog/japan-sanctions-display';
 
 // Synthetic, local-only auction examples. The actual card renders CatalogPrice,
@@ -63,7 +64,7 @@ const cases = [
 ];
 
 function Fixture() {
-  return <main className="ac-page-copy mx-auto max-w-[1260px] px-3 pb-12 pt-6 md:px-6">
+  return <><RoutePreloader /><main className="ac-page-copy mx-auto max-w-[1260px] px-3 pb-12 pt-6 md:px-6">
     <h1 className="mb-5 text-2xl font-bold">Санкции — проверка интерфейса</h1>
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-fixture-cards>
       {cases.map(({key, offer}) => <section key={key} data-fixture-card={key} className="min-w-0">
@@ -74,7 +75,7 @@ function Fixture() {
       <h2 className="text-lg font-bold">Honda Freed · открытая карточка</h2>
       <JapanSanctionsGuide variant="detail" description={japanSanctionsDescription(restrictedSeller as any)} />
     </section>
-  </main>;
+  </main></>;
 }
 
 createRoot(document.getElementById('root')!).render(<Fixture />);

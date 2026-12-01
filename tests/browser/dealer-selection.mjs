@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
+import {execFileSync} from "node:child_process";
 import { build } from "esbuild";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
@@ -10,6 +11,24 @@ const { chromium } = await import(
 );
 const out = "artifacts/dealer-selection";
 fs.mkdirSync(out, { recursive: true });
+const readGit = expression => { try { return execFileSync('git',['rev-parse',expression],{encoding:'utf8'}).trim(); } catch { return null; } };
+const report = {
+ version:1,kind:'dealer-selection-sharing-browser-v1',passed:false,
+ source:{runtimeSha:readGit('HEAD'),runtimeTreeSha:readGit('HEAD^{tree}')},
+ startedAt:new Date().toISOString(),finishedAt:null,legacyFlows:[],cases:[],
+ externalRequests:[],pageErrors:[],realMessengerDeliveryTested:false
+};
+const writeReport=()=>fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(report,null,2)+'\n');
+writeReport();
+function expectUrlOnly(value,method,origin){
+ assert.equal(typeof value,method==='native'?'object':'string');
+ if(method==='native')assert.deepEqual(Object.keys(value),['url']);
+ const url=method==='native'?value.url:value;
+ assert.equal(typeof url,'string');
+ assert.match(url,/^http:\/\/127\.0\.0\.1:\d+\/s\/[A-Za-z0-9_-]{16}$/);
+ const parsed=new URL(url);assert.equal(parsed.origin,origin);assert.equal(parsed.search,'');assert.equal(parsed.hash,'');
+ return url;
+}
 await build({
   entryPoints: ["tests/browser/dealer-selection-fixture.tsx"],
   bundle: true,
@@ -55,18 +74,38 @@ async function openFilters(page,width){if(width===390)await page.evaluate(()=>wi
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});
 try{for(const width of [390,1440]){
  const page=await browser.newPage({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.stack)});page.on('console',msg=>{if(msg.type()==='error')console.error(msg.text())});
+ await page.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(url.origin===origin||url.protocol==='data:')return route.continue();
+  report.externalRequests.push({method:route.request().method(),origin:url.origin});
+  return route.abort('blockedbyclient');
+ });
  try{
- await page.addInitScript(()=>{window.calls=[];document.cookie='avtocena_city='+encodeURIComponent('Москва')+';path=/';Object.defineProperty(navigator,'share',{value:async v=>window.calls.push(v)});Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>window.calls.push(v)}});});
+ await page.addInitScript(()=>{
+  window.calls=[];window.nativeShareMode='success';window.nativeShareAttempts=[];window.messengerCalls=[];
+  document.cookie='avtocena_city='+encodeURIComponent('Москва')+';path=/';
+  Object.defineProperty(navigator,'share',{configurable:true,get(){
+   if(window.nativeShareMode==='unavailable')return undefined;
+   return async value=>{window.nativeShareAttempts.push(value);if(window.nativeShareMode==='error')throw Error('fixture_native_share_unavailable');window.calls.push(value);};
+  }});
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>window.calls.push(value)}});
+ });
  await page.goto(origin+'/test/dealer?make=Audi&budget=2500000&city=Новокузнецк&selection=1#catalog');
  const send=page.getByRole('button',{name:'Поделиться подборкой',exact:true});await page.waitForTimeout(200);assert.equal(await send.count(),0,'filters must not activate selection');await page.evaluate(()=>window.dispatchEvent(new CustomEvent('avtocena:dealer-selection-open',{detail:{dealerId:'external'}})));await send.waitFor();await page.locator('[data-city]').filter({hasText:'Новокузнецк'}).waitFor();
  await page.waitForFunction(()=>{const target=innerWidth>=1024?document.querySelector('.ac-catalog-heading,.ac-catalog-results'):document.getElementById('catalog');return Math.abs(target.getBoundingClientRect().top-90)<10;});
- await send.click();await page.waitForFunction(()=>window.calls.length===1);const calls=await page.evaluate(()=>window.calls);const msg=typeof calls[0]==='string'?calls[0]:calls[0].text;assert.match(msg,/^Подборка вариантов по вашему запросу\nhttp:\/\/127\.0\.0\.1:\d+\/s\/[\w-]{16}$/);if(typeof calls[0]!=='string')assert.equal(calls[0].url,undefined);
+ await send.click();await page.waitForFunction(()=>window.calls.length===1);
+ const method=width===390?'native':'clipboard',calls=await page.evaluate(()=>window.calls);
+ const defaultUrl=expectUrlOnly(calls[0],method,origin);
  await page.getByRole('button',{name:'Текст подборки',exact:true}).click();
  const custom='Подборка Ауди из Китая 2023 года для Николая';
  await page.getByRole('textbox',{name:'Название подборки',exact:true}).fill(custom);
  await send.click();await page.waitForFunction(()=>window.calls.length===2);
  assert.equal(shares.at(-1).title,custom);
- assert.equal(await page.evaluate(()=>{const v=window.calls.at(-1);return (typeof v==='string'?v:v.text).split('\n')[0];}),custom);
+ const customUrl=expectUrlOnly(await page.evaluate(()=>window.calls.at(-1)),method,origin);
+ assert.notEqual(customUrl,defaultUrl);
+ const sharedQuery=new URL(shares.at(-1).path,origin);
+ assert.equal(sharedQuery.searchParams.get('city'),'Новокузнецк');assert.equal(sharedQuery.searchParams.get('make'),'Audi');assert.equal(sharedQuery.searchParams.get('budget'),'2500000');assert.equal(sharedQuery.searchParams.get('selection'),'1');assert.equal(sharedQuery.hash,'#catalog');
+ report.cases.push({id:width===390?'mobile-native':'desktop-clipboard',width,method,miniapp:false,checks:{defaultUrlOnly:true,customUrlOnly:true,captionAbsent:true,customTitleStored:true,customTitleChangesPreparedLink:true,queryPreserved:true}});
  // Collapsing and dismissing preserve the caption, as do filtering and a reload.
  await page.getByRole('button',{name:'Текст подборки',exact:true}).click();
  assert.equal(await page.getByRole('textbox',{name:'Название подборки',exact:true}).count(),0);
@@ -217,5 +256,39 @@ try{for(const width of [390,1440]){
   await page.screenshot({path:`${out}/canonical-selection.png`});
  }
  await page.goto(origin+'/test/dealer?visitor=1&make=Audi&city=Новокузнецк&selection=1#catalog');await page.locator('#catalog').waitFor();assert.equal(await send.count(),0);assert.equal(await page.locator('[data-city]').textContent(),'Новокузнецк');assert.ok((await page.evaluate(()=>document.cookie)).includes(encodeURIComponent('Москва')));assert.deepEqual(errors,[]);console.log(`${width}: share, filters, city, anchor, dismissal, stale request and visitor visibility OK`);
- }catch(error){await page.screenshot({path:`${out}/failure-${width}.png`,fullPage:true});console.error(await page.evaluate(()=>({scrollY,scrollHeight:document.documentElement.scrollHeight,viewport:innerHeight,body:document.body.style.cssText,restoration:history.scrollRestoration,catalogTop:document.getElementById('catalog')?.getBoundingClientRect().top,margin:getComputedStyle(document.getElementById('catalog')).scrollMarginTop,scrollMode:getComputedStyle(document.documentElement).scrollBehavior})));console.error((await page.locator('body').innerText()).slice(-3000));throw error;}finally{await page.close();}
-}}finally{await browser.close();server.close();}
+ report.legacyFlows.push({width,passed:true});
+ if(width===390){
+  await page.goto(origin+'/test/dealer?make=Audi&budget=2500000&city=Новокузнецк&selection=1#catalog');
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('avtocena:dealer-selection-open',{detail:{dealerId:'external'}})));await send.waitFor();
+  await page.locator('[data-city]').filter({hasText:'Новокузнецк'}).waitFor();
+  const titleInput=page.getByRole('textbox',{name:'Название подборки',exact:true});
+  if(await titleInput.count()===0)await page.getByRole('button',{name:'Текст подборки',exact:true}).click();
+  await titleInput.fill('Контрольная подборка');
+  await page.evaluate(()=>{window.nativeShareMode='error';window.calls=[];});
+  await send.click();await page.waitForFunction(()=>window.calls.length===1);
+  const fallbackUrl=expectUrlOnly(await page.evaluate(()=>window.calls[0]),'clipboard',origin);
+  const attempts=await page.evaluate(()=>window.nativeShareAttempts);assert.equal(attempts.length,1);assert.equal(expectUrlOnly(attempts[0],'native',origin),fallbackUrl);
+  assert.equal(shares.at(-1).title,'Контрольная подборка');
+  const fallbackQuery=new URL(shares.at(-1).path,origin);
+  assert.equal(fallbackQuery.searchParams.get('city'),'Новокузнецк');assert.equal(fallbackQuery.searchParams.get('make'),'Audi');assert.equal(fallbackQuery.searchParams.get('budget'),'2500000');
+  report.cases.push({id:'mobile-native-error-clipboard',width,method:'clipboard',miniapp:false,checks:{urlOnly:true,captionAbsent:true,nativeAttemptUrlOnly:true,customTitleStored:true,queryPreserved:true}});
+  const preparedCount=shares.length;
+  await page.evaluate(()=>{
+   window.nativeShareMode='unavailable';window.calls=[];document.documentElement.dataset.miniapp='true';
+   window.Telegram={WebApp:{openTelegramLink:()=>window.messengerCalls.push('openTelegramLink'),openLink:()=>window.messengerCalls.push('openLink'),shareMessage:()=>window.messengerCalls.push('shareMessage')}};
+  });
+  await send.click();await page.waitForFunction(()=>window.calls.length===1);
+  assert.equal(expectUrlOnly(await page.evaluate(()=>window.calls[0]),'clipboard',origin),fallbackUrl);
+  assert.equal(shares.length,preparedCount);assert.equal(await page.evaluate(()=>window.nativeShareAttempts.length),1);assert.deepEqual(await page.evaluate(()=>window.messengerCalls),[]);
+  report.cases.push({id:'mobile-miniapp-clipboard',width,method:'clipboard',miniapp:true,checks:{urlOnly:true,captionAbsent:true,preparedUrlPreserved:true,noExtraLinkCreation:true,noMessengerApiCalls:true}});
+  await page.screenshot({path:path.join(out,'sharing-miniapp-390.png')});
+ }
+ assert.deepEqual(errors,[]);
+ }catch(error){await page.screenshot({path:`${out}/failure-${width}.png`,fullPage:true});console.error(await page.evaluate(()=>({scrollY,scrollHeight:document.documentElement.scrollHeight,viewport:innerHeight,body:document.body.style.cssText,restoration:history.scrollRestoration,catalogTop:document.getElementById('catalog')?.getBoundingClientRect().top,margin:getComputedStyle(document.getElementById('catalog')).scrollMarginTop,scrollMode:getComputedStyle(document.documentElement).scrollBehavior})));console.error((await page.locator('body').innerText()).slice(-3000));throw error;}finally{report.pageErrors.push(...errors);writeReport();await page.close();}
+}
+ assert.deepEqual(report.legacyFlows.map(x=>x.width),[390,1440]);
+ assert.deepEqual(report.cases.map(x=>x.id).sort(),['mobile-native','desktop-clipboard','mobile-native-error-clipboard','mobile-miniapp-clipboard'].sort());
+ assert.deepEqual(report.externalRequests,[]);assert.deepEqual(report.pageErrors,[]);
+ assert.match(report.source.runtimeSha||'',/^[a-f0-9]{40}$/);assert.match(report.source.runtimeTreeSha||'',/^[a-f0-9]{40}$/);
+ report.passed=true;
+}finally{report.finishedAt=new Date().toISOString();writeReport();await browser.close();server.close();}

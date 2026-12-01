@@ -4,6 +4,25 @@
 export function isPreparedChinaDetailCity(prepared: boolean, market: string | null | undefined, requestedCity: string | null | undefined): boolean {
   return prepared === true && market === 'china' && typeof requestedCity === 'string' && requestedCity.trim().length > 0;
 }
+/** Seed the editor from the same explicit city as the accepted prepared price.
+ * This is presentation only: the preserved quote/total is never recalculated. */
+export function preparedChinaDetailPresentation({
+  prepared, market, requestedCity, draft, preliminaryPricing = false, deliveryQuoteStatus,
+}: {
+  prepared: boolean; market: string | null | undefined; requestedCity: string | null | undefined;
+  draft: Record<string, string>; preliminaryPricing?: boolean; deliveryQuoteStatus?: string;
+}) {
+  const pinnedCity = isPreparedChinaDetailCity(prepared, market, requestedCity);
+  const includesDelivery = pinnedCity && deliveryQuoteStatus === 'estimated';
+  return {
+    pinnedCity,
+    initialDraft: pinnedCity ? {...draft, deliveryCity: requestedCity!.trim()} : draft,
+    priceLabel: preliminaryPricing
+      ? (includesDelivery ? 'Предварительно под ключ' : 'Предварительно от')
+      : (includesDelivery ? 'Стоимость под ключ' : 'Ориентир без доставки'),
+  };
+}
+
 export function detailCityStoragePolicy({
   pinnedPreparedCity = false, initialScenario = false, localCitySelection = false,
   canSave = false, localCityEdited = false,

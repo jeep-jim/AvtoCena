@@ -32,8 +32,8 @@ function storagePath(token:string){return `public-share-links/${token.slice(0,2)
 export async function createShortShare(target:ShortShare,storage:JsonStorage=getJsonStorage()){
   const payload=JSON.stringify(target);
   for(let attempt=0;attempt<4;attempt++){
-    // New car shares get a fresh preview URL; previously issued tokens keep resolving.
-    const previewVersion=target.version===1?':preview-jpeg-v1':'';
+    // Stable preview revisions refresh newly created links; previously issued tokens keep resolving.
+    const previewVersion=target.version===1?':preview-jpeg-v1':':selection-preview-v1';
     const token=createHash('sha256').update(payload+previewVersion+(attempt?`:${attempt}`:'')).digest('base64url').slice(0,16);
     const key=storagePath(token), current=await storage.readJson<ShortShare|null>(key,null);
     if(current){if(JSON.stringify(current)===payload)return `/s/${token}`;continue;}

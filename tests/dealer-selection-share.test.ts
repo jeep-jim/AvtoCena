@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {selectionQuery,selectionTarget} from '../apps/web/lib/dealers/selection-share';
+import {SELECTION_TITLE,selectionQuery,selectionTarget} from '../apps/web/lib/dealers/selection-share';
 import {cleanShareTarget,createShortShare,readShortShare} from '../apps/web/lib/catalog/short-share';
 import {dealerBrowsingHref} from '../apps/web/lib/dealers/browsing-context';
 import {socialImageUrl} from '../apps/web/lib/catalog/social-image';
@@ -91,3 +91,70 @@ test('custom selection title survives storage and changes link identity; blank k
  assert.equal(selectionQuery(new URLSearchParams('sort=mileageDesc')).get('sort'),'mileageDesc');
  for(const sort of ['mileage,unknown','year,yearAsc','totalRub,totalRubDesc','mileage,year,totalRub,yearAsc'])assert.throws(()=>selectionQuery(new URLSearchParams({sort})));
  });
+
+
+test('selection preview revision changes new links while old selections and car preview URLs keep resolving',async()=>{
+ const {createHash}=await import('node:crypto');
+ const records=new Map<string,unknown>();
+ const storage:any={readJson:async(k:string,f:any)=>records.get(k)??f,writeJson:async(k:string,v:unknown)=>records.set(k,v)};
+ const target=cleanShareTarget(selectionTarget('external','make=Audi&city=Новокузнецк&budget=2500000'),false,'Синтетическая подборка');
+ const legacyToken=createHash('sha256').update(JSON.stringify(target)).digest('base64url').slice(0,16);
+ const legacyKey='public-share-links/'+legacyToken.slice(0,2)+'/'+legacyToken+'.json';
+ records.set(legacyKey,target);
+ const fresh=await createShortShare(target,storage);
+ assert.notEqual(fresh,'/s/'+legacyToken);
+ assert.equal(await createShortShare(target,storage),fresh);
+ assert.deepEqual(await readShortShare(legacyToken,storage),target);
+ assert.deepEqual(await readShortShare(fresh.slice(3),storage),target);
+ assert.deepEqual(records.get(legacyKey),target);
+ const car=cleanShareTarget('/cars/offer/synthetic-car?dealer=external',false);
+ const carToken=createHash('sha256').update(JSON.stringify(car)+':preview-jpeg-v1').digest('base64url').slice(0,16);
+ assert.equal(await createShortShare(car,storage),'/s/'+carToken);
+ assert.deepEqual(await readShortShare(carToken,storage),car);
+});
+
+test('actual short-link metadata retains custom or default title and public JPEG independently of message payload',async()=>{
+ const {build}=await import('esbuild');
+ const {mkdtemp,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const path=await import('node:path');
+ const {createRequire}=await import('node:module');
+ const dir=await mkdtemp(path.join(tmpdir(),'selection-metadata-'));
+ const state=globalThis as any;
+ const mocks:Record<string,string>={
+  react:'export const cache=fn=>fn;',
+  'next/navigation':"export const notFound=()=>{throw Error('fixture_not_found')};",
+  '@/lib/catalog/offer-url':'export const offerIdFromPath=value=>value;',
+  '@/lib/catalog/short-share':'export const readShortShare=async()=>globalThis.__selectionMetadataRecord;',
+  '@/lib/dealers/selection-share-server':'export const readDealerSelection=async()=>globalThis.__selectionMetadataPublic;',
+  '@/lib/dealers/selection-share':"export {SELECTION_TITLE} from "+JSON.stringify(path.resolve('apps/web/lib/dealers/selection-share.ts'))+";",
+  '@/lib/catalog/offer-metadata':"export const generateOfferMetadata=async()=>{throw Error('unexpected_car_lookup')};",
+  '@/components/catalog/ShortShareRedirect':'export const ShortShareRedirect=()=>null;'
+ };
+ try{
+  await build({entryPoints:['apps/web/app/(public)/s/[token]/page.tsx'],outfile:dir+'/metadata.cjs',bundle:true,platform:'node',format:'cjs',jsx:'automatic',packages:'external',plugins:[{name:'selection-fixtures',setup(b){
+   b.onResolve({filter:/.*/},args=>Object.hasOwn(mocks,args.path)?{path:args.path,namespace:'fixture'}:undefined);
+   b.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:mocks[args.path],resolveDir:process.cwd()}));
+  }}]});
+  const {generateMetadata}=createRequire(import.meta.url)(dir+'/metadata.cjs');
+  const token='abcdefghijklmnop',url='https://avtocena.com/s/'+token;
+  const images=['https://avtocena.com/api/dealers/external/media/00000000-0000-0000-0000-000000000000?format=jpeg'];
+  state.__selectionMetadataPublic={path:'/dealers/external?city=Новокузнецк#catalog',description:'Описание синтетической подборки',images};
+  for(const custom of ['', 'Синтетический заголовок']){
+   state.__selectionMetadataRecord=cleanShareTarget(selectionTarget('external','city=Новокузнецк&make=Audi'),false,custom);
+   const metadata=await generateMetadata({params:Promise.resolve({token})}),title=custom||SELECTION_TITLE;
+   assert.equal(metadata.title,title);assert.equal(metadata.openGraph.title,title);assert.equal(metadata.twitter.title,title);
+   assert.equal(metadata.description,state.__selectionMetadataPublic.description);
+   assert.equal(metadata.openGraph.description,state.__selectionMetadataPublic.description);
+   assert.equal(metadata.alternates.canonical,url);assert.equal(metadata.openGraph.url,url);
+   assert.deepEqual(metadata.openGraph.images,images);assert.deepEqual(metadata.twitter.images,images);
+   assert.equal(metadata.twitter.card,'summary_large_image');assert.deepEqual(metadata.robots,{index:false,follow:true});
+  }
+  state.__selectionMetadataPublic=null;
+  const unavailable=await generateMetadata({params:Promise.resolve({token})});
+  assert.equal(unavailable.title,'Подборка недоступна');assert.deepEqual(unavailable.robots,{index:false,follow:false});assert.equal(unavailable.openGraph,undefined);
+ }finally{
+  delete state.__selectionMetadataRecord;delete state.__selectionMetadataPublic;
+  await rm(dir,{recursive:true,force:true});
+ }
+});

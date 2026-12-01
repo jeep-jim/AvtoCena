@@ -86,7 +86,8 @@ test('detail removes the extra power paragraph while preserving the real paramet
   const page=fs.readFileSync('apps/web/app/(public)/cars/offer/[id]/page.tsx','utf8');
   const parameters=fs.readFileSync('apps/web/components/catalog/InlineOfferParameters.tsx','utf8');
   assert.doesNotMatch(page,/data-japan-supplier-power|data-japan-power-unknown|japanSupplierPowerLabel/);
-  assert.match(page,/initial=\{offerParameterDraft\(offer,raw\)\}/);
+  assert.match(page,/initial=\{preparedCity.initialDraft\}/);
+  assert.match(page,/draft: offerParameterDraft\(offer,raw\)/);
   assert.match(parameters,/<OfferParameterEditors/);
   assert.match(parameters,/<JapanSanctionsGuide description=\{exportWarning\} variant="detail"/);
 });

@@ -34,14 +34,13 @@ export function DealerSelectionShare({dealerId,initialQuery=''}:{dealerId:string
   return()=>{observer.disconnect();root.style.removeProperty('--dealer-selection-dock-height');};
  },[active,selection.filtersOpen,draft.textOpen]);
  async function share(){
-  if(inFlight.current)return;inFlight.current=true;setBusy(true);const current=shareKey;const target=key;const caption=title;
+  if(inFlight.current)return;inFlight.current=true;setBusy(true);const current=shareKey;const target=key;
   try{
    let url=prepared.current?.key===current?prepared.current.url:'';
    if(!url){setStatus('Готовим ссылку…');const response=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:target,mini:false,title:selectionTitle(customTitle)}),signal:AbortSignal.timeout(45000)});const result=await response.json().catch(()=>null);if(!response.ok||!/^\/s\/[A-Za-z0-9_-]{16}$/.test(result?.path))throw Error('Не удалось подготовить ссылку. Попробуйте ещё раз.');url=new URL(result.path,location.origin).toString();prepared.current={key:current,url};}
    if(latest.current!==current){setStatus('Параметры изменились — поделитесь новой подборкой');return;}
-   const text=`${caption}\n${url}`;
-   if(!window.matchMedia('(hover: hover) and (pointer: fine)').matches&&navigator.share){try{await navigator.share({title:caption,text});setStatus('');return;}catch(e){if((e as Error).name==='AbortError'){setStatus('');return;}if((e as Error).name==='NotAllowedError'){setStatus('Ссылка готова — нажмите ещё раз');return;}}}
-   await navigator.clipboard.writeText(text);setStatus('Ссылка скопирована');
+   if(!window.matchMedia('(hover: hover) and (pointer: fine)').matches&&navigator.share){try{await navigator.share({url});setStatus('');return;}catch(e){if((e as Error).name==='AbortError'){setStatus('');return;}if((e as Error).name==='NotAllowedError'){setStatus('Ссылка готова — нажмите ещё раз');return;}}}
+   await navigator.clipboard.writeText(url);setStatus('Ссылка скопирована');
   }catch(e){setStatus(e instanceof Error&&['TimeoutError','AbortError'].includes(e.name)?'Подготовка заняла слишком много времени. Нажмите ещё раз.':e instanceof Error?e.message:'Не удалось поделиться подборкой');}finally{inFlight.current=false;setBusy(false);}
  }
  if(!active)return null;

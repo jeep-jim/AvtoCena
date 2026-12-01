@@ -4,6 +4,7 @@ import { useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ChevronRight, Search } from "lucide-react";
 import { PublicSheet } from "../ui/PublicSheet";
 import { useTapActivation } from "./useTapActivation";
+import { BrandLogoVisual } from "./BrandLogoRail";
 import { JAPAN_EXPORT_RULE_URL } from "../../lib/catalog/japan-export-restriction";
 import { JAPAN_EXPORT_FAQ_URL, JAPAN_MHV_CUSTOMS_URL, japanMildHybridReference, japanMildHybridReferenceNotes, type JapanMildHybridReferenceRow } from "../../lib/catalog/japan-sanctions-reference";
 
@@ -38,7 +39,12 @@ function JapanSanctionsSheet({description, onClose}: {description: string; onClo
         <colgroup><col style={{width: "24%"}}/><col style={{width: "31%"}}/><col style={{width: "45%"}}/></colgroup>
         <thead><tr className="border-b border-[var(--ac-border)] text-[var(--ac-muted)]"><th scope="col" className="py-3 pr-2 font-semibold">Марка</th><th scope="col" className="py-3 pr-2 font-semibold">Модель</th><th scope="col" className="py-3 font-semibold">Кузов</th></tr></thead>
         <tbody>{groups.map(group => group.rows.map((row, index) => <tr key={[row.brand, row.model, ...row.bodyCodes].join(":")} className="border-b border-[var(--ac-border)]">
-          {index === 0 ? <th scope="rowgroup" rowSpan={group.rows.length} className="py-3 pr-2 align-top font-semibold [overflow-wrap:anywhere]">{row.brand}</th> : null}
+          {index === 0 ? <th scope="rowgroup" rowSpan={group.rows.length} className="py-3 pr-3 align-top font-semibold [overflow-wrap:anywhere]">
+            <div className="flex w-full flex-col items-center gap-1.5" data-sanctions-brand>
+              <BrandLogoVisual brand={row.brand} className="!h-8 !w-full max-w-[64px]" />
+              <span className="text-center text-[10px] font-semibold leading-tight text-[var(--ac-muted)] sm:text-[11px]" data-sanctions-brand-name>{row.brand}</span>
+            </div>
+          </th> : null}
           <td className="py-3 pr-2 align-top [overflow-wrap:anywhere]">{row.model}</td>
           <td className="py-3 align-top font-medium [overflow-wrap:anywhere]">{row.bodyCodes.map((code, codeIndex) => <span key={code} className="mr-1.5 inline-block">{code}{codeIndex < row.bodyCodes.length - 1 ? "," : ""}</span>)}</td>
         </tr>))}</tbody>
@@ -70,7 +76,7 @@ export function JapanSanctionsGuide({description, className = "", variant = "bad
   };
   if (!description) return null;
   return <span className="contents" onKeyDown={stopParentKeys} onFocus={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()}>
-    <button type="button" {...tap} onClick={show} aria-label="Санкции: условия и исключения" aria-haspopup="dialog" aria-expanded={open} data-japan-sanctions-trigger={variant}
+    <button type="button" {...tap} onClick={show} aria-label="Санкции: условия и исключения" aria-haspopup="dialog" aria-expanded={open} data-japan-sanctions-trigger={variant} data-no-route-loader="true"
       className={variant === "detail" ? "mt-3 flex min-h-12 w-full items-center gap-3 rounded-xl bg-[var(--ac-surface-2)] px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#ff353d]" : `${className} cursor-pointer text-white outline-none focus-visible:ring-2 focus-visible:ring-[#ff353d] focus-visible:ring-offset-2`}
       style={{touchAction: "manipulation"}}>
       {variant === "detail" ? <><span className="ac-japan-badge shrink-0 rounded-md bg-[#be3545] px-2 py-1 text-xs font-bold leading-none text-white">Санкции</span><span className="min-w-0 flex-1 text-sm font-medium text-[var(--ac-muted)]">Условия и исключения</span><ChevronRight aria-hidden="true" size={18} className="shrink-0 text-[var(--ac-muted)]" /></> : "Санкции"}

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
@@ -16,6 +17,7 @@ const require = createRequire(import.meta.url);
 fs.mkdirSync(out, {recursive: true});
 const report = {
   passed: false, browserVerified: false, mode: 'local-fixture',
+  runtimeSha: null, runtimeTree: null,
   startedAt: new Date().toISOString(), cases: [],
 };
 const save = () => fs.writeFileSync(`${out}/results.json`, JSON.stringify(report, null, 2) + '\n');
@@ -55,6 +57,7 @@ async function bundle() {
   const css = await postcss([
     tailwindcss({content: [
       'apps/web/components/catalog/**/*.{ts,tsx}', 'apps/web/components/ui/**/*.tsx',
+      'apps/web/components/layout/RoutePreloader.tsx',
       'tests/browser/japan-sanctions-guide-fixture.tsx',
     ]}), autoprefixer,
   ]).process(fontCss + '\n' + imports.map(file => fs.readFileSync(file, 'utf8')).join('\n') + '\n' + inline,
@@ -67,6 +70,7 @@ function pageHtml() {
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')||'light'</script><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/fixture.css"><link rel="icon" href="data:,"></head><body><div id="root"></div><script src="/fixture.js"></script></body></html>`;
 }
 const illustration = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520"><rect width="800" height="520" fill="#526273"/><path d="M145 335 195 253 280 210H510L606 283 665 314V370H136V337Z" fill="#bcc9d4"/><path d="M222 264 292 225H491L556 280H214Z" fill="#344250"/><circle cx="244" cy="366" r="41" fill="#252c35"/><circle cx="571" cy="366" r="41" fill="#252c35"/><text x="400" y="95" font-size="24" text-anchor="middle" fill="white" font-family="sans-serif">Тестовая карточка</text></svg>`;
+const brandLogoPath = /^\/brand-logos\/local\/(light|dark)\/(audi|honda|mazda|mitsubishi|nissan|suzuki|mercedes-benz|volkswagen)\.png$/;
 
 async function startServer(fontDirectory) {
   server = http.createServer((req, res) => {
@@ -76,6 +80,11 @@ async function startServer(fontDirectory) {
     }
     if (url.pathname === '/fixture-car.svg') {
       res.setHeader('Content-Type', 'image/svg+xml'); res.end(illustration); return;
+    }
+    if (brandLogoPath.test(url.pathname)) {
+      const file = path.join('apps/web/public', url.pathname.slice(1));
+      if (!fs.existsSync(file)) { res.writeHead(404); res.end('Missing brand logo'); return; }
+      res.setHeader('Content-Type', 'image/png'); res.end(fs.readFileSync(file)); return;
     }
     const asset = ['/fixture.js', '/fixture.css', '/app.css'].includes(url.pathname)
       ? path.join(out, path.basename(url.pathname))
@@ -132,7 +141,44 @@ async function openGuide(page, trigger, mobile) {
   assert.equal(page.url(), url, 'badge click must not follow the containing native anchor');
   assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
   assert.equal(await dialog.getAttribute('aria-modal'), 'true');
+  await expectNoRouteLoader(page);
   return dialog;
+}
+
+async function expectNoRouteLoader(page) {
+  // The real header starts its delayed indicator at 100ms. Let that deadline
+  // pass so a capture-phase false navigation cannot hide behind a quick check.
+  await page.waitForTimeout(160);
+  assert.equal(await page.locator('.ac-route-loader').getAttribute('aria-hidden'), 'true', 'local sanctions controls do not start route loading');
+  assert.equal(await page.evaluate(() => window.__fixtureRouteLoaderShown), 0);
+}
+
+async function inspectBrandLogos(dialog, theme) {
+  const brands = dialog.locator('[data-sanctions-brand]');
+  assert.equal(await brands.count(), 8);
+  const proof = [];
+  for (let index = 0; index < 8; index++) {
+    const brand = brands.nth(index), logo = brand.locator('img');
+    await brand.scrollIntoViewIfNeeded();
+    await logo.waitFor({state: 'visible'});
+    await logo.evaluate(img => img.complete && img.naturalWidth > 0 ? undefined : new Promise((resolve, reject) => {
+      img.addEventListener('load', resolve, {once: true});
+      img.addEventListener('error', () => reject(new Error('Brand logo failed to load')), {once: true});
+    }));
+    const item = await brand.evaluate(el => {
+      const img = el.querySelector('img'), label = el.querySelector('[data-sanctions-brand-name]');
+      const image = img.getBoundingClientRect(), name = label.getBoundingClientRect();
+      return {name: label.textContent, src: img.getAttribute('src'), width: img.naturalWidth,
+        nameBelowLogo: name.top >= image.bottom - 1, labelSize: parseFloat(getComputedStyle(label).fontSize),
+        imageFitsCell: image.width <= el.getBoundingClientRect().width + 1};
+    });
+    assert.ok(item.src.startsWith(`/brand-logos/local/${theme}/`));
+    assert.ok(item.width > 0 && item.nameBelowLogo && item.imageFitsCell);
+    assert.ok(item.labelSize <= 11, 'brand name is a small caption below its logo');
+    proof.push(item);
+  }
+  await dialog.evaluate(el => { el.scrollTop = 0; });
+  return proof;
 }
 
 async function expectClosed(page, trigger, previousOverflow) {
@@ -195,6 +241,7 @@ async function runCase(origin, width, theme) {
       blockedRequests.push({kind: 'unexpected-api', path: url.pathname}); await route.abort('blockedbyclient'); return;
     }
     if (['/cars', '/fixture.js', '/fixture.css', '/app.css', '/fixture-car.svg'].includes(url.pathname)
+      || brandLogoPath.test(url.pathname)
       || /^\/fixture-fonts\/[^/]+\.woff2$/.test(url.pathname)) {
       await route.continue(); return;
     }
@@ -203,14 +250,21 @@ async function runCase(origin, width, theme) {
   if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => {
     blockedRequests.push({kind: 'websocket', url: socket.url()}); socket.close();
   });
-  const screenshot = async name => {
+  const screenshot = async (name, additional = false) => {
     const file = `${width}-${theme}-${name}.png`;
     await page.screenshot({path: `${out}/${file}`, fullPage: name === 'cards-closed'});
-    result.screenshots.push(file);
+    if (additional) result.normalNavigationScreenshot = file; else result.screenshots.push(file);
   };
   try {
     await page.goto(`${origin}/cars?theme=${theme}`, {waitUntil: 'networkidle'});
     await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.locator('.ac-route-loader').getAttribute('aria-hidden'), 'true');
+    await page.evaluate(() => {
+      window.__fixtureRouteLoaderShown = 0;
+      new MutationObserver(() => {
+        if (document.querySelector('.ac-route-loader')?.getAttribute('aria-hidden') === 'false') window.__fixtureRouteLoaderShown++;
+      }).observe(document.querySelector('.ac-route-loader'), {attributes: true, attributeFilter: ['aria-hidden']});
+    });
     const cards = page.locator('[data-fixture-card]');
     assert.equal(await cards.locator('.ac-catalog-card').count(), 4, 'all four real cards survive their unchanged price/publication gates');
     for (const key of ['seller-sanctions', 'calculated-sanctions', 'seller-sold', 'calculated-sold']) {
@@ -248,6 +302,7 @@ async function runCase(origin, width, theme) {
     const table = dialog.locator('[data-sanctions-reference]');
     assert.equal(await table.locator('tbody tr').count(), 36);
     assert.equal(await table.locator('tbody th[scope="rowgroup"]').count(), 8);
+    result.brandLogoProof = await inspectBrandLogos(dialog, theme);
     const bodyCodes = await table.locator('tbody td:last-child > span').allTextContents();
     assert.equal(bodyCodes.length, 75);
     assert.equal(new Set(bodyCodes.map(code => code.replace(/,$/, '').trim())).size, 75);
@@ -287,6 +342,7 @@ async function runCase(origin, width, theme) {
 
     await trigger.press('Enter');
     await dialog.waitFor({state: 'visible'});
+    await expectNoRouteLoader(page);
     assert.equal(await table.locator('tbody tr').count(), 36, 'reopening resets only the local search');
     assert.equal(page.url(), originalUrl, 'Enter on badge does not activate its parent link');
     if (mobile) await page.touchscreen.tap(4, 4); else await page.mouse.click(4, 4);
@@ -294,6 +350,7 @@ async function runCase(origin, width, theme) {
 
     await trigger.press('Space');
     await dialog.waitFor({state: 'visible'});
+    await expectNoRouteLoader(page);
     assert.equal(page.url(), originalUrl, 'Space on badge does not activate its parent link');
     await close.click();
     await expectClosed(page, trigger, previousOverflow);
@@ -331,10 +388,29 @@ async function runCase(origin, width, theme) {
     assert.equal(apiRequests.length, initialApiCount, 'guide open/search/close adds zero API requests');
     assert.deepEqual(blockedRequests, [], 'no unexpected source, external or local requests');
     assert.deepEqual(errors, []);
+
+    // The opt-out belongs to the local button, never its containing card.
+    // Hold a real card navigation briefly: its normal route indicator must work.
+    let heldNavigation;
+    await page.route(`${origin}/cars/offer/**`, route => { heldNavigation = route; });
+    const anchor = sellerCard.locator('a[data-intent-prefetch="true"]');
+    const cardHref = await anchor.getAttribute('href');
+    assert.ok(cardHref.startsWith('/cars/offer/'));
+    const navigationStarted = page.waitForRequest(request => request.isNavigationRequest()
+      && request.url() === new URL(cardHref, origin).toString(), {timeout: 15_000});
+    await anchor.click({position: {x: 10, y: 10}, noWaitAfter: true});
+    await navigationStarted;
+    await page.waitForFunction(() => document.querySelector('.ac-route-loader')?.getAttribute('aria-hidden') === 'false');
+    assert.ok(await page.evaluate(() => window.__fixtureRouteLoaderShown > 0));
+    await screenshot('normal-card-navigation', true);
+    await heldNavigation.fulfill({contentType: 'text/html', body: '<!doctype html><title>Local detail fixture</title><p>Карточка открыта</p>'});
+    await page.waitForURL(new URL(cardHref, origin).toString());
     Object.assign(result, {
       passed: true, realCatalogCard: true, realCatalogPriceVariants: ['seller', 'calculated'],
       soldHiddenWithSanctions: true, soldPreservedWithoutSanctions: true,
       duplicatePowerAbsent: true, cardLinkPreserved: true, cardNavigationPrevented: true,
+      realRoutePreloader: true, sanctionsRouteLoaderAbsent: true, normalCardNavigationLoader: true,
+      brandLogos: true, smallBrandLabels: true,
       rows: 36, codes: 75, brands: 8, codeSearch: true, unknownCodeEmptyState: true,
       focusTrap: true, focusRestored: true, escape: true, backdrop: true, closeButton: true,
       mobileGripSwipe: mobile ? true : 'not-applicable',
@@ -351,6 +427,10 @@ async function runCase(origin, width, theme) {
 }
 
 try {
+  report.runtimeSha = execFileSync('git', ['rev-parse', 'HEAD'], {encoding: 'utf8'}).trim();
+  report.runtimeTree = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], {encoding: 'utf8'}).trim();
+  assert.match(report.runtimeSha, /^[0-9a-f]{40}$/);
+  assert.match(report.runtimeTree, /^[0-9a-f]{40}$/);
   const fontDirectory = await bundle();
   report.bundleBuilt = true;
   if (buildOnly) {
