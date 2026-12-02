@@ -24,7 +24,16 @@ export function DealerSelectionShare({dealerId,initialQuery=''}:{dealerId:string
    const nextKey=queryKey(dealerId,detail.query);if(nextKey!==lastQuery.current){lastQuery.current=nextKey;if(dealerId==='dealer_topavto')updateDraft({dismissed:null,opened:true});}
    setSelection(detail);
   };
-  const open=(event:Event)=>{if((event as CustomEvent).detail?.dealerId!==dealerId)return;updateDraft({dismissed:null,opened:true});};
+  const open=(event:Event)=>{
+   if((event as CustomEvent).detail?.dealerId!==dealerId)return;
+   const target=new URL(window.location.href);target.searchParams.set('selection','1');target.searchParams.delete('filters');target.hash='catalog';
+   // App Router treats its private markers as an internal update and skips
+   // useSearchParams. Its public wrapper restores them and the current tree.
+   const state={...window.history.state};delete state.__NA;delete state._N;
+   window.history.replaceState(state,'',target.pathname+target.search+target.hash);
+   updateDraft({dismissed:null,opened:true});
+   window.dispatchEvent(new CustomEvent('avtocena:dealer-section',{detail:'cars'}));
+  };
   window.addEventListener(SELECTION_EVENT,receive);window.addEventListener(OPEN_SELECTION_PANEL,open);
   return()=>{window.removeEventListener(SELECTION_EVENT,receive);window.removeEventListener(OPEN_SELECTION_PANEL,open);};
  },[dealerId]);
