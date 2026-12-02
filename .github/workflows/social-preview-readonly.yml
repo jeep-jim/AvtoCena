@@ -1,0 +1,65 @@
+name: Inspect public social-preview responses on the host (read-only)
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/social-preview-readonly.json]
+permissions:
+  contents: read
+concurrency:
+  group: social-preview-readonly
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.repository == 'jeep-jim/AvtoCena' && github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    environment: regcloud-staging
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the exact read-only invocation before host contact
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {verifyReadonlyInvocation} from './scripts/lib/readonly-marker-invocation.mjs';
+          const invocation=verifyReadonlyInvocation({root:process.cwd(),markerPath:'.github/market-runs/social-preview-readonly.json',operation:'read-public-social-preview-host'});
+          const script=fs.readFileSync('scripts/diagnostics/social-preview-readonly.py');
+          const receipt={...invocation,runId:process.env.GITHUB_RUN_ID,runAttempt:process.env.GITHUB_RUN_ATTEMPT,scriptSha256:createHash('sha256').update(script).digest('hex')};
+          fs.writeFileSync('social-preview-invocation.json',JSON.stringify(receipt,null,2)+'\n',{mode:0o600,flag:'wx'});
+          JS
+          python3 -I -B tests/social-preview-readonly.test.py
+          node --test tests/readonly-marker-invocation.test.mjs
+      - name: Read bounded existing logs and effective configuration without changing the host
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          known=docs/operations/regcloud-staging-known-hosts
+          printf '%s  %s\n' fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c "$known" | sha256sum --check --status
+          key_file=$(mktemp)
+          trap 'rm -f -- "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          timeout 45 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' < scripts/diagnostics/social-preview-readonly.py > social-preview-host.json
+          python3 -I -B - <<'PY'
+          import json,pathlib
+          raw=pathlib.Path('social-preview-host.json').read_bytes()
+          assert len(raw)<=65536
+          result=json.loads(raw)
+          assert result['kind']=='telegram-preview-host-readonly-v1' and result['completed'] is True
+          assert result['requestsIssued']==result['messagesSent']==result['configWrites']==result['reloads']==0
+          assert result['loggingEnabledByObserver'] is False and result['rawCustomerDataPrinted'] is False
+          print(json.dumps(result,ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: social-preview-readonly
+          path: |
+            social-preview-invocation.json
+            social-preview-host.json
+          retention-days: 7
