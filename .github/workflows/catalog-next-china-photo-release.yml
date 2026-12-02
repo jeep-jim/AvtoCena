@@ -481,6 +481,7 @@ jobs:
             artifacts/catalog-photo-japan-live/**
             catalog-next-japan-browser-report.json
             catalog-next-japan-mini-related-count-live.json
+            catalog-next-sharing-restoration-live-diagnostic.json
             catalog-next-japan-browser-binding-failure.json
             catalog-next-japan-source-failure-report.json
             artifacts/catalog-japan-live/**

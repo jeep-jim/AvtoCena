@@ -3,7 +3,7 @@
   "task": "historical-sharing-restoration",
   "date": "2026-12-02",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "preparation_gallery_followup_verified",
+  "status": "controller_only_live_diagnostics_reviewed_pending_native_ci",
   "ownerAcceptance": false,
   "historicalBaseline": {
     "runtimeSha": "6c0abce91fd092c3d556149ead931d9b41d1430f",
@@ -197,7 +197,122 @@
       "controllerChecksPassed": 36
     }
   },
-  "requiredCi": null,
+  "requiredCi": {
+    "runId": 46805234344,
+    "number": 178,
+    "attempt": 1,
+    "jobId": 143201466024,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46805234344",
+    "conclusion": "success",
+    "finishedAt": "2026-12-02T04:03:36Z",
+    "controllerSha": "46d679a78392b31e70334e55640cba0b3721ae79",
+    "controllerTree": "fbd7ecc0a8e23b87f14931491ce79b7f6299a866",
+    "runtimeSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+    "runtimeTree": "e9edb150789f4588e80d476d99f7cc98743cb0a8",
+    "controllerTests": {
+      "tests": 2730,
+      "passed": 2699,
+      "failed": 0,
+      "skipped": 31
+    },
+    "runtimeTests": {
+      "tests": 1131,
+      "passed": 1131,
+      "failed": 0,
+      "skipped": 0
+    },
+    "webAndEngineTypechecksPassed": true,
+    "productionNextBuildPassed": true,
+    "artifact": {
+      "id": 15568063980,
+      "name": "selection-social-preview-fixtures",
+      "bytes": 3884376,
+      "sha256": "6be2aa42f9ce712467798e965b0df1603146837b6ede1f66dca7b0641566787e",
+      "files": 69,
+      "nativeDigestVerified": true
+    },
+    "independentAudit": {
+      "passed": true,
+      "sha256": "2e53df892c4c246d8592836f4aa24bc15093dc4f42d817fc8a6d6bdf7a111132",
+      "sourceAndContractAuditSha256": "5c7cb9cc48cd272d35096ad8247cae26c144830adf741379957d3fcee1631f28",
+      "aggregateProofSha256": "27b29aa20f45e3a32c3338911e0f60aaf7e20ed65a3fac9684372a641cbb796a",
+      "reports": 7,
+      "cases": 41,
+      "pngDecodedAndHashed": 60,
+      "runtimeFilesReviewed": 22,
+      "reportTimesWithinNativeJob": true,
+      "verifiedReports": {
+        "city": {
+          "contract": "prepared-china-detail-city-browser-v1",
+          "sha256": "ea72bbe8aa89937492b03e8459817b971a4835aee66fb55837efe48622c9fc25",
+          "bytes": 19203,
+          "caseCount": 12,
+          "screenshotCount": 24,
+          "startedAt": "2026-12-02T04:01:58.809Z",
+          "finishedAt": "2026-12-02T04:02:42.960Z"
+        },
+        "sharing": {
+          "contract": "dealer-selection-sharing-browser-v1",
+          "sha256": "bb70f7275fa3ce6066444353fbde1720c78326c8628951bd07ed1cc845fe8b6d",
+          "bytes": 1972,
+          "caseCount": 4,
+          "screenshotCount": 0,
+          "startedAt": "2026-12-02T04:02:43.223Z",
+          "finishedAt": "2026-12-02T04:02:59.758Z"
+        },
+        "sanctions": {
+          "contract": "japan-sanctions-guide-successor-browser-v1",
+          "sha256": "3d29f26a53b249c764cd1f71bfbc5d5c92c6940c0dc702b927c10ba4e1c8ef26",
+          "bytes": 16763,
+          "caseCount": 4,
+          "screenshotCount": 28,
+          "startedAt": "2026-12-02T03:55:34.212Z",
+          "finishedAt": "2026-12-02T03:55:51.187Z"
+        },
+        "corrections": {
+          "contract": "japan-mini-related-count-browser-v1",
+          "sha256": "5b1dae7946cd09f33cd93cee35efe7ef2a466f8cc202fda3e0be58f45984293d",
+          "bytes": 1850,
+          "caseCount": 2,
+          "screenshotCount": 2,
+          "startedAt": "2026-12-02T04:03:00.045Z",
+          "finishedAt": "2026-12-02T04:03:01.380Z"
+        },
+        "social": {
+          "contract": "selection-social-preview-next-v1",
+          "sha256": "34870bb6014ce683cfa987fe7b31d29907e3dd2fb26169cb6e09745426be933e",
+          "bytes": 3202,
+          "caseCount": 9,
+          "screenshotCount": 2,
+          "startedAt": "2026-12-02T04:03:01.565Z",
+          "finishedAt": "2026-12-02T04:03:06.496Z"
+        },
+        "clipboard": {
+          "contract": "dealer-selection-clipboard-browser-v1",
+          "sha256": "877f888194dac0947fa88ff567485bdc5cbe3615ec53277322a6f7e6d0c967c3",
+          "bytes": 2971,
+          "caseCount": 2,
+          "screenshotCount": 2,
+          "startedAt": "2026-12-02T04:03:09.757Z",
+          "finishedAt": "2026-12-02T04:03:12.992Z"
+        },
+        "offerSharing": {
+          "contract": "offer-sharing-restoration-browser-v1",
+          "sha256": "925c6ab9ab66ab5a915b9beff85eabe0dfa51124814f4058480c5775847e6fca",
+          "bytes": 3742,
+          "caseCount": 8,
+          "screenshotCount": 2,
+          "startedAt": "2026-12-02T04:01:52.557Z",
+          "finishedAt": "2026-12-02T04:01:58.623Z"
+        }
+      }
+    },
+    "limits": [
+      "Actual production Next tests exercise the selection branch. Ordinary-offer browser cases use real components with a mocked shortener API.",
+      "Two social screenshots show the synthetic destination after the real Next redirect, not external messenger cards.",
+      "No actual messenger message or preview cache refresh was performed."
+    ]
+  },
   "deployment": null,
   "afterDeployment": null,
   "realMessengerDeliveryTested": false,
@@ -210,5 +325,145 @@
     "selectionMetadataAllowed": false,
     "decision": "Preserve original Next unavailable-page behavior rather than redesign the global streaming layout; current valid preview rendering is separately tested.",
     "historicalR2R4ValidatorsChanged": false
+  },
+  "deploymentHistory": [
+    {
+      "runId": 46807347291,
+      "number": 89,
+      "attempt": 1,
+      "jobId": 143208589065,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46807347291",
+      "conclusion": "failure",
+      "finishedAt": "2026-12-02T04:36:59Z",
+      "controllerSha": "46d679a78392b31e70334e55640cba0b3721ae79",
+      "markerSha": "1ae956e57cf822e4b5a21d5ac19e3ec0a5549e44",
+      "runtimeSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+      "runtimeTree": "e9edb150789f4588e80d476d99f7cc98743cb0a8",
+      "imageId": "sha256:cc5a0be4966d98af6e5cd7473972dc483d6d292d30b63db89461448e9f7037ab",
+      "exactSourceBrowserAndImageGatesPassed": true,
+      "cycle": {
+        "completed": false,
+        "published": false,
+        "status": "rolled_back",
+        "recovered": true,
+        "leaseReleased": true,
+        "retentionPreserved": true,
+        "errorCode": "china_daily_release_japan_mini_related_count_live",
+        "finishedAt": "2026-12-02T04:36:40.209Z"
+      },
+      "publicationCycleCounters": {
+        "sourceRequests": 0,
+        "generationRestores": 0,
+        "priceCalculations": 0,
+        "generationWrites": 0,
+        "encyclopediaWrites": 0,
+        "otherMarketWrites": 0,
+        "deletions": 0
+      },
+      "liveFailure": {
+        "stage": "mini_related_390",
+        "code": "japan_mini_live_check_failed",
+        "timeout": true,
+        "completedCases": 0,
+        "relatedRequests": 0,
+        "supplierImageRequests": 0,
+        "pageErrors": 0,
+        "blockedUnrelatedRequests": 13,
+        "initialHealthExactRuntimeAndCalculationPassed": true,
+        "exactTimedOutPredicateEstablished": false
+      },
+      "fixtureArtifact": {
+        "id": 15571875274,
+        "bytes": 3884240,
+        "sha256": "7ec503751a1d18382f8d7a5efc934e1da8c3cf7fa0f5afa6b8071c91958411a2",
+        "reports": 7,
+        "cases": 41,
+        "decodedAndHashedPng": 60,
+        "independentAuditSha256": "67a7d8eb8a129943bfb6ea9db73963c7f95ca2634d28789dbeaa94291653bda1",
+        "releaseSucceeded": false
+      },
+      "aggregateArtifact": {
+        "id": 15571505991,
+        "bytes": 49869,
+        "sha256": "4da89f80bdb6e8b725a214582cb0e125289ab7b57bb78998148069e96448e397",
+        "independentFailureAuditSha256": "a53f1222b5205c781d2d3f7633aef6c0509dfc18fd5b4d23b9dd34a36dc34add",
+        "independentHostMetadataAuditSha256": "b820826ee551e2f24bde017402da487b6e0120ccc7c79738b78d91308d82eb52"
+      },
+      "cleanup": {
+        "completed": true,
+        "status": "removed",
+        "imagesRemoved": 1,
+        "targetIsFailedCandidate": true,
+        "retainedR4Targeted": false,
+        "diskFreeBytesBefore": 38098399232,
+        "diskFreeBytesAfter": 39289507840,
+        "measuredFreeBytesChange": 1191108608
+      },
+      "recordedChinaManifestPreserved": "91b26963c051c8ef6d34c45ba65eb5a80ce5f7b2370043278bc42398d41b5c7a",
+      "freshFullStateOrHostReadPerformed": false,
+      "recoveryObservation": {
+        "status": 200,
+        "releaseSha": "c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+        "ok": true,
+        "requestsAttempted": 1,
+        "observedAt": "2026-12-02T04:37:56.929Z",
+        "errorClass": null
+      },
+      "sharingPostdeploymentVerifierExecuted": false,
+      "subsequentR4BrowserDiagnostic": {
+        "observedAt": "2026-12-02T04:42:41Z",
+        "viewport": {
+          "width": 390,
+          "height": 850
+        },
+        "oneRun": true,
+        "originalFenceUsed": true,
+        "headerVisible": true,
+        "relatedLoaderScrolled": true,
+        "numericCountVisible": true,
+        "relatedRequests": 1,
+        "supplierImageAttempts": 11,
+        "pageErrors": 0,
+        "candidateAcceptance": false,
+        "originalFailureCauseEstablished": false
+      }
+    }
+  ],
+  "controllerDiagnosticsPreparation": {
+    "runtimeUnchanged": true,
+    "runtimeSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+    "newTests": {
+      "tests": 38,
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0,
+      "independentlyRepeated": true
+    },
+    "integrationAndHistoricalPreservationTests": {
+      "tests": 68,
+      "passed": 68,
+      "failed": 0,
+      "skipped": 0,
+      "overlapsNewTests": true
+    },
+    "independentReview": "passed",
+    "originalObserverAndAcceptedValidatorsByteIdentical": true,
+    "admissionPolicyValuesUnchanged": 17,
+    "nativeAttemptGuardUnchanged": true,
+    "mainReportAndActionTracePreserved": true,
+    "additionalNetworkOrRetries": false,
+    "failureOnlyLocalDomReadBoundMs": 500,
+    "diagnosticByteLimit": 16384,
+    "diagnosticCannotGrantAcceptance": true,
+    "workflowChange": "one additional aggregate artifact path only",
+    "files": {
+      "scripts/catalog-next/sharing-restoration-live.mjs": "022720311c721810c6d5ebc85a3172cca5490321233ccfececa987d0246a5b56",
+      "scripts/catalog-next/sharing-restoration-live-adapter.mjs": "c9454f072661da6e0ea71cbbe89c483b9cd2e4c08b708fe566e22a1d45c5023e",
+      "tests/catalog-next-sharing-restoration-live.test.mjs": "454931004843543133586d115a6ebf99cad5150c6626531d4a3d356bc2d650be",
+      "tests/catalog-next-sharing-restoration-live-release.test.mjs": "435d7d01346019f5696a5de4ad7faf9147c3b7da8eb6ba9d62410aea995efb5a"
+    },
+    "nativeCiPending": true,
+    "secondPublicationNotYetActivated": true
   }
 }

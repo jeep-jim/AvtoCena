@@ -1,4 +1,5 @@
-import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed} from './sharing-restoration-code-scope.mjs';
+import {isSharingRestorationProfile, isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed} from './sharing-restoration-code-scope.mjs';
+import {checkedSharingRestorationLiveDiagnostic, SHARING_RESTORATION_LIVE_DIAGNOSTIC_LIMIT} from './sharing-restoration-live-adapter.mjs';
 import {readSelectionSocialPreviewFixtures, selectionSocialPreviewFixtureProofPassed} from './selection-social-preview-browser.mjs';
 import {japanMiniRelatedCountLiveAcceptancePassed} from './japan-mini-related-count-live.mjs';
 import {isJapanMiniRelatedCountProfile, japanMiniRelatedCountSourceProofPassed} from './japan-mini-related-count-code-scope.mjs';
@@ -13,7 +14,7 @@ import {isPrivacyUiProfile, PRIVACY_UI_PROTECTED_EXCEPTIONS, privacyUiSourceProo
 import {isJapanUiPhotoProfile, japanUiPhotoSourceProofPassed} from './japan-ui-photo-code-scope.mjs';
 import fs from 'node:fs/promises';
 import {japanCatalogUiAcceptancePassed} from './japan-catalog-ui-browser.mjs';
-import {createReadStream, createWriteStream} from 'node:fs';
+import {constants as fsConstants, createReadStream, createWriteStream} from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -61,6 +62,39 @@ const names = Object.freeze(['GENERATION.json', 'details.sqlite', 'query.sqlite'
   'FX_RECEIPT.json', 'RECONCILIATION.json', 'DISPOSITIONS.ndjson']);
 const need = (value, code) => { if (!value) throw Error('china_daily_release_' + code); };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+
+async function readBoundedRegularFile(file, limit) {
+  const handle = await fs.open(file, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK);
+  try {
+    const stat = await handle.stat();
+    need(stat.isFile() && stat.size > 0 && stat.size <= limit, 'sharing_restoration_diagnostic_size');
+    const raw = Buffer.alloc(limit + 1);
+    let length = 0;
+    while (length < raw.length) {
+      const {bytesRead} = await handle.read(raw, length, raw.length - length, length);
+      if (bytesRead === 0) break;
+      length += bytesRead;
+    }
+    need(length === stat.size && length <= limit, 'sharing_restoration_diagnostic_size');
+    return raw.subarray(0, length);
+  } finally { await handle.close(); }
+}
+
+/** A diagnostic never grants acceptance or replaces the original gate failure. */
+export async function preserveSharingRestorationLiveDiagnostic({root, diagnosticPath, mainReportPath, expected}) {
+  try {
+    const mainRaw = await readBoundedRegularFile(mainReportPath, JAPAN_BROWSER_REPORT_LIMIT);
+    const diagnosticRaw = await readBoundedRegularFile(diagnosticPath, SHARING_RESTORATION_LIVE_DIAGNOSTIC_LIMIT);
+    const diagnostic = checkedSharingRestorationLiveDiagnostic(JSON.parse(diagnosticRaw), {
+      ...expected, mainReportSha256:hash(mainRaw), mainReportBytes:mainRaw.length,
+    });
+    const sanitized = Buffer.from(JSON.stringify(diagnostic) + '\n');
+    need(sanitized.length <= SHARING_RESTORATION_LIVE_DIAGNOSTIC_LIMIT, 'sharing_restoration_diagnostic_size');
+    await fs.writeFile(path.join(root, 'catalog-next-sharing-restoration-live-diagnostic.json'), sanitized,
+      {flag:'wx', mode:0o600});
+    return true;
+  } catch { return false; }
+}
 
 /** Only finite metadata may survive an unbound report. No observed header,
  * error, URL, response body or arbitrary child output is copied here. */
@@ -665,10 +699,22 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
             await activeGuard(); await progress('code_japan_mini_related_count_browser');
             const liveOutput = path.join(browserDirectory, 'japan-mini-related-count-live.json');
             const liveStartedAt = Date.now(), oracleSha256 = hash(await fs.readFile(oraclePath));
-            const liveExit = await use.runChild({root, script: path.join(root, 'scripts/catalog-next/japan-mini-related-count-live.mjs'),
-              args: [], cwd: browserDirectory, env: {...browserEnv, ORACLE_PATH: oraclePath,
-                EXPECTED_RELEASE_SHA: candidate.runtimeSha, VERIFICATION_NONCE: nonce,
-                CATALOG_CODE_SCOPE: plan.codeScope, OUTPUT: liveOutput}});
+            const restorationDiagnostics = isSharingRestorationProfile(servingPlan);
+            const diagnosticPath = path.join(browserDirectory, 'sharing-restoration-live-diagnostic.json');
+            let liveExit;
+            try {
+              liveExit = await use.runChild({root, script: path.join(root, restorationDiagnostics
+                ? 'scripts/catalog-next/sharing-restoration-live.mjs' : 'scripts/catalog-next/japan-mini-related-count-live.mjs'),
+                args: [], cwd: browserDirectory, env: {...browserEnv, ORACLE_PATH: oraclePath,
+                  EXPECTED_RELEASE_SHA: candidate.runtimeSha, VERIFICATION_NONCE: nonce,
+                  CATALOG_CODE_SCOPE: plan.codeScope, OUTPUT: liveOutput,
+                  ...(restorationDiagnostics ? {SHARING_RESTORATION_LIVE_DIAGNOSTIC_OUTPUT:diagnosticPath} : {})}});
+            } finally {
+              if (restorationDiagnostics) await preserveSharingRestorationLiveDiagnostic({root, diagnosticPath,
+                mainReportPath:liveOutput, expected:{release:candidate.runtimeSha, nonceSha256:hash(nonce),
+                  oracleSha256, generationManifestSha256:candidate.generationManifestSha256,
+                  startedAt:liveStartedAt, finishedAt:Date.now()}});
+            }
             const liveRaw = await fs.readFile(liveOutput);
             need(liveRaw.length > 0 && liveRaw.length <= JAPAN_BROWSER_REPORT_LIMIT, 'japan_mini_related_count_live_size');
             const live = JSON.parse(liveRaw), checkedAt = Date.parse(live.checkedAt);
