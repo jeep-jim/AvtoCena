@@ -1,0 +1,57 @@
+name: Inspect public preview DNS and TLS (read-only)
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/social-preview-tls-readonly.json]
+permissions:
+  contents: read
+concurrency:
+  group: social-preview-tls-readonly
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.repository == 'jeep-jim/AvtoCena' && github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the exact read-only invocation before public DNS or TLS
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {verifyReadonlyInvocation} from './scripts/lib/readonly-marker-invocation.mjs';
+          const invocation=verifyReadonlyInvocation({root:process.cwd(),markerPath:'.github/market-runs/social-preview-tls-readonly.json',operation:'read-public-social-preview-tls'});
+          const script=fs.readFileSync('scripts/diagnostics/social-preview-tls-readonly.py');
+          const receipt={...invocation,runId:process.env.GITHUB_RUN_ID,runAttempt:process.env.GITHUB_RUN_ATTEMPT,scriptSha256:createHash('sha256').update(script).digest('hex')};
+          fs.writeFileSync('social-preview-tls-invocation.json',JSON.stringify(receipt,null,2)+'\n',{mode:0o600,flag:'wx'});
+          JS
+          python3 -I -B tests/social-preview-tls-readonly.test.py
+          node --test tests/readonly-marker-invocation.test.mjs
+      - name: Resolve the public hostname once and verify at most four TLS handshakes
+        run: |
+          set -euo pipefail
+          umask 077
+          timeout 40 /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B scripts/diagnostics/social-preview-tls-readonly.py > social-preview-tls.json
+          python3 -I -B - <<'PY'
+          import json,pathlib
+          raw=pathlib.Path('social-preview-tls.json').read_bytes()
+          assert len(raw)<=16384
+          result=json.loads(raw)
+          assert result['kind']=='social-preview-tls-readonly-v1' and result['completed'] is True
+          assert result['dnsLookupAttempts']==1 and result['tlsHandshakeAttempts']<=4
+          assert result['maximumSecondsPerHandshake']==5
+          assert result['httpRequests']==result['messagesSent']==result['cookiesSent']==result['configWrites']==result['retries']==result['hostSshConnections']==0
+          print(json.dumps(result,ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: social-preview-tls-readonly
+          path: |
+            social-preview-tls-invocation.json
+            social-preview-tls.json
+          retention-days: 7
