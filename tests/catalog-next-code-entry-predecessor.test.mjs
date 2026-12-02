@@ -10,6 +10,8 @@ import {SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF, SELECTION_SOCIAL_PREVIEW_CO
   from '../scripts/catalog-next/selection-social-preview-code-scope.mjs';
 import {selectionCompatibilityPlan} from './helpers/selection-sharing-compatibility-fixture.mjs';
 import {sharingRestorationPlan} from './helpers/sharing-restoration-browser-fixture.mjs';
+import {SELECTION_USABILITY_EXACT_SOURCE_PROOF, SELECTION_USABILITY_CODE_PATHS}
+  from '../scripts/catalog-next/selection-usability-code-scope.mjs';
 
 const entry = fileURLToPath(new URL('../scripts/catalog-next/code-entry.mjs', import.meta.url));
 const names = ['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json'];
@@ -24,6 +26,12 @@ const fixture = () => {
 };
 const successorFixture = () => {
   const input=fixture();Object.assign(input.plans['china-code-serving-plan.json'],selectionCompatibilityPlan());
+  return input;
+};
+const usabilityFixture = () => {
+  const input=fixture();
+  Object.assign(input.plans['china-code-serving-plan.json'],SELECTION_USABILITY_EXACT_SOURCE_PROOF,
+    {runtimeFiles:[...SELECTION_USABILITY_CODE_PATHS]});
   return input;
 };
 
@@ -41,7 +49,8 @@ const entry=process.argv[1],inputs=JSON.parse(readFileSync(0,'utf8'));
 const checkedScope=(await import(new URL('./photo-code-scope.mjs',pathToFileURL(entry)))).checkedCatalogCodeScope;
 const pure={};
 for(const specifier of ['./japan-mini-related-count-code-scope.mjs','./selection-city-sharing-code-scope.mjs',
-  './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs','./sharing-restoration-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
+  './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs','./sharing-restoration-code-scope.mjs',
+  './selection-usability-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
 const forbidden=()=>assert.fail('release capability forbidden in source verification');
 const results=[];
 for(const input of inputs){
@@ -204,4 +213,62 @@ test('historical sharing restoration requires exact R4 predecessor and fixed pri
     p=>p['china-code-serving-plan.json'].pricingRuntimeTree='c'.repeat(40),
     p=>p['china-plan.json'].runtimeSha='d'.repeat(40),
   ]){const bad=structuredClone(input); edit(bad.plans); rejected(run([bad])[0]);}
+});
+
+test('selection usability entry retains the accepted restoration through the unchanged daily and pricing chain', () => {
+  const input=usabilityFixture(),[accepted]=run([input]);
+  assert.equal(input.plans['china-code-serving-plan.json'].retainedRuntime,sharingRestorationPlan().runtimeSha);
+  assert.equal(input.plans['china-serving-plan.json'].runtimeSha,JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF.retainedRuntime);
+  assert.equal(accepted.exitCode,0);
+  assert.deepEqual(accepted.calls,['baselines','source']);
+  assert.deepEqual(accepted.logs,[{phase:'photo_exact_source_verified',
+    runtimeSha:SELECTION_USABILITY_EXACT_SOURCE_PROOF.runtimeSha,
+    retainedRuntime:sharingRestorationPlan().runtimeSha,hostContacted:false}]);
+});
+
+test('selection usability rejects an altered release, scope, policy or predecessor before source verification', () => {
+  const edits=[
+    p=>p.runtimeSha='a'.repeat(40),p=>p.runtimeTree='b'.repeat(40),p=>p.runtimeDiffSha256='c'.repeat(64),
+    p=>p.retainedRuntime=selectionCompatibilityPlan().runtimeSha,
+    p=>p.retainedRuntime=SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF.runtimeSha,
+    p=>p.codeScope='catalog-photo-recovery-v1',p=>p.acceptancePolicy='changed',p=>delete p.countAcceptance,
+    p=>p.runtimeFiles.push('packages/engine/src/index.ts'),p=>p.runtimeFiles.push(p.runtimeFiles[0]),p=>p.runtimeFiles.pop(),
+  ];
+  const inputs=edits.map(edit=>{const input=usabilityFixture();edit(input.plans['china-code-serving-plan.json']);return input;});
+  for(const result of run(inputs))rejected(result);
+  // A fabricated direct daily predecessor must not fall through as a valid
+  // generic code release when it carries the new successor's identity/files.
+  const direct=usabilityFixture();direct.plans['china-code-serving-plan.json'].retainedRuntime=direct.plans['china-serving-plan.json'].runtimeSha;
+  const [result]=run([direct]);rejected(result,/^china_photo_scope_/,true);
+  assert.deepEqual(result.calls,['baselines','source']);
+});
+
+test('selection usability cannot borrow an altered daily profile or replace the fixed pricing anchors', () => {
+  const edits=[
+    p=>p.runtimeSha=sharingRestorationPlan().runtimeSha,p=>p.runtimeTree='a'.repeat(40),
+    p=>p.runtimeDiffSha256='b'.repeat(64),p=>p.retainedRuntime='c'.repeat(40),p=>p.codeScope='changed',
+    p=>p.acceptancePolicy='changed',p=>delete p.countAcceptance,
+    p=>p.runtimeFiles.push('packages/engine/src/index.ts'),p=>p.runtimeFiles.pop(),
+  ];
+  const inputs=edits.map(edit=>{const input=usabilityFixture();edit(input.plans['china-serving-plan.json']);return input;});
+  for(const name of names)for(const suffix of ['Sha','Tree']){
+    const input=usabilityFixture();input.plans[name][(name==='china-plan.json'?'runtime':'pricingRuntime')+suffix]='e'.repeat(40);inputs.push(input);
+  }
+  // Even mutually agreeing fake pricing revisions must fail the frozen anchor.
+  for(const suffix of ['Sha','Tree']){
+    const input=usabilityFixture();
+    for(const name of names)input.plans[name][(name==='china-plan.json'?'runtime':'pricingRuntime')+suffix]='f'.repeat(40);
+    inputs.push(input);
+  }
+  for(const result of run(inputs))rejected(result);
+});
+
+test('selection usability requires the source verifier to return its exact retained restoration and frozen oracle', () => {
+  const inputs=[{retainedRuntime:selectionCompatibilityPlan().runtimeSha},{retainedRuntime:'a'.repeat(40)},
+    {frozenHttpOracleReusable:false},{frozenHttpOracleReusable:null}]
+    .map(verified=>({...usabilityFixture(),verified}));
+  for(const result of run(inputs)){
+    rejected(result,/^china_code_entry_scope$/,true);
+    assert.deepEqual(result.calls,['baselines','source']);
+  }
 });

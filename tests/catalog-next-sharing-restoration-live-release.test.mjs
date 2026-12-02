@@ -8,11 +8,17 @@ import {createHash} from 'node:crypto';
 import {preserveSharingRestorationLiveDiagnostic} from '../scripts/catalog-next/daily-release.mjs';
 import {checkedSharingRestorationLiveDiagnostic, SHARING_RESTORATION_LIVE_DIAGNOSTIC_KIND,
   SHARING_RESTORATION_LIVE_DIAGNOSTIC_LIMIT} from '../scripts/catalog-next/sharing-restoration-live-adapter.mjs';
-import {isSharingRestorationProfile, isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile}
-  from '../scripts/catalog-next/sharing-restoration-code-scope.mjs';
+import {isRestoredSharingFamilyProfile, isSelectionUsabilityProfile,
+  isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile,
+  SELECTION_USABILITY_EXACT_SOURCE_PROOF, SELECTION_USABILITY_CODE_PATHS}
+  from '../scripts/catalog-next/selection-usability-code-scope.mjs';
 import {isJapanMiniRelatedCountProfile, JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF,
   JAPAN_MINI_RELATED_COUNT_CODE_PATHS} from '../scripts/catalog-next/japan-mini-related-count-code-scope.mjs';
-import {japanMiniRelatedCountLiveAcceptancePassed} from '../scripts/catalog-next/japan-mini-related-count-live.mjs';
+import {japanMiniRelatedCountLiveAcceptancePassed, JAPAN_MINI_RELATED_COUNT_CALCULATION}
+  from '../scripts/catalog-next/japan-mini-related-count-live.mjs';
+import {SELECTION_USABILITY_LIVE_KIND, SELECTION_USABILITY_LIVE_SCOPE,
+  checkedSelectionUsabilityDirectory, selectionUsabilityLiveAcceptancePassed}
+  from '../scripts/catalog-next/selection-usability-live.mjs';
 import {miniRelatedCountLiveReport} from './helpers/japan-mini-related-count-live-fixture.mjs';
 import {sharingRestorationPlan} from './helpers/sharing-restoration-browser-fixture.mjs';
 import {selectionCompatibilityPlan} from './helpers/selection-sharing-compatibility-fixture.mjs';
@@ -29,9 +35,10 @@ assert(start > 0 && end > start && source.indexOf(startText, start + 1) === -1);
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const execute = new AsyncFunction('context', `
   const {codeUpdate, servingPlan, plan, candidate, nonce, browserEnv, browserDirectory, oraclePath, root,
-    use, activeGuard, progress, fs, path, hash, need, isSharingRestorationProfile,
+    use, activeGuard, progress, fs, path, hash, need, isRestoredSharingFamilyProfile, isSelectionUsabilityProfile,
     isJapanMiniRelatedCountProfile, isSelectionSocialPreviewProfile, preserveSharingRestorationLiveDiagnostic,
-    japanMiniRelatedCountLiveAcceptancePassed, JAPAN_BROWSER_REPORT_LIMIT, JAPAN_BROWSER_DETAILS_LIMIT} = context;
+    japanMiniRelatedCountLiveAcceptancePassed, selectionUsabilityLiveAcceptancePassed,
+    JAPAN_BROWSER_REPORT_LIMIT, JAPAN_BROWSER_DETAILS_LIMIT} = context;
   let speedRaw = Buffer.from('preceding speed report');
   let detailsRaw = Buffer.from(JSON.stringify({previousDetailEvidence:true}));
   const detailsPath = path.join(browserDirectory, 'details.json');
@@ -42,9 +49,12 @@ const execute = new AsyncFunction('context', `
 const miniPlan = () => ({...JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF,
   runtimeFiles:[...JAPAN_MINI_RELATED_COUNT_CODE_PATHS], codeScope:'catalog-japan-stability-v1',
   acceptancePolicy:'japan-functional-observed-timing-v1', countAcceptance:'japan-source-count-v1'});
+const usabilityPlan = () => ({...SELECTION_USABILITY_EXACT_SOURCE_PROOF,
+  runtimeFiles:[...SELECTION_USABILITY_CODE_PATHS], codeScope:'catalog-japan-stability-v1',
+  acceptancePolicy:'japan-functional-observed-timing-v1', countAcceptance:'japan-source-count-v1'});
 
 async function fixture(t, {plan=sharingRestorationPlan(), exit=1, passed=false, sidecar='valid',
-  childError, mainMutation, codeUpdate=true, guardError, existingExport} = {}) {
+  childError, mainMutation, codeUpdate=true, guardError, existingExport, usabilityExit=0, usabilityMutation} = {}) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'sharing-restoration-live-release-'));
   t.after(() => fs.rm(directory, {recursive:true, force:true}));
   const root = path.join(directory, 'controller'), browserDirectory = path.join(directory, 'browser');
@@ -54,13 +64,14 @@ async function fixture(t, {plan=sharingRestorationPlan(), exit=1, passed=false, 
   const nonce = 'b'.repeat(32), candidate = {runtimeSha:plan.runtimeSha, generationManifestSha256:hash('synthetic-manifest')};
   const exportPath = path.join(root, 'catalog-next-sharing-restoration-live-diagnostic.json');
   const mainExportPath = path.join(root, 'catalog-next-japan-mini-related-count-live.json');
+  const usabilityExportPath = path.join(root, 'catalog-next-selection-usability-live.json');
   if (existingExport !== undefined) await fs.writeFile(exportPath, existingExport);
   const calls = [], events = [];
-  let writtenMain, writtenSidecar;
+  let writtenMain, writtenSidecar, writtenUsability;
   const context = {codeUpdate, servingPlan:plan, plan, candidate, nonce, root, browserDirectory, oraclePath,
     browserEnv:{CHROME_BIN:'/synthetic/chrome', PLAYWRIGHT_MODULE:'/synthetic/playwright.mjs'},
     fs, path, hash, need(value, code) { if (!value) throw Error('china_daily_release_' + code); },
-    isSharingRestorationProfile, isJapanMiniRelatedCountProfile, isSelectionSocialPreviewProfile,
+    isRestoredSharingFamilyProfile, isSelectionUsabilityProfile, isJapanMiniRelatedCountProfile, isSelectionSocialPreviewProfile,
     JAPAN_BROWSER_REPORT_LIMIT:256*1024, JAPAN_BROWSER_DETAILS_LIMIT:512*1024,
     async activeGuard() { events.push('guard'); if (guardError) throw guardError; },
     async progress(phase) { events.push(phase); },
@@ -70,8 +81,29 @@ async function fixture(t, {plan=sharingRestorationPlan(), exit=1, passed=false, 
     japanMiniRelatedCountLiveAcceptancePassed(report) {
       events.push('acceptance'); return japanMiniRelatedCountLiveAcceptancePassed(report);
     },
+    selectionUsabilityLiveAcceptancePassed(report, binding) {
+      events.push('usability-acceptance'); return selectionUsabilityLiveAcceptancePassed(report, binding);
+    },
     use:{async runChild(options) {
       calls.push(options); events.push('child');
+      if (path.basename(options.script) === 'selection-usability-live.mjs') {
+        const at = new Date().toISOString(), payload = {version:1, codes:['JF1', 'JF2'],
+          observedAt:at, stale:false, complete:true}, body = JSON.stringify(payload);
+        const report = {version:1, kind:SELECTION_USABILITY_LIVE_KIND, codeScope:'catalog-japan-stability-v1',
+          runtimeSha:candidate.runtimeSha, nonceSha256:hash(nonce), oracleSha256:hash(oracle),
+          generationManifestSha256:candidate.generationManifestSha256, startedAt:at, finishedAt:at, passed:true,
+          readOnly:true, responseSubstitution:false, productionMutations:0, directSupplierApiRequests:0,
+          publicRequests:4, redirectResponses:0,
+          checks:{scope:SELECTION_USABILITY_LIVE_SCOPE, warmMatches:true,
+            health:['before','after'].map(phase=>({phase, status:200, releaseSha:candidate.runtimeSha,
+              calculationVersion:JAPAN_MINI_RELATED_COUNT_CALCULATION, capturedAt:at, bodySha256:hash('synthetic-health')})),
+            directory:['first','warm'].map(phase=>checkedSelectionUsabilityDirectory(payload,
+              {phase, status:200, bodySha256:hash(body), responseBytes:Buffer.byteLength(body), capturedAt:at}))}};
+        if (usabilityMutation) usabilityMutation(report);
+        writtenUsability = Buffer.from(JSON.stringify(report) + '\n');
+        await fs.writeFile(options.env.OUTPUT, writtenUsability);
+        return usabilityExit;
+      }
       const at = new Date().toISOString(), report = miniRelatedCountLiveReport(at);
       Object.assign(report, {release:candidate.runtimeSha, nonce, oracleSha256:hash(oracle), passed});
       for (const row of report.checks.health) row.releaseSha = candidate.runtimeSha;
@@ -107,8 +139,9 @@ async function fixture(t, {plan=sharingRestorationPlan(), exit=1, passed=false, 
       return exit;
     }},
   };
-  return {root, calls, events, exportPath, mainExportPath, context,
-    run:() => execute(context), main:() => writtenMain, sidecar:() => writtenSidecar};
+  return {root, calls, events, exportPath, mainExportPath, usabilityExportPath, context,
+    run:() => execute(context), main:() => writtenMain, sidecar:() => writtenSidecar,
+    usability:() => writtenUsability};
 }
 
 test('only the exact restoration selects the additive runner and hashed bounded sidecar', async t => {
@@ -199,4 +232,70 @@ test('existing export bytes and original thrown child error are preserved', asyn
   await assert.rejects(f.run(), error=>error===childError);
   assert.deepEqual(await fs.readFile(f.exportPath), previous);
   assert.equal(existsSync(f.mainExportPath), false);
+});
+
+test('the exact usability successor keeps restoration evidence and adds the bound chassis report', async t => {
+  const f = await fixture(t, {plan:usabilityPlan(), passed:true, exit:0});
+  const result = await f.run(), details = JSON.parse(result.detailsRaw);
+  assert.deepEqual(f.calls.map(call=>path.basename(call.script)), ['sharing-restoration-live.mjs', 'selection-usability-live.mjs']);
+  assert.deepEqual(f.events, ['guard', 'code_japan_mini_related_count_browser', 'child', 'diagnostic', 'acceptance',
+    'guard', 'code_selection_chassis_live', 'child', 'usability-acceptance']);
+  assert.deepEqual(f.calls[1].args, []);
+  assert.deepEqual(f.calls[1].env, {...f.context.browserEnv, ORACLE_PATH:f.context.oraclePath,
+    EXPECTED_RELEASE_SHA:f.context.candidate.runtimeSha, VERIFICATION_NONCE:f.context.nonce,
+    OUTPUT:path.join(f.context.browserDirectory, 'selection-usability-live.json')});
+  assert.deepEqual(result.speedRaw, f.main());
+  assert.equal(details.previousDetailEvidence, true);
+  assert.equal(details.japanReportBase64, f.main().toString('base64'));
+  assert.equal(details.japanReportSha256, hash(f.main()));
+  assert.equal(details.selectionUsabilityReportBase64, f.usability().toString('base64'));
+  assert.equal(details.selectionUsabilityReportSha256, hash(f.usability()));
+  assert.equal(JSON.parse(await fs.readFile(f.exportPath)).mainReportSha256, hash(f.main()));
+  assert.deepEqual(await fs.readFile(f.mainExportPath), f.main());
+  assert.deepEqual(await fs.readFile(f.usabilityExportPath), f.usability());
+  assert.equal((await fs.stat(f.usabilityExportPath)).mode & 0o777, 0o600);
+});
+
+for (const [exit, passed] of [[0,false], [1,true]])
+test(`the usability successor still stops at the original main gate for exit=${exit}, passed=${passed}`, async t => {
+  const f = await fixture(t, {plan:usabilityPlan(), exit, passed});
+  await assert.rejects(f.run(), {message:'china_daily_release_japan_mini_related_count_live'});
+  assert.deepEqual(f.calls.map(call=>path.basename(call.script)), ['sharing-restoration-live.mjs']);
+  assert.deepEqual(await fs.readFile(f.mainExportPath), f.main());
+  assert.equal(existsSync(f.exportPath), true);
+  assert.equal(existsSync(f.usabilityExportPath), false);
+});
+
+for (const [name, options] of [
+  ['exit', {usabilityExit:1}],
+  ['passed', {usabilityMutation:report=>{report.passed=false;}}],
+  ...['runtimeSha','nonceSha256','oracleSha256','generationManifestSha256'].map(key=>[key,
+    {usabilityMutation:report=>{report[key]='0'.repeat(key==='runtimeSha'?40:64);}}]),
+  ['warm mismatch', {usabilityMutation:report=>{report.checks.directory[1].codesCount++;}}],
+  ['incomplete directory', {usabilityMutation:report=>{report.checks.directory[0].complete=false;}}],
+])
+test('the successor cannot publish when additional chassis evidence fails: ' + name, async t => {
+  const f = await fixture(t, {plan:usabilityPlan(), passed:true, exit:0, ...options});
+  await assert.rejects(f.run(), {message:'china_daily_release_selection_usability_live'});
+  assert.equal(f.calls.length, 2);
+  assert.deepEqual(await fs.readFile(f.mainExportPath), f.main());
+  assert.deepEqual(await fs.readFile(f.usabilityExportPath), f.usability());
+  const persisted = JSON.parse(await fs.readFile(path.join(f.context.browserDirectory, 'details.json')));
+  assert.equal(persisted.japanReportBase64, f.main().toString('base64'));
+  assert.equal(Object.hasOwn(persisted, 'selectionUsabilityReportBase64'), false);
+});
+
+test('near usability identities and non-code cycles cannot reach either additive runner', async t => {
+  for (const mutate of [p=>p.runtimeSha='0'.repeat(40), p=>p.runtimeTree='0'.repeat(40),
+    p=>p.retainedRuntime='0'.repeat(40), p=>p.runtimeDiffSha256='0'.repeat(64),
+    p=>p.runtimeFiles.pop(), p=>p.runtimeFiles.push(p.runtimeFiles[0]),
+    p=>p.acceptancePolicy='other', p=>p.countAcceptance='other']) {
+    const plan=usabilityPlan(); mutate(plan);
+    const f=await fixture(t, {plan, passed:true, exit:0}); await f.run();
+    assert.deepEqual(f.calls, []);
+    assert.equal(existsSync(f.mainExportPath), false);
+    assert.equal(existsSync(f.usabilityExportPath), false);
+  }
+  const f=await fixture(t, {plan:usabilityPlan(), codeUpdate:false});
+  await f.run(); assert.deepEqual(f.calls, []);
 });

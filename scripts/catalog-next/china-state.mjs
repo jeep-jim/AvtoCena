@@ -1,3 +1,5 @@
+import {SELECTION_USABILITY_RETAINED_RUNTIME, SELECTION_USABILITY_RETAINED_IMAGE, SELECTION_USABILITY_EXACT_SOURCE_PROOF, selectionUsabilityBindingReady} from './selection-usability-code-scope.mjs';
+import {selectionUsabilityLiveAcceptancePassed} from './selection-usability-live.mjs';
 import {SHARING_RESTORATION_RETAINED_RUNTIME, SHARING_RESTORATION_RETAINED_IMAGE, SHARING_RESTORATION_EXACT_SOURCE_PROOF, sharingRestorationBindingReady} from './sharing-restoration-code-scope.mjs';
 import {SELECTION_SHARING_COMPATIBILITY_RETAINED_RUNTIME, SELECTION_SHARING_COMPATIBILITY_RETAINED_IMAGE,
   SELECTION_SHARING_COMPATIBILITY_EXACT_SOURCE_PROOF, selectionSharingCompatibilityBindingReady} from './selection-sharing-compatibility-code-scope.mjs';
@@ -96,6 +98,10 @@ const selectionSharingCompatibilityReceipt = receipt => selectionSharingCompatib
   && receipt?.release === SELECTION_SHARING_COMPATIBILITY_EXACT_SOURCE_PROOF.runtimeSha
   && receipt.retainedRuntimeSha === SELECTION_SHARING_COMPATIBILITY_RETAINED_RUNTIME
   && receipt.retainedImageId === SELECTION_SHARING_COMPATIBILITY_RETAINED_IMAGE;
+const selectionUsabilityReceipt = receipt => selectionUsabilityBindingReady()
+  && receipt?.release === SELECTION_USABILITY_EXACT_SOURCE_PROOF.runtimeSha
+  && receipt.retainedRuntimeSha === SELECTION_USABILITY_RETAINED_RUNTIME
+  && receipt.retainedImageId === SELECTION_USABILITY_RETAINED_IMAGE;
 const sharingRestorationReceipt = receipt => sharingRestorationBindingReady()
   && receipt?.release === SHARING_RESTORATION_EXACT_SOURCE_PROOF.runtimeSha
   && receipt.retainedRuntimeSha === SHARING_RESTORATION_RETAINED_RUNTIME
@@ -148,7 +154,7 @@ function hostProof(value, reference) {
             && receipt.retainedImageId === JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE
           || receipt.retainedRuntimeSha === PRIVACY_UI_RETAINED_RUNTIME
             && receipt.retainedImageId === PRIVACY_UI_RETAINED_IMAGE
-          || japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt) || numericCountUiReceipt(receipt) || strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt) || selectionCitySharingReceipt(receipt) || japanMiniRelatedCountReceipt(receipt) || selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt))), 'count_acceptance_scope');
+          || japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt) || numericCountUiReceipt(receipt) || strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt) || selectionCitySharingReceipt(receipt) || japanMiniRelatedCountReceipt(receipt) || selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt) || selectionUsabilityReceipt(receipt))), 'count_acceptance_scope');
   need(browser?.release === receipt.release && browser.nonce === receipt.nonce && browser.passed === true
     && browser.functionalPassed === true && (japanPolicy ? observedTiming(browser) : browser.speedPassed === true)
     && browser.countAcceptance === receipt.countAcceptance
@@ -519,7 +525,7 @@ function acceptanceProof(candidate, intent, evidence) {
     && hash(Buffer.concat([evidence.browserSpeedBytes, evidence.browserDetailsBytes])) === receipt.browser.reportSha256, 'report_hashes');
   const japanPolicy = receipt.acceptancePolicy === JAPAN_OBSERVED_TIMING_POLICY;
   const miniRelatedCount = japanMiniRelatedCountReceipt(receipt);
-  const socialPreview = selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt);
+  const socialPreview = selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt) || selectionUsabilityReceipt(receipt);
   need(speed.release === candidate.runtimeSha && speed.passed === true && (japanPolicy
     ? speed.kind === (miniRelatedCount || socialPreview ? 'japan-mini-related-count-live-v1' : 'catalog-japan-browser-v1') && speed.codeScope === JAPAN_STABILITY_CODE_SCOPE
       && speed.nonce === intent.nonce && speed.generationManifestSha256 === candidate.generationManifestSha256
@@ -537,6 +543,17 @@ function acceptanceProof(candidate, intent, evidence) {
       && details.japanReportSha256 === receipt.browser.speedReportSha256, 'japan_timing_report_binding');
     if (miniRelatedCount || socialPreview) {
       need(japanMiniRelatedCountLiveAcceptancePassed(speed), 'japan_mini_related_count_live_binding');
+      if (selectionUsabilityReceipt(receipt)) {
+        const encoded = details.selectionUsabilityReportBase64;
+        need(typeof encoded === 'string' && encoded.length > 0 && encoded.length <= 88 * 1024, 'selection_usability_live_report');
+        const raw = Buffer.from(encoded, 'base64');
+        need(raw.length <= 64 * 1024 && raw.toString('base64') === encoded
+          && hash(raw) === details.selectionUsabilityReportSha256, 'selection_usability_live_hash');
+        const report = parse(raw, 'selection_usability_live', 64 * 1024);
+        need(selectionUsabilityLiveAcceptancePassed(report, {runtimeSha:candidate.runtimeSha,
+          nonceSha256:hash(intent.nonce), oracleSha256:details.oracleSha256,
+          generationManifestSha256:candidate.generationManifestSha256}), 'selection_usability_live_binding');
+      }
     } else {
     need(['japanFreshnessPassed', 'japanPowerApiPassed', 'japanUiPassed', 'japanVisibilityPassed', 'readOnlyBrowserFence',
       'japanPetrolPowerUiPassed', 'japanDetailPowerInputPassed', 'japanDeliveredCalculationPassed', 'japanFullPagesPassed',

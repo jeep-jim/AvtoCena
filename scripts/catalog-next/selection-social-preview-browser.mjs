@@ -4,7 +4,9 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {isSelectionSocialPreviewFamilyProfile as isLegacySelectionSocialPreviewProfile,
   isSelectionSharingCompatibilityProfile} from './selection-sharing-compatibility-code-scope.mjs';
-import {isSharingRestorationProfile} from './sharing-restoration-code-scope.mjs';
+import {isRestoredSharingFamilyProfile, isSelectionUsabilityProfile} from './selection-usability-code-scope.mjs';
+import {SELECTION_USABILITY_FIXTURES, checkedSelectionNavigationFixture,
+  checkedSelectionFilterUsabilityFixture} from './selection-usability-browser.mjs';
 import {checkedJapanMiniRelatedCountFixture} from './japan-mini-related-count-browser.mjs';
 import {checkedPreparedChinaDetailCityFixture,
   checkedSelectionSanctionsFixture} from './selection-city-sharing-browser.mjs';
@@ -24,7 +26,7 @@ const time = report => typeof report.startedAt === 'string' && typeof report.fin
   && Number.isFinite(Date.parse(report.startedAt)) && Number.isFinite(Date.parse(report.finishedAt))
   && Date.parse(report.finishedAt) >= Date.parse(report.startedAt);
 const pngName = name => typeof name === 'string' && /^[\w.-]+\.png$/.test(name);
-const isSelectionSocialPreviewProfile = plan => isLegacySelectionSocialPreviewProfile(plan) || isSharingRestorationProfile(plan);
+const isSelectionSocialPreviewProfile = plan => isLegacySelectionSocialPreviewProfile(plan) || isRestoredSharingFamilyProfile(plan);
 const clipboardChecks = Object.freeze(['customTitleStored', 'filtersAndCityPreserved', 'urlOnly',
   'deniedClipboardVisible', 'manualSelection', 'responsiveFallback', 'retryReusesLink', 'missingClipboardVisible',
   'titleChangeInvalidates', 'filtersChangeInvalidates', 'closeReopenPreserves', 'nativeCancelDoesNotCopy',
@@ -59,11 +61,11 @@ export const SHARING_RESTORATION_CLIPBOARD_CHECKS = Object.freeze([
 ]);
 const socialCasesForPlan = plan => isSelectionSharingCompatibilityProfile(plan)
   ? SELECTION_SHARING_COMPATIBILITY_SOCIAL_HTTP_CASES : SELECTION_SOCIAL_HTTP_CASES;
-const clipboardChecksForPlan = plan => isSharingRestorationProfile(plan) ? SHARING_RESTORATION_CLIPBOARD_CHECKS
+const clipboardChecksForPlan = plan => isRestoredSharingFamilyProfile(plan) ? SHARING_RESTORATION_CLIPBOARD_CHECKS
   : isSelectionSharingCompatibilityProfile(plan) ? SELECTION_SHARING_COMPATIBILITY_CLIPBOARD_CHECKS : clipboardChecks;
 
 export function checkedSelectionSocialHttpFixture(report, plan) {
-  if (isSharingRestorationProfile(plan)) return checkedSharingRestorationNextFixture(report, plan);
+  if (isRestoredSharingFamilyProfile(plan)) return checkedSharingRestorationNextFixture(report, plan);
   need(keys(report, ['version', 'kind', 'mode', 'runtimeSha', 'runtimeTree', 'workingTreeClean',
     'startedAt', 'finishedAt', 'passed', 'httpVerified', 'browserVerified', 'externalRequests', 'pageErrors', 'realMessengerDeliveryTested', 'cases', 'screenshots'])
     && report.version === 1 && report.kind === 'selection-social-preview-http-v1' && report.mode === 'local-fixture'
@@ -114,7 +116,7 @@ function checkedRestorationScreenshots(report, suffix, code) {
 }
 
 export function checkedSharingRestorationNextFixture(report, plan) {
-  need(isSharingRestorationProfile(plan) && keys(report, ['version', 'kind', 'mode', 'runtimeSha', 'runtimeTree',
+  need(isRestoredSharingFamilyProfile(plan) && keys(report, ['version', 'kind', 'mode', 'runtimeSha', 'runtimeTree',
     'workingTreeClean', 'startedAt', 'finishedAt', 'passed', 'httpVerified', 'browserVerified', 'productionNextVerified',
     'realMessengerDeliveryTested', 'externalRequests', 'pageErrors', 'nextBuildId', 'screenshots', 'cases'])
     && report.version === 1 && report.kind === 'selection-social-preview-next-v1' && report.mode === 'local-fixture'
@@ -135,7 +137,7 @@ export function checkedSharingRestorationNextFixture(report, plan) {
 }
 
 export function checkedSharingRestorationOfferFixture(report, plan) {
-  need(isSharingRestorationProfile(plan) && keys(report, ['version', 'kind', 'passed', 'source', 'workingTreeClean',
+  need(isRestoredSharingFamilyProfile(plan) && keys(report, ['version', 'kind', 'passed', 'source', 'workingTreeClean',
     'startedAt', 'finishedAt', 'cases', 'screenshots', 'externalRequests', 'pageErrors', 'realMessengerDeliveryTested'])
     && report.version === 1 && report.kind === 'offer-sharing-restoration-browser-v1'
     && report.passed === true && report.workingTreeClean === true && time(report)
@@ -185,10 +187,11 @@ const descriptors = Object.freeze({
   clipboard: {file:'artifacts/dealer-selection-share-fallback/results.json', contract:'dealer-selection-clipboard-browser-v1', caseCount:2, screenshotCount:2},
 });
 
-const descriptorsForPlan = plan => isSharingRestorationProfile(plan) ? {
+const descriptorsForPlan = plan => isRestoredSharingFamilyProfile(plan) ? {
   ...descriptors,
   social:{...descriptors.social, contract:'selection-social-preview-next-v1', caseCount:SHARING_RESTORATION_NEXT_CASES.length, screenshotCount:2},
   offerSharing:{file:'artifacts/offer-share/results.json', contract:'offer-sharing-restoration-browser-v1', caseCount:8, screenshotCount:2},
+  ...(isSelectionUsabilityProfile(plan) ? SELECTION_USABILITY_FIXTURES : {}),
 } : isSelectionSharingCompatibilityProfile(plan)
   ? {...descriptors, social:{...descriptors.social, caseCount:SELECTION_SHARING_COMPATIBILITY_SOCIAL_HTTP_CASES.length}}
   : descriptors;
@@ -229,10 +232,12 @@ export async function readSelectionSocialPreviewFixtures({runtimeRoot, plan}) {
     else if (name === 'corrections') checkedJapanMiniRelatedCountFixture(report, plan);
     else if (name === 'social') checkedSelectionSocialHttpFixture(report, plan);
     else if (name === 'offerSharing') checkedSharingRestorationOfferFixture(report, plan);
+    else if (name === 'navigation') checkedSelectionNavigationFixture(report, plan);
+    else if (name === 'filters') checkedSelectionFilterUsabilityFixture(report, plan);
     else checkedSelectionClipboardFixture(report, plan);
     const screenshots = [];
-    const sealed = name === 'corrections' || name === 'clipboard'
-      || isSharingRestorationProfile(plan) && (name === 'social' || name === 'offerSharing');
+    const sealed = name === 'corrections' || name === 'clipboard' || name === 'navigation' || name === 'filters'
+      || isRestoredSharingFamilyProfile(plan) && (name === 'social' || name === 'offerSharing');
     const images = sealed ? report.screenshots.map(row => ({...row, file:row.path}))
       : name === 'social' || name === 'sharing' ? []
         : report.cases.flatMap(row => (name === 'sanctions'
@@ -244,6 +249,7 @@ export async function readSelectionSocialPreviewFixtures({runtimeRoot, plan}) {
         && png.toString('ascii', 12, 16) === 'IHDR' && png.readUInt32BE(16) === row.width
         && png.readUInt32BE(20) > 0, 'screenshot_png');
       if (sealed) need(hash(png) === row.sha256 && png.readUInt32BE(20) === row.height, 'screenshot_bytes');
+      if (name === 'navigation' || name === 'filters') need(png.length === row.bytes, 'screenshot_length');
       screenshots.push({file:row.file, sha256:hash(png), bytes:png.length, width:png.readUInt32BE(16), height:png.readUInt32BE(20)});
     }
     need(screenshots.length === expected.screenshotCount, 'screenshot_count');

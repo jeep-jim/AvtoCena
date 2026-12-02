@@ -32,6 +32,7 @@ on:
       - scripts/catalog-next/selection-sharing-compatibility-code-scope.mjs
       - scripts/catalog-next/sharing-restoration-code-scope.mjs
       - scripts/catalog-next/sharing-restoration-browser.mjs
+      - scripts/catalog-next/selection-usability-*.mjs
       - tests/helpers/sharing-restoration-*.mjs
       - tests/helpers/selection-sharing-compatibility-*.mjs
       - scripts/catalog-next/selection-social-preview-browser.mjs
@@ -134,8 +135,9 @@ jobs:
           import {isJapanSanctionsUiProfile} from './scripts/catalog-next/japan-sanctions-ui-code-scope.mjs';
           import {isSelectionCitySharingProfile} from './scripts/catalog-next/selection-city-sharing-code-scope.mjs';
           import {isJapanMiniRelatedCountProfile} from './scripts/catalog-next/japan-mini-related-count-code-scope.mjs';
-          import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile} from './scripts/catalog-next/sharing-restoration-code-scope.mjs';
-          import {isSharingRestorationProfile} from './scripts/catalog-next/sharing-restoration-code-scope.mjs';
+          import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+          import {isRestoredSharingFamilyProfile as isSharingRestorationProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+          import {isSelectionUsabilityProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired,japanSanctionsUiRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
@@ -151,6 +153,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_mini_related_count_required=' + isJapanMiniRelatedCountProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_social_preview_required=' + isSelectionSocialPreviewProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'sharing_restoration_required=' + isSharingRestorationProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_usability_required=' + isSelectionUsabilityProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
@@ -274,8 +277,8 @@ jobs:
           import {isJapanSanctionsUiProfile} from './scripts/catalog-next/japan-sanctions-ui-code-scope.mjs';
           import {isSelectionCitySharingProfile} from './scripts/catalog-next/selection-city-sharing-code-scope.mjs';
           import {isJapanMiniRelatedCountProfile} from './scripts/catalog-next/japan-mini-related-count-code-scope.mjs';
-          import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile} from './scripts/catalog-next/sharing-restoration-code-scope.mjs';
-          import {isSharingRestorationProfile} from './scripts/catalog-next/sharing-restoration-code-scope.mjs';
+          import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+          import {isRestoredSharingFamilyProfile as isSharingRestorationProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
           const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           await readJapanPhotoRetryFixture(process.env.RUNNER_TEMP + '/japan-photo-retry-browser-report.json',
             {recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)});
@@ -442,6 +445,10 @@ jobs:
           node tests/browser/japan-mini-related-count.mjs
           node tests/browser/selection-social-preview.mjs
           node tests/browser/dealer-selection-share-fallback.mjs
+          if [ "${{ steps.photo_scope.outputs.selection_usability_required }}" = 'true' ]; then
+            node tests/browser/selection-navigation.mjs
+            node tests/browser/selection-filter-usability.mjs
+          fi
           cd "$GITHUB_WORKSPACE"
           node scripts/catalog-next/selection-social-preview-browser.mjs .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$CORRECTIONS_RUNTIME_SHA" "$RUNNER_TEMP/selection-social-preview-fixture-proof.json"
       - name: Preserve exact MINI and related-count preservation evidence
@@ -478,6 +485,10 @@ jobs:
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/selection-social-preview/*.png
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/offer-share/*.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/offer-share/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/selection-navigation/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/selection-navigation/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/selection-filter-usability/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/selection-filter-usability/*.png
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/dealer-selection-share-fallback/*.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/dealer-selection-share-fallback/*.png
           if-no-files-found: warn

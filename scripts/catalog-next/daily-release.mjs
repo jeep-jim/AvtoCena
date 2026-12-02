@@ -1,4 +1,5 @@
-import {isSharingRestorationProfile, isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed} from './sharing-restoration-code-scope.mjs';
+import {isSelectionUsabilityProfile, isRestoredSharingFamilyProfile, isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed} from './selection-usability-code-scope.mjs';
+import {selectionUsabilityLiveAcceptancePassed} from './selection-usability-live.mjs';
 import {checkedSharingRestorationLiveDiagnostic, SHARING_RESTORATION_LIVE_DIAGNOSTIC_LIMIT} from './sharing-restoration-live-adapter.mjs';
 import {readSelectionSocialPreviewFixtures, selectionSocialPreviewFixtureProofPassed} from './selection-social-preview-browser.mjs';
 import {japanMiniRelatedCountLiveAcceptancePassed} from './japan-mini-related-count-live.mjs';
@@ -699,7 +700,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
             await activeGuard(); await progress('code_japan_mini_related_count_browser');
             const liveOutput = path.join(browserDirectory, 'japan-mini-related-count-live.json');
             const liveStartedAt = Date.now(), oracleSha256 = hash(await fs.readFile(oraclePath));
-            const restorationDiagnostics = isSharingRestorationProfile(servingPlan);
+            const restorationDiagnostics = isRestoredSharingFamilyProfile(servingPlan);
             const diagnosticPath = path.join(browserDirectory, 'sharing-restoration-live-diagnostic.json');
             let liveExit;
             try {
@@ -729,6 +730,25 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
             detailsRaw = Buffer.from(JSON.stringify({...JSON.parse(detailsRaw), passed:true, timingObserved:true,
               precedingSpeedReportSha256:hash(speedRaw), countAcceptance:servingPlan.countAcceptance,
               japanReportBase64:liveRaw.toString('base64'), japanReportSha256:hash(liveRaw)}) + '\n');
+            need(detailsRaw.length <= JAPAN_BROWSER_DETAILS_LIMIT, 'browser_details_size');
+            await fs.writeFile(detailsPath, detailsRaw, {mode:0o600});
+          }
+          if (codeUpdate && isSelectionUsabilityProfile(servingPlan)) {
+            await activeGuard(); await progress('code_selection_chassis_live');
+            const output = path.join(browserDirectory, 'selection-usability-live.json');
+            const startedAt = new Date().toISOString(), oracleSha256 = hash(await fs.readFile(oraclePath));
+            const code = await use.runChild({root, script:path.join(root, 'scripts/catalog-next/selection-usability-live.mjs'),
+              args:[], cwd:browserDirectory, env:{...browserEnv, ORACLE_PATH:oraclePath,
+                EXPECTED_RELEASE_SHA:candidate.runtimeSha, VERIFICATION_NONCE:nonce, OUTPUT:output}});
+            const raw = await fs.readFile(output);
+            need(raw.length > 0 && raw.length <= 64 * 1024, 'selection_usability_live_size');
+            await fs.writeFile(path.join(root, 'catalog-next-selection-usability-live.json'), raw, {flag:'wx',mode:0o600});
+            const report = JSON.parse(raw);
+            need(code === 0 && selectionUsabilityLiveAcceptancePassed(report, {runtimeSha:candidate.runtimeSha,
+              nonceSha256:hash(nonce), oracleSha256, generationManifestSha256:candidate.generationManifestSha256,
+              startedAt, finishedAt:new Date().toISOString()}), 'selection_usability_live');
+            detailsRaw = Buffer.from(JSON.stringify({...JSON.parse(detailsRaw),
+              selectionUsabilityReportBase64:raw.toString('base64'), selectionUsabilityReportSha256:hash(raw)}) + '\n');
             need(detailsRaw.length <= JAPAN_BROWSER_DETAILS_LIMIT, 'browser_details_size');
             await fs.writeFile(detailsPath, detailsRaw, {mode:0o600});
           }

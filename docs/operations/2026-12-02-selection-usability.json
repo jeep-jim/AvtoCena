@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "task": "selection-usability-followup",
+  "status": "prepared-not-deployed",
+  "ownerRequestDate": "2026-12-02",
+  "timezone": "Asia/Krasnoyarsk",
+  "source": {
+    "version": 1,
+    "kind": "selection-usability-source-v1",
+    "retainedRuntime": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+    "runtimeSha": "1fb5f54ff219af88c59ef3bef20f40825fd2ec56",
+    "runtimeTree": "13149934c8ed78f578afa9c271c8eb773e14d491",
+    "runtimeDiffSha256": "4e4ef78ac492f170a7d787f0597e5b36d604e797da4360a3602805cac8b8fe8d",
+    "manifestSha256": "3a3f5c8fec5d592bbf2f2b62079f42bff7ed78206d35a1f8ac7028198e1af68a",
+    "files": 36
+  },
+  "requestedChanges": [
+    "selection catalog anchor and stable filter position",
+    "new public vehicle/catalog navigation starts at top; Back and explicit anchors retained",
+    "successful copy notice expires while ready URL stays visible",
+    "Telegram preview investigation and complete public OG metadata",
+    "desktop brand dropdown fills visible filter column",
+    "Japan-only model-scoped chassis dropdown with manual entry"
+  ],
+  "retainedRuntime": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+  "retainedImage": "sha256:0f2fef5f2c432409af036d5fc87a4d70e6f000c30b0536dd7bc2c9ad6f3abdd7",
+  "pricingRuntime": "64c6338e0db23c8999096bceefbf113c0136fe15",
+  "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+  "previousAcceptance": {
+    "runId": 46815359974,
+    "document": "2026-12-02-sharing-restoration.json"
+  },
+  "preparation": {
+    "sourceDeltaFiles": 36,
+    "productionNextBuildPassed": true,
+    "runtimeTests": {
+      "passed": 1146,
+      "failed": 0,
+      "skipped": 0
+    },
+    "cleanRuntimeBrowserEvidence": {
+      "passed": true,
+      "reports": 9,
+      "cases": 60,
+      "png": 69,
+      "sha256": "4b5c7c176ebd977811d1874e6b6b3a7c3608e8ef2f1a669ec91e8cd09507a285"
+    },
+    "controllerTests": {
+      "tests": 2801,
+      "passed": 2770,
+      "failed": 0,
+      "skipped": 31,
+      "historicalSkips": true,
+      "requiredWorkflowCommandUsed": true
+    },
+    "typechecksPassed": true,
+    "initialLocalControllerAttempt": {
+      "passed": false,
+      "requiredLoadersMissing": true,
+      "testHarnessImportsUpdated": true,
+      "historicalAssertionsPreserved": true
+    }
+  },
+  "plannedFixtureMatrix": {
+    "reports": 9,
+    "cases": 60,
+    "png": 69
+  },
+  "requiredCi": null,
+  "deployment": null,
+  "liveChassis": null,
+  "telegram": {
+    "actualMessengerDeliveryTested": false,
+    "causeEstablished": false,
+    "hostReadOnly": {
+      "runId": 46832267494,
+      "attempt": 1,
+      "artifactId": 15579054909,
+      "artifactSha256": "2cae5bea20b77e16846be2574d5fd9de7dfd64bc9749084cfefb85aed624f4a3",
+      "observedAt": "2026-12-02T07:24:09.905884Z",
+      "publicRouteLimitErrorsObserved": 0,
+      "limitedAccessLogCannotProveNoCrawlerRequests": true,
+      "configChanged": false
+    },
+    "dnsTlsReadOnly": {
+      "runId": 46833232673,
+      "attempt": 1,
+      "artifactId": 15579709450,
+      "artifactSha256": "189affc32988bf13914c595c7607ec0ce98de5ec938ddeccf161dd970f8685da",
+      "ipv4Count": 1,
+      "ipv6Count": 0,
+      "ipv4MatchesKnownOrigin": true,
+      "connectionTimeouts": 2,
+      "certificateVerified": false,
+      "connectionPhaseUnknown": true
+    },
+    "noMessagesSent": true,
+    "noPreviewCacheRefreshes": true,
+    "optionalOgFieldsDoNotEstablishTelegramCause": true,
+    "dnsTlsPhaseObservation": {
+      "runId": 46834256933,
+      "attempt": 1,
+      "artifactId": 15579879787,
+      "artifactSha256": "bbdef4d2eff860ee3f87b2f18768280fa9112f566be88e611c29f59dfed56946",
+      "ipv4Count": 1,
+      "ipv6Count": 0,
+      "ipv4MatchesKnownOrigin": true,
+      "tls12Passed": true,
+      "tls13Passed": true,
+      "certificateChainAndHostnameVerified": true,
+      "priorTimeoutNotReproduced": true,
+      "priorTimeoutPhaseRemainsUnknown": true,
+      "fromTelegramNetwork": false
+    }
+  },
+  "preserved": {
+    "policyValuesUnchanged": 17,
+    "sourceRefreshRequested": false,
+    "pricingAndEncyclopediaUnchanged": true,
+    "oldProfileAuthoritiesUnchanged": true,
+    "customerTokensAndRawResponsesOmitted": true
+  }
+}

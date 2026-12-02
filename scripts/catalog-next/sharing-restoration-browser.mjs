@@ -1,4 +1,4 @@
-import {isSharingRestorationProfile} from './sharing-restoration-code-scope.mjs';
+import {isRestoredSharingFamilyProfile} from './selection-usability-code-scope.mjs';
 import {checkedDealerSelectionSharingFixture as checkedHistoricalDealerSelectionSharingFixture}
   from './selection-city-sharing-browser.mjs';
 
@@ -15,7 +15,7 @@ const time = report => typeof report.startedAt === 'string' && typeof report.fin
   && Date.parse(report.finishedAt) >= Date.parse(report.startedAt);
 
 export function checkedDealerSelectionSharingFixture(report, plan) {
-  if (!isSharingRestorationProfile(plan)) return checkedHistoricalDealerSelectionSharingFixture(report, plan);
+  if (!isRestoredSharingFamilyProfile(plan)) return checkedHistoricalDealerSelectionSharingFixture(report, plan);
   need(object(report) && report.version === 1 && report.kind === 'dealer-selection-sharing-browser-v1'
     && report.passed === true && revision(plan.runtimeSha) && revision(plan.runtimeTree)
     && keys(report.source, ['runtimeSha', 'runtimeTreeSha'])

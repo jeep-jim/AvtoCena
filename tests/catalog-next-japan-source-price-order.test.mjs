@@ -6,6 +6,8 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
 import * as scope from '../scripts/catalog-next/japan-stability-code-scope.mjs';
+import {SELECTION_USABILITY_CODE_PATHS, SELECTION_USABILITY_EXACT_SOURCE_PROOF}
+  from '../scripts/catalog-next/selection-usability-code-scope.mjs';
 import {japanSourcePriceOrderRequirement, japanRubPriceDisplayRequirement, japanSourcePriceCountApi, japanSourcePriceApiAllowed,
   japanSourcePriceContinuation, verifyJapanSourcePriceRows, verifyJapanSourcePriceDomRows,
   verifyJapanSourcePriceAppend, verifyJapanSourcePriceFreshReceipts, readJapanSourcePriceFirstPage,
@@ -544,7 +546,7 @@ successors=(m.JAPAN_STABILITY_CATALOG_UI_CODE_FILES,m.JAPAN_STABILITY_ADMITTED_P
  m.PRIVACY_UI_CODE_FILES,m.JAPAN_UI_PHOTO_CODE_FILES,m.COOKIE_NOTICE_CODE_FILES,m.NUMERIC_COUNT_UI_CODE_FILES,
  m.STRICT_NUMERIC_COUNT_UI_CODE_FILES,m.JAPAN_SANCTIONS_UI_CODE_FILES,m.SELECTION_CITY_SHARING_CODE_FILES,
  m.JAPAN_MINI_RELATED_COUNT_CODE_FILES,m.SELECTION_SOCIAL_PREVIEW_CODE_FILES,m.SELECTION_SHARING_COMPATIBILITY_CODE_FILES,
- m.SHARING_RESTORATION_CODE_FILES)
+ m.SHARING_RESTORATION_CODE_FILES,m.SELECTION_USABILITY_CODE_FILES)
 assert m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES == profiles + successors
 assert all(actual is expected for actual,expected in zip(m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES,profiles+successors))
 assert m.checked_japan_stability_image_files(sorted(m.PRIVACY_UI_CODE_FILES),True,m.PRIVACY_UI_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.PRIVACY_UI_CODE_FILES
@@ -553,6 +555,15 @@ assert m.checked_japan_stability_image_files(sorted(m.STRICT_NUMERIC_COUNT_UI_CO
 assert m.checked_japan_stability_image_files(sorted(m.JAPAN_SANCTIONS_UI_CODE_FILES),True,m.JAPAN_SANCTIONS_UI_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.JAPAN_SANCTIONS_UI_CODE_FILES
 assert m.checked_japan_stability_image_files(sorted(m.SELECTION_CITY_SHARING_CODE_FILES),True,m.SELECTION_CITY_SHARING_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.SELECTION_CITY_SHARING_CODE_FILES
 assert m.checked_japan_stability_image_files(sorted(m.SELECTION_SOCIAL_PREVIEW_CODE_FILES),True,m.SELECTION_SOCIAL_PREVIEW_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==m.SELECTION_SOCIAL_PREVIEW_CODE_FILES
+assert m.checked_japan_stability_image_files(sorted(m.SELECTION_USABILITY_CODE_FILES),True,m.SELECTION_USABILITY_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY) is m.SELECTION_USABILITY_CODE_FILES
+for rejected in [sorted(m.SELECTION_USABILITY_CODE_FILES)[1:],sorted(m.SELECTION_USABILITY_CODE_FILES)+['packages/engine/index.ts'],sorted(m.SELECTION_USABILITY_CODE_FILES)+[sorted(m.SELECTION_USABILITY_CODE_FILES)[0]]]:
+ try: m.checked_japan_stability_image_files(rejected,True,m.SELECTION_USABILITY_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)
+ except m.ReleaseError: pass
+ else: raise AssertionError('non-exact usability profile accepted')
+for observed,retained,policy in [(False,m.SELECTION_USABILITY_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY),(True,m.SHARING_RESTORATION_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY),(True,m.SELECTION_USABILITY_RETAINED,None)]:
+ try: m.checked_japan_stability_image_files(sorted(m.SELECTION_USABILITY_CODE_FILES),observed,retained,policy)
+ except m.ReleaseError: pass
+ else: raise AssertionError('missing usability profile condition accepted')
 assert len(profiles)==11 and [len(profile) for profile in profiles]==[24,28,41,44,48,49,52,55,53,58,62]
 for profile in profiles:
  assert m.checked_japan_stability_image_files(sorted(profile),True,m.JAPAN_STABILITY_SOURCE_PRICE_ORDER_RETAINED,m.JAPAN_SOURCE_COUNT_POLICY)==profile
@@ -565,10 +576,12 @@ for profile in profiles:
   except m.ReleaseError: pass
   else: raise AssertionError('missing profile condition accepted')
 assert len(m.JAPAN_STABILITY_SOURCE_COUNT_CODE_FILES)==18 and len(m.JAPAN_STABILITY_MODEL_CURSOR_CODE_FILES)==5
-print(json.dumps({'files':[sorted(profile) for profile in profiles],'results':[m.japan_source_price_order_acceptance_passed(row) for row in json.load(sys.stdin)]}))
+print(json.dumps({'files':[sorted(profile) for profile in profiles],'usabilityFiles':sorted(m.SELECTION_USABILITY_CODE_FILES),'usabilityProof':m.SELECTION_USABILITY_EXACT_SOURCE_PROOF,'results':[m.japan_source_price_order_acceptance_passed(row) for row in json.load(sys.stdin)]}))
 `], {cwd: root, input: JSON.stringify(reports), encoding: 'utf8', maxBuffer: 2 * 1024 * 1024});
   assert.equal(result.status, 0, result.stderr);
   const parsed = JSON.parse(result.stdout);
+  assert.deepEqual(parsed.usabilityFiles, [...SELECTION_USABILITY_CODE_PATHS].sort());
+  assert.deepEqual(parsed.usabilityProof, SELECTION_USABILITY_EXACT_SOURCE_PROOF);
   assert.deepEqual(parsed.files, [[...scope.JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_PATHS].sort(),
     [...scope.JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_PATHS].sort(),
     [...scope.JAPAN_STABILITY_SOURCE_SELECTION_CODE_PATHS].sort(),
