@@ -24,6 +24,11 @@ import {sharingRestorationPlan} from './helpers/sharing-restoration-browser-fixt
 import {selectionCompatibilityPlan} from './helpers/selection-sharing-compatibility-fixture.mjs';
 import {selectionPreviewPlan} from './helpers/selection-social-preview-fixture.mjs';
 import {selectionEntryPlan} from './helpers/selection-entry-fixture.mjs';
+import {isJapanChassisReliabilityProfile, JAPAN_CHASSIS_RELIABILITY_EXACT_SOURCE_PROOF,
+  JAPAN_CHASSIS_RELIABILITY_CODE_PATHS} from '../scripts/catalog-next/japan-chassis-reliability-code-scope.mjs';
+import {japanChassisReliabilityLiveAcceptancePassed, checkedJapanChassisReliabilityDirectory,
+  JAPAN_CHASSIS_RELIABILITY_LIVE_KIND, JAPAN_CHASSIS_RELIABILITY_LIVE_SCOPE}
+  from '../scripts/catalog-next/japan-chassis-reliability-live.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const source = readFileSync(new URL('../scripts/catalog-next/daily-release.mjs', import.meta.url), 'utf8');
@@ -39,6 +44,7 @@ const execute = new AsyncFunction('context', `
     use, activeGuard, progress, fs, path, hash, need, isRestoredSharingFamilyProfile, isSelectionUsabilityFamilyProfile,
     isJapanMiniRelatedCountProfile, isSelectionSocialPreviewProfile, preserveSharingRestorationLiveDiagnostic,
     japanMiniRelatedCountLiveAcceptancePassed, selectionUsabilityLiveAcceptancePassed,
+    isJapanChassisReliabilityProfile, japanChassisReliabilityLiveAcceptancePassed,
     JAPAN_BROWSER_REPORT_LIMIT, JAPAN_BROWSER_DETAILS_LIMIT} = context;
   let speedRaw = Buffer.from('preceding speed report');
   let detailsRaw = Buffer.from(JSON.stringify({previousDetailEvidence:true}));
@@ -53,9 +59,13 @@ const miniPlan = () => ({...JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF,
 const usabilityPlan = () => ({...SELECTION_USABILITY_EXACT_SOURCE_PROOF,
   runtimeFiles:[...SELECTION_USABILITY_CODE_PATHS], codeScope:'catalog-japan-stability-v1',
   acceptancePolicy:'japan-functional-observed-timing-v1', countAcceptance:'japan-source-count-v1'});
+const chassisPlan = () => ({...JAPAN_CHASSIS_RELIABILITY_EXACT_SOURCE_PROOF,
+  runtimeFiles:[...JAPAN_CHASSIS_RELIABILITY_CODE_PATHS], codeScope:'catalog-japan-stability-v1',
+  acceptancePolicy:'japan-functional-observed-timing-v1', countAcceptance:'japan-source-count-v1'});
 
 async function fixture(t, {plan=sharingRestorationPlan(), exit=1, passed=false, sidecar='valid',
-  childError, mainMutation, codeUpdate=true, guardError, existingExport, usabilityExit=0, usabilityMutation} = {}) {
+  childError, mainMutation, codeUpdate=true, guardError, existingExport, usabilityExit=0, usabilityMutation,
+  chassisExit=0, chassisMutation} = {}) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'sharing-restoration-live-release-'));
   t.after(() => fs.rm(directory, {recursive:true, force:true}));
   const root = path.join(directory, 'controller'), browserDirectory = path.join(directory, 'browser');
@@ -66,13 +76,15 @@ async function fixture(t, {plan=sharingRestorationPlan(), exit=1, passed=false, 
   const exportPath = path.join(root, 'catalog-next-sharing-restoration-live-diagnostic.json');
   const mainExportPath = path.join(root, 'catalog-next-japan-mini-related-count-live.json');
   const usabilityExportPath = path.join(root, 'catalog-next-selection-usability-live.json');
+  const chassisExportPath = path.join(root, 'catalog-next-japan-chassis-reliability-live.json');
   if (existingExport !== undefined) await fs.writeFile(exportPath, existingExport);
   const calls = [], events = [];
-  let writtenMain, writtenSidecar, writtenUsability;
+  let writtenMain, writtenSidecar, writtenUsability, writtenChassis;
   const context = {codeUpdate, servingPlan:plan, plan, candidate, nonce, root, browserDirectory, oraclePath,
     browserEnv:{CHROME_BIN:'/synthetic/chrome', PLAYWRIGHT_MODULE:'/synthetic/playwright.mjs'},
     fs, path, hash, need(value, code) { if (!value) throw Error('china_daily_release_' + code); },
     isRestoredSharingFamilyProfile, isSelectionUsabilityFamilyProfile, isJapanMiniRelatedCountProfile, isSelectionSocialPreviewProfile,
+    isJapanChassisReliabilityProfile,
     JAPAN_BROWSER_REPORT_LIMIT:256*1024, JAPAN_BROWSER_DETAILS_LIMIT:512*1024,
     async activeGuard() { events.push('guard'); if (guardError) throw guardError; },
     async progress(phase) { events.push(phase); },
@@ -85,8 +97,29 @@ async function fixture(t, {plan=sharingRestorationPlan(), exit=1, passed=false, 
     selectionUsabilityLiveAcceptancePassed(report, binding) {
       events.push('usability-acceptance'); return selectionUsabilityLiveAcceptancePassed(report, binding);
     },
+    japanChassisReliabilityLiveAcceptancePassed(report, binding) {
+      events.push('chassis-acceptance'); return japanChassisReliabilityLiveAcceptancePassed(report, binding);
+    },
     use:{async runChild(options) {
       calls.push(options); events.push('child');
+      if (path.basename(options.script) === 'japan-chassis-reliability-live.mjs') {
+        const at = new Date().toISOString(), payload = {version:1, codes:['GK5', 'GS6'],
+          observedAt:at, stale:false, complete:true}, body = JSON.stringify(payload);
+        const report = {version:1, kind:JAPAN_CHASSIS_RELIABILITY_LIVE_KIND, codeScope:'catalog-japan-stability-v1',
+          runtimeSha:candidate.runtimeSha, nonceSha256:hash(nonce), oracleSha256:hash(oracle),
+          generationManifestSha256:candidate.generationManifestSha256, startedAt:at, finishedAt:at, passed:true,
+          readOnly:true, responseSubstitution:false, productionMutations:0, directSupplierApiRequests:0,
+          publicRequests:4, redirectResponses:0,
+          checks:{scope:JAPAN_CHASSIS_RELIABILITY_LIVE_SCOPE, warmMatches:true,
+            health:['before','after'].map(phase=>({phase, status:200, releaseSha:candidate.runtimeSha,
+              calculationVersion:JAPAN_MINI_RELATED_COUNT_CALCULATION, capturedAt:at, bodySha256:hash('synthetic-health')})),
+            directory:['first','warm'].map(phase=>checkedJapanChassisReliabilityDirectory(payload,
+              {phase, status:200, bodySha256:hash(body), responseBytes:Buffer.byteLength(body), capturedAt:at}))}};
+        if (chassisMutation) chassisMutation(report);
+        writtenChassis = Buffer.from(JSON.stringify(report) + '\n');
+        await fs.writeFile(options.env.OUTPUT, writtenChassis);
+        return chassisExit;
+      }
       if (path.basename(options.script) === 'selection-usability-live.mjs') {
         const at = new Date().toISOString(), payload = {version:1, codes:['JF1', 'JF2'],
           observedAt:at, stale:false, complete:true}, body = JSON.stringify(payload);
@@ -140,10 +173,54 @@ async function fixture(t, {plan=sharingRestorationPlan(), exit=1, passed=false, 
       return exit;
     }},
   };
-  return {root, calls, events, exportPath, mainExportPath, usabilityExportPath, context,
+  return {root, calls, events, exportPath, mainExportPath, usabilityExportPath, chassisExportPath, context,
     run:() => execute(context), main:() => writtenMain, sidecar:() => writtenSidecar,
-    usability:() => writtenUsability};
+    usability:() => writtenUsability, chassis:() => writtenChassis};
 }
+
+test('chassis successor requires the ordered MINI, N BOX and FIT reports without replacing earlier evidence', async t => {
+  const f = await fixture(t, {plan:chassisPlan(), passed:true, exit:0});
+  const result = await f.run(), details = JSON.parse(result.detailsRaw);
+  assert.deepEqual(f.calls.map(call=>path.basename(call.script)),
+    ['sharing-restoration-live.mjs', 'selection-usability-live.mjs', 'japan-chassis-reliability-live.mjs']);
+  assert.deepEqual(f.events, ['guard', 'code_japan_mini_related_count_browser', 'child', 'diagnostic', 'acceptance',
+    'guard', 'code_selection_chassis_live', 'child', 'usability-acceptance',
+    'guard', 'code_japan_fit_chassis_live', 'child', 'chassis-acceptance']);
+  assert.deepEqual(f.calls[2].env, {...f.context.browserEnv, ORACLE_PATH:f.context.oraclePath,
+    EXPECTED_RELEASE_SHA:f.context.candidate.runtimeSha, VERIFICATION_NONCE:f.context.nonce,
+    OUTPUT:path.join(f.context.browserDirectory, 'japan-chassis-reliability-live.json')});
+  assert.deepEqual(result.speedRaw, f.main());
+  assert.equal(details.previousDetailEvidence, true);
+  for (const [prefix, raw, file] of [['japan', f.main(), f.mainExportPath],
+    ['selectionUsability', f.usability(), f.usabilityExportPath],
+    ['japanChassisReliability', f.chassis(), f.chassisExportPath]]) {
+    assert.equal(details[prefix+'ReportBase64'], raw.toString('base64'));
+    assert.equal(details[prefix+'ReportSha256'], hash(raw));
+    assert.deepEqual(await fs.readFile(file), raw);
+    assert.equal((await fs.stat(file)).mode & 0o777, 0o600);
+  }
+  assert.equal(JSON.parse(await fs.readFile(f.exportPath)).mainReportSha256, hash(f.main()));
+});
+
+for (const [name, options, error, count] of [
+  ['MINI', {passed:false}, 'japan_mini_related_count_live', 1],
+  ['N BOX', {usabilityMutation:r=>{r.passed=false;}}, 'selection_usability_live', 2],
+  ['FIT exit', {chassisExit:1}, 'japan_chassis_reliability_live', 3],
+  ['FIT pass flag', {chassisMutation:r=>{r.passed=false;}}, 'japan_chassis_reliability_live', 3],
+  ['FIT GS6 proof', {chassisMutation:r=>{r.checks.directory[0].requiredCodePresent=false;}}, 'japan_chassis_reliability_live', 3],
+  ['FIT binding', {chassisMutation:r=>{r.runtimeSha='0'.repeat(40);}}, 'japan_chassis_reliability_live', 3],
+]) test('chassis successor stops when required evidence fails: '+name, async t => {
+  const f = await fixture(t, {plan:chassisPlan(), exit:0, passed:true, ...options});
+  await assert.rejects(f.run(), {message:'china_daily_release_'+error});
+  assert.equal(f.calls.length, count);
+  if (count<3) assert.equal(existsSync(f.chassisExportPath), false);
+  else {
+    const details=JSON.parse(await fs.readFile(path.join(f.context.browserDirectory,'details.json')));
+    assert.equal(details.japanReportSha256, hash(f.main()));
+    assert.equal(details.selectionUsabilityReportSha256, hash(f.usability()));
+    assert.equal(Object.hasOwn(details,'japanChassisReliabilityReportBase64'), false);
+  }
+});
 
 test('only the exact restoration selects the additive runner and hashed bounded sidecar', async t => {
   const f = await fixture(t);

@@ -13,6 +13,7 @@ import {sharingRestorationPlan} from './helpers/sharing-restoration-browser-fixt
 import {SELECTION_USABILITY_EXACT_SOURCE_PROOF, SELECTION_USABILITY_CODE_PATHS}
   from '../scripts/catalog-next/selection-usability-code-scope.mjs';
 import {selectionEntryPlan} from './helpers/selection-entry-fixture.mjs';
+import {japanChassisReliabilityPlan} from './helpers/japan-chassis-reliability-fixture.mjs';
 
 const entry = fileURLToPath(new URL('../scripts/catalog-next/code-entry.mjs', import.meta.url));
 const names = ['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json'];
@@ -51,7 +52,7 @@ const checkedScope=(await import(new URL('./photo-code-scope.mjs',pathToFileURL(
 const pure={};
 for(const specifier of ['./japan-mini-related-count-code-scope.mjs','./selection-city-sharing-code-scope.mjs',
   './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs','./sharing-restoration-code-scope.mjs',
-  './selection-usability-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
+  './selection-usability-code-scope.mjs','./japan-chassis-reliability-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
 const forbidden=()=>assert.fail('release capability forbidden in source verification');
 const results=[];
 for(const input of inputs){
@@ -301,5 +302,34 @@ test('staff entry admits only the exact usability predecessor through the unchan
   const direct=make();direct.plans['china-code-serving-plan.json'].retainedRuntime=direct.plans['china-serving-plan.json'].runtimeSha;
   rejected(run([direct])[0],/^china_photo_scope_/,true);
   for(const verified of [{retainedRuntime:sharingRestorationPlan().runtimeSha},{frozenHttpOracleReusable:false}])
+    rejected(run([{...make(),verified}])[0],/^china_code_entry_scope$/,true);
+});
+
+test('chassis reliability retains exact cf1a through the immutable staff/usability/daily/pricing chain',()=>{
+  const make=()=>{const input=fixture();Object.assign(input.plans['china-code-serving-plan.json'],japanChassisReliabilityPlan());return input;};
+  const input=make(),[accepted]=run([input]);
+  assert.equal(accepted.exitCode,0);assert.deepEqual(accepted.calls,['baselines','source']);
+  assert.deepEqual(accepted.logs,[{phase:'photo_exact_source_verified',runtimeSha:japanChassisReliabilityPlan().runtimeSha,
+    retainedRuntime:selectionEntryPlan().runtimeSha,hostContacted:false}]);
+  const changes=[
+    p=>p['china-code-serving-plan.json'].runtimeSha='a'.repeat(40),
+    p=>p['china-code-serving-plan.json'].runtimeTree='b'.repeat(40),
+    p=>p['china-code-serving-plan.json'].runtimeDiffSha256='c'.repeat(64),
+    p=>p['china-code-serving-plan.json'].runtimeFiles.pop(),
+    p=>p['china-code-serving-plan.json'].runtimeFiles.push(p['china-code-serving-plan.json'].runtimeFiles[0]),
+    p=>p['china-code-serving-plan.json'].runtimeFiles.push('packages/engine/unreviewed.ts'),
+    p=>p['china-code-serving-plan.json'].retainedRuntime=SELECTION_USABILITY_EXACT_SOURCE_PROOF.runtimeSha,
+    p=>delete p['china-code-serving-plan.json'].countAcceptance,
+    p=>p['china-serving-plan.json'].runtimeSha=selectionEntryPlan().runtimeSha,
+    p=>p['china-serving-plan.json'].runtimeFiles.pop(),
+  ];
+  const inputs=changes.map(change=>{const value=make();change(value.plans);return value;});
+  for(const name of names)for(const suffix of ['Sha','Tree']){
+    const value=make();value.plans[name][(name==='china-plan.json'?'runtime':'pricingRuntime')+suffix]='e'.repeat(40);inputs.push(value);
+  }
+  for(const result of run(inputs))rejected(result);
+  const direct=make();direct.plans['china-code-serving-plan.json'].retainedRuntime=direct.plans['china-serving-plan.json'].runtimeSha;
+  rejected(run([direct])[0],/^china_photo_scope_/,true);
+  for(const verified of [{retainedRuntime:SELECTION_USABILITY_EXACT_SOURCE_PROOF.runtimeSha},{frozenHttpOracleReusable:false}])
     rejected(run([{...make(),verified}])[0],/^china_code_entry_scope$/,true);
 });

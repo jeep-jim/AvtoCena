@@ -1,5 +1,7 @@
 import {isSelectionUsabilityFamilyProfile, isRestoredSharingFamilyProfile, isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed} from './selection-usability-code-scope.mjs';
 import {selectionUsabilityLiveAcceptancePassed} from './selection-usability-live.mjs';
+import {isJapanChassisReliabilityProfile} from './japan-chassis-reliability-code-scope.mjs';
+import {japanChassisReliabilityLiveAcceptancePassed} from './japan-chassis-reliability-live.mjs';
 import {checkedSharingRestorationLiveDiagnostic, SHARING_RESTORATION_LIVE_DIAGNOSTIC_LIMIT} from './sharing-restoration-live-adapter.mjs';
 import {readSelectionSocialPreviewFixtures, selectionSocialPreviewFixtureProofPassed} from './selection-social-preview-browser.mjs';
 import {japanMiniRelatedCountLiveAcceptancePassed} from './japan-mini-related-count-live.mjs';
@@ -749,6 +751,25 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
               startedAt, finishedAt:new Date().toISOString()}), 'selection_usability_live');
             detailsRaw = Buffer.from(JSON.stringify({...JSON.parse(detailsRaw),
               selectionUsabilityReportBase64:raw.toString('base64'), selectionUsabilityReportSha256:hash(raw)}) + '\n');
+            need(detailsRaw.length <= JAPAN_BROWSER_DETAILS_LIMIT, 'browser_details_size');
+            await fs.writeFile(detailsPath, detailsRaw, {mode:0o600});
+          }
+          if (codeUpdate && isJapanChassisReliabilityProfile(servingPlan)) {
+            await activeGuard(); await progress('code_japan_fit_chassis_live');
+            const output = path.join(browserDirectory, 'japan-chassis-reliability-live.json');
+            const startedAt = new Date().toISOString(), oracleSha256 = hash(await fs.readFile(oraclePath));
+            const code = await use.runChild({root, script:path.join(root, 'scripts/catalog-next/japan-chassis-reliability-live.mjs'),
+              args:[], cwd:browserDirectory, env:{...browserEnv, ORACLE_PATH:oraclePath,
+                EXPECTED_RELEASE_SHA:candidate.runtimeSha, VERIFICATION_NONCE:nonce, OUTPUT:output}});
+            const raw = await fs.readFile(output);
+            need(raw.length > 0 && raw.length <= 64 * 1024, 'japan_chassis_reliability_live_size');
+            await fs.writeFile(path.join(root, 'catalog-next-japan-chassis-reliability-live.json'), raw, {flag:'wx',mode:0o600});
+            const report = JSON.parse(raw);
+            need(code === 0 && japanChassisReliabilityLiveAcceptancePassed(report, {runtimeSha:candidate.runtimeSha,
+              nonceSha256:hash(nonce), oracleSha256, generationManifestSha256:candidate.generationManifestSha256,
+              startedAt, finishedAt:new Date().toISOString()}), 'japan_chassis_reliability_live');
+            detailsRaw = Buffer.from(JSON.stringify({...JSON.parse(detailsRaw),
+              japanChassisReliabilityReportBase64:raw.toString('base64'), japanChassisReliabilityReportSha256:hash(raw)}) + '\n');
             need(detailsRaw.length <= JAPAN_BROWSER_DETAILS_LIMIT, 'browser_details_size');
             await fs.writeFile(detailsPath, detailsRaw, {mode:0o600});
           }

@@ -1,4 +1,4 @@
-import {isSelectionUsabilityFamilyProfile, isSelectionEntryProfile} from './selection-usability-code-scope.mjs';
+import {isSelectionUsabilityFamilyProfile, isSelectionEntryFamilyProfile} from './selection-usability-code-scope.mjs';
 
 const need = (value, code) => { if (!value) throw Error('selection_usability_fixture_' + code); };
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -112,7 +112,7 @@ export function checkedSelectionFilterUsabilityFixture(report, plan) {
 }
 
 export function checkedStaffSelectionEntryFixture(report, plan) {
-  need(isSelectionEntryProfile(plan), 'staff_entry_scope');
+  need(isSelectionEntryFamilyProfile(plan), 'staff_entry_scope');
   common(report, plan, ['authTransport','liveProductionTested'], 'staff-selection-entry-browser-v1');
   need(report.authTransport === 'fixture-owner-admin-manager-permission-denied-and-guest'
     && report.liveProductionTested === false, 'staff_entry_transport');

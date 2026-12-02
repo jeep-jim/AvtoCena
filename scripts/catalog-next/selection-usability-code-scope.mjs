@@ -1,5 +1,7 @@
 import {isSharingRestorationProfile, isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed, verifySelectionSocialPreviewFamilyReviewedSource as verifySelectionSocialPreviewReviewedSource} from './sharing-restoration-code-scope.mjs';
 import {createHash} from 'node:crypto';
+import {isJapanChassisReliabilityProfile, japanChassisReliabilitySourceProofPassed,
+  verifyJapanChassisReliabilityReviewedSource} from './japan-chassis-reliability-code-scope.mjs';
 
 /** Exact owner-requested selection navigation, filters and preview follow-up after accepted restoration.
  * Frozen source delta; all unbound identities fail closed.
@@ -156,18 +158,22 @@ export async function verifySelectionEntryReviewedSource({git, plan}) {
   return SELECTION_ENTRY_EXACT_SOURCE_PROOF;
 }
 
+export const isSelectionEntryFamilyProfile = plan =>
+  isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan);
 export const isSelectionUsabilityFamilyProfile = plan =>
-  isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan);
+  isSelectionUsabilityProfile(plan) || isSelectionEntryFamilyProfile(plan);
 
 // Additive dispatch preserves both accepted predecessor modules and their exact receipts.
 export const isSelectionSocialPreviewFamilyProfile = plan =>
   isSelectionSocialPreviewProfile(plan) || isSelectionUsabilityFamilyProfile(plan);
 export const selectionSocialPreviewFamilySourceProofPassed = (proof, plan) =>
-  isSelectionEntryProfile(plan) ? selectionEntrySourceProofPassed(proof, plan)
+  isJapanChassisReliabilityProfile(plan) ? japanChassisReliabilitySourceProofPassed(proof, plan)
+    : isSelectionEntryProfile(plan) ? selectionEntrySourceProofPassed(proof, plan)
     : isSelectionUsabilityProfile(plan) ? selectionUsabilitySourceProofPassed(proof, plan)
     : selectionSocialPreviewSourceProofPassed(proof, plan);
 export const verifySelectionSocialPreviewFamilyReviewedSource = options =>
-  isSelectionEntryProfile(options.plan) ? verifySelectionEntryReviewedSource(options)
+  isJapanChassisReliabilityProfile(options.plan) ? verifyJapanChassisReliabilityReviewedSource(options)
+    : isSelectionEntryProfile(options.plan) ? verifySelectionEntryReviewedSource(options)
     : isSelectionUsabilityProfile(options.plan) ? verifySelectionUsabilityReviewedSource(options)
     : verifySelectionSocialPreviewReviewedSource(options);
 

@@ -12,6 +12,9 @@ import {SELECTION_ENTRY_EXACT_SOURCE_PROOF, SELECTION_USABILITY_EXACT_SOURCE_PRO
   from '../scripts/catalog-next/selection-usability-code-scope.mjs';
 import {selectionEntryPlan, selectionEntryFixtureProof, selectionUsabilityPlan, selectionUsabilityFixtureProof,
   selectionUsabilityLiveReport} from './helpers/selection-entry-fixture.mjs';
+import {JAPAN_CHASSIS_RELIABILITY_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-chassis-reliability-code-scope.mjs';
+import {japanChassisReliabilityPlan,japanChassisReliabilityFixtureProof,japanChassisReliabilityLiveReport}
+  from './helpers/japan-chassis-reliability-fixture.mjs';
 const hostFile=fileURLToPath(new URL('../scripts/catalog-next/release-host.py',import.meta.url));
 function run(source,input){
   const result=spawnSync('python3',['-I','-B','-c',source,hostFile],{input:JSON.stringify(input),encoding:'utf8',timeout:20000});
@@ -96,6 +99,9 @@ def evidence(report_change=None,image_change=None,photo_change=None,details_chan
   if d.get('usability'):
    usability_raw=h.json_bytes(d['usability'])
    details_value.update(selectionUsabilityReportBase64=encode(usability_raw),selectionUsabilityReportSha256=h.sha(usability_raw))
+  if d.get('chassis'):
+   chassis_raw=h.json_bytes(d['chassis'])
+   details_value.update(japanChassisReliabilityReportBase64=encode(chassis_raw),japanChassisReliabilityReportSha256=h.sha(chassis_raw))
   if details_change:details_change(details_value)
   details=h.json_bytes(details_value)
   yield host,lambda:host.browser_evidence({'speedBase64':encode(speed),'detailsBase64':encode(details)})
@@ -141,7 +147,7 @@ with evidence(report_change=lambda report:report.update(generationManifestSha256
  refused(invoke,'selection_social_preview_live_binding');assert not (host.directory/'BROWSER_SPEED.json').exists()
 additional=0
 if d.get('usability'):
- for name in ('navigation','filters',*(['staffEntry'] if d.get('entry') else [])):
+ for name in ('navigation','filters',*(['staffEntry'] if d.get('entry') else []),*(['chassisReliability'] if d.get('chassis') else [])):
   with evidence(image_change=lambda image:image['selectionSocialPreviewFixtures']['reports'].pop(name)) as (host,invoke):
    refused(invoke,'selection_social_preview_fixture_binding');assert not (host.directory/'BROWSER_SPEED.json').exists()
   additional+=1
@@ -159,8 +165,31 @@ if d.get('usability'):
   with evidence(details_change=lambda details:changed_chassis(details,key,value)) as (host,invoke):
    refused(invoke,'selection_usability_live_binding');assert not (host.directory/'BROWSER_SPEED.json').exists()
   additional+=1
+chassis_additional=0
+if d.get('chassis'):
+ for field,code in [('japanChassisReliabilityReportBase64','browser_evidence_size'),('japanChassisReliabilityReportSha256','japan_chassis_reliability_live_binding')]:
+  with evidence(details_change=lambda details:details.pop(field)) as (host,invoke):
+   refused(invoke,code);assert not (host.directory/'BROWSER_SPEED.json').exists()
+  chassis_additional+=1
+ def changed_fit(details,change):
+  report=copy.deepcopy(d['chassis']);change(report);raw=h.json_bytes(report)
+  details.update(japanChassisReliabilityReportBase64=encode(raw),japanChassisReliabilityReportSha256=h.sha(raw))
+ changes=[lambda report,key=key,value=value:report.update({key:value}) for key,value in
+  [('runtimeSha','0'*40),('nonceSha256','0'*64),('oracleSha256','0'*64),('generationManifestSha256','0'*64),
+   ('passed',False),('publicRequests',5),('productionMutations',1),('directSupplierApiRequests',1),('readOnly',False)]]
+ changes += [lambda report:report['checks'].update(scope='japan-honda-n-box-chassis'),
+  lambda report:report['checks']['directory'][0].update(requiredCodePresent=False),
+  lambda report:report['checks']['directory'][1].pop('requiredCodePresent'),
+  lambda report:report['checks']['directory'][0].update(complete=False),
+  lambda report:report['checks']['directory'][1].update(stale=True),
+  lambda report:report['checks']['directory'][1].update(codesCount=report['checks']['directory'][0]['codesCount']+1)]
+ for change in changes:
+  with evidence(details_change=lambda details:changed_fit(details,change)) as (host,invoke):
+   refused(invoke,'japan_chassis_reliability_live_binding');assert not (host.directory/'BROWSER_SPEED.json').exists()
+  chassis_additional+=1
 result={'actualSerializedInitShape':True,'savedBoundedLive':True,'inheritedProofsMandatory':True,'negativeCases':29,'externalIO':0}
 if d.get('usability'):result.update(additionalCases=additional,entry=d.get('entry',False))
+if d.get('chassis'):result.update(chassisAdditionalCases=chassis_additional)
 print(json.dumps(result))
 `;
 
@@ -256,4 +285,16 @@ for(const [entry,makePlan,makeProof,source]of [
   assert.deepEqual(run(hostHarness,{report,plan,hostPlan:serializedInitPlan(plan,report),fixtures:makeProof(),source,usability,entry}),
     {actualSerializedInitShape:true,savedBoundedLive:true,inheritedProofsMandatory:true,negativeCases:29,externalIO:0,
       additionalCases:entry?14:13,entry});
+});
+
+
+test('new chassis Host requires exact eleven image reports, inherited MINI/N BOX and separate FIT proof in the actual init transport',()=>{
+  const report=miniRelatedCountLiveReport(),plan=japanChassisReliabilityPlan();
+  const binding={runtimeSha:plan.runtimeSha,nonce:report.nonce,oracleSha256:report.oracleSha256,
+    generationManifestSha256:report.generationManifestSha256,checkedAt:report.checkedAt};
+  assert.deepEqual(run(hostHarness,{report,plan,hostPlan:serializedInitPlan(plan,report),
+    fixtures:japanChassisReliabilityFixtureProof(),source:JAPAN_CHASSIS_RELIABILITY_EXACT_SOURCE_PROOF,
+    usability:selectionUsabilityLiveReport(binding),entry:true,chassis:japanChassisReliabilityLiveReport(binding)}),
+    {actualSerializedInitShape:true,savedBoundedLive:true,inheritedProofsMandatory:true,negativeCases:29,externalIO:0,
+      additionalCases:15,entry:true,chassisAdditionalCases:17});
 });
