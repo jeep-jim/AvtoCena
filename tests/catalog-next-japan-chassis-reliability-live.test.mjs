@@ -121,6 +121,84 @@ test('redirect and status failures are not followed or retried and cannot supply
  }
 });
 
+const sourceFailure=(patch={})=>({error:'directory_unavailable',reason:'invalid_response',privateBody:'private-do-not-publish',sourceReceipt:{
+ version:1,requestId:'12345678-1234-1234-1234-123456789abc',queryHash:'e'.repeat(64),table:'stats',kind:'chassis',page:1,pageSize:500,
+ startedAt:'2026-12-02T13:18:36.258Z',finishedAt:'2026-12-02T13:18:36.583Z',stage:'supplier',supplierAttempted:true,
+ outcome:'unavailable',reason:'invalid_response',chassisFailure:{version:1,code:'count_type',rawRows:34,processedRows:17},
+ rawSql:'select private secret',clientIp:'192.0.2.17',...patch}});
+
+test('actual non-200 directory response retains safe status and exact finite parser evidence without retry',async t=>{
+ const setup=await fixture(t),body=sourceFailure();let calls=0;
+ const report=await runJapanChassisReliabilityLive({...setup,fetcher:async()=>{calls++;return calls===1?response(health()):response(body,503);}});
+ assert.equal(calls,2);assert.equal(report.publicRequests,2);assert.equal(report.passed,false);
+ assert.equal(report.error.stage,'directory_first');assert.equal(report.error.code,'response_status');assert.equal(report.error.timeout,false);
+ const evidence=report.error.response;assert.equal(evidence.siteStatus,503);assert.equal(evidence.bodyState,'complete');assert.equal(evidence.bodyComplete,true);
+ assert.equal(evidence.inspectedBytes,Buffer.byteLength(JSON.stringify(body)));assert.equal(evidence.bodySha256,hash(JSON.stringify(body)));
+ assert.equal(evidence.reason,'invalid_response');assert.equal(evidence.sourceReceipt.queryHash,'e'.repeat(64));
+ assert.deepEqual(evidence.sourceReceipt.chassisFailure,{version:1,code:'count_type',rawRows:34,processedRows:17});
+ assert.equal(evidence.sourceReceipt.kind,'chassis');assert.equal(evidence.sourceReceipt.pageSize,500);
+ assert.doesNotMatch(JSON.stringify(report),/private|secret|192\.0\.2|12345678-1234|rawSql|clientIp|source-chassis/);
+ assert.equal(japanChassisReliabilityLiveAcceptancePassed(report),false);
+ const fabricated=acceptedReport();fabricated.error=report.error;assert.equal(japanChassisReliabilityLiveAcceptancePassed(fabricated),false);
+ await assert.rejects(()=>runJapanChassisReliabilityLive({...setup,fetcher:async()=>{calls++;throw Error('must not call');}}),e=>e.code==='EEXIST');
+ assert.equal(calls,2);
+});
+
+test('failed response projects dependency receipts honestly and rejects fabricated optional parser metadata',async t=>{
+ const changes=[
+  {kind:'models',pageSize:500}, {supplierAttempted:false,stage:'queue'}, {stage:'cooldown'},
+  {chassisFailure:{version:1,code:'private enum',rawRows:34,processedRows:0}},
+  {chassisFailure:{version:1,code:'count_type',rawRows:34,processedRows:34}},
+  {chassisFailure:{version:1,code:'count_type',rawRows:501,processedRows:0}},
+  {chassisFailure:{version:1,code:'group_repeated',rawRows:34,processedRows:0}},
+  {chassisFailure:{version:1,code:'count_type',rawRows:34,processedRows:1,rawValue:'private'}},
+ ];
+ for(const patch of changes){
+  const setup=await fixture(t);let calls=0;const body=sourceFailure(patch);
+  const report=await runJapanChassisReliabilityLive({...setup,fetcher:async()=>++calls===1?response(health()):response(body,503)});
+  assert.equal(calls,2);assert.equal(report.error.code,'response_status');assert.equal(report.error.response.siteStatus,503);
+  assert.equal(report.error.response.sourceReceipt.kind,patch.kind||'chassis');
+  assert.equal(report.error.response.sourceReceipt.chassisFailure,undefined);assert.doesNotMatch(JSON.stringify(report),/private|rawValue/);
+ }
+ for(const patch of [{queryHash:'private query'}, {requestId:'private request'}, {pageSize:499}, {outcome:'fresh'}, {reason:'private reason'},
+  {finishedAt:'2026-12-02T13:18:35.000Z'}, {page:true}, {table:'main'}]){
+  const setup=await fixture(t);let calls=0;
+  const report=await runJapanChassisReliabilityLive({...setup,fetcher:async()=>++calls===1?response(health()):response(sourceFailure(patch),503)});
+  assert.equal(report.error.response.sourceReceipt,undefined);assert.equal(report.error.response.reason,'invalid_response');
+  assert.doesNotMatch(JSON.stringify(report),/private query|private reason|private request/);
+ }
+});
+
+test('failed body inspection stays bounded and cannot replace an observed HTTP error with a parser or timeout error',async t=>{
+ const modes=['non-json','invalid-json','declared-size','stream-size','read-limit','read-error','length-mismatch','stalled'];
+ for(const mode of modes){
+  const setup=await fixture(t);let calls=0,cancelled=false;
+  const fetcher=async()=>{
+   if(++calls===1)return response(health());
+   if(mode==='non-json')return response('private markup',502,{'content-type':'text/html'});
+   if(mode==='invalid-json')return response('private malformed payload',503);
+   if(mode==='declared-size')return response('private oversized',503,{'content-length':'8193'});
+   if(mode==='length-mismatch')return response('{}',503,{'content-length':'3'});
+   return new Response(new ReadableStream({
+    start(controller){
+     if(mode==='stream-size')controller.enqueue(new Uint8Array(8193));
+     if(mode==='read-limit')for(let i=0;i<33;i++)controller.enqueue(new Uint8Array(0));
+     if(mode==='read-error')controller.error(Error('private read error'));
+    },cancel(){cancelled=true;return mode==='stalled'?new Promise(()=>{}):undefined;},
+   }),{status:503,headers:{'content-type':'application/json'}});
+  };
+  const report=await runJapanChassisReliabilityLive({...setup,fetcher});
+  assert.equal(calls,2,mode);assert.equal(report.error.code,'response_status',mode);assert.equal(report.error.timeout,false,mode);
+  assert.equal(report.error.response.siteStatus,mode==='non-json'?502:503,mode);assert.equal(report.passed,false,mode);
+  assert.ok(report.error.response.inspectedBytes<=8192,mode);assert.equal(report.error.response.reason,undefined,mode);
+  const expected={'non-json':'not_json','invalid-json':'invalid_json','declared-size':'declared_size_rejected','stream-size':'byte_limit',
+   'read-limit':'read_limit','read-error':'read_error','length-mismatch':'length_mismatch','stalled':'time_limit'}[mode];
+  assert.equal(report.error.response.bodyState,expected,mode);assert.doesNotMatch(JSON.stringify(report),/private|markup|oversized/);
+  if(['stream-size','read-limit','stalled'].includes(mode))assert.equal(cancelled,true,mode);
+  if(mode!=='invalid-json')assert.equal(report.error.response.bodySha256,undefined,mode);
+ }
+});
+
 test('health changes, stale names, partial directories and changed warm answers fail closed within the read budget',async t=>{
  const modes=['health-before','health-after','stale','partial','warm-codes','warm-time'];
  for(const mode of modes){

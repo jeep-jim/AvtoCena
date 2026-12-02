@@ -1,5 +1,7 @@
 import {isSharingRestorationProfile, isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed, verifySelectionSocialPreviewFamilyReviewedSource as verifySelectionSocialPreviewReviewedSource} from './sharing-restoration-code-scope.mjs';
 import {createHash} from 'node:crypto';
+import {isJapanChassisSourceRecoveryProfile, japanChassisSourceRecoverySourceProofPassed,
+  verifyJapanChassisSourceRecoveryReviewedSource} from './japan-chassis-source-recovery-code-scope.mjs';
 import {isJapanChassisReliabilityProfile, japanChassisReliabilitySourceProofPassed,
   verifyJapanChassisReliabilityReviewedSource} from './japan-chassis-reliability-code-scope.mjs';
 
@@ -158,8 +160,10 @@ export async function verifySelectionEntryReviewedSource({git, plan}) {
   return SELECTION_ENTRY_EXACT_SOURCE_PROOF;
 }
 
+export const isJapanChassisReliabilityFamilyProfile = plan =>
+  isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan);
 export const isSelectionEntryFamilyProfile = plan =>
-  isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan);
+  isSelectionEntryProfile(plan) || isJapanChassisReliabilityFamilyProfile(plan);
 export const isSelectionUsabilityFamilyProfile = plan =>
   isSelectionUsabilityProfile(plan) || isSelectionEntryFamilyProfile(plan);
 
@@ -167,12 +171,14 @@ export const isSelectionUsabilityFamilyProfile = plan =>
 export const isSelectionSocialPreviewFamilyProfile = plan =>
   isSelectionSocialPreviewProfile(plan) || isSelectionUsabilityFamilyProfile(plan);
 export const selectionSocialPreviewFamilySourceProofPassed = (proof, plan) =>
-  isJapanChassisReliabilityProfile(plan) ? japanChassisReliabilitySourceProofPassed(proof, plan)
+  isJapanChassisSourceRecoveryProfile(plan) ? japanChassisSourceRecoverySourceProofPassed(proof, plan)
+    : isJapanChassisReliabilityProfile(plan) ? japanChassisReliabilitySourceProofPassed(proof, plan)
     : isSelectionEntryProfile(plan) ? selectionEntrySourceProofPassed(proof, plan)
     : isSelectionUsabilityProfile(plan) ? selectionUsabilitySourceProofPassed(proof, plan)
     : selectionSocialPreviewSourceProofPassed(proof, plan);
 export const verifySelectionSocialPreviewFamilyReviewedSource = options =>
-  isJapanChassisReliabilityProfile(options.plan) ? verifyJapanChassisReliabilityReviewedSource(options)
+  isJapanChassisSourceRecoveryProfile(options.plan) ? verifyJapanChassisSourceRecoveryReviewedSource(options)
+    : isJapanChassisReliabilityProfile(options.plan) ? verifyJapanChassisReliabilityReviewedSource(options)
     : isSelectionEntryProfile(options.plan) ? verifySelectionEntryReviewedSource(options)
     : isSelectionUsabilityProfile(options.plan) ? verifySelectionUsabilityReviewedSource(options)
     : verifySelectionSocialPreviewReviewedSource(options);

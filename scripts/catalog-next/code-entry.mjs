@@ -1,6 +1,6 @@
 import {isSelectionUsabilityProfile, isSelectionEntryProfile, SELECTION_USABILITY_EXACT_SOURCE_PROOF,
   SELECTION_ENTRY_EXACT_SOURCE_PROOF} from './selection-usability-code-scope.mjs';
-import {isJapanChassisReliabilityProfile} from './japan-chassis-reliability-code-scope.mjs';
+import {isJapanChassisReliabilityFamilyProfile as isJapanChassisReliabilityProfile} from './selection-usability-code-scope.mjs';
 import {isSharingRestorationProfile, SHARING_RESTORATION_EXACT_SOURCE_PROOF} from './sharing-restoration-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';

@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {isSelectionSocialPreviewFamilyProfile as isLegacySelectionSocialPreviewProfile,
   isSelectionSharingCompatibilityProfile} from './selection-sharing-compatibility-code-scope.mjs';
 import {isRestoredSharingFamilyProfile, isSelectionUsabilityFamilyProfile, isSelectionEntryFamilyProfile} from './selection-usability-code-scope.mjs';
-import {isJapanChassisReliabilityProfile} from './japan-chassis-reliability-code-scope.mjs';
+import {isJapanChassisReliabilityFamilyProfile as isJapanChassisReliabilityProfile} from './selection-usability-code-scope.mjs';
 import {JAPAN_CHASSIS_RELIABILITY_FIXTURES,checkedJapanChassisReliabilityFixture} from './japan-chassis-reliability-browser.mjs';
 import {SELECTION_USABILITY_FIXTURES, SELECTION_ENTRY_FIXTURES, checkedStaffSelectionEntryFixture, checkedSelectionNavigationFixture,
   checkedSelectionFilterUsabilityFixture} from './selection-usability-browser.mjs';

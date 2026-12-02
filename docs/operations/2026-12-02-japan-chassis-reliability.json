@@ -1,8 +1,8 @@
 {
   "version": 1,
   "kind": "japan-chassis-reliability-evidence-v1",
-  "updatedAt": "2026-12-02T12:02:21.223516+00:00",
-  "status": "prepared_not_deployed",
+  "updatedAt": "2026-12-02T14:12:06.557757+00:00",
+  "status": "successor_prepared_after_failed_release",
   "productionAtPreparation": {
     "runtimeSha": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
     "runtimeTree": "6f625ea7ef274b0562f917ba4c963b52181a87c2",
@@ -697,7 +697,7 @@
     "504 model names have no saved card observations; current source inventory is not enumerated.",
     "TESLA MODELS has one forbidden-character source code and HUMMER OTHER has one unknown code; neither is invented or broadened into a selectable value.",
     "New cache rows with sourceCode are readable by the successor; the old strict reader rejects extended rows on rollback using its ordinary cache-miss/refusal behavior.",
-    "Native required CI, installation and mandatory live acceptance remain pending."
+    "Native CI passed, but release93 attempt1 failed mandatory FIT live acceptance and rolled back; candidate installation is not established."
   ],
   "candidateSavedCodeCompatibility": {
     "version": 1,
@@ -786,5 +786,642 @@
     },
     "elapsedMs": 1035,
     "reportSha256": "a3f46abc82cf97950227ea88736419e83c3ce92b7c96c0d766809a8a271be846"
+  },
+  "requiredNativeCi": {
+    "runId": 46878585100,
+    "runNumber": 186,
+    "runAttempt": 1,
+    "jobId": 143451785484,
+    "controllerSha": "d21520809c92bdb81deebb1680e53ea200599dde",
+    "controllerTree": "68f350cb74a1eac2970f570380bce9047e2daa1d",
+    "runtimeSha": "c07ba29700736c43514b655d79581a0603f85c0a",
+    "runtimeTree": "beea34169a78a6e2329c01cb5751b521ec537a15",
+    "artifactId": 15601848846,
+    "artifactName": "selection-social-preview-fixtures",
+    "zipBytes": 5040235,
+    "zipSha256": "4f3f5e0b1d53a1c7fba59d89bd0ceef20b5b886d1acd314d762769e7bac9019b",
+    "nativeDigestVerified": true,
+    "crcVerified": true,
+    "archiveFileCount": 90,
+    "reportsVerified": 11,
+    "casesVerified": 82,
+    "pngDecodedAndVerified": 77,
+    "runtimeFilesReviewed": 13,
+    "nativeJobStartedAt": "2026-12-02T12:12:19Z",
+    "nativeJobCompletedAt": "2026-12-02T12:33:20Z",
+    "reportTimesWithinNativeJob": true,
+    "httpResponseFactsVerified": 6,
+    "passed": true,
+    "controllerTests": {
+      "total": 2953,
+      "passed": 2922,
+      "failed": 0,
+      "skipped": 31
+    },
+    "runtimeTests": {
+      "total": 1166,
+      "passed": 1166,
+      "failed": 0,
+      "skipped": 0
+    },
+    "webAndEngineTypechecks": "passed",
+    "nextBuild": "passed",
+    "fixtureAuditSha256": "5170b806b78f916dda400f5f0aa89e145e896c055e120bfba6c9cd3b5aef9583",
+    "verdictSha256": "0d01512740b732d552dd715c43f5b33179d3116c9ae75f34073e7863295db0d8",
+    "screenshotsAreOfflineFixtures": true,
+    "mobilePartialNoteBelowFoldInSavedScreenshot": true,
+    "mobileSheetSourceAllowsVerticalScroll": true
+  },
+  "release": {
+    "runId": 46883295664,
+    "runNumber": 93,
+    "jobId": 143467751978,
+    "attempt": 1,
+    "status": "completed",
+    "markerSha": "f108686ed5884e7d5687c5531d4c80d383e43761",
+    "markerTree": "a22aee4cd67301bb98d64ca040da3bc1c2b9f1d0",
+    "approvedControllerSha": "d21520809c92bdb81deebb1680e53ea200599dde",
+    "controllerTree": "68f350cb74a1eac2970f570380bce9047e2daa1d",
+    "markerOnlyPaths": [
+      ".github/market-runs/catalog-next-china-photo-release.json"
+    ],
+    "startedAt": "2026-12-02T12:39:36Z",
+    "liveAcceptanceEstablished": false,
+    "conclusion": "failure",
+    "completedAt": "2026-12-02T13:19:57Z",
+    "published": false,
+    "cycleStatus": "rolled_back",
+    "errorCode": "china_daily_release_japan_chassis_reliability_live",
+    "retainedRuntime": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+    "recovered": true,
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "aggregateArtifactId": 15606059779,
+    "aggregateZipSha256": "1fa26bbe32ef224cb404a1d80427aff0ec40643296c3a9be2f9d6eb8e9ed7317",
+    "strictAcceptanceFailureSha256": "8cbda0281d36091178545a65dfe2df2bb5a67266f63cddde4c0ffd998e0d1cd1",
+    "fitFailure": {
+      "reportSha256": "a27312dc3f6db61d8ed09000f25f5dc5e8868b264d134886bb0fafa8b74315de",
+      "startedAt": "2026-12-02T13:18:34.710Z",
+      "finishedAt": "2026-12-02T13:18:36.679Z",
+      "publicRequests": 2,
+      "error": {
+        "stage": "directory_first",
+        "code": "response_status",
+        "timeout": false
+      },
+      "healthBeforeReleaseSha": "c07ba29700736c43514b655d79581a0603f85c0a",
+      "httpStatusAndBodyNotExported": true,
+      "exactCauseNotYetEstablished": true,
+      "establishedStage": "Exact FIT SQL hash and matching incident time: supplier HTTP200, JSON array34 rows, chassis parser invalid_response/aggregate_shape/total_invalid. Specific row/category unavailable.",
+      "failureDiagnosticSha256": "fe793dce0eb7bc1324d2bdd1b9498dbef3fb0c13bf23b8dc0c7ee3e136b7a3e0"
+    },
+    "terminalImageCleanup": {
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "c07ba29700736c43514b655d79581a0603f85c0a",
+      "imageId": "sha256:67513c20f711952921f2a80a2ba71c5960e3ad98bf44e5357cdb1a5755bc4fb0",
+      "reason": "exact_terminal_image"
+    },
+    "rollbackEvidenceScope": "Native exported cycle flags; no additional public probe or raw private-state revalidation.",
+    "fixtureIntegrity": {
+      "artifactId": 15606843991,
+      "zipBytes": 5040477,
+      "zipSha256": "438d8e05b12f3ab82d66e3463440739d5980d9468ab598be8f610d5085cf458f",
+      "passed": false,
+      "fixtureIntegrityPassed": true,
+      "releaseAccepted": false,
+      "diagnosticSha256": "1be8a17975f464d83a1cd3e55a4978d2b1d22989c2a2e6fb0189a5272f1ca202"
+    }
+  },
+  "postFailureSavedAudit": {
+    "report": {
+      "version": 1,
+      "kind": "japan-chassis-release93-saved-failure-v1",
+      "status": "complete",
+      "startedAt": "2026-12-02T13:35:07.231Z",
+      "finishedAt": "2026-12-02T13:35:08.459Z",
+      "observerWindow": {
+        "from": "2026-12-02T13:18:34.710Z",
+        "to": "2026-12-02T13:18:36.679Z"
+      },
+      "expectedFitSqlSha256": "8bee111dc492490aed2b0b41236341d28e8eefc5a9c6230b41cac365ebea0996",
+      "expectedFitCacheSha256": "032f6a7022a8bde712823c20435f5df3e2fb5077f27161119b1e3eece9f25b0a",
+      "expectedQueryDerivation": "offline_c07_ajesQuery_stats_HONDA_FIT_with_FIT_family_then_ajesSourceCacheSql",
+      "failedCandidateRuntimeSha": "c07ba29700736c43514b655d79581a0603f85c0a",
+      "limits": {
+        "requests": 4,
+        "concurrency": 2,
+        "objectBytes": 262144,
+        "totalBytes": 1048576,
+        "totalMs": 20000,
+        "requestMs": 5000,
+        "outputBytes": 16384
+      },
+      "attribution": "saved_time_and_query_hash_only_not_visitor_identity",
+      "requests": 4,
+      "acceptedResponseBytes": 8160,
+      "peakConcurrency": 2,
+      "supplierRequests": 0,
+      "publicRequests": 0,
+      "writes": 0,
+      "objectListings": 0,
+      "versionReads": 0,
+      "detailReads": 0,
+      "records": [
+        {
+          "slot": "last-chassis-failure",
+          "readStatus": "ok",
+          "bodySha256": "734a3355f810b49326da46e96b125a7cb85df3cdac46e726268d68649b07ea8a",
+          "table": "stats",
+          "kind": "chassis",
+          "startedAt": "2026-12-02T13:18:36.258Z",
+          "finishedAt": "2026-12-02T13:18:36.583Z",
+          "inIncidentWindow": true,
+          "page": 1,
+          "pageSize": 500,
+          "outcome": "invalid_response",
+          "httpStatus": 200,
+          "providerCategory": null,
+          "sqlSha256": "8bee111dc492490aed2b0b41236341d28e8eefc5a9c6230b41cac365ebea0996",
+          "sqlBytes": 3639,
+          "selectionHints": {
+            "chassisProjection": true,
+            "hondaLiteral": true,
+            "fitLiteral": true,
+            "fitFamilyLiteral": true
+          },
+          "responseValidation": {
+            "version": 1,
+            "phase": "aggregate_shape",
+            "code": "total_invalid",
+            "wireBytes": 991,
+            "decodedBytes": 991,
+            "rowCount": 34,
+            "rootKind": "array"
+          },
+          "matchesExpectedFitQuery": true,
+          "responseValidationPhase": "aggregate_shape"
+        },
+        {
+          "slot": "last-stats-failure",
+          "readStatus": "ok",
+          "bodySha256": "904eb7f949cde9d7cb3d64d9acc792f6cd99bff25c802154ef3cb68600f1869d",
+          "table": "stats",
+          "kind": "list",
+          "startedAt": "2026-12-02T13:33:43.048Z",
+          "finishedAt": "2026-12-02T13:33:43.197Z",
+          "inIncidentWindow": false,
+          "page": 2,
+          "pageSize": 24,
+          "outcome": "visitor_restricted",
+          "httpStatus": 200,
+          "providerCategory": "bot",
+          "sqlSha256": "f368b3edba33f245754f7c58a85473de35d87025afba14ddc8a86f4fa9db23c2",
+          "sqlBytes": 3557,
+          "selectionHints": {
+            "chassisProjection": false,
+            "hondaLiteral": false,
+            "fitLiteral": false,
+            "fitFamilyLiteral": false
+          },
+          "responseValidation": null,
+          "matchesExpectedFitQuery": false,
+          "responseValidationPhase": null
+        },
+        {
+          "slot": "last-chassis-aggregate",
+          "readStatus": "ok",
+          "bodySha256": "ff834796ed762708ab46f45a01cf886d361412f2703eccfd7244766e4bdfa09c",
+          "observedAt": "2026-12-02T13:18:36.583Z",
+          "inIncidentWindow": true,
+          "array": true,
+          "rowCount": 34,
+          "recognizedFields": [
+            "kuzov",
+            "tag1"
+          ],
+          "unrecognizedFieldCount": 0,
+          "numeric": {
+            "tag1": 1
+          },
+          "invalidNumericFields": 0,
+          "queryBinding": "not_recorded",
+          "attribution": "first_row_shape_only"
+        },
+        {
+          "slot": "fit-cache-slot-0",
+          "readStatus": "missing",
+          "httpStatus": null
+        }
+      ],
+      "readErrors": [],
+      "invocation": {
+        "sourceSha": "552a7f86b9093382683628ff9f6e070094ddde33",
+        "sourceParent": "f108686ed5884e7d5687c5531d4c80d383e43761",
+        "runId": "46892968564",
+        "attempt": 1
+      }
+    },
+    "reportSha256": "225813c2112dfdba0c14b721050b59b39db6bcd170a222ed147983c3b2709077",
+    "artifactIntegrity": {
+      "artifactId": 15609601787,
+      "runId": 46892968564,
+      "jobId": 143501712210,
+      "zipBytes": 1554,
+      "zipSha256": "901bf41d6b4e8d9dfe1c92cfdbf2dfca15d78c268e9e0ae2489b053f99317222",
+      "crcVerified": true,
+      "exactFilename": "japan-chassis-release93-saved-failure.json",
+      "reportBytes": 3073,
+      "reportSha256": "225813c2112dfdba0c14b721050b59b39db6bcd170a222ed147983c3b2709077"
+    },
+    "independentAuditSha256": "a45c4aae99956126a421df2ddf3dbf9bf668b92e6b93377dc0d59fdde391c47f"
+  },
+  "nextCandidate": {
+    "runtimeSha": "4aa3867f83b1866d1f5f196c5cf9117d80b94103",
+    "runtimeTree": "725e43f6d594c4b811cc8c168d5200397c27be83",
+    "soleParent": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+    "changedFiles": 18,
+    "nativeCommitTreeParentVerified": true,
+    "sourceCommitted": true,
+    "applicationInstalled": false,
+    "priorFailedCandidatePreserved": true,
+    "publicationBundleSha256": "e2c3bec4c918d0baf6809881d678fd188648dfc2af085b067d40fb7e8b2548b3",
+    "reviewedManifestSha256": "e7ae89cdc52bcd38bcaa425b67ee0f6daf7280fd9f7fb740a89b7a01ee4fb770",
+    "independentSourceReviewSha256": "b79c60798a4b60f35c61940be5c0d6a343733ef05475322ad3bd3e21123d92ac",
+    "localChecksSha256": "c849d5dac39b3e2bc2b92b6df2a14212000243b8f4f9a15de4892423d6e557d2",
+    "focusedTests": {
+      "tests": 78,
+      "pass": 78,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "typecheck": {
+      "exitCode": 0,
+      "command": "npm run typecheck"
+    },
+    "savedCodeReplay": {
+      "compatibilityPassed": true,
+      "knownModels": 342,
+      "knownModelCodePairs": 1005,
+      "distinctLiteralCodes": 966,
+      "transitiveSourceFiles": 42,
+      "inputReportSha256": "fc356890e0f2dd6623d296827c2d432d5c6f5cffa53a7286afca134d1a374bef",
+      "networkAttempts": 0,
+      "nativeCandidateRuntimeSha": null,
+      "candidatePublished": false,
+      "originalCardIdentityAndTimeAdmissionReplayed": false,
+      "originalSupplierGroupsRecovered": false,
+      "liveSiteAcceptanceEstablished": false,
+      "preservedLimitations": {
+        "baselineReportUnmodified": true,
+        "baselineAllSavedKnownCodesPass": false,
+        "directoryModelsWithoutSavedCards": 504,
+        "invalidDirectoryIdentityObservations": 12,
+        "invalidCodeRows": 1,
+        "unknownCodeRows": 1,
+        "invalidExample": {
+          "make": "TESLA",
+          "model": "MODELS",
+          "category": "forbidden_characters",
+          "rawValueUnavailable": true
+        },
+        "unknownExample": {
+          "make": "HUMMER",
+          "model": "OTHER",
+          "unknownCodeRows": 1
+        },
+        "originalPerCarFirstSeenAtAndSourceAdmissionNotRecoverableFromThisReport": true
+      }
+    },
+    "savedCodeReplaySha256": "3f44d2b4333bf3a3b4755d256f23f498bdef3e1d187181cba5d21fc25bbcf76b",
+    "browser": {
+      "version": 1,
+      "runtimeSha": "4aa3867f83b1866d1f5f196c5cf9117d80b94103",
+      "runtimeTree": "725e43f6d594c4b811cc8c168d5200397c27be83",
+      "passed": true,
+      "workingTreeClean": true,
+      "cases": 12,
+      "pngs": [
+        {
+          "path": "fallback-390.png",
+          "width": 390,
+          "height": 1000,
+          "sha256": "670bba03db080b8717a6344e217646fbf4de78f67c9e612210a7fea63d6e7792",
+          "bytes": 51257
+        },
+        {
+          "path": "ready-390.png",
+          "width": 390,
+          "height": 1000,
+          "sha256": "3ebafc20e7b850e5daf2fb5c6015bc9061ac797b9b9c34b33fe64d7a6bb1b1fa",
+          "bytes": 49448
+        },
+        {
+          "path": "fallback-1440.png",
+          "width": 1440,
+          "height": 1000,
+          "sha256": "6e6fa74a157c268464233eb28703eec99011c167d7c18b16a4bcbefce6194058",
+          "bytes": 145113
+        },
+        {
+          "path": "ready-1440.png",
+          "width": 1440,
+          "height": 1000,
+          "sha256": "7f5949de0bd79933854a168bbe6ade273ac3b44f80f31528828e7dfcaf24040b",
+          "bytes": 137608
+        }
+      ],
+      "externalRequests": 0,
+      "pageErrors": 0,
+      "liveSupplierTested": false,
+      "reportSha256": "f0d45bf1b433fff25adab059303812c6e732d932c0bd7b995daef9762c813865",
+      "browserLogSha256": "e69011dc61aff1aff58de4ea73a93f86f797b1cb354b21e08144f8e46e2243d8",
+      "startedAt": "2026-12-02T14:02:33.359Z",
+      "finishedAt": "2026-12-02T14:02:47.094Z"
+    },
+    "nativeCi": "pending",
+    "liveAcceptanceEstablished": false,
+    "changes": [
+      "Keep valid selectable codes while preserving unselectable scalar groups as unknown with opaque typed original identity; never persist bad raw text.",
+      "Retain raw group/page counts, exact duplicate checks, COUNT=0 proof, source age and existing paging caps. Reject missing or malformed non-scalar fields and malformed counts.",
+      "Expose only finite parser category and validated-prefix length on the actual failed chassis supplier receipt; preserve generic failure and privacy.",
+      "Retain previous visible-card fallback and pending-request reuse changes."
+    ],
+    "limits": [
+      "Specific offending FIT raw value is not known.",
+      "The saved-code replay covers known valid literals using synthetic counts/time/identity, not live completeness of every model.",
+      "Old readers reject the new opaque cache extension as an ordinary miss on rollback."
+    ],
+    "liveObserverPreparation": {
+      "version": 1,
+      "kind": "chassis-live-failure-evidence-local-preparation-v1",
+      "recordedAt": "2026-12-02T13:53:44.278159+00:00",
+      "reviewer": "/root/runtime_review",
+      "independentReadOnlyReview": "no_blockers_reported",
+      "files": [
+        {
+          "path": "scripts/catalog-next/japan-chassis-reliability-live.mjs",
+          "sha256": "d4b7a1779977ca56c5e33f02a6c2be75a9586f2722157e8232129cc382948022",
+          "bytes": 20525
+        },
+        {
+          "path": "tests/catalog-next-japan-chassis-reliability-live.test.mjs",
+          "sha256": "5e69feb978e9c18a7e1d990f9b035761ce5d421d4bf0669c3c91d050cda23736",
+          "bytes": 27260
+        }
+      ],
+      "focusedTests": {
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "pythonJsParityCases": 69,
+        "logSha256": "873c3d92206fdc83c440d78f878ba731d2153caa51b1ba5348efdd4ddf0b19c4"
+      },
+      "successAdmissionSchemaUnchanged": true,
+      "nativeCiEstablished": false,
+      "supplierRequests": 0,
+      "publicRequests": 0
+    },
+    "browserVerificationSha256": "018f0e9d875b7b761dbe22e8b06c626aeb2dad0de18fe271a4f551d55843bb63",
+    "savedCodeNativeBinding": {
+      "version": 1,
+      "kind": "saved-model-replay-to-native-runtime-binding",
+      "runtimeSha": "4aa3867f83b1866d1f5f196c5cf9117d80b94103",
+      "runtimeTree": "725e43f6d594c4b811cc8c168d5200397c27be83",
+      "soleParent": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+      "replayReportSha256": "3f44d2b4333bf3a3b4755d256f23f498bdef3e1d187181cba5d21fc25bbcf76b",
+      "replayExecutedBeforePublication": true,
+      "replayRepeated": false,
+      "sourceBytesEqualToPublishedCommit": true,
+      "transitiveSourceFilesVerified": 42,
+      "cumulativeCandidateFilesVerified": 18,
+      "inputReportSha256": "fc356890e0f2dd6623d296827c2d432d5c6f5cffa53a7286afca134d1a374bef",
+      "inputReportUnchanged": true,
+      "counts": {
+        "models": 342,
+        "knownModelCodePairs": 1005,
+        "distinctLiteralCodes": 966,
+        "syntheticDirectoryClientReads": 342,
+        "syntheticObservationEnvelopes": 1005,
+        "ownScopeChecks": 1026,
+        "negativeScopeChecks": 684,
+        "modelsWithAdditionalFamilyOrAliasCodes": 21
+      },
+      "synthetic": {
+        "groupCounts": 1,
+        "groupFormat": "KUZOV/TAG1 constructed from sanitized known card code literals",
+        "observedAt": "2026-12-02T11:00:00.000Z",
+        "clock": "2026-12-02T12:00:00.000Z",
+        "offerIds": "local synthetic replay identifiers",
+        "offerSourceAndMarket": "synthetic admitted-AJ context",
+        "originalPerCarIdsAndObservationTimesUnavailable": true
+      },
+      "preservedLimitations": {
+        "baselineReportUnmodified": true,
+        "baselineAllSavedKnownCodesPass": false,
+        "directoryModelsWithoutSavedCards": 504,
+        "invalidDirectoryIdentityObservations": 12,
+        "invalidCodeRows": 1,
+        "unknownCodeRows": 1,
+        "invalidExample": {
+          "make": "TESLA",
+          "model": "MODELS",
+          "category": "forbidden_characters",
+          "rawValueUnavailable": true
+        },
+        "unknownExample": {
+          "make": "HUMMER",
+          "model": "OTHER",
+          "unknownCodeRows": 1
+        },
+        "originalPerCarFirstSeenAtAndSourceAdmissionNotRecoverableFromThisReport": true
+      },
+      "productionAcceptanceEstablished": false,
+      "networkRequests": 0,
+      "repoMutations": 0
+    },
+    "sourceBinding": {
+      "version": 1,
+      "controllerBase": "552a7f86b9093382683628ff9f6e070094ddde33",
+      "source": {
+        "version": 1,
+        "kind": "japan-chassis-source-recovery-source-v1",
+        "retainedRuntime": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+        "runtimeSha": "4aa3867f83b1866d1f5f196c5cf9117d80b94103",
+        "runtimeTree": "725e43f6d594c4b811cc8c168d5200397c27be83",
+        "runtimeDiffSha256": "a3e84c7d410d0e820c856ef0043075405de0a165e6d32f3af5f9245258c93011",
+        "manifestSha256": "cb7cf4a461a9d96118eddc55871dbc5307d80cb44d58b68f4e950b01ebe0b224",
+        "files": 18
+      },
+      "runtimeDiffBytes": 123078,
+      "reviewedFiles": [
+        {
+          "path": "apps/web/components/catalog/CatalogCard.tsx",
+          "beforeMode": "100644",
+          "afterMode": "100644",
+          "beforeSha256": "f8fbf12cae608c858526c9090f9f97540fb90adf5f7e5b613f9b00e337c8eff7",
+          "afterSha256": "0087df24ecb3bfc44a295c44ceaa7fc481ddbe10ee3d11cd8cc219cb1718a783"
+        },
+        {
+          "path": "apps/web/components/catalog/CatalogChassisContext.tsx",
+          "beforeMode": null,
+          "afterMode": "100644",
+          "beforeSha256": null,
+          "afterSha256": "2be6ee1f0a12c6ef53b57f04722c2f7510ab6921e734f2afcf226a5e159903e4"
+        },
+        {
+          "path": "apps/web/components/catalog/CatalogChassisSelect.tsx",
+          "beforeMode": "100644",
+          "afterMode": "100644",
+          "beforeSha256": "602f03d5bce780055c8413b225e179c452ab1552056bdd7e88d81aed86c2a163",
+          "afterSha256": "5d18a436c19abee6bc3ca0c91a79751109c797ee83543cf60fdb3378c8406d06"
+        },
+        {
+          "path": "apps/web/components/catalog/CatalogSelectionContext.tsx",
+          "beforeMode": "100644",
+          "afterMode": "100644",
+          "beforeSha256": "84cb22329e7c9f5ebd5941ba52a0abc43246b04f0da7b152393fa28697d07458",
+          "afterSha256": "b00d3bedc048f348e8499afbb9e8084b5524abe82f86350f3a645b57f032236e"
+        },
+        {
+          "path": "apps/web/lib/catalog/ajes-chassis-directory.ts",
+          "beforeMode": "100644",
+          "afterMode": "100644",
+          "beforeSha256": "3e148cb956e94deec7c7407d61b02693764c80633b2e015b4f79ed6ad8131b6b",
+          "afterSha256": "bdf08a5497c0d47c72d49b67e12a102a437944b73867c437839051156313ddc7"
+        },
+        {
+          "path": "apps/web/lib/catalog/ajes-chassis-parser.ts",
+          "beforeMode": null,
+          "afterMode": "100644",
+          "beforeSha256": null,
+          "afterSha256": "fdcf3a60da66ce8a6b8174bed101b25d2a058b0b4c0d9c87fe4a5eb2ffc9c318"
+        },
+        {
+          "path": "apps/web/lib/catalog/ajes-chassis-protocol.ts",
+          "beforeMode": "100644",
+          "afterMode": "100644",
+          "beforeSha256": "42c59cdf4454620ade2a96381ab97915c058039bf3a8af24634346cd9f7afae0",
+          "afterSha256": "9e954ea1678361c404fca887c38e023174e81b3d40d7a757278a17c1287597df"
+        },
+        {
+          "path": "apps/web/lib/catalog/ajes-client.ts",
+          "beforeMode": "100644",
+          "afterMode": "100644",
+          "beforeSha256": "5940ac82aeb2970db7b143d3dbe4ee0b0509cc30a41a3fb2f1df3cb7722fbb9c",
+          "afterSha256": "0ee3e9fe0ef6d534ddf6f1cf583d97b130bdcbb72c30374bd295008852532c11"
+        },
+        {
+          "path": "apps/web/lib/catalog/ajes-read-receipt.ts",
+          "beforeMode": "100644",
+          "afterMode": "100644",
+          "beforeSha256": "9caa4e473d54b2bd14b95846027cb0600428836ccaf2830d1107aec0c776123f",
+          "afterSha256": "f4c1ed44d58476072e10f83031424e4677538572ae032e4eded0188eaa489b41"
+        },
+        {
+          "path": "apps/web/lib/catalog/ajes-request-diagnostic.ts",
+          "beforeMode": "100644",
+          "afterMode": "100644",
+          "beforeSha256": "3e40f2495ef523084d6644e1f0d93caec3a4c9f31262c4bae2bf776d3096ae0b",
+          "afterSha256": "b762e9c9f1f24fdbcb81a9c0a225d9a385bce03a90acc8b0c9a8c1fb15210150"
+        },
+        {
+          "path": "apps/web/lib/catalog/japan-observed-chassis.ts",
+          "beforeMode": null,
+          "afterMode": "100644",
+          "beforeSha256": null,
+          "afterSha256": "b365b9c0d12dc82df29170a05fef812554d9efe3b991fd6b2b897aa0d4491236"
+        },
+        {
+          "path": "tests/browser/japan-chassis-reliability-fixture.tsx",
+          "beforeMode": null,
+          "afterMode": "100644",
+          "beforeSha256": null,
+          "afterSha256": "bef179ddecf512687acbd955dc7e1df9c8caccd1c7447bdb89b67c0291d12ca2"
+        },
+        {
+          "path": "tests/browser/japan-chassis-reliability.mjs",
+          "beforeMode": null,
+          "afterMode": "100644",
+          "beforeSha256": null,
+          "afterSha256": "958d249878237f484fdff9759e000cbae5c81139d81fc3af0375dc7802e18ea7"
+        },
+        {
+          "path": "tests/japan-chassis-corpus.test.ts",
+          "beforeMode": null,
+          "afterMode": "100644",
+          "beforeSha256": null,
+          "afterSha256": "38126b0d5592315fdd6eab38f8ed7135f1195343b3d2fb60f4ed93bf242c5bae"
+        },
+        {
+          "path": "tests/japan-chassis-directory.test.ts",
+          "beforeMode": "100644",
+          "afterMode": "100644",
+          "beforeSha256": "a40754c996b7285c4e0c331ffbc592fe46bc4a3f9738cc19c77715d5ce55322b",
+          "afterSha256": "b5a9f3cc7e2ef3075a560475a33a2fb7b8b3041789d24a12779a6a7899fe8d02"
+        },
+        {
+          "path": "tests/japan-chassis-parser.test.ts",
+          "beforeMode": null,
+          "afterMode": "100644",
+          "beforeSha256": null,
+          "afterSha256": "88d961da5b46a07de6ac2f3cb194d306d430e15219cc6b5c7ad35ac43530372e"
+        },
+        {
+          "path": "tests/japan-chassis-route-integration.test.ts",
+          "beforeMode": null,
+          "afterMode": "100644",
+          "beforeSha256": null,
+          "afterSha256": "a64a31ed23903b53400739ab6c9879a58e4ea73031a3c9203f092518d568d21b"
+        },
+        {
+          "path": "tests/japan-observed-chassis.test.ts",
+          "beforeMode": null,
+          "afterMode": "100644",
+          "beforeSha256": null,
+          "afterSha256": "d2540815668448c84cc79b108b6325c17c21b4fc44caef8866b3444e65c2bb6f"
+        }
+      ],
+      "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+      "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+      "pricingToServingDiffSha256": "11ea541e37dad9699e6280843dca4b8b9661e387e4ceb61789cac60989e6904c",
+      "pricingToServingDiffBytes": 2846801,
+      "retainedImage": "sha256:00f48577c52c64a707b49b574e127e1eabf755bc1ebaee117a431c0bb026e23b",
+      "onlyServingPlanChangedKeys": [
+        "runtimeSha",
+        "runtimeTree",
+        "runtimeDiffSha256",
+        "runtimeFiles",
+        "pricingToServingDiffSha256",
+        "pricingToServingFiles"
+      ],
+      "historicalC07ScopeSha256": "d60b9756d209b5a1eeb3da557a8e8976dcb6799c06ee6b56b026eb8802541ec5",
+      "pricingToServingFileCount": 349
+    },
+    "nativeSourceVerificationSha256": "474061a0140f8b9c8b31cddffb10f5ab49d2896069a7990486ebeaad327d2a18",
+    "controllerOrderedLiveTests": {
+      "passed": 67,
+      "failed": 0,
+      "skipped": 0,
+      "actualPublicationBlockExecutedWithOfflineCapabilities": true,
+      "profiles": [
+        "c07",
+        "4aa"
+      ],
+      "logSha256": "cd956f708625d26dc2df837fd86fbb398fa7ec972dd3f9e4508d97f979acf9fe"
+    },
+    "fullControllerTests": {
+      "total": 2987,
+      "passed": 2956,
+      "failed": 0,
+      "skipped": 31,
+      "existingSkipsPreserved": true,
+      "durationMs": 52204.214837,
+      "logSha256": "ffe90a45a86a85267308e718f573a539ffba3524a6beec40fc3faafd076a7aa3"
+    },
+    "controllerPreparationProofSha256": "84a4c1119b16d9b3d5ded02e880ff6424b467cd462dd1140fa45a427d941bb7f"
   }
 }

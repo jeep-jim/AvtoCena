@@ -9,6 +9,7 @@ import {preserveSharingRestorationLiveDiagnostic} from '../scripts/catalog-next/
 import {checkedSharingRestorationLiveDiagnostic, SHARING_RESTORATION_LIVE_DIAGNOSTIC_KIND,
   SHARING_RESTORATION_LIVE_DIAGNOSTIC_LIMIT} from '../scripts/catalog-next/sharing-restoration-live-adapter.mjs';
 import {isRestoredSharingFamilyProfile, isSelectionUsabilityFamilyProfile,
+  isJapanChassisReliabilityFamilyProfile as isJapanChassisReliabilityProfile,
   isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile,
   SELECTION_USABILITY_EXACT_SOURCE_PROOF, SELECTION_USABILITY_CODE_PATHS}
   from '../scripts/catalog-next/selection-usability-code-scope.mjs';
@@ -24,11 +25,12 @@ import {sharingRestorationPlan} from './helpers/sharing-restoration-browser-fixt
 import {selectionCompatibilityPlan} from './helpers/selection-sharing-compatibility-fixture.mjs';
 import {selectionPreviewPlan} from './helpers/selection-social-preview-fixture.mjs';
 import {selectionEntryPlan} from './helpers/selection-entry-fixture.mjs';
-import {isJapanChassisReliabilityProfile, JAPAN_CHASSIS_RELIABILITY_EXACT_SOURCE_PROOF,
+import {JAPAN_CHASSIS_RELIABILITY_EXACT_SOURCE_PROOF,
   JAPAN_CHASSIS_RELIABILITY_CODE_PATHS} from '../scripts/catalog-next/japan-chassis-reliability-code-scope.mjs';
 import {japanChassisReliabilityLiveAcceptancePassed, checkedJapanChassisReliabilityDirectory,
   JAPAN_CHASSIS_RELIABILITY_LIVE_KIND, JAPAN_CHASSIS_RELIABILITY_LIVE_SCOPE}
   from '../scripts/catalog-next/japan-chassis-reliability-live.mjs';
+import {japanChassisSourceRecoveryPlan} from './helpers/japan-chassis-source-recovery-fixture.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const source = readFileSync(new URL('../scripts/catalog-next/daily-release.mjs', import.meta.url), 'utf8');
@@ -178,8 +180,9 @@ async function fixture(t, {plan=sharingRestorationPlan(), exit=1, passed=false, 
     usability:() => writtenUsability, chassis:() => writtenChassis};
 }
 
-test('chassis successor requires the ordered MINI, N BOX and FIT reports without replacing earlier evidence', async t => {
-  const f = await fixture(t, {plan:chassisPlan(), passed:true, exit:0});
+for(const [profileName,profilePlan] of [['c07 chassis',chassisPlan],['4aa source recovery',japanChassisSourceRecoveryPlan]]) {
+test(profileName+' requires the ordered MINI, N BOX and FIT reports without replacing earlier evidence', async t => {
+  const f = await fixture(t, {plan:profilePlan(), passed:true, exit:0});
   const result = await f.run(), details = JSON.parse(result.detailsRaw);
   assert.deepEqual(f.calls.map(call=>path.basename(call.script)),
     ['sharing-restoration-live.mjs', 'selection-usability-live.mjs', 'japan-chassis-reliability-live.mjs']);
@@ -209,8 +212,10 @@ for (const [name, options, error, count] of [
   ['FIT pass flag', {chassisMutation:r=>{r.passed=false;}}, 'japan_chassis_reliability_live', 3],
   ['FIT GS6 proof', {chassisMutation:r=>{r.checks.directory[0].requiredCodePresent=false;}}, 'japan_chassis_reliability_live', 3],
   ['FIT binding', {chassisMutation:r=>{r.runtimeSha='0'.repeat(40);}}, 'japan_chassis_reliability_live', 3],
-]) test('chassis successor stops when required evidence fails: '+name, async t => {
-  const f = await fixture(t, {plan:chassisPlan(), exit:0, passed:true, ...options});
+  ['FIT failure metadata cannot coexist with acceptance', {chassisMutation:r=>{r.error={stage:'directory_first',code:'response_status',timeout:false,
+    response:{siteStatus:503,bodyState:'complete',reason:'invalid_response'}};}}, 'japan_chassis_reliability_live', 3],
+]) test(profileName+' stops when required evidence fails: '+name, async t => {
+  const f = await fixture(t, {plan:profilePlan(), exit:0, passed:true, ...options});
   await assert.rejects(f.run(), {message:'china_daily_release_'+error});
   assert.equal(f.calls.length, count);
   if (count<3) assert.equal(existsSync(f.chassisExportPath), false);
@@ -221,6 +226,7 @@ for (const [name, options, error, count] of [
     assert.equal(Object.hasOwn(details,'japanChassisReliabilityReportBase64'), false);
   }
 });
+}
 
 test('only the exact restoration selects the additive runner and hashed bounded sidecar', async t => {
   const f = await fixture(t);

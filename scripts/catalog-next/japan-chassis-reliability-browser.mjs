@@ -1,4 +1,4 @@
-import {isJapanChassisReliabilityProfile} from './japan-chassis-reliability-code-scope.mjs';
+import {isJapanChassisReliabilityFamilyProfile as isJapanChassisReliabilityProfile} from './selection-usability-code-scope.mjs';
 
 const need=(value,code)=>{if(!value)throw Error('japan_chassis_reliability_fixture_'+code);};
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);

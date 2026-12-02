@@ -1,6 +1,6 @@
 import {isSelectionUsabilityFamilyProfile, isRestoredSharingFamilyProfile, isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed} from './selection-usability-code-scope.mjs';
 import {selectionUsabilityLiveAcceptancePassed} from './selection-usability-live.mjs';
-import {isJapanChassisReliabilityProfile} from './japan-chassis-reliability-code-scope.mjs';
+import {isJapanChassisReliabilityFamilyProfile as isJapanChassisReliabilityProfile} from './selection-usability-code-scope.mjs';
 import {japanChassisReliabilityLiveAcceptancePassed} from './japan-chassis-reliability-live.mjs';
 import {checkedSharingRestorationLiveDiagnostic, SHARING_RESTORATION_LIVE_DIAGNOSTIC_LIMIT} from './sharing-restoration-live-adapter.mjs';
 import {readSelectionSocialPreviewFixtures, selectionSocialPreviewFixtureProofPassed} from './selection-social-preview-browser.mjs';

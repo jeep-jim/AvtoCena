@@ -1,3 +1,5 @@
+import {JAPAN_CHASSIS_SOURCE_RECOVERY_RETAINED_RUNTIME, JAPAN_CHASSIS_SOURCE_RECOVERY_RETAINED_IMAGE,
+  JAPAN_CHASSIS_SOURCE_RECOVERY_EXACT_SOURCE_PROOF, japanChassisSourceRecoveryBindingReady} from './japan-chassis-source-recovery-code-scope.mjs';
 import {JAPAN_CHASSIS_RELIABILITY_RETAINED_RUNTIME, JAPAN_CHASSIS_RELIABILITY_RETAINED_IMAGE,
   JAPAN_CHASSIS_RELIABILITY_EXACT_SOURCE_PROOF, japanChassisReliabilityBindingReady} from './japan-chassis-reliability-code-scope.mjs';
 import {SELECTION_USABILITY_RETAINED_RUNTIME, SELECTION_USABILITY_RETAINED_IMAGE, SELECTION_USABILITY_EXACT_SOURCE_PROOF, selectionUsabilityBindingReady,
@@ -114,6 +116,12 @@ const japanChassisReliabilityReceipt = receipt => japanChassisReliabilityBinding
   && receipt?.release === JAPAN_CHASSIS_RELIABILITY_EXACT_SOURCE_PROOF.runtimeSha
   && receipt.retainedRuntimeSha === JAPAN_CHASSIS_RELIABILITY_RETAINED_RUNTIME
   && receipt.retainedImageId === JAPAN_CHASSIS_RELIABILITY_RETAINED_IMAGE;
+const japanChassisSourceRecoveryReceipt = receipt => japanChassisSourceRecoveryBindingReady()
+  && receipt?.release === JAPAN_CHASSIS_SOURCE_RECOVERY_EXACT_SOURCE_PROOF.runtimeSha
+  && receipt.retainedRuntimeSha === JAPAN_CHASSIS_SOURCE_RECOVERY_RETAINED_RUNTIME
+  && receipt.retainedImageId === JAPAN_CHASSIS_SOURCE_RECOVERY_RETAINED_IMAGE;
+const japanChassisReliabilityFamilyReceipt = receipt =>
+  japanChassisReliabilityReceipt(receipt) || japanChassisSourceRecoveryReceipt(receipt);
 const sharingRestorationReceipt = receipt => sharingRestorationBindingReady()
   && receipt?.release === SHARING_RESTORATION_EXACT_SOURCE_PROOF.runtimeSha
   && receipt.retainedRuntimeSha === SHARING_RESTORATION_RETAINED_RUNTIME
@@ -166,7 +174,7 @@ function hostProof(value, reference) {
             && receipt.retainedImageId === JAPAN_STABILITY_CATALOG_UI_RETAINED_IMAGE
           || receipt.retainedRuntimeSha === PRIVACY_UI_RETAINED_RUNTIME
             && receipt.retainedImageId === PRIVACY_UI_RETAINED_IMAGE
-          || japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt) || numericCountUiReceipt(receipt) || strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt) || selectionCitySharingReceipt(receipt) || japanMiniRelatedCountReceipt(receipt) || selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt) || selectionUsabilityReceipt(receipt) || selectionEntryReceipt(receipt) || japanChassisReliabilityReceipt(receipt))), 'count_acceptance_scope');
+          || japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt) || numericCountUiReceipt(receipt) || strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt) || selectionCitySharingReceipt(receipt) || japanMiniRelatedCountReceipt(receipt) || selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt) || selectionUsabilityReceipt(receipt) || selectionEntryReceipt(receipt) || japanChassisReliabilityFamilyReceipt(receipt))), 'count_acceptance_scope');
   need(browser?.release === receipt.release && browser.nonce === receipt.nonce && browser.passed === true
     && browser.functionalPassed === true && (japanPolicy ? observedTiming(browser) : browser.speedPassed === true)
     && browser.countAcceptance === receipt.countAcceptance
@@ -537,7 +545,7 @@ function acceptanceProof(candidate, intent, evidence) {
     && hash(Buffer.concat([evidence.browserSpeedBytes, evidence.browserDetailsBytes])) === receipt.browser.reportSha256, 'report_hashes');
   const japanPolicy = receipt.acceptancePolicy === JAPAN_OBSERVED_TIMING_POLICY;
   const miniRelatedCount = japanMiniRelatedCountReceipt(receipt);
-  const socialPreview = selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt) || selectionUsabilityReceipt(receipt) || selectionEntryReceipt(receipt) || japanChassisReliabilityReceipt(receipt);
+  const socialPreview = selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt) || selectionUsabilityReceipt(receipt) || selectionEntryReceipt(receipt) || japanChassisReliabilityFamilyReceipt(receipt);
   need(speed.release === candidate.runtimeSha && speed.passed === true && (japanPolicy
     ? speed.kind === (miniRelatedCount || socialPreview ? 'japan-mini-related-count-live-v1' : 'catalog-japan-browser-v1') && speed.codeScope === JAPAN_STABILITY_CODE_SCOPE
       && speed.nonce === intent.nonce && speed.generationManifestSha256 === candidate.generationManifestSha256
@@ -555,7 +563,7 @@ function acceptanceProof(candidate, intent, evidence) {
       && details.japanReportSha256 === receipt.browser.speedReportSha256, 'japan_timing_report_binding');
     if (miniRelatedCount || socialPreview) {
       need(japanMiniRelatedCountLiveAcceptancePassed(speed), 'japan_mini_related_count_live_binding');
-      if (selectionUsabilityReceipt(receipt) || selectionEntryReceipt(receipt) || japanChassisReliabilityReceipt(receipt)) {
+      if (selectionUsabilityReceipt(receipt) || selectionEntryReceipt(receipt) || japanChassisReliabilityFamilyReceipt(receipt)) {
         const encoded = details.selectionUsabilityReportBase64;
         need(typeof encoded === 'string' && encoded.length > 0 && encoded.length <= 88 * 1024, 'selection_usability_live_report');
         const raw = Buffer.from(encoded, 'base64');
@@ -566,7 +574,7 @@ function acceptanceProof(candidate, intent, evidence) {
           nonceSha256:hash(intent.nonce), oracleSha256:details.oracleSha256,
           generationManifestSha256:candidate.generationManifestSha256}), 'selection_usability_live_binding');
       }
-      if (japanChassisReliabilityReceipt(receipt)) {
+      if (japanChassisReliabilityFamilyReceipt(receipt)) {
         const encoded = details.japanChassisReliabilityReportBase64;
         need(typeof encoded === 'string' && encoded.length > 0 && encoded.length <= 88 * 1024, 'japan_chassis_reliability_live_report');
         const raw = Buffer.from(encoded, 'base64');

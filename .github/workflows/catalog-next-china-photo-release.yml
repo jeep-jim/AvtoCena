@@ -58,7 +58,7 @@ jobs:
           import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
           import {isRestoredSharingFamilyProfile as isSharingRestorationProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
           import {isSelectionUsabilityFamilyProfile, isSelectionEntryFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
-          import {isJapanChassisReliabilityProfile} from './scripts/catalog-next/japan-chassis-reliability-code-scope.mjs';
+          import {isJapanChassisReliabilityFamilyProfile as isJapanChassisReliabilityProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired,japanSanctionsUiRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
