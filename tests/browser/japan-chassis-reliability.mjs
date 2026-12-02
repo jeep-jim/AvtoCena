@@ -14,6 +14,9 @@ const git=ref=>execFileSync('git',['rev-parse',ref],{encoding:'utf8'}).trim();
 const workingTreeClean=execFileSync('git',['status','--porcelain','--untracked-files=no'],{encoding:'utf8'}).trim()===''&&execFileSync('git',['ls-files','--others','--exclude-standard','--','.',':(top,exclude)artifacts/**'],{encoding:'utf8'}).trim()==='';
 const report={version:1,kind:'japan-chassis-reliability-browser-v1',passed:false,source:{runtimeSha:git('HEAD'),runtimeTreeSha:git('HEAD^{tree}')},workingTreeClean,startedAt:new Date().toISOString(),finishedAt:null,cases:[],screenshots:[],pageErrors:[],externalRequests:[],chassisRequests:[],routerTransport:'fixture',chassisTransport:'fixture-source-codes',cardTransport:'actual-catalog-card-with-fixture-offers',liveSupplierTested:false};
 const write=()=>fs.writeFileSync(out+'/results.json',JSON.stringify(report,null,2));
+const publicOffers=JSON.parse(execFileSync(process.execPath,['--import','tsx','--import','./tests/helpers/offline-fetch.mjs','--input-type=module','-e',
+ 'import {japanChassisPublicFixtureOffers} from "./tests/helpers/japan-chassis-public-offers.ts";process.stdout.write(JSON.stringify(japanChassisPublicFixtureOffers()));'],{encoding:'utf8'}));
+const serializedPublicOffers=JSON.stringify(publicOffers).replace(/</g,'\\u003c');
 const makes=['Alfa Romeo','Audi','BMW','Chevrolet','Daihatsu','Fiat','Ford','Honda','Hyundai','Jaguar','Jeep','Kia','Lexus','Mazda','Mercedes-Benz','MINI','Mitsubishi','Nissan','Peugeot','Porsche','Renault','Skoda','Subaru','Suzuki','Toyota','Volkswagen','Volvo'];
 const models={version:1,brands:[['Honda',[]],['Toyota',[]]],models:[['Honda','N BOX',[],1],['Honda','FIT',[],1],['Toyota','AQUA',[],1]],stale:false};
 await build({entryPoints:['tests/browser/japan-chassis-reliability-fixture.tsx'],bundle:true,format:'iife',platform:'browser',jsx:'automatic',outfile:out+'/fixture.js',tsconfig:'apps/web/tsconfig.json',define:{'process.env.NODE_ENV':'"production"','process.env':'{}'},plugins:[{name:'fixture-next',setup(b){
@@ -35,7 +38,7 @@ const server=http.createServer((req,res)=>{
  const file=path.join(out,path.basename(u.pathname));
  if(fs.existsSync(file)&&fs.statSync(file).isFile()){res.setHeader('Content-Type',file.endsWith('.css')?'text/css':file.endsWith('.js')?'text/javascript':'application/octet-stream');res.end(fs.readFileSync(file));return;}
  if(/\.(?:png|webp|jpg|woff2)$/.test(u.pathname)){res.statusCode=404;res.end();return;}
- res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<!doctype html><html lang="ru" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/fixture.css"></head><body><div id="root"></div><script src="/fixture.js"></script></body></html>');
+ res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<!doctype html><html lang="ru" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/fixture.css"></head><body><div id="root"></div><script>window.__japanChassisPublicOffers='+serializedPublicOffers+';</script><script src="/fixture.js"></script></body></html>');
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox']});
@@ -116,7 +119,11 @@ try{
    add('scope-and-unmount',{oldModelCodeAbsent:true,currentModelCodePresent:true,unmountedCardsRemoved:true,noCrossModelFallback:true});
 
    mode='fail';form=await open();await form.locator('[data-japan-chassis-state="partial"]').waitFor();
-   for(const code of ['JF1','NHP10','FOREIGN','EXPIRED','FUTURE','CHINA','GREEN'])assert.equal(await form.getByRole('button',{name:code,exact:true}).count(),0,code);
+   assert.equal(await page.evaluate(()=>window.__japanChassisPublicOffers.every(offer=>['sourceId','operational','vin','frameNumber'].every(field=>!Object.hasOwn(offer,field)))),true);
+   for(const code of ['JF1','NHP10','FOREIGN','EXPIRED','FUTURE','CHINA','GREEN','UNATTESTED','UNADMITTED','WITHDRAWN','TAMPERED'])assert.equal(await form.getByRole('button',{name:code,exact:true}).count(),0,code);
+   const cardCount=id=>page.locator('article').filter({has:page.locator('a[href*="/cars/offer/'+id+'/"]')}).count();
+   for(const id of ['ajes-stats-unadmitted','jptrade-fixture'])assert.equal(await cardCount(id),0,id+' card must not render');
+   for(const id of ['ajes-stats-green','ajes-stats-unattested','ajes-stats-tampered'])assert.equal(await cardCount(id),1,id+' must be rejected by the observation rule, not hidden by the card');
    assert.equal(await form.getByRole('button',{name:'GS6',exact:true}).count(),1);
    add('source-and-age',{japanAuctionOnly:true,otherMakeExcluded:true,otherModelExcluded:true,expiredExcluded:true,futureExcluded:true});
 
