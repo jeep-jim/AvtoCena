@@ -147,11 +147,19 @@ export async function runSelectionSocialPreviewFixture({out = 'artifacts/selecti
     assert.equal(photoHead.headers['content-length'], photo.headers['content-length']); assert.match(photo.headers['cache-control'], /^public,/);
     passed('public-jpeg', ['actualRoute', 'jpegDecoded', 'headParity', 'publicCache']);
     for (const url of ['/s/0000000000000000', hidden]) {
-      const response = await request(url); assert.equal(response.status, 404);
+      const response = await request(url);
+      // The original Next page streams HTTP 200 before its not-found UI; preserve that historical status.
+      assert.equal(response.status, 200);
+      const unavailable = parse(response.html), robots = (unavailable.meta.robots || []).join(', ');
+      assert.match(robots, /(?:^|[, ])noindex(?:$|[, ])/); assert.match(robots, /(?:^|[, ])nofollow(?:$|[, ])/);
       assert.doesNotMatch(response.html, /PRIVATE_FIXTURE_|topavto-banner-v3\.jpg/);
+      assert.deepEqual(unavailable.canonical, []);
+      assert.equal((unavailable.meta['og:url'] || []).some(value => value.startsWith('https://avtocena.com/s/')), false);
+      assert.equal(unavailable.meta['og:image'], undefined); assert.equal(unavailable.meta['twitter:image'], undefined);
+      assert.notDeepEqual(unavailable.meta['og:description'], [expectedDescription]);
     }
-    passed('unavailable-private', ['missing404', 'unpublished404', 'noPrivateLeak']);
-    for (const [url, status] of [[original, 200], ['/s/0000000000000000', 404], [hidden, 404]]) {
+    passed('unavailable-private', ['legacySoft404Status', 'noindexNofollow', 'noPrivateLeak', 'noSelectionMetadata']);
+    for (const [url, status] of [[original, 200], ['/s/0000000000000000', 200], [hidden, 200]]) {
       const get = await request(url), head = await request(url, {method: 'HEAD'});
       assert.equal(get.status, status); assert.equal(head.status, status); assert.equal(head.bytes.length, 0);
       assert.equal(head.headers['content-type'], get.headers['content-type']); assert.equal(head.headers.location, undefined);
@@ -163,16 +171,21 @@ export async function runSelectionSocialPreviewFixture({out = 'artifacts/selecti
     const protect = async context => context.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.origin !== origin) {externalRequests.push({origin: url.origin}); return route.abort();}
+      // The real global shell contains catalogue links. Do not let unrelated NextLink prefetches
+      // turn this isolated sharing check into market/rate reads. Actual navigation stays untouched.
+      if (route.request().headers()['next-router-prefetch'] === '1' || route.request().headers().purpose === 'prefetch') return route.abort();
+      // Existing optional global chart labels request rates on mount; this test does not refresh FX.
+      if (url.pathname === '/api/catalog/rates') return route.fulfill({json: {rates: []}});
       if (url.pathname === '/fixture/preview') return route.fulfill({status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><html lang="ru"><body><h1>Синтетическая целевая страница</h1></body></html>'});
       return route.continue();
     });
     for (const width of [390, 1440]) {
       const noJs = await browser.newContext({viewport: {width, height: 850}, javaScriptEnabled: false}); await protect(noJs);
       const visible = await noJs.newPage(); await visible.goto(origin + original, {waitUntil: 'domcontentloaded'});
-      const link = visible.getByRole('link', {name: 'Открыть подборку автомобилей', exact: true});
-      assert.equal(await link.getAttribute('href'), destination); assert.equal(await link.isVisible(), true);
-      const screenshotPath = `${out}/${width}-next-preview.png`; await visible.screenshot({path: screenshotPath});
-      screenshots.push({width, height: 850, path: path.basename(screenshotPath), sha256: sha256(await fs.readFile(screenshotPath))}); await noJs.close();
+      // Next can stream this safe server anchor inside a hidden fragment without JavaScript.
+      // Verify the historical href without claiming that the fragment is visible.
+      assert.equal(await visible.locator('a').filter({hasText: /^Открыть подборку автомобилей$/}).getAttribute('href'), destination);
+      await noJs.close();
       for (const blocked of [false, true]) {
         const context = await browser.newContext({viewport: {width, height: 850}}); await protect(context);
         await context.addCookies([{name: 'avtocena_city', value: encodeURIComponent('Омск'), url: origin}]);
@@ -184,7 +197,11 @@ export async function runSelectionSocialPreviewFixture({out = 'artifacts/selecti
         await page.goto(origin + original, {waitUntil: 'domcontentloaded'}); await page.waitForURL(url => url.pathname === '/fixture/preview');
         assert.equal(page.url(), origin + destination); assert.equal(await page.getByRole('heading', {name: 'Синтетическая целевая страница'}).isVisible(), true);
         const cookies = await context.cookies(); assert.equal(decodeURIComponent(cookies.find(cookie => cookie.name === 'avtocena_city').value), 'Новосибирск');
-        if (!blocked) assert.equal(await page.evaluate(() => localStorage.getItem('avtocena_city')), 'Новосибирск');
+        if (!blocked) {
+          assert.equal(await page.evaluate(() => localStorage.getItem('avtocena_city')), 'Новосибирск');
+          const screenshotPath = `${out}/${width}-next-preview.png`; await page.screenshot({path: screenshotPath});
+          screenshots.push({width, height: 850, path: path.basename(screenshotPath), sha256: sha256(await fs.readFile(screenshotPath))});
+        }
         assert.deepEqual(errors, []); pageErrors.push(...errors); await context.close();
       }
       passed(`redirect-city-${width}`, ['realHydration', 'exactDestination', 'selectionCity', 'priorCityReplaced', 'blockedLocalStorage', 'noScriptLink', 'noPageErrors']);

@@ -160,6 +160,9 @@ test('actual short-link metadata retains custom or default title and public JPEG
   state.__selectionMetadataPublic=null;
   const unavailable=await generateMetadata({params:Promise.resolve({token})});
   assert.equal(unavailable.title,'Подборка недоступна');assert.deepEqual(unavailable.robots,{index:false,follow:false});assert.equal(unavailable.openGraph,undefined);
+  state.__selectionMetadataRecord=null;
+  const missing=await generateMetadata({params:Promise.resolve({token})});
+  assert.equal(missing.title,'Ссылка не найдена');assert.deepEqual(missing.robots,{index:false,follow:false});assert.equal(missing.openGraph,undefined);
  }finally{
   delete state.__selectionMetadataRecord;delete state.__selectionMetadataPublic;
   await rm(dir,{recursive:true,force:true});

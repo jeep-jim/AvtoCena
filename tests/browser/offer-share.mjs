@@ -59,17 +59,25 @@ try{
     if(mode==='estimate'){assert.equal(target.searchParams.get('estimate'),'eyJ5ZWFyIjoiMjAyMyJ9');assert.equal(target.searchParams.has('calculation'),false);}
     if(mode==='mini'){assert.equal(targets.get(new URL(url).pathname).mini,true);assert.equal((await page.evaluate(()=>window.copied)).length,1);}
    }
-   check(width,'legacy-message',['captionAndUrl','savedCalculationPreserved','cityPreserved','dealerPreserved','defaultAndEstimatePreserved','miniPreserved','readyUrlVisible']);
+   for(const mini of [false,true]){
+    await start();if(mini)await page.evaluate(()=>document.documentElement.dataset.miniapp='true');await send();url=await ready();
+    const beforeSend=await page.evaluate(()=>({native:window.nativeCalls.length,clipboard:window.clipboardAttempts.length,commands:window.nativeCopyAttempts.length}));
+    await page.getByRole('button',{name:'Отправить',exact:true}).click();await ready();
+    const afterSend=await page.evaluate(()=>({native:window.nativeCalls.length,clipboard:window.clipboardAttempts.length,commands:window.nativeCopyAttempts.length}));
+    assert.deepEqual(afterSend,{...beforeSend,native:beforeSend.native+1});assert.equal(await page.evaluate(()=>window.nativeCalls.at(-1).text),`Chevrolet Trax Turbo 1.2 — 2023, 1,5 л — 1 800 000 ₽\n${url}`);
+    assert.equal(resultTarget(url).searchParams.get('calculation'),'11111111-1111-1111-1111-111111111111');
+   }
+   check(width,'legacy-message',['captionAndUrl','savedCalculationPreserved','cityPreserved','dealerPreserved','defaultAndEstimatePreserved','miniPreserved','readyUrlVisible','explicitSendUsesNative']);
 
    for(const pending of [false,true]){
     await start('&calculation=old&powerHp=200&estimate=eyJ5ZWFyIjoiMjAyMyJ9');
-    await page.evaluate(pending=>{const parameters=document.querySelector('.ac-inline-parameters');parameters.dataset.shareYear='9999';parameters.dataset.shareEngineCc='9999';parameters.dataset.shareFuel='electric';parameters.dataset.shareEstimate='eyJ5ZWFyIjoiOTk5OSJ9';if(pending)parameters.dataset.sharePending='true';else parameters.dataset.shareError='Для расчёта под ключ заполните мощность в разделе «Мощность».';},pending);
+    await page.evaluate(pending=>{const main=document.querySelector('[data-offer-id]');main.dataset.offerShareYear='2020';main.dataset.offerShareEngineCc='4496';main.dataset.offerShareFuel='electric';const parameters=document.querySelector('.ac-inline-parameters');parameters.dataset.shareCity='Казань';parameters.dataset.shareYear='9999';parameters.dataset.shareEngineCc='9999';parameters.dataset.shareFuel='electric';parameters.dataset.shareEstimate='eyJ5ZWFyIjoiOTk5OSJ9';if(pending)parameters.dataset.sharePending='true';else parameters.dataset.shareError='Для расчёта под ключ заполните мощность в разделе «Мощность».';},pending);
     await send();url=await ready();target=resultTarget(url);
     for(const key of ['estimate','calculation','powerHp','direct'])assert.equal(target.searchParams.has(key),false);
-    assert.equal(target.searchParams.get('city'),'Новокузнецк');assert.equal(await lastMessage(),`Chevrolet Trax Turbo 1.2 — 2024, 1,2 л — Цена уточняется\n${url}`);
+    assert.equal(target.searchParams.get('city'),'Казань');assert.equal(await lastMessage(),`Chevrolet Trax Turbo 1.2 — Цена уточняется\n${url}`);
     assert.equal(await page.locator('.ac-inline-parameters').getAttribute(pending?'data-share-pending':'data-share-error'),pending?'true':'Для расчёта под ключ заполните мощность в разделе «Мощность».');
    }
-   assert.deepEqual(calculationRequests,[]);check(width,'unfinished-calculation',['missingPowerShareAllowed','pendingShareAllowed','invalidEstimateOmitted','staleTotalOmitted','originalSpecsUsed','noCalculationRequests']);
+   assert.deepEqual(calculationRequests,[]);check(width,'unfinished-calculation',['missingPowerShareAllowed','pendingShareAllowed','invalidEstimateOmitted','staleTotalOmitted','unsafeSpecsOmitted','noCalculationRequests','currentDraftCityPreserved']);
 
    await start();await page.evaluate(()=>{window.clipboardMode='denied';window.nativeMode='not-allowed';});await send();url=await ready();
    assert.deepEqual(await page.evaluate(()=>window.copied),[]);assert.doesNotMatch(await page.getByRole('status').innerText(),/скопирована|Clipboard|denied/);

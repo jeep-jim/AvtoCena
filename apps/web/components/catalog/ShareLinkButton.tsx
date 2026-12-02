@@ -2,7 +2,7 @@
 import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
 import {copySelectionText} from "../../lib/dealers/selection-clipboard";
 import {PublicSheet} from "../ui/PublicSheet";
-import {offerShareTitle,offerShareUrl} from "../../lib/catalog/offer-share";
+import {offerShareCity,offerShareTitle,offerShareUrl} from "../../lib/catalog/offer-share";
 import {useState,useRef,useEffect} from "react";
 import {offerIdFromPath} from "../../lib/catalog/offer-url";
 
@@ -16,6 +16,11 @@ function currentShare(dealerId?:string):ShareSnapshot {
   const unavailable=Boolean(parameters?.dataset.shareError||parameters?.dataset.sharePending);
   const savedVersion=unavailable?undefined:page?.dataset.offerSavedVersion || document.querySelector<HTMLElement>("[data-offer-saved-version]")?.dataset.offerSavedVersion;
   const target=new URL(offerShareUrl(window.location.href,document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href||null,savedVersion));
+  const draftCity=parameters?.dataset.shareCity;
+  if(draftCity!==undefined){
+    const city=offerShareCity(draftCity);
+    if(city)target.searchParams.set('city',city);else target.searchParams.delete('city');
+  }
   target.searchParams.set('share','3');
   const estimate=unavailable?undefined:parameters?.dataset.shareEstimate;
   if(unavailable){for(const key of ['estimate','calculation','direct','powerHp'])target.searchParams.delete(key);}
@@ -28,9 +33,9 @@ function currentShare(dealerId?:string):ShareSnapshot {
   const totalRub=unavailable?null:price?(price.includes('₽')?Number(price.replace(/[^\d,.-]/g,'').replace(',','.')):null):parameters?null:Number(page?.dataset.offerPriceRub);
   const title=page?.dataset.offerShareName?offerShareTitle({
     title:page.dataset.offerShareName,
-    year:(!unavailable&&parameters?.dataset.shareYear)||page.dataset.offerShareYear,
-    engineCc:(!unavailable&&parameters?.dataset.shareEngineCc)||page.dataset.offerShareEngineCc,
-    fuel:(!unavailable&&parameters?.dataset.shareFuel)||page.dataset.offerShareFuel,totalRub,
+    year:unavailable?undefined:parameters?.dataset.shareYear||page.dataset.offerShareYear,
+    engineCc:unavailable?undefined:parameters?.dataset.shareEngineCc||page.dataset.offerShareEngineCc,
+    fuel:unavailable?undefined:parameters?.dataset.shareFuel||page.dataset.offerShareFuel,totalRub,
   }):unavailable?'Автомобиль — цена уточняется':document.title;
   const inMini=document.documentElement.dataset.miniapp==='true';
   const offerId=page?.dataset.offerId||(target.pathname.startsWith('/cars/offer/')?offerIdFromPath(target.pathname):'');
@@ -55,7 +60,7 @@ export function ShareLinkButton({className = "", compactMobile = false, iconOnly
     window.addEventListener('popstate',changed);
     return()=>{observer.disconnect();window.removeEventListener('popstate',changed);};
   },[ready,dealerId]);
-  async function share(copyOnly=false) {
+  async function share(copyOnly=false,nativeFirst=false) {
     if(sharing.current)return;
     sharing.current=true;setBusy(true);
     try {
@@ -82,7 +87,8 @@ export function ShareLinkButton({className = "", compactMobile = false, iconOnly
       };
       const desktop=window.matchMedia('(hover: hover) and (pointer: fine)').matches;
       if(copyOnly){await copy();return;}
-      if(desktop||(snapshot.inMini&&snapshot.offerId)){if(await copy()||!isCurrent())return;}
+      let copyAttempted=false;
+      if(!nativeFirst&&(desktop||(snapshot.inMini&&snapshot.offerId))){copyAttempted=true;if(await copy()||!isCurrent())return;}
       if(navigator.share){
         try{await navigator.share({title:snapshot.title,text:message});if(isCurrent())setStatus('');return;}
         catch(error){
@@ -90,7 +96,7 @@ export function ShareLinkButton({className = "", compactMobile = false, iconOnly
           if(!isCurrent())return;
         }
       }
-      if(!desktop&&!(snapshot.inMini&&snapshot.offerId))await copy();
+      if(!copyAttempted)await copy();
     }finally{sharing.current=false;setBusy(false);}
   }
   const button=iconOnly?<button type="button" onClick={()=>void share()} className={className} aria-label="Поделиться автомобилем" title={status||'Поделиться автомобилем'}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12v8h16v-8M12 16V3m-5 5 5-5 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg><span className="sr-only" aria-live="polite">{status}</span></button>:
@@ -99,7 +105,7 @@ export function ShareLinkButton({className = "", compactMobile = false, iconOnly
     <div className="space-y-4 p-5">
       <p className="text-sm font-semibold">{ready.title}</p>
       <input aria-label="Ссылка на автомобиль" readOnly value={ready.url} onFocus={e=>e.currentTarget.select()} onClick={e=>e.currentTarget.select()} className="w-full min-w-0 rounded-xl border border-[var(--ac-border)] bg-[var(--ac-surface-2)] p-3 text-base"/>
-      <div className="flex flex-wrap gap-3"><button type="button" disabled={busy} onClick={()=>void share(true)} className="min-h-11 rounded-xl bg-[#00A2E8] px-5 font-bold text-white disabled:opacity-50">Копировать</button>{typeof navigator.share==='function'&&<button type="button" disabled={busy} onClick={()=>void share()} className="min-h-11 rounded-xl bg-[var(--ac-surface-2)] px-5 font-bold disabled:opacity-50">Отправить</button>}</div>
+      <div className="flex flex-wrap gap-3"><button type="button" disabled={busy} onClick={()=>void share(true)} className="min-h-11 rounded-xl bg-[#00A2E8] px-5 font-bold text-white disabled:opacity-50">Копировать</button>{typeof navigator.share==='function'&&<button type="button" disabled={busy} onClick={()=>void share(false,true)} className="min-h-11 rounded-xl bg-[var(--ac-surface-2)] px-5 font-bold disabled:opacity-50">Отправить</button>}</div>
       {status&&<p role="status" className="text-sm">{status}</p>}
     </div>
   </PublicSheet>}</>;
