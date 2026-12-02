@@ -9,6 +9,7 @@ import {JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF, JAPAN_MINI_RELATED_COUNT_CO
 import {SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF, SELECTION_SOCIAL_PREVIEW_CODE_PATHS}
   from '../scripts/catalog-next/selection-social-preview-code-scope.mjs';
 import {selectionCompatibilityPlan} from './helpers/selection-sharing-compatibility-fixture.mjs';
+import {sharingRestorationPlan} from './helpers/sharing-restoration-browser-fixture.mjs';
 
 const entry = fileURLToPath(new URL('../scripts/catalog-next/code-entry.mjs', import.meta.url));
 const names = ['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json'];
@@ -40,7 +41,7 @@ const entry=process.argv[1],inputs=JSON.parse(readFileSync(0,'utf8'));
 const checkedScope=(await import(new URL('./photo-code-scope.mjs',pathToFileURL(entry)))).checkedCatalogCodeScope;
 const pure={};
 for(const specifier of ['./japan-mini-related-count-code-scope.mjs','./selection-city-sharing-code-scope.mjs',
-  './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
+  './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs','./sharing-restoration-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
 const forbidden=()=>assert.fail('release capability forbidden in source verification');
 const results=[];
 for(const input of inputs){
@@ -187,4 +188,20 @@ test('sharing compatibility entry preserves the exact R2-to-MINI-to-daily bridge
     rejected(result,/^(?:china_code_entry_plan_predecessor|china_photo_scope_)/,true);
   const bad=successorFixture();bad.verified={retainedRuntime:JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF.runtimeSha};
   rejected(run([bad])[0],/^china_code_entry_scope$/,true);
+});
+
+
+test('historical sharing restoration requires exact R4 predecessor and fixed pricing without runtime or host work', () => {
+  const input=fixture(); Object.assign(input.plans['china-code-serving-plan.json'], sharingRestorationPlan());
+  const accepted=run([input])[0];
+  assert.equal(accepted.exitCode,0); assert.deepEqual(accepted.calls,['baselines','source']);
+  assert.equal(accepted.logs[0].retainedRuntime,selectionCompatibilityPlan().runtimeSha);
+  for(const edit of [
+    p=>p['china-code-serving-plan.json'].runtimeSha='a'.repeat(40),
+    p=>p['china-code-serving-plan.json'].runtimeFiles.push('packages/engine/index.ts'),
+    p=>p['china-code-serving-plan.json'].retainedRuntime=SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF.runtimeSha,
+    p=>p['china-serving-plan.json'].runtimeSha='b'.repeat(40),
+    p=>p['china-code-serving-plan.json'].pricingRuntimeTree='c'.repeat(40),
+    p=>p['china-plan.json'].runtimeSha='d'.repeat(40),
+  ]){const bad=structuredClone(input); edit(bad.plans); rejected(run([bad])[0]);}
 });

@@ -1,5 +1,5 @@
 import {readSelectionSocialPreviewFixtures} from './selection-social-preview-browser.mjs';
-import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, verifySelectionSocialPreviewFamilyReviewedSource as verifySelectionSocialPreviewReviewedSource} from './selection-sharing-compatibility-code-scope.mjs';
+import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, verifySelectionSocialPreviewFamilyReviewedSource as verifySelectionSocialPreviewReviewedSource} from './sharing-restoration-code-scope.mjs';
 import {readJapanMiniRelatedCountFixtures} from './japan-mini-related-count-browser.mjs';
 import {isJapanMiniRelatedCountProfile, verifyJapanMiniRelatedCountReviewedSource} from './japan-mini-related-count-code-scope.mjs';
 import {readSelectionCitySharingFixtures} from './selection-city-sharing-browser.mjs';

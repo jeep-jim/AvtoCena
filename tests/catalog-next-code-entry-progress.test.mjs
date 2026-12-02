@@ -65,7 +65,7 @@ const mocks={
   }},
 };
 for(const specifier of ['./japan-mini-related-count-code-scope.mjs', './selection-city-sharing-code-scope.mjs',
-  './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs'])
+  './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs','./sharing-restoration-code-scope.mjs'])
   mocks[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
 const localProcess={argv:[process.execPath,entry,'--run'],env:environment,exitCode:0,
   stdout:{write:value=>logs.push(String(value))}};

@@ -2,11 +2,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
-import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile,
+import {isSelectionSocialPreviewFamilyProfile as isLegacySelectionSocialPreviewProfile,
   isSelectionSharingCompatibilityProfile} from './selection-sharing-compatibility-code-scope.mjs';
+import {isSharingRestorationProfile} from './sharing-restoration-code-scope.mjs';
 import {checkedJapanMiniRelatedCountFixture} from './japan-mini-related-count-browser.mjs';
-import {checkedPreparedChinaDetailCityFixture, checkedDealerSelectionSharingFixture,
+import {checkedPreparedChinaDetailCityFixture,
   checkedSelectionSanctionsFixture} from './selection-city-sharing-browser.mjs';
+import {checkedDealerSelectionSharingFixture} from './sharing-restoration-browser.mjs';
 
 const need = (value, code) => { if (!value) throw Error('selection_social_preview_fixture_' + code); };
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -22,6 +24,7 @@ const time = report => typeof report.startedAt === 'string' && typeof report.fin
   && Number.isFinite(Date.parse(report.startedAt)) && Number.isFinite(Date.parse(report.finishedAt))
   && Date.parse(report.finishedAt) >= Date.parse(report.startedAt);
 const pngName = name => typeof name === 'string' && /^[\w.-]+\.png$/.test(name);
+const isSelectionSocialPreviewProfile = plan => isLegacySelectionSocialPreviewProfile(plan) || isSharingRestorationProfile(plan);
 const clipboardChecks = Object.freeze(['customTitleStored', 'filtersAndCityPreserved', 'urlOnly',
   'deniedClipboardVisible', 'manualSelection', 'responsiveFallback', 'retryReusesLink', 'missingClipboardVisible',
   'titleChangeInvalidates', 'filtersChangeInvalidates', 'closeReopenPreserves', 'nativeCancelDoesNotCopy',
@@ -50,12 +53,17 @@ export const SELECTION_SHARING_COMPATIBILITY_CLIPBOARD_CHECKS = Object.freeze([
   ...clipboardChecks, 'legacyRetryInsideClick', 'deniedAsyncNativeClipboard', 'missingAsyncNativeClipboard',
   'actualClipboardTextMatches', 'nativeCopyFailureVisible', 'temporaryCopyFieldCleanup', 'staleAsyncFailureNotCopied',
 ]);
+export const SHARING_RESTORATION_CLIPBOARD_CHECKS = Object.freeze([
+  ...SELECTION_SHARING_COMPATIBILITY_CLIPBOARD_CHECKS.filter(name => name !== 'urlOnly'),
+  'captionAndUrl', 'linkRemainsVisible',
+]);
 const socialCasesForPlan = plan => isSelectionSharingCompatibilityProfile(plan)
   ? SELECTION_SHARING_COMPATIBILITY_SOCIAL_HTTP_CASES : SELECTION_SOCIAL_HTTP_CASES;
-const clipboardChecksForPlan = plan => isSelectionSharingCompatibilityProfile(plan)
-  ? SELECTION_SHARING_COMPATIBILITY_CLIPBOARD_CHECKS : clipboardChecks;
+const clipboardChecksForPlan = plan => isSharingRestorationProfile(plan) ? SHARING_RESTORATION_CLIPBOARD_CHECKS
+  : isSelectionSharingCompatibilityProfile(plan) ? SELECTION_SHARING_COMPATIBILITY_CLIPBOARD_CHECKS : clipboardChecks;
 
 export function checkedSelectionSocialHttpFixture(report, plan) {
+  if (isSharingRestorationProfile(plan)) return checkedSharingRestorationNextFixture(report, plan);
   need(keys(report, ['version', 'kind', 'mode', 'runtimeSha', 'runtimeTree', 'workingTreeClean',
     'startedAt', 'finishedAt', 'passed', 'httpVerified', 'browserVerified', 'externalRequests', 'pageErrors', 'realMessengerDeliveryTested', 'cases', 'screenshots'])
     && report.version === 1 && report.kind === 'selection-social-preview-http-v1' && report.mode === 'local-fixture'
@@ -73,6 +81,76 @@ export function checkedSelectionSocialHttpFixture(report, plan) {
       && keys(row.checks, checks) && checks.every(key => row.checks[key] === true), 'social_checks');
   }
   need(expected.size === 0, 'social_matrix');
+  return report;
+}
+
+// The historical compiled-route receipt cannot stand in for a real Next response.
+// These additional contracts apply only to the exact restoration successor.
+export const SHARING_RESTORATION_NEXT_CASES = Object.freeze([
+  {id:'default-crawler-head', checks:['realNext', 'crawlerHead', 'defaultTitle', 'description', 'canonical']},
+  {id:'custom-crawler-head', checks:['realNext', 'crawlerHead', 'storedTitle', 'escapedText', 'photoPreserved']},
+  {id:'issued-token-compatibility', checks:['originalTokens', 'previousRevision', 'currentRevision', 'unchangedRecords', 'filtersPreserved']},
+  {id:'public-jpeg', checks:['actualRoute', 'jpegDecoded', 'headParity', 'publicCache']},
+  {id:'unavailable-private', checks:['legacySoft404Status', 'noindexNofollow', 'noPrivateLeak', 'noSelectionMetadata']},
+  {id:'head-parity', checks:['success', 'missing', 'unpublished', 'noBody']},
+  {id:'redirect-city-390', checks:['realHydration', 'exactDestination', 'selectionCity', 'priorCityReplaced', 'blockedLocalStorage', 'noScriptLink', 'noPageErrors']},
+  {id:'redirect-city-1440', checks:['realHydration', 'exactDestination', 'selectionCity', 'priorCityReplaced', 'blockedLocalStorage', 'noScriptLink', 'noPageErrors']},
+  {id:'public-preview-robots', checks:['shortLinkAllowed', 'dealerPhotoAllowed', 'privateApiBlocked', 'sitemapsPreserved']},
+].map(row => Object.freeze({id:row.id, checks:Object.freeze(row.checks)})));
+export const SHARING_RESTORATION_OFFER_CASES = Object.freeze([
+  {scenario:'legacy-message', checks:['captionAndUrl', 'savedCalculationPreserved', 'cityPreserved', 'dealerPreserved', 'defaultAndEstimatePreserved', 'miniPreserved', 'readyUrlVisible', 'explicitSendUsesNative']},
+  {scenario:'unfinished-calculation', checks:['missingPowerShareAllowed', 'pendingShareAllowed', 'invalidEstimateOmitted', 'staleTotalOmitted', 'unsafeSpecsOmitted', 'noCalculationRequests', 'currentDraftCityPreserved']},
+  {scenario:'clipboard-recovery', checks:['realCopyPaste', 'urlVisibleAfterSuccess', 'noFalseSuccess', 'trustedClick', 'noExtraShortenerCall', 'fullMessageCopied']},
+  {scenario:'cancel-and-stale', checks:['nativeCancelNoCopy', 'staleResponseSuppressed', 'readyUrlInvalidatedOnChange', 'newParametersProduceNewTarget']},
+].map(row => Object.freeze({scenario:row.scenario, checks:Object.freeze(row.checks)})));
+
+function checkedRestorationScreenshots(report, suffix, code) {
+  need(Array.isArray(report.screenshots) && report.screenshots.length === 2, code);
+  const widths = new Set([390, 1440]);
+  for (const row of report.screenshots) need(keys(row, ['width', 'height', 'path', 'sha256'])
+    && widths.delete(row.width) && row.height === 850
+    && row.path === row.width + suffix && digest(row.sha256), code);
+  need(widths.size === 0, code);
+}
+
+export function checkedSharingRestorationNextFixture(report, plan) {
+  need(isSharingRestorationProfile(plan) && keys(report, ['version', 'kind', 'mode', 'runtimeSha', 'runtimeTree',
+    'workingTreeClean', 'startedAt', 'finishedAt', 'passed', 'httpVerified', 'browserVerified', 'productionNextVerified',
+    'realMessengerDeliveryTested', 'externalRequests', 'pageErrors', 'nextBuildId', 'screenshots', 'cases'])
+    && report.version === 1 && report.kind === 'selection-social-preview-next-v1' && report.mode === 'local-fixture'
+    && report.passed === true && report.httpVerified === true && report.browserVerified === true
+    && report.productionNextVerified === true && report.workingTreeClean === true && identity(report, plan) && time(report)
+    && report.realMessengerDeliveryTested === false && empty(report.externalRequests) && empty(report.pageErrors)
+    && typeof report.nextBuildId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(report.nextBuildId), 'next_report');
+  need(Array.isArray(report.cases) && report.cases.length === SHARING_RESTORATION_NEXT_CASES.length, 'next_matrix');
+  const expected = new Map(SHARING_RESTORATION_NEXT_CASES.map(row => [row.id, row.checks]));
+  for (const row of report.cases) {
+    const checks = expected.get(row?.id);
+    need(checks && expected.delete(row.id) && keys(row, ['id', 'passed', 'checks']) && row.passed === true
+      && keys(row.checks, checks) && checks.every(key => row.checks[key] === true), 'next_checks');
+  }
+  need(expected.size === 0, 'next_matrix');
+  checkedRestorationScreenshots(report, '-next-preview.png', 'next_screenshots');
+  return report;
+}
+
+export function checkedSharingRestorationOfferFixture(report, plan) {
+  need(isSharingRestorationProfile(plan) && keys(report, ['version', 'kind', 'passed', 'source', 'workingTreeClean',
+    'startedAt', 'finishedAt', 'cases', 'screenshots', 'externalRequests', 'pageErrors', 'realMessengerDeliveryTested'])
+    && report.version === 1 && report.kind === 'offer-sharing-restoration-browser-v1'
+    && report.passed === true && report.workingTreeClean === true && time(report)
+    && keys(report.source, ['runtimeSha', 'runtimeTreeSha']) && identity(report.source, plan, 'runtimeTreeSha')
+    && empty(report.externalRequests) && empty(report.pageErrors) && report.realMessengerDeliveryTested === false, 'offer_report');
+  const expected = new Map([390, 1440].flatMap(width => SHARING_RESTORATION_OFFER_CASES.map(row =>
+    [width + ':' + row.scenario, row.checks])));
+  need(Array.isArray(report.cases) && report.cases.length === expected.size, 'offer_matrix');
+  for (const row of report.cases) {
+    const key = row?.width + ':' + row?.scenario, checks = expected.get(key);
+    need(checks && expected.delete(key) && keys(row, ['width', 'scenario', 'passed', 'checks']) && row.passed === true
+      && keys(row.checks, checks) && checks.every(name => row.checks[name] === true), 'offer_checks');
+  }
+  need(expected.size === 0, 'offer_matrix');
+  checkedRestorationScreenshots(report, '-offer-ready.png', 'offer_screenshots');
   return report;
 }
 
@@ -107,7 +185,11 @@ const descriptors = Object.freeze({
   clipboard: {file:'artifacts/dealer-selection-share-fallback/results.json', contract:'dealer-selection-clipboard-browser-v1', caseCount:2, screenshotCount:2},
 });
 
-const descriptorsForPlan = plan => isSelectionSharingCompatibilityProfile(plan)
+const descriptorsForPlan = plan => isSharingRestorationProfile(plan) ? {
+  ...descriptors,
+  social:{...descriptors.social, contract:'selection-social-preview-next-v1', caseCount:SHARING_RESTORATION_NEXT_CASES.length, screenshotCount:2},
+  offerSharing:{file:'artifacts/offer-share/results.json', contract:'offer-sharing-restoration-browser-v1', caseCount:8, screenshotCount:2},
+} : isSelectionSharingCompatibilityProfile(plan)
   ? {...descriptors, social:{...descriptors.social, caseCount:SELECTION_SHARING_COMPATIBILITY_SOCIAL_HTTP_CASES.length}}
   : descriptors;
 
@@ -117,7 +199,7 @@ export function selectionSocialPreviewFixtureProofPassed(proof, plan) {
       'externalRequests', 'pageErrors', 'realMessengerDeliveryTested', 'reports'])
     || proof.version !== 1 || proof.kind !== 'selection-social-preview-fixture-proof-v1' || proof.passed !== true
     || !identity(proof, plan) || proof.offlineFixtures !== true || proof.externalRequests !== 0
-    || proof.pageErrors !== 0 || proof.realMessengerDeliveryTested !== false || !keys(proof.reports, Object.keys(descriptors))) return false;
+    || proof.pageErrors !== 0 || proof.realMessengerDeliveryTested !== false || !keys(proof.reports, Object.keys(descriptorsForPlan(plan)))) return false;
   return Object.entries(descriptorsForPlan(plan)).every(([name, expected]) => {
     const row = proof.reports[name];
     return expected.caseCount > 0 && keys(row, ['contract', 'sha256', 'bytes', 'caseCount', 'screenshotCount', 'screenshotManifestSha256'])
@@ -146,9 +228,11 @@ export async function readSelectionSocialPreviewFixtures({runtimeRoot, plan}) {
     else if (name === 'sanctions') checkedSelectionSanctionsFixture(report, plan);
     else if (name === 'corrections') checkedJapanMiniRelatedCountFixture(report, plan);
     else if (name === 'social') checkedSelectionSocialHttpFixture(report, plan);
+    else if (name === 'offerSharing') checkedSharingRestorationOfferFixture(report, plan);
     else checkedSelectionClipboardFixture(report, plan);
     const screenshots = [];
-    const sealed = name === 'corrections' || name === 'clipboard';
+    const sealed = name === 'corrections' || name === 'clipboard'
+      || isSharingRestorationProfile(plan) && (name === 'social' || name === 'offerSharing');
     const images = sealed ? report.screenshots.map(row => ({...row, file:row.path}))
       : name === 'social' || name === 'sharing' ? []
         : report.cases.flatMap(row => (name === 'sanctions'

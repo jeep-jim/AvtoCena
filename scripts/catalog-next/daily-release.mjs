@@ -1,4 +1,4 @@
-import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed} from './selection-sharing-compatibility-code-scope.mjs';
+import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed} from './sharing-restoration-code-scope.mjs';
 import {readSelectionSocialPreviewFixtures, selectionSocialPreviewFixtureProofPassed} from './selection-social-preview-browser.mjs';
 import {japanMiniRelatedCountLiveAcceptancePassed} from './japan-mini-related-count-live.mjs';
 import {isJapanMiniRelatedCountProfile, japanMiniRelatedCountSourceProofPassed} from './japan-mini-related-count-code-scope.mjs';
