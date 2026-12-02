@@ -3,7 +3,7 @@
   "task": "historical-sharing-restoration",
   "date": "2026-12-02",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "preparation",
+  "status": "preparation_gallery_followup_verified",
   "ownerAcceptance": false,
   "historicalBaseline": {
     "runtimeSha": "6c0abce91fd092c3d556149ead931d9b41d1430f",
@@ -26,18 +26,62 @@
         "explicit native-send action in ready dialog",
         "current draft delivery city on incomplete calculation"
       ]
+    },
+    {
+      "runtimeSha": "bbe8583082a392ab3c9b8d0d3e9cc62797953cb5",
+      "runtimeTree": "63ed030063944aed1a8de32fbc91b596d6b4ccdf",
+      "controllerSha": "8a83a196982b9e791d386786740b84fac2df8192",
+      "controllerTree": "e21074844e03168b6fbf1abcea1ecf4a2804785b",
+      "productionActivated": false,
+      "requiredCi": {
+        "runId": 46802411128,
+        "number": 177,
+        "attempt": 1,
+        "jobId": 143191905285,
+        "conclusion": "failure",
+        "finishedAt": "2026-12-02T03:40:25Z",
+        "controllerTests": {
+          "tests": 2729,
+          "passed": 2698,
+          "failed": 0,
+          "skipped": 31
+        },
+        "runtimeTests": {
+          "tests": 1131,
+          "passed": 1131,
+          "failed": 0,
+          "skipped": 0
+        },
+        "typechecksPassed": true,
+        "failedCase": "tests/browser/qr-gallery-preview.mjs:48, body overflow remained hidden after gallery sharing and closure",
+        "cause": "New ready-link PublicSheet was portalled behind the native gallery dialog and restored its captured hidden body overflow after the gallery released its lock.",
+        "sharingProductionNextStepReached": false,
+        "secondaryFailure": "cookie artifact missing because its preceding test was skipped",
+        "partialSharingArtifact": {
+          "id": 15568116031,
+          "bytes": 2566423,
+          "sha256": "4aaac89a96236e6dbf05bfdb7a6ed11b75d52b056bce9cff2498ba575bd58855",
+          "files": 29,
+          "reports": [
+            "sanctions"
+          ],
+          "screenshots": 28,
+          "aggregateProofPresent": false,
+          "admissible": false
+        }
+      }
     }
   ],
   "runtimeSource": {
     "version": 1,
     "kind": "sharing-restoration-source-v1",
     "retainedRuntime": "c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f",
-    "runtimeSha": "bbe8583082a392ab3c9b8d0d3e9cc62797953cb5",
-    "runtimeTree": "63ed030063944aed1a8de32fbc91b596d6b4ccdf",
-    "runtimeDiffSha256": "ad6bd9c16af04b90d9b6de8a40ec0e4260a7cff769f11739ee81815295357306",
-    "manifestSha256": "a5cc26abf64584eb808f10245bd44d0d2cbd716e3f2dfc137615508ec4c225be",
+    "runtimeSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+    "runtimeTree": "e9edb150789f4588e80d476d99f7cc98743cb0a8",
+    "runtimeDiffSha256": "3b88ff6d715448c69556e74cdfee97df920b88fe5ca7366506148a505cd002af",
+    "manifestSha256": "fa386b56bc9e4d37892a7a18f8a0178bd7c17b67fe52fc4584974978b03b73b2",
     "files": 22,
-    "parent": "d8da8ef8d4c28d1b432e34dcbc619f7f8d105551",
+    "parent": "bbe8583082a392ab3c9b8d0d3e9cc62797953cb5",
     "branch": "fix/restore-original-sharing-20261202-d8da8ef"
   },
   "localVerification": {
@@ -128,6 +172,29 @@
       ],
       "hostStateScopeTestsPassed": 26,
       "requiredNativeCiPending": true
+    },
+    "galleryFollowup": {
+      "qrFixtureUnchanged": true,
+      "qrCasesPassed": 4,
+      "widths": [
+        390,
+        1440
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "offerCasesPassed": 8,
+      "offerScreenshots": 2,
+      "newRequiredCheck": "nativeDialogShareAccessible",
+      "externalRequests": 0,
+      "pageErrors": 0,
+      "webAndEngineTypechecksPassed": true,
+      "sourceWasDirty": true,
+      "admissionProof": false,
+      "independentReview": "passed",
+      "globalGalleryAndPublicSheetUnchanged": true,
+      "controllerChecksPassed": 36
     }
   },
   "requiredCi": null,

@@ -98,7 +98,7 @@ export const SHARING_RESTORATION_NEXT_CASES = Object.freeze([
   {id:'public-preview-robots', checks:['shortLinkAllowed', 'dealerPhotoAllowed', 'privateApiBlocked', 'sitemapsPreserved']},
 ].map(row => Object.freeze({id:row.id, checks:Object.freeze(row.checks)})));
 export const SHARING_RESTORATION_OFFER_CASES = Object.freeze([
-  {scenario:'legacy-message', checks:['captionAndUrl', 'savedCalculationPreserved', 'cityPreserved', 'dealerPreserved', 'defaultAndEstimatePreserved', 'miniPreserved', 'readyUrlVisible', 'explicitSendUsesNative']},
+  {scenario:'legacy-message', checks:['captionAndUrl', 'savedCalculationPreserved', 'cityPreserved', 'dealerPreserved', 'defaultAndEstimatePreserved', 'miniPreserved', 'readyUrlVisible', 'explicitSendUsesNative', 'nativeDialogShareAccessible']},
   {scenario:'unfinished-calculation', checks:['missingPowerShareAllowed', 'pendingShareAllowed', 'invalidEstimateOmitted', 'staleTotalOmitted', 'unsafeSpecsOmitted', 'noCalculationRequests', 'currentDraftCityPreserved']},
   {scenario:'clipboard-recovery', checks:['realCopyPaste', 'urlVisibleAfterSuccess', 'noFalseSuccess', 'trustedClick', 'noExtraShortenerCall', 'fullMessageCopied']},
   {scenario:'cancel-and-stale', checks:['nativeCancelNoCopy', 'staleResponseSuppressed', 'readyUrlInvalidatedOnChange', 'newParametersProduceNewTarget']},

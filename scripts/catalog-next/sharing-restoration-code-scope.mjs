@@ -58,7 +58,7 @@ export const SHARING_RESTORATION_REVIEWED_FILES = Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "3eabe16d87c6a6f36d4f541abed2051dffb2dcf590e935fdb7b544d6e7b9d542",
     "afterMode": "100644",
-    "afterSha256": "50b22390dd6346c66d73cbd632f726595fe2c5f0808392dc7f97e0d3fc65b397"
+    "afterSha256": "325e599b9bb0f6d7c86f36457f720970521e43a9bf4a712b0c5a96635b50b7a4"
   },
   {
     "path": "apps/web/components/dealers/DealerSelectionShare.tsx",
@@ -121,14 +121,14 @@ export const SHARING_RESTORATION_REVIEWED_FILES = Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "78fb292123985f080f2f6283ba7b08bd03987c24bceab1a840abfefef1217c61",
     "afterMode": "100644",
-    "afterSha256": "ee28d0ec94eece49860a29e3c399f7f1860d4c399d7085f7ecb3e7f818e88659"
+    "afterSha256": "0270023b043823e701618739a62decb7fca991baa7ba4ab52edeb404abe5795c"
   },
   {
     "path": "tests/browser/offer-share.mjs",
     "beforeMode": "100644",
     "beforeSha256": "4010f006b66a8d291860898d34a1772878da897da691b413c7a91af10978b606",
     "afterMode": "100644",
-    "afterSha256": "bda730c9cc31343befc17c2fc51b141c922c64a7c4a332d6be2d05572d2a750f"
+    "afterSha256": "49cafc065ce5298d359a286e370ca96439e48554079ef5525e609ce76f7a9fe6"
   },
   {
     "path": "tests/browser/selection-social-preview.mjs",
@@ -191,10 +191,10 @@ export const SHARING_RESTORATION_EXACT_SOURCE_PROOF = Object.freeze({
   "version": 1,
   "kind": "sharing-restoration-source-v1",
   "retainedRuntime": "c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f",
-  "runtimeSha": "bbe8583082a392ab3c9b8d0d3e9cc62797953cb5",
-  "runtimeTree": "63ed030063944aed1a8de32fbc91b596d6b4ccdf",
-  "runtimeDiffSha256": "ad6bd9c16af04b90d9b6de8a40ec0e4260a7cff769f11739ee81815295357306",
-  "manifestSha256": "a5cc26abf64584eb808f10245bd44d0d2cbd716e3f2dfc137615508ec4c225be",
+  "runtimeSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+  "runtimeTree": "e9edb150789f4588e80d476d99f7cc98743cb0a8",
+  "runtimeDiffSha256": "3b88ff6d715448c69556e74cdfee97df920b88fe5ca7366506148a505cd002af",
+  "manifestSha256": "fa386b56bc9e4d37892a7a18f8a0178bd7c17b67fe52fc4584974978b03b73b2",
   "files": 22
 });
 export const SHARING_RESTORATION_CODE_PATHS = Object.freeze(

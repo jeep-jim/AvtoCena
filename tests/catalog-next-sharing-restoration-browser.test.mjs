@@ -50,6 +50,17 @@ test('ordinary offer sharing requires eight actual UI cases, full clipboard mess
   }
 });
 
+test('ordinary sharing rejects missing native-gallery accessibility evidence at either viewport', () => {
+  const plan=sharingRestorationPlan();
+  for (const width of [390,1440]) {
+    const bad=sharingRestorationOfferReport(plan);
+    const row=bad.cases.find(row=>row.width===width&&row.scenario==='legacy-message');
+    assert.equal(row.checks.nativeDialogShareAccessible,true);
+    delete row.checks.nativeDialogShareAccessible;
+    assert.throws(()=>checkedSharingRestorationOfferFixture(bad,plan),undefined,`${width}:nativeDialogShareAccessible`);
+  }
+});
+
 test('selection restoration requires original default/custom captions and a visible prepared URL without changing legacy flow checks', () => {
   const plan=sharingRestorationPlan(), valid=sharingRestorationSelectionReport(plan);
   assert.equal(checkedDealerSelectionSharingFixture(valid,plan),valid);
