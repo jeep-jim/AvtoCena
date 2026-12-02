@@ -1,4 +1,4 @@
-import {isSelectionUsabilityProfile, isRestoredSharingFamilyProfile, isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed} from './selection-usability-code-scope.mjs';
+import {isSelectionUsabilityFamilyProfile, isRestoredSharingFamilyProfile, isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed} from './selection-usability-code-scope.mjs';
 import {selectionUsabilityLiveAcceptancePassed} from './selection-usability-live.mjs';
 import {checkedSharingRestorationLiveDiagnostic, SHARING_RESTORATION_LIVE_DIAGNOSTIC_LIMIT} from './sharing-restoration-live-adapter.mjs';
 import {readSelectionSocialPreviewFixtures, selectionSocialPreviewFixtureProofPassed} from './selection-social-preview-browser.mjs';
@@ -733,7 +733,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
             need(detailsRaw.length <= JAPAN_BROWSER_DETAILS_LIMIT, 'browser_details_size');
             await fs.writeFile(detailsPath, detailsRaw, {mode:0o600});
           }
-          if (codeUpdate && isSelectionUsabilityProfile(servingPlan)) {
+          if (codeUpdate && isSelectionUsabilityFamilyProfile(servingPlan)) {
             await activeGuard(); await progress('code_selection_chassis_live');
             const output = path.join(browserDirectory, 'selection-usability-live.json');
             const startedAt = new Date().toISOString(), oracleSha256 = hash(await fs.readFile(oraclePath));

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "task": "selection-usability-followup",
-  "status": "prepared-not-deployed",
+  "status": "installed-and-technically-accepted-staff-entry-followup-prepared",
   "ownerRequestDate": "2026-12-02",
   "timezone": "Asia/Krasnoyarsk",
   "source": {
@@ -66,9 +66,321 @@
     "cases": 60,
     "png": 69
   },
-  "requiredCi": null,
-  "deployment": null,
-  "liveChassis": null,
+  "requiredCi": {
+    "runId": 46835028163,
+    "number": 180,
+    "attempt": 1,
+    "controllerSha": "788f298ccdaf686b5a282fa2587243044ebc9b86",
+    "jobId": 143301246953,
+    "conclusion": "success",
+    "completedAt": "2026-12-02T08:03:17Z",
+    "controllerTests": {
+      "tests": 2801,
+      "passed": 2770,
+      "failed": 0,
+      "skipped": 31,
+      "historicalSkips": true
+    },
+    "runtimeTests": {
+      "tests": 1146,
+      "passed": 1146,
+      "failed": 0,
+      "skipped": 0
+    },
+    "typechecksPassed": true,
+    "productionNextBuildPassed": true,
+    "actualFixtureArtifact": {
+      "id": 15582378255,
+      "name": "selection-social-preview-fixtures",
+      "bytes": 4409683,
+      "sha256": "3cb283a30e0e6870f5e15687ed213ea05ae20b5ebbbaae6da40f624b3e0b3e78",
+      "nativeDigestVerified": true,
+      "reports": 9,
+      "cases": 60,
+      "decodedPng": 69,
+      "archiveFiles": 80
+    },
+    "independentFixtureAuditSha256": "20ce758e1f5384c8809d4f8021f1885257c436673e0af2bf948ad6ebbc9f4944"
+  },
+  "deployment": {
+    "runId": 46838126461,
+    "number": 91,
+    "attempt": 1,
+    "jobId": 143311543914,
+    "controllerSha": "788f298ccdaf686b5a282fa2587243044ebc9b86",
+    "markerSha": "0efc6c95175a13425babe059bc87ec4ad6db7be9",
+    "nativeWorkflowCompletedAt": "2026-12-02T08:40:11Z",
+    "cycleFinishedAt": "2026-12-02T08:39:46.089Z",
+    "status": "accepted",
+    "ownerAcceptance": false,
+    "imageId": "sha256:b5dccf068d69fce0e8d03855f92c9150269a7c91126f42ac18566987889f4442",
+    "actualFixtureArtifact": {
+      "id": 15583824263,
+      "bytes": 4410636,
+      "sha256": "b7bc71a29ec8386ca33ff1772fb0cdb98aced69f78bcaefbc42db5e527dffb3a",
+      "nativeDigestVerified": true,
+      "reports": 9,
+      "cases": 60,
+      "decodedPng": 69,
+      "archiveFiles": 80,
+      "independentAuditSha256": "0d2104631670e142d26f26a152e2109a72edda70cf23145888d22aa8e065e336"
+    },
+    "independentAcceptanceAudit": {
+      "sha256": "dae51e3efbe4c555e1db283cae53d6671893b1a573e4473897734578b884ae4e",
+      "scriptSha256": "68ed97daf430b2b0668b2907e91d1b57aa243eacab307f0c131e5b7e776f9aae",
+      "report": {
+        "version": 1,
+        "kind": "selection-usability-release-acceptance-audit-v1",
+        "auditPassed": true,
+        "releaseAccepted": true,
+        "checkedAt": "2026-12-02T08:43:34.704Z",
+        "native": {
+          "runId": 46838126461,
+          "number": 91,
+          "attempt": 1,
+          "jobId": 143311543914,
+          "marker": "0efc6c95175a13425babe059bc87ec4ad6db7be9",
+          "controller": "788f298ccdaf686b5a282fa2587243044ebc9b86",
+          "controllerTree": "b97758680ae55e4f605e17ff4b8a8d2a332c0a26",
+          "artifactId": 15585137656,
+          "archiveBytes": 52406,
+          "archiveSha256": "ac532bf44718b8fc460fd11c591807219e8503a322e9e1859079d364f9cc1c56",
+          "nativeArtifactDigestVerified": true,
+          "archiveJsonReadDirectlyWithoutExtraction": true,
+          "requiredStepsVerified": 7,
+          "publicationStepStartedAt": "2026-12-02T08:26:34Z",
+          "publicationStepCompletedAt": "2026-12-02T08:39:47Z",
+          "requiredCiIndependentlyInspected": true,
+          "requiredCiRunId": 46835028163
+        },
+        "source": {
+          "version": 1,
+          "kind": "selection-usability-source-v1",
+          "retainedRuntime": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+          "runtimeSha": "1fb5f54ff219af88c59ef3bef20f40825fd2ec56",
+          "runtimeTree": "13149934c8ed78f578afa9c271c8eb773e14d491",
+          "runtimeDiffSha256": "4e4ef78ac492f170a7d787f0597e5b36d604e797da4360a3602805cac8b8fe8d",
+          "manifestSha256": "3a3f5c8fec5d592bbf2f2b62079f42bff7ed78206d35a1f8ac7028198e1af68a",
+          "files": 36
+        },
+        "protectedPathsUnchanged": true,
+        "sourceAndMarkerVerified": true,
+        "sourcePlanSha256": "6c9c419dac681e93c22f43068159d4a491a10d2a95c0bd6c0a9412d447cd6fa4",
+        "policyValuesUnchanged": 17,
+        "originalMiniObserverByteIdentical": true,
+        "image": {
+          "imageId": "sha256:b5dccf068d69fce0e8d03855f92c9150269a7c91126f42ac18566987889f4442",
+          "archiveBytes": 258970112,
+          "archiveSha256": "37288764cada08e37dbf60b3913444c6b256bfb52c2f7ab0067e11556a589d23",
+          "imageReceiptSha256": "2b180b6b93e805d43c377b085f28b9ea47fb472f2487154f27cff02d57719398",
+          "storageProofMatches": true,
+          "archiveRoundTripReported": true,
+          "aggregateFixtureProofValid": true,
+          "reports": 9,
+          "cases": 60,
+          "screenshots": 69
+        },
+        "publication": {
+          "completed": true,
+          "published": true,
+          "status": "accepted",
+          "cycleFinishedAt": "2026-12-02T08:39:46.089Z",
+          "leaseReleasedReported": true,
+          "retentionPreservedReported": true,
+          "allPendingFlagsFalse": true
+        },
+        "publicationCycleCounters": {
+          "sourceRequests": 0,
+          "generationRestores": 0,
+          "priceCalculations": 0,
+          "generationWrites": 0,
+          "encyclopediaWrites": 0,
+          "otherMarketWrites": 0,
+          "deletions": 0
+        },
+        "pricing": {
+          "runtimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+          "runtimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+          "compatibilityRecomputed": true,
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+          "retainedCalculationUnchanged": true
+        },
+        "generation": {
+          "acceptedGenerationId": "gen_china_46686695610_1",
+          "sourceCursor": 13474449,
+          "sourceObservedAt": "2026-12-01T16:22:46.133Z",
+          "generationManifestSha256": "91b26963c051c8ef6d34c45ba65eb5a80ce5f7b2370043278bc42398d41b5c7a",
+          "matchesRecordedAccepted90": true,
+          "baselineDocument": "docs/operations/2026-12-02-sharing-restoration.json",
+          "baselineDocumentSha256": "a0d334b94a4e2d44cdec2a0f9aaca6b8b9748243026f9d84ac544ade3f797d72",
+          "freshStorageSnapshot": false
+        },
+        "live": {
+          "originalMiniValidatorPassed": true,
+          "independentPythonMiniValidatorPassed": true,
+          "checkedAt": "2026-12-02T08:38:39.622Z",
+          "completedViewports": 2,
+          "relatedRequests": 2,
+          "supplierImageRequests": 29,
+          "productionMutations": 0,
+          "directSupplierApiRequests": 0,
+          "japanPreviewCalculationRequests": 0,
+          "pageErrors": 0,
+          "nonceSha256": "09143498e72bcaa1f8237e71e6c923d40d2ec2b44ac0b6df78e0b232076f599c",
+          "nonceFreshRelativeToAccepted90": true,
+          "oracleSha256": "9c924fb81994c248013b643ea143fbdc47945db6f80dd78e2563fccdc9676eb3",
+          "nonceOracleGenerationBindingsMatched": true,
+          "observations": [
+            {
+              "width": 390,
+              "displayTotal": 644983,
+              "sourceTotal": 644480,
+              "stockTotal": 503,
+              "exactCount": null
+            },
+            {
+              "width": 1440,
+              "displayTotal": 644983,
+              "sourceTotal": 644480,
+              "stockTotal": 503,
+              "exactCount": null
+            }
+          ]
+        },
+        "chassis": {
+          "jsAcceptancePassed": true,
+          "independentPythonAcceptancePassed": true,
+          "startedAt": "2026-12-02T08:38:42.831Z",
+          "finishedAt": "2026-12-02T08:38:45.648Z",
+          "publicRequests": 4,
+          "redirectResponses": 0,
+          "readOnly": true,
+          "responseSubstitution": false,
+          "productionMutations": 0,
+          "directSupplierApiRequests": 0,
+          "firstAndWarmMatch": true,
+          "freshAndComplete": true,
+          "codesCount": 10,
+          "codesSha256": "751e7f986820ee46506f37cb8bc05cb358b9908b676237c03ebd51b3fb66d913",
+          "sourceObservedAt": "2026-12-02T08:38:44.862Z",
+          "exactRuntimeNonceOracleGenerationBindingVerified": true
+        },
+        "independentPythonChecks": {
+          "source": true,
+          "fixtures": true,
+          "pricing": true,
+          "originalMini": true,
+          "chassis": true
+        },
+        "cleanup": {
+          "before": {
+            "exported": true,
+            "completed": true,
+            "status": "already_absent",
+            "imagesRemoved": 0,
+            "protectedCurrentAndRetainedImageNotRemoved": true
+          },
+          "after": {
+            "exported": true,
+            "completed": true,
+            "status": "removed",
+            "imagesRemoved": 1,
+            "protectedCurrentAndRetainedImageNotRemoved": true
+          }
+        },
+        "retainedRollback": {
+          "runtimeSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+          "imageId": "sha256:0f2fef5f2c432409af036d5fc87a4d70e6f000c30b0536dd7bc2c9ad6f3abdd7",
+          "sourceAndAcceptedPredecessorRecordMatch": true,
+          "fullPrivateStateIndependentlyRead": false
+        },
+        "artifactFiles": {
+          "cycle": {
+            "file": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+            "bytes": 2961,
+            "sha256": "466a790c33117a69d1693f720a2efb2d0d3b6e6fcb4d68aa0129fe9e05b4c241"
+          },
+          "live": {
+            "file": "AvtoCena/AvtoCena/catalog-next-japan-mini-related-count-live.json",
+            "bytes": 5181,
+            "sha256": "b07efe43236dd65f7311bde1f9b2428978be4593a09ff45ec23d58c3f8f6e139"
+          },
+          "chassis": {
+            "file": "AvtoCena/AvtoCena/catalog-next-selection-usability-live.json",
+            "bytes": 1994,
+            "sha256": "9edfe5b63b65922b0735edbe4092669e43d7648d5a52ce855b544784747feb76"
+          },
+          "photo": {
+            "file": "AvtoCena/AvtoCena/catalog-next-japan-photo-retry-report.json",
+            "bytes": 1243,
+            "sha256": "bc903b2845dfaefb2c515f4edc8ca237027f0c8e7d6c4a52dba28607908e126a"
+          },
+          "photoFixture": {
+            "file": "_temp/japan-photo-retry-browser-report.json",
+            "bytes": 575,
+            "sha256": "5c6098e61186b6bcd8fd18ef683d1504a63c1a03e33bdf595dddbe7bdd203473"
+          },
+          "image": {
+            "file": "_temp/china-release-build/image-receipt.json",
+            "bytes": 26014,
+            "sha256": "2b180b6b93e805d43c377b085f28b9ea47fb472f2487154f27cff02d57719398"
+          },
+          "storage": {
+            "file": "_temp/china-release-build/image-storage-proof.json",
+            "bytes": 1064,
+            "sha256": "989552b0a313941aeeaf6607ce8114458cce14d5ab777f8cb9773b0df92a733f"
+          }
+        },
+        "limits": {
+          "rawHostAcceptanceReceiptExported": false,
+          "rawRollbackReceiptExported": false,
+          "rawAcceptedIntentLeaseStateExported": false,
+          "rawOracleExported": false,
+          "localImageArchiveRecomputed": false,
+          "fullNineFixtureReportAndPngAuditPerformedHere": false,
+          "actualMessengerDeliveryTested": false,
+          "publicOrPrivateRequestsByThisAudit": 0,
+          "rawNoncesOrPrivateUrlsIncluded": false,
+          "rawPushEventIndependentlyRead": false,
+          "counterScope": "Seven publication-cycle counters; ordinary live source and image reads are reported separately."
+        }
+      }
+    },
+    "offlineAuditPreparationFailures": [
+      "The preserved old local checkout lacked three untracked usability modules, so the exact-source guard rejected it; the audit then used the native-controller-identical checkout.",
+      "The initial isolated Python harness patched socket.socket before ssl imported, causing an ssl class-construction TypeError; preloading ssl fixed the harness while all admission checks stayed unchanged."
+    ],
+    "publicHealthBeforeSwitch": {
+      "observedAt": "2026-12-02T08:38:01.027250+00:00",
+      "httpStatus": 200,
+      "ok": true,
+      "releaseSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+      "responseSha256": "a6914ad4eec50de18548e73b0f261da29f36508c6ad3b0b083197bf4b16f6622",
+      "anonymousRequests": 1,
+      "redirectsFollowed": 0,
+      "retries": 0,
+      "acceptanceEstablishedByThisRead": false
+    }
+  },
+  "liveChassis": {
+    "jsAcceptancePassed": true,
+    "independentPythonAcceptancePassed": true,
+    "startedAt": "2026-12-02T08:38:42.831Z",
+    "finishedAt": "2026-12-02T08:38:45.648Z",
+    "publicRequests": 4,
+    "redirectResponses": 0,
+    "readOnly": true,
+    "responseSubstitution": false,
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "firstAndWarmMatch": true,
+    "freshAndComplete": true,
+    "codesCount": 10,
+    "codesSha256": "751e7f986820ee46506f37cb8bc05cb358b9908b676237c03ebd51b3fb66d913",
+    "sourceObservedAt": "2026-12-02T08:38:44.862Z",
+    "exactRuntimeNonceOracleGenerationBindingVerified": true
+  },
   "telegram": {
     "actualMessengerDeliveryTested": false,
     "causeEstablished": false,
@@ -119,5 +431,18 @@
     "pricingAndEncyclopediaUnchanged": true,
     "oldProfileAuthoritiesUnchanged": true,
     "customerTokensAndRawResponsesOmitted": true
+  },
+  "staffEntryFollowup": {
+    "scope": "Owner/admin/manager selection entry in PublicStaffAlerts -> CrmLiveAlerts",
+    "discoveredExistingPath": "Same-dealer entry opened the dock without setting selection=1 or anchoring; cross-page href forced filters=1.",
+    "introducedByUsabilityCandidate": false,
+    "requestedBehaviorIncomplete": true,
+    "baselineApplicationRuntime": "1fb5f54ff219af88c59ef3bef20f40825fd2ec56",
+    "baselineFailureObserved": "Actual owner menu click left selection query parameter absent.",
+    "status": "native-source-and-clean-offline-fixture-verified",
+    "nativeRuntimeSha": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+    "deployed": false,
+    "actualProductionStaffSessionTested": false,
+    "document": "2026-12-02-staff-selection-entry.json"
   }
 }

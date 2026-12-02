@@ -4,8 +4,8 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {isSelectionSocialPreviewFamilyProfile as isLegacySelectionSocialPreviewProfile,
   isSelectionSharingCompatibilityProfile} from './selection-sharing-compatibility-code-scope.mjs';
-import {isRestoredSharingFamilyProfile, isSelectionUsabilityProfile} from './selection-usability-code-scope.mjs';
-import {SELECTION_USABILITY_FIXTURES, checkedSelectionNavigationFixture,
+import {isRestoredSharingFamilyProfile, isSelectionUsabilityFamilyProfile, isSelectionEntryProfile} from './selection-usability-code-scope.mjs';
+import {SELECTION_USABILITY_FIXTURES, SELECTION_ENTRY_FIXTURES, checkedStaffSelectionEntryFixture, checkedSelectionNavigationFixture,
   checkedSelectionFilterUsabilityFixture} from './selection-usability-browser.mjs';
 import {checkedJapanMiniRelatedCountFixture} from './japan-mini-related-count-browser.mjs';
 import {checkedPreparedChinaDetailCityFixture,
@@ -191,7 +191,8 @@ const descriptorsForPlan = plan => isRestoredSharingFamilyProfile(plan) ? {
   ...descriptors,
   social:{...descriptors.social, contract:'selection-social-preview-next-v1', caseCount:SHARING_RESTORATION_NEXT_CASES.length, screenshotCount:2},
   offerSharing:{file:'artifacts/offer-share/results.json', contract:'offer-sharing-restoration-browser-v1', caseCount:8, screenshotCount:2},
-  ...(isSelectionUsabilityProfile(plan) ? SELECTION_USABILITY_FIXTURES : {}),
+  ...(isSelectionUsabilityFamilyProfile(plan) ? SELECTION_USABILITY_FIXTURES : {}),
+  ...(isSelectionEntryProfile(plan) ? SELECTION_ENTRY_FIXTURES : {}),
 } : isSelectionSharingCompatibilityProfile(plan)
   ? {...descriptors, social:{...descriptors.social, caseCount:SELECTION_SHARING_COMPATIBILITY_SOCIAL_HTTP_CASES.length}}
   : descriptors;
@@ -234,9 +235,10 @@ export async function readSelectionSocialPreviewFixtures({runtimeRoot, plan}) {
     else if (name === 'offerSharing') checkedSharingRestorationOfferFixture(report, plan);
     else if (name === 'navigation') checkedSelectionNavigationFixture(report, plan);
     else if (name === 'filters') checkedSelectionFilterUsabilityFixture(report, plan);
+    else if (name === 'staffEntry') checkedStaffSelectionEntryFixture(report, plan);
     else checkedSelectionClipboardFixture(report, plan);
     const screenshots = [];
-    const sealed = name === 'corrections' || name === 'clipboard' || name === 'navigation' || name === 'filters'
+    const sealed = name === 'corrections' || name === 'clipboard' || name === 'navigation' || name === 'filters' || name === 'staffEntry'
       || isRestoredSharingFamilyProfile(plan) && (name === 'social' || name === 'offerSharing');
     const images = sealed ? report.screenshots.map(row => ({...row, file:row.path}))
       : name === 'social' || name === 'sharing' ? []
@@ -249,7 +251,7 @@ export async function readSelectionSocialPreviewFixtures({runtimeRoot, plan}) {
         && png.toString('ascii', 12, 16) === 'IHDR' && png.readUInt32BE(16) === row.width
         && png.readUInt32BE(20) > 0, 'screenshot_png');
       if (sealed) need(hash(png) === row.sha256 && png.readUInt32BE(20) === row.height, 'screenshot_bytes');
-      if (name === 'navigation' || name === 'filters') need(png.length === row.bytes, 'screenshot_length');
+      if (name === 'navigation' || name === 'filters' || name === 'staffEntry') need(png.length === row.bytes, 'screenshot_length');
       screenshots.push({file:row.file, sha256:hash(png), bytes:png.length, width:png.readUInt32BE(16), height:png.readUInt32BE(20)});
     }
     need(screenshots.length === expected.screenshotCount, 'screenshot_count');

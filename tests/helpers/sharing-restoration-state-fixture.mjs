@@ -19,7 +19,7 @@ const digest=value=>hash(JSON.stringify(ordered(value)));
 const empty=()=>({found:false,etag:null,sha256:null,value:null});
 export const SHARING_RESTORATION_STATE_CHECKED_AT='2026-11-28T12:00:00.000Z';
 export const SHARING_RESTORATION_STATE_EXPIRES_AT='2026-11-28T13:00:00Z';
-export async function sharingRestorationStateFixture(){
+export async function sharingRestorationStateFixture({candidateImage='sha256:'+hash('synthetic sharing restoration candidate image')}={}){
  const values=new Map(),writes=[];let sequence=0;
  const control={beforeWrite:null,now:SHARING_RESTORATION_STATE_CHECKED_AT};
  const storage={
@@ -57,7 +57,7 @@ export async function sharingRestorationStateFixture(){
   evidence:miniAcceptanceEvidence(current,retainedNonce,r2Accepted.accepted)});
  await state.releaseLease({lease:retainedLease});
  const lease=await state.acquireLease({previous:await state.read('lease'),owner,nonce,expiresAt});
- const candidate={...current,runtimeSha:SHARING_RESTORATION_EXACT_SOURCE_PROOF.runtimeSha,imageId:'sha256:'+hash('synthetic sharing restoration candidate image')};
+ const candidate={...current,runtimeSha:SHARING_RESTORATION_EXACT_SOURCE_PROOF.runtimeSha,imageId:candidateImage};
  const staged=await state.reserve({lease,previous:first.accepted,previousIntent:first.intent,candidate,transition:'code-update'});
  return {state,storage,control,writes,owner,nonce,current,candidate,first,r2Accepted,earlier,lease,staged,
   evidence:miniAcceptanceEvidence(candidate,nonce,first.accepted)};

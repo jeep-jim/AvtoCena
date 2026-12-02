@@ -81,14 +81,94 @@ export async function verifySelectionUsabilityReviewedSource({git, plan}) {
   return SELECTION_USABILITY_EXACT_SOURCE_PROOF;
 }
 
+// Exact native staff-entry successor and independently accepted predecessor image.
+// Historical usability source, manifest and receipt authority remain unchanged.
+export const SELECTION_ENTRY_RETAINED_RUNTIME = '1fb5f54ff219af88c59ef3bef20f40825fd2ec56';
+export const SELECTION_ENTRY_RETAINED_IMAGE = "sha256:b5dccf068d69fce0e8d03855f92c9150269a7c91126f42ac18566987889f4442";
+export const SELECTION_ENTRY_REQUIRED_PATHS = Object.freeze([
+  'apps/web/components/crm/CrmLiveAlerts.tsx',
+  'apps/web/components/dealers/DealerSelectionShare.tsx',
+  'tests/browser/staff-selection-entry-fixture.tsx',
+  'tests/browser/staff-selection-entry.mjs',
+]);
+export const SELECTION_ENTRY_REVIEWED_FILES = Object.freeze([{"path":"apps/web/components/crm/CrmLiveAlerts.tsx","beforeMode":"100644","afterMode":"100644","beforeSha256":"f236cc468c2a29be15bd1045d0fe24d1320c8fb018f246f717cec9cf52a4ae53","afterSha256":"c484185e2ae0d9cdd29888265ac9637245d0a38309035b1aa4ca10a26eb4143c"},{"path":"apps/web/components/dealers/DealerSelectionShare.tsx","beforeMode":"100644","afterMode":"100644","beforeSha256":"2351cb465b4968e878680aadb385b48e243492a2ca2e5a8346c9efe88993c8d8","afterSha256":"0b16dfc6b922e7b87c80ae2d4217f18bb2aea9ab0a15d59fa37d7845a0aa72c6"},{"path":"tests/browser/staff-selection-entry-fixture.tsx","beforeMode":null,"afterMode":"100644","beforeSha256":null,"afterSha256":"c5f9aba27b3e26d42b7ba4ed1d5a9370322a17c5d575ca324c90c0bdeda1e6bc"},{"path":"tests/browser/staff-selection-entry.mjs","beforeMode":null,"afterMode":"100644","beforeSha256":null,"afterSha256":"038b9bbe395b4c29cca5f934ebfab12eef925c33688033e3b619188cf3f87d60"}]);
+export const SELECTION_ENTRY_EXACT_SOURCE_PROOF = Object.freeze({"version":1,"kind":"staff-selection-entry-source-v1","retainedRuntime":"1fb5f54ff219af88c59ef3bef20f40825fd2ec56","runtimeSha":"cf1a2c03a1b36a46e7784aed801223fd161279fb","runtimeTree":"6f625ea7ef274b0562f917ba4c963b52181a87c2","runtimeDiffSha256":"6c0ad219cfd5da4bd2a816b7ea01264dc5462b431668e34435f98a56b4a1f44b","manifestSha256":"f1e4b463dec7a95416150be731e7572ebbb3b50710fdd49c56654bc11fc8f993","files":4});
+export const SELECTION_ENTRY_CODE_PATHS = Object.freeze(
+  SELECTION_ENTRY_REVIEWED_FILES.map(row => row.path).sort());
+
+export function selectionEntryBindingReady() {
+  const proof = SELECTION_ENTRY_EXACT_SOURCE_PROOF;
+  const rows = SELECTION_ENTRY_REVIEWED_FILES, paths = SELECTION_ENTRY_CODE_PATHS;
+  return revision(SELECTION_ENTRY_RETAINED_RUNTIME)
+    && /^sha256:[a-f0-9]{64}$/.test(SELECTION_ENTRY_RETAINED_IMAGE)
+    && proof.version === 1 && proof.kind === 'staff-selection-entry-source-v1'
+    && proof.retainedRuntime === SELECTION_ENTRY_RETAINED_RUNTIME
+    && revision(proof.runtimeSha) && proof.runtimeSha !== proof.retainedRuntime && revision(proof.runtimeTree)
+    && digest(proof.runtimeDiffSha256) && digest(proof.manifestSha256)
+    && Number.isSafeInteger(proof.files) && proof.files > 0 && proof.files >= SELECTION_ENTRY_REQUIRED_PATHS.length
+    && rows.length === proof.files && paths.length === rows.length && new Set(paths).size === paths.length
+    && same(rows.map(row => row.path), paths)
+    && SELECTION_ENTRY_REQUIRED_PATHS.every(path => paths.includes(path))
+    && rows.every(row => object(row)
+      && same(Object.keys(row).sort(), ['afterMode', 'afterSha256', 'beforeMode', 'beforeSha256', 'path'])
+      && safePath(row.path) && (row.afterMode === null && row.afterSha256 === null
+        || ['100644', '100755'].includes(row.afterMode) && digest(row.afterSha256))
+      && (row.beforeMode === null && row.beforeSha256 === null
+        || ['100644', '100755'].includes(row.beforeMode) && digest(row.beforeSha256))
+      && (row.beforeMode !== row.afterMode || row.beforeSha256 !== row.afterSha256))
+    && hash(JSON.stringify(rows)) === proof.manifestSha256;
+}
+
+export function isSelectionEntryProfile(plan) {
+  return selectionEntryBindingReady()
+    && plan?.codeScope === 'catalog-japan-stability-v1'
+    && plan.retainedRuntime === SELECTION_ENTRY_RETAINED_RUNTIME
+    && ['runtimeSha', 'runtimeTree', 'runtimeDiffSha256'].every(key => plan[key] === SELECTION_ENTRY_EXACT_SOURCE_PROOF[key])
+    && plan.acceptancePolicy === 'japan-functional-observed-timing-v1'
+    && plan.countAcceptance === 'japan-source-count-v1'
+    && Array.isArray(plan.runtimeFiles) && new Set(plan.runtimeFiles).size === plan.runtimeFiles.length
+    && same([...plan.runtimeFiles].sort(), SELECTION_ENTRY_CODE_PATHS);
+}
+
+export function selectionEntrySourceProofPassed(proof, plan) {
+  const expected = SELECTION_ENTRY_EXACT_SOURCE_PROOF;
+  return isSelectionEntryProfile(plan) && object(proof)
+    && Object.keys(proof).length === Object.keys(expected).length
+    && Object.entries(expected).every(([key, value]) => Object.hasOwn(proof, key) && same(proof[key], value))
+    && ['runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'].every(key => plan[key] === expected[key]);
+}
+
+export async function verifySelectionEntryReviewedSource({git, plan}) {
+  need(selectionEntrySourceProofPassed(SELECTION_ENTRY_EXACT_SOURCE_PROOF, plan), 'reviewed_release');
+  for (const row of SELECTION_ENTRY_REVIEWED_FILES) {
+    for (const [prefix, revision] of [['before', plan.retainedRuntime], ['after', plan.runtimeSha]]) {
+      const entry = String(await git(['ls-tree', '-z', revision, '--', ':(literal)' + row.path]));
+      if (row[prefix + 'Sha256'] === null) {
+        need(row[prefix + 'Mode'] === null && entry === '', 'absent_file');
+      } else {
+        need(['100644', '100755'].includes(row[prefix + 'Mode'])
+          && entry.startsWith(row[prefix + 'Mode'] + ' blob ') && entry.endsWith('\t' + row.path + '\0')
+          && entry.split('\0').length === 2, 'regular_file');
+        need(hash(await git(['show', revision + ':' + row.path])) === row[prefix + 'Sha256'], 'reviewed_bytes');
+      }
+    }
+  }
+  return SELECTION_ENTRY_EXACT_SOURCE_PROOF;
+}
+
+export const isSelectionUsabilityFamilyProfile = plan =>
+  isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan);
+
 // Additive dispatch preserves both accepted predecessor modules and their exact receipts.
 export const isSelectionSocialPreviewFamilyProfile = plan =>
-  isSelectionSocialPreviewProfile(plan) || isSelectionUsabilityProfile(plan);
+  isSelectionSocialPreviewProfile(plan) || isSelectionUsabilityFamilyProfile(plan);
 export const selectionSocialPreviewFamilySourceProofPassed = (proof, plan) =>
-  isSelectionUsabilityProfile(plan) ? selectionUsabilitySourceProofPassed(proof, plan)
+  isSelectionEntryProfile(plan) ? selectionEntrySourceProofPassed(proof, plan)
+    : isSelectionUsabilityProfile(plan) ? selectionUsabilitySourceProofPassed(proof, plan)
     : selectionSocialPreviewSourceProofPassed(proof, plan);
 export const verifySelectionSocialPreviewFamilyReviewedSource = options =>
-  isSelectionUsabilityProfile(options.plan) ? verifySelectionUsabilityReviewedSource(options)
+  isSelectionEntryProfile(options.plan) ? verifySelectionEntryReviewedSource(options)
+    : isSelectionUsabilityProfile(options.plan) ? verifySelectionUsabilityReviewedSource(options)
     : verifySelectionSocialPreviewReviewedSource(options);
 
-export const isRestoredSharingFamilyProfile = plan => isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan);
+export const isRestoredSharingFamilyProfile = plan => isSharingRestorationProfile(plan) || isSelectionUsabilityFamilyProfile(plan);

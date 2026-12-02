@@ -12,6 +12,7 @@ import {selectionCompatibilityPlan} from './helpers/selection-sharing-compatibil
 import {sharingRestorationPlan} from './helpers/sharing-restoration-browser-fixture.mjs';
 import {SELECTION_USABILITY_EXACT_SOURCE_PROOF, SELECTION_USABILITY_CODE_PATHS}
   from '../scripts/catalog-next/selection-usability-code-scope.mjs';
+import {selectionEntryPlan} from './helpers/selection-entry-fixture.mjs';
 
 const entry = fileURLToPath(new URL('../scripts/catalog-next/code-entry.mjs', import.meta.url));
 const names = ['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json'];
@@ -271,4 +272,34 @@ test('selection usability requires the source verifier to return its exact retai
     rejected(result,/^china_code_entry_scope$/,true);
     assert.deepEqual(result.calls,['baselines','source']);
   }
+});
+
+test('staff entry admits only the exact usability predecessor through the unchanged daily/pricing chain',()=>{
+  const make=()=>{const input=fixture();Object.assign(input.plans['china-code-serving-plan.json'],selectionEntryPlan());return input;};
+  const input=make(),[accepted]=run([input]);
+  assert.equal(accepted.exitCode,0);assert.deepEqual(accepted.calls,['baselines','source']);
+  assert.deepEqual(accepted.logs,[{phase:'photo_exact_source_verified',runtimeSha:selectionEntryPlan().runtimeSha,
+    retainedRuntime:SELECTION_USABILITY_EXACT_SOURCE_PROOF.runtimeSha,hostContacted:false}]);
+  const mutations=[
+    p=>p['china-code-serving-plan.json'].runtimeSha='a'.repeat(40),
+    p=>p['china-code-serving-plan.json'].runtimeTree='b'.repeat(40),
+    p=>p['china-code-serving-plan.json'].runtimeDiffSha256='c'.repeat(64),
+    p=>p['china-code-serving-plan.json'].runtimeFiles.pop(),
+    p=>p['china-code-serving-plan.json'].runtimeFiles.push(p['china-code-serving-plan.json'].runtimeFiles[0]),
+    p=>p['china-code-serving-plan.json'].runtimeFiles.push('packages/engine/unreviewed.ts'),
+    p=>p['china-code-serving-plan.json'].retainedRuntime=sharingRestorationPlan().runtimeSha,
+    p=>delete p['china-code-serving-plan.json'].countAcceptance,
+    p=>p['china-serving-plan.json'].runtimeSha=SELECTION_USABILITY_EXACT_SOURCE_PROOF.runtimeSha,
+    p=>p['china-serving-plan.json'].runtimeTree='d'.repeat(40),
+    p=>p['china-serving-plan.json'].runtimeFiles.pop(),
+  ];
+  const inputs=mutations.map(change=>{const value=make();change(value.plans);return value;});
+  for(const name of names)for(const suffix of ['Sha','Tree']){
+    const value=make();value.plans[name][(name==='china-plan.json'?'runtime':'pricingRuntime')+suffix]='e'.repeat(40);inputs.push(value);
+  }
+  for(const result of run(inputs))rejected(result);
+  const direct=make();direct.plans['china-code-serving-plan.json'].retainedRuntime=direct.plans['china-serving-plan.json'].runtimeSha;
+  rejected(run([direct])[0],/^china_photo_scope_/,true);
+  for(const verified of [{retainedRuntime:sharingRestorationPlan().runtimeSha},{frozenHttpOracleReusable:false}])
+    rejected(run([{...make(),verified}])[0],/^china_code_entry_scope$/,true);
 });

@@ -1,4 +1,4 @@
-import {isSelectionUsabilityProfile} from './selection-usability-code-scope.mjs';
+import {isSelectionUsabilityFamilyProfile, isSelectionEntryProfile} from './selection-usability-code-scope.mjs';
 
 const need = (value, code) => { if (!value) throw Error('selection_usability_fixture_' + code); };
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -13,6 +13,21 @@ const text = value => typeof value === 'string' && value.trim().length > 0 && va
 export const SELECTION_USABILITY_FIXTURES = Object.freeze({
   navigation: Object.freeze({file:'artifacts/selection-navigation/results.json', contract:'selection-navigation-browser-v1', caseCount:10, screenshotCount:4}),
   filters: Object.freeze({file:'artifacts/selection-filter-usability/results.json', contract:'selection-filter-usability-browser-v1', caseCount:9, screenshotCount:5}),
+});
+export const SELECTION_ENTRY_FIXTURES = Object.freeze({
+  staffEntry: Object.freeze({file:'artifacts/staff-selection-entry/results.json', contract:'staff-selection-entry-browser-v1', caseCount:10, screenshotCount:4}),
+});
+const STAFF_SAME_PAGE_CHECKS = Object.freeze(['realStaffMenu','ownDealerEventOnly','aliasAndFiltersRetained',
+  'selectionFlagSet','catalogHashSet','catalogAnchoredWithoutBottomClamp','sameHashReentryAnchored',
+  'nativeHistoryStateRetained','noEntryAddedToHistory','searchParamsObservedByDealerLink','draftTitleAndTextRetained','noPrematureFilterLock',
+  'subsequentFilterRetainsSelectionAndPosition']);
+export const SELECTION_STAFF_ENTRY_CASES = Object.freeze({
+  'owner-same-page': STAFF_SAME_PAGE_CHECKS,
+  'admin-cross-page': Object.freeze(['realStaffMenu','configuredDealerTarget','selectionFlagSet','noForcedFilterFlag',
+    'catalogAnchoredWithoutBottomClamp','noPrematureFilterLock','otherPageFiltersNotCopied','draftTitleAndTextRetained']),
+  'manager-same-page': STAFF_SAME_PAGE_CHECKS,
+  'permission-denied': Object.freeze(['staffMenuAvailable','selectionEntryAbsent']),
+  'guest-entry-absent': Object.freeze(['publicAccountLinkAvailable','staffMenuAbsent','selectionEntryAbsent']),
 });
 export const SELECTION_NAVIGATION_CASES = Object.freeze({
   'selection-entry':['buttonNavigation','catalogAnchor','existingCityAndMakePreserved','noPrematureFilterLock'],
@@ -30,7 +45,7 @@ export const SELECTION_FILTER_CASES = Object.freeze({
 export const SELECTION_BRAND_HEIGHT_CHECKS = Object.freeze(['fillsVisibleFilterColumn','moreThanSixChoices','scrollable','insideViewport']);
 
 function common(report, plan, extra, kind) {
-  need(isSelectionUsabilityProfile(plan) && keys(report, ['version','kind','passed','source','workingTreeClean',
+  need(isSelectionUsabilityFamilyProfile(plan) && keys(report, ['version','kind','passed','source','workingTreeClean',
     'startedAt','finishedAt','cases','screenshots','pageErrors','externalRequests','routerTransport',...extra])
     && report.version === 1 && report.kind === kind && report.passed === true && report.workingTreeClean === true
     && keys(report.source, ['runtimeSha','runtimeTreeSha']) && report.source.runtimeSha === plan.runtimeSha
@@ -93,5 +108,15 @@ export function checkedSelectionFilterUsabilityFixture(report, plan) {
     && [390,1440].includes(row.width) && row.market === 'japan' && text(row.make) && text(row.model), 'request_scope');
   screenshots(report, [['desktop-brand-height.png',1440,1000],
     ...[390,1440].flatMap(width => [['japan-codes-' + width + '.png',width,1000],['manual-fallback-' + width + '.png',width,1000]])]);
+  return report;
+}
+
+export function checkedStaffSelectionEntryFixture(report, plan) {
+  need(isSelectionEntryProfile(plan), 'staff_entry_scope');
+  common(report, plan, ['authTransport','liveProductionTested'], 'staff-selection-entry-browser-v1');
+  need(report.authTransport === 'fixture-owner-admin-manager-permission-denied-and-guest'
+    && report.liveProductionTested === false, 'staff_entry_transport');
+  matrix(report, SELECTION_STAFF_ENTRY_CASES);
+  screenshots(report, [390,1440].flatMap(width => [['owner-' + width + '.png',width,1000],['admin-' + width + '.png',width,1000]]));
   return report;
 }

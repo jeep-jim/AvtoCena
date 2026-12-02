@@ -1003,6 +1003,19 @@ SELECTION_USABILITY_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/s/[token]/
 SELECTION_USABILITY_CODE_FILES = {row['path'] for row in SELECTION_USABILITY_REVIEWED_FILES}
 SELECTION_USABILITY_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'selection-usability-source-v1', 'retainedRuntime': '03784d47d85a1e07edfecbb58c6ad8898889cdd3', 'runtimeSha': '1fb5f54ff219af88c59ef3bef20f40825fd2ec56', 'runtimeTree': '13149934c8ed78f578afa9c271c8eb773e14d491', 'runtimeDiffSha256': '4e4ef78ac492f170a7d787f0597e5b36d604e797da4360a3602805cac8b8fe8d', 'manifestSha256': '3a3f5c8fec5d592bbf2f2b62079f42bff7ed78206d35a1f8ac7028198e1af68a', 'files': 36}
 
+# Exact native staff-entry successor; historical usability authority is immutable.
+SELECTION_ENTRY_RETAINED = '1fb5f54ff219af88c59ef3bef20f40825fd2ec56'
+SELECTION_ENTRY_RETAINED_IMAGE = 'sha256:b5dccf068d69fce0e8d03855f92c9150269a7c91126f42ac18566987889f4442'
+SELECTION_ENTRY_REQUIRED_FILES = {
+    'apps/web/components/crm/CrmLiveAlerts.tsx',
+    'apps/web/components/dealers/DealerSelectionShare.tsx',
+    'tests/browser/staff-selection-entry-fixture.tsx',
+    'tests/browser/staff-selection-entry.mjs',
+}
+SELECTION_ENTRY_REVIEWED_FILES = [{'path': 'apps/web/components/crm/CrmLiveAlerts.tsx', 'beforeMode': '100644', 'afterMode': '100644', 'beforeSha256': 'f236cc468c2a29be15bd1045d0fe24d1320c8fb018f246f717cec9cf52a4ae53', 'afterSha256': 'c484185e2ae0d9cdd29888265ac9637245d0a38309035b1aa4ca10a26eb4143c'}, {'path': 'apps/web/components/dealers/DealerSelectionShare.tsx', 'beforeMode': '100644', 'afterMode': '100644', 'beforeSha256': '2351cb465b4968e878680aadb385b48e243492a2ca2e5a8346c9efe88993c8d8', 'afterSha256': '0b16dfc6b922e7b87c80ae2d4217f18bb2aea9ab0a15d59fa37d7845a0aa72c6'}, {'path': 'tests/browser/staff-selection-entry-fixture.tsx', 'beforeMode': None, 'afterMode': '100644', 'beforeSha256': None, 'afterSha256': 'c5f9aba27b3e26d42b7ba4ed1d5a9370322a17c5d575ca324c90c0bdeda1e6bc'}, {'path': 'tests/browser/staff-selection-entry.mjs', 'beforeMode': None, 'afterMode': '100644', 'beforeSha256': None, 'afterSha256': '038b9bbe395b4c29cca5f934ebfab12eef925c33688033e3b619188cf3f87d60'}]
+SELECTION_ENTRY_CODE_FILES = {row['path'] for row in SELECTION_ENTRY_REVIEWED_FILES}
+SELECTION_ENTRY_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'staff-selection-entry-source-v1', 'retainedRuntime': '1fb5f54ff219af88c59ef3bef20f40825fd2ec56', 'runtimeSha': 'cf1a2c03a1b36a46e7784aed801223fd161279fb', 'runtimeTree': '6f625ea7ef274b0562f917ba4c963b52181a87c2', 'runtimeDiffSha256': '6c0ad219cfd5da4bd2a816b7ea01264dc5462b431668e34435f98a56b4a1f44b', 'manifestSha256': 'f1e4b463dec7a95416150be731e7572ebbb3b50710fdd49c56654bc11fc8f993', 'files': 4}
+
 SHARING_RESTORATION_RETAINED = 'c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f'
 SHARING_RESTORATION_RETAINED_IMAGE = 'sha256:45f64992e507bd8dc8a87e30a12cebbf324e10253a1a580be29119d820f6d76c'
 SHARING_RESTORATION_REQUIRED_FILES = set(['apps/web/app/(public)/s/[token]/page.tsx', 'apps/web/app/(public)/s/[token]/route.ts', 'apps/web/components/catalog/InlineOfferParameters.tsx', 'apps/web/components/catalog/ShareLinkButton.tsx', 'apps/web/components/dealers/DealerSelectionShare.tsx', 'apps/web/lib/catalog/offer-share.ts', 'apps/web/lib/catalog/short-share-document.ts', 'apps/web/lib/catalog/short-share-page.ts', 'apps/web/lib/catalog/short-share.ts', 'apps/web/lib/dealers/selection-clipboard.ts', 'tests/browser/dealer-selection-share-fallback.mjs', 'tests/browser/dealer-selection.mjs', 'tests/browser/offer-share-fixture.tsx', 'tests/browser/offer-share.mjs', 'tests/browser/selection-social-preview.mjs', 'tests/catalog-reference-share-context.test.ts', 'tests/dealer-selection-clipboard.test.ts', 'tests/dealer-selection-share.test.ts', 'tests/helpers/selection-social-preview-fixture.mjs', 'tests/offer-share.test.ts', 'tests/selection-social-preview.test.ts', 'tests/short-share.test.ts'])
@@ -1016,7 +1029,7 @@ JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES = (
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES,
-    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES)
+    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES)
 JAPAN_STABILITY_HOME_CODE_FILES = JAPAN_STABILITY_RAILS_CODE_FILES | {
     'apps/web/lib/catalog/storage.ts', 'tests/catalog-next-home-isolation.test.ts',
 }
@@ -1603,7 +1616,9 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
     need(selected != SELECTION_SHARING_COMPATIBILITY_CODE_FILES or selection_sharing_compatibility_binding_ready(), 'code_selection_sharing_compatibility_unbound')
     need(selected != SHARING_RESTORATION_CODE_FILES or sharing_restoration_binding_ready(), 'code_sharing_restoration_unbound')
     need(selected != SELECTION_USABILITY_CODE_FILES or selection_usability_binding_ready(), 'code_selection_usability_unbound')
-    need(retained_runtime == (SELECTION_USABILITY_RETAINED if selected == SELECTION_USABILITY_CODE_FILES
+    need(selected != SELECTION_ENTRY_CODE_FILES or selection_entry_binding_ready(), 'code_selection_entry_unbound')
+    need(retained_runtime == (SELECTION_ENTRY_RETAINED if selected == SELECTION_ENTRY_CODE_FILES
+                             else SELECTION_USABILITY_RETAINED if selected == SELECTION_USABILITY_CODE_FILES
                              else SHARING_RESTORATION_RETAINED if selected == SHARING_RESTORATION_CODE_FILES
                              else SELECTION_SHARING_COMPATIBILITY_RETAINED if selected == SELECTION_SHARING_COMPATIBILITY_CODE_FILES
                              else SELECTION_SOCIAL_PREVIEW_RETAINED if selected == SELECTION_SOCIAL_PREVIEW_CODE_FILES
@@ -1647,7 +1662,7 @@ def serving_pricing_compatibility_passed(proof, plan):
                 plan.get('retainedRuntime'), plan.get('countAcceptance'))
         except ReleaseError:
             return False
-    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES):
+    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES):
         return proof.get('protectedPricingPathsUnchanged') is True and \
             'sharedPricingExportOnly' not in proof and 'otherProtectedPricingPathsUnchanged' not in proof
     exact, exported, files = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF, proof.get('sharedPricingExportOnly'), proof.get('pricingToServingFiles')
@@ -2099,6 +2114,63 @@ def selection_usability_source_proof_passed(proof, plan):
 
 
 
+def selection_entry_binding_ready():
+    proof, rows, files = SELECTION_ENTRY_EXACT_SOURCE_PROOF, SELECTION_ENTRY_REVIEWED_FILES, SELECTION_ENTRY_CODE_FILES
+    if not (bool(files) and SELECTION_ENTRY_REQUIRED_FILES <= files and len(rows) == len(files) and
+            isinstance(SELECTION_ENTRY_RETAINED, str) and re.fullmatch(r'[a-f0-9]{40}', SELECTION_ENTRY_RETAINED) and
+            isinstance(SELECTION_ENTRY_RETAINED_IMAGE, str) and re.fullmatch(r'sha256:[a-f0-9]{64}', SELECTION_ENTRY_RETAINED_IMAGE) and
+            type(proof.get('version')) is int and proof['version'] == 1 and proof.get('kind') == 'staff-selection-entry-source-v1' and
+            proof.get('retainedRuntime') == SELECTION_ENTRY_RETAINED and proof.get('runtimeSha') != SELECTION_ENTRY_RETAINED and
+            type(proof.get('files')) is int and proof['files'] == len(files) and
+            all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{40}', proof[key]) for key in ('runtimeSha', 'runtimeTree')) and
+            all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', proof[key]) for key in ('runtimeDiffSha256', 'manifestSha256'))):
+        return False
+    if [row['path'] for row in rows] != sorted(files):
+        return False
+    for row in rows:
+        if not (isinstance(row, dict) and set(row) == {'path', 'beforeMode', 'beforeSha256', 'afterMode', 'afterSha256'} and
+                isinstance(row.get('path'), str) and row['path'] and not row['path'].startswith('/') and
+                not re.search(r'[\x00-\x1f\x7f\\]', row['path']) and all(part not in ('', '.', '..') for part in row['path'].split('/')) and
+                ((row.get('afterMode') is None and row.get('afterSha256') is None) or
+                 (row.get('afterMode') in ('100644', '100755') and isinstance(row.get('afterSha256'), str) and re.fullmatch(r'[a-f0-9]{64}', row['afterSha256']))) and
+                ((row.get('beforeMode') is None and row.get('beforeSha256') is None) or
+                 (row.get('beforeMode') in ('100644', '100755') and isinstance(row.get('beforeSha256'), str) and re.fullmatch(r'[a-f0-9]{64}', row['beforeSha256']))) and
+                (row['beforeMode'] != row['afterMode'] or row['beforeSha256'] != row['afterSha256'])):
+            return False
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest() == proof['manifestSha256']
+
+
+def selection_entry_identity(plan):
+    exact = SELECTION_ENTRY_EXACT_SOURCE_PROOF
+    return selection_entry_binding_ready() and isinstance(plan, dict) and \
+        plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE and \
+        plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and \
+        plan.get('countAcceptance') == JAPAN_SOURCE_COUNT_POLICY and \
+        all(plan.get(key) == exact[key] for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+def selection_entry_plan(plan):
+    return selection_entry_identity(plan) and \
+        isinstance(plan.get('runtimeFiles'), list) and all(isinstance(name, str) for name in plan['runtimeFiles']) and \
+        len(plan['runtimeFiles']) == len(set(plan['runtimeFiles'])) and \
+        set(plan['runtimeFiles']) == SELECTION_ENTRY_CODE_FILES
+
+
+def selection_entry_source_proof_passed(proof, plan):
+    if not selection_entry_binding_ready() or not isinstance(proof, dict) or not isinstance(plan, dict) or plan.get('codeScope') != JAPAN_STABILITY_CODE_SCOPE:
+        return False
+    try:
+        selected = checked_japan_stability_image_files(plan.get('runtimeFiles'),
+            plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY, plan.get('retainedRuntime'), plan.get('countAcceptance'))
+    except ReleaseError:
+        return False
+    exact = SELECTION_ENTRY_EXACT_SOURCE_PROOF
+    return selected == SELECTION_ENTRY_CODE_FILES and set(proof) == set(exact) and \
+        all(type(proof[key]) is type(value) and proof[key] == value for key, value in exact.items()) and \
+        all(plan.get(key) == exact.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+
 def sharing_restoration_binding_ready():
     proof, rows, files = SHARING_RESTORATION_EXACT_SOURCE_PROOF, SHARING_RESTORATION_REVIEWED_FILES, SHARING_RESTORATION_CODE_FILES
     if not (bool(files) and SHARING_RESTORATION_REQUIRED_FILES <= files and len(rows) == len(files) and
@@ -2157,7 +2229,7 @@ def sharing_restoration_source_proof_passed(proof, plan):
 
 
 def selection_social_preview_family_plan(plan):
-    return selection_social_preview_plan(plan) or selection_sharing_compatibility_plan(plan) or sharing_restoration_plan(plan) or selection_usability_plan(plan)
+    return selection_social_preview_plan(plan) or selection_sharing_compatibility_plan(plan) or sharing_restoration_plan(plan) or selection_usability_plan(plan) or selection_entry_plan(plan)
 
 
 def selection_social_preview_family_host_plan(plan):
@@ -2173,10 +2245,14 @@ def selection_social_preview_family_host_plan(plan):
          sharing_restoration_identity(plan) and
          ('runtimeFiles' not in plan or sharing_restoration_plan(plan)) or
          selection_usability_identity(plan) and
-         ('runtimeFiles' not in plan or selection_usability_plan(plan)))
+         ('runtimeFiles' not in plan or selection_usability_plan(plan)) or
+         selection_entry_identity(plan) and
+         ('runtimeFiles' not in plan or selection_entry_plan(plan)))
 
 
 def selection_social_preview_family_source_proof_passed(proof, plan):
+    if selection_entry_plan(plan):
+        return selection_entry_source_proof_passed(proof, plan)
     if selection_usability_plan(plan):
         return selection_usability_source_proof_passed(proof, plan)
     if sharing_restoration_plan(plan):
@@ -2187,10 +2263,12 @@ def selection_social_preview_family_source_proof_passed(proof, plan):
 
 
 def selection_social_preview_fixture_proof_passed(proof, plan):
-    usability = selection_usability_plan(plan)
+    entry = selection_entry_plan(plan)
+    usability = selection_usability_plan(plan) or entry
     restoration = sharing_restoration_plan(plan) or usability
     successor = selection_sharing_compatibility_plan(plan)
-    expected = SELECTION_USABILITY_EXACT_SOURCE_PROOF if usability else \
+    expected = SELECTION_ENTRY_EXACT_SOURCE_PROOF if entry else \
+        SELECTION_USABILITY_EXACT_SOURCE_PROOF if usability else \
         SHARING_RESTORATION_EXACT_SOURCE_PROOF if restoration else \
         SELECTION_SHARING_COMPATIBILITY_EXACT_SOURCE_PROOF if successor else SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF
     if not selection_social_preview_family_source_proof_passed(expected, plan) or not isinstance(proof, dict):
@@ -2202,7 +2280,8 @@ def selection_social_preview_fixture_proof_passed(proof, plan):
             all(proof.get(key) == plan.get(key) for key in ('runtimeSha', 'runtimeTree')) and
             all(type(proof.get(key)) is int and proof[key] == 0 for key in ('externalRequests', 'pageErrors')) and
             isinstance(proof.get('reports'), dict) and set(proof['reports']) ==
-            ({'city', 'sharing', 'sanctions', 'corrections', 'social', 'clipboard', 'offerSharing', 'navigation', 'filters'} if usability else
+            ({'city', 'sharing', 'sanctions', 'corrections', 'social', 'clipboard', 'offerSharing', 'navigation', 'filters', 'staffEntry'} if entry else
+             {'city', 'sharing', 'sanctions', 'corrections', 'social', 'clipboard', 'offerSharing', 'navigation', 'filters'} if usability else
              {'city', 'sharing', 'sanctions', 'corrections', 'social', 'clipboard', 'offerSharing'} if restoration else
              {'city', 'sharing', 'sanctions', 'corrections', 'social', 'clipboard'})):
         return False
@@ -2219,6 +2298,8 @@ def selection_social_preview_fixture_proof_passed(proof, plan):
     if usability:
         contracts.extend([('navigation', 'selection-navigation-browser-v1', 10, 4),
                           ('filters', 'selection-filter-usability-browser-v1', 9, 5)])
+    if entry:
+        contracts.append(('staffEntry', 'staff-selection-entry-browser-v1', 10, 4))
     for name, contract, cases, screenshots in contracts:
         row = proof['reports'][name]
         if not (isinstance(row, dict) and set(row) == {'contract', 'sha256', 'bytes', 'caseCount', 'screenshotCount', 'screenshotManifestSha256'} and
@@ -3165,6 +3246,7 @@ def validate_plan(plan):
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY) or
               (selection_usability_binding_ready() and plan.get('retainedRuntime') == SELECTION_USABILITY_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY) or
+              selection_entry_identity(plan) or
               (sharing_restoration_binding_ready() and plan.get('retainedRuntime') == SHARING_RESTORATION_RETAINED and
                plan['countAcceptance'] == JAPAN_SOURCE_COUNT_POLICY)), 'count_acceptance_scope')
     need(plan.get('version') == 1 and plan.get('market') == 'china' and
@@ -3219,6 +3301,8 @@ def validate_plan(plan):
                   (SELECTION_SHARING_COMPATIBILITY_RETAINED, SELECTION_SHARING_COMPATIBILITY_RETAINED_IMAGE)) or
                  (selection_usability_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
                   (SELECTION_USABILITY_RETAINED, SELECTION_USABILITY_RETAINED_IMAGE)) or
+                 (selection_entry_identity(plan) and (reference.get('runtimeSha'), reference.get('imageId')) ==
+                  (SELECTION_ENTRY_RETAINED, SELECTION_ENTRY_RETAINED_IMAGE)) or
                  (sharing_restoration_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
                   (SHARING_RESTORATION_RETAINED, SHARING_RESTORATION_RETAINED_IMAGE)),
                  'source_count_retained_image')
@@ -3248,6 +3332,7 @@ def validate_plan(plan):
                   selection_social_preview_binding_ready() and plan.get('retainedRuntime') == SELECTION_SOCIAL_PREVIEW_RETAINED or
                   selection_sharing_compatibility_binding_ready() and plan.get('retainedRuntime') == SELECTION_SHARING_COMPATIBILITY_RETAINED or
                   selection_usability_binding_ready() and plan.get('retainedRuntime') == SELECTION_USABILITY_RETAINED or
+                  selection_entry_identity(plan) or
                   sharing_restoration_binding_ready() and plan.get('retainedRuntime') == SHARING_RESTORATION_RETAINED) and
                   bool(JAPAN_STABILITY_CODE_FILES) and JAPAN_PAGINATION_CODE_FILES <= JAPAN_STABILITY_CODE_FILES),
                  'code_stability_predecessor')
@@ -5439,7 +5524,7 @@ class Host:
             need(image.get('protectedPathExceptions') == CRM_CHINA_PROTECTED_EXCEPTIONS, 'code_crm_image_scope')
         need(required_code_files == JAPAN_SANCTIONS_UI_CODE_FILES or 'japanSanctionsUiReviewedSource' not in image,
              'code_japan_sanctions_ui_image_scope')
-        need(required_code_files in (SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES) or
+        need(required_code_files in (SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES) or
              'selectionSocialPreviewReviewedSource' not in image and 'selectionSocialPreviewFixtures' not in image,
              'code_selection_social_preview_image_scope')
         need(required_code_files == JAPAN_MINI_RELATED_COUNT_CODE_FILES or
@@ -5497,7 +5582,7 @@ class Host:
                  japan_mini_related_count_source_proof_passed(image.get('japanMiniRelatedCountReviewedSource'), image) and
                  japan_mini_related_count_fixture_proof_passed(image.get('japanMiniRelatedCountFixtures'), image),
                  'code_japan_mini_related_count_image_scope')
-        elif required_code_files in (SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES):
+        elif required_code_files in (SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES):
             need(all(key not in image for key in ('protectedPathExceptions', 'privacyUiReviewedSource',
                  'japanUiPhotoReviewedSource', 'cookieNoticeReviewedSource', 'numericCountUiReviewedSource',
                  'strictNumericCountUiReviewedSource', 'japanSanctionsUiReviewedSource',
@@ -6177,6 +6262,7 @@ class Host:
                      selection_social_preview_binding_ready() and self.plan.get('retainedRuntime') == SELECTION_SOCIAL_PREVIEW_RETAINED or
                      selection_sharing_compatibility_binding_ready() and self.plan.get('retainedRuntime') == SELECTION_SHARING_COMPATIBILITY_RETAINED or
                      selection_usability_binding_ready() and self.plan.get('retainedRuntime') == SELECTION_USABILITY_RETAINED or
+                     selection_entry_identity(self.plan) or
                      sharing_restoration_binding_ready() and self.plan.get('retainedRuntime') == SHARING_RESTORATION_RETAINED), 'japan_photo_retry_fixture')
         if code_update(self.plan) and code_scope(self.plan) == PHOTO_CODE_SCOPE:
             need(isinstance(details.get('photoReportBase64'), str) and
@@ -6252,7 +6338,7 @@ class Host:
                  all(image.get(key) == self.plan.get(key) for key in
                      ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime', 'countAcceptance', 'acceptancePolicy')),
                  'selection_social_preview_fixture_binding')
-            if selection_usability_identity(self.plan):
+            if selection_usability_identity(self.plan) or selection_entry_identity(self.plan):
                 usability_raw, usability = decode_report(details.get('selectionUsabilityReportBase64'), 64 * 1024)
                 need(sha(usability_raw) == details.get('selectionUsabilityReportSha256') and
                      selection_usability_live_acceptance_passed(usability, {

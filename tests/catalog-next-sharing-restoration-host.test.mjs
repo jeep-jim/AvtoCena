@@ -8,6 +8,10 @@ import {sharingRestorationStateFixture} from './helpers/sharing-restoration-stat
 import {miniRelatedCountLiveReport} from './helpers/japan-mini-related-count-live-fixture.mjs';
 import {sharingRestorationPlan, sharingRestorationFixtureProof} from './helpers/sharing-restoration-browser-fixture.mjs';
 import {japanCountAcceptance, JAPAN_OBSERVED_TIMING_POLICY} from '../scripts/catalog-next/japan-stability-code-scope.mjs';
+import {SELECTION_ENTRY_EXACT_SOURCE_PROOF, SELECTION_USABILITY_EXACT_SOURCE_PROOF}
+  from '../scripts/catalog-next/selection-usability-code-scope.mjs';
+import {selectionEntryPlan, selectionEntryFixtureProof, selectionUsabilityPlan, selectionUsabilityFixtureProof,
+  selectionUsabilityLiveReport} from './helpers/selection-entry-fixture.mjs';
 const hostFile=fileURLToPath(new URL('../scripts/catalog-next/release-host.py',import.meta.url));
 function run(source,input){
   const result=spawnSync('python3',['-I','-B','-c',source,hostFile],{input:JSON.stringify(input),encoding:'utf8',timeout:20000});
@@ -63,7 +67,7 @@ def evidence(report_change=None,image_change=None,photo_change=None,details_chan
   plan=copy.deepcopy(d['hostPlan'])
   assert 'runtimeFiles' not in plan and plan['mode']=='code-update'
   if plan_change:plan_change(plan)
-  image={**d['plan'],'selectionSocialPreviewReviewedSource':copy.deepcopy(h.SHARING_RESTORATION_EXACT_SOURCE_PROOF),
+  image={**copy.deepcopy(d['plan']),'selectionSocialPreviewReviewedSource':copy.deepcopy(d.get('source',h.SHARING_RESTORATION_EXACT_SOURCE_PROOF)),
    'selectionSocialPreviewFixtures':copy.deepcopy(d['fixtures'])}
   if image_change:image_change(image)
   image_raw=h.json_bytes(image);oracle=report['oracleSha256']
@@ -89,6 +93,9 @@ def evidence(report_change=None,image_change=None,photo_change=None,details_chan
    'speedPassed':None,'timingObserved':True,'retainedChinaOraclePassed':True,'unrelatedBrowserBenchmarksExecuted':False,
    'oracleSha256':oracle,'serverTiming':server,'japanPhotoRetryReportBase64':encode(retry),'japanPhotoRetryReportSha256':h.sha(retry),
    'japanReportBase64':encode(speed),'japanReportSha256':h.sha(speed)}
+  if d.get('usability'):
+   usability_raw=h.json_bytes(d['usability'])
+   details_value.update(selectionUsabilityReportBase64=encode(usability_raw),selectionUsabilityReportSha256=h.sha(usability_raw))
   if details_change:details_change(details_value)
   details=h.json_bytes(details_value)
   yield host,lambda:host.browser_evidence({'speedBase64':encode(speed),'detailsBase64':encode(details)})
@@ -132,7 +139,29 @@ with evidence(report_change=lambda report:report.update(nonce='0'*32)) as (host,
  refused(invoke,'browser_evidence_binding');assert not (host.directory/'BROWSER_SPEED.json').exists()
 with evidence(report_change=lambda report:report.update(generationManifestSha256='0'*64)) as (host,invoke):
  refused(invoke,'selection_social_preview_live_binding');assert not (host.directory/'BROWSER_SPEED.json').exists()
-print(json.dumps({'actualSerializedInitShape':True,'savedBoundedLive':True,'inheritedProofsMandatory':True,'negativeCases':29,'externalIO':0}))
+additional=0
+if d.get('usability'):
+ for name in ('navigation','filters',*(['staffEntry'] if d.get('entry') else [])):
+  with evidence(image_change=lambda image:image['selectionSocialPreviewFixtures']['reports'].pop(name)) as (host,invoke):
+   refused(invoke,'selection_social_preview_fixture_binding');assert not (host.directory/'BROWSER_SPEED.json').exists()
+  additional+=1
+ with evidence(details_change=lambda details:details.pop('selectionUsabilityReportBase64')) as (host,invoke):
+  refused(invoke,'browser_evidence_size');assert not (host.directory/'BROWSER_SPEED.json').exists()
+ additional+=1
+ with evidence(details_change=lambda details:details.pop('selectionUsabilityReportSha256')) as (host,invoke):
+  refused(invoke,'selection_usability_live_binding');assert not (host.directory/'BROWSER_SPEED.json').exists()
+ additional+=1
+ def changed_chassis(details,key,value):
+  report=copy.deepcopy(d['usability']);report[key]=value;raw=h.json_bytes(report)
+  details.update(selectionUsabilityReportBase64=encode(raw),selectionUsabilityReportSha256=h.sha(raw))
+ for key,value in [('runtimeSha','0'*40),('nonceSha256','0'*64),('oracleSha256','0'*64),('generationManifestSha256','0'*64),
+                   ('passed',False),('publicRequests',5),('productionMutations',1),('directSupplierApiRequests',1),('readOnly',False)]:
+  with evidence(details_change=lambda details:changed_chassis(details,key,value)) as (host,invoke):
+   refused(invoke,'selection_usability_live_binding');assert not (host.directory/'BROWSER_SPEED.json').exists()
+  additional+=1
+result={'actualSerializedInitShape':True,'savedBoundedLive':True,'inheritedProofsMandatory':True,'negativeCases':29,'externalIO':0}
+if d.get('usability'):result.update(additionalCases=additional,entry=d.get('entry',False))
+print(json.dumps(result))
 `;
 
 test('restoration uses the actual serialized Host init and requires all seven sealed reports without weakening nonce, source or generation bindings',()=>{
@@ -215,4 +244,16 @@ for key in ('pricingRuntimeSha','generationId','privateGenerationReceiptSha256',
  refused(bad,'code_only_identity')
 print(json.dumps({'exactR4Predecessor':True,'retainedImageMismatchRejected':True,'sourceGenerationUnchanged':True}))
 `,{hostPlan,accepted:state.first.accepted}),{exactR4Predecessor:true,retainedImageMismatchRejected:true,sourceGenerationUnchanged:true});
+});
+
+for(const [entry,makePlan,makeProof,source]of [
+  [false,selectionUsabilityPlan,selectionUsabilityFixtureProof,SELECTION_USABILITY_EXACT_SOURCE_PROOF],
+  [true,selectionEntryPlan,selectionEntryFixtureProof,SELECTION_ENTRY_EXACT_SOURCE_PROOF],
+])test((entry?'staff entry':'historical usability')+' Host binds its actual init shape, complete image fixtures, original MINI and four-GET chassis evidence',()=>{
+  const report=miniRelatedCountLiveReport(),plan=makePlan();
+  const usability=selectionUsabilityLiveReport({runtimeSha:plan.runtimeSha,nonce:report.nonce,
+    oracleSha256:report.oracleSha256,generationManifestSha256:report.generationManifestSha256,checkedAt:report.checkedAt});
+  assert.deepEqual(run(hostHarness,{report,plan,hostPlan:serializedInitPlan(plan,report),fixtures:makeProof(),source,usability,entry}),
+    {actualSerializedInitShape:true,savedBoundedLive:true,inheritedProofsMandatory:true,negativeCases:29,externalIO:0,
+      additionalCases:entry?14:13,entry});
 });

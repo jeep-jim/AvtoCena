@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {preserveSharingRestorationLiveDiagnostic} from '../scripts/catalog-next/daily-release.mjs';
 import {checkedSharingRestorationLiveDiagnostic, SHARING_RESTORATION_LIVE_DIAGNOSTIC_KIND,
   SHARING_RESTORATION_LIVE_DIAGNOSTIC_LIMIT} from '../scripts/catalog-next/sharing-restoration-live-adapter.mjs';
-import {isRestoredSharingFamilyProfile, isSelectionUsabilityProfile,
+import {isRestoredSharingFamilyProfile, isSelectionUsabilityFamilyProfile,
   isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile,
   SELECTION_USABILITY_EXACT_SOURCE_PROOF, SELECTION_USABILITY_CODE_PATHS}
   from '../scripts/catalog-next/selection-usability-code-scope.mjs';
@@ -23,6 +23,7 @@ import {miniRelatedCountLiveReport} from './helpers/japan-mini-related-count-liv
 import {sharingRestorationPlan} from './helpers/sharing-restoration-browser-fixture.mjs';
 import {selectionCompatibilityPlan} from './helpers/selection-sharing-compatibility-fixture.mjs';
 import {selectionPreviewPlan} from './helpers/selection-social-preview-fixture.mjs';
+import {selectionEntryPlan} from './helpers/selection-entry-fixture.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const source = readFileSync(new URL('../scripts/catalog-next/daily-release.mjs', import.meta.url), 'utf8');
@@ -35,7 +36,7 @@ assert(start > 0 && end > start && source.indexOf(startText, start + 1) === -1);
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const execute = new AsyncFunction('context', `
   const {codeUpdate, servingPlan, plan, candidate, nonce, browserEnv, browserDirectory, oraclePath, root,
-    use, activeGuard, progress, fs, path, hash, need, isRestoredSharingFamilyProfile, isSelectionUsabilityProfile,
+    use, activeGuard, progress, fs, path, hash, need, isRestoredSharingFamilyProfile, isSelectionUsabilityFamilyProfile,
     isJapanMiniRelatedCountProfile, isSelectionSocialPreviewProfile, preserveSharingRestorationLiveDiagnostic,
     japanMiniRelatedCountLiveAcceptancePassed, selectionUsabilityLiveAcceptancePassed,
     JAPAN_BROWSER_REPORT_LIMIT, JAPAN_BROWSER_DETAILS_LIMIT} = context;
@@ -71,7 +72,7 @@ async function fixture(t, {plan=sharingRestorationPlan(), exit=1, passed=false, 
   const context = {codeUpdate, servingPlan:plan, plan, candidate, nonce, root, browserDirectory, oraclePath,
     browserEnv:{CHROME_BIN:'/synthetic/chrome', PLAYWRIGHT_MODULE:'/synthetic/playwright.mjs'},
     fs, path, hash, need(value, code) { if (!value) throw Error('china_daily_release_' + code); },
-    isRestoredSharingFamilyProfile, isSelectionUsabilityProfile, isJapanMiniRelatedCountProfile, isSelectionSocialPreviewProfile,
+    isRestoredSharingFamilyProfile, isSelectionUsabilityFamilyProfile, isJapanMiniRelatedCountProfile, isSelectionSocialPreviewProfile,
     JAPAN_BROWSER_REPORT_LIMIT:256*1024, JAPAN_BROWSER_DETAILS_LIMIT:512*1024,
     async activeGuard() { events.push('guard'); if (guardError) throw guardError; },
     async progress(phase) { events.push(phase); },
@@ -234,8 +235,9 @@ test('existing export bytes and original thrown child error are preserved', asyn
   assert.equal(existsSync(f.mainExportPath), false);
 });
 
-test('the exact usability successor keeps restoration evidence and adds the bound chassis report', async t => {
-  const f = await fixture(t, {plan:usabilityPlan(), passed:true, exit:0});
+for (const [profileName,profilePlan] of [['usability',usabilityPlan],['staff entry',selectionEntryPlan]]) {
+test(profileName+' keeps restoration evidence and adds the bound chassis report', async t => {
+  const f = await fixture(t, {plan:profilePlan(), passed:true, exit:0});
   const result = await f.run(), details = JSON.parse(result.detailsRaw);
   assert.deepEqual(f.calls.map(call=>path.basename(call.script)), ['sharing-restoration-live.mjs', 'selection-usability-live.mjs']);
   assert.deepEqual(f.events, ['guard', 'code_japan_mini_related_count_browser', 'child', 'diagnostic', 'acceptance',
@@ -257,8 +259,8 @@ test('the exact usability successor keeps restoration evidence and adds the boun
 });
 
 for (const [exit, passed] of [[0,false], [1,true]])
-test(`the usability successor still stops at the original main gate for exit=${exit}, passed=${passed}`, async t => {
-  const f = await fixture(t, {plan:usabilityPlan(), exit, passed});
+test(`${profileName} still stops at the original main gate for exit=${exit}, passed=${passed}`, async t => {
+  const f = await fixture(t, {plan:profilePlan(), exit, passed});
   await assert.rejects(f.run(), {message:'china_daily_release_japan_mini_related_count_live'});
   assert.deepEqual(f.calls.map(call=>path.basename(call.script)), ['sharing-restoration-live.mjs']);
   assert.deepEqual(await fs.readFile(f.mainExportPath), f.main());
@@ -274,8 +276,8 @@ for (const [name, options] of [
   ['warm mismatch', {usabilityMutation:report=>{report.checks.directory[1].codesCount++;}}],
   ['incomplete directory', {usabilityMutation:report=>{report.checks.directory[0].complete=false;}}],
 ])
-test('the successor cannot publish when additional chassis evidence fails: ' + name, async t => {
-  const f = await fixture(t, {plan:usabilityPlan(), passed:true, exit:0, ...options});
+test(profileName+' cannot publish when additional chassis evidence fails: ' + name, async t => {
+  const f = await fixture(t, {plan:profilePlan(), passed:true, exit:0, ...options});
   await assert.rejects(f.run(), {message:'china_daily_release_selection_usability_live'});
   assert.equal(f.calls.length, 2);
   assert.deepEqual(await fs.readFile(f.mainExportPath), f.main());
@@ -285,17 +287,19 @@ test('the successor cannot publish when additional chassis evidence fails: ' + n
   assert.equal(Object.hasOwn(persisted, 'selectionUsabilityReportBase64'), false);
 });
 
-test('near usability identities and non-code cycles cannot reach either additive runner', async t => {
+test(profileName+' near identities and non-code cycles cannot reach either additive runner', async t => {
   for (const mutate of [p=>p.runtimeSha='0'.repeat(40), p=>p.runtimeTree='0'.repeat(40),
     p=>p.retainedRuntime='0'.repeat(40), p=>p.runtimeDiffSha256='0'.repeat(64),
     p=>p.runtimeFiles.pop(), p=>p.runtimeFiles.push(p.runtimeFiles[0]),
     p=>p.acceptancePolicy='other', p=>p.countAcceptance='other']) {
-    const plan=usabilityPlan(); mutate(plan);
+    const plan=profilePlan(); mutate(plan);
     const f=await fixture(t, {plan, passed:true, exit:0}); await f.run();
     assert.deepEqual(f.calls, []);
     assert.equal(existsSync(f.mainExportPath), false);
     assert.equal(existsSync(f.usabilityExportPath), false);
   }
-  const f=await fixture(t, {plan:usabilityPlan(), codeUpdate:false});
+  const f=await fixture(t, {plan:profilePlan(), codeUpdate:false});
   await f.run(); assert.deepEqual(f.calls, []);
 });
+
+}

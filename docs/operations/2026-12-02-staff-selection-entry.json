@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "task": "staff-selection-entry-completion",
+  "status": "native-source-verified-required-ci-pending",
+  "ownerRequestDate": "2026-12-02",
+  "timezone": "Asia/Krasnoyarsk",
+  "scope": "Complete the original selection-catalogue anchoring request for the separate owner/admin/manager header entry.",
+  "source": {
+    "version": 1,
+    "kind": "staff-selection-entry-source-v1",
+    "retainedRuntime": "1fb5f54ff219af88c59ef3bef20f40825fd2ec56",
+    "runtimeSha": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+    "runtimeTree": "6f625ea7ef274b0562f917ba4c963b52181a87c2",
+    "runtimeDiffSha256": "6c0ad219cfd5da4bd2a816b7ea01264dc5462b431668e34435f98a56b4a1f44b",
+    "manifestSha256": "f1e4b463dec7a95416150be731e7572ebbb3b50710fdd49c56654bc11fc8f993",
+    "files": 4
+  },
+  "paths": [
+    "apps/web/components/crm/CrmLiveAlerts.tsx",
+    "apps/web/components/dealers/DealerSelectionShare.tsx",
+    "tests/browser/staff-selection-entry-fixture.tsx",
+    "tests/browser/staff-selection-entry.mjs"
+  ],
+  "retainedImage": "sha256:b5dccf068d69fce0e8d03855f92c9150269a7c91126f42ac18566987889f4442",
+  "pricingRuntime": "64c6338e0db23c8999096bceefbf113c0136fe15",
+  "pricingToServingDiffSha256": "1ebed43748fd3056cd6a356e0be317d63859baa3fa892a3668492ba7ad61e018",
+  "pricingToServingFiles": 340,
+  "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+  "previousCandidate": {
+    "runId": 46838126461,
+    "document": "2026-12-02-selection-usability.json",
+    "accepted": true,
+    "independentAcceptanceAuditSha256": "dae51e3efbe4c555e1db283cae53d6671893b1a573e4473897734578b884ae4e",
+    "imageId": "sha256:b5dccf068d69fce0e8d03855f92c9150269a7c91126f42ac18566987889f4442"
+  },
+  "establishedGap": {
+    "samePage": "Existing CrmLiveAlerts branch opened the selection dock without setting selection=1 or moving to the catalogue.",
+    "crossPage": "Existing href included filters=1, forcing the filter panel open.",
+    "baselineApplicationRuntime": "1fb5f54ff219af88c59ef3bef20f40825fd2ec56",
+    "originalOwnerMenuFailureObserved": true,
+    "baselineAssertion": "selection query parameter remained null after the actual owner-menu click."
+  },
+  "changes": [
+    "Remove the forced filters=1 from the staff menu link.",
+    "For an event matching this dealer, preserve alias, actual filters, draft and custom history state; set selection=1#catalog and use the existing catalogue-section event.",
+    "Keep App Router history markers and search-param hooks synchronized through its public history wrapper.",
+    "Add a tenth sealed offline browser report using actual PublicStaffAlerts and CrmLiveAlerts."
+  ],
+  "preparation": {
+    "webAndEngineTypechecksPassed": true,
+    "independentSourceAuditSha256": "0cf986093c7ed659cebd208e4f963b73a158ddeb8eec30d43616b2cb5dcf6732",
+    "cleanNativeStaffFixture": {
+      "passed": true,
+      "runtimeSha": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+      "runtimeTree": "6f625ea7ef274b0562f917ba4c963b52181a87c2",
+      "workingTreeClean": true,
+      "startedAt": "2026-12-02T08:32:10.929Z",
+      "finishedAt": "2026-12-02T08:32:22.618Z",
+      "cases": 10,
+      "decodedPng": 4,
+      "pageErrors": 0,
+      "externalRequests": 0,
+      "reportSha256": "0e00484eb87fc0a21bf1b13bc7190ef592b420dabd280c19472ed8f8d0b26486",
+      "proofSha256": "9f656a321422dae30896d45941a28086cfa7a651f69932d4f1799b775004b459",
+      "authTransport": "fixture-owner-admin-manager-permission-denied-and-guest",
+      "routerTransport": "fixture",
+      "liveProductionTested": false
+    },
+    "dependentHistoricalDealerSelectionFixture": {
+      "passed": true,
+      "cases": 4,
+      "widths": [
+        390,
+        1440
+      ],
+      "preparationOnly": true
+    },
+    "fixturePreparationHistory": [
+      "Initial local Chromium path was unavailable; the installed /tmp/chromium binary was used.",
+      "The old application first failed the anchor wait; the refined baseline then failed the exact missing selection=1 assertion.",
+      "The first corrected-code desktop attempt captured its baseline during the final 5px of smooth anchoring; measured field bounds excluded offscreen focus scrolling.",
+      "The final fixture waits for four frames of stable scrollY while retaining the 90px anchor, <5px position tolerance and >1500px remaining-page requirement."
+    ],
+    "controllerGateValidation": {
+      "fileManifestSha256": "8bead832b80cc8864fae28c1362cdcbac2adfff6da07e619ddab5ed1d7b56aae",
+      "targetedInitial": {
+        "files": 8,
+        "tests": 95,
+        "passed": 93,
+        "failed": 2,
+        "skipped": 0,
+        "failureCause": "test harness shallow copy mutated shared runtimeFiles"
+      },
+      "targetedCorrectedHost": {
+        "files": 1,
+        "tests": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "correction": "deep-copy the synthetic plan before negative mutations"
+      },
+      "distinctScopedTestsPassedAfterCorrection": 95,
+      "controllerWebTscExit": 0,
+      "controllerEngineTscExit": 0,
+      "nativeRuntimeTestsRepeated": false,
+      "broadBrowserSuiteRepeated": false,
+      "changedFiles": 19,
+      "independentReviewPassed": true,
+      "policyValuesPreserved": 17,
+      "nativeSourcePricingAndStaffFixtureValidatorsPassed": true,
+      "localValidationSha256": "cec8ecd5b8cb83ae0a0098f317a048e6c476487f1f541d0c46f17f523e2dcaa8"
+    }
+  },
+  "plannedFixtureMatrix": {
+    "reports": 10,
+    "cases": 70,
+    "png": 73,
+    "historicalNineContractsUnchanged": true
+  },
+  "requiredCi": null,
+  "deployment": null,
+  "publicObservation": null,
+  "limits": {
+    "actualProductionStaffSessionTested": false,
+    "actualMessengerDeliveryTested": false,
+    "messagesSent": false,
+    "previewCacheRefreshed": false,
+    "newSourceRefreshRequested": false,
+    "privateCustomerDataIncluded": false
+  }
+}
