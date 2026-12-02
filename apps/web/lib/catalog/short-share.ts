@@ -1,7 +1,7 @@
 import {selectionTarget,selectionTitle} from '../dealers/selection-share';
 import {createHash} from 'node:crypto';
 import {getJsonStorage, StorageConflictError, type JsonStorage} from '../data';
-import {decodeShareDraft, encodeShareDraft} from './offer-share';
+import {decodeShareDraft, encodeShareDraft, offerShareCity} from './offer-share';
 
 export const SHORT_SHARE_TOKEN = /^[A-Za-z0-9_-]{16}$/;
 export type ShortShare = {version:1; path:string; mini:boolean} | {version:2; kind:"dealer-selection"; dealerId:string; path:string; mini:false; title?:string};
@@ -15,9 +15,11 @@ export function cleanShareTarget(value:unknown, mini:unknown, title?:unknown):Sh
   const url=new URL(value,'https://avtocena.com');
   if(!/^\/cars\/offer\/[A-Za-z0-9_-]{1,240}(?:\/[A-Za-z0-9_-]{1,160})?$/.test(url.pathname))throw Error('invalid_share');
   const query=new URLSearchParams();
-  for(const key of ['calculation','direct','powerHp','modificationId','estimate','dealer']){
+  for(const key of ['calculation','direct','powerHp','modificationId','estimate','dealer','city']){
     const item=url.searchParams.get(key);if(!item)continue;
-    if(key==='estimate'){
+    if(key==='city'){
+      const city=offerShareCity(item);if(city)query.set(key,city);
+    } else if(key==='estimate'){
       const draft=decodeShareDraft(item);if(!draft)throw Error('invalid_share');
       query.set(key,encodeShareDraft(draft));
     } else {
@@ -32,8 +34,8 @@ function storagePath(token:string){return `public-share-links/${token.slice(0,2)
 export async function createShortShare(target:ShortShare,storage:JsonStorage=getJsonStorage()){
   const payload=JSON.stringify(target);
   for(let attempt=0;attempt<4;attempt++){
-    // Stable preview revisions refresh newly created links; previously issued tokens keep resolving.
-    const previewVersion=target.version===1?':preview-jpeg-v1':':selection-preview-v2';
+    // Preserve the original selection URL identity; every previously issued token keeps resolving.
+    const previewVersion=target.version===1?':preview-jpeg-v1':'';
     const token=createHash('sha256').update(payload+previewVersion+(attempt?`:${attempt}`:'')).digest('base64url').slice(0,16);
     const key=storagePath(token), current=await storage.readJson<ShortShare|null>(key,null);
     if(current){if(JSON.stringify(current)===payload)return `/s/${token}`;continue;}

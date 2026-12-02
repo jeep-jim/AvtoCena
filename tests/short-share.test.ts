@@ -35,3 +35,18 @@ test('a short hash collision never overwrites an earlier link; storage failure p
  assert.equal(records.size,2);assert.deepEqual(await readShortShare(short.slice(3),storage),target);
  await assert.rejects(createShortShare(target,{readJson:async()=>null,writeJson:async()=>{throw Error('offline');}} as any),/offline/);
 });
+
+
+test('ordinary card city survives shortening without a complete calculation',async()=>{
+ const records=new Map<string,unknown>();
+ const storage:any={readJson:async(k:string,f:unknown)=>records.get(k)??f,writeJson:async(k:string,v:unknown)=>records.set(k,v)};
+ const target=cleanShareTarget('/cars/offer/synthetic-card?city='+encodeURIComponent(' г. Новокузнецк '),false);
+ const short=await createShortShare(target,storage),read=await readShortShare(short.slice(3),storage);
+ assert.ok(read);
+ const query=new URL(read.path,'https://avtocena.com').searchParams;
+ assert.equal(query.get('city'),'Новокузнецк');assert.equal(query.has('calculation'),false);assert.equal(query.has('estimate'),false);
+ for(const city of ['<script>alert(1)</script>','Москва\nPRIVATE','x'.repeat(101)]){
+  const bad=cleanShareTarget('/cars/offer/synthetic-card?city='+encodeURIComponent(city),false);
+  assert.equal(new URL(bad.path,'https://avtocena.com').searchParams.has('city'),false);
+ }
+});

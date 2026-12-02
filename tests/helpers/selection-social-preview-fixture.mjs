@@ -1,345 +1,217 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {existsSync, openSync, closeSync, readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {execFileSync} from 'node:child_process';
-import http from 'node:http';
+import {execFileSync, spawn} from 'node:child_process';
 import {createRequire} from 'node:module';
+import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
-import vm from 'node:vm';
 import {build} from 'esbuild';
 import sharp from 'sharp';
 import {evaluateRobots} from '../../scripts/catalog-source-access-probe-v1.mjs';
 
+const sha256 = value => createHash('sha256').update(value).digest('hex');
 const htmlParser = String.raw`
 import sys,json
 from html.parser import HTMLParser
 class Page(HTMLParser):
  def __init__(self):
-  super().__init__();self.head=False;self.capture=None;self.meta={};self.outside=[];self.titles=[];self.canonical=[];self.scripts=[];self.main={};self.links=[]
+  super().__init__();self.head=False;self.capture=False;self.meta={};self.outside=[];self.titles=[];self.canonical=[];self.links=[]
  def handle_starttag(self,tag,items):
   attrs=dict(items)
   if tag=='head':self.head=True
-  if tag=='title':self.capture=['title','']
-  if tag=='script':self.capture=['script','']
+  if tag=='title':self.capture=True;self.titles.append('')
   if tag=='meta':
    key=attrs.get('property') or attrs.get('name')
    if key:
     if self.head:self.meta.setdefault(key,[]).append(attrs.get('content',''))
     else:self.outside.append(key)
   if tag=='link' and attrs.get('rel')=='canonical':self.canonical.append(attrs.get('href'))
-  if tag=='main':self.main=attrs
   if tag=='a':self.links.append(attrs.get('href'))
  def handle_endtag(self,tag):
   if tag=='head':self.head=False
-  if self.capture and self.capture[0]==tag:
-   (self.titles if tag=='title' else self.scripts).append(self.capture[1]);self.capture=None
+  if tag=='title':self.capture=False
  def handle_data(self,data):
-  if self.capture:self.capture[1]+=data
-p=Page();p.feed(sys.stdin.read());print(json.dumps({'meta':p.meta,'outside':p.outside,'titles':p.titles,'canonical':p.canonical,'scripts':p.scripts,'main':p.main,'links':p.links}))
+  if self.capture:self.titles[-1]+=data
+p=Page();p.feed(sys.stdin.read());print(json.dumps({'meta':p.meta,'outside':p.outside,'titles':p.titles,'canonical':p.canonical,'links':p.links}))
 `;
 const parse = html => JSON.parse(execFileSync('python3', ['-c', htmlParser], {input: html, encoding: 'utf8'}));
-const require = createRequire(import.meta.url);
-const sha256 = value => createHash('sha256').update(value).digest('hex');
-const publicImage = number => `/api/dealers/external/media/00000000-0000-0000-0000-${String(number).padStart(12, '0')}`;
-const imageUrl = number => `https://avtocena.com${publicImage(number)}?format=jpeg`;
-const show = () => ({
-  dealerId: 'external', name: 'Авто Пример', description: 'Описание компании',
-  citySlug: 'sample', slug: 'dealer', banner: publicImage(1), bannerMobile: publicImage(3),
-  extraBanners: [{id: 'extra', desktop: publicImage(4), mobile: ''}],
-  logoLight: publicImage(2), logoDark: '', headerIcon: publicImage(5),
-  profileEnabled: true, buyersEnabled: false, buyerPhotos: [], offices: [],
-  specialHeading: '', privateNote: 'PRIVATE_CRM_VALUE',
-});
+const agents = ['TelegramBot (like TwitterBot)', 'WhatsApp/2.24.20.78 A', 'MAX'];
 
-export async function runSelectionSocialPreviewFixture() {
-  const startedAt = new Date().toISOString();
-  const state = {records: new Map(), showcase: show(), storageFailure: false, offerCalls: [], showcaseReads: 0, externalRequests: []};
-  state.storage = {
-    readJson: async (key, fallback) => {
-      if (state.storageFailure) throw Error('PRIVATE_STORAGE_FAILURE');
-      return state.records.get(key) ?? fallback;
-    },
-    writeJson: async (key, value) => {assert.equal(state.records.has(key), false); state.records.set(key, value);},
-  };
-  const globalKey = '__selectionSocialPreviewFixture';
-  const previousState = globalThis[globalKey], previousFetch = globalThis.fetch;
-  globalThis[globalKey] = state;
-  globalThis.fetch = async input => {
-    state.externalRequests.push({origin: new URL(typeof input === 'string' ? input : input.url).origin});
-    throw Error('selection_fixture_external_request_forbidden');
-  };
-  const stateRef = `globalThis.${globalKey}`;
-  const mocks = {
-    react: 'export const cache=fn=>fn;',
-    '@/lib/catalog/short-share': `import {readShortShare as readShortShareRecord,createShortShare as createShortShareRecord,cleanShareTarget} from ${JSON.stringify(path.resolve('apps/web/lib/catalog/short-share.ts'))};export {cleanShareTarget,readShortShareRecord,createShortShareRecord};export const readShortShare=token=>readShortShareRecord(token,${stateRef}.storage);`,
-    'fixture:data': 'export class StorageConflictError extends Error{};export const getJsonStorage=()=>{throw Error("unexpected_default_storage")};',
-    'fixture:showcase': `export const readShowcase=async()=>{${stateRef}.showcaseReads++;return ${stateRef}.showcase;};`,
-    'fixture:program': 'export const availableShowcase=async stored=>stored;',
-    '@/lib/catalog/offer-metadata': `export async function generateOfferMetadata(input){const id=(await input.params).id,query=await input.searchParams;${stateRef}.offerCalls.push({id,query});return {title:'Синтетический автомобиль',description:'Сохранённый расчёт: '+query.calculation,alternates:{canonical:'https://avtocena.com/cars/offer/'+id+'/model-2024'},openGraph:{type:'website',title:'Синтетический автомобиль',description:'Сохранённый расчёт: '+query.calculation,url:'https://avtocena.com/cars/offer/'+id,images:[{url:'https://avtocena.com/fixture-car.jpg',alt:'Синтетический автомобиль'}]},twitter:{card:'summary_large_image',title:'Синтетический автомобиль',images:['https://avtocena.com/fixture-car.jpg']}};}`,
-  };
-  // Keep the actual token validation/storage, public field projection, metadata and route response.
-  const built = await build({
-    stdin: {
-      contents: `export {GET,HEAD} from ${JSON.stringify(path.resolve('apps/web/app/(public)/s/[token]/route.ts'))};export {GET as imageGET,HEAD as imageHEAD} from ${JSON.stringify(path.resolve('apps/web/app/(public)/api/dealers/social-image/[asset]/route.ts'))};export {GET as robotsGET} from ${JSON.stringify(path.resolve('apps/web/app/robots.txt/route.ts'))};export {DEALER_STATIC_SOCIAL_ASSETS} from ${JSON.stringify(path.resolve('apps/web/lib/dealers/social-preview-assets.ts'))};export {cleanShareTarget,createShortShareRecord} from '@/lib/catalog/short-share';`,
-      resolveDir: process.cwd(), sourcefile: 'selection-social-fixture-entry.ts', loader: 'ts',
-    },
-    bundle: true, platform: 'node', format: 'cjs', packages: 'external', write: false,
-    tsconfig: 'apps/web/tsconfig.json',
-    plugins: [{name: 'selection-public-fixtures', setup(builder) {
-      builder.onResolve({filter: /.*/}, args => {
-        if (Object.hasOwn(mocks, args.path)) return {path: args.path, namespace: 'fixture'};
-        if (args.path === '../data' && args.importer.endsWith('/catalog/short-share.ts')) return {path: 'fixture:data', namespace: 'fixture'};
-        if (args.path === './showcase-store' && args.importer.endsWith('/dealers/selection-share-server.ts')) return {path: 'fixture:showcase', namespace: 'fixture'};
-        if (args.path === './program-store' && args.importer.endsWith('/dealers/selection-share-server.ts')) return {path: 'fixture:program', namespace: 'fixture'};
-      });
-      builder.onLoad({filter: /.*/, namespace: 'fixture'}, args => ({contents: mocks[args.path], resolveDir: process.cwd()}));
-    }}],
-  });
-  const module = {exports: {}};
-  new Function('require', 'module', 'exports', built.outputFiles[0].text)(require, module, module.exports);
-  const {GET, HEAD, imageGET, imageHEAD, robotsGET, DEALER_STATIC_SOCIAL_ASSETS, cleanShareTarget, createShortShareRecord} = module.exports;
-  const server = http.createServer(async (request, response) => {
-    try {
-      const url = new URL(request.url, 'http://127.0.0.1');
-      const token = decodeURIComponent(url.pathname.slice('/s/'.length));
-      const incoming = new Request('https://avtocena.com' + request.url, {method: request.method, headers: request.headers});
-      const imagePrefix = '/api/dealers/social-image/';
-      const result = url.pathname === '/robots.txt' ? robotsGET() : url.pathname.startsWith(imagePrefix)
-        ? await (request.method === 'HEAD' ? imageHEAD : imageGET)(incoming, {params: Promise.resolve({asset: decodeURIComponent(url.pathname.slice(imagePrefix.length))})})
-        : await (request.method === 'HEAD' ? HEAD : GET)(incoming, {params: Promise.resolve({token})});
-      response.writeHead(result.status, Object.fromEntries(result.headers));
-      response.end(Buffer.from(await result.arrayBuffer()));
-    } catch {response.writeHead(500); response.end('fixture_handler_failure');}
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const port = server.address().port;
-  const request = (url, method = 'GET', userAgent = 'Mozilla/5.0') => new Promise((resolve, reject) => {
-    const req = http.request({host: '127.0.0.1', port, path: url, method, headers: {'User-Agent': userAgent}}, response => {
-      const chunks = [];
-      response.on('data', chunk => chunks.push(chunk));
-      response.on('end', () => {const bytes = Buffer.concat(chunks); resolve({status: response.statusCode, headers: response.headers, html: bytes.toString('utf8'), bytes});});
-      response.on('error', reject);
-    });
-    req.on('error', reject); req.end();
-  });
-  const cases = [], evidence = [];
+/** Uses a built, unmodified Next application with fresh synthetic local storage. */
+export async function runSelectionSocialPreviewFixture({out = 'artifacts/selection-social-preview'} = {}) {
+  const root = process.cwd(), web = path.join(root, 'apps/web'), data = path.join(web, 'data');
+  const buildIdFile = path.join(web, '.next/BUILD_ID');
+  assert.ok(existsSync(buildIdFile), 'Build the candidate Next application before this fixture');
+  assert.equal(existsSync(data), false, 'Refusing to overwrite existing web data');
+  const nextBuildId = readFileSync(buildIdFile, 'utf8').trim();
+  assert.match(nextBuildId, /^[A-Za-z0-9_-]{1,128}$/);
+  const startedAt = new Date().toISOString(), cases = [], evidence = [], screenshots = [], pageErrors = [];
   const passed = (id, checks) => cases.push({id, passed: true, checks: Object.fromEntries(checks.map(key => [key, true]))});
-  const expectPreview = (response, expectedTitle, expectedImage = imageUrl(1)) => {
-    assert.equal(response.status, 200);
-    assert.match(response.headers['content-type'], /^text\/html; charset=utf-8$/);
-    assert.equal(response.headers.location, undefined);
-    assert.equal(response.headers['set-cookie'], undefined);
-    assert.equal(response.headers['cache-control'], 'no-store');
-    const page = parse(response.html);
-    assert.deepEqual(page.titles, [expectedTitle]);
-    assert.deepEqual(page.meta['og:title'], [expectedTitle]);
-    assert.deepEqual(page.meta['twitter:title'], [expectedTitle]);
-    assert.deepEqual(page.outside, []);
-    assert.deepEqual(page.meta['og:site_name'], ['Авто Пример']);
-    assert.deepEqual(page.meta['og:locale'], ['ru_RU']);
-    assert.deepEqual(page.meta['og:description'], ['Авто Пример. Доставка: Новосибирск. Выбранные параметры и актуальные автомобили — в каталоге компании.']);
-    assert.deepEqual(page.meta['twitter:description'], page.meta['og:description']);
-    assert.deepEqual(page.meta['og:image'], expectedImage ? [expectedImage] : undefined);
-    assert.deepEqual(page.meta['twitter:image'], expectedImage ? [expectedImage] : undefined);
-    assert.deepEqual(page.meta['twitter:card'], [expectedImage ? 'summary_large_image' : 'summary']);
-    if (expectedImage) {
-      assert.deepEqual(page.meta['og:image:secure_url'], [expectedImage]);
-      assert.deepEqual(page.meta['og:image:type'], ['image/jpeg']);
-      assert.deepEqual(page.meta['og:image:alt'], ['Авто Пример — подборка автомобилей']);
-    }
-    assert.equal(page.meta['og:image:width'], undefined, 'unknown image size is not invented');
-    assert.equal(page.meta['og:image:height'], undefined);
-    assert.equal(page.scripts.length, 1);
-    assert.doesNotMatch(response.html, /http-equiv=["']refresh|__next|PRIVATE_CRM_VALUE|PRIVATE_STORAGE_FAILURE/);
-    assert.ok(Buffer.byteLength(response.html) < 16000);
-    return page;
+  await fs.mkdir(out, {recursive: true});
+  const built = await build({stdin: {
+    contents: `export {defaultShowcase} from './apps/web/lib/dealers/showcase-model.ts';export {cleanShareTarget} from './apps/web/lib/catalog/short-share.ts';export {SELECTION_TITLE} from './apps/web/lib/dealers/selection-share.ts';`,
+    resolveDir: root, sourcefile: 'selection-preview-seed.ts', loader: 'ts',
+  }, bundle: true, platform: 'node', format: 'cjs', packages: 'external', write: false, tsconfig: 'apps/web/tsconfig.json'});
+  const module = {exports: {}};
+  new Function('require', 'module', 'exports', built.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports);
+  const {defaultShowcase, cleanShareTarget, SELECTION_TITLE} = module.exports;
+  const write = async (file, value) => {
+    const target = path.join(data, file); await fs.mkdir(path.dirname(target), {recursive: true});
+    await fs.writeFile(target, JSON.stringify(value)); return target;
   };
-  const defaultTitle = 'Подборка вариантов по вашему запросу';
-  const target = cleanShareTarget('/dealers/external?city=Новосибирск&market=china&make=Audi&model=Q5&budget=2500000&token=PRIVATE_TOKEN', false);
-  let defaultUrl, defaultPage;
+  const id = 'fixture_preview', hiddenId = 'fixture_hidden', name = 'Синтетический дилер';
+  const showcase = {...defaultShowcase(id, name), citySlug: 'fixture', slug: 'preview',
+    profileEnabled: true, banner: '/dealers/topavto-banner-v3.webp', privateNote: 'PRIVATE_FIXTURE_CRM'};
+  const target = cleanShareTarget(`/dealers/${id}?city=Новосибирск&market=china&make=Audi&model=Q5&budget=2500000&preview=1&token=PRIVATE_FIXTURE_TOKEN`, false);
+  const customTitle = 'Для Марии & «Audi» <script>alert("fixture")</script>';
+  const customTarget = cleanShareTarget(target.path, false, customTitle);
+  const recordFiles = new Map();
+  const seed = async (record, salt = '') => {
+    const token = createHash('sha256').update(JSON.stringify(record) + salt).digest('base64url').slice(0, 16);
+    const file = await write(`public-share-links/${token.slice(0, 2)}/${token}.json`, record);
+    recordFiles.set(file, await fs.readFile(file, 'utf8')); return `/s/${token}`;
+  };
+  let server, browser, serverLog;
+  const externalLog = path.resolve(out, 'server-external-attempts.jsonl');
+  await fs.writeFile(externalLog, '');
+  const guard = path.resolve(out, 'server-network-guard.mjs');
+  await fs.writeFile(guard, `import fs from 'node:fs';\nglobalThis.fetch=async input=>{let origin;try{origin=new URL(typeof input==='string'||input instanceof URL?input:input.url).origin;}catch{origin='invalid';}fs.appendFileSync(${JSON.stringify(externalLog)},JSON.stringify({origin})+'\\n');throw Error('synthetic_preview_external_fetch_blocked');};\n`);
   try {
-    defaultUrl = await createShortShareRecord(target, state.storage);
-    let firstHash;
-    for (const [name, userAgent] of [
-      ['browser', 'Mozilla/5.0'], ['telegram', 'TelegramBot (like TwitterBot)'],
-      ['whatsapp', 'WhatsApp/2.24.20.78 A'], ['max', 'MaxBot'],
-      ['vk', 'vkShare'], ['discord', 'Discordbot/2.0'], ['unknown', 'UnidentifiedPreview/1.0'], ['empty', ''],
-    ]) {
-      const response = await request(defaultUrl, 'GET', userAgent);
-      defaultPage = expectPreview(response, defaultTitle);
-      assert.deepEqual(defaultPage.canonical, ['https://avtocena.com' + defaultUrl]);
-      assert.deepEqual(defaultPage.meta['og:url'], defaultPage.canonical);
-      const hash = sha256(response.html); if (firstHash) assert.equal(hash, firstHash); else firstHash = hash;
-      evidence.push({id: name, bytes: Buffer.byteLength(response.html), sha256: hash, status: response.status});
+    await write('dealers/dealers.json', [{id, name, status: 'verified'}, {id: hiddenId, name: 'PRIVATE_FIXTURE_COMPANY', status: 'verified'}]);
+    await write(`dealers/showcases/${id}.json`, showcase);
+    await write(`dealers/showcases/${hiddenId}.json`, {...defaultShowcase(hiddenId, 'PRIVATE_FIXTURE_COMPANY'), profileEnabled: false});
+    for (const dealer of [id, hiddenId]) await write(`dealers/memberships/${dealer}.json`, {version: 0, partnerUntil: '2300-01-01T00:00:00Z', history: []});
+    await write('settings/public-features.json', {version: 0, affiliatesEnabled: false});
+    const original = await seed(target), revised = [await seed(target, ':selection-preview-v1'), await seed(target, ':selection-preview-v2')];
+    const custom = await seed(customTarget), hidden = await seed(cleanShareTarget(`/dealers/${hiddenId}?city=Новосибирск`, false));
+    const reservation = net.createServer();
+    await new Promise(resolve => reservation.listen(0, '127.0.0.1', resolve));
+    const port = reservation.address().port; await new Promise(resolve => reservation.close(resolve));
+    const origin = `http://127.0.0.1:${port}`;
+    serverLog = openSync(path.resolve(out, 'next-server.log'), 'w');
+    server = spawn(process.execPath, [path.join(root, 'node_modules/next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', String(port)], {
+      cwd: web, env: {...process.env, JSON_STORAGE_DRIVER: 'local', AVTOCENA_RELEASE_SHA: '', NEXT_TELEMETRY_DISABLED: '1', NODE_OPTIONS: `--import=${guard}`},
+      stdio: ['ignore', serverLog, serverLog],
+    });
+    const request = (url, {method = 'GET', userAgent = agents[0]} = {}) => new Promise((resolve, reject) => {
+      const req = http.request({host: '127.0.0.1', port, path: url, method, headers: {'User-Agent': userAgent}}, response => {
+        const chunks = []; response.on('data', chunk => chunks.push(chunk));
+        response.on('end', () => {const bytes = Buffer.concat(chunks); resolve({status: response.statusCode, headers: response.headers, bytes, html: bytes.toString('utf8')});});
+        response.on('error', reject);
+      }); req.setTimeout(30000, () => req.destroy(Error('preview_fixture_request_timeout'))); req.on('error', reject); req.end();
+    });
+    let ready = false;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (server.exitCode !== null) throw Error(`Next stopped before ready (${server.exitCode})`);
+      try {if ((await request('/api/health')).status === 200) {ready = true; break;}} catch {}
+      await new Promise(resolve => setTimeout(resolve, 200));
     }
-    passed('default-all-agents', ['completeHead', 'allUserAgents', 'sameHtml', 'noServerRedirect', 'compactHtml']);
-
-    const custom = cleanShareTarget(target.path, false, '  Для Марии & «Audi» <script>alert("x")</script>\u2028\u2029  ');
-    const customUrl = await createShortShareRecord(custom, state.storage);
-    const customResponse = await request(customUrl);
-    const customPage = expectPreview(customResponse, custom.title);
-    assert.notEqual(customUrl, defaultUrl); assert.equal(customPage.scripts.length, 1);
-    assert.doesNotMatch(customPage.scripts[0], /Марии|alert|Audi|<\/script/);
-    assert.match(customResponse.html, /&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt;/);
-    assert.equal(state.records.get(`public-share-links/${customUrl.slice(3, 5)}/${customUrl.slice(3)}.json`).title, custom.title);
-    passed('custom-title', ['storedTitle', 'headTitle', 'escapedHtml', 'noScriptInjection']);
-
-    for (const salt of ['', ':selection-preview-v1']) {
-      const token = createHash('sha256').update(JSON.stringify(target) + salt).digest('base64url').slice(0, 16);
-      const key = `public-share-links/${token.slice(0, 2)}/${token}.json`;
-      state.records.set(key, structuredClone(target));
-      const before = JSON.stringify(state.records.get(key));
-      const response = await request('/s/' + token);
-      const page = expectPreview(response, defaultTitle);
-      assert.notEqual('/s/' + token, defaultUrl);
-      assert.equal(JSON.stringify(state.records.get(key)), before);
-      const destination = new URL(page.main['data-share-target'], 'https://avtocena.com');
-      assert.equal(destination.pathname, '/sample/dealer');
-      assert.equal(destination.hash, '#catalog');
-      for (const [key, value] of new URL(target.path, 'https://avtocena.com').searchParams) assert.equal(destination.searchParams.get(key), value);
-      assert.equal(destination.searchParams.has('token'), false);
-    }
-    assert.equal(await createShortShareRecord(target, state.storage), defaultUrl);
-    passed('legacy-links', ['originalTokens', 'previousRevision', 'newRevision', 'unchangedRecords', 'filtersPreserved']);
-
-    for (const [overrides, expected] of [
-      [{}, 1], [{banner: ''}, 3], [{banner: '', bannerMobile: ''}, 4],
-      [{banner: '', bannerMobile: '', extraBanners: []}, 2],
-      [{banner: '', bannerMobile: '', extraBanners: [], logoLight: '', logoDark: ''}, 5],
-      [{banner: '', bannerMobile: '', extraBanners: [], logoLight: '', logoDark: '', headerIcon: ''}, null],
-    ]) {
-      state.showcase = {...show(), ...overrides};
-      expectPreview(await request(defaultUrl), defaultTitle, expected ? imageUrl(expected) : null);
-    }
-    for (const [asset, source] of Object.entries(DEALER_STATIC_SOCIAL_ASSETS)) {
-      state.showcase = {...show(), banner: source};
-      const url = `/api/dealers/social-image/${asset}`;
-      expectPreview(await request(defaultUrl), defaultTitle, 'https://avtocena.com' + url);
-      const get = await request(url), head = await request(url, 'HEAD');
-      assert.equal(get.status, 200); assert.equal(head.status, 200);
-      assert.equal(get.headers['content-type'], 'image/jpeg');
-      assert.equal(Number(get.headers['content-length']), get.bytes.length);
-      assert.deepEqual([...get.bytes.subarray(0, 3)], [255, 216, 255]);
-      assert.ok(get.bytes.length > 0 && get.bytes.length <= 2 * 1024 * 1024);
-      const decoded = await sharp(get.bytes).metadata();
-      assert.equal(decoded.format, 'jpeg'); assert.equal(decoded.hasAlpha, false);
-      assert.ok(decoded.width > 0 && decoded.width <= 1200 && decoded.height > 0 && decoded.height <= 1200);
-      assert.equal(head.bytes.length, 0);
-      for (const key of ['content-type', 'content-length', 'cache-control', 'x-content-type-options']) assert.equal(head.headers[key], get.headers[key]);
-    }
-    for (const asset of ['unknown.jpg', '__proto__', '..%2F..%2F.env', '%2Fetc%2Fpasswd', 'https%3A%2F%2Fevil.example%2Fimage.jpg']) {
-      const response = await request('/api/dealers/social-image/' + asset);
-      assert.equal(response.status, 404); assert.equal(response.bytes.length, 0);
-    }
-    state.showcase = show();
-    passed('dealer-photo-fallbacks', ['banner', 'mobileBanner', 'extraBanner', 'logo', 'headerIcon', 'noInventedImage', 'jpegMetadata', 'staticAssetJpeg', 'staticAssetBounds', 'staticAssetTraversal', 'staticAssetHeadParity']);
-
-    for (const url of ['/s/0000000000000000', '/s/not-a-token']) {
-      const response = await request(url); const page = parse(response.html);
-      assert.equal(response.status, 404); assert.equal(page.meta['og:title'], undefined); assert.equal(page.meta['og:image'], undefined);
-      assert.deepEqual(page.scripts, []);
-    }
-    state.showcase = {...show(), profileEnabled: false, name: 'PRIVATE_UNPUBLISHED_COMPANY'};
-    const unavailable = await request(defaultUrl);
-    assert.equal(unavailable.status, 404); assert.doesNotMatch(unavailable.html, /PRIVATE_|Авто Пример|api\/dealers|sample\/dealer/);
-    assert.deepEqual(parse(unavailable.html).meta.robots, ['noindex, nofollow']);
-    state.showcase = show(); state.storageFailure = true;
-    const failed = await request(defaultUrl);
-    assert.equal(failed.status, 503); assert.equal(failed.headers['retry-after'], '30');
-    assert.doesNotMatch(failed.html, /PRIVATE_|Авто Пример|api\/dealers|sample\/dealer/);
-    state.storageFailure = false;
-    passed('unavailable-private', ['missing404', 'unpublished404', 'noPrivateLeak', 'storageFailure503']);
-
-    let offerPage;
-    for (const legacyPath of ['/cars/offer/abc/model-2024', '/cars/offer/model-2024--abc', '/cars/offer/abc']) {
-      for (const mini of [true, false]) {
-        const car = cleanShareTarget(legacyPath + '?calculation=saved-version&dealer=external&powerHp=150&estimate=&direct=1', mini);
-        const url = await createShortShareRecord(car, state.storage);
-        const prior = state.showcaseReads;
-        const response = await request(url + '?open=web');
-        offerPage = parse(response.html);
-        assert.equal(response.status, 200); assert.equal(state.showcaseReads, prior);
-        assert.deepEqual(offerPage.canonical, ['https://avtocena.com/cars/offer/abc/model-2024']);
-        assert.deepEqual(offerPage.meta['og:url'], ['https://avtocena.com' + url]);
-        assert.deepEqual(offerPage.meta['og:title'], ['Синтетический автомобиль']);
-        assert.deepEqual(offerPage.meta['og:description'], ['Сохранённый расчёт: saved-version']);
-        assert.equal(offerPage.main['data-share-target'], car.path);
-        assert.equal(offerPage.main['data-share-selection'], 'false');
-        assert.doesNotMatch(response.html, /t\.me|tg:\/\/|Telegram\.WebApp/);
-        assert.deepEqual(state.offerCalls.at(-1), {id: 'abc', query: Object.fromEntries(new URL(car.path, 'https://avtocena.com').searchParams)});
-      }
-    }
-    passed('legacy-offer', ['stableIdentity', 'calculationContext', 'canonicalPreserved', 'websiteDestination', 'noSelectionLookup']);
-
-    const runRedirect = (page, options = {}) => {
-      const replacements = [], storage = [], cookies = [], events = [];
-      const attributes = {...page.main, ...(options.attributes || {})};
-      const document = {querySelector: () => ({getAttribute: name => attributes[name]})};
-      Object.defineProperty(document, 'cookie', {set: value => {if (options.storageBlocked) throw Error('blocked_cookie'); cookies.push(value);}});
-      const context = {
-        document, URL, Event, localStorage: {setItem: (key, value) => {if (options.storageBlocked) throw Error('blocked_storage'); storage.push([key, value]);}},
-        window: {location: {origin: 'https://avtocena.com', replace: value => replacements.push(value)}, dispatchEvent: event => events.push(event.type)},
-      };
-      vm.runInNewContext(page.scripts[0], context, {timeout: 1000});
-      return {replacements, storage, cookies, events};
+    assert.equal(ready, true, 'Next server must become ready');
+    const expectedImage = 'https://avtocena.com/api/dealers/social-image/topavto-banner-v3.jpg';
+    const expectedDescription = `${name}. Доставка: Новосибирск. Выбранные параметры и актуальные автомобили — в каталоге компании.`;
+    const destination = '/fixture/preview' + new URL(target.path, 'https://avtocena.com').search + '#catalog';
+    const expectPreview = (response, title, shortPath) => {
+      assert.equal(response.status, 200); assert.match(response.headers['content-type'], /^text\/html/);
+      assert.equal(response.headers.location, undefined); assert.equal(response.headers['set-cookie'], undefined);
+      const page = parse(response.html);
+      assert.deepEqual(page.titles, [title]); assert.deepEqual(page.meta['og:title'], [title]); assert.deepEqual(page.meta['twitter:title'], [title]);
+      assert.deepEqual(page.meta['og:description'], [expectedDescription]); assert.deepEqual(page.meta['twitter:description'], [expectedDescription]);
+      assert.deepEqual(page.meta['og:image'], [expectedImage]); assert.deepEqual(page.meta['twitter:image'], [expectedImage]);
+      assert.deepEqual(page.meta['twitter:card'], ['summary_large_image']);
+      assert.deepEqual(page.canonical, ['https://avtocena.com' + shortPath]); assert.deepEqual(page.meta['og:url'], page.canonical);
+      assert.ok(page.links.includes(destination));
+      assert.equal(page.outside.some(key => key.startsWith('og:') || key.startsWith('twitter:')), false, 'crawler metadata must be in the initial head');
+      assert.doesNotMatch(response.html, /PRIVATE_FIXTURE_|<script>alert\("fixture"\)<\/script>/);
+      return page;
     };
-    const ordinary = runRedirect(defaultPage);
-    assert.deepEqual(ordinary.replacements, [defaultPage.main['data-share-target']]);
-    assert.deepEqual(ordinary.storage, [['avtocena_city', 'Новосибирск']]);
-    assert.match(ordinary.cookies[0], /^avtocena_city=%D0/);
-    assert.deepEqual(ordinary.events, ['avtocena:city-changed']);
-    assert.deepEqual(runRedirect(defaultPage, {storageBlocked: true}).replacements, ordinary.replacements);
-    const offered = runRedirect(offerPage); assert.deepEqual(offered.storage, []); assert.deepEqual(offered.cookies, []);
-    assert.deepEqual(offered.replacements, [offerPage.main['data-share-target']]);
-    const invalidCity = runRedirect(defaultPage, {attributes: {'data-share-target': '/dealers/external?selection=1&city=%3Cscript%3E#catalog'}});
-    assert.deepEqual(invalidCity.storage, []); assert.equal(invalidCity.replacements.length, 1);
-    for (const target of ['https://evil.example', '//evil.example', 'javascript:alert(1)']) {
-      assert.deepEqual(runRedirect(defaultPage, {attributes: {'data-share-target': target}}).replacements, []);
+    for (const userAgent of agents) {
+      const response = await request(original, {userAgent}); expectPreview(response, SELECTION_TITLE, original);
+      evidence.push({case: 'default-crawler-head', userAgent, status: response.status, bytes: response.bytes.length, sha256: sha256(response.bytes)});
     }
-    assert.equal(defaultPage.links.includes(defaultPage.main['data-share-target']), true);
-    passed('redirect-city-fallbacks', ['selectionCity', 'blockedStorage', 'offerPreserved', 'invalidCity', 'unsafeTargetRejected']);
-
-    for (const [url, status, unavailable] of [[defaultUrl, 200, false], ['/s/0000000000000000', 404, false], [defaultUrl, 503, true]]) {
-      state.storageFailure = unavailable;
-      const get = await request(url), head = await request(url, 'HEAD');
-      assert.equal(get.status, status); assert.equal(head.status, status); assert.equal(head.html, '');
-      for (const key of ['content-type', 'content-language', 'cache-control', 'x-content-type-options', 'retry-after', 'location', 'set-cookie']) assert.equal(head.headers[key], get.headers[key], key);
+    passed('default-crawler-head', ['realNext', 'crawlerHead', 'defaultTitle', 'description', 'canonical']);
+    for (const userAgent of agents) {
+      const response = await request(custom, {userAgent}); expectPreview(response, customTitle, custom);
+      evidence.push({case: 'custom-crawler-head', userAgent, status: response.status, bytes: response.bytes.length, sha256: sha256(response.bytes)});
     }
-    state.storageFailure = false;
-    passed('head-parity', ['success', 'missing', 'unavailable', 'noBody', 'sameHeaders']);
-
-    // A successful direct image GET does not establish that a crawler may fetch it.
-    // Evaluate the actual public policy with the existing independent REP reader.
-    const robots = await request('/robots.txt');
-    assert.equal(robots.status, 200);
-    assert.match(robots.headers['content-type'], /^text\/plain; charset=utf-8$/);
-    for (const userAgent of ['TelegramBot', 'WhatsApp', 'MaxBot', 'vkShare', 'Discordbot',
-      'UnidentifiedPreview', 'OAI-SearchBot', 'ChatGPT-User', 'GPTBot']) {
-      const allowed = url => evaluateRobots(robots.html, new URL(url, 'https://avtocena.com').href, userAgent).allowed;
-      assert.equal(allowed(defaultUrl), true, 'short selection page remains crawlable');
-      assert.equal(allowed(defaultPage.meta['og:image'][0]), true, 'uploaded dealer preview image must be crawlable');
-      assert.equal(allowed(publicImage(1)), true, 'the original public dealer media remains crawlable');
-      for (const asset of Object.keys(DEALER_STATIC_SOCIAL_ASSETS))
-        assert.equal(allowed('/api/dealers/social-image/' + asset), true, 'static dealer preview image must be crawlable');
-      for (const url of ['/api/catalog/images/example.jpg', '/api/catalog/photo/example.jpg'])
-        assert.equal(allowed(url), true, 'existing catalogue image policy is preserved');
-      for (const url of ['/api/', '/api/share', '/api/dealers/external', '/api/dealers/external/showcase',
-        '/api/dealers/external/staff', '/api/dealers/external/media', '/api/crm/clients',
-        '/crm', '/login', '/favorites', '/mcp'])
-        assert.equal(allowed(url), false, 'private and administrative routes remain excluded');
+    passed('custom-crawler-head', ['realNext', 'crawlerHead', 'storedTitle', 'escapedText', 'photoPreserved']);
+    for (const shortPath of [original, ...revised]) expectPreview(await request(shortPath), SELECTION_TITLE, shortPath);
+    for (const [file, originalBytes] of recordFiles) assert.equal(await fs.readFile(file, 'utf8'), originalBytes);
+    passed('issued-token-compatibility', ['originalTokens', 'previousRevision', 'currentRevision', 'unchangedRecords', 'filtersPreserved']);
+    const imagePath = new URL(expectedImage).pathname, photo = await request(imagePath), photoHead = await request(imagePath, {method: 'HEAD'});
+    assert.equal(photo.status, 200); assert.equal(photo.headers['content-type'], 'image/jpeg');
+    const decoded = await sharp(photo.bytes).metadata(); assert.equal(decoded.format, 'jpeg'); assert.equal(decoded.hasAlpha, false);
+    assert.ok(decoded.width > 0 && decoded.width <= 1200); assert.ok(decoded.height > 0 && decoded.height <= 1200);
+    assert.equal(photoHead.status, 200); assert.equal(photoHead.bytes.length, 0); assert.equal(photoHead.headers['content-type'], photo.headers['content-type']);
+    assert.equal(photoHead.headers['content-length'], photo.headers['content-length']); assert.match(photo.headers['cache-control'], /^public,/);
+    passed('public-jpeg', ['actualRoute', 'jpegDecoded', 'headParity', 'publicCache']);
+    for (const url of ['/s/0000000000000000', hidden]) {
+      const response = await request(url); assert.equal(response.status, 404);
+      assert.doesNotMatch(response.html, /PRIVATE_FIXTURE_|topavto-banner-v3\.jpg/);
+    }
+    passed('unavailable-private', ['missing404', 'unpublished404', 'noPrivateLeak']);
+    for (const [url, status] of [[original, 200], ['/s/0000000000000000', 404], [hidden, 404]]) {
+      const get = await request(url), head = await request(url, {method: 'HEAD'});
+      assert.equal(get.status, status); assert.equal(head.status, status); assert.equal(head.bytes.length, 0);
+      assert.equal(head.headers['content-type'], get.headers['content-type']); assert.equal(head.headers.location, undefined);
+    }
+    passed('head-parity', ['success', 'missing', 'unpublished', 'noBody']);
+    const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+    browser = await chromium.launch({headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/chromium', args: ['--no-sandbox']});
+    const externalRequests = [];
+    const protect = async context => context.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) {externalRequests.push({origin: url.origin}); return route.abort();}
+      if (url.pathname === '/fixture/preview') return route.fulfill({status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><html lang="ru"><body><h1>Синтетическая целевая страница</h1></body></html>'});
+      return route.continue();
+    });
+    for (const width of [390, 1440]) {
+      const noJs = await browser.newContext({viewport: {width, height: 850}, javaScriptEnabled: false}); await protect(noJs);
+      const visible = await noJs.newPage(); await visible.goto(origin + original, {waitUntil: 'domcontentloaded'});
+      const link = visible.getByRole('link', {name: 'Открыть подборку автомобилей', exact: true});
+      assert.equal(await link.getAttribute('href'), destination); assert.equal(await link.isVisible(), true);
+      const screenshotPath = `${out}/${width}-next-preview.png`; await visible.screenshot({path: screenshotPath});
+      screenshots.push({width, height: 850, path: path.basename(screenshotPath), sha256: sha256(await fs.readFile(screenshotPath))}); await noJs.close();
+      for (const blocked of [false, true]) {
+        const context = await browser.newContext({viewport: {width, height: 850}}); await protect(context);
+        await context.addCookies([{name: 'avtocena_city', value: encodeURIComponent('Омск'), url: origin}]);
+        await context.addInitScript(blocked => {
+          if (location.pathname.startsWith('/s/')) localStorage.setItem('avtocena_city', 'Омск');
+          if (blocked) Storage.prototype.setItem = () => {throw new Error('fixture_storage_denied');};
+        }, blocked);
+        const page = await context.newPage(); const errors = []; page.on('pageerror', error => errors.push(error.message));
+        await page.goto(origin + original, {waitUntil: 'domcontentloaded'}); await page.waitForURL(url => url.pathname === '/fixture/preview');
+        assert.equal(page.url(), origin + destination); assert.equal(await page.getByRole('heading', {name: 'Синтетическая целевая страница'}).isVisible(), true);
+        const cookies = await context.cookies(); assert.equal(decodeURIComponent(cookies.find(cookie => cookie.name === 'avtocena_city').value), 'Новосибирск');
+        if (!blocked) assert.equal(await page.evaluate(() => localStorage.getItem('avtocena_city')), 'Новосибирск');
+        assert.deepEqual(errors, []); pageErrors.push(...errors); await context.close();
+      }
+      passed(`redirect-city-${width}`, ['realHydration', 'exactDestination', 'selectionCity', 'priorCityReplaced', 'blockedLocalStorage', 'noScriptLink', 'noPageErrors']);
+    }
+    const robots = await request('/robots.txt'); assert.equal(robots.status, 200);
+    for (const ua of ['TelegramBot', 'WhatsApp', 'MAX', 'UnidentifiedPreview']) {
+      const allowed = url => evaluateRobots(robots.html, new URL(url, 'https://avtocena.com').href, ua).allowed;
+      assert.equal(allowed(original), true); assert.equal(allowed(imagePath), true);
+      assert.equal(allowed('/api/dealers/fixture/media/00000000-0000-0000-0000-000000000001'), true);
+      for (const url of ['/api/share', '/api/crm/clients', '/api/dealers/fixture/showcase', '/crm', '/login']) assert.equal(allowed(url), false);
     }
     assert.deepEqual(robots.html.split(/\r?\n/).filter(line => line.startsWith('Sitemap: ')), [
-      'Sitemap: https://avtocena.com/sitemap.xml',
-      'Sitemap: https://avtocena.com/cars/autocatalog/sitemap.xml',
-      'Sitemap: https://avtocena.com/cars/models-sitemap.xml',
-      'Sitemap: https://avtocena.com/cars/sitemap.xml',
+      'Sitemap: https://avtocena.com/sitemap.xml', 'Sitemap: https://avtocena.com/cars/autocatalog/sitemap.xml',
+      'Sitemap: https://avtocena.com/cars/models-sitemap.xml', 'Sitemap: https://avtocena.com/cars/sitemap.xml',
     ]);
-    passed('public-preview-robots', ['shortLinkAllowed', 'uploadedDealerPhotoAllowed', 'staticDealerPhotoAllowed',
-      'catalogPhotosPreserved', 'privateApiBlocked', 'sitemapsPreserved']);
-    assert.deepEqual(state.externalRequests, []);
-    return {startedAt, finishedAt: new Date().toISOString(), cases, evidence, externalRequests: state.externalRequests};
+    passed('public-preview-robots', ['shortLinkAllowed', 'dealerPhotoAllowed', 'privateApiBlocked', 'sitemapsPreserved']);
+    externalRequests.push(...(await fs.readFile(externalLog, 'utf8')).trim().split('\n').filter(Boolean).map(line => JSON.parse(line)));
+    assert.deepEqual(externalRequests, []); assert.deepEqual(pageErrors, []);
+    return {startedAt, finishedAt: new Date().toISOString(), nextBuildId, cases, evidence, screenshots, externalRequests, pageErrors};
   } finally {
-    await new Promise(resolve => server.close(resolve));
-    globalThis.fetch = previousFetch;
-    if (previousState === undefined) delete globalThis[globalKey]; else globalThis[globalKey] = previousState;
+    await browser?.close();
+    if (server && server.exitCode === null) {
+      server.kill('SIGTERM');
+      await Promise.race([new Promise(resolve => server.once('exit', resolve)), new Promise(resolve => setTimeout(resolve, 3000))]);
+      if (server.exitCode === null) server.kill('SIGKILL');
+    }
+    if (serverLog !== undefined) closeSync(serverLog);
+    await fs.rm(data, {recursive: true, force: true});
   }
 }

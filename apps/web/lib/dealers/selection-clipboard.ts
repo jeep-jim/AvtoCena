@@ -1,6 +1,6 @@
 /** A user-command fallback for embedded browsers without Async Clipboard support.
  * The browser still decides whether copying is permitted. False/throw is failure. */
-export function copySelectionUrlSynchronously(url:string):boolean{
+export function copySelectionTextSynchronously(text:string):boolean{
  if(typeof document==='undefined'||!document.body||typeof document.execCommand!=='function')return false;
  const previous=document.activeElement as HTMLElement|null;
  const selection=document.getSelection?.();
@@ -10,12 +10,12 @@ export function copySelectionUrlSynchronously(url:string):boolean{
  const controlSelection=control&&typeof control.selectionStart==='number'&&typeof control.selectionEnd==='number'
   ?{start:control.selectionStart,end:control.selectionEnd,direction:control.selectionDirection}:null;
  const field=document.createElement('textarea');
- field.value=url;field.readOnly=true;field.tabIndex=-1;
+ field.value=text;field.readOnly=true;field.tabIndex=-1;
  field.setAttribute('aria-hidden','true');field.setAttribute('data-selection-copy','');
  field.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px;pointer-events:none';
  document.body.appendChild(field);
  try{
-  field.focus({preventScroll:true});field.select();field.setSelectionRange(0,url.length);
+  field.focus({preventScroll:true});field.select();field.setSelectionRange(0,text.length);
   return document.execCommand('copy')===true;
  }catch{return false;}
  finally{
@@ -26,13 +26,13 @@ export function copySelectionUrlSynchronously(url:string):boolean{
  }
 }
 
-export async function copySelectionUrl(url:string,{synchronousFirst=false,isCurrent=()=>true}:{synchronousFirst?:boolean;isCurrent?:()=>boolean}={}):Promise<boolean>{
+export async function copySelectionText(text:string,{synchronousFirst=false,isCurrent=()=>true}:{synchronousFirst?:boolean;isCurrent?:()=>boolean}={}):Promise<boolean>{
  if(!isCurrent())return false;
- // A prepared URL can use the original trusted button click before any await.
- if(synchronousFirst&&copySelectionUrlSynchronously(url))return true;
+ // A prepared selection can use the original trusted button click before any await.
+ if(synchronousFirst&&copySelectionTextSynchronously(text))return true;
  try{
-  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);return true;}
+  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);return true;}
  }catch{}
  // An async rejection must not copy an obsolete selection through the fallback.
- return isCurrent()&&!synchronousFirst&&copySelectionUrlSynchronously(url);
+ return isCurrent()&&!synchronousFirst&&copySelectionTextSynchronously(text);
 }

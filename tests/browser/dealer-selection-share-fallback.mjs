@@ -30,6 +30,8 @@ const server=http.createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin=`http://127.0.0.1:${server.address().port}`;
 const expectUrlOnly=value=>{assert.equal(typeof value,'string');assert.match(value,/^http:\/\/127\.0\.0\.1:\d+\/s\/[A-Za-z0-9_-]{16}$/);assert.equal(new URL(value).origin,origin);return value;};
+const selectionText=(url,caption='Новая подпись подборки')=>`${caption}\n${url}`;
+const expectSelectionText=value=>{assert.equal(typeof value,'string');const lines=value.split('\n');assert.equal(lines.length,2);assert.ok(lines[0]);expectUrlOnly(lines[1]);return value;};
 let browser;
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox']});
@@ -92,8 +94,8 @@ try{
    assert.doesNotMatch(await page.getByRole('status').innerText(),/writeText|Clipboard|permission|Ссылка скопирована/);
    const nativeAttempts=await page.evaluate(()=>window.nativeShareAttempts);
    assert.equal(nativeAttempts.length,width===390?1:0);
-   for(const value of nativeAttempts){assert.deepEqual(Object.keys(value),['url']);assert.equal(expectUrlOnly(value.url),first);}
-   assert.deepEqual(await page.evaluate(()=>window.clipboardAttempts),[first]);
+   for(const value of nativeAttempts)assert.deepEqual(value,{title:custom,text:selectionText(first,custom)});
+   assert.deepEqual(await page.evaluate(()=>window.clipboardAttempts),[selectionText(first,custom)]);
    const bounds=await page.locator('[data-selection-dock]').boundingBox();assert.ok(bounds&&bounds.x>=0&&bounds.x+bounds.width<=width+1&&bounds.y>=0&&bounds.y+bounds.height<=851);
    const inputBounds=await field.boundingBox(),copyBounds=await copy.boundingBox();assert.ok(inputBounds&&copyBounds&&inputBounds.width>100&&inputBounds.x+inputBounds.width<=copyBounds.x);
    await page.screenshot({path:`${out}/${width}-clipboard-denied.png`,fullPage:false});
@@ -130,7 +132,7 @@ try{
    }
    const nativeBeforeCopy=await page.evaluate(()=>window.nativeShareAttempts.length);
    await page.evaluate(()=>window.clipboardMode='success');await copy.click();await page.waitForFunction(()=>window.copied.length===1);
-   await field.waitFor({state:'detached'});assert.equal(await page.getByRole('status').innerText(),'Ссылка скопирована');assert.deepEqual(await page.evaluate(()=>window.copied),[filtered]);assert.equal(await page.evaluate(()=>window.nativeShareAttempts.length),nativeBeforeCopy);assert.equal(shares.length,beforeCancelRequests);
+   assert.equal(await field.inputValue(),filtered);assert.equal(await page.getByRole('status').innerText(),'Ссылка скопирована');assert.deepEqual(await page.evaluate(()=>window.copied),[selectionText(filtered)]);assert.equal(await page.evaluate(()=>window.nativeShareAttempts.length),nativeBeforeCopy);assert.equal(shares.length,beforeCancelRequests);
 
    await page.evaluate(()=>{window.nativeShareMode='unavailable';window.clipboardMode='denied';window.dispatchEvent(new CustomEvent('avtocena:dealer-selection',{detail:{dealerId:'dealer_topavto',query:'make=Honda&city=Омск',pending:false,filtersOpen:false}}));});
    const beforeStale=await page.evaluate(()=>window.clipboardAttempts.length);
@@ -139,9 +141,9 @@ try{
    await page.evaluate(async()=>{window.dispatchEvent(new CustomEvent('avtocena:dealer-selection',{detail:{dealerId:'dealer_topavto',query:'make=Honda&city=Красноярск',pending:false,filtersOpen:false}}));await new Promise(resolve=>requestAnimationFrame(resolve));});
    release();shareGate=null;onShare=null;
    await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
-   assert.equal(await field.count(),0);assert.equal(await page.evaluate(()=>window.clipboardAttempts.length),beforeStale);assert.deepEqual(await page.evaluate(()=>window.copied),[filtered]);
-   for(const value of await page.evaluate(()=>window.clipboardAttempts))expectUrlOnly(value);
-   for(const value of await page.evaluate(()=>window.nativeShareAttempts)){assert.deepEqual(Object.keys(value),['url']);expectUrlOnly(value.url);}
+   assert.equal(await field.count(),0);assert.equal(await page.evaluate(()=>window.clipboardAttempts.length),beforeStale);assert.deepEqual(await page.evaluate(()=>window.copied),[selectionText(filtered)]);
+   for(const value of await page.evaluate(()=>window.clipboardAttempts))expectSelectionText(value);
+   for(const value of await page.evaluate(()=>window.nativeShareAttempts)){assert.deepEqual(Object.keys(value),['title','text']);expectSelectionText(value.text);assert.equal(value.text.split('\n')[0],value.title);}
 
    // Verify the system clipboard with a trusted keyboard paste. Granting a read
    // permission can also broaden writing in Chromium and would mask this bug.
@@ -180,8 +182,8 @@ try{
    await changeQuery('Volvo');await send.click();await field.waitFor();await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
    const nativeDeniedUrl=expectUrlOnly(await field.inputValue()),nativeDeniedRequestCount=shares.length;
    const asyncBeforeNativeRetry=await page.evaluate(()=>window.clipboardAttempts.length);
-   await page.evaluate(()=>window.nativeCopyMode='native');await copy.click();await field.waitFor({state:'detached'});
-   assert.equal(await page.getByRole('status').innerText(),'Ссылка скопирована');await assertRealCopy(nativeDeniedUrl);
+   await page.evaluate(()=>window.nativeCopyMode='native');await copy.click();await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
+   assert.equal(await page.getByRole('status').innerText(),'Ссылка скопирована');assert.equal(await field.inputValue(),nativeDeniedUrl);await assertRealCopy(selectionText(nativeDeniedUrl));
    assert.equal(await page.evaluate(()=>window.clipboardAttempts.length),asyncBeforeNativeRetry);assert.equal(shares.length,nativeDeniedRequestCount);
 
    // The primary button must also copy after a normal fast preparation response
@@ -191,15 +193,15 @@ try{
    await send.click();await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
    assert.equal(shares.length,beforeFreshRequests+1);assert.equal(new URL(shares.at(-1).path,origin).searchParams.get('make'),'Subaru');
    const freshUrl=expectUrlOnly(origin+'/s/'+String(shares.length).padStart(16,'0'));
-   assert.equal(await field.count(),0);assert.equal(await page.getByRole('status').innerText(),'Ссылка скопирована');
-   assert.equal(await page.evaluate(()=>window.clipboardAttempts.length),beforeFreshAsync+1);await assertRealCopy(freshUrl,false);
+   assert.equal(await field.inputValue(),freshUrl);assert.equal(await page.getByRole('status').innerText(),'Ссылка скопирована');
+   assert.equal(await page.evaluate(()=>window.clipboardAttempts.length),beforeFreshAsync+1);await assertRealCopy(selectionText(freshUrl),false);
 
    await page.evaluate(()=>{window.clipboardMode='unavailable';window.nativeCopyMode='denied';});
    await changeQuery('Kia');await send.click();await field.waitFor();await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
    const nativeMissingUrl=expectUrlOnly(await field.inputValue()),nativeMissingRequestCount=shares.length;
    assert.notEqual(nativeMissingUrl,nativeDeniedUrl);
-   await page.evaluate(()=>window.nativeCopyMode='native');await copy.click();await field.waitFor({state:'detached'});
-   assert.equal(await page.getByRole('status').innerText(),'Ссылка скопирована');await assertRealCopy(nativeMissingUrl);assert.equal(shares.length,nativeMissingRequestCount);
+   await page.evaluate(()=>window.nativeCopyMode='native');await copy.click();await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
+   assert.equal(await page.getByRole('status').innerText(),'Ссылка скопирована');assert.equal(await field.inputValue(),nativeMissingUrl);await assertRealCopy(selectionText(nativeMissingUrl));assert.equal(shares.length,nativeMissingRequestCount);
 
    await page.evaluate(()=>{window.clipboardMode='pending-denied';window.nativeCopyMode='native';});
    await changeQuery('Mazda');const beforeStaleNative=await page.evaluate(()=>window.nativeCopyAttempts.length);
@@ -207,13 +209,13 @@ try{
    await changeQuery('Lexus');await page.evaluate(()=>window.rejectClipboard());
    await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
    assert.equal(await page.evaluate(()=>window.nativeCopyAttempts.length),beforeStaleNative);assert.equal(await field.count(),0);
-   assert.equal(await readNativeClipboard(),nativeMissingUrl);assert.notEqual(await page.getByRole('status').count()?await page.getByRole('status').innerText():'','Ссылка скопирована');
+   assert.equal(await readNativeClipboard(),selectionText(nativeMissingUrl));assert.notEqual(await page.getByRole('status').count()?await page.getByRole('status').innerText():'','Ссылка скопирована');
 
    await page.evaluate(()=>{window.clipboardMode='unavailable';window.nativeCopyMode='throws';});
    await send.click();await field.waitFor();await page.waitForFunction(()=>!document.querySelector('.dealer-selection-send').disabled);
    expectUrlOnly(await field.inputValue());assert.doesNotMatch(await page.getByRole('status').innerText(),/NotAllowed|permission|Ссылка скопирована/);
-   assert.equal(await page.locator('[data-selection-copy]').count(),0);assert.equal(await readNativeClipboard(),nativeMissingUrl);
-   report.cases.push({id:`clipboard-fallback-${width}`,width,checks:{customTitleStored:true,filtersAndCityPreserved:true,urlOnly:true,deniedClipboardVisible:true,manualSelection:true,responsiveFallback:true,retryReusesLink:true,missingClipboardVisible:true,titleChangeInvalidates:true,filtersChangeInvalidates:true,closeReopenPreserves:true,nativeCancelDoesNotCopy:true,repeatedNativeDeniedFallsBack:true,successfulRetry:true,stalePreparationNotShared:true,noRawError:true,noFalseCopied:true,legacyRetryInsideClick:true,deniedAsyncNativeClipboard:true,missingAsyncNativeClipboard:true,actualClipboardTextMatches:true,nativeCopyFailureVisible:true,temporaryCopyFieldCleanup:true,staleAsyncFailureNotCopied:true}});
+   assert.equal(await page.locator('[data-selection-copy]').count(),0);assert.equal(await readNativeClipboard(),selectionText(nativeMissingUrl));
+   report.cases.push({id:`clipboard-fallback-${width}`,width,checks:{customTitleStored:true,filtersAndCityPreserved:true,captionAndUrl:true,linkRemainsVisible:true,deniedClipboardVisible:true,manualSelection:true,responsiveFallback:true,retryReusesLink:true,missingClipboardVisible:true,titleChangeInvalidates:true,filtersChangeInvalidates:true,closeReopenPreserves:true,nativeCancelDoesNotCopy:true,repeatedNativeDeniedFallsBack:true,successfulRetry:true,stalePreparationNotShared:true,noRawError:true,noFalseCopied:true,legacyRetryInsideClick:true,deniedAsyncNativeClipboard:true,missingAsyncNativeClipboard:true,actualClipboardTextMatches:true,nativeCopyFailureVisible:true,temporaryCopyFieldCleanup:true,staleAsyncFailureNotCopied:true}});
   }catch(error){await page.screenshot({path:`${out}/${width}-failure.png`,fullPage:true});throw error;}finally{writeReport();await context.close();}
  }
  assert.deepEqual(report.externalRequests,[]);assert.deepEqual(report.pageErrors,[]);assert.equal(report.cases.length,2);assert.equal(report.screenshots.length,2);

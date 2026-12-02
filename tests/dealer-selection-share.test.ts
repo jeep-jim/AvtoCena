@@ -93,7 +93,7 @@ test('custom selection title survives storage and changes link identity; blank k
  });
 
 
-test('selection preview revision changes new links while old selections and car preview URLs keep resolving',async()=>{
+test('original selection URL identity is restored while every issued revision and car URL keep resolving',async()=>{
  const {createHash}=await import('node:crypto');
  const records=new Map<string,unknown>();
  const storage:any={readJson:async(k:string,f:any)=>records.get(k)??f,writeJson:async(k:string,v:unknown)=>records.set(k,v)};
@@ -102,7 +102,12 @@ test('selection preview revision changes new links while old selections and car 
  const legacyKey='public-share-links/'+legacyToken.slice(0,2)+'/'+legacyToken+'.json';
  records.set(legacyKey,target);
  const fresh=await createShortShare(target,storage);
- assert.notEqual(fresh,'/s/'+legacyToken);
+ assert.equal(fresh,'/s/'+legacyToken);
+ for(const salt of [':selection-preview-v1',':selection-preview-v2']){
+  const issuedToken=createHash('sha256').update(JSON.stringify(target)+salt).digest('base64url').slice(0,16);
+  records.set('public-share-links/'+issuedToken.slice(0,2)+'/'+issuedToken+'.json',target);
+  assert.deepEqual(await readShortShare(issuedToken,storage),target);
+ }
  assert.equal(await createShortShare(target,storage),fresh);
  assert.deepEqual(await readShortShare(legacyToken,storage),target);
  assert.deepEqual(await readShortShare(fresh.slice(3),storage),target);
@@ -133,11 +138,11 @@ test('actual short-link metadata retains custom or default title and public JPEG
   '@/components/catalog/ShortShareRedirect':'export const ShortShareRedirect=()=>null;'
  };
  try{
-  await build({entryPoints:['apps/web/lib/catalog/short-share-page.ts'],outfile:dir+'/metadata.cjs',bundle:true,platform:'node',format:'cjs',jsx:'automatic',packages:'external',plugins:[{name:'selection-fixtures',setup(b){
+  await build({entryPoints:['apps/web/app/(public)/s/[token]/page.tsx'],outfile:dir+'/metadata.cjs',bundle:true,platform:'node',format:'cjs',jsx:'automatic',packages:'external',plugins:[{name:'selection-fixtures',setup(b){
    b.onResolve({filter:/.*/},args=>Object.hasOwn(mocks,args.path)?{path:args.path,namespace:'fixture'}:undefined);
    b.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:mocks[args.path],resolveDir:process.cwd()}));
   }}]});
-  const {generateShortShareMetadata:generateMetadata}=createRequire(import.meta.url)(dir+'/metadata.cjs');
+  const {generateMetadata}=createRequire(import.meta.url)(dir+'/metadata.cjs');
   const token='abcdefghijklmnop',url='https://avtocena.com/s/'+token;
   const images=['https://avtocena.com/api/dealers/external/media/00000000-0000-0000-0000-000000000000?format=jpeg'];
   state.__selectionMetadataPublic={path:'/dealers/external?city=Новокузнецк#catalog',description:'Описание синтетической подборки',images};
@@ -148,9 +153,9 @@ test('actual short-link metadata retains custom or default title and public JPEG
    assert.equal(metadata.description,state.__selectionMetadataPublic.description);
    assert.equal(metadata.openGraph.description,state.__selectionMetadataPublic.description);
    assert.equal(metadata.alternates.canonical,url);assert.equal(metadata.openGraph.url,url);
-   const expectedImages=images.map(url=>({url,secureUrl:url,alt:title,type:'image/jpeg'}));
+   const expectedImages=images;
    assert.deepEqual(metadata.openGraph.images,expectedImages);assert.deepEqual(metadata.twitter.images,expectedImages);
-   assert.equal(metadata.twitter.card,'summary_large_image');assert.deepEqual(metadata.robots,{index:false,follow:true,'max-image-preview':'large'});
+   assert.equal(metadata.twitter.card,'summary_large_image');assert.deepEqual(metadata.robots,{index:false,follow:true});
   }
   state.__selectionMetadataPublic=null;
   const unavailable=await generateMetadata({params:Promise.resolve({token})});

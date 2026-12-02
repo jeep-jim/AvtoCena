@@ -20,11 +20,12 @@ const report = {
 };
 const writeReport=()=>fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(report,null,2)+'\n');
 writeReport();
-function expectUrlOnly(value,method,origin){
+function expectSelection(value,method,origin,caption){
  assert.equal(typeof value,method==='native'?'object':'string');
- if(method==='native')assert.deepEqual(Object.keys(value),['url']);
- const url=method==='native'?value.url:value;
- assert.equal(typeof url,'string');
+ if(method==='native'){assert.deepEqual(Object.keys(value),['title','text']);assert.equal(value.title,caption);}
+ const text=method==='native'?value.text:value;
+ assert.equal(typeof text,'string');assert.ok(text.startsWith(caption+'\n'));
+ const url=text.slice(caption.length+1);
  assert.match(url,/^http:\/\/127\.0\.0\.1:\d+\/s\/[A-Za-z0-9_-]{16}$/);
  const parsed=new URL(url);assert.equal(parsed.origin,origin);assert.equal(parsed.search,'');assert.equal(parsed.hash,'');
  return url;
@@ -123,17 +124,18 @@ try{for(const width of [390,1440]){
  await page.waitForFunction(()=>{const target=innerWidth>=1024?document.querySelector('.ac-catalog-heading,.ac-catalog-results'):document.getElementById('catalog');return Math.abs(target.getBoundingClientRect().top-90)<10;});
  await send.click();await page.waitForFunction(()=>window.calls.length===1);
  const method=width===390?'native':'clipboard',calls=await page.evaluate(()=>window.calls);
- const defaultUrl=expectUrlOnly(calls[0],method,origin);
+ const defaultUrl=expectSelection(calls[0],method,origin,'Подборка вариантов по вашему запросу');
  await page.getByRole('button',{name:'Текст подборки',exact:true}).click();
  const custom='Подборка Ауди из Китая 2023 года для Николая';
  await page.getByRole('textbox',{name:'Название подборки',exact:true}).fill(custom);
  await send.click();await page.waitForFunction(()=>window.calls.length===2);
  assert.equal(shares.at(-1).title,custom);
- const customUrl=expectUrlOnly(await page.evaluate(()=>window.calls.at(-1)),method,origin);
+ const customUrl=expectSelection(await page.evaluate(()=>window.calls.at(-1)),method,origin,custom);
+ assert.equal(await page.getByRole('textbox',{name:'Ссылка на подборку',exact:true}).inputValue(),customUrl);
  assert.notEqual(customUrl,defaultUrl);
  const sharedQuery=new URL(shares.at(-1).path,origin);
  assert.equal(sharedQuery.searchParams.get('city'),'Новокузнецк');assert.equal(sharedQuery.searchParams.get('make'),'Audi');assert.equal(sharedQuery.searchParams.get('budget'),'2500000');assert.equal(sharedQuery.searchParams.get('selection'),'1');assert.equal(sharedQuery.hash,'#catalog');
- report.cases.push({id:width===390?'mobile-native':'desktop-clipboard',width,method,miniapp:false,checks:{defaultUrlOnly:true,customUrlOnly:true,captionAbsent:true,customTitleStored:true,customTitleChangesPreparedLink:true,queryPreserved:true}});
+ report.cases.push({id:width===390?'mobile-native':'desktop-clipboard',width,method,miniapp:false,checks:{defaultCaption:true,customCaption:true,captionAndUrl:true,linkRemainsVisible:true,customTitleStored:true,customTitleChangesPreparedLink:true,queryPreserved:true}});
  // Collapsing and dismissing preserve the caption, as do filtering and a reload.
  await page.getByRole('button',{name:'Текст подборки',exact:true}).click();
  assert.equal(await page.getByRole('textbox',{name:'Название подборки',exact:true}).count(),0);
@@ -294,23 +296,23 @@ try{for(const width of [390,1440]){
   await titleInput.fill('Контрольная подборка');
   await page.evaluate(()=>{window.nativeShareMode='error';window.calls=[];});
   await send.click();await page.waitForFunction(()=>window.calls.length===1);
-  const fallbackUrl=expectUrlOnly(await page.evaluate(()=>window.calls[0]),'clipboard',origin);
-  const attempts=await page.evaluate(()=>window.nativeShareAttempts);assert.equal(attempts.length,1);assert.equal(expectUrlOnly(attempts[0],'native',origin),fallbackUrl);
+  const fallbackUrl=expectSelection(await page.evaluate(()=>window.calls[0]),'clipboard',origin,'Контрольная подборка');
+  const attempts=await page.evaluate(()=>window.nativeShareAttempts);assert.equal(attempts.length,1);assert.equal(expectSelection(attempts[0],'native',origin,'Контрольная подборка'),fallbackUrl);
   assert.equal(shares.at(-1).title,'Контрольная подборка');
   const fallbackQuery=new URL(shares.at(-1).path,origin);
   assert.equal(fallbackQuery.searchParams.get('city'),'Новокузнецк');assert.equal(fallbackQuery.searchParams.get('make'),'Audi');assert.equal(fallbackQuery.searchParams.get('budget'),'2500000');
-  report.cases.push({id:'mobile-native-error-clipboard',width,method:'clipboard',miniapp:false,checks:{urlOnly:true,captionAbsent:true,nativeAttemptUrlOnly:true,customTitleStored:true,queryPreserved:true}});
+  report.cases.push({id:'mobile-native-error-clipboard',width,method:'clipboard',miniapp:false,checks:{captionAndUrl:true,customCaption:true,nativeCaptionAndUrl:true,customTitleStored:true,queryPreserved:true}});
   const preparedCount=shares.length;
   await page.evaluate(()=>{
    window.nativeShareMode='unavailable';window.calls=[];window.nativeClipboardCopies=[];document.documentElement.dataset.miniapp='true';
    window.Telegram={WebApp:{openTelegramLink:()=>window.messengerCalls.push('openTelegramLink'),openLink:()=>window.messengerCalls.push('openLink'),shareMessage:()=>window.messengerCalls.push('shareMessage')}};
   });
   await send.click();await page.waitForFunction(()=>window.calls.length===1);
-  assert.equal(expectUrlOnly(await page.evaluate(()=>window.calls[0]),'clipboard',origin),fallbackUrl);
-  assert.deepEqual(await page.evaluate(()=>window.nativeClipboardCopies),[fallbackUrl]);
-  await expectNativeClipboardUrl(page,fallbackUrl);
+  assert.equal(expectSelection(await page.evaluate(()=>window.calls[0]),'clipboard',origin,'Контрольная подборка'),fallbackUrl);
+  assert.deepEqual(await page.evaluate(()=>window.nativeClipboardCopies),[`Контрольная подборка\n${fallbackUrl}`]);
+  await expectNativeClipboardUrl(page,`Контрольная подборка\n${fallbackUrl}`);
   assert.equal(shares.length,preparedCount);assert.equal(await page.evaluate(()=>window.nativeShareAttempts.length),1);assert.deepEqual(await page.evaluate(()=>window.messengerCalls),[]);
-  report.cases.push({id:'mobile-miniapp-clipboard',width,method:'clipboard',miniapp:true,checks:{urlOnly:true,captionAbsent:true,preparedUrlPreserved:true,noExtraLinkCreation:true,noMessengerApiCalls:true}});
+  report.cases.push({id:'mobile-miniapp-clipboard',width,method:'clipboard',miniapp:true,checks:{captionAndUrl:true,customCaption:true,preparedUrlPreserved:true,noExtraLinkCreation:true,noMessengerApiCalls:true}});
   await page.screenshot({path:path.join(out,'sharing-miniapp-390.png')});
  }
  assert.deepEqual(errors,[]);

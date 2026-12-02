@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {offerShareTitle,offerShareUrl,encodeShareDraft,decodeShareDraft} from '../apps/web/lib/catalog/offer-share';
+import {offerShareCity,offerShareTitle,offerShareUrl,encodeShareDraft,decodeShareDraft} from '../apps/web/lib/catalog/offer-share';
 import {offerPath,offerRouteId,offerIdFromPath} from '../apps/web/lib/catalog/offer-url';
 import {build} from 'esbuild';
 import {createRequire} from 'node:module';
@@ -20,6 +20,16 @@ test('share URL keeps an explicit calculation and selected modification but stri
  const url=offerShareUrl('https://avtocena.com/cars/offer/old--id?calculation=old&direct=novokuznetsk&powerHp=150&modificationId=m1&utm_source=x#photo','/cars/offer/car-2024--id','new');
  assert.equal(url,'https://avtocena.com/cars/offer/car-2024--id?calculation=new&powerHp=150&modificationId=m1');
  assert.equal(offerShareUrl('https://avtocena.com/cars/offer/id','https://evil.example/car'),'https://avtocena.com/cars/offer/id');
+});
+test('sharing an offer preserves an explicit delivery city and dealer while rejecting unsafe cities',()=>{
+ const url=new URL(offerShareUrl('https://avtocena.com/cars/offer/id?city='+encodeURIComponent(' г. Новокузнецк ')+'&dealer=dealer_topavto&utm_source=test',null));
+ assert.equal(url.searchParams.get('city'),'Новокузнецк');
+ assert.equal(url.searchParams.get('dealer'),'dealer_topavto');
+ assert.equal(url.searchParams.has('utm_source'),false);
+ assert.equal(offerShareCity('Горно-Алтайск'),'Горно-Алтайск');
+ assert.equal(offerShareCity('Посёлок Новый'),'Посёлок Новый');
+ for(const city of ['<script>','Москва\nignored','x'.repeat(101),'https://example.com',null,42])assert.equal(offerShareCity(city),'');
+ assert.equal(new URL(offerShareUrl('https://avtocena.com/cars/offer/id?city=%3Cscript%3E',null)).searchParams.has('city'),false);
 });
 test('metadata uses displayed calculation, archived client version and proxy images',async()=>{
  const state:any={queryCalls:[],offer:{id:'car',make:'Chevrolet',model:'Trax',trim:'Turbo 1.2',market:'korea',year:2024,engineCc:1199,fuel:'petrol',totalRub:1632444},visible:1668942,client:null};

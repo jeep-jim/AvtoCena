@@ -4,6 +4,8 @@ import {build} from 'esbuild';
 import {createRequire} from 'node:module';
 
 const require=createRequire(import.meta.url);
+const caption='Подборка для клиента';
+const selectionText=(url:string)=>`${caption}\n${url}`;
 const buildPromise=build({entryPoints:['apps/web/components/dealers/DealerSelectionShare.tsx'],bundle:true,platform:'node',format:'cjs',jsx:'automatic',write:false,external:['react','react/jsx-runtime'],tsconfig:'apps/web/tsconfig.json',plugins:[{name:'selection-draft-fixture',setup(builder){
  builder.onResolve({filter:/^@\/lib\/dealers\/selection-draft$/},()=>({path:'draft',namespace:'fixture'}));
  builder.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"export const emptySelectionDraft={title:'Подборка для клиента',textOpen:true,dismissed:null,opened:true};export const readSelectionDraft=()=>emptySelectionDraft;export const saveSelectionDraft=()=>{};"}));
@@ -61,12 +63,12 @@ test('denied clipboard exposes only the prepared URL and retries without creatin
  try{
   h.send().props.onClick();await h.flush();
   const url=h.field().props.value;assert.match(url,/^https:\/\/avtocena\.com\/s\/[A-Za-z0-9_-]{16}$/);assert.equal(h.field().props.readOnly,true);
-  assert.deepEqual(attempts,[url]);assert.equal(h.requests.length,1);assert.equal(h.requests[0].title,'Подборка для клиента');assert.equal(h.requests[0].mini,false);
+  assert.deepEqual(attempts,[selectionText(url)]);assert.equal(h.requests.length,1);assert.equal(h.requests[0].title,'Подборка для клиента');assert.equal(h.requests[0].mini,false);
   const target=new URL(h.requests[0].path,'https://avtocena.com');assert.equal(target.searchParams.get('make'),'Audi');assert.equal(target.searchParams.get('city'),'Новокузнецк');assert.equal(target.searchParams.get('budget'),'2500000');assert.equal(target.hash,'#catalog');
   assert.doesNotMatch(h.status(),/writeText|Clipboard|permission|Ссылка скопирована/);
-  h.copy().props.onClick();await h.flush();assert.equal(h.field().props.value,url);assert.equal(h.requests.length,1);assert.deepEqual(attempts,[url,url]);
+  h.copy().props.onClick();await h.flush();assert.equal(h.field().props.value,url);assert.equal(h.requests.length,1);assert.deepEqual(attempts,[selectionText(url),selectionText(url)]);
   h.clipboard({writeText:async(value:string)=>{attempts.push(value);}});h.copy().props.onClick();await h.flush();
-  assert.equal(h.field(),undefined);assert.equal(h.status(),'Ссылка скопирована');assert.deepEqual(attempts,[url,url,url]);assert.equal(h.requests.length,1);
+  assert.equal(h.field().props.value,url);assert.equal(h.status(),'Ссылка скопирована');assert.deepEqual(attempts,[selectionText(url),selectionText(url),selectionText(url)]);assert.equal(h.requests.length,1);
  }finally{h.restore();}
 });
 
@@ -77,9 +79,9 @@ test('prepared copy retries use the synchronous browser command before any async
   h.send().props.onClick();await h.flush();const url=h.field().props.value;
   const beforeLegacy=h.legacyAttempts.length,beforeAsync=attempted.length;
   h.legacy(()=>true);h.copy().props.onClick();
-  assert.equal(h.legacyAttempts.length,beforeLegacy+1);assert.equal(h.legacyAttempts.at(-1),url);
+  assert.equal(h.legacyAttempts.length,beforeLegacy+1);assert.equal(h.legacyAttempts.at(-1),selectionText(url));
   assert.equal(attempted.length,beforeAsync);assert.equal(h.copyFields.length,0);
-  await h.flush();assert.equal(h.status(),'Ссылка скопирована');assert.equal(h.field(),undefined);assert.equal(h.requests.length,1);
+  await h.flush();assert.equal(h.status(),'Ссылка скопирована');assert.equal(h.field().props.value,url);assert.equal(h.requests.length,1);
  }finally{h.restore();}
 });
 
@@ -88,8 +90,9 @@ test('newly prepared links can use a permitted browser copy when async clipboard
   const h=await harness({clipboard,legacy:()=>true});
   try{
    h.send().props.onClick();await h.flush();
-   assert.equal(h.legacyAttempts.length,1);assert.match(h.legacyAttempts[0],/^https:\/\/avtocena\.com\/s\/[A-Za-z0-9_-]{16}$/);
-   assert.equal(h.status(),'Ссылка скопирована');assert.equal(h.field(),undefined);assert.equal(h.copyFields.length,0);assert.equal(h.requests.length,1);
+   const url=h.field().props.value;assert.match(url,/^https:\/\/avtocena\.com\/s\/[A-Za-z0-9_-]{16}$/);
+   assert.deepEqual(h.legacyAttempts,[selectionText(url)]);
+   assert.equal(h.status(),'Ссылка скопирована');assert.equal(h.field().props.value,url);assert.equal(h.copyFields.length,0);assert.equal(h.requests.length,1);
   }finally{h.restore();}
  }
 });
@@ -131,9 +134,9 @@ test('native permission denial falls back on every attempt; native cancellation 
  const h=await harness({touch:true,native:async value=>{native.push(value);throw new DOMException('Native error',cancel?'AbortError':'NotAllowedError');},clipboard:{writeText:async url=>{copied.push(url);throw new DOMException('Clipboard error','NotAllowedError');}}});
  try{
   h.send().props.onClick();await h.flush();const url=h.field().props.value;
-  h.send().props.onClick();await h.flush();assert.deepEqual(native,[{url},{url}]);assert.deepEqual(copied,[url,url]);assert.equal(h.requests.length,1);
-  h.copy().props.onClick();await h.flush();assert.deepEqual(native,[{url},{url}]);assert.deepEqual(copied,[url,url,url]);
-  cancel=true;h.send().props.onClick();await h.flush();assert.deepEqual(native,[{url},{url},{url}]);assert.deepEqual(copied,[url,url,url]);assert.equal(h.status(),'');assert.equal(h.requests.length,1);
+  h.send().props.onClick();await h.flush();assert.deepEqual(native,[{title:caption,text:selectionText(url)},{title:caption,text:selectionText(url)}]);assert.deepEqual(copied,[selectionText(url),selectionText(url)]);assert.equal(h.requests.length,1);
+  h.copy().props.onClick();await h.flush();assert.deepEqual(native,[{title:caption,text:selectionText(url)},{title:caption,text:selectionText(url)}]);assert.deepEqual(copied,[selectionText(url),selectionText(url),selectionText(url)]);
+  cancel=true;h.send().props.onClick();await h.flush();assert.deepEqual(native,[{title:caption,text:selectionText(url)},{title:caption,text:selectionText(url)},{title:caption,text:selectionText(url)}]);assert.deepEqual(copied,[selectionText(url),selectionText(url),selectionText(url)]);assert.equal(h.status(),'');assert.equal(h.requests.length,1);
  }finally{h.restore();}
 });
 
@@ -143,7 +146,7 @@ test('an in-flight link for an old custom title is neither copied nor exposed af
   let release!:()=>void;h.gate(new Promise<void>(resolve=>release=resolve));
   h.send().props.onClick();h.title('Изменённая подпись');release();h.gate(null);await h.flush();
   assert.deepEqual(copied,[]);assert.equal(h.field(),undefined);assert.equal(h.requests.length,1);
-  h.send().props.onClick();await h.flush();assert.equal(copied.length,1);assert.equal(h.requests[1].title,'Изменённая подпись');assert.equal(h.status(),'Ссылка скопирована');
+  h.send().props.onClick();await h.flush();assert.equal(copied.length,1);assert.equal(h.requests[1].title,'Изменённая подпись');assert.equal(h.status(),'Ссылка скопирована');assert.equal(copied[0],`Изменённая подпись\n${h.field().props.value}`);
  }finally{h.restore();}
 });
 
