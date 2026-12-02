@@ -1,7 +1,7 @@
 {
   "version": 1,
   "task": "staff-selection-entry-completion",
-  "status": "controller-test-expectation-corrected-new-native-ci-required",
+  "status": "published-remaining-evidence-verified-cleanup-pending",
   "ownerRequestDate": "2026-12-02",
   "timezone": "Asia/Krasnoyarsk",
   "scope": "Complete the original selection-catalogue anchoring request for the separate owner/admin/manager header entry.",
@@ -109,6 +109,53 @@
       "policyValuesPreserved": 17,
       "nativeSourcePricingAndStaffFixtureValidatorsPassed": true,
       "localValidationSha256": "cec8ecd5b8cb83ae0a0098f317a048e6c476487f1f541d0c46f17f523e2dcaa8"
+    },
+    "postdeployVerifier": {
+      "status": "prepared-not-executed",
+      "script": "postdeploy_verify.py",
+      "originalScriptSha256": "6cfe9a23ad9dd2ca2fd8368cdbc4eb79e94a7638e3ca047e9e00f52827f682f2",
+      "reviewedScriptSha256": "81c7e0adff7814fa7c2e0e34b1979216899d89ba50916a50a94566810d4f2b6e",
+      "reviewedScriptBytes": 16583,
+      "inspectionFixes": [
+        "Normalize Content-Type to text/html, application/json, image/jpeg or text/plain; every other value is unknown. Do not include raw header parameters in the summary.",
+        "Require the retained destination href and exactly one matching data-share-target; reject absent, changed, duplicate or additional targets."
+      ],
+      "offlineFunctionProbes": {
+        "syntheticInputsOnly": true,
+        "mimeCasesPassed": 10,
+        "destinationCasesPassed": 7,
+        "runCalled": false,
+        "observerCalled": false,
+        "networkRequests": 0,
+        "onlySummaryAndPreviewChecksChanged": true,
+        "allOtherAstNodesUnchanged": true
+      },
+      "executionPrerequisite": "Run only after the release has been independently accepted; this is a root orchestration prerequisite, not a claimed result of the prepared script.",
+      "guardsUnchanged": {
+        "runOnceArgumentRequired": true,
+        "deployedRuntimeArgument": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+        "firstAndFinalHealthRuntime": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+        "healthCalculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+        "exclusivePrivateOnceLock": true,
+        "successfulFullRunRequestBudget": 9,
+        "successfulFullRunGetRequests": 7,
+        "successfulFullRunHeadRequests": 2,
+        "maximumConcurrency": 2,
+        "unmatchedInitialHealthStopsBeforeOwnerLinkReads": true,
+        "allowedMethods": [
+          "GET",
+          "HEAD"
+        ],
+        "redirects": false,
+        "retries": false,
+        "cookies": false,
+        "authentication": false,
+        "messagesSent": false,
+        "previewCacheRefreshes": false,
+        "sourceRefreshes": false,
+        "rawCustomerDataInSummary": false
+      },
+      "actualMessengerDeliveryTested": false
     }
   },
   "plannedFixtureMatrix": {
@@ -117,8 +164,381 @@
     "png": 73,
     "historicalNineContractsUnchanged": true
   },
-  "requiredCi": null,
-  "deployment": null,
+  "requiredCi": {
+    "runId": 46846709751,
+    "number": 182,
+    "attempt": 1,
+    "controllerSha": "127281a17a4de2979a07ce08b397b695ab8ce0bc",
+    "controllerTree": "37ab46df0612f4546dd1b9831c55523aaf5d5f75",
+    "jobId": 143340746039,
+    "status": "completed",
+    "conclusion": "success",
+    "completedAt": "2026-12-02T09:17:45Z",
+    "controllerTests": {
+      "tests": 2824,
+      "passed": 2793,
+      "failed": 0,
+      "skipped": 31,
+      "historicalSkips": true
+    },
+    "runtimeTests": {
+      "tests": 1146,
+      "passed": 1146,
+      "failed": 0,
+      "skipped": 0
+    },
+    "typechecksPassed": true,
+    "productionNextBuildPassed": true,
+    "actualFixtureArtifact": {
+      "id": 15587349084,
+      "name": "selection-social-preview-fixtures",
+      "bytes": 4663476,
+      "sha256": "39c7c692227b36b17f613c7c46bc484f7eec17100eff07003f6b046cba3a534c",
+      "nativeDigestVerified": true,
+      "crcVerified": true,
+      "reports": 10,
+      "cases": 70,
+      "decodedPng": 73,
+      "archiveFiles": 85,
+      "runtimeSha": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+      "runtimeTree": "6f625ea7ef274b0562f917ba4c963b52181a87c2",
+      "runtimeFilesReviewed": 4,
+      "reportTimesWithinNativeJob": true,
+      "fixtureProofSha256": "c0266be27f295196163876ec3d1343351e9ef4e63da45246e382d807c1d3779e",
+      "staffEntryReport": {
+        "contract": "staff-selection-entry-browser-v1",
+        "sha256": "ac0ba04fac6453a04b7317fe8b05f027561f571c534f81245d2081aaadaec18e",
+        "bytes": 5477,
+        "caseCount": 10,
+        "screenshotCount": 4,
+        "startedAt": "2026-12-02T09:17:01.958Z",
+        "finishedAt": "2026-12-02T09:17:12.242Z"
+      },
+      "offlineFixtures": true,
+      "actualProductionStaffSessionTested": false,
+      "realMessengerDeliveryTested": false
+    },
+    "independentFixtureAuditPassed": true,
+    "independentFixtureAuditSha256": "f33480770844bf102745b46ba438cdbd48602a0fc8bb8e87fd84033247792157",
+    "sourceAndContractAuditSha256": "4c85194922ff8789845ca2bd6a887ce3feff1ed52f61dd7cd04543bdd602137f",
+    "fullFrozenValidatorPassed": true,
+    "recomputedFixtureProofMatches": true,
+    "terminalSummarySha256": "616b7894ff0444529037147ce9d0bb9bb1bd4e1773ec41be16c4df7f6e3abe78",
+    "nativeJobLog": {
+      "bytes": 921992,
+      "sha256": "fdd5e3f357d195f7f23d37302faf2f9d116d1be30ac5a10148186da0e4de2406"
+    }
+  },
+  "deployment": {
+    "runId": 46849899162,
+    "number": 92,
+    "attempt": 1,
+    "jobId": 143351622231,
+    "controllerSha": "127281a17a4de2979a07ce08b397b695ab8ce0bc",
+    "markerSha": "4251ceefd888ba10db759a36e12aab1e2bbccb0e",
+    "nativeStatus": "completed",
+    "nativeConclusion": "success",
+    "nativeJobCompletedAt": "2026-12-02T09:48:08Z",
+    "status": "published-cleanup-pending",
+    "cycleFinishedAt": "2026-12-02T09:47:45.386Z",
+    "controllerReportedPublication": {
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "recovered": true,
+      "cycleFinishedAt": "2026-12-02T09:47:45.386Z",
+      "leaseReleasedReported": true,
+      "leaseReleasePending": false,
+      "retentionPreservedReported": true,
+      "hostCleanupPending": true,
+      "appImageCleanupPending": true,
+      "allPendingFlagsFalse": false
+    },
+    "imageId": "sha256:00f48577c52c64a707b49b574e127e1eabf755bc1ebaee117a431c0bb026e23b",
+    "ownerAcceptance": false,
+    "fullIndependentAcceptancePassed": false,
+    "actualFixtureArtifact": {
+      "artifactId": 15589264378,
+      "artifactName": "selection-social-preview-fixtures",
+      "zipBytes": 4663467,
+      "zipSha256": "df85d6c9f4f400729c9ba34a508927b375ec15b03bae2a3184cc23180cf8ad86",
+      "nativeDigestVerified": true,
+      "crcVerified": true,
+      "reportsVerified": 10,
+      "casesVerified": 70,
+      "pngDecodedAndVerified": 73,
+      "archiveFileCount": 85,
+      "reportTimesWithinNativeJob": true
+    },
+    "independentFixtureAuditSha256": "03a41bf070849c4ad3c71377a1a50e9c904e135e24cdf7e4db0524db69798668",
+    "strictAuditFailure": {
+      "stage": "accepted_cycle",
+      "code": "cycle_pending_cleanup_or_lease",
+      "originalAuditorModified": false,
+      "failureRecordSha256": "5907bd13bad0ef7e5ef6bdff468a95ff9c9a69a86a4dbb244cfafa0c987003fc"
+    },
+    "remainingEvidenceDiagnosticSha256": "ba9d8408dd1514f0d761104fbb5c551db2fdd7f21af4d98687512b4a072eb988",
+    "remainingEvidenceDiagnostic": {
+      "version": 1,
+      "kind": "staff-selection-entry-remaining-evidence-diagnostic-v1",
+      "fullAuditPassed": false,
+      "auditPassed": false,
+      "releaseAccepted": false,
+      "remainingEvidencePassed": true,
+      "cleanupPending": true,
+      "checkedAt": "2026-12-02T09:54:59.838Z",
+      "originalStrictAudit": {
+        "path": "/workspace/scratch/d5fdbb843ced/selection-entry-native-audit-agent/audit_acceptance.mjs",
+        "sha256": "4ba5f5fc68aeb2609ced6906c5d908ae34b0fe1daca4b77fabca2b24e0adad21",
+        "modified": false,
+        "failureRecord": "/workspace/scratch/d5fdbb843ced/selection-entry-native-audit-agent/release92-evidence/independent-acceptance-audit-failure.json",
+        "failureRecordSha256": "5907bd13bad0ef7e5ef6bdff468a95ff9c9a69a86a4dbb244cfafa0c987003fc",
+        "verdict": "failed",
+        "stage": "accepted_cycle",
+        "code": "cycle_pending_cleanup_or_lease"
+      },
+      "native": {
+        "runId": 46849899162,
+        "number": 92,
+        "attempt": 1,
+        "jobId": 143351622231,
+        "marker": "4251ceefd888ba10db759a36e12aab1e2bbccb0e",
+        "controller": "127281a17a4de2979a07ce08b397b695ab8ce0bc",
+        "controllerTree": "37ab46df0612f4546dd1b9831c55523aaf5d5f75",
+        "artifactId": 15590491913,
+        "archiveBytes": 52244,
+        "archiveSha256": "16c438e8aa2d3d45133e2533f9b593fb0623ab6264e2b42d7eee4bef27f7502b",
+        "nativeArtifactDigestVerified": true,
+        "archiveJsonReadDirectlyWithoutExtraction": true,
+        "requiredStepsVerified": 7,
+        "publicationStepStartedAt": "2026-12-02T09:38:17Z",
+        "publicationStepCompletedAt": "2026-12-02T09:47:46Z",
+        "requiredCiIndependentlyInspected": true,
+        "requiredCiRunId": 46846709751
+      },
+      "fixtureArchives": {
+        "releaseAuditSha256": "03a41bf070849c4ad3c71377a1a50e9c904e135e24cdf7e4db0524db69798668",
+        "ciAuditSha256": "f33480770844bf102745b46ba438cdbd48602a0fc8bb8e87fd84033247792157",
+        "releaseArtifactId": 15589264378,
+        "ciArtifactId": 15587349084,
+        "releaseZipSha256": "df85d6c9f4f400729c9ba34a508927b375ec15b03bae2a3184cc23180cf8ad86",
+        "ciZipSha256": "39c7c692227b36b17f613c7c46bc484f7eec17100eff07003f6b046cba3a534c",
+        "fullReportAndPngMatrixVerified": true
+      },
+      "pinsSha256": "951278ede1fe0a176453ba5e7e458c147b0d0cd875cd7fd95142649f622ebcdb",
+      "source": {
+        "version": 1,
+        "kind": "staff-selection-entry-source-v1",
+        "retainedRuntime": "1fb5f54ff219af88c59ef3bef20f40825fd2ec56",
+        "runtimeSha": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+        "runtimeTree": "6f625ea7ef274b0562f917ba4c963b52181a87c2",
+        "runtimeDiffSha256": "6c0ad219cfd5da4bd2a816b7ea01264dc5462b431668e34435f98a56b4a1f44b",
+        "manifestSha256": "f1e4b463dec7a95416150be731e7572ebbb3b50710fdd49c56654bc11fc8f993",
+        "files": 4
+      },
+      "protectedPathsUnchanged": true,
+      "sourceAndMarkerVerified": true,
+      "sourcePlanSha256": "110dad488a0cef040447c74dca04789e56500db618de47fe45c01a2cea3e4de1",
+      "policyValuesUnchanged": 17,
+      "policyBaselineController": "788f298ccdaf686b5a282fa2587243044ebc9b86",
+      "initialEntryControllerAncestorVerified": true,
+      "originalMiniObserverByteIdentical": true,
+      "image": {
+        "imageId": "sha256:00f48577c52c64a707b49b574e127e1eabf755bc1ebaee117a431c0bb026e23b",
+        "archiveBytes": 258975744,
+        "archiveSha256": "469f3006c0694474da80958ed347f12b704bec999014262242f1b755d23c650f",
+        "imageReceiptSha256": "9ec3cac96426a951aeaa9e55c0597cb4094b09b684edadafb34ca2d762b2ca2d",
+        "storageProofMatches": true,
+        "archiveRoundTripReported": true,
+        "aggregateFixtureProofValid": true,
+        "reports": 10,
+        "cases": 70,
+        "screenshots": 73
+      },
+      "controllerReportedPublication": {
+        "completed": true,
+        "published": true,
+        "status": "accepted",
+        "recovered": true,
+        "cycleFinishedAt": "2026-12-02T09:47:45.386Z",
+        "leaseReleasedReported": true,
+        "leaseReleasePending": false,
+        "retentionPreservedReported": true,
+        "hostCleanupPending": true,
+        "appImageCleanupPending": true,
+        "allPendingFlagsFalse": false
+      },
+      "publicationCycleCounters": {
+        "sourceRequests": 0,
+        "generationRestores": 0,
+        "priceCalculations": 0,
+        "generationWrites": 0,
+        "encyclopediaWrites": 0,
+        "otherMarketWrites": 0,
+        "deletions": 0
+      },
+      "pricing": {
+        "runtimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "runtimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+        "compatibilityRecomputed": true,
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+        "retainedCalculationUnchanged": true
+      },
+      "generation": {
+        "acceptedGenerationId": "gen_china_46686695610_1",
+        "sourceCursor": 13474449,
+        "sourceObservedAt": "2026-12-01T16:22:46.133Z",
+        "generationManifestSha256": "91b26963c051c8ef6d34c45ba65eb5a80ce5f7b2370043278bc42398d41b5c7a",
+        "matchesRecordedAccepted91": true,
+        "baselineAuditFile": "/workspace/scratch/d5fdbb843ced/release91-audit/independent-acceptance-audit.json",
+        "baselineAuditSha256": "dae51e3efbe4c555e1db283cae53d6671893b1a573e4473897734578b884ae4e",
+        "freshStorageSnapshot": false
+      },
+      "live": {
+        "originalMiniValidatorPassed": true,
+        "independentPythonMiniValidatorPassed": true,
+        "checkedAt": "2026-12-02T09:47:10.506Z",
+        "completedViewports": 2,
+        "relatedRequests": 2,
+        "supplierImageRequests": 30,
+        "productionMutations": 0,
+        "directSupplierApiRequests": 0,
+        "japanPreviewCalculationRequests": 0,
+        "pageErrors": 0,
+        "nonceSha256": "5da555b65e08d9cc6adc18f10688018354e9ef53d8d9c2a9a07647d2770f11c8",
+        "nonceFreshRelativeToAccepted91": true,
+        "oracleSha256": "ed7ea33bebee746eb33c6215ec1db561615c61b7b3be2a6305870013e4fc4bf1",
+        "nonceOracleGenerationBindingsMatched": true,
+        "observations": [
+          {
+            "width": 390,
+            "displayTotal": 644983,
+            "sourceTotal": 644480,
+            "stockTotal": 503,
+            "exactCount": null
+          },
+          {
+            "width": 1440,
+            "displayTotal": 644983,
+            "sourceTotal": 644480,
+            "stockTotal": 503,
+            "exactCount": null
+          }
+        ]
+      },
+      "chassis": {
+        "jsAcceptancePassed": true,
+        "independentPythonAcceptancePassed": true,
+        "startedAt": "2026-12-02T09:47:12.915Z",
+        "finishedAt": "2026-12-02T09:47:15.814Z",
+        "publicRequests": 4,
+        "redirectResponses": 0,
+        "readOnly": true,
+        "responseSubstitution": false,
+        "productionMutations": 0,
+        "directSupplierApiRequests": 0,
+        "firstAndWarmMatch": true,
+        "freshAndComplete": true,
+        "codesCount": 10,
+        "codesSha256": "751e7f986820ee46506f37cb8bc05cb358b9908b676237c03ebd51b3fb66d913",
+        "sourceObservedAt": "2026-12-02T09:47:15.162Z",
+        "exactRuntimeNonceOracleGenerationBindingVerified": true
+      },
+      "independentPythonChecks": {
+        "source": true,
+        "fixtures": true,
+        "pricing": true,
+        "originalMini": true,
+        "chassis": true
+      },
+      "cleanup": {
+        "before": {
+          "exported": true,
+          "completed": true,
+          "status": "already_absent",
+          "uncertain": false,
+          "errorCode": null,
+          "imagesRemoved": 0,
+          "protectedCurrentAndRetainedImageNotRemoved": true
+        },
+        "after": {
+          "exported": true,
+          "completed": false,
+          "status": "pending",
+          "uncertain": true,
+          "errorCode": "operation_failed",
+          "imagesRemoved": null,
+          "protectedCurrentAndRetainedImageNotRemoved": null
+        },
+        "host": {
+          "exported": false,
+          "pending": true,
+          "completionVerified": false
+        }
+      },
+      "retainedRollback": {
+        "runtimeSha": "1fb5f54ff219af88c59ef3bef20f40825fd2ec56",
+        "imageId": "sha256:b5dccf068d69fce0e8d03855f92c9150269a7c91126f42ac18566987889f4442",
+        "sourceAndAcceptedPredecessorRecordMatch": true,
+        "fullPrivateStateIndependentlyRead": false
+      },
+      "artifactFiles": {
+        "cycle": {
+          "file": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+          "bytes": 2585,
+          "sha256": "eb8a6e6a6572a4e9f740ac4d72ae59f2822e09e2d4c4f24123fd3f983b25f307"
+        },
+        "live": {
+          "file": "AvtoCena/AvtoCena/catalog-next-japan-mini-related-count-live.json",
+          "bytes": 5179,
+          "sha256": "8cdb22ec308731c49f69b22be05574ef8b08f8e2e3a5ca082e876e81eb83dd8a"
+        },
+        "chassis": {
+          "file": "AvtoCena/AvtoCena/catalog-next-selection-usability-live.json",
+          "bytes": 1994,
+          "sha256": "b65a83ffdf2561a5530ac77cc136a0bd079ed6f1b635381fef0650020850f30c"
+        },
+        "photo": {
+          "file": "AvtoCena/AvtoCena/catalog-next-japan-photo-retry-report.json",
+          "bytes": 1243,
+          "sha256": "1bcfc705e25bc5765ee009e19915235172cc7c0f48367906a0c6ae05c6e00fad"
+        },
+        "photoFixture": {
+          "file": "_temp/japan-photo-retry-browser-report.json",
+          "bytes": 575,
+          "sha256": "5c6098e61186b6bcd8fd18ef683d1504a63c1a03e33bdf595dddbe7bdd203473"
+        },
+        "image": {
+          "file": "_temp/china-release-build/image-receipt.json",
+          "bytes": 24855,
+          "sha256": "9ec3cac96426a951aeaa9e55c0597cb4094b09b684edadafb34ca2d762b2ca2d"
+        },
+        "storage": {
+          "file": "_temp/china-release-build/image-storage-proof.json",
+          "bytes": 1064,
+          "sha256": "99e27646ca56427a1a6fbeace0d98cd1948aeae491f73dae8fe3a5831457e50d"
+        }
+      },
+      "limits": {
+        "fullAcceptanceNotGranted": true,
+        "postAcceptanceHousekeepingUnresolved": true,
+        "rawHostAcceptanceReceiptExported": false,
+        "rawRollbackReceiptExported": false,
+        "rawAcceptedIntentLeaseStateExported": false,
+        "rawOracleExported": false,
+        "localImageArchiveRecomputed": false,
+        "fullTenFixtureReportAndPngAuditsBound": true,
+        "actualMessengerDeliveryTested": false,
+        "publicOrPrivateRequestsByThisAudit": 0,
+        "rawNoncesOrPrivateUrlsIncluded": false,
+        "rawPushEventIndependentlyRead": false,
+        "counterScope": "Seven publication-cycle counters; ordinary live source and image reads are reported separately."
+      }
+    },
+    "cleanupFailureCauseEstablished": false,
+    "cleanupFailureObservation": "The exported cycle reports hostCleanupPending and appImageCleanupPending. The terminal log does not export the original post-activation exception; operation_failed is not a low-level cause.",
+    "nativeTerminalSummarySha256": "cee75ba6d57a34e4a074fda9e9b8a550ea7af96d8a75f7c7e5b7fb3ffec5930a"
+  },
   "publicObservation": null,
   "limits": {
     "actualProductionStaffSessionTested": false,
@@ -185,5 +605,32 @@
         "requiredCiAcceptance": false
       }
     }
-  ]
+  ],
+  "cleanupContinuation": {
+    "status": "preparing-not-invoked",
+    "purpose": "Complete only the post-acceptance host and terminal app-image housekeeping for release92.",
+    "frozenControllerSha": "127281a17a4de2979a07ce08b397b695ab8ce0bc",
+    "originalMarkerSha": "4251ceefd888ba10db759a36e12aab1e2bbccb0e",
+    "requiredCurrentRuntime": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+    "requiredCurrentImage": "sha256:00f48577c52c64a707b49b574e127e1eabf755bc1ebaee117a431c0bb026e23b",
+    "requiredRetainedRuntime": "1fb5f54ff219af88c59ef3bef20f40825fd2ec56",
+    "requiredRetainedImage": "sha256:b5dccf068d69fce0e8d03855f92c9150269a7c91126f42ac18566987889f4442",
+    "methods": [
+      "retireHost",
+      "retireTerminalAppImage"
+    ],
+    "existingReadyCleanupOnlyEntryAvailable": false,
+    "requirements": [
+      "Keep all frozen primitive, policy, lease/CAS, host-lock and private-witness checks unchanged.",
+      "Derive the obsolete target from the original committed intent.previous.rollback; accept no caller-selected target image.",
+      "Acquire a fresh lease; keep accepted/intent observations and protected current/rollback/generation/pricing bindings unchanged.",
+      "Require completed host retirement and closed session before terminal image cleanup.",
+      "Do not stage, refresh a source, republish, drain generation GC or modify accepted/intent state.",
+      "Use separate reviewed source, required native CI and an attempt1 marker-only invocation.",
+      "Preserve the original pending cycle and failed strict audit; a completion report must add new evidence."
+    ],
+    "privateMaintenanceWitnessRead": false,
+    "hostInvoked": false,
+    "completionReport": null
+  }
 }

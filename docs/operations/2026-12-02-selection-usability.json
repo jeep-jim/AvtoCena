@@ -381,6 +381,73 @@
     "sourceObservedAt": "2026-12-02T08:38:44.862Z",
     "exactRuntimeNonceOracleGenerationBindingVerified": true
   },
+  "publicUiObservation": {
+    "sourceEvidence": {
+      "file": "release91-public-ui-observation.json",
+      "bytes": 2031,
+      "sha256": "f02a5dbdeca2e761d77647d37069dc627071134384e63762f3883aa199522b1e"
+    },
+    "releaseNumber": 91,
+    "releaseRunId": 46838126461,
+    "browserRuntimeIdentityIndependentlyRead": false,
+    "version": 1,
+    "kind": "bounded-cua-public-ui-observation",
+    "recordedAt": "2026-12-02T09:02:18.732769+00:00",
+    "browser": "cloud Chrome",
+    "viewport": {
+      "width": 1363,
+      "height": 936
+    },
+    "catalogUrl": "https://avtocena.com/cars/china",
+    "deploymentContext": "release91 accepted; successor not published; browser runtime identity not independently read",
+    "actualProductionStaffSessionTested": false,
+    "checks": {
+      "ordinaryCardOpensAtTop": {
+        "passed": true,
+        "card": "Haval H6",
+        "fromScrollY": 224,
+        "loadedDetailScrollY": 0,
+        "input": "native coordinate click on fully visible card"
+      },
+      "backReturnsToClickPosition": {
+        "passed": true,
+        "beforeScrollY": 224,
+        "afterBackScrollY": 224
+      },
+      "desktopBrandDropdown": {
+        "passed": true,
+        "top": 181,
+        "bottom": 919,
+        "height": 738,
+        "viewportHeight": 936,
+        "searchInputVisible": true
+      }
+    },
+    "earlierUncontrolledObservation": {
+      "card": "BMW 2 Series Active Tourer",
+      "beforeLocatorClickScrollY": 936,
+      "afterBackScrollY": 850,
+      "loadedDetailScrollY": 0,
+      "positionAtActualClickCaptured": false,
+      "causeEstablished": false,
+      "notUsedAsExactRestorationProof": true
+    },
+    "scope": "Three ordinary public vehicle opens and backs (including a controlled same-card repetition to resolve the earlier restoration ambiguity), one brand dropdown open/close; no submission or source refresh requested.",
+    "controlledSameCardFollowup": {
+      "recordedAt": "2026-12-02T09:16:02.437865+00:00",
+      "card": "BMW 2 Series Active Tourer",
+      "beforeScrollY": 936,
+      "beforeCardViewportTop": 223.90625,
+      "beforeCardDocumentTop": 1159.90625,
+      "input": "native coordinate click on fully visible card at x450 y315; no locator click",
+      "loadedDetailScrollY": 0,
+      "afterBackScrollY": 936,
+      "afterCardViewportTop": 223.90625,
+      "afterCardDocumentTop": 1159.90625,
+      "passed": true,
+      "originalUncontrolledDifferenceCauseEstablished": false
+    }
+  },
   "telegram": {
     "actualMessengerDeliveryTested": false,
     "causeEstablished": false,
@@ -436,13 +503,23 @@
     "scope": "Owner/admin/manager selection entry in PublicStaffAlerts -> CrmLiveAlerts",
     "discoveredExistingPath": "Same-dealer entry opened the dock without setting selection=1 or anchoring; cross-page href forced filters=1.",
     "introducedByUsabilityCandidate": false,
-    "requestedBehaviorIncomplete": true,
+    "requestedBehaviorIncomplete": false,
     "baselineApplicationRuntime": "1fb5f54ff219af88c59ef3bef20f40825fd2ec56",
     "baselineFailureObserved": "Actual owner menu click left selection query parameter absent.",
-    "status": "native-source-and-clean-offline-fixture-verified",
+    "status": "published-cleanup-pending",
     "nativeRuntimeSha": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
-    "deployed": false,
+    "deployed": true,
     "actualProductionStaffSessionTested": false,
-    "document": "2026-12-02-staff-selection-entry.json"
+    "document": "2026-12-02-staff-selection-entry.json",
+    "releaseRunId": 46849899162,
+    "fullIndependentAcceptancePassed": false
+  },
+  "supersededBy": {
+    "runtimeSha": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+    "releaseRunId": 46849899162,
+    "controllerReportedAccepted": true,
+    "cleanupPending": true,
+    "document": "2026-12-02-staff-selection-entry.json",
+    "historicalRetentionRecordsAreNotCurrentInventory": true
   }
 }
