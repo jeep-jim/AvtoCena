@@ -31,6 +31,7 @@ import {japanChassisReliabilityLiveAcceptancePassed, checkedJapanChassisReliabil
   JAPAN_CHASSIS_RELIABILITY_LIVE_KIND, JAPAN_CHASSIS_RELIABILITY_LIVE_SCOPE}
   from '../scripts/catalog-next/japan-chassis-reliability-live.mjs';
 import {japanChassisSourceRecoveryPlan} from './helpers/japan-chassis-source-recovery-fixture.mjs';
+import {japanChassisFixtureCompatibilityPlan} from './helpers/japan-chassis-fixture-compatibility-fixture.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const source = readFileSync(new URL('../scripts/catalog-next/daily-release.mjs', import.meta.url), 'utf8');
@@ -180,7 +181,7 @@ async function fixture(t, {plan=sharingRestorationPlan(), exit=1, passed=false, 
     usability:() => writtenUsability, chassis:() => writtenChassis};
 }
 
-for(const [profileName,profilePlan] of [['c07 chassis',chassisPlan],['4aa source recovery',japanChassisSourceRecoveryPlan]]) {
+for(const [profileName,profilePlan] of [['c07 chassis',chassisPlan],['4aa source recovery',japanChassisSourceRecoveryPlan],['1b7 fixture compatibility',japanChassisFixtureCompatibilityPlan]]) {
 test(profileName+' requires the ordered MINI, N BOX and FIT reports without replacing earlier evidence', async t => {
   const f = await fixture(t, {plan:profilePlan(), passed:true, exit:0});
   const result = await f.run(), details = JSON.parse(result.detailsRaw);

@@ -35,10 +35,12 @@ on:
       - scripts/catalog-next/selection-usability-*.mjs
       - scripts/catalog-next/japan-chassis-reliability-*.mjs
       - scripts/catalog-next/japan-chassis-source-recovery-*.mjs
+      - scripts/catalog-next/japan-chassis-fixture-compatibility-*.mjs
       - tests/browser/staff-selection-entry*
       - tests/browser/japan-chassis-reliability*
       - tests/helpers/japan-chassis-reliability-*.mjs
       - tests/helpers/japan-chassis-source-recovery-*.mjs
+      - tests/helpers/japan-chassis-fixture-compatibility-*.mjs
       - tests/helpers/selection-entry-*.mjs
       - tests/helpers/sharing-restoration-*.mjs
       - tests/helpers/selection-sharing-compatibility-*.mjs

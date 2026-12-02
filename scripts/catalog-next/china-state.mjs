@@ -1,3 +1,5 @@
+import {JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED_RUNTIME, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED_IMAGE,
+  JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF, japanChassisFixtureCompatibilityBindingReady} from './japan-chassis-fixture-compatibility-code-scope.mjs';
 import {JAPAN_CHASSIS_SOURCE_RECOVERY_RETAINED_RUNTIME, JAPAN_CHASSIS_SOURCE_RECOVERY_RETAINED_IMAGE,
   JAPAN_CHASSIS_SOURCE_RECOVERY_EXACT_SOURCE_PROOF, japanChassisSourceRecoveryBindingReady} from './japan-chassis-source-recovery-code-scope.mjs';
 import {JAPAN_CHASSIS_RELIABILITY_RETAINED_RUNTIME, JAPAN_CHASSIS_RELIABILITY_RETAINED_IMAGE,
@@ -120,8 +122,12 @@ const japanChassisSourceRecoveryReceipt = receipt => japanChassisSourceRecoveryB
   && receipt?.release === JAPAN_CHASSIS_SOURCE_RECOVERY_EXACT_SOURCE_PROOF.runtimeSha
   && receipt.retainedRuntimeSha === JAPAN_CHASSIS_SOURCE_RECOVERY_RETAINED_RUNTIME
   && receipt.retainedImageId === JAPAN_CHASSIS_SOURCE_RECOVERY_RETAINED_IMAGE;
+const japanChassisFixtureCompatibilityReceipt = receipt => japanChassisFixtureCompatibilityBindingReady()
+  && receipt?.release === JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF.runtimeSha
+  && receipt.retainedRuntimeSha === JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED_RUNTIME
+  && receipt.retainedImageId === JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED_IMAGE;
 const japanChassisReliabilityFamilyReceipt = receipt =>
-  japanChassisReliabilityReceipt(receipt) || japanChassisSourceRecoveryReceipt(receipt);
+  japanChassisReliabilityReceipt(receipt) || japanChassisSourceRecoveryReceipt(receipt) || japanChassisFixtureCompatibilityReceipt(receipt);
 const sharingRestorationReceipt = receipt => sharingRestorationBindingReady()
   && receipt?.release === SHARING_RESTORATION_EXACT_SOURCE_PROOF.runtimeSha
   && receipt.retainedRuntimeSha === SHARING_RESTORATION_RETAINED_RUNTIME

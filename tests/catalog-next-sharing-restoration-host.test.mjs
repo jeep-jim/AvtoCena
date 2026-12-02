@@ -1,3 +1,6 @@
+import {JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-chassis-fixture-compatibility-code-scope.mjs';
+import {japanChassisFixtureCompatibilityPlan,japanChassisFixtureCompatibilityFixtureProof}
+  from './helpers/japan-chassis-fixture-compatibility-fixture.mjs';
 import {JAPAN_CHASSIS_SOURCE_RECOVERY_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-chassis-source-recovery-code-scope.mjs';
 import {japanChassisSourceRecoveryPlan,japanChassisSourceRecoveryFixtureProof}
   from './helpers/japan-chassis-source-recovery-fixture.mjs';
@@ -308,6 +311,17 @@ test('source-recovery Host requires exact eleven image reports, inherited MINI/N
     generationManifestSha256:report.generationManifestSha256,checkedAt:report.checkedAt};
   assert.deepEqual(run(hostHarness,{report,plan,hostPlan:serializedInitPlan(plan,report),
     fixtures:japanChassisSourceRecoveryFixtureProof(),source:JAPAN_CHASSIS_SOURCE_RECOVERY_EXACT_SOURCE_PROOF,
+    usability:selectionUsabilityLiveReport(binding),entry:true,chassis:japanChassisReliabilityLiveReport(binding)}),
+    {actualSerializedInitShape:true,savedBoundedLive:true,inheritedProofsMandatory:true,negativeCases:29,externalIO:0,
+      additionalCases:15,entry:true,chassisAdditionalCases:17});
+});
+
+test('fixture-compatibility Host requires exact eleven image reports, inherited MINI/N BOX and separate FIT proof in the actual init transport',()=>{
+  const report=miniRelatedCountLiveReport(),plan=japanChassisFixtureCompatibilityPlan();
+  const binding={runtimeSha:plan.runtimeSha,nonce:report.nonce,oracleSha256:report.oracleSha256,
+    generationManifestSha256:report.generationManifestSha256,checkedAt:report.checkedAt};
+  assert.deepEqual(run(hostHarness,{report,plan,hostPlan:serializedInitPlan(plan,report),
+    fixtures:japanChassisFixtureCompatibilityFixtureProof(),source:JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF,
     usability:selectionUsabilityLiveReport(binding),entry:true,chassis:japanChassisReliabilityLiveReport(binding)}),
     {actualSerializedInitShape:true,savedBoundedLive:true,inheritedProofsMandatory:true,negativeCases:29,externalIO:0,
       additionalCases:15,entry:true,chassisAdditionalCases:17});

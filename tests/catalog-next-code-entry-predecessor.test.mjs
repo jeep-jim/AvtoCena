@@ -1,3 +1,4 @@
+import {japanChassisFixtureCompatibilityPlan} from './helpers/japan-chassis-fixture-compatibility-fixture.mjs';
 import {japanChassisSourceRecoveryPlan} from './helpers/japan-chassis-source-recovery-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -350,6 +351,37 @@ test('source recovery retains exact cf1a through the immutable staff/usability/d
     p=>p['china-code-serving-plan.json'].runtimeFiles.push('packages/engine/unreviewed.ts'),
     p=>p['china-code-serving-plan.json'].retainedRuntime=SELECTION_USABILITY_EXACT_SOURCE_PROOF.runtimeSha,
     p=>p['china-code-serving-plan.json'].retainedRuntime=japanChassisReliabilityPlan().runtimeSha,
+    p=>delete p['china-code-serving-plan.json'].countAcceptance,
+    p=>p['china-serving-plan.json'].runtimeSha=selectionEntryPlan().runtimeSha,
+    p=>p['china-serving-plan.json'].runtimeFiles.pop(),
+  ];
+  const inputs=changes.map(change=>{const value=make();change(value.plans);return value;});
+  for(const name of names)for(const suffix of ['Sha','Tree']){
+    const value=make();value.plans[name][(name==='china-plan.json'?'runtime':'pricingRuntime')+suffix]='e'.repeat(40);inputs.push(value);
+  }
+  for(const result of run(inputs))rejected(result);
+  const direct=make();direct.plans['china-code-serving-plan.json'].retainedRuntime=direct.plans['china-serving-plan.json'].runtimeSha;
+  rejected(run([direct])[0],/^china_photo_scope_/,true);
+  for(const verified of [{retainedRuntime:SELECTION_USABILITY_EXACT_SOURCE_PROOF.runtimeSha},{frozenHttpOracleReusable:false}])
+    rejected(run([{...make(),verified}])[0],/^china_code_entry_scope$/,true);
+});
+
+test('fixture compatibility retains exact cf1a through the immutable staff/usability/daily/pricing chain',()=>{
+  const make=()=>{const input=fixture();Object.assign(input.plans['china-code-serving-plan.json'],japanChassisFixtureCompatibilityPlan());return input;};
+  const input=make(),[accepted]=run([input]);
+  assert.equal(accepted.exitCode,0);assert.deepEqual(accepted.calls,['baselines','source']);
+  assert.deepEqual(accepted.logs,[{phase:'photo_exact_source_verified',runtimeSha:japanChassisFixtureCompatibilityPlan().runtimeSha,
+    retainedRuntime:selectionEntryPlan().runtimeSha,hostContacted:false}]);
+  const changes=[
+    p=>p['china-code-serving-plan.json'].runtimeSha='a'.repeat(40),
+    p=>p['china-code-serving-plan.json'].runtimeTree='b'.repeat(40),
+    p=>p['china-code-serving-plan.json'].runtimeDiffSha256='c'.repeat(64),
+    p=>p['china-code-serving-plan.json'].runtimeFiles.pop(),
+    p=>p['china-code-serving-plan.json'].runtimeFiles.push(p['china-code-serving-plan.json'].runtimeFiles[0]),
+    p=>p['china-code-serving-plan.json'].runtimeFiles.push('packages/engine/unreviewed.ts'),
+    p=>p['china-code-serving-plan.json'].retainedRuntime=SELECTION_USABILITY_EXACT_SOURCE_PROOF.runtimeSha,
+    p=>p['china-code-serving-plan.json'].retainedRuntime=japanChassisReliabilityPlan().runtimeSha,
+    p=>p['china-code-serving-plan.json'].retainedRuntime=japanChassisSourceRecoveryPlan().runtimeSha,
     p=>delete p['china-code-serving-plan.json'].countAcceptance,
     p=>p['china-serving-plan.json'].runtimeSha=selectionEntryPlan().runtimeSha,
     p=>p['china-serving-plan.json'].runtimeFiles.pop(),
