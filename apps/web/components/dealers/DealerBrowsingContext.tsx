@@ -4,22 +4,26 @@ import {rememberFilterScroll} from "@/lib/catalog/filter-scroll";
 import {isCatalogSearchPath} from '@/lib/catalog/catalog-routes';
 import Link from 'next/link';
 import {useSelectedCity} from '@/lib/location/selected-city';
-import {usePathname,useRouter} from 'next/navigation';
+import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {Star,Car,Images,MapPin,MessageCircle} from 'lucide-react';
 import {dealerBrowsingHref,type DealerBrowsingContext} from '@/lib/dealers/browsing-context';
 const Context=createContext<DealerBrowsingContext|null>(null);
 export const useDealerBrowsing=()=>useContext(Context);
 export function DealerLink({href,onClick,scroll,children,...props}:ComponentProps<typeof Link>){
  const dealer=useDealerBrowsing();const city=useSelectedCity();const router=useRouter();const [pending,startTransition]=useTransition();
- const target=typeof href==='string'?dealerBrowsingHref(href,dealer,city):href;
+ const pathname=usePathname();const search=useSearchParams();
  const catalog=typeof href==='string' && isCatalogSearchPath(href.split(/[?#]/)[0]);
- return <Link {...props} style={catalog&&pending?{...props.style,boxShadow:"inset 0 -2px currentColor",opacity:0.7}:props.style} href={target} prefetch={catalog?false:props.prefetch} data-no-route-loader={catalog?"true":props["data-no-route-loader"]} aria-busy={catalog&&pending||undefined} scroll={scroll??(catalog?false:undefined)} onClick={event=>{
+ const selecting=Boolean(dealer&&catalog&&search.get('selection')==='1'&&pathname===new URL(dealer.href,'https://avtocena.com').pathname);
+ let target=typeof href==='string'?dealerBrowsingHref(href,dealer,city):href;
+ if(selecting&&typeof target==='string'){const url=new URL(target,'https://avtocena.com');url.searchParams.set('selection','1');target=url.pathname+url.search+url.hash;}
+ const preserve=scroll===false||(scroll===undefined&&selecting);
+ return <Link {...props} style={catalog&&pending?{...props.style,boxShadow:"inset 0 -2px currentColor",opacity:0.7}:props.style} href={target} prefetch={catalog?false:props.prefetch} data-no-route-loader={catalog?"true":props["data-no-route-loader"]} aria-busy={catalog&&pending||undefined} scroll={scroll??(selecting?false:undefined)} onClick={event=>{
   onClick?.(event);
   if(catalog&&!event.defaultPrevented&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&event.button===0&&(!props.target||props.target==='_self')&&!props.download&&typeof target==='string'){
    event.preventDefault();if(pending)return;
-   const fromCatalog=isCatalogSearchPath(location.pathname);
-   if(fromCatalog)rememberFilterScroll(target);
-   startTransition(()=>{router.push(target,{scroll:scroll??!fromCatalog});});
+   const destination=target;
+   if(preserve)rememberFilterScroll(destination);
+   startTransition(()=>{router.push(destination,{scroll:!preserve});});
   }
  }}>{children}{catalog&&pending&&<span role="status" className="sr-only">Открываем…</span>}</Link>;
 }

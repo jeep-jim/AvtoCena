@@ -361,11 +361,16 @@ export function CatalogFilterUiEnhancer() {
         const sidebar = menu.closest<HTMLElement>(".ac-catalog-sidebar")!;
         const bounds = sidebar.getBoundingClientRect();
         const anchor = menu.parentElement!.getBoundingClientRect();
-        const below = Math.max(0, Math.min(bounds.bottom, window.innerHeight) - anchor.bottom - 8);
+        const brandMenu = Boolean(menu.querySelector(":scope > .ac-brand-options"));
+        const filterBottom = menu.closest<HTMLElement>(".ac-catalog-filter-panel")?.getBoundingClientRect().bottom ?? bounds.bottom;
+        const below = Math.max(0, Math.min(bounds.bottom, window.innerHeight, brandMenu ? filterBottom : Infinity) - anchor.bottom - 8);
         const above = Math.max(0, anchor.top - Math.max(bounds.top, 0) - 8);
         const up = below < Math.min(400, menu.scrollHeight) && above > below;
         menu.classList.toggle("is-up", up);
-        setImportant(menu, "max-height", `${Math.min(400, up ? above : below)}px`);
+        // Brand choices fill the visible filter column; other controls retain
+        // their compact menus and the existing clipped-sidebar positioning.
+        const available = up ? above : below;
+        setImportant(menu, "max-height", `${brandMenu ? available : Math.min(400, available)}px`);
         setImportant(menu, "overflow-y", menu.querySelector(":scope > .ac-hide-scrollbar") ? "hidden" : "auto");
       });
     };
@@ -394,7 +399,7 @@ export function CatalogFilterUiEnhancer() {
       }
       if (target instanceof Element && target.closest(".ac-mobile-filter-sheet, .ac-catalog-sidebar") && !target.closest(".ac-range-value-menu")) closeRangeMenus();
     };
-    const closeOnViewportChange = () => closeRangeMenus();
+    const closeOnViewportChange = () => {closeRangeMenus();positionDesktopMenus();};
     document.addEventListener("scroll", closeOnSheetScroll, { capture: true, passive: true });
     window.addEventListener("resize", closeOnViewportChange);
     window.visualViewport?.addEventListener("resize", closeOnViewportChange);

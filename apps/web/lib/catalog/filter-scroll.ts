@@ -2,6 +2,15 @@
 let pending:{target:string;from:string;y:number;anchorTop:number|null;dispose:()=>void}|null=null;
 function key(value:string){const u=new URL(value,location.origin);u.searchParams.sort();return u.pathname+u.search;}
 function position(){return document.body.style.position==='fixed'?Math.max(0,-parseFloat(document.body.style.top)||0):window.scrollY;}
+/** The dealer's desktop grid uses display:contents for #catalog. Its zero rect
+ * is not a document position; measure an actual rendered catalog child. */
+export function catalogScrollTarget(root:ParentNode=document):HTMLElement|null{
+ const catalog=root.querySelector<HTMLElement>('#catalog');
+ if(!catalog)return null;
+ if(catalog.getClientRects().length)return catalog;
+ return Array.from(catalog.querySelectorAll<HTMLElement>('.ac-catalog-heading,.ac-catalog-results'))
+  .find(node=>node.getClientRects().length>0)??null;
+}
 let lockedAnchor:{top:number|null}|null=null;
 /** Fixed-body mobile sheets change layout geometry. Retain the document anchor
  * measured before locking, not the sheet's temporary bounding rectangle. */
@@ -9,7 +18,7 @@ export function lockFilterScrollAnchor(){
  const previous=lockedAnchor;const entry={top:catalogTop()};lockedAnchor=entry;
  return ()=>{if(lockedAnchor===entry)lockedAnchor=previous;};
 }
-function catalogTop(){if(document.body.style.position==='fixed'&&lockedAnchor)return lockedAnchor.top;const node=document.querySelector('#catalog');return node?node.getBoundingClientRect().top+position():null;}
+function catalogTop(){if(document.body.style.position==='fixed'&&lockedAnchor)return lockedAnchor.top;const node=catalogScrollTarget();return node?node.getBoundingClientRect().top+position():null;}
 export function rememberFilterScroll(href:string){
  pending?.dispose();
  const entry={target:key(href),from:key(location.href),y:position(),anchorTop:catalogTop(),dispose:()=>{}};

@@ -3,6 +3,7 @@ import {catalogBrandMatches,catalogBrandSelections} from "@/lib/catalog/brands";
 import {PublicSheet} from "@/components/ui/PublicSheet";
 import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
 import {dealerBrowsingHref} from "@/lib/dealers/browsing-context";
+import {rememberFilterScroll} from "@/lib/catalog/filter-scroll";
 
 import Link from "next/link";
 import {brandContextQuery,brandSelectionQuery} from "@/lib/catalog/brand-navigation";
@@ -279,7 +280,9 @@ function BrandLogoRailContent({
 
   const setCatalogBrands = (nextBrands: string[]) => {
     const queryString = brandSelectionQuery(searchParamsText,selectionValues(nextBrands));
-    router.replace(dealerBrowsingHref(queryString ? `/cars?${queryString}` : "/cars",dealer), { scroll: false });
+    const href=dealerBrowsingHref(queryString ? `/cars?${queryString}` : "/cars",dealer);
+    rememberFilterScroll(href);
+    router.replace(href, { scroll: false });
   };
 
   const clearSelectedBrands = () => setCatalogBrands([]);

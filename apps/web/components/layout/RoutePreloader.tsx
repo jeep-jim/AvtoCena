@@ -1,5 +1,6 @@
 "use client";
 import {isCatalogSearchPath} from '@/lib/catalog/catalog-routes';
+import {PublicRouteScroll} from './PublicRouteScroll';
 
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -328,4 +329,4 @@ function RoutePreloaderInner(){
  return <div className={`ac-route-loader pointer-events-none fixed left-0 right-0 top-0 z-[2147483646] transition-opacity duration-75 ${visible?"opacity-100":"opacity-0"}`} aria-hidden={!(visible)} aria-live="polite" role="status"><div className="ac-route-loader__candy" aria-hidden="true"/><div className="ac-route-loader__label">Загружаем страницу</div><span className="sr-only">Загружаем страницу</span></div>;
 }
 
-export function RoutePreloader(){return <><style dangerouslySetInnerHTML={{__html:publicLayoutFixes}}/><Suspense fallback={null}><RoutePreloaderInner/></Suspense></>}
+export function RoutePreloader(){return <><style dangerouslySetInnerHTML={{__html:publicLayoutFixes}}/><Suspense fallback={null}><PublicRouteScroll/><RoutePreloaderInner/></Suspense></>}

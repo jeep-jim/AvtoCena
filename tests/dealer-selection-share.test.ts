@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {SELECTION_TITLE,selectionQuery,selectionTarget} from '../apps/web/lib/dealers/selection-share';
 import {cleanShareTarget,createShortShare,readShortShare} from '../apps/web/lib/catalog/short-share';
 import {dealerBrowsingHref} from '../apps/web/lib/dealers/browsing-context';
-import {socialImageUrl} from '../apps/web/lib/catalog/social-image';
+import {socialImageMetadata,socialImageUrl} from '../apps/web/lib/catalog/social-image';
 import {renderSocialPhoto,renderCatalogPhoto} from '../apps/web/lib/catalog/photo-rendition';
 import sharp from 'sharp';
 
@@ -36,6 +36,17 @@ test('social previews use separate bounded JPEG, normal gallery keeps WebP',asyn
  const input=await sharp({create:{width:1600,height:900,channels:4,background:'#fff0'}}).webp().toBuffer();
  const jpeg=await renderSocialPhoto(input);const meta=await sharp(jpeg).metadata();assert.equal(meta.format,'jpeg');assert.equal(meta.width,1200);assert.equal(meta.height,675);assert.equal(meta.hasAlpha,false);
  const original=await renderCatalogPhoto(input,false);assert.equal((await sharp(original).metadata()).format,'webp');
+});
+
+test('social image metadata describes only known JPEG renditions and preserves external image URLs',()=>{
+ for(const input of ['/dealers/topavto-banner-v3.webp','/api/dealers/social-image/topavto-logo.jpg','/api/dealers/fixture/media/photo','/api/catalog/photo/signature?market=korea']){
+  const url=socialImageUrl(input),image=socialImageMetadata(input,'Синтетическая компания');
+  assert.deepEqual(image,{url,secureUrl:url,type:'image/jpeg',alt:'Синтетическая компания'});
+ }
+ for(const url of ['https://example.com/a.webp','https://example.com/a.jpg','https://avtocena.com/api/dealers/social-image/not-allowed.jpg','https://avtocena.com/ordinary.jpg']){
+  assert.deepEqual(socialImageMetadata(url,'Изображение'),{url,secureUrl:url,alt:'Изображение'});
+ }
+ assert.deepEqual(socialImageMetadata('http://example.com/a.jpg','Изображение'),{url:'http://example.com/a.jpg',alt:'Изображение'});
 });
 
 test('selection API requires own-company access and published profile; public car sharing stays available',async()=>{
@@ -145,7 +156,7 @@ test('actual short-link metadata retains custom or default title and public JPEG
   const {generateMetadata}=createRequire(import.meta.url)(dir+'/metadata.cjs');
   const token='abcdefghijklmnop',url='https://avtocena.com/s/'+token;
   const images=['https://avtocena.com/api/dealers/external/media/00000000-0000-0000-0000-000000000000?format=jpeg'];
-  state.__selectionMetadataPublic={path:'/dealers/external?city=Новокузнецк#catalog',description:'Описание синтетической подборки',images};
+  state.__selectionMetadataPublic={path:'/dealers/external?city=Новокузнецк#catalog',dealerName:'Синтетическая компания',description:'Описание синтетической подборки',images};
   for(const custom of ['', 'Синтетический заголовок']){
    state.__selectionMetadataRecord=cleanShareTarget(selectionTarget('external','city=Новокузнецк&make=Audi'),false,custom);
    const metadata=await generateMetadata({params:Promise.resolve({token})}),title=custom||SELECTION_TITLE;
@@ -153,9 +164,9 @@ test('actual short-link metadata retains custom or default title and public JPEG
    assert.equal(metadata.description,state.__selectionMetadataPublic.description);
    assert.equal(metadata.openGraph.description,state.__selectionMetadataPublic.description);
    assert.equal(metadata.alternates.canonical,url);assert.equal(metadata.openGraph.url,url);
-   const expectedImages=images;
-   assert.deepEqual(metadata.openGraph.images,expectedImages);assert.deepEqual(metadata.twitter.images,expectedImages);
-   assert.equal(metadata.twitter.card,'summary_large_image');assert.deepEqual(metadata.robots,{index:false,follow:true});
+   assert.equal(metadata.openGraph.siteName,'Синтетическая компания');assert.equal(metadata.openGraph.locale,'ru_RU');
+   assert.deepEqual(metadata.openGraph.images,images.map(url=>({url,secureUrl:url,type:'image/jpeg',alt:'Синтетическая компания'})));assert.deepEqual(metadata.twitter.images,images);
+   assert.equal(metadata.twitter.card,'summary_large_image');assert.deepEqual(metadata.robots,{index:false,follow:true,'max-image-preview':'large'});
   }
   state.__selectionMetadataPublic=null;
   const unavailable=await generateMetadata({params:Promise.resolve({token})});

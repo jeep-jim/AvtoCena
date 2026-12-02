@@ -1,4 +1,4 @@
-import {socialImageUrl} from './social-image';
+import {socialImageMetadata,socialImageUrl} from './social-image';
 import {offerParameterDraft} from './offer-parameter-draft';
 import {sharedOfferScenario} from './shared-offer-scenario';
 import {encodeShareDraft,decodeShareDraft} from './offer-share';
@@ -18,7 +18,7 @@ import {getSpecialOffer} from '../dealers/public-showcase';
 type Query={market?:string;city?:string;preparedCut?:string;calculation?:string;powerHp?:string;modificationId?:string;preview?:string;estimate?:string;share?:string;dealer?:string};
 function metadata(title:string,description:string,url:string,images:string[],index=true,canonical=url):Metadata {
  images=images.map(socialImageUrl);
- return {title,description,alternates:{canonical},openGraph:{type:'website',title,description,url,images:images.map(url=>({url,alt:title}))},twitter:{card:'summary_large_image',title,description,images},robots:{index,follow:index,'max-image-preview':'large'}};
+ return {title,description,alternates:{canonical},openGraph:{type:'website',siteName:'АвтоЦена',locale:'ru_RU',title,description,url,images:images.map(url=>socialImageMetadata(url,title))},twitter:{card:'summary_large_image',title,description,images},robots:{index,follow:index,'max-image-preview':'large'}};
 }
 export async function generateOfferMetadata({params,searchParams}:{params:Promise<{id:string}>;searchParams?:Promise<Query>}):Promise<Metadata>{
  const route=(await params).id;let id=offerRouteId(route);try{id=offerRouteId(decodeURIComponent(route));}catch{}

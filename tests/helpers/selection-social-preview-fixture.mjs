@@ -119,6 +119,9 @@ export async function runSelectionSocialPreviewFixture({out = 'artifacts/selecti
       assert.deepEqual(page.titles, [title]); assert.deepEqual(page.meta['og:title'], [title]); assert.deepEqual(page.meta['twitter:title'], [title]);
       assert.deepEqual(page.meta['og:description'], [expectedDescription]); assert.deepEqual(page.meta['twitter:description'], [expectedDescription]);
       assert.deepEqual(page.meta['og:image'], [expectedImage]); assert.deepEqual(page.meta['twitter:image'], [expectedImage]);
+      assert.deepEqual(page.meta['og:site_name'], [name]); assert.deepEqual(page.meta['og:locale'], ['ru_RU']);
+      assert.deepEqual(page.meta['og:image:secure_url'], [expectedImage]); assert.deepEqual(page.meta['og:image:type'], ['image/jpeg']);
+      assert.deepEqual(page.meta['og:image:alt'], [name]); assert.match((page.meta.robots || []).join(', '), /max-image-preview:large/);
       assert.deepEqual(page.meta['twitter:card'], ['summary_large_image']);
       assert.deepEqual(page.canonical, ['https://avtocena.com' + shortPath]); assert.deepEqual(page.meta['og:url'], page.canonical);
       assert.ok(page.links.includes(destination));

@@ -2,6 +2,7 @@
 import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
 import {copySelectionText} from "../../lib/dealers/selection-clipboard";
 import {PublicSheet} from "../ui/PublicSheet";
+import {useShareStatus} from "../ui/useShareStatus";
 import {offerShareCity,offerShareTitle,offerShareUrl} from "../../lib/catalog/offer-share";
 import {useState,useRef,useEffect} from "react";
 import {createPortal} from "react-dom";
@@ -47,7 +48,7 @@ function currentShare(dealerId?:string):ShareSnapshot {
 export function ShareLinkButton({className = "", compactMobile = false, iconOnly = false}: {className?: string; compactMobile?: boolean; iconOnly?: boolean}) {
   const dealer=useDealerBrowsing();
   const dealerId=dealer&&!dealer.preview?dealer.id:undefined;
-  const [status,setStatus]=useState('');
+  const [status,setStatus]=useShareStatus();
   const [ready,setReady]=useState<ReadyShare|null>(null);
   const [busy,setBusy]=useState(false);
   const trigger=useRef<HTMLButtonElement>(null);

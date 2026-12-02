@@ -4,13 +4,14 @@ import {Type,ChevronDown,Share2,X} from 'lucide-react';
 import {SELECTION_EVENT,OPEN_SELECTION_PANEL,SELECTION_TITLE,selectionTitle,selectionQuery,selectionTarget} from '@/lib/dealers/selection-share';
 import {emptySelectionDraft,readSelectionDraft,saveSelectionDraft,type SelectionDraft} from '@/lib/dealers/selection-draft';
 import {copySelectionText} from '@/lib/dealers/selection-clipboard';
+import {useShareStatus} from '@/components/ui/useShareStatus';
 const queryKey=(dealerId:string,query:string)=>selectionTarget(dealerId,selectionQuery(new URLSearchParams(query),false).toString());
 type Selection={dealerId:string;query:string;pending:boolean;filtersOpen:boolean};
 export function DealerSelectionShare({dealerId,initialQuery=''}:{dealerId:string;initialQuery?:string}){
  const [selection,setSelection]=useState<Selection>({dealerId,query:initialQuery,pending:false,filtersOpen:false});
  const [draft,setDraft]=useState<SelectionDraft>(emptySelectionDraft),draftRef=useRef(draft);
  const fieldId=useId(),dock=useRef<HTMLElement>(null),lastQuery=useRef(queryKey(dealerId,initialQuery));
- const [status,setStatus]=useState(''),[busy,setBusy]=useState(false);
+ const [status,setStatus]=useShareStatus(),[busy,setBusy]=useState(false);
  const [readyLink,setReadyLink]=useState<{key:string;url:string}|null>(null),linkField=useRef<HTMLInputElement>(null);
  const customTitle=draft.title;
  function updateDraft(patch:Partial<SelectionDraft>){const next={...draftRef.current,...patch};draftRef.current=next;setDraft(next);saveSelectionDraft(dealerId,next);}

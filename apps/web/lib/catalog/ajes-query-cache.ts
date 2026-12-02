@@ -24,6 +24,7 @@ export function ajesQueryCacheLocation(sql:string){
   ?`${root}/counts/census-${slot}.json`
   :sql.startsWith('select count(*) from')||sql.startsWith('select count(*) as total, count(distinct binary id)')
   ?`${root}/counts/${sql===overallCount?'overall':slot}.json`
+  :sql.startsWith('select kuzov, count(*) from stats where ')?`${root}/directories/chassis-${slot%16}.json`
   :sql.startsWith('select marka_name,')?`${root}/directories/${sql===overallMakes?'makes-overall':(sql.includes('model_name, count(*)')?'models':'makes')+'-'+slot}.json`:legacy;
  return {hash,key,legacy};
 }

@@ -1,3 +1,4 @@
+import {readAjesChassisDirectory} from './ajes-chassis-directory';
 import {assertAjesJapanMarket,assertAjesJapanTable} from './ajes-access-policy';
 import {createHash} from 'node:crypto';
 import {readAjesCensusCount,ajesRequestedCountQuery,ajesRequestedCountQueryHash,ajesSourceScopeSupportsExactCount,AJES_CENSUS_PREDICATE_VERSION,type AjesExactCountSummary} from './ajes-census';
@@ -117,6 +118,19 @@ export async function readAjesDirectory(params:Record<string,unknown>={}){
   return makeDirectoryUnavailable?{...result,stale:true}:result;
  },ip+'\0'+key) as Awaited<ReturnType<typeof readAjesModelDirectory>>;
  return makeDirectoryUnavailable?{...result,stale:true}:result;
+}
+/** Names only for a selected Japanese model; unrelated filters do not hide
+ * available chassis alternatives, and opening other markets never reads AJ. */
+export async function readAjesChassis(params:Record<string,unknown>){
+ assertAjesJapanMarket(params.market);
+ const selection={market:'japan',make:params.make,model:params.model};
+ ajesQuery({...ajesCatalogQuery(selection),aggregate:'chassis'});
+ await assertCollectionEnabled('ajes_japan_feed');
+ const resolved=await resolvedCatalogQuery(JSON.stringify(selection));
+ const q={...resolved.query};delete q.page;delete q.pageSize;delete q.sort;
+ const result=await readAjesChassisDirectory(ajesClient,await cappedAjesQuery(q),(await headers()).get('x-real-ip')||'');
+ await assertCollectionEnabled('ajes_japan_feed');
+ return resolved.modelDirectoryUnavailable||resolved.makeDirectoryUnavailable?{...result,stale:true,complete:false}:result;
 }
 /** Related Japanese offers use the same source names as the catalogue. Keep
  * the full records here so admission/pricing can run before public projection.

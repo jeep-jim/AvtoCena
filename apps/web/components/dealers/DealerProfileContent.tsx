@@ -20,6 +20,8 @@ import {SpecialRail,type SpecialRailItem} from './SpecialRail';
 import {BuyerGallery} from '@/components/home/BuyerGallery';
 import {DealerMap} from './DealerMap';
 import {dealerProfileStyles} from './DealerProfileStyles';
+import {catalogScrollTarget} from '@/lib/catalog/filter-scroll';
+import {useShareStatus} from '@/components/ui/useShareStatus';
 export type DealerProfileTab='cars'|'specials'|'about'|'photos'|'reviews';
 type Tab=DealerProfileTab;
 function Icon({name}:{name:string}){
@@ -31,7 +33,7 @@ function OfferIcon(){return <svg className="dealer-offer-icon" width="28" height
 export function DealerProfileContent({s,preview=false,items=[],catalog,verified=false,editorSection,canShareSelection=false,initialSelectionQuery=''}:{s:PublicDealerProfile;preview?:boolean;items?:SpecialRailItem[];catalog?:React.ReactNode;verified?:boolean;editorSection?:string;canShareSelection?:boolean;initialSelectionQuery?:string}){
  const searchParams=useSearchParams();
  const catalogOnly=!editorSection && Boolean(searchParams.get('market') || searchParams.get('stock'));
- const [tab,setTab]=useState<Tab>('cars'),[shareStatus,setShareStatus]=useState('');
+ const [tab,setTab]=useState<Tab>('cars'),[shareStatus,setShareStatus]=useShareStatus();
  const [leadOpen,setLeadOpen]=useState(false);
  const [canModerateReviews,setCanModerateReviews]=useState(false),[canReplyReviews,setCanReplyReviews]=useState(false);
  useEffect(()=>{if(preview||editorSection)return;let active=true;fetch(`/api/account/review-moderation?dealerId=${encodeURIComponent(s.dealerId)}`,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(active){setCanModerateReviews(d?.canDelete===true);setCanReplyReviews(d?.canReply===true);}}).catch(()=>{});return()=>{active=false;};},[preview,editorSection,s.dealerId]);
@@ -44,11 +46,10 @@ export function DealerProfileContent({s,preview=false,items=[],catalog,verified=
  const office=s.offices.find(o=>o.id===officeId)||s.offices[0];
  const photos=s.buyersEnabled?s.buyerPhotos:[];
  const request=`/request?dealer=${encodeURIComponent(s.dealerId)}`;
- // Desktop wrappers use display:contents; scroll a rendered catalog element instead.
- const catalogTarget=()=>{const root=top.current;return window.matchMedia('(min-width:1024px)').matches?root?.querySelector<HTMLElement>('.ac-catalog-heading,.ac-catalog-results')??root?.querySelector<HTMLElement>('#catalog'):root?.querySelector<HTMLElement>('#catalog');};
+ const catalogTarget=()=>top.current?catalogScrollTarget(top.current):null;
  useEffect(()=>{
   if(editorSection)return;
-  const navigate=(scroll:boolean)=>{const hash=location.hash;const value=hash==='#offices'?'about':hash.slice(1);if(['','cars','photos','about','specials','reviews'].includes(value)){setTab((value==='specials'?'cars':value||'cars') as Tab);if(scroll&&value==='specials')requestAnimationFrame(()=>specialSection.current?.scrollIntoView({block:'start'}));}};
+  const navigate=(scroll:boolean)=>{const hash=location.hash;const value=hash==='#offices'?'about':hash.slice(1);if(value==='catalog'){setTab('cars');if(scroll)requestAnimationFrame(()=>catalogTarget()?.scrollIntoView({block:'start'}));}else if(['','cars','photos','about','specials','reviews'].includes(value)){setTab((value==='specials'?'cars':value||'cars') as Tab);if(scroll&&value==='specials')requestAnimationFrame(()=>specialSection.current?.scrollIntoView({block:'start'}));}};
   navigate(false);window.dispatchEvent(new Event(CITY_CHANGED_EVENT));let initial=0;
   // Allow the selected-city/selection layout effects to settle before aligning a deep link.
   initial=requestAnimationFrame(()=>{initial=requestAnimationFrame(()=>{if(location.hash==='#catalog')catalogTarget()?.scrollIntoView({block:'start',behavior:'instant'});});});

@@ -1,4 +1,6 @@
 "use client";
+import {CatalogChassisSelect} from "./CatalogChassisSelect";
+import {changedJapanChassisScope} from "@/lib/catalog/japan-chassis-options";
 import {CatalogFilterIcon} from "./CatalogFilterIcon";
 import {CatalogFilterPending} from './CatalogFilterPending';
 import {AUCTION_SALE_PERIODS} from "@/lib/catalog/auction-sale-period";
@@ -305,8 +307,8 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
   return <>
     {includePrimary ? <div className="grid gap-2.5 md:grid-cols-3"><CatalogBrandMultiSelect value={draft.make} options={makeOptions} contextQuery={brandStatsContext} onChange={(value) => { setField("make", value); setField("model", ""); }} /><VehicleModelSearch multiple sourceItems={sourceModels} contextQuery={brandStatsContext} value={draft.model} make={draft.make} onMakeChange={(value) => setField("make", value)} onValueChange={(value) => setField("model", value)} /><SimpleSelect name="market" value={draft.market==="japan"&&draft.stock==="green"?"green":draft.market} placeholder="Все рынки" options={marketOptions} onChange={(value) => setField("market", value)} /></div> : null}
     <div className={`ac-advanced-select-row grid grid-cols-2 gap-2.5 lg:grid-cols-4 ${includePrimary ? "mt-2.5" : ""}`}>{bodyOptions.length > 1 ? <SimpleSelect name="bodyType" value={draft.bodyType} placeholder="Любой кузов" options={bodyOptions} onChange={(value) => setField("bodyType", value)} /> : null}{transmissionOptions.length > 1 ? <SimpleSelect name="transmission" value={draft.transmission} placeholder="Любая КПП" options={transmissionOptions} onChange={(value) => setField("transmission", value)} /> : null}{includeFuel && fuelOptions.length > 1 ? <FuelCheckboxes value={draft.fuel} options={fuelOptions} onChange={(value) => setField("fuel", value)} /> : null}{driveOptions.length > 1 ? <SimpleSelect name="drive" value={draft.drive} placeholder="Любой привод" options={driveOptions} onChange={(value) => setField("drive", value)} /> : null}</div>
-    {auctionResults&&draft.market==='japan'&&<div className="ac-japan-search-fields mt-2.5 grid grid-cols-2 gap-2.5">
-      <input aria-label="Код кузова" name="chassis" value={draft.chassis} onChange={e=>setField('chassis',e.target.value.toUpperCase())} placeholder="Код кузова" maxLength={80} className="ac-filter-control min-w-0 h-13 w-full rounded-[15px] px-3 text-sm font-black outline-none"/>
+    {auctionResults&&draft.market==='japan'&&draft.stock!=='green'&&<div className="ac-japan-search-fields mt-2.5 grid grid-cols-2 gap-2.5">
+      <CatalogChassisSelect value={draft.chassis} make={draft.make} model={draft.model} onChange={value=>setField("chassis",value)}/>
       <input aria-label="Номер лота" name="lotNumber" value={draft.lotNumber} onChange={e=>setField('lotNumber',e.target.value.replace(/[^0-9]/g,''))} inputMode="numeric" maxLength={10} placeholder="Номер лота" className="ac-filter-control min-w-0 h-13 w-full rounded-[15px] px-3 text-sm font-black outline-none"/>
       <div className="col-span-2 min-w-0"><AuctionGradeSelect value={draft.auctionGrade} onChange={v=>setField('auctionGrade',v)}/></div>
     </div>}
@@ -482,13 +484,13 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
 
   // Green stock gearbox codes are source-specific (for example FAT/IAT);
   // do not reinterpret them as AT/CVT when the user changes source type.
-  const setField = (key: keyof FilterDraft, value: string) => {if(key==="market"&&value!=="japan")setSortKey(current=>current.split(",").filter(term=>!term.startsWith("auctionDate")).join(","));setDraft((current) => key==="market"?{...current,market:value==="green"?"japan":value,stock:value==="green"?"green":"",auctionGrade:"",...((current.stock==="green")!==(value==="green")?{transmission:""}:{})}:{...current,[key]:value})};
+  const setField = (key: keyof FilterDraft, value: string) => {if(key==="market"&&value!=="japan")setSortKey(current=>current.split(",").filter(term=>!term.startsWith("auctionDate")).join(","));setDraft((current) => changedJapanChassisScope(current,key==="market"?{...current,market:value==="green"?"japan":value,stock:value==="green"?"green":"",auctionGrade:"",...((current.stock==="green")!==(value==="green")?{transmission:""}:{})}:{...current,[key]:value}))};
   useEffect(() => {
     if (!draft.make) return;
     const allowed = new Set(makeOptions.map((option) => option.value).filter(Boolean));
     const next = selectedMakes.filter((make) => allowed.has(make));
     const joined = joinMakeValues(next);
-    if (joined !== draft.make) setDraft((current) => ({ ...current, make: joined, model: "" }));
+    if (joined !== draft.make) setDraft((current) => ({ ...current, make: joined, model: "", chassis: "" }));
   }, [draft.make, makeOptions, selectedMakes]);
 
   const chips = useMemo<FilterChip[]>(() => {
@@ -517,11 +519,11 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
 
   const removeFilter = (key: string) => {
     if (key.startsWith("market:")) return setField("market", filterSelections(draft.market).filter(market => market !== key.slice(7)).join("|"));
-    if (key.startsWith("model:")) return setDraft(current => ({...current,model:current.model.split("|").filter(model => model !== key.slice(6)).join("|")}));
+    if (key.startsWith("model:")) return setDraft(current => ({...current,model:current.model.split("|").filter(model => model !== key.slice(6)).join("|"),chassis:""}));
     if (key.startsWith("auctionGrade:")) return setDraft(current => ({...current, auctionGrade: auctionGradeSelections(current.auctionGrade).filter(grade => grade !== key.slice(13)).join("|")}));
     if (key.startsWith("make:")) {
       const removed = key.slice(5);
-      return setDraft((current) => ({ ...current, make: joinMakeValues(splitMakeValues(current.make).filter((make) => make !== removed)), model: "" }));
+      return setDraft((current) => ({ ...current, make: joinMakeValues(splitMakeValues(current.make).filter((make) => make !== removed)), model: "", chassis: "" }));
     }
     if (key === "year") return setDraft((current) => ({ ...current, yearFrom: "", yearTo: "" }));
     if (key === "budget") return setDraft((current) => ({ ...current, budgetFrom: "", budget: "" }));
