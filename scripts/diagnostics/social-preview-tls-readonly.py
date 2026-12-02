@@ -96,8 +96,10 @@ def read_dns():
 
 def handshake(address, family, tls_version):
     result = {'addressFamily': 'ipv4' if family == socket.AF_INET else 'ipv6',
-              'requestedTLS': tls_version, 'httpRequests': 0}
+              'requestedTLS': tls_version, 'httpRequests': 0, 'tcpConnected': False, 'tlsStarted': False}
     started = time.monotonic()
+    phase = 'tls_context'
+    tcp_started = tcp_finished = tls_started = None
     try:
         context = ssl.create_default_context()
         context.check_hostname = True
@@ -106,18 +108,27 @@ def handshake(address, family, tls_version):
         if tls_version == 'TLS1.2':
             context.minimum_version = ssl.TLSVersion.TLSv1_2
             context.maximum_version = ssl.TLSVersion.TLSv1_2
+        phase = 'socket_setup'
         with socket.socket(family, socket.SOCK_STREAM) as raw:
             remaining = HANDSHAKE_TIMEOUT_SECONDS - (time.monotonic() - started)
             if remaining <= 0:
                 raise TimeoutError()
             raw.settimeout(remaining)
             destination = (address, 443) if family == socket.AF_INET else (address, 443, 0, 0)
+            phase = 'tcp_connect'
+            tcp_started = time.monotonic()
             raw.connect(destination)
+            tcp_finished = time.monotonic()
+            result['tcpConnected'] = True
             # Connect and handshake together have a five-second deadline.
+            phase = 'tls_budget'
             remaining = HANDSHAKE_TIMEOUT_SECONDS - (time.monotonic() - started)
             if remaining <= 0:
                 raise TimeoutError()
             raw.settimeout(remaining)
+            phase = 'tls_handshake'
+            tls_started = time.monotonic()
+            result['tlsStarted'] = True
             with context.wrap_socket(raw, server_hostname=HOST) as connection:
                 certificate = connection.getpeercert()
                 result.update({'connected': True, 'certificateChainVerified': True, 'hostnameVerified': True,
@@ -131,7 +142,14 @@ def handshake(address, family, tls_version):
         result.update({'connected': False, 'errorClass': 'timeout'})
     except OSError as error:
         result.update({'connected': False, 'errorClass': 'connection', 'errorNumber': error.errno})
-    result['elapsedSeconds'] = round(time.monotonic() - started, 3)
+    finished = time.monotonic()
+    if not result['connected']:
+        result['failurePhase'] = phase
+    if tcp_started is not None:
+        result['tcpConnectSeconds'] = round((tcp_finished if tcp_finished is not None else finished) - tcp_started, 3)
+    if tls_started is not None:
+        result['tlsHandshakeSeconds'] = round(finished - tls_started, 3)
+    result['elapsedSeconds'] = round(finished - started, 3)
     return result
 
 

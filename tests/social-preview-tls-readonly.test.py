@@ -6,7 +6,7 @@ import ssl
 import subprocess
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('social_preview_tls', ROOT / 'scripts/diagnostics/social-preview-tls-readonly.py')
@@ -81,6 +81,30 @@ class SocialPreviewTlsReadonlyTests(unittest.TestCase):
         self.assertTrue(report['certificateChainVerified'])
         self.assertTrue(report['hostnameVerified'])
         self.assertEqual(report['httpRequests'], 0)
+        self.assertTrue(report['tcpConnected'])
+        self.assertTrue(report['tlsStarted'])
+        self.assertNotIn('failurePhase', report)
+
+    def test_tcp_timeout_is_distinct_from_tls_timeout(self):
+        for failure in ['tcp_connect', 'tls_handshake']:
+            raw = MagicMock()
+            raw.__enter__.return_value = raw
+            context = MagicMock()
+            if failure == 'tcp_connect':
+                raw.connect.side_effect = TimeoutError('PRIVATE_ADDRESS')
+            else:
+                context.wrap_socket.side_effect = TimeoutError('PRIVATE_CERTIFICATE')
+            with patch.object(observer.ssl, 'create_default_context', return_value=context), patch.object(observer.socket, 'socket', return_value=raw):
+                report = observer.handshake('1.1.1.1', socket.AF_INET, 'default')
+            self.assertFalse(report['connected'])
+            self.assertEqual(report['failurePhase'], failure)
+            self.assertEqual(report['errorClass'], 'timeout')
+            self.assertEqual(report['tcpConnected'], failure == 'tls_handshake')
+            self.assertEqual(report['tlsStarted'], failure == 'tls_handshake')
+            self.assertIn('tcpConnectSeconds', report)
+            self.assertEqual('tlsHandshakeSeconds' in report, failure == 'tls_handshake')
+            self.assertNotIn('PRIVATE_', json.dumps(report))
+            self.assertNotIn('1.1.1.1', json.dumps(report))
 
     def test_connection_errors_do_not_print_raw_exception_or_retry(self):
         with patch.object(observer.ssl, 'create_default_context', side_effect=OSError(101, 'PRIVATE_RAW_IP')) as contact:
