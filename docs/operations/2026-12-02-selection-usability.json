@@ -1,7 +1,7 @@
 {
   "version": 1,
   "task": "selection-usability-followup",
-  "status": "installed-and-technically-accepted-staff-entry-followup-prepared",
+  "status": "installed-with-completed-and-verified-staff-entry-successor",
   "ownerRequestDate": "2026-12-02",
   "timezone": "Asia/Krasnoyarsk",
   "source": {
@@ -506,20 +506,44 @@
     "requestedBehaviorIncomplete": false,
     "baselineApplicationRuntime": "1fb5f54ff219af88c59ef3bef20f40825fd2ec56",
     "baselineFailureObserved": "Actual owner menu click left selection query parameter absent.",
-    "status": "published-cleanup-pending",
+    "status": "published-cleanup-completed-public-verification-passed",
     "nativeRuntimeSha": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
     "deployed": true,
     "actualProductionStaffSessionTested": false,
     "document": "2026-12-02-staff-selection-entry.json",
     "releaseRunId": 46849899162,
-    "fullIndependentAcceptancePassed": false
+    "fullIndependentAcceptancePassed": false,
+    "fullIndependentAcceptanceScope": "Historical original release92 strict audit only.",
+    "postAcceptanceCompositeCompletionPassed": true,
+    "publicObservationPassed": true,
+    "independentPublicObservationPassed": true,
+    "cleanupRunId": 46864674085,
+    "compositeCompletionAuditSha256": "9bc0f79a39032f3362bf0e737271a05d0ba4418c310617fe0bf21cd5666ee27e",
+    "publicReportSha256": "a0fda0be7f77b84be96817434cbdf8de81afbdf4a05577948bdedb443084b023",
+    "publicOfflineAuditSha256": "6cffbef7c558fd809b92ec5cbf27a1674dd559de2188901648f84136fe77c792"
   },
   "supersededBy": {
     "runtimeSha": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
     "releaseRunId": 46849899162,
     "controllerReportedAccepted": true,
-    "cleanupPending": true,
+    "cleanupPending": false,
     "document": "2026-12-02-staff-selection-entry.json",
-    "historicalRetentionRecordsAreNotCurrentInventory": true
+    "historicalRetentionRecordsAreNotCurrentInventory": true,
+    "maintenanceRunId": 46864674085,
+    "postAcceptanceCompositeCompletionPassed": true,
+    "finalPublicVerificationPassed": true,
+    "historicalOriginalRelease92StrictAuditPassed": false
+  },
+  "currentCompletion": {
+    "runtimeSha": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+    "imageId": "sha256:00f48577c52c64a707b49b574e127e1eabf755bc1ebaee117a431c0bb026e23b",
+    "rollbackRuntimeSha": "1fb5f54ff219af88c59ef3bef20f40825fd2ec56",
+    "rollbackImageId": "sha256:b5dccf068d69fce0e8d03855f92c9150269a7c91126f42ac18566987889f4442",
+    "maintenanceCompletedAt": "2026-12-02T10:49:00.917Z",
+    "publicObservationFinishedAt": "2026-12-02T10:53:36.827Z",
+    "originalRelease91AcceptanceRemainsHistorical": true,
+    "old03784ImageRetiredByMaintenance": true,
+    "ownerAcceptance": false,
+    "document": "docs/operations/2026-12-02-staff-selection-entry.json"
   }
 }
