@@ -1,3 +1,4 @@
+import {japanChassisPublicDtoPlan} from './helpers/japan-chassis-public-dto-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -181,7 +182,7 @@ async function fixture(t, {plan=sharingRestorationPlan(), exit=1, passed=false, 
     usability:() => writtenUsability, chassis:() => writtenChassis};
 }
 
-for(const [profileName,profilePlan] of [['c07 chassis',chassisPlan],['4aa source recovery',japanChassisSourceRecoveryPlan],['1b7 fixture compatibility',japanChassisFixtureCompatibilityPlan]]) {
+for(const [profileName,profilePlan] of [['c07 chassis',chassisPlan],['4aa source recovery',japanChassisSourceRecoveryPlan],['1b7 fixture compatibility',japanChassisFixtureCompatibilityPlan],['public DTO',japanChassisPublicDtoPlan]]) {
 test(profileName+' requires the ordered MINI, N BOX and FIT reports without replacing earlier evidence', async t => {
   const f = await fixture(t, {plan:profilePlan(), passed:true, exit:0});
   const result = await f.run(), details = JSON.parse(result.detailsRaw);

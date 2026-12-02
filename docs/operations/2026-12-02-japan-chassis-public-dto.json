@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "kind": "japan-chassis-public-dto-preparation-v1",
+  "status": "native_source_published_not_deployed",
+  "date": "2026-12-02",
+  "scope": "Only the publicOffer DTO boundary for already visible, admitted Japan auction cards and its exact tests.",
+  "confirmedLocalCause": {
+    "serverFile": "apps/web/lib/catalog/storage.ts",
+    "observerFile": "apps/web/lib/catalog/japan-observed-chassis.ts",
+    "description": "publicOffer removed sourceId while japanObservedChassis required sourceId, so public cards could not register their existing code for the partial fallback.",
+    "doesNotEstablishSupplierFailureCause": true
+  },
+  "nativeSource": {
+    "runtimeSha": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+    "runtimeTree": "2ff28e4af54110e2ade95b939e9ca18db2ffedd0",
+    "soleParent": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+    "exactSourceProof": {
+      "version": 1,
+      "kind": "japan-chassis-public-dto-source-v1",
+      "retainedRuntime": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+      "runtimeSha": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+      "runtimeTree": "2ff28e4af54110e2ade95b939e9ca18db2ffedd0",
+      "runtimeDiffSha256": "1658de7c44a09b1c246ca7dcaddfd21bd08a7d915312f275c71c902875798417",
+      "manifestSha256": "645bc454e6df67be5890f811e07e071361fc6cae8a83c10288f8190b5b40a9e6",
+      "files": 7
+    },
+    "files": [
+      {
+        "path": "apps/web/lib/catalog/japan-observed-chassis.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "b365b9c0d12dc82df29170a05fef812554d9efe3b991fd6b2b897aa0d4491236",
+        "afterSha256": "e9f231c700cab9f524ae6c47b1cbb428aa9b9dcdf57c7c6435337d60a27ef9ce"
+      },
+      {
+        "path": "apps/web/lib/catalog/storage.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "8fc413c77b2141689791ce8155b04db476981a118a65c3d3f98a855181523e74",
+        "afterSha256": "c870c5df287bba315a20bd6a195ff3e4b74b233e6ca6428db9c643c5c5d7a587"
+      },
+      {
+        "path": "apps/web/lib/catalog/types.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "bdc269049056adbe000190ba49f673e155f5407822de8251b217ae23d1751f16",
+        "afterSha256": "d9e3a5de98aaaa9a4fc2c0665123ad100b1ec36bbe179401fd5189eb6b4199b9"
+      },
+      {
+        "path": "tests/browser/japan-chassis-reliability-fixture.tsx",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "bef179ddecf512687acbd955dc7e1df9c8caccd1c7447bdb89b67c0291d12ca2",
+        "afterSha256": "cc4c7a2fc9a7dd3d17be78218cd727d3c8832d060c4639c695c1f2a29c6f800b"
+      },
+      {
+        "path": "tests/browser/japan-chassis-reliability.mjs",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "958d249878237f484fdff9759e000cbae5c81139d81fc3af0375dc7802e18ea7",
+        "afterSha256": "aaa6cbaa53e3b6606c14708ceeb73e5df60ee6ce9f80f18e41592d98dd1627c7"
+      },
+      {
+        "path": "tests/helpers/japan-chassis-public-offers.ts",
+        "beforeMode": null,
+        "afterMode": "100644",
+        "beforeSha256": null,
+        "afterSha256": "a196c24227c9603f461947fb2214c944ef0246c1912598f07e49432e6fa01c37"
+      },
+      {
+        "path": "tests/japan-observed-chassis.test.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "d2540815668448c84cc79b108b6325c17c21b4fc44caef8866b3444e65c2bb6f",
+        "afterSha256": "752527fff343a0f9bf03b0a7ed8a512e3ed6a41674ecabe990cf3957922896cf"
+      }
+    ],
+    "pricingToServingDiffSha256": "615108a3f9bd58f02f4eb09a2fd353035fe1f18eac249e9919a9feb46814a0db",
+    "pricingToServingFileCount": 350
+  },
+  "predecessor": {
+    "acceptedReleaseNumber": 94,
+    "runtimeSha": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+    "imageId": "sha256:b3b80497bfeae86ee3bae64416121e3dbda4463336b7af0164fa2160cdce57bf",
+    "acceptanceAuditSha256": "b6bde5e5171899ef8625a7afc41c73175a7ddb53de4cb3410985ea1cc6541805"
+  },
+  "implementation": {
+    "sourceIdStillPrivate": true,
+    "inboundEvidenceOverwritten": true,
+    "publicEvidenceVersion": 1,
+    "publicEvidenceFields": [
+      "version",
+      "offerId",
+      "make",
+      "model",
+      "code",
+      "observedAt"
+    ],
+    "requiresOriginalAjSource": true,
+    "requiresExactPublicCardBinding": true,
+    "ageStrictlyLessThanDays": 7,
+    "futureObservationRejected": true,
+    "existingCatalogCardAdmissionGateUnchanged": true,
+    "existingModelScopeUnchanged": true,
+    "noSupplierProtocolOrPolicyChanges": true,
+    "noNewSourceFetches": true
+  },
+  "localVerification": {
+    "sourceAndPricingCompatibilityPassed": true,
+    "frozenHttpOracleReusable": true,
+    "frozenBaselinesPassed": true,
+    "earlierTargetedUnitTestsPassed": 22,
+    "finalObservedChassisTestsPassed": 8,
+    "webTypecheckPassed": true,
+    "nativeBrowser": {
+      "invocations": 1,
+      "passed": true,
+      "caseCount": 12,
+      "decodedPngCount": 4,
+      "reportSha256": "eef1e9e14367447284061a577cc66bfbaf2b6eb5fd16bde50ee05ea30c3d1eeb",
+      "workingTreeClean": true,
+      "externalRequests": 0,
+      "directSupplierRequests": 0,
+      "productionRequests": 0,
+      "unchangedControllerValidatorPassed": true
+    },
+    "controllerTests": {
+      "status": "passed",
+      "tests": 3024,
+      "pass": 2993,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 31,
+      "todo": 0,
+      "durationMs": 74679.75817,
+      "logSha256": "c083e377ad972dc349894431412b55b3cfd78376d0a1cdb6afa20257be5e4f15"
+    },
+    "historicalAuthorityHashes": {
+      "scripts/catalog-next/japan-chassis-reliability-code-scope.mjs": "d60b9756d209b5a1eeb3da557a8e8976dcb6799c06ee6b56b026eb8802541ec5",
+      "scripts/catalog-next/japan-chassis-source-recovery-code-scope.mjs": "4ccb5f2bfdd17d7733ba2939f175dcad0743ae8681f7ab2b93a200881b79b00f",
+      "scripts/catalog-next/japan-chassis-fixture-compatibility-code-scope.mjs": "bb409097a573d9d1679825448e62666006181aa16869fc0aaf57eb65a9c3ba43",
+      "scripts/catalog-next/japan-mini-related-count-live.mjs": "abd5882a0186524a8182da4bff74f7df9d744cc143670bed4886c3ef7655875e",
+      "scripts/catalog-next/selection-usability-live.mjs": "d4206ee53fc27b7c256ce0edf4a064307c719d95e205222b3dc16cf2a96d5772",
+      "scripts/catalog-next/japan-chassis-reliability-live.mjs": "d4b7a1779977ca56c5e33f02a6c2be75a9586f2722157e8232129cc382948022",
+      "scripts/catalog-next/daily-release.mjs": "22c676b657ed6c743e7ef9c5204508d8d40cad8c9f0930a38e6a3718fb142866"
+    },
+    "exactSourceCompatibilityReportSha256": "7350e812dc2b116c65f7ceead03eb0626ed5084d14674f57608360c53da6a6a8",
+    "nativeBrowserContractReportSha256": "f5a290765033c86292e2ffee5f0ed54038085e79ff37ba080d742d1ea62d76b6",
+    "frozenBaselineLogSha256": "ac5aaab7bfd22467e4867b78e352aea47b8598f76b602519abb9f54f301e16d1"
+  },
+  "policyValues": {
+    "japanA4Power160ContinuationRequired": true,
+    "japanAdmittedPricingRequired": true,
+    "japanBrandDirectoryRequired": true,
+    "japanExactCountRequired": false,
+    "japanLiteralFamilyRequired": true,
+    "japanNumericCountRequired": true,
+    "japanNumericLabelOnlyRequired": true,
+    "japanObservedTimingRequired": true,
+    "japanPowerOrderRequired": true,
+    "japanPriceSortRequired": true,
+    "japanRubPriceDisplayRequired": true,
+    "japanSanctionsUiRequired": true,
+    "japanSourceBoundedIncrementalRequired": false,
+    "japanSourceCountRequired": true,
+    "japanSourceNamesRequired": true,
+    "japanSourcePriceOrderRequired": true,
+    "japanSourceSelectionRequired": true
+  },
+  "requiredNativeAcceptance": {
+    "ciStillRequired": true,
+    "releaseStillRequired": true,
+    "attempt": 1,
+    "markerOnly": true,
+    "noOverlappingRelease": true,
+    "fixtureReports": 11,
+    "fixtureCases": 82,
+    "fixturePngs": 77,
+    "liveOrder": [
+      "original MINI 390/1440",
+      "N BOX four-GET fresh complete directory and exact warm match",
+      "FIT four-GET fresh complete directory with GS6 and exact warm match"
+    ],
+    "preserveSourcePricingImageFixtureNonceOracleGenerationLeaseCasRetentionAndCleanupPredicates": true
+  },
+  "preservedChina": {
+    "generationId": "gen_china_46686695610_1",
+    "generationManifestSha256": "91b26963c051c8ef6d34c45ba65eb5a80ce5f7b2370043278bc42398d41b5c7a",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+  },
+  "retainedFailureHistory": {
+    "release93RemainsFailed": true,
+    "ci188RemainsFailed": true,
+    "release94AcceptanceUnchanged": true,
+    "firstLocalBrowserAssertionFailurePreserved": true,
+    "firstControllerPolicyTestFailurePreserved": true,
+    "sparseCheckoutMissingImportFailuresPreserved": true
+  },
+  "limits": [
+    "Local fixtures do not prove current supplier completeness or all-model live coverage.",
+    "The independent post-release MINI visitor_restricted observation and the incomplete FIT/GS6 listing remain separate issues.",
+    "This change preserves visible-card partial fallback; it does not turn that fallback into a complete directory.",
+    "The earlier 342-model/1005-pair replay did not exercise this public DTO boundary and was not rerun here.",
+    "Successful source publication and local checks do not establish deployment, native release acceptance, or complete production UI behavior.",
+    "Private accepted/intent/lease state and raw host/oracle bytes were not independently read for this preparation."
+  ],
+  "controllerBase": "a1360d20e1a35ab4c3593a84b53954fc1b3045d2"
+}

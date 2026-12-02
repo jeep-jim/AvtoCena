@@ -1,3 +1,6 @@
+import {japanChassisPublicDtoStateFixture} from './helpers/japan-chassis-public-dto-state-fixture.mjs';
+import {JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-chassis-public-dto-code-scope.mjs';
+import {japanChassisPublicDtoPlan,japanChassisPublicDtoFixtureProof} from './helpers/japan-chassis-public-dto-fixture.mjs';
 import {JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-chassis-fixture-compatibility-code-scope.mjs';
 import {japanChassisFixtureCompatibilityPlan,japanChassisFixtureCompatibilityFixtureProof}
   from './helpers/japan-chassis-fixture-compatibility-fixture.mjs';
@@ -325,4 +328,52 @@ test('fixture-compatibility Host requires exact eleven image reports, inherited 
     usability:selectionUsabilityLiveReport(binding),entry:true,chassis:japanChassisReliabilityLiveReport(binding)}),
     {actualSerializedInitShape:true,savedBoundedLive:true,inheritedProofsMandatory:true,negativeCases:29,externalIO:0,
       additionalCases:15,entry:true,chassisAdditionalCases:17});
+});
+
+test('public-dto Host requires exact eleven image reports, inherited MINI/N BOX and separate FIT proof in the actual init transport',()=>{
+  const report=miniRelatedCountLiveReport(),plan=japanChassisPublicDtoPlan();
+  const binding={runtimeSha:plan.runtimeSha,nonce:report.nonce,oracleSha256:report.oracleSha256,
+    generationManifestSha256:report.generationManifestSha256,checkedAt:report.checkedAt};
+  assert.deepEqual(run(hostHarness,{report,plan,hostPlan:serializedInitPlan(plan,report),
+    fixtures:japanChassisPublicDtoFixtureProof(),source:JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF,
+    usability:selectionUsabilityLiveReport(binding),entry:true,chassis:japanChassisReliabilityLiveReport(binding)}),
+    {actualSerializedInitShape:true,savedBoundedLive:true,inheritedProofsMandatory:true,negativeCases:29,externalIO:0,
+      additionalCases:15,entry:true,chassisAdditionalCases:17});
+});
+
+test('Python predecessor validation retains exact accepted 1b7 image and forbids code-only generation changes',async()=>{
+ const state=await japanChassisPublicDtoStateFixture();
+ const plan=japanChassisPublicDtoPlan(),hostPlan=serializedInitPlan(plan,miniRelatedCountLiveReport());
+ assert.deepEqual(run(String.raw`
+import base64,copy,importlib.util,json,sys
+s=importlib.util.spec_from_file_location('host',sys.argv[1]);h=importlib.util.module_from_spec(s);s.loader.exec_module(h)
+d=json.load(sys.stdin);current=d['accepted']['value']['current'];plan=d['hostPlan']
+plan.update(servingCalculationVersion=h.CALCULATION,pricingRuntimeSha=current['pricingRuntimeSha'],generationId=current['generationId'],
+ generationManifestSha256=current['generationManifestSha256'],privateGenerationReceiptSha256=current['receiptSha256'],
+ sourceDescriptorSha256=current['sourceDescriptorSha256'],previousAcceptedState=d['accepted']['value'],
+ previousAcceptedETag=d['accepted']['etag'],previousAcceptedStateSha256=d['accepted']['sha256'])
+# This exercises pure PLAN identity validation; Host init separately requires the storage receipt.
+plan.pop('codeImageStorageProof',None)
+plan['files']=[{'name':name,'bytes':1,'compressedBytes':2,'compressedSha256':'1'*64,
+ 'sha256':plan['generationManifestSha256'] if name=='GENERATION.json' else
+ '32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59' if name=='accepted-speed-baseline.json' else '2'*64}
+ for name in sorted(h.described_files(plan))]
+h.validate_plan(plan)
+assert current['runtimeSha']==h.JAPAN_CHASSIS_PUBLIC_DTO_RETAINED
+assert current['imageId']==h.JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_IMAGE
+wrong=copy.deepcopy(plan);reference=wrong['previousAcceptedState']['current']
+reference['imageId']='sha256:'+'0'*64
+receipt=json.loads(base64.b64decode(reference['proof']['hostReceiptBase64']));receipt['imageId']=reference['imageId']
+raw=h.json_bytes(receipt);reference['proof'].update(hostReceiptBase64=base64.b64encode(raw).decode(),hostReceiptSha256=h.sha(raw))
+wrong['previousAcceptedStateSha256']=h.canonical_sha(wrong['previousAcceptedState'])
+def refused(value,code):
+ try:h.validate_plan(value)
+ except h.ReleaseError as error:assert str(error)=='china_host_'+code,str(error)
+ else:raise AssertionError('required rejection: '+code)
+refused(wrong,'source_count_retained_image')
+for key in ('pricingRuntimeSha','generationId','privateGenerationReceiptSha256','sourceDescriptorSha256'):
+ bad=copy.deepcopy(plan);bad[key]='f'*40 if key=='pricingRuntimeSha' else 'gen_china_999_1' if key=='generationId' else 'f'*64
+ refused(bad,'code_only_identity')
+print(json.dumps({'exactRelease94Predecessor':True,'retainedImageMismatchRejected':True,'sourceGenerationUnchanged':True}))
+`,{hostPlan,accepted:state.previous.accepted}),{exactRelease94Predecessor:true,retainedImageMismatchRejected:true,sourceGenerationUnchanged:true});
 });
