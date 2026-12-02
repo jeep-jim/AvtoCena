@@ -1,4 +1,5 @@
-import {checkedAjesChassisCodes,parseAjesChassisCodes} from './ajes-chassis-protocol';
+import {checkedAjesChassisCodes} from './ajes-chassis-protocol';
+import {AjesChassisParseError,parseAjesChassisCodes} from './ajes-chassis-parser';
 import {ajesFailureSlot,inspectAjesHttpFailureResponse,sanitizeAjesResponseValidation,type AjesRequestDiagnostic,type AjesResponseValidation} from './ajes-request-diagnostic';
 import {startAjesReadTrace,finishAjesReadReceipt,ajesPublicFailureReason,publicAjesHttpFailure,type AjesReadTrace} from './ajes-read-receipt';
 import type {CalculationIndex} from '../encyclopedia/calculation-index';
@@ -280,7 +281,7 @@ export function createAjesClient(deps:Dependencies) {
         let requestStarted=false,httpStatus:number|null=null,providerCode:string|null=null;
         const startedAt=new Date().toISOString();
         const controller=new AbortController();
-        const responseFacts:Pick<AjesResponseValidation,'wireBytes'|'decodedBytes'|'rootKind'|'rowCount'|'listWindow'>={};
+        const responseFacts:Pick<AjesResponseValidation,'wireBytes'|'decodedBytes'|'rootKind'|'rowCount'|'listWindow'|'chassisFailure'>={};
         let responseValidation:AjesResponseValidation|undefined;
         const invalidResponse=(phase:AjesResponseValidation['phase'],code:AjesResponseValidation['code'])=>{
           responseValidation=sanitizeAjesResponseValidation({version:1,phase,code,...responseFacts});
@@ -367,7 +368,7 @@ export function createAjesClient(deps:Dependencies) {
             return result;
           }
           if(query.kind==='count'||query.kind==='models'||query.kind==='makes'||query.kind==='colors'||query.kind==='chassis'){
-            const totalOf=(r:any)=>{const match=Object.entries(r).find(([key])=>['total','count(*)','count',query.kind==='count'?'tag0':(query.kind==='makes'||query.kind==='colors')?'tag1':'tag2'].includes(key.toLowerCase().replace(/\s/g,'')));const value=match?.[1];if(!/^\d+$/.test(String(value))||!Number.isSafeInteger(Number(value)))throw invalidResponse('aggregate_shape','total_invalid');return Number(value);};
+            const totalOf=(r:any)=>{const match=Object.entries(r).find(([key])=>['total','count(*)','count',query.kind==='count'?'tag0':(query.kind==='makes'||query.kind==='colors')?'tag1':'tag2'].includes(key.toLowerCase().replace(/\s/g,'')));const value=match?.[1];if(typeof value!=='number'&&typeof value!=='string'||!/^\d+$/.test(String(value))||!Number.isSafeInteger(Number(value)))throw invalidResponse('aggregate_shape','total_invalid');return Number(value);};
             if(query.kind==='count'&&rows.length!==1)throw invalidResponse('aggregate_shape','count_row_count');
             const models=query.kind==='models'?rows.map(r=>({make:String(r.MARKA_NAME??r.marka_name??'').trim(),model:String(r.MODEL_NAME??r.model_name??'').trim(),total:totalOf(r)})):undefined;
             // Dropping a nameless aggregate row would hide incomplete metadata
@@ -377,7 +378,16 @@ export function createAjesClient(deps:Dependencies) {
             if(makes?.some(m=>!m.make))throw invalidResponse('aggregate_shape','make_name_missing');
             const colors=query.kind==='colors'?rows.map(r=>({color:String(r.COLOR??r.color??'').trim(),total:totalOf(r)})).filter(r=>r.color):undefined;
             let chassis;
-            if(query.kind==='chassis'){try{chassis=parseAjesChassisCodes(rows);}catch{throw invalidResponse('aggregate_shape','total_invalid');}}
+            if(query.kind==='chassis'){
+              try{chassis=parseAjesChassisCodes(rows);}
+              catch(error){
+                if(error instanceof AjesChassisParseError){
+                  responseFacts.chassisFailure=error.diagnostic;
+                  if(trace)trace.chassisFailure=error.diagnostic;
+                }
+                throw invalidResponse('aggregate_shape','total_invalid');
+              }
+            }
             let distinctTotal:number|undefined;
             if(query.kind==='count'&&'identityCount' in query){
               const value=Object.entries(rows[0]).find(([key])=>['census_distinct_ids','tag1'].includes(key.toLowerCase()))?.[1];

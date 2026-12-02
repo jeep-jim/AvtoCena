@@ -1,4 +1,5 @@
 'use client';
+import {CatalogChassisProvider} from './CatalogChassisContext';
 import {CatalogViewIcon} from './CatalogViewIcon';
 import {createContext,useContext,useState,useEffect,useRef,useCallback,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
@@ -20,7 +21,7 @@ export function CatalogSelectionProvider({children,dealerLayout=false}:{children
  },[dealerLayout]);
  const effectiveView=desktop?view:"grid";
  const value={target,setTarget,view:effectiveView,setView:chooseView};
- return <Context.Provider value={value}><ResultCountProvider><div className="ac-catalog-view" data-catalog-view={effectiveView}>{children}</div></ResultCountProvider></Context.Provider>;
+ return <Context.Provider value={value}><ResultCountProvider><CatalogChassisProvider><div className="ac-catalog-view" data-catalog-view={effectiveView}>{children}</div></CatalogChassisProvider></ResultCountProvider></Context.Provider>;
 }
 export function CatalogSelectionOutlet({dealerLayout=false}:{dealerLayout?:boolean}){
  const context=useContext(Context);

@@ -1,4 +1,5 @@
-import {ajesPublicFailureReason} from './ajes-read-receipt';
+import {ajesPublicFailureReason,publicAjesChassisFailure} from './ajes-read-receipt';
+import type {AjesChassisFailure} from './ajes-chassis-protocol';
 
 const validationCodes={
  decode:['gzip_invalid','json_invalid'],
@@ -25,7 +26,7 @@ export type AjesResponseValidation={
  // wireBytes counts bytes supplied by fetch before our optional gzip decoder;
  // native fetch may already have decoded Content-Encoding. It is not a measure
  // of compressed network transfer bytes.
- wireBytes?:number;decodedBytes?:number;rootKind?:'array'|'object'|'string'|'number'|'boolean'|'null';rowCount?:number;originCode?:string;listWindow?:AjesListWindow;httpBody?:AjesHttpBodyDiagnostic;
+ wireBytes?:number;decodedBytes?:number;rootKind?:'array'|'object'|'string'|'number'|'boolean'|'null';rowCount?:number;originCode?:string;listWindow?:AjesListWindow;httpBody?:AjesHttpBodyDiagnostic;chassisFailure?:AjesChassisFailure;
 };
 function ownData(value:unknown,keys:readonly string[]):Record<string,unknown>|undefined {
  if(!value||typeof value!=='object'||Array.isArray(value))return undefined;
@@ -137,7 +138,7 @@ function sanitizeListWindow(value:unknown,rowCount:number):AjesListWindow|undefi
  * counts. Unknown fields/versions and untrusted strings invalidate the block;
  * an older saved failure without this optional block remains usable. */
 export function sanitizeAjesResponseValidation(value:unknown):AjesResponseValidation|undefined {
- const row=ownData(value,['version','phase','code','wireBytes','decodedBytes','rootKind','rowCount','originCode','listWindow','httpBody']) as AjesResponseValidation|undefined;
+ const row=ownData(value,['version','phase','code','wireBytes','decodedBytes','rootKind','rowCount','originCode','listWindow','httpBody','chassisFailure']) as AjesResponseValidation|undefined;
  if(!row||row.version!==1||typeof row.phase!=='string'||typeof row.code!=='string'
   ||!Object.prototype.hasOwnProperty.call(validationCodes,row.phase)
   ||!(validationCodes[row.phase] as readonly string[]).includes(row.code))return undefined;
@@ -160,10 +161,16 @@ export function sanitizeAjesResponseValidation(value:unknown):AjesResponseValida
   listWindow=sanitizeListWindow(row.listWindow,row.rowCount!);
   if(!listWindow)return undefined;
  }
+ let chassisFailure:AjesChassisFailure|undefined;
+ if(Object.prototype.hasOwnProperty.call(row,'chassisFailure')){
+  if(row.phase!=='aggregate_shape'||row.code!=='total_invalid'||row.rootKind!=='array')return undefined;
+  chassisFailure=publicAjesChassisFailure(row.chassisFailure);
+  if(!chassisFailure||chassisFailure.rawRows!==row.rowCount)return undefined;
+ }
  return {version:1,phase:row.phase,code:row.code,
   ...(row.wireBytes!==undefined?{wireBytes:row.wireBytes}:{}),...(row.decodedBytes!==undefined?{decodedBytes:row.decodedBytes}:{}),
   ...(row.rootKind!==undefined?{rootKind:row.rootKind}:{}),...(row.rowCount!==undefined?{rowCount:row.rowCount}:{}),
-  ...(row.originCode!==undefined?{originCode:row.originCode}:{}),...(listWindow?{listWindow}:{})};
+  ...(row.originCode!==undefined?{originCode:row.originCode}:{}),...(listWindow?{listWindow}:{}),...(chassisFailure?{chassisFailure}:{})};
 }
 
 /** Private last failed real supplier request; never part of public catalog responses. */
@@ -184,6 +191,8 @@ export async function saveAjesRequestFailure(storage:{writeJson:(key:string,valu
  const {responseValidation:raw,...prior}=value;
  let responseValidation=sanitizeAjesResponseValidation(raw);
  if(responseValidation?.listWindow&&(value.kind!=='list'||value.pageSize!==responseValidation.listWindow.windowSize))responseValidation=undefined;
+ if(responseValidation?.chassisFailure&&(value.kind!=='chassis'||value.table!=='stats'||value.pageSize!==500||value.outcome!=='invalid_response'
+  ||!Number.isSafeInteger(value.httpStatus)||value.httpStatus!<200||value.httpStatus!>299))responseValidation=undefined;
  if(responseValidation?.phase==='http_status'&&(!Number.isSafeInteger(value.httpStatus)||value.httpStatus!<300||value.httpStatus!>599
   ||value.outcome!==(value.httpStatus===414?'query_too_large':`http_${value.httpStatus}`)))responseValidation=undefined;
  const record={...prior,...(responseValidation?{responseValidation}:{})};

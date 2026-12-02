@@ -16,6 +16,7 @@ test('ready cards do not wait for optional brand/model directories; exact select
    b.onLoad({filter:/.*/,namespace:'fixture'},args=>{
     if(args.path.endsWith('/ajes-ssr-read-evidence'))return {contents:readFileSync('apps/web/lib/catalog/ajes-ssr-read-evidence.ts','utf8'),loader:'ts'};
     if(args.path.endsWith('/ajes-read-receipt'))return {contents:readFileSync('apps/web/lib/catalog/ajes-read-receipt.ts','utf8'),loader:'ts'};
+    if(args.path.endsWith('/ajes-chassis-protocol'))return {contents:readFileSync('apps/web/lib/catalog/ajes-chassis-protocol.ts','utf8'),loader:'ts'};
     if(args.path.endsWith('/ajes-access-policy'))return {contents:readFileSync('apps/web/lib/catalog/ajes-access-policy.ts','utf8'),loader:'ts'};
     if(args.path.endsWith('/catalog-routes'))return {contents:readFileSync('apps/web/lib/catalog/catalog-routes.ts','utf8'),loader:'ts'};
     if(args.path.endsWith('/brands'))return {contents:readFileSync('apps/web/lib/catalog/brands.ts','utf8'),loader:'ts'};

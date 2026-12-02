@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {types} from 'node:util';
+import {ajesChassisFailureCodes,type AjesChassisFailure} from './ajes-chassis-protocol';
 
 const reasons=new Set(['client_ip_missing','visitor_restricted','not_configured','request_failed','request_timeout','connect_timeout','quota_exhausted','quota_busy','quota_invalid','invalid_response','empty_response','response_too_large','identity_mismatch','query_too_large','directory_unavailable','directory_too_large','directory_page_repeated','local_busy','market_not_supported']);
 /** Only a fixed application code or an HTTP status may cross the public boundary. */
@@ -64,10 +65,24 @@ function boundHttpFailure(value:unknown,supplierAttempted:unknown,reason:unknown
  const failure=publicAjesHttpFailure(value);
  return failure&&reason===(failure.httpStatus===414?'query_too_large':`http_${failure.httpStatus}`)?failure:undefined;
 }
-export type AjesReadTrace={requestId:string;startedAt:string;stage:Stage;supplierAttempted:boolean;reason?:string;query?:Query;httpFailure?:AjesHttpFailure};
+/** A finite parser category and prefix length, never a supplier value or hash. */
+export function publicAjesChassisFailure(value:unknown):AjesChassisFailure|undefined {
+ const r=ownData(value,['version','code','rawRows','processedRows']);
+ if(!r||r.version!==1||typeof r.code!=='string'||!(ajesChassisFailureCodes as readonly string[]).includes(r.code)
+  ||!Number.isSafeInteger(r.rawRows)||Number(r.rawRows)<1||Number(r.rawRows)>500
+  ||!Number.isSafeInteger(r.processedRows)||Number(r.processedRows)<0||Number(r.processedRows)>=Number(r.rawRows)
+  ||r.code==='group_repeated'&&r.processedRows===0)return;
+ return Object.freeze({version:1,code:r.code as AjesChassisFailure['code'],rawRows:r.rawRows as number,processedRows:r.processedRows as number});
+}
+function boundChassisFailure(value:unknown,scope:{table:unknown;kind:unknown;pageSize:unknown;stage:unknown;supplierAttempted:unknown;reason?:unknown;outcome:unknown}):AjesChassisFailure|undefined {
+ if(scope.table!=='stats'||scope.kind!=='chassis'||scope.pageSize!==500||scope.supplierAttempted!==true
+  ||scope.stage!=='supplier'||scope.reason!=='invalid_response'||scope.outcome!=='unavailable')return;
+ return publicAjesChassisFailure(value);
+}
+export type AjesReadTrace={requestId:string;startedAt:string;stage:Stage;supplierAttempted:boolean;reason?:string;query?:Query;httpFailure?:AjesHttpFailure;chassisFailure?:AjesChassisFailure};
 export type AjesReadReceipt=Query&{
  version:1;requestId:string;startedAt:string;finishedAt:string;stage:Stage;supplierAttempted:boolean;
- outcome:'fresh'|'stale'|'partial'|'unavailable';reason?:string;observedAt?:string;httpFailure?:AjesHttpFailure;
+ outcome:'fresh'|'stale'|'partial'|'unavailable';reason?:string;observedAt?:string;httpFailure?:AjesHttpFailure;chassisFailure?:AjesChassisFailure;
 };
 export function startAjesReadTrace():AjesReadTrace {
  return {requestId:randomUUID(),startedAt:new Date().toISOString(),stage:'query',supplierAttempted:false};
@@ -77,11 +92,13 @@ export function startAjesReadTrace():AjesReadTrace {
 export function finishAjesReadReceipt(trace:AjesReadTrace,value?:any):AjesReadReceipt|undefined {
  if(!trace.query)return undefined;
  const httpFailure=boundHttpFailure(trace.httpFailure,trace.supplierAttempted,trace.reason);
+ const outcome=value===undefined?'unavailable':value.stale?'stale':value.partial?'partial':'fresh';
+ const chassisFailure=boundChassisFailure(trace.chassisFailure,{...trace.query,stage:trace.stage,supplierAttempted:trace.supplierAttempted,reason:trace.reason,outcome});
  return {version:1,...trace.query,requestId:trace.requestId,startedAt:trace.startedAt,finishedAt:new Date().toISOString(),
   stage:trace.stage,supplierAttempted:trace.supplierAttempted,
-  outcome:value===undefined?'unavailable':value.stale?'stale':value.partial?'partial':'fresh',
+  outcome,
   ...(trace.reason?{reason:ajesPublicFailureReason(trace.reason)}:{}),
-  ...(typeof value?.observedAt==='string'&&isoDate(value.observedAt)?{observedAt:value.observedAt}:{}),...(httpFailure?{httpFailure}:{})};
+  ...(typeof value?.observedAt==='string'&&isoDate(value.observedAt)?{observedAt:value.observedAt}:{}),...(httpFailure?{httpFailure}:{}),...(chassisFailure?{chassisFailure}:{})};
 }
 const isoDate=(value:unknown)=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)&&Number.isFinite(Date.parse(value));
 /** Error objects can come from other layers; project a validated finite shape. */
@@ -96,7 +113,9 @@ export function publicAjesReadReceipt(value:unknown):AjesReadReceipt|undefined {
  // Invalid optional evidence cannot erase the existing valid read receipt.
  const field=Object.getOwnPropertyDescriptor(value,'httpFailure');
  const httpFailure=field?.enumerable&&Object.hasOwn(field,'value')?boundHttpFailure(field.value,r.supplierAttempted,r.reason):undefined;
+ const chassisField=Object.getOwnPropertyDescriptor(value,'chassisFailure');
+ const chassisFailure=chassisField?.enumerable&&Object.hasOwn(chassisField,'value')?boundChassisFailure(chassisField.value,r):undefined;
  return {version:1,requestId:r.requestId,queryHash:r.queryHash,table:r.table,kind:r.kind,page:r.page,pageSize:r.pageSize,
   startedAt:r.startedAt,finishedAt:r.finishedAt,stage:r.stage,supplierAttempted:r.supplierAttempted,outcome:r.outcome,
-  ...(r.reason?{reason:ajesPublicFailureReason(r.reason)}:{}),...(isoDate(r.observedAt)?{observedAt:r.observedAt}:{}),...(httpFailure?{httpFailure}:{})};
+  ...(r.reason?{reason:ajesPublicFailureReason(r.reason)}:{}),...(isoDate(r.observedAt)?{observedAt:r.observedAt}:{}),...(httpFailure?{httpFailure}:{}),...(chassisFailure?{chassisFailure}:{})};
 }

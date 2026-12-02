@@ -1,4 +1,5 @@
 "use client";
+import {useObserveJapanChassis} from './CatalogChassisContext';
 import {japanPowerEstimateLabel} from "@/lib/catalog/ajes-power-estimate";
 import {isAjesJapanOffer,japanSupplierPowerLabel,japanUnknownPower} from "@/lib/catalog/japan-source-power";
 import {isPriceOnRequestDubicarsOffer} from "@/lib/catalog/dubicars-owner-policy";
@@ -97,6 +98,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   /* Imported prices pass the public gate. The separate manager overlay comes
      only from the saved, server-calculated scenario used by the detail page. */
   const visibleRub = retro ? 0 : savedCalculationPreviewRub(savedPreview) || catalogOfferVisibleRub(normalizedOffer);
+  useObserveJapanChassis(!publicationWithdrawn(offer)&&(retro||visibleRub||selectionRequired||sellerPricing||isPriceOnRequestDubicarsOffer(normalizedOffer))?offer:null);
   // Defence in depth for an older immutable generation during deployment: the
   // publication gate removes these rows permanently on the next market write,
   // while the card renderer hides them immediately.
