@@ -3,7 +3,7 @@
   "task": "historical-sharing-restoration",
   "date": "2026-12-02",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "controller_only_live_diagnostics_reviewed_pending_native_ci",
+  "status": "installed_and_publicly_verified",
   "ownerAcceptance": false,
   "historicalBaseline": {
     "runtimeSha": "6c0abce91fd092c3d556149ead931d9b41d1430f",
@@ -198,20 +198,20 @@
     }
   },
   "requiredCi": {
-    "runId": 46805234344,
-    "number": 178,
+    "runId": 46813326121,
+    "number": 179,
     "attempt": 1,
-    "jobId": 143201466024,
-    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46805234344",
+    "jobId": 143228720662,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46813326121",
     "conclusion": "success",
-    "finishedAt": "2026-12-02T04:03:36Z",
-    "controllerSha": "46d679a78392b31e70334e55640cba0b3721ae79",
-    "controllerTree": "fbd7ecc0a8e23b87f14931491ce79b7f6299a866",
+    "finishedAt": "2026-12-02T05:10:29Z",
+    "controllerSha": "bfa51e2100b873ed4094373c657890bb4a48497e",
+    "controllerTree": "1dc45559221965237e591142098c19ce587b0758",
     "runtimeSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
     "runtimeTree": "e9edb150789f4588e80d476d99f7cc98743cb0a8",
     "controllerTests": {
-      "tests": 2730,
-      "passed": 2699,
+      "tests": 2768,
+      "passed": 2737,
       "failed": 0,
       "skipped": 31
     },
@@ -224,18 +224,18 @@
     "webAndEngineTypechecksPassed": true,
     "productionNextBuildPassed": true,
     "artifact": {
-      "id": 15568063980,
+      "id": 15572461921,
       "name": "selection-social-preview-fixtures",
-      "bytes": 3884376,
-      "sha256": "6be2aa42f9ce712467798e965b0df1603146837b6ede1f66dca7b0641566787e",
+      "bytes": 3884040,
+      "sha256": "eb6178f6ecdf3e3a1502ccfaeac9bbbbfd9b0a8e12c2e30614ae9df756372002",
       "files": 69,
       "nativeDigestVerified": true
     },
     "independentAudit": {
       "passed": true,
-      "sha256": "2e53df892c4c246d8592836f4aa24bc15093dc4f42d817fc8a6d6bdf7a111132",
-      "sourceAndContractAuditSha256": "5c7cb9cc48cd272d35096ad8247cae26c144830adf741379957d3fcee1631f28",
-      "aggregateProofSha256": "27b29aa20f45e3a32c3338911e0f60aaf7e20ed65a3fac9684372a641cbb796a",
+      "sha256": "72390ce5db9c54ad8e116511f0ff68970e1d46e242b373206b5038952e764e71",
+      "sourceAndContractAuditSha256": "4f8147221448ee402a66430105a9511b6ea16889c64d364238d1fdc1349934eb",
+      "aggregateProofSha256": "23514067fd3897133a3cea1a7295c2292ed70a93a165764ddf29143597c0e024",
       "reports": 7,
       "cases": 41,
       "pngDecodedAndHashed": 60,
@@ -244,66 +244,66 @@
       "verifiedReports": {
         "city": {
           "contract": "prepared-china-detail-city-browser-v1",
-          "sha256": "ea72bbe8aa89937492b03e8459817b971a4835aee66fb55837efe48622c9fc25",
+          "sha256": "a261d2ec7b4e283b444e497320ed53c5524b9ae40f4e3ae781518b816cc02393",
           "bytes": 19203,
           "caseCount": 12,
           "screenshotCount": 24,
-          "startedAt": "2026-12-02T04:01:58.809Z",
-          "finishedAt": "2026-12-02T04:02:42.960Z"
+          "startedAt": "2026-12-02T05:09:01.223Z",
+          "finishedAt": "2026-12-02T05:09:44.809Z"
         },
         "sharing": {
           "contract": "dealer-selection-sharing-browser-v1",
-          "sha256": "bb70f7275fa3ce6066444353fbde1720c78326c8628951bd07ed1cc845fe8b6d",
+          "sha256": "2080add6687a6879aa8819a080de349ceabde5fa9f724acead5084ef1f17bf08",
           "bytes": 1972,
           "caseCount": 4,
           "screenshotCount": 0,
-          "startedAt": "2026-12-02T04:02:43.223Z",
-          "finishedAt": "2026-12-02T04:02:59.758Z"
+          "startedAt": "2026-12-02T05:09:45.076Z",
+          "finishedAt": "2026-12-02T05:10:01.292Z"
         },
         "sanctions": {
           "contract": "japan-sanctions-guide-successor-browser-v1",
-          "sha256": "3d29f26a53b249c764cd1f71bfbc5d5c92c6940c0dc702b927c10ba4e1c8ef26",
+          "sha256": "e2a328e1bb4179de777198d8f82ad40beedbeaf766980ac0fd847a282ba72672",
           "bytes": 16763,
           "caseCount": 4,
           "screenshotCount": 28,
-          "startedAt": "2026-12-02T03:55:34.212Z",
-          "finishedAt": "2026-12-02T03:55:51.187Z"
+          "startedAt": "2026-12-02T05:02:50.632Z",
+          "finishedAt": "2026-12-02T05:03:07.312Z"
         },
         "corrections": {
           "contract": "japan-mini-related-count-browser-v1",
-          "sha256": "5b1dae7946cd09f33cd93cee35efe7ef2a466f8cc202fda3e0be58f45984293d",
+          "sha256": "6134dedcb528ea5f9d71c3408e2cb80b95b38346d014c9e6a8d343aab030f7f0",
           "bytes": 1850,
           "caseCount": 2,
           "screenshotCount": 2,
-          "startedAt": "2026-12-02T04:03:00.045Z",
-          "finishedAt": "2026-12-02T04:03:01.380Z"
+          "startedAt": "2026-12-02T05:10:01.539Z",
+          "finishedAt": "2026-12-02T05:10:02.740Z"
         },
         "social": {
           "contract": "selection-social-preview-next-v1",
-          "sha256": "34870bb6014ce683cfa987fe7b31d29907e3dd2fb26169cb6e09745426be933e",
+          "sha256": "e7884b70e6a5243ea13345f51a449bdea549729de36a3c16321d2bb9d3f21d23",
           "bytes": 3202,
           "caseCount": 9,
           "screenshotCount": 2,
-          "startedAt": "2026-12-02T04:03:01.565Z",
-          "finishedAt": "2026-12-02T04:03:06.496Z"
+          "startedAt": "2026-12-02T05:10:02.884Z",
+          "finishedAt": "2026-12-02T05:10:07.525Z"
         },
         "clipboard": {
           "contract": "dealer-selection-clipboard-browser-v1",
-          "sha256": "877f888194dac0947fa88ff567485bdc5cbe3615ec53277322a6f7e6d0c967c3",
+          "sha256": "c94ec0d9112d9afd163fdd4c59d3404e2972b6b17cb1ea3b07f2844bd0f2d636",
           "bytes": 2971,
           "caseCount": 2,
           "screenshotCount": 2,
-          "startedAt": "2026-12-02T04:03:09.757Z",
-          "finishedAt": "2026-12-02T04:03:12.992Z"
+          "startedAt": "2026-12-02T05:10:10.783Z",
+          "finishedAt": "2026-12-02T05:10:13.791Z"
         },
         "offerSharing": {
           "contract": "offer-sharing-restoration-browser-v1",
-          "sha256": "925c6ab9ab66ab5a915b9beff85eabe0dfa51124814f4058480c5775847e6fca",
+          "sha256": "6d05697c6b30ca13285c83d79b9eaa2e9d793892dbb116f309407c98dd65aefe",
           "bytes": 3742,
           "caseCount": 8,
           "screenshotCount": 2,
-          "startedAt": "2026-12-02T04:01:52.557Z",
-          "finishedAt": "2026-12-02T04:01:58.623Z"
+          "startedAt": "2026-12-02T05:08:55.543Z",
+          "finishedAt": "2026-12-02T05:09:01.064Z"
         }
       }
     },
@@ -313,8 +313,663 @@
       "No actual messenger message or preview cache refresh was performed."
     ]
   },
-  "deployment": null,
-  "afterDeployment": null,
+  "deployment": {
+    "runId": 46815359974,
+    "number": 90,
+    "jobId": 143235506253,
+    "attempt": 1,
+    "controllerSha": "bfa51e2100b873ed4094373c657890bb4a48497e",
+    "markerSha": "cc9e1802e29b6536eaf808e9288ce71903c9d72b",
+    "markerTree": "08bcbcb8213434fc8dca0340d7f935d318f93d7e",
+    "runtimeSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46815359974",
+    "conclusion": "success",
+    "finishedAt": "2026-12-02T05:47:05Z",
+    "finishedAtLocal": "2026-12-02T12:47:05+07:00",
+    "accepted": true,
+    "imageId": "sha256:0f2fef5f2c432409af036d5fc87a4d70e6f000c30b0536dd7bc2c9ad6f3abdd7",
+    "fixtureArtifact": {
+      "id": 15575715684,
+      "name": "selection-social-preview-fixtures",
+      "bytes": 3884820,
+      "sha256": "8a0ccb62e7e7b4756487b243c7f36f74b6eae1076c9339f50160a10f79a108d4",
+      "files": 69,
+      "nativeDigestVerified": true
+    },
+    "fixtureAudit": {
+      "passed": true,
+      "sha256": "1f2ce0d992b6cc27abc264de38a8041bcb237e6a9357313bef7ce1b962d49aef",
+      "aggregateProofSha256": "38251c2c4f6920bf73a22a708e818f99bb314b2fe0977ec6facd7ad444718ec9",
+      "sourceAndContractAuditSha256": "9e285cc2147b28990c639d896dbeeefd2cf30d57dcb3705cf51f335811491d7e",
+      "reports": 7,
+      "cases": 41,
+      "pngDecodedAndHashed": 60,
+      "reportTimesWithinNativeJob": true,
+      "verifiedReports": {
+        "city": {
+          "contract": "prepared-china-detail-city-browser-v1",
+          "sha256": "bc9524e9494cbbfe62fb996e911f39d4f2f676889b299ac6b0904a57fe0bc779",
+          "bytes": 19203,
+          "caseCount": 12,
+          "screenshotCount": 24,
+          "startedAt": "2026-12-02T05:26:26.466Z",
+          "finishedAt": "2026-12-02T05:27:11.359Z"
+        },
+        "sharing": {
+          "contract": "dealer-selection-sharing-browser-v1",
+          "sha256": "2b50f01d3cafb795fdd158ccf62337529e08befd5ec2af694b2a19f2cbb06998",
+          "bytes": 1972,
+          "caseCount": 4,
+          "screenshotCount": 0,
+          "startedAt": "2026-12-02T05:27:11.664Z",
+          "finishedAt": "2026-12-02T05:27:28.847Z"
+        },
+        "sanctions": {
+          "contract": "japan-sanctions-guide-successor-browser-v1",
+          "sha256": "bc3a8836fdaf62e9b1809299a07fea44f897d3b026e4d433de371cc1ebed2c89",
+          "bytes": 16763,
+          "caseCount": 4,
+          "screenshotCount": 28,
+          "startedAt": "2026-12-02T05:19:25.067Z",
+          "finishedAt": "2026-12-02T05:19:43.856Z"
+        },
+        "corrections": {
+          "contract": "japan-mini-related-count-browser-v1",
+          "sha256": "f2cd0fca4c3c759f302d2d633d2bf5a4bba2047561f4b63ac8edbd571c7db17b",
+          "bytes": 1850,
+          "caseCount": 2,
+          "screenshotCount": 2,
+          "startedAt": "2026-12-02T05:27:29.149Z",
+          "finishedAt": "2026-12-02T05:27:30.574Z"
+        },
+        "social": {
+          "contract": "selection-social-preview-next-v1",
+          "sha256": "85765c4b579714708d429335dc8f3bdc6e15697e41742a1330af001f86066995",
+          "bytes": 3202,
+          "caseCount": 9,
+          "screenshotCount": 2,
+          "startedAt": "2026-12-02T05:27:30.754Z",
+          "finishedAt": "2026-12-02T05:27:36.461Z"
+        },
+        "clipboard": {
+          "contract": "dealer-selection-clipboard-browser-v1",
+          "sha256": "ec87e94ebf54e278ea46950842cd8951702c2e5a9e3aa4e35c74f8c5eb0d1c3b",
+          "bytes": 2971,
+          "caseCount": 2,
+          "screenshotCount": 2,
+          "startedAt": "2026-12-02T05:27:39.768Z",
+          "finishedAt": "2026-12-02T05:27:43.190Z"
+        },
+        "offerSharing": {
+          "contract": "offer-sharing-restoration-browser-v1",
+          "sha256": "8966d0b2f1adb782b15833ee820a93f49ad17b9f417e3ac8017e94406ae8658a",
+          "bytes": 3742,
+          "caseCount": 8,
+          "screenshotCount": 2,
+          "startedAt": "2026-12-02T05:26:19.742Z",
+          "finishedAt": "2026-12-02T05:26:26.286Z"
+        }
+      }
+    },
+    "independentAcceptanceAudit": {
+      "sha256": "f34dc1ff5d8b175c11069ecf9c2a8767727c05b203cee23ea1299e194a8d6527",
+      "report": {
+        "version": 1,
+        "kind": "sharing-restoration-release90-acceptance-audit-v1",
+        "auditPassed": true,
+        "releaseAccepted": true,
+        "checkedAt": "2026-12-02T05:52:21.601Z",
+        "native": {
+          "runId": 46815359974,
+          "number": 90,
+          "attempt": 1,
+          "jobId": 143235506253,
+          "status": "completed",
+          "conclusion": "success",
+          "marker": "cc9e1802e29b6536eaf808e9288ce71903c9d72b",
+          "controller": "bfa51e2100b873ed4094373c657890bb4a48497e",
+          "controllerTree": "1dc45559221965237e591142098c19ce587b0758",
+          "artifactId": 15575720538,
+          "archiveBytes": 50669,
+          "archiveSha256": "c921f41315e69e5720b35c99ceca2e13de6a74e9a5a42f1b40eb912dd08cac38",
+          "nativeArtifactDigestVerified": true,
+          "jobStartedAt": "2026-12-02T05:12:15Z",
+          "jobCompletedAt": "2026-12-02T05:47:05Z",
+          "publicationStepConclusion": "success"
+        },
+        "source": {
+          "version": 1,
+          "kind": "sharing-restoration-source-v1",
+          "retainedRuntime": "c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f",
+          "runtimeSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+          "runtimeTree": "e9edb150789f4588e80d476d99f7cc98743cb0a8",
+          "runtimeDiffSha256": "3b88ff6d715448c69556e74cdfee97df920b88fe5ca7366506148a505cd002af",
+          "manifestSha256": "fa386b56bc9e4d37892a7a18f8a0178bd7c17b67fe52fc4584974978b03b73b2",
+          "files": 22
+        },
+        "reviewedFiles": [
+          "apps/web/app/(public)/s/[token]/page.tsx",
+          "apps/web/app/(public)/s/[token]/route.ts",
+          "apps/web/components/catalog/InlineOfferParameters.tsx",
+          "apps/web/components/catalog/ShareLinkButton.tsx",
+          "apps/web/components/dealers/DealerSelectionShare.tsx",
+          "apps/web/lib/catalog/offer-share.ts",
+          "apps/web/lib/catalog/short-share-document.ts",
+          "apps/web/lib/catalog/short-share-page.ts",
+          "apps/web/lib/catalog/short-share.ts",
+          "apps/web/lib/dealers/selection-clipboard.ts",
+          "tests/browser/dealer-selection-share-fallback.mjs",
+          "tests/browser/dealer-selection.mjs",
+          "tests/browser/offer-share-fixture.tsx",
+          "tests/browser/offer-share.mjs",
+          "tests/browser/selection-social-preview.mjs",
+          "tests/catalog-reference-share-context.test.ts",
+          "tests/dealer-selection-clipboard.test.ts",
+          "tests/dealer-selection-share.test.ts",
+          "tests/helpers/selection-social-preview-fixture.mjs",
+          "tests/offer-share.test.ts",
+          "tests/selection-social-preview.test.ts",
+          "tests/short-share.test.ts"
+        ],
+        "protectedPathsUnchanged": true,
+        "image": {
+          "imageId": "sha256:0f2fef5f2c432409af036d5fc87a4d70e6f000c30b0536dd7bc2c9ad6f3abdd7",
+          "bytes": 258928128,
+          "archiveSha256": "8d14680d2e2998556a50da4a71063fc1ddc40ea3382021ca52c190544af5693b",
+          "storageProofMatches": true,
+          "imageReceiptSha256": "e77ebfaec56a9627cdaaa80e24a4a0c155b4968b2542c44701ac1c4aee36f853",
+          "archiveRoundTripReported": true,
+          "localArchiveRecomputed": false,
+          "fixtureProofValid": true,
+          "reports": 7,
+          "cases": 41,
+          "screenshots": 60
+        },
+        "publication": {
+          "completed": true,
+          "published": true,
+          "status": "accepted",
+          "recovered": false,
+          "leaseReleasedReported": true,
+          "retentionPreservedReported": true,
+          "finishedAt": "2026-12-02T05:46:44.195Z"
+        },
+        "publicationCycleCounters": {
+          "sourceRequests": 0,
+          "generationRestores": 0,
+          "priceCalculations": 0,
+          "generationWrites": 0,
+          "encyclopediaWrites": 0,
+          "otherMarketWrites": 0,
+          "deletions": 0
+        },
+        "pricing": {
+          "runtimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+          "runtimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+          "compatibilityRecomputed": true,
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+          "retainedCalculationUnchanged": true
+        },
+        "generation": {
+          "manifestSha256": "91b26963c051c8ef6d34c45ba65eb5a80ce5f7b2370043278bc42398d41b5c7a",
+          "matchesRecordedR4Baseline": true,
+          "baselineFile": "docs/operations/2026-12-01-selection-sharing-compatibility.json",
+          "baselineFileSha256": "ed9cef449ee72fcf4482736831b71b07f6f02dfad35318f8a789a9cdb57aab3d",
+          "baseline": {
+            "acceptedGenerationId": "gen_china_46686695610_1",
+            "sourceCursor": 13474449,
+            "sourceObservedAt": "2026-12-01T16:22:46.133Z",
+            "generationManifestSha256": "91b26963c051c8ef6d34c45ba65eb5a80ce5f7b2370043278bc42398d41b5c7a"
+          },
+          "acceptedGenerationId": "gen_china_46686695610_1",
+          "sourceCursor": 13474449,
+          "sourceObservedAt": "2026-12-01T16:22:46.133Z",
+          "allRecordedBaselineFieldsMatch": true,
+          "freshStorageSnapshot": false
+        },
+        "live": {
+          "checkedAt": "2026-12-02T05:46:01.075Z",
+          "passed": true,
+          "originalAcceptanceValidatorPassed": true,
+          "healthPassed": true,
+          "completedViewports": 2,
+          "timingSamples": 2,
+          "relatedRequests": 2,
+          "supplierImageRequests": 29,
+          "productionMutations": 0,
+          "directSupplierApiRequests": 0,
+          "japanPreviewCalculationRequests": 0,
+          "pageErrors": 0,
+          "blockedRequests": {
+            "mutation": 0,
+            "external": 0,
+            "private": 0,
+            "unrelated": 40,
+            "redirect": 29
+          },
+          "nonceBindingMatched": true,
+          "nonceFreshRelativeToFailed89": true,
+          "nonceFreshRelativeToRecorded88": true,
+          "nonceSha256": "2634fb24cd51c1e69f9f6c57d129ba558942277e744e147f4b9715126044eeb6",
+          "oracleBindingMatched": true,
+          "oracleSha256": "e912a686bc25aa2d9d2ae101e005b3d07df155e74ee3043ffe0308424b39c15b",
+          "diagnosticSidecarExported": false,
+          "observations": [
+            {
+              "width": 390,
+              "title": "MINI",
+              "displayTotal": 644983,
+              "sourceTotal": 644480,
+              "stockTotal": 503,
+              "exactCount": null,
+              "durationMs": 12056
+            },
+            {
+              "width": 1440,
+              "title": "MINI",
+              "displayTotal": 644983,
+              "sourceTotal": 644480,
+              "stockTotal": 503,
+              "exactCount": null,
+              "durationMs": 3218
+            }
+          ]
+        },
+        "cleanup": {
+          "beforeHostExported": false,
+          "beforeImage": {
+            "version": 1,
+            "kind": "china-terminal-app-image-cleanup-v1",
+            "completed": true,
+            "status": "already_absent",
+            "uncertain": false,
+            "imagesRemoved": 0,
+            "runtimeSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+            "imageId": "sha256:cc5a0be4966d98af6e5cd7473972dc483d6d292d30b63db89461448e9f7037ab",
+            "diskFreeBytesBefore": 39279874048,
+            "diskFreeBytesAfter": 39279874048,
+            "measuredFreeBytesChange": 0,
+            "reason": "already_absent"
+          },
+          "afterHost": {
+            "completed": true,
+            "retiredContainers": 1
+          },
+          "afterImage": {
+            "version": 1,
+            "kind": "china-terminal-app-image-cleanup-v1",
+            "completed": true,
+            "status": "removed",
+            "uncertain": false,
+            "imagesRemoved": 1,
+            "runtimeSha": "d3d505fcd969a6a0d984def99bc4f71c2a43d210",
+            "imageId": "sha256:ab2de51d116da6a8a09b4fa2fdc8e3b284d7ab17e5a6ae004911ed3d2ac0cc64",
+            "diskFreeBytesBefore": 37867700224,
+            "diskFreeBytesAfter": 39057711104,
+            "measuredFreeBytesChange": 1190010880,
+            "reason": "exact_terminal_image"
+          },
+          "retainedR4ImageWasNotRemovalTarget": true,
+          "currentImageWasNotRemovalTarget": true,
+          "pendingReported": false
+        },
+        "retainedRollback": {
+          "runtimeSha": "c9f9e7f4a98e78c3ba9a6415f30dbcc2f0a1100f",
+          "imageId": "sha256:45f64992e507bd8dc8a87e30a12cebbf324e10253a1a580be29119d820f6d76c",
+          "sourceAndReceiptReferenceMatch": true,
+          "cleanupTargetIsOlderR2": true,
+          "fullPrivateStateIndependentlyRead": false
+        },
+        "previousAttempt": {
+          "runNumber": 89,
+          "runId": 46807347291,
+          "status": "rolled_back",
+          "completed": false,
+          "published": false,
+          "cycleSha256": "f6947c8bb486c2f18f2c7e9f82ecc38c2f6fb6cdc60397e1251847baaf4461b5",
+          "liveSha256": "ac5a67a10a8bb71b798559ea17733dd39cd93fe00c9afc058a3c90112e503f81",
+          "failedImageCleanupReported": true
+        },
+        "artifactFiles": {
+          "cycle": {
+            "file": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+            "bytes": 2831,
+            "sha256": "2c0e8d417ea4204849431757a9f5c1dfcacb0300290a07f4a4aebd02b109c6dd"
+          },
+          "live": {
+            "file": "AvtoCena/AvtoCena/catalog-next-japan-mini-related-count-live.json",
+            "bytes": 5181,
+            "sha256": "b64a9141b22d4e2cce6bed12187c39cf254271bbf11ddec39a46e96cdefaf6a3"
+          },
+          "photo": {
+            "file": "AvtoCena/AvtoCena/catalog-next-japan-photo-retry-report.json",
+            "bytes": 1243,
+            "sha256": "ce577b9f74151e8664061532adee9b5b48e74826a6aa8cc38fed4b850f36c64b"
+          },
+          "photoFixture": {
+            "file": "_temp/japan-photo-retry-browser-report.json",
+            "bytes": 575,
+            "sha256": "5c6098e61186b6bcd8fd18ef683d1504a63c1a03e33bdf595dddbe7bdd203473"
+          },
+          "image": {
+            "file": "_temp/china-release-build/image-receipt.json",
+            "bytes": 23360,
+            "sha256": "e77ebfaec56a9627cdaaa80e24a4a0c155b4968b2542c44701ac1c4aee36f853"
+          },
+          "storage": {
+            "file": "_temp/china-release-build/image-storage-proof.json",
+            "bytes": 1064,
+            "sha256": "5d4ff735ad07bf652c376f11621a2c90a5cdee3d9544686e28ebb8ac4224acc2"
+          }
+        },
+        "limits": {
+          "rawHostAcceptanceReceiptExported": false,
+          "rawRollbackReceiptExported": false,
+          "rawAcceptedIntentLeaseStateExported": false,
+          "rawOracleExported": false,
+          "localImageArchiveRecomputed": false,
+          "publicOrPrivateRequestsByThisAudit": 0,
+          "sevenReportByteAndPngAuditPerformedHere": false,
+          "actualMessengerDeliveryTested": false,
+          "counterScope": "Seven publication-cycle counters only; not a claim that no ordinary source/image reads occur."
+        }
+      }
+    }
+  },
+  "afterDeployment": {
+    "verifierSha256": "d78fdba61c65b0f5db89fd17e1666928cf9daf17663372ac8cb7c7104e59afa8",
+    "executionCount": 1,
+    "reportSha256": "660bfc4236b034a33f5868d29f042f73a88a06cc5ac3181d46ecf05efa5e2684",
+    "report": {
+      "version": 1,
+      "kind": "sharing-restoration-public-observation-v1",
+      "startedAt": "2026-12-02T05:52:01.797Z",
+      "expectedRuntime": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+      "expectedCalculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+      "baselineBodySha256": "ec97ed355d99e726412dac3092dd4556ad8a2d7b4aba8d9a50cbc0321ad950af",
+      "customerTokenTitleAndMediaUrlOmitted": true,
+      "realMessengerDeliveryTested": false,
+      "maxUserAgentIsSynthetic": true,
+      "postRequests": 0,
+      "cookiesSent": false,
+      "authorizationSent": false,
+      "redirectsFollowed": 0,
+      "automaticRetries": 0,
+      "requestBudget": 9,
+      "observations": [
+        {
+          "label": "health-before",
+          "method": "GET",
+          "startedAt": "2026-12-02T05:52:01.797Z",
+          "finishedAt": "2026-12-02T05:52:11.128Z",
+          "durationMs": 9331,
+          "status": 200,
+          "bytes": 217,
+          "sha256": "a6914ad4eec50de18548e73b0f261da29f36508c6ad3b0b083197bf4b16f6622",
+          "hasRedirect": false,
+          "hasSetCookie": false,
+          "contentType": "application/json",
+          "checks": {
+            "http200": true,
+            "runtimeMatches": true,
+            "calculationVersionMatches": true,
+            "serviceHealthy": true
+          },
+          "passed": true
+        },
+        {
+          "label": "telegram-user-agent",
+          "method": "GET",
+          "startedAt": "2026-12-02T05:52:11.129Z",
+          "finishedAt": "2026-12-02T05:52:15.872Z",
+          "durationMs": 4743,
+          "status": 200,
+          "bytes": 94455,
+          "sha256": "94c92db981ba86cdd74825c33c1c971768213e467f897147227e4b1d91089a91",
+          "hasRedirect": false,
+          "hasSetCookie": false,
+          "contentType": "text/html; charset=utf-8",
+          "checks": {
+            "http200": true,
+            "htmlContentType": true,
+            "storedTitlePreserved": true,
+            "storedDescriptionPreserved": true,
+            "dealerImagePreserved": true,
+            "originalShortUrlPreserved": true,
+            "twitterMetadataPreserved": true,
+            "initialHeadMetadata": true,
+            "destinationAndFiltersPreserved": true,
+            "noResponseCookie": true
+          },
+          "passed": true
+        },
+        {
+          "label": "whatsapp-user-agent",
+          "method": "GET",
+          "startedAt": "2026-12-02T05:52:11.131Z",
+          "finishedAt": "2026-12-02T05:52:16.316Z",
+          "durationMs": 5185,
+          "status": 200,
+          "bytes": 94455,
+          "sha256": "94c92db981ba86cdd74825c33c1c971768213e467f897147227e4b1d91089a91",
+          "hasRedirect": false,
+          "hasSetCookie": false,
+          "contentType": "text/html; charset=utf-8",
+          "checks": {
+            "http200": true,
+            "htmlContentType": true,
+            "storedTitlePreserved": true,
+            "storedDescriptionPreserved": true,
+            "dealerImagePreserved": true,
+            "originalShortUrlPreserved": true,
+            "twitterMetadataPreserved": true,
+            "initialHeadMetadata": true,
+            "destinationAndFiltersPreserved": true,
+            "noResponseCookie": true
+          },
+          "passed": true
+        },
+        {
+          "label": "max-synthetic-user-agent",
+          "method": "GET",
+          "startedAt": "2026-12-02T05:52:15.872Z",
+          "finishedAt": "2026-12-02T05:52:20.241Z",
+          "durationMs": 4369,
+          "status": 200,
+          "bytes": 94455,
+          "sha256": "94c92db981ba86cdd74825c33c1c971768213e467f897147227e4b1d91089a91",
+          "hasRedirect": false,
+          "hasSetCookie": false,
+          "contentType": "text/html; charset=utf-8",
+          "checks": {
+            "http200": true,
+            "htmlContentType": true,
+            "storedTitlePreserved": true,
+            "storedDescriptionPreserved": true,
+            "dealerImagePreserved": true,
+            "originalShortUrlPreserved": true,
+            "twitterMetadataPreserved": true,
+            "initialHeadMetadata": true,
+            "destinationAndFiltersPreserved": true,
+            "noResponseCookie": true
+          },
+          "passed": true
+        },
+        {
+          "label": "short-head",
+          "method": "HEAD",
+          "startedAt": "2026-12-02T05:52:16.316Z",
+          "finishedAt": "2026-12-02T05:52:19.833Z",
+          "durationMs": 3518,
+          "status": 200,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "hasRedirect": false,
+          "hasSetCookie": false,
+          "contentType": "text/html; charset=utf-8",
+          "checks": {
+            "http200": true,
+            "noBody": true,
+            "htmlContentType": true
+          },
+          "passed": true
+        },
+        {
+          "label": "dealer-jpeg",
+          "method": "GET",
+          "startedAt": "2026-12-02T05:52:19.833Z",
+          "finishedAt": "2026-12-02T05:52:26.048Z",
+          "durationMs": 6214,
+          "status": 200,
+          "bytes": 204691,
+          "sha256": "0e39cfd83039102466a9bf23899461b4fd91d42c0b4356eb40e24d123a54718f",
+          "hasRedirect": false,
+          "hasSetCookie": false,
+          "contentType": "image/jpeg",
+          "checks": {
+            "http200": true,
+            "jpegContentType": true,
+            "actualJpegDecoded": true,
+            "boundedDimensions": true
+          },
+          "passed": true
+        },
+        {
+          "label": "dealer-jpeg-head",
+          "method": "HEAD",
+          "startedAt": "2026-12-02T05:52:20.241Z",
+          "finishedAt": "2026-12-02T05:52:25.427Z",
+          "durationMs": 5187,
+          "status": 200,
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "hasRedirect": false,
+          "hasSetCookie": false,
+          "contentType": "image/jpeg",
+          "checks": {
+            "http200": true,
+            "noBody": true,
+            "sameImageContentType": true
+          },
+          "passed": true
+        },
+        {
+          "label": "robots",
+          "method": "GET",
+          "startedAt": "2026-12-02T05:52:25.428Z",
+          "finishedAt": "2026-12-02T05:52:28.838Z",
+          "durationMs": 3410,
+          "status": 200,
+          "bytes": 1166,
+          "sha256": "da7fbd5dd2814cfc343cf076562b6a08ecdc7284efab5f2b323cc223987c4a08",
+          "hasRedirect": false,
+          "hasSetCookie": false,
+          "contentType": "text/plain; charset=utf-8",
+          "checks": {
+            "http200": true,
+            "publicShortLinkAllowed": true,
+            "publicDealerImageAllowed": true,
+            "privatePathsStillDisallowed": true,
+            "fourAgentPoliciesChecked": true,
+            "sitemapsPreserved": true
+          },
+          "passed": true
+        },
+        {
+          "label": "health-after",
+          "method": "GET",
+          "startedAt": "2026-12-02T05:52:28.957Z",
+          "finishedAt": "2026-12-02T05:52:33.074Z",
+          "durationMs": 4116,
+          "status": 200,
+          "bytes": 217,
+          "sha256": "a6914ad4eec50de18548e73b0f261da29f36508c6ad3b0b083197bf4b16f6622",
+          "hasRedirect": false,
+          "hasSetCookie": false,
+          "contentType": "application/json",
+          "checks": {
+            "http200": true,
+            "runtimeMatches": true,
+            "calculationVersionMatches": true,
+            "serviceHealthy": true
+          },
+          "passed": true
+        }
+      ],
+      "dealerImage": {
+        "format": "JPEG",
+        "width": 1200,
+        "height": 675,
+        "bytes": 204691,
+        "sha256": "0e39cfd83039102466a9bf23899461b4fd91d42c0b4356eb40e24d123a54718f"
+      },
+      "finishedAt": "2026-12-02T05:52:33.074Z",
+      "requestsAttempted": 9,
+      "maximumConcurrentRequests": 2,
+      "passed": true
+    },
+    "independentOfflineReview": {
+      "sha256": "4f227d41ef9e6d528de50f585d44402a672739282f61c395355bb338b0f6ef37",
+      "report": {
+        "version": 1,
+        "kind": "sharing-restoration-postdeploy-offline-audit-v1",
+        "reviewedAt": "2026-12-02T05:55:05.479Z",
+        "mode": "offline-read-only",
+        "passed": true,
+        "sourceReportSha256": "660bfc4236b034a33f5868d29f042f73a88a06cc5ac3181d46ecf05efa5e2684",
+        "sourceVerifierSha256": "d78fdba61c65b0f5db89fd17e1666928cf9daf17663372ac8cb7c7104e59afa8",
+        "runtimeSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+        "observationStartedAt": "2026-12-02T05:52:01.797Z",
+        "observationFinishedAt": "2026-12-02T05:52:33.074Z",
+        "checks": {
+          "rawBodyAndHeaderBindingsVerified": 9,
+          "allObservedStatuses200": true,
+          "baselineResponseBound": true,
+          "bothHealthResponsesMatchRuntimeAndCalculation": true,
+          "threeHtmlBodiesIdentical": true,
+          "titleDescriptionAndDealerImageExactlyPreserved": true,
+          "originalShortUrlAndCanonicalExactlyPreserved": true,
+          "eightCoreMetadataFieldsInInitialHead": true,
+          "twitterMetadataExactlyPreserved": true,
+          "destinationAnchorExactlyPreserved": true,
+          "nonemptyCity": true,
+          "filterContextParameterCount": 7,
+          "headBodiesEmpty": true,
+          "actualJpegIndependentlyDecoded": true,
+          "savedRobotsResponseReviewed": true,
+          "publicLinkAndImageRulesPreserved": true,
+          "privateDisallowsAndFourSitemapsPreserved": true,
+          "maximumConcurrencyIndependentlyRecomputed": 2,
+          "healthBracketsAllSevenIntermediateReads": true,
+          "privateFileModesVerified": true,
+          "customerTokenTitleQueryAndMediaValuesOmitted": true
+        },
+        "dealerImage": {
+          "format": "JPEG",
+          "width": 1200,
+          "height": 675,
+          "bytes": 204691,
+          "sha256": "0e39cfd83039102466a9bf23899461b4fd91d42c0b4356eb40e24d123a54718f"
+        },
+        "newRequests": 0,
+        "verifierRerun": false,
+        "actualMessengerDeliveryTested": false,
+        "maxUserAgentIsSynthetic": true,
+        "limits": [
+          "One existing link and saved anonymous HTTP observations were reviewed.",
+          "This audit did not send a messenger message or verify a real messenger backend request."
+        ]
+      }
+    },
+    "limits": [
+      "Anonymous HTTP User-Agent observations do not establish access from real messenger backend IPs or rendered messenger cards.",
+      "The MAX-labelled input is synthetic, not a verified crawler identity.",
+      "No Telegram, MAX or WhatsApp message was sent and no external preview cache was refreshed.",
+      "The exact cause of the earlier bare Telegram message remains unestablished.",
+      "The exact failed wait in release89 remains unestablished; release90 success does not retroactively establish it."
+    ]
+  },
   "realMessengerDeliveryTested": false,
   "privateCustomerIdentifiersPublished": false,
   "legacyUnavailablePageBehavior": {
@@ -463,7 +1118,130 @@
       "tests/catalog-next-sharing-restoration-live.test.mjs": "454931004843543133586d115a6ebf99cad5150c6626531d4a3d356bc2d650be",
       "tests/catalog-next-sharing-restoration-live-release.test.mjs": "435d7d01346019f5696a5de4ad7faf9147c3b7da8eb6ba9d62410aea995efb5a"
     },
-    "nativeCiPending": true,
-    "secondPublicationNotYetActivated": true
-  }
+    "nativeCiPending": false,
+    "secondPublicationNotYetActivated": false,
+    "requiredCiRun": 46813326121,
+    "acceptedReleaseRun": 46815359974,
+    "failureDiagnosticExportedInAcceptedRelease": false
+  },
+  "requiredCiHistory": [
+    {
+      "runId": 46805234344,
+      "number": 178,
+      "attempt": 1,
+      "jobId": 143201466024,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46805234344",
+      "conclusion": "success",
+      "finishedAt": "2026-12-02T04:03:36Z",
+      "controllerSha": "46d679a78392b31e70334e55640cba0b3721ae79",
+      "controllerTree": "fbd7ecc0a8e23b87f14931491ce79b7f6299a866",
+      "runtimeSha": "03784d47d85a1e07edfecbb58c6ad8898889cdd3",
+      "runtimeTree": "e9edb150789f4588e80d476d99f7cc98743cb0a8",
+      "controllerTests": {
+        "tests": 2730,
+        "passed": 2699,
+        "failed": 0,
+        "skipped": 31
+      },
+      "runtimeTests": {
+        "tests": 1131,
+        "passed": 1131,
+        "failed": 0,
+        "skipped": 0
+      },
+      "webAndEngineTypechecksPassed": true,
+      "productionNextBuildPassed": true,
+      "artifact": {
+        "id": 15568063980,
+        "name": "selection-social-preview-fixtures",
+        "bytes": 3884376,
+        "sha256": "6be2aa42f9ce712467798e965b0df1603146837b6ede1f66dca7b0641566787e",
+        "files": 69,
+        "nativeDigestVerified": true
+      },
+      "independentAudit": {
+        "passed": true,
+        "sha256": "2e53df892c4c246d8592836f4aa24bc15093dc4f42d817fc8a6d6bdf7a111132",
+        "sourceAndContractAuditSha256": "5c7cb9cc48cd272d35096ad8247cae26c144830adf741379957d3fcee1631f28",
+        "aggregateProofSha256": "27b29aa20f45e3a32c3338911e0f60aaf7e20ed65a3fac9684372a641cbb796a",
+        "reports": 7,
+        "cases": 41,
+        "pngDecodedAndHashed": 60,
+        "runtimeFilesReviewed": 22,
+        "reportTimesWithinNativeJob": true,
+        "verifiedReports": {
+          "city": {
+            "contract": "prepared-china-detail-city-browser-v1",
+            "sha256": "ea72bbe8aa89937492b03e8459817b971a4835aee66fb55837efe48622c9fc25",
+            "bytes": 19203,
+            "caseCount": 12,
+            "screenshotCount": 24,
+            "startedAt": "2026-12-02T04:01:58.809Z",
+            "finishedAt": "2026-12-02T04:02:42.960Z"
+          },
+          "sharing": {
+            "contract": "dealer-selection-sharing-browser-v1",
+            "sha256": "bb70f7275fa3ce6066444353fbde1720c78326c8628951bd07ed1cc845fe8b6d",
+            "bytes": 1972,
+            "caseCount": 4,
+            "screenshotCount": 0,
+            "startedAt": "2026-12-02T04:02:43.223Z",
+            "finishedAt": "2026-12-02T04:02:59.758Z"
+          },
+          "sanctions": {
+            "contract": "japan-sanctions-guide-successor-browser-v1",
+            "sha256": "3d29f26a53b249c764cd1f71bfbc5d5c92c6940c0dc702b927c10ba4e1c8ef26",
+            "bytes": 16763,
+            "caseCount": 4,
+            "screenshotCount": 28,
+            "startedAt": "2026-12-02T03:55:34.212Z",
+            "finishedAt": "2026-12-02T03:55:51.187Z"
+          },
+          "corrections": {
+            "contract": "japan-mini-related-count-browser-v1",
+            "sha256": "5b1dae7946cd09f33cd93cee35efe7ef2a466f8cc202fda3e0be58f45984293d",
+            "bytes": 1850,
+            "caseCount": 2,
+            "screenshotCount": 2,
+            "startedAt": "2026-12-02T04:03:00.045Z",
+            "finishedAt": "2026-12-02T04:03:01.380Z"
+          },
+          "social": {
+            "contract": "selection-social-preview-next-v1",
+            "sha256": "34870bb6014ce683cfa987fe7b31d29907e3dd2fb26169cb6e09745426be933e",
+            "bytes": 3202,
+            "caseCount": 9,
+            "screenshotCount": 2,
+            "startedAt": "2026-12-02T04:03:01.565Z",
+            "finishedAt": "2026-12-02T04:03:06.496Z"
+          },
+          "clipboard": {
+            "contract": "dealer-selection-clipboard-browser-v1",
+            "sha256": "877f888194dac0947fa88ff567485bdc5cbe3615ec53277322a6f7e6d0c967c3",
+            "bytes": 2971,
+            "caseCount": 2,
+            "screenshotCount": 2,
+            "startedAt": "2026-12-02T04:03:09.757Z",
+            "finishedAt": "2026-12-02T04:03:12.992Z"
+          },
+          "offerSharing": {
+            "contract": "offer-sharing-restoration-browser-v1",
+            "sha256": "925c6ab9ab66ab5a915b9beff85eabe0dfa51124814f4058480c5775847e6fca",
+            "bytes": 3742,
+            "caseCount": 8,
+            "screenshotCount": 2,
+            "startedAt": "2026-12-02T04:01:52.557Z",
+            "finishedAt": "2026-12-02T04:01:58.623Z"
+          }
+        }
+      },
+      "limits": [
+        "Actual production Next tests exercise the selection branch. Ordinary-offer browser cases use real components with a mocked shortener API.",
+        "Two social screenshots show the synthetic destination after the real Next redirect, not external messenger cards.",
+        "No actual messenger message or preview cache refresh was performed."
+      ]
+    }
+  ],
+  "technicalCompletionAt": "2026-12-02T05:52:33.074Z",
+  "technicalCompletionAtLocal": "2026-12-02T12:52:33.074+07:00"
 }
