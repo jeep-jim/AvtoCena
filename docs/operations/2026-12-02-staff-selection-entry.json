@@ -1,7 +1,7 @@
 {
   "version": 1,
   "task": "staff-selection-entry-completion",
-  "status": "native-source-verified-required-ci-pending",
+  "status": "controller-test-expectation-corrected-new-native-ci-required",
   "ownerRequestDate": "2026-12-02",
   "timezone": "Asia/Krasnoyarsk",
   "scope": "Complete the original selection-catalogue anchoring request for the separate owner/admin/manager header entry.",
@@ -127,5 +127,63 @@
     "previewCacheRefreshed": false,
     "newSourceRefreshRequested": false,
     "privateCustomerDataIncluded": false
-  }
+  },
+  "ciHistory": [
+    {
+      "version": 1,
+      "runId": 46845284159,
+      "runNumber": 181,
+      "attempt": 1,
+      "jobId": 143335882569,
+      "controllerSha": "0e46bbfd1b4f4380796db3a19c11b9343a2b926d",
+      "status": "completed",
+      "conclusion": "failure",
+      "failedStep": 5,
+      "failedStepName": "Check publication, daily continuity, rollback and unchanged baselines",
+      "tests": 2824,
+      "passed": 2792,
+      "failed": 1,
+      "skipped": 31,
+      "runtimeChecksStarted": false,
+      "browserChecksStarted": false,
+      "artifacts": [],
+      "failingTestFile": "tests/catalog-next-japan-source-price-order.test.mjs",
+      "failingTest": "Python and JS agree on new proof and retain exact historical profiles",
+      "observation": "Python fixture successors tuple omits the newly added SELECTION_ENTRY_CODE_FILES while comparing exact profile aggregate equality. Historical assertions remain required.",
+      "files": [
+        {
+          "file": "ci181-failed-job143335882569.log",
+          "bytes": 391227,
+          "sha256": "c2c20f60c232c45ebbf824c0e575b528a2ef1cfcd2df82ecfee9d7913a3b934c"
+        },
+        {
+          "file": "ci181-native-artifacts.json",
+          "bytes": 33,
+          "sha256": "d3ad979d01443a9d7342e7fbe39064b41ebdb340029293f1b099bcfb6c493c42"
+        },
+        {
+          "file": "ci181-native-jobs.json",
+          "bytes": 10799,
+          "sha256": "be80b0b37bcf1803f1f957f026f4c9a326dde1fe4b25565b85c370cea9f5987f"
+        },
+        {
+          "file": "ci181-native-run.json",
+          "bytes": 11863,
+          "sha256": "e709a98515f28abf5eadf2e4f155a26ca39ab7141aa602bf6790454d4569557d"
+        }
+      ],
+      "correction": {
+        "productionSourceChanged": false,
+        "productionGuardsChanged": false,
+        "file": "tests/catalog-next-japan-source-price-order.test.mjs",
+        "change": "Append SELECTION_ENTRY_CODE_FILES to the exact expected successors tuple; retain every prior equality, identity and rejection assertion.",
+        "correctedFileSha256": "2194c2120101765deb0e14a4d38cb2105a6e2f951653131eb497904dce873a55",
+        "focusedTests": 18,
+        "passed": 18,
+        "failed": 0,
+        "skipped": 0,
+        "requiredCiAcceptance": false
+      }
+    }
+  ]
 }
