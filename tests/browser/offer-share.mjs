@@ -67,7 +67,20 @@ try{
     assert.deepEqual(afterSend,{...beforeSend,native:beforeSend.native+1});assert.equal(await page.evaluate(()=>window.nativeCalls.at(-1).text),`Chevrolet Trax Turbo 1.2 — 2023, 1,5 л — 1 800 000 ₽\n${url}`);
     assert.equal(resultTarget(url).searchParams.get('calculation'),'11111111-1111-1111-1111-111111111111');
    }
-   check(width,'legacy-message',['captionAndUrl','savedCalculationPreserved','cityPreserved','dealerPreserved','defaultAndEstimatePreserved','miniPreserved','readyUrlVisible','explicitSendUsesNative']);
+   await start('&gallery=1');
+   const gallery=page.getByRole('dialog',{name:'Просмотр фотографий',exact:true});await gallery.waitFor();
+   assert.equal(await page.evaluate(()=>document.body.style.overflow),'hidden');
+   await gallery.getByRole('button',{name:'Поделиться автомобилем',exact:true}).click();url=await ready();
+   assert.equal(await gallery.getByRole('textbox',{name:'Ссылка на автомобиль',exact:true}).inputValue(),url);
+   assert.equal(await page.locator('.ac-public-sheet-backdrop').count(),0);
+   await field().focus();assert.equal(await field().evaluate(el=>document.activeElement===el&&el.closest('dialog')?.open),true);
+   assert.deepEqual(await field().evaluate(el=>[el.selectionStart,el.selectionEnd]),[0,url.length]);
+   const beforeGalleryCopy=await page.evaluate(()=>window.clipboardAttempts.length);
+   await gallery.getByRole('button',{name:'Копировать',exact:true}).click();await page.getByRole('status').filter({hasText:'Ссылка скопирована'}).waitFor();
+   assert.equal((await page.evaluate(()=>window.clipboardAttempts)).length,beforeGalleryCopy+1);assert.equal(await lastMessage(),`Chevrolet Trax Turbo 1.2 — 2023, 1,5 л — 1 800 000 ₽\n${url}`);
+   await gallery.getByRole('button',{name:'Закрыть просмотр',exact:true}).click();await gallery.waitFor({state:'detached'});
+   assert.equal(await field().count(),0);assert.deepEqual(await page.evaluate(()=>[document.body.style.overflow,document.documentElement.style.overflow]),['','']);
+   check(width,'legacy-message',['captionAndUrl','savedCalculationPreserved','cityPreserved','dealerPreserved','defaultAndEstimatePreserved','miniPreserved','readyUrlVisible','explicitSendUsesNative','nativeDialogShareAccessible']);
 
    for(const pending of [false,true]){
     await start('&calculation=old&powerHp=200&estimate=eyJ5ZWFyIjoiMjAyMyJ9');

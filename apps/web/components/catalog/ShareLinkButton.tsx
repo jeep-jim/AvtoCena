@@ -4,6 +4,7 @@ import {copySelectionText} from "../../lib/dealers/selection-clipboard";
 import {PublicSheet} from "../ui/PublicSheet";
 import {offerShareCity,offerShareTitle,offerShareUrl} from "../../lib/catalog/offer-share";
 import {useState,useRef,useEffect} from "react";
+import {createPortal} from "react-dom";
 import {offerIdFromPath} from "../../lib/catalog/offer-url";
 
 type ShareSnapshot={key:string;context:string;title:string;inMini:boolean;offerId:string};
@@ -49,6 +50,7 @@ export function ShareLinkButton({className = "", compactMobile = false, iconOnly
   const [status,setStatus]=useState('');
   const [ready,setReady]=useState<ReadyShare|null>(null);
   const [busy,setBusy]=useState(false);
+  const trigger=useRef<HTMLButtonElement>(null);
   const sharing=useRef(false);
   const prepared=useRef<{key:string;url:string}|null>(null);
   useEffect(()=>{
@@ -65,7 +67,7 @@ export function ShareLinkButton({className = "", compactMobile = false, iconOnly
     sharing.current=true;setBusy(true);
     try {
       const snapshot=currentShare(dealerId);
-      const isCurrent=()=>currentShare(dealerId).context===snapshot.context;
+      const isCurrent=()=>Boolean(trigger.current?.isConnected)&&currentShare(dealerId).context===snapshot.context;
       const cached=prepared.current?.key===snapshot.key;
       setStatus('Готовим ссылку…');
       let url:string;
@@ -99,14 +101,21 @@ export function ShareLinkButton({className = "", compactMobile = false, iconOnly
       if(!copyAttempted)await copy();
     }finally{sharing.current=false;setBusy(false);}
   }
-  const button=iconOnly?<button type="button" onClick={()=>void share()} className={className} aria-label="Поделиться автомобилем" title={status||'Поделиться автомобилем'}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12v8h16v-8M12 16V3m-5 5 5-5 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg><span className="sr-only" aria-live="polite">{status}</span></button>:
-    <button type="button" onClick={()=>void share()} className={`relative min-w-0 ${className}`}><svg className={`pointer-events-none absolute left-4 shrink-0 xl:left-5 ${compactMobile?'hidden md:block':'block'}`} width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12v8h16v-8M12 16V3m-5 5 5-5 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg><span className={`min-w-0 text-center text-[13px] sm:text-sm md:text-base ${status?'':'whitespace-nowrap'}`} aria-live="polite">{status||(compactMobile?<><span className="md:hidden">Поделиться</span><span className="hidden md:inline">Поделиться ссылкой</span></>:'Поделиться ссылкой')}</span></button>;
-  return <>{button}{ready&&<PublicSheet title="Ссылка на автомобиль" onClose={()=>setReady(null)} maxWidth={620}>
+  const button=iconOnly?<button ref={trigger} type="button" onClick={()=>void share()} className={className} aria-label="Поделиться автомобилем" title={status||'Поделиться автомобилем'}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12v8h16v-8M12 16V3m-5 5 5-5 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg><span className="sr-only" aria-live="polite">{status}</span></button>:
+    <button ref={trigger} type="button" onClick={()=>void share()} className={`relative min-w-0 ${className}`}><svg className={`pointer-events-none absolute left-4 shrink-0 xl:left-5 ${compactMobile?'hidden md:block':'block'}`} width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12v8h16v-8M12 16V3m-5 5 5-5 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg><span className={`min-w-0 text-center text-[13px] sm:text-sm md:text-base ${status?'':'whitespace-nowrap'}`} aria-live="polite">{status||(compactMobile?<><span className="md:hidden">Поделиться</span><span className="hidden md:inline">Поделиться ссылкой</span></>:'Поделиться ссылкой')}</span></button>;
+  const readyContent=ready&&
     <div className="space-y-4 p-5">
       <p className="text-sm font-semibold">{ready.title}</p>
       <input aria-label="Ссылка на автомобиль" readOnly value={ready.url} onFocus={e=>e.currentTarget.select()} onClick={e=>e.currentTarget.select()} className="w-full min-w-0 rounded-xl border border-[var(--ac-border)] bg-[var(--ac-surface-2)] p-3 text-base"/>
       <div className="flex flex-wrap gap-3"><button type="button" disabled={busy} onClick={()=>void share(true)} className="min-h-11 rounded-xl bg-[#00A2E8] px-5 font-bold text-white disabled:opacity-50">Копировать</button>{typeof navigator.share==='function'&&<button type="button" disabled={busy} onClick={()=>void share(false,true)} className="min-h-11 rounded-xl bg-[var(--ac-surface-2)] px-5 font-bold disabled:opacity-50">Отправить</button>}</div>
       {status&&<p role="status" className="text-sm">{status}</p>}
-    </div>
-  </PublicSheet>}</>;
+    </div>;
+  // The photo viewer owns its native dialog and its scroll lock. Keep this
+  // panel in that top layer instead of opening a hidden, independently locked sheet.
+  const ownerDialog=ready?trigger.current?.closest<HTMLDialogElement>('dialog'):null;
+  return <>{button}{ready&&(ownerDialog?createPortal(
+    <section role="region" aria-label="Ссылка на автомобиль" className="absolute inset-x-4 bottom-4 z-20 mx-auto max-h-[calc(100dvh-96px)] max-w-[620px] overflow-y-auto rounded-[24px] bg-[var(--ac-surface)] text-[var(--ac-text)] shadow-2xl">
+      <header className="flex items-center justify-between gap-4 border-b border-[var(--ac-border)] px-5 py-3"><h2 className="font-bold">Ссылка на автомобиль</h2><button type="button" onClick={()=>setReady(null)} aria-label="Закрыть ссылку на автомобиль" className="min-h-11 min-w-11 rounded-full bg-[var(--ac-surface-2)] text-xl">×</button></header>
+      {readyContent}
+    </section>,ownerDialog):<PublicSheet title="Ссылка на автомобиль" onClose={()=>setReady(null)} maxWidth={620}>{readyContent}</PublicSheet>)}</>;
 }
