@@ -1,0 +1,101 @@
+{
+  "kind": "post98-eba9-local-test-environment-preparation-v1",
+  "baseCommit": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "stage": "PREPARED_ONLY_tests_wait_for_actual_accepted98_binding",
+  "dependencyInputs": [
+    {
+      "path": "package.json",
+      "sha256": "3b8703668b5452df1590e5a33e512e407ed8a3ef7e35aff933e3431361c10499",
+      "bytes": 2618,
+      "exactBaseAndExistingDependencyCheckoutEqual": true
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "c0fa7c95f31d67a4025aec11095f7889842b32dfb1a6eb12fc64f3d89e9936eb",
+      "bytes": 136623,
+      "exactBaseAndExistingDependencyCheckoutEqual": true
+    },
+    {
+      "path": "apps/web/package.json",
+      "sha256": "b82ca20f77716a4bb6033853039040048d8221219df3265289f77305d884f1fa",
+      "bytes": 1337,
+      "exactBaseAndExistingDependencyCheckoutEqual": true
+    },
+    {
+      "path": "apps/bot/package.json",
+      "sha256": "f7ec37fc43bce6683f6e8e41a44f9e7612d2ee49ef8c690b8bef86eb20f6354d",
+      "bytes": 304,
+      "exactBaseAndExistingDependencyCheckoutEqual": true
+    },
+    {
+      "path": "packages/engine/package.json",
+      "sha256": "467d3b1919fc835782ac6cc19156b1e7ab6407bfc2ccae43f15cc4dec1a3565c",
+      "bytes": 226,
+      "exactBaseAndExistingDependencyCheckoutEqual": true
+    }
+  ],
+  "nodeVersion": "v24.22.3",
+  "pythonVersion": "Python 3.12.16",
+  "nodeModules": {
+    "reusedExisting": true,
+    "symlinkCreatedOnlyInOwnIsolation": true,
+    "existingCheckout": "/workspace/scratch/1feaeb538e87/encar-candidate",
+    "previousGcCheckout": "/workspace/scratch/483fe3e751c3/china-retention-maintenance-b25",
+    "selectedLoaderPackages": [
+      {
+        "package": "tsx",
+        "version": "4.23.0",
+        "installedVersionAndLockIntegrityMetadataMatch": true,
+        "packageJsonSha256": "40fdd6ae4d0976431f92e7e8a0c16181ea4c1cb24c5283751db4b2a443ea6656"
+      },
+      {
+        "package": "esbuild",
+        "version": "0.28.1",
+        "installedVersionAndLockIntegrityMetadataMatch": true,
+        "packageJsonSha256": "d55d1d19fcc5b6079e4a71dd4111340c79c682bc36835ac7058a0c364c7db58a"
+      }
+    ],
+    "fullInstalledDependencyContentNotRehashed": true,
+    "installationPerformed": false
+  },
+  "additionalBaseFilesMaterialized": [
+    "apps/bot/package.json",
+    "packages/engine/package.json"
+  ],
+  "source11AndPatchUnchanged": true,
+  "testsRun": false,
+  "projectModulesImported": false,
+  "networkRequests": 0,
+  "limitations": [
+    "Static file and package-input preparation is not a test pass.",
+    "Future runtime-dependent or dynamic fixture reads have not been executed.",
+    "Accepted98 evidence and reviewed actual bindings remain prerequisites for the requested suites."
+  ],
+  "futureChecks": {
+    "gc": {
+      "historicalSavedCount": 149,
+      "files": [
+        "tests/catalog-next-china-retention-maintenance-entry.test.mjs",
+        "tests/catalog-next-china-retention-entry.test.mjs",
+        "tests/catalog-next-china-generation-gc-queue.test.mjs",
+        "tests/catalog-next-china-generation-gc.test.mjs",
+        "tests/catalog-next-china-reg-gc-bounded.test.mjs"
+      ]
+    },
+    "japan": {
+      "historicalSavedCount": 40,
+      "files": [
+        "tests/catalog-next-japan-cached-detail-refresh.test.mjs"
+      ]
+    },
+    "resource": {
+      "historicalSavedJavaScriptCount": 44,
+      "historicalSavedPythonCount": 13,
+      "files": [
+        "tests/catalog-next-resource-snapshot-post98.test.mjs",
+        "tests/regcloud-resource-snapshot-post98-20261203.test.py"
+      ],
+      "pythonInvokedByJavaScriptSuiteNoDuplicateRunPlanned": true
+    }
+  }
+}

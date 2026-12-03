@@ -1,0 +1,160 @@
+{
+  "kind": "post98-operations-bound98-eleven-source-files-v1",
+  "baseCommit": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "baseTree": "ac46d2c25c4d0b622f7a59fc4f64f4d880eb224a",
+  "localDraftTree": "792e1a964da9b40fb38c0633081b0e31835f1163",
+  "stage": "ACTUAL98_BOUND_OFFLINE_PREPARATION_requires_peer_and_requiredCI",
+  "sourceFileCount": 11,
+  "added": 8,
+  "modified": 3,
+  "deleted": 0,
+  "files": [
+    {
+      "path": ".github/workflows/catalog-next-china-retention-maintenance.yml",
+      "status": "A",
+      "mode": "100644",
+      "before": null,
+      "after": {
+        "sha256": "8c8e344e0177cd9f13e0d7d52fd2d06312e0d3f789040a15f3cd82a92fab1a1d",
+        "gitBlobSha": "83a1ecdcb50a4c7c2d0ccabb68f6cc5e4f912e19",
+        "bytes": 3040
+      }
+    },
+    {
+      "path": ".github/workflows/catalog-next-resource-snapshot-post98.yml",
+      "status": "A",
+      "mode": "100644",
+      "before": null,
+      "after": {
+        "sha256": "26540eb3bb03e0a2c882808cc23be2ed79b45f779a738eda7a64d17cc82347fd",
+        "gitBlobSha": "9863d70c5fdc410dc7413392c2a0b3d2dd16f1b8",
+        "bytes": 1787
+      }
+    },
+    {
+      "path": ".github/workflows/verify-china-photo-code.yml",
+      "status": "M",
+      "mode": "100644",
+      "before": {
+        "sha256": "58f18594987df323d336965274472b20c89df86d69fff077ace1e5df17bfee9f",
+        "gitBlobSha": "098d1c58dc0c19c6e88ee048ea6d076a65bd9e04",
+        "bytes": 60592
+      },
+      "after": {
+        "sha256": "d4be9ca0f6f88d825622591c5a6c1e65fb34e7d169cf167847a5dd34b98f8cde",
+        "gitBlobSha": "7980ec7d7224d3ad22fa13a6717335545a04e9de",
+        "bytes": 60989
+      }
+    },
+    {
+      "path": "scripts/catalog-next/china-retention-maintenance-entry.mjs",
+      "status": "A",
+      "mode": "100644",
+      "before": null,
+      "after": {
+        "sha256": "b1de8f1852d1cfad9d3bb7f7b3eb6f3b8231adca14f5193f79202dbab1b5229e",
+        "gitBlobSha": "9d0d91c11802e20281a1f6b125cbf88ade21c37d",
+        "bytes": 17956
+      }
+    },
+    {
+      "path": "scripts/catalog-next/japan-cached-detail-refresh.mjs",
+      "status": "M",
+      "mode": "100644",
+      "before": {
+        "sha256": "6ab7aae436ed33590e52cc16f166ecb74106487c58418fe57f5568ad3bdd9bc4",
+        "gitBlobSha": "00abf7f279417fb3219b0d572b7932912973916e",
+        "bytes": 24225
+      },
+      "after": {
+        "sha256": "0c2561010df2a52a5b5155b907eba9b5cd76a8c1fee240d7bd69979b4a2eaa95",
+        "gitBlobSha": "7fa6eccb605332d90d69070146017d78c22e381c",
+        "bytes": 25629
+      }
+    },
+    {
+      "path": "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+      "status": "A",
+      "mode": "100644",
+      "before": null,
+      "after": {
+        "sha256": "519b07758a331bb70370b4b8285d7a4bd4e847a788e32451a36eb7a941f6b499",
+        "gitBlobSha": "1873f61c28fc10d36b23751a1000b352ee364783",
+        "bytes": 20672
+      }
+    },
+    {
+      "path": "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "status": "A",
+      "mode": "100644",
+      "before": null,
+      "after": {
+        "sha256": "fec5c309b2157c7fa1535b8aaa2456edf4500c79ff6adcac503da116aded0a08",
+        "gitBlobSha": "063146b0a0e4dbe5ad5fc0d867ef693acc4260c2",
+        "bytes": 21534
+      }
+    },
+    {
+      "path": "tests/catalog-next-china-retention-maintenance-entry.test.mjs",
+      "status": "A",
+      "mode": "100644",
+      "before": null,
+      "after": {
+        "sha256": "0fc548ee30b694f2c1c55adb3fb1592e61164e97718ef75a164ce7674a1d6066",
+        "gitBlobSha": "19fad5a0c774790ce4a893ec4762444f69660d50",
+        "bytes": 30184
+      }
+    },
+    {
+      "path": "tests/catalog-next-japan-cached-detail-refresh.test.mjs",
+      "status": "M",
+      "mode": "100644",
+      "before": {
+        "sha256": "927fcf7111ceccfc48237b30dae38711515a515b249a6d5f2749e60e11eac547",
+        "gitBlobSha": "92cdee063b55c5269d90cb9c02ad16ddedb9ce09",
+        "bytes": 28930
+      },
+      "after": {
+        "sha256": "4b11702fe56635381a297cc8be3f2ccedfdd0faa2ed330430cc5b3016409266d",
+        "gitBlobSha": "c68b6fd42b01eed759905880e50da32d4313ab78",
+        "bytes": 36217
+      }
+    },
+    {
+      "path": "tests/catalog-next-resource-snapshot-post98.test.mjs",
+      "status": "A",
+      "mode": "100644",
+      "before": null,
+      "after": {
+        "sha256": "2aceed1964e67196c22c16f878b462ed209d68511548393d66d17ecf26f90e93",
+        "gitBlobSha": "16252eed3efd35b68267b200fd776474b292435e",
+        "bytes": 22186
+      }
+    },
+    {
+      "path": "tests/regcloud-resource-snapshot-post98-20261203.test.py",
+      "status": "A",
+      "mode": "100644",
+      "before": null,
+      "after": {
+        "sha256": "f9f91190258e7e8ee82732338e7177aebf46b08941082b68c0fc330530d40a31",
+        "gitBlobSha": "74b8ee2c98ef8a021874750da66a88d20c9a51df",
+        "bytes": 18656
+      }
+    }
+  ],
+  "patch": {
+    "file": "post98-operations-bound98-eleven-paths.patch",
+    "sha256": "989a3767895a1bc5b21de8c60151835875e59b1458a22ad127007e6d5ea585cd",
+    "bytes": 160378
+  },
+  "sourceEquivalentBase": null,
+  "inheritedReleaseMarkerUnmodified": true,
+  "bindingDeltaPaths": [
+    "scripts/catalog-next/china-retention-maintenance-entry.mjs",
+    "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+    "scripts/regcloud-resource-snapshot-post98-20261203.py",
+    "tests/catalog-next-china-retention-maintenance-entry.test.mjs"
+  ],
+  "acceptedReleaseAuditSha256": "ed88b6cf453e2afb8edee3af3d59e4a9e577fe1db00d4217d847f0209fa1e331"
+}

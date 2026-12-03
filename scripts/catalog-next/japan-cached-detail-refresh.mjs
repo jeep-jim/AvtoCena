@@ -31,6 +31,13 @@ const fail = code => { throw Error('japan_detail_refresh_' + code); };
 const need = (value, code) => { if (!value) fail(code); };
 export const safeDetailRefreshError = error => /^japan_detail_refresh_[a-z_]{1,80}$/.test(error?.message ?? '')
   ? error.message : 'japan_detail_refresh_failed';
+// Only locally created exchange failures carry telemetry. Never read arbitrary
+// error metadata; request ordinals are per transport (storage or website).
+const exchangeFailures = new WeakMap();
+function copyExchangeFailure(report, field, error) {
+  const diagnostic = exchangeFailures.get(error);
+  if (diagnostic) report[field] = diagnostic; else delete report[field];
+}
 function decode(bytes) { try { return new TextDecoder('utf-8', {fatal: true}).decode(bytes); } catch { fail('utf8'); } }
 export function existingDetailId(key) {
   if (typeof key !== 'string' || !key.startsWith(P.detailPrefix) || !key.endsWith('.json')) return null;
@@ -92,10 +99,12 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
   let privacy, storageRequests = 0, responseBytes = 0, siteRequests = 0, checkpointWrites = 0;
   const budget = () => ({storageRequests, responseBytes, siteRequests, checkpointPutAttempts: checkpointWrites,
     remainingMs: Math.max(0, deadline - now()), storageRemaining: P.storageRequests - storageRequests});
-  async function exchange(url, options, maxBytes, milliseconds, site = false) {
+  async function exchange(url, options, maxBytes, milliseconds, site = false, operation) {
     const remaining = deadline - now(); need(remaining > 0, 'time_budget');
     if (site) { need(siteRequests < P.siteRequests, 'site_budget'); siteRequests++; }
     else { need(storageRequests < P.storageRequests, 'storage_budget'); storageRequests++; }
+    const identity = Object.freeze({operation, method: options.method, requestOrdinal: site ? siteRequests : storageRequests});
+    let phase = 'headers';
     const controller = new AbortController(); let timeout;
     const expired = new Promise((_, reject) => { timeout = setTimeout(() => { controller.abort(); reject(Error('japan_detail_refresh_transport_timeout')); }, Math.min(milliseconds, remaining)); });
     let response, reader;
@@ -103,6 +112,7 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
       const pending = Promise.resolve().then(() => fetcher(url, {...options, signal: controller.signal}));
       pending.then(value => { if (controller.signal.aborted) void value.body?.cancel().catch(() => {}); }, () => {});
       response = await Promise.race([pending, expired]);
+      phase = 'response-validation';
       need(!response.redirected && (!response.url || response.url === url), 'response_origin');
       const encoding = response.headers.get('content-encoding');
       need(!encoding || encoding.toLowerCase() === 'identity', 'response_encoding');
@@ -110,16 +120,24 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
       need(length === null || /^(?:0|[1-9][0-9]*)$/.test(length) && Number(length) <= maxBytes, 'response_size');
       const parts = []; let bytes = 0;
       if (response.body) {
+        phase = 'body';
         reader = response.body.getReader();
         while (true) {
+          phase = 'body';
           const next = await Promise.race([reader.read(), expired]); if (next.done) break;
+          phase = 'response-validation';
           bytes += next.value.byteLength; responseBytes += next.value.byteLength;
           need(bytes <= maxBytes && responseBytes <= P.responseBytes, 'response_size'); parts.push(Buffer.from(next.value));
         }
       }
+      phase = 'response-validation';
       need(length === null || bytes === Number(length), 'response_incomplete');
       return {status: response.status, headers: response.headers, bytes: Buffer.concat(parts)};
-    } catch (error) { throw Error(controller.signal.aborted ? 'japan_detail_refresh_transport_timeout' : safeDetailRefreshError(error)); }
+    } catch (error) {
+      const failure = Error(controller.signal.aborted ? 'japan_detail_refresh_transport_timeout' : safeDetailRefreshError(error));
+      exchangeFailures.set(failure, Object.freeze({...identity, phase}));
+      throw failure;
+    }
     finally { clearTimeout(timeout); controller.abort(); if (reader) { void reader.cancel().catch(() => {}); try { reader.releaseLock(); } catch {} } }
   }
   async function storage(method, key, query = {}, body, headers = {}) {
@@ -134,9 +152,13 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
       path: '/' + P.bucket + (key === null ? '' : '/' + P.storagePrefix + key), query,
       body: body ?? '', headers: {'accept-encoding': 'identity', ...headers}, region: P.region,
       accessKeyId, secretAccessKey, at: now()});
+    const operation = method === 'PUT' ? 'checkpoint-write'
+      : key === null ? Object.hasOwn(query, 'acl') ? 'bucket-acl' : Object.hasOwn(query, 'policy') ? 'bucket-policy' : 'inventory-list'
+      : key === P.checkpointKey ? Object.hasOwn(query, 'acl') ? 'checkpoint-acl' : 'checkpoint-read'
+      : Object.hasOwn(query, 'acl') ? 'detail-acl' : 'detail-read';
     return exchange(P.endpoint + signed.canonicalPath + (signed.canonicalQuery ? '?' + signed.canonicalQuery : ''),
       {method, headers: signed.headers, ...(body === undefined ? {} : {body}), redirect: 'error', cache: 'no-store'},
-      key !== null && key !== P.checkpointKey && Object.keys(query).length === 0 ? P.detailBytes : P.metadataBytes, P.storageMs);
+      key !== null && key !== P.checkpointKey && Object.keys(query).length === 0 ? P.detailBytes : P.metadataBytes, P.storageMs, false, operation);
   }
   async function readPrivate(key) {
     need(privacy, 'privacy_required');
@@ -191,7 +213,7 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
       // Bare HTTP GET only. No browser/subresources/cookies, no forwarding/IP
       // headers, no redirects followed and no supplier retry on any outcome.
       const response = await exchange(url, {method: 'GET', headers: {'accept': 'text/html', 'accept-encoding': 'identity'},
-        redirect: 'manual', cache: 'no-store'}, 32 * 1024, P.siteMs, true);
+        redirect: 'manual', cache: 'no-store'}, 32 * 1024, P.siteMs, true, 'existing-detail-get');
       need(response.status === 308, 'site_response');
       let location; try { location = new URL(response.headers.get('location'), P.origin); } catch { fail('site_location'); }
       const prefix = '/cars/offer/ajes-stats-' + id;
@@ -291,7 +313,7 @@ export async function runJapanCachedDetailRefresh({invocation, capabilities, env
           if (next.status === 'fresh' && next.observedMs > detail.observedMs) { confirmed = true; break; }
         }
         if (!confirmed) fail('fresh_readback_missing');
-      } catch (error) { failure = safeDetailRefreshError(error); }
+      } catch (error) { failure = safeDetailRefreshError(error); copyExchangeFailure(report, 'failureDiagnostic', error); }
       work.pending.shift();
       if (confirmed) add('freshReadback'); else { add('unconfirmed'); missed(detail); report.error = failure; report.status = 'stopped_unconfirmed'; }
       await save();
@@ -300,11 +322,11 @@ export async function runJapanCachedDetailRefresh({invocation, capabilities, env
       if (!confirmed) break;
       if (proof) { report.status = 'proof_fresh_saved'; break; }
     }
-  } catch (error) { report.status = 'failed'; report.error = safeDetailRefreshError(error); }
+  } catch (error) { report.status = 'failed'; report.error = safeDetailRefreshError(error); copyExchangeFailure(report, 'failureDiagnostic', error); }
   finally {
     if (held) {
       try { guard(); state.holder = null; held = false; await save(); report.leaseReleased = true; }
-      catch (error) { report.checkpointVerified = false; report.error ??= safeDetailRefreshError(error); if (['inventory_sweep_completed', 'proof_fresh_saved'].includes(report.status)) report.status = 'failed'; }
+      catch (error) { report.checkpointVerified = false; report.error ??= safeDetailRefreshError(error); copyExchangeFailure(report, 'cleanupFailureDiagnostic', error); if (['inventory_sweep_completed', 'proof_fresh_saved'].includes(report.status)) report.status = 'failed'; }
     }
     work ??= state;
     if (work) report.sweep = {startedAt: work.cycleStartedAt, completedAt: work.cycleCompletedAt,

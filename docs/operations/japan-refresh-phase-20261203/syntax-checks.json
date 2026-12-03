@@ -1,0 +1,12 @@
+[
+  {
+    "path": "scripts/catalog-next/japan-cached-detail-refresh.mjs",
+    "exitCode": 0,
+    "output": ""
+  },
+  {
+    "path": "tests/catalog-next-japan-cached-detail-refresh.test.mjs",
+    "exitCode": 0,
+    "output": ""
+  }
+]

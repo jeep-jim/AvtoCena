@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "baseSha": "15ba57f8f71f7573dc16a600cd148339274f581b",
+  "coreBaselineSha256": "6ab7aae436ed33590e52cc16f166ecb74106487c58418fe57f5568ad3bdd9bc4",
+  "coreNormalizedSha256": "6ab7aae436ed33590e52cc16f166ecb74106487c58418fe57f5568ad3bdd9bc4",
+  "normalizationRestoresExactBaseline": true,
+  "normalizationRemovesOnlyDeclaredTelemetry": [
+    {
+      "label": "private WeakMap and copied optional diagnostic fields",
+      "occurrences": 1
+    },
+    {
+      "label": "operation argument",
+      "occurrences": 1
+    },
+    {
+      "label": "per-exchange immutable identity",
+      "occurrences": 1
+    },
+    {
+      "label": "per-exchange initial phase",
+      "occurrences": 1
+    },
+    {
+      "label": "body phase observations",
+      "occurrences": 2
+    },
+    {
+      "label": "response-validation phase observations",
+      "occurrences": 3
+    },
+    {
+      "label": "attach safe local failure snapshot only",
+      "occurrences": 1
+    },
+    {
+      "label": "fixed storage operation classification",
+      "occurrences": 1
+    },
+    {
+      "label": "storage classification argument",
+      "occurrences": 1
+    },
+    {
+      "label": "site classification argument",
+      "occurrences": 1
+    },
+    {
+      "label": "primary optional report copy",
+      "occurrences": 2
+    },
+    {
+      "label": "cleanup optional report copy",
+      "occurrences": 1
+    }
+  ],
+  "unchangedInputs": [
+    {
+      "path": "scripts/catalog-next/japan-cached-detail-refresh-entry.mjs",
+      "sha256": "ae832d59459802f353428dd7c009b520478086b9eba83db975b59183b9bb53cc",
+      "bytes": 5354,
+      "baseIdentical": true
+    },
+    {
+      "path": ".github/workflows/japan-cached-detail-refresh.yml",
+      "sha256": "2927f4ea0f91479056371b09ac205bc7934374055d28ac032a0b5a93f6c049c3",
+      "bytes": 2078,
+      "baseIdentical": true
+    },
+    {
+      "path": "scripts/lib/readonly-marker-invocation.mjs",
+      "sha256": "734306ad77a3f17e7dd626e6d4677c74154d4d8292e71cb4957ad832532d2307",
+      "bytes": 4087,
+      "baseIdentical": true
+    },
+    {
+      "path": "apps/web/lib/catalog/raw-coordination-gate.mjs",
+      "sha256": "fc4ee4c488603dd6c5c54a8a9b97afffed54da32c597272244e7081de6dee80e",
+      "bytes": 8978,
+      "baseIdentical": true
+    },
+    {
+      "path": "apps/web/lib/catalog/raw-internal-provenance.mjs",
+      "sha256": "a6489abdbf91160c7639053043a78a38a994bc5d0a428fc1b332e029e23a8a4d",
+      "bytes": 7693,
+      "baseIdentical": true
+    },
+    {
+      "path": "apps/web/lib/catalog/source-contribution-reader.mjs",
+      "sha256": "1fa26970657320fe048449ad9d95303c75481b878d21ef96c548058cdbffde9b",
+      "bytes": 22435,
+      "baseIdentical": true
+    },
+    {
+      "path": "apps/web/lib/catalog/owned-bounded-json.mjs",
+      "sha256": "8b1413a65ff2b1e3811f3bbe1c654523769b5530ce726e738fa62967f29a9752",
+      "bytes": 6676,
+      "baseIdentical": true
+    }
+  ],
+  "requestSequenceTimeBudgetsPolicyCheckpointStateMachineAndCoverageRestoredByNormalization": true,
+  "syntaxChecks": [
+    {
+      "path": "scripts/catalog-next/japan-cached-detail-refresh.mjs",
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "path": "tests/catalog-next-japan-cached-detail-refresh.test.mjs",
+      "exitCode": 0,
+      "output": ""
+    }
+  ],
+  "diffCheckPassed": true,
+  "fullExistingRefreshSuite": {
+    "tests": 40,
+    "passed": 40,
+    "failed": 0,
+    "skipped": 0,
+    "baselineTests": 33,
+    "additionalTestsIncludingSubtests": 7,
+    "logSha256": "f3096bf05fea304980fc60ba7db9c1cae3a2d4bd5fcfe19460bfe9de2ec0ced6",
+    "logBytes": 3847
+  },
+  "initialCheckoutFailure": {
+    "reason": "Four exact-base sparse transitive modules were initially absent; no test or production source changed to resolve this.",
+    "initialLogSha256": "99564721c01d9d40cfac73f2395bc0a8e0d728639deb0b871d20836815863157",
+    "restoredPaths": [
+      "apps/web/lib/catalog/raw-coordination-gate.mjs",
+      "apps/web/lib/catalog/raw-internal-provenance.mjs",
+      "apps/web/lib/catalog/source-contribution-reader.mjs",
+      "apps/web/lib/catalog/owned-bounded-json.mjs"
+    ]
+  },
+  "externalRequests": 0,
+  "independentReview": "pending"
+}

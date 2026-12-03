@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "kind": "post98-resource-serving-port-binding-v2-closure",
+  "sourceSha256": "e965fa62865e535b3155ec67501217821b9bcf1d8b1c39f133c7a51dca8934d9",
+  "cases": [
+    {
+      "case": "udp_only_loopback",
+      "rejected": true,
+      "error": "post98_resources_serving",
+      "mockedHealthCalls": 1,
+      "cpuSamples": 0,
+      "mockedInspectCalls": 1
+    },
+    {
+      "case": "tcp_other_interface",
+      "rejected": true,
+      "error": "post98_resources_serving",
+      "mockedHealthCalls": 1,
+      "cpuSamples": 0,
+      "mockedInspectCalls": 1
+    }
+  ],
+  "passed": 2,
+  "failed": 0,
+  "externalCalls": 0,
+  "hostCalls": 0,
+  "productionActions": 0,
+  "scope": "Only the two original independent synthetic failures; no full-suite rerun or host observation."
+}

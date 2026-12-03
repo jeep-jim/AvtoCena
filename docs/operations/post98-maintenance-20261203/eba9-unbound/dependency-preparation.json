@@ -1,0 +1,2540 @@
+{
+  "kind": "post98-eba9-static-dependency-preparation-v1",
+  "baseCommit": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "testsRun": false,
+  "networkRequests": 0,
+  "importsExecuted": false,
+  "staticRelativeImportClosureAndKnownFixturePlanDirectories": true,
+  "materializedUnchangedFiles": [
+    {
+      "path": "tests/catalog-next-china-retention-entry.test.mjs",
+      "gitBlobSha": "b4aef2e45355e28a3e22e76cdc7651ca275909be",
+      "sha256": "0104b9d4eb7e113bb162bcfa4add06d953c445b1f478ec5059dad2873f13fa1e",
+      "bytes": 30412,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/catalog-next-china-generation-gc-queue.test.mjs",
+      "gitBlobSha": "bcc8c15e181bd1822c5f9af2e70dfb46334ad265",
+      "sha256": "2e84894318e37646c91423177058f52c9d6eeb9d759885c1679b231fe0896769",
+      "bytes": 21444,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/catalog-next-china-generation-gc.test.mjs",
+      "gitBlobSha": "b63edec20e408878967a0d745dbee117f1434acb",
+      "sha256": "05f774ff392d0d16f2b5931fd2ec024edf35ae31775ec60652255e50f6aa07a2",
+      "bytes": 15956,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/catalog-next-china-reg-gc-bounded.test.mjs",
+      "gitBlobSha": "9da982c2c50dcac9450f93243cc86e83fe0b4278",
+      "sha256": "05f17ad333bbb41de823e73b146af5969f3d39634b306d8e4f46b7d8ab5e6aaa",
+      "bytes": 18392,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/helpers/offline-fetch.mjs",
+      "gitBlobSha": "89e91cc17e1b24284d38ba93eacb48729e4d12e8",
+      "sha256": "063f36c2aec33c3e5b60f95f5e65bb09939fb23279a4b4a68bf8704cd64bd9b2",
+      "bytes": 273,
+      "source": "exact Git object"
+    },
+    {
+      "path": ".github/workflows/japan-cached-detail-refresh.yml",
+      "gitBlobSha": "b8f3a8adabc4878cd9b26d5204c82f1760d962e5",
+      "sha256": "2927f4ea0f91479056371b09ac205bc7934374055d28ac032a0b5a93f6c049c3",
+      "bytes": 2078,
+      "source": "exact Git object"
+    },
+    {
+      "path": "docs/operations/regcloud-staging-known-hosts",
+      "gitBlobSha": "55327d4c89fa0ef542011f612229ba6b27462912",
+      "sha256": "fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c",
+      "bytes": 97,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/lib/readonly-marker-invocation.mjs",
+      "gitBlobSha": "6d53e3058dcfa0472cd86274c01700c8925eb463",
+      "sha256": "734306ad77a3f17e7dd626e6d4677c74154d4d8292e71cb4957ad832532d2307",
+      "bytes": 4087,
+      "source": "exact Git object"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+      "gitBlobSha": "ed80f08eaf21a870765c764fa5459f7f22de4a23",
+      "sha256": "409a7c631b04c78e036a7193d36cb8ca7489a37fd94db9e6ae11537acab36f49",
+      "bytes": 19108,
+      "source": "exact Git object"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-daily.workflow.yml",
+      "gitBlobSha": "d6d1f4e31cac8775f113891378f587d9b5b567d6",
+      "sha256": "5d384e5e87879dd0b60774ce04d138718b144980bcebb36d611690b84d86b603",
+      "bytes": 3519,
+      "source": "exact Git object"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-plan.json",
+      "gitBlobSha": "82682eb14d695056efbe3f7eda75f8a58f7061e5",
+      "sha256": "06b9c5ce7d6c51c15eca61aeb10c24278d0870bf50420bd75e94270b412c2409",
+      "bytes": 2325,
+      "source": "exact Git object"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-release-plan.json",
+      "gitBlobSha": "cb62795e910958df97aa94cd3a4c80c3eb93284a",
+      "sha256": "cee4c903139eb00b0a9d6cbb7e2e20380090b15ba8c921cddad8183531521c7d",
+      "bytes": 522,
+      "source": "exact Git object"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-retained-detail-filter-serving-plan.json",
+      "gitBlobSha": "4f80df7f1132d514b0aff898c15e1fd562623357",
+      "sha256": "b806e2b9289e2a7b4b69e8aa6e28f17d7cacf8ff30e10cf3b489cfc519c29d19",
+      "bytes": 19034,
+      "source": "exact Git object"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-retained-public-dto-serving-plan.json",
+      "gitBlobSha": "344b8b9b5d897bbc3b2ce8ba95a10a2a9787822d",
+      "sha256": "6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5",
+      "bytes": 18580,
+      "source": "exact Git object"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-retained-serving-plan.json",
+      "gitBlobSha": "100d89988f944530bd75c51a121c186a0aa4b685",
+      "sha256": "a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a",
+      "bytes": 19126,
+      "source": "exact Git object"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-serving-plan.json",
+      "gitBlobSha": "b13c70bf5dcf4c291a92f329a65228b5703fbe46",
+      "sha256": "26e993646f565e9f9dc86248d0689272024e1c845e26f3c6b83941844a60b56c",
+      "bytes": 16051,
+      "source": "exact Git object"
+    },
+    {
+      "path": ".github/operations/catalog-next/runtime-test-compatibility.patch",
+      "gitBlobSha": "23aae1000b60f2591d51e3f88f4bca0601cbaaed",
+      "sha256": "00217d03f8f2d37bf6ad22b4404cc204493982595b0bcd7ea2e6aefcff3fecd7",
+      "bytes": 23349,
+      "source": "exact Git object"
+    },
+    {
+      "path": ".github/operations/catalog-next/runtime-test-evidence.json",
+      "gitBlobSha": "0841049a2ccd41e44168b5fb03e2d5b061c8d16d",
+      "sha256": "39269d9af99d3733fe7f1f39832510339ee67f73d1a6775094f1d9ced123b286",
+      "bytes": 15056,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/fixtures/catalog-next/b9-serving-plan.json",
+      "gitBlobSha": "4e976b70c734ea53afb45894b7ef45c9015918be",
+      "sha256": "397ff321300f53cd8811f9216787eefe665e91a969ed69d68c45977e841a3e5e",
+      "bytes": 9448,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/fixtures/catalog-next/cookie-pricing-read-followup-20261130.json",
+      "gitBlobSha": "d3fe49041876dcfd58c78af0da1ef9170cbc5548",
+      "sha256": "1bd6791e1aa6510b740ad9d5e6eeacf39524d692c42be33bd0418c2187288433",
+      "bytes": 1529,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/fixtures/catalog-next/cookie-ui-photo-followup-f732615.json",
+      "gitBlobSha": "9b6fb015a6ffff75753bfd4d804c225f6fe37483",
+      "sha256": "22009bf3565ff1c7662fc65ae02a9d10c4ca60faa1dd972ac9507036c578c43f",
+      "bytes": 1958,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/fixtures/catalog-next/japan-live-release83.json",
+      "gitBlobSha": "98ed8cd9b02071ef3654847fec946796627af3a0",
+      "sha256": "ee965cbbb1dce2fc0ca53fccfa89feae688094a6866269417503e09b419d9c2b",
+      "bytes": 115921,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/fixtures/catalog-next/release70-serving-plans.json",
+      "gitBlobSha": "8536611f5deda179f6dcd9d631d586a386fe0f12",
+      "sha256": "deb4195d929a56eb894d4d43e5145975cfeb174200036fa7ed13711789a88ce5",
+      "bytes": 40167,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/fixtures/catalog-next/release71-serving-plans.json",
+      "gitBlobSha": "b38a671c71bbb4f167a06315853ccbbf4a4dd694",
+      "sha256": "9681d9d031675034e36cc2ab4b40136e5f205611c0d315a88775d41cf3899207",
+      "bytes": 45537,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/fixtures/catalog-next/release77-serving-plans.json",
+      "gitBlobSha": "1258dd71da00fdf6ef1d444d9c51656790851e93",
+      "sha256": "95168ca0a29cb52bc776d3fc825b4d6504a65aec969c581abbb7192dbe9f3342",
+      "bytes": 55829,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/fixtures/catalog-next/release78-serving-plans.json",
+      "gitBlobSha": "1533e4c5241585e6fda04d3b0175b0d6c0aff627",
+      "sha256": "6d5b1e5cd59beec7e8161ef7bd806c0d3d558474a3f61a08f73268b21a861b84",
+      "bytes": 35137,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/fixtures/catalog-next/release79-serving-plans.json",
+      "gitBlobSha": "ee4d67bb65ba5df9e482cf0a5a1902e869917551",
+      "sha256": "0514798789baacd56947c475fca2433e3ad37af9f1fda94e7adbdeb64d7cd221",
+      "bytes": 35048,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/fixtures/catalog-next/release81-serving-plans.json",
+      "gitBlobSha": "56a84cde0a220766a20e45be52720a84870391e6",
+      "sha256": "abe8d95d92ca8abced5fce75bb3a16600866e8ecf1de80dc716a6296cd267459",
+      "bytes": 35423,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/fixtures/catalog-next/release83-serving-plans.json",
+      "gitBlobSha": "2b160b96fcf6cd020f0e4566dac4edbefe713f32",
+      "sha256": "a657d3db7f5b9a34760f3156edde29fa4359b791267556a35dbe500f2b588888",
+      "bytes": 36540,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/fixtures/catalog-next/reviewed-ui-photo-plans-2f381.json",
+      "gitBlobSha": "9bc08fe6041694cc7cdd0aaefe09b62c4941add6",
+      "sha256": "b1b9bd5429896eaa897227c97b4742167a072d418da7587008282994f7a1bb9f",
+      "bytes": 55013,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/daily-entry.mjs",
+      "gitBlobSha": "4fe0e21beb3f9ef2e81749c8916bdaea03632ce1",
+      "sha256": "47c3fe0f1bd232086ee2c6b40e4f4e8ff31f1e2b26b04effc5a9cf0938b6a1c0",
+      "bytes": 25293,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/china-generation-gc-queue.mjs",
+      "gitBlobSha": "ae8220631c54e5500ffb0ab90bef791b757d829d",
+      "sha256": "05f6aa5c17d1d948451d0c1cf03ecb4c43846f3bf1686d7ec5838c6e95e115dc",
+      "bytes": 25795,
+      "source": "exact Git object"
+    },
+    {
+      "path": "tests/helpers/catalog-next-gc-fixture.mjs",
+      "gitBlobSha": "953788331040fd5dae0820deb6a1563bdf6f6c31",
+      "sha256": "be2fce5e044ab9f93be3bf0fbe49ae6c07b67240d2338e5cb8e9714b2381660e",
+      "bytes": 9751,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/china-retention-entry.mjs",
+      "gitBlobSha": "e985839303a12f40bafb9feaf0205ea6bae812a1",
+      "sha256": "a0cbf1264832465ee1d96db2f3649b5f528da39597bb9a88dd1576b06d1eeeeb",
+      "bytes": 21833,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/china-state.mjs",
+      "gitBlobSha": "ee439fe81c8328a1da1a71abf8a7a64640866017",
+      "sha256": "fe327c5b92a84ba75eb0ce0f68f2a81a7c68d899ff2ad1feb3767d1676a2fccb",
+      "bytes": 61530,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/china-generation-gc.mjs",
+      "gitBlobSha": "f64f592dfe5d1a1582e8b35caf84e61acc2d6717",
+      "sha256": "e01f207634d3f16572950bb83f0f74cdd4883f1d81edfe2a0f056adb1574e7df",
+      "bytes": 35907,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/private-generation.mjs",
+      "gitBlobSha": "02dd1b413856df63cecfe4ab81698fa3bd557c5d",
+      "sha256": "a8f2edbee0d6f19b2d02cbaa7c98b100407632e5107fbb08047bcb219aa85efd",
+      "bytes": 11699,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/lib/catalog-raw-gc-s3.mjs",
+      "gitBlobSha": "d905b6e37aff34797a83e5155ebbf571e4f07bb4",
+      "sha256": "6b2926e5011a4d6168e20b8f2cfa981172a92274a3b2454b91bbd0297452d583",
+      "bytes": 25836,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-cached-detail-refresh-entry.mjs",
+      "gitBlobSha": "1a1a4b48a0654ec43a5b3d54f2aeea817ecf3d77",
+      "sha256": "ae832d59459802f353428dd7c009b520478086b9eba83db975b59183b9bb53cc",
+      "bytes": 5354,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/daily-release.mjs",
+      "gitBlobSha": "a4c5f490a404625323f329d801add715d3372274",
+      "sha256": "22c676b657ed6c743e7ef9c5204508d8d40cad8c9f0930a38e6a3718fb142866",
+      "bytes": 90835,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/daily-failure-diagnostic.mjs",
+      "gitBlobSha": "d9e103e79f1f8d36ac1a93fbeeba3f9d76642ee8",
+      "sha256": "1bb8355b642179cb8724d3deffa73a66d79b84c7e18992924d0b10fc772ef398",
+      "bytes": 6981,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs",
+      "gitBlobSha": "7338f3cfe226909043160fc4b316c8dcab189d5b",
+      "sha256": "209f4f5872f23801df03991a8bc3458d173e17111ba385b5993c1a8834838e7d",
+      "bytes": 8672,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs",
+      "gitBlobSha": "abd60ebbf34e49ef324ad4402c20212302935e32",
+      "sha256": "adc3a1b39eeb01419848cd661e764d8e18c5b08174a8406b064c54dcb86f8b76",
+      "bytes": 9149,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/verify-frozen-speed-baselines.mjs",
+      "gitBlobSha": "2447333194ae43bfcd392f02f0de300a537d9a9d",
+      "sha256": "aff727f9b4ff5b26d875e887305ae850eb727585880595ac3d34ca774c19d38f",
+      "bytes": 1135,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/serving-compatibility.mjs",
+      "gitBlobSha": "4652189f014c8bb1f73d13153a8161d416c50c89",
+      "sha256": "5468ae0608a68bea8fbdd1198a66489070b685e3a6727ed07a2cdc1a604c87af",
+      "bytes": 19436,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/daily-controller.mjs",
+      "gitBlobSha": "9519e7d63881e6c002e39776bb9b0c461dcf6851",
+      "sha256": "44f49550a6fde177d159ed637fe15e77a0b97cfe0a256e2c1e311afbc23147bc",
+      "bytes": 24534,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-chassis-public-dto-code-scope.mjs",
+      "gitBlobSha": "260d1db4a2f96f0caedea413e8e704175db2b6a5",
+      "sha256": "610d9b2c7e07e37a1b66ccfae5595d94b35d73069d786a6fa3329809e31e6008",
+      "bytes": 8288,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-chassis-fixture-compatibility-code-scope.mjs",
+      "gitBlobSha": "cfda0791d5c19b6b4c4f1bb1e4b35cfd96981cd8",
+      "sha256": "bb409097a573d9d1679825448e62666006181aa16869fc0aaf57eb65a9c3ba43",
+      "bytes": 11575,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/generation-storage.mjs",
+      "gitBlobSha": "f850a9440ef28d6a4f4026f88351060f4846e00d",
+      "sha256": "da1e418c9cf09b618ccc1663061ed7f126b5e5bcdc4b485bb519b8a920d6e32a",
+      "bytes": 9325,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/private-storage.mjs",
+      "gitBlobSha": "bf9e8d400f76d084b1b5492fe9f285a8eec53f59",
+      "sha256": "07306822ba3ad3ecb90dbc101652f580a25452d5d923fe3e156d51f5017c42f3",
+      "bytes": 6312,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-chassis-source-recovery-code-scope.mjs",
+      "gitBlobSha": "c3a8abcc0d3844a14d84830a13f1a93248961a8f",
+      "sha256": "4ccb5f2bfdd17d7733ba2939f175dcad0743ae8681f7ab2b93a200881b79b00f",
+      "bytes": 11071,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-chassis-reliability-code-scope.mjs",
+      "gitBlobSha": "8b1e1b5f5edc566d30eedd1e8c3c1854f0a48e29",
+      "sha256": "d60b9756d209b5a1eeb3da557a8e8976dcb6799c06ee6b56b026eb8802541ec5",
+      "bytes": 9458,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/selection-usability-code-scope.mjs",
+      "gitBlobSha": "fec2ec11650853209573e64d0cc2c183b0c935a2",
+      "sha256": "6323b6ddcaa81b50e658ed5aaec471c7a70477ba061b4e40af7a6718ec23b1d8",
+      "bytes": 26585,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/selection-usability-live.mjs",
+      "gitBlobSha": "352494a6e1909be1c2cc5b38cb3cc89a6407f425",
+      "sha256": "d4206ee53fc27b7c256ce0edf4a064307c719d95e205222b3dc16cf2a96d5772",
+      "bytes": 13648,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-chassis-reliability-live.mjs",
+      "gitBlobSha": "4faddd80e7fa9b93c5d80b2e1cdab56a070f11c2",
+      "sha256": "d4b7a1779977ca56c5e33f02a6c2be75a9586f2722157e8232129cc382948022",
+      "bytes": 20525,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/sharing-restoration-code-scope.mjs",
+      "gitBlobSha": "140db68ad57d5569963da9f7968251d43e7d8827",
+      "sha256": "739e533794a5a704b5def82b5a7f8fcb20acb4b9478c7cf9816a4ad0d1c8cea8",
+      "bytes": 14026,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/selection-sharing-compatibility-code-scope.mjs",
+      "gitBlobSha": "1cd4cf92236d3855dfeb5a06e5a536082f6d3a2a",
+      "sha256": "f5abee07b02b90fbe234edac781e3e9890beec85cb87be35a626dbe8d2d75acb",
+      "bytes": 9830,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/selection-social-preview-code-scope.mjs",
+      "gitBlobSha": "0e63131d7e0de4c734998a4a1ec4cfca442044b1",
+      "sha256": "17c9560f3e3f755c306f6bafd5ca0b7ca8ed091ff2f4ea490bb76d811659b431",
+      "bytes": 11442,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-mini-related-count-live.mjs",
+      "gitBlobSha": "549a80f8edf052f2bc3d88697a9a094deef4dda7",
+      "sha256": "abd5882a0186524a8182da4bff74f7df9d744cc143670bed4886c3ef7655875e",
+      "bytes": 27744,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-mini-related-count-code-scope.mjs",
+      "gitBlobSha": "a1b7264bfd7f3680fd16c98fc2cabbdbcf497c0f",
+      "sha256": "bf575b2b89d43c40ff2d0c65d1a3ce7b50edcec0f01a061dd73aa1bdfd06a378",
+      "bytes": 10371,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-sanctions-ui-code-scope.mjs",
+      "gitBlobSha": "c88f12eb3e088892a681539b8598fc3bce7cad2c",
+      "sha256": "79c2e014c9d9d2faebfeeaad4c78b636c753db66d3557bf324cc1b9b69862cf4",
+      "bytes": 7389,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/selection-city-sharing-code-scope.mjs",
+      "gitBlobSha": "542c325290859bb895bd3536dba60d85108e156b",
+      "sha256": "232355c9306ca809b9e7b86a63ada14fe031d3116135706af94ca19ab0c6b64d",
+      "bytes": 11846,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-sanctions-ui-browser.mjs",
+      "gitBlobSha": "a17889107d2047c2b6230910a4551282b71b2d31",
+      "sha256": "aed9f3022ade812b775dfe451060bc01a233fdbd9d4cb5b80af2631df3477b91",
+      "bytes": 7531,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/strict-numeric-count-ui-code-scope.mjs",
+      "gitBlobSha": "cb35aa710ab4c98c859b10411d4eb7f10caeaa34",
+      "sha256": "836afcb96c6f51c322c2d9f3f636d852f8486bc08f4c318ac1c6974a21a33f05",
+      "bytes": 8757,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/numeric-count-ui-code-scope.mjs",
+      "gitBlobSha": "1b195b1239690ffb96c58d8b09b8616ed638d04d",
+      "sha256": "9378187382ac779ab0118e737d9c30ed0748d5587a376150c6c0e36c47e26cd8",
+      "bytes": 9073,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/cookie-notice-code-scope.mjs",
+      "gitBlobSha": "91ee79c68a06f0538d6af9f7e3a8b20bde9229f4",
+      "sha256": "08c10cd014bbf928b10a3becb6a958d5439e89c17706d83d1abb5a15b762eddd",
+      "bytes": 11444,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/privacy-ui-code-scope.mjs",
+      "gitBlobSha": "78dac2e495da2320aeb4690b3a5615bef5aba90c",
+      "sha256": "955277cc42722d24991cdefb55f584240e075574ac93f60eb76cc1f0ee64d6c1",
+      "bytes": 27593,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-ui-photo-code-scope.mjs",
+      "gitBlobSha": "dfbdc9591e53c2c87f4b1d4c7ba611af831e94b2",
+      "sha256": "7c574509293605abc059241354a15f3c34d33e21c0df7916859a95bbef013fa4",
+      "bytes": 8019,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-stability-code-scope.mjs",
+      "gitBlobSha": "6f843ec6ece0c4d8728aad4cb1a87cbedd0e5ce5",
+      "sha256": "527799ef14f3015b11e69506f576bb7b95ca6765f76327c25ae67e6b4fe420d5",
+      "bytes": 69416,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-catalog-ui-browser.mjs",
+      "gitBlobSha": "1413b57ed376711ec19ac44b8466c28f68f7f128",
+      "sha256": "05afc86aaa4ea713c4d49d3fe1da6de5a47dadd1dee2a50725e671dd3f199eea",
+      "bytes": 25795,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/lib/catalog-raw-gc.mjs",
+      "gitBlobSha": "0b9986a24cf0a17ed1a196b42d3706719b0e004e",
+      "sha256": "e94636a1ab104b14d80a0ded66c656523cb1a381d2a076dbab0ddd3250f103d3",
+      "bytes": 30416,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/lib/catalog-raw-coordination.mjs",
+      "gitBlobSha": "496e7f3ebbe193fa67b1c104f9ca6f947ea00c77",
+      "sha256": "79df7a59890d9dcb58253be695dc0896ea8307756e835565e91b2c614550f2f1",
+      "bytes": 38533,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/lib/catalog-raw-retention-plan.mjs",
+      "gitBlobSha": "af0df71094f0c1ad95039f0178aaaf0cccbabe8c",
+      "sha256": "034d291202d7a3e7d77b611ab7dcf81ba6d68d306f70a041e768b298c61650f4",
+      "bytes": 13472,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/lib/catalog-raw-provenance.mjs",
+      "gitBlobSha": "82c60d6d4dc0feb8e751d921f2dbac0bbf9ae84c",
+      "sha256": "154ce1a133d81db94d4e1203379e4d2cdd27f4aab9351f5ebe0c2c5728f31301",
+      "bytes": 32109,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/source-contribution-reader.mjs",
+      "gitBlobSha": "4e00c5b75be3d7ead0f9d578e0bcd72878bbb406",
+      "sha256": "1fa26970657320fe048449ad9d95303c75481b878d21ef96c548058cdbffde9b",
+      "bytes": 22435,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-cache-retention-audit.mjs",
+      "gitBlobSha": "bfc9afa0d7572d411282fdb2451c16b502a4cbde",
+      "sha256": "1e6b50ebdcb1cd20605a1eed944af3afb8d669f40b7f8a0655e97997f53abd62",
+      "bytes": 36837,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/sharing-restoration-live-adapter.mjs",
+      "gitBlobSha": "70d1d453280bd8dfcef8381aa8d875b980d873ac",
+      "sha256": "c9454f072661da6e0ea71cbbe89c483b9cd2e4c08b708fe566e22a1d45c5023e",
+      "bytes": 14665,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/selection-social-preview-browser.mjs",
+      "gitBlobSha": "df1713896de116091479274f6eed0a9ba6c5d3ec",
+      "sha256": "271273fa1fe4f75271ce5bb36e37f5a964f0dc07ada0d6e0e549f45509f122f1",
+      "bytes": 22011,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-mini-related-count-browser.mjs",
+      "gitBlobSha": "b539e964a8345098ba89dd1653eef0a9ebe9324d",
+      "sha256": "2f7c57907a8da6c89bf1c7ec8e56567809dd74d6ceb654992bc4cdb27c5f66bf",
+      "bytes": 8629,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/selection-city-sharing-browser.mjs",
+      "gitBlobSha": "31a697668e4bed56906da3e519294167ccb43c83",
+      "sha256": "3aabaf29bbea51a3bbaa0948c4fd5ec621ffc283d59f0139d13a5c617085fc3b",
+      "bytes": 12568,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/image-storage.mjs",
+      "gitBlobSha": "ecb22cbdb4f43041bd6c8919bdb8d5a7b5e1a984",
+      "sha256": "cd25d26da1e94c58d786cac55200a10183fb39f93435f6f4a7958f7da3a784e1",
+      "bytes": 13005,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/release-ssh.mjs",
+      "gitBlobSha": "6dbf5549fc8cd3f452e6fb7ecf269c9b68cb923b",
+      "sha256": "b170179f26a74bb5ad19048bac6e1a504d620525c12d84dc8df7a40f12bba0a3",
+      "bytes": 38373,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/photo-code-scope.mjs",
+      "gitBlobSha": "206757ec533f694f1d4c44c04253dfbf04689103",
+      "sha256": "0ad3be718841fe1fbfddbd27e27adbe9d598879288280f0c29814ce3afa97259",
+      "bytes": 11007,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/build-release-image.mjs",
+      "gitBlobSha": "e205e58fb1dd5ffcaf9aef0d9645d06983485e75",
+      "sha256": "463ea01e885ce2564fa26ebb99b5be5589a3da4b351f6325eb124552d4d44bd8",
+      "bytes": 28685,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/crm-china-code-scope.mjs",
+      "gitBlobSha": "71f65b7c049be69189c51153101223b4b6e66c5c",
+      "sha256": "996ebefd3718dab8a089c0164ad51608bb50c2609b6e5860ba08c6e54c03a09e",
+      "bytes": 1253,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/crm-japan-photo-code-scope.mjs",
+      "gitBlobSha": "9524663709c444a150511547aebe2ced016b1499",
+      "sha256": "e5a4c6ffe54eb63fc45e0105ed7e1f4f1be31e390171605f211f7fe79b0dd902",
+      "bytes": 1116,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-pagination-code-scope.mjs",
+      "gitBlobSha": "60c9ea2f2bcf16e4f79c63a5d2cd79ad648ce122",
+      "sha256": "041086f05bf8e537439686cc9f92220f92717010366ec6e934eaad324214f20d",
+      "bytes": 1433,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/crm-china-status-proof.mjs",
+      "gitBlobSha": "b5963ce0b2ac565defe88d85f5e8b67d68f14a9e",
+      "sha256": "d612e2f160c77b8917ce65840c5cdf0d80ec6c6705ec5c56143ede528a0f1b2d",
+      "bytes": 12751,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-photo-retry-proof.mjs",
+      "gitBlobSha": "f67ff89cbaebb4f31e3000584457e9ee25d81704",
+      "sha256": "e00e4b2003f538d21502da68d5acbd0959a8605a2adaf0e7b22d425ad77e6b4c",
+      "bytes": 8023,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-pagination-fixture.mjs",
+      "gitBlobSha": "d691ac797d18f88b48d837346c7d37d8c3a40bb6",
+      "sha256": "5576bc380a3c7ce32fc359fbd7716678113566c8fd22602ceadd14077b6b861c",
+      "bytes": 5140,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-filter-directory-proof.mjs",
+      "gitBlobSha": "097f9f6018ab9764b886fa9b832a67b2c0c71a28",
+      "sha256": "a02ab53d0eaedc95f05d4e270dd9eb0fab8a955d65d1e561ae1d40f47e08b09f",
+      "bytes": 4541,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-usability-saved-failure-20261126.mjs",
+      "gitBlobSha": "d8e167eea43d07d6131fc871ca25f9dd0bf2e54c",
+      "sha256": "28bcc7e4f5cd08ea42b7f4817a8654dfab07636192011d4e06b871435577ba22",
+      "bytes": 24488,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/data.ts",
+      "gitBlobSha": "5869976bd6feb36e12db6ce0d052c577a5fe6dda",
+      "sha256": "8e6efa026f1bdf10cd3a4222fd716a2f080e508b67a0e6d5b7389bde1688b97d",
+      "bytes": 48759,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/refresh-china-source.mjs",
+      "gitBlobSha": "5aaa5b3102c8217cc4c2afed565159a95259f71b",
+      "sha256": "210b340b2ca188a7f6fb988aebb0cdf00b4c75c7079666bbdfed55f909a3648f",
+      "bytes": 32186,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/prepare-generation.mjs",
+      "gitBlobSha": "fc107d233280b391330d50b0af3bc11ec2d9f1bf",
+      "sha256": "90478554f1eeff737e3bdb2ccd7348da2a04557412b95120cf8e193fdd4832eb",
+      "bytes": 20599,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-exact-count-browser.mjs",
+      "gitBlobSha": "247f402a217e9cde6d08949c2add7e42946606c5",
+      "sha256": "d81252fe9cfe9d8320a8c590a7668ad6a9f48001b4502739deb768634462cb70",
+      "bytes": 57102,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-source-count-browser.mjs",
+      "gitBlobSha": "4aceca6a4ff02feeaa145a5ef485f16f2c961382",
+      "sha256": "abf06870cc07af3e1ee65b367881dbf922c50728deda7fdde0717701cd37ada8",
+      "bytes": 45614,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-crossover-proof.mjs",
+      "gitBlobSha": "ac3ae5f04314b4c0786421e13969ba72c7af0437",
+      "sha256": "821028294d45d7b173fa8c9f40bd7e62914a98c1c998e12b8b93b69ce1be22ed",
+      "bytes": 4811,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/raw-internal-provenance.mjs",
+      "gitBlobSha": "f55f3ec23addabe4d00503de63adcee697fd58b8",
+      "sha256": "a6489abdbf91160c7639053043a78a38a994bc5d0a428fc1b332e029e23a8a4d",
+      "bytes": 7693,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/lib/che168-snapshot.mjs",
+      "gitBlobSha": "67b408fb83602c227dcfecc425b6c89b0bbbe1b4",
+      "sha256": "bcc1ee5bf23fa9a5e1cd2c327083ac05848dd584718f608036d82c3a1a7eba5d",
+      "bytes": 6351,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/lib/nonjp-intake-archive.mjs",
+      "gitBlobSha": "89d26a0f4d3cc4484f6df39c406072fd49fd9bf0",
+      "sha256": "26e7e18ab7842e896289a241bfc396fc58cb563bbb5f0de0a77f92cea5023639",
+      "bytes": 16432,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/raw-coordination-gate.mjs",
+      "gitBlobSha": "c525cdd69d9ce8f84292d765fd3e5c596615f19c",
+      "sha256": "fc4ee4c488603dd6c5c54a8a9b97afffed54da32c597272244e7081de6dee80e",
+      "bytes": 8978,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/lib/catalog-raw-session.mjs",
+      "gitBlobSha": "569671ec96d6e27f6508029e7d593ec4286eee13",
+      "sha256": "48632e8a57548633fe806750a44ed9e0973811ca773215050f057a29d47cc9bc",
+      "bytes": 21058,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/owned-bounded-json.mjs",
+      "gitBlobSha": "89d9ab8c1d69010df4ac0df7a4c4ef0003c60a2d",
+      "sha256": "8b1413a65ff2b1e3811f3bbe1c654523769b5530ce726e738fa62967f29a9752",
+      "bytes": 6676,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/sharing-restoration-live.mjs",
+      "gitBlobSha": "47b66df74e0403318d2de84dcfb21ac7e5cbb7f2",
+      "sha256": "022720311c721810c6d5ebc85a3172cca5490321233ccfececa987d0246a5b56",
+      "bytes": 3792,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/japan-chassis-reliability-browser.mjs",
+      "gitBlobSha": "06195b2fbc03c0c6dec8776fce4064f91123e958",
+      "sha256": "f7b6784f49d03c3f9100963f5d35e72436819d398001f139dc75f1edd168ee13",
+      "bytes": 4904,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/selection-usability-browser.mjs",
+      "gitBlobSha": "d595ac156f5461922f6aa94c9f1b53e19018d340",
+      "sha256": "6debe3adcfd5f26f5f2716ede72f33c2234211bb51de7afc10152fce9df37ad1",
+      "bytes": 9254,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/sharing-restoration-browser.mjs",
+      "gitBlobSha": "b3bee08ca1cb7457c507692082bfcce6fa1b12be",
+      "sha256": "5396ee0d3997b85a84bf03639f6ec11304c785754f0ad4b79ffc61bec0feafaa",
+      "bytes": 3440,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog-projection-parts.ts",
+      "gitBlobSha": "16c8c7bbdc4660db4f34e9178832129ccd3656b8",
+      "sha256": "639467183320cee484129ae36253d48d7b29db862670e747564ac3ef5d380391",
+      "bytes": 7352,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/lib/auto-api-che168-client.mjs",
+      "gitBlobSha": "c57b12052c1c78f0dbbcb758abaea34ebea29b9a",
+      "sha256": "facfade96eefb442694459ad4444a772a9bd000a5ead6ab92f15ffcd69dec0de",
+      "bytes": 12321,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/auto-api-che168.ts",
+      "gitBlobSha": "55c1cdb7802d0eeb98b8fd5e8c267d702f7c3812",
+      "sha256": "4a3c92b5e3272a36dbcde23dc146b268f0a17dbdc484f0114992afa98c4d07e8",
+      "bytes": 7013,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/restore-private-source.mjs",
+      "gitBlobSha": "77d18a1879c67ee38184d8dbf166a9661e863630",
+      "sha256": "d30479ab3dbd2a422a448db577c187cc8a4c4c283c6ca898c3c387da86821ad0",
+      "bytes": 20461,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/private-source-output.mjs",
+      "gitBlobSha": "50b0aac916cf75a14a47d60f2e8338faa19d086f",
+      "sha256": "bfa9a471f4ace241200a974d4dcb2ca60a3f4ce9c3c8c507a3c5766727e6bf0f",
+      "bytes": 5195,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-next/runtime-context.mjs",
+      "gitBlobSha": "fbd93029fad9cf0470a8a48d07531cc7e9822760",
+      "sha256": "592735134c1e0d286ea3085b6b8d6c1ef7f7b49ee675ece9cd52c2135b6117a0",
+      "bytes": 16309,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/storage.ts",
+      "gitBlobSha": "3edf20946c0f4f6230a15ab8e37fecba3b56880b",
+      "sha256": "26c108dc7800717a3d909fa3f98f479e1b7701581eb3f9ae039fac5fb8e2222a",
+      "bytes": 229210,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/powertrain-safety.ts",
+      "gitBlobSha": "d78c47cbff59b48afee9135eb24393db0bb8e2d5",
+      "sha256": "9abbc402a7e6f625b3d0c55881745ff5d70258bf076e67886d676a0a511adca8",
+      "bytes": 9561,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/source-specifications.ts",
+      "gitBlobSha": "c6272120eaf80ee49b74a5eca0c92b76c70a846b",
+      "sha256": "86df5dc250ee8a1373f4486e3cb9529a7fe4c7cab8c732ba9798e493d0aec04b",
+      "bytes": 1431,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/source-table-displacement.ts",
+      "gitBlobSha": "ee18b9b1911b4ca16b703b2a9da4be41d5b35e45",
+      "sha256": "3768ea039694c69e4bd14840d18b390892ab8a403bb8060190d00ce59562dc32",
+      "bytes": 3972,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/types.ts",
+      "gitBlobSha": "98e317435250fa99724150e5681a0b44e86abc25",
+      "sha256": "6741e09197532693dedf9e089e320ae39fc0b6f4a80693e21aa2c747091af27f",
+      "bytes": 6473,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/catalog-calculation-version.mjs",
+      "gitBlobSha": "63c9323ac7a0ddf267a725443ca2316c197cc7d8",
+      "sha256": "741969bf75e114b1b49c834b6734b1d05f73a470e3cd7265a352430c97417a03",
+      "bytes": 1328,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/japan-source-power.ts",
+      "gitBlobSha": "5abeb33366dd68c6cd0c07851891be5a127e8cf1",
+      "sha256": "767d498bd5faed564b3bf833745d798334969b487ba18cc086b83930edc14800",
+      "bytes": 2315,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/budget-selection-key.ts",
+      "gitBlobSha": "b4976ad570532373f03b7652dc94c8332ebb50ce",
+      "sha256": "21a829012e76bde2c23b24b94aad90c6538a9ff9a9c13b303739fdb9795864c9",
+      "bytes": 536,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/home-editorial-empty.ts",
+      "gitBlobSha": "ea958d4e240a4908b37a12de5a2e99362433b7d3",
+      "sha256": "29d523c17c3919e85257c8ccc0a78d74663a7f47475d29d1c0d4c84cf33ffdd6",
+      "bytes": 403,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/editorial-home.ts",
+      "gitBlobSha": "7ac2a05d42fe660b627a83741e178c7a60fbbc50",
+      "sha256": "a0d0bbf36ac00c4a47878f365f5000b19a4e4abff2bc954f70dbea3487fe6bee",
+      "bytes": 8953,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/home-phase-timing.ts",
+      "gitBlobSha": "d1a7bd0ce0f76ca180b9521d6afe4f61d5121113",
+      "sha256": "bcb259c7600db84602ca8d5b065f6276c68777cc80b0896018899ad785356d8e",
+      "bytes": 1455,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/stable-budget-selection.ts",
+      "gitBlobSha": "203835226d4f89d4b1203e2744aaee3439f5e363",
+      "sha256": "847319959fecfdc37261641ec0cd5511114af5777bab54d228d85b45fe1ab901",
+      "bytes": 1238,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/aggregate-budget-index-cache.ts",
+      "gitBlobSha": "0a1d925ce2e003cfbbbec439ce9a10498bd1e7c2",
+      "sha256": "5054c07101759bad640a508eae338c906441fbd066df0277adffab0d8ff19eaf",
+      "bytes": 1727,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/budget-row-size.ts",
+      "gitBlobSha": "f81a2e842bac0d1dce59a9520da016bfa2577288",
+      "sha256": "03aacabcc13a4381a971a8c6f36265b531fcd05fc1acbd8e7ed320b9a7e81e0a",
+      "bytes": 1539,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/budget-sort-order-cache.ts",
+      "gitBlobSha": "536a26d3aa898564d7ee86a0bfbd1799a6088642",
+      "sha256": "d927a52467885e21d525e61a10f9a016761c3431cbf8d7e60050dacd10856580",
+      "bytes": 1937,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/budget-source-index.ts",
+      "gitBlobSha": "f028e27e38a808994c8dfab309a96cf7c7d411d8",
+      "sha256": "53c62d5ecfb7162c1918f5cde1f0e3beb9cb87d0840bf28cbf5c4afcde418e27",
+      "bytes": 2496,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/budget-selector-publication.ts",
+      "gitBlobSha": "b5dab7f30af066ccad7364b0ef2b6ae8dba7cab9",
+      "sha256": "517cd7657cfad539ed36600aa3bf7cfeddbf391dab32b546f88a3e5038f9fa4f",
+      "bytes": 7429,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/calculated-price.ts",
+      "gitBlobSha": "75d383d205083d1301509e14c48cd4b74e2df11e",
+      "sha256": "c412bf2b34a4dca7f7f0ef3ced111f26ca5fbffc88af75107713ae5edb0fbe15",
+      "bytes": 543,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-power-estimate.ts",
+      "gitBlobSha": "37f13b7184f5193a4a844fbd7df3716d9a4af5bb",
+      "sha256": "29c3b458eadeb872694ec78ebe438c2e7f3bb7756e1186ed638071423ce747a2",
+      "bytes": 2324,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-access-policy.ts",
+      "gitBlobSha": "8e5054c918aebfe4ae23158b344a9db3969e5a49",
+      "sha256": "5ae0f5cb0ec8b02792816e47ee9861c8b0cd6651bf7917a8cc85a4575f50ab38",
+      "bytes": 728,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/verify-read-models.ts",
+      "gitBlobSha": "c9f5c65ced638ab52961d17cc5e0536cbb49b0d4",
+      "sha256": "96894838c936b4093f01af086103be4bc3bc4b53fae84ac68e61019ece1117c3",
+      "bytes": 2613,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/publication-page-window.ts",
+      "gitBlobSha": "36291c6d98a19e3a28facda964c473dddfb7acd5",
+      "sha256": "0f90e941c444eaec3bb7a65cce5dbaeefbbe2aff19845d0b5a84535f8d4655e1",
+      "bytes": 5726,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/specification-evidence-audit.ts",
+      "gitBlobSha": "40cc6bcaf369231d90bf23d821e3090518559261",
+      "sha256": "69bf9bf47d7fa0f1802d671793d30f77b5a0602556705c37b5b64456d3b0e23b",
+      "bytes": 12545,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/uae-manual-specifications.ts",
+      "gitBlobSha": "6f85f0ddf835a511c1512fc07716bef73d26547b",
+      "sha256": "6dd851902dd42cae8bdf1788ebb00c84efbf6096660b8f2cc177d8ebf17b1016",
+      "bytes": 1867,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/calculation-index.ts",
+      "gitBlobSha": "96dc3db8821da30f5c83de7798c03d6850129d64",
+      "sha256": "e1deceebdaae7598d357879e286cb51a84ea9e3aeeb8677881dad065fe71d2c7",
+      "bytes": 23302,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/catalog-color-index.ts",
+      "gitBlobSha": "594fef10abbab491dfaec8a2d436e1def8b569a7",
+      "sha256": "12a575d6dc0410aa2582c05e1598a22fa4e536d481497b9227de16715bb0d7a6",
+      "bytes": 4717,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/catalog-sort.ts",
+      "gitBlobSha": "2821955fa599b39ddad1def90996df3f195e839b",
+      "sha256": "81bffc69bb0cc47d2594ec2f5cb04e686b201adf5c5317c9f0a30046994c5df6",
+      "bytes": 2870,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/filter-selections.ts",
+      "gitBlobSha": "bd717f81a47f5177799eafc5536c26861ca62bfb",
+      "sha256": "2cd4ec76f7009b48dfcc50735b9743da7bdb12ea04e646a9ed0fb2fa0705274c",
+      "bytes": 924,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/dubicars-owner-policy.ts",
+      "gitBlobSha": "239f305eecc07f4a21e32e9039ddbc1331299af8",
+      "sha256": "185fb35e10f2d904d17f51be82d33007d6d72e8612b3ec520a6311b7ca749979",
+      "bytes": 877,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/pickup-body.ts",
+      "gitBlobSha": "ca18b37aa2517c204fcbad424789d65cdb70f239",
+      "sha256": "b2d645bef138afc4e2c446e71fe63131d5a69712546a39990d002a167054dbdd",
+      "bytes": 3587,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/budget-selection-filter.ts",
+      "gitBlobSha": "183e939c51b2b398118ff61406477d456cf55278",
+      "sha256": "58b9e60394ecc20c2a2d403aa458761639ac2d728a77d8ddccc06d57ae3cb11e",
+      "bytes": 722,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/budget-eligibility-cache.ts",
+      "gitBlobSha": "64b779aab738470b0befb67280700e19dd4475d9",
+      "sha256": "b814d40d0291ccb92c35b1bbd6ef0400ee77752ef1603cc1d911fe09bc82b846",
+      "bytes": 1136,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/budget-selector-codec.ts",
+      "gitBlobSha": "bc86f868236b30c564aaa147e48735842bc98238",
+      "sha256": "c27ac834e95d7f322647be7a014a12a4fb86c8d6067aa737d0c8bb3747f4b595",
+      "bytes": 6811,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/budget-specification-index.ts",
+      "gitBlobSha": "bf93a65ada91348fb7c96e33ea0730d15d36172e",
+      "sha256": "718e823bff021cea39b748062cb66e8b6b02d8ec46411a91a243af444723318d",
+      "bytes": 2635,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/editorial.ts",
+      "gitBlobSha": "5e86e4133eac8f3e860028ad321a337375fd5e0d",
+      "sha256": "614386a39756443b6ed4bd1ef4ea0a9d6e70986ff832db899b52101f58d0aef0",
+      "bytes": 9532,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/budget-market-index.ts",
+      "gitBlobSha": "c6b2358afa0df14bd1a87592c62c365b8c63226e",
+      "sha256": "59ad2899518330db141a9f636f0d51eb5caa78beecb234d0a20de68363667560",
+      "bytes": 1861,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/shared-budget-prices.ts",
+      "gitBlobSha": "236561defa1838fafc08c2d039bef0013f09a3de",
+      "sha256": "0c4a671e015f906b16b053a4c3934aa58076ec4cb45e1f84eb5a685ead828dd8",
+      "bytes": 10231,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/inventory-admission.ts",
+      "gitBlobSha": "c2e587c5b5ae6dd9bdd4cbe772ad632a99f5e0ac",
+      "sha256": "0ff0e4b9821002c1ecbfc6b589f39e0e8a2d023db9877631516d489837cd4600",
+      "bytes": 6275,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/display-order.ts",
+      "gitBlobSha": "f4bf1a05f145f1b556d837d46f9e77ceb83de23f",
+      "sha256": "0904108109bafcea4b03466856572ce6ed8404fb5c5e84156155076996290d23",
+      "bytes": 1796,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/deposit-cost-projection.ts",
+      "gitBlobSha": "6d4ce9738067a8b948d79b2191dbb85b9019d107",
+      "sha256": "78f2c5e62e6efae26c882ac206f57ab18053dc8b35a4261a917c87606a5db446",
+      "bytes": 1920,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/reviewed-source-duplicates.ts",
+      "gitBlobSha": "4ec11f474dd87bf435d0b6996f20620b70897cff",
+      "sha256": "2ecaefce457abebc75a1275a81d5de6d49de68db866e95e3cd4fac363917ea6b",
+      "bytes": 1247,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/china-card-variant.ts",
+      "gitBlobSha": "e37836ed810ac1e52f90219d5c216b7c51b4fdcd",
+      "sha256": "d40a57eababfd3236485d6504bca7eaf11230213115e35382b1c1779aac45b43",
+      "bytes": 2634,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/auction-grade-filter.ts",
+      "gitBlobSha": "f3d2f2accb9a5d8efb65bbd3c6e8b8251cb51dd1",
+      "sha256": "344c2f2c1d7860d1b97954e310efc29a45f2f2aca3944e6c0fe19c461eb3a5a9",
+      "bytes": 631,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/budget-count-index.ts",
+      "gitBlobSha": "85e139bdfaced70c3fef37952456da5eed8cf013",
+      "sha256": "e9f590241364e4d5273a3ffd5c8c3ce9c1788b8c4008e44db685db232c099699",
+      "bytes": 8306,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/green-corner.ts",
+      "gitBlobSha": "8f82407dd799b7d2fdba4c95799c1928dc155b9f",
+      "sha256": "313c81f94dd3d016b1a17556e4f6212a16249af1cf95745f905944977bb20167",
+      "bytes": 3670,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/card-city-delivery.ts",
+      "gitBlobSha": "77353d7a0a066baa359fd01c86f65b94c3f12878",
+      "sha256": "4f3131e6b94d499a3e0d7e998b11222a6368af4d8ce69a080a8265e563c6c112",
+      "bytes": 2610,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/photo-proxy-policy.ts",
+      "gitBlobSha": "51f3803524447d1b0c148b1af0f9a5cf22015166",
+      "sha256": "b4667d1ebaa6f7542971a0ab563497572223a9af7efbe5351537f55b815ec498",
+      "bytes": 1962,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/fuel-filter.ts",
+      "gitBlobSha": "4223aec83c2460398685c0efcd304f4bbceb1756",
+      "sha256": "0ae4848c8013bd51a29a53457d0ce04ea027bfbc7cfee610dc58f6cbc663e2ff",
+      "bytes": 928,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/japan-preview-inputs.ts",
+      "gitBlobSha": "c84fb30c8fba170b63987eec06ad969da3418dc3",
+      "sha256": "13fe072ddc480756df7fdd069d569a481ee9b83b861c308ba9e5b64b56cd6f02",
+      "bytes": 2130,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/unavailable-read-cache.ts",
+      "gitBlobSha": "55ab5ae505c4dee39ab91ff1a03ce811a5a53704",
+      "sha256": "3f368fbd3b382ea91ac4a4d9a8f9a17a20ce0387989e8823507b033837fb83ec",
+      "bytes": 836,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/offer-availability.ts",
+      "gitBlobSha": "274f71d05a3bd0862df18d1e7c20f3b8f9b94456",
+      "sha256": "0ced0bef331da95b5fc270d23fbe74633bb94a54e95b8b95a0c71c26141d2b31",
+      "bytes": 1975,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/compact-pricing-snapshot.ts",
+      "gitBlobSha": "0257e6c87b716cd2bd05ae341469583f71572f6e",
+      "sha256": "a34c995115ed38589c7957a670a8fb89581e78531f95fd2a7f8944388a9fefab",
+      "bytes": 2350,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/dated-pages.ts",
+      "gitBlobSha": "d0cd5e150897ddb662130e39bc4571e00fc42bc7",
+      "sha256": "934da45979539c3ea55eb6b2cdc112e9362dc302c85fc9d56b008287a0cda683",
+      "bytes": 288,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/overview.ts",
+      "gitBlobSha": "4717802a112a174851db488ab5a82d62980db3a9",
+      "sha256": "6d7fd6b8582abfc80d5e7974132bf2e512c65202c26231f76f8e500656c6912f",
+      "bytes": 5268,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/china-source-share.ts",
+      "gitBlobSha": "7bcbe7dcae78c07d0fde56973253a3344818b6de",
+      "sha256": "c60b99f1ec21681bf39a24b1f943f43a1a7ddc3694b44f9a7d7700bdb7ae4ac5",
+      "bytes": 2546,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/required-catalog-sources.ts",
+      "gitBlobSha": "2624fcada27a1f2f8853a532a98410ef12219e75",
+      "sha256": "ffaa66f841b9ba959f855b45ade11f42383831202237be931626fb267c199142",
+      "bytes": 5680,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/collection-controls-schema.ts",
+      "gitBlobSha": "c77e2f8e5fa9b07e4957acfbb0c0c045e6e0a70f",
+      "sha256": "55bbd18efcc55760e8804660dfb42fb20fb53fedf4ced771fea3542033b2a79a",
+      "bytes": 7924,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/detail-shards.ts",
+      "gitBlobSha": "692dcda24824cf83059662a9ab1ff2e7a846b642",
+      "sha256": "5dafdca75bbf8d59f577b3450054f6edb3aec19e4f4319608da4f9474ff17374",
+      "bytes": 2689,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/detail-read-cache.ts",
+      "gitBlobSha": "a924d22f96e491e07df47b8a510fb81f5e3d06f8",
+      "sha256": "6d06b97ca38057304e22c1eae2fd16bfda571e5a76f298a09dd0401e54f0a0eb",
+      "bytes": 6204,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/seller-price-contract.ts",
+      "gitBlobSha": "1c663cf55a0b5cb233ae205194ce91b11310909f",
+      "sha256": "54efbe000c3741b322b74c56fb96b0e5517c70a76a61fa5fb6cfb1eaeb571202",
+      "bytes": 1236,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/safe-public-pricing.ts",
+      "gitBlobSha": "1ea7c143596480ee6e5b22e23d1bca21d63ad3ee",
+      "sha256": "9f0483a4f16c813d5c423304491d29879725b5f66c7b824582bfacd71061c96c",
+      "bytes": 6160,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/source-model-name.ts",
+      "gitBlobSha": "7ce8a51e3786053edb56586b30d18aa7f772ffb9",
+      "sha256": "70795690956e434d1d62cccc720c80263ad1df8fdad6ff8a55882ce9a696fe8c",
+      "bytes": 608,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/confirmed-source-withdrawals.ts",
+      "gitBlobSha": "e937d275f037a5324dc396cdd50bba50bbc35798",
+      "sha256": "2a29b120105f04e1e406d722f1f15e15bf8b2b43f143428e6caf9584201a3acc",
+      "bytes": 2877,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/japan-export-restriction.ts",
+      "gitBlobSha": "d74c5a4323b867c04e65417a46e0f4410a7c31cb",
+      "sha256": "d6cdfe3e35ba078be0881a258a2f4da75f37f72fdea3e2116cd8b80ede6dccd4",
+      "bytes": 5224,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/modification-contract.ts",
+      "gitBlobSha": "5649a0c2babb00b53b97837c745a408610b25fb2",
+      "sha256": "363cddff3045eb2d68ed183c3db5b869cb063a3a98594b4e7f8de67898a9755a",
+      "bytes": 4140,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/modification-recovery.ts",
+      "gitBlobSha": "3ac0de7c1eb8f7af4230ed5d531f0512fe7aa4bf",
+      "sha256": "f705708422ee7243ba74ea7df95eb68696591d8da5d855f272947787af937069",
+      "bytes": 5560,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/refresh-policy.ts",
+      "gitBlobSha": "16eec8e7f0c4091d4bf8345d124a2107c6966101",
+      "sha256": "d681d8bc54f74df387705d6183618954c439bac7a53bd1149565734ddab1dba5",
+      "bytes": 2837,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/ai-discovery.ts",
+      "gitBlobSha": "3769516f3547a279d153b1740dddca3b04a6ede7",
+      "sha256": "b937184f167adb6d9956aa8aea9c842cc4d03049cf6c1b6ba60a76cf3bb74393",
+      "bytes": 9876,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/offer-quality.ts",
+      "gitBlobSha": "123618a1286fd1de00bbd6697f170074fe3d0891",
+      "sha256": "a23847083c18c3e46017875582b704d0d830ef042c3ca2dd412f5eabc01e70c5",
+      "bytes": 18951,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/image-quality.ts",
+      "gitBlobSha": "2cf96194a1b10a1e9cd97bc9066e9e9509d72aef",
+      "sha256": "b92fbf1e5853efed2169653920d6b0bfe1d6174d3cfed4418fa82a18dfe48005",
+      "bytes": 11672,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/public-priority.ts",
+      "gitBlobSha": "a32e3110368d956207af62cb9921bfd3459a62b1",
+      "sha256": "c8d7c14670cf340c41282567bf12892e2894790849e465f95eda51039be9aa90",
+      "bytes": 21738,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/spec-normalization.ts",
+      "gitBlobSha": "cbf3140710d7a837a0c582f826a4d016c6a7351c",
+      "sha256": "0662cbbf729d4a3aadcfadd75f60c49237f3ec48bf6614972b059f8e2a8b2cf6",
+      "bytes": 19624,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/runtime-config.ts",
+      "gitBlobSha": "fd996411d6ad9af83ab7285620ec278be24ff765",
+      "sha256": "300e6ad216e6879eb6815dca986373233e9e78b1ee0c7d1f6531b174bf821752",
+      "bytes": 1689,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/inventory-quota.ts",
+      "gitBlobSha": "e339bcbbb97cc0973ad79e206b0d572f47ed2139",
+      "sha256": "5a9593c4ffaa1b58ef4fdb27f55137a9bd00f06a847d8d8ad96fee73ac8c3968",
+      "bytes": 8659,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/vehicle-knowledge.ts",
+      "gitBlobSha": "8045d2ad30da41ba4c6a13b1a50299afb0481b92",
+      "sha256": "163b1b432ce8501dd4a95d65d382901754bb2db0f6ee66542c80470019b65205",
+      "bytes": 21184,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/model-filter.ts",
+      "gitBlobSha": "26b3514c197f721a6198c8cf99f6630ae7619851",
+      "sha256": "af9e10df321800e8250fdd5b52e995437ff70dfd55e3d05fa9856103a39ef6a6",
+      "bytes": 1588,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/knowledge-core.ts",
+      "gitBlobSha": "feb4cc462f2a239baf92cd77d74fad5ae05cd5e6",
+      "sha256": "3da41ea6966ae2dc504d0a7d1cb301a46247ebf4765190f70cec7dd1e43a57cb",
+      "bytes": 23508,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/display-identity.ts",
+      "gitBlobSha": "42220fdc5f78a7c9c005186d4135b7977497ad22",
+      "sha256": "7175d4f19b6e701e86fc6e12dbe3b3d28ef522e75cba084f8c82bafcc2e4416f",
+      "bytes": 15224,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/public-offer-deduplication.ts",
+      "gitBlobSha": "82f34f3ea9867bc5b9c004667973072817f0435c",
+      "sha256": "21b9151f380c188341ecd79112e22164e11c352232562f41624cfa4d3e019e14",
+      "bytes": 5676,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/public-identity-policy.ts",
+      "gitBlobSha": "891c85ff28ec64c0ab2da0d82c557b343a52114a",
+      "sha256": "73f599751381138015150efe465a74cf4233c36aae89883773f19b9ea2c39364",
+      "bytes": 2885,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/publication-policy.ts",
+      "gitBlobSha": "ad27d8046b4724076ec55590c940be667373b762",
+      "sha256": "d95952856f8c6a354e9d75ae71bc9382c62105cf3b9a8bad6bfb46fab7e5ba30",
+      "bytes": 1518,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-public.ts",
+      "gitBlobSha": "7b4d41843ecfcb452a9db275afc3a39433767c51",
+      "sha256": "b3560acdf6fe4e27a6f69d91d29fe04631397d9b631fc460ef184b88db2fbe2c",
+      "bytes": 3514,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/publication-lease.ts",
+      "gitBlobSha": "5a8c8419ef269db32395cb00352c4825de6713ff",
+      "sha256": "14d928ee955b2a077389e6e81d373acbef8ce4efe98eca1da17f75b04f93456d",
+      "bytes": 1130,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/detail-spool.ts",
+      "gitBlobSha": "b11ebf85f118b7b1313b0158a186390a73927569",
+      "sha256": "f40155b47dc219044df95de7b433a6122a5b92c55bfd81ea796015ae83d4db0d",
+      "bytes": 2009,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/live-business-pricing.ts",
+      "gitBlobSha": "73186f984866d6d380270fe06cf39a8946418c47",
+      "sha256": "fa98fb832e7d74e6fd3ad119527f3106d4fb772650aeae8ebbffb4a6efaf9219",
+      "bytes": 18197,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/japan-delivered-preview.ts",
+      "gitBlobSha": "1ca50706079eae116eea6f6b62981330cbbf57bf",
+      "sha256": "1b74af472cbfd2934cf97cb65b832bbab134b966d17c03b316c754b53bccb4c3",
+      "bytes": 9734,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/seller-delivered-preview.ts",
+      "gitBlobSha": "0d66c16e816f17e433bd662b00bb598cd5c83ae0",
+      "sha256": "ee138bcfe500d67d6f91d3592eaee51598cf4ff5b6140a5fea5cc575ba6a950d",
+      "bytes": 2477,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/effective-market-settings.ts",
+      "gitBlobSha": "9ed69cd2e86fef6e07dadd3421589b091c1a3654",
+      "sha256": "3ca4f5379bc32526dacd560bab87b735e2704466420d555793bd94c4f8c200f5",
+      "bytes": 6550,
+      "source": "exact Git object"
+    },
+    {
+      "path": "packages/engine/src/types/index.ts",
+      "gitBlobSha": "f778d8a6b55f86a6c679601d57d22057579f56b7",
+      "sha256": "6eca7595ed4bdec69ce3dcef5c8aa35e872654c1905cf52460452fe3a7f9825e",
+      "bytes": 3022,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/fuel-powertrain-evidence.ts",
+      "gitBlobSha": "4f2404156d21dd7167ed42cc58b4313c82605ab0",
+      "sha256": "76a425895d8de9c65ec49e01e42773cec459dd8c69c8056f4c673719f4fc2f97",
+      "bytes": 682,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/astra-power30-evidence.ts",
+      "gitBlobSha": "6b74377c951d4b23bc8129054633285a88558e2e",
+      "sha256": "5187dcd5f61d91490b8b76937e42e908a51651dafb44209555ffa6a6d52139b5",
+      "bytes": 880,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/editorial-specifications.ts",
+      "gitBlobSha": "0cfb9f0bb4fcea8e672f226858010d6cf8c3fca3",
+      "sha256": "80bc1a1557f49ca34d2fca4d60bfdb4bba89ffae35602245ee0659b8095fb4b7",
+      "bytes": 910,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/china-cny-price.ts",
+      "gitBlobSha": "50504c2a0c0a6478354f935526b87f5a5a4d4483",
+      "sha256": "e92b64916e28e99fce81e22edbe16eb34f58b713105fd35e09c11fc798d164ed",
+      "bytes": 5253,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/green-corner-contract.ts",
+      "gitBlobSha": "48675e21850f819afd1cbc0bdebd5fc157c9a33f",
+      "sha256": "957de4ccc799f2b08f0f9f0f6dcdde59cc6ea5af743e7d3fb1fe6c88230f540a",
+      "bytes": 1448,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/japan-owner-specifications.ts",
+      "gitBlobSha": "a8b3ad63bec0a3af837e8fceb72f18edc3e18651",
+      "sha256": "84f874991d09851908aee31585513e782119271037550619e3753f3e1bc89a7f",
+      "bytes": 3936,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/power-sanity.ts",
+      "gitBlobSha": "6fdd5dc6ea4e9a39ca1f913d00c476f144eb19ac",
+      "sha256": "0034166a857c8d7cc86548542bfbf816b6bfb6a169d58bd1f6b6f067ba539691",
+      "bytes": 7103,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/calculation-evidence.ts",
+      "gitBlobSha": "b593014d141b471ac73c7558e18cdae029695bbe",
+      "sha256": "a575fcb96b898c9bee1e7c44b55853f3c6e20a7a8ca177758cbc5886ac7c2d0a",
+      "bytes": 673,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/astra-power30.ts",
+      "gitBlobSha": "748910d782906d8c97fdbd1be9384ad5bd259fb3",
+      "sha256": "56fb7ac6bd135208655092ac046e26d64f44d4f72f26223d74464cb594847c69",
+      "bytes": 9797,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/owner-evidence.mjs",
+      "gitBlobSha": "59cca0bdbc5ad6fec586114cff62c90098add71f",
+      "sha256": "8256e7947f1ccf716bc27559fc867ebbf4cc4ed3a83824e2f3ccecfdae161871",
+      "bytes": 561,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/brands.ts",
+      "gitBlobSha": "e6066fc01e54a21e8c622e6e248b87e34b39848f",
+      "sha256": "08786238a342c6a2234535d2f3f44009869d9999dd830e4d1f65cc83f2fbf957",
+      "bytes": 12051,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/reference-evidence.ts",
+      "gitBlobSha": "ce0702d9232b2821c2be15c1aefefbc5578c80de",
+      "sha256": "da9f4759fea31b0b7858c1d49fc055801955891ae54c4c7568d9952d94ec1e0f",
+      "bytes": 1603,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/vehicle-colors.ts",
+      "gitBlobSha": "9d45e502257a411eb5732437d21c88d680ca18d0",
+      "sha256": "65baf28fe751296798b98c4fac8a64e9c04711f97aee53bf0ebd8318664065b4",
+      "bytes": 2949,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/rates.ts",
+      "gitBlobSha": "95b8a1bcb0b65336b75288af07679bfec21a5936",
+      "sha256": "1da51db1fa634197de25fefe46356ee58821b02ed323253bd6a6b6f52945dcd0",
+      "bytes": 10720,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/estimated-market-config.ts",
+      "gitBlobSha": "5ada7985b5c330b2095ea944f1f6ab1bde300844",
+      "sha256": "67d8fdcb76239c5b5c2421c1893da26c1617bd70ed117d92f25d23b4b862e754",
+      "bytes": 6274,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/china-year-policy.ts",
+      "gitBlobSha": "31d2819cb15176e7a7a3ed5a5615c0dede5d28eb",
+      "sha256": "b9f2a39a1edf11a081c8b38494940b18271bde259b8c2b221f54a0f67b787f48",
+      "bytes": 121,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/motorcycle-policy.ts",
+      "gitBlobSha": "162f6607d9404ecb3a64ec009e4d28a7cf39ef1d",
+      "sha256": "1a39254c998a4e1a6e86356db5f6f750c057a7be3d20a3780b914ad85c03798f",
+      "bytes": 981,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/japan-year-policy.ts",
+      "gitBlobSha": "4f7725382ceb8007aeb78471222cbaab87114596",
+      "sha256": "f7a0a0b41fdc503afc39f390ecfcd0279ae8d5a1eb1a7966ddd2e2e0c5b3a489",
+      "bytes": 125,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/heavy-vehicle-families.ts",
+      "gitBlobSha": "622871e73f8f49dfc95b86646ac1d562de6035f1",
+      "sha256": "d6dfd6629f855d5cf687d2ad7745b43c37defe67e2f2d9964cd590758dafa2e5",
+      "bytes": 3106,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/power-mix.ts",
+      "gitBlobSha": "ea0591249cbdf45b1a1eeb8a08e81215cb7a8804",
+      "sha256": "75815fb1dd47ccaf51827ab9071d5363fd154498fef24959812e3146c4f2417f",
+      "bytes": 1999,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/presentation.ts",
+      "gitBlobSha": "6b6b4ead38c7c7fd2234a41ddbeeddb05a4c6979",
+      "sha256": "226df44a48f33952a8c2226b90f00762cd1e95bd3c4d31ac580a47e9dc030e0a",
+      "bytes": 25662,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/green-corner-fuel.ts",
+      "gitBlobSha": "0622f65287d06bd99b5a6f743db5df691f9f6763",
+      "sha256": "a5cd3055a1e8b4119501fd8f1c52b6e8ee4e9082943be6662b8e19215c167076",
+      "bytes": 491,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/green-corner-search.ts",
+      "gitBlobSha": "7fd0cfaaab20f89a6f741e595058cee03f0f62ca",
+      "sha256": "72c1f18f5216569996604ea81b6ad48b263e6ccada99ddf173196805ea0c40ef",
+      "bytes": 4705,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/saved-calculation-previews.ts",
+      "gitBlobSha": "049613dd7c780575c68376b0507a5c33cd4f137f",
+      "sha256": "7c33c33eb7abd02ddf7494c1593a8845b0ae2e651ea11733cf642cb818c04f6e",
+      "bytes": 6773,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/green-corner-payment-rate.ts",
+      "gitBlobSha": "235162a2b31d507fbc58681f9a1ffaf608df53a3",
+      "sha256": "ae26cbc924f0ef0bc90ca0e41fdeee040a808ead502f447b4d60444ea41f3bfb",
+      "bytes": 1811,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/city-delivery.ts",
+      "gitBlobSha": "1fea2978142f6bfea988aa07857587bfc39d1a4f",
+      "sha256": "b7b7fb8750e7911b52cd1a86cbc682a1a96825bfa7eb41a01123f94115d59925",
+      "bytes": 7589,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/japan-preview-parameters.ts",
+      "gitBlobSha": "5e8f7a9015e9a21ceb02c969e11c559ed0e398b8",
+      "sha256": "b35157de0c65a91bde2232caeda576fb55aafbf6de51fe0a6eb8ed2e93e9096d",
+      "bytes": 1837,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/source-retention.ts",
+      "gitBlobSha": "97cb8d988ae5c5b0c3e328c61ab203d92587a25e",
+      "sha256": "2440b4aa6938ae2cc043fa9f0d2409bf70a6d7d01907bd35815fddd6fc67c8ec",
+      "bytes": 5170,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/japan-service-pricing.ts",
+      "gitBlobSha": "0e820a9f1cad0be015f283a4c16fd503896293c3",
+      "sha256": "d438416ce1b9571f0e4681d96e8bcd303112ab5158601b439ab58750e3180937",
+      "bytes": 4896,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/china-owner-policy.ts",
+      "gitBlobSha": "f609f9764d3b6e6ee69c6d6462edfc540e461943",
+      "sha256": "5ed00a55271c8e6c90df2d7c415a56fbae959acddeb495785ddc77e0f1b9fb2c",
+      "bytes": 2674,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/pricing-replay-inputs.ts",
+      "gitBlobSha": "46458c8cacb9053fd92369a90bf45cee58b12124",
+      "sha256": "ff452701f981ac337fcda03ce86eadfe644a959211527dbc213f906fe47e5f30",
+      "bytes": 1556,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/source-inventory-scope.ts",
+      "gitBlobSha": "4995c7b4c47a266d7653232523773e5cae94599f",
+      "sha256": "2d94d9776447cb148381214f6e75991d961dc208b540a6c06950385966d045fd",
+      "bytes": 673,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/retired-export-charge.ts",
+      "gitBlobSha": "bff00cfd023092287cec388f173af8a23b4854bc",
+      "sha256": "bbef6913b065a28323c36d2c037be3b5dbce5cd8c0602ff1ea5e53095d28dce0",
+      "bytes": 2030,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/combustion-power-consistency.ts",
+      "gitBlobSha": "6326cca30c4e6c53e41002de4881e17f69dd7acb",
+      "sha256": "7397cc3eddc04a7327d6e0dccbe3e063fa1da7a68b446626880c22af43862328",
+      "bytes": 1573,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/audited-quote-quarantine.ts",
+      "gitBlobSha": "d6d571e021c93e44165846fc0130e23ff3d06c8b",
+      "sha256": "db959664f0f52e3d35342a047e3f0b80fc40bffbcc011cf2324c813f045cefaa",
+      "bytes": 639,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/proauctions-source-parameters.ts",
+      "gitBlobSha": "c1ad8c610ddc95e9475172ffef819b80f00af23b",
+      "sha256": "910f539e3077b02332f0ce15ad79eba8460bdd9383669753e43a180efb5e2466",
+      "bytes": 3397,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/modification-matching.ts",
+      "gitBlobSha": "e26cfc7de1818ea0c7cef2db364df6200059f768",
+      "sha256": "e5d060cb9e0d57a1d465b1937ffea1c13b0f55de12aa227caf785f2b20ff52a3",
+      "bytes": 6302,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/customs-pricing.ts",
+      "gitBlobSha": "5ef48deacbbabeaddc673fed87b6d9c42ba3a604",
+      "sha256": "4a2136632b686bc8571786aa656c3c9cb89e4b4d58715b69df22eaf77fd7af60",
+      "bytes": 34995,
+      "source": "exact Git object"
+    },
+    {
+      "path": "data/catalog/refresh-policy-v1.json",
+      "gitBlobSha": "597b2d42719f3730cc82a70a4b33006d9264c59d",
+      "sha256": "62d37e7400722a06521d19df2a65e9b27c68c87adf2978e2e1bc47fcb7835419",
+      "bytes": 529,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/offer-url.ts",
+      "gitBlobSha": "3bbc6d6ba6501e80a5b243f81682846c6fb71b81",
+      "sha256": "c212fc4e6de2be123e5b399342adc0165002a4941c918310e6515684803fe65d",
+      "bytes": 1624,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/source-gallery-review.ts",
+      "gitBlobSha": "37ac4fbbfbabedc8445819b89176ace2034feef1",
+      "sha256": "754670157e9f0db209bfd2a57595495019f3c65ec0b2af30801db17a46191662",
+      "bytes": 1040,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/encar-sale-contract.ts",
+      "gitBlobSha": "cfbffed1d4a4170d2cf9380d2066d19298b5a57b",
+      "sha256": "4002353e4e51f7c74c1c2b6d06d2d659fd9ef511783a7de64e7f83bd2129eb60",
+      "bytes": 2218,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-query.ts",
+      "gitBlobSha": "7c9b75e69b79fb98722c26dfc1036e16914fc791",
+      "sha256": "afbee0ab004a46f506da4587ff34c72db6e3567e892834ecaf4db55629efda44",
+      "bytes": 14527,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/power-scenario.ts",
+      "gitBlobSha": "1deec2815881b4318f87f0f97da5a7fc364d0af6",
+      "sha256": "26d3d1dc805b276f29b35ae121ec506ecd42d217923dae0e38f42ed5de2c0b92",
+      "bytes": 5424,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/international-model.ts",
+      "gitBlobSha": "ead57b25d7f7ddd1565b9648e6bf5b641206873c",
+      "sha256": "9422a24f2832f396bf695e43973af1173f409bce4e7b6100d27502cdd6796c6a",
+      "bytes": 584,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/bundled-data.ts",
+      "gitBlobSha": "00a424ba24cc784120c2bed103006646c4923468",
+      "sha256": "fc5ef9228a50d23a075436416a151287b0da79e6dbcaffb1d63c8b7554680d28",
+      "bytes": 2762,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/model-search-name.ts",
+      "gitBlobSha": "d71e6f7ea13af4d4540287839e8552b027392388",
+      "sha256": "173337afc6630ea303b71bd0b4f1869f3f3741ef858b50ea753209429852168b",
+      "bytes": 600,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/encyclopedia-identity-data.ts",
+      "gitBlobSha": "c0e2452208d7f59449ee343b30ef8db6232adfed",
+      "sha256": "a9ced36cc58fd38040a369613b5e8fedf84278aa8eb46bba885a5eda4ba60bf7",
+      "bytes": 8316,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/knowledge-model-identity.ts",
+      "gitBlobSha": "ad2dc63c634c5d725c12ef181e9203df1c3992f7",
+      "sha256": "e4dcf542632d1f00c0641d0ae769c28dd8e825dacfa1974bba0fe12190c98617",
+      "bytes": 3160,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/encar-inspection.ts",
+      "gitBlobSha": "765f66c0eb59eb813e0021707a4d53ef10e73e03",
+      "sha256": "c021828adbdc81be62b6b19133cbc7accf7efbcc0a8fd4bc2d6af262787ca13b",
+      "bytes": 2991,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/japan-drive.ts",
+      "gitBlobSha": "ac4155d96ae93d2d69034dbedba43dd06b99f56f",
+      "sha256": "a576c3613243f64517924d5f794b40a08a8db7413433f8ed1f5aeb9b8cc34cc1",
+      "bytes": 6871,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/japan-fuel-reference.ts",
+      "gitBlobSha": "5a8c0158751f0dff27f0cf1c92724676f91ad5ec",
+      "sha256": "da2638c89a020e41a3c8d19333028e9bd40afa5c01665805c2303abbd1d6a7ed",
+      "bytes": 3900,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-runtime.ts",
+      "gitBlobSha": "5e014404e82b53d933e5044fd58cad77d467dd33",
+      "sha256": "21281628982715a32f6cf5102cf367d2ad5abb4689fbcaf9f58bc9ba623acd39",
+      "bytes": 4281,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-client.ts",
+      "gitBlobSha": "9b42277b94373c17dea6eb24b6d5e7ecb43806a5",
+      "sha256": "e7bacdaa112d6a148999da85c05272789b5c69a5e5852bf0a38421324b9f2bd6",
+      "bytes": 26713,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-offer.ts",
+      "gitBlobSha": "fa7932a5f00b4ff5a0fe5e56771802b4f20dd04a",
+      "sha256": "fbcf933cf4174ba490651ed462b4b09a3b9fa378e6c93af8b35bffdcff371dd6",
+      "bytes": 3397,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/page-currency-converter.ts",
+      "gitBlobSha": "9603b21aeda30404d38a3fee70d683ebf71bc784",
+      "sha256": "d75b93b7334f12ea561c30e4c74046e5968ff27e666e4cfb7693188a1db1957b",
+      "bytes": 796,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/korea-customs-value.ts",
+      "gitBlobSha": "6170242b1f38a78d6335ca8a8fb31466eb120c2a",
+      "sha256": "4747cf4fd1bfa15bf0a52e39a7156377cc589fbc55d7b734746e74cb02ab31eb",
+      "bytes": 633,
+      "source": "exact Git object"
+    },
+    {
+      "path": "packages/engine/src/calculation/russiaCustomsV2.ts",
+      "gitBlobSha": "55e9fb0633baa49fafe08536f373df12b0fcc17d",
+      "sha256": "dbda5a2b229140b04d612ed4cbe821ee804b961537298b5b3999a18118f0fb0b",
+      "bytes": 20266,
+      "source": "exact Git object"
+    },
+    {
+      "path": "packages/engine/src/calculation/calculateAvtocena.ts",
+      "gitBlobSha": "85e590b4b7468cb98eef55e85cf0979d17b0f19a",
+      "sha256": "0ca9e736efd4fac29b5e03b9ec2e93e9c4001abad03c319dba9c217c48df58de",
+      "bytes": 7618,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/management-previews.ts",
+      "gitBlobSha": "4fc50c570f43a1f4ceb43a87132bb3828dcb1656",
+      "sha256": "d62edf2948a91a3bd8c86d7291cf9b1bc9dbbf4aaa247f5dbd7ce26d8a408b66",
+      "bytes": 2880,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/revalidated-json.ts",
+      "gitBlobSha": "36d71c40b866b95a254c0bfa59322c46530bc86e",
+      "sha256": "58caebdbe2047d94484fc7aaf04cdd3246963a1e2c08d09689f2370f3dc80996",
+      "bytes": 1153,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/offer-page-data.ts",
+      "gitBlobSha": "cb58d0c234e50042c449a52aa582465ab43f4740",
+      "sha256": "a79cacdc3eae0c4a46c883c02376909d3883473d22f96a0f4a1a1871cb6efb19",
+      "bytes": 3758,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/power30-precedent.ts",
+      "gitBlobSha": "2d7d60ec0329e799d806173bc644bb4721209a0a",
+      "sha256": "693f4823cb3900c060f2f26c247922ef70f9b753e14d47c3c6d6f795d11bca73",
+      "bytes": 2627,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/customer-parameters.ts",
+      "gitBlobSha": "2116c3262083a8b18b634826457f1c0a745c6bf5",
+      "sha256": "d1b4fc2ff786d32d819200006d0e59a376dbbb4a5e41775f3e02411e28facb38",
+      "bytes": 3926,
+      "source": "exact Git object"
+    },
+    {
+      "path": "packages/engine/src/calculation/market-cost-policy.ts",
+      "gitBlobSha": "eb2874f4e2df32e0264048111b7d80d2b8023763",
+      "sha256": "a63d64b10f5ee003bf709816b88aab12848a05cc3f8fcde0788d65c45f4d17d9",
+      "bytes": 269,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/business-settings.ts",
+      "gitBlobSha": "050c7afdd59db1c67d65e0ed6442380b37b4782a",
+      "sha256": "4f1c35ecf44c7af7998d79365a41e336975a62cb192bc4351af742a77d29e511",
+      "bytes": 20713,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/market-logistics.ts",
+      "gitBlobSha": "397b64bc02a0ce9a430eecbb0ac3197e48f9e701",
+      "sha256": "ea9ff9af00c3cb94df62e0f86fad3a06fa86389d1b993c9d5f0f3feedab1ab27",
+      "bytes": 2179,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/settings-validation.ts",
+      "gitBlobSha": "e26adf247f6502945189d98eecf0bafd17d7fa51",
+      "sha256": "9e4700721c61e484d724b166257bd458c39f2409c39b0401d086d9a563d79886",
+      "bytes": 4869,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/japan-default-fuel.ts",
+      "gitBlobSha": "52edfeaf5b1acdfdb270a9a0006ebe31e30b7f4b",
+      "sha256": "9d5925795142b6b787e848e1dec59a403675b5d14077ef545c708acb3d02fc54",
+      "bytes": 536,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/feed-rate-snapshot.ts",
+      "gitBlobSha": "64085ebe4d10e09b53b6d907d188d538a7fddf53",
+      "sha256": "80d312b89924ce9eada6afc5433c4dc5b9906af2632ace27ff5e10a11b0b7006",
+      "bytes": 1099,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/engine-input.ts",
+      "gitBlobSha": "902b1d9754294086e60dab2ede3b06f43b7a8632",
+      "sha256": "a3901997be2f7bd4fedf9ceabde7518921d9768948ef1aa9499b3e7c9464eafd",
+      "bytes": 607,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/saved-calculation-preview.ts",
+      "gitBlobSha": "05a93384f7ab27bcd1151cf586b409f44b3afee2",
+      "sha256": "9831a5a258b8c97da7fde500fb7df4b6169de4c4b1dffbec9a52b8639458548b",
+      "bytes": 1728,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/management-knowledge.ts",
+      "gitBlobSha": "ff46d7a27133d0c20d095d1391a0a767d57ed6c1",
+      "sha256": "4f76cc185bf83039ece391ca560a8546cbeea5b67e7b7283094ae1b277574b4b",
+      "bytes": 20883,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/saved-offer-calculation.ts",
+      "gitBlobSha": "04ef820ce53e1262b4e0f4071968d3c5a5b3a573",
+      "sha256": "f1371f5f5e3f319adc98b557312f14bff18eba34e7fd8f31627b73799c468e0c",
+      "bytes": 6371,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/production-month.ts",
+      "gitBlobSha": "1d6b83b53b7cb03298e62000ed54afa1bbc98373",
+      "sha256": "a145a5e07420250b206367542fa7e41c78b5bfde2fd56d86b701a9e1e35bf13b",
+      "bytes": 1757,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/power-display.ts",
+      "gitBlobSha": "a4a5bf594248143f60367d0307fc8bc91e7561b3",
+      "sha256": "405838bd8632995b2473b8f7958250e273409f6d7eb8373c032274976c18acde",
+      "bytes": 3122,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/recycling-power.ts",
+      "gitBlobSha": "55723cd6cadc4451209a96b09960f745a7451fd9",
+      "sha256": "7d04df60e5de67f84a544c9c8ae8f6a0d6412d5ce2f29b3f17184d3c8fbc2c9c",
+      "bytes": 2574,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/customer-price-breakdown.ts",
+      "gitBlobSha": "199718170640c552e1ceda3d0cdf7b61abc5fd8d",
+      "sha256": "49c9b6ea62d52caa2953ed0c87560f0a6a5243a7c8a29998c5a2dc7e89b392a4",
+      "bytes": 2518,
+      "source": "exact Git object"
+    },
+    {
+      "path": "data/catalog/research/public-quote-quarantine-20260916.json",
+      "gitBlobSha": "d3636cb1ad16d88e53eebbdea193c641cdeaa0a3",
+      "sha256": "a98f7d2da19079c34afec93c889b110673c96108e08d93e7e5d5c91678dc91d3",
+      "bytes": 56435,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/customs-breakdown.ts",
+      "gitBlobSha": "2bda0cbd765a1822eb954e88db13bee129a53331",
+      "sha256": "b3e373545806a753175e307ea9e3462ca331788e99058a6db7f3d551237743bb",
+      "bytes": 586,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/explicit-engine-displacement.ts",
+      "gitBlobSha": "963cb585b72931bf8ec5ffc541acf35e2a22b5f6",
+      "sha256": "6bd3816d3126616019a7c132284d34fb60f350ae422fe81eff8b7faef7fa2bf3",
+      "bytes": 1253,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/power-knowledge.ts",
+      "gitBlobSha": "6eb45bd94f59515100c246996366c5c117dbc486",
+      "sha256": "bdbdfd2f4a0f7adef345b4df25ae72fb5a5918646e70fb0ec83527b5812415b9",
+      "bytes": 5845,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/power-reference.ts",
+      "gitBlobSha": "b8321bedbc02bf27948bf39c46f9ff04d3998e37",
+      "sha256": "929a1a7432b48f4ca2ec8a3ef66826cb277231baa406d6f3e83631ae6fa3f6ec",
+      "bytes": 8136,
+      "source": "exact Git object"
+    },
+    {
+      "path": "data/catalog/source-gallery-review-v1.json",
+      "gitBlobSha": "ce0abce018cd5dc6c1b51e52e910833d7023091a",
+      "sha256": "52a6d28be0c3c1e3d115c07c5cc89059f9ca2d4148ee1fff8b1c91ce623e09a7",
+      "bytes": 2372,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/auction-sale-period.ts",
+      "gitBlobSha": "8a87c4dfeeec5d16cadf30136f90700f8c5245a3",
+      "sha256": "68d71f95f8b3265b696524a6a0b97827d1ca8b76e4fb1741af3bf184fdc2945d",
+      "bytes": 1549,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/japan-vehicle-policy.ts",
+      "gitBlobSha": "5030d28542b0534b4a28d5e62b9f96e093930c4a",
+      "sha256": "68f0a89e37d1e150ec338a14ab350ed611c79a571c918cca4ad7faa0e9f555db",
+      "bytes": 499,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/encyclopedia-identity.ts",
+      "gitBlobSha": "9f40fc491537ab697e226744a8c12c4d810c9a69",
+      "sha256": "5a1952bb7788f2b0507022263c68fb48e93576c7e171bd90796fc06d976197b8",
+      "bytes": 8628,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/japan-chassis-drive.ts",
+      "gitBlobSha": "7e78af4c0cb3ace6c456eb7af8d50d7146500703",
+      "sha256": "55bef9334d00b149137593a5bae9e4b70a25e01838322231ee5fd0e24b1d4867",
+      "bytes": 1215,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-request-diagnostic.ts",
+      "gitBlobSha": "69160ad140df9ab2d681a58cf2fc29b112ea6f9f",
+      "sha256": "fdefb3d8ba79c9c7b0353d4985a65ef3830714dffe285b3a1529c34efee37d61",
+      "bytes": 1211,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-routing.ts",
+      "gitBlobSha": "59d94f5d7b31f72439349bf65c5ddd09e6d4fb2b",
+      "sha256": "59fb83fcf78fac5be58047c43774d64eeb74aba23e16b4e009f830e0d4b68c77",
+      "bytes": 494,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-query-cache.ts",
+      "gitBlobSha": "bfd4bda358db205e5f5cb090be4fa1c5ad4b7d30",
+      "sha256": "4492410e00e8e6f3b6492e32318201e96d3c268c13ad539cf6faee7d866318c6",
+      "bytes": 5021,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-settings.ts",
+      "gitBlobSha": "722f1dab8c99379988646ecbcdb9f983f754c67b",
+      "sha256": "285844aedfdf496962690b8adef034efcc6debd00605d0baf20fea7ba4a52cdc",
+      "bytes": 1313,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/collection-controls.ts",
+      "gitBlobSha": "3d08f64a048b6ec60cbb5cdd2fc983034ce0f478",
+      "sha256": "2d19285c497e4cd2420f88ba1a04eb33fbda6b482870ed9a32900ee4b88a91cc",
+      "bytes": 5383,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-saved-search.ts",
+      "gitBlobSha": "4b223019765d79b617ac9325dc08545778df8093",
+      "sha256": "b40eea7c37d96ad25abddf66519689203106cec52047ae5fabe317b428fddff1",
+      "bytes": 4114,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-quota.ts",
+      "gitBlobSha": "e6d772ac35565e08d9d5dd79523b08fde5672cc0",
+      "sha256": "96eb35b1afe44885150f94f3e9823ec664a5cc8792253426aec79db16fca7734",
+      "bytes": 1450,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-refusal.ts",
+      "gitBlobSha": "7f22f9e39deb2ddcbaa4d6e7c994832e2118c02c",
+      "sha256": "dac06809358b1b87c756ceaaa2e8731eb1038727df3826847c21670d5d952512",
+      "bytes": 732,
+      "source": "exact Git object"
+    },
+    {
+      "path": "packages/engine/src/calculation/russiaCustoms.ts",
+      "gitBlobSha": "c4a65f561be343458312e08a5f1e7bb8bcd1c370",
+      "sha256": "87146e1e1e62a5051927c88e9bdc86546074707c0d58f7fc250b2bbbbb03d3cd",
+      "bytes": 20485,
+      "source": "exact Git object"
+    },
+    {
+      "path": "scripts/encyclopedia/power30-precedents.mjs",
+      "gitBlobSha": "8998cd5232cb3e96b68f9bad9f8a1b7955a96ac4",
+      "sha256": "73b96cad1da77b8a4964a004187bfa75d991b1aa7945c2ab7f907a8caad0d813",
+      "bytes": 6650,
+      "source": "exact Git object"
+    },
+    {
+      "path": "data/catalog/power-reference/reported-power30-precedents.json",
+      "gitBlobSha": "2af8ef73f24e50e7e9cbe9de4a40a992b7ff7bd7",
+      "sha256": "eca07db55227b86eabfa582a46c45dff0bef764475b10854b6939cbb8a3cafbb",
+      "bytes": 101596,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/offer-parameter-draft.ts",
+      "gitBlobSha": "4476126af1671daa5bd8bea9a89dd2032d97393d",
+      "sha256": "175eeee1ec96b2b12172cd95ef26e0dcc03eb142219b1925da3728a09fc34e54",
+      "bytes": 2270,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/power-parameter-draft.ts",
+      "gitBlobSha": "017238e8323993bb03a278e92fa5403d278e934f",
+      "sha256": "1e10d65d2a9543923e82922267bd2e5ad54e8062cf1316047b12a383cc7854a9",
+      "bytes": 2868,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/crm-activity.ts",
+      "gitBlobSha": "6b3a24789078898fa48f0066fdd6791496f10a03",
+      "sha256": "50f8d42ba6131dcf492131966ada337ddd16c5b16634bf6e77c310f034828516",
+      "bytes": 8355,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/saved-calculation-input.ts",
+      "gitBlobSha": "dbdc27b2e26f584c95373b6eace451d33eaa2b45",
+      "sha256": "7a9784ab39b417ab0b70b0caa02ce99fb57cafa47998865418fa38b843db541e",
+      "bytes": 670,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/schema.ts",
+      "gitBlobSha": "48d6897c915e823d65315c9523fc6cc6adb2c262",
+      "sha256": "729508e541536812a77de8c3e5e22afafd232330998404e21c119d3d946e40cf",
+      "bytes": 7152,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/japan-chassis-drive/manifest.ts",
+      "gitBlobSha": "86728c468b258e0708dd0e47f1b2d435b6badf63",
+      "sha256": "a561a2f525da8d28746734d103f081eb60bfd2f0e3d63797cab07edc25a015f6",
+      "bytes": 264,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/commercial-parameters.ts",
+      "gitBlobSha": "bc341263247f18dd5073480cd7d62fa519b1351c",
+      "sha256": "0325f167a595b804a6d4508c28832692348f5f1858a0c3a49935826f2378c5ea",
+      "bytes": 1613,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/crm-customer-group.ts",
+      "gitBlobSha": "cc64745724fd75bacc93f9fb2c9804701e4a5de1",
+      "sha256": "e1efce5fde9e663eb1e56105ccaa0b1578f2177a62ce9e1e4c8243fe54881763",
+      "bytes": 1017,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/account/crm-accounts.ts",
+      "gitBlobSha": "ad00f84247ff58830bb1ccf1af447d1e2a9651a5",
+      "sha256": "c08b502080ea56d0b27bfb092960ef8ba1cdaddc25e1d8fe3aee3d9d16ee419a",
+      "bytes": 2073,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/platform-access.ts",
+      "gitBlobSha": "dd080259e9bae61f6d4a7c5f3995ec36e942791f",
+      "sha256": "e42e8467fdda7ac54edd55596b95949e32a5d8d7d8f554052e514a75f9d33926",
+      "bytes": 703,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/review-activity.ts",
+      "gitBlobSha": "a9dfd46e9e807ef73f771e41cec6a68ac8f3199c",
+      "sha256": "d8756df7c11c5a8b0d7972ef6795af6dd647fe3accb8b206453b72fece580612",
+      "bytes": 1811,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/document-workspace.ts",
+      "gitBlobSha": "892353fb2bed8707d5d6e6e7472cb94c3fd89673",
+      "sha256": "cf08d4a616d37ec5e9d2eb65317d554dc8f321a668574ec05db73905692f494a",
+      "bytes": 1406,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/crm-discussion.ts",
+      "gitBlobSha": "e575f21bf77ec202b7ff651a8652d994b73d2f4d",
+      "sha256": "d2d5ee9da7c4ab2b93b940bf099e7fc87d215b29cb2916ceec33e899cf7cde26",
+      "bytes": 1718,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/crm-notification-store.ts",
+      "gitBlobSha": "8d61b7fe8129b54663edd1edb93fe1759f508250",
+      "sha256": "34bb4689e9719ae4fcdda025b91af1718c32efaa88330eb38ba0a45ae111be76",
+      "bytes": 1492,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/auth.ts",
+      "gitBlobSha": "827b5c45e3bb785838961ee2e2739c6dec18930b",
+      "sha256": "3c2ecf8505927f70619bc38688443e18c66fbc8a03bde4a64069ff7593081267",
+      "bytes": 5547,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/crm-permissions.ts",
+      "gitBlobSha": "7fe1e93301c40bf11099d73b6f7410e21855d246",
+      "sha256": "d5daaa6c7c4aefcbd418db6629ebe4c883652cddc3b21f9b59fb395311a69956",
+      "bytes": 8576,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/crm-visibility.ts",
+      "gitBlobSha": "2dde272e4a5aee91c9746e32506fc01aec37c710",
+      "sha256": "bd5f125ec8bd357f238a59708883c430541a6b70eb02b8b8c9fedfdfa0573f06",
+      "bytes": 2059,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/crm-users.ts",
+      "gitBlobSha": "2ee2bf02ad3a15c3eb63801369fb0e19059867c7",
+      "sha256": "bb5276b78d8723e957cc607497935491bb1bf91d3e1642317ea7faac5c9367b6",
+      "bytes": 1746,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/crm.ts",
+      "gitBlobSha": "2777a8908cdd4f350821a5bda48a7146c7dd1ba0",
+      "sha256": "5a17e44be8bd092675f1da6efc672655b9ca6c5d0793d7dd1ebcf090c9600343",
+      "bytes": 2204,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/compact.ts",
+      "gitBlobSha": "add1c87e1a9088d6d38bfa6de610723a88c98348",
+      "sha256": "335649ddcc996103d1390ea87ed1d17c6aa454860315a0c7f22aed88fd4d164d",
+      "bytes": 4568,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0000.json",
+      "gitBlobSha": "99e9f96f19398f9554dd8f5820a9703b1b522c50",
+      "sha256": "23ab77bdc76b967c0201168a2a9269010958793c972b46b40cd5308e815f8455",
+      "bytes": 3634,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0001.json",
+      "gitBlobSha": "e7ffaf1c669c9b9ee9ed500b78b18d96a72c1b3f",
+      "sha256": "95674105de5b5dc6157013cf1ad104072828de40d06c1f01fd69c3369a19ca0e",
+      "bytes": 3565,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0002.json",
+      "gitBlobSha": "45f389eeee6f87ac58807af7c2547e832d655e43",
+      "sha256": "dc4f2360f9f7e637ff77cf0435e64358501384605a36d2de5bff4ceacce814b5",
+      "bytes": 3498,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0003.json",
+      "gitBlobSha": "5d7210309e76bc7fc795e3740b0305f824bdaf86",
+      "sha256": "384d6acc930d76286cf71b5a1c5b5c826038868e2922d071d61083ec99e6ba73",
+      "bytes": 3746,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0004.json",
+      "gitBlobSha": "0ee17369a1561dbb29993935edd6da3dd72a86e9",
+      "sha256": "7fcdb0317c0754abb0c78a7c75e0165db2ef9aa374e7563300af456e69e0f703",
+      "bytes": 3872,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0005.json",
+      "gitBlobSha": "850b6d03d51da9a47395dc6579bed03bb8c709f3",
+      "sha256": "f05c3ea21e2cb7871e92fabaf6e5fe66e12eb584e4d671ddf95ad4c3d3608087",
+      "bytes": 2942,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/ru-phone.ts",
+      "gitBlobSha": "ff08d6d3ec8081027b757ccf4ccdfbfd4ee49b37",
+      "sha256": "c043bdc23d646afbce4867fd812d2fe7325a582db9b24d4cfca3b29b9fe4b247",
+      "bytes": 544,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/lead-routing.ts",
+      "gitBlobSha": "7dcf779b53cc25cceaa5ddaf224cf0833008b6d0",
+      "sha256": "a6f394bf4a583d77196e1885042f0c375431da4ed21b7b432676dde2b71a9c3b",
+      "bytes": 334,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/account/auth.ts",
+      "gitBlobSha": "f3a2cb57601df259331a7e5fc5245f94ff9dcf07",
+      "sha256": "dcc4398ee626c72513964cc2df6d1f43191613dcd562179b3faea6ad19fa3ee2",
+      "bytes": 5577,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/access.ts",
+      "gitBlobSha": "11f4925bc3a2006e62d2566fa5df7e15c39db212",
+      "sha256": "da93e1aa31036985cac138537c7fd7ddc47250b8ab56f39b9afe0a8167d71759",
+      "bytes": 727,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/session-policy.ts",
+      "gitBlobSha": "9e452b390e01109b5e0dbc59d4e82639a2c7d068",
+      "sha256": "d1a95000089169baa823d7d1aa5d0903003ea4ddbea5aebad126c5198119bb29",
+      "bytes": 950,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/account/profile-name.ts",
+      "gitBlobSha": "7f215409ae254b4c6260e132d3d629d00d45289a",
+      "sha256": "d07575fbba6fa07c10d2fd512db01c0bfb57b5bbd6771dbea5ade89733cac19d",
+      "bytes": 913,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/account/registration-notice.ts",
+      "gitBlobSha": "ccc575889f3471fe3f8b6643234237b08ebaacf0",
+      "sha256": "e3dea73a2c142b9ed746aab9ac46cdd7855983b0e614b38554024f55f480b2dc",
+      "bytes": 1002,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/account/avatars.ts",
+      "gitBlobSha": "3ab2f06a0496c41baae95c53228ea2215b0e5183",
+      "sha256": "a418cbe2b2d40e6689b90b618b73ec6703b3f61a66e07ba70e90eae31d50cf31",
+      "bytes": 2352,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/account/phone.ts",
+      "gitBlobSha": "51c2d982e71d8a7288679d8eb50d56442c335c3c",
+      "sha256": "d8c3efaa31ffe6910c644141321e632f56956fdcfd897acedf2f3368712e999f",
+      "bytes": 1755,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/showcase-store.ts",
+      "gitBlobSha": "0a92f726a02b05fe47f5ca88d28d8ddbf760c301",
+      "sha256": "358044add7d4ee8801bdf58d36f97aeff4b30400b683409e359fc8fa90fbedc3",
+      "bytes": 6634,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/market-offer-server.ts",
+      "gitBlobSha": "5871239235874476e5fbe850f5a61a58b683b6b7",
+      "sha256": "52fb0707971336b7640738c10c7c69509abb86e08cbfe00106f7d3b294aa0411",
+      "bytes": 2047,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/site-controls.ts",
+      "gitBlobSha": "462f54c16aa5a073a136843728364b7c7427a6a8",
+      "sha256": "75e1eb8507d71d210a827ef59d478fa4d712d6092d31040142fb4e481ac5f9b7",
+      "bytes": 3977,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/account-appearance.ts",
+      "gitBlobSha": "5ab174242c7d54d595cd32c15084e357f82684e8",
+      "sha256": "116ed67a8d7ff0a55b7b6d7b4acc807a500335b3732db9ef53108a9b16c4f6ac",
+      "bytes": 3281,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/showcase-merge.ts",
+      "gitBlobSha": "de6bb926ca4d8d2cc9c27fb03c93d0f346ed75d0",
+      "sha256": "1cf0c35944f6b928d146f963a1603d6d2df56443a38447b71f29d131a894e494",
+      "bytes": 1092,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/profile-url.ts",
+      "gitBlobSha": "fb0924e2eb736a97f80153cc38281e0a560e7191",
+      "sha256": "114222c15c9ad4573b98a802a9fd216fd8942327f19bc55be36baf6348c8771a",
+      "bytes": 727,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/showcase-model.ts",
+      "gitBlobSha": "876ff96d69a0de4f4c817e21a40677673edfe542",
+      "sha256": "13d8e453c14dd339a5d38f259dabbe13656f3a5da60998bda4f9007d837c78c8",
+      "bytes": 23280,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/autocalc/scenario.ts",
+      "gitBlobSha": "8b49d29e989c235e1578faf51ec2252d8a181885",
+      "sha256": "4864d6f894f9364828cd562d61ef1a27d753ef387b2be1453e8ae60b79a76ef0",
+      "bytes": 2118,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/market-offer.ts",
+      "gitBlobSha": "04088fcfff6b89a1fed0e60c700810cee39b2b78",
+      "sha256": "d97752bad8b92063d04bc94c7ce7af2b9da72b0e2d2796267405d3461ced3b75",
+      "bytes": 2945,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/photo-limits.ts",
+      "gitBlobSha": "c8c5c4df117ded66ebef5f024fb495ceaae49296",
+      "sha256": "91128da111e00408524cf34945012763f979d694cec94d00f26c01fb910d4c0d",
+      "bytes": 43,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/video-review.ts",
+      "gitBlobSha": "47e001329fdf6874227edd997f3e35d97ed74999",
+      "sha256": "69c6d27df99f1e72248269629db8b608dcc09f559a41c8f4aa993c301e94b111",
+      "bytes": 5086,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/topavto-dealer.ts",
+      "gitBlobSha": "7b2dae12ec75296564298bced98b8f72802ef180",
+      "sha256": "1c459d4b170e061bb882de555201d1570a80c5b3f4bfe970973402de82c7c3e2",
+      "bytes": 511,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/requisites.ts",
+      "gitBlobSha": "3b4d2cb4794172cfcfaea2f82a6ff4cceeb7be15",
+      "sha256": "fc4618856e92762fe8d6e654ef862fe3a21b871bcfb64e8b7fc346e1882bbd82",
+      "bytes": 1770,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/delivery-estimate.ts",
+      "gitBlobSha": "c8507b7f06b21bca7380d064c4d1d8b270260193",
+      "sha256": "2bed6ce95ea62f145dc4d0e13aa3500252b46bcfec7c94e704c9c87fd7690fa1",
+      "bytes": 3627,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/service-pricing.ts",
+      "gitBlobSha": "f60bb46047e9345830c0fd5067f35e51c10ca8a2",
+      "sha256": "81ebc3256f8aecdc351fb1f7a9a505d422ebf5d228279a87170b73929e994423",
+      "bytes": 1368,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/dealers/catalog-markets.ts",
+      "gitBlobSha": "78fc6d48e6e0cd3cc1bc004d1cb45fa1edcb7a41",
+      "sha256": "e1752bf491dafe45ef18eb3d49467974644bf786e8d5079a90e98092eb555a62",
+      "bytes": 564,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/public-year-range.ts",
+      "gitBlobSha": "d990f13a9866e02936e7205c04c8e8df218382f9",
+      "sha256": "53c3c8c64cf501b1ee8f07ee981b7f2df51f1ad8a6eac9a9c14b328f6ad05133",
+      "bytes": 365,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/autocalc/identity.ts",
+      "gitBlobSha": "d916450017544b809f0506f0b3240be8dda70f7d",
+      "sha256": "9c483bbdc5bcadf50e6b0c9a32f845f3430dcfe58083f26efe427ce4c95ac975",
+      "bytes": 787,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/autocalc/source.ts",
+      "gitBlobSha": "0effaa8d2dd85017bee661836dc6263de86e44e3",
+      "sha256": "2f876c8c8d37e57c4d516146e3efa5715bf8662b632c2f0e8c137c026f484d6c",
+      "bytes": 9912,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/location/russian-cities.json",
+      "gitBlobSha": "57ac943281cc9f8e239bd0dfacc28fb3ff7d4fa3",
+      "sha256": "095ce1aeb8360c5df91196821f7a5999ff4778fad88a8a5cd88d3076a28180b9",
+      "bytes": 148209,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/location/cities.ts",
+      "gitBlobSha": "1b10e784f4a5411e4a4a33dd884650b246d3bd1a",
+      "sha256": "8d0231d766e0b82d8da332cf7792a88d71e0345d7244d91d94703d92ebb83314",
+      "bytes": 873,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/autocalc/source-images.ts",
+      "gitBlobSha": "86a211f12f5cfb5fcda58415de70aa269442c4fe",
+      "sha256": "5ffc1b5a4de44822bd643e4c1b3affb00fbc0ccd81942f7b8349a47541a4e765",
+      "bytes": 1960,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/autobot/pdf-source.ts",
+      "gitBlobSha": "d131fda2a704ac864fe8da7d84e6ba51fb5aba08",
+      "sha256": "63dd63b5ab8db09b17b4925c34543ca794981964734ef8e59f5f17b7a3105fec",
+      "bytes": 1064,
+      "source": "exact Git object"
+    },
+    {
+      "path": "apps/web/lib/catalog/offer-images.ts",
+      "gitBlobSha": "70910bc441f6526e173131f4dc9865045664976a",
+      "sha256": "3b9cf361972ae98f96e5fce232236bbf87046da013af9f1f07b4d83a0f774018",
+      "bytes": 816,
+      "source": "exact Git object"
+    }
+  ],
+  "missingLocalInputs": [],
+  "dynamicRuntimeImportsNotExecutedOrProven": true,
+  "source11Unchanged": true
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "publishedAtObservationUtc": "2026-12-03T11:37:27.934837+00:00",
+  "kind": "release98-bound-evidence-publication",
+  "repository": "jeep-jim/AvtoCena",
+  "branch": "work/release98-bound-evidence-20261203",
+  "commit": "7c2fe937536b5985f90472420666a96d19f7e2cf",
+  "tree": "dceb3dbb2e0a286b5d33e94fbb63378fc9d2ffa8",
+  "soleParent": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "packageSha256": "7ded6bf3f5211b7f01c2d4882250f15cd6460053a0d51af56ed3d9a689417969",
+  "freezeSha256": "47ce46dddff4a0c564a3a8924d5125aa6c767aec7a90f9426b603e120b334162",
+  "fileCount": 36,
+  "frozenFileCount": 26,
+  "totalBytes": 244015,
+  "manifestSha256": "cb5a18f129cc971c67ee5caf61805135511e30f70a6209a8b2a3019821bf8e95",
+  "patchSha256": "cdd2691ee1680431ed3b4e320099606bbf43d4d6d14ba0dc3a0b11345e7a3cc8",
+  "nativeSourceHashProofSha256": "0c0432b7df15784d9586943527453afe9dba73acbddbc6b5487464fdcef3a265",
+  "nativeReadback": {
+    "canonicalCommitSoleParentAndTreeMatched": true,
+    "compareExactly36Additions": true,
+    "all36FileBytesSha256AndGitBlobsMatched": true,
+    "branchSha": "7c2fe937536b5985f90472420666a96d19f7e2cf",
+    "mainSha": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+    "priorCi198EvidenceSha": "596589a76ce658ed355e1b2e0dcc38b84c2284e6"
+  },
+  "privateActualInputsIncluded": false,
+  "rawLogsArchivesNonceOrCredentialValuesAdded": false,
+  "mainOrPriorEvidenceRefChanged": false,
+  "workflowMarkersChanged": false,
+  "productionOrHostOrProviderCalls": 0,
+  "releaseAcceptanceClaimed": false,
+  "scope": "Durable frozen invocation audit evidence only; actual release98 outcome remains separately audited."
+}

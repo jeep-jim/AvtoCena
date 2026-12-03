@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "kind": "post98-operations-eba9-unbound-git-safe-package",
+  "baseCommit": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "localDraftTree": "71b6eaeeb40ad1ec12977ff36f62fc793980480f",
+  "stage": "NOT_FOR_EXECUTION_pending_actual98_binding",
+  "files": [
+    {
+      "file": "post98-operations-eleven-paths.patch",
+      "sha256": "f6ec11543f7fab08e75f6351a624146dab4cf4a0480ac08cedafd435e9c9384f",
+      "bytes": 160371
+    },
+    {
+      "file": "file-manifest.json",
+      "sha256": "cbd0824278035d069e743674bb2833a4e2b4519bf43f07b5f414cc04a8a40d2f",
+      "bytes": 5100
+    },
+    {
+      "file": "source-byte-proof.json",
+      "sha256": "c488301f173359b802a4fbaf43279b530e4ea445384ad279dae5f0e045c35638",
+      "bytes": 2954
+    },
+    {
+      "file": "base-and-application-proof.json",
+      "sha256": "56eee32f8cd825c0f55995445c190b5bfcb43ee470da4a8278d1a773c535e55b",
+      "bytes": 859
+    },
+    {
+      "file": "dependency-preparation.json",
+      "sha256": "24bc6445d413574b9677cd7a582f9d2a80aeb0601b3ebb16929d1f5577741648",
+      "bytes": 101185
+    },
+    {
+      "file": "environment-preparation.json",
+      "sha256": "f274d4524c71329204c8c1011b8df7a7e94202c0c5a98ade75fbcb6da459fa4a",
+      "bytes": 3618
+    },
+    {
+      "file": "integration-preparation.json",
+      "sha256": "8224c6b71400a882e85d82341e3d25241de520264f4a57efa3c804a31f2f38fe",
+      "bytes": 3706
+    }
+  ],
+  "mandatoryIgnoredLogs": [],
+  "privateNativeLogsArchivesOrHostDataIncluded": false,
+  "source11ChangedByPackaging": false
+}

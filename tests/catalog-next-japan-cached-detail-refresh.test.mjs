@@ -190,6 +190,10 @@ function wire(options = {}) {
   let clock = AT; const calls = [], objects = new Map([[key('A'), record('A', AT - 6 * DAY)]]); let rev = 1;
   const fetcher = async (input, init) => {
     const u = new URL(input); calls.push({url: u, init});
+    if (options.response) {
+      const response = await options.response(u, init, {objects, calls});
+      if (response !== undefined) return response;
+    }
     if (u.origin === P.origin) return options.site?.(u, init) ?? new Response(null, {status: 308, headers: {location: '/cars/offer/ajes-stats-A/toyota-test-2015', 'cache-control': 'no-store'}});
     assert.equal(u.origin, P.endpoint); assert.equal(init.redirect, 'error');
     const name = decodeURIComponent(u.pathname).slice(('/' + P.bucket + '/' + P.storagePrefix).length);
@@ -309,6 +313,22 @@ test('native REG proof reserves budget before its single GET and releases the le
   assert.equal(puts.length, 4, 'claim, reservation, result, release each use exactly one PUT');
   assert.deepEqual(puts.map(c => new Headers(c.init.headers).get('if-match')), [null, '2', '3', '4']);
   assert.equal(w.calls.filter(c => c.url.origin === P.origin).length, 1);
+  assert.equal(Object.hasOwn(result, 'failureDiagnostic'), false);
+  assert.equal(Object.hasOwn(result, 'cleanupFailureDiagnostic'), false);
+  assert.equal(result.transport.storageRequests, 21);
+  assert.equal(result.transport.checkpointPutAttempts, 4);
+  assert.deepEqual(w.calls.map(({url, init}) => {
+    if (url.origin === P.origin) return 'existing-detail-get';
+    if (url.searchParams.has('policy')) return 'bucket-policy';
+    if (url.searchParams.has('list-type')) return 'inventory-list';
+    if (url.pathname === '/' + P.bucket) return 'bucket-acl';
+    const checkpoint = decodeURIComponent(url.pathname).endsWith(P.checkpointKey);
+    if (init.method === 'PUT') return 'checkpoint-write';
+    return (checkpoint ? 'checkpoint-' : 'detail-') + (url.searchParams.has('acl') ? 'acl' : 'read');
+  }), ['bucket-acl', 'bucket-policy', 'checkpoint-acl', 'checkpoint-read',
+    'checkpoint-write', 'checkpoint-acl', 'checkpoint-read', 'inventory-list', 'detail-acl', 'detail-read',
+    'checkpoint-write', 'checkpoint-acl', 'checkpoint-read', 'existing-detail-get', 'detail-acl', 'detail-read',
+    'checkpoint-write', 'checkpoint-acl', 'checkpoint-read', 'checkpoint-write', 'checkpoint-acl', 'checkpoint-read']);
 });
 
 test('public/foreign ACL is refused before any website request', async () => {
@@ -322,6 +342,90 @@ test('network deadline aborts a stalled header read and does not leave a blockin
     now: () => clock, fetcher: (_url, {signal}) => { calls++; return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(Error('aborted')), {once: true})); }});
   clock += P.totalMs - 1; const start = performance.now(); await assert.rejects(cap.assertPrivate(), /japan_detail_refresh_/);
   assert.equal(calls, 1); assert(performance.now() - start < 1000);
+});
+
+test('failure diagnostics distinguish real header and body timeouts with only fixed request-local fields', async t => {
+  for (const phase of ['headers', 'body']) await t.test(phase, async () => {
+    let clock = AT, calls = 0, signal;
+    const cap = createDetailRefreshCapabilities({environment: {REGCLOUD_S3_ACCESS_KEY_ID: 'test-key', REGCLOUD_S3_SECRET_ACCESS_KEY: 'private-secret'},
+      now: () => clock, fetcher: (_url, init) => {
+        calls++; signal = init.signal;
+        if (phase === 'headers') return new Promise((_resolve, reject) => signal.addEventListener('abort',
+          () => reject(Error('https://private.invalid/?credential=private-secret')), {once: true}));
+        return new Response(new ReadableStream({start(controller) {
+          controller.enqueue(new TextEncoder().encode('private-response-body'));
+        }}));
+      }});
+    // Exercise the existing real abort timer without waiting eight seconds or
+    // changing any production budget. This capability has one millisecond left.
+    clock += P.totalMs - 1;
+    const result = await runJapanCachedDetailRefresh({invocation: invocation(), capabilities: cap, now: () => clock});
+    assert.equal(result.status, 'failed'); assert.equal(result.error, 'japan_detail_refresh_transport_timeout');
+    assert.deepEqual(result.failureDiagnostic, {operation: 'bucket-acl', method: 'GET', requestOrdinal: 1, phase});
+    assert(Object.isFrozen(result.failureDiagnostic));
+    assert.equal(Object.hasOwn(result, 'cleanupFailureDiagnostic'), false);
+    assert.equal(result.transport.storageRequests, 1); assert.equal(result.siteRequests, 0);
+    assert.equal(result.leaseAcquired, false); assert.equal(result.leaseReleased, false); assert.equal(result.sweep, null);
+    assert.equal(calls, 1); assert.equal(signal.aborted, true);
+    assert(!/private-|credential|response-body|s3\.regru|catalog\/partner-cache/.test(JSON.stringify(result)));
+  });
+});
+
+test('original exchange identity survives another exchange and an independent cleanup failure', async t => {
+  for (const cleanupFails of [false, true]) await t.test(cleanupFails ? 'cleanup failure' : 'cleanup succeeds', async () => {
+    let injected = false;
+    const w = wire({response: async (url, init) => {
+      if (!injected && url.searchParams.has('acl') && decodeURIComponent(url.pathname).endsWith(key('A'))) {
+        injected = true;
+        // Two other exchanges complete before this request rejects. A mutable
+        // global "current request" would incorrectly report their identity.
+        await w.cap.readCheckpoint();
+        throw Error('https://private.invalid/private-key?credential=private-secret');
+      }
+      if (cleanupFails && init.method === 'PUT' && JSON.parse(init.body).holder === null)
+        return new Response('', {status: 200, headers: {'content-encoding': 'gzip'}});
+    }});
+    const result = await runJapanCachedDetailRefresh({invocation: invocation(), capabilities: w.cap, now: w.now});
+    assert.equal(result.status, 'failed'); assert.equal(result.error, 'japan_detail_refresh_failed');
+    assert.deepEqual(result.failureDiagnostic, {operation: 'detail-acl', method: 'GET', requestOrdinal: 12, phase: 'headers'});
+    assert(Object.isFrozen(result.failureDiagnostic));
+    if (cleanupFails) assert.deepEqual(result.cleanupFailureDiagnostic,
+      {operation: 'checkpoint-write', method: 'PUT', requestOrdinal: 15, phase: 'response-validation'});
+    else assert.equal(Object.hasOwn(result, 'cleanupFailureDiagnostic'), false);
+    assert.equal(result.transport.storageRequests, cleanupFails ? 15 : 17);
+    assert.equal(result.transport.checkpointPutAttempts, 3); assert.equal(result.siteRequests, 0);
+    assert.equal(result.leaseAcquired, true); assert.equal(result.leaseReleased, !cleanupFails);
+    assert.equal(result.checkpointVerified, !cleanupFails); assert.equal(result.sweep.continuationPersisted, !cleanupFails);
+    assert.equal(result.counts.listed, 1); assert.equal(result.counts.examined, 0);
+    assert.equal(result.sweep.pendingInCurrentPage, 1); assert.equal(result.sweep.inventoryComplete, false);
+    assert.equal(result.sweep.refreshCoverageComplete, false);
+    const saved = JSON.parse(w.objects.get(P.checkpointKey));
+    assert.deepEqual(saved.pending, [key('A')]); assert.equal(saved.daily.siteAttempts, 0);
+    assert.equal(saved.holder?.runId ?? null, cleanupFails ? '123' : null);
+    assert(!/private-|credential|response-body|s3\.regru|catalog\/partner-cache/.test(JSON.stringify(result)));
+  });
+});
+
+test('a later nontransport failure clears stale diagnostic identity and ignores forged error metadata', async () => {
+  const w = wire({site: () => { throw Error('private-site-error'); }});
+  let writes = 0, metadataReads = 0;
+  const cap = {...w.cap, saveCheckpoint: async (...args) => {
+    if (++writes === 3) {
+      const error = Error('japan_detail_refresh_checkpoint_conflict');
+      for (const field of ['failureDiagnostic', 'cleanupFailureDiagnostic', 'operation', 'phase', 'cause', 'stack'])
+        Object.defineProperty(error, field, {get() { metadataReads++; throw Error('private-forged-payload'); }});
+      throw error;
+    }
+    return w.cap.saveCheckpoint(...args);
+  }};
+  const result = await runJapanCachedDetailRefresh({invocation: invocation('proof'), capabilities: cap, now: w.now});
+  assert.equal(result.status, 'failed'); assert.equal(result.error, 'japan_detail_refresh_checkpoint_conflict');
+  assert.equal(result.counts.unconfirmed, 1); assert.equal(result.siteRequests, 1);
+  assert.equal(Object.hasOwn(result, 'failureDiagnostic'), false);
+  assert.equal(Object.hasOwn(result, 'cleanupFailureDiagnostic'), false); assert.equal(metadataReads, 0);
+  assert.equal(result.leaseReleased, true); assert.equal(result.checkpointVerified, true);
+  assert.equal(result.sweep.refreshCoverageComplete, false);
+  assert(!JSON.stringify(result).includes('private-'));
 });
 
 test('schedule is always the normal operation and is bound to exact GitHub context and controller SHA', async () => {

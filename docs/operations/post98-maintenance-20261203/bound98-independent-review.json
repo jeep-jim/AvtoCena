@@ -1,0 +1,274 @@
+{
+  "schemaVersion": 1,
+  "kind": "post98-operations-actual98-bound-independent-review",
+  "reviewedAtUtc": "2026-12-03T12:19:14.693215Z",
+  "reviewedAtKrasnoyarsk": "2026-12-03T19:19:14.693215+07:00",
+  "verdict": "NO_OPEN_SOURCE_OR_BINDING_BLOCKERS",
+  "blockingFindings": [],
+  "reviewScope": "Read-only source/binding/byte and saved-result review of the eleven-path operational preparation; no operational invocation or new acceptance claim.",
+  "baseCommit": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "baseTree": "ac46d2c25c4d0b622f7a59fc4f64f4d880eb224a",
+  "localDraftTree": "792e1a964da9b40fb38c0633081b0e31835f1163",
+  "frozenInputs": {
+    "post98-operations-bound98-eleven-paths.patch": {
+      "path": "post98-operations-bound98-preparation/post98-operations-bound98-eleven-paths.patch",
+      "sha256": "989a3767895a1bc5b21de8c60151835875e59b1458a22ad127007e6d5ea585cd",
+      "bytes": 160378
+    },
+    "file-manifest.json": {
+      "path": "post98-operations-bound98-preparation/file-manifest.json",
+      "sha256": "9ec93d809688e523faefc9d11766c3ac1292cdadea8956c2ee7dcfaaaaba1313",
+      "bytes": 5482
+    },
+    "binding-only.diff": {
+      "path": "post98-operations-bound98-preparation/binding-only.diff",
+      "sha256": "0421fc9142ce8511dc722df46790ecdb7ba9cddb51cd1e5608e46e5b0e765a79",
+      "bytes": 6385
+    },
+    "source-byte-proof.json": {
+      "path": "post98-operations-bound98-preparation/source-byte-proof.json",
+      "sha256": "2cb08f934c00aeabd97ed57dd97d26820329f9b67ebe86b694b998a1bbdb7e15",
+      "bytes": 1914
+    },
+    "actual-binding-provenance.json": {
+      "path": "post98-operations-bound98-preparation/actual-binding-provenance.json",
+      "sha256": "08f4b63dc58788133f7f96b1cc5fc5b51963e015557ef9afb17d8ebab013972a",
+      "bytes": 8638
+    },
+    "validation.json": {
+      "path": "post98-operations-bound98-preparation/validation.json",
+      "sha256": "5d9b4d13d7597b093b4b698e449890b56070d1176287a8135e9850019ceb2661",
+      "bytes": 2466
+    },
+    "preparation-review.json": {
+      "path": "post98-operations-bound98-preparation/preparation-review.json",
+      "sha256": "dc948e9412f47506d88794d0b8d7d1607b35620c5ed42cf717f8550f1a87d97a",
+      "bytes": 3711
+    }
+  },
+  "sourceChecks": {
+    "independentlyVerifiedAllBeforeAfterSha256GitBlobBytesAndDraftTree": true,
+    "independentlyRegeneratedFullIndexPatchMatchesFrozenBytes": true,
+    "paths": 11,
+    "added": 8,
+    "modified": 3,
+    "deleted": 0,
+    "onlyFourFilesDifferFromReviewedUnboundEba9Draft": [
+      "scripts/catalog-next/china-retention-maintenance-entry.mjs",
+      "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+      "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "tests/catalog-next-china-retention-maintenance-entry.test.mjs"
+    ],
+    "otherSevenPayloadFilesByteIdentical": true,
+    "gcTargetAndReleaseCommentReversalRestoresEntireUnboundEntry": true,
+    "gcExecutableFunctionBodiesUnchanged": true,
+    "p0TwoPythonAndThreeJsLiteralReversalRestoresEntireUnboundV2Files": true,
+    "gcTestFiveLiteralReversalRestoresEntireUnboundTest": true,
+    "existingControls98FixtureMatchesExactBaseGitObject": true,
+    "sixteenMaterializedSparseInputsMatchExactBaseGitBytes": true,
+    "japanDiagnosticAndItsTestsUnchanged": true,
+    "requiredCiWorkflowUnchangedFromPreviouslyReviewedSixTriggerAdditions": true,
+    "historicalGitFetchModelSearchControlsAndAllOtherExistingCiCommandsPreserved": true,
+    "inheritedReleaseMarkerUnchanged": true,
+    "runtimeApplicationPricingFormulaAndHistoricalArchiveFilesChanged": false
+  },
+  "gcActualBinding": {
+    "fieldsVerified": 13,
+    "literalValuesChanged": 6,
+    "target": {
+      "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+      "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+      "imageId": "sha256:676d941c4efdb8cbdc8ccb4256716ded77d29f475d45f003a1983ecf06521958",
+      "generationId": "gen_china_46910850542_1",
+      "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+      "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+      "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+      "sourceObservedAt": "2026-12-02T16:25:40.464Z",
+      "sourceCursor": 13502909,
+      "planCanonicalSha256": "2dff0b9d848c36fe8a5bc2d0a7f0f9e5168ab0a8de37d7fecb756504bdf4b4fb",
+      "publicationRunId": "47096941747",
+      "publicationAttempt": "1",
+      "publicationRevision": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4"
+    },
+    "actualAudit": {
+      "path": "release98-filter-controls-apply-audit/release98-audit-result.json",
+      "sha256": "ed88b6cf453e2afb8edee3af3d59e4a9e577fe1db00d4217d847f0209fa1e331",
+      "bytes": 9922
+    },
+    "nativeRunMetadata": {
+      "sha256": "6c7969e786a47e8d938a51b5c2d59382945b044823108ceb7ef9c37be30fbc2f",
+      "runId": 47096941747,
+      "attempt": 1,
+      "conclusion": "success",
+      "headSha": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4"
+    },
+    "actualMemberPins": [
+      {
+        "kind": "cycle",
+        "member": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+        "sha256": "aa49212ac81681e4ebad7432ccc4d92ef90771a7af954c988bb003c8fb64d600",
+        "bytes": 2962
+      },
+      {
+        "kind": "image",
+        "member": "_temp/china-release-build/image-receipt.json",
+        "sha256": "abc87392d982bb62d5142889c1d096c695810cd40812a11e64cb99317fc1d46e",
+        "bytes": 26468
+      }
+    ],
+    "plans": [
+      {
+        "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+        "sha256": "409a7c631b04c78e036a7193d36cb8ca7489a37fd94db9e6ae11537acab36f49"
+      },
+      {
+        "path": ".github/operations/catalog-next/china-plan.json",
+        "sha256": "06b9c5ce7d6c51c15eca61aeb10c24278d0870bf50420bd75e94270b412c2409"
+      }
+    ],
+    "planCanonicalSha256": "2dff0b9d848c36fe8a5bc2d0a7f0f9e5168ab0a8de37d7fecb756504bdf4b4fb",
+    "canonicalHashIndependentlyRecomputedInPythonAndNode": true,
+    "canonicalAlgorithm": "SHA256(JSON.stringify(recursively sorted object keys; arrays retain order)); both independent implementations agree.",
+    "publicationOwnerBasis": "Actual code-release native run/attempt/head marker plus unchanged code-entry owner construction; not the preserved generation daily owner.",
+    "publicationOwnerSourceLocations": [
+      "scripts/catalog-next/code-entry.mjs:246",
+      "scripts/catalog-next/code-controller.mjs:56",
+      "scripts/catalog-next/code-controller.mjs:223"
+    ],
+    "freshStateFences": "checkedChinaRetentionMaintenancePlan and checkedChinaRetentionMaintenanceState remain before first lease CAS; authority/unchanged accepted+intent fingerprints and lease ownership are rechecked before collection/retirement and renewal.",
+    "privateStateLimit": "No independent raw accepted/intent/lease read was performed. Exported actual cycle/image/audit and native identity establish the configured target; invocation must still verify the fresh committed intent and exact state before writing."
+  },
+  "p0ActualBinding": {
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "collector": {
+      "path": "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "sha256": "fec5c309b2157c7fa1535b8aaa2456edf4500c79ff6adcac503da116aded0a08",
+      "bytes": 21534
+    },
+    "jsCollectorHashMatchesExactBoundPythonBytes": true,
+    "healthEvidenceCount": 6,
+    "healthEvidenceBasis": "Before/after checks.health entries in three already-audited release98 aggregate members; status=200, releaseSha=e0 and calculationVersion=4654… in all six. No new health request.",
+    "healthMemberPins": [
+      {
+        "kind": "mini",
+        "member": "AvtoCena/AvtoCena/catalog-next-japan-mini-related-count-live.json",
+        "sha256": "2acd5724b89b1bd15fcbe5a5641e39d6249fe622c5babbecc93b3c94c726e470",
+        "bytes": 5179
+      },
+      {
+        "kind": "nbox",
+        "member": "AvtoCena/AvtoCena/catalog-next-selection-usability-live.json",
+        "sha256": "332395fc74158000fbdb1dc7f8e9a54100926d745b4a3d0344b35e384722af70",
+        "bytes": 1994
+      },
+      {
+        "kind": "fit",
+        "member": "AvtoCena/AvtoCena/catalog-next-japan-chassis-reliability-live.json",
+        "sha256": "21fdd8df49bfc959ab2ac14c0d80fb2f63f9bce20e5255af51af393a9a0bf11e",
+        "bytes": 2052
+      }
+    ],
+    "forcedUnboundTestCasesPreserved": true,
+    "effectiveTcpLoopbackAuthorityAndUnknownFailClosedV2RulesUnchanged": true,
+    "fixedPathsSelectedDockerMetadataMetricLabelsAndPrivacyProjectionUnchanged": true,
+    "metricCollectionNotExecutedByThisReview": true
+  },
+  "preservedAuthority": [
+    "Marker-only exact main source, clean Git and protected regcloud-staging workflow; verification precedes step-only credentials.",
+    "GC retains fixed target, native deadline, fresh lease/CAS, accepted/intent fences, protected current/rollback and conditional release.",
+    "GC exposes no source preparation, builder, reservation, commit or source refresh callback.",
+    "lease_busy remains a skip; queue completion requires actual completed=true, pending=0 and released own lease.",
+    "P0 retains fixed host/known-host/helper/collector pins, no caller-selected runtime, read-only fixed paths, original time/byte limits and no retries.",
+    "P0 v2 serving attribution still requires effective TCP binding to IPv4 loopback or IPv4 wildcard; unknown/other protocol/IP do not grant authority.",
+    "Japan changes remain fixed request-local failure diagnostics only; original request counts, budgets, strict age rules, coverage, checkpoint and lease behavior remain unchanged."
+  ],
+  "savedValidation": {
+    "reviewerReexecutedTests": false,
+    "finalLogs": [
+      {
+        "path": "post98-operations-bound98-preparation/gc-targeted-tests-complete.log",
+        "sha256": "ede5d432150187a6bd732b190522dbbd3457acafd3ffc548db9443851020cc08",
+        "bytes": 12073,
+        "tests": 149,
+        "pass": 149,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "path": "post98-operations-bound98-preparation/japan-targeted-tests.log",
+        "sha256": "d8ec50d968554ea921f52e87f2741bb622753e040ccc9c31eb6c9d1a05709fdd",
+        "bytes": 3856,
+        "tests": 40,
+        "pass": 40,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "path": "post98-operations-bound98-preparation/resource-targeted-tests.log",
+        "sha256": "81ae5325c9c62a7576dffbd50a5e50856f0be417b5db838e5756c7f5bb880cb6",
+        "bytes": 2833,
+        "tests": 44,
+        "pass": 44,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    ],
+    "nodePassedAcrossThreeFinalGroups": 233,
+    "nestedPythonPassed": 13,
+    "pythonCountIsNestedInResourceNodeGroupNotAnotherNodeSuite": true,
+    "finalFailed": 0,
+    "finalSkipped": 0,
+    "priorSparseSetupFailureLogsPreserved": [
+      {
+        "file": "gc-targeted-tests.log",
+        "sha256": "1a18ce247af400a0e21e2afe5742f655821994199bf2d71c4b8e272b29123ee3",
+        "bytes": 33551
+      },
+      {
+        "file": "gc-targeted-tests-final.log",
+        "sha256": "f037fcf14be5e2ebc6c3a8b49d0b3f832d2007a70b1fc1dbd3537ee8b0e4a569",
+        "bytes": 13083
+      }
+    ],
+    "priorSetupResolution": "Sixteen exact-base missing inputs materialized, independently byte-checked; no additional production/assertion change beyond the declared binding and fixture literals.",
+    "meaningfulPreservedCases": [
+      "real marker Git fixture",
+      "exact accepted98 plan and source pins",
+      "valid prior7362 and unknown future state rejected before CAS",
+      "mid-acquire state change",
+      "foreign/replacement lease",
+      "deadline and uncertain deletion",
+      "actual GC queue drain",
+      "forced unbound P0 before environment/host",
+      "wrong runtime and unsafe resource projections",
+      "fixed transport and v2 TCP/loopback negatives"
+    ]
+  },
+  "remainingGates": [
+    "Root review and normal required native CI on the final composed operational controller before any operation marker.",
+    "Separate reviewed marker-only GC, Japan and P0 invocations, ordered without operational overlap.",
+    "Actual receipts are needed to claim GC completion, Japan coverage progress or current resource observations."
+  ],
+  "limits": [
+    "The historical retention4 deadline_job root cause remains unknown; this capability does not reinterpret that failure.",
+    "Japan refresh10 historical partial progress and coverage=false are unchanged; adding diagnostics is not a completed refresh.",
+    "Static zero source/build counters are supported by the unchanged capability call graph; they are not an independent live network trace.",
+    "No future runtime is admitted by this binding. A changed accepted runtime/publication must fail the exact guards until a separately reviewed update."
+  ],
+  "reviewerActions": {
+    "sourceOrIndexEdits": 0,
+    "rootCheckoutEdits": 0,
+    "nativeCalls": 0,
+    "siteProviderHostStorageCalls": 0,
+    "testReruns": 0,
+    "writes": "Only this separate sanitized review artifact."
+  },
+  "privacy": "Only source identities, public-safe hashes, numeric test totals and bounded conclusions are exported; no private accepted/intent/lease payload, nonce, ETag, credential, provider body or signed URL."
+}

@@ -1,0 +1,233 @@
+{
+  "kind": "post98-actual98-binding-provenance-v1",
+  "audit": {
+    "path": "release98-filter-controls-apply-audit/release98-audit-result.json",
+    "sha256": "ed88b6cf453e2afb8edee3af3d59e4a9e577fe1db00d4217d847f0209fa1e331",
+    "passed": true,
+    "finalFreezeSha256": "47ce46dddff4a0c564a3a8924d5125aa6c767aec7a90f9426b603e120b334162"
+  },
+  "nativeIdentity": {
+    "runId": 47096941747,
+    "attempt": 1,
+    "jobId": 144220312257,
+    "markerSha": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+    "controllerSha": "84b41cb08dad0879a845fb5ec928c9180125c8fd"
+  },
+  "actualAggregate": {
+    "id": 15714488998,
+    "sha256": "5ecebc20b90d4270209dfc5b29ab1e05b983ed06830865a91b8cc01ea4544de0",
+    "bytes": 53943,
+    "files": 18,
+    "crcChecked": true
+  },
+  "inputMembers": [
+    {
+      "kind": "cycle",
+      "member": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+      "sha256": "aa49212ac81681e4ebad7432ccc4d92ef90771a7af954c988bb003c8fb64d600",
+      "bytes": 2962
+    },
+    {
+      "kind": "image",
+      "member": "_temp/china-release-build/image-receipt.json",
+      "sha256": "abc87392d982bb62d5142889c1d096c695810cd40812a11e64cb99317fc1d46e",
+      "bytes": 26468
+    },
+    {
+      "kind": "mini",
+      "member": "AvtoCena/AvtoCena/catalog-next-japan-mini-related-count-live.json",
+      "sha256": "2acd5724b89b1bd15fcbe5a5641e39d6249fe622c5babbecc93b3c94c726e470",
+      "bytes": 5179
+    },
+    {
+      "kind": "nbox",
+      "member": "AvtoCena/AvtoCena/catalog-next-selection-usability-live.json",
+      "sha256": "332395fc74158000fbdb1dc7f8e9a54100926d745b4a3d0344b35e384722af70",
+      "bytes": 1994
+    },
+    {
+      "kind": "fit",
+      "member": "AvtoCena/AvtoCena/catalog-next-japan-chassis-reliability-live.json",
+      "sha256": "21fdd8df49bfc959ab2ac14c0d80fb2f63f9bce20e5255af51af393a9a0bf11e",
+      "bytes": 2052
+    }
+  ],
+  "plans": [
+    {
+      "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+      "sha256": "409a7c631b04c78e036a7193d36cb8ca7489a37fd94db9e6ae11537acab36f49"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-plan.json",
+      "sha256": "06b9c5ce7d6c51c15eca61aeb10c24278d0870bf50420bd75e94270b412c2409"
+    }
+  ],
+  "planCanonicalSha256": "2dff0b9d848c36fe8a5bc2d0a7f0f9e5168ab0a8de37d7fecb756504bdf4b4fb",
+  "canonicalAlgorithm": "SHA256(JSON.stringify(recursively key-sorted objects; array order unchanged)); independent Python JSON projection matched",
+  "gcTarget": {
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+    "imageId": "sha256:676d941c4efdb8cbdc8ccb4256716ded77d29f475d45f003a1983ecf06521958",
+    "generationId": "gen_china_46910850542_1",
+    "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "sourceObservedAt": "2026-12-02T16:25:40.464Z",
+    "sourceCursor": 13502909,
+    "planCanonicalSha256": "2dff0b9d848c36fe8a5bc2d0a7f0f9e5168ab0a8de37d7fecb756504bdf4b4fb",
+    "publicationRunId": "47096941747",
+    "publicationAttempt": "1",
+    "publicationRevision": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4"
+  },
+  "gcFieldsReviewed": 13,
+  "gcLiteralChanges": 6,
+  "gcReplacements": [
+    {
+      "field": "runtimeSha",
+      "before": "'7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622'",
+      "after": "'e0d734068d3a9f9a4226f37274ad9b559e5f0d64'",
+      "changed": true
+    },
+    {
+      "field": "runtimeTree",
+      "before": "'f655925c5fca276b87e57b41b431a0586bf68d0a'",
+      "after": "'105a853720cf186816b3a8704401cbd1390734a2'",
+      "changed": true
+    },
+    {
+      "field": "imageId",
+      "before": "'sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227'",
+      "after": "'sha256:676d941c4efdb8cbdc8ccb4256716ded77d29f475d45f003a1983ecf06521958'",
+      "changed": true
+    },
+    {
+      "field": "generationId",
+      "before": "'gen_china_46910850542_1'",
+      "after": "'gen_china_46910850542_1'",
+      "changed": false
+    },
+    {
+      "field": "generationManifestSha256",
+      "before": "'74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6'",
+      "after": "'74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6'",
+      "changed": false
+    },
+    {
+      "field": "pricingRuntimeSha",
+      "before": "'64c6338e0db23c8999096bceefbf113c0136fe15'",
+      "after": "'64c6338e0db23c8999096bceefbf113c0136fe15'",
+      "changed": false
+    },
+    {
+      "field": "pricingRuntimeTree",
+      "before": "'d2fc1f171316bfb0dc76f09e90409d4d7336f6b3'",
+      "after": "'d2fc1f171316bfb0dc76f09e90409d4d7336f6b3'",
+      "changed": false
+    },
+    {
+      "field": "sourceObservedAt",
+      "before": "'2026-12-02T16:25:40.464Z'",
+      "after": "'2026-12-02T16:25:40.464Z'",
+      "changed": false
+    },
+    {
+      "field": "sourceCursor",
+      "before": "13502909",
+      "after": "13502909",
+      "changed": false
+    },
+    {
+      "field": "planCanonicalSha256",
+      "before": "'b74698f4b098b08e745df77508cd2057b5ee1ee02930ac44109f097a39d23aa3'",
+      "after": "'2dff0b9d848c36fe8a5bc2d0a7f0f9e5168ab0a8de37d7fecb756504bdf4b4fb'",
+      "changed": true
+    },
+    {
+      "field": "publicationRunId",
+      "before": "'47050546456'",
+      "after": "'47096941747'",
+      "changed": true
+    },
+    {
+      "field": "publicationAttempt",
+      "before": "'1'",
+      "after": "'1'",
+      "changed": false
+    },
+    {
+      "field": "publicationRevision",
+      "before": "'864f1795c127a3d6b95d7b9b673228b3093f4338'",
+      "after": "'eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4'",
+      "changed": true
+    }
+  ],
+  "p0": {
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "boundCollectorSha256": "fec5c309b2157c7fa1535b8aaa2456edf4500c79ff6adcac503da116aded0a08",
+    "literalAndHashReplacements": 5,
+    "healthEvidence": [
+      {
+        "source": "mini",
+        "pointer": "/checks/health/0",
+        "phase": "before",
+        "status": 200,
+        "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      },
+      {
+        "source": "mini",
+        "pointer": "/checks/health/1",
+        "phase": "after",
+        "status": 200,
+        "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      },
+      {
+        "source": "nbox",
+        "pointer": "/checks/health/0",
+        "phase": "before",
+        "status": 200,
+        "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      },
+      {
+        "source": "nbox",
+        "pointer": "/checks/health/1",
+        "phase": "after",
+        "status": 200,
+        "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      },
+      {
+        "source": "fit",
+        "pointer": "/checks/health/0",
+        "phase": "before",
+        "status": 200,
+        "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      },
+      {
+        "source": "fit",
+        "pointer": "/checks/health/1",
+        "phase": "after",
+        "status": 200,
+        "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      }
+    ]
+  },
+  "bindingDeltaPaths": [
+    "scripts/catalog-next/china-retention-maintenance-entry.mjs",
+    "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+    "scripts/regcloud-resource-snapshot-post98-20261203.py",
+    "tests/catalog-next-china-retention-maintenance-entry.test.mjs"
+  ],
+  "sourceGuardBodiesChanged": false,
+  "privateStateIndependenceClaimed": false,
+  "privateStateLimit": "Actual native exported cycle/image/health and frozen audit bind the configured target. Accepted/intent/lease are not independently re-read; unchanged GC invocation must verify exact state and committed code owner before first CAS.",
+  "unboundBundlesModified": false,
+  "nativeHostStorageSiteProviderCalls": 0,
+  "markerCreated": false,
+  "testsRunYet": false
+}

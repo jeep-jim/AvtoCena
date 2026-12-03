@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "kind": "post98-controller-root-prepublication-review-v1",
+  "checkedAt": "2026-12-03T12:19:57.861576+00:00",
+  "baseSha": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "sourceOnlyTree": "792e1a964da9b40fb38c0633081b0e31835f1163",
+  "sourceManifestSha256": "9ec93d809688e523faefc9d11766c3ac1292cdadea8956c2ee7dcfaaaaba1313",
+  "sourceFiles": 11,
+  "sourceAdded": 8,
+  "sourceModified": 3,
+  "sourceDeleted": 0,
+  "peerReviewSha256": "65a22264e7e0881545cd4822dafbc08e3f8f0e74bf8584f123bd7adc5ff628b8",
+  "checks": {
+    "rootReconstructedSourceTreeEqualsAuthor": true,
+    "rootPythonCanonicalSelectedPlanSha256": "2dff0b9d848c36fe8a5bc2d0a7f0f9e5168ab0a8de37d7fecb756504bdf4b4fb",
+    "rootReadBound13GcFieldsAndP0Pins": true,
+    "runtimeAndCalculationConfirmedByOrdinaryLiveHealth": true,
+    "requiredCiWorkflowChangesOnlySixPathTriggers": true,
+    "sourceBodiesUnchangedFromReviewedUnboundDraftExceptJapanDiagnostic": true,
+    "operationalMarkersNotAddedOrChanged": true,
+    "appRuntimeUnchangedByThisController": true,
+    "nativeMainReadbackAt121844ZEqualsBase": true,
+    "nonterminalMainRunsInBounded100At121844Z": 0
+  },
+  "evidencePublicationCommit": "4bf0deb41cc16688933badc295a8b56ac596c81c",
+  "liveReviewSha256": "ab0cf0c5f8851c863d6470c88cfddc00c558c699715e5700f3f4d9549e9a461d",
+  "tests": {
+    "nodePassed": 233,
+    "pythonNestedPassed": 13,
+    "skipped": 0,
+    "rootRepeatedTests": false,
+    "basis": "Author frozen test logs, independently reviewed; Python13 is nested inside resource JS44."
+  },
+  "nextGate": "Native required CI for the exact new controller, then separate sequential exact-marker operations; local PASS is not operational acceptance.",
+  "limits": [
+    "Raw accepted/intent state has not been independently fetched. GC invocation freshly checks its pinned accepted/intent/plan identity before lease/CAS/deletion.",
+    "A single P0 snapshot cannot prove complete monitoring/history/alerts or two scheduled update cycles.",
+    "Old diagnostics and failed checks remain preserved."
+  ]
+}

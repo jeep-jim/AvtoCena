@@ -1,0 +1,400 @@
+{
+  "version": 1,
+  "kind": "catalog-filter-controls-release98-accepted-summary-v1",
+  "passed": true,
+  "native": {
+    "runId": 47096941747,
+    "runNumber": 98,
+    "attempt": 1,
+    "jobId": 144220312257,
+    "workflowId": 430265945,
+    "conclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47096941747",
+    "startedAt": "2026-12-03T11:32:37Z",
+    "completedAt": "2026-12-03T12:04:08Z",
+    "completedAtKrasnoyarsk": "2026-12-03T19:04:08+07:00",
+    "steps": 48,
+    "successfulSteps": 41,
+    "expectedSkippedSteps": 7,
+    "failedSteps": 0,
+    "durationSecondsObserved": 1891
+  },
+  "invocation": {
+    "controllerSha": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+    "markerSha": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+    "markerTree": "ac46d2c25c4d0b622f7a59fc4f64f4d880eb224a"
+  },
+  "accepted": {
+    "status": "accepted",
+    "published": true,
+    "completed": true,
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+    "imageId": "sha256:676d941c4efdb8cbdc8ccb4256716ded77d29f475d45f003a1983ecf06521958",
+    "retainedRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "retainedImageId": "sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227",
+    "retainedImageEvidenceBasis": "Exact source-bound predecessor image from accepted97 and reviewed source preparation; retentionPreserved is confirmed by release98 exported evidence. The cycle report does not separately export retainedImageId, and this auditor did not read raw private accepted state.",
+    "generationId": "gen_china_46910850542_1",
+    "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+    "sourceObservedAt": "2026-12-02T16:25:40.464Z",
+    "sourceCursor": 13502909,
+    "finishedAt": "2026-12-03T12:03:44.345Z",
+    "finishedAtKrasnoyarsk": "2026-12-03T19:03:44.345000+07:00"
+  },
+  "sourceAndPricing": {
+    "runtimeFiles": 8,
+    "runtimeSoleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "frozenHelperFiles": 317,
+    "sourcePreparationSha256": "534e8fef1011d55809d79b0c152e9a9b3015f02eff1545a06112992058625df7",
+    "runtimeDiffSha256": "f520ae7486021f68cd59a7aa82d2967780bce3ed19e752b20b6d26dec26f5c12",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingToServingPaths": 359,
+    "pricingToServingDiffSha256": "10fc91f9df8af11ecc512956d37c70e885107a69f91030f93f8763bd2e871783",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "calculationEvidence": "catalog-next-japan-chassis-reliability-live.json checks.health[0..1], verified by frozen audit; equal to accepted97 calculationVersion.",
+    "policyValues": {
+      "japanA4Power160ContinuationRequired": true,
+      "japanAdmittedPricingRequired": true,
+      "japanBrandDirectoryRequired": true,
+      "japanExactCountRequired": false,
+      "japanLiteralFamilyRequired": true,
+      "japanNumericCountRequired": true,
+      "japanNumericLabelOnlyRequired": true,
+      "japanObservedTimingRequired": true,
+      "japanPowerOrderRequired": true,
+      "japanPriceSortRequired": true,
+      "japanRubPriceDisplayRequired": true,
+      "japanSanctionsUiRequired": true,
+      "japanSourceBoundedIncrementalRequired": false,
+      "japanSourceCountRequired": true,
+      "japanSourceNamesRequired": true,
+      "japanSourcePriceOrderRequired": true,
+      "japanSourceSelectionRequired": true
+    }
+  },
+  "requiredCi": {
+    "runId": 47090965380,
+    "runNumber": 198,
+    "attempt": 1,
+    "jobId": 144199475680,
+    "controllerSha": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "completedAt": "2026-12-03T11:19:34Z",
+    "steps": 54,
+    "successfulSteps": 47,
+    "skippedSteps": 7,
+    "controllerTests": {
+      "tests": 3196,
+      "pass": 3165,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 31,
+      "todo": 0
+    },
+    "runtimeTests": {
+      "tests": 1202,
+      "pass": 1202,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "proofSha256": "de182671c7db45aeedf9923b54f8c2aff73424eec649bb8b2b8c927ed17bb5b0"
+  },
+  "sealedFixtures": {
+    "reports": 11,
+    "cases": 82,
+    "fullyDecodedPngs": 77,
+    "proofSha256": "1f361a616c4ccb43e8d324c5868096aeb688aa0b32a7660e80e355d895d12e41",
+    "archive": {
+      "id": 15714928763,
+      "sha256": "bc8d0c861ce1801824b941b387dc626c05211002509c3fae8ee06a664dbdca61",
+      "bytes": 5032361,
+      "files": 90
+    }
+  },
+  "filterPersistenceFixtures": {
+    "archive": {
+      "id": 15713234117,
+      "sha256": "57a360a9ba8a28ed4617a0178a02f0124afef46e2a087cda2009dec92fe1b359",
+      "bytes": 198668,
+      "files": 5
+    },
+    "proof": {
+      "version": 1,
+      "kind": "catalog-filter-persistence-offline-proof-v1",
+      "passed": true,
+      "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+      "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+      "sourceHashes": {
+        "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+        "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+        "apps/web/components/catalog/CatalogFilters.tsx": "c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd",
+        "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+        "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+        "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7"
+      },
+      "cases": 4,
+      "checks": 30,
+      "sourceFiles": 6,
+      "pageErrors": 0,
+      "externalRequests": 0,
+      "localFixtureApiRequests": [
+        2,
+        2,
+        0,
+        0
+      ],
+      "reportSha256": "1c795aeb94dce4f4575a83b4e2295a8b7543973362471b22afb717751cf0e507",
+      "fullyDecodedPngs": 4,
+      "screenshots": [
+        {
+          "name": "1440-dealer-open.png",
+          "width": 1440,
+          "height": 900,
+          "bytes": 66345,
+          "sha256": "8c37252b6947169e2290e0c10b39ed8aeb5807c23811d733f9e0ad76db8e1a32"
+        },
+        {
+          "name": "1440-public-open.png",
+          "width": 1440,
+          "height": 900,
+          "bytes": 66345,
+          "sha256": "8c37252b6947169e2290e0c10b39ed8aeb5807c23811d733f9e0ad76db8e1a32"
+        },
+        {
+          "name": "390-dealer-open.png",
+          "width": 390,
+          "height": 900,
+          "bytes": 40801,
+          "sha256": "c2ef1de0dc5e0bc651c3644354d322b6b8b3580f9b64dff26478f17a215a0b16"
+        },
+        {
+          "name": "390-public-open.png",
+          "width": 390,
+          "height": 900,
+          "bytes": 40804,
+          "sha256": "2c7b98fa8466bacb765782e233e155f3869ad40cae5abdca3449dae2c85ada59"
+        }
+      ]
+    }
+  },
+  "filterControlsFixtures": {
+    "archive": {
+      "id": 15715066622,
+      "sha256": "8e8933c82b79082f7018c058927aea5327d965102c8756835f6edb70868e3dd4",
+      "bytes": 223554,
+      "files": 5
+    },
+    "proof": {
+      "version": 1,
+      "kind": "catalog-filter-controls-offline-proof-v1",
+      "passed": true,
+      "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+      "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+      "sourceHashes": {
+        "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx": "4cf4f590d4eff8aaccba34625a6aa23ceaed10c3c13e106da1b8339c35883f54",
+        "apps/web/components/catalog/CatalogFilters.tsx": "c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd",
+        "apps/web/components/catalog/VehicleModelSearch.tsx": "ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9",
+        "apps/web/components/catalog/catalog-sidebar.css": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+        "tests/browser/catalog-filter-controls-fixture.tsx": "886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f",
+        "tests/browser/catalog-filter-controls.mjs": "5b68bd4f0d8c2c991ce25f1f95661cca235b4f7bf91ee0252c15926d2d23a017",
+        "tests/browser/model-search-controls.mjs": "8c090e00d4baa5ea6f2bff1129c622a075d1b3752f5185b61d8c0b0d61edc7e5",
+        "tests/browser/model-suggestions.mjs": "cd646e6b835283517e3df45b4b6753f0572842c949b3f6982f5e4789ea71ff8d"
+      },
+      "cases": 4,
+      "checks": 44,
+      "sourceFiles": 8,
+      "pageErrors": 0,
+      "externalRequests": 0,
+      "localFixtureApiRequests": [
+        1,
+        1,
+        5,
+        5
+      ],
+      "reportSha256": "ca69e93f62ac91ec2dbd0e9fa16372d628ffc93edb4b67908c6e7b37996363fc",
+      "fullyDecodedPngs": 4,
+      "screenshots": [
+        {
+          "name": "1440-dealer.png",
+          "width": 1440,
+          "height": 900,
+          "bytes": 87634,
+          "sha256": "2172b733fc1b94ac185bacebd3f9fea83cdca73d2709725255b5bf1f38db785c"
+        },
+        {
+          "name": "1440-public.png",
+          "width": 1440,
+          "height": 900,
+          "bytes": 87573,
+          "sha256": "e2f2ec44bc9206aeec447c60c639b077d342d004f75bccd7cbc72f292cb88639"
+        },
+        {
+          "name": "390-dealer.png",
+          "width": 390,
+          "height": 900,
+          "bytes": 32246,
+          "sha256": "ee2f0b6322ec6e3e915eede9e8887074338633f81c3f0f5646b2ea2ee15403e8"
+        },
+        {
+          "name": "390-public.png",
+          "width": 390,
+          "height": 900,
+          "bytes": 32266,
+          "sha256": "ce468b53bce4963973c46ee2850d317abbc9385542983677be4b980e2b955c9b"
+        }
+      ],
+      "limitations": [
+        "Synthetic navigation and saved fixture data; not Next/RSC or supplier evidence.",
+        "Chromium viewports; no physical phone or software keyboard claim.",
+        "The collapse action discards unsubmitted typed text; checkbox selections already applied remain selected."
+      ]
+    }
+  },
+  "totalFullyDecodedPngs": 85,
+  "live": {
+    "order": [
+      "MINI",
+      "N BOX",
+      "FIT"
+    ],
+    "nboxChassisCodes": 10,
+    "fitChassisCodes": 33,
+    "fitGs6Present": true,
+    "independentMiniArithmetic": true,
+    "independentFourReadDirectories": true,
+    "independentOrdering": true,
+    "codesAreNotVehicleCounts": true
+  },
+  "cleanup": {
+    "hostCleanupBeforeReserve": {
+      "completed": true,
+      "retiredContainers": 0,
+      "filesDeleted": 0,
+      "freedBytes": 0
+    },
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "already_absent",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+      "imageId": "sha256:b3b80497bfeae86ee3bae64416121e3dbda4463336b7af0164fa2160cdce57bf",
+      "diskFreeBytesBefore": 37100068864,
+      "diskFreeBytesAfter": 37100068864,
+      "measuredFreeBytesChange": 0,
+      "reason": "already_absent"
+    },
+    "hostCleanup": {
+      "completed": true,
+      "retiredContainers": 1
+    },
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "imageId": "sha256:13e8e88602d0d72d5dcafb74c960c09435175f0bef03f010604c9a45fce82321",
+      "diskFreeBytesBefore": 35933933568,
+      "diskFreeBytesAfter": 37125844992,
+      "measuredFreeBytesChange": 1191911424,
+      "reason": "exact_terminal_image"
+    }
+  },
+  "leaseReleased": true,
+  "retentionPreserved": true,
+  "pendingFlags": {
+    "hostCleanupPending": {
+      "present": false,
+      "value": null
+    },
+    "appImageCleanupPending": {
+      "present": false,
+      "value": null
+    },
+    "leaseReleasePending": {
+      "present": false,
+      "value": null
+    }
+  },
+  "sourceMutationCounters": {
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "timingObservation": {
+    "acceptancePolicy": "japan-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": true,
+    "durationIsObservationNotPerformanceThreshold": true
+  },
+  "desktopPaintReview": {
+    "ci198RootReviewSha256": "966e3fb822156219792a73d8dd92ff31a70b6f876aac1b5164cddca038684b60",
+    "ci198IndependentReviewSha256": "2f71d5f11649d03e0281c6a43db959a639330edac381b7662e9e472e8458d60b",
+    "finding": "Confirmed controls fixture omission of unchanged PublicHeader styles; a production regression was not established by that finding. Original screenshots and formal CI PASS remain unchanged.",
+    "ci198DesktopProductionPaintAcceptance": false,
+    "ordinaryPostInstallationVisualCheckRequiredByCi198Review": true,
+    "postInstallationReviewIncludedInThisReport": false,
+    "postInstallationEvidenceOwner": "Separate root live review; not inferred from these synthetic fixture screenshots."
+  },
+  "evidence": {
+    "criteriaSha256": "de3a25b88405a2fb3bfb37a5775345bf9f092c85d9a91c0471f82255e601a7ca",
+    "initialCiBindingSha256": "81b48c6d1c7f22ab9f8dfc6b07dfa0e84d7b852e1aa9e02777a2340266f533b0",
+    "preparedCoreSha256": "86c6b54b160ce44b4ee12a7c6fc7ba4ff75f1b07e2cf35c54c64b759e6347ffb",
+    "freezeSha256": "47ce46dddff4a0c564a3a8924d5125aa6c767aec7a90f9426b603e120b334162",
+    "auditSha256": "ed88b6cf453e2afb8edee3af3d59e4a9e577fe1db00d4217d847f0209fa1e331",
+    "auditOutputFile": "release98-accepted-audit.json",
+    "frozenPackageSha256": "7ded6bf3f5211b7f01c2d4882250f15cd6460053a0d51af56ed3d9a689417969",
+    "frozenPackageNativeCommitSha": "7c2fe937536b5985f90472420666a96d19f7e2cf",
+    "frozenPackageNativeTreeSha": "dceb3dbb2e0a286b5d33e94fbb63378fc9d2ffa8",
+    "aggregateArchive": {
+      "id": 15714488998,
+      "sha256": "5ecebc20b90d4270209dfc5b29ab1e05b983ed06830865a91b8cc01ea4544de0",
+      "bytes": 53943,
+      "files": 18
+    },
+    "nativeInputSha256": {
+      "run.json": "6c7969e786a47e8d938a51b5c2d59382945b044823108ceb7ef9c37be30fbc2f",
+      "jobs.json": "9f423cd5bfda11c62d59179655bd01d3621c6d9b37cb4d6c56162f14cba7da52",
+      "artifacts.json": "bd393b70c6aac8fa3d311c34aeac7144ead25ad1365eb9a03fc22792c8c5aaa1",
+      "job.log": "14b75331bdc2c784d8871a3d584c1a1a08dd1c1d9224c1a9d6eee02085331bf7"
+    },
+    "cycleReportSha256": "aa49212ac81681e4ebad7432ccc4d92ef90771a7af954c988bb003c8fb64d600",
+    "calculationLiveReportSha256": "21fdd8df49bfc959ab2ac14c0d80fb2f63f9bce20e5255af51af393a9a0bf11e",
+    "auditExecutionSha256": "bb28539f7152b174bce9b326e3c12499205244d1868f580fbe4b486ce16ea0c9",
+    "accepted97ReferenceSha256": "a1f097f0bb25edf064eddc0e115599c9cd5a4de88b6688990061212934b3c00a"
+  },
+  "checkedAt": "2026-12-03T12:12:02.400357+00:00",
+  "history": {
+    "ci196AndCi197FailuresUnmodified": true,
+    "ci196AndCi197CandidatesWereNotInstalledByThoseRuns": true,
+    "finalCriteriaAndFinalFreezeUnmodified": true,
+    "historicalRelease97EvidenceUnmodified": true,
+    "accepted97Runtime7362NowRetained": true,
+    "obsolete69ImageRemovedByRelease98": true
+  },
+  "limits": [
+    "Independent release98 auditor; historical release95 and release96 auditors remain separate.",
+    "Checks native exported reports; raw private accepted/intent/lease/host receipts, full oracle bytes and image.tar are not independently read.",
+    "Does not prove all-model live coverage, FIT filtered-list completeness, messenger delivery, or production staff authentication.",
+    "The expected China generation was approved from accepted97 evidence before invocation and matched the release98 exported reports; no separate fresh raw private accepted-state or host read was performed by this auditor.",
+    "Source/mutation counters exclude ordinary bounded public browser and image reads performed by the release workflow.",
+    "The controls and persistence fixtures use synthetic navigation and data. Their assertions and decoded screenshots do not prove complete Next/RSC behavior or physical-device behavior.",
+    "The transparent desktop controls fixture omits unchanged header-supplied styles. Production desktop paint is not established by this report; post-installation live visual evidence is recorded separately by root.",
+    "Cleanup removed the exact obsolete69 image and reported one retired host container. This does not prove that the separate generation GC queue is empty or that a P0 resource program is complete.",
+    "Disk free-byte observations in cleanup are instantaneous observations, not a capacity trend or storage benchmark.",
+    "N BOX and FIT figures are chassis-code counts, not vehicle counts; GS6 presence does not prove that its filtered vehicle list is complete."
+  ]
+}

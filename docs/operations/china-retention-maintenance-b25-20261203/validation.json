@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "kind": "china-retention-maintenance-b25-validation-v1",
+  "sourceManifestSha256": "134f4197c8d62818c4e4325a9e86277b7cca336665a8358cd31baffcb16b3247",
+  "tests": 149,
+  "passed": 149,
+  "failed": 0,
+  "skipped": 0,
+  "logBytes": 12078,
+  "logSha256": "9a791934ebb3f0896b68c0f9d31a3ce5e341615b3e234ee632dda79e392dad67",
+  "nodeSyntaxPassed": true,
+  "yamlPassed": true,
+  "bashRunBlocksPassed": 4,
+  "patchReverseApplyCheckPassed": true,
+  "threeAddedPayloadsMatchPre98Freeze": true,
+  "requiredCiRestoresExactB25AfterRemovingTwoPaths": true,
+  "allOtherTrackedB25PathsUnchanged": true,
+  "explicitPreservedUiAndHistory": [
+    {
+      "path": ".github/workflows/catalog-next-china-photo-release.yml",
+      "sha256": "17bf01af43e0ea0d62cb2a6f26f7d4c02b4aafa3fd0399a633bf92ce340caedb"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+      "sha256": "4eab16f9117e9bc39f049dcf97df111583d36c2d2b59cd318eea948d38342e88"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-retained-detail-filter-serving-plan.json",
+      "sha256": "b806e2b9289e2a7b4b69e8aa6e28f17d7cacf8ff30e10cf3b489cfc519c29d19"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-retained-public-dto-serving-plan.json",
+      "sha256": "6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-retained-serving-plan.json",
+      "sha256": "a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a"
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs",
+      "sha256": "186609c3dbccbe3c6ea0b508c7f17f198445ebe07dac7adaacfd65d03e09695a"
+    },
+    {
+      "path": "scripts/catalog-next/daily-entry.mjs",
+      "sha256": "47c3fe0f1bd232086ee2c6b40e4f4e8ff31f1e2b26b04effc5a9cf0938b6a1c0"
+    },
+    {
+      "path": "scripts/catalog-next/code-entry.mjs",
+      "sha256": "78a712cb3b5e8e0afc9b061c67f1373bb16f3d566019015009a1ae95b403fd0c"
+    },
+    {
+      "path": "scripts/catalog-next/china-state.mjs",
+      "sha256": "fe327c5b92a84ba75eb0ce0f68f2a81a7c68d899ff2ad1feb3767d1676a2fccb"
+    },
+    {
+      "path": "scripts/catalog-next/release-host.py",
+      "sha256": "6b61cb111d928f06130b8edd6ff1e47df681b80b2ec75685a936e03806639667"
+    },
+    {
+      "path": "scripts/catalog-next/check-photo-runtime-tests.mjs",
+      "sha256": "1465d0c92873e87f84b762c85a1f459c4a2d4f036761d25929a19f23aa9f9334"
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-controls-ui-browser.mjs",
+      "sha256": "e5a7f6b952d816ef2c319fedf1b92fac27827664ddf7b30ee6a0cab0dd8c9eb0"
+    }
+  ],
+  "externalRequests": 0,
+  "productionActions": 0,
+  "githubWrites": 0
+}

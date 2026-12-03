@@ -1,0 +1,134 @@
+{
+  "kind": "post98-resource-offline-source-validation-v2",
+  "baseCommit": "5050bc62e13ccce5414632baa9936f90988c1a79",
+  "patchSha256": "5e637c3aa711a4ddab181df9ada32715feb69c4dae8f72234d589bdbba8a8004",
+  "manifestSha256": "050e666070915a8dfa73ca022c4654121261809764afc93ffcabca6c89d2a97b",
+  "checks": [
+    {
+      "path": "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+      "syntax": "passed"
+    },
+    {
+      "path": "tests/catalog-next-resource-snapshot-post98.test.mjs",
+      "syntax": "passed"
+    },
+    {
+      "path": "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "syntax": "passed"
+    },
+    {
+      "path": "tests/regcloud-resource-snapshot-post98-20261203.test.py",
+      "syntax": "passed"
+    },
+    {
+      "path": ".github/workflows/catalog-next-resource-snapshot-post98.yml",
+      "yamlAndBash": "passed",
+      "fixedMarkerOnly": true,
+      "contentsReadOnly": true
+    }
+  ],
+  "actualUnboundCli": [
+    {
+      "entry": "--verify",
+      "exitCode": 1,
+      "safeFailure": "binding",
+      "noCreatedFiles": true
+    },
+    {
+      "entry": "--snapshot",
+      "exitCode": 1,
+      "safeFailure": "binding",
+      "noCreatedFiles": true
+    },
+    {
+      "entry": "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "exitCode": 1,
+      "safeFailure": "post98_resources_binding",
+      "noCreatedFiles": true
+    }
+  ],
+  "nodeTests": {
+    "passed": 44,
+    "failed": 0,
+    "skipped": 0,
+    "log": "targeted-tests-final.log",
+    "sha256": "8fa13837ecc01d33e996c2546a3d2b81ff20e3b239c8d11733bab44452fa47e8"
+  },
+  "pythonTests": {
+    "passed": 13,
+    "failed": 0,
+    "executedBy": "focused collector tests execute offline under the normal controller test discovery",
+    "logIncludesUnittestSummary": true
+  },
+  "unchangedOriginalFiles": {
+    "scripts/catalog-next/resource-snapshot-entry.mjs": "7abacf8d35f395e385bc15ddf9abe7a07f9a8280962031aaf01447018e7824ca",
+    "scripts/regcloud-resource-inventory-20261126.py": "b2c091ace26e5109e0d8271d506b33b1d9a4b13872089b2db6a716e3a4128b1d",
+    "scripts/lib/readonly-marker-invocation.mjs": "734306ad77a3f17e7dd626e6d4677c74154d4d8292e71cb4957ad832532d2307",
+    ".github/workflows/catalog-next-resource-snapshot.yml": "9ab41a0571e2a1dbfffd00c6422098780c2b3ceaf3368a3b42996dacd4d17269",
+    "docs/operations/regcloud-staging-known-hosts": "fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c",
+    ".github/workflows/verify-china-photo-code.yml": "dfa2523abca4e08fb3eeae7f914550f727b16b82fbfccad203879aeb7161d934"
+  },
+  "currentOperationsWorkflowHunk": {
+    "kind": "post98-resource-required-ci-trigger-delta-v1",
+    "currentControllerBase": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+    "currentGcJapanSixPathPatch": "41fe977be0ab68f0de7be990ab24e07161b657f764fe7e667626239a1c7fcf0e",
+    "path": ".github/workflows/verify-china-photo-code.yml",
+    "addedPaths": [
+      ".github/workflows/catalog-next-resource-snapshot-post98.yml",
+      "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+      "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "tests/regcloud-resource-snapshot-post98-20261203.test.py"
+    ],
+    "jsTestAlreadyMatchedBy": "tests/catalog-next-*.test.mjs",
+    "pythonTestsRunViaNewJsTest": true,
+    "onlyFourAddedLines": true,
+    "currentWorkflowSha256": "cb5cc7e73a92fc86455944cf0bb5f313314fd862dd6c7be42a1e00a5fb3046cd",
+    "prospectiveSha256": "d4be9ca0f6f88d825622591c5a6c1e65fb34e7d169cf167847a5dd34b98f8cde",
+    "patchSha256": "fae0dede50d81df172f6468418fced96ca72331d66d45a3d139c478ea8e69341",
+    "gitApplyCheckInTemporaryCopy": true,
+    "noWorkflowOnDiskModified": true
+  },
+  "externalCalls": 0,
+  "hostCalls": 0,
+  "nativeWrites": 0,
+  "newMarkerCreated": false,
+  "activationReady": false,
+  "v1History": {
+    "sourceManifestSha256": "3a844f77a3e584314287bf44ae48dab8a2e17acc8319f30364a8c809087e5811",
+    "frozenPackageSha256": "ef3754dd68c1212454a71f16a64598ed988eefea15aa2b5c32b68458255fb4c3",
+    "sourceAndEvidenceUnchanged": true,
+    "peerReproducerSha256": "86661ebdce5c41f769f0e3d585f7a09c25eacebced2103c1b044ea913903dfae",
+    "finding": "Requested port number alone did not prove TCP IPv4-loopback reachability of the selected container.",
+    "baselineRegression": {
+      "log": "serving-binding-v1-regression.log",
+      "sha256": "7d3d3e1124f250d705813b7146d65ae40e6ce4e7f0c95cad8b5064a58211ea15",
+      "newTestExpectedFailuresOnFrozenV1": 4,
+      "realCommandsOrNetworkAllowed": false
+    }
+  },
+  "v2Correction": {
+    "effectiveMetadata": "NetworkSettings.Ports",
+    "internalPredicate": "TCP plus exact IPv4 loopback or IPv4 wildcard host address and the fresh local health port",
+    "rejectedAuthority": [
+      "UDP",
+      "other IPv4 address",
+      "IPv6 only",
+      "empty bind address"
+    ],
+    "positiveCases": [
+      "TCP IPv4 loopback",
+      "TCP IPv4 wildcard"
+    ],
+    "ipsAndPortsNotProjected": true,
+    "extraCommandsOrRequests": 0,
+    "comparisonSha256": "356d0a16db9ccb815252eb6db37ea5ae4e742bcef705c747c8a2018250e07ded"
+  },
+  "unchangedFromV1": [
+    "workflow bytes and YAML/Bash validation",
+    "JS test bytes",
+    "all lock/time/byte limits",
+    "health request sequence and fixed target",
+    "SSH permissions/known-host keys",
+    "all metrics and report projection semantics except serving attribution guard"
+  ]
+}

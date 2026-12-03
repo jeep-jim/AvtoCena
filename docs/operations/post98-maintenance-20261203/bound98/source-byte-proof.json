@@ -1,0 +1,50 @@
+{
+  "kind": "post98-bound98-source-byte-proof-v1",
+  "baseCommit": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "baseTree": "ac46d2c25c4d0b622f7a59fc4f64f4d880eb224a",
+  "localDraftTree": "792e1a964da9b40fb38c0633081b0e31835f1163",
+  "sourceFileCount": 11,
+  "added": 8,
+  "modified": 3,
+  "deleted": 0,
+  "bindingDeltaPaths": [
+    "scripts/catalog-next/china-retention-maintenance-entry.mjs",
+    "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+    "scripts/regcloud-resource-snapshot-post98-20261203.py",
+    "tests/catalog-next-china-retention-maintenance-entry.test.mjs"
+  ],
+  "unboundManifestSha256": "cbd0824278035d069e743674bb2833a4e2b4519bf43f07b5f414cc04a8a40d2f",
+  "allOtherSevenPayloadFilesByteIdentical": true,
+  "productionBindingReversal": {
+    "gcWholeTargetAndReleaseCommentOnly": true,
+    "gcAllFunctionBodiesByteIdentical": true,
+    "p0TwoPythonAndThreeJsLiteralsOnly": true,
+    "collectorHashMatchesBoundCollector": true
+  },
+  "testBindingReversal": {
+    "onlyFiveDeclaredLiteralSubstitutions": true,
+    "existingControls98FixtureNotModified": true,
+    "old7362NegativePreserved": true,
+    "otherTenFilesOutsideTestDeltaDoNotChangeTestAlgorithms": true
+  },
+  "requiredCiWorkflowByteIdenticalToUnboundSixTriggerDelta": true,
+  "sourceDiffMatchesExactElevenManifest": true,
+  "releaseMarkerInheritedUnmodified": true,
+  "newCommitBranchOrMarkerCreated": false,
+  "rootCheckoutIndexOrNativeEdited": false,
+  "manifest": {
+    "file": "file-manifest.json",
+    "sha256": "9ec93d809688e523faefc9d11766c3ac1292cdadea8956c2ee7dcfaaaaba1313",
+    "bytes": 5482
+  },
+  "bindingDiff": {
+    "file": "binding-only.diff",
+    "sha256": "0421fc9142ce8511dc722df46790ecdb7ba9cddb51cd1e5608e46e5b0e765a79",
+    "bytes": 6385
+  },
+  "validation": {
+    "file": "validation.json",
+    "sha256": "5d9b4d13d7597b093b4b698e449890b56070d1176287a8135e9850019ceb2661",
+    "bytes": 2466
+  }
+}

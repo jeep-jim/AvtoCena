@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "kind": "catalog-filter-controls-release98-audit-v1",
+  "passed": true,
+  "historicalAuditorRecovered": false,
+  "frozenSource": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+  "frozenSourceManifestSha256": "bc080981ab70e291afe29a594b580ad911354ec2f779256e99dfcad558eedb59",
+  "pureAuditorSha256": "9f0e7f7077d8afe0a301199480a6b1c87befdc36d98852f8949c3563445ee48b",
+  "pythonAuditorSha256": "e194db6fc434acff8535785e81af80b5a38ab63a9da47e37d790cc52048ae43e",
+  "frozenNativeBaselineSha256": "1b1ac183d4b1cbf68267b17e0a6ed95a33d30558eb4ab2ce235f45700b80251a",
+  "finalFreezeSha256": "47ce46dddff4a0c564a3a8924d5125aa6c767aec7a90f9426b603e120b334162",
+  "runId": 47096941747,
+  "runNumber": 98,
+  "attempt": 1,
+  "jobId": 144220312257,
+  "markerSha": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "markerTree": "ac46d2c25c4d0b622f7a59fc4f64f4d880eb224a",
+  "controllerSha": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+  "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+  "nativeConclusion": "success",
+  "actualAggregate": {
+    "id": 15714488998,
+    "sha256": "5ecebc20b90d4270209dfc5b29ab1e05b983ed06830865a91b8cc01ea4544de0",
+    "bytes": 53943,
+    "files": 18
+  },
+  "actualFixture": {
+    "id": 15714928763,
+    "sha256": "bc8d0c861ce1801824b941b387dc626c05211002509c3fae8ee06a664dbdca61",
+    "bytes": 5032361,
+    "files": 90
+  },
+  "fullyDecodedPngs": 77,
+  "nativeLog": {
+    "sha256": "14b75331bdc2c784d8871a3d584c1a1a08dd1c1d9224c1a9d6eee02085331bf7",
+    "cycleCopies": 1,
+    "controllerTests": 3196,
+    "controllerPass": 3165,
+    "controllerSkipped": 31
+  },
+  "actualFilterFixture": {
+    "id": 15713234117,
+    "sha256": "57a360a9ba8a28ed4617a0178a02f0124afef46e2a087cda2009dec92fe1b359",
+    "bytes": 198668,
+    "files": 5
+  },
+  "filterFixture": {
+    "version": 1,
+    "kind": "catalog-filter-persistence-offline-proof-v1",
+    "passed": true,
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+    "sourceHashes": {
+      "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+      "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+      "apps/web/components/catalog/CatalogFilters.tsx": "c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd",
+      "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+      "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+      "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7"
+    },
+    "cases": 4,
+    "checks": 30,
+    "sourceFiles": 6,
+    "pageErrors": 0,
+    "externalRequests": 0,
+    "localFixtureApiRequests": [
+      2,
+      2,
+      0,
+      0
+    ],
+    "reportSha256": "1c795aeb94dce4f4575a83b4e2295a8b7543973362471b22afb717751cf0e507",
+    "fullyDecodedPngs": 4,
+    "screenshots": [
+      {
+        "name": "1440-dealer-open.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 66345,
+        "sha256": "8c37252b6947169e2290e0c10b39ed8aeb5807c23811d733f9e0ad76db8e1a32"
+      },
+      {
+        "name": "1440-public-open.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 66345,
+        "sha256": "8c37252b6947169e2290e0c10b39ed8aeb5807c23811d733f9e0ad76db8e1a32"
+      },
+      {
+        "name": "390-dealer-open.png",
+        "width": 390,
+        "height": 900,
+        "bytes": 40801,
+        "sha256": "c2ef1de0dc5e0bc651c3644354d322b6b8b3580f9b64dff26478f17a215a0b16"
+      },
+      {
+        "name": "390-public-open.png",
+        "width": 390,
+        "height": 900,
+        "bytes": 40804,
+        "sha256": "2c7b98fa8466bacb765782e233e155f3869ad40cae5abdca3449dae2c85ada59"
+      }
+    ]
+  },
+  "actualControlsFixture": {
+    "id": 15715066622,
+    "sha256": "8e8933c82b79082f7018c058927aea5327d965102c8756835f6edb70868e3dd4",
+    "bytes": 223554,
+    "files": 5
+  },
+  "controlsFixture": {
+    "version": 1,
+    "kind": "catalog-filter-controls-offline-proof-v1",
+    "passed": true,
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+    "sourceHashes": {
+      "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx": "4cf4f590d4eff8aaccba34625a6aa23ceaed10c3c13e106da1b8339c35883f54",
+      "apps/web/components/catalog/CatalogFilters.tsx": "c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd",
+      "apps/web/components/catalog/VehicleModelSearch.tsx": "ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9",
+      "apps/web/components/catalog/catalog-sidebar.css": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+      "tests/browser/catalog-filter-controls-fixture.tsx": "886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f",
+      "tests/browser/catalog-filter-controls.mjs": "5b68bd4f0d8c2c991ce25f1f95661cca235b4f7bf91ee0252c15926d2d23a017",
+      "tests/browser/model-search-controls.mjs": "8c090e00d4baa5ea6f2bff1129c622a075d1b3752f5185b61d8c0b0d61edc7e5",
+      "tests/browser/model-suggestions.mjs": "cd646e6b835283517e3df45b4b6753f0572842c949b3f6982f5e4789ea71ff8d"
+    },
+    "cases": 4,
+    "checks": 44,
+    "sourceFiles": 8,
+    "pageErrors": 0,
+    "externalRequests": 0,
+    "localFixtureApiRequests": [
+      1,
+      1,
+      5,
+      5
+    ],
+    "reportSha256": "ca69e93f62ac91ec2dbd0e9fa16372d628ffc93edb4b67908c6e7b37996363fc",
+    "fullyDecodedPngs": 4,
+    "screenshots": [
+      {
+        "name": "1440-dealer.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 87634,
+        "sha256": "2172b733fc1b94ac185bacebd3f9fea83cdca73d2709725255b5bf1f38db785c"
+      },
+      {
+        "name": "1440-public.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 87573,
+        "sha256": "e2f2ec44bc9206aeec447c60c639b077d342d004f75bccd7cbc72f292cb88639"
+      },
+      {
+        "name": "390-dealer.png",
+        "width": 390,
+        "height": 900,
+        "bytes": 32246,
+        "sha256": "ee2f0b6322ec6e3e915eede9e8887074338633f81c3f0f5646b2ea2ee15403e8"
+      },
+      {
+        "name": "390-public.png",
+        "width": 390,
+        "height": 900,
+        "bytes": 32266,
+        "sha256": "ce468b53bce4963973c46ee2850d317abbc9385542983677be4b980e2b955c9b"
+      }
+    ],
+    "limitations": [
+      "Synthetic navigation and saved fixture data; not Next/RSC or supplier evidence.",
+      "Chromium viewports; no physical phone or software keyboard claim.",
+      "The collapse action discards unsubmitted typed text; checkbox selections already applied remain selected."
+    ]
+  },
+  "totalFullyDecodedPngs": 85,
+  "independentPython": {
+    "passed": true,
+    "independentMiniArithmetic": true,
+    "independentFourReadDirectories": true,
+    "independentOrdering": true,
+    "nonceSha256": "54ba089a3a3e08497e8af0b82604a5816484fc0e5788251e785d48bfdbc9480f"
+  },
+  "evidence": {
+    "passed": true,
+    "kind": "release98-evidence-cross-binding-v1",
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+    "generationId": "gen_china_46910850542_1",
+    "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+    "imageId": "sha256:676d941c4efdb8cbdc8ccb4256716ded77d29f475d45f003a1983ecf06521958",
+    "policyValues": {
+      "japanA4Power160ContinuationRequired": true,
+      "japanAdmittedPricingRequired": true,
+      "japanBrandDirectoryRequired": true,
+      "japanExactCountRequired": false,
+      "japanLiteralFamilyRequired": true,
+      "japanNumericCountRequired": true,
+      "japanNumericLabelOnlyRequired": true,
+      "japanObservedTimingRequired": true,
+      "japanPowerOrderRequired": true,
+      "japanPriceSortRequired": true,
+      "japanRubPriceDisplayRequired": true,
+      "japanSanctionsUiRequired": true,
+      "japanSourceBoundedIncrementalRequired": false,
+      "japanSourceCountRequired": true,
+      "japanSourceNamesRequired": true,
+      "japanSourcePriceOrderRequired": true,
+      "japanSourceSelectionRequired": true
+    },
+    "nonceSha256": "54ba089a3a3e08497e8af0b82604a5816484fc0e5788251e785d48bfdbc9480f",
+    "oracleSha256": "c953886359fcf12aadcacb26feb2907c48c416ad99ded8f7cca7b353e4eb5c29",
+    "cycleFinishedAt": "2026-12-03T12:03:44.345Z",
+    "liveOrder": [
+      "MINI",
+      "N BOX",
+      "FIT"
+    ],
+    "nboxCodes": 10,
+    "fitCodes": 33,
+    "gs6Present": true,
+    "fixtureReports": 11,
+    "fixtureCases": 82,
+    "fixturePngs": 77,
+    "leaseReleased": true,
+    "retentionPreserved": true,
+    "noPendingFlagsSet": true,
+    "sourceMutationCountersZero": true,
+    "limits": [
+      "Independent release98 auditor; historical release95 and release96 auditors remain separate.",
+      "Checks native exported reports; raw private accepted/intent/lease/host receipts, full oracle bytes and image.tar are not independently read.",
+      "Does not prove all-model live coverage, FIT filtered-list completeness, messenger delivery, or production staff authentication."
+    ],
+    "fixtureProofSha256": "1f361a616c4ccb43e8d324c5868096aeb688aa0b32a7660e80e355d895d12e41"
+  },
+  "checkedAt": "2026-12-03T12:05:38.088765+00:00",
+  "limits": [
+    "Independent release98 auditor; historical release95 and release96 auditors remain separate.",
+    "Checks native exported reports; raw private accepted/intent/lease/host receipts, full oracle bytes and image.tar are not independently read.",
+    "Does not prove all-model live coverage, FIT filtered-list completeness, messenger delivery, or production staff authentication."
+  ]
+}

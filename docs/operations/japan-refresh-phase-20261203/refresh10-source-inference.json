@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "kind": "japan-refresh10-source-derived-failure-stage-inference",
+  "observedRun": {
+    "runId": "47076921523",
+    "runNumber": 10,
+    "runAttempt": 1,
+    "event": "push",
+    "sourceSha": "15ba57f8f71f7573dc16a600cd148339274f581b",
+    "completedAtUtc": "2026-12-03T09:35:11Z",
+    "completedAtAsiaKrasnoyarsk": "2026-12-03T16:35:11+07:00"
+  },
+  "actualEvidenceUnmodified": true,
+  "evidenceHashes": {
+    "japan-cached-detail-refresh-report.json": "197d114c80314039bed795d7d0d4fb645654ccd1b7ad9ab5936981e0b1dd534e",
+    "native-job.log": "4e4c484fdc5365718f73575c9930e123c3c17e77a55012405d012ab7ac88aebb",
+    "artifact.zip": "e8dcc18ede469ea77635d9e119cb562038eec6a115353b0b661d70000d7acf96"
+  },
+  "exactCore": {
+    "path": "scripts/catalog-next/japan-cached-detail-refresh.mjs",
+    "sha256": "6ab7aae436ed33590e52cc16f166ecb74106487c58418fe57f5568ad3bdd9bc4",
+    "bytes": 24225,
+    "gitBlob": "00abf7f279417fb3219b0d572b7932912973916e"
+  },
+  "exportedFacts": {
+    "status": "failed",
+    "error": "japan_detail_refresh_transport_timeout",
+    "startedAt": "2026-12-03T09:32:21.128Z",
+    "finishedAt": "2026-12-03T09:35:06.988Z",
+    "counts": {
+      "listed": 100,
+      "examined": 83,
+      "invalid": 0,
+      "missing": 0,
+      "expired": 56,
+      "fresh": 2,
+      "notDue": 25,
+      "due": 0,
+      "freshReadback": 0,
+      "unconfirmed": 0
+    },
+    "siteRequests": 0,
+    "transport": {
+      "storageRequests": 430,
+      "responseBytes": 808267,
+      "siteRequests": 0,
+      "checkpointPutAttempts": 86,
+      "remainingMs": 314140,
+      "storageRemaining": 70
+    },
+    "leaseAcquired": true,
+    "leaseReleased": true,
+    "checkpointVerified": true,
+    "pendingInCurrentPage": 19,
+    "moreInventoryPages": true,
+    "inventoryComplete": false,
+    "refreshCoverageComplete": false,
+    "continuationPersisted": true,
+    "failureOperationOrPhaseExported": false
+  },
+  "inference": {
+    "classification": "source-derived inference; not a per-request observation",
+    "inferredOperation": "detail-acl",
+    "inferredPoint": "The next pending detail ACL GET, before that detail increments examined.",
+    "premises": [
+      "The exact source has one serial capability caller and no transport retry.",
+      "The resumed checkpoint exists; bucket privacy and initial checkpoint read both completed.",
+      "One list page added 100 keys; prior pending 2 plus 100 listed minus 83 examined leaves 19 pending.",
+      "All 83 examined records are found and valid: 56 expired + 2 fresh + 25 notDue; due, missing and invalid are zero for this invocation.",
+      "The 86 checkpoint PUT attempts equal claim 1 + page save 1 + examined saves 83 + final release 1.",
+      "Final checkpoint readback and lease release both succeeded."
+    ],
+    "requestCountAccounting": {
+      "checkpointPutAclReadbackMaximum": {
+        "expression": "86 × 3",
+        "requests": 258
+      },
+      "examinedDetailAclAndRead": {
+        "expression": "83 × 2",
+        "requests": 166
+      },
+      "bucketAclAndPolicy": 2,
+      "initialCheckpointAclAndRead": 2,
+      "completedListPage": 1,
+      "subtotal": 429,
+      "observedStorageRequests": 430,
+      "additionalRequest": 1
+    },
+    "whyNotCheckpointFailure": "If the final processed-record checkpoint exchange failed, its attempted PUT/ACL/readback contributes at most three requests, so that path contributes at most 429. A following detail ACL contributes the one observed additional request; failure of its later object read would require two additional requests.",
+    "notEstablished": [
+      "Whether the stalled exchange awaited headers or body.",
+      "The storage service, network, DNS, TLS, credential or other underlying failure cause.",
+      "Any supplier request or supplier refusal associated with this invocation."
+    ],
+    "authority": "This inference does not authorize a retry, reset, later observation date, extended timeout or relaxed coverage."
+  },
+  "limitations": [
+    "The immutable native report and its original audit continue to say the exact subrequest and transport phase were not exported.",
+    "The request-count inference depends on the exact serial-path premises above; it is not a newly recorded native trace.",
+    "Zero site requests is the actual refresh10 invocation counter and does not describe unrelated visitors or other runs."
+  ],
+  "newNetworkRequestsForThisAnalysis": 0
+}

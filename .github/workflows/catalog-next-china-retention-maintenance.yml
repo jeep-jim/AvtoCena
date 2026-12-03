@@ -1,0 +1,63 @@
+# Separate explicit maintenance; never refreshes source or republishes data.
+# A reviewed marker-only child is required. Existing daily/follower stay unchanged.
+name: China exact accepted-generation retention maintenance
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/catalog-next-china-retention-maintenance.json]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: catalog-next-china
+  cancel-in-progress: false
+  queue: max
+jobs:
+  retain:
+    if: >-
+      github.repository_id == '1289722938'
+      && github.ref == 'refs/heads/main'
+      && github.run_attempt == '1'
+      && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: regcloud-staging
+    env:
+      GITHUB_REPOSITORY_ID: ${{ github.repository_id }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Install reviewed controller dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify exact maintenance source and unchanged queue safeguards
+        run: |
+          node --check scripts/catalog-next/china-retention-maintenance-entry.mjs
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-china-retention-maintenance-entry.test.mjs tests/catalog-next-china-retention-entry.test.mjs tests/catalog-next-china-generation-gc-queue.test.mjs tests/catalog-next-china-generation-gc.test.mjs tests/catalog-next-china-reg-gc-bounded.test.mjs
+      - name: Verify real marker-only invocation and fixed target plan before storage credentials
+        run: node --import tsx scripts/catalog-next/china-retention-maintenance-entry.mjs --verify
+      - name: Maintain only proven retired generations of the pinned accepted publication
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+          JSON_STORAGE_DRIVER: object
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node --import tsx scripts/catalog-next/china-retention-maintenance-entry.mjs --run
+      - name: Preserve bounded maintenance result without private state
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-next-china-retention-maintenance-report
+          path: catalog-next-china-retention-maintenance-report.json
+          if-no-files-found: ignore
+          retention-days: 14

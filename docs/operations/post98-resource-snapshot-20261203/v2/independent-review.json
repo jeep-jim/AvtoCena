@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "kind": "post98-resource-independent-source-review-v2",
+  "reviewedAtUtc": "2026-12-03T11:19:01.286538+00:00",
+  "verdict": "no_open_source_blockers_in_unbound_preparation",
+  "blockers": [],
+  "activationReady": false,
+  "bindingStatus": "PENDING_ACTUAL_ACCEPTED_RELEASE98",
+  "reviewedPackage": {
+    "manifestSha256": "050e666070915a8dfa73ca022c4654121261809764afc93ffcabca6c89d2a97b",
+    "patchSha256": "5e637c3aa711a4ddab181df9ada32715feb69c4dae8f72234d589bdbba8a8004",
+    "validationSha256": "b2be6c71e1d6742d6e2427e1adca45f4bd981134d01a162f89f6d2a48d168f8f",
+    "comparisonSha256": "356d0a16db9ccb815252eb6db37ea5ae4e742bcef705c747c8a2018250e07ded",
+    "triggerPatchSha256": "fae0dede50d81df172f6468418fced96ca72331d66d45a3d139c478ea8e69341",
+    "packageSha256": "8bbb01718df2ac820d78256862500ba0af8aa5a83d706e6bc4ca820888d303c1"
+  },
+  "sourceFiles": [
+    {
+      "path": ".github/workflows/catalog-next-resource-snapshot-post98.yml",
+      "status": "A",
+      "mode": "100644",
+      "bytes": 1787,
+      "sha256": "26540eb3bb03e0a2c882808cc23be2ed79b45f779a738eda7a64d17cc82347fd",
+      "gitBlobSha": "9863d70c5fdc410dc7413392c2a0b3d2dd16f1b8"
+    },
+    {
+      "path": "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+      "status": "A",
+      "mode": "100644",
+      "bytes": 20664,
+      "sha256": "4880eb79afca07b7cf4abcb04160df04387452b6e8d0a6ccb43f244f00b12cb7",
+      "gitBlobSha": "bb509f8c65713c088b87fc12957048bae3eb1ee5"
+    },
+    {
+      "path": "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "status": "A",
+      "mode": "100644",
+      "bytes": 21526,
+      "sha256": "e965fa62865e535b3155ec67501217821b9bcf1d8b1c39f133c7a51dca8934d9",
+      "gitBlobSha": "92240d840ef8a5f017ac8d2e85fa58597d41fee2"
+    },
+    {
+      "path": "tests/catalog-next-resource-snapshot-post98.test.mjs",
+      "status": "A",
+      "mode": "100644",
+      "bytes": 22186,
+      "sha256": "2aceed1964e67196c22c16f878b462ed209d68511548393d66d17ecf26f90e93",
+      "gitBlobSha": "16252eed3efd35b68267b200fd776474b292435e"
+    },
+    {
+      "path": "tests/regcloud-resource-snapshot-post98-20261203.test.py",
+      "status": "A",
+      "mode": "100644",
+      "bytes": 18656,
+      "sha256": "f9f91190258e7e8ee82732338e7177aebf46b08941082b68c0fc330530d40a31",
+      "gitBlobSha": "74b8ee2c98ef8a021874750da66a88d20c9a51df"
+    }
+  ],
+  "resolvedFinding": {
+    "code": "serving_port_transport_and_address_binding",
+    "v1EvidenceSha256": "86661ebdce5c41f769f0e3d585f7a09c25eacebced2103c1b044ea913903dfae",
+    "v1CasesIncorrectlyAccepted": 2,
+    "v2EvidenceSha256": "ee74a47ae1fd9e0a8a17340c283d46deacd4623849392ad562aea899cc76911f",
+    "v2SameCasesRejected": 2,
+    "v2Error": "post98_resources_serving",
+    "rejectedBeforeCpuOrOtherMetrics": true,
+    "actualServerIncidentClaimed": false,
+    "correction": "Use effective NetworkSettings.Ports; only TCP bound exactly to IPv4 loopback or IPv4 wildcard may identify the container serving the fixed TCP127.0.0.1 health port. Unknown, empty, IPv6-only, other-address and non-TCP bindings provide no serving authority."
+  },
+  "independentChecks": {
+    "fiveFileSha256SizesAndGitBlobs": true,
+    "fullPatchReverseCheck": true,
+    "collectorEntireBodyRestoredByOnlyDeclaredPortBindingReversal": true,
+    "entryEntireBodyRestoredByOnlyPinnedCollectorHashReversal": true,
+    "workflowAndJsTestBytesUnchanged": true,
+    "v1FiveFrozenSourceBytesPreserved": true,
+    "packageMemberHashesVerified": true,
+    "fiveNewPathsAbsentOn84b": true,
+    "ciFourLineTriggerPatchAlreadyChecksOnExactFrozenGcJapanWorkflow": true,
+    "gcJapanFrozenWorkflowUnchanged": true
+  },
+  "preservedContracts": {
+    "pendingBindingBeforeGitEnvironmentCredentialsAndHost": true,
+    "fixedMainMarkerAttempt1AndExactSourceHostKeys": true,
+    "protectedEnvironmentRegcloudStagingUnchanged": true,
+    "fixedSshHostCommandInputAndNoInheritedCredentials": true,
+    "sshTimeoutMs": 120000,
+    "collectorHardDeadlineSeconds": 90,
+    "reportMaxBytes": 262144,
+    "healthGets": 2,
+    "cpuSamples": 2,
+    "nominalCpuWindowMs": 1000,
+    "maxContainers": 128,
+    "fixedFilesystemRoots": 6,
+    "sharedFilesystemsNotSummed": true,
+    "cgroupScopeIdAndBeforeAfterBinding": true,
+    "processRssExplicitlyInitProcessOnly": true,
+    "cgroupTotalNeverRelabeledRss": true,
+    "psiOomThrottleNotAlertConfiguration": true,
+    "optionalSamplerNumericalProjectionAndAgeOnly": true,
+    "existingRuntimeLockAndFinalHealthContainerFence": true,
+    "privateAddressesPortsAndUnknownFieldsNotProjected": true,
+    "fixedSafeErrorCodes": true,
+    "sshCalls": 1,
+    "retries": 0,
+    "collectorStdoutMaxBytes": 2097152,
+    "sshEachPipeMaxBufferBytes": 2097152,
+    "noDockerEnvCmdCustomerDataOrHistoryScans": true
+  },
+  "validationEvidence": {
+    "savedJsTests": 44,
+    "savedPythonTests": 13,
+    "savedTestsLogSha256": "8fa13837ecc01d33e996c2546a3d2b81ff20e3b239c8d11733bab44452fa47e8",
+    "savedFocusedV1RegressionExpectedFailures": 4,
+    "savedV1RegressionLogSha256": "7d3d3e1124f250d705813b7146d65ae40e6ce4e7f0c95cad8b5064a58211ea15",
+    "independentProbes": {
+      "v1WronglyAccepted": 2,
+      "v2Rejected": 2,
+      "fullSuiteRerun": false,
+      "networkAndExternalProcessesDeniedInMocks": true
+    }
+  },
+  "remainingMandatorySteps": [
+    "Bind the two production files to actual accepted98 runtime/calculation version and update the collector SHA pin; no future values are inferred here.",
+    "Review the exact binding/rebase and run meaningful bound checks plus required native CI on the final operations controller.",
+    "Create a separate reviewed P0 marker only after those gates and actual98 acceptance; this preparation contains no marker."
+  ],
+  "evidenceFiles": {
+    "early-source-review-v1.json": "8e747ea831162fd5331e0360521e693b4d29c51b3a65170bbb438f8790ed41bd",
+    "port-binding-reproducer-result.json": "86661ebdce5c41f769f0e3d585f7a09c25eacebced2103c1b044ea913903dfae",
+    "port-binding-v2-check-result.json": "ee74a47ae1fd9e0a8a17340c283d46deacd4623849392ad562aea899cc76911f",
+    "v2-static-verification.json": "aeebb371d80058cf71ddb3bab8564a12fa76add7575b6ba8dca14266555da072"
+  },
+  "mandatoryIgnoredLogsFromSourcePackage": [
+    "serving-binding-v1-regression.log",
+    "targeted-tests-final.log"
+  ],
+  "limits": [
+    "Offline source and synthetic guard evidence only. No actual resources, restart behavior, monitoring history or alerts were observed.",
+    "Two independent synthetic failure cases were rerun solely to close the concrete blocker; the44/13 suites were read, not rerun.",
+    "No main/native/host/site/provider/storage actions or production source edits were performed during this review.",
+    "GC/JP frozen six-file package and actual refresh10 history were not modified."
+  ]
+}

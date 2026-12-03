@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "kind": "china-retention-maintenance-b25-source-manifest-v1",
+  "baseSha": "b25eb2720508dea2b229be1859911556880ab6cc",
+  "baseTree": "eed9b25612d6c4f8a9c8764fbe5166e627501182",
+  "files": [
+    {
+      "path": ".github/workflows/catalog-next-china-retention-maintenance.yml",
+      "status": "added",
+      "mode": "100644",
+      "bytes": 3040,
+      "sha256": "8c8e344e0177cd9f13e0d7d52fd2d06312e0d3f789040a15f3cd82a92fab1a1d",
+      "beforeSha256": null
+    },
+    {
+      "path": ".github/workflows/verify-china-photo-code.yml",
+      "status": "modified",
+      "mode": "100644",
+      "bytes": 60251,
+      "sha256": "a932c041644cd89e6324a992df9e51c265dce6426564ade678b5a155c25a0b78",
+      "beforeSha256": "77b22f19dbebf89d5402857e00874059512ea66366fc8ac7c3a1b61165c58c87"
+    },
+    {
+      "path": "scripts/catalog-next/china-retention-maintenance-entry.mjs",
+      "status": "added",
+      "mode": "100644",
+      "bytes": 17956,
+      "sha256": "fd1a972c42e2b6320d0c6334d19f392683b9ea076febd6d9c2526d305737164a",
+      "beforeSha256": null
+    },
+    {
+      "path": "tests/catalog-next-china-retention-maintenance-entry.test.mjs",
+      "status": "added",
+      "mode": "100644",
+      "bytes": 30193,
+      "sha256": "2087878da31346ab32c1087dbc0eb2af3e950e36e982ecc43f63e325ffbd7774",
+      "beforeSha256": null
+    }
+  ],
+  "patch": {
+    "path": "china-retention-maintenance-b25.patch",
+    "bytes": 54059,
+    "sha256": "17186fc470230626ae046f4bfd18f86443246839cb03666a5fd13b212a715aeb"
+  },
+  "priorFrozenManifestSha256": "1f9d1a0a3d2cb05cb446cd5cc09fc4ac603a7a3d41ce3997adc5914d01b4da18",
+  "threeAddedPayloadsByteIdentical": true
+}

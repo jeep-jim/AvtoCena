@@ -1,0 +1,2381 @@
+diff --git a/.github/workflows/catalog-next-china-retention-maintenance.yml b/.github/workflows/catalog-next-china-retention-maintenance.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..83a1ecdcb50a4c7c2d0ccabb68f6cc5e4f912e19
+--- /dev/null
++++ b/.github/workflows/catalog-next-china-retention-maintenance.yml
+@@ -0,0 +1,63 @@
++# Separate explicit maintenance; never refreshes source or republishes data.
++# A reviewed marker-only child is required. Existing daily/follower stay unchanged.
++name: China exact accepted-generation retention maintenance
++on:
++  push:
++    branches: [main]
++    paths: [.github/market-runs/catalog-next-china-retention-maintenance.json]
++permissions:
++  contents: read
++  actions: read
++concurrency:
++  group: catalog-next-china
++  cancel-in-progress: false
++  queue: max
++jobs:
++  retain:
++    if: >-
++      github.repository_id == '1289722938'
++      && github.ref == 'refs/heads/main'
++      && github.run_attempt == '1'
++      && github.event_name == 'push'
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    environment: regcloud-staging
++    env:
++      GITHUB_REPOSITORY_ID: ${{ github.repository_id }}
++    steps:
++      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
++        with:
++          fetch-depth: 2
++          persist-credentials: false
++      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
++        with:
++          node-version: '24.22.3'
++          cache: npm
++      - name: Install reviewed controller dependencies
++        run: npm ci --no-audit --no-fund
++      - name: Verify exact maintenance source and unchanged queue safeguards
++        run: |
++          node --check scripts/catalog-next/china-retention-maintenance-entry.mjs
++          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-china-retention-maintenance-entry.test.mjs tests/catalog-next-china-retention-entry.test.mjs tests/catalog-next-china-generation-gc-queue.test.mjs tests/catalog-next-china-generation-gc.test.mjs tests/catalog-next-china-reg-gc-bounded.test.mjs
++      - name: Verify real marker-only invocation and fixed target plan before storage credentials
++        run: node --import tsx scripts/catalog-next/china-retention-maintenance-entry.mjs --verify
++      - name: Maintain only proven retired generations of the pinned accepted publication
++        env:
++          GITHUB_TOKEN: ${{ github.token }}
++          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
++          JSON_STORAGE_DRIVER: object
++          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
++          YC_OBJECT_STORAGE_REGION: us-east-1
++          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
++          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
++          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
++          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
++        run: node --import tsx scripts/catalog-next/china-retention-maintenance-entry.mjs --run
++      - name: Preserve bounded maintenance result without private state
++        if: always()
++        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
++        with:
++          name: catalog-next-china-retention-maintenance-report
++          path: catalog-next-china-retention-maintenance-report.json
++          if-no-files-found: ignore
++          retention-days: 14
+diff --git a/.github/workflows/catalog-next-resource-snapshot-post98.yml b/.github/workflows/catalog-next-resource-snapshot-post98.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..9863d70c5fdc410dc7413392c2a0b3d2dd16f1b8
+--- /dev/null
++++ b/.github/workflows/catalog-next-resource-snapshot-post98.yml
+@@ -0,0 +1,42 @@
++name: Observe post-release98 server resources without mutations
++on:
++  push:
++    branches: [main]
++    paths: [.github/market-runs/catalog-next-resource-snapshot-post98.json]
++permissions:
++  contents: read
++concurrency:
++  group: catalog-next-resource-snapshot-post98-readonly
++  cancel-in-progress: false
++jobs:
++  observe:
++    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
++    runs-on: ubuntu-24.04
++    timeout-minutes: 10
++    environment: regcloud-staging
++    steps:
++      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
++        with:
++          fetch-depth: 2
++          persist-credentials: false
++      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
++        with:
++          node-version: '24.22.3'
++      - name: Verify fixed source, privacy and marker-only invocation before credentials
++        run: |
++          set -euo pipefail
++          node --check scripts/catalog-next/resource-snapshot-post98-entry.mjs
++          node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-resource-snapshot-post98.test.mjs
++          node scripts/catalog-next/resource-snapshot-post98-entry.mjs --verify
++      - name: Read one fixed numerical snapshot bound to the accepted release98 runtime
++        env:
++          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
++        run: node scripts/catalog-next/resource-snapshot-post98-entry.mjs --snapshot
++      - name: Save the bounded numerical snapshot
++        if: always()
++        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
++        with:
++          name: catalog-next-resource-snapshot-post98
++          path: catalog-next-resource-snapshot-post98.json
++          if-no-files-found: ignore
++          retention-days: 14
+diff --git a/.github/workflows/verify-china-photo-code.yml b/.github/workflows/verify-china-photo-code.yml
+index 098d1c58dc0c19c6e88ee048ea6d076a65bd9e04..7980ec7d7224d3ad22fa13a6717335545a04e9de 100644
+--- a/.github/workflows/verify-china-photo-code.yml
++++ b/.github/workflows/verify-china-photo-code.yml
+@@ -5,6 +5,11 @@ on:
+     paths:
+       - .github/workflows/verify-china-photo-code.yml
+       - .github/workflows/catalog-next-china-photo-release.yml
++      - .github/workflows/catalog-next-resource-snapshot-post98.yml
++      - scripts/catalog-next/resource-snapshot-post98-entry.mjs
++      - scripts/regcloud-resource-snapshot-post98-20261203.py
++      - tests/regcloud-resource-snapshot-post98-20261203.test.py
++      - .github/workflows/catalog-next-china-retention-maintenance.yml
+       - .github/operations/catalog-next/china-code-serving-plan.json
+       - .github/operations/catalog-next/china-serving-plan.json
+       - .github/operations/catalog-next/china-retained-serving-plan.json
+@@ -79,6 +84,7 @@ on:
+       - scripts/catalog-next/restore-photo-image.mjs
+       - scripts/catalog-next/daily-release.mjs
+       - scripts/catalog-next/daily-entry.mjs
++      - scripts/catalog-next/china-retention-maintenance-entry.mjs
+       - scripts/catalog-next/china-state.mjs
+       - scripts/catalog-next/china-generation-gc.mjs
+       - scripts/catalog-next/release-host.py
+diff --git a/scripts/catalog-next/china-retention-maintenance-entry.mjs b/scripts/catalog-next/china-retention-maintenance-entry.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7565fd9cff7e81c3ff78e33dd71dadb5ec57d579
+--- /dev/null
++++ b/scripts/catalog-next/china-retention-maintenance-entry.mjs
+@@ -0,0 +1,266 @@
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import {fileURLToPath} from 'node:url';
++import {execFileSync} from 'node:child_process';
++import {createHash, randomBytes} from 'node:crypto';
++import {types} from 'node:util';
++import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
++import {createChinaState, createChinaStateStorage, inspectChinaPublicationState,
++  validateChinaGenerationReference, protectedChinaGenerations} from './china-state.mjs';
++import {readChinaDailyPlans, selectChinaDailyServingPlan} from './daily-entry.mjs';
++import {createChinaDailyRelease} from './daily-release.mjs';
++import {maintainChinaGenerationGcQueue} from './china-generation-gc-queue.mjs';
++import {REG_RETENTION_COLLECTION_POLICY} from './china-generation-gc.mjs';
++import {readChinaRetentionDeadline, chinaRetentionLeaseOnlyStorage, summarizeChinaRetention,
++  chinaRetentionSafeError} from './china-retention-entry.mjs';
++import {chinaDailyStorageFailure, transientChinaDailyHeartbeatReadFailure} from './daily-failure-diagnostic.mjs';
++
++const ROOT = fileURLToPath(new URL('../../', import.meta.url));
++export const CHINA_RETENTION_MAINTENANCE = Object.freeze({
++  workflow: 'jeep-jim/AvtoCena/.github/workflows/catalog-next-china-retention-maintenance.yml@refs/heads/main',
++  marker: '.github/market-runs/catalog-next-china-retention-maintenance.json',
++  operation: 'maintain-exact-accepted-china-retention',
++  report: 'catalog-next-china-retention-maintenance-report.json',
++});
++// This reviewed target is accepted release97, not a runtime allowlist. A later
++// release needs a new explicit reviewed binding; no CLI or marker can supply it.
++export const CHINA_RETENTION_MAINTENANCE_TARGET = Object.freeze({
++  runtimeSha: '7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622',
++  runtimeTree: 'f655925c5fca276b87e57b41b431a0586bf68d0a',
++  imageId: 'sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227',
++  generationId: 'gen_china_46910850542_1',
++  generationManifestSha256: '74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6',
++  pricingRuntimeSha: '64c6338e0db23c8999096bceefbf113c0136fe15',
++  pricingRuntimeTree: 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3',
++  sourceObservedAt: '2026-12-02T16:25:40.464Z', sourceCursor: 13502909,
++  planCanonicalSha256: 'b74698f4b098b08e745df77508cd2057b5ee1ee02930ac44109f097a39d23aa3',
++  publicationRunId: '47050546456', publicationAttempt: '1',
++  publicationRevision: '864f1795c127a3d6b95d7b9b673228b3093f4338',
++});
++const SHA = /^[a-f0-9]{40}$/, HASH = /^[a-f0-9]{64}$/, ID = /^[1-9]\d{0,19}$/;
++const LEASE_MS = 900000, HEARTBEAT_MS = 30000;
++const need = (value, code) => { if (!value) throw Error('china_retention_maintenance_' + code); };
++const iso = value => typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/.test(value)
++  && Number.isFinite(Date.parse(value));
++const sameObservation = (a, b) => a?.found === b?.found && a?.etag === b?.etag && a?.sha256 === b?.sha256;
++const ordered = value => Array.isArray(value) ? value.map(ordered) : value && typeof value === 'object'
++  ? Object.fromEntries(Object.keys(value).sort().map(key => [key, ordered(value[key])])) : value;
++const digest = value => createHash('sha256').update(JSON.stringify(ordered(value))).digest('hex');
++const LOCAL_CODES = new Set(['arguments', 'binding', 'workflow', 'event', 'source', 'target_plan', 'target_state',
++  'target_publication', 'state_changed', 'lease_lost', 'deadline', 'privacy', 'protected_target', 'report_write']);
++export function chinaRetentionMaintenanceSafeError(error) {
++  const descriptor = error && typeof error === 'object' && !types.isProxy(error)
++    ? Object.getOwnPropertyDescriptor(error, 'message') : null;
++  const message = descriptor && Object.hasOwn(descriptor, 'value') ? descriptor.value : null;
++  if (typeof message === 'string' && message.startsWith('china_retention_maintenance_')
++    && LOCAL_CODES.has(message.slice('china_retention_maintenance_'.length)))
++    return message.slice('china_retention_maintenance_'.length);
++  return chinaRetentionSafeError(error);
++}
++function checkedBinding() {
++  const t = CHINA_RETENTION_MAINTENANCE_TARGET;
++  need([t.runtimeSha, t.runtimeTree, t.pricingRuntimeSha, t.pricingRuntimeTree, t.publicationRevision].every(v => SHA.test(v))
++    && /^sha256:[a-f0-9]{64}$/.test(t.imageId) && /^gen_china_[1-9]\d{0,19}_1$/.test(t.generationId)
++    && HASH.test(t.generationManifestSha256) && HASH.test(t.planCanonicalSha256)
++    && iso(t.sourceObservedAt) && Number.isSafeInteger(t.sourceCursor) && t.sourceCursor >= 0
++    && ID.test(t.publicationRunId) && t.publicationAttempt === '1', 'binding');
++  return t;
++}
++const gitAt = root => args => {
++  try { return execFileSync('/usr/bin/git', ['--no-optional-locks', '--no-replace-objects', '-c', 'core.fsmonitor=false', ...args],
++    {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024, timeout: 15000,
++      env: {PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'}}); }
++  catch { throw Error('china_retention_maintenance_source'); }
++};
++
++/** A real single-marker push authorizes only this separately pinned maintenance.
++ * The shared helper is used for Git invariants, not to call the work read-only. */
++export async function verifyChinaRetentionMaintenanceInvocation({root = ROOT, environment = process.env,
++  git = gitAt(root), verifyMarker = verifyReadonlyInvocation} = {}) {
++  checkedBinding();
++  const p = CHINA_RETENTION_MAINTENANCE;
++  need(environment.GITHUB_ACTIONS === 'true' && environment.GITHUB_REPOSITORY === 'jeep-jim/AvtoCena'
++    && environment.GITHUB_REPOSITORY_ID === '1289722938' && environment.GITHUB_REF === 'refs/heads/main'
++    && environment.GITHUB_WORKFLOW_REF === p.workflow && environment.GITHUB_JOB === 'retain'
++    && environment.GITHUB_RUN_ATTEMPT === '1' && ID.test(environment.GITHUB_RUN_ID ?? '')
++    && SHA.test(environment.GITHUB_SHA ?? ''), 'workflow');
++  need(environment.GITHUB_EVENT_NAME === 'push', 'event');
++  need(git(['rev-parse', '--verify', 'HEAD']).trim() === environment.GITHUB_SHA
++    && git(['status', '--porcelain', '--untracked-files=no']).trim() === '', 'source');
++  const invocation = verifyMarker({root, env: environment, markerPath: p.marker, operation: p.operation});
++  need(invocation?.version === 1 && invocation.event === 'push' && invocation.sourceSha === environment.GITHUB_SHA
++    && SHA.test(invocation.approvedSourceSha ?? '') && invocation.markerPath === p.marker, 'source');
++  return Object.freeze({...invocation, operation: p.operation});
++}
++export function checkedChinaRetentionMaintenancePlan(plans) {
++  const t = checkedBinding(), selected = selectChinaDailyServingPlan(plans, t.runtimeSha);
++  need(digest(selected) === t.planCanonicalSha256 && selected.runtimeTree === t.runtimeTree
++    && plans.pricingPlan.runtimeSha === t.pricingRuntimeSha && plans.pricingPlan.runtimeTree === t.pricingRuntimeTree,
++  'target_plan');
++  return selected;
++}
++export function checkedChinaRetentionMaintenanceState(view, plans) {
++  const t = checkedBinding(), servingPlan = checkedChinaRetentionMaintenancePlan(plans);
++  need(inspectChinaPublicationState(view).status === 'resolved' && !view.accepted.value.pending
++    && view.intent.value.status === 'committed', 'target_state');
++  const current = validateChinaGenerationReference(view.accepted.value.current, {requireAccepted: true});
++  if (view.accepted.value.rollback) validateChinaGenerationReference(view.accepted.value.rollback, {requireAccepted: true});
++  need(['runtimeSha', 'imageId', 'generationId', 'generationManifestSha256', 'pricingRuntimeSha', 'sourceObservedAt', 'sourceCursor']
++    .every(key => current[key] === t[key]), 'target_state');
++  const intent = view.intent.value;
++  need(intent.transition === 'code-update' && intent.owner?.runId === t.publicationRunId
++    && intent.owner.attempt === t.publicationAttempt && intent.owner.revision === t.publicationRevision,
++  'target_publication');
++  return {current, servingPlan};
++}
++const heartbeat = (fn, interval) => { const timer = setInterval(fn, interval); timer.unref?.(); return () => clearInterval(timer); };
++
++/** No source preparation, build, reserve, commit, recovery or publication callback
++ * is exposed. The original follower and daily entry are unchanged. */
++export async function runChinaRetentionMaintenance({root = ROOT, environment = process.env, capabilities = {},
++  now = () => new Date().toISOString(), scheduleHeartbeat = heartbeat, fetcher = globalThis.fetch} = {}) {
++  const defaults = {verifyInvocation: verifyChinaRetentionMaintenanceInvocation, readDeadline: readChinaRetentionDeadline,
++    readPlans: readChinaDailyPlans, createStorage: args => createChinaStateStorage({...args, retryTransientReads: true}),
++    collectQueue: maintainChinaGenerationGcQueue,
++    createRetireHost: args => createChinaDailyRelease({...args, servingRoot: args.root}).retireHost,
++    writeReport: report => fs.writeFile(path.join(root, CHINA_RETENTION_MAINTENANCE.report), JSON.stringify(report, null, 2) + '\n',
++      {flag: 'wx', mode: 0o600})};
++  need(capabilities && Object.keys(capabilities).every(key => Object.hasOwn(defaults, key) && typeof capabilities[key] === 'function')
++    && typeof now === 'function' && typeof scheduleHeartbeat === 'function' && typeof fetcher === 'function', 'arguments');
++  const use = {...defaults, ...capabilities};
++  const report = {version: 1, kind: 'china-retention-maintenance-cycle-v1', market: 'china', completed: false, status: 'starting',
++    supplierRequests: 0, sourcePreparations: 0, applicationBuilds: 0, publicationReservations: 0,
++    acceptedStateWrites: 0, intentStateWrites: 0, targetVerifiedBeforeLease: false, leaseAcquired: false, leaseReleased: false};
++  let state, lease, expected, plans, invocation, deadlineAt, attemptedAcquire = false, stopHeartbeat, authorityFailure;
++  let pendingHeartbeat = false, queue = Promise.resolve();
++  const nonce = randomBytes(16).toString('hex');
++  const at = () => { const value = now(); need(iso(value), 'arguments'); return value; };
++  const liveDeadline = () => need(Date.parse(at()) < Date.parse(deadlineAt), 'deadline');
++  const serial = work => { const result = queue.then(work); queue = result.catch(() => {}); return result; };
++  const pair = async () => { const [accepted, intent] = await Promise.all([state.read('accepted'), state.read('intent')]); return {accepted, intent}; };
++  const failure = (error, phase) => {
++    const value = {phase, reason: chinaRetentionMaintenanceSafeError(error)};
++    const storage = chinaDailyStorageFailure(error); if (storage) value.stateStorageFailure = storage;
++    return value;
++  };
++  async function authority({background = false} = {}) {
++    if (authorityFailure) throw authorityFailure;
++    liveDeadline();
++    let observed;
++    try { observed = await state.read('lease'); }
++    catch (error) {
++      const uncertainty = background ? transientChinaDailyHeartbeatReadFailure(error) : null;
++      if (!uncertainty) throw error;
++      report.heartbeatReadUncertainty = {observations: Math.min(Number.MAX_SAFE_INTEGER,
++        (report.heartbeatReadUncertainty?.observations ?? 0) + 1), lastFailure: uncertainty};
++      return null; // No authority, renewal or other write follows an uncertain read.
++    }
++    const clock = Date.parse(at());
++    need(lease && sameObservation(observed, lease) && observed.value.status === 'held'
++      && Date.parse(observed.value.expiresAt) > clock, 'lease_lost');
++    const view = await pair();
++    need(expected && sameObservation(view.accepted, expected.accepted) && sameObservation(view.intent, expected.intent), 'state_changed');
++    checkedChinaRetentionMaintenanceState(view, plans); liveDeadline();
++    if (Date.parse(lease.value.expiresAt) - Date.parse(at()) <= LEASE_MS / 2)
++      lease = await state.renewLease({lease, expiresAt: new Date(Date.parse(at()) + LEASE_MS).toISOString()});
++    return view;
++  }
++  const readState = () => serial(() => authority());
++  const assertAuthority = async () => { await readState(); };
++  try {
++    report.startedAt = at(); checkedBinding();
++    invocation = await use.verifyInvocation({root, environment});
++    need(invocation?.version === 1 && invocation.event === 'push' && invocation.operation === CHINA_RETENTION_MAINTENANCE.operation
++      && invocation.sourceSha === environment.GITHUB_SHA && SHA.test(invocation.sourceSha ?? '')
++      && SHA.test(invocation.approvedSourceSha ?? '') && ID.test(environment.GITHUB_RUN_ID ?? '')
++      && environment.GITHUB_RUN_ATTEMPT === '1', 'arguments');
++    report.controllerSha = invocation.sourceSha;
++    deadlineAt = await use.readDeadline({environment, fetcher, now: () => Date.parse(at())});
++    need(iso(deadlineAt) && Date.parse(deadlineAt) > Date.parse(at())
++      && Date.parse(deadlineAt) - Date.parse(at()) <= 28 * 60000, 'deadline');
++    report.deadlineAt = deadlineAt;
++    plans = await use.readPlans(root); checkedChinaRetentionMaintenancePlan(plans); liveDeadline();
++    const storage = chinaRetentionLeaseOnlyStorage(await use.createStorage({environment, fetcher}));
++    need((await storage.assertPrivateBucket())?.verified === true, 'privacy'); liveDeadline();
++    state = createChinaState({storage, now: at});
++    expected = await pair();
++    const {current, servingPlan} = checkedChinaRetentionMaintenanceState(expected, plans);
++    report.targetVerifiedBeforeLease = true;
++    report.acceptedGenerationId = current.generationId; report.currentRuntimeSha = current.runtimeSha;
++    const previous = await state.read('lease'), clock = Date.parse(at()); liveDeadline();
++    if (previous.value?.status === 'held' && Date.parse(previous.value.expiresAt) > clock) {
++      report.status = 'lease_busy'; return report;
++    }
++    attemptedAcquire = true;
++    lease = await state.acquireLease({previous, owner: {runId: environment.GITHUB_RUN_ID, attempt: '1', revision: invocation.sourceSha},
++      nonce, expiresAt: new Date(clock + LEASE_MS).toISOString()});
++    report.leaseAcquired = true;
++    await assertAuthority();
++    stopHeartbeat = scheduleHeartbeat(() => {
++      if (pendingHeartbeat || authorityFailure) return;
++      pendingHeartbeat = true;
++      void serial(() => authority({background: true})).catch(error => {
++        authorityFailure ??= error; report.authorityFailure ??= failure(error, 'heartbeat');
++      }).finally(() => { pendingHeartbeat = false; });
++    }, HEARTBEAT_MS);
++    need(typeof stopHeartbeat === 'function', 'arguments');
++    const retireHost = use.createRetireHost({root, runnerTemp: environment.RUNNER_TEMP, environment,
++      controllerSha: invocation.sourceSha, pricingPlan: plans.pricingPlan, servingPlan});
++    need(typeof retireHost === 'function', 'arguments');
++    const result = await use.collectQueue({mode: 'drain', deadlineAt, readState, assertAuthority,
++      environment, fetcher, now: at, collectionPolicy: REG_RETENTION_COLLECTION_POLICY,
++      beforeCollect: async args => {
++        await args.assertAuthority(); const view = await readState();
++        need(!protectedChinaGenerations(view).references.some(reference => reference.generationId === args.task.reference.generationId),
++          'protected_target');
++        return retireHost(args);
++      }});
++    report.retention = summarizeChinaRetention(result); await assertAuthority();
++    report.completed = report.retention.completed; report.status = report.retention.status;
++    if (report.retention.errorCode) report.errorCode = report.retention.errorCode;
++  } catch (error) {
++    report.completed = false; report.errorCode = chinaRetentionMaintenanceSafeError(error);
++    report.failure = failure(error, 'maintenance');
++    report.status = report.errorCode === 'deadline' ? 'deadline' : report.errorCode === 'outcome_unknown' ? 'needs_reconciliation' : 'paused';
++  } finally {
++    stopHeartbeat?.(); await queue;
++    // Releasing our own conditional lease is required even if the target changed;
++    // it grants no authority for GC or publication and never alters accepted/intent.
++    if (state && attemptedAcquire) {
++      try {
++        if (!lease) {
++          const observed = await state.read('lease');
++          if (observed.value?.status === 'held' && observed.value.nonce === nonce
++            && observed.value.owner?.runId === environment.GITHUB_RUN_ID && observed.value.owner?.attempt === '1'
++            && observed.value.owner?.revision === invocation.sourceSha) {
++            lease = observed; report.leaseAcquired = true;
++          }
++        }
++        if (lease) { await state.releaseLease({lease}); report.leaseReleased = true; }
++        else report.leaseReleasePending = true;
++      } catch (error) { report.leaseReleasePending = true; report.leaseReleaseFailure = failure(error, 'lease-release'); }
++    }
++    if (report.leaseReleasePending) { report.completed = false; report.status = 'needs_reconciliation'; }
++    report.finishedAt = at();
++    try { await use.writeReport(report); }
++    catch { report.completed = false; report.status = 'paused'; report.errorCode = 'report_write'; }
++  }
++  return report;
++}
++
++if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  try {
++    need(process.argv.length === 3 && ['--verify', '--run'].includes(process.argv[2]), 'arguments');
++    if (process.argv[2] === '--verify') {
++      const invocation = await verifyChinaRetentionMaintenanceInvocation();
++      checkedChinaRetentionMaintenancePlan(await readChinaDailyPlans(ROOT));
++      console.log(JSON.stringify({verified: true, invocation, operation: CHINA_RETENTION_MAINTENANCE.operation}));
++    } else {
++      const report = await runChinaRetentionMaintenance(); console.log(JSON.stringify(report));
++      if (!report.completed && report.status !== 'lease_busy') process.exitCode = 1;
++    }
++  } catch (error) {
++    console.error(JSON.stringify({version: 1, kind: 'china-retention-maintenance-cycle-v1', completed: false,
++      errorCode: chinaRetentionMaintenanceSafeError(error)})); process.exitCode = 1;
++  }
++}
+diff --git a/scripts/catalog-next/japan-cached-detail-refresh.mjs b/scripts/catalog-next/japan-cached-detail-refresh.mjs
+index 00abf7f279417fb3219b0d572b7932912973916e..7fa6eccb605332d90d69070146017d78c22e381c 100644
+--- a/scripts/catalog-next/japan-cached-detail-refresh.mjs
++++ b/scripts/catalog-next/japan-cached-detail-refresh.mjs
+@@ -31,6 +31,13 @@ const fail = code => { throw Error('japan_detail_refresh_' + code); };
+ const need = (value, code) => { if (!value) fail(code); };
+ export const safeDetailRefreshError = error => /^japan_detail_refresh_[a-z_]{1,80}$/.test(error?.message ?? '')
+   ? error.message : 'japan_detail_refresh_failed';
++// Only locally created exchange failures carry telemetry. Never read arbitrary
++// error metadata; request ordinals are per transport (storage or website).
++const exchangeFailures = new WeakMap();
++function copyExchangeFailure(report, field, error) {
++  const diagnostic = exchangeFailures.get(error);
++  if (diagnostic) report[field] = diagnostic; else delete report[field];
++}
+ function decode(bytes) { try { return new TextDecoder('utf-8', {fatal: true}).decode(bytes); } catch { fail('utf8'); } }
+ export function existingDetailId(key) {
+   if (typeof key !== 'string' || !key.startsWith(P.detailPrefix) || !key.endsWith('.json')) return null;
+@@ -92,10 +99,12 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
+   let privacy, storageRequests = 0, responseBytes = 0, siteRequests = 0, checkpointWrites = 0;
+   const budget = () => ({storageRequests, responseBytes, siteRequests, checkpointPutAttempts: checkpointWrites,
+     remainingMs: Math.max(0, deadline - now()), storageRemaining: P.storageRequests - storageRequests});
+-  async function exchange(url, options, maxBytes, milliseconds, site = false) {
++  async function exchange(url, options, maxBytes, milliseconds, site = false, operation) {
+     const remaining = deadline - now(); need(remaining > 0, 'time_budget');
+     if (site) { need(siteRequests < P.siteRequests, 'site_budget'); siteRequests++; }
+     else { need(storageRequests < P.storageRequests, 'storage_budget'); storageRequests++; }
++    const identity = Object.freeze({operation, method: options.method, requestOrdinal: site ? siteRequests : storageRequests});
++    let phase = 'headers';
+     const controller = new AbortController(); let timeout;
+     const expired = new Promise((_, reject) => { timeout = setTimeout(() => { controller.abort(); reject(Error('japan_detail_refresh_transport_timeout')); }, Math.min(milliseconds, remaining)); });
+     let response, reader;
+@@ -103,6 +112,7 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
+       const pending = Promise.resolve().then(() => fetcher(url, {...options, signal: controller.signal}));
+       pending.then(value => { if (controller.signal.aborted) void value.body?.cancel().catch(() => {}); }, () => {});
+       response = await Promise.race([pending, expired]);
++      phase = 'response-validation';
+       need(!response.redirected && (!response.url || response.url === url), 'response_origin');
+       const encoding = response.headers.get('content-encoding');
+       need(!encoding || encoding.toLowerCase() === 'identity', 'response_encoding');
+@@ -110,16 +120,24 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
+       need(length === null || /^(?:0|[1-9][0-9]*)$/.test(length) && Number(length) <= maxBytes, 'response_size');
+       const parts = []; let bytes = 0;
+       if (response.body) {
++        phase = 'body';
+         reader = response.body.getReader();
+         while (true) {
++          phase = 'body';
+           const next = await Promise.race([reader.read(), expired]); if (next.done) break;
++          phase = 'response-validation';
+           bytes += next.value.byteLength; responseBytes += next.value.byteLength;
+           need(bytes <= maxBytes && responseBytes <= P.responseBytes, 'response_size'); parts.push(Buffer.from(next.value));
+         }
+       }
++      phase = 'response-validation';
+       need(length === null || bytes === Number(length), 'response_incomplete');
+       return {status: response.status, headers: response.headers, bytes: Buffer.concat(parts)};
+-    } catch (error) { throw Error(controller.signal.aborted ? 'japan_detail_refresh_transport_timeout' : safeDetailRefreshError(error)); }
++    } catch (error) {
++      const failure = Error(controller.signal.aborted ? 'japan_detail_refresh_transport_timeout' : safeDetailRefreshError(error));
++      exchangeFailures.set(failure, Object.freeze({...identity, phase}));
++      throw failure;
++    }
+     finally { clearTimeout(timeout); controller.abort(); if (reader) { void reader.cancel().catch(() => {}); try { reader.releaseLock(); } catch {} } }
+   }
+   async function storage(method, key, query = {}, body, headers = {}) {
+@@ -134,9 +152,13 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
+       path: '/' + P.bucket + (key === null ? '' : '/' + P.storagePrefix + key), query,
+       body: body ?? '', headers: {'accept-encoding': 'identity', ...headers}, region: P.region,
+       accessKeyId, secretAccessKey, at: now()});
++    const operation = method === 'PUT' ? 'checkpoint-write'
++      : key === null ? Object.hasOwn(query, 'acl') ? 'bucket-acl' : Object.hasOwn(query, 'policy') ? 'bucket-policy' : 'inventory-list'
++      : key === P.checkpointKey ? Object.hasOwn(query, 'acl') ? 'checkpoint-acl' : 'checkpoint-read'
++      : Object.hasOwn(query, 'acl') ? 'detail-acl' : 'detail-read';
+     return exchange(P.endpoint + signed.canonicalPath + (signed.canonicalQuery ? '?' + signed.canonicalQuery : ''),
+       {method, headers: signed.headers, ...(body === undefined ? {} : {body}), redirect: 'error', cache: 'no-store'},
+-      key !== null && key !== P.checkpointKey && Object.keys(query).length === 0 ? P.detailBytes : P.metadataBytes, P.storageMs);
++      key !== null && key !== P.checkpointKey && Object.keys(query).length === 0 ? P.detailBytes : P.metadataBytes, P.storageMs, false, operation);
+   }
+   async function readPrivate(key) {
+     need(privacy, 'privacy_required');
+@@ -191,7 +213,7 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
+       // Bare HTTP GET only. No browser/subresources/cookies, no forwarding/IP
+       // headers, no redirects followed and no supplier retry on any outcome.
+       const response = await exchange(url, {method: 'GET', headers: {'accept': 'text/html', 'accept-encoding': 'identity'},
+-        redirect: 'manual', cache: 'no-store'}, 32 * 1024, P.siteMs, true);
++        redirect: 'manual', cache: 'no-store'}, 32 * 1024, P.siteMs, true, 'existing-detail-get');
+       need(response.status === 308, 'site_response');
+       let location; try { location = new URL(response.headers.get('location'), P.origin); } catch { fail('site_location'); }
+       const prefix = '/cars/offer/ajes-stats-' + id;
+@@ -291,7 +313,7 @@ export async function runJapanCachedDetailRefresh({invocation, capabilities, env
+           if (next.status === 'fresh' && next.observedMs > detail.observedMs) { confirmed = true; break; }
+         }
+         if (!confirmed) fail('fresh_readback_missing');
+-      } catch (error) { failure = safeDetailRefreshError(error); }
++      } catch (error) { failure = safeDetailRefreshError(error); copyExchangeFailure(report, 'failureDiagnostic', error); }
+       work.pending.shift();
+       if (confirmed) add('freshReadback'); else { add('unconfirmed'); missed(detail); report.error = failure; report.status = 'stopped_unconfirmed'; }
+       await save();
+@@ -300,11 +322,11 @@ export async function runJapanCachedDetailRefresh({invocation, capabilities, env
+       if (!confirmed) break;
+       if (proof) { report.status = 'proof_fresh_saved'; break; }
+     }
+-  } catch (error) { report.status = 'failed'; report.error = safeDetailRefreshError(error); }
++  } catch (error) { report.status = 'failed'; report.error = safeDetailRefreshError(error); copyExchangeFailure(report, 'failureDiagnostic', error); }
+   finally {
+     if (held) {
+       try { guard(); state.holder = null; held = false; await save(); report.leaseReleased = true; }
+-      catch (error) { report.checkpointVerified = false; report.error ??= safeDetailRefreshError(error); if (['inventory_sweep_completed', 'proof_fresh_saved'].includes(report.status)) report.status = 'failed'; }
++      catch (error) { report.checkpointVerified = false; report.error ??= safeDetailRefreshError(error); copyExchangeFailure(report, 'cleanupFailureDiagnostic', error); if (['inventory_sweep_completed', 'proof_fresh_saved'].includes(report.status)) report.status = 'failed'; }
+     }
+     work ??= state;
+     if (work) report.sweep = {startedAt: work.cycleStartedAt, completedAt: work.cycleCompletedAt,
+diff --git a/scripts/catalog-next/resource-snapshot-post98-entry.mjs b/scripts/catalog-next/resource-snapshot-post98-entry.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..bb509f8c65713c088b87fc12957048bae3eb1ee5
+--- /dev/null
++++ b/scripts/catalog-next/resource-snapshot-post98-entry.mjs
+@@ -0,0 +1,299 @@
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++import {fileURLToPath} from 'node:url';
++import {execFileSync} from 'node:child_process';
++import {createHash} from 'node:crypto';
++import {types} from 'node:util';
++import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
++
++const ROOT = fileURLToPath(new URL('../../', import.meta.url));
++export const POST98_RESOURCE_SNAPSHOT = Object.freeze({
++  repository: 'jeep-jim/AvtoCena', repositoryId: '1289722938',
++  workflow: '.github/workflows/catalog-next-resource-snapshot-post98.yml',
++  marker: '.github/market-runs/catalog-next-resource-snapshot-post98.json',
++  operation: 'observe-post-release98-resources-v1', report: 'catalog-next-resource-snapshot-post98.json',
++  runtime: 'ACTUAL_ACCEPTED_RELEASE98_RUNTIME_REQUIRED',
++  calculationVersion: 'ACTUAL_ACCEPTED_RELEASE98_CALCULATION_VERSION_REQUIRED',
++  inventory: 'scripts/regcloud-resource-snapshot-post98-20261203.py',
++  inventorySha256: 'e965fa62865e535b3155ec67501217821b9bcf1d8b1c39f133c7a51dca8934d9',
++  knownHosts: 'docs/operations/regcloud-staging-known-hosts',
++  knownHostsSha256: 'fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c',
++  markerVerifier: 'scripts/lib/readonly-marker-invocation.mjs',
++  markerVerifierSha256: '734306ad77a3f17e7dd626e6d4677c74154d4d8292e71cb4957ad832532d2307',
++  outputBytes: 2 * 1024 * 1024, reportBytes: 256 * 1024, hostTimeoutMs: 120000,
++});
++const P = POST98_RESOURCE_SNAPSHOT, SHA = /^[a-f0-9]{40}$/, HASH = /^[a-f0-9]{64}$/;
++const need = (value, code) => { if (!value) throw Error('post98_resource_snapshot_' + code); };
++const bound = () => need(SHA.test(P.runtime) && HASH.test(P.calculationVersion), 'binding');
++const hash = value => createHash('sha256').update(value).digest('hex');
++const integer = value => Number.isSafeInteger(value) && value >= 0;
++const record = value => value && typeof value === 'object' && !Array.isArray(value);
++const instant = value => typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/.test(value)
++  && Number.isFinite(Date.parse(value));
++const CODES = new Set(['binding', 'arguments', 'invocation', 'source', 'credentials', 'transport', 'response', 'report',
++  'runtime', 'freshness', 'read_only', 'metrics', 'report_write']);
++export function post98ResourceSnapshotSafeError(error) {
++  if (!error || typeof error !== 'object' || types.isProxy(error)) return 'operation_failed';
++  const message = Object.getOwnPropertyDescriptor(error, 'message')?.value;
++  if (typeof message !== 'string') return 'operation_failed';
++  const code = message.startsWith('post98_resource_snapshot_') ? message.slice('post98_resource_snapshot_'.length) : '';
++  return CODES.has(code) ? code : 'operation_failed';
++}
++const gitAt = root => args => {
++  try { return execFileSync('/usr/bin/git', ['--no-optional-locks', '--no-replace-objects', '-c', 'core.fsmonitor=false', ...args],
++    {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000, maxBuffer: 256 * 1024,
++      env: {PATH: '/usr/bin:/bin'}}); }
++  catch { throw Error('post98_resource_snapshot_source'); }
++};
++function pinnedFile(root, git, file, expected) {
++  const entry = git(['ls-tree', '-z', 'HEAD', '--', file]);
++  need(entry.startsWith('100644 blob ') && entry.endsWith('\t' + file + '\0') && entry.split('\0').length === 2, 'source');
++  const fd = fs.openSync(path.join(root, file), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
++  try {
++    const before = fs.fstatSync(fd); need(before.isFile() && before.size > 0 && before.size <= 64 * 1024, 'source');
++    const bytes = Buffer.alloc(before.size + 1), length = fs.readSync(fd, bytes, 0, bytes.length, 0), after = fs.fstatSync(fd);
++    need(length === before.size && before.dev === after.dev && before.ino === after.ino && before.size === after.size
++      && before.mtimeMs === after.mtimeMs, 'source');
++    const content = bytes.subarray(0, length);
++    need(hash(content) === expected && Buffer.from(git(['show', 'HEAD:' + file])).equals(content), 'source');
++    return content;
++  } finally { fs.closeSync(fd); }
++}
++
++/** A marker can authorize only this fixed read-only snapshot. It cannot choose
++ * a host, executable, expected runtime, cleanup target or alternate source. */
++export function verifyPost98ResourceSnapshotInvocation({root = ROOT, environment = process.env} = {}) {
++  bound();
++  need(environment.GITHUB_ACTIONS === 'true' && environment.GITHUB_REPOSITORY === P.repository
++    && environment.GITHUB_REPOSITORY_ID === P.repositoryId && environment.GITHUB_REF === 'refs/heads/main'
++    && environment.GITHUB_WORKFLOW_REF === P.repository + '/' + P.workflow + '@refs/heads/main'
++    && environment.GITHUB_JOB === 'observe' && environment.GITHUB_EVENT_NAME === 'push'
++    && environment.GITHUB_RUN_ATTEMPT === '1' && /^[1-9]\d{0,19}$/.test(environment.GITHUB_RUN_ID ?? '')
++    && SHA.test(environment.GITHUB_SHA ?? ''), 'invocation');
++  const git = gitAt(root);
++  need(git(['rev-parse', '--verify', 'HEAD']).trim() === environment.GITHUB_SHA
++    && git(['status', '--porcelain', '--untracked-files=no']).trim() === '', 'source');
++  pinnedFile(root, git, P.markerVerifier, P.markerVerifierSha256);
++  let invocation;
++  try { invocation = verifyReadonlyInvocation({root, env: environment, markerPath: P.marker, operation: P.operation}); }
++  catch { throw Error('post98_resource_snapshot_invocation'); }
++  need(invocation.event === 'push' && invocation.sourceSha === environment.GITHUB_SHA
++    && invocation.markerPath === P.marker && SHA.test(invocation.approvedSourceSha ?? ''), 'invocation');
++  const inventory = pinnedFile(root, git, P.inventory, P.inventorySha256);
++  const knownHosts = pinnedFile(root, git, P.knownHosts, P.knownHostsSha256);
++  return {invocation: {...invocation, runId: environment.GITHUB_RUN_ID, attempt: '1'}, inventory, knownHosts};
++}
++
++/** The fixed numerical collector runs from stdin and only its bounded stdout returns.
++ * The child receives no inherited credentials/environment, forwarding or host-key fallback. */
++export function readPost98ResourceSnapshotHost({inventory, knownHosts, environment = process.env,
++  execute = execFileSync} = {}) {
++  bound();
++  need(Buffer.isBuffer(inventory) && hash(inventory) === P.inventorySha256
++    && Buffer.isBuffer(knownHosts) && hash(knownHosts) === P.knownHostsSha256, 'source');
++  const secret = environment.SSH_PRIVATE_KEY;
++  need(typeof secret === 'string' && secret.length > 0 && secret.length <= 16384 && !secret.includes('\0'), 'credentials');
++  const directory = fs.mkdtempSync(path.join(environment.RUNNER_TEMP || os.tmpdir(), 'resource-snapshot-'));
++  try {
++    const key = path.join(directory, 'key'), hosts = path.join(directory, 'known-hosts');
++    fs.writeFileSync(key, secret + '\n', {flag: 'wx', mode: 0o600});
++    fs.writeFileSync(hosts, knownHosts, {flag: 'wx', mode: 0o600});
++    const args = ['-F', '/dev/null', '-T', '-i', key, '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes',
++      '-o', 'ForwardAgent=no', '-o', 'ClearAllForwardings=yes', '-o', 'StrictHostKeyChecking=yes',
++      '-o', 'GlobalKnownHostsFile=/dev/null', '-o', 'UserKnownHostsFile=' + hosts, '-o', 'UpdateHostKeys=no',
++      '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=20', '-o', 'ServerAliveCountMax=3',
++      'root@151.248.113.177', '/usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B -'];
++    let bytes;
++    try { bytes = execute('/usr/bin/ssh', args, {input: inventory, stdio: ['pipe', 'pipe', 'pipe'],
++      timeout: P.hostTimeoutMs, killSignal: 'SIGKILL', maxBuffer: P.outputBytes,
++      env: {PATH: '/usr/bin:/bin', LANG: 'C.UTF-8'}}); }
++    catch { throw Error('post98_resource_snapshot_transport'); }
++    need(Buffer.isBuffer(bytes) && bytes.length > 0 && bytes.length <= P.outputBytes, 'response');
++    return bytes;
++  } finally { fs.rmSync(directory, {recursive: true, force: true}); }
++}
++const MEMORY = ['MemTotal', 'MemAvailable', 'MemFree', 'Buffers', 'Cached', 'SReclaimable',
++  'Slab', 'SUnreclaim', 'Shmem', 'Dirty', 'SwapTotal', 'SwapFree'];
++const CPU = ['user', 'nice', 'system', 'idle', 'iowait', 'irq', 'softirq', 'steal'];
++const ROOT_LABELS = ['root', 'releases', 'docker', 'containerd', 'logs', 'temporary'];
++const MEMORY_STAT = ['anon', 'file', 'shmem', 'file_mapped', 'inactive_file', 'active_file', 'kernel', 'slab', 'slab_reclaimable'];
++const MEMORY_EVENTS = ['low', 'high', 'max', 'oom', 'oom_kill', 'oom_group_kill'];
++const CPU_STAT = ['usage_usec', 'user_usec', 'system_usec', 'nr_periods', 'nr_throttled', 'throttled_usec'];
++const percent = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
++function metrics(value, keys, nullable = false) {
++  need(record(value), 'metrics');
++  return Object.fromEntries(keys.map(key => {
++    const number = value[key]; need(integer(number) || nullable && number === null, 'metrics'); return [key, number];
++  }));
++}
++const identity = value => { need(typeof value === 'string' && HASH.test(value), 'metrics'); return value; };
++const runtime = value => { need(value === null || typeof value === 'string' && SHA.test(value), 'metrics'); return value; };
++const image = value => { need(typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value), 'metrics'); return value; };
++function status(value, allowed) {
++  need(record(value) && allowed.includes(value.status), 'metrics'); return value.status;
++}
++function memory(value) {
++  const row = metrics(value, MEMORY);
++  need(row.MemTotal > 0 && row.MemAvailable <= row.MemTotal && row.SwapFree <= row.SwapTotal, 'metrics');
++  return row;
++}
++function filesystems(value) {
++  need(record(value), 'metrics');
++  return Object.fromEntries(ROOT_LABELS.map(label => {
++    const row = value[label], state = status(row, ['ok', 'unavailable']);
++    if (state === 'unavailable') return [label, {status: state}];
++    const numbers = metrics(row, ['deviceId', 'totalBytes', 'availableBytes', 'freeBytes', 'totalInodes', 'freeInodes', 'availableInodes']);
++    need(row.inodesSupported === (numbers.totalInodes > 0)
++      && numbers.availableBytes <= numbers.freeBytes && numbers.freeBytes <= numbers.totalBytes
++      && numbers.availableInodes <= numbers.freeInodes && numbers.freeInodes <= numbers.totalInodes, 'metrics');
++    return [label, {status: state, inodesSupported: row.inodesSupported, ...numbers}];
++  }));
++}
++function cpu(value) {
++  const state = status(value, ['ok', 'counter_regressed', 'insufficient_delta']);
++  need(integer(value.elapsedMs) && value.elapsedMs > 0, 'metrics');
++  if (state !== 'ok') return {status: state, elapsedMs: value.elapsedMs};
++  const before = metrics(value.beforeTicks, CPU), after = metrics(value.afterTicks, CPU), delta = metrics(value.deltaTicks, CPU);
++  need(CPU.every(key => after[key] >= before[key] && after[key] - before[key] === delta[key]), 'metrics');
++  const total = CPU.reduce((sum, key) => sum + delta[key], 0);
++  need(integer(total) && total > 0 && percent(value.busyPercentExcludingIowait) && percent(value.iowaitPercent)
++    && Math.abs(value.busyPercentExcludingIowait - 100 * (total - delta.idle - delta.iowait) / total) < 1e-9
++    && Math.abs(value.iowaitPercent - 100 * delta.iowait / total) < 1e-9, 'metrics');
++  return {status: state, elapsedMs: value.elapsedMs, beforeTicks: before, afterTicks: after, deltaTicks: delta,
++    busyPercentExcludingIowait: value.busyPercentExcludingIowait, iowaitPercent: value.iowaitPercent};
++}
++function pressure(value) {
++  const state = status(value, ['ok', 'unavailable']);
++  if (state !== 'ok') return {status: state};
++  const row = input => {
++    need(record(input) && ['avg10', 'avg60', 'avg300'].every(key => percent(input[key])) && integer(input.totalUsec), 'metrics');
++    return {avg10: input.avg10, avg60: input.avg60, avg300: input.avg300, totalUsec: input.totalUsec};
++  };
++  return {status: state, some: row(value.some), full: value.full === null ? null : row(value.full)};
++}
++function pressures(value) {
++  need(record(value), 'metrics');
++  return Object.fromEntries(['cpu', 'memory', 'io'].map(key => [key, pressure(value[key])]));
++}
++function limit(value) {
++  need(record(value) && typeof value.unlimited === 'boolean'
++    && (value.unlimited ? value.value === null : integer(value.value)), 'metrics');
++  return {unlimited: value.unlimited, value: value.value};
++}
++function cgroup(value, running) {
++  const state = status(value, ['ok', 'unavailable', 'not_running', 'not_cgroup_v2', 'unverified_scope']);
++  need(state !== 'not_running' || !running, 'metrics');
++  if (state !== 'ok') return {status: state};
++  need(running, 'metrics');
++  const memState = status(value.memory, ['ok', 'unavailable']), cpuState = status(value.cpu, ['ok', 'unavailable']);
++  const pidState = status(value.pids, ['ok', 'unavailable']);
++  const mem = memState === 'ok' ? {status: memState, ...metrics(value.memory, ['currentBytes', 'swapBytes']),
++    maxBytes: limit(value.memory.maxBytes), statBytes: metrics(value.memory.statBytes, MEMORY_STAT, true),
++    events: metrics(value.memory.events, MEMORY_EVENTS, true)} : {status: memState};
++  let cgCpu = {status: cpuState};
++  if (cpuState === 'ok') {
++    need(typeof value.cpu.quotaUnlimited === 'boolean' && integer(value.cpu.periodUsec) && value.cpu.periodUsec > 0
++      && (value.cpu.quotaUnlimited ? value.cpu.quotaUsec === null : integer(value.cpu.quotaUsec)), 'metrics');
++    cgCpu = {status: cpuState, stat: metrics(value.cpu.stat, CPU_STAT, true), quotaUsec: value.cpu.quotaUsec,
++      quotaUnlimited: value.cpu.quotaUnlimited, periodUsec: value.cpu.periodUsec};
++  }
++  const pids = pidState === 'ok' ? {status: pidState, ...metrics(value.pids, ['current']),
++    max: limit(value.pids.max), events: metrics(value.pids.events, ['max'], true)} : {status: pidState};
++  return {status: state, memory: mem, cpu: cgCpu, pids, pressure: pressures(value.pressure)};
++}
++function initProcessMemory(value, running) {
++  const state = status(value, ['ok', 'not_running', 'unavailable']);
++  need(state !== 'not_running' || !running, 'metrics');
++  if (state !== 'ok') return {status: state};
++  need(running && integer(value.pid) && value.pid > 0 && value.pid < 2 ** 31
++    && value.scope === 'container_init_process_only' && ['proc-smaps-rollup', 'proc-status-vmrss'].includes(value.rssSource), 'metrics');
++  return {status: state, pid: value.pid, scope: value.scope, rssSource: value.rssSource,
++    ...metrics(value, ['rssBytes']), ...metrics(value, ['pssBytes', 'privateDirtyBytes', 'swapBytes'], true)};
++}
++function container(value) {
++  need(record(value) && typeof value.running === 'boolean' && typeof value.oomKilled === 'boolean', 'metrics');
++  return {id: identity(value.id), runtimeSha: runtime(value.runtimeSha), imageId: image(value.imageId),
++    running: value.running, oomKilled: value.oomKilled, ...metrics(value, ['restartCount']),
++    cgroup: cgroup(value.cgroup, value.running), initProcessMemory: initProcessMemory(value.initProcessMemory, value.running)};
++}
++function savedSampler(value, nowMs) {
++  const state = status(value, ['read', 'missing', 'unavailable']);
++  if (state !== 'read') return {status: state};
++  need(integer(value.sampledAtEpochMs) && integer(value.ageMs) && integer(value.logicalCores) && value.logicalCores > 0
++    && value.sampledAtEpochMs <= nowMs + 60000 && value.sampledAtEpochMs + value.ageMs <= nowMs + 60000
++    && value.sampledAtEpochMs + value.ageMs >= nowMs - 15 * 60000
++    && (value.reportedCpuUsedPercent === null || percent(value.reportedCpuUsedPercent)), 'metrics');
++  const quantities = input => {
++    const row = metrics(input, ['total', 'used', 'available']); need(row.used + row.available === row.total, 'metrics'); return row;
++  };
++  return {status: state, sampledAtEpochMs: value.sampledAtEpochMs, ageMs: value.ageMs,
++    reportedCpuUsedPercent: value.reportedCpuUsedPercent, logicalCores: value.logicalCores,
++    memory: quantities(value.memory), disk: quantities(value.disk)};
++}
++
++/** Project only validated numeric evidence and public identities. Missing data
++ * stays missing; cgroup usage and a single process's RSS are never combined. */
++export function projectPost98ResourceSnapshot(bytes, {now = Date.now} = {}) {
++  bound();
++  need(Buffer.isBuffer(bytes) && bytes.length > 0 && bytes.length <= P.outputBytes, 'response');
++  let value;
++  try { value = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes)); }
++  catch { throw Error('post98_resource_snapshot_response'); }
++  need(record(value) && value.kind === 'regcloud-resource-snapshot-post98-20261203-v1' && value.status === 'observed', 'report');
++  need(value.mutations === 0 && value.providerRequests === 0 && value.healthRequests === 2
++    && value.runtimeLockHeld === true && value.healthAndContainersUnchanged === true, 'read_only');
++  const nowMs = now();
++  need(instant(value.measuredAtUtc) && nowMs - Date.parse(value.measuredAtUtc) >= -60000
++    && nowMs - Date.parse(value.measuredAtUtc) < 15 * 60000, 'freshness');
++  need(value.health?.ok === true && value.health.status === 200 && value.health.releaseSha === P.runtime
++    && value.health.calculationVersion === P.calculationVersion, 'runtime');
++  need(Array.isArray(value.containers) && value.containers.length > 0 && value.containers.length <= 128, 'metrics');
++  const containers = value.containers.map(container), servingContainerId = identity(value.servingContainerId);
++  need(new Set(containers.map(row => row.id)).size === containers.length, 'metrics');
++  const serving = containers.filter(row => row.id === servingContainerId);
++  need(serving.length === 1 && serving[0].running && serving[0].runtimeSha === P.runtime, 'runtime');
++  return {measuredAtUtc: value.measuredAtUtc, runtimeSha: P.runtime, calculationVersion: P.calculationVersion,
++    runtimeLockHeld: true, healthAndContainersUnchanged: true, healthRequests: 2, servingContainerId,
++    cpu: cpu(value.cpu), memoryBefore: memory(value.memoryBefore), memoryAfter: memory(value.memoryAfter),
++    filesystemsBefore: filesystems(value.filesystemsBefore), filesystemsAfter: filesystems(value.filesystemsAfter),
++    containers, hostPressure: pressures(value.hostPressure), savedSampler: savedSampler(value.savedSampler, nowMs),
++    inventorySha256: hash(bytes), inventorySourceSha256: P.inventorySha256};
++}
++
++export async function runPost98ResourceSnapshot({root = ROOT, environment = process.env, now = Date.now,
++  verify = verifyPost98ResourceSnapshotInvocation, readHost = readPost98ResourceSnapshotHost,
++  writeReport = bytes => fs.writeFileSync(path.join(root, P.report), bytes, {flag: 'wx', mode: 0o600})} = {}) {
++  const report = {version: 1, kind: 'avtocena-post98-resource-snapshot-v1', status: 'failed', readOnly: true,
++    mutations: 0, providerRequests: 0, expectedRuntimeSha: P.runtime,
++    scope: {singleSnapshot: true, historicalCoverage: false, allFilesystems: false, fixedFilesystemLabels: ROOT_LABELS,
++      sharedFilesystemsMustNotBeSummed: true, inodesWhenAvailable: true, cpuSamples: 2, nominalCpuWindowMs: 1000,
++      processRssScope: 'container_init_process_only', processRssIsContainerTotal: false,
++      cgroupMemoryIsRss: false, existingSamplerReadOnly: true, alertsVerified: false,
++      pressureAndEventCountersAreAlertConfiguration: false}, observation: null};
++  try {
++    bound();
++    const checked = await verify({root, environment});
++    report.invocation = checked.invocation;
++    const bytes = await readHost({...checked, environment});
++    report.observation = projectPost98ResourceSnapshot(bytes, {now}); report.status = 'observed';
++  } catch (error) { report.errorCode = post98ResourceSnapshotSafeError(error); }
++  report.finishedAt = new Date(now()).toISOString();
++  const bytes = Buffer.from(JSON.stringify(report) + '\n'); need(bytes.length <= P.reportBytes, 'report');
++  try { await writeReport(bytes); } catch { throw Error('post98_resource_snapshot_report_write'); }
++  return report;
++}
++if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  try {
++    bound();
++    need(process.argv.length === 3 && ['--verify', '--snapshot'].includes(process.argv[2]), 'arguments');
++    if (process.argv[2] === '--verify') {
++      const checked = verifyPost98ResourceSnapshotInvocation();
++      process.stdout.write(JSON.stringify({verified: true, invocation: checked.invocation,
++        expectedRuntimeSha: P.runtime, inventorySourceSha256: P.inventorySha256, readOnly: true}) + '\n');
++    } else {
++      const report = await runPost98ResourceSnapshot(); process.stdout.write(JSON.stringify(report) + '\n');
++      if (report.status !== 'observed') process.exitCode = 1;
++    }
++  } catch (error) { process.stderr.write(post98ResourceSnapshotSafeError(error) + '\n'); process.exitCode = 1; }
++}
+diff --git a/scripts/regcloud-resource-snapshot-post98-20261203.py b/scripts/regcloud-resource-snapshot-post98-20261203.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..92240d840ef8a5f017ac8d2e85fa58597d41fee2
+--- /dev/null
++++ b/scripts/regcloud-resource-snapshot-post98-20261203.py
+@@ -0,0 +1,432 @@
++#!/usr/bin/env python3
++"""One bounded numeric snapshot. No inventory/history scan or host mutation."""
++import datetime as dt
++import fcntl
++import http.client
++import json
++import math
++import os
++from pathlib import Path
++import re
++import selectors
++import signal
++import stat
++import subprocess
++import sys
++import time
++
++EXPECTED_RUNTIME = 'ACTUAL_ACCEPTED_RELEASE98_RUNTIME_REQUIRED'
++EXPECTED_CALCULATION = 'ACTUAL_ACCEPTED_RELEASE98_CALCULATION_VERSION_REQUIRED'
++KIND = 'regcloud-resource-snapshot-post98-20261203-v1'
++LOCK = Path('/run/lock/avtocena-runtime-change.lock')
++INGRESS = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
++SAMPLER = Path('/opt/avtocena/metrics/resources.json')
++CGROUP_ROOT = Path('/sys/fs/cgroup')
++ROOTS = {'root': '/', 'releases': '/opt/avtocena/releases', 'docker': '/var/lib/docker',
++         'containerd': '/var/lib/containerd', 'logs': '/var/log', 'temporary': '/tmp'}
++MEMORY_KEYS = ('MemTotal', 'MemAvailable', 'MemFree', 'Buffers', 'Cached', 'SReclaimable',
++               'Slab', 'SUnreclaim', 'Shmem', 'Dirty', 'SwapTotal', 'SwapFree')
++CPU_KEYS = ('user', 'nice', 'system', 'idle', 'iowait', 'irq', 'softirq', 'steal')
++MEMORY_STAT = ('anon', 'file', 'shmem', 'file_mapped', 'inactive_file', 'active_file', 'kernel', 'slab', 'slab_reclaimable')
++MEMORY_EVENTS = ('low', 'high', 'max', 'oom', 'oom_kill', 'oom_group_kill')
++SHA = re.compile(r'[a-f0-9]{40}')
++HASH = re.compile(r'[a-f0-9]{64}')
++MAX_INTEGER = 2**53 - 1
++MAX_CONTAINERS = 128
++PHASE = 'binding'
++ERROR_CODES = {'binding', 'arguments', 'file_shape', 'file_changed', 'command_deadline', 'command_size',
++               'command', 'ingress', 'health', 'runtime', 'containers', 'container_shape', 'container_binding',
++               'numeric', 'memory', 'filesystem', 'cpu', 'pressure', 'cgroup_path', 'cgroup_changed',
++               'rss', 'sampler', 'serving', 'containers_changed', 'ingress_changed', 'deadline', 'output_size', 'lock_busy'}
++# Docker returns only this selected metadata. Never request Config, Env, Cmd,
++# mounts, image configuration, logs, service definitions or application rows.
++INSPECT_FORMAT = ('{"id":{{json .Id}},"imageId":{{json .Image}},'
++                  '"runtimeSha":{{json (index .Config.Labels "org.opencontainers.image.revision")}},'
++                  '"running":{{json .State.Running}},"pid":{{json .State.Pid}},'
++                  '"startedAt":{{json .State.StartedAt}},"paused":{{json .State.Paused}},'
++                  '"restarting":{{json .State.Restarting}},"dead":{{json .State.Dead}},'
++                  '"restartCount":{{json .RestartCount}},"oomKilled":{{json .State.OOMKilled}},'
++                  '"ports":{{json .NetworkSettings.Ports}}}')
++
++
++def need(value, code):
++    if not value:
++        raise RuntimeError('post98_resources_' + code)
++
++
++def bound():
++    need(SHA.fullmatch(EXPECTED_RUNTIME) and HASH.fullmatch(EXPECTED_CALCULATION), 'binding')
++
++
++def number(value):
++    return type(value) is int and 0 <= value <= MAX_INTEGER
++
++
++def bounded(path, limit=65536):
++    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
++    try:
++        before = os.fstat(fd)
++        need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= limit, 'file_shape')
++        parts, size = [], 0
++        while size <= limit:
++            part = os.read(fd, min(16384, limit + 1 - size))
++            if not part:
++                break
++            parts.append(part)
++            size += len(part)
++        after = os.fstat(fd)
++        need(size <= limit and (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) ==
++             (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns), 'file_changed')
++        return b''.join(parts)
++    finally:
++        os.close(fd)
++
++
++def command(args, seconds=12, limit=256 * 1024):
++    process = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
++                               stderr=subprocess.DEVNULL, env={'PATH': '/usr/bin:/bin', 'LANG': 'C'})
++    watch = selectors.DefaultSelector()
++    try:
++        watch.register(process.stdout, selectors.EVENT_READ)
++        deadline, parts, size = time.monotonic() + seconds, [], 0
++        while watch.get_map():
++            remaining = deadline - time.monotonic()
++            need(remaining > 0, 'command_deadline')
++            ready = watch.select(remaining)
++            need(ready, 'command_deadline')
++            part = os.read(process.stdout.fileno(), min(16384, limit + 1 - size))
++            if not part:
++                watch.unregister(process.stdout)
++                break
++            size += len(part)
++            need(size <= limit, 'command_size')
++            parts.append(part)
++        need(process.wait(timeout=max(0.01, deadline - time.monotonic())) == 0, 'command')
++        return b''.join(parts)
++    finally:
++        watch.close()
++        if process.poll() is None:
++            process.kill()
++        process.wait(timeout=2)
++        process.stdout.close()
++
++
++def health(ingress):
++    matches = re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$', ingress)
++    need(len(matches) == 1 and 1 <= int(matches[0]) <= 65535, 'ingress')
++    port = int(matches[0])
++    connection = http.client.HTTPConnection('127.0.0.1', port, timeout=12)
++    try:
++        connection.request('GET', '/api/health', headers={'Host': 'avtocena.com', 'Connection': 'close'})
++        response = connection.getresponse()
++        raw = response.read(65537)
++        need(response.status == 200 and len(raw) <= 65536, 'health')
++        value = json.loads(raw)
++        need(value.get('ok') is True and value.get('releaseSha') == EXPECTED_RUNTIME and
++             value.get('calculationVersion') == EXPECTED_CALCULATION, 'runtime')
++        return {'port': port, 'status': 200, 'ok': True, 'releaseSha': EXPECTED_RUNTIME,
++                'calculationVersion': EXPECTED_CALCULATION}
++    finally:
++        connection.close()
++
++
++def identities():
++    values = command(['/usr/bin/docker', 'ps', '-aq', '--no-trunc'], limit=16384).decode().split()
++    need(0 < len(values) <= MAX_CONTAINERS and len(set(values)) == len(values)
++         and all(HASH.fullmatch(value) for value in values), 'containers')
++    return sorted(values)
++
++
++def containers(ids):
++    raw = command(['/usr/bin/docker', 'inspect', '--format', INSPECT_FORMAT, *ids])
++    rows = []
++    for line in raw.splitlines():
++        value = json.loads(line)
++        need(isinstance(value, dict) and HASH.fullmatch(value.get('id', ''))
++             and re.fullmatch(r'sha256:[a-f0-9]{64}', value.get('imageId', '')), 'container_shape')
++        need(all(type(value.get(key)) is bool for key in ('running', 'paused', 'restarting', 'dead', 'oomKilled'))
++             and number(value.get('pid')) and number(value.get('restartCount')), 'container_shape')
++        need(value['running'] is False or 0 < value['pid'] < 2**31, 'container_shape')
++        need(isinstance(value.get('startedAt'), str) and re.fullmatch(r'[0-9TZ:.-]{1,40}', value['startedAt']), 'container_shape')
++        runtime = value.get('runtimeSha')
++        value['runtimeSha'] = runtime if isinstance(runtime, str) and SHA.fullmatch(runtime) else None
++        port_values = value.get('ports') or {}
++        need(isinstance(port_values, dict) and len(port_values) <= 64, 'container_shape')
++        loopback_tcp_ports = []
++        for endpoint, bindings in port_values.items():
++            match = re.fullmatch(r'([0-9]{1,5})/(tcp|udp|sctp)', endpoint)
++            need(match and 1 <= int(match[1]) <= 65535, 'container_shape')
++            need(bindings is None or isinstance(bindings, list) and len(bindings) <= 16, 'container_shape')
++            for binding in bindings or []:
++                need(isinstance(binding, dict), 'container_shape')
++                port = binding.get('HostPort')
++                host_ip = binding.get('HostIp')
++                need(isinstance(port, str) and re.fullmatch(r'[0-9]{1,5}', port) and 1 <= int(port) <= 65535, 'container_shape')
++                need(isinstance(host_ip, str) and len(host_ip) <= 45, 'container_shape')
++                # Health connects specifically to IPv4 loopback over TCP. Do not
++                # infer IPv4 reachability from IPv6, empty or requested bindings.
++                if match[2] == 'tcp' and host_ip in ('127.0.0.1', '0.0.0.0'):
++                    loopback_tcp_ports.append(int(port))
++        # Discard even the selected Docker response's unknown fields and IPs.
++        rows.append({key: value[key] for key in ('id', 'imageId', 'runtimeSha', 'running', 'pid',
++                     'startedAt', 'paused', 'restarting', 'dead', 'restartCount', 'oomKilled')}
++                    | {'loopbackTcpPorts': sorted(set(loopback_tcp_ports))})
++    need(len(rows) == len(ids) and {row['id'] for row in rows} == set(ids), 'container_binding')
++    return sorted(rows, key=lambda row: row['id'])
++
++
++def kib(raw):
++    values = {}
++    for line in raw.decode('utf-8').splitlines():
++        match = re.fullmatch(r'([A-Za-z_()]+):\s+(\d+)\s*kB', line)
++        if match:
++            value = int(match[2]) * 1024
++            need(number(value), 'numeric')
++            values[match[1]] = value
++    return values
++
++
++def memory():
++    values = kib(bounded('/proc/meminfo'))
++    need(all(key in values for key in MEMORY_KEYS), 'memory')
++    return {key: values[key] for key in MEMORY_KEYS}
++
++
++def filesystems():
++    result = {}
++    for label, path in ROOTS.items():
++        try:
++            value, device = os.statvfs(path), os.stat(path).st_dev
++            fields = {'deviceId': device, 'totalBytes': value.f_blocks * value.f_frsize,
++                      'availableBytes': value.f_bavail * value.f_frsize, 'freeBytes': value.f_bfree * value.f_frsize,
++                      'totalInodes': value.f_files, 'freeInodes': value.f_ffree, 'availableInodes': value.f_favail}
++            need(all(number(x) for x in fields.values()), 'numeric')
++            need(0 <= fields['availableBytes'] <= fields['freeBytes'] <= fields['totalBytes']
++                 and 0 <= fields['availableInodes'] <= fields['freeInodes'] <= fields['totalInodes'], 'filesystem')
++            result[label] = {'status': 'ok', 'inodesSupported': fields['totalInodes'] > 0, **fields}
++        except (OSError, RuntimeError):
++            result[label] = {'status': 'unavailable'}
++    return result
++
++
++def cpu_counters():
++    line = bounded('/proc/stat').decode().splitlines()[0].split()
++    need(len(line) >= 9 and line[0] == 'cpu' and all(value.isdigit() for value in line[1:9]), 'cpu')
++    values = dict(zip(CPU_KEYS, map(int, line[1:9])))
++    need(all(number(value) for value in values.values()), 'numeric')
++    return values
++
++
++def cpu_delta(first, second, elapsed_ms):
++    need(number(elapsed_ms) and elapsed_ms > 0, 'cpu')
++    need(all(number(first.get(key)) and number(second.get(key)) for key in CPU_KEYS), 'cpu')
++    if any(second[key] < first[key] for key in CPU_KEYS):
++        return {'status': 'counter_regressed', 'elapsedMs': elapsed_ms}
++    delta = {key: second[key] - first[key] for key in CPU_KEYS}
++    total = sum(delta.values())
++    need(number(total), 'cpu')
++    if total == 0:
++        return {'status': 'insufficient_delta', 'elapsedMs': elapsed_ms}
++    return {'status': 'ok', 'elapsedMs': elapsed_ms, 'beforeTicks': first, 'afterTicks': second,
++            'deltaTicks': delta, 'busyPercentExcludingIowait': 100 * (total - delta['idle'] - delta['iowait']) / total,
++            'iowaitPercent': 100 * delta['iowait'] / total}
++
++
++def pressure(path):
++    try:
++        result = {}
++        for line in bounded(path, 4096).decode().splitlines():
++            cells = line.split()
++            need(cells[0] in ('some', 'full') and len(cells) == 5 and cells[0] not in result, 'pressure')
++            fields = dict(cell.split('=', 1) for cell in cells[1:])
++            need(set(fields) == {'avg10', 'avg60', 'avg300', 'total'}, 'pressure')
++            averages = {key: float(fields[key]) for key in ('avg10', 'avg60', 'avg300')}
++            need(all(math.isfinite(value) and 0 <= value <= 100 for value in averages.values())
++                 and fields['total'].isdigit() and number(int(fields['total'])), 'pressure')
++            result[cells[0]] = {**averages, 'totalUsec': int(fields['total'])}
++        need('some' in result, 'pressure')
++        return {'status': 'ok', 'some': result['some'], 'full': result.get('full')}
++    except (OSError, ValueError, IndexError, RuntimeError):
++        return {'status': 'unavailable'}
++
++
++def integer_file(path):
++    value = bounded(path, 128).decode().strip()
++    need(value.isdigit() and number(int(value)), 'numeric')
++    return int(value)
++
++
++def limit_file(path):
++    value = bounded(path, 128).decode().strip()
++    if value == 'max':
++        return {'value': None, 'unlimited': True}
++    need(value.isdigit() and number(int(value)), 'numeric')
++    return {'value': int(value), 'unlimited': False}
++
++
++def counter_file(path, keys):
++    values = {}
++    for line in bounded(path, 32768).decode().splitlines():
++        key, value = line.split()
++        if key in keys:
++            need(key not in values and value.isdigit() and number(int(value)), 'numeric')
++            values[key] = int(value)
++    return {key: values.get(key) for key in keys}
++
++
++def cgroup_path(pid):
++    raw = bounded(Path('/proc', str(pid), 'cgroup'), 16384)
++    matches = re.findall(rb'^0::(/[^\n]*)$', raw, re.M)
++    if len(matches) != 1:
++        return raw, None
++    relative = Path(matches[0].decode())
++    need('..' not in relative.parts and '\x00' not in str(relative), 'cgroup_path')
++    root = CGROUP_ROOT.resolve(strict=True)
++    path = (root / str(relative).lstrip('/')).resolve(strict=True)
++    need(path == root or root in path.parents, 'cgroup_path')
++    return raw, path
++
++
++def cgroup(row):
++    if not row['running']:
++        return {'status': 'not_running'}
++    try:
++        before, directory = cgroup_path(row['pid'])
++        if directory is None:
++            return {'status': 'not_cgroup_v2'}
++        if not any(part in (row['id'], 'docker-' + row['id'] + '.scope') for part in directory.parts):
++            return {'status': 'unverified_scope'}
++        sections = {}
++        try:
++            sections['memory'] = {'status': 'ok', 'currentBytes': integer_file(directory / 'memory.current'),
++              'swapBytes': integer_file(directory / 'memory.swap.current'), 'maxBytes': limit_file(directory / 'memory.max'),
++              'statBytes': counter_file(directory / 'memory.stat', MEMORY_STAT),
++              'events': counter_file(directory / 'memory.events', MEMORY_EVENTS)}
++        except (OSError, ValueError, RuntimeError):
++            sections['memory'] = {'status': 'unavailable'}
++        try:
++            quota = bounded(directory / 'cpu.max', 128).decode().split()
++            need(len(quota) == 2 and quota[1].isdigit() and 0 < int(quota[1]) <= MAX_INTEGER
++                 and (quota[0] == 'max' or quota[0].isdigit() and number(int(quota[0]))), 'numeric')
++            sections['cpu'] = {'status': 'ok', 'stat': counter_file(directory / 'cpu.stat',
++              ('usage_usec', 'user_usec', 'system_usec', 'nr_periods', 'nr_throttled', 'throttled_usec')),
++              'quotaUsec': None if quota[0] == 'max' else int(quota[0]), 'quotaUnlimited': quota[0] == 'max', 'periodUsec': int(quota[1])}
++        except (OSError, ValueError, RuntimeError):
++            sections['cpu'] = {'status': 'unavailable'}
++        try:
++            sections['pids'] = {'status': 'ok', 'current': integer_file(directory / 'pids.current'),
++              'max': limit_file(directory / 'pids.max'), 'events': counter_file(directory / 'pids.events', ('max',))}
++        except (OSError, ValueError, RuntimeError):
++            sections['pids'] = {'status': 'unavailable'}
++        sections['pressure'] = {name: pressure(directory / (name + '.pressure')) for name in ('cpu', 'memory', 'io')}
++        after, after_directory = cgroup_path(row['pid'])
++        need(before == after and directory == after_directory, 'cgroup_changed')
++        return {'status': 'ok', **sections}
++    except (OSError, ValueError):
++        return {'status': 'unavailable'}
++
++
++def init_process_memory(row):
++    if not row['running']:
++        return {'status': 'not_running'}
++    try:
++        values = kib(bounded(Path('/proc', str(row['pid']), 'status')))
++        try:
++            rollup = kib(bounded(Path('/proc', str(row['pid']), 'smaps_rollup')))
++        except OSError:
++            rollup = {}
++        rss = rollup.get('Rss', values.get('VmRSS'))
++        need(number(rss), 'rss')
++        return {'status': 'ok', 'pid': row['pid'], 'scope': 'container_init_process_only',
++                'rssSource': 'proc-smaps-rollup' if 'Rss' in rollup else 'proc-status-vmrss',
++                'rssBytes': rss, 'pssBytes': rollup.get('Pss'), 'privateDirtyBytes': rollup.get('Private_Dirty'),
++                'swapBytes': rollup.get('Swap', values.get('VmSwap'))}
++    except (OSError, ValueError, RuntimeError):
++        return {'status': 'unavailable'}
++
++
++def sampler(now_ms):
++    try:
++        value = json.loads(bounded(SAMPLER, 32768))
++        need(value.get('version') == 1 and number(value.get('sampledAt')) and value['sampledAt'] <= now_ms, 'sampler')
++        cpu, mem, disk = (value.get(key) for key in ('cpu', 'memory', 'disk'))
++        used = cpu.get('usedPercent')
++        need((used is None or type(used) in (int, float) and math.isfinite(used) and 0 <= used <= 100)
++             and number(cpu.get('cores')) and cpu['cores'] > 0, 'sampler')
++        for row in (mem, disk):
++            need(all(number(row.get(key)) for key in ('total', 'used', 'available'))
++                 and row['used'] + row['available'] == row['total'], 'sampler')
++        return {'status': 'read', 'sampledAtEpochMs': value['sampledAt'], 'ageMs': now_ms - value['sampledAt'],
++                'reportedCpuUsedPercent': used, 'logicalCores': cpu['cores'],
++                'memory': {key: mem[key] for key in ('total', 'used', 'available')},
++                'disk': {key: disk[key] for key in ('total', 'used', 'available')}}
++    except FileNotFoundError:
++        return {'status': 'missing'}
++    except (OSError, ValueError, TypeError, AttributeError, RuntimeError):
++        return {'status': 'unavailable'}
++
++
++def observe():
++    global PHASE
++    bound()
++    need(len(sys.argv) == 1, 'arguments')
++    descriptor = os.open(LOCK, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
++    try:
++        need(stat.S_ISREG(os.fstat(descriptor).st_mode), 'file_shape')
++        try:
++            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        except BlockingIOError:
++            raise RuntimeError('post98_resources_lock_busy') from None
++        PHASE = 'health_before'
++        ingress = bounded(INGRESS)
++        before_health = health(ingress)
++        PHASE = 'containers_before'
++        ids = identities()
++        rows = containers(ids)
++        serving = [row for row in rows if row['running'] and before_health['port'] in row['loopbackTcpPorts']]
++        need(len(serving) == 1 and serving[0]['runtimeSha'] == EXPECTED_RUNTIME, 'serving')
++        measured = dt.datetime.now(dt.timezone.utc).isoformat().replace('+00:00', 'Z')
++        PHASE = 'cpu_window'
++        first = cpu_counters()
++        started = time.monotonic()
++        time.sleep(1)
++        second = cpu_counters()
++        elapsed = round((time.monotonic() - started) * 1000)
++        cpu = cpu_delta(first, second, elapsed)
++        PHASE = 'numeric_metrics'
++        memory_before, disk_before = memory(), filesystems()
++        metrics = [{key: row[key] for key in ('id', 'imageId', 'runtimeSha', 'running', 'restartCount', 'oomKilled')}
++                   | {'cgroup': cgroup(row), 'initProcessMemory': init_process_memory(row)} for row in rows]
++        host_pressure = {name: pressure(Path('/proc/pressure', name)) for name in ('cpu', 'memory', 'io')}
++        saved_sampler = sampler(round(time.time() * 1000))
++        memory_after, disk_after = memory(), filesystems()
++        PHASE = 'health_after'
++        need(containers(ids) == rows and identities() == ids, 'containers_changed')
++        need(bounded(INGRESS) == ingress and health(ingress) == before_health, 'ingress_changed')
++        return {'kind': KIND, 'status': 'observed', 'measuredAtUtc': measured,
++                'mutations': 0, 'providerRequests': 0, 'healthRequests': 2, 'runtimeLockHeld': True,
++                'healthAndContainersUnchanged': True, 'health': before_health, 'servingContainerId': serving[0]['id'],
++                'cpu': cpu, 'memoryBefore': memory_before, 'memoryAfter': memory_after,
++                'filesystemsBefore': disk_before, 'filesystemsAfter': disk_after,
++                'containers': metrics, 'hostPressure': host_pressure, 'savedSampler': saved_sampler}
++    finally:
++        os.close(descriptor)
++
++
++if __name__ == '__main__':
++    try:
++        bound()  # An unbound preparation cannot acquire a lock or read the host.
++        signal.signal(signal.SIGALRM, lambda *_: (_ for _ in ()).throw(RuntimeError('post98_resources_deadline')))
++        signal.alarm(90)
++        result = observe()
++        raw = json.dumps(result, separators=(',', ':'), allow_nan=False)
++        need(len(raw.encode()) <= 2 * 1024 * 1024, 'output_size')
++        print(raw, flush=True)
++    except Exception as error:
++        code = str(error)
++        safe = code if code in {'post98_resources_' + value for value in ERROR_CODES} else 'post98_resources_unavailable'
++        print(json.dumps({'kind': KIND, 'status': 'failed', 'phase': PHASE, 'error': safe,
++                          'mutations': 0, 'providerRequests': 0}), flush=True)
++        sys.exit(1)
++    finally:
++        signal.alarm(0)
+diff --git a/tests/catalog-next-china-retention-maintenance-entry.test.mjs b/tests/catalog-next-china-retention-maintenance-entry.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..afacfef4e10a742286105bd4b2479649edf15f32
+--- /dev/null
++++ b/tests/catalog-next-china-retention-maintenance-entry.test.mjs
+@@ -0,0 +1,378 @@
++import test, {after} from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import os from 'node:os';
++import {execFileSync} from 'node:child_process';
++import {fileURLToPath, pathToFileURL} from 'node:url';
++import {createHash} from 'node:crypto';
++import {setImmediate as turn} from 'node:timers/promises';
++import {CHINA_RETENTION_MAINTENANCE as PROFILE, CHINA_RETENTION_MAINTENANCE_TARGET as TARGET,
++  checkedChinaRetentionMaintenancePlan, checkedChinaRetentionMaintenanceState,
++  verifyChinaRetentionMaintenanceInvocation, runChinaRetentionMaintenance,
++  chinaRetentionMaintenanceSafeError} from '../scripts/catalog-next/china-retention-maintenance-entry.mjs';
++import {readChinaDailyPlans} from '../scripts/catalog-next/daily-entry.mjs';
++import {maintainChinaGenerationGcQueue} from '../scripts/catalog-next/china-generation-gc-queue.mjs';
++import {hash, copy, ordered, empty, clock, fixture as gcFixture} from './helpers/catalog-next-gc-fixture.mjs';
++
++const ROOT = fileURLToPath(new URL('../', import.meta.url));
++const sourceSha = '9'.repeat(40), previousSha = '8'.repeat(40);
++const bytes = value => Buffer.from(JSON.stringify(ordered(value)));
++const digest = value => createHash('sha256').update(value).digest('hex');
++const environment = () => ({GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'jeep-jim/AvtoCena',
++  GITHUB_REPOSITORY_ID: '1289722938', GITHUB_REF: 'refs/heads/main', GITHUB_WORKFLOW_REF: PROFILE.workflow,
++  GITHUB_JOB: 'retain', GITHUB_RUN_ID: '9000', GITHUB_RUN_ATTEMPT: '1', GITHUB_SHA: sourceSha,
++  GITHUB_EVENT_NAME: 'push', GITHUB_TOKEN: 'synthetic-token', RUNNER_TEMP: os.tmpdir(), JSON_STORAGE_DRIVER: 'object'});
++const invocation = () => ({version: 1, event: 'push', sourceSha, approvedSourceSha: previousSha,
++  operation: PROFILE.operation, markerPath: PROFILE.marker});
++const complete = () => ({version: 1, kind: 'china-generation-gc-queue-report-v1', market: 'china', mode: 'drain',
++  completed: true, status: 'complete', pending: 0, enqueued: 0, collected: 0, pruned: 0, deletedObjects: 0,
++  deletedBytes: 0, alreadyAbsentObjects: 0, hostCleanupsCompleted: 0, retiredContainers: 0, filesDeleted: 0,
++  freedBytes: 0, otherMarketWrites: 0, encyclopediaWrites: 0, liveCatalogWrites: 0});
++const temporary = [];
++after(async () => { await Promise.all(temporary.map(root => fs.rm(root, {recursive: true, force: true}))); });
++async function directory(prefix) { const root = await fs.mkdtemp(path.join(os.tmpdir(), prefix)); temporary.push(root); return root; }
++
++async function markerFixture(change = () => {}) {
++  const root = await directory('china-retention-maintenance-marker-');
++  const git = args => execFileSync('/usr/bin/git', ['-c', 'core.hooksPath=/dev/null', ...args],
++    {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: {PATH: '/usr/bin:/bin'}});
++  git(['init', '--quiet']); await fs.writeFile(path.join(root, 'reviewed.txt'), 'reviewed controller\n');
++  const commit = () => { git(['add', '.']); git(['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
++    'commit', '--quiet', '-m', 'synthetic source']); return git(['rev-parse', 'HEAD']).trim(); };
++  const parent = commit(), marker = {version: 1, operation: PROFILE.operation, approvedSourceSha: parent};
++  await fs.mkdir(path.dirname(path.join(root, PROFILE.marker)), {recursive: true});
++  await change({root, marker, parent, git});
++  await fs.writeFile(path.join(root, PROFILE.marker), JSON.stringify(marker) + '\n');
++  const sha = commit(), event = {before: parent, after: sha, ref: 'refs/heads/main', created: false, deleted: false, forced: false};
++  const eventPath = path.join(root, 'event.json');
++  const save = () => fs.writeFile(eventPath, JSON.stringify(event)); await save();
++  const env = {...environment(), GITHUB_SHA: sha, GITHUB_EVENT_PATH: eventPath};
++  return {root, marker, parent, sha, event, env, save, git};
++}
++
++function absoluteImports(text, sourcePath, overrides = {}) {
++  return text.replace(/from\s+(['"])(\.[^'"]+)\1/g, (_all, _quote, specifier) =>
++    'from ' + JSON.stringify(overrides[specifier] ?? new URL(specifier, pathToFileURL(sourcePath)).href));
++}
++let prepared;
++async function syntheticAcceptedTemplate() {
++  if (prepared) return prepared;
++  prepared = (async () => {
++    const root = await directory('china-retention-maintenance-fixture-');
++    const sharingPath = path.join(ROOT, 'tests/helpers/sharing-restoration-state-fixture.mjs');
++    const originalSharing = await fs.readFile(sharingPath, 'utf8');
++    assert.equal(originalSharing.split("pricingRuntimeSha:'c'.repeat(40)").length, 2);
++    // Use the existing complete synthetic accepted chain, changing only its
++    // synthetic pricing identity to the real reviewed plan's pricing identity.
++    const sharing = absoluteImports(originalSharing.replace("pricingRuntimeSha:'c'.repeat(40)",
++      'pricingRuntimeSha:' + JSON.stringify(TARGET.pricingRuntimeSha)), sharingPath);
++    const sharingFile = path.join(root, 'sharing.mjs'); await fs.writeFile(sharingFile, sharing);
++    const detailPath = path.join(ROOT, 'tests/helpers/japan-detail-filter-stability-state-fixture.mjs');
++    const detail = absoluteImports(await fs.readFile(detailPath, 'utf8'), detailPath,
++      {'./sharing-restoration-state-fixture.mjs': pathToFileURL(sharingFile).href});
++    const detailFile = path.join(root, 'detail.mjs'); await fs.writeFile(detailFile, detail);
++    const factory = await import(pathToFileURL(detailFile).href);
++    const f = await factory.japanDetailFilterStabilityStateFixture();
++    await f.state.commit({lease: f.lease, ...f.staged,
++      evidence: factory.japanDetailFilterStabilityEvidence(f.candidate, f.nonce, f.previous.accepted)});
++    await f.state.releaseLease({lease: f.lease});
++    const view = {accepted: await f.state.read('accepted'), intent: await f.state.read('intent')};
++    const current = view.accepted.value.current;
++    const target = {...TARGET, ...Object.fromEntries(['runtimeSha', 'imageId', 'generationId', 'generationManifestSha256',
++      'pricingRuntimeSha', 'sourceObservedAt', 'sourceCursor'].map(key => [key, current[key]])),
++      publicationRunId: f.owner.runId, publicationAttempt: f.owner.attempt, publicationRevision: f.owner.revision};
++    const entryPath = path.join(ROOT, 'scripts/catalog-next/china-retention-maintenance-entry.mjs');
++    const original = await fs.readFile(entryPath, 'utf8');
++    const start = 'export const CHINA_RETENTION_MAINTENANCE_TARGET = Object.freeze(';
++    const begin = original.indexOf(start), end = original.indexOf('\n});', begin) + 4;
++    assert(begin > 0 && end > begin);
++    const rebound = original.slice(0, begin) + start + JSON.stringify(target) + ');' + original.slice(end);
++    // Only the compile-time target is rebound to synthetic accepted evidence;
++    // every production function body remains byte-identical. There is no
++    // production environment/CLI/marker target override.
++    assert.equal(rebound.slice(rebound.indexOf('const SHA =')), original.slice(original.indexOf('const SHA =')));
++    const moduleFile = path.join(root, 'entry.mjs'); await fs.writeFile(moduleFile, absoluteImports(rebound, entryPath));
++    const module = await import(pathToFileURL(moduleFile).href);
++    const plans = await readChinaDailyPlans(ROOT);
++    module.checkedChinaRetentionMaintenanceState(view, plans);
++    return {module, plans, view, precedingView: f.previous, target, time: Date.parse(f.control.now)};
++  })();
++  return prepared;
++}
++function queueStore() {
++  let current = empty(), sequence = 0;
++  const tasks = new Map(), calls = [];
++  const stored = value => ({found: true, etag: '"queue-' + ++sequence + '"', sha256: hash(bytes(value)), value: copy(value)});
++  return {tasks, calls, current: () => copy(current), assertPrivateBucket: async () => ({verified: true}),
++    readQueue: async () => copy(current),
++    async compareAndSwapQueue(previous, value) { assert.equal(current.etag, previous.etag); assert.equal(current.sha256, previous.sha256);
++      calls.push('queue-cas'); current = stored(value); },
++    async readTask(id) { const value = tasks.get(id); return value ? {found: true, etag: value.etag, data: Buffer.from(value.data), size: value.data.length} : {found: false}; },
++    async createTask(id, data, condition) { assert.deepEqual(condition, {ifNoneMatch: '*'}); assert(!tasks.has(id));
++      calls.push('task-create'); tasks.set(id, {etag: '"task-' + ++sequence + '"', data: Buffer.from(data)}); },
++    async deleteTask(id, condition) { const value = tasks.get(id); assert(value); assert.equal(value.etag, condition.expectedETag);
++      assert.equal(hash(value.data), condition.expectedSha256); calls.push('task-delete'); tasks.delete(id); return {settled: true, deleted: true}; }};
++}
++async function fixture(t, {realQueue = false} = {}) {
++  const template = await syntheticAcceptedTemplate(), values = new Map(Object.entries(copy(template.view)));
++  let sequence = 0, time = template.time, timer;
++  const f = {module: template.module, plans: copy(template.plans), target: template.target, writes: [], reads: [], reports: [], hostCalls: [],
++    beforeRead: null, afterWrite: null, clock: () => time, setClock: value => { time = value; },
++    heartbeat: () => timer(), observed: name => copy(values.get(name) ?? empty())};
++  f.replace = (name, value) => values.set(name, {found: true, etag: '"replacement-' + ++sequence + '"', sha256: hash(bytes(value)), value: copy(value)});
++  f.setObservation = (name, observation) => values.set(name, copy(observation));
++  const storage = {assertPrivateBucket: async () => ({verified: true}),
++    async read(name) { f.reads.push(name); await f.beforeRead?.(name); return f.observed(name); },
++    async compareAndSwap(name, previous, value) {
++      assert.equal(name, 'lease', 'no publication state writes'); const old = f.observed(name);
++      assert.equal(old.etag, previous.etag); assert.equal(old.sha256, previous.sha256);
++      f.writes.push({name, value: copy(value)}); f.replace(name, value); await f.afterWrite?.(name, value);
++    }};
++  f.storage = storage;
++  f.capabilities = {verifyInvocation: async () => invocation(), readDeadline: async () => new Date(template.time + 28 * 60000).toISOString(),
++    readPlans: async () => f.plans, createStorage: async () => storage,
++    createRetireHost: input => { assert.equal(input.controllerSha, sourceSha); assert.equal(input.servingPlan.runtimeSha, TARGET.runtimeSha);
++      return async args => { await args.assertAuthority(); const view = await args.readState();
++        assert.deepEqual(view, {accepted: f.observed('accepted'), intent: f.observed('intent')});
++        f.hostCalls.push(args.task.reference.generationId);
++        return {completed: true, retiredContainers: 1, filesDeleted: 3, freedBytes: 1234}; }; },
++    collectQueue: async input => { await input.assertAuthority(); return complete(); },
++    writeReport: async report => { f.reports.push(copy(report)); }};
++  f.args = {root: ROOT, environment: environment(), capabilities: f.capabilities, now: () => new Date(time).toISOString(),
++    scheduleHeartbeat: fn => { timer = fn; return () => { timer = () => assert.fail('stopped heartbeat'); }; },
++    fetcher: () => assert.fail('offline test cannot access network')};
++  f.run = () => f.module.runChinaRetentionMaintenance(f.args);
++  if (realQueue) {
++    f.original = await gcFixture(t); f.queueStorage = queueStore();
++    f.original.storage.deletionMode = 'fenced-immutable-reg-v1';
++    f.original.storage.deleteExactBatch = async objects => {
++      const results = []; for (const object of objects) { await f.original.storage.deleteIfMatch(object.key, {ifMatch: object.etag});
++        results.push({key: object.key, status: 'deleted'}); } return {settled: true, results}; };
++    const enqueued = await maintainChinaGenerationGcQueue({mode: 'enqueue-only', previousAccepted: f.original.second.accepted,
++      acceptedPublication: f.original.third, queueStorage: f.queueStorage, readState: async () => f.original.third,
++      assertAuthority: async () => {}, now: () => clock});
++    assert.equal(enqueued.pending, 1); f.queueStorage.calls.length = 0;
++    f.capabilities.collectQueue = input => maintainChinaGenerationGcQueue({...input, queueStorage: f.queueStorage,
++      generationStorage: f.original.storage});
++  }
++  return f;
++}
++const deleteCalls = f => f.original.storage.calls.filter(call => call.method === 'delete');
++
++test('fixed target is exact accepted97 plan and cannot be changed by environment or marker fields', async () => {
++  const plans = await readChinaDailyPlans(ROOT), selected = checkedChinaRetentionMaintenancePlan(plans);
++  assert.equal(selected.runtimeSha, TARGET.runtimeSha); assert.equal(digest(bytes(selected)), TARGET.planCanonicalSha256);
++  assert.equal(TARGET.publicationRevision, '864f1795c127a3d6b95d7b9b673228b3093f4338');
++  for (const key of ['runtimeTree', 'runtimeDiffSha256', 'pricingRuntimeSha']) {
++    const altered = copy(plans); altered.servingPlans.find(row => row.runtimeSha === TARGET.runtimeSha)[key] = '0'.repeat(key.endsWith('256') ? 64 : 40);
++    assert.throws(() => checkedChinaRetentionMaintenancePlan(altered), /target_plan/);
++  }
++  const extra = copy(plans); extra.servingPlans.find(row => row.runtimeSha === TARGET.runtimeSha).unexpected = true;
++  assert.throws(() => checkedChinaRetentionMaintenancePlan(extra), /target_plan/);
++  const template = await syntheticAcceptedTemplate();
++  assert.throws(() => checkedChinaRetentionMaintenanceState(template.view, plans), /target_state/,
++    'synthetic chain cannot pass the actual production pins');
++});
++
++test('real marker-only sole-child main push is admitted without any source or storage access', async () => {
++  const f = await markerFixture(); const value = await verifyChinaRetentionMaintenanceInvocation({root: f.root, environment: f.env});
++  assert.equal(value.sourceSha, f.sha); assert.equal(value.approvedSourceSha, f.parent); assert.equal(value.event, 'push');
++  assert.equal(value.operation, PROFILE.operation);
++});
++
++test('marker invocation rejects manual, replayed, foreign, dirty and bundled changes', async t => {
++  const f = await markerFixture();
++  const changes = {manual: {GITHUB_EVENT_NAME: 'workflow_dispatch'}, rerun: {GITHUB_RUN_ATTEMPT: '2'},
++    branch: {GITHUB_REF: 'refs/heads/feature'}, repository: {GITHUB_REPOSITORY: 'someone/fork'},
++    repositoryId: {GITHUB_REPOSITORY_ID: '99'}, workflow: {GITHUB_WORKFLOW_REF: PROFILE.workflow.replace('main', 'other')},
++    job: {GITHUB_JOB: 'daily'}, head: {GITHUB_SHA: '1'.repeat(40)}};
++  for (const [name, change] of Object.entries(changes)) await t.test(name, async () => {
++    await assert.rejects(verifyChinaRetentionMaintenanceInvocation({root: f.root, environment: {...f.env, ...change}}), /maintenance_(workflow|source|event)/);
++  });
++  for (const name of ['created', 'forced', 'deleted', 'before', 'after']) await t.test('push-' + name, async () => {
++    const g = await markerFixture(); g.event[name] = ['before', 'after'].includes(name) ? '0'.repeat(40) : true; await g.save();
++    await assert.rejects(verifyChinaRetentionMaintenanceInvocation({root: g.root, environment: g.env}), /push_transition/);
++  });
++  for (const [name, change] of Object.entries({extra: ({marker}) => { marker.runtimeSha = TARGET.runtimeSha; },
++    operation: ({marker}) => { marker.operation = 'another-operation'; }, parent: ({marker}) => { marker.approvedSourceSha = previousSha; },
++    bundled: async ({root}) => fs.writeFile(path.join(root, 'unexpected.txt'), 'not marker-only')})) await t.test(name, async () => {
++    const g = await markerFixture(change);
++    await assert.rejects(verifyChinaRetentionMaintenanceInvocation({root: g.root, environment: g.env}), /readonly_invocation_(marker_contract|approved_parent|marker_only_diff)/);
++  });
++  await fs.writeFile(path.join(f.root, 'reviewed.txt'), 'unreviewed\n');
++  await assert.rejects(verifyChinaRetentionMaintenanceInvocation({root: f.root, environment: f.env}), /maintenance_source/);
++});
++
++test('wrong native deadline metadata and target plan stop before storage and every CAS', async t => {
++  for (const scenario of ['metadata', 'expired', 'future-deadline', 'plan']) await t.test(scenario, async () => {
++    const f = await fixture(t);
++    f.capabilities.createStorage = () => assert.fail('must refuse before storage');
++    if (scenario === 'plan') f.plans.servingPlans.find(row => row.runtimeSha === TARGET.runtimeSha).unexpected = true;
++    else if (scenario === 'expired') f.capabilities.readDeadline = async () => new Date(f.clock()).toISOString();
++    else if (scenario === 'future-deadline') f.capabilities.readDeadline = async () => new Date(f.clock() + 29 * 60000).toISOString();
++    else {
++      delete f.capabilities.readDeadline;
++      f.args.fetcher = async () => new Response(JSON.stringify({total_count: 1, jobs: [{name: 'wrong-job', run_id: 9000,
++        head_sha: sourceSha, status: 'in_progress', conclusion: null, started_at: new Date(f.clock()).toISOString()}]}), {status: 200});
++    }
++    const result = await f.run(); assert.equal(result.completed, false); assert.equal(f.reads.length, 0); assert.equal(f.writes.length, 0);
++    assert.equal(result.errorCode, scenario === 'metadata' ? 'deadline_job_name' : scenario === 'plan' ? 'target_plan' : 'deadline');
++  });
++});
++
++test('exact current pins and committed publication owner are checked before lease acquisition', async t => {
++  const template = await syntheticAcceptedTemplate();
++  for (const key of ['runtimeSha', 'imageId', 'generationId', 'generationManifestSha256', 'pricingRuntimeSha', 'sourceObservedAt', 'sourceCursor',
++    'publicationRunId', 'publicationRevision']) await t.test(key, async () => {
++    // A literal-rebound module makes each mismatched expectation independently
++    // observable without falsifying any signed/hashed synthetic state proof.
++    const original = await fs.readFile(path.join(ROOT, 'scripts/catalog-next/china-retention-maintenance-entry.mjs'), 'utf8');
++    const target = {...template.target, [key]: key === 'sourceCursor' ? 999 : key === 'sourceObservedAt' ? '2026-11-28T11:58:00.000Z'
++      : key === 'imageId' ? 'sha256:' + 'e'.repeat(64) : key === 'generationId' ? 'gen_china_999_1'
++        : key === 'publicationRunId' ? '999' : key.endsWith('Sha256') ? 'e'.repeat(64) : 'e'.repeat(40)};
++    const start = original.indexOf('export const CHINA_RETENTION_MAINTENANCE_TARGET = Object.freeze(');
++    const end = original.indexOf('\n});', start) + 4;
++    const modified = original.slice(0, start) + 'export const CHINA_RETENTION_MAINTENANCE_TARGET = Object.freeze(' + JSON.stringify(target) + ');' + original.slice(end);
++    const file = path.join(await directory('china-retention-maintenance-negative-'), 'entry.mjs');
++    await fs.writeFile(file, absoluteImports(modified, path.join(ROOT, 'scripts/catalog-next/china-retention-maintenance-entry.mjs')));
++    const module = await import(pathToFileURL(file).href), f = await fixture(t);
++    const result = await module.runChinaRetentionMaintenance(f.args);
++    assert.equal(result.completed, false); assert.equal(f.writes.length, 0); assert.equal(f.hostCalls.length, 0);
++    assert(['target_state', 'target_publication', 'target_plan', 'operation_failed'].includes(result.errorCode), JSON.stringify(result));
++  });
++});
++
++test('valid different accepted runtime, unknown future runtime, unresolved state and nonprivate storage cause zero CAS', async t => {
++  for (const scenario of ['valid-prior-runtime', 'unknown-future-runtime', 'unresolved', 'privacy']) await t.test(scenario, async () => {
++    const f = await fixture(t);
++    if (scenario === 'valid-prior-runtime') {
++      const {precedingView} = await syntheticAcceptedTemplate();
++      f.setObservation('accepted', precedingView.accepted); f.setObservation('intent', precedingView.intent);
++    } else if (scenario === 'unknown-future-runtime') {
++      const accepted = f.observed('accepted').value;
++      accepted.current.runtimeSha = 'f'.repeat(40);
++      f.replace('accepted', accepted); // A new runtime cannot borrow the old accepted proof.
++    } else if (scenario === 'unresolved') f.replace('intent', {...f.observed('intent').value, status: 'pending', resolution: null});
++    else f.storage.assertPrivateBucket = async () => ({verified: false});
++    f.capabilities.collectQueue = () => assert.fail('scope must stop before queue');
++    f.capabilities.createRetireHost = () => assert.fail('scope must stop before host capability');
++    const result = await f.run(); assert.equal(result.completed, false); assert.equal(f.writes.length, 0);
++    assert.equal(result.leaseAcquired, false); assert.equal(result.targetVerifiedBeforeLease, false);
++    if (scenario === 'valid-prior-runtime') assert.equal(result.errorCode, 'target_state');
++  });
++});
++
++test('real retired queue drains under code-update accepted state, preserving all current/rollback and other objects', async t => {
++  const f = await fixture(t, {realQueue: true}), before = {accepted: f.observed('accepted'), intent: f.observed('intent')};
++  const result = await f.run(); assert.equal(result.completed, true, JSON.stringify(result)); assert.equal(result.status, 'complete');
++  assert.equal(result.targetVerifiedBeforeLease, true); assert.equal(result.leaseReleased, true); assert.equal(result.retention.pending, 0);
++  assert.equal(result.retention.collected, 1); assert.deepEqual(f.hostCalls, ['gen_china_1001_1']);
++  assert(!f.original.storage.objects.has(f.original.completeKey));
++  for (const key of f.original.protectedKeys) assert(f.original.storage.objects.has(key), key);
++  assert.deepEqual({accepted: f.observed('accepted'), intent: f.observed('intent')}, before);
++  assert.deepEqual(f.writes.map(row => row.name), ['lease', 'lease']);
++  for (const key of ['supplierRequests', 'sourcePreparations', 'applicationBuilds', 'publicationReservations', 'acceptedStateWrites', 'intentStateWrites'])
++    assert.equal(result[key], 0);
++  assert.deepEqual(f.reports, [result]);
++});
++
++test('protected accepted target is refused by the before-retirement fence', async t => {
++  const f = await fixture(t);
++  f.capabilities.collectQueue = async input => {
++    await assert.rejects(input.beforeCollect({task: {reference: f.observed('accepted').value.current},
++      assertAuthority: input.assertAuthority, readState: input.readState}), /protected_target/);
++    return {...complete(), completed: false, status: 'paused', pending: 1};
++  };
++  const result = await f.run(); assert.equal(result.completed, false); assert.equal(result.leaseReleased, true); assert.equal(f.hostCalls.length, 0);
++});
++
++test('state change after lease acquisition stops before queue and conditionally releases only own lease', async t => {
++  const f = await fixture(t, {realQueue: true}); let changed = false;
++  f.afterWrite = async (_name, value) => { if (!changed && value.status === 'held') { changed = true; f.replace('accepted', f.observed('accepted').value); } };
++  const result = await f.run(); assert.equal(result.errorCode, 'state_changed'); assert.equal(result.completed, false);
++  assert.equal(result.leaseReleased, true); assert.equal(f.hostCalls.length, 0); assert.equal(deleteCalls(f).length, 0); assert.equal(f.queueStorage.calls.length, 0);
++});
++
++test('fresh foreign lease blocks acquisition; replacement lease during GC is never released', async t => {
++  for (const phase of ['before', 'during']) await t.test(phase, async () => {
++    const f = await fixture(t, {realQueue: true});
++    const replace = () => f.replace('lease', {version: 1, kind: 'china-market-lease-v1', market: 'china', epoch: 1,
++      owner: {runId: '7777', attempt: '1', revision: '7'.repeat(40)}, nonce: 'b'.repeat(32), status: 'held',
++      acquiredAt: new Date(f.clock()).toISOString(), expiresAt: new Date(f.clock() + 60000).toISOString(), releasedAt: null});
++    if (phase === 'before') replace(); else { const collect = f.capabilities.collectQueue; f.capabilities.collectQueue = input => { replace(); return collect(input); }; }
++    const result = await f.run(); assert.equal(result.completed, false); assert.equal(result.status, phase === 'before' ? 'lease_busy' : 'needs_reconciliation');
++    assert.equal(f.writes.length, phase === 'before' ? 0 : 1); assert.equal(f.hostCalls.length, 0); assert.equal(deleteCalls(f).length, 0);
++    assert.equal(f.observed('lease').value.owner.runId, '7777');
++  });
++});
++
++test('renewal uses fresh unchanged state and never resets native job deadline', async t => {
++  const f = await fixture(t, {realQueue: true}), initial = f.clock(), before = f.queueStorage.current(), collect = f.capabilities.collectQueue;
++  f.capabilities.collectQueue = async input => {
++    for (const minutes of [8, 16]) { f.setClock(initial + minutes * 60000); await input.assertAuthority(); }
++    f.setClock(initial + 28 * 60000); return collect(input);
++  };
++  const result = await f.run(); assert.equal(result.status, 'deadline', JSON.stringify(result)); assert.equal(result.completed, false);
++  assert.equal(result.leaseReleased, true); assert.deepEqual(f.queueStorage.current(), before);
++  assert.deepEqual(f.writes.map(row => row.value.status), ['held', 'held', 'held', 'released']);
++  assert.equal(f.hostCalls.length, 0); assert.equal(deleteCalls(f).length, 0);
++});
++
++test('uncertain exact deletion stays pending, is not retried and never exports raw storage failures', async t => {
++  const f = await fixture(t, {realQueue: true}), accepted = f.observed('accepted');
++  f.original.storage.afterDelete = async () => { throw Error('private object URL with secret token'); };
++  const result = await f.run(); assert.equal(result.completed, false); assert.equal(result.status, 'needs_reconciliation');
++  assert.equal(result.leaseReleased, true); assert.equal(result.retention.pending, 1); assert.equal(f.queueStorage.tasks.size, 1);
++  assert.equal(deleteCalls(f).length, 1); assert.deepEqual(f.observed('accepted'), accepted);
++  assert(!JSON.stringify(result).includes('private object')); assert(!JSON.stringify(result).includes('catalog/market-rebuild'));
++});
++
++test('coalesced uncertain heartbeat cannot grant foreground cleanup authority or renewal', async t => {
++  const f = await fixture(t); let leaseReads = 0;
++  f.capabilities.collectQueue = async input => {
++    let finish; const waiting = new Promise(resolve => { finish = resolve; });
++    f.beforeRead = async name => { if (name === 'lease') { leaseReads++; await waiting;
++      throw Object.assign(Error('china_state_storage_transport'), {stateStorageFailure: {version: 1,
++        kind: 'china-state-storage-failure-v1', method: 'GET', target: 'lease', part: 'document', phase: 'headers', attempts: 3, cause: 'ECONNRESET'}}); } };
++    f.heartbeat(); f.heartbeat(); f.heartbeat(); await turn(); assert.equal(leaseReads, 1);
++    finish(); await turn(); assert.equal(f.writes.length, 1, 'uncertain heartbeat cannot renew');
++    f.beforeRead = null; await input.assertAuthority(); return complete();
++  };
++  const result = await f.run(); assert.equal(result.completed, true, JSON.stringify(result)); assert.equal(result.heartbeatReadUncertainty.observations, 1);
++  assert.equal(result.leaseReleased, true); assert.equal(f.writes.length, 2);
++});
++
++test('lost lease PUT response uses exact readback without a second acquire', async t => {
++  const f = await fixture(t); let lost = false;
++  f.afterWrite = async (_name, value) => { if (!lost && value.status === 'held') { lost = true; throw Error('private transport failure'); } };
++  const result = await f.run(); assert.equal(result.completed, true); assert.equal(result.leaseReleased, true);
++  assert.deepEqual(f.writes.map(row => row.value.status), ['held', 'released']);
++  assert(!JSON.stringify(result).includes('private transport'));
++});
++
++test('source/build/reserve callbacks and adversarial error payloads cannot extend capability or report', async () => {
++  for (const name of ['prepareSource', 'build', 'reserve', 'commit', 'retireTerminalAppImage'])
++    await assert.rejects(runChinaRetentionMaintenance({capabilities: {[name]: () => assert.fail()}}), /maintenance_arguments/);
++  let reads = 0; const getter = Object.defineProperty({}, 'message', {get() { reads++; throw Error('private'); }});
++  const proxy = new Proxy({}, {get() { reads++; throw Error('private'); }, getOwnPropertyDescriptor() { reads++; throw Error('private'); }});
++  for (const value of [getter, proxy, Error('china_retention_maintenance_target_state private-token'), Error('https://private.invalid/?token=secret')])
++    assert.equal(chinaRetentionMaintenanceSafeError(value), 'operation_failed');
++  assert.equal(reads, 0);
++});
++
++test('workflow is marker-only, serial and protected, and verifies before step-only storage/SSH credentials', async () => {
++  const workflow = await fs.readFile(path.join(ROOT, '.github/workflows/catalog-next-china-retention-maintenance.yml'), 'utf8');
++  assert(workflow.includes('paths: [' + PROFILE.marker + ']')); assert(workflow.includes('branches: [main]'));
++  assert(!/workflow_dispatch|workflow_run|schedule:|AUTO_API|AJES|SOURCE_TOKEN/.test(workflow));
++  assert(workflow.includes('group: catalog-next-china')); assert(workflow.includes('cancel-in-progress: false'));
++  assert(workflow.includes('environment: regcloud-staging')); assert(workflow.includes('timeout-minutes: 30'));
++  const verify = workflow.indexOf('china-retention-maintenance-entry.mjs --verify'), credentials = workflow.indexOf('SSH_PRIVATE_KEY:');
++  assert(verify > 0 && credentials > verify); assert(!workflow.slice(0, verify).includes('secrets.'));
++  assert(workflow.includes('GITHUB_TOKEN: ${{ github.token }}')); assert(workflow.includes('--untracked-files') === false);
++  assert(workflow.includes('node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-china-retention-maintenance-entry.test.mjs'));
++  const required = await fs.readFile(path.join(ROOT, '.github/workflows/verify-china-photo-code.yml'), 'utf8');
++  const pushPaths = required.slice(required.indexOf('    paths:'), required.indexOf('\npermissions:'));
++  for (const name of ['scripts/catalog-next/china-retention-maintenance-entry.mjs',
++    '.github/workflows/catalog-next-china-retention-maintenance.yml']) assert(pushPaths.includes('      - ' + name + '\n'), name);
++});
+diff --git a/tests/catalog-next-japan-cached-detail-refresh.test.mjs b/tests/catalog-next-japan-cached-detail-refresh.test.mjs
+index 92cdee063b55c5269d90cb9c02ad16ddedb9ce09..c68b6fd42b01eed759905880e50da32d4313ab78 100644
+--- a/tests/catalog-next-japan-cached-detail-refresh.test.mjs
++++ b/tests/catalog-next-japan-cached-detail-refresh.test.mjs
+@@ -190,6 +190,10 @@ function wire(options = {}) {
+   let clock = AT; const calls = [], objects = new Map([[key('A'), record('A', AT - 6 * DAY)]]); let rev = 1;
+   const fetcher = async (input, init) => {
+     const u = new URL(input); calls.push({url: u, init});
++    if (options.response) {
++      const response = await options.response(u, init, {objects, calls});
++      if (response !== undefined) return response;
++    }
+     if (u.origin === P.origin) return options.site?.(u, init) ?? new Response(null, {status: 308, headers: {location: '/cars/offer/ajes-stats-A/toyota-test-2015', 'cache-control': 'no-store'}});
+     assert.equal(u.origin, P.endpoint); assert.equal(init.redirect, 'error');
+     const name = decodeURIComponent(u.pathname).slice(('/' + P.bucket + '/' + P.storagePrefix).length);
+@@ -309,6 +313,22 @@ test('native REG proof reserves budget before its single GET and releases the le
+   assert.equal(puts.length, 4, 'claim, reservation, result, release each use exactly one PUT');
+   assert.deepEqual(puts.map(c => new Headers(c.init.headers).get('if-match')), [null, '2', '3', '4']);
+   assert.equal(w.calls.filter(c => c.url.origin === P.origin).length, 1);
++  assert.equal(Object.hasOwn(result, 'failureDiagnostic'), false);
++  assert.equal(Object.hasOwn(result, 'cleanupFailureDiagnostic'), false);
++  assert.equal(result.transport.storageRequests, 21);
++  assert.equal(result.transport.checkpointPutAttempts, 4);
++  assert.deepEqual(w.calls.map(({url, init}) => {
++    if (url.origin === P.origin) return 'existing-detail-get';
++    if (url.searchParams.has('policy')) return 'bucket-policy';
++    if (url.searchParams.has('list-type')) return 'inventory-list';
++    if (url.pathname === '/' + P.bucket) return 'bucket-acl';
++    const checkpoint = decodeURIComponent(url.pathname).endsWith(P.checkpointKey);
++    if (init.method === 'PUT') return 'checkpoint-write';
++    return (checkpoint ? 'checkpoint-' : 'detail-') + (url.searchParams.has('acl') ? 'acl' : 'read');
++  }), ['bucket-acl', 'bucket-policy', 'checkpoint-acl', 'checkpoint-read',
++    'checkpoint-write', 'checkpoint-acl', 'checkpoint-read', 'inventory-list', 'detail-acl', 'detail-read',
++    'checkpoint-write', 'checkpoint-acl', 'checkpoint-read', 'existing-detail-get', 'detail-acl', 'detail-read',
++    'checkpoint-write', 'checkpoint-acl', 'checkpoint-read', 'checkpoint-write', 'checkpoint-acl', 'checkpoint-read']);
+ });
+ 
+ test('public/foreign ACL is refused before any website request', async () => {
+@@ -324,6 +344,90 @@ test('network deadline aborts a stalled header read and does not leave a blockin
+   assert.equal(calls, 1); assert(performance.now() - start < 1000);
+ });
+ 
++test('failure diagnostics distinguish real header and body timeouts with only fixed request-local fields', async t => {
++  for (const phase of ['headers', 'body']) await t.test(phase, async () => {
++    let clock = AT, calls = 0, signal;
++    const cap = createDetailRefreshCapabilities({environment: {REGCLOUD_S3_ACCESS_KEY_ID: 'test-key', REGCLOUD_S3_SECRET_ACCESS_KEY: 'private-secret'},
++      now: () => clock, fetcher: (_url, init) => {
++        calls++; signal = init.signal;
++        if (phase === 'headers') return new Promise((_resolve, reject) => signal.addEventListener('abort',
++          () => reject(Error('https://private.invalid/?credential=private-secret')), {once: true}));
++        return new Response(new ReadableStream({start(controller) {
++          controller.enqueue(new TextEncoder().encode('private-response-body'));
++        }}));
++      }});
++    // Exercise the existing real abort timer without waiting eight seconds or
++    // changing any production budget. This capability has one millisecond left.
++    clock += P.totalMs - 1;
++    const result = await runJapanCachedDetailRefresh({invocation: invocation(), capabilities: cap, now: () => clock});
++    assert.equal(result.status, 'failed'); assert.equal(result.error, 'japan_detail_refresh_transport_timeout');
++    assert.deepEqual(result.failureDiagnostic, {operation: 'bucket-acl', method: 'GET', requestOrdinal: 1, phase});
++    assert(Object.isFrozen(result.failureDiagnostic));
++    assert.equal(Object.hasOwn(result, 'cleanupFailureDiagnostic'), false);
++    assert.equal(result.transport.storageRequests, 1); assert.equal(result.siteRequests, 0);
++    assert.equal(result.leaseAcquired, false); assert.equal(result.leaseReleased, false); assert.equal(result.sweep, null);
++    assert.equal(calls, 1); assert.equal(signal.aborted, true);
++    assert(!/private-|credential|response-body|s3\.regru|catalog\/partner-cache/.test(JSON.stringify(result)));
++  });
++});
++
++test('original exchange identity survives another exchange and an independent cleanup failure', async t => {
++  for (const cleanupFails of [false, true]) await t.test(cleanupFails ? 'cleanup failure' : 'cleanup succeeds', async () => {
++    let injected = false;
++    const w = wire({response: async (url, init) => {
++      if (!injected && url.searchParams.has('acl') && decodeURIComponent(url.pathname).endsWith(key('A'))) {
++        injected = true;
++        // Two other exchanges complete before this request rejects. A mutable
++        // global "current request" would incorrectly report their identity.
++        await w.cap.readCheckpoint();
++        throw Error('https://private.invalid/private-key?credential=private-secret');
++      }
++      if (cleanupFails && init.method === 'PUT' && JSON.parse(init.body).holder === null)
++        return new Response('', {status: 200, headers: {'content-encoding': 'gzip'}});
++    }});
++    const result = await runJapanCachedDetailRefresh({invocation: invocation(), capabilities: w.cap, now: w.now});
++    assert.equal(result.status, 'failed'); assert.equal(result.error, 'japan_detail_refresh_failed');
++    assert.deepEqual(result.failureDiagnostic, {operation: 'detail-acl', method: 'GET', requestOrdinal: 12, phase: 'headers'});
++    assert(Object.isFrozen(result.failureDiagnostic));
++    if (cleanupFails) assert.deepEqual(result.cleanupFailureDiagnostic,
++      {operation: 'checkpoint-write', method: 'PUT', requestOrdinal: 15, phase: 'response-validation'});
++    else assert.equal(Object.hasOwn(result, 'cleanupFailureDiagnostic'), false);
++    assert.equal(result.transport.storageRequests, cleanupFails ? 15 : 17);
++    assert.equal(result.transport.checkpointPutAttempts, 3); assert.equal(result.siteRequests, 0);
++    assert.equal(result.leaseAcquired, true); assert.equal(result.leaseReleased, !cleanupFails);
++    assert.equal(result.checkpointVerified, !cleanupFails); assert.equal(result.sweep.continuationPersisted, !cleanupFails);
++    assert.equal(result.counts.listed, 1); assert.equal(result.counts.examined, 0);
++    assert.equal(result.sweep.pendingInCurrentPage, 1); assert.equal(result.sweep.inventoryComplete, false);
++    assert.equal(result.sweep.refreshCoverageComplete, false);
++    const saved = JSON.parse(w.objects.get(P.checkpointKey));
++    assert.deepEqual(saved.pending, [key('A')]); assert.equal(saved.daily.siteAttempts, 0);
++    assert.equal(saved.holder?.runId ?? null, cleanupFails ? '123' : null);
++    assert(!/private-|credential|response-body|s3\.regru|catalog\/partner-cache/.test(JSON.stringify(result)));
++  });
++});
++
++test('a later nontransport failure clears stale diagnostic identity and ignores forged error metadata', async () => {
++  const w = wire({site: () => { throw Error('private-site-error'); }});
++  let writes = 0, metadataReads = 0;
++  const cap = {...w.cap, saveCheckpoint: async (...args) => {
++    if (++writes === 3) {
++      const error = Error('japan_detail_refresh_checkpoint_conflict');
++      for (const field of ['failureDiagnostic', 'cleanupFailureDiagnostic', 'operation', 'phase', 'cause', 'stack'])
++        Object.defineProperty(error, field, {get() { metadataReads++; throw Error('private-forged-payload'); }});
++      throw error;
++    }
++    return w.cap.saveCheckpoint(...args);
++  }};
++  const result = await runJapanCachedDetailRefresh({invocation: invocation('proof'), capabilities: cap, now: w.now});
++  assert.equal(result.status, 'failed'); assert.equal(result.error, 'japan_detail_refresh_checkpoint_conflict');
++  assert.equal(result.counts.unconfirmed, 1); assert.equal(result.siteRequests, 1);
++  assert.equal(Object.hasOwn(result, 'failureDiagnostic'), false);
++  assert.equal(Object.hasOwn(result, 'cleanupFailureDiagnostic'), false); assert.equal(metadataReads, 0);
++  assert.equal(result.leaseReleased, true); assert.equal(result.checkpointVerified, true);
++  assert.equal(result.sweep.refreshCoverageComplete, false);
++  assert(!JSON.stringify(result).includes('private-'));
++});
++
+ test('schedule is always the normal operation and is bound to exact GitHub context and controller SHA', async () => {
+   const env = {GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: I.repository, GITHUB_REPOSITORY_ID: I.repositoryId,
+     GITHUB_REF: I.ref, GITHUB_WORKFLOW_REF: I.workflowRef, GITHUB_JOB: I.job, GITHUB_RUN_ATTEMPT: '1',
+diff --git a/tests/catalog-next-resource-snapshot-post98.test.mjs b/tests/catalog-next-resource-snapshot-post98.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..16252eed3efd35b68267b200fd776474b292435e
+--- /dev/null
++++ b/tests/catalog-next-resource-snapshot-post98.test.mjs
+@@ -0,0 +1,284 @@
++import test, {after} from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++import {fileURLToPath, pathToFileURL} from 'node:url';
++import {execFileSync, spawnSync} from 'node:child_process';
++import {createHash} from 'node:crypto';
++import * as actual from '../scripts/catalog-next/resource-snapshot-post98-entry.mjs';
++
++const ROOT = fileURLToPath(new URL('../', import.meta.url)), AT = Date.parse('2026-12-03T03:00:00.000Z');
++const sha = value => createHash('sha256').update(value).digest('hex');
++const RUNTIME = 'a'.repeat(40), CALCULATION = 'b'.repeat(64);
++// Positive tests use a separate temporary module with synthetic compile-time
++// identities. Tests never change the production entry or collector on disk.
++const moduleRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'post98-resources-bound-fixture-'));
++after(() => fs.rmSync(moduleRoot, {recursive: true, force: true}));
++const production = actual.POST98_RESOURCE_SNAPSHOT;
++const bind = text => text.replaceAll(production.runtime, RUNTIME).replaceAll(production.calculationVersion, CALCULATION);
++const inputs = Object.fromEntries([production.inventory, production.knownHosts, production.markerVerifier]
++  .map(file => [file, fs.readFileSync(path.join(ROOT, file))]));
++inputs[production.inventory] = Buffer.from(bind(inputs[production.inventory].toString()));
++for (const [file, bytes] of Object.entries(inputs)) {
++  fs.mkdirSync(path.dirname(path.join(moduleRoot, file)), {recursive: true}); fs.writeFileSync(path.join(moduleRoot, file), bytes);
++}
++const entryPath = path.join(moduleRoot, 'scripts/catalog-next/resource-snapshot-post98-entry.mjs');
++fs.mkdirSync(path.dirname(entryPath), {recursive: true});
++const actualEntry = fs.readFileSync(path.join(ROOT, 'scripts/catalog-next/resource-snapshot-post98-entry.mjs'), 'utf8');
++fs.writeFileSync(entryPath, bind(actualEntry)
++  .replace(production.inventorySha256, sha(inputs[production.inventory])));
++const unboundEntryPath = path.join(moduleRoot, 'scripts/catalog-next/unbound-resource-fixture.mjs');
++fs.writeFileSync(unboundEntryPath, actualEntry.replace("runtime: '" + production.runtime + "'", "runtime: 'UNBOUND_TEST_RUNTIME'")
++  .replace("calculationVersion: '" + production.calculationVersion + "'", "calculationVersion: 'UNBOUND_TEST_CALCULATION'"));
++const unbound = await import(pathToFileURL(unboundEntryPath));
++const {POST98_RESOURCE_SNAPSHOT: P, verifyPost98ResourceSnapshotInvocation: verifyInvocation,
++  readPost98ResourceSnapshotHost: readHost, projectPost98ResourceSnapshot: project,
++  runPost98ResourceSnapshot: run, post98ResourceSnapshotSafeError: safeError} = await import(pathToFileURL(entryPath));
++const original = file => Buffer.from(inputs[file]);
++const sources = () => ({inventory: original(P.inventory), knownHosts: original(P.knownHosts)});
++
++function fixture(t, {existingMarker = false, modifySource} = {}) {
++  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'post98-resource-snapshot-test-'));
++  t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
++  const root = path.join(directory, 'repo'), eventPath = path.join(directory, 'event.json'); fs.mkdirSync(root);
++  const git = args => execFileSync('/usr/bin/git', ['-c', 'core.hooksPath=/dev/null', '-c', 'user.name=Fixture',
++    '-c', 'user.email=fixture@example.invalid', ...args], {cwd: root, encoding: 'utf8',
++    stdio: ['ignore', 'pipe', 'pipe'], env: {PATH: '/usr/bin:/bin'}}).trim();
++  const write = (file, value) => { fs.mkdirSync(path.dirname(path.join(root, file)), {recursive: true}); fs.writeFileSync(path.join(root, file), value); };
++  git(['init', '--quiet', '--initial-branch=main']);
++  for (const file of [P.inventory, P.knownHosts, P.markerVerifier]) write(file, original(file));
++  write('controller.txt', 'reviewed\n');
++  if (existingMarker) write(P.marker, JSON.stringify({version: 1, operation: P.operation, approvedSourceSha: '0'.repeat(40)}));
++  modifySource?.({root, write});
++  const commit = () => { git(['add', '--all']); git(['commit', '--quiet', '-m', 'synthetic fixture']); return git(['rev-parse', 'HEAD']); };
++  const parent = commit();
++  const environment = {GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: P.repository, GITHUB_REPOSITORY_ID: P.repositoryId,
++    GITHUB_REF: 'refs/heads/main', GITHUB_WORKFLOW_REF: P.repository + '/' + P.workflow + '@refs/heads/main',
++    GITHUB_JOB: 'observe', GITHUB_EVENT_NAME: 'push', GITHUB_RUN_ATTEMPT: '1', GITHUB_RUN_ID: '123', GITHUB_EVENT_PATH: eventPath};
++  const marker = {version: 1, operation: P.operation, approvedSourceSha: parent};
++  const push = ({value = marker, extra = false, event = {}} = {}) => {
++    write(P.marker, JSON.stringify(value)); if (extra) write('controller.txt', 'bundled code\n');
++    environment.GITHUB_SHA = commit();
++    fs.writeFileSync(eventPath, JSON.stringify({before: parent, after: environment.GITHUB_SHA, ref: environment.GITHUB_REF,
++      created: false, deleted: false, forced: false, ...event}));
++  };
++  return {root, environment, marker, parent, push, write, git, commit, eventPath};
++}
++const memory = () => ({MemTotal: 16e9, MemAvailable: 8e9, MemFree: 4e9, Buffers: 1e8, Cached: 3e9,
++  SReclaimable: 1e8, Slab: 1e8, SUnreclaim: 0, Shmem: 0, Dirty: 0, SwapTotal: 1e9, SwapFree: 1e9});
++const roots = ['root', 'releases', 'docker', 'containerd', 'logs', 'temporary'];
++const cpuKeys = ['user', 'nice', 'system', 'idle', 'iowait', 'irq', 'softirq', 'steal'];
++const numbers = (keys, value) => Object.fromEntries(keys.map(key => [key, value]));
++const pressure = () => ({status: 'ok', some: {avg10: 1, avg60: 2, avg300: 3, totalUsec: 400}, full: null});
++const pressures = () => ({cpu: pressure(), memory: pressure(), io: pressure()});
++function inventory() {
++  const filesystems = () => Object.fromEntries(roots.map(key => [key, {status: 'ok', inodesSupported: true,
++    deviceId: 42, totalBytes: 100e9, availableBytes: 39e9, freeBytes: 40e9, totalInodes: 1000, freeInodes: 400, availableInodes: 390}]));
++  return {kind: 'regcloud-resource-snapshot-post98-20261203-v1', status: 'observed', measuredAtUtc: new Date(AT).toISOString(),
++    mutations: 0, providerRequests: 0, healthRequests: 2, runtimeLockHeld: true, healthAndContainersUnchanged: true,
++    health: {ok: true, status: 200, releaseSha: RUNTIME, calculationVersion: CALCULATION}, servingContainerId: 'c'.repeat(64),
++    cpu: {status: 'ok', elapsedMs: 1007, beforeTicks: numbers(cpuKeys, 10), afterTicks: numbers(cpuKeys, 20),
++      deltaTicks: numbers(cpuKeys, 10), busyPercentExcludingIowait: 75, iowaitPercent: 12.5},
++    memoryBefore: memory(), memoryAfter: memory(), filesystemsBefore: filesystems(), filesystemsAfter: filesystems(),
++    containers: [{id: 'c'.repeat(64), runtimeSha: RUNTIME, imageId: 'sha256:' + 'd'.repeat(64), running: true,
++      oomKilled: false, restartCount: 0,
++      cgroup: {status: 'ok', memory: {status: 'ok', currentBytes: 1e9, swapBytes: 0,
++        maxBytes: {unlimited: true, value: null},
++        statBytes: numbers(['anon', 'file', 'shmem', 'file_mapped', 'inactive_file', 'active_file', 'kernel', 'slab', 'slab_reclaimable'], null),
++        events: numbers(['low', 'high', 'max', 'oom', 'oom_kill', 'oom_group_kill'], 0)},
++        cpu: {status: 'ok', stat: numbers(['usage_usec', 'user_usec', 'system_usec', 'nr_periods', 'nr_throttled', 'throttled_usec'], 1),
++          quotaUsec: null, quotaUnlimited: true, periodUsec: 100000},
++        pids: {status: 'ok', current: 12, max: {unlimited: false, value: 100}, events: {max: 0}}, pressure: pressures()},
++      initProcessMemory: {status: 'ok', pid: 123, scope: 'container_init_process_only', rssSource: 'proc-smaps-rollup',
++        rssBytes: 1e8, pssBytes: 9e7, privateDirtyBytes: 1e7, swapBytes: 0}}], hostPressure: pressures(),
++    savedSampler: {status: 'read', sampledAtEpochMs: AT - 86400000, ageMs: 86400000,
++      reportedCpuUsedPercent: 5, logicalCores: 4, memory: {total: 10, used: 6, available: 4}, disk: {total: 100, used: 60, available: 40}}};
++}
++const bytes = value => Buffer.from(JSON.stringify(value));
++
++test('unbound entry refuses before Git, credentials, injected host or output CLI', async () => {
++  const environment = new Proxy({}, {get() { assert.fail('unbound preparation must not inspect environment'); }});
++  assert.throws(() => unbound.verifyPost98ResourceSnapshotInvocation({environment, root: '/missing'}), /binding/);
++  assert.throws(() => unbound.readPost98ResourceSnapshotHost({environment, execute: () => assert.fail()}), /binding/);
++  assert.throws(() => unbound.projectPost98ResourceSnapshot(bytes(inventory())), /binding/);
++  const result = await unbound.runPost98ResourceSnapshot({environment, now: () => AT,
++    verify: () => assert.fail(), readHost: () => assert.fail(), writeReport: () => {}});
++  assert.equal(result.errorCode, 'binding'); assert.equal(result.observation, null);
++  for (const argument of ['--verify', '--snapshot']) {
++    const run = spawnSync(process.execPath, [unboundEntryPath, argument], {cwd: moduleRoot, encoding: 'utf8', timeout: 5000});
++    assert.equal(run.status, 1); assert.equal(run.stdout, ''); assert.equal(run.stderr, 'binding\n');
++    assert.equal(fs.existsSync(path.join(moduleRoot, P.report)), false);
++  }
++  assert.equal(sha(fs.readFileSync(path.join(ROOT, production.inventory))), production.inventorySha256);
++  if (!/^[a-f0-9]{40}$/.test(production.runtime)) {
++    assert.throws(() => actual.verifyPost98ResourceSnapshotInvocation({environment, root: '/missing'}), /binding/);
++  }
++  const args = spawnSync(process.execPath, [entryPath, '--snapshot', '--expected-runtime=' + RUNTIME],
++    {cwd: moduleRoot, encoding: 'utf8', timeout: 5000});
++  assert.equal(args.status, 1); assert.equal(args.stderr, 'arguments\n'); assert.equal(args.stdout, '');
++});
++
++test('synthetically bound real Git accepts only marker-only parent transitions with frozen source', t => {
++  for (const existingMarker of [false, true]) {
++    const f = fixture(t, {existingMarker}); f.push(); const result = verifyInvocation({root: f.root, environment: f.environment});
++    assert.equal(result.invocation.approvedSourceSha, f.parent); assert.equal(result.invocation.sourceSha, f.environment.GITHUB_SHA);
++    assert.equal(result.invocation.runId, '123'); assert.equal(sha(result.inventory), P.inventorySha256);
++  }
++});
++
++test('bundled changes, caller-chosen identity, wrong parent and forced push cannot contact host', async t => {
++  const changes = {
++    bundled: () => ({extra: true}), parent: f => ({value: {...f.marker, approvedSourceSha: 'c'.repeat(40)}}),
++    callerRuntime: f => ({value: {...f.marker, expectedRuntime: RUNTIME}}),
++    operation: f => ({value: {...f.marker, operation: 'cleanup-anything'}}), forced: () => ({event: {forced: true}}),
++    transition: () => ({event: {before: 'd'.repeat(40)}}), created: () => ({event: {created: true}}),
++  };
++  for (const [name, change] of Object.entries(changes)) await t.test(name, async t => {
++    const f = fixture(t); f.push(change(f));
++    const result = await run({root: f.root, environment: f.environment, now: () => AT,
++      readHost: () => assert.fail(), writeReport: () => {}});
++    assert.equal(result.errorCode, 'invocation');
++  });
++});
++
++test('native context, first attempt and clean tracked checkout are mandatory before secrets', async t => {
++  const f = fixture(t); f.push();
++  for (const [key, value] of [['GITHUB_ACTIONS', 'false'], ['GITHUB_REPOSITORY', 'other/repo'], ['GITHUB_REPOSITORY_ID', '1'],
++    ['GITHUB_REF', 'refs/heads/other'], ['GITHUB_WORKFLOW_REF', 'other'], ['GITHUB_JOB', 'release'],
++    ['GITHUB_EVENT_NAME', 'workflow_dispatch'], ['GITHUB_RUN_ATTEMPT', '2'], ['GITHUB_SHA', 'e'.repeat(40)]]) {
++    const environment = {...f.environment, [key]: value};
++    Object.defineProperty(environment, 'SSH_PRIVATE_KEY', {get() { assert.fail('guard before secret'); }});
++    const result = await run({root: f.root, environment, now: () => AT, readHost: () => assert.fail(), writeReport: () => {}});
++    assert.equal(result.status, 'failed', key);
++  }
++  f.write('controller.txt', 'uncommitted\n');
++  assert.throws(() => verifyInvocation({root: f.root, environment: f.environment}), /source/);
++});
++
++test('changed or symlinked collector, host keys and verifier fail before transport', async t => {
++  for (const file of [P.inventory, P.knownHosts, P.markerVerifier]) await t.test(file, t => {
++    const f = fixture(t, {modifySource: ({write}) => write(file, Buffer.concat([original(file), Buffer.from('\n')]))}); f.push();
++    assert.throws(() => verifyInvocation({root: f.root, environment: f.environment}), /source/);
++  });
++  const f = fixture(t, {modifySource: ({root}) => {
++    fs.renameSync(path.join(root, P.inventory), path.join(root, 'copy.py'));
++    fs.symlinkSync('../copy.py', path.join(root, P.inventory));
++  }}); f.push();
++  assert.throws(() => verifyInvocation({root: f.root, environment: f.environment}), /source/);
++});
++
++test('one SSH command has pinned stdin, strict host keys, isolated env and finite private pipes', () => {
++  const input = sources(), secret = 'synthetic-private-key'; let calls = 0, keyPath, hostsPath;
++  const result = readHost({...input, environment: {SSH_PRIVATE_KEY: secret, UNRELATED_SECRET: 'never-pass'}, execute: (command, args, options) => {
++    calls++; assert.equal(command, '/usr/bin/ssh');
++    for (const option of ['StrictHostKeyChecking=yes', 'IdentitiesOnly=yes', 'ForwardAgent=no', 'ClearAllForwardings=yes',
++      'GlobalKnownHostsFile=/dev/null', 'UpdateHostKeys=no']) assert(args.includes(option));
++    assert.deepEqual(args.slice(-2), ['root@151.248.113.177', '/usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B -']);
++    keyPath = args[args.indexOf('-i') + 1]; hostsPath = args.find(value => value.startsWith('UserKnownHostsFile=')).slice(19);
++    assert.equal(fs.readFileSync(keyPath, 'utf8'), secret + '\n'); assert.equal(fs.statSync(keyPath).mode & 0o777, 0o600);
++    assert(fs.readFileSync(hostsPath).equals(input.knownHosts)); assert(options.input.equals(input.inventory));
++    assert.deepEqual(options.env, {PATH: '/usr/bin:/bin', LANG: 'C.UTF-8'}); assert.equal(options.timeout, 120000);
++    assert.equal(options.maxBuffer, 2 * 1024 * 1024); assert.equal(options.killSignal, 'SIGKILL');
++    assert.deepEqual(options.stdio, ['pipe', 'pipe', 'pipe']); assert(!JSON.stringify(args).includes(secret));
++    return bytes(inventory());
++  }});
++  assert.equal(calls, 1); assert(result.equals(bytes(inventory())));
++  assert.equal(fs.existsSync(keyPath), false); assert.equal(fs.existsSync(hostsPath), false);
++});
++
++test('transport, source tampering and byte excess remain private failures with no retry', () => {
++  const input = sources(), environment = {SSH_PRIVATE_KEY: 'synthetic-key'}; let calls = 0;
++  assert.throws(() => readHost({...input, inventory: Buffer.from('unreviewed'), environment, execute: () => assert.fail()}), /source/);
++  assert.throws(() => readHost({...input, environment, execute: () => Buffer.alloc(P.outputBytes + 1)}), /response/);
++  let caught;
++  try { readHost({...input, environment, execute: () => { calls++; throw Error('private stderr credentials'); }}); } catch (error) { caught = error; }
++  assert.equal(calls, 1); assert.equal(safeError(caught), 'transport'); assert(!caught.message.includes('private'));
++  assert.equal(safeError({get message() { assert.fail('arbitrary getter'); }}), 'operation_failed');
++});
++
++test('projection keeps separate CPU/cgroup/RSS/inode semantics and strips private extras at every depth', () => {
++  const value = inventory(); value.credentials = 'private-token'; value.health.secret = 'private-health';
++  value.cpu.path = '/private/proc'; value.filesystemsBefore.root.path = '/private/root';
++  value.containers[0].Config = {Env: ['private-env']}; value.containers[0].cgroup.path = '/private/cgroup';
++  value.containers[0].cgroup.memory.events.extra = 'private-event'; value.containers[0].initProcessMemory.comm = 'private-process';
++  value.hostPressure.cpu.some.extra = 'private-psi'; value.savedSampler.secret = 'private-sampler';
++  const output = project(bytes(value), {now: () => AT});
++  assert.equal(output.cpu.elapsedMs, 1007); assert.equal(output.cpu.busyPercentExcludingIowait, 75);
++  assert.equal(output.filesystemsBefore.root.availableInodes, 390);
++  assert.equal(output.filesystemsBefore.docker.deviceId, output.filesystemsBefore.root.deviceId);
++  assert.equal(output.containers[0].cgroup.memory.currentBytes, 1e9);
++  assert.equal(output.containers[0].initProcessMemory.rssBytes, 1e8);
++  assert.equal(output.containers[0].initProcessMemory.scope, 'container_init_process_only');
++  assert.equal(output.savedSampler.ageMs, 86400000); assert.equal(output.inventorySha256, sha(bytes(value)));
++  for (const forbidden of ['private-token', 'private-health', '/private/', 'private-env', 'private-event',
++    'private-process', 'private-psi', 'private-sampler']) assert(!JSON.stringify(output).includes(forbidden));
++  assert.equal(output.totalAvailableBytes, undefined);
++});
++
++test('missing metrics stay explicit and do not become zeroes or claims of total container RSS', () => {
++  const value = inventory(); value.cpu = {status: 'counter_regressed', elapsedMs: 1020};
++  value.filesystemsBefore.docker = {status: 'unavailable'};
++  value.containers[0].cgroup = {status: 'unverified_scope'};
++  value.containers[0].initProcessMemory = {status: 'unavailable'};
++  value.hostPressure.io = {status: 'unavailable'}; value.savedSampler = {status: 'missing'};
++  const result = project(bytes(value), {now: () => AT});
++  assert.deepEqual(result.cpu, value.cpu); assert.deepEqual(result.filesystemsBefore.docker, {status: 'unavailable'});
++  assert.deepEqual(result.containers[0].cgroup, {status: 'unverified_scope'});
++  assert.deepEqual(result.savedSampler, {status: 'missing'});
++});
++
++test('wrong runtime, unsafe or inconsistent numbers and lost preservation evidence are refused', async t => {
++  const changes = {
++    runtime: value => { value.health.releaseSha = 'e'.repeat(40); }, calculation: value => { value.health.calculationVersion = 'e'.repeat(64); },
++    serving: value => { value.containers[0].runtimeSha = null; }, duplicate: value => { value.containers.push(value.containers[0]); },
++    mutation: value => { value.mutations = 1; }, provider: value => { value.providerRequests = 1; },
++    healthCount: value => { value.healthRequests = 1; }, lock: value => { value.runtimeLockHeld = false; },
++    changed: value => { value.healthAndContainersUnchanged = false; }, stale: value => { value.measuredAtUtc = new Date(AT - 900000).toISOString(); },
++    future: value => { value.measuredAtUtc = new Date(AT + 60001).toISOString(); },
++    rssScope: value => { value.containers[0].initProcessMemory.scope = 'container_total'; },
++    rssString: value => { value.containers[0].initProcessMemory.rssBytes = 'private'; },
++    cpuDelta: value => { value.cpu.deltaTicks.user++; }, cpuPercent: value => { value.cpu.busyPercentExcludingIowait = 90; },
++    cpuUnsafe: value => { value.cpu.afterTicks.user = 2 ** 54; },
++    inode: value => { value.filesystemsBefore.root.availableInodes = 1001; },
++    quota: value => { value.containers[0].cgroup.cpu.quotaUsec = 1; },
++    event: value => { value.containers[0].cgroup.memory.events.oom = true; },
++    psi: value => { value.hostPressure.cpu.some.avg10 = 101; },
++    sampler: value => { value.savedSampler.ageMs = 0; },
++  };
++  for (const [name, change] of Object.entries(changes)) await t.test(name, () => {
++    const value = inventory(); change(value); assert.throws(() => project(bytes(value), {now: () => AT}), /post98_resource_snapshot_/);
++  });
++  assert.throws(() => project(Buffer.from([0xff]), {now: () => AT}), /response/);
++  assert.throws(() => project(Buffer.alloc(P.outputBytes + 1), {now: () => AT}), /response/);
++});
++
++test('one receipt binds the marker while explicitly denying history, alert and summed RSS claims', async t => {
++  const f = fixture(t); f.push(); const reports = []; let calls = 0;
++  const result = await run({root: f.root, environment: f.environment, now: () => AT,
++    readHost: checked => { calls++; assert.equal(sha(checked.inventory), P.inventorySha256); return bytes(inventory()); },
++    writeReport: data => { assert(data.length <= P.reportBytes); reports.push(JSON.parse(data)); }});
++  assert.equal(calls, 1); assert.equal(result.status, 'observed'); assert.deepEqual(reports, [result]);
++  assert.equal(result.invocation.approvedSourceSha, f.parent); assert.equal(result.scope.historicalCoverage, false);
++  assert.equal(result.scope.cpuSamples, 2); assert.equal(result.scope.nominalCpuWindowMs, 1000);
++  assert.equal(result.scope.processRssIsContainerTotal, false); assert.equal(result.scope.cgroupMemoryIsRss, false);
++  assert.equal(result.scope.alertsVerified, false); assert.equal(result.scope.sharedFilesystemsMustNotBeSummed, true);
++});
++
++test('focused collector tests execute offline under the normal controller test discovery', t => {
++  const result = spawnSync('/usr/bin/python3', ['-I', '-B', path.join(ROOT, 'tests/regcloud-resource-snapshot-post98-20261203.test.py')],
++    {encoding: 'utf8', timeout: 15000, env: {PATH: '/usr/bin:/bin', LANG: 'C.UTF-8'}});
++  assert.equal(result.status, 0, result.stderr); assert.match(result.stderr, /OK\s*$/); assert.equal(result.stdout, '');
++  t.diagnostic(result.stderr.trim());
++});
++
++test('workflow is fixed-marker only and source checks precede any SSH secret mapping', () => {
++  const source = fs.readFileSync(path.join(ROOT, P.workflow), 'utf8');
++  assert(source.includes(P.marker)); assert(source.includes('fetch-depth: 2')); assert(source.includes('persist-credentials: false'));
++  assert(source.includes("github.run_attempt == '1'")); assert(source.includes('timeout-minutes: 10'));
++  assert(source.includes('environment: regcloud-staging')); assert(source.includes('contents: read'));
++  assert(source.indexOf('--verify') < source.indexOf('SSH_PRIVATE_KEY:'));
++  assert(source.includes('tests/catalog-next-resource-snapshot-post98.test.mjs'));
++  for (const forbidden of ['workflow_dispatch:', 'schedule:', 'inputs:', 'REGCLOUD_S3', 'docker build', 'npm run build',
++    'actions: write', 'EXPECTED_RUNTIME:', 'EXPECTED_CALCULATION:']) assert(!source.includes(forbidden), forbidden);
++});
+diff --git a/tests/regcloud-resource-snapshot-post98-20261203.test.py b/tests/regcloud-resource-snapshot-post98-20261203.test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..74b8ee2c98ef8a021874750da66a88d20c9a51df
+--- /dev/null
++++ b/tests/regcloud-resource-snapshot-post98-20261203.test.py
+@@ -0,0 +1,303 @@
++import contextlib
++import importlib.util
++import io
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++import types
++import unittest
++from unittest.mock import patch
++
++ROOT = Path(__file__).resolve().parents[1]
++SOURCE = ROOT / 'scripts/regcloud-resource-snapshot-post98-20261203.py'
++spec = importlib.util.spec_from_file_location('post98_resources', SOURCE)
++m = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(m)
++RUNTIME, CALCULATION, CID = 'a' * 40, 'b' * 64, 'c' * 64
++
++
++def row():
++    return {'id': CID, 'imageId': 'sha256:' + 'd' * 64, 'runtimeSha': RUNTIME, 'running': True,
++            'pid': 123, 'startedAt': '2026-12-03T03:00:00.000000000Z', 'paused': False,
++            'restarting': False, 'dead': False, 'restartCount': 0, 'oomKilled': False, 'loopbackTcpPorts': [3000]}
++
++
++def health():
++    return {'port': 3000, 'status': 200, 'ok': True, 'releaseSha': RUNTIME, 'calculationVersion': CALCULATION}
++
++
++class Post98ResourceTests(unittest.TestCase):
++    def test_unbound_preparation_refuses_before_any_host_access_and_cli_is_safe(self):
++        with patch.object(m, 'EXPECTED_RUNTIME', 'UNBOUND_TEST_RUNTIME'), \
++                patch.object(m.os, 'open', side_effect=AssertionError('no host reads')):
++            with self.assertRaisesRegex(RuntimeError, '^post98_resources_binding$'):
++                m.observe()
++        with tempfile.TemporaryDirectory() as folder:
++            source = Path(folder, 'unbound.py')
++            source.write_text(SOURCE.read_text().replace("EXPECTED_RUNTIME = '" + m.EXPECTED_RUNTIME + "'",
++                                                        "EXPECTED_RUNTIME = 'UNBOUND_TEST_RUNTIME'"))
++            result = subprocess.run([sys.executable, '-I', '-B', str(source)], capture_output=True, timeout=5)
++        self.assertEqual(result.returncode, 1)
++        report = json.loads(result.stdout)
++        self.assertEqual(report['error'], 'post98_resources_binding')
++        self.assertEqual(report['phase'], 'binding')
++        self.assertEqual(result.stderr, b'')
++
++    def test_bounded_reader_rejects_symlink_nonregular_and_oversized_files(self):
++        with tempfile.TemporaryDirectory() as folder:
++            target = Path(folder, 'data'); target.write_bytes(b'numeric')
++            self.assertEqual(m.bounded(target, 7), b'numeric')
++            with self.assertRaisesRegex(RuntimeError, 'file_shape'):
++                m.bounded(target, 6)
++            link = Path(folder, 'link'); link.symlink_to(target)
++            with self.assertRaises(OSError):
++                m.bounded(link)
++            fifo = Path(folder, 'fifo'); os.mkfifo(fifo)
++            with self.assertRaisesRegex(RuntimeError, 'file_shape'):
++                m.bounded(fifo)
++
++    def test_command_stream_and_deadline_caps_kill_only_the_owned_child(self):
++        result = m.command([sys.executable, '-I', '-B', '-c',
++                            'import os,json;print(json.dumps(dict(os.environ)))'])
++        self.assertEqual(json.loads(result), {'PATH': '/usr/bin:/bin', 'LANG': 'C', 'LC_CTYPE': 'C.UTF-8'})
++        with self.assertRaisesRegex(RuntimeError, '^post98_resources_command_size$'):
++            m.command([sys.executable, '-c', 'print("x"*1000)'], limit=32)
++        with self.assertRaisesRegex(RuntimeError, '^post98_resources_command_deadline$'):
++            m.command([sys.executable, '-c', 'import time;time.sleep(20)'], seconds=0.03)
++        with self.assertRaisesRegex(RuntimeError, '^post98_resources_command$'):
++            m.command([sys.executable, '-c', 'import sys;sys.stderr.write("private-secret");sys.exit(1)'])
++
++    def test_cpu_uses_delta_excluding_guest_and_labels_regression_or_no_progress(self):
++        first = dict.fromkeys(m.CPU_KEYS, 10)
++        second = dict(first, user=30, idle=70, iowait=30)
++        value = m.cpu_delta(first, second, 1017)
++        self.assertEqual(value['elapsedMs'], 1017)
++        self.assertEqual(value['busyPercentExcludingIowait'], 20)
++        self.assertEqual(value['iowaitPercent'], 20)
++        self.assertEqual(m.cpu_delta(first, first, 1000), {'status': 'insufficient_delta', 'elapsedMs': 1000})
++        self.assertEqual(m.cpu_delta(first, dict(first, idle=9), 1000)['status'], 'counter_regressed')
++        with patch.object(m, 'bounded', return_value=b'cpu 1 2 3 4 5 6 7 8 999 888\ncpu0 0\n'):
++            self.assertEqual(list(m.cpu_counters().values()), list(range(1, 9)))
++        for invalid in [True, 0, -1]:
++            with self.assertRaises(RuntimeError):
++                m.cpu_delta(first, second, invalid)
++        with self.assertRaises(RuntimeError):
++            m.cpu_delta(dict.fromkeys(m.CPU_KEYS, 0), dict.fromkeys(m.CPU_KEYS, m.MAX_INTEGER), 1000)
++
++    def test_fixed_filesystems_preserve_shared_device_identity_without_summing(self):
++        fake = types.SimpleNamespace(f_blocks=100, f_frsize=4096, f_bavail=20, f_bfree=25,
++                                     f_files=1000, f_ffree=300, f_favail=299)
++        with patch.object(m.os, 'statvfs', return_value=fake) as calls, \
++                patch.object(m.os, 'stat', return_value=types.SimpleNamespace(st_dev=42)):
++            result = m.filesystems()
++        self.assertEqual(set(result), set(m.ROOTS))
++        self.assertEqual(calls.call_count, 6)
++        self.assertTrue(all(value['deviceId'] == 42 and value['availableBytes'] == 20 * 4096 for value in result.values()))
++        self.assertEqual(result['root']['availableInodes'], 299)
++        self.assertFalse(any(key in result for key in ('total', 'sum', 'path')))
++        with patch.object(m.os, 'statvfs', side_effect=FileNotFoundError('private path')):
++            self.assertTrue(all(value == {'status': 'unavailable'} for value in m.filesystems().values()))
++
++    def test_selected_docker_metadata_never_requests_environment_commands_or_names(self):
++        raw = dict(row(), ports={'3000/tcp': [{'HostIp': '127.0.0.1', 'HostPort': '3000'}]},
++                   Config={'Env': ['private-token']}, Name='private-name')
++        with patch.object(m, 'command', return_value=json.dumps(raw).encode()) as call:
++            result = m.containers([CID])
++        self.assertEqual(result, [row()])
++        self.assertEqual(call.call_args.args[0], ['/usr/bin/docker', 'inspect', '--format', m.INSPECT_FORMAT, CID])
++        for forbidden in ('.Config.Env', '.Config.Cmd', '.Name', '.Mounts', '.Args', '.HostConfig.Binds'):
++            self.assertNotIn(forbidden, m.INSPECT_FORMAT)
++        self.assertIn('.NetworkSettings.Ports', m.INSPECT_FORMAT)
++        self.assertNotIn('.HostConfig.PortBindings', m.INSPECT_FORMAT)
++        self.assertNotIn('private', json.dumps(result))
++        with patch.object(m, 'command', return_value=('\n'.join(f'{value:064x}' for value in range(129))).encode()):
++            with self.assertRaisesRegex(RuntimeError, 'containers'):
++                m.identities()
++
++    def test_serving_requires_effective_tcp_ipv4_loopback_binding(self):
++        real_containers = m.containers
++        cases = [('3000/udp', '127.0.0.1', False), ('3000/tcp', '192.0.2.123', False),
++                 ('3000/tcp', '::', False), ('3000/tcp', '', False),
++                 ('3000/tcp', '127.0.0.1', True), ('3000/tcp', '0.0.0.0', True)]
++        for endpoint, address, allowed in cases:
++            with self.subTest(endpoint=endpoint, address=address), self.observation_context() as context, \
++                    patch.object(m.subprocess, 'Popen', side_effect=AssertionError('no real command')), \
++                    patch.object(m.http.client, 'HTTPConnection', side_effect=AssertionError('no network')), \
++                    patch.object(m, 'containers', wraps=real_containers), \
++                    patch.object(m, 'command', return_value=json.dumps(dict(row(), ports={
++                        endpoint: [{'HostIp': address, 'HostPort': '3000'}]})).encode()) as command:
++                if allowed:
++                    result = m.observe()
++                    self.assertEqual(result['servingContainerId'], CID)
++                    self.assertEqual(context['health_calls'].call_count, 2)
++                    self.assertNotIn('loopbackTcpPorts', json.dumps(result))
++                    self.assertNotIn('HostIp', json.dumps(result))
++                else:
++                    with self.assertRaisesRegex(RuntimeError, '^post98_resources_serving$'):
++                        m.observe()
++                    self.assertEqual(context['health_calls'].call_count, 1)
++                    self.assertEqual(context['cpu'].call_count, 0)
++                self.assertTrue(all(call.args[0][:3] == ['/usr/bin/docker', 'inspect', '--format']
++                                    for call in command.call_args_list))
++
++    def test_health_only_calls_fixed_local_get_and_wrong_runtime_stops_before_metrics(self):
++        request = []
++        class Connection:
++            def __init__(self, host, port, timeout):
++                request.append((host, port, timeout))
++            def request(self, method, target, headers):
++                request.append((method, target, headers))
++            def getresponse(self):
++                return types.SimpleNamespace(status=200, read=lambda limit: json.dumps({
++                    'ok': True, 'releaseSha': 'e' * 40, 'calculationVersion': CALCULATION}).encode())
++            def close(self):
++                request.append('closed')
++        with self.observation_context() as context, patch.object(m.http.client, 'HTTPConnection', Connection), \
++                patch.object(m, 'health', wraps=context['original_health']), \
++                patch.object(m, 'identities', side_effect=AssertionError('no Docker after wrong health')):
++            with self.assertRaisesRegex(RuntimeError, 'runtime'):
++                m.observe()
++        self.assertEqual(request[0], ('127.0.0.1', 3000, 12))
++        self.assertEqual(request[1][0:2], ('GET', '/api/health'))
++        self.assertEqual(request[-1], 'closed')
++        self.assertEqual(len(request), 3)
++
++    @contextlib.contextmanager
++    def observation_context(self):
++        with tempfile.TemporaryDirectory() as folder, contextlib.ExitStack() as stack:
++            lock = Path(folder, 'lock'); lock.write_bytes(b'')
++            original_health = m.health
++            def add(name, **kwargs):
++                return stack.enter_context(patch.object(m, name, **kwargs))
++            add('EXPECTED_RUNTIME', new=RUNTIME); add('EXPECTED_CALCULATION', new=CALCULATION)
++            add('LOCK', new=lock); stack.enter_context(patch.object(m.sys, 'argv', ['collector']))
++            add('bounded', return_value=b'proxy_pass http://127.0.0.1:3000;\n')
++            health_calls = add('health', return_value=health())
++            add('identities', return_value=[CID]); add('containers', return_value=[row()])
++            cpu = add('cpu_counters', side_effect=[dict.fromkeys(m.CPU_KEYS, 10), dict.fromkeys(m.CPU_KEYS, 20)])
++            sleep = stack.enter_context(patch.object(m.time, 'sleep'))
++            stack.enter_context(patch.object(m.time, 'monotonic', side_effect=[10, 11.002]))
++            add('memory', return_value={key: 1024 for key in m.MEMORY_KEYS})
++            add('filesystems', return_value={key: {'status': 'unavailable'} for key in m.ROOTS})
++            add('cgroup', return_value={'status': 'unavailable'})
++            add('init_process_memory', return_value={'status': 'unavailable'})
++            add('pressure', return_value={'status': 'unavailable'})
++            add('sampler', return_value={'status': 'missing'})
++            yield {'lock': lock, 'health_calls': health_calls, 'cpu': cpu, 'sleep': sleep, 'original_health': original_health}
++
++    def test_snapshot_keeps_lock_and_exact_health_before_after_without_writes(self):
++        with self.observation_context() as context:
++            def checked_health(_):
++                fd = os.open(context['lock'], os.O_RDONLY)
++                try:
++                    with self.assertRaises(BlockingIOError):
++                        m.fcntl.flock(fd, m.fcntl.LOCK_EX | m.fcntl.LOCK_NB)
++                finally:
++                    os.close(fd)
++                return health()
++            context['health_calls'].side_effect = checked_health
++            result = m.observe()
++            self.assertEqual(context['health_calls'].call_count, 2)
++            self.assertEqual(context['cpu'].call_count, 2)
++            context['sleep'].assert_called_once_with(1)
++            fd = os.open(context['lock'], os.O_RDONLY)
++            try:
++                m.fcntl.flock(fd, m.fcntl.LOCK_EX | m.fcntl.LOCK_NB)
++            finally:
++                os.close(fd)
++        self.assertEqual(result['status'], 'observed')
++        self.assertEqual(result['cpu']['elapsedMs'], 1002)
++        self.assertEqual((result['mutations'], result['providerRequests'], result['healthRequests']), (0, 0, 2))
++        self.assertEqual(result['containers'][0]['initProcessMemory'], {'status': 'unavailable'})
++
++    def test_lock_busy_and_changed_container_or_health_never_return_observed(self):
++        with self.observation_context() as context:
++            fd = os.open(context['lock'], os.O_RDONLY)
++            try:
++                m.fcntl.flock(fd, m.fcntl.LOCK_EX | m.fcntl.LOCK_NB)
++                with self.assertRaisesRegex(RuntimeError, 'lock_busy'):
++                    m.observe()
++                self.assertEqual(context['health_calls'].call_count, 0)
++            finally:
++                os.close(fd)
++        with self.observation_context(), patch.object(m, 'containers', side_effect=[[row()], [dict(row(), pid=456)]]):
++            with self.assertRaisesRegex(RuntimeError, 'containers_changed'):
++                m.observe()
++        with self.observation_context() as context:
++            context['health_calls'].side_effect = [health(), dict(health(), releaseSha='e' * 40)]
++            with self.assertRaisesRegex(RuntimeError, 'ingress_changed'):
++                m.observe()
++
++    def test_cgroup_is_container_scoped_and_missing_fields_remain_nullable(self):
++        with tempfile.TemporaryDirectory() as folder:
++            root = Path(folder); directory = root / ('docker-' + CID + '.scope'); directory.mkdir()
++            files = {'memory.current': '1000', 'memory.swap.current': '0', 'memory.max': 'max',
++                     'memory.stat': 'anon 500\nfile 400\nprivate_extra 123\n', 'memory.events': 'oom 2\noom_kill 1\n',
++                     'cpu.max': 'max 100000', 'cpu.stat': 'usage_usec 800\nnr_throttled 3\n',
++                     'pids.current': '4', 'pids.max': '99', 'pids.events': 'max 0'}
++            for name, content in files.items():
++                (directory / name).write_text(content)
++            original = m.bounded
++            binding = ('0::/docker-' + CID + '.scope\n').encode()
++            def read(path, limit=65536):
++                return binding if str(path) == '/proc/123/cgroup' else original(path, limit)
++            with patch.object(m, 'CGROUP_ROOT', root), patch.object(m, 'bounded', side_effect=read):
++                result = m.cgroup(row())
++            self.assertEqual(result['memory']['currentBytes'], 1000)
++            self.assertEqual(result['memory']['maxBytes'], {'value': None, 'unlimited': True})
++            self.assertIsNone(result['memory']['statBytes']['kernel'])
++            self.assertEqual(result['memory']['events']['oom_kill'], 1)
++            self.assertEqual(result['cpu']['stat']['nr_throttled'], 3)
++            self.assertEqual(result['pressure']['cpu'], {'status': 'unavailable'})
++            self.assertNotIn('private_extra', json.dumps(result))
++            with patch.object(m, 'CGROUP_ROOT', root), patch.object(m, 'bounded', return_value=b'0::/\n') as read:
++                self.assertEqual(m.cgroup(row()), {'status': 'unverified_scope'})
++                self.assertEqual(read.call_count, 1)
++            with patch.object(m, 'CGROUP_ROOT', root), patch.object(m, 'bounded', return_value=b'0::/../../secret\n'):
++                with self.assertRaisesRegex(RuntimeError, 'cgroup_path'):
++                    m.cgroup_path(123)
++            with patch.object(m, 'cgroup_path', side_effect=[(binding, directory), (b'changed', directory)]):
++                with self.assertRaisesRegex(RuntimeError, 'cgroup_changed'):
++                    m.cgroup(row())
++
++    def test_process_rss_is_init_only_and_rollup_failure_uses_vmrss_without_inventing_pss(self):
++        status = b'Name:\tprivate-process\nVmRSS: 20 kB\nVmSwap: 2 kB\n'
++        rollup = b'Rss: 19 kB\nPss: 15 kB\nPrivate_Dirty: 10 kB\nSwap: 1 kB\n'
++        with patch.object(m, 'bounded', side_effect=[status, rollup]) as reads:
++            value = m.init_process_memory(row())
++        self.assertEqual([str(call.args[0]) for call in reads.call_args_list], ['/proc/123/status', '/proc/123/smaps_rollup'])
++        self.assertEqual(value['scope'], 'container_init_process_only')
++        self.assertEqual(value['rssSource'], 'proc-smaps-rollup')
++        self.assertEqual(value['rssBytes'], 19 * 1024)
++        self.assertNotIn('private-process', json.dumps(value))
++        with patch.object(m, 'bounded', side_effect=[status, PermissionError('private path')]):
++            fallback = m.init_process_memory(row())
++        self.assertEqual(fallback['rssBytes'], 20 * 1024)
++        self.assertEqual(fallback['rssSource'], 'proc-status-vmrss')
++        self.assertIsNone(fallback['pssBytes'])
++        self.assertEqual(m.init_process_memory(dict(row(), running=False)), {'status': 'not_running'})
++
++    def test_psi_and_saved_sampler_are_numeric_signals_not_monitoring_history(self):
++        with patch.object(m, 'bounded', return_value=b'some avg10=0.10 avg60=1.20 avg300=2.30 total=400\n'):
++            pressure = m.pressure('fixed-placeholder')
++        self.assertEqual(pressure['some']['totalUsec'], 400)
++        self.assertIsNone(pressure['full'])
++        with patch.object(m, 'bounded', return_value=b'some avg10=NaN avg60=0 avg300=0 total=1\n'):
++            self.assertEqual(m.pressure('fixed-placeholder'), {'status': 'unavailable'})
++        sample = {'version': 1, 'sampledAt': 1000, 'cpu': {'usedPercent': 0.4, 'cores': 4},
++                  'memory': {'total': 10, 'used': 6, 'available': 4},
++                  'disk': {'total': 100, 'used': 60, 'available': 40}, 'private': 'do-not-export'}
++        with patch.object(m, 'bounded', return_value=json.dumps(sample).encode()):
++            result = m.sampler(86401000)
++            self.assertEqual(m.sampler(999), {'status': 'unavailable'})
++        self.assertEqual(result['ageMs'], 86400000)
++        self.assertNotIn('private', json.dumps(result))
++        with patch.object(m, 'bounded', side_effect=FileNotFoundError):
++            self.assertEqual(m.sampler(1000), {'status': 'missing'})
++
++
++if __name__ == '__main__':
++    unittest.main()

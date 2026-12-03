@@ -1,0 +1,457 @@
+✔ enqueue-only persists the complete original witness but a small index, and never calls host or generation mutations (272.461815ms)
+✔ complete cleanup checkpoints before task removal and keeps no completed task history (321.201311ms)
+✔ unknown generation deletion resumes after a later acceptance has replaced the original intent (352.502045ms)
+✔ a remembered historical witness can start collection only after later publications (276.126629ms)
+✔ a new current or pending reference protects an old queued generation before even the host callback (278.914176ms)
+✔ unrelated original witness or tampered task fails before private mutations (225.686402ms)
+✔ canonical hashes alone cannot authorize a different publication nonce or another market (150.652745ms)
+✔ enqueue-only can restore a missing pending proof while the original intent is still available (97.191556ms)
+✔ queue failure never starts generation deletion; exact readback resolves lost create/CAS replies (399.40883ms)
+✔ a concurrent queue CAS conflict is not rebased and never overwrites another index (96.094257ms)
+✔ a lost task delete response resumes from the collected checkpoint without repeating host or generation cleanup (204.853222ms)
+✔ a real job deadline leaves a durable task, and successful publication remains untouched (196.130476ms)
+✔ failed host retirement leaves the same task pending and performs no generation deletion (396.746263ms)
+✔ native transport is private and exact-key scoped, uses real queue CAS and does not invent conditional DELETE (459.8129ms)
+✔ the original GC direct call still requires a direct successor unless a valid historical witness is supplied (244.44126ms)
+✔ code deployments sharing data never enqueue retirement until both current and rollback stop using that generation (117.126405ms)
+✔ a publication with no displaced rollback performs no object I/O (0.338791ms)
+✔ only the prior rollback is collected; completion is removed first and every conditional delete uses its real ETag (669.280278ms)
+✔ current, rollback, pending references and an unrelated predecessor never authorize retirement (129.725818ms)
+✔ a hash-bound receipt still cannot name another market and semantic descriptor mismatches stop before mutation (239.211003ms)
+✔ an ETag change after retirement capture preserves the replacement and sends no delete (83.089971ms)
+✔ lease loss after the durable retirement fence stops before the first destructive request (93.585118ms)
+✔ a partial deletion resumes only the pinned retirement record and never recreates completion (114.09482ms)
+✔ a newer accepted pointer stops in-flight cleanup even when the retired root is still unreferenced (119.331683ms)
+✔ an uncertain destructive response is not retried or reported complete; later exact reconciliation can continue (206.405939ms)
+✔ the existing restore completion recheck rejects an in-flight source restore after retirement (142.097ms)
+✔ the native REG capability deletes exact fenced keys without assuming conditional DELETE support (286.563944ms)
+✔ opt-in captures with eight bounded reads and removes completion alone before exact part batch (285.234535ms)
+✔ undefined policy preserves serial default and exact one-object POSTs (242.50194ms)
+✔ unknown collection policy fails before any object transport (83.513143ms)
+✔ a large exact receipt produces sequential batches of at most64 with stable captured object order (1954.682167ms)
+✔ capture transport failure drains all reads before refusing seal and every deletion (68.321441ms)
+✔ capture metadata failure drains all reads before refusing seal and every deletion (56.705028ms)
+✔ capture acl failure drains all reads before refusing seal and every deletion (49.876073ms)
+✔ the original deadline stops new pool and HTTP admission and drains already started reads (71.152237ms)
+✔ lease loss after full retirement capture preserves the seal and sends no completion POST (70.904203ms)
+✔ a changed part after completion is preserved and stops before the part POST (77.438412ms)
+✔ final batch fence detects lease change after all preflight reads (74.256325ms)
+✔ final batch fence detects state change after all preflight reads (86.599315ms)
+✔ final batch fence detects retirement change after all preflight reads (74.597333ms)
+✔ final batch fence detects completion change after all preflight reads (65.227917ms)
+✔ part partial response stops without retry or later POST (72.776006ms)
+✔ part missing response stops without retry or later POST (89.154744ms)
+✔ part duplicate response stops without retry or later POST (73.112936ms)
+✔ part foreign response stops without retry or later POST (72.22956ms)
+✔ part transport response stops without retry or later POST (76.826374ms)
+✔ completion absence readback failure is uncertain and stops subsequent mutations (70.876409ms)
+✔ parts absence readback failure is uncertain and stops subsequent mutations (82.54198ms)
+✔ unknown first large part batch resumes only the same retirement seal and never repeats absent keys (1909.161653ms)
+✔ native part capability rejects duplicates, count overflow, completion, seal and foreign roots before I/O (47.265271ms)
+✔ follower binds exact successful own daily metadata and executes trusted default SHA, not producer source (7.932509ms)
+✔ real trusted-checkout guard ignores inherited Git repository/config overrides and refuses tracked edits (91.455766ms)
+▶ failed, foreign, replayed and mismatched producer events stop before state or credentials
+  ✔ failure (0.746574ms)
+  ✔ pending (4.662325ms)
+  ✔ attempt (0.211959ms)
+  ✔ branch (0.168816ms)
+  ✔ workflow (0.139613ms)
+  ✔ foreign (0.241364ms)
+  ✔ repository (0.214095ms)
+  ✔ pull_request (0.393602ms)
+  ✔ action (0.365103ms)
+✔ failed, foreign, replayed and mismatched producer events stop before state or credentials (14.458589ms)
+✔ cleanup deadline is the actual own job start plus 28 minutes and is never reset at script admission (3.28699ms)
+▶ deadline metadata refusals identify a fixed predicate before any storage or cleanup access
+  ✔ total (2.121097ms)
+  ✔ list (0.426879ms)
+  ✔ count (0.526641ms)
+  ✔ record (0.669383ms)
+  ✔ name (0.686806ms)
+  ✔ run (0.556143ms)
+  ✔ source (0.503961ms)
+  ✔ status (0.328817ms)
+  ✔ conclusion (0.454539ms)
+  ✔ started_at (0.438773ms)
+  ✔ clock (0.486973ms)
+✔ deadline metadata refusals identify a fixed predicate before any storage or cleanup access (8.738719ms)
+✔ deadline categories retain the old aggregate and do not admit arbitrary suffixes or messages (0.109934ms)
+✔ state wrapper exposes only lease CAS and never publication mutations (0.281753ms)
+✔ real queue drains after accepted producer, preserves current/rollback and never writes accepted or intent (283.396314ms)
+▶ late or no-op producer cannot clean a different accepted publication
+  ✔ runId (103.097756ms)
+  ✔ headSha (86.000217ms)
+  ✔ attempt (78.320923ms)
+✔ late or no-op producer cannot clean a different accepted publication (273.00459ms)
+✔ active foreign lease and expired job deadline cause no cleanup access or publication writes (154.938571ms)
+✔ later terminal publication sharing the same data owner is skipped without retiring anything (75.767705ms)
+▶ unresolved or unreviewed accepted state stops before queue and host operations
+  ✔ pending (71.238271ms)
+  ✔ unreviewed (87.038283ms)
+✔ unresolved or unreviewed accepted state stops before queue and host operations (175.0189ms)
+✔ lease drift during drain prevents the first destructive call and never releases a replacement owner (558.19504ms)
+✔ changed accepted ETag during collection is not rebased and current/rollback remain intact (178.989369ms)
+✔ deadline reached after admission leaves the real immutable task pending and sends no deletion (592.168881ms)
+✔ unknown object deletion leaves exact resumable work and never changes acceptance (161.510729ms)
+✔ coalesced heartbeat never queues repeated observations while one lease read is pending (55.055029ms)
+✔ typed background GET uncertainty never substitutes for a fresh foreground lease fence (121.579678ms)
+✔ renewal write ambiguity is not retried and final release cannot use an obsolete lease observation (55.119414ms)
+✔ a lost renewal PUT acknowledgement is resolved only by exact readback, without another renewal PUT (105.420898ms)
+✔ foreign exception getters and private queue fields cannot enter the aggregate report (1.158601ms)
+✖ workflow isolates cleanup after success, shares writer concurrency and never checks out producer artifact code (1.275339ms)
+✖ fixed target is exact accepted98 plan and cannot be changed by environment or marker fields (33.884997ms)
+✔ real marker-only sole-child main push is admitted without any source or storage access (114.535806ms)
+▶ marker invocation rejects manual, replayed, foreign, dirty and bundled changes
+  ✔ manual (0.867124ms)
+  ✔ rerun (0.347307ms)
+  ✔ branch (0.264839ms)
+  ✔ repository (0.793586ms)
+  ✔ repositoryId (0.362563ms)
+  ✔ workflow (0.422909ms)
+  ✔ job (0.239095ms)
+  ✔ head (5.204859ms)
+  ✔ push-created (100.850442ms)
+  ✔ push-forced (83.64725ms)
+  ✔ push-deleted (79.200551ms)
+  ✔ push-before (77.488143ms)
+  ✔ push-after (74.695457ms)
+  ✔ extra (54.321456ms)
+  ✔ operation (64.292575ms)
+  ✔ parent (68.127866ms)
+  ✔ bundled (67.573306ms)
+✔ marker invocation rejects manual, replayed, foreign, dirty and bundled changes (749.105956ms)
+▶ wrong native deadline metadata and target plan stop before storage and every CAS
+  ✖ metadata (0.832026ms)
+  ✖ expired (0.129857ms)
+  ✖ future-deadline (0.050202ms)
+  ✖ plan (0.040837ms)
+✖ wrong native deadline metadata and target plan stop before storage and every CAS (1.673043ms)
+✖ exact current pins and committed publication owner are checked before lease acquisition (0.171836ms)
+▶ valid different accepted runtime, unknown future runtime, unresolved state and nonprivate storage cause zero CAS
+  ✖ valid-prior-runtime (1.11494ms)
+  ✖ unknown-future-runtime (0.112423ms)
+  ✖ unresolved (0.124554ms)
+  ✖ privacy (0.050672ms)
+✖ valid different accepted runtime, unknown future runtime, unresolved state and nonprivate storage cause zero CAS (2.250202ms)
+✖ real retired queue drains under code-update accepted state, preserving all current/rollback and other objects (0.310947ms)
+✖ protected accepted target is refused by the before-retirement fence (0.143669ms)
+✖ state change after lease acquisition stops before queue and conditionally releases only own lease (0.110464ms)
+▶ fresh foreign lease blocks acquisition; replacement lease during GC is never released
+  ✖ before (0.313078ms)
+  ✖ during (0.091832ms)
+✖ fresh foreign lease blocks acquisition; replacement lease during GC is never released (0.857351ms)
+✖ renewal uses fresh unchanged state and never resets native job deadline (0.152777ms)
+✖ uncertain exact deletion stays pending, is not retried and never exports raw storage failures (0.269314ms)
+✖ coalesced uncertain heartbeat cannot grant foreground cleanup authority or renewal (0.179123ms)
+✖ lost lease PUT response uses exact readback without a second acquire (0.102822ms)
+✔ source/build/reserve callbacks and adversarial error payloads cannot extend capability or report (1.211079ms)
+✔ workflow is marker-only, serial and protected, and verifies before step-only storage/SSH credentials (15.420372ms)
+ℹ tests 140
+ℹ suites 0
+ℹ pass 117
+ℹ fail 23
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6303.532163
+
+✖ failing tests:
+
+test at tests/catalog-next-china-retention-entry.test.mjs:431:1
+✖ workflow isolates cleanup after success, shares writer concurrency and never checks out producer artifact code (1.275339ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/.github/workflows/catalog-next-china-retention.yml'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async TestContext.<anonymous> (file:///workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-entry.test.mjs:432:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/.github/workflows/catalog-next-china-retention.yml'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:163:1
+✖ fixed target is exact accepted98 plan and cannot be changed by environment or marker fields (33.884997ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:208:86
+✖ metadata (0.832026ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:208:86
+✖ expired (0.129857ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:208:86
+✖ future-deadline (0.050202ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:208:86
+✖ plan (0.040837ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:224:1
+✖ exact current pins and committed publication owner are checked before lease acquisition (0.171836ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:247:110
+✖ valid-prior-runtime (1.11494ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:247:110
+✖ unknown-future-runtime (0.112423ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:247:110
+✖ unresolved (0.124554ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:247:110
+✖ privacy (0.050672ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:266:1
+✖ real retired queue drains under code-update accepted state, preserving all current/rollback and other objects (0.310947ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:280:1
+✖ protected accepted target is refused by the before-retirement fence (0.143669ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:290:1
+✖ state change after lease acquisition stops before queue and conditionally releases only own lease (0.110464ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:298:53
+✖ before (0.313078ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:298:53
+✖ during (0.091832ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:310:1
+✖ renewal uses fresh unchanged state and never resets native job deadline (0.152777ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:322:1
+✖ uncertain exact deletion stays pending, is not retried and never exports raw storage failures (0.269314ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:331:1
+✖ coalesced uncertain heartbeat cannot grant foreground cleanup authority or renewal (0.179123ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }
+
+test at tests/catalog-next-china-retention-maintenance-entry.test.mjs:346:1
+✖ lost lease PUT response uses exact readback without a second acquire (0.102822ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async <anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:64:29)
+      at async TestContext.<anonymous> (/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/catalog-next-china-retention-maintenance-entry.test.mjs:173:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/post98-operations-bound98-eba9/tests/helpers/sharing-restoration-state-fixture.mjs'
+  }

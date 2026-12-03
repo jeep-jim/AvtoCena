@@ -1,0 +1,52 @@
+✔ eligibility uses exact successful schema2 identity and original observedAt, never TIME (3.486652ms)
+✔ only a due retained existing detail triggers GET; expired records are missed, not fresh coverage (5.653473ms)
+✔ 308 with unchanged retained response stops the batch, never retries the site or replaces source dates (1.897628ms)
+▶ new dates with stale, partial, future or wrong-ID data never confirm refresh
+  ✔ stale (3.88233ms)
+  ✔ partial (0.679892ms)
+  ✔ wrong_id (0.638595ms)
+  ✔ future (0.506714ms)
+✔ new dates with stale, partial, future or wrong-ID data never confirm refresh (6.678397ms)
+✔ a late best-effort save is checked by storage readback; concurrent visitor freshness is not robot attribution (0.832148ms)
+✔ owner-off, transport or provider refusal hidden by the endpoint cannot lead to further GETs (0.783121ms)
+✔ the examination budget resumes the next inventory page; it is not a catalog limit (21.256176ms)
+✔ a page remainder survives a 20-GET batch and resumes without repeating confirmed IDs (4.597923ms)
+✔ schedule cannot initialize itself; a current holder or conflicting checkpoint stops before ingress (0.86544ms)
+✔ an expired execution cannot start a website request and does not renew source timestamps (0.564866ms)
+✔ budget reservation conflict prevents GET; an uncertain claim is not overwritten by cleanup (0.604617ms)
+✔ the separate daily background budget is durable, applies to proof mode and resets only on a new day (0.773981ms)
+✔ failed final checkpoint release cannot advertise complete refresh coverage (0.605048ms)
+✔ proof marker refreshes at most one 30-minute-to-7-day cached ID and preserves the normal sweep (1.062796ms)
+✔ transport only permits existing retained stats IDs and ordinary nofollow GET with no forwarding identity or photos (14.368561ms)
+▶ wrong redirect, 307, 429, external Location, and excessive bodies stop with no redirect follow or retry
+  ✔ 307 (2.758478ms)
+  ✔ 429 (2.303068ms)
+  ✔ external (1.704219ms)
+  ✔ wrong_id (2.56783ms)
+  ✔ oversize (2.06122ms)
+✔ wrong redirect, 307, 429, external Location, and excessive bodies stop with no redirect follow or retry (12.411891ms)
+✔ checkpoint writes are conditional/private, require exact readback and cannot write a vehicle object (5.651709ms)
+✔ native REG CAS creates, updates with the exact bare signed ETag, and refuses stale or ambiguous conditions (5.529837ms)
+✔ native REG proof reserves budget before its single GET and releases the lease after fresh same-ID readback (7.462394ms)
+✔ public/foreign ACL is refused before any website request (0.630912ms)
+✔ network deadline aborts a stalled header read and does not leave a blocking cancellation (11.665155ms)
+▶ failure diagnostics distinguish real header and body timeouts with only fixed request-local fields
+  ✔ headers (3.065748ms)
+  ✔ body (1.739851ms)
+✔ failure diagnostics distinguish real header and body timeouts with only fixed request-local fields (5.239634ms)
+▶ original exchange identity survives another exchange and an independent cleanup failure
+  ✔ cleanup succeeds (4.703335ms)
+  ✔ cleanup failure (5.316707ms)
+✔ original exchange identity survives another exchange and an independent cleanup failure (10.487737ms)
+✔ a later nontransport failure clears stale diagnostic identity and ignores forged error metadata (4.826819ms)
+✔ schedule is always the normal operation and is bound to exact GitHub context and controller SHA (0.489396ms)
+✔ actual marker verifier accepts only the exact parent marker push, never bundled code (175.645026ms)
+✔ workflow separates offline checks and credentials, fixed marker, hourly resume and no runtime rebuild (2.412132ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 459.743659

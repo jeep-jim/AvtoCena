@@ -5,6 +5,11 @@ on:
     paths:
       - .github/workflows/verify-china-photo-code.yml
       - .github/workflows/catalog-next-china-photo-release.yml
+      - .github/workflows/catalog-next-resource-snapshot-post98.yml
+      - scripts/catalog-next/resource-snapshot-post98-entry.mjs
+      - scripts/regcloud-resource-snapshot-post98-20261203.py
+      - tests/regcloud-resource-snapshot-post98-20261203.test.py
+      - .github/workflows/catalog-next-china-retention-maintenance.yml
       - .github/operations/catalog-next/china-code-serving-plan.json
       - .github/operations/catalog-next/china-serving-plan.json
       - .github/operations/catalog-next/china-retained-serving-plan.json
@@ -79,6 +84,7 @@ on:
       - scripts/catalog-next/restore-photo-image.mjs
       - scripts/catalog-next/daily-release.mjs
       - scripts/catalog-next/daily-entry.mjs
+      - scripts/catalog-next/china-retention-maintenance-entry.mjs
       - scripts/catalog-next/china-state.mjs
       - scripts/catalog-next/china-generation-gc.mjs
       - scripts/catalog-next/release-host.py

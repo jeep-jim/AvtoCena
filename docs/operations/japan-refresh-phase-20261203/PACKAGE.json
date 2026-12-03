@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "kind": "japan-refresh-phase-preparation-package",
+  "sourceFrozen": true,
+  "operationalInvocationPerformed": false,
+  "files": [
+    {
+      "path": "file-manifest.json",
+      "sha256": "b5daf48f8e2a16ab66138666f44588c9597d0087c1febdd9b4e758d216bfff80",
+      "bytes": 1654
+    },
+    {
+      "path": "japan-refresh-phase-two-paths.patch",
+      "sha256": "dc41cce50a9795401621849e3fe7012f2c64daa5050d27fda07774c6a9e7a136",
+      "bytes": 18215
+    },
+    {
+      "path": "preparation-review.json",
+      "sha256": "5ce5cc811fce28fbba512fd8983ce033439de7efd9ee7a2265cba321e44ed127",
+      "bytes": 5107
+    },
+    {
+      "path": "refresh10-source-inference.json",
+      "sha256": "cc7576556cd966e9110e4ffeee9b506e87c505decb5afa4a00bd95efe7e77b1c",
+      "bytes": 4435
+    },
+    {
+      "path": "source-validation.json",
+      "sha256": "915cadaa92fe67c19915b2705bfdaec6ddd9f55b027f005e9d6230008c6e7976",
+      "bytes": 4174
+    },
+    {
+      "path": "syntax-checks.json",
+      "sha256": "9a0953599402bbd90fea5ea9d9132b1be81756467ea9d3ddc54c7f93fcc12d5a",
+      "bytes": 232
+    },
+    {
+      "path": "targeted-refresh-tests-initial.txt",
+      "sha256": "99564721c01d9d40cfac73f2395bc0a8e0d728639deb0b871d20836815863157",
+      "bytes": 1606
+    },
+    {
+      "path": "targeted-refresh-tests.txt",
+      "sha256": "f3096bf05fea304980fc60ba7db9c1cae3a2d4bd5fcfe19460bfe9de2ec0ced6",
+      "bytes": 3847
+    }
+  ],
+  "rawNativeLogsOrArchivesIncluded": false,
+  "userUploadsIncluded": false,
+  "ignoredLogFilesRequired": []
+}

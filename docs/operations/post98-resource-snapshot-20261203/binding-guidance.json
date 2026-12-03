@@ -1,0 +1,62 @@
+{
+  "kind": "post98-resource-binding-guidance-v1",
+  "date": "2026-12-03",
+  "timezone": "Asia/Krasnoyarsk",
+  "sourceManifestSha256": "050e666070915a8dfa73ca022c4654121261809764afc93ffcabca6c89d2a97b",
+  "sourceHashes": {
+    "scripts/regcloud-resource-snapshot-post98-20261203.py": "e965fa62865e535b3155ec67501217821b9bcf1d8b1c39f133c7a51dca8934d9",
+    "scripts/catalog-next/resource-snapshot-post98-entry.mjs": "4880eb79afca07b7cf4abcb04160df04387452b6e8d0a6ccb43f244f00b12cb7",
+    "tests/catalog-next-resource-snapshot-post98.test.mjs": "2aceed1964e67196c22c16f878b462ed209d68511548393d66d17ecf26f90e93",
+    "tests/regcloud-resource-snapshot-post98-20261203.test.py": "f9f91190258e7e8ee82732338e7177aebf46b08941082b68c0fc330530d40a31"
+  },
+  "sourceReadingOnly": true,
+  "newTestsRun": false,
+  "currentBinding": "PENDING_ACTUAL_ACCEPTED_RELEASE98",
+  "bindingPerformed": false,
+  "futureProductionChangesOnly": [
+    {
+      "path": "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "fields": [
+        "EXPECTED_RUNTIME",
+        "EXPECTED_CALCULATION"
+      ],
+      "values": "exact accepted98 runtime SHA and calculationVersion from independently accepted release evidence"
+    },
+    {
+      "path": "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+      "fields": [
+        "POST98_RESOURCE_SNAPSHOT.runtime",
+        "POST98_RESOURCE_SNAPSHOT.calculationVersion",
+        "POST98_RESOURCE_SNAPSHOT.inventorySha256"
+      ],
+      "values": "same two accepted identities, plus SHA256 of the newly bound collector bytes"
+    }
+  ],
+  "requiredTestEdits": [],
+  "whyExistingTestsRemainValid": {
+    "javascriptPositive": "A temporary module replaces the current production runtime/calculation literals with synthetic identities; its collector hash is recomputed. No host call is used.",
+    "javascriptNegative": "A separate temporary entry forces UNBOUND_TEST_RUNTIME and UNBOUND_TEST_CALCULATION irrespective of the current actual literals; both verify and snapshot must fail before Git, secret access, host or CLI output file.",
+    "javascriptActualHashCheck": "The actual collector bytes must still equal production.inventorySha256. A conditional actual unbound guard remains applicable while production is unbound; forced-unbound negatives remain applicable after binding.",
+    "pythonPositive": "observation_context patches only test module globals to synthetic runtime/calculation values and mocks every host/network operation.",
+    "pythonNegative": "The observe path explicitly patches EXPECTED_RUNTIME to UNBOUND_TEST_RUNTIME; a temporary CLI source copy replaces the actual EXPECTED_RUNTIME literal with the same sentinel, so it stays an unbound test after real binding."
+  },
+  "preserve": [
+    "UNBOUND_TEST_RUNTIME and UNBOUND_TEST_CALCULATION sentinels",
+    "both test files byte-for-byte",
+    "known-hosts and marker-verifier hashes",
+    "fixed operation, workflow, marker paths and source guards",
+    "all budgets, exact health/serving proof, read-only command set, metric semantics",
+    "historical v1 and unbound-v2 packages"
+  ],
+  "nextEvidenceAfterActualBinding": [
+    "new2file literal/hash delta against frozenv2",
+    "new exact manifest and independent binding review",
+    "normal requiredCI on combined post98 operational controller before any marker invocation"
+  ],
+  "notAuthorizedByThisNote": [
+    "automatic binding from caller arguments or environment",
+    "host/site/provider/storage requests",
+    "workflow activation or marker creation",
+    "changes to accepted UI/runtime/release criteria"
+  ]
+}

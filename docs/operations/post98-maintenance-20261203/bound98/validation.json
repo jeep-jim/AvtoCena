@@ -1,0 +1,80 @@
+{
+  "kind": "post98-bound98-focused-offline-validation-v1",
+  "sourceManifest": {
+    "file": "file-manifest.json",
+    "sha256": "9ec93d809688e523faefc9d11766c3ac1292cdadea8956c2ee7dcfaaaaba1313",
+    "bytes": 5482
+  },
+  "groups": [
+    {
+      "file": "gc-targeted-tests-complete.log",
+      "sha256": "ede5d432150187a6bd732b190522dbbd3457acafd3ffc548db9443851020cc08",
+      "bytes": 12073,
+      "tests": 149,
+      "pass": 149,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    {
+      "file": "japan-targeted-tests.log",
+      "sha256": "d8ec50d968554ea921f52e87f2741bb622753e040ccc9c31eb6c9d1a05709fdd",
+      "bytes": 3856,
+      "tests": 40,
+      "pass": 40,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    {
+      "file": "resource-targeted-tests.log",
+      "sha256": "81ae5325c9c62a7576dffbd50a5e50856f0be417b5db838e5756c7f5bb880cb6",
+      "bytes": 2833,
+      "tests": 44,
+      "pass": 44,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  ],
+  "nestedPython": {
+    "tests": 13,
+    "pass": 13,
+    "fail": 0,
+    "skipped": 0,
+    "separateRerun": false,
+    "parentLog": "resource-targeted-tests.log"
+  },
+  "gcPrior7362": {
+    "existingValidPriorRuntimeNegativePassed": true,
+    "fixturePreviousRuntimeSource": "tests/helpers/catalog-filter-controls-ui-state-fixture.mjs exact base",
+    "rejectBeforeLeaseAndEveryCASAssertionsPreserved": true
+  },
+  "initialSetupFailuresPreserved": [
+    {
+      "log": {
+        "file": "gc-targeted-tests.log",
+        "sha256": "1a18ce247af400a0e21e2afe5742f655821994199bf2d71c4b8e272b29123ee3",
+        "bytes": 33551
+      },
+      "result": "140 tests,117passed/23failed; dynamic synthetic helper absent from sparse checkout"
+    },
+    {
+      "log": {
+        "file": "gc-targeted-tests-final.log",
+        "sha256": "f037fcf14be5e2ebc6c3a8b49d0b3f832d2007a70b1fc1dbd3537ee8b0e4a569",
+        "bytes": 13083
+      },
+      "result": "149 tests,148passed/1failed; unchanged retention workflow absent from sparse checkout"
+    }
+  ],
+  "resolution": "Materialized16exactbase dependency files only; no source or assertion changes between runs.",
+  "nodeVersion": "v24.22.3",
+  "pythonVersion": "3.12.16",
+  "offlineFetchGuard": "tests/helpers/offline-fetch.mjs",
+  "hostProviderStorageNativeCalls": 0,
+  "scope": "Focused local fixtures only; not required native CI or production maintenance."
+}

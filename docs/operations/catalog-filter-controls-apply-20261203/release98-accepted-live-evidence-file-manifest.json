@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "kind": "release98-accepted-live-docs-file-manifest-v1",
+  "commitSha": "4bf0deb41cc16688933badc295a8b56ac596c81c",
+  "treeSha": "f25f889f7b1f84927c033c458a517c3199f4bafa",
+  "soleParentSha": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "fileCount": 10,
+  "files": [
+    {
+      "path": "docs/operations/catalog-filter-controls-apply-20261203/release98-accepted-audit.json",
+      "status": "added",
+      "mode": "100644",
+      "type": "blob",
+      "bytes": 9922,
+      "sha256": "ed88b6cf453e2afb8edee3af3d59e4a9e577fe1db00d4217d847f0209fa1e331",
+      "gitBlobSha": "13f7919fc5b5bbbdda4e5a5ccb9bce0d2f3694ae",
+      "verification": "native_utf8_content_bytes_and_git_blob_sha"
+    },
+    {
+      "path": "docs/operations/catalog-filter-controls-apply-20261203/release98-accepted.json",
+      "status": "added",
+      "mode": "100644",
+      "type": "blob",
+      "bytes": 17136,
+      "sha256": "00a7094a13fe486cb3b5dbc94783378c525c9868a54d6bb78a26b128fd2018cd",
+      "gitBlobSha": "4721f009a11002ab6419663a6d2f235566bc5c75",
+      "verification": "native_utf8_content_bytes_and_git_blob_sha"
+    },
+    {
+      "path": "docs/operations/catalog-filter-controls-20261203/live/dealer-filter-model-dark.jpg",
+      "status": "added",
+      "mode": "100644",
+      "type": "blob",
+      "bytes": 19599,
+      "sha256": "9f0fe40cba2676a6bdf44b761f5b27ac24b58bef78d0ac0b6284b0b4454bf15c",
+      "gitBlobSha": "16e0ac77f333f0b1b1cd83d990cb52bd84822907",
+      "verification": "native_create_blob_and_canonical_commit_tree_sha_plus_local_sha256"
+    },
+    {
+      "path": "docs/operations/catalog-filter-controls-20261203/live/public-filter-dark.jpg",
+      "status": "added",
+      "mode": "100644",
+      "type": "blob",
+      "bytes": 140048,
+      "sha256": "2d89dcbfc391d647dcf3c846872011b2a70a55b98e84dab73101453145703579",
+      "gitBlobSha": "6e8388fd8c937b8d33d64ca06f36530424a3776f",
+      "verification": "native_create_blob_and_canonical_commit_tree_sha_plus_local_sha256"
+    },
+    {
+      "path": "docs/operations/catalog-filter-controls-20261203/live/public-model-dark.jpg",
+      "status": "added",
+      "mode": "100644",
+      "type": "blob",
+      "bytes": 140882,
+      "sha256": "fd39045d6c8a9aae89e5c099c0749a7eb1e9ba6c97ffa95f02da3c50fa86cc32",
+      "gitBlobSha": "63ae67d6d271dae23fc5c6513f8ac0809623c4bf",
+      "verification": "native_create_blob_and_canonical_commit_tree_sha_plus_local_sha256"
+    },
+    {
+      "path": "docs/operations/catalog-filter-controls-20261203/live/public-model-light.jpg",
+      "status": "added",
+      "mode": "100644",
+      "type": "blob",
+      "bytes": 145792,
+      "sha256": "498e62b6ec2abcd2772df14589ba3c7553da9e1ba2007210e991379d2d9c0454",
+      "gitBlobSha": "24ec4e0d7c8861b26833a7c97f50f1e873d49a33",
+      "verification": "native_create_blob_and_canonical_commit_tree_sha_plus_local_sha256"
+    },
+    {
+      "path": "docs/operations/catalog-filter-controls-20261203/live/release98-live-desktop-review.json",
+      "status": "added",
+      "mode": "100644",
+      "type": "blob",
+      "bytes": 14906,
+      "sha256": "ab0cf0c5f8851c863d6470c88cfddc00c558c699715e5700f3f4d9549e9a461d",
+      "gitBlobSha": "b9e6fde5a1e86a18b1b8e0351fd4058167923aac",
+      "verification": "native_utf8_content_bytes_and_git_blob_sha"
+    },
+    {
+      "path": "docs/operations/2026-12-03-container-registry-retention463.json",
+      "status": "added",
+      "mode": "100644",
+      "type": "blob",
+      "bytes": 9628,
+      "sha256": "a7aac9579b20eb8c0e1c05d7e443e7071da9cbe86b96b41fbc1409c69ebd3455",
+      "gitBlobSha": "5ff1c155a837f049d31a9be6b083d88942dbc2e6",
+      "verification": "native_utf8_content_bytes_and_git_blob_sha"
+    },
+    {
+      "path": "docs/operations/2026-12-03-market-schedules-1821-krasnoyarsk.json",
+      "status": "added",
+      "mode": "100644",
+      "type": "blob",
+      "bytes": 5954,
+      "sha256": "2da5fb049aca527d1a0d2fb7031617c33d921607ec3103e161559e5359bda44d",
+      "gitBlobSha": "429a14966f6ddbd52e72e9bd35760f44ce030598",
+      "verification": "native_utf8_content_bytes_and_git_blob_sha"
+    },
+    {
+      "path": "docs/operations/catalog-filter-controls-20261203/release98-bound-evidence-publication.json",
+      "status": "added",
+      "mode": "100644",
+      "type": "blob",
+      "bytes": 1639,
+      "sha256": "3ebcc453aaf23cf35a20e1d95f97ae11d334ee3b30353cfb76b8477a63e8a797",
+      "gitBlobSha": "d8595bb79e44259fa6d16aa1851531005b01d865",
+      "verification": "native_utf8_content_bytes_and_git_blob_sha"
+    }
+  ]
+}

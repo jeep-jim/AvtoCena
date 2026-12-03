@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "kind": "japan-refresh-phase-diagnostic-preparation",
+  "status": "prepared offline; independent source review pending",
+  "baseSha": "15ba57f8f71f7573dc16a600cd148339274f581b",
+  "sourceFrozen": true,
+  "published": false,
+  "operationalInvocationPerformed": false,
+  "scope": [
+    "scripts/catalog-next/japan-cached-detail-refresh.mjs",
+    "tests/catalog-next-japan-cached-detail-refresh.test.mjs"
+  ],
+  "bindings": {
+    "patch": {
+      "file": "japan-refresh-phase-two-paths.patch",
+      "sha256": "dc41cce50a9795401621849e3fe7012f2c64daa5050d27fda07774c6a9e7a136",
+      "bytes": 18215
+    },
+    "manifestSha256": "b5daf48f8e2a16ab66138666f44588c9597d0087c1febdd9b4e758d216bfff80",
+    "sourceValidationSha256": "915cadaa92fe67c19915b2705bfdaec6ddd9f55b027f005e9d6230008c6e7976",
+    "refresh10SourceInferenceSha256": "cc7576556cd966e9110e4ffeee9b506e87c505decb5afa4a00bd95efe7e77b1c"
+  },
+  "implementation": {
+    "failureDiagnostic": "Optional primary processing failure snapshot, copied only for an Error created by this module exchange. Replaced or removed if a later primary error replaces the existing error code.",
+    "cleanupFailureDiagnostic": "Optional independent finally/lease-release exchange failure snapshot; does not overwrite the primary code or primary snapshot.",
+    "allowedFields": [
+      "operation",
+      "method",
+      "requestOrdinal",
+      "phase"
+    ],
+    "operationEnum": [
+      "bucket-acl",
+      "bucket-policy",
+      "inventory-list",
+      "checkpoint-acl",
+      "checkpoint-read",
+      "checkpoint-write",
+      "detail-acl",
+      "detail-read",
+      "existing-detail-get"
+    ],
+    "methodEnum": [
+      "GET",
+      "PUT"
+    ],
+    "phaseEnum": [
+      "headers",
+      "body",
+      "response-validation"
+    ],
+    "ordinalScope": "Existing counter at the start of this exchange: storage ordinal for storage operations, site ordinal for existing-detail-get. Captured before any await.",
+    "errorAssociation": "Internal WeakMap keyed only by locally created Error objects; immutable identity and diagnostic snapshot. No arbitrary error property is read for the new field.",
+    "nonexchangeErrors": "No diagnostic is synthesized for budget guards, business/schema validation outside exchange or injected foreign errors.",
+    "phaseMeaning": "headers means awaiting fetch completion; body means acquiring/reading response stream; response-validation means transport envelope, byte limits or complete-body length checks. These are code stages, not diagnoses of DNS/TLS/server cause.",
+    "excludedData": [
+      "URLs",
+      "storage object keys",
+      "record IDs",
+      "body content or body hashes",
+      "IP addresses",
+      "request or response headers",
+      "credentials",
+      "raw error messages or stacks"
+    ]
+  },
+  "preserved": {
+    "normalizationRestoresEveryOriginalCoreByte": true,
+    "policyAndCheckpointSchemaUnchanged": true,
+    "budgetsAndTimersUnchanged": true,
+    "networkCountAndSequenceUnchanged": true,
+    "noRetryAdded": true,
+    "statusAndSafeErrorCodesUnchanged": true,
+    "checkpointAndLeaseSemanticsUnchanged": true,
+    "observedAgeAndCoveragePredicatesUnchanged": true,
+    "workflowAndEntryUnchanged": true,
+    "successReportShapeUnchanged": true
+  },
+  "tests": {
+    "tests": 40,
+    "passed": 40,
+    "failed": 0,
+    "skipped": 0,
+    "baselineTests": 33,
+    "additionalTestsIncludingSubtests": 7,
+    "logSha256": "f3096bf05fea304980fc60ba7db9c1cae3a2d4bd5fcfe19460bfe9de2ec0ced6",
+    "logBytes": 3847
+  },
+  "meaningfulChecks": [
+    "Real stalled headers and stalled body abort via the existing timer and emit distinct safe phases.",
+    "A second exchange completes before the original rejects; original operation/ordinal remain attached to the original error.",
+    "A later cleanup failure is independent; pending checkpoint/lease success or failure and old primary error remain unchanged.",
+    "A later nontransport primary error removes obsolete diagnostic identity; forged getter metadata is never read.",
+    "Existing successful native-wire proof retains 21 storage requests, one ordinary ingress GET and four conditional checkpoint PUTs, in the original sequence, with no diagnostic fields."
+  ],
+  "testingBoundary": "All network exchanges were injected local synthetic responses. No production/provider/storage/native request was performed.",
+  "initialTestSetup": {
+    "reason": "Four exact-base sparse transitive modules were initially absent; no test or production source changed to resolve this.",
+    "initialLogSha256": "99564721c01d9d40cfac73f2395bc0a8e0d728639deb0b871d20836815863157",
+    "restoredPaths": [
+      "apps/web/lib/catalog/raw-coordination-gate.mjs",
+      "apps/web/lib/catalog/raw-internal-provenance.mjs",
+      "apps/web/lib/catalog/source-contribution-reader.mjs",
+      "apps/web/lib/catalog/owned-bounded-json.mjs"
+    ]
+  },
+  "nextStep": "Independent source review, then a separately reviewed operational controller/required CI may carry these two files after UI98. This preparation grants no invocation authority."
+}

@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "kind": "post98-operations-eba9-independent-integration-review",
+  "reviewedAtUtc": "2026-12-03T11:52:33.798220+00:00",
+  "reviewedAtKrasnoyarsk": "2026-12-03T18:52:33.798220+07:00",
+  "verdict": "NO_OPEN_INTEGRATION_BLOCKERS_IN_UNBOUND_DRAFT",
+  "activationReady": false,
+  "stage": "NOT_FOR_EXECUTION_pending_actual98_binding",
+  "baseCommit": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "baseTree": "ac46d2c25c4d0b622f7a59fc4f64f4d880eb224a",
+  "baseSoleParent": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+  "localDraftTree": "71b6eaeeb40ad1ec12977ff36f62fc793980480f",
+  "binding": {
+    "patchSha256": "f6ec11543f7fab08e75f6351a624146dab4cf4a0480ac08cedafd435e9c9384f",
+    "manifestSha256": "cbd0824278035d069e743674bb2833a4e2b4519bf43f07b5f414cc04a8a40d2f",
+    "authorSourceProofSha256": "c488301f173359b802a4fbaf43279b530e4ea445384ad279dae5f0e045c35638"
+  },
+  "independentChecks": {
+    "exactSourcePathCount": 11,
+    "added": 8,
+    "modified": 3,
+    "deleted": 0,
+    "allWorkingBytesSha256SizesGitBlobsAndTreeEntriesMatched": true,
+    "allThreeBeforeImagesMatchExactBase": true,
+    "allEightAdditionsAbsentFromBase": true,
+    "wholePatchMatchesActualGitTreeDiff": true,
+    "wholePatchByteIdenticalToFrozen84bPackage": true,
+    "tenPayloadFilesEqualIndividuallyReviewedGCJapanP0v2": true,
+    "wholeWorkflowRestoredByRemovingOnlySixTriggerLines": true,
+    "workflowJobsByteIdentical": true,
+    "historical864fFetchAndTreeCheckPreserved": true,
+    "modelSuggestionsThenModelSearchControlsPreserved": true,
+    "existingUI98SourceProfilesHistoricalArchivesAndReleaseWorkflowUnchanged": true,
+    "inheritedRelease98MarkerByteIdentical": true,
+    "newOperationalMarkersAbsent": true,
+    "p0KnownHostsAndMarkerVerifierPinsMatchExactBase": true,
+    "p0CollectorHashPinMatchesExactV2Bytes": true
+  },
+  "files": [
+    {
+      "path": ".github/workflows/catalog-next-china-retention-maintenance.yml",
+      "status": "A",
+      "sha256": "8c8e344e0177cd9f13e0d7d52fd2d06312e0d3f789040a15f3cd82a92fab1a1d",
+      "gitBlobSha": "83a1ecdcb50a4c7c2d0ccabb68f6cc5e4f912e19",
+      "bytes": 3040,
+      "workingBytesEqualFrozenPayloadAndDraftTree": true
+    },
+    {
+      "path": ".github/workflows/catalog-next-resource-snapshot-post98.yml",
+      "status": "A",
+      "sha256": "26540eb3bb03e0a2c882808cc23be2ed79b45f779a738eda7a64d17cc82347fd",
+      "gitBlobSha": "9863d70c5fdc410dc7413392c2a0b3d2dd16f1b8",
+      "bytes": 1787,
+      "workingBytesEqualFrozenPayloadAndDraftTree": true
+    },
+    {
+      "path": ".github/workflows/verify-china-photo-code.yml",
+      "status": "M",
+      "sha256": "d4be9ca0f6f88d825622591c5a6c1e65fb34e7d169cf167847a5dd34b98f8cde",
+      "gitBlobSha": "7980ec7d7224d3ad22fa13a6717335545a04e9de",
+      "bytes": 60989,
+      "workingBytesEqualFrozenPayloadAndDraftTree": true
+    },
+    {
+      "path": "scripts/catalog-next/china-retention-maintenance-entry.mjs",
+      "status": "A",
+      "sha256": "fd1a972c42e2b6320d0c6334d19f392683b9ea076febd6d9c2526d305737164a",
+      "gitBlobSha": "7565fd9cff7e81c3ff78e33dd71dadb5ec57d579",
+      "bytes": 17956,
+      "workingBytesEqualFrozenPayloadAndDraftTree": true
+    },
+    {
+      "path": "scripts/catalog-next/japan-cached-detail-refresh.mjs",
+      "status": "M",
+      "sha256": "0c2561010df2a52a5b5155b907eba9b5cd76a8c1fee240d7bd69979b4a2eaa95",
+      "gitBlobSha": "7fa6eccb605332d90d69070146017d78c22e381c",
+      "bytes": 25629,
+      "workingBytesEqualFrozenPayloadAndDraftTree": true
+    },
+    {
+      "path": "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+      "status": "A",
+      "sha256": "4880eb79afca07b7cf4abcb04160df04387452b6e8d0a6ccb43f244f00b12cb7",
+      "gitBlobSha": "bb509f8c65713c088b87fc12957048bae3eb1ee5",
+      "bytes": 20664,
+      "workingBytesEqualFrozenPayloadAndDraftTree": true
+    },
+    {
+      "path": "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "status": "A",
+      "sha256": "e965fa62865e535b3155ec67501217821b9bcf1d8b1c39f133c7a51dca8934d9",
+      "gitBlobSha": "92240d840ef8a5f017ac8d2e85fa58597d41fee2",
+      "bytes": 21526,
+      "workingBytesEqualFrozenPayloadAndDraftTree": true
+    },
+    {
+      "path": "tests/catalog-next-china-retention-maintenance-entry.test.mjs",
+      "status": "A",
+      "sha256": "2087878da31346ab32c1087dbc0eb2af3e950e36e982ecc43f63e325ffbd7774",
+      "gitBlobSha": "afacfef4e10a742286105bd4b2479649edf15f32",
+      "bytes": 30193,
+      "workingBytesEqualFrozenPayloadAndDraftTree": true
+    },
+    {
+      "path": "tests/catalog-next-japan-cached-detail-refresh.test.mjs",
+      "status": "M",
+      "sha256": "4b11702fe56635381a297cc8be3f2ccedfdd0faa2ed330430cc5b3016409266d",
+      "gitBlobSha": "c68b6fd42b01eed759905880e50da32d4313ab78",
+      "bytes": 36217,
+      "workingBytesEqualFrozenPayloadAndDraftTree": true
+    },
+    {
+      "path": "tests/catalog-next-resource-snapshot-post98.test.mjs",
+      "status": "A",
+      "sha256": "2aceed1964e67196c22c16f878b462ed209d68511548393d66d17ecf26f90e93",
+      "gitBlobSha": "16252eed3efd35b68267b200fd776474b292435e",
+      "bytes": 22186,
+      "workingBytesEqualFrozenPayloadAndDraftTree": true
+    },
+    {
+      "path": "tests/regcloud-resource-snapshot-post98-20261203.test.py",
+      "status": "A",
+      "sha256": "f9f91190258e7e8ee82732338e7177aebf46b08941082b68c0fc330530d40a31",
+      "gitBlobSha": "74b8ee2c98ef8a021874750da66a88d20c9a51df",
+      "bytes": 18656,
+      "workingBytesEqualFrozenPayloadAndDraftTree": true
+    }
+  ],
+  "ciTriggerAdditions": [
+    ".github/workflows/catalog-next-china-retention-maintenance.yml",
+    "scripts/catalog-next/china-retention-maintenance-entry.mjs",
+    ".github/workflows/catalog-next-resource-snapshot-post98.yml",
+    "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+    "scripts/regcloud-resource-snapshot-post98-20261203.py",
+    "tests/regcloud-resource-snapshot-post98-20261203.test.py"
+  ],
+  "operationIsolation": [
+    {
+      "workflow": ".github/workflows/catalog-next-china-retention-maintenance.yml",
+      "onlyPushPath": ".github/market-runs/catalog-next-china-retention-maintenance.json",
+      "markerAbsentInDraft": true
+    },
+    {
+      "workflow": ".github/workflows/catalog-next-resource-snapshot-post98.yml",
+      "onlyPushPath": ".github/market-runs/catalog-next-resource-snapshot-post98.json",
+      "markerAbsentInDraft": true
+    }
+  ],
+  "preservedAuthority": {
+    "basis": "Full-byte equality with individually reviewed payloads; no executable project imports or new suites executed.",
+    "gc": "Fixed accepted-plan/current/intent binding before first CAS, fresh lease, repeated authority/ETag fences, protected current/rollback, bounded queue collection, conditional release; no source/build/reserve callback introduced.",
+    "japan": "Only reviewed local exchange/WeakMap diagnostic additions; original requests, retry behavior, budgets, strict age/coverage, checkpoint and lease semantics unchanged.",
+    "p0": "V2 effective TCP loopback attribution, exact marker/source/known-host rules and pending binding before credentials/host retained. Bounded read-only numerical collector remains unchanged."
+  },
+  "futureBindingRequired": {
+    "gcCurrentTarget": "accepted release97 / runtime7362 / run47050546456",
+    "gcProductionFile": "scripts/catalog-next/china-retention-maintenance-entry.mjs",
+    "gcTargetConstant": "CHINA_RETENTION_MAINTENANCE_TARGET",
+    "gcFieldsToRevalidateFromActualAccepted98": [
+      "runtimeSha",
+      "runtimeTree",
+      "imageId",
+      "generationId",
+      "generationManifestSha256",
+      "pricingRuntimeSha",
+      "pricingRuntimeTree",
+      "sourceObservedAt",
+      "sourceCursor",
+      "planCanonicalSha256",
+      "publicationRunId",
+      "publicationAttempt",
+      "publicationRevision"
+    ],
+    "gcEvidence": "Actual accepted98 reference/publication tuple plus exact selected plan and frozen acceptance audit; do not infer that generation, source or pricing pins stayed unchanged. Old7362 target is not valid for accepted successor98.",
+    "p0ProductionFiles": {
+      "scripts/catalog-next/resource-snapshot-post98-entry.mjs": [
+        "POST98_RESOURCE_SNAPSHOT.runtime",
+        "POST98_RESOURCE_SNAPSHOT.calculationVersion",
+        "POST98_RESOURCE_SNAPSHOT.inventorySha256"
+      ],
+      "scripts/regcloud-resource-snapshot-post98-20261203.py": [
+        "EXPECTED_RUNTIME",
+        "EXPECTED_CALCULATION"
+      ]
+    },
+    "p0CurrentBinding": "ACTUAL_ACCEPTED_RELEASE98_*_REQUIRED",
+    "p0CollectorHashMustBeRecomputedAfterTwoPythonLiteralChanges": true,
+    "japanDiagnosticRequiresNoGuessedRuntimeImageOrGenerationBinding": true,
+    "nextGate": "Narrow actual98 binding review and relevant targeted checks, normal required native CI on exact operations controller, then separately reviewed sequential GC/Japan/P0 markers."
+  },
+  "notPerformed": {
+    "savedSuites149_40_44_13Rerun": false,
+    "projectImportsExecuted": false,
+    "sourceOrIndexEdits": false,
+    "nativeOrNetworkCalls": 0,
+    "siteHostStorageProviderCalls": 0,
+    "newMarkersCommitsRefsOrProductionActions": 0
+  },
+  "historicalLimits": [
+    "Retention4 deadline_job leaf cause remains unknown; this integration does not establish it.",
+    "Refresh10 timeout and partial checkpoint/coverage evidence remain unchanged; new diagnostics cannot retroactively identify its exchange phase.",
+    "No actual GC completion, new Japan coverage or host resource observation is established here.",
+    "This review does not authorize execution while GC is bound to7362 and P0 is unbound."
+  ]
+}

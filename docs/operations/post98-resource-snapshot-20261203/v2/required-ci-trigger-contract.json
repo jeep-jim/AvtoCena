@@ -1,0 +1,20 @@
+{
+  "kind": "post98-resource-required-ci-trigger-delta-v1",
+  "currentControllerBase": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+  "currentGcJapanSixPathPatch": "41fe977be0ab68f0de7be990ab24e07161b657f764fe7e667626239a1c7fcf0e",
+  "path": ".github/workflows/verify-china-photo-code.yml",
+  "addedPaths": [
+    ".github/workflows/catalog-next-resource-snapshot-post98.yml",
+    "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+    "scripts/regcloud-resource-snapshot-post98-20261203.py",
+    "tests/regcloud-resource-snapshot-post98-20261203.test.py"
+  ],
+  "jsTestAlreadyMatchedBy": "tests/catalog-next-*.test.mjs",
+  "pythonTestsRunViaNewJsTest": true,
+  "onlyFourAddedLines": true,
+  "currentWorkflowSha256": "cb5cc7e73a92fc86455944cf0bb5f313314fd862dd6c7be42a1e00a5fb3046cd",
+  "prospectiveSha256": "d4be9ca0f6f88d825622591c5a6c1e65fb34e7d169cf167847a5dd34b98f8cde",
+  "patchSha256": "fae0dede50d81df172f6468418fced96ca72331d66d45a3d139c478ea8e69341",
+  "gitApplyCheckInTemporaryCopy": true,
+  "noWorkflowOnDiskModified": true
+}

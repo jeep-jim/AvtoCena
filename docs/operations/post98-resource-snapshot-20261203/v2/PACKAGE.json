@@ -1,0 +1,66 @@
+{
+  "kind": "post98-resource-snapshot-preparation-package-v2",
+  "activationReady": false,
+  "containsOnlySourceAndOfflineEvidence": true,
+  "sourceFileCount": 5,
+  "separateCiTriggerLines": 4,
+  "files": [
+    {
+      "path": "post98-resource-five-additions.patch",
+      "bytes": 87833,
+      "sha256": "5e637c3aa711a4ddab181df9ada32715feb69c4dae8f72234d589bdbba8a8004"
+    },
+    {
+      "path": "file-manifest.json",
+      "bytes": 1838,
+      "sha256": "050e666070915a8dfa73ca022c4654121261809764afc93ffcabca6c89d2a97b"
+    },
+    {
+      "path": "source-validation.json",
+      "bytes": 5378,
+      "sha256": "b2be6c71e1d6742d6e2427e1adca45f4bd981134d01a162f89f6d2a48d168f8f"
+    },
+    {
+      "path": "comparison-with-frozen-v1.diff",
+      "bytes": 7833,
+      "sha256": "356d0a16db9ccb815252eb6db37ea5ae4e742bcef705c747c8a2018250e07ded"
+    },
+    {
+      "path": "required-ci-four-trigger-lines.patch",
+      "bytes": 722,
+      "sha256": "fae0dede50d81df172f6468418fced96ca72331d66d45a3d139c478ea8e69341"
+    },
+    {
+      "path": "required-ci-trigger-contract.json",
+      "bytes": 1044,
+      "sha256": "f03f25172839c59b2a3596004977bdaf9c37b1b7445610407e10b80c5daddb52"
+    },
+    {
+      "path": "serving-binding-v1-regression.log",
+      "bytes": 2820,
+      "sha256": "7d3d3e1124f250d705813b7146d65ae40e6ce4e7f0c95cad8b5064a58211ea15"
+    },
+    {
+      "path": "targeted-tests-final.log",
+      "bytes": 2829,
+      "sha256": "8fa13837ecc01d33e996c2546a3d2b81ff20e3b239c8d11733bab44452fa47e8"
+    },
+    {
+      "path": "preparation-review.json",
+      "bytes": 13597,
+      "sha256": "0e59eff4e5032800e1ae3074e09cd3366972e758df83b58b556fcc6e7648bf92"
+    }
+  ],
+  "mandatoryIgnoredLogs": [
+    "serving-binding-v1-regression.log",
+    "targeted-tests-final.log"
+  ],
+  "preservedV1PackageSha256": "ef3754dd68c1212454a71f16a64598ed988eefea15aa2b5c32b68458255fb4c3",
+  "excludes": [
+    "raw host observations",
+    "private credentials or customer payloads",
+    "native logs or artifact ZIPs",
+    "release markers",
+    "historical executable replacements"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "kind": "china-retention-maintenance-b25-rebase-review-v1",
+  "preparedAtUtc": "2026-12-03T10:03:16.806485Z",
+  "stage": "NOT_FOR_EXECUTION_pending_actual98_binding",
+  "baseSha": "b25eb2720508dea2b229be1859911556880ab6cc",
+  "baseTree": "eed9b25612d6c4f8a9c8764fbe5166e627501182",
+  "priorBaseSha": "3d96ac689c46a377f9324f5885c363005b792f68",
+  "priorFrozenPatchSha256": "2410ef0c262d3b4bfe0105de054bd1d9172fd3fb9ee264d16a089f95aa18ea9f",
+  "priorIndependentReviewSha256": "de704eb5a71f8187df3a5aad94250ecd90cbcf1faf9f723c4c031d7bee6f778a",
+  "sourceManifestSha256": "134f4197c8d62818c4e4325a9e86277b7cca336665a8358cd31baffcb16b3247",
+  "patchSha256": "17186fc470230626ae046f4bfd18f86443246839cb03666a5fd13b212a715aeb",
+  "validationSha256": "bc05d109be07345f3907ffca2f631878f85686a6a7090bcd51f5b09a548161fa",
+  "changes": [
+    "Rebased onto exact inert controller b25; no native or main changes.",
+    "All three added source/workflow/test payloads are byte-identical to the reviewed pre98 package.",
+    "Only two GC paths are added to b25 required CI; removing them restores every b25 workflow byte.",
+    "All other tracked b25 UI98/history/helper/lease/state/host files are unchanged."
+  ],
+  "retainedPreparationTarget": {
+    "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "imageId": "sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227",
+    "generationId": "gen_china_46910850542_1",
+    "publicationRunId": "47050546456",
+    "publicationRevision": "864f1795c127a3d6b95d7b9b673228b3093f4338"
+  },
+  "limitations": [
+    "This rebase does not bind or authorize cleanup of future accepted98.",
+    "After accepted98, the old7362 target must refuse before lease CAS.",
+    "Root must supply actual verified runtime/image/generation/planCanonical/publication run and marker pins; only the reviewed target binding and necessary synthetic fixture identity may then change.",
+    "The final binding/rebase delta requires independent review, targeted verification and a separate required native CI before any marker.",
+    "No GC completion or old deadline_job root cause is claimed."
+  ],
+  "activationCreated": false,
+  "productionActions": 0
+}

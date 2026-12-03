@@ -1,0 +1,320 @@
+{
+  "kind": "post98-resource-snapshot-offline-preparation-v2",
+  "date": "2026-12-03",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "prepared_offline_pending_independent_review_and_actual_accepted98_binding",
+  "baseCommit": "5050bc62e13ccce5414632baa9936f90988c1a79",
+  "sourceManifestSha256": "050e666070915a8dfa73ca022c4654121261809764afc93ffcabca6c89d2a97b",
+  "sourcePatchSha256": "5e637c3aa711a4ddab181df9ada32715feb69c4dae8f72234d589bdbba8a8004",
+  "sourceValidationSha256": "b2be6c71e1d6742d6e2427e1adca45f4bd981134d01a162f89f6d2a48d168f8f",
+  "separateCiTriggerPatchSha256": "fae0dede50d81df172f6468418fced96ca72331d66d45a3d139c478ea8e69341",
+  "requestedScope": "Separate read-only P0 resource snapshot after release98; not a UI98 acceptance gate.",
+  "sourceFiles": [
+    {
+      "path": ".github/workflows/catalog-next-resource-snapshot-post98.yml",
+      "status": "A",
+      "mode": "100644",
+      "bytes": 1787,
+      "sha256": "26540eb3bb03e0a2c882808cc23be2ed79b45f779a738eda7a64d17cc82347fd",
+      "gitBlobSha": "9863d70c5fdc410dc7413392c2a0b3d2dd16f1b8"
+    },
+    {
+      "path": "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+      "status": "A",
+      "mode": "100644",
+      "bytes": 20664,
+      "sha256": "4880eb79afca07b7cf4abcb04160df04387452b6e8d0a6ccb43f244f00b12cb7",
+      "gitBlobSha": "bb509f8c65713c088b87fc12957048bae3eb1ee5"
+    },
+    {
+      "path": "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "status": "A",
+      "mode": "100644",
+      "bytes": 21526,
+      "sha256": "e965fa62865e535b3155ec67501217821b9bcf1d8b1c39f133c7a51dca8934d9",
+      "gitBlobSha": "92240d840ef8a5f017ac8d2e85fa58597d41fee2"
+    },
+    {
+      "path": "tests/catalog-next-resource-snapshot-post98.test.mjs",
+      "status": "A",
+      "mode": "100644",
+      "bytes": 22186,
+      "sha256": "2aceed1964e67196c22c16f878b462ed209d68511548393d66d17ecf26f90e93",
+      "gitBlobSha": "16252eed3efd35b68267b200fd776474b292435e"
+    },
+    {
+      "path": "tests/regcloud-resource-snapshot-post98-20261203.test.py",
+      "status": "A",
+      "mode": "100644",
+      "bytes": 18656,
+      "sha256": "f9f91190258e7e8ee82732338e7177aebf46b08941082b68c0fc330530d40a31",
+      "gitBlobSha": "74b8ee2c98ef8a021874750da66a88d20c9a51df"
+    }
+  ],
+  "oldCapability": {
+    "entry": "scripts/catalog-next/resource-snapshot-entry.mjs",
+    "collector": "scripts/regcloud-resource-inventory-20261126.py",
+    "sourceHashes": {
+      "scripts/catalog-next/resource-snapshot-entry.mjs": "7abacf8d35f395e385bc15ddf9abe7a07f9a8280962031aaf01447018e7824ca",
+      "scripts/regcloud-resource-inventory-20261126.py": "b2c091ace26e5109e0d8271d506b33b1d9a4b13872089b2db6a716e3a4128b1d",
+      ".github/workflows/catalog-next-resource-snapshot.yml": "9ab41a0571e2a1dbfffd00c6422098780c2b3ceaf3368a3b42996dacd4d17269"
+    },
+    "alreadyObservedByDesign": [
+      "host memory and swap before/after",
+      "root filesystem bytes",
+      "bounded directory/image allocations",
+      "cgroup-v2 memory usage and memory.stat",
+      "top24 qualifying processes by PSS/RSS with threshold15MiB"
+    ],
+    "notCovered": [
+      "CPU delta sample",
+      "filesystem inodes",
+      "proof of configured alerts or historical monitoring coverage"
+    ],
+    "privacyDifference": "The historical collector obtains full Docker inspect and service/configuration data. The new collector requests selected Docker metadata only and does not inspect service bodies, environments, command lines, receipts, catalog rows or logs. Historical files are unchanged."
+  },
+  "newMetricContract": {
+    "hostCpu": {
+      "source": "/proc/stat aggregate first8 counters",
+      "samples": 2,
+      "nominalGapMs": 1000,
+      "actualElapsedMsReported": true,
+      "guestCountersNotDoubleCounted": true,
+      "iowaitSeparateFromBusy": true,
+      "counterRegressionAndZeroDeltaExplicit": true,
+      "notLoadHistory": true
+    },
+    "filesystems": {
+      "fixedLabels": [
+        "root",
+        "releases",
+        "docker",
+        "containerd",
+        "logs",
+        "temporary"
+      ],
+      "source": "statvfs and st_dev for fixed roots",
+      "values": [
+        "total/free/available bytes",
+        "total/free/available inodes when supported",
+        "deviceId"
+      ],
+      "sharedDeviceValuesNotSummed": true,
+      "noDirectoryWalk": true
+    },
+    "initProcessRss": {
+      "scope": "container_init_process_only",
+      "sourcePreference": [
+        "smaps_rollup.Rss",
+        "status.VmRSS"
+      ],
+      "optional": [
+        "Pss",
+        "Private_Dirty",
+        "Swap"
+      ],
+      "notContainerTotal": true,
+      "notAllHostProcesses": true,
+      "noChildProcessScan": true,
+      "missingValuesStayNullOrUnavailable": true
+    },
+    "containerCgroupV2": {
+      "scope": "unified cgroup path must contain full Docker ID or docker-ID.scope and stay below fixed cgroup root",
+      "unverifiedScopeRefusedForMetricAttribution": true,
+      "memoryUsageIsNotRss": true,
+      "fields": [
+        "memory.current/swap/current limit",
+        "selected memory.stat and memory.events counters",
+        "selected cpu.stat and cpu.max quota/period",
+        "pids.current/max/events",
+        "CPU/memory/IO PSI numeric values"
+      ],
+      "beforeAfterCgroupPathUnchangedRequired": true
+    },
+    "monitoringSignals": {
+      "existingSamplerFileOnly": "/opt/avtocena/metrics/resources.json",
+      "optionalReadOnlyProjection": true,
+      "originalSampleTimestampAndAgePreserved": true,
+      "staleFileCanRemainReadable": true,
+      "doesNotProveSamplerIsRunning": true,
+      "pressureOomThrottlingAreCountersNotConfiguredAlerts": true,
+      "configuredAlertsVerified": false,
+      "historicalCoverageVerified": false
+    }
+  },
+  "executionBoundaries": {
+    "runtime": "ACTUAL_ACCEPTED_RELEASE98_RUNTIME_REQUIRED",
+    "calculationVersion": "ACTUAL_ACCEPTED_RELEASE98_CALCULATION_VERSION_REQUIRED",
+    "callerCannotChooseRuntimeHostScriptOrOperation": true,
+    "unboundGuardBeforeGitCredentialsOrHost": true,
+    "newWorkflowHasNoMarker": true,
+    "newWorkflowPushMainMarkerOnly": true,
+    "firstAttemptOnly": true,
+    "markerOnlySoleParentAndPushBeforeChecked": true,
+    "environment": "regcloud-staging",
+    "permissions": {
+      "contents": "read"
+    },
+    "knownHostsHash": "fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c",
+    "runtimeLock": "existing exclusive nonblocking runtime-change lock; no create/reset",
+    "health": "fresh fixed local GET /api/health before and after; exact compile-time runtime and calculationVersion; no redirect/retry",
+    "successfulHealthRequests": 2,
+    "containerIdentity": "before/after selected Docker ID, image, runtime label, PID, start/state, restart/OOM and effective TCP IPv4-loopback-compatible port metadata unchanged; serving container exactruntime",
+    "hostProcessDeadlineSeconds": 90,
+    "sshTimeoutSeconds": 120,
+    "workflowTimeoutMinutes": 10,
+    "collectorOutputMaxBytes": 2097152,
+    "projectedReportMaxBytes": 262144,
+    "noFullInspectEnvCmdMountsOrLogs": true,
+    "noCatalogCustomerCredentialFileReads": true,
+    "noSourceStorageProviderOrPublicCatalogRequests": true,
+    "noHostMutatingCommands": true,
+    "noRetries": true,
+    "projection": "public hashes/IDs and whitelisted numeric/enum fields only; arbitrary extra fields and private transport errors stripped",
+    "portAttribution": "Use effective NetworkSettings.Ports, TCP only, literal IPv4 loopback or IPv4 wildcard address; empty, IPv6-only, other-address and UDP bindings grant no serving authority. Raw addresses and internal ports are not part of final projected receipt."
+  },
+  "validation": {
+    "nodeTests": {
+      "passed": 44,
+      "failed": 0,
+      "skipped": 0,
+      "log": "targeted-tests-final.log",
+      "sha256": "8fa13837ecc01d33e996c2546a3d2b81ff20e3b239c8d11733bab44452fa47e8"
+    },
+    "pythonTests": {
+      "passed": 13,
+      "failed": 0,
+      "executedBy": "focused collector tests execute offline under the normal controller test discovery",
+      "logIncludesUnittestSummary": true
+    },
+    "syntaxAndWorkflow": [
+      {
+        "path": "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+        "syntax": "passed"
+      },
+      {
+        "path": "tests/catalog-next-resource-snapshot-post98.test.mjs",
+        "syntax": "passed"
+      },
+      {
+        "path": "scripts/regcloud-resource-snapshot-post98-20261203.py",
+        "syntax": "passed"
+      },
+      {
+        "path": "tests/regcloud-resource-snapshot-post98-20261203.test.py",
+        "syntax": "passed"
+      },
+      {
+        "path": ".github/workflows/catalog-next-resource-snapshot-post98.yml",
+        "yamlAndBash": "passed",
+        "fixedMarkerOnly": true,
+        "contentsReadOnly": true
+      }
+    ],
+    "actualUnboundCli": [
+      {
+        "entry": "--verify",
+        "exitCode": 1,
+        "safeFailure": "binding",
+        "noCreatedFiles": true
+      },
+      {
+        "entry": "--snapshot",
+        "exitCode": 1,
+        "safeFailure": "binding",
+        "noCreatedFiles": true
+      },
+      {
+        "entry": "scripts/regcloud-resource-snapshot-post98-20261203.py",
+        "exitCode": 1,
+        "safeFailure": "post98_resources_binding",
+        "noCreatedFiles": true
+      }
+    ],
+    "negativeCoverage": [
+      "unbound before host/secret",
+      "wrong marker/source/context/attempt or dirty/symlinked input",
+      "bounded child stdout/deadline",
+      "wrong health before metrics",
+      "lock busy and changed identity",
+      "CPU delta regression/unsafe counts",
+      "cgroup path traversal/shared-root misattribution",
+      "unsupported metrics and nullable RSS/PSS",
+      "stale/malformed optional sampler",
+      "private fields/stderr projection",
+      "inconsistent numeric evidence",
+      "effective TCP IPv4 loopback serving attribution; UDP/other-IPv4/IPv6-only/empty rejected before CPU/metric collection"
+    ],
+    "syntheticPositiveBinding": "Only temporary test copies or patched test globals use synthetic runtime/calculation; test tuples confer no production authority.",
+    "v1History": {
+      "sourceManifestSha256": "3a844f77a3e584314287bf44ae48dab8a2e17acc8319f30364a8c809087e5811",
+      "frozenPackageSha256": "ef3754dd68c1212454a71f16a64598ed988eefea15aa2b5c32b68458255fb4c3",
+      "sourceAndEvidenceUnchanged": true,
+      "peerReproducerSha256": "86661ebdce5c41f769f0e3d585f7a09c25eacebced2103c1b044ea913903dfae",
+      "finding": "Requested port number alone did not prove TCP IPv4-loopback reachability of the selected container.",
+      "baselineRegression": {
+        "log": "serving-binding-v1-regression.log",
+        "sha256": "7d3d3e1124f250d705813b7146d65ae40e6ce4e7f0c95cad8b5064a58211ea15",
+        "newTestExpectedFailuresOnFrozenV1": 4,
+        "realCommandsOrNetworkAllowed": false
+      }
+    },
+    "v2Correction": {
+      "effectiveMetadata": "NetworkSettings.Ports",
+      "internalPredicate": "TCP plus exact IPv4 loopback or IPv4 wildcard host address and the fresh local health port",
+      "rejectedAuthority": [
+        "UDP",
+        "other IPv4 address",
+        "IPv6 only",
+        "empty bind address"
+      ],
+      "positiveCases": [
+        "TCP IPv4 loopback",
+        "TCP IPv4 wildcard"
+      ],
+      "ipsAndPortsNotProjected": true,
+      "extraCommandsOrRequests": 0,
+      "comparisonSha256": "356d0a16db9ccb815252eb6db37ea5ae4e742bcef705c747c8a2018250e07ded"
+    }
+  },
+  "requiredCiIntegration": {
+    "kind": "post98-resource-required-ci-trigger-delta-v1",
+    "currentControllerBase": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+    "currentGcJapanSixPathPatch": "41fe977be0ab68f0de7be990ab24e07161b657f764fe7e667626239a1c7fcf0e",
+    "path": ".github/workflows/verify-china-photo-code.yml",
+    "addedPaths": [
+      ".github/workflows/catalog-next-resource-snapshot-post98.yml",
+      "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+      "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "tests/regcloud-resource-snapshot-post98-20261203.test.py"
+    ],
+    "jsTestAlreadyMatchedBy": "tests/catalog-next-*.test.mjs",
+    "pythonTestsRunViaNewJsTest": true,
+    "onlyFourAddedLines": true,
+    "currentWorkflowSha256": "cb5cc7e73a92fc86455944cf0bb5f313314fd862dd6c7be42a1e00a5fb3046cd",
+    "prospectiveSha256": "d4be9ca0f6f88d825622591c5a6c1e65fb34e7d169cf167847a5dd34b98f8cde",
+    "patchSha256": "fae0dede50d81df172f6468418fced96ca72331d66d45a3d139c478ea8e69341",
+    "gitApplyCheckInTemporaryCopy": true,
+    "noWorkflowOnDiskModified": true
+  },
+  "remainingBeforeAnyInvocation": [
+    "independent source review",
+    "actual release98 acceptance and fixed runtime/calculation source binding with updated collector hash",
+    "integrate5source files and only the4-line CI trigger hunk into the current operational controller; preserve GC/Japan and UI gates",
+    "normal requiredCI on the combined controller",
+    "separate approved marker-only first-attempt invocation",
+    "audit actual native receipt and numeric gaps; one snapshot cannot establish two cycles or historical alert coverage"
+  ],
+  "performed": {
+    "hostCalls": 0,
+    "siteOrProviderCalls": 0,
+    "nativeWrites": 0,
+    "mainOrRootIndexEdits": 0,
+    "newRuntimeEdits": 0,
+    "newMarkerFiles": 0
+  },
+  "actualServerStateEstablished": false,
+  "release98InstalledByThisWork": false,
+  "activationReady": false,
+  "v1FrozenEvidence": "../PACKAGE.json remains a historical offline preparation with a reproduced source blocker, not accepted execution criteria."
+}

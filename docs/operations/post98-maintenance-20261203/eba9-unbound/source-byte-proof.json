@@ -1,0 +1,69 @@
+{
+  "kind": "post98-operations-eba9-source-byte-proof-v1",
+  "baseCommit": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "baseTree": "ac46d2c25c4d0b622f7a59fc4f64f4d880eb224a",
+  "baseSoleParent": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+  "localDraftTree": "71b6eaeeb40ad1ec12977ff36f62fc793980480f",
+  "newCommitOrRefCreated": false,
+  "stage": "NOT_FOR_EXECUTION_pending_actual98_binding",
+  "old84bBundle": {
+    "patchSha256": "f6ec11543f7fab08e75f6351a624146dab4cf4a0480ac08cedafd435e9c9384f",
+    "manifestSha256": "6624ad8f085156de83bb38b53a8253963abf942b0481c95c29b7e8a73fad55ef",
+    "sourceProofSha256": "6123d6a1af0a6a63b07dbc960a0416adbf096a893275378dd9e10e02197b6a6d",
+    "integrationReviewSha256": "81f6f65aaea97a220cad8a9b0f9d9f44be546ac14bd1f63a79c1b7e3c8311086",
+    "filesReadOnly": true
+  },
+  "application": {
+    "sourceCount": 11,
+    "added": 8,
+    "modified": 3,
+    "deleted": 0,
+    "all11PayloadsAndBeforeImagesExactlyMatchOldManifest": true,
+    "patchByteIdentical": true,
+    "changedTreePathsExactlyEqualManifest": true,
+    "untrackedNonignoredFiles": []
+  },
+  "ciWorkflow": {
+    "path": ".github/workflows/verify-china-photo-code.yml",
+    "beforeSha256": "58f18594987df323d336965274472b20c89df86d69fff077ace1e5df17bfee9f",
+    "afterSha256": "d4be9ca0f6f88d825622591c5a6c1e65fb34e7d169cf167847a5dd34b98f8cde",
+    "addedTriggerPaths": [
+      ".github/workflows/catalog-next-china-retention-maintenance.yml",
+      "scripts/catalog-next/china-retention-maintenance-entry.mjs",
+      ".github/workflows/catalog-next-resource-snapshot-post98.yml",
+      "scripts/catalog-next/resource-snapshot-post98-entry.mjs",
+      "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "tests/regcloud-resource-snapshot-post98-20261203.test.py"
+    ],
+    "onlySixAddedTriggerLines": true,
+    "normalizationRestoresEntireBaseWorkflow": true,
+    "allExistingJobsCommandsAssertionsAndHistoricalFetchRetained": true
+  },
+  "inheritedMarker": {
+    "path": ".github/market-runs/catalog-next-china-photo-release.json",
+    "gitBlobSha": "56e5dcb7a632668e6557a15fcd35f93fd7533d58",
+    "notCreatedOrModified": true,
+    "baseDiffFrom84bOnlyThisExistingMarker": true
+  },
+  "binding": {
+    "changed": false,
+    "gcRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "p0Runtime": "ACTUAL_ACCEPTED_RELEASE98_RUNTIME_REQUIRED",
+    "p0Calculation": "ACTUAL_ACCEPTED_RELEASE98_CALCULATION_VERSION_REQUIRED",
+    "actual98OutcomeNotAssumed": true
+  },
+  "actions": {
+    "testsRun": false,
+    "projectImportsExecuted": false,
+    "nativeCalls": 0,
+    "hostCalls": 0,
+    "siteProviderOrStorageCalls": 0,
+    "rootCheckoutOrIndexEdited": false
+  },
+  "manifest": {
+    "file": "file-manifest.json",
+    "sha256": "cbd0824278035d069e743674bb2833a4e2b4519bf43f07b5f414cc04a8a40d2f",
+    "bytes": 5100
+  },
+  "scopeLimit": "Local tree and byte preparation only; no acceptance, required-CI or executable post98 binding."
+}

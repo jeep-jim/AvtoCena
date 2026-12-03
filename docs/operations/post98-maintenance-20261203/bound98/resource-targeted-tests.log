@@ -1,0 +1,60 @@
+✔ unbound entry refuses before Git, credentials, injected host or output CLI (502.306312ms)
+✔ synthetically bound real Git accepts only marker-only parent transitions with frozen source (233.128157ms)
+▶ bundled changes, caller-chosen identity, wrong parent and forced push cannot contact host
+  ✔ bundled (101.589904ms)
+  ✔ parent (78.113004ms)
+  ✔ callerRuntime (75.169461ms)
+  ✔ operation (73.38864ms)
+  ✔ forced (83.374166ms)
+  ✔ transition (85.88445ms)
+  ✔ created (72.198842ms)
+✔ bundled changes, caller-chosen identity, wrong parent and forced push cannot contact host (572.568514ms)
+✔ native context, first attempt and clean tracked checkout are mandatory before secrets (45.763837ms)
+▶ changed or symlinked collector, host keys and verifier fail before transport
+  ✔ scripts/regcloud-resource-snapshot-post98-20261203.py (139.994485ms)
+  ✔ docs/operations/regcloud-staging-known-hosts (116.212147ms)
+  ✔ scripts/lib/readonly-marker-invocation.mjs (82.012378ms)
+✔ changed or symlinked collector, host keys and verifier fail before transport (410.448725ms)
+✔ one SSH command has pinned stdin, strict host keys, isolated env and finite private pipes (2.181542ms)
+✔ transport, source tampering and byte excess remain private failures with no retry (0.789496ms)
+✔ projection keeps separate CPU/cgroup/RSS/inode semantics and strips private extras at every depth (2.056472ms)
+✔ missing metrics stay explicit and do not become zeroes or claims of total container RSS (0.623999ms)
+▶ wrong runtime, unsafe or inconsistent numbers and lost preservation evidence are refused
+  ✔ runtime (0.315611ms)
+  ✔ calculation (0.276373ms)
+  ✔ serving (0.425978ms)
+  ✔ duplicate (0.362462ms)
+  ✔ mutation (0.20525ms)
+  ✔ provider (0.178244ms)
+  ✔ healthCount (0.324837ms)
+  ✔ lock (0.237726ms)
+  ✔ changed (0.273473ms)
+  ✔ stale (0.221283ms)
+  ✔ future (0.153057ms)
+  ✔ rssScope (0.269554ms)
+  ✔ rssString (0.323086ms)
+  ✔ cpuDelta (0.293139ms)
+  ✔ cpuPercent (0.300959ms)
+  ✔ cpuUnsafe (0.393706ms)
+  ✔ inode (0.261741ms)
+  ✔ quota (0.294247ms)
+  ✔ event (0.215853ms)
+  ✔ psi (0.270281ms)
+  ✔ sampler (0.22977ms)
+✔ wrong runtime, unsafe or inconsistent numbers and lost preservation evidence are refused (7.907652ms)
+✔ one receipt binds the marker while explicitly denying history, alert and summed RSS claims (156.46812ms)
+✔ focused collector tests execute offline under the normal controller test discovery (763.519879ms)
+ℹ .............
+----------------------------------------------------------------------
+Ran 13 tests in 0.357s
+
+OK
+✔ workflow is fixed-marker only and source checks precede any SSH secret mapping (1.527356ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3070.800534

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "kind": "japan-refresh-phase-two-paths",
+  "baseSha": "15ba57f8f71f7573dc16a600cd148339274f581b",
+  "baseTree": "b6a611f8920413ccaf74bb1bcab9c419b8bdbd2a",
+  "changedPaths": [
+    {
+      "path": "scripts/catalog-next/japan-cached-detail-refresh.mjs",
+      "status": "M",
+      "mode": "100644",
+      "before": {
+        "sha256": "6ab7aae436ed33590e52cc16f166ecb74106487c58418fe57f5568ad3bdd9bc4",
+        "bytes": 24225,
+        "gitBlob": "00abf7f279417fb3219b0d572b7932912973916e"
+      },
+      "after": {
+        "sha256": "0c2561010df2a52a5b5155b907eba9b5cd76a8c1fee240d7bd69979b4a2eaa95",
+        "bytes": 25629,
+        "gitBlob": "7fa6eccb605332d90d69070146017d78c22e381c"
+      }
+    },
+    {
+      "path": "tests/catalog-next-japan-cached-detail-refresh.test.mjs",
+      "status": "M",
+      "mode": "100644",
+      "before": {
+        "sha256": "927fcf7111ceccfc48237b30dae38711515a515b249a6d5f2749e60e11eac547",
+        "bytes": 28930,
+        "gitBlob": "92cdee063b55c5269d90cb9c02ad16ddedb9ce09"
+      },
+      "after": {
+        "sha256": "4b11702fe56635381a297cc8be3f2ccedfdd0faa2ed330430cc5b3016409266d",
+        "bytes": 36217,
+        "gitBlob": "c68b6fd42b01eed759905880e50da32d4313ab78"
+      }
+    }
+  ],
+  "patch": {
+    "file": "japan-refresh-phase-two-paths.patch",
+    "sha256": "dc41cce50a9795401621849e3fe7012f2c64daa5050d27fda07774c6a9e7a136",
+    "bytes": 18215
+  },
+  "rootUiControllerBaseCompatibility": {
+    "sha": "b25eb2720508dea2b229be1859911556880ab6cc",
+    "twoBaselineFilesByteIdentical": true
+  },
+  "sourceFrozen": true,
+  "published": false,
+  "operationalInvocationPerformed": false
+}

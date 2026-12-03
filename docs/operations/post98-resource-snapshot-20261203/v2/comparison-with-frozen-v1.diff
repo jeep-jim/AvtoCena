@@ -1,0 +1,120 @@
+--- a/scripts/catalog-next/resource-snapshot-post98-entry.mjs
++++ b/scripts/catalog-next/resource-snapshot-post98-entry.mjs
+@@ -16,7 +16,7 @@
+   runtime: 'ACTUAL_ACCEPTED_RELEASE98_RUNTIME_REQUIRED',
+   calculationVersion: 'ACTUAL_ACCEPTED_RELEASE98_CALCULATION_VERSION_REQUIRED',
+   inventory: 'scripts/regcloud-resource-snapshot-post98-20261203.py',
+-  inventorySha256: 'c3e4365c6c86d44c5c6fc847dbccc63eeac8fe315bd6a2a87206015ae978aad1',
++  inventorySha256: 'e965fa62865e535b3155ec67501217821b9bcf1d8b1c39f133c7a51dca8934d9',
+   knownHosts: 'docs/operations/regcloud-staging-known-hosts',
+   knownHostsSha256: 'fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c',
+   markerVerifier: 'scripts/lib/readonly-marker-invocation.mjs',
+--- a/scripts/regcloud-resource-snapshot-post98-20261203.py
++++ b/scripts/regcloud-resource-snapshot-post98-20261203.py
+@@ -46,7 +46,7 @@
+                   '"startedAt":{{json .State.StartedAt}},"paused":{{json .State.Paused}},'
+                   '"restarting":{{json .State.Restarting}},"dead":{{json .State.Dead}},'
+                   '"restartCount":{{json .RestartCount}},"oomKilled":{{json .State.OOMKilled}},'
+-                  '"ports":{{json .HostConfig.PortBindings}}}')
++                  '"ports":{{json .NetworkSettings.Ports}}}')
+ 
+ 
+ def need(value, code):
+@@ -152,16 +152,25 @@
+         value['runtimeSha'] = runtime if isinstance(runtime, str) and SHA.fullmatch(runtime) else None
+         port_values = value.get('ports') or {}
+         need(isinstance(port_values, dict) and len(port_values) <= 64, 'container_shape')
+-        ports = []
+-        for bindings in port_values.values():
++        loopback_tcp_ports = []
++        for endpoint, bindings in port_values.items():
++            match = re.fullmatch(r'([0-9]{1,5})/(tcp|udp|sctp)', endpoint)
++            need(match and 1 <= int(match[1]) <= 65535, 'container_shape')
+             need(bindings is None or isinstance(bindings, list) and len(bindings) <= 16, 'container_shape')
+             for binding in bindings or []:
++                need(isinstance(binding, dict), 'container_shape')
+                 port = binding.get('HostPort')
++                host_ip = binding.get('HostIp')
+                 need(isinstance(port, str) and re.fullmatch(r'[0-9]{1,5}', port) and 1 <= int(port) <= 65535, 'container_shape')
+-                ports.append(int(port))
++                need(isinstance(host_ip, str) and len(host_ip) <= 45, 'container_shape')
++                # Health connects specifically to IPv4 loopback over TCP. Do not
++                # infer IPv4 reachability from IPv6, empty or requested bindings.
++                if match[2] == 'tcp' and host_ip in ('127.0.0.1', '0.0.0.0'):
++                    loopback_tcp_ports.append(int(port))
+         # Discard even the selected Docker response's unknown fields and IPs.
+         rows.append({key: value[key] for key in ('id', 'imageId', 'runtimeSha', 'running', 'pid',
+-                     'startedAt', 'paused', 'restarting', 'dead', 'restartCount', 'oomKilled')} | {'ports': sorted(set(ports))})
++                     'startedAt', 'paused', 'restarting', 'dead', 'restartCount', 'oomKilled')}
++                    | {'loopbackTcpPorts': sorted(set(loopback_tcp_ports))})
+     need(len(rows) == len(ids) and {row['id'] for row in rows} == set(ids), 'container_binding')
+     return sorted(rows, key=lambda row: row['id'])
+ 
+@@ -374,7 +383,7 @@
+         PHASE = 'containers_before'
+         ids = identities()
+         rows = containers(ids)
+-        serving = [row for row in rows if row['running'] and before_health['port'] in row['ports']]
++        serving = [row for row in rows if row['running'] and before_health['port'] in row['loopbackTcpPorts']]
+         need(len(serving) == 1 and serving[0]['runtimeSha'] == EXPECTED_RUNTIME, 'serving')
+         measured = dt.datetime.now(dt.timezone.utc).isoformat().replace('+00:00', 'Z')
+         PHASE = 'cpu_window'
+--- a/tests/regcloud-resource-snapshot-post98-20261203.test.py
++++ b/tests/regcloud-resource-snapshot-post98-20261203.test.py
+@@ -22,7 +22,7 @@
+ def row():
+     return {'id': CID, 'imageId': 'sha256:' + 'd' * 64, 'runtimeSha': RUNTIME, 'running': True,
+             'pid': 123, 'startedAt': '2026-12-03T03:00:00.000000000Z', 'paused': False,
+-            'restarting': False, 'dead': False, 'restartCount': 0, 'oomKilled': False, 'ports': [3000]}
++            'restarting': False, 'dead': False, 'restartCount': 0, 'oomKilled': False, 'loopbackTcpPorts': [3000]}
+ 
+ 
+ def health():
+@@ -102,7 +102,7 @@
+             self.assertTrue(all(value == {'status': 'unavailable'} for value in m.filesystems().values()))
+ 
+     def test_selected_docker_metadata_never_requests_environment_commands_or_names(self):
+-        raw = dict(row(), ports={'3000/tcp': [{'HostIp': 'private-ip', 'HostPort': '3000'}]},
++        raw = dict(row(), ports={'3000/tcp': [{'HostIp': '127.0.0.1', 'HostPort': '3000'}]},
+                    Config={'Env': ['private-token']}, Name='private-name')
+         with patch.object(m, 'command', return_value=json.dumps(raw).encode()) as call:
+             result = m.containers([CID])
+@@ -110,10 +110,38 @@
+         self.assertEqual(call.call_args.args[0], ['/usr/bin/docker', 'inspect', '--format', m.INSPECT_FORMAT, CID])
+         for forbidden in ('.Config.Env', '.Config.Cmd', '.Name', '.Mounts', '.Args', '.HostConfig.Binds'):
+             self.assertNotIn(forbidden, m.INSPECT_FORMAT)
++        self.assertIn('.NetworkSettings.Ports', m.INSPECT_FORMAT)
++        self.assertNotIn('.HostConfig.PortBindings', m.INSPECT_FORMAT)
+         self.assertNotIn('private', json.dumps(result))
+         with patch.object(m, 'command', return_value=('\n'.join(f'{value:064x}' for value in range(129))).encode()):
+             with self.assertRaisesRegex(RuntimeError, 'containers'):
+                 m.identities()
++
++    def test_serving_requires_effective_tcp_ipv4_loopback_binding(self):
++        real_containers = m.containers
++        cases = [('3000/udp', '127.0.0.1', False), ('3000/tcp', '192.0.2.123', False),
++                 ('3000/tcp', '::', False), ('3000/tcp', '', False),
++                 ('3000/tcp', '127.0.0.1', True), ('3000/tcp', '0.0.0.0', True)]
++        for endpoint, address, allowed in cases:
++            with self.subTest(endpoint=endpoint, address=address), self.observation_context() as context, \
++                    patch.object(m.subprocess, 'Popen', side_effect=AssertionError('no real command')), \
++                    patch.object(m.http.client, 'HTTPConnection', side_effect=AssertionError('no network')), \
++                    patch.object(m, 'containers', wraps=real_containers), \
++                    patch.object(m, 'command', return_value=json.dumps(dict(row(), ports={
++                        endpoint: [{'HostIp': address, 'HostPort': '3000'}]})).encode()) as command:
++                if allowed:
++                    result = m.observe()
++                    self.assertEqual(result['servingContainerId'], CID)
++                    self.assertEqual(context['health_calls'].call_count, 2)
++                    self.assertNotIn('loopbackTcpPorts', json.dumps(result))
++                    self.assertNotIn('HostIp', json.dumps(result))
++                else:
++                    with self.assertRaisesRegex(RuntimeError, '^post98_resources_serving$'):
++                        m.observe()
++                    self.assertEqual(context['health_calls'].call_count, 1)
++                    self.assertEqual(context['cpu'].call_count, 0)
++                self.assertTrue(all(call.args[0][:3] == ['/usr/bin/docker', 'inspect', '--format']
++                                    for call in command.call_args_list))
+ 
+     def test_health_only_calls_fixed_local_get_and_wrong_runtime_stops_before_metrics(self):
+         request = []

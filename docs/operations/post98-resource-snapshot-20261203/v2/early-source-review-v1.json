@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "kind": "post98-resource-independent-source-review-v1",
+  "reviewedAtUtc": "2026-12-03T11:14:07.670512+00:00",
+  "verdict": "one_source_blocker",
+  "sourceManifestSha256": "3a844f77a3e584314287bf44ae48dab8a2e17acc8319f30364a8c809087e5811",
+  "sourcePatchSha256": "21abc16820100a53894d7f972eb2fc3a0834f5ff90cb8603be4d8d78111b8734",
+  "collectorSha256": "c3e4365c6c86d44c5c6fc847dbccc63eeac8fe315bd6a2a87206015ae978aad1",
+  "reviewedFiles": 5,
+  "sourceAndSaved44Js12PythonTestsRead": true,
+  "savedTestsRerun": false,
+  "blockers": [
+    {
+      "code": "serving_port_transport_and_address_binding",
+      "source": "scripts/regcloud-resource-snapshot-post98-20261203.py",
+      "finding": "The parser discarded transport and host bind address, then treated any same-number host port as the container serving the fixed TCP127.0.0.1 health target.",
+      "offlineReproducerSha256": "86661ebdce5c41f769f0e3d585f7a09c25eacebced2103c1b044ea913903dfae",
+      "casesReproduced": 2,
+      "actualHostClaimed": false,
+      "authorAcceptedNarrowFix": true
+    }
+  ],
+  "otherReviewedProperties": {
+    "pendingBindingBeforeCredentialsAndHost": true,
+    "markerOnlyExactSourceAndKnownHosts": true,
+    "singleSshNoInheritedCredentialsNoRetry": true,
+    "fixedLocalHealthOnly": true,
+    "fixedSixFilesystemPathsNoSummation": true,
+    "twoCpuSamplesWithMeasuredWindow": true,
+    "cgroupIdBeforeAfterBinding": true,
+    "initPidRssLabelIsProcessOnly": true,
+    "boundedOptionalSamplerNumericalProjectionWithAge": true,
+    "runtimeLockAndFinalContainerHealthReadback": true,
+    "boundedWhitelistOutputAndSafeErrors": true
+  },
+  "integrationReadChecks": {
+    "fourTriggerHunksCheckAgainstFrozenSixPathWorkflow": true,
+    "sixPathWorkflowNotModified": true,
+    "sharedImmutableInputsOn84b": [
+      {
+        "path": "scripts/lib/readonly-marker-invocation.mjs",
+        "sha256": "734306ad77a3f17e7dd626e6d4677c74154d4d8292e71cb4957ad832532d2307"
+      },
+      {
+        "path": "docs/operations/regcloud-staging-known-hosts",
+        "sha256": "fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c"
+      }
+    ]
+  },
+  "sideEffects": {
+    "hostCalls": 0,
+    "siteProviderCalls": 0,
+    "nativeCalls": 0,
+    "sourceEdits": 0,
+    "isolatedSyntheticReproductionCases": 2
+  },
+  "limits": [
+    "This review is bound to frozen v1; final approval requires the narrow corrected source and negative cases.",
+    "No actual resources, alerts, history or installed post98 identity were observed."
+  ]
+}

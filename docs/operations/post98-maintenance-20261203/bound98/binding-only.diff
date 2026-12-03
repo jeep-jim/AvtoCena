@@ -1,0 +1,92 @@
+--- a/scripts/catalog-next/china-retention-maintenance-entry.mjs
++++ b/scripts/catalog-next/china-retention-maintenance-entry.mjs
+@@ -22,20 +22,20 @@
+   operation: 'maintain-exact-accepted-china-retention',
+   report: 'catalog-next-china-retention-maintenance-report.json',
+ });
+-// This reviewed target is accepted release97, not a runtime allowlist. A later
++// This reviewed target is accepted release98, not a runtime allowlist. A later
+ // release needs a new explicit reviewed binding; no CLI or marker can supply it.
+ export const CHINA_RETENTION_MAINTENANCE_TARGET = Object.freeze({
+-  runtimeSha: '7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622',
+-  runtimeTree: 'f655925c5fca276b87e57b41b431a0586bf68d0a',
+-  imageId: 'sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227',
++  runtimeSha: 'e0d734068d3a9f9a4226f37274ad9b559e5f0d64',
++  runtimeTree: '105a853720cf186816b3a8704401cbd1390734a2',
++  imageId: 'sha256:676d941c4efdb8cbdc8ccb4256716ded77d29f475d45f003a1983ecf06521958',
+   generationId: 'gen_china_46910850542_1',
+   generationManifestSha256: '74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6',
+   pricingRuntimeSha: '64c6338e0db23c8999096bceefbf113c0136fe15',
+   pricingRuntimeTree: 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3',
+   sourceObservedAt: '2026-12-02T16:25:40.464Z', sourceCursor: 13502909,
+-  planCanonicalSha256: 'b74698f4b098b08e745df77508cd2057b5ee1ee02930ac44109f097a39d23aa3',
+-  publicationRunId: '47050546456', publicationAttempt: '1',
+-  publicationRevision: '864f1795c127a3d6b95d7b9b673228b3093f4338',
++  planCanonicalSha256: '2dff0b9d848c36fe8a5bc2d0a7f0f9e5168ab0a8de37d7fecb756504bdf4b4fb',
++  publicationRunId: '47096941747', publicationAttempt: '1',
++  publicationRevision: 'eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4',
+ });
+ const SHA = /^[a-f0-9]{40}$/, HASH = /^[a-f0-9]{64}$/, ID = /^[1-9]\d{0,19}$/;
+ const LEASE_MS = 900000, HEARTBEAT_MS = 30000;
+--- a/scripts/catalog-next/resource-snapshot-post98-entry.mjs
++++ b/scripts/catalog-next/resource-snapshot-post98-entry.mjs
+@@ -13,10 +13,10 @@
+   workflow: '.github/workflows/catalog-next-resource-snapshot-post98.yml',
+   marker: '.github/market-runs/catalog-next-resource-snapshot-post98.json',
+   operation: 'observe-post-release98-resources-v1', report: 'catalog-next-resource-snapshot-post98.json',
+-  runtime: 'ACTUAL_ACCEPTED_RELEASE98_RUNTIME_REQUIRED',
+-  calculationVersion: 'ACTUAL_ACCEPTED_RELEASE98_CALCULATION_VERSION_REQUIRED',
++  runtime: 'e0d734068d3a9f9a4226f37274ad9b559e5f0d64',
++  calculationVersion: '4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90',
+   inventory: 'scripts/regcloud-resource-snapshot-post98-20261203.py',
+-  inventorySha256: 'e965fa62865e535b3155ec67501217821b9bcf1d8b1c39f133c7a51dca8934d9',
++  inventorySha256: 'fec5c309b2157c7fa1535b8aaa2456edf4500c79ff6adcac503da116aded0a08',
+   knownHosts: 'docs/operations/regcloud-staging-known-hosts',
+   knownHostsSha256: 'fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c',
+   markerVerifier: 'scripts/lib/readonly-marker-invocation.mjs',
+--- a/scripts/regcloud-resource-snapshot-post98-20261203.py
++++ b/scripts/regcloud-resource-snapshot-post98-20261203.py
+@@ -15,8 +15,8 @@
+ import sys
+ import time
+ 
+-EXPECTED_RUNTIME = 'ACTUAL_ACCEPTED_RELEASE98_RUNTIME_REQUIRED'
+-EXPECTED_CALCULATION = 'ACTUAL_ACCEPTED_RELEASE98_CALCULATION_VERSION_REQUIRED'
++EXPECTED_RUNTIME = 'e0d734068d3a9f9a4226f37274ad9b559e5f0d64'
++EXPECTED_CALCULATION = '4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'
+ KIND = 'regcloud-resource-snapshot-post98-20261203-v1'
+ LOCK = Path('/run/lock/avtocena-runtime-change.lock')
+ INGRESS = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+--- a/tests/catalog-next-china-retention-maintenance-entry.test.mjs
++++ b/tests/catalog-next-china-retention-maintenance-entry.test.mjs
+@@ -68,14 +68,14 @@
+     const sharing = absoluteImports(originalSharing.replace("pricingRuntimeSha:'c'.repeat(40)",
+       'pricingRuntimeSha:' + JSON.stringify(TARGET.pricingRuntimeSha)), sharingPath);
+     const sharingFile = path.join(root, 'sharing.mjs'); await fs.writeFile(sharingFile, sharing);
+-    const detailPath = path.join(ROOT, 'tests/helpers/japan-detail-filter-stability-state-fixture.mjs');
++    const detailPath = path.join(ROOT, 'tests/helpers/catalog-filter-controls-ui-state-fixture.mjs');
+     const detail = absoluteImports(await fs.readFile(detailPath, 'utf8'), detailPath,
+       {'./sharing-restoration-state-fixture.mjs': pathToFileURL(sharingFile).href});
+     const detailFile = path.join(root, 'detail.mjs'); await fs.writeFile(detailFile, detail);
+     const factory = await import(pathToFileURL(detailFile).href);
+-    const f = await factory.japanDetailFilterStabilityStateFixture();
++    const f = await factory.catalogFilterControlsUiStateFixture();
+     await f.state.commit({lease: f.lease, ...f.staged,
+-      evidence: factory.japanDetailFilterStabilityEvidence(f.candidate, f.nonce, f.previous.accepted)});
++      evidence: factory.catalogFilterControlsUiEvidence(f.candidate, f.nonce, f.previous.accepted)});
+     await f.state.releaseLease({lease: f.lease});
+     const view = {accepted: await f.state.read('accepted'), intent: await f.state.read('intent')};
+     const current = view.accepted.value.current;
+@@ -160,10 +160,10 @@
+ }
+ const deleteCalls = f => f.original.storage.calls.filter(call => call.method === 'delete');
+ 
+-test('fixed target is exact accepted97 plan and cannot be changed by environment or marker fields', async () => {
++test('fixed target is exact accepted98 plan and cannot be changed by environment or marker fields', async () => {
+   const plans = await readChinaDailyPlans(ROOT), selected = checkedChinaRetentionMaintenancePlan(plans);
+   assert.equal(selected.runtimeSha, TARGET.runtimeSha); assert.equal(digest(bytes(selected)), TARGET.planCanonicalSha256);
+-  assert.equal(TARGET.publicationRevision, '864f1795c127a3d6b95d7b9b673228b3093f4338');
++  assert.equal(TARGET.publicationRevision, 'eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4');
+   for (const key of ['runtimeTree', 'runtimeDiffSha256', 'pricingRuntimeSha']) {
+     const altered = copy(plans); altered.servingPlans.find(row => row.runtimeSha === TARGET.runtimeSha)[key] = '0'.repeat(key.endsWith('256') ? 64 : 40);
+     assert.throws(() => checkedChinaRetentionMaintenancePlan(altered), /target_plan/);

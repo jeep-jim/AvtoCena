@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "kind": "post98-operations-bound98-git-safe-package",
+  "baseCommit": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "localDraftTree": "792e1a964da9b40fb38c0633081b0e31835f1163",
+  "sourceManifestSha256": "9ec93d809688e523faefc9d11766c3ac1292cdadea8956c2ee7dcfaaaaba1313",
+  "stage": "OFFLINE_BOUND_PREPARATION_not_an_operational_invocation",
+  "files": [
+    {
+      "file": "post98-operations-bound98-eleven-paths.patch",
+      "sha256": "989a3767895a1bc5b21de8c60151835875e59b1458a22ad127007e6d5ea585cd",
+      "bytes": 160378
+    },
+    {
+      "file": "file-manifest.json",
+      "sha256": "9ec93d809688e523faefc9d11766c3ac1292cdadea8956c2ee7dcfaaaaba1313",
+      "bytes": 5482
+    },
+    {
+      "file": "binding-only.diff",
+      "sha256": "0421fc9142ce8511dc722df46790ecdb7ba9cddb51cd1e5608e46e5b0e765a79",
+      "bytes": 6385
+    },
+    {
+      "file": "actual-binding-provenance.json",
+      "sha256": "08f4b63dc58788133f7f96b1cc5fc5b51963e015557ef9afb17d8ebab013972a",
+      "bytes": 8638
+    },
+    {
+      "file": "source-byte-proof.json",
+      "sha256": "2cb08f934c00aeabd97ed57dd97d26820329f9b67ebe86b694b998a1bbdb7e15",
+      "bytes": 1914
+    },
+    {
+      "file": "validation.json",
+      "sha256": "5d9b4d13d7597b093b4b698e449890b56070d1176287a8135e9850019ceb2661",
+      "bytes": 2466
+    },
+    {
+      "file": "gc-dynamic-input-preparation.json",
+      "sha256": "90c14422deb7188300f57c6c9dc1ffc48bad58efc6a2f400eb8914352284dbf1",
+      "bytes": 4558
+    },
+    {
+      "file": "targeted-check-files.json",
+      "sha256": "fbe98933f9f2f00895b2b94f582f0771fa94dc844d61fd231d97b0c05b5dcbfa",
+      "bytes": 1767
+    },
+    {
+      "file": "preparation-review.json",
+      "sha256": "dc948e9412f47506d88794d0b8d7d1607b35620c5ed42cf717f8550f1a87d97a",
+      "bytes": 3711
+    },
+    {
+      "file": "gc-targeted-tests.log",
+      "sha256": "1a18ce247af400a0e21e2afe5742f655821994199bf2d71c4b8e272b29123ee3",
+      "bytes": 33551
+    },
+    {
+      "file": "gc-targeted-tests-final.log",
+      "sha256": "f037fcf14be5e2ebc6c3a8b49d0b3f832d2007a70b1fc1dbd3537ee8b0e4a569",
+      "bytes": 13083
+    },
+    {
+      "file": "gc-targeted-tests-complete.log",
+      "sha256": "ede5d432150187a6bd732b190522dbbd3457acafd3ffc548db9443851020cc08",
+      "bytes": 12073
+    },
+    {
+      "file": "japan-targeted-tests.log",
+      "sha256": "d8ec50d968554ea921f52e87f2741bb622753e040ccc9c31eb6c9d1a05709fdd",
+      "bytes": 3856
+    },
+    {
+      "file": "resource-targeted-tests.log",
+      "sha256": "81ae5325c9c62a7576dffbd50a5e50856f0be417b5db838e5756c7f5bb880cb6",
+      "bytes": 2833
+    }
+  ],
+  "mandatoryIgnoredLogs": [
+    "gc-targeted-tests.log",
+    "gc-targeted-tests-final.log",
+    "gc-targeted-tests-complete.log",
+    "japan-targeted-tests.log",
+    "resource-targeted-tests.log"
+  ],
+  "privateNativeLogsArchivesCustomerUploadsIncluded": false,
+  "rawPrivateStateIncluded": false,
+  "frozenUnboundPackagesPreserved": true
+}

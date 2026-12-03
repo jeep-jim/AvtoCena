@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "kind": "post98-operations-bound98-preparation-review",
+  "stage": "BOUND_PREPARATION_requires_independent_review_and_requiredCI_before_any_invocation",
+  "baseCommit": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "localDraftTree": "792e1a964da9b40fb38c0633081b0e31835f1163",
+  "acceptedReleaseEvidence": {
+    "auditSha256": "ed88b6cf453e2afb8edee3af3d59e4a9e577fe1db00d4217d847f0209fa1e331",
+    "acceptedSafeSummarySha256": "00a7094a13fe486cb3b5dbc94783378c525c9868a54d6bb78a26b128fd2018cd",
+    "runId": 47096941747,
+    "attempt": 1,
+    "markerSha": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4"
+  },
+  "scope": {
+    "sourceFiles": 11,
+    "added": 8,
+    "modified": 3,
+    "bindingDeltaFiles": 4,
+    "runtimeApplicationFilesChanged": 0,
+    "workflowChangesFromBase": "Exactly six agreed requiredCI push.paths additions plus two new inactive operation workflows.",
+    "markerFilesAddedOrModified": 0
+  },
+  "actualBinding": {
+    "gcFieldsVerified": 13,
+    "gcLiteralValuesChanged": 6,
+    "gcReleaseCommentUpdated": true,
+    "p0RuntimeCalculationAndCollectorHashReplacements": 5,
+    "input": {
+      "file": "actual-binding-provenance.json",
+      "sha256": "08f4b63dc58788133f7f96b1cc5fc5b51963e015557ef9afb17d8ebab013972a",
+      "bytes": 8638
+    }
+  },
+  "sourcePreservation": {
+    "sevenUnboundPayloadsUnchanged": true,
+    "gcAllRuntimeFunctionBodiesUnchanged": true,
+    "p0RestoresUnboundV2AfterOnlyFiveLiteralReplacements": true,
+    "japanDiagnosticAndTestUnchanged": true,
+    "oldGcAndResourceHistoricalSourcesUnchanged": true,
+    "unboundEba9And84bPackagesImmutable": true
+  },
+  "gcTestOnlyDelta": {
+    "fixture": "Use existing exact-base controls98 synthetic accepted chain and its two exports.",
+    "markerAssertion": "Pins actual code-publication marker eba9 after accepted audit.",
+    "negative": "Existing valid-prior-runtime check now rejects accepted7362 state before lease/CAS; all prior assertions remain.",
+    "actualPrivateStateClaimed": false
+  },
+  "validation": {
+    "nodePassed": 233,
+    "nestedPythonPassed": 13,
+    "failures": 0,
+    "skips": 0,
+    "details": {
+      "file": "validation.json",
+      "sha256": "5d9b4d13d7597b093b4b698e449890b56070d1176287a8135e9850019ceb2661",
+      "bytes": 2466
+    },
+    "exactPaths": {
+      "file": "targeted-check-files.json",
+      "sha256": "fbe98933f9f2f00895b2b94f582f0771fa94dc844d61fd231d97b0c05b5dcbfa",
+      "bytes": 1767
+    },
+    "initialSparsePreparationFailuresPreserved": true,
+    "sourceOrAssertionsChangedToAddressSetupFailures": false
+  },
+  "privacyAndAuthority": {
+    "newSiteProviderStorageHostCalls": 0,
+    "nativeWritesOrPublication": false,
+    "rootCheckoutIndexEdits": false,
+    "rawPrivateAcceptedIntentLeaseOrHostStateRead": false,
+    "freshRuntimeStateAndHealthGuardsStillRequired": true
+  },
+  "notYetDone": [
+    "Independent bound-source review verdict",
+    "Required native CI for the composed operational controller",
+    "Any GC, Japan refresh or resource marker invocation"
+  ],
+  "artifactRefs": [
+    {
+      "file": "post98-operations-bound98-eleven-paths.patch",
+      "sha256": "989a3767895a1bc5b21de8c60151835875e59b1458a22ad127007e6d5ea585cd",
+      "bytes": 160378
+    },
+    {
+      "file": "file-manifest.json",
+      "sha256": "9ec93d809688e523faefc9d11766c3ac1292cdadea8956c2ee7dcfaaaaba1313",
+      "bytes": 5482
+    },
+    {
+      "file": "binding-only.diff",
+      "sha256": "0421fc9142ce8511dc722df46790ecdb7ba9cddb51cd1e5608e46e5b0e765a79",
+      "bytes": 6385
+    },
+    {
+      "file": "source-byte-proof.json",
+      "sha256": "2cb08f934c00aeabd97ed57dd97d26820329f9b67ebe86b694b998a1bbdb7e15",
+      "bytes": 1914
+    }
+  ]
+}

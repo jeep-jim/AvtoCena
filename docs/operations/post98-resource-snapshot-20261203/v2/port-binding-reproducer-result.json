@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "kind": "post98-resource-serving-port-binding-offline-reproducer",
+  "sourceSha256": "c3e4365c6c86d44c5c6fc847dbccc63eeac8fe315bd6a2a87206015ae978aad1",
+  "cases": [
+    {
+      "case": "udp_only_loopback",
+      "syntheticPortBinding": {
+        "protocol": "udp",
+        "hostIp": "127.0.0.1",
+        "hostPort": 3000
+      },
+      "actualHealthTargetInSource": {
+        "transport": "TCP",
+        "host": "127.0.0.1",
+        "port": 3000
+      },
+      "expected": "reject_serving_binding",
+      "observedStatus": "observed",
+      "acceptedSyntheticContainerAsServing": true,
+      "mockedInspectCalls": 2,
+      "mockedHealthCalls": 2
+    },
+    {
+      "case": "tcp_other_interface",
+      "syntheticPortBinding": {
+        "protocol": "tcp",
+        "hostIp": "192.0.2.123",
+        "hostPort": 3000
+      },
+      "actualHealthTargetInSource": {
+        "transport": "TCP",
+        "host": "127.0.0.1",
+        "port": 3000
+      },
+      "expected": "reject_serving_binding",
+      "observedStatus": "observed",
+      "acceptedSyntheticContainerAsServing": true,
+      "mockedInspectCalls": 2,
+      "mockedHealthCalls": 2
+    }
+  ],
+  "externalCalls": 0,
+  "hostCalls": 0,
+  "productionActions": 0,
+  "limitation": "Synthetic identity ambiguity in source; no claim about actual server bindings or metrics."
+}

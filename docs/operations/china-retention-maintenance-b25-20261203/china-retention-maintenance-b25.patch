@@ -1,0 +1,745 @@
+diff --git a/.github/workflows/verify-china-photo-code.yml b/.github/workflows/verify-china-photo-code.yml
+index 4addf5fb7952630f9ec19165d779cc9bffc058c9..63299124484eaec0f058d14e37c5c6b8ef1deb21 100644
+--- a/.github/workflows/verify-china-photo-code.yml
++++ b/.github/workflows/verify-china-photo-code.yml
+@@ -5,6 +5,7 @@ on:
+     paths:
+       - .github/workflows/verify-china-photo-code.yml
+       - .github/workflows/catalog-next-china-photo-release.yml
++      - .github/workflows/catalog-next-china-retention-maintenance.yml
+       - .github/operations/catalog-next/china-code-serving-plan.json
+       - .github/operations/catalog-next/china-serving-plan.json
+       - .github/operations/catalog-next/china-retained-serving-plan.json
+@@ -79,6 +80,7 @@ on:
+       - scripts/catalog-next/restore-photo-image.mjs
+       - scripts/catalog-next/daily-release.mjs
+       - scripts/catalog-next/daily-entry.mjs
++      - scripts/catalog-next/china-retention-maintenance-entry.mjs
+       - scripts/catalog-next/china-state.mjs
+       - scripts/catalog-next/china-generation-gc.mjs
+       - scripts/catalog-next/release-host.py
+diff --git a/.github/workflows/catalog-next-china-retention-maintenance.yml b/.github/workflows/catalog-next-china-retention-maintenance.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..83a1ecdcb50a4c7c2d0ccabb68f6cc5e4f912e19
+--- /dev/null
++++ b/.github/workflows/catalog-next-china-retention-maintenance.yml
+@@ -0,0 +1,63 @@
++# Separate explicit maintenance; never refreshes source or republishes data.
++# A reviewed marker-only child is required. Existing daily/follower stay unchanged.
++name: China exact accepted-generation retention maintenance
++on:
++  push:
++    branches: [main]
++    paths: [.github/market-runs/catalog-next-china-retention-maintenance.json]
++permissions:
++  contents: read
++  actions: read
++concurrency:
++  group: catalog-next-china
++  cancel-in-progress: false
++  queue: max
++jobs:
++  retain:
++    if: >-
++      github.repository_id == '1289722938'
++      && github.ref == 'refs/heads/main'
++      && github.run_attempt == '1'
++      && github.event_name == 'push'
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    environment: regcloud-staging
++    env:
++      GITHUB_REPOSITORY_ID: ${{ github.repository_id }}
++    steps:
++      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
++        with:
++          fetch-depth: 2
++          persist-credentials: false
++      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
++        with:
++          node-version: '24.22.3'
++          cache: npm
++      - name: Install reviewed controller dependencies
++        run: npm ci --no-audit --no-fund
++      - name: Verify exact maintenance source and unchanged queue safeguards
++        run: |
++          node --check scripts/catalog-next/china-retention-maintenance-entry.mjs
++          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-china-retention-maintenance-entry.test.mjs tests/catalog-next-china-retention-entry.test.mjs tests/catalog-next-china-generation-gc-queue.test.mjs tests/catalog-next-china-generation-gc.test.mjs tests/catalog-next-china-reg-gc-bounded.test.mjs
++      - name: Verify real marker-only invocation and fixed target plan before storage credentials
++        run: node --import tsx scripts/catalog-next/china-retention-maintenance-entry.mjs --verify
++      - name: Maintain only proven retired generations of the pinned accepted publication
++        env:
++          GITHUB_TOKEN: ${{ github.token }}
++          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
++          JSON_STORAGE_DRIVER: object
++          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
++          YC_OBJECT_STORAGE_REGION: us-east-1
++          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
++          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
++          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
++          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
++        run: node --import tsx scripts/catalog-next/china-retention-maintenance-entry.mjs --run
++      - name: Preserve bounded maintenance result without private state
++        if: always()
++        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
++        with:
++          name: catalog-next-china-retention-maintenance-report
++          path: catalog-next-china-retention-maintenance-report.json
++          if-no-files-found: ignore
++          retention-days: 14
+diff --git a/scripts/catalog-next/china-retention-maintenance-entry.mjs b/scripts/catalog-next/china-retention-maintenance-entry.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7565fd9cff7e81c3ff78e33dd71dadb5ec57d579
+--- /dev/null
++++ b/scripts/catalog-next/china-retention-maintenance-entry.mjs
+@@ -0,0 +1,266 @@
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import {fileURLToPath} from 'node:url';
++import {execFileSync} from 'node:child_process';
++import {createHash, randomBytes} from 'node:crypto';
++import {types} from 'node:util';
++import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
++import {createChinaState, createChinaStateStorage, inspectChinaPublicationState,
++  validateChinaGenerationReference, protectedChinaGenerations} from './china-state.mjs';
++import {readChinaDailyPlans, selectChinaDailyServingPlan} from './daily-entry.mjs';
++import {createChinaDailyRelease} from './daily-release.mjs';
++import {maintainChinaGenerationGcQueue} from './china-generation-gc-queue.mjs';
++import {REG_RETENTION_COLLECTION_POLICY} from './china-generation-gc.mjs';
++import {readChinaRetentionDeadline, chinaRetentionLeaseOnlyStorage, summarizeChinaRetention,
++  chinaRetentionSafeError} from './china-retention-entry.mjs';
++import {chinaDailyStorageFailure, transientChinaDailyHeartbeatReadFailure} from './daily-failure-diagnostic.mjs';
++
++const ROOT = fileURLToPath(new URL('../../', import.meta.url));
++export const CHINA_RETENTION_MAINTENANCE = Object.freeze({
++  workflow: 'jeep-jim/AvtoCena/.github/workflows/catalog-next-china-retention-maintenance.yml@refs/heads/main',
++  marker: '.github/market-runs/catalog-next-china-retention-maintenance.json',
++  operation: 'maintain-exact-accepted-china-retention',
++  report: 'catalog-next-china-retention-maintenance-report.json',
++});
++// This reviewed target is accepted release97, not a runtime allowlist. A later
++// release needs a new explicit reviewed binding; no CLI or marker can supply it.
++export const CHINA_RETENTION_MAINTENANCE_TARGET = Object.freeze({
++  runtimeSha: '7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622',
++  runtimeTree: 'f655925c5fca276b87e57b41b431a0586bf68d0a',
++  imageId: 'sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227',
++  generationId: 'gen_china_46910850542_1',
++  generationManifestSha256: '74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6',
++  pricingRuntimeSha: '64c6338e0db23c8999096bceefbf113c0136fe15',
++  pricingRuntimeTree: 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3',
++  sourceObservedAt: '2026-12-02T16:25:40.464Z', sourceCursor: 13502909,
++  planCanonicalSha256: 'b74698f4b098b08e745df77508cd2057b5ee1ee02930ac44109f097a39d23aa3',
++  publicationRunId: '47050546456', publicationAttempt: '1',
++  publicationRevision: '864f1795c127a3d6b95d7b9b673228b3093f4338',
++});
++const SHA = /^[a-f0-9]{40}$/, HASH = /^[a-f0-9]{64}$/, ID = /^[1-9]\d{0,19}$/;
++const LEASE_MS = 900000, HEARTBEAT_MS = 30000;
++const need = (value, code) => { if (!value) throw Error('china_retention_maintenance_' + code); };
++const iso = value => typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/.test(value)
++  && Number.isFinite(Date.parse(value));
++const sameObservation = (a, b) => a?.found === b?.found && a?.etag === b?.etag && a?.sha256 === b?.sha256;
++const ordered = value => Array.isArray(value) ? value.map(ordered) : value && typeof value === 'object'
++  ? Object.fromEntries(Object.keys(value).sort().map(key => [key, ordered(value[key])])) : value;
++const digest = value => createHash('sha256').update(JSON.stringify(ordered(value))).digest('hex');
++const LOCAL_CODES = new Set(['arguments', 'binding', 'workflow', 'event', 'source', 'target_plan', 'target_state',
++  'target_publication', 'state_changed', 'lease_lost', 'deadline', 'privacy', 'protected_target', 'report_write']);
++export function chinaRetentionMaintenanceSafeError(error) {
++  const descriptor = error && typeof error === 'object' && !types.isProxy(error)
++    ? Object.getOwnPropertyDescriptor(error, 'message') : null;
++  const message = descriptor && Object.hasOwn(descriptor, 'value') ? descriptor.value : null;
++  if (typeof message === 'string' && message.startsWith('china_retention_maintenance_')
++    && LOCAL_CODES.has(message.slice('china_retention_maintenance_'.length)))
++    return message.slice('china_retention_maintenance_'.length);
++  return chinaRetentionSafeError(error);
++}
++function checkedBinding() {
++  const t = CHINA_RETENTION_MAINTENANCE_TARGET;
++  need([t.runtimeSha, t.runtimeTree, t.pricingRuntimeSha, t.pricingRuntimeTree, t.publicationRevision].every(v => SHA.test(v))
++    && /^sha256:[a-f0-9]{64}$/.test(t.imageId) && /^gen_china_[1-9]\d{0,19}_1$/.test(t.generationId)
++    && HASH.test(t.generationManifestSha256) && HASH.test(t.planCanonicalSha256)
++    && iso(t.sourceObservedAt) && Number.isSafeInteger(t.sourceCursor) && t.sourceCursor >= 0
++    && ID.test(t.publicationRunId) && t.publicationAttempt === '1', 'binding');
++  return t;
++}
++const gitAt = root => args => {
++  try { return execFileSync('/usr/bin/git', ['--no-optional-locks', '--no-replace-objects', '-c', 'core.fsmonitor=false', ...args],
++    {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024, timeout: 15000,
++      env: {PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'}}); }
++  catch { throw Error('china_retention_maintenance_source'); }
++};
++
++/** A real single-marker push authorizes only this separately pinned maintenance.
++ * The shared helper is used for Git invariants, not to call the work read-only. */
++export async function verifyChinaRetentionMaintenanceInvocation({root = ROOT, environment = process.env,
++  git = gitAt(root), verifyMarker = verifyReadonlyInvocation} = {}) {
++  checkedBinding();
++  const p = CHINA_RETENTION_MAINTENANCE;
++  need(environment.GITHUB_ACTIONS === 'true' && environment.GITHUB_REPOSITORY === 'jeep-jim/AvtoCena'
++    && environment.GITHUB_REPOSITORY_ID === '1289722938' && environment.GITHUB_REF === 'refs/heads/main'
++    && environment.GITHUB_WORKFLOW_REF === p.workflow && environment.GITHUB_JOB === 'retain'
++    && environment.GITHUB_RUN_ATTEMPT === '1' && ID.test(environment.GITHUB_RUN_ID ?? '')
++    && SHA.test(environment.GITHUB_SHA ?? ''), 'workflow');
++  need(environment.GITHUB_EVENT_NAME === 'push', 'event');
++  need(git(['rev-parse', '--verify', 'HEAD']).trim() === environment.GITHUB_SHA
++    && git(['status', '--porcelain', '--untracked-files=no']).trim() === '', 'source');
++  const invocation = verifyMarker({root, env: environment, markerPath: p.marker, operation: p.operation});
++  need(invocation?.version === 1 && invocation.event === 'push' && invocation.sourceSha === environment.GITHUB_SHA
++    && SHA.test(invocation.approvedSourceSha ?? '') && invocation.markerPath === p.marker, 'source');
++  return Object.freeze({...invocation, operation: p.operation});
++}
++export function checkedChinaRetentionMaintenancePlan(plans) {
++  const t = checkedBinding(), selected = selectChinaDailyServingPlan(plans, t.runtimeSha);
++  need(digest(selected) === t.planCanonicalSha256 && selected.runtimeTree === t.runtimeTree
++    && plans.pricingPlan.runtimeSha === t.pricingRuntimeSha && plans.pricingPlan.runtimeTree === t.pricingRuntimeTree,
++  'target_plan');
++  return selected;
++}
++export function checkedChinaRetentionMaintenanceState(view, plans) {
++  const t = checkedBinding(), servingPlan = checkedChinaRetentionMaintenancePlan(plans);
++  need(inspectChinaPublicationState(view).status === 'resolved' && !view.accepted.value.pending
++    && view.intent.value.status === 'committed', 'target_state');
++  const current = validateChinaGenerationReference(view.accepted.value.current, {requireAccepted: true});
++  if (view.accepted.value.rollback) validateChinaGenerationReference(view.accepted.value.rollback, {requireAccepted: true});
++  need(['runtimeSha', 'imageId', 'generationId', 'generationManifestSha256', 'pricingRuntimeSha', 'sourceObservedAt', 'sourceCursor']
++    .every(key => current[key] === t[key]), 'target_state');
++  const intent = view.intent.value;
++  need(intent.transition === 'code-update' && intent.owner?.runId === t.publicationRunId
++    && intent.owner.attempt === t.publicationAttempt && intent.owner.revision === t.publicationRevision,
++  'target_publication');
++  return {current, servingPlan};
++}
++const heartbeat = (fn, interval) => { const timer = setInterval(fn, interval); timer.unref?.(); return () => clearInterval(timer); };
++
++/** No source preparation, build, reserve, commit, recovery or publication callback
++ * is exposed. The original follower and daily entry are unchanged. */
++export async function runChinaRetentionMaintenance({root = ROOT, environment = process.env, capabilities = {},
++  now = () => new Date().toISOString(), scheduleHeartbeat = heartbeat, fetcher = globalThis.fetch} = {}) {
++  const defaults = {verifyInvocation: verifyChinaRetentionMaintenanceInvocation, readDeadline: readChinaRetentionDeadline,
++    readPlans: readChinaDailyPlans, createStorage: args => createChinaStateStorage({...args, retryTransientReads: true}),
++    collectQueue: maintainChinaGenerationGcQueue,
++    createRetireHost: args => createChinaDailyRelease({...args, servingRoot: args.root}).retireHost,
++    writeReport: report => fs.writeFile(path.join(root, CHINA_RETENTION_MAINTENANCE.report), JSON.stringify(report, null, 2) + '\n',
++      {flag: 'wx', mode: 0o600})};
++  need(capabilities && Object.keys(capabilities).every(key => Object.hasOwn(defaults, key) && typeof capabilities[key] === 'function')
++    && typeof now === 'function' && typeof scheduleHeartbeat === 'function' && typeof fetcher === 'function', 'arguments');
++  const use = {...defaults, ...capabilities};
++  const report = {version: 1, kind: 'china-retention-maintenance-cycle-v1', market: 'china', completed: false, status: 'starting',
++    supplierRequests: 0, sourcePreparations: 0, applicationBuilds: 0, publicationReservations: 0,
++    acceptedStateWrites: 0, intentStateWrites: 0, targetVerifiedBeforeLease: false, leaseAcquired: false, leaseReleased: false};
++  let state, lease, expected, plans, invocation, deadlineAt, attemptedAcquire = false, stopHeartbeat, authorityFailure;
++  let pendingHeartbeat = false, queue = Promise.resolve();
++  const nonce = randomBytes(16).toString('hex');
++  const at = () => { const value = now(); need(iso(value), 'arguments'); return value; };
++  const liveDeadline = () => need(Date.parse(at()) < Date.parse(deadlineAt), 'deadline');
++  const serial = work => { const result = queue.then(work); queue = result.catch(() => {}); return result; };
++  const pair = async () => { const [accepted, intent] = await Promise.all([state.read('accepted'), state.read('intent')]); return {accepted, intent}; };
++  const failure = (error, phase) => {
++    const value = {phase, reason: chinaRetentionMaintenanceSafeError(error)};
++    const storage = chinaDailyStorageFailure(error); if (storage) value.stateStorageFailure = storage;
++    return value;
++  };
++  async function authority({background = false} = {}) {
++    if (authorityFailure) throw authorityFailure;
++    liveDeadline();
++    let observed;
++    try { observed = await state.read('lease'); }
++    catch (error) {
++      const uncertainty = background ? transientChinaDailyHeartbeatReadFailure(error) : null;
++      if (!uncertainty) throw error;
++      report.heartbeatReadUncertainty = {observations: Math.min(Number.MAX_SAFE_INTEGER,
++        (report.heartbeatReadUncertainty?.observations ?? 0) + 1), lastFailure: uncertainty};
++      return null; // No authority, renewal or other write follows an uncertain read.
++    }
++    const clock = Date.parse(at());
++    need(lease && sameObservation(observed, lease) && observed.value.status === 'held'
++      && Date.parse(observed.value.expiresAt) > clock, 'lease_lost');
++    const view = await pair();
++    need(expected && sameObservation(view.accepted, expected.accepted) && sameObservation(view.intent, expected.intent), 'state_changed');
++    checkedChinaRetentionMaintenanceState(view, plans); liveDeadline();
++    if (Date.parse(lease.value.expiresAt) - Date.parse(at()) <= LEASE_MS / 2)
++      lease = await state.renewLease({lease, expiresAt: new Date(Date.parse(at()) + LEASE_MS).toISOString()});
++    return view;
++  }
++  const readState = () => serial(() => authority());
++  const assertAuthority = async () => { await readState(); };
++  try {
++    report.startedAt = at(); checkedBinding();
++    invocation = await use.verifyInvocation({root, environment});
++    need(invocation?.version === 1 && invocation.event === 'push' && invocation.operation === CHINA_RETENTION_MAINTENANCE.operation
++      && invocation.sourceSha === environment.GITHUB_SHA && SHA.test(invocation.sourceSha ?? '')
++      && SHA.test(invocation.approvedSourceSha ?? '') && ID.test(environment.GITHUB_RUN_ID ?? '')
++      && environment.GITHUB_RUN_ATTEMPT === '1', 'arguments');
++    report.controllerSha = invocation.sourceSha;
++    deadlineAt = await use.readDeadline({environment, fetcher, now: () => Date.parse(at())});
++    need(iso(deadlineAt) && Date.parse(deadlineAt) > Date.parse(at())
++      && Date.parse(deadlineAt) - Date.parse(at()) <= 28 * 60000, 'deadline');
++    report.deadlineAt = deadlineAt;
++    plans = await use.readPlans(root); checkedChinaRetentionMaintenancePlan(plans); liveDeadline();
++    const storage = chinaRetentionLeaseOnlyStorage(await use.createStorage({environment, fetcher}));
++    need((await storage.assertPrivateBucket())?.verified === true, 'privacy'); liveDeadline();
++    state = createChinaState({storage, now: at});
++    expected = await pair();
++    const {current, servingPlan} = checkedChinaRetentionMaintenanceState(expected, plans);
++    report.targetVerifiedBeforeLease = true;
++    report.acceptedGenerationId = current.generationId; report.currentRuntimeSha = current.runtimeSha;
++    const previous = await state.read('lease'), clock = Date.parse(at()); liveDeadline();
++    if (previous.value?.status === 'held' && Date.parse(previous.value.expiresAt) > clock) {
++      report.status = 'lease_busy'; return report;
++    }
++    attemptedAcquire = true;
++    lease = await state.acquireLease({previous, owner: {runId: environment.GITHUB_RUN_ID, attempt: '1', revision: invocation.sourceSha},
++      nonce, expiresAt: new Date(clock + LEASE_MS).toISOString()});
++    report.leaseAcquired = true;
++    await assertAuthority();
++    stopHeartbeat = scheduleHeartbeat(() => {
++      if (pendingHeartbeat || authorityFailure) return;
++      pendingHeartbeat = true;
++      void serial(() => authority({background: true})).catch(error => {
++        authorityFailure ??= error; report.authorityFailure ??= failure(error, 'heartbeat');
++      }).finally(() => { pendingHeartbeat = false; });
++    }, HEARTBEAT_MS);
++    need(typeof stopHeartbeat === 'function', 'arguments');
++    const retireHost = use.createRetireHost({root, runnerTemp: environment.RUNNER_TEMP, environment,
++      controllerSha: invocation.sourceSha, pricingPlan: plans.pricingPlan, servingPlan});
++    need(typeof retireHost === 'function', 'arguments');
++    const result = await use.collectQueue({mode: 'drain', deadlineAt, readState, assertAuthority,
++      environment, fetcher, now: at, collectionPolicy: REG_RETENTION_COLLECTION_POLICY,
++      beforeCollect: async args => {
++        await args.assertAuthority(); const view = await readState();
++        need(!protectedChinaGenerations(view).references.some(reference => reference.generationId === args.task.reference.generationId),
++          'protected_target');
++        return retireHost(args);
++      }});
++    report.retention = summarizeChinaRetention(result); await assertAuthority();
++    report.completed = report.retention.completed; report.status = report.retention.status;
++    if (report.retention.errorCode) report.errorCode = report.retention.errorCode;
++  } catch (error) {
++    report.completed = false; report.errorCode = chinaRetentionMaintenanceSafeError(error);
++    report.failure = failure(error, 'maintenance');
++    report.status = report.errorCode === 'deadline' ? 'deadline' : report.errorCode === 'outcome_unknown' ? 'needs_reconciliation' : 'paused';
++  } finally {
++    stopHeartbeat?.(); await queue;
++    // Releasing our own conditional lease is required even if the target changed;
++    // it grants no authority for GC or publication and never alters accepted/intent.
++    if (state && attemptedAcquire) {
++      try {
++        if (!lease) {
++          const observed = await state.read('lease');
++          if (observed.value?.status === 'held' && observed.value.nonce === nonce
++            && observed.value.owner?.runId === environment.GITHUB_RUN_ID && observed.value.owner?.attempt === '1'
++            && observed.value.owner?.revision === invocation.sourceSha) {
++            lease = observed; report.leaseAcquired = true;
++          }
++        }
++        if (lease) { await state.releaseLease({lease}); report.leaseReleased = true; }
++        else report.leaseReleasePending = true;
++      } catch (error) { report.leaseReleasePending = true; report.leaseReleaseFailure = failure(error, 'lease-release'); }
++    }
++    if (report.leaseReleasePending) { report.completed = false; report.status = 'needs_reconciliation'; }
++    report.finishedAt = at();
++    try { await use.writeReport(report); }
++    catch { report.completed = false; report.status = 'paused'; report.errorCode = 'report_write'; }
++  }
++  return report;
++}
++
++if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  try {
++    need(process.argv.length === 3 && ['--verify', '--run'].includes(process.argv[2]), 'arguments');
++    if (process.argv[2] === '--verify') {
++      const invocation = await verifyChinaRetentionMaintenanceInvocation();
++      checkedChinaRetentionMaintenancePlan(await readChinaDailyPlans(ROOT));
++      console.log(JSON.stringify({verified: true, invocation, operation: CHINA_RETENTION_MAINTENANCE.operation}));
++    } else {
++      const report = await runChinaRetentionMaintenance(); console.log(JSON.stringify(report));
++      if (!report.completed && report.status !== 'lease_busy') process.exitCode = 1;
++    }
++  } catch (error) {
++    console.error(JSON.stringify({version: 1, kind: 'china-retention-maintenance-cycle-v1', completed: false,
++      errorCode: chinaRetentionMaintenanceSafeError(error)})); process.exitCode = 1;
++  }
++}
+diff --git a/tests/catalog-next-china-retention-maintenance-entry.test.mjs b/tests/catalog-next-china-retention-maintenance-entry.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..afacfef4e10a742286105bd4b2479649edf15f32
+--- /dev/null
++++ b/tests/catalog-next-china-retention-maintenance-entry.test.mjs
+@@ -0,0 +1,378 @@
++import test, {after} from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import os from 'node:os';
++import {execFileSync} from 'node:child_process';
++import {fileURLToPath, pathToFileURL} from 'node:url';
++import {createHash} from 'node:crypto';
++import {setImmediate as turn} from 'node:timers/promises';
++import {CHINA_RETENTION_MAINTENANCE as PROFILE, CHINA_RETENTION_MAINTENANCE_TARGET as TARGET,
++  checkedChinaRetentionMaintenancePlan, checkedChinaRetentionMaintenanceState,
++  verifyChinaRetentionMaintenanceInvocation, runChinaRetentionMaintenance,
++  chinaRetentionMaintenanceSafeError} from '../scripts/catalog-next/china-retention-maintenance-entry.mjs';
++import {readChinaDailyPlans} from '../scripts/catalog-next/daily-entry.mjs';
++import {maintainChinaGenerationGcQueue} from '../scripts/catalog-next/china-generation-gc-queue.mjs';
++import {hash, copy, ordered, empty, clock, fixture as gcFixture} from './helpers/catalog-next-gc-fixture.mjs';
++
++const ROOT = fileURLToPath(new URL('../', import.meta.url));
++const sourceSha = '9'.repeat(40), previousSha = '8'.repeat(40);
++const bytes = value => Buffer.from(JSON.stringify(ordered(value)));
++const digest = value => createHash('sha256').update(value).digest('hex');
++const environment = () => ({GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'jeep-jim/AvtoCena',
++  GITHUB_REPOSITORY_ID: '1289722938', GITHUB_REF: 'refs/heads/main', GITHUB_WORKFLOW_REF: PROFILE.workflow,
++  GITHUB_JOB: 'retain', GITHUB_RUN_ID: '9000', GITHUB_RUN_ATTEMPT: '1', GITHUB_SHA: sourceSha,
++  GITHUB_EVENT_NAME: 'push', GITHUB_TOKEN: 'synthetic-token', RUNNER_TEMP: os.tmpdir(), JSON_STORAGE_DRIVER: 'object'});
++const invocation = () => ({version: 1, event: 'push', sourceSha, approvedSourceSha: previousSha,
++  operation: PROFILE.operation, markerPath: PROFILE.marker});
++const complete = () => ({version: 1, kind: 'china-generation-gc-queue-report-v1', market: 'china', mode: 'drain',
++  completed: true, status: 'complete', pending: 0, enqueued: 0, collected: 0, pruned: 0, deletedObjects: 0,
++  deletedBytes: 0, alreadyAbsentObjects: 0, hostCleanupsCompleted: 0, retiredContainers: 0, filesDeleted: 0,
++  freedBytes: 0, otherMarketWrites: 0, encyclopediaWrites: 0, liveCatalogWrites: 0});
++const temporary = [];
++after(async () => { await Promise.all(temporary.map(root => fs.rm(root, {recursive: true, force: true}))); });
++async function directory(prefix) { const root = await fs.mkdtemp(path.join(os.tmpdir(), prefix)); temporary.push(root); return root; }
++
++async function markerFixture(change = () => {}) {
++  const root = await directory('china-retention-maintenance-marker-');
++  const git = args => execFileSync('/usr/bin/git', ['-c', 'core.hooksPath=/dev/null', ...args],
++    {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: {PATH: '/usr/bin:/bin'}});
++  git(['init', '--quiet']); await fs.writeFile(path.join(root, 'reviewed.txt'), 'reviewed controller\n');
++  const commit = () => { git(['add', '.']); git(['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
++    'commit', '--quiet', '-m', 'synthetic source']); return git(['rev-parse', 'HEAD']).trim(); };
++  const parent = commit(), marker = {version: 1, operation: PROFILE.operation, approvedSourceSha: parent};
++  await fs.mkdir(path.dirname(path.join(root, PROFILE.marker)), {recursive: true});
++  await change({root, marker, parent, git});
++  await fs.writeFile(path.join(root, PROFILE.marker), JSON.stringify(marker) + '\n');
++  const sha = commit(), event = {before: parent, after: sha, ref: 'refs/heads/main', created: false, deleted: false, forced: false};
++  const eventPath = path.join(root, 'event.json');
++  const save = () => fs.writeFile(eventPath, JSON.stringify(event)); await save();
++  const env = {...environment(), GITHUB_SHA: sha, GITHUB_EVENT_PATH: eventPath};
++  return {root, marker, parent, sha, event, env, save, git};
++}
++
++function absoluteImports(text, sourcePath, overrides = {}) {
++  return text.replace(/from\s+(['"])(\.[^'"]+)\1/g, (_all, _quote, specifier) =>
++    'from ' + JSON.stringify(overrides[specifier] ?? new URL(specifier, pathToFileURL(sourcePath)).href));
++}
++let prepared;
++async function syntheticAcceptedTemplate() {
++  if (prepared) return prepared;
++  prepared = (async () => {
++    const root = await directory('china-retention-maintenance-fixture-');
++    const sharingPath = path.join(ROOT, 'tests/helpers/sharing-restoration-state-fixture.mjs');
++    const originalSharing = await fs.readFile(sharingPath, 'utf8');
++    assert.equal(originalSharing.split("pricingRuntimeSha:'c'.repeat(40)").length, 2);
++    // Use the existing complete synthetic accepted chain, changing only its
++    // synthetic pricing identity to the real reviewed plan's pricing identity.
++    const sharing = absoluteImports(originalSharing.replace("pricingRuntimeSha:'c'.repeat(40)",
++      'pricingRuntimeSha:' + JSON.stringify(TARGET.pricingRuntimeSha)), sharingPath);
++    const sharingFile = path.join(root, 'sharing.mjs'); await fs.writeFile(sharingFile, sharing);
++    const detailPath = path.join(ROOT, 'tests/helpers/japan-detail-filter-stability-state-fixture.mjs');
++    const detail = absoluteImports(await fs.readFile(detailPath, 'utf8'), detailPath,
++      {'./sharing-restoration-state-fixture.mjs': pathToFileURL(sharingFile).href});
++    const detailFile = path.join(root, 'detail.mjs'); await fs.writeFile(detailFile, detail);
++    const factory = await import(pathToFileURL(detailFile).href);
++    const f = await factory.japanDetailFilterStabilityStateFixture();
++    await f.state.commit({lease: f.lease, ...f.staged,
++      evidence: factory.japanDetailFilterStabilityEvidence(f.candidate, f.nonce, f.previous.accepted)});
++    await f.state.releaseLease({lease: f.lease});
++    const view = {accepted: await f.state.read('accepted'), intent: await f.state.read('intent')};
++    const current = view.accepted.value.current;
++    const target = {...TARGET, ...Object.fromEntries(['runtimeSha', 'imageId', 'generationId', 'generationManifestSha256',
++      'pricingRuntimeSha', 'sourceObservedAt', 'sourceCursor'].map(key => [key, current[key]])),
++      publicationRunId: f.owner.runId, publicationAttempt: f.owner.attempt, publicationRevision: f.owner.revision};
++    const entryPath = path.join(ROOT, 'scripts/catalog-next/china-retention-maintenance-entry.mjs');
++    const original = await fs.readFile(entryPath, 'utf8');
++    const start = 'export const CHINA_RETENTION_MAINTENANCE_TARGET = Object.freeze(';
++    const begin = original.indexOf(start), end = original.indexOf('\n});', begin) + 4;
++    assert(begin > 0 && end > begin);
++    const rebound = original.slice(0, begin) + start + JSON.stringify(target) + ');' + original.slice(end);
++    // Only the compile-time target is rebound to synthetic accepted evidence;
++    // every production function body remains byte-identical. There is no
++    // production environment/CLI/marker target override.
++    assert.equal(rebound.slice(rebound.indexOf('const SHA =')), original.slice(original.indexOf('const SHA =')));
++    const moduleFile = path.join(root, 'entry.mjs'); await fs.writeFile(moduleFile, absoluteImports(rebound, entryPath));
++    const module = await import(pathToFileURL(moduleFile).href);
++    const plans = await readChinaDailyPlans(ROOT);
++    module.checkedChinaRetentionMaintenanceState(view, plans);
++    return {module, plans, view, precedingView: f.previous, target, time: Date.parse(f.control.now)};
++  })();
++  return prepared;
++}
++function queueStore() {
++  let current = empty(), sequence = 0;
++  const tasks = new Map(), calls = [];
++  const stored = value => ({found: true, etag: '"queue-' + ++sequence + '"', sha256: hash(bytes(value)), value: copy(value)});
++  return {tasks, calls, current: () => copy(current), assertPrivateBucket: async () => ({verified: true}),
++    readQueue: async () => copy(current),
++    async compareAndSwapQueue(previous, value) { assert.equal(current.etag, previous.etag); assert.equal(current.sha256, previous.sha256);
++      calls.push('queue-cas'); current = stored(value); },
++    async readTask(id) { const value = tasks.get(id); return value ? {found: true, etag: value.etag, data: Buffer.from(value.data), size: value.data.length} : {found: false}; },
++    async createTask(id, data, condition) { assert.deepEqual(condition, {ifNoneMatch: '*'}); assert(!tasks.has(id));
++      calls.push('task-create'); tasks.set(id, {etag: '"task-' + ++sequence + '"', data: Buffer.from(data)}); },
++    async deleteTask(id, condition) { const value = tasks.get(id); assert(value); assert.equal(value.etag, condition.expectedETag);
++      assert.equal(hash(value.data), condition.expectedSha256); calls.push('task-delete'); tasks.delete(id); return {settled: true, deleted: true}; }};
++}
++async function fixture(t, {realQueue = false} = {}) {
++  const template = await syntheticAcceptedTemplate(), values = new Map(Object.entries(copy(template.view)));
++  let sequence = 0, time = template.time, timer;
++  const f = {module: template.module, plans: copy(template.plans), target: template.target, writes: [], reads: [], reports: [], hostCalls: [],
++    beforeRead: null, afterWrite: null, clock: () => time, setClock: value => { time = value; },
++    heartbeat: () => timer(), observed: name => copy(values.get(name) ?? empty())};
++  f.replace = (name, value) => values.set(name, {found: true, etag: '"replacement-' + ++sequence + '"', sha256: hash(bytes(value)), value: copy(value)});
++  f.setObservation = (name, observation) => values.set(name, copy(observation));
++  const storage = {assertPrivateBucket: async () => ({verified: true}),
++    async read(name) { f.reads.push(name); await f.beforeRead?.(name); return f.observed(name); },
++    async compareAndSwap(name, previous, value) {
++      assert.equal(name, 'lease', 'no publication state writes'); const old = f.observed(name);
++      assert.equal(old.etag, previous.etag); assert.equal(old.sha256, previous.sha256);
++      f.writes.push({name, value: copy(value)}); f.replace(name, value); await f.afterWrite?.(name, value);
++    }};
++  f.storage = storage;
++  f.capabilities = {verifyInvocation: async () => invocation(), readDeadline: async () => new Date(template.time + 28 * 60000).toISOString(),
++    readPlans: async () => f.plans, createStorage: async () => storage,
++    createRetireHost: input => { assert.equal(input.controllerSha, sourceSha); assert.equal(input.servingPlan.runtimeSha, TARGET.runtimeSha);
++      return async args => { await args.assertAuthority(); const view = await args.readState();
++        assert.deepEqual(view, {accepted: f.observed('accepted'), intent: f.observed('intent')});
++        f.hostCalls.push(args.task.reference.generationId);
++        return {completed: true, retiredContainers: 1, filesDeleted: 3, freedBytes: 1234}; }; },
++    collectQueue: async input => { await input.assertAuthority(); return complete(); },
++    writeReport: async report => { f.reports.push(copy(report)); }};
++  f.args = {root: ROOT, environment: environment(), capabilities: f.capabilities, now: () => new Date(time).toISOString(),
++    scheduleHeartbeat: fn => { timer = fn; return () => { timer = () => assert.fail('stopped heartbeat'); }; },
++    fetcher: () => assert.fail('offline test cannot access network')};
++  f.run = () => f.module.runChinaRetentionMaintenance(f.args);
++  if (realQueue) {
++    f.original = await gcFixture(t); f.queueStorage = queueStore();
++    f.original.storage.deletionMode = 'fenced-immutable-reg-v1';
++    f.original.storage.deleteExactBatch = async objects => {
++      const results = []; for (const object of objects) { await f.original.storage.deleteIfMatch(object.key, {ifMatch: object.etag});
++        results.push({key: object.key, status: 'deleted'}); } return {settled: true, results}; };
++    const enqueued = await maintainChinaGenerationGcQueue({mode: 'enqueue-only', previousAccepted: f.original.second.accepted,
++      acceptedPublication: f.original.third, queueStorage: f.queueStorage, readState: async () => f.original.third,
++      assertAuthority: async () => {}, now: () => clock});
++    assert.equal(enqueued.pending, 1); f.queueStorage.calls.length = 0;
++    f.capabilities.collectQueue = input => maintainChinaGenerationGcQueue({...input, queueStorage: f.queueStorage,
++      generationStorage: f.original.storage});
++  }
++  return f;
++}
++const deleteCalls = f => f.original.storage.calls.filter(call => call.method === 'delete');
++
++test('fixed target is exact accepted97 plan and cannot be changed by environment or marker fields', async () => {
++  const plans = await readChinaDailyPlans(ROOT), selected = checkedChinaRetentionMaintenancePlan(plans);
++  assert.equal(selected.runtimeSha, TARGET.runtimeSha); assert.equal(digest(bytes(selected)), TARGET.planCanonicalSha256);
++  assert.equal(TARGET.publicationRevision, '864f1795c127a3d6b95d7b9b673228b3093f4338');
++  for (const key of ['runtimeTree', 'runtimeDiffSha256', 'pricingRuntimeSha']) {
++    const altered = copy(plans); altered.servingPlans.find(row => row.runtimeSha === TARGET.runtimeSha)[key] = '0'.repeat(key.endsWith('256') ? 64 : 40);
++    assert.throws(() => checkedChinaRetentionMaintenancePlan(altered), /target_plan/);
++  }
++  const extra = copy(plans); extra.servingPlans.find(row => row.runtimeSha === TARGET.runtimeSha).unexpected = true;
++  assert.throws(() => checkedChinaRetentionMaintenancePlan(extra), /target_plan/);
++  const template = await syntheticAcceptedTemplate();
++  assert.throws(() => checkedChinaRetentionMaintenanceState(template.view, plans), /target_state/,
++    'synthetic chain cannot pass the actual production pins');
++});
++
++test('real marker-only sole-child main push is admitted without any source or storage access', async () => {
++  const f = await markerFixture(); const value = await verifyChinaRetentionMaintenanceInvocation({root: f.root, environment: f.env});
++  assert.equal(value.sourceSha, f.sha); assert.equal(value.approvedSourceSha, f.parent); assert.equal(value.event, 'push');
++  assert.equal(value.operation, PROFILE.operation);
++});
++
++test('marker invocation rejects manual, replayed, foreign, dirty and bundled changes', async t => {
++  const f = await markerFixture();
++  const changes = {manual: {GITHUB_EVENT_NAME: 'workflow_dispatch'}, rerun: {GITHUB_RUN_ATTEMPT: '2'},
++    branch: {GITHUB_REF: 'refs/heads/feature'}, repository: {GITHUB_REPOSITORY: 'someone/fork'},
++    repositoryId: {GITHUB_REPOSITORY_ID: '99'}, workflow: {GITHUB_WORKFLOW_REF: PROFILE.workflow.replace('main', 'other')},
++    job: {GITHUB_JOB: 'daily'}, head: {GITHUB_SHA: '1'.repeat(40)}};
++  for (const [name, change] of Object.entries(changes)) await t.test(name, async () => {
++    await assert.rejects(verifyChinaRetentionMaintenanceInvocation({root: f.root, environment: {...f.env, ...change}}), /maintenance_(workflow|source|event)/);
++  });
++  for (const name of ['created', 'forced', 'deleted', 'before', 'after']) await t.test('push-' + name, async () => {
++    const g = await markerFixture(); g.event[name] = ['before', 'after'].includes(name) ? '0'.repeat(40) : true; await g.save();
++    await assert.rejects(verifyChinaRetentionMaintenanceInvocation({root: g.root, environment: g.env}), /push_transition/);
++  });
++  for (const [name, change] of Object.entries({extra: ({marker}) => { marker.runtimeSha = TARGET.runtimeSha; },
++    operation: ({marker}) => { marker.operation = 'another-operation'; }, parent: ({marker}) => { marker.approvedSourceSha = previousSha; },
++    bundled: async ({root}) => fs.writeFile(path.join(root, 'unexpected.txt'), 'not marker-only')})) await t.test(name, async () => {
++    const g = await markerFixture(change);
++    await assert.rejects(verifyChinaRetentionMaintenanceInvocation({root: g.root, environment: g.env}), /readonly_invocation_(marker_contract|approved_parent|marker_only_diff)/);
++  });
++  await fs.writeFile(path.join(f.root, 'reviewed.txt'), 'unreviewed\n');
++  await assert.rejects(verifyChinaRetentionMaintenanceInvocation({root: f.root, environment: f.env}), /maintenance_source/);
++});
++
++test('wrong native deadline metadata and target plan stop before storage and every CAS', async t => {
++  for (const scenario of ['metadata', 'expired', 'future-deadline', 'plan']) await t.test(scenario, async () => {
++    const f = await fixture(t);
++    f.capabilities.createStorage = () => assert.fail('must refuse before storage');
++    if (scenario === 'plan') f.plans.servingPlans.find(row => row.runtimeSha === TARGET.runtimeSha).unexpected = true;
++    else if (scenario === 'expired') f.capabilities.readDeadline = async () => new Date(f.clock()).toISOString();
++    else if (scenario === 'future-deadline') f.capabilities.readDeadline = async () => new Date(f.clock() + 29 * 60000).toISOString();
++    else {
++      delete f.capabilities.readDeadline;
++      f.args.fetcher = async () => new Response(JSON.stringify({total_count: 1, jobs: [{name: 'wrong-job', run_id: 9000,
++        head_sha: sourceSha, status: 'in_progress', conclusion: null, started_at: new Date(f.clock()).toISOString()}]}), {status: 200});
++    }
++    const result = await f.run(); assert.equal(result.completed, false); assert.equal(f.reads.length, 0); assert.equal(f.writes.length, 0);
++    assert.equal(result.errorCode, scenario === 'metadata' ? 'deadline_job_name' : scenario === 'plan' ? 'target_plan' : 'deadline');
++  });
++});
++
++test('exact current pins and committed publication owner are checked before lease acquisition', async t => {
++  const template = await syntheticAcceptedTemplate();
++  for (const key of ['runtimeSha', 'imageId', 'generationId', 'generationManifestSha256', 'pricingRuntimeSha', 'sourceObservedAt', 'sourceCursor',
++    'publicationRunId', 'publicationRevision']) await t.test(key, async () => {
++    // A literal-rebound module makes each mismatched expectation independently
++    // observable without falsifying any signed/hashed synthetic state proof.
++    const original = await fs.readFile(path.join(ROOT, 'scripts/catalog-next/china-retention-maintenance-entry.mjs'), 'utf8');
++    const target = {...template.target, [key]: key === 'sourceCursor' ? 999 : key === 'sourceObservedAt' ? '2026-11-28T11:58:00.000Z'
++      : key === 'imageId' ? 'sha256:' + 'e'.repeat(64) : key === 'generationId' ? 'gen_china_999_1'
++        : key === 'publicationRunId' ? '999' : key.endsWith('Sha256') ? 'e'.repeat(64) : 'e'.repeat(40)};
++    const start = original.indexOf('export const CHINA_RETENTION_MAINTENANCE_TARGET = Object.freeze(');
++    const end = original.indexOf('\n});', start) + 4;
++    const modified = original.slice(0, start) + 'export const CHINA_RETENTION_MAINTENANCE_TARGET = Object.freeze(' + JSON.stringify(target) + ');' + original.slice(end);
++    const file = path.join(await directory('china-retention-maintenance-negative-'), 'entry.mjs');
++    await fs.writeFile(file, absoluteImports(modified, path.join(ROOT, 'scripts/catalog-next/china-retention-maintenance-entry.mjs')));
++    const module = await import(pathToFileURL(file).href), f = await fixture(t);
++    const result = await module.runChinaRetentionMaintenance(f.args);
++    assert.equal(result.completed, false); assert.equal(f.writes.length, 0); assert.equal(f.hostCalls.length, 0);
++    assert(['target_state', 'target_publication', 'target_plan', 'operation_failed'].includes(result.errorCode), JSON.stringify(result));
++  });
++});
++
++test('valid different accepted runtime, unknown future runtime, unresolved state and nonprivate storage cause zero CAS', async t => {
++  for (const scenario of ['valid-prior-runtime', 'unknown-future-runtime', 'unresolved', 'privacy']) await t.test(scenario, async () => {
++    const f = await fixture(t);
++    if (scenario === 'valid-prior-runtime') {
++      const {precedingView} = await syntheticAcceptedTemplate();
++      f.setObservation('accepted', precedingView.accepted); f.setObservation('intent', precedingView.intent);
++    } else if (scenario === 'unknown-future-runtime') {
++      const accepted = f.observed('accepted').value;
++      accepted.current.runtimeSha = 'f'.repeat(40);
++      f.replace('accepted', accepted); // A new runtime cannot borrow the old accepted proof.
++    } else if (scenario === 'unresolved') f.replace('intent', {...f.observed('intent').value, status: 'pending', resolution: null});
++    else f.storage.assertPrivateBucket = async () => ({verified: false});
++    f.capabilities.collectQueue = () => assert.fail('scope must stop before queue');
++    f.capabilities.createRetireHost = () => assert.fail('scope must stop before host capability');
++    const result = await f.run(); assert.equal(result.completed, false); assert.equal(f.writes.length, 0);
++    assert.equal(result.leaseAcquired, false); assert.equal(result.targetVerifiedBeforeLease, false);
++    if (scenario === 'valid-prior-runtime') assert.equal(result.errorCode, 'target_state');
++  });
++});
++
++test('real retired queue drains under code-update accepted state, preserving all current/rollback and other objects', async t => {
++  const f = await fixture(t, {realQueue: true}), before = {accepted: f.observed('accepted'), intent: f.observed('intent')};
++  const result = await f.run(); assert.equal(result.completed, true, JSON.stringify(result)); assert.equal(result.status, 'complete');
++  assert.equal(result.targetVerifiedBeforeLease, true); assert.equal(result.leaseReleased, true); assert.equal(result.retention.pending, 0);
++  assert.equal(result.retention.collected, 1); assert.deepEqual(f.hostCalls, ['gen_china_1001_1']);
++  assert(!f.original.storage.objects.has(f.original.completeKey));
++  for (const key of f.original.protectedKeys) assert(f.original.storage.objects.has(key), key);
++  assert.deepEqual({accepted: f.observed('accepted'), intent: f.observed('intent')}, before);
++  assert.deepEqual(f.writes.map(row => row.name), ['lease', 'lease']);
++  for (const key of ['supplierRequests', 'sourcePreparations', 'applicationBuilds', 'publicationReservations', 'acceptedStateWrites', 'intentStateWrites'])
++    assert.equal(result[key], 0);
++  assert.deepEqual(f.reports, [result]);
++});
++
++test('protected accepted target is refused by the before-retirement fence', async t => {
++  const f = await fixture(t);
++  f.capabilities.collectQueue = async input => {
++    await assert.rejects(input.beforeCollect({task: {reference: f.observed('accepted').value.current},
++      assertAuthority: input.assertAuthority, readState: input.readState}), /protected_target/);
++    return {...complete(), completed: false, status: 'paused', pending: 1};
++  };
++  const result = await f.run(); assert.equal(result.completed, false); assert.equal(result.leaseReleased, true); assert.equal(f.hostCalls.length, 0);
++});
++
++test('state change after lease acquisition stops before queue and conditionally releases only own lease', async t => {
++  const f = await fixture(t, {realQueue: true}); let changed = false;
++  f.afterWrite = async (_name, value) => { if (!changed && value.status === 'held') { changed = true; f.replace('accepted', f.observed('accepted').value); } };
++  const result = await f.run(); assert.equal(result.errorCode, 'state_changed'); assert.equal(result.completed, false);
++  assert.equal(result.leaseReleased, true); assert.equal(f.hostCalls.length, 0); assert.equal(deleteCalls(f).length, 0); assert.equal(f.queueStorage.calls.length, 0);
++});
++
++test('fresh foreign lease blocks acquisition; replacement lease during GC is never released', async t => {
++  for (const phase of ['before', 'during']) await t.test(phase, async () => {
++    const f = await fixture(t, {realQueue: true});
++    const replace = () => f.replace('lease', {version: 1, kind: 'china-market-lease-v1', market: 'china', epoch: 1,
++      owner: {runId: '7777', attempt: '1', revision: '7'.repeat(40)}, nonce: 'b'.repeat(32), status: 'held',
++      acquiredAt: new Date(f.clock()).toISOString(), expiresAt: new Date(f.clock() + 60000).toISOString(), releasedAt: null});
++    if (phase === 'before') replace(); else { const collect = f.capabilities.collectQueue; f.capabilities.collectQueue = input => { replace(); return collect(input); }; }
++    const result = await f.run(); assert.equal(result.completed, false); assert.equal(result.status, phase === 'before' ? 'lease_busy' : 'needs_reconciliation');
++    assert.equal(f.writes.length, phase === 'before' ? 0 : 1); assert.equal(f.hostCalls.length, 0); assert.equal(deleteCalls(f).length, 0);
++    assert.equal(f.observed('lease').value.owner.runId, '7777');
++  });
++});
++
++test('renewal uses fresh unchanged state and never resets native job deadline', async t => {
++  const f = await fixture(t, {realQueue: true}), initial = f.clock(), before = f.queueStorage.current(), collect = f.capabilities.collectQueue;
++  f.capabilities.collectQueue = async input => {
++    for (const minutes of [8, 16]) { f.setClock(initial + minutes * 60000); await input.assertAuthority(); }
++    f.setClock(initial + 28 * 60000); return collect(input);
++  };
++  const result = await f.run(); assert.equal(result.status, 'deadline', JSON.stringify(result)); assert.equal(result.completed, false);
++  assert.equal(result.leaseReleased, true); assert.deepEqual(f.queueStorage.current(), before);
++  assert.deepEqual(f.writes.map(row => row.value.status), ['held', 'held', 'held', 'released']);
++  assert.equal(f.hostCalls.length, 0); assert.equal(deleteCalls(f).length, 0);
++});
++
++test('uncertain exact deletion stays pending, is not retried and never exports raw storage failures', async t => {
++  const f = await fixture(t, {realQueue: true}), accepted = f.observed('accepted');
++  f.original.storage.afterDelete = async () => { throw Error('private object URL with secret token'); };
++  const result = await f.run(); assert.equal(result.completed, false); assert.equal(result.status, 'needs_reconciliation');
++  assert.equal(result.leaseReleased, true); assert.equal(result.retention.pending, 1); assert.equal(f.queueStorage.tasks.size, 1);
++  assert.equal(deleteCalls(f).length, 1); assert.deepEqual(f.observed('accepted'), accepted);
++  assert(!JSON.stringify(result).includes('private object')); assert(!JSON.stringify(result).includes('catalog/market-rebuild'));
++});
++
++test('coalesced uncertain heartbeat cannot grant foreground cleanup authority or renewal', async t => {
++  const f = await fixture(t); let leaseReads = 0;
++  f.capabilities.collectQueue = async input => {
++    let finish; const waiting = new Promise(resolve => { finish = resolve; });
++    f.beforeRead = async name => { if (name === 'lease') { leaseReads++; await waiting;
++      throw Object.assign(Error('china_state_storage_transport'), {stateStorageFailure: {version: 1,
++        kind: 'china-state-storage-failure-v1', method: 'GET', target: 'lease', part: 'document', phase: 'headers', attempts: 3, cause: 'ECONNRESET'}}); } };
++    f.heartbeat(); f.heartbeat(); f.heartbeat(); await turn(); assert.equal(leaseReads, 1);
++    finish(); await turn(); assert.equal(f.writes.length, 1, 'uncertain heartbeat cannot renew');
++    f.beforeRead = null; await input.assertAuthority(); return complete();
++  };
++  const result = await f.run(); assert.equal(result.completed, true, JSON.stringify(result)); assert.equal(result.heartbeatReadUncertainty.observations, 1);
++  assert.equal(result.leaseReleased, true); assert.equal(f.writes.length, 2);
++});
++
++test('lost lease PUT response uses exact readback without a second acquire', async t => {
++  const f = await fixture(t); let lost = false;
++  f.afterWrite = async (_name, value) => { if (!lost && value.status === 'held') { lost = true; throw Error('private transport failure'); } };
++  const result = await f.run(); assert.equal(result.completed, true); assert.equal(result.leaseReleased, true);
++  assert.deepEqual(f.writes.map(row => row.value.status), ['held', 'released']);
++  assert(!JSON.stringify(result).includes('private transport'));
++});
++
++test('source/build/reserve callbacks and adversarial error payloads cannot extend capability or report', async () => {
++  for (const name of ['prepareSource', 'build', 'reserve', 'commit', 'retireTerminalAppImage'])
++    await assert.rejects(runChinaRetentionMaintenance({capabilities: {[name]: () => assert.fail()}}), /maintenance_arguments/);
++  let reads = 0; const getter = Object.defineProperty({}, 'message', {get() { reads++; throw Error('private'); }});
++  const proxy = new Proxy({}, {get() { reads++; throw Error('private'); }, getOwnPropertyDescriptor() { reads++; throw Error('private'); }});
++  for (const value of [getter, proxy, Error('china_retention_maintenance_target_state private-token'), Error('https://private.invalid/?token=secret')])
++    assert.equal(chinaRetentionMaintenanceSafeError(value), 'operation_failed');
++  assert.equal(reads, 0);
++});
++
++test('workflow is marker-only, serial and protected, and verifies before step-only storage/SSH credentials', async () => {
++  const workflow = await fs.readFile(path.join(ROOT, '.github/workflows/catalog-next-china-retention-maintenance.yml'), 'utf8');
++  assert(workflow.includes('paths: [' + PROFILE.marker + ']')); assert(workflow.includes('branches: [main]'));
++  assert(!/workflow_dispatch|workflow_run|schedule:|AUTO_API|AJES|SOURCE_TOKEN/.test(workflow));
++  assert(workflow.includes('group: catalog-next-china')); assert(workflow.includes('cancel-in-progress: false'));
++  assert(workflow.includes('environment: regcloud-staging')); assert(workflow.includes('timeout-minutes: 30'));
++  const verify = workflow.indexOf('china-retention-maintenance-entry.mjs --verify'), credentials = workflow.indexOf('SSH_PRIVATE_KEY:');
++  assert(verify > 0 && credentials > verify); assert(!workflow.slice(0, verify).includes('secrets.'));
++  assert(workflow.includes('GITHUB_TOKEN: ${{ github.token }}')); assert(workflow.includes('--untracked-files') === false);
++  assert(workflow.includes('node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-china-retention-maintenance-entry.test.mjs'));
++  const required = await fs.readFile(path.join(ROOT, '.github/workflows/verify-china-photo-code.yml'), 'utf8');
++  const pushPaths = required.slice(required.indexOf('    paths:'), required.indexOf('\npermissions:'));
++  for (const name of ['scripts/catalog-next/china-retention-maintenance-entry.mjs',
++    '.github/workflows/catalog-next-china-retention-maintenance.yml']) assert(pushPaths.includes('      - ' + name + '\n'), name);
++});

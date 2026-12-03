@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "kind": "release98-accepted-live-evidence-publication-v1",
+  "passed": true,
+  "repository": "jeep-jim/AvtoCena",
+  "branch": "work/release98-accepted-live-evidence-20261203",
+  "branchUrl": "https://github.com/jeep-jim/AvtoCena/tree/work/release98-accepted-live-evidence-20261203",
+  "commitSha": "4bf0deb41cc16688933badc295a8b56ac596c81c",
+  "commitUrl": "https://github.com/jeep-jim/AvtoCena/commit/4bf0deb41cc16688933badc295a8b56ac596c81c",
+  "treeSha": "f25f889f7b1f84927c033c458a517c3199f4bafa",
+  "soleParentSha": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "baseTreeSha": "ac46d2c25c4d0b622f7a59fc4f64f4d880eb224a",
+  "scope": "Exactly 10 added documentation/evidence files; no application, controller, workflow or invocation-marker changes.",
+  "nativeReadback": {
+    "canonicalCommitParentAndTreeVerified": true,
+    "nativeTreeEqualsIsolatedIndexTree": true,
+    "exactTenAdditions": true,
+    "allTenNativeBlobShasMatchLocalBytes": true,
+    "utf8FilesWithActualNativeContentByteEquality": 6,
+    "binaryFilesWithNativeCreateBlobAndCanonicalTreeShaPlusLocalSha256": 4,
+    "binaryPayloadsDownloadedForReadback": false,
+    "branchRefVerified": true,
+    "mainBeforeSha": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+    "mainAfterSha": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+    "mainUnchanged": true
+  },
+  "evidence": {
+    "fileManifest": "release98-accepted-live-evidence-file-manifest.json",
+    "fileManifestSha256": "c38f94932eec29a0af7a4db1b80b1566afecc52a487f285e6615a8672db4b5a5",
+    "preparationSha256": "4f4e1f0164cf0d0244a2f85490645211c31289edc6bf06e050edf7cbe460ca48",
+    "privateNativeRecordSha256": "c34a210954e881568f7df0405b19aa3fbab5a8469fe5dd9711610e0e297e472a",
+    "acceptedAuditSha256": "ed88b6cf453e2afb8edee3af3d59e4a9e577fe1db00d4217d847f0209fa1e331",
+    "acceptedSummarySha256": "00a7094a13fe486cb3b5dbc94783378c525c9868a54d6bb78a26b128fd2018cd",
+    "rootLiveReviewSha256": "ab0cf0c5f8851c863d6470c88cfddc00c558c699715e5700f3f4d9549e9a461d"
+  },
+  "checkedAt": "2026-12-03T12:17:37.483056+00:00",
+  "checkedAtKrasnoyarsk": "2026-12-03T19:17:37.483056+07:00",
+  "limitations": [
+    "This publication preserves existing accepted-release and separate live-review evidence; it does not perform a new deployment, host action, provider request or site check.",
+    "The original CI screenshots and frozen auditor criteria were not edited. The root live review is separate evidence.",
+    "Only the four exact JPEGs already included in the approved git-safe live-review directory are published; the private initial dealer loading screenshot is excluded.",
+    "The branch is independent of main. These ten existing blob SHAs may be reused in a separately reviewed later controller tree."
+  ]
+}

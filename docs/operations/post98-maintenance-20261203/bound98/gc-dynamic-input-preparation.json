@@ -1,0 +1,108 @@
+{
+  "kind": "bound98-gc-dynamic-fixture-input-preparation",
+  "sourceBase": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "initialRun": "gc-targeted-tests.log",
+  "initialFailure": "Missing sparse dynamic sharing-restoration-state-fixture.mjs; no runtime application failure inferred",
+  "materializedExactUnchangedInputs": [
+    {
+      "path": "tests/helpers/sharing-restoration-state-fixture.mjs",
+      "sha256": "8d15714860c53638fb3027fac908f433f4592eec14ae3aef1897723c6829e4de",
+      "gitBlobSha": "ee3725dab3153dd7c46dd44ac35eeb3bd96e0454",
+      "bytes": 5303
+    },
+    {
+      "path": "tests/helpers/japan-chassis-public-dto-state-fixture.mjs",
+      "sha256": "eb5168a67c4df7130f56bfcfe755e30645919f6d04f960409fb286bf8de7faea",
+      "gitBlobSha": "dfa5110c436eb4b35a2e712279aa02ef1a7230dc",
+      "bytes": 4743
+    },
+    {
+      "path": "tests/helpers/japan-chassis-reliability-fixture.mjs",
+      "sha256": "a28901a10e906643e9f4d7811877a333385b2865b6409da54d8bd2761064beae",
+      "gitBlobSha": "d0e4b465194ce06a0909f513f39e0df5b23b2ab4",
+      "bytes": 3437
+    },
+    {
+      "path": "tests/helpers/selection-state-acceptance-fixture.mjs",
+      "sha256": "a71e1a590243042f8fbd1b5b4190866aef2a2740fa7a2aa2496b679ff8b121ac",
+      "gitBlobSha": "9ce5f98836d2b1ff1f7c0d656c6c6fa2115546a0",
+      "bytes": 12357
+    },
+    {
+      "path": "tests/helpers/japan-mini-related-count-state-fixture.mjs",
+      "sha256": "47a21d436cc1b5763a9840896b7a76afd7dc9ba0f2da40bfa86035114091a25d",
+      "gitBlobSha": "f9ec78a3908aa4b127d6a7b72db7f681c2e0ce4b",
+      "bytes": 6012
+    },
+    {
+      "path": "tests/helpers/selection-entry-fixture.mjs",
+      "sha256": "9bf243fc842517ef6ae5a9c1b691399eb21389d8370806d009fe916ee8703c7e",
+      "gitBlobSha": "60e1d42b769215c4e33ef83bde40a06437ea55d1",
+      "bytes": 4093
+    },
+    {
+      "path": "tests/helpers/japan-source-price-order-report-fixture.mjs",
+      "sha256": "17603f1a8f11cec023d083bd185a09d1a89e4443d4187c4fb59987b4c83c1313",
+      "gitBlobSha": "2e4e95a4f413ae47126b258061f30038f5a8b4dc",
+      "bytes": 4382
+    },
+    {
+      "path": "scripts/catalog-next/japan-crossover-browser.mjs",
+      "sha256": "13d184fb89e36d696db7944f98ee0c614160de93516e7bf150096584d58c26d2",
+      "gitBlobSha": "6d459d4fe761a2322f69fcdb2fee3486bfdf348e",
+      "bytes": 14554
+    },
+    {
+      "path": "tests/helpers/japan-mini-related-count-live-fixture.mjs",
+      "sha256": "374777093f1007fb57fac63a0f827caa8b0f5c44f7674e3b5fc8bca01022c0b9",
+      "gitBlobSha": "81f68350cd5492c7c6c7daabc124f262c6079830",
+      "bytes": 4677
+    },
+    {
+      "path": "tests/helpers/sharing-restoration-browser-fixture.mjs",
+      "sha256": "53de98413d0c68f0f719860de0699fb58482de55514524fcf90a95a0af3eb347",
+      "gitBlobSha": "9d6e3f9c1a51b1c9761956fc9d2588b1caeac982",
+      "bytes": 4518
+    },
+    {
+      "path": "tests/helpers/japan-source-count-report-fixture.mjs",
+      "sha256": "522477ec49e92f708328d87197ea1dadc0e357a82d6cddf5d66e2440da795ee2",
+      "gitBlobSha": "3c625f7672fdb567e4666a33d252bb1559b8555d",
+      "bytes": 5075
+    },
+    {
+      "path": "scripts/catalog-next/japan-source-price-order-browser.mjs",
+      "sha256": "259316f417e984513db8aabac969147aa6b894f57e88d04806e0b95d6f61a90d",
+      "gitBlobSha": "f8bbf3d869b624653281205a474c0604c502823d",
+      "bytes": 34123
+    },
+    {
+      "path": "scripts/catalog-next/japan-stability-browser.mjs",
+      "sha256": "b3526301df7ddb5390a73c3b00e0eee1f12997d5a465e38417ba10eb7df54edc",
+      "gitBlobSha": "19c5da53d62b4b497fde4253fc281bd61f66e32d",
+      "bytes": 47531
+    },
+    {
+      "path": "tests/helpers/selection-social-preview-fixture.mjs",
+      "sha256": "6f7361058a88038a59316d1e8481e639b654ede23f8e89397a2b2ecfc47c80b7",
+      "gitBlobSha": "6dedfe3283d1ce9416a5d69de9d3b98bf27a51bf",
+      "bytes": 1783
+    },
+    {
+      "path": "scripts/catalog-next/japan-price-sort-browser.mjs",
+      "sha256": "5d97cfdbabaa0c7e706bcf13ec00e98614e8cc4ee718989c78003c6cdaf7f4d0",
+      "gitBlobSha": "2f29a58cc9c0029a571b6fea406b96964f51c3b4",
+      "bytes": 26658
+    },
+    {
+      "path": ".github/workflows/catalog-next-china-retention.yml",
+      "sha256": "6fdfd2a6ca060ab7784c7543f854d16130bd545fdcd11c037b01087ec7cdd95a",
+      "bytes": 3377
+    }
+  ],
+  "dependencyClosureVisited": 65,
+  "source11NotModified": true,
+  "nativeOrNetworkCalls": 0,
+  "secondRun": "gc-targeted-tests-final.log",
+  "secondFailure": "One unchanged workflow file absent from sparse checkout;148passed and1missing-file failure; no source modification"
+}

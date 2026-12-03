@@ -1,0 +1,41 @@
+FFFF
+======================================================================
+FAIL: test_serving_requires_effective_tcp_ipv4_loopback_binding (__main__.Post98ResourceTests.test_serving_requires_effective_tcp_ipv4_loopback_binding) (endpoint='3000/udp', address='127.0.0.1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp56_6qu_5/tests/test.py", line 139, in test_serving_requires_effective_tcp_ipv4_loopback_binding
+    with self.assertRaisesRegex(RuntimeError, '^post98_resources_serving$'):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+======================================================================
+FAIL: test_serving_requires_effective_tcp_ipv4_loopback_binding (__main__.Post98ResourceTests.test_serving_requires_effective_tcp_ipv4_loopback_binding) (endpoint='3000/tcp', address='192.0.2.123')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp56_6qu_5/tests/test.py", line 139, in test_serving_requires_effective_tcp_ipv4_loopback_binding
+    with self.assertRaisesRegex(RuntimeError, '^post98_resources_serving$'):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+======================================================================
+FAIL: test_serving_requires_effective_tcp_ipv4_loopback_binding (__main__.Post98ResourceTests.test_serving_requires_effective_tcp_ipv4_loopback_binding) (endpoint='3000/tcp', address='::')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp56_6qu_5/tests/test.py", line 139, in test_serving_requires_effective_tcp_ipv4_loopback_binding
+    with self.assertRaisesRegex(RuntimeError, '^post98_resources_serving$'):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+======================================================================
+FAIL: test_serving_requires_effective_tcp_ipv4_loopback_binding (__main__.Post98ResourceTests.test_serving_requires_effective_tcp_ipv4_loopback_binding) (endpoint='3000/tcp', address='')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp56_6qu_5/tests/test.py", line 139, in test_serving_requires_effective_tcp_ipv4_loopback_binding
+    with self.assertRaisesRegex(RuntimeError, '^post98_resources_serving$'):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.021s
+
+FAILED (failures=4)

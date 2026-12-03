@@ -1,0 +1,20 @@
+{
+  "kind": "post98-operations-eba9-base-and-apply-proof-v1",
+  "baseCommit": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+  "baseTree": "ac46d2c25c4d0b622f7a59fc4f64f4d880eb224a",
+  "soleParent": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+  "parentToBaseOnlyChange": {
+    "status": "M",
+    "path": ".github/market-runs/catalog-next-china-photo-release.json"
+  },
+  "markerInheritedFromBaseNotCreatedOrModified": true,
+  "frozenInputPatchSha256": "f6ec11543f7fab08e75f6351a624146dab4cf4a0480ac08cedafd435e9c9384f",
+  "frozen84bManifestSha256": "6624ad8f085156de83bb38b53a8253963abf942b0481c95c29b7e8a73fad55ef",
+  "gitApplyCheck": true,
+  "new11PathDiffByteIdenticalToFrozen84bPatch": true,
+  "all11PayloadsByteIdenticalToFrozenManifest": true,
+  "sourceFileCount": 11,
+  "targetBindingChanged": false,
+  "testsRun": false,
+  "nativeOrHostActions": false
+}

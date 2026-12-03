@@ -1,0 +1,13 @@
+--- a/.github/workflows/verify-china-photo-code.yml
++++ b/.github/workflows/verify-china-photo-code.yml
+@@ -5,6 +5,10 @@
+     paths:
+       - .github/workflows/verify-china-photo-code.yml
+       - .github/workflows/catalog-next-china-photo-release.yml
++      - .github/workflows/catalog-next-resource-snapshot-post98.yml
++      - scripts/catalog-next/resource-snapshot-post98-entry.mjs
++      - scripts/regcloud-resource-snapshot-post98-20261203.py
++      - tests/regcloud-resource-snapshot-post98-20261203.test.py
+       - .github/workflows/catalog-next-china-retention-maintenance.yml
+       - .github/operations/catalog-next/china-code-serving-plan.json
+       - .github/operations/catalog-next/china-serving-plan.json

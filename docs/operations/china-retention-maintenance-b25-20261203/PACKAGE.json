@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "kind": "china-retention-maintenance-b25-package-v1",
+  "stage": "NOT_FOR_EXECUTION_pending_actual98_binding",
+  "files": [
+    {
+      "path": "file-manifest.json",
+      "bytes": 1671,
+      "sha256": "134f4197c8d62818c4e4325a9e86277b7cca336665a8358cd31baffcb16b3247"
+    },
+    {
+      "path": "validation.json",
+      "bytes": 2733,
+      "sha256": "bc05d109be07345f3907ffca2f631878f85686a6a7090bcd51f5b09a548161fa"
+    },
+    {
+      "path": "rebase-review.json",
+      "bytes": 2206,
+      "sha256": "d622f874cf0acdf043584306b12cbbd409dccd349ca05d0a61a2c4291b7d4b3d"
+    },
+    {
+      "path": "china-retention-maintenance-b25.patch",
+      "bytes": 54059,
+      "sha256": "17186fc470230626ae046f4bfd18f86443246839cb03666a5fd13b212a715aeb"
+    },
+    {
+      "path": "targeted-tests.log",
+      "bytes": 12078,
+      "sha256": "9a791934ebb3f0896b68c0f9d31a3ce5e341615b3e234ee632dda79e392dad67"
+    }
+  ],
+  "ignoredFilesToIncludeExplicitly": [
+    "targeted-tests.log"
+  ],
+  "privateMaterialIncluded": false,
+  "newExternalActions": 0
+}
