@@ -1,4 +1,4 @@
-# Read fixed saved failure metadata after release94 FIT/GS6 and BMW/MINI UI observations on 2026-12-02; no supplier queries or writes.
+# Read three fixed saved failure metadata slots after the post-release96 FIT/GS6 partial-list and count503 observation on 2026-12-03; no supplier queries or writes.
 name: Inspect Japan usability saved failure - read only
 on:
   push:
