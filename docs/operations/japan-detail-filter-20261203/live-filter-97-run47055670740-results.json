@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "kind": "catalog-filter-live-after-release97-v1",
+  "startedAtUtc": "2026-12-03T07:10:18.717Z",
+  "finishedAtUtc": "2026-12-03T07:10:34.459Z",
+  "passed": false,
+  "binding": {
+    "controllerSha": "7bcda03b697bfd78ede9bde7b220388656c2f461",
+    "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "runtimeParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+    "runId": "47055670740",
+    "attempt": 1,
+    "runNumber": 1,
+    "branch": "work/catalog-filter-live-after-release97-20261203",
+    "scopeVerified": true
+  },
+  "scenario": {
+    "market": "china",
+    "make": "BMW",
+    "model": "X3",
+    "city": "Новокузнецк",
+    "widths": [
+      390,
+      1440
+    ],
+    "height": 900,
+    "fixedSelections": 2,
+    "preconditions": "BMW and X3 must be available in the ordinary controls and return nonempty matching results. No alternative selection or retry."
+  },
+  "limits": {
+    "healthBytes": 65536,
+    "healthMs": 30000,
+    "totalMs": 300000,
+    "caseMs": 120000,
+    "actionMs": 30000,
+    "requests": 200,
+    "observedRequests": 512,
+    "catalogRequests": 12,
+    "apiRequests": 12,
+    "staticRequests": 160,
+    "decodedBytes": 33554432,
+    "reportBytes": 65536,
+    "requestAndDecodedByteBudgetsApplyPerCase": true,
+    "maxAllowedSiteRequestsIncludingHealth": 404,
+    "decodedByteBudgetThresholdIncludingHealth": 67371008,
+    "decodedBytesPolicy": "Abort on first observed threshold excess; a Network.dataReceived chunk can overshoot. Actual decodedBytes are retained."
+  },
+  "health": [
+    {
+      "phase": "before-390",
+      "status": 200,
+      "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "capturedAtUtc": "2026-12-03T07:10:24.639Z",
+      "bytes": 217,
+      "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+    },
+    {
+      "phase": "after-390",
+      "status": 200,
+      "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "capturedAtUtc": "2026-12-03T07:10:34.414Z",
+      "bytes": 217,
+      "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+    }
+  ],
+  "cases": [
+    {
+      "width": 390,
+      "height": 900,
+      "startedAtUtc": "2026-12-03T07:10:29.688Z",
+      "passed": false,
+      "steps": [],
+      "visibility": [],
+      "closedObservations": [],
+      "selectionPreconditionFailed": false,
+      "pageErrors": [],
+      "rsc": [],
+      "redirects": [],
+      "apiResponses": [],
+      "screenshots": [
+        "390-failure.png"
+      ],
+      "network": {
+        "maxStage": 0,
+        "observed": 96,
+        "sent": 53,
+        "sentByScope": {
+          "catalog": 1,
+          "api": 0,
+          "static": 52
+        },
+        "blocked": {
+          "image_out_of_scope": 25,
+          "unrelated": 3,
+          "static": 9,
+          "auth": 2,
+          "prefetch": 4
+        },
+        "sentMethods": {
+          "GET": 53,
+          "HEAD": 0
+        },
+        "decodedBytes": 2114561,
+        "completedDataResponses": 1,
+        "completedRscResponses": 0,
+        "pendingDataRequests": 0,
+        "pendingRscRequests": 0,
+        "failure": "filter_live_blocked_unrelated"
+      },
+      "initialCookies": 0,
+      "documentStatus": 200,
+      "openingScroll": {
+        "requestedWheelDeltaY": 900,
+        "actualScrollY": 900
+      },
+      "error": {
+        "stage": "open_panel",
+        "code": "filter_live_network_scope",
+        "timeout": false
+      },
+      "finishedAtUtc": "2026-12-03T07:10:33.804Z"
+    }
+  ],
+  "sourceHashes": {
+    ".github/workflows/catalog-filter-live-after-release97-20261203.yml": "2a79e21cb4bb2cc128e1c885fee9a0faa70e05b6e97fe79cd0a522aabc8fc600",
+    "scripts/catalog-next/catalog-filter-live-after-release97-20261203.mjs": "aae9aac3963b8961933028001fa13dfbb21b033299c4446a1c0c14932b9adf96",
+    "tests/catalog-filter-live-after-release97-20261203.test.mjs": "6321c4e48513b432c12d4d261c648aa80c5aa5c12004c0a557183e660382aefd",
+    "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+    "apps/web/app/(public)/cars/layout.tsx": "6429d6f60a8d899896bad762c2d80336cd420caa3639ee378636450241b14c7a",
+    "apps/web/app/(public)/cars/loading.tsx": "95064e8e4835208d2160b2bf684d57fbad09be982d500cc811879d2ed34c6506",
+    "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+    "apps/web/components/catalog/CatalogFilters.tsx": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+    "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+    "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+    "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7",
+    "tests/browser/dealer-selection.mjs": "b8f69a3635fdfb26fe9a1b48fb0191a2252a0985ccdd8eb5a83b5fcfaf2d58c3"
+  },
+  "responseSubstitution": false,
+  "driverRetries": 0,
+  "directSupplierApiRequests": 0,
+  "productionMutationRequestsSent": 0,
+  "authenticatedSessions": 0,
+  "limitations": [
+    "This is a one-time public China UI observation, not a release gate or a Japan/provider check.",
+    "Photo/proxy and external image requests are blocked. Card DOM remains unchanged; this does not verify photo delivery.",
+    "Anonymous auth bootstrap GETs are blocked; no account or authentication flow is exercised.",
+    "Unchosen Next/browser prefetches are blocked; no third catalog or card is visited.",
+    "390px Chromium is mobile viewport emulation, not proof about a real iOS browser or virtual keyboard.",
+    "Visibility sampling reports observed gaps. A missing sample or a truncated observation never proves continuous visibility.",
+    "Any observed outer-panel gap is a remaining UX finding, independent of successful settled checkpoints.",
+    "Close during pending completion is only covered if an actual in-flight RSC completes in that observed close window. No delay or third selection is induced.",
+    "The separate exact offline fixture covers close during a replacement gap; it does not substitute for a live Next/RSC observation."
+  ],
+  "phase": "health_after_390",
+  "tooling": {
+    "node": "v24.22.3",
+    "playwright": "1.55.0",
+    "chrome": "Google Chrome 158.0.8127.88"
+  },
+  "error": {
+    "stage": "health_after_390",
+    "code": "filter_live_case_failed"
+  },
+  "functionalPassed": false,
+  "visibilityAssessment": {
+    "continuousVisibilityProven": false,
+    "findings": [],
+    "requirementStatus": "coverage_incomplete"
+  },
+  "passedMeaning": "All two-case functional checkpoints completed; observed DOM gaps remain separate UX findings and are not continuous-visibility acceptance."
+}

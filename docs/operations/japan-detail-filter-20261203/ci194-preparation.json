@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "kind": "japan-detail-network-cache-release97-ci194-preparation-v1",
+  "checkedAt": "2026-12-03T06:29:05.623020+00:00",
+  "phase": "required-ci-verified-awaiting-native-invocation",
+  "preparedOnly": true,
+  "deployed": false,
+  "release97Accepted": false,
+  "controllerSha": "796642447d947235244f48bfd3daafc3f614770c",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "retainedRuntimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "retainedImageId": "sha256:13e8e88602d0d72d5dcafb74c960c09435175f0bef03f010604c9a45fce82321",
+  "requiredCi": {
+    "runId": 47047865887,
+    "runNumber": 194,
+    "attempt": 1,
+    "jobId": 144052046463,
+    "workflowId": 430265946,
+    "event": "push",
+    "branch": "main",
+    "nativeConclusion": "success",
+    "jobCompletedAt": "2026-12-03T06:26:49Z",
+    "steps": 52,
+    "successfulSteps": 45,
+    "skippedSteps": 7,
+    "controllerTests": {
+      "tests": 3140,
+      "pass": 3109,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 31,
+      "todo": 0
+    },
+    "runtimeTests": {
+      "tests": 1202,
+      "pass": 1202,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "source": {
+    "runtimePaths": 10,
+    "runtimeSoleParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "runtimeDiffSha256": "e461902d41c1395a6f7f5a54fe10961ed638a309da4d1813e4c87b5726b6b53b",
+    "pricingPaths": 356,
+    "pricingToServingDiffSha256": "7a4971dac6371365908be7a43bac178fab7189ebe37ca4619240e7261f45f640",
+    "frozenHelpers": 315,
+    "frozenSourceManifestSha256": "6280937e2f627cec586c7278f5146a7b8b7d846a95e96d2815a6e728ecbada48",
+    "sourcePreparationSha256": "e5159eb0ea578d931ac0bb2a612b47d9fa699b588dc0e09e608edc3d85ae5fdd",
+    "preflightSha256": "a73dce55dc84a5420f65d5a4a9370ef7b5f890c33e143072524d13de99590142"
+  },
+  "actualSealedFixture": {
+    "id": 15691133693,
+    "sha256": "b46113d19ad0f14682de65a01e526f76f3d0f3dc5b9d0f903c146d257eb40300",
+    "bytes": 5044599,
+    "files": 90,
+    "passed": true,
+    "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+    "reports": 11,
+    "cases": 82,
+    "pngs": 77,
+    "fixtureProofSha256": "e67572fda81fdcfdd62871482a25bb5a2a940e65dab0decae18350982c27ff86",
+    "fullyDecodedPngs": 77
+  },
+  "actualFilterFixture": {
+    "archive": {
+      "id": 15692017344,
+      "sha256": "ba35c57e8d9e35bb5f5e5d1c2e4d6625791c7e3e4c1456289708d72b7ba5feb7",
+      "bytes": 211847,
+      "files": 5
+    },
+    "proof": {
+      "version": 1,
+      "kind": "catalog-filter-persistence-offline-proof-v1",
+      "passed": true,
+      "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+      "sourceHashes": {
+        "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+        "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+        "apps/web/components/catalog/CatalogFilters.tsx": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+        "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+        "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+        "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7"
+      },
+      "cases": 4,
+      "checks": 30,
+      "sourceFiles": 6,
+      "pageErrors": 0,
+      "externalRequests": 0,
+      "localFixtureApiRequests": [
+        2,
+        2,
+        0,
+        0
+      ],
+      "reportSha256": "55a926d574f7f6abb812fa274eac26de1f1f8c8bfa05f6606f5332ee0f99fd19",
+      "fullyDecodedPngs": 4,
+      "screenshots": [
+        {
+          "name": "1440-dealer-open.png",
+          "width": 1440,
+          "height": 900,
+          "bytes": 68897,
+          "sha256": "bc57a46b57b5bb1348045fb0ebfdffb3091f7883c959ac56dbc9d0d94e7d50c6"
+        },
+        {
+          "name": "1440-public-open.png",
+          "width": 1440,
+          "height": 900,
+          "bytes": 68897,
+          "sha256": "bc57a46b57b5bb1348045fb0ebfdffb3091f7883c959ac56dbc9d0d94e7d50c6"
+        },
+        {
+          "name": "390-dealer-open.png",
+          "width": 390,
+          "height": 900,
+          "bytes": 43670,
+          "sha256": "fac93917ff0e5dfe341b7946de9b5fb0854d544cfe93b13e371c7fb06aea036f"
+        },
+        {
+          "name": "390-public-open.png",
+          "width": 390,
+          "height": 900,
+          "bytes": 43670,
+          "sha256": "fac93917ff0e5dfe341b7946de9b5fb0854d544cfe93b13e371c7fb06aea036f"
+        }
+      ]
+    },
+    "exactCanonicalPrefixVerified": true
+  },
+  "archiveChecks": {
+    "nativeRunHeadRepositoryBinding": true,
+    "digestAndExactByteCount": true,
+    "zipCrc": true,
+    "exactFileMatrices": true,
+    "fullyDecodedPngs": 81
+  },
+  "independentAuditorRegression": {
+    "historical94JavascriptNegativesRejected": 41,
+    "historical94PythonNegativesRejected": 12,
+    "syntheticBindingNegativesRejected": 38,
+    "actualCi194FilterPositivePassed": true,
+    "actualCi194FilterNegativesRejected": 46,
+    "oldCandidate526ArtifactRelabelled": false
+  },
+  "proofs": {
+    "requiredCiProofSha256": "646498a07b7657cadb133574110b46a46b25079f28155d148398022487c63972",
+    "filterRegressionSha256": "d77d896af628da4b5e2f19a489f7acb7bd8922884fb85dce2c8b5e2483290ed8",
+    "independentReviewSha256": "3dd5ca54af8ae85c387d5db222d20aefc196e61de34ee1300ad7630bf8cfeeb6"
+  },
+  "inputHashes": {
+    "run": "dc06dfe06c284c05e6fd9366c0d90be21205c4350c99033f001a89fa3df170ab",
+    "jobs": "020244d50f678697df2f020dcee4c4936cf6895cfac8b00f68a2f1e8d64ccbee",
+    "artifacts": "1e406a9e8528968afe007673cf8c927f702bb4f89a329fc8a5cd0b7e4464e0ee",
+    "log": "71cbd4c4302e2f75238bb2870ada213dec9484d9fe22dcf25050cdc51325a277",
+    "fixtures-zip": "b46113d19ad0f14682de65a01e526f76f3d0f3dc5b9d0f903c146d257eb40300",
+    "filter-fixtures-zip": "ba35c57e8d9e35bb5f5e5d1c2e4d6625791c7e3e4c1456289708d72b7ba5feb7"
+  },
+  "limits": [
+    "This proves exact required-CI preparation, not deployment or release97 acceptance.",
+    "Release97 requires a later native marker-only child of controller796, a nonterminal attempt1 binding, external FREEZE hash, actual terminal metadata/log/three ZIPs and the preserved original acceptance predicates.",
+    "The production Acty failure cause remains unestablished by these offline tests.",
+    "Original seventeen policies, sealed11/82/77/90, MINI then N BOX then FIT, generation, pricing, cleanup and lease gates remain; this CI does not establish all-model live availability or FIT filtered-list completeness.",
+    "Raw native inputs, logs, ZIPs and extracted screenshots remain private; only sanitized evidence is packaged."
+  ]
+}

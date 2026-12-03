@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 1,
+  "document": "japan-acty-fixed-main-reader-result",
+  "date": "2026-12-03",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "actual_single_run_verified",
+  "auditPassed": true,
+  "auditedAtUtc": "2026-12-03T07:18:42.279189+00:00",
+  "native": {
+    "runId": 47056119833,
+    "jobId": 144079806661,
+    "artifactId": 15695480367,
+    "event": "push",
+    "runNumber": 1,
+    "attempt": 1,
+    "conclusion": "success",
+    "sourceSha": "6f2a4522f9ad0223d6281563cd8248b95dd8550e",
+    "sourceTree": "7e3649ba20b65ec6be76c67cd0e9bda138b6e88a",
+    "soleParent": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+    "branch": "main",
+    "workflow": ".github/workflows/japan-acty-target-cache-read-main-20261203.yml",
+    "runUpdatedAtUtc": "2026-12-03T07:13:34Z",
+    "runUpdatedAtKrasnoyarsk": "2026-12-03T14:13:34.000+07:00",
+    "successfulJobSteps": 10,
+    "failedJobSteps": 0,
+    "readStepStartedAtUtc": "2026-12-03T07:13:27Z",
+    "readStepCompletedAtUtc": "2026-12-03T07:13:30Z",
+    "readStepReportedDurationSeconds": 3.0,
+    "rawPushPayloadCollected": false,
+    "beforeCreatedHeadEvidence": "Exact reviewed source guard succeeded; its native log receipt binds this source, parent, runNumber1 and attempt1."
+  },
+  "source": {
+    "files": [
+      {
+        "path": ".github/workflows/japan-acty-target-cache-read-main-20261203.yml",
+        "mode": "100644",
+        "bytes": 2555,
+        "sha256": "f28199daa646eb2111241be401213297e93c8977a543874d79c171a179198532",
+        "gitBlob": "8c334de8c76d23944f666db9170ebb8de3f6ac8f",
+        "unboundSha256": "cfda93c3ecf39e7e0bedda8978eba5da7a8374f27c78e7c41f111d9089b4ccb6",
+        "changedFromUnbound": true
+      },
+      {
+        "path": "scripts/catalog-next/japan-acty-target-cache-read-main-20261203.mjs",
+        "mode": "100644",
+        "bytes": 18457,
+        "sha256": "c96615408d392297a4ae2070fb17f05564662e76f2c76461fff6e37805ed1747",
+        "gitBlob": "af5df5d4ca339cd85b8eae389637a46b40c65f1e",
+        "unboundSha256": "ea337e99ecfbeeb9f8109bbef493a932516dc119d9b89d9fc4a894a409f01828",
+        "changedFromUnbound": true
+      },
+      {
+        "path": "tests/catalog-next-japan-acty-target-cache-read-main-20261203.test.mjs",
+        "mode": "100644",
+        "bytes": 24419,
+        "sha256": "9b6dd8dabefd8b04284807ebff229b47c405c372acca6aa6c39677526f206f11",
+        "gitBlob": "33c11338766aa61c49b04438646163e8333a8b64",
+        "unboundSha256": "9b6dd8dabefd8b04284807ebff229b47c405c372acca6aa6c39677526f206f11",
+        "changedFromUnbound": false
+      }
+    ],
+    "nativeBlobBytesVerified": true,
+    "exactThreeAdditionsVerified": true,
+    "bindingReviewSha256": "146ce05b7d409db9f75a9ea35c3e2728370ccecd51b26e8b51336bf2ce2b2a7f",
+    "environment": "regcloud-staging",
+    "environmentProtectionsChanged": false
+  },
+  "artifact": {
+    "name": "japan-acty-target-cache-read-main-20261203",
+    "bytes": 1029,
+    "sha256": "7376c21f603db44dcac77b4587ee07474d1612ed65d150b64f72d2f7bb79387a",
+    "nativeSizeAndDigestMatch": true,
+    "crcPassed": true,
+    "safeSingleJsonEntry": true,
+    "reportBytes": 2257,
+    "reportSha256": "9b5c2eb4b7fb768d5c441162158f0ac07919a3489fd22a08c34fa5a0ff71a45c",
+    "reportMatchesNativeLog": true
+  },
+  "nativeTests": {
+    "tests": 17,
+    "pass": 17,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "jobLog": {
+    "bytes": 24073,
+    "sha256": "e5a7eb3728315061e98af0928195db82b50546c16a911466922051816b064705",
+    "rawLogExported": false
+  },
+  "observation": {
+    "observedAtUtc": "2026-12-03T07:13:28.996Z",
+    "observedAtKrasnoyarsk": "2026-12-03T14:13:28.996+07:00",
+    "records": [
+      {
+        "slot": "detail",
+        "readStatus": "ok",
+        "objectSha256": "148ebb99df027da9e12a56cf0d70f48265ca8b9a07562c6a494e3c35f9cadcb3",
+        "objectBytes": 4177,
+        "schemaVersion": 2,
+        "observedAt": "2026-12-03T06:07:37.073Z",
+        "ageCategory": "30_minutes_to_under_7_days",
+        "page": 1,
+        "pageSize": 1,
+        "received": 1,
+        "rejected": 0,
+        "stale": false,
+        "partial": null,
+        "itemsCount": 1,
+        "expectedIdMatches": true,
+        "expectedTableMatches": true
+      },
+      {
+        "slot": "detail-failure",
+        "readStatus": "ok",
+        "objectSha256": "383fd26e44ab8b7d643070bbcde192b635576283a94493feb0d3e77305eb907c",
+        "objectBytes": 367,
+        "startedAt": "2026-12-03T07:12:08.085Z",
+        "finishedAt": "2026-12-03T07:12:08.242Z",
+        "kind": "detail",
+        "outcome": "empty_response",
+        "page": 1,
+        "pageSize": 1,
+        "httpStatus": 200,
+        "providerBot": false,
+        "providerBan": false,
+        "targetSqlMatches": false
+      },
+      {
+        "slot": "latest-failure",
+        "readStatus": "ok",
+        "objectSha256": "383fd26e44ab8b7d643070bbcde192b635576283a94493feb0d3e77305eb907c",
+        "objectBytes": 367,
+        "startedAt": "2026-12-03T07:12:08.085Z",
+        "finishedAt": "2026-12-03T07:12:08.242Z",
+        "kind": "detail",
+        "outcome": "empty_response",
+        "page": 1,
+        "pageSize": 1,
+        "httpStatus": 200,
+        "providerBot": false,
+        "providerBan": false,
+        "targetSqlMatches": false
+      }
+    ],
+    "detailAgeMilliseconds": 3951923,
+    "detailAgeSeconds": 3951.923,
+    "detailAgeCalculation": "reader observedAt minus saved detail observedAt; original source time is preserved.",
+    "detailAgeAtLeast30Minutes": true,
+    "detailAgeStrictlyBelow7Days": true,
+    "sameFailureBytesInBothGlobalSlots": true
+  },
+  "readBounds": {
+    "actualGetCalls": 3,
+    "maximumGetCalls": 3,
+    "actualBufferedBytes": 4911,
+    "maximumBufferedBytes": 2228224,
+    "actualObjectBytes": [
+      4177,
+      367,
+      367
+    ],
+    "perObjectByteCaps": [
+      2097152,
+      65536,
+      65536
+    ],
+    "globalDeadlineMs": 20000,
+    "retriesInReviewedSource": 0,
+    "redirectsAllowed": false,
+    "listCalls": 0,
+    "headCalls": 0,
+    "supplierRequests": 0,
+    "siteRequests": 0,
+    "storageWrites": 0,
+    "historyReads": 0,
+    "counterEvidence": "Actual exported receipt plus exact native source binding; no packet trace or raw object bodies are exported."
+  },
+  "interpretation": [
+    "The fixed saved target detail exists and the sanitized single row matches the expected Acty ID and stats table.",
+    "At this observation it is older than30minutes and strictly younger than7days. Saved stale=false is an original stored flag, not proof of present provider freshness or full admission.",
+    "Both global failure slots contain identical saved bytes for one detail empty_response summary with HTTP200; they are not two independent incidents.",
+    "targetSqlMatches=false only says the exact fixed SQL predicate was not met. It does not identify another vehicle and does not prove that the target had no failure.",
+    "The failure slots have no visitor/request/runtime binding. These records cannot establish the cause of the earlier Acty screenshot or a Wi-Fi/3G difference.",
+    "The historical installed69 empty-array path was not failure-logged; absent target evidence cannot reconstruct that history.",
+    "This storage observation does not substitute for a current provider response or the separate ordinary browser visit."
+  ],
+  "history": {
+    "originalFailedRunId": 47047937199,
+    "originalFailureCause": "unknown",
+    "originalFailureAuditSha256": "9b4104cbb46ed47a8965d052aa00a5a18a8a7a5dc7ac7063efb5e31f695306ee",
+    "oldAuditUnchanged": true,
+    "noRerunPerformed": true
+  },
+  "auditInputs": {
+    "run.json": {
+      "bytes": 13205,
+      "sha256": "430c46c78f21dcefe0e20dfc076ae10aea9da2d3cf938507d45c5e90d765b7ae"
+    },
+    "jobs.json": {
+      "bytes": 3787,
+      "sha256": "5817eebaee4bc221b6b76cee789a54cc40220a48479dcf103042c2b0d714c725"
+    },
+    "artifacts-native.json": {
+      "bytes": 910,
+      "sha256": "47db93aa6d0c91b2cc62b226ab1364c0cd31e49a58be18c238b645201d980c19"
+    },
+    "commit.json": {
+      "bytes": 1288,
+      "sha256": "d1a289177387b59b53cdddfcc9614a4845c27370348d396cc13d86799617835d"
+    },
+    "compare.json": {
+      "bytes": 62111,
+      "sha256": "ae8a3ee03011dafd4aa973679f9b05c955f3f39ca2cdd0d73e80c7c59172a8e9"
+    }
+  },
+  "auditor": {
+    "scriptSha256": "7d516a5897a290f7f7937cd4c8df5fd291f84a60cdf793b69f4d52c3329cec0d",
+    "networkCallsByAuditScript": 0,
+    "providerOrSiteCallsByReviewer": 0,
+    "productionStorageCallsByReviewer": 0,
+    "githubWrites": 0,
+    "artifactDownloadCount": 1,
+    "ci195WaitedFor": false,
+    "rootCheckoutEdits": 0
+  }
+}

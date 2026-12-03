@@ -1,0 +1,264 @@
+{
+  "version": 1,
+  "kind": "release97-filter-auditor-regression-v1",
+  "passed": true,
+  "nativeCiOnly": true,
+  "release97Acceptance": false,
+  "actualCi": {
+    "runId": 47047865887,
+    "runNumber": 194,
+    "headSha": "796642447d947235244f48bfd3daafc3f614770c",
+    "jobId": 144052046463,
+    "artifactId": 15692017344,
+    "archiveBytes": 211847,
+    "archiveSha256": "ba35c57e8d9e35bb5f5e5d1c2e4d6625791c7e3e4c1456289708d72b7ba5feb7",
+    "archiveFiles": 5,
+    "positiveDirectoryFiles": 5
+  },
+  "actualPositive": {
+    "version": 1,
+    "kind": "catalog-filter-persistence-offline-proof-v1",
+    "passed": true,
+    "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+    "sourceHashes": {
+      "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+      "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+      "apps/web/components/catalog/CatalogFilters.tsx": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+      "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+      "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+      "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7"
+    },
+    "cases": 4,
+    "checks": 30,
+    "sourceFiles": 6,
+    "pageErrors": 0,
+    "externalRequests": 0,
+    "localFixtureApiRequests": [
+      2,
+      2,
+      0,
+      0
+    ],
+    "reportSha256": "55a926d574f7f6abb812fa274eac26de1f1f8c8bfa05f6606f5332ee0f99fd19",
+    "fullyDecodedPngs": 4,
+    "screenshots": [
+      {
+        "name": "1440-dealer-open.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 68897,
+        "sha256": "bc57a46b57b5bb1348045fb0ebfdffb3091f7883c959ac56dbc9d0d94e7d50c6"
+      },
+      {
+        "name": "1440-public-open.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 68897,
+        "sha256": "bc57a46b57b5bb1348045fb0ebfdffb3091f7883c959ac56dbc9d0d94e7d50c6"
+      },
+      {
+        "name": "390-dealer-open.png",
+        "width": 390,
+        "height": 900,
+        "bytes": 43670,
+        "sha256": "fac93917ff0e5dfe341b7946de9b5fb0854d544cfe93b13e371c7fb06aea036f"
+      },
+      {
+        "name": "390-public-open.png",
+        "width": 390,
+        "height": 900,
+        "bytes": 43670,
+        "sha256": "fac93917ff0e5dfe341b7946de9b5fb0854d544cfe93b13e371c7fb06aea036f"
+      }
+    ]
+  },
+  "negativeProbes": 46,
+  "probes": [
+    {
+      "name": "unknown-report-key",
+      "rejectedWith": "filter_report_schema"
+    },
+    {
+      "name": "missing-report-key",
+      "rejectedWith": "filter_report_schema"
+    },
+    {
+      "name": "build-only",
+      "rejectedWith": "filter_report_result"
+    },
+    {
+      "name": "failed-report",
+      "rejectedWith": "filter_report_result"
+    },
+    {
+      "name": "nonboolean-report-pass",
+      "rejectedWith": "filter_report_result"
+    },
+    {
+      "name": "old-runtime",
+      "rejectedWith": "filter_source_binding"
+    },
+    {
+      "name": "missing-source-hash",
+      "rejectedWith": "filter_source_binding"
+    },
+    {
+      "name": "extra-source-hash",
+      "rejectedWith": "filter_source_binding"
+    },
+    {
+      "name": "changed-source-hash",
+      "rejectedWith": "filter_source_binding"
+    },
+    {
+      "name": "baseline-source",
+      "rejectedWith": "filter_baseline_not_allowed"
+    },
+    {
+      "name": "page-error",
+      "rejectedWith": "filter_page_errors"
+    },
+    {
+      "name": "external-request",
+      "rejectedWith": "filter_external_requests"
+    },
+    {
+      "name": "missing-case",
+      "rejectedWith": "filter_case_count"
+    },
+    {
+      "name": "extra-case",
+      "rejectedWith": "filter_case_count"
+    },
+    {
+      "name": "duplicate-case",
+      "rejectedWith": "filter_case_identity_result"
+    },
+    {
+      "name": "reordered-cases",
+      "rejectedWith": "filter_case_identity_result"
+    },
+    {
+      "name": "nonboolean-dealer",
+      "rejectedWith": "filter_case_identity_result"
+    },
+    {
+      "name": "failed-case",
+      "rejectedWith": "filter_case_identity_result"
+    },
+    {
+      "name": "nonboolean-case-pass",
+      "rejectedWith": "filter_case_identity_result"
+    },
+    {
+      "name": "string-width",
+      "rejectedWith": "filter_case_identity_result"
+    },
+    {
+      "name": "unknown-case-key",
+      "rejectedWith": "filter_case_schema"
+    },
+    {
+      "name": "boolean-local-api-count",
+      "rejectedWith": "filter_local_api_count"
+    },
+    {
+      "name": "negative-local-api-count",
+      "rejectedWith": "filter_local_api_count"
+    },
+    {
+      "name": "fractional-local-api-count",
+      "rejectedWith": "filter_local_api_count"
+    },
+    {
+      "name": "missing-market-change-keeps-panel",
+      "rejectedWith": "filter_case_checks"
+    },
+    {
+      "name": "missing-second-parameter-keeps-values-results-city",
+      "rejectedWith": "filter_case_checks"
+    },
+    {
+      "name": "missing-same-query-results-refresh-keeps-panel",
+      "rejectedWith": "filter_case_checks"
+    },
+    {
+      "name": "missing-streamed-replacement-gap-preserves-disclosure-history",
+      "rejectedWith": "filter_case_checks"
+    },
+    {
+      "name": "missing-nested-model-gap-retains-outer-step-and-explicit-back",
+      "rejectedWith": "filter_case_checks"
+    },
+    {
+      "name": "missing-explicit-close-reopen-back-and-scroll",
+      "rejectedWith": "filter_case_checks"
+    },
+    {
+      "name": "missing-back-during-streamed-gap-remains-closed",
+      "rejectedWith": "filter_case_checks"
+    },
+    {
+      "name": "missing-explicit-close-wins-late-response",
+      "rejectedWith": "filter_case_checks"
+    },
+    {
+      "name": "missing-fresh-page-and-dealer-context-start-closed",
+      "rejectedWith": "filter_case_checks"
+    },
+    {
+      "name": "missing-desktop-preservation",
+      "rejectedWith": "filter_case_checks"
+    },
+    {
+      "name": "extra-check",
+      "rejectedWith": "filter_case_checks"
+    },
+    {
+      "name": "check-order",
+      "rejectedWith": "filter_case_checks"
+    },
+    {
+      "name": "duplicate-json-key",
+      "rejectedWith": "filter_duplicate_json_key"
+    },
+    {
+      "name": "nonfinite-json-number",
+      "rejectedWith": "filter_json_constant"
+    },
+    {
+      "name": "missing-png",
+      "rejectedWith": "filter_file_matrix"
+    },
+    {
+      "name": "extra-failure-png",
+      "rejectedWith": "filter_file_matrix"
+    },
+    {
+      "name": "missing-json",
+      "rejectedWith": "filter_file_matrix"
+    },
+    {
+      "name": "corrupt-png",
+      "rejectedWith": "filter_png_decode"
+    },
+    {
+      "name": "wrong-png-dimensions",
+      "rejectedWith": "filter_png_dimensions"
+    },
+    {
+      "name": "symlink-png",
+      "rejectedWith": "filter_symlink"
+    },
+    {
+      "name": "extra-artifact-file",
+      "rejectedWith": "filter_archive_file_matrix"
+    },
+    {
+      "name": "wrong-artifact-prefix",
+      "rejectedWith": "filter_archive_file_matrix"
+    }
+  ],
+  "checkedAt": "2026-12-03T06:28:05.525130+00:00"
+}

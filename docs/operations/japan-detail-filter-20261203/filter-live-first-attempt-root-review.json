@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "reviewedAt": "2026-12-03T07:16:57.536174+00:00",
+  "runId": 47055670740,
+  "sourceSha": "7bcda03b697bfd78ede9bde7b220388656c2f461",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "actualAuditSha256": "e9319a150fd278f7024324feccb50474558aab1aa9471e1eee789cc5d859f07b",
+  "rootScreenshotInspected": "390-failure.png",
+  "screenshotSha256": "1774adf1138bc3b3369b67602ef732ee6ff1c26eb5c7964947422f65449171be",
+  "visibleState": {
+    "mobileFilterOpen": true,
+    "market": "china",
+    "city": "Новокузнецк",
+    "makeSelected": false,
+    "modelSelected": false
+  },
+  "outcome": "observer_network_fence_failure_before_selection_validation",
+  "functionalRequirementEvaluated": false,
+  "actualFailure": {
+    "stage": "open_panel",
+    "predicate": "filter_live_network_scope",
+    "firstNetworkCode": "filter_live_blocked_unrelated",
+    "settledCheckpoints": 0,
+    "visibilitySamples": 0,
+    "completedRscResponses": 0,
+    "desktopStarted": false
+  },
+  "limits": [
+    "This is not evidence of application remount or auto-close.",
+    "The original receipt did not store blocked URL or resource type; the exact triggering path is unknown.",
+    "The observer and its original failure receipt remain unchanged.",
+    "A separate diagnostic preparation may add sanitized descriptors without changing the original network or functional predicates."
+  ]
+}

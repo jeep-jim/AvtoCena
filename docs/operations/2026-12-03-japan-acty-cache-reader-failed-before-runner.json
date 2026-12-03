@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "kind": "acty_fixed_target_reader_actual_audit",
+  "observedAt": "2026-12-03T06:12:57.608Z",
+  "verdict": "failed_before_runner_no_saved_object_evidence",
+  "native": {
+    "repository": "jeep-jim/AvtoCena",
+    "runId": 47047937199,
+    "runNumber": 1,
+    "attempt": 1,
+    "event": "push",
+    "branch": "work/japan-acty-cache-read-20261203",
+    "sourceSha": "8a3565ae6760bc025047152027efd1ecc7699718",
+    "workflowPath": ".github/workflows/japan-acty-target-cache-read-20261203.yml",
+    "status": "completed",
+    "conclusion": "failure",
+    "createdAt": "2026-12-03T06:09:55Z",
+    "completedAt": "2026-12-03T06:09:58Z",
+    "completedAtKrasnoyarsk": "2026-12-03T13:09:58+07:00",
+    "jobs": [
+      {
+        "id": 144052288996,
+        "name": "inspect",
+        "status": "completed",
+        "conclusion": "failure",
+        "startedAt": "2026-12-03T06:09:55Z",
+        "completedAt": "2026-12-03T06:09:58Z",
+        "runnerId": 0,
+        "runnerName": "",
+        "stepsCount": 0
+      }
+    ],
+    "artifactsCount": 0,
+    "logs": {
+      "available": false,
+      "httpStatus": 404,
+      "errorCode": "NOT_FOUND",
+      "storageErrorCode": "BlobNotFound"
+    },
+    "failureCause": "unknown",
+    "causeEvidenceLimit": "Native run/jobs do not include a failure annotation. The connector rejected the check-runs endpoint as unsupported. No environment rejection or reader error is inferred."
+  },
+  "sourceVerification": {
+    "verified": true,
+    "sourceSha": "8a3565ae6760bc025047152027efd1ecc7699718",
+    "tree": "fdad606cd04c2c6ae8c5017b97ab6955033c7659",
+    "soleParent": "08310b61917f755a468a9d41ac69530cfcfca9db",
+    "aheadBy": 1,
+    "behindBy": 0,
+    "totalCommits": 1,
+    "exactThreeAddedFiles": true,
+    "nativeBlobBytesMatchFrozenPreparation": true,
+    "files": [
+      {
+        "path": ".github/workflows/japan-acty-target-cache-read-20261203.yml",
+        "bytes": 2470,
+        "sha256": "27a2642f5d8ef6731c29240ef3d2d844c035ed7f3e105158bc2a07c9729a2c69",
+        "gitBlobSha": "b848d70bc39081001bbbe4b3a35c0f8dda2c6356",
+        "exactFrozenBytes": true
+      },
+      {
+        "path": "scripts/catalog-next/japan-acty-target-cache-read-20261203.mjs",
+        "bytes": 18274,
+        "sha256": "1b49c520063c47de10fda3be95086589e2281e1272f83439291db20d2083e226",
+        "gitBlobSha": "4c603594e8dc6e6f3ee155500c7409ae436b1616",
+        "exactFrozenBytes": true
+      },
+      {
+        "path": "tests/catalog-next-japan-acty-target-cache-read-20261203.test.mjs",
+        "bytes": 20370,
+        "sha256": "39b13ebae68bba615d4bb2ebade67c440a4aaa613a17d457156f255a7ec5732f",
+        "gitBlobSha": "77ead7587a918ca9482b4b96ffd1ce8ec5b41db5",
+        "exactFrozenBytes": true
+      }
+    ],
+    "manifestSha256": "31fedfc5aad2bebba86f5550cd4fe8bb78e543502e146a75750397b82505f3e3",
+    "patchSha256": "d38005440d7878885c6334a1813cb3924c1cc1dae931868cc27839827de59025",
+    "frozenPreparationLocalTests": {
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0,
+      "performedInThisNativeRun": false
+    }
+  },
+  "executionBoundary": {
+    "configuredEnvironment": "regcloud-staging",
+    "attemptTwoForbiddenBySource": true,
+    "newBranchPushRequiredBySource": true,
+    "sourceGuardExecutionObserved": false,
+    "offlineTestExecutionObserved": false,
+    "readerExecutionObserved": false,
+    "sourceGuardContract": [
+      "exact repository/ref/push/attempt 1",
+      "workflow SHA equals checked-out head",
+      "sole parent 08310",
+      "exact three regular-file additions and tracked clean tree",
+      "new branch event with zero before SHA and created true; deleted/forced false"
+    ],
+    "nativeEventPayloadAvailable": false,
+    "newBranchPayloadValidation": "not reached; no runtime verification result exists",
+    "interpretation": "The only job failed without an assigned runner or steps; the source verification and fixed-object reader were not reached.",
+    "providerSiteStorageCallsByAuditor": 0,
+    "githubWritesByAuditor": 0,
+    "readerOrRootFileChangesByAuditor": 0,
+    "rerunOrReplacementBranchCreatedByAuditor": false,
+    "environmentBypassAttempted": false
+  },
+  "artifactAudit": {
+    "status": "not_applicable_no_artifact",
+    "zipDownloaded": false,
+    "digestVerified": false,
+    "sizeVerified": false,
+    "crcVerified": false,
+    "reportSchemaVerified": false,
+    "zipBytes": null,
+    "zipSha256": null,
+    "reportSha256": null
+  },
+  "savedObjectFindings": {
+    "actualSavedObjectEvidenceAvailable": false,
+    "detailSchema": null,
+    "detailObservedAt": null,
+    "detailAgeCategory": null,
+    "expectedIdMatches": null,
+    "expectedTableMatches": null,
+    "failureTargetSqlMatches": null,
+    "storageGets": null,
+    "incidentAttribution": "unknown",
+    "limits": [
+      "No object record was produced, so missing evidence cannot be read as a missing object.",
+      "Global volatile failure slots would not bind a recorded failure to a specific visitor, network or request.",
+      "Absence of saved failure metadata would not prove absence of an error.",
+      "The installed 69 empty-array detail path is not recorded as a saved failure.",
+      "Saved detail age/identity alone would not prove complete application admission or a current provider response."
+    ]
+  },
+  "disposition": {
+    "preserveFailedAttempt": true,
+    "noRerunOrNewBranch": true,
+    "additionalActionTaken": false,
+    "nextAction": "No new invocation in this audit. Any later preparation must retain the existing environment protections and freshly reviewed exact source/invocation guards."
+  },
+  "evidence": {
+    "nativeRun": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/47047937199",
+    "nativeAttemptJobs": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/47047937199/attempts/1/jobs?per_page=100",
+    "nativeArtifacts": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/47047937199/artifacts",
+    "nativeCommit": "https://api.github.com/repos/jeep-jim/AvtoCena/git/commits/8a3565ae6760bc025047152027efd1ecc7699718",
+    "nativeCompare": "https://api.github.com/repos/jeep-jim/AvtoCena/compare/08310b61917f755a468a9d41ac69530cfcfca9db...8a3565ae6760bc025047152027efd1ecc7699718",
+    "capturedFiles": [
+      {
+        "file": "annotationFetch.json",
+        "bytes": 141,
+        "sha256": "1fc7a806294678ce43515e18cd4b40676da2dff08ddc2e90bd5757557f39216b"
+      },
+      {
+        "file": "artifacts.json",
+        "bytes": 22,
+        "sha256": "fb09a9699b26ad536855bb4263ff01baa31a107d9af48b348e96cb4a9eb2b8d9"
+      },
+      {
+        "file": "commit.json",
+        "bytes": 1301,
+        "sha256": "bc2b9f27db3ed03861d30114a7527e61610ff6530d4c2b8a949da690a68cb989"
+      },
+      {
+        "file": "compare.json",
+        "bytes": 57620,
+        "sha256": "16d9bd5cb2336beb7e426b1cce2028bf8d05c0f57f54f6a6539ddc1ffa9a6ed9"
+      },
+      {
+        "file": "jobs.json",
+        "bytes": 1132,
+        "sha256": "9c42bd0908d6caa73216242eb74addafcfff4cf793c425bc1e02e8e09feeedc6"
+      },
+      {
+        "file": "logFetch.json",
+        "bytes": 117,
+        "sha256": "1f9caa1b91669b6c35a07302c52006e4e1ef697944bc51a2e6b069002ee560b1"
+      },
+      {
+        "file": "run.json",
+        "bytes": 13236,
+        "sha256": "d38c415e1faf4d9adf843b16b844a7008a0a5794d26f2f3da990c766c2d57543"
+      }
+    ]
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "kind": "acty_main_reader_exact_accepted97_parent_binding",
+  "preparedAtUtc": "2026-12-03T07:12:25.596649+00:00",
+  "status": "locally_bound_validated_awaiting_root_publication",
+  "baseSha": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+  "bindingReady": true,
+  "actualRelease97": {
+    "runId": 47050546456,
+    "jobId": 144061095456,
+    "acceptedConfirmedByRoot": true,
+    "localAuditSha256Verified": "364ebaaed5e868fd7a12cd89910759cdc638e563f2de8ad59b2c5426da1aa674",
+    "rawAuditExported": false
+  },
+  "preparationReviewSha256": "50afdc40497889d227e305b65ba92a06afc7ebcf9c06aa724dea7e26bda2eb54",
+  "priorIndependentUnboundReviewSha256": "e55320b51947983009ed6cc6281c4bc50abe335782e127618987ff8afbfe698e",
+  "literalOnlyDelta": {
+    "productionChanges": 2,
+    "reader": "BASE_SHA declaration",
+    "workflow": "github.event.before literal",
+    "from": "ACTUAL_ACCEPTED_RELEASE97_MARKER_REQUIRED",
+    "to": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+    "reverseReplacementExactlyMatchesReviewedBytes": true,
+    "testFileByteIdentical": true,
+    "negativeTestUnboundSentinelPreserved": true,
+    "deltaFile": "binding-only.diff",
+    "deltaSha256": "5a4745b976a06abf2e494918852356f84d041d104d097f2f2ce0ff2a03c5185a"
+  },
+  "files": [
+    {
+      "path": ".github/workflows/japan-acty-target-cache-read-main-20261203.yml",
+      "mode": "100644",
+      "bytes": 2555,
+      "sha256": "f28199daa646eb2111241be401213297e93c8977a543874d79c171a179198532",
+      "gitBlob": "8c334de8c76d23944f666db9170ebb8de3f6ac8f",
+      "unboundSha256": "cfda93c3ecf39e7e0bedda8978eba5da7a8374f27c78e7c41f111d9089b4ccb6",
+      "changedFromUnbound": true
+    },
+    {
+      "path": "scripts/catalog-next/japan-acty-target-cache-read-main-20261203.mjs",
+      "mode": "100644",
+      "bytes": 18457,
+      "sha256": "c96615408d392297a4ae2070fb17f05564662e76f2c76461fff6e37805ed1747",
+      "gitBlob": "af5df5d4ca339cd85b8eae389637a46b40c65f1e",
+      "unboundSha256": "ea337e99ecfbeeb9f8109bbef493a932516dc119d9b89d9fc4a894a409f01828",
+      "changedFromUnbound": true
+    },
+    {
+      "path": "tests/catalog-next-japan-acty-target-cache-read-main-20261203.test.mjs",
+      "mode": "100644",
+      "bytes": 24419,
+      "sha256": "9b6dd8dabefd8b04284807ebff229b47c405c372acca6aa6c39677526f206f11",
+      "gitBlob": "33c11338766aa61c49b04438646163e8333a8b64",
+      "unboundSha256": "9b6dd8dabefd8b04284807ebff229b47c405c372acca6aa6c39677526f206f11",
+      "changedFromUnbound": false
+    }
+  ],
+  "patch": {
+    "file": "main-reader-three-additions.patch",
+    "bytes": 47240,
+    "sha256": "de38212d087fad418fad6910ab2cda6ec13769c10c3b089cb6e9aa4af0acd858"
+  },
+  "manifestSha256": "bc7a089ab42dae8ec168b145e2daff3dcdeb173df842756e4a9efb1bf3758dcc",
+  "validationSha256": "a43e427bc892172c63ab85129f865679dc4c9ac046f607b85a760818b6938364",
+  "validation": {
+    "syntaxChecks": 2,
+    "syntaxPassed": true,
+    "nodeTests": {
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "nodeTestsLogSha256": "a2aeda68f98e831acad8aa5d9fe08f385533bb7aea0d9f3e195f0ebee2843667",
+    "yamlParsed": true,
+    "bashBlocksParsed": 3,
+    "diffCheckPassed": true,
+    "exactThreeAdditions": true,
+    "actualBoundProductionReaderUsedByPositiveTests": true,
+    "testSentinelUnchanged": true,
+    "environmentProtectionPreserved": "regcloud-staging",
+    "credentialsInOneStepOnly": true,
+    "fixedReadStepAfterSourceAndTests": true,
+    "preparationSetupNote": "First invocation could not import an unchanged helper omitted from the new sparse checkout; materialized exact parent bytes and reran without changing the reviewed payload.",
+    "initialSetupLogSha256": "27781e9f768ff692431782ddeb1d204d5c89497c6e9da4fe89375cb22617d285",
+    "externalCalls": 0,
+    "githubWrites": 0,
+    "rootCheckoutEdits": 0
+  },
+  "parentSource": {
+    "gitObjectPresent": true,
+    "gitTree": "d3b4fb843722ffbc8d346fef2a19dd30fdeefea4",
+    "changesFromReviewed796": [
+      "M\t.github/market-runs/catalog-next-china-photo-release.json"
+    ],
+    "existingRuntimeAndControllerSourceUnchangedSince796": true,
+    "importedHelpers": [
+      {
+        "path": "scripts/catalog-next/japan-usability-saved-failure-20261126.mjs",
+        "bytes": 24488,
+        "sha256": "28bcc7e4f5cd08ea42b7f4817a8654dfab07636192011d4e06b871435577ba22",
+        "unchangedVsReviewed796": true
+      },
+      {
+        "path": "scripts/lib/readonly-marker-invocation.mjs",
+        "bytes": 4087,
+        "sha256": "734306ad77a3f17e7dd626e6d4677c74154d4d8292e71cb4957ad832532d2307",
+        "unchangedVsReviewed796": true
+      }
+    ]
+  },
+  "unchangedGuards": [
+    "main push, created=false, deleted=false, forced=false, before exact parent, head_commit.id equals exact HEAD",
+    "runNumber1 and attempt1; exact repository/ref/workflow SHA and sole parent",
+    "exact three regular100644 additions, clean tracked source; no docs in invocation child",
+    "regcloud-staging environment and contents:read; two existing secrets only in fixed-read step after guards/tests",
+    "three fixed GETs,20-second overall deadline,2MiB detail+64KiB per saved failure object; no redirects/retry/list/HEAD/write",
+    "exclusive output before credentials, unchanged transport/sanitizers/privacy and conservative interpretation"
+  ],
+  "history": {
+    "unboundPreparationModified": false,
+    "oldFailedBranchFilesModified": false,
+    "oldFailedRunId": 47047937199,
+    "oldFailureAuditSha256": "9b4104cbb46ed47a8965d052aa00a5a18a8a7a5dc7ac7063efb5e31f695306ee",
+    "oldFailureCause": "unknown",
+    "oldRunRerun": false
+  },
+  "nextAction": "Root may construct and review a sole child of exact864 with these three additions only; no documentation or other payload in that invocation. Actual native run/ZIP/storage evidence remains separate.",
+  "actions": {
+    "githubWrites": 0,
+    "nativeRuns": 0,
+    "actualStorageReads": 0,
+    "providerRequests": 0,
+    "siteRequests": 0,
+    "rootCheckoutEdits": 0
+  }
+}

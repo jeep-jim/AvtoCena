@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "kind": "ordinary-public-acty-navigation-after-release97-v1",
+  "recordedAt": "2026-12-03T07:10:46Z",
+  "recordedAtMeaning": "Upper bound recorded after DOM and screenshot observation; exact navigation start timestamp was not captured.",
+  "release": {
+    "runId": 47050546456,
+    "attempt": 1,
+    "nativeConclusion": "success",
+    "acceptedRuntimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "frozenAuditSha256": "364ebaaed5e868fd7a12cd89910759cdc638e563f2de8ad59b2c5426da1aa674"
+  },
+  "requestedUrl": "https://avtocena.com/cars/offer/ajes-stats-08gWV1TjsR3d2Z/honda-acty-sdx-2015",
+  "observedFinalUrl": "https://avtocena.com/cars/offer/ajes-stats-08gWV1TjsR3d2Z/honda-acty-van-sdx-2015",
+  "ordinaryNavigationsInitiated": 1,
+  "manualReloads": 0,
+  "retryClicks": 0,
+  "directProviderRequestsInitiated": 0,
+  "browser": {
+    "kind": "cloud Chromium desktop",
+    "tabId": "9",
+    "documentStatus": "not captured by this observation",
+    "mobileDeviceCoverage": false
+  },
+  "observed": {
+    "heading": "Honda Acty SDX",
+    "unavailableHeadingPresent": false,
+    "photosShown": true,
+    "galleryCount": 10,
+    "year": 2015,
+    "engineCc": 660,
+    "mileageKm": 86000,
+    "auctionResultText": "Продано на торгах · ORIX Atsugi Nyusatsu · 02.12.2026",
+    "uiScreenshotInspected": true,
+    "canonicalSlugChanged": true,
+    "opaqueOfferIdUnchanged": true
+  },
+  "limits": [
+    "This one successful navigation does not establish every visitor network or every Japan offer works.",
+    "The source HTTP response, visitor headers and provider route were not independently captured.",
+    "Sold-at-auction is displayed result history, not proof that the card is deleted or the vehicle is currently purchasable.",
+    "The initial streaming loading state completed before DOM and screenshot acceptance.",
+    "No conclusion about user Wi-Fi, iPhone, Android or VPN causality follows from this observation.",
+    "No user screenshot, avatar, private receipt, credential or raw provider payload is included."
+  ]
+}

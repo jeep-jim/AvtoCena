@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "kind": "korea-k1-source-v2-native-branch-readback-v1",
+  "checkedAt": "2026-12-03T07:18:47.119014+00:00",
+  "passed": true,
+  "branch": "work/korea-k1-source-v2-offline-20261203",
+  "commitSha": "8314bfaa20fa52a6fd54d0917dff1a0d64214361",
+  "treeSha": "284416a3672703e80688337217ac1a25affaa655",
+  "soleParent": "796642447d947235244f48bfd3daafc3f614770c",
+  "files": [
+    {
+      "path": "docs/markets/korea-k1-first-offline-slice-2026-12-03.json",
+      "status": "added",
+      "mode": "100644",
+      "bytes": 21023,
+      "sha256": "fc6c16152867042faf639f6d465338088f6c35fae001991e1927112ca99e15e3",
+      "gitBlob": "42075cc60255ccedf8bb3b4192804a4be056850b",
+      "basePathAbsent": true,
+      "nativeRawReadbackMatched": true
+    },
+    {
+      "path": "docs/markets/korea-k1-source-v2-independent-review-2026-12-03.json",
+      "status": "added",
+      "mode": "100644",
+      "bytes": 8564,
+      "sha256": "cc3f503b3fc3bd7805ec95e964262fff3cb135931e46a2a9beacfe0e6edad8c8",
+      "gitBlob": "200622a8539407d4fb8636a5c12df9fdd0aed446",
+      "basePathAbsent": true,
+      "nativeRawReadbackMatched": true
+    },
+    {
+      "path": "docs/markets/korea-k1-source-v2-offline-implementation-2026-12-03.json",
+      "status": "added",
+      "mode": "100644",
+      "bytes": 6295,
+      "sha256": "a912403e7d4d9148366e27b7e4aab5fe7bd66637c472c06bf0b3479daac64361",
+      "gitBlob": "0cfa3c182833a0a083d0e1c45596dd6516c38df7",
+      "basePathAbsent": true,
+      "nativeRawReadbackMatched": true
+    },
+    {
+      "path": "scripts/catalog-next/korea-contract.mjs",
+      "status": "added",
+      "mode": "100644",
+      "bytes": 8842,
+      "sha256": "412ada1df29ad72baaf758fcffc0a3d1f0eff100c102117354fb818b16b852d2",
+      "gitBlob": "9b0d9d5eb40024789f3620df159bcd51c4ea731d",
+      "basePathAbsent": true,
+      "nativeRawReadbackMatched": true
+    },
+    {
+      "path": "scripts/catalog-next/korea-intake.mjs",
+      "status": "added",
+      "mode": "100644",
+      "bytes": 11435,
+      "sha256": "18759c39f07bff7ce5a587164597371e2fb348d42fa2bd31ffe1d2072eb0f17d",
+      "gitBlob": "59fee00de90af0a020c0e1224cda223acadd58b8",
+      "basePathAbsent": true,
+      "nativeRawReadbackMatched": true
+    },
+    {
+      "path": "tests/catalog-next-korea-intake.test.mjs",
+      "status": "added",
+      "mode": "100644",
+      "bytes": 25219,
+      "sha256": "35b73bd46cca83c37cc436d4deae596a349521b5a6ad44465c1617a55f99250e",
+      "gitBlob": "c5d2698838a21b4f7b9c06af329fd841d412b0a6",
+      "basePathAbsent": true,
+      "nativeRawReadbackMatched": true
+    },
+    {
+      "path": "tests/fixtures/catalog-next-korea-source-fixture.mjs",
+      "status": "added",
+      "mode": "100644",
+      "bytes": 5921,
+      "sha256": "960b79585e8daa99b3a1c410957248ed2bc025d249f6c2f08a0e35596796f0d3",
+      "gitBlob": "53efa5fdede5d31a23badb72a046220427e2a9c9",
+      "basePathAbsent": true,
+      "nativeRawReadbackMatched": true
+    }
+  ],
+  "exactAdditions": 7,
+  "existingFilesModified": 0,
+  "nativeBranchRefMatched": true,
+  "sourceCodeDiffMatchesReviewedPatch": true,
+  "testReruns": 0,
+  "workflowFilesChanged": 0,
+  "workflowInvocationsByThisTask": 0,
+  "providerCalls": 0,
+  "productionActions": 0,
+  "mainRefWritesByThisTask": 0,
+  "preparationSha256": "a682b7d994e75019a0a5672ea2be98b890acfb9d325d1a45272516f302dfe232",
+  "nativeCommitInputSha256": "be8852a83cc308289753bc767969f6e986e63dbc5eae0680929cc7a5d6681e1d",
+  "nativeCompareInputSha256": "6706ed5e430ada759172a05e3a7aedf8a435f2e50e8cd6a4e09f40cb2e7d7221",
+  "nativeBranchInputSha256": "d8e741d5a8f9164091d37b773e7dacea73321823ac5765ca5d7d09bc4fb9ff5c",
+  "limits": "This persists reviewed offline preparation. It does not establish provider entitlement, production source completeness, independent Korean publication, P0 completion or deployment."
+}

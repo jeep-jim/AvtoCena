@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "kind": "korea_k1a_four_file_final_independent_review",
+  "reviewedAtUtc": "2026-12-03T07:02:48.355493+00:00",
+  "verdict": "no_open_blockers_in_reviewed_offline_source_slice",
+  "scope": "Four additive Korea source-contract files only; no live intake, admission, publication, deployment or existing-writer replacement.",
+  "baseSha": "796642447d947235244f48bfd3daafc3f614770c",
+  "binding": {
+    "scopeDocSha256": "55ead92ad48bfff1b71d8235a98b3f7fade45e03c409cd4b29019053c35a8568",
+    "firstSliceDesignSha256": "fc6c16152867042faf639f6d465338088f6c35fae001991e1927112ca99e15e3",
+    "patch": {
+      "bytes": 53408,
+      "sha256": "3f56ab807e08a0b95248e87a8a91c04e9ea7dfbfdf9b77bdfe00602bcae5daa9",
+      "equalsExactWorkingHeadFullIndexDiff": true
+    },
+    "fileManifestSha256": "b86a697eb5f98e91c3cf75c72005d8765a06c86afa8a2a1596041dea793978af",
+    "validationSha256": "427a3eb435d759cd3d878e5b66aac953f460a06d0f53fab317f8e505d7b1c559",
+    "implementationReportSha256": "a912403e7d4d9148366e27b7e4aab5fe7bd66637c472c06bf0b3479daac64361",
+    "earlyCoreReviewSha256": "6c0a431525d0f6dc35ce925e2ae73f3d49efaf61008bfc66728f224c4173dbce",
+    "files": [
+      {
+        "path": "scripts/catalog-next/korea-contract.mjs",
+        "status": "added",
+        "bytes": 8842,
+        "sha256": "412ada1df29ad72baaf758fcffc0a3d1f0eff100c102117354fb818b16b852d2",
+        "gitBlob": "9b0d9d5eb40024789f3620df159bcd51c4ea731d"
+      },
+      {
+        "path": "scripts/catalog-next/korea-intake.mjs",
+        "status": "added",
+        "bytes": 11435,
+        "sha256": "18759c39f07bff7ce5a587164597371e2fb348d42fa2bd31ffe1d2072eb0f17d",
+        "gitBlob": "59fee00de90af0a020c0e1224cda223acadd58b8"
+      },
+      {
+        "path": "tests/catalog-next-korea-intake.test.mjs",
+        "status": "added",
+        "bytes": 25219,
+        "sha256": "35b73bd46cca83c37cc436d4deae596a349521b5a6ad44465c1617a55f99250e",
+        "gitBlob": "c5d2698838a21b4f7b9c06af329fd841d412b0a6"
+      },
+      {
+        "path": "tests/fixtures/catalog-next-korea-source-fixture.mjs",
+        "status": "added",
+        "bytes": 5921,
+        "sha256": "960b79585e8daa99b3a1c410957248ed2bc025d249f6c2f08a0e35596796f0d3",
+        "gitBlob": "53efa5fdede5d31a23badb72a046220427e2a9c9"
+      }
+    ]
+  },
+  "sourceScope": {
+    "market": "korea",
+    "provider": "auto_api_encar",
+    "scope": {
+      "platform": "encar",
+      "endpoint": "offers",
+      "year_from": 2014,
+      "for_sale": 1
+    },
+    "scopeSha256": "60f0a4b530bcb883a4c38f3d40b2e593ba0e209bab86fdec49a3cab487f43c18",
+    "version": 2,
+    "coreBytesUnchangedSinceEarlyReview": true
+  },
+  "meaningfulVerificationRead": [
+    {
+      "area": "Scope and legacy rejection",
+      "evidence": "Input identity mutations reject v1,2022,wrong market/provider/platform/endpoint,missing/extra scope,digest and owner faults before fake storage/request events. Saved start v1,missing scope and page2022 mutations fail before new requests/writes."
+    },
+    {
+      "area": "Page and receipt chain",
+      "evidence": "Two-page execution asserts requests[1,2], exact raw saved bytes, page/count/total/hash/start/previous-receipt and terminal proof. Wrong,missing,skipped,backward or empty intermediate pagination fails; explicit empty terminal after nonempty data preserves count."
+    },
+    {
+      "area": "Readback and uncertain writes",
+      "evidence": "Every create is followed by same-key readback. Lost acknowledgements succeed only with exact bytes and no repeated source fetch/write. Missing/conflicting/failed completion readback and corrupt oldest raw page during final full verification fail."
+    },
+    {
+      "area": "Resume",
+      "evidence": "Budget pause after page1 resumes only page2 and preserves original observation. Complete retry rereads earliest and terminal raw pages without request/write. Oldest-page corruption rejects before resumed source access. Terminal saved pair can finalize without refetch; orphan pairs are deliberately rejected."
+    },
+    {
+      "area": "Controls and time",
+      "evidence": "Owner disabled at start,next page,after response,or completion blocks further source/write progression. Exact deadline allows finishing an already in-flight pair but no new request/completion; backwards clocks and future saved timestamps fail."
+    },
+    {
+      "area": "Data fidelity",
+      "evidence": "Synthetic leading-zero IDs and complete objects compare byte/data equal; missing/null/zero/claims,history/inspection/diagnosis,KRW,lease/cash evidence,power,mass and original dates remain intact. Getter/toJSON/cycle/sparse/unsafe-integer/invalid-UTF8/duplicate-key cases reject without invoking coercion."
+    },
+    {
+      "area": "Capability separation",
+      "evidence": "Fake storage enforces only the fixed run namespace and create-only ifNoneMatch=*. Korean accepted/intent/lease,shared manifest and China/Japan accepted sentinels stay equal. Read-only verifier works without create; there is no delete/put/default request/CLI/wiring in the new source."
+    }
+  ],
+  "testEvidence": {
+    "kind": "Author saved targeted run independently read and hash-bound; not independently rerun.",
+    "command": "node --test tests/catalog-next-korea-intake.test.mjs",
+    "nodeTestResults": 102,
+    "topLevelTests": 24,
+    "passed": 102,
+    "failed": 0,
+    "skipped": 0,
+    "logSha256": "c088a1327903ee8814aeb417eb6b8696a10f1732d3c0bcc8173f5f678f3c818b",
+    "fixture": "Only explicit small synthetic rows and in-memory storage/fault hooks. Global fetch trap records accidental calls. No current market volume or provider response is claimed.",
+    "independentReviewerTestRuns": 0
+  },
+  "preservation": {
+    "exactFourRegularFileAdditions": true,
+    "existingTrackedFilesChanged": 0,
+    "existingWritersModified": false,
+    "workflowOrScheduleAdded": false,
+    "entrypointOrCLIAdded": false,
+    "pricingOrNormalizationInvoked": false,
+    "publicationAuthority": false,
+    "absenceBasedDeletions": false,
+    "inheritedFiles": [
+      {
+        "path": "scripts/catalog-next/market-policy.mjs",
+        "sha256": "e79a30a19aac020bd5b8e74b423de021e7f08fb571685c4b38e2c065d7bbf620",
+        "baseEqualsExactA5": true,
+        "unchangedByFourFilePatch": true
+      },
+      {
+        "path": "scripts/lib/auto-api-che168-client.mjs",
+        "sha256": "facfade96eefb442694459ad4444a772a9bd000a5ead6ab92f15ffcd69dec0de",
+        "baseEqualsExactA5": true,
+        "unchangedByFourFilePatch": true
+      },
+      {
+        "path": "scripts/catalog-paid-encar-intake.mjs",
+        "sha256": "7001a2bdf6514a3fb39c39436abef66e2abc293a02e6c15b013f1c6eadb5801d",
+        "baseEqualsExactA5": true,
+        "unchangedByFourFilePatch": true
+      },
+      {
+        "path": "scripts/catalog-publish-market.mjs",
+        "sha256": "8027ff5029180986ee350d35b99eded6677639b65875f96d07fa3147d32d29f3",
+        "baseEqualsExactA5": true,
+        "unchangedByFourFilePatch": true
+      }
+    ]
+  },
+  "authorityAndLimits": [
+    "sourceComplete and verified_complete refer only to the structurally verified saved page chain; they are not runtime admission, accepted inventory, publication freshness, tariff or removal authority.",
+    "Raw fixture deliberately retains2013,null and2099 years plus lease evidence. This proves lossless source storage, not eligibility of those cars; later Korea-only admission still has to implement the accepted rules.",
+    "No actual paid2014 entitlement, provider completeness/removal semantics, current limits or report-display rights are established.",
+    "Storage callbacks remain injected. Whole namespaced list semantics, actual create-only IAM, controls and I/O cancellation/timeouts require later reviewed adapters.",
+    "Deadline is a next-unit boundary, not a hard cancellation claim for arbitrary callbacks.",
+    "A crash leaving an orphan page/receipt fails closed and does not infer a cursor or automatically refetch.",
+    "Independent Korean accepted pointer/lease/CAS, generation/reader/report UI and old-writer cutover remain later work. This patch does not authorize a production source request."
+  ],
+  "openBlockers": [],
+  "allowedNextStepForParent": "Persist the reviewed offline source and evidence in a separate branch as requested. This review grants no main/deploy/provider activation.",
+  "actionsByIndependentReviewer": {
+    "sourceEdits": 0,
+    "testRuns": 0,
+    "githubWrites": 0,
+    "nativeRuns": 0,
+    "siteOrProviderRequests": 0,
+    "storageCalls": 0,
+    "externalCalls": 0
+  }
+}

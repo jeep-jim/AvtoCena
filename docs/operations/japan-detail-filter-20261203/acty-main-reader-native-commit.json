@@ -1,0 +1,35 @@
+{
+  "sha": "6f2a4522f9ad0223d6281563cd8248b95dd8550e",
+  "node_id": "C_kwDOTN-cOtoAKDZmMmE0NTIyZjlhZDAyMjNkNjI4MTU2M2NkODI0OGI5NWRkODU1MGU",
+  "url": "https://api.github.com/repos/jeep-jim/AvtoCena/git/commits/6f2a4522f9ad0223d6281563cd8248b95dd8550e",
+  "html_url": "https://github.com/jeep-jim/AvtoCena/commit/6f2a4522f9ad0223d6281563cd8248b95dd8550e",
+  "author": {
+    "name": "jeep-jim",
+    "email": "yokkey@ya.ru",
+    "date": "2026-12-03T07:12:17Z"
+  },
+  "committer": {
+    "name": "jeep-jim",
+    "email": "yokkey@ya.ru",
+    "date": "2026-12-03T07:12:17Z"
+  },
+  "tree": {
+    "sha": "7e3649ba20b65ec6be76c67cd0e9bda138b6e88a",
+    "url": "https://api.github.com/repos/jeep-jim/AvtoCena/git/trees/7e3649ba20b65ec6be76c67cd0e9bda138b6e88a"
+  },
+  "message": "Inspect fixed Acty saved metadata once after accepted release97",
+  "parents": [
+    {
+      "sha": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+      "url": "https://api.github.com/repos/jeep-jim/AvtoCena/git/commits/864f1795c127a3d6b95d7b9b673228b3093f4338",
+      "html_url": "https://github.com/jeep-jim/AvtoCena/commit/864f1795c127a3d6b95d7b9b673228b3093f4338"
+    }
+  ],
+  "verification": {
+    "verified": false,
+    "reason": "unsigned",
+    "signature": null,
+    "payload": null,
+    "verified_at": null
+  }
+}

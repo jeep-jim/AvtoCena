@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "kind": "acty_fixed_target_main_reader_independent_preparation_review",
+  "reviewedAt": "2026-12-03T06:41:57.430724+00:00",
+  "reviewedAtLocal": "2026-12-03T13:41:57.431001+07:00",
+  "reviewer": "prepare_korea_stage",
+  "verdict": "no_open_blockers_in_reviewed_unbound_preparation",
+  "scope": "Local source, artifact and offline-test evidence review only; no activation or actual object read.",
+  "preparationBase": "796642447d947235244f48bfd3daafc3f614770c",
+  "approvedInvocationParent": null,
+  "bindingReady": false,
+  "publicationReady": false,
+  "artifactBinding": {
+    "patch": {
+      "file": "main-reader-three-additions.patch",
+      "bytes": 47242,
+      "sha256": "a3098cea5dd8efc6d7e7c91e7f8397d0d00b468ee3d8db8c8f3a68e2bf9a5850",
+      "equalsGitDiffBinaryFullIndexHead": true
+    },
+    "manifest": {
+      "file": "file-manifest.json",
+      "sha256": "11775d8157e746e613ef5dc157d35a18d439377fd7ddedafef37b0c2b1278e1e"
+    },
+    "preparation": {
+      "file": "preparation-review.json",
+      "sha256": "50afdc40497889d227e305b65ba92a06afc7ebcf9c06aa724dea7e26bda2eb54"
+    },
+    "comparison": {
+      "file": "comparison-with-frozen-branch.diff",
+      "sha256": "ffd3ed6caf744b38712110d85b97311d11371055eedd68020a3907e2ba20de04"
+    },
+    "files": [
+      {
+        "path": ".github/workflows/japan-acty-target-cache-read-main-20261203.yml",
+        "mode": "100644",
+        "bytes": 2556,
+        "sha256": "cfda93c3ecf39e7e0bedda8978eba5da7a8374f27c78e7c41f111d9089b4ccb6"
+      },
+      {
+        "path": "scripts/catalog-next/japan-acty-target-cache-read-main-20261203.mjs",
+        "mode": "100644",
+        "bytes": 18458,
+        "sha256": "ea337e99ecfbeeb9f8109bbef493a932516dc119d9b89d9fc4a894a409f01828"
+      },
+      {
+        "path": "tests/catalog-next-japan-acty-target-cache-read-main-20261203.test.mjs",
+        "mode": "100644",
+        "bytes": 24419,
+        "sha256": "9b6dd8dabefd8b04284807ebff229b47c405c372acca6aa6c39677526f206f11"
+      }
+    ],
+    "exactThreeRegularFileAdditions": true
+  },
+  "reviewedContracts": {
+    "invocation": "Push to exact main ref; exact repository ID and full name; source/workflow SHA and workflow ref bound to HEAD; first workflow run and attempt; event before equals the fixed sole parent; created/deleted/forced all false; event after and head_commit.id equal HEAD.",
+    "source": "Exactly three 100644 additions and a clean tracked tree. No parent, target, endpoint, object-set or output overrides in arguments, environment or workflow inputs.",
+    "unbound": "Placeholder and all-zero parent are refused by the production guard before Git, event-file access, output creation, credentials and transport. The workflow condition also fails closed on the unbound before literal.",
+    "credentials": "The same regcloud-staging environment is retained. Only the two existing S3 secrets are referenced in the fixed-read step after source verification and offline guards. No environment or protection changes are present.",
+    "workflow": "Push only; contents read; pinned checkout/setup-node/upload-artifact; exact SHA checkout with persist-credentials false; Node24.22.3; 3-minute job; one read invocation; only the fixed sanitized JSON uploaded.",
+    "transport": "Three fixed sequential GETs only; same fixed origin, signing and object identities; no redirect, retry, LIST, HEAD, history, provider, application or site request path.",
+    "bounds": "One shared 20000ms deadline; detail buffer cap2097152 bytes, each metadata cap65536 bytes, aggregate buffered cap2228224 bytes; per-object declared-length and streamed-length checks; no raw error text.",
+    "output": "Metadata whitelist, object digest/bytes and exact-ID/table booleans; failure target matching requires detail kind and the fixed SQL hash plus45 bytes. No rows, frames, image URLs, client IPs, credentials, raw SQL or signed URLs in output. Exclusive output opened before credential access prevents a second read sequence in the same workspace.",
+    "claims": "Global failure slots remain volatile and unbound to a visitor/request. Missing failure metadata proves no absence of error; saved detail identity/age does not prove full admission or a current supplier response."
+  },
+  "byteComparisons": {
+    "fixedTargetsAndUnsafeEnvironment": true,
+    "deadlineAndCaps": true,
+    "sanitizersTransportAndCliFromDeclarationInclusive": {
+      "byteIdentical": true,
+      "boundary": "Bytes from export function sanitizeDetail through EOF, including the declaration text.",
+      "sha256": "d9afc83224759cc178b9e6e22ba6f20568d21041e24797790f25a8eff3c2585d"
+    },
+    "authorReportedSuffix": {
+      "byteIdentical": true,
+      "boundary": "Bytes after the first literal export function sanitizeDetail through EOF, excluding that literal.",
+      "sha256": "3a8b5173b579b78e59b9adde2101d7f4bc3d9c08194acd380b97055888e3cf80"
+    },
+    "inheritedSanitizerHelper": {
+      "path": "scripts/catalog-next/japan-usability-saved-failure-20261126.mjs",
+      "sha256": "28bcc7e4f5cd08ea42b7f4817a8654dfab07636192011d4e06b871435577ba22",
+      "equalsPreparationBaseAndOriginal": true
+    },
+    "originalFiles": [
+      {
+        "path": ".github/workflows/japan-acty-target-cache-read-20261203.yml",
+        "sha256": "27a2642f5d8ef6731c29240ef3d2d844c035ed7f3e105158bc2a07c9729a2c69"
+      },
+      {
+        "path": "scripts/catalog-next/japan-acty-target-cache-read-20261203.mjs",
+        "sha256": "1b49c520063c47de10fda3be95086589e2281e1272f83439291db20d2083e226"
+      },
+      {
+        "path": "tests/catalog-next-japan-acty-target-cache-read-20261203.test.mjs",
+        "sha256": "39b13ebae68bba615d4bb2ebade67c440a4aaa613a17d457156f255a7ec5732f"
+      }
+    ]
+  },
+  "testEvidence": {
+    "authorLog": {
+      "file": "offline-tests.log",
+      "sha256": "360a7cdbfd1216967ae6be5cd8f7a21557de5d8771d53b72d6d960f96cb09a0d",
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    },
+    "independentlyReadSourceAndLog": true,
+    "independentlyReranTests": false,
+    "meaningfulCoverage": [
+      "Exact main event/parent/source/mode and altered-source negatives.",
+      "Unbound and zero-parent refusal before event/credentials/output/transport.",
+      "Real isolated Git object fixture, created-branch rejection, and exclusive output prevents repeat reads.",
+      "Three fixed requests and sanitized output, malformed/partial records, length/stream/aggregate limits, redirects, private errors and shared deadline.",
+      "Workflow guards, secret-step ordering, fixed environment/actions/artifact and single invocation."
+    ],
+    "syntheticBinding": "While unbound, positive tests use a separate temporary module with the synthetic preparation parent796. The production module remains unbound; negative UNBOUND_PARENT fixture is preserved. After binding, positives select the production reader and real fixed parent automatically.",
+    "authorValidationRead": {
+      "syntaxExitCode": 0,
+      "nodeTests": {
+        "passed": 17,
+        "failed": 0,
+        "skipped": 0,
+        "logSha256": "360a7cdbfd1216967ae6be5cd8f7a21557de5d8771d53b72d6d960f96cb09a0d"
+      },
+      "yamlParsed": true,
+      "bashBlocksParsed": true,
+      "diffCheckPassed": true,
+      "transportAndSanitizerSuffixByteIdentical": true,
+      "fixedTargetsDeadlineAndCapsByteIdentical": true,
+      "unboundCli": {
+        "exitCode": 1,
+        "stderrEmpty": true,
+        "outputCreated": false,
+        "privateCanaryAbsent": true,
+        "stdout": {
+          "schemaVersion": 1,
+          "readStatus": "invocation_or_configuration_rejected",
+          "supplierRequests": 0,
+          "siteRequests": 0,
+          "storageWrites": 0
+        }
+      },
+      "syntheticPositiveBindingOnly": true,
+      "actualAccepted97ParentBound": false
+    }
+  },
+  "historicalEvidencePreserved": {
+    "oldFailureAuditSha256": "9b4104cbb46ed47a8965d052aa00a5a18a8a7a5dc7ac7063efb5e31f695306ee",
+    "oldRunId": 47047937199,
+    "oldRunOutcome": "Failure before runner allocation; zero executed steps and no artifact.",
+    "oldFailureCause": "unknown",
+    "environmentRejectionNotEstablished": true,
+    "newMainVariantNotClaimedToFixKnownInfrastructureCause": true,
+    "oldFilesAndAuditUnchanged": true
+  },
+  "remainingBindingSteps": [
+    "Parent/root must establish actual accepted release97 with its frozen independent audit before choosing the exact marker parent.",
+    "Replace only reader BASE_SHA and workflow event.before literals with the accepted marker SHA. Keep the negative UNBOUND_PARENT test sentinel unchanged.",
+    "Confirm inherited sanitizer and all pre-existing files against the accepted parent, rerun focused offline validation on the bound variant, regenerate the patch/manifest and review the literal-binding delta.",
+    "Any published invocation commit must be a sole child of that parent with exactly the three regular-file additions and must retain regcloud-staging protections.",
+    "Actual event/run/attempt/jobs/logs and downloaded artifact require a separate audit if root later publishes the accepted bound variant."
+  ],
+  "openSourceBlockers": [],
+  "actionsTakenByIndependentReviewer": {
+    "externalCalls": 0,
+    "githubWrites": 0,
+    "nativeRuns": 0,
+    "storageReads": 0,
+    "siteOrProviderRequests": 0,
+    "variantSourceEdits": 0,
+    "rootCheckoutEdits": 0,
+    "testRuns": 0
+  },
+  "limitations": [
+    "This is preparation review, not proof that an actual read or workflow succeeded.",
+    "The placeholder intentionally prevents operation; no future parent acceptance is inferred.",
+    "The original Acty incident and old branch-run failure have no proven cause from this review."
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "kind": "live-filter-saved-receipt-audit-v1",
+  "auditedAtUtc": "2026-12-03T07:12:33.660879+00:00",
+  "evidenceIntegrityPassed": true,
+  "functionalPassed": false,
+  "continuousVisibilityProven": false,
+  "outcome": "functional_failure_observed",
+  "issues": [],
+  "actualNetworkCallsByAuditor": 0,
+  "expectedSourceManifestSha256": "f2eeebcd2a1f85afea99bf8655f481dacce2b52d5d2bc7eba1e113c1c374d079",
+  "source": {
+    "controllerSha": "7bcda03b697bfd78ede9bde7b220388656c2f461",
+    "controllerTree": "4f19543ebe0dfd12a5998b23c0c6e0086416d823",
+    "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "runtimeParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+    "preparationManifestSha256": "87b66cd1f6da86b5206dd464589b2df02aa299740d52170564247c7e82a67ecd",
+    "preparationPeerReviewSha256": "5ab3cc0064784f3f08e4163e16895c3bf9e3457b8f573437fffa4845f646c115",
+    "nativeSourceProofSha256": "428f245129799090f3b34d3af8f65838e5fdde871058dc9162f893529fc5a425"
+  },
+  "limitations": [
+    "Audit uses saved native metadata, log and downloaded ZIP only; it never opens the site or retries the observer.",
+    "A functional pass does not remove an observed visibility gap or prove continuous painted visibility.",
+    "Late-close coverage is only the actual completed untruncated window; absence of an in-flight RSC is not a functional failure.",
+    "Decoded PNGs still need a human/visual review of the real 390px and 1440px layouts.",
+    "Source/event provenance and actual release97 acceptance are separate; this audit does not activate a workflow or accept a release."
+  ],
+  "native": {
+    "runId": 47055670740,
+    "workflowId": 439284063,
+    "event": "push",
+    "runNumber": 1,
+    "attempt": 1,
+    "headSha": "7bcda03b697bfd78ede9bde7b220388656c2f461",
+    "branch": "work/catalog-filter-live-after-release97-20261203",
+    "runConclusion": "failure",
+    "jobId": 144078277890,
+    "jobConclusion": "failure",
+    "runnerAllocated": true,
+    "knownSteps": [
+      {
+        "name": "Check out exact observer source",
+        "number": 2,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Set up pinned Node",
+        "number": 3,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Verify one-shot source before browser tooling or site reads",
+        "number": 4,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Check observer syntax and offline guards",
+        "number": 5,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Install only existing CI browser tooling",
+        "number": 6,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Observe two anonymous China UI cases only after exact runtime health",
+        "number": 7,
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "name": "Preserve bounded report and viewport screenshots",
+        "number": 8,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "rawPushPayloadCollected": false,
+    "pushCreatedAndBeforeEvidence": "Attested by the frozen source guard and its bound successful preflight, not re-read from a raw push payload."
+  },
+  "archive": {
+    "artifactId": 15693833429,
+    "bytes": 44657,
+    "sha256": "1c3ab9b52ce5882dee25463c428abed497793797fd92010e4d92a6d28a5863f3",
+    "matchesNativeSizeAndDigest": true,
+    "crcPassed": true,
+    "reportBytes": 6926,
+    "reportSha256": "d95da20c90b85ce87470c9d809a3a0c0e3baf170ae25b81603f9395180ca9cbe",
+    "pngs": [
+      {
+        "file": "390-failure.png",
+        "bytes": 43984,
+        "sha256": "1774adf1138bc3b3369b67602ef732ee6ff1c26eb5c7964947422f65449171be",
+        "width": 390,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true,
+        "visuallyReviewedByAuditTool": false
+      }
+    ]
+  },
+  "observation": {
+    "functionalPassed": false,
+    "cases": [
+      {
+        "width": 390,
+        "height": 900,
+        "functionalPassed": false,
+        "settledCheckpoints": [],
+        "explicitClosures": [],
+        "network": {
+          "observed": 96,
+          "sent": 53,
+          "decodedBytes": 2114561,
+          "completedDataResponses": 1,
+          "completedRscResponses": 0,
+          "pendingDataRequests": 0,
+          "pendingRscRequests": 0,
+          "sentMethods": {
+            "GET": 53,
+            "HEAD": 0
+          },
+          "sentByScope": {
+            "catalog": 1,
+            "api": 0,
+            "static": 52
+          },
+          "blocked": {
+            "image_out_of_scope": 25,
+            "unrelated": 3,
+            "static": 9,
+            "auth": 2,
+            "prefetch": 4
+          },
+          "failure": {
+            "stage": null,
+            "code": "filter_live_blocked_unrelated",
+            "timeout": false
+          },
+          "decodedByteBudgetIsThresholdNotHardMaximum": true,
+          "decodedThresholdExceeded": false
+        },
+        "selectionPreconditionFailed": false,
+        "pageErrorCount": 0,
+        "error": {
+          "stage": "open_panel",
+          "code": "filter_live_network_scope",
+          "timeout": false
+        },
+        "screenshots": [
+          "390-failure.png"
+        ],
+        "rscStagesObserved": [],
+        "canonicalRedirectsObserved": []
+      }
+    ],
+    "health": [
+      {
+        "phase": "before-390",
+        "status": 200,
+        "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "capturedAtUtc": "2026-12-03T07:10:24.639Z",
+        "bytes": 217,
+        "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+      },
+      {
+        "phase": "after-390",
+        "status": 200,
+        "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "capturedAtUtc": "2026-12-03T07:10:34.414Z",
+        "bytes": 217,
+        "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+      }
+    ],
+    "visibility": {
+      "requirementStatus": "coverage_incomplete",
+      "continuousVisibilityProven": false,
+      "samples": [],
+      "observedGaps": [],
+      "findings": [],
+      "closeWindows": [],
+      "gapMeaning": "Every observed gap remains a UX finding, even if the panel is open after settling. No duration threshold converts it to success.",
+      "samplingLimit": "No observed gap is not proof of continuous painted visibility or visibility behind an intentional nested picker."
+    },
+    "error": {
+      "stage": "health_after_390",
+      "code": "filter_live_case_failed",
+      "timeout": false
+    },
+    "startedAtUtc": "2026-12-03T07:10:18.717Z",
+    "finishedAtUtc": "2026-12-03T07:10:34.459Z",
+    "platform": "Google Chrome; 390px mobile viewport/touch emulation and 1440px desktop. No physical iOS/Android device or virtual keyboard claim.",
+    "incidentalRequestCountsAreNotAcceptanceCriteria": true,
+    "scrollInvariant": "Absolute difference between captured effective scroll and restored scroll is below 3px. 900 is a requested wheel delta, not an asserted actual position."
+  },
+  "jobLog": {
+    "bytes": 24319,
+    "sha256": "202893f3d8d161b80081244f544252b47ef9cb01d27a8cfdfbf7a6c2ba809657",
+    "preflightBindingVerified": true,
+    "finalSummaryMatchesReport": true,
+    "rawLogExported": false
+  },
+  "inputMetadata": {
+    "run": {
+      "bytes": 13258,
+      "sha256": "a2b5e6f0c26bb6e843f35955580128b98b1d481cfac259e2eacd902fdf03b385"
+    },
+    "jobs": {
+      "bytes": 4133,
+      "sha256": "34c5fbe6fe2c673d833f1e77d0fd37aa1bbfeb08a5706bd8760673277ebf3e2e"
+    },
+    "artifacts": {
+      "bytes": 958,
+      "sha256": "1721ae0a54ca0a2edd07422d442b03fa47533c31067dc03b9872875c44d1e796"
+    }
+  }
+}

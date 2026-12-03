@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "kind": "china_scheduled_catchup_bounded_observation",
+  "verdict": "no_new_daily_or_retention_run_observed_in_bounded_window",
+  "observation": {
+    "startedAtUtc": "2026-12-03T06:16:10Z",
+    "lastNativeSnapshotAtUtc": "2026-12-03T06:20:01.901Z",
+    "lastNativeSnapshotAtKrasnoyarsk": "2026-12-03T13:20:01.901000+07:00",
+    "nominalCatchupUtc": "2026-12-03T06:17:00Z",
+    "nominalCatchupKrasnoyarsk": "2026-12-03T13:17:00+07:00",
+    "bounded": true,
+    "sourceControllerSha": "796642447d947235244f48bfd3daafc3f614770c",
+    "nativeMainShaAtStart": "796642447d947235244f48bfd3daafc3f614770c"
+  },
+  "nativeCoverage": {
+    "endpoint": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?branch=main&per_page=100",
+    "returned": 100,
+    "newestCreatedAt": "2026-12-03T06:09:20Z",
+    "oldestCreatedAt": "2026-12-01T01:27:21Z",
+    "baselineDaily23Present": true,
+    "baselineRetention4Present": true,
+    "newerDailyRunsObserved": [],
+    "newerRetentionRunsObserved": [],
+    "latestDaily": {
+      "id": 46910850542,
+      "number": 23,
+      "attempt": 1,
+      "event": "schedule",
+      "path": ".github/workflows/catalog-next-china-daily.yml",
+      "sourceSha": "b38fc96138e2465db99f25ab0da52cabc834ed1d",
+      "status": "completed",
+      "conclusion": "success",
+      "createdAt": "2026-12-02T15:08:02Z",
+      "updatedAt": "2026-12-02T18:13:21Z"
+    },
+    "latestRetention": {
+      "id": 46938471615,
+      "number": 4,
+      "attempt": 1,
+      "event": "workflow_run",
+      "path": ".github/workflows/catalog-next-china-retention.yml",
+      "sourceSha": "0ed5fa0f807aa1771dcc11b4950768dcd724a0fc",
+      "status": "completed",
+      "conclusion": "failure",
+      "createdAt": "2026-12-02T18:19:16Z",
+      "updatedAt": "2026-12-02T18:21:25Z"
+    },
+    "nonterminalRunsInReturnedPage": [
+      {
+        "id": 47047865887,
+        "number": 194,
+        "attempt": 1,
+        "event": "push",
+        "path": ".github/workflows/verify-china-photo-code.yml",
+        "sourceSha": "796642447d947235244f48bfd3daafc3f614770c",
+        "status": "in_progress",
+        "conclusion": null,
+        "createdAt": "2026-12-03T06:09:20Z",
+        "updatedAt": "2026-12-03T06:09:24Z"
+      }
+    ],
+    "currentMarketProductionRunInPage": false,
+    "scope": "Latest 100 main-branch native runs; not host process inventory, lease state or all repository history."
+  },
+  "planAdmission": {
+    "sourceSha": "796642447d947235244f48bfd3daafc3f614770c",
+    "servingRuntimeCount": 4,
+    "servingRuntimes": [
+      "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+      "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+      "69b4e127f79fd0428259a26bf9f84c42ebe91ce3"
+    ],
+    "selected": [
+      {
+        "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+        "runtimeTree": "054f28f3b1675f9d2e5876d428269a0a58b62aa5",
+        "retainedRuntime": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+        "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "exactSelection": true
+      },
+      {
+        "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+        "retainedRuntime": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+        "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "exactSelection": true
+      }
+    ],
+    "sourceHashes": {
+      "scripts/catalog-next/daily-entry.mjs": "7f7aaf9cfdac37114de3add9e2391cf2a81068b24ac64efad88c8a8fc7fed325",
+      "scripts/catalog-next/daily-controller.mjs": "44f49550a6fde177d159ed637fe15e77a0b97cfe0a256e2c1e311afbc23147bc",
+      ".github/workflows/catalog-next-china-daily.yml": "25914a75e91723d723634991b661058bcb5362b08732cb768c8e1235abf29450",
+      ".github/operations/catalog-next/china-plan.json": "06b9c5ce7d6c51c15eca61aeb10c24278d0870bf50420bd75e94270b412c2409",
+      ".github/operations/catalog-next/china-serving-plan.json": "26e993646f565e9f9dc86248d0689272024e1c845e26f3c6b83941844a60b56c",
+      ".github/operations/catalog-next/china-code-serving-plan.json": "b806e2b9289e2a7b4b69e8aa6e28f17d7cacf8ff30e10cf3b489cfc519c29d19",
+      ".github/operations/catalog-next/china-retained-serving-plan.json": "a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a",
+      ".github/operations/catalog-next/china-retained-public-dto-serving-plan.json": "6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5"
+    },
+    "productionEntryInvoked": false,
+    "networkCalls": 0,
+    "scope": "Pure readChinaDailyPlans and selectChinaDailyServingPlan evaluation; source files were byte-compared with exact Git796 before import. No checkout, storage or production entry executed."
+  },
+  "scheduleSource": {
+    "path": ".github/workflows/catalog-next-china-daily.yml",
+    "sha256": "25914a75e91723d723634991b661058bcb5362b08732cb768c8e1235abf29450",
+    "primaryCronUtc": "0 14 * * *",
+    "catchupCronUtc": "17 0,3,6,9,12,15,18,21 * * *",
+    "enabledState": "unknown",
+    "actualNextRunTime": "unknown",
+    "nextNominalCatchupUtc": "2026-12-03T09:17:00Z",
+    "nextNominalCatchupKrasnoyarsk": "2026-12-03T16:17:00+07:00",
+    "nextPrimaryUtc": "2026-12-03T14:00:00Z",
+    "nextPrimaryKrasnoyarsk": "2026-12-03T21:00:00+07:00"
+  },
+  "lastKnownSourceAndConditionalDueCheck": {
+    "daily23ReportSha256": "68c2574839820eaab4efe53ea6d4e0c9b9c1fafd217ea4955da88c28c36f7a52",
+    "acceptedGenerationId": "gen_china_46910850542_1",
+    "sourceObservedAt": "2026-12-02T16:25:40.464Z",
+    "sourceCursor": 13502909,
+    "sourceWindowComparison": {
+      "nominalTimeUtc": "2026-12-03T06:17:00+00:00",
+      "sourceObservedAt": "2026-12-02T16:25:40.464000+00:00",
+      "nominalWindow": 20789,
+      "sourceWindow": 20789,
+      "sameDailyWindow": true,
+      "windowStartUtc": "2026-12-02T14:00:00+00:00",
+      "conditionalOnly": true,
+      "liveStateRead": false
+    },
+    "formula": "floor((unixMilliseconds - 14 * 3600000) / 86400000)",
+    "conditionalExpectedBranch": "not_due only if fresh validated accepted state still has that source observation and all clock, state, lease and runtime guards pass",
+    "freshAcceptedStateRead": false,
+    "actualNotDueBranchConfirmed": false
+  },
+  "actualNewRunChecks": {
+    "newRunAvailable": false,
+    "jobsAvailable": false,
+    "artifactAvailable": false,
+    "actualReportAvailable": false,
+    "sourcePrepared": null,
+    "published": null,
+    "leaseReleased": null,
+    "retentionCompleted": null,
+    "pendingGc": null,
+    "gcCompletionClaimed": false,
+    "requiredEvidence": [
+      "actual status=not_due and completed=true",
+      "sourcePrepared=false",
+      "published=false",
+      "leaseReleased=true",
+      "GC drain may be called complete only if its actual result has completed=true and pending=0; enqueue-only remembered=true is insufficient"
+    ]
+  },
+  "historicalRetention": {
+    "daily23Mode": "enqueue-only",
+    "daily23RememberedPending": 3,
+    "daily23DeletedObjects": 0,
+    "daily23PendingIsCurrentQueueObservation": false,
+    "retention4RunId": 46938471615,
+    "retention4Cause": "unknown",
+    "retention4Note": "The prior deadline_job rejection is preserved; this observation provides no new underlying-condition evidence."
+  },
+  "actions": {
+    "manualDailyInvocations": 0,
+    "dispatches": 0,
+    "retries": 0,
+    "gcCalls": 0,
+    "sourceCalls": 0,
+    "storageReads": 0,
+    "providerOrHostRequests": 0,
+    "githubWrites": 0,
+    "rootFileEdits": 0
+  },
+  "limits": [
+    "No new run in this bounded observation does not prove the scheduler is disabled.",
+    "Nominal cron times are source-derived and do not guarantee GitHub enqueue or start time.",
+    "Pure admission of runtime69 and prospective7362 does not establish which runtime a future job will read from accepted state.",
+    "No new report means no fresh sourcePrepared/published/leaseReleased or GC completion assertion.",
+    "Manual daily is not a cleanup-only interface and was neither used nor recommended."
+  ],
+  "evidence": [
+    {
+      "file": "planSelection.json",
+      "sha256": "a980fafba804b5b11c4c133bdd435c5c27cf0293c33f5471f1b4c9b5ddd5bbf0"
+    },
+    {
+      "file": "lastDaily.json",
+      "sha256": "9399954f7d2be2f3308298858e87315f31d678c59798dbb71dc18380239509ab"
+    },
+    {
+      "file": "source-window-comparison.json",
+      "sha256": "3bd02f3247a5a7a8b18fd017a2914750822a0811a43fff8e8514b2911570ebd9"
+    },
+    {
+      "file": "nativeSnapshot.json",
+      "sha256": "e77d2eb16b73a8e9593dae4a332f68ad4ed4e768673fbe375c3b3ac296f238c5"
+    },
+    {
+      "file": "nativeSnapshot-final.json",
+      "sha256": "cb7278be9f433ead82e9a424609ad5f5df7e397a75a181a686f9a656ba1ff921"
+    },
+    {
+      "file": "nativeMain.json",
+      "sha256": "358c2de4c9aef3d9512ab98623484a8a243f10c4bd7734a44cfe0fb27db744c7"
+    }
+  ]
+}

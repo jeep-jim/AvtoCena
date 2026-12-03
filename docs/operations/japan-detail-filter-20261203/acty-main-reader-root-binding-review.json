@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "reviewer": "root",
+  "reviewedAt": "2026-12-03T07:12:09.813690+00:00",
+  "soleParent": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+  "expectedTree": "7e3649ba20b65ec6be76c67cd0e9bda138b6e88a",
+  "exactThreeAdditions": true,
+  "onlyTwoParentLiteralsChangedFromIndependentlyReviewedUnboundBytes": true,
+  "testSentinelAndFullTestBytesUnchanged": true,
+  "actualAcceptedRelease97RequiredAndVerified": true,
+  "offlineTests": {
+    "tests": 17,
+    "pass": 17,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "manifestSha256": "bc7a089ab42dae8ec168b145e2daff3dcdeb173df842756e4a9efb1bf3758dcc",
+  "published": false
+}

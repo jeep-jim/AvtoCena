@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "kind": "root-release97-frozen-auditor-record",
+  "recordedAt": "2026-12-03T06:33:01Z",
+  "freezeSha256": "c8d2da850ebd29c4981d2ed47703f6b8fe35383ccb8168e115070d4261ffbf1f",
+  "preparedCoreSha256": "b588252360e5191ab3cce9c171f9a717a0fa44910695fceb34df23328317e620",
+  "allFrozenFilesVerified": 25,
+  "runId": 47050546456,
+  "runNumber": 97,
+  "attempt": 1,
+  "nativeStatusAtRecord": "in_progress",
+  "nativeConclusionAtRecord": null,
+  "nativeHead": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+  "jobId": 144061095456,
+  "expectedGenerationSource": "actual accepted96; no new private host observation claimed",
+  "expectedGenerationId": "gen_china_46910850542_1",
+  "expectedGenerationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+  "accepted": false
+}

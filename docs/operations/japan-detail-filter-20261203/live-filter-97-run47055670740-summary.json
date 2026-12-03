@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_filter_observer_initial_scope_failure",
+  "date": "2026-12-03",
+  "timezone": "Asia/Krasnoyarsk",
+  "classification": "observer_network_scope_failure_before_parameter_journey",
+  "functionalJourneyVerified": false,
+  "applicationAutoCloseProven": false,
+  "native": {
+    "runId": 47055670740,
+    "workflowId": 439284063,
+    "jobId": 144078277890,
+    "runNumber": 1,
+    "attempt": 1,
+    "event": "push",
+    "branch": "work/catalog-filter-live-after-release97-20261203",
+    "headSha": "7bcda03b697bfd78ede9bde7b220388656c2f461",
+    "conclusion": "failure",
+    "sourceGuardAndOfflineChecks": "success",
+    "liveObservationStep": "failure",
+    "artifactUploadStep": "success"
+  },
+  "artifact": {
+    "id": 15693833429,
+    "bytes": 44657,
+    "sha256": "1c3ab9b52ce5882dee25463c428abed497793797fd92010e4d92a6d28a5863f3",
+    "nativeSizeAndDigestMatch": true,
+    "allEntriesCrcPassed": true,
+    "entries": [
+      "390-failure.png",
+      "results.json"
+    ]
+  },
+  "audit": {
+    "evidenceIntegrityPassed": true,
+    "functionalPassed": false,
+    "issueCodes": [],
+    "sha256": "e9319a150fd278f7024324feccb50474558aab1aa9471e1eee789cc5d859f07b",
+    "frozenAuditorSha256": "78d2cd7ca17bd7b1a14002bcb20b7c74311620508c13098d4c644e1bf32988ce",
+    "frozenExpectedSourceSha256": "f2eeebcd2a1f85afea99bf8655f481dacce2b52d5d2bc7eba1e113c1c374d079",
+    "sourceHashesMatched": 12
+  },
+  "observationTimes": {
+    "startedAtUtc": "2026-12-03T07:10:18.717Z",
+    "finishedAtUtc": "2026-12-03T07:10:34.459Z",
+    "startedAtLocal": "2026-12-03T14:10:18.717000+07:00",
+    "finishedAtLocal": "2026-12-03T14:10:34.459000+07:00"
+  },
+  "health": [
+    {
+      "phase": "before-390",
+      "status": 200,
+      "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "capturedAtUtc": "2026-12-03T07:10:24.639Z",
+      "bytes": 217,
+      "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+    },
+    {
+      "phase": "after-390",
+      "status": 200,
+      "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "capturedAtUtc": "2026-12-03T07:10:34.414Z",
+      "bytes": 217,
+      "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+    }
+  ],
+  "firstFailure": {
+    "caseWidth": 390,
+    "stage": "open_panel",
+    "code": "filter_live_network_scope",
+    "latchedNetworkFailure": "filter_live_blocked_unrelated",
+    "predicate": "good(): need(!state.failure, network_scope) during initial settle(0), before the first checked snapshot is pushed.",
+    "sourceInference": "The first fatal classifier category unrelated means a GET/HEAD at the exact site origin which passed safeUrl and was not an Image, but matched none of the allowed branches. Exact pathname/query/CDP resource enum were not retained.",
+    "exactBlockedUrlCaptured": false,
+    "exactBlockedPathnameCaptured": false,
+    "exactCdpResourceTypeCaptured": false,
+    "actualUrlCaptured": false,
+    "initialCanonicalUrlPredicate": "The reviewed settle(0) waits for exact /cars/china and China/Novokuznetsk selection before calling good(); this is source-bound predicate evidence, not a saved raw URL.",
+    "safeCandidateOnly": "Root identified /api/autobot from installed source as a possible unrelated request. This run does not attribute its failure to that path."
+  },
+  "caseFacts": {
+    "documentStatus": 200,
+    "initialCookies": 0,
+    "openingScroll": {
+      "requestedWheelDeltaY": 900,
+      "actualScrollY": 900
+    },
+    "completedFunctionalCheckpoints": 0,
+    "parameterSelectionsPerformed": 0,
+    "rscResponses": [],
+    "redirects": [],
+    "apiResponses": [],
+    "pageErrors": [],
+    "networkCounters": {
+      "maxStage": 0,
+      "observed": 96,
+      "sent": 53,
+      "sentByScope": {
+        "catalog": 1,
+        "api": 0,
+        "static": 52
+      },
+      "blocked": {
+        "image_out_of_scope": 25,
+        "unrelated": 3,
+        "static": 9,
+        "auth": 2,
+        "prefetch": 4
+      },
+      "sentMethods": {
+        "GET": 53,
+        "HEAD": 0
+      },
+      "decodedBytes": 2114561,
+      "completedDataResponses": 1,
+      "completedRscResponses": 0,
+      "pendingDataRequests": 0,
+      "pendingRscRequests": 0,
+      "failure": "filter_live_blocked_unrelated"
+    },
+    "desktopStarted": false,
+    "manualCloseOrBackChecked": false,
+    "visibilityWindows": 0,
+    "closedObservationWindows": 0,
+    "lateRscCloseCoverage": "not_observed",
+    "continuousVisibilityProven": false,
+    "visibilityAssessment": {
+      "continuousVisibilityProven": false,
+      "findings": [],
+      "requirementStatus": "coverage_incomplete"
+    }
+  },
+  "imageReview": {
+    "file": "live-filter-97-run47055670740-390-failure.png",
+    "sha256": "1774adf1138bc3b3369b67602ef732ee6ff1c26eb5c7964947422f65449171be",
+    "geometry": [
+      390,
+      900
+    ],
+    "fullyDecoded": true,
+    "reviewedBy": "prepare_korea_stage",
+    "visibleFacts": [
+      "Outer mobile filter sheet is open in this single captured frame.",
+      "China and Novokuznetsk are selected; make and model remain unselected.",
+      "Filter controls and the bottom Show cars button are visible."
+    ],
+    "limits": [
+      "A single initial-state frame cannot prove persistence during parameter changes.",
+      "No desktop image exists; its case did not start.",
+      "This is mobile Chromium viewport emulation, not a physical iOS/Android test."
+    ]
+  },
+  "notEstablished": [
+    "Which exact denied request triggered the unrelated latch.",
+    "Whether the panel persists through real BMW/X3 parameter navigation.",
+    "Whether an application remount or DOM gap occurred during such navigation.",
+    "Manual-close/Back preservation or late-RSC coverage."
+  ],
+  "nextStep": "Separate reviewed one-shot diagnostic may add bounded safe denied-request descriptors while preserving the allowlist, fatal semantics, budgets and functional assertions. Do not rerun or alter this attempt.",
+  "actionsByAuditor": {
+    "workflowReruns": 0,
+    "branchMoves": 0,
+    "observerEdits": 0,
+    "auditorEdits": 0,
+    "siteOrProviderRequests": 0,
+    "githubWrites": 0
+  },
+  "rawEvidence": "Native run/jobs/artifacts/log and exact downloaded ZIP are retained privately; only reviewed report, audit, screenshot and this summary are repo-safe."
+}
