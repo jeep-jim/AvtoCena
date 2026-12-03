@@ -9,19 +9,9 @@ import {DealerBrowsingProvider} from '../../apps/web/components/dealers/DealerBr
 
 const makes=['Alfa Romeo','Audi','BMW','Chevrolet','Daihatsu','Fiat','Ford','Honda','Hyundai','Jaguar','Jeep','Kia','Lexus','Mazda','Mercedes-Benz','MINI','Mitsubishi','Nissan','Peugeot','Porsche','Renault','Skoda','Subaru','Suzuki','Toyota','Volkswagen','Volvo'];
 const facets={makes,models:[{make:'Honda',model:'N BOX'},{make:'Honda',model:'FIT'},{make:'Toyota',model:'AQUA'}],bodyTypes:['suv','sedan','hatchback','minivan','van'],transmissions:['automatic','manual','cvt'],fuels:['petrol','diesel','hybrid'],drives:['fwd','awd']};
-function fixtureOffers(){
- const now=Date.now(),date=(age:number)=>new Date(now-age).toISOString();
- const offer=(id:string,make:string,model:string,code:string,extra:any={})=>({id:'ajes-stats-'+id,sourceId:'ajes_japan_feed',market:'japan',make,model,
-  year:2025,status:'sold',offerType:'auction',catalogKind:'auction_result',auctionResult:'sold',auctionPriceKind:'published_result',
-  fuel:'petrol',engineCc:1500,powerHp:118,mileageKm:27000,transmission:'automatic',drive:'awd',
-  sellerPriceRub:700000,totalRub:null,priceMode:'fixed',catalogPricingMode:'seller',calculationStatus:'needs_data',
-  sourcePrice:1000000,sourceCurrency:'JPY',calculationSnapshot:{currencyRate:{currency:'JPY',rateSource:'cbr',sourcePrice:1000000,effectiveRate:0.7}},
-  images:[],firstSeenAt:date(60000),updatedAt:date(60000),operational:{chassisCode:code,publicJapanSoldIdentityVerified:true,publicJapanSoldPriceVerified:true},...extra});
- return [offer('fit','Honda','Fit','GS6'),offer('nbox','Honda','N BOX','JF1'),offer('aqua','Toyota','AQUA','NHP10'),
-  offer('foreign','Toyota','Fit','FOREIGN'),offer('expired','Honda','FIT','EXPIRED',{firstSeenAt:date(7*86400000)}),
-  offer('future','Honda','FIT','FUTURE',{firstSeenAt:date(-3600000)}),offer('china','Honda','Fit','CHINA',{market:'china',sourceId:'china-source'}),
-  offer('green','Honda','Fit','GREEN',{sourceId:'akebono_green'})];
-}
+// These serialized offers came through the actual server publicOffer function.
+// Reintroducing private sourceId here would conceal the production boundary bug.
+const fixtureOffers=()=>(window as any).__japanChassisPublicOffers as any[];
 function Fixture(){
  const [visible,setVisible]=useState(true);
  const [offers]=useState(fixtureOffers);

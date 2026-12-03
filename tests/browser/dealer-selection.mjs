@@ -158,6 +158,7 @@ try{for(const width of [390,1440]){
  await page.reload();await page.locator('#catalog').waitFor();
  await page.waitForTimeout(150);assert.equal(await send.count(),0);
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('avtocena:dealer-selection-open',{detail:{dealerId:'external'}})));await send.waitFor();
+ await page.waitForFunction(()=>{const target=innerWidth>=1024?document.querySelector('.ac-catalog-heading,.ac-catalog-results'):document.getElementById('catalog');return Math.abs(target.getBoundingClientRect().top-90)<10;});
  assert.equal(await page.getByRole('textbox',{name:'Название подборки',exact:true}).inputValue(),custom);
  await page.evaluate(()=>{window.calls=['preserved','custom'];});
  const intro=await page.locator('.dealer-intro').evaluate(el=>({height:el.getBoundingClientRect().height,line:parseFloat(getComputedStyle(el).lineHeight)}));
