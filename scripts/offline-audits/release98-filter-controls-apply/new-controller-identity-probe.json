@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "kind": "release98-successor-controller-identity-probe-v1",
+  "passed": true,
+  "controllerSha": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+  "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "syntheticNewControllerAccepted": true,
+  "oldControllerRejected": true,
+  "oldControllerErrorCode": "ci_initial_identity",
+  "syntheticObjectsAreNotNativeEvidence": true,
+  "fullHistorical33ProbesRerun": false
+}

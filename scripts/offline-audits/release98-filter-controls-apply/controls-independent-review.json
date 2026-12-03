@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "kind": "controls-eight-source-auditor-independent-review",
+  "verdict": "no open source blocker",
+  "sourceManifestSha256": "626c2918280d72711b477fd9438e06c34d86caa2213f553d702d0ed335d6dc1f",
+  "auditorSha256": "6b31c59c8cf28192142ab8ac9b9312aaf5e2a0cbebd04a2d032a5628b72a354e",
+  "oldAuditorSha256": "3aa34d2394523d2f3961da3afc95b677a1849fe72de74c4e3e63096af19505eb",
+  "runtime": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "tree": "105a853720cf186816b3a8704401cbd1390734a2",
+  "sourceHashesExactlyMatchEightFrozenPaths": true,
+  "onlyDeclaredIdentityCountAndDocstringDeltaRestoresEveryOldByte": true,
+  "facts44Cases4Png4ZipAndPrivacyFunctionsUnchanged": true,
+  "testsRerun": false,
+  "nativeOrProductionRequests": 0,
+  "controllerBindingStillOwnedBySeparateAuditorPreparation": true
+}

@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "kind": "release98-eight-source-preparation-equivalence-v1",
+  "passed": true,
+  "historicalCriteriaSha256": "cc62dba95540b82b69e42adcda0f1492065531cf0c736461b96acce7386d208f",
+  "historicalCoreFilesUnchanged": 18,
+  "controllerSha": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+  "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "functionsEquivalentAfterDeclaredSourceIdentityAndScopeUpdates": true,
+  "runtimeScopeChanges": {
+    "runtimeFiles": [
+      6,
+      8
+    ],
+    "controlsSourceHashes": [
+      6,
+      8
+    ],
+    "pricingPaths": [
+      358,
+      359
+    ],
+    "newSourcePreparationDocument": true
+  },
+  "requirementsOnlyChange": {
+    "controlsSourceFiles": [
+      6,
+      8
+    ]
+  },
+  "requirements": {
+    "policies": 17,
+    "ciSteps": 54,
+    "releaseSteps": 48,
+    "sealedReports": 11,
+    "sealedCases": 82,
+    "sealedPngs": 77,
+    "sealedFiles": 90,
+    "persistenceSourceFiles": 6,
+    "persistenceCases": 4,
+    "persistenceChecks": 30,
+    "persistencePngs": 4,
+    "persistenceFiles": 5,
+    "controlsSourceFiles": 8,
+    "controlsCases": 4,
+    "controlsChecks": 44,
+    "controlsPngs": 4,
+    "controlsFiles": 5
+  },
+  "sourceManifest": {
+    "files": 317,
+    "sha256": "bc080981ab70e291afe29a594b580ad911354ec2f779256e99dfcad558eedb59",
+    "changedExistingPaths": [
+      ".github/operations/catalog-next/china-code-serving-plan.json",
+      ".github/workflows/catalog-next-china-photo-release.yml",
+      ".github/workflows/verify-china-photo-code.yml",
+      "scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs",
+      "scripts/catalog-next/release-host.py"
+    ],
+    "removedPaths": [
+      "docs/operations/catalog-filter-controls-20261203/source-preparation.json"
+    ],
+    "addedPaths": [
+      "docs/operations/catalog-filter-controls-20261203/model-apply-source-preparation.json"
+    ]
+  },
+  "files": [
+    {
+      "file": "README.md",
+      "beforeSha256": "fd14c546291694f36feb3619dbb3b64cc193eb44d95cabcef1230dcd6d29ab72",
+      "afterSha256": "0026319e9ee0269a27206410dd2826d88056966c9803149aee9545ce87b847d4"
+    },
+    {
+      "file": "audit-evidence.mjs",
+      "beforeSha256": "702eb61b360ae4a53910a37b83a86b91c0c4dd52fa2532597866f7d2fab021df",
+      "afterSha256": "9f0e7f7077d8afe0a301199480a6b1c87befdc36d98852f8949c3563445ee48b",
+      "byteEqualAfterOnlyDeclaredRuntimeIdentityNormalization": true
+    },
+    {
+      "file": "bind_ci_invocation.py",
+      "beforeSha256": "73477b67630ffe2cee570505d014fa024584fae00384212f731280d6e9ad96f2",
+      "afterSha256": "73477b67630ffe2cee570505d014fa024584fae00384212f731280d6e9ad96f2",
+      "functionsAndClasses": 1,
+      "equalAfterOnlyDeclaredIdentityAndScopeNormalization": true
+    },
+    {
+      "file": "controls_fixture_audit.py",
+      "beforeSha256": "3aa34d2394523d2f3961da3afc95b677a1849fe72de74c4e3e63096af19505eb",
+      "afterSha256": "6b31c59c8cf28192142ab8ac9b9312aaf5e2a0cbebd04a2d032a5628b72a354e",
+      "functionsAndClasses": 13,
+      "equalAfterOnlyDeclaredIdentityAndScopeNormalization": true
+    },
+    {
+      "file": "criteria_binding.py",
+      "beforeSha256": "9a905cd7c10c23c09ef943f7ea281b47a8bff04c50858bdcf04c92f27162d449",
+      "afterSha256": "0e0fc5d3f7d11121f1516f8497fab4cbd2dfea63b732710c80982492103ab295",
+      "functionsAndClasses": 10,
+      "equalAfterOnlyDeclaredIdentityAndScopeNormalization": true
+    },
+    {
+      "file": "filter_fixture_audit.py",
+      "beforeSha256": "85d5a4f37ad786dd3c7e23edbad16aea3035bc3e91bbc3afe1c807583b6b3ea6",
+      "afterSha256": "377a276d264f603091c76131dedc324f6099b61b8aa7bf72040e536bf2fa9b89",
+      "functionsAndClasses": 9,
+      "equalAfterOnlyDeclaredIdentityAndScopeNormalization": true
+    },
+    {
+      "file": "finalize_invocation.py",
+      "beforeSha256": "351f86ac4f22fba902c58db404f1ba6864b4f6b5a35a6a945985f45d091601ce",
+      "afterSha256": "aebadc9078d2f915790c91fe0af2340b581788119dd78d48a6e99a72c8e777f0",
+      "functionsAndClasses": 6,
+      "equalAfterOnlyDeclaredIdentityAndScopeNormalization": true
+    },
+    {
+      "file": "frozen-source-manifest.json",
+      "beforeSha256": "26f8083335f18bdf93767b2555f64ccbd033c3cd562fd297ef745c0e34cb1f4f",
+      "afterSha256": "bc080981ab70e291afe29a594b580ad911354ec2f779256e99dfcad558eedb59"
+    },
+    {
+      "file": "native-baseline-template.json",
+      "beforeSha256": "6e973060e5eb61a8b1157014dc57bed20aef0d579e4f06f445225a6665c6d7dc",
+      "afterSha256": "966b7fa1e5f0e95b273036e1573aa80731161f2e6b65c5b2a74210d023bfcdf1",
+      "unchangedNativeStepSequence": true
+    },
+    {
+      "file": "offline_release_audit.py",
+      "beforeSha256": "5b0e4cccbef50cbf8159c386f491ed1b7df355ff0812c1aadc71e196f6abb89c",
+      "afterSha256": "e194db6fc434acff8535785e81af80b5a38ab63a9da47e37d790cc52048ae43e",
+      "functionsAndClasses": 21,
+      "equalAfterOnlyDeclaredIdentityAndScopeNormalization": true
+    },
+    {
+      "file": "prepare_release_invocation.py",
+      "beforeSha256": "4466bc458675b894a8e8afeea437a8dfcc269c4aed4052e82aa2173d08bfb650",
+      "afterSha256": "4466bc458675b894a8e8afeea437a8dfcc269c4aed4052e82aa2173d08bfb650",
+      "functionsAndClasses": 1,
+      "equalAfterOnlyDeclaredIdentityAndScopeNormalization": true
+    },
+    {
+      "file": "recover_sources.py",
+      "beforeSha256": "73deddfdd42a85cdfbc9b81bb6ef1dbb81e89cc67ee7d9221fd2baedaba37c4b",
+      "afterSha256": "324fb84a3e49ff02bf8fe6d480508d1e921e9fe53419183c0d86f82ec2d2cd04",
+      "functionsAndClasses": 3,
+      "equalAfterOnlyDeclaredIdentityAndScopeNormalization": true
+    },
+    {
+      "file": "test-audit-evidence.mjs",
+      "beforeSha256": "6dbdc9a1a95802374b0cc0fd0dc9974b6d3421744ef798a232bfeef850a81eeb",
+      "afterSha256": "6dbdc9a1a95802374b0cc0fd0dc9974b6d3421744ef798a232bfeef850a81eeb",
+      "byteEqualAfterOnlyDeclaredRuntimeIdentityNormalization": true
+    },
+    {
+      "file": "test_criteria_and_controls.py",
+      "beforeSha256": "905ea6db77dda6feacc4311ae7a94283bd3bf90b162941c74568b375888a8a0f",
+      "afterSha256": "905ea6db77dda6feacc4311ae7a94283bd3bf90b162941c74568b375888a8a0f",
+      "functionsAndClasses": 4,
+      "equalAfterOnlyDeclaredIdentityAndScopeNormalization": true
+    },
+    {
+      "file": "test_filter_fixture_audit.py",
+      "beforeSha256": "aed912071ca3e085ed6d1451a18bf34417e01b561d92568ea9bbad09576ce5cb",
+      "afterSha256": "aed912071ca3e085ed6d1451a18bf34417e01b561d92568ea9bbad09576ce5cb",
+      "functionsAndClasses": 2,
+      "equalAfterOnlyDeclaredIdentityAndScopeNormalization": true
+    },
+    {
+      "file": "test_offline_release_audit.py",
+      "beforeSha256": "f180ed9a5daa611b2e36e4729dc6728689036aeddd1e6d78a4dc38a666e084e0",
+      "afterSha256": "f180ed9a5daa611b2e36e4729dc6728689036aeddd1e6d78a4dc38a666e084e0",
+      "functionsAndClasses": 1,
+      "equalAfterOnlyDeclaredIdentityAndScopeNormalization": true
+    },
+    {
+      "file": "verify_ci_fixture.mjs",
+      "beforeSha256": "7461abdb96b58fcf4749be98876911d286e62c461c3bb06bc9f34d738525ed8d",
+      "afterSha256": "a618c9757b9600b5444f24084793b3880ed9859ad92cd14c81b96794d44fec93",
+      "byteEqualAfterOnlyDeclaredRuntimeIdentityNormalization": true
+    },
+    {
+      "file": "verify_required_ci.py",
+      "beforeSha256": "e5a4bc3bcbbbe8734c1f5cde401f16fe44901041c3bc015fefd15e57ee6f090f",
+      "afterSha256": "e5a4bc3bcbbbe8734c1f5cde401f16fe44901041c3bc015fefd15e57ee6f090f",
+      "functionsAndClasses": 2,
+      "equalAfterOnlyDeclaredIdentityAndScopeNormalization": true
+    }
+  ],
+  "historical33ProbesNotRerun": true,
+  "actualCiOrReleaseAcceptance": false
+}
