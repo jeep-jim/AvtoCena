@@ -1,0 +1,137 @@
+name: Validate catalog filter persistence offline once
+on:
+  push:
+    branches: [work/catalog-filter-persistence-validation-20261203]
+    paths:
+      - .github/workflows/catalog-filter-persistence-validation-20261203.yml
+permissions:
+  contents: read
+concurrency:
+  group: catalog-filter-persistence-validation-20261203
+  cancel-in-progress: false
+env:
+  CANDIDATE_SHA: '526932038401abbc502b7fb6312cc49cfcf87d62'
+  CANDIDATE_PARENT: '69b4e127f79fd0428259a26bf9f84c42ebe91ce3'
+  LIVE_ORIGIN: ''
+jobs:
+  validate:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/work/catalog-filter-persistence-validation-20261203' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: controller
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact invocation before runtime checkout and dependencies
+        env:
+          INVOCATION_WORKFLOW_REF: ${{ github.workflow_ref }}
+          INVOCATION_WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY_VERIFY'
+          import json, os, pathlib, re, subprocess
+          candidate=os.environ['CANDIDATE_SHA']
+          assert re.fullmatch(r'[0-9a-f]{40}',candidate), 'candidate SHA must be bound before publication'
+          assert os.environ['GITHUB_REPOSITORY']=='jeep-jim/AvtoCena'
+          assert os.environ['GITHUB_REPOSITORY_ID']=='1289722938'
+          assert os.environ['GITHUB_EVENT_NAME']=='push'
+          assert os.environ['GITHUB_REF']=='refs/heads/work/catalog-filter-persistence-validation-20261203'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1'
+          workflow='.github/workflows/catalog-filter-persistence-validation-20261203.yml'
+          assert os.environ['INVOCATION_WORKFLOW_REF']=='jeep-jim/AvtoCena/'+workflow+'@'+os.environ['GITHUB_REF']
+          git=lambda *args:subprocess.check_output(['git','-C','controller',*args],text=True).strip()
+          head=git('rev-parse','HEAD')
+          assert head==os.environ['GITHUB_SHA']==os.environ['INVOCATION_WORKFLOW_SHA']
+          assert git('rev-list','--parents','-n','1','HEAD').split()==[head,candidate], 'controller must have the candidate as its sole parent'
+          assert git('diff','--name-status','HEAD^','HEAD')=='A\t'+workflow
+          pathlib.Path('filter-persistence-source-binding.json').write_text(json.dumps({'kind':'offline-browser-only','controllerSha':head,'candidateSha':candidate,'candidateParent':os.environ['CANDIDATE_PARENT'],'runId':os.environ['GITHUB_RUN_ID'],'attempt':1,'controllerScopeVerified':True},indent=2)+'\n')
+          PY_VERIFY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          path: runtime
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 69b4e127f79fd0428259a26bf9f84c42ebe91ce3
+          path: baseline
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify immutable runtime and unchanged dealer acceptance test
+        run: |
+          set -euo pipefail
+          python3 - <<'PY_VERIFY'
+          import hashlib, json, os, pathlib, subprocess
+          git=lambda root,*args:subprocess.check_output(['git','-C',root,*args],text=True).strip()
+          assert git('runtime','rev-parse','HEAD')==os.environ['CANDIDATE_SHA']
+          assert git('runtime','rev-list','--parents','-n','1','HEAD').split()==[os.environ['CANDIDATE_SHA'],os.environ['CANDIDATE_PARENT']], 'runtime must have C69 as its sole parent'
+          assert git('baseline','rev-parse','HEAD')==os.environ['CANDIDATE_PARENT']
+          for name in ['tests/browser/dealer-selection.mjs','tests/browser/dealer-selection-fixture.tsx','apps/web/lib/catalog/filter-scroll.ts']:
+              assert (pathlib.Path('runtime')/name).read_bytes()==(pathlib.Path('baseline')/name).read_bytes(),name+' must remain unchanged'
+          assert hashlib.sha256(pathlib.Path('runtime/tests/browser/dealer-selection.mjs').read_bytes()).hexdigest()=='b8f69a3635fdfb26fe9a1b48fb0191a2252a0985ccdd8eb5a83b5fcfaf2d58c3'
+          for name in ['package.json','package-lock.json']:
+              assert (pathlib.Path('controller')/name).read_bytes()==(pathlib.Path('runtime')/name).read_bytes()
+          binding=pathlib.Path('filter-persistence-source-binding.json');report=json.loads(binding.read_text())
+          files=['apps/web/app/(public)/layout.tsx','apps/web/components/catalog/CatalogFilterDisclosure.tsx','apps/web/components/catalog/CatalogFilters.tsx','apps/web/components/layout/OverlayBackHistory.tsx','tests/browser/catalog-filter-persistence-fixture.tsx','tests/browser/catalog-filter-persistence.mjs','tests/browser/dealer-selection.mjs']
+          report.update({'runtimeTree':git('runtime','rev-parse','HEAD^{tree}'),'sourceHashes':{name:hashlib.sha256((pathlib.Path('runtime')/name).read_bytes()).hexdigest() for name in files},'baselineCatalogFiltersSha256':hashlib.sha256(pathlib.Path('baseline/apps/web/components/catalog/CatalogFilters.tsx').read_bytes()).hexdigest(),'runtimeSourceVerified':True})
+          binding.write_text(json.dumps(report,indent=2)+'\n')
+          PY_VERIFY
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: controller/package-lock.json
+      - name: Install dependencies and the existing CI browser tooling
+        working-directory: controller
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          ln -s "$GITHUB_WORKSPACE/controller/node_modules" "$GITHUB_WORKSPACE/runtime/node_modules"
+          npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Prove the old component fails the remount journey for the expected reason
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          if FILTER_PERSISTENCE_BASELINE_SOURCE="$GITHUB_WORKSPACE/baseline/apps/web/components/catalog/CatalogFilters.tsx" FILTER_PERSISTENCE_OUT=artifacts/catalog-filter-persistence-baseline node tests/browser/catalog-filter-persistence.mjs; then
+            exit 1
+          fi
+          python3 - <<'PY_VERIFY'
+          import json, pathlib
+          path=pathlib.Path('artifacts/catalog-filter-persistence-baseline/results.json');report=json.loads(path.read_text())
+          assert report['passed'] is False and len(report['cases'])==1
+          case=report['cases'][0]
+          assert case['width']==390 and case['dealer'] is False
+          assert 'the catalog filter panel must remain open after a replaced results tree' in case.get('error','')
+          assert report['pageErrors']==[] and report['externalRequests']==[]
+          report['expectedBaselineFailureVerified']=True;path.write_text(json.dumps(report,indent=2)+'\n')
+          PY_VERIFY
+      - name: Verify candidate filter persistence desktop and mobile once
+        working-directory: runtime
+        run: node tests/browser/catalog-filter-persistence.mjs
+      - name: Verify the original dealer selection journey once
+        working-directory: runtime
+        run: node tests/browser/dealer-selection.mjs
+      - name: Preserve source binding and success or failure browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-filter-persistence-offline-only
+          path: |
+            filter-persistence-source-binding.json
+            runtime/artifacts/catalog-filter-persistence/results.json
+            runtime/artifacts/catalog-filter-persistence/*.png
+            runtime/artifacts/catalog-filter-persistence-baseline/results.json
+            runtime/artifacts/catalog-filter-persistence-baseline/*.png
+            runtime/artifacts/dealer-selection/results.json
+            runtime/artifacts/dealer-selection/*.png
+          if-no-files-found: warn
+          retention-days: 14
