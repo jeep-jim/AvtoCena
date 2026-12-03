@@ -1,0 +1,501 @@
+{
+  "version": 1,
+  "kind": "offline-fit-gs6-query-comparison",
+  "revision": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+  "compiledAt": "2026-12-03T03:30:34.996Z",
+  "networkRequests": 0,
+  "sourceMutations": 0,
+  "rows": [
+    {
+      "input": {
+        "table": "stats"
+      },
+      "sqlSha256": "7f7b34136741cb10d915f31a7c897911d2cc043923aa38faa40a2af6c8bf7398",
+      "sqlBytes": 3556,
+      "kind": "list",
+      "gs6Predicate": false,
+      "matchesSavedCount": false,
+      "matchesSavedList": false
+    },
+    {
+      "input": {
+        "table": "stats",
+        "aggregate": "count"
+      },
+      "sqlSha256": "c67f816e676d6615764642df8051e222d615555cc8524f2322d7025a11fd88e0",
+      "sqlBytes": 3517,
+      "kind": "count",
+      "gs6Predicate": false,
+      "matchesSavedCount": true,
+      "matchesSavedList": false
+    },
+    {
+      "input": {
+        "table": "stats",
+        "make": "HONDA",
+        "model": "FIT",
+        "modelFamilies": "FIT"
+      },
+      "sqlSha256": "a0979dad4330e56674075eb59873d51fd5f05b89f9b122cd225701787fab64d0",
+      "sqlBytes": 3629,
+      "kind": "list",
+      "gs6Predicate": false,
+      "matchesSavedCount": false,
+      "matchesSavedList": false
+    },
+    {
+      "input": {
+        "table": "stats",
+        "make": "HONDA",
+        "model": "FIT",
+        "modelFamilies": "FIT",
+        "aggregate": "count"
+      },
+      "sqlSha256": "1e69be5261c968e882df497c524812e632a0dbb43d5ea8a3ff8784ec679df583",
+      "sqlBytes": 3590,
+      "kind": "count",
+      "gs6Predicate": false,
+      "matchesSavedCount": false,
+      "matchesSavedList": false
+    },
+    {
+      "input": {
+        "table": "stats",
+        "chassis": "GS6"
+      },
+      "sqlSha256": "372308044d3cdd98e1dc4dd029de79c26b802e663355969e12edf9cd16546114",
+      "sqlBytes": 3572,
+      "kind": "list",
+      "gs6Predicate": true,
+      "matchesSavedCount": false,
+      "matchesSavedList": false
+    },
+    {
+      "input": {
+        "table": "stats",
+        "chassis": "GS6",
+        "aggregate": "count"
+      },
+      "sqlSha256": "18114dc3f825fe95f842a22d60c08667504b301fa516dacb23f114f0d31d27c4",
+      "sqlBytes": 3533,
+      "kind": "count",
+      "gs6Predicate": true,
+      "matchesSavedCount": false,
+      "matchesSavedList": false
+    },
+    {
+      "input": {
+        "table": "stats",
+        "make": "HONDA",
+        "model": "FIT",
+        "modelFamilies": "FIT",
+        "chassis": "GS6"
+      },
+      "sqlSha256": "80c14c1a45ec04d37523ee39e00116ce6b2000f7f01fea3d74349775d728a798",
+      "sqlBytes": 3645,
+      "kind": "list",
+      "gs6Predicate": true,
+      "matchesSavedCount": false,
+      "matchesSavedList": false
+    },
+    {
+      "input": {
+        "table": "stats",
+        "make": "HONDA",
+        "model": "FIT",
+        "modelFamilies": "FIT",
+        "chassis": "GS6",
+        "aggregate": "count"
+      },
+      "sqlSha256": "423eae31acb3edf15ee1797b8d036ac1690b9ae9becfa5ac55ee307801456b0b",
+      "sqlBytes": 3606,
+      "kind": "count",
+      "gs6Predicate": true,
+      "matchesSavedCount": false,
+      "matchesSavedList": false
+    }
+  ],
+  "loaded": [
+    {
+      "file": "apps/web/lib/catalog/ajes-query.ts",
+      "sha256": "3ed88e159948ec0c825f34a7c21bcf92d92faa53dad308e0406383aee07a1191"
+    },
+    {
+      "file": "apps/web/lib/catalog/pickup-body.ts",
+      "sha256": "a7d5ec6dcdd70650e0bc5506dcb2d6b638fc0c85dac03b142c6893cb45e6bab3"
+    },
+    {
+      "file": "apps/web/lib/catalog/japan-body-evidence.ts",
+      "sha256": "244143b0247ac92f5070bf933044e73b90f44c9278fcc945d7ad90c0fb283665"
+    },
+    {
+      "file": "apps/web/lib/catalog/brands.ts",
+      "sha256": "41d05c2dc3ee39ceff535712433084e95d9a621ca0d65b05c70003f0700d9282"
+    },
+    {
+      "file": "apps/web/lib/catalog/japan-source-body.ts",
+      "sha256": "5727647583f6291ca24d9763fb993cc68073261156852f1d4be5287f159c2fea"
+    },
+    {
+      "file": "apps/web/lib/catalog/japan-source-selection-sql.ts",
+      "sha256": "5005adaf4b48a10e6e8f00814a3b9762c336c2abf8b093ffd81f889c382e5bd8"
+    },
+    {
+      "file": "apps/web/lib/catalog/heavy-vehicle-families.ts",
+      "sha256": "84b72874808b231d84a681875890bffcfc24db13b510d12557dcc9b4864f597d"
+    },
+    {
+      "file": "apps/web/lib/catalog/japan-drive.ts",
+      "sha256": "a576c3613243f64517924d5f794b40a08a8db7413433f8ed1f5aeb9b8cc34cc1"
+    },
+    {
+      "file": "apps/web/lib/encyclopedia/japan-chassis-drive.ts",
+      "sha256": "55bef9334d00b149137593a5bae9e4b70a25e01838322231ee5fd0e24b1d4867"
+    },
+    {
+      "file": "apps/web/lib/encyclopedia/japan-chassis-drive/manifest.ts",
+      "sha256": "a561a2f525da8d28746734d103f081eb60bfd2f0e3d63797cab07edc25a015f6"
+    },
+    {
+      "file": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0000.json",
+      "sha256": "23ab77bdc76b967c0201168a2a9269010958793c972b46b40cd5308e815f8455"
+    },
+    {
+      "file": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0001.json",
+      "sha256": "95674105de5b5dc6157013cf1ad104072828de40d06c1f01fd69c3369a19ca0e"
+    },
+    {
+      "file": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0002.json",
+      "sha256": "dc4f2360f9f7e637ff77cf0435e64358501384605a36d2de5bff4ceacce814b5"
+    },
+    {
+      "file": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0003.json",
+      "sha256": "384d6acc930d76286cf71b5a1c5b5c826038868e2922d071d61083ec99e6ba73"
+    },
+    {
+      "file": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0004.json",
+      "sha256": "7fcdb0317c0754abb0c78a7c75e0165db2ef9aa374e7563300af456e69e0f703"
+    },
+    {
+      "file": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0005.json",
+      "sha256": "f05c3ea21e2cb7871e92fabaf6e5fe66e12eb584e4d671ddf95ad4c3d3608087"
+    },
+    {
+      "file": "apps/web/lib/catalog/auction-sale-period.ts",
+      "sha256": "68d71f95f8b3265b696524a6a0b97827d1ca8b76e4fb1741af3bf184fdc2945d"
+    },
+    {
+      "file": "apps/web/lib/catalog/filter-selections.ts",
+      "sha256": "2cd4ec76f7009b48dfcc50735b9743da7bdb12ea04e646a9ed0fb2fa0705274c"
+    },
+    {
+      "file": "apps/web/lib/catalog/japan-vehicle-policy.ts",
+      "sha256": "66351593e8f7e62eeaf25fe4b47c8f14544ef8a8336051c225e77d42630bcba3"
+    },
+    {
+      "file": "apps/web/lib/catalog/ajes-access-policy.ts",
+      "sha256": "5ae0f5cb0ec8b02792816e47ee9861c8b0cd6651bf7917a8cc85a4575f50ab38"
+    },
+    {
+      "file": "apps/web/lib/catalog/motorcycle-policy.ts",
+      "sha256": "1a39254c998a4e1a6e86356db5f6f750c057a7be3d20a3780b914ad85c03798f"
+    },
+    {
+      "file": "apps/web/lib/catalog/vehicle-colors.ts",
+      "sha256": "65baf28fe751296798b98c4fac8a64e9c04711f97aee53bf0ebd8318664065b4"
+    },
+    {
+      "file": "apps/web/lib/catalog/catalog-sort.ts",
+      "sha256": "e99ab8ee7ee1efd6a90bc8b09e882d59ee11f09961106e70919923b9e3bcac7d"
+    },
+    {
+      "file": "apps/web/lib/catalog/japan-year-policy.ts",
+      "sha256": "f7a0a0b41fdc503afc39f390ecfcd0279ae8d5a1eb1a7966ddd2e2e0c5b3a489"
+    },
+    {
+      "file": "apps/web/lib/catalog/engine-input.ts",
+      "sha256": "a3901997be2f7bd4fedf9ceabde7518921d9768948ef1aa9499b3e7c9464eafd"
+    },
+    {
+      "file": "apps/web/lib/catalog/japan-export-restriction.ts",
+      "sha256": "d6cdfe3e35ba078be0881a258a2f4da75f37f72fdea3e2116cd8b80ede6dccd4"
+    },
+    {
+      "file": "apps/web/lib/catalog/proauctions-source-parameters.ts",
+      "sha256": "910f539e3077b02332f0ce15ad79eba8460bdd9383669753e43a180efb5e2466"
+    },
+    {
+      "file": "apps/web/lib/catalog/specification-evidence-audit.ts",
+      "sha256": "69bf9bf47d7fa0f1802d671793d30f77b5a0602556705c37b5b64456d3b0e23b"
+    },
+    {
+      "file": "apps/web/lib/encyclopedia/astra-power30-evidence.ts",
+      "sha256": "5187dcd5f61d91490b8b76937e42e908a51651dafb44209555ffa6a6d52139b5"
+    },
+    {
+      "file": "apps/web/lib/catalog/green-corner-contract.ts",
+      "sha256": "957de4ccc799f2b08f0f9f0f6dcdde59cc6ea5af743e7d3fb1fe6c88230f540a"
+    },
+    {
+      "file": "apps/web/lib/catalog/power-sanity.ts",
+      "sha256": "0034166a857c8d7cc86548542bfbf816b6bfb6a169d58bd1f6b6f067ba539691"
+    },
+    {
+      "file": "apps/web/lib/catalog/powertrain-safety.ts",
+      "sha256": "01331c25adf1bd008563bf6f78f196c3988da828d1d16c0c09f9d50ad57aef98"
+    },
+    {
+      "file": "apps/web/lib/encyclopedia/calculation-evidence.ts",
+      "sha256": "a575fcb96b898c9bee1e7c44b55853f3c6e20a7a8ca177758cbc5886ac7c2d0a"
+    },
+    {
+      "file": "apps/web/lib/catalog/fuel-powertrain-evidence.ts",
+      "sha256": "76a425895d8de9c65ec49e01e42773cec459dd8c69c8056f4c673719f4fc2f97"
+    }
+  ],
+  "runtimeComparison": {
+    "runtime1b7": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+    "runtime9171": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+    "allFilesIdentical": true,
+    "files": [
+      {
+        "file": "apps/web/lib/catalog/ajes-query.ts",
+        "runtime1b7Sha256": "3ed88e159948ec0c825f34a7c21bcf92d92faa53dad308e0406383aee07a1191",
+        "runtime9171Sha256": "3ed88e159948ec0c825f34a7c21bcf92d92faa53dad308e0406383aee07a1191",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/pickup-body.ts",
+        "runtime1b7Sha256": "a7d5ec6dcdd70650e0bc5506dcb2d6b638fc0c85dac03b142c6893cb45e6bab3",
+        "runtime9171Sha256": "a7d5ec6dcdd70650e0bc5506dcb2d6b638fc0c85dac03b142c6893cb45e6bab3",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/japan-body-evidence.ts",
+        "runtime1b7Sha256": "244143b0247ac92f5070bf933044e73b90f44c9278fcc945d7ad90c0fb283665",
+        "runtime9171Sha256": "244143b0247ac92f5070bf933044e73b90f44c9278fcc945d7ad90c0fb283665",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/brands.ts",
+        "runtime1b7Sha256": "41d05c2dc3ee39ceff535712433084e95d9a621ca0d65b05c70003f0700d9282",
+        "runtime9171Sha256": "41d05c2dc3ee39ceff535712433084e95d9a621ca0d65b05c70003f0700d9282",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/japan-source-body.ts",
+        "runtime1b7Sha256": "5727647583f6291ca24d9763fb993cc68073261156852f1d4be5287f159c2fea",
+        "runtime9171Sha256": "5727647583f6291ca24d9763fb993cc68073261156852f1d4be5287f159c2fea",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/japan-source-selection-sql.ts",
+        "runtime1b7Sha256": "5005adaf4b48a10e6e8f00814a3b9762c336c2abf8b093ffd81f889c382e5bd8",
+        "runtime9171Sha256": "5005adaf4b48a10e6e8f00814a3b9762c336c2abf8b093ffd81f889c382e5bd8",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/heavy-vehicle-families.ts",
+        "runtime1b7Sha256": "84b72874808b231d84a681875890bffcfc24db13b510d12557dcc9b4864f597d",
+        "runtime9171Sha256": "84b72874808b231d84a681875890bffcfc24db13b510d12557dcc9b4864f597d",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/japan-drive.ts",
+        "runtime1b7Sha256": "a576c3613243f64517924d5f794b40a08a8db7413433f8ed1f5aeb9b8cc34cc1",
+        "runtime9171Sha256": "a576c3613243f64517924d5f794b40a08a8db7413433f8ed1f5aeb9b8cc34cc1",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/encyclopedia/japan-chassis-drive.ts",
+        "runtime1b7Sha256": "55bef9334d00b149137593a5bae9e4b70a25e01838322231ee5fd0e24b1d4867",
+        "runtime9171Sha256": "55bef9334d00b149137593a5bae9e4b70a25e01838322231ee5fd0e24b1d4867",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/encyclopedia/japan-chassis-drive/manifest.ts",
+        "runtime1b7Sha256": "a561a2f525da8d28746734d103f081eb60bfd2f0e3d63797cab07edc25a015f6",
+        "runtime9171Sha256": "a561a2f525da8d28746734d103f081eb60bfd2f0e3d63797cab07edc25a015f6",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0000.json",
+        "runtime1b7Sha256": "23ab77bdc76b967c0201168a2a9269010958793c972b46b40cd5308e815f8455",
+        "runtime9171Sha256": "23ab77bdc76b967c0201168a2a9269010958793c972b46b40cd5308e815f8455",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0001.json",
+        "runtime1b7Sha256": "95674105de5b5dc6157013cf1ad104072828de40d06c1f01fd69c3369a19ca0e",
+        "runtime9171Sha256": "95674105de5b5dc6157013cf1ad104072828de40d06c1f01fd69c3369a19ca0e",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0002.json",
+        "runtime1b7Sha256": "dc4f2360f9f7e637ff77cf0435e64358501384605a36d2de5bff4ceacce814b5",
+        "runtime9171Sha256": "dc4f2360f9f7e637ff77cf0435e64358501384605a36d2de5bff4ceacce814b5",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0003.json",
+        "runtime1b7Sha256": "384d6acc930d76286cf71b5a1c5b5c826038868e2922d071d61083ec99e6ba73",
+        "runtime9171Sha256": "384d6acc930d76286cf71b5a1c5b5c826038868e2922d071d61083ec99e6ba73",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0004.json",
+        "runtime1b7Sha256": "7fcdb0317c0754abb0c78a7c75e0165db2ef9aa374e7563300af456e69e0f703",
+        "runtime9171Sha256": "7fcdb0317c0754abb0c78a7c75e0165db2ef9aa374e7563300af456e69e0f703",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/encyclopedia/japan-chassis-drive/part-0005.json",
+        "runtime1b7Sha256": "f05c3ea21e2cb7871e92fabaf6e5fe66e12eb584e4d671ddf95ad4c3d3608087",
+        "runtime9171Sha256": "f05c3ea21e2cb7871e92fabaf6e5fe66e12eb584e4d671ddf95ad4c3d3608087",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/auction-sale-period.ts",
+        "runtime1b7Sha256": "68d71f95f8b3265b696524a6a0b97827d1ca8b76e4fb1741af3bf184fdc2945d",
+        "runtime9171Sha256": "68d71f95f8b3265b696524a6a0b97827d1ca8b76e4fb1741af3bf184fdc2945d",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/filter-selections.ts",
+        "runtime1b7Sha256": "2cd4ec76f7009b48dfcc50735b9743da7bdb12ea04e646a9ed0fb2fa0705274c",
+        "runtime9171Sha256": "2cd4ec76f7009b48dfcc50735b9743da7bdb12ea04e646a9ed0fb2fa0705274c",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/japan-vehicle-policy.ts",
+        "runtime1b7Sha256": "66351593e8f7e62eeaf25fe4b47c8f14544ef8a8336051c225e77d42630bcba3",
+        "runtime9171Sha256": "66351593e8f7e62eeaf25fe4b47c8f14544ef8a8336051c225e77d42630bcba3",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/ajes-access-policy.ts",
+        "runtime1b7Sha256": "5ae0f5cb0ec8b02792816e47ee9861c8b0cd6651bf7917a8cc85a4575f50ab38",
+        "runtime9171Sha256": "5ae0f5cb0ec8b02792816e47ee9861c8b0cd6651bf7917a8cc85a4575f50ab38",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/motorcycle-policy.ts",
+        "runtime1b7Sha256": "1a39254c998a4e1a6e86356db5f6f750c057a7be3d20a3780b914ad85c03798f",
+        "runtime9171Sha256": "1a39254c998a4e1a6e86356db5f6f750c057a7be3d20a3780b914ad85c03798f",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/vehicle-colors.ts",
+        "runtime1b7Sha256": "65baf28fe751296798b98c4fac8a64e9c04711f97aee53bf0ebd8318664065b4",
+        "runtime9171Sha256": "65baf28fe751296798b98c4fac8a64e9c04711f97aee53bf0ebd8318664065b4",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/catalog-sort.ts",
+        "runtime1b7Sha256": "e99ab8ee7ee1efd6a90bc8b09e882d59ee11f09961106e70919923b9e3bcac7d",
+        "runtime9171Sha256": "e99ab8ee7ee1efd6a90bc8b09e882d59ee11f09961106e70919923b9e3bcac7d",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/japan-year-policy.ts",
+        "runtime1b7Sha256": "f7a0a0b41fdc503afc39f390ecfcd0279ae8d5a1eb1a7966ddd2e2e0c5b3a489",
+        "runtime9171Sha256": "f7a0a0b41fdc503afc39f390ecfcd0279ae8d5a1eb1a7966ddd2e2e0c5b3a489",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/engine-input.ts",
+        "runtime1b7Sha256": "a3901997be2f7bd4fedf9ceabde7518921d9768948ef1aa9499b3e7c9464eafd",
+        "runtime9171Sha256": "a3901997be2f7bd4fedf9ceabde7518921d9768948ef1aa9499b3e7c9464eafd",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/japan-export-restriction.ts",
+        "runtime1b7Sha256": "d6cdfe3e35ba078be0881a258a2f4da75f37f72fdea3e2116cd8b80ede6dccd4",
+        "runtime9171Sha256": "d6cdfe3e35ba078be0881a258a2f4da75f37f72fdea3e2116cd8b80ede6dccd4",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/proauctions-source-parameters.ts",
+        "runtime1b7Sha256": "910f539e3077b02332f0ce15ad79eba8460bdd9383669753e43a180efb5e2466",
+        "runtime9171Sha256": "910f539e3077b02332f0ce15ad79eba8460bdd9383669753e43a180efb5e2466",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/specification-evidence-audit.ts",
+        "runtime1b7Sha256": "69bf9bf47d7fa0f1802d671793d30f77b5a0602556705c37b5b64456d3b0e23b",
+        "runtime9171Sha256": "69bf9bf47d7fa0f1802d671793d30f77b5a0602556705c37b5b64456d3b0e23b",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/encyclopedia/astra-power30-evidence.ts",
+        "runtime1b7Sha256": "5187dcd5f61d91490b8b76937e42e908a51651dafb44209555ffa6a6d52139b5",
+        "runtime9171Sha256": "5187dcd5f61d91490b8b76937e42e908a51651dafb44209555ffa6a6d52139b5",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/green-corner-contract.ts",
+        "runtime1b7Sha256": "957de4ccc799f2b08f0f9f0f6dcdde59cc6ea5af743e7d3fb1fe6c88230f540a",
+        "runtime9171Sha256": "957de4ccc799f2b08f0f9f0f6dcdde59cc6ea5af743e7d3fb1fe6c88230f540a",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/power-sanity.ts",
+        "runtime1b7Sha256": "0034166a857c8d7cc86548542bfbf816b6bfb6a169d58bd1f6b6f067ba539691",
+        "runtime9171Sha256": "0034166a857c8d7cc86548542bfbf816b6bfb6a169d58bd1f6b6f067ba539691",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/powertrain-safety.ts",
+        "runtime1b7Sha256": "01331c25adf1bd008563bf6f78f196c3988da828d1d16c0c09f9d50ad57aef98",
+        "runtime9171Sha256": "01331c25adf1bd008563bf6f78f196c3988da828d1d16c0c09f9d50ad57aef98",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/encyclopedia/calculation-evidence.ts",
+        "runtime1b7Sha256": "a575fcb96b898c9bee1e7c44b55853f3c6e20a7a8ca177758cbc5886ac7c2d0a",
+        "runtime9171Sha256": "a575fcb96b898c9bee1e7c44b55853f3c6e20a7a8ca177758cbc5886ac7c2d0a",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      },
+      {
+        "file": "apps/web/lib/catalog/fuel-powertrain-evidence.ts",
+        "runtime1b7Sha256": "76a425895d8de9c65ec49e01e42773cec459dd8c69c8056f4c673719f4fc2f97",
+        "runtime9171Sha256": "76a425895d8de9c65ec49e01e42773cec459dd8c69c8056f4c673719f4fc2f97",
+        "exactBytesEqual": true,
+        "importedHashMatchesGit": true
+      }
+    ]
+  }
+}

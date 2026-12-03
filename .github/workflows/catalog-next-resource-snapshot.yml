@@ -1,0 +1,43 @@
+name: Observe post-release95 server resources without mutations
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/catalog-next-resource-snapshot.json]
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-resource-inventory-readonly
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify fixed source, privacy and marker-only invocation before credentials
+        run: |
+          set -euo pipefail
+          python3 -I -B tests/regcloud-resource-inventory-20261126.test.py
+          node --check scripts/catalog-next/resource-snapshot-entry.mjs
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-resource-snapshot.test.mjs
+          node scripts/catalog-next/resource-snapshot-entry.mjs --verify
+      - name: Read the unchanged inventory and accept only the reviewed runtime
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: node scripts/catalog-next/resource-snapshot-entry.mjs --snapshot
+      - name: Save the bounded numerical snapshot
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-next-resource-snapshot
+          path: catalog-next-resource-snapshot.json
+          if-no-files-found: ignore
+          retention-days: 14

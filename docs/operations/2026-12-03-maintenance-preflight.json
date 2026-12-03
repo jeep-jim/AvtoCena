@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "kind": "market-maintenance-controller-local-preflight-v1",
+  "recordedAtUtc": "2026-12-03T03:38:56.287293+00:00",
+  "baseCommit": "6170870d5fe27c80b60416a4bfbc149fe0248811",
+  "scope": "controller-tests-and-read-only-inventory-wrapper; no application or serving-plan changes",
+  "files": [
+    {
+      "path": "scripts/catalog-next/china-retention-entry.mjs",
+      "sha256": "a0cbf1264832465ee1d96db2f3649b5f528da39597bb9a88dd1576b06d1eeeeb"
+    },
+    {
+      "path": "tests/catalog-next-china-retention-entry.test.mjs",
+      "sha256": "0104b9d4eb7e113bb162bcfa4add06d953c445b1f478ec5059dad2873f13fa1e"
+    },
+    {
+      "path": "scripts/catalog-next/resource-snapshot-entry.mjs",
+      "sha256": "f1aad211b97edabb87b120730da6cdf0473b5a958c8a71b3cf01535a2bf04edb"
+    },
+    {
+      "path": "tests/catalog-next-resource-snapshot.test.mjs",
+      "sha256": "29468cf6971e3d93062e34d43439fd4a7eefdf66429d1edd0a75a58fa3c62584"
+    },
+    {
+      "path": ".github/workflows/catalog-next-resource-snapshot.yml",
+      "sha256": "f03271fb6fcb10d3f7efc083ad4b930d19fc3e327e6ee596bf3836ef9f2515c2"
+    }
+  ],
+  "node": {
+    "version": "v24.22.3",
+    "tests": 137,
+    "passed": 137,
+    "failed": 0,
+    "skipped": 0,
+    "testFiles": [
+      "tests/catalog-next-china-retention-entry.test.mjs",
+      "tests/catalog-next-china-generation-gc-queue.test.mjs",
+      "tests/catalog-next-china-generation-gc.test.mjs",
+      "tests/catalog-next-china-reg-gc-bounded.test.mjs",
+      "tests/catalog-next-resource-snapshot.test.mjs",
+      "tests/readonly-marker-invocation.test.mjs"
+    ],
+    "logSha256": "59a6fd5ad2c2533a135b0d740fb9fc903e89791b1a1fbaf072c51f8c77a56807"
+  },
+  "python": {
+    "testFile": "tests/regcloud-resource-inventory-20261126.test.py",
+    "tests": 8,
+    "passed": 8,
+    "failed": 0,
+    "logSha256": "75ff54e727b57e4bd7b88956ed0c92c4b9a416e6f0976707e8fb54aa385ac0bd"
+  },
+  "gitDiffCheck": true,
+  "productionInvocations": 0,
+  "release95StateAtPreparation": "in_progress",
+  "limits": [
+    "Local tests are preparation, not native CI or actual host/retention evidence.",
+    "Original retention4 deadline_job leaf cause remains unknown.",
+    "The resource wrapper observes a single snapshot and does not close infrastructure P0."
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "kind": "china-retention-deadline-investigation",
+  "scope": "read-only native evidence and local diagnostic preparation; no production operation or GitHub write",
+  "baseline": "0ed5fa0f807aa1771dcc11b4950768dcd724a0fc",
+  "status": "diagnostic-prepared-historical-root-cause-unestablished",
+  "failure": {
+    "runId": 46938471615,
+    "jobId": 143666265698,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46938471615",
+    "errorCode": "deadline_job",
+    "scriptStartedAt": "2026-12-02T18:20:55.850Z",
+    "scriptFinishedAt": "2026-12-02T18:20:56.824Z",
+    "actualNativeJob": {
+      "name": "retain",
+      "headSha": "0ed5fa0f807aa1771dcc11b4950768dcd724a0fc",
+      "startedAt": "2026-12-02T18:20:14Z",
+      "completedAt": "2026-12-02T18:20:59Z"
+    },
+    "failingMetadataResponseExported": false,
+    "exactRejectedPredicateKnown": false,
+    "beforePlansStorageLease": true,
+    "publishedDailyUndone": false
+  },
+  "historicalComparison": {
+    "sameEntryBytesAsFollower1": true,
+    "sameEntryBytesAsFollower2": true,
+    "follower2": {
+      "runId": 46717564715,
+      "jobId": 142918391640,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46717564715",
+      "sourceSha": "5a79ed4294dc5963b1c675b5dcfb743e8d2cb3e3",
+      "passedDeadlineMetadata": true,
+      "jobStartedAt": "2026-12-01T19:16:42Z",
+      "deadlineAt": "2026-12-01T19:44:42.000Z",
+      "failureCode": "state",
+      "leaseAcquired": true,
+      "leaseReleased": true
+    }
+  },
+  "preparedChange": {
+    "type": "diagnostics-only",
+    "files": [
+      "scripts/catalog-next/china-retention-entry.mjs",
+      "tests/catalog-next-china-retention-entry.test.mjs"
+    ],
+    "description": "Split deadline job metadata refusals into finite allowlisted categories; preserve every previous acceptance predicate, one GET, source and run identity, 30-minute native-job budget with two-minute finalize reserve.",
+    "unchanged": [
+      "workflow",
+      "metadata endpoint",
+      "retry policy",
+      "native-start-based deadline",
+      "lease TTL",
+      "publication state writes",
+      "GC engine",
+      "protected generations",
+      "source collection",
+      "application runtime"
+    ],
+    "behaviorRepairClaimed": false,
+    "nextEvidenceRequired": "A genuinely current own-job metadata observation from an authorized invocation; old attempt4 raw payload cannot be reconstructed."
+  },
+  "verification": {
+    "syntax": true,
+    "gitDiffCheck": true,
+    "targetedCommand": "node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-china-retention-entry.test.mjs tests/catalog-next-china-generation-gc-queue.test.mjs tests/catalog-next-china-generation-gc.test.mjs tests/catalog-next-china-reg-gc-bounded.test.mjs",
+    "tests": 97,
+    "passed": 97,
+    "failed": 0,
+    "skipped": 0,
+    "baselineRetentionTests": 34,
+    "baselineRetentionPassed": 34,
+    "nativeCiRun": false,
+    "deployed": false,
+    "realCleanupPerformed": false
+  }
+}

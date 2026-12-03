@@ -1,0 +1,10 @@
+{
+  "kind": "recovered-ci190-fixture-audit-v1",
+  "passed": true,
+  "runtimeSha": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+  "runtimeTree": "2ff28e4af54110e2ade95b939e9ca18db2ffedd0",
+  "reports": 11,
+  "cases": 82,
+  "pngs": 77,
+  "fixtureProofSha256": "4fd6a7c64faff89bb6b12ced3068f6be28ac1c0d963694a775f96a246d354787"
+}

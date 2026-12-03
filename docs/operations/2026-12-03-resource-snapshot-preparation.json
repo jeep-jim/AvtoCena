@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "status": "prepared-locally-not-published-or-run",
+  "baseline": "0ed5fa0f807aa1771dcc11b4950768dcd724a0fc",
+  "targetRuntime": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+  "files": [
+    {
+      "path": "scripts/catalog-next/resource-snapshot-entry.mjs",
+      "sha256": "f1aad211b97edabb87b120730da6cdf0473b5a958c8a71b3cf01535a2bf04edb"
+    },
+    {
+      "path": "tests/catalog-next-resource-snapshot.test.mjs",
+      "sha256": "29468cf6971e3d93062e34d43439fd4a7eefdf66429d1edd0a75a58fa3c62584"
+    },
+    {
+      "path": ".github/workflows/catalog-next-resource-snapshot.yml",
+      "sha256": "f03271fb6fcb10d3f7efc083ad4b930d19fc3e327e6ee596bf3836ef9f2515c2"
+    }
+  ],
+  "unchangedInventorySha256": "b2c091ace26e5109e0d8271d506b33b1d9a4b13872089b2db6a716e3a4128b1d",
+  "verification": {
+    "nodeSnapshotAndActualMarkerTests": 40,
+    "nodePassed": 40,
+    "nodeFailed": 0,
+    "nodeSkipped": 0,
+    "unchangedPythonPrivacyTests": 8,
+    "pythonPassed": 8,
+    "syntax": true,
+    "gitDiffCheck": true,
+    "productionRequests": 0,
+    "githubWrites": 0
+  },
+  "limits": [
+    "One instantaneous host observation, not full infrastructure P0 closure.",
+    "No CPU sample, all-filesystem/inode census, persistent time-series or alerts added.",
+    "Target runtime and calculation identity checked; mismatches never yield accepted observation.",
+    "Original inventory is byte-pinned and unchanged; no historical Nov26/27 live verifiers invoked.",
+    "Failed SSH/inventory execution is reported as transport without raw stderr or partial unvalidated output."
+  ],
+  "marker": {
+    "path": ".github/market-runs/catalog-next-resource-snapshot.json",
+    "keys": [
+      "version",
+      "operation",
+      "approvedSourceSha"
+    ],
+    "operation": "observe-post-release95-resources-v1",
+    "requires": "single parent equal previous main tip and approvedSourceSha; only marker changed; genuine unforced main push; attempt1"
+  },
+  "patch": {
+    "path": "/workspace/scratch/483fe3e751c3/resource-snapshot-preparation.patch",
+    "sha256": "3fadf886745fceb39880c74d2222142faa58592a229db2fb421ade1a2556d5b9"
+  }
+}

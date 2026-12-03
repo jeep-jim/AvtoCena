@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "kind": "release95-recovered-auditor-freeze-v1",
+  "historicalAuditorRecovered": false,
+  "frozenBeforeEvaluatingRelease95Outcome": true,
+  "frozenAt": "2026-12-03T03:33:25.947436+00:00",
+  "controllerSha": "0ed5fa0f807aa1771dcc11b4950768dcd724a0fc",
+  "markerSha": "6170870d5fe27c80b60416a4bfbc149fe0248811",
+  "runtimeSha": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+  "runId": 47027276596,
+  "attempt": 1,
+  "validation": {
+    "historical94PositivePassed": true,
+    "javascriptNegativeCasesRejected": 41,
+    "independentPythonNegativeCasesRejected": 12,
+    "ci190NativeArchivePassed": true,
+    "ci190PngFullyDecoded": 77
+  },
+  "files": {
+    ".gitignore": "19e4f5cad2a98a52d0f2ef7a444b51ecfaf7ec04e94442f61f31bf644120ac07",
+    "RECOVERY.md": "a2fd552e4508e3bc607b8251f4e9cbb6632c6bc0cf0d0da68daa399c245ea69b",
+    "audit-evidence.mjs": "fbd690f1f1e0735e8dd9fc2165fdf3e9f5ae9694431a9fe6474b9dbf462144c1",
+    "ci190-fixture-audit.json": "607aea51ad4f6bf2341403cf5597f3ea166cb26c82400991e8a1af6866314554",
+    "ci190-native-and-png-audit.json": "b77c7457bfe5bac117d7383532da99b0beea412222c485ca31b9952ade1f0b70",
+    "frozen-native-baseline.json": "6b6b59d1f02e22feaa496de6ab71daa02bfdcd87e2eab3d67ac3310556683918",
+    "frozen-source-manifest.json": "94c881743aa6acae7cfd408624c7498a355f68a3ce7705498d761199f8960bd3",
+    "historical94-test-expectation.json": "045c09158b605331c0c65a67dd7ddfaea5fa885ee7747047e28613e481005128",
+    "negative-probes.json": "c817b81445f4165d11b378631db507c977a5e8f279233a5e7bc623af6c19627a",
+    "offline_release_audit.py": "ffed59e87467726723c03500743993945c5211d894a626b474e3825cba679aa9",
+    "python-negative-probes.json": "70198adf079fd79b6e556097467d8b29f4438b83dd9b7dd31952eefabf88784f",
+    "recover_sources.py": "8191a51a78ddf88f994d27bf5004f223a2fc68a2e669d380114026cfd8acf529",
+    "test-audit-evidence.mjs": "046505048f8aa8a0e4a8f3d1f589f3a3f93545f4f019459cdda4c93c260d7184",
+    "test_offline_release_audit.py": "348977090cd14e9a7f0480ae1ebee3fc608d16252c4e329321457008be95d370"
+  }
+}

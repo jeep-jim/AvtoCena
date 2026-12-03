@@ -1,0 +1,26 @@
+{
+  "runtimeBefore": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+  "runtimeCandidate": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+  "nativeDiagnostic": {
+    "runId": 46919674589,
+    "jobId": 143597314693,
+    "sourceSha": "0aea32bdb2261abbf1fd6f2a74d51d2cf1aa11f9",
+    "createdAtUtc": "2026-12-02T15:51:20Z",
+    "completedAtUtc": "2026-12-02T15:51:54Z",
+    "conclusion": "success",
+    "artifactId": 15626886569,
+    "artifactBytes": 679,
+    "artifactSha256": "930b585b6afd68d92f172816c0ba21d6f1753a26107d267d5c9549f16e5037a7"
+  },
+  "copiedExactPaths": [
+    "apps/web/components/catalog/CatalogFilters.tsx",
+    "apps/web/components/catalog/CatalogChassisSelect.tsx",
+    "apps/web/components/catalog/CatalogLoadMore.tsx",
+    "apps/web/components/catalog/catalog-load-more-action.tsx",
+    "apps/web/app/(public)/api/catalog/search/route.ts",
+    "scripts/catalog-next/japan-usability-saved-failure-20261126.mjs"
+  ],
+  "productionRequests": 0,
+  "supplierRequests": 0,
+  "gitWrites": 0
+}

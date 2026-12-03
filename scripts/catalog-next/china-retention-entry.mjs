@@ -31,6 +31,9 @@ const own = (value, key) => {
 };
 const LOCAL_CODES = new Set(['arguments', 'workflow', 'event', 'producer', 'producer_metadata', 'trusted_checkout',
   'github_auth', 'github_http', 'github_size', 'github_document', 'deadline', 'deadline_job', 'state', 'state_changed',
+  'deadline_job_total', 'deadline_job_list', 'deadline_job_count', 'deadline_job_record', 'deadline_job_name',
+  'deadline_job_run', 'deadline_job_source', 'deadline_job_status', 'deadline_job_conclusion',
+  'deadline_job_started_at', 'deadline_job_clock',
   'lease_lost', 'storage_scope', 'privacy', 'plans', 'target_protected', 'result', 'report_write']);
 const ERROR_CODES = new Map([
   ['china_state_lease_held', 'lease_busy'], ['china_state_conflict', 'conflict'],
@@ -105,10 +108,22 @@ export async function verifyChinaRetentionInvocation({root = ROOT, environment =
 export async function readChinaRetentionDeadline({environment = process.env, fetcher = globalThis.fetch, now = Date.now} = {}) {
   need(ID.test(environment.GITHUB_RUN_ID ?? '') && SHA.test(environment.GITHUB_SHA ?? ''), 'arguments');
   const value = await githubJson('actions/runs/' + environment.GITHUB_RUN_ID + '/jobs?filter=latest&per_page=100', {environment, fetcher});
-  need(value?.total_count === 1 && Array.isArray(value.jobs) && value.jobs.length === 1, 'deadline_job');
+  // Keep every admission predicate and the native job-start deadline intact.
+  // Only fixed categories are exported: raw metadata/error text is not evidence
+  // safe for this report. A later failure must identify the rejected predicate
+  // instead of losing it behind the historical aggregate deadline_job code.
+  need(value?.total_count === 1, 'deadline_job_total');
+  need(Array.isArray(value.jobs), 'deadline_job_list');
+  need(value.jobs.length === 1, 'deadline_job_count');
+  need(value.jobs[0] && typeof value.jobs[0] === 'object', 'deadline_job_record');
   const job = value.jobs[0], started = Date.parse(job.started_at), clock = now();
-  need(job.name === 'retain' && String(job.run_id) === environment.GITHUB_RUN_ID && job.head_sha === environment.GITHUB_SHA
-    && job.status === 'in_progress' && job.conclusion === null && Number.isFinite(started) && started <= clock, 'deadline_job');
+  need(job.name === 'retain', 'deadline_job_name');
+  need(String(job.run_id) === environment.GITHUB_RUN_ID, 'deadline_job_run');
+  need(job.head_sha === environment.GITHUB_SHA, 'deadline_job_source');
+  need(job.status === 'in_progress', 'deadline_job_status');
+  need(job.conclusion === null, 'deadline_job_conclusion');
+  need(Number.isFinite(started), 'deadline_job_started_at');
+  need(started <= clock, 'deadline_job_clock');
   const deadline = started + CHINA_RETENTION_JOB_MINUTES * 60000 - FINALIZE_RESERVE_MS;
   need(clock < deadline, 'deadline');
   return new Date(deadline).toISOString();

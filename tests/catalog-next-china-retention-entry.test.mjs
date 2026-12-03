@@ -193,6 +193,56 @@ test('cleanup deadline is the actual own job start plus 28 minutes and is never 
   }
 });
 
+test('deadline metadata refusals identify a fixed predicate before any storage or cleanup access', async t => {
+  const changes = {
+    total: value => { value.total_count = 0; },
+    list: value => { value.jobs = 'private response content'; },
+    count: value => { value.jobs.push({...value.jobs[0]}); },
+    record: value => { value.jobs[0] = null; },
+    name: value => { value.jobs[0].name = 'private job name'; },
+    run: value => { value.jobs[0].run_id = 9001; },
+    source: value => { value.jobs[0].head_sha = '2'.repeat(40); },
+    status: value => { value.jobs[0].status = 'queued'; },
+    conclusion: value => { value.jobs[0].conclusion = 'private conclusion'; },
+    started_at: value => { value.jobs[0].started_at = 'private invalid time'; },
+    clock: value => { value.jobs[0].started_at = new Date(Date.parse(clock) + 1).toISOString(); },
+  };
+  for (const [suffix, change] of Object.entries(changes)) await t.test(suffix, async () => {
+    const value = jobDocument(), reports = [], requests = [];
+    change(value);
+    const result = await runChinaRetentionEntry({root: ROOT, environment: environment(), now: () => clock,
+      capabilities: {
+        verifyInvocation: async () => invocation(),
+        readPlans: () => assert.fail('rejected deadline cannot read plans'),
+        createStorage: () => assert.fail('rejected deadline cannot access private storage'),
+        createRetireHost: () => assert.fail('rejected deadline cannot create host capability'),
+        collectQueue: () => assert.fail('rejected deadline cannot access retirement queue'),
+        writeReport: async report => { reports.push(copy(report)); },
+      },
+      scheduleHeartbeat: () => assert.fail('rejected deadline cannot begin lease heartbeat'),
+      fetcher: async url => { requests.push(url); return response(value); },
+    });
+    assert.equal(result.completed, false);
+    assert.equal(result.status, 'paused');
+    assert.equal(result.errorCode, 'deadline_job_' + suffix);
+    assert.deepEqual(result.failure, {phase: 'maintenance', reason: 'deadline_job_' + suffix});
+    assert.equal(result.leaseAcquired, false); assert.equal(result.leaseReleased, false);
+    for (const name of ['supplierRequests', 'sourcePreparations', 'applicationBuilds',
+      'publicationReservations', 'acceptedStateWrites', 'intentStateWrites']) assert.equal(result[name], 0, name);
+    assert.equal(result.deadlineAt, undefined);
+    assert.equal(requests.length, 1, 'one bounded metadata read, no retries or alternate authority');
+    assert.deepEqual(reports, [result]);
+    assert(!JSON.stringify(result).includes('private'));
+  });
+});
+
+test('deadline categories retain the old aggregate and do not admit arbitrary suffixes or messages', () => {
+  assert.equal(chinaRetentionSafeError(Error('china_retention_deadline_job')), 'deadline_job');
+  assert.equal(chinaRetentionSafeError(Error('china_retention_deadline_job_source')), 'deadline_job_source');
+  assert.equal(chinaRetentionSafeError(Error('china_retention_deadline_job_private_payload')), 'operation_failed');
+  assert.equal(chinaRetentionSafeError(Error('china_retention_deadline_job_source private token')), 'operation_failed');
+});
+
 test('state wrapper exposes only lease CAS and never publication mutations', async () => {
   let writes = 0;
   const storage = chinaRetentionLeaseOnlyStorage({assertPrivateBucket: async () => ({verified: true}), read: async () => empty(),

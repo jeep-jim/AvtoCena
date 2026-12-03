@@ -1,0 +1,30 @@
+{
+  "kind": "recovered-ci190-native-and-png-audit-v1",
+  "passed": true,
+  "decodedPngs": 77,
+  "runId": 46924228124,
+  "jobId": 143614234820,
+  "attempt": 1,
+  "steps": 49,
+  "successfulSteps": 43,
+  "expectedSkippedSteps": 6,
+  "testSummaries": [
+    {
+      "tests": 3024,
+      "pass": 2993,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 31,
+      "todo": 0
+    },
+    {
+      "tests": 1187,
+      "pass": 1187,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  ],
+  "logSha256": "71be350185ea6f95958921b94dce8463029c48c8b3458bec117d172f0dd02310"
+}
