@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "kind": "strict_card_title_observer_preparation",
+  "preparedAtUtc": "2026-12-03T08:15:57.823473Z",
+  "status": "frozen_offline_preparation_pending_final_peer_and_separate_activation",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "requiredSoleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "branch": "work/catalog-filter-title-check-20261203",
+  "baselineSource": "c7961e5b29e3889ce8a39acf1ee3107058dfc045",
+  "baselineActualRun": "47062190846",
+  "patch": {
+    "path": "title-check-three-additions.patch",
+    "bytes": 128370,
+    "sha256": "638a4cef6f85305247fde9d6676a900d3e02c598ccf6c4ee5a531d478799d372"
+  },
+  "manifestSha256": "cfbfede2f038f084e260c451cef0c487e82375bdfd9ca91961b61e73f93bf35e",
+  "validationSha256": "d004455b5608fdacf47c1dd5db04fff797d6dfd03bee4d12d3305a518780cf8a",
+  "comparisonSha256": "a19f0f33b0dd8af6d50aca26065c6ebdf028ace149579d32c99d2a5e98e8585d",
+  "titleContract": {
+    "sourcePath": "apps/web/components/catalog/CatalogCard.tsx",
+    "sourceSha256": "0087df24ecb3bfc44a295c44ceaa7fc481ddbe10ee3d11cd8cc219cb1718a783",
+    "gridSelector": ".ac-on-image > .line-clamp-2.font-black",
+    "gridTitleLines": [
+      153,
+      155
+    ],
+    "listSelector": ".ac-list-identity > a > strong",
+    "listTitleLine": 138,
+    "selection": "Class-specific grid/list branch, exactly one nonempty actual title node per card; no broad fallback.",
+    "regexp": "Existing word-boundary BMW or BMW\\s+X3 expression unchanged; tested on unmodified title text only. trim() is used solely to reject an empty title.",
+    "locations": [
+      "domSnapshot.cardTitlesMatch",
+      "settle waitForFunction card predicate"
+    ],
+    "sourceHashBinding": "CatalogCard added explicitly to runtime source checks;10 runtime paths+3 observer files=13 report source hashes."
+  },
+  "failureTelemetry": {
+    "schemaFile": "failure-snapshot-schema.json",
+    "schemaSha256": "1976157d36a607ecc4bb9d1e69773953180c2ee3bcd7be96637c886643249f8f",
+    "placement": "Catch only, after existing passive windows are finished; original error, selectionPreconditionFailed and failed outcome preserved.",
+    "maximumDomReads": 1,
+    "timeoutMs": 1000,
+    "playwrightCall": "page.evaluate(function, argument), no third argument",
+    "payload": "Fixed primitive predicates/counts/failed-predicate names, or explicit unavailable/timeout; no raw titles, HTML, URLs, IDs, headers or document token.",
+    "meaning": "Selection predicates at capture time; false values are not automatically the cause of a later close/Back failure."
+  },
+  "preservation": {
+    "unchangedSections": [
+      {
+        "start": "export function classifyRequest",
+        "endExclusive": "export function createFenceState",
+        "sha256": "de6174ba9638ac0cdc3904cd2d361586d5ecd9721f8b7c1b49f015ad6e72aa33",
+        "comparison": "byte-identical"
+      },
+      {
+        "start": "export async function handlePausedRequest",
+        "endExclusive": "export function finishObservedRequest",
+        "sha256": "853f154b004d4e1e656b8df0406e02e5b6bfaf23f8d33eae98c4b8c622e07333",
+        "comparison": "byte-identical"
+      },
+      {
+        "start": "export function checkedHealth",
+        "endExclusive": "export function verifyInvocationEnvironment",
+        "sha256": "387a54dcdeb563ec183cd9a2a1dffe1f8ef0f19cb66ba970d7d78b0eee7f3297",
+        "comparison": "byte-identical"
+      },
+      {
+        "start": "export function installPanelObservation",
+        "endExclusive": "export async function domSnapshot",
+        "sha256": "05f9baf8f3102084a0b289b92144fab206a24df041d373015ac053fabb7bead6",
+        "comparison": "byte-identical"
+      },
+      {
+        "start": "export function checkedSettledSnapshot",
+        "endExclusive": "async function observeCase",
+        "sha256": "926a3eabf006e83e82217e8494375e0367368153c3a72136c689bfc897ea7d0b",
+        "comparison": "byte-identical"
+      },
+      {
+        "start": "export function summarizeVisibility",
+        "endExclusive": "async function checkedTooling",
+        "sha256": "735a5d1c11f7bc9e1e025becaa3b861bb190a3e4c4f8b8a31cfedaacd68af747",
+        "comparison": "byte-identical"
+      }
+    ],
+    "fullDriverRestorationBinding": "The test restores frozen c796 driver SHA5399393bd51c3cf7e9f0b7a5f3741a85a2dbc1beb5f0f9f6bf0c0bf417979a6f by reversing only9 declared source hunks and provenance names. This preserves all other journey and guard code.",
+    "caseMs": 120000,
+    "totalMs": 300000,
+    "networkAllowlistChanged": false,
+    "auxiliaryBlockingChanged": false,
+    "healthQueryRscCardCountVisibilityCloseBackAssertionsWeakened": false,
+    "runtimeApplicationFilesChanged": 0,
+    "oldObserversResultsAndFreezesChanged": 0
+  },
+  "evidenceReferences": [
+    {
+      "pathRelativeToWorkspace": "filter-title-predicate-source-review/git-safe/docs/operations/japan-detail-filter-20261203/title-predicate-source-review-20261203.json",
+      "sha256": "0b8d8d8fe7a90b0d1a18f715f9984ae5a1f326204d6e682d72ab3ece2838c932",
+      "meaning": "Independent exact7362 source selector validation."
+    },
+    {
+      "pathRelativeToWorkspace": "maintenance-controller/docs/operations/japan-detail-filter-20261203/filter-title-predicate-cua-observation.json",
+      "sha256": "d671b40de2f90deeb6a6aefed84337da10b3164485ba284370f31e2589101387",
+      "meaning": "Later root ordinary UI observation; does not relabel earlier native failure as success."
+    }
+  ],
+  "validation": {
+    "offlinePassed": 32,
+    "failed": 0,
+    "skipped": 0,
+    "unchangedExistingTests": 28,
+    "newNarrowTests": 4,
+    "fixtureScope": "Inert source-backed DOM fragment harness executes both actual domSnapshot and serialized waitForFunction callback; it is not a browser or live site observation.",
+    "initialFixtureCorrection": "First suite31/32: one old-source expected=true probe used an adjacent trim with no leading word boundary. Only synthetic trim text changed to Facelift BMW X3 xDrive; new wrong-title rejection already passed. Driver bytes unchanged. Successful32/32 log follows; initial log retained separately.",
+    "syntaxChecks": 2,
+    "yamlParsed": 1,
+    "bashSyntaxChecks": 4,
+    "inlineNodeSyntaxChecks": 1,
+    "diffCheck": true
+  },
+  "reportSchema": {
+    "kind": "catalog-filter-title-check-v1",
+    "artifactDirectory": "artifacts/catalog-filter-title-check",
+    "successfulSettledSnapshotKeysChanged": false,
+    "failureCaseAdds": "failureSnapshot",
+    "sourceHashCount": 13
+  },
+  "actions": {
+    "siteCalls": 0,
+    "providerCalls": 0,
+    "assetGets": 0,
+    "nativeReadsOrWrites": 0,
+    "browserRuns": 0,
+    "publication": false
+  },
+  "limitations": [
+    "The inert DOM fragment tests demonstrate the observer text-extraction defect; they are not an actual live close/Back or desktop observation.",
+    "The old native47062190846 failure remains preserved; later ordinary UI evidence is not retroactive success.",
+    "The next separately authorized observer must still satisfy every unchanged functional/network/runtime guard."
+  ]
+}

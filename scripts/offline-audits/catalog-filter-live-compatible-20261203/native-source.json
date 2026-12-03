@@ -1,0 +1,35 @@
+{
+  "sha": "39021778983ac358ec33ac6e306903ac41cb2466",
+  "node_id": "C_kwDOTN-cOtoAKDM5MDIxNzc4OTgzYWMzNThlYzMzYWM2ZTMwNjkwM2FjNDFjYjI0NjY",
+  "url": "https://api.github.com/repos/jeep-jim/AvtoCena/git/commits/39021778983ac358ec33ac6e306903ac41cb2466",
+  "html_url": "https://github.com/jeep-jim/AvtoCena/commit/39021778983ac358ec33ac6e306903ac41cb2466",
+  "author": {
+    "name": "jeep-jim",
+    "email": "yokkey@ya.ru",
+    "date": "2026-12-03T07:36:50Z"
+  },
+  "committer": {
+    "name": "jeep-jim",
+    "email": "yokkey@ya.ru",
+    "date": "2026-12-03T07:36:50Z"
+  },
+  "tree": {
+    "sha": "044b47ac9d3d2f1e609130d34a9bec0daa8a4c70",
+    "url": "https://api.github.com/repos/jeep-jim/AvtoCena/git/trees/044b47ac9d3d2f1e609130d34a9bec0daa8a4c70"
+  },
+  "message": "Observe live filters while keeping optional auxiliary requests blocked",
+  "parents": [
+    {
+      "sha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "url": "https://api.github.com/repos/jeep-jim/AvtoCena/git/commits/7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "html_url": "https://github.com/jeep-jim/AvtoCena/commit/7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622"
+    }
+  ],
+  "verification": {
+    "verified": false,
+    "reason": "unsigned",
+    "signature": null,
+    "payload": null,
+    "verified_at": null
+  }
+}

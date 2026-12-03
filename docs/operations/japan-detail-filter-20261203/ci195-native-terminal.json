@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "kind": "ci195-native-terminal-observation",
+  "runId": 47056119837,
+  "jobId": 144079806985,
+  "sourceSha": "6f2a4522f9ad0223d6281563cd8248b95dd8550e",
+  "attempt": 1,
+  "jobConclusion": "success",
+  "jobCompletedAt": "2026-12-03T07:30:37Z",
+  "recordedAt": "2026-12-03T07:35:24Z",
+  "nativeSteps": {
+    "success": 45,
+    "skipped": 7
+  },
+  "scope": "Native attempt1 job metadata only; no new fixture ZIP verification or runtime acceptance is claimed. Release97 actual frozen acceptance remains independent."
+}

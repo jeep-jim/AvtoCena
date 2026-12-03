@@ -1,0 +1,24 @@
+{
+  "sha": "39021778983ac358ec33ac6e306903ac41cb2466",
+  "tree": "044b47ac9d3d2f1e609130d34a9bec0daa8a4c70",
+  "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "files": [
+    {
+      "path": ".github/workflows/catalog-filter-live-compatible-20261203.yml",
+      "status": "added",
+      "sha": "5036cf839a91e6b267e64a6c3efb127532863c2f"
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-live-compatible-20261203.mjs",
+      "status": "added",
+      "sha": "785bc40f439a48d869e76a0283c33b4820ed51da"
+    },
+    {
+      "path": "tests/catalog-filter-live-compatible-20261203.test.mjs",
+      "status": "added",
+      "sha": "1b08a5ed9c305b23705aaf4857ae83eedd67aec1"
+    }
+  ],
+  "reviewedManifestSha256": "90e963414aa571413497d8412fd7281c9a43784e7a50cc2b94255a5c9bbbfc2a",
+  "activated": false
+}

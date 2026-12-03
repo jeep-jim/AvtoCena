@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "kind": "bounded_filter_scope_diagnostic_independent_review",
+  "reviewedAtUtc": "2026-12-03T07:26:32.876011+00:00",
+  "verdict": "no_open_blockers_in_reviewed_preparation",
+  "baseRuntimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "reviewedPatch": {
+    "sha256": "888ff3e1a00b3ccb707ca111a3fac0ab6b35adc5f9a59099962e20afb500afd9",
+    "bytes": 90734
+  },
+  "fileManifestSha256": "4f16977141c2c5515556f10d65c7c37c3f8dfc0e979da1cfbf293345d1da57c9",
+  "preparationReviewSha256": "7172df0260d1bf943fd15d08e729c2e2eef5bf7efc2cb81b3a9e15b0f3127c6f",
+  "comparisonDiffSha256": "e81c6c433b9dd33f1deddbb3b5b001cfcc346f6e9bac45300b2ab9248a4dc908",
+  "validationSha256": "7530e9e74b7119f5f4d6d81f938ed0ffc3dc3c02c842e71c9223af8ee6dc1dfd",
+  "files": [
+    {
+      "path": ".github/workflows/catalog-filter-scope-diagnostic-20261203.yml",
+      "mode": "100644",
+      "bytes": 3077,
+      "sha256": "2581c84b06854ebda0e62034ba33ff21a10e84171cc9594e40292086ed63eca5",
+      "gitBlob": "a6a9c45d43350cb9335039ed637691cb7daf9e40"
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-scope-diagnostic-20261203.mjs",
+      "mode": "100644",
+      "bytes": 52559,
+      "sha256": "050fe947ed4b164d0bb163d07b06d8d23eaf8bd8cfa1ca2a498fea553fd7b03f",
+      "gitBlob": "5e4d15dfbeb64def086a155a41e9d4cbd1f63276"
+    },
+    {
+      "path": "tests/catalog-filter-scope-diagnostic-20261203.test.mjs",
+      "mode": "100644",
+      "bytes": 32897,
+      "sha256": "6be43420976733caba82748a5bbd2ec1e0311bd7b113549860cf933e957c4d7b",
+      "gitBlob": "5b3ea4f64c5255315ceec479e7ac807ea8def2f9"
+    }
+  ],
+  "baseline": {
+    "driverSha256": "aae9aac3963b8961933028001fa13dfbb21b033299c4446a1c0c14932b9adf96",
+    "workflowSha256": "2a79e21cb4bb2cc128e1c885fee9a0faa70e05b6e97fe79cd0a522aabc8fc600",
+    "testsSha256": "6321c4e48513b432c12d4d261c648aa80c5aa5c12004c0a557183e660382aefd",
+    "oldSourceSha": "7bcda03b697bfd78ede9bde7b220388656c2f461",
+    "oldRunId": 47055670740,
+    "oldRunResultNotRewritten": true
+  },
+  "verifiedPreservation": {
+    "actualLocalDiffEqualsReviewedPatch": true,
+    "exactThreeRegularAdditions": true,
+    "wholeDriverByteIdenticalAfterRemovingDeclaredAdditionsAndProvenanceChanges": true,
+    "workflowByteIdenticalAfterProvenanceChanges": true,
+    "oldTwentyTestBodiesPreservedAfterProvenanceNormalization": true,
+    "testFormattingOnlyDifference": "final newline",
+    "sourceSections": {
+      "classifier": {
+        "preservedSha256": "e92beaff2106ab864990fff217ed13cf444b110b0f469b23f60ca70efe746228",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "request_handler": {
+        "preservedSha256": "4a031593fb23fa539ee3ec1025a680cb84deea4688ad40b4c0dbfc1a23d33b68",
+        "byteIdentical": false,
+        "onlyDiagnosticCallRemovedBeforeComparison": true
+      },
+      "functional_case": {
+        "preservedSha256": "64726c0f250f944fb7b7140fe791d6695c3f621383f038d7a3493d1be4ba5e4d",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "health": {
+        "preservedSha256": "387a54dcdeb563ec183cd9a2a1dffe1f8ef0f19cb66ba970d7d78b0eee7f3297",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "passive_panel": {
+        "preservedSha256": "05f9baf8f3102084a0b289b92144fab206a24df041d373015ac053fabb7bead6",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "settled_and_close": {
+        "preservedSha256": "926a3eabf006e83e82217e8494375e0367368153c3a72136c689bfc897ea7d0b",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "visibility_summary": {
+        "preservedSha256": "735a5d1c11f7bc9e1e025becaa3b861bb190a3e4c4f8b8a31cfedaacd68af747",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      }
+    },
+    "sameRequestClassifierAndFatalDecisions": true,
+    "sameHealthRuntimeGate": true,
+    "sameFunctionalAndScrollAssertions": true,
+    "sameVisibilityAndLateCloseCoverage": true,
+    "sameNetworkTimeByteAndReportBudgets": true
+  },
+  "descriptorReview": {
+    "maximumFirstBlockedSamplesPerCase": 8,
+    "separateFirstFailureMaximumPerCase": 1,
+    "maximumStoredDescriptorCopiesPerCase": 9,
+    "maximumCases": 2,
+    "maximumKnownQueryKeyNamesPerDescriptor": 10,
+    "exportedData": [
+      "fixed method/resource-type enums",
+      "same-origin and parseable flags",
+      "pathname SHA256 and UTF8 byte length",
+      "fixed known public pathname only when same-origin without credentials",
+      "query parameter count, optional sorted fixed public key-name set, ordered length:name+LF key-name digest",
+      "existing request ordinal/stage and classifier/fence reason flags"
+    ],
+    "rawUrlOriginQueryValuesHeadersRequestIdsExported": false,
+    "unknownQueryKeysSuppressAllPlainKeyNames": true,
+    "unknownPrivatePathnamesAreHashedOnly": true,
+    "firstFatalPreservedAfterEightNonfatalSamples": true,
+    "firstFailureMeaning": "First blocked request that would set a previously clear fence failure via a fatal classifier result or budget; other earlier failure kinds may leave this field null.",
+    "autobotCandidate": "The public diagnostic label /api/autobot does not admit the request: GET remains unrelated/fatal and POST remains write/fatal."
+  },
+  "sourceGuard": {
+    "newBranch": "work/catalog-filter-scope-diagnostic-20261203",
+    "newBranchPushCreatedTrueZeroBefore": true,
+    "runNumber": 1,
+    "attempt": 1,
+    "soleChildOfExactRuntimeRequired": true,
+    "threeRegularAdditionsAndCleanSourceRequired": true,
+    "sourceGuardBeforeToolingAndSiteReads": true,
+    "secretsOrEnvironment": false,
+    "permissions": {
+      "contents": "read"
+    }
+  },
+  "tests": {
+    "authorSavedResult": {
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0
+    },
+    "savedLogSha256": "5084630f5318a97c8cb7f226a8a219b4f797d1f4494dcb584a0c3cca5ed583fe",
+    "newFourDiagnosticTestBodiesRead": true,
+    "testsExecutedByReviewer": 0
+  },
+  "limitations": [
+    "Preparation review is not an actual diagnostic run, browser acceptance or proof of the historical blocked pathname.",
+    "A new denied request descriptor identifies the new observation only; it cannot reconstruct the missing descriptor from old run47055670740.",
+    "If the unchanged fence stops again before filter interactions, the live filter requirement remains open.",
+    "No observed DOM gap still does not prove continuous painted visibility; truncated/missing close windows do not become coverage."
+  ],
+  "actions": {
+    "sourceEdits": 0,
+    "browserOrSiteRequests": 0,
+    "providerRequests": 0,
+    "nativeQueriesOrRuns": 0,
+    "githubWrites": 0,
+    "rootCheckoutEdits": 0
+  }
+}

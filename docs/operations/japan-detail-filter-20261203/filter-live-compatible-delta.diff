@@ -1,0 +1,171 @@
+--- frozen25bb/.github/workflows/catalog-filter-live-compatible-20261203.yml
++++ compatible/.github/workflows/catalog-filter-live-compatible-20261203.yml
+@@ -1,4 +1,4 @@
+-name: Diagnose blocked China filter requests once
++name: Observe China filters with blocked optional reads once
+ on:
+   push:
+     branches: [work/catalog-filter-live-compatible-20261203]
+--- frozen25bb/scripts/catalog-next/catalog-filter-live-compatible-20261203.mjs
++++ compatible/scripts/catalog-next/catalog-filter-live-compatible-20261203.mjs
+@@ -1,5 +1,5 @@
+-// Separate one-shot scope diagnostic: unchanged China UI journey and request
+-// admission, with bounded non-identifying descriptions of denied requests.
++// Separate one-shot China UI observation. Optional mounted auxiliary GETs stay
++// blocked without stopping the unchanged filter journey or admitting new traffic.
+ import fs from 'node:fs/promises';
+ import {constants as fileConstants} from 'node:fs';
+ import path from 'node:path';
+@@ -70,8 +70,8 @@
+ const DIAGNOSTIC_RESOURCE_TYPES = new Set(['Document','Stylesheet','Image','Media','Font','Script','TextTrack',
+   'XHR','Fetch','Prefetch','EventSource','WebSocket','Manifest','SignedExchange','Ping','CSPViolationReport','Preflight','Other']);
+ const DIAGNOSTIC_QUERY_KEYS = new Set(['market','make','model','city','_rsc','scope','countOnly','page','pageSize','v']);
+-// Naming a known public candidate grants no request permission. In particular,
+-// /api/autobot remains unrelated/fatal in the unchanged classifier below.
++// Naming a known public candidate grants no request permission. Optional
++// auxiliary GETs below are also denied before any request is continued.
+ const DIAGNOSTIC_PUBLIC_PATHS = new Set(['/api/autobot','/manifest.json','/model-directory.5cb0bd0b5c60ebbd.json',
+   '/favicon.ico','/favicon-dark.ico','/favicon-light.ico','/favicon-round-v3.ico','/apple-touch-icon.png',
+   '/apple-touch-icon-dark.png','/apple-touch-icon-light.png']);
+@@ -150,6 +150,12 @@
+   }
+   const q=url.searchParams;
+   if(['Fetch','XHR'].includes(resourceType)&&method==='GET'){
++    // Source-confirmed optional mount reads: deny, do not substitute or send.
++    // The saved-preview route bounds its decoded ids value at 6000 characters.
++    if((url.pathname==='/api/catalog/rates'||url.pathname==='/api/autobot')&&!url.search
++      ||url.pathname==='/api/catalog/saved-previews'&&keys(q,['ids'])&&q.has('ids')
++        &&q.get('ids').length>0&&q.get('ids').length<=6000)
++      return {scope:'auxiliary',allow:false,fatal:false};
+     if(url.pathname==='/api/catalog/brand-counts'&&keys(q,['market','city'])&&q.get('market')==='china'
+       &&(!q.has('city')||q.get('city')===CITY))return {scope:'api',allow:true,kind:'brand-counts'};
+     if(url.pathname==='/api/catalog/models'&&maxStage>=1&&keys(q,['market','scope','make'])
+@@ -628,10 +634,11 @@
+     directSupplierApiRequests:0,productionMutationRequestsSent:0,authenticatedSessions:0,
+     diagnostic:{kind:'blocked_request_scope_only',maxFirstBlockedSamplesPerCase:BLOCKED_DIAGNOSTIC_LIMIT,
+       firstFailureRetainedSeparately:true,rawUrlsOrQueryValuesRecorded:false,
+-      permissionAndFatalSemanticsUnchanged:true},
++      allowedNetworkSetUnchanged:true,expectedAuxiliaryGetRequestsRemainBlocked:true},
+     limitations:['This is a one-time public China UI observation, not a release gate or a Japan/provider check.',
+       'Photo/proxy and external image requests are blocked. Card DOM remains unchanged; this does not verify photo delivery.',
+       'Anonymous auth bootstrap GETs are blocked; no account or authentication flow is exercised.',
++       'Optional rates, Autobot and saved-preview GETs are blocked; this does not verify live FX, chat or saved-preview behavior.',
+       'Unchosen Next/browser prefetches are blocked; no third catalog or card is visited.',
+       '390px Chromium is mobile viewport emulation, not proof about a real iOS browser or virtual keyboard.',
+       'Visibility sampling reports observed gaps. A missing sample or a truncated observation never proves continuous visibility.',
+--- frozen25bb/tests/catalog-filter-live-compatible-20261203.test.mjs
++++ compatible/tests/catalog-filter-live-compatible-20261203.test.mjs
+@@ -55,7 +55,7 @@
+   assert.deepEqual(value.queryKeyNames,['city','market']);assert.equal(value.queryParameterCount,2);
+   assert.equal(value.queryKeyNamesSha256,createHash('sha256').update('6:market\n4:city\n').digest('hex'));
+   assert.equal(JSON.stringify(value).includes(PRIVATE),false);
+-  assert.deepEqual(classifyRequest(request(ORIGIN+'/api/autobot',{headers:{}})),{scope:'unrelated',allow:false,fatal:true});
++  assert.deepEqual(classifyRequest(request(ORIGIN+'/api/autobot?unexpected=1',{headers:{}})),{scope:'unrelated',allow:false,fatal:true});
+   assert.deepEqual(classifyRequest(request(ORIGIN+'/api/autobot',{method:'POST',headers:{}})),{scope:'write',allow:false,fatal:true});
+ });
+ 
+@@ -85,7 +85,7 @@
+     request:{url:ORIGIN+'/private-photo/'+PRIVATE+i+'?token='+PRIVATE,method:'GET',headers:{}}},state,send);
+   assert.equal(state.blockedRequestSamples.length,8);assert.equal(state.blockedRequestSamplesTruncated,true);
+   assert.equal(state.failure,null);assert.equal(state.firstFailureRequest,null);
+-  await handlePausedRequest({requestId:PRIVATE,resourceType:'Fetch',request:{url:ORIGIN+'/api/autobot',method:'GET',headers:{}}},state,send);
++  await handlePausedRequest({requestId:PRIVATE,resourceType:'Fetch',request:{url:ORIGIN+'/api/autobot?unexpected=1',method:'GET',headers:{}}},state,send);
+   assert.equal(state.failure,'filter_live_blocked_unrelated');assert.equal(state.sent,0);
+   assert.equal(state.firstFailureRequest.knownPublicPathname,'/api/autobot');assert.equal(state.firstFailureRequest.requestOrdinal,13);
+   assert.equal(state.firstFailureRequest.classifierFatal,true);assert.equal(state.firstFailureRequest.alreadyFailed,false);
+@@ -96,10 +96,19 @@
+   assert.equal(JSON.stringify({samples:state.blockedRequestSamples,first:state.firstFailureRequest}).includes(PRIVATE),false);
+ });
+ 
+-test('unmodified classifier, health, functional journey, passive windows and close assertions are source-pinned',()=>{
++test('only denied auxiliary classifier delta; health, journey, passive windows and close assertions remain source-pinned',()=>{
+   const source=fs.readFileSync(path.join(ROOT,DRIVER),'utf8');
++  const auxiliary=`    // Source-confirmed optional mount reads: deny, do not substitute or send.
++    // The saved-preview route bounds its decoded ids value at 6000 characters.
++    if((url.pathname==='/api/catalog/rates'||url.pathname==='/api/autobot')&&!url.search
++      ||url.pathname==='/api/catalog/saved-previews'&&keys(q,['ids'])&&q.has('ids')
++        &&q.get('ids').length>0&&q.get('ids').length<=6000)
++      return {scope:'auxiliary',allow:false,fatal:false};
++`;
++  assert.equal(source.split(auxiliary).length,2);
++  const originalClassifier=source.slice(source.indexOf('export function classifyRequest'),source.indexOf('export function createFenceState')).replace(auxiliary,'');
++  assert.equal(createHash('sha256').update(originalClassifier).digest('hex'),'e92beaff2106ab864990fff217ed13cf444b110b0f469b23f60ca70efe746228');
+   const pins=[
+-    ['export function classifyRequest','export function createFenceState','e92beaff2106ab864990fff217ed13cf444b110b0f469b23f60ca70efe746228'],
+     ['export function checkedHealth','export function verifyInvocationEnvironment','387a54dcdeb563ec183cd9a2a1dffe1f8ef0f19cb66ba970d7d78b0eee7f3297'],
+     ['async function observeCase','export const RUNTIME_SOURCE_PATHS','64726c0f250f944fb7b7140fe791d6695c3f621383f038d7a3493d1be4ba5e4d'],
+     ['export function installPanelObservation','export async function domSnapshot','05f9baf8f3102084a0b289b92144fab206a24df041d373015ac053fabb7bead6'],
+@@ -135,6 +144,73 @@
+     'https://private.invalid/cars/china?city='+encodeURIComponent(CITY),catalogTarget(1)+'#private']){
+     assert.equal(catalogStage(url),null,'unplanned selection must not be admitted');
+   }
++});
++
++test('optional mount GETs remain blocked while the next genuine catalog request can proceed',async()=>{
++  const paths=['/api/catalog/rates','/api/autobot',
++    '/api/catalog/saved-previews?ids='+encodeURIComponent(PRIVATE+',che168_123'),
++    '/api/catalog/saved-previews?ids='+'a'.repeat(6000)];
++  for(const pathname of paths)for(const resourceType of ['Fetch','XHR']){
++    const item=request(ORIGIN+pathname,{resourceType,headers:{}});
++    assert.deepEqual(classifyRequest(item),{scope:'auxiliary',allow:false,fatal:false});
++    const state=createFenceState(),commands=[];state.maxStage=1;
++    const send=async(...args)=>commands.push(args);
++    assert.equal(await handlePausedRequest({requestId:'optional',resourceType,request:item},state,send),false);
++    assert.equal(state.failure,null);assert.equal(state.sent,0);assert.equal(state.blocked.auxiliary,1);
++    assert.equal(state.pendingDataRequests,0);assert.equal(state.firstFailureRequest,null);
++    assert.equal(state.blockedRequestSamples[0].classifierAllows,false);
++    assert.equal(state.blockedRequestSamples[0].classifierFatal,false);
++    assert.equal(JSON.stringify(state).includes(PRIVATE),false);
++    assert.equal(await handlePausedRequest({requestId:'chosen',resourceType:'Fetch',request:request(catalogTarget(1))},state,send),true);
++    assert.equal(state.sent,1);assert.equal(state.failure,null);
++    assert.deepEqual(commands,[['Fetch.failRequest',{requestId:'optional',errorReason:'BlockedByClient'}],
++      ['Fetch.continueRequest',{requestId:'chosen'}]]);
++  }
++});
++
++test('auxiliary exceptions do not widen methods, authorization, origin, path, query or source scope',()=>{
++  const paths=['/api/catalog/rates','/api/autobot','/api/catalog/saved-previews?ids=che168_123'];
++  for(const pathname of paths){
++    for(const method of ['POST','PUT','PATCH','DELETE','OPTIONS'])
++      assert.deepEqual(classifyRequest(request(ORIGIN+pathname,{method,headers:{}})),{scope:'write',allow:false,fatal:true});
++    for(const headers of [{Authorization:PRIVATE},{authorization:''},{'Proxy-Authorization':PRIVATE}])
++      assert.deepEqual(classifyRequest(request(ORIGIN+pathname,{headers})),{scope:'auth',allow:false,fatal:true});
++    for(const resourceType of ['Document','Script','Stylesheet','Image','Other']){
++      const verdict=classifyRequest(request(ORIGIN+pathname,{resourceType,headers:{}}));
++      assert.equal(verdict.allow,false);assert.notEqual(verdict.scope,'auxiliary');
++      assert.equal(verdict.fatal,resourceType!=='Image');
++    }
++    assert.deepEqual(classifyRequest(request(ORIGIN+pathname,{method:'HEAD',headers:{}})),{scope:'unrelated',allow:false,fatal:true});
++    assert.deepEqual(classifyRequest(request('https://private.invalid'+pathname,{headers:{}})),{scope:'external',allow:false,fatal:true});
++    assert.deepEqual(classifyRequest(request('https://user:secret@avtocena.com'+pathname,{headers:{}})),{scope:'invalid',allow:false,fatal:true});
++  }
++  for(const pathname of ['/api/catalog/rates?ids=x','/api/catalog/rates?_rsc=x','/api/autobot?mode=status',
++    '/api/catalog/rates/','/api/autobot/','/api/catalog/saved-previews','/api/catalog/saved-previews?ids=',
++    '/api/catalog/saved-previews?ids=a&ids=b','/api/catalog/saved-previews?ids=a&other=b',
++    '/api/catalog/saved-previews?ids='+'a'.repeat(6001),'/api/catalog/unknown'])
++    assert.deepEqual(classifyRequest(request(ORIGIN+pathname,{headers:{}})),{scope:'unrelated',allow:false,fatal:true});
++  for(const pathname of ['/api/catalog/source-rates','/api/catalog/source-models?market=china','/api/catalog/source-saved-previews?ids=x'])
++    assert.deepEqual(classifyRequest(request(ORIGIN+pathname,{headers:{}})),{scope:'source',allow:false,fatal:true});
++  assert.deepEqual(classifyRequest(request(ORIGIN+'/api/admin/rates',{headers:{}})),{scope:'private',allow:false,fatal:true});
++});
++
++test('blocked auxiliary GETs preserve request ceilings and separately retain the first later fatal request',async()=>{
++  const event={requestId:'optional',resourceType:'XHR',request:request(ORIGIN+'/api/catalog/rates',{resourceType:'XHR',headers:{}})};
++  for(const field of ['observed','sent']){
++    const state=createFenceState(),commands=[];state[field]=field==='observed'?LIMITS.observedRequests:LIMITS.requests;
++    assert.equal(await handlePausedRequest(event,state,async(...args)=>commands.push(args)),false);
++    assert.equal(state.failure,'filter_live_request_budget');assert.equal(state.blocked.budget,1);
++    assert.equal(state.firstFailureRequest.budgetBlocked,true);
++    assert.deepEqual(commands,[['Fetch.failRequest',{requestId:'optional',errorReason:'BlockedByClient'}]]);
++  }
++  const state=createFenceState(),commands=[],send=async(...args)=>commands.push(args);
++  for(let i=0;i<9;i++)await handlePausedRequest(event,state,send);
++  assert.equal(state.failure,null);assert.equal(state.blockedRequestSamples.length,8);
++  assert.equal(state.blockedRequestSamplesTruncated,true);assert.equal(state.firstFailureRequest,null);
++  await handlePausedRequest({...event,request:request(ORIGIN+'/api/autobot',{method:'POST',headers:{}})},state,send);
++  assert.equal(state.sent,0);assert.equal(state.failure,'filter_live_blocked_write');
++  assert.equal(state.firstFailureRequest.requestOrdinal,10);assert.equal(state.firstFailureRequest.classifierFatal,true);
++  assert.ok(commands.every(([method])=>method==='Fetch.failRequest'));
+ });
+ 
+ test('write, authorization, source, private and unrelated requests are blocked before any continuation',async()=>{

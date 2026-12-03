@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "kind": "independent_live_filter_compatibility_source_review",
+  "reviewedAtUtc": "2026-12-03T07:38:18.470543+00:00",
+  "verdict": "no_open_blockers_in_reviewed_preparation",
+  "openBlockers": [],
+  "source": {
+    "baseRuntimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "baseRuntimeParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "baseRuntimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+    "requiredSoleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "branch": "work/catalog-filter-live-compatible-20261203",
+    "exactThreeRegularAdditions": true,
+    "files": [
+      {
+        "path": ".github/workflows/catalog-filter-live-compatible-20261203.yml",
+        "bytes": 3075,
+        "sha256": "3f334a89032793dc6f4c5fd9f4ec411c9274ebc3ad67fc3b18f716b31e833d29",
+        "gitBlobSha": "5036cf839a91e6b267e64a6c3efb127532863c2f"
+      },
+      {
+        "path": "scripts/catalog-next/catalog-filter-live-compatible-20261203.mjs",
+        "bytes": 53173,
+        "sha256": "03737e18d1b26d235c8f45ad5350d473f48bdc42ba8a48671a71ecddb7c95867",
+        "gitBlobSha": "785bc40f439a48d869e76a0283c33b4820ed51da"
+      },
+      {
+        "path": "tests/catalog-filter-live-compatible-20261203.test.mjs",
+        "bytes": 38985,
+        "sha256": "49073c2c2c9a85f2cb91fe7c7a92eb632956e33bc690fe54d3126b3084e004d8",
+        "gitBlobSha": "1b08a5ed9c305b23705aaf4857ae83eedd67aec1"
+      }
+    ]
+  },
+  "boundArtifacts": {
+    "patch": {
+      "path": "compatible-three-additions.patch",
+      "bytes": 97508,
+      "sha256": "db3e542d9c08d4db60f5a2108ced822f0f5b7df937d4764482263ac404cd8eb2"
+    },
+    "manifestSha256": "90e963414aa571413497d8412fd7281c9a43784e7a50cc2b94255a5c9bbbfc2a",
+    "comparisonSha256": "20b480292973287395cbdccbc83afa1292158a927f3e3477d3e1fe0d86fced8a",
+    "validationSha256": "3076b533f5dd0e94d8ed0d0fe38dcc508bd45b21cbb223515405f075a4a5b2aa",
+    "preparationSha256": "3536d4f5678df30fa3b13834c3a922ec37aaa4b98e4b4a65ea3718ab855d717a",
+    "independentVerificationSha256": "b6f534a0dd70eefc508e3db8029c8452695bf5b9a1f03bcd911444d2bbc7bf93"
+  },
+  "reviewMethod": {
+    "baselineDiagnosticSource": "25bb7f31534f7818ad21e5eb267e80d4a92099b9",
+    "baselineFilesUnchangedAndHashesVerified": true,
+    "wholeDriverAccountedDelta": true,
+    "workflowWholeFileComparedAfterOnlyNamesAndTitleChange": true,
+    "fullIndexWorkingDiffEqualsFrozenPatch": true,
+    "reviewedSourceFactsMatchSixExactRuntimeFiles": true,
+    "testsReadAndSavedLogVerified": true,
+    "testsRunByReviewer": 0,
+    "sourceEditsByReviewer": 0,
+    "githubOrNativeCallsByReviewer": 0,
+    "siteProviderOrStorageCallsByReviewer": 0
+  },
+  "allowedNetworkSet": {
+    "unchanged": true,
+    "proof": "Removing the sole added six-line auxiliary-denial block restores the exact old classifier hash. Its three paths cannot match any old allow:true branch. All transport continuation code is byte-identical.",
+    "newAllowedRequests": 0,
+    "newDeniedNonfatalPredicate": {
+      "guardOrder": "Existing method/auth/origin/safeURL/private/source/prefetch checks remain before auxiliary classification.",
+      "method": "GET",
+      "resourceTypes": [
+        "Fetch",
+        "XHR"
+      ],
+      "common": "same exact origin and existing safeURL rules",
+      "noQueryPaths": [
+        "/api/catalog/rates",
+        "/api/autobot"
+      ],
+      "savedPreview": {
+        "pathname": "/api/catalog/saved-previews",
+        "allowedQueryKeys": [
+          "ids"
+        ],
+        "parameterCount": 1,
+        "decodedIdsLengthMin": 1,
+        "decodedIdsLengthMax": 6000,
+        "role": "Recognize the shape of a denied optional read; does not authorize, fetch or validate saved-preview results."
+      },
+      "verdict": {
+        "scope": "auxiliary",
+        "allow": false,
+        "fatal": false
+      },
+      "transport": "Existing handler still calls Fetch.failRequest(BlockedByClient); no response substitution and no new Fetch.continueRequest path.",
+      "limits": "Existing observed/sent budgets can still make an auxiliary request fatal. All limits unchanged."
+    },
+    "scopeNote": "This predicate recognizes a blocked optional read. It does not validate saved-preview results or authorize any backend request. Existing auth bootstrap/image/prefetch nonfatal denials are preserved."
+  },
+  "preservedSections": [
+    {
+      "start": "export function classifyRequest",
+      "endExclusive": "export function createFenceState",
+      "sha256": "e92beaff2106ab864990fff217ed13cf444b110b0f469b23f60ca70efe746228",
+      "comparison": "byte-identical after removing only auxiliary-denial block"
+    },
+    {
+      "start": "export async function handlePausedRequest",
+      "endExclusive": "export function finishObservedRequest",
+      "sha256": "853f154b004d4e1e656b8df0406e02e5b6bfaf23f8d33eae98c4b8c622e07333",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export function checkedHealth",
+      "endExclusive": "export function verifyInvocationEnvironment",
+      "sha256": "387a54dcdeb563ec183cd9a2a1dffe1f8ef0f19cb66ba970d7d78b0eee7f3297",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "async function observeCase",
+      "endExclusive": "export const RUNTIME_SOURCE_PATHS",
+      "sha256": "64726c0f250f944fb7b7140fe791d6695c3f621383f038d7a3493d1be4ba5e4d",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export function installPanelObservation",
+      "endExclusive": "export async function domSnapshot",
+      "sha256": "05f9baf8f3102084a0b289b92144fab206a24df041d373015ac053fabb7bead6",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export function checkedSettledSnapshot",
+      "endExclusive": "async function observeCase",
+      "sha256": "926a3eabf006e83e82217e8494375e0367368153c3a72136c689bfc897ea7d0b",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export function summarizeVisibility",
+      "endExclusive": "async function checkedTooling",
+      "sha256": "735a5d1c11f7bc9e1e025becaa3b861bb190a3e4c4f8b8a31cfedaacd68af747",
+      "comparison": "byte-identical"
+    }
+  ],
+  "sourceAndExecutionGuards": {
+    "repositoryId": 1289722938,
+    "singleNewBranchPush": true,
+    "runNumber": 1,
+    "attempt": 1,
+    "workflowShaEqualsHead": true,
+    "exactSourceAndRuntimeSoleParents": true,
+    "cleanTrackedSource": true,
+    "noAppFilesChanged": true,
+    "contentsPermission": "read",
+    "environment": null,
+    "userSecrets": 0,
+    "sourceVerifiedBeforeToolingAndSiteReads": true,
+    "healthBeforeEachCaseMustMatchExact7362": true,
+    "node": "24.22.3",
+    "playwright": "1.55.0",
+    "jobTimeoutMinutes": 8
+  },
+  "privacy": {
+    "descriptorFieldsAndBoundsUnchanged": true,
+    "queryValuesNeverReported": true,
+    "idsIsNotAddedToDiagnosticQueryKeyWhitelist": true,
+    "firstFailureRetainedSeparatelyAfterEightSamples": true,
+    "newReportFieldsTruthfullyDescribeAllowedSetAndBlockedAuxiliaryGets": true,
+    "liveFxBotSavedPreviewLimitationExplicit": true
+  },
+  "tests": {
+    "savedPassed": 27,
+    "savedFailed": 0,
+    "savedSkipped": 0,
+    "savedLogSha256": "1a0a0ca45d23a8f2a221b4f3eefbb881eb3dfd4321e0a243ccc3baaf0c4d6540",
+    "independentlyRerun": false,
+    "oldTestChanges": [
+      "Two Autobot fatal-denial probes now use an unexpected query, since the source-confirmed empty-query GET is deliberately nonfatal but still blocked.",
+      "The classifier source pin removes only the exact added six-line block before matching its original hash."
+    ],
+    "newMeaningfulCases": [
+      "Every expected auxiliary GET uses Fetch.failRequest with sent count zero, then a real allowed catalog RSC request can proceed.",
+      "Methods, auth headers, origins, URL credentials, resource types, query shape/duplicates/length, unknown paths and source/private prefixes retain required denials.",
+      "Request ceilings still fail closed and the first later fatal denial remains separately recorded after bounded auxiliary samples."
+    ],
+    "all27TestBodiesByteIdenticalClaim": false
+  },
+  "actualEvidenceBoundary": {
+    "knownDiagnosticRun": 47057898581,
+    "knownFirstFailure": "GET XHR /api/catalog/rates, same origin, no query, mapped by exact path hash and UTF8 length.",
+    "originalObserverRun": 47055670740,
+    "originalDeniedPathKnown": false,
+    "otherDiagnosticUnrelatedPathsIdentified": false,
+    "compatibilityObserverActivatedByReviewer": false,
+    "actualCompatibilityFunctionalResult": "not_yet_observed"
+  },
+  "limitations": [
+    "This is a source and saved-offline-test review, not a live UI pass or release acceptance.",
+    "Auxiliary rates, Autobot and saved-preview requests remain blocked; their live behavior is not tested.",
+    "The future actual receipt must independently bind its source/run/attempt/health and preserve functional outcomes separately from all panel gaps, truncated sampling and late-RSC close coverage.",
+    "The existing absolute restored-scroll delta below3px remains unchanged;900 is only the requested initial wheel delta.",
+    "No desktop or physical-device conclusion follows from the earlier diagnostic mobile screenshot."
+  ]
+}

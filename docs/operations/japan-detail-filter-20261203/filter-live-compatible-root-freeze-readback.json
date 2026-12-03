@@ -1,0 +1,16 @@
+{
+  "kind": "root_pre_activation_freeze_readback",
+  "observedAtUtc": "2026-12-03T07:44:36.302214+00:00",
+  "freezeSha256": "3cedd517c39485388ee92edfddb80a7f93a7fc6f6cdba8f27852855d522324a9",
+  "allFrozenFilesMatched": 17,
+  "sourceCommit": "39021778983ac358ec33ac6e306903ac41cb2466",
+  "sourceTree": "044b47ac9d3d2f1e609130d34a9bec0daa8a4c70",
+  "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "changedPaths": [
+    "A\t.github/workflows/catalog-filter-live-compatible-20261203.yml",
+    "A\tscripts/catalog-next/catalog-filter-live-compatible-20261203.mjs",
+    "A\ttests/catalog-filter-live-compatible-20261203.test.mjs"
+  ],
+  "activationAlreadyPerformed": false,
+  "outcomeKnown": false
+}

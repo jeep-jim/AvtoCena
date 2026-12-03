@@ -1,0 +1,26 @@
+{
+  "baseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "expectedTree": "5d98dbceb91b6907e85899b94f43df649723ced8",
+  "manifestSha256": "cfbfede2f038f084e260c451cef0c487e82375bdfd9ca91961b61e73f93bf35e",
+  "files": [
+    {
+      "path": ".github/workflows/catalog-filter-title-check-20261203.yml",
+      "bytes": 3024,
+      "sha256": "b679f3ce47c1d82a28a295086f7a84941abeee81cf3d7257cb3b3446c6fa2625",
+      "gitBlobSha": "c9ca3066d9683437e007417340ff3724c11ba74e"
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-title-check-20261203.mjs",
+      "bytes": 57046,
+      "sha256": "c60c4ea9b05b1fa7deac35ef1d0d23123a69634678ecd64c3df209533abf20be",
+      "gitBlobSha": "c16e714a4a8cc3e5ae8a5d4c991d61db00476c52"
+    },
+    {
+      "path": "tests/catalog-filter-title-check-20261203.test.mjs",
+      "bytes": 65798,
+      "sha256": "edb4e9818d500c55a85d9d51b4a2a023ca0a27fe2383ff633572d50828fd1f05",
+      "gitBlobSha": "60a05e6ea68334b8bcf51400878b9737100a4fb0"
+    }
+  ],
+  "activated": false
+}

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "passed": true,
+  "offlineTests": {
+    "passed": 27,
+    "failed": 0,
+    "skipped": 0,
+    "log": "offline-tests.log",
+    "sha256": "1a0a0ca45d23a8f2a221b4f3eefbb881eb3dfd4321e0a243ccc3baaf0c4d6540"
+  },
+  "syntaxChecks": 2,
+  "yamlParsed": 1,
+  "bashSyntaxChecks": 4,
+  "inlineNodeSyntaxChecks": 1,
+  "diffCheck": true,
+  "sourceSectionEquality": [
+    {
+      "start": "export function classifyRequest",
+      "endExclusive": "export function createFenceState",
+      "sha256": "e92beaff2106ab864990fff217ed13cf444b110b0f469b23f60ca70efe746228",
+      "comparison": "byte-identical after removing only auxiliary-denial block"
+    },
+    {
+      "start": "export async function handlePausedRequest",
+      "endExclusive": "export function finishObservedRequest",
+      "sha256": "853f154b004d4e1e656b8df0406e02e5b6bfaf23f8d33eae98c4b8c622e07333",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export function checkedHealth",
+      "endExclusive": "export function verifyInvocationEnvironment",
+      "sha256": "387a54dcdeb563ec183cd9a2a1dffe1f8ef0f19cb66ba970d7d78b0eee7f3297",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "async function observeCase",
+      "endExclusive": "export const RUNTIME_SOURCE_PATHS",
+      "sha256": "64726c0f250f944fb7b7140fe791d6695c3f621383f038d7a3493d1be4ba5e4d",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export function installPanelObservation",
+      "endExclusive": "export async function domSnapshot",
+      "sha256": "05f9baf8f3102084a0b289b92144fab206a24df041d373015ac053fabb7bead6",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export function checkedSettledSnapshot",
+      "endExclusive": "async function observeCase",
+      "sha256": "926a3eabf006e83e82217e8494375e0367368153c3a72136c689bfc897ea7d0b",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export function summarizeVisibility",
+      "endExclusive": "async function checkedTooling",
+      "sha256": "735a5d1c11f7bc9e1e025becaa3b861bb190a3e4c4f8b8a31cfedaacd68af747",
+      "comparison": "byte-identical"
+    }
+  ],
+  "actualBrowserOrSiteRequests": 0,
+  "providerOrStorageRequests": 0,
+  "nativeOrGitHubWrites": 0,
+  "sparseCheckoutNote": "Unrelated unavailable roadmap blob excluded via sparse index; no tracked base path changed. Exactly three additions form the patch."
+}

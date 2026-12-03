@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 1,
+  "kind": "conditional_filter_ownership_and_observer_source_findings",
+  "recordedAtUtc": "2026-12-03T07:55:51.589313+00:00",
+  "status": "read_only_source_analysis_no_runtime_change",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "sourceAnalysisReadSha256": "c753650f41ec756e0d06f508829ddf7f70736993c2cc2398ea4e84cf083247a4",
+  "summary": {
+    "persistentFormOwnerImplemented": false,
+    "disclosureRecoveryImplemented": true,
+    "additionalExactRequestMismatchFoundAfterBuiltAssetCorrection": false,
+    "livePanelGapEstablishedByThisReport": false,
+    "userIncidentCauseEstablished": false
+  },
+  "conditionalUiRepair": {
+    "trigger": "Only an independently audited live functional/visibility result requiring repair; source topology alone does not establish a visible gap. No runtime fix is proposed for immediate activation.",
+    "confirmedBoundaries": [
+      {
+        "fact": "The public layout retains only scoped mobileOpen/expanded state. CatalogFilters still owns draft, sort, acknowledgedQuery, nested control state, form DOM and body-lock effect below the changing page.",
+        "paths": [
+          "apps/web/app/(public)/layout.tsx",
+          "apps/web/components/catalog/CatalogFilterDisclosure.tsx",
+          "apps/web/components/catalog/CatalogFilters.tsx"
+        ]
+      },
+      {
+        "fact": "CarsLayout owns children/styles only. CatalogSidebar owns the page-local aside and CatalogSelectionProvider; that provider contains counts, loaded counts, view/toolbar target and CatalogChassisProvider. A page-owned portal into body does not retain its React owner.",
+        "paths": [
+          "apps/web/app/(public)/cars/layout.tsx",
+          "apps/web/components/catalog/CatalogSidebar.tsx",
+          "apps/web/components/catalog/CatalogSelectionContext.tsx",
+          "apps/web/components/catalog/CatalogChassisContext.tsx"
+        ]
+      },
+      {
+        "fact": "CarsPage supplies server-resolved DealerBrowsingProvider below the route. A form moved above this boundary needs the same server-authorized dealer/public/preview context, without deriving authority from client query parameters.",
+        "paths": [
+          "apps/web/app/(public)/cars/page.tsx",
+          "apps/web/components/dealers/DealerBrowsingContext.tsx"
+        ]
+      },
+      {
+        "fact": "The draft acknowledgement guard already rejects an incoming server query when a different newer local edit is pending. Preserve that guard rather than resetting draft on every page payload.",
+        "paths": [
+          "apps/web/components/catalog/CatalogFilters.tsx"
+        ]
+      },
+      {
+        "fact": "OverlayBackHistory promotes applied filter history when pathname remains equal. Canonical market/make/model transitions can change pathname. This is a source boundary for any persistent-owner implementation, not proof that the live Back check fails.",
+        "paths": [
+          "apps/web/components/layout/OverlayBackHistory.tsx",
+          "apps/web/lib/catalog/catalog-routes.ts",
+          "apps/web/lib/catalog/filter-scroll.ts"
+        ]
+      }
+    ],
+    "preferredImplementationShape": {
+      "owner": "One stable client catalog shell above changing cars route children. It owns the actual CatalogFilters instance and a stable desktop aside; the mobile body portal originates from this persistent instance.",
+      "minimalFilesAndRoles": [
+        {
+          "path": "apps/web/app/(public)/cars/layout.tsx",
+          "role": "Mount persistent owner outside the page/loading subtree; existing CSS and page-type visibility remain explicit."
+        },
+        {
+          "path": "apps/web/components/catalog/CatalogRouteShell.tsx (new)",
+          "role": "Own one active scope, the stable aside/form, and accepted filter-prop/context payload; never discard the form on transient page unmount."
+        },
+        {
+          "path": "apps/web/components/catalog/CatalogFilterPageBridge.tsx (new)",
+          "role": "Publish the existing page result filter props and authorized dealer context to the owner. Include accepted query identity/scope epoch; ignore stale bridge commits after leaving scope. No extra data reads."
+        },
+        {
+          "path": "apps/web/components/catalog/CatalogSidebar.tsx",
+          "role": "Separate persistent sidebar ownership from changing heading/results slots; prevent two CatalogSelectionProvider instances around one catalog."
+        },
+        {
+          "path": "apps/web/components/catalog/CatalogSelectionContext.tsx",
+          "role": "Keep the existing query-keyed counts, loaded counts and chassis observations shared by both persistent form and current results; preserve existing stale/count semantics."
+        },
+        {
+          "path": "apps/web/components/catalog/CatalogFilters.tsx",
+          "role": "Expose the same typed props to the bridge/host while retaining draft/sort/acknowledgement/body-lock logic. Key only on deliberate public/dealer/preview scope reset, not pathname, query or result generation."
+        },
+        {
+          "path": "apps/web/components/dealers/DealerBrowsingContext.tsx and cars/page.tsx",
+          "role": "Move or explicitly bridge the existing authorized context without duplicate dock/UI or a new resolver call."
+        },
+        {
+          "path": "apps/web/components/layout/OverlayBackHistory.tsx",
+          "role": "Only if canonical continuation requires it: extend the existing explicit catalog-navigation intent to the confirmed canonical target in the same scope, retaining Next state and nested-layer order. Other overlay/navigation behavior stays unchanged."
+        }
+      ],
+      "initialSsrDecision": "Do not merely move JSX: the shared layout does not receive fresh page searchParams/facets. Before implementation, define an initial seed/hydration handoff that reuses the current server page payload and preserves its initial HTML. A blank server filter, duplicate active form, new provider read or client-guessed dealer context is unacceptable.",
+      "boundedBootstrapOption": "A page bridge may preserve the current server-rendered initial form and transfer ownership once before interaction, then render no new local form on subsequent RSC commits. This is a design option requiring an explicit SSR/hydration identity test; it is not claimed to work without that proof.",
+      "scopeReset": "Retain across query and canonical market/make/model changes in the same authorized catalog context. Clear on leaving catalog or changing dealer/public/preview scope; late page commits cannot reopen or revive the previous scope.",
+      "explicitClosePrecedence": "Page-prop updates never set mobileOpen=true. Manual close/Escape/Back wins over late RSC completion. Unmounting a transient bridge is not a user close.",
+      "scrollAndContext": "Keep the body lock effect alive while open; preserve captured effective scroll, header geometry, sidebar scroll and current nested control state. Keep the existing absolute restore delta below3px;900 remains only the initial wheel request."
+    },
+    "smallerAlternativeBoundary": "A persistent mobile-only host could address a proven mobile remount with fewer layout changes. It does not guarantee a continuous desktop aside and therefore cannot satisfy both surfaces without separate evidence. Another shared open flag or a portal into a replaced page-owned target is insufficient.",
+    "meaningfulOfflineNextTest": {
+      "shape": "An isolated Next15.5.28/React18.3.1 fixture using actual navigation and the production shared UI components. No stub for next/navigation and no manufactured RSC response. Separate route files for /cars/china, /cars/china/BMW and /cars/china/BMW/X3 use fixed local data and the production canonical helper.",
+      "isolation": "No provider/storage/site credentials. Browser/server networking restricted to loopback. Local fixed API fixtures for required model/brand metadata; external attempts fail the test. Do not invoke the full project prebuild data pipeline.",
+      "pendingControl": "Hold one server page payload behind a test-only local gate, released by the test process, to exercise actual streaming/loading without relying on arbitrary sleep or a speed target.",
+      "cases": [
+        "At390 and1440, two sequential selections keep the same active form/aside node connected and visible while pending, then settle with exact form values and matching nonempty fixture results.",
+        "While a real local RSC is held, make a newer edit; an older completion cannot overwrite it. Preserve normal single-select close behavior.",
+        "Mobile explicit close during held RSC remains closed after release; reopen and one Back close retain the latest query/results and absolute scroll delta below3px. Include the real nested model picker.",
+        "Initial SSR/hydration has one usable form, no duplicate IDs/providers or lost first interaction; leaving catalog/dealer scope prevents late remount from reopening it."
+      ],
+      "evidence": "Source hashes, real RSC MIME/status, document token, form/aside DOM identity, passive gap/truncation records, form/query/result checkpoints, close/Back/scroll deltas and390/1440 PNGs.",
+      "existingTests": "Keep the sealed dealer-selection and state-recovery fixtures unchanged. They complement this real Next boundary test and do not substitute for it.",
+      "executed": false
+    }
+  },
+  "remainingObserverRequestInspection": {
+    "fixedScenario": "China, BMW then X3; ordinary contextual multi-model picker; explicit outer close/reopen/Back and desktop fuel disclosure only.",
+    "sourceBackedPaths": [
+      {
+        "path": "/model-directory.ee5c872e91274308.json",
+        "role": "Accepted97 generated public name/alias directory. The reviewed successor replaces only the obsolete exact filename; no wildcard directory access."
+      },
+      {
+        "path": "/api/catalog/models",
+        "queryShape": {
+          "scope": "inventory",
+          "make": "BMW",
+          "market": "china"
+        },
+        "role": "Model picker inventory branch; existing GET Fetch/XHR admission already matches."
+      },
+      {
+        "path": "/api/catalog/brand-counts",
+        "queryShape": {
+          "market": "china"
+        },
+        "role": "For the fixed no-extra-filter scenario, brandStatsContext clears make/model. Existing admitted shape matches."
+      },
+      {
+        "path": "/cars?market=china&make=BMW&model=X3&city=... -> canonical /cars/china/BMW/X3",
+        "role": "Existing real same-origin GET/RSC navigation and canonical redirects; query values are generated by the unchanged filter component."
+      }
+    ],
+    "excludedBranches": "modelDirectoryMarkets(china,...) returns an empty source-market list, so no source-models/AJ call is selected. The extra green inventory branch is excluded for China. The q/limit autocalc request requires contextual=false and is not this picker.",
+    "closeBehavior": "Model close applies its current typed/selected value and local state. Outer close/reopen, StickyCatalogControls and OverlayBackHistory do not fetch by themselves. Query changes still use the existing router path.",
+    "noAutomaticLoadMoreForChina": "CatalogLoadMore explicitly returns before prepareNext for china/japan/korea. The observer does not click load-more or pagination.",
+    "conclusion": "No additional exact source-backed request-classifier incompatibility was found in the inspected picker and close flow. This is not a guarantee against every incidental request. Unknown/source/private/write requests stay blocked; a real unintended Back navigation must remain a functional finding."
+  },
+  "generatedAssetLifetime": {
+    "sourceFacts": [
+      "The model builder writes the current content-hash public JSON and overwrites the client asset manifest. It does not read a predecessor image or explicitly copy older generated model files.",
+      "Generated public/model-directory.*.json files are ignored and none exists in the exact7362 Git tree. Accepted97 builder creates a fresh context from git archive, then Docker copies the current builder public directory into the runner. This inspected path provides no cross-release retention of previous generated model JSON.",
+      "The script does not delete extra old files from a reused local workspace; that is distinct from retention in the fresh archived release context.",
+      "The public model JSON header is public,max-age=31536000,immutable and the client fetch uses force-cache.",
+      "On HTTP/network/schema failure, model-suggestion-loader deletes the matching promise-cache entry and clears its12-second timeout. A retry can execute again, but uses the same compile-time imported asset pathname; there is no dynamic manifest rediscovery."
+    ],
+    "conditionalLimitation": "An already loaded older client that has not cached its old model directory can still request its old content hash after a deployment. The inspected build path does not ensure that file remains available. This is a source-supported possibility only.",
+    "notEstablished": [
+      "No old-asset404 or container directory inventory was observed.",
+      "Tracked5cb is not proof that an earlier installed client used that exact filename.",
+      "No user browser/cache/connection trace binds this possibility to the reported iPhone/Android incident.",
+      "Promise rejection is not permanently cached by this loader."
+    ],
+    "accepted97BuilderSource": {
+      "commit": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+      "path": "scripts/catalog-next/build-release-image.mjs",
+      "sha256": "463ea01e885ce2564fa26ebb99b5be5589a3da4b351f6325eb124552d4d44bd8",
+      "bytes": 28685
+    }
+  },
+  "sourceFiles": [
+    {
+      "path": "apps/web/app/(public)/layout.tsx",
+      "sha256": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+      "bytes": 10204
+    },
+    {
+      "path": "apps/web/app/(public)/cars/layout.tsx",
+      "sha256": "6429d6f60a8d899896bad762c2d80336cd420caa3639ee378636450241b14c7a",
+      "bytes": 3180
+    },
+    {
+      "path": "apps/web/app/(public)/cars/loading.tsx",
+      "sha256": "95064e8e4835208d2160b2bf684d57fbad09be982d500cc811879d2ed34c6506",
+      "bytes": 2068
+    },
+    {
+      "path": "apps/web/app/(public)/cars/page.tsx",
+      "sha256": "ab86b74926322011ff2880eb65ec9587c57c54aeb314a90e45f49300abeba130",
+      "bytes": 1034
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogFilters.tsx",
+      "sha256": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+      "bytes": 64208
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogFilterDisclosure.tsx",
+      "sha256": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+      "bytes": 3807
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogSidebar.tsx",
+      "sha256": "27a4277ee74cc69c0352c9bb707c04221f694ef9fd87c530f3bd096775dea0c7",
+      "bytes": 1807
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogSelectionContext.tsx",
+      "sha256": "b00d3bedc048f348e8499afbb9e8084b5524abe82f86350f3a645b57f032236e",
+      "bytes": 6574
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogChassisContext.tsx",
+      "sha256": "2be6ee1f0a12c6ef53b57f04722c2f7510ab6921e734f2afcf226a5e159903e4",
+      "bytes": 1638
+    },
+    {
+      "path": "apps/web/components/dealers/DealerBrowsingContext.tsx",
+      "sha256": "2af999b676a8b3d3dda798db153cbea1b0eab78da343feae12f1d2448ef2e84a",
+      "bytes": 4413
+    },
+    {
+      "path": "apps/web/components/layout/OverlayBackHistory.tsx",
+      "sha256": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+      "bytes": 11983
+    },
+    {
+      "path": "apps/web/lib/catalog/filter-scroll.ts",
+      "sha256": "011d1800852f3af830a1b7dcd8878ef2e93052fa0f1f9472d2c434c05e8730e2",
+      "bytes": 2651
+    },
+    {
+      "path": "apps/web/lib/catalog/catalog-routes.ts",
+      "sha256": "98ed8292a3312c12781d21a1f47ca91c6cd5e557310b583d5574c686fda32824",
+      "bytes": 4101
+    },
+    {
+      "path": "apps/web/components/catalog/VehicleModelSearch.tsx",
+      "sha256": "e99063b42e93443ec39196e9a3ee13d8920458b9d2105a135e4402af31ff18e6",
+      "bytes": 31909
+    },
+    {
+      "path": "apps/web/lib/catalog/model-suggestion-loader.ts",
+      "sha256": "976065796763235e9a0db4e28ff65a7e2f06289a92e1353fa54d8922b156d1db",
+      "bytes": 2308
+    },
+    {
+      "path": "apps/web/lib/catalog/model-suggestion-search.ts",
+      "sha256": "aa6e3c0f1354469a4bd81e2ce63e9f85cc5369a99734e507ac2ef856bdb598a2",
+      "bytes": 9743
+    },
+    {
+      "path": "apps/web/lib/catalog/market-selection.ts",
+      "sha256": "ae74c2d7aa604ee1035fda7d6670d344fd2b8c440ce8b2656c1bdc33b198d3fc",
+      "bytes": 856
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogBrandMultiSelect.tsx",
+      "sha256": "2ae315dceaadf99167e80e472e8f7d2618db0ca98f3166a6e658b445c6692230",
+      "bytes": 11362
+    },
+    {
+      "path": "apps/web/components/catalog/StickyCatalogControls.tsx",
+      "sha256": "fc2f82527e02054edebf46ac2df760706c5dd7a0cf0a138bc83890f9307c52be",
+      "bytes": 3031
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogFilterPending.tsx",
+      "sha256": "0a0778083e047296398b39a4e004e987de98b1cec935fab9ecb39c5db5e7bc10",
+      "bytes": 329
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogLoadMore.tsx",
+      "sha256": "3d6beaa1d888cf196c1c204856247cd9087cfc6014d9cb2dbd9c16624c108956",
+      "bytes": 13819
+    },
+    {
+      "path": "scripts/build-model-search-index.mjs",
+      "sha256": "6ff8728c18137d8eb5a093aafcd3f3d8f70e09fa5b126841ca1362df4cca33b8",
+      "bytes": 1502
+    },
+    {
+      "path": "scripts/prepare-web-assets.mjs",
+      "sha256": "3ec2bdf01466a6e2b985948f98b55478d52418123f8e281598a7f791aff6c8f6",
+      "bytes": 1893
+    },
+    {
+      "path": "apps/web/lib/catalog/model-search-asset.json",
+      "sha256": "1701f1e1a5215d5085fa4320388d83f5df05b846456cb11e459698453bd13e94",
+      "bytes": 79
+    },
+    {
+      "path": "apps/web/next.config.js",
+      "sha256": "a0534083fc4d5d365a25eb9d773595192956d1d7f9a4ec7a80be86b81c52e2ca",
+      "bytes": 1851
+    },
+    {
+      "path": "apps/web/package.json",
+      "sha256": "b82ca20f77716a4bb6033853039040048d8221219df3265289f77305d884f1fa",
+      "bytes": 1337
+    },
+    {
+      "path": "Dockerfile",
+      "sha256": "8fdb0f8bd93a6eaa7faeaddcba8d75afbd50ffd5b79b5e35eb13dd4e7306fa5f",
+      "bytes": 1353
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "a5696964136d66b015c62a31e79c886d2f17fc481e268e10212b6f1c715dce24",
+      "bytes": 472
+    },
+    {
+      "path": "tests/browser/catalog-filter-persistence.mjs",
+      "sha256": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7",
+      "bytes": 15697
+    }
+  ],
+  "actions": {
+    "runtimeOrControllerEdits": 0,
+    "testsBuildsOrBrowserRuns": 0,
+    "siteProviderStorageCalls": 0,
+    "nativeOrGithubCallsForThisAnalysis": 0,
+    "activation": false
+  },
+  "limits": [
+    "All implementation choices are conditional planning, not an installed fix.",
+    "This document does not replace independently audited live results or identify the cause of the user incident.",
+    "No pricing, SSR data admission, source policy, collector, schedule or stored data was changed."
+  ]
+}

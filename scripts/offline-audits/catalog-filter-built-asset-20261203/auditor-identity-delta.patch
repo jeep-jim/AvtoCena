@@ -1,0 +1,65 @@
+--- compatible/audit_compatible_receipt.py
++++ built-asset/audit_compatible_receipt.py
+@@ -11,19 +11,20 @@
+ from datetime import datetime
+ 
+ ROOT = pathlib.Path(__file__).resolve().parent
+-EXPECTED_SHA = 'dbdffe97463b1000b80656acafcc69c885a80866183c505b9be3379dd2479d61'
++EXPECTED_SHA = '492558aa0ffcce3ecf6569a6d273471c3670846253087c42bfc4e88b73c792ef'
+ BASE_SHA = '78d2cd7ca17bd7b1a14002bcb20b7c74311620508c13098d4c644e1bf32988ce'
+ DIAGNOSTIC_SHA = 'b16db626c6d52f8a7d60d9ea75b647c1576e36c4d6215e7d854e5be5ab52a77a'
+-KIND = 'catalog-filter-live-compatible-v1'
++KIND = 'catalog-filter-built-asset-v1'
+ DIAGNOSTIC_CONTRACT = dict(kind='blocked_request_scope_only', maxFirstBlockedSamplesPerCase=8,
+     firstFailureRetainedSeparately=True, rawUrlsOrQueryValuesRecorded=False,
+-    allowedNetworkSetUnchanged=True, expectedAuxiliaryGetRequestsRemainBlocked=True)
++    allowedNetworkSetUnchangedExceptBuiltModelDirectory=True, expectedAuxiliaryGetRequestsRemainBlocked=True)
+ AUX_PATHS = ('/api/catalog/rates', '/api/autobot', '/api/catalog/saved-previews')
+ MANDATORY = {'audit_compatible_receipt.py', 'expected-source.json', 'source-manifest.json',
+     'native-source.json', 'native-file-proof.json', 'peer-review.json', 'source-preflight.json',
+     'adapter-checks.json', 'check_adapter.py', 'dependencies/audit_receipt.py',
+     'dependencies/audit_diagnostic_receipt.py', 'dependencies/test_audit_receipt.py',
+-    'dependencies/expected-source.json', 'historical-core-validation.json', 'historical-core-tests.log'}
++    'dependencies/expected-source.json', 'historical-core-validation.json', 'historical-core-tests.log',
++    'accepted-build-evidence.json', 'compatibility-parent-freeze.json', 'source-binding-checks.json', 'check_source_binding.py'}
+ 
+ 
+ def sha(raw):
+@@ -47,7 +48,9 @@
+ def verifiers():
+     base = load('compatible_frozen_core', 'dependencies/audit_receipt.py', BASE_SHA)
+     diagnostic = load('compatible_frozen_diagnostic', 'dependencies/audit_diagnostic_receipt.py', DIAGNOSTIC_SHA)
+-    # Only identities change in memory; every functional/visibility predicate is unchanged.
++    # Exact generated public asset label follows accepted release97 build evidence.
++    diagnostic.PATHS = (diagnostic.PATHS - {'/model-directory.5cb0bd0b5c60ebbd.json'}) | {'/model-directory.ee5c872e91274308.json'}
++    # Only identities/schema/public label change; functional/visibility predicates are unchanged.
+     base.KIND, base.EXPECTED_SHA256 = KIND, EXPECTED_SHA
+     return base, diagnostic
+ 
+@@ -88,7 +91,7 @@
+         data = git('show', e['controllerSha'] + ':' + row['path'])
+         require(len(data) == row['bytes'] and sha(data) == row['sha256'] and
+             hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest() == row['gitBlobSha'], 'source_blob')
+-    return e, {'kind': 'compatible_observer_source_preflight', 'passed': True,
++    return e, {'kind': 'built_asset_observer_source_preflight', 'passed': True,
+         'controllerSha': e['controllerSha'], 'controllerTree': e['controllerTree'],
+         'soleParent': e['runtimeSha'], 'exactAdditions': paths, 'sourceHashesVerified': 12,
+         'runtimeApplicationFilesChanged': False, 'siteRequests': 0}
+@@ -144,7 +147,7 @@
+ def audit_saved(run_id, run, jobs, artifacts, archive, job_log, expected):
+     base, diagnostic = verifiers()
+     result, images = base.audit_saved(run_id, run, jobs, artifacts, archive, job_log, expected)
+-    result['kind'] = 'compatible-live-filter-saved-receipt-audit-v1'
++    result['kind'] = 'built-asset-live-filter-saved-receipt-audit-v1'
+     result['adapter'] = {'baseSha256': BASE_SHA, 'diagnosticHelperSha256': DIAGNOSTIC_SHA,
+         'expectedSourceSha256': EXPECTED_SHA, 'functionalAndVisibilityPredicatesChanged': False,
+         'priorFrozenFilesModified': False, 'firstFailurePathAssumed': False}
+@@ -185,7 +188,7 @@
+     expected, source = source_preflight(args.repo)
+     metadata = {key: base.bounded_file(getattr(args, key), 4 * 1024 * 1024) for key in ('run', 'jobs', 'artifacts')}
+     parsed = {key: base.json_bytes(raw) for key, raw in metadata.items()}
+-    require(freeze['kind'] == 'pre_activation_compatible_receipt_freeze' and
++    require(freeze['kind'] == 'pre_activation_built_asset_receipt_freeze' and
+         datetime.fromisoformat(freeze['frozenAtUtc'].replace('Z', '+00:00')) <
+         datetime.fromisoformat(parsed['run']['created_at'].replace('Z', '+00:00')), 'freeze_must_precede_run')
+     archive = base.bounded_file(args.archive, base.MAX_ARCHIVE) if args.archive else None

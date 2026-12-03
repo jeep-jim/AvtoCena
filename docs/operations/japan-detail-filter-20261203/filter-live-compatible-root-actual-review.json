@@ -1,0 +1,33 @@
+{
+  "kind": "root_actual_compatible_receipt_review",
+  "observedAtUtc": "2026-12-03T07:50:22.602054+00:00",
+  "runId": 47060451351,
+  "jobId": 144094341258,
+  "artifactId": 15695878441,
+  "zipBytes": 53322,
+  "zipSha256": "6c6d43e4effc1e211b953b878dfaac51ae394adee65f6f1537c06c43fad68af4",
+  "zipCrcPassed": true,
+  "zipEntries": [
+    "390-failure.png",
+    "results.json"
+  ],
+  "nativeDigestAndBytesMatched": true,
+  "pngViewed": "390-failure.png",
+  "visualObserved": "Mobile model picker is open, search X3; message about failing to load all models; underlying page is obscured. This screenshot does not establish model selection or outer-panel continuity.",
+  "functionalPassed": false,
+  "builtModelAssetExactFailureMapping": {
+    "pathname": "/model-directory.ee5c872e91274308.json",
+    "utf8Bytes": 38,
+    "sha256": "9a1094b29d05651b87cf9f0e6b681cbe445b6f0a413d6d38b10d61799f0d1ac3",
+    "release97LogSha256": "fedcf9629440e14bcc24f5bed64f4362a0c357356e8b9e6e699b702b33c05be2",
+    "buildLogLines": [
+      4319,
+      5104
+    ]
+  },
+  "limitations": [
+    "Does not prove an app auto-close regression",
+    "No model/close/Back/desktop completion",
+    "No claim about actual user mobile network"
+  ]
+}

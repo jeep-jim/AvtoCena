@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "kind": "synthetic_failure_snapshot_schema_checks",
+  "passed": true,
+  "helperSha256": "ae9b2526946c47edbc707674d563b06befd3450220d829b4fdb8b94cc81a3b7d",
+  "schemaSha256": "1976157d36a607ecc4bb9d1e69773953180c2ee3bcd7be96637c886643249f8f",
+  "checks": [
+    {
+      "name": "all_readiness_true_does_not_rewrite_later_failure",
+      "passed": true
+    },
+    {
+      "name": "false_title_predicate_retained_with_bounded_counts",
+      "passed": true
+    },
+    {
+      "name": "uncaptured_document_identity_stays_unknown",
+      "passed": true
+    },
+    {
+      "name": "unavailable_capture_has_no_fabricated_predicates",
+      "passed": true
+    },
+    {
+      "name": "successful_case_has_no_failure_snapshot",
+      "passed": true
+    },
+    {
+      "name": "out_of_bounds_or_missing_count_is_null_not_fabricated",
+      "passed": true
+    },
+    {
+      "name": "raw_text_field",
+      "rejected": true,
+      "code": "failure_snapshot_exact_keys"
+    },
+    {
+      "name": "false_list_hides_failure",
+      "rejected": true,
+      "code": "failure_false_predicate_list"
+    },
+    {
+      "name": "null_unapproved_predicate",
+      "rejected": true,
+      "code": "failure_predicate_value"
+    },
+    {
+      "name": "unbounded_count",
+      "rejected": true,
+      "code": "failure_count_bounds"
+    },
+    {
+      "name": "boolean_is_not_count",
+      "rejected": true,
+      "code": "failure_count_bounds"
+    },
+    {
+      "name": "wrong_selection_stage",
+      "rejected": true,
+      "code": "failure_snapshot_stage"
+    },
+    {
+      "name": "wrong_count_completeness",
+      "rejected": true,
+      "code": "failure_count_completeness"
+    },
+    {
+      "name": "wrong_title_partition",
+      "rejected": true,
+      "code": "failure_title_partition"
+    },
+    {
+      "name": "false_matching_claim",
+      "rejected": true,
+      "code": "failure_title_match_claim"
+    },
+    {
+      "name": "unavailable_with_values",
+      "rejected": true,
+      "code": "failure_snapshot_unavailable_shape"
+    },
+    {
+      "name": "failure_snapshot_missing",
+      "rejected": true,
+      "code": "failure_snapshot_missing"
+    },
+    {
+      "name": "failure_snapshot_on_success",
+      "rejected": true,
+      "code": "failure_snapshot_on_success_case"
+    }
+  ],
+  "positiveChecks": 6,
+  "negativeChecks": 12,
+  "actualSiteOrNativeEvidence": false,
+  "networkCalls": 0,
+  "previousMatricesRerun": false
+}

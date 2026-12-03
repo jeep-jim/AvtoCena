@@ -1,0 +1,891 @@
+{
+  "schemaVersion": 1,
+  "kind": "title-check-live-filter-saved-receipt-audit-v1",
+  "auditedAtUtc": "2026-12-03T08:22:07.381845+00:00",
+  "evidenceIntegrityPassed": true,
+  "functionalPassed": true,
+  "continuousVisibilityProven": false,
+  "outcome": "functional_pass_no_gap_observed_sampling_limited",
+  "issues": [],
+  "actualNetworkCallsByAuditor": 0,
+  "expectedSourceManifestSha256": "b08f881842e33792cc908d52e3a9cb6d4b71c63d2210271e35f712f71ac20819",
+  "source": {
+    "controllerSha": "0a57a2ed948648be46ce1819d4a99a36d5f54e3f",
+    "controllerTree": "5d98dbceb91b6907e85899b94f43df649723ced8",
+    "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "runtimeParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+    "preparationManifestSha256": "cfbfede2f038f084e260c451cef0c487e82375bdfd9ca91961b61e73f93bf35e",
+    "preparationPeerReviewSha256": "b7ba580315cd28fe4ae69f02e2a3e8f80f2e51936108f20b90d1ee24d59646eb",
+    "nativeSourceProofSha256": "717a2e13f6f4bdc80f3e3da182a2c217a5c0674dd1a45a2a26163fc3f3f748b4"
+  },
+  "limitations": [
+    "Audit uses saved native metadata, log and downloaded ZIP only; it never opens the site or retries the observer.",
+    "A functional pass does not remove an observed visibility gap or prove continuous painted visibility.",
+    "Late-close coverage is only the actual completed untruncated window; absence of an in-flight RSC is not a functional failure.",
+    "Decoded PNGs still need a human/visual review of the real 390px and 1440px layouts.",
+    "Source/event provenance and actual release97 acceptance are separate; this audit does not activate a workflow or accept a release.",
+    "Optional rates, Autobot and saved-preview GETs remain blocked; live FX/chat/saved-preview behavior is not verified. Bounded descriptors do not expose every blocked request or saved-preview ids values."
+  ],
+  "native": {
+    "runId": 47065583921,
+    "workflowId": 439346969,
+    "event": "push",
+    "runNumber": 1,
+    "attempt": 1,
+    "headSha": "0a57a2ed948648be46ce1819d4a99a36d5f54e3f",
+    "branch": "work/catalog-filter-title-check-20261203",
+    "runConclusion": "success",
+    "jobId": 144111622528,
+    "jobConclusion": "success",
+    "runnerAllocated": true,
+    "knownSteps": [
+      {
+        "name": "Check out exact observer source",
+        "number": 2,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Set up pinned Node",
+        "number": 3,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Verify one-shot source before browser tooling or site reads",
+        "number": 4,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Check observer syntax and offline guards",
+        "number": 5,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Install only existing CI browser tooling",
+        "number": 6,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Observe two anonymous China UI cases only after exact runtime health",
+        "number": 7,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Preserve bounded report and viewport screenshots",
+        "number": 8,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "rawPushPayloadCollected": false,
+    "pushCreatedAndBeforeEvidence": "Attested by the frozen source guard and its bound successful preflight, not re-read from a raw push payload."
+  },
+  "archive": {
+    "artifactId": 15698203942,
+    "bytes": 396817,
+    "sha256": "cce6b4626291d8074e82a5bc3007121c3e2e3a680cc51d0b0a97222be11fe4a1",
+    "matchesNativeSizeAndDigest": true,
+    "crcPassed": true,
+    "reportBytes": 37473,
+    "reportSha256": "a7df64738bec5e1778bc0679b92fd1c9bcea237c046f2fdce36c1c5c96ed58d7",
+    "pngs": [
+      {
+        "file": "1440-finished.png",
+        "bytes": 138307,
+        "sha256": "191b1bbeec168d2665978820a55347e61fc293b324db79ed789052b319103bf2",
+        "width": 1440,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true,
+        "visuallyReviewedByAuditTool": false
+      },
+      {
+        "file": "1440-selected.png",
+        "bytes": 138213,
+        "sha256": "2c0cb345f8a8aac769aa92b8f5a81f7a1e7aec8eb2ce9f491e8cb334091561ac",
+        "width": 1440,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true,
+        "visuallyReviewedByAuditTool": false
+      },
+      {
+        "file": "390-finished.png",
+        "bytes": 83394,
+        "sha256": "6ff1b2438ebd5f4d1e175317acac9fb437cf4cf26dddcc4c58602774f87f419a",
+        "width": 390,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true,
+        "visuallyReviewedByAuditTool": false
+      },
+      {
+        "file": "390-selected.png",
+        "bytes": 43096,
+        "sha256": "63844888e3018914a777743a9663333a1166ec2e2c56f0f4c3e2fa469e7e0911",
+        "width": 390,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true,
+        "visuallyReviewedByAuditTool": false
+      }
+    ]
+  },
+  "observation": {
+    "functionalPassed": true,
+    "cases": [
+      {
+        "width": 390,
+        "height": 900,
+        "functionalPassed": true,
+        "settledCheckpoints": [
+          {
+            "stage": 0,
+            "formVisible": true,
+            "sidebarVisible": true,
+            "sameDocument": true,
+            "make": "",
+            "model": "",
+            "cards": 24,
+            "cardOrderSha256": "4f664b2a13c22a0c38b6ee65c0e227e17eff1de95ab02f2b01962f94b62fd7b1",
+            "bodyFixed": true,
+            "effectiveScrollY": 900,
+            "headerBottom": 154,
+            "sidebarScrollTop": 0
+          },
+          {
+            "stage": 1,
+            "formVisible": true,
+            "sidebarVisible": true,
+            "sameDocument": true,
+            "make": "BMW",
+            "model": "",
+            "cards": 24,
+            "cardOrderSha256": "71132328a3337c2ce0bbed015f9801c11087e1ab68d546cb09e27e2b2a5a4caf",
+            "bodyFixed": true,
+            "effectiveScrollY": 900,
+            "headerBottom": 154,
+            "sidebarScrollTop": 0
+          },
+          {
+            "stage": 2,
+            "formVisible": true,
+            "sidebarVisible": true,
+            "sameDocument": true,
+            "make": "BMW",
+            "model": "X3",
+            "cards": 24,
+            "cardOrderSha256": "dee974504704bde83b83848622c55485049d308896f31a25db810678264c4059",
+            "bodyFixed": true,
+            "effectiveScrollY": 900,
+            "headerBottom": 154,
+            "sidebarScrollTop": 0
+          },
+          {
+            "stage": 2,
+            "formVisible": true,
+            "sidebarVisible": true,
+            "sameDocument": true,
+            "make": "BMW",
+            "model": "X3",
+            "cards": 24,
+            "cardOrderSha256": "dee974504704bde83b83848622c55485049d308896f31a25db810678264c4059",
+            "bodyFixed": true,
+            "effectiveScrollY": 900,
+            "headerBottom": 154,
+            "sidebarScrollTop": 0
+          },
+          {
+            "stage": 2,
+            "formVisible": true,
+            "sidebarVisible": true,
+            "sameDocument": true,
+            "make": "BMW",
+            "model": "X3",
+            "cards": 24,
+            "cardOrderSha256": "dee974504704bde83b83848622c55485049d308896f31a25db810678264c4059",
+            "bodyFixed": true,
+            "effectiveScrollY": 900,
+            "headerBottom": 154,
+            "sidebarScrollTop": 0
+          }
+        ],
+        "explicitClosures": [
+          {
+            "name": "explicit-close-button",
+            "expectedScrollY": 900,
+            "actualScrollY": 900,
+            "absoluteDelta": 0,
+            "valuesPreserved": true,
+            "resultsOrderPreserved": true,
+            "lateCompletionObserved": false,
+            "lateRscCompletionObserved": false
+          },
+          {
+            "name": "explicit-close-back",
+            "expectedScrollY": 900,
+            "actualScrollY": 900,
+            "absoluteDelta": 0,
+            "valuesPreserved": true,
+            "resultsOrderPreserved": true,
+            "lateCompletionObserved": false,
+            "lateRscCompletionObserved": false
+          }
+        ],
+        "network": {
+          "observed": 207,
+          "sent": 99,
+          "decodedBytes": 3495507,
+          "completedDataResponses": 5,
+          "completedRscResponses": 2,
+          "pendingDataRequests": 0,
+          "pendingRscRequests": 0,
+          "sentMethods": {
+            "GET": 99,
+            "HEAD": 0
+          },
+          "sentByScope": {
+            "catalog": 3,
+            "api": 2,
+            "static": 94
+          },
+          "blocked": {
+            "image_out_of_scope": 93,
+            "auxiliary": 5,
+            "auth": 6,
+            "prefetch": 4
+          },
+          "failure": null,
+          "decodedByteBudgetIsThresholdNotHardMaximum": true,
+          "decodedThresholdExceeded": false
+        },
+        "selectionPreconditionFailed": false,
+        "pageErrorCount": 0,
+        "error": null,
+        "screenshots": [
+          "390-selected.png",
+          "390-finished.png"
+        ],
+        "rscStagesObserved": [
+          1,
+          2
+        ],
+        "canonicalRedirectsObserved": []
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "functionalPassed": true,
+        "settledCheckpoints": [
+          {
+            "stage": 0,
+            "formVisible": true,
+            "sidebarVisible": true,
+            "sameDocument": true,
+            "make": "",
+            "model": "",
+            "cards": 24,
+            "cardOrderSha256": "4f664b2a13c22a0c38b6ee65c0e227e17eff1de95ab02f2b01962f94b62fd7b1",
+            "bodyFixed": false,
+            "effectiveScrollY": 0,
+            "headerBottom": 65,
+            "sidebarScrollTop": 0
+          },
+          {
+            "stage": 1,
+            "formVisible": true,
+            "sidebarVisible": true,
+            "sameDocument": true,
+            "make": "BMW",
+            "model": "",
+            "cards": 24,
+            "cardOrderSha256": "71132328a3337c2ce0bbed015f9801c11087e1ab68d546cb09e27e2b2a5a4caf",
+            "bodyFixed": false,
+            "effectiveScrollY": 0,
+            "headerBottom": 65,
+            "sidebarScrollTop": 0
+          },
+          {
+            "stage": 2,
+            "formVisible": true,
+            "sidebarVisible": true,
+            "sameDocument": true,
+            "make": "BMW",
+            "model": "X3",
+            "cards": 24,
+            "cardOrderSha256": "dee974504704bde83b83848622c55485049d308896f31a25db810678264c4059",
+            "bodyFixed": false,
+            "effectiveScrollY": 0,
+            "headerBottom": 65,
+            "sidebarScrollTop": 0
+          },
+          {
+            "stage": 2,
+            "formVisible": true,
+            "sidebarVisible": true,
+            "sameDocument": true,
+            "make": "BMW",
+            "model": "X3",
+            "cards": 24,
+            "cardOrderSha256": "dee974504704bde83b83848622c55485049d308896f31a25db810678264c4059",
+            "bodyFixed": false,
+            "effectiveScrollY": 0,
+            "headerBottom": 65,
+            "sidebarScrollTop": 0
+          },
+          {
+            "stage": 2,
+            "formVisible": true,
+            "sidebarVisible": true,
+            "sameDocument": true,
+            "make": "BMW",
+            "model": "X3",
+            "cards": 24,
+            "cardOrderSha256": "dee974504704bde83b83848622c55485049d308896f31a25db810678264c4059",
+            "bodyFixed": false,
+            "effectiveScrollY": 0,
+            "headerBottom": 65,
+            "sidebarScrollTop": 0
+          }
+        ],
+        "explicitClosures": [],
+        "network": {
+          "observed": 206,
+          "sent": 114,
+          "decodedBytes": 3566107,
+          "completedDataResponses": 5,
+          "completedRscResponses": 2,
+          "pendingDataRequests": 0,
+          "pendingRscRequests": 0,
+          "sentMethods": {
+            "GET": 114,
+            "HEAD": 0
+          },
+          "sentByScope": {
+            "catalog": 3,
+            "api": 2,
+            "static": 109
+          },
+          "blocked": {
+            "image_out_of_scope": 77,
+            "auxiliary": 5,
+            "auth": 6,
+            "prefetch": 4
+          },
+          "failure": null,
+          "decodedByteBudgetIsThresholdNotHardMaximum": true,
+          "decodedThresholdExceeded": false
+        },
+        "selectionPreconditionFailed": false,
+        "pageErrorCount": 0,
+        "error": null,
+        "screenshots": [
+          "1440-selected.png",
+          "1440-finished.png"
+        ],
+        "rscStagesObserved": [
+          1,
+          2
+        ],
+        "canonicalRedirectsObserved": []
+      }
+    ],
+    "health": [
+      {
+        "phase": "before-390",
+        "status": 200,
+        "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "capturedAtUtc": "2026-12-03T08:20:49.123Z",
+        "bytes": 217,
+        "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+      },
+      {
+        "phase": "after-390",
+        "status": 200,
+        "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "capturedAtUtc": "2026-12-03T08:21:05.558Z",
+        "bytes": 217,
+        "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+      },
+      {
+        "phase": "before-1440",
+        "status": 200,
+        "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "capturedAtUtc": "2026-12-03T08:21:05.964Z",
+        "bytes": 217,
+        "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+      },
+      {
+        "phase": "after-1440",
+        "status": 200,
+        "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "capturedAtUtc": "2026-12-03T08:21:10.423Z",
+        "bytes": 217,
+        "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+      }
+    ],
+    "visibility": {
+      "requirementStatus": "no_gap_observed_with_sampling_limits",
+      "continuousVisibilityProven": false,
+      "samples": [
+        {
+          "label": "brand",
+          "samples": 42,
+          "visibleSamples": 42,
+          "elapsedMs": 613.3000000000029,
+          "truncated": false,
+          "lastVisible": true,
+          "noGapObserved": true
+        },
+        {
+          "label": "model",
+          "samples": 39,
+          "visibleSamples": 39,
+          "elapsedMs": 667.5,
+          "truncated": false,
+          "lastVisible": true,
+          "noGapObserved": true
+        }
+      ],
+      "observedGaps": [],
+      "findings": [],
+      "closeWindows": [
+        {
+          "label": "button",
+          "samples": 10,
+          "truncated": false,
+          "windowComplete": true,
+          "lastVisible": false,
+          "reopenedAfterAbsent": false,
+          "atClose": {
+            "pendingDataRequests": 0,
+            "pendingRscRequests": 0,
+            "completedDataResponses": 5,
+            "completedRscResponses": 2
+          },
+          "lateCompletionObserved": false,
+          "lateRscCompletionObserved": false,
+          "closeDuringPendingRscCovered": false
+        },
+        {
+          "label": "back",
+          "samples": 8,
+          "truncated": false,
+          "windowComplete": true,
+          "lastVisible": false,
+          "reopenedAfterAbsent": false,
+          "atClose": {
+            "pendingDataRequests": 0,
+            "pendingRscRequests": 0,
+            "completedDataResponses": 5,
+            "completedRscResponses": 2
+          },
+          "lateCompletionObserved": false,
+          "lateRscCompletionObserved": false,
+          "closeDuringPendingRscCovered": false
+        }
+      ],
+      "gapMeaning": "Every observed gap remains a UX finding, even if the panel is open after settling. No duration threshold converts it to success.",
+      "samplingLimit": "No observed gap is not proof of continuous painted visibility or visibility behind an intentional nested picker."
+    },
+    "error": null,
+    "startedAtUtc": "2026-12-03T08:20:43.237Z",
+    "finishedAtUtc": "2026-12-03T08:21:10.457Z",
+    "platform": "Google Chrome; 390px mobile viewport/touch emulation and 1440px desktop. No physical iOS/Android device or virtual keyboard claim.",
+    "incidentalRequestCountsAreNotAcceptanceCriteria": true,
+    "scrollInvariant": "Absolute difference between captured effective scroll and restored scroll is below 3px. 900 is a requested wheel delta, not an asserted actual position."
+  },
+  "jobLog": {
+    "bytes": 26261,
+    "sha256": "b998fe1d9bebbf41ac4d8140bdd8bb0354b6e403677872a7b9c5fb0275caa8d7",
+    "preflightBindingVerified": true,
+    "finalSummaryMatchesReport": true,
+    "rawLogExported": false
+  },
+  "adapter": {
+    "baseSha256": "78d2cd7ca17bd7b1a14002bcb20b7c74311620508c13098d4c644e1bf32988ce",
+    "diagnosticHelperSha256": "b16db626c6d52f8a7d60d9ea75b647c1576e36c4d6215e7d854e5be5ab52a77a",
+    "expectedSourceSha256": "b08f881842e33792cc908d52e3a9cb6d4b71c63d2210271e35f712f71ac20819",
+    "functionalAndVisibilityPredicatesChanged": false,
+    "priorFrozenFilesModified": false,
+    "firstFailurePathAssumed": false,
+    "failureSnapshotHelperSha256": "ae9b2526946c47edbc707674d563b06befd3450220d829b4fdb8b94cc81a3b7d"
+  },
+  "diagnostics": [
+    {
+      "width": 390,
+      "firstBlockedSamples": [
+        {
+          "requestOrdinal": 2,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "52bcf4940024ac307be78a2626aa81c8b26c99fa634cbca0604abb825564dd8e",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 3,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "4cd772705383006e0d14b458d7348332d4ff3d00e14b79d77779d18fea45be93",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 17,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "e94cfbac3a369987945ed506cbc69ffc4c8d82817ca42820ce84012c05a0c329",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 18,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "c3d2fd729e0dfaa8f55e74ad6db137e2aabc8af9dce7f77337b608257d97dfd9",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 58,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "d2620a1b56aa06a3776bbfdb6e4cf754e469b5157e6489605d35eadf4824975d",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 59,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "e1c3397c515fa598e54afa616864f5d57afbdfda4ec8a126b4c660846c7edfe3",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 60,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "39fbd6e97bad69b1bc3e859e72968048811d6b00927cd8d7eff78903ed2e0d4e",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 61,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "9d8dbcbc9e09884ee2d44cccfb7ff7472a2d42c290b7468fe430b254f1a69cf1",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        }
+      ],
+      "blockedSamplesTruncated": true,
+      "firstFailureRequest": null,
+      "observedAuxiliaryPathMappings": [],
+      "blockedSampleTruncationIsSeparateFromPanelSampling": true
+    },
+    {
+      "width": 1440,
+      "firstBlockedSamples": [
+        {
+          "requestOrdinal": 2,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "52bcf4940024ac307be78a2626aa81c8b26c99fa634cbca0604abb825564dd8e",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 3,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "4cd772705383006e0d14b458d7348332d4ff3d00e14b79d77779d18fea45be93",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 17,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "e94cfbac3a369987945ed506cbc69ffc4c8d82817ca42820ce84012c05a0c329",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 18,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "c3d2fd729e0dfaa8f55e74ad6db137e2aabc8af9dce7f77337b608257d97dfd9",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 70,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "d2620a1b56aa06a3776bbfdb6e4cf754e469b5157e6489605d35eadf4824975d",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 71,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "e1c3397c515fa598e54afa616864f5d57afbdfda4ec8a126b4c660846c7edfe3",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 72,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "39fbd6e97bad69b1bc3e859e72968048811d6b00927cd8d7eff78903ed2e0d4e",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        },
+        {
+          "requestOrdinal": 73,
+          "selectionStage": 0,
+          "blockedScope": "image_out_of_scope",
+          "classifierScope": "image_out_of_scope",
+          "classifierAllows": false,
+          "classifierFatal": false,
+          "budgetBlocked": false,
+          "alreadyFailed": false,
+          "method": "GET",
+          "resourceType": "Image",
+          "sameOrigin": true,
+          "urlParseable": true,
+          "pathnameSha256": "9d8dbcbc9e09884ee2d44cccfb7ff7472a2d42c290b7468fe430b254f1a69cf1",
+          "pathnameUtf8Bytes": 62,
+          "knownPublicPathname": null,
+          "queryParameterCount": 3,
+          "queryKeyNames": null,
+          "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+        }
+      ],
+      "blockedSamplesTruncated": true,
+      "firstFailureRequest": null,
+      "observedAuxiliaryPathMappings": [],
+      "blockedSampleTruncationIsSeparateFromPanelSampling": true
+    }
+  ],
+  "failureReadiness": [],
+  "sourceVerification": {
+    "kind": "title_check_observer_source_preflight",
+    "passed": true,
+    "controllerSha": "0a57a2ed948648be46ce1819d4a99a36d5f54e3f",
+    "controllerTree": "5d98dbceb91b6907e85899b94f43df649723ced8",
+    "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "exactAdditions": [
+      ".github/workflows/catalog-filter-title-check-20261203.yml",
+      "scripts/catalog-next/catalog-filter-title-check-20261203.mjs",
+      "tests/catalog-filter-title-check-20261203.test.mjs"
+    ],
+    "sourceHashesVerified": 13,
+    "runtimeApplicationFilesChanged": false,
+    "siteRequests": 0
+  },
+  "freezeSha256": "707c7fe5a720ba2bb1632b2929d3781f1bfefcf6a06b91b505672911ab0fbac1",
+  "inputMetadata": {
+    "run": {
+      "bytes": 11949,
+      "sha256": "ada4c96e096d259872f1614eb54f93ab18a6a8720e86fc2209f21061c3c24805"
+    },
+    "jobs": {
+      "bytes": 2920,
+      "sha256": "67e8c5597b55983a64609982e3a6ad92ec69458498a57f3312b507e7b240255b"
+    },
+    "artifacts": {
+      "bytes": 765,
+      "sha256": "2976235aba21c6ecc082bfa15758caa72cc67fd966470412152d5f308d9bc01d"
+    }
+  }
+}

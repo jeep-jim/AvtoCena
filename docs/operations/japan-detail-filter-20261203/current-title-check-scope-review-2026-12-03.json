@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "kind": "independent-final-current-title-check-scope-review",
+  "reviewedAtUtc": "2026-12-03T08:32:22.624760+00:00",
+  "reviewedAtKrasnoyarsk": "2026-12-03T15:32:22.624760+07:00",
+  "verdict": "no_open_blockers",
+  "subject": {
+    "path": "docs/markets/current.md",
+    "sha256": "3935f1dc6f505e5db55f0d49f5912e88730decfdb5188eb9004a232644d3ed79",
+    "bytes": 17952,
+    "lines": 52,
+    "under100Lines": true
+  },
+  "method": "Bounded read-only comparison against saved source, native-derived receipts, existing audits and root visual review. No new observations, tests or audit CLI executions.",
+  "referenceChecks": {
+    "uniqueLocalReferences": 28,
+    "missingLocalReferences": 0,
+    "externalReferences": 10,
+    "externalReferencesFetched": 0,
+    "sevenTitleCheckSafeFilesMatchRootManifest": true,
+    "actualReportAndAuditHashBindingsMatch": true
+  },
+  "findings": [
+    {
+      "area": "release97",
+      "result": "supported",
+      "detail": "Accepted runtime7362/image214d, retained69/image13e8, CI194 3109 passed/31 historical skips and runtime1202, 39/7 release steps, 17 policy values and actual fixture counts match saved acceptance. Pending flags are accurately described as absent; retired1b7 is not represented as still installed."
+    },
+    {
+      "area": "actual_filter_journey",
+      "result": "supported_with_explicit_limits",
+      "detail": "Run47065583921 completed at15:21:13 Krasnoyarsk; both390/1440 China BMW→X3 journeys passed with real stage1/2 RSC200 and24 cards. Mobile42/42 and39/39 samples had no observed gap/truncation. Button and Back actual900→900, values/order preserved. Four health200 bind7362, page/network failures0. ZIP396817B,5 entries,4 decoded PNG and28 frozen files agree with the saved audit."
+    },
+    {
+      "area": "filter_coverage",
+      "result": "limits_preserved",
+      "detail": "Both closes began with pendingRSC0. No claim of close during late RSC, same mounted node, continuous painted visibility, physical devices, all networks, photo delivery or optional API behavior. Offline fixture remains distinct; four earlier failed observations remain failures."
+    },
+    {
+      "area": "japan_detail_and_ip",
+      "result": "supported_with_attribution_unknown",
+      "detail": "Post97 Acty observation is one successful ordinary visit. Typed empty/invalid response and strict return-time age below7days are code/test findings, not an attributed visitor root cause. Reader3GET/4911B and saved age3951923ms match; identical global failure slots and targetSqlMatches=false are not linked to the visitor/Acty incident. Wi-Fi/mobile, OS and VPN causes remain unknown; FIT/GS6 completeness remains open."
+    },
+    {
+      "area": "china",
+      "result": "limits_preserved",
+      "detail": "Daily23 remains accepted; generation GC was enqueue-only with3 pending tasks, no completed-GC claim. Retention4 deadline_job cause remains unknown. Manual daily does not take the schedule-only not_due branch. The15:23 main100 sample found no successor23/4/9, without claiming scheduler disabled, queue completeness or fresh lease/GC state."
+    },
+    {
+      "area": "japan_refresh_and_resources",
+      "result": "supported_with_partial_scope",
+      "detail": "Refresh9 continues the same sweep402→498 with pending98→2,69 expired skips,26 notDue,1 ordinary site GET/fresh readback; paused_budget/morePages and incomplete inventory remain explicit. Resource values are a pre97 snapshot, not P0/two-cycle completion; date and availableBytes labels are now precise."
+    },
+    {
+      "area": "korea",
+      "result": "offline_boundary_preserved",
+      "detail": "Branch8314 holds4 code additions and3 unchanged reports,102/102 offline tests, no production adapter/workflow/publisher. Actual2014+ entitlement/completeness, quotas/history rights, lease/CAS/reader/calculation and cutover remain unaccepted; legacy2022 is not promoted."
+    }
+  ],
+  "resolvedWordingNotes": [
+    {
+      "field": "Japan sweep start",
+      "before": "29.11 without timezone in a Krasnoyarsk-dated document",
+      "after": "30.11 01:04:48 Krasnoyarsk with29.11 18:04:48Z shown",
+      "sourceTimestampUtc": "2026-11-29T18:04:48.480Z"
+    },
+    {
+      "field": "disk bytes label",
+      "before": "root free38799400960B",
+      "after": "availableBytes38799400960B",
+      "rawFreeBytes": 38816178176
+    }
+  ],
+  "deltaVerification": {
+    "initialReviewedSha256": "9ce8464833eb9849adc989d5e494c2ed2557f0b57f619d0da60f7c5fd20c7e9a",
+    "reversingOnlyTwoWordingCorrectionsRestoresInitialHash": true
+  },
+  "evidence": [
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/release97-accepted.json",
+      "sha256": "a1f097f0bb25edf064eddc0e115599c9cd5a4de88b6688990061212934b3c00a"
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/release97-accepted-audit.json",
+      "sha256": "364ebaaed5e868fd7a12cd89910759cdc638e563f2de8ad59b2c5426da1aa674"
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-title-check-run47065583921-summary.json",
+      "sha256": "2aa75e762bd5229297eeb900d18a30c462d2f44126a7ea47a5dfb019faf37a07"
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-title-check-run47065583921-audit.json",
+      "sha256": "d354d4a854f2c44abca03d05a601930ef651491533b90c90cb838ad59449a0df"
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-title-check-root-actual-review.json",
+      "sha256": "441a98ccccb522e67ec98539d7bacd21bbdd32fb6bcd38f55cd66745665581e4"
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/acty-post-release97-ui.json",
+      "sha256": "3fe644334809260d8c30153da988fd9f6453a225f023e8086c4093b1e2524ba2"
+    },
+    {
+      "path": "docs/operations/2026-12-03-japan-visitor-ip-source-offline-audit.json",
+      "sha256": "62eabfc83bd101ec873b0f8a2168c9ddde85a07e2ec9f2d44d1a2fcfc81fd234"
+    },
+    {
+      "path": "docs/operations/2026-12-03-japan-acty-main-reader-result.json",
+      "sha256": "fbd4c1a1987dbfba4624d52b5616e024ba3cb0d93589b8a228c1c2a5a498a805"
+    },
+    {
+      "path": "docs/operations/2026-12-03-china-retention-diagnosis.json",
+      "sha256": "961f1a3b51e6e5267253f6f17be5cee5fbdf0f4bc65ef72c1814e5ee20041baf"
+    },
+    {
+      "path": "docs/operations/2026-12-03-market-schedules-1523-krasnoyarsk.json",
+      "sha256": "984c8f756695b1419f667c5132b14dc504f9f24119a83790a72adb2084086542"
+    },
+    {
+      "path": "docs/operations/2026-12-03-japan-refresh9-result.json",
+      "sha256": "86cebd2dc8dd670a28f63c01f1797b6ff134ceb342ffabf372108f50d2503f9e"
+    },
+    {
+      "path": "docs/operations/2026-12-03-resource-snapshot-result.json",
+      "sha256": "8bb4e4daf2bd082e7b9819ae734dedfdfa52daea25e5dfa66cedcdeab9b062a0"
+    },
+    {
+      "path": "docs/markets/korea-k1-source-v2-native-branch-2026-12-03.json",
+      "sha256": "57f420d70d5505272702dd820d0167e2f71d395f6565f43554f8971919d0f1f3"
+    },
+    {
+      "path": "docs/markets/korea-k1-source-v2-offline-implementation-2026-12-03.json",
+      "sha256": "a912403e7d4d9148366e27b7e4aab5fe7bd66637c472c06bf0b3479daac64361"
+    }
+  ],
+  "openBlockers": [],
+  "limitations": [
+    "This review checks the wording and saved evidence bindings; it does not independently repeat native, ZIP, browser, provider or host observations.",
+    "No blanket guarantee of every vehicle, provider, browser or network follows from the bounded successful journey."
+  ],
+  "actionsByReviewer": {
+    "networkCalls": 0,
+    "nativeCalls": 0,
+    "providerOrSiteCalls": 0,
+    "hostOrStorageCalls": 0,
+    "testReruns": 0,
+    "rootFileOrIndexWrites": 0,
+    "historicalReviewOverwritten": false
+  }
+}

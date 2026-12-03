@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "controllerSha": "39021778983ac358ec33ac6e306903ac41cb2466",
+  "controllerTree": "044b47ac9d3d2f1e609130d34a9bec0daa8a4c70",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "branch": "work/catalog-filter-live-compatible-20261203",
+  "workflow": ".github/workflows/catalog-filter-live-compatible-20261203.yml",
+  "artifactName": "catalog-filter-live-compatible-20261203",
+  "sourceHashes": {
+    "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+    "apps/web/app/(public)/cars/layout.tsx": "6429d6f60a8d899896bad762c2d80336cd420caa3639ee378636450241b14c7a",
+    "apps/web/app/(public)/cars/loading.tsx": "95064e8e4835208d2160b2bf684d57fbad09be982d500cc811879d2ed34c6506",
+    "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+    "apps/web/components/catalog/CatalogFilters.tsx": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+    "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+    "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+    "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7",
+    "tests/browser/dealer-selection.mjs": "b8f69a3635fdfb26fe9a1b48fb0191a2252a0985ccdd8eb5a83b5fcfaf2d58c3",
+    ".github/workflows/catalog-filter-live-compatible-20261203.yml": "3f334a89032793dc6f4c5fd9f4ec411c9274ebc3ad67fc3b18f716b31e833d29",
+    "scripts/catalog-next/catalog-filter-live-compatible-20261203.mjs": "03737e18d1b26d235c8f45ad5350d473f48bdc42ba8a48671a71ecddb7c95867",
+    "tests/catalog-filter-live-compatible-20261203.test.mjs": "49073c2c2c9a85f2cb91fe7c7a92eb632956e33bc690fe54d3126b3084e004d8"
+  },
+  "preparationManifestSha256": "90e963414aa571413497d8412fd7281c9a43784e7a50cc2b94255a5c9bbbfc2a",
+  "preparationPeerReviewSha256": "e2fa9b1e559233d0b87c96aa5625e099185f8fac055fe35c033b9ac838dfbf00",
+  "nativeSourceProofSha256": "8b7c6ff2b74341e7b185ed22c432ef230b6f06f2098ec4223c6dd70db468b50b"
+}

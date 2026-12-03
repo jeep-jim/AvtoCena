@@ -1,0 +1,13 @@
+{
+  "activatedAtRecordedUtc": "2026-12-03T07:26:25.648458+00:00",
+  "commit": "25bb7f31534f7818ad21e5eb267e80d4a92099b9",
+  "tree": "44edef865f2b8ef8c7ee8023a52c8e902bf80d92",
+  "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "branch": "work/catalog-filter-scope-diagnostic-20261203",
+  "exactThreeAddsAndBlobsVerified": true,
+  "manifestSha256": "4f16977141c2c5515556f10d65c7c37c3f8dfc0e979da1cfbf293345d1da57c9",
+  "patchSha256": "888ff3e1a00b3ccb707ca111a3fac0ab6b35adc5f9a59099962e20afb500afd9",
+  "independentVerdictBeforeActivation": "repair_china_retention no_open_blockers, original entire driver normalized to byte identity after only declared additive telemetry/provenance removal; old allow/fatal/functional/budgets preserved",
+  "activated": true,
+  "actualResult": "pending"
+}

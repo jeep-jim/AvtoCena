@@ -1,0 +1,103 @@
+--- frozen390/.github/workflows/catalog-filter-built-asset-20261203.yml
++++ built-asset/.github/workflows/catalog-filter-built-asset-20261203.yml
+@@ -1,4 +1,4 @@
+-name: Observe China filters with blocked optional reads once
++name: Observe China filters with accepted built directory once
+ on:
+   push:
+     branches: [work/catalog-filter-built-asset-20261203]
+--- frozen390/scripts/catalog-next/catalog-filter-built-asset-20261203.mjs
++++ built-asset/scripts/catalog-next/catalog-filter-built-asset-20261203.mjs
+@@ -72,7 +72,7 @@
+ const DIAGNOSTIC_QUERY_KEYS = new Set(['market','make','model','city','_rsc','scope','countOnly','page','pageSize','v']);
+ // Naming a known public candidate grants no request permission. Optional
+ // auxiliary GETs below are also denied before any request is continued.
+-const DIAGNOSTIC_PUBLIC_PATHS = new Set(['/api/autobot','/manifest.json','/model-directory.5cb0bd0b5c60ebbd.json',
++const DIAGNOSTIC_PUBLIC_PATHS = new Set(['/api/autobot','/manifest.json','/model-directory.ee5c872e91274308.json',
+   '/favicon.ico','/favicon-dark.ico','/favicon-light.ico','/favicon-round-v3.ico','/apple-touch-icon.png',
+   '/apple-touch-icon-dark.png','/apple-touch-icon-light.png']);
+ 
+@@ -163,7 +163,7 @@
+     if(url.pathname==='/api/catalog/search'&&keys(q,['market','make','model','city','countOnly','page','pageSize'])
+       &&q.get('market')==='china'&&q.get('countOnly')==='1'&&(!q.has('page')||q.get('page')==='1')
+       &&(!q.has('pageSize')||q.get('pageSize')==='24')&&selection(q,maxStage)!==null)return {scope:'api',allow:true,kind:'count'};
+-    if(url.pathname==='/model-directory.5cb0bd0b5c60ebbd.json'&&!url.search)return {scope:'static',allow:true,kind:'model-directory'};
++    if(url.pathname==='/model-directory.ee5c872e91274308.json'&&!url.search)return {scope:'static',allow:true,kind:'model-directory'};
+   }
+   if(url.pathname==='/manifest.json'&&!url.search&&['Manifest','Other'].includes(resourceType))return {scope:'static',allow:true,kind:'manifest'};
+   if(url.pathname==='/apple-touch-icon-light.png'&&url.search==='?v=transparent-2'&&['Image','Other'].includes(resourceType))return {scope:'static',allow:true,kind:'asset'};
+@@ -634,7 +634,7 @@
+     directSupplierApiRequests:0,productionMutationRequestsSent:0,authenticatedSessions:0,
+     diagnostic:{kind:'blocked_request_scope_only',maxFirstBlockedSamplesPerCase:BLOCKED_DIAGNOSTIC_LIMIT,
+       firstFailureRetainedSeparately:true,rawUrlsOrQueryValuesRecorded:false,
+-      allowedNetworkSetUnchanged:true,expectedAuxiliaryGetRequestsRemainBlocked:true},
++      allowedNetworkSetUnchangedExceptBuiltModelDirectory:true,expectedAuxiliaryGetRequestsRemainBlocked:true},
+     limitations:['This is a one-time public China UI observation, not a release gate or a Japan/provider check.',
+       'Photo/proxy and external image requests are blocked. Card DOM remains unchanged; this does not verify photo delivery.',
+       'Anonymous auth bootstrap GETs are blocked; no account or authentication flow is exercised.',
+--- frozen390/tests/catalog-filter-built-asset-20261203.test.mjs
++++ built-asset/tests/catalog-filter-built-asset-20261203.test.mjs
+@@ -96,7 +96,7 @@
+   assert.equal(JSON.stringify({samples:state.blockedRequestSamples,first:state.firstFailureRequest}).includes(PRIVATE),false);
+ });
+ 
+-test('only denied auxiliary classifier delta; health, journey, passive windows and close assertions remain source-pinned',()=>{
++test('only denied auxiliary and exact built-asset classifier deltas; health, journey and visibility remain source-pinned',()=>{
+   const source=fs.readFileSync(path.join(ROOT,DRIVER),'utf8');
+   const auxiliary=`    // Source-confirmed optional mount reads: deny, do not substitute or send.
+     // The saved-preview route bounds its decoded ids value at 6000 characters.
+@@ -106,7 +106,9 @@
+       return {scope:'auxiliary',allow:false,fatal:false};
+ `;
+   assert.equal(source.split(auxiliary).length,2);
+-  const originalClassifier=source.slice(source.indexOf('export function classifyRequest'),source.indexOf('export function createFenceState')).replace(auxiliary,'');
++  const classifier=source.slice(source.indexOf('export function classifyRequest'),source.indexOf('export function createFenceState'));
++  assert.equal(classifier.split('/model-directory.ee5c872e91274308.json').length,2);
++  const originalClassifier=classifier.replace(auxiliary,'').replace('/model-directory.ee5c872e91274308.json','/model-directory.5cb0bd0b5c60ebbd.json');
+   assert.equal(createHash('sha256').update(originalClassifier).digest('hex'),'e92beaff2106ab864990fff217ed13cf444b110b0f469b23f60ca70efe746228');
+   const pins=[
+     ['export function checkedHealth','export function verifyInvocationEnvironment','387a54dcdeb563ec183cd9a2a1dffe1f8ef0f19cb66ba970d7d78b0eee7f3297'],
+@@ -236,7 +238,7 @@
+   const allowed=[
+     request(ORIGIN+'/api/catalog/brand-counts?market=china',{headers:{}}),
+     request(ORIGIN+'/api/catalog/models?scope=inventory&make=BMW&market=china',{headers:{}}),
+-    request(ORIGIN+'/model-directory.5cb0bd0b5c60ebbd.json',{headers:{}}),
++    request(ORIGIN+'/model-directory.ee5c872e91274308.json',{headers:{}}),
+     request(ORIGIN+'/_next/static/chunks/app/(public)/cars/%5Bmarket%5D/page-hash.js',{resourceType:'Script',headers:{}}),
+     request(ORIGIN+'/favicon-round-v3.ico',{resourceType:'Other',headers:{}}),
+     request(ORIGIN+'/manifest.json',{resourceType:'Manifest',headers:{}}),
+@@ -249,6 +251,34 @@
+     const verdict=classifyRequest(item,1);assert.equal(verdict.allow,false);assert.equal(verdict.fatal,false);
+   }
+   assert.equal(classifyRequest(request(ORIGIN+'/_next/static/%2e%2e/api/private.js',{resourceType:'Script'})).allow,false);
++});
++
++test('only the exact accepted build model asset can continue; old, arbitrary and altered requests remain blocked',async()=>{
++  const asset='/model-directory.ee5c872e91274308.json';
++  assert.equal(Buffer.byteLength(asset),38);
++  assert.equal(createHash('sha256').update(asset).digest('hex'),'9a1094b29d05651b87cf9f0e6b681cbe445b6f0a413d6d38b10d61799f0d1ac3');
++  assert.equal(blockedRequestDescriptor({url:ORIGIN+asset,method:'GET',resourceType:'XHR'}).knownPublicPathname,asset);
++  for(const resourceType of ['Fetch','XHR']){
++    const item=request(ORIGIN+asset,{resourceType,headers:{}}),state=createFenceState(),commands=[];
++    assert.deepEqual(classifyRequest(item),{scope:'static',allow:true,kind:'model-directory'});
++    assert.equal(await handlePausedRequest({requestId:'asset',resourceType,request:item},state,async(...args)=>commands.push(args)),true);
++    assert.equal(state.sentByScope.static,1);assert.equal(state.sentByScope.api,0);assert.equal(state.failure,null);
++    assert.deepEqual(commands,[['Fetch.continueRequest',{requestId:'asset'}]]);
++    for(const pathname of ['/model-directory.5cb0bd0b5c60ebbd.json','/model-directory.0000000000000000.json',
++      '/model-directory.json',asset+'?v=1',asset+'?_rsc=1',asset+'/']){
++      const rejected=createFenceState(),sent=[];
++      const denied=request(ORIGIN+pathname,{resourceType,headers:{}});
++      assert.deepEqual(classifyRequest(denied),{scope:'unrelated',allow:false,fatal:true});
++      assert.equal(await handlePausedRequest({requestId:'unexpected',resourceType,request:denied},rejected,async(...args)=>sent.push(args)),false);
++      assert.equal(rejected.sent,0);assert.equal(rejected.failure,'filter_live_blocked_unrelated');
++      assert.deepEqual(sent,[['Fetch.failRequest',{requestId:'unexpected',errorReason:'BlockedByClient'}]]);
++    }
++  }
++  assert.equal(blockedRequestDescriptor({url:ORIGIN+'/model-directory.5cb0bd0b5c60ebbd.json',method:'GET',resourceType:'Fetch'}).knownPublicPathname,null);
++  assert.deepEqual(classifyRequest(request(ORIGIN+asset,{method:'HEAD',headers:{}})),{scope:'unrelated',allow:false,fatal:true});
++  assert.deepEqual(classifyRequest(request(ORIGIN+asset,{method:'POST',headers:{}})),{scope:'write',allow:false,fatal:true});
++  assert.deepEqual(classifyRequest(request(ORIGIN+asset,{headers:{Authorization:PRIVATE}})),{scope:'auth',allow:false,fatal:true});
++  assert.deepEqual(classifyRequest(request(ORIGIN+asset,{resourceType:'Document',headers:{}})),{scope:'unrelated',allow:false,fatal:true});
+ });
+ 
+ test('canonical redirects preserve the exact selection and real RSC MIME/status are required',()=>{

@@ -1,0 +1,35 @@
+{
+  "sha": "c7961e5b29e3889ce8a39acf1ee3107058dfc045",
+  "node_id": "C_kwDOTN-cOtoAKGM3OTYxZTViMjllMzg4OWNlOGEzOWFjZjFlZTMxMDcwNThkZmMwNDU",
+  "url": "https://api.github.com/repos/jeep-jim/AvtoCena/git/commits/c7961e5b29e3889ce8a39acf1ee3107058dfc045",
+  "html_url": "https://github.com/jeep-jim/AvtoCena/commit/c7961e5b29e3889ce8a39acf1ee3107058dfc045",
+  "author": {
+    "name": "jeep-jim",
+    "email": "yokkey@ya.ru",
+    "date": "2026-12-03T07:53:19Z"
+  },
+  "committer": {
+    "name": "jeep-jim",
+    "email": "yokkey@ya.ru",
+    "date": "2026-12-03T07:53:19Z"
+  },
+  "tree": {
+    "sha": "7b3a2166e97f175361612b6ca2cfc62f871bbf07",
+    "url": "https://api.github.com/repos/jeep-jim/AvtoCena/git/trees/7b3a2166e97f175361612b6ca2cfc62f871bbf07"
+  },
+  "message": "Bind live filter observation to the exact published model directory asset",
+  "parents": [
+    {
+      "sha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "url": "https://api.github.com/repos/jeep-jim/AvtoCena/git/commits/7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "html_url": "https://github.com/jeep-jim/AvtoCena/commit/7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622"
+    }
+  ],
+  "verification": {
+    "verified": false,
+    "reason": "unsigned",
+    "signature": null,
+    "payload": null,
+    "verified_at": null
+  }
+}

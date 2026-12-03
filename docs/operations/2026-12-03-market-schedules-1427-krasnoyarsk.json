@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "document": "bounded-main-workflow-schedule-observation",
+  "date": "2026-12-03",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "single_read_complete_no_new_target_runs_observed",
+  "observedFromUtc": "2026-12-03 07:27:11 UTC",
+  "observedThroughUtc": "2026-12-03 07:27:13 UTC",
+  "observedThroughKrasnoyarsk": "2026-12-03T14:27:13+07:00",
+  "scope": {
+    "repository": "jeep-jim/AvtoCena",
+    "request": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?branch=main&per_page=100",
+    "nativeCollectionReads": 1,
+    "branchFilter": "main",
+    "page": 1,
+    "perPage": 100,
+    "returnedRuns": 100,
+    "nativeTotalCount": 2500,
+    "newestCreatedAtUtc": "2026-12-03T07:13:04Z",
+    "oldestCreatedAtUtc": "2026-12-01T02:18:21Z",
+    "projectionSha256": "2387df3429227f3ef1f779fb7a12d9aac02ac84aa3337469ee3739221a1238ec",
+    "projectionBytes": 48513,
+    "projectionContains": "Selected native run fields only; no raw actor/repository payload."
+  },
+  "workflows": [
+    {
+      "workflow": "chinaDaily",
+      "path": ".github/workflows/catalog-next-china-daily.yml",
+      "matchedRunsInSample": 5,
+      "knownBaselineId": 46910850542,
+      "knownBaselineNumber": 23,
+      "baselinePresentInSample": true,
+      "baselineStillLatest": true,
+      "latestObservedRun": {
+        "id": 46910850542,
+        "name": "China independent daily - accepted source and retained image",
+        "path": ".github/workflows/catalog-next-china-daily.yml",
+        "run_number": 23,
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "event": "schedule",
+        "head_sha": "b38fc96138e2465db99f25ab0da52cabc834ed1d",
+        "head_branch": "main",
+        "created_at": "2026-12-02T15:08:02Z",
+        "updated_at": "2026-12-02T18:13:21Z"
+      },
+      "newerRuns": [],
+      "changedBaselineAttempts": []
+    },
+    {
+      "workflow": "chinaRetention",
+      "path": ".github/workflows/catalog-next-china-retention.yml",
+      "matchedRunsInSample": 4,
+      "knownBaselineId": 46938471615,
+      "knownBaselineNumber": 4,
+      "baselinePresentInSample": true,
+      "baselineStillLatest": true,
+      "latestObservedRun": {
+        "id": 46938471615,
+        "name": "China independent post-acceptance retention",
+        "path": ".github/workflows/catalog-next-china-retention.yml",
+        "run_number": 4,
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "failure",
+        "event": "workflow_run",
+        "head_sha": "0ed5fa0f807aa1771dcc11b4950768dcd724a0fc",
+        "head_branch": "main",
+        "created_at": "2026-12-02T18:19:16Z",
+        "updated_at": "2026-12-02T18:21:25Z"
+      },
+      "newerRuns": [],
+      "changedBaselineAttempts": []
+    },
+    {
+      "workflow": "japanCachedDetailRefresh",
+      "path": ".github/workflows/japan-cached-detail-refresh.yml",
+      "matchedRunsInSample": 3,
+      "knownBaselineId": 47041993784,
+      "knownBaselineNumber": 9,
+      "baselinePresentInSample": true,
+      "baselineStillLatest": true,
+      "latestObservedRun": {
+        "id": 47041993784,
+        "name": "Refresh existing Japan detail cache with daily sweeps and bounded resumes",
+        "path": ".github/workflows/japan-cached-detail-refresh.yml",
+        "run_number": 9,
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "event": "push",
+        "head_sha": "c5d6fd8b77f1350e99ad2e2151dc554ab47c261b",
+        "head_branch": "main",
+        "created_at": "2026-12-03T05:21:32Z",
+        "updated_at": "2026-12-03T05:23:38Z"
+      },
+      "newerRuns": [],
+      "changedBaselineAttempts": []
+    }
+  ],
+  "nonterminalRunsInSample": [
+    {
+      "id": 47056119837,
+      "name": "Verify reviewed catalog code and required market checks",
+      "path": ".github/workflows/verify-china-photo-code.yml",
+      "run_number": 195,
+      "run_attempt": 1,
+      "status": "in_progress",
+      "conclusion": null,
+      "event": "push",
+      "head_sha": "6f2a4522f9ad0223d6281563cd8248b95dd8550e",
+      "head_branch": "main",
+      "created_at": "2026-12-03T07:13:04Z",
+      "updated_at": "2026-12-03T07:13:09Z"
+    }
+  ],
+  "newTargetRunCount": 0,
+  "schedulerEnabledState": "unknown",
+  "limitations": [
+    "No newer China daily/retention or Japan cached-detail refresh appears in this single latest100 main snapshot; absence is not proof that schedules are disabled.",
+    "Runs on other branches, scheduler configuration, host leases and storage state were not inspected.",
+    "This check does not establish a new not_due result, source preparation, lease release, GC completion or zero pending retention tasks.",
+    "The latest Japan run9 is a push/normal-marker invocation; its presence is not proof of a later natural scheduled cycle.",
+    "No additional jobs/artifact audit was initiated because no new target run was observed.",
+    "Historical retention4 deadline_job root cause remains unknown."
+  ],
+  "actions": {
+    "dispatches": 0,
+    "reruns": 0,
+    "cleanupOrGcCalls": 0,
+    "sourceOrProviderRequests": 0,
+    "siteOrHostCalls": 0,
+    "storageCalls": 0,
+    "githubWrites": 0,
+    "rootCheckoutEdits": 0
+  }
+}

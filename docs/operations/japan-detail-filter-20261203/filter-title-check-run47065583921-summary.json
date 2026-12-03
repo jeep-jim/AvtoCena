@@ -1,0 +1,811 @@
+{
+  "schemaVersion": 1,
+  "kind": "actual_title_check_live_filter_observation_summary",
+  "auditedAtUtc": "2026-12-03T08:23:32.886428+00:00",
+  "nativeRun": {
+    "id": 47065583921,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47065583921",
+    "workflowId": 439346969,
+    "jobId": 144111622528,
+    "runNumber": 1,
+    "attempt": 1,
+    "event": "push",
+    "headSha": "0a57a2ed948648be46ce1819d4a99a36d5f54e3f",
+    "branch": "work/catalog-filter-title-check-20261203",
+    "conclusion": "success",
+    "createdAtUtc": "2026-12-03T08:20:08Z",
+    "jobCompletedAtUtc": "2026-12-03T08:21:13Z",
+    "jobCompletedAtKrasnoyarsk": "2026-12-03T15:21:13+07:00",
+    "steps": {
+      "total": 11,
+      "success": 11,
+      "failure": 0,
+      "skipped": 0
+    },
+    "nativeOfflineGuardTestTotals": {
+      "tests": 32,
+      "pass": 32,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "frozenAudit": {
+    "freezeSha256": "707c7fe5a720ba2bb1632b2929d3781f1bfefcf6a06b91b505672911ab0fbac1",
+    "frozenAtUtc": "2026-12-03T08:19:34.494418+00:00",
+    "frozenFiles": 28,
+    "allFrozenFileHashesUnchangedAfterAudit": true,
+    "freezeBeforeNativeRunCreation": true,
+    "cliExecutedOnce": true,
+    "exitCode": 0,
+    "evidenceIntegrityPassed": true,
+    "functionalPassed": true,
+    "outcome": "functional_pass_no_gap_observed_sampling_limited",
+    "issues": [],
+    "auditSha256": "d354d4a854f2c44abca03d05a601930ef651491533b90c90cb838ad59449a0df",
+    "firstFailureOrSuccessAssumedBeforeRun": false
+  },
+  "source": {
+    "kind": "title_check_observer_source_preflight",
+    "passed": true,
+    "controllerSha": "0a57a2ed948648be46ce1819d4a99a36d5f54e3f",
+    "controllerTree": "5d98dbceb91b6907e85899b94f43df649723ced8",
+    "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "exactAdditions": [
+      ".github/workflows/catalog-filter-title-check-20261203.yml",
+      "scripts/catalog-next/catalog-filter-title-check-20261203.mjs",
+      "tests/catalog-filter-title-check-20261203.test.mjs"
+    ],
+    "sourceHashesVerified": 13,
+    "runtimeApplicationFilesChanged": false,
+    "siteRequests": 0
+  },
+  "runtime": {
+    "expectedAndObservedSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "allFourHealthChecksHttp200": true,
+    "health": [
+      {
+        "phase": "before-390",
+        "status": 200,
+        "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "capturedAtUtc": "2026-12-03T08:20:49.123Z",
+        "bytes": 217,
+        "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+      },
+      {
+        "phase": "after-390",
+        "status": 200,
+        "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "capturedAtUtc": "2026-12-03T08:21:05.558Z",
+        "bytes": 217,
+        "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+      },
+      {
+        "phase": "before-1440",
+        "status": 200,
+        "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "capturedAtUtc": "2026-12-03T08:21:05.964Z",
+        "bytes": 217,
+        "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+      },
+      {
+        "phase": "after-1440",
+        "status": 200,
+        "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "capturedAtUtc": "2026-12-03T08:21:10.423Z",
+        "bytes": 217,
+        "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+      }
+    ],
+    "observerChangedRuntimeApplication": false
+  },
+  "artifact": {
+    "artifactId": 15698203942,
+    "bytes": 396817,
+    "sha256": "cce6b4626291d8074e82a5bc3007121c3e2e3a680cc51d0b0a97222be11fe4a1",
+    "matchesNativeSizeAndDigest": true,
+    "crcPassed": true,
+    "reportBytes": 37473,
+    "reportSha256": "a7df64738bec5e1778bc0679b92fd1c9bcea237c046f2fdce36c1c5c96ed58d7",
+    "pngs": [
+      {
+        "file": "1440-finished.png",
+        "bytes": 138307,
+        "sha256": "191b1bbeec168d2665978820a55347e61fc293b324db79ed789052b319103bf2",
+        "width": 1440,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true,
+        "visuallyReviewedByAuditTool": false
+      },
+      {
+        "file": "1440-selected.png",
+        "bytes": 138213,
+        "sha256": "2c0cb345f8a8aac769aa92b8f5a81f7a1e7aec8eb2ce9f491e8cb334091561ac",
+        "width": 1440,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true,
+        "visuallyReviewedByAuditTool": false
+      },
+      {
+        "file": "390-finished.png",
+        "bytes": 83394,
+        "sha256": "6ff1b2438ebd5f4d1e175317acac9fb437cf4cf26dddcc4c58602774f87f419a",
+        "width": 390,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true,
+        "visuallyReviewedByAuditTool": false
+      },
+      {
+        "file": "390-selected.png",
+        "bytes": 43096,
+        "sha256": "63844888e3018914a777743a9663333a1166ec2e2c56f0f4c3e2fa469e7e0911",
+        "width": 390,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true,
+        "visuallyReviewedByAuditTool": false
+      }
+    ]
+  },
+  "functional": {
+    "scenariosCompleted": 2,
+    "widths": [
+      390,
+      1440
+    ],
+    "height": 900,
+    "market": "china",
+    "make": "BMW",
+    "model": "X3",
+    "city": "Новокузнецк",
+    "realRscStagesPerCase": [
+      [
+        1,
+        2
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "eachRscHttp200TextComponent": true,
+    "initialBrandModelStagesAllSettled": true,
+    "cardsPerSettledStage": 24,
+    "semanticTitleMatchRequiredAndPassed": true,
+    "formValuesPreserved": true,
+    "retainedOrUnavailableAtSettledStages": false,
+    "pageErrors": 0,
+    "networkFailures": 0,
+    "selectionPreconditionFailures": 0,
+    "mobileClosures": [
+      {
+        "name": "explicit-close-button",
+        "expectedScrollY": 900,
+        "actualScrollY": 900,
+        "absoluteDelta": 0,
+        "valuesPreserved": true,
+        "resultsOrderPreserved": true,
+        "lateCompletionObserved": false,
+        "lateRscCompletionObserved": false
+      },
+      {
+        "name": "explicit-close-back",
+        "expectedScrollY": 900,
+        "actualScrollY": 900,
+        "absoluteDelta": 0,
+        "valuesPreserved": true,
+        "resultsOrderPreserved": true,
+        "lateCompletionObserved": false,
+        "lateRscCompletionObserved": false
+      }
+    ],
+    "desktopManualDropdownClose": {
+      "name": "desktop-manual-dropdown-close",
+      "sidebarVisible": true,
+      "filterValuesPreserved": true
+    },
+    "failureReadinessSnapshots": []
+  },
+  "visibility": {
+    "requirementStatus": "no_gap_observed_with_sampling_limits",
+    "continuousVisibilityProven": false,
+    "mobileSampledWindows": [
+      {
+        "label": "brand",
+        "samples": 42,
+        "visibleSamples": 42,
+        "gaps": [],
+        "nodeIds": [
+          1,
+          2
+        ],
+        "lastVisible": true,
+        "truncated": false,
+        "elapsedMs": 613.3000000000029,
+        "noGapObserved": true,
+        "metric": "outer_panel_viewport_geometry_and_visible_style",
+        "occlusionMeasured": false,
+        "observation": "MutationObserver plus animation-frame samples; not a proof about unsampled painted frames or visibility behind an intentional nested picker"
+      },
+      {
+        "label": "model",
+        "samples": 39,
+        "visibleSamples": 39,
+        "gaps": [],
+        "nodeIds": [
+          2,
+          3
+        ],
+        "lastVisible": true,
+        "truncated": false,
+        "elapsedMs": 667.5,
+        "noGapObserved": true,
+        "metric": "outer_panel_viewport_geometry_and_visible_style",
+        "occlusionMeasured": false,
+        "observation": "MutationObserver plus animation-frame samples; not a proof about unsampled painted frames or visibility behind an intentional nested picker"
+      }
+    ],
+    "observedGaps": [],
+    "panelSampleTruncation": false,
+    "closedWindows": [
+      {
+        "label": "button",
+        "samples": 10,
+        "firstAbsentAtMs": 47.19999999999709,
+        "reopenedAfterAbsent": false,
+        "lastVisible": false,
+        "truncated": false,
+        "elapsedMs": 97.69999999999709,
+        "observation": "Bounded passive observation through already in-flight data completion and two animation frames; no induced delay or extra navigation",
+        "atClose": {
+          "pendingDataRequests": 0,
+          "pendingRscRequests": 0,
+          "completedDataResponses": 5,
+          "completedRscResponses": 2
+        },
+        "lateCompletionObserved": false,
+        "lateRscCompletionObserved": false,
+        "observationComplete": true,
+        "closeDuringPendingRscCovered": false,
+        "coverage": "Only an untruncated completed passive window can support pending-RSC close coverage. No delayed response or additional selection is induced."
+      },
+      {
+        "label": "back",
+        "samples": 8,
+        "firstAbsentAtMs": 14.10000000000582,
+        "reopenedAfterAbsent": false,
+        "lastVisible": false,
+        "truncated": false,
+        "elapsedMs": 60,
+        "observation": "Bounded passive observation through already in-flight data completion and two animation frames; no induced delay or extra navigation",
+        "atClose": {
+          "pendingDataRequests": 0,
+          "pendingRscRequests": 0,
+          "completedDataResponses": 5,
+          "completedRscResponses": 2
+        },
+        "lateCompletionObserved": false,
+        "lateRscCompletionObserved": false,
+        "observationComplete": true,
+        "closeDuringPendingRscCovered": false,
+        "coverage": "Only an untruncated completed passive window can support pending-RSC close coverage. No delayed response or additional selection is induced."
+      }
+    ],
+    "lateRscCloseCovered": false,
+    "lateRscCloseReason": "Both actual close windows began with zero pending RSC requests. No late completion was observed or induced.",
+    "nodeIdentityObservation": "Anonymous outer-panel node IDs changed [1,2] then [2,3]; every recorded sample was visible. This does not establish that the same form node remained mounted.",
+    "samplingScope": "DOM geometry/style samples only; unsampled painted frames, nested-picker occlusion and physical-device behavior are not proved."
+  },
+  "network": {
+    "cases": [
+      {
+        "width": 390,
+        "maxStage": 2,
+        "observed": 207,
+        "sent": 99,
+        "sentByScope": {
+          "catalog": 3,
+          "api": 2,
+          "static": 94
+        },
+        "blocked": {
+          "image_out_of_scope": 93,
+          "auxiliary": 5,
+          "auth": 6,
+          "prefetch": 4
+        },
+        "sentMethods": {
+          "GET": 99,
+          "HEAD": 0
+        },
+        "decodedBytes": 3495507,
+        "completedDataResponses": 5,
+        "completedRscResponses": 2,
+        "pendingDataRequests": 0,
+        "pendingRscRequests": 0,
+        "failure": null,
+        "blockedRequestSamples": [
+          {
+            "requestOrdinal": 2,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "52bcf4940024ac307be78a2626aa81c8b26c99fa634cbca0604abb825564dd8e",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 3,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "4cd772705383006e0d14b458d7348332d4ff3d00e14b79d77779d18fea45be93",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 17,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "e94cfbac3a369987945ed506cbc69ffc4c8d82817ca42820ce84012c05a0c329",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 18,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "c3d2fd729e0dfaa8f55e74ad6db137e2aabc8af9dce7f77337b608257d97dfd9",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 58,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "d2620a1b56aa06a3776bbfdb6e4cf754e469b5157e6489605d35eadf4824975d",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 59,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "e1c3397c515fa598e54afa616864f5d57afbdfda4ec8a126b4c660846c7edfe3",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 60,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "39fbd6e97bad69b1bc3e859e72968048811d6b00927cd8d7eff78903ed2e0d4e",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 61,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "9d8dbcbc9e09884ee2d44cccfb7ff7472a2d42c290b7468fe430b254f1a69cf1",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          }
+        ],
+        "blockedRequestSamplesTruncated": true,
+        "firstFailureRequest": null
+      },
+      {
+        "width": 1440,
+        "maxStage": 2,
+        "observed": 206,
+        "sent": 114,
+        "sentByScope": {
+          "catalog": 3,
+          "api": 2,
+          "static": 109
+        },
+        "blocked": {
+          "image_out_of_scope": 77,
+          "auxiliary": 5,
+          "auth": 6,
+          "prefetch": 4
+        },
+        "sentMethods": {
+          "GET": 114,
+          "HEAD": 0
+        },
+        "decodedBytes": 3566107,
+        "completedDataResponses": 5,
+        "completedRscResponses": 2,
+        "pendingDataRequests": 0,
+        "pendingRscRequests": 0,
+        "failure": null,
+        "blockedRequestSamples": [
+          {
+            "requestOrdinal": 2,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "52bcf4940024ac307be78a2626aa81c8b26c99fa634cbca0604abb825564dd8e",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 3,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "4cd772705383006e0d14b458d7348332d4ff3d00e14b79d77779d18fea45be93",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 17,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "e94cfbac3a369987945ed506cbc69ffc4c8d82817ca42820ce84012c05a0c329",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 18,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "c3d2fd729e0dfaa8f55e74ad6db137e2aabc8af9dce7f77337b608257d97dfd9",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 70,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "d2620a1b56aa06a3776bbfdb6e4cf754e469b5157e6489605d35eadf4824975d",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 71,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "e1c3397c515fa598e54afa616864f5d57afbdfda4ec8a126b4c660846c7edfe3",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 72,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "39fbd6e97bad69b1bc3e859e72968048811d6b00927cd8d7eff78903ed2e0d4e",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          },
+          {
+            "requestOrdinal": 73,
+            "selectionStage": 0,
+            "blockedScope": "image_out_of_scope",
+            "classifierScope": "image_out_of_scope",
+            "classifierAllows": false,
+            "classifierFatal": false,
+            "budgetBlocked": false,
+            "alreadyFailed": false,
+            "method": "GET",
+            "resourceType": "Image",
+            "sameOrigin": true,
+            "urlParseable": true,
+            "pathnameSha256": "9d8dbcbc9e09884ee2d44cccfb7ff7472a2d42c290b7468fe430b254f1a69cf1",
+            "pathnameUtf8Bytes": 62,
+            "knownPublicPathname": null,
+            "queryParameterCount": 3,
+            "queryKeyNames": null,
+            "queryKeyNamesSha256": "5cc82208c79a99203866b98f06d77d3c13708570f1fadb2c4834b229508322ec"
+          }
+        ],
+        "blockedRequestSamplesTruncated": true,
+        "firstFailureRequest": null
+      }
+    ],
+    "totals": {
+      "observedBrowserRequests": 413,
+      "sentBrowserRequests": 213,
+      "blockedBrowserRequests": 200,
+      "healthRequests": 4,
+      "sentBrowserPlusHealthRequests": 217,
+      "decodedBrowserBytes": 7061614,
+      "healthBodyBytes": 868
+    },
+    "directSupplierApiRequests": 0,
+    "productionMutationRequestsSent": 0,
+    "responseSubstitution": false,
+    "driverRetries": 0,
+    "authenticatedSessions": 0,
+    "bothFirstFailureDescriptorsNull": true,
+    "blockedRequestDescriptorSamplesTruncated": [
+      true,
+      true
+    ],
+    "blockedDescriptorTruncationSeparateFromPanelSampleTruncation": true
+  },
+  "visualReview": {
+    "fourActualPngsFullyDecoded": true,
+    "fourActualPngsViewed": true,
+    "observations": [
+      {
+        "file": "390-selected.png",
+        "observed": "Open outer mobile panel; Novokuznetsk, BMW, X3 and China remain selected; apply button visible."
+      },
+      {
+        "file": "390-finished.png",
+        "observed": "Outer filter panel closed; BMW/X3/China chips and BMW X3 cards visible at the restored scroll position. Photo placeholders are expected under the observer image-denial policy."
+      },
+      {
+        "file": "1440-selected.png",
+        "observed": "Sidebar visible with Novokuznetsk/BMW/X3/China; heading BMW X3 from China and matching titled cards visible."
+      },
+      {
+        "file": "1440-finished.png",
+        "observed": "Desktop sidebar and selected values remain visible after manual dropdown close; matching cards remain visible."
+      }
+    ],
+    "photoDeliveryVerified": false
+  },
+  "publicationPrivacy": {
+    "schemaVersion": 1,
+    "kind": "actual_bounded_title_check_report_publication_review",
+    "reportSha256": "a7df64738bec5e1778bc0679b92fd1c9bcea237c046f2fdce36c1c5c96ed58d7",
+    "reportBytes": 37473,
+    "allActualKeysAndNonHashStringsInspected": true,
+    "rawSensitiveUrlsHeadersQueryValuesDomTextOrCustomerRowsFound": false,
+    "publicRepositorySourceAndRunIdentifiersPreserved": true,
+    "requestOrdinalsAndLocalDomNodeIdsAreAnonymousCounters": true,
+    "requestPathnamesAndQueryKeyNamesRemainHashedOrNull": true,
+    "withinFrozenReportByteLimit": true,
+    "reviewedScreenshotFiles": [
+      "1440-finished.png",
+      "1440-selected.png",
+      "390-finished.png",
+      "390-selected.png"
+    ],
+    "privateReviewSha256": "4fceb8cf2d055a3a5fe4e959f00e0db5134dbfb9ade585f873aebbbe565b06b0"
+  },
+  "inputHashes": [
+    {
+      "file": "run.json",
+      "bytes": 11949,
+      "sha256": "ada4c96e096d259872f1614eb54f93ab18a6a8720e86fc2209f21061c3c24805"
+    },
+    {
+      "file": "jobs.json",
+      "bytes": 2920,
+      "sha256": "67e8c5597b55983a64609982e3a6ad92ec69458498a57f3312b507e7b240255b"
+    },
+    {
+      "file": "artifacts.json",
+      "bytes": 765,
+      "sha256": "2976235aba21c6ecc082bfa15758caa72cc67fd966470412152d5f308d9bc01d"
+    },
+    {
+      "file": "job.log",
+      "bytes": 26261,
+      "sha256": "b998fe1d9bebbf41ac4d8140bdd8bb0354b6e403677872a7b9c5fb0275caa8d7"
+    },
+    {
+      "file": "artifact.zip",
+      "bytes": 396817,
+      "sha256": "cce6b4626291d8074e82a5bc3007121c3e2e3a680cc51d0b0a97222be11fe4a1"
+    },
+    {
+      "file": "results.json",
+      "bytes": 37473,
+      "sha256": "a7df64738bec5e1778bc0679b92fd1c9bcea237c046f2fdce36c1c5c96ed58d7"
+    },
+    {
+      "file": "audit-result.json",
+      "bytes": 31898,
+      "sha256": "d354d4a854f2c44abca03d05a601930ef651491533b90c90cb838ad59449a0df"
+    }
+  ],
+  "limitations": [
+    "This is a one-time public China UI observation, not a release gate or a Japan/provider check.",
+    "Photo/proxy and external image requests are blocked. Card DOM remains unchanged; this does not verify photo delivery.",
+    "Anonymous auth bootstrap GETs are blocked; no account or authentication flow is exercised.",
+    "Optional rates, Autobot and saved-preview GETs are blocked; this does not verify live FX, chat or saved-preview behavior.",
+    "Unchosen Next/browser prefetches are blocked; no third catalog or card is visited.",
+    "390px Chromium is mobile viewport emulation, not proof about a real iOS browser or virtual keyboard.",
+    "Visibility sampling reports observed gaps. A missing sample or a truncated observation never proves continuous visibility.",
+    "Any observed outer-panel gap is a remaining UX finding, independent of successful settled checkpoints.",
+    "Close during pending completion is only covered if an actual in-flight RSC completes in that observed close window. No delay or third selection is induced.",
+    "The separate exact offline fixture covers close during a replacement gap; it does not substitute for a live Next/RSC observation.",
+    "The earlier failed native runs remain unchanged. A later successful observation does not retroactively pass them.",
+    "No close-during-late-RSC coverage or continuous painted visibility claim is made.",
+    "No root cause for other visitors, other browsers or Japan detail availability is established."
+  ],
+  "actionsByAuditor": {
+    "actualSavedInputAudit": true,
+    "siteRequests": 0,
+    "providerRequests": 0,
+    "nativeWrites": 0,
+    "workflowReruns": 0,
+    "productionChanges": 0
+  }
+}

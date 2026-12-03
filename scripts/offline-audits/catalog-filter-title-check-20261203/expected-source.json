@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "controllerSha": "0a57a2ed948648be46ce1819d4a99a36d5f54e3f",
+  "controllerTree": "5d98dbceb91b6907e85899b94f43df649723ced8",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "branch": "work/catalog-filter-title-check-20261203",
+  "workflow": ".github/workflows/catalog-filter-title-check-20261203.yml",
+  "artifactName": "catalog-filter-title-check-20261203",
+  "sourceHashes": {
+    "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+    "apps/web/app/(public)/cars/layout.tsx": "6429d6f60a8d899896bad762c2d80336cd420caa3639ee378636450241b14c7a",
+    "apps/web/app/(public)/cars/loading.tsx": "95064e8e4835208d2160b2bf684d57fbad09be982d500cc811879d2ed34c6506",
+    "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+    "apps/web/components/catalog/CatalogFilters.tsx": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+    "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+    "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+    "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7",
+    "tests/browser/dealer-selection.mjs": "b8f69a3635fdfb26fe9a1b48fb0191a2252a0985ccdd8eb5a83b5fcfaf2d58c3",
+    "apps/web/components/catalog/CatalogCard.tsx": "0087df24ecb3bfc44a295c44ceaa7fc481ddbe10ee3d11cd8cc219cb1718a783",
+    ".github/workflows/catalog-filter-title-check-20261203.yml": "b679f3ce47c1d82a28a295086f7a84941abeee81cf3d7257cb3b3446c6fa2625",
+    "scripts/catalog-next/catalog-filter-title-check-20261203.mjs": "c60c4ea9b05b1fa7deac35ef1d0d23123a69634678ecd64c3df209533abf20be",
+    "tests/catalog-filter-title-check-20261203.test.mjs": "edb4e9818d500c55a85d9d51b4a2a023ca0a27fe2383ff633572d50828fd1f05"
+  },
+  "preparationManifestSha256": "cfbfede2f038f084e260c451cef0c487e82375bdfd9ca91961b61e73f93bf35e",
+  "preparationPeerReviewSha256": "b7ba580315cd28fe4ae69f02e2a3e8f80f2e51936108f20b90d1ee24d59646eb",
+  "nativeSourceProofSha256": "717a2e13f6f4bdc80f3e3da182a2c217a5c0674dd1a45a2a26163fc3f3f748b4"
+}

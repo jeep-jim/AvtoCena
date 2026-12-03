@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "controllerSha": "c7961e5b29e3889ce8a39acf1ee3107058dfc045",
+  "controllerTree": "7b3a2166e97f175361612b6ca2cfc62f871bbf07",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "branch": "work/catalog-filter-built-asset-20261203",
+  "workflow": ".github/workflows/catalog-filter-built-asset-20261203.yml",
+  "artifactName": "catalog-filter-built-asset-20261203",
+  "sourceHashes": {
+    "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+    "apps/web/app/(public)/cars/layout.tsx": "6429d6f60a8d899896bad762c2d80336cd420caa3639ee378636450241b14c7a",
+    "apps/web/app/(public)/cars/loading.tsx": "95064e8e4835208d2160b2bf684d57fbad09be982d500cc811879d2ed34c6506",
+    "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+    "apps/web/components/catalog/CatalogFilters.tsx": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+    "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+    "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+    "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7",
+    "tests/browser/dealer-selection.mjs": "b8f69a3635fdfb26fe9a1b48fb0191a2252a0985ccdd8eb5a83b5fcfaf2d58c3",
+    ".github/workflows/catalog-filter-built-asset-20261203.yml": "3cee56e65e0a8a19ca45c84c02b2515f82fb8d30115cb579bd435e482e0b243d",
+    "scripts/catalog-next/catalog-filter-built-asset-20261203.mjs": "5399393bd51c3cf7e9f0b7a5f3741a85a2dbc1beb5f0f9f6bf0c0bf417979a6f",
+    "tests/catalog-filter-built-asset-20261203.test.mjs": "14ba1b626f0d1d67ca1c06cf01ff888777a52a7273f8df5d60d59c1de48663f5"
+  },
+  "preparationManifestSha256": "08773e5621a4ecf52643c71656d9f6d141c44f585fc9d5cbcea2e72ffe14a307",
+  "preparationPeerReviewSha256": "c7af5cba25e2df956131391b091ea1f54c0245e1b88748f187c7a2d0d8a077ba",
+  "nativeSourceProofSha256": "26bfee784f6e87dfeeb7a7caf618d5c2a3b25e2a3b01c4106448612bdf7d6732"
+}

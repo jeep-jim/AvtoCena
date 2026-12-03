@@ -1,0 +1,12 @@
+{
+  "kind": "root_pre_activation_title_check_receipt_freeze_readback",
+  "observedAtUtc": "2026-12-03T08:20:04.904057+00:00",
+  "freezeSha256": "707c7fe5a720ba2bb1632b2929d3781f1bfefcf6a06b91b505672911ab0fbac1",
+  "allFrozenFilesMatched": 28,
+  "sourceCommit": "0a57a2ed948648be46ce1819d4a99a36d5f54e3f",
+  "sourceTree": "5d98dbceb91b6907e85899b94f43df649723ced8",
+  "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "sourcePeerReviewSha256": "b7ba580315cd28fe4ae69f02e2a3e8f80f2e51936108f20b90d1ee24d59646eb",
+  "activationAlreadyPerformed": false,
+  "outcomeKnown": false
+}

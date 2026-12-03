@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 1,
+  "kind": "read-only-source-analysis-not-live-ui-proof",
+  "recordedAt": "2026-12-03T07:33:41.907068+00:00",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeTreeSha": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "routeSequence": [
+    "/cars/china",
+    "/cars/china/BMW",
+    "/cars/china/BMW/X3"
+  ],
+  "verdict": {
+    "persistentFormOwnerImplemented": false,
+    "sharedDisclosureStateImplemented": true,
+    "realVisibleGapEstablishedByThisAnalysis": false,
+    "summary": "The persistent public provider stores mobileOpen and expanded. The form and its body portal remain owned by a changing page subtree; restoring disclosure on a new instance is implemented, continuously preserving one mounted form is not an architectural guarantee."
+  },
+  "sourceEvidence": [
+    {
+      "id": "public-provider",
+      "fact": "PublicLayout wraps children in CatalogFilterDisclosureProvider. The store contains only scoped mobileOpen/expanded plus pathname; same-scope claim preserves those booleans, and leaving catalog scope clears them. It retains no mounted form, draft, cards or counts.",
+      "refs": [
+        {
+          "path": "apps/web/app/(public)/layout.tsx",
+          "lines": [
+            292,
+            300
+          ],
+          "sha256": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3"
+        },
+        {
+          "path": "apps/web/components/catalog/CatalogFilterDisclosure.tsx",
+          "lines": [
+            7,
+            65
+          ],
+          "sha256": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb"
+        }
+      ]
+    },
+    {
+      "id": "page-ownership",
+      "fact": "The market, make and model page wrappers each call CarsPage. CarsPage resolves dealer context and renders CatalogContent under DealerBrowsingProvider. CatalogContent awaits its reads and supplies CatalogFilters to CatalogSidebar. Sharing a server function does not move the rendered client instance above the page branch.",
+      "refs": [
+        {
+          "path": "apps/web/app/(public)/cars/[market]/page.tsx",
+          "lines": [
+            1,
+            7
+          ],
+          "sha256": "1a8577b58d00830f3e6bbbb04f74a324628d1f8af2687aeede7672ac5a0f42ea"
+        },
+        {
+          "path": "apps/web/app/(public)/cars/[market]/[make]/page.tsx",
+          "lines": [
+            1,
+            16
+          ],
+          "sha256": "41857488ce9bfdf29c400fb8ef739d344be0d9e90294e0ad109b1c0393fa84b7"
+        },
+        {
+          "path": "apps/web/app/(public)/cars/[market]/[make]/[model]/page.tsx",
+          "lines": [
+            1,
+            16
+          ],
+          "sha256": "47d05e5c40963338625eb03d914b4279641667dd7ceb95c9a5b0ba9124cccdec"
+        },
+        {
+          "path": "apps/web/app/(public)/cars/page.tsx",
+          "lines": [
+            1,
+            13
+          ],
+          "sha256": "ab86b74926322011ff2880eb65ec9587c57c54aeb314a90e45f49300abeba130"
+        },
+        {
+          "path": "apps/web/components/catalog/CatalogContent.tsx",
+          "lines": [
+            80,
+            149,
+            284,
+            305
+          ],
+          "sha256": "9f3ab6dbe59593abb7d2b4fcdb735f319fcc6b22cca8012e1e2a42073ffd7368"
+        }
+      ]
+    },
+    {
+      "id": "shared-cars-layout-and-loading",
+      "fact": "CarsLayout renders children and CSS, without a filter owner. There are no layout/template/loading files in the market or make directories in this Git tree. CarsLoading is a whole-catalog skeleton without CatalogFilters. The public loading file likewise contains no filter. Existing inner Suspense boundaries cover some count/rail work but do not lift the filter out of page ownership.",
+      "refs": [
+        {
+          "path": "apps/web/app/(public)/cars/layout.tsx",
+          "lines": [
+            1,
+            83
+          ],
+          "sha256": "6429d6f60a8d899896bad762c2d80336cd420caa3639ee378636450241b14c7a"
+        },
+        {
+          "path": "apps/web/app/(public)/cars/loading.tsx",
+          "lines": [
+            15,
+            36
+          ],
+          "sha256": "95064e8e4835208d2160b2bf684d57fbad09be982d500cc811879d2ed34c6506"
+        },
+        {
+          "path": "apps/web/app/(public)/loading.tsx",
+          "lines": [
+            1,
+            20
+          ],
+          "sha256": "1423ab7d12bd9557253eda4bd67634bd3d53a65bb0028afb97323f7f3b7e2ec3"
+        },
+        {
+          "path": "apps/web/components/catalog/CatalogContent.tsx",
+          "lines": [
+            281,
+            305
+          ],
+          "sha256": "9f3ab6dbe59593abb7d2b4fcdb735f319fcc6b22cca8012e1e2a42073ffd7368"
+        }
+      ]
+    },
+    {
+      "id": "desktop-and-mobile-owner",
+      "fact": "CatalogFilters owns local draft/sort/interactive state, the desktop form and the conditional mobile portal into document.body. A body portal changes DOM destination, not React ownership. Its body-lock layout effect has cleanup on removal. Recovering the two shared disclosure booleans does not retain the original form DOM, focus, nested picker state or the draft owner.",
+      "refs": [
+        {
+          "path": "apps/web/components/catalog/CatalogFilters.tsx",
+          "lines": [
+            361,
+            391,
+            423,
+            449,
+            557,
+            593
+          ],
+          "sha256": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca"
+        }
+      ]
+    },
+    {
+      "id": "actual-navigation-canonicalization",
+      "fact": "Selection auto-apply uses startTransition and router.push with scroll:false after debounce. It initially builds a query URL under /cars. Middleware canonicalCatalogHref redirects eligible single market/make/model selections to path segments with HTTP308. These example selections therefore can change page branches rather than only search parameters.",
+      "refs": [
+        {
+          "path": "apps/web/components/catalog/CatalogFilters.tsx",
+          "lines": [
+            394,
+            421
+          ],
+          "sha256": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca"
+        },
+        {
+          "path": "apps/web/lib/catalog/catalog-routes.ts",
+          "lines": [
+            28,
+            57
+          ],
+          "sha256": "98ed8292a3312c12781d21a1f47ca91c6cd5e557310b583d5574c686fda32824"
+        },
+        {
+          "path": "apps/web/middleware.ts",
+          "lines": [
+            126,
+            130
+          ],
+          "sha256": "4325ab874bfc04ae34c4292f145b8c78b014ea8879646e5f4df561c614b12ced"
+        }
+      ]
+    },
+    {
+      "id": "history-transfer-is-not-keepalive",
+      "fact": "OverlayBackHistory is mounted from RootLayout. Its transfer/retention rules recognize same-URL same-scope replacement and logical disclosure, including explicit Back while sheet DOM is absent. Its different-route flow does not preserve an old DOM node. These rules do not provide a persistent filter owner.",
+      "refs": [
+        {
+          "path": "apps/web/app/layout.tsx",
+          "lines": [
+            299,
+            323
+          ],
+          "sha256": "efb138805058de0fb3f3fa1355b9069312ba63435d267361910accf806c30b79"
+        },
+        {
+          "path": "apps/web/components/layout/OverlayBackHistory.tsx",
+          "lines": [
+            52,
+            110
+          ],
+          "sha256": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9"
+        }
+      ]
+    },
+    {
+      "id": "retained-results-scope",
+      "fact": "RetainedCatalogResults is only in the results slot; it retains one successful render locally for a bounded error fallback. It neither wraps nor retains the filter form across page branches.",
+      "refs": [
+        {
+          "path": "apps/web/components/catalog/CatalogSidebar.tsx",
+          "lines": [
+            7,
+            23
+          ],
+          "sha256": "27a4277ee74cc69c0352c9bb707c04221f694ef9fd87c530f3bd096775dea0c7"
+        },
+        {
+          "path": "apps/web/components/catalog/RetainedCatalogResults.tsx",
+          "lines": [
+            6,
+            31
+          ],
+          "sha256": "7c380aae9d9542454008891bc99584f5e4576bffb2112455f727e5d058fc7b97"
+        }
+      ]
+    },
+    {
+      "id": "controlled-fixture-boundary",
+      "fact": "The fixture replaces Next navigation with a history/event stub and keys Catalog by revision. It can remove Catalog for a gap, and explicitly asserts that mobile panel and nested picker count are zero during a held gap before checking later disclosure restoration. Thus the existing 4-case fixture is a state/history recovery contract, not proof that an actual Next RSC transition keeps a continuously visible or mounted form.",
+      "refs": [
+        {
+          "path": "tests/browser/catalog-filter-persistence-fixture.tsx",
+          "lines": [
+            26,
+            54
+          ],
+          "sha256": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73"
+        },
+        {
+          "path": "tests/browser/catalog-filter-persistence.mjs",
+          "lines": [
+            16,
+            25,
+            85,
+            113
+          ],
+          "sha256": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7"
+        }
+      ]
+    }
+  ],
+  "frameworkBoundaryAnalysis": {
+    "declaredNextVersion": "15.5.28",
+    "declaredReactVersion": "18.3.1",
+    "versionRef": {
+      "path": "apps/web/package.json",
+      "lines": [
+        1,
+        43
+      ],
+      "sha256": "b82ca20f77716a4bb6033853039040048d8221219df3265289f77305d884f1fa"
+    },
+    "evidenceKind": "official version-tag source read; deployed compiled chunks and live React identities were not inspected",
+    "sources": [
+      {
+        "path": "packages/next/src/client/components/layout-router.tsx",
+        "url": "https://raw.githubusercontent.com/vercel/next.js/v15.5.28/packages/next/src/client/components/layout-router.tsx",
+        "bytes": 25063,
+        "sha256": "25312973762b8e39e6f138b52124cfb9b1a8d893a08b5a22a39508f46a8fb9c9",
+        "lines": 706
+      },
+      {
+        "path": "packages/next/src/client/components/router-reducer/create-router-cache-key.ts",
+        "url": "https://raw.githubusercontent.com/vercel/next.js/v15.5.28/packages/next/src/client/components/router-reducer/create-router-cache-key.ts",
+        "bytes": 775,
+        "sha256": "4342e6400839fad54b337d8efa08511bd2c3e21ef2a601766245237297f2766b",
+        "lines": 21
+      },
+      {
+        "path": "packages/next/src/server/app-render/create-component-tree.tsx",
+        "url": "https://raw.githubusercontent.com/vercel/next.js/v15.5.28/packages/next/src/server/app-render/create-component-tree.tsx",
+        "bytes": 38920,
+        "sha256": "6d9aaabf370dc77a446b00b31230bc2039e504027107f07419a145cf85081572",
+        "lines": 1165
+      },
+      {
+        "path": "packages/next/src/client/components/bfcache.ts",
+        "url": "https://raw.githubusercontent.com/vercel/next.js/v15.5.28/packages/next/src/client/components/bfcache.ts",
+        "bytes": 4745,
+        "sha256": "05319598b92ad4e43ef9eeac03317db0d48718b4f46b76c2ffbd939c4a788760",
+        "lines": 112
+      }
+    ],
+    "facts": [
+      "LayoutRouter derives React stateKey from the active child segment while excluding search parameters; createRouterCacheKey includes dynamic segment name/value/type.",
+      "At the market node, adding BMW changes the child from page to make segment; at the BMW node, adding X3 changes the child from page to model segment. The form is below these boundaries.",
+      "The public template is attached above the cars child segment, which is unchanged throughout the requested sequence. This analysis does not attribute every nested navigation to a PublicTemplate remount.",
+      "The framework loading fallback wraps children below the parent layout. A form actually owned by a shared cars layout can therefore sit outside the changing page/loading subtree.",
+      "Official source also contains a feature-gated hidden Activity cache; no deployed flag or compiled behavior was measured. No claim is made that every route change must exhibit a visible empty frame, or that all old subtrees are always physically destroyed."
+    ],
+    "frameworkLineRefs": {
+      "layout-router.tsx": [
+        439,
+        488,
+        546,
+        575,
+        630,
+        697
+      ],
+      "create-router-cache-key.ts": [
+        4,
+        21
+      ],
+      "create-component-tree.tsx": [
+        132,
+        167,
+        563,
+        566,
+        626,
+        648,
+        682,
+        697
+      ],
+      "bfcache.ts": [
+        1,
+        32
+      ]
+    }
+  },
+  "conditionalMinimalFix": {
+    "condition": "Only if the independent actual navigation observer establishes an unacceptable gap or continuity defect.",
+    "shape": "Put a stable client catalog shell in the shared cars layout above its changing children. The shell must own the actual CatalogFilters instance and a stable desktop aside; the mobile portal may target document.body from that persistent owner. Stream or suspend results below it.",
+    "dataBridge": "Deliver accepted initial/facets/result-count updates from the page to that shell without clearing the form on temporary page disappearance. Preserve the current local edit acknowledgement rule and explicit-close precedence. The shared server layout itself does not receive fresh searchParams, so this requires an explicit client/props bridge rather than moving JSX without data/context ownership.",
+    "contexts": "Move or bridge the DealerBrowsing and CatalogSelection contexts used by the form without widening public/dealer/preview scope. Keep scope changes and leaving catalog as deliberate reset boundaries.",
+    "notSufficient": [
+      "another shared open flag",
+      "a portal whose React owner is still in the changing page",
+      "a persistent owner that portals desktop form into a replaced page-owned aside",
+      "hiding the loading skeleton without preserving the actual form"
+    ],
+    "verificationBoundary": "A future targeted verification must exercise actual canonical market-to-make-to-model RSC navigation and record panel visibility and DOM identity over the transition, including explicit close/Back and existing scroll contract. No such test was run by this analysis."
+  },
+  "limitations": [
+    "No production website, provider, host, deployment or workflow was invoked.",
+    "No source was edited and no tests/build/site process was run.",
+    "This is source analysis of exact7362 plus official framework source; it is not a finding that a live visible gap occurred.",
+    "startTransition and router caching may keep the prior visible tree until a new branch is ready; actual frame-level behavior is unresolved here.",
+    "No claim is made about physical iPhone/Android or Wi-Fi/cellular differences."
+  ],
+  "evidenceManifests": {
+    "sourceManifestSha256": "58ea50d294b19e50b1e6903ba763c88b85231c0fdf66cac19732e8afcd7712e9",
+    "sourceFileCount": 24,
+    "frameworkManifestSha256": "8d55cd6847d472202240e2dc0f2f2058ab2fc3ec9d0c7f500ca30f240a028b9c"
+  }
+}

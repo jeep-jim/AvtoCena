@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "kind": "catalog-filter-title-predicate-source-review",
+  "recordedAtUtc": "2026-12-03T08:05:34.320227+00:00",
+  "runtimeSourceCommit": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "scope": "Read-only local exact-source inspection; no application or observer edits, test runs, site/provider calls, or native writes.",
+  "sources": [
+    {
+      "path": "apps/web/components/catalog/CatalogCard.tsx",
+      "sha256": "0087df24ecb3bfc44a295c44ceaa7fc481ddbe10ee3d11cd8cc219cb1718a783",
+      "bytes": 20426
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogSelectionContext.tsx",
+      "sha256": "b00d3bedc048f348e8499afbb9e8084b5524abe82f86350f3a645b57f032236e",
+      "bytes": 6574
+    },
+    {
+      "path": "apps/web/components/catalog/IntentPrefetchLink.tsx",
+      "sha256": "4504a5a21ec853c17c7355b26af602f795ace4d1166f2019582121aef47f1623",
+      "bytes": 1701
+    },
+    {
+      "path": "apps/web/lib/catalog/presentation.ts",
+      "sha256": "512109a47594be2d3a6a3e5179df02165114e4aebaecdd47c0132c9f297424c4",
+      "bytes": 26682
+    }
+  ],
+  "frozenObserver": {
+    "path": "scripts/catalog-next/catalog-filter-built-asset-20261203.mjs",
+    "sourceCommit": "c7961e5b29e3889ce8a39acf1ee3107058dfc045",
+    "sha256": "5399393bd51c3cf7e9f0b7a5f3741a85a2dbc1beb5f0f9f6bf0c0bf417979a6f",
+    "bytes": 53174,
+    "predicateLocations": [
+      "domSnapshot.cardTitlesMatch",
+      "observeCase.settle.waitForFunction"
+    ]
+  },
+  "sourceFindings": [
+    {
+      "id": "title-location",
+      "path": "apps/web/components/catalog/CatalogCard.tsx",
+      "lines": [
+        153,
+        155
+      ],
+      "statement": "Grid card renders its presented o.title in one direct child with both line-clamp-2 and font-black classes under ac-on-image. Exact selector scoped to each article: .ac-on-image > .line-clamp-2.font-black."
+    },
+    {
+      "id": "adjacent-variant",
+      "path": "apps/web/components/catalog/CatalogCard.tsx",
+      "lines": [
+        156,
+        162
+      ],
+      "statement": "The title-containing image div is followed by a separate card body and optional variant text. No explicit text separator is rendered between title and variant. Reading article.textContent can concatenate them."
+    },
+    {
+      "id": "avoid-badge-fallback",
+      "path": "apps/web/components/catalog/CatalogCard.tsx",
+      "lines": [
+        152,
+        154,
+        181
+      ],
+      "statement": "Other ac-on-image elements contain the market badge and favorite control; selecting the first ac-on-image is not a valid title extraction."
+    },
+    {
+      "id": "list-identity",
+      "path": "apps/web/components/catalog/CatalogCard.tsx",
+      "lines": [
+        135,
+        138
+      ],
+      "statement": "List mode uses o.title in .ac-list-identity > a > strong. The concrete observer journey uses default grid; no new list journey is needed."
+    },
+    {
+      "id": "default-grid",
+      "path": "apps/web/components/catalog/CatalogSelectionContext.tsx",
+      "lines": [
+        12,
+        24,
+        67
+      ],
+      "statement": "View initializes to grid; desktop can adopt a stored list preference, mobile always uses grid. Observer creates a fresh anonymous browser context without storageState and never chooses another catalog view."
+    },
+    {
+      "id": "title-presentation",
+      "path": "apps/web/components/catalog/CatalogCard.tsx",
+      "lines": [
+        77,
+        78
+      ],
+      "additionalPath": "apps/web/lib/catalog/presentation.ts",
+      "additionalLines": [
+        634,
+        642
+      ],
+      "statement": "The title node is the rendered public title from presentCatalogOffer/catalogOfferTitle, not a reconstruction from the whole article."
+    }
+  ],
+  "parentObservedSeparatePage": {
+    "status": "Reported by parent from a later ordinary UI visit; not independently reproduced here and not a retroactive native run success.",
+    "runUnderInvestigation": "47062190846",
+    "stage": "model_change / settle(2)",
+    "laterDomChecks": {
+      "loadedCount": 24,
+      "cards": 24,
+      "busy": false,
+      "retained": false,
+      "headingMatches": true,
+      "wholeArticleRegexMatches": 2,
+      "uniqueTitleNodeRegexMatches": 24
+    },
+    "reportedRenderedTitles": [
+      "BMW X3",
+      "BMW X3 (Import)"
+    ],
+    "reportedConcatenationExamples": [
+      "BMW X3Facelift xDrive30i",
+      "BMW X3xDrive30L"
+    ],
+    "nativeLimit": "The earlier native run did not record its individual failing predicate, did not finish settled2, and did not cover subsequent close/Back/desktop checks."
+  },
+  "preciseSuccessorCorrection": {
+    "matchingSemantics": "Keep existing case-insensitive word-boundary make/model expressions; change only the text source to the unique rendered title node per card.",
+    "requiredPerCard": "Require exactly one nonempty title node. Missing, duplicate, unsupported, or nonmatching titles fail closed.",
+    "locations": [
+      "observeCase.settle.waitForFunction",
+      "domSnapshot.cardTitlesMatch"
+    ],
+    "gridSelector": ".ac-on-image > .line-clamp-2.font-black",
+    "optionalListSelectorIfExplicitlySupported": ".ac-list-identity > a > strong",
+    "noBroadFallback": true,
+    "mustRemainUnchanged": [
+      "exact7362 health checks",
+      "network allowlist and fatal policy",
+      "request/deadline/byte thresholds",
+      "canonical URL and hidden selected values",
+      "heading, busy, retained, cards/loaded-count checks",
+      "RSC evidence",
+      "panel visibility and bounded observations",
+      "manual close and Back",
+      "absolute scroll restoration delta < 3"
+    ],
+    "focusedOfflineCases": [
+      "Correct BMW X3 title with immediately adjoining Facelift/xDrive variant passes.",
+      "BMW X3 (Import) title passes the unchanged regex.",
+      "Wrong title plus matching adjacent description fails.",
+      "BMW X30 and BMW X3M titles fail the unchanged X3 word-boundary regex.",
+      "Market badge before title must not be selected.",
+      "Missing and duplicate title nodes fail."
+    ],
+    "failureSnapshot": "A separate bounded primitive predicate snapshot can identify future failing conditions without recording arbitrary DOM text, URLs, or payloads."
+  },
+  "conclusions": {
+    "observerTextExtractionBugSourceConfirmed": true,
+    "applicationCodeChangeNeededFromThisEvidence": false,
+    "nativeRunRetroactivelyPassed": false,
+    "userIncidentRootCauseEstablished": false
+  },
+  "limits": [
+    "Source inspection and the later parent DOM observation explain a false negative possible with the original text extraction. They do not identify all individual values at the earlier native timeout.",
+    "No conclusion about other visitors, physical mobile devices, Japan data, or general model matching is made.",
+    "No claim of continuously painted visibility is made from sampled panel observations."
+  ]
+}

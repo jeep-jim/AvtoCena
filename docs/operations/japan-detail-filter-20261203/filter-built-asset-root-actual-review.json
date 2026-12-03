@@ -1,0 +1,28 @@
+{
+  "kind": "root_built_asset_actual_receipt_and_visual_review",
+  "observedAtUtc": "2026-12-03T08:04:51.438000+00:00",
+  "runId": 47062190846,
+  "jobId": 144100170312,
+  "artifactId": 15698010500,
+  "zipBytes": 45332,
+  "zipSha256": "34207297de4ae6031dce26a49db98851c2df11cb957cf5f499563b3b2aeb96b4",
+  "nativeDigestAndBytesMatched": true,
+  "crcPassed": true,
+  "members": [
+    "390-failure.png",
+    "results.json"
+  ],
+  "pngViewed": true,
+  "visualObserved": {
+    "outerPanelOpen": true,
+    "visibleChosenLabels": [
+      "BMW",
+      "X3",
+      "Китай",
+      "Новокузнецк"
+    ],
+    "visibleCount": 1827
+  },
+  "limitation": "Cards behind the sheet were not visible. This screenshot does not establish the false settled predicate; a later ordinary UI diagnosis is saved separately.",
+  "functionalPassed": false
+}

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "kind": "narrow_built_asset_source_binding_checks",
+  "passed": true,
+  "positiveExactSource": true,
+  "positiveNewPublicLabel": true,
+  "negatives": [
+    {
+      "name": "old_asset_public_label",
+      "rejected": true,
+      "code": "diagnostic_public_literal"
+    },
+    {
+      "name": "wrong_observer_source",
+      "rejected": true,
+      "code": "expected_source_changed"
+    }
+  ],
+  "unchangedPredicateFunctionNames": [
+    "audit_saved",
+    "diagnostic_evidence",
+    "load",
+    "main",
+    "require",
+    "sha",
+    "source_preflight"
+  ],
+  "onlyVerifierDelta": "Exact known-public asset label replacement.",
+  "reusedPriorCoreTests": 13,
+  "reusedPriorAdapterChecks": 16,
+  "priorMatricesRerun": false,
+  "priorFreezeSha256": "3cedd517c39485388ee92edfddb80a7f93a7fc6f6cdba8f27852855d522324a9",
+  "sourceManifestSha256": "492558aa0ffcce3ecf6569a6d273471c3670846253087c42bfc4e88b73c792ef",
+  "siteRequests": 0,
+  "providerRequests": 0,
+  "nativeWrites": 0
+}

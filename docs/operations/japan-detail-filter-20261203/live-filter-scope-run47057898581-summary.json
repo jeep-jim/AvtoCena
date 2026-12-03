@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_filter_scope_diagnostic_actual_summary",
+  "runId": 47057898581,
+  "recordedAtUtc": "2026-12-03T07:34:06.666049+00:00",
+  "controllerSha": "25bb7f31534f7818ad21e5eb267e80d4a92099b9",
+  "tree": "44edef865f2b8ef8c7ee8023a52c8e902bf80d92",
+  "soleParentAndRuntimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "branch": "work/catalog-filter-scope-diagnostic-20261203",
+  "native": {
+    "workflowId": 439298585,
+    "runNumber": 1,
+    "attempt": 1,
+    "event": "push",
+    "conclusion": "failure",
+    "jobId": 144085781715,
+    "steps": [
+      {
+        "number": 1,
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 2,
+        "name": "Check out exact observer source",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 3,
+        "name": "Set up pinned Node",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 4,
+        "name": "Verify one-shot source before browser tooling or site reads",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 5,
+        "name": "Check observer syntax and offline guards",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 6,
+        "name": "Install only existing CI browser tooling",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 7,
+        "name": "Observe two anonymous China UI cases only after exact runtime health",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "number": 8,
+        "name": "Preserve bounded report and viewport screenshots",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 15,
+        "name": "Post Set up pinned Node",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 16,
+        "name": "Post Check out exact observer source",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "number": 17,
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "receiptIntegrity": {
+    "passed": true,
+    "issues": [],
+    "nativeMetadataAndLogBound": true,
+    "actualZipBytes": 45735,
+    "actualZipSha256": "88faec6feb5b9549b5b1c5db05db56efdb78353cce1af456abf4325dc6f6bd0f",
+    "nativeDigestAndSizeMatch": true,
+    "crcPassed": true,
+    "allPngFullyDecoded": true,
+    "all12SourceHashesMatchExactReviewedSource": true
+  },
+  "functional": {
+    "passed": false,
+    "firstCaseError": {
+      "stage": "open_panel",
+      "code": "filter_live_network_scope",
+      "timeout": false
+    },
+    "networkFailure": "filter_live_blocked_unrelated",
+    "completedSettledCheckpoints": 0,
+    "completedParameterChanges": 0,
+    "completedExplicitClosures": 0,
+    "desktopCaseStarted": false,
+    "pageErrorCount": 0,
+    "classification": "Observer stopped on its strict network scope before the parameter-change journey. This is not evidence of a panel auto-close or remount regression."
+  },
+  "firstFailureRequest": {
+    "requestOrdinal": 73,
+    "selectionStage": 0,
+    "blockedScope": "unrelated",
+    "classifierScope": "unrelated",
+    "classifierAllows": false,
+    "classifierFatal": true,
+    "budgetBlocked": false,
+    "alreadyFailed": false,
+    "method": "GET",
+    "resourceType": "XHR",
+    "sameOrigin": true,
+    "urlParseable": true,
+    "pathnameSha256": "2519f2f0f5e02a2761147cf7bb70fdc3c1fc514bac4858c1aa84fc2c8bf2b29b",
+    "pathnameUtf8Bytes": 18,
+    "knownPublicPathname": null,
+    "queryParameterCount": 0,
+    "queryKeyNames": [],
+    "queryKeyNamesSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "offlineSourceMapping": {
+    "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "pathname": "/api/catalog/rates",
+    "pathnameUtf8Bytes": 18,
+    "pathnameSha256": "2519f2f0f5e02a2761147cf7bb70fdc3c1fc514bac4858c1aa84fc2c8bf2b29b",
+    "match": true,
+    "sourceFiles": [
+      {
+        "path": "apps/web/lib/catalog/public-rates-client.ts",
+        "bytes": 1819,
+        "sha256": "9d19f2d7a6ad49417df56174367f7d9ff017f5d0008dd2a9da13382972139819"
+      },
+      {
+        "path": "apps/web/app/(public)/api/catalog/rates/route.ts",
+        "bytes": 338,
+        "sha256": "86075814bd89e1cba9063424b57246b6e1acb7d9f11f83b853c1ccdc753848df"
+      }
+    ],
+    "attribution": "Bound only to this run's first-failure descriptor; the original observer run did not record its rejected path."
+  },
+  "health": [
+    {
+      "phase": "before-390",
+      "status": 200,
+      "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "capturedAtUtc": "2026-12-03T07:26:35.188Z",
+      "bytes": 217,
+      "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+    },
+    {
+      "phase": "after-390",
+      "status": 200,
+      "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "capturedAtUtc": "2026-12-03T07:26:47.098Z",
+      "bytes": 217,
+      "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+    }
+  ],
+  "visibility": {
+    "status": "coverage_incomplete",
+    "continuousVisibilityProven": false,
+    "parameterObservationWindows": 0,
+    "closedObservationWindows": 0,
+    "observedGaps": [],
+    "gapAbsenceEstablished": false,
+    "lateRscCloseCovered": false,
+    "blockedRequestSampleTruncated": true,
+    "firstFailureRetainedDespiteSampleCap": true,
+    "blockedSampleCapIsNotPanelVisibilityTruncation": true
+  },
+  "screenshotReview": {
+    "file": "390-failure.png",
+    "reviewed": true,
+    "observations": [
+      "Outer mobile filter panel is open in this frame.",
+      "China and Novokuznetsk are selected.",
+      "Make and model remain unselected.",
+      "This single frame does not establish persistence across parameter changes."
+    ],
+    "desktopImageAvailable": false
+  },
+  "network": {
+    "maxStage": 0,
+    "observed": 95,
+    "sent": 54,
+    "sentByScope": {
+      "catalog": 1,
+      "api": 0,
+      "static": 53
+    },
+    "blocked": {
+      "image_out_of_scope": 25,
+      "unrelated": 3,
+      "static": 7,
+      "auth": 2,
+      "prefetch": 4
+    },
+    "sentMethods": {
+      "GET": 54,
+      "HEAD": 0
+    },
+    "decodedBytes": 2115066,
+    "completedDataResponses": 1,
+    "completedRscResponses": 0,
+    "pendingDataRequests": 0,
+    "pendingRscRequests": 0,
+    "failure": "filter_live_blocked_unrelated",
+    "blockedRequestSamplesTruncated": true
+  },
+  "scope": {
+    "driverRetries": 0,
+    "siteOrProviderRequestsByOfflineAuditor": 0,
+    "sentMethods": {
+      "GET": 54,
+      "HEAD": 0
+    },
+    "directSupplierApiRequests": 0,
+    "productionMutationRequestsSent": 0,
+    "authenticatedSessions": 0,
+    "nativeReruns": 0
+  },
+  "files": [
+    {
+      "file": "live-filter-scope-run47057898581-results.json",
+      "bytes": 14641,
+      "sha256": "8fa254307deeb01daf616ed5dfde1e275ff7daac257d9353d624ff64beaad11a"
+    },
+    {
+      "file": "live-filter-scope-run47057898581-audit.json",
+      "bytes": 16520,
+      "sha256": "8a1c8d6ee1be6a02952b5770cb0d08cc03dd6083c738f41df74420e7585fd298"
+    },
+    {
+      "file": "live-filter-scope-run47057898581-390-failure.png",
+      "bytes": 43959,
+      "sha256": "3d139ae2879c53df4e1030c08725f4088efe711cb892a064685edc2929f9980a"
+    }
+  ],
+  "offlineAdapter": {
+    "file": "audit_diagnostic_receipt.py",
+    "sha256": "b16db626c6d52f8a7d60d9ea75b647c1576e36c4d6215e7d854e5be5ab52a77a",
+    "frozenOriginalAuditorSha256": "78d2cd7ca17bd7b1a14002bcb20b7c74311620508c13098d4c644e1bf32988ce",
+    "expectedSourceSha256": "eeaf1340950fc2c14b7b2cd152a52c4a138cc75a9de8cf1f6eacbaff51ebfe2f",
+    "checksSha256": "5ddf1b64690635a254ca5eca5c3ce8e49847a04d975a69672ff603fb95b57aa3",
+    "negativeChecksRejected": 6,
+    "originalAuditorOrOldReceiptChanged": false
+  },
+  "limitations": [
+    "The exact rejected path belongs only to run47057898581. Run47055670740 did not retain its exact path; no attribution is made to that original run.",
+    "The three unrelated counters do not identify three distinct paths. Only the separately retained first failure is mapped.",
+    "The image proves the outer panel was open at capture, before make/model choices. It does not prove persistence, continuous visibility or close/Back behavior.",
+    "Only the 390px Chromium viewport was reached. No desktop or physical iOS/Android result exists for this run.",
+    "No requests were allowed or retried to obtain a pass. Any compatibility observer must be a separate reviewed source and run."
+  ]
+}

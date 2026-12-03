@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "kind": "root-actual-title-check-review",
+  "reviewedAtUtc": "2026-12-03T08:27:12.999919+00:00",
+  "runId": 47065583921,
+  "jobId": 144111622528,
+  "attempt": 1,
+  "sourceSha": "0a57a2ed948648be46ce1819d4a99a36d5f54e3f",
+  "observedRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "nativeMetadata": "Root independently retrieved the native run, attempt-1 jobs and artifact metadata before this receipt review; the saved inputs are retained privately.",
+  "artifact": {
+    "id": 15698203942,
+    "nativeBytes": 396817,
+    "actualBytes": 396817,
+    "sha256": "cce6b4626291d8074e82a5bc3007121c3e2e3a680cc51d0b0a97222be11fe4a1",
+    "nativeDigestMatched": true,
+    "crcPassed": true,
+    "entries": 5
+  },
+  "freeze": {
+    "sha256": "707c7fe5a720ba2bb1632b2929d3781f1bfefcf6a06b91b505672911ab0fbac1",
+    "entries": 28,
+    "allRechecked": true,
+    "preActivationReadback": "filter-title-check-root-freeze-readback.json"
+  },
+  "actualAudit": {
+    "file": "filter-title-check-run47065583921-audit.json",
+    "sha256": "d354d4a854f2c44abca03d05a601930ef651491533b90c90cb838ad59449a0df",
+    "evidenceIntegrityPassed": true,
+    "functionalPassed": true,
+    "outcome": "functional_pass_no_gap_observed_sampling_limited",
+    "issues": []
+  },
+  "visualReview": {
+    "reviewer": "root",
+    "viewedAllFourActualPngs": true,
+    "observations": [
+      "390-selected: open mobile filter; BMW/X3/China, Novokuznetsk and 1827 are visible.",
+      "390-finished: filter closed; BMW/X3/China chips and matching cards remain visible at the scrolled catalog position.",
+      "1440-selected and 1440-finished: visible sidebar with BMW/X3/China and matching catalog heading/cards.",
+      "Photo placeholders are expected because the bounded observer blocked photo requests; photo delivery was not tested."
+    ],
+    "anonymousAutomationScreenshotsOnly": true,
+    "userUploadsIncluded": false
+  },
+  "functionalScope": {
+    "widths": [
+      390,
+      1440
+    ],
+    "market": "china",
+    "realBrandAndModelRscHttp200": true,
+    "mobileVisibilitySamples": [
+      42,
+      39
+    ],
+    "observedGaps": 0,
+    "visibilitySamplesTruncated": false,
+    "buttonAndBackScrollDeltaPx": [
+      0,
+      0
+    ],
+    "valuesAndResultsOrderPreserved": true,
+    "desktopSidebarPreserved": true,
+    "health200ExactRuntime": 4
+  },
+  "limits": {
+    "physicalDevicesTested": false,
+    "allNetworksTested": false,
+    "sameMountedNodeProven": false,
+    "continuousPaintVisibilityProven": false,
+    "actualCloseDuringLateRscCovered": false,
+    "japanProviderTraversal": false,
+    "originalVisitorFailureAttributed": false
+  },
+  "safeResultFiles": [
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-title-check-run47065583921-1440-finished.png",
+      "bytes": 138307,
+      "sha256": "191b1bbeec168d2665978820a55347e61fc293b324db79ed789052b319103bf2"
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-title-check-run47065583921-1440-selected.png",
+      "bytes": 138213,
+      "sha256": "2c0cb345f8a8aac769aa92b8f5a81f7a1e7aec8eb2ce9f491e8cb334091561ac"
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-title-check-run47065583921-390-finished.png",
+      "bytes": 83394,
+      "sha256": "6ff1b2438ebd5f4d1e175317acac9fb437cf4cf26dddcc4c58602774f87f419a"
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-title-check-run47065583921-390-selected.png",
+      "bytes": 43096,
+      "sha256": "63844888e3018914a777743a9663333a1166ec2e2c56f0f4c3e2fa469e7e0911"
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-title-check-run47065583921-audit.json",
+      "bytes": 31898,
+      "sha256": "d354d4a854f2c44abca03d05a601930ef651491533b90c90cb838ad59449a0df"
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-title-check-run47065583921-results.json",
+      "bytes": 37473,
+      "sha256": "a7df64738bec5e1778bc0679b92fd1c9bcea237c046f2fdce36c1c5c96ed58d7"
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-title-check-run47065583921-summary.json",
+      "bytes": 30347,
+      "sha256": "2aa75e762bd5229297eeb900d18a30c462d2f44126a7ea47a5dfb019faf37a07"
+    }
+  ],
+  "additionalLiveCallsOrTestRerunsForThisReview": 0,
+  "historicalFailuresPreserved": true
+}

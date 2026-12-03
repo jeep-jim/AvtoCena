@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 1,
+  "kind": "actual_built_asset_filter_observer_result",
+  "recordedAtUtc": "2026-12-03T08:01:15.869716+00:00",
+  "source": {
+    "controllerSha": "c7961e5b29e3889ce8a39acf1ee3107058dfc045",
+    "controllerTree": "7b3a2166e97f175361612b6ca2cfc62f871bbf07",
+    "soleParentRuntimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "branch": "work/catalog-filter-built-asset-20261203",
+    "exactAddedPaths": 3,
+    "sourceHashesVerified": 12,
+    "pinnedBuiltAsset": "/model-directory.ee5c872e91274308.json",
+    "priorCompatibilityFailurePreserved": true
+  },
+  "native": {
+    "runId": 47062190846,
+    "workflowId": 439326337,
+    "jobId": 144100170312,
+    "runNumber": 1,
+    "attempt": 1,
+    "event": "push",
+    "createdAtUtc": "2026-12-03T07:57:04Z",
+    "jobStartedAtUtc": "2026-12-03T07:57:07Z",
+    "jobCompletedAtUtc": "2026-12-03T07:58:18Z",
+    "runUpdatedAtUtc": "2026-12-03T07:58:19Z",
+    "conclusion": "failure",
+    "steps": {
+      "total": 11,
+      "success": 9,
+      "failure": 1,
+      "skipped": 1
+    },
+    "failedStep": "Observe two anonymous China UI cases only after exact runtime health",
+    "offlineNativeTests": {
+      "total": 28,
+      "passed": 28,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "audit": {
+    "evidenceIntegrityPassed": true,
+    "functionalPassed": false,
+    "outcome": "functional_failure_observed",
+    "issues": [],
+    "cliExitCode": 0,
+    "freezeSha256": "8fefec3f9a0dcdd5387f8af809bb6d8dc68e41be7c99f0cc05dbb5e607f9e435",
+    "frozenAtUtc": "2026-12-03T07:56:41.124150+00:00",
+    "frozenFileCount": 23,
+    "allFrozenFilesStillMatch": true,
+    "auditFile": "filter-built-asset-run47062190846-audit.json",
+    "auditSha256": "35afdcfb04a72b2473d38b63e8d128c753e44430a727c624d75e7a0ad9c21dc9",
+    "nativeReruns": 0,
+    "criteriaChangedAfterOutcome": false
+  },
+  "artifact": {
+    "artifactId": 15698010500,
+    "bytes": 45332,
+    "sha256": "34207297de4ae6031dce26a49db98851c2df11cb957cf5f499563b3b2aeb96b4",
+    "matchesNativeSizeAndDigest": true,
+    "crcPassed": true,
+    "reportBytes": 17934,
+    "reportSha256": "149a7f81293a97e85b44842b724765a097ede7da6c6c304d004d1a3d2240b1f2",
+    "pngs": [
+      {
+        "file": "390-failure.png",
+        "bytes": 43331,
+        "sha256": "a3f41202df402605d339abe9065c9a9db202c786bdac33351d5868b601702cda",
+        "width": 390,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true,
+        "visuallyReviewedByAuditTool": false
+      }
+    ]
+  },
+  "actualScenario": {
+    "widthsStarted": [
+      390
+    ],
+    "desktop1440Started": false,
+    "acceptedSettledStages": [
+      0,
+      1
+    ],
+    "settledStage2Recorded": false,
+    "brandSelectedInUi": "BMW",
+    "modelSelectedInUi": "X3",
+    "modelUiEvidence": "Actual viewport PNG shows both the X3 chip and X3 field. This does not establish all stage2 result-readiness conditions.",
+    "stage1Rsc": {
+      "status": 200,
+      "kind": "rsc",
+      "contentType": "text/x-component"
+    },
+    "stage2Rsc": {
+      "status": 200,
+      "kind": "rsc",
+      "contentType": "text/x-component"
+    },
+    "settled0VisibleCards": 24,
+    "settled1VisibleCards": 24,
+    "cardCountMeaning": "Actual rendered cards at the two completed checkpoints; not full inventory or a verified stage2 result.",
+    "sameDocumentAtCompletedCheckpoints": true,
+    "market": "china",
+    "city": "Новокузнецк",
+    "effectiveScrollYAtCompletedCheckpoints": [
+      900,
+      900
+    ],
+    "openingRequestedWheelDeltaY": 900,
+    "selectionPreconditionFailed": false,
+    "pageErrorCount": 0,
+    "terminalCaseError": {
+      "stage": "model_change",
+      "code": "filter_live_ui_or_availability",
+      "timeout": true
+    },
+    "failedCompoundSettlePredicateExported": false,
+    "explicitCloseExecuted": false,
+    "backExecuted": false,
+    "health": [
+      {
+        "phase": "before-390",
+        "status": 200,
+        "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "capturedAtUtc": "2026-12-03T07:57:32.718Z",
+        "bytes": 217,
+        "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+      },
+      {
+        "phase": "after-390",
+        "status": 200,
+        "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+        "capturedAtUtc": "2026-12-03T07:58:16.229Z",
+        "bytes": 217,
+        "bodySha256": "3a974fea064c08b4d9264a2851c0f6ff594350f63b28394c78832f33acadfc98"
+      }
+    ],
+    "healthBothSuccessful": true
+  },
+  "visibility": {
+    "requirementStatus": "coverage_incomplete",
+    "continuousVisibilityProven": false,
+    "windows": [
+      {
+        "label": "brand",
+        "samples": 44,
+        "visibleSamples": 44,
+        "gaps": [],
+        "nodeIds": [
+          1,
+          2
+        ],
+        "lastVisible": true,
+        "truncated": false,
+        "elapsedMs": 662.7000000000044,
+        "noGapObserved": true,
+        "metric": "outer_panel_viewport_geometry_and_visible_style",
+        "occlusionMeasured": false,
+        "observation": "MutationObserver plus animation-frame samples; not a proof about unsampled painted frames or visibility behind an intentional nested picker"
+      },
+      {
+        "label": "model",
+        "samples": 1837,
+        "visibleSamples": 1837,
+        "gaps": [],
+        "nodeIds": [
+          2,
+          3
+        ],
+        "lastVisible": true,
+        "truncated": false,
+        "elapsedMs": 30658.699999999997,
+        "noGapObserved": true,
+        "metric": "outer_panel_viewport_geometry_and_visible_style",
+        "occlusionMeasured": false,
+        "observation": "MutationObserver plus animation-frame samples; not a proof about unsampled painted frames or visibility behind an intentional nested picker"
+      }
+    ],
+    "observedGapCount": 0,
+    "panelSamplingTruncated": false,
+    "recordedNodeIdSequence": [
+      1,
+      2,
+      3
+    ],
+    "closeWindowsPresent": false,
+    "lateRscCloseCoverageEstablished": false,
+    "interpretation": "Both recorded mobile selection windows contain only visible samples, while node identities change. This supports no gap observed in these samples, not continuous painted visibility. Functional stage2, explicit close/Back and desktop are incomplete."
+  },
+  "network": {
+    "observed": 232,
+    "sent": 100,
+    "decodedBytes": 3516880,
+    "completedDataResponses": 5,
+    "completedRscResponses": 2,
+    "pendingDataRequests": 0,
+    "pendingRscRequests": 0,
+    "sentMethods": {
+      "GET": 100,
+      "HEAD": 0
+    },
+    "sentByScope": {
+      "catalog": 3,
+      "api": 2,
+      "static": 95
+    },
+    "blocked": {
+      "image_out_of_scope": 117,
+      "auxiliary": 5,
+      "auth": 6,
+      "prefetch": 4
+    },
+    "failure": null,
+    "decodedByteBudgetIsThresholdNotHardMaximum": true,
+    "decodedThresholdExceeded": false
+  },
+  "firstFailureRequest": null,
+  "diagnosticBoundary": {
+    "networkFatalFailureRecorded": false,
+    "blockedRequestSamplesTruncated": true,
+    "blockedSampleTruncationIsSeparateFromPanelSampling": true,
+    "exactFailedReadinessConditionKnown": false,
+    "meaning": "No network-fence fatal latch occurred. The model-change wait timed out without exporting its final false predicate. No specific card, count, title, route, loading or availability defect is established by this receipt alone."
+  },
+  "conclusionBoundary": {
+    "canCloseFilterTask": false,
+    "observedPanelAutoClose": false,
+    "appCatalogRegressionEstablished": false,
+    "observerPredicateMismatchEstablished": false,
+    "functionalScenarioCompleted": false,
+    "meaning": "Preserve the actual functional failure and incomplete coverage. The panel is open with BMW/X3/China selected in the final frame. The cause of the missing settled2 checkpoint remains unresolved."
+  },
+  "visualReview": {
+    "image": "filter-built-asset-run47062190846-390-failure.png",
+    "sha256": "a3f41202df402605d339abe9065c9a9db202c786bdac33351d5868b601702cda",
+    "bytes": 43331,
+    "dimensions": [
+      390,
+      900
+    ],
+    "reviewedByAssistant": true,
+    "observations": [
+      "The outer mobile filter sheet is open.",
+      "The selected chips and fields show BMW, X3 and China.",
+      "The city field shows Новокузнецк.",
+      "The visible counter text is 1 827 and the bottom button is Показать автомобили.",
+      "The viewport does not show the catalog cards behind the sheet."
+    ],
+    "displayedCounterIsNotIndependentlyVerifiedInventory": true
+  },
+  "safeRawReport": {
+    "file": "filter-built-asset-run47062190846-results.json",
+    "bytes": 17934,
+    "sha256": "149a7f81293a97e85b44842b724765a097ede7da6c6c304d004d1a3d2240b1f2",
+    "boundedSchemaPrivacyReviewed": true,
+    "rawUrlOrOriginValuesPresent": false,
+    "requestHeadersBodiesOrSavedPreviewIdsPresent": false,
+    "actualCustomerRowsPresent": false,
+    "publicSourceAndRunIdentityFieldsPresent": true,
+    "hashOnlyPrivatePathDiagnosticsPresent": true
+  },
+  "inputHashes": {
+    "run.json": {
+      "bytes": 11928,
+      "sha256": "ee2f0388c75c9ec649ed2746ef07d387ba6a0744131eea34c660c44202e74417"
+    },
+    "jobs.json": {
+      "bytes": 2921,
+      "sha256": "9807f448b60380fd93f5e1130cd6241cc6de46edf13f54de84f369ad7c6bc1be"
+    },
+    "artifacts.json": {
+      "bytes": 764,
+      "sha256": "5c7100349bc018921ccc04423cd6a36691be7860d53c1b24fa831769ed8ca339"
+    },
+    "job.log": {
+      "bytes": 25376,
+      "sha256": "20de199eb123339ac7f7142ab2ec82b8df210b8fb809cb184cb0d6b6497a0887"
+    },
+    "artifact.zip": {
+      "bytes": 45332,
+      "sha256": "34207297de4ae6031dce26a49db98851c2df11cb957cf5f499563b3b2aeb96b4"
+    },
+    "results.json": {
+      "bytes": 17934,
+      "sha256": "149a7f81293a97e85b44842b724765a097ede7da6c6c304d004d1a3d2240b1f2"
+    },
+    "audit-result.json": {
+      "bytes": 17166,
+      "sha256": "35afdcfb04a72b2473d38b63e8d128c753e44430a727c624d75e7a0ad9c21dc9"
+    }
+  },
+  "limitations": [
+    "No workflow retry, new deployment, source refresh, site/provider call or source edit was performed by this offline audit.",
+    "Only mobile Chromium viewport 390 ran. Desktop 1440, explicit close/Back and late-RSC close behavior are unverified in this run.",
+    "No sampled gap does not prove uninterrupted painted visibility, lack of occlusion or behavior on physical iOS/Android devices.",
+    "The final failed settle predicate was not exported; assigning a specific root cause would exceed the available evidence.",
+    "Five auxiliary requests remained blocked; their individual paths are absent from the truncated first-eight descriptor sample.",
+    "Photo delivery, FX/chat and saved-preview responses are not tested.",
+    "Native failure, exact raw report, decoded PNG and frozen audit remain unchanged."
+  ]
+}

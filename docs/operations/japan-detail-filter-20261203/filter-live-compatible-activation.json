@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "kind": "compatible_live_filter_observer_activation",
+  "observedAtUtc": "2026-12-03 07:44:59 UTC",
+  "branch": "refs/heads/work/catalog-filter-live-compatible-20261203",
+  "sourceCommit": "39021778983ac358ec33ac6e306903ac41cb2466",
+  "sourceTree": "044b47ac9d3d2f1e609130d34a9bec0daa8a4c70",
+  "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "frozenReceiptSha256": "3cedd517c39485388ee92edfddb80a7f93a7fc6f6cdba8f27852855d522324a9",
+  "freezeIndependentlyVerifiedBeforeActivation": true,
+  "sourcePeerReviewSha256": "e2fa9b1e559233d0b87c96aa5625e099185f8fac055fe35c033b9ac838dfbf00",
+  "firstRunInitiallyPending": true
+}

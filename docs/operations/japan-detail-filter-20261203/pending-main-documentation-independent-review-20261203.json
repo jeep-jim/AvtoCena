@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "kind": "pending_main_documentation_independent_review",
+  "reviewedAtUtc": "2026-12-03T08:31:28.540506+00:00",
+  "verdict": "NO_CONTENT_OR_PACKAGE_BLOCKERS_FOUND",
+  "rootBaseHead": "da14b6a347f28c703903e8b23e202dc4341da6d8",
+  "scope": "Three prepared documentation bundles and their actual git-safe result copies in maintenance-controller. Read-only local package/hash/privacy review; no tests, receipt auditors, network calls or index edits.",
+  "evidence": {
+    "staticVerificationSha256": "0973f1679b11a3428ab70315d44de704d1e43783f1d3ac41f22e4a3baee92669",
+    "privacyInspectionSha256": "58f9702ede458b1ccdaa04c8f0d7ad34c8064160c7b2ce71f6e27020673b5e63",
+    "mandatoryIgnoredLogListSha256": "a8ad3da7dbb87b1a85b58e9ee3e58de2ad78d93fd412db1538b19ed7378df3da"
+  },
+  "completeness": {
+    "requiredUniqueFilesVerified": 131,
+    "bundlePayloadPlusReviewFiles": 116,
+    "actualSafeResultFiles": 15,
+    "missing": [],
+    "mismatch": [],
+    "groups": [
+      {
+        "prefix": "filter-live-compatible",
+        "bundleFiles": 29,
+        "bundlePayloadFiles": 28,
+        "safeActualFiles": 4,
+        "packageFiles": 19,
+        "freezeFiles": 17,
+        "freezeSha256": "3cedd517c39485388ee92edfddb80a7f93a7fc6f6cdba8f27852855d522324a9",
+        "packageSha256": "16583819411d9cfa667a6c556c07226d21551e6859ec6eeb39c2408db2e83e4a",
+        "bundleReviewSha256": "fcdd8333841c5bf8603c0d8fd64b83268bcad42183d6041d878c04034b311886",
+        "actualAuditSha256": "3002aec63cb902554a8e8251fc170dc26ee1da88ca75c221462f21a9f5a82667",
+        "copiedFreezeEqualsOriginal": true
+      },
+      {
+        "prefix": "filter-built-asset",
+        "bundleFiles": 40,
+        "bundlePayloadFiles": 39,
+        "safeActualFiles": 4,
+        "packageFiles": 25,
+        "freezeFiles": 23,
+        "freezeSha256": "8fefec3f9a0dcdd5387f8af809bb6d8dc68e41be7c99f0cc05dbb5e607f9e435",
+        "packageSha256": "1ad6f5c40dff0ab27b41caa4f629bc4a6acf886707676366579e0bed236a14a0",
+        "bundleReviewSha256": "fc88fbb124947d71627b3ee4141eecf1e001c5a9074f6e82a2f50168c5ff98a8",
+        "actualAuditSha256": "35afdcfb04a72b2473d38b63e8d128c753e44430a727c624d75e7a0ad9c21dc9",
+        "copiedFreezeEqualsOriginal": true
+      },
+      {
+        "prefix": "filter-title-check",
+        "bundleFiles": 47,
+        "bundlePayloadFiles": 46,
+        "safeActualFiles": 7,
+        "packageFiles": 30,
+        "freezeFiles": 28,
+        "freezeSha256": "707c7fe5a720ba2bb1632b2929d3781f1bfefcf6a06b91b505672911ab0fbac1",
+        "packageSha256": "3640b7d3d2ce9b2f67728d8e9e3ab0a792e12f0e74a991a88bf3ed32d7209b04",
+        "bundleReviewSha256": "caf38df6ee7b3992143824bf08ee4bcb2b037b0d65a9137a2e2a2316d5a07f1e",
+        "actualAuditSha256": "d354d4a854f2c44abca03d05a601930ef651491533b90c90cb838ad59449a0df",
+        "copiedFreezeEqualsOriginal": true
+      }
+    ],
+    "checks": [
+      "Every bundle manifest entry exists with its declared bytes/SHA256 and matches its recorded source copy.",
+      "Every PACKAGE member is present; actual directory membership equals PACKAGE plus PACKAGE.json.",
+      "Every FREEZE member is present with its declared bytes/SHA256; copied FREEZE is byte-identical to its original pre-activation freeze.",
+      "Actual audit freeze and expected-source identities match the frozen package. Safe result JSON and PNG copies match their saved audit hashes."
+    ]
+  },
+  "requiredIntegrationStep": {
+    "reason": "Existing .gitignore:7 *.log excludes these required evidence files from ordinary untracked-file discovery. Include all11 explicitly by path/manifest in the documentation commit. Do not modify or relax the ignore policy.",
+    "logsPresent": true,
+    "logsCurrentlyTracked": false,
+    "mandatoryIgnoredLogs": [
+      {
+        "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-local-setup-test-failure.log",
+        "bytes": 5035,
+        "sha256": "fdf007c94195ce9a30ad3a52a95f41ffbd7f3fd83ffdba37d966f3710bb57c1f",
+        "ignoreRule": ".gitignore:7:*.log",
+        "tracked": false,
+        "mustExplicitlyInclude": true
+      },
+      {
+        "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-offline-tests.log",
+        "bytes": 3274,
+        "sha256": "7514f1b7b3d1c7f844aade26826c1b8712a5875c13d3216c59fa19b9a9aeafd3",
+        "ignoreRule": ".gitignore:7:*.log",
+        "tracked": false,
+        "mustExplicitlyInclude": true
+      },
+      {
+        "path": "docs/operations/japan-detail-filter-20261203/filter-live-compatible-offline-tests.log",
+        "bytes": 3147,
+        "sha256": "1a0a0ca45d23a8f2a221b4f3eefbb881eb3dfd4321e0a243ccc3baaf0c4d6540",
+        "ignoreRule": ".gitignore:7:*.log",
+        "tracked": false,
+        "mustExplicitlyInclude": true
+      },
+      {
+        "path": "docs/operations/japan-detail-filter-20261203/filter-title-check-initial-fixture-expectation.log",
+        "bytes": 4545,
+        "sha256": "62a07c76b38ffaac12c600841a0de71edf91c6c4ac2aa0fa1933e493a58f2c06",
+        "ignoreRule": ".gitignore:7:*.log",
+        "tracked": false,
+        "mustExplicitlyInclude": true
+      },
+      {
+        "path": "docs/operations/japan-detail-filter-20261203/filter-title-check-offline-tests.log",
+        "bytes": 3772,
+        "sha256": "cbf8c1121e15ad4955785548d9751807126061f34cfe7bd910d003a8337c49bc",
+        "ignoreRule": ".gitignore:7:*.log",
+        "tracked": false,
+        "mustExplicitlyInclude": true
+      },
+      {
+        "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/historical-core-tests.log",
+        "bytes": 2270,
+        "sha256": "4f3ca2358d0eb61d590dd7f08bb202d0ec3ea0d016476b987d177cf47106d63e",
+        "ignoreRule": ".gitignore:7:*.log",
+        "tracked": false,
+        "mustExplicitlyInclude": true
+      },
+      {
+        "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/reused-core-tests.log",
+        "bytes": 2270,
+        "sha256": "16bd1fdee22c85269c4043fd6b1be8b14ec9de8fba4ea8291f57cca380b4f6cd",
+        "ignoreRule": ".gitignore:7:*.log",
+        "tracked": false,
+        "mustExplicitlyInclude": true
+      },
+      {
+        "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/historical-core-tests.log",
+        "bytes": 2270,
+        "sha256": "4f3ca2358d0eb61d590dd7f08bb202d0ec3ea0d016476b987d177cf47106d63e",
+        "ignoreRule": ".gitignore:7:*.log",
+        "tracked": false,
+        "mustExplicitlyInclude": true
+      },
+      {
+        "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/reused-core-tests.log",
+        "bytes": 2270,
+        "sha256": "16bd1fdee22c85269c4043fd6b1be8b14ec9de8fba4ea8291f57cca380b4f6cd",
+        "ignoreRule": ".gitignore:7:*.log",
+        "tracked": false,
+        "mustExplicitlyInclude": true
+      },
+      {
+        "path": "scripts/offline-audits/catalog-filter-title-check-20261203/historical-core-tests.log",
+        "bytes": 2270,
+        "sha256": "4f3ca2358d0eb61d590dd7f08bb202d0ec3ea0d016476b987d177cf47106d63e",
+        "ignoreRule": ".gitignore:7:*.log",
+        "tracked": false,
+        "mustExplicitlyInclude": true
+      },
+      {
+        "path": "scripts/offline-audits/catalog-filter-title-check-20261203/reused-core-tests.log",
+        "bytes": 2270,
+        "sha256": "16bd1fdee22c85269c4043fd6b1be8b14ec9de8fba4ea8291f57cca380b4f6cd",
+        "ignoreRule": ".gitignore:7:*.log",
+        "tracked": false,
+        "mustExplicitlyInclude": true
+      }
+    ]
+  },
+  "privacyAndChangeBoundary": {
+    "pendingSnapshotFiles": 150,
+    "textFilesInspected": 143,
+    "pngFiles": 7,
+    "allPngHashesBoundToSavedObserverOutputs": true,
+    "userUploadedImagesIncluded": false,
+    "rawNativeJobLogsArchivesOrRawRunMetadataByteCopies": [],
+    "privateArchiveOrCachePathNames": [],
+    "credentialOrSignedDownloadUrlIndicators": [],
+    "offlineLogsVerifiedAsTestOutput": true,
+    "productionPathsChangedInPendingSnapshot": [],
+    "onlyPendingPathPrefixes": [
+      "docs/",
+      "scripts/offline-audits/"
+    ],
+    "retainedPublicOrSyntheticMetadata": "Public Git commit author/committer fields and source-controlled synthetic negative-test canaries remain intact; no claim that these are private visitor payloads."
+  },
+  "rootIntegrity": {
+    "headUnchangedDuringReview": true,
+    "indexSha256Before": "e93e2b0eafdd221d41bc1d0b60b0cc1a5b741cc701e6198dcc59de762c103970",
+    "indexSha256After": "e93e2b0eafdd221d41bc1d0b60b0cc1a5b741cc701e6198dcc59de762c103970",
+    "indexBytesUnchanged": true,
+    "rootFileOrIndexWrites": 0
+  },
+  "limits": [
+    "This is a package/content review of the pending local snapshot, not a native commit verification. The final published tree must still contain every required file, including the11 ignored logs.",
+    "No tests or frozen receipt auditors were rerun. Actual runs remain tied to their separately preserved audit results.",
+    "No source file or frozen historical artifact was edited. Historical prepared/not-activated flags retain their timestamp meaning.",
+    "PNG provenance was rehashed, not visually re-reviewed or decoded again.",
+    "Current.md narrative review is separately owned by parent/other reviewer."
+  ]
+}

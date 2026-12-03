@@ -1,0 +1,18 @@
+test_actual_precondition_failure_retains_partial_report (test_audit_receipt.AuditTests.test_actual_precondition_failure_retains_partial_report) ... ok
+test_digest_crc_unsafe_paths_missing_screens_and_bad_pixels_rejected (test_audit_receipt.AuditTests.test_digest_crc_unsafe_paths_missing_screens_and_bad_pixels_rejected) ... ok
+test_duplicate_json_and_no_artifact_are_not_successful_evidence (test_audit_receipt.AuditTests.test_duplicate_json_and_no_artifact_are_not_successful_evidence) ... ok
+test_exact_runtime_hash_health_and_native_log_binding_are_required (test_audit_receipt.AuditTests.test_exact_runtime_hash_health_and_native_log_binding_are_required) ... ok
+test_functional_positive_decodes_all_images_and_is_sampling_limited (test_audit_receipt.AuditTests.test_functional_positive_decodes_all_images_and_is_sampling_limited) ... ok
+test_gap_remains_ux_finding_with_functional_pass (test_audit_receipt.AuditTests.test_gap_remains_ux_finding_with_functional_pass) ... ok
+test_health_stop_before_catalog_is_preserved_without_png_requirement (test_audit_receipt.AuditTests.test_health_stop_before_catalog_is_preserved_without_png_requirement) ... ok
+test_missing_after_settle_panel_or_changed_values_never_accepted_as_pass (test_audit_receipt.AuditTests.test_missing_after_settle_panel_or_changed_values_never_accepted_as_pass) ... ok
+test_only_completed_untruncated_actual_late_rsc_window_claims_coverage (test_audit_receipt.AuditTests.test_only_completed_untruncated_actual_late_rsc_window_claims_coverage) ... ok
+test_request_counts_can_vary_and_canonical_redirect_is_allowed (test_audit_receipt.AuditTests.test_request_counts_can_vary_and_canonical_redirect_is_allowed) ... ok
+test_run_attempt_source_job_and_artifact_owner_mismatches_rejected (test_audit_receipt.AuditTests.test_run_attempt_source_job_and_artifact_owner_mismatches_rejected) ... ok
+test_scroll_invariant_and_back_reopen_sequence (test_audit_receipt.AuditTests.test_scroll_invariant_and_back_reopen_sequence) ... ok
+test_truncation_and_missing_closed_window_are_incomplete_not_failure (test_audit_receipt.AuditTests.test_truncation_and_missing_closed_window_are_incomplete_not_failure) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.514s
+
+OK

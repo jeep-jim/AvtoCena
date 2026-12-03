@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "field": "case.failureSnapshot",
+  "capture": "Only on catch, after existing passive windows finish, at most one page.evaluate(domSnapshot,{mobile,stage,diagnostic:true});1000ms timeout. It never modifies entry.error, entry.passed or acceptance gates.",
+  "availableKeys": [
+    "version",
+    "available",
+    "selectionStage",
+    "predicates",
+    "counts",
+    "failedPredicates"
+  ],
+  "available": {
+    "version": 1,
+    "available": true,
+    "selectionStage": [
+      0,
+      1,
+      2
+    ],
+    "predicateKeysInOrder": [
+      "queryMatches",
+      "sameDocument",
+      "formVisible",
+      "notBusy",
+      "marketMatches",
+      "makeMatches",
+      "modelMatches",
+      "cityMatches",
+      "headingMatches",
+      "cardsPresent",
+      "loadedCountMatches",
+      "cardLinksPresent",
+      "cardTitlesMatch",
+      "notRetained",
+      "notUnavailable",
+      "panelStateMatches",
+      "realRscSeen",
+      "networkFailureClear",
+      "pageErrorsClear",
+      "countsWithinBounds"
+    ],
+    "predicateValueType": "boolean; sameDocument alone may be null when document token was not captured",
+    "countKeys": [
+      "cards",
+      "loadedCount",
+      "mobilePanelCount",
+      "titlesUnique",
+      "titlesMissing",
+      "titlesDuplicate",
+      "titlesEmpty",
+      "titlesMatching"
+    ],
+    "countValueType": "integer0..1000000 or null for missing/nonfinite/out-of-bound values",
+    "failedPredicates": "Exactly predicate names whose value is false, in declaration order; null is not a failure fact."
+  },
+  "unavailableKeys": [
+    "version",
+    "available",
+    "selectionStage",
+    "reason"
+  ],
+  "unavailable": {
+    "version": 1,
+    "available": false,
+    "selectionStage": [
+      0,
+      1,
+      2
+    ],
+    "reason": [
+      "timeout",
+      "unavailable"
+    ]
+  },
+  "scope": "Selection-settle predicate telemetry at capture time; false values are not automatically causes of a failure in a later close/Back phase. No arbitrary text/URL/ID/header/HTML or document token is exported."
+}

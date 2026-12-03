@@ -1,0 +1,15 @@
+{
+  "kind": "compatible_observer_source_preflight",
+  "passed": true,
+  "controllerSha": "39021778983ac358ec33ac6e306903ac41cb2466",
+  "controllerTree": "044b47ac9d3d2f1e609130d34a9bec0daa8a4c70",
+  "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "exactAdditions": [
+    ".github/workflows/catalog-filter-live-compatible-20261203.yml",
+    "scripts/catalog-next/catalog-filter-live-compatible-20261203.mjs",
+    "tests/catalog-filter-live-compatible-20261203.test.mjs"
+  ],
+  "sourceHashesVerified": 12,
+  "runtimeApplicationFilesChanged": false,
+  "siteRequests": 0
+}

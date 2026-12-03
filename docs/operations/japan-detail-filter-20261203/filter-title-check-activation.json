@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "kind": "title_check_live_filter_observer_activation",
+  "observedAtUtc": "2026-12-03 08:20:12 UTC",
+  "branch": "refs/heads/work/catalog-filter-title-check-20261203",
+  "sourceCommit": "0a57a2ed948648be46ce1819d4a99a36d5f54e3f",
+  "sourceTree": "5d98dbceb91b6907e85899b94f43df649723ced8",
+  "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "frozenReceiptSha256": "707c7fe5a720ba2bb1632b2929d3781f1bfefcf6a06b91b505672911ab0fbac1",
+  "rootFrozenFilesMatchedBeforeActivation": 28,
+  "sourcePeerReviewSha256": "b7ba580315cd28fe4ae69f02e2a3e8f80f2e51936108f20b90d1ee24d59646eb"
+}

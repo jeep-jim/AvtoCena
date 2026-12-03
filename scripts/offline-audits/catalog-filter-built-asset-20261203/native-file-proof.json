@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "kind": "normalized_native_file_proof",
+  "sha": "c7961e5b29e3889ce8a39acf1ee3107058dfc045",
+  "tree": "7b3a2166e97f175361612b6ca2cfc62f871bbf07",
+  "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "files": [
+    {
+      "path": ".github/workflows/catalog-filter-built-asset-20261203.yml",
+      "status": "added",
+      "sha": "e74d059d852bd01a2ed61360f622533982078a71"
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-built-asset-20261203.mjs",
+      "status": "added",
+      "sha": "9cdbdb0b2a7e4fce784d61221b4a148bc8c037f2"
+    },
+    {
+      "path": "tests/catalog-filter-built-asset-20261203.test.mjs",
+      "status": "added",
+      "sha": "d95565e8766e09d1b745313e8474f320792712a5"
+    }
+  ],
+  "reviewedManifestSha256": "08773e5621a4ecf52643c71656d9f6d141c44f585fc9d5cbcea2e72ffe14a307",
+  "provenance": {
+    "nativeExportFile": "native-file-proof-export.json",
+    "nativeExportSha256": "7a7364a3712a909dcd9e1e693e71260885def5e03558bce64a7ee456cec4dec1",
+    "identityAndFilesCopiedWithoutChanges": true,
+    "reviewedManifestBindingFrom": "source-manifest.json"
+  }
+}

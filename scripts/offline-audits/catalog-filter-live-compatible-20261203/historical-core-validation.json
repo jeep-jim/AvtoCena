@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "syntaxCompiled": true,
+  "offlineTests": {
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0,
+    "logSha256": "4f3ca2358d0eb61d590dd7f08bb202d0ec3ea0d016476b987d177cf47106d63e"
+  },
+  "syntheticCli": {
+    "exitCode": 0,
+    "metadataFilesConsumed": 3,
+    "actualSourceManifestVerified": true,
+    "temporaryZipDecoded": true,
+    "imagesExtracted": 4,
+    "actualScroll943AcceptedWithDelta1": true,
+    "allFixturesDeletedAfterCheck": true
+  },
+  "externalCalls": 0,
+  "siteRequests": 0,
+  "nativeRuns": 0,
+  "observerSourceEdits": 0
+}

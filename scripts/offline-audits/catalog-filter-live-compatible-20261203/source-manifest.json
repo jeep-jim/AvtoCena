@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "baseRuntimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "baseRuntimeParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "baseRuntimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "futureObserverSoleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "branch": "work/catalog-filter-live-compatible-20261203",
+  "baselineDiagnosticSource": "25bb7f31534f7818ad21e5eb267e80d4a92099b9",
+  "files": [
+    {
+      "path": ".github/workflows/catalog-filter-live-compatible-20261203.yml",
+      "bytes": 3075,
+      "sha256": "3f334a89032793dc6f4c5fd9f4ec411c9274ebc3ad67fc3b18f716b31e833d29",
+      "gitBlobSha": "5036cf839a91e6b267e64a6c3efb127532863c2f"
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-live-compatible-20261203.mjs",
+      "bytes": 53173,
+      "sha256": "03737e18d1b26d235c8f45ad5350d473f48bdc42ba8a48671a71ecddb7c95867",
+      "gitBlobSha": "785bc40f439a48d869e76a0283c33b4820ed51da"
+    },
+    {
+      "path": "tests/catalog-filter-live-compatible-20261203.test.mjs",
+      "bytes": 38985,
+      "sha256": "49073c2c2c9a85f2cb91fe7c7a92eb632956e33bc690fe54d3126b3084e004d8",
+      "gitBlobSha": "1b08a5ed9c305b23705aaf4857ae83eedd67aec1"
+    }
+  ],
+  "patch": {
+    "path": "compatible-three-additions.patch",
+    "bytes": 97508,
+    "sha256": "db3e542d9c08d4db60f5a2108ced822f0f5b7df937d4764482263ac404cd8eb2"
+  }
+}

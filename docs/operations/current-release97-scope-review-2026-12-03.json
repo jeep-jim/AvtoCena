@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "kind": "current-market-status-release97-scope-read-only-review-v1",
+  "reviewedAt": "2026-12-03T07:23:39.779376+00:00",
+  "verdict": "no_open_factual_blockers_in_reviewed_scope",
+  "snapshot": {
+    "path": "docs/markets/current.md",
+    "sha256": "b103e6d6d8bcd1d45121d941d91e2afe559580a1c581c2b0b592c84a294bcf5d",
+    "lines": 49,
+    "unpublishedWorkingTreeSnapshot": true
+  },
+  "scope": "Only release97 facts, cleanup/rollback, separation of offline fixtures and live evidence, obvious stale or unsupported scope claims; no expanded testing.",
+  "checks": {
+    "release97RuntimeImageTimesAnd39Plus7StepsMatchAcceptedAudit": true,
+    "ci194Controller3109Plus31AndRuntime1202MatchActualProof": true,
+    "same17PoliciesAndSealed11Reports82Cases77PngsPlusFilter4Cases30Checks4PngsMatch": true,
+    "chinaGenerationAndSevenZeroCycleCountersMatchWithPublicReadsExcluded": true,
+    "pendingFlagsAbsentNotMisreportedAsExplicitFalse": true,
+    "retained69Image13e8AndRemovedObsolete1b7ImageB3Match": true,
+    "oneRetiredHostContainerReportedWithoutGlobalGcClaim": true,
+    "historical95And96AndUninstalled526Preserved": true,
+    "singleActyBrowserSuccessNotGeneralizedToAllVisitorsOrNetworks": true,
+    "mainReaderThreeGets4911BytesAndAge3951923MsMatchSavedReport": true,
+    "globalFailureSlotsNotAttributedToActyOrVisitor": true,
+    "liveFilterRemainsOpenAndReactFixtureNotSubstitutedForNextRsc": true,
+    "observerFailureNotMislabelledAsAppAutoClose": true,
+    "koreaActualBranch8314SevenAdditionsAndOfflineOnlyScopeMatch": true,
+    "providerEntitlementP0IndependentKoreanStateAndCutoverRemainOpen": true,
+    "allRelativeMarkdownTargetsExist": true
+  },
+  "reviewedEvidence": {
+    "docs/operations/japan-detail-filter-20261203/release97-accepted.json": "a1f097f0bb25edf064eddc0e115599c9cd5a4de88b6688990061212934b3c00a",
+    "docs/operations/japan-detail-filter-20261203/release97-accepted-audit.json": "364ebaaed5e868fd7a12cd89910759cdc638e563f2de8ad59b2c5426da1aa674",
+    "docs/operations/2026-12-03-japan-acty-main-reader-result.json": "fbd4c1a1987dbfba4624d52b5616e024ba3cb0d93589b8a228c1c2a5a498a805",
+    "docs/operations/japan-detail-filter-20261203/acty-post-release97-ui.json": "3fe644334809260d8c30153da988fd9f6453a225f023e8086c4093b1e2524ba2",
+    "docs/operations/japan-detail-filter-20261203/filter-live-first-attempt-audit.json": "e9319a150fd278f7024324feccb50474558aab1aa9471e1eee789cc5d859f07b",
+    "docs/markets/korea-k1-source-v2-native-branch-2026-12-03.json": "57f420d70d5505272702dd820d0167e2f71d395f6565f43554f8971919d0f1f3",
+    "docs/markets/korea-k1-first-offline-slice-2026-12-03.json": "fc6c16152867042faf639f6d465338088f6c35fae001991e1927112ca99e15e3",
+    "docs/markets/korea-k1-source-v2-offline-implementation-2026-12-03.json": "a912403e7d4d9148366e27b7e4aab5fe7bd66637c472c06bf0b3479daac64361",
+    "docs/markets/korea-k1-source-v2-independent-review-2026-12-03.json": "cc3f503b3fc3bd7805ec95e964262fff3cb135931e46a2a9beacfe0e6edad8c8"
+  },
+  "issues": [],
+  "actionsDuringThisReview": {
+    "rootFilesEdited": 0,
+    "testsRun": 0,
+    "githubWrites": 0,
+    "siteProviderOrProductionRequests": 0,
+    "newNativeAuditDownloads": 0
+  },
+  "limits": [
+    "This review is bound to the exact49-line snapshot SHA. Later changes require their own factual check.",
+    "Release97 evidence was independently audited earlier; this documentation review did not rerun that audit.",
+    "Main-reader and post-release UI observations were checked against supplied sanitized reports without repeating storage or browser requests.",
+    "Live filter verification remains incomplete pending the separate bounded diagnostic."
+  ]
+}

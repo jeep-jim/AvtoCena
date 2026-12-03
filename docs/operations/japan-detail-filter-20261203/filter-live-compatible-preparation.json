@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "preparedAtUtc": "2026-12-03T07:37:04.996866Z",
+  "status": "prepared_offline_pending_independent_review_and_separate_authorized_activation",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "branch": "work/catalog-filter-live-compatible-20261203",
+  "requiredPublicationShape": "one new branch push; run1/attempt1; sole child of exact7362; exactly3added regular files; clean source and workflowSHA=head",
+  "baseline": {
+    "diagnosticSource": "25bb7f31534f7818ad21e5eb267e80d4a92099b9",
+    "driverSha256": "050fe947ed4b164d0bb163d07b06d8d23eaf8bd8cfa1ca2a498fea553fd7b03f",
+    "actualDiagnosticRunReportedByRoot": "47057898581",
+    "firstFailureReportedByRoot": "GET XHR /api/catalog/rates with no query",
+    "otherDeniedRequestIdentities": "unknown; count3 is not evidence of3distinct paths"
+  },
+  "patch": {
+    "path": "compatible-three-additions.patch",
+    "bytes": 97508,
+    "sha256": "db3e542d9c08d4db60f5a2108ced822f0f5b7df937d4764482263ac404cd8eb2"
+  },
+  "manifestSha256": "90e963414aa571413497d8412fd7281c9a43784e7a50cc2b94255a5c9bbbfc2a",
+  "validationSha256": "3076b533f5dd0e94d8ed0d0fe38dcc508bd45b21cbb223515405f075a4a5b2aa",
+  "comparisonSha256": "20b480292973287395cbdccbc83afa1292158a927f3e3477d3e1fe0d86fced8a",
+  "exactCompatibility": {
+    "guardOrder": "Existing method/auth/origin/safeURL/private/source/prefetch checks remain before auxiliary classification.",
+    "method": "GET",
+    "resourceTypes": [
+      "Fetch",
+      "XHR"
+    ],
+    "common": "same exact origin and existing safeURL rules",
+    "noQueryPaths": [
+      "/api/catalog/rates",
+      "/api/autobot"
+    ],
+    "savedPreview": {
+      "pathname": "/api/catalog/saved-previews",
+      "allowedQueryKeys": [
+        "ids"
+      ],
+      "parameterCount": 1,
+      "decodedIdsLengthMin": 1,
+      "decodedIdsLengthMax": 6000,
+      "role": "Recognize the shape of a denied optional read; does not authorize, fetch or validate saved-preview results."
+    },
+    "verdict": {
+      "scope": "auxiliary",
+      "allow": false,
+      "fatal": false
+    },
+    "transport": "Existing handler still calls Fetch.failRequest(BlockedByClient); no response substitution and no new Fetch.continueRequest path.",
+    "limits": "Existing observed/sent budgets can still make an auxiliary request fatal. All limits unchanged."
+  },
+  "sourceEvidence": [
+    {
+      "path": "apps/web/lib/catalog/public-rates-client.ts",
+      "sha256": "9d19f2d7a6ad49417df56174367f7d9ff017f5d0008dd2a9da13382972139819",
+      "lines": [
+        [
+          20,
+          35
+        ]
+      ],
+      "finding": "Exact no-query GET /api/catalog/rates; shared request/cache helper."
+    },
+    {
+      "path": "apps/web/components/layout/PublicUiEnhancer.tsx",
+      "sha256": "e0ad6ea0ab278facae7c2938645a0fc2e4e1fe1536c48eeedd2bdc91e428c2dc",
+      "lines": [
+        [
+          191,
+          208
+        ]
+      ],
+      "finding": "Mounted optional rates refresh catches failures; chart point labels remain optional."
+    },
+    {
+      "path": "apps/web/components/autobot/Autobot.tsx",
+      "sha256": "d731be2b71222f65d996bc66e633b83ed3f8bb45004d890bed3f584f7a9c6ed2",
+      "lines": [
+        [
+          42,
+          49
+        ]
+      ],
+      "finding": "Mount GET /api/autobot catches to connected=null; explicit send remains POST and fatal in observer."
+    },
+    {
+      "path": "apps/web/components/catalog/useSavedCalculationPreview.ts",
+      "sha256": "37cdc381493bd64bc7360c93bbe4c553d445e1c03b1c7f48905ceb69d0ffd7fc",
+      "lines": [
+        [
+          13,
+          27
+        ],
+        [
+          31,
+          47
+        ]
+      ],
+      "finding": "Mount batches saved-preview IDs by 50; fetch rejection preserves server-rendered calculation."
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogCard.tsx",
+      "sha256": "0087df24ecb3bfc44a295c44ceaa7fc481ddbe10ee3d11cd8cc219cb1718a783",
+      "lines": [
+        [
+          65,
+          71
+        ]
+      ],
+      "finding": "CatalogCard mounts the saved-preview hook for uncut offers."
+    },
+    {
+      "path": "apps/web/app/api/catalog/saved-previews/route.ts",
+      "sha256": "1a6abb7319c1c0cb68bad330756932e521e62cceaa221c02cd808b4d16b0943f",
+      "lines": [
+        [
+          8,
+          11
+        ]
+      ],
+      "finding": "Route rejects decoded ids length over 6000; observer uses this length bound only and never calls the route."
+    }
+  ],
+  "preserved": {
+    "oldAllowSet": true,
+    "sourceSectionEquality": [
+      {
+        "start": "export function classifyRequest",
+        "endExclusive": "export function createFenceState",
+        "sha256": "e92beaff2106ab864990fff217ed13cf444b110b0f469b23f60ca70efe746228",
+        "comparison": "byte-identical after removing only auxiliary-denial block"
+      },
+      {
+        "start": "export async function handlePausedRequest",
+        "endExclusive": "export function finishObservedRequest",
+        "sha256": "853f154b004d4e1e656b8df0406e02e5b6bfaf23f8d33eae98c4b8c622e07333",
+        "comparison": "byte-identical"
+      },
+      {
+        "start": "export function checkedHealth",
+        "endExclusive": "export function verifyInvocationEnvironment",
+        "sha256": "387a54dcdeb563ec183cd9a2a1dffe1f8ef0f19cb66ba970d7d78b0eee7f3297",
+        "comparison": "byte-identical"
+      },
+      {
+        "start": "async function observeCase",
+        "endExclusive": "export const RUNTIME_SOURCE_PATHS",
+        "sha256": "64726c0f250f944fb7b7140fe791d6695c3f621383f038d7a3493d1be4ba5e4d",
+        "comparison": "byte-identical"
+      },
+      {
+        "start": "export function installPanelObservation",
+        "endExclusive": "export async function domSnapshot",
+        "sha256": "05f9baf8f3102084a0b289b92144fab206a24df041d373015ac053fabb7bead6",
+        "comparison": "byte-identical"
+      },
+      {
+        "start": "export function checkedSettledSnapshot",
+        "endExclusive": "async function observeCase",
+        "sha256": "926a3eabf006e83e82217e8494375e0367368153c3a72136c689bfc897ea7d0b",
+        "comparison": "byte-identical"
+      },
+      {
+        "start": "export function summarizeVisibility",
+        "endExclusive": "async function checkedTooling",
+        "sha256": "735a5d1c11f7bc9e1e025becaa3b861bb190a3e4c4f8b8a31cfedaacd68af747",
+        "comparison": "byte-identical"
+      }
+    ],
+    "old24TestsRetainedWithAffectedAutobotFatalProbesMovedToInvalidQuery": true,
+    "newTests": 3,
+    "runtimeOrAppFilesChanged": 0,
+    "oldWorkflowsAndFrozenEvidenceChanged": 0
+  },
+  "reportSchemaDelta": {
+    "kind": "catalog-filter-live-compatible-v1",
+    "artifactDirectory": "artifacts/catalog-filter-live-compatible",
+    "removedMisleadingField": "diagnostic.permissionAndFatalSemanticsUnchanged",
+    "addedFields": {
+      "diagnostic.allowedNetworkSetUnchanged": true,
+      "diagnostic.expectedAuxiliaryGetRequestsRemainBlocked": true
+    },
+    "newBlockedScope": "auxiliary",
+    "boundedDescriptorPrivacy": "unchanged; no raw URL, query values, ID, header or private path output"
+  },
+  "validation": {
+    "offlineTestsPassed": 27,
+    "failed": 0,
+    "skipped": 0,
+    "syntaxChecks": 2,
+    "yamlParsed": 1,
+    "bashSyntaxChecks": 4,
+    "inlineNodeSyntaxChecks": 1,
+    "diffCheck": true
+  },
+  "actions": {
+    "siteCalls": 0,
+    "providerCalls": 0,
+    "storageCalls": 0,
+    "browserRuns": 0,
+    "githubWrites": 0,
+    "activation": false
+  },
+  "limitations": [
+    "This preparation does not prove actual live filter success or continuous mobile sheet visibility.",
+    "Live FX, Autobot and saved-preview behavior remain untested because these requests are blocked.",
+    "The upcoming native run must independently verify exact runtime health and all original functional/visibility/close/Back assertions.",
+    "No claim is made about the identity of other unrelated requests in diagnostic47057898581."
+  ]
+}

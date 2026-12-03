@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_filter_denied_scope_diagnostic_preparation",
+  "preparedAtUtc": "2026-12-03T07:24:44.689517+00:00",
+  "status": "prepared_offline_not_published_or_activated",
+  "baseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "requiredSoleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "branch": "work/catalog-filter-scope-diagnostic-20261203",
+  "newWorkflowName": "Diagnose blocked China filter requests once",
+  "files": [
+    {
+      "path": ".github/workflows/catalog-filter-scope-diagnostic-20261203.yml",
+      "mode": "100644",
+      "bytes": 3077,
+      "sha256": "2581c84b06854ebda0e62034ba33ff21a10e84171cc9594e40292086ed63eca5",
+      "gitBlob": "a6a9c45d43350cb9335039ed637691cb7daf9e40"
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-scope-diagnostic-20261203.mjs",
+      "mode": "100644",
+      "bytes": 52559,
+      "sha256": "050fe947ed4b164d0bb163d07b06d8d23eaf8bd8cfa1ca2a498fea553fd7b03f",
+      "gitBlob": "5e4d15dfbeb64def086a155a41e9d4cbd1f63276"
+    },
+    {
+      "path": "tests/catalog-filter-scope-diagnostic-20261203.test.mjs",
+      "mode": "100644",
+      "bytes": 32897,
+      "sha256": "6be43420976733caba82748a5bbd2ec1e0311bd7b113549860cf933e957c4d7b",
+      "gitBlob": "5b3ea4f64c5255315ceec479e7ac807ea8def2f9"
+    }
+  ],
+  "patch": {
+    "file": "diagnostic-three-additions.patch",
+    "bytes": 90734,
+    "sha256": "888ff3e1a00b3ccb707ca111a3fac0ab6b35adc5f9a59099962e20afb500afd9"
+  },
+  "manifestSha256": "4f16977141c2c5515556f10d65c7c37c3f8dfc0e979da1cfbf293345d1da57c9",
+  "validationSha256": "7530e9e74b7119f5f4d6d81f938ed0ffc3dc3c02c842e71c9223af8ee6dc1dfd",
+  "comparisonWithOriginalSha256": "e81c6c433b9dd33f1deddbb3b5b001cfcc346f6e9bac45300b2ab9248a4dc908",
+  "motivation": {
+    "oldSourceSha": "7bcda03b697bfd78ede9bde7b220388656c2f461",
+    "oldRunId": 47055670740,
+    "oldArtifactId": 15693833429,
+    "oldArtifactSha256": "1c3ab9b52ce5882dee25463c428abed497793797fd92010e4d92a6d28a5863f3",
+    "oldReceiptFreezeSha256": "5322440793bba2f0cad52d3ba9c10175867c5edd81a6148b661cb70839657968",
+    "firstFailure": "filter_live_blocked_unrelated in initial mobile open_panel/settle0; no parameter journey checkpoints were completed.",
+    "observedImage": "The initial mobile sheet was open in the captured frame. No auto-close/remount or parameter-change visibility conclusion was established.",
+    "missingData": "The reviewed original receipt retained category counters but not the denied method/resource/path identity. This successor adds only bounded denied-request metadata."
+  },
+  "diagnosticContract": {
+    "firstBlockedSamplesPerCase": 8,
+    "firstFailureRetainedSeparately": true,
+    "maximumDescriptorsPerCase": 9,
+    "firstFailureEvenAfterSampleLimit": true,
+    "fields": [
+      "requestOrdinal",
+      "selectionStage",
+      "blockedScope",
+      "classifierScope",
+      "classifierAllows",
+      "classifierFatal",
+      "budgetBlocked",
+      "alreadyFailed",
+      "method enum",
+      "CDP resource enum",
+      "urlParseable",
+      "sameOrigin",
+      "pathname SHA256",
+      "pathname UTF8 bytes",
+      "fixed known-public pathname or null",
+      "query parameter count",
+      "fixed-whitelist query-key names or null",
+      "query-key-name SHA256"
+    ],
+    "queryKeyWhitelist": [
+      "market",
+      "make",
+      "model",
+      "city",
+      "_rsc",
+      "scope",
+      "countOnly",
+      "page",
+      "pageSize",
+      "v"
+    ],
+    "queryHashAlgorithm": "SHA256 over each parameter name in URL order as UTF8-byte-length + colon + name + LF, including duplicate names; values are neither included nor hashed.",
+    "unknownQueryKeys": "If any key name is outside the fixed set, no key names are emitted; only count and key-name digest remain.",
+    "publicPathCandidate": "/api/autobot is an explicit safe label for a denied request; it remains unrelated/fatal under the unchanged classifier. Other private/unknown paths are emitted only as hash and length.",
+    "notRecorded": [
+      "full URL",
+      "origin/authority string",
+      "credentials",
+      "headers",
+      "CDP request ID",
+      "query values",
+      "unknown raw key names",
+      "unknown raw pathname",
+      "response payload"
+    ]
+  },
+  "candidateSourceEvidence": {
+    "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "path": "apps/web/components/autobot/Autobot.tsx",
+    "sha256": "d731be2b71222f65d996bc66e633b83ed3f8bb45004d890bed3f584f7a9c6ed2",
+    "fact": "A mount effect calls fetch(/api/autobot) without an explicit method, and catches failure; the same component also has a user-send POST path.",
+    "attributionToOldRun": "Not established. Naming a source candidate in diagnostics neither admits that request nor proves it caused the old failure."
+  },
+  "preservedBehavior": {
+    "sourceParentAndRuntimeTreeGuards": true,
+    "newBranchPushRun1Attempt1Only": true,
+    "anonymousChinaOnly": true,
+    "exact7362HealthBeforeAndAfterEachCase": true,
+    "twoWidthsAndTwoSelections": true,
+    "noExtraNavigationOrRetry": true,
+    "unchangedAllowlistAndFatalSemantics": true,
+    "sameRequestByteDeadlineBudgets": true,
+    "sameFunctionalAssertions": true,
+    "sameExplicitCloseReopenBackAndAbsoluteDeltaUnder3": true,
+    "samePassiveGapAndClosedWindowSemantics": true,
+    "sourceSections": {
+      "classifier": {
+        "preservedSha256": "e92beaff2106ab864990fff217ed13cf444b110b0f469b23f60ca70efe746228",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "request_handler": {
+        "preservedSha256": "4a031593fb23fa539ee3ec1025a680cb84deea4688ad40b4c0dbfc1a23d33b68",
+        "byteIdentical": false,
+        "onlyDiagnosticCallRemovedBeforeComparison": true
+      },
+      "functional_case": {
+        "preservedSha256": "64726c0f250f944fb7b7140fe791d6695c3f621383f038d7a3493d1be4ba5e4d",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "health": {
+        "preservedSha256": "387a54dcdeb563ec183cd9a2a1dffe1f8ef0f19cb66ba970d7d78b0eee7f3297",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "passive_panel": {
+        "preservedSha256": "05f9baf8f3102084a0b289b92144fab206a24df041d373015ac053fabb7bead6",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "settled_and_close": {
+        "preservedSha256": "926a3eabf006e83e82217e8494375e0367368153c3a72136c689bfc897ea7d0b",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "visibility_summary": {
+        "preservedSha256": "735a5d1c11f7bc9e1e025becaa3b861bb190a3e4c4f8b8a31cfedaacd68af747",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      }
+    },
+    "handlerDelta": "One synchronous bounded telemetry call before the original failure latch/Fetch.failRequest. Removing that call yields the exact old handler bytes."
+  },
+  "workflow": {
+    "permissions": {
+      "contents": "read"
+    },
+    "environment": null,
+    "userSecrets": 0,
+    "jobMinutes": 8,
+    "node": "24.22.3",
+    "playwright": "1.55.0",
+    "chrome": "existing /usr/bin/google-chrome, same check as original",
+    "artifacts": "catalog-filter-scope-diagnostic-20261203; new output path artifacts/catalog-filter-scope-diagnostic/results.json and viewport PNGs",
+    "sourceVerifiedBeforeToolingAndSiteReads": true
+  },
+  "validation": {
+    "schemaVersion": 1,
+    "nodeSyntaxPassed": true,
+    "nodeTests": {
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "5084630f5318a97c8cb7f226a8a219b4f797d1f4494dcb584a0c3cca5ed583fe"
+    },
+    "yamlParsed": true,
+    "bashBlocksParsed": [
+      "Verify one-shot source before browser tooling or site reads",
+      "Check observer syntax and offline guards",
+      "Install only existing CI browser tooling",
+      "Observe two anonymous China UI cases only after exact runtime health"
+    ],
+    "diffCheckPassed": true,
+    "threeRegularAddsOnly": true,
+    "unchangedSections": {
+      "classifier": {
+        "preservedSha256": "e92beaff2106ab864990fff217ed13cf444b110b0f469b23f60ca70efe746228",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "request_handler": {
+        "preservedSha256": "4a031593fb23fa539ee3ec1025a680cb84deea4688ad40b4c0dbfc1a23d33b68",
+        "byteIdentical": false,
+        "onlyDiagnosticCallRemovedBeforeComparison": true
+      },
+      "functional_case": {
+        "preservedSha256": "64726c0f250f944fb7b7140fe791d6695c3f621383f038d7a3493d1be4ba5e4d",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "health": {
+        "preservedSha256": "387a54dcdeb563ec183cd9a2a1dffe1f8ef0f19cb66ba970d7d78b0eee7f3297",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "passive_panel": {
+        "preservedSha256": "05f9baf8f3102084a0b289b92144fab206a24df041d373015ac053fabb7bead6",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "settled_and_close": {
+        "preservedSha256": "926a3eabf006e83e82217e8494375e0367368153c3a72136c689bfc897ea7d0b",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      },
+      "visibility_summary": {
+        "preservedSha256": "735a5d1c11f7bc9e1e025becaa3b861bb190a3e4c4f8b8a31cfedaacd68af747",
+        "byteIdentical": true,
+        "onlyDiagnosticCallRemovedBeforeComparison": false
+      }
+    },
+    "newInstrumentation": "One synchronous bounded observation call in the denied branch; no CDP continuation, waiting, retry or allowlist change.",
+    "browserOrSiteRequests": 0,
+    "providerRequests": 0,
+    "githubWrites": 0,
+    "workflowActivated": false
+  },
+  "independentReview": "pending_final_hash_bound_review",
+  "actionsByAuthor": {
+    "siteOrProviderRequests": 0,
+    "nativeRuns": 0,
+    "githubWrites": 0,
+    "oldObserverOrAuditorEdits": 0,
+    "oldActualReceiptEdits": 0,
+    "mainReaderEdits": 0
+  },
+  "limits": [
+    "This diagnostic can stop at the same denied-request boundary. No allowlist expansion has been made to obtain a functional pass.",
+    "Actual denied identity will be known only after a separately authorized one-shot native run and actual ZIP/log audit.",
+    "Functional pass, any observed gap, incomplete sampling and actual late-RSC close coverage remain separate outcomes.",
+    "Mobile Chromium emulation does not prove physical iOS/Android behavior or keyboard behavior.",
+    "No new source/provider operation, application change or release acceptance is authorized by this preparation."
+  ]
+}

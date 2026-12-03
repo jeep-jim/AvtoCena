@@ -1,0 +1,26 @@
+{
+  "baseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "expectedTree": "7b3a2166e97f175361612b6ca2cfc62f871bbf07",
+  "manifestSha256": "08773e5621a4ecf52643c71656d9f6d141c44f585fc9d5cbcea2e72ffe14a307",
+  "files": [
+    {
+      "path": ".github/workflows/catalog-filter-built-asset-20261203.yml",
+      "bytes": 3025,
+      "sha256": "3cee56e65e0a8a19ca45c84c02b2515f82fb8d30115cb579bd435e482e0b243d",
+      "gitBlobSha": "e74d059d852bd01a2ed61360f622533982078a71"
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-built-asset-20261203.mjs",
+      "bytes": 53174,
+      "sha256": "5399393bd51c3cf7e9f0b7a5f3741a85a2dbc1beb5f0f9f6bf0c0bf417979a6f",
+      "gitBlobSha": "9cdbdb0b2a7e4fce784d61221b4a148bc8c037f2"
+    },
+    {
+      "path": "tests/catalog-filter-built-asset-20261203.test.mjs",
+      "bytes": 41680,
+      "sha256": "14ba1b626f0d1d67ca1c06cf01ff888777a52a7273f8df5d60d59c1de48663f5",
+      "gitBlobSha": "d95565e8766e09d1b745313e8474f320792712a5"
+    }
+  ],
+  "activated": false
+}

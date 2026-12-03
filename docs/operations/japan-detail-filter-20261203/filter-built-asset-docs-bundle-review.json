@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 1,
+  "kind": "built_asset_filter_documentation_bundle_review",
+  "preparedAtUtc": "2026-12-03T07:59:00.266688Z",
+  "status": "prepared_locally_not_published",
+  "payloadFiles": 39,
+  "documentationPayloadFiles": 14,
+  "frozenAuditorPackageFiles": 25,
+  "payloadBytes": 287605,
+  "allCopiesByteIdentical": true,
+  "source": {
+    "controllerSha": "c7961e5b29e3889ce8a39acf1ee3107058dfc045",
+    "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "branch": "work/catalog-filter-built-asset-20261203",
+    "tree": "7b3a2166e97f175361612b6ca2cfc62f871bbf07",
+    "peerReviewSha256": "c7af5cba25e2df956131391b091ea1f54c0245e1b88748f187c7a2d0d8a077ba"
+  },
+  "frozenReceipt": {
+    "freezeSha256": "8fefec3f9a0dcdd5387f8af809bb6d8dc68e41be7c99f0cc05dbb5e607f9e435",
+    "packageSha256": "1ad6f5c40dff0ab27b41caa4f629bc4a6acf886707676366579e0bed236a14a0",
+    "frozenFilesVerified": 23,
+    "safePackageFilesVerified": 25,
+    "frozenAtUtc": "2026-12-03T07:56:41.124150+00:00",
+    "rootReadbackSha256": "4e95450f01767e87dee3deb5bc0b11bdfb4da3b72e322f832d16831c844de5a5",
+    "rootReadbackAtUtc": "2026-12-03T07:56:57.778420+00:00",
+    "activationRecordedAtUtc": "2026-12-03 07:57:07 UTC"
+  },
+  "files": [
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-manifest.json",
+      "bytes": 1374,
+      "sha256": "08773e5621a4ecf52643c71656d9f6d141c44f585fc9d5cbcea2e72ffe14a307",
+      "sourceRelativeToWorkspace": "filter-built-asset-preparation/file-manifest.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-preparation.json",
+      "bytes": 8892,
+      "sha256": "cc388a407f9a51dc7062a0ff36d7e85c89ce7eec91e06a1412d7a85aca7fec3a",
+      "sourceRelativeToWorkspace": "filter-built-asset-preparation/preparation-review.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-validation.json",
+      "bytes": 2661,
+      "sha256": "90a1b6d4ae02aa5fbbac2cbff8396e8d9948a3b5fdae139fd3e1da56ca1ba031",
+      "sourceRelativeToWorkspace": "filter-built-asset-preparation/validation.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-build-evidence.json",
+      "bytes": 3929,
+      "sha256": "9dfc89c06242454fa18eb129acb0b9935c3b7dddb980706a6fc253f7d9c4cd91",
+      "sourceRelativeToWorkspace": "filter-built-asset-preparation/model-asset-build-evidence.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-offline-tests.log",
+      "bytes": 3274,
+      "sha256": "7514f1b7b3d1c7f844aade26826c1b8712a5875c13d3216c59fa19b9a9aeafd3",
+      "sourceRelativeToWorkspace": "filter-built-asset-preparation/offline-tests.log",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-local-setup-test-failure.log",
+      "bytes": 5035,
+      "sha256": "fdf007c94195ce9a30ad3a52a95f41ffbd7f3fd83ffdba37d966f3710bb57c1f",
+      "sourceRelativeToWorkspace": "filter-built-asset-preparation/offline-tests-local-alternate-depth-failure.log",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-three-additions.patch",
+      "bytes": 100148,
+      "sha256": "92b2b21518211a8830d1a1712f850fa86901f4bd03e65a08d5ef837a289a6a52",
+      "sourceRelativeToWorkspace": "filter-built-asset-preparation/built-asset-three-additions.patch",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-delta.diff",
+      "bytes": 8347,
+      "sha256": "6d24bb276394e8ae7ed8a666717512377faa716c17abbf9068a51d24a353c2ea",
+      "sourceRelativeToWorkspace": "filter-built-asset-preparation/comparison-with-frozen-compatible.diff",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-independent-review.json",
+      "bytes": 7392,
+      "sha256": "c7af5cba25e2df956131391b091ea1f54c0245e1b88748f187c7a2d0d8a077ba",
+      "sourceRelativeToWorkspace": "filter-built-asset-independent-review/independent-review.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-native-commit.json",
+      "bytes": 1298,
+      "sha256": "26bfee784f6e87dfeeb7a7caf618d5c2a3b25e2a3b01c4106448612bdf7d6732",
+      "sourceRelativeToWorkspace": "filter-built-asset-publication/native-commit.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-native-file-proof.json",
+      "bytes": 729,
+      "sha256": "7a7364a3712a909dcd9e1e693e71260885def5e03558bce64a7ee456cec4dec1",
+      "sourceRelativeToWorkspace": "filter-built-asset-publication/native-file-proof.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-publication-preparation.json",
+      "bytes": 1015,
+      "sha256": "dd0a342dfc592a01edf21f3a6a9d5cc409bcd52b6b48eac609ac64ba7c758500",
+      "sourceRelativeToWorkspace": "filter-built-asset-publication/preparation.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-activation.json",
+      "bytes": 614,
+      "sha256": "d25969f8231c131fabb97ccee0de5209e57d69eecdf5589dc9c38dd2662d9212",
+      "sourceRelativeToWorkspace": "filter-built-asset-publication/activation.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-built-asset-root-freeze-readback.json",
+      "bytes": 586,
+      "sha256": "4e95450f01767e87dee3deb5bc0b11bdfb4da3b72e322f832d16831c844de5a5",
+      "sourceRelativeToWorkspace": "filter-built-asset-publication/root-freeze-readback.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/FREEZE.json",
+      "bytes": 4288,
+      "sha256": "8fefec3f9a0dcdd5387f8af809bb6d8dc68e41be7c99f0cc05dbb5e607f9e435",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/FREEZE.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/PACKAGE.json",
+      "bytes": 4599,
+      "sha256": "1ad6f5c40dff0ab27b41caa4f629bc4a6acf886707676366579e0bed236a14a0",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/PACKAGE.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/README.md",
+      "bytes": 3399,
+      "sha256": "03b4c43c7f6ff4c2ffa009860ad3ad3ffc211724efb193bd39d988411019c06c",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/README.md",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/accepted-build-evidence.json",
+      "bytes": 3929,
+      "sha256": "9dfc89c06242454fa18eb129acb0b9935c3b7dddb980706a6fc253f7d9c4cd91",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/accepted-build-evidence.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/adapter-checks.json",
+      "bytes": 2416,
+      "sha256": "408a9393f3e271f8132d48447d796c04c95e8e832ac8b98fa6e9d77f91b14e2e",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/adapter-checks.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/audit_compatible_receipt.py",
+      "bytes": 13337,
+      "sha256": "2627ffd61f3bdf967cec1ae65b0d45c8b6bd0f2e6e39f3f1438b385140b69be8",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/audit_compatible_receipt.py",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/auditor-identity-delta.patch",
+      "bytes": 4553,
+      "sha256": "58ad898804737b042a2e48adce04859791a237e5cb002a34739786e54395f350",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/auditor-identity-delta.patch",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/check_adapter.py",
+      "bytes": 6723,
+      "sha256": "7c66dd68033b622a556089fc105347bb1e94ca458ff484ae2e46d5dc1ddc85f3",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/check_adapter.py",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/check_source_binding.py",
+      "bytes": 4358,
+      "sha256": "c14c31e350a6ab4280dec1af0551bdaf04c4ee92b48c32e1be62164c19e95c74",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/check_source_binding.py",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/compatibility-parent-freeze.json",
+      "bytes": 3347,
+      "sha256": "3cedd517c39485388ee92edfddb80a7f93a7fc6f6cdba8f27852855d522324a9",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/compatibility-parent-freeze.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/dependencies/audit_diagnostic_receipt.py",
+      "bytes": 10927,
+      "sha256": "b16db626c6d52f8a7d60d9ea75b647c1576e36c4d6215e7d854e5be5ab52a77a",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/dependencies/audit_diagnostic_receipt.py",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/dependencies/audit_receipt.py",
+      "bytes": 37268,
+      "sha256": "78d2cd7ca17bd7b1a14002bcb20b7c74311620508c13098d4c644e1bf32988ce",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/dependencies/audit_receipt.py",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/dependencies/expected-source.json",
+      "bytes": 2365,
+      "sha256": "f2eeebcd2a1f85afea99bf8655f481dacce2b52d5d2bc7eba1e113c1c374d079",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/dependencies/expected-source.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/dependencies/test_audit_receipt.py",
+      "bytes": 19890,
+      "sha256": "e7de2c73bcfe8a6bd150bbf485c54095ee493377728e9d98f683a045f3239a6b",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/dependencies/test_audit_receipt.py",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/expected-source.json",
+      "bytes": 2311,
+      "sha256": "492558aa0ffcce3ecf6569a6d273471c3670846253087c42bfc4e88b73c792ef",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/expected-source.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/historical-core-tests.log",
+      "bytes": 2270,
+      "sha256": "4f3ca2358d0eb61d590dd7f08bb202d0ec3ea0d016476b987d177cf47106d63e",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/historical-core-tests.log",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/historical-core-validation.json",
+      "bytes": 568,
+      "sha256": "1e3b44af21bd26d595fcdf02d5516cfee0c94ecf58e55f4af00c4327b22d1dfb",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/historical-core-validation.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/native-file-proof-export.json",
+      "bytes": 729,
+      "sha256": "7a7364a3712a909dcd9e1e693e71260885def5e03558bce64a7ee456cec4dec1",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/native-file-proof-export.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/native-file-proof.json",
+      "bytes": 1132,
+      "sha256": "7598de0cd350c8400d7dd51789a04166b26d1b14b812223c83126c6273be891f",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/native-file-proof.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/native-source.json",
+      "bytes": 1298,
+      "sha256": "26bfee784f6e87dfeeb7a7caf618d5c2a3b25e2a3b01c4106448612bdf7d6732",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/native-source.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/peer-review.json",
+      "bytes": 7392,
+      "sha256": "c7af5cba25e2df956131391b091ea1f54c0245e1b88748f187c7a2d0d8a077ba",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/peer-review.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/reused-core-tests.log",
+      "bytes": 2270,
+      "sha256": "16bd1fdee22c85269c4043fd6b1be8b14ec9de8fba4ea8291f57cca380b4f6cd",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/reused-core-tests.log",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/source-binding-checks.json",
+      "bytes": 998,
+      "sha256": "9e1b24037a9b4b00b4d99bc08a3dc23affea5e3a40a8216acacb0fe3414d1908",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/source-binding-checks.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/source-manifest.json",
+      "bytes": 1374,
+      "sha256": "08773e5621a4ecf52643c71656d9f6d141c44f585fc9d5cbcea2e72ffe14a307",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/source-manifest.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-built-asset-20261203/source-preflight.json",
+      "bytes": 570,
+      "sha256": "cf39f7e90be76e8f52f618d123a8652fbbb5f001960e9afa0a3b81e676dda47d",
+      "sourceRelativeToWorkspace": "filter-built-asset-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-built-asset-20261203/source-preflight.json",
+      "rootDestinationAlreadyExistsIdentically": false
+    }
+  ],
+  "intentionalExactDuplicateCopies": [
+    [
+      "docs/operations/japan-detail-filter-20261203/filter-built-asset-manifest.json",
+      "scripts/offline-audits/catalog-filter-built-asset-20261203/source-manifest.json"
+    ],
+    [
+      "docs/operations/japan-detail-filter-20261203/filter-built-asset-build-evidence.json",
+      "scripts/offline-audits/catalog-filter-built-asset-20261203/accepted-build-evidence.json"
+    ],
+    [
+      "docs/operations/japan-detail-filter-20261203/filter-built-asset-independent-review.json",
+      "scripts/offline-audits/catalog-filter-built-asset-20261203/peer-review.json"
+    ],
+    [
+      "docs/operations/japan-detail-filter-20261203/filter-built-asset-native-commit.json",
+      "scripts/offline-audits/catalog-filter-built-asset-20261203/native-source.json"
+    ],
+    [
+      "docs/operations/japan-detail-filter-20261203/filter-built-asset-native-file-proof.json",
+      "scripts/offline-audits/catalog-filter-built-asset-20261203/native-file-proof-export.json"
+    ]
+  ],
+  "duplicateMeaning": "Documentation copies preserve source evidence; the executable auditor package separately requires the same frozen manifest, peer review, build evidence and native export bytes. Normalized native-file-proof is a separate declared wrapper, while the original export remains frozen.",
+  "integrationRequirement": {
+    "gitIgnoredPayloadPaths": [
+      "docs/operations/japan-detail-filter-20261203/filter-built-asset-offline-tests.log",
+      "docs/operations/japan-detail-filter-20261203/filter-built-asset-local-setup-test-failure.log",
+      "scripts/offline-audits/catalog-filter-built-asset-20261203/historical-core-tests.log",
+      "scripts/offline-audits/catalog-filter-built-asset-20261203/reused-core-tests.log"
+    ],
+    "reason": "Existing .gitignore *.log rule. These original logs must be included explicitly by path/manifest when creating the documentation commit so FREEZE remains complete.",
+    "rootIgnorePolicyChanged": false
+  },
+  "rootSnapshot": {
+    "before": {
+      "head": "da14b6a347f28c703903e8b23e202dc4341da6d8",
+      "indexSha256": "e93e2b0eafdd221d41bc1d0b60b0cc1a5b741cc701e6198dcc59de762c103970",
+      "currentMdSha256": "b7d7e7620fe6f86f55e442f6c5d105b1015e9a42b86d643d959dfcac02879264"
+    },
+    "after": {
+      "head": "da14b6a347f28c703903e8b23e202dc4341da6d8",
+      "indexSha256": "e93e2b0eafdd221d41bc1d0b60b0cc1a5b741cc701e6198dcc59de762c103970",
+      "currentMdSha256": "b7d7e7620fe6f86f55e442f6c5d105b1015e9a42b86d643d959dfcac02879264"
+    },
+    "sameDuringPackaging": true,
+    "writesByThisTask": 0
+  },
+  "privacyInspection": {
+    "textPayloadFilesInspected": 39,
+    "credentialPrivateKeyOrSignedUrlIndicatorsFound": false,
+    "privateActualInputsIncluded": false,
+    "rawReleaseJobLogIncluded": false,
+    "rawPublicationIndexOrTreeInputIncluded": false,
+    "publicNativeCommitMetadataPreserved": true,
+    "publicAuthorFields": "The already published commit author/committer name and email remain in frozen native metadata; no visitor/contact/session/storage payload is copied.",
+    "localFailureLogMeaning": "One historical offline test failed due only to nested Git alternate stores; the successful28-test run and unchanged-source setup correction are separately preserved.",
+    "limits": "Bounded static inspection of this bundle; synthetic negative-test literals and canaries are retained unchanged."
+  },
+  "historicalStates": "Preparation and pre-activation flags keep their original timestamp meaning. They are preserved without rewriting to current outcome.",
+  "actualBuiltAssetRunOutcomeIncluded": false,
+  "actualRunIdReportedByParentOnly": "47062190846",
+  "actions": {
+    "testsRun": 0,
+    "nativeOrNetworkReads": 0,
+    "siteProviderAssetStorageCalls": 0,
+    "rootCurrentOrIndexWrites": 0,
+    "publication": false
+  },
+  "remaining": "Actual run47062190846 outcome and its frozen audit will be separate evidence. Final current.md review is pending a later root request."
+}

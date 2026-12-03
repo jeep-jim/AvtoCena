@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "kind": "synthetic_offline_adapter_checks",
+  "reusedFrozenCoreTests": 13,
+  "reusedCorePassed": true,
+  "adapterChecks": [
+    {
+      "name": "compatible_positive_four_decoded_pngs",
+      "passed": true
+    },
+    {
+      "name": "functional_pass_does_not_remove_gap",
+      "passed": true
+    },
+    {
+      "name": "truncation_stays_incomplete",
+      "passed": true
+    },
+    {
+      "name": "unknown_secret_field",
+      "rejected": true,
+      "code": "diagnostic_exact_keys"
+    },
+    {
+      "name": "unapproved_literal",
+      "rejected": true,
+      "code": "diagnostic_public_literal"
+    },
+    {
+      "name": "unapproved_query_name",
+      "rejected": true,
+      "code": "diagnostic_query_keys"
+    },
+    {
+      "name": "sample_truncation_false_claim",
+      "rejected": true,
+      "code": "diagnostic_sample_truncation"
+    },
+    {
+      "name": "auxiliary_cannot_be_continued",
+      "rejected": true,
+      "code": "auxiliary_descriptor_scope"
+    },
+    {
+      "name": "auxiliary_cannot_be_fatal_by_classification",
+      "rejected": true,
+      "code": "auxiliary_descriptor_scope"
+    },
+    {
+      "name": "auxiliary_unknown_path",
+      "rejected": true,
+      "code": "auxiliary_descriptor_scope"
+    },
+    {
+      "name": "auxiliary_unexpected_query",
+      "rejected": true,
+      "code": "auxiliary_unexpected_query"
+    },
+    {
+      "name": "missing_first_request_failure",
+      "rejected": true,
+      "code": "request_failure_descriptor_latch"
+    },
+    {
+      "name": "old_false_diagnostic_contract",
+      "rejected": true,
+      "code": "compatible_diagnostic_contract"
+    },
+    {
+      "name": "missing_functional_close",
+      "rejected": true,
+      "code": "manual_close_reopen_back_missing"
+    },
+    {
+      "name": "unobserved_late_rsc_cannot_be_claimed",
+      "rejected": true,
+      "code": "pending_rsc_coverage_claim"
+    },
+    {
+      "name": "saved_preview_key_redacted_and_blocked",
+      "passed": true
+    }
+  ],
+  "adapterCheckCount": 16,
+  "baseSha256": "78d2cd7ca17bd7b1a14002bcb20b7c74311620508c13098d4c644e1bf32988ce",
+  "diagnosticHelperSha256": "b16db626c6d52f8a7d60d9ea75b647c1576e36c4d6215e7d854e5be5ab52a77a",
+  "sourceManifestSha256": "dbdffe97463b1000b80656acafcc69c885a80866183c505b9be3379dd2479d61",
+  "actualSiteOrWorkflowEvidence": false,
+  "actualNetworkCalls": 0,
+  "priorFrozenFilesModified": false
+}

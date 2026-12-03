@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "kind": "accepted_build_model_asset_offline_binding",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "removedPathname": "/model-directory.5cb0bd0b5c60ebbd.json",
+  "addedPathname": "/model-directory.ee5c872e91274308.json",
+  "addedPathnameUtf8Bytes": 38,
+  "addedPathnameSha256": "9a1094b29d05651b87cf9f0e6b681cbe445b6f0a413d6d38b10d61799f0d1ac3",
+  "actualCompatibility": {
+    "runId": "47060451351",
+    "reportSha256": "240eb876584e863625c48c557002ff18f546d409a31ea12e18cf0d4929ecd8e6",
+    "firstFailureRequest": {
+      "requestOrdinal": 171,
+      "selectionStage": 1,
+      "blockedScope": "unrelated",
+      "classifierScope": "unrelated",
+      "classifierAllows": false,
+      "classifierFatal": true,
+      "budgetBlocked": false,
+      "alreadyFailed": false,
+      "method": "GET",
+      "resourceType": "XHR",
+      "sameOrigin": true,
+      "urlParseable": true,
+      "pathnameSha256": "9a1094b29d05651b87cf9f0e6b681cbe445b6f0a413d6d38b10d61799f0d1ac3",
+      "pathnameUtf8Bytes": 38,
+      "knownPublicPathname": null,
+      "queryParameterCount": 0,
+      "queryKeyNames": [],
+      "queryKeyNamesSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "acceptedRelease97": {
+    "runId": "47050546456",
+    "jobId": "144061095456",
+    "jobLogBytes": 862602,
+    "jobLogSha256": "fedcf9629440e14bcc24f5bed64f4362a0c357356e8b9e6e699b702b33c05be2",
+    "rawLogIncluded": false,
+    "selectedBuildRecords": [
+      {
+        "line": 4319,
+        "timestamp": "2026-12-03T06:44:20.4159244Z",
+        "modelSearch": {
+          "asset": "/model-directory.ee5c872e91274308.json",
+          "models": 18389,
+          "brands": 727,
+          "bytes": 889114,
+          "gzipBytes": 137605
+        },
+        "lineSha256": "a6b65e6a367b5f4214b0b02c8b145d3e48e31522d9707825fbf0bfa1a6f391c4"
+      },
+      {
+        "line": 5104,
+        "timestamp": "2026-12-03T06:50:22.9242245Z",
+        "modelSearch": {
+          "asset": "/model-directory.ee5c872e91274308.json",
+          "models": 18389,
+          "brands": 727,
+          "bytes": 889114,
+          "gzipBytes": 137605
+        },
+        "lineSha256": "6f126b468342996725abff07afbc51df94c5f1edf49b199c0480905212a755e0"
+      }
+    ]
+  },
+  "sourceEvidence": [
+    {
+      "path": "scripts/build-model-search-index.mjs",
+      "sha256": "6ff8728c18137d8eb5a093aafcd3f3d8f70e09fa5b126841ca1362df4cca33b8",
+      "lines": [
+        [
+          10,
+          19
+        ]
+      ],
+      "finding": "Compiles public model-name/alias JSON at build, derives16hex content hash, writes apps/web/public file and client asset manifest."
+    },
+    {
+      "path": "apps/web/package.json",
+      "sha256": "b82ca20f77716a4bb6033853039040048d8221219df3265289f77305d884f1fa",
+      "lines": null,
+      "finding": "prebuild invokes build-model-search-index.mjs."
+    },
+    {
+      "path": "apps/web/lib/catalog/model-suggestion-loader.ts",
+      "sha256": "976065796763235e9a0db4e28ff65a7e2f06289a92e1353fa54d8922b156d1db",
+      "lines": [
+        [
+          1,
+          15
+        ]
+      ],
+      "finding": "Ordinary non-source/non-inventory search fetches manifest.asset as force-cache; live source endpoints are separate branches."
+    },
+    {
+      "path": "apps/web/lib/catalog/model-search-asset.json",
+      "sha256": "1701f1e1a5215d5085fa4320388d83f5df05b846456cb11e459698453bd13e94",
+      "lines": [
+        [
+          1,
+          1
+        ]
+      ],
+      "finding": "Tracked prebuild manifest is old5cb and is replaced by accepted build generation."
+    }
+  ],
+  "conclusion": "The actual denied pathname hash matches the exact generated static asset recorded twice by accepted97. This is an observer binding mismatch; no runtime correction or live asset request was made.",
+  "actions": {
+    "assetGets": 0,
+    "siteCalls": 0,
+    "providerCalls": 0,
+    "nativeCalls": 0
+  }
+}

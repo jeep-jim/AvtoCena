@@ -1,0 +1,59 @@
+✔ denied diagnostic emits only enum, same-origin, fixed public candidate and path/key-name hashes (4.832445ms)
+✔ unknown key names, private paths, authorities, credentials, values and non-enum strings never escape (2.306362ms)
+✔ diagnostic bounded first-blocked samples retain the first later fatal request without admitting it (3.362ms)
+✔ only declared title and diagnostic delta restores the frozen built-asset driver and unchanged guards (7.748632ms)
+✔ only three declared China selections and their canonical/query forms are admitted (2.506563ms)
+✔ optional mount GETs remain blocked while the next genuine catalog request can proceed (2.609054ms)
+✔ auxiliary exceptions do not widen methods, authorization, origin, path, query or source scope (2.107716ms)
+✔ blocked auxiliary GETs preserve request ceilings and separately retain the first later fatal request (1.279326ms)
+✔ write, authorization, source, private and unrelated requests are blocked before any continuation (1.063554ms)
+✔ ordinary China metadata/static assets are allowed; auth, photo and speculative reads are denied without substitution (0.895439ms)
+✔ only the exact accepted build model asset can continue; old, arbitrary and altered requests remain blocked (3.717992ms)
+✔ canonical redirects preserve the exact selection and real RSC MIME/status are required (1.241282ms)
+✔ request ceilings fail closed and admitted RSC completion is distinguished from other responses (1.256342ms)
+✔ invocation is one new branch push on exact child7362 with the original sole parent/tree (3.490996ms)
+✔ actual local Git proof accepts only the three added regular files and rejects tracked mutation (352.722546ms)
+✔ exact health has a fixed anonymous GET, bounded JSON and no arbitrary payload in the receipt (11.721288ms)
+✔ wrong runtime before the first case prevents browser launch and every catalog visit (1.187891ms)
+✔ normal sequence is exactly two widths with exact health before and after each, without a retry (2.395565ms)
+✔ runtime drift after mobile is preserved as failure and prevents the desktop case (1.752963ms)
+✔ global abort bounds even a stalled pre-catalog health read and never launches Chrome (0.613525ms)
+✔ health rejects redirect, oversized declaration, oversized stream, wrong MIME and malformed JSON (3.107852ms)
+✔ settled proof rejects a missing panel, stale query, retained cards, changed document and unavailable data (0.767453ms)
+✔ passive panel observations retain actual gaps and node replacement as a separate UX finding (3.088135ms)
+✔ no-gap samples and truncated/missing coverage never claim proven continuous visibility (11.224047ms)
+✔ late RSC completion after closed-window truncation cannot claim coverage or disappear from the summary (0.756001ms)
+✔ passive close window detects reappearance after an observed removal and does not reopen the panel itself (1.606235ms)
+✔ workflow is push-only/read-only/no-secret with verification before tooling and no release integration (0.484867ms)
+✔ CLI rejects extra arguments without site requests, raw errors, browser launch or a receipt (128.692081ms)
+✔ source-backed title fragments reproduce old concatenation failure and pass both corrected predicates (26.166739ms)
+✖ wrong, missing, empty and duplicate actual title nodes fail without borrowing adjacent trim or weakening word boundaries (21.082435ms)
+✔ failure snapshot exports exact primitive predicates/counts and never arbitrary DOM text or observation identity (3.08709ms)
+✔ failure capture makes one bounded DOM read, preserves caller error state and reports unavailable honestly (1001.849172ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 31
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1809.682163
+
+✖ failing tests:
+
+test at tests/catalog-filter-title-check-20261203.test.mjs:672:1
+✖ wrong, missing, empty and duplicate actual title nodes fail without borrowing adjacent trim or weakening word boundaries (21.082435ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/483fe3e751c3/filter-title-check-7362/tests/catalog-filter-title-check-20261203.test.mjs:681:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

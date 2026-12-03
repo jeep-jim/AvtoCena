@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "baseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "branch": "work/catalog-filter-scope-diagnostic-20261203",
+  "changeStatus": "three_distinct_regular_file_additions",
+  "files": [
+    {
+      "path": ".github/workflows/catalog-filter-scope-diagnostic-20261203.yml",
+      "mode": "100644",
+      "bytes": 3077,
+      "sha256": "2581c84b06854ebda0e62034ba33ff21a10e84171cc9594e40292086ed63eca5",
+      "gitBlob": "a6a9c45d43350cb9335039ed637691cb7daf9e40"
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-scope-diagnostic-20261203.mjs",
+      "mode": "100644",
+      "bytes": 52559,
+      "sha256": "050fe947ed4b164d0bb163d07b06d8d23eaf8bd8cfa1ca2a498fea553fd7b03f",
+      "gitBlob": "5e4d15dfbeb64def086a155a41e9d4cbd1f63276"
+    },
+    {
+      "path": "tests/catalog-filter-scope-diagnostic-20261203.test.mjs",
+      "mode": "100644",
+      "bytes": 32897,
+      "sha256": "6be43420976733caba82748a5bbd2ec1e0311bd7b113549860cf933e957c4d7b",
+      "gitBlob": "5b3ea4f64c5255315ceec479e7ac807ea8def2f9"
+    }
+  ],
+  "patch": {
+    "file": "diagnostic-three-additions.patch",
+    "bytes": 90734,
+    "sha256": "888ff3e1a00b3ccb707ca111a3fac0ab6b35adc5f9a59099962e20afb500afd9"
+  }
+}

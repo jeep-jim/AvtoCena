@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "controllerSha": "7bcda03b697bfd78ede9bde7b220388656c2f461",
+  "controllerTree": "4f19543ebe0dfd12a5998b23c0c6e0086416d823",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "branch": "work/catalog-filter-live-after-release97-20261203",
+  "workflow": ".github/workflows/catalog-filter-live-after-release97-20261203.yml",
+  "artifactName": "catalog-filter-live-after-release97-20261203",
+  "sourceHashes": {
+    ".github/workflows/catalog-filter-live-after-release97-20261203.yml": "2a79e21cb4bb2cc128e1c885fee9a0faa70e05b6e97fe79cd0a522aabc8fc600",
+    "scripts/catalog-next/catalog-filter-live-after-release97-20261203.mjs": "aae9aac3963b8961933028001fa13dfbb21b033299c4446a1c0c14932b9adf96",
+    "tests/catalog-filter-live-after-release97-20261203.test.mjs": "6321c4e48513b432c12d4d261c648aa80c5aa5c12004c0a557183e660382aefd",
+    "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+    "apps/web/app/(public)/cars/layout.tsx": "6429d6f60a8d899896bad762c2d80336cd420caa3639ee378636450241b14c7a",
+    "apps/web/app/(public)/cars/loading.tsx": "95064e8e4835208d2160b2bf684d57fbad09be982d500cc811879d2ed34c6506",
+    "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+    "apps/web/components/catalog/CatalogFilters.tsx": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+    "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+    "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+    "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7",
+    "tests/browser/dealer-selection.mjs": "b8f69a3635fdfb26fe9a1b48fb0191a2252a0985ccdd8eb5a83b5fcfaf2d58c3"
+  },
+  "preparationManifestSha256": "87b66cd1f6da86b5206dd464589b2df02aa299740d52170564247c7e82a67ecd",
+  "preparationPeerReviewSha256": "5ab3cc0064784f3f08e4163e16895c3bf9e3457b8f573437fffa4845f646c115",
+  "nativeSourceProofSha256": "428f245129799090f3b34d3af8f65838e5fdde871058dc9162f893529fc5a425"
+}

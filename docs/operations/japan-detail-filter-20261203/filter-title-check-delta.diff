@@ -1,0 +1,356 @@
+--- frozen-c796/.github/workflows/catalog-filter-title-check-20261203.yml
++++ title-check/.github/workflows/catalog-filter-title-check-20261203.yml
+@@ -1,4 +1,4 @@
+-name: Observe China filters with accepted built directory once
++name: Observe China filters with exact card title checks once
+ on:
+   push:
+     branches: [work/catalog-filter-title-check-20261203]
+--- frozen-c796/scripts/catalog-next/catalog-filter-title-check-20261203.mjs
++++ title-check/scripts/catalog-next/catalog-filter-title-check-20261203.mjs
+@@ -352,7 +352,7 @@
+   }};
+ }
+ 
+-export async function domSnapshot({mobile,stage}) {
++export async function domSnapshot({mobile,stage,diagnostic=false}) {
+   const form=document.querySelector(mobile?'.ac-mobile-filter-sheet':'.ac-catalog-filter-panel');
+   const visible=node=>Boolean(node&&node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden');
+   const input=name=>{
+@@ -361,6 +361,11 @@
+   };
+   const cards=Array.from(document.querySelectorAll('.ac-catalog-results article.ac-catalog-card,.ac-catalog-results article.ac-catalog-list-row'));
+   const required=stage===2?/\bBMW\s+X3\b/i:stage===1?/\bBMW\b/i:null;
++  const titles=cards.map(card=>{
++    const nodes=card.querySelectorAll(card.matches('.ac-catalog-list-row')?'.ac-list-identity > a > strong':'.ac-on-image > .line-clamp-2.font-black');
++    const text=nodes.length===1?nodes[0].textContent||'':'';
++    return {nodes:nodes.length,nonempty:text.trim().length>0,matches:nodes.length===1&&text.trim().length>0&&(!required||required.test(text))};
++  });
+   const countNode=document.querySelector('[data-catalog-loaded-count]');
+   const count=Number(countNode?.getAttribute('data-catalog-loaded-count'));
+   const h1=document.querySelector('.ac-catalog-heading h1');
+@@ -380,7 +385,10 @@
+     cityMatches:city==='Выбрать город. Сейчас: Новокузнецк',headingMatches:h1?.textContent?.trim()===expectedHeading,
+     cards:cards.length,loadedCount:Number.isSafeInteger(count)?count:null,cardOrderSha256,
+     cardLinksPresent:cardPaths.length>0&&cardPaths.every(value=>typeof value==='string'),
+-    cardTitlesMatch:cards.length>0&&(!required||cards.every(card=>required.test(card.textContent||''))),
++    cardTitlesMatch:cards.length>0&&titles.every(title=>title.matches),
++    ...(diagnostic?{titleCounts:{unique:titles.filter(title=>title.nodes===1).length,missing:titles.filter(title=>title.nodes===0).length,
++      duplicate:titles.filter(title=>title.nodes>1).length,empty:titles.filter(title=>title.nodes===1&&!title.nonempty).length,
++      matching:titles.filter(title=>title.matches).length}}:{}),
+     retained:Boolean(document.querySelector('[data-catalog-retained="true"]')),
+     unavailable:Boolean(document.querySelector('[data-supplier-unavailable],.ac-unavailable-page')),
+     bodyFixed:fixed,effectiveScrollY:fixed?Math.max(0,-parseFloat(document.body.style.top)||0):window.scrollY,
+@@ -421,7 +429,7 @@
+     locale:'ru-RU',timezoneId:'Asia/Krasnoyarsk',serviceWorkers:'block',acceptDownloads:false});
+   need((await context.cookies()).length===0,'anonymous_context');entry.initialCookies=0;
+   const page=await context.newPage();page.setDefaultTimeout(LIMITS.actionMs);page.setDefaultNavigationTimeout(LIMITS.actionMs);
+-  let cdp,stage='setup',caseTimer;const responseTasks=new Set();
++  let cdp,stage='setup',caseTimer,token=null;const responseTasks=new Set();
+   const good=()=>{need(!state.failure,'network_scope');need(entry.pageErrors.length===0,'page_error');};
+   const capture=async name=>{const filename=`${width}-${name}.png`;await page.screenshot({path:path.join(output,filename),fullPage:false,timeout:5000});entry.screenshots.push(filename);};
+   try{
+@@ -458,7 +466,7 @@
+     });
+     stage='initial_navigation';const response=await page.goto(catalogTarget(0),{waitUntil:'domcontentloaded'});need(response?.status()===200,'document_status');
+     entry.documentStatus=response.status();
+-    const token=await page.evaluate(()=>window.__acFilterLiveObservation?.documentToken);need(typeof token==='string','document_token');
++    token=await page.evaluate(()=>window.__acFilterLiveObservation?.documentToken);need(typeof token==='string','document_token');
+     const form=()=>page.locator(mobile?'.ac-mobile-filter-sheet':'.ac-catalog-filter-panel');
+     const drainData=async()=>{
+       while(state.pendingDataRequests||responseTasks.size){
+@@ -476,7 +484,11 @@
+           &&f.querySelector('input[name="make"]')?.value===make&&f.querySelector('input[name="model"]')?.value===model
+           &&document.querySelector('.ac-catalog-heading h1')?.textContent?.trim()===heading
+           &&count>0&&cards.length===count&&!document.querySelector('[data-catalog-retained="true"]')
+-          &&(!make||cards.every(card=>new RegExp('\\b'+make+(model?'\\s+'+model:'')+'\\b','i').test(card.textContent||'')));
++          &&cards.every(card=>{
++            const titles=card.querySelectorAll(card.matches('.ac-catalog-list-row')?'.ac-list-identity > a > strong':'.ac-on-image > .line-clamp-2.font-black');
++            const text=titles.length===1?titles[0].textContent||'':'';
++            return titles.length===1&&text.trim().length>0&&(!make||new RegExp('\\b'+make+(model?'\\s+'+model:'')+'\\b','i').test(text));
++          });
+       },{mobile,make:selectionStage>=1?MAKE:'',model:selectionStage===2?MODEL:'',heading:selectionStage===2?'BMW X3 из Китая':selectionStage===1?'BMW из Китая':'Авто из Китая под заказ'});
+       await Promise.all([...responseTasks]);good();
+       const snapshot=checkedSettledSnapshot(await page.evaluate(domSnapshot,{mobile,stage:selectionStage}),{mobile,stage:selectionStage,documentToken:token});
+@@ -551,6 +563,7 @@
+     entry.selectionPreconditionFailed=['brand_precondition','model_precondition'].includes(stage);
+     try{const active=await page.evaluate(()=>window.__acFilterLiveObservation?.finish());if(active)entry.visibility.push(active);}catch{}
+     try{const closed=await page.evaluate(()=>window.__acFilterLiveObservation?.finishClosed());if(closed)entry.closedObservations.push(closed);}catch{}
++    entry.failureSnapshot=await collectFailureSnapshot(page,{mobile,stage:state.maxStage,documentToken:token,state,entry});
+     try{await capture('failure');}catch{}
+   }finally{clearTimeout(caseTimer);entry.finishedAtUtc=iso();await context.close().catch(()=>{});}
+   return entry;
+@@ -559,6 +572,7 @@
+ export const RUNTIME_SOURCE_PATHS=Object.freeze(['apps/web/app/(public)/layout.tsx',
+   'apps/web/app/(public)/cars/layout.tsx','apps/web/app/(public)/cars/loading.tsx',
+   'apps/web/components/catalog/CatalogFilterDisclosure.tsx','apps/web/components/catalog/CatalogFilters.tsx',
++  'apps/web/components/catalog/CatalogCard.tsx',
+   'apps/web/components/layout/OverlayBackHistory.tsx','tests/browser/catalog-filter-persistence-fixture.tsx',
+   'tests/browser/catalog-filter-persistence.mjs','tests/browser/dealer-selection.mjs']);
+ 
+@@ -671,6 +685,38 @@
+   return report;
+ }
+ 
++export function failurePredicateSnapshot(row,{mobile,stage,documentToken,queryMatches,realRscSeen,networkFailureClear,pageErrorsClear}) {
++  need(object(row)&&[0,1,2].includes(stage),'failure_snapshot_shape');
++  const count=value=>Number.isSafeInteger(value)&&value>=0&&value<=1_000_000?value:null;
++  const counts={cards:count(row.cards),loadedCount:count(row.loadedCount),mobilePanelCount:count(row.mobilePanelCount),
++    titlesUnique:count(row.titleCounts?.unique),titlesMissing:count(row.titleCounts?.missing),titlesDuplicate:count(row.titleCounts?.duplicate),
++    titlesEmpty:count(row.titleCounts?.empty),titlesMatching:count(row.titleCounts?.matching)};
++  const predicates={queryMatches:queryMatches===true,sameDocument:typeof documentToken==='string'?row.documentToken===documentToken:null,
++    formVisible:row.formVisible===true,notBusy:row.busy===false,marketMatches:row.market==='china',
++    makeMatches:row.make===(stage>=1?MAKE:''),modelMatches:row.model===(stage===2?MODEL:''),
++    cityMatches:row.cityMatches===true,headingMatches:row.headingMatches===true,cardsPresent:row.cards>0,
++    loadedCountMatches:row.cards>0&&row.cards===row.loadedCount,cardLinksPresent:row.cardLinksPresent===true,
++    cardTitlesMatch:row.cardTitlesMatch===true,notRetained:row.retained===false,notUnavailable:row.unavailable===false,
++    panelStateMatches:mobile?row.mobilePanelCount===1&&row.bodyFixed===true:row.sidebarVisible===true&&row.bodyFixed===false,
++    realRscSeen:realRscSeen===true,networkFailureClear:networkFailureClear===true,pageErrorsClear:pageErrorsClear===true,
++    countsWithinBounds:Object.values(counts).every(value=>value!==null)};
++  return {version:1,available:true,selectionStage:stage,predicates,counts,
++    failedPredicates:Object.entries(predicates).filter(([,value])=>value===false).map(([name])=>name)};
++}
++
++export async function collectFailureSnapshot(page,{mobile,stage,documentToken,state,entry}) {
++  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),1000);
++  try{
++    const row=await bounded(page.evaluate(domSnapshot,{mobile,stage,diagnostic:true}),controller.signal,'failure_snapshot_timeout');
++    const url=new URL(page.url());
++    return failurePredicateSnapshot(row,{mobile,stage,documentToken,
++      queryMatches:url.origin===ORIGIN&&url.pathname===canonicalPath(stage)&&catalogStage(url.href)===stage,
++      realRscSeen:stage===0||entry.rsc.some(value=>value.stage===stage),networkFailureClear:state.failure===null,
++      pageErrorsClear:entry.pageErrors.length===0});
++  }catch{return {version:1,available:false,selectionStage:stage,reason:controller.signal.aborted?'timeout':'unavailable'};}
++  finally{clearTimeout(timer);}
++}
++
+ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+   try{const report=await main();console.log(JSON.stringify(report.verified?report:{kind:report.kind,functionalPassed:report.functionalPassed,
+     cases:report.cases.length,runtimeSha:RUNTIME,visibility:report.visibilityAssessment.requirementStatus}));if(!report.verified&&!report.passed)process.exitCode=1;}
+--- frozen-c796/tests/catalog-filter-title-check-20261203.test.mjs
++++ title-check/tests/catalog-filter-title-check-20261203.test.mjs
+@@ -4,7 +4,7 @@
+ import os from 'node:os';
+ import path from 'node:path';
+ import vm from 'node:vm';
+-import {createHash} from 'node:crypto';
++import {createHash,webcrypto} from 'node:crypto';
+ import {execFileSync} from 'node:child_process';
+ import {fileURLToPath} from 'node:url';
+ import {
+@@ -14,6 +14,7 @@
+   verifyInvocation,verifiedLocalInvocation,installPanelObservation,checkedSettledSnapshot,
+   observeSequence,summarizeVisibility,closedWindowEvidence,
+   BLOCKED_DIAGNOSTIC_LIMIT,blockedRequestDescriptor,
++  domSnapshot,failurePredicateSnapshot,collectFailureSnapshot,RUNTIME_SOURCE_PATHS,
+ } from '../scripts/catalog-next/catalog-filter-title-check-20261203.mjs';
+ 
+ const ROOT=fileURLToPath(new URL('../',import.meta.url));
+@@ -46,6 +47,52 @@
+ };
+ const health=()=>jsonResponse({ok:true,releaseSha:RUNTIME,private:PRIVATE});
+ 
++function restoreBuiltAssetDriver(value){
++  let source=value.replaceAll('catalog-filter-title-check','catalog-filter-built-asset');
++  const deltas=[
++  [
++    "}\n\nexport async function domSnapshot({mobile,stage,diagnostic=false}) {\n  const form=document.querySelector(mobile?'.ac-mobile-filter-sheet':'.ac-catalog-filter-panel');\n  const visible=node=>Boolean(node&&node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden');\n",
++    "}\n\nexport async function domSnapshot({mobile,stage}) {\n  const form=document.querySelector(mobile?'.ac-mobile-filter-sheet':'.ac-catalog-filter-panel');\n  const visible=node=>Boolean(node&&node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden');\n"
++  ],
++  [
++    "  const cards=Array.from(document.querySelectorAll('.ac-catalog-results article.ac-catalog-card,.ac-catalog-results article.ac-catalog-list-row'));\n  const required=stage===2?/\\bBMW\\s+X3\\b/i:stage===1?/\\bBMW\\b/i:null;\n  const titles=cards.map(card=>{\n    const nodes=card.querySelectorAll(card.matches('.ac-catalog-list-row')?'.ac-list-identity > a > strong':'.ac-on-image > .line-clamp-2.font-black');\n    const text=nodes.length===1?nodes[0].textContent||'':'';\n    return {nodes:nodes.length,nonempty:text.trim().length>0,matches:nodes.length===1&&text.trim().length>0&&(!required||required.test(text))};\n  });\n  const countNode=document.querySelector('[data-catalog-loaded-count]');\n  const count=Number(countNode?.getAttribute('data-catalog-loaded-count'));\n",
++    "  const cards=Array.from(document.querySelectorAll('.ac-catalog-results article.ac-catalog-card,.ac-catalog-results article.ac-catalog-list-row'));\n  const required=stage===2?/\\bBMW\\s+X3\\b/i:stage===1?/\\bBMW\\b/i:null;\n  const countNode=document.querySelector('[data-catalog-loaded-count]');\n  const count=Number(countNode?.getAttribute('data-catalog-loaded-count'));\n"
++  ],
++  [
++    "    cards:cards.length,loadedCount:Number.isSafeInteger(count)?count:null,cardOrderSha256,\n    cardLinksPresent:cardPaths.length>0&&cardPaths.every(value=>typeof value==='string'),\n    cardTitlesMatch:cards.length>0&&titles.every(title=>title.matches),\n    ...(diagnostic?{titleCounts:{unique:titles.filter(title=>title.nodes===1).length,missing:titles.filter(title=>title.nodes===0).length,\n      duplicate:titles.filter(title=>title.nodes>1).length,empty:titles.filter(title=>title.nodes===1&&!title.nonempty).length,\n      matching:titles.filter(title=>title.matches).length}}:{}),\n    retained:Boolean(document.querySelector('[data-catalog-retained=\"true\"]')),\n    unavailable:Boolean(document.querySelector('[data-supplier-unavailable],.ac-unavailable-page')),\n",
++    "    cards:cards.length,loadedCount:Number.isSafeInteger(count)?count:null,cardOrderSha256,\n    cardLinksPresent:cardPaths.length>0&&cardPaths.every(value=>typeof value==='string'),\n    cardTitlesMatch:cards.length>0&&(!required||cards.every(card=>required.test(card.textContent||''))),\n    retained:Boolean(document.querySelector('[data-catalog-retained=\"true\"]')),\n    unavailable:Boolean(document.querySelector('[data-supplier-unavailable],.ac-unavailable-page')),\n"
++  ],
++  [
++    "  need((await context.cookies()).length===0,'anonymous_context');entry.initialCookies=0;\n  const page=await context.newPage();page.setDefaultTimeout(LIMITS.actionMs);page.setDefaultNavigationTimeout(LIMITS.actionMs);\n  let cdp,stage='setup',caseTimer,token=null;const responseTasks=new Set();\n  const good=()=>{need(!state.failure,'network_scope');need(entry.pageErrors.length===0,'page_error');};\n  const capture=async name=>{const filename=`${width}-${name}.png`;await page.screenshot({path:path.join(output,filename),fullPage:false,timeout:5000});entry.screenshots.push(filename);};\n",
++    "  need((await context.cookies()).length===0,'anonymous_context');entry.initialCookies=0;\n  const page=await context.newPage();page.setDefaultTimeout(LIMITS.actionMs);page.setDefaultNavigationTimeout(LIMITS.actionMs);\n  let cdp,stage='setup',caseTimer;const responseTasks=new Set();\n  const good=()=>{need(!state.failure,'network_scope');need(entry.pageErrors.length===0,'page_error');};\n  const capture=async name=>{const filename=`${width}-${name}.png`;await page.screenshot({path:path.join(output,filename),fullPage:false,timeout:5000});entry.screenshots.push(filename);};\n"
++  ],
++  [
++    "    stage='initial_navigation';const response=await page.goto(catalogTarget(0),{waitUntil:'domcontentloaded'});need(response?.status()===200,'document_status');\n    entry.documentStatus=response.status();\n    token=await page.evaluate(()=>window.__acFilterLiveObservation?.documentToken);need(typeof token==='string','document_token');\n    const form=()=>page.locator(mobile?'.ac-mobile-filter-sheet':'.ac-catalog-filter-panel');\n    const drainData=async()=>{\n",
++    "    stage='initial_navigation';const response=await page.goto(catalogTarget(0),{waitUntil:'domcontentloaded'});need(response?.status()===200,'document_status');\n    entry.documentStatus=response.status();\n    const token=await page.evaluate(()=>window.__acFilterLiveObservation?.documentToken);need(typeof token==='string','document_token');\n    const form=()=>page.locator(mobile?'.ac-mobile-filter-sheet':'.ac-catalog-filter-panel');\n    const drainData=async()=>{\n"
++  ],
++  [
++    "          &&document.querySelector('.ac-catalog-heading h1')?.textContent?.trim()===heading\n          &&count>0&&cards.length===count&&!document.querySelector('[data-catalog-retained=\"true\"]')\n          &&cards.every(card=>{\n            const titles=card.querySelectorAll(card.matches('.ac-catalog-list-row')?'.ac-list-identity > a > strong':'.ac-on-image > .line-clamp-2.font-black');\n            const text=titles.length===1?titles[0].textContent||'':'';\n            return titles.length===1&&text.trim().length>0&&(!make||new RegExp('\\\\b'+make+(model?'\\\\s+'+model:'')+'\\\\b','i').test(text));\n          });\n      },{mobile,make:selectionStage>=1?MAKE:'',model:selectionStage===2?MODEL:'',heading:selectionStage===2?'BMW X3 из Китая':selectionStage===1?'BMW из Китая':'Авто из Китая под заказ'});\n      await Promise.all([...responseTasks]);good();\n",
++    "          &&document.querySelector('.ac-catalog-heading h1')?.textContent?.trim()===heading\n          &&count>0&&cards.length===count&&!document.querySelector('[data-catalog-retained=\"true\"]')\n          &&(!make||cards.every(card=>new RegExp('\\\\b'+make+(model?'\\\\s+'+model:'')+'\\\\b','i').test(card.textContent||'')));\n      },{mobile,make:selectionStage>=1?MAKE:'',model:selectionStage===2?MODEL:'',heading:selectionStage===2?'BMW X3 из Китая':selectionStage===1?'BMW из Китая':'Авто из Китая под заказ'});\n      await Promise.all([...responseTasks]);good();\n"
++  ],
++  [
++    "    try{const active=await page.evaluate(()=>window.__acFilterLiveObservation?.finish());if(active)entry.visibility.push(active);}catch{}\n    try{const closed=await page.evaluate(()=>window.__acFilterLiveObservation?.finishClosed());if(closed)entry.closedObservations.push(closed);}catch{}\n    entry.failureSnapshot=await collectFailureSnapshot(page,{mobile,stage:state.maxStage,documentToken:token,state,entry});\n    try{await capture('failure');}catch{}\n  }finally{clearTimeout(caseTimer);entry.finishedAtUtc=iso();await context.close().catch(()=>{});}\n",
++    "    try{const active=await page.evaluate(()=>window.__acFilterLiveObservation?.finish());if(active)entry.visibility.push(active);}catch{}\n    try{const closed=await page.evaluate(()=>window.__acFilterLiveObservation?.finishClosed());if(closed)entry.closedObservations.push(closed);}catch{}\n    try{await capture('failure');}catch{}\n  }finally{clearTimeout(caseTimer);entry.finishedAtUtc=iso();await context.close().catch(()=>{});}\n"
++  ],
++  [
++    "  'apps/web/app/(public)/cars/layout.tsx','apps/web/app/(public)/cars/loading.tsx',\n  'apps/web/components/catalog/CatalogFilterDisclosure.tsx','apps/web/components/catalog/CatalogFilters.tsx',\n  'apps/web/components/catalog/CatalogCard.tsx',\n  'apps/web/components/layout/OverlayBackHistory.tsx','tests/browser/catalog-filter-persistence-fixture.tsx',\n  'tests/browser/catalog-filter-persistence.mjs','tests/browser/dealer-selection.mjs']);\n",
++    "  'apps/web/app/(public)/cars/layout.tsx','apps/web/app/(public)/cars/loading.tsx',\n  'apps/web/components/catalog/CatalogFilterDisclosure.tsx','apps/web/components/catalog/CatalogFilters.tsx',\n  'apps/web/components/layout/OverlayBackHistory.tsx','tests/browser/catalog-filter-persistence-fixture.tsx',\n  'tests/browser/catalog-filter-persistence.mjs','tests/browser/dealer-selection.mjs']);\n"
++  ],
++  [
++    "}\n\nexport function failurePredicateSnapshot(row,{mobile,stage,documentToken,queryMatches,realRscSeen,networkFailureClear,pageErrorsClear}) {\n  need(object(row)&&[0,1,2].includes(stage),'failure_snapshot_shape');\n  const count=value=>Number.isSafeInteger(value)&&value>=0&&value<=1_000_000?value:null;\n  const counts={cards:count(row.cards),loadedCount:count(row.loadedCount),mobilePanelCount:count(row.mobilePanelCount),\n    titlesUnique:count(row.titleCounts?.unique),titlesMissing:count(row.titleCounts?.missing),titlesDuplicate:count(row.titleCounts?.duplicate),\n    titlesEmpty:count(row.titleCounts?.empty),titlesMatching:count(row.titleCounts?.matching)};\n  const predicates={queryMatches:queryMatches===true,sameDocument:typeof documentToken==='string'?row.documentToken===documentToken:null,\n    formVisible:row.formVisible===true,notBusy:row.busy===false,marketMatches:row.market==='china',\n    makeMatches:row.make===(stage>=1?MAKE:''),modelMatches:row.model===(stage===2?MODEL:''),\n    cityMatches:row.cityMatches===true,headingMatches:row.headingMatches===true,cardsPresent:row.cards>0,\n    loadedCountMatches:row.cards>0&&row.cards===row.loadedCount,cardLinksPresent:row.cardLinksPresent===true,\n    cardTitlesMatch:row.cardTitlesMatch===true,notRetained:row.retained===false,notUnavailable:row.unavailable===false,\n    panelStateMatches:mobile?row.mobilePanelCount===1&&row.bodyFixed===true:row.sidebarVisible===true&&row.bodyFixed===false,\n    realRscSeen:realRscSeen===true,networkFailureClear:networkFailureClear===true,pageErrorsClear:pageErrorsClear===true,\n    countsWithinBounds:Object.values(counts).every(value=>value!==null)};\n  return {version:1,available:true,selectionStage:stage,predicates,counts,\n    failedPredicates:Object.entries(predicates).filter(([,value])=>value===false).map(([name])=>name)};\n}\n\nexport async function collectFailureSnapshot(page,{mobile,stage,documentToken,state,entry}) {\n  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),1000);\n  try{\n    const row=await bounded(page.evaluate(domSnapshot,{mobile,stage,diagnostic:true}),controller.signal,'failure_snapshot_timeout');\n    const url=new URL(page.url());\n    return failurePredicateSnapshot(row,{mobile,stage,documentToken,\n      queryMatches:url.origin===ORIGIN&&url.pathname===canonicalPath(stage)&&catalogStage(url.href)===stage,\n      realRscSeen:stage===0||entry.rsc.some(value=>value.stage===stage),networkFailureClear:state.failure===null,\n      pageErrorsClear:entry.pageErrors.length===0});\n  }catch{return {version:1,available:false,selectionStage:stage,reason:controller.signal.aborted?'timeout':'unavailable'};}\n  finally{clearTimeout(timer);}\n}\n\nif(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){\n  try{const report=await main();console.log(JSON.stringify(report.verified?report:{kind:report.kind,functionalPassed:report.functionalPassed,\n",
++    "}\n\nif(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){\n  try{const report=await main();console.log(JSON.stringify(report.verified?report:{kind:report.kind,functionalPassed:report.functionalPassed,\n"
++  ]
++];
++  for(const [after,before] of deltas){assert.equal(source.split(after).length,2);source=source.replace(after,before);}
++  assert.equal(createHash('sha256').update(source).digest('hex'),'5399393bd51c3cf7e9f0b7a5f3741a85a2dbc1beb5f0f9f6bf0c0bf417979a6f');
++  return source;
++}
++
++
+ test('denied diagnostic emits only enum, same-origin, fixed public candidate and path/key-name hashes',()=>{
+   const value=blockedRequestDescriptor({url:ORIGIN+'/api/autobot?market='+PRIVATE+'&city='+PRIVATE,
+     method:'GET',resourceType:'Fetch'});
+@@ -96,8 +143,8 @@
+   assert.equal(JSON.stringify({samples:state.blockedRequestSamples,first:state.firstFailureRequest}).includes(PRIVATE),false);
+ });
+ 
+-test('only denied auxiliary and exact built-asset classifier deltas; health, journey and visibility remain source-pinned',()=>{
+-  const source=fs.readFileSync(path.join(ROOT,DRIVER),'utf8');
++test('only declared title and diagnostic delta restores the frozen built-asset driver and unchanged guards',()=>{
++  const source=restoreBuiltAssetDriver(fs.readFileSync(path.join(ROOT,DRIVER),'utf8'));
+   const auxiliary=`    // Source-confirmed optional mount reads: deny, do not substitute or send.
+     // The saved-preview route bounds its decoded ids value at 6000 characters.
+     if((url.pathname==='/api/catalog/rates'||url.pathname==='/api/autobot')&&!url.search
+@@ -524,3 +571,143 @@
+   assert.equal(failure.stderr.includes(PRIVATE),false);
+   assert.equal(fs.existsSync(path.join(ROOT,'artifacts/catalog-filter-title-check/results.json')),false);
+ });
++
++
++// Inert DOM fragment harness: element textContent concatenates adjacent text
++// nodes, and the generic direct-child selector matcher uses the source markup.
++// It does not launch a browser, fetch a resource or claim live UI acceptance.
++class FragmentNode {
++  constructor(tag,attrs={},children=[]){this.tag=tag;this.attrs=attrs;this.children=[];this.parent=null;for(const child of children)this.append(child);}
++  append(child){this.children.push(child);if(typeof child!=='string')child.parent=this;}
++  get textContent(){return this.children.map(child=>typeof child==='string'?child:child.textContent).join('');}
++  getAttribute(name){return this.attrs[name]??null;}
++  getClientRects(){return [{}];}
++  matches(selector){
++    let attr=null;const m=selector.match(/^(.*?)\[([\w-]+)(\*=|=)"([^"]*)"\]$/);
++    if(m){selector=m[1];attr=m;}
++    const s=selector.match(/^([a-z][a-z0-9-]*)?((?:\.[\w-]+)*)$/i);assert.ok(s,'unsupported inert selector');
++    if(s[1]&&this.tag!==s[1])return false;
++    if(s[2].split('.').filter(Boolean).some(name=>!(this.attrs.class||'').split(/\s+/).includes(name)))return false;
++    return !attr||(attr[3]==='='?this.getAttribute(attr[2])===attr[4]:(this.getAttribute(attr[2])||'').includes(attr[4]));
++  }
++  querySelectorAll(selector){
++    const parts=selector.split(/\s*>\s*/),nodes=[];
++    const visit=node=>{for(const child of node.children)if(typeof child!=='string'){nodes.push(child);visit(child);}};visit(this);
++    return nodes.filter(node=>{let current=node;for(let i=parts.length-1;i>=0;i--){if(!current?.matches(parts[i]))return false;current=current.parent;}return true;});
++  }
++  querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
++}
++function fragment(markup){
++  const root=new FragmentNode('fragment'),stack=[root];
++  for(const token of markup.match(/<\/?[^>]+>|[^<]+/g)||[]){
++    if(token.startsWith('</')){assert.equal(stack.pop().tag,token.slice(2,-1));continue;}
++    if(token.startsWith('<')){
++      const m=token.match(/^<([a-z][a-z0-9-]*)([^>]*)>$/i);assert.ok(m);const attrs={};
++      for(const a of m[2].matchAll(/([\w:-]+)(?:="([^"]*)")?/g))attrs[a[1]]=a[2]??'';
++      const node=new FragmentNode(m[1],attrs);stack.at(-1).append(node);stack.push(node);
++    }else stack.at(-1).append(token);
++  }
++  assert.equal(stack.length,1);assert.equal(root.children.length,1);return root.children[0];
++}
++function cardFragment({title='BMW X3',variant='Facelift xDrive25i Luxury',missing=false,duplicate=false,list=false}={}){
++  const text=missing?'':list?'<strong>'+title+'</strong>':'<div class="line-clamp-2 min-w-0 font-black">'+title+'</div>';
++  if(list)return fragment('<article class="ac-catalog-list-row"><div class="ac-list-identity"><a href="/cars/offer/fixture/title">'+text+(duplicate?text:'')+'</a><span>'+variant+'</span></div></article>');
++  return fragment('<article class="ac-catalog-card"><a href="/cars/offer/fixture/title"><div class="ac-on-image">Китай</div><div class="ac-on-image">'+text+(duplicate?text:'')+'</div><div class="ac-catalog-card-body"><div data-china-variant=""><p>'+variant+'</p></div></div></a><button class="ac-on-image">Избранное</button></article>');
++}
++function titleDom(cards,{mobile=true,stage=2}={}){
++  const values={make:stage>=1?'BMW':'',model:stage===2?'X3':'',market:'china'};
++  const form={getClientRects:()=>[{}],getAttribute:()=>null,querySelector(selector){
++    const input=selector.match(/^input\[name="(make|model|market)"\]$/);if(input)return {value:values[input[1]]};
++    if(selector==='button[aria-label^="Выбрать город."]')return {getAttribute:()=> 'Выбрать город. Сейчас: Новокузнецк'};
++    throw Error('unexpected inert form selector');
++  }};
++  const sidebar={getClientRects:()=>[{}],scrollTop:0};
++  const document={body:{style:{position:mobile?'fixed':'',top:mobile?'-900px':''}},querySelector(selector){
++    if(['.ac-mobile-filter-sheet','.ac-catalog-filter-panel'].includes(selector))return form;
++    if(selector==='.ac-catalog-sidebar')return sidebar;
++    if(selector==='[data-catalog-loaded-count]')return {getAttribute:()=>String(cards.length)};
++    if(selector==='.ac-catalog-heading h1')return {textContent:stage===2?'BMW X3 из Китая':stage===1?'BMW из Китая':'Авто из Китая под заказ'};
++    if(selector==='.ac-public-header')return {getBoundingClientRect:()=>({bottom:80})};
++    if(['[data-catalog-retained="true"]','[data-supplier-unavailable],.ac-unavailable-page'].includes(selector))return null;
++    throw Error('unexpected inert document selector');
++  },querySelectorAll(selector){
++    if(selector==='.ac-catalog-results article.ac-catalog-card,.ac-catalog-results article.ac-catalog-list-row')return cards;
++    if(selector==='.ac-mobile-filter-sheet')return mobile?[form]:[];
++    throw Error('unexpected inert document selectorAll');
++  }};
++  return {document,window:{__acFilterLiveObservation:{documentToken:'doc'},scrollY:0},getComputedStyle:()=>({visibility:'visible'}),
++    crypto:webcrypto,TextEncoder,URL,location:{origin:ORIGIN},innerWidth:mobile?390:1440,innerHeight:900};
++}
++const titleSource=()=>fs.readFileSync(path.join(ROOT,DRIVER),'utf8');
++function settleCallback(source){
++  const prefix='await page.waitForFunction(',marker=prefix+'({mobile,make,model,heading})=>{';
++  const start=source.indexOf(marker)+prefix.length,end=source.indexOf(',{mobile,make:selectionStage',start);
++  assert.ok(start>=prefix.length&&end>start);return source.slice(start,end);
++}
++async function evaluateTitleSource(source,context,{mobile=true,stage=2,diagnostic=false}={}){
++  const start=source.indexOf('export async function domSnapshot'),end=source.indexOf('export function checkedSettledSnapshot',start);
++  const fn=source.slice(start,end).replace(/^export /,'').trim();
++  const snapshot=await vm.runInNewContext('('+fn+')('+JSON.stringify({mobile,stage,diagnostic})+')',context,{timeout:1000});
++  const args={mobile,make:stage>=1?'BMW':'',model:stage===2?'X3':'',heading:stage===2?'BMW X3 из Китая':stage===1?'BMW из Китая':'Авто из Китая под заказ'};
++  const settled=vm.runInNewContext('('+settleCallback(source)+')('+JSON.stringify(args)+')',context,{timeout:1000});
++  return {snapshot:JSON.parse(JSON.stringify(snapshot)),settled:Boolean(settled)};
++}
++
++test('source-backed title fragments reproduce old concatenation failure and pass both corrected predicates',async()=>{
++  const cards=Array.from({length:24},(_,i)=>cardFragment({title:i<22?'BMW X3':'BMW X3 (Import)'}));
++  assert.equal(cards[0].querySelector('.ac-on-image').textContent,'Китай');
++  assert.ok(cards[0].textContent.includes('BMW X3Facelift'));
++  assert.equal(cards.filter(card=>/\bBMW\s+X3\b/i.test(card.textContent)).length,2);
++  const source=titleSource(),context=titleDom(cards),legacy=await evaluateTitleSource(restoreBuiltAssetDriver(source),context);
++  assert.equal(legacy.snapshot.cardTitlesMatch,false);assert.equal(legacy.settled,false);
++  const current=await evaluateTitleSource(source,context,{diagnostic:true});
++  assert.equal(current.snapshot.cardTitlesMatch,true);assert.equal(current.settled,true);
++  assert.deepEqual(current.snapshot.titleCounts,{unique:24,missing:0,duplicate:0,empty:0,matching:24});
++  assert.equal(checkedSettledSnapshot(current.snapshot,{mobile:true,stage:2,documentToken:'doc'}).cardTitlesMatch,true);
++  assert.ok(RUNTIME_SOURCE_PATHS.includes('apps/web/components/catalog/CatalogCard.tsx'));
++  const list=await evaluateTitleSource(source,titleDom([cardFragment({list:true})],{mobile:false}),{mobile:false});
++  assert.equal(list.snapshot.cardTitlesMatch,true);assert.equal(list.settled,true);
++});
++
++test('wrong, missing, empty and duplicate actual title nodes fail without borrowing adjacent trim or weakening word boundaries',async()=>{
++  const source=titleSource();
++  for(const change of [{title:'BMW X5',variant:'Facelift BMW X3 xDrive'},{title:'BMW X30'},{title:'BMW X3M'},
++    {title:'BMW X3Facelift'},{missing:true},{title:' '},{duplicate:true},{list:true,duplicate:true}]){
++    const cards=[cardFragment(change)],result=await evaluateTitleSource(source,titleDom(cards),{diagnostic:true});
++    assert.equal(result.snapshot.cardTitlesMatch,false);assert.equal(result.settled,false);
++    assert.throws(()=>checkedSettledSnapshot(result.snapshot,{mobile:true,stage:2,documentToken:'doc'}),/filter_live_settled_result/);
++  }
++  const misleading=titleDom([cardFragment({title:'BMW X5',variant:'Facelift BMW X3 xDrive'})]);
++  assert.equal((await evaluateTitleSource(restoreBuiltAssetDriver(source),misleading)).snapshot.cardTitlesMatch,true);
++  const empty=await evaluateTitleSource(source,titleDom([cardFragment({missing:true})],{stage:0}),{stage:0});
++  assert.equal(empty.snapshot.cardTitlesMatch,false);assert.equal(empty.settled,false);
++});
++
++test('failure snapshot exports exact primitive predicates/counts and never arbitrary DOM text or observation identity',()=>{
++  const options={mobile:true,stage:2,documentToken:PRIVATE,queryMatches:true,realRscSeen:true,networkFailureClear:true,pageErrorsClear:true};
++  const row={...settled(true),documentToken:PRIVATE,titleCounts:{unique:24,missing:0,duplicate:0,empty:0,matching:24},rawHtml:PRIVATE,url:PRIVATE,headers:{Authorization:PRIVATE}};
++  const valid=failurePredicateSnapshot(row,options);
++  assert.equal(valid.available,true);assert.deepEqual(valid.failedPredicates,[]);assert.equal(JSON.stringify(valid).includes(PRIVATE),false);
++  assert.deepEqual(Object.keys(valid),['version','available','selectionStage','predicates','counts','failedPredicates']);
++  for(const value of Object.values(valid.predicates))assert.equal(typeof value,'boolean');
++  for(const value of Object.values(valid.counts))assert.equal(Number.isSafeInteger(value),true);
++  const bad=failurePredicateSnapshot({...row,make:PRIVATE,cardTitlesMatch:false,cards:1_000_001,loadedCount:NaN,
++    titleCounts:{unique:PRIVATE,missing:-1,duplicate:Infinity,empty:0,matching:0}}, {...options,documentToken:null,queryMatches:false});
++  assert.equal(bad.predicates.sameDocument,null);assert.equal(bad.predicates.countsWithinBounds,false);
++  assert.equal(bad.counts.cards,null);assert.equal(bad.counts.loadedCount,null);assert.equal(bad.counts.titlesUnique,null);
++  assert.deepEqual(bad.failedPredicates,Object.entries(bad.predicates).filter(([,v])=>v===false).map(([k])=>k));
++  assert.equal(JSON.stringify(bad).includes(PRIVATE),false);assert.ok(bad.failedPredicates.includes('cardTitlesMatch'));
++});
++
++test('failure capture makes one bounded DOM read, preserves caller error state and reports unavailable honestly',async()=>{
++  const row={...settled(true),titleCounts:{unique:24,missing:0,duplicate:0,empty:0,matching:24}};
++  const state=Object.freeze({failure:null}),entry=Object.freeze({error:{stage:'model_change',code:'original_failure'},passed:false,rsc:[{stage:2}],pageErrors:[]});
++  const options={mobile:true,stage:2,documentToken:'doc',state,entry};let calls=0;
++  const good={evaluate:async(fn,args)=>{calls++;assert.equal(fn,domSnapshot);assert.deepEqual(args,{mobile:true,stage:2,diagnostic:true});return row;},url:()=>catalogTarget(2)};
++  assert.equal((await collectFailureSnapshot(good,options)).available,true);assert.equal(calls,1);
++  assert.equal(entry.error.code,'original_failure');assert.equal(entry.passed,false);
++  calls=0;const unavailable=await collectFailureSnapshot({evaluate:async()=>{calls++;throw Error(PRIVATE);}},options);
++  assert.deepEqual(unavailable,{version:1,available:false,selectionStage:2,reason:'unavailable'});assert.equal(calls,1);
++  calls=0;const timed=await collectFailureSnapshot({evaluate:()=>{calls++;return new Promise(()=>{});}},options);
++  assert.deepEqual(timed,{version:1,available:false,selectionStage:2,reason:'timeout'});assert.equal(calls,1);
++});

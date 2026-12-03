@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "kind": "ordinary_ui_observer_predicate_diagnosis",
+  "observedAtUtcUpperBound": "2026-12-03 08:04:50 UTC",
+  "exactVisitTimestampCaptured": false,
+  "site": "https://avtocena.com",
+  "tabId": "10",
+  "currentUrl": "https://avtocena.com/cars/china/BMW/X3?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+  "method": "One ordinary focused browser navigation; read-only DOM inspection through CUA",
+  "observed": {
+    "heading": "BMW X3 из Китая",
+    "cards": 24,
+    "loadedCount": 24,
+    "ariaBusy": "false",
+    "retainedMarkerPresent": false,
+    "wholeArticleModelRegexMatches": 2,
+    "uniqueVisibleTitleSelector": ".ac-on-image > .line-clamp-2.font-black",
+    "titleNodesPerCard": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "visibleTitleModelRegexMatches": 24,
+    "distinctVisibleTitles": [
+      "BMW X3",
+      "BMW X3 (Import)"
+    ],
+    "exampleWholeArticlePrefixes": [
+      "КитайКитайBMW X3Facelift xDrive30i",
+      "КитайКитайBMW X3xDrive30L"
+    ]
+  },
+  "correctedInspection": {
+    "initialBroadSelector": ".ac-on-image",
+    "initialBroadSelectorReturned": "КитайКитай",
+    "initialBroadSelectorRejected": true,
+    "reason": "That class also labels the country badge; only the uniquely observed actual title child was then inspected."
+  },
+  "inference": "The whole-article textContent predicate is not a valid semantic title test because adjacent elements concatenate without separator. This defect is reproducible on this later page; the historical run remains failed and did not export its last individual false predicate.",
+  "historicalRun": {
+    "id": 47062190846,
+    "retroactivePassClaimed": false
+  },
+  "scopeLimits": [
+    "Direct page observation, not a repeated mobile selection journey",
+    "Desktop viewport, no physical iPhone/Android verification",
+    "No manual-close or Back conclusion in this observation",
+    "Health/runtime endpoint was not requested for this separate browser visit",
+    "Ordinary mounted public browser requests were not fenced or individually counted; no direct operator provider API request or response substitution"
+  ],
+  "relatedExistingActyTab": {
+    "tabId": "9",
+    "reloaded": false,
+    "cardStillRendered": true,
+    "similarResultsPartialMessage": "Часть похожих предложений пока не загрузилась.",
+    "browsingIssueId": "a837b6c6-db14-4bef-a5c8-44d3fbf1bb83",
+    "reportedDocumentHttpStatus": 200,
+    "reportedFailedRequests": [],
+    "meaning": "Reading the existing previously opened document is not a fresh Acty request or proof of a new upstream failure."
+  }
+}

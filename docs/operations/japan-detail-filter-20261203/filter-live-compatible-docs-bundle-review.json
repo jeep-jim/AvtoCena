@@ -1,0 +1,368 @@
+{
+  "schemaVersion": 1,
+  "kind": "compatible_filter_documentation_bundle_review",
+  "preparedAtUtc": "2026-12-03T07:47:36.889963Z",
+  "status": "prepared_locally_not_published",
+  "payloadFiles": 28,
+  "payloadBytes": 260383,
+  "allCopiesByteIdentical": true,
+  "sourceBinding": {
+    "controllerSha": "39021778983ac358ec33ac6e306903ac41cb2466",
+    "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "branch": "work/catalog-filter-live-compatible-20261203",
+    "peerReviewSha256": "e2fa9b1e559233d0b87c96aa5625e099185f8fac055fe35c033b9ac838dfbf00"
+  },
+  "frozenReceipt": {
+    "freezeSha256": "3cedd517c39485388ee92edfddb80a7f93a7fc6f6cdba8f27852855d522324a9",
+    "packageSha256": "16583819411d9cfa667a6c556c07226d21551e6859ec6eeb39c2408db2e83e4a",
+    "frozenFileCount": 17,
+    "safePackageFileCount": 19,
+    "allFrozenFilesRehashedAndMatched": true,
+    "rootReadbackSha256": "00e83cad6ad80718fbbc507e68d3b7b5c1979582f38cf62162c641bbcbd1fc45",
+    "frozenAtUtc": "2026-12-03T07:42:12.938577+00:00",
+    "rootReadbackAtUtc": "2026-12-03T07:44:36.302214+00:00",
+    "activationRecordedAtUtc": "2026-12-03 07:44:59 UTC",
+    "actualCompatibilityOutcomeIncluded": false
+  },
+  "files": [
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-live-compatible-manifest.json",
+      "bytes": 1385,
+      "sha256": "90e963414aa571413497d8412fd7281c9a43784e7a50cc2b94255a5c9bbbfc2a",
+      "sourceRelativeToWorkspace": "filter-live-compatible-preparation/file-manifest.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-live-compatible-preparation.json",
+      "bytes": 8060,
+      "sha256": "3536d4f5678df30fa3b13834c3a922ec37aaa4b98e4b4a65ea3718ab855d717a",
+      "sourceRelativeToWorkspace": "filter-live-compatible-preparation/preparation-review.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-live-compatible-validation.json",
+      "bytes": 2404,
+      "sha256": "3076b533f5dd0e94d8ed0d0fe38dcc508bd45b21cbb223515405f075a4a5b2aa",
+      "sourceRelativeToWorkspace": "filter-live-compatible-preparation/validation.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-live-compatible-offline-tests.log",
+      "bytes": 3147,
+      "sha256": "1a0a0ca45d23a8f2a221b4f3eefbb881eb3dfd4321e0a243ccc3baaf0c4d6540",
+      "sourceRelativeToWorkspace": "filter-live-compatible-preparation/offline-tests.log",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-live-compatible-three-additions.patch",
+      "bytes": 97508,
+      "sha256": "db3e542d9c08d4db60f5a2108ced822f0f5b7df937d4764482263ac404cd8eb2",
+      "sourceRelativeToWorkspace": "filter-live-compatible-preparation/compatible-three-additions.patch",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-live-compatible-delta.diff",
+      "bytes": 13587,
+      "sha256": "20b480292973287395cbdccbc83afa1292158a927f3e3477d3e1fe0d86fced8a",
+      "sourceRelativeToWorkspace": "filter-live-compatible-preparation/comparison-with-frozen-diagnostic.diff",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-live-compatible-independent-review.json",
+      "bytes": 9191,
+      "sha256": "e2fa9b1e559233d0b87c96aa5625e099185f8fac055fe35c033b9ac838dfbf00",
+      "sourceRelativeToWorkspace": "filter-live-compatible-independent-review/independent-review.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-live-compatible-root-freeze-readback.json",
+      "bytes": 706,
+      "sha256": "00e83cad6ad80718fbbc507e68d3b7b5c1979582f38cf62162c641bbcbd1fc45",
+      "sourceRelativeToWorkspace": "filter-live-compatible-publication/root-freeze-readback.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "docs/operations/japan-detail-filter-20261203/filter-live-compatible-activation.json",
+      "bytes": 660,
+      "sha256": "506c2c46768c512b39aaa1c0f1ccb057c0e9f138823f046f18719dba82be64d6",
+      "sourceRelativeToWorkspace": "filter-live-compatible-publication/activation.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/FREEZE.json",
+      "bytes": 3347,
+      "sha256": "3cedd517c39485388ee92edfddb80a7f93a7fc6f6cdba8f27852855d522324a9",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/FREEZE.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/PACKAGE.json",
+      "bytes": 3184,
+      "sha256": "16583819411d9cfa667a6c556c07226d21551e6859ec6eeb39c2408db2e83e4a",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/PACKAGE.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/README.md",
+      "bytes": 3938,
+      "sha256": "9dfea946b2cf5b1c16ea6965dea9b13b1f7bfb3a09543343da7d81e0c0f0ec80",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/README.md",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/adapter-checks.json",
+      "bytes": 2416,
+      "sha256": "408a9393f3e271f8132d48447d796c04c95e8e832ac8b98fa6e9d77f91b14e2e",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/adapter-checks.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/audit_compatible_receipt.py",
+      "bytes": 12962,
+      "sha256": "01d854ad9578158f22665883adfb74d63c4f461dcecebd06e1d746b8a8496f70",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/audit_compatible_receipt.py",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/check_adapter.py",
+      "bytes": 6723,
+      "sha256": "7c66dd68033b622a556089fc105347bb1e94ca458ff484ae2e46d5dc1ddc85f3",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/check_adapter.py",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/dependencies/audit_diagnostic_receipt.py",
+      "bytes": 10927,
+      "sha256": "b16db626c6d52f8a7d60d9ea75b647c1576e36c4d6215e7d854e5be5ab52a77a",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/dependencies/audit_diagnostic_receipt.py",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/dependencies/audit_receipt.py",
+      "bytes": 37268,
+      "sha256": "78d2cd7ca17bd7b1a14002bcb20b7c74311620508c13098d4c644e1bf32988ce",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/dependencies/audit_receipt.py",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/dependencies/expected-source.json",
+      "bytes": 2365,
+      "sha256": "f2eeebcd2a1f85afea99bf8655f481dacce2b52d5d2bc7eba1e113c1c374d079",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/dependencies/expected-source.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/dependencies/test_audit_receipt.py",
+      "bytes": 19890,
+      "sha256": "e7de2c73bcfe8a6bd150bbf485c54095ee493377728e9d98f683a045f3239a6b",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/dependencies/test_audit_receipt.py",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/expected-source.json",
+      "bytes": 2335,
+      "sha256": "dbdffe97463b1000b80656acafcc69c885a80866183c505b9be3379dd2479d61",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/expected-source.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/historical-core-tests.log",
+      "bytes": 2270,
+      "sha256": "4f3ca2358d0eb61d590dd7f08bb202d0ec3ea0d016476b987d177cf47106d63e",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/historical-core-tests.log",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/historical-core-validation.json",
+      "bytes": 568,
+      "sha256": "1e3b44af21bd26d595fcdf02d5516cfee0c94ecf58e55f4af00c4327b22d1dfb",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/historical-core-validation.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/native-file-proof.json",
+      "bytes": 820,
+      "sha256": "cd252bdce3219c7505d7706b14ba0bf2191eeee5145d285507ce22ed8795362c",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/native-file-proof.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/native-source.json",
+      "bytes": 1295,
+      "sha256": "8b7c6ff2b74341e7b185ed22c432ef230b6f06f2098ec4223c6dd70db468b50b",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/native-source.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/peer-review.json",
+      "bytes": 9191,
+      "sha256": "e2fa9b1e559233d0b87c96aa5625e099185f8fac055fe35c033b9ac838dfbf00",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/peer-review.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/reused-core-tests.log",
+      "bytes": 2270,
+      "sha256": "16bd1fdee22c85269c4043fd6b1be8b14ec9de8fba4ea8291f57cca380b4f6cd",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/reused-core-tests.log",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/source-manifest.json",
+      "bytes": 1385,
+      "sha256": "90e963414aa571413497d8412fd7281c9a43784e7a50cc2b94255a5c9bbbfc2a",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/source-manifest.json",
+      "rootDestinationExists": false
+    },
+    {
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/source-preflight.json",
+      "bytes": 581,
+      "sha256": "87f8d2005ed7c117bda201da1bf25cfd2a6afe843191cfd285fecdcd6946e457",
+      "sourceRelativeToWorkspace": "filter-live-compatible-receipt-audit/git-safe/scripts/offline-audits/catalog-filter-live-compatible-20261203/source-preflight.json",
+      "rootDestinationExists": false
+    }
+  ],
+  "intentionalExactDuplicateCopies": [
+    [
+      "docs/operations/japan-detail-filter-20261203/filter-live-compatible-manifest.json",
+      "scripts/offline-audits/catalog-filter-live-compatible-20261203/source-manifest.json"
+    ],
+    [
+      "docs/operations/japan-detail-filter-20261203/filter-live-compatible-independent-review.json",
+      "scripts/offline-audits/catalog-filter-live-compatible-20261203/peer-review.json"
+    ]
+  ],
+  "duplicateReason": "The frozen executable auditor package requires its own peer-review and source-manifest bytes. The documentation copies expose the same verified evidence under the established documentation naming convention.",
+  "rootPendingSnapshot": {
+    "before": {
+      "head": "da14b6a347f28c703903e8b23e202dc4341da6d8",
+      "indexSha256": "e93e2b0eafdd221d41bc1d0b60b0cc1a5b741cc701e6198dcc59de762c103970",
+      "currentMdSha256": "b7d7e7620fe6f86f55e442f6c5d105b1015e9a42b86d643d959dfcac02879264"
+    },
+    "after": {
+      "head": "da14b6a347f28c703903e8b23e202dc4341da6d8",
+      "indexSha256": "e93e2b0eafdd221d41bc1d0b60b0cc1a5b741cc701e6198dcc59de762c103970",
+      "currentMdSha256": "b7d7e7620fe6f86f55e442f6c5d105b1015e9a42b86d643d959dfcac02879264"
+    },
+    "indexAndCurrentDocumentUnchangedDuringPackaging": true,
+    "files": [
+      {
+        "status": " M",
+        "path": "docs/markets/current.md",
+        "bytes": 14637,
+        "sha256": "b7d7e7620fe6f86f55e442f6c5d105b1015e9a42b86d643d959dfcac02879264"
+      },
+      {
+        "status": "??",
+        "path": "docs/operations/2026-12-03-market-schedules-1427-krasnoyarsk.json",
+        "bytes": 5227,
+        "sha256": "b6078461da39133ee08ce036ad3626ec1b366f84b046dfb32fb7e87ec993dd86"
+      },
+      {
+        "status": "??",
+        "path": "docs/operations/current-release97-scope-review-2026-12-03.json",
+        "bytes": 3686,
+        "sha256": "b8359c21d1d8a73653fa0eedebd970ea1e5f6017a70803583b4c4de9ca8c9727"
+      },
+      {
+        "status": "??",
+        "path": "docs/operations/japan-detail-filter-20261203/ci195-native-terminal.json",
+        "bytes": 535,
+        "sha256": "e6c096725e9c174a1758dcec1bb9161886cae706a39e450bfe24257a2ff9e925"
+      },
+      {
+        "status": "??",
+        "path": "docs/operations/japan-detail-filter-20261203/filter-rsc7362-source-analysis.json",
+        "bytes": 15164,
+        "sha256": "c753650f41ec756e0d06f508829ddf7f70736993c2cc2398ea4e84cf083247a4"
+      },
+      {
+        "status": "??",
+        "path": "docs/operations/japan-detail-filter-20261203/filter-scope-diagnostic-activation.json",
+        "bytes": 802,
+        "sha256": "522347466822c7e13e77cf318ad794d293faf13434ce77c899b1e90bb9449755"
+      },
+      {
+        "status": "??",
+        "path": "docs/operations/japan-detail-filter-20261203/filter-scope-diagnostic-independent-review.json",
+        "bytes": 6876,
+        "sha256": "14264d96778fa8fe418cc5a1a2e6af48a92933889131b9a40649f446a0b3c3bc"
+      },
+      {
+        "status": "??",
+        "path": "docs/operations/japan-detail-filter-20261203/filter-scope-diagnostic-manifest.json",
+        "bytes": 1230,
+        "sha256": "4f16977141c2c5515556f10d65c7c37c3f8dfc0e979da1cfbf293345d1da57c9"
+      },
+      {
+        "status": "??",
+        "path": "docs/operations/japan-detail-filter-20261203/filter-scope-diagnostic-preparation.json",
+        "bytes": 10853,
+        "sha256": "7172df0260d1bf943fd15d08e729c2e2eef5bf7efc2cb81b3a9e15b0f3127c6f"
+      },
+      {
+        "status": "??",
+        "path": "docs/operations/japan-detail-filter-20261203/live-filter-scope-run47057898581-390-failure.png",
+        "bytes": 43959,
+        "sha256": "3d139ae2879c53df4e1030c08725f4088efe711cb892a064685edc2929f9980a"
+      },
+      {
+        "status": "??",
+        "path": "docs/operations/japan-detail-filter-20261203/live-filter-scope-run47057898581-audit.json",
+        "bytes": 16520,
+        "sha256": "8a1c8d6ee1be6a02952b5770cb0d08cc03dd6083c738f41df74420e7585fd298"
+      },
+      {
+        "status": "??",
+        "path": "docs/operations/japan-detail-filter-20261203/live-filter-scope-run47057898581-results.json",
+        "bytes": 14641,
+        "sha256": "8fa254307deeb01daf616ed5dfde1e275ff7daac257d9353d624ff64beaad11a"
+      },
+      {
+        "status": "??",
+        "path": "docs/operations/japan-detail-filter-20261203/live-filter-scope-run47057898581-summary.json",
+        "bytes": 8791,
+        "sha256": "81ad697e0458d11d0ca86758e652180f90737a02d25f3659bc876228177ecd94"
+      }
+    ],
+    "duplicateContentAmongPendingFiles": []
+  },
+  "boundedFindings": [
+    {
+      "code": "current_next_step_needs_later_update",
+      "path": "docs/markets/current.md",
+      "line": 25,
+      "severity": "documentation_followup",
+      "finding": "The current text still calls the rejected-request diagnostic the next step. Its actual result and compatibility activation are now saved separately. Root can update this after the current actual audit; no success is inferred here."
+    },
+    {
+      "code": "historical_snapshot_labels_preserved",
+      "severity": "informational",
+      "finding": "Preparation statuses, pre-activation false flags and dependency identities remain their original time-bound evidence. They are not rewritten to claim current live success."
+    },
+    {
+      "code": "public_commit_author_metadata",
+      "path": "scripts/offline-audits/catalog-filter-live-compatible-20261203/native-source.json",
+      "severity": "informational",
+      "finding": "The frozen native source proof contains author/committer name and email from the already published Git commit. These public commit fields are preserved byte-for-byte; no visitor, storage or authenticated-session payload is included."
+    }
+  ],
+  "privacyInspection": {
+    "scope": "Copied28text artifacts plus root pending31text/package sample and one local public390px screenshot; no external reads.",
+    "credentialOrPrivateKeyIndicatorsFound": false,
+    "signedDownloadUrlsFound": false,
+    "privateRuntimeJobStorageInputsIncluded": false,
+    "binaryCacheOrIndexFilesIncluded": false,
+    "publicScreenshotReview": "The pending diagnostic image shows public China filter controls and fixed city; no visitor account, contact fields or credentials are visible.",
+    "limits": "Bounded static review, not a claim about uninspected workspace files. Synthetic negative-test URLs and canaries are retained as test source."
+  },
+  "actions": {
+    "rootWorkingFilesWritten": 0,
+    "rootIndexWrites": 0,
+    "nativeOrNetworkReads": 0,
+    "siteProviderStorageCalls": 0,
+    "testsRun": 0,
+    "publication": false
+  },
+  "remaining": "Actual compatibility run result must be added separately after its frozen audit. This bundle contains preparation, independent review, pre-activation freeze/readback and activation evidence only."
+}

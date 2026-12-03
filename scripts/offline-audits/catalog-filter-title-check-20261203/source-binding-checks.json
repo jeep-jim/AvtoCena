@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "kind": "narrow_title_check_source_binding_and_integration",
+  "passed": true,
+  "sourceHashesVerified": 13,
+  "exactAdditions": 3,
+  "actualSiteOrNativeEvidence": false,
+  "positiveChecks": [
+    "exact_native_source_and_CatalogCard_binding",
+    "synthetic_success_preserves_all_existing_gates",
+    "synthetic_failure_with_all_readiness_true_stays_failure"
+  ],
+  "negativeChecks": [
+    {
+      "name": "wrong_source",
+      "code": "expected_source_changed"
+    },
+    {
+      "name": "false_card_title_on_claimed_success",
+      "codes": [
+        "settled_snapshot_contract"
+      ]
+    }
+  ],
+  "adapterFunctionsRestoredToPriorAst": [
+    "audit_saved",
+    "diagnostic_evidence",
+    "load",
+    "main",
+    "require",
+    "sha",
+    "source_preflight",
+    "verifiers"
+  ],
+  "permittedAdapterChanges": [
+    "Pinned source/report/freeze identity and 13-source count",
+    "Hash-pinned bounded failure snapshot validator and separate output projection"
+  ],
+  "functionalAndVisibilityCoreSha256": "78d2cd7ca17bd7b1a14002bcb20b7c74311620508c13098d4c644e1bf32988ce",
+  "diagnosticCoreSha256": "b16db626c6d52f8a7d60d9ea75b647c1576e36c4d6215e7d854e5be5ab52a77a",
+  "failureSnapshotHelperSha256": "ae9b2526946c47edbc707674d563b06befd3450220d829b4fdb8b94cc81a3b7d",
+  "expectedSourceSha256": "b08f881842e33792cc908d52e3a9cb6d4b71c63d2210271e35f712f71ac20819",
+  "priorFreezeSha256": "8fefec3f9a0dcdd5387f8af809bb6d8dc68e41be7c99f0cc05dbb5e607f9e435",
+  "reusedPriorCoreTests": 13,
+  "reusedPriorAdapterChecks": 16,
+  "priorMatricesRerun": false,
+  "siteRequests": 0,
+  "providerRequests": 0,
+  "nativeWrites": 0
+}

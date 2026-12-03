@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "kind": "built_asset_live_filter_observer_activation",
+  "observedAtUtc": "2026-12-03 07:57:07 UTC",
+  "branch": "refs/heads/work/catalog-filter-built-asset-20261203",
+  "sourceCommit": "c7961e5b29e3889ce8a39acf1ee3107058dfc045",
+  "sourceTree": "7b3a2166e97f175361612b6ca2cfc62f871bbf07",
+  "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "frozenReceiptSha256": "8fefec3f9a0dcdd5387f8af809bb6d8dc68e41be7c99f0cc05dbb5e607f9e435",
+  "rootFrozenFilesMatchedBeforeActivation": 23,
+  "sourcePeerReviewSha256": "c7af5cba25e2df956131391b091ea1f54c0245e1b88748f187c7a2d0d8a077ba"
+}

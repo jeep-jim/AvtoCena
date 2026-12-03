@@ -1,0 +1,77 @@
+--- built-asset/audit_compatible_receipt.py
++++ title-check/audit_compatible_receipt.py
+@@ -11,10 +11,11 @@
+ from datetime import datetime
+ 
+ ROOT = pathlib.Path(__file__).resolve().parent
+-EXPECTED_SHA = '492558aa0ffcce3ecf6569a6d273471c3670846253087c42bfc4e88b73c792ef'
++EXPECTED_SHA = 'b08f881842e33792cc908d52e3a9cb6d4b71c63d2210271e35f712f71ac20819'
+ BASE_SHA = '78d2cd7ca17bd7b1a14002bcb20b7c74311620508c13098d4c644e1bf32988ce'
+ DIAGNOSTIC_SHA = 'b16db626c6d52f8a7d60d9ea75b647c1576e36c4d6215e7d854e5be5ab52a77a'
+-KIND = 'catalog-filter-built-asset-v1'
++FAILURE_SNAPSHOT_SHA = 'ae9b2526946c47edbc707674d563b06befd3450220d829b4fdb8b94cc81a3b7d'
++KIND = 'catalog-filter-title-check-v1'
+ DIAGNOSTIC_CONTRACT = dict(kind='blocked_request_scope_only', maxFirstBlockedSamplesPerCase=8,
+     firstFailureRetainedSeparately=True, rawUrlsOrQueryValuesRecorded=False,
+     allowedNetworkSetUnchangedExceptBuiltModelDirectory=True, expectedAuxiliaryGetRequestsRemainBlocked=True)
+@@ -24,7 +25,8 @@
+     'adapter-checks.json', 'check_adapter.py', 'dependencies/audit_receipt.py',
+     'dependencies/audit_diagnostic_receipt.py', 'dependencies/test_audit_receipt.py',
+     'dependencies/expected-source.json', 'historical-core-validation.json', 'historical-core-tests.log',
+-    'accepted-build-evidence.json', 'compatibility-parent-freeze.json', 'source-binding-checks.json', 'check_source_binding.py'}
++    'accepted-build-evidence.json', 'compatibility-parent-freeze.json', 'built-asset-parent-freeze.json', 'source-binding-checks.json', 'check_source_binding.py',
++    'failure_snapshot_audit.py', 'failure-snapshot-schema.json', 'check_failure_snapshot.py', 'failure-snapshot-checks.json'}
+ 
+ 
+ def sha(raw):
+@@ -81,7 +83,7 @@
+         proof['soleParent'] == e['runtimeSha'] and proof['reviewedManifestSha256'] == e['preparationManifestSha256']
+         and sorted((r['path'], r['status'], r['sha']) for r in proof['files']) ==
+         sorted((r['path'], 'added', r['gitBlobSha']) for r in manifest['files']), 'native_file_proof')
+-    require(len(e['sourceHashes']) == 12 and set(paths) <= set(e['sourceHashes']), 'source_hash_set')
++    require(len(e['sourceHashes']) == 13 and set(paths) <= set(e['sourceHashes']), 'source_hash_set')
+     for path, expected_hash in e['sourceHashes'].items():
+         data = git('show', e['controllerSha'] + ':' + path)
+         require(sha(data) == expected_hash, 'exact_source_hash')
+@@ -91,9 +93,9 @@
+         data = git('show', e['controllerSha'] + ':' + row['path'])
+         require(len(data) == row['bytes'] and sha(data) == row['sha256'] and
+             hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest() == row['gitBlobSha'], 'source_blob')
+-    return e, {'kind': 'built_asset_observer_source_preflight', 'passed': True,
++    return e, {'kind': 'title_check_observer_source_preflight', 'passed': True,
+         'controllerSha': e['controllerSha'], 'controllerTree': e['controllerTree'],
+-        'soleParent': e['runtimeSha'], 'exactAdditions': paths, 'sourceHashesVerified': 12,
++        'soleParent': e['runtimeSha'], 'exactAdditions': paths, 'sourceHashesVerified': 13,
+         'runtimeApplicationFilesChanged': False, 'siteRequests': 0}
+ 
+ 
+@@ -147,15 +149,18 @@
+ def audit_saved(run_id, run, jobs, artifacts, archive, job_log, expected):
+     base, diagnostic = verifiers()
+     result, images = base.audit_saved(run_id, run, jobs, artifacts, archive, job_log, expected)
+-    result['kind'] = 'built-asset-live-filter-saved-receipt-audit-v1'
++    result['kind'] = 'title-check-live-filter-saved-receipt-audit-v1'
+     result['adapter'] = {'baseSha256': BASE_SHA, 'diagnosticHelperSha256': DIAGNOSTIC_SHA,
+         'expectedSourceSha256': EXPECTED_SHA, 'functionalAndVisibilityPredicatesChanged': False,
+-        'priorFrozenFilesModified': False, 'firstFailurePathAssumed': False}
++        'priorFrozenFilesModified': False, 'firstFailurePathAssumed': False,
++        'failureSnapshotHelperSha256': FAILURE_SNAPSHOT_SHA}
+     if result['evidenceIntegrityPassed']:
+         try:
+             with zipfile.ZipFile(io.BytesIO(archive)) as z:
+                 report = base.json_bytes(z.read('results.json'))
+             result['diagnostics'] = diagnostic_evidence(report, diagnostic)
++            failure = load('title_check_failure_snapshot', 'failure_snapshot_audit.py', FAILURE_SNAPSHOT_SHA)
++            result['failureReadiness'] = failure.audit_failure_snapshots(report)
+         except (ValueError, base.AuditError) as error:
+             result['evidenceIntegrityPassed'] = False
+             result['functionalPassed'] = None
+@@ -188,7 +193,7 @@
+     expected, source = source_preflight(args.repo)
+     metadata = {key: base.bounded_file(getattr(args, key), 4 * 1024 * 1024) for key in ('run', 'jobs', 'artifacts')}
+     parsed = {key: base.json_bytes(raw) for key, raw in metadata.items()}
+-    require(freeze['kind'] == 'pre_activation_built_asset_receipt_freeze' and
++    require(freeze['kind'] == 'pre_activation_title_check_receipt_freeze' and
+         datetime.fromisoformat(freeze['frozenAtUtc'].replace('Z', '+00:00')) <
+         datetime.fromisoformat(parsed['run']['created_at'].replace('Z', '+00:00')), 'freeze_must_precede_run')
+     archive = base.bounded_file(args.archive, base.MAX_ARCHIVE) if args.archive else None

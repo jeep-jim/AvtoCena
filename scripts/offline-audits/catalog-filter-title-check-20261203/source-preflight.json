@@ -1,0 +1,15 @@
+{
+  "kind": "title_check_observer_source_preflight",
+  "passed": true,
+  "controllerSha": "0a57a2ed948648be46ce1819d4a99a36d5f54e3f",
+  "controllerTree": "5d98dbceb91b6907e85899b94f43df649723ced8",
+  "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "exactAdditions": [
+    ".github/workflows/catalog-filter-title-check-20261203.yml",
+    "scripts/catalog-next/catalog-filter-title-check-20261203.mjs",
+    "tests/catalog-filter-title-check-20261203.test.mjs"
+  ],
+  "sourceHashesVerified": 13,
+  "runtimeApplicationFilesChanged": false,
+  "siteRequests": 0
+}

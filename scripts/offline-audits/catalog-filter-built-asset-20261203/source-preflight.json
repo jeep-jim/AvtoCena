@@ -1,0 +1,15 @@
+{
+  "kind": "built_asset_observer_source_preflight",
+  "passed": true,
+  "controllerSha": "c7961e5b29e3889ce8a39acf1ee3107058dfc045",
+  "controllerTree": "7b3a2166e97f175361612b6ca2cfc62f871bbf07",
+  "soleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "exactAdditions": [
+    ".github/workflows/catalog-filter-built-asset-20261203.yml",
+    "scripts/catalog-next/catalog-filter-built-asset-20261203.mjs",
+    "tests/catalog-filter-built-asset-20261203.test.mjs"
+  ],
+  "sourceHashesVerified": 12,
+  "runtimeApplicationFilesChanged": false,
+  "siteRequests": 0
+}

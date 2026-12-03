@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "sourceSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "sourceTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "sourceParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "files": [
+    {
+      "path": ".github/workflows/catalog-filter-title-check-20261203.yml",
+      "bytes": 3024,
+      "sha256": "b679f3ce47c1d82a28a295086f7a84941abeee81cf3d7257cb3b3446c6fa2625",
+      "gitBlobSha": "c9ca3066d9683437e007417340ff3724c11ba74e",
+      "mode": "0o644"
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-title-check-20261203.mjs",
+      "bytes": 57046,
+      "sha256": "c60c4ea9b05b1fa7deac35ef1d0d23123a69634678ecd64c3df209533abf20be",
+      "gitBlobSha": "c16e714a4a8cc3e5ae8a5d4c991d61db00476c52",
+      "mode": "0o644"
+    },
+    {
+      "path": "tests/catalog-filter-title-check-20261203.test.mjs",
+      "bytes": 65798,
+      "sha256": "edb4e9818d500c55a85d9d51b4a2a023ca0a27fe2383ff633572d50828fd1f05",
+      "gitBlobSha": "60a05e6ea68334b8bcf51400878b9737100a4fb0",
+      "mode": "0o644"
+    }
+  ],
+  "exactOnlyChanges": [
+    [
+      "A",
+      ".github/workflows/catalog-filter-title-check-20261203.yml"
+    ],
+    [
+      "A",
+      "scripts/catalog-next/catalog-filter-title-check-20261203.mjs"
+    ],
+    [
+      "A",
+      "tests/catalog-filter-title-check-20261203.test.mjs"
+    ]
+  ],
+  "fullIndexDiffEqualsFrozenPatch": true,
+  "patch": {
+    "path": "title-check-three-additions.patch",
+    "bytes": 128370,
+    "sha256": "638a4cef6f85305247fde9d6676a900d3e02c598ccf6c4ee5a531d478799d372"
+  },
+  "manifestSha256": "cfbfede2f038f084e260c451cef0c487e82375bdfd9ca91961b61e73f93bf35e",
+  "validationSha256": "d004455b5608fdacf47c1dd5db04fff797d6dfd03bee4d12d3305a518780cf8a",
+  "savedOfflineLogSha256": "cbf8c1121e15ad4955785548d9751807126061f34cfe7bd910d003a8337c49bc",
+  "savedTests": {
+    "passed": 32,
+    "failed": 0,
+    "skipped": 0,
+    "independentlyRerun": false
+  },
+  "independentEqualSourceSections": [
+    {
+      "start": "export function classifyRequest",
+      "endExclusive": "export function createFenceState",
+      "sha256": "de6174ba9638ac0cdc3904cd2d361586d5ecd9721f8b7c1b49f015ad6e72aa33",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export async function handlePausedRequest",
+      "endExclusive": "export function finishObservedRequest",
+      "sha256": "853f154b004d4e1e656b8df0406e02e5b6bfaf23f8d33eae98c4b8c622e07333",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export function checkedHealth",
+      "endExclusive": "export function verifyInvocationEnvironment",
+      "sha256": "387a54dcdeb563ec183cd9a2a1dffe1f8ef0f19cb66ba970d7d78b0eee7f3297",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export function installPanelObservation",
+      "endExclusive": "export async function domSnapshot",
+      "sha256": "05f9baf8f3102084a0b289b92144fab206a24df041d373015ac053fabb7bead6",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export function checkedSettledSnapshot",
+      "endExclusive": "async function observeCase",
+      "sha256": "926a3eabf006e83e82217e8494375e0367368153c3a72136c689bfc897ea7d0b",
+      "comparison": "byte-identical"
+    },
+    {
+      "start": "export function summarizeVisibility",
+      "endExclusive": "async function checkedTooling",
+      "sha256": "735a5d1c11f7bc9e1e025becaa3b861bb190a3e4c4f8b8a31cfedaacd68af747",
+      "comparison": "byte-identical"
+    }
+  ],
+  "workflowEqualsBaselineAfterProvenanceRename": true,
+  "receiptHelperSourceReview": {
+    "sha256": "ae9b2526946c47edbc707674d563b06befd3450220d829b4fdb8b94cc81a3b7d",
+    "bytes": 4274,
+    "schemaSha256": "1976157d36a607ecc4bb9d1e69773953180c2ee3bcd7be96637c886643249f8f",
+    "noConcreteBlockerFound": true,
+    "testsRerun": false
+  },
+  "externalCalls": 0,
+  "nativeWrites": 0,
+  "siteOrProviderCalls": 0
+}

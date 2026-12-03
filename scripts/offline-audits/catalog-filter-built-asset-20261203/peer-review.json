@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "kind": "independent_built_model_asset_observer_review",
+  "reviewedAtUtc": "2026-12-03T07:53:54.869746+00:00",
+  "verdict": "no_open_blockers_in_reviewed_preparation",
+  "openBlockers": [],
+  "source": {
+    "baseRuntimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "parent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+    "requiredSoleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "branch": "work/catalog-filter-built-asset-20261203",
+    "exactThreeRegularAdditions": true,
+    "files": [
+      {
+        "path": ".github/workflows/catalog-filter-built-asset-20261203.yml",
+        "bytes": 3025,
+        "sha256": "3cee56e65e0a8a19ca45c84c02b2515f82fb8d30115cb579bd435e482e0b243d",
+        "gitBlobSha": "e74d059d852bd01a2ed61360f622533982078a71"
+      },
+      {
+        "path": "scripts/catalog-next/catalog-filter-built-asset-20261203.mjs",
+        "bytes": 53174,
+        "sha256": "5399393bd51c3cf7e9f0b7a5f3741a85a2dbc1beb5f0f9f6bf0c0bf417979a6f",
+        "gitBlobSha": "9cdbdb0b2a7e4fce784d61221b4a148bc8c037f2"
+      },
+      {
+        "path": "tests/catalog-filter-built-asset-20261203.test.mjs",
+        "bytes": 41680,
+        "sha256": "14ba1b626f0d1d67ca1c06cf01ff888777a52a7273f8df5d60d59c1de48663f5",
+        "gitBlobSha": "d95565e8766e09d1b745313e8474f320792712a5"
+      }
+    ]
+  },
+  "boundArtifacts": {
+    "patch": {
+      "path": "built-asset-three-additions.patch",
+      "bytes": 100148,
+      "sha256": "92b2b21518211a8830d1a1712f850fa86901f4bd03e65a08d5ef837a289a6a52"
+    },
+    "manifestSha256": "08773e5621a4ecf52643c71656d9f6d141c44f585fc9d5cbcea2e72ffe14a307",
+    "comparisonSha256": "6d24bb276394e8ae7ed8a666717512377faa716c17abbf9068a51d24a353c2ea",
+    "validationSha256": "90a1b6d4ae02aa5fbbac2cbff8396e8d9948a3b5fdae139fd3e1da56ca1ba031",
+    "buildEvidenceSha256": "9dfc89c06242454fa18eb129acb0b9935c3b7dddb980706a6fc253f7d9c4cd91"
+  },
+  "independentChecks": {
+    "wholeDriverRestoresBaselineAfterOnlyNamesTwoPathLiteralsAndTruthfulReportField": true,
+    "wholeWorkflowOnlyNamesAndTitleChanged": true,
+    "fullIndexWorkingDiffMatchesPatch": true,
+    "allFileBytesHashesAndGitBlobsMatch": true,
+    "actualCompatibilityFirstFailureDescriptorAndReportHashVerified": true,
+    "accepted97FullSavedLogHashAndBothBuildRecordLinesVerified": true,
+    "fourExactRuntimeSourceHashesVerified": true,
+    "sevenPreservedSectionsVerified": [
+      {
+        "start": "export function classifyRequest",
+        "endExclusive": "export function createFenceState",
+        "sha256": "5299e28da10e16ecc8674b300e717069bda86f339de0aca71cf9e5121756fd81",
+        "normalization": "only new model pathname reversed to old"
+      },
+      {
+        "start": "export async function handlePausedRequest",
+        "endExclusive": "export function finishObservedRequest",
+        "sha256": "853f154b004d4e1e656b8df0406e02e5b6bfaf23f8d33eae98c4b8c622e07333",
+        "normalization": "none; byte-identical"
+      },
+      {
+        "start": "export function checkedHealth",
+        "endExclusive": "export function verifyInvocationEnvironment",
+        "sha256": "387a54dcdeb563ec183cd9a2a1dffe1f8ef0f19cb66ba970d7d78b0eee7f3297",
+        "normalization": "none; byte-identical"
+      },
+      {
+        "start": "async function observeCase",
+        "endExclusive": "export const RUNTIME_SOURCE_PATHS",
+        "sha256": "64726c0f250f944fb7b7140fe791d6695c3f621383f038d7a3493d1be4ba5e4d",
+        "normalization": "none; byte-identical"
+      },
+      {
+        "start": "export function installPanelObservation",
+        "endExclusive": "export async function domSnapshot",
+        "sha256": "05f9baf8f3102084a0b289b92144fab206a24df041d373015ac053fabb7bead6",
+        "normalization": "none; byte-identical"
+      },
+      {
+        "start": "export function checkedSettledSnapshot",
+        "endExclusive": "async function observeCase",
+        "sha256": "926a3eabf006e83e82217e8494375e0367368153c3a72136c689bfc897ea7d0b",
+        "normalization": "none; byte-identical"
+      },
+      {
+        "start": "export function summarizeVisibility",
+        "endExclusive": "async function checkedTooling",
+        "sha256": "735a5d1c11f7bc9e1e025becaa3b861bb190a3e4c4f8b8a31cfedaacd68af747",
+        "normalization": "none; byte-identical"
+      }
+    ]
+  },
+  "assetBinding": {
+    "removed": "/model-directory.5cb0bd0b5c60ebbd.json",
+    "admitted": "/model-directory.ee5c872e91274308.json",
+    "pathnameUtf8Bytes": 38,
+    "pathnameSha256": "9a1094b29d05651b87cf9f0e6b681cbe445b6f0a413d6d38b10d61799f0d1ac3",
+    "actualCompatibilityRunId": 47060451351,
+    "actualFirstFailureOrdinal": 171,
+    "acceptedBuildRunId": 47050546456,
+    "acceptedBuildJobId": 144061095456,
+    "acceptedBuildLogSha256": "fedcf9629440e14bcc24f5bed64f4362a0c357356e8b9e6e699b702b33c05be2",
+    "buildRecordLines": [
+      4319,
+      5104
+    ],
+    "admission": "Only existing same-origin safe URL GET Fetch/XHR with no query; one exact generated filename replaces the obsolete filename.",
+    "notClaimed": "No direct GET of the asset and no assertion of its live body bytes or prior-asset availability."
+  },
+  "preserved": {
+    "requestHandlerByteIdentical": true,
+    "auxiliaryRequestsRemainBlockedNonfatalOnlyUnderReviewedExactPredicates": true,
+    "unknownAssetsRemainFatal": true,
+    "writeAuthPrivateSourceGuardsUnchanged": true,
+    "budgetsUnchanged": true,
+    "healthAndSourceInvocationUnchanged": true,
+    "allFunctionalAndVisibilityCloseBackChecksUnchanged": true,
+    "absoluteScrollDeltaBelow3Unchanged": true,
+    "reportMetadataNowStatesExactAssetException": true
+  },
+  "tests": {
+    "savedPassed": 28,
+    "savedFailed": 0,
+    "savedSkipped": 0,
+    "savedLogSha256": "7514f1b7b3d1c7f844aade26826c1b8712a5875c13d3216c59fa19b9a9aeafd3",
+    "independentlyRerun": false,
+    "existingChanges": [
+      "The source pin reverses only the exact new model filename before matching the original classifier hash.",
+      "The old ordinary-asset positive fixture uses the accepted build filename.",
+      "Provenance and output names are changed for the separate observer."
+    ],
+    "newCase": "One focused case proves exact asset continuation and rejects old/arbitrary/altered-query filenames, HEAD/POST/authorization and Document navigation.",
+    "allBodiesByteIdenticalClaim": false,
+    "initialLocalSetupFailurePreserved": "Initial28-test run had27pass/1localGit-fixture failure because nested sparse-clone alternates exceeded Git nesting depth. Only this checkout object-store pointer was shortened to maintenance-controller; no tracked source/test/guard byte changed. Repeated suite28/28 passed."
+  },
+  "actionsByReviewer": {
+    "sourceEdits": 0,
+    "testsOrBrowserRun": 0,
+    "siteProviderStorageCalls": 0,
+    "nativeOrGithubCalls": 0,
+    "activation": false
+  },
+  "limitations": [
+    "Review approves preparation only; actual functional success and real panel visibility remain unobserved for this successor.",
+    "The earlier compatibility run failed at model precondition; its zero sampled brand gap does not prove continuous painted visibility.",
+    "This static public directory exception grants no new source/provider or arbitrary static-file access.",
+    "No application fix is made or inferred from this observer correction."
+  ]
+}
