@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "document": "korea-k1-first-source-v2-offline-implementation",
+  "date": "2026-12-03",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "prepared_locally_tested_not_published_or_activated",
+  "baseSha": "796642447d947235244f48bfd3daafc3f614770c",
+  "scopeDocSha256": "55ead92ad48bfff1b71d8235a98b3f7fade45e03c409cd4b29019053c35a8568",
+  "firstSliceDesignSha256": "fc6c16152867042faf639f6d465338088f6c35fae001991e1927112ca99e15e3",
+  "patchSha256": "3f56ab807e08a0b95248e87a8a91c04e9ea7dfbfdf9b77bdfe00602bcae5daa9",
+  "fileManifestSha256": "b86a697eb5f98e91c3cf75c72005d8765a06c86afa8a2a1596041dea793978af",
+  "validationSha256": "427a3eb435d759cd3d878e5b66aac953f460a06d0f53fab317f8e505d7b1c559",
+  "files": [
+    {
+      "path": "scripts/catalog-next/korea-contract.mjs",
+      "status": "added",
+      "bytes": 8842,
+      "sha256": "412ada1df29ad72baaf758fcffc0a3d1f0eff100c102117354fb818b16b852d2",
+      "gitBlob": "9b0d9d5eb40024789f3620df159bcd51c4ea731d"
+    },
+    {
+      "path": "scripts/catalog-next/korea-intake.mjs",
+      "status": "added",
+      "bytes": 11435,
+      "sha256": "18759c39f07bff7ce5a587164597371e2fb348d42fa2bd31ffe1d2072eb0f17d",
+      "gitBlob": "59fee00de90af0a020c0e1224cda223acadd58b8"
+    },
+    {
+      "path": "tests/catalog-next-korea-intake.test.mjs",
+      "status": "added",
+      "bytes": 25219,
+      "sha256": "35b73bd46cca83c37cc436d4deae596a349521b5a6ad44465c1617a55f99250e",
+      "gitBlob": "c5d2698838a21b4f7b9c06af329fd841d412b0a6"
+    },
+    {
+      "path": "tests/fixtures/catalog-next-korea-source-fixture.mjs",
+      "status": "added",
+      "bytes": 5921,
+      "sha256": "960b79585e8daa99b3a1c410957248ed2bc025d249f6c2f08a0e35596796f0d3",
+      "gitBlob": "53efa5fdede5d31a23badb72a046220427e2a9c9"
+    }
+  ],
+  "sourceContract": {
+    "version": 2,
+    "market": "korea",
+    "provider": "auto_api_encar",
+    "scope": {
+      "platform": "encar",
+      "endpoint": "offers",
+      "year_from": 2014,
+      "for_sale": 1
+    },
+    "scopeSha256": "60f0a4b530bcb883a4c38f3d40b2e593ba0e209bab86fdec49a3cab487f43c18",
+    "sourceRoot": "catalog/market-rebuild/v1/korea/runs/{runId}/{attempt}/source/",
+    "identity": "Explicit canonical runId/attempt and caller-pinned producer SHA; legacy v1/2022, other market/source, missing/unknown scope fields rejected.",
+    "immutableObjects": [
+      "start.json",
+      "pages/{page}.json",
+      "page-receipts/{page}.json",
+      "complete.json"
+    ],
+    "completeProof": "Every saved JSON page and receipt is read and bound by identity/scope/start/page/next/count/exact bytes/hash/previous receipt; explicit terminal null, positive total, matching completion readback.",
+    "resume": "Full saved-chain validation before any new request. A deliberate budget pause resumes at exact next page and keeps original startedAt/observedAt. Complete reuse performs zero requests and rereads all raw pages.",
+    "writeFailure": "Create-only ifNoneMatch=* and exact readback after both success and failure. Missing/conflicting reads and orphan pairs fail; no overwrite, inferred cursor, automatic refetch or cleanup.",
+    "deadline": "Next-unit boundary, not cancellation of arbitrary callbacks. An in-flight page and its immutable page/receipt pair finish; no next request or completion begins at/after deadline. Future I/O adapters must enforce actual bounded transport/storage timeouts.",
+    "output": "Fixed summary fields only; sourceComplete is structural evidence, publicationAuthority=false and absenceBasedDeletions=false."
+  },
+  "preservation": {
+    "existingTrackedFilesChanged": 0,
+    "legacy2022IntakeUnchanged": true,
+    "commonPublisherUnchanged": true,
+    "chinaJapanRuntimeOrPoliciesChanged": false,
+    "normalizationOrPricingInvoked": false,
+    "rawData": "All synthetic rows and fields survive unchanged, including lexical leading-zero IDs, missing/null/zero/claims, history/inspection/diagnosis, KRW/cash/lease flags, power/mass and original dates. Out-of-scope or unknown years are not silently filtered or admitted in this source-only slice.",
+    "protectedSentinels": "Korean accepted/intent/lease, shared manifest and China/Japan accepted keys remain byte-identical in fake storage."
+  },
+  "verification": {
+    "tests": {
+      "tests": 102,
+      "pass": 102,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "topLevelTests": 24,
+    "logSha256": "c088a1327903ee8814aeb417eb6b8696a10f1732d3c0bcc8173f5f678f3c818b",
+    "syntaxAndDiffPassed": true,
+    "inputs": "Small synthetic fixtures only; global fetch fails if accidentally called.",
+    "earlyIndependentCoreReview": {
+      "path": "korea-k1-source-v2-independent-review/early-core-review.json",
+      "sha256": "6c0a431525d0f6dc35ce925e2ae73f3d49efaf61008bfc66728f224c4173dbce",
+      "verdict": "no_concrete_blockers_in_reviewed_early_core_snapshot",
+      "limitation": "Core only; fixture/tests/final patch were not part of that early review."
+    }
+  },
+  "notClaimed": [
+    "Real provider entitlement, actual available 2014+ inventory, provider removal semantics or response freshness.",
+    "2014+ runtime admission, generation preparation, paid-report UI, independent lease/CAS/publication or migration completion.",
+    "Hard I/O cancellation or actual object-store IAM/listing behavior.",
+    "Any production/source/storage request, workflow activation, GitHub publication or main/runtime modification."
+  ],
+  "remainingBeforeProduction": [
+    "P0 resource/history and planned-cycle prerequisites remain open independently of this offline result.",
+    "Confirm paid2014 entitlement, actual provider page/removal semantics, current limits and report display rights.",
+    "Build reviewed adapters with complete namespaced listings, create-only protection, owner controls and bounded I/O.",
+    "Implement and review Korean-only state/reader/preparation/pricing/report generation coupling and cutover."
+  ],
+  "nextReview": "Review these four additions before any merge. This slice is separate from runtime7362 and does not authorize a live intake.",
+  "actions": {
+    "providerRequests": 0,
+    "siteRequests": 0,
+    "productionStorageCalls": 0,
+    "githubWrites": 0,
+    "productionActions": 0,
+    "rootCheckoutEdits": 0
+  }
+}

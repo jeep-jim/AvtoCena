@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "document": "korea-k1-first-offline-slice",
+  "date": "2026-12-03",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "design_only_not_implemented_or_activated",
+  "scope": "Один изолированный source-contract этап K1a; не повтор stage0 и не вся миграция.",
+  "reviewedRefs": {
+    "controller": "08310b61917f755a468a9d41ac69530cfcfca9db",
+    "A5": "a5b281d3027721ded5a408922f015cb0b322bf67",
+    "C69": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "H7": "7f9165125edc773221da8e17a5ed39f3592db31c",
+    "appCandidate": "526932038401abbc502b7fb6312cc49cfcf87d62"
+  },
+  "recommendation": {
+    "name": "Отдельный Korea source v2 с offline проверкой страниц и возобновления",
+    "reason": "Сначала закрыть отсутствие query-scope proof. Legacy receipt v1 и снимок 2022+ нельзя объявить полным источником 2014+; runtime admission и shared publisher в этот этап не входят.",
+    "readyForOfflineImplementation": true,
+    "requiresProductionOrProviderAccess": false,
+    "sourceEvidence": [
+      "scope",
+      "rules",
+      "policy",
+      "intake"
+    ],
+    "newFiles": [
+      {
+        "path": "scripts/catalog-next/korea-contract.mjs",
+        "role": "Фиксированные Korea/Auto API/Encar scope, namespace, version-2 identity/receipt validators и digest; parity с marketPolicy(korea)."
+      },
+      {
+        "path": "scripts/catalog-next/korea-intake.mjs",
+        "role": "Только экспортируемые dependency-injected collector и полный saved-page verifier; обязательные request/storage/owner-control/clock зависимости, без CLI, env credentials, SDK/storage factory и default fetch."
+      },
+      {
+        "path": "tests/catalog-next-korea-intake.test.mjs",
+        "role": "Настоящий offline happy path и нарушения scope, chain, completion/readback, resume, data fidelity и capability boundary."
+      },
+      {
+        "path": "tests/fixtures/catalog-next-korea-source-fixture.mjs",
+        "role": "Маленькие явно синтетические страницы и строгий in-memory store с журналом requests/writes и fault injection."
+      }
+    ],
+    "existingFilesToModify": [],
+    "outOfScope": [
+      "Legacy intake/request defaults",
+      "Runtime year/admission branches",
+      "Normalization and price formulas",
+      "Common publisher/storage manifest",
+      "Korean accepted pointer or lease mutation",
+      "Workflow/cron/entry/production adapter",
+      "Paid-report route/UI",
+      "Deployment or migration acceptance"
+    ]
+  },
+  "observedContracts": [
+    {
+      "fact": "A5 Korea policy: minimumYear=2014, intervalDays=2; legacy paidEncarRequest overrides query to year_from=2022, for_sale=1.",
+      "evidence": [
+        "policy",
+        "intake"
+      ]
+    },
+    {
+      "fact": "v1 verifies provider/run/attempt/producerSHA/pages/count/time, but has no query scope. The saved verifier explicitly returns null for the old envelope-free format.",
+      "evidence": [
+        "intake"
+      ]
+    },
+    {
+      "fact": "autoApiPage requires result array, matching meta.page and an own next_page; nonterminal next must advance and cannot accompany an empty array. Encar collector additionally requires exactly page+1 and rejects a total-empty snapshot.",
+      "evidence": [
+        "pageParser",
+        "intake",
+        "intakeTests"
+      ]
+    },
+    {
+      "fact": "Existing intake has create-only/readback, immutable page+receipt pairing, contiguous resume and complete-last; an orphan page fails instead of refetching or guessing its cursor.",
+      "evidence": [
+        "intake",
+        "intakeTests"
+      ]
+    },
+    {
+      "fact": "Pure mapping binds outer/inner ID and observedAt, keeps distinct source power evidence; report helper preserves history/inspection/diagnosis and rejects conflicting duplicate report content. Stable ID is SHA256(encar_direct:+sourceOfferId).slice(0,24).",
+      "evidence": [
+        "mapping",
+        "reportPreparation",
+        "reportTests"
+      ]
+    },
+    {
+      "fact": "C69 Korea age paths still inherit the general six-year rule. for_sale=1 alone is not the existing cash-contract test: lease/rent fields have a separate checker.",
+      "evidence": [
+        "admission",
+        "quality",
+        "saleContract"
+      ]
+    },
+    {
+      "fact": "H7 paid reader validates ID/lot/observation/controls/checksums and before/after generation, but reads shared catalog/manifest.json. Its route imports AJ access; C69 retired route returns 410.",
+      "evidence": [
+        "historicalReportReader",
+        "historicalRoute",
+        "retiredRoute"
+      ]
+    },
+    {
+      "fact": "Legacy publisher uses common catalog/import-lock.json; C69 persistence writes common current/previous manifest. Neither is an independent Korean writer.",
+      "evidence": [
+        "legacyPublisher",
+        "legacyStorage"
+      ]
+    }
+  ],
+  "proposedInputContract": {
+    "scope": {
+      "platform": "encar",
+      "endpoint": "offers",
+      "year_from": 2014,
+      "for_sale": 1
+    },
+    "scopeSerialization": "{\"platform\":\"encar\",\"endpoint\":\"offers\",\"year_from\":2014,\"for_sale\":1}",
+    "scopeDigestAlgorithm": "SHA256 of UTF-8 fixed-order scopeSerialization; normalize only the four permitted fields before hashing, reject unknown or different scope fields.",
+    "scopeDigest": "60f0a4b530bcb883a4c38f3d40b2e593ba0e209bab86fdec49a3cab487f43c18",
+    "identity": [
+      "version=2",
+      "market=korea",
+      "provider=auto_api_encar",
+      "runId and attempt: canonical positive decimal strings",
+      "producerSha: exact caller-pinned 40-hex source identity"
+    ],
+    "dependencies": [
+      "Mandatory request callback receives only fixed Encar/offers descriptor with page/year_from=2014/for_sale=1; first slice wires synthetic responses only. No inherited request function forces 2022.",
+      "Mandatory namespaced fake storage supports exact saved bytes, create-only writes and readback; source key builder accepts only validated run/attempt and enumerated source record kinds.",
+      "Mandatory assertEnabled checks Korea and encar_feed controls before requests and completion; injected clock/deadline makes budget outcomes deterministic."
+    ],
+    "pageShape": "Existing result[] and meta.page/meta.next_page schema, retaining complete row objects before mapping; use unchanged autoApiPage plus Encar consecutive-page constraint.",
+    "provenance": "Hash exact UTF-8 bytes of each persisted page and each receipt, retaining fixed identity/scope and previous receipt digest. This means stored bytes, not a claim to preserve original HTTP wire bytes.",
+    "time": "Keep source start/observation/completion times; resume does not refresh observedAt. Structural receipt verification grants no publication-freshness or tariff authority."
+  },
+  "proposedOutputContract": {
+    "sourceRoot": "catalog/market-rebuild/v1/korea/runs/{runId}/{attempt}/source/",
+    "sourceRootStatus": "Proposed new source-only suffix inside the K1 Korean run namespace; no existing production objects or IAM rights are asserted.",
+    "immutableObjects": [
+      "start.json",
+      "pages/{page}.json",
+      "page-receipts/{page}.json",
+      "complete.json written last and read back"
+    ],
+    "pageReceipt": "version/identity/scopeDigest/startedAt/page/explicit next/count/cumulative count/page SHA256/previous receipt SHA256; complete binds final chain digest and explicit terminal receipt.",
+    "success": "verified_complete only after every saved page and receipt has been read and verified, ordered terminal next_page=null, positive total and matching completion readback. This is structural source proof for preparation, never accepted-generation proof.",
+    "pause": "paused_budget with unchanged scope, startedAt, chain/count and exact next page; no complete receipt. Provider/transport/quota/owner failures remain failures.",
+    "publicationAuthority": false,
+    "absenceBasedDeletions": false,
+    "summary": "Only bounded status/count/hash fields; no commercial URLs, credentials, raw history/inspection/CRM or arbitrary provider error text."
+  },
+  "preservationAndReuse": {
+    "reuseNow": [
+      "Unchanged autoApiPage pure parser and explicit Encar sequence rule",
+      "Existing create-only, paired page/receipt, complete-last and readback semantics as implementation patterns",
+      "reportOfferId and addReportRow/buildReportBuckets as offline fidelity reference; no legacy publishReportBuckets or preparePaidEncarReports invocation"
+    ],
+    "retainRaw": [
+      "Original lexical source IDs and nested data identity",
+      "Supplier years including 2013/2014/2019/2021/unknown/future test values without intake-side invention or silent admission",
+      "History missing/null/zero/claims, inspection and diagnosis",
+      "KRW price, currency and lease/rent flags; distinct power/mass evidence and original observation dates"
+    ],
+    "pricing": "No normalization, rates, engine or RUB calculation in this first slice; saved payload remains the input for later unchanged mapping/pricing. Source capture does not establish cash eligibility or publication eligibility.",
+    "nextSeparateSlice": "korea-state.mjs with fake-store fenced lease/CAS and Korean accepted/intent/lease, then preparation/reader; runtime 2014 admission and paid-only report UI remain later coupled changes.",
+    "reservedStateKeys": [
+      "catalog/market-rebuild/v1/korea/accepted.json",
+      "catalog/market-rebuild/v1/korea/intent.json",
+      "catalog/market-rebuild/v1/korea/lease.json"
+    ],
+    "stateBoundary": "This slice cannot write those state keys or any shared/foreign key. No independence, CAS, activation or rollback completion is claimed until the separate Korean state/reader path is implemented and verified."
+  },
+  "proposedTests": [
+    {
+      "case": "Exact scope and producer",
+      "assertions": "2014/Encar/offers/for_sale parity; reject 2022, another source/market/endpoint/producer/run/attempt, altered digest and legacy v1 without request or write."
+    },
+    {
+      "case": "Two-page verified snapshot",
+      "assertions": "Requests exactly [1,2], contiguous receipt chain, source fields unchanged, complete written last/read back; compare expected total against actual page rows."
+    },
+    {
+      "case": "Pagination is not absence",
+      "assertions": "Wrong page, gaps/backward cursor, missing next_page, empty intermediate page, no terminal, total-empty snapshot and count mismatch cannot yield verified_complete or delete accepted IDs."
+    },
+    {
+      "case": "Resume and completed retry",
+      "assertions": "Deliberate pause after page1 then resume fetches only page2; total request sequence [1,2]. Verified complete retry makes zero requests but still validates all saved page hashes, including the earliest page."
+    },
+    {
+      "case": "Receipt and source corruption",
+      "assertions": "Changed old raw page, producer, scope, time, previous receipt digest, total or terminal marker fails before new request; no fallback to envelope-free legacy snapshots."
+    },
+    {
+      "case": "Uncertain writes and crash phases",
+      "assertions": "Exact create-only readback can resolve a lost acknowledgement without refetch; conflicting/missing bytes fail. Orphan page/receipt, missing completion or altered completion readback never returns ready."
+    },
+    {
+      "case": "Controls and time",
+      "assertions": "Disabled owner at start/next page/finalization blocks progress; only deliberate budget boundary pauses; provider/quota/transport errors never become success. Resume preserves observation and scope."
+    },
+    {
+      "case": "Raw data and identity fidelity",
+      "assertions": "Synthetic ID/hash parity; separate missing/null/zero/claims; exact history/inspection/diagnosis/KRW/cash flags/power retained. No provider fallback, FX, mapper enrichment or price recalculation."
+    },
+    {
+      "case": "Capability and privacy",
+      "assertions": "Fake store refuses every key outside this source run; seeded accepted/intent/lease/shared manifest/other-market sentinels remain byte-identical; no delete operation or private payload in summary/errors."
+    }
+  ],
+  "proposedVerification": {
+    "command": "node --test tests/catalog-next-korea-intake.test.mjs",
+    "testStatus": "Proposed, not created or executed in this analysis.",
+    "completionEvidence": "One reviewed four-file diff plus deterministic synthetic result with request/write counts, final stored-byte hashes and each refused mutation; not a provider/production result."
+  },
+  "remainingInputsBeforeProduction": [
+    "P0 resources/history and required consecutive planned cycles remain external prerequisites; offline pass does not close P0.",
+    "Actual paid Encar 2014+ entitlement, provider pagination/removal semantics, current limits and display rights remain unverified.",
+    "Eligible saved snapshot scope/age/checksums and live source identity must be established before reuse; old 2022+ data may be regression input only.",
+    "Korean state/reader/pricing/report generation coupling and single-authority cutover require later implementation and acceptance."
+  ],
+  "reviewActions": {
+    "localExactGitReadsOnly": true,
+    "sourceEdits": 0,
+    "testsExecuted": 0,
+    "githubWrites": 0,
+    "providerRequests": 0,
+    "productionActions": 0,
+    "mainOrAppRefChangedByThisTask": false
+  },
+  "sources": [
+    {
+      "id": "scope",
+      "ref": "08310b61917f755a468a9d41ac69530cfcfca9db",
+      "path": "docs/markets/korea-k1-implementation-scope-2026-12-03.md",
+      "reviewedLines": [
+        [
+          5,
+          15
+        ],
+        [
+          21,
+          44
+        ],
+        [
+          48,
+          67
+        ],
+        [
+          75,
+          102
+        ]
+      ],
+      "bytes": 31623,
+      "sha256": "55ead92ad48bfff1b71d8235a98b3f7fade45e03c409cd4b29019053c35a8568",
+      "gitBlob": "abf22346f682d05ed2307903a95f6c68b51308df"
+    },
+    {
+      "id": "rules",
+      "ref": "08310b61917f755a468a9d41ac69530cfcfca9db",
+      "path": "docs/markets/korea.md",
+      "reviewedLines": [
+        [
+          1,
+          24
+        ]
+      ],
+      "bytes": 2292,
+      "sha256": "500a3095e40e3353c1a9b96b6f56281a1e7fce91209c4245d9f8832264cc961c",
+      "gitBlob": "51d496351a982c64f607fca7d0e1c42fc37a095e"
+    },
+    {
+      "id": "policy",
+      "ref": "a5b281d3027721ded5a408922f015cb0b322bf67",
+      "path": "scripts/catalog-next/market-policy.mjs",
+      "reviewedLines": [
+        [
+          3,
+          29
+        ]
+      ],
+      "bytes": 1772,
+      "sha256": "e79a30a19aac020bd5b8e74b423de021e7f08fb571685c4b38e2c065d7bbf620",
+      "gitBlob": "d8a8e45cd36cb6d892b17c140204a2f2165cbe99"
+    },
+    {
+      "id": "intake",
+      "ref": "a5b281d3027721ded5a408922f015cb0b322bf67",
+      "path": "scripts/catalog-paid-encar-intake.mjs",
+      "reviewedLines": [
+        [
+          18,
+          118
+        ],
+        [
+          149,
+          244
+        ]
+      ],
+      "bytes": 18379,
+      "sha256": "7001a2bdf6514a3fb39c39436abef66e2abc293a02e6c15b013f1c6eadb5801d",
+      "gitBlob": "fecee262b75de1beab8e04ef9e42b37300183b3a"
+    },
+    {
+      "id": "pageParser",
+      "ref": "a5b281d3027721ded5a408922f015cb0b322bf67",
+      "path": "scripts/lib/auto-api-che168-client.mjs",
+      "reviewedLines": [
+        [
+          4,
+          64
+        ]
+      ],
+      "bytes": 12321,
+      "sha256": "facfade96eefb442694459ad4444a772a9bd000a5ead6ab92f15ffcd69dec0de",
+      "gitBlob": "c57b12052c1c78f0dbbcb758abaea34ebea29b9a"
+    },
+    {
+      "id": "mapping",
+      "ref": "a5b281d3027721ded5a408922f015cb0b322bf67",
+      "path": "scripts/lib/paid-encar-offer.mjs",
+      "reviewedLines": [
+        [
+          90,
+          121
+        ],
+        [
+          139,
+          151
+        ]
+      ],
+      "bytes": 16017,
+      "sha256": "ae8d2aa666ab9a6840dc3f6c401da40d44b718b1b5fa73591b800b98a2fbfef3",
+      "gitBlob": "fd81a27e6aa4ca246e4d0ef35f0bb7e55c2cbaa3"
+    },
+    {
+      "id": "reportPreparation",
+      "ref": "a5b281d3027721ded5a408922f015cb0b322bf67",
+      "path": "scripts/catalog-prepare-paid-encar-reports.mjs",
+      "reviewedLines": [
+        [
+          8,
+          85
+        ],
+        [
+          88,
+          164
+        ]
+      ],
+      "bytes": 15568,
+      "sha256": "d0192998c4855a215054cdb8bf118b4af5b1724425fc7b8267c735a80c0b7bd5",
+      "gitBlob": "9fcf4070b9627260fc67b38d38630a6ed37f5b8d"
+    },
+    {
+      "id": "intakeTests",
+      "ref": "a5b281d3027721ded5a408922f015cb0b322bf67",
+      "path": "tests/catalog-paid-encar-intake.test.ts",
+      "reviewedLines": [
+        [
+          161,
+          349
+        ],
+        [
+          403,
+          438
+        ],
+        [
+          479,
+          549
+        ]
+      ],
+      "bytes": 34490,
+      "sha256": "6e1f20bd3fbe36645857c61eaccd1956869e7d6de136d0d7ef62e25898ea7e8a",
+      "gitBlob": "431c3a010803c221f7ef877ae6c5b06dece85dec"
+    },
+    {
+      "id": "reportTests",
+      "ref": "a5b281d3027721ded5a408922f015cb0b322bf67",
+      "path": "tests/paid-encar-report-preparation.test.mjs",
+      "reviewedLines": [
+        [
+          21,
+          42
+        ],
+        [
+          77,
+          127
+        ]
+      ],
+      "bytes": 8696,
+      "sha256": "149332040e82e12ad212c21f9df771478fff4d7465cc41a03fc0277383b634e1",
+      "gitBlob": "02e84bd72db5a13cd5657afbf27cef61cc45fd9f"
+    },
+    {
+      "id": "admission",
+      "ref": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "path": "apps/web/lib/catalog/inventory-admission.ts",
+      "reviewedLines": [
+        [
+          20,
+          32
+        ]
+      ],
+      "bytes": 5837,
+      "sha256": "af6f6a906393282fb8d780b85350eae615d5e7b504b2d6a722975b466b5ee331",
+      "gitBlob": "6e96c67a7e138f0b937a750e297d7dba9c1e2c75"
+    },
+    {
+      "id": "quality",
+      "ref": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "path": "apps/web/lib/catalog/offer-quality.ts",
+      "reviewedLines": [
+        [
+          25,
+          44
+        ]
+      ],
+      "bytes": 18486,
+      "sha256": "d7b83bea586dbb8999ef1680a0a15767621c482c4066f727dde07d0f550b38fc",
+      "gitBlob": "d54291dc241a23c1e245926c44b7290a05d9d12a"
+    },
+    {
+      "id": "saleContract",
+      "ref": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "path": "apps/web/lib/catalog/encar-sale-contract.ts",
+      "reviewedLines": [
+        [
+          25,
+          58
+        ]
+      ],
+      "bytes": 2218,
+      "sha256": "4002353e4e51f7c74c1c2b6d06d2d659fd9ef511783a7de64e7f83bd2129eb60",
+      "gitBlob": "cfbffed1d4a4170d2cf9380d2066d19298b5a57b"
+    },
+    {
+      "id": "retiredRoute",
+      "ref": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "path": "apps/web/app/api/catalog/korea-report/route.ts",
+      "reviewedLines": [
+        [
+          1,
+          8
+        ]
+      ],
+      "bytes": 445,
+      "sha256": "ce1528c474f478e9aab727af5f7e647f2d45163bbb1af88ac9636066dc01f764",
+      "gitBlob": "1558e1a16a8dbd86b3a3223a8fc24a72b39b42fc"
+    },
+    {
+      "id": "legacyPublisher",
+      "ref": "a5b281d3027721ded5a408922f015cb0b322bf67",
+      "path": "scripts/catalog-publish-market.mjs",
+      "reviewedLines": [
+        [
+          49,
+          83
+        ]
+      ],
+      "bytes": 65167,
+      "sha256": "8027ff5029180986ee350d35b99eded6677639b65875f96d07fa3147d32d29f3",
+      "gitBlob": "c5bedd41230a5da03d85b86e0d41565a1bb47843"
+    },
+    {
+      "id": "legacyStorage",
+      "ref": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "path": "apps/web/lib/catalog/storage.ts",
+      "reviewedLines": [
+        [
+          1796,
+          1800
+        ]
+      ],
+      "bytes": 232686,
+      "sha256": "c870c5df287bba315a20bd6a195ff3e4b74b233e6ca6428db9c643c5c5d7a587",
+      "gitBlob": "56835dd7481557cd6e5124704003269bcd957217"
+    },
+    {
+      "id": "historicalReportReader",
+      "ref": "7f9165125edc773221da8e17a5ed39f3592db31c",
+      "path": "apps/web/app/api/catalog/korea-report/paid-report-reader.ts",
+      "reviewedLines": [
+        [
+          13,
+          42
+        ],
+        [
+          66,
+          121
+        ]
+      ],
+      "bytes": 7620,
+      "sha256": "62034b032533445f36b4500e9c7a7c5f5cb77599dc71a5a318c033ba9bfa5963",
+      "gitBlob": "93af47cb441fe61e5b8a3c153fda5c90a59a4a52"
+    },
+    {
+      "id": "historicalRoute",
+      "ref": "7f9165125edc773221da8e17a5ed39f3592db31c",
+      "path": "apps/web/app/api/catalog/korea-report/route.ts",
+      "reviewedLines": [
+        [
+          1,
+          31
+        ]
+      ],
+      "bytes": 2947,
+      "sha256": "e8e833b3c8fc909469faa61c87b01aa87ad6af5593ef99e26682a38eff0de4c1",
+      "gitBlob": "16c6f815ec01f0212fc8f455399946106fb8dc41"
+    }
+  ]
+}
