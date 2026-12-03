@@ -1,0 +1,475 @@
+{
+  "version": 1,
+  "kind": "release97-native-baseline-template-v1",
+  "controllerSha": "796642447d947235244f48bfd3daafc3f614770c",
+  "markerNativeReview": {
+    "passed": true,
+    "commit": {
+      "sha": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+      "tree": {
+        "sha": "d3b4fb843722ffbc8d346fef2a19dd30fdeefea4"
+      },
+      "parents": [
+        {
+          "sha": "796642447d947235244f48bfd3daafc3f614770c"
+        }
+      ]
+    },
+    "compare": {
+      "baseSha": "796642447d947235244f48bfd3daafc3f614770c",
+      "headSha": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+      "totalCommits": 1,
+      "files": [
+        {
+          "filename": ".github/market-runs/catalog-next-china-photo-release.json",
+          "status": "modified",
+          "sha": "7aa4abd268aee758b8cdb03cc098375c48948152"
+        }
+      ]
+    },
+    "marker": {
+      "version": 1,
+      "operation": "activate-china-photo-code",
+      "approvedSourceSha": "796642447d947235244f48bfd3daafc3f614770c"
+    },
+    "markerFileSha256": "606845e84ecf120be6ad4369e25c71625b1858c66f1967928f316db430485db8"
+  },
+  "requiredCi": {
+    "runId": 47047865887,
+    "headSha": "796642447d947235244f48bfd3daafc3f614770c",
+    "conclusion": "success",
+    "completedAt": "2026-12-03T06:26:49Z",
+    "controllerTests": {
+      "tests": 3140,
+      "pass": 3109,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 31,
+      "todo": 0
+    },
+    "runtimeTests": {
+      "tests": 1202,
+      "pass": 1202,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "proofSha256": "646498a07b7657cadb133574110b46a46b25079f28155d148398022487c63972"
+  },
+  "release97ExpectedStepSequence": [
+    {
+      "name": "Set up job",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npm ci --no-audit --no-fund",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify exact invocation and all publication contracts before host contact",
+      "conclusion": "success"
+    },
+    {
+      "name": "Select the verified code scope for image preparation",
+      "conclusion": "success"
+    },
+    {
+      "name": "Prepare real mobile and desktop browser acceptance",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify the Japan legacy redirect with real Chromium before host contact",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify hydrated Japan model controls on the exact runtime before host contact",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify Japan power then price sorting and live count on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify exact Japan totals and complete model selection on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify short Japan results layout on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify bounded Japan directory retries on the exact runtime before host contact",
+      "conclusion": "success"
+    },
+    {
+      "name": "Match the proven production Docker image store",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify China CRM controls on the exact candidate before building",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify bounded Japan image recovery on the exact candidate before building",
+      "conclusion": "success"
+    },
+    {
+      "name": "Prepare Next optional tracing peer for offline page-fill browser test",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify ordinary Japan page filling on the exact candidate before host contact",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify numeric-only count, append, home and mobile flows on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify sanctions guide and preserved power editor on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify Japan supplier-only brand and model controls on the exact candidate",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify counter styling and retired analytics removal in existing browser journeys",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify functional cookie notice and acknowledgement on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify pinned selection city and URL-only sharing on the exact runtime",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Verify MINI, related-market count and retained R5 behavior on the exact runtime",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Build restored sharing pages and verify ordinary offer sharing on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify selection social previews, clipboard recovery and accepted behavior on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify catalog filter persistence on the exact follow-up runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve exact catalog filter persistence browser evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Build the verified source and check its image roundtrip",
+      "conclusion": "success"
+    },
+    {
+      "name": "Restore the exact previously built combined image and repeat its isolated roundtrip",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Publish the code with existing China bytes and automatic rollback",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve bounded saved Japan failure metadata after an unsuccessful publication",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Preserve dealer-selection failure screenshots",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Preserve exact MINI and related-count preservation evidence",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Preserve exact selection social-preview and clipboard evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve selection city and sharing fixture evidence",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Preserve exact-runtime sanctions guide browser evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve aggregate publication and image proof",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve counter and privacy browser screenshots",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve functional cookie notice browser evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve numeric-only counter browser evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Match the proven production Docker image store",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "conclusion": "success"
+    },
+    {
+      "name": "Complete job",
+      "conclusion": "success"
+    }
+  ],
+  "ciExpectedStepSequence": [
+    {
+      "name": "Set up job",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npm ci --no-audit --no-fund",
+      "conclusion": "success"
+    },
+    {
+      "name": "Check publication, daily continuity, rollback and unchanged baselines",
+      "conclusion": "success"
+    },
+    {
+      "name": "Checkout and verify the exact isolated code candidate",
+      "conclusion": "success"
+    },
+    {
+      "name": "Select the verified code scope for its required checks",
+      "conclusion": "success"
+    },
+    {
+      "name": "Prepare Chromium for the required runtime browser fixture",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify the Japan legacy redirect with real Chromium before host contact",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify hydrated Japan model controls on the exact runtime before host contact",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify Japan power then price sorting and live count on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify exact Japan totals and complete model selection on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify short Japan results layout on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify bounded Japan directory retries on the exact runtime before host contact",
+      "conclusion": "success"
+    },
+    {
+      "name": "Test the native runtime and every required check for its reviewed scope",
+      "conclusion": "success"
+    },
+    {
+      "name": "Prepare Next optional tracing peer for offline page-fill browser test",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify ordinary Japan page filling on the exact candidate before host contact",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify numeric-only count, append, home and mobile flows on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify sanctions guide and preserved power editor on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify Japan supplier-only brand and model controls on the exact candidate",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify counter styling and retired analytics removal in existing browser journeys",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify functional cookie notice and acknowledgement on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify pinned selection city and URL-only sharing on the exact runtime",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Verify MINI, related-market count and retained R5 behavior on the exact runtime",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Build restored sharing pages and verify ordinary offer sharing on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify selection social previews, clipboard recovery and accepted behavior on the exact runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify catalog filter persistence on the exact follow-up runtime",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve exact catalog filter persistence browser evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve dealer-selection failure screenshots",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Preserve exact MINI and related-count preservation evidence",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Preserve exact selection social-preview and clipboard evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve selection city and sharing fixture evidence",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Preserve exact-runtime sanctions guide browser evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve Japan legacy redirect browser evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve Japan model controls readiness browser evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve Japan source directory and retry fixture evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve bounded Japan directory retry browser evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve Japan page-fill and continuation fixture evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve China CRM controls fixture evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve bounded Japan image recovery fixture evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve Japan complete brand directory evidence",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Preserve Japan city hydration and filter evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve the browser recovery evidence",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Preserve short catalog layout proof",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve Japan price sort and count fixture proof",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve exact Japan count and model coverage proof",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve counter and privacy browser screenshots",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve functional cookie notice browser evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Preserve numeric-only counter browser evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "conclusion": "success"
+    },
+    {
+      "name": "Complete job",
+      "conclusion": "success"
+    }
+  ],
+  "initialNativeRun": {
+    "id": 47050546456,
+    "run_number": 97,
+    "run_attempt": 1,
+    "head_sha": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+    "head_branch": "main",
+    "event": "push",
+    "status": "in_progress",
+    "conclusion": null,
+    "created_at": "2026-12-03T06:30:27Z",
+    "updated_at": "2026-12-03T06:30:35Z"
+  },
+  "initialNativeInputHashes": {
+    "commit": "8161bc8b3e838b05fbec47a05fbdb34773c2e75055bb79f8bd73c9ee8a8fb599",
+    "compare": "f7e47f91c075f77785fd7b6ce1a330b7ea34a0ec4b35dbc63a2cec09a42523ec",
+    "marker": "606845e84ecf120be6ad4369e25c71625b1858c66f1967928f316db430485db8",
+    "run": "8713d5163d0fc56cae9a4f341e729717cdaa959aff20f10bd3efbe27612902ac",
+    "generation": "8e187ba0070b533f203f9792dda4b6d36e23245d973274e76ec22979d8ff457a"
+  }
+}

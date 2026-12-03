@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "kind": "release97-independent-auditor-freeze-preparation-v1",
+  "recordedAt": "2026-12-03T06:33:20.116699+00:00",
+  "controllerSha": "796642447d947235244f48bfd3daafc3f614770c",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "markerSha": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+  "markerTree": "d3b4fb843722ffbc8d346fef2a19dd30fdeefea4",
+  "runId": 47050546456,
+  "runNumber": 97,
+  "attempt": 1,
+  "nativeInitialRun": {
+    "id": 47050546456,
+    "run_number": 97,
+    "run_attempt": 1,
+    "head_sha": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+    "head_branch": "main",
+    "event": "push",
+    "status": "in_progress",
+    "conclusion": null,
+    "created_at": "2026-12-03T06:30:27Z",
+    "updated_at": "2026-12-03T06:30:35Z"
+  },
+  "frozenAt": "2026-12-03T06:32:31.788501+00:00",
+  "preparedCoreSha256": "b588252360e5191ab3cce9c171f9a717a0fa44910695fceb34df23328317e620",
+  "finalFreezeSha256": "c8d2da850ebd29c4981d2ed47703f6b8fe35383ccb8168e115070d4261ffbf1f",
+  "packageSha256": "e805317197229d1b017c18587134343e001cf76899b03770ec8b0da8a41bf6e2",
+  "packageFilesIncludingManifest": 27,
+  "immutablePreparedFiles": 22,
+  "frozenHelpers": 315,
+  "requiredCi": {
+    "runId": 47047865887,
+    "headSha": "796642447d947235244f48bfd3daafc3f614770c",
+    "conclusion": "success",
+    "completedAt": "2026-12-03T06:26:49Z",
+    "controllerTests": {
+      "tests": 3140,
+      "pass": 3109,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 31,
+      "todo": 0
+    },
+    "runtimeTests": {
+      "tests": 1202,
+      "pass": 1202,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "proofSha256": "646498a07b7657cadb133574110b46a46b25079f28155d148398022487c63972"
+  },
+  "generationExpectation": {
+    "tuple": {
+      "generationId": "gen_china_46910850542_1",
+      "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+      "sourceObservedAt": "2026-12-02T16:25:40.464Z",
+      "sourceCursor": 13502909
+    },
+    "basis": "Actual accepted release96 receipt, explicitly approved by root for exact matching in release97.",
+    "accepted96ReceiptSha256": "182a53b3f946e22085433ba53c09be62606ca2fd6a1297b1892d4019721015b4",
+    "freshPrivateAcceptedOrHostRead": false,
+    "rootNativeRunInventoryObservation": "Root reported a 06:29 UTC latest-100 main-run check with no newer daily and no other active release. This report does not substitute that metadata for a fresh private state read.",
+    "postOutcomeExpectationChangesAllowed": false
+  },
+  "state": {
+    "preparedBeforeNativeRunCreated": true,
+    "nonterminalNativeRunBound": true,
+    "finalizerPassed": true,
+    "boundSourcePreflightPassed": true,
+    "nativeOutcomeEvaluated": false,
+    "release97Accepted": false
+  },
+  "remaining": "Obtain actual terminal run/attempt1 jobs/all artifact metadata/exact decoded log/three actual ZIPs, then run the frozen offline CLI with the external FREEZE SHA. Preserve failure and diagnostics without rerun or criteria changes.",
+  "limits": [
+    "CI194 and the frozen auditor prove preparation; they do not establish publication or all-model live availability.",
+    "The production Acty failure cause remains unestablished by offline probes.",
+    "Historical95/96 and candidate526 preparation are unchanged."
+  ]
+}

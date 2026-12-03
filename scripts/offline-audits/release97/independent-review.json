@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "kind": "release97_acty_independent_auditor_delta_review",
+  "reviewedAt": "2026-12-03T06:15:31.404555+00:00",
+  "verdict": "no_open_blockers_in_reviewed_preparation",
+  "controllerSha": "796642447d947235244f48bfd3daafc3f614770c",
+  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "retainedRuntime": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "retainedImageId": "sha256:13e8e88602d0d72d5dcafb74c960c09435175f0bef03f010604c9a45fce82321",
+  "requiredCi": {
+    "number": 194,
+    "runId": 47047865887,
+    "nativeOutcomeAuditedHere": false
+  },
+  "reviewedFiles": [
+    {
+      "path": "offline_release_audit.py",
+      "bytes": 24202,
+      "sha256": "10ccf9b1cc24f11c9e72b5a2d5af34a7e9d237c12f24f3c8990ca7f3edc97d3a"
+    },
+    {
+      "path": "audit-evidence.mjs",
+      "bytes": 12997,
+      "sha256": "08e435edfd11eca9145ea15b05f73be893a8c8d58e67788226dd5dbb993eaea5"
+    },
+    {
+      "path": "filter_fixture_audit.py",
+      "bytes": 6769,
+      "sha256": "d7208d8d216d1724f85271ab21987996b0ef3d8a593db7c4076c48c18c62e9a2"
+    },
+    {
+      "path": "finalize_invocation.py",
+      "bytes": 10174,
+      "sha256": "ca5217b4864ab37e9d9d28b30697dab61e002720ae8917f495faa61f24194982"
+    },
+    {
+      "path": "verify_required_ci.py",
+      "bytes": 5424,
+      "sha256": "2ff0c3183be233489e744159c75781b93cf3351dbdba647cac4ae67f30ed09c3"
+    },
+    {
+      "path": "verify_ci_fixture.mjs",
+      "bytes": 1521,
+      "sha256": "1606ac669987a71b60c8b7db0463b205efc75d09087569cf17e6ff6cdb04149b"
+    },
+    {
+      "path": "recover_sources.py",
+      "bytes": 2144,
+      "sha256": "8ed34c79889cc2cab0655577ba08e3c7956513ede53c5a0c00b525b2643009ae"
+    },
+    {
+      "path": "test_filter_fixture_audit.py",
+      "bytes": 8241,
+      "sha256": "bb027c661d1c2e912679fe7a787ef1ce77b4ad62755610dffc2f1bc7161b96f1"
+    },
+    {
+      "path": "test_release97_bindings.py",
+      "bytes": 9947,
+      "sha256": "e65183699c3ce1347381087b7794b3b30dde74bbdf90f0372fcbe6958bb5e58a"
+    },
+    {
+      "path": "test_offline_release_audit.py",
+      "bytes": 3229,
+      "sha256": "e672fd4ac3d02c271b428f593b1bd2b21ae88b9e2a2c76fd801ce4c13c976ec0"
+    },
+    {
+      "path": "test-audit-evidence.mjs",
+      "bytes": 4013,
+      "sha256": "48808af3381cabf33cba0c664bbfddc59f03b465ac4cf402c15a766e546fd2f0"
+    },
+    {
+      "path": "frozen-source-manifest.json",
+      "bytes": 38801,
+      "sha256": "6280937e2f627cec586c7278f5146a7b8b7d846a95e96d2815a6e728ecbada48"
+    },
+    {
+      "path": "native-baseline-template.json",
+      "bytes": 12174,
+      "sha256": "d81313d1b0c76b03de089a0bef75f2f918b49b78ccf2009fe3797939b5eb39cd"
+    },
+    {
+      "path": "release97-binding.json",
+      "bytes": 396,
+      "sha256": "f701d083aa8a264dbc0d199b2f8a56c3827b2e47c82f263bafc3bf9286c8b6bf"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6900,
+      "sha256": "5263ef504f31bd007fd4a09463b14bdc683ee88637d458866c5779ba3198cf0b"
+    }
+  ],
+  "checks": {
+    "sevenCoreAndVerifierFilesOnlyLiteralBindingDelta": true,
+    "normalizationLimitedTo": "Exact old/new controller, runtime, tree, CI IDs, manifest/JS hashes and new preparation path/hash; the runtime number in a scope description.",
+    "coreFilesCompared": [
+      "offline_release_audit.py",
+      "filter_fixture_audit.py",
+      "finalize_invocation.py",
+      "recover_sources.py",
+      "verify_required_ci.py",
+      "audit-evidence.mjs",
+      "verify_ci_fixture.mjs"
+    ],
+    "acceptanceAndFreezePredicatesUnchanged": true,
+    "nativeStepSequencesUnchanged": true,
+    "historicalRegressionTestBodiesByteIdentical": true,
+    "frozenHelpers": 315,
+    "allFrozenHelperHashesVerified": true,
+    "removedHelperPaths": [],
+    "changedExistingHelperPaths": [
+      ".github/operations/catalog-next/china-code-serving-plan.json",
+      "scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs",
+      "scripts/catalog-next/release-host.py"
+    ],
+    "addedHelperPaths": [
+      "docs/operations/japan-detail-filter-20261203/urgent-acty-candidate-source-preparation.json"
+    ],
+    "fourChangedOrAddedHelpersVerifiedAgainstExactControllerGitBytes": true,
+    "newRegressionUsesCurrentRequiredCiOnly": true,
+    "regressionNativeGuards": [
+      "exact CI194/run/controller796",
+      "successful attempt 1 push on main and required workflow path",
+      "repository and single successful verify job",
+      "one current filter artifact with matching native run/controller/repository",
+      "exact archive digest and byte count, checked ZIP CRC/path/size",
+      "exact five-file archive layout and current runtime7362 six-source hash binding"
+    ],
+    "filterAcceptancePreserved": [
+      "4 exact ordered width/dealer cases",
+      "30 named checks",
+      "6 exact source hashes",
+      "4 fully decoded PNGs at 390 or 1440 by 900",
+      "no page errors or external requests",
+      "no baseline override",
+      "local fixture API count is a safe nonnegative integer, not a fixed expected value"
+    ],
+    "originalSealedFixtureContractUnchanged": {
+      "reports": 11,
+      "cases": 82,
+      "pngs": 77,
+      "files": 90
+    },
+    "readyBinding": false,
+    "preparedPresent": false,
+    "freezePresent": false
+  },
+  "verificationPerformed": {
+    "independentStaticSourceAndDeltaReview": true,
+    "independentHashAndGitByteComparison": true,
+    "testSuiteRerun": false,
+    "actualCiArtifactDownloadedOrRelabelled": false,
+    "productionOrProviderRequests": 0,
+    "githubWrites": 0,
+    "auditorOrHistoricalFreezeEdits": false
+  },
+  "remainingBeforeAcceptance": [
+    "Obtain actual terminal successful CI194 metadata/logs and both current ZIP artifacts; independently verify source provenance, digest/size/CRC, exact filter archive prefix, JSON and decoded PNGs.",
+    "Execute the changed filter regression against that actual CI194 artifact; this review does not claim its positive or 46 negatives ran.",
+    "Freeze PREPARED before release invocation, then bind the exact marker and pre-outcome native run through the unchanged one-time finalizer; require external FREEZE hash for final evaluation.",
+    "A prepared auditor and successful CI do not establish deployment, acceptance, or the cause of the reported Acty incident."
+  ],
+  "references": {
+    "previousAuditorReviewSha256": "24c5c3dadc73ca90efa06f6199ed64c770ec238a01cc7b7bd0c5ebd30db304fe",
+    "controllerBindingReviewSha256": "b00dc003064a9522af85a78348d4eed93cfc802bbec85fd7071c4aa9633bee84",
+    "sourcePreflightSha256": "a73dce55dc84a5420f65d5a4a9370ef7b5f890c33e143072524d13de99590142",
+    "bindingProbeReportSha256": "febfc05b0823ab09492391f7f50809651e2d9d16c6cb94069a7817431685eb16",
+    "oldAuditorPackage": "release97-audit",
+    "reviewedAuditorPackage": "release97-acty-audit"
+  }
+}
