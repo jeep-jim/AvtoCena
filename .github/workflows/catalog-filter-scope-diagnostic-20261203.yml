@@ -1,0 +1,67 @@
+name: Diagnose blocked China filter requests once
+on:
+  push:
+    branches: [work/catalog-filter-scope-diagnostic-20261203]
+    paths:
+      - .github/workflows/catalog-filter-scope-diagnostic-20261203.yml
+      - scripts/catalog-next/catalog-filter-scope-diagnostic-20261203.mjs
+      - tests/catalog-filter-scope-diagnostic-20261203.test.mjs
+permissions:
+  contents: read
+concurrency:
+  group: catalog-filter-scope-diagnostic-20261203
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: >-
+      github.repository_id == '1289722938' &&
+      github.ref == 'refs/heads/work/catalog-filter-scope-diagnostic-20261203' &&
+      github.event_name == 'push' && github.run_attempt == '1' && github.run_number == '1' &&
+      github.event.created == true && github.event.deleted == false && github.event.forced == false &&
+      github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out exact observer source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Set up pinned Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify one-shot source before browser tooling or site reads
+        run: node scripts/catalog-next/catalog-filter-scope-diagnostic-20261203.mjs --verify
+      - name: Check observer syntax and offline guards
+        run: |
+          set -euo pipefail
+          node --check scripts/catalog-next/catalog-filter-scope-diagnostic-20261203.mjs
+          node --test tests/catalog-filter-scope-diagnostic-20261203.test.mjs
+      - name: Install only existing CI browser tooling
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/filter-live-browser" --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const chrome=fs.realpathSync('/usr/bin/google-chrome');
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+chrome+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/filter-live-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Observe two anonymous China UI cases only after exact runtime health
+        run: |
+          set -euo pipefail
+          umask 077
+          node scripts/catalog-next/catalog-filter-scope-diagnostic-20261203.mjs --run
+      - name: Preserve bounded report and viewport screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-filter-scope-diagnostic-20261203
+          path: |
+            artifacts/catalog-filter-scope-diagnostic/results.json
+            artifacts/catalog-filter-scope-diagnostic/*.png
+          if-no-files-found: ignore
+          retention-days: 14
