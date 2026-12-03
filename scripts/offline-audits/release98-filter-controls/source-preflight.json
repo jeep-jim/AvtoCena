@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "kind": "release98-auditor-pre-ci-preparation-v1",
+  "passed": true,
+  "controllerSha": "b25eb2720508dea2b229be1859911556880ab6cc",
+  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "runtimeTree": "ea1afe54a5e83929726b76ca3e37452ee75da9ff",
+  "retainedRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "retainedImage": "sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227",
+  "sourceFiles": 6,
+  "sourceHelperFiles": 317,
+  "pricingPaths": 358,
+  "policies": 17,
+  "nativeCiSteps": 54,
+  "nativeReleaseSteps": 48,
+  "newRiskNegativeProbes": 33,
+  "actualCiOrReleaseAccepted": false,
+  "sourceManifestSha256": "8d3c78770e8c47cf6a7285016c6c4eb03e44e2fc47203a90dabb83b32e4cadbc",
+  "pureAuditorSha256": "702eb61b360ae4a53910a37b83a86b91c0c4dd52fa2532597866f7d2fab021df",
+  "checkedAt": "2026-12-03T10:02:40.586947+00:00"
+}

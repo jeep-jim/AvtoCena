@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "kind": "filter-controls-pinned-history-prerequisite-v1",
+  "baseControllerSha": "b25eb2720508dea2b229be1859911556880ab6cc",
+  "pinnedPublicCommit": "864f1795c127a3d6b95d7b9b673228b3093f4338",
+  "fetchDepth": 1,
+  "fetchesPerWorkflow": 1,
+  "tags": false,
+  "submodules": false,
+  "writeFetchHead": false,
+  "remote": "https://github.com/jeep-jim/AvtoCena.git",
+  "credentialsCleared": true,
+  "nativeStepNamesUnchanged": true,
+  "controllerTestCommandUnchanged": true,
+  "historicalActyTestBytesUnchanged": true,
+  "sourceRuntimeUnchanged": true,
+  "productionProviderActions": 0,
+  "actualNetworkFetchesExecutedHere": 0,
+  "newWorkflowContractAssertionsPassed": true,
+  "localInitialTests": {
+    "tests": 21,
+    "pass": 19,
+    "fail": 2,
+    "skipped": 0,
+    "failuresWereMissingSparseWorkflow": true
+  },
+  "twoFailedSetupTestsRetested": true,
+  "localRerunLog": "two-setup-tests-resolved.log",
+  "patchSha256": "f5e9cb05283574f254bcb88d5c954c4709e9e7de4827dcf22c844b95a686d96c",
+  "files": [
+    {
+      "path": ".github/workflows/catalog-next-china-photo-release.yml",
+      "sha256": "e3d4f1fc86705759cb9b9286842f9c6c6035112285644864c71249de54cac68b",
+      "bytes": 52685
+    },
+    {
+      "path": ".github/workflows/verify-china-photo-code.yml",
+      "sha256": "dfa2523abca4e08fb3eeae7f914550f727b16b82fbfccad203879aeb7161d934",
+      "bytes": 60524
+    },
+    {
+      "path": "tests/catalog-next-catalog-filter-controls-ui-browser.test.mjs",
+      "sha256": "3d392bb59e438b89812a9e9f56d42696fceb33e980ad4079c14d7d9208375097",
+      "bytes": 11125
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "kind": "release98-controls-auditor-source-review",
+  "verdict": "no-open-blockers-in-reviewed-facts-schema",
+  "reviewedHelperSha256": "3aa34d2394523d2f3961da3afc95b677a1849fe72de74c4e3e63096af19505eb",
+  "fixtureManifestSha256": "6a17574b609bf1474d8e35e05fc991f2854d2f6cb067215f80e7205f42f7b81e",
+  "driverSha256": "c24c857faab1b3f1ee7a1438909a4c195ae5ff8b8f31ba95f0bcbac0010a1d57",
+  "scope": [
+    "Exact report/facts schemas and six source hashes match the frozen driver.",
+    "Four ordered public/dealer390/1440 cases,44 checks and4 model-picker PNGs are required; build-only is rejected.",
+    "Desktop-only brand/none height constraints, mobile union model semantics, variable request counts, canonical public path and dealer identity are preserved.",
+    "Cancel/apply/immediate selection/result/close/scroll facts are checked beyond passed:true; decoded PNG dimensions and exact file matrix are required."
+  ],
+  "limitations": [
+    "Source-only review; no tests or actual artifacts executed.",
+    "Native runtime/tree/parent and outer run/ZIP/CI binding belong to the separate frozen outer audit.",
+    "Exact reopened query is source-supported by the reset/open path; a differing actual result must be preserved and investigated, not normalized."
+  ],
+  "testExecutions": 0,
+  "networkRequests": 0,
+  "sourceEdits": 0
+}

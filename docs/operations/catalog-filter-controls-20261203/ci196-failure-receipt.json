@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "kind": "catalog-filter-controls-ci196-failure-receipt-v1",
+  "integrityVerified": true,
+  "accepted": false,
+  "nativeConclusion": "failure",
+  "controllerSha": "b25eb2720508dea2b229be1859911556880ab6cc",
+  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "runtimeTree": "ea1afe54a5e83929726b76ca3e37452ee75da9ff",
+  "requiredCi": {
+    "runId": 47082209785,
+    "runNumber": 196,
+    "workflowId": 430265946,
+    "attempt": 1,
+    "jobId": 144168799105,
+    "headBranch": "main",
+    "event": "push",
+    "startedAt": "2026-12-03T10:03:30Z",
+    "completedAt": "2026-12-03T10:05:50Z",
+    "steps": 54,
+    "stepConclusions": {
+      "success": 8,
+      "failure": 1,
+      "skipped": 45
+    },
+    "failedStep": {
+      "number": 5,
+      "name": "Check publication, daily continuity, rollback and unchanged baselines"
+    },
+    "controllerTests": {
+      "tests": 3196,
+      "pass": 3163,
+      "fail": 2,
+      "cancelled": 0,
+      "skipped": 31,
+      "todo": 0
+    },
+    "artifacts": 0
+  },
+  "frozenCriteriaSha256": "178f318591c114f58bde18ee8f60136236747c3fbebe9a43c55c736241a1bdf3",
+  "initialCiBindingSha256": "98fb3a5152835465c4c776d8d2af62df5e5ce3174ba79581b65984f2ab783980",
+  "immutableCoreFilesVerified": 18,
+  "frozenAuditor": {
+    "exitCode": 1,
+    "errorCode": "ci_native_run",
+    "successfulProofWritten": false,
+    "artifactChecksNotReached": true
+  },
+  "failures": [
+    {
+      "testFile": "tests/catalog-next-japan-acty-target-cache-read-main-20261203.test.mjs",
+      "testName": "source verifier reads real Git objects and run output prevents a second GET sequence",
+      "error": "fatal: failed to unpack tree object 864f1795c127a3d6b95d7b9b673228b3093f4338",
+      "sourceExplanation": "The unchanged test reads that exact historical tree through Git alternates. The native workflow checkout has depth2; controller b25 and parent15ba do not include that older object.",
+      "minimalCorrection": "Fetch only the pinned public historical commit at depth1 before the unchanged controller tests in both CI and release, and keep the native step sequence."
+    },
+    {
+      "testFile": "tests/catalog-next-japan-source-price-order.test.mjs",
+      "testName": "Python and JS agree on new proof and retain exact historical profiles",
+      "error": "Python AssertionError at generated script line17; process exit1",
+      "sourceExplanation": "The historical successor tuple in the test omits the newly admitted exact CATALOG_FILTER_CONTROLS_UI_CODE_FILES profile.",
+      "minimalCorrection": "Add the exact existing profile constant to that test tuple; preserve production predicate and historical assertions."
+    }
+  ],
+  "runtimeCheckoutExecuted": false,
+  "runtimeTestsExecuted": false,
+  "browserFixturesExecuted": false,
+  "release98Invoked": false,
+  "productionHostContactedByThisCi": false,
+  "inputSha256": {
+    "initial-run.json": "de130e5c745027f36d252dce7915cfa185dbcc75bd5f877a50623af31e4bccaf",
+    "initial-jobs.json": "26ea1b8b1f9246f2467e86e17e8e641204c399530797a2ec472e97f270ac0265",
+    "run.json": "2c734230a573c45116447a19dd13147923bbc98889c39cb9994e8b3575e2b03c",
+    "jobs.json": "7b91f02cbb7a3f8b54a1fcab0b9d79c74d593058d88554fc5c33b056b75786ab",
+    "artifacts.json": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c",
+    "job.log": "d7e6c2d9b17133d37a6e50526b4bee8c712bfdd776a662630ea52746ac8839e4",
+    "required-ci.stdout": "791cd491e4ff71140697bfb4b32e3ee8d7d2e0acc85fa724d75b4446ea155a5f",
+    "required-ci.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "required-ci-execution.json": "856dd7155662048b08fa4ae639c08a99587fa57074e68285c4729085aebe2119"
+  },
+  "limits": [
+    "This is a preserved failure, not UI or release acceptance.",
+    "No CI rerun or release marker was issued by this auditor.",
+    "Any successor controller requires a separate pre-CI criteria package and new actual native invocation; this package remains unchanged."
+  ],
+  "checkedAt": "2026-12-03T10:11:55.190926+00:00"
+}

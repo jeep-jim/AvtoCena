@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "kind": "local-setup-observation-v1",
+  "tests": 21,
+  "pass": 19,
+  "fail": 2,
+  "skipped": 0,
+  "error": "ENOENT",
+  "missingLocalSparsePath": ".github/workflows/japan-acty-target-cache-read-main-20261203.yml",
+  "testNames": [
+    "source verifier reads real Git objects and run output prevents a second GET sequence",
+    "workflow has one push, reviewed source verification before credentials, fixed artifact and no deployment capability"
+  ],
+  "sourceChangesMadeForThisCorrection": false,
+  "fullOriginalOutputLocation": "Tool execution transcript b172a3; not represented as a captured log file."
+}

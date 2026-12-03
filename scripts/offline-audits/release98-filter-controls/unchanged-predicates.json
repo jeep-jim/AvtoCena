@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "kind": "release98-unchanged-predicate-comparison-v1",
+  "passed": true,
+  "historicalPackage": "release97-acty-audit",
+  "samePythonFunctionNames": [
+    "need",
+    "digest",
+    "raw",
+    "js",
+    "stamp",
+    "integer",
+    "sha",
+    "git",
+    "artifact",
+    "unpack_checked",
+    "find_json",
+    "directory_independent",
+    "independent_reports",
+    "native_log_check",
+    "decode_pngs"
+  ],
+  "samePersistenceFunctionNames": [
+    "digest",
+    "need",
+    "regular_files",
+    "strict_json",
+    "validate_report",
+    "verify_filter_directory",
+    "verify_filter_fixture",
+    "verify_runtime_sources"
+  ],
+  "sameJsAuditBundleExceptExplicitNewSourceDispatchAndLabel": true,
+  "historicalJsRegressions": 41,
+  "historicalPythonRegressions": 12,
+  "historicalRegressionsNotRerunAs98": true,
+  "newRiskProbeFile": "new-risk-probes.json",
+  "sourceManifestSha256": "8d3c78770e8c47cf6a7285016c6c4eb03e44e2fc47203a90dabb83b32e4cadbc"
+}

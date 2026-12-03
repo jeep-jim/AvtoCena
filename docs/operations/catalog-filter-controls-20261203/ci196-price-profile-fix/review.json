@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "kind": "source-price-profile-compatibility-review-v1",
+  "reviewedAtUtc": "2026-12-03T10:11:08.258953Z",
+  "baseSha": "b25eb2720508dea2b229be1859911556880ab6cc",
+  "runtimeShaUnchanged": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "actualCi196": {
+    "conclusion": "failure",
+    "jobLogSha256": "d7e6c2d9b17133d37a6e50526b4bee8c712bfdd776a662630ea52746ac8839e4",
+    "failingTest": "Python and JS agree on new proof and retain exact historical profiles",
+    "failureLocation": "tests/catalog-next-japan-source-price-order.test.mjs:533",
+    "failedAssertion": "m.JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES == profiles + successors",
+    "historyUnchanged": true
+  },
+  "diagnosis": "The production exact source-profile tuple already includes the reviewed catalog filter controls successor, but this test expected tuple omitted it.",
+  "correction": "Append m.CATALOG_FILTER_CONTROLS_UI_CODE_FILES to the existing successors tuple; retain strict tuple equality, object identity and every historical/source/price assertion.",
+  "proof": {
+    "singleFileChanged": true,
+    "singleExactTokenInsertionReconstructsEditedFile": true,
+    "expectedTupleMatchesProductionAstInOrder": true,
+    "historicalProfileCount": 11,
+    "successorProfileCount": 21,
+    "releaseHostUnchangedSha256": "6b61cb111d928f06130b8edd6ff1e47df681b80b2ec75685a936e03806639667",
+    "noRuntimeOrGcOrWorkflowChanges": true,
+    "patchReverseApplyCheckPassed": true
+  },
+  "validation": {
+    "command": [
+      "node",
+      "--import",
+      "tsx",
+      "--import",
+      "./tests/helpers/offline-fetch.mjs",
+      "--test",
+      "tests/catalog-next-japan-source-price-order.test.mjs"
+    ],
+    "tests": 18,
+    "passed": 18,
+    "failed": 0,
+    "skipped": 0,
+    "logBytes": 2148,
+    "logSha256": "5b09e52f860ddf3447cfc1b977597dec7106bd3e0fa8000e3a215c85867d4add"
+  },
+  "sourceManifestSha256": "1b7a601a1fbab3c9182fe158fafa8eabea327b464c5e372a9718f062a6215a55",
+  "patchSha256": "aaacdbeab6f6b96553f00ba7dfa5d927f9e15bbfb0bab8c124db45206e9e2857",
+  "githubWrites": 0,
+  "productionActions": 0,
+  "newExternalRequests": 0,
+  "limitations": [
+    "Local compatibility correction only.",
+    "No native CI rerun or change to actual failed CI196.",
+    "The separate Git-object checkout failure is owned by the other controller task and is not addressed here."
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "kind": "recovered-release-auditor-negative-probes-v1",
+  "historicalPositive": "actual release94 reports under exact release94 plan; does not represent release98",
+  "positivePassed": true,
+  "negativeCases": 41,
+  "negativeCasesRejected": 41,
+  "passed": true,
+  "results": [
+    {
+      "name": "cycle incomplete",
+      "rejected": true
+    },
+    {
+      "name": "publication false",
+      "rejected": true
+    },
+    {
+      "name": "wrong status",
+      "rejected": true
+    },
+    {
+      "name": "wrong runtime",
+      "rejected": true
+    },
+    {
+      "name": "changed generation",
+      "rejected": true
+    },
+    {
+      "name": "changed manifest",
+      "rejected": true
+    },
+    {
+      "name": "changed source date",
+      "rejected": true
+    },
+    {
+      "name": "changed cursor",
+      "rejected": true
+    },
+    {
+      "name": "source requests",
+      "rejected": true
+    },
+    {
+      "name": "encyclopedia writes",
+      "rejected": true
+    },
+    {
+      "name": "pending lease release",
+      "rejected": true
+    },
+    {
+      "name": "lease held",
+      "rejected": true
+    },
+    {
+      "name": "retention not preserved",
+      "rejected": true
+    },
+    {
+      "name": "host cleanup pending",
+      "rejected": true
+    },
+    {
+      "name": "image cleanup pending",
+      "rejected": true
+    },
+    {
+      "name": "error carried",
+      "rejected": true
+    },
+    {
+      "name": "image not roundtripped",
+      "rejected": true
+    },
+    {
+      "name": "private build data",
+      "rejected": true
+    },
+    {
+      "name": "wrong reviewed source",
+      "rejected": true
+    },
+    {
+      "name": "wrong pricing proof",
+      "rejected": true
+    },
+    {
+      "name": "storage receipt mismatch",
+      "rejected": true
+    },
+    {
+      "name": "image archive mismatch",
+      "rejected": true
+    },
+    {
+      "name": "incorrect fixture total",
+      "rejected": true
+    },
+    {
+      "name": "mini title changed",
+      "rejected": true
+    },
+    {
+      "name": "mini wrong nonce",
+      "rejected": true
+    },
+    {
+      "name": "mini substitution",
+      "rejected": true
+    },
+    {
+      "name": "nbox nonce mismatch",
+      "rejected": true
+    },
+    {
+      "name": "nbox oracle mismatch",
+      "rejected": true
+    },
+    {
+      "name": "nbox wrong release",
+      "rejected": true
+    },
+    {
+      "name": "nbox partial",
+      "rejected": true
+    },
+    {
+      "name": "nbox stale",
+      "rejected": true
+    },
+    {
+      "name": "nbox warm difference",
+      "rejected": true
+    },
+    {
+      "name": "fit GS6 absent",
+      "rejected": true
+    },
+    {
+      "name": "fit extra request",
+      "rejected": true
+    },
+    {
+      "name": "fit mutation",
+      "rejected": true
+    },
+    {
+      "name": "fit source-date renewal",
+      "rejected": true
+    },
+    {
+      "name": "timing veto restored",
+      "rejected": true
+    },
+    {
+      "name": "photo foreign nonce",
+      "rejected": true
+    },
+    {
+      "name": "protected retained image deleted",
+      "rejected": true
+    },
+    {
+      "name": "cross-market writes",
+      "rejected": true
+    },
+    {
+      "name": "unexpected image cleanup",
+      "rejected": true
+    }
+  ]
+}

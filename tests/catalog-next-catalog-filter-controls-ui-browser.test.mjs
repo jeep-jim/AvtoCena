@@ -85,6 +85,17 @@ test('both native workflows run and preserve the new exact offline fixture befor
   function step(text,name){const rows=text.split(/\n      - /).filter(row=>row.startsWith('name: '+name+'\n'));assert.equal(rows.length,1,name);return rows[0];}
   for(const [index,name]of names.entries()){
     const text=await fs.readFile(new URL('../.github/workflows/'+name,import.meta.url),'utf8');
+    const contracts=step(text,index===0?'Check publication, daily continuity, rollback and unchanged baselines':
+      'Verify exact invocation and all publication contracts before host contact');
+    const historicalFetch='GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git 864f1795c127a3d6b95d7b9b673228b3093f4338';
+    const historicalTree='git --no-optional-locks cat-file -e 864f1795c127a3d6b95d7b9b673228b3093f4338^{tree}';
+    const testCommand='node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs';
+    assert.equal(contracts.split(historicalFetch).length-1,1);
+    assert(contracts.indexOf(historicalTree)>contracts.indexOf(historicalFetch));
+    assert(contracts.indexOf(testCommand)>contracts.indexOf(historicalTree));
+    assert(!/--unshallow|--deepen|fetch-depth: 0|git checkout|git reset/.test(contracts));
+    if(index===1)assert(contracts.indexOf('verifyChinaCodeInvocation();')<contracts.indexOf(historicalFetch));
+
     const verify=step(text,'Verify catalog filter controls on the exact UI successor');
     const upload=step(text,'Preserve exact catalog filter controls browser evidence');
     assert(text.includes("'filter_controls_required=' + isCatalogFilterControlsUiProfile(plan)"));

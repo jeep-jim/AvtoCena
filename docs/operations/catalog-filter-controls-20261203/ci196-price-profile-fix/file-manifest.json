@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "kind": "source-price-profile-compatibility-manifest-v1",
+  "baseSha": "b25eb2720508dea2b229be1859911556880ab6cc",
+  "files": [
+    {
+      "path": "tests/catalog-next-japan-source-price-order.test.mjs",
+      "beforeBytes": 46980,
+      "beforeSha256": "97eb4a1bf599c58c9d217abe414776f2e7573e1a3d63fc413e2409173ccdb2e9",
+      "afterBytes": 47022,
+      "afterSha256": "f2e231b5bac8a1c153873eaef0f0c7139b4f7a727ba7aeb0b7ade425559787d1"
+    }
+  ],
+  "patchBytes": 1568,
+  "patchSha256": "aaacdbeab6f6b96553f00ba7dfa5d927f9e15bbfb0bab8c124db45206e9e2857"
+}

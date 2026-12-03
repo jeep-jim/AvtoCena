@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "release98-invocation-binding-v1",
+  "ready": false,
+  "controllerSha": "b25eb2720508dea2b229be1859911556880ab6cc",
+  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "runNumber": 98,
+  "attempt": 1,
+  "markerSha": null,
+  "markerTree": null,
+  "runId": null,
+  "nativeBaselineSha256": null,
+  "generation": null,
+  "frozenBeforeEvaluatingOutcome": false
+}

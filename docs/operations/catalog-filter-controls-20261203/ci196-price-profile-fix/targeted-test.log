@@ -1,0 +1,26 @@
+✔ source order is an exact separate profile and retains all source, model and no-sort A4 guards (3.430047ms)
+✔ K candidate successor is exact28 while f83 remains exact24 and all functional gates stay required (3.865755ms)
+✔ two scalar requests and the exact emitted j2 continuation cannot expand to source scans (3.572965ms)
+✔ actual 24-to-48 append preserves source order within each phase across the page boundary (10.415365ms)
+✔ K to U may reset source prices on page two but a return to K is rejected (1.662294ms)
+✔ the visible auction label binds raw fractional JPY and ignores unrelated RUB values (19.623805ms)
+✔ the exact successor verifies a visible primary RUB price without relabeling raw source order (5.260372ms)
+✔ JS and host bind both RUB observations while preserving all source-order, freshness and power gates (270.247709ms)
+✔ source price evidence rejects missing, stale, refused and mismatched SSR receipts (1.027694ms)
+✔ empty and bounded-scan sorted pages retain DOM and SSR evidence while the real 24-card wait still fails (31.862535ms)
+✔ continuation diagnostics expose only bounded numeric positions from a shaped j2 cursor (29.387152ms)
+✔ readiness observations preserve the existing successful DOM gate and cannot hide or replace its timeout (11.607489ms)
+✔ the actual DOM collector reads root FINISH metadata and independently proves visible RUB without another request (8.505847ms)
+✔ failed public typography retains bounded row diagnostics without substituting for the RUB or source proof (37.802155ms)
+✔ the exact candidate and accepted runtime fixtures select root FINISH with RUB proof while historical e793 still requires nested JPY (223.065217ms)
+✔ malformed SSR diagnostics stay omitted without leaking their contents or accepting an empty page (7.167385ms)
+✔ new labels preserve bounded count semantics and historical reports keep their exact old contract (10.516657ms)
+✔ Python and JS agree on new proof and retain exact historical profiles (337.926522ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1425.892926
