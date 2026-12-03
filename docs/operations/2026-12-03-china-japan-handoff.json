@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "kind": "china-japan-korea-handoff-summary",
+  "date": "2026-12-03",
+  "timezone": "Asia/Krasnoyarsk",
+  "publicationReady": true,
+  "acceptedApplication": {
+    "releaseRunId": "47096941747",
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "acceptedAtKrasnoyarsk": "2026-12-03T19:04:08+07:00",
+    "fourFilterControlsComplete": true,
+    "livePublicDealerCheck": "docs/operations/catalog-filter-controls-20261203/live/release98-live-desktop-review.json",
+    "evidence": "docs/operations/catalog-filter-controls-apply-20261203/release98-accepted.json"
+  },
+  "chinaAcceptedData": {
+    "runId": "46910850542",
+    "acceptedAtKrasnoyarsk": "2026-12-03T01:13:12.158+07:00",
+    "generationId": "gen_china_46910850542_1",
+    "admittedRows": 288235,
+    "cities": 33,
+    "preservedByRelease98": true,
+    "cleanupOutcomeIsSeparate": true
+  },
+  "hostCleanup": {
+    "status": "completed",
+    "runId": "46910850542",
+    "jobId": "143587329548",
+    "approximateDecimalGB": 13.242,
+    "freedBytes": 13242406459,
+    "filesDeleted": 7,
+    "retiredContainers": 1,
+    "sourceGenerationId": "gen_china_46910850542_1",
+    "receipt": "https://github.com/jeep-jim/AvtoCena/actions/runs/46910850542"
+  },
+  "chinaGcHistory": [
+    {
+      "runId": "47135721495",
+      "status": "needs_reconciliation",
+      "errorCode": "outcome_unknown",
+      "deletedObjects": 128,
+      "deletedBytes": 214309511,
+      "alreadyAbsentObjects": 193,
+      "pendingTasks": 4,
+      "leaseReleased": true,
+      "queueCompleted": false
+    },
+    {
+      "runId": "47137980029",
+      "status": "paused",
+      "errorCode": "storage_transport",
+      "deletedObjects": 0,
+      "alreadyAbsentObjects": 321,
+      "pendingTasks": 4,
+      "leaseReleased": true,
+      "queueCompleted": false
+    },
+    {
+      "runId": "47144087061",
+      "status": "paused",
+      "errorCode": "operation_failed",
+      "stage": "host_retirement",
+      "deletedObjects": 0,
+      "alreadyAbsentObjects": 0,
+      "pendingTasks": 4,
+      "leaseReleased": true,
+      "queueCompleted": false
+    }
+  ],
+  "chinaGcLatest": {
+    "runId": "47147961105",
+    "conclusion": "failure",
+    "status": "needs_reconciliation",
+    "errorCode": "outcome_unknown",
+    "completed": false,
+    "deletedObjects": 128,
+    "deletedBytes": 213994636,
+    "alreadyAbsentObjects": 385,
+    "pendingTasks": 4,
+    "collectedTasks": 0,
+    "hostCleanupsCompleted": 1,
+    "hostFilesDeleted": 0,
+    "hostFreedBytes": 0,
+    "leaseReleased": true,
+    "acceptedGenerationId": "gen_china_46910850542_1",
+    "currentRuntimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "supplierRequests": 0,
+    "applicationBuilds": 0,
+    "acceptedStateWrites": 0,
+    "intentStateWrites": 0
+  },
+  "japanPreviousAttempt": {
+    "runId": "47139861344",
+    "status": "failed",
+    "failure": "detail-acl GET headers timeout",
+    "cleanupFailure": "checkpoint-write PUT headers timeout",
+    "siteRequests": 0,
+    "directSupplierRequests": 0,
+    "checkpointVerified": false,
+    "leaseReleased": false,
+    "unknownWriteMustNotBeReplayed": true
+  },
+  "japanLatest": {
+    "runId": "47150368644",
+    "conclusion": "failure",
+    "status": "stopped_unconfirmed",
+    "error": "japan_detail_refresh_failed",
+    "finishedAtUtc": "2026-12-03T16:26:21.019Z",
+    "examinedBefore": 581,
+    "examinedDelta": 10,
+    "examinedTotal": 591,
+    "pendingBefore": 19,
+    "pendingInCurrentPage": 9,
+    "moreInventoryPages": true,
+    "checkpointVerified": true,
+    "continuationPersisted": true,
+    "leaseReleased": true,
+    "siteRequests": 1,
+    "directSupplierRequests": 0,
+    "supplierAttemptAttribution": "not_proven",
+    "freshReadbackDelta": 0,
+    "unconfirmedDelta": 1,
+    "failureDiagnostic": {
+      "operation": "existing-detail-get",
+      "method": "GET",
+      "requestOrdinal": 1,
+      "phase": "headers"
+    },
+    "refreshCoverageComplete": false,
+    "fullCatalogCoverageClaimed": false
+  },
+  "resources": {
+    "runId": "47139281352",
+    "measuredAtUtc": "2026-12-03T15:30:49.236028Z",
+    "measuredAtKrasnoyarsk": "2026-12-03T22:30:49.236028+07:00",
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "healthAndContainersUnchanged": true,
+    "memAvailableBytes": 8306302976,
+    "rootAvailableBytes": 36983754752,
+    "cpuBusyPercentExcludingIowait": 1.1278195488721805,
+    "cpuWindowMs": 1000,
+    "activeAndRollbackOomKilled": false,
+    "activeAndRollbackRestartCount": 0,
+    "singleSnapshot": true,
+    "historicalCoverage": false,
+    "alertsVerified": false,
+    "savedSampler": "unavailable",
+    "twoScheduledUpdateResourceCyclesVerified": false,
+    "units": "GB in the status document means bytes divided by 1000000000; filesystems sharing one device are not summed."
+  },
+  "nextFocus": {
+    "market": "korea",
+    "scope": "Development after the owner describes the requested changes; prepared Stage0 and K1 scope remain available.",
+    "productionMigrationCompleted": false,
+    "chinaJapanPlanFullyComplete": false,
+    "unresolvedMaintenanceRecorded": true,
+    "emptyGcQueueNewGateForKoreaDevelopment": false,
+    "freshFullCollectionNewGateForKoreaDevelopment": false,
+    "wholeSiteReacceptanceNewGateForKoreaDevelopment": false,
+    "newVerificationPlanAdded": false
+  },
+  "privacy": "Public source and run identities plus aggregate outcomes only; no credentials, private storage keys, ETags, nonces, customer or supplier payloads.",
+  "maintenanceReadRepairs": {
+    "china": {
+      "source": "cedf7ec7d1f081592b75b6100c1024cb64dc1ded",
+      "ciRunId": "47140096686",
+      "ciConclusion": "success",
+      "localTestsPassed": 55,
+      "change": "Bounded GET/HEAD fetch-rejection retries; write attempts unchanged."
+    },
+    "japan": {
+      "source": "e78042cd9db179241601dc41c77207abe34d9bed",
+      "ciRunId": "47144118030",
+      "ciConclusion": "success",
+      "localTestsPassed": 43,
+      "change": "Bounded storage GET header-timeout retries; no PUT or provider retry."
+    }
+  },
+  "sourceChecks": [
+    {
+      "sourceSha": "cedf7ec7d1f081592b75b6100c1024cb64dc1ded",
+      "runId": "47140096686",
+      "conclusion": "success",
+      "executedStepsPassed": 47,
+      "localPass": 55,
+      "peerReview": "PASS",
+      "scope": "Bounded storage GET/HEAD fetch-rejection retries only; writes, deadline and authority fences unchanged."
+    },
+    {
+      "sourceSha": "e78042cd9db179241601dc41c77207abe34d9bed",
+      "runId": "47144118030",
+      "conclusion": "success",
+      "executedStepsPassed": 47,
+      "localPass": 43,
+      "peerReview": "PASS",
+      "scope": "Internal storage GET header-timeout retries only, charged against existing time/request budgets; PUT/site/provider retry behavior unchanged."
+    }
+  ],
+  "chinaScheduledFailure": {
+    "runId": "47149735765",
+    "jobId": "144407664279",
+    "event": "schedule",
+    "conclusion": "failure",
+    "failedStep": 5,
+    "hostPublicationStarted": false,
+    "failure": "Historical Git tree 864f1795c127a3d6b95d7b9b673228b3093f4338 missing from shallow test checkout."
+  },
+  "dailyPrerequisiteFix": {
+    "sourceSha": "79a1d14477fe7134a9990262ede2ed8e7e1bea08",
+    "published": true,
+    "changedFiles": [
+      ".github/workflows/catalog-next-china-daily.yml"
+    ],
+    "addedLines": 3,
+    "localExistingWorkflowTestPass": 1,
+    "peerReview": "PASS",
+    "guardsSchedulesPermissionsAndTestGlobUnchanged": true,
+    "change": "Copy the exact existing bounded public historical-tree fetch plus cat-file prerequisite from required CI before the unchanged test glob.",
+    "realWorkflowVerified": true,
+    "verificationRunId": "47151624811"
+  },
+  "dailyRestart": {
+    "runId": "47151624811",
+    "jobId": "144414346638",
+    "markerSha": "177149dd6ae02a4b3b8c73f9d0b2be7c609e8f2a",
+    "statusAtRecording": "in_progress",
+    "nativeSuccessfulSteps": [
+      {
+        "number": 5,
+        "name": "contracts"
+      },
+      {
+        "number": 6,
+        "name": "exact checkout"
+      },
+      {
+        "number": 7,
+        "name": "Chromium"
+      }
+    ],
+    "activeStepAtRecording": {
+      "number": 8,
+      "name": "ordinary China data update"
+    },
+    "contractGateOutcome": "success",
+    "terminalOutcomeConfirmed": false,
+    "publicationConfirmed": false,
+    "newGenerationAcceptedClaimed": false,
+    "meaning": "The historical-tree workflow fix is verified in the real run. The ordinary data cycle was still running at this observation.",
+    "statusObservedAtUtc": "2026-12-03T16:38:21Z",
+    "stepsObservedAtUtc": "2026-12-03T16:36:48Z"
+  },
+  "publicationReadinessScope": "This document is ready for review/publication; it does not mean that all maintenance operations or the previous full plan are complete.",
+  "recordedAtUtc": "2026-12-03T16:38:21Z",
+  "recordedAtKrasnoyarsk": "2026-12-03T23:38:21+07:00"
+}
