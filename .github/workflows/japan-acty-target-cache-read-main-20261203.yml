@@ -1,0 +1,60 @@
+name: Inspect fixed Acty saved cache on accepted main once
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/japan-acty-target-cache-read-main-20261203.yml
+      - scripts/catalog-next/japan-acty-target-cache-read-main-20261203.mjs
+      - tests/catalog-next-japan-acty-target-cache-read-main-20261203.test.mjs
+permissions:
+  contents: read
+concurrency:
+  group: japan-acty-target-cache-read-main-20261203
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: >-
+      github.repository_id == '1289722938' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' && github.run_number == '1' && github.run_attempt == '1' &&
+      github.event.created == false && github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.before == '864f1795c127a3d6b95d7b9b673228b3093f4338' &&
+      github.event.head_commit.id == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: regcloud-staging
+    steps:
+      - name: Check out exact invocation source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Set up pinned Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify one push and exact three-file source
+        run: node scripts/catalog-next/japan-acty-target-cache-read-main-20261203.mjs --verify
+      - name: Validate standalone reader and offline guards
+        run: |
+          set -euo pipefail
+          node --check scripts/catalog-next/japan-acty-target-cache-read-main-20261203.mjs
+          node --test tests/catalog-next-japan-acty-target-cache-read-main-20261203.test.mjs
+      - name: Read only three fixed saved objects
+        env:
+          REGCLOUD_S3_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          REGCLOUD_S3_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          node scripts/catalog-next/japan-acty-target-cache-read-main-20261203.mjs --run
+      - name: Preserve only sanitized saved-object evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-acty-target-cache-read-main-20261203
+          path: japan-acty-target-cache-read-main-20261203.json
+          if-no-files-found: ignore
+          retention-days: 14
