@@ -1,3 +1,5 @@
+import {isCatalogFilterControlsUiProfile, CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF}
+  from './catalog-filter-controls-ui-code-scope.mjs';
 import {isJapanDetailFilterStabilityProfile, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF}
   from './japan-detail-filter-stability-code-scope.mjs';
 import fs from 'node:fs/promises';
@@ -97,6 +99,9 @@ export function chinaNotDueCleanupDeadline(jobDeadlineAt) {
 // Exact A5 code-serving-plan bytes for the accepted public DTO predecessor.
 const RETAINED_PUBLIC_DTO_SERVING_PLAN_SHA256 = '6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5';
 
+// Exact accepted release97 code-plan bytes; keep its historical source/pricing/predecessor identity.
+const RETAINED_DETAIL_FILTER_SERVING_PLAN_SHA256 = 'b806e2b9289e2a7b4b69e8aa6e28f17d7cacf8ff30e10cf3b489cfc519c29d19';
+
 export async function readChinaDailyPlans(root = ROOT) {
   const [pricingPlan, servingPlan] = await Promise.all(['china-plan.json', 'china-serving-plan.json'].map(async name =>
     JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name), 'utf8'))));
@@ -106,18 +111,32 @@ export async function readChinaDailyPlans(root = ROOT) {
   let retainedBytes, retainedPlan;
   try { retainedBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-serving-plan.json')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
+  let retainedDetailFilterBytes, retainedDetailFilterPlan;
+  try { retainedDetailFilterBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json')); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (retainedDetailFilterBytes !== undefined
+    || codePlan?.runtimeSha === CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha
+    || codePlan?.retainedRuntime === JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF.runtimeSha) {
+    need(retainedDetailFilterBytes !== undefined, 'retained_detail_filter_plan_required');
+    need(createHash('sha256').update(retainedDetailFilterBytes).digest('hex') === RETAINED_DETAIL_FILTER_SERVING_PLAN_SHA256,
+      'retained_detail_filter_plan_source');
+    retainedDetailFilterPlan = JSON.parse(retainedDetailFilterBytes);
+    need(isJapanDetailFilterStabilityProfile(retainedDetailFilterPlan) && isCatalogFilterControlsUiProfile(codePlan)
+      && codePlan.retainedRuntime === retainedDetailFilterPlan.runtimeSha, 'retained_detail_filter_plan_profile');
+  }
+  const detailFilterSuccessor = retainedDetailFilterPlan ?? codePlan;
   let retainedPublicDtoBytes, retainedPublicDtoPlan;
   try { retainedPublicDtoBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-public-dto-serving-plan.json')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
-  if (retainedPublicDtoBytes !== undefined
-    || codePlan?.runtimeSha === JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF.runtimeSha
-    || codePlan?.retainedRuntime === JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF.runtimeSha) {
+  if (retainedPublicDtoBytes !== undefined || retainedDetailFilterPlan !== undefined
+    || detailFilterSuccessor?.runtimeSha === JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF.runtimeSha
+    || detailFilterSuccessor?.retainedRuntime === JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF.runtimeSha) {
     need(retainedPublicDtoBytes !== undefined, 'retained_public_dto_plan_required');
     need(createHash('sha256').update(retainedPublicDtoBytes).digest('hex') === RETAINED_PUBLIC_DTO_SERVING_PLAN_SHA256,
       'retained_public_dto_plan_source');
     retainedPublicDtoPlan = JSON.parse(retainedPublicDtoBytes);
-    need(isJapanChassisPublicDtoProfile(retainedPublicDtoPlan) && isJapanDetailFilterStabilityProfile(codePlan)
-      && codePlan.retainedRuntime === retainedPublicDtoPlan.runtimeSha, 'retained_public_dto_plan_profile');
+    need(isJapanChassisPublicDtoProfile(retainedPublicDtoPlan) && isJapanDetailFilterStabilityProfile(detailFilterSuccessor)
+      && detailFilterSuccessor.retainedRuntime === retainedPublicDtoPlan.runtimeSha, 'retained_public_dto_plan_profile');
   }
   // A prospective DTO release must not remove its accepted predecessor from
   // ordinary daily selection. Historical profiles without this binding keep
@@ -134,7 +153,8 @@ export async function readChinaDailyPlans(root = ROOT) {
   }
   const servingPlans = [servingPlan, ...(codePlan === undefined ? [] : [codePlan]),
     ...(retainedPlan === undefined ? [] : [retainedPlan]),
-    ...(retainedPublicDtoPlan === undefined ? [] : [retainedPublicDtoPlan])];
+    ...(retainedPublicDtoPlan === undefined ? [] : [retainedPublicDtoPlan]),
+    ...(retainedDetailFilterPlan === undefined ? [] : [retainedDetailFilterPlan])];
   need(pricingPlan.version === 1 && pricingPlan.market === 'china' && pricingPlan.minimumYear === 2014
     && [pricingPlan.runtimeSha, pricingPlan.runtimeTree, pricingPlan.retainedRuntime].every(value => SHA.test(value ?? ''))
     && servingPlans.every(plan => plan?.version === 1 && plan.market === 'china' && plan.minimumYear === 2014

@@ -1097,13 +1097,22 @@ JAPAN_DETAIL_FILTER_STABILITY_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/
 JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES = {row['path'] for row in JAPAN_DETAIL_FILTER_STABILITY_REVIEWED_FILES}
 JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'japan-detail-filter-stability-source-v1', 'retainedRuntime': '69b4e127f79fd0428259a26bf9f84c42ebe91ce3', 'runtimeSha': '7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622', 'runtimeTree': 'f655925c5fca276b87e57b41b431a0586bf68d0a', 'runtimeDiffSha256': 'e461902d41c1395a6f7f5a54fe10961ed638a309da4d1813e4c87b5726b6b53b', 'manifestSha256': 'c04a1d0de2e8aea4bf37fb286496ef1e4b4f05eb0ae4ca5b178b82f5e51129e6', 'files': 10}
 
+
+# Exact UI-only successor of accepted release97. Unbound placeholders fail closed.
+CATALOG_FILTER_CONTROLS_UI_RETAINED = '7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622'
+CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE = 'sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227'
+CATALOG_FILTER_CONTROLS_UI_REQUIRED_FILES = set(['apps/web/components/catalog/CatalogFilterUiEnhancer.tsx', 'apps/web/components/catalog/CatalogFilters.tsx', 'apps/web/components/catalog/VehicleModelSearch.tsx', 'apps/web/components/catalog/catalog-sidebar.css', 'tests/browser/catalog-filter-controls-fixture.tsx', 'tests/browser/catalog-filter-controls.mjs'])
+CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES = [{'path': 'apps/web/components/catalog/CatalogFilterUiEnhancer.tsx', 'beforeMode': '100644', 'afterMode': '100644', 'beforeSha256': '5b7d76a4f9072f2e6e3b8821fd039192aa3cbc78dd32c7ec016924dc668269de', 'afterSha256': '4cf4f590d4eff8aaccba34625a6aa23ceaed10c3c13e106da1b8339c35883f54'}, {'path': 'apps/web/components/catalog/CatalogFilters.tsx', 'beforeMode': '100644', 'afterMode': '100644', 'beforeSha256': 'ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca', 'afterSha256': 'c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd'}, {'path': 'apps/web/components/catalog/VehicleModelSearch.tsx', 'beforeMode': '100644', 'afterMode': '100644', 'beforeSha256': 'e99063b42e93443ec39196e9a3ee13d8920458b9d2105a135e4402af31ff18e6', 'afterSha256': 'ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9'}, {'path': 'apps/web/components/catalog/catalog-sidebar.css', 'beforeMode': '100644', 'afterMode': '100644', 'beforeSha256': '53446bc4653aad9598be894e0c553d6041cf0d5608c2ec4dd9a14b0b98ff20b1', 'afterSha256': '1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e'}, {'path': 'tests/browser/catalog-filter-controls-fixture.tsx', 'beforeMode': None, 'afterMode': '100644', 'beforeSha256': None, 'afterSha256': '886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f'}, {'path': 'tests/browser/catalog-filter-controls.mjs', 'beforeMode': None, 'afterMode': '100644', 'beforeSha256': None, 'afterSha256': 'c24c857faab1b3f1ee7a1438909a4c195ae5ff8b8f31ba95f0bcbac0010a1d57'}]
+CATALOG_FILTER_CONTROLS_UI_CODE_FILES = {row['path'] for row in CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES}
+CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'catalog-filter-controls-ui-source-v1', 'retainedRuntime': '7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622', 'runtimeSha': 'f976a09b26befacb35c47ea2b2c23a43bed4b129', 'runtimeTree': 'ea1afe54a5e83929726b76ca3e37452ee75da9ff', 'runtimeDiffSha256': '9ea3310c751ad903776fa0ed352f35666157e6e27884881a7ce2705472b0b00e', 'manifestSha256': 'd084f1f5c6a5bee3013e01329180f3b8197e2a3b7b007218d97886da32190aba', 'files': 6}
+
 JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES = (
     JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_FILES, JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_FILES,
     JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,
     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES,
-    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES)
+    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES, CATALOG_FILTER_CONTROLS_UI_CODE_FILES)
 JAPAN_STABILITY_HOME_CODE_FILES = JAPAN_STABILITY_RAILS_CODE_FILES | {
     'apps/web/lib/catalog/storage.ts', 'tests/catalog-next-home-isolation.test.ts',
 }
@@ -1696,7 +1705,9 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
     need(selected != JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES or japan_chassis_fixture_compatibility_binding_ready(), 'code_japan_chassis_fixture_compatibility_unbound')
     need(selected != JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES or japan_chassis_public_dto_binding_ready(), 'code_japan_chassis_public_dto_unbound')
     need(selected != JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES or japan_detail_filter_stability_binding_ready(), 'code_japan_detail_filter_stability_unbound')
-    need(retained_runtime == (JAPAN_DETAIL_FILTER_STABILITY_RETAINED if selected == JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES
+    need(selected != CATALOG_FILTER_CONTROLS_UI_CODE_FILES or catalog_filter_controls_ui_binding_ready(), 'code_catalog_filter_controls_ui_unbound')
+    need(retained_runtime == (CATALOG_FILTER_CONTROLS_UI_RETAINED if selected == CATALOG_FILTER_CONTROLS_UI_CODE_FILES
+                             else JAPAN_DETAIL_FILTER_STABILITY_RETAINED if selected == JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES
                              else JAPAN_CHASSIS_PUBLIC_DTO_RETAINED if selected == JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES
                              else JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED if selected == JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES
                              else JAPAN_CHASSIS_SOURCE_RECOVERY_RETAINED if selected == JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES
@@ -1746,7 +1757,7 @@ def serving_pricing_compatibility_passed(proof, plan):
                 plan.get('retainedRuntime'), plan.get('countAcceptance'))
         except ReleaseError:
             return False
-    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES):
+    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES, CATALOG_FILTER_CONTROLS_UI_CODE_FILES):
         return proof.get('protectedPricingPathsUnchanged') is True and \
             'sharedPricingExportOnly' not in proof and 'otherProtectedPricingPathsUnchanged' not in proof
     exact, exported, files = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF, proof.get('sharedPricingExportOnly'), proof.get('pricingToServingFiles')
@@ -2540,12 +2551,69 @@ def japan_detail_filter_stability_source_proof_passed(proof, plan):
 
 
 
+def catalog_filter_controls_ui_binding_ready():
+    proof, rows, files = CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF, CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES, CATALOG_FILTER_CONTROLS_UI_CODE_FILES
+    if not (isinstance(proof, dict) and set(proof) == {'version', 'kind', 'retainedRuntime', 'runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'manifestSha256', 'files'} and bool(files) and bool(CATALOG_FILTER_CONTROLS_UI_REQUIRED_FILES) and CATALOG_FILTER_CONTROLS_UI_REQUIRED_FILES <= files and len(rows) == len(files) and
+            isinstance(CATALOG_FILTER_CONTROLS_UI_RETAINED, str) and re.fullmatch(r'[a-f0-9]{40}', CATALOG_FILTER_CONTROLS_UI_RETAINED) and
+            isinstance(CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE, str) and re.fullmatch(r'sha256:[a-f0-9]{64}', CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE) and
+            type(proof.get('version')) is int and proof['version'] == 1 and proof.get('kind') == 'catalog-filter-controls-ui-source-v1' and
+            proof.get('retainedRuntime') == CATALOG_FILTER_CONTROLS_UI_RETAINED and proof.get('runtimeSha') != CATALOG_FILTER_CONTROLS_UI_RETAINED and
+            type(proof.get('files')) is int and proof['files'] == len(files) and
+            all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{40}', proof[key]) for key in ('runtimeSha', 'runtimeTree')) and
+            all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', proof[key]) for key in ('runtimeDiffSha256', 'manifestSha256'))):
+        return False
+    if [row['path'] for row in rows] != sorted(files):
+        return False
+    for row in rows:
+        if not (isinstance(row, dict) and set(row) == {'path', 'beforeMode', 'beforeSha256', 'afterMode', 'afterSha256'} and
+                isinstance(row.get('path'), str) and row['path'] and not row['path'].startswith('/') and
+                not re.search(r'[\x00-\x1f\x7f\\]', row['path']) and all(part not in ('', '.', '..') for part in row['path'].split('/')) and
+                ((row.get('afterMode') is None and row.get('afterSha256') is None) or
+                 (row.get('afterMode') in ('100644', '100755') and isinstance(row.get('afterSha256'), str) and re.fullmatch(r'[a-f0-9]{64}', row['afterSha256']))) and
+                ((row.get('beforeMode') is None and row.get('beforeSha256') is None) or
+                 (row.get('beforeMode') in ('100644', '100755') and isinstance(row.get('beforeSha256'), str) and re.fullmatch(r'[a-f0-9]{64}', row['beforeSha256']))) and
+                (row['beforeMode'] != row['afterMode'] or row['beforeSha256'] != row['afterSha256'])):
+            return False
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest() == proof['manifestSha256']
+
+
+def catalog_filter_controls_ui_identity(plan):
+    exact = CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF
+    return catalog_filter_controls_ui_binding_ready() and isinstance(plan, dict) and \
+        plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE and \
+        plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and \
+        plan.get('countAcceptance') == JAPAN_SOURCE_COUNT_POLICY and \
+        all(plan.get(key) == exact[key] for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+def catalog_filter_controls_ui_plan(plan):
+    return catalog_filter_controls_ui_identity(plan) and \
+        isinstance(plan.get('runtimeFiles'), list) and all(isinstance(name, str) for name in plan['runtimeFiles']) and \
+        len(plan['runtimeFiles']) == len(set(plan['runtimeFiles'])) and \
+        set(plan['runtimeFiles']) == CATALOG_FILTER_CONTROLS_UI_CODE_FILES
+
+
+def catalog_filter_controls_ui_source_proof_passed(proof, plan):
+    if not catalog_filter_controls_ui_plan(plan) or not isinstance(proof, dict):
+        return False
+    try:
+        selected = checked_japan_stability_image_files(plan.get('runtimeFiles'),
+            plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY, plan.get('retainedRuntime'), plan.get('countAcceptance'))
+    except ReleaseError:
+        return False
+    exact = CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF
+    return selected == CATALOG_FILTER_CONTROLS_UI_CODE_FILES and set(proof) == set(exact) and \
+        all(type(proof[key]) is type(value) and proof[key] == value for key, value in exact.items()) and \
+        all(plan.get(key) == exact.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
+
+
+
 def japan_chassis_reliability_family_identity(plan):
-    return japan_chassis_reliability_identity(plan) or japan_chassis_source_recovery_identity(plan) or japan_chassis_fixture_compatibility_identity(plan) or japan_chassis_public_dto_identity(plan) or japan_detail_filter_stability_identity(plan)
+    return japan_chassis_reliability_identity(plan) or japan_chassis_source_recovery_identity(plan) or japan_chassis_fixture_compatibility_identity(plan) or japan_chassis_public_dto_identity(plan) or japan_detail_filter_stability_identity(plan) or catalog_filter_controls_ui_identity(plan)
 
 
 def japan_chassis_reliability_family_plan(plan):
-    return japan_chassis_reliability_plan(plan) or japan_chassis_source_recovery_plan(plan) or japan_chassis_fixture_compatibility_plan(plan) or japan_chassis_public_dto_plan(plan) or japan_detail_filter_stability_plan(plan)
+    return japan_chassis_reliability_plan(plan) or japan_chassis_source_recovery_plan(plan) or japan_chassis_fixture_compatibility_plan(plan) or japan_chassis_public_dto_plan(plan) or japan_detail_filter_stability_plan(plan) or catalog_filter_controls_ui_plan(plan)
 
 
 def sharing_restoration_binding_ready():
@@ -2634,10 +2702,14 @@ def selection_social_preview_family_host_plan(plan):
          japan_chassis_public_dto_identity(plan) and
          ('runtimeFiles' not in plan or japan_chassis_public_dto_plan(plan)) or
          japan_detail_filter_stability_identity(plan) and
-         ('runtimeFiles' not in plan or japan_detail_filter_stability_plan(plan)))
+         ('runtimeFiles' not in plan or japan_detail_filter_stability_plan(plan)) or
+         catalog_filter_controls_ui_identity(plan) and
+         ('runtimeFiles' not in plan or catalog_filter_controls_ui_plan(plan)))
 
 
 def selection_social_preview_family_source_proof_passed(proof, plan):
+    if catalog_filter_controls_ui_plan(plan):
+        return catalog_filter_controls_ui_source_proof_passed(proof, plan)
     if japan_detail_filter_stability_plan(plan):
         return japan_detail_filter_stability_source_proof_passed(proof, plan)
     if japan_chassis_public_dto_plan(plan):
@@ -2660,16 +2732,18 @@ def selection_social_preview_family_source_proof_passed(proof, plan):
 
 
 def selection_social_preview_fixture_proof_passed(proof, plan):
+    controls = catalog_filter_controls_ui_plan(plan)
     detail_filter = japan_detail_filter_stability_plan(plan)
     public_dto = japan_chassis_public_dto_plan(plan)
     fixture_compatibility = japan_chassis_fixture_compatibility_plan(plan)
     recovery = japan_chassis_source_recovery_plan(plan)
-    chassis = japan_chassis_reliability_plan(plan) or recovery or fixture_compatibility or public_dto or detail_filter
+    chassis = japan_chassis_reliability_plan(plan) or recovery or fixture_compatibility or public_dto or detail_filter or controls
     entry = selection_entry_plan(plan) or chassis
     usability = selection_usability_plan(plan) or entry
     restoration = sharing_restoration_plan(plan) or usability
     successor = selection_sharing_compatibility_plan(plan)
-    expected = JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF if detail_filter else \
+    expected = CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF if controls else \
+        JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF if detail_filter else \
         JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF if public_dto else \
         JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF if fixture_compatibility else \
         JAPAN_CHASSIS_SOURCE_RECOVERY_EXACT_SOURCE_PROOF if recovery else \
@@ -3596,6 +3670,21 @@ def accepted_reference_receipt(reference):
                 'sourceCursor': 'sourceCursor', 'sourceObservedAt': 'sourceObservedAt'}
     need(all(reference.get(left) == receipt.get(right) and left in reference and right in receipt
              for left, right in bindings.items()), 'predecessor_reference')
+    if receipt.get('release') == CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF['runtimeSha']:
+        need(catalog_filter_controls_ui_binding_ready(), 'filter_controls_ui_unbound')
+        if any(key in receipt for key in ('transition', 'codeScope', 'acceptancePolicy', 'countAcceptance',
+                'previousAcceptedETag', 'previousAcceptedStateSha256', 'retainedRuntimeSha', 'retainedImageId')):
+            need(receipt.get('transition') == 'code-update' and receipt.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE and
+                 receipt.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and
+                 receipt.get('countAcceptance') == JAPAN_SOURCE_COUNT_POLICY and
+                 receipt.get('retainedRuntimeSha') == CATALOG_FILTER_CONTROLS_UI_RETAINED and
+                 receipt.get('retainedImageId') == CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE and
+                 receipt.get('retainedImageId') != receipt.get('imageId') and
+                 isinstance(receipt.get('previousAcceptedETag'), str) and
+                 re.fullmatch(r'"[^"\x00-\x20\x7f]{1,250}"', receipt['previousAcceptedETag']) and
+                 isinstance(receipt.get('previousAcceptedStateSha256'), str) and
+                 re.fullmatch(r'[a-f0-9]{64}', receipt['previousAcceptedStateSha256']),
+                 'filter_controls_ui_code_receipt')
     if receipt.get('release') == JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF['runtimeSha']:
         need(japan_detail_filter_stability_binding_ready(), 'detail_filter_unbound')
         if any(key in receipt for key in ('transition', 'codeScope', 'acceptancePolicy', 'countAcceptance',
@@ -3721,6 +3810,13 @@ def japan_sanctions_ui_report_binding_passed(report, required):
 
 def validate_plan(plan):
     need(plan.get('mode') in (None, 'generation-update', 'code-update'), 'plan_mode')
+    if plan.get('runtimeSha') == CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF['runtimeSha']:
+        need(catalog_filter_controls_ui_binding_ready(), 'code_catalog_filter_controls_ui_unbound')
+        need(accepted_update(plan), 'code_catalog_filter_controls_ui_mode')
+        if code_update(plan) or any(key in plan for key in ('codeScope', 'acceptancePolicy', 'countAcceptance',
+                'codeSourcePlanSha256', 'codeSourceOracleSha256', 'codeImageStorageProof')):
+            need(code_update(plan) and catalog_filter_controls_ui_identity(plan),
+                 'code_catalog_filter_controls_ui_identity')
     if plan.get('runtimeSha') == JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF['runtimeSha']:
         need(japan_detail_filter_stability_binding_ready(), 'code_japan_detail_filter_stability_unbound')
         need(accepted_update(plan), 'code_japan_detail_filter_stability_mode')
@@ -3820,6 +3916,8 @@ def validate_plan(plan):
                   (JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED_IMAGE)) or
                  (japan_chassis_public_dto_identity(plan) and (reference.get('runtimeSha'), reference.get('imageId')) ==
                   (JAPAN_CHASSIS_PUBLIC_DTO_RETAINED, JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_IMAGE)) or
+                 (catalog_filter_controls_ui_identity(plan) and (reference.get('runtimeSha'), reference.get('imageId')) ==
+                  (CATALOG_FILTER_CONTROLS_UI_RETAINED, CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE)) or
                  (japan_detail_filter_stability_identity(plan) and (reference.get('runtimeSha'), reference.get('imageId')) ==
                   (JAPAN_DETAIL_FILTER_STABILITY_RETAINED, JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE)) or
                  (sharing_restoration_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
@@ -6043,7 +6141,7 @@ class Host:
             need(image.get('protectedPathExceptions') == CRM_CHINA_PROTECTED_EXCEPTIONS, 'code_crm_image_scope')
         need(required_code_files == JAPAN_SANCTIONS_UI_CODE_FILES or 'japanSanctionsUiReviewedSource' not in image,
              'code_japan_sanctions_ui_image_scope')
-        need(required_code_files in (SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES) or
+        need(required_code_files in (SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES, CATALOG_FILTER_CONTROLS_UI_CODE_FILES) or
              'selectionSocialPreviewReviewedSource' not in image and 'selectionSocialPreviewFixtures' not in image,
              'code_selection_social_preview_image_scope')
         need(required_code_files == JAPAN_MINI_RELATED_COUNT_CODE_FILES or
@@ -6101,7 +6199,7 @@ class Host:
                  japan_mini_related_count_source_proof_passed(image.get('japanMiniRelatedCountReviewedSource'), image) and
                  japan_mini_related_count_fixture_proof_passed(image.get('japanMiniRelatedCountFixtures'), image),
                  'code_japan_mini_related_count_image_scope')
-        elif required_code_files in (SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES):
+        elif required_code_files in (SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES, CATALOG_FILTER_CONTROLS_UI_CODE_FILES):
             need(all(key not in image for key in ('protectedPathExceptions', 'privacyUiReviewedSource',
                  'japanUiPhotoReviewedSource', 'cookieNoticeReviewedSource', 'numericCountUiReviewedSource',
                  'strictNumericCountUiReviewedSource', 'japanSanctionsUiReviewedSource',

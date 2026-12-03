@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "kind": "catalog-filter-controls-native-git-source-preflight-v1",
+  "passed": true,
+  "sourceKind": "verified-local-exact-native-git-objects",
+  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "runtimeTree": "ea1afe54a5e83929726b76ca3e37452ee75da9ff",
+  "directRetainedRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "retainedImage": "sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227",
+  "sourceProof": {
+    "version": 1,
+    "kind": "catalog-filter-controls-ui-source-v1",
+    "retainedRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+    "runtimeTree": "ea1afe54a5e83929726b76ca3e37452ee75da9ff",
+    "runtimeDiffSha256": "9ea3310c751ad903776fa0ed352f35666157e6e27884881a7ce2705472b0b00e",
+    "manifestSha256": "d084f1f5c6a5bee3013e01329180f3b8197e2a3b7b007218d97886da32190aba",
+    "files": 6
+  },
+  "sourceHashes": {
+    "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx": "4cf4f590d4eff8aaccba34625a6aa23ceaed10c3c13e106da1b8339c35883f54",
+    "apps/web/components/catalog/CatalogFilters.tsx": "c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd",
+    "apps/web/components/catalog/VehicleModelSearch.tsx": "ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9",
+    "apps/web/components/catalog/catalog-sidebar.css": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+    "tests/browser/catalog-filter-controls-fixture.tsx": "886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f",
+    "tests/browser/catalog-filter-controls.mjs": "c24c857faab1b3f1ee7a1438909a4c195ae5ff8b8f31ba95f0bcbac0010a1d57"
+  },
+  "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+  "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+  "pricingToServingFileCount": 358,
+  "pricingToServingDiffSha256": "5e7d954654badfa68044a650df0ee00e2fc78c9e3d127234d37a8ae6053e774e",
+  "protectedPricingExportOnly": {
+    "version": 1,
+    "kind": "japan-admitted-pricing-export-only-v1",
+    "file": "apps/web/lib/catalog/live-business-pricing.ts",
+    "exportName": "attachCurrentCurrencyRate",
+    "mode": "100644",
+    "beforeBytes": 22430,
+    "afterBytes": 22469,
+    "suffixBytes": 39,
+    "beforeSha256": "14bf55355dacbeb56168e1cf0d31feb306ba4c67bda78e47199c316439e42f11",
+    "afterSha256": "ad36937f1638eebc5693771e16eb1d2cbe05c06427b1c8b92b47a472e0cee8ef",
+    "suffixSha256": "0b115ad8aad448899c0be67a573e3bcca0ebcbd1fd7dca6e2ffe9f962fbc3b42",
+    "originalBytesRetained": true
+  },
+  "otherProtectedPricingPathsUnchanged": true,
+  "typeOnlyChecks": [
+    {
+      "file": "apps/web/lib/catalog/offer-page-data.ts",
+      "emittedJavaScriptSha256": "7f8de1db3eae1862ad10a23a334a714fd2b6eb842abbabed98f687147e333a0f",
+      "compilerVersion": "5.9.3"
+    }
+  ],
+  "policies": {
+    "japanA4Power160ContinuationRequired": true,
+    "japanAdmittedPricingRequired": true,
+    "japanBrandDirectoryRequired": true,
+    "japanExactCountRequired": false,
+    "japanLiteralFamilyRequired": true,
+    "japanNumericCountRequired": true,
+    "japanNumericLabelOnlyRequired": true,
+    "japanObservedTimingRequired": true,
+    "japanPowerOrderRequired": true,
+    "japanPriceSortRequired": true,
+    "japanRubPriceDisplayRequired": true,
+    "japanSanctionsUiRequired": true,
+    "japanSourceBoundedIncrementalRequired": false,
+    "japanSourceCountRequired": true,
+    "japanSourceNamesRequired": true,
+    "japanSourcePriceOrderRequired": true,
+    "japanSourceSelectionRequired": true
+  },
+  "frozenHttpOracleReusable": true,
+  "selectableRuntimeShas": [
+    "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+    "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+    "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+    "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622"
+  ],
+  "fullLocalProofSha256": "7b35d353f057e21d2166c8548f0bc2fbb2d6dc4a0a7451ccf2972f104cb111aa",
+  "limitations": [
+    "Local exact-source verification only; no Chromium, build, host, provider or publication actions.",
+    "Required native CI and actual fixture archives remain mandatory."
+  ]
+}

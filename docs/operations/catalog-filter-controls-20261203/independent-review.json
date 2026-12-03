@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "kind": "catalog-filter-controls-independent-source-review-v1",
+  "reviewedAt": "2026-12-03T09:46:31.348940+00:00",
+  "verdict": "no_open_blockers_in_reviewed_source",
+  "baseRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "baseTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "pathCount": 6,
+  "productionPathCount": 4,
+  "fileManifestSha256": "6a17574b609bf1474d8e35e05fc991f2854d2f6cb067215f80e7205f42f7b81e",
+  "patchSha256": "2a84ccb53654b6eced1fcf82e2a5a8fedcd222c6bb3dfea791796321f7da46a4",
+  "files": [
+    {
+      "path": "apps/web/components/catalog/CatalogFilters.tsx",
+      "sha256": "c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd",
+      "bytes": 63877
+    },
+    {
+      "path": "apps/web/components/catalog/VehicleModelSearch.tsx",
+      "sha256": "ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9",
+      "bytes": 32847
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx",
+      "sha256": "4cf4f590d4eff8aaccba34625a6aa23ceaed10c3c13e106da1b8339c35883f54",
+      "bytes": 21323
+    },
+    {
+      "path": "apps/web/components/catalog/catalog-sidebar.css",
+      "sha256": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+      "bytes": 16209
+    },
+    {
+      "path": "tests/browser/catalog-filter-controls-fixture.tsx",
+      "sha256": "886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f",
+      "bytes": 3291
+    },
+    {
+      "path": "tests/browser/catalog-filter-controls.mjs",
+      "sha256": "c24c857faab1b3f1ee7a1438909a4c195ae5ff8b8f31ba95f0bcbac0010a1d57",
+      "bytes": 23896
+    }
+  ],
+  "sourceChecks": {
+    "diffLimitedToFourApprovedUiFiles": true,
+    "twoAddedOfflineFixtureFiles": true,
+    "oldQueryPricingSourceDisclosureFilesUnchanged": true,
+    "modelHeightUsesExistingBrandAvailableHeightCalculation": true,
+    "modelInnerListOwnsScrollingAndBottomApplyRemains": true,
+    "multipleModelHeaderCollapseDoesNotCallApply": true,
+    "headerPreventsEarlyBlurAndOwnBlurIsGuarded": true,
+    "singleModelDoneApplyPreserved": true,
+    "immediateCheckboxAndLowerApplySemanticsPreserved": true,
+    "marketMakeModelSingleColumnOrdering": true,
+    "powerCheckboxDirectlyAfterEngineRange": true,
+    "fixtureUsesRealControlsCssProvidersAndSyntheticNavigation": true,
+    "fixtureFourOrderedCases": true,
+    "fixtureElevenChecksPerCase": true,
+    "cancelObservesBeyondExisting180msDebounce": true,
+    "canonicalPublicAndDealerContextChecked": true,
+    "externalRequestsBlocked": true,
+    "buildOnlyCannotBeAccepted": true,
+    "explicitCloseScrollAndReopenChecked": true
+  },
+  "limitations": [
+    "This is source review; no Chromium browser journey, Next/RSC navigation or production request was executed by this reviewer.",
+    "The author reports local bundling and targeted unit checks separately; native runtime/required CI and actual JSON/PNG artifacts remain mandatory.",
+    "Physical phones, software keyboards and every viewport are not covered by the proposed390/1440 fixture.",
+    "No release or invocation approval is recorded by this report."
+  ],
+  "openBlockers": []
+}

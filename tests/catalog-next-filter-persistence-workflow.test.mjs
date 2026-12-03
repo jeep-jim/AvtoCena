@@ -25,14 +25,14 @@ function reportVerifierSource(step) {
 test('both workflows gate the exact runtime before build/host and preserve separate JSON/PNG evidence', () => {
   for (const [index, text] of workflows.entries()) {
     const step = oneStep(text, verificationName), artifact = oneStep(text, artifactName);
-    assert(text.includes("'filter_persistence_required=' + isJapanDetailFilterStabilityProfile(plan)"), names[index]);
-    assert(text.includes("import {isJapanDetailFilterStabilityProfile} from './scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs'"));
+    assert(text.includes("'filter_persistence_required=' + isCatalogFilterPersistenceFamilyProfile(plan)"), names[index]);
+    assert(text.includes("import {isCatalogFilterPersistenceFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs'"));
     assert(step.includes("if: steps.photo_scope.outputs.filter_persistence_required == 'true'"));
     for (const key of ['LIVE_ORIGIN', 'FILTER_PERSISTENCE_BASELINE_SOURCE', 'FILTER_PERSISTENCE_BUILD_ONLY'])
       assert(step.includes(key + ": ''"), key);
     assert(step.includes('FILTER_PERSISTENCE_OUT: artifacts/catalog-filter-persistence'));
     assert(step.includes('set -euo pipefail'));
-    assert(step.includes('assert(isJapanDetailFilterStabilityProfile(plan));'));
+    assert(step.includes('assert(isCatalogFilterPersistenceFamilyProfile(plan));'));
     const driver = step.indexOf('node tests/browser/catalog-filter-persistence.mjs');
     const sourceCheck = step.indexOf('verifyRuntimeTestsCheckout(path.join(');
     const runtimeCwd = step.indexOf('cd "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"');

@@ -1,4 +1,6 @@
-import {JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME,
+import {CATALOG_FILTER_CONTROLS_UI_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME,
+  isCatalogFilterControlsUiProfile} from './catalog-filter-controls-ui-code-scope.mjs';
+import {JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF,
   isJapanDetailFilterStabilityProfile} from './japan-detail-filter-stability-code-scope.mjs';
 import {JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_RUNTIME, JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF,
   isJapanChassisPublicDtoProfile} from './japan-chassis-public-dto-code-scope.mjs';
@@ -418,7 +420,7 @@ const sourcePriceOrderProfiles = Object.freeze([
   JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
   JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS,
   JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS,
-  JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS]);
+  JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS]);
 const reviewedProfiles = Object.freeze([JAPAN_STABILITY_CODE_PATHS, JAPAN_STABILITY_UI_CODE_PATHS,
   JAPAN_STABILITY_POWER_CODE_PATHS, JAPAN_STABILITY_RAILS_CODE_PATHS, JAPAN_STABILITY_HOME_CODE_PATHS,
   JAPAN_STABILITY_METADATA_CODE_PATHS, JAPAN_STABILITY_PRICE_SORT_CODE_PATHS, JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS,
@@ -435,7 +437,8 @@ export function isExactJapanStabilityScope(plan) {
   return JAPAN_STABILITY_CODE_PATHS.length > 0
     && JAPAN_PAGINATION_CODE_PATHS.every(name => JAPAN_STABILITY_CODE_PATHS.includes(name))
     && plan?.codeScope === JAPAN_STABILITY_CODE_SCOPE
-    && plan.retainedRuntime === (paths === JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS ? JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME
+    && plan.retainedRuntime === (paths === CATALOG_FILTER_CONTROLS_UI_CODE_PATHS ? CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME
+      : paths === JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS ? JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME
       : paths === JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS ? JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_RUNTIME
       : paths === JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS ? JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED_RUNTIME
       : paths === JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS ? JAPAN_CHASSIS_SOURCE_RECOVERY_RETAINED_RUNTIME
@@ -477,6 +480,7 @@ export function isExactJapanStabilityScope(plan) {
     && (paths !== JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS || isJapanChassisFixtureCompatibilityProfile(plan))
     && (paths !== JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS || isJapanChassisPublicDtoProfile(plan))
     && (paths !== JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS || isJapanDetailFilterStabilityProfile(plan))
+    && (paths !== CATALOG_FILTER_CONTROLS_UI_CODE_PATHS || isCatalogFilterControlsUiProfile(plan))
     && ([JAPAN_STABILITY_HOME_CODE_PATHS, JAPAN_STABILITY_METADATA_CODE_PATHS, JAPAN_STABILITY_PRICE_SORT_CODE_PATHS,
       JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS, JAPAN_STABILITY_SOURCE_COUNT_CODE_PATHS, JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS,
       ...sourcePriceOrderProfiles].includes(paths)
@@ -574,27 +578,27 @@ export function japanSourcePriceOrderRequired(plan) {
 export function japanNumericCountRequired(plan) {
   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_numeric_count_scope');
-  return [JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS].includes(japanStabilityCodePaths(plan));
+  return [JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS].includes(japanStabilityCodePaths(plan));
 }
 
 /** Visible unknown counts may be empty only in the explicitly reviewed successor. */
 export function japanNumericLabelOnlyRequired(plan) {
   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_numeric_label_only_scope');
-  return isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan) || isSelectionSharingCompatibilityProfile(plan) || isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan);
+  return isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan) || isSelectionSharingCompatibilityProfile(plan) || isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan) || isCatalogFilterControlsUiProfile(plan);
 }
 
 /** Only the independently reviewed sanctions presentation changes the detail power layout. */
 export function japanSanctionsUiRequired(plan) {
   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_sanctions_ui_scope');
-  return isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan) || isSelectionSharingCompatibilityProfile(plan) || isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan);
+  return isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan) || isSelectionSharingCompatibilityProfile(plan) || isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan) || isCatalogFilterControlsUiProfile(plan);
 }
 
 export function japanAdmittedPricingRequired(plan) {
   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_admitted_pricing_scope');
-  return [JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS].includes(japanStabilityCodePaths(plan));
+  return [JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS].includes(japanStabilityCodePaths(plan));
 }
 
 /** The visible RUB price and inert FINISH metadata are required only for the
@@ -602,7 +606,7 @@ export function japanAdmittedPricingRequired(plan) {
 export function japanRubPriceDisplayRequired(plan) {
   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_rub_price_scope');
-  return isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan) || isSelectionSharingCompatibilityProfile(plan) || isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan);
+  return isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan) || isSelectionSharingCompatibilityProfile(plan) || isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan) || isCatalogFilterControlsUiProfile(plan);
 }
 
 export function japanSourceSelectionRequired(plan) {
@@ -612,7 +616,7 @@ export function japanSourceSelectionRequired(plan) {
     JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
     JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS,
     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS,
-    JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS]
+    JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS]
     .includes(japanStabilityCodePaths(plan));
 }
 
@@ -872,6 +876,8 @@ export function japanRubPriceDisplayAcceptancePassed(report) {
 export function japanStabilityCompatibilityPaths(plan) {
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_compatibility_scope');
   const paths = japanStabilityCodePaths(plan);
+  if (paths === CATALOG_FILTER_CONTROLS_UI_CODE_PATHS) return [...new Set([...japanStabilityCompatibilityPaths({...plan,
+    ...JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF, runtimeFiles: [...JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS]}), ...paths])].sort();
   if (paths === JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS) return [...new Set([...japanStabilityCompatibilityPaths({...plan,
     ...JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF, runtimeFiles: [...JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS]}), ...paths])].sort();
   if (paths === JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS) return [...new Set([...japanStabilityCompatibilityPaths({...plan,

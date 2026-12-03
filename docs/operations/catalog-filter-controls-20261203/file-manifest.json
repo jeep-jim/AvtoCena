@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "base": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "baseTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "pathCount": 6,
+  "productionPathCount": 4,
+  "paths": [
+    {
+      "path": "apps/web/components/catalog/CatalogFilters.tsx",
+      "status": "M",
+      "mode": "100644",
+      "before": {
+        "sha256": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+        "bytes": 64208,
+        "gitBlob": "8da024909c88e44e546a7bb2c0cf3001c0e8beba"
+      },
+      "after": {
+        "sha256": "c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd",
+        "bytes": 63877,
+        "gitBlob": "3d06008dedb130de22285f98eed00fd7ef800b63"
+      }
+    },
+    {
+      "path": "apps/web/components/catalog/VehicleModelSearch.tsx",
+      "status": "M",
+      "mode": "100644",
+      "before": {
+        "sha256": "e99063b42e93443ec39196e9a3ee13d8920458b9d2105a135e4402af31ff18e6",
+        "bytes": 31909,
+        "gitBlob": "41375faead6d8338bec413354b4d6740891fa04b"
+      },
+      "after": {
+        "sha256": "ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9",
+        "bytes": 32847,
+        "gitBlob": "5f752a97ce47b299874d7485ba1169ae7e2b6bac"
+      }
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx",
+      "status": "M",
+      "mode": "100644",
+      "before": {
+        "sha256": "5b7d76a4f9072f2e6e3b8821fd039192aa3cbc78dd32c7ec016924dc668269de",
+        "bytes": 21273,
+        "gitBlob": "6aa370332ba61a174890606d10dd723a4e381f12"
+      },
+      "after": {
+        "sha256": "4cf4f590d4eff8aaccba34625a6aa23ceaed10c3c13e106da1b8339c35883f54",
+        "bytes": 21323,
+        "gitBlob": "781a9859faacc76b5d36cacf9d627b9a46b5eb77"
+      }
+    },
+    {
+      "path": "apps/web/components/catalog/catalog-sidebar.css",
+      "status": "M",
+      "mode": "100644",
+      "before": {
+        "sha256": "53446bc4653aad9598be894e0c553d6041cf0d5608c2ec4dd9a14b0b98ff20b1",
+        "bytes": 16186,
+        "gitBlob": "1e2da86faa8fe843c2d56fd76c4ea998a2022bff"
+      },
+      "after": {
+        "sha256": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+        "bytes": 16209,
+        "gitBlob": "3f96c2801b55c136eccabdc160f31c433433a26c"
+      }
+    },
+    {
+      "path": "tests/browser/catalog-filter-controls-fixture.tsx",
+      "status": "A",
+      "mode": "100644",
+      "before": null,
+      "after": {
+        "sha256": "886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f",
+        "bytes": 3291,
+        "gitBlob": "20a0326cbd944eb2a2290fe979ce043f81584e20"
+      }
+    },
+    {
+      "path": "tests/browser/catalog-filter-controls.mjs",
+      "status": "A",
+      "mode": "100644",
+      "before": null,
+      "after": {
+        "sha256": "c24c857faab1b3f1ee7a1438909a4c195ae5ff8b8f31ba95f0bcbac0010a1d57",
+        "bytes": 23896,
+        "gitBlob": "7f8807d48f2cc6457fc17020950b800f8f81e9f2"
+      }
+    }
+  ],
+  "patch": {
+    "path": "catalog-filter-controls-six-paths.patch",
+    "sha256": "2a84ccb53654b6eced1fcf82e2a5a8fedcd222c6bb3dfea791796321f7da46a4",
+    "bytes": 46488
+  }
+}

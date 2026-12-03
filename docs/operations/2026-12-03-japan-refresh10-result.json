@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "kind": "japan-normal-detail-refresh10-result-audit-v1",
+  "evidenceIntegrityPassed": true,
+  "operationSucceeded": false,
+  "partialProgressVerified": true,
+  "status": "actual_failure_with_persisted_partial_progress",
+  "checkedAtUtc": "2026-12-03T09:41:22.925843+00:00",
+  "frozenAcceptancePreviewSha256": "5caa91c5a1c482edc1573e2a29b5ed738ca6fcf90eaf9b3d5fd931327801a775",
+  "native": {
+    "runId": 47076921523,
+    "runNumber": 10,
+    "attempt": 1,
+    "sourceSha": "15ba57f8f71f7573dc16a600cd148339274f581b",
+    "sourceTree": "b6a611f8920413ccaf74bb1bcab9c419b8bdbd2a",
+    "approvedParentSha": "3d96ac689c46a377f9324f5885c363005b792f68",
+    "event": "push",
+    "jobId": 144150452442,
+    "conclusion": "failure",
+    "completedAtUtc": "2026-12-03T09:35:11Z",
+    "completedAtKrasnoyarsk": "2026-12-03T16:35:11+07:00",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47076921523",
+    "steps": {
+      "success": 7,
+      "failure": 1,
+      "skipped": 1
+    },
+    "failedStep": {
+      "number": 5,
+      "name": "Refresh only existing retained details through ordinary website ingress"
+    },
+    "offlineTests": {
+      "tests": 33,
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "artifact": {
+    "id": 15704915972,
+    "name": "japan-cached-detail-refresh",
+    "bytes": 1009,
+    "sha256": "e8dcc18ede469ea77635d9e119cb562038eec6a115353b0b661d70000d7acf96",
+    "nativeSizeAndDigestMatched": true,
+    "singleRegularJsonMember": true,
+    "crcPassed": true,
+    "reportBytes": 1627,
+    "reportSha256": "197d114c80314039bed795d7d0d4fb645654ccd1b7ad9ab5936981e0b1dd534e",
+    "reportEqualsSingleNativeLogReport": true,
+    "decodedJobLogSha256": "4e4c484fdc5365718f73575c9930e123c3c17e77a55012405d012ab7ac88aebb"
+  },
+  "baseline": {
+    "runId": 47041993784,
+    "reportSha256": "7fd81f0c59e8f3da76303dbd6386e5df1f2af774410ddb9e58f4ac0cd66ac5de",
+    "finishedAtUtc": "2026-12-03T05:23:35.530Z"
+  },
+  "batch": {
+    "mode": "daily-sweep",
+    "status": "failed",
+    "error": "japan_detail_refresh_transport_timeout",
+    "startedAtUtc": "2026-12-03T09:32:21.128Z",
+    "finishedAtUtc": "2026-12-03T09:35:06.988Z",
+    "elapsedMs": 165860,
+    "counts": {
+      "listed": 100,
+      "examined": 83,
+      "invalid": 0,
+      "missing": 0,
+      "expired": 56,
+      "fresh": 2,
+      "notDue": 25,
+      "due": 0,
+      "freshReadback": 0,
+      "unconfirmed": 0
+    },
+    "ordinarySiteRequests": 0,
+    "leaseAcquired": true,
+    "leaseReleased": true,
+    "checkpointVerified": true
+  },
+  "continuation": {
+    "sameSweepStartedAtUtc": "2026-11-29T18:04:48.480Z",
+    "resetObserved": false,
+    "before": {
+      "counts": {
+        "listed": 500,
+        "examined": 498,
+        "invalid": 73,
+        "missing": 0,
+        "expired": 319,
+        "fresh": 1,
+        "notDue": 90,
+        "due": 15,
+        "freshReadback": 15,
+        "unconfirmed": 0
+      },
+      "pendingInCurrentPage": 2
+    },
+    "after": {
+      "counts": {
+        "listed": 600,
+        "examined": 581,
+        "invalid": 73,
+        "missing": 0,
+        "expired": 375,
+        "fresh": 3,
+        "notDue": 115,
+        "due": 15,
+        "freshReadback": 15,
+        "unconfirmed": 0
+      },
+      "pendingInCurrentPage": 19
+    },
+    "counterDelta": {
+      "due": 0,
+      "examined": 83,
+      "expired": 56,
+      "fresh": 2,
+      "freshReadback": 0,
+      "invalid": 0,
+      "listed": 100,
+      "missing": 0,
+      "notDue": 25,
+      "unconfirmed": 0
+    },
+    "pendingArithmetic": "2 previous +100 listed -83 examined =19 pending",
+    "moreInventoryPages": true,
+    "continuationPersisted": true,
+    "inventoryComplete": false,
+    "refreshCoverageComplete": false,
+    "unreadBacklogAge": "unknown"
+  },
+  "eligibility": {
+    "normalDueAgeMsMinimumInclusive": 518400000,
+    "retentionAgeMsMaximumExclusive": 604800000,
+    "expiredSkippedThisBatch": 56,
+    "expiredRecordsRefreshed": false,
+    "freshReadbackDelta": 0,
+    "sourceDatesNotRetimed": true
+  },
+  "budgets": {
+    "limits": {
+      "dueMs": 518400000,
+      "retentionMs": 604800000,
+      "siteRequests": 20,
+      "dailySiteRequests": 100,
+      "totalMs": 480000,
+      "inventoryPages": 4,
+      "examinedPerBatch": 100,
+      "storageRequests": 500,
+      "responseBytes": 33554432,
+      "storageExchangeTimeoutMs": 8000,
+      "workflowTimeoutMinutes": 12
+    },
+    "observed": {
+      "storageRequests": 430,
+      "responseBytes": 808267,
+      "siteRequests": 0,
+      "checkpointPutAttempts": 86,
+      "remainingMs": 314140,
+      "storageRemaining": 70
+    },
+    "wholeOperationBudgetExhausted": false
+  },
+  "failureInterpretation": {
+    "exportedCategory": "japan_detail_refresh_transport_timeout",
+    "boundedSourceInference": "The transport timeout occurred in the storage exchange path: the exact source increments siteRequests before every website exchange, and this report has siteRequests=0. Remaining operation budget was314140ms.",
+    "exactStorageSubrequest": "not_exported",
+    "transportPhaseAndUnderlyingCause": "unknown",
+    "providerFailureAttributed": false,
+    "nativeFailurePreserved": true,
+    "cleanupAfterFailure": "Final checkpoint save/readback and conditional lease release are reported successful; the operational failure remains failure."
+  },
+  "coverageBoundary": "The cumulative sweep contains375 expired and73 invalid entries. With unchanged predicates this sweep cannot claim refreshCoverageComplete even when its inventory scan later finishes. No counter reset, expired refresh or scope widening is authorized.",
+  "scope": {
+    "existingStatsDetailsOnly": true,
+    "directSupplierRequests": 0,
+    "supplierAttemptAttribution": "not_proven",
+    "applicationMayRequestSupplierAndWriteDetail": true,
+    "directVehicleCacheWrites": 0,
+    "checkpointWritesPossible": true,
+    "listCountDirectoryRefreshed": false,
+    "fullCatalogCoverageClaimed": false,
+    "sharedSupplierQuotaGuaranteed": false
+  },
+  "sourceContracts": [
+    {
+      "path": ".github/workflows/japan-cached-detail-refresh.yml",
+      "bytes": 2078,
+      "sha256": "2927f4ea0f91479056371b09ac205bc7934374055d28ac032a0b5a93f6c049c3",
+      "gitBlob": "b8f3a8adabc4878cd9b26d5204c82f1760d962e5"
+    },
+    {
+      "path": "scripts/catalog-next/japan-cached-detail-refresh-entry.mjs",
+      "bytes": 5354,
+      "sha256": "ae832d59459802f353428dd7c009b520478086b9eba83db975b59183b9bb53cc",
+      "gitBlob": "1a1a4b48a0654ec43a5b3d54f2aeea817ecf3d77"
+    },
+    {
+      "path": "scripts/catalog-next/japan-cached-detail-refresh.mjs",
+      "bytes": 24225,
+      "sha256": "6ab7aae436ed33590e52cc16f166ecb74106487c58418fe57f5568ad3bdd9bc4",
+      "gitBlob": "00abf7f279417fb3219b0d572b7932912973916e"
+    },
+    {
+      "path": "scripts/lib/readonly-marker-invocation.mjs",
+      "bytes": 4087,
+      "sha256": "734306ad77a3f17e7dd626e6d4677c74154d4d8292e71cb4957ad832532d2307",
+      "gitBlob": "6d53e3058dcfa0472cd86274c01700c8925eb463"
+    },
+    {
+      "path": "tests/catalog-next-japan-cached-detail-refresh.test.mjs",
+      "bytes": 28930,
+      "sha256": "927fcf7111ceccfc48237b30dae38711515a515b249a6d5f2749e60e11eac547",
+      "gitBlob": "92cdee063b55c5269d90cb9c02ad16ddedb9ce09"
+    }
+  ],
+  "limitsOfEvidence": [
+    "Native metadata/log and digest-matched artifact were audited; no independent private checkpoint or vehicle-object reread was performed.",
+    "No provider/site request was initiated by this refresh invocation according to its bound report. Earlier or concurrent visitor activity is not attributed here.",
+    "The storage subrequest and network phase were not exported; do not infer a server, credential, supplier or scheduler cause.",
+    "A failed bounded resume can preserve verified partial progress. It is not a successful complete update.",
+    "Push-triggered continuation does not establish scheduler enabled state or full AJ list/count/directory coverage.",
+    "No raw keys, cursors, vehicle IDs, credentials, signed URLs, private native metadata or checkpoint bytes are exported."
+  ],
+  "nextStep": "Keep the saved checkpoint and original budgets. Root may review a separate bounded normal continuation or a privacy-safe phase diagnostic; do not rerun attempt2, reset progress, broaden age or automatically retry the failed request.",
+  "auditScriptSha256": "0ce75a0b28723fb5f65d9ba4655cb357a8d29d91ee9cdff8e9b0a4de43345979",
+  "auditorActions": {
+    "githubWrites": 0,
+    "hostCalls": 0,
+    "providerCalls": 0,
+    "productionStorageCalls": 0,
+    "workflowReruns": 0,
+    "runtimeTestsRerun": 0,
+    "rootSourceEdits": 0
+  }
+}

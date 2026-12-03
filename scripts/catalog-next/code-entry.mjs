@@ -1,4 +1,5 @@
-import {isJapanDetailFilterStabilityProfile} from './japan-detail-filter-stability-code-scope.mjs';
+import {isCatalogFilterControlsUiProfile} from './catalog-filter-controls-ui-code-scope.mjs';
+import {isJapanDetailFilterStabilityProfile, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF} from './japan-detail-filter-stability-code-scope.mjs';
 import {isJapanChassisPublicDtoProfile, JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF} from './japan-chassis-public-dto-code-scope.mjs';
 import {JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF} from './japan-chassis-fixture-compatibility-code-scope.mjs';
 import {isSelectionUsabilityProfile, isSelectionEntryProfile, SELECTION_USABILITY_EXACT_SOURCE_PROOF,
@@ -37,7 +38,33 @@ async function configuration(root, temporary) {
   const [pricingPlan, servingPlan, basePlan] = await Promise.all(['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json']
     .map(async name => JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name)))));
   let expectedRetainedRuntime = basePlan.runtimeSha;
-  if (isJapanDetailFilterStabilityProfile(servingPlan)) {
+  if (isCatalogFilterControlsUiProfile(servingPlan)) {
+    // Exact UI-only chain: controls -> accepted detail/filter -> public DTO -> unchanged history.
+    const archived = await readChinaDailyPlans(root);
+    const detailFilter = JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF;
+    const publicDto = JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF;
+    need(archived.servingPlans.some(plan => isJapanDetailFilterStabilityProfile(plan)
+      && plan.runtimeSha === servingPlan.retainedRuntime), 'plan_predecessor');
+    const chassis = JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF;
+    const entry = SELECTION_ENTRY_EXACT_SOURCE_PROOF, usability = SELECTION_USABILITY_EXACT_SOURCE_PROOF;
+    const restoration = SHARING_RESTORATION_EXACT_SOURCE_PROOF;
+    const compatibility = SELECTION_SHARING_COMPATIBILITY_EXACT_SOURCE_PROOF;
+    const social = SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF, mini = JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF;
+    need(isSelectionCitySharingProfile(basePlan)
+      && servingPlan.retainedRuntime === detailFilter.runtimeSha && detailFilter.retainedRuntime === publicDto.runtimeSha
+      && publicDto.retainedRuntime === chassis.runtimeSha
+      && chassis.retainedRuntime === entry.runtimeSha
+      && entry.retainedRuntime === usability.runtimeSha
+      && usability.retainedRuntime === restoration.runtimeSha && restoration.retainedRuntime === compatibility.runtimeSha
+      && compatibility.retainedRuntime === social.runtimeSha && social.retainedRuntime === mini.runtimeSha
+      && basePlan.runtimeSha === mini.retainedRuntime
+      && pricingPlan.runtimeSha === '64c6338e0db23c8999096bceefbf113c0136fe15'
+      && pricingPlan.runtimeTree === 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3'
+      && basePlan.pricingRuntimeSha === pricingPlan.runtimeSha && basePlan.pricingRuntimeTree === pricingPlan.runtimeTree
+      && servingPlan.pricingRuntimeSha === pricingPlan.runtimeSha && servingPlan.pricingRuntimeTree === pricingPlan.runtimeTree,
+    'plan_predecessor');
+    expectedRetainedRuntime = detailFilter.runtimeSha;
+  } else if (isJapanDetailFilterStabilityProfile(servingPlan)) {
     // Exact successor chain: detail/filter -> accepted public DTO -> release94 -> unchanged history.
     const archived = await readChinaDailyPlans(root);
     const publicDto = JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF;

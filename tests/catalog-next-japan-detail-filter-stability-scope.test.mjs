@@ -56,7 +56,7 @@ test('unknown successor tuples, policies and source paths fail before any Git or
     await assert.rejects(scope.verifyJapanDetailFilterStabilityReviewedSource({plan,git}),/reviewed_release/);
   }
   assert.equal(reads,0);
-  const plan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/china-code-serving-plan.json',import.meta.url)));
+  const plan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json',import.meta.url)));
   const revision='a'.repeat(40),forbidden=()=>assert.fail('invalid successor cannot contact storage, stage or recover');
   await assert.rejects(runChinaCodeCycle({plan:{...plan,runtimeTree:'e'.repeat(40)},imageId:'sha256:'+'f'.repeat(64),
     invocation:{version:1,sourceSha:revision},owner:{revision},storage:{assertPrivateBucket:forbidden},

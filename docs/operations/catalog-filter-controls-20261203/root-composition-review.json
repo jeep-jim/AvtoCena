@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "kind": "catalog-filter-controls-root-composition-review-v1",
+  "reviewedAtUtc": "2026-12-03T09:52:24.507282+00:00",
+  "baseControllerSha": "15ba57f8f71f7573dc16a600cd148339274f581b",
+  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "runtimeTree": "ea1afe54a5e83929726b76ca3e37452ee75da9ff",
+  "candidateSoleParent": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "controllerPatchSha256": "e3de07003a698ff80460a5b96ac9d00bb7f74108afe8b0d5d6e8f131975b2c93",
+  "controllerManifestSha256": "c240d326c5c96703800de20aa49a789c0c697199a1aa1b866f1c35847ee6bf3c",
+  "checks": {
+    "sixRuntimePathsMatchNativeTreeAndManifest": true,
+    "fourUiPathsAndTwoOfflineFixturePaths": true,
+    "all26ControllerPathsMatchFrozenPackage": true,
+    "runtimeDiffRecomputedFromExactNativeObjects": true,
+    "pricingDiffRecomputedFromExactNativeObjects": true,
+    "pricingPaths": 358,
+    "archived7362PlanByteExact": true,
+    "policyValuesMatchAccepted97": 17,
+    "workflowNewFixtureBeforeImageAndHost": true,
+    "historicalProfilesNotRebound": true,
+    "userScreenshotsNotIncluded": true,
+    "noGcCapabilityInUiController": true,
+    "currentDocumentLinksResolve": true,
+    "currentDocumentLines": 58,
+    "whitespaceCheckPassed": true
+  },
+  "remainingGates": [
+    "Exact controller native required CI and its actual JSON/PNG archives.",
+    "Marker-only release98 with controller as its direct parent.",
+    "Actual accepted host/image/generation receipt and public UI observation."
+  ],
+  "limitations": [
+    "Source and composition review is not native CI, browser or deployment acceptance.",
+    "Current FIT/GS6 visitor restriction and Japan refresh10 storage timeout remain separate open operational outcomes."
+  ]
+}

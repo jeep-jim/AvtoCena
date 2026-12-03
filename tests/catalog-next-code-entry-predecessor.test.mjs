@@ -1,3 +1,4 @@
+import {catalogFilterControlsUiPlan} from './helpers/catalog-filter-controls-ui-fixture.mjs';
 import {japanDetailFilterStabilityPlan} from './helpers/japan-detail-filter-stability-fixture.mjs';
 import {japanChassisPublicDtoPlan} from './helpers/japan-chassis-public-dto-fixture.mjs';
 import {japanChassisFixtureCompatibilityPlan} from './helpers/japan-chassis-fixture-compatibility-fixture.mjs';
@@ -24,6 +25,7 @@ const names = ['china-plan.json', 'china-code-serving-plan.json', 'china-serving
 const actualPlans = Object.fromEntries(names.map(name => [name,
   JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/' + name, import.meta.url)))]));
 const publicDtoArchive = JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/china-retained-public-dto-serving-plan.json',import.meta.url)));
+const detailFilterArchive = JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json',import.meta.url)));
 // Historical R2 cases stay anchored when the active serving plan advances.
 const fixture = () => {
   const plans=structuredClone(actualPlans);
@@ -59,7 +61,7 @@ for(const specifier of ['./japan-mini-related-count-code-scope.mjs','./selection
   './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs','./sharing-restoration-code-scope.mjs',
   './selection-usability-code-scope.mjs','./japan-chassis-reliability-code-scope.mjs',
   './japan-chassis-fixture-compatibility-code-scope.mjs','./japan-chassis-public-dto-code-scope.mjs',
-  './japan-detail-filter-stability-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
+  './japan-detail-filter-stability-code-scope.mjs','./catalog-filter-controls-ui-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
 const forbidden=()=>assert.fail('release capability forbidden in source verification');
 const results=[];
 for(const input of inputs){
@@ -114,6 +116,41 @@ function rejected(result, expected = /^china_code_entry_plan_predecessor$/, sour
   assert.match(result.logs[0].errorCode, expected);
   if (!sourceReached) assert.deepEqual(result.calls, ['baselines']);
 }
+
+
+test('UI controls entry requires exact accepted7362 and the complete fixed pricing/predecessor chain before source or host',()=>{
+  const make=()=>{
+    const input=fixture();Object.assign(input.plans['china-code-serving-plan.json'],catalogFilterControlsUiPlan());
+    input.archivedPlans=[structuredClone(detailFilterArchive)];return input;
+  };
+  const [accepted]=run([make()]);assert.equal(accepted.exitCode,0);
+  assert.deepEqual(accepted.calls,['baselines','plans','source']);
+  assert.deepEqual(accepted.logs,[{phase:'photo_exact_source_verified',runtimeSha:catalogFilterControlsUiPlan().runtimeSha,
+    retainedRuntime:japanDetailFilterStabilityPlan().runtimeSha,hostContacted:false}]);
+  const invalid=[];
+  for(const change of [p=>p.runtimeSha='a'.repeat(40),p=>p.runtimeTree='b'.repeat(40),p=>p.runtimeDiffSha256='c'.repeat(64),
+    p=>p.retainedRuntime=japanChassisPublicDtoPlan().runtimeSha,p=>p.runtimeFiles.pop(),
+    p=>p.runtimeFiles.push(p.runtimeFiles[0]),p=>delete p.countAcceptance]){
+    const input=make();change(input.plans['china-code-serving-plan.json']);invalid.push(input);
+  }
+  for(const result of run(invalid))rejected(result);
+  const inputs=[];
+  for(const mutate of [p=>p.runtimeSha='e'.repeat(40),p=>p.runtimeTree='e'.repeat(40),p=>p.retainedRuntime='e'.repeat(40)]){
+    const input=make();mutate(input.archivedPlans[0]);inputs.push(input);
+  }
+  const absent=make();absent.archivedPlans=[];inputs.push(absent);
+  for(const name of names)for(const suffix of ['Sha','Tree']){
+    const input=make();input.plans[name][(name==='china-plan.json'?'runtime':'pricingRuntime')+suffix]='e'.repeat(40);inputs.push(input);
+  }
+  for(const result of run(inputs)){
+    assert.equal(result.exitCode,1);assert.deepEqual(result.calls,['baselines','plans']);
+    assert.equal(result.logs[0].errorCode,'china_code_entry_plan_predecessor');
+  }
+  for(const verified of [{retainedRuntime:japanChassisPublicDtoPlan().runtimeSha},{frozenHttpOracleReusable:false}]){
+    const result=run([{...make(),verified}])[0];assert.equal(result.exitCode,1);
+    assert.deepEqual(result.calls,['baselines','plans','source']);assert.equal(result.logs[0].errorCode,'china_code_entry_scope');
+  }
+});
 
 test('detail/filter entry requires the exact archived69 predecessor and unchanged full pricing/history chain before source or host',()=>{
   const make=()=>{

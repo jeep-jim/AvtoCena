@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "kind": "owner-requested-filter-controls-layout",
+  "date": "2026-12-03",
+  "timezone": "Asia/Krasnoyarsk",
+  "request": "Continue the accepted market completion plan and implement four filter refinements in both public and dealer catalogues.",
+  "acceptedRuntimeBeforeChange": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "requirements": [
+    {
+      "id": "desktop-model-height",
+      "behavior": "The model picker uses the same available filter-column height as the existing brand picker; its scrollable model list can grow beyond the previous compact cap. The lower Apply control remains reachable."
+    },
+    {
+      "id": "model-collapse-chevron",
+      "behavior": "Replace the model header Done/cross control with the existing collapse chevron on desktop and mobile. Dismissal does not apply uncommitted typed model text through a blur side effect. Preserve existing explicit model-selection behavior and the lower Apply control."
+    },
+    {
+      "id": "power-after-engine",
+      "behavior": "Move the existing up-to-160-hp control directly below engine displacement in desktop and mobile filters. Preserve its current checked value, query semantics, help and market rules."
+    },
+    {
+      "id": "market-before-make",
+      "behavior": "Place market selection above brand and model selection on desktop and mobile. Preserve the existing market-change behavior."
+    }
+  ],
+  "preservedBehavior": [
+    "Release97 filter disclosure persistence, manual close/Back and catalogue scroll behavior.",
+    "Existing search, source/freshness restrictions, Japanese chassis scope and model-selection semantics.",
+    "Prices, formulas, encyclopedia, identities, authentication and company isolation."
+  ],
+  "verificationScope": {
+    "sealedBrowserFixture": "Public and dealer filter components at 390 and 1440 px, with actual CSS, real click/focus/blur behavior and fixed local data.",
+    "nativeRelease": "Exact source, existing CI and all current release protections remain required.",
+    "publicObservation": "Verify the installed result after acceptance; distinguish an ordinary public UI observation from fixture results and physical-device coverage."
+  },
+  "continuingPlan": "docs/markets/2026-12-03-completion-and-korea-plan.md",
+  "userScreenshotsPublished": false,
+  "thisDocumentIsDeploymentEvidence": false
+}

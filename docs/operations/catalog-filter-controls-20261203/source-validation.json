@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "base": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "changedPathsExactlyExpected": true,
+  "workingHeadStillBase": true,
+  "diffCheck": "pass",
+  "immutableRelatedSources": [
+    {
+      "path": "apps/web/components/catalog/CatalogFilterDisclosure.tsx",
+      "sha256": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+      "bytes": 3807,
+      "unchanged": true
+    },
+    {
+      "path": "apps/web/components/layout/OverlayBackHistory.tsx",
+      "sha256": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+      "bytes": 11983,
+      "unchanged": true
+    },
+    {
+      "path": "apps/web/lib/catalog/filter-scroll.ts",
+      "sha256": "011d1800852f3af830a1b7dcd8878ef2e93052fa0f1f9472d2c434c05e8730e2",
+      "bytes": 2651,
+      "unchanged": true
+    },
+    {
+      "path": "apps/web/lib/catalog/model-suggestion-search.ts",
+      "sha256": "aa6e3c0f1354469a4bd81e2ce63e9f85cc5369a99734e507ac2ef856bdb598a2",
+      "bytes": 9743,
+      "unchanged": true
+    },
+    {
+      "path": "apps/web/lib/catalog/model-suggestion-loader.ts",
+      "sha256": "976065796763235e9a0db4e28ff65a7e2f06289a92e1353fa54d8922b156d1db",
+      "bytes": 2308,
+      "unchanged": true
+    },
+    {
+      "path": "apps/web/components/home/HomePageClient.tsx",
+      "sha256": "04ce7897dadb99dfc61012992682376fd64fbcc38651c5fbfea26b9ca56d9b74",
+      "bytes": 41887,
+      "unchanged": true
+    },
+    {
+      "path": "apps/web/components/autocalc/AutoCalcPage.tsx",
+      "sha256": "5c0bc798131387d43214b8ef235231813913ffd0aa9206eb2e050aeb6a717480",
+      "bytes": 20240,
+      "unchanged": true
+    },
+    {
+      "path": "tests/browser/catalog-filter-persistence.mjs",
+      "sha256": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7",
+      "bytes": 15697,
+      "unchanged": true
+    },
+    {
+      "path": "tests/browser/catalog-filter-persistence-fixture.tsx",
+      "sha256": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+      "bytes": 3944,
+      "unchanged": true
+    },
+    {
+      "path": "tests/browser/dealer-selection.mjs",
+      "sha256": "b8f69a3635fdfb26fe9a1b48fb0191a2252a0985ccdd8eb5a83b5fcfaf2d58c3",
+      "bytes": 30853,
+      "unchanged": true
+    },
+    {
+      "path": "tests/browser/dealer-selection-fixture.tsx",
+      "sha256": "c44306350bcbef2f2e43a4fd4daf145dbfa31841047226ea23485ad88edf5e85",
+      "bytes": 2886,
+      "unchanged": true
+    }
+  ],
+  "nativeCommitCreated": false,
+  "rootCheckoutModified": false
+}

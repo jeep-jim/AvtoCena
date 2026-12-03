@@ -1,3 +1,5 @@
+import {isCatalogFilterControlsUiProfile, CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF,
+  CATALOG_FILTER_CONTROLS_UI_CODE_PATHS} from './catalog-filter-controls-ui-code-scope.mjs';
 import {isJapanDetailFilterStabilityProfile, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF,
   JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS} from './japan-detail-filter-stability-code-scope.mjs';
 import {randomBytes} from 'node:crypto';
@@ -64,6 +66,12 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     || Array.isArray(plan.runtimeFiles) && plan.runtimeFiles.length === JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS.length
       && JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS.every(name => plan.runtimeFiles.includes(name)))
     need(isJapanDetailFilterStabilityProfile(plan), 'japan_detail_filter_stability_profile');
+  const controls = CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF;
+  if (plan.runtimeSha === controls.runtimeSha || plan.retainedRuntime === controls.retainedRuntime
+    || Array.isArray(plan.runtimeFiles) && CATALOG_FILTER_CONTROLS_UI_CODE_PATHS.length > 0
+      && plan.runtimeFiles.length === CATALOG_FILTER_CONTROLS_UI_CODE_PATHS.length
+      && CATALOG_FILTER_CONTROLS_UI_CODE_PATHS.every(name => plan.runtimeFiles.includes(name)))
+    need(isCatalogFilterControlsUiProfile(plan), 'catalog_filter_controls_ui_profile');
   storage ??= createChinaStateStorage();
   need((await storage.assertPrivateBucket())?.verified === true, 'privacy');
   const state = createChinaState({storage, now});

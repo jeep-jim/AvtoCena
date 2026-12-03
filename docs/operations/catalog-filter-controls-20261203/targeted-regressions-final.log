@@ -1,0 +1,23 @@
+✔ catalog brand picker is a multiselect with logos and live compatible model counts (1.156361ms)
+✔ desktop advanced selects are outside the range input shell and count sits with chips (0.551489ms)
+✔ brand rail captures the pointer only after real drag movement (0.312555ms)
+✔ redesigned desktop filters keep their own nested layout (0.982439ms)
+✔ catalog layout does not mount the legacy DOM filter auto-apply (1.858149ms)
+✔ selected catalog filters stay visible even when the result facet is empty (1.66604ms)
+✔ electric filter reuses the directory without launching a duplicate catalog search (0.518832ms)
+✔ catalog filters apply automatically and show the active query (0.723733ms)
+✔ catalog filters use direct range inputs, quick presets and a real mobile bottom sheet (1.429481ms)
+✔ the single public catalog search route owns filtered facets and live rates (0.381273ms)
+✔ cards show documented power labels and only allow qualified unpriced states (0.223971ms)
+✔ one Kona option selects every source variant (4.385927ms)
+✔ a trim-only search still returns a base model and preserves multiword names (0.467943ms)
+✔ numeric models and different makes stay separate (0.574999ms)
+✔ family grouping keeps numeric submodels selectable beside their parent (0.624402ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1416.873752

@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "kind": "bounded-main-market-maintenance-observation",
+  "sourceMainSha": "3d96ac689c46a377f9324f5885c363005b792f68",
+  "retrievedFromUtc": "2026-12-03T09:23:55+00:00",
+  "retrievedThroughUtc": "2026-12-03T09:23:57+00:00",
+  "retrievedThroughKrasnoyarsk": "2026-12-03T16:23:57+07:00",
+  "scope": {
+    "endpoint": "actions/runs?branch=main&per_page=100",
+    "nativeListGets": 1,
+    "returnedRuns": 100,
+    "nativeTotalCount": 2500,
+    "allHeadBranchesMain": true,
+    "newestCreatedAtUtc": "2026-12-03T07:13:04Z",
+    "oldestCreatedAtUtc": "2026-12-01T02:18:21Z",
+    "rawBytes": 1193282,
+    "rawSha256": "a06a7d59841e8957f60e9dd250e7e1ca334e418e7869c45a6d547026081cd01a",
+    "rawMetadataPublished": false
+  },
+  "workflows": [
+    {
+      "workflow": "chinaDaily",
+      "path": ".github/workflows/catalog-next-china-daily.yml",
+      "sampleRows": 5,
+      "baseline": {
+        "id": 46910850542,
+        "run_number": 23,
+        "run_attempt": 1,
+        "head_sha": "b38fc96138e2465db99f25ab0da52cabc834ed1d",
+        "event": "schedule",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-02T15:08:02Z",
+        "updated_at": "2026-12-02T18:13:21Z"
+      },
+      "successorsInSample": []
+    },
+    {
+      "workflow": "chinaRetention",
+      "path": ".github/workflows/catalog-next-china-retention.yml",
+      "sampleRows": 4,
+      "baseline": {
+        "id": 46938471615,
+        "run_number": 4,
+        "run_attempt": 1,
+        "head_sha": "0ed5fa0f807aa1771dcc11b4950768dcd724a0fc",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-12-02T18:19:16Z",
+        "updated_at": "2026-12-02T18:21:25Z"
+      },
+      "successorsInSample": []
+    },
+    {
+      "workflow": "japanDetailRefresh",
+      "path": ".github/workflows/japan-cached-detail-refresh.yml",
+      "sampleRows": 3,
+      "baseline": {
+        "id": 47041993784,
+        "run_number": 9,
+        "run_attempt": 1,
+        "head_sha": "c5d6fd8b77f1350e99ad2e2151dc554ab47c261b",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-03T05:21:32Z",
+        "updated_at": "2026-12-03T05:23:38Z"
+      },
+      "successorsInSample": []
+    }
+  ],
+  "nonterminalRunsInMainSample": 0,
+  "successorCount": 0,
+  "enabledStateObservation": {
+    "attempts": 1,
+    "workflowId": 429950403,
+    "attemptedAtUtc": "2026-12-03T09:25:31+00:00",
+    "result": "connector_rejected_unsupported_endpoint",
+    "errorCode": "INVALID_ARGUMENT",
+    "githubWorkflowStateReceived": false,
+    "enabledState": "unknown"
+  },
+  "nominalNextScheduleFromUnchangedSource": {
+    "japan": "2026-12-03T10:17:00Z / 17:17 Krasnoyarsk",
+    "chinaCatchup": "2026-12-03T12:17:00Z / 19:17 Krasnoyarsk",
+    "chinaNewSourceWindow": "2026-12-03T14:00:00Z / 21:00 Krasnoyarsk",
+    "guaranteedStartTimes": false
+  },
+  "limitations": [
+    "No successor was returned in this bounded main100 sample at retrieval time. The observation preceded the separately authorized Japan resume10 publication.",
+    "The09:17Z nominal schedule was only6minutes57seconds before this retrieval. Absence does not establish disabled scheduler or a failure cause.",
+    "No assertion about other branches, global queue/host activity, GC completion, pending0, lease state or current private checkpoint.",
+    "Retention4 deadline_job root cause remains unknown. No manual daily was invoked for GC."
+  ],
+  "actions": {
+    "githubWrites": 0,
+    "dispatches": 0,
+    "reruns": 0,
+    "workflowEnableChanges": 0,
+    "hostCalls": 0,
+    "storageCalls": 0,
+    "providerCalls": 0
+  }
+}

@@ -104,7 +104,7 @@ test('not_due cleanup uses the real job start plus 28 minutes, including date bo
     assert.throws(() => chinaNotDueCleanupDeadline(value), /china_daily_entry_cleanup_deadline/);
 });
 
-async function fixture(t, {withCodePlan = false, withRetainedPlan = false, withFollowupPlan = false} = {}) {
+async function fixture(t, {withCodePlan = false, withRetainedPlan = false, withFollowupPlan = false, withControlsPlan = false} = {}) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'china-daily-entry-'));
   t.after(() => fs.rm(directory, {recursive: true, force: true}));
   const control = path.join(directory, 'controller'), temporary = path.join(directory, 'runner');
@@ -114,20 +114,26 @@ async function fixture(t, {withCodePlan = false, withRetainedPlan = false, withF
     const raw = await fs.readFile(path.join(root, '.github/operations/catalog-next', name));
     await fs.writeFile(path.join(control, '.github/operations/catalog-next', name), raw); return JSON.parse(raw);
   }));
-  let retainedPlan, retainedPublicDtoPlan;
+  let retainedPlan, retainedPublicDtoPlan, retainedDetailFilterPlan;
   // Historical release94 -> public DTO cases keep their original exact candidate.
-  const codePlan = withFollowupPlan ? JSON.parse(await fs.readFile(path.join(root,
-    '.github/operations/catalog-next/china-code-serving-plan.json'))) : withRetainedPlan ? JSON.parse(await fs.readFile(path.join(root,
+  const codePlan = withControlsPlan ? JSON.parse(await fs.readFile(path.join(root,
+    '.github/operations/catalog-next/china-code-serving-plan.json'))) : withFollowupPlan ? JSON.parse(await fs.readFile(path.join(root,
+    '.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json'))) : withRetainedPlan ? JSON.parse(await fs.readFile(path.join(root,
     '.github/operations/catalog-next/china-retained-public-dto-serving-plan.json'))) : withCodePlan
     ? {...servingPlan, retainedRuntime: servingPlan.runtimeSha, runtimeSha: 'c'.repeat(40), runtimeTree: 'd'.repeat(40)} : undefined;
-  if (withRetainedPlan || withFollowupPlan) {
+  if (withRetainedPlan || withFollowupPlan || withControlsPlan) {
     const name = '.github/operations/catalog-next/china-retained-serving-plan.json';
     const raw = await fs.readFile(path.join(root, name)); retainedPlan = JSON.parse(raw);
     await fs.writeFile(path.join(control, name), raw);
   }
-  if (withFollowupPlan) {
+  if (withFollowupPlan || withControlsPlan) {
     const name = '.github/operations/catalog-next/china-retained-public-dto-serving-plan.json';
     const raw = await fs.readFile(path.join(root, name)); retainedPublicDtoPlan = JSON.parse(raw);
+    await fs.writeFile(path.join(control, name), raw);
+  }
+  if (withControlsPlan) {
+    const name = '.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json';
+    const raw = await fs.readFile(path.join(root, name)); retainedDetailFilterPlan = JSON.parse(raw);
     await fs.writeFile(path.join(control, name), raw);
   }
   if (codePlan) await fs.writeFile(path.join(control, '.github/operations/catalog-next/china-code-serving-plan.json'), JSON.stringify(codePlan));
@@ -138,7 +144,7 @@ async function fixture(t, {withCodePlan = false, withRetainedPlan = false, withF
     else assert.deepEqual(args.slice(0, 3), ['fetch', '--no-tags', 'https://github.com/jeep-jim/AvtoCena.git']);
     return '';
   }});
-  return {control, temporary, pricingPlan, servingPlan, codePlan, retainedPlan, retainedPublicDtoPlan, runtimes, calls};
+  return {control, temporary, pricingPlan, servingPlan, codePlan, retainedPlan, retainedPublicDtoPlan, retainedDetailFilterPlan, runtimes, calls};
 }
 
 test('pricing and serving checkouts stay distinct and use the two exact reviewed revisions', async t => {
@@ -330,10 +336,10 @@ function resolvedPublication(input, previous = {found: false, etag: null, sha256
   return publication;
 }
 
-for (const retained of [false, true, 'publicDto']) test('not_due entry bounds pending cleanup, defers missing metadata and stops expired cleanup before host or queue access'
-  + (retained === 'publicDto' ? ' on archived public DTO predecessor' : retained ? ' on accepted release94' : ''), async t => {
-  const f = await fixture(t, {withRetainedPlan: retained === true, withFollowupPlan: retained === 'publicDto'}), trace = [], logs = [];
-  const activeRuntime = (retained === 'publicDto' ? f.retainedPublicDtoPlan : retained ? f.retainedPlan : f.servingPlan).runtimeSha;
+for (const retained of [false, true, 'publicDto', 'detailFilter']) test('not_due entry bounds pending cleanup, defers missing metadata and stops expired cleanup before host or queue access'
+  + (retained === 'detailFilter' ? ' on archived accepted7362 predecessor' : retained === 'publicDto' ? ' on archived public DTO predecessor' : retained ? ' on accepted release94' : ''), async t => {
+  const f = await fixture(t, {withRetainedPlan: retained === true, withFollowupPlan: retained === 'publicDto', withControlsPlan: retained === 'detailFilter'}), trace = [], logs = [];
+  const activeRuntime = (retained === 'detailFilter' ? f.retainedDetailFilterPlan : retained === 'publicDto' ? f.retainedPublicDtoPlan : retained ? f.retainedPlan : f.servingPlan).runtimeSha;
   let publication, clock = '2026-11-24T12:05:00.000Z', deadlineAvailable = true, sequence = 0, deadlineReads = 0;
   for (const generation of [101, 102, 103]) publication = resolvedPublication(accepted(f, {generation, runtimeSha: activeRuntime,
     sourceObservedAt: '2026-11-24T11:00:00.000Z', acceptedAt: '2026-11-24T12:00:00.000Z'}), publication?.accepted);
@@ -418,12 +424,12 @@ for (const retained of [false, true, 'publicDto']) test('not_due entry bounds pe
   assert(!JSON.stringify(logs).includes('private-github-metadata-error'));
 });
 
-for (const selected of ['base', 'retained', 'candidate', 'publicDto', 'followup']) test('primary and catch-up events skip preparation in a fresh source window and still prepare in the next window'
+for (const selected of ['base', 'retained', 'candidate', 'publicDto', 'followup', 'detailFilter', 'controls']) test('primary and catch-up events skip preparation in a fresh source window and still prepare in the next window'
   + (selected === 'base' ? '' : ' on ' + selected + ' runtime'), async t => {
   const f = await fixture(t, {withCodePlan: true, withRetainedPlan: ['retained','candidate'].includes(selected),
-    withFollowupPlan: ['publicDto','followup'].includes(selected)});
+    withFollowupPlan: ['publicDto','followup'].includes(selected), withControlsPlan: ['detailFilter','controls'].includes(selected)});
   const activeRuntime = (selected === 'base' ? f.servingPlan : selected === 'retained' ? f.retainedPlan
-    : selected === 'publicDto' ? f.retainedPublicDtoPlan : f.codePlan).runtimeSha;
+    : selected === 'publicDto' ? f.retainedPublicDtoPlan : selected === 'detailFilter' ? f.retainedDetailFilterPlan : f.codePlan).runtimeSha;
   const initial = accepted(f, {runtimeSha: activeRuntime,
     sourceObservedAt: '2026-11-25T14:05:00.000Z', acceptedAt: '2026-11-25T14:10:00.000Z'});
   const empty = () => ({found: false, etag: null, sha256: null, value: null});
@@ -491,10 +497,10 @@ for (const selected of ['base', 'retained', 'candidate', 'publicDto', 'followup'
   assert.deepEqual(await storage.read('accepted'), initial);
 });
 
-for (const selected of ['retained', 'candidate', 'publicDto', 'followup']) test('due source preparation keeps the accepted ' + selected + ' runtime and image at the real stage boundary', async t => {
+for (const selected of ['retained', 'candidate', 'publicDto', 'followup', 'detailFilter', 'controls']) test('due source preparation keeps the accepted ' + selected + ' runtime and image at the real stage boundary', async t => {
   const f = await fixture(t, {withRetainedPlan: ['retained','candidate'].includes(selected),
-    withFollowupPlan: ['publicDto','followup'].includes(selected)});
-  const plan = selected === 'retained' ? f.retainedPlan : selected === 'publicDto' ? f.retainedPublicDtoPlan : f.codePlan;
+    withFollowupPlan: ['publicDto','followup'].includes(selected), withControlsPlan: ['detailFilter','controls'].includes(selected)});
+  const plan = selected === 'retained' ? f.retainedPlan : selected === 'publicDto' ? f.retainedPublicDtoPlan : selected === 'detailFilter' ? f.retainedDetailFilterPlan : f.codePlan;
   const clock = '2026-11-26T14:00:00.000Z', initial = accepted(f, {runtimeSha: plan.runtimeSha,
     sourceObservedAt: '2026-11-25T14:05:00.000Z', acceptedAt: '2026-11-25T14:10:00.000Z'});
   const empty = () => ({found: false, etag: null, sha256: null, value: null});
@@ -862,4 +868,56 @@ test('terminal image entry refuses changed authority, unreviewed current runtime
     assert.equal(f.state.retired, 0); assert.deepEqual(f.creations, [f.codePlan.runtimeSha]);
     assert.deepEqual(f.calls, f.checkoutCalls); assert.equal(f.args.publication, f.fresh);
   }
+});
+
+
+test('UI successor adds only its exact accepted7362 archive and preserves all five selectable serving profiles',async t=>{
+  const f=await fixture(t,{withControlsPlan:true}),plans=await readChinaDailyPlans(f.control);
+  const raw=await fs.readFile(path.join(f.control,'.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json'));
+  assert.equal(raw.length,19034);assert.equal(hash(raw),'b806e2b9289e2a7b4b69e8aa6e28f17d7cacf8ff30e10cf3b489cfc519c29d19');
+  assert.equal(plans.servingPlans.length,5);
+  assert.equal(f.codePlan.retainedRuntime,f.retainedDetailFilterPlan.runtimeSha);
+  assert.equal(f.retainedDetailFilterPlan.retainedRuntime,f.retainedPublicDtoPlan.runtimeSha);
+  for(const plan of plans.servingPlans){
+    assert.deepEqual(selectChinaDailyServingPlan(plans,plan.runtimeSha),plan);
+    assert.equal(plan.pricingRuntimeSha,f.pricingPlan.runtimeSha);assert.equal(plan.pricingRuntimeTree,f.pricingPlan.runtimeTree);
+  }
+  const checkouts=f.calls.filter(args=>args[0]==='worktree');
+  assert.deepEqual(checkouts.map(args=>args[4]),[f.pricingPlan.runtimeSha,...plans.servingPlans.map(p=>p.runtimeSha)]);
+  assert.equal(new Set(checkouts.map(args=>args[3])).size,6);
+});
+
+test('UI archive or exact source corruption fails before checkout, storage, lease, source or host',async t=>{
+  const cases=[
+    ['missing7362','retained_detail_filter_plan_required',async(f,x)=>fs.unlink(x.archive)],
+    ['altered7362 bytes','retained_detail_filter_plan_source',async(f,x)=>fs.appendFile(x.archive,'\n')],
+    ['orphan7362','retained_detail_filter_plan_profile',f=>{f.codePlan=structuredClone(f.retainedDetailFilterPlan);}],
+    ['unknown UI retaining7362','retained_detail_filter_plan_profile',f=>{f.codePlan.runtimeSha='e'.repeat(40);}],
+    ['missing with unknown UI retaining7362','retained_detail_filter_plan_required',async(f,x)=>{f.codePlan.runtimeSha='e'.repeat(40);await fs.unlink(x.archive);}],
+    ['wrong UI tree','retained_detail_filter_plan_profile',f=>{f.codePlan.runtimeTree='e'.repeat(40);}],
+    ['wrong UI diff','retained_detail_filter_plan_profile',f=>{f.codePlan.runtimeDiffSha256='e'.repeat(64);}],
+    ['missing UI source','retained_detail_filter_plan_profile',f=>{f.codePlan.runtimeFiles.pop();}],
+    ['wrong UI predecessor','retained_detail_filter_plan_profile',f=>{f.codePlan.retainedRuntime=f.retainedPublicDtoPlan.runtimeSha;}],
+    ['wrong UI policy','retained_detail_filter_plan_profile',f=>{delete f.codePlan.countAcceptance;}],
+    ['missing69','retained_public_dto_plan_required',async(f,x)=>fs.unlink(x.dto)],
+    ['altered69','retained_public_dto_plan_source',async(f,x)=>fs.appendFile(x.dto,'\n')],
+    ['missing1b7','retained_plan_required',async(f,x)=>fs.unlink(x.old)],
+    ['changed UI pricing','plans',f=>{f.codePlan.pricingRuntimeSha='e'.repeat(40);}],
+    ['duplicate7362','plans',f=>{f.servingPlan=structuredClone(f.retainedDetailFilterPlan);}],
+    ['duplicate UI','plans',f=>{f.servingPlan=structuredClone(f.codePlan);}],
+  ];
+  for(const [label,code,change]of cases)await t.test(label,async t=>{
+    const f=await fixture(t,{withControlsPlan:true}),directory=path.join(f.control,'.github/operations/catalog-next');
+    await change(f,{archive:path.join(directory,'china-retained-detail-filter-serving-plan.json'),
+      dto:path.join(directory,'china-retained-public-dto-serving-plan.json'),old:path.join(directory,'china-retained-serving-plan.json')});
+    await fs.writeFile(path.join(directory,'china-code-serving-plan.json'),JSON.stringify(f.codePlan));
+    await fs.writeFile(path.join(directory,'china-serving-plan.json'),JSON.stringify(f.servingPlan));
+    const expected=new RegExp('^china_daily_entry_'+code+'$');
+    await assert.rejects(readChinaDailyPlans(f.control),error=>expected.test(error.message));
+    await assert.rejects(checkoutChinaDailyRuntimes({root:f.control,runnerTemp:f.temporary,git:()=>assert.fail('invalid checkout')}),error=>expected.test(error.message));
+    await assert.rejects(runChinaDailyEntry({root:f.control,environment:{...env('schedule'),JSON_STORAGE_DRIVER:'object',RUNNER_TEMP:f.temporary},capabilities:{
+      verifyInvocation:()=>({version:1,event:'schedule',sourceSha:sha}),verifyBaselines:()=>{},createStorage:()=>assert.fail('invalid storage'),
+      createRelease:()=>assert.fail('invalid host'),runCycle:()=>assert.fail('invalid lease or source'),
+    }}),error=>expected.test(error.message));
+  });
 });

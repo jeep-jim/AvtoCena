@@ -2,21 +2,17 @@
   "version": 1,
   "market": "china",
   "minimumYear": 2014,
-  "retainedRuntime": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
-  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
-  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
-  "runtimeDiffSha256": "e461902d41c1395a6f7f5a54fe10961ed638a309da4d1813e4c87b5726b6b53b",
+  "retainedRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "runtimeTree": "ea1afe54a5e83929726b76ca3e37452ee75da9ff",
+  "runtimeDiffSha256": "9ea3310c751ad903776fa0ed352f35666157e6e27884881a7ce2705472b0b00e",
   "runtimeFiles": [
-    "apps/web/app/(public)/layout.tsx",
-    "apps/web/components/catalog/CatalogFilterDisclosure.tsx",
+    "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx",
     "apps/web/components/catalog/CatalogFilters.tsx",
-    "apps/web/components/layout/OverlayBackHistory.tsx",
-    "apps/web/lib/catalog/ajes-client.ts",
-    "apps/web/lib/catalog/offer-url.ts",
-    "tests/ajes-empty-detail-validation.test.ts",
-    "tests/browser/catalog-filter-persistence-fixture.tsx",
-    "tests/browser/catalog-filter-persistence.mjs",
-    "tests/offer-url-ajes-identity.test.ts"
+    "apps/web/components/catalog/VehicleModelSearch.tsx",
+    "apps/web/components/catalog/catalog-sidebar.css",
+    "tests/browser/catalog-filter-controls-fixture.tsx",
+    "tests/browser/catalog-filter-controls.mjs"
   ],
   "source": {
     "owner": {
@@ -32,7 +28,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "7a4971dac6371365908be7a43bac178fab7189ebe37ca4619240e7261f45f640",
+  "pricingToServingDiffSha256": "5e7d954654badfa68044a650df0ee00e2fc78c9e3d127234d37a8ae6053e774e",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",
@@ -270,6 +266,8 @@
     "tests/browser/ajes-pagination.mjs",
     "tests/browser/analytics-choice-fixture.tsx",
     "tests/browser/analytics-choice.mjs",
+    "tests/browser/catalog-filter-controls-fixture.tsx",
+    "tests/browser/catalog-filter-controls.mjs",
     "tests/browser/catalog-filter-persistence-fixture.tsx",
     "tests/browser/catalog-filter-persistence.mjs",
     "tests/browser/catalog-load-more.mjs",

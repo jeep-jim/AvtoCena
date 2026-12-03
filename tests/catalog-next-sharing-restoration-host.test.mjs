@@ -1,6 +1,9 @@
 import {japanDetailFilterStabilityPlan,japanDetailFilterStabilityFixtureProof} from './helpers/japan-detail-filter-stability-fixture.mjs';
 import {japanDetailFilterStabilityStateFixture,japanDetailFilterStabilityEvidence} from './helpers/japan-detail-filter-stability-state-fixture.mjs';
 import {JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs';
+import {catalogFilterControlsUiPlan,catalogFilterControlsUiFixtureProof} from './helpers/catalog-filter-controls-ui-fixture.mjs';
+import {catalogFilterControlsUiStateFixture,catalogFilterControlsUiEvidence} from './helpers/catalog-filter-controls-ui-state-fixture.mjs';
+import {CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs';
 import {japanChassisPublicDtoStateFixture} from './helpers/japan-chassis-public-dto-state-fixture.mjs';
 import {JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-chassis-public-dto-code-scope.mjs';
 import {japanChassisPublicDtoPlan,japanChassisPublicDtoFixtureProof} from './helpers/japan-chassis-public-dto-fixture.mjs';
@@ -501,4 +504,82 @@ print(json.dumps({'genericLegacyTuples':len(tuples),'missingPolicyAndReceiptFiel
  'unboundCodeAndGenerationRejected':True,'boundOrdinaryGenerationAccepted':True,'externalIO':0}))
 `,{hostPlan,previous:state.previous.accepted,accepted:done.accepted}),{genericLegacyTuples:6,missingPolicyAndReceiptFieldsRejected:true,
   unboundCodeAndGenerationRejected:true,boundOrdinaryGenerationAccepted:true,externalIO:0});
+});
+
+test('UI controls preserve eleven sealed reports and all existing MINI/N BOX/FIT requirements in actual serialized init',()=>{
+  const report=miniRelatedCountLiveReport(),plan=catalogFilterControlsUiPlan();
+  const binding={runtimeSha:plan.runtimeSha,nonce:report.nonce,oracleSha256:report.oracleSha256,
+    generationManifestSha256:report.generationManifestSha256,checkedAt:report.checkedAt};
+  assert.deepEqual(run(hostHarness,{report,plan,hostPlan:serializedInitPlan(plan,report),
+    fixtures:catalogFilterControlsUiFixtureProof(),source:CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF,
+    usability:selectionUsabilityLiveReport(binding),entry:true,chassis:japanChassisReliabilityLiveReport(binding)}),
+    {actualSerializedInitShape:true,savedBoundedLive:true,inheritedProofsMandatory:true,negativeCases:29,externalIO:0,
+      additionalCases:15,entry:true,chassisAdditionalCases:17});
+});
+
+test('Python UI plan and receipt reject legacy fallbacks, wrong retained image and unbound code or daily identity',async()=>{
+ const state=await catalogFilterControlsUiStateFixture();
+ const done=await state.state.commit({lease:state.lease,...state.staged,
+  evidence:catalogFilterControlsUiEvidence(state.candidate,state.nonce,state.previous.accepted)});
+ const hostPlan={...serializedInitPlan(catalogFilterControlsUiPlan(),miniRelatedCountLiveReport()),nonce:state.nonce};
+ assert.deepEqual(run(String.raw`
+import base64,copy,importlib.util,json,sys
+s=importlib.util.spec_from_file_location('host',sys.argv[1]);h=importlib.util.module_from_spec(s);s.loader.exec_module(h)
+d=json.load(sys.stdin);current=d['previous']['value']['current'];plan=d['hostPlan'];accepted=d['accepted']['value']['current']
+assert current['runtimeSha']==h.CATALOG_FILTER_CONTROLS_UI_RETAINED and current['imageId']==h.CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE
+plan.update(servingCalculationVersion=h.CALCULATION,pricingRuntimeSha=current['pricingRuntimeSha'],generationId=current['generationId'],
+ generationManifestSha256=current['generationManifestSha256'],privateGenerationReceiptSha256=current['receiptSha256'],
+ sourceDescriptorSha256=current['sourceDescriptorSha256'],previousAcceptedState=d['previous']['value'],
+ previousAcceptedETag=d['previous']['etag'],previousAcceptedStateSha256=d['previous']['sha256'])
+plan.pop('codeImageStorageProof',None)
+def files(value):
+ value['files']=[{'name':name,'bytes':1,'compressedBytes':2,'compressedSha256':'1'*64,
+  'sha256':value['generationManifestSha256'] if name=='GENERATION.json' else
+  '32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59' if name=='accepted-speed-baseline.json' else '2'*64}
+  for name in sorted(h.described_files(value))]
+def refused(call,code):
+ try:call()
+ except h.ReleaseError as error:assert str(error)=='china_host_'+code,str(error)
+ else:raise AssertionError('required rejection: '+code)
+def update(reference,receipt):
+ raw=h.json_bytes(receipt);reference['proof'].update(hostReceiptBase64=base64.b64encode(raw).decode(),hostReceiptSha256=h.sha(raw))
+files(plan);h.validate_plan(plan);h.accepted_reference_receipt(accepted)
+wrong=copy.deepcopy(plan);reference=wrong['previousAcceptedState']['current'];reference['imageId']='sha256:'+'0'*64
+receipt=json.loads(base64.b64decode(reference['proof']['hostReceiptBase64']));receipt['imageId']=reference['imageId'];update(reference,receipt)
+wrong['previousAcceptedStateSha256']=h.canonical_sha(wrong['previousAcceptedState'])
+refused(lambda:h.validate_plan(wrong),'source_count_retained_image')
+for key in ('codeScope','acceptancePolicy','countAcceptance','retainedRuntime'):
+ bad=copy.deepcopy(plan);bad.pop(key,None);refused(lambda:h.validate_plan(bad),'code_catalog_filter_controls_ui_identity')
+for key in ('pricingRuntimeSha','generationId','privateGenerationReceiptSha256','sourceDescriptorSha256'):
+ bad=copy.deepcopy(plan);bad[key]='f'*40 if key=='pricingRuntimeSha' else 'gen_china_999_1' if key=='generationId' else 'f'*64
+ refused(lambda:h.validate_plan(bad),'code_only_identity')
+for runtime,image in ((h.JAPAN_DETAIL_FILTER_STABILITY_RETAINED,h.JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE),
+ (h.JAPAN_STABILITY_SOURCE_COUNT_RETAINED,h.JAPAN_STABILITY_SOURCE_COUNT_RETAINED_IMAGE)):
+ bad=copy.deepcopy(plan);bad['retainedRuntime']=runtime;refused(lambda:h.validate_plan(bad),'code_catalog_filter_controls_ui_identity')
+ wrong=copy.deepcopy(accepted);receipt=json.loads(base64.b64decode(wrong['proof']['hostReceiptBase64']))
+ receipt.update(retainedRuntimeSha=runtime,retainedImageId=image);update(wrong,receipt)
+ refused(lambda:h.accepted_reference_receipt(wrong),'filter_controls_ui_code_receipt')
+for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag',
+ 'previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId'):
+ wrong=copy.deepcopy(accepted);receipt=json.loads(base64.b64decode(wrong['proof']['hostReceiptBase64']));receipt.pop(key,None);update(wrong,receipt)
+ refused(lambda:h.accepted_reference_receipt(wrong),'filter_controls_ui_code_receipt')
+generation=copy.deepcopy(plan);generation.update(mode='generation-update',retainedRuntime=accepted['runtimeSha'],
+ imageId=accepted['imageId'],nonce='9'*32,generationId='gen_china_105_1',generationManifestSha256='a'*64,
+ privateGenerationReceiptSha256='b'*64,sourceDescriptorSha256='c'*64,previousAcceptedState=d['accepted']['value'],
+ previousAcceptedETag=d['accepted']['etag'],previousAcceptedStateSha256=d['accepted']['sha256'])
+for key in ('codeScope','acceptancePolicy','countAcceptance','codeSourcePlanSha256','codeSourceOracleSha256','codeImageStorageProof'):
+ generation.pop(key,None)
+files(generation);h.validate_plan(generation)
+ordinary=copy.deepcopy(accepted);receipt=json.loads(base64.b64decode(ordinary['proof']['hostReceiptBase64']))
+for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag',
+ 'previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId'):receipt.pop(key,None)
+for key in ('countAcceptance','timingPolicy','speedGateRequired','timingObserved'):receipt['browser'].pop(key,None)
+receipt['browser']['speedPassed']=True;update(ordinary,receipt);h.accepted_reference_receipt(ordinary)
+h.CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE='__ACCEPTED_RELEASE97_IMAGE_REQUIRED__'
+for value in (plan,generation):refused(lambda:h.validate_plan(value),'code_catalog_filter_controls_ui_unbound')
+for value in (accepted,ordinary):refused(lambda:h.accepted_reference_receipt(value),'filter_controls_ui_unbound')
+print(json.dumps({'exactAccepted97':True,'legacyFallbackRejected':True,'wrongImageRejected':True,
+ 'codeSourcePreserved':True,'ordinaryGenerationAllowed':True,'unboundCodeAndGenerationRejected':True,'externalIO':0}))
+`,{hostPlan,previous:state.previous.accepted,accepted:done.accepted}),{exactAccepted97:true,legacyFallbackRejected:true,
+  wrongImageRejected:true,codeSourcePreserved:true,ordinaryGenerationAllowed:true,unboundCodeAndGenerationRejected:true,externalIO:0});
 });

@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "kind": "fit-gs6-ordinary-navigation-request-bound-observation",
+  "recordedAtUtc": "2026-12-03T09:28:53.372315+00:00",
+  "timezone": "Asia/Krasnoyarsk",
+  "url": "https://avtocena.com/cars/japan/Honda/FIT?chassis=GS6&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+  "browser": "cloud Chrome",
+  "ordinaryCatalogNavigations": 1,
+  "manualRetryOrReload": 0,
+  "directProviderApiCalls": 0,
+  "browserMountedAuxiliaryRequests": "Ordinary page-managed requests were not fenced or independently counted.",
+  "visible": {
+    "heading": "Honda FIT из Японии",
+    "selected": [
+      "Honda",
+      "FIT",
+      "GS6",
+      "Новокузнецк",
+      "Япония · Аукционы"
+    ],
+    "cars": 1,
+    "carTitle": "Honda Fit HOME 4WD",
+    "carYear": 2025,
+    "message": "Показаны сохранённые автомобили. Полный список пока недоступен."
+  },
+  "pageBoundSsrEvidence": {
+    "attribute": "data-japan-source-receipts",
+    "version": 1,
+    "page": 1,
+    "afterSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "receipts": [
+      {
+        "version": 1,
+        "requestId": "d20967d9-98db-49a9-ae81-7f5e62f58715",
+        "queryHash": "80c14c1a45ec04d37523ee39e00116ce6b2000f7f01fea3d74349775d728a798",
+        "table": "stats",
+        "kind": "list",
+        "page": 1,
+        "pageSize": 24,
+        "startedAt": "2026-12-03T09:27:39.758Z",
+        "finishedAt": "2026-12-03T09:27:45.465Z",
+        "stage": "supplier",
+        "supplierAttempted": true,
+        "outcome": "stale",
+        "reason": "visitor_restricted",
+        "observedAt": "2026-12-02T03:53:57.504Z"
+      }
+    ],
+    "omitted": 0
+  },
+  "browserIssueEvidence": {
+    "documentHttpStatus": 200,
+    "countEndpointHttpStatus": 503,
+    "countParameters": {
+      "chassis": "GS6",
+      "city": "Новокузнецк",
+      "make": "Honda",
+      "market": "japan",
+      "model": "FIT",
+      "countOnly": "1"
+    },
+    "issueId": "5a5f5883-b323-4e90-8702-1366b2c63032"
+  },
+  "separateHealthAfter": {
+    "ordinaryNavigation": 1,
+    "ok": true,
+    "service": "avtocena-web",
+    "releaseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+  },
+  "limits": [
+    "The supplier outcome is bound to this current LIST request, not to the earlier visitor screenshots.",
+    "The receipt establishes visitor_restricted as the application category; it does not expose the exact supplier response or prove the reason for a specific physical network.",
+    "The count endpoint503 is a website response and has not been bound to a separate supplier COUNT receipt.",
+    "This is not a successful complete FIT/GS6 LIST acceptance.",
+    "No reload, retry, IP alteration or supplier bypass was performed.",
+    "The ordinary browser could issue image/prefetch/auxiliary requests; these are not included in direct operator supplier calls."
+  ],
+  "sourceVerification": {
+    "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "files": [
+      {
+        "path": "apps/web/lib/catalog/ajes-client.ts",
+        "bytes": 56406,
+        "sha256": "d7e4bb0461dd6b20f2aef0e0df37284697364945744346e37e8181a29bdb8a5c"
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-read-receipt.ts",
+        "bytes": 10207,
+        "sha256": "f4c1ed44d58476072e10f83031424e4677538572ae032e4eded0188eaa489b41"
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-ssr-read-evidence.ts",
+        "bytes": 4341,
+        "sha256": "689ba82acb75e38fdafe832f13678b631f543e16a2f6c8c4c2ee5125b53fd129"
+      }
+    ],
+    "categoryMapping": "The exact client source classifies a bounded plaintext response beginning bot or ban as visitor_restricted; the observed public receipt exports the finite category, not the original supplier bytes.",
+    "traceStageMeaning": "supplierAttempted and supplier stage are assigned immediately before the ordinary provider fetch; empty-response confirmation changes stage to empty_verification.",
+    "rawSupplierBodyObservedByReviewer": false
+  },
+  "durationMs": 5707,
+  "retainedSourceAgeAtFinishedMs": 106427961,
+  "assessment": {
+    "currentFitRequestBoundRestrictionConfirmed": true,
+    "completeListPassed": false,
+    "originalVisitorNetworkCauseConfirmed": false,
+    "newRuntimePatchRequiredByThisObservation": false,
+    "reason": "The observed state is an explicitly labelled retained fallback after a visitor restriction. This result does not authorize bypassing the supplier restriction or promoting stale data to fresh."
+  }
+}

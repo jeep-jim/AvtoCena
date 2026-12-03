@@ -1,0 +1,2274 @@
+diff --git a/.github/operations/catalog-next/china-code-serving-plan.json b/.github/operations/catalog-next/china-code-serving-plan.json
+index 4f80df7f1132d514b0aff898c15e1fd562623357..9f779175bd92d011f0eeb8e360565b46125e464a 100644
+--- a/.github/operations/catalog-next/china-code-serving-plan.json
++++ b/.github/operations/catalog-next/china-code-serving-plan.json
+@@ -2,21 +2,17 @@
+   "version": 1,
+   "market": "china",
+   "minimumYear": 2014,
+-  "retainedRuntime": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+-  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+-  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+-  "runtimeDiffSha256": "e461902d41c1395a6f7f5a54fe10961ed638a309da4d1813e4c87b5726b6b53b",
++  "retainedRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
++  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
++  "runtimeTree": "ea1afe54a5e83929726b76ca3e37452ee75da9ff",
++  "runtimeDiffSha256": "9ea3310c751ad903776fa0ed352f35666157e6e27884881a7ce2705472b0b00e",
+   "runtimeFiles": [
+-    "apps/web/app/(public)/layout.tsx",
+-    "apps/web/components/catalog/CatalogFilterDisclosure.tsx",
++    "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx",
+     "apps/web/components/catalog/CatalogFilters.tsx",
+-    "apps/web/components/layout/OverlayBackHistory.tsx",
+-    "apps/web/lib/catalog/ajes-client.ts",
+-    "apps/web/lib/catalog/offer-url.ts",
+-    "tests/ajes-empty-detail-validation.test.ts",
+-    "tests/browser/catalog-filter-persistence-fixture.tsx",
+-    "tests/browser/catalog-filter-persistence.mjs",
+-    "tests/offer-url-ajes-identity.test.ts"
++    "apps/web/components/catalog/VehicleModelSearch.tsx",
++    "apps/web/components/catalog/catalog-sidebar.css",
++    "tests/browser/catalog-filter-controls-fixture.tsx",
++    "tests/browser/catalog-filter-controls.mjs"
+   ],
+   "source": {
+     "owner": {
+@@ -32,7 +28,7 @@
+   },
+   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+-  "pricingToServingDiffSha256": "7a4971dac6371365908be7a43bac178fab7189ebe37ca4619240e7261f45f640",
++  "pricingToServingDiffSha256": "5e7d954654badfa68044a650df0ee00e2fc78c9e3d127234d37a8ae6053e774e",
+   "pricingToServingFiles": [
+     ".github/workflows/ci.yml",
+     ".github/workflows/crm-telegram-delivery.yml",
+@@ -270,6 +266,8 @@
+     "tests/browser/ajes-pagination.mjs",
+     "tests/browser/analytics-choice-fixture.tsx",
+     "tests/browser/analytics-choice.mjs",
++    "tests/browser/catalog-filter-controls-fixture.tsx",
++    "tests/browser/catalog-filter-controls.mjs",
+     "tests/browser/catalog-filter-persistence-fixture.tsx",
+     "tests/browser/catalog-filter-persistence.mjs",
+     "tests/browser/catalog-load-more.mjs",
+diff --git a/.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json b/.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..4f80df7f1132d514b0aff898c15e1fd562623357
+--- /dev/null
++++ b/.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json
+@@ -0,0 +1,397 @@
++{
++  "version": 1,
++  "market": "china",
++  "minimumYear": 2014,
++  "retainedRuntime": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
++  "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
++  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
++  "runtimeDiffSha256": "e461902d41c1395a6f7f5a54fe10961ed638a309da4d1813e4c87b5726b6b53b",
++  "runtimeFiles": [
++    "apps/web/app/(public)/layout.tsx",
++    "apps/web/components/catalog/CatalogFilterDisclosure.tsx",
++    "apps/web/components/catalog/CatalogFilters.tsx",
++    "apps/web/components/layout/OverlayBackHistory.tsx",
++    "apps/web/lib/catalog/ajes-client.ts",
++    "apps/web/lib/catalog/offer-url.ts",
++    "tests/ajes-empty-detail-validation.test.ts",
++    "tests/browser/catalog-filter-persistence-fixture.tsx",
++    "tests/browser/catalog-filter-persistence.mjs",
++    "tests/offer-url-ajes-identity.test.ts"
++  ],
++  "source": {
++    "owner": {
++      "runId": "45349439965",
++      "attempt": "1",
++      "revision": "be1da8b4c7c54ccfb8285a96a4b8d702aec52741"
++    },
++    "receiptSha256": "ba1475890fdee71c5a4a16b3461e3f7e03ae62bda6d6a20fb3175d75eb494edb"
++  },
++  "encyclopedia": {
++    "bindingReleaseSha": "83ff17075e9188dcf227c8752dc064248d5f42e0",
++    "expectedIndexDigest": "bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b"
++  },
++  "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
++  "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
++  "pricingToServingDiffSha256": "7a4971dac6371365908be7a43bac178fab7189ebe37ca4619240e7261f45f640",
++  "pricingToServingFiles": [
++    ".github/workflows/ci.yml",
++    ".github/workflows/crm-telegram-delivery.yml",
++    ".github/workflows/verify-autobot.yml",
++    ".github/workflows/verify-metrika-leads.yml",
++    ".github/workflows/yandex-direct-feed.yml",
++    "apps/web/app/(crm)/api/crm/analytics/route.ts",
++    "apps/web/app/(crm)/api/crm/china-catalog-status/route.ts",
++    "apps/web/app/(crm)/api/crm/settings/metrika/route.ts",
++    "apps/web/app/(crm)/crm-responsive.css",
++    "apps/web/app/(crm)/crm/leads/page.tsx",
++    "apps/web/app/(crm)/crm/page.tsx",
++    "apps/web/app/(crm)/crm/settings/metrika/page.tsx",
++    "apps/web/app/(crm)/crm/site/page.tsx",
++    "apps/web/app/(public)/api/catalog/search/route.ts",
++    "apps/web/app/(public)/api/dealers/social-image/[asset]/route.ts",
++    "apps/web/app/(public)/api/privacy-request/route.ts",
++    "apps/web/app/(public)/cars/offer/[id]/page.tsx",
++    "apps/web/app/(public)/consent/page.tsx",
++    "apps/web/app/(public)/cookies/page.tsx",
++    "apps/web/app/(public)/feeds/yandex-auto/[file]/route.ts",
++    "apps/web/app/(public)/layout.tsx",
++    "apps/web/app/(public)/page.tsx",
++    "apps/web/app/(public)/results/results-impl.tsx",
++    "apps/web/app/(public)/s/[token]/page.tsx",
++    "apps/web/app/(public)/terms/page.tsx",
++    "apps/web/app/api/catalog/brand-counts/route.ts",
++    "apps/web/app/api/catalog/home/route.ts",
++    "apps/web/app/api/catalog/recommendations/data.ts",
++    "apps/web/app/api/catalog/source-chassis/route.ts",
++    "apps/web/app/api/catalog/source-models/route.ts",
++    "apps/web/app/robots.txt/route.ts",
++    "apps/web/components/analytics/AnalyticsChoiceNotice.tsx",
++    "apps/web/components/analytics/ConsentMetrika.tsx",
++    "apps/web/components/analytics/YandexMetrikaRouteTracker.tsx",
++    "apps/web/components/autobot/Autobot.tsx",
++    "apps/web/components/catalog/AjesCatalog.tsx",
++    "apps/web/components/catalog/AjesRail.tsx",
++    "apps/web/components/catalog/AuctionCardPrice.tsx",
++    "apps/web/components/catalog/BrandLogoRail.tsx",
++    "apps/web/components/catalog/CatalogBrandMultiSelect.tsx",
++    "apps/web/components/catalog/CatalogCard.tsx",
++    "apps/web/components/catalog/CatalogChassisContext.tsx",
++    "apps/web/components/catalog/CatalogChassisSelect.tsx",
++    "apps/web/components/catalog/CatalogContent.tsx",
++    "apps/web/components/catalog/CatalogCountLabel.tsx",
++    "apps/web/components/catalog/CatalogCover.tsx",
++    "apps/web/components/catalog/CatalogFilterDisclosure.tsx",
++    "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx",
++    "apps/web/components/catalog/CatalogFilters.tsx",
++    "apps/web/components/catalog/CatalogHelpForm.tsx",
++    "apps/web/components/catalog/CatalogLoadMore.tsx",
++    "apps/web/components/catalog/CatalogPrice.tsx",
++    "apps/web/components/catalog/CatalogSelectionContext.tsx",
++    "apps/web/components/catalog/CatalogSortSelect.tsx",
++    "apps/web/components/catalog/DealerGreenCatalog.tsx",
++    "apps/web/components/catalog/InlineOfferParameters.tsx",
++    "apps/web/components/catalog/JapanAuctionBadges.tsx",
++    "apps/web/components/catalog/JapanCatalogCount.tsx",
++    "apps/web/components/catalog/JapanRailFrame.tsx",
++    "apps/web/components/catalog/JapanSanctionsGuide.tsx",
++    "apps/web/components/catalog/MobileCatalogDropdowns.css",
++    "apps/web/components/catalog/OfferLeadForm.tsx",
++    "apps/web/components/catalog/PhotoBrowser.tsx",
++    "apps/web/components/catalog/RecoverablePhoto.tsx",
++    "apps/web/components/catalog/RelatedOffersView.tsx",
++    "apps/web/components/catalog/SellerPrice.tsx",
++    "apps/web/components/catalog/ShareLinkButton.tsx",
++    "apps/web/components/catalog/VehicleGallery.tsx",
++    "apps/web/components/catalog/VehicleModelSearch.tsx",
++    "apps/web/components/catalog/catalog-load-more-action.tsx",
++    "apps/web/components/catalog/catalog-sidebar.css",
++    "apps/web/components/catalog/japan-count-request.ts",
++    "apps/web/components/catalog/protected-photo-retry.ts",
++    "apps/web/components/catalog/recommendation-types.ts",
++    "apps/web/components/crm/ActivityFeed.tsx",
++    "apps/web/components/crm/CrmLeadCard.tsx",
++    "apps/web/components/crm/CrmLiveAlerts.tsx",
++    "apps/web/components/crm/LeadActions.tsx",
++    "apps/web/components/crm/LeadBoard.tsx",
++    "apps/web/components/crm/LeadStatusHelp.tsx",
++    "apps/web/components/crm/SiteAnalytics.tsx",
++    "apps/web/components/crm/StaffPermissions.tsx",
++    "apps/web/components/crm/settings/MetrikaSettings.tsx",
++    "apps/web/components/dealers/DealerBrowsingContext.tsx",
++    "apps/web/components/dealers/DealerLeadActions.tsx",
++    "apps/web/components/dealers/DealerOfferMarkets.tsx",
++    "apps/web/components/dealers/DealerProfileContent.tsx",
++    "apps/web/components/dealers/DealerRequestContent.tsx",
++    "apps/web/components/dealers/DealerSelectionShare.tsx",
++    "apps/web/components/dealers/StartDealerSelection.tsx",
++    "apps/web/components/home/HomeJapanFilteredRail.tsx",
++    "apps/web/components/home/HomePageClient.tsx",
++    "apps/web/components/layout/OverlayBackHistory.tsx",
++    "apps/web/components/layout/PublicLegalFooter.tsx",
++    "apps/web/components/layout/PublicRouteScroll.tsx",
++    "apps/web/components/layout/RoutePreloader.tsx",
++    "apps/web/components/leads/PhoneInput.tsx",
++    "apps/web/components/leads/PublicLeadCapture.tsx",
++    "apps/web/components/leads/PublicLeadCaptureV2.tsx",
++    "apps/web/components/legal/CookieNotice.tsx",
++    "apps/web/components/results/LeadForm.tsx",
++    "apps/web/components/site/CollectionControls.tsx",
++    "apps/web/components/ui/useShareStatus.ts",
++    "apps/web/lib/attribution.ts",
++    "apps/web/lib/catalog/ajes-admission.ts",
++    "apps/web/lib/catalog/ajes-admitted-pricing.ts",
++    "apps/web/lib/catalog/ajes-catalog.ts",
++    "apps/web/lib/catalog/ajes-census-protocol.ts",
++    "apps/web/lib/catalog/ajes-census.ts",
++    "apps/web/lib/catalog/ajes-chassis-directory.ts",
++    "apps/web/lib/catalog/ajes-chassis-parser.ts",
++    "apps/web/lib/catalog/ajes-chassis-protocol.ts",
++    "apps/web/lib/catalog/ajes-client.ts",
++    "apps/web/lib/catalog/ajes-count-display.ts",
++    "apps/web/lib/catalog/ajes-count-pricing-context.ts",
++    "apps/web/lib/catalog/ajes-critical-read.ts",
++    "apps/web/lib/catalog/ajes-error-response.ts",
++    "apps/web/lib/catalog/ajes-filtered-page.ts",
++    "apps/web/lib/catalog/ajes-make-resolution.ts",
++    "apps/web/lib/catalog/ajes-model-resolution.ts",
++    "apps/web/lib/catalog/ajes-offer.ts",
++    "apps/web/lib/catalog/ajes-power-estimate.ts",
++    "apps/web/lib/catalog/ajes-public.ts",
++    "apps/web/lib/catalog/ajes-query-cache.ts",
++    "apps/web/lib/catalog/ajes-query.ts",
++    "apps/web/lib/catalog/ajes-read-receipt.ts",
++    "apps/web/lib/catalog/ajes-request-diagnostic.ts",
++    "apps/web/lib/catalog/ajes-result-filter.ts",
++    "apps/web/lib/catalog/ajes-runtime.ts",
++    "apps/web/lib/catalog/ajes-saved-search.ts",
++    "apps/web/lib/catalog/ajes-source-count.ts",
++    "apps/web/lib/catalog/ajes-source-selection.ts",
++    "apps/web/lib/catalog/ajes-ssr-read-evidence.ts",
++    "apps/web/lib/catalog/brand-navigation.ts",
++    "apps/web/lib/catalog/brands.ts",
++    "apps/web/lib/catalog/catalog-routes.ts",
++    "apps/web/lib/catalog/catalog-sort.ts",
++    "apps/web/lib/catalog/china-catalog-status.ts",
++    "apps/web/lib/catalog/china-city-query.mjs",
++    "apps/web/lib/catalog/china-local-reader.ts",
++    "apps/web/lib/catalog/collection-controls-schema.ts",
++    "apps/web/lib/catalog/detail-read-cache.ts",
++    "apps/web/lib/catalog/display-identity.ts",
++    "apps/web/lib/catalog/encyclopedia-identity-master.ts",
++    "apps/web/lib/catalog/filter-scroll.ts",
++    "apps/web/lib/catalog/home-phase-timing.ts",
++    "apps/web/lib/catalog/inventory-admission.ts",
++    "apps/web/lib/catalog/japan-body-evidence.ts",
++    "apps/web/lib/catalog/japan-body-selection.ts",
++    "apps/web/lib/catalog/japan-chassis-options.ts",
++    "apps/web/lib/catalog/japan-mini-presentation.ts",
++    "apps/web/lib/catalog/japan-observed-chassis.ts",
++    "apps/web/lib/catalog/japan-sanctions-display.ts",
++    "apps/web/lib/catalog/japan-sanctions-reference.ts",
++    "apps/web/lib/catalog/japan-source-body.ts",
++    "apps/web/lib/catalog/japan-source-power.ts",
++    "apps/web/lib/catalog/japan-source-selection-sql.ts",
++    "apps/web/lib/catalog/japan-source-selection.ts",
++    "apps/web/lib/catalog/japan-vehicle-policy.ts",
++    "apps/web/lib/catalog/live-business-pricing.ts",
++    "apps/web/lib/catalog/market-selection.ts",
++    "apps/web/lib/catalog/model-suggestion-loader.ts",
++    "apps/web/lib/catalog/offer-metadata.ts",
++    "apps/web/lib/catalog/offer-page-data.ts",
++    "apps/web/lib/catalog/offer-share.ts",
++    "apps/web/lib/catalog/offer-url.ts",
++    "apps/web/lib/catalog/pickup-body.ts",
++    "apps/web/lib/catalog/prepared-china-detail-city.ts",
++    "apps/web/lib/catalog/presentation.ts",
++    "apps/web/lib/catalog/related-card-visibility.ts",
++    "apps/web/lib/catalog/short-share.ts",
++    "apps/web/lib/catalog/social-image.ts",
++    "apps/web/lib/catalog/storage.ts",
++    "apps/web/lib/catalog/types.ts",
++    "apps/web/lib/catalog/yandex-direct-feed.ts",
++    "apps/web/lib/catalog/yandex-direct-scenario.ts",
++    "apps/web/lib/cookie-notice.ts",
++    "apps/web/lib/crm-permissions.ts",
++    "apps/web/lib/crm.ts",
++    "apps/web/lib/dealers/public-showcase.ts",
++    "apps/web/lib/dealers/selection-clipboard.ts",
++    "apps/web/lib/dealers/selection-share-server.ts",
++    "apps/web/lib/dealers/social-preview-assets.ts",
++    "apps/web/lib/lead-intake.ts",
++    "apps/web/lib/lead-submit-client.ts",
++    "apps/web/lib/location/selected-city.ts",
++    "apps/web/lib/metrika-client.ts",
++    "apps/web/lib/metrika-crm.ts",
++    "apps/web/lib/metrika-pageviews.ts",
++    "apps/web/lib/metrika-reports.ts",
++    "apps/web/lib/privacy-consent.ts",
++    "apps/web/lib/privacy-documents.ts",
++    "docs/advertising/yandex-direct-feed.md",
++    "docs/integrations/metrika-crm.md",
++    "scripts/crm-metrika-delivery.ts",
++    "scripts/publish-yandex-direct-feed.mjs",
++    "scripts/verify-lead-recovery.ts",
++    "tests/ajes-admitted-pricing.test.ts",
++    "tests/ajes-catalog-count-continuation.test.ts",
++    "tests/ajes-catalog-failure-diagnostic.test.ts",
++    "tests/ajes-catalog-progressive.test.ts",
++    "tests/ajes-census.test.ts",
++    "tests/ajes-count-display.test.ts",
++    "tests/ajes-count-pricing-context.test.ts",
++    "tests/ajes-count-progressive.test.ts",
++    "tests/ajes-critical-read-recovery.test.ts",
++    "tests/ajes-detail-queue-recovery.test.ts",
++    "tests/ajes-disabled-response.test.ts",
++    "tests/ajes-empty-detail-validation.test.ts",
++    "tests/ajes-empty-page-validation.test.ts",
++    "tests/ajes-filtered-page.test.ts",
++    "tests/ajes-http-failure-diagnostic.test.ts",
++    "tests/ajes-japan-feed.test.ts",
++    "tests/ajes-japan-only.test.ts",
++    "tests/ajes-list-admission.test.ts",
++    "tests/ajes-model-cursor-continuity.test.ts",
++    "tests/ajes-model-loader.test.ts",
++    "tests/ajes-model-recovery.test.ts",
++    "tests/ajes-prepared-admission.test.ts",
++    "tests/ajes-pricing-read-recovery.test.ts",
++    "tests/ajes-query-stability.test.ts",
++    "tests/ajes-queue-fallback.test.ts",
++    "tests/ajes-rail-late-count.test.ts",
++    "tests/ajes-read-receipt.test.ts",
++    "tests/ajes-ready-metadata.test.ts",
++    "tests/ajes-recovery-isolation.test.ts",
++    "tests/ajes-saved-source-fields.test.ts",
++    "tests/ajes-source-count-display.test.ts",
++    "tests/ajes-source-count.test.ts",
++    "tests/ajes-source-selection-page.test.ts",
++    "tests/ajes-source-selection.test.ts",
++    "tests/ajes-ssr-read-evidence.test.ts",
++    "tests/browser/ajes-pagination-fixture.tsx",
++    "tests/browser/ajes-pagination.mjs",
++    "tests/browser/analytics-choice-fixture.tsx",
++    "tests/browser/analytics-choice.mjs",
++    "tests/browser/catalog-filter-persistence-fixture.tsx",
++    "tests/browser/catalog-filter-persistence.mjs",
++    "tests/browser/catalog-load-more.mjs",
++    "tests/browser/catalog-navigation-recovery.mjs",
++    "tests/browser/catalog-photo-retry-fixture.tsx",
++    "tests/browser/catalog-photo-retry.mjs",
++    "tests/browser/catalog-range-commit-fixture.tsx",
++    "tests/browser/catalog-range-commit.mjs",
++    "tests/browser/catalog-short-results-layout-fixture.tsx",
++    "tests/browser/catalog-short-results-layout.mjs",
++    "tests/browser/catalog-sidebar-check.mjs",
++    "tests/browser/catalog-sidebar-fixture.tsx",
++    "tests/browser/collection-controls.mjs",
++    "tests/browser/cookie-notice-fixture.tsx",
++    "tests/browser/cookie-notice.mjs",
++    "tests/browser/crm-mobile-layout.mjs",
++    "tests/browser/dealer-selection-share-fallback-fixture.tsx",
++    "tests/browser/dealer-selection-share-fallback.mjs",
++    "tests/browser/dealer-selection.mjs",
++    "tests/browser/home-count.mjs",
++    "tests/browser/japan-catalog-city-fixture.tsx",
++    "tests/browser/japan-catalog-city.mjs",
++    "tests/browser/japan-chassis-reliability-fixture.tsx",
++    "tests/browser/japan-chassis-reliability.mjs",
++    "tests/browser/japan-filter-directory.mjs",
++    "tests/browser/japan-mini-related-count-fixture.tsx",
++    "tests/browser/japan-mini-related-count.mjs",
++    "tests/browser/japan-sanctions-guide-fixture.tsx",
++    "tests/browser/japan-sanctions-guide.mjs",
++    "tests/browser/metrika-fixture.tsx",
++    "tests/browser/metrika.mjs",
++    "tests/browser/mobile-filter-overlays.mjs",
++    "tests/browser/model-suggestions.mjs",
++    "tests/browser/offer-share-fixture.tsx",
++    "tests/browser/offer-share.mjs",
++    "tests/browser/prepared-china-detail-city-fixture.tsx",
++    "tests/browser/prepared-china-detail-city.mjs",
++    "tests/browser/qr-gallery-preview.mjs",
++    "tests/browser/review-management.mjs",
++    "tests/browser/selection-filter-usability-fixture.tsx",
++    "tests/browser/selection-filter-usability.mjs",
++    "tests/browser/selection-navigation-fixture.tsx",
++    "tests/browser/selection-navigation.mjs",
++    "tests/browser/selection-social-preview.mjs",
++    "tests/browser/site-chat.mjs",
++    "tests/browser/staff-selection-entry-fixture.tsx",
++    "tests/browser/staff-selection-entry.mjs",
++    "tests/browser/sticky-catalog.mjs",
++    "tests/catalog-brand-navigation.test.ts",
++    "tests/catalog-current-read-model-empty-market-policy.test.ts",
++    "tests/catalog-editable-power-scenario.test.ts",
++    "tests/catalog-filter-scroll.test.ts",
++    "tests/catalog-japan-filter-rail.test.ts",
++    "tests/catalog-japan-price-display.test.ts",
++    "tests/catalog-market-page-boundary.test.ts",
++    "tests/catalog-market-page-city.test.ts",
++    "tests/catalog-next-home-isolation.test.ts",
++    "tests/catalog-next-home-parallel.test.ts",
++    "tests/catalog-next-home-phase-timing.test.ts",
++    "tests/catalog-next-local-reader.test.ts",
++    "tests/catalog-next-query-index.test.ts",
++    "tests/catalog-page-request.test.ts",
++    "tests/catalog-photo-retry.test.ts",
++    "tests/catalog-reference-routes.test.ts",
++    "tests/china-catalog-status.test.ts",
++    "tests/cookie-notice.test.ts",
++    "tests/crm-new-section-access.test.ts",
++    "tests/crm-staff-permissions-route.test.ts",
++    "tests/dealer-document-workspace.test.ts",
++    "tests/dealer-selection-clipboard.test.ts",
++    "tests/dealer-selection-share.test.ts",
++    "tests/encyclopedia-directory-aliases.test.ts",
++    "tests/helpers/japan-chassis-public-offers.ts",
++    "tests/helpers/selection-social-preview-fixture.mjs",
++    "tests/home-editorial-empty.test.ts",
++    "tests/home-initial-catalog.test.ts",
++    "tests/home-japan-preview.test.ts",
++    "tests/japan-auction-sort-label.test.ts",
++    "tests/japan-body-evidence.test.ts",
++    "tests/japan-body-selection.test.ts",
++    "tests/japan-catalog-city.test.ts",
++    "tests/japan-chassis-corpus.test.ts",
++    "tests/japan-chassis-directory.test.ts",
++    "tests/japan-chassis-parser.test.ts",
++    "tests/japan-chassis-route-integration.test.ts",
++    "tests/japan-count-lifecycle.test.ts",
++    "tests/japan-delivered-preview.test.ts",
++    "tests/japan-drive-saved-search.test.ts",
++    "tests/japan-drive-sql-budget.test.ts",
++    "tests/japan-literal-source-selection.test.ts",
++    "tests/japan-mini-presentation.test.ts",
++    "tests/japan-model-directory-metadata.test.ts",
++    "tests/japan-observed-chassis.test.ts",
++    "tests/japan-preview-consistency.test.ts",
++    "tests/japan-rail-visibility.test.ts",
++    "tests/japan-recommendations.test.ts",
++    "tests/japan-sanctions-guide.test.ts",
++    "tests/japan-source-body.test.ts",
++    "tests/japan-source-power.test.ts",
++    "tests/japan-source-selection-completeness.test.ts",
++    "tests/japan-source-selection.test.ts",
++    "tests/japan-ui-completion.test.ts",
++    "tests/japan-vehicle-policy.test.ts",
++    "tests/lead-submit-client.test.ts",
++    "tests/metrika-crm.test.ts",
++    "tests/miniapp-lead-source.test.ts",
++    "tests/model-directory-markets.test.ts",
++    "tests/offer-navigation-performance.test.ts",
++    "tests/offer-share.test.ts",
++    "tests/offer-url-ajes-identity.test.ts",
++    "tests/prepared-china-detail-city.test.ts",
++    "tests/privacy-consent.test.ts",
++    "tests/privacy-routes.test.ts",
++    "tests/public-page-recovery.test.ts",
++    "tests/reg-service-destinations.test.mjs",
++    "tests/related-offer-selection.test.ts",
++    "tests/selection-social-preview.test.ts",
++    "tests/short-share.test.ts",
++    "tests/yandex-direct-feed.test.ts",
++    "tests/yandex-metrika.test.ts"
++  ],
++  "codeScope": "catalog-japan-stability-v1",
++  "acceptancePolicy": "japan-functional-observed-timing-v1",
++  "countAcceptance": "japan-source-count-v1"
++}
+diff --git a/.github/workflows/catalog-next-china-photo-release.yml b/.github/workflows/catalog-next-china-photo-release.yml
+index d94dc3e6efabd8f136166f2add8221879e5be6cd..1b4b4afd6fe86766c8280d16c0f08c59afc7eb0e 100644
+--- a/.github/workflows/catalog-next-china-photo-release.yml
++++ b/.github/workflows/catalog-next-china-photo-release.yml
+@@ -59,7 +59,8 @@ jobs:
+           import {isRestoredSharingFamilyProfile as isSharingRestorationProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+           import {isSelectionUsabilityFamilyProfile, isSelectionEntryFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+           import {isJapanChassisReliabilityFamilyProfile as isJapanChassisReliabilityProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+-          import {isJapanDetailFilterStabilityProfile} from './scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs';
++          import {isCatalogFilterPersistenceFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
++          import {isCatalogFilterControlsUiProfile} from './scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs';
+           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired,japanSanctionsUiRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
+           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
+@@ -78,7 +79,8 @@ jobs:
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_usability_required=' + isSelectionUsabilityFamilyProfile(plan) + '\n');
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_staff_entry_required=' + isSelectionEntryFamilyProfile(plan) + '\n');
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_chassis_reliability_required=' + isJapanChassisReliabilityProfile(plan) + '\n');
+-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_persistence_required=' + isJapanDetailFilterStabilityProfile(plan) + '\n');
++          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_persistence_required=' + isCatalogFilterPersistenceFamilyProfile(plan) + '\n');
++          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_controls_required=' + isCatalogFilterControlsUiProfile(plan) + '\n');
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
+@@ -389,10 +391,10 @@ jobs:
+           import assert from 'node:assert/strict';
+           import fs from 'node:fs';
+           import path from 'node:path';
+-          import {isJapanDetailFilterStabilityProfile} from './scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs';
++          import {isCatalogFilterPersistenceFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+           import {verifyRuntimeTestsCheckout} from './scripts/catalog-next/check-runtime-tests.mjs';
+           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+-          assert(isJapanDetailFilterStabilityProfile(plan));
++          assert(isCatalogFilterPersistenceFamilyProfile(plan));
+           verifyRuntimeTestsCheckout(path.join(process.env.RUNNER_TEMP, 'china-serving-runtime-' + plan.runtimeSha), plan);
+           JS_FILTER_SOURCE
+           cd "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
+@@ -448,6 +450,30 @@ jobs:
+             ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-persistence/*.png
+           if-no-files-found: warn
+           retention-days: 7
++      - name: Verify catalog filter controls on the exact UI successor
++        if: steps.photo_scope.outputs.filter_controls_required == 'true'
++        env:
++          LIVE_ORIGIN: ''
++          FILTER_CONTROLS_BUILD_ONLY: ''
++          FILTER_CONTROLS_OUT: artifacts/catalog-filter-controls
++        run: |
++          set -euo pipefail
++          FILTER_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
++          node scripts/catalog-next/catalog-filter-controls-ui-browser.mjs --source .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
++          cd "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
++          node tests/browser/catalog-filter-controls.mjs
++          cd "$GITHUB_WORKSPACE"
++          node scripts/catalog-next/catalog-filter-controls-ui-browser.mjs --report .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
++      - name: Preserve exact catalog filter controls browser evidence
++        if: always() && steps.photo_scope.outputs.filter_controls_required == 'true'
++        uses: actions/upload-artifact@v4
++        with:
++          name: catalog-filter-controls-fixtures
++          path: |
++            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-controls/results.json
++            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-controls/*.png
++          if-no-files-found: warn
++          retention-days: 7
+       - name: Build the verified source and check its image roundtrip
+         if: steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
+         env:
+diff --git a/.github/workflows/verify-china-photo-code.yml b/.github/workflows/verify-china-photo-code.yml
+index 59aa5a9834575352ed02191aa2f97de2ce95f3f7..4addf5fb7952630f9ec19165d779cc9bffc058c9 100644
+--- a/.github/workflows/verify-china-photo-code.yml
++++ b/.github/workflows/verify-china-photo-code.yml
+@@ -9,6 +9,7 @@ on:
+       - .github/operations/catalog-next/china-serving-plan.json
+       - .github/operations/catalog-next/china-retained-serving-plan.json
+       - .github/operations/catalog-next/china-retained-public-dto-serving-plan.json
++      - .github/operations/catalog-next/china-retained-detail-filter-serving-plan.json
+       - .github/operations/catalog-next/runtime-test-compatibility.patch
+       - scripts/catalog-next/code-*.mjs
+       - scripts/catalog-next/photo-code-scope.mjs
+@@ -42,6 +43,9 @@ on:
+       - scripts/catalog-next/japan-detail-filter-stability-*.mjs
+       - tests/helpers/japan-detail-filter-stability-*.mjs
+       - tests/browser/catalog-filter-persistence*
++      - scripts/catalog-next/catalog-filter-controls-ui-*.mjs
++      - tests/helpers/catalog-filter-controls-ui-*.mjs
++      - tests/browser/catalog-filter-controls*
+       - tests/ajes-empty-detail-validation.test.ts
+       - tests/offer-url-ajes-identity.test.ts
+       - tests/browser/staff-selection-entry*
+@@ -157,7 +161,8 @@ jobs:
+           import {isRestoredSharingFamilyProfile as isSharingRestorationProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+           import {isSelectionUsabilityFamilyProfile, isSelectionEntryFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+           import {isJapanChassisReliabilityFamilyProfile as isJapanChassisReliabilityProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+-          import {isJapanDetailFilterStabilityProfile} from './scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs';
++          import {isCatalogFilterPersistenceFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
++          import {isCatalogFilterControlsUiProfile} from './scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs';
+           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired,japanSanctionsUiRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
+           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
+@@ -176,7 +181,8 @@ jobs:
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_usability_required=' + isSelectionUsabilityFamilyProfile(plan) + '\n');
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_staff_entry_required=' + isSelectionEntryFamilyProfile(plan) + '\n');
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_chassis_reliability_required=' + isJapanChassisReliabilityProfile(plan) + '\n');
+-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_persistence_required=' + isJapanDetailFilterStabilityProfile(plan) + '\n');
++          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_persistence_required=' + isCatalogFilterPersistenceFamilyProfile(plan) + '\n');
++          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_controls_required=' + isCatalogFilterControlsUiProfile(plan) + '\n');
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
+           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
+@@ -494,10 +500,10 @@ jobs:
+           import assert from 'node:assert/strict';
+           import fs from 'node:fs';
+           import path from 'node:path';
+-          import {isJapanDetailFilterStabilityProfile} from './scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs';
++          import {isCatalogFilterPersistenceFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+           import {verifyRuntimeTestsCheckout} from './scripts/catalog-next/check-runtime-tests.mjs';
+           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+-          assert(isJapanDetailFilterStabilityProfile(plan));
++          assert(isCatalogFilterPersistenceFamilyProfile(plan));
+           verifyRuntimeTestsCheckout(path.join(process.env.RUNNER_TEMP, 'china-serving-runtime-' + plan.runtimeSha), plan);
+           JS_FILTER_SOURCE
+           cd "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
+@@ -553,6 +559,30 @@ jobs:
+             ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-persistence/*.png
+           if-no-files-found: warn
+           retention-days: 7
++      - name: Verify catalog filter controls on the exact UI successor
++        if: steps.photo_scope.outputs.filter_controls_required == 'true'
++        env:
++          LIVE_ORIGIN: ''
++          FILTER_CONTROLS_BUILD_ONLY: ''
++          FILTER_CONTROLS_OUT: artifacts/catalog-filter-controls
++        run: |
++          set -euo pipefail
++          FILTER_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
++          node scripts/catalog-next/catalog-filter-controls-ui-browser.mjs --source .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
++          cd "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
++          node tests/browser/catalog-filter-controls.mjs
++          cd "$GITHUB_WORKSPACE"
++          node scripts/catalog-next/catalog-filter-controls-ui-browser.mjs --report .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
++      - name: Preserve exact catalog filter controls browser evidence
++        if: always() && steps.photo_scope.outputs.filter_controls_required == 'true'
++        uses: actions/upload-artifact@v4
++        with:
++          name: catalog-filter-controls-fixtures
++          path: |
++            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-controls/results.json
++            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-controls/*.png
++          if-no-files-found: warn
++          retention-days: 7
+       - name: Preserve dealer-selection failure screenshots
+         if: failure() && (steps.photo_scope.outputs.japan_mini_related_count_required == 'true' || steps.photo_scope.outputs.selection_social_preview_required == 'true')
+         uses: actions/upload-artifact@v4
+diff --git a/scripts/catalog-next/catalog-filter-controls-ui-browser.mjs b/scripts/catalog-next/catalog-filter-controls-ui-browser.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..464e73ee83440e373be6d96d15f78881d828a253
+--- /dev/null
++++ b/scripts/catalog-next/catalog-filter-controls-ui-browser.mjs
+@@ -0,0 +1,166 @@
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++import {createHash} from 'node:crypto';
++import {fileURLToPath} from 'node:url';
++import {CATALOG_FILTER_CONTROLS_UI_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES,
++  isCatalogFilterControlsUiProfile} from './catalog-filter-controls-ui-code-scope.mjs';
++import {verifyRuntimeTestsCheckout} from './check-runtime-tests.mjs';
++
++export const CATALOG_FILTER_CONTROLS_CHECKS = Object.freeze([
++  'market-before-make', 'power-below-engine', 'picker-geometry',
++  'model-options-scroll-and-apply-visible', 'collapse-discards-typed-query',
++  'collapse-reopens-with-accepted-models', 'apply-commits-typed-selection',
++  'checkbox-selection-remains-immediate', 'power-filter-preserves-other-values',
++  'panel-values-results-and-context', 'explicit-close-and-scroll',
++]);
++export const CATALOG_FILTER_CONTROLS_LIMITATIONS = Object.freeze([
++  'Synthetic navigation and saved fixture data; not Next/RSC or supplier evidence.',
++  'Chromium viewports; no physical phone or software keyboard claim.',
++  'The collapse action discards unsubmitted typed text; checkbox selections already applied remain selected.',
++]);
++const matrix = [[390, false], [390, true], [1440, false], [1440, true]];
++const hash = raw => createHash('sha256').update(raw).digest('hex');
++const need = (value, code) => assert(value, 'catalog_filter_controls_fixture_' + code);
++const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
++const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
++const sameKeys = (value, keys) => object(value) && same(Object.keys(value).sort(), [...keys].sort());
++const empty = value => Array.isArray(value) && value.length === 0;
++const finite = value => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 1e6;
++const count = value => Number.isSafeInteger(value) && value >= 0 && value <= 200;
++
++function checkedFacts(row) {
++  const mobile = row.width === 390, f = row.facts;
++  need(sameKeys(f, ['layout', 'scroll', ...(mobile ? [] : ['brand']), 'picker', 'optionScroll',
++    'cancel', 'reopened', 'applied', 'immediateSelection', 'finalValues', 'explicitClose']), 'facts');
++  const l=f.layout;
++  need(sameKeys(l, ['marketBeforeMake','makeBeforeModel','marketBottom','makeTop','makeBottom','modelTop',
++    'primaryColumnCount','powerAfterEngine','engineBottom','powerTop','sameEngineColumn'])
++    && ['marketBottom','makeTop','makeBottom','modelTop','engineBottom','powerTop'].every(key=>finite(l[key]))
++    && l.marketBeforeMake === true && l.makeBeforeModel === true && l.primaryColumnCount === 1
++    && l.marketBottom <= l.makeTop && l.makeBottom <= l.modelTop
++    && l.powerAfterEngine === true && l.sameEngineColumn === true
++    && l.powerTop >= l.engineBottom && l.powerTop-l.engineBottom <= 16, 'layout');
++  need(sameKeys(f.scroll,['before']) && finite(f.scroll.before) && Math.abs(f.scroll.before-900)<3, 'initial_scroll');
++  const p=f.picker;
++  need(sameKeys(p,['top','bottom','height','viewportHeight','maxHeight','availableBelow','up','optionsMaxHeight',
++    'optionsClientHeight','optionsScrollHeight','optionsTop','optionsBottom','applyTop','applyBottom','applyVisible'])
++    && ['top','bottom','height','viewportHeight','optionsClientHeight','optionsScrollHeight','optionsTop','optionsBottom','applyTop','applyBottom'].every(key=>finite(p[key]))
++    && (p.maxHeight === null || finite(p.maxHeight))
++    && typeof p.up === 'boolean' && p.viewportHeight === 900 && p.top >= 0 && p.bottom <= 901
++    && p.height > 0 && Math.abs(p.bottom-p.top-p.height)<1
++    && p.optionsClientHeight > 0 && p.optionsScrollHeight > p.optionsClientHeight+50
++    && p.applyVisible === true && p.applyTop >= p.top && p.applyBottom <= p.bottom+1 && p.applyBottom <= 901
++    && typeof p.optionsMaxHeight === 'string' && p.optionsMaxHeight.length>0 && p.optionsMaxHeight.length<=100, 'picker_geometry');
++  if (mobile) need(p.availableBelow === null, 'mobile_geometry');
++  else {
++    const b=f.brand;
++    need(sameKeys(b,['maxHeight','availableBelow','up']) && finite(b.maxHeight) && finite(b.availableBelow)
++      && b.up === false && Math.abs(b.maxHeight-b.availableBelow)<2, 'brand_geometry');
++    need(finite(p.availableBelow) && p.availableBelow>400 && finite(p.maxHeight) && p.up === false && p.optionsMaxHeight === 'none'
++      && Math.abs(p.maxHeight-p.availableBelow)<2 && Math.abs(p.height-p.availableBelow)<3, 'desktop_geometry');
++  }
++  need(sameKeys(f.optionScroll,['after','applyVisible']) && finite(f.optionScroll.after)
++    && f.optionScroll.after>0 && f.optionScroll.applyVisible===true, 'options_scroll');
++  const c=f.cancel;
++  need(sameKeys(c,['beforeModel','afterModel','navigationsBefore','navigationsAfter','urlUnchanged','resultUnchanged',
++    'pickerClosed','inputBlurred','typedDraftApplied']) && c.beforeModel==='X3' && c.afterModel==='X3'
++    && count(c.navigationsBefore) && count(c.navigationsAfter) && c.navigationsBefore===c.navigationsAfter
++    && c.urlUnchanged===true && c.resultUnchanged===true && c.pickerClosed===true
++    && c.inputBlurred===true && c.typedDraftApplied===false, 'cancel');
++  need(sameKeys(f.reopened,['model','query','acceptedSelected','draftAbsent'])
++    && f.reopened.model==='X3' && f.reopened.query===(mobile?'':'X3')
++    && f.reopened.acceptedSelected==='true' && f.reopened.draftAbsent===true, 'reopened');
++  const applied=mobile?'X3|X5':'X5', selected=applied+'|X7';
++  need(sameKeys(f.applied,['typed','expectedModel','model','urlModel','panelVisible'])
++    && f.applied.typed==='X5' && f.applied.expectedModel===applied && f.applied.model===applied
++    && f.applied.urlModel===applied && f.applied.panelVisible===true, 'apply');
++  const i=f.immediateSelection;
++  need(sameKeys(i,['modelBeforeCollapse','urlModelBeforeCollapse','pickerStillOpen','selectedPressed','modelAfterCollapse'])
++    && i.modelBeforeCollapse===selected && i.modelAfterCollapse===selected && i.urlModelBeforeCollapse===selected
++    && i.pickerStillOpen===true && i.selectedPressed==='true', 'immediate_selection');
++  const v=f.finalValues;
++  need(sameKeys(v,['market','make','model','engineTo','powerTo','city','pathname','dealerContext','resultModel','cardTitles','panelVisible'])
++    && v.market==='japan' && v.make==='BMW' && v.model===selected && v.engineTo==='1498' && v.powerTo==='160'
++    && v.city==='Новокузнецк' && v.pathname===(row.dealer?'/dealers/fixture':'/cars/japan/BMW')
++    && v.dealerContext===(row.dealer?'fixture':null) && v.resultModel===selected
++    && same(v.cardTitles,selected.split('|').map(model=>'BMW '+model)) && v.panelVisible===true, 'values_context');
++  const e=f.explicitClose;
++  need(sameKeys(e,['kind','closed','before','after','delta','reopenedValuesPreserved','bodyUnlockedAfterClose'])
++    && e.kind===(mobile?'outer-mobile-sheet':'model-picker-desktop') && e.closed===true
++    && [e.before,e.after,e.delta].every(finite) && e.before===(mobile?900:f.scroll.before)
++    && Math.abs(e.after-e.before)===e.delta && e.delta<3
++    && e.reopenedValuesPreserved===true && e.bodyUnlockedAfterClose===true, 'close_scroll');
++}
++
++// The caller first verifies the exact approved checkout. This pure report check
++// is also used by the frozen offline receipt auditor; it authorizes no IO.
++export function checkedCatalogFilterControlsReport(report, plan, sourceHashes) {
++  need(sameKeys(report,['schemaVersion','kind','mode','sourceSha','sourceHashes','buildOnly','passed','cases','pageErrors','externalRequests','limitations'])
++    && report.kind === 'catalog-filter-controls-v1' && report.schemaVersion === 1
++    && report.mode === 'offline-fixture' && report.buildOnly === false && report.passed === true
++    && same(report.limitations,CATALOG_FILTER_CONTROLS_LIMITATIONS), 'report');
++  need(/^[a-f0-9]{40}$/.test(plan?.runtimeSha ?? '') && report.sourceSha === plan.runtimeSha, 'source');
++  need(sameKeys(sourceHashes, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS)
++    && Object.values(sourceHashes).every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value))
++    && sameKeys(report.sourceHashes, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS)
++    && CATALOG_FILTER_CONTROLS_UI_CODE_PATHS.every(file => report.sourceHashes[file] === sourceHashes[file]), 'source_hashes');
++  need(empty(report.pageErrors) && empty(report.externalRequests), 'external_or_page_error');
++  need(Array.isArray(report.cases) && report.cases.length === matrix.length
++    && same(report.cases.map(row => [row?.width, row?.dealer]), matrix), 'matrix');
++  for (const row of report.cases) {
++    need(sameKeys(row,['width','height','dealer','passed','checks','screenshot','screenshotPhase','facts','apiRequestCount'])
++      && row.height === 900 && row.passed === true && count(row.apiRequestCount), 'case');
++    need(same(row.checks, CATALOG_FILTER_CONTROLS_CHECKS), 'checks');
++    need(row.screenshot === `${row.width}-${row.dealer ? 'dealer' : 'public'}.png`
++      && row.screenshotPhase === 'model-picker', 'screenshot');
++    checkedFacts(row);
++  }
++  return report;
++}
++
++export async function verifyCatalogFilterControlsSource({runtimeRoot, plan}) {
++  need(isCatalogFilterControlsUiProfile(plan), 'profile');
++  runtimeRoot = await fs.realpath(runtimeRoot);
++  verifyRuntimeTestsCheckout(runtimeRoot, plan);
++  const sourceHashes = {};
++  for (const row of CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES) {
++    const file = path.join(runtimeRoot, row.path), stat = await fs.lstat(file);
++    need(stat.isFile() && !stat.isSymbolicLink(), 'source_file');
++    sourceHashes[row.path] = hash(await fs.readFile(file));
++    need(sourceHashes[row.path] === row.afterSha256, 'source_bytes');
++  }
++  return {runtimeRoot, sourceHashes};
++}
++
++export async function readCatalogFilterControlsFixture({runtimeRoot, plan}) {
++  const verified = await verifyCatalogFilterControlsSource({runtimeRoot, plan});
++  const out = path.join(verified.runtimeRoot, 'artifacts/catalog-filter-controls');
++  const raw = await fs.readFile(path.join(out, 'results.json'));
++  const report = checkedCatalogFilterControlsReport(JSON.parse(raw), plan, verified.sourceHashes);
++  const screenshots = [];
++  for (const row of report.cases) {
++    const file = path.join(out, row.screenshot), stat = await fs.lstat(file);
++    need(stat.isFile() && !stat.isSymbolicLink(), 'screenshot_file');
++    const png = await fs.readFile(file);
++    need(png.length > 33 && png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
++      && png.subarray(12, 16).toString('ascii') === 'IHDR'
++      && png.readUInt32BE(16) === row.width && png.readUInt32BE(20) === row.height, 'screenshot_bytes');
++    screenshots.push({file: row.screenshot, bytes: png.length, sha256: hash(png), width: row.width, height: row.height});
++  }
++  return {phase: 'catalog_filter_controls_offline_passed', runtimeSha: plan.runtimeSha,
++    runtimeTree: plan.runtimeTree, reportSha256: hash(raw), caseCount: report.cases.length,
++    checkCount: report.cases.reduce((total, row) => total + row.checks.length, 0),
++    sourceHashes: verified.sourceHashes, screenshots};
++}
++
++if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
++  const [operation, planPath, runtimeRoot, ...extra] = process.argv.slice(2);
++  need(['--source', '--report'].includes(operation) && planPath && runtimeRoot && extra.length === 0, 'arguments');
++  const plan = JSON.parse(await fs.readFile(planPath, 'utf8'));
++  if (operation === '--source') {
++    const result = await verifyCatalogFilterControlsSource({runtimeRoot, plan});
++    console.log(JSON.stringify({phase: 'catalog_filter_controls_exact_source', runtimeSha: plan.runtimeSha,
++      runtimeTree: plan.runtimeTree, sourceHashes: result.sourceHashes}));
++  } else console.log(JSON.stringify(await readCatalogFilterControlsFixture({runtimeRoot, plan})));
++}
+diff --git a/scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs b/scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0879155370a76a3328c1bfcb1ff62915c88dc2e7
+--- /dev/null
++++ b/scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs
+@@ -0,0 +1,85 @@
++import {createHash} from 'node:crypto';
++
++// Exact UI-only successor of accepted release97. Historical profiles remain unchanged.
++// The retained image comes from accepted release97 run47050546456.
++// Native runtime f976 is the sole child of7362 and changes exactly the six reviewed paths below.
++export const CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME = '7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622';
++export const CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE = 'sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227';
++export const CATALOG_FILTER_CONTROLS_UI_REQUIRED_PATHS = Object.freeze(["apps/web/components/catalog/CatalogFilterUiEnhancer.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/VehicleModelSearch.tsx","apps/web/components/catalog/catalog-sidebar.css","tests/browser/catalog-filter-controls-fixture.tsx","tests/browser/catalog-filter-controls.mjs"]);
++export const CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES = Object.freeze([{"path":"apps/web/components/catalog/CatalogFilterUiEnhancer.tsx","beforeMode":"100644","afterMode":"100644","beforeSha256":"5b7d76a4f9072f2e6e3b8821fd039192aa3cbc78dd32c7ec016924dc668269de","afterSha256":"4cf4f590d4eff8aaccba34625a6aa23ceaed10c3c13e106da1b8339c35883f54"},{"path":"apps/web/components/catalog/CatalogFilters.tsx","beforeMode":"100644","afterMode":"100644","beforeSha256":"ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca","afterSha256":"c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd"},{"path":"apps/web/components/catalog/VehicleModelSearch.tsx","beforeMode":"100644","afterMode":"100644","beforeSha256":"e99063b42e93443ec39196e9a3ee13d8920458b9d2105a135e4402af31ff18e6","afterSha256":"ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9"},{"path":"apps/web/components/catalog/catalog-sidebar.css","beforeMode":"100644","afterMode":"100644","beforeSha256":"53446bc4653aad9598be894e0c553d6041cf0d5608c2ec4dd9a14b0b98ff20b1","afterSha256":"1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e"},{"path":"tests/browser/catalog-filter-controls-fixture.tsx","beforeMode":null,"afterMode":"100644","beforeSha256":null,"afterSha256":"886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f"},{"path":"tests/browser/catalog-filter-controls.mjs","beforeMode":null,"afterMode":"100644","beforeSha256":null,"afterSha256":"c24c857faab1b3f1ee7a1438909a4c195ae5ff8b8f31ba95f0bcbac0010a1d57"}]);
++export const CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF = Object.freeze({"version":1,"kind":"catalog-filter-controls-ui-source-v1","retainedRuntime":"7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622","runtimeSha":"f976a09b26befacb35c47ea2b2c23a43bed4b129","runtimeTree":"ea1afe54a5e83929726b76ca3e37452ee75da9ff","runtimeDiffSha256":"9ea3310c751ad903776fa0ed352f35666157e6e27884881a7ce2705472b0b00e","manifestSha256":"d084f1f5c6a5bee3013e01329180f3b8197e2a3b7b007218d97886da32190aba","files":6});
++export const CATALOG_FILTER_CONTROLS_UI_CODE_PATHS = Object.freeze(
++  CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES.map(row => row.path).sort());
++
++const hash = raw => createHash('sha256').update(raw).digest('hex');
++const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
++const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
++const revision = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
++const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
++const safePath = value => typeof value === 'string' && value.length > 0 && !value.startsWith('/')
++  && !/[\x00-\x1f\x7f\\]/.test(value) && !value.split('/').some(part => ['', '.', '..'].includes(part));
++const need = (value, code) => { if (!value) throw Error('catalog_filter_controls_ui_' + code); };
++
++export function catalogFilterControlsUiBindingReady() {
++  const proof = CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF;
++  const rows = CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES, paths = CATALOG_FILTER_CONTROLS_UI_CODE_PATHS;
++  return object(proof) && revision(CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME)
++    && /^sha256:[a-f0-9]{64}$/.test(CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE)
++    && same(Object.keys(proof).sort(), ['files','kind','manifestSha256','retainedRuntime','runtimeDiffSha256','runtimeSha','runtimeTree','version'])
++    && proof.version === 1 && proof.kind === 'catalog-filter-controls-ui-source-v1'
++    && proof.retainedRuntime === CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME
++    && revision(proof.runtimeSha) && proof.runtimeSha !== proof.retainedRuntime && revision(proof.runtimeTree)
++    && digest(proof.runtimeDiffSha256) && digest(proof.manifestSha256)
++    && Number.isSafeInteger(proof.files) && proof.files > 0 && CATALOG_FILTER_CONTROLS_UI_REQUIRED_PATHS.length > 0
++    && proof.files >= CATALOG_FILTER_CONTROLS_UI_REQUIRED_PATHS.length
++    && rows.length === proof.files && paths.length === rows.length && new Set(paths).size === paths.length
++    && same(rows.map(row => row.path), paths)
++    && CATALOG_FILTER_CONTROLS_UI_REQUIRED_PATHS.every(path => paths.includes(path))
++    && rows.every(row => object(row)
++      && same(Object.keys(row).sort(), ['afterMode','afterSha256','beforeMode','beforeSha256','path'])
++      && safePath(row.path) && (row.afterMode === null && row.afterSha256 === null
++        || ['100644','100755'].includes(row.afterMode) && digest(row.afterSha256))
++      && (row.beforeMode === null && row.beforeSha256 === null
++        || ['100644','100755'].includes(row.beforeMode) && digest(row.beforeSha256))
++      && (row.beforeMode !== row.afterMode || row.beforeSha256 !== row.afterSha256))
++    && hash(JSON.stringify(rows)) === proof.manifestSha256;
++}
++
++export function isCatalogFilterControlsUiProfile(plan) {
++  return catalogFilterControlsUiBindingReady()
++    && plan?.codeScope === 'catalog-japan-stability-v1'
++    && plan.retainedRuntime === CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME
++    && ['runtimeSha','runtimeTree','runtimeDiffSha256'].every(key => plan[key] === CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF[key])
++    && plan.acceptancePolicy === 'japan-functional-observed-timing-v1'
++    && plan.countAcceptance === 'japan-source-count-v1'
++    && Array.isArray(plan.runtimeFiles) && new Set(plan.runtimeFiles).size === plan.runtimeFiles.length
++    && same([...plan.runtimeFiles].sort(), CATALOG_FILTER_CONTROLS_UI_CODE_PATHS);
++}
++
++export function catalogFilterControlsUiSourceProofPassed(proof, plan) {
++  const expected = CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF;
++  return isCatalogFilterControlsUiProfile(plan) && object(proof)
++    && Object.keys(proof).length === Object.keys(expected).length
++    && Object.entries(expected).every(([key, value]) => Object.hasOwn(proof, key) && same(proof[key], value))
++    && ['runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime'].every(key => plan[key] === expected[key]);
++}
++
++export async function verifyCatalogFilterControlsUiReviewedSource({git, plan}) {
++  need(catalogFilterControlsUiSourceProofPassed(CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF, plan), 'reviewed_release');
++  need(String(await git(['rev-list','--parents','-n','1',plan.runtimeSha])).trim()
++    === plan.runtimeSha + ' ' + plan.retainedRuntime, 'direct_parent');
++  for (const row of CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES) {
++    for (const [prefix, revision] of [['before', plan.retainedRuntime], ['after', plan.runtimeSha]]) {
++      const entry = String(await git(['ls-tree','-z',revision,'--',':(literal)' + row.path]));
++      if (row[prefix + 'Sha256'] === null) {
++        need(row[prefix + 'Mode'] === null && entry === '', 'absent_file');
++      } else {
++        need(['100644','100755'].includes(row[prefix + 'Mode'])
++          && entry.startsWith(row[prefix + 'Mode'] + ' blob ') && entry.endsWith('\t' + row.path + '\0')
++          && entry.split('\0').length === 2, 'regular_file');
++        need(hash(await git(['show',revision + ':' + row.path])) === row[prefix + 'Sha256'], 'reviewed_bytes');
++      }
++    }
++  }
++  return CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF;
++}
+diff --git a/scripts/catalog-next/check-photo-runtime-tests.mjs b/scripts/catalog-next/check-photo-runtime-tests.mjs
+index fe536756c45bf3d195f9756dce56ed38ec20783c..d16c278fe69036cc43c5b4d4d214dc07fc5f4271 100644
+--- a/scripts/catalog-next/check-photo-runtime-tests.mjs
++++ b/scripts/catalog-next/check-photo-runtime-tests.mjs
+@@ -1,3 +1,4 @@
++import {CATALOG_FILTER_CONTROLS_UI_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES} from './catalog-filter-controls-ui-code-scope.mjs';
+ import {JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_REVIEWED_FILES} from './japan-detail-filter-stability-code-scope.mjs';
+ import {JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_REVIEWED_FILES} from './japan-chassis-public-dto-code-scope.mjs';
+ import {JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_REVIEWED_FILES} from './japan-chassis-fixture-compatibility-code-scope.mjs';
+@@ -209,7 +210,7 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
+   }
+   const files = [...new Set([...PHOTO_COMMON_TEST_FILES, ...aj,
+     ...(codeScope === JAPAN_STABILITY_CODE_SCOPE && japanSourceSelectionRequired(plan)
+-      ? (japanStabilityCodePaths(plan) === SELECTION_SOCIAL_PREVIEW_CODE_PATHS || japanStabilityCodePaths(plan) === SELECTION_SHARING_COMPATIBILITY_CODE_PATHS || japanStabilityCodePaths(plan) === SHARING_RESTORATION_CODE_PATHS || japanStabilityCodePaths(plan) === SELECTION_USABILITY_CODE_PATHS || japanStabilityCodePaths(plan) === SELECTION_ENTRY_CODE_PATHS || japanStabilityCodePaths(plan) === JAPAN_CHASSIS_RELIABILITY_CODE_PATHS || japanStabilityCodePaths(plan) === JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS || japanStabilityCodePaths(plan) === JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS || japanStabilityCodePaths(plan) === JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS || japanStabilityCodePaths(plan) === JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS)
++      ? (japanStabilityCodePaths(plan) === SELECTION_SOCIAL_PREVIEW_CODE_PATHS || japanStabilityCodePaths(plan) === SELECTION_SHARING_COMPATIBILITY_CODE_PATHS || japanStabilityCodePaths(plan) === SHARING_RESTORATION_CODE_PATHS || japanStabilityCodePaths(plan) === SELECTION_USABILITY_CODE_PATHS || japanStabilityCodePaths(plan) === SELECTION_ENTRY_CODE_PATHS || japanStabilityCodePaths(plan) === JAPAN_CHASSIS_RELIABILITY_CODE_PATHS || japanStabilityCodePaths(plan) === JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS || japanStabilityCodePaths(plan) === JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS || japanStabilityCodePaths(plan) === JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS || japanStabilityCodePaths(plan) === JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS || japanStabilityCodePaths(plan) === CATALOG_FILTER_CONTROLS_UI_CODE_PATHS)
+         ? [...JAPAN_ADMITTED_PRICING_TEST_FILES, 'tests/catalog-presentation.test.ts', 'tests/catalog-display-identity.test.ts',
+           'tests/catalog-encyclopedia-identity-master.test.ts', 'tests/offer-share.test.ts',
+           'tests/short-share.test.ts', 'tests/short-share-browser.test.ts', 'tests/dealer-selection-share.test.ts',
+@@ -217,15 +218,16 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
+           ...COOKIE_NOTICE_REVIEWED_FILES, ...NUMERIC_COUNT_UI_REVIEWED_FILES, ...STRICT_NUMERIC_COUNT_UI_REVIEWED_FILES,
+           ...JAPAN_SANCTIONS_UI_REVIEWED_FILES, ...SELECTION_CITY_SHARING_REVIEWED_FILES, ...JAPAN_MINI_RELATED_COUNT_REVIEWED_FILES,
+           ...SELECTION_SOCIAL_PREVIEW_REVIEWED_FILES,
+-          ...([SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? SELECTION_SHARING_COMPATIBILITY_REVIEWED_FILES : []),
+-          ...([SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? SHARING_RESTORATION_REVIEWED_FILES : []),
+-          ...([SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? SELECTION_USABILITY_REVIEWED_FILES : []),
+-          ...([SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? SELECTION_ENTRY_REVIEWED_FILES : []),
++          ...([SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? SELECTION_SHARING_COMPATIBILITY_REVIEWED_FILES : []),
++          ...([SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? SHARING_RESTORATION_REVIEWED_FILES : []),
++          ...([SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? SELECTION_USABILITY_REVIEWED_FILES : []),
++          ...([SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? SELECTION_ENTRY_REVIEWED_FILES : []),
+           ...(japanStabilityCodePaths(plan) === JAPAN_CHASSIS_RELIABILITY_CODE_PATHS ? JAPAN_CHASSIS_RELIABILITY_REVIEWED_FILES : []),
+           ...(japanStabilityCodePaths(plan) === JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS ? JAPAN_CHASSIS_SOURCE_RECOVERY_REVIEWED_FILES : []),
+-          ...([JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_REVIEWED_FILES : []),
+-          ...([JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? JAPAN_CHASSIS_PUBLIC_DTO_REVIEWED_FILES : []),
+-          ...(japanStabilityCodePaths(plan) === JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS ? JAPAN_DETAIL_FILTER_STABILITY_REVIEWED_FILES : [])]
++          ...([JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_REVIEWED_FILES : []),
++          ...([JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? JAPAN_CHASSIS_PUBLIC_DTO_REVIEWED_FILES : []),
++          ...([JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS].includes(japanStabilityCodePaths(plan)) ? JAPAN_DETAIL_FILTER_STABILITY_REVIEWED_FILES : []),
++          ...(japanStabilityCodePaths(plan) === CATALOG_FILTER_CONTROLS_UI_CODE_PATHS ? CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES : [])]
+           .filter(row => row.afterSha256 !== null && /^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(row.path)).map(row => row.path)]
+         : japanStabilityCodePaths(plan) === JAPAN_MINI_RELATED_COUNT_CODE_PATHS
+         ? [...JAPAN_ADMITTED_PRICING_TEST_FILES, 'tests/catalog-presentation.test.ts', 'tests/catalog-display-identity.test.ts',
+diff --git a/scripts/catalog-next/china-state.mjs b/scripts/catalog-next/china-state.mjs
+index 50bb1a80321dba2efcdc022deca3b7129cd228ed..ee439fe81c8328a1da1a71abf8a7a64640866017 100644
+--- a/scripts/catalog-next/china-state.mjs
++++ b/scripts/catalog-next/china-state.mjs
+@@ -1,3 +1,5 @@
++import {CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME, CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE,
++  CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF, catalogFilterControlsUiBindingReady} from './catalog-filter-controls-ui-code-scope.mjs';
+ import {JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME, JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE,
+   JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF, japanDetailFilterStabilityBindingReady} from './japan-detail-filter-stability-code-scope.mjs';
+ import {JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_RUNTIME, JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_IMAGE,
+@@ -138,8 +140,12 @@ const japanDetailFilterStabilityReceipt = receipt => japanDetailFilterStabilityB
+   && receipt?.release === JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF.runtimeSha
+   && receipt.retainedRuntimeSha === JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME
+   && receipt.retainedImageId === JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE;
++const catalogFilterControlsUiReceipt = receipt => catalogFilterControlsUiBindingReady()
++  && receipt?.release === CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha
++  && receipt.retainedRuntimeSha === CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME
++  && receipt.retainedImageId === CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE;
+ const japanChassisReliabilityFamilyReceipt = receipt =>
+-  japanChassisReliabilityReceipt(receipt) || japanChassisSourceRecoveryReceipt(receipt) || japanChassisFixtureCompatibilityReceipt(receipt) || japanChassisPublicDtoReceipt(receipt) || japanDetailFilterStabilityReceipt(receipt);
++  japanChassisReliabilityReceipt(receipt) || japanChassisSourceRecoveryReceipt(receipt) || japanChassisFixtureCompatibilityReceipt(receipt) || japanChassisPublicDtoReceipt(receipt) || japanDetailFilterStabilityReceipt(receipt) || catalogFilterControlsUiReceipt(receipt);
+ const sharingRestorationReceipt = receipt => sharingRestorationBindingReady()
+   && receipt?.release === SHARING_RESTORATION_EXACT_SOURCE_PROOF.runtimeSha
+   && receipt.retainedRuntimeSha === SHARING_RESTORATION_RETAINED_RUNTIME
+@@ -175,6 +181,16 @@ function hostProof(value, reference) {
+     && HASH.test(receipt.retainedContainerId ?? ''), 'host_binding');
+   const browser = receipt.browser;
+   const japanPolicy = receipt.acceptancePolicy === JAPAN_OBSERVED_TIMING_POLICY;
++  if (receipt.release === CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha) {
++    need(catalogFilterControlsUiBindingReady(), 'filter_controls_ui_unbound');
++    // A later generation update has no code-transition fields. A code receipt
++    // must not borrow a historical tuple from the legacy policy alternatives.
++    if (['transition', 'codeScope', 'acceptancePolicy', 'countAcceptance', 'previousAcceptedETag',
++      'previousAcceptedStateSha256', 'retainedRuntimeSha', 'retainedImageId'].some(key => Object.hasOwn(receipt, key)))
++      need(receipt.transition === 'code-update' && receipt.codeScope === JAPAN_STABILITY_CODE_SCOPE
++        && japanPolicy && receipt.countAcceptance === JAPAN_SOURCE_COUNT_POLICY
++        && catalogFilterControlsUiReceipt(receipt), 'filter_controls_ui_code_receipt');
++  }
+   if (receipt.release === JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF.runtimeSha) {
+     need(japanDetailFilterStabilityBindingReady(), 'detail_filter_unbound');
+     // A later generation update has no code-transition fields. A code receipt
+diff --git a/scripts/catalog-next/code-controller.mjs b/scripts/catalog-next/code-controller.mjs
+index bd4111d781ec70326b8da6c4bd0c617583152e55..116ac92c9d8fc2cd1b75a55f685661327dcf3b28 100644
+--- a/scripts/catalog-next/code-controller.mjs
++++ b/scripts/catalog-next/code-controller.mjs
+@@ -1,3 +1,5 @@
++import {isCatalogFilterControlsUiProfile, CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF,
++  CATALOG_FILTER_CONTROLS_UI_CODE_PATHS} from './catalog-filter-controls-ui-code-scope.mjs';
+ import {isJapanDetailFilterStabilityProfile, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF,
+   JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS} from './japan-detail-filter-stability-code-scope.mjs';
+ import {randomBytes} from 'node:crypto';
+@@ -64,6 +66,12 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
+     || Array.isArray(plan.runtimeFiles) && plan.runtimeFiles.length === JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS.length
+       && JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS.every(name => plan.runtimeFiles.includes(name)))
+     need(isJapanDetailFilterStabilityProfile(plan), 'japan_detail_filter_stability_profile');
++  const controls = CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF;
++  if (plan.runtimeSha === controls.runtimeSha || plan.retainedRuntime === controls.retainedRuntime
++    || Array.isArray(plan.runtimeFiles) && CATALOG_FILTER_CONTROLS_UI_CODE_PATHS.length > 0
++      && plan.runtimeFiles.length === CATALOG_FILTER_CONTROLS_UI_CODE_PATHS.length
++      && CATALOG_FILTER_CONTROLS_UI_CODE_PATHS.every(name => plan.runtimeFiles.includes(name)))
++    need(isCatalogFilterControlsUiProfile(plan), 'catalog_filter_controls_ui_profile');
+   storage ??= createChinaStateStorage();
+   need((await storage.assertPrivateBucket())?.verified === true, 'privacy');
+   const state = createChinaState({storage, now});
+diff --git a/scripts/catalog-next/code-entry.mjs b/scripts/catalog-next/code-entry.mjs
+index 181ad4245cd76374dc3b940f423f74ec31793c5d..c4860a7cd5b14767cbd957c0fdd15adad3318599 100644
+--- a/scripts/catalog-next/code-entry.mjs
++++ b/scripts/catalog-next/code-entry.mjs
+@@ -1,4 +1,5 @@
+-import {isJapanDetailFilterStabilityProfile} from './japan-detail-filter-stability-code-scope.mjs';
++import {isCatalogFilterControlsUiProfile} from './catalog-filter-controls-ui-code-scope.mjs';
++import {isJapanDetailFilterStabilityProfile, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF} from './japan-detail-filter-stability-code-scope.mjs';
+ import {isJapanChassisPublicDtoProfile, JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF} from './japan-chassis-public-dto-code-scope.mjs';
+ import {JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF} from './japan-chassis-fixture-compatibility-code-scope.mjs';
+ import {isSelectionUsabilityProfile, isSelectionEntryProfile, SELECTION_USABILITY_EXACT_SOURCE_PROOF,
+@@ -37,7 +38,33 @@ async function configuration(root, temporary) {
+   const [pricingPlan, servingPlan, basePlan] = await Promise.all(['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json']
+     .map(async name => JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name)))));
+   let expectedRetainedRuntime = basePlan.runtimeSha;
+-  if (isJapanDetailFilterStabilityProfile(servingPlan)) {
++  if (isCatalogFilterControlsUiProfile(servingPlan)) {
++    // Exact UI-only chain: controls -> accepted detail/filter -> public DTO -> unchanged history.
++    const archived = await readChinaDailyPlans(root);
++    const detailFilter = JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF;
++    const publicDto = JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF;
++    need(archived.servingPlans.some(plan => isJapanDetailFilterStabilityProfile(plan)
++      && plan.runtimeSha === servingPlan.retainedRuntime), 'plan_predecessor');
++    const chassis = JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF;
++    const entry = SELECTION_ENTRY_EXACT_SOURCE_PROOF, usability = SELECTION_USABILITY_EXACT_SOURCE_PROOF;
++    const restoration = SHARING_RESTORATION_EXACT_SOURCE_PROOF;
++    const compatibility = SELECTION_SHARING_COMPATIBILITY_EXACT_SOURCE_PROOF;
++    const social = SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF, mini = JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF;
++    need(isSelectionCitySharingProfile(basePlan)
++      && servingPlan.retainedRuntime === detailFilter.runtimeSha && detailFilter.retainedRuntime === publicDto.runtimeSha
++      && publicDto.retainedRuntime === chassis.runtimeSha
++      && chassis.retainedRuntime === entry.runtimeSha
++      && entry.retainedRuntime === usability.runtimeSha
++      && usability.retainedRuntime === restoration.runtimeSha && restoration.retainedRuntime === compatibility.runtimeSha
++      && compatibility.retainedRuntime === social.runtimeSha && social.retainedRuntime === mini.runtimeSha
++      && basePlan.runtimeSha === mini.retainedRuntime
++      && pricingPlan.runtimeSha === '64c6338e0db23c8999096bceefbf113c0136fe15'
++      && pricingPlan.runtimeTree === 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3'
++      && basePlan.pricingRuntimeSha === pricingPlan.runtimeSha && basePlan.pricingRuntimeTree === pricingPlan.runtimeTree
++      && servingPlan.pricingRuntimeSha === pricingPlan.runtimeSha && servingPlan.pricingRuntimeTree === pricingPlan.runtimeTree,
++    'plan_predecessor');
++    expectedRetainedRuntime = detailFilter.runtimeSha;
++  } else if (isJapanDetailFilterStabilityProfile(servingPlan)) {
+     // Exact successor chain: detail/filter -> accepted public DTO -> release94 -> unchanged history.
+     const archived = await readChinaDailyPlans(root);
+     const publicDto = JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF;
+diff --git a/scripts/catalog-next/daily-entry.mjs b/scripts/catalog-next/daily-entry.mjs
+index bb1dd5c57a3e1f6f900ea0c2ce0727870f64840e..4fe0e21beb3f9ef2e81749c8916bdaea03632ce1 100644
+--- a/scripts/catalog-next/daily-entry.mjs
++++ b/scripts/catalog-next/daily-entry.mjs
+@@ -1,3 +1,5 @@
++import {isCatalogFilterControlsUiProfile, CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF}
++  from './catalog-filter-controls-ui-code-scope.mjs';
+ import {isJapanDetailFilterStabilityProfile, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF}
+   from './japan-detail-filter-stability-code-scope.mjs';
+ import fs from 'node:fs/promises';
+@@ -97,6 +99,9 @@ export function chinaNotDueCleanupDeadline(jobDeadlineAt) {
+ // Exact A5 code-serving-plan bytes for the accepted public DTO predecessor.
+ const RETAINED_PUBLIC_DTO_SERVING_PLAN_SHA256 = '6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5';
+ 
++// Exact accepted release97 code-plan bytes; keep its historical source/pricing/predecessor identity.
++const RETAINED_DETAIL_FILTER_SERVING_PLAN_SHA256 = 'b806e2b9289e2a7b4b69e8aa6e28f17d7cacf8ff30e10cf3b489cfc519c29d19';
++
+ export async function readChinaDailyPlans(root = ROOT) {
+   const [pricingPlan, servingPlan] = await Promise.all(['china-plan.json', 'china-serving-plan.json'].map(async name =>
+     JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name), 'utf8'))));
+@@ -106,18 +111,32 @@ export async function readChinaDailyPlans(root = ROOT) {
+   let retainedBytes, retainedPlan;
+   try { retainedBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-serving-plan.json')); }
+   catch (error) { if (error.code !== 'ENOENT') throw error; }
++  let retainedDetailFilterBytes, retainedDetailFilterPlan;
++  try { retainedDetailFilterBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json')); }
++  catch (error) { if (error.code !== 'ENOENT') throw error; }
++  if (retainedDetailFilterBytes !== undefined
++    || codePlan?.runtimeSha === CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha
++    || codePlan?.retainedRuntime === JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF.runtimeSha) {
++    need(retainedDetailFilterBytes !== undefined, 'retained_detail_filter_plan_required');
++    need(createHash('sha256').update(retainedDetailFilterBytes).digest('hex') === RETAINED_DETAIL_FILTER_SERVING_PLAN_SHA256,
++      'retained_detail_filter_plan_source');
++    retainedDetailFilterPlan = JSON.parse(retainedDetailFilterBytes);
++    need(isJapanDetailFilterStabilityProfile(retainedDetailFilterPlan) && isCatalogFilterControlsUiProfile(codePlan)
++      && codePlan.retainedRuntime === retainedDetailFilterPlan.runtimeSha, 'retained_detail_filter_plan_profile');
++  }
++  const detailFilterSuccessor = retainedDetailFilterPlan ?? codePlan;
+   let retainedPublicDtoBytes, retainedPublicDtoPlan;
+   try { retainedPublicDtoBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-public-dto-serving-plan.json')); }
+   catch (error) { if (error.code !== 'ENOENT') throw error; }
+-  if (retainedPublicDtoBytes !== undefined
+-    || codePlan?.runtimeSha === JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF.runtimeSha
+-    || codePlan?.retainedRuntime === JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF.runtimeSha) {
++  if (retainedPublicDtoBytes !== undefined || retainedDetailFilterPlan !== undefined
++    || detailFilterSuccessor?.runtimeSha === JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF.runtimeSha
++    || detailFilterSuccessor?.retainedRuntime === JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF.runtimeSha) {
+     need(retainedPublicDtoBytes !== undefined, 'retained_public_dto_plan_required');
+     need(createHash('sha256').update(retainedPublicDtoBytes).digest('hex') === RETAINED_PUBLIC_DTO_SERVING_PLAN_SHA256,
+       'retained_public_dto_plan_source');
+     retainedPublicDtoPlan = JSON.parse(retainedPublicDtoBytes);
+-    need(isJapanChassisPublicDtoProfile(retainedPublicDtoPlan) && isJapanDetailFilterStabilityProfile(codePlan)
+-      && codePlan.retainedRuntime === retainedPublicDtoPlan.runtimeSha, 'retained_public_dto_plan_profile');
++    need(isJapanChassisPublicDtoProfile(retainedPublicDtoPlan) && isJapanDetailFilterStabilityProfile(detailFilterSuccessor)
++      && detailFilterSuccessor.retainedRuntime === retainedPublicDtoPlan.runtimeSha, 'retained_public_dto_plan_profile');
+   }
+   // A prospective DTO release must not remove its accepted predecessor from
+   // ordinary daily selection. Historical profiles without this binding keep
+@@ -134,7 +153,8 @@ export async function readChinaDailyPlans(root = ROOT) {
+   }
+   const servingPlans = [servingPlan, ...(codePlan === undefined ? [] : [codePlan]),
+     ...(retainedPlan === undefined ? [] : [retainedPlan]),
+-    ...(retainedPublicDtoPlan === undefined ? [] : [retainedPublicDtoPlan])];
++    ...(retainedPublicDtoPlan === undefined ? [] : [retainedPublicDtoPlan]),
++    ...(retainedDetailFilterPlan === undefined ? [] : [retainedDetailFilterPlan])];
+   need(pricingPlan.version === 1 && pricingPlan.market === 'china' && pricingPlan.minimumYear === 2014
+     && [pricingPlan.runtimeSha, pricingPlan.runtimeTree, pricingPlan.retainedRuntime].every(value => SHA.test(value ?? ''))
+     && servingPlans.every(plan => plan?.version === 1 && plan.market === 'china' && plan.minimumYear === 2014
+diff --git a/scripts/catalog-next/japan-stability-code-scope.mjs b/scripts/catalog-next/japan-stability-code-scope.mjs
+index f8663960a250bb9d6739a7332f862dc1bef23388..6f843ec6ece0c4d8728aad4cb1a87cbedd0e5ce5 100644
+--- a/scripts/catalog-next/japan-stability-code-scope.mjs
++++ b/scripts/catalog-next/japan-stability-code-scope.mjs
+@@ -1,4 +1,6 @@
+-import {JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME,
++import {CATALOG_FILTER_CONTROLS_UI_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME,
++  isCatalogFilterControlsUiProfile} from './catalog-filter-controls-ui-code-scope.mjs';
++import {JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF,
+   isJapanDetailFilterStabilityProfile} from './japan-detail-filter-stability-code-scope.mjs';
+ import {JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_RUNTIME, JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF,
+   isJapanChassisPublicDtoProfile} from './japan-chassis-public-dto-code-scope.mjs';
+@@ -418,7 +420,7 @@ const sourcePriceOrderProfiles = Object.freeze([
+   JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
+   JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS,
+   JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS,
+-  JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS]);
++  JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS]);
+ const reviewedProfiles = Object.freeze([JAPAN_STABILITY_CODE_PATHS, JAPAN_STABILITY_UI_CODE_PATHS,
+   JAPAN_STABILITY_POWER_CODE_PATHS, JAPAN_STABILITY_RAILS_CODE_PATHS, JAPAN_STABILITY_HOME_CODE_PATHS,
+   JAPAN_STABILITY_METADATA_CODE_PATHS, JAPAN_STABILITY_PRICE_SORT_CODE_PATHS, JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS,
+@@ -435,7 +437,8 @@ export function isExactJapanStabilityScope(plan) {
+   return JAPAN_STABILITY_CODE_PATHS.length > 0
+     && JAPAN_PAGINATION_CODE_PATHS.every(name => JAPAN_STABILITY_CODE_PATHS.includes(name))
+     && plan?.codeScope === JAPAN_STABILITY_CODE_SCOPE
+-    && plan.retainedRuntime === (paths === JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS ? JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME
++    && plan.retainedRuntime === (paths === CATALOG_FILTER_CONTROLS_UI_CODE_PATHS ? CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME
++      : paths === JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS ? JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME
+       : paths === JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS ? JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_RUNTIME
+       : paths === JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS ? JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED_RUNTIME
+       : paths === JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS ? JAPAN_CHASSIS_SOURCE_RECOVERY_RETAINED_RUNTIME
+@@ -477,6 +480,7 @@ export function isExactJapanStabilityScope(plan) {
+     && (paths !== JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS || isJapanChassisFixtureCompatibilityProfile(plan))
+     && (paths !== JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS || isJapanChassisPublicDtoProfile(plan))
+     && (paths !== JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS || isJapanDetailFilterStabilityProfile(plan))
++    && (paths !== CATALOG_FILTER_CONTROLS_UI_CODE_PATHS || isCatalogFilterControlsUiProfile(plan))
+     && ([JAPAN_STABILITY_HOME_CODE_PATHS, JAPAN_STABILITY_METADATA_CODE_PATHS, JAPAN_STABILITY_PRICE_SORT_CODE_PATHS,
+       JAPAN_STABILITY_EXACT_COUNT_CODE_PATHS, JAPAN_STABILITY_SOURCE_COUNT_CODE_PATHS, JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS,
+       ...sourcePriceOrderProfiles].includes(paths)
+@@ -574,27 +578,27 @@ export function japanSourcePriceOrderRequired(plan) {
+ export function japanNumericCountRequired(plan) {
+   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
+   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_numeric_count_scope');
+-  return [JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS].includes(japanStabilityCodePaths(plan));
++  return [JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS].includes(japanStabilityCodePaths(plan));
+ }
+ 
+ /** Visible unknown counts may be empty only in the explicitly reviewed successor. */
+ export function japanNumericLabelOnlyRequired(plan) {
+   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
+   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_numeric_label_only_scope');
+-  return isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan) || isSelectionSharingCompatibilityProfile(plan) || isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan);
++  return isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan) || isSelectionSharingCompatibilityProfile(plan) || isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan) || isCatalogFilterControlsUiProfile(plan);
+ }
+ 
+ /** Only the independently reviewed sanctions presentation changes the detail power layout. */
+ export function japanSanctionsUiRequired(plan) {
+   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
+   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_sanctions_ui_scope');
+-  return isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan) || isSelectionSharingCompatibilityProfile(plan) || isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan);
++  return isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan) || isSelectionSharingCompatibilityProfile(plan) || isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan) || isCatalogFilterControlsUiProfile(plan);
+ }
+ 
+ export function japanAdmittedPricingRequired(plan) {
+   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
+   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_admitted_pricing_scope');
+-  return [JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS].includes(japanStabilityCodePaths(plan));
++  return [JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS].includes(japanStabilityCodePaths(plan));
+ }
+ 
+ /** The visible RUB price and inert FINISH metadata are required only for the
+@@ -602,7 +606,7 @@ export function japanAdmittedPricingRequired(plan) {
+ export function japanRubPriceDisplayRequired(plan) {
+   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
+   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_rub_price_scope');
+-  return isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan) || isSelectionSharingCompatibilityProfile(plan) || isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan);
++  return isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan) || isSelectionSharingCompatibilityProfile(plan) || isSharingRestorationProfile(plan) || isSelectionUsabilityProfile(plan) || isSelectionEntryProfile(plan) || isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan) || isCatalogFilterControlsUiProfile(plan);
+ }
+ 
+ export function japanSourceSelectionRequired(plan) {
+@@ -612,7 +616,7 @@ export function japanSourceSelectionRequired(plan) {
+     JAPAN_STABILITY_CATALOG_FAILURE_CODE_PATHS, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_PATHS,
+     JAPAN_STABILITY_HTTP_FAILURE_CODE_PATHS, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_PATHS, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_PATHS,
+     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_PATHS, JAPAN_STABILITY_BODY_EVIDENCE_CODE_PATHS,
+-    JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS]
++    JAPAN_STABILITY_CATALOG_UI_CODE_PATHS, JAPAN_STABILITY_ADMITTED_PRICING_CODE_PATHS, PRIVACY_UI_CODE_PATHS, JAPAN_UI_PHOTO_CODE_PATHS, COOKIE_NOTICE_CODE_PATHS, NUMERIC_COUNT_UI_CODE_PATHS, STRICT_NUMERIC_COUNT_UI_CODE_PATHS, JAPAN_SANCTIONS_UI_CODE_PATHS, SELECTION_CITY_SHARING_CODE_PATHS, JAPAN_MINI_RELATED_COUNT_CODE_PATHS, SELECTION_SOCIAL_PREVIEW_CODE_PATHS, SELECTION_SHARING_COMPATIBILITY_CODE_PATHS, SHARING_RESTORATION_CODE_PATHS, SELECTION_USABILITY_CODE_PATHS, SELECTION_ENTRY_CODE_PATHS, JAPAN_CHASSIS_RELIABILITY_CODE_PATHS, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_PATHS, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS]
+     .includes(japanStabilityCodePaths(plan));
+ }
+ 
+@@ -872,6 +876,8 @@ export function japanRubPriceDisplayAcceptancePassed(report) {
+ export function japanStabilityCompatibilityPaths(plan) {
+   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_compatibility_scope');
+   const paths = japanStabilityCodePaths(plan);
++  if (paths === CATALOG_FILTER_CONTROLS_UI_CODE_PATHS) return [...new Set([...japanStabilityCompatibilityPaths({...plan,
++    ...JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF, runtimeFiles: [...JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS]}), ...paths])].sort();
+   if (paths === JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS) return [...new Set([...japanStabilityCompatibilityPaths({...plan,
+     ...JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF, runtimeFiles: [...JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS]}), ...paths])].sort();
+   if (paths === JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS) return [...new Set([...japanStabilityCompatibilityPaths({...plan,
+diff --git a/scripts/catalog-next/release-host.py b/scripts/catalog-next/release-host.py
+index d3037c3d365005bd187577369eb4d6b6acc577b2..b88d230c1fa601a07db3d51ee13ea94198d2ade1 100644
+--- a/scripts/catalog-next/release-host.py
++++ b/scripts/catalog-next/release-host.py
+@@ -1097,13 +1097,22 @@ JAPAN_DETAIL_FILTER_STABILITY_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/
+ JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES = {row['path'] for row in JAPAN_DETAIL_FILTER_STABILITY_REVIEWED_FILES}
+ JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'japan-detail-filter-stability-source-v1', 'retainedRuntime': '69b4e127f79fd0428259a26bf9f84c42ebe91ce3', 'runtimeSha': '7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622', 'runtimeTree': 'f655925c5fca276b87e57b41b431a0586bf68d0a', 'runtimeDiffSha256': 'e461902d41c1395a6f7f5a54fe10961ed638a309da4d1813e4c87b5726b6b53b', 'manifestSha256': 'c04a1d0de2e8aea4bf37fb286496ef1e4b4f05eb0ae4ca5b178b82f5e51129e6', 'files': 10}
+ 
++
++# Exact UI-only successor of accepted release97. Unbound placeholders fail closed.
++CATALOG_FILTER_CONTROLS_UI_RETAINED = '7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622'
++CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE = 'sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227'
++CATALOG_FILTER_CONTROLS_UI_REQUIRED_FILES = set(['apps/web/components/catalog/CatalogFilterUiEnhancer.tsx', 'apps/web/components/catalog/CatalogFilters.tsx', 'apps/web/components/catalog/VehicleModelSearch.tsx', 'apps/web/components/catalog/catalog-sidebar.css', 'tests/browser/catalog-filter-controls-fixture.tsx', 'tests/browser/catalog-filter-controls.mjs'])
++CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES = [{'path': 'apps/web/components/catalog/CatalogFilterUiEnhancer.tsx', 'beforeMode': '100644', 'afterMode': '100644', 'beforeSha256': '5b7d76a4f9072f2e6e3b8821fd039192aa3cbc78dd32c7ec016924dc668269de', 'afterSha256': '4cf4f590d4eff8aaccba34625a6aa23ceaed10c3c13e106da1b8339c35883f54'}, {'path': 'apps/web/components/catalog/CatalogFilters.tsx', 'beforeMode': '100644', 'afterMode': '100644', 'beforeSha256': 'ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca', 'afterSha256': 'c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd'}, {'path': 'apps/web/components/catalog/VehicleModelSearch.tsx', 'beforeMode': '100644', 'afterMode': '100644', 'beforeSha256': 'e99063b42e93443ec39196e9a3ee13d8920458b9d2105a135e4402af31ff18e6', 'afterSha256': 'ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9'}, {'path': 'apps/web/components/catalog/catalog-sidebar.css', 'beforeMode': '100644', 'afterMode': '100644', 'beforeSha256': '53446bc4653aad9598be894e0c553d6041cf0d5608c2ec4dd9a14b0b98ff20b1', 'afterSha256': '1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e'}, {'path': 'tests/browser/catalog-filter-controls-fixture.tsx', 'beforeMode': None, 'afterMode': '100644', 'beforeSha256': None, 'afterSha256': '886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f'}, {'path': 'tests/browser/catalog-filter-controls.mjs', 'beforeMode': None, 'afterMode': '100644', 'beforeSha256': None, 'afterSha256': 'c24c857faab1b3f1ee7a1438909a4c195ae5ff8b8f31ba95f0bcbac0010a1d57'}]
++CATALOG_FILTER_CONTROLS_UI_CODE_FILES = {row['path'] for row in CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES}
++CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'catalog-filter-controls-ui-source-v1', 'retainedRuntime': '7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622', 'runtimeSha': 'f976a09b26befacb35c47ea2b2c23a43bed4b129', 'runtimeTree': 'ea1afe54a5e83929726b76ca3e37452ee75da9ff', 'runtimeDiffSha256': '9ea3310c751ad903776fa0ed352f35666157e6e27884881a7ce2705472b0b00e', 'manifestSha256': 'd084f1f5c6a5bee3013e01329180f3b8197e2a3b7b007218d97886da32190aba', 'files': 6}
++
+ JAPAN_STABILITY_SOURCE_PRICE_CODE_PROFILES = (
+     JAPAN_STABILITY_SOURCE_PRICE_ORDER_CODE_FILES, JAPAN_STABILITY_SOURCE_PRICE_CANDIDATE_CODE_FILES,
+     JAPAN_STABILITY_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_SOURCE_SELECTION_RECOVERY_CODE_FILES,
+     JAPAN_STABILITY_CATALOG_FAILURE_CODE_FILES, JAPAN_STABILITY_PIPELINE_FAILURE_CODE_FILES,
+     JAPAN_STABILITY_HTTP_FAILURE_CODE_FILES, JAPAN_STABILITY_STORAGE_READ_RETRY_CODE_FILES, JAPAN_STABILITY_CRITICAL_READ_RECOVERY_CODE_FILES,
+     JAPAN_STABILITY_LITERAL_SOURCE_SELECTION_CODE_FILES, JAPAN_STABILITY_BODY_EVIDENCE_CODE_FILES,
+-    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES)
++    JAPAN_STABILITY_CATALOG_UI_CODE_FILES, JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES, CATALOG_FILTER_CONTROLS_UI_CODE_FILES)
+ JAPAN_STABILITY_HOME_CODE_FILES = JAPAN_STABILITY_RAILS_CODE_FILES | {
+     'apps/web/lib/catalog/storage.ts', 'tests/catalog-next-home-isolation.test.ts',
+ }
+@@ -1696,7 +1705,9 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
+     need(selected != JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES or japan_chassis_fixture_compatibility_binding_ready(), 'code_japan_chassis_fixture_compatibility_unbound')
+     need(selected != JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES or japan_chassis_public_dto_binding_ready(), 'code_japan_chassis_public_dto_unbound')
+     need(selected != JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES or japan_detail_filter_stability_binding_ready(), 'code_japan_detail_filter_stability_unbound')
+-    need(retained_runtime == (JAPAN_DETAIL_FILTER_STABILITY_RETAINED if selected == JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES
++    need(selected != CATALOG_FILTER_CONTROLS_UI_CODE_FILES or catalog_filter_controls_ui_binding_ready(), 'code_catalog_filter_controls_ui_unbound')
++    need(retained_runtime == (CATALOG_FILTER_CONTROLS_UI_RETAINED if selected == CATALOG_FILTER_CONTROLS_UI_CODE_FILES
++                             else JAPAN_DETAIL_FILTER_STABILITY_RETAINED if selected == JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES
+                              else JAPAN_CHASSIS_PUBLIC_DTO_RETAINED if selected == JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES
+                              else JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED if selected == JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES
+                              else JAPAN_CHASSIS_SOURCE_RECOVERY_RETAINED if selected == JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES
+@@ -1746,7 +1757,7 @@ def serving_pricing_compatibility_passed(proof, plan):
+                 plan.get('retainedRuntime'), plan.get('countAcceptance'))
+         except ReleaseError:
+             return False
+-    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES):
++    if selected not in (JAPAN_STABILITY_ADMITTED_PRICING_CODE_FILES, PRIVACY_UI_CODE_FILES, JAPAN_UI_PHOTO_CODE_FILES, COOKIE_NOTICE_CODE_FILES, NUMERIC_COUNT_UI_CODE_FILES, STRICT_NUMERIC_COUNT_UI_CODE_FILES, JAPAN_SANCTIONS_UI_CODE_FILES, SELECTION_CITY_SHARING_CODE_FILES, JAPAN_MINI_RELATED_COUNT_CODE_FILES, SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES, CATALOG_FILTER_CONTROLS_UI_CODE_FILES):
+         return proof.get('protectedPricingPathsUnchanged') is True and \
+             'sharedPricingExportOnly' not in proof and 'otherProtectedPricingPathsUnchanged' not in proof
+     exact, exported, files = JAPAN_ADMITTED_PRICING_EXPORT_ONLY_PROOF, proof.get('sharedPricingExportOnly'), proof.get('pricingToServingFiles')
+@@ -2540,12 +2551,69 @@ def japan_detail_filter_stability_source_proof_passed(proof, plan):
+ 
+ 
+ 
++def catalog_filter_controls_ui_binding_ready():
++    proof, rows, files = CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF, CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES, CATALOG_FILTER_CONTROLS_UI_CODE_FILES
++    if not (isinstance(proof, dict) and set(proof) == {'version', 'kind', 'retainedRuntime', 'runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'manifestSha256', 'files'} and bool(files) and bool(CATALOG_FILTER_CONTROLS_UI_REQUIRED_FILES) and CATALOG_FILTER_CONTROLS_UI_REQUIRED_FILES <= files and len(rows) == len(files) and
++            isinstance(CATALOG_FILTER_CONTROLS_UI_RETAINED, str) and re.fullmatch(r'[a-f0-9]{40}', CATALOG_FILTER_CONTROLS_UI_RETAINED) and
++            isinstance(CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE, str) and re.fullmatch(r'sha256:[a-f0-9]{64}', CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE) and
++            type(proof.get('version')) is int and proof['version'] == 1 and proof.get('kind') == 'catalog-filter-controls-ui-source-v1' and
++            proof.get('retainedRuntime') == CATALOG_FILTER_CONTROLS_UI_RETAINED and proof.get('runtimeSha') != CATALOG_FILTER_CONTROLS_UI_RETAINED and
++            type(proof.get('files')) is int and proof['files'] == len(files) and
++            all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{40}', proof[key]) for key in ('runtimeSha', 'runtimeTree')) and
++            all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', proof[key]) for key in ('runtimeDiffSha256', 'manifestSha256'))):
++        return False
++    if [row['path'] for row in rows] != sorted(files):
++        return False
++    for row in rows:
++        if not (isinstance(row, dict) and set(row) == {'path', 'beforeMode', 'beforeSha256', 'afterMode', 'afterSha256'} and
++                isinstance(row.get('path'), str) and row['path'] and not row['path'].startswith('/') and
++                not re.search(r'[\x00-\x1f\x7f\\]', row['path']) and all(part not in ('', '.', '..') for part in row['path'].split('/')) and
++                ((row.get('afterMode') is None and row.get('afterSha256') is None) or
++                 (row.get('afterMode') in ('100644', '100755') and isinstance(row.get('afterSha256'), str) and re.fullmatch(r'[a-f0-9]{64}', row['afterSha256']))) and
++                ((row.get('beforeMode') is None and row.get('beforeSha256') is None) or
++                 (row.get('beforeMode') in ('100644', '100755') and isinstance(row.get('beforeSha256'), str) and re.fullmatch(r'[a-f0-9]{64}', row['beforeSha256']))) and
++                (row['beforeMode'] != row['afterMode'] or row['beforeSha256'] != row['afterSha256'])):
++            return False
++    return hashlib.sha256(json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest() == proof['manifestSha256']
++
++
++def catalog_filter_controls_ui_identity(plan):
++    exact = CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF
++    return catalog_filter_controls_ui_binding_ready() and isinstance(plan, dict) and \
++        plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE and \
++        plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and \
++        plan.get('countAcceptance') == JAPAN_SOURCE_COUNT_POLICY and \
++        all(plan.get(key) == exact[key] for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
++
++
++def catalog_filter_controls_ui_plan(plan):
++    return catalog_filter_controls_ui_identity(plan) and \
++        isinstance(plan.get('runtimeFiles'), list) and all(isinstance(name, str) for name in plan['runtimeFiles']) and \
++        len(plan['runtimeFiles']) == len(set(plan['runtimeFiles'])) and \
++        set(plan['runtimeFiles']) == CATALOG_FILTER_CONTROLS_UI_CODE_FILES
++
++
++def catalog_filter_controls_ui_source_proof_passed(proof, plan):
++    if not catalog_filter_controls_ui_plan(plan) or not isinstance(proof, dict):
++        return False
++    try:
++        selected = checked_japan_stability_image_files(plan.get('runtimeFiles'),
++            plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY, plan.get('retainedRuntime'), plan.get('countAcceptance'))
++    except ReleaseError:
++        return False
++    exact = CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF
++    return selected == CATALOG_FILTER_CONTROLS_UI_CODE_FILES and set(proof) == set(exact) and \
++        all(type(proof[key]) is type(value) and proof[key] == value for key, value in exact.items()) and \
++        all(plan.get(key) == exact.get(key) for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256', 'retainedRuntime'))
++
++
++
+ def japan_chassis_reliability_family_identity(plan):
+-    return japan_chassis_reliability_identity(plan) or japan_chassis_source_recovery_identity(plan) or japan_chassis_fixture_compatibility_identity(plan) or japan_chassis_public_dto_identity(plan) or japan_detail_filter_stability_identity(plan)
++    return japan_chassis_reliability_identity(plan) or japan_chassis_source_recovery_identity(plan) or japan_chassis_fixture_compatibility_identity(plan) or japan_chassis_public_dto_identity(plan) or japan_detail_filter_stability_identity(plan) or catalog_filter_controls_ui_identity(plan)
+ 
+ 
+ def japan_chassis_reliability_family_plan(plan):
+-    return japan_chassis_reliability_plan(plan) or japan_chassis_source_recovery_plan(plan) or japan_chassis_fixture_compatibility_plan(plan) or japan_chassis_public_dto_plan(plan) or japan_detail_filter_stability_plan(plan)
++    return japan_chassis_reliability_plan(plan) or japan_chassis_source_recovery_plan(plan) or japan_chassis_fixture_compatibility_plan(plan) or japan_chassis_public_dto_plan(plan) or japan_detail_filter_stability_plan(plan) or catalog_filter_controls_ui_plan(plan)
+ 
+ 
+ def sharing_restoration_binding_ready():
+@@ -2634,10 +2702,14 @@ def selection_social_preview_family_host_plan(plan):
+          japan_chassis_public_dto_identity(plan) and
+          ('runtimeFiles' not in plan or japan_chassis_public_dto_plan(plan)) or
+          japan_detail_filter_stability_identity(plan) and
+-         ('runtimeFiles' not in plan or japan_detail_filter_stability_plan(plan)))
++         ('runtimeFiles' not in plan or japan_detail_filter_stability_plan(plan)) or
++         catalog_filter_controls_ui_identity(plan) and
++         ('runtimeFiles' not in plan or catalog_filter_controls_ui_plan(plan)))
+ 
+ 
+ def selection_social_preview_family_source_proof_passed(proof, plan):
++    if catalog_filter_controls_ui_plan(plan):
++        return catalog_filter_controls_ui_source_proof_passed(proof, plan)
+     if japan_detail_filter_stability_plan(plan):
+         return japan_detail_filter_stability_source_proof_passed(proof, plan)
+     if japan_chassis_public_dto_plan(plan):
+@@ -2660,16 +2732,18 @@ def selection_social_preview_family_source_proof_passed(proof, plan):
+ 
+ 
+ def selection_social_preview_fixture_proof_passed(proof, plan):
++    controls = catalog_filter_controls_ui_plan(plan)
+     detail_filter = japan_detail_filter_stability_plan(plan)
+     public_dto = japan_chassis_public_dto_plan(plan)
+     fixture_compatibility = japan_chassis_fixture_compatibility_plan(plan)
+     recovery = japan_chassis_source_recovery_plan(plan)
+-    chassis = japan_chassis_reliability_plan(plan) or recovery or fixture_compatibility or public_dto or detail_filter
++    chassis = japan_chassis_reliability_plan(plan) or recovery or fixture_compatibility or public_dto or detail_filter or controls
+     entry = selection_entry_plan(plan) or chassis
+     usability = selection_usability_plan(plan) or entry
+     restoration = sharing_restoration_plan(plan) or usability
+     successor = selection_sharing_compatibility_plan(plan)
+-    expected = JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF if detail_filter else \
++    expected = CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF if controls else \
++        JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF if detail_filter else \
+         JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF if public_dto else \
+         JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF if fixture_compatibility else \
+         JAPAN_CHASSIS_SOURCE_RECOVERY_EXACT_SOURCE_PROOF if recovery else \
+@@ -3596,6 +3670,21 @@ def accepted_reference_receipt(reference):
+                 'sourceCursor': 'sourceCursor', 'sourceObservedAt': 'sourceObservedAt'}
+     need(all(reference.get(left) == receipt.get(right) and left in reference and right in receipt
+              for left, right in bindings.items()), 'predecessor_reference')
++    if receipt.get('release') == CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF['runtimeSha']:
++        need(catalog_filter_controls_ui_binding_ready(), 'filter_controls_ui_unbound')
++        if any(key in receipt for key in ('transition', 'codeScope', 'acceptancePolicy', 'countAcceptance',
++                'previousAcceptedETag', 'previousAcceptedStateSha256', 'retainedRuntimeSha', 'retainedImageId')):
++            need(receipt.get('transition') == 'code-update' and receipt.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE and
++                 receipt.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and
++                 receipt.get('countAcceptance') == JAPAN_SOURCE_COUNT_POLICY and
++                 receipt.get('retainedRuntimeSha') == CATALOG_FILTER_CONTROLS_UI_RETAINED and
++                 receipt.get('retainedImageId') == CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE and
++                 receipt.get('retainedImageId') != receipt.get('imageId') and
++                 isinstance(receipt.get('previousAcceptedETag'), str) and
++                 re.fullmatch(r'"[^"\x00-\x20\x7f]{1,250}"', receipt['previousAcceptedETag']) and
++                 isinstance(receipt.get('previousAcceptedStateSha256'), str) and
++                 re.fullmatch(r'[a-f0-9]{64}', receipt['previousAcceptedStateSha256']),
++                 'filter_controls_ui_code_receipt')
+     if receipt.get('release') == JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF['runtimeSha']:
+         need(japan_detail_filter_stability_binding_ready(), 'detail_filter_unbound')
+         if any(key in receipt for key in ('transition', 'codeScope', 'acceptancePolicy', 'countAcceptance',
+@@ -3721,6 +3810,13 @@ def japan_sanctions_ui_report_binding_passed(report, required):
+ 
+ def validate_plan(plan):
+     need(plan.get('mode') in (None, 'generation-update', 'code-update'), 'plan_mode')
++    if plan.get('runtimeSha') == CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF['runtimeSha']:
++        need(catalog_filter_controls_ui_binding_ready(), 'code_catalog_filter_controls_ui_unbound')
++        need(accepted_update(plan), 'code_catalog_filter_controls_ui_mode')
++        if code_update(plan) or any(key in plan for key in ('codeScope', 'acceptancePolicy', 'countAcceptance',
++                'codeSourcePlanSha256', 'codeSourceOracleSha256', 'codeImageStorageProof')):
++            need(code_update(plan) and catalog_filter_controls_ui_identity(plan),
++                 'code_catalog_filter_controls_ui_identity')
+     if plan.get('runtimeSha') == JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF['runtimeSha']:
+         need(japan_detail_filter_stability_binding_ready(), 'code_japan_detail_filter_stability_unbound')
+         need(accepted_update(plan), 'code_japan_detail_filter_stability_mode')
+@@ -3820,6 +3916,8 @@ def validate_plan(plan):
+                   (JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED_IMAGE)) or
+                  (japan_chassis_public_dto_identity(plan) and (reference.get('runtimeSha'), reference.get('imageId')) ==
+                   (JAPAN_CHASSIS_PUBLIC_DTO_RETAINED, JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_IMAGE)) or
++                 (catalog_filter_controls_ui_identity(plan) and (reference.get('runtimeSha'), reference.get('imageId')) ==
++                  (CATALOG_FILTER_CONTROLS_UI_RETAINED, CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE)) or
+                  (japan_detail_filter_stability_identity(plan) and (reference.get('runtimeSha'), reference.get('imageId')) ==
+                   (JAPAN_DETAIL_FILTER_STABILITY_RETAINED, JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE)) or
+                  (sharing_restoration_binding_ready() and (reference.get('runtimeSha'), reference.get('imageId')) ==
+@@ -6043,7 +6141,7 @@ class Host:
+             need(image.get('protectedPathExceptions') == CRM_CHINA_PROTECTED_EXCEPTIONS, 'code_crm_image_scope')
+         need(required_code_files == JAPAN_SANCTIONS_UI_CODE_FILES or 'japanSanctionsUiReviewedSource' not in image,
+              'code_japan_sanctions_ui_image_scope')
+-        need(required_code_files in (SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES) or
++        need(required_code_files in (SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES, CATALOG_FILTER_CONTROLS_UI_CODE_FILES) or
+              'selectionSocialPreviewReviewedSource' not in image and 'selectionSocialPreviewFixtures' not in image,
+              'code_selection_social_preview_image_scope')
+         need(required_code_files == JAPAN_MINI_RELATED_COUNT_CODE_FILES or
+@@ -6101,7 +6199,7 @@ class Host:
+                  japan_mini_related_count_source_proof_passed(image.get('japanMiniRelatedCountReviewedSource'), image) and
+                  japan_mini_related_count_fixture_proof_passed(image.get('japanMiniRelatedCountFixtures'), image),
+                  'code_japan_mini_related_count_image_scope')
+-        elif required_code_files in (SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES):
++        elif required_code_files in (SELECTION_SOCIAL_PREVIEW_CODE_FILES, SELECTION_SHARING_COMPATIBILITY_CODE_FILES, SHARING_RESTORATION_CODE_FILES, SELECTION_USABILITY_CODE_FILES, SELECTION_ENTRY_CODE_FILES, JAPAN_CHASSIS_RELIABILITY_CODE_FILES, JAPAN_CHASSIS_SOURCE_RECOVERY_CODE_FILES, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_CODE_FILES, JAPAN_CHASSIS_PUBLIC_DTO_CODE_FILES, JAPAN_DETAIL_FILTER_STABILITY_CODE_FILES, CATALOG_FILTER_CONTROLS_UI_CODE_FILES):
+             need(all(key not in image for key in ('protectedPathExceptions', 'privacyUiReviewedSource',
+                  'japanUiPhotoReviewedSource', 'cookieNoticeReviewedSource', 'numericCountUiReviewedSource',
+                  'strictNumericCountUiReviewedSource', 'japanSanctionsUiReviewedSource',
+diff --git a/scripts/catalog-next/selection-usability-code-scope.mjs b/scripts/catalog-next/selection-usability-code-scope.mjs
+index 1454ad9ebda5be7193a63ec8739ab8c0fad0483c..fec2ec11650853209573e64d0cc2c183b0c935a2 100644
+--- a/scripts/catalog-next/selection-usability-code-scope.mjs
++++ b/scripts/catalog-next/selection-usability-code-scope.mjs
+@@ -1,3 +1,5 @@
++import {isCatalogFilterControlsUiProfile, catalogFilterControlsUiSourceProofPassed,
++  verifyCatalogFilterControlsUiReviewedSource} from './catalog-filter-controls-ui-code-scope.mjs';
+ import {isJapanDetailFilterStabilityProfile, japanDetailFilterStabilitySourceProofPassed,
+   verifyJapanDetailFilterStabilityReviewedSource} from './japan-detail-filter-stability-code-scope.mjs';
+ import {isJapanChassisPublicDtoProfile, japanChassisPublicDtoSourceProofPassed,
+@@ -167,7 +169,9 @@ export async function verifySelectionEntryReviewedSource({git, plan}) {
+ }
+ 
+ export const isJapanChassisReliabilityFamilyProfile = plan =>
+-  isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan);
++  isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan) || isCatalogFilterControlsUiProfile(plan);
++export const isCatalogFilterPersistenceFamilyProfile = plan =>
++  isJapanDetailFilterStabilityProfile(plan) || isCatalogFilterControlsUiProfile(plan);
+ export const isSelectionEntryFamilyProfile = plan =>
+   isSelectionEntryProfile(plan) || isJapanChassisReliabilityFamilyProfile(plan);
+ export const isSelectionUsabilityFamilyProfile = plan =>
+@@ -177,7 +181,8 @@ export const isSelectionUsabilityFamilyProfile = plan =>
+ export const isSelectionSocialPreviewFamilyProfile = plan =>
+   isSelectionSocialPreviewProfile(plan) || isSelectionUsabilityFamilyProfile(plan);
+ export const selectionSocialPreviewFamilySourceProofPassed = (proof, plan) =>
+-  isJapanDetailFilterStabilityProfile(plan) ? japanDetailFilterStabilitySourceProofPassed(proof, plan)
++  isCatalogFilterControlsUiProfile(plan) ? catalogFilterControlsUiSourceProofPassed(proof, plan)
++    : isJapanDetailFilterStabilityProfile(plan) ? japanDetailFilterStabilitySourceProofPassed(proof, plan)
+     : isJapanChassisPublicDtoProfile(plan) ? japanChassisPublicDtoSourceProofPassed(proof, plan)
+     : isJapanChassisFixtureCompatibilityProfile(plan) ? japanChassisFixtureCompatibilitySourceProofPassed(proof, plan)
+     : isJapanChassisSourceRecoveryProfile(plan) ? japanChassisSourceRecoverySourceProofPassed(proof, plan)
+@@ -186,7 +191,8 @@ export const selectionSocialPreviewFamilySourceProofPassed = (proof, plan) =>
+     : isSelectionUsabilityProfile(plan) ? selectionUsabilitySourceProofPassed(proof, plan)
+     : selectionSocialPreviewSourceProofPassed(proof, plan);
+ export const verifySelectionSocialPreviewFamilyReviewedSource = options =>
+-  isJapanDetailFilterStabilityProfile(options.plan) ? verifyJapanDetailFilterStabilityReviewedSource(options)
++  isCatalogFilterControlsUiProfile(options.plan) ? verifyCatalogFilterControlsUiReviewedSource(options)
++    : isJapanDetailFilterStabilityProfile(options.plan) ? verifyJapanDetailFilterStabilityReviewedSource(options)
+     : isJapanChassisPublicDtoProfile(options.plan) ? verifyJapanChassisPublicDtoReviewedSource(options)
+     : isJapanChassisFixtureCompatibilityProfile(options.plan) ? verifyJapanChassisFixtureCompatibilityReviewedSource(options)
+     : isJapanChassisSourceRecoveryProfile(options.plan) ? verifyJapanChassisSourceRecoveryReviewedSource(options)
+diff --git a/tests/catalog-next-catalog-filter-controls-ui-browser.test.mjs b/tests/catalog-next-catalog-filter-controls-ui-browser.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..62bd12ecc9be7ceeeeb264e7f982da11db9402ac
+--- /dev/null
++++ b/tests/catalog-next-catalog-filter-controls-ui-browser.test.mjs
+@@ -0,0 +1,119 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import {checkedCatalogFilterControlsReport,verifyCatalogFilterControlsSource,
++  CATALOG_FILTER_CONTROLS_CHECKS,CATALOG_FILTER_CONTROLS_LIMITATIONS} from '../scripts/catalog-next/catalog-filter-controls-ui-browser.mjs';
++import {CATALOG_FILTER_CONTROLS_UI_CODE_PATHS} from '../scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs';
++
++// Synthetic report-contract probes. These are not browser evidence.
++const plan={runtimeSha:'a'.repeat(40)};
++const hashes=Object.fromEntries(CATALOG_FILTER_CONTROLS_UI_CODE_PATHS.map(file=>[file,'b'.repeat(64)]));
++function valid(){
++  return {schemaVersion:1,kind:'catalog-filter-controls-v1',mode:'offline-fixture',sourceSha:plan.runtimeSha,
++    sourceHashes:{...hashes},buildOnly:false,passed:true,pageErrors:[],externalRequests:[],limitations:[...CATALOG_FILTER_CONTROLS_LIMITATIONS],
++    cases:[[390,false],[390,true],[1440,false],[1440,true]].map(([width,dealer])=>{
++      const mobile=width===390,applied=mobile?'X3|X5':'X5',selected=applied+'|X7';
++      return {width,height:900,dealer,passed:true,checks:[...CATALOG_FILTER_CONTROLS_CHECKS],
++        screenshot:`${width}-${dealer?'dealer':'public'}.png`,screenshotPhase:'model-picker',apiRequestCount:4,facts:{
++          layout:{marketBeforeMake:true,makeBeforeModel:true,marketBottom:180,makeTop:190,makeBottom:240,modelTop:250,
++            primaryColumnCount:1,powerAfterEngine:true,engineBottom:1000,powerTop:1010,sameEngineColumn:true},
++          scroll:{before:900},...(mobile?{}:{brand:{maxHeight:650,availableBelow:650,up:false}}),
++          picker:{top:100,bottom:700,height:600,viewportHeight:900,maxHeight:600,availableBelow:mobile?null:600,up:false,
++            optionsMaxHeight:'none',optionsClientHeight:400,optionsScrollHeight:2400,optionsTop:200,optionsBottom:600,
++            applyTop:630,applyBottom:680,applyVisible:true},
++          optionScroll:{after:120,applyVisible:true},
++          cancel:{beforeModel:'X3',afterModel:'X3',navigationsBefore:0,navigationsAfter:0,urlUnchanged:true,resultUnchanged:true,
++            pickerClosed:true,inputBlurred:true,typedDraftApplied:false},
++          reopened:{model:'X3',query:mobile?'':'X3',acceptedSelected:'true',draftAbsent:true},
++          applied:{typed:'X5',expectedModel:applied,model:applied,urlModel:applied,panelVisible:true},
++          immediateSelection:{modelBeforeCollapse:selected,urlModelBeforeCollapse:selected,pickerStillOpen:true,selectedPressed:'true',modelAfterCollapse:selected},
++          finalValues:{market:'japan',make:'BMW',model:selected,engineTo:'1498',powerTo:'160',city:'Новокузнецк',
++            pathname:dealer?'/dealers/fixture':'/cars/japan/BMW',dealerContext:dealer?'fixture':null,resultModel:selected,
++            cardTitles:selected.split('|').map(model=>'BMW '+model),panelVisible:true},
++          explicitClose:{kind:mobile?'outer-mobile-sheet':'model-picker-desktop',closed:true,before:900,after:900,delta:0,
++            reopenedValuesPreserved:true,bodyUnlockedAfterClose:true},
++        }};
++    })};
++}
++
++test('exact offline controls matrix contains four cases and44 named checks with contextual primitive facts',()=>{
++  const report=valid();assert.equal(checkedCatalogFilterControlsReport(report,plan,hashes),report);
++  assert.equal(report.cases.reduce((sum,row)=>sum+row.checks.length,0),44);
++});
++
++test('controls report rejects source, build-only, incomplete matrix, privacy and functional counterexamples',()=>{
++  const probes=[
++    r=>r.kind='old-fixture',r=>r.schemaVersion=2,r=>r.mode='live',r=>r.buildOnly=true,r=>r.passed=false,
++    r=>r.sourceSha='c'.repeat(40),r=>r.sourceHashes[CATALOG_FILTER_CONTROLS_UI_CODE_PATHS[0]]='c'.repeat(64),
++    r=>delete r.sourceHashes[CATALOG_FILTER_CONTROLS_UI_CODE_PATHS[0]],r=>r.sourceHashes.extra='c'.repeat(64),
++    r=>r.cases.pop(),r=>r.cases.reverse(),r=>r.cases[1]=structuredClone(r.cases[0]),r=>r.cases[0].passed=false,
++    r=>r.cases[0].checks.pop(),r=>r.cases[0].checks.reverse(),r=>r.cases[0].height=800,
++    r=>r.cases[0].screenshot='../image.png',r=>r.cases[0].screenshotPhase='after-close',r=>r.cases[0].apiRequestCount=-1,
++    r=>r.pageErrors.push('synthetic'),r=>r.externalRequests.push('synthetic'),r=>r.privateText='synthetic',r=>r.limitations=[],
++    r=>r.cases[0].facts.layout.marketBeforeMake=false,r=>r.cases[0].facts.layout.makeBeforeModel=false,
++    r=>r.cases[0].facts.layout.primaryColumnCount=3,r=>r.cases[0].facts.layout.powerTop=980,
++    r=>r.cases[0].facts.layout.sameEngineColumn=false,r=>r.cases[0].facts.layout.modelTop=NaN,
++    r=>r.cases[2].facts.picker.maxHeight=400,r=>r.cases[2].facts.picker.height=400,
++    r=>r.cases[2].facts.brand.maxHeight=400,r=>r.cases[0].facts.picker.applyVisible=false,
++    r=>r.cases[0].facts.picker.applyBottom=950,r=>r.cases[0].facts.optionScroll.after=0,
++    r=>r.cases[0].facts.picker.optionsClientHeight=0,r=>r.cases[0].facts.cancel.afterModel='X3|X5',
++    r=>r.cases[0].facts.cancel.navigationsAfter++,r=>r.cases[0].facts.cancel.urlUnchanged=false,
++    r=>r.cases[0].facts.cancel.resultUnchanged=false,r=>r.cases[0].facts.cancel.pickerClosed=false,
++    r=>r.cases[0].facts.cancel.inputBlurred=false,r=>r.cases[0].facts.cancel.typedDraftApplied=true,
++    r=>r.cases[0].facts.reopened.query='X5',r=>r.cases[0].facts.reopened.acceptedSelected='false',
++    r=>r.cases[0].facts.applied.urlModel='X3',r=>r.cases[0].facts.immediateSelection.modelAfterCollapse='X3',
++    r=>r.cases[0].facts.finalValues.powerTo='',r=>r.cases[0].facts.finalValues.engineTo='',
++    r=>r.cases[1].facts.finalValues.dealerContext=null,r=>r.cases[0].facts.finalValues.city='Москва',
++    r=>r.cases[0].facts.finalValues.cardTitles.reverse(),r=>r.cases[0].facts.finalValues.panelVisible=false,
++    r=>r.cases[0].facts.explicitClose.after=910,r=>r.cases[0].facts.explicitClose.delta=3,
++    r=>r.cases[0].facts.explicitClose.reopenedValuesPreserved=false,r=>r.cases[0].facts.explicitClose.bodyUnlockedAfterClose=false,
++    ...Object.keys(valid().cases[0].facts).map(key=>r=>delete r.cases[0].facts[key]),
++  ];
++  for(const [index,change]of probes.entries()){
++    const report=valid();change(report);assert.throws(()=>checkedCatalogFilterControlsReport(report,plan,hashes),
++      /catalog_filter_controls_fixture_/,String(index));
++  }
++});
++
++test('an unknown UI tuple fails before the report verifier can inspect a filesystem path',async()=>{
++  await assert.rejects(verifyCatalogFilterControlsSource({runtimeRoot:'/must-not-exist-or-be-read',plan}),
++    /catalog_filter_controls_fixture_profile/);
++});
++
++test('both native workflows run and preserve the new exact offline fixture before build or host without weakening the older fixtures',async()=>{
++  const names=['verify-china-photo-code.yml','catalog-next-china-photo-release.yml'];
++  function step(text,name){const rows=text.split(/\n      - /).filter(row=>row.startsWith('name: '+name+'\n'));assert.equal(rows.length,1,name);return rows[0];}
++  for(const [index,name]of names.entries()){
++    const text=await fs.readFile(new URL('../.github/workflows/'+name,import.meta.url),'utf8');
++    const verify=step(text,'Verify catalog filter controls on the exact UI successor');
++    const upload=step(text,'Preserve exact catalog filter controls browser evidence');
++    assert(text.includes("'filter_controls_required=' + isCatalogFilterControlsUiProfile(plan)"));
++    assert(verify.includes("if: steps.photo_scope.outputs.filter_controls_required == 'true'"));
++    for(const key of ['LIVE_ORIGIN','FILTER_CONTROLS_BUILD_ONLY'])assert(verify.includes(key+": ''"));
++    assert(verify.includes('FILTER_CONTROLS_OUT: artifacts/catalog-filter-controls'));
++    assert(verify.includes('set -euo pipefail'));
++    const source=verify.indexOf('catalog-filter-controls-ui-browser.mjs --source');
++    const runtime=verify.indexOf('cd "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"');
++    const driver=verify.indexOf('node tests/browser/catalog-filter-controls.mjs');
++    const controller=verify.indexOf('cd "$GITHUB_WORKSPACE"');
++    const report=verify.indexOf('catalog-filter-controls-ui-browser.mjs --report');
++    assert(source>=0&&runtime>source&&driver>runtime&&controller>driver&&report>controller);
++    assert.equal(/continue-on-error|\|\|\s*(?:true|:)|secrets\.|SSH_PRIVATE_KEY/.test(verify),false);
++    assert.equal(text.split('node tests/browser/catalog-filter-controls.mjs').length-1,1);
++    const prior=text.slice(0,text.indexOf(verify));
++    assert(prior.includes('scripts/catalog-next/code-entry.mjs --verify'));
++    assert(prior.includes('node tests/browser/catalog-filter-persistence.mjs'));
++    assert(prior.includes('node scripts/catalog-next/selection-social-preview-browser.mjs'));
++    assert(upload.includes("if: always() && steps.photo_scope.outputs.filter_controls_required == 'true'"));
++    assert(upload.includes('name: catalog-filter-controls-fixtures'));
++    for(const file of ['results.json','*.png'])assert(upload.includes('${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-controls/'+file));
++    for(const old of ['Preserve exact catalog filter persistence browser evidence','Preserve exact selection social-preview and clipboard evidence'])
++      assert.equal(step(text,old).includes('catalog-filter-controls'),false);
++    if(index===1)for(const later of ['Build the verified source and check its image roundtrip',
++      'Restore the exact previously built combined image and repeat its isolated roundtrip',
++      'Publish the code with existing China bytes and automatic rollback'])assert(text.indexOf(verify)<text.indexOf(step(text,later)));
++    else for(const path of ['.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json',
++      'scripts/catalog-next/catalog-filter-controls-ui-*.mjs','tests/helpers/catalog-filter-controls-ui-*.mjs','tests/browser/catalog-filter-controls*'])
++      assert(text.split('\npermissions:')[0].includes('- '+path));
++  }
++});
+diff --git a/tests/catalog-next-catalog-filter-controls-ui-scope.test.mjs b/tests/catalog-next-catalog-filter-controls-ui-scope.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f6ae89a8ea35aada1d1852bcba620f0836bae9cc
+--- /dev/null
++++ b/tests/catalog-next-catalog-filter-controls-ui-scope.test.mjs
+@@ -0,0 +1,120 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import {createHash} from 'node:crypto';
++import {spawnSync} from 'node:child_process';
++import {fileURLToPath} from 'node:url';
++import * as scope from '../scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs';
++import * as accepted from '../scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs';
++import * as family from '../scripts/catalog-next/selection-usability-code-scope.mjs';
++import * as gates from '../scripts/catalog-next/japan-stability-code-scope.mjs';
++import {runChinaCodeCycle} from '../scripts/catalog-next/code-controller.mjs';
++import {selectionSocialPreviewFixtureProofPassed} from '../scripts/catalog-next/selection-social-preview-browser.mjs';
++import {japanDetailFilterStabilityPlan,japanDetailFilterStabilityFixtureProof} from './helpers/japan-detail-filter-stability-fixture.mjs';
++import {catalogFilterControlsUiPlan,catalogFilterControlsUiFixtureProof} from './helpers/catalog-filter-controls-ui-fixture.mjs';
++const hash=raw=>createHash('sha256').update(raw).digest('hex');
++
++test('UI controls bind six reviewed paths and the accepted97 image while preserving all historical policy and fixture requirements',async()=>{
++  const next=catalogFilterControlsUiPlan(),previous=japanDetailFilterStabilityPlan();
++  assert.equal(scope.catalogFilterControlsUiBindingReady(),true,'native source binding is mandatory before required CI');
++  assert.equal(scope.CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE,'sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227');
++  assert.equal(next.retainedRuntime,previous.runtimeSha);
++  assert.equal(scope.CATALOG_FILTER_CONTROLS_UI_CODE_PATHS.length,6);
++  assert.equal(hash(JSON.stringify(scope.CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES)),scope.CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.manifestSha256);
++  assert.equal(scope.isCatalogFilterControlsUiProfile(next),true);
++  assert.equal(scope.isCatalogFilterControlsUiProfile(previous),false);
++  assert.equal(accepted.isJapanDetailFilterStabilityProfile(previous),true);
++  assert.equal(accepted.isJapanDetailFilterStabilityProfile(next),false);
++  assert.equal(hash(await fs.readFile(new URL('../scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs',import.meta.url))),
++    'adc3a1b39eeb01419848cd661e764d8e18c5b08174a8406b064c54dcb86f8b76');
++  const policies=Object.keys(gates).filter(name=>name.endsWith('Required'));
++  assert.equal(policies.length,17);
++  for(const plan of [previous,next])for(const name of policies)
++    assert.equal(gates[name](plan),!['japanExactCountRequired','japanSourceBoundedIncrementalRequired'].includes(name),name);
++  assert.deepEqual(gates.japanStabilityCompatibilityPaths(next),
++    [...new Set([...gates.japanStabilityCompatibilityPaths(previous),...scope.CATALOG_FILTER_CONTROLS_UI_CODE_PATHS])].sort());
++  for(const plan of [previous,next])assert.equal(family.isCatalogFilterPersistenceFamilyProfile(plan),true);
++  assert.equal(family.isJapanChassisReliabilityFamilyProfile(next),true);
++  assert.equal(family.selectionSocialPreviewFamilySourceProofPassed(scope.CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF,next),true);
++  assert.equal(family.selectionSocialPreviewFamilySourceProofPassed(accepted.JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF,next),false);
++  const proof=catalogFilterControlsUiFixtureProof();
++  assert.deepEqual(proof.reports,japanDetailFilterStabilityFixtureProof().reports);
++  assert.equal(selectionSocialPreviewFixtureProofPassed(proof,next),true);
++  assert.deepEqual([Object.keys(proof.reports).length,Object.values(proof.reports).reduce((n,row)=>n+row.caseCount,0),
++    Object.values(proof.reports).reduce((n,row)=>n+row.screenshotCount,0)],[11,82,77]);
++  for(const name of Object.keys(proof.reports)){
++    const bad=structuredClone(proof);delete bad.reports[name];assert.equal(selectionSocialPreviewFixtureProofPassed(bad,next),false,name);
++  }
++});
++
++test('altered UI runtime identity, source paths and policy cannot reach Git, storage, staging or recovery',async()=>{
++  const forbidden=()=>assert.fail('invalid UI source must not reach a capability');
++  for(const change of [p=>p.runtimeSha='a'.repeat(40),p=>p.runtimeTree='b'.repeat(40),p=>p.runtimeDiffSha256='c'.repeat(64),
++    p=>p.retainedRuntime='d'.repeat(40),p=>p.codeScope='changed',p=>p.acceptancePolicy='changed',p=>delete p.countAcceptance,
++    p=>p.runtimeFiles=[],p=>p.runtimeFiles.push(p.runtimeFiles[0]),p=>p.runtimeFiles.push('packages/engine/unreviewed.ts'),
++    ...scope.CATALOG_FILTER_CONTROLS_UI_CODE_PATHS.map(name=>p=>p.runtimeFiles=p.runtimeFiles.filter(value=>value!==name))]){
++    const plan=catalogFilterControlsUiPlan();change(plan);
++    assert.equal(scope.isCatalogFilterControlsUiProfile(plan),false);
++    assert.equal(gates.isExactJapanStabilityScope(plan),false);
++    assert.equal(family.isCatalogFilterPersistenceFamilyProfile(plan),false);
++    await assert.rejects(scope.verifyCatalogFilterControlsUiReviewedSource({plan,git:forbidden}),/reviewed_release/);
++  }
++  const plan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/china-code-serving-plan.json',import.meta.url)));
++  const revision='a'.repeat(40);
++  for(const mutation of [{runtimeTree:'e'.repeat(40)},{runtimeSha:'f'.repeat(40)}])
++    await assert.rejects(runChinaCodeCycle({plan:{...plan,...mutation},imageId:'sha256:'+'f'.repeat(64),
++      invocation:{version:1,sourceSha:revision},owner:{revision},storage:{assertPrivateBucket:forbidden},
++      stageCodeRelease:forbidden,recoverRelease:forbidden}),/china_code_catalog_filter_controls_ui_profile/);
++});
++
++test('UI source rejects unbound retained images and non-direct runtime parents before blob reads',async()=>{
++  const raw=await fs.readFile(new URL('../scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs',import.meta.url),'utf8');
++  const unbound=await import('data:text/javascript;base64,'+Buffer.from(raw.replace(
++    /^export const CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE = .*;$/m,
++    "export const CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE = '__ACCEPTED_RELEASE97_IMAGE_REQUIRED__';")).toString('base64'));
++  assert.equal(unbound.catalogFilterControlsUiBindingReady(),false);
++  await assert.rejects(unbound.verifyCatalogFilterControlsUiReviewedSource({plan:catalogFilterControlsUiPlan(),git:()=>assert.fail('unbound Git')}),/reviewed_release/);
++  for(const parent of ['', 'a'.repeat(40), scope.CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME+' '+'b'.repeat(40)]){
++    let calls=0;
++    await assert.rejects(scope.verifyCatalogFilterControlsUiReviewedSource({plan:catalogFilterControlsUiPlan(),git:async args=>{
++      assert.deepEqual(args,['rev-list','--parents','-n','1',scope.CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha]);
++      calls++;return scope.CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha+' '+parent;
++    }}),/direct_parent/);
++    assert.equal(calls,1);
++  }
++});
++
++test('independent Python preserves old7362 and requires the same exact UI source, full file list and retained image',()=>{
++  const source=String.raw`import copy,importlib.util,json,sys
++s=importlib.util.spec_from_file_location('host',sys.argv[1]);h=importlib.util.module_from_spec(s);s.loader.exec_module(h)
++d=json.load(sys.stdin);p=d['plan'];proof=d['fixture'];old=d['previous']
++assert h.CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF==d['source'] and h.CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES==d['rows']
++assert h.CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE==d['retainedImage']
++assert h.catalog_filter_controls_ui_binding_ready() and h.catalog_filter_controls_ui_plan(p)
++assert h.selection_social_preview_family_source_proof_passed(d['source'],p)
++assert h.selection_social_preview_fixture_proof_passed(proof,p)
++assert h.japan_detail_filter_stability_plan(old['plan']) and h.selection_social_preview_fixture_proof_passed(old['fixture'],old['plan'])
++assert h.selection_social_preview_family_source_proof_passed(old['source'],old['plan'])
++assert not h.selection_social_preview_family_source_proof_passed(old['source'],p)
++minimal={k:v for k,v in p.items() if k!='runtimeFiles'}
++assert h.selection_social_preview_family_host_plan(minimal) and not h.catalog_filter_controls_ui_plan(minimal)
++for key in ('runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime','acceptancePolicy','countAcceptance','codeScope'):
++ bad={**p,key:'changed'};assert not h.catalog_filter_controls_ui_plan(bad) and not h.selection_social_preview_family_host_plan(bad)
++for files in (None,[],[0],p['runtimeFiles']+[p['runtimeFiles'][0]],p['runtimeFiles']+['unreviewed.ts'],*([name for name in p['runtimeFiles'] if name!=removed] for removed in p['runtimeFiles'])):
++ bad={**p,'runtimeFiles':files};assert not h.selection_social_preview_family_host_plan(bad)
++for name in proof['reports']:
++ bad=copy.deepcopy(proof);del bad['reports'][name];assert not h.selection_social_preview_fixture_proof_passed(bad,p)
++for key in d['source']:
++ bad=dict(d['source']);bad[key]=None;assert not h.catalog_filter_controls_ui_source_proof_passed(bad,p)
++h.CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE='__ACCEPTED_RELEASE97_IMAGE_REQUIRED__'
++assert not h.catalog_filter_controls_ui_binding_ready() and not h.catalog_filter_controls_ui_plan(p)
++assert not h.selection_social_preview_family_host_plan(minimal)
++assert h.japan_detail_filter_stability_plan(old['plan'])
++print('exact UI source and historical7362 remain independent')`;
++  const result=spawnSync('python3',['-I','-B','-c',source,fileURLToPath(new URL('../scripts/catalog-next/release-host.py',import.meta.url))],{
++    input:JSON.stringify({plan:catalogFilterControlsUiPlan(),fixture:catalogFilterControlsUiFixtureProof(),
++      source:scope.CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF,rows:scope.CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES,
++      retainedImage:scope.CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE,previous:{plan:japanDetailFilterStabilityPlan(),
++        fixture:japanDetailFilterStabilityFixtureProof(),source:accepted.JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF}}),encoding:'utf8',timeout:15000});
++  assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/exact UI source and historical7362 remain independent/);
++});
+diff --git a/tests/catalog-next-catalog-filter-controls-ui-state.test.mjs b/tests/catalog-next-catalog-filter-controls-ui-state.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..594d63a22acb30900a9972a6e52a1b6f66b4ff24
+--- /dev/null
++++ b/tests/catalog-next-catalog-filter-controls-ui-state.test.mjs
+@@ -0,0 +1,106 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs/promises';
++import {inspectChinaPublicationState,validateChinaGenerationReference,validateChinaAcceptedState} from '../scripts/catalog-next/china-state.mjs';
++import {CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME,CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE,
++  CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs';
++import {JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME,JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE} from '../scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs';
++import {sharingRestorationStateFixture,SHARING_RESTORATION_STATE_EXPIRES_AT} from './helpers/sharing-restoration-state-fixture.mjs';
++import {catalogFilterControlsUiStateFixture as fixture,catalogFilterControlsUiEvidence as evidence} from './helpers/catalog-filter-controls-ui-state-fixture.mjs';
++import {selectionAcceptanceEvidence} from './helpers/selection-state-acceptance-fixture.mjs';
++import {chassisReliabilityHash as hash} from './helpers/japan-chassis-reliability-fixture.mjs';
++import * as policies from '../scripts/catalog-next/japan-stability-code-scope.mjs';
++
++const codeFields=['transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag',
++  'previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId'];
++function changed(reference,mutate){
++  const copy=structuredClone(reference),receipt=JSON.parse(Buffer.from(copy.proof.hostReceiptBase64,'base64'));
++  mutate(receipt,copy);const raw=Buffer.from(JSON.stringify(receipt));
++  Object.assign(copy.proof,{hostReceiptBase64:raw.toString('base64'),hostReceiptSha256:hash(raw)});return copy;
++}
++function ordinary(receipt){
++  for(const key of codeFields)delete receipt[key];
++  for(const key of ['countAcceptance','timingPolicy','speedGateRequired','timingObserved'])delete receipt.browser[key];
++  receipt.browser.speedPassed=true;
++}
++
++test('UI code receipt cannot borrow a historical policy tuple or omit code-binding fields',async()=>{
++  const f=await sharingRestorationStateFixture();
++  const reference=changed(f.first.accepted.value.current,(receipt,copy)=>{
++    copy.runtimeSha=receipt.release=receipt.browser.release=CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha;
++    receipt.retainedRuntimeSha=CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME;receipt.retainedImageId=CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE;
++  });
++  assert.doesNotThrow(()=>validateChinaGenerationReference(reference,{requireAccepted:true}));
++  const tuples=['SOURCE_COUNT','MODEL_CURSOR','SOURCE_PRICE_ORDER','CATALOG_UI'].map(name=>[
++    policies['JAPAN_STABILITY_'+name+'_RETAINED_RUNTIME'],policies['JAPAN_STABILITY_'+name+'_RETAINED_IMAGE']]);
++  tuples.push([JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME,JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE]);
++  for(const mutate of [...tuples.map(([runtime,image])=>receipt=>{receipt.retainedRuntimeSha=runtime;receipt.retainedImageId=image;}),
++    ...['transition','codeScope','acceptancePolicy','countAcceptance','retainedRuntimeSha','retainedImageId'].map(key=>receipt=>delete receipt[key])])
++    assert.throws(()=>validateChinaGenerationReference(changed(reference,mutate),{requireAccepted:true}),/china_state_filter_controls_ui_code_receipt/);
++  for(const key of ['previousAcceptedETag','previousAcceptedStateSha256'])
++    assert.throws(()=>validateChinaGenerationReference(changed(reference,r=>delete r[key]),{requireAccepted:true}),/china_state_code_update_host_binding/);
++});
++
++test('an unbound UI source rejects both code and ordinary generation receipts before historical alternatives',async()=>{
++  const scopeUrl=new URL('../scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs',import.meta.url);
++  const sourceUrl=new URL('../scripts/catalog-next/china-state.mjs',import.meta.url);
++  const raw=(await fs.readFile(scopeUrl,'utf8')).replace(/^export const CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE = .*;$/m,
++    "export const CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE = '__ACCEPTED_RELEASE97_IMAGE_REQUIRED__';");
++  const source=(await fs.readFile(sourceUrl,'utf8')).replace(/from\s+(['"])(\.{1,2}\/[^'"]+)\1/g,
++    (_,quote,specifier)=>'from '+quote+new URL(specifier,sourceUrl).href+quote)
++    .replace(scopeUrl.href,'data:text/javascript;base64,'+Buffer.from(raw).toString('base64'));
++  const isolated=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
++  const f=await sharingRestorationStateFixture(),reference=changed(f.first.accepted.value.current,(r,c)=>{
++    c.runtimeSha=r.release=r.browser.release=CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha;
++  });
++  for(const value of [reference,changed(reference,ordinary)])assert.throws(()=>
++    isolated.validateChinaGenerationReference(value,{requireAccepted:true}),/china_state_filter_controls_ui_unbound/);
++});
++
++test('UI acceptance preserves exact7362 rollback, source/pricing state and MINI/N BOX/FIT binding with one accepted CAS',async()=>{
++  const f=await fixture();
++  assert.equal(f.current.runtimeSha,CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME);
++  assert.equal(f.current.imageId,CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE);
++  const historical=JSON.parse(Buffer.from(f.current.proof.hostReceiptBase64,'base64'));
++  assert.equal(historical.retainedRuntimeSha,JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME);
++  assert.equal(historical.retainedImageId,JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE);
++  const writes=f.writes.length,before={accepted:await f.state.read('accepted'),intent:await f.state.read('intent'),lease:await f.state.read('lease')};
++  for(const options of [{omitNbox:true},{omitFit:true},
++    ...['nbox','fit'].flatMap(name=>['runtimeSha','nonceSha256','oracleSha256','generationManifestSha256'].map(key=>({
++      change:reports=>reports[name][key]='0'.repeat(key==='runtimeSha'?40:64)}))),
++    {change:({fit})=>fit.checks.directory[0].requiredCodePresent=false},
++    {change:({speed})=>speed.checks.cases[0].title='BMW MINI'},
++    {change:({receipt})=>receipt.retainedImageId=JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE}]){
++    await assert.rejects(f.state.commit({lease:f.lease,...f.staged,evidence:evidence(f.candidate,f.nonce,f.previous.accepted,options)}));
++    assert.equal(f.writes.length,writes);
++    assert.deepEqual({accepted:await f.state.read('accepted'),intent:await f.state.read('intent'),lease:await f.state.read('lease')},before);
++  }
++  const done=await f.state.commit({lease:f.lease,...f.staged,evidence:evidence(f.candidate,f.nonce,f.previous.accepted)});
++  assert.equal(inspectChinaPublicationState(done).status,'resolved');
++  assert.equal(done.accepted.value.current.runtimeSha,CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha);
++  assert.deepEqual(done.accepted.value.rollback,f.current);
++  for(const key of ['market','generationId','owner','generationManifestSha256','receiptSha256','sourceDescriptorSha256',
++    'sourceCursor','sourceObservedAt','pricingRuntimeSha'])assert.deepEqual(done.accepted.value.current[key],f.current[key],key);
++  assert.equal(f.writes.slice(writes).filter(row=>row.name==='accepted').length,1);
++  await f.state.releaseLease({lease:f.lease});assert.equal((await f.state.read('lease')).value.status,'released');
++});
++
++test('UI runtime permits a later ordinary generation but stripping code claims cannot authorize the same generation',async()=>{
++  const f=await fixture(),done=await f.state.commit({lease:f.lease,...f.staged,evidence:evidence(f.candidate,f.nonce,f.previous.accepted)});
++  const stripped=structuredClone(done.accepted.value);stripped.current=changed(stripped.current,ordinary);
++  assert.throws(()=>validateChinaAcceptedState(stripped),/china_state_rollback_identity/);
++  await f.state.releaseLease({lease:f.lease});
++  const owner={...f.owner,runId:'105'},nonce='9'.repeat(32),lease=await f.state.acquireLease({previous:await f.state.read('lease'),
++    owner,nonce,expiresAt:SHARING_RESTORATION_STATE_EXPIRES_AT});
++  const candidate={...f.candidate,owner,generationId:'gen_china_105_1',sourceCursor:f.candidate.sourceCursor+1,
++    generationManifestSha256:hash('synthetic UI next daily manifest'),receiptSha256:hash('synthetic UI next daily receipt'),
++    sourceDescriptorSha256:hash('synthetic UI next daily source')};
++  const staged=await f.state.reserve({lease,previous:done.accepted,previousIntent:done.intent,candidate});
++  const next=await f.state.commit({lease,...staged,evidence:selectionAcceptanceEvidence(candidate,nonce)});
++  assert.equal(inspectChinaPublicationState(next).status,'resolved');
++  assert.equal(next.accepted.value.current.runtimeSha,f.candidate.runtimeSha);assert.equal(next.accepted.value.current.imageId,f.candidate.imageId);
++  assert.equal(next.accepted.value.current.generationId,'gen_china_105_1');assert.deepEqual(next.accepted.value.rollback,done.accepted.value.current);
++  const receipt=JSON.parse(Buffer.from(next.accepted.value.current.proof.hostReceiptBase64,'base64'));
++  for(const key of codeFields)assert.equal(Object.hasOwn(receipt,key),false,key);
++  await f.state.releaseLease({lease});assert.equal((await f.state.read('lease')).value.status,'released');
++});
+diff --git a/tests/catalog-next-code-entry-predecessor.test.mjs b/tests/catalog-next-code-entry-predecessor.test.mjs
+index c5834f0729e39a85c7db18d4a82375371a897f82..41e803d9c384ac3198dba6a8ab78a38ce66de826 100644
+--- a/tests/catalog-next-code-entry-predecessor.test.mjs
++++ b/tests/catalog-next-code-entry-predecessor.test.mjs
+@@ -1,3 +1,4 @@
++import {catalogFilterControlsUiPlan} from './helpers/catalog-filter-controls-ui-fixture.mjs';
+ import {japanDetailFilterStabilityPlan} from './helpers/japan-detail-filter-stability-fixture.mjs';
+ import {japanChassisPublicDtoPlan} from './helpers/japan-chassis-public-dto-fixture.mjs';
+ import {japanChassisFixtureCompatibilityPlan} from './helpers/japan-chassis-fixture-compatibility-fixture.mjs';
+@@ -24,6 +25,7 @@ const names = ['china-plan.json', 'china-code-serving-plan.json', 'china-serving
+ const actualPlans = Object.fromEntries(names.map(name => [name,
+   JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/' + name, import.meta.url)))]));
+ const publicDtoArchive = JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/china-retained-public-dto-serving-plan.json',import.meta.url)));
++const detailFilterArchive = JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json',import.meta.url)));
+ // Historical R2 cases stay anchored when the active serving plan advances.
+ const fixture = () => {
+   const plans=structuredClone(actualPlans);
+@@ -59,7 +61,7 @@ for(const specifier of ['./japan-mini-related-count-code-scope.mjs','./selection
+   './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs','./sharing-restoration-code-scope.mjs',
+   './selection-usability-code-scope.mjs','./japan-chassis-reliability-code-scope.mjs',
+   './japan-chassis-fixture-compatibility-code-scope.mjs','./japan-chassis-public-dto-code-scope.mjs',
+-  './japan-detail-filter-stability-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
++  './japan-detail-filter-stability-code-scope.mjs','./catalog-filter-controls-ui-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
+ const forbidden=()=>assert.fail('release capability forbidden in source verification');
+ const results=[];
+ for(const input of inputs){
+@@ -115,6 +117,41 @@ function rejected(result, expected = /^china_code_entry_plan_predecessor$/, sour
+   if (!sourceReached) assert.deepEqual(result.calls, ['baselines']);
+ }
+ 
++
++test('UI controls entry requires exact accepted7362 and the complete fixed pricing/predecessor chain before source or host',()=>{
++  const make=()=>{
++    const input=fixture();Object.assign(input.plans['china-code-serving-plan.json'],catalogFilterControlsUiPlan());
++    input.archivedPlans=[structuredClone(detailFilterArchive)];return input;
++  };
++  const [accepted]=run([make()]);assert.equal(accepted.exitCode,0);
++  assert.deepEqual(accepted.calls,['baselines','plans','source']);
++  assert.deepEqual(accepted.logs,[{phase:'photo_exact_source_verified',runtimeSha:catalogFilterControlsUiPlan().runtimeSha,
++    retainedRuntime:japanDetailFilterStabilityPlan().runtimeSha,hostContacted:false}]);
++  const invalid=[];
++  for(const change of [p=>p.runtimeSha='a'.repeat(40),p=>p.runtimeTree='b'.repeat(40),p=>p.runtimeDiffSha256='c'.repeat(64),
++    p=>p.retainedRuntime=japanChassisPublicDtoPlan().runtimeSha,p=>p.runtimeFiles.pop(),
++    p=>p.runtimeFiles.push(p.runtimeFiles[0]),p=>delete p.countAcceptance]){
++    const input=make();change(input.plans['china-code-serving-plan.json']);invalid.push(input);
++  }
++  for(const result of run(invalid))rejected(result);
++  const inputs=[];
++  for(const mutate of [p=>p.runtimeSha='e'.repeat(40),p=>p.runtimeTree='e'.repeat(40),p=>p.retainedRuntime='e'.repeat(40)]){
++    const input=make();mutate(input.archivedPlans[0]);inputs.push(input);
++  }
++  const absent=make();absent.archivedPlans=[];inputs.push(absent);
++  for(const name of names)for(const suffix of ['Sha','Tree']){
++    const input=make();input.plans[name][(name==='china-plan.json'?'runtime':'pricingRuntime')+suffix]='e'.repeat(40);inputs.push(input);
++  }
++  for(const result of run(inputs)){
++    assert.equal(result.exitCode,1);assert.deepEqual(result.calls,['baselines','plans']);
++    assert.equal(result.logs[0].errorCode,'china_code_entry_plan_predecessor');
++  }
++  for(const verified of [{retainedRuntime:japanChassisPublicDtoPlan().runtimeSha},{frozenHttpOracleReusable:false}]){
++    const result=run([{...make(),verified}])[0];assert.equal(result.exitCode,1);
++    assert.deepEqual(result.calls,['baselines','plans','source']);assert.equal(result.logs[0].errorCode,'china_code_entry_scope');
++  }
++});
++
+ test('detail/filter entry requires the exact archived69 predecessor and unchanged full pricing/history chain before source or host',()=>{
+   const make=()=>{
+     const input=fixture();Object.assign(input.plans['china-code-serving-plan.json'],japanDetailFilterStabilityPlan());
+diff --git a/tests/catalog-next-code-entry-progress.test.mjs b/tests/catalog-next-code-entry-progress.test.mjs
+index 5189a7a81f7aa3fc3434d3af302f1bec5596ef35..6ec0fbb030c9c77cf9a521661028be9905717cfe 100644
+--- a/tests/catalog-next-code-entry-progress.test.mjs
++++ b/tests/catalog-next-code-entry-progress.test.mjs
+@@ -68,7 +68,7 @@ for(const specifier of ['./japan-mini-related-count-code-scope.mjs', './selectio
+   './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs','./sharing-restoration-code-scope.mjs',
+   './selection-usability-code-scope.mjs','./japan-chassis-reliability-code-scope.mjs',
+   './japan-chassis-fixture-compatibility-code-scope.mjs','./japan-chassis-public-dto-code-scope.mjs',
+-  './japan-detail-filter-stability-code-scope.mjs'])
++  './japan-detail-filter-stability-code-scope.mjs','./catalog-filter-controls-ui-code-scope.mjs'])
+   mocks[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
+ const localProcess={argv:[process.execPath,entry,'--run'],env:environment,exitCode:0,
+   stdout:{write:value=>logs.push(String(value))}};
+diff --git a/tests/catalog-next-daily-entry.test.mjs b/tests/catalog-next-daily-entry.test.mjs
+index 8bf8398b22928e243655e5680a687b5ee2b08bb2..fbeeaddd67c09b0b82404499cd4685dc771774eb 100644
+--- a/tests/catalog-next-daily-entry.test.mjs
++++ b/tests/catalog-next-daily-entry.test.mjs
+@@ -104,7 +104,7 @@ test('not_due cleanup uses the real job start plus 28 minutes, including date bo
+     assert.throws(() => chinaNotDueCleanupDeadline(value), /china_daily_entry_cleanup_deadline/);
+ });
+ 
+-async function fixture(t, {withCodePlan = false, withRetainedPlan = false, withFollowupPlan = false} = {}) {
++async function fixture(t, {withCodePlan = false, withRetainedPlan = false, withFollowupPlan = false, withControlsPlan = false} = {}) {
+   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'china-daily-entry-'));
+   t.after(() => fs.rm(directory, {recursive: true, force: true}));
+   const control = path.join(directory, 'controller'), temporary = path.join(directory, 'runner');
+@@ -114,22 +114,28 @@ async function fixture(t, {withCodePlan = false, withRetainedPlan = false, withF
+     const raw = await fs.readFile(path.join(root, '.github/operations/catalog-next', name));
+     await fs.writeFile(path.join(control, '.github/operations/catalog-next', name), raw); return JSON.parse(raw);
+   }));
+-  let retainedPlan, retainedPublicDtoPlan;
++  let retainedPlan, retainedPublicDtoPlan, retainedDetailFilterPlan;
+   // Historical release94 -> public DTO cases keep their original exact candidate.
+-  const codePlan = withFollowupPlan ? JSON.parse(await fs.readFile(path.join(root,
+-    '.github/operations/catalog-next/china-code-serving-plan.json'))) : withRetainedPlan ? JSON.parse(await fs.readFile(path.join(root,
++  const codePlan = withControlsPlan ? JSON.parse(await fs.readFile(path.join(root,
++    '.github/operations/catalog-next/china-code-serving-plan.json'))) : withFollowupPlan ? JSON.parse(await fs.readFile(path.join(root,
++    '.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json'))) : withRetainedPlan ? JSON.parse(await fs.readFile(path.join(root,
+     '.github/operations/catalog-next/china-retained-public-dto-serving-plan.json'))) : withCodePlan
+     ? {...servingPlan, retainedRuntime: servingPlan.runtimeSha, runtimeSha: 'c'.repeat(40), runtimeTree: 'd'.repeat(40)} : undefined;
+-  if (withRetainedPlan || withFollowupPlan) {
++  if (withRetainedPlan || withFollowupPlan || withControlsPlan) {
+     const name = '.github/operations/catalog-next/china-retained-serving-plan.json';
+     const raw = await fs.readFile(path.join(root, name)); retainedPlan = JSON.parse(raw);
+     await fs.writeFile(path.join(control, name), raw);
+   }
+-  if (withFollowupPlan) {
++  if (withFollowupPlan || withControlsPlan) {
+     const name = '.github/operations/catalog-next/china-retained-public-dto-serving-plan.json';
+     const raw = await fs.readFile(path.join(root, name)); retainedPublicDtoPlan = JSON.parse(raw);
+     await fs.writeFile(path.join(control, name), raw);
+   }
++  if (withControlsPlan) {
++    const name = '.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json';
++    const raw = await fs.readFile(path.join(root, name)); retainedDetailFilterPlan = JSON.parse(raw);
++    await fs.writeFile(path.join(control, name), raw);
++  }
+   if (codePlan) await fs.writeFile(path.join(control, '.github/operations/catalog-next/china-code-serving-plan.json'), JSON.stringify(codePlan));
+   const calls = [];
+   const runtimes = await checkoutChinaDailyRuntimes({root: control, runnerTemp: temporary, git(args) {
+@@ -138,7 +144,7 @@ async function fixture(t, {withCodePlan = false, withRetainedPlan = false, withF
+     else assert.deepEqual(args.slice(0, 3), ['fetch', '--no-tags', 'https://github.com/jeep-jim/AvtoCena.git']);
+     return '';
+   }});
+-  return {control, temporary, pricingPlan, servingPlan, codePlan, retainedPlan, retainedPublicDtoPlan, runtimes, calls};
++  return {control, temporary, pricingPlan, servingPlan, codePlan, retainedPlan, retainedPublicDtoPlan, retainedDetailFilterPlan, runtimes, calls};
+ }
+ 
+ test('pricing and serving checkouts stay distinct and use the two exact reviewed revisions', async t => {
+@@ -330,10 +336,10 @@ function resolvedPublication(input, previous = {found: false, etag: null, sha256
+   return publication;
+ }
+ 
+-for (const retained of [false, true, 'publicDto']) test('not_due entry bounds pending cleanup, defers missing metadata and stops expired cleanup before host or queue access'
+-  + (retained === 'publicDto' ? ' on archived public DTO predecessor' : retained ? ' on accepted release94' : ''), async t => {
+-  const f = await fixture(t, {withRetainedPlan: retained === true, withFollowupPlan: retained === 'publicDto'}), trace = [], logs = [];
+-  const activeRuntime = (retained === 'publicDto' ? f.retainedPublicDtoPlan : retained ? f.retainedPlan : f.servingPlan).runtimeSha;
++for (const retained of [false, true, 'publicDto', 'detailFilter']) test('not_due entry bounds pending cleanup, defers missing metadata and stops expired cleanup before host or queue access'
++  + (retained === 'detailFilter' ? ' on archived accepted7362 predecessor' : retained === 'publicDto' ? ' on archived public DTO predecessor' : retained ? ' on accepted release94' : ''), async t => {
++  const f = await fixture(t, {withRetainedPlan: retained === true, withFollowupPlan: retained === 'publicDto', withControlsPlan: retained === 'detailFilter'}), trace = [], logs = [];
++  const activeRuntime = (retained === 'detailFilter' ? f.retainedDetailFilterPlan : retained === 'publicDto' ? f.retainedPublicDtoPlan : retained ? f.retainedPlan : f.servingPlan).runtimeSha;
+   let publication, clock = '2026-11-24T12:05:00.000Z', deadlineAvailable = true, sequence = 0, deadlineReads = 0;
+   for (const generation of [101, 102, 103]) publication = resolvedPublication(accepted(f, {generation, runtimeSha: activeRuntime,
+     sourceObservedAt: '2026-11-24T11:00:00.000Z', acceptedAt: '2026-11-24T12:00:00.000Z'}), publication?.accepted);
+@@ -418,12 +424,12 @@ for (const retained of [false, true, 'publicDto']) test('not_due entry bounds pe
+   assert(!JSON.stringify(logs).includes('private-github-metadata-error'));
+ });
+ 
+-for (const selected of ['base', 'retained', 'candidate', 'publicDto', 'followup']) test('primary and catch-up events skip preparation in a fresh source window and still prepare in the next window'
++for (const selected of ['base', 'retained', 'candidate', 'publicDto', 'followup', 'detailFilter', 'controls']) test('primary and catch-up events skip preparation in a fresh source window and still prepare in the next window'
+   + (selected === 'base' ? '' : ' on ' + selected + ' runtime'), async t => {
+   const f = await fixture(t, {withCodePlan: true, withRetainedPlan: ['retained','candidate'].includes(selected),
+-    withFollowupPlan: ['publicDto','followup'].includes(selected)});
++    withFollowupPlan: ['publicDto','followup'].includes(selected), withControlsPlan: ['detailFilter','controls'].includes(selected)});
+   const activeRuntime = (selected === 'base' ? f.servingPlan : selected === 'retained' ? f.retainedPlan
+-    : selected === 'publicDto' ? f.retainedPublicDtoPlan : f.codePlan).runtimeSha;
++    : selected === 'publicDto' ? f.retainedPublicDtoPlan : selected === 'detailFilter' ? f.retainedDetailFilterPlan : f.codePlan).runtimeSha;
+   const initial = accepted(f, {runtimeSha: activeRuntime,
+     sourceObservedAt: '2026-11-25T14:05:00.000Z', acceptedAt: '2026-11-25T14:10:00.000Z'});
+   const empty = () => ({found: false, etag: null, sha256: null, value: null});
+@@ -491,10 +497,10 @@ for (const selected of ['base', 'retained', 'candidate', 'publicDto', 'followup'
+   assert.deepEqual(await storage.read('accepted'), initial);
+ });
+ 
+-for (const selected of ['retained', 'candidate', 'publicDto', 'followup']) test('due source preparation keeps the accepted ' + selected + ' runtime and image at the real stage boundary', async t => {
++for (const selected of ['retained', 'candidate', 'publicDto', 'followup', 'detailFilter', 'controls']) test('due source preparation keeps the accepted ' + selected + ' runtime and image at the real stage boundary', async t => {
+   const f = await fixture(t, {withRetainedPlan: ['retained','candidate'].includes(selected),
+-    withFollowupPlan: ['publicDto','followup'].includes(selected)});
+-  const plan = selected === 'retained' ? f.retainedPlan : selected === 'publicDto' ? f.retainedPublicDtoPlan : f.codePlan;
++    withFollowupPlan: ['publicDto','followup'].includes(selected), withControlsPlan: ['detailFilter','controls'].includes(selected)});
++  const plan = selected === 'retained' ? f.retainedPlan : selected === 'publicDto' ? f.retainedPublicDtoPlan : selected === 'detailFilter' ? f.retainedDetailFilterPlan : f.codePlan;
+   const clock = '2026-11-26T14:00:00.000Z', initial = accepted(f, {runtimeSha: plan.runtimeSha,
+     sourceObservedAt: '2026-11-25T14:05:00.000Z', acceptedAt: '2026-11-25T14:10:00.000Z'});
+   const empty = () => ({found: false, etag: null, sha256: null, value: null});
+@@ -863,3 +869,55 @@ test('terminal image entry refuses changed authority, unreviewed current runtime
+     assert.deepEqual(f.calls, f.checkoutCalls); assert.equal(f.args.publication, f.fresh);
+   }
+ });
++
++
++test('UI successor adds only its exact accepted7362 archive and preserves all five selectable serving profiles',async t=>{
++  const f=await fixture(t,{withControlsPlan:true}),plans=await readChinaDailyPlans(f.control);
++  const raw=await fs.readFile(path.join(f.control,'.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json'));
++  assert.equal(raw.length,19034);assert.equal(hash(raw),'b806e2b9289e2a7b4b69e8aa6e28f17d7cacf8ff30e10cf3b489cfc519c29d19');
++  assert.equal(plans.servingPlans.length,5);
++  assert.equal(f.codePlan.retainedRuntime,f.retainedDetailFilterPlan.runtimeSha);
++  assert.equal(f.retainedDetailFilterPlan.retainedRuntime,f.retainedPublicDtoPlan.runtimeSha);
++  for(const plan of plans.servingPlans){
++    assert.deepEqual(selectChinaDailyServingPlan(plans,plan.runtimeSha),plan);
++    assert.equal(plan.pricingRuntimeSha,f.pricingPlan.runtimeSha);assert.equal(plan.pricingRuntimeTree,f.pricingPlan.runtimeTree);
++  }
++  const checkouts=f.calls.filter(args=>args[0]==='worktree');
++  assert.deepEqual(checkouts.map(args=>args[4]),[f.pricingPlan.runtimeSha,...plans.servingPlans.map(p=>p.runtimeSha)]);
++  assert.equal(new Set(checkouts.map(args=>args[3])).size,6);
++});
++
++test('UI archive or exact source corruption fails before checkout, storage, lease, source or host',async t=>{
++  const cases=[
++    ['missing7362','retained_detail_filter_plan_required',async(f,x)=>fs.unlink(x.archive)],
++    ['altered7362 bytes','retained_detail_filter_plan_source',async(f,x)=>fs.appendFile(x.archive,'\n')],
++    ['orphan7362','retained_detail_filter_plan_profile',f=>{f.codePlan=structuredClone(f.retainedDetailFilterPlan);}],
++    ['unknown UI retaining7362','retained_detail_filter_plan_profile',f=>{f.codePlan.runtimeSha='e'.repeat(40);}],
++    ['missing with unknown UI retaining7362','retained_detail_filter_plan_required',async(f,x)=>{f.codePlan.runtimeSha='e'.repeat(40);await fs.unlink(x.archive);}],
++    ['wrong UI tree','retained_detail_filter_plan_profile',f=>{f.codePlan.runtimeTree='e'.repeat(40);}],
++    ['wrong UI diff','retained_detail_filter_plan_profile',f=>{f.codePlan.runtimeDiffSha256='e'.repeat(64);}],
++    ['missing UI source','retained_detail_filter_plan_profile',f=>{f.codePlan.runtimeFiles.pop();}],
++    ['wrong UI predecessor','retained_detail_filter_plan_profile',f=>{f.codePlan.retainedRuntime=f.retainedPublicDtoPlan.runtimeSha;}],
++    ['wrong UI policy','retained_detail_filter_plan_profile',f=>{delete f.codePlan.countAcceptance;}],
++    ['missing69','retained_public_dto_plan_required',async(f,x)=>fs.unlink(x.dto)],
++    ['altered69','retained_public_dto_plan_source',async(f,x)=>fs.appendFile(x.dto,'\n')],
++    ['missing1b7','retained_plan_required',async(f,x)=>fs.unlink(x.old)],
++    ['changed UI pricing','plans',f=>{f.codePlan.pricingRuntimeSha='e'.repeat(40);}],
++    ['duplicate7362','plans',f=>{f.servingPlan=structuredClone(f.retainedDetailFilterPlan);}],
++    ['duplicate UI','plans',f=>{f.servingPlan=structuredClone(f.codePlan);}],
++  ];
++  for(const [label,code,change]of cases)await t.test(label,async t=>{
++    const f=await fixture(t,{withControlsPlan:true}),directory=path.join(f.control,'.github/operations/catalog-next');
++    await change(f,{archive:path.join(directory,'china-retained-detail-filter-serving-plan.json'),
++      dto:path.join(directory,'china-retained-public-dto-serving-plan.json'),old:path.join(directory,'china-retained-serving-plan.json')});
++    await fs.writeFile(path.join(directory,'china-code-serving-plan.json'),JSON.stringify(f.codePlan));
++    await fs.writeFile(path.join(directory,'china-serving-plan.json'),JSON.stringify(f.servingPlan));
++    const expected=new RegExp('^china_daily_entry_'+code+'$');
++    await assert.rejects(readChinaDailyPlans(f.control),error=>expected.test(error.message));
++    await assert.rejects(checkoutChinaDailyRuntimes({root:f.control,runnerTemp:f.temporary,git:()=>assert.fail('invalid checkout')}),error=>expected.test(error.message));
++    await assert.rejects(runChinaDailyEntry({root:f.control,environment:{...env('schedule'),JSON_STORAGE_DRIVER:'object',RUNNER_TEMP:f.temporary},capabilities:{
++      verifyInvocation:()=>({version:1,event:'schedule',sourceSha:sha}),verifyBaselines:()=>{},createStorage:()=>assert.fail('invalid storage'),
++      createRelease:()=>assert.fail('invalid host'),runCycle:()=>assert.fail('invalid lease or source'),
++    }}),error=>expected.test(error.message));
++  });
++});
+diff --git a/tests/catalog-next-filter-persistence-workflow.test.mjs b/tests/catalog-next-filter-persistence-workflow.test.mjs
+index d4dac899797dd3f6c62294e8e551b72fa4152652..a49f4e814df74dc7c6603c15eb3aa089bb1c8bc7 100644
+--- a/tests/catalog-next-filter-persistence-workflow.test.mjs
++++ b/tests/catalog-next-filter-persistence-workflow.test.mjs
+@@ -25,14 +25,14 @@ function reportVerifierSource(step) {
+ test('both workflows gate the exact runtime before build/host and preserve separate JSON/PNG evidence', () => {
+   for (const [index, text] of workflows.entries()) {
+     const step = oneStep(text, verificationName), artifact = oneStep(text, artifactName);
+-    assert(text.includes("'filter_persistence_required=' + isJapanDetailFilterStabilityProfile(plan)"), names[index]);
+-    assert(text.includes("import {isJapanDetailFilterStabilityProfile} from './scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs'"));
++    assert(text.includes("'filter_persistence_required=' + isCatalogFilterPersistenceFamilyProfile(plan)"), names[index]);
++    assert(text.includes("import {isCatalogFilterPersistenceFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs'"));
+     assert(step.includes("if: steps.photo_scope.outputs.filter_persistence_required == 'true'"));
+     for (const key of ['LIVE_ORIGIN', 'FILTER_PERSISTENCE_BASELINE_SOURCE', 'FILTER_PERSISTENCE_BUILD_ONLY'])
+       assert(step.includes(key + ": ''"), key);
+     assert(step.includes('FILTER_PERSISTENCE_OUT: artifacts/catalog-filter-persistence'));
+     assert(step.includes('set -euo pipefail'));
+-    assert(step.includes('assert(isJapanDetailFilterStabilityProfile(plan));'));
++    assert(step.includes('assert(isCatalogFilterPersistenceFamilyProfile(plan));'));
+     const driver = step.indexOf('node tests/browser/catalog-filter-persistence.mjs');
+     const sourceCheck = step.indexOf('verifyRuntimeTestsCheckout(path.join(');
+     const runtimeCwd = step.indexOf('cd "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"');
+diff --git a/tests/catalog-next-japan-detail-filter-stability-runtime-tests.test.mjs b/tests/catalog-next-japan-detail-filter-stability-runtime-tests.test.mjs
+index 965b916b570d17e6c1af0e63260d1f110cedba78..a185039539d2f99b0db7bda026f03ebe3fcc11a9 100644
+--- a/tests/catalog-next-japan-detail-filter-stability-runtime-tests.test.mjs
++++ b/tests/catalog-next-japan-detail-filter-stability-runtime-tests.test.mjs
+@@ -1,3 +1,4 @@
++import {catalogFilterControlsUiPlan} from './helpers/catalog-filter-controls-ui-fixture.mjs';
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import {spawnSync} from 'node:child_process';
+@@ -95,3 +96,13 @@ test('detail/filter selector fails closed before any runner when a prior or new
+   }
+   assert.deepEqual(results.at(-1),{passed:false,error:'china_photo_runtime_tests_failed',verifyCalls:2,testCalls:1});
+ });
++
++
++test('UI successor retains the exact complete7362 unit selection, with no compatibility patch or runner override',()=>{
++  const [previous,next,failed]=run([{plan:japanDetailFilterStabilityPlan()},
++    {plan:catalogFilterControlsUiPlan()},{plan:catalogFilterControlsUiPlan(),exit:1}]);
++  assert.equal(previous.passed,true);assert.equal(next.passed,true);
++  assert.deepEqual(next.files,previous.files);
++  assert.equal(next.patch,false);assert.equal(next.verifyCalls,2);assert.equal(next.testCalls,1);
++  assert.deepEqual(failed,{passed:false,error:'china_photo_runtime_tests_failed',verifyCalls:2,testCalls:1});
++});
+diff --git a/tests/catalog-next-japan-detail-filter-stability-scope.test.mjs b/tests/catalog-next-japan-detail-filter-stability-scope.test.mjs
+index 6ba8b33a9f8e410673c8314fe57e5585f3f626e3..65eb6208f8b1988384949d3214be83f33b9df75d 100644
+--- a/tests/catalog-next-japan-detail-filter-stability-scope.test.mjs
++++ b/tests/catalog-next-japan-detail-filter-stability-scope.test.mjs
+@@ -56,7 +56,7 @@ test('unknown successor tuples, policies and source paths fail before any Git or
+     await assert.rejects(scope.verifyJapanDetailFilterStabilityReviewedSource({plan,git}),/reviewed_release/);
+   }
+   assert.equal(reads,0);
+-  const plan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/china-code-serving-plan.json',import.meta.url)));
++  const plan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json',import.meta.url)));
+   const revision='a'.repeat(40),forbidden=()=>assert.fail('invalid successor cannot contact storage, stage or recover');
+   await assert.rejects(runChinaCodeCycle({plan:{...plan,runtimeTree:'e'.repeat(40)},imageId:'sha256:'+'f'.repeat(64),
+     invocation:{version:1,sourceSha:revision},owner:{revision},storage:{assertPrivateBucket:forbidden},
+diff --git a/tests/catalog-next-sharing-restoration-host.test.mjs b/tests/catalog-next-sharing-restoration-host.test.mjs
+index c932b2035d9f4272bf14bcfae845562fb0047e38..05aaf04a60606638ce038c319c6724996fc138be 100644
+--- a/tests/catalog-next-sharing-restoration-host.test.mjs
++++ b/tests/catalog-next-sharing-restoration-host.test.mjs
+@@ -1,6 +1,9 @@
+ import {japanDetailFilterStabilityPlan,japanDetailFilterStabilityFixtureProof} from './helpers/japan-detail-filter-stability-fixture.mjs';
+ import {japanDetailFilterStabilityStateFixture,japanDetailFilterStabilityEvidence} from './helpers/japan-detail-filter-stability-state-fixture.mjs';
+ import {JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs';
++import {catalogFilterControlsUiPlan,catalogFilterControlsUiFixtureProof} from './helpers/catalog-filter-controls-ui-fixture.mjs';
++import {catalogFilterControlsUiStateFixture,catalogFilterControlsUiEvidence} from './helpers/catalog-filter-controls-ui-state-fixture.mjs';
++import {CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs';
+ import {japanChassisPublicDtoStateFixture} from './helpers/japan-chassis-public-dto-state-fixture.mjs';
+ import {JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-chassis-public-dto-code-scope.mjs';
+ import {japanChassisPublicDtoPlan,japanChassisPublicDtoFixtureProof} from './helpers/japan-chassis-public-dto-fixture.mjs';
+@@ -502,3 +505,81 @@ print(json.dumps({'genericLegacyTuples':len(tuples),'missingPolicyAndReceiptFiel
+ `,{hostPlan,previous:state.previous.accepted,accepted:done.accepted}),{genericLegacyTuples:6,missingPolicyAndReceiptFieldsRejected:true,
+   unboundCodeAndGenerationRejected:true,boundOrdinaryGenerationAccepted:true,externalIO:0});
+ });
++
++test('UI controls preserve eleven sealed reports and all existing MINI/N BOX/FIT requirements in actual serialized init',()=>{
++  const report=miniRelatedCountLiveReport(),plan=catalogFilterControlsUiPlan();
++  const binding={runtimeSha:plan.runtimeSha,nonce:report.nonce,oracleSha256:report.oracleSha256,
++    generationManifestSha256:report.generationManifestSha256,checkedAt:report.checkedAt};
++  assert.deepEqual(run(hostHarness,{report,plan,hostPlan:serializedInitPlan(plan,report),
++    fixtures:catalogFilterControlsUiFixtureProof(),source:CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF,
++    usability:selectionUsabilityLiveReport(binding),entry:true,chassis:japanChassisReliabilityLiveReport(binding)}),
++    {actualSerializedInitShape:true,savedBoundedLive:true,inheritedProofsMandatory:true,negativeCases:29,externalIO:0,
++      additionalCases:15,entry:true,chassisAdditionalCases:17});
++});
++
++test('Python UI plan and receipt reject legacy fallbacks, wrong retained image and unbound code or daily identity',async()=>{
++ const state=await catalogFilterControlsUiStateFixture();
++ const done=await state.state.commit({lease:state.lease,...state.staged,
++  evidence:catalogFilterControlsUiEvidence(state.candidate,state.nonce,state.previous.accepted)});
++ const hostPlan={...serializedInitPlan(catalogFilterControlsUiPlan(),miniRelatedCountLiveReport()),nonce:state.nonce};
++ assert.deepEqual(run(String.raw`
++import base64,copy,importlib.util,json,sys
++s=importlib.util.spec_from_file_location('host',sys.argv[1]);h=importlib.util.module_from_spec(s);s.loader.exec_module(h)
++d=json.load(sys.stdin);current=d['previous']['value']['current'];plan=d['hostPlan'];accepted=d['accepted']['value']['current']
++assert current['runtimeSha']==h.CATALOG_FILTER_CONTROLS_UI_RETAINED and current['imageId']==h.CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE
++plan.update(servingCalculationVersion=h.CALCULATION,pricingRuntimeSha=current['pricingRuntimeSha'],generationId=current['generationId'],
++ generationManifestSha256=current['generationManifestSha256'],privateGenerationReceiptSha256=current['receiptSha256'],
++ sourceDescriptorSha256=current['sourceDescriptorSha256'],previousAcceptedState=d['previous']['value'],
++ previousAcceptedETag=d['previous']['etag'],previousAcceptedStateSha256=d['previous']['sha256'])
++plan.pop('codeImageStorageProof',None)
++def files(value):
++ value['files']=[{'name':name,'bytes':1,'compressedBytes':2,'compressedSha256':'1'*64,
++  'sha256':value['generationManifestSha256'] if name=='GENERATION.json' else
++  '32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59' if name=='accepted-speed-baseline.json' else '2'*64}
++  for name in sorted(h.described_files(value))]
++def refused(call,code):
++ try:call()
++ except h.ReleaseError as error:assert str(error)=='china_host_'+code,str(error)
++ else:raise AssertionError('required rejection: '+code)
++def update(reference,receipt):
++ raw=h.json_bytes(receipt);reference['proof'].update(hostReceiptBase64=base64.b64encode(raw).decode(),hostReceiptSha256=h.sha(raw))
++files(plan);h.validate_plan(plan);h.accepted_reference_receipt(accepted)
++wrong=copy.deepcopy(plan);reference=wrong['previousAcceptedState']['current'];reference['imageId']='sha256:'+'0'*64
++receipt=json.loads(base64.b64decode(reference['proof']['hostReceiptBase64']));receipt['imageId']=reference['imageId'];update(reference,receipt)
++wrong['previousAcceptedStateSha256']=h.canonical_sha(wrong['previousAcceptedState'])
++refused(lambda:h.validate_plan(wrong),'source_count_retained_image')
++for key in ('codeScope','acceptancePolicy','countAcceptance','retainedRuntime'):
++ bad=copy.deepcopy(plan);bad.pop(key,None);refused(lambda:h.validate_plan(bad),'code_catalog_filter_controls_ui_identity')
++for key in ('pricingRuntimeSha','generationId','privateGenerationReceiptSha256','sourceDescriptorSha256'):
++ bad=copy.deepcopy(plan);bad[key]='f'*40 if key=='pricingRuntimeSha' else 'gen_china_999_1' if key=='generationId' else 'f'*64
++ refused(lambda:h.validate_plan(bad),'code_only_identity')
++for runtime,image in ((h.JAPAN_DETAIL_FILTER_STABILITY_RETAINED,h.JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE),
++ (h.JAPAN_STABILITY_SOURCE_COUNT_RETAINED,h.JAPAN_STABILITY_SOURCE_COUNT_RETAINED_IMAGE)):
++ bad=copy.deepcopy(plan);bad['retainedRuntime']=runtime;refused(lambda:h.validate_plan(bad),'code_catalog_filter_controls_ui_identity')
++ wrong=copy.deepcopy(accepted);receipt=json.loads(base64.b64decode(wrong['proof']['hostReceiptBase64']))
++ receipt.update(retainedRuntimeSha=runtime,retainedImageId=image);update(wrong,receipt)
++ refused(lambda:h.accepted_reference_receipt(wrong),'filter_controls_ui_code_receipt')
++for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag',
++ 'previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId'):
++ wrong=copy.deepcopy(accepted);receipt=json.loads(base64.b64decode(wrong['proof']['hostReceiptBase64']));receipt.pop(key,None);update(wrong,receipt)
++ refused(lambda:h.accepted_reference_receipt(wrong),'filter_controls_ui_code_receipt')
++generation=copy.deepcopy(plan);generation.update(mode='generation-update',retainedRuntime=accepted['runtimeSha'],
++ imageId=accepted['imageId'],nonce='9'*32,generationId='gen_china_105_1',generationManifestSha256='a'*64,
++ privateGenerationReceiptSha256='b'*64,sourceDescriptorSha256='c'*64,previousAcceptedState=d['accepted']['value'],
++ previousAcceptedETag=d['accepted']['etag'],previousAcceptedStateSha256=d['accepted']['sha256'])
++for key in ('codeScope','acceptancePolicy','countAcceptance','codeSourcePlanSha256','codeSourceOracleSha256','codeImageStorageProof'):
++ generation.pop(key,None)
++files(generation);h.validate_plan(generation)
++ordinary=copy.deepcopy(accepted);receipt=json.loads(base64.b64decode(ordinary['proof']['hostReceiptBase64']))
++for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag',
++ 'previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId'):receipt.pop(key,None)
++for key in ('countAcceptance','timingPolicy','speedGateRequired','timingObserved'):receipt['browser'].pop(key,None)
++receipt['browser']['speedPassed']=True;update(ordinary,receipt);h.accepted_reference_receipt(ordinary)
++h.CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE='__ACCEPTED_RELEASE97_IMAGE_REQUIRED__'
++for value in (plan,generation):refused(lambda:h.validate_plan(value),'code_catalog_filter_controls_ui_unbound')
++for value in (accepted,ordinary):refused(lambda:h.accepted_reference_receipt(value),'filter_controls_ui_unbound')
++print(json.dumps({'exactAccepted97':True,'legacyFallbackRejected':True,'wrongImageRejected':True,
++ 'codeSourcePreserved':True,'ordinaryGenerationAllowed':True,'unboundCodeAndGenerationRejected':True,'externalIO':0}))
++`,{hostPlan,previous:state.previous.accepted,accepted:done.accepted}),{exactAccepted97:true,legacyFallbackRejected:true,
++  wrongImageRejected:true,codeSourcePreserved:true,ordinaryGenerationAllowed:true,unboundCodeAndGenerationRejected:true,externalIO:0});
++});
+diff --git a/tests/helpers/catalog-filter-controls-ui-fixture.mjs b/tests/helpers/catalog-filter-controls-ui-fixture.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b9a8d055a0398ba15385c0bec559b274f04a98f3
+--- /dev/null
++++ b/tests/helpers/catalog-filter-controls-ui-fixture.mjs
+@@ -0,0 +1,13 @@
++// Synthetic admission fixtures only; no browser, host or supplier evidence.
++import {CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF, CATALOG_FILTER_CONTROLS_UI_CODE_PATHS}
++  from '../../scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs';
++import {japanChassisReliabilityFixtureProof, japanChassisReliabilityBrowserReport}
++  from './japan-chassis-reliability-fixture.mjs';
++
++export const catalogFilterControlsUiPlan = () => ({...CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF,
++  mode:'code-update', codeScope:'catalog-japan-stability-v1', runtimeFiles:[...CATALOG_FILTER_CONTROLS_UI_CODE_PATHS],
++  acceptancePolicy:'japan-functional-observed-timing-v1', countAcceptance:'japan-source-count-v1'});
++export const catalogFilterControlsUiFixtureProof = (plan=catalogFilterControlsUiPlan()) =>
++  japanChassisReliabilityFixtureProof(plan);
++export const catalogFilterControlsUiBrowserReport = (plan=catalogFilterControlsUiPlan()) =>
++  japanChassisReliabilityBrowserReport(plan);
+diff --git a/tests/helpers/catalog-filter-controls-ui-state-fixture.mjs b/tests/helpers/catalog-filter-controls-ui-state-fixture.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0dd1b31816e31772dff34fb161f4ec5b1e8689c9
+--- /dev/null
++++ b/tests/helpers/catalog-filter-controls-ui-state-fixture.mjs
+@@ -0,0 +1,42 @@
++import {CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE, CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF}
++  from '../../scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs';
++import {JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF}
++  from '../../scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs';
++import {japanChassisPublicDtoEvidence} from './japan-chassis-public-dto-state-fixture.mjs';
++// Synthetic accepted chain with no host or network access.
++import {JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF,JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED_IMAGE} from '../../scripts/catalog-next/japan-chassis-fixture-compatibility-code-scope.mjs';
++import {JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_RUNTIME,JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_IMAGE,
++  JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF} from '../../scripts/catalog-next/japan-chassis-public-dto-code-scope.mjs';
++import {SELECTION_USABILITY_EXACT_SOURCE_PROOF,SELECTION_USABILITY_RETAINED_IMAGE,
++  SELECTION_ENTRY_EXACT_SOURCE_PROOF,SELECTION_ENTRY_RETAINED_IMAGE} from '../../scripts/catalog-next/selection-usability-code-scope.mjs';
++import {sharingRestorationStateFixture,SHARING_RESTORATION_STATE_EXPIRES_AT}
++  from './sharing-restoration-state-fixture.mjs';
++import {chassisReliabilityHash as hash} from './japan-chassis-reliability-fixture.mjs';
++
++export async function catalogFilterControlsUiStateFixture(){
++  const f=await sharingRestorationStateFixture({candidateImage:SELECTION_USABILITY_RETAINED_IMAGE});
++  let previous=await f.state.commit({lease:f.lease,...f.staged,evidence:f.evidence});
++  await f.state.releaseLease({lease:f.lease});
++  for(const [runtimeSha,imageId,nonce,fitRequired] of [
++    [SELECTION_USABILITY_EXACT_SOURCE_PROOF.runtimeSha,SELECTION_ENTRY_RETAINED_IMAGE,'e'.repeat(32),false],
++    [SELECTION_ENTRY_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_RETAINED_IMAGE,'f'.repeat(32),false],
++    [JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_IMAGE,'c'.repeat(32),true],
++    [JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE,'b'.repeat(32),true],
++    [JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF.runtimeSha,CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE,'a'.repeat(32),true],
++  ]){
++    const lease=await f.state.acquireLease({previous:await f.state.read('lease'),owner:f.owner,nonce,
++      expiresAt:SHARING_RESTORATION_STATE_EXPIRES_AT});
++    const candidate={...f.candidate,runtimeSha,imageId};
++    const staged=await f.state.reserve({lease,previous:previous.accepted,previousIntent:previous.intent,candidate,transition:'code-update'});
++    previous=await f.state.commit({lease,...staged,evidence:japanChassisPublicDtoEvidence(candidate,nonce,previous.accepted,{fitRequired})});
++    await f.state.releaseLease({lease});
++  }
++  const nonce='d'.repeat(32),lease=await f.state.acquireLease({previous:await f.state.read('lease'),owner:f.owner,nonce,
++    expiresAt:SHARING_RESTORATION_STATE_EXPIRES_AT});
++  const candidate={...f.candidate,runtimeSha:CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha,
++    imageId:'sha256:'+hash('synthetic controls UI candidate')};
++  const staged=await f.state.reserve({lease,previous:previous.accepted,previousIntent:previous.intent,candidate,transition:'code-update'});
++  return {...f,previous,current:previous.accepted.value.current,candidate,nonce,lease,staged};
++}
++
++export {japanChassisPublicDtoEvidence as catalogFilterControlsUiEvidence} from './japan-chassis-public-dto-state-fixture.mjs';

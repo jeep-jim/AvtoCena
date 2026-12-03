@@ -1,3 +1,5 @@
+import {isCatalogFilterControlsUiProfile, catalogFilterControlsUiSourceProofPassed,
+  verifyCatalogFilterControlsUiReviewedSource} from './catalog-filter-controls-ui-code-scope.mjs';
 import {isJapanDetailFilterStabilityProfile, japanDetailFilterStabilitySourceProofPassed,
   verifyJapanDetailFilterStabilityReviewedSource} from './japan-detail-filter-stability-code-scope.mjs';
 import {isJapanChassisPublicDtoProfile, japanChassisPublicDtoSourceProofPassed,
@@ -167,7 +169,9 @@ export async function verifySelectionEntryReviewedSource({git, plan}) {
 }
 
 export const isJapanChassisReliabilityFamilyProfile = plan =>
-  isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan);
+  isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan) || isCatalogFilterControlsUiProfile(plan);
+export const isCatalogFilterPersistenceFamilyProfile = plan =>
+  isJapanDetailFilterStabilityProfile(plan) || isCatalogFilterControlsUiProfile(plan);
 export const isSelectionEntryFamilyProfile = plan =>
   isSelectionEntryProfile(plan) || isJapanChassisReliabilityFamilyProfile(plan);
 export const isSelectionUsabilityFamilyProfile = plan =>
@@ -177,7 +181,8 @@ export const isSelectionUsabilityFamilyProfile = plan =>
 export const isSelectionSocialPreviewFamilyProfile = plan =>
   isSelectionSocialPreviewProfile(plan) || isSelectionUsabilityFamilyProfile(plan);
 export const selectionSocialPreviewFamilySourceProofPassed = (proof, plan) =>
-  isJapanDetailFilterStabilityProfile(plan) ? japanDetailFilterStabilitySourceProofPassed(proof, plan)
+  isCatalogFilterControlsUiProfile(plan) ? catalogFilterControlsUiSourceProofPassed(proof, plan)
+    : isJapanDetailFilterStabilityProfile(plan) ? japanDetailFilterStabilitySourceProofPassed(proof, plan)
     : isJapanChassisPublicDtoProfile(plan) ? japanChassisPublicDtoSourceProofPassed(proof, plan)
     : isJapanChassisFixtureCompatibilityProfile(plan) ? japanChassisFixtureCompatibilitySourceProofPassed(proof, plan)
     : isJapanChassisSourceRecoveryProfile(plan) ? japanChassisSourceRecoverySourceProofPassed(proof, plan)
@@ -186,7 +191,8 @@ export const selectionSocialPreviewFamilySourceProofPassed = (proof, plan) =>
     : isSelectionUsabilityProfile(plan) ? selectionUsabilitySourceProofPassed(proof, plan)
     : selectionSocialPreviewSourceProofPassed(proof, plan);
 export const verifySelectionSocialPreviewFamilyReviewedSource = options =>
-  isJapanDetailFilterStabilityProfile(options.plan) ? verifyJapanDetailFilterStabilityReviewedSource(options)
+  isCatalogFilterControlsUiProfile(options.plan) ? verifyCatalogFilterControlsUiReviewedSource(options)
+    : isJapanDetailFilterStabilityProfile(options.plan) ? verifyJapanDetailFilterStabilityReviewedSource(options)
     : isJapanChassisPublicDtoProfile(options.plan) ? verifyJapanChassisPublicDtoReviewedSource(options)
     : isJapanChassisFixtureCompatibilityProfile(options.plan) ? verifyJapanChassisFixtureCompatibilityReviewedSource(options)
     : isJapanChassisSourceRecoveryProfile(options.plan) ? verifyJapanChassisSourceRecoveryReviewedSource(options)

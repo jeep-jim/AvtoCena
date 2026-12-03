@@ -1,0 +1,55 @@
+✔ catalog brand picker is a multiselect with logos and live compatible model counts (0.930547ms)
+✔ desktop advanced selects are outside the range input shell and count sits with chips (0.454526ms)
+✔ brand rail captures the pointer only after real drag movement (0.374086ms)
+✔ redesigned desktop filters keep their own nested layout (1.019332ms)
+✔ selected catalog filters stay visible even when the result facet is empty (2.049351ms)
+✔ electric filter reuses the directory without launching a duplicate catalog search (0.657453ms)
+✔ catalog filters apply automatically and show the active query (0.507588ms)
+✔ catalog filters use direct range inputs, quick presets and a real mobile bottom sheet (2.032498ms)
+✔ the single public catalog search route owns filtered facets and live rates (1.041068ms)
+✔ cards show documented power labels and only allow qualified unpriced states (0.280694ms)
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module '../../../../scripts/catalog-next/query-index.mjs'
+Require stack:
+- /workspace/scratch/483fe3e751c3/catalog-filter-layout-7362/apps/web/lib/catalog/china-local-reader.ts
+- /workspace/scratch/483fe3e751c3/catalog-filter-layout-7362/apps/web/lib/catalog/china-public-aggregate.ts
+- /workspace/scratch/483fe3e751c3/catalog-filter-layout-7362/apps/web/lib/catalog/storage.ts
+- /workspace/scratch/483fe3e751c3/catalog-filter-layout-7362/tests/catalog-multiple-models.test.ts
+    at node:internal/modules/cjs/loader:1564:15
+    at T._resolveFilename (file:///workspace/scratch/1feaeb538e87/encar-candidate/node_modules/tsx/dist/register-D5KIhaFJ.mjs:2:15244)
+    at nextResolveSimple (/workspace/scratch/1feaeb538e87/encar-candidate/node_modules/tsx/dist/register-BLUABhh3.cjs:10:1017)
+    at /workspace/scratch/1feaeb538e87/encar-candidate/node_modules/tsx/dist/register-BLUABhh3.cjs:9:4613
+    at /workspace/scratch/1feaeb538e87/encar-candidate/node_modules/tsx/dist/register-BLUABhh3.cjs:9:3894
+    at resolveTsPaths (/workspace/scratch/1feaeb538e87/encar-candidate/node_modules/tsx/dist/register-BLUABhh3.cjs:10:770)
+    at Module._resolveFilename (/workspace/scratch/1feaeb538e87/encar-candidate/node_modules/tsx/dist/register-BLUABhh3.cjs:10:1171)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at defaultResolve (node:internal/modules/cjs/loader:1199:20) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    '/workspace/scratch/483fe3e751c3/catalog-filter-layout-7362/apps/web/lib/catalog/china-local-reader.ts',
+    '/workspace/scratch/483fe3e751c3/catalog-filter-layout-7362/apps/web/lib/catalog/china-public-aggregate.ts',
+    '/workspace/scratch/483fe3e751c3/catalog-filter-layout-7362/apps/web/lib/catalog/storage.ts',
+    '/workspace/scratch/483fe3e751c3/catalog-filter-layout-7362/tests/catalog-multiple-models.test.ts'
+  ]
+}
+
+Node.js v24.22.3
+✖ tests/catalog-multiple-models.test.ts (546.173853ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1406.545826
+
+✖ failing tests:
+
+test at tests/catalog-multiple-models.test.ts:1:1
+✖ tests/catalog-multiple-models.test.ts (546.173853ms)
+  'test failed'

@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "kind": "catalog-filter-controls-independent-core-review-v1",
+  "reviewedAtUtc": "2026-12-03T09:49:06.451857Z",
+  "verdict": "no_open_blockers_in_bounded_review",
+  "baseControllerSha": "15ba57f8f71f7573dc16a600cd148339274f581b",
+  "candidateRuntimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "candidateRuntimeTree": "ea1afe54a5e83929726b76ca3e37452ee75da9ff",
+  "sourcePreparationSha256": "6f178c31595243991ad371e04a0fc260180e89d7b7c442de3b4d91b5b4a937cc",
+  "files": [
+    {
+      "path": "scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs",
+      "bytes": 8061,
+      "sha256": "186609c3dbccbe3c6ea0b508c7f17f198445ebe07dac7adaacfd65d03e09695a"
+    },
+    {
+      "path": "scripts/catalog-next/daily-entry.mjs",
+      "bytes": 25293,
+      "sha256": "47c3fe0f1bd232086ee2c6b40e4f4e8ff31f1e2b26b04effc5a9cf0938b6a1c0"
+    },
+    {
+      "path": "scripts/catalog-next/code-entry.mjs",
+      "bytes": 22306,
+      "sha256": "78a712cb3b5e8e0afc9b061c67f1373bb16f3d566019015009a1ae95b403fd0c"
+    },
+    {
+      "path": "scripts/catalog-next/china-state.mjs",
+      "bytes": 61530,
+      "sha256": "fe327c5b92a84ba75eb0ce0f68f2a81a7c68d899ff2ad1feb3767d1676a2fccb"
+    },
+    {
+      "path": "scripts/catalog-next/release-host.py",
+      "bytes": 535433,
+      "sha256": "6b61cb111d928f06130b8edd6ff1e47df681b80b2ec75685a936e03806639667"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+      "bytes": 18971,
+      "sha256": "4eab16f9117e9bc39f049dcf97df111583d36c2d2b59cd318eea948d38342e88"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-retained-detail-filter-serving-plan.json",
+      "bytes": 19034,
+      "sha256": "b806e2b9289e2a7b4b69e8aa6e28f17d7cacf8ff30e10cf3b489cfc519c29d19"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-retained-public-dto-serving-plan.json",
+      "bytes": 18580,
+      "sha256": "6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-retained-serving-plan.json",
+      "bytes": 19126,
+      "sha256": "a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a"
+    }
+  ],
+  "reviewed": [
+    "Exact archived7362 bytes match the base code plan before JSON use; historical69 and1b7 archives retain their pins.",
+    "Daily loader requires full exact successor and predecessor profiles, direct chain, common pricing and unique runtime identities.",
+    "Code entry preserves accepted7362 ->69 ->1b7 -> historical predecessor chain and pricing pins.",
+    "Early JS and Python new-release gates require exact binding and code-transition tuple/policy/scope/count before generic historical alternatives.",
+    "Unchanged Python accepted_predecessor binds retainedRuntime to authenticated prior current.runtimeSha and code-only generation/pricing identities.",
+    "Final JS source proof and Python mirror constants match supplied six-row native preparation; local commit identity has sole parent7362."
+  ],
+  "limitations": [
+    "Bounded independent source review, not a full controller or runtime audit.",
+    "Tests were not rerun; new bound positive tests and required native CI remain the controller owner responsibility.",
+    "No deployment, production, provider, storage or GitHub writes were performed.",
+    "No approval of actual release or future installed state is implied."
+  ],
+  "blockers": []
+}

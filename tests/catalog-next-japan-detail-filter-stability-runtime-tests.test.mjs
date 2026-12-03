@@ -1,3 +1,4 @@
+import {catalogFilterControlsUiPlan} from './helpers/catalog-filter-controls-ui-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -94,4 +95,14 @@ test('detail/filter selector fails closed before any runner when a prior or new 
     assert.equal(result.verifyCalls,1);assert.equal(result.testCalls,0);
   }
   assert.deepEqual(results.at(-1),{passed:false,error:'china_photo_runtime_tests_failed',verifyCalls:2,testCalls:1});
+});
+
+
+test('UI successor retains the exact complete7362 unit selection, with no compatibility patch or runner override',()=>{
+  const [previous,next,failed]=run([{plan:japanDetailFilterStabilityPlan()},
+    {plan:catalogFilterControlsUiPlan()},{plan:catalogFilterControlsUiPlan(),exit:1}]);
+  assert.equal(previous.passed,true);assert.equal(next.passed,true);
+  assert.deepEqual(next.files,previous.files);
+  assert.equal(next.patch,false);assert.equal(next.verifyCalls,2);assert.equal(next.testCalls,1);
+  assert.deepEqual(failed,{passed:false,error:'china_photo_runtime_tests_failed',verifyCalls:2,testCalls:1});
 });

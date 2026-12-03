@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "kind": "catalog-filter-controls-preparation",
+  "observedAt": "2026-12-03T09:44:47.388143+00:00",
+  "base": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "nativeCandidate": null,
+  "status": "prepared-for-independent-review-and-native-browser-gate",
+  "scope": {
+    "productionPaths": [
+      "apps/web/components/catalog/CatalogFilters.tsx",
+      "apps/web/components/catalog/VehicleModelSearch.tsx",
+      "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx",
+      "apps/web/components/catalog/catalog-sidebar.css"
+    ],
+    "testPaths": [
+      "tests/browser/catalog-filter-controls-fixture.tsx",
+      "tests/browser/catalog-filter-controls.mjs"
+    ],
+    "runtimeParentMustBe": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "providerRequests": 0,
+    "productionRequests": 0,
+    "externalWrites": 0
+  },
+  "requestedChanges": [
+    {
+      "requirement": "market above make and model",
+      "implementation": "Shared primary field order; includePrimary remains one column below desktop breakpoint."
+    },
+    {
+      "requirement": "power limit directly below engine capacity",
+      "implementation": "The existing checkbox is in the same range cell immediately after the existing engine control."
+    },
+    {
+      "requirement": "desktop model choices fill visible filter column",
+      "implementation": "The enhancer uses the existing brand available-height calculation for the model menu; its scroll child no longer has the inner max-height cap."
+    },
+    {
+      "requirement": "model header collapse without applying typed draft",
+      "implementation": "Existing CatalogChevron for catalog multiple selection; synchronous blur guarded; lower Apply and immediate checkbox selection retain existing behavior. Single-select Home/AutoCalc retain the original header behavior."
+    }
+  ],
+  "validation": {
+    "bundleOnly": "pass",
+    "driverSyntax": "pass",
+    "diffWhitespace": "pass",
+    "existingTargetedTests": {
+      "files": [
+        "tests/catalog-filter-layout-regression.test.ts",
+        "tests/catalog-filter-brand-polish.test.ts",
+        "tests/catalog-filter-ui.test.ts",
+        "tests/model-filter-options.test.ts",
+        "tests/catalog-filter-single-autoapply.test.ts"
+      ],
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserRun": false,
+    "localBrowserLimitation": "The local Chromium wrapper points to a missing executable. No browser installation or alternative network run was attempted.",
+    "incompleteExistingTest": {
+      "path": "tests/catalog-multiple-models.test.ts",
+      "reason": "Import blocked by missing local exact HEAD scripts/catalog-next/query-index.mjs blob 30e2e7a81e54f8b217dc5b72494bd51dbc8f881f. No source or test was weakened. Initial failed logs retained.",
+      "nativeGateUnchanged": true
+    }
+  },
+  "fixture": {
+    "mode": "offline-fixture",
+    "cases": [
+      {
+        "width": 390,
+        "height": 900,
+        "dealer": false
+      },
+      {
+        "width": 390,
+        "height": 900,
+        "dealer": true
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "dealer": false
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "dealer": true
+      }
+    ],
+    "checksPerCase": 11,
+    "screenshots": [
+      "390-public.png",
+      "390-dealer.png",
+      "1440-public.png",
+      "1440-dealer.png"
+    ],
+    "screenshotPhase": "model-picker",
+    "artifactName": "catalog-filter-controls-fixtures",
+    "outputDirectory": "artifacts/catalog-filter-controls",
+    "sourceHashesPaths": [
+      "apps/web/components/catalog/CatalogFilters.tsx",
+      "apps/web/components/catalog/VehicleModelSearch.tsx",
+      "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx",
+      "apps/web/components/catalog/catalog-sidebar.css",
+      "tests/browser/catalog-filter-controls-fixture.tsx",
+      "tests/browser/catalog-filter-controls.mjs"
+    ],
+    "acceptance": "buildOnly=false, passed=true, all 4 ordered cases and 11 named checks, zero pageErrors/externalRequests, exact sourceSha and six hashes, four decoded PNGs; numeric geometry and before/after values independently verified.",
+    "limits": {
+      "overallBrowserMilliseconds": 240000,
+      "caseMilliseconds": 55000,
+      "requestsPerCase": 200,
+      "actionTimeoutMilliseconds": 12000
+    },
+    "limitations": [
+      "Real shared components and styles with synthetic navigation/results, not Next/RSC or provider proof.",
+      "390 and 1440 Chromium viewports; not physical iOS/Android or software-keyboard evidence.",
+      "Collapse discards only unsubmitted typed input; it does not undo previously applied option selections.",
+      "Local bundle success is not a browser pass."
+    ]
+  },
+  "releaseGates": [
+    "Use the exact six-path runtime successor with sole parent 7362 and bind controller/source hashes before required CI.",
+    "Run the new bounded offline driver and strict separate report/PNG verifier before image build and before host/deployment steps.",
+    "Keep original dealer-selection, filter-persistence and sealed existing fixture/gate bundles byte-identical.",
+    "No calculation, market admission, source collection, identity/roles or publisher changes are included."
+  ],
+  "references": {
+    "manifest": {
+      "path": "file-manifest.json",
+      "sha256": "6a17574b609bf1474d8e35e05fc991f2854d2f6cb067215f80e7205f42f7b81e",
+      "bytes": 3139
+    },
+    "sourceValidation": {
+      "path": "source-validation.json",
+      "sha256": "0a8288bae265e2d2488c04a6a77d03e4d314b4467467c03c5d16071a994651e9",
+      "bytes": 2533
+    },
+    "patch": {
+      "path": "catalog-filter-controls-six-paths.patch",
+      "sha256": "2a84ccb53654b6eced1fcf82e2a5a8fedcd222c6bb3dfea791796321f7da46a4",
+      "bytes": 46488
+    },
+    "logs": [
+      {
+        "path": "bundle-only.log",
+        "sha256": "cfb7dd7c41946c81c2438c7f58931048da5d12f0ab65119edb54507a605d1ed0",
+        "bytes": 59
+      },
+      {
+        "path": "targeted-regressions-final.log",
+        "sha256": "cac1a3452dcf9680929e4492b7dcdf7228bdaec3f8ec635feecc7b88b50f5bba",
+        "bytes": 1416
+      },
+      {
+        "path": "targeted-regressions-sparse-failure-2.log",
+        "sha256": "332fa52cade91cacff10f3893f3a1897413c31473d971cd65aa49beedc2ebf0f",
+        "bytes": 3299
+      },
+      {
+        "path": "targeted-regressions.log",
+        "sha256": "6d968e5edbe871f0b6e953f4522f850a1178ed088d55b7292d3f2fa244c8f8b7",
+        "bytes": 3304
+      }
+    ]
+  },
+  "independentReview": "pending"
+}

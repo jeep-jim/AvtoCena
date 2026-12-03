@@ -1,3 +1,5 @@
+import {CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME, CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE,
+  CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF, catalogFilterControlsUiBindingReady} from './catalog-filter-controls-ui-code-scope.mjs';
 import {JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME, JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE,
   JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF, japanDetailFilterStabilityBindingReady} from './japan-detail-filter-stability-code-scope.mjs';
 import {JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_RUNTIME, JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_IMAGE,
@@ -138,8 +140,12 @@ const japanDetailFilterStabilityReceipt = receipt => japanDetailFilterStabilityB
   && receipt?.release === JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF.runtimeSha
   && receipt.retainedRuntimeSha === JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME
   && receipt.retainedImageId === JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE;
+const catalogFilterControlsUiReceipt = receipt => catalogFilterControlsUiBindingReady()
+  && receipt?.release === CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha
+  && receipt.retainedRuntimeSha === CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME
+  && receipt.retainedImageId === CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE;
 const japanChassisReliabilityFamilyReceipt = receipt =>
-  japanChassisReliabilityReceipt(receipt) || japanChassisSourceRecoveryReceipt(receipt) || japanChassisFixtureCompatibilityReceipt(receipt) || japanChassisPublicDtoReceipt(receipt) || japanDetailFilterStabilityReceipt(receipt);
+  japanChassisReliabilityReceipt(receipt) || japanChassisSourceRecoveryReceipt(receipt) || japanChassisFixtureCompatibilityReceipt(receipt) || japanChassisPublicDtoReceipt(receipt) || japanDetailFilterStabilityReceipt(receipt) || catalogFilterControlsUiReceipt(receipt);
 const sharingRestorationReceipt = receipt => sharingRestorationBindingReady()
   && receipt?.release === SHARING_RESTORATION_EXACT_SOURCE_PROOF.runtimeSha
   && receipt.retainedRuntimeSha === SHARING_RESTORATION_RETAINED_RUNTIME
@@ -175,6 +181,16 @@ function hostProof(value, reference) {
     && HASH.test(receipt.retainedContainerId ?? ''), 'host_binding');
   const browser = receipt.browser;
   const japanPolicy = receipt.acceptancePolicy === JAPAN_OBSERVED_TIMING_POLICY;
+  if (receipt.release === CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha) {
+    need(catalogFilterControlsUiBindingReady(), 'filter_controls_ui_unbound');
+    // A later generation update has no code-transition fields. A code receipt
+    // must not borrow a historical tuple from the legacy policy alternatives.
+    if (['transition', 'codeScope', 'acceptancePolicy', 'countAcceptance', 'previousAcceptedETag',
+      'previousAcceptedStateSha256', 'retainedRuntimeSha', 'retainedImageId'].some(key => Object.hasOwn(receipt, key)))
+      need(receipt.transition === 'code-update' && receipt.codeScope === JAPAN_STABILITY_CODE_SCOPE
+        && japanPolicy && receipt.countAcceptance === JAPAN_SOURCE_COUNT_POLICY
+        && catalogFilterControlsUiReceipt(receipt), 'filter_controls_ui_code_receipt');
+  }
   if (receipt.release === JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF.runtimeSha) {
     need(japanDetailFilterStabilityBindingReady(), 'detail_filter_unbound');
     // A later generation update has no code-transition fields. A code receipt

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "kind": "catalog-filter-controls-controller-validation-v1",
+  "readyForNativeCi": true,
+  "nativeCiPassed": false,
+  "releaseAccepted": false,
+  "baseController": "15ba57f8f71f7573dc16a600cd148339274f581b",
+  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "runtimeTree": "ea1afe54a5e83929726b76ca3e37452ee75da9ff",
+  "controllerPathCount": 26,
+  "patchSha256": "e3de07003a698ff80460a5b96ac9d00bb7f74108afe8b0d5d6e8f131975b2c93",
+  "fileManifestSha256": "c240d326c5c96703800de20aa49a789c0c697199a1aa1b866f1c35847ee6bf3c",
+  "sourcePreparationSha256": "6f178c31595243991ad371e04a0fc260180e89d7b7c442de3b4d91b5b4a937cc",
+  "nativeGitSourcePreflightSha256": "5c2f55785b9e2770761890f041ab6e028e54b249716a3c55da98dd2704de00d0",
+  "historicalHostFunctionsAstUnchanged": [
+    "japan_detail_filter_stability_binding_ready",
+    "japan_detail_filter_stability_identity",
+    "japan_detail_filter_stability_plan",
+    "japan_detail_filter_stability_source_proof_passed",
+    "japan_chassis_public_dto_binding_ready",
+    "japan_chassis_public_dto_identity",
+    "japan_chassis_public_dto_plan",
+    "japan_chassis_public_dto_source_proof_passed",
+    "japan_chassis_fixture_compatibility_binding_ready",
+    "japan_chassis_fixture_compatibility_identity",
+    "japan_chassis_fixture_compatibility_plan",
+    "japan_chassis_fixture_compatibility_source_proof_passed"
+  ],
+  "oldProfilesAndArchivesPreserved": true,
+  "requiredPolicyValuesPreserved": 17,
+  "sealedFixtureReports": 11,
+  "sealedFixtureCases": 82,
+  "sealedFixturePngs": 77,
+  "sealedArtifactFiles": 90,
+  "persistenceFixtureCases": 4,
+  "persistenceFixtureChecks": 30,
+  "persistenceFixturePngs": 4,
+  "controlsFixtureCases": 4,
+  "controlsFixtureChecks": 44,
+  "controlsFixturePngs": 4,
+  "tests": {
+    "initialBatch": {
+      "files": 13,
+      "tests": 342,
+      "passed": 340,
+      "failed": 2,
+      "skipped": 0,
+      "failureCause": "Local TypeScript dependency absent; both failures were ERR_MODULE_NOT_FOUND in unchanged compatibility transpilation checks.",
+      "log": "targeted-controller-tests.log",
+      "sha256": "32af3f72776ffb335ad0f9021641ffc07b32f2a2f20b07a0a5ef798e45e1f72e"
+    },
+    "environmentRepair": {
+      "typescriptVersion": "5.9.3",
+      "downloaded": false,
+      "action": "Linked the already available exact local TypeScript package into this isolated checkout."
+    },
+    "focusedResolution": {
+      "tests": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "unchangedTests": true,
+      "log": "typescript-dependent-compatibility-resolved.log",
+      "sha256": "65ed5b9af502d9e63b6a4d2a31a501fa64c7d60dc54297ec4645b8c0b4942988"
+    }
+  },
+  "limitations": [
+    "No full batch repeat: the340 successful cases retain their original outcome and only the2 import-blocked checks were repeated after repairing the local environment.",
+    "No Chromium, production build, native CI, host, provider or publication was executed by this preparation.",
+    "Final controller native source and required CI artifacts must be bound before the separate release98 invocation freeze."
+  ]
+}
