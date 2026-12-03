@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "kind": "japan-fit-gs6-post-release96-public-observation-v1",
+  "recordedAtUtc": "2026-12-03T05:17:10Z",
+  "acceptedRuntimeBeforeVisit": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "releaseRunId": 47036355498,
+  "url": "https://avtocena.com/cars/japan/Honda/FIT?chassis=GS6&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+  "navigationCount": 1,
+  "retryButtonActivated": false,
+  "selected": {
+    "market": "japan",
+    "make": "Honda",
+    "model": "FIT",
+    "chassis": "GS6",
+    "city": "Новокузнецк"
+  },
+  "visible": {
+    "title": "Honda FIT из Японии",
+    "loadedCars": 1,
+    "retainedCard": "Honda Fit HOME 4WD, 2025",
+    "status": "Показаны сохранённые автомобили. Полный список пока недоступен.",
+    "retryButtonPresent": true
+  },
+  "browserObservedNetwork": {
+    "documentStatus": 200,
+    "failedCountUrl": "https://avtocena.com/api/catalog/search?chassis=GS6&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA&make=Honda&market=japan&model=FIT&countOnly=1",
+    "failedCountStatus": 503,
+    "source": "Browser browsingIssue report on the same visible document"
+  },
+  "directSupplierApiRequestsByObserver": 0,
+  "conclusions": {
+    "completeFilteredListProven": false,
+    "filterValuesPreservedInVisibleUi": true,
+    "fullListUnavailableInThisObservation": true,
+    "exactProviderFailureReasonEstablished": false,
+    "botOrIpCauseEstablished": false
+  },
+  "limits": [
+    "The successful release96 directory check and GS6 presence do not establish a complete filtered LIST.",
+    "Browser evidence provides the site response status, not the supplier response or its cause.",
+    "Saved failure slots are volatile and must be bound by exact query hash and time before attributing them to this observation.",
+    "The screenshot detail-card incident remains separate and lacks an identified URL."
+  ]
+}

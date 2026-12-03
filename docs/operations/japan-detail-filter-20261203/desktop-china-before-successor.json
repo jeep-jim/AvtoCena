@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "kind": "public-china-desktop-filter-ui-observation-v1",
+  "recordedAtUtc": "2026-12-03T05:10:38Z",
+  "source": "Actual public website interaction through browser accessibility UI",
+  "beforeSuccessor526Deployment": true,
+  "servingRuntimeIndependentlyEstablishedByThisObservation": false,
+  "initialUrl": "https://avtocena.com/cars/china",
+  "resultUrl": "https://avtocena.com/cars/china?fuel=diesel&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+  "visibleCity": "Новокузнецк",
+  "visibleInitialChinaCount": 288235,
+  "visibleDieselChinaCount": 1546,
+  "actions": ["Open fuel filter", "Select Diesel", "Observe completed results update", "Explicitly close fuel choices"],
+  "observations": {
+    "dieselCheckedAfterUpdate": true,
+    "selectedChinaAndDieselChipsAfterUpdate": true,
+    "desktopSidebarRemainedPresent": true,
+    "fuelChoicesRemainedExpandedAfterThisSamePathQueryUpdate": true,
+    "explicitFuelDropdownCloseWorked": true,
+    "visibleResultsUpdated": true
+  },
+  "limits": [
+    "One ordinary desktop China fuel query was observed; no filter disappearance was reproduced in that particular path.",
+    "This does not test the route-branch remount defect reproduced in the offline fixture.",
+    "Mobile viewport and successor526 behavior were not tested by this observation.",
+    "Displayed counts are UI observations, not a complete independent source inventory or pricing audit.",
+    "No Japan/provider endpoint was directly queried and no lead, message or order was submitted."
+  ]
+}

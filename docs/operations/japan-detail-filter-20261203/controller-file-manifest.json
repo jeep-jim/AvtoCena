@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "kind": "japan-detail-filter-controller-file-manifest-v1",
+  "baseControllerSha": "718c220ffa8f720bad8e90c0ec87cddfb41d2e92",
+  "paths": 24,
+  "files": [
+    {
+      "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "344b8b9b5d897bbc3b2ce8ba95a10a2a9787822d",
+      "beforeSha256": "6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5",
+      "afterMode": "100644",
+      "afterBytes": 19034,
+      "afterSha256": "a894da86548dde50d9617fbc2f4a8c97e9c20a9c29fb1144bf213a68d4f72862"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-retained-public-dto-serving-plan.json",
+      "status": "added",
+      "beforeMode": null,
+      "beforeBlob": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterBytes": 18580,
+      "afterSha256": "6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5"
+    },
+    {
+      "path": ".github/workflows/catalog-next-china-photo-release.yml",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "e7f2940d5f158bf1f78bde5cad72d75fea05f195",
+      "beforeSha256": "a1dbdda9994c57e5c1c62a2762d79b39de9e9277165a1505349967c4941d76a4",
+      "afterMode": "100644",
+      "afterBytes": 50432,
+      "afterSha256": "e375d0695f23cdc6f2027d5ac72784fd52fd9d35757ec4c12c7a491c5a3308f4"
+    },
+    {
+      "path": ".github/workflows/verify-china-photo-code.yml",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "bf7e37c131911c3afa8c7463f5198e7a0526b055",
+      "beforeSha256": "913ef31c49771176100b018ee39ee7306366ccbacfe55d589d5c02d36538d3cb",
+      "afterMode": "100644",
+      "afterBytes": 58020,
+      "afterSha256": "37b24588ab569236fd305ddc4f32c5a60e0ec437edd10a0b1b5f28e49995adc8"
+    },
+    {
+      "path": "scripts/catalog-next/check-photo-runtime-tests.mjs",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "faece4c03372437025304216fcb0a97110a41179",
+      "beforeSha256": "97008678dc3881297b578ef5c1a6db65c398211bac4bdd79f7fb31436a81202d",
+      "afterMode": "100644",
+      "afterBytes": 25480,
+      "afterSha256": "b5059bc9d1ec3f1937c298dfd7b90341b051ec2435f1d5a2e52a8527c47c175a"
+    },
+    {
+      "path": "scripts/catalog-next/china-state.mjs",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "36ece8b9a73f7190791a1c2f9c7a4b39f396789f",
+      "beforeSha256": "85614b178bdbf78326e0b4a5fecfb1e4142ce2c05b101f57c74098e128655214",
+      "afterMode": "100644",
+      "afterBytes": 60112,
+      "afterSha256": "22ac9c4acde67fbe680b08e96f2a9266542e25398ecda8808129137a5e7916c5"
+    },
+    {
+      "path": "scripts/catalog-next/code-controller.mjs",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "6b0b86f692935e7ea350a0b5cbd2fc5ff134193a",
+      "beforeSha256": "a20f02ccd487a0749d1e325a7a6aeecfd1de31b4cce352bad1afce9989be5992",
+      "afterMode": "100644",
+      "afterBytes": 19609,
+      "afterSha256": "ef80c95dcab57f1d8ae76bc404cce473b3807ccd690868da2f8112590b445c2d"
+    },
+    {
+      "path": "scripts/catalog-next/code-entry.mjs",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "2b6a0ec1ad3f12976cf5396befe959f88d085fc5",
+      "beforeSha256": "389134a49c5d74d8578bdf3e9ac4dd6b0cc39e4cf497d96f6917d63eda84dddf",
+      "afterMode": "100644",
+      "afterBytes": 20087,
+      "afterSha256": "5c6930a1fc654af124315c33590f1252329d99d10edf8bca8de446f9896a4865"
+    },
+    {
+      "path": "scripts/catalog-next/daily-entry.mjs",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "025c87c192d0aaa968392a9e7b45068f87c4ee4b",
+      "beforeSha256": "0ab0597db96b742f9251744fad920eafe2f49c10bb77ea0e975437f42fc9fe5a",
+      "afterMode": "100644",
+      "afterBytes": 23601,
+      "afterSha256": "7f7aaf9cfdac37114de3add9e2391cf2a81068b24ac64efad88c8a8fc7fed325"
+    },
+    {
+      "path": "scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs",
+      "status": "added",
+      "beforeMode": null,
+      "beforeBlob": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterBytes": 9149,
+      "afterSha256": "07c1b773dca46366f48daa8863c3f5b18c79ff5b1f17a3037987a68c5f579dbb"
+    },
+    {
+      "path": "scripts/catalog-next/japan-stability-code-scope.mjs",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "4297faecdc5b0262ff3dd81d55d5c37e795a624e",
+      "beforeSha256": "ed32dc92edb8d7e34d5a77b5d8ad4445a45b96982eb70b45e63fce66cbbb1de9",
+      "afterMode": "100644",
+      "afterBytes": 68442,
+      "afterSha256": "b2c62ec86bbaf075d1da5f37ed23f2e5f59d1a8c9014ba7cd67e666d125abc0b"
+    },
+    {
+      "path": "scripts/catalog-next/release-host.py",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "ed59d1ef30eabad2c5b43f191d4a119f049127e1",
+      "beforeSha256": "2403137d0a82ef362bb038ed48a370b7800edbd2b9a924b7af46e889cd42e978",
+      "afterMode": "100644",
+      "afterBytes": 525048,
+      "afterSha256": "e5a7250281420ff312bce24f57a71cef9edc710b8bb8a50d39cfed994f79190a"
+    },
+    {
+      "path": "scripts/catalog-next/selection-usability-code-scope.mjs",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "51cea2c2d77c1c62cd7922ec7be7b5f84540e31a",
+      "beforeSha256": "a810f68121945669a788ba566b7d574a6fd1276d3ec17ccf4427f159ebd02341",
+      "afterMode": "100644",
+      "afterBytes": 26001,
+      "afterSha256": "c9c3c787c8ae95c674755b9742e1d9c71d41054ff90cc4b93533370628256cde"
+    },
+    {
+      "path": "tests/catalog-next-code-entry-predecessor.test.mjs",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "51019a1a9307ef75af957aa7c40383127a246a9b",
+      "beforeSha256": "c5b3c669b533df01ec6b31b78f6f6254ef473377a6eed49ed3938445ad395190",
+      "afterMode": "100644",
+      "afterBytes": 31820,
+      "afterSha256": "8033456bf13d52de9289f98af098e1e8110c7515d2ecd47126852b6965272489"
+    },
+    {
+      "path": "tests/catalog-next-code-entry-progress.test.mjs",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "14437e0cc39d710e49b899914849374bb539610e",
+      "beforeSha256": "585ff681660e662945251d121f769b70d080e2cc22e83c3c753b34bc0bdc8452",
+      "afterMode": "100644",
+      "afterBytes": 10893,
+      "afterSha256": "975f9bad3471a8d7f57b39401943f1edf23124888d36c5ec402b67076aeae3de"
+    },
+    {
+      "path": "tests/catalog-next-daily-entry.test.mjs",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "6e5c974850edbf9260f5756a29debab2e113795c",
+      "beforeSha256": "1a76fd524c8ca17595cb933fdd3f1e8967a8988482fd7c1bb5bd90cc5728b929",
+      "afterMode": "100644",
+      "afterBytes": 67190,
+      "afterSha256": "80ec06282e4761ac3aa1d95564bc5d45fdbc232b4e5f4929c94f326a77546bbe"
+    },
+    {
+      "path": "tests/catalog-next-filter-persistence-workflow.test.mjs",
+      "status": "added",
+      "beforeMode": null,
+      "beforeBlob": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterBytes": 8429,
+      "afterSha256": "2f918966fdb23e4a2bc23e402e74a9f7f3eb11a74c965311777c149d4fee9aee"
+    },
+    {
+      "path": "tests/catalog-next-japan-detail-filter-stability-runtime-tests.test.mjs",
+      "status": "added",
+      "beforeMode": null,
+      "beforeBlob": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterBytes": 6447,
+      "afterSha256": "93c2ef6d15d109559e8dd4a50ac8ff458fd951106497bde7c63a1af01a6fe8ac"
+    },
+    {
+      "path": "tests/catalog-next-japan-detail-filter-stability-scope.test.mjs",
+      "status": "added",
+      "beforeMode": null,
+      "beforeBlob": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterBytes": 11617,
+      "afterSha256": "afc963681aea73a6d0d257885a03172cb613679428ae9288e283a33794007427"
+    },
+    {
+      "path": "tests/catalog-next-japan-detail-filter-stability-state.test.mjs",
+      "status": "added",
+      "beforeMode": null,
+      "beforeBlob": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterBytes": 12141,
+      "afterSha256": "226af89338e830ef62a6769c3a01f0b61387369fc033f0dee29129fc4230faba"
+    },
+    {
+      "path": "tests/catalog-next-japan-source-price-order.test.mjs",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "1fcb5008a2bae881f1f834463415ffc75e9693fb",
+      "beforeSha256": "f2185de2b4e37ff002ea5e0cc5dacb3edd24b1b0cc68dd2e20f24a28b54ec224",
+      "afterMode": "100644",
+      "afterBytes": 46980,
+      "afterSha256": "97eb4a1bf599c58c9d217abe414776f2e7573e1a3d63fc413e2409173ccdb2e9"
+    },
+    {
+      "path": "tests/catalog-next-sharing-restoration-host.test.mjs",
+      "status": "modified",
+      "beforeMode": "100644",
+      "beforeBlob": "15804a8abedd1efac3412f423f3d2c230f8fbed0",
+      "beforeSha256": "0e2d1b74000a00e25126e5c4dbaf9c31a33287bb095634c07be190419b2c054a",
+      "afterMode": "100644",
+      "afterBytes": 40334,
+      "afterSha256": "20900702b5fa2dad6de3be6b0c7deb541a88ec0ed5a372ebb00730db6891c518"
+    },
+    {
+      "path": "tests/helpers/japan-detail-filter-stability-fixture.mjs",
+      "status": "added",
+      "beforeMode": null,
+      "beforeBlob": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterBytes": 1008,
+      "afterSha256": "89b64e43ff4ae59358c1c796f3b85ec65b8fbe50fce07994e5e0bd882079fa08"
+    },
+    {
+      "path": "tests/helpers/japan-detail-filter-stability-state-fixture.mjs",
+      "status": "added",
+      "beforeMode": null,
+      "beforeBlob": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterBytes": 3498,
+      "afterSha256": "3eba31fb82fed83b184b677fe4d258f65d34c06a21d87f3609af0bb3d7038c09"
+    }
+  ]
+}

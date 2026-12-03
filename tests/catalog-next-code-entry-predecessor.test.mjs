@@ -1,3 +1,4 @@
+import {japanDetailFilterStabilityPlan} from './helpers/japan-detail-filter-stability-fixture.mjs';
 import {japanChassisPublicDtoPlan} from './helpers/japan-chassis-public-dto-fixture.mjs';
 import {japanChassisFixtureCompatibilityPlan} from './helpers/japan-chassis-fixture-compatibility-fixture.mjs';
 import {japanChassisSourceRecoveryPlan} from './helpers/japan-chassis-source-recovery-fixture.mjs';
@@ -22,6 +23,7 @@ const entry = fileURLToPath(new URL('../scripts/catalog-next/code-entry.mjs', im
 const names = ['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json'];
 const actualPlans = Object.fromEntries(names.map(name => [name,
   JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/' + name, import.meta.url)))]));
+const publicDtoArchive = JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/china-retained-public-dto-serving-plan.json',import.meta.url)));
 // Historical R2 cases stay anchored when the active serving plan advances.
 const fixture = () => {
   const plans=structuredClone(actualPlans);
@@ -56,7 +58,8 @@ const pure={};
 for(const specifier of ['./japan-mini-related-count-code-scope.mjs','./selection-city-sharing-code-scope.mjs',
   './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs','./sharing-restoration-code-scope.mjs',
   './selection-usability-code-scope.mjs','./japan-chassis-reliability-code-scope.mjs',
-  './japan-chassis-fixture-compatibility-code-scope.mjs','./japan-chassis-public-dto-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
+  './japan-chassis-fixture-compatibility-code-scope.mjs','./japan-chassis-public-dto-code-scope.mjs',
+  './japan-detail-filter-stability-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
 const forbidden=()=>assert.fail('release capability forbidden in source verification');
 const results=[];
 for(const input of inputs){
@@ -69,7 +72,10 @@ for(const input of inputs){
     'node:path':{default:path},'node:url':{fileURLToPath},
     '../lib/readonly-marker-invocation.mjs':{verifyReadonlyInvocation:forbidden},
     '../verify-frozen-speed-baselines.mjs':{verifyFrozenSpeedBaselines(){calls.push('baselines');}},
-    './daily-entry.mjs':{checkoutChinaDailyRuntimes:forbidden},
+    './daily-entry.mjs':{checkoutChinaDailyRuntimes:forbidden,readChinaDailyPlans:async()=>{
+      assert(Array.isArray(input.archivedPlans),'unexpected plan archive read');calls.push('plans');
+      return {servingPlans:input.archivedPlans};
+    }},
     './build-release-image.mjs':{buildChinaReleaseImage:forbidden},
     './photo-code-scope.mjs':{async verifyChinaPhotoCodeRuntime({servingPlan}){
       calls.push('source');checkedScope(servingPlan);
@@ -108,6 +114,38 @@ function rejected(result, expected = /^china_code_entry_plan_predecessor$/, sour
   assert.match(result.logs[0].errorCode, expected);
   if (!sourceReached) assert.deepEqual(result.calls, ['baselines']);
 }
+
+test('detail/filter entry requires the exact archived69 predecessor and unchanged full pricing/history chain before source or host',()=>{
+  const make=()=>{
+    const input=fixture();Object.assign(input.plans['china-code-serving-plan.json'],japanDetailFilterStabilityPlan());
+    input.archivedPlans=[structuredClone(publicDtoArchive)];return input;
+  };
+  const [accepted]=run([make()]);assert.equal(accepted.exitCode,0);
+  assert.deepEqual(accepted.calls,['baselines','plans','source']);
+  assert.deepEqual(accepted.logs,[{phase:'photo_exact_source_verified',runtimeSha:japanDetailFilterStabilityPlan().runtimeSha,
+    retainedRuntime:japanChassisPublicDtoPlan().runtimeSha,hostContacted:false}]);
+  for(const change of [p=>p.runtimeSha='a'.repeat(40),p=>p.runtimeTree='b'.repeat(40),p=>p.runtimeDiffSha256='c'.repeat(64),
+    p=>p.retainedRuntime=japanChassisFixtureCompatibilityPlan().runtimeSha,p=>p.runtimeFiles.pop(),
+    p=>p.runtimeFiles.push(p.runtimeFiles[0]),p=>delete p.countAcceptance]){
+    const input=make();change(input.plans['china-code-serving-plan.json']);rejected(run([input])[0]);
+  }
+  const inputs=[];
+  for(const mutate of [p=>p.runtimeSha='e'.repeat(40),p=>p.runtimeTree='e'.repeat(40),p=>p.retainedRuntime='e'.repeat(40)]){
+    const input=make();mutate(input.archivedPlans[0]);inputs.push(input);
+  }
+  const absent=make();absent.archivedPlans=[];inputs.push(absent);
+  for(const name of names)for(const suffix of ['Sha','Tree']){
+    const input=make();input.plans[name][(name==='china-plan.json'?'runtime':'pricingRuntime')+suffix]='e'.repeat(40);inputs.push(input);
+  }
+  for(const result of run(inputs)){
+    assert.equal(result.exitCode,1);assert.deepEqual(result.calls,['baselines','plans']);
+    assert.equal(result.logs[0].errorCode,'china_code_entry_plan_predecessor');
+  }
+  for(const verified of [{retainedRuntime:japanChassisFixtureCompatibilityPlan().runtimeSha},{frozenHttpOracleReusable:false}]){
+    const result=run([{...make(),verified}])[0];assert.equal(result.exitCode,1);
+    assert.deepEqual(result.calls,['baselines','plans','source']);assert.equal(result.logs[0].errorCode,'china_code_entry_scope');
+  }
+});
 
 test('historical R2 entry verification accepts only the exact social-to-MINI-to-daily bridge with fixed pricing', () => {
   const input = fixture(), [result] = run([input]);

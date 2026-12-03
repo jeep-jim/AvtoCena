@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "kind": "japan-public-dto-release96-audit-v1",
+  "passed": true,
+  "historicalAuditorRecovered": false,
+  "frozenSource": "a5b281d3027721ded5a408922f015cb0b322bf67",
+  "frozenSourceManifestSha256": "a658ae82521ae15052397bd6dad297a68566ab21ad6705bedb87e22a55c55299",
+  "pureAuditorSha256": "ca9ea985b378a1ccdc8a00f4ba06e375844672316c7ea43bd659165868288f9a",
+  "pythonAuditorSha256": "1ebc25866fbe13f08a4b5983cb33295f0856179fc354978355aa2bcfe1343c94",
+  "frozenNativeBaselineSha256": "d98e0482c8bcfc3585ca5fb693aaf83a550a8660c67e4e14b2b3b86bab661b75",
+  "finalFreezeSha256": "d91d6119dd9a15ff5b9e87cc81c3c7f00d09621e5ba98ecc1535a14350a3b826",
+  "runId": 47036355498,
+  "runNumber": 96,
+  "attempt": 1,
+  "jobId": 144013417306,
+  "markerSha": "718c220ffa8f720bad8e90c0ec87cddfb41d2e92",
+  "markerTree": "16b9f7ab4bc4bc7d7b490f98d20c2ee8bad3c7dc",
+  "controllerSha": "a5b281d3027721ded5a408922f015cb0b322bf67",
+  "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "runtimeTree": "054f28f3b1675f9d2e5876d428269a0a58b62aa5",
+  "nativeConclusion": "success",
+  "actualAggregate": {
+    "id": 15687218209,
+    "sha256": "e13d187079b88dfb161d4098eedf7e91bc54e35840d99f45381faf12ab815482",
+    "bytes": 53703,
+    "files": 18
+  },
+  "actualFixture": {
+    "id": 15686588955,
+    "sha256": "2d42147791c9250fab0e8bd5dfcc8d219e6916449e299927b51ed3a2c145d4e4",
+    "bytes": 5044603,
+    "files": 90
+  },
+  "fullyDecodedPngs": 77,
+  "nativeLog": {
+    "sha256": "717d5fad232d3112e2cae2962c9f171678a777b3e141e35092e0f6f78220e9ee",
+    "cycleCopies": 1,
+    "controllerTests": 3094,
+    "controllerPass": 3063,
+    "controllerSkipped": 31
+  },
+  "independentPython": {
+    "passed": true,
+    "independentMiniArithmetic": true,
+    "independentFourReadDirectories": true,
+    "independentOrdering": true,
+    "nonceSha256": "4bc27a32b2ef42136b71516b2894a41dc7134376898ee4a1bfdfa0aca0a59702"
+  },
+  "evidence": {
+    "passed": true,
+    "kind": "release96-evidence-cross-binding-v1",
+    "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "runtimeTree": "054f28f3b1675f9d2e5876d428269a0a58b62aa5",
+    "generationId": "gen_china_46910850542_1",
+    "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+    "imageId": "sha256:13e8e88602d0d72d5dcafb74c960c09435175f0bef03f010604c9a45fce82321",
+    "policyValues": {
+      "japanA4Power160ContinuationRequired": true,
+      "japanAdmittedPricingRequired": true,
+      "japanBrandDirectoryRequired": true,
+      "japanExactCountRequired": false,
+      "japanLiteralFamilyRequired": true,
+      "japanNumericCountRequired": true,
+      "japanNumericLabelOnlyRequired": true,
+      "japanObservedTimingRequired": true,
+      "japanPowerOrderRequired": true,
+      "japanPriceSortRequired": true,
+      "japanRubPriceDisplayRequired": true,
+      "japanSanctionsUiRequired": true,
+      "japanSourceBoundedIncrementalRequired": false,
+      "japanSourceCountRequired": true,
+      "japanSourceNamesRequired": true,
+      "japanSourcePriceOrderRequired": true,
+      "japanSourceSelectionRequired": true
+    },
+    "nonceSha256": "4bc27a32b2ef42136b71516b2894a41dc7134376898ee4a1bfdfa0aca0a59702",
+    "oracleSha256": "1af374f5e64c6a7b417fd45ad51baa0a64ea9d0709f19b5772c3f7319a01ed17",
+    "cycleFinishedAt": "2026-12-03T05:10:31.351Z",
+    "liveOrder": [
+      "MINI",
+      "N BOX",
+      "FIT"
+    ],
+    "nboxCodes": 10,
+    "fitCodes": 33,
+    "gs6Present": true,
+    "fixtureReports": 11,
+    "fixtureCases": 82,
+    "fixturePngs": 77,
+    "leaseReleased": true,
+    "retentionPreserved": true,
+    "allPendingFlagsFalse": true,
+    "sourceMutationCountersZero": true,
+    "limits": [
+      "Recovered new auditor; not the lost historical auditor.",
+      "Checks native exported reports; raw private accepted/intent/lease/host receipts, full oracle bytes and image.tar are not independently read.",
+      "Does not prove all-model live coverage, FIT filtered-list completeness, messenger delivery, or production staff authentication."
+    ],
+    "fixtureProofSha256": "24b675bcca68aef4d72da1abee15db73347d8218294083b95a7eae0261e81d37"
+  },
+  "checkedAt": "2026-12-03T05:12:33.869688+00:00",
+  "limits": [
+    "Recovered new auditor; not the lost historical auditor.",
+    "Checks native exported reports; raw private accepted/intent/lease/host receipts, full oracle bytes and image.tar are not independently read.",
+    "Does not prove all-model live coverage, FIT filtered-list completeness, messenger delivery, or production staff authentication."
+  ]
+}

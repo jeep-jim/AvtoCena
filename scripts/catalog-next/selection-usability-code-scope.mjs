@@ -1,3 +1,5 @@
+import {isJapanDetailFilterStabilityProfile, japanDetailFilterStabilitySourceProofPassed,
+  verifyJapanDetailFilterStabilityReviewedSource} from './japan-detail-filter-stability-code-scope.mjs';
 import {isJapanChassisPublicDtoProfile, japanChassisPublicDtoSourceProofPassed,
   verifyJapanChassisPublicDtoReviewedSource} from './japan-chassis-public-dto-code-scope.mjs';
 import {isJapanChassisFixtureCompatibilityProfile, japanChassisFixtureCompatibilitySourceProofPassed,
@@ -165,7 +167,7 @@ export async function verifySelectionEntryReviewedSource({git, plan}) {
 }
 
 export const isJapanChassisReliabilityFamilyProfile = plan =>
-  isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan);
+  isJapanChassisReliabilityProfile(plan) || isJapanChassisSourceRecoveryProfile(plan) || isJapanChassisFixtureCompatibilityProfile(plan) || isJapanChassisPublicDtoProfile(plan) || isJapanDetailFilterStabilityProfile(plan);
 export const isSelectionEntryFamilyProfile = plan =>
   isSelectionEntryProfile(plan) || isJapanChassisReliabilityFamilyProfile(plan);
 export const isSelectionUsabilityFamilyProfile = plan =>
@@ -175,7 +177,8 @@ export const isSelectionUsabilityFamilyProfile = plan =>
 export const isSelectionSocialPreviewFamilyProfile = plan =>
   isSelectionSocialPreviewProfile(plan) || isSelectionUsabilityFamilyProfile(plan);
 export const selectionSocialPreviewFamilySourceProofPassed = (proof, plan) =>
-  isJapanChassisPublicDtoProfile(plan) ? japanChassisPublicDtoSourceProofPassed(proof, plan)
+  isJapanDetailFilterStabilityProfile(plan) ? japanDetailFilterStabilitySourceProofPassed(proof, plan)
+    : isJapanChassisPublicDtoProfile(plan) ? japanChassisPublicDtoSourceProofPassed(proof, plan)
     : isJapanChassisFixtureCompatibilityProfile(plan) ? japanChassisFixtureCompatibilitySourceProofPassed(proof, plan)
     : isJapanChassisSourceRecoveryProfile(plan) ? japanChassisSourceRecoverySourceProofPassed(proof, plan)
     : isJapanChassisReliabilityProfile(plan) ? japanChassisReliabilitySourceProofPassed(proof, plan)
@@ -183,7 +186,8 @@ export const selectionSocialPreviewFamilySourceProofPassed = (proof, plan) =>
     : isSelectionUsabilityProfile(plan) ? selectionUsabilitySourceProofPassed(proof, plan)
     : selectionSocialPreviewSourceProofPassed(proof, plan);
 export const verifySelectionSocialPreviewFamilyReviewedSource = options =>
-  isJapanChassisPublicDtoProfile(options.plan) ? verifyJapanChassisPublicDtoReviewedSource(options)
+  isJapanDetailFilterStabilityProfile(options.plan) ? verifyJapanDetailFilterStabilityReviewedSource(options)
+    : isJapanChassisPublicDtoProfile(options.plan) ? verifyJapanChassisPublicDtoReviewedSource(options)
     : isJapanChassisFixtureCompatibilityProfile(options.plan) ? verifyJapanChassisFixtureCompatibilityReviewedSource(options)
     : isJapanChassisSourceRecoveryProfile(options.plan) ? verifyJapanChassisSourceRecoveryReviewedSource(options)
     : isJapanChassisReliabilityProfile(options.plan) ? verifyJapanChassisReliabilityReviewedSource(options)

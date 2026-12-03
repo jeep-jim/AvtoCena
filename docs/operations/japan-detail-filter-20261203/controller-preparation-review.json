@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "kind": "japan-detail-filter-controller-preparation-review-v1",
+  "preparedAt": "2026-12-03T05:20:47.962595+00:00",
+  "baseControllerSha": "718c220ffa8f720bad8e90c0ec87cddfb41d2e92",
+  "sourceRuntimeSha": "526932038401abbc502b7fb6312cc49cfcf87d62",
+  "sourceRuntimeTree": "ba22540ca00f97b9421a57b02766e23246a0a927",
+  "sourceParentSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "runtimeDiffSha256": "dd848e0123cc7b4addf8af40b5e1625abff5ed4f9c1e05715479aa0bbe2ead29",
+  "runtimeFileCount": 10,
+  "sourceManifestSha256": "aadb82c077c6b9c7e25e3325057509c40f7f2613c2bae6ae2ec326a54c4e2d87",
+  "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+  "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+  "pricingToServingDiffSha256": "0e13d0dc652b56436bb6ba140165dd699bebe4d55c4d44d52a86cc6cf3e3ef1e",
+  "pricingPathCount": 356,
+  "retainedAcceptance": {
+    "runId": 47036355498,
+    "attempt": 1,
+    "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "imageId": "sha256:13e8e88602d0d72d5dcafb74c960c09435175f0bef03f010604c9a45fce82321",
+    "auditSha256": "0ead73251cdbc0f52cdecc20fe0e43d41ce43f2d026f203c478d458a652dd746",
+    "freezeSha256": "d91d6119dd9a15ff5b9e87cc81c3c7f00d09621e5ba98ecc1535a14350a3b826"
+  },
+  "policyValues": {
+    "japanA4Power160ContinuationRequired": true,
+    "japanAdmittedPricingRequired": true,
+    "japanBrandDirectoryRequired": true,
+    "japanExactCountRequired": false,
+    "japanLiteralFamilyRequired": true,
+    "japanNumericCountRequired": true,
+    "japanNumericLabelOnlyRequired": true,
+    "japanObservedTimingRequired": true,
+    "japanPowerOrderRequired": true,
+    "japanPriceSortRequired": true,
+    "japanRubPriceDisplayRequired": true,
+    "japanSanctionsUiRequired": true,
+    "japanSourceBoundedIncrementalRequired": false,
+    "japanSourceCountRequired": true,
+    "japanSourceNamesRequired": true,
+    "japanSourcePriceOrderRequired": true,
+    "japanSourceSelectionRequired": true
+  },
+  "exact17ValuesMatchAccepted96": true,
+  "controllerPatch": {
+    "file": "controller-successor.patch",
+    "sha256": "2eb6b954992420518373a74d7e820354617137b3941db7d7b1dab8582e91860a",
+    "bytes": 199258,
+    "paths": 24
+  },
+  "manifestSha256": "233055ae602b4a7a22bc23343de579a3f1279f93bf9f30b22305414e9b227174",
+  "servingPlanChangedFields": [
+    "pricingToServingDiffSha256",
+    "pricingToServingFiles",
+    "retainedRuntime",
+    "runtimeDiffSha256",
+    "runtimeFiles",
+    "runtimeSha",
+    "runtimeTree"
+  ],
+  "retainedPublicDtoArchive": {
+    "sourceControllerSha": "a5b281d3027721ded5a408922f015cb0b322bf67",
+    "bytes": 18580,
+    "sha256": "6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5",
+    "rawByteIdentical": true
+  },
+  "dailyAcceptedRuntimePlans": [
+    "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+    "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+    "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "526932038401abbc502b7fb6312cc49cfcf87d62"
+  ],
+  "frozenFilesUnchanged": [
+    {
+      "path": "scripts/catalog-next/japan-chassis-public-dto-code-scope.mjs",
+      "sha256": "610d9b2c7e07e37a1b66ccfae5595d94b35d73069d786a6fa3329809e31e6008"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-retained-serving-plan.json",
+      "sha256": "a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-serving-plan.json",
+      "sha256": "26e993646f565e9f9dc86248d0689272024e1c845e26f3c6b83941844a60b56c"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-plan.json",
+      "sha256": "06b9c5ce7d6c51c15eca61aeb10c24278d0870bf50420bd75e94270b412c2409"
+    },
+    {
+      "path": "scripts/catalog-next/daily-release.mjs",
+      "sha256": "22c676b657ed6c743e7ef9c5204508d8d40cad8c9f0930a38e6a3718fb142866"
+    },
+    {
+      "path": "scripts/catalog-next/daily-controller.mjs",
+      "sha256": "44f49550a6fde177d159ed637fe15e77a0b97cfe0a256e2c1e311afbc23147bc"
+    },
+    {
+      "path": "scripts/catalog-next/china-generation-gc.mjs",
+      "sha256": "e01f207634d3f16572950bb83f0f74cdd4883f1d81edfe2a0f056adb1574e7df"
+    },
+    {
+      "path": "scripts/catalog-next/selection-social-preview-browser.mjs",
+      "sha256": "271273fa1fe4f75271ce5bb36e37f5a964f0dc07ada0d6e0e549f45509f122f1"
+    },
+    {
+      "path": "scripts/catalog-next/japan-chassis-reliability-live.mjs",
+      "sha256": "d4b7a1779977ca56c5e33f02a6c2be75a9586f2722157e8232129cc382948022"
+    }
+  ],
+  "historicalPublicDtoPythonFunctionsAstUnchanged": true,
+  "validation": {
+    "controllerTargeted": {
+      "files": 14,
+      "tests": 229,
+      "passed": 229,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "2dbea09e08ae9471430ab21ec7dbe64f5bffc42594ca3b197c3c7559158bb752"
+    },
+    "actual526NewUnitTests": {
+      "files": [
+        "tests/ajes-empty-detail-validation.test.ts",
+        "tests/offer-url-ajes-identity.test.ts"
+      ],
+      "tests": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "runner": "runNativeTests with existing offline-fetch guard",
+      "logSha256": "7e301f90fe7a5605e55c14cfa9cf1e324c89940108f97378ab5b191dbabdfcbd"
+    },
+    "nativeSourceAdmission": {
+      "verifyChinaImageRuntime": true,
+      "verifyChinaPhotoCodeRuntime": true,
+      "newSourceProofKind": "japan-detail-filter-stability-source-v1",
+      "frozenHttpOracleReusable": true,
+      "sha256": "1ee50559b47a7086ff838a8623bc6ad14f90a44de90aa8e3067129710f2e92f8"
+    },
+    "gitDiffCheckPassed": true,
+    "independentReview": {
+      "verdict": "no-open-blockers",
+      "file": "independent-controller-review.json",
+      "sha256": "6fb26973cb72dd8e52ee52d072c7a189053053a9669c6560c6abbf61ad8ed87d"
+    }
+  },
+  "resolvedPreparationFindings": [
+    "Exact526 host receipts and Python init cannot borrow legacy retained tuples; unbound526 code and ordinary generation reject.",
+    "Partial code claims require complete exact predecessor/policy/scope/count and state linkage; ordinary China generation remains permitted after binding.",
+    "All six explicit policy lists now include only the exact new profile; all17 values match accepted69 and accepted1b7 fixtures."
+  ],
+  "workflowGate": {
+    "requiredCI": "verify-china-photo-code.yml",
+    "release": "catalog-next-china-photo-release.yml",
+    "conditionalOn": "isJapanDetailFilterStabilityProfile",
+    "phase": "blocking before image build and host publication",
+    "mode": "offline-fixture",
+    "cases": 4,
+    "viewports": [
+      390,
+      1440
+    ],
+    "sourceHashes": 6,
+    "separateArtifact": "catalog-filter-persistence-fixtures",
+    "sealedReports": 11,
+    "sealedCases": 82,
+    "sealedPngs": 77,
+    "sealedFiles": 90,
+    "sealedBundleUnchanged": true
+  },
+  "boundaries": {
+    "controllerCommitted": false,
+    "githubWrites": false,
+    "hostActions": false,
+    "supplierRequests": false,
+    "productionMutations": false,
+    "newRuntimeAccepted": false
+  },
+  "remaining": [
+    "Root integration and required full native controller/runtime CI.",
+    "A separate authorized release invocation and actual host/live acceptance for526."
+  ],
+  "limits": [
+    "The intermittent unavailable screenshot has no identified URL/ID; its specific cause remains unknown.",
+    "Local synthetic acceptance tests and source checks are not production526 acceptance.",
+    "Original dealer scroll test verifies restoration error below3px toward a900px target; it does not assert exact900px."
+  ]
+}

@@ -48,7 +48,7 @@ const mocks={
     assert.equal(operation,'activate-china-photo-code');calls.push('invocation');return {sourceSha:controllerSha};
   }},
   '../verify-frozen-speed-baselines.mjs':{verifyFrozenSpeedBaselines(){calls.push('baselines');}},
-  './daily-entry.mjs':{checkoutChinaDailyRuntimes(){assert.fail('checkout forbidden');}},
+  './daily-entry.mjs':{checkoutChinaDailyRuntimes(){assert.fail('checkout forbidden');},readChinaDailyPlans(){assert.fail('archive read forbidden for historical progress fixture');}},
   './build-release-image.mjs':{buildChinaReleaseImage(){assert.fail('build forbidden');}},
   './photo-code-scope.mjs':{verifyChinaPhotoCodeRuntime(){calls.push('scope');return {frozenHttpOracleReusable:true,retainedRuntime};}},
   './daily-release.mjs':{createChinaDailyRelease({onProgress}){calls.push('release-adapter');return {
@@ -67,7 +67,8 @@ const mocks={
 for(const specifier of ['./japan-mini-related-count-code-scope.mjs', './selection-city-sharing-code-scope.mjs',
   './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs','./sharing-restoration-code-scope.mjs',
   './selection-usability-code-scope.mjs','./japan-chassis-reliability-code-scope.mjs',
-  './japan-chassis-fixture-compatibility-code-scope.mjs','./japan-chassis-public-dto-code-scope.mjs'])
+  './japan-chassis-fixture-compatibility-code-scope.mjs','./japan-chassis-public-dto-code-scope.mjs',
+  './japan-detail-filter-stability-code-scope.mjs'])
   mocks[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
 const localProcess={argv:[process.execPath,entry,'--run'],env:environment,exitCode:0,
   stdout:{write:value=>logs.push(String(value))}};

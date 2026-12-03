@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "kind": "audited-post-release96-resource-snapshot-v1",
+  "passed": true,
+  "readOnly": true,
+  "mutations": 0,
+  "providerRequests": 0,
+  "native": {
+    "runId": 47040991653,
+    "runNumber": 1,
+    "attempt": 1,
+    "jobId": 144028981425,
+    "conclusion": "success",
+    "sourceSha": "1294f1a259731b1716e34b18768fc514ae7aa68c",
+    "approvedSourceSha": "a597c3cf11ebbeb0ba60d3c9f09770d20fbcfa17",
+    "completedAt": "2026-12-03T05:14:16Z",
+    "steps": 9,
+    "allStepsSuccess": true,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47040991653"
+  },
+  "measuredAtUtc": "2026-12-03T05:14:02.082382Z",
+  "finishedAt": "2026-12-03T05:14:11.804Z",
+  "scope": {
+    "instantaneous": true,
+    "historicalCoverage": false,
+    "allFilesystems": false,
+    "inodes": false,
+    "cpuSampleIncluded": false,
+    "alertsVerified": false
+  },
+  "p0CompletionProven": false,
+  "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "imageId": "sha256:13e8e88602d0d72d5dcafb74c960c09435175f0bef03f010604c9a45fce82321",
+  "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+  "runtimeLockHeld": true,
+  "healthAndContainersUnchanged": true,
+  "memoryBytes": {
+    "before": {
+      "MemTotal": 16763207680,
+      "MemAvailable": 9792901120,
+      "MemFree": 7997489152,
+      "Buffers": 57667584,
+      "Cached": 2027261952,
+      "SReclaimable": 398053376,
+      "Slab": 599097344,
+      "SUnreclaim": 201043968,
+      "Shmem": 334413824,
+      "Dirty": 532480,
+      "SwapTotal": 0,
+      "SwapFree": 0
+    },
+    "after": {
+      "MemTotal": 16763207680,
+      "MemAvailable": 9717260288,
+      "MemFree": 7535149056,
+      "Buffers": 233562112,
+      "Cached": 2064281600,
+      "SReclaimable": 571830272,
+      "Slab": 781676544,
+      "SUnreclaim": 209846272,
+      "Shmem": 334413824,
+      "Dirty": 643072,
+      "SwapTotal": 0,
+      "SwapFree": 0
+    }
+  },
+  "diskBytes": {
+    "before": {
+      "totalBytes": 102916472832,
+      "availableBytes": 38799540224,
+      "freeBytes": 38816317440
+    },
+    "after": {
+      "totalBytes": 102916472832,
+      "availableBytes": 38799400960,
+      "freeBytes": 38816178176
+    }
+  },
+  "storageBytes": {
+    "releases": 29550133248,
+    "docker": 35426304,
+    "containerd": 19467505664,
+    "logs": 655499264,
+    "temporary": 0
+  },
+  "servingContainer": {
+    "id": "3d8df8c3526d9c9e56d28c39d7c47963da69e588640db4577cfd4f76b4d8e9b6",
+    "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "imageId": "sha256:13e8e88602d0d72d5dcafb74c960c09435175f0bef03f010604c9a45fce82321",
+    "running": true,
+    "oomKilled": false,
+    "restartCount": 0,
+    "writableBytes": 2228224,
+    "rootfsBytes": 1178673152,
+    "memory": {
+      "status": "ok",
+      "currentBytes": 2465996800,
+      "swapBytes": 0,
+      "statBytes": {
+        "anon": 2086567936,
+        "file": 288624640,
+        "shmem": 0,
+        "file_mapped": 7671808,
+        "inactive_file": 260902912,
+        "active_file": 27721728,
+        "kernel": 90263552,
+        "slab": 30081536,
+        "slab_reclaimable": 26378224
+      }
+    }
+  },
+  "containerCounts": {
+    "total": 4,
+    "running": 2
+  },
+  "imageCounts": {
+    "total": 12,
+    "unreferenced": 8
+  },
+  "displayGiB": {
+    "unitBytes": 1073741824,
+    "memoryTotal": 15.612,
+    "memoryAvailable": 9.05,
+    "swapTotal": 0.0,
+    "swapUsed": 0.0,
+    "diskTotal": 95.848,
+    "diskAvailable": 36.135,
+    "storage": {
+      "releases": 27.521,
+      "docker": 0.033,
+      "containerd": 18.131,
+      "logs": 0.61,
+      "temporary": 0.0
+    }
+  },
+  "evidence": {
+    "artifactId": 15688184683,
+    "archiveBytes": 14534,
+    "archiveSha256": "50c524c752713729e2abc22a43e1fa0e59d43e607f6c4e7a7836db788c1547f0",
+    "reportBytes": 43702,
+    "reportSha256": "54024e51d4d833d9ce26537d443a25d0e0e204519d9583ba4d169f5b24075f5e",
+    "nativeLogReportCopies": 1,
+    "nativeInputSha256": {
+      "run.json": "cbb6b50733a62ca432f86def519eca8817490b9a725c41c73d3baa1b29967533",
+      "jobs.json": "7c7cf1b24b56a91275aa9a40eebc3774c5291c278048c6673aff5dc07484e23a",
+      "artifacts.json": "3b7453f3a2650c0f3fce010152e03a8cf030535987d92eca783f84d05475c106",
+      "commit.json": "15cec713c2f4d65bff68fef6619bf1e16364c493e64b794e14cda92177636826",
+      "compare.json": "ed3bf233877d40a22c48d51ec4e6a5ae893fbdb2bcab485e02093aa4e3bb433b",
+      "marker.json": "dc96c31badedb38eb9468cd86611b87ff34050a01ee57d65bbc4cd3404b52ca3",
+      "job.log": "cce72b734119398afb37aa448ca535af9c3be28c20ff05a4d0a44a2f15251da3"
+    },
+    "pinnedSourceSha256": {
+      "scripts/regcloud-resource-inventory-20261126.py": "b2c091ace26e5109e0d8271d506b33b1d9a4b13872089b2db6a716e3a4128b1d",
+      "docs/operations/regcloud-staging-known-hosts": "fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c",
+      "scripts/lib/readonly-marker-invocation.mjs": "734306ad77a3f17e7dd626e6d4677c74154d4d8292e71cb4957ad832532d2307",
+      "scripts/catalog-next/resource-snapshot-entry.mjs": "7abacf8d35f395e385bc15ddf9abe7a07f9a8280962031aaf01447018e7824ca",
+      ".github/workflows/catalog-next-resource-snapshot.yml": "9ab41a0571e2a1dbfffd00c6422098780c2b3ceaf3368a3b42996dacd4d17269"
+    },
+    "exportedInventorySha256": "36fc5d9ee405f510c0376183941d1584b76ae0ae96900b0290d2d1b2dfbe9921",
+    "release96AcceptedAuditSha256": "0ead73251cdbc0f52cdecc20fe0e43d41ce43f2d026f203c478d458a652dd746",
+    "offlineAuditorSha256": "07bc392bce071756dac8fb222f014f6470283b182e18c5ebd122c8c6b424232b"
+  },
+  "limitations": [
+    "An instantaneous numerical snapshot, not P0 completion or historical capacity coverage.",
+    "No CPU sample, inode inventory, alerts verification or all-filesystem inventory is included.",
+    "Raw host inventory bytes are not exported; their recorded digest cannot be independently recomputed from this projection.",
+    "Health and runtime identity do not prove every catalog API path or supplier availability.",
+    "Unreferenced images are counted, not declared safe to delete. No cleanup is performed by this audit."
+  ],
+  "checkedAt": "2026-12-03T05:19:52.208850+00:00"
+}

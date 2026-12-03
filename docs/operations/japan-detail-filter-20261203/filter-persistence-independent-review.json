@@ -1,0 +1,148 @@
+{
+  "kind": "independent-filter-persistence-source-review",
+  "reviewedAtUtc": "2026-12-03T04:52:38.339236+00:00",
+  "baseRuntime": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "status": "no-blocking-findings-after-narrow-revision",
+  "browserAcceptance": false,
+  "inputs": [
+    {
+      "path": "filter-persistence-review/app.patch",
+      "sha256": "787f800d165c84ac31f6af4bbec2f469ea8f500bf84f7d5cde27f6b003f5419d"
+    },
+    {
+      "path": "filter-persistence-review/browser-tests.patch",
+      "sha256": "7a37e3e936e42a00d6e8af244a60799040abcbfab205dd97e8c3ed3072f8a757"
+    },
+    {
+      "path": "filter-persistence-review/source-manifest.json",
+      "sha256": "68b6a783db0788f9533327ea0e62e1db0d5df7f4702c3943d5c82ab235b47b8b"
+    },
+    {
+      "path": "filter-persistence-validation-workflow/.github/workflows/catalog-filter-persistence-validation-20261203.yml",
+      "sha256": "d76ad8aa7f324435ae8794997072c3784126419a2948e43b6bbe176dffae3d38"
+    }
+  ],
+  "scope": {
+    "appFiles": 4,
+    "browserFiles": 2,
+    "validationWorkflowFiles": 1,
+    "reviewMethod": "read-only source and patch review; no repeated tests, browser, provider or production calls",
+    "projectMutations": false,
+    "nativeWrites": false
+  },
+  "findings": [
+    {
+      "id": "nested-picker-gap-loses-retained-filter-history",
+      "severity": "blocking-for-claimed-gap-behavior",
+      "state": "resolved-by-source-revision-browser-run-pending",
+      "source": "apps/web/components/layout/OverlayBackHistory.tsx",
+      "lines": [
+        77,
+        106
+      ],
+      "cause": "The removed predicate preserves an absent sheet while its scope remains open, but the replacementUrl branch derives remaining solely from present DOM. An unmounted nested dialog makes removed nonempty and discards the absent open outer step.",
+      "actualNestedLayer": {
+        "source": "apps/web/components/catalog/VehicleModelSearch.tsx",
+        "line": 504,
+        "selector": "[role=\"dialog\"][aria-modal=\"true\"]"
+      },
+      "preconditions": [
+        "Latest query has been applied, so replacementUrl equals location.href.",
+        "Outer mobile sheet and nested model picker are tracked.",
+        "The route branch unmounts both during a same-URL replacement gap; outer disclosure remains open in the provider."
+      ],
+      "consequence": "Back during that gap no longer closes the retained disclosure; remount can reopen the outer sheet and add a new history step.",
+      "evidenceLevel": "deterministic source path; not an executed browser reproduction",
+      "requestedChange": "Use the same retained-step predicate for removed and remaining and add a focused real nested model-picker gap/Back fixture case.",
+      "existingCoverageGap": {
+        "source": "tests/browser/catalog-filter-persistence.mjs",
+        "lines": [
+          85,
+          104
+        ],
+        "detail": "Existing same-URL gap and gap+Back cases contain the outer filter sheet without a simultaneously removed nested dialog."
+      },
+      "resolution": {
+        "source": "apps/web/components/layout/OverlayBackHistory.tsx",
+        "lines": [
+          83,
+          93
+        ],
+        "detail": "One retained(step) predicate now drives both removed and remaining; an absent but logically open outer sheet survives removal of a nested dialog."
+      },
+      "newFocusedCoverage": {
+        "source": "tests/browser/catalog-filter-persistence.mjs",
+        "lines": [
+          95,
+          114
+        ],
+        "detail": "Actual VehicleModelSearch dialog is opened after applied query. A held replacement gap removes both DOM layers. Assertions require a retained outer token without history length/position/pop changes, remount without a new step, and one Back during the gap keeping the remounted sheet closed with applied URL/fuel and scroll 900 within <3px. These assertions have been reviewed, not run by this reviewer."
+      }
+    }
+  ],
+  "reviewedContracts": {
+    "ssrIsolation": "Each provider creates its own store with useState(createStore); the module registry is populated only by browser layout effects and cleaned up on unmount. getServerSnapshot uses the local initial disclosure with mobileOpen=false. No process-shared SSR disclosure mutation found.",
+    "disclosureScope": "Only expanded/mobileOpen booleans are retained; scope separates public/dealer id and preview. Query, draft, results, counts, city persistence and pricing remain with their existing owners.",
+    "workflow": "Unbound candidate fails before checkout/dependencies. Fixed repository/ref/event/attempt/workflow SHA and source checks precede dependency install. Workflow is browser-only and read-permission-only; pinned original dealer acceptance source is compared with C69.",
+    "workflowParentLimitation": "Resolved: complete parent lists must equal [controllerSha,candidateSha] and [candidateSha,C69], respectively, before dependencies. The candidate placeholder remains unbound and rejects invocation.",
+    "testClaims": "Fixture uses real UI components with synthetic data and mocked Next navigation and forced remount/gap. It can establish local component/history behavior, not actual Next streaming, provider-result correctness or a production incident cause. Browser journey success has not been established by this source review."
+  },
+  "boundaries": [
+    "No change to main, historical profiles, release freezes, or runtime selection.",
+    "Discarded draft 557ba76dcd18fad4261aede3006236449a8ddab5 is not a final successor binding.",
+    "No repeated test matrix executed."
+  ],
+  "initialInputs": [
+    {
+      "path": "filter-persistence-review/app.patch",
+      "sha256": "11852d3cba562bfe2c4322c9acd55ba47458f856cfd6fa6036bfefd9220c5b2a"
+    },
+    {
+      "path": "filter-persistence-review/browser-tests.patch",
+      "sha256": "39f5cc6bc77174e0f6e238e53b6f1ae162769a27c6c2c49bd4307f006d84e4b3"
+    },
+    {
+      "path": "filter-persistence-validation-workflow/.github/workflows/catalog-filter-persistence-validation-20261203.yml",
+      "sha256": "87b89aad7baff5b339533b2068a51e772b8c1db172f71ea6a363f565c85f1849"
+    }
+  ],
+  "initialReviewedAtUtc": "2026-12-03T04:50:45.905172+00:00",
+  "sourceHashes": {
+    "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+    "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+    "apps/web/components/catalog/CatalogFilters.tsx": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+    "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+    "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+    "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7"
+  },
+  "sourceManifestMatches": {
+    "apps/web/app/(public)/layout.tsx": true,
+    "apps/web/components/catalog/CatalogFilterDisclosure.tsx": true,
+    "apps/web/components/catalog/CatalogFilters.tsx": true,
+    "apps/web/components/layout/OverlayBackHistory.tsx": true,
+    "tests/browser/catalog-filter-persistence-fixture.tsx": true,
+    "tests/browser/catalog-filter-persistence.mjs": true
+  },
+  "narrowRevisionBytesVerified": [
+    {
+      "path": "apps/web/components/layout/OverlayBackHistory.tsx",
+      "deltaOnly": true
+    },
+    {
+      "path": "tests/browser/catalog-filter-persistence-fixture.tsx",
+      "deltaOnly": true
+    },
+    {
+      "path": "tests/browser/catalog-filter-persistence.mjs",
+      "deltaOnly": true
+    },
+    {
+      "path": ".github/workflows/catalog-filter-persistence-validation-20261203.yml",
+      "deltaOnly": true
+    }
+  ],
+  "currentBlockers": [],
+  "testsExecutedByReviewer": false,
+  "nativeCandidateAccepted": false,
+  "acceptanceStillRequired": "Run the bound native validation once, inspect source binding and actual candidate/baseline/original-dealer results; this source review does not establish browser success or release acceptance."
+}

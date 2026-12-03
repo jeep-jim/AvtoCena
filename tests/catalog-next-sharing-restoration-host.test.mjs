@@ -1,3 +1,6 @@
+import {japanDetailFilterStabilityPlan,japanDetailFilterStabilityFixtureProof} from './helpers/japan-detail-filter-stability-fixture.mjs';
+import {japanDetailFilterStabilityStateFixture,japanDetailFilterStabilityEvidence} from './helpers/japan-detail-filter-stability-state-fixture.mjs';
+import {JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs';
 import {japanChassisPublicDtoStateFixture} from './helpers/japan-chassis-public-dto-state-fixture.mjs';
 import {JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-chassis-public-dto-code-scope.mjs';
 import {japanChassisPublicDtoPlan,japanChassisPublicDtoFixtureProof} from './helpers/japan-chassis-public-dto-fixture.mjs';
@@ -376,4 +379,126 @@ for key in ('pricingRuntimeSha','generationId','privateGenerationReceiptSha256',
  refused(bad,'code_only_identity')
 print(json.dumps({'exactRelease94Predecessor':True,'retainedImageMismatchRejected':True,'sourceGenerationUnchanged':True}))
 `,{hostPlan,accepted:state.previous.accepted}),{exactRelease94Predecessor:true,retainedImageMismatchRejected:true,sourceGenerationUnchanged:true});
+});
+
+test('detail/filter Host requires exact eleven image reports, inherited MINI/N BOX and separate FIT proof in the actual init transport',()=>{
+  const report=miniRelatedCountLiveReport(),plan=japanDetailFilterStabilityPlan();
+  const binding={runtimeSha:plan.runtimeSha,nonce:report.nonce,oracleSha256:report.oracleSha256,
+    generationManifestSha256:report.generationManifestSha256,checkedAt:report.checkedAt};
+  assert.deepEqual(run(hostHarness,{report,plan,hostPlan:serializedInitPlan(plan,report),
+    fixtures:japanDetailFilterStabilityFixtureProof(),source:JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF,
+    usability:selectionUsabilityLiveReport(binding),entry:true,chassis:japanChassisReliabilityLiveReport(binding)}),
+    {actualSerializedInitShape:true,savedBoundedLive:true,inheritedProofsMandatory:true,negativeCases:29,externalIO:0,
+      additionalCases:15,entry:true,chassisAdditionalCases:17});
+});
+
+test('Python successor validation retains exact accepted69 image and forbids code-only generation changes',async()=>{
+ const state=await japanDetailFilterStabilityStateFixture();
+ const plan=japanDetailFilterStabilityPlan(),hostPlan={...serializedInitPlan(plan,miniRelatedCountLiveReport()),nonce:state.nonce};
+ assert.deepEqual(run(String.raw`
+import base64,copy,importlib.util,json,sys
+s=importlib.util.spec_from_file_location('host',sys.argv[1]);h=importlib.util.module_from_spec(s);s.loader.exec_module(h)
+d=json.load(sys.stdin);current=d['accepted']['value']['current'];plan=d['hostPlan']
+plan.update(servingCalculationVersion=h.CALCULATION,pricingRuntimeSha=current['pricingRuntimeSha'],generationId=current['generationId'],
+ generationManifestSha256=current['generationManifestSha256'],privateGenerationReceiptSha256=current['receiptSha256'],
+ sourceDescriptorSha256=current['sourceDescriptorSha256'],previousAcceptedState=d['accepted']['value'],
+ previousAcceptedETag=d['accepted']['etag'],previousAcceptedStateSha256=d['accepted']['sha256'])
+# This exercises pure PLAN identity validation; Host init separately requires the storage receipt.
+plan.pop('codeImageStorageProof',None)
+plan['files']=[{'name':name,'bytes':1,'compressedBytes':2,'compressedSha256':'1'*64,
+ 'sha256':plan['generationManifestSha256'] if name=='GENERATION.json' else
+ '32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59' if name=='accepted-speed-baseline.json' else '2'*64}
+ for name in sorted(h.described_files(plan))]
+h.validate_plan(plan)
+assert current['runtimeSha']==h.JAPAN_DETAIL_FILTER_STABILITY_RETAINED
+assert current['imageId']==h.JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE
+wrong=copy.deepcopy(plan);reference=wrong['previousAcceptedState']['current']
+reference['imageId']='sha256:'+'0'*64
+receipt=json.loads(base64.b64decode(reference['proof']['hostReceiptBase64']));receipt['imageId']=reference['imageId']
+raw=h.json_bytes(receipt);reference['proof'].update(hostReceiptBase64=base64.b64encode(raw).decode(),hostReceiptSha256=h.sha(raw))
+wrong['previousAcceptedStateSha256']=h.canonical_sha(wrong['previousAcceptedState'])
+def refused(value,code):
+ try:h.validate_plan(value)
+ except h.ReleaseError as error:assert str(error)=='china_host_'+code,str(error)
+ else:raise AssertionError('required rejection: '+code)
+refused(wrong,'source_count_retained_image')
+for key in ('pricingRuntimeSha','generationId','privateGenerationReceiptSha256','sourceDescriptorSha256'):
+ bad=copy.deepcopy(plan);bad[key]='f'*40 if key=='pricingRuntimeSha' else 'gen_china_999_1' if key=='generationId' else 'f'*64
+ refused(bad,'code_only_identity')
+print(json.dumps({'exactRelease96Predecessor':True,'retainedImageMismatchRejected':True,'sourceGenerationUnchanged':True}))
+`,{hostPlan,accepted:state.previous.accepted}),{exactRelease96Predecessor:true,retainedImageMismatchRejected:true,sourceGenerationUnchanged:true});
+});
+
+test('Python successor rejects legacy init and receipt fallbacks but permits a bound ordinary daily generation',async()=>{
+ const state=await japanDetailFilterStabilityStateFixture();
+ const done=await state.state.commit({lease:state.lease,...state.staged,
+  evidence:japanDetailFilterStabilityEvidence(state.candidate,state.nonce,state.previous.accepted)});
+ const hostPlan={...serializedInitPlan(japanDetailFilterStabilityPlan(),miniRelatedCountLiveReport()),nonce:state.nonce};
+ assert.deepEqual(run(String.raw`
+import base64,copy,importlib.util,json,sys
+s=importlib.util.spec_from_file_location('host',sys.argv[1]);h=importlib.util.module_from_spec(s);s.loader.exec_module(h)
+d=json.load(sys.stdin);current=d['previous']['value']['current'];plan=d['hostPlan']
+plan.update(servingCalculationVersion=h.CALCULATION,pricingRuntimeSha=current['pricingRuntimeSha'],generationId=current['generationId'],
+ generationManifestSha256=current['generationManifestSha256'],privateGenerationReceiptSha256=current['receiptSha256'],
+ sourceDescriptorSha256=current['sourceDescriptorSha256'],previousAcceptedState=d['previous']['value'],
+ previousAcceptedETag=d['previous']['etag'],previousAcceptedStateSha256=d['previous']['sha256'])
+plan.pop('codeImageStorageProof',None)
+def files(value):
+ value['files']=[{'name':name,'bytes':1,'compressedBytes':2,'compressedSha256':'1'*64,
+  'sha256':value['generationManifestSha256'] if name=='GENERATION.json' else
+  '32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59' if name=='accepted-speed-baseline.json' else '2'*64}
+  for name in sorted(h.described_files(value))]
+def refused(call,code):
+ try:call()
+ except h.ReleaseError as error:assert str(error)=='china_host_'+code,str(error)
+ else:raise AssertionError('required rejection: '+code)
+def replace_receipt(reference,receipt):
+ raw=h.json_bytes(receipt);reference['proof'].update(hostReceiptBase64=base64.b64encode(raw).decode(),hostReceiptSha256=h.sha(raw))
+files(plan);h.validate_plan(plan)
+prefixes=('JAPAN_STABILITY_SOURCE_COUNT','JAPAN_STABILITY_MODEL_CURSOR','JAPAN_STABILITY_SOURCE_PRICE_ORDER',
+ 'JAPAN_STABILITY_CATALOG_UI','PRIVACY_UI','JAPAN_UI_PHOTO')
+tuples=[(getattr(h,prefix+'_RETAINED'),getattr(h,prefix+'_RETAINED_IMAGE')) for prefix in prefixes]
+accepted=d['accepted']['value']['current'];receipt=json.loads(base64.b64decode(accepted['proof']['hostReceiptBase64']))
+h.accepted_reference_receipt(accepted)
+for runtime,image in tuples:
+ bad=copy.deepcopy(plan);reference=bad['previousAcceptedState']['current'];old=json.loads(base64.b64decode(reference['proof']['hostReceiptBase64']))
+ bad['retainedRuntime']=reference['runtimeSha']=old['release']=old['browser']['release']=runtime
+ reference['imageId']=old['imageId']=image;replace_receipt(reference,old)
+ bad['previousAcceptedStateSha256']=h.canonical_sha(bad['previousAcceptedState'])
+ refused(lambda:h.validate_plan(bad),'code_japan_detail_filter_stability_identity')
+ wrong=copy.deepcopy(accepted);changed=copy.deepcopy(receipt);changed.update(retainedRuntimeSha=runtime,retainedImageId=image)
+ replace_receipt(wrong,changed);refused(lambda:h.accepted_reference_receipt(wrong),'detail_filter_code_receipt')
+for key in ('codeScope','acceptancePolicy','countAcceptance','retainedRuntime'):
+ bad=copy.deepcopy(plan);bad.pop(key,None)
+ refused(lambda:h.validate_plan(bad),'code_japan_detail_filter_stability_identity')
+for key in ('transition','codeScope','acceptancePolicy','countAcceptance','retainedRuntimeSha','retainedImageId',
+ 'previousAcceptedETag','previousAcceptedStateSha256'):
+ wrong=copy.deepcopy(accepted);changed=copy.deepcopy(receipt);changed.pop(key,None);replace_receipt(wrong,changed)
+ refused(lambda:h.accepted_reference_receipt(wrong),'detail_filter_code_receipt')
+bad=copy.deepcopy(plan);bad.pop('mode',None)
+refused(lambda:h.validate_plan(bad),'code_japan_detail_filter_stability_mode')
+generation=copy.deepcopy(plan);generation.update(mode='generation-update',retainedRuntime=accepted['runtimeSha'],
+ imageId=accepted['imageId'],nonce='9'*32,generationId='gen_china_105_1',generationManifestSha256='a'*64,
+ privateGenerationReceiptSha256='b'*64,sourceDescriptorSha256='c'*64,previousAcceptedState=d['accepted']['value'],
+ previousAcceptedETag=d['accepted']['etag'],previousAcceptedStateSha256=d['accepted']['sha256'])
+for key in ('codeScope','acceptancePolicy','countAcceptance','codeSourcePlanSha256','codeSourceOracleSha256','codeImageStorageProof'):
+ generation.pop(key,None)
+files(generation);h.validate_plan(generation)
+bad=copy.deepcopy(generation);bad['codeScope']=h.JAPAN_STABILITY_CODE_SCOPE
+refused(lambda:h.validate_plan(bad),'code_japan_detail_filter_stability_identity')
+ordinary=copy.deepcopy(accepted);plain=copy.deepcopy(receipt)
+for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag',
+ 'previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId'):plain.pop(key,None)
+for key in ('countAcceptance','timingPolicy','speedGateRequired','timingObserved'):plain['browser'].pop(key,None)
+plain['browser']['speedPassed']=True;replace_receipt(ordinary,plain);h.accepted_reference_receipt(ordinary)
+retained_image=h.JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE
+h.JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE='__ACCEPTED_RELEASE96_IMAGE_REQUIRED__'
+for value in (plan,generation):refused(lambda:h.validate_plan(value),'code_japan_detail_filter_stability_unbound')
+for value in (accepted,ordinary):refused(lambda:h.accepted_reference_receipt(value),'detail_filter_unbound')
+h.JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE=retained_image
+h.validate_plan(generation)
+print(json.dumps({'genericLegacyTuples':len(tuples),'missingPolicyAndReceiptFieldsRejected':True,
+ 'unboundCodeAndGenerationRejected':True,'boundOrdinaryGenerationAccepted':True,'externalIO':0}))
+`,{hostPlan,previous:state.previous.accepted,accepted:done.accepted}),{genericLegacyTuples:6,missingPolicyAndReceiptFieldsRejected:true,
+  unboundCodeAndGenerationRejected:true,boundOrdinaryGenerationAccepted:true,externalIO:0});
 });

@@ -1,4 +1,5 @@
-import {isJapanChassisPublicDtoProfile} from './japan-chassis-public-dto-code-scope.mjs';
+import {isJapanDetailFilterStabilityProfile} from './japan-detail-filter-stability-code-scope.mjs';
+import {isJapanChassisPublicDtoProfile, JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF} from './japan-chassis-public-dto-code-scope.mjs';
 import {JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF} from './japan-chassis-fixture-compatibility-code-scope.mjs';
 import {isSelectionUsabilityProfile, isSelectionEntryProfile, SELECTION_USABILITY_EXACT_SOURCE_PROOF,
   SELECTION_ENTRY_EXACT_SOURCE_PROOF} from './selection-usability-code-scope.mjs';
@@ -9,7 +10,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {verifyFrozenSpeedBaselines} from '../verify-frozen-speed-baselines.mjs';
-import {checkoutChinaDailyRuntimes} from './daily-entry.mjs';
+import {checkoutChinaDailyRuntimes, readChinaDailyPlans} from './daily-entry.mjs';
 import {buildChinaReleaseImage} from './build-release-image.mjs';
 import {verifyChinaPhotoCodeRuntime} from './photo-code-scope.mjs';
 import {JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF} from './japan-mini-related-count-code-scope.mjs';
@@ -36,7 +37,31 @@ async function configuration(root, temporary) {
   const [pricingPlan, servingPlan, basePlan] = await Promise.all(['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json']
     .map(async name => JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name)))));
   let expectedRetainedRuntime = basePlan.runtimeSha;
-  if (isJapanChassisPublicDtoProfile(servingPlan)) {
+  if (isJapanDetailFilterStabilityProfile(servingPlan)) {
+    // Exact successor chain: detail/filter -> accepted public DTO -> release94 -> unchanged history.
+    const archived = await readChinaDailyPlans(root);
+    const publicDto = JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF;
+    need(archived.servingPlans.some(plan => isJapanChassisPublicDtoProfile(plan)
+      && plan.runtimeSha === servingPlan.retainedRuntime), 'plan_predecessor');
+    const chassis = JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF;
+    const entry = SELECTION_ENTRY_EXACT_SOURCE_PROOF, usability = SELECTION_USABILITY_EXACT_SOURCE_PROOF;
+    const restoration = SHARING_RESTORATION_EXACT_SOURCE_PROOF;
+    const compatibility = SELECTION_SHARING_COMPATIBILITY_EXACT_SOURCE_PROOF;
+    const social = SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF, mini = JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF;
+    need(isSelectionCitySharingProfile(basePlan)
+      && servingPlan.retainedRuntime === publicDto.runtimeSha && publicDto.retainedRuntime === chassis.runtimeSha
+      && chassis.retainedRuntime === entry.runtimeSha
+      && entry.retainedRuntime === usability.runtimeSha
+      && usability.retainedRuntime === restoration.runtimeSha && restoration.retainedRuntime === compatibility.runtimeSha
+      && compatibility.retainedRuntime === social.runtimeSha && social.retainedRuntime === mini.runtimeSha
+      && basePlan.runtimeSha === mini.retainedRuntime
+      && pricingPlan.runtimeSha === '64c6338e0db23c8999096bceefbf113c0136fe15'
+      && pricingPlan.runtimeTree === 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3'
+      && basePlan.pricingRuntimeSha === pricingPlan.runtimeSha && basePlan.pricingRuntimeTree === pricingPlan.runtimeTree
+      && servingPlan.pricingRuntimeSha === pricingPlan.runtimeSha && servingPlan.pricingRuntimeTree === pricingPlan.runtimeTree,
+    'plan_predecessor');
+    expectedRetainedRuntime = publicDto.runtimeSha;
+  } else if (isJapanChassisPublicDtoProfile(servingPlan)) {
     // Exact accepted chain: public DTO -> accepted release94 -> staff entry -> unchanged daily/pricing.
     const chassis = JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF;
     const entry = SELECTION_ENTRY_EXACT_SOURCE_PROOF, usability = SELECTION_USABILITY_EXACT_SOURCE_PROOF;

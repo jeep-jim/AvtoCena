@@ -59,6 +59,7 @@ jobs:
           import {isRestoredSharingFamilyProfile as isSharingRestorationProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
           import {isSelectionUsabilityFamilyProfile, isSelectionEntryFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
           import {isJapanChassisReliabilityFamilyProfile as isJapanChassisReliabilityProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+          import {isJapanDetailFilterStabilityProfile} from './scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs';
           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired,japanSanctionsUiRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
@@ -77,6 +78,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_usability_required=' + isSelectionUsabilityFamilyProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_staff_entry_required=' + isSelectionEntryFamilyProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_chassis_reliability_required=' + isJapanChassisReliabilityProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_persistence_required=' + isJapanDetailFilterStabilityProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
@@ -373,6 +375,79 @@ jobs:
           fi
           cd "$GITHUB_WORKSPACE"
           node scripts/catalog-next/selection-social-preview-browser.mjs .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$CORRECTIONS_RUNTIME_SHA" "$RUNNER_TEMP/selection-social-preview-fixture-proof.json"
+      - name: Verify catalog filter persistence on the exact follow-up runtime
+        if: steps.photo_scope.outputs.filter_persistence_required == 'true'
+        env:
+          LIVE_ORIGIN: ''
+          FILTER_PERSISTENCE_BASELINE_SOURCE: ''
+          FILTER_PERSISTENCE_BUILD_ONLY: ''
+          FILTER_PERSISTENCE_OUT: artifacts/catalog-filter-persistence
+        run: |
+          set -euo pipefail
+          FILTER_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          node --input-type=module <<'JS_FILTER_SOURCE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {isJapanDetailFilterStabilityProfile} from './scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs';
+          import {verifyRuntimeTestsCheckout} from './scripts/catalog-next/check-runtime-tests.mjs';
+          const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+          assert(isJapanDetailFilterStabilityProfile(plan));
+          verifyRuntimeTestsCheckout(path.join(process.env.RUNNER_TEMP, 'china-serving-runtime-' + plan.runtimeSha), plan);
+          JS_FILTER_SOURCE
+          cd "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
+          node tests/browser/catalog-filter-persistence.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS_FILTER_REPORT'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {createHash} from 'node:crypto';
+          import {verifyRuntimeTestsCheckout} from './scripts/catalog-next/check-runtime-tests.mjs';
+          function verifyFilterPersistenceReport(report, plan, sourceHashes) {
+            assert.equal(report.mode, 'offline-fixture');
+            assert.equal(report.passed, true);
+            assert.equal(report.baselineCatalogFiltersSha256, null);
+            assert.equal(report.sourceSha, plan.runtimeSha);
+            assert.deepEqual(report.sourceHashes, sourceHashes);
+            assert.deepEqual(report.pageErrors, []);
+            assert.deepEqual(report.externalRequests, []);
+            assert.equal(report.cases.length, 4);
+            assert.deepEqual(report.cases.map(row => [row.width, row.dealer]), [[390, false], [390, true], [1440, false], [1440, true]]);
+            const common = ['market-change-keeps-panel', 'second-parameter-keeps-values-results-city', 'same-query-results-refresh-keeps-panel', 'streamed-replacement-gap-preserves-disclosure-history'];
+            const mobile = ['nested-model-gap-retains-outer-step-and-explicit-back', 'explicit-close-reopen-back-and-scroll', 'back-during-streamed-gap-remains-closed', 'explicit-close-wins-late-response'];
+            for (const row of report.cases) {
+              assert.equal(row.passed, true);
+              assert(Number.isSafeInteger(row.apiRequestCount) && row.apiRequestCount >= 0);
+              assert.deepEqual(row.checks, [...common, ...(row.width === 390 ? mobile : ['desktop-sidebar-and-scroll-preserved']), 'fresh-page-and-dealer-context-start-closed']);
+            }
+          }
+          const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+          const runtimeRoot = path.join(process.env.RUNNER_TEMP, 'china-serving-runtime-' + plan.runtimeSha);
+          verifyRuntimeTestsCheckout(runtimeRoot, plan);
+          const files = ['apps/web/app/(public)/layout.tsx', 'apps/web/components/catalog/CatalogFilterDisclosure.tsx', 'apps/web/components/catalog/CatalogFilters.tsx', 'apps/web/components/layout/OverlayBackHistory.tsx', 'tests/browser/catalog-filter-persistence-fixture.tsx', 'tests/browser/catalog-filter-persistence.mjs'];
+          const sourceHashes = Object.fromEntries(files.map(file => [file, createHash('sha256').update(fs.readFileSync(path.join(runtimeRoot, file))).digest('hex')]));
+          const out = path.join(runtimeRoot, 'artifacts/catalog-filter-persistence');
+          const report = JSON.parse(fs.readFileSync(path.join(out, 'results.json'), 'utf8'));
+          verifyFilterPersistenceReport(report, plan, sourceHashes);
+          for (const row of report.cases) {
+            const png = fs.readFileSync(path.join(out, `${row.width}-${row.dealer ? 'dealer' : 'public'}-open.png`));
+            assert(png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])));
+            assert.equal(png.readUInt32BE(16), row.width);
+            assert.equal(png.readUInt32BE(20), 900);
+          }
+          console.log(JSON.stringify({phase: 'catalog_filter_persistence_offline_passed', runtimeSha: plan.runtimeSha, runtimeTree: plan.runtimeTree, caseCount: report.cases.length, sourceHashes}));
+          JS_FILTER_REPORT
+      - name: Preserve exact catalog filter persistence browser evidence
+        if: always() && steps.photo_scope.outputs.filter_persistence_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-filter-persistence-fixtures
+          path: |
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-persistence/results.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-persistence/*.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Build the verified source and check its image roundtrip
         if: steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
         env:

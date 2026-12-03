@@ -1,0 +1,568 @@
+{
+  "version": 1,
+  "kind": "japan-detail-unavailable-offline-investigation-v1",
+  "generatedAtUtc": "2026-12-03T04:43:14.555708+00:00",
+  "scope": {
+    "installedReferenceSha": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+    "candidateReferenceSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "controllerReferenceSha": "a5b281d3027721ded5a408922f015cb0b322bf67",
+    "mode": "Offline exact source and fixture reproduction",
+    "deploymentStatus": "Separate local preparation only",
+    "sourceFilesCompared": 19,
+    "sourceFilesIdentical": 18,
+    "onlyDifferentComparedFile": "apps/web/lib/catalog/storage.ts",
+    "storageDifference": "Only publicOffer DTO chassis-evidence projection changed between these references; the examined detail dispatcher and unavailable resolver did not change.",
+    "externalProviderRequests": 0,
+    "productionRequests": 0,
+    "browserRequests": 0,
+    "githubWrites": 0,
+    "mainOrReleaseProfileChanges": 0
+  },
+  "incidentEvidence": {
+    "input": "Owner screenshot of unavailable detail-card screen; no URL or public offer ID was supplied.",
+    "visibleTitle": "Этот автомобиль больше недоступен",
+    "matchingSource": [
+      "unavailableView",
+      "page"
+    ],
+    "exactIncidentCause": "unknown",
+    "incidentOfferId": "unknown",
+    "incidentHttpStatus": "unknown",
+    "incidentSourceResponse": "unknown",
+    "incidentTimeAndServingRuntime": "Not independently established by this investigation",
+    "supplierBotOrIpCause": "Not established and not asserted",
+    "filteredFitListIncident": "Separate LIST/filter problem; not treated as this exact-ID detail incident."
+  },
+  "provenFlow": [
+    {
+      "step": 1,
+      "fact": "CatalogCard builds offerCardPath from the public ID. Canonical links use an ID segment and a display slug. Page and metadata normalize legacy title--id paths through offerRouteId.",
+      "sources": [
+        "cardLink",
+        "urlIdentity",
+        "idFromPath",
+        "page"
+      ]
+    },
+    {
+      "step": 2,
+      "fact": "An ajes-stats- ID dispatches directly to getAjesOffer, stripping the prefix and compiling only stats plus exact source ID. It bypasses ordinary immutable-generation lookup and the 60-second shared Next page cache.",
+      "sources": [
+        "storageAj",
+        "publicRead",
+        "queryIdentity",
+        "pageData"
+      ]
+    },
+    {
+      "step": 3,
+      "fact": "The AJ reader checks visitor IP, owner switch and credentials, then uses exact-query memory and persisted detail. Saved detail admission requires exact identity, table/page and source age strictly below seven days.",
+      "sources": [
+        "clientAccess",
+        "failureRecovery",
+        "clientCache"
+      ]
+    },
+    {
+      "step": 4,
+      "fact": "Rows pass ajesLot and then rate, editorial, encyclopedia and local admission. getAjesOffer returns the first admitted item or null.",
+      "sources": [
+        "rowAdmission",
+        "localAdmission",
+        "publicRead"
+      ]
+    },
+    {
+      "step": 5,
+      "fact": "Typed AjesUnavailable becomes unavailable:true and renders SupplierUnavailableOffer. A null offer with unavailable:false reaches UnavailableOffer and the screenshot title. Price-calculation unavailability has a different title.",
+      "sources": [
+        "typedUnavailable",
+        "page",
+        "unavailableView",
+        "supplierView",
+        "displayPrice"
+      ]
+    },
+    {
+      "step": 6,
+      "fact": "The offer route is force-dynamic/revalidate=0. React cache shares one request lookup; AJ intent prefetch is explicitly suppressed. Global framework not-found redirects to /cars. Actual client Router Cache behavior was not observed.",
+      "sources": [
+        "dynamic",
+        "pageData",
+        "prefetch",
+        "globalNotFound"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "empty_exact_detail_cached_as_fresh_absence",
+      "status": "reproduced defect",
+      "scope": "Relevant bytes are identical in 1b7 and C69",
+      "mechanism": "HTTP200 wire array [] on detail bypasses LIST-only empty verification, returns stale:false/items:[] and enters the shared 30-minute memory cache. getAjesOffer converts it to null. Empty detail is not persisted with saveDetail, but its memory hit suppresses later attempts and affects another visitor.",
+      "sources": [
+        "emptyDetail",
+        "clientCache",
+        "memoryCache",
+        "publicRead",
+        "page"
+      ],
+      "reproduction": {
+        "kind": "japan-empty-detail-baseline-v1",
+        "passed": true,
+        "mode": "offline actual client with fixture fetch and controlled clock",
+        "externalRequests": 0,
+        "conclusion": "Empty exact-detail success is shared across visitors for the full 30-minute memory lifetime.",
+        "observations": [
+          {
+            "elapsedMs": 0,
+            "items": 0,
+            "stale": false,
+            "observedAt": "2026-12-03T04:45:00.000Z",
+            "simulatedProviderCalls": 1
+          },
+          {
+            "elapsedMs": 1000,
+            "items": 0,
+            "stale": false,
+            "observedAt": "2026-12-03T04:45:00.000Z",
+            "simulatedProviderCalls": 1
+          },
+          {
+            "elapsedMs": 2000,
+            "items": 0,
+            "stale": false,
+            "observedAt": "2026-12-03T04:45:00.000Z",
+            "simulatedProviderCalls": 1
+          },
+          {
+            "elapsedMs": 1799999,
+            "items": 0,
+            "stale": false,
+            "observedAt": "2026-12-03T04:45:00.000Z",
+            "simulatedProviderCalls": 1
+          },
+          {
+            "elapsedMs": 1800001,
+            "items": 1,
+            "stale": false,
+            "observedAt": "2026-12-03T05:15:00.001Z",
+            "simulatedProviderCalls": 2
+          }
+        ]
+      },
+      "incidentAttribution": "Establishes a possible mechanism in the exact source; does not establish the cause of the unidentified screenshot."
+    },
+    {
+      "id": "detail_recovery_seventh_day_boundary",
+      "status": "reproduced boundary defect",
+      "mechanism": "The 30-second visitor recovery cache previously lacked a final detail-age check. A valid recovery at seven days minus one second could still be returned at exactly seven days.",
+      "sources": [
+        "clientCache",
+        "clientAccess",
+        "failureRecovery"
+      ],
+      "reproduction": "Clock-controlled test failed at the exact boundary with the empty-detail guard alone, then passed after the final-return identity/age check.",
+      "incidentAttribution": "No connection to the screenshot established."
+    },
+    {
+      "id": "opaque_aj_id_double_hyphen",
+      "status": "reproduced conditional identity defect",
+      "mechanism": "The query grammar permits -- inside an opaque source ID. offerRouteId used lastIndexOf(--), so ajes-stats-fixture--001 became 001 in canonical and legacy links.",
+      "sources": [
+        "queryIdentity",
+        "urlIdentity",
+        "idFromPath"
+      ],
+      "reproduction": {
+        "acceptedSourceId": "fixture--001",
+        "generatedPath": "/cars/offer/ajes-stats-fixture--001/toyota-passo-2020",
+        "beforeParsedId": "001",
+        "afterParsedId": "ajes-stats-fixture--001"
+      },
+      "incidentAttribution": "Occurrence of -- in any affected real supplier ID is unknown. This deterministic edge does not establish intermittent behavior of an identical URL."
+    }
+  ],
+  "otherNullPathsNotReclassified": [
+    {
+      "fact": "The existing year, auction type, sold-price, vehicle-type or required identity-field parser may reject a row. These include intentional policy exclusions and are not all interchangeable with transport failure.",
+      "sources": [
+        "rowAdmission"
+      ]
+    },
+    {
+      "fact": "Editorial hiding and local inventory/vehicle admission can return null after a successful source read; these rules remain unchanged.",
+      "sources": [
+        "pageData",
+        "localAdmission"
+      ]
+    },
+    {
+      "fact": "Retired non-Japan AJ links and non-AJ generation/withdrawal paths remain separate. Japan previous-generation metadata is not used to infer a sold car from source failure.",
+      "sources": [
+        "typedUnavailable",
+        "unavailableMetadata"
+      ]
+    }
+  ],
+  "absenceContract": {
+    "existingTypedUnavailable": "AjesUnavailable(empty_response)",
+    "confirmedAbsenceSignalInReviewedAdapter": "No dedicated verified withdrawal/absence receipt is parsed; the detail endpoint is consumed as a row array. A bare [] is unconfirmed.",
+    "preservedDecisions": "Actual rows rejected by existing policy remain rejected. Existing confirmed-withdrawal and other-market logic are unchanged.",
+    "boundedRecovery": "Exact already-requested detail/listed row only; original observedAt retained, no fresh promotion, source age strictly below seven days at final return.",
+    "noAutomaticRequests": "No COUNT, automatic retry, dump, source bypass or changed quota/concurrency. A subsequent ordinary user read follows the existing 30-second visitor-local failure cooldown."
+  },
+  "preparedPatches": {
+    "emptyDetail": {
+      "patch": "/workspace/scratch/483fe3e751c3/japan-detail-evidence/japan-empty-detail.patch",
+      "bytes": 8625,
+      "sha256": "92160150571cafdaba395a992f6f27e3e10562e8c105bfd3ac9fff48b1e6a88f",
+      "files": [
+        "apps/web/lib/catalog/ajes-client.ts",
+        "tests/ajes-empty-detail-validation.test.ts"
+      ],
+      "checks": [
+        {
+          "runtimeSha": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+          "appliesToExactSource": true,
+          "resultBytesMatchReviewedWorktree": true,
+          "originalClientSha256": "0ee3e9fe0ef6d534ddf6f1cf583d97b130bdcbb72c30374bd295008852532c11"
+        },
+        {
+          "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+          "appliesToExactSource": true,
+          "resultBytesMatchReviewedWorktree": true,
+          "originalClientSha256": "0ee3e9fe0ef6d534ddf6f1cf583d97b130bdcbb72c30374bd295008852532c11"
+        }
+      ],
+      "clientAfterSha256": "f4abe1df4ca9db1bec0b6f0330e547e9097a8d25203bdc496a3ddcbf4a958aec",
+      "testSha256": "c3334c444c01f945d578e37789b8d73d1680ca869179d62ca4cdf77dc9a06683"
+    },
+    "urlIdentitySeparate": {
+      "patch": "/workspace/scratch/483fe3e751c3/japan-detail-evidence/japan-url-identity.patch",
+      "bytes": 2922,
+      "sha256": "ad1a02e096467a016ee55d066d0264f8ab67a31ffdbd356b0fed9d47670f3b88",
+      "files": [
+        "apps/web/lib/catalog/offer-url.ts",
+        "tests/offer-url-ajes-identity.test.ts"
+      ],
+      "checks": [
+        {
+          "runtimeSha": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+          "appliesToExactSource": true,
+          "resultBytesMatchReviewedWorktree": true,
+          "originalCodeSha256": "6da86177f5a39dc247ed6c91e91437f38370a9cefbd6ae0195763b8e42bc9161"
+        },
+        {
+          "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+          "appliesToExactSource": true,
+          "resultBytesMatchReviewedWorktree": true,
+          "originalCodeSha256": "6da86177f5a39dc247ed6c91e91437f38370a9cefbd6ae0195763b8e42bc9161"
+        }
+      ],
+      "codeAfterSha256": "19112119de5e63ba2325252f55ac98b9f6b4b44c40f5dad499c3f06d157166de",
+      "testSha256": "04b74d69a8f94a7160bccaddc9eaa4fa18b3a067e68a58c7f46448288a77b78d"
+    }
+  },
+  "validation": {
+    "harness": "Node24.22.3 native experimental TypeScript transform; local extensionless-import/JSON compatibility loader; global live fetch blocked and exercised fetches supplied as fixtures. No React/Next server or production browser started.",
+    "emptyDetailInitialTests": {
+      "tests": 6,
+      "pass": 1,
+      "fail": 5,
+      "interpretation": "Expected red behavior before fix"
+    },
+    "emptyDetailFirstGuardTests": {
+      "tests": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "seventhDayBoundaryBeforeFinalGuard": {
+      "tests": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "finalTargetedRun": {
+      "executedPassingCases": 20,
+      "newEmptyDetailCases": 7,
+      "adjacentExistingPassingCases": 13,
+      "assertionFailures": 0,
+      "suiteLoadFailures": 1,
+      "suiteLoadFailure": {
+        "file": "tests/ajes-critical-read-recovery.test.ts",
+        "code": "ERR_MODULE_NOT_FOUND",
+        "missingPackage": "server-only",
+        "executed": false
+      },
+      "nativeCiPassed": false
+    },
+    "urlIdentityBefore": {
+      "tests": 3,
+      "pass": 1,
+      "fail": 2
+    },
+    "urlIdentityAfter": {
+      "tests": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "patchChecks": "Both independent patches applied to exact Git source from 1b7 and C69 in temporary local directories; resulting code/test bytes match reviewed files.",
+    "artifactHashes": {
+      "baseline-observation.json": "1f0c8057d7357928439e06fa5c366370e9875a1ae5ee444425ce8ca7cf655448",
+      "regression-before.log": "6b8bcac6d714bab95fa3d9add2b3502a5b8beb2e008d91f67d8f1f70208d9fc3",
+      "regression-after.log": "2950b0e8508de65807f162ac52c1576f52d7fe8c857af658588bd6ec06d5547b",
+      "expiry-regression-before.log": "59555bdf30a31bd0b2bc520ce0c7bcdcda1f85f28adc62ba805b009542366be1",
+      "targeted-regressions.log": "e73888d51779c07085e1644f8afc66b6bf3448434ff72377ce3d4c98de952736",
+      "url-identity-before.log": "954954b86c1716608495971ab91c7317c0f6f1a5efd93b85a23b16b0d3a47d5f",
+      "url-identity-after.log": "d936eb1831420d3688cfde0a0e97a94a50d4e10b6b1c38df0b824f181f60b9db",
+      "source-manifest.json": "e62dafac1458fe7ddff44b7da96265f819d7bf8e4da1808e762beeab654d9e07",
+      "offline-ts-loader.mjs": "4df57f19c531c777d5dec391947bd2b898f69247ee538cd6c6c3ffc14bea30a4"
+    }
+  },
+  "sourceReferences": {
+    "page": {
+      "path": "apps/web/app/(public)/cars/offer/[id]/page.tsx",
+      "lines": [
+        182,
+        215
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/app/%28public%29/cars/offer/%5Bid%5D/page.tsx#L182-L215"
+    },
+    "dynamic": {
+      "path": "apps/web/app/(public)/cars/offer/[id]/page.tsx",
+      "lines": [
+        82,
+        86
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/app/%28public%29/cars/offer/%5Bid%5D/page.tsx#L82-L86"
+    },
+    "displayPrice": {
+      "path": "apps/web/app/(public)/cars/offer/[id]/page.tsx",
+      "lines": [
+        252,
+        259
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/app/%28public%29/cars/offer/%5Bid%5D/page.tsx#L252-L259"
+    },
+    "pageData": {
+      "path": "apps/web/lib/catalog/offer-page-data.ts",
+      "lines": [
+        21,
+        69
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/offer-page-data.ts#L21-L69"
+    },
+    "typedUnavailable": {
+      "path": "apps/web/lib/catalog/offer-page-data.ts",
+      "lines": [
+        73,
+        119
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/offer-page-data.ts#L73-L119"
+    },
+    "publicRead": {
+      "path": "apps/web/lib/catalog/ajes-public.ts",
+      "lines": [
+        24,
+        57
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/ajes-public.ts#L24-L57"
+    },
+    "queryIdentity": {
+      "path": "apps/web/lib/catalog/ajes-query.ts",
+      "lines": [
+        73,
+        77
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/ajes-query.ts#L73-L77"
+    },
+    "rowAdmission": {
+      "path": "apps/web/lib/catalog/ajes-query.ts",
+      "lines": [
+        262,
+        272
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/ajes-query.ts#L262-L272"
+    },
+    "localAdmission": {
+      "path": "apps/web/lib/catalog/ajes-admission.ts",
+      "lines": [
+        15,
+        22
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/ajes-admission.ts#L15-L22"
+    },
+    "clientCache": {
+      "path": "apps/web/lib/catalog/ajes-client.ts",
+      "lines": [
+        91,
+        112
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/ajes-client.ts#L91-L112"
+    },
+    "clientAccess": {
+      "path": "apps/web/lib/catalog/ajes-client.ts",
+      "lines": [
+        138,
+        169
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/ajes-client.ts#L138-L169"
+    },
+    "emptyDetail": {
+      "path": "apps/web/lib/catalog/ajes-client.ts",
+      "lines": [
+        447,
+        509
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/ajes-client.ts#L447-L509"
+    },
+    "failureRecovery": {
+      "path": "apps/web/lib/catalog/ajes-client.ts",
+      "lines": [
+        510,
+        598
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/ajes-client.ts#L510-L598"
+    },
+    "memoryCache": {
+      "path": "apps/web/lib/catalog/detail-read-cache.ts",
+      "lines": [
+        51,
+        65
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/detail-read-cache.ts#L51-L65"
+    },
+    "storageAj": {
+      "path": "apps/web/lib/catalog/storage.ts",
+      "lines": [
+        2104,
+        2110
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/storage.ts#L2104-L2110"
+    },
+    "unavailableMetadata": {
+      "path": "apps/web/lib/catalog/storage.ts",
+      "lines": [
+        3133,
+        3147
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/storage.ts#L3133-L3147"
+    },
+    "unavailableView": {
+      "path": "apps/web/components/catalog/UnavailableOfferView.tsx",
+      "lines": [
+        6,
+        9
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/components/catalog/UnavailableOfferView.tsx#L6-L9"
+    },
+    "supplierView": {
+      "path": "apps/web/components/catalog/SupplierUnavailableOffer.tsx",
+      "lines": [
+        3,
+        9
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/components/catalog/SupplierUnavailableOffer.tsx#L3-L9"
+    },
+    "urlIdentity": {
+      "path": "apps/web/lib/catalog/offer-url.ts",
+      "lines": [
+        7,
+        20
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/offer-url.ts#L7-L20"
+    },
+    "idFromPath": {
+      "path": "apps/web/lib/catalog/offer-url.ts",
+      "lines": [
+        43,
+        51
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/lib/catalog/offer-url.ts#L43-L51"
+    },
+    "prefetch": {
+      "path": "apps/web/components/catalog/IntentPrefetchLink.tsx",
+      "lines": [
+        23,
+        49
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/components/catalog/IntentPrefetchLink.tsx#L23-L49"
+    },
+    "cardLink": {
+      "path": "apps/web/components/catalog/CatalogCard.tsx",
+      "lines": [
+        95,
+        95
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/components/catalog/CatalogCard.tsx#L95-L95"
+    },
+    "redirect": {
+      "path": "apps/web/app/api/catalog/offer-redirect/[id]/route.ts",
+      "lines": [
+        1,
+        11
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/app/api/catalog/offer-redirect/%5Bid%5D/route.ts#L1-L11"
+    },
+    "middleware": {
+      "path": "apps/web/middleware.ts",
+      "lines": [
+        132,
+        137
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/middleware.ts#L132-L137"
+    },
+    "globalNotFound": {
+      "path": "apps/web/app/not-found.tsx",
+      "lines": [
+        1,
+        9
+      ],
+      "revision": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/69b4e127f79fd0428259a26bf9f84c42ebe91ce3/apps/web/app/not-found.tsx#L1-L9"
+    }
+  },
+  "reviewAndReleaseBoundary": {
+    "neededBeforePublication": [
+      "Independent patch review",
+      "Native combined follow-up runtime with sole parent C69 after actual accepted96",
+      "Existing required native CI and unchanged functional/source/price/17-policy acceptance"
+    ],
+    "preserve": [
+      "Existing public-DTO C69/retained1b7 exact profile",
+      "Historical95/96 frozen evidence",
+      "Actual accepted96 image and exact accepted69 plan in future controller/daily plan set"
+    ],
+    "notPerformed": [
+      "Successor profile/controller edits",
+      "Publication or deployment",
+      "Production cache mutation or purge",
+      "Live provider diagnosis"
+    ]
+  },
+  "nextIncidentEvidence": "One affected public URL/ID and approximate time, plus whether exactly the same URL later succeeded, would enable a separately authorized bounded observation to distinguish empty detail, policy filtering, malformed row, URL identity and cache paths. No incident-specific attribution is made without it."
+}

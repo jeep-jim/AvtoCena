@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "kind": "catalog-filter-persistence-native-offline-audit-v1",
+  "auditedAtUtc": "2026-12-03T05:01:26.135278+00:00",
+  "passed": true,
+  "productionOrProviderRequestsMade": false,
+  "rerunRequested": false,
+  "run": {
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47038796881",
+    "id": 47038796881,
+    "workflowId": 439179344,
+    "number": 1,
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "event": "push",
+    "headBranch": "work/catalog-filter-persistence-validation-20261203",
+    "headSha": "8f07965402bdf0865c3f817f3b4bf04b078f6a24",
+    "createdAt": "2026-12-03T04:55:29Z",
+    "updatedAt": "2026-12-03T04:57:28Z",
+    "jobId": 144021623980,
+    "nativeJobCount": 1,
+    "nativeStepCount": 17,
+    "allNativeStepsSuccessful": true
+  },
+  "sourceBinding": {
+    "kind": "offline-browser-only",
+    "controllerSha": "8f07965402bdf0865c3f817f3b4bf04b078f6a24",
+    "candidateSha": "526932038401abbc502b7fb6312cc49cfcf87d62",
+    "candidateParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "runId": "47038796881",
+    "attempt": 1,
+    "controllerScopeVerified": true,
+    "runtimeTree": "ba22540ca00f97b9421a57b02766e23246a0a927",
+    "sourceHashes": {
+      "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+      "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+      "apps/web/components/catalog/CatalogFilters.tsx": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+      "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+      "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+      "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7",
+      "tests/browser/dealer-selection.mjs": "b8f69a3635fdfb26fe9a1b48fb0191a2252a0985ccdd8eb5a83b5fcfaf2d58c3"
+    },
+    "baselineCatalogFiltersSha256": "bfe6a08ac9748b2a3d56c2a495404d4a10606d7393b0b5701ecf7a927fe67376",
+    "runtimeSourceVerified": true
+  },
+  "sourceVerification": {
+    "sourceHashesMatchedGit526": 7,
+    "candidateSoleParentVerified": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "candidateTreeVerified": "ba22540ca00f97b9421a57b02766e23246a0a927",
+    "controllerNativeSoleParentVerified": "526932038401abbc502b7fb6312cc49cfcf87d62",
+    "workflowSha256": "8df44e7f90a87698918c9cbf14a32109387a8ae708cc37a9029f9a3872ba16df",
+    "unchangedAgainstC69": [
+      "tests/browser/dealer-selection.mjs",
+      "tests/browser/dealer-selection-fixture.tsx",
+      "apps/web/lib/catalog/filter-scroll.ts"
+    ]
+  },
+  "artifact": {
+    "id": 15688190933,
+    "name": "catalog-filter-persistence-offline-only",
+    "bytes": 519885,
+    "sha256": "899026b1943f7d43ddd5f0acaa364fcd17da9a2604870bc9df2b9e89efc2a989",
+    "actualBytesAndSha256MatchNativeMetadata": true,
+    "zipCrcPassed": true,
+    "entries": 15,
+    "jsonCount": 4,
+    "pngCount": 11,
+    "allPngsFullyDecoded": true
+  },
+  "baseline": {
+    "passed": false,
+    "expectedFailureVerified": true,
+    "replacedComponentSource": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "componentSha256": "bfe6a08ac9748b2a3d56c2a495404d4a10606d7393b0b5701ecf7a927fe67376",
+    "firstCase": {
+      "width": 390,
+      "dealer": false
+    },
+    "assertion": "the catalog filter panel must remain open after a replaced results tree",
+    "pageErrors": 0,
+    "externalRequests": 0,
+    "limitation": "Only CatalogFilters is replaced with exact C69 source inside the same candidate offline fixture; this is not a complete historical-runtime run."
+  },
+  "candidate": {
+    "passed": true,
+    "cases": [
+      {
+        "width": 390,
+        "dealer": false,
+        "checks": [
+          "market-change-keeps-panel",
+          "second-parameter-keeps-values-results-city",
+          "same-query-results-refresh-keeps-panel",
+          "streamed-replacement-gap-preserves-disclosure-history",
+          "nested-model-gap-retains-outer-step-and-explicit-back",
+          "explicit-close-reopen-back-and-scroll",
+          "back-during-streamed-gap-remains-closed",
+          "explicit-close-wins-late-response",
+          "fresh-page-and-dealer-context-start-closed"
+        ],
+        "apiRequestCount": 2,
+        "passed": true
+      },
+      {
+        "width": 390,
+        "dealer": true,
+        "checks": [
+          "market-change-keeps-panel",
+          "second-parameter-keeps-values-results-city",
+          "same-query-results-refresh-keeps-panel",
+          "streamed-replacement-gap-preserves-disclosure-history",
+          "nested-model-gap-retains-outer-step-and-explicit-back",
+          "explicit-close-reopen-back-and-scroll",
+          "back-during-streamed-gap-remains-closed",
+          "explicit-close-wins-late-response",
+          "fresh-page-and-dealer-context-start-closed"
+        ],
+        "apiRequestCount": 2,
+        "passed": true
+      },
+      {
+        "width": 1440,
+        "dealer": false,
+        "checks": [
+          "market-change-keeps-panel",
+          "second-parameter-keeps-values-results-city",
+          "same-query-results-refresh-keeps-panel",
+          "streamed-replacement-gap-preserves-disclosure-history",
+          "desktop-sidebar-and-scroll-preserved",
+          "fresh-page-and-dealer-context-start-closed"
+        ],
+        "apiRequestCount": 0,
+        "passed": true
+      },
+      {
+        "width": 1440,
+        "dealer": true,
+        "checks": [
+          "market-change-keeps-panel",
+          "second-parameter-keeps-values-results-city",
+          "same-query-results-refresh-keeps-panel",
+          "streamed-replacement-gap-preserves-disclosure-history",
+          "desktop-sidebar-and-scroll-preserved",
+          "fresh-page-and-dealer-context-start-closed"
+        ],
+        "apiRequestCount": 0,
+        "passed": true
+      }
+    ],
+    "caseCount": 4,
+    "checkCount": 30,
+    "pageErrors": 0,
+    "externalRequests": 0,
+    "screenshots": [
+      {
+        "path": "runtime/artifacts/catalog-filter-persistence/1440-dealer-open.png",
+        "width": 1440,
+        "height": 900,
+        "sha256": "bc57a46b57b5bb1348045fb0ebfdffb3091f7883c959ac56dbc9d0d94e7d50c6",
+        "decoded": true
+      },
+      {
+        "path": "runtime/artifacts/catalog-filter-persistence/1440-public-open.png",
+        "width": 1440,
+        "height": 900,
+        "sha256": "bc57a46b57b5bb1348045fb0ebfdffb3091f7883c959ac56dbc9d0d94e7d50c6",
+        "decoded": true
+      },
+      {
+        "path": "runtime/artifacts/catalog-filter-persistence/390-dealer-open.png",
+        "width": 390,
+        "height": 900,
+        "sha256": "9abdab6616cfc52061e2e6830aacf8239587a490928ac85cef6a29b5fa58119a",
+        "decoded": true
+      },
+      {
+        "path": "runtime/artifacts/catalog-filter-persistence/390-public-open.png",
+        "width": 390,
+        "height": 900,
+        "sha256": "fac93917ff0e5dfe341b7946de9b5fb0854d544cfe93b13e371c7fb06aea036f",
+        "decoded": true
+      }
+    ]
+  },
+  "retainedDealer": {
+    "passed": true,
+    "caseCount": 4,
+    "legacyFlows": [
+      {
+        "width": 390,
+        "passed": true
+      },
+      {
+        "width": 1440,
+        "passed": true
+      }
+    ],
+    "allCaseChecksTrue": true,
+    "pageErrors": 0,
+    "externalRequests": 0,
+    "sourceSha256": "b8f69a3635fdfb26fe9a1b48fb0191a2252a0985ccdd8eb5a83b5fcfaf2d58c3",
+    "scrollLogCheckpoints": [
+      "2026-12-03T04:57:08.3482241Z close button: restored 900px",
+      "2026-12-03T04:57:08.3936502Z close back: restored 900px",
+      "2026-12-03T04:57:09.4456243Z delayed response after close: restored 900px"
+    ],
+    "originalScrollAssertionsUnchanged": "900px target; absolute restoration difference < 3px",
+    "realMessengerDeliveryTested": false
+  },
+  "visualReview": {
+    "reviewed": [
+      "runtime/artifacts/catalog-filter-persistence/390-public-open.png",
+      "runtime/artifacts/catalog-filter-persistence/390-dealer-open.png",
+      "runtime/artifacts/catalog-filter-persistence/1440-public-open.png"
+    ],
+    "observed": [
+      "390px: open filter sheet, city Novokuznetsk, selected China/Korea/diesel/front drive and visible explicit close control.",
+      "1440px: visible left sidebar, China/Korea/diesel values and synthetic results are present."
+    ],
+    "syntheticPricesAreNotProductionFacts": true
+  },
+  "limitations": [
+    "Offline browser fixture uses real components and forced React remounts with mocked API data. It does not execute a real Next.js/RSC navigation or verify production deployment.",
+    "The filter DOM can be temporarily absent during the tested replacement gap; open disclosure resumes on remount unless explicit close or Back occurred. Continuous visibility during a hard reload is not promised.",
+    "This run verifies the UI change and unchanged dealer journey. It does not replace required full CI, immutable release-image proof, host acceptance or the separate AJ detail/cache/URL tests."
+  ]
+}

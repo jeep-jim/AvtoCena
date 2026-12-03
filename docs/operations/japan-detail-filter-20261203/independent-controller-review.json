@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "kind": "japan-detail-filter-successor-independent-controller-review-v1",
+  "reviewedAtUtc": "2026-12-03T05:23:47.213856+00:00",
+  "verdict": "no_open_blockers",
+  "baseControllerSha": "718c220ffa8f720bad8e90c0ec87cddfb41d2e92",
+  "binding": {
+    "patchSha256": "2eb6b954992420518373a74d7e820354617137b3941db7d7b1dab8582e91860a",
+    "patchBytes": 199258,
+    "paths": 24,
+    "manifestSha256": "233055ae602b4a7a22bc23343de579a3f1279f93bf9f30b22305414e9b227174",
+    "all24BeforeAfterBytesMatched": true,
+    "patchEqualsReviewedWorktreeDiff": true,
+    "gitDiffCheckPassed": true
+  },
+  "reviewScope": [
+    "Controller core, plans, exact source and image binding, JS/Python receipt and PLAN admission, daily plan loader, retained history, runtime test selection.",
+    "The reviewer authored only the separate workflow integration and its contract test; its scope and artifact separation were also reviewed by the controller author."
+  ],
+  "runtime": {
+    "sha": "526932038401abbc502b7fb6312cc49cfcf87d62",
+    "parent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "tree": "ba22540ca00f97b9421a57b02766e23246a0a927",
+    "retainedImage": "sha256:13e8e88602d0d72d5dcafb74c960c09435175f0bef03f010604c9a45fce82321",
+    "actual96AuditSha256": "0ead73251cdbc0f52cdecc20fe0e43d41ce43f2d026f203c478d458a652dd746",
+    "all10BeforeAfterModesAndHashesMatchedGit": true,
+    "runtimeDiffSha256": "dd848e0123cc7b4addf8af40b5e1625abff5ed4f9c1e05715479aa0bbe2ead29",
+    "pricingDiff": {
+      "sha256": "0e13d0dc652b56436bb6ba140165dd699bebe4d55c4d44d52a86cc6cf3e3ef1e",
+      "bytes": 2897832
+    },
+    "pricingPaths": 356
+  },
+  "resolvedFindings": [
+    {
+      "id": "js_new_receipt_legacy_tuple_fallback",
+      "originallyReproduced": true,
+      "originalOutcome": "An unbound526 claimed receipt with a generic historical SOURCE_COUNT tuple was accepted by validateChinaGenerationReference.",
+      "resolution": "Exact526 always requires a bound retained-image authority. Any code-specific claim requires complete new code-transition scope/policy/count and exact69/image; ordinary generation receipts retain their ordinary contract.",
+      "status": "closed"
+    },
+    {
+      "id": "python_new_init_legacy_tuple_fallback",
+      "originallyReproduced": true,
+      "originalOutcome": "An unbound526 code-update PLAN using a coherent historical SOURCE_COUNT predecessor passed pure validate_plan without runtimeFiles.",
+      "resolution": "Early exact526 binding/mode/identity gate rejects legacy fallback; new-only accepted-reference receipt guard requires complete code claims and predecessor linkage. Ordinary generation mode remains permitted.",
+      "status": "closed"
+    },
+    {
+      "id": "six_missing_policy_memberships",
+      "originallyReproduced": true,
+      "originalOutcome": "After actual image binding six new-profile Required flags were false although accepted69 required true.",
+      "resolution": "Only new exact membership was appended to six predicates. All17 successor values now equal accepted69; old69 and1b7 values and compatibility path sets remain unchanged.",
+      "status": "closed"
+    }
+  ],
+  "policyInheritance": {
+    "base": "718c220ffa8f720bad8e90c0ec87cddfb41d2e92",
+    "policies": 17,
+    "unchangedFunctionBodies": 11,
+    "onlyNewMembershipAppended": [
+      "japanAdmittedPricingRequired",
+      "japanNumericCountRequired",
+      "japanNumericLabelOnlyRequired",
+      "japanRubPriceDisplayRequired",
+      "japanSanctionsUiRequired",
+      "japanSourceSelectionRequired"
+    ],
+    "oldProfileValuesAndCompatibilityUnchanged": {
+      "69b4e127f79fd0428259a26bf9f84c42ebe91ce3": {
+        "exact": true,
+        "values": {
+          "japanA4Power160ContinuationRequired": true,
+          "japanAdmittedPricingRequired": true,
+          "japanBrandDirectoryRequired": true,
+          "japanExactCountRequired": false,
+          "japanLiteralFamilyRequired": true,
+          "japanNumericCountRequired": true,
+          "japanNumericLabelOnlyRequired": true,
+          "japanObservedTimingRequired": true,
+          "japanPowerOrderRequired": true,
+          "japanPriceSortRequired": true,
+          "japanRubPriceDisplayRequired": true,
+          "japanSanctionsUiRequired": true,
+          "japanSourceBoundedIncrementalRequired": false,
+          "japanSourceCountRequired": true,
+          "japanSourceNamesRequired": true,
+          "japanSourcePriceOrderRequired": true,
+          "japanSourceSelectionRequired": true
+        },
+        "compatibilityCount": 317
+      },
+      "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4": {
+        "exact": true,
+        "values": {
+          "japanA4Power160ContinuationRequired": true,
+          "japanAdmittedPricingRequired": true,
+          "japanBrandDirectoryRequired": true,
+          "japanExactCountRequired": false,
+          "japanLiteralFamilyRequired": true,
+          "japanNumericCountRequired": true,
+          "japanNumericLabelOnlyRequired": true,
+          "japanObservedTimingRequired": true,
+          "japanPowerOrderRequired": true,
+          "japanPriceSortRequired": true,
+          "japanRubPriceDisplayRequired": true,
+          "japanSanctionsUiRequired": true,
+          "japanSourceBoundedIncrementalRequired": false,
+          "japanSourceCountRequired": true,
+          "japanSourceNamesRequired": true,
+          "japanSourcePriceOrderRequired": true,
+          "japanSourceSelectionRequired": true
+        },
+        "compatibilityCount": 315
+      }
+    }
+  },
+  "newPolicyValues": {
+    "japanA4Power160ContinuationRequired": true,
+    "japanAdmittedPricingRequired": true,
+    "japanBrandDirectoryRequired": true,
+    "japanExactCountRequired": false,
+    "japanLiteralFamilyRequired": true,
+    "japanNumericCountRequired": true,
+    "japanNumericLabelOnlyRequired": true,
+    "japanObservedTimingRequired": true,
+    "japanPowerOrderRequired": true,
+    "japanPriceSortRequired": true,
+    "japanRubPriceDisplayRequired": true,
+    "japanSanctionsUiRequired": true,
+    "japanSourceBoundedIncrementalRequired": false,
+    "japanSourceCountRequired": true,
+    "japanSourceNamesRequired": true,
+    "japanSourcePriceOrderRequired": true,
+    "japanSourceSelectionRequired": true
+  },
+  "archives": {
+    "69": {
+      "sha256": "6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5",
+      "byteEqual718CodePlan": true
+    },
+    "1b7": {
+      "sha256": "a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a",
+      "byteEqual718RetainedPlan": true
+    }
+  },
+  "chain": {
+    "acceptedDailyPlans": [
+      "27558a99671fadc349669e9b4ad2e1010fbb6dd0",
+      "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+      "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "526932038401abbc502b7fb6312cc49cfcf87d62"
+    ],
+    "newCodeRetains69": true,
+    "69ArchiveRetains1b7": true,
+    "basePricingAndHistoricalPointersUnchanged": true,
+    "missingOrChangedArchivesRejectBeforeCheckoutOrStorage": true
+  },
+  "stateAndDaily": {
+    "unboundCodeAndOrdinaryGenerationRejected": true,
+    "legacyCodeTuplesAndMissingFieldsRejected": true,
+    "sameGenerationStrippedCodeClaimsRejected": true,
+    "ordinaryNextGeneration105ReserveCommitPassed": true,
+    "ordinaryGenerationPreservesRuntimeAndImage": true,
+    "codeUpdatePreservesAcceptedGenerationBytes": true,
+    "oldDailyReleaseControllerGcAndSealedBrowserReaderByteEqual718": true
+  },
+  "runtimeTestSelection": {
+    "bothNewUnitFilesSelected": true,
+    "regressionCaseCounts": {
+      "tests/ajes-empty-detail-validation.test.ts": 7,
+      "tests/offer-url-ajes-identity.test.ts": 3
+    },
+    "acceptedPublicDtoTestsRetained": true,
+    "missingRequiredFileRejectsBeforeNativeRunner": true,
+    "nonzeroRunnerExitRejected": true
+  },
+  "reviewerExecutions": {
+    "stateAndRuntimeSelector": {
+      "tests": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pythonLegacyInitReceiptAndOrdinaryDaily": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "fullSuiteRerun": false
+  },
+  "reviewedImplementerEvidence": {
+    "controllerTargeted": {
+      "tests": 229,
+      "passed": 229,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "2dbea09e08ae9471430ab21ec7dbe64f5bffc42594ca3b197c3c7559158bb752"
+    },
+    "actualRuntime526NewUnits": {
+      "tests": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "7e301f90fe7a5605e55c14cfa9cf1e324c89940108f97378ab5b191dbabdfcbd",
+      "all10NamesMatchedGit526Source": true
+    },
+    "nativeSourceAdmissionSha256": "1ee50559b47a7086ff838a8623bc6ad14f90a44de90aa8e3067129710f2e92f8"
+  },
+  "workflow": {
+    "exactNewProfileOnly": true,
+    "blockingBeforeImageBuildAndHost": true,
+    "runtimeVerifiedBeforeAndAfterDriver": true,
+    "sourceShaAndSixHashesFourCasesAllChecksRequired": true,
+    "separateAlwaysJsonPngArtifact": true,
+    "sealedBundleUnchanged": true,
+    "futureFamilyModuleHelperArchiveTriggersPresent": true,
+    "ownIntegrationPatchSha256": "acfe9f5d6e0bae7c9d488a4477a6393e361066dc8a8140ab2b3a6707c6245a6d"
+  },
+  "limitations": [
+    "This is a local source and offline test review bound to the stated24-file patch; it is not required native full-CI or release97 production acceptance.",
+    "No GitHub writes, deployment, provider requests or production mutations were made by this reviewer.",
+    "The earlier dealer log prints the expected900px target. The actual passed invariant is absolute restoration delta<3px, not an independent measurement of exact900px."
+  ]
+}

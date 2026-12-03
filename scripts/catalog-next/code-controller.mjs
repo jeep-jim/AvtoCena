@@ -1,3 +1,5 @@
+import {isJapanDetailFilterStabilityProfile, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF,
+  JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS} from './japan-detail-filter-stability-code-scope.mjs';
 import {randomBytes} from 'node:crypto';
 import {types} from 'node:util';
 import {createChinaState, createChinaStateStorage, validateChinaCodeTransition,
@@ -56,6 +58,12 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     && (retireTerminalAppImage === undefined || typeof retireTerminalAppImage === 'function')
     && Number.isSafeInteger(leaseMs) && Number.isSafeInteger(heartbeatMs)
     && heartbeatMs > 0 && leaseMs > heartbeatMs * 2, 'capabilities');
+  // An unbound or mutated successor cannot reach storage or acquire a lease.
+  const followup = JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF;
+  if (plan.runtimeSha === followup.runtimeSha || plan.retainedRuntime === followup.retainedRuntime
+    || Array.isArray(plan.runtimeFiles) && plan.runtimeFiles.length === JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS.length
+      && JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS.every(name => plan.runtimeFiles.includes(name)))
+    need(isJapanDetailFilterStabilityProfile(plan), 'japan_detail_filter_stability_profile');
   storage ??= createChinaStateStorage();
   need((await storage.assertPrivateBucket())?.verified === true, 'privacy');
   const state = createChinaState({storage, now});

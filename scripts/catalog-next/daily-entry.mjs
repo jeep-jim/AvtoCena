@@ -1,3 +1,5 @@
+import {isJapanDetailFilterStabilityProfile, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF}
+  from './japan-detail-filter-stability-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -92,6 +94,9 @@ export function chinaNotDueCleanupDeadline(jobDeadlineAt) {
   return new Date(started + NOT_DUE_CLEANUP_JOB_MINUTES * 60000 - CLEANUP_FINALIZE_RESERVE_MS).toISOString();
 }
 
+// Exact A5 code-serving-plan bytes for the accepted public DTO predecessor.
+const RETAINED_PUBLIC_DTO_SERVING_PLAN_SHA256 = '6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5';
+
 export async function readChinaDailyPlans(root = ROOT) {
   const [pricingPlan, servingPlan] = await Promise.all(['china-plan.json', 'china-serving-plan.json'].map(async name =>
     JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name), 'utf8'))));
@@ -101,20 +106,35 @@ export async function readChinaDailyPlans(root = ROOT) {
   let retainedBytes, retainedPlan;
   try { retainedBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-serving-plan.json')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
+  let retainedPublicDtoBytes, retainedPublicDtoPlan;
+  try { retainedPublicDtoBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-public-dto-serving-plan.json')); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (retainedPublicDtoBytes !== undefined
+    || codePlan?.runtimeSha === JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF.runtimeSha
+    || codePlan?.retainedRuntime === JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF.runtimeSha) {
+    need(retainedPublicDtoBytes !== undefined, 'retained_public_dto_plan_required');
+    need(createHash('sha256').update(retainedPublicDtoBytes).digest('hex') === RETAINED_PUBLIC_DTO_SERVING_PLAN_SHA256,
+      'retained_public_dto_plan_source');
+    retainedPublicDtoPlan = JSON.parse(retainedPublicDtoBytes);
+    need(isJapanChassisPublicDtoProfile(retainedPublicDtoPlan) && isJapanDetailFilterStabilityProfile(codePlan)
+      && codePlan.retainedRuntime === retainedPublicDtoPlan.runtimeSha, 'retained_public_dto_plan_profile');
+  }
   // A prospective DTO release must not remove its accepted predecessor from
   // ordinary daily selection. Historical profiles without this binding keep
   // their prior plan set; an orphaned or malformed new binding fails closed.
-  if (retainedBytes !== undefined
+  if (retainedBytes !== undefined || retainedPublicDtoPlan !== undefined
     || codePlan?.runtimeSha === JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF.runtimeSha
     || codePlan?.retainedRuntime === JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF.runtimeSha) {
     need(retainedBytes !== undefined, 'retained_plan_required');
     need(createHash('sha256').update(retainedBytes).digest('hex') === RETAINED_SERVING_PLAN_SHA256, 'retained_plan_source');
     retainedPlan = JSON.parse(retainedBytes);
-    need(isJapanChassisFixtureCompatibilityProfile(retainedPlan) && isJapanChassisPublicDtoProfile(codePlan)
-      && codePlan.retainedRuntime === retainedPlan.runtimeSha, 'retained_plan_profile');
+    const successor = retainedPublicDtoPlan ?? codePlan;
+    need(isJapanChassisFixtureCompatibilityProfile(retainedPlan) && isJapanChassisPublicDtoProfile(successor)
+      && successor.retainedRuntime === retainedPlan.runtimeSha, 'retained_plan_profile');
   }
   const servingPlans = [servingPlan, ...(codePlan === undefined ? [] : [codePlan]),
-    ...(retainedPlan === undefined ? [] : [retainedPlan])];
+    ...(retainedPlan === undefined ? [] : [retainedPlan]),
+    ...(retainedPublicDtoPlan === undefined ? [] : [retainedPublicDtoPlan])];
   need(pricingPlan.version === 1 && pricingPlan.market === 'china' && pricingPlan.minimumYear === 2014
     && [pricingPlan.runtimeSha, pricingPlan.runtimeTree, pricingPlan.retainedRuntime].every(value => SHA.test(value ?? ''))
     && servingPlans.every(plan => plan?.version === 1 && plan.market === 'china' && plan.minimumYear === 2014

@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "kind": "japan-fit-gs6-post-release96-saved-evidence-audit-v1",
+  "auditedAtUtc": "2026-12-03T05:32:37Z",
+  "evidenceVerification": "passed",
+  "publicCatalogCompleteness": "not_proven",
+  "supplierFailureAttribution": "not_established",
+  "mode": "Local saved evidence and four predeclared offline compiler inputs only.",
+  "nativeReaderRun": {
+    "id": 47041408297,
+    "workflow_id": 431607249,
+    "run_number": 5,
+    "run_attempt": 1,
+    "head_sha": "40d32197c6a9cdc899295fdaa882316a0eae857a",
+    "head_branch": "main",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-03T05:16:50Z",
+    "updated_at": "2026-12-03T05:17:37Z",
+    "jobId": 144030373134,
+    "jobConclusion": "success",
+    "completedSuccessfulSteps": 9,
+    "stepNumbers": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      11,
+      12,
+      13
+    ]
+  },
+  "artifact": {
+    "id": 15688388546,
+    "name": "japan-usability-saved-failure",
+    "bytes": 804,
+    "sha256": "2ba89d8730b753d5424428fe01f920fb7ac5dbd00f62996761129bfebf4d2cac",
+    "createdAtUtc": "2026-12-03T05:17:33Z",
+    "nativeSizeAndDigestMatch": true,
+    "nativeRunAndHeadBindingMatch": true,
+    "zipCrcVerified": true,
+    "memberCount": 1,
+    "memberName": "japan-usability-saved-failure.json",
+    "memberBytes": 1644,
+    "memberSha256": "1831215a8dd224e8ed80f943f6a7f877b34bb7e35c725d04a4b55adbadf3128e",
+    "memberMatchesSavedExtractedFile": true
+  },
+  "actualReport": {
+    "path": "fit-gs6-post-release96-saved-failure.actual.json",
+    "bytes": 1644,
+    "sha256": "1831215a8dd224e8ed80f943f6a7f877b34bb7e35c725d04a4b55adbadf3128e",
+    "copiedWithoutModification": true,
+    "supplierRequestsReportedByReader": 0,
+    "writesReportedByReader": 0
+  },
+  "inputEvidence": [
+    {
+      "name": "run.json",
+      "bytes": 13202,
+      "sha256": "f36e3d8bcd7f7f19dc859eff0c29903955f0020a46a7ea5f5b5cdedd1adf0bf7"
+    },
+    {
+      "name": "artifacts.json",
+      "bytes": 896,
+      "sha256": "6eac351b86f3e202c10eaf5456a8a8df9771eb85ce168185817d97ec49499a5d"
+    },
+    {
+      "name": "jobs.json",
+      "bytes": 3630,
+      "sha256": "e4eac37d925493269a8730df2ff455c973aafe0c7e90f78c366cb691fdd3299e"
+    },
+    {
+      "name": "artifact.zip",
+      "bytes": 804,
+      "sha256": "2ba89d8730b753d5424428fe01f920fb7ac5dbd00f62996761129bfebf4d2cac"
+    },
+    {
+      "name": "japan-usability-saved-failure.json",
+      "bytes": 1644,
+      "sha256": "1831215a8dd224e8ed80f943f6a7f877b34bb7e35c725d04a4b55adbadf3128e"
+    },
+    {
+      "name": "offline-query-fingerprints.json",
+      "bytes": 2475,
+      "sha256": "f7b4f15255c5f4a9c9bd35f6e767cd557003272b566e21db45a49b2ac52e48b5"
+    },
+    {
+      "name": "fit-gs6-post-release96-ui.json",
+      "bytes": 1973,
+      "sha256": "8818c416550e7f1ebf0271e218a4ade095fe10b5f599e0627e122a62ca33d2a6",
+      "repositoryPath": "docs/operations/japan-detail-filter-20261203/fit-gs6-post-release96-ui.json"
+    }
+  ],
+  "publicObservation": {
+    "source": "Saved root browser observation; this audit did not revisit the site.",
+    "recordedAtUtc": "2026-12-03T05:17:10Z",
+    "acceptedRuntimeBeforeVisit": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "acceptedReleaseRunId": 47036355498,
+    "pagePath": "/cars/japan/Honda/FIT",
+    "selected": {
+      "market": "japan",
+      "make": "Honda",
+      "model": "FIT",
+      "chassis": "GS6",
+      "city": "Новокузнецк"
+    },
+    "navigationCount": 1,
+    "retryButtonActivated": false,
+    "visible": {
+      "title": "Honda FIT из Японии",
+      "loadedCars": 1,
+      "retainedCard": "Honda Fit HOME 4WD, 2025",
+      "status": "Показаны сохранённые автомобили. Полный список пока недоступен.",
+      "retryButtonPresent": true
+    },
+    "browserObservedNetwork": {
+      "documentStatus": 200,
+      "countPath": "/api/catalog/search",
+      "countOnly": true,
+      "countStatus": 503,
+      "source": "Browser browsingIssue report on the same visible document"
+    },
+    "conclusions": {
+      "completeFilteredListProven": false,
+      "filterValuesPreservedInVisibleUi": true,
+      "fullListUnavailableInThisObservation": true,
+      "exactProviderFailureReasonEstablished": false,
+      "botOrIpCauseEstablished": false
+    }
+  },
+  "failureSlotSemantics": {
+    "sourceCommit": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "sourceFiles": [
+      {
+        "path": "apps/web/lib/catalog/ajes-query.ts",
+        "sha256": "3ed88e159948ec0c825f34a7c21bcf92d92faa53dad308e0406383aee07a1191",
+        "bytes": 26806,
+        "matchesExactCommit": true
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-request-diagnostic.ts",
+        "sha256": "b762e9c9f1f24fdbcb81a9c0a225d9a385bce03a90acc8b0c9a8c1fb15210150",
+        "bytes": 14896,
+        "matchesExactCommit": true
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-client.ts",
+        "sha256": "0ee3e9fe0ef6d534ddf6f1cf583d97b130bdcbb72c30374bd295008852532c11",
+        "bytes": 55107,
+        "matchesExactCommit": true
+      }
+    ],
+    "fixedSharedSlots": true,
+    "requestSpecificJournal": false,
+    "perVisitorOrPerFilterKey": false,
+    "description": "The failure writer uses fixed table/kind/page slots and a table-wide latest slot. Another ordinary request can replace these records. LIST/COUNT records are global saved metadata, not a binding to this FIT/GS6 page.",
+    "slotRecords": [
+      {
+        "slot": "stats-list-1",
+        "kind": "list",
+        "startedAt": "2026-12-03T05:15:29.602Z",
+        "finishedAt": "2026-12-03T05:15:29.850Z",
+        "outcome": "http_500",
+        "httpStatus": 500,
+        "providerCode": null,
+        "sqlSha256": "4dc15c3fbf8bd1776c1cecb6c4664cd4f61a86a4d37a66ad97bf443bf456ddbe",
+        "sqlBytes": 3577
+      },
+      {
+        "slot": "stats-count",
+        "kind": "count",
+        "startedAt": "2026-12-03T05:15:30.317Z",
+        "finishedAt": "2026-12-03T05:15:30.512Z",
+        "outcome": "http_500",
+        "httpStatus": 500,
+        "providerCode": null,
+        "sqlSha256": "0a06dd5c2691099fa7844a1e8d3b2c8dbfd9590ec31f1b04e0bb3d8f706f4888",
+        "sqlBytes": 3538
+      },
+      {
+        "slot": "stats-latest",
+        "kind": "models",
+        "startedAt": "2026-12-03T05:17:01.612Z",
+        "finishedAt": "2026-12-03T05:17:01.765Z",
+        "outcome": "visitor_restricted",
+        "httpStatus": 200,
+        "providerCode": "bot",
+        "sqlSha256": "82f2047ec40d393e989c2ec7ac59a58fa7e745d75fc5501dfc4b011fa91e7af7",
+        "sqlBytes": 3638
+      }
+    ],
+    "listAndCountInspectedBodyBytes": 0,
+    "absentBodyFlagsExcludeNoFailureClass": true
+  },
+  "offlineCompilation": {
+    "sourceCommit": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "compilerPath": "apps/web/lib/catalog/ajes-query.ts",
+    "compilerSha256": "3ed88e159948ec0c825f34a7c21bcf92d92faa53dad308e0406383aee07a1191",
+    "loaderSha256": "4df57f19c531c777d5dec391947bd2b898f69247ee538cd6c6c3ffc14bea30a4",
+    "clockUtc": "2026-12-03T05:17:10Z",
+    "nodeVersion": "v24.22.3",
+    "mode": "four predeclared compiler inputs; no network; no query search",
+    "globalFetchBlockedByLoader": true,
+    "providerRequests": 0,
+    "rawSqlSaved": false,
+    "trackedAppLibraryMatchesExactCommit": true,
+    "candidates": [
+      {
+        "modelScope": "literal-fit",
+        "kind": "list",
+        "input": {
+          "table": "stats",
+          "page": 1,
+          "pageSize": 24,
+          "make": "Honda",
+          "model": "FIT",
+          "chassis": "GS6"
+        },
+        "page": 1,
+        "pageSize": 24,
+        "sqlSha256": "62f0ac14fc35e28871d5188f5f11f2d2a038c7b450f91f18730eb369622d5943",
+        "sqlBytes": 3618,
+        "chassisLiteralPreserved": true,
+        "matchingCapturedSlots": []
+      },
+      {
+        "modelScope": "literal-fit",
+        "kind": "count",
+        "input": {
+          "table": "stats",
+          "page": 1,
+          "pageSize": 24,
+          "make": "Honda",
+          "model": "FIT",
+          "chassis": "GS6",
+          "aggregate": "count"
+        },
+        "page": 1,
+        "pageSize": 1,
+        "sqlSha256": "06525c5140913d45b539e2f659c5e2ae8253b12d185037d09ca6bfc891558d1b",
+        "sqlBytes": 3579,
+        "chassisLiteralPreserved": true,
+        "matchingCapturedSlots": []
+      },
+      {
+        "modelScope": "literal-fit-plus-family",
+        "kind": "list",
+        "input": {
+          "table": "stats",
+          "page": 1,
+          "pageSize": 24,
+          "make": "Honda",
+          "model": "FIT",
+          "chassis": "GS6",
+          "modelFamilies": "FIT"
+        },
+        "page": 1,
+        "pageSize": 24,
+        "sqlSha256": "80c14c1a45ec04d37523ee39e00116ce6b2000f7f01fea3d74349775d728a798",
+        "sqlBytes": 3645,
+        "chassisLiteralPreserved": true,
+        "matchingCapturedSlots": []
+      },
+      {
+        "modelScope": "literal-fit-plus-family",
+        "kind": "count",
+        "input": {
+          "table": "stats",
+          "page": 1,
+          "pageSize": 24,
+          "make": "Honda",
+          "model": "FIT",
+          "chassis": "GS6",
+          "modelFamilies": "FIT",
+          "aggregate": "count"
+        },
+        "page": 1,
+        "pageSize": 1,
+        "sqlSha256": "423eae31acb3edf15ee1797b8d036ac1690b9ae9becfa5ac55ee307801456b0b",
+        "sqlBytes": 3606,
+        "chassisLiteralPreserved": true,
+        "matchingCapturedSlots": []
+      }
+    ],
+    "matchingCapturedSlots": [],
+    "actualServerResolvedRequestReconstructed": false,
+    "interpretation": "None of the four tested exact compiler shapes matches any captured slot. This comparison does not establish the actual server-resolved model/source-selection scope of the visible page."
+  },
+  "attribution": {
+    "capturedFailureBoundToFitGs6Page": false,
+    "capturedModelsBotBoundToFitGs6Page": false,
+    "http500BoundToFitGs6Page": false,
+    "siteCount503ProvesSupplierStatus": false,
+    "supplierCauseEstablished": false,
+    "botOrIpCauseEstablished": false,
+    "detailScreenshotIncidentIdentified": false
+  },
+  "limitations": [
+    "The page document returned 200 while its site count endpoint returned 503; these are website statuses, not a request-bound supplier response.",
+    "The visible page retained one Honda Fit card and explicitly reported that the full list was unavailable. No complete filtered LIST was established.",
+    "The saved LIST and COUNT records each report HTTP 500 with zero inspected body bytes. False body-marker flags do not rule out an error class.",
+    "The models record reports visitor_restricted and bot, but it occupies a shared volatile slot and is not bound to this FIT/GS6 observation.",
+    "Timestamp proximity, the diagnostic workflow title, and matching table/kind are insufficient request attribution.",
+    "The four predeclared compiler inputs are bounded comparisons, not a search over possible queries. Server-side model/source-selection expansion was not reconstructed.",
+    "The unidentified detail-card screenshot is a separate incident; no detail URL or request binding was established here.",
+    "This artifact verifies saved diagnostic evidence. It is not a successful FIT/GS6 acceptance check or evidence that release97 is installed."
+  ],
+  "nextEvidenceNeeded": "For any later ordinary visitor check, preserve the exact runtime, normalized filter scope, request kind/page, request timestamp, query SHA256 and byte length, site outcome, and sanitized supplier outcome in one request-bound receipt. Preserve the identified detail path separately if investigating the screenshot.",
+  "auditActions": {
+    "newNetworkRequests": 0,
+    "newProviderRequests": 0,
+    "productionWrites": 0,
+    "githubWrites": 0,
+    "rootCheckoutEdits": 0,
+    "queryCandidatesCompiled": 4,
+    "querySearchOrBruteforce": false,
+    "rawSqlSaved": false,
+    "rawResponseBodiesSaved": false,
+    "privateAuthoritiesIncluded": false,
+    "signedUrlsIncluded": false,
+    "visitorIdentifiersIncluded": false
+  }
+}

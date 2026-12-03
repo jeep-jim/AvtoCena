@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "kind": "japan-public-dto-release96-accepted-summary-v1",
+  "passed": true,
+  "native": {
+    "runId": 47036355498,
+    "runNumber": 96,
+    "attempt": 1,
+    "jobId": 144013417306,
+    "conclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47036355498",
+    "startedAt": "2026-12-03T04:35:23Z",
+    "completedAt": "2026-12-03T05:10:55Z",
+    "steps": 44,
+    "successfulSteps": 37,
+    "expectedSkippedSteps": 7
+  },
+  "invocation": {
+    "controllerSha": "a5b281d3027721ded5a408922f015cb0b322bf67",
+    "markerSha": "718c220ffa8f720bad8e90c0ec87cddfb41d2e92",
+    "markerTree": "16b9f7ab4bc4bc7d7b490f98d20c2ee8bad3c7dc"
+  },
+  "accepted": {
+    "status": "accepted",
+    "published": true,
+    "completed": true,
+    "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "runtimeTree": "054f28f3b1675f9d2e5876d428269a0a58b62aa5",
+    "imageId": "sha256:13e8e88602d0d72d5dcafb74c960c09435175f0bef03f010604c9a45fce82321",
+    "retainedRuntime": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+    "retainedImageId": "sha256:b3b80497bfeae86ee3bae64416121e3dbda4463336b7af0164fa2160cdce57bf",
+    "generationId": "gen_china_46910850542_1",
+    "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+    "sourceObservedAt": "2026-12-02T16:25:40.464Z",
+    "sourceCursor": 13502909,
+    "finishedAt": "2026-12-03T05:10:31.351Z"
+  },
+  "sourceAndPricing": {
+    "runtimeFiles": 8,
+    "frozenHelperFiles": 311,
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingToServingPaths": 350,
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "policyValues": {
+      "japanA4Power160ContinuationRequired": true,
+      "japanAdmittedPricingRequired": true,
+      "japanBrandDirectoryRequired": true,
+      "japanExactCountRequired": false,
+      "japanLiteralFamilyRequired": true,
+      "japanNumericCountRequired": true,
+      "japanNumericLabelOnlyRequired": true,
+      "japanObservedTimingRequired": true,
+      "japanPowerOrderRequired": true,
+      "japanPriceSortRequired": true,
+      "japanRubPriceDisplayRequired": true,
+      "japanSanctionsUiRequired": true,
+      "japanSourceBoundedIncrementalRequired": false,
+      "japanSourceCountRequired": true,
+      "japanSourceNamesRequired": true,
+      "japanSourcePriceOrderRequired": true,
+      "japanSourceSelectionRequired": true
+    }
+  },
+  "fixtures": {
+    "reports": 11,
+    "cases": 82,
+    "fullyDecodedPngs": 77,
+    "proofSha256": "24b675bcca68aef4d72da1abee15db73347d8218294083b95a7eae0261e81d37",
+    "archive": {
+      "id": 15686588955,
+      "sha256": "2d42147791c9250fab0e8bd5dfcc8d219e6916449e299927b51ed3a2c145d4e4",
+      "bytes": 5044603,
+      "files": 90
+    }
+  },
+  "live": {
+    "order": [
+      "MINI",
+      "N BOX",
+      "FIT"
+    ],
+    "nboxChassisCodes": 10,
+    "fitChassisCodes": 33,
+    "fitGs6Present": true,
+    "independentArithmeticAndDirectoryChecks": true
+  },
+  "cleanup": {
+    "hostCleanupBeforeReserve": {
+      "completed": true,
+      "retiredContainers": 0,
+      "filesDeleted": 0,
+      "freedBytes": 0
+    },
+    "hostCleanup": {
+      "completed": true,
+      "retiredContainers": 1
+    },
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "already_absent",
+      "runtimeSha": "cf1a2c03a1b36a46e7784aed801223fd161279fb",
+      "imageId": "sha256:00f48577c52c64a707b49b574e127e1eabf755bc1ebaee117a431c0bb026e23b",
+      "reason": "already_absent"
+    },
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "protected",
+      "runtimeSha": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+      "imageId": "sha256:b3b80497bfeae86ee3bae64416121e3dbda4463336b7af0164fa2160cdce57bf",
+      "reason": "current_or_rollback"
+    }
+  },
+  "leaseReleased": true,
+  "retentionPreserved": true,
+  "pendingFlags": {
+    "hostCleanupPending": {
+      "present": false,
+      "value": null
+    },
+    "appImageCleanupPending": {
+      "present": false,
+      "value": null
+    },
+    "leaseReleasePending": {
+      "present": false,
+      "value": null
+    }
+  },
+  "sourceMutationCounters": {
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "evidence": {
+    "freezeSha256": "d91d6119dd9a15ff5b9e87cc81c3c7f00d09621e5ba98ecc1535a14350a3b826",
+    "auditSha256": "0ead73251cdbc0f52cdecc20fe0e43d41ce43f2d026f203c478d458a652dd746",
+    "ci192ProofSha256": "21ab380ff631441484a103b3accd846ac2205020a2014f8fa1b6ba15317d7104",
+    "aggregateArchive": {
+      "id": 15687218209,
+      "sha256": "e13d187079b88dfb161d4098eedf7e91bc54e35840d99f45381faf12ab815482",
+      "bytes": 53703,
+      "files": 18
+    },
+    "nativeInputSha256": {
+      "run.json": "4f09bdc5926d93743ba1e18ce024498757d2b40e309995d13734519f7a20a550",
+      "jobs.json": "fc375d8aa6370bc0dc12ae0dad3347041fcbc296f45cf19fd8132b17b9eb26db",
+      "artifacts.json": "ece60c382aa2c9aa365a17ac5f7417ad2753ba8107baff44d918494fea5458f2",
+      "job.log": "717d5fad232d3112e2cae2962c9f171678a777b3e141e35092e0f6f78220e9ee"
+    },
+    "auditExecutionSha256": "a342c0b714574fcc010600402cf5615501235ebd34abbe15af564ce9f640a761"
+  },
+  "checkedAt": "2026-12-03T05:12:33.869688+00:00",
+  "historical95": {
+    "freezeUnchanged": true,
+    "nativeFailurePreserved": true,
+    "rootCauseEstablished": false
+  },
+  "limits": [
+    "Recovered new auditor; not the lost historical auditor.",
+    "Checks native exported reports; raw private accepted/intent/lease/host receipts, full oracle bytes and image.tar are not independently read.",
+    "Does not prove all-model live coverage, FIT filtered-list completeness, messenger delivery, or production staff authentication."
+  ]
+}

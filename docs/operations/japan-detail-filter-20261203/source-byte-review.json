@@ -1,0 +1,27 @@
+{
+  "kind": "offline-native-successor-source-bytes",
+  "checkedAtUtc": "2026-12-03T05:05:56.986089+00:00",
+  "runtimeSha": "526932038401abbc502b7fb6312cc49cfcf87d62",
+  "parentSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "treeSha": "ba22540ca00f97b9421a57b02766e23246a0a927",
+  "runtimeDiffSha256": "dd848e0123cc7b4addf8af40b5e1625abff5ed4f9c1e05715479aa0bbe2ead29",
+  "manifestSha256": "aadb82c077c6b9c7e25e3325057509c40f7f2613c2bae6ae2ec326a54c4e2d87",
+  "verifiedFiles": [
+    "apps/web/app/(public)/layout.tsx",
+    "apps/web/components/catalog/CatalogFilterDisclosure.tsx",
+    "apps/web/components/catalog/CatalogFilters.tsx",
+    "apps/web/components/layout/OverlayBackHistory.tsx",
+    "apps/web/lib/catalog/ajes-client.ts",
+    "apps/web/lib/catalog/offer-url.ts",
+    "tests/ajes-empty-detail-validation.test.ts",
+    "tests/browser/catalog-filter-persistence-fixture.tsx",
+    "tests/browser/catalog-filter-persistence.mjs",
+    "tests/offer-url-ajes-identity.test.ts"
+  ],
+  "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+  "pricingToServingDiffSha256": "0e13d0dc652b56436bb6ba140165dd699bebe4d55c4d44d52a86cc6cf3e3ef1e",
+  "pricingPathCount": 356,
+  "productionActions": false,
+  "retainedImageBound": false,
+  "releaseAcceptance": false
+}
