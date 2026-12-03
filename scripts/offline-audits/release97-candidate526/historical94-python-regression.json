@@ -1,0 +1,57 @@
+{
+  "kind": "recovered-release-python-negative-probes-v1",
+  "passed": true,
+  "historical94IndependentPython": true,
+  "actual94ZipAndPng": true,
+  "negativeCasesRejected": 12,
+  "results": [
+    {
+      "name": "request budget",
+      "rejected": true
+    },
+    {
+      "name": "response substitution",
+      "rejected": true
+    },
+    {
+      "name": "nonce mismatch",
+      "rejected": true
+    },
+    {
+      "name": "oracle mismatch",
+      "rejected": true
+    },
+    {
+      "name": "generation mismatch",
+      "rejected": true
+    },
+    {
+      "name": "FIT GS6 absent",
+      "rejected": true
+    },
+    {
+      "name": "partial directory",
+      "rejected": true
+    },
+    {
+      "name": "stale directory",
+      "rejected": true
+    },
+    {
+      "name": "warm hash mismatch",
+      "rejected": true
+    },
+    {
+      "name": "health runtime mismatch",
+      "rejected": true
+    },
+    {
+      "name": "read time ordering",
+      "rejected": true
+    },
+    {
+      "name": "empty codes",
+      "rejected": true
+    }
+  ]
+}

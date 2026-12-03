@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "kind": "japan-detail-filter-ci193-uninstalled-preparation-v1",
+  "createdAtUtc": "2026-12-03T05:57:13.452445+00:00",
+  "status": "superseded_before_publication",
+  "nativeCiPassed": true,
+  "actualArtifactsAuditPassed": true,
+  "publicationInvoked": false,
+  "release97MarkerCreated": false,
+  "invocationBound": false,
+  "PREPAREDCreated": false,
+  "FREEZECreated": false,
+  "decision": "Runtime526 was not activated. The incident investigation requires a newer source candidate; this successful CI is retained as uninstalled preparation.",
+  "controllerSha": "08310b61917f755a468a9d41ac69530cfcfca9db",
+  "runtimeSha": "526932038401abbc502b7fb6312cc49cfcf87d62",
+  "runtimeTree": "ba22540ca00f97b9421a57b02766e23246a0a927",
+  "retainedRuntime": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "retainedImage": "sha256:13e8e88602d0d72d5dcafb74c960c09435175f0bef03f010604c9a45fce82321",
+  "runId": 47043641508,
+  "runNumber": 193,
+  "attempt": 1,
+  "jobId": 144037913250,
+  "completedAtUtc": "2026-12-03T05:54:01Z",
+  "completedAtKrasnoyarsk": "2026-12-03T12:54:01+07:00",
+  "steps": {
+    "total": 52,
+    "successful": 45,
+    "skipped": 7
+  },
+  "controllerTests": {
+    "tests": 3140,
+    "pass": 3109,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 31,
+    "todo": 0
+  },
+  "runtimeTests": {
+    "tests": 1197,
+    "pass": 1197,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "sealedFixture": {
+    "archive": {
+      "id": 15689208964,
+      "sha256": "18af7773ff85e57113e77b74ca4ced7135eabc18dd2589daf1a1b1a7de9987d2",
+      "bytes": 5043552,
+      "files": 90
+    },
+    "proof": {
+      "passed": true,
+      "runtimeSha": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "runtimeTree": "ba22540ca00f97b9421a57b02766e23246a0a927",
+      "reports": 11,
+      "cases": 82,
+      "pngs": 77,
+      "fixtureProofSha256": "e2aedfc65140c832773dfe4d8b9fe91ffae539ace76544f6cba4c1a89a1f3d5d"
+    },
+    "fullyDecodedPngs": 77
+  },
+  "filterFixture": {
+    "archive": {
+      "id": 15689918202,
+      "sha256": "e32471336668118f533ff8ec12aa8f4c3da2f8f9b84c41caa0c8d06503c9c8da",
+      "bytes": 211848,
+      "files": 5
+    },
+    "proof": {
+      "version": 1,
+      "kind": "catalog-filter-persistence-offline-proof-v1",
+      "passed": true,
+      "runtimeSha": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "runtimeTree": "ba22540ca00f97b9421a57b02766e23246a0a927",
+      "sourceHashes": {
+        "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+        "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+        "apps/web/components/catalog/CatalogFilters.tsx": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+        "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+        "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+        "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7"
+      },
+      "cases": 4,
+      "checks": 30,
+      "sourceFiles": 6,
+      "pageErrors": 0,
+      "externalRequests": 0,
+      "localFixtureApiRequests": [
+        2,
+        2,
+        0,
+        0
+      ],
+      "reportSha256": "60b7d05bd20f6f451353af0fea4673e89737820396fdfd400d0f19e8823e82d9",
+      "fullyDecodedPngs": 4,
+      "screenshots": [
+        {
+          "name": "1440-dealer-open.png",
+          "width": 1440,
+          "height": 900,
+          "bytes": 68897,
+          "sha256": "bc57a46b57b5bb1348045fb0ebfdffb3091f7883c959ac56dbc9d0d94e7d50c6"
+        },
+        {
+          "name": "1440-public-open.png",
+          "width": 1440,
+          "height": 900,
+          "bytes": 68897,
+          "sha256": "bc57a46b57b5bb1348045fb0ebfdffb3091f7883c959ac56dbc9d0d94e7d50c6"
+        },
+        {
+          "name": "390-dealer-open.png",
+          "width": 390,
+          "height": 900,
+          "bytes": 43670,
+          "sha256": "fac93917ff0e5dfe341b7946de9b5fb0854d544cfe93b13e371c7fb06aea036f"
+        },
+        {
+          "name": "390-public-open.png",
+          "width": 390,
+          "height": 900,
+          "bytes": 43670,
+          "sha256": "fac93917ff0e5dfe341b7946de9b5fb0854d544cfe93b13e371c7fb06aea036f"
+        }
+      ]
+    },
+    "actualArchivePrefixConfirmed": true
+  },
+  "totalFullyDecodedPngs": 81,
+  "sourceFiles": 10,
+  "pricingToServingFiles": 356,
+  "frozenHelperFiles": 314,
+  "sourceManifestSha256": "2a1acf990b13d313cb50f5272d144516afb7bb92d58bb5fa6daeab58cc1a50a5",
+  "reviewedCoreHashes": {
+    "offline_release_audit.py": "53529db6402191447058b40cbddbd7dcd44ffa87aded2abf1c233c245d956af8",
+    "filter_fixture_audit.py": "88dd6231e69ccab843d88a0aa2f8dcd848a8156d9d8a052f616f7437515ef4fc",
+    "finalize_invocation.py": "d2550b392b585ab609cbf059d41294429079f50662defdf3b7e0b085fc8d5bef",
+    "verify_required_ci.py": "2ff0c3183be233489e744159c75781b93cf3351dbdba647cac4ae67f30ed09c3",
+    "frozen-source-manifest.json": "2a1acf990b13d313cb50f5272d144516afb7bb92d58bb5fa6daeab58cc1a50a5",
+    "audit-evidence.mjs": "b1947386ffe8a370a82e1005aa87bdf80531c98e4649104b78cff44a7441b844",
+    "native-baseline-template.json": "db65d49191f01950b79f13a30e7b5caa98c4623b8ab20e09bdb81b11a2de2cc9"
+  },
+  "ciProofSha256": "f82e1d14d8f9fac026864c9159907422c0b3389d0837fda90518870cef78c129",
+  "peerReviewSha256": "24c5c3dadc73ca90efa06f6199ed64c770ec238a01cc7b7bd0c5ebd30db304fe",
+  "inputHashes": {
+    "run": "f56b745d42c56c2854b9ca00bbf03561a412ebcac55e1b234675f63a6778ff33",
+    "jobs": "7b82b2882c2e993262d8095b64df69aea958d456200eddf266b3f7adc42440a1",
+    "artifacts": "28dd7979fbae0b8818a3a38fb69aad7707977cebc6a799bf4ac7366ff102664d",
+    "log": "838ddf4fa7f71aee089987337d630694683857d5780b884cb6ac153cab5b3b9e",
+    "fixtures-zip": "18af7773ff85e57113e77b74ca4ced7135eabc18dd2589daf1a1b1a7de9987d2",
+    "filter-fixtures-zip": "e32471336668118f533ff8ec12aa8f4c3da2f8f9b84c41caa0c8d06503c9c8da"
+  },
+  "executionRecordSha256": "101eb769fbf7afe71cfe4763b2f485062aadaacb58aa28d2df7994b18385656e",
+  "readOnlyActions": {
+    "githubWrites": 0,
+    "hostRequests": 0,
+    "providerRequests": 0,
+    "productionMutations": 0
+  },
+  "limitations": [
+    "This is native CI and offline artifact evidence for the superseded runtime526 candidate; it is not a deployment or release97 acceptance.",
+    "The production cause of the reported ACTY unavailable page is not established by these CI fixtures.",
+    "Offline filter checks do not establish supplier availability, all live query paths, device/network parity or FIT filtered-list completeness.",
+    "The prepared auditor core is preserved without PREPARED or FREEZE; a different candidate needs a separate preparation and exact required CI.",
+    "Native logs and actual ZIPs remain private and are excluded from the git-safe package."
+  ]
+}

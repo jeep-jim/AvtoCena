@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "kind": "urgent-japan-7362-independent-controller-review-v1",
+  "date": "2026-12-03",
+  "timezone": "Asia/Krasnoyarsk",
+  "verdict": "no_open_blockers_in_reviewed_binding",
+  "baseController": "08310b61917f755a468a9d41ac69530cfcfca9db",
+  "reviewedRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "runtimeTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "soleParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "retainedImage": "sha256:13e8e88602d0d72d5dcafb74c960c09435175f0bef03f010604c9a45fce82321",
+  "nativeRuntimeDiffSha256": "e461902d41c1395a6f7f5a54fe10961ed638a309da4d1813e4c87b5726b6b53b",
+  "reviewedControllerFiles": [
+    {
+      "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+      "beforeSha256": "a894da86548dde50d9617fbc2f4a8c97e9c20a9c29fb1144bf213a68d4f72862",
+      "afterSha256": "b806e2b9289e2a7b4b69e8aa6e28f17d7cacf8ff30e10cf3b489cfc519c29d19",
+      "literalReplacementOccurrences": 4,
+      "allOtherBytesUnchanged": true
+    },
+    {
+      "path": "scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs",
+      "beforeSha256": "07c1b773dca46366f48daa8863c3f5b18c79ff5b1f17a3037987a68c5f579dbb",
+      "afterSha256": "adc3a1b39eeb01419848cd661e764d8e18c5b08174a8406b064c54dcb86f8b76",
+      "literalReplacementOccurrences": 6,
+      "allOtherBytesUnchanged": true
+    },
+    {
+      "path": "scripts/catalog-next/release-host.py",
+      "beforeSha256": "e5a7250281420ff312bce24f57a71cef9edc710b8bb8a50d39cfed994f79190a",
+      "afterSha256": "9fa707e8eb26089604846e44058c2cc4b746b82ec8ae0a2d2e6021ed2ada10bd",
+      "literalReplacementOccurrences": 6,
+      "allOtherBytesUnchanged": true
+    }
+  ],
+  "checks": {
+    "onlyExpectedLiteralBindingChanges": true,
+    "changedPlanFields": [
+      "pricingToServingDiffSha256",
+      "runtimeDiffSha256",
+      "runtimeSha",
+      "runtimeTree"
+    ],
+    "allFunctionBodiesAndGuardsUnchanged": true,
+    "nativeDirectParentTreeAndTenBeforeAfterBlobsVerified": true,
+    "twoUrgentAppBlobsEqualReviewedPatch": true,
+    "sourceManifestSha256": "c04a1d0de2e8aea4bf37fb286496ef1e4b4f05eb0ae4ca5b178b82f5e51129e6",
+    "runtimeFilesUnchanged": 10,
+    "pricingPathListUnchanged": 356,
+    "pricingDiff": {
+      "sha256": "7a4971dac6371365908be7a43bac178fab7189ebe37ca4619240e7261f45f640",
+      "bytes": 2903890
+    },
+    "all17PolicyValuesExactlyEqualAccepted69": {
+      "japanA4Power160ContinuationRequired": true,
+      "japanAdmittedPricingRequired": true,
+      "japanBrandDirectoryRequired": true,
+      "japanExactCountRequired": false,
+      "japanLiteralFamilyRequired": true,
+      "japanNumericCountRequired": true,
+      "japanNumericLabelOnlyRequired": true,
+      "japanObservedTimingRequired": true,
+      "japanPowerOrderRequired": true,
+      "japanPriceSortRequired": true,
+      "japanRubPriceDisplayRequired": true,
+      "japanSanctionsUiRequired": true,
+      "japanSourceBoundedIncrementalRequired": false,
+      "japanSourceCountRequired": true,
+      "japanSourceNamesRequired": true,
+      "japanSourcePriceOrderRequired": true,
+      "japanSourceSelectionRequired": true
+    },
+    "actual96AcceptanceAuditSha256": "0ead73251cdbc0f52cdecc20fe0e43d41ce43f2d026f203c478d458a652dd746",
+    "oldArchivesAndPublicDtoProfile": [
+      {
+        "path": ".github/operations/catalog-next/china-retained-serving-plan.json",
+        "sha256": "a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a",
+        "unchangedFrom08310": true
+      },
+      {
+        "path": ".github/operations/catalog-next/china-retained-public-dto-serving-plan.json",
+        "sha256": "6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5",
+        "unchangedFrom08310": true
+      },
+      {
+        "path": "scripts/catalog-next/japan-chassis-public-dto-code-scope.mjs",
+        "sha256": "610d9b2c7e07e37a1b66ccfae5595d94b35d73069d786a6fa3329809e31e6008",
+        "unchangedFrom08310": true
+      }
+    ],
+    "pythonExactMirrorAndUnboundRejections": {
+      "manifestEqual": true,
+      "proofEqual": true,
+      "retainedImageEqual": true,
+      "boundProfileAccepted": true,
+      "boundSourceProofAccepted": true,
+      "inMemoryUnboundProfileRejected": true,
+      "inMemoryUnboundCodeSetRejected": true
+    },
+    "cleanNativeCheckoutSourceAndPricingVerifier": true,
+    "frozenHttpOracleReusable": true,
+    "newAndPriorRequiredUnitFilesSelected": true,
+    "dailyAccepted69And1b7RemainSelectable": true,
+    "oldTupleBorrowingAndStrippedCodeClaimsRejected": true,
+    "sealedElevenReports82Cases77ScreensPreserved": true
+  },
+  "tests": {
+    "command": "node --test tests/catalog-next-japan-detail-filter-stability-scope.test.mjs tests/catalog-next-japan-detail-filter-stability-state.test.mjs tests/catalog-next-japan-detail-filter-stability-runtime-tests.test.mjs tests/catalog-next-daily-entry.test.mjs",
+    "tests": 80,
+    "pass": 80,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "hostCoverage": "Scope suite executes the real Python mirror with exact source/retained image/host-plan/fixture predicates and negative binding cases; additional bound-source audit compares real Python and JS identities and refuses unbound image-file admission.",
+    "applicationRegressionTestsAlreadySuppliedSeparately": "This review checked native blobs against the reviewed two-file patch. It did not repeat the completed12-unit/9-IP/6-Acty application runs."
+  },
+  "nativeVerification": {
+    "functions": [
+      "verifyChinaPhotoCodeRuntime",
+      "verifyChinaImageRuntime",
+      "verifyServingCompatibility"
+    ],
+    "runtimeRoot": "japan-urgent-controller-review/runtime7362",
+    "description": "Local unchanged repository verifiers against the imported native Git object in a clean isolated checkout; no build, Docker, host or provider invocation.",
+    "dependencyResolution": {
+      "typescript": "5.9.3",
+      "existingInstall": "/workspace/scratch/483fe3e751c3/japan-followup-runtime-526/node_modules/typescript",
+      "sourceUnmodified": true
+    },
+    "setupHistory": [
+      "Initial sparse setup emitted unrelated missing-object warnings; final7362 checkout was clean and all native source/pricing verifiers passed.",
+      "First local verifier attempt stopped because root checkout had no TypeScript package. A resolver hook used the existing TypeScript5.9.3 installation; no source, validation function or root dependency directory was changed."
+    ]
+  },
+  "scopeLimits": [
+    "This reviews the three current controller binding files and their exact source/pricing compatibility, not an installed runtime.",
+    "Required full native CI194 and release acceptance remain parent tasks.",
+    "Independent application patch review is handled separately; this controller review does not substitute for it."
+  ],
+  "actions": {
+    "githubWrites": 0,
+    "providerRequests": 0,
+    "hostActions": 0,
+    "rootWorkingTreeEdits": 0,
+    "rootIndexStagingActions": 0,
+    "nativeRefChanges": 0,
+    "outputs": "Separate local review directory only."
+  },
+  "artifacts": [
+    {
+      "name": "literal-binding-review.json",
+      "sha256": "cc3ed47b9dbcdbe317b1df972ba44706098b4bd860c8e2ffd3523681c5bbdd25",
+      "bytes": 2120
+    },
+    {
+      "name": "bound-source-and-python-review.json",
+      "sha256": "458dffca11919a8abadc4de6925eb43a0838a30349252c85c3e9f0186841ef2c",
+      "bytes": 3281
+    },
+    {
+      "name": "native-source-admission.json",
+      "sha256": "1290618fd48a400d367ccf0565d0cccd614db4d5bcf0ea473515cd4528509783",
+      "bytes": 20189
+    },
+    {
+      "name": "targeted-controller-tests.log",
+      "sha256": "a189d4e3d1b8ccf6060a53b06c557e2516497fb1f3a21a7c27e32ca7b80abba4",
+      "bytes": 7371
+    },
+    {
+      "name": "bound-source-audit.mjs",
+      "sha256": "fc70f1d4df3d83a63a0fe06e3745cb4cc7b55bc9b17dcda8f04eac18606477b5",
+      "bytes": 6253
+    }
+  ]
+}

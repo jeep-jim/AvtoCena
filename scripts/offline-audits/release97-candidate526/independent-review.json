@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "kind": "release97-auditor-preparation-independent-review-v1",
+  "reviewedAtUtc": "2026-12-03T05:39:50.878349+00:00",
+  "verdict": "no_open_blockers_in_reviewed_preparation",
+  "scope": [
+    "Read-only review of the independent filter verifier and new CI/native/source/freeze bindings relative to release96.",
+    "Read existing negative-case source and result files; no repeated test matrix, invocation, download or production request."
+  ],
+  "reviewedHashes": {
+    "offline_release_audit.py": "53529db6402191447058b40cbddbd7dcd44ffa87aded2abf1c233c245d956af8",
+    "filter_fixture_audit.py": "88dd6231e69ccab843d88a0aa2f8dcd848a8156d9d8a052f616f7437515ef4fc",
+    "finalize_invocation.py": "d2550b392b585ab609cbf059d41294429079f50662defdf3b7e0b085fc8d5bef",
+    "verify_required_ci.py": "2ff0c3183be233489e744159c75781b93cf3351dbdba647cac4ae67f30ed09c3",
+    "frozen-source-manifest.json": "2a1acf990b13d313cb50f5272d144516afb7bb92d58bb5fa6daeab58cc1a50a5",
+    "audit-evidence.mjs": "b1947386ffe8a370a82e1005aa87bdf80531c98e4649104b78cff44a7441b844",
+    "native-baseline-template.json": "db65d49191f01950b79f13a30e7b5caa98c4623b8ab20e09bdb81b11a2de2cc9"
+  },
+  "controllerSha": "08310b61917f755a468a9d41ac69530cfcfca9db",
+  "requiredCiRunId": 47043641508,
+  "requiredCiRunNumber": 193,
+  "runtimeSha": "526932038401abbc502b7fb6312cc49cfcf87d62",
+  "runtimeTree": "ba22540ca00f97b9421a57b02766e23246a0a927",
+  "retainedRuntime": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "retainedImage": "sha256:13e8e88602d0d72d5dcafb74c960c09435175f0bef03f010604c9a45fce82321",
+  "checks": {
+    "filterArchiveRequiredByCiAndFinalAudit": true,
+    "artifactRunHeadRepositoryAndUniquenessBound": true,
+    "archiveDigestSizeCrcAndSafePathsRequired": true,
+    "exactSixSourceHashesIndependentlyMatchedGit526": true,
+    "fullRuntimeSourcePlanStillRequiredBeforeFilterAcceptance": true,
+    "strictReportSchemaDuplicateKeysNonfiniteNumbersRejected": true,
+    "fourOrderedCasesThirtyRequiredChecksZeroPageErrorsAndExternalRequests": true,
+    "fourPngsRequireExactDimensionsAndFullDecode": true,
+    "exactFiveFileArchiveMatrixRequired": true,
+    "localApiCountObservedSafeNonnegativeIntegerNotExactFixedCount": true,
+    "newVerifierAndTestsMandatoryInPreparedCore": true,
+    "preparedCoreHashesMustSurviveFinalFreeze": true,
+    "nativeMarkerSingleParentSinglePathBytesAndNonterminalInitialRunRequired": true,
+    "ciProofHashAndExternalFinalFreezeHashRequired": true,
+    "fullReleaseStillRequiresOriginalSealedLiveImagePricingRetentionAndLeaseProofs": true,
+    "sameLegacyHelperAstPreserved": [
+      "artifact",
+      "decode_pngs",
+      "digest",
+      "directory_independent",
+      "find_json",
+      "freeze_check",
+      "git",
+      "independent_reports",
+      "integer",
+      "js",
+      "need",
+      "raw",
+      "sha",
+      "stamp",
+      "unpack_checked"
+    ],
+    "historical96FreezeHashUnchanged": true
+  },
+  "nativeTemplateFilterSteps": {
+    "ciExpectedStepSequence": [
+      {
+        "number": 27,
+        "name": "Verify catalog filter persistence on the exact follow-up runtime",
+        "conclusion": "success"
+      },
+      {
+        "number": 28,
+        "name": "Preserve exact catalog filter persistence browser evidence",
+        "conclusion": "success"
+      }
+    ],
+    "release97ExpectedStepSequence": [
+      {
+        "number": 28,
+        "name": "Verify catalog filter persistence on the exact follow-up runtime",
+        "conclusion": "success"
+      },
+      {
+        "number": 29,
+        "name": "Preserve exact catalog filter persistence browser evidence",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "reviewedOfflineEvidence": [
+    {
+      "file": "filter-auditor-regression-v2.json",
+      "sha256": "b2496dc7c5aceb8d16ba4a812a416dfebc64c5bca0cfd560d44ac3413e200d20",
+      "passed": true,
+      "negativeCases": 46,
+      "readOnlyReviewedExistingResult": true,
+      "rerunByThisReviewer": false
+    },
+    {
+      "file": "release97-binding-probes.json",
+      "sha256": "febfc05b0823ab09492391f7f50809651e2d9d16c6cb94069a7817431685eb16",
+      "passed": true,
+      "negativeCases": 38,
+      "readOnlyReviewedExistingResult": true,
+      "rerunByThisReviewer": false
+    },
+    {
+      "file": "historical94-js-regression.json",
+      "sha256": "941ff9287e7331ab642662379720873ed6a7233b71d48f7decb7381c83e27b14",
+      "passed": true,
+      "negativeCases": 41,
+      "readOnlyReviewedExistingResult": true,
+      "rerunByThisReviewer": false
+    },
+    {
+      "file": "historical94-python-regression.json",
+      "sha256": "70198adf079fd79b6e556097467d8b29f4438b83dd9b7dd31952eefabf88784f",
+      "passed": true,
+      "negativeCases": 12,
+      "readOnlyReviewedExistingResult": true,
+      "rerunByThisReviewer": false
+    }
+  ],
+  "preparationState": {
+    "PREPAREDExists": false,
+    "FREEZEExists": false,
+    "release97InvocationBound": false
+  },
+  "requiredBeforeFreeze": [
+    "Verify the actual required-CI artifact prefix against ARTIFACT_PREFIX; current canonical layout has only a synthetic path-layout positive.",
+    "Require terminal successful exact193/native08310 metadata and actual sealed plus filter ZIPs; create and bind the required-CI proof.",
+    "Create PREPARED only after final bytes and artifact-layout verification; bind one actual marker/run and create FREEZE before evaluating its terminal outcome."
+  ],
+  "limitations": [
+    "This note approves the inspected preparation logic; it is not nativeCI193 success, PREPARED/FREEZE approval or release97 acceptance.",
+    "Historical diagnostic filter evidence is explicitly not release97 acceptance.",
+    "This reviewer did not rerun the supplied negative matrices and did not alter auditor or controller sources."
+  ],
+  "actions": {
+    "githubWrites": 0,
+    "hostRequests": 0,
+    "providerRequests": 0,
+    "productionMutations": 0,
+    "auditorSourceEdits": 0,
+    "historicalFreezeEdits": 0
+  }
+}

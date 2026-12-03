@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "kind": "release97-source-preflight-v1",
+  "controller": "08310b61917f755a468a9d41ac69530cfcfca9db",
+  "runtime": "526932038401abbc502b7fb6312cc49cfcf87d62",
+  "sourceFiles": 10,
+  "frozenFiles": 314,
+  "invocationBound": false
+}

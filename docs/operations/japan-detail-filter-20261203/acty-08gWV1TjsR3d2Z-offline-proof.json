@@ -1,0 +1,462 @@
+{
+  "version": 1,
+  "kind": "acty-exact-id-offline-control-flow-proof-v1",
+  "auditedAtUtc": "2026-12-03T05:51:05.566Z",
+  "target": {
+    "publicPath": "/cars/offer/ajes-stats-08gWV1TjsR3d2Z/honda-acty-sdx-2015",
+    "sourceId": "08gWV1TjsR3d2Z"
+  },
+  "passed": true,
+  "networkRequests": 0,
+  "providerRequests": 0,
+  "productionWrites": 0,
+  "clock": "Synthetic controlled Date, starting 2026-12-03T05:47:40Z; not captured production request timing.",
+  "fixture": "ID/make/model/trim/year/engine/mileage match the user-reported target. All source responses and missing wire fields (including final price and auction type) are synthetic test inputs, not recovered supplier records.",
+  "limitation": "Control-flow reproduction establishes applicability of a code change. It does not establish that the target production request returned an empty array or determine the incident cause.",
+  "versions": [
+    {
+      "label": "installed-source-C69",
+      "commit": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "sourceFiles": {
+        "apps/web/lib/catalog/offer-url.ts": {
+          "sha256": "6da86177f5a39dc247ed6c91e91437f38370a9cefbd6ae0195763b8e42bc9161",
+          "bytes": 3246
+        },
+        "apps/web/lib/catalog/ajes-query.ts": {
+          "sha256": "3ed88e159948ec0c825f34a7c21bcf92d92faa53dad308e0406383aee07a1191",
+          "bytes": 26806
+        },
+        "apps/web/lib/catalog/ajes-client.ts": {
+          "sha256": "0ee3e9fe0ef6d534ddf6f1cf583d97b130bdcbb72c30374bd295008852532c11",
+          "bytes": 55107
+        },
+        "apps/web/lib/catalog/ajes-runtime.ts": {
+          "sha256": "7c618c464f39a65240561bbdb83670355754096bc43c793733954f693dda76f2",
+          "bytes": 4303
+        },
+        "apps/web/lib/catalog/ajes-public.ts": {
+          "sha256": "7dad4183adf4ed3e63618cfe1c31b64cfbfe36fc1205cd9b01ee1ed38701f659",
+          "bytes": 3874
+        },
+        "apps/web/lib/catalog/offer-page-data.ts": {
+          "sha256": "dd7b42e4e485318dab9ddcb39e8213d56a400e5485bcc912ea7ace0c77df7ae6",
+          "bytes": 7279
+        },
+        "apps/web/lib/catalog/ajes-admission.ts": {
+          "sha256": "924c972a32e6e68c91888646b9358a67c3e063189ee948ccdece6d00ae9823a9",
+          "bytes": 1609
+        },
+        "apps/web/lib/catalog/ajes-offer.ts": {
+          "sha256": "409470fdd20f0a4f6f07eb04d9bbd0b17274084cfbe0f2ac733a86abfecf1398",
+          "bytes": 3669
+        },
+        "apps/web/lib/catalog/inventory-admission.ts": {
+          "sha256": "af6f6a906393282fb8d780b85350eae615d5e7b504b2d6a722975b466b5ee331",
+          "bytes": 5837
+        }
+      },
+      "route": {
+        "publicPath": "/cars/offer/ajes-stats-08gWV1TjsR3d2Z/honda-acty-sdx-2015",
+        "routeId": "ajes-stats-08gWV1TjsR3d2Z",
+        "pathId": "ajes-stats-08gWV1TjsR3d2Z",
+        "sourceId": "08gWV1TjsR3d2Z",
+        "containsDoubleHyphen": false,
+        "kind": "detail",
+        "table": "stats",
+        "page": 1,
+        "pageSize": 1,
+        "querySha256": "e0aa580aa806bcf1b0dbb3d45bd9f5da0881e11e6b1f7da5295ce84ec842b473",
+        "queryBytes": 45
+      },
+      "scenarios": [
+        {
+          "name": "bare-empty-detail-shared-cache",
+          "observations": [
+            {
+              "elapsedMs": 0,
+              "visitor": "same-fixture-visitor",
+              "outcome": "success",
+              "items": 0,
+              "exactId": false,
+              "stale": false,
+              "partial": false,
+              "received": 0,
+              "rejected": 0,
+              "observedAt": "2026-12-03T05:47:40.000Z",
+              "simulatedFetchCalls": 1,
+              "persistedPositiveWrites": 0
+            },
+            {
+              "elapsedMs": 1000,
+              "visitor": "same-fixture-visitor",
+              "outcome": "success",
+              "items": 0,
+              "exactId": false,
+              "stale": false,
+              "partial": false,
+              "received": 0,
+              "rejected": 0,
+              "observedAt": "2026-12-03T05:47:40.000Z",
+              "simulatedFetchCalls": 1,
+              "persistedPositiveWrites": 0
+            },
+            {
+              "elapsedMs": 2000,
+              "visitor": "other-fixture-visitor",
+              "outcome": "success",
+              "items": 0,
+              "exactId": false,
+              "stale": false,
+              "partial": false,
+              "received": 0,
+              "rejected": 0,
+              "observedAt": "2026-12-03T05:47:40.000Z",
+              "simulatedFetchCalls": 1,
+              "persistedPositiveWrites": 0
+            },
+            {
+              "elapsedMs": 30001,
+              "visitor": "same-fixture-visitor",
+              "outcome": "success",
+              "items": 0,
+              "exactId": false,
+              "stale": false,
+              "partial": false,
+              "received": 0,
+              "rejected": 0,
+              "observedAt": "2026-12-03T05:47:40.000Z",
+              "simulatedFetchCalls": 1,
+              "persistedPositiveWrites": 0
+            },
+            {
+              "elapsedMs": 1800001,
+              "visitor": "same-fixture-visitor",
+              "outcome": "success",
+              "items": 1,
+              "exactId": true,
+              "stale": false,
+              "partial": false,
+              "received": 1,
+              "rejected": 0,
+              "observedAt": "2026-12-03T06:17:40.001Z",
+              "simulatedFetchCalls": 2,
+              "persistedPositiveWrites": 1
+            }
+          ]
+        },
+        {
+          "name": "actual-client-list-positive-then-detail-empty",
+          "list": {
+            "items": 1,
+            "exactId": true,
+            "observedAt": "2026-12-03T05:47:40.000Z"
+          },
+          "detail": {
+            "outcome": "success",
+            "items": 0,
+            "exactId": false,
+            "stale": false,
+            "partial": false,
+            "received": 0,
+            "rejected": 0,
+            "observedAt": "2026-12-03T05:47:40.000Z",
+            "simulatedFetchCalls": 2,
+            "persistedPositiveWrites": 0
+          },
+          "simulatedRequestKinds": [
+            "list",
+            "detail"
+          ]
+        },
+        {
+          "name": "older-exact-persisted-positive-then-detail-empty",
+          "persistedAgeMs": 1860000,
+          "persistedUnchanged": true,
+          "detail": {
+            "outcome": "success",
+            "items": 0,
+            "exactId": false,
+            "stale": false,
+            "partial": false,
+            "received": 0,
+            "rejected": 0,
+            "observedAt": "2026-12-03T05:47:40.000Z",
+            "simulatedFetchCalls": 1,
+            "persistedPositiveWrites": 0
+          }
+        },
+        {
+          "name": "fresh-exact-persisted-positive-is-used-without-fetch",
+          "persistedAgeMs": 600000,
+          "detail": {
+            "outcome": "success",
+            "items": 1,
+            "exactId": true,
+            "stale": false,
+            "partial": false,
+            "received": 1,
+            "rejected": 0,
+            "observedAt": "2026-12-03T05:37:40.000Z",
+            "simulatedFetchCalls": 0,
+            "persistedPositiveWrites": 0
+          }
+        },
+        {
+          "name": "new-persisted-positive-after-local-empty",
+          "first": {
+            "outcome": "success",
+            "items": 0,
+            "exactId": false,
+            "stale": false,
+            "partial": false,
+            "received": 0,
+            "rejected": 0,
+            "observedAt": "2026-12-03T05:47:40.000Z",
+            "simulatedFetchCalls": 1,
+            "persistedPositiveWrites": 0
+          },
+          "later": {
+            "outcome": "success",
+            "items": 0,
+            "exactId": false,
+            "stale": false,
+            "partial": false,
+            "received": 0,
+            "rejected": 0,
+            "observedAt": "2026-12-03T05:47:40.000Z",
+            "simulatedFetchCalls": 1,
+            "persistedPositiveWrites": 0
+          },
+          "persistedReads": 1
+        },
+        {
+          "name": "synthetic-sold-acty-admission-boundaries",
+          "syntheticOnly": true,
+          "sourceRowFactsNotEstablished": true,
+          "soldRowAccepted": true,
+          "auctionResultKind": "auction_result",
+          "publicOfferStatus": "sold",
+          "ageEligible": true,
+          "ageBasis": "japan_2008",
+          "bodyUnknownNotExcluded": true,
+          "missingFinalPriceRejected": true,
+          "unsoldStatsRowRejected": true,
+          "explicitTruckBodyExcluded": true
+        }
+      ]
+    },
+    {
+      "label": "candidate-source-526",
+      "commit": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "sourceFiles": {
+        "apps/web/lib/catalog/offer-url.ts": {
+          "sha256": "19112119de5e63ba2325252f55ac98b9f6b4b44c40f5dad499c3f06d157166de",
+          "bytes": 3531
+        },
+        "apps/web/lib/catalog/ajes-query.ts": {
+          "sha256": "3ed88e159948ec0c825f34a7c21bcf92d92faa53dad308e0406383aee07a1191",
+          "bytes": 26806
+        },
+        "apps/web/lib/catalog/ajes-client.ts": {
+          "sha256": "f4abe1df4ca9db1bec0b6f0330e547e9097a8d25203bdc496a3ddcbf4a958aec",
+          "bytes": 55778
+        },
+        "apps/web/lib/catalog/ajes-runtime.ts": {
+          "sha256": "7c618c464f39a65240561bbdb83670355754096bc43c793733954f693dda76f2",
+          "bytes": 4303
+        },
+        "apps/web/lib/catalog/ajes-public.ts": {
+          "sha256": "7dad4183adf4ed3e63618cfe1c31b64cfbfe36fc1205cd9b01ee1ed38701f659",
+          "bytes": 3874
+        },
+        "apps/web/lib/catalog/offer-page-data.ts": {
+          "sha256": "dd7b42e4e485318dab9ddcb39e8213d56a400e5485bcc912ea7ace0c77df7ae6",
+          "bytes": 7279
+        },
+        "apps/web/lib/catalog/ajes-admission.ts": {
+          "sha256": "924c972a32e6e68c91888646b9358a67c3e063189ee948ccdece6d00ae9823a9",
+          "bytes": 1609
+        },
+        "apps/web/lib/catalog/ajes-offer.ts": {
+          "sha256": "409470fdd20f0a4f6f07eb04d9bbd0b17274084cfbe0f2ac733a86abfecf1398",
+          "bytes": 3669
+        },
+        "apps/web/lib/catalog/inventory-admission.ts": {
+          "sha256": "af6f6a906393282fb8d780b85350eae615d5e7b504b2d6a722975b466b5ee331",
+          "bytes": 5837
+        }
+      },
+      "route": {
+        "publicPath": "/cars/offer/ajes-stats-08gWV1TjsR3d2Z/honda-acty-sdx-2015",
+        "routeId": "ajes-stats-08gWV1TjsR3d2Z",
+        "pathId": "ajes-stats-08gWV1TjsR3d2Z",
+        "sourceId": "08gWV1TjsR3d2Z",
+        "containsDoubleHyphen": false,
+        "kind": "detail",
+        "table": "stats",
+        "page": 1,
+        "pageSize": 1,
+        "querySha256": "e0aa580aa806bcf1b0dbb3d45bd9f5da0881e11e6b1f7da5295ce84ec842b473",
+        "queryBytes": 45
+      },
+      "scenarios": [
+        {
+          "name": "bare-empty-detail-shared-cache",
+          "observations": [
+            {
+              "elapsedMs": 0,
+              "visitor": "same-fixture-visitor",
+              "outcome": "typed-unavailable",
+              "reason": "empty_response",
+              "simulatedFetchCalls": 1,
+              "persistedPositiveWrites": 0
+            },
+            {
+              "elapsedMs": 1000,
+              "visitor": "same-fixture-visitor",
+              "outcome": "typed-unavailable",
+              "reason": "empty_response",
+              "simulatedFetchCalls": 1,
+              "persistedPositiveWrites": 0
+            },
+            {
+              "elapsedMs": 2000,
+              "visitor": "other-fixture-visitor",
+              "outcome": "success",
+              "items": 1,
+              "exactId": true,
+              "stale": false,
+              "partial": false,
+              "received": 1,
+              "rejected": 0,
+              "observedAt": "2026-12-03T05:47:42.000Z",
+              "simulatedFetchCalls": 2,
+              "persistedPositiveWrites": 1
+            },
+            {
+              "elapsedMs": 30001,
+              "visitor": "same-fixture-visitor",
+              "outcome": "success",
+              "items": 1,
+              "exactId": true,
+              "stale": false,
+              "partial": false,
+              "received": 1,
+              "rejected": 0,
+              "observedAt": "2026-12-03T05:47:42.000Z",
+              "simulatedFetchCalls": 2,
+              "persistedPositiveWrites": 1
+            },
+            {
+              "elapsedMs": 1800001,
+              "visitor": "same-fixture-visitor",
+              "outcome": "success",
+              "items": 1,
+              "exactId": true,
+              "stale": false,
+              "partial": false,
+              "received": 1,
+              "rejected": 0,
+              "observedAt": "2026-12-03T05:47:42.000Z",
+              "simulatedFetchCalls": 2,
+              "persistedPositiveWrites": 1
+            }
+          ]
+        },
+        {
+          "name": "actual-client-list-positive-then-detail-empty",
+          "list": {
+            "items": 1,
+            "exactId": true,
+            "observedAt": "2026-12-03T05:47:40.000Z"
+          },
+          "detail": {
+            "outcome": "success",
+            "items": 1,
+            "exactId": true,
+            "stale": true,
+            "partial": true,
+            "received": null,
+            "rejected": null,
+            "observedAt": "2026-12-03T05:47:40.000Z",
+            "simulatedFetchCalls": 2,
+            "persistedPositiveWrites": 0
+          },
+          "simulatedRequestKinds": [
+            "list",
+            "detail"
+          ]
+        },
+        {
+          "name": "older-exact-persisted-positive-then-detail-empty",
+          "persistedAgeMs": 1860000,
+          "persistedUnchanged": true,
+          "detail": {
+            "outcome": "success",
+            "items": 1,
+            "exactId": true,
+            "stale": true,
+            "partial": false,
+            "received": 1,
+            "rejected": 0,
+            "observedAt": "2026-12-03T05:16:40.000Z",
+            "simulatedFetchCalls": 1,
+            "persistedPositiveWrites": 0
+          }
+        },
+        {
+          "name": "fresh-exact-persisted-positive-is-used-without-fetch",
+          "persistedAgeMs": 600000,
+          "detail": {
+            "outcome": "success",
+            "items": 1,
+            "exactId": true,
+            "stale": false,
+            "partial": false,
+            "received": 1,
+            "rejected": 0,
+            "observedAt": "2026-12-03T05:37:40.000Z",
+            "simulatedFetchCalls": 0,
+            "persistedPositiveWrites": 0
+          }
+        },
+        {
+          "name": "new-persisted-positive-after-local-empty",
+          "first": {
+            "outcome": "typed-unavailable",
+            "reason": "empty_response",
+            "simulatedFetchCalls": 1,
+            "persistedPositiveWrites": 0
+          },
+          "later": {
+            "outcome": "success",
+            "items": 1,
+            "exactId": true,
+            "stale": false,
+            "partial": false,
+            "received": 1,
+            "rejected": 0,
+            "observedAt": "2026-12-03T05:47:40.000Z",
+            "simulatedFetchCalls": 1,
+            "persistedPositiveWrites": 0
+          },
+          "persistedReads": 2
+        },
+        {
+          "name": "synthetic-sold-acty-admission-boundaries",
+          "syntheticOnly": true,
+          "sourceRowFactsNotEstablished": true,
+          "soldRowAccepted": true,
+          "auctionResultKind": "auction_result",
+          "publicOfferStatus": "sold",
+          "ageEligible": true,
+          "ageBasis": "japan_2008",
+          "bodyUnknownNotExcluded": true,
+          "missingFinalPriceRejected": true,
+          "unsoldStatsRowRejected": true,
+          "explicitTruckBodyExcluded": true
+        }
+      ]
+    }
+  ]
+}

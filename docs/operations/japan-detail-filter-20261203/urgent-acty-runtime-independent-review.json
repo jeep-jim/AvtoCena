@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "kind": "japan-detail-name-age-followup-independent-review-v1",
+  "reviewedAtUtc": "2026-12-03T06:02:30.812308+00:00",
+  "verdict": "no_open_blockers_in_reviewed_two_file_scope",
+  "baseRuntime": "526932038401abbc502b7fb6312cc49cfcf87d62",
+  "baseParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "patchSha256": "65652568e99b6f19bccacc8098e4fd42d60580f6f206dc810e072259ce80c5a3",
+  "manifestSha256": "9cd35647de6bbf6b67545264b0e5376b8a0dcd73c3926932fe4fde9b1b4153c1",
+  "files": [
+    {
+      "path": "apps/web/lib/catalog/ajes-client.ts",
+      "before": {
+        "bytes": 55778,
+        "sha256": "f4abe1df4ca9db1bec0b6f0330e547e9097a8d25203bdc496a3ddcbf4a958aec"
+      },
+      "after": {
+        "bytes": 56406,
+        "sha256": "d7e4bb0461dd6b20f2aef0e0df37284697364945744346e37e8181a29bdb8a5c"
+      }
+    },
+    {
+      "path": "tests/ajes-empty-detail-validation.test.ts",
+      "before": {
+        "bytes": 6573,
+        "sha256": "c3334c444c01f945d578e37789b8d73d1680ca869179d62ca4cdf77dc9a06683"
+      },
+      "after": {
+        "bytes": 11911,
+        "sha256": "ab46689c6120d320cf49ddf13a1ef202f67399ac6e735eb1b074a317cf9088ad"
+      }
+    }
+  ],
+  "independentSourceChecks": {
+    "native526BeforeBytesMatched": true,
+    "patchAppliesInIsolatedTemporaryDirectory": true,
+    "appliedBytesMatchManifestAndPatchedSources": true,
+    "pathCount": 2,
+    "uiPolicyQuotaAndIpCodeOutsideTheseHunksUnchanged": true
+  },
+  "semantics": [
+    "Detail names are checked only after array, object, cardinality, nonempty response and exact requested-ID validation.",
+    "The same existing ajesText normalization/type rules as ajesLot classify missing or invalid make/model text; the parser and admission functions are not changed.",
+    "An invalid detail name uses the existing typed invalid_response recovery and visitor-local cooldown, without a shared fresh negative result, saved-detail overwrite or automatic supplier retry.",
+    "Complete rows rejected by existing year, auction type, sold-status or final-price rules retain the fresh rejected result and cannot resurrect saved admitted inventory through this change.",
+    "The inner result guard now rechecks original schema/identity/age for all stale kinds; the outer public read guard covers the earlier fast recovery return after its awaited owner-switch check.",
+    "Both age checks use the original observedAt, require nonnegative age strictly below seven days and do not renew cache observation, change visitor identity or bypass source quota.",
+    "Fresh successful reads and source receipts continue through the existing path; new typed failures retain the existing safe receipt/error handling."
+  ],
+  "reviewedAuthorLogs": [
+    {
+      "file": "patched-detail-unit.log",
+      "sha256": "c5e7d843b25a2ee79bf2e047e64bdab993acc3f4daf7283e1d92939d76f7fc36",
+      "counts": {
+        "tests": 12,
+        "pass": 12,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "reviewerReranTests": false
+    },
+    {
+      "file": "control526-regression.log",
+      "sha256": "e88c1515640f0ad7efc7f54eaa20b124760fc8b07a13142f882bcd4534d9db41",
+      "counts": {
+        "tests": 12,
+        "pass": 8,
+        "fail": 4,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "reviewerReranTests": false
+    },
+    {
+      "file": "visitor-ip-patched.log",
+      "sha256": "d3fe062206dc2c53ff53b856754ac734d64386f145d866a531c24387387a2d66",
+      "counts": {
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "reviewerReranTests": false
+    },
+    {
+      "file": "patched-empty-page.log",
+      "sha256": "0e5f996fb9782439dce6bd85d801fb400fb1de485f191adca2abb2428b61e7d1",
+      "counts": {
+        "tests": 38,
+        "pass": 38,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "reviewerReranTests": false
+    },
+    {
+      "file": "patched-adjacent.log",
+      "sha256": "f5327db73b61a7c70a25be93e036324f40ff9755174b782b04ca55cefd6fea82",
+      "counts": {
+        "tests": 19,
+        "pass": 18,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "reviewerReranTests": false
+    }
+  ],
+  "negativeControl": {
+    "runtime": "526932038401abbc502b7fb6312cc49cfcf87d62",
+    "tests": 12,
+    "passed": 8,
+    "failed": 4,
+    "failureScopes": [
+      "invalid names shared-negative prevention",
+      "malformed-name exact stale detail retention",
+      "LIST/COUNT/name seven-day boundary",
+      "fast LIST owner-check boundary"
+    ],
+    "reviewerReranTests": false
+  },
+  "adjacentLogQualification": {
+    "initialCombinedAttempt": {
+      "tests": 19,
+      "passed": 18,
+      "failed": 1
+    },
+    "failedUnit": "empty-page suite load",
+    "reason": "ERR_MODULE_NOT_FOUND for calculation-index in the isolated test harness",
+    "separateSubsequentEmptyPageRun": {
+      "tests": 38,
+      "passed": 38,
+      "failed": 0
+    },
+    "claim": "Eighteen adjacent tests passed and the empty-page suite passed separately; the original combined attempt was not wholly successful."
+  },
+  "reviewedSyntheticActyProof": {
+    "file": "prepared-acty-offline-proof.json",
+    "sha256": "045dc9eb5cb0104e141ab5ecec70ad8145d80911771879ce77dbb119777d2672",
+    "passed": true,
+    "scenarios": 6,
+    "networkRequests": 0,
+    "providerRequests": 0,
+    "productionWrites": 0,
+    "sourceResponseIsSynthetic": true,
+    "productionCauseEstablished": false,
+    "reviewerReranTests": false
+  },
+  "limits": [
+    "This is a narrow code/evidence review, not native CI approval or publication acceptance.",
+    "The production ACTY request response was not recovered by this review; the production incident cause remains unknown.",
+    "No claim is made that these two changes resolve every unavailable page, filter failure or device/network difference.",
+    "The new exact sibling runtime/controller still require their own native CI and independent release audit preparation."
+  ],
+  "actions": {
+    "githubWrites": 0,
+    "hostRequests": 0,
+    "providerRequests": 0,
+    "productionWrites": 0,
+    "repositoryTrackedFileWrites": 0,
+    "testRunsByReviewer": 0,
+    "isolatedTemporaryPatchApplication": true,
+    "historicalAuditorEdits": 0
+  }
+}

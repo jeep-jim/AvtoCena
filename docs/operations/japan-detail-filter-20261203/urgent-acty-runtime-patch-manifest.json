@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "baseRuntime": "526932038401abbc502b7fb6312cc49cfcf87d62",
+  "baseParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "pathCount": 2,
+  "files": [
+    {
+      "path": "apps/web/lib/catalog/ajes-client.ts",
+      "before": {
+        "bytes": 55778,
+        "sha256": "f4abe1df4ca9db1bec0b6f0330e547e9097a8d25203bdc496a3ddcbf4a958aec"
+      },
+      "after": {
+        "bytes": 56406,
+        "sha256": "d7e4bb0461dd6b20f2aef0e0df37284697364945744346e37e8181a29bdb8a5c"
+      }
+    },
+    {
+      "path": "tests/ajes-empty-detail-validation.test.ts",
+      "before": {
+        "bytes": 6573,
+        "sha256": "c3334c444c01f945d578e37789b8d73d1680ca869179d62ca4cdf77dc9a06683"
+      },
+      "after": {
+        "bytes": 11911,
+        "sha256": "ab46689c6120d320cf49ddf13a1ef202f67399ac6e735eb1b074a317cf9088ad"
+      }
+    }
+  ],
+  "patchSha256": "65652568e99b6f19bccacc8098e4fd42d60580f6f206dc810e072259ce80c5a3"
+}

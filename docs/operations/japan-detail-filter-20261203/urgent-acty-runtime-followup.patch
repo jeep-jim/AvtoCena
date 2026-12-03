@@ -1,0 +1,144 @@
+diff --git a/apps/web/lib/catalog/ajes-client.ts b/apps/web/lib/catalog/ajes-client.ts
+--- a/apps/web/lib/catalog/ajes-client.ts
++++ b/apps/web/lib/catalog/ajes-client.ts
+@@ -362,6 +362,11 @@
+           // Keep the existing bounded stale recovery and visitor cooldown; do
+           // not share an unconfirmed absence as a fresh 30-minute detail hit.
+           if(query.kind==='detail'&&rows.length===0)throw new AjesUnavailable('empty_response');
++          // Missing source identity fields cannot confirm an absent vehicle.
++          // Keep this response in the existing typed recovery/cooldown path;
++          // complete rows still pass the unchanged admission policy below.
++          if(query.kind==='detail'&&(!ajesText(rows[0].MARKA_NAME)||!ajesText(rows[0].MODEL_NAME)))
++            throw new AjesUnavailable('invalid_response');
+           if(query.kind==='census'){
+             const {parseAjesCensusGroups}=await import('./ajes-census-protocol');
+             let groups;try{groups=parseAjesCensusGroups(rows,query.censusFields);}catch{throw invalidResponse('aggregate_shape','total_invalid');}
+@@ -584,9 +589,9 @@
+         }
+         throw error;
+       }).then(value=>{
+-        // A visitor-local recovery hit can outlive the source's seventh day.
++        // A visitor-local recovery hit of any kind can cross the seventh day.
+         // Recheck the original identity/age at return, without another request.
+-        if(query.kind==='detail'&&value.stale&&!isUsable(value))throw new AjesUnavailable(cooling(quotaKey)||cooling('visitor:'+clientIp)||cooling(visitorKey)||'empty_response');
++        if(value.stale&&!isUsable(value))throw new AjesUnavailable(cooling(quotaKey)||cooling('visitor:'+clientIp)||cooling(visitorKey)||'empty_response');
+         if(query.kind==='list'){
+           observeRows(value);
+           if(beforeBarrier(value)){
+@@ -641,7 +646,11 @@
+   return {readSavedSourceFields,read:async(input:unknown,clientIp:string)=>{
+     const trace=startAjesReadTrace();
+     try{
+-      const value=await read(input,clientIp,undefined,trace),sourceReceipt=finishAjesReadReceipt(trace,value);
++      const value=await read(input,clientIp,undefined,trace);
++      // Include the fast recovery path, whose owner read may cross expiry.
++      const age=Date.now()-Date.parse(value?.observedAt||'');
++      if(value?.stale&&!(age>=0&&age<7*86400000))throw new AjesUnavailable(trace.reason||'empty_response');
++      const sourceReceipt=finishAjesReadReceipt(trace,value);
+       return {...value,...(sourceReceipt?{sourceReceipt}:{})};
+     }catch(error){
+       if(!(error instanceof AjesUnavailable))throw error;
+diff --git a/tests/ajes-empty-detail-validation.test.ts b/tests/ajes-empty-detail-validation.test.ts
+--- a/tests/ajes-empty-detail-validation.test.ts
++++ b/tests/ajes-empty-detail-validation.test.ts
+@@ -100,11 +100,94 @@
+   assert.equal(calls, 2); assert.equal(retained.observedAt, beforeExpiry.observedAt);
+ });
+ 
+-test('an actual row rejected by the existing year policy is not replaced by stale admitted inventory', async t => {
+-  t.mock.timers.enable({apis: ['Date'], now: start}); let calls = 0;
+-  const client = createAjesClient({...base, readDetail: async () => saved(),
+-    fetcher: async () => {calls++; return Response.json([{...row, YEAR: '2007'}]);}});
++test('a complete detail rejected by existing admission is not replaced by stale admitted inventory', async t => {
++  t.mock.timers.enable({apis: ['Date'], now: start});
++  for (const rejectedFields of [{YEAR: '2007'}, {AUCTION_TYPE: '1'}, {STATUS: 'Unsold'}, {FINISH: '0'}]) {
++    let calls = 0;
++    const client = createAjesClient({...base, readDetail: async () => saved(),
++      fetcher: async () => {calls++; return Response.json([{...row, ...rejectedFields}]);}});
++    const result = await client.read(query, ip);
++    assert.equal(result.received, 1); assert.equal(result.rejected, 1);
++    assert.deepEqual(result.items, []); assert.equal(result.stale, false);
++    assert.deepEqual((await client.read(query, '203.0.113.2')).items, []); assert.equal(calls, 1);
++  }
++});
++
++test('missing or invalid detail names are unconfirmed, visitor-local and never a shared negative success', async t => {
++  t.mock.timers.enable({apis: ['Date'], now: start});
++  for (const field of ['MARKA_NAME', 'MODEL_NAME']) for (const bad of [undefined, null, '', ' &nbsp; ', {}, []]) {
++    let calls = 0, writes = 0;
++    const client = createAjesClient({...base,
++      fetcher: async () => Response.json(++calls === 1 ? [{...row, [field]: bad}] : [row]),
++      saveDetail: async () => {writes++;}});
++    const unavailable = (error: unknown) => error instanceof AjesUnavailable && error.reason === 'invalid_response';
++    await assert.rejects(client.read(query, ip), unavailable);
++    await assert.rejects(client.read(query, ip), unavailable);
++    assert.equal(calls, 1); assert.equal(writes, 0);
++    assert.equal((await client.read(query, '203.0.113.2')).items[0].id, id);
++    assert.equal((await client.read(query, ip)).items[0].id, id);
++    assert.equal(calls, 2, 'ordinary other-visitor success wins without an automatic retry');
++    await settle(); assert.equal(writes, 1);
++  }
++});
++
++test('detail name validation uses exactly the existing parser text and type rules', async t => {
++  t.mock.timers.enable({apis: ['Date'], now: start});
++  for (const names of [{MARKA_NAME: ' ＨＯＮＤＡ ', MODEL_NAME: 'ＡＣＴＹ'},
++    {MARKA_NAME: 'HONDA &amp; Co', MODEL_NAME: '&#65;CTY'}, {MARKA_NAME: 123, MODEL_NAME: 456}]) {
++    let calls = 0;
++    const source = {...row, ...names}, expected = ajesLot(source, 'stats', true)!;
++    const client = createAjesClient({...base, fetcher: async () => {calls++; return Response.json([source]);}});
++    const result = await client.read(query, ip);
++    assert.equal(result.items[0].make, expected.make); assert.equal(result.items[0].model, expected.model);
++    assert.equal(result.stale, false); assert.equal(calls, 1);
++  }
++});
++
++test('malformed names keep only an eligible exact saved detail and do not advance its observation', async t => {
++  t.mock.timers.enable({apis: ['Date'], now: start});
++  const retained = saved(), before = structuredClone(retained); let calls = 0, writes = 0;
++  const client = createAjesClient({...base, readDetail: async () => retained,
++    fetcher: async () => {calls++; return Response.json([{...row, MODEL_NAME: null}]);},
++    saveDetail: async () => {writes++;}});
+   const result = await client.read(query, ip);
+-  assert.equal(result.received, 1); assert.equal(result.rejected, 1);
+-  assert.deepEqual(result.items, []); assert.equal(result.stale, false); assert.equal(calls, 1);
++  assert.equal(result.items[0].id, id); assert.equal(result.stale, true);
++  assert.equal(result.sourceReceipt.reason, 'invalid_response'); assert.equal(result.observedAt, before.observedAt);
++  assert.equal((await client.read(query, ip)).observedAt, before.observedAt);
++  assert.deepEqual(retained, before); assert.equal(calls, 1); assert.equal(writes, 0);
+ });
++
++test('LIST, COUNT and name recovery cannot extend the original source observation beyond seven days', async t => {
++  t.mock.timers.enable({apis: ['Date'], now: start});
++  for (const [input, fields, pageSize] of [
++    [{table: 'stats' as const, page: 1, pageSize: 24}, {items: [ajesLot(row, 'stats', false)]}, 24],
++    [{table: 'stats' as const, aggregate: 'count'}, {items: [], total: 1}, 1],
++    [{table: 'stats' as const, aggregate: 'makes'}, {items: [], makes: [{make: 'TOYOTA', total: 1}]}, 500],
++    [{table: 'stats' as const, aggregate: 'models', make: 'TOYOTA'}, {items: [], models: [{make: 'TOYOTA', model: 'PASSO', total: 1}]}, 500],
++  ] as const) {
++    t.mock.timers.setTime(start);
++    const retained = {schemaVersion: 2, page: 1, pageSize, received: 1, rejected: 0, stale: false,
++      observedAt: new Date(start - 7 * 86400000 + 1000).toISOString(), ...fields};
++    let calls = 0;
++    const client = createAjesClient({...base, readQuery: async () => retained,
++      fetcher: async () => {calls++; return new Response('bot offline-fixture');}});
++    const first = await client.read(input, ip);
++    assert.equal(first.stale, true); assert.equal(first.observedAt, retained.observedAt);
++    t.mock.timers.setTime(start + 1000);
++    await assert.rejects(client.read(input, ip), (error: unknown) => error instanceof AjesUnavailable && error.reason === 'visitor_restricted');
++    assert.equal(calls, 1, 'expiry cannot bypass the existing visitor cooldown');
++  }
++});
++
++test('the final guard also covers a fast recovered LIST whose owner check crosses the seven-day boundary', async t => {
++  t.mock.timers.enable({apis: ['Date'], now: start});
++  const retained = {...saved(7 * 86400000 - 1000), pageSize: 24}; let calls = 0, checks = 0, cross = false;
++  const client = createAjesClient({...base, readQuery: async () => retained,
++    assertEnabled: async () => {if (cross && ++checks === 2) t.mock.timers.setTime(start + 1000);},
++    fetcher: async () => {calls++; return new Response('bot offline-fixture');}});
++  const list = {table: 'stats' as const, page: 1, pageSize: 24};
++  assert.equal((await client.read(list, ip)).stale, true);
++  t.mock.timers.setTime(start + 999); cross = true;
++  await assert.rejects(client.read(list, ip), (error: unknown) => error instanceof AjesUnavailable && error.reason === 'visitor_restricted');
++  assert.equal(checks, 2); assert.equal(calls, 1);
++});

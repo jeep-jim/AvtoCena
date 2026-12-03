@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "kind": "release97-required-ci-proof-v1",
+  "passed": true,
+  "controllerSha": "08310b61917f755a468a9d41ac69530cfcfca9db",
+  "runtimeSha": "526932038401abbc502b7fb6312cc49cfcf87d62",
+  "runId": 47043641508,
+  "runNumber": 193,
+  "attempt": 1,
+  "jobId": 144037913250,
+  "nativeConclusion": "success",
+  "completedAt": "2026-12-03T05:54:01Z",
+  "steps": 52,
+  "successfulSteps": 45,
+  "skippedSteps": 7,
+  "controllerTests": {
+    "tests": 3140,
+    "pass": 3109,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 31,
+    "todo": 0
+  },
+  "runtimeTests": {
+    "tests": 1197,
+    "pass": 1197,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "actualFixtureArchive": {
+    "id": 15689208964,
+    "sha256": "18af7773ff85e57113e77b74ca4ced7135eabc18dd2589daf1a1b1a7de9987d2",
+    "bytes": 5043552,
+    "files": 90
+  },
+  "fullyDecodedPngs": 77,
+  "actualFilterFixtureArchive": {
+    "id": 15689918202,
+    "sha256": "e32471336668118f533ff8ec12aa8f4c3da2f8f9b84c41caa0c8d06503c9c8da",
+    "bytes": 211848,
+    "files": 5
+  },
+  "filterFixture": {
+    "version": 1,
+    "kind": "catalog-filter-persistence-offline-proof-v1",
+    "passed": true,
+    "runtimeSha": "526932038401abbc502b7fb6312cc49cfcf87d62",
+    "runtimeTree": "ba22540ca00f97b9421a57b02766e23246a0a927",
+    "sourceHashes": {
+      "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+      "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+      "apps/web/components/catalog/CatalogFilters.tsx": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+      "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+      "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+      "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7"
+    },
+    "cases": 4,
+    "checks": 30,
+    "sourceFiles": 6,
+    "pageErrors": 0,
+    "externalRequests": 0,
+    "localFixtureApiRequests": [
+      2,
+      2,
+      0,
+      0
+    ],
+    "reportSha256": "60b7d05bd20f6f451353af0fea4673e89737820396fdfd400d0f19e8823e82d9",
+    "fullyDecodedPngs": 4,
+    "screenshots": [
+      {
+        "name": "1440-dealer-open.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 68897,
+        "sha256": "bc57a46b57b5bb1348045fb0ebfdffb3091f7883c959ac56dbc9d0d94e7d50c6"
+      },
+      {
+        "name": "1440-public-open.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 68897,
+        "sha256": "bc57a46b57b5bb1348045fb0ebfdffb3091f7883c959ac56dbc9d0d94e7d50c6"
+      },
+      {
+        "name": "390-dealer-open.png",
+        "width": 390,
+        "height": 900,
+        "bytes": 43670,
+        "sha256": "fac93917ff0e5dfe341b7946de9b5fb0854d544cfe93b13e371c7fb06aea036f"
+      },
+      {
+        "name": "390-public-open.png",
+        "width": 390,
+        "height": 900,
+        "bytes": 43670,
+        "sha256": "fac93917ff0e5dfe341b7946de9b5fb0854d544cfe93b13e371c7fb06aea036f"
+      }
+    ]
+  },
+  "totalFullyDecodedPngs": 81,
+  "fixture": {
+    "passed": true,
+    "runtimeSha": "526932038401abbc502b7fb6312cc49cfcf87d62",
+    "runtimeTree": "ba22540ca00f97b9421a57b02766e23246a0a927",
+    "reports": 11,
+    "cases": 82,
+    "pngs": 77,
+    "fixtureProofSha256": "e2aedfc65140c832773dfe4d8b9fe91ffae539ace76544f6cba4c1a89a1f3d5d"
+  },
+  "inputHashes": {
+    "run": "f56b745d42c56c2854b9ca00bbf03561a412ebcac55e1b234675f63a6778ff33",
+    "jobs": "7b82b2882c2e993262d8095b64df69aea958d456200eddf266b3f7adc42440a1",
+    "artifacts": "28dd7979fbae0b8818a3a38fb69aad7707977cebc6a799bf4ac7366ff102664d",
+    "log": "838ddf4fa7f71aee089987337d630694683857d5780b884cb6ac153cab5b3b9e",
+    "fixtures-zip": "18af7773ff85e57113e77b74ca4ced7135eabc18dd2589daf1a1b1a7de9987d2",
+    "filter-fixtures-zip": "e32471336668118f533ff8ec12aa8f4c3da2f8f9b84c41caa0c8d06503c9c8da"
+  },
+  "checkedAt": "2026-12-03T05:55:29.602102+00:00"
+}

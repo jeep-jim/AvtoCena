@@ -1,0 +1,218 @@
+{
+  "version": 1,
+  "kind": "acty-exact-id-source-review-v1",
+  "auditedAtUtc": "2026-12-03T05:51:05.566Z",
+  "scope": "Exact source and offline control-flow comparison; no new public site or supplier observation.",
+  "target": {
+    "publicPath": "/cars/offer/ajes-stats-08gWV1TjsR3d2Z/honda-acty-sdx-2015",
+    "sourceId": "08gWV1TjsR3d2Z"
+  },
+  "sourceComparison": {
+    "installedRuntimeAsReportedByRoot": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "candidateRuntime": "526932038401abbc502b7fb6312cc49cfcf87d62",
+    "candidateActivatedByThisAudit": false
+  },
+  "offlineEvidence": {
+    "path": "acty-08gWV1TjsR3d2Z-offline-proof.json",
+    "sha256": "a5d34e6bd101438d5b4ed38f8f9734f8bd3cd3a7189780750658ca2dcbe1e3b4",
+    "bytes": 15868,
+    "probeSha256": "ca83d1eb10547f174990e4603335b6cac8fca659483ea466074d6a48d29e3a40",
+    "passed": true,
+    "scenariosPerRuntime": 6,
+    "runtimes": 2,
+    "allSupplierResponsesSynthetic": true,
+    "globalFetchBlockedByOfflineLoader": true
+  },
+  "lookupPath": [
+    {
+      "path": "apps/web/lib/catalog/offer-url.ts",
+      "symbol": "offerRouteId / offerIdFromPath",
+      "fact": "Both exact sources preserve ajes-stats-08gWV1TjsR3d2Z. The target has no double hyphen, so the candidate opaque-ID correction does not change its parse."
+    },
+    {
+      "path": "apps/web/app/(public)/cars/offer/[id]/page.tsx",
+      "symbol": "OfferPageContent",
+      "fact": "The decoded identity is looked up before canonical slug redirection. A title slug does not select another source ID."
+    },
+    {
+      "path": "apps/web/lib/catalog/offer-page-data.ts",
+      "symbol": "resilientOfferLookup / getOfferDetailRecord / readOfferDetailForPage",
+      "fact": "Exact ajes-stats IDs bypass the generic 60-second unstable_cache and go through the AJ reader. React cache deduplicates the page/metadata lookup within one request. AjesUnavailable maps to supplier-unavailable presentation; a null offer can reach generic unavailability."
+    },
+    {
+      "path": "apps/web/lib/catalog/storage.ts",
+      "symbol": "getOfferWithoutEditorial",
+      "fact": "The exact ajes-stats identity routes to getAjesOffer, which extracts source ID 08gWV1TjsR3d2Z and requests table stats, kind detail, page1/pageSize1."
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-public.ts",
+      "symbol": "getAjesOffer / readAjesPublic",
+      "fact": "The result is converted and admitted; the first admitted item is returned, otherwise null. Conversion uses the existing currency/evidence path. No source row was recovered by this audit."
+    }
+  ],
+  "queryBinding": {
+    "table": "stats",
+    "kind": "detail",
+    "page": 1,
+    "pageSize": 1,
+    "sqlSha256": "e0aa580aa806bcf1b0dbb3d45bd9f5da0881e11e6b1f7da5295ce84ec842b473",
+    "sqlBytes": 45,
+    "sameInBothSources": true,
+    "rawSqlIncluded": false
+  },
+  "persistedDetail": {
+    "key": "catalog/partner-cache/ajes/stats/08gWV1TjsR3d2Z.json",
+    "derivation": "ajes-runtime readDetail/saveDetail use the validated table and source ID.",
+    "positiveShape": {
+      "schemaVersion": 2,
+      "itemsLength": 1,
+      "page": 1,
+      "pageSize": 1,
+      "stale": false,
+      "observedAt": "original source response observation"
+    },
+    "additionalCounters": [
+      "received",
+      "rejected"
+    ],
+    "bareEmptyWrittenToThisKeyByC69": false,
+    "writePredicate": "query.kind is detail and admitted low-level items.length is exactly 1",
+    "sourcePath": "apps/web/lib/catalog/ajes-runtime.ts",
+    "clientPath": "apps/web/lib/catalog/ajes-client.ts"
+  },
+  "volatileFailureMetadata": {
+    "keys": [
+      "integrations/ajes/catalog-failure-pages/stats-detail.json",
+      "integrations/ajes/catalog-failure-stats.json"
+    ],
+    "sharedAcrossTargetIds": true,
+    "requestJournal": false,
+    "failureSlotThrottleMsPerProcess": 60000,
+    "bareEmptyCreatesFailureRecordInC69": false,
+    "minimumBinding": [
+      "table/kind",
+      "exact SQL SHA256",
+      "exact SQL byte length",
+      "startedAt/finishedAt aligned to the identified ordinary request"
+    ],
+    "limitation": "A missing or mismatched slot cannot rule out a bare-empty response. Even a target hash match needs timestamp/outcome binding before attribution to a visitor observation.",
+    "sourcePath": "apps/web/lib/catalog/ajes-request-diagnostic.ts"
+  },
+  "cacheAndRecovery": {
+    "sourceFreshMs": 1800000,
+    "freshCacheScope": "in-process, shared across visitor addresses for the same compiled SQL",
+    "visitorRecoveryMs": 30000,
+    "genericRecoverableFailureCooldownMs": 30000,
+    "visitorRestrictedCooldownMs": 300000,
+    "staleSourceAgeStrictUpperBoundMs": 604800000,
+    "observedTimeNotRenewedByRecovery": true,
+    "separatePersistedListedByIdKeyExists": false,
+    "listedMemory": {
+      "key": "stats:<sourceId>",
+      "maxEntries": 600,
+      "maxSerializedBytes": 4194304
+    },
+    "coldListedRecovery": {
+      "existingFixedQuerySlots": 128,
+      "storageReadBatchSize": 8,
+      "derivedIndexTtlMs": 60000,
+      "performedByThisAudit": false
+    },
+    "sourcePaths": [
+      "apps/web/lib/catalog/ajes-client.ts",
+      "apps/web/lib/catalog/ajes-runtime.ts",
+      "apps/web/lib/catalog/detail-read-cache.ts"
+    ],
+    "freshPersistedDetailAcceptanceRequiresExactlyOneMatchingIdAndTable": true
+  },
+  "offlineFindings": [
+    {
+      "scenario": "bare-empty-detail-shared-cache",
+      "C69": "A synthetic HTTP200 empty array is returned as fresh success and shared with another fixture visitor until the 30-minute source/memory expiry. No positive detail object is written.",
+      "candidate526": "The same empty array becomes empty_response; it does not poison the shared positive cache. The original cooldown and ordinary subsequent reads remain in force."
+    },
+    {
+      "scenario": "actual-client-list-positive-then-detail-empty",
+      "C69": "The client first returns the exact listed Acty row, then returns fresh empty detail. The already remembered LIST row is not used because no failure/recovery path is entered.",
+      "candidate526": "The same two synthetic responses return the remembered exact row as partial+stale with the original observedAt. No extra LIST/COUNT or detail retry is made."
+    },
+    {
+      "scenario": "older-exact-persisted-positive-then-detail-empty",
+      "C69": "A 31-minute saved positive remains unchanged on disk, but the empty successful response is returned instead of recovery.",
+      "candidate526": "The original saved positive returns as stale. Its observation timestamp is preserved and it is not rewritten as fresh."
+    },
+    {
+      "scenario": "fresh-exact-persisted-positive-is-used-without-fetch",
+      "both": "An exact 10-minute saved positive is accepted without a simulated provider request."
+    },
+    {
+      "scenario": "new-persisted-positive-after-local-empty",
+      "C69": "An existing local empty cache entry returns empty without rereading a subsequently available positive saved detail.",
+      "candidate526": "After the typed empty failure, the newly available saved positive can be read without another simulated provider request."
+    },
+    {
+      "scenario": "synthetic-sold-acty-admission-boundaries",
+      "both": "A synthetic Honda ACTY SDX 2015/660cc/86000km Sold row with a positive synthetic final price passes the tested low-level/year/body guards when body type is unknown. Missing final price and an Unsold stats row are rejected. An explicit truck body is excluded by the existing inventory guard. Actual target wire fields and editorial/evidence state are unknown."
+    }
+  ],
+  "soldBadge": {
+    "withdrawalProvenByBadge": false,
+    "fact": "For table stats, ajesLot requires Sold and a positive FINISH. ajesOffer deliberately creates status=sold, catalogKind=auction_result, auctionResult=sold. SellerPrice/AuctionCardPrice show the historical auction result badge.",
+    "sourcePaths": [
+      "apps/web/lib/catalog/ajes-query.ts",
+      "apps/web/lib/catalog/ajes-offer.ts",
+      "apps/web/components/catalog/SellerPrice.tsx",
+      "apps/web/components/catalog/AuctionCardPrice.tsx"
+    ]
+  },
+  "presentationDistinction": {
+    "supplierFailure": {
+      "selector": "[data-supplier-unavailable]",
+      "heading": "Не удалось загрузить автомобиль"
+    },
+    "genericMissingOffer": {
+      "selector": ".ac-unavailable-page",
+      "heading": "Этот автомобиль больше недоступен"
+    },
+    "calculationUnavailable": {
+      "selector": ".ac-unavailable-page",
+      "heading": "Расчёт временно недоступен"
+    },
+    "limitation": "The generic missing-offer heading is compatible with empty success or an actually rejected/hidden record. It does not identify which upstream cause occurred."
+  },
+  "safeSnapshotFields": [
+    "object bytes/SHA256/readStatus",
+    "schemaVersion",
+    "observedAt/ageMs",
+    "page/pageSize",
+    "received/rejected",
+    "stale/partial",
+    "itemsCount",
+    "expectedIdMatches/expectedTableMatches",
+    "bounded make/model/trim/year/engineCc/mileageKm/status",
+    "imagesCount only"
+  ],
+  "unknowns": [
+    "The actual detail response for the user and root observations",
+    "Whether a local empty cache entry existed in the serving process",
+    "Actual target persisted detail and its original observation age",
+    "Actual source body/category/final-price fields and editorial/calculation evidence",
+    "The cause of any Wi-Fi/mobile-network difference",
+    "Whether candidate526 resolves this exact production incident"
+  ],
+  "conclusion": {
+    "opaqueIdFixExplainsThisTarget": false,
+    "bareEmptyFixApplicableToExactDetailControlFlow": true,
+    "bareEmptyIsEstablishedProductionCause": false,
+    "candidateProductionAcceptedByThisAudit": false,
+    "action": "Preserve target-bound saved evidence. Evaluate the prepared fix through its existing release gates and an ordinary visitor check; do not infer supplier cause or run extra provider probes."
+  },
+  "actions": {
+    "networkRequests": 0,
+    "providerRequests": 0,
+    "bucketListingRequests": 0,
+    "productionWrites": 0,
+    "githubWrites": 0,
+    "applicationEdits": 0
+  }
+}

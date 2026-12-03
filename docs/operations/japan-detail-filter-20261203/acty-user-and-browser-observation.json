@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "kind": "japan-user-acty-incident-observation-v1",
+  "recordedAtUtc": "2026-12-03T05:55:50.058637+00:00",
+  "userReport": {
+    "publicUrl": "https://avtocena.com/cars/offer/ajes-stats-08gWV1TjsR3d2Z/honda-acty-sdx-2015",
+    "publicId": "ajes-stats-08gWV1TjsR3d2Z",
+    "reportedIntermittentCardsAndFilters": true,
+    "reportedMultiplePeople": true,
+    "reportedDevices": [
+      "iPhone",
+      "Android",
+      "other devices"
+    ],
+    "reportedNetworkVariation": [
+      "Wi-Fi",
+      "mobile network"
+    ],
+    "networkCausationEstablished": false,
+    "screenshotDisplayedTimes": [
+      "12:39",
+      "12:42"
+    ],
+    "screenshotDatesOrTimezoneIndependentlyProven": false,
+    "listingVisibleTarget": {
+      "label": "Honda Acty SDX",
+      "year": 2015,
+      "engineCc": 660,
+      "mileageKm": 86000,
+      "badge": "Лот продан"
+    },
+    "circledCardIsDifferentModel": "HONDA SHUTTLE 2WD",
+    "exactListingUrlUnavailable": true,
+    "screenshotsRepublished": false
+  },
+  "rootBrowserObservation": {
+    "approximateObservedAtUtc": "2026-12-03T05:47:40Z",
+    "url": "https://avtocena.com/cars/offer/ajes-stats-08gWV1TjsR3d2Z/honda-acty-sdx-2015",
+    "title": "Автомобиль — АвтоЦена",
+    "heading": "Этот автомобиль больше недоступен",
+    "documentHttpStatus": 200,
+    "observedFailedRequests": [],
+    "ordinaryNavigations": 1,
+    "reloads": 0,
+    "retries": 0,
+    "directApiRequests": 0,
+    "directSupplierRequests": 0,
+    "authUsed": false,
+    "browsingIssueId": "aeef6d2c-29c8-4fb1-8698-1e5bb96cdab6",
+    "applicationConsoleErrorObserved": false,
+    "extensionMetadataConsoleErrorObserved": true
+  },
+  "runtimeContext": {
+    "lastAcceptedRuntimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "lastAcceptedRunId": 47036355498,
+    "candidate526Installed": false,
+    "livePageRuntimeIndependentlyRead": false
+  },
+  "conclusions": {
+    "exactUserUrlUnavailableReproduced": true,
+    "deviceOrNetworkSpecificCauseEstablished": false,
+    "supplierResponseForThisReadCaptured": false,
+    "productionEmptyCacheProven": false
+  },
+  "nextWork": [
+    "Bounded read-only exact-target stored detail and two fixed saved failure slots, without source or site requests.",
+    "Offline exact-ID list-to-detail and IP/cache validation; preserve strict original age and policy exclusions.",
+    "Integrate confirmed defects, exact source review/fullCI, separate release and actual acceptance."
+  ]
+}

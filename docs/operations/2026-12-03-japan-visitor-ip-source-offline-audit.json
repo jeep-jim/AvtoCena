@@ -1,0 +1,487 @@
+{
+  "schemaVersion": 1,
+  "kind": "japan-visitor-ip-source-offline-audit",
+  "date": "2026-12-03",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "two_local_defects_reproduced_patch_prepared_not_deployed",
+  "reviewedRefs": {
+    "installedAtTaskStart": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "previousPreparedCandidate": "526932038401abbc502b7fb6312cc49cfcf87d62",
+    "controllerUnchangedByThisTask": "08310b61917f755a468a9d41ac69530cfcfca9db"
+  },
+  "target": {
+    "publicPath": "/cars/offer/ajes-stats-08gWV1TjsR3d2Z/honda-acty-sdx-2015",
+    "sourceId": "08gWV1TjsR3d2Z",
+    "actualIncidentCause": "unknown",
+    "reportedPattern": "User reported transient unavailability on Wi-Fi and availability on mobile networks; this audit did not capture those request headers or supplier responses."
+  },
+  "identityAndCacheFindings": [
+    {
+      "fact": "Detail/public, source selection, count and name-directory callers read x-real-ip. The AJ client rejects invalid/empty identity before owner/password/cache/provider access; tested IPv4, IPv6 and mapped IPv4 remain unchanged in the injected request.",
+      "sourcePaths": [
+        "ajes-public.ts",
+        "ajes-source-selection.ts",
+        "ajes-catalog.ts",
+        "ajes-client.ts"
+      ],
+      "limitation": "This verifies application source and fake requests, not actual production proxy headers or those visitors IPs."
+    },
+    {
+      "fact": "Reviewed nginx source overwrites X-Real-IP and X-Forwarded-For with remote_addr. The application does not fall back to arbitrary X-Forwarded-For text.",
+      "sourcePaths": [
+        "scripts/regcloud-activate-web.sh"
+      ],
+      "limitation": "The installed host nginx configuration and any upstream proxy chain were not inspected in this task."
+    },
+    {
+      "fact": "Endpoint routing uses offline geoip-country and selects the configured Russian or other cluster before one request; no alternate visitor identity or retry route is used on refusal.",
+      "sourcePaths": [
+        "ajes-routing.ts"
+      ],
+      "limitation": "A valid IPv6 string reaching the callback does not prove its current geolocation database result or provider acceptance."
+    },
+    {
+      "fact": "Short plaintext bot/ban refusal is typed visitor_restricted, with a five-minute per-IP cooldown. Other recoverable failures generally use IP+SQL with thirty seconds; supplier quota exhaustion has a separate quota key.",
+      "sourcePaths": [
+        "ajes-client.ts"
+      ]
+    },
+    {
+      "fact": "Fresh source cache is shared by SQL, but concurrent pending work is keyed by IP+SQL. Stale recovery is visitor-local and is not promoted to fresh cache. Cross-IP refusal, concurrent calls, stale recovery and subsequent shared success passed offline.",
+      "sourcePaths": [
+        "ajes-client.ts",
+        "detail-read-cache.ts"
+      ]
+    },
+    {
+      "fact": "Some outer count/name-directory fresh caches can return without re-entering AJ client. List/count/detail use separate exact queries and source observations; a visible listing is not proof that a later detail request succeeded.",
+      "sourcePaths": [
+        "ajes-catalog.ts",
+        "ajes-runtime.ts"
+      ]
+    },
+    {
+      "fact": "AJ IDs bypass the 60-second unstable_cache offer lookup; page rendering is force-dynamic/revalidate=0. AjesUnavailable renders the temporary supplier message. Null/empty/admission rejection takes the unavailable-record path. The supplied Acty ID has no double hyphen.",
+      "sourcePaths": [
+        "offer-page-data.ts",
+        "apps/web/app/(public)/cars/offer/[id]/page.tsx",
+        "SupplierUnavailableOffer.tsx"
+      ],
+      "limitation": "The screenshot alone does not establish the underlying supplier response or IP failure class."
+    }
+  ],
+  "confirmedDefects": [
+    {
+      "id": "known_empty_detail_negative_cache",
+      "refs": [
+        "69b4e127f79fd0428259a26bf9f84c42ebe91ce3"
+      ],
+      "behavior": "Synthetic [] for the exact Acty ID was cached as a successful empty detail and served to a second visitor until the thirty-minute shared source expiry.",
+      "previous526Status": "Already fixed by the frozen526 empty-detail change; preserved by this patch.",
+      "actualIncidentAttribution": "unknown"
+    },
+    {
+      "id": "missing_detail_names_shared_empty",
+      "refs": [
+        "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+        "526932038401abbc502b7fb6312cc49cfcf87d62"
+      ],
+      "behavior": "A nonempty matching-ID row with missing MODEL_NAME normalizes to zero items, received=1/rejected=1/stale=false, then the second IP gets that empty from shared cache without another source call.",
+      "fix": "Before mapping detail, missing/invalid make or model under the existing ajesText rules becomes typed invalid_response with unchanged bounded recovery/cooldown. No COUNT, automatic retry, IP replacement or new provider call is added.",
+      "actualIncidentAttribution": "unknown"
+    },
+    {
+      "id": "visitor_recovery_age_boundary",
+      "refs": [
+        "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+        "526932038401abbc502b7fb6312cc49cfcf87d62"
+      ],
+      "behavior": "A LIST/COUNT/name result recovered just before seven days can be served by the thirty-second visitor cache at the seven-day boundary. A fast recovery can also cross the boundary while awaiting the owner check.",
+      "fix": "Return-time isUsable applies to all stale kinds; the outer read return additionally checks original age in [0,7days), covering fast paths after await. Expiry does not advance observation or bypass cooldown.",
+      "actualIncidentAttribution": "not established; not evidence for a fresh Acty failure"
+    }
+  ],
+  "preparedPatch": {
+    "schemaVersion": 1,
+    "baseRuntime": "526932038401abbc502b7fb6312cc49cfcf87d62",
+    "baseParent": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "pathCount": 2,
+    "files": [
+      {
+        "path": "apps/web/lib/catalog/ajes-client.ts",
+        "before": {
+          "bytes": 55778,
+          "sha256": "f4abe1df4ca9db1bec0b6f0330e547e9097a8d25203bdc496a3ddcbf4a958aec"
+        },
+        "after": {
+          "bytes": 56406,
+          "sha256": "d7e4bb0461dd6b20f2aef0e0df37284697364945744346e37e8181a29bdb8a5c"
+        }
+      },
+      {
+        "path": "tests/ajes-empty-detail-validation.test.ts",
+        "before": {
+          "bytes": 6573,
+          "sha256": "c3334c444c01f945d578e37789b8d73d1680ca869179d62ca4cdf77dc9a06683"
+        },
+        "after": {
+          "bytes": 11911,
+          "sha256": "ab46689c6120d320cf49ddf13a1ef202f67399ac6e735eb1b074a317cf9088ad"
+        }
+      }
+    ],
+    "patchSha256": "65652568e99b6f19bccacc8098e4fd42d60580f6f206dc810e072259ce80c5a3",
+    "patchFile": "japan-visitor-ip-detail-followup.patch",
+    "manifestSha256": "9cd35647de6bbf6b67545264b0e5376b8a0dcd73c3926932fe4fde9b1b4153c1",
+    "newRepositoryPaths": 0,
+    "combinedRuntimePathCountRemains": 10,
+    "applyCheck": "git apply --check --whitespace=error passed in an isolated regular-file baseline"
+  },
+  "preservedBehavior": [
+    "Names use the same ajesText string/number/entity/NFKC/trim behavior as ajesLot; no new alias or stricter name pattern.",
+    "Complete rows excluded by YEAR2007, AUCTION_TYPE1, Unsold status or FINISH0 stay rejected and do not borrow stale admitted rows.",
+    "Exact ID, original source date, strict age less than seven days, owner controls, quota, concurrency, source scope and price/formula paths remain in place.",
+    "No automatic source retry/COUNT/scan, alternate IP or endpoint fallback; a genuine later ordinary visitor request may recover a positive result."
+  ],
+  "verification": {
+    "patchedDetailUnit": {
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "skip": 0
+    },
+    "sameFinalTestsOnUnmodified526": {
+      "tests": 12,
+      "pass": 8,
+      "expectedRegressionFailures": 4
+    },
+    "ipContract": {
+      "perHistoricalRef": 9,
+      "patched": 9,
+      "allPass": true,
+      "note": "Two original seven-case probes were extended with count/names and confirmed policy exclusion; historical expectations characterize old defects."
+    },
+    "actyProbe": {
+      "originalProbeSha256": "ca83d1eb10547f174990e4603335b6cac8fca659483ea466074d6a48d29e3a40",
+      "historicalOriginalUnchanged": true,
+      "newPreparedScenarios": 6,
+      "passed": true,
+      "sixScenarioBodiesByteIdentical": true,
+      "wrapper": "prepared-acty-probe.mjs",
+      "proof": "prepared-acty-offline-proof.json",
+      "proofSha256": "045dc9eb5cb0104e141ab5ecec70ad8145d80911771879ce77dbb119777d2672",
+      "note": "Original12 means6scenarios x2historical refs. Prepared copy adds6, not12."
+    },
+    "adjacent": {
+      "pageCacheRecoveryAndReadReceiptPassed": 18,
+      "emptyPageValidationPassed": 38,
+      "setupFailureHistory": "Initial three-file group had18pass and1suite setup failure because the isolated copy lacked the exact encyclopedia dependency link. After adding that existing dependency, only the previously blocked empty-page suite was rerun:38/38 passed."
+    },
+    "fullTypecheckBuildOrNativeRelease": "Not executed by this task; parent will bind the combined new runtime and required CI.",
+    "logs": [
+      {
+        "file": "visitor-ip-69.log",
+        "sha256": "8be6bbd9c4346510a51ff72daec161b925a02f2f14902b680dd64562cbb26cd7",
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      {
+        "file": "visitor-ip-526.log",
+        "sha256": "929ac67216e04e2e137f4562c21a990d4babf5dafadf7ad8e84772dcd95dee63",
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      {
+        "file": "visitor-ip-patched.log",
+        "sha256": "d3fe062206dc2c53ff53b856754ac734d64386f145d866a531c24387387a2d66",
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      {
+        "file": "patched-detail-unit.log",
+        "sha256": "c5e7d843b25a2ee79bf2e047e64bdab993acc3f4daf7283e1d92939d76f7fc36",
+        "tests": 12,
+        "pass": 12,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      {
+        "file": "control526-regression.log",
+        "sha256": "e88c1515640f0ad7efc7f54eaa20b124760fc8b07a13142f882bcd4534d9db41",
+        "tests": 12,
+        "pass": 8,
+        "fail": 4,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      {
+        "file": "patched-adjacent.log",
+        "sha256": "f5327db73b61a7c70a25be93e036324f40ff9755174b782b04ca55cefd6fea82",
+        "tests": 19,
+        "pass": 18,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      {
+        "file": "patched-empty-page.log",
+        "sha256": "0e5f996fb9782439dce6bd85d801fb400fb1de485f191adca2abb2428b61e7d1",
+        "tests": 38,
+        "pass": 38,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      {
+        "file": "prepared-acty.log",
+        "sha256": "408045d06b628df06a9d73d0523628f12cb3ed92a91094200879a606fc6f7dab"
+      }
+    ]
+  },
+  "evidenceLimits": [
+    "All supplier payloads, visitor addresses and clocks in probes are synthetic; the public target ID is real, but no actual Acty supplier row was recovered here.",
+    "No conclusion about Wi-Fi routing, mobile-network trust, VPN, operating system, real visitor restriction or actual response shape follows from these tests.",
+    "The only test-only source variation between the baseline client and candidate dependencies is recorded; other relevant application files are read from immutable refs."
+  ],
+  "actions": {
+    "providerRequests": 0,
+    "hostRequests": 0,
+    "liveBrowserRequests": 0,
+    "githubWrites": 0,
+    "mainOrFrozenCandidateEdits": 0,
+    "productionChanges": 0,
+    "writes": "Separate local patch, synthetic probes and sanitized report only."
+  },
+  "sources": [
+    {
+      "ref": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "path": "apps/web/lib/catalog/ajes-client.ts",
+      "lines": [
+        [
+          138,
+          165
+        ],
+        [
+          275,
+          345
+        ],
+        [
+          510,
+          593
+        ]
+      ],
+      "sha256": "0ee3e9fe0ef6d534ddf6f1cf583d97b130bdcbb72c30374bd295008852532c11",
+      "bytes": 55107
+    },
+    {
+      "ref": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "path": "apps/web/lib/catalog/ajes-client.ts",
+      "lines": [
+        [
+          94,
+          138
+        ],
+        [
+          156,
+          166
+        ],
+        [
+          235,
+          281
+        ],
+        [
+          305,
+          365
+        ],
+        [
+          518,
+          600
+        ],
+        [
+          641,
+          654
+        ]
+      ],
+      "sha256": "f4abe1df4ca9db1bec0b6f0330e547e9097a8d25203bdc496a3ddcbf4a958aec",
+      "bytes": 55778
+    },
+    {
+      "ref": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "path": "apps/web/lib/catalog/ajes-query.ts",
+      "lines": [
+        [
+          253,
+          287
+        ]
+      ],
+      "sha256": "3ed88e159948ec0c825f34a7c21bcf92d92faa53dad308e0406383aee07a1191",
+      "bytes": 26806
+    },
+    {
+      "ref": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "path": "apps/web/lib/catalog/detail-read-cache.ts",
+      "lines": [
+        [
+          54,
+          72
+        ],
+        [
+          100,
+          146
+        ]
+      ],
+      "sha256": "c08c373d89d56596bf5e20e2901a58f5d6333e10041c386781afd4bf2278078f",
+      "bytes": 6647
+    },
+    {
+      "ref": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "path": "apps/web/lib/catalog/ajes-public.ts",
+      "lines": [
+        [
+          24,
+          42
+        ],
+        [
+          53,
+          59
+        ]
+      ],
+      "sha256": "7dad4183adf4ed3e63618cfe1c31b64cfbfe36fc1205cd9b01ee1ed38701f659",
+      "bytes": 3874
+    },
+    {
+      "ref": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "path": "apps/web/lib/catalog/ajes-catalog.ts",
+      "lines": [
+        [
+          33,
+          58
+        ],
+        [
+          80,
+          133
+        ]
+      ],
+      "sha256": "df024f761c24611532d19168dd7dcf339428d54bc2edcc17a6c42fcf784e48af",
+      "bytes": 22590
+    },
+    {
+      "ref": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "path": "apps/web/lib/catalog/ajes-source-selection.ts",
+      "lines": [
+        [
+          137,
+          170
+        ]
+      ],
+      "sha256": "07b544a4ed9f574d51c6a0f08150ee8c402cd1e9a759e63b2e03fe00ae23521c",
+      "bytes": 17911
+    },
+    {
+      "ref": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "path": "apps/web/lib/catalog/ajes-runtime.ts",
+      "lines": [
+        [
+          17,
+          39
+        ],
+        [
+          65,
+          74
+        ]
+      ],
+      "sha256": "7c618c464f39a65240561bbdb83670355754096bc43c793733954f693dda76f2",
+      "bytes": 4303
+    },
+    {
+      "ref": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "path": "apps/web/lib/catalog/ajes-routing.ts",
+      "lines": [
+        [
+          1,
+          9
+        ]
+      ],
+      "sha256": "59fb83fcf78fac5be58047c43774d64eeb74aba23e16b4e009f830e0d4b68c77",
+      "bytes": 494
+    },
+    {
+      "ref": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "path": "apps/web/lib/catalog/offer-page-data.ts",
+      "lines": [
+        [
+          21,
+          39
+        ],
+        [
+          72,
+          118
+        ]
+      ],
+      "sha256": "dd7b42e4e485318dab9ddcb39e8213d56a400e5485bcc912ea7ace0c77df7ae6",
+      "bytes": 7279
+    },
+    {
+      "ref": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "path": "apps/web/app/(public)/cars/offer/[id]/page.tsx",
+      "lines": [
+        [
+          82,
+          85
+        ],
+        [
+          181,
+          215
+        ]
+      ],
+      "sha256": "2d11c368ac6a216799d2922d29deb758d9937a93521bdd84608f5c56268b3417",
+      "bytes": 39472
+    },
+    {
+      "ref": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "path": "apps/web/components/catalog/SupplierUnavailableOffer.tsx",
+      "lines": [
+        [
+          1,
+          10
+        ]
+      ],
+      "sha256": "3e2032c9bbc16fd1e4ad0f26e924fe41a05ab9cdb167b7d7491745bc8d707c8c",
+      "bytes": 992
+    },
+    {
+      "ref": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+      "path": "scripts/regcloud-activate-web.sh",
+      "lines": [
+        [
+          81,
+          90
+        ]
+      ],
+      "sha256": "99451c7a0b2267b3b90af01fea75b5800487ae2c585bce59434e8d9eefd30fe5",
+      "bytes": 4772
+    },
+    {
+      "ref": "526932038401abbc502b7fb6312cc49cfcf87d62",
+      "path": "apps/web/lib/catalog/ajes-query-cache.ts",
+      "lines": [
+        [
+          18,
+          43
+        ]
+      ],
+      "sha256": "683aabe20ff4624814953e93133fbe8e9771d446046773fe27bed638f4e1438f",
+      "bytes": 5650
+    }
+  ]
+}

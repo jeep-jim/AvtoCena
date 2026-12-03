@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "kind": "urgent-acty-controller-binding-only-v1",
+  "baseSha": "08310b61917f755a468a9d41ac69530cfcfca9db",
+  "oldRuntime": "526932038401abbc502b7fb6312cc49cfcf87d62",
+  "newRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "files": [
+    {
+      "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+      "beforeSha256": "a894da86548dde50d9617fbc2f4a8c97e9c20a9c29fb1144bf213a68d4f72862",
+      "afterSha256": "b806e2b9289e2a7b4b69e8aa6e28f17d7cacf8ff30e10cf3b489cfc519c29d19",
+      "replacements": {
+        "526932038401abbc502b7fb6312cc49cfcf87d62": 1,
+        "ba22540ca00f97b9421a57b02766e23246a0a927": 1,
+        "dd848e0123cc7b4addf8af40b5e1625abff5ed4f9c1e05715479aa0bbe2ead29": 1,
+        "0e13d0dc652b56436bb6ba140165dd699bebe4d55c4d44d52a86cc6cf3e3ef1e": 1
+      }
+    },
+    {
+      "path": "scripts/catalog-next/japan-detail-filter-stability-code-scope.mjs",
+      "beforeSha256": "07c1b773dca46366f48daa8863c3f5b18c79ff5b1f17a3037987a68c5f579dbb",
+      "afterSha256": "adc3a1b39eeb01419848cd661e764d8e18c5b08174a8406b064c54dcb86f8b76",
+      "replacements": {
+        "526932038401abbc502b7fb6312cc49cfcf87d62": 1,
+        "ba22540ca00f97b9421a57b02766e23246a0a927": 1,
+        "dd848e0123cc7b4addf8af40b5e1625abff5ed4f9c1e05715479aa0bbe2ead29": 1,
+        "aadb82c077c6b9c7e25e3325057509c40f7f2613c2bae6ae2ec326a54c4e2d87": 1,
+        "f4abe1df4ca9db1bec0b6f0330e547e9097a8d25203bdc496a3ddcbf4a958aec": 1,
+        "c3334c444c01f945d578e37789b8d73d1680ca869179d62ca4cdf77dc9a06683": 1
+      }
+    },
+    {
+      "path": "scripts/catalog-next/release-host.py",
+      "beforeSha256": "e5a7250281420ff312bce24f57a71cef9edc710b8bb8a50d39cfed994f79190a",
+      "afterSha256": "9fa707e8eb26089604846e44058c2cc4b746b82ec8ae0a2d2e6021ed2ada10bd",
+      "replacements": {
+        "526932038401abbc502b7fb6312cc49cfcf87d62": 1,
+        "ba22540ca00f97b9421a57b02766e23246a0a927": 1,
+        "dd848e0123cc7b4addf8af40b5e1625abff5ed4f9c1e05715479aa0bbe2ead29": 1,
+        "aadb82c077c6b9c7e25e3325057509c40f7f2613c2bae6ae2ec326a54c4e2d87": 1,
+        "f4abe1df4ca9db1bec0b6f0330e547e9097a8d25203bdc496a3ddcbf4a958aec": 1,
+        "c3334c444c01f945d578e37789b8d73d1680ca869179d62ca4cdf77dc9a06683": 1
+      }
+    }
+  ],
+  "scopePathsUnchanged": true,
+  "allOtherBytesUnchanged": true,
+  "retained69AndImageUnchanged": true
+}
