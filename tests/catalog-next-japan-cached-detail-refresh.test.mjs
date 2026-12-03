@@ -211,7 +211,9 @@ function wire(options = {}) {
           ...(absent === '*' ? {'if-none-match': '*'} : {'if-match': String(rev)})},
         region: P.region, accessKeyId: 'test-key', secretAccessKey: 'test-secret', at: clock});
       assert.equal(headers.get('authorization'), expected.headers.authorization, 'sign precisely the transmitted CAS condition');
-      objects.set(name, Buffer.from(init.body)); rev++; return new Response('', {status: 200});
+      objects.set(name, Buffer.from(init.body)); rev++;
+      await options.afterPut?.(u, init);
+      return new Response('', {status: 200});
     }
     if (u.searchParams.get('list-type') === '2') {
       assert.equal(u.searchParams.get('prefix'), P.storagePrefix + P.detailPrefix);
@@ -224,8 +226,8 @@ function wire(options = {}) {
     if (!objects.has(name)) return new Response('', {status: 404});
     return new Response(options.corruptCheckpoint && name === P.checkpointKey ? '{}' : objects.get(name), {status: 200, headers: {etag: '"' + rev + '"'}});
   };
-  const cap = createDetailRefreshCapabilities({environment: {REGCLOUD_S3_ACCESS_KEY_ID: 'test-key', REGCLOUD_S3_SECRET_ACCESS_KEY: 'test-secret'}, fetcher, now: () => clock});
-  return {cap, calls, objects, now: () => clock, advance: ms => { clock += ms; }};
+  const freshCap = () => createDetailRefreshCapabilities({environment: {REGCLOUD_S3_ACCESS_KEY_ID: 'test-key', REGCLOUD_S3_SECRET_ACCESS_KEY: 'test-secret'}, fetcher, now: () => clock});
+  return {cap: freshCap(), freshCap, calls, objects, now: () => clock, advance: ms => { clock += ms; }};
 }
 
 test('transport only permits existing retained stats IDs and ordinary nofollow GET with no forwarding identity or photos', async () => {
@@ -342,6 +344,74 @@ test('network deadline aborts a stalled header read and does not leave a blockin
     now: () => clock, fetcher: (_url, {signal}) => { calls++; return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(Error('aborted')), {once: true})); }});
   clock += P.totalMs - 1; const start = performance.now(); await assert.rejects(cap.assertPrivate(), /japan_detail_refresh_/);
   assert.equal(calls, 1); assert(performance.now() - start < 1000);
+});
+
+test('two real storage GET header timeouts recover within the same budgets without another site request or PUT', async t => {
+  const realTimeout = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (fn, ms, ...args) => realTimeout(fn, ms === P.storageMs ? 1 : ms, ...args));
+  let attempts = 0;
+  const w = wire({response: (url, init) => {
+    if (url.origin === P.endpoint && init.method === 'GET' && url.searchParams.has('acl')
+      && decodeURIComponent(url.pathname).endsWith(key('A')) && ++attempts <= 2)
+      return new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(Error('aborted')), {once: true}));
+  }, site: () => {
+    w.advance(1); w.objects.set(key('A'), record('A', w.now()));
+    return new Response(null, {status: 308, headers: {location: '/cars/offer/ajes-stats-A/toyota-test-2015'}});
+  }});
+  const result = await runJapanCachedDetailRefresh({invocation: invocation('proof'), capabilities: w.cap, now: w.now});
+  assert.equal(result.status, 'proof_fresh_saved'); assert.equal(result.error, null);
+  assert.equal(result.transport.storageRequests, 23); assert.equal(result.transport.checkpointPutAttempts, 4);
+  assert.equal(w.calls.filter(c => c.url.origin === P.origin).length, 1);
+  assert.equal(w.calls.filter(c => c.init.method === 'PUT').length, 4);
+  assert.equal(result.leaseReleased, true); assert.equal(result.checkpointVerified, true);
+});
+
+test('permanent storage GET header timeout stops at three charged attempts and preserves continuation', async t => {
+  const realTimeout = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (fn, ms, ...args) => realTimeout(fn, ms === P.storageMs ? 1 : ms, ...args));
+  let attempts = 0;
+  const w = wire({response: (url, init) => {
+    if (url.origin === P.endpoint && init.method === 'GET' && url.searchParams.has('acl')
+      && decodeURIComponent(url.pathname).endsWith(key('A'))) {
+      attempts++;
+      return new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(Error('aborted')), {once: true}));
+    }
+  }});
+  const result = await runJapanCachedDetailRefresh({invocation: invocation(), capabilities: w.cap, now: w.now});
+  assert.equal(result.status, 'failed'); assert.equal(result.error, 'japan_detail_refresh_transport_timeout');
+  assert.equal(attempts, 3); assert.equal(result.siteRequests, 0);
+  assert.equal(result.transport.storageRequests, w.calls.filter(c => c.url.origin === P.endpoint).length);
+  assert.deepEqual(result.failureDiagnostic, {operation: 'detail-acl', method: 'GET', requestOrdinal: 14, phase: 'headers'});
+  assert.equal(result.leaseReleased, true); assert.equal(result.sweep.continuationPersisted, true);
+  assert.deepEqual(JSON.parse(w.objects.get(P.checkpointKey)).pending, [key('A')]);
+});
+
+test('an unknown checkpoint PUT is never retried; a new execution reads the holder and resumes only after expiry', async t => {
+  const realTimeout = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (fn, ms, ...args) => realTimeout(fn, ms === P.storageMs ? 1 : ms, ...args));
+  let loseFirst = true;
+  const w = wire({afterPut: (_url, init) => {
+    if (loseFirst) {
+      loseFirst = false;
+      return new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(Error('lost PUT acknowledgement')), {once: true}));
+    }
+  }, site: () => {
+    w.advance(1); w.objects.set(key('A'), record('A', w.now()));
+    return new Response(null, {status: 308, headers: {location: '/cars/offer/ajes-stats-A/toyota-test-2015'}});
+  }});
+  const first = await runJapanCachedDetailRefresh({invocation: invocation(), capabilities: w.cap, now: w.now});
+  assert.equal(first.error, 'japan_detail_refresh_transport_timeout'); assert.equal(first.leaseAcquired, false);
+  assert.equal(first.checkpointVerified, false); assert.equal(first.leaseReleased, false);
+  assert.equal(w.calls.filter(c => c.init.method === 'PUT').length, 1); assert.equal(first.siteRequests, 0);
+  const busy = await runJapanCachedDetailRefresh({invocation: invocation('schedule', '124'), capabilities: w.freshCap(), now: w.now});
+  assert.equal(busy.status, 'lease_busy'); assert.equal(w.calls.filter(c => c.init.method === 'PUT').length, 1);
+  w.advance(P.leaseMs + 1);
+  const resumed = await runJapanCachedDetailRefresh({invocation: invocation('schedule', '125'), capabilities: w.freshCap(), now: w.now});
+  assert.equal(resumed.status, 'inventory_sweep_completed'); assert.equal(resumed.leaseReleased, true);
+  const puts = w.calls.filter(c => c.init.method === 'PUT');
+  assert.equal(new Headers(puts[1].init.headers).get('if-match'), '2', 'fresh readback ETag, never replay the uncertain create');
+  assert.equal(JSON.parse(puts[1].init.body).holder.runId, '125');
+  assert.equal(w.calls.filter(c => c.url.origin === P.origin).length, 1);
 });
 
 test('failure diagnostics distinguish real header and body timeouts with only fixed request-local fields', async t => {

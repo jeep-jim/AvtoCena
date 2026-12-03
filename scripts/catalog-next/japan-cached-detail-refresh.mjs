@@ -34,6 +34,8 @@ export const safeDetailRefreshError = error => /^japan_detail_refresh_[a-z_]{1,8
 // Only locally created exchange failures carry telemetry. Never read arbitrary
 // error metadata; request ordinals are per transport (storage or website).
 const exchangeFailures = new WeakMap();
+const storageHeaderTimeouts = new WeakSet();
+const STORAGE_READ_ATTEMPTS = 3, STORAGE_READ_BACKOFF_MS = 50;
 function copyExchangeFailure(report, field, error) {
   const diagnostic = exchangeFailures.get(error);
   if (diagnostic) report[field] = diagnostic; else delete report[field];
@@ -136,6 +138,8 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
     } catch (error) {
       const failure = Error(controller.signal.aborted ? 'japan_detail_refresh_transport_timeout' : safeDetailRefreshError(error));
       exchangeFailures.set(failure, Object.freeze({...identity, phase}));
+      if (!site && options.method === 'GET' && phase === 'headers' && controller.signal.aborted)
+        storageHeaderTimeouts.add(failure);
       throw failure;
     }
     finally { clearTimeout(timeout); controller.abort(); if (reader) { void reader.cancel().catch(() => {}); try { reader.releaseLock(); } catch {} } }
@@ -148,17 +152,29 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
         && (headers['if-none-match'] === '*' || wireTag(headers['if-match'])), 'checkpoint_condition');
       checkpointWrites++;
     }
-    const signed = signRawGcS3Request({method, host: 's3.regru.cloud',
-      path: '/' + P.bucket + (key === null ? '' : '/' + P.storagePrefix + key), query,
-      body: body ?? '', headers: {'accept-encoding': 'identity', ...headers}, region: P.region,
-      accessKeyId, secretAccessKey, at: now()});
     const operation = method === 'PUT' ? 'checkpoint-write'
       : key === null ? Object.hasOwn(query, 'acl') ? 'bucket-acl' : Object.hasOwn(query, 'policy') ? 'bucket-policy' : 'inventory-list'
       : key === P.checkpointKey ? Object.hasOwn(query, 'acl') ? 'checkpoint-acl' : 'checkpoint-read'
       : Object.hasOwn(query, 'acl') ? 'detail-acl' : 'detail-read';
-    return exchange(P.endpoint + signed.canonicalPath + (signed.canonicalQuery ? '?' + signed.canonicalQuery : ''),
-      {method, headers: signed.headers, ...(body === undefined ? {} : {body}), redirect: 'error', cache: 'no-store'},
-      key !== null && key !== P.checkpointKey && Object.keys(query).length === 0 ? P.detailBytes : P.metadataBytes, P.storageMs, false, operation);
+    for (let attempt = 0; ; attempt++) {
+      const signed = signRawGcS3Request({method, host: 's3.regru.cloud',
+        path: '/' + P.bucket + (key === null ? '' : '/' + P.storagePrefix + key), query,
+        body: body ?? '', headers: {'accept-encoding': 'identity', ...headers}, region: P.region,
+        accessKeyId, secretAccessKey, at: now()});
+      try {
+        return await exchange(P.endpoint + signed.canonicalPath + (signed.canonicalQuery ? '?' + signed.canonicalQuery : ''),
+          {method, headers: signed.headers, ...(body === undefined ? {} : {body}), redirect: 'error', cache: 'no-store'},
+          key !== null && key !== P.checkpointKey && Object.keys(query).length === 0 ? P.detailBytes : P.metadataBytes, P.storageMs, false, operation);
+      } catch (error) {
+        const pause = (attempt + 1) * STORAGE_READ_BACKOFF_MS;
+        // Only a locally observed storage GET header timeout is retryable.
+        // Each attempt is charged by exchange against the unchanged budgets.
+        // PUT, website GET, body/validation failures and forged errors stop.
+        if (method !== 'GET' || !storageHeaderTimeouts.has(error) || attempt + 1 >= STORAGE_READ_ATTEMPTS
+          || storageRequests >= P.storageRequests || deadline - now() <= P.storageMs + pause) throw error;
+        await new Promise(resolve => setTimeout(resolve, pause));
+      }
+    }
   }
   async function readPrivate(key) {
     need(privacy, 'privacy_required');
