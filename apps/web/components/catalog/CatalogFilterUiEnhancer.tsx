@@ -361,16 +361,16 @@ export function CatalogFilterUiEnhancer() {
         const sidebar = menu.closest<HTMLElement>(".ac-catalog-sidebar")!;
         const bounds = sidebar.getBoundingClientRect();
         const anchor = menu.parentElement!.getBoundingClientRect();
-        const brandMenu = Boolean(menu.querySelector(":scope > .ac-brand-options"));
+        const directoryMenu = Boolean(menu.querySelector(":scope > .ac-brand-options, :scope > .ac-model-options"));
         const filterBottom = menu.closest<HTMLElement>(".ac-catalog-filter-panel")?.getBoundingClientRect().bottom ?? bounds.bottom;
-        const below = Math.max(0, Math.min(bounds.bottom, window.innerHeight, brandMenu ? filterBottom : Infinity) - anchor.bottom - 8);
+        const below = Math.max(0, Math.min(bounds.bottom, window.innerHeight, directoryMenu ? filterBottom : Infinity) - anchor.bottom - 8);
         const above = Math.max(0, anchor.top - Math.max(bounds.top, 0) - 8);
         const up = below < Math.min(400, menu.scrollHeight) && above > below;
         menu.classList.toggle("is-up", up);
-        // Brand choices fill the visible filter column; other controls retain
+        // Brand and model choices fill the visible filter column; other controls retain
         // their compact menus and the existing clipped-sidebar positioning.
         const available = up ? above : below;
-        setImportant(menu, "max-height", `${brandMenu ? available : Math.min(400, available)}px`);
+        setImportant(menu, "max-height", `${directoryMenu ? available : Math.min(400, available)}px`);
         setImportant(menu, "overflow-y", menu.querySelector(":scope > .ac-hide-scrollbar") ? "hidden" : "auto");
       });
     };
