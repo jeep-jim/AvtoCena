@@ -115,6 +115,50 @@ test('undefined policy preserves serial default and exact one-object POSTs', asy
   assert.equal(result.progress, undefined);
 });
 
+test('bounded transient GET and HEAD transport failures recover before exact part deletion', async t => {
+  for (const method of ['GET', 'HEAD']) await t.test(method, async t => {
+    const f = await fixture(t), target = f.saved.receipt.files[0].parts[0].key;
+    const acceptedBefore = await f.state.read('accepted'); let attempts = 0, recovered = false;
+    const wire = wireFixture(f, {request(event, {posts}) {
+      if (!recovered && posts.length === 1 && event.key === target && event.method === method) {
+        attempts++;
+        if (attempts < 3) throw Error('temporary private read transport failure');
+        recovered = true;
+      }
+    }});
+    const result = await execute(f, wire);
+    assert.equal(result.completed, true); assert.equal(attempts, 3);
+    assert.equal(wire.posts.length, 2); assert.equal(wire.stats.active, 0); assert(wire.stats.maximum <= 8);
+    assert.deepEqual(await f.state.read('accepted'), acceptedBefore);
+    for (const key of f.protectedKeys) assert(f.storage.objects.has(key));
+  });
+});
+
+test('bounded permanent read transport failure stops before the part POST after three attempts', async t => {
+  const f = await fixture(t), target = f.saved.receipt.files[0].parts[0].key; let attempts = 0;
+  const wire = wireFixture(f, {request(event, {posts}) {
+    if (posts.length === 1 && event.key === target && event.method === 'HEAD') {
+      attempts++; throw Error('private permanent transport failure');
+    }
+  }});
+  await assert.rejects(execute(f, wire), error => error.message === 'china_gc_storage_transport'
+    && error.report.progress.stage === 'delete_parts' && error.report.completed === false);
+  assert.equal(attempts, 3); assert.deepEqual(wire.posts, [[f.completeKey]]); assert.equal(wire.stats.active, 0);
+  assert(f.storage.objects.has(target)); assert(f.storage.objects.has(f.root + '/RETIREMENT.json'));
+});
+
+test('the original job deadline prevents a new transport-read attempt and any later POST', async t => {
+  const f = await fixture(t), target = f.saved.receipt.files[0].parts[0].key;
+  let time = clock, attempts = 0;
+  const wire = wireFixture(f, {request(event, {posts}) {
+    if (posts.length === 1 && event.key === target && event.method === 'HEAD') {
+      attempts++; time = deadlineAt; throw Error('read transport failed at deadline');
+    }
+  }});
+  await assert.rejects(execute(f, wire, {now: () => time}), error => error.message === 'china_gc_deadline');
+  assert.equal(attempts, 1); assert.deepEqual(wire.posts, [[f.completeKey]]); assert.equal(wire.stats.active, 0);
+});
+
 test('unknown collection policy fails before any object transport', async t => {
   const f = await fixture(t), wire = wireFixture(f);
   await assert.rejects(execute(f, wire, {collectionPolicy: 'arbitrary-parallel-delete'}), /collection_policy/);

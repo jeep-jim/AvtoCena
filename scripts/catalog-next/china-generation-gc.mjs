@@ -8,6 +8,7 @@ import {signRawGcS3Request, parseRawGcS3Delete} from '../lib/catalog-raw-gc-s3.m
 const PART = 8 * 1024 * 1024, DESCRIPTOR_LIMIT = 1024 * 1024, RETIREMENT_LIMIT = 24 * 1024 * 1024;
 export const REG_RETENTION_COLLECTION_POLICY = 'reg-retention-bounded-v1';
 const READ_CONCURRENCY = 8, PART_BATCH = 64;
+const READ_TRANSPORT_ATTEMPTS = 3, READ_TRANSPORT_BACKOFF_MS = 50;
 const HASH = /^[a-f0-9]{64}$/;
 const requiredFiles = ['DISPOSITIONS.ndjson', 'FILTER_SEMANTICS.json', 'FX_RECEIPT.json', 'GENERATION.json',
   'RECONCILIATION.json', 'RUNTIME_CONTEXT.json', 'SOURCE.json', 'details.sqlite', 'query.sqlite', 'source.sqlite'];
@@ -448,13 +449,28 @@ export function createChinaGenerationGcStorage({owner, assertAuthority, environm
     admit();
     need(key === null || valid(key), 'storage_key');
     const physical = '/avtocena-staging-8120751' + (key === null ? '' : '/migration-staging/full-20261011/' + key);
-    const signed = signRawGcS3Request({method, host: 's3.regru.cloud', path: physical, query, body: body ?? '', headers,
-      region: 'us-east-1', accessKeyId, secretAccessKey, at: Date.now()});
     let response;
-    try { response = await fetcher('https://s3.regru.cloud' + signed.canonicalPath
-      + (signed.canonicalQuery ? '?' + signed.canonicalQuery : ''), {method, headers: signed.headers, body,
-      redirect: 'error', signal: AbortSignal.timeout(30000)}); }
-    catch { throw Error('china_gc_storage_transport'); }
+    const attempts = bounded && ['GET', 'HEAD'].includes(method) ? READ_TRANSPORT_ATTEMPTS : 1;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      admit();
+      if (attempt > 0) {
+        await new Promise(resolve => setTimeout(resolve, attempt * READ_TRANSPORT_BACKOFF_MS));
+        admit();
+      }
+      const signed = signRawGcS3Request({method, host: 's3.regru.cloud', path: physical, query, body: body ?? '', headers,
+        region: 'us-east-1', accessKeyId, secretAccessKey, at: Date.now()});
+      try {
+        response = await fetcher('https://s3.regru.cloud' + signed.canonicalPath
+          + (signed.canonicalQuery ? '?' + signed.canonicalQuery : ''), {method, headers: signed.headers, body,
+          redirect: 'error', signal: AbortSignal.timeout(30000)});
+        break;
+      } catch {
+        // Retry only idempotent reads after transport rejection. No response,
+        // metadata mismatch, body failure or mutation is retried, and the
+        // original native-job deadline still controls every new admission.
+        if (attempt + 1 === attempts) throw Error('china_gc_storage_transport');
+      }
+    }
     const chunks = []; let size = 0;
     try { for await (const chunk of response.body ?? []) { size += chunk.byteLength;
       need(size <= maximum, 'storage_response_size'); chunks.push(Buffer.from(chunk)); }
