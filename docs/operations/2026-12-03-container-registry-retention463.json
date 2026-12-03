@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "kind": "container-registry-retention463-read-only-audit",
+  "reviewedAtUtc": "2026-12-03T12:05:54.628463+00:00",
+  "reviewedAtKrasnoyarsk": "2026-12-03T19:05:54.628463+07:00",
+  "verdict": "IAM_TOKEN_ENDPOINT_HTTP401_CONFIRMED_LEAF_CAUSE_UNESTABLISHED",
+  "actualRun": {
+    "runId": 46897951501,
+    "runNumber": 463,
+    "attempt": 1,
+    "workflowId": 362031427,
+    "workflowPath": ".github/workflows/container-registry-cleanup.yml",
+    "headSha": "552a7f86b9093382683628ff9f6e070094ddde33",
+    "event": "schedule",
+    "branch": "main",
+    "status": "completed",
+    "conclusion": "failure",
+    "createdAtUtc": "2026-12-02T14:01:56Z",
+    "jobId": 143519353531,
+    "jobStartedAtUtc": "2026-12-02T14:02:01Z",
+    "jobCompletedAtUtc": "2026-12-02T14:02:21Z",
+    "failedStepNumber": 5,
+    "failedStepName": "Plan on branch; clean obsolete images on main",
+    "priorRetentionSafetyStep": "success",
+    "sourceUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/46897951501"
+  },
+  "confirmedFailure": {
+    "endpoint": "https://iam.api.cloud.yandex.net/iam/v1/tokens",
+    "method": "POST",
+    "phase": "service-account JWT exchange for IAM token",
+    "httpStatus": 401,
+    "exactSafeError": "IAM failed: 401",
+    "errorAtUtc": "2026-12-02T14:02:18.5650975Z",
+    "errorAtKrasnoyarsk": "2026-12-02T21:02:18.5650975+07:00",
+    "logLine": 204,
+    "entryLines": [
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "leafCause": "unestablished",
+    "whyUnknown": "The exact entry throws only the HTTP status at line18. It does not read or export the rejected response body, provider error code or request identifier. No such provider explanation is available in the job log.",
+    "orderingEvidence": "The observed IAM error branch follows local credential JSON parsing and JWT signing, but precedes inventory, retention planning, report creation and deletion. This does not prove the credential or service-account state was valid at the provider."
+  },
+  "operationBoundary": {
+    "registryInventoryReached": false,
+    "serverlessRevisionsInventoryReached": false,
+    "retentionPlanReached": false,
+    "imageDeleteReached": false,
+    "basis": "Observed exception at top-level entry line18; inventory first called at55 and DELETE at70. The two imported transport helpers only export functions and perform no top-level requests.",
+    "reportWritten": false,
+    "uploadStepSuccessDoesNotMeanArtifactExists": true,
+    "artifactWarningLogLine": 222,
+    "safeArtifactWarning": "No files were found with the provided path: registry-cleanup-report.json. No artifacts will be uploaded.",
+    "notMeasured": "This does not establish current registry inventory, bytes, protected revisions, pending cleanup or the outcome of any other run."
+  },
+  "sourceComparison": {
+    "runHead": "552a7f86b9093382683628ff9f6e070094ddde33",
+    "currentReviewedSource": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+    "legacyFiles": [
+      {
+        "path": ".github/workflows/container-registry-cleanup.yml",
+        "headAndCurrentSha256": "13b406f78919bb5eb3192e84443114e3ce619f72f21d2d1989b4243da4ca8ec5",
+        "unchangedAtCurrentSource": true,
+        "relevantLines": [
+          3,
+          4,
+          9,
+          10,
+          16,
+          29,
+          31,
+          33,
+          35,
+          36,
+          41,
+          45
+        ]
+      },
+      {
+        "path": "scripts/cleanup-container-registry.mjs",
+        "headAndCurrentSha256": "0b86baec8ecc904c0bc306bf1a47dd31aefb51bca60e2d7860822f51c487ff16",
+        "unchangedAtCurrentSource": true,
+        "relevantLines": [
+          7,
+          8,
+          11,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          38,
+          39,
+          55,
+          59,
+          70
+        ]
+      },
+      {
+        "path": "scripts/lib/registry-retention.mjs",
+        "headAndCurrentSha256": "90484ac5d69e95256730eca1b4e8b27fda5d2dafe08b5eb21983fc12746cf4ee",
+        "unchangedAtCurrentSource": true,
+        "relevantLines": [
+          2,
+          3,
+          7,
+          9,
+          12,
+          21,
+          23
+        ]
+      },
+      {
+        "path": "scripts/lib/yandex-json-request.mjs",
+        "headAndCurrentSha256": "81d11a1fc68aa6d4da13ee2a1935ade43f03a6204a2f83aea340f8b52ffdfecb",
+        "unchangedAtCurrentSource": true,
+        "relevantLines": [
+          2,
+          7
+        ]
+      },
+      {
+        "path": "scripts/lib/yandex-operation.mjs",
+        "headAndCurrentSha256": "0ac1b4fbce818f9e2d3509e93bd197f5ca5a8015034dd531e97ed62ac44fa083",
+        "unchangedAtCurrentSource": true,
+        "relevantLines": [
+          2,
+          7
+        ]
+      }
+    ],
+    "allFiveLegacyFilesByteIdentical": true,
+    "nativeWorkflowEntryLibraryContentAndGitBlobsMatchedLocalExactObjects": true
+  },
+  "relationToCurrentRegRelease": {
+    "classification": "Separate Yandex registry/serverless retention process, not the current REG catalog publication or China generation GC path.",
+    "yandexTargets": [
+      "container-registry.api.cloud.yandex.net/container-registry/v1/",
+      "serverless-containers.api.cloud.yandex.net/containers/v1/"
+    ],
+    "retentionWorkflowRunParentName": "Deploy to Yandex Cloud",
+    "retentionConcurrencyGroup": "avtocena-production",
+    "currentRegReleaseWorkflowName": "Publish reviewed catalog code with accepted China data",
+    "currentRegConcurrencyGroup": "catalog-next-china",
+    "currentRegTransport": "Verified image.tar build/export/roundtrip, REG object storage at s3.regru.cloud and pinned SSH host publication.",
+    "currentRegDoesNotUseThisIamSecretOrCleanupEntry": true,
+    "basis": "Current release workflow environment and entry/image/SSH/host path reviewed at exacteba9. Legacy YC_OBJECT_STORAGE_* variable names point to the REG endpoint and REG credential names here, not the Yandex IAM token exchange.",
+    "sourceEvidence": [
+      {
+        "path": ".github/workflows/catalog-next-china-photo-release.yml",
+        "currentSha256": "00f7d0b5102ed93314602c288b8c548aae117ef7b6ea6f0f3f6c7744d5999da8",
+        "relevantLines": [
+          1,
+          5,
+          16,
+          485,
+          492,
+          494,
+          496,
+          500,
+          501,
+          502
+        ]
+      },
+      {
+        "path": "scripts/catalog-next/code-entry.mjs",
+        "currentSha256": "78a712cb3b5e8e0afc9b061c67f1373bb16f3d566019015009a1ae95b403fd0c",
+        "relevantLines": [
+          15,
+          277
+        ]
+      },
+      {
+        "path": "scripts/catalog-next/build-release-image.mjs",
+        "currentSha256": "463ea01e885ce2564fa26ebb99b5be5589a3da4b351f6325eb124552d4d44bd8",
+        "relevantLines": [
+          348,
+          351,
+          361,
+          368
+        ]
+      },
+      {
+        "path": "scripts/catalog-next/image-storage.mjs",
+        "currentSha256": "cd25d26da1e94c58d786cac55200a10183fb39f93435f6f4a7958f7da3a784e1",
+        "relevantLines": [
+          7,
+          31
+        ]
+      },
+      {
+        "path": "scripts/catalog-next/release-ssh.mjs",
+        "currentSha256": "b170179f26a74bb5ad19048bac6e1a504d620525c12d84dc8df7a40f12bba0a3",
+        "relevantLines": [
+          513,
+          514,
+          519,
+          527
+        ]
+      },
+      {
+        "path": "scripts/catalog-next/release-host.py",
+        "currentSha256": "991b2ed434d504bf9b3ee0ac92234c7a1e4f7aabab400dd16d10a7569010d2f3",
+        "relevantLines": [
+          6005,
+          6244,
+          6245,
+          6270,
+          6472
+        ]
+      }
+    ],
+    "limits": [
+      "This source separation does not prove all legacy Yandex resources are unused or safe to delete.",
+      "The same Yandex credential secret name is referenced by other repository workflows; their need, account state and outcomes were not audited.",
+      "No scheduler enabled/disabled state, new successful authentication or present-day registry status was inferred."
+    ]
+  },
+  "concreteNextStep": {
+    "action": "Before any cleanup retry, obtain a separately authorized read-only IAM account/key-status or existing audit-event check for the rejection time, without exposing credential values. If that evidence cannot explain the rejection, prepare a separate IAM-only bounded diagnostic with fixed safe error categories and no inventory/delete capability; review it before execution.",
+    "reason": "Current evidence supports the rejected endpoint and stage, but cannot select a credential rotation, role change or source-code fix.",
+    "notAuthorizedOrPerformedHere": [
+      "authentication probe",
+      "credential reading or rotation",
+      "cleanup retry",
+      "image deletion",
+      "schedule disablement"
+    ]
+  },
+  "evidence": {
+    "privateNativeRunJobsSourceSha256": "afe74df052316cfeeba0a154b85cb7772689a0b33a2d499eeef5515160e07fc7",
+    "privateNativeLogSourceSha256": "0ff7ac1e0fa43a161919447c937abf0f631101abe6206e442bad235542330d14",
+    "jobLogSha256": "d978bb6a9a30610afd708c7432ae31d21c3fc904fc8eddcdbc0458a3b16228cd",
+    "jobLogBytes": 17683,
+    "jobLogLines": 238,
+    "sourceAndSafeErrorOnlyPublished": true,
+    "privateDirectoryMode": "0700",
+    "privateFileMode": "0600"
+  },
+  "actions": {
+    "nativeReads": "run, attempt1 jobs, one job log, exact workflow/entry/retention-library sources",
+    "workflowMetadataEndpointsUsed": false,
+    "artifactDownload": false,
+    "secretsValuesReadOrExported": false,
+    "sourceChanges": false,
+    "authProviderHostStorageCalls": 0,
+    "nativeWritesRerunsDispatches": 0,
+    "rootMainOrIndexChanges": 0
+  }
+}

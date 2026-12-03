@@ -1,0 +1,568 @@
+{
+  "version": 1,
+  "kind": "release98-ordinary-live-desktop-filter-review-v1",
+  "passed": true,
+  "nativeRelease": {
+    "runId": 47096941747,
+    "attempt": 1,
+    "jobId": 144220312257,
+    "markerSha": "eba9b3ddc206a9f2c3cc5ad4ab811ae3ee9b91b4",
+    "nativeConclusion": "success",
+    "jobCompletedAt": "2026-12-03T12:04:08Z",
+    "steps": {
+      "success": 41,
+      "skipped": 7,
+      "failure": 0
+    },
+    "frozenAuditSha256": "ed88b6cf453e2afb8edee3af3d59e4a9e577fe1db00d4217d847f0209fa1e331"
+  },
+  "healthBefore": {
+    "observedAt": "2026-12-03T12:06:11.960Z",
+    "text": "{\"ok\":true,\"service\":\"avtocena-web\",\"catalogProjectionParts\":\"scoped-v1\",\"releaseSha\":\"e0d734068d3a9f9a4226f37274ad9b559e5f0d64\",\"calculationVersion\":\"4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90\"}"
+  },
+  "healthAfter": {
+    "observedAt": "2026-12-03T12:10:22.221Z",
+    "text": "{\"ok\":true,\"service\":\"avtocena-web\",\"catalogProjectionParts\":\"scoped-v1\",\"releaseSha\":\"e0d734068d3a9f9a4226f37274ad9b559e5f0d64\",\"calculationVersion\":\"4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90\"}"
+  },
+  "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+  "viewport": {
+    "height": 936,
+    "width": 1363
+  },
+  "public": {
+    "url": "https://avtocena.com/cars/china/BMW/X3?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+    "closedGeometry": {
+      "market": {
+        "bottom": 174,
+        "classes": "ac-filter-control flex h-13 w-full items-center justify-between gap-2 rounded-[15px] px-4 text-left text-sm font-black ac-stateful-control is-filled",
+        "height": 38,
+        "left": 32,
+        "tag": "BUTTON",
+        "text": "Китай",
+        "top": 136,
+        "width": 267
+      },
+      "make": {
+        "bottom": 222,
+        "classes": "ac-filter-control flex h-13 w-full items-center justify-between gap-2 rounded-[15px] px-4 text-left text-sm font-black ac-stateful-control is-filled",
+        "height": 38,
+        "left": 32,
+        "tag": "BUTTON",
+        "text": "BMW",
+        "top": 184,
+        "width": 267
+      },
+      "model": {
+        "bottom": 270,
+        "classes": "ac-filter-control h-13 w-full rounded-[15px] px-4 text-sm font-black outline-none ac-stateful-control is-filled",
+        "height": 38,
+        "left": 32,
+        "tag": "INPUT",
+        "text": "X3",
+        "top": 232,
+        "width": 267
+      },
+      "engine": {
+        "bottom": 860,
+        "classes": "",
+        "height": 36,
+        "left": 169.5,
+        "tag": "INPUT",
+        "text": "Объём двигателя: до",
+        "top": 824,
+        "width": 97.5
+      },
+      "power": {
+        "bottom": 912,
+        "classes": "ac-filter-control ac-power-limit flex min-h-13 cursor-pointer items-center gap-3 rounded-[15px] px-4 pr-12 text-sm font-black",
+        "height": 38,
+        "left": 32,
+        "tag": "LABEL",
+        "text": "До 160 л.с.\nсвыше — полный утильсбор",
+        "top": 874,
+        "width": 267
+      }
+    },
+    "lightModel": {
+      "buttons": [
+        {
+          "label": "Закрыть список моделей",
+          "text": "",
+          "title": "Свернуть список моделей"
+        },
+        {
+          "label": null,
+          "text": "Любая модель",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "M\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "Cs\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "i3\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "i4\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "i5\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "i7\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "i8\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "iX\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "M2\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "M3\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "M4\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "M5\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "M6\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "M8\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "X1\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "X2\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "X3\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "X4\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "X5\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "X6\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "X7\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "XM\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "Z1\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "Z3\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "Z4\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "Z8\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "iX1\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "iX2\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "iX3\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "One\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "3.0S\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "330e\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "330i\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "530e\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "530i\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "540i\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "740i\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "Mini\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "3.0CS\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "M235L\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "M240i\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "M340i\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "M535i\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "Active\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "Alpina\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "BMW M2\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "BMW M3\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "BMW M5\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "BMW XM\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "Cooper\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "Isetta\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "iX M60\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "M760Le\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "X3 M50\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "BMW 120\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "BMW X3M\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "BMW X4M\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "BMW X5M\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "BMW X6M\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "i7 M70L\n✓",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "Показать ещё · 225",
+          "title": ""
+        },
+        {
+          "label": null,
+          "text": "Применить",
+          "title": ""
+        }
+      ],
+      "cardCount": 24,
+      "menu": {
+        "background": "rgb(248, 249, 251)",
+        "bottom": 919,
+        "classes": "ac-filter-dropdown absolute left-0 right-0 top-[calc(100%+7px)] overflow-hidden rounded-2xl p-2",
+        "height": 642,
+        "maxHeight": "642px",
+        "opacity": "1",
+        "overflow": "hidden",
+        "top": 277
+      },
+      "modelValue": "",
+      "observedAt": "2026-12-03T12:06:43.152Z",
+      "scrollables": [
+        {
+          "bottom": 858,
+          "classes": "ac-model-options ac-hide-scrollbar min-h-0 overflow-y-auto overscroll-contain max-h-[min(18rem,35dvh)]",
+          "clientHeight": 428,
+          "scrollHeight": 2684,
+          "top": 430
+        }
+      ],
+      "url": "https://avtocena.com/cars/china/BMW/X3?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+      "viewport": {
+        "height": 936,
+        "width": 1363
+      }
+    },
+    "darkModel": {
+      "background": "rgb(23, 25, 34)",
+      "bottom": 919,
+      "height": 642,
+      "opacity": "1",
+      "top": 277
+    },
+    "collapse": {
+      "cardCount": 24,
+      "menuCount": 0,
+      "modelValue": "X3",
+      "observedAt": "2026-12-03T12:06:57.234Z",
+      "selected": "Выбрано\n3\nBMW\n×\nX3\n×\nКитай\n×",
+      "url": "https://avtocena.com/cars/china/BMW/X3?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA"
+    }
+  },
+  "dealer": {
+    "url": "https://avtocena.com/dealers/dealer_topavto?make=BMW&market=china&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+    "fieldGeometry": {
+      "market": {
+        "bottom": 167,
+        "height": 38,
+        "top": 129
+      },
+      "make": {
+        "bottom": 215,
+        "height": 38,
+        "top": 177
+      },
+      "model": {
+        "bottom": 263,
+        "height": 38,
+        "top": 225
+      },
+      "engine": {
+        "bottom": 853,
+        "height": 36,
+        "top": 817
+      },
+      "power": {
+        "bottom": 905,
+        "height": 38,
+        "top": 867
+      }
+    },
+    "settledModel": {
+      "apply": {
+        "bottom": 910,
+        "top": 866
+      },
+      "cardCount": 67,
+      "clip": {
+        "height": 866,
+        "width": 304,
+        "x": 16,
+        "y": 70
+      },
+      "headerText": "",
+      "menu": {
+        "background": "rgb(23, 25, 34)",
+        "bottom": 919,
+        "height": 649,
+        "maxHeight": "649px",
+        "opacity": "1",
+        "top": 270
+      },
+      "modelValue": "",
+      "observedAt": "2026-12-03T12:10:08.235Z",
+      "options": {
+        "clientHeight": 435,
+        "scrollHeight": 2684
+      },
+      "url": "https://avtocena.com/dealers/dealer_topavto?make=BMW&market=china&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+      "viewport": {
+        "height": 936,
+        "width": 1363
+      }
+    },
+    "collapse": {
+      "cardCount": 67,
+      "menuCount": 0,
+      "modelValue": "",
+      "observedAt": "2026-12-03T12:10:21.055Z",
+      "url": "https://avtocena.com/dealers/dealer_topavto?make=BMW&market=china&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA"
+    },
+    "offerLinkCountIncludesShowcase": true
+  },
+  "confirmed": {
+    "marketBeforeMakeAndModelBothSurfaces": true,
+    "powerAfterDisplacementBothSurfaces": true,
+    "longModelListUsesAvailableHeightBothSurfaces": true,
+    "scrollableOptionsAndVisibleApplyBothSurfaces": true,
+    "modelHeaderChevronHasNoDoneTextBothSurfaces": true,
+    "collapseDiscardsTypedDraftWithoutChangingUrlOrOfferLinkCount": true,
+    "publicLightAndDarkBackgroundOpaque": true,
+    "dealerDarkBackgroundOpaque": true
+  },
+  "screenshots": [
+    {
+      "path": "public-filter-dark.jpg",
+      "bytes": 140048,
+      "sha256": "2d89dcbfc391d647dcf3c846872011b2a70a55b98e84dab73101453145703579",
+      "mimeType": "image/jpeg"
+    },
+    {
+      "path": "public-model-dark.jpg",
+      "bytes": 140882,
+      "sha256": "fd39045d6c8a9aae89e5c099c0749a7eb1e9ba6c97ffa95f02da3c50fa86cc32",
+      "mimeType": "image/jpeg"
+    },
+    {
+      "path": "public-model-light.jpg",
+      "bytes": 145792,
+      "sha256": "498e62b6ec2abcd2772df14589ba3c7553da9e1ba2007210e991379d2d9c0454",
+      "mimeType": "image/jpeg"
+    },
+    {
+      "path": "dealer-filter-model-dark.jpg",
+      "bytes": 19599,
+      "sha256": "9f0fe40cba2676a6bdf44b761f5b27ac24b58bef78d0ac0b6284b0b4454bf15c",
+      "mimeType": "image/jpeg"
+    }
+  ],
+  "limitations": [
+    "Ordinary desktop cloud Chromium at1363x936; no physical iPhone/Android or alternate-network proof.",
+    "Mobile390 and desktop1440 behavior is covered separately by actual release98 isolated fixtures, not by this live browser session.",
+    "Measurements describe settled UI. The first dealer measurement was taken during loading before available-height adjustment; its raw observation is retained separately, not used as settled acceptance.",
+    "The session verifies UI layout and cancellation only; it does not establish a cause for the historical intermittent Japan/Wi-Fi incident.",
+    "Original CI fixture screenshots and audit criteria were not changed. This separate live review closes the observed desktop-paint coverage gap."
+  ]
+}
