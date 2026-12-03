@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "kind": "release98-new-risks-probes-v1",
+  "passed": true,
+  "syntheticPositiveReportChecks": 44,
+  "syntheticPositiveDecodedPngs": 4,
+  "syntheticPositiveCiBinding": true,
+  "syntheticObjectsAreNotAcceptanceEvidence": true,
+  "negativeCasesRejected": 33,
+  "results": [
+    {
+      "name": "wrong source",
+      "rejected": true,
+      "errorCode": "controls_source_binding"
+    },
+    {
+      "name": "changed component hash",
+      "rejected": true,
+      "errorCode": "controls_source_binding"
+    },
+    {
+      "name": "build-only report",
+      "rejected": true,
+      "errorCode": "controls_report_identity"
+    },
+    {
+      "name": "missing case",
+      "rejected": true,
+      "errorCode": "controls_case_count"
+    },
+    {
+      "name": "missing check",
+      "rejected": true,
+      "errorCode": "controls_case_checks_screenshot"
+    },
+    {
+      "name": "desktop old height cap",
+      "rejected": true,
+      "errorCode": "controls_desktop_geometry"
+    },
+    {
+      "name": "market ordering",
+      "rejected": true,
+      "errorCode": "controls_layout"
+    },
+    {
+      "name": "power ordering",
+      "rejected": true,
+      "errorCode": "controls_layout"
+    },
+    {
+      "name": "cancel applied draft",
+      "rejected": true,
+      "errorCode": "controls_cancel"
+    },
+    {
+      "name": "cancel navigated",
+      "rejected": true,
+      "errorCode": "controls_cancel"
+    },
+    {
+      "name": "lost mobile accepted model",
+      "rejected": true,
+      "errorCode": "controls_apply"
+    },
+    {
+      "name": "dealer context lost",
+      "rejected": true,
+      "errorCode": "controls_values_context"
+    },
+    {
+      "name": "close left body locked",
+      "rejected": true,
+      "errorCode": "controls_close_scroll"
+    },
+    {
+      "name": "scroll moved",
+      "rejected": true,
+      "errorCode": "controls_close_scroll"
+    },
+    {
+      "name": "unexpected page error",
+      "rejected": true,
+      "errorCode": "controls_page_or_external_errors"
+    },
+    {
+      "name": "external request",
+      "rejected": true,
+      "errorCode": "controls_page_or_external_errors"
+    },
+    {
+      "name": "unbounded extra field",
+      "rejected": true,
+      "errorCode": "controls_report_schema"
+    },
+    {
+      "name": "nonfinite geometry",
+      "rejected": true,
+      "errorCode": "controls_picker_geometry"
+    },
+    {
+      "name": "duplicate JSON key",
+      "rejected": true,
+      "errorCode": "controls_duplicate_json_key"
+    },
+    {
+      "name": "truncated actual PNG",
+      "rejected": true,
+      "errorCode": "controls_png_decode"
+    },
+    {
+      "name": "extra archive file",
+      "rejected": true,
+      "errorCode": "controls_archive_file_matrix"
+    },
+    {
+      "name": "wrong archive prefix",
+      "rejected": true,
+      "errorCode": "controls_archive_file_matrix"
+    },
+    {
+      "name": "foreign controller",
+      "rejected": true,
+      "errorCode": "ci_initial_identity"
+    },
+    {
+      "name": "wrong branch",
+      "rejected": true,
+      "errorCode": "ci_initial_identity"
+    },
+    {
+      "name": "rerun",
+      "rejected": true,
+      "errorCode": "ci_initial_identity"
+    },
+    {
+      "name": "wrong workflow",
+      "rejected": true,
+      "errorCode": "ci_initial_identity"
+    },
+    {
+      "name": "known success",
+      "rejected": true,
+      "errorCode": "ci_initial_outcome_known"
+    },
+    {
+      "name": "known failure",
+      "rejected": true,
+      "errorCode": "ci_initial_outcome_known"
+    },
+    {
+      "name": "run before criteria",
+      "rejected": true,
+      "errorCode": "ci_initial_time"
+    },
+    {
+      "name": "future native read",
+      "rejected": true,
+      "errorCode": "ci_initial_time"
+    },
+    {
+      "name": "wrong external criteria hash",
+      "rejected": true,
+      "errorCode": "criteria_bytes_changed"
+    },
+    {
+      "name": "wrong external CI binding hash",
+      "rejected": true,
+      "errorCode": "criteria_bytes_changed"
+    },
+    {
+      "name": "changed frozen core",
+      "rejected": true,
+      "errorCode": "criteria_core_changed"
+    }
+  ]
+}

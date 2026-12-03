@@ -1,0 +1,351 @@
+{
+  "schemaVersion": 1,
+  "kind": "ci198-desktop-model-dropdown-source-independent-review",
+  "reviewedAtUtc": "2026-12-03T11:28:22.156499+00:00",
+  "reviewedAtKrasnoyarsk": "2026-12-03T18:28:22.156499+07:00",
+  "verdict": "fixture_style_omission_confirmed_production_regression_not_established",
+  "scope": {
+    "mode": "offline_read_only",
+    "candidateRuntime": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "acceptedBaselineRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "controller": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+    "ciRunId": 47090965380,
+    "newNetworkOrNativeCalls": 0,
+    "testReruns": 0,
+    "sourceOrCriteriaOrArtifactChanges": 0
+  },
+  "sourceEvidence": [
+    {
+      "path": "apps/web/components/layout/PublicHeader.tsx",
+      "candidateSha256": "ea3ea913d28ed77b9e2ef693b842c6567125078d2a2653d16a3d4954ed53cbe3",
+      "accepted7362Sha256": "ea3ea913d28ed77b9e2ef693b842c6567125078d2a2653d16a3d4954ed53cbe3",
+      "byteIdenticalTo7362": true,
+      "relevantLines": [
+        105,
+        148,
+        210,
+        299,
+        333,
+        383
+      ]
+    },
+    {
+      "path": "apps/web/app/(public)/cars/page.tsx",
+      "candidateSha256": "ab86b74926322011ff2880eb65ec9587c57c54aeb314a90e45f49300abeba130",
+      "accepted7362Sha256": "ab86b74926322011ff2880eb65ec9587c57c54aeb314a90e45f49300abeba130",
+      "byteIdenticalTo7362": true,
+      "relevantLines": [
+        9,
+        12
+      ]
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogContent.tsx",
+      "candidateSha256": "9f3ab6dbe59593abb7d2b4fcdb735f319fcc6b22cca8012e1e2a42073ffd7368",
+      "accepted7362Sha256": "9f3ab6dbe59593abb7d2b4fcdb735f319fcc6b22cca8012e1e2a42073ffd7368",
+      "byteIdenticalTo7362": true,
+      "relevantLines": [
+        89,
+        100,
+        150,
+        286
+      ]
+    },
+    {
+      "path": "apps/web/components/catalog/AjesCatalog.tsx",
+      "candidateSha256": "f653d4cc03f49185ad5f6b5b91ecac292c9f9d9f0162255ee4b951d6e9d287ae",
+      "accepted7362Sha256": "f653d4cc03f49185ad5f6b5b91ecac292c9f9d9f0162255ee4b951d6e9d287ae",
+      "byteIdenticalTo7362": true,
+      "relevantLines": [
+        24,
+        53
+      ]
+    },
+    {
+      "path": "apps/web/app/(public)/dealers/[id]/page.tsx",
+      "candidateSha256": "2ea6954d282fe799909fe309059dc3d29cacb02a3f98dc7e67513a65488df4c8",
+      "accepted7362Sha256": "2ea6954d282fe799909fe309059dc3d29cacb02a3f98dc7e67513a65488df4c8",
+      "byteIdenticalTo7362": true,
+      "relevantLines": [
+        62,
+        65
+      ]
+    },
+    {
+      "path": "apps/web/app/layout.tsx",
+      "candidateSha256": "efb138805058de0fb3f3fa1355b9069312ba63435d267361910accf806c30b79",
+      "accepted7362Sha256": "efb138805058de0fb3f3fa1355b9069312ba63435d267361910accf806c30b79",
+      "byteIdenticalTo7362": true,
+      "relevantLines": [
+        8
+      ]
+    },
+    {
+      "path": "apps/web/app/(public)/layout.tsx",
+      "candidateSha256": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+      "accepted7362Sha256": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+      "byteIdenticalTo7362": true,
+      "relevantLines": [
+        297
+      ]
+    },
+    {
+      "path": "apps/web/components/catalog/VehicleModelSearch.tsx",
+      "candidateSha256": "ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9",
+      "accepted7362Sha256": "e99063b42e93443ec39196e9a3ee13d8920458b9d2105a135e4402af31ff18e6",
+      "byteIdenticalTo7362": false,
+      "relevantLines": [
+        514,
+        515
+      ]
+    },
+    {
+      "path": "apps/web/components/catalog/catalog-sidebar.css",
+      "candidateSha256": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+      "accepted7362Sha256": "53446bc4653aad9598be894e0c553d6041cf0d5608c2ec4dd9a14b0b98ff20b1",
+      "byteIdenticalTo7362": false,
+      "relevantLines": [
+        129,
+        130,
+        131
+      ]
+    },
+    {
+      "path": "apps/web/components/catalog/MobileCatalogDropdowns.css",
+      "candidateSha256": "3688b210ef39267867ae8d151cc882bbaf0db189f5b1a8bd92fef7d2b3c8da87",
+      "accepted7362Sha256": "3688b210ef39267867ae8d151cc882bbaf0db189f5b1a8bd92fef7d2b3c8da87",
+      "byteIdenticalTo7362": true,
+      "relevantLines": [
+        48
+      ]
+    },
+    {
+      "path": "tests/browser/catalog-filter-controls-fixture.tsx",
+      "candidateSha256": "886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f",
+      "accepted7362Sha256": null,
+      "byteIdenticalTo7362": false,
+      "relevantLines": [
+        4,
+        5,
+        11,
+        12,
+        25,
+        27,
+        31
+      ]
+    },
+    {
+      "path": "tests/browser/catalog-filter-controls.mjs",
+      "candidateSha256": "5b68bd4f0d8c2c991ce25f1f95661cca235b4f7bf91ee0252c15926d2d23a017",
+      "accepted7362Sha256": null,
+      "byteIdenticalTo7362": false,
+      "relevantLines": [
+        23,
+        31,
+        32,
+        33,
+        34,
+        35,
+        57,
+        81,
+        143
+      ]
+    },
+    {
+      "path": "tests/browser/catalog-filter-persistence.mjs",
+      "candidateSha256": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7",
+      "accepted7362Sha256": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7",
+      "byteIdenticalTo7362": true,
+      "relevantLines": [
+        25,
+        27,
+        28,
+        29,
+        134
+      ]
+    },
+    {
+      "path": "tests/browser/selection-filter-usability.mjs",
+      "candidateSha256": "71812ce0924665a181a24093a237b042b450995dccf6f9d05a34dc44d50a097b",
+      "accepted7362Sha256": "71812ce0924665a181a24093a237b042b450995dccf6f9d05a34dc44d50a097b",
+      "byteIdenticalTo7362": true,
+      "relevantLines": [
+        19,
+        27,
+        28,
+        29,
+        30
+      ]
+    },
+    {
+      "path": "tests/browser/selection-social-preview.mjs",
+      "candidateSha256": "27038bd7b48566bcb678abcc98f00d1bb3ce3d51e82e2b9f67f799352f424c97",
+      "accepted7362Sha256": "27038bd7b48566bcb678abcc98f00d1bb3ce3d51e82e2b9f67f799352f424c97",
+      "byteIdenticalTo7362": true,
+      "relevantLines": [
+        3,
+        12,
+        14,
+        16,
+        18
+      ]
+    },
+    {
+      "path": "tests/helpers/selection-social-preview-fixture.mjs",
+      "candidateSha256": "5b601080731fffd85e048ee5e57c5635ea1c589c7f143cbe6e908f6007cd02d1",
+      "accepted7362Sha256": "5b601080731fffd85e048ee5e57c5635ea1c589c7f143cbe6e908f6007cd02d1",
+      "byteIdenticalTo7362": true,
+      "relevantLines": [
+        94,
+        182,
+        200,
+        201,
+        205,
+        206
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "production_header_global_style",
+      "fact": "PublicHeader emits an unconditional global styled-jsx style block. The complete component is byte-identical between accepted7362 and e0. Desktop dropdown background is #171922; the light-theme override is #f8f9fb.",
+      "styleBodySha256": "e7357e566708a56d0ad75c51e15f78d1f9a981a2c08aeacb43294fe7b5e73b7d",
+      "styleBodyBytes": 10169,
+      "lines": [
+        210,
+        299,
+        333,
+        383
+      ]
+    },
+    {
+      "id": "public_and_dealer_render_chain",
+      "fact": "The /cars page calls CatalogContent without embedded=true; its normal and error branches render PublicHeader, and the AJ branch passes embedded=false to AjesCatalog which renders PublicHeader. Embedded dealer catalog suppresses its inner header, but dealers/[id]/page renders PublicHeader outside that catalog. All listed caller files are unchanged from accepted7362.",
+      "publicChain": [
+        "apps/web/app/(public)/cars/page.tsx:12",
+        "apps/web/components/catalog/CatalogContent.tsx:89,150,286",
+        "apps/web/components/catalog/AjesCatalog.tsx:53"
+      ],
+      "dealerChain": [
+        "apps/web/app/(public)/dealers/[id]/page.tsx:62,65"
+      ]
+    },
+    {
+      "id": "fixture_missing_header_style",
+      "fact": "Controls fixture renders a synthetic header and does not render or import PublicHeader. Its driver bundles the isolated fixture with esbuild and extracts CSS imports / named inline corrections only from the two layout source files. Neither source contains the PublicHeader dropdown rule. PublicHeader styled-jsx CSS is not included by this extraction.",
+      "fixtureLines": [
+        25,
+        27,
+        31
+      ],
+      "driverLines": [
+        23,
+        31,
+        32,
+        33,
+        34,
+        35,
+        57
+      ]
+    },
+    {
+      "id": "unchanged_background_dependency",
+      "fact": "The desktop VehicleModelSearch outer dropdown JSX line is exactly identical to7362 and still relies on ac-filter-dropdown for its background. The sidebar stylesheet diff changes only the maximum-height selector to include model options. Mobile dialog separately declares bg-[var(--ac-surface)].",
+      "outerDropdownLineSha256": "36aa5e6da5ffb854bbcf400215a8f2684dc0429304436e70279c3b7cbcdecff1",
+      "candidateLines": [
+        514,
+        515
+      ]
+    },
+    {
+      "id": "existing_fixture_corroboration",
+      "fact": "The separate unchanged selection-filter-usability driver explicitly extracts the actual PublicHeader global style and asserts that it contains the dropdown background before adding it to fixture CSS. This corroborates the missing dependency in the newer controls fixture; it is not a Next-page visual acceptance.",
+      "sourceLines": [
+        27,
+        28,
+        29,
+        30
+      ]
+    },
+    {
+      "id": "actual_visual_and_formal_limits",
+      "fact": "The inspected actual1440 public controls screenshot shows menu text over the underlying fields. The saved controls report passed its11 functional checks per4cases; those checks do not assert background paint. Its explicit limitations say synthetic navigation and saved fixture data, not Next/RSC. This review does not rewrite that PASS or any PNG.",
+      "controlsReportSha256": "ca69e93f62ac91ec2dbd0e9fa16372d628ffc93edb4b67908c6e7b37996363fc",
+      "formalPassed": true,
+      "caseCount": 4,
+      "checksPerCase": [
+        11,
+        11,
+        11,
+        11
+      ]
+    },
+    {
+      "id": "no_additional_confirmed_next_dropdown_image",
+      "fact": "Within the three already downloaded and reviewed main evidence ZIPs, no real-Next model-dropdown screenshot was identified. The sealed selection-social-preview report is productionNextVerified=true, but its two screenshot calls occur after navigation to the synthetic route.fulfill(/fixture/preview) destination. The1440 image visibly contains only that synthetic destination heading. These screenshots do not establish dropdown paint.",
+      "socialReportSha256": "0bb020142831463ff8984e13d73ca710f8d8801d601913ab84237707a42b0a59",
+      "productionNextVerified": true,
+      "helperLines": [
+        94,
+        182,
+        200,
+        201,
+        205,
+        206
+      ],
+      "savedArtifactMetadataCount": 18,
+      "downloadedArchiveCountReviewed": 3,
+      "remainingArtifactPayloadsNotNewlyFetched": 15
+    }
+  ],
+  "actualArchiveBindings": [
+    {
+      "artifactName": "catalog-filter-controls-fixtures",
+      "artifactId": 15712318227,
+      "bytes": 223563,
+      "sha256": "5931af5c7accee9de669f2c5f7b743b1b4e479a5f5f832319aa7472417e59596",
+      "matchesSavedNativeMetadata": true
+    },
+    {
+      "artifactName": "catalog-filter-persistence-fixtures",
+      "artifactId": 15712684281,
+      "bytes": 198815,
+      "sha256": "bb1cbe4910ae73d8bd11cc97afe162e9389ba5f73e3430fbd9caa9abab07eec1",
+      "matchesSavedNativeMetadata": true
+    },
+    {
+      "artifactName": "selection-social-preview-fixtures",
+      "artifactId": 15712739327,
+      "bytes": 5031553,
+      "sha256": "d9e038969e873812d9c712cf9322011cb44b348b0005cc0821595949a2718b4c",
+      "matchesSavedNativeMetadata": true
+    }
+  ],
+  "inspectedImages": [
+    {
+      "image": "controls/1440-public.png",
+      "sha256": "e2f2ec44bc9206aeec447c60c639b077d342d004f75bccd7cbc72f292cb88639",
+      "bytes": 87573,
+      "visuallyInspected": true
+    },
+    {
+      "image": "social-preview/1440-next-preview.png",
+      "sha256": "3bb8c5184b6db6f0475184b174679c1fb01c7414e529eb3a43680cfc080f25fa",
+      "bytes": 12836,
+      "visuallyInspected": true
+    }
+  ],
+  "acceptanceBoundary": {
+    "sourceEvidenceSupportsFixtureOmission": true,
+    "knownProductionRegressionEstablished": false,
+    "desktopProductionPaintAcceptance": false,
+    "newReleaseAuthorityGrantedByThisReview": false,
+    "requiredFollowup": "Ordinary post-install visual inspection of the desktop model dropdown on public and dealer pages, as directed by root; keep original CI198 images, predicates and PASS intact.",
+    "limits": [
+      "No live site, host, supplier, new native request or rerun was performed.",
+      "Source equality and the render chain establish the missing fixture dependency; they do not measure computed style in the installed candidate.",
+      "Only the three already downloaded core evidence ZIPs were read. The remaining15 native artifact entries were not fetched; absence of additional downloaded evidence is not a claim about all possible CI output.",
+      "No application or fixture patch is proposed by this review."
+    ]
+  }
+}

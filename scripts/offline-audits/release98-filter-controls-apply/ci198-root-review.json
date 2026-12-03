@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "kind": "ci198-root-source-and-visual-review-v1",
+  "reviewedAtUtc": "2026-12-03T11:26:51.878902+00:00",
+  "controllerSha": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+  "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+  "actualNativeCi": {
+    "runId": 47090965380,
+    "runNumber": 198,
+    "attempt": 1,
+    "jobId": 144199475680,
+    "conclusion": "success",
+    "completedAtUtc": "2026-12-03T11:19:34Z",
+    "rootIndependentlyFetchedRunJobsArtifactsAndMain": true,
+    "steps": 54,
+    "success": 47,
+    "skipped": 7
+  },
+  "requiredCiProofSha256": "de182671c7db45aeedf9923b54f8c2aff73424eec649bb8b2b8c927ed17bb5b0",
+  "criteriaUnchanged": true,
+  "initialCiBindingUnchanged": true,
+  "screenshotsVisuallyInspectedByRoot": [
+    {
+      "name": "1440-dealer.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 87634,
+      "sha256": "2172b733fc1b94ac185bacebd3f9fea83cdca73d2709725255b5bf1f38db785c"
+    },
+    {
+      "name": "1440-public.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 87573,
+      "sha256": "e2f2ec44bc9206aeec447c60c639b077d342d004f75bccd7cbc72f292cb88639"
+    },
+    {
+      "name": "390-dealer.png",
+      "width": 390,
+      "height": 900,
+      "bytes": 32247,
+      "sha256": "c99b13a242f327978a6820b5abc5c3375db18676208ca98ade5ad197622fa8f2"
+    },
+    {
+      "name": "390-public.png",
+      "width": 390,
+      "height": 900,
+      "bytes": 32259,
+      "sha256": "279d324a021b6ac42835a1b562c54695657386d7ff731393f6eb75118565bc17"
+    }
+  ],
+  "mobileFinding": "Both public/dealer390 screenshots have readable opaque model dialog, chevron and visible lower Apply. No physical phone or keyboard claim.",
+  "desktopFinding": "Both public/dealer1440 screenshots show a transparent model dropdown, with the underlying filter fields visible through it. These screenshots are not accepted as a complete production paint preview.",
+  "sourceEvidence": {
+    "unchangedProductionFiles": [
+      {
+        "path": "apps/web/components/layout/PublicHeader.tsx",
+        "sha256": "ea3ea913d28ed77b9e2ef693b842c6567125078d2a2653d16a3d4954ed53cbe3",
+        "unchangedFromAccepted7362": true
+      },
+      {
+        "path": "apps/web/components/catalog/AjesCatalog.tsx",
+        "sha256": "f653d4cc03f49185ad5f6b5b91ecac292c9f9d9f0162255ee4b951d6e9d287ae",
+        "unchangedFromAccepted7362": true
+      },
+      {
+        "path": "apps/web/components/catalog/CatalogContent.tsx",
+        "sha256": "9f3ab6dbe59593abb7d2b4fcdb735f319fcc6b22cca8012e1e2a42073ffd7368",
+        "unchangedFromAccepted7362": true
+      },
+      {
+        "path": "apps/web/app/(public)/dealers/[id]/page.tsx",
+        "sha256": "2ea6954d282fe799909fe309059dc3d29cacb02a3f98dc7e67513a65488df4c8",
+        "unchangedFromAccepted7362": true
+      }
+    ],
+    "darkBackgroundRule": ".ac-filter-dropdown { background: #171922; color: #fff; border: 1px solid rgba(255,70,80,.3); }",
+    "lightBackgroundRule": "html[data-theme=\"light\"] .ac-filter-dropdown { background: #f8f9fb; color: #20252f; border-color: rgba(35,42,55,.14); box-shadow: none !important; }",
+    "publicMount": "CatalogContent/AjesCatalog render PublicHeader for nonembedded public catalogues.",
+    "dealerMount": "dealers/[id]/page.tsx renders PublicHeader outside the embedded catalogue.",
+    "fixtureOmission": "catalog-filter-controls-fixture.tsx renders a synthetic header. Its driver includes CSS imports and selected inline blocks from app layouts, not PublicHeader global style.",
+    "outerDesktopDropdownClassUnchanged": true,
+    "sidebarCssChange": "Only the existing max-height override now also selects ac-model-options."
+  },
+  "decision": {
+    "knownProductionRegressionEstablished": false,
+    "findingClass": "confirmed fixture omission of unchanged header-supplied styles",
+    "normalReleaseMayProceed": true,
+    "desktopProductionPaintAcceptance": false,
+    "ordinaryPostInstallationVisualCheckRequired": true,
+    "nativeAndFrozenCiPassNotReclassified": true,
+    "noCriteriaOrFixtureBytesChangedAfterOutcome": true
+  },
+  "limitations": [
+    "The current controls fixture proves its declared geometry/interaction matrix with synthetic navigation and data, not a complete Next/RSC rendering.",
+    "The desktop omitted-header-style finding remains visible in the original screenshots and is not edited away.",
+    "Actual release98 and post-installation visuals are separate evidence."
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "kind": "release98-eight-source-identity-probes-v1",
+  "passed": true,
+  "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+  "validatorSha256": "6b31c59c8cf28192142ab8ac9b9312aaf5e2a0cbebd04a2d032a5628b72a354e",
+  "actualNativeGitSourceFilesVerified": 8,
+  "sourceHashes": {
+    "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx": "4cf4f590d4eff8aaccba34625a6aa23ceaed10c3c13e106da1b8339c35883f54",
+    "apps/web/components/catalog/CatalogFilters.tsx": "c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd",
+    "apps/web/components/catalog/VehicleModelSearch.tsx": "ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9",
+    "apps/web/components/catalog/catalog-sidebar.css": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+    "tests/browser/catalog-filter-controls-fixture.tsx": "886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f",
+    "tests/browser/catalog-filter-controls.mjs": "5b68bd4f0d8c2c991ce25f1f95661cca235b4f7bf91ee0252c15926d2d23a017",
+    "tests/browser/model-search-controls.mjs": "8c090e00d4baa5ea6f2bff1129c622a075d1b3752f5185b61d8c0b0d61edc7e5",
+    "tests/browser/model-suggestions.mjs": "cd646e6b835283517e3df45b4b6753f0572842c949b3f6982f5e4789ea71ff8d"
+  },
+  "syntheticPositiveReportCases": 4,
+  "syntheticPositiveReportChecks": 44,
+  "syntheticReportIsNotBrowserEvidence": true,
+  "negativeCasesRejected": 4,
+  "results": [
+    {
+      "name": "missing model-suggestions hash",
+      "rejected": true,
+      "errorCode": "controls_source_binding"
+    },
+    {
+      "name": "missing model-search-controls hash",
+      "rejected": true,
+      "errorCode": "controls_source_binding"
+    },
+    {
+      "name": "prior six-source driver hash",
+      "rejected": true,
+      "errorCode": "controls_source_binding"
+    },
+    {
+      "name": "prior uninstalled runtime",
+      "rejected": true,
+      "errorCode": "controls_source_binding"
+    }
+  ],
+  "scope": "Only new eight-source identity risks; unchanged broad33 probes not rerun."
+}

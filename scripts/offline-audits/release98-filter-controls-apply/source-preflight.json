@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "kind": "release98-source-preflight-v1",
+  "controller": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+  "runtime": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "sourceFiles": 8,
+  "frozenFiles": 317,
+  "invocationBound": false
+}

@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "kind": "release98-required-ci-proof-v1",
+  "passed": true,
+  "controllerSha": "84b41cb08dad0879a845fb5ec928c9180125c8fd",
+  "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "criteriaSha256": "de3a25b88405a2fb3bfb37a5775345bf9f092c85d9a91c0471f82255e601a7ca",
+  "ciBindingSha256": "81b48c6d1c7f22ab9f8dfc6b07dfa0e84d7b852e1aa9e02777a2340266f533b0",
+  "runId": 47090965380,
+  "runNumber": 198,
+  "attempt": 1,
+  "jobId": 144199475680,
+  "nativeConclusion": "success",
+  "completedAt": "2026-12-03T11:19:34Z",
+  "steps": 54,
+  "successfulSteps": 47,
+  "skippedSteps": 7,
+  "controllerTests": {
+    "tests": 3196,
+    "pass": 3165,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 31,
+    "todo": 0
+  },
+  "runtimeTests": {
+    "tests": 1202,
+    "pass": 1202,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "actualFixtureArchive": {
+    "id": 15712739327,
+    "sha256": "d9e038969e873812d9c712cf9322011cb44b348b0005cc0821595949a2718b4c",
+    "bytes": 5031553,
+    "files": 90
+  },
+  "fullyDecodedPngs": 77,
+  "actualFilterFixtureArchive": {
+    "id": 15712684281,
+    "sha256": "bb1cbe4910ae73d8bd11cc97afe162e9389ba5f73e3430fbd9caa9abab07eec1",
+    "bytes": 198815,
+    "files": 5
+  },
+  "filterFixture": {
+    "version": 1,
+    "kind": "catalog-filter-persistence-offline-proof-v1",
+    "passed": true,
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+    "sourceHashes": {
+      "apps/web/app/(public)/layout.tsx": "ec62ffc260c02b0ece7319c054df89d0db56e509927117e632424901101c72e3",
+      "apps/web/components/catalog/CatalogFilterDisclosure.tsx": "585c4bc9a86f2e284b6b90f2bc79f16e9ae11b54ca4a40b43591cab4f7e7cbeb",
+      "apps/web/components/catalog/CatalogFilters.tsx": "c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd",
+      "apps/web/components/layout/OverlayBackHistory.tsx": "bf5f32504b5b739c291fe0d466d3d73e25d465de2b66bb515b9835ca2d7ebdd9",
+      "tests/browser/catalog-filter-persistence-fixture.tsx": "82061977bed37e6f60b1577f80261672db2456a81032a0602eb07eae46befc73",
+      "tests/browser/catalog-filter-persistence.mjs": "0a6d01c65b611723eb0a2cc37c4b9e09266ce11155afac754b6927f55274aca7"
+    },
+    "cases": 4,
+    "checks": 30,
+    "sourceFiles": 6,
+    "pageErrors": 0,
+    "externalRequests": 0,
+    "localFixtureApiRequests": [
+      2,
+      2,
+      0,
+      0
+    ],
+    "reportSha256": "1c795aeb94dce4f4575a83b4e2295a8b7543973362471b22afb717751cf0e507",
+    "fullyDecodedPngs": 4,
+    "screenshots": [
+      {
+        "name": "1440-dealer-open.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 66345,
+        "sha256": "8c37252b6947169e2290e0c10b39ed8aeb5807c23811d733f9e0ad76db8e1a32"
+      },
+      {
+        "name": "1440-public-open.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 66345,
+        "sha256": "8c37252b6947169e2290e0c10b39ed8aeb5807c23811d733f9e0ad76db8e1a32"
+      },
+      {
+        "name": "390-dealer-open.png",
+        "width": 390,
+        "height": 900,
+        "bytes": 40816,
+        "sha256": "f4b34c5a18bc9b1710196efa75fddde858591da44d373159adbc38f4c94b15b7"
+      },
+      {
+        "name": "390-public-open.png",
+        "width": 390,
+        "height": 900,
+        "bytes": 40816,
+        "sha256": "f4b34c5a18bc9b1710196efa75fddde858591da44d373159adbc38f4c94b15b7"
+      }
+    ]
+  },
+  "actualControlsFixtureArchive": {
+    "id": 15712318227,
+    "sha256": "5931af5c7accee9de669f2c5f7b743b1b4e479a5f5f832319aa7472417e59596",
+    "bytes": 223563,
+    "files": 5
+  },
+  "controlsFixture": {
+    "version": 1,
+    "kind": "catalog-filter-controls-offline-proof-v1",
+    "passed": true,
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+    "sourceHashes": {
+      "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx": "4cf4f590d4eff8aaccba34625a6aa23ceaed10c3c13e106da1b8339c35883f54",
+      "apps/web/components/catalog/CatalogFilters.tsx": "c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd",
+      "apps/web/components/catalog/VehicleModelSearch.tsx": "ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9",
+      "apps/web/components/catalog/catalog-sidebar.css": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+      "tests/browser/catalog-filter-controls-fixture.tsx": "886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f",
+      "tests/browser/catalog-filter-controls.mjs": "5b68bd4f0d8c2c991ce25f1f95661cca235b4f7bf91ee0252c15926d2d23a017",
+      "tests/browser/model-search-controls.mjs": "8c090e00d4baa5ea6f2bff1129c622a075d1b3752f5185b61d8c0b0d61edc7e5",
+      "tests/browser/model-suggestions.mjs": "cd646e6b835283517e3df45b4b6753f0572842c949b3f6982f5e4789ea71ff8d"
+    },
+    "cases": 4,
+    "checks": 44,
+    "sourceFiles": 8,
+    "pageErrors": 0,
+    "externalRequests": 0,
+    "localFixtureApiRequests": [
+      1,
+      1,
+      5,
+      5
+    ],
+    "reportSha256": "ca69e93f62ac91ec2dbd0e9fa16372d628ffc93edb4b67908c6e7b37996363fc",
+    "fullyDecodedPngs": 4,
+    "screenshots": [
+      {
+        "name": "1440-dealer.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 87634,
+        "sha256": "2172b733fc1b94ac185bacebd3f9fea83cdca73d2709725255b5bf1f38db785c"
+      },
+      {
+        "name": "1440-public.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 87573,
+        "sha256": "e2f2ec44bc9206aeec447c60c639b077d342d004f75bccd7cbc72f292cb88639"
+      },
+      {
+        "name": "390-dealer.png",
+        "width": 390,
+        "height": 900,
+        "bytes": 32247,
+        "sha256": "c99b13a242f327978a6820b5abc5c3375db18676208ca98ade5ad197622fa8f2"
+      },
+      {
+        "name": "390-public.png",
+        "width": 390,
+        "height": 900,
+        "bytes": 32259,
+        "sha256": "279d324a021b6ac42835a1b562c54695657386d7ff731393f6eb75118565bc17"
+      }
+    ],
+    "limitations": [
+      "Synthetic navigation and saved fixture data; not Next/RSC or supplier evidence.",
+      "Chromium viewports; no physical phone or software keyboard claim.",
+      "The collapse action discards unsubmitted typed text; checkbox selections already applied remain selected."
+    ]
+  },
+  "totalFullyDecodedPngs": 85,
+  "fixture": {
+    "passed": true,
+    "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+    "reports": 11,
+    "cases": 82,
+    "pngs": 77,
+    "fixtureProofSha256": "cd7f13c266d76d2deb5b10dd8733b9201bd73d839edbc1bf141a5d51c280575d"
+  },
+  "inputHashes": {
+    "run": "b7b4ea9eeffb92f1f87205e62d56f8c43ac5049c86456b8ebd16e03f6d76682f",
+    "jobs": "70835475d5e3f9ad60960506dbfa8bf500e2abcd4bce0a57f76e1df7eea3721a",
+    "artifacts": "3a8140d1110199bbc52e05af2457dc0f2d9e3942aac28f75946d83f1d7c93dc2",
+    "log": "299d65a569eec836f0205a2e266a2e9ef5e8d189f871978f2a702bec216bc17e",
+    "fixtures-zip": "d9e038969e873812d9c712cf9322011cb44b348b0005cc0821595949a2718b4c",
+    "filter-fixtures-zip": "bb1cbe4910ae73d8bd11cc97afe162e9389ba5f73e3430fbd9caa9abab07eec1",
+    "controls-fixtures-zip": "5931af5c7accee9de669f2c5f7b743b1b4e479a5f5f832319aa7472417e59596"
+  },
+  "checkedAt": "2026-12-03T11:22:00.079323+00:00"
+}
