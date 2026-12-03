@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "kind": "dealer-selection-failure-artifact-patch-review-v1",
+  "baseSha": "7ebd813acfa60f937959d1ba6a0c006ffdd5d619",
+  "readOnlyExternalWork": true,
+  "githubWrites": 0,
+  "productionActions": 0,
+  "patchFile": "dealer-failure-artifacts.patch",
+  "patchSha256": "73c59479b21ac61e9252fffce2ef3472d322f5d23584535d865ab83084cc074f",
+  "files": {
+    ".github/workflows/catalog-next-china-photo-release.yml": {
+      "sha256": "a1dbdda9994c57e5c1c62a2762d79b39de9e9277165a1505349967c4941d76a4"
+    },
+    ".github/workflows/verify-china-photo-code.yml": {
+      "sha256": "e4ee9baccca1de75947cafa16b73f368f5a042ee6c66b5fe8b2acdaf8f0a603b"
+    },
+    "tests/catalog-next-selection-social-preview-scope.test.mjs": {
+      "sha256": "ac924a960ffdaa71292ddde872cd8aedf53841abbb1848a70002b1fe04461563"
+    }
+  },
+  "workflowReview": [
+    {
+      "workflow": ".github/workflows/verify-china-photo-code.yml",
+      "existingStepsAndSettingsUnchanged": true,
+      "sealedMiniUploadByteIdentical": true,
+      "sealedSocialPreviewUploadByteIdentical": true,
+      "addedDiagnosticStepOnly": true
+    },
+    {
+      "workflow": ".github/workflows/catalog-next-china-photo-release.yml",
+      "existingStepsAndSettingsUnchanged": true,
+      "sealedMiniUploadByteIdentical": true,
+      "sealedSocialPreviewUploadByteIdentical": true,
+      "addedDiagnosticStepOnly": true
+    }
+  ],
+  "tests": {
+    "command": "node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-selection-social-preview-scope.test.mjs tests/catalog-next-japan-mini-related-count-scope.test.mjs",
+    "tests": 12,
+    "passed": 12,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "appRuntimePlansValidatorsAndFrozenAuditUnchanged": true,
+  "decision": "Separate fixed-name failure-only screenshot artifact preserves existing sealed success archives and their exact-count checks.",
+  "observabilityLimit": "Uploads screenshots only if they were written; cannot recreate release95 missing PNG.",
+  "checkedAt": "2026-12-03T03:46:57.824373+00:00"
+}

@@ -104,7 +104,7 @@ test('not_due cleanup uses the real job start plus 28 minutes, including date bo
     assert.throws(() => chinaNotDueCleanupDeadline(value), /china_daily_entry_cleanup_deadline/);
 });
 
-async function fixture(t, {withCodePlan = false} = {}) {
+async function fixture(t, {withCodePlan = false, withRetainedPlan = false} = {}) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'china-daily-entry-'));
   t.after(() => fs.rm(directory, {recursive: true, force: true}));
   const control = path.join(directory, 'controller'), temporary = path.join(directory, 'runner');
@@ -114,8 +114,15 @@ async function fixture(t, {withCodePlan = false} = {}) {
     const raw = await fs.readFile(path.join(root, '.github/operations/catalog-next', name));
     await fs.writeFile(path.join(control, '.github/operations/catalog-next', name), raw); return JSON.parse(raw);
   }));
-  const codePlan = withCodePlan ? {...servingPlan, retainedRuntime: servingPlan.runtimeSha,
-    runtimeSha: 'c'.repeat(40), runtimeTree: 'd'.repeat(40)} : undefined;
+  let retainedPlan;
+  const codePlan = withRetainedPlan ? JSON.parse(await fs.readFile(path.join(root,
+    '.github/operations/catalog-next/china-code-serving-plan.json'))) : withCodePlan
+    ? {...servingPlan, retainedRuntime: servingPlan.runtimeSha, runtimeSha: 'c'.repeat(40), runtimeTree: 'd'.repeat(40)} : undefined;
+  if (withRetainedPlan) {
+    const name = '.github/operations/catalog-next/china-retained-serving-plan.json';
+    const raw = await fs.readFile(path.join(root, name)); retainedPlan = JSON.parse(raw);
+    await fs.writeFile(path.join(control, name), raw);
+  }
   if (codePlan) await fs.writeFile(path.join(control, '.github/operations/catalog-next/china-code-serving-plan.json'), JSON.stringify(codePlan));
   const calls = [];
   const runtimes = await checkoutChinaDailyRuntimes({root: control, runnerTemp: temporary, git(args) {
@@ -124,7 +131,7 @@ async function fixture(t, {withCodePlan = false} = {}) {
     else assert.deepEqual(args.slice(0, 3), ['fetch', '--no-tags', 'https://github.com/jeep-jim/AvtoCena.git']);
     return '';
   }});
-  return {control, temporary, pricingPlan, servingPlan, codePlan, runtimes, calls};
+  return {control, temporary, pricingPlan, servingPlan, codePlan, retainedPlan, runtimes, calls};
 }
 
 test('pricing and serving checkouts stay distinct and use the two exact reviewed revisions', async t => {
@@ -150,6 +157,77 @@ test('the reviewed code plan adds one exact checkout and cannot infer a revision
   await assert.rejects(readChinaDailyPlans(f.control), /plans/);
   await fs.writeFile(filename, JSON.stringify(f.servingPlan));
   await assert.rejects(readChinaDailyPlans(f.control), /plans/);
+});
+
+test('the exact accepted release94 plan remains selectable beside its prospective DTO successor', async t => {
+  const f = await fixture(t, {withRetainedPlan: true}), plans = await readChinaDailyPlans(f.control);
+  const raw = await fs.readFile(path.join(f.control, '.github/operations/catalog-next/china-retained-serving-plan.json'));
+  assert.equal(hash(raw), 'a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a');
+  assert.equal(f.retainedPlan.runtimeSha, '1b7b6e655026b840f0ed9e1947c60bfd8218c9b4');
+  assert.equal(f.codePlan.retainedRuntime, f.retainedPlan.runtimeSha);
+  assert.equal(plans.servingPlans.length, 3);
+  for (const plan of [f.servingPlan, f.codePlan, f.retainedPlan]) {
+    assert.deepEqual(selectChinaDailyServingPlan(plans, plan.runtimeSha), plan);
+    assert.equal(plan.pricingRuntimeSha, f.pricingPlan.runtimeSha);
+    assert.equal(plan.pricingRuntimeTree, f.pricingPlan.runtimeTree);
+  }
+  for (const unknown of ['e'.repeat(40), f.retainedPlan.retainedRuntime])
+    assert.throws(() => selectChinaDailyServingPlan(plans, unknown), /accepted_runtime/);
+  const worktrees = f.calls.filter(args => args[0] === 'worktree');
+  assert.deepEqual(worktrees.map(args => args[4]), [f.pricingPlan.runtimeSha,
+    f.servingPlan.runtimeSha, f.codePlan.runtimeSha, f.retainedPlan.runtimeSha]);
+  assert.equal(new Set(worktrees.map(args => args[3])).size, 4);
+  assert.equal(f.runtimes.servingRoots[f.retainedPlan.runtimeSha],
+    path.join(f.temporary, 'china-serving-runtime-' + f.retainedPlan.runtimeSha));
+  assert.deepEqual(f.calls.filter(args => args[0] === 'fetch').map(args => args[3]),
+    [...new Set([f.pricingPlan.retainedRuntime, f.pricingPlan.runtimeSha,
+      f.servingPlan.runtimeSha, f.codePlan.runtimeSha, f.retainedPlan.runtimeSha])]);
+});
+
+test('retained-plan corruption, missing bindings and duplicate runtimes stop before storage or checkout', async t => {
+  const cases = [
+    ['missing', 'retained_plan_required', async (f, files) => fs.unlink(files.retained)],
+    ['changed bytes', 'retained_plan_source', async (f, files) => fs.appendFile(files.retained, '\n')],
+    ['changed historical source', 'retained_plan_source', async (f, files) => {
+      f.retainedPlan.source.receiptSha256 = 'f'.repeat(64); await fs.writeFile(files.retained, JSON.stringify(f.retainedPlan));
+    }],
+    ['orphan archive', 'retained_plan_profile', async (f, files) => fs.unlink(files.code)],
+    ['unknown candidate retaining release94', 'retained_plan_profile', (f) => { f.codePlan.runtimeSha = 'e'.repeat(40); }],
+    ['candidate tree', 'retained_plan_profile', (f) => { f.codePlan.runtimeTree = 'e'.repeat(40); }],
+    ['candidate diff', 'retained_plan_profile', (f) => { f.codePlan.runtimeDiffSha256 = 'e'.repeat(64); }],
+    ['candidate files', 'retained_plan_profile', (f) => { f.codePlan.runtimeFiles.pop(); }],
+    ['direct predecessor', 'retained_plan_profile', (f) => { f.codePlan.retainedRuntime = f.servingPlan.runtimeSha; }],
+    ['candidate policy', 'retained_plan_profile', (f) => { delete f.codePlan.countAcceptance; }],
+    ['candidate pricing', 'plans', (f) => { f.codePlan.pricingRuntimeSha = 'e'.repeat(40); }],
+    ['pricing tree', 'plans', (f) => { f.pricingPlan.runtimeTree = 'e'.repeat(40); }],
+    ['duplicate retained', 'plans', (f) => { f.servingPlan = structuredClone(f.retainedPlan); }],
+    ['duplicate candidate', 'plans', (f) => { f.servingPlan = structuredClone(f.codePlan); }],
+    ['missing with malformed predecessor', 'retained_plan_required', async (f, files) => {
+      f.codePlan.retainedRuntime = f.servingPlan.runtimeSha; await fs.unlink(files.retained);
+    }],
+    ['missing with unknown candidate retaining release94', 'retained_plan_required', async (f, files) => {
+      f.codePlan.runtimeSha = 'e'.repeat(40); await fs.unlink(files.retained);
+    }],
+  ];
+  for (const [label, code, change] of cases) await t.test(label, async t => {
+    const f = await fixture(t, {withRetainedPlan: true}), directory = path.join(f.control, '.github/operations/catalog-next');
+    const files = {retained: path.join(directory, 'china-retained-serving-plan.json'), code: path.join(directory, 'china-code-serving-plan.json')};
+    await change(f, files);
+    for (const [name, plan] of [['china-plan.json', f.pricingPlan], ['china-serving-plan.json', f.servingPlan],
+      ...(label === 'orphan archive' ? [] : [['china-code-serving-plan.json', f.codePlan]])])
+      await fs.writeFile(path.join(directory, name), JSON.stringify(plan));
+    const expected = new RegExp('^china_daily_entry_' + code + '$');
+    await assert.rejects(readChinaDailyPlans(f.control), error => expected.test(error.message));
+    await assert.rejects(checkoutChinaDailyRuntimes({root: f.control, runnerTemp: f.temporary,
+      git: () => assert.fail('invalid plans cannot fetch or create a checkout')}), error => expected.test(error.message));
+    await assert.rejects(runChinaDailyEntry({root: f.control,
+      environment: {...env('schedule'), JSON_STORAGE_DRIVER: 'object', RUNNER_TEMP: f.temporary}, capabilities: {
+        verifyInvocation: () => ({version: 1, event: 'schedule', sourceSha: sha}), verifyBaselines: () => {},
+        createStorage: () => assert.fail('invalid plans cannot access storage'),
+        createRelease: () => assert.fail('invalid plans cannot create a host adapter'),
+        runCycle: () => assert.fail('invalid plans cannot acquire a lease or enter a source cycle'),
+      }}), error => expected.test(error.message));
+  });
 });
 
 function accepted(f, {sourceObservedAt = '2026-11-24T09:00:00Z', acceptedAt = '2026-11-24T10:00:00Z',
@@ -190,10 +268,12 @@ function resolvedPublication(input, previous = {found: false, etag: null, sha256
   return publication;
 }
 
-test('not_due entry bounds pending cleanup, defers missing metadata and stops expired cleanup before host or queue access', async t => {
-  const f = await fixture(t), trace = [], logs = [];
+for (const retained of [false, true]) test('not_due entry bounds pending cleanup, defers missing metadata and stops expired cleanup before host or queue access'
+  + (retained ? ' on accepted release94' : ''), async t => {
+  const f = await fixture(t, {withRetainedPlan: retained}), trace = [], logs = [];
+  const activeRuntime = (retained ? f.retainedPlan : f.servingPlan).runtimeSha;
   let publication, clock = '2026-11-24T12:05:00.000Z', deadlineAvailable = true, sequence = 0, deadlineReads = 0;
-  for (const generation of [101, 102, 103]) publication = resolvedPublication(accepted(f, {generation,
+  for (const generation of [101, 102, 103]) publication = resolvedPublication(accepted(f, {generation, runtimeSha: activeRuntime,
     sourceObservedAt: '2026-11-24T11:00:00.000Z', acceptedAt: '2026-11-24T12:00:00.000Z'}), publication?.accepted);
   const objects = new Map(Object.entries(publication)), writes = [];
   const absent = () => ({found: false, etag: null, sha256: null, value: null});
@@ -211,7 +291,10 @@ test('not_due entry bounds pending cleanup, defers missing metadata and stops ex
     verifyInvocation: () => ({version: 1, event: 'schedule', sourceSha: sha}), verifyBaselines: () => {}, createStorage: () => storage,
     runtimeGit: directory => args => { assert.equal(directory, f.runtimes.pricingRoot);
       return args[0] === 'diff' ? '' : args[1] === 'HEAD' ? f.pricingPlan.runtimeSha : f.pricingPlan.runtimeTree; },
-    verifyCompatibility: async input => assert.equal(input.runtimeRoot, f.runtimes.servingRoot),
+    verifyCompatibility: async input => {
+      assert.equal(input.servingPlan.runtimeSha, activeRuntime);
+      assert.equal(input.runtimeRoot, f.runtimes.servingRoots[activeRuntime]);
+    },
     createRelease: () => ({
       stageRelease: async () => assert.fail('not_due cannot stage a publication'),
       recoverRelease: async () => assert.fail('the fixture is already resolved'),
@@ -273,8 +356,11 @@ test('not_due entry bounds pending cleanup, defers missing metadata and stops ex
   assert(!JSON.stringify(logs).includes('private-github-metadata-error'));
 });
 
-test('primary and catch-up events skip preparation in a fresh source window and still prepare in the next window', async t => {
-  const f = await fixture(t, {withCodePlan: true}), initial = accepted(f, {
+for (const selected of ['base', 'retained', 'candidate']) test('primary and catch-up events skip preparation in a fresh source window and still prepare in the next window'
+  + (selected === 'base' ? '' : ' on ' + selected + ' runtime'), async t => {
+  const f = await fixture(t, {withCodePlan: true, withRetainedPlan: selected !== 'base'});
+  const activeRuntime = (selected === 'base' ? f.servingPlan : selected === 'retained' ? f.retainedPlan : f.codePlan).runtimeSha;
+  const initial = accepted(f, {runtimeSha: activeRuntime,
     sourceObservedAt: '2026-11-25T14:05:00.000Z', acceptedAt: '2026-11-25T14:10:00.000Z'});
   const empty = () => ({found: false, etag: null, sha256: null, value: null});
   const objects = new Map([['accepted', initial]]), writes = [];
@@ -296,7 +382,10 @@ test('primary and catch-up events skip preparation in a fresh source window and 
     verifyBaselines: () => {}, createStorage: () => storage,
     runtimeGit: directory => args => { assert.equal(directory, f.runtimes.pricingRoot);
       return args[0] === 'diff' ? '' : args[1] === 'HEAD' ? f.pricingPlan.runtimeSha : f.pricingPlan.runtimeTree; },
-    verifyCompatibility: async input => assert.equal(input.runtimeRoot, f.runtimes.servingRoot),
+    verifyCompatibility: async input => {
+      assert.equal(input.servingPlan.runtimeSha, activeRuntime);
+      assert.equal(input.runtimeRoot, f.runtimes.servingRoots[activeRuntime]);
+    },
     createRelease: input => {
       assert.equal(input.servingPlan.runtimeSha, initial.value.current.runtimeSha, 'an unaccepted code plan cannot select the daily image');
       return {stageRelease: async () => assert.fail('no stage before preparation'),
@@ -336,6 +425,78 @@ test('primary and catch-up events skip preparation in a fresh source window and 
     && error.report.published === false && error.report.leaseReleased === true);
   assert.equal(preparations, 1, 'the catch-up schedule reaches preparation once the next source window is due');
   assert.deepEqual(await storage.read('accepted'), initial);
+});
+
+for (const selected of ['retained', 'candidate']) test('due source preparation keeps the accepted ' + selected + ' runtime and image at the real stage boundary', async t => {
+  const f = await fixture(t, {withRetainedPlan: true}), plan = selected === 'retained' ? f.retainedPlan : f.codePlan;
+  const clock = '2026-11-26T14:00:00.000Z', initial = accepted(f, {runtimeSha: plan.runtimeSha,
+    sourceObservedAt: '2026-11-25T14:05:00.000Z', acceptedAt: '2026-11-25T14:10:00.000Z'});
+  const empty = () => ({found: false, etag: null, sha256: null, value: null});
+  const objects = new Map([['accepted', initial]]), events = [];
+  let sequence = 0;
+  const storage = {assertPrivateBucket: async () => ({verified: true}),
+    read: async name => structuredClone(objects.get(name) ?? empty()),
+    async compareAndSwap(name, previous, value) {
+      assert.equal(name, 'lease', 'the fixture stops at staging before any publication reservation');
+      assert.deepEqual(previous, objects.get(name) ?? empty());
+      objects.set(name, {found: true, etag: '"due-' + ++sequence + '"',
+        sha256: hash(JSON.stringify(ordered(value))), value: structuredClone(value)});
+    }};
+  const capabilities = {
+    verifyInvocation: ({environment}) => verifyChinaDailyInvocation({environment, git, event: {schedule: '0 14 * * *'}}),
+    verifyBaselines: () => {}, createStorage: () => storage,
+    runtimeGit: directory => args => { assert.equal(directory, f.runtimes.pricingRoot);
+      return args[0] === 'diff' ? '' : args[1] === 'HEAD' ? f.pricingPlan.runtimeSha : f.pricingPlan.runtimeTree; },
+    verifyCompatibility: async input => {
+      assert.deepEqual(input.servingPlan, plan);
+      assert.equal(input.runtimeRoot, f.runtimes.servingRoots[plan.runtimeSha]);
+    },
+    createRelease: input => {
+      assert.deepEqual(input.servingPlan, plan);
+      return {async stageRelease(args) {
+        events.push('stage'); await args.assertAuthority();
+        assert.deepEqual(args.previous, initial);
+        assert.equal(args.candidate.runtimeSha, initial.value.current.runtimeSha);
+        assert.equal(args.candidate.imageId, initial.value.current.imageId);
+        assert.equal(args.candidate.pricingRuntimeSha, f.pricingPlan.runtimeSha);
+        assert.notEqual(args.candidate.generationId, initial.value.current.generationId);
+        throw Error('china_daily_fixture_stop_before_host');
+      }, recoverRelease: () => assert.fail('resolved source cannot need recovery'),
+      retireHost: () => assert.fail('no historical retirement in this fixture'),
+      retireTerminalAppImage: () => assert.fail('no historical image retirement in this fixture')};
+    },
+    readDeadline: async () => '2026-11-26T20:00:00.000Z',
+    collectRetired: async input => {
+      assert.equal(input.mode, 'enqueue-only'); return {completed: true, market: 'china', status: 'remembered', pending: 0};
+    },
+    runCycle: input => runChinaDailyCycle({...input, now: () => clock, scheduleHeartbeat: () => () => {},
+      async prepare(args) {
+        events.push('prepare'); await args.assertAuthority();
+        assert.equal(args.runtimeRoot, f.runtimes.pricingRoot);
+        assert.equal(args.plan.runtimeSha, f.pricingPlan.runtimeSha);
+        const prior = args.sourceSelection.generation;
+        assert.deepEqual(prior, initial.value.current);
+        const generationId = `gen_china_${args.owner.runId}_${args.owner.attempt}`;
+        const binding = {generationId, sourceDescriptorSha256: 'c'.repeat(64), generationManifestSha256: 'd'.repeat(64)};
+        return {completed: true, published: false, liveCatalogWrites: 0, encyclopediaWrites: 0,
+          calculatorFormulaChanges: 0, deletions: 0,
+          sourceInput: {kind: 'accepted-generation', ...Object.fromEntries(['owner', 'generationId', 'receiptSha256',
+            'sourceDescriptorSha256', 'runtimeSha', 'pricingRuntimeSha', 'sourceCursor', 'sourceObservedAt'].map(key => [key, prior[key]]))},
+          privateGeneration: {...binding, owner: args.owner, receiptSha256: 'e'.repeat(64)},
+          source: {supplierLatestVerified: true, sourceCursor: prior.sourceCursor + 1,
+            sourceObservedAt: clock, sourceDescriptorSha256: binding.sourceDescriptorSha256},
+          runtime: {runtimeSha: f.pricingPlan.runtimeSha}, pricing: {...binding, runtimeSha: f.pricingPlan.runtimeSha}};
+      }}),
+  };
+  await assert.rejects(runChinaDailyEntry({root: f.control, environment: {...env('schedule'),
+    RUNNER_TEMP: f.temporary, JSON_STORAGE_DRIVER: 'object'}, capabilities}), error => {
+    assert.equal(error.message, 'china_daily_fixture_stop_before_host');
+    assert.equal(error.report.sourcePrepared, true); assert.equal(error.report.published, false);
+    assert.equal(error.report.applicationBuilds, 0); assert.equal(error.report.leaseReleased, true); return true;
+  });
+  assert.deepEqual(events, ['prepare', 'stage']);
+  assert.deepEqual(await storage.read('accepted'), initial);
+  assert.equal(sequence, 2, 'the real cycle acquires and releases only its own lease');
 });
 
 test('recovery of a code publication selects the new reviewed adapter before the single subsequent daily stage', async t => {

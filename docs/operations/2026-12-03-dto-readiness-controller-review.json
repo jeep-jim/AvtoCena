@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "kind": "dto-readiness-controller-patch-review-v1",
+  "baseSha": "7ebd813acfa60f937959d1ba6a0c006ffdd5d619",
+  "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "runtimeTree": "054f28f3b1675f9d2e5876d428269a0a58b62aa5",
+  "patchSha256": "237487876da084bb452bd6e39708ed39295a39fb58db9eac07dd55456e451ba5",
+  "files": {
+    ".github/operations/catalog-next/china-code-serving-plan.json": "6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5",
+    ".github/workflows/catalog-next-resource-snapshot.yml": "9ab41a0571e2a1dbfffd00c6422098780c2b3ceaf3368a3b42996dacd4d17269",
+    "docs/operations/2026-12-03-japan-chassis-public-dto-readiness.json": "0a2338b38487ce41c1690437b76ea2766fe9284c0e66e1132d8ed6db12f6439d",
+    "scripts/catalog-next/japan-chassis-public-dto-code-scope.mjs": "610d9b2c7e07e37a1b66ccfae5595d94b35d73069d786a6fa3329809e31e6008",
+    "scripts/catalog-next/release-host.py": "2403137d0a82ef362bb038ed48a370b7800edbd2b9a924b7af46e889cd42e978",
+    "scripts/catalog-next/resource-snapshot-entry.mjs": "7abacf8d35f395e385bc15ddf9abe7a07f9a8280962031aaf01447018e7824ca",
+    "tests/catalog-next-japan-chassis-public-dto-scope.test.mjs": "5c8cd58aaa1a9ab7224228ca36bb8ed89f51df3d68bd7a2445abc02be299bc37"
+  },
+  "targetedTests": {
+    "passed": 43,
+    "failed": 0,
+    "skipped": 0
+  },
+  "exactNativeApiRead": true,
+  "actualSourceValidatorPassed": true,
+  "sourceHelpersUseLockedTypeScript": "5.9.3",
+  "historical95AndRuntimeAppFilesChanged": false,
+  "githubWrites": 0,
+  "productionActions": 0,
+  "newAudit96Prepared": false
+}

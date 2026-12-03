@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "kind": "china-retained-serving-plan-controller-repair",
+  "baseSourceSha": "7ebd813acfa60f937959d1ba6a0c006ffdd5d619",
+  "worktree": "/workspace/scratch/483fe3e751c3/china-retained-plan-repair",
+  "preparedAt": "2026-12-03T03:54:17.859957+00:00",
+  "files": [
+    {
+      "path": ".github/operations/catalog-next/china-retained-serving-plan.json",
+      "bytes": 19126,
+      "sha256": "a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a"
+    },
+    {
+      "path": "scripts/catalog-next/daily-entry.mjs",
+      "bytes": 22049,
+      "sha256": "0ab0597db96b742f9251744fad920eafe2f49c10bb77ea0e975437f42fc9fe5a"
+    },
+    {
+      "path": "tests/catalog-next-daily-entry.test.mjs",
+      "bytes": 60882,
+      "sha256": "1a76fd524c8ca17595cb933fdd3f1e8967a8988482fd7c1bb5bd90cc5728b929"
+    }
+  ],
+  "historicalPlan": {
+    "sourceSha": "b38fc96138e2465db99f25ab0da52cabc834ed1d",
+    "sourcePath": ".github/operations/catalog-next/china-code-serving-plan.json",
+    "byteIdentical": true,
+    "bytes": 19126,
+    "sha256": "a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a",
+    "runtimeSha": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4"
+  },
+  "admission": {
+    "fixedPathOnly": true,
+    "rawHashBeforeParsing": true,
+    "retainedExactProfile": true,
+    "prospectiveExistingDtoProfile": true,
+    "directPredecessorBinding": true,
+    "pricingShaAndTree": true,
+    "allPlanRuntimeUniqueness": true,
+    "beforeStorageAndCheckout": true,
+    "candidateShaComesFromExistingProof": true,
+    "missingArchivePolicy": "Required when archive exists or either current DTO runtime / exact release94 retained anchor is named; historical profiles outside those anchors keep prior behavior."
+  },
+  "unchanged": {
+    "invocationDeadlineWindowFunctionsByteIdentical": true,
+    "selectorAndRemainingEntryByteIdentical": true,
+    "files": [
+      "scripts/catalog-next/daily-controller.mjs",
+      "scripts/catalog-next/daily-release.mjs",
+      "scripts/catalog-next/china-retention-entry.mjs",
+      "scripts/catalog-next/china-generation-gc-queue.mjs",
+      "scripts/catalog-next/china-generation-gc.mjs",
+      ".github/workflows/catalog-next-china-daily.yml",
+      ".github/workflows/catalog-next-china-retention.yml"
+    ]
+  },
+  "tests": {
+    "command": [
+      "node",
+      "--import",
+      "./tests/helpers/offline-fetch.mjs",
+      "--test",
+      "--test-reporter=tap",
+      "tests/catalog-next-daily-entry.test.mjs",
+      "tests/catalog-next-daily-controller.test.mjs",
+      "tests/catalog-next-daily-release.test.mjs",
+      "tests/catalog-next-china-retention-entry.test.mjs",
+      "tests/catalog-next-code-entry-predecessor.test.mjs"
+    ],
+    "tests": 174,
+    "passed": 174,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "logPath": "/workspace/scratch/483fe3e751c3/china-retained-plan-targeted-tests.log",
+    "logSha256": "d6ce6340495612d143c56956abfad639840436800ead3c6af76fc425eaf04083",
+    "sourceSyntaxCheckPassed": true,
+    "gitDiffCheckPassed": true,
+    "patchAppliesToExactBase": true
+  },
+  "independentReview": {
+    "reviewer": "/root/recover_release_gate",
+    "blockingFindings": 0,
+    "verified": [
+      "Native b38 retained bytes/hash",
+      "Guard ordering and missing/orphan/malformed bindings",
+      "Unchanged invocation/deadline/selector/controller paths",
+      "Dynamic DTO proof without literal candidate SHA"
+    ],
+    "initialEntryTests": {
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0
+    },
+    "finalDeltaReviewed": "Full historical SHA comment and additional missing-archive/unknown-candidate negative case; production logic unchanged."
+  },
+  "integrationRequirement": {
+    "owner": "root",
+    "pending": "Add .github/operations/catalog-next/china-retained-serving-plan.json to required CI workflow push.paths beside china-serving-plan. Source patch intentionally excludes workflow edits."
+  },
+  "patchPath": "/workspace/scratch/483fe3e751c3/china-retained-plan-repair.patch",
+  "patchSha256": "519a19444786c0281a4851b4ec1a6dd6b1a7a6dc9ead103f2370f51a97092e37",
+  "limitations": [
+    "Local preparation and targeted tests only; required native CI and production outcome remain unobserved.",
+    "Due-path fixtures exercise the real entry/controller through staging but stop before a host action.",
+    "No GitHub writes, production calls, source requests or production lease operations were performed."
+  ]
+}

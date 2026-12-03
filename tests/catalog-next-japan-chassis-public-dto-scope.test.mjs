@@ -33,7 +33,7 @@ test('public DTO successor binds accepted release94 directly and preserves every
   assert.equal(scope.JAPAN_CHASSIS_PUBLIC_DTO_RETAINED_IMAGE,'sha256:b3b80497bfeae86ee3bae64416121e3dbda4463336b7af0164fa2160cdce57bf');
   assert.equal(hash(JSON.stringify(scope.JAPAN_CHASSIS_PUBLIC_DTO_REVIEWED_FILES)),scope.JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF.manifestSha256);
   for(const required of ['apps/web/lib/catalog/storage.ts','apps/web/lib/catalog/types.ts','apps/web/lib/catalog/japan-observed-chassis.ts',
-    'tests/japan-observed-chassis.test.ts','tests/browser/japan-chassis-reliability-fixture.tsx',
+    'tests/japan-observed-chassis.test.ts','tests/browser/dealer-selection.mjs','tests/browser/japan-chassis-reliability-fixture.tsx',
     'tests/browser/japan-chassis-reliability.mjs','tests/helpers/japan-chassis-public-offers.ts'])
     assert(scope.JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS.includes(required),required);
   for(const row of scope.JAPAN_CHASSIS_PUBLIC_DTO_REVIEWED_FILES){

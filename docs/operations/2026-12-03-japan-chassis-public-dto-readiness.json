@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "kind": "japan-chassis-public-dto-readiness-preparation-v1",
+  "status": "prepared-not-published",
+  "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "runtimeTree": "054f28f3b1675f9d2e5876d428269a0a58b62aa5",
+  "soleParent": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+  "previousUninstalledRuntime": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+  "controllerPatchBase": "7ebd813acfa60f937959d1ba6a0c006ffdd5d619",
+  "scope": "Seven previously prepared public DTO changes plus one existing catalog-anchor readiness wait in the dealer fixture; application bytes remain identical to runtime9171.",
+  "release95": {
+    "runId": 47027276596,
+    "conclusion": "failure",
+    "rootCauseEstablished": false,
+    "historicalFrozenAuditUnchanged": true,
+    "failureWasBeforeImageBuildAndPublication": true
+  },
+  "nativeSource": {
+    "commitUrl": "https://github.com/jeep-jim/AvtoCena/commit/69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "compareUrl": "https://github.com/jeep-jim/AvtoCena/compare/1b7b6e655026b840f0ed9e1947c60bfd8218c9b4...69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "independentlyReadNativeApi": true,
+    "rawLocalCommitHashVerified": true,
+    "soleParentVerified": true,
+    "treeVerified": true,
+    "changedPaths": [
+      "apps/web/lib/catalog/japan-observed-chassis.ts",
+      "apps/web/lib/catalog/storage.ts",
+      "apps/web/lib/catalog/types.ts",
+      "tests/browser/dealer-selection.mjs",
+      "tests/browser/japan-chassis-reliability-fixture.tsx",
+      "tests/browser/japan-chassis-reliability.mjs",
+      "tests/helpers/japan-chassis-public-offers.ts",
+      "tests/japan-observed-chassis.test.ts"
+    ],
+    "runtimeDiffSha256": "d146867defcf1cd915497ea09adb8f59b0a4fa26c6ccc0384ba093932f6fbb5b",
+    "manifestSha256": "0e2646b585c2d5bf6576ed3f7a938c8577e8f60392601c4c277cd13692f0d26f",
+    "files": [
+      {
+        "path": "apps/web/lib/catalog/japan-observed-chassis.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "b365b9c0d12dc82df29170a05fef812554d9efe3b991fd6b2b897aa0d4491236",
+        "afterSha256": "e9f231c700cab9f524ae6c47b1cbb428aa9b9dcdf57c7c6435337d60a27ef9ce"
+      },
+      {
+        "path": "apps/web/lib/catalog/storage.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "8fc413c77b2141689791ce8155b04db476981a118a65c3d3f98a855181523e74",
+        "afterSha256": "c870c5df287bba315a20bd6a195ff3e4b74b233e6ca6428db9c643c5c5d7a587"
+      },
+      {
+        "path": "apps/web/lib/catalog/types.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "bdc269049056adbe000190ba49f673e155f5407822de8251b217ae23d1751f16",
+        "afterSha256": "d9e3a5de98aaaa9a4fc2c0665123ad100b1ec36bbe179401fd5189eb6b4199b9"
+      },
+      {
+        "path": "tests/browser/dealer-selection.mjs",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "65c0c5800c1578262d9d8ec561e0482847892b0458e270b7037dde6d0d706051",
+        "afterSha256": "b8f69a3635fdfb26fe9a1b48fb0191a2252a0985ccdd8eb5a83b5fcfaf2d58c3"
+      },
+      {
+        "path": "tests/browser/japan-chassis-reliability-fixture.tsx",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "bef179ddecf512687acbd955dc7e1df9c8caccd1c7447bdb89b67c0291d12ca2",
+        "afterSha256": "cc4c7a2fc9a7dd3d17be78218cd727d3c8832d060c4639c695c1f2a29c6f800b"
+      },
+      {
+        "path": "tests/browser/japan-chassis-reliability.mjs",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "958d249878237f484fdff9759e000cbae5c81139d81fc3af0375dc7802e18ea7",
+        "afterSha256": "aaa6cbaa53e3b6606c14708ceeb73e5df60ee6ce9f80f18e41592d98dd1627c7"
+      },
+      {
+        "path": "tests/helpers/japan-chassis-public-offers.ts",
+        "beforeMode": null,
+        "afterMode": "100644",
+        "beforeSha256": null,
+        "afterSha256": "a196c24227c9603f461947fb2214c944ef0246c1912598f07e49432e6fa01c37"
+      },
+      {
+        "path": "tests/japan-observed-chassis.test.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "d2540815668448c84cc79b108b6325c17c21b4fc44caef8866b3444e65c2bb6f",
+        "afterSha256": "752527fff343a0f9bf03b0a7ed8a512e3ed6a41674ecabe990cf3957922896cf"
+      }
+    ],
+    "nativeCompare": {
+      "base": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+      "totalCommits": 1,
+      "files": [
+        {
+          "path": "apps/web/lib/catalog/japan-observed-chassis.ts",
+          "status": "modified",
+          "sha": "fc37e031da9576e577e8b2f4f5a4a8f9dfba1474",
+          "additions": 24,
+          "deletions": 4
+        },
+        {
+          "path": "apps/web/lib/catalog/storage.ts",
+          "status": "modified",
+          "sha": "56835dd7481557cd6e5124704003269bcd957217",
+          "additions": 2,
+          "deletions": 1
+        },
+        {
+          "path": "apps/web/lib/catalog/types.ts",
+          "status": "modified",
+          "sha": "c848d1a98fa408a5daa20c9d8e32d885da0857f2",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "path": "tests/browser/dealer-selection.mjs",
+          "status": "modified",
+          "sha": "37b066e8ca22596b0c1a4c8b826508b3c910520d",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "path": "tests/browser/japan-chassis-reliability-fixture.tsx",
+          "status": "modified",
+          "sha": "ced1ea97f0abfd27f566629d3016b1ce884e5786",
+          "additions": 3,
+          "deletions": 13
+        },
+        {
+          "path": "tests/browser/japan-chassis-reliability.mjs",
+          "status": "modified",
+          "sha": "a5143cf35a48893d66af14ae00028e830f14c9d1",
+          "additions": 9,
+          "deletions": 2
+        },
+        {
+          "path": "tests/helpers/japan-chassis-public-offers.ts",
+          "status": "added",
+          "sha": "57254ec879d9641e07ce4a5f430d0dda697f7883",
+          "additions": 32,
+          "deletions": 0
+        },
+        {
+          "path": "tests/japan-observed-chassis.test.ts",
+          "status": "modified",
+          "sha": "19e92b8327410ff45b0fe01e052ff1fad4839732",
+          "additions": 53,
+          "deletions": 0
+        }
+      ]
+    }
+  },
+  "readinessChange": {
+    "file": "tests/browser/dealer-selection.mjs",
+    "newBlob": "37b066e8ca22596b0c1a4c8b826508b3c910520d",
+    "sha256": "b8f69a3635fdfb26fe9a1b48fb0191a2252a0985ccdd8eb5a83b5fcfaf2d58c3",
+    "additions": 1,
+    "deletions": 0,
+    "samePredicateAlreadyPresentEarlier": true,
+    "catalogTopTarget": 90,
+    "catalogTopToleranceExclusive": 10,
+    "preclose900ScrollPreserved": true,
+    "scrollRestorationToleranceExclusive": 3,
+    "buttonAndBackPreserved": true
+  },
+  "pricing": {
+    "runtimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "runtimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingToServingDiffSha256": "1d68d2cf38c58c8b31c445d9ab0cab2d85b469f0b1af8372559c7dce68e26ec5",
+    "pricingToServingFiles": 350,
+    "pricingPathSetUnchanged": true,
+    "sourceAndEncyclopediaPlanUnchanged": true
+  },
+  "sourceValidatorSha256": "2423efb8627e681a83a6204e0b9677042241ecefcd6d80c5896b19a669039d0d",
+  "admissionPolicies": {
+    "japanA4Power160ContinuationRequired": true,
+    "japanAdmittedPricingRequired": true,
+    "japanBrandDirectoryRequired": true,
+    "japanExactCountRequired": false,
+    "japanLiteralFamilyRequired": true,
+    "japanNumericCountRequired": true,
+    "japanNumericLabelOnlyRequired": true,
+    "japanObservedTimingRequired": true,
+    "japanPowerOrderRequired": true,
+    "japanPriceSortRequired": true,
+    "japanRubPriceDisplayRequired": true,
+    "japanSanctionsUiRequired": true,
+    "japanSourceBoundedIncrementalRequired": false,
+    "japanSourceCountRequired": true,
+    "japanSourceNamesRequired": true,
+    "japanSourcePriceOrderRequired": true,
+    "japanSourceSelectionRequired": true
+  },
+  "localVerification": {
+    "command": "node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-japan-chassis-public-dto-scope.test.mjs tests/catalog-next-japan-chassis-public-dto-state.test.mjs tests/catalog-next-japan-chassis-public-dto-runtime-tests.test.mjs tests/catalog-next-resource-snapshot.test.mjs",
+    "tests": 43,
+    "passed": 43,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "logSha256": "1d273703ba07ba5ad294ebbbbac18fb161e1ee4e1d8897480b9d868895c95480",
+    "typescriptVersion": "5.9.3",
+    "typescriptMatchesPackageLock": true,
+    "sourceVerificationUsesRealCleanCandidateCheckout": true,
+    "browserOrProductionRunInThisPreparation": false
+  },
+  "expectedFixtureContract": {
+    "reports": 11,
+    "cases": 82,
+    "pngs": 77,
+    "archiveFiles": 90,
+    "status": "unchanged expectations; exact final native CI and actual ZIP verification remain required"
+  },
+  "resourceObserver": {
+    "expectedRuntime": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "operation": "observe-post-release96-resources-v1",
+    "activated": false,
+    "inventoryAndTransportUnchanged": true
+  },
+  "requiredNext": [
+    "Integrate with the independently reviewed retained-plan repair and failure-only screenshot upload.",
+    "Require one successful native CI on the exact final controller and independently verify its actual fixture ZIP.",
+    "Freeze a new audit96 for that exact controller/runtime/marker; preserve the failed audit95.",
+    "Only then create the marker-only child of the reviewed controller and invoke the next approved publication."
+  ],
+  "newNativeCi": {
+    "status": "pending",
+    "controllerSha": null,
+    "runId": null
+  },
+  "published": false,
+  "verifiedAt": "2026-12-03T04:09:35.415705+00:00",
+  "sourceValidatorSummary": {
+    "version": 1,
+    "kind": "china-serving-pricing-compatibility-v1",
+    "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "runtimeTree": "054f28f3b1675f9d2e5876d428269a0a58b62aa5",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingToServingDiffSha256": "1d68d2cf38c58c8b31c445d9ab0cab2d85b469f0b1af8372559c7dce68e26ec5",
+    "protectedPricingPathsUnchanged": false,
+    "otherProtectedPricingPathsUnchanged": true,
+    "sharedPricingExportOnly": {
+      "version": 1,
+      "kind": "japan-admitted-pricing-export-only-v1",
+      "file": "apps/web/lib/catalog/live-business-pricing.ts",
+      "exportName": "attachCurrentCurrencyRate",
+      "mode": "100644",
+      "beforeBytes": 22430,
+      "afterBytes": 22469,
+      "suffixBytes": 39,
+      "beforeSha256": "14bf55355dacbeb56168e1cf0d31feb306ba4c67bda78e47199c316439e42f11",
+      "afterSha256": "ad36937f1638eebc5693771e16eb1d2cbe05c06427b1c8b92b47a472e0cee8ef",
+      "suffixSha256": "0b115ad8aad448899c0be67a573e3bcca0ebcbd1fd7dca6e2ffe9f962fbc3b42",
+      "originalBytesRetained": true
+    },
+    "typeOnlyChecks": [
+      {
+        "file": "apps/web/lib/catalog/offer-page-data.ts",
+        "emittedJavaScriptSha256": "7f8de1db3eae1862ad10a23a334a714fd2b6eb842abbabed98f687147e333a0f",
+        "compilerVersion": "5.9.3"
+      }
+    ],
+    "retainedRuntime": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+    "runtimeDiffSha256": "d146867defcf1cd915497ea09adb8f59b0a4fa26c6ccc0384ba093932f6fbb5b",
+    "codeScope": "catalog-japan-stability-v1",
+    "frozenHttpOracleReusable": true,
+    "pricingToServingFilesCount": 350,
+    "pricingToServingFileListSha256": "a6a9176306d5b9ce08c3264c822af7a0e4b51516a51dec51ce0f7a4b1b194f48"
+  }
+}

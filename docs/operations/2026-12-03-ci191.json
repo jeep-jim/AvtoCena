@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "kind": "avtocena-required-ci-native-summary",
+  "scope": "Native completed CI191 metadata and decoded job log; no rerun or production invocation.",
+  "repository": "jeep-jim/AvtoCena",
+  "sources": {
+    "run": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/47029391975",
+    "jobs": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/47029391975/attempts/1/jobs?per_page=100",
+    "jobLog": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/jobs/143990220497/logs",
+    "artifacts": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/47029391975/artifacts?per_page=100",
+    "fullRunAndJobRecordsRead": true,
+    "fullDecodedJobLogRead": true,
+    "rawLogIncluded": false
+  },
+  "run": {
+    "id": 47029391975,
+    "number": 191,
+    "attempt": 1,
+    "name": "Verify reviewed catalog code and required market checks",
+    "workflow": ".github/workflows/verify-china-photo-code.yml",
+    "event": "push",
+    "branch": "main",
+    "headSha": "7ebd813acfa60f937959d1ba6a0c006ffdd5d619",
+    "headTree": "a3461a7de7325941513378716626270070433cff",
+    "status": "completed",
+    "conclusion": "success",
+    "createdAt": "2026-12-03T03:40:04Z",
+    "updatedAt": "2026-12-03T03:57:28Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47029391975"
+  },
+  "job": {
+    "id": 143990220497,
+    "name": "verify",
+    "headSha": "7ebd813acfa60f937959d1ba6a0c006ffdd5d619",
+    "status": "completed",
+    "conclusion": "success",
+    "startedAt": "2026-12-03T03:40:08Z",
+    "completedAt": "2026-12-03T03:57:27Z",
+    "completedAtKrasnoyarsk": "2026-12-03T10:57:27+07:00",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47029391975/job/143990220497",
+    "stepCount": 49,
+    "successfulSteps": 43,
+    "skippedSteps": 6,
+    "failedSteps": 0
+  },
+  "controller": {
+    "sourceSha": "7ebd813acfa60f937959d1ba6a0c006ffdd5d619",
+    "step": {
+      "number": 5,
+      "name": "Check publication, daily continuity, rollback and unchanged baselines",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-12-03T03:40:46Z",
+      "completedAt": "2026-12-03T03:42:00Z",
+      "startedAtKrasnoyarsk": "2026-12-03T10:40:46+07:00",
+      "completedAtKrasnoyarsk": "2026-12-03T10:42:00+07:00",
+      "durationSeconds": 74
+    },
+    "totals": {
+      "reportedAt": "2026-12-03T03:42:00.6114270Z",
+      "tests": 3071,
+      "suites": 0,
+      "pass": 3040,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 31,
+      "todo": 0,
+      "duration_ms": 74099.498194
+    }
+  },
+  "runtime": {
+    "runtimeSha": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+    "runtimeTree": "2ff28e4af54110e2ade95b939e9ca18db2ffedd0",
+    "codeScope": "catalog-japan-stability-v1",
+    "step": {
+      "number": 15,
+      "name": "Test the native runtime and every required check for its reviewed scope",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-12-03T03:44:33Z",
+      "completedAt": "2026-12-03T03:46:02Z",
+      "startedAtKrasnoyarsk": "2026-12-03T10:44:33+07:00",
+      "completedAtKrasnoyarsk": "2026-12-03T10:46:02+07:00",
+      "durationSeconds": 89
+    },
+    "totals": {
+      "reportedAt": "2026-12-03T03:45:28.5533677Z",
+      "tests": 1187,
+      "suites": 0,
+      "pass": 1187,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 54699.358064
+    },
+    "testFileCount": 125,
+    "passed": true,
+    "compatibilityPatchApplied": false,
+    "runtimeRestored": true,
+    "typecheck": {
+      "command": "npm --workspace=@avtocena/web exec tsc -- --noEmit && npm --workspace=@avtocena/engine exec tsc -- --noEmit",
+      "passedWithinSuccessfulStep15": true
+    },
+    "productionNextBuild": {
+      "step": {
+        "number": 25,
+        "name": "Build restored sharing pages and verify ordinary offer sharing on the exact runtime",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-03T03:52:48Z",
+        "completedAt": "2026-12-03T03:54:31Z",
+        "startedAtKrasnoyarsk": "2026-12-03T10:52:48+07:00",
+        "completedAtKrasnoyarsk": "2026-12-03T10:54:31+07:00",
+        "durationSeconds": 103
+      },
+      "compiledSuccessfullyLoggedAt": "2026-12-03T03:53:48.2293555Z"
+    }
+  },
+  "originalDealerSelection": {
+    "step": {
+      "number": 26,
+      "name": "Verify selection social previews, clipboard recovery and accepted behavior on the exact runtime",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-12-03T03:54:31Z",
+      "completedAt": "2026-12-03T03:56:56Z",
+      "startedAtKrasnoyarsk": "2026-12-03T10:54:31+07:00",
+      "completedAtKrasnoyarsk": "2026-12-03T10:56:56+07:00",
+      "durationSeconds": 145
+    },
+    "source": {
+      "runtimeSha": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+      "file": "tests/browser/dealer-selection.mjs",
+      "bytes": 30627,
+      "sha256": "65c0c5800c1578262d9d8ec561e0482847892b0458e270b7037dde6d0d706051"
+    },
+    "command": "node tests/browser/dealer-selection.mjs",
+    "viewportResults": [
+      {
+        "width": 390,
+        "passed": true,
+        "loggedAt": "2026-12-03T03:55:26.2150980Z"
+      },
+      {
+        "width": 1440,
+        "passed": true,
+        "loggedAt": "2026-12-03T03:55:32.1671324Z"
+      }
+    ],
+    "standaloneScriptStartNotExported": true,
+    "reportedSharingProof": {
+      "contract": "dealer-selection-sharing-browser-v1",
+      "sha256": "3d44472e4650080c8949bd7d77983256025cd0efb10c20d3b8bbd7f9878cf8ad",
+      "bytes": 1972,
+      "caseCount": 4,
+      "screenshotCount": 0,
+      "screenshotManifestSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "aggregateProof": {
+      "kind": "selection-social-preview-fixture-proof-v1",
+      "passed": true,
+      "runtimeSha": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+      "runtimeTree": "2ff28e4af54110e2ade95b939e9ca18db2ffedd0",
+      "offlineFixtures": true,
+      "externalRequests": 0,
+      "pageErrors": 0,
+      "realMessengerDeliveryTested": false,
+      "declaredReportCount": 11,
+      "declaredCaseCount": 82,
+      "declaredScreenshotCount": 77
+    },
+    "uploadStep": {
+      "number": 28,
+      "name": "Preserve exact selection social-preview and clipboard evidence",
+      "status": "completed",
+      "conclusion": "success",
+      "startedAt": "2026-12-03T03:56:56Z",
+      "completedAt": "2026-12-03T03:56:58Z",
+      "startedAtKrasnoyarsk": "2026-12-03T10:56:56+07:00",
+      "completedAtKrasnoyarsk": "2026-12-03T10:56:58+07:00",
+      "durationSeconds": 2
+    },
+    "artifact": {
+      "id": 15683873665,
+      "name": "selection-social-preview-fixtures",
+      "sizeInBytes": 5046162,
+      "digest": "sha256:b2aac872734cfd7d0fa17bef60d1aa4fad757e90fedc00e3a520ee5b91e5769c",
+      "createdAt": "2026-12-03T03:56:58Z",
+      "expired": false,
+      "metadataUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/15683873665",
+      "zipDownloaded": false,
+      "pngsIndependentlyDecoded": false
+    }
+  },
+  "limits": [
+    "CI191 validates controller7ebd and native runtime9171; the later retained-plan repair and future runtime candidate require their own CI.",
+    "Success of this CI run preserves a successful original dealer-selection observation; it does not establish the root cause of release95 failure or prove deployment.",
+    "Aggregate fixture counts above are reported by the native proof. The artifact ZIP and its PNGs were not independently rechecked in this task.",
+    "Summary excludes actor details, environment dumps, raw logs and fixture records."
+  ]
+}

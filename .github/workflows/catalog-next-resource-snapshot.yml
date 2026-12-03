@@ -1,4 +1,4 @@
-name: Observe post-release95 server resources without mutations
+name: Observe post-release96 server resources without mutations
 on:
   push:
     branches: [main]

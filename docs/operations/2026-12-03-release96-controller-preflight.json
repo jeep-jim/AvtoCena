@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "kind": "release96-controller-combined-local-preflight-v1",
+  "recordedAtUtc": "2026-12-03T04:12:32.413262+00:00",
+  "baseCommit": "7ebd813acfa60f937959d1ba6a0c006ffdd5d619",
+  "candidateRuntime": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "candidateTree": "054f28f3b1675f9d2e5876d428269a0a58b62aa5",
+  "acceptedRuntimePreserved": "1b7b6e655026b840f0ed9e1947c60bfd8218c9b4",
+  "files": [
+    {
+      "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+      "sha256": "6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5"
+    },
+    {
+      "path": ".github/operations/catalog-next/china-retained-serving-plan.json",
+      "sha256": "a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a"
+    },
+    {
+      "path": ".github/workflows/catalog-next-china-photo-release.yml",
+      "sha256": "a1dbdda9994c57e5c1c62a2762d79b39de9e9277165a1505349967c4941d76a4"
+    },
+    {
+      "path": ".github/workflows/catalog-next-resource-snapshot.yml",
+      "sha256": "9ab41a0571e2a1dbfffd00c6422098780c2b3ceaf3368a3b42996dacd4d17269"
+    },
+    {
+      "path": ".github/workflows/verify-china-photo-code.yml",
+      "sha256": "913ef31c49771176100b018ee39ee7306366ccbacfe55d589d5c02d36538d3cb"
+    },
+    {
+      "path": "scripts/catalog-next/daily-entry.mjs",
+      "sha256": "0ab0597db96b742f9251744fad920eafe2f49c10bb77ea0e975437f42fc9fe5a"
+    },
+    {
+      "path": "scripts/catalog-next/japan-chassis-public-dto-code-scope.mjs",
+      "sha256": "610d9b2c7e07e37a1b66ccfae5595d94b35d73069d786a6fa3329809e31e6008"
+    },
+    {
+      "path": "scripts/catalog-next/release-host.py",
+      "sha256": "2403137d0a82ef362bb038ed48a370b7800edbd2b9a924b7af46e889cd42e978"
+    },
+    {
+      "path": "scripts/catalog-next/resource-snapshot-entry.mjs",
+      "sha256": "7abacf8d35f395e385bc15ddf9abe7a07f9a8280962031aaf01447018e7824ca"
+    },
+    {
+      "path": "tests/catalog-next-daily-entry.test.mjs",
+      "sha256": "1a76fd524c8ca17595cb933fdd3f1e8967a8988482fd7c1bb5bd90cc5728b929"
+    },
+    {
+      "path": "tests/catalog-next-japan-chassis-public-dto-scope.test.mjs",
+      "sha256": "5c8cd58aaa1a9ab7224228ca36bb8ed89f51df3d68bd7a2445abc02be299bc37"
+    },
+    {
+      "path": "tests/catalog-next-selection-social-preview-scope.test.mjs",
+      "sha256": "ac924a960ffdaa71292ddde872cd8aedf53841abbb1848a70002b1fe04461563"
+    }
+  ],
+  "combinedNodeTests": {
+    "tests": 142,
+    "passed": 142,
+    "failed": 0,
+    "skipped": 0,
+    "logSha256": "89ec441798354409866c28744d594b354f977adeeea0d545db387c4fd01f4b63"
+  },
+  "pythonPrivacyTests": {
+    "tests": 8,
+    "passed": 8,
+    "failed": 0,
+    "logSha256": "75ff54e727b57e4bd7b88956ed0c92c4b9a416e6f0976707e8fb54aa385ac0bd"
+  },
+  "planChangesOnly": [
+    "runtimeSha",
+    "runtimeTree",
+    "runtimeDiffSha256",
+    "runtimeFiles",
+    "pricingToServingDiffSha256"
+  ],
+  "allOtherPlanFieldsPreserved": true,
+  "hostChangeOnlyThreeExactBindingConstants": true,
+  "historical95FrozenFilesUnchanged": true,
+  "retainedPlanByteIdenticalToNativeB38": true,
+  "requiredCiTriggerIncludesRetainedPlan": true,
+  "resourceObservation": {
+    "prepared": true,
+    "executed": false,
+    "operation": "observe-post-release96-resources-v1",
+    "targetRuntime": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "inventoryUnchanged": true,
+    "knownHostPinUnchanged": true,
+    "markerVerifierPinUnchanged": true,
+    "scope": "single numerical snapshot; not historical P0 proof"
+  },
+  "productionActionsInThisPreflight": 0,
+  "nativeCi": "required-on-exact-final-controller",
+  "deployment": "not-performed",
+  "release95RootCauseEstablished": false
+}

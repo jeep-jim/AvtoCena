@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {verifyFrozenSpeedBaselines} from '../verify-frozen-speed-baselines.mjs';
 import {verifyServingCompatibility} from './serving-compatibility.mjs';
@@ -9,12 +10,20 @@ import {createChinaDailyRelease} from './daily-release.mjs';
 import {runChinaDailyCycle} from './daily-controller.mjs';
 import {REG_RETENTION_COLLECTION_POLICY} from './china-generation-gc.mjs';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
+import {isJapanChassisPublicDtoProfile, JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF}
+  from './japan-chassis-public-dto-code-scope.mjs';
+import {isJapanChassisFixtureCompatibilityProfile, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF}
+  from './japan-chassis-fixture-compatibility-code-scope.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SHA = /^[a-f0-9]{40}$/;
 const DAILY_SCHEDULES = Object.freeze(['0 14 * * *', '17 0,3,6,9,12,15,18,21 * * *']);
 export const CHINA_DAILY_JOB_TIMEOUT_MINUTES = 360;
 const NOT_DUE_CLEANUP_JOB_MINUTES = 30, CLEANUP_FINALIZE_RESERVE_MS = 2 * 60 * 1000;
+// Exact production plan from accepted release94 / daily23 controller
+// b38fc96138e2465db99f25ab0da52cabc834ed1d.
+// Keep its original source, pricing and predecessor bindings byte-for-byte.
+const RETAINED_SERVING_PLAN_SHA256 = 'a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a';
 const need = (value, code) => { if (!value) throw Error('china_daily_entry_' + code); };
 const safeCode = error => /^china_[a-z0-9_]{1,150}$/.test(error?.message ?? '') ? error.message : 'china_daily_entry_failed';
 const gitAt = root => args => {
@@ -89,7 +98,23 @@ export async function readChinaDailyPlans(root = ROOT) {
   let codePlan;
   try { codePlan = JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next/china-code-serving-plan.json'), 'utf8')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
-  const servingPlans = [servingPlan, ...(codePlan === undefined ? [] : [codePlan])];
+  let retainedBytes, retainedPlan;
+  try { retainedBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-serving-plan.json')); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  // A prospective DTO release must not remove its accepted predecessor from
+  // ordinary daily selection. Historical profiles without this binding keep
+  // their prior plan set; an orphaned or malformed new binding fails closed.
+  if (retainedBytes !== undefined
+    || codePlan?.runtimeSha === JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF.runtimeSha
+    || codePlan?.retainedRuntime === JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF.runtimeSha) {
+    need(retainedBytes !== undefined, 'retained_plan_required');
+    need(createHash('sha256').update(retainedBytes).digest('hex') === RETAINED_SERVING_PLAN_SHA256, 'retained_plan_source');
+    retainedPlan = JSON.parse(retainedBytes);
+    need(isJapanChassisFixtureCompatibilityProfile(retainedPlan) && isJapanChassisPublicDtoProfile(codePlan)
+      && codePlan.retainedRuntime === retainedPlan.runtimeSha, 'retained_plan_profile');
+  }
+  const servingPlans = [servingPlan, ...(codePlan === undefined ? [] : [codePlan]),
+    ...(retainedPlan === undefined ? [] : [retainedPlan])];
   need(pricingPlan.version === 1 && pricingPlan.market === 'china' && pricingPlan.minimumYear === 2014
     && [pricingPlan.runtimeSha, pricingPlan.runtimeTree, pricingPlan.retainedRuntime].every(value => SHA.test(value ?? ''))
     && servingPlans.every(plan => plan?.version === 1 && plan.market === 'china' && plan.minimumYear === 2014

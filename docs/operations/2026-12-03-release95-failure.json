@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "kind": "release95-frozen-rejection-diagnosis-v1",
+  "accepted": false,
+  "runId": 47027276596,
+  "runNumber": 95,
+  "attempt": 1,
+  "markerSha": "6170870d5fe27c80b60416a4bfbc149fe0248811",
+  "jobId": 143983175019,
+  "runtimeSha": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+  "runtimeTree": "2ff28e4af54110e2ade95b939e9ca18db2ffedd0",
+  "nativeStatus": "completed",
+  "nativeConclusion": "failure",
+  "jobStartedAt": "2026-12-03T03:23:35Z",
+  "jobCompletedAt": "2026-12-03T03:38:28Z",
+  "failedStep": {
+    "number": 27,
+    "name": "Verify selection social previews, clipboard recovery and accepted behavior on the exact runtime",
+    "conclusion": "failure",
+    "started_at": "2026-12-03T03:36:50Z",
+    "completed_at": "2026-12-03T03:38:07Z"
+  },
+  "followingSteps": [
+    {
+      "number": 28,
+      "name": "Build the verified source and check its image roundtrip",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 29,
+      "name": "Restore the exact previously built combined image and repeat its isolated roundtrip",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 30,
+      "name": "Publish the code with existing China bytes and automatic rollback",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 31,
+      "name": "Preserve bounded saved Japan failure metadata after an unsuccessful publication",
+      "conclusion": "skipped"
+    }
+  ],
+  "error": {
+    "name": "TimeoutError",
+    "message": "page.waitForFunction: Timeout 30000ms exceeded.",
+    "file": "tests/browser/dealer-selection.mjs",
+    "line": 176,
+    "column": 97,
+    "condition": "Math.abs(scrollY - beforeClose) < 3",
+    "phase": "first mobile close button, before Back branch",
+    "viewport": {
+      "width": 390,
+      "height": 900
+    }
+  },
+  "loggedGeometry": {
+    "scrollY": 942,
+    "scrollHeight": 3090,
+    "viewport": 900,
+    "bodyStyle": "",
+    "restoration": "auto",
+    "catalogTop": 195.59375,
+    "scrollMarginTop": "90px",
+    "scrollBehavior": "smooth"
+  },
+  "dealerReport": {
+    "passed": false,
+    "source": {
+      "runtimeSha": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+      "runtimeTreeSha": "2ff28e4af54110e2ade95b939e9ca18db2ffedd0"
+    },
+    "startedAt": "2026-12-03T03:37:34.334Z",
+    "finishedAt": "2026-12-03T03:38:07.202Z",
+    "completedLegacyFlowCount": 0,
+    "caseIds": [
+      "mobile-native"
+    ],
+    "externalRequestCount": 0,
+    "pageErrorCount": 0,
+    "realMessengerDeliveryTested": false,
+    "sha256": "dc871eca700f8a365e8f99ee751ca3ca30fbe7b7d4431661c4631917718d8b40"
+  },
+  "archiveProofs": [
+    {
+      "id": 15682881464,
+      "name": "china-photo-code-release-result",
+      "bytes": 40842,
+      "digest": "sha256:1029bf0d50f80f05bb893a49648a79e3a8254fb3f40b97807f7ff880d7ed40ec",
+      "nativeRunId": 47027276596
+    },
+    {
+      "id": 15682252470,
+      "name": "selection-social-preview-fixtures",
+      "bytes": 3757619,
+      "digest": "sha256:2744591c5e7692235026c6f2aae1e31f661c4b98c77f9d5e76258a27c8948f4c",
+      "nativeRunId": 47027276596
+    }
+  ],
+  "actualAggregateFiles": 11,
+  "actualFixtureFiles": 58,
+  "actualFixtureJsonReports": 4,
+  "fullyDecodedPngs": 54,
+  "dealerFailurePngAvailable": false,
+  "failureScreenshotReason": "Test catch writes failure-390.png but the active selection-social-preview-fixtures upload includes dealer-selection/*.json only. Other preserved PNGs are from prepared-city, offer-share, and sanctions-guide fixtures.",
+  "dealerTestUnchangedVsRetainedRuntime": true,
+  "dealerTestSha256": "65c0c5800c1578262d9d8ec561e0482847892b0458e270b7037dde6d0d706051",
+  "dealerFixtureUnchangedVsRetainedRuntime": true,
+  "dealerFixtureSha256": "c44306350bcbef2f2e43a4fd4daf145dbfa31841047226ea23485ad88edf5e85",
+  "frozenAuditor": {
+    "exitCode": 1,
+    "result": {
+      "passed": false,
+      "errorCode": "native_run"
+    },
+    "freezeSha256": "1d1ef3be1c90164c8c2133944d6c84ecbf4f3a2891fafeae639eaacb7d318410",
+    "pythonSha256": "ffed59e87467726723c03500743993945c5211d894a626b474e3825cba679aa9",
+    "javascriptSha256": "fbd690f1f1e0735e8dd9fc2165fdf3e9f5ae9694431a9fe6474b9dbf462144c1",
+    "rejectionSha256": "79be128174efe4f58425025f3de919c8ca5f3aea32e62bb3541c06e8d99a2038",
+    "criteriaChanged": false
+  },
+  "nativeInputSha256": {
+    "run.json": "0cc401ac1feea923d2bd86cedfe684993ea22c9ffb9030dde217fdd50046824b",
+    "jobs-native.json": "2dcd51ef2d93de8dc36ca0d8882da50a9d17a2539fb5ca4aa34138350f349568",
+    "artifacts-native.json": "d9bdb38e4a24476697a95e3f2c9032c60c2241977e251b4402353d0b79c1b0be",
+    "job.log": "800c0cf06bb7d00b3a651b8e30bf0964fd0efc240ef7fc24521a4afd5c173e3a",
+    "aggregate.zip": "1029bf0d50f80f05bb893a49648a79e3a8254fb3f40b97807f7ff880d7ed40ec",
+    "fixtures.zip": "2744591c5e7692235026c6f2aae1e31f661c4b98c77f9d5e76258a27c8948f4c"
+  },
+  "rootCauseEstablished": false,
+  "limits": [
+    "Failure is in an offline local fixture; its geometry does not establish the cause of production behavior.",
+    "The exact beforeClose value was not printed on failure; the setup requests an instant scroll to 900.",
+    "No image build, image restore, or publication step executed in this attempt.",
+    "The failed dealer screenshot and later fixture reports were not present in the actual uploaded archives.",
+    "The frozen auditor rejects the native failed run before acceptance-report validation. Its criteria were not changed."
+  ],
+  "observedAt": "2026-12-03T03:43:03.004926+00:00"
+}

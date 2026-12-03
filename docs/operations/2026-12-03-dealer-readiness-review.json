@@ -1,0 +1,24 @@
+{
+  "kind": "read-only-proposed-dealer-readiness-review",
+  "baseTestSha256": "65c0c5800c1578262d9d8ec561e0482847892b0458e270b7037dde6d0d706051",
+  "proposedTestSha256": "b8f69a3635fdfb26fe9a1b48fb0191a2252a0985ccdd8eb5a83b5fcfaf2d58c3",
+  "change": "One added geometry readiness wait immediately after selection panel reopen, identical to the existing first-open predicate.",
+  "exactlyOneAddedLine": true,
+  "removingAdditionRestoresAllOriginalBytes": true,
+  "syntaxPassed": true,
+  "checksUnchanged": {
+    "buttonBackLoop": true,
+    "beforeCloseInstant900": true,
+    "beforeCloseGreater500": true,
+    "closeRestorationLess3": true,
+    "delayedRestorationLess3": true,
+    "externalRequestsEmpty": true,
+    "pageErrorsEmpty": true
+  },
+  "blockers": [],
+  "browserTestExecuted": false,
+  "release95RootCauseEstablished": false,
+  "acceptanceProof": false,
+  "limitation": "Source review establishes a constrained fixture precondition change. It does not prove the cause of the release95 timeout or the effectiveness of this change in a browser. Application and fixture edits are absent from this proposed file; the eventual commit must independently preserve exact9171 application bytes.",
+  "reviewHarnessNote": "An initial uniqueness assertion used the open-panel line alone, which occurs twice. The final check binds the unique preceding reload/150ms context; the proposed file was not edited."
+}

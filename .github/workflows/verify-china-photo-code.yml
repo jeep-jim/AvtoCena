@@ -7,6 +7,7 @@ on:
       - .github/workflows/catalog-next-china-photo-release.yml
       - .github/operations/catalog-next/china-code-serving-plan.json
       - .github/operations/catalog-next/china-serving-plan.json
+      - .github/operations/catalog-next/china-retained-serving-plan.json
       - .github/operations/catalog-next/runtime-test-compatibility.patch
       - scripts/catalog-next/code-*.mjs
       - scripts/catalog-next/photo-code-scope.mjs
@@ -471,6 +472,14 @@ jobs:
           fi
           cd "$GITHUB_WORKSPACE"
           node scripts/catalog-next/selection-social-preview-browser.mjs .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$CORRECTIONS_RUNTIME_SHA" "$RUNNER_TEMP/selection-social-preview-fixture-proof.json"
+      - name: Preserve dealer-selection failure screenshots
+        if: failure() && (steps.photo_scope.outputs.japan_mini_related_count_required == 'true' || steps.photo_scope.outputs.selection_social_preview_required == 'true')
+        uses: actions/upload-artifact@v4
+        with:
+          name: dealer-selection-failure-screenshots
+          path: ${{ runner.temp }}/china-serving-runtime-*/artifacts/dealer-selection/*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Preserve exact MINI and related-count preservation evidence
         if: always() && steps.photo_scope.outputs.japan_mini_related_count_required == 'true'
         uses: actions/upload-artifact@v4

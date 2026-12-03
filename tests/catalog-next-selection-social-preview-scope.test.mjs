@@ -116,6 +116,24 @@ test('both workflow paths bind the new fixture matrix before publication while p
       assert(text.includes('node tests/browser/'+name+'.mjs'),name);
     assert(text.includes('node scripts/catalog-next/selection-social-preview-browser.mjs '));
     assert(text.includes('name: selection-social-preview-fixtures'));
+    const steps=text.split(/\n      - /);
+    const diagnostics=steps.filter(step=>step.startsWith('name: Preserve dealer-selection failure screenshots\n'));
+    assert.equal(diagnostics.length,1,filename+': exactly one dealer diagnostic upload');
+    const diagnostic=diagnostics[0];
+    assert(diagnostic.includes("if: failure() && (steps.photo_scope.outputs.japan_mini_related_count_required == 'true' || steps.photo_scope.outputs.selection_social_preview_required == 'true')"));
+    assert(diagnostic.includes('uses: actions/upload-artifact@v4'));
+    assert(diagnostic.includes('name: dealer-selection-failure-screenshots'));
+    assert(diagnostic.includes('path: ${{ runner.temp }}/china-serving-runtime-*/artifacts/dealer-selection/*.png'));
+    assert(diagnostic.includes('if-no-files-found: ignore'));
+    assert(diagnostic.includes('retention-days: 7'));
+    assert.equal(diagnostic.includes('continue-on-error:'),false);
+    // Dealer screenshots are diagnostics, not part of either sealed success proof.
+    for(const name of ['japan-mini-related-count-fixtures','selection-social-preview-fixtures']){
+      const uploads=steps.filter(step=>step.includes('\n          name: '+name+'\n'));
+      assert.equal(uploads.length,1,filename+': '+name);
+      assert(uploads[0].includes('/artifacts/dealer-selection/*.json'));
+      assert.equal(uploads[0].includes('/artifacts/dealer-selection/*.png'),false);
+    }
     for (const name of ['japan-sanctions-guide','catalog-load-more','catalog-navigation-recovery','home-count','mobile-filter-overlays',
       'sticky-catalog','catalog-sidebar-check','crm-mobile-layout','qr-gallery-preview','review-management','site-chat','cookie-notice'])
       assert(text.includes('node tests/browser/'+name+'.mjs'),name);

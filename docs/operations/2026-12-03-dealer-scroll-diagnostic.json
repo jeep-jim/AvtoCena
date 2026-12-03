@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "kind": "dealer-scroll-single-native-diagnostic-result",
+  "diagnosticOnly": true,
+  "acceptanceProof": false,
+  "productionObservation": false,
+  "native": {
+    "repository": "jeep-jim/AvtoCena",
+    "runId": 47031833535,
+    "jobId": 143998313253,
+    "attempt": 1,
+    "branch": "work/dealer-scroll-investigation-20261203",
+    "controllerSha": "b24917082814212fa59e7f0a44f1bc222b30d5a1",
+    "controllerTreeSha": "575f37cc1ec532b427c494be20caa32b9c60d65d",
+    "conclusion": "success",
+    "jobCompletedAt": "2026-12-03T04:00:57Z",
+    "jobCompletedAtAsiaKrasnoyarsk": "2026-12-03T11:00:57+07:00",
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47031833535"
+  },
+  "sourceBinding": {
+    "controllerSha": "b24917082814212fa59e7f0a44f1bc222b30d5a1",
+    "baseSha": "7ebd813acfa60f937959d1ba6a0c006ffdd5d619",
+    "runId": "47031833535",
+    "attempt": "1",
+    "runtimeSha": "9171d1b33d5ba543c2ee81b9bd83761a0ef9649a",
+    "runtimeTreeSha": "2ff28e4af54110e2ade95b939e9ca18db2ffedd0",
+    "originalTestSha256": "65c0c5800c1578262d9d8ec561e0482847892b0458e270b7037dde6d0d706051",
+    "fixtureSha256": "c44306350bcbef2f2e43a4fd4daf145dbfa31841047226ea23485ad88edf5e85",
+    "verified": true,
+    "diagnosticOnly": true,
+    "acceptanceProof": false,
+    "instrumentedTestSha256": "97c92ac147f17540baacbaaa4457e4ec031235a896600d5482508f228f051b4a",
+    "insertOnly": true,
+    "originalAssertionsPreserved": true,
+    "passiveProbeChecksPassed": true
+  },
+  "artifact": {
+    "id": 15683792956,
+    "name": "dealer-scroll-diagnostic-only",
+    "bytes": 297189,
+    "sha256": "393ef416de9043ff0aa34e8cab7021296b95ad1bb59f781f00d5dc452a94fb4e",
+    "digestMatchesGitHubApi": true,
+    "digestMatchesNativeLog": true,
+    "fileCount": 10,
+    "pngCount": 6,
+    "files": [
+      {
+        "path": "diagnostic-source-binding.json",
+        "bytes": 676,
+        "sha256": "df92c95d9e23bbe2d88db1f3704282d5d3be15627d74f09f81fb7c56b3584dec"
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/390.png",
+        "bytes": 38765,
+        "sha256": "f95d65554b27977bcae22861348dcc3b03a9e95e8ebdf7be6cb79bdf7a39efe2"
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/1440.png",
+        "bytes": 67754,
+        "sha256": "786b5be78c3ae58c99c4691680fb233a193ebb157a26bef648e256c90c4ac8db"
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/canonical-selection.png",
+        "bytes": 38453,
+        "sha256": "9f4ebfce06529233a49618a6bc0aa553216839afc3b5f71d6c1a028779e95ab8"
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/multiselect-1440.png",
+        "bytes": 117905,
+        "sha256": "730517a8816007f672a5ea652608862c98a715dd2bea6a3010dad2be8f22e24c"
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/results.json",
+        "bytes": 1972,
+        "sha256": "239fd3212628279dfd535dcacf6783292451f7c1abd0b2e272e674007e6f42f9"
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/multiselect-390.png",
+        "bytes": 18715,
+        "sha256": "78adf2dc1ef2f9269c12913df4d3352597b7d21db5316d876d7a9ec64014b411"
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/scroll-probe-1440.json",
+        "bytes": 3318,
+        "sha256": "f3b86f1fb4c639ddeb19bb3219cf7050cfb5b379c09a9b793dc923f974dba868"
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/scroll-probe-390.json",
+        "bytes": 19929,
+        "sha256": "1c7ca5812ca47a5c072e6efbcdae3162ac581b69e3b183e58f9f816c89294b49"
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/sharing-miniapp-390.png",
+        "bytes": 32045,
+        "sha256": "93fa19a572d27c15c71e85b331e858a62f739ab0e444d8c504dbfaed9cf588f6"
+      }
+    ],
+    "pngs": [
+      {
+        "path": "runtime/artifacts/dealer-selection/390.png",
+        "width": 390,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/1440.png",
+        "width": 1440,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/canonical-selection.png",
+        "width": 390,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/multiselect-1440.png",
+        "width": 1440,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/multiselect-390.png",
+        "width": 390,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true
+      },
+      {
+        "path": "runtime/artifacts/dealer-selection/sharing-miniapp-390.png",
+        "width": 390,
+        "height": 900,
+        "mode": "RGB",
+        "fullyDecoded": true
+      }
+    ]
+  },
+  "originalReport": {
+    "passed": true,
+    "caseIds": [
+      "mobile-native",
+      "mobile-native-error-clipboard",
+      "mobile-miniapp-clipboard",
+      "desktop-clipboard"
+    ],
+    "legacyFlowWidths": [
+      390,
+      1440
+    ],
+    "externalRequestCount": 0,
+    "pageErrorCount": 0,
+    "realMessengerDeliveryTested": false
+  },
+  "originalLogFacts": [
+    {
+      "at": "2026-12-03T04:00:37.9519981Z",
+      "message": "close button: restored 900px"
+    },
+    {
+      "at": "2026-12-03T04:00:37.9825131Z",
+      "message": "close back: restored 900px"
+    },
+    {
+      "at": "2026-12-03T04:00:39.0246325Z",
+      "message": "delayed response after close: restored 900px"
+    }
+  ],
+  "traces": [
+    {
+      "width": 390,
+      "sha256": "1c7ca5812ca47a5c072e6efbcdae3162ac581b69e3b183e58f9f816c89294b49",
+      "bytes": 19929,
+      "eventCount": 38,
+      "dropped": 0,
+      "firstEventEpochMs": 1796270445919,
+      "lastEventEpochMs": 1796270446666,
+      "checkpoints": [
+        {
+          "epochMs": 1796270437865,
+          "width": 390,
+          "method": "button",
+          "beforeClose": 900
+        },
+        {
+          "epochMs": 1796270437953,
+          "width": 390,
+          "method": "back",
+          "beforeClose": 900
+        }
+      ],
+      "bodyFixedEventCount": 0,
+      "bodyTopObservedEventCount": 0
+    },
+    {
+      "width": 1440,
+      "sha256": "f3b86f1fb4c639ddeb19bb3219cf7050cfb5b379c09a9b793dc923f974dba868",
+      "bytes": 3318,
+      "eventCount": 7,
+      "dropped": 0,
+      "firstEventEpochMs": 1796270452531,
+      "lastEventEpochMs": 1796270452641,
+      "checkpoints": [],
+      "bodyFixedEventCount": 0,
+      "bodyTopObservedEventCount": 0
+    }
+  ],
+  "firstButton": {
+    "beforeClose": 900,
+    "checkpointEpochMs": 1796270437865,
+    "bodyLockCapturedScrollY": null,
+    "bodyUnlockScrollY": null,
+    "bodyHistoryGeometryBoundToCheckpoint": false,
+    "firstRetainedEventAfterCheckpointMs": 8054,
+    "originalRestorationAssertionPassed": true,
+    "expectedRestoration": 900,
+    "originalTolerancePxExclusive": 3,
+    "exactRestoredScrollY": null,
+    "originalLogPrintsExpectedValue": true
+  },
+  "findings": {
+    "failureReproduced": false,
+    "release95RootCauseEstablished": false,
+    "firstDocumentTracePreserved": false,
+    "traceLimitation": "Browser buffer is document-local and exported only at scenario finally. Later original reload/goto replaces it before a successful scenario finishes. Node-side beforeClose checkpoints persist separately. The retained mobile buffer starts after both closure checkpoints; dropped=0 does not establish cross-document coverage.",
+    "sourceGap": "Original test line160 waits for selection panel visibility after reopening but has no geometry readiness wait equivalent to line124. This source precondition gap is independent of proving the cause of the release95 timeout.",
+    "conditionalCorrection": "Adding the existing line124 geometry predicate after line160 can isolate the intended initial condition while preserving button/back, beforeClose=900 setup and <3px restoration assertions. This diagnostic does not prove it fixes release95."
+  },
+  "limits": [
+    "No production or supplier observation. The original fixture blocked external browser requests and reported none.",
+    "Passive observations can perturb browser scheduling; success does not prove the absence of a race.",
+    "First-button body top, numeric geometry and history were not retained in this successful run and must not be inferred from the later document.",
+    "Release95 failure and CI191 original-test success remain separate historical outcomes.",
+    "No rerun, application change or GitHub write was performed by this audit.",
+    "The original log prints the expected value 900, not a separately captured post-close scrollY. The passing unchanged assertion establishes abs(scrollY-900)<3 at its check; exact post-close scrollY was not retained."
+  ]
+}
