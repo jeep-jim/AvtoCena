@@ -358,6 +358,10 @@ export function createAjesClient(deps:Dependencies) {
           }
           if(rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw invalidResponse('page_shape','row_not_object');
           if(query.kind==='detail'&&rows.some(r=>r.ID!==query.id))throw new AjesUnavailable('identity_mismatch');
+          // An empty exact-ID response has no confirmed withdrawal evidence.
+          // Keep the existing bounded stale recovery and visitor cooldown; do
+          // not share an unconfirmed absence as a fresh 30-minute detail hit.
+          if(query.kind==='detail'&&rows.length===0)throw new AjesUnavailable('empty_response');
           if(query.kind==='census'){
             const {parseAjesCensusGroups}=await import('./ajes-census-protocol');
             let groups;try{groups=parseAjesCensusGroups(rows,query.censusFields);}catch{throw invalidResponse('aggregate_shape','total_invalid');}
@@ -580,6 +584,9 @@ export function createAjesClient(deps:Dependencies) {
         }
         throw error;
       }).then(value=>{
+        // A visitor-local recovery hit can outlive the source's seventh day.
+        // Recheck the original identity/age at return, without another request.
+        if(query.kind==='detail'&&value.stale&&!isUsable(value))throw new AjesUnavailable(cooling(quotaKey)||cooling('visitor:'+clientIp)||cooling(visitorKey)||'empty_response');
         if(query.kind==='list'){
           observeRows(value);
           if(beforeBarrier(value)){
