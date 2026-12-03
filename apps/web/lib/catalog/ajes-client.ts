@@ -358,6 +358,15 @@ export function createAjesClient(deps:Dependencies) {
           }
           if(rows.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw invalidResponse('page_shape','row_not_object');
           if(query.kind==='detail'&&rows.some(r=>r.ID!==query.id))throw new AjesUnavailable('identity_mismatch');
+          // An empty exact-ID response has no confirmed withdrawal evidence.
+          // Keep the existing bounded stale recovery and visitor cooldown; do
+          // not share an unconfirmed absence as a fresh 30-minute detail hit.
+          if(query.kind==='detail'&&rows.length===0)throw new AjesUnavailable('empty_response');
+          // Missing source identity fields cannot confirm an absent vehicle.
+          // Keep this response in the existing typed recovery/cooldown path;
+          // complete rows still pass the unchanged admission policy below.
+          if(query.kind==='detail'&&(!ajesText(rows[0].MARKA_NAME)||!ajesText(rows[0].MODEL_NAME)))
+            throw new AjesUnavailable('invalid_response');
           if(query.kind==='census'){
             const {parseAjesCensusGroups}=await import('./ajes-census-protocol');
             let groups;try{groups=parseAjesCensusGroups(rows,query.censusFields);}catch{throw invalidResponse('aggregate_shape','total_invalid');}
@@ -580,6 +589,9 @@ export function createAjesClient(deps:Dependencies) {
         }
         throw error;
       }).then(value=>{
+        // A visitor-local recovery hit of any kind can cross the seventh day.
+        // Recheck the original identity/age at return, without another request.
+        if(value.stale&&!isUsable(value))throw new AjesUnavailable(cooling(quotaKey)||cooling('visitor:'+clientIp)||cooling(visitorKey)||'empty_response');
         if(query.kind==='list'){
           observeRows(value);
           if(beforeBarrier(value)){
@@ -634,7 +646,11 @@ export function createAjesClient(deps:Dependencies) {
   return {readSavedSourceFields,read:async(input:unknown,clientIp:string)=>{
     const trace=startAjesReadTrace();
     try{
-      const value=await read(input,clientIp,undefined,trace),sourceReceipt=finishAjesReadReceipt(trace,value);
+      const value=await read(input,clientIp,undefined,trace);
+      // Include the fast recovery path, whose owner read may cross expiry.
+      const age=Date.now()-Date.parse(value?.observedAt||'');
+      if(value?.stale&&!(age>=0&&age<7*86400000))throw new AjesUnavailable(trace.reason||'empty_response');
+      const sourceReceipt=finishAjesReadReceipt(trace,value);
       return {...value,...(sourceReceipt?{sourceReceipt}:{})};
     }catch(error){
       if(!(error instanceof AjesUnavailable))throw error;

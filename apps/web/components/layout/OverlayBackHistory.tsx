@@ -1,5 +1,6 @@
 "use client";
 import {useEffect} from 'react';
+import {catalogFilterRemainsOpen,closeCatalogFilterDisclosure} from '@/components/catalog/CatalogFilterDisclosure';
 
 // Keep native Back (including the browser swipe gesture) inside the topmost
 // open window before returning to the preceding route. Preserve Next's state.
@@ -56,6 +57,9 @@ export function OverlayBackHistory(){
   const layerSelector='dialog[open],[role="dialog"][aria-modal="true"],[data-back-layer],.ac-mobile-filter-sheet';
   const visible=()=>Array.from(document.querySelectorAll<HTMLElement>(layerSelector)).filter(el=>el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden');
   const close=(element:HTMLElement)=>{
+   // Back can arrive during a streamed replacement with no sheet DOM yet.
+   // It is still an explicit close and must win when the new tree arrives.
+   if(!element.isConnected&&element.dataset.catalogFilterScope&&closeCatalogFilterDisclosure(element.dataset.catalogFilterScope))return;
    const native=element instanceof HTMLDialogElement?element:element.closest('dialog');
    if(native){if(native.dispatchEvent(new Event('cancel',{cancelable:true})))native.close();return;}
    const button=element.querySelector<HTMLButtonElement>('button[data-ac-mobile-close],button[aria-label^="Закрыть"],button[aria-label="Ко всем фотографиям"]');
@@ -67,7 +71,17 @@ export function OverlayBackHistory(){
    if(disposed)return;
    const elements=visible();
    if(travelling){if(closing&&!elements.includes(closing)){travelling=false;closing=null;}else return;}
-   const removed=steps.filter(step=>!elements.includes(step.element));
+   // A new results branch may replace the filter DOM while the visitor keeps
+   // that same sheet open. Transfer its existing history step instead of
+   // interpreting the replacement as a close button and rewinding the query.
+   for(const step of steps){
+    const scope=step.element.dataset.catalogFilterScope;
+    if(!scope||elements.includes(step.element)||step.url!==location.href)continue;
+    const replacement=elements.find(element=>element.matches('.ac-mobile-filter-sheet')&&element.dataset.catalogFilterScope===scope);
+    if(replacement)step.element=replacement;
+   }
+   const retained=(step:Step)=>elements.includes(step.element)||Boolean(step.url===location.href&&step.element.dataset.catalogFilterScope&&catalogFilterRemainsOpen(step.element.dataset.catalogFilterScope));
+   const removed=steps.filter(step=>!retained(step));
    if(removed.length){
     // A picker can change the query and start navigation before its overlay
     // closes. Promote that changed URL to a route entry; rewinding here would
@@ -76,7 +90,7 @@ export function OverlayBackHistory(){
      // A nested model picker can close before the outer filter sheet.
      // Rewinding even one step dispatches popstate to Next and cancels its
      // in-flight selection update. Retain the current route and outer layer.
-     const remaining=steps.filter(step=>elements.includes(step.element));
+     const remaining=steps.filter(retained);
      // The previous history entry already has the old outer token. Give the
      // retained layer a new token so one real Back still closes it.
      if(remaining.length)remaining[remaining.length-1]={...remaining.at(-1)!,token:crypto.randomUUID()};

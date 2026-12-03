@@ -6,6 +6,7 @@ import "../public-regression-fixes.css";
 import "../public-price-sheet-fix.css";
 import "../catalog-filter-compact.css";
 import {CookieNotice} from '@/components/legal/CookieNotice';
+import {CatalogFilterDisclosureProvider} from '@/components/catalog/CatalogFilterDisclosure';
 
 
 
@@ -292,7 +293,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   return (
     <>
       <span data-public-typography="onest" hidden aria-hidden="true"/><CookieNotice/>
-      {children}
+      <CatalogFilterDisclosureProvider>{children}</CatalogFilterDisclosureProvider>
       <style dangerouslySetInnerHTML={{ __html: publicPageFixes }} />
       <script dangerouslySetInnerHTML={{ __html: priceTrendTapGuard }} />
     </>

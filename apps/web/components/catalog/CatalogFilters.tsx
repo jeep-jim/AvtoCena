@@ -27,6 +27,7 @@ import { adoptJapanCatalogCity, japanCatalogCity, persistCity, readSelectedCity 
 import { parseEngineCc } from "../../lib/catalog/engine-input";
 
 import { CatalogFilterUiEnhancer } from "./CatalogFilterUiEnhancer";
+import {useCatalogFilterDisclosure} from "./CatalogFilterDisclosure";
 
 import "./MobileCatalogDropdowns.css";
 import Link from "next/link";
@@ -365,8 +366,8 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
   const [sortKey, setSortKey] = useState<SortKey>(initialSortState.key);
   const [sortDirection, setSortDirection] = useState<SortDir>(initialSortState.direction);
   const hasAdvancedValue = Boolean(initial.advanced === "1" || initial.color || initial.frameNumber || initial.chassis || initial.lotNumber || initial.auctionGrade || initial.bodyType || initial.transmission || initial.yearFrom || initial.yearTo || initial.budgetFrom || initial.budget || initial.budgetTo || initial.mileageFrom || initial.mileageTo || initial.engineFrom || initial.engineTo || (initial.fuel && initial.fuel !== "electric") || initial.drive);
-  const [expanded, setExpanded] = useState(hasAdvancedValue);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const disclosureScope=JSON.stringify([dealer?.id||"public",Boolean(dealer?.preview)]);
+  const {expanded,setExpanded,mobileOpen,setMobileOpen}=useCatalogFilterDisclosure(disclosureScope,hasAdvancedValue);
   const acknowledgedQuery = useRef(catalogQuery(draftFromInitial(initial), initialSortState.key, initialSortState.direction));
   useLayoutEffect(()=>restoreFilterScroll(),[initial]);
   // Server HTML can be visible before this component has its event handlers.
@@ -577,7 +578,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
 
     <StickyCatalogControls showAuctionDate={draft.market==="japan"&&draft.stock!=="green"} onOpenFilters={()=>{if(window.matchMedia("(max-width:1023px)").matches)setMobileOpen(true);else document.querySelector(".ac-catalog-filter-panel")?.scrollIntoView({block:"start",behavior:"smooth"});}} hidePrice={false} chips={chips} onRemove={removeFilter} sort={sortParam(sortKey,sortDirection)} onSort={value=>{const next=initialSort(value);setSortKey(next.key);setSortDirection(next.direction);}} hidden={mobileOpen}/>
 
-    {mobileOpen ? createPortal(<div className="ac-mobile-filter-backdrop fixed inset-0 z-[10040] flex items-end bg-black/65 lg:hidden" onClick={() => setMobileOpen(false)}><form data-no-route-loader="true" aria-busy={updating} method="get" onKeyDownCapture={captureFilterKeyDown} onBlurCapture={captureFilterBlur} onPointerDownCapture={captureFilterPointerDown} onSubmit={(event) => event.preventDefault()} role="dialog" aria-modal="true" aria-label="Фильтры каталога" className="ac-mobile-filter-sheet flex w-full max-h-[91dvh] flex-col overflow-hidden rounded-t-[30px] bg-[var(--ac-surface)] text-[var(--ac-text)]" onClick={(event) => event.stopPropagation()}>
+    {mobileOpen ? createPortal(<div className="ac-mobile-filter-backdrop fixed inset-0 z-[10040] flex items-end bg-black/65 lg:hidden" onClick={() => setMobileOpen(false)}><form data-no-route-loader="true" data-catalog-filter-scope={disclosureScope} aria-busy={updating} method="get" onKeyDownCapture={captureFilterKeyDown} onBlurCapture={captureFilterBlur} onPointerDownCapture={captureFilterPointerDown} onSubmit={(event) => event.preventDefault()} role="dialog" aria-modal="true" aria-label="Фильтры каталога" className="ac-mobile-filter-sheet flex w-full max-h-[91dvh] flex-col overflow-hidden rounded-t-[30px] bg-[var(--ac-surface)] text-[var(--ac-text)]" onClick={(event) => event.stopPropagation()}>
       <div className="ac-mobile-filter-header shrink-0 px-4 pt-1"><div className="mx-auto h-1 w-10 rounded-full bg-[var(--ac-muted)]/35" /><div className="flex items-center justify-between gap-2 py-2"><div className="min-w-0 flex items-center gap-2" role="status" aria-live="polite" aria-busy={updating}><span className="ac-pulse-dot ac-pulse-dot--status shrink-0" aria-hidden="true"><span /></span><span className="text-sm font-normal tabular-nums"><span data-catalog-filter-count-label>{countLabel}</span></span></div><button type="button" data-ac-react-close="1" data-ac-mobile-close="1" onClick={() => setMobileOpen(false)} className="ac-mobile-filter-collapse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--ac-muted)]" aria-label="Свернуть фильтры" title="Свернуть фильтры"><Chevron /></button></div></div>
       <div className="ac-hide-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
         <section className="ac-mobile-filter-section"><CatalogCityFilter city={selectedCity} onChange={changeCity} /></section>
