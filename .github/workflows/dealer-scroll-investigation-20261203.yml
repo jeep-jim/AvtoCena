@@ -1,0 +1,71 @@
+name: Diagnose exact9171 dealer scroll offline once
+on:
+  push:
+    branches: [work/dealer-scroll-investigation-20261203]
+    paths:
+      - .github/workflows/dealer-scroll-investigation-20261203.yml
+      - scripts/diagnostics/dealer-scroll-probe-loader.mjs
+permissions:
+  contents: read
+concurrency:
+  group: dealer-scroll-investigation-20261203
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/work/dealer-scroll-investigation-20261203' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: controller
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9171d1b33d5ba543c2ee81b9bd83761a0ef9649a
+          path: runtime
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: controller/package-lock.json
+      - name: Verify diagnostic scope and original runtime before dependencies
+        run: |
+          set -euo pipefail
+          node --check controller/scripts/diagnostics/dealer-scroll-probe-loader.mjs
+          node controller/scripts/diagnostics/dealer-scroll-probe-loader.mjs --verify-native runtime > diagnostic-source-binding.json
+      - name: Install the same dependency and browser versions as required CI
+        working-directory: controller
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          ln -s "$GITHUB_WORKSPACE/controller/node_modules" "$GITHUB_WORKSPACE/runtime/node_modules"
+          npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Run the unchanged dealer test once with passive observations
+        working-directory: runtime
+        env:
+          LIVE_ORIGIN: ''
+        run: |
+          set -euo pipefail
+          node --import "$GITHUB_WORKSPACE/controller/scripts/diagnostics/dealer-scroll-probe-loader.mjs" tests/browser/dealer-selection.mjs
+      - name: Preserve diagnostic traces and original results and screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dealer-scroll-diagnostic-only
+          path: |
+            diagnostic-source-binding.json
+            runtime/artifacts/dealer-selection/results.json
+            runtime/artifacts/dealer-selection/scroll-probe-*.json
+            runtime/artifacts/dealer-selection/*.png
+          if-no-files-found: warn
+          retention-days: 14
