@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "release98-successor-controller-identity-probe-v1",
+  "passed": true,
+  "controllerSha": "5050bc62e13ccce5414632baa9936f90988c1a79",
+  "oldControllerRejected": true,
+  "syntheticInitialQueuedRunAccepted": true,
+  "syntheticObjectsAreNotNativeEvidence": true,
+  "criteriaFunctionsUnchanged": true,
+  "historical33ProbesNotRerun": true
+}
