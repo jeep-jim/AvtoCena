@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "kind": "release96-independent-binding-review-v1",
+  "reviewer": "/root/repair_china_retention",
+  "readOnly": true,
+  "blockingFindings": 0,
+  "scope": [
+    "binding/freeze/source/native guards",
+    "CLI separation of source preflight and acceptance",
+    "one-time local finalizer",
+    "mandatory CORE_FILES coverage and PREPARED to FREEZE preservation"
+  ],
+  "reviewedFiles": {
+    "offline_release_audit.py": "1ebc25866fbe13f08a4b5983cb33295f0856179fc354978355aa2bcfe1343c94",
+    "finalize_invocation.py": "a31fe178658dc693023a90d661d22232b21d8dee96cf445d8045ac1113338b32"
+  },
+  "testsRerunByReviewer": false,
+  "checkedAt": "2026-12-03T04:27:09.530924+00:00"
+}

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "kind": "release96-auditor-binding-review-v1",
+  "reviewedAtUtc": "2026-12-03T04:28:22.236848+00:00",
+  "reviewer": "independent offline source review",
+  "controllerSha": "a5b281d3027721ded5a408922f015cb0b322bf67",
+  "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "scope": [
+    "offline_release_audit.py:binding/freeze/source/native/CLI",
+    "finalize_invocation.py:one-time local native invocation binding"
+  ],
+  "result": "no_blocking_finding_in_reviewed_scope",
+  "observedFiles": {
+    "offline_release_audit.py": {
+      "sha256": "1ebc25866fbe13f08a4b5983cb33295f0856179fc354978355aa2bcfe1343c94"
+    },
+    "finalize_invocation.py": {
+      "sha256": "a31fe178658dc693023a90d661d22232b21d8dee96cf445d8045ac1113338b32"
+    }
+  },
+  "checkedGuards": [
+    "Exact A5 controller / C69 runtime / retained1b7 identities",
+    "External PREPARED and final FREEZE digest pins",
+    "Required immutable CORE_FILES in finalizer and final auditor, including finalizer and both CI verifiers",
+    "Every PREPARED file hash is preserved in FREEZE",
+    "Native single marker commit with sole parent A5 and one modified marker path",
+    "Marker raw bytes match native compare Git blob SHA and exact operation/approvedSourceSha JSON",
+    "Native run96 attempt1 on main via push, repository and marker identity",
+    "Binding starts from nonterminal run with null conclusion",
+    "preparedAt < initial run.createdAt <= updatedAt <= frozenAt; final frozenAt < completed job time",
+    "CI192 exact A5 success precedes release and CI proof hash is fixed",
+    "Runtime sole parent, tree, eight paths, source bytes and pricing diff are checked",
+    "Source-preflight is explicitly unbound and emits distinct kind; ordinary final audit requires full binding and freeze hash"
+  ],
+  "limits": [
+    "Read-only source review of local preparation; no native marker or release acceptance was established by this review.",
+    "Historical95 auditor was not changed.",
+    "No additional test matrix, provider requests, production calls or GitHub writes were performed.",
+    "Test/probe results from the author are not independently claimed here."
+  ]
+}

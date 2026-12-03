@@ -1,0 +1,347 @@
+{
+  "version": 1,
+  "kind": "market-schedule-observation-v1",
+  "repository": "jeep-jim/AvtoCena",
+  "observation": {
+    "startedAtUtc": "2026-12-03T04:22:01Z",
+    "completedAtUtc": "2026-12-03T04:23:03Z",
+    "completedAtKrasnoyarsk": "2026-12-03T11:23:03+07:00",
+    "timezone": "Asia/Krasnoyarsk",
+    "mainSha": "a5b281d3027721ded5a408922f015cb0b322bf67",
+    "readOnly": true,
+    "githubWrites": 0,
+    "productionInvocations": 0
+  },
+  "latestRuns": {
+    "chinaDaily": {
+      "id": 46910850542,
+      "number": 23,
+      "attempt": 1,
+      "name": "China independent daily - accepted source and retained image",
+      "event": "schedule",
+      "workflowPath": ".github/workflows/catalog-next-china-daily.yml",
+      "headSha": "b38fc96138e2465db99f25ab0da52cabc834ed1d",
+      "branch": "main",
+      "status": "completed",
+      "conclusion": "success",
+      "createdAtUtc": "2026-12-02T15:08:02Z",
+      "runStartedAtUtc": "2026-12-02T15:08:02Z",
+      "updatedAtUtc": "2026-12-02T18:13:21Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46910850542",
+      "jobs": [
+        {
+          "id": 143587329548,
+          "name": "refresh",
+          "headSha": "b38fc96138e2465db99f25ab0da52cabc834ed1d",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAtUtc": "2026-12-02T15:37:51Z",
+          "completedAtUtc": "2026-12-02T18:13:18Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46910850542/job/143587329548"
+        }
+      ],
+      "jobsTotal": 1,
+      "newerRunsObserved": []
+    },
+    "chinaRetention": {
+      "id": 46938471615,
+      "number": 4,
+      "attempt": 1,
+      "name": "China independent post-acceptance retention",
+      "event": "workflow_run",
+      "workflowPath": ".github/workflows/catalog-next-china-retention.yml",
+      "headSha": "0ed5fa0f807aa1771dcc11b4950768dcd724a0fc",
+      "branch": "main",
+      "status": "completed",
+      "conclusion": "failure",
+      "createdAtUtc": "2026-12-02T18:19:16Z",
+      "runStartedAtUtc": "2026-12-02T18:19:16Z",
+      "updatedAtUtc": "2026-12-02T18:21:25Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46938471615",
+      "jobs": [
+        {
+          "id": 143666265698,
+          "name": "retain",
+          "headSha": "0ed5fa0f807aa1771dcc11b4950768dcd724a0fc",
+          "status": "completed",
+          "conclusion": "failure",
+          "startedAtUtc": "2026-12-02T18:20:14Z",
+          "completedAtUtc": "2026-12-02T18:20:59Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46938471615/job/143666265698"
+        }
+      ],
+      "jobsTotal": 1,
+      "newerRunsObserved": []
+    },
+    "japanCachedDetailRefresh": {
+      "id": 46897421952,
+      "number": 8,
+      "attempt": 1,
+      "name": "Refresh existing Japan detail cache with daily sweeps and bounded resumes",
+      "event": "schedule",
+      "workflowPath": ".github/workflows/japan-cached-detail-refresh.yml",
+      "headSha": "552a7f86b9093382683628ff9f6e070094ddde33",
+      "branch": "main",
+      "status": "completed",
+      "conclusion": "success",
+      "createdAtUtc": "2026-12-02T13:59:09Z",
+      "runStartedAtUtc": "2026-12-02T13:59:09Z",
+      "updatedAtUtc": "2026-12-02T14:02:19Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46897421952",
+      "jobs": [
+        {
+          "id": 143517519970,
+          "name": "refresh",
+          "headSha": "552a7f86b9093382683628ff9f6e070094ddde33",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAtUtc": "2026-12-02T13:59:15Z",
+          "completedAtUtc": "2026-12-02T14:02:19Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/46897421952/job/143517519970"
+        }
+      ],
+      "jobsTotal": 1,
+      "newerRunsObserved": []
+    }
+  },
+  "coverage": {
+    "nativeRunsEndpoint": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?branch=main&per_page=100",
+    "returnedCount": 100,
+    "newestCreatedAtUtc": "2026-12-03T04:15:06Z",
+    "oldestCreatedAtUtc": "2026-11-30T20:57:02Z",
+    "allThreeBaselineRunsPresent": true,
+    "conclusion": "No newer run for any of the three selected workflow paths was present in the returned latest-main run page."
+  },
+  "nonterminalRunQueries": {
+    "in_progress": {
+      "totalCount": 1,
+      "returnedCount": 1,
+      "runs": [
+        {
+          "id": 47033824403,
+          "number": 192,
+          "attempt": 1,
+          "name": "Verify reviewed catalog code and required market checks",
+          "event": "push",
+          "workflowPath": ".github/workflows/verify-china-photo-code.yml",
+          "headSha": "a5b281d3027721ded5a408922f015cb0b322bf67",
+          "branch": "main",
+          "status": "in_progress",
+          "conclusion": null,
+          "createdAtUtc": "2026-12-03T04:15:06Z",
+          "runStartedAtUtc": "2026-12-03T04:15:06Z",
+          "updatedAtUtc": "2026-12-03T04:15:11Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47033824403"
+        }
+      ]
+    },
+    "queued": {
+      "totalCount": 4,
+      "returnedCount": 4,
+      "runs": [
+        {
+          "id": 38994950593,
+          "number": 1942,
+          "attempt": 1,
+          "name": "Deploy to Yandex Cloud",
+          "event": "workflow_dispatch",
+          "workflowPath": ".github/workflows/deploy-yandex.yml",
+          "headSha": "8c4a9609a52743545a7a149c7a03b11481b13233",
+          "branch": "main",
+          "status": "queued",
+          "conclusion": null,
+          "createdAtUtc": "2026-10-17T02:26:51Z",
+          "runStartedAtUtc": "2026-10-17T02:26:51Z",
+          "updatedAtUtc": "2026-10-17T02:26:51Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/38994950593",
+          "jobsTotal": 0
+        },
+        {
+          "id": 38994894574,
+          "number": 19,
+          "attempt": 1,
+          "name": "Catalog live recovery · Japan from Prestige",
+          "event": "workflow_dispatch",
+          "workflowPath": ".github/workflows/catalog-live-recovery-japan-from-prestige.yml",
+          "headSha": "8c4a9609a52743545a7a149c7a03b11481b13233",
+          "branch": "main",
+          "status": "queued",
+          "conclusion": null,
+          "createdAtUtc": "2026-10-17T02:26:00Z",
+          "runStartedAtUtc": "2026-10-17T02:26:00Z",
+          "updatedAtUtc": "2026-10-17T02:26:00Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/38994894574",
+          "jobsTotal": 0
+        },
+        {
+          "id": 38994824794,
+          "number": 18,
+          "attempt": 1,
+          "name": "Catalog live recovery · Japan from Prestige",
+          "event": "workflow_dispatch",
+          "workflowPath": ".github/workflows/catalog-live-recovery-japan-from-prestige.yml",
+          "headSha": "8c4a9609a52743545a7a149c7a03b11481b13233",
+          "branch": "main",
+          "status": "queued",
+          "conclusion": null,
+          "createdAtUtc": "2026-10-17T02:24:56Z",
+          "runStartedAtUtc": "2026-10-17T02:24:56Z",
+          "updatedAtUtc": "2026-10-17T02:24:56Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/38994824794",
+          "jobsTotal": 0
+        },
+        {
+          "id": 31164670128,
+          "number": 4,
+          "attempt": 1,
+          "name": "Catalog strict · DubiCars exact source-only smoke",
+          "event": "push",
+          "workflowPath": ".github/workflows/catalog-strict-dubicars-smoke.yml",
+          "headSha": "600cdfbe95352a16a407b9ce5bc7101144dcfe4c",
+          "branch": "codex-strict-catalog-source-only",
+          "status": "queued",
+          "conclusion": null,
+          "createdAtUtc": "2026-08-07T09:08:57Z",
+          "runStartedAtUtc": "2026-08-07T09:08:57Z",
+          "updatedAtUtc": "2026-08-07T09:08:57Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/31164670128"
+        }
+      ]
+    },
+    "waiting": {
+      "totalCount": 0,
+      "returnedCount": 0,
+      "runs": []
+    },
+    "pending": {
+      "totalCount": 0,
+      "returnedCount": 0,
+      "runs": []
+    },
+    "requested": {
+      "totalCount": 0,
+      "returnedCount": 0,
+      "runs": []
+    }
+  },
+  "concurrencyObservation": {
+    "currentMarketNonterminalRuns": [],
+    "observedInProgressWorkflow": ".github/workflows/verify-china-photo-code.yml",
+    "observedInProgressRunId": 47033824403,
+    "legacyQueuedRowsObserved": 4,
+    "legacyMainQueuedRowsWithZeroJobs": 3,
+    "scope": "Native workflow run/job metadata only; no host process inventory or production lease read."
+  },
+  "configuredSchedules": {
+    "sourceSha": "a5b281d3027721ded5a408922f015cb0b322bf67",
+    "enabledSchedulerState": "unknown",
+    "actualFutureStartTime": "unknown",
+    "chinaDaily": {
+      "sourcePath": ".github/workflows/catalog-next-china-daily.yml",
+      "sourceSha256": "25914a75e91723d723634991b661058bcb5362b08732cb768c8e1235abf29450",
+      "concurrencyGroup": "catalog-next-china",
+      "cancelInProgress": false,
+      "queue": "max",
+      "primary": {
+        "cron": "0 14 * * *",
+        "nextNominalOccurrences": [
+          {
+            "utc": "2026-12-03T14:00:00Z",
+            "krasnoyarsk": "2026-12-03T21:00:00+07:00"
+          }
+        ]
+      },
+      "catchup": {
+        "cron": "17 0,3,6,9,12,15,18,21 * * *",
+        "nextNominalOccurrences": [
+          {
+            "utc": "2026-12-03T06:17:00Z",
+            "krasnoyarsk": "2026-12-03T13:17:00+07:00"
+          },
+          {
+            "utc": "2026-12-03T09:17:00Z",
+            "krasnoyarsk": "2026-12-03T16:17:00+07:00"
+          },
+          {
+            "utc": "2026-12-03T12:17:00Z",
+            "krasnoyarsk": "2026-12-03T19:17:00+07:00"
+          },
+          {
+            "utc": "2026-12-03T15:17:00Z",
+            "krasnoyarsk": "2026-12-03T22:17:00+07:00"
+          }
+        ]
+      },
+      "localCatchupTimes": [
+        "01:17",
+        "04:17",
+        "07:17",
+        "10:17",
+        "13:17",
+        "16:17",
+        "19:17",
+        "22:17"
+      ]
+    },
+    "chinaRetention": {
+      "sourcePath": ".github/workflows/catalog-next-china-retention.yml",
+      "sourceSha256": "6fdfd2a6ca060ab7784c7543f854d16130bd545fdcd11c037b01087ec7cdd95a",
+      "cron": null,
+      "trigger": "workflow_run completed for China independent daily - accepted source and retained image on main",
+      "jobRequiresSuccessfulProducer": true,
+      "concurrencyGroup": "catalog-next-china",
+      "cancelInProgress": false,
+      "queue": "max",
+      "nextNominalOccurrence": null
+    },
+    "japanCachedDetailRefresh": {
+      "sourcePath": ".github/workflows/japan-cached-detail-refresh.yml",
+      "sourceSha256": "2927f4ea0f91479056371b09ac205bc7934374055d28ac032a0b5a93f6c049c3",
+      "concurrencyGroup": "japan-cached-detail-refresh",
+      "cancelInProgress": false,
+      "cron": "17 * * * *",
+      "nextNominalOccurrences": [
+        {
+          "utc": "2026-12-03T05:17:00Z",
+          "krasnoyarsk": "2026-12-03T12:17:00+07:00"
+        },
+        {
+          "utc": "2026-12-03T06:17:00Z",
+          "krasnoyarsk": "2026-12-03T13:17:00+07:00"
+        },
+        {
+          "utc": "2026-12-03T07:17:00Z",
+          "krasnoyarsk": "2026-12-03T14:17:00+07:00"
+        }
+      ]
+    }
+  },
+  "interpretationLimits": [
+    "Schedule times are derived from the exact A5 workflow source in UTC and converted by UTC+07:00; they are not a promise that GitHub will enqueue or start a run at those times.",
+    "No newer run is not evidence that any scheduler is disabled. Enabled/disabled workflow state was not established.",
+    "The three current market workflows have no nonterminal run in the queried statuses. The repository-wide queue is not empty: four historical queued rows remain.",
+    "The three historical main queued rows currently expose zero jobs; this does not establish that they are cancelled or incapable of starting later.",
+    "No logs, fresh checkpoint, source-data state, GC queue or host resources were read in this observation. Workflow success does not by itself prove that Japan sweep coverage is complete.",
+    "Manual China daily invocation is not a retention-only mechanism and was neither invoked nor recommended. The natural not_due branch still requires runtime state, source-window and lease checks at execution time."
+  ],
+  "provenance": {
+    "main": "https://api.github.com/repos/jeep-jim/AvtoCena/git/ref/heads/main",
+    "runJobs": [
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/46910850542/jobs?filter=latest&per_page=100",
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/46938471615/jobs?filter=latest&per_page=100",
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/46897421952/jobs?filter=latest&per_page=100"
+    ],
+    "statusQueries": [
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?status=in_progress&per_page=100",
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?status=queued&per_page=100",
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?status=waiting&per_page=100",
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?status=pending&per_page=100",
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?status=requested&per_page=100"
+    ],
+    "workflowSources": [
+      "https://github.com/jeep-jim/AvtoCena/blob/a5b281d3027721ded5a408922f015cb0b322bf67/.github/workflows/catalog-next-china-daily.yml",
+      "https://github.com/jeep-jim/AvtoCena/blob/a5b281d3027721ded5a408922f015cb0b322bf67/.github/workflows/catalog-next-china-retention.yml",
+      "https://github.com/jeep-jim/AvtoCena/blob/a5b281d3027721ded5a408922f015cb0b322bf67/.github/workflows/japan-cached-detail-refresh.yml"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "kind": "release96-invocation-binding-v1",
+  "ready": true,
+  "controllerSha": "a5b281d3027721ded5a408922f015cb0b322bf67",
+  "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "runNumber": 96,
+  "attempt": 1,
+  "markerSha": "718c220ffa8f720bad8e90c0ec87cddfb41d2e92",
+  "markerTree": "16b9f7ab4bc4bc7d7b490f98d20c2ee8bad3c7dc",
+  "runId": 47036355498,
+  "nativeBaselineSha256": "d98e0482c8bcfc3585ca5fb693aaf83a550a8660c67e4e14b2b3b86bab661b75",
+  "generation": {
+    "generationId": "gen_china_46910850542_1",
+    "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+    "sourceObservedAt": "2026-12-02T16:25:40.464Z",
+    "sourceCursor": 13502909
+  },
+  "frozenBeforeEvaluatingOutcome": true
+}

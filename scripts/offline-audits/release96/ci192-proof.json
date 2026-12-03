@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "kind": "release96-ci192-proof-v1",
+  "passed": true,
+  "controllerSha": "a5b281d3027721ded5a408922f015cb0b322bf67",
+  "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+  "runId": 47033824403,
+  "runNumber": 192,
+  "attempt": 1,
+  "jobId": 144004956018,
+  "nativeConclusion": "success",
+  "completedAt": "2026-12-03T04:32:37Z",
+  "steps": 50,
+  "successfulSteps": 43,
+  "skippedSteps": 7,
+  "controllerTests": {
+    "tests": 3094,
+    "pass": 3063,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 31,
+    "todo": 0
+  },
+  "runtimeTests": {
+    "tests": 1187,
+    "pass": 1187,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "actualFixtureArchive": {
+    "id": 15685919089,
+    "sha256": "1c5c365ef3c88781fccce15e5c25726f4a3b42000175c78e7ff9f11178ac473b",
+    "bytes": 5045792,
+    "files": 90
+  },
+  "fullyDecodedPngs": 77,
+  "fixture": {
+    "passed": true,
+    "runtimeSha": "69b4e127f79fd0428259a26bf9f84c42ebe91ce3",
+    "runtimeTree": "054f28f3b1675f9d2e5876d428269a0a58b62aa5",
+    "reports": 11,
+    "cases": 82,
+    "pngs": 77,
+    "fixtureProofSha256": "3252f642ccacd34b229f685f04f1bfb9367cbf1dc225d80eacea086da37b1ce2"
+  },
+  "inputHashes": {
+    "run": "778322c621dcd7e782a6355dfa28455512c67273df6739dcdbc74bebfebcaf45",
+    "jobs": "0175d31b0d50b30ba138fc4d93f8a61cbfd92493dc4685cfc129271656ee0459",
+    "artifacts": "4258baa597df1af7f16a13388fd00bfa289f908c91e56b04a16a8794fb96e2e7",
+    "log": "1e01d4d351510d95937d92321c7ef45836fbf1f3858cc037a19dbfb8e0a55e3c",
+    "fixtures-zip": "1c5c365ef3c88781fccce15e5c25726f4a3b42000175c78e7ff9f11178ac473b"
+  },
+  "checkedAt": "2026-12-03T04:34:01.973385+00:00"
+}

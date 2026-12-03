@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "kind": "release96-binding-regression-probes-v1",
+  "passed": true,
+  "syntheticBindingPositive": true,
+  "syntheticObjectsAreNotReleaseEvidence": true,
+  "negativeCasesRejected": 30,
+  "results": [
+    {
+      "name": "wrong marker parent",
+      "rejected": true,
+      "errorCode": "marker_parent"
+    },
+    {
+      "name": "second marker parent",
+      "rejected": true,
+      "errorCode": "marker_parent"
+    },
+    {
+      "name": "extra marker path",
+      "rejected": true,
+      "errorCode": "marker_diff_bytes"
+    },
+    {
+      "name": "wrong marker blob",
+      "rejected": true,
+      "errorCode": "marker_diff_bytes"
+    },
+    {
+      "name": "wrong compare base",
+      "rejected": true,
+      "errorCode": "marker_compare"
+    },
+    {
+      "name": "wrong compare head",
+      "rejected": true,
+      "errorCode": "marker_compare"
+    },
+    {
+      "name": "wrong native head",
+      "rejected": true,
+      "errorCode": "initial_native_run"
+    },
+    {
+      "name": "native rerun",
+      "rejected": true,
+      "errorCode": "initial_native_run"
+    },
+    {
+      "name": "wrong native run number",
+      "rejected": true,
+      "errorCode": "initial_native_run"
+    },
+    {
+      "name": "foreign native repository",
+      "rejected": true,
+      "errorCode": "initial_native_run"
+    },
+    {
+      "name": "non-push invocation",
+      "rejected": true,
+      "errorCode": "initial_native_run"
+    },
+    {
+      "name": "already successful native outcome",
+      "rejected": true,
+      "errorCode": "native_outcome_already_known"
+    },
+    {
+      "name": "already failed native outcome",
+      "rejected": true,
+      "errorCode": "native_outcome_already_known"
+    },
+    {
+      "name": "CI completed after release",
+      "rejected": true,
+      "errorCode": "initial_native_time"
+    },
+    {
+      "name": "foreign CI head",
+      "rejected": true,
+      "errorCode": "ci_proof_binding"
+    },
+    {
+      "name": "failed CI proof",
+      "rejected": true,
+      "errorCode": "ci_proof_binding"
+    },
+    {
+      "name": "failed controller tests",
+      "rejected": true,
+      "errorCode": "ci_proof_tests"
+    },
+    {
+      "name": "partial PNG proof",
+      "rejected": true,
+      "errorCode": "ci_proof_fixture"
+    },
+    {
+      "name": "different fixture counts",
+      "rejected": true,
+      "errorCode": "ci_proof_fixture"
+    },
+    {
+      "name": "unbound invocation",
+      "rejected": true,
+      "errorCode": "invocation_unbound"
+    },
+    {
+      "name": "wrong bound runtime",
+      "rejected": true,
+      "errorCode": "binding_identity"
+    },
+    {
+      "name": "wrong bound controller",
+      "rejected": true,
+      "errorCode": "binding_identity"
+    },
+    {
+      "name": "wrong bound attempt",
+      "rejected": true,
+      "errorCode": "binding_identity"
+    },
+    {
+      "name": "missing external freeze hash",
+      "rejected": true,
+      "errorCode": "final_freeze_hash_required"
+    },
+    {
+      "name": "wrong external freeze hash",
+      "rejected": true,
+      "errorCode": "final_freeze_changed"
+    },
+    {
+      "name": "changed frozen core file",
+      "rejected": true,
+      "errorCode": "final_frozen_file_changed"
+    },
+    {
+      "name": "changed native baseline",
+      "rejected": true,
+      "errorCode": "frozen_native_baseline_changed"
+    },
+    {
+      "name": "wrong frozen marker tree",
+      "rejected": true,
+      "errorCode": "final_freeze_identity"
+    },
+    {
+      "name": "wrong frozen run number",
+      "rejected": true,
+      "errorCode": "final_freeze_identity"
+    },
+    {
+      "name": "changed prepared core binding",
+      "rejected": true,
+      "errorCode": "prepared_core_changed"
+    }
+  ]
+}
