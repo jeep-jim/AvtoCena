@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "kind": "filter-controls-model-apply-controller-patch-v1",
+  "baseSha": "5050bc62e13ccce5414632baa9936f90988c1a79",
+  "candidateRuntime": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "candidateTree": "105a853720cf186816b3a8704401cbd1390734a2",
+  "patchSha256": "095dbdf63ebd5e58d2612222fac93ef3109c7e00df4637d97d42c84727e0ec25",
+  "files": [
+    {
+      "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+      "beforeSha256": "4eab16f9117e9bc39f049dcf97df111583d36c2d2b59cd318eea948d38342e88",
+      "afterSha256": "409a7c631b04c78e036a7193d36cb8ca7489a37fd94db9e6ae11537acab36f49",
+      "bytes": 19108
+    },
+    {
+      "path": ".github/workflows/catalog-next-china-photo-release.yml",
+      "beforeSha256": "e3d4f1fc86705759cb9b9286842f9c6c6035112285644864c71249de54cac68b",
+      "afterSha256": "00f7d0b5102ed93314602c288b8c548aae117ef7b6ea6f0f3f6c7744d5999da8",
+      "bytes": 52753
+    },
+    {
+      "path": ".github/workflows/verify-china-photo-code.yml",
+      "beforeSha256": "dfa2523abca4e08fb3eeae7f914550f727b16b82fbfccad203879aeb7161d934",
+      "afterSha256": "58f18594987df323d336965274472b20c89df86d69fff077ace1e5df17bfee9f",
+      "bytes": 60592
+    },
+    {
+      "path": "scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs",
+      "beforeSha256": "186609c3dbccbe3c6ea0b508c7f17f198445ebe07dac7adaacfd65d03e09695a",
+      "afterSha256": "209f4f5872f23801df03991a8bc3458d173e17111ba385b5993c1a8834838e7d",
+      "bytes": 8672
+    },
+    {
+      "path": "scripts/catalog-next/release-host.py",
+      "beforeSha256": "6b61cb111d928f06130b8edd6ff1e47df681b80b2ec75685a936e03806639667",
+      "afterSha256": "991b2ed434d504bf9b3ee0ac92234c7a1e4f7aabab400dd16d10a7569010d2f3",
+      "bytes": 536045
+    },
+    {
+      "path": "tests/catalog-next-catalog-filter-controls-ui-browser.test.mjs",
+      "beforeSha256": "3d392bb59e438b89812a9e9f56d42696fceb33e980ad4079c14d7d9208375097",
+      "afterSha256": "072c6f286cbfd702bf0fbc11576b7199ed06f95f0304d97a987368db0080c93b",
+      "bytes": 12060
+    },
+    {
+      "path": "tests/catalog-next-catalog-filter-controls-ui-scope.test.mjs",
+      "beforeSha256": "303f6ea06e8edb16059ae7c46a8e1a870c70db62eb51aaedc339d2b93d67b8f9",
+      "afterSha256": "373be66928953c7975a2111bf48b62618c3b376eafd4140097c98b8b2010d54f",
+      "bytes": 10495
+    }
+  ],
+  "sourcePreparationSha256": "534e8fef1011d55809d79b0c152e9a9b3015f02eff1545a06112992058625df7"
+}

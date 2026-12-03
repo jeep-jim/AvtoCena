@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "kind": "catalog-filter-controls-fixture-alignment-runtime-manifest",
+  "baseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "baseTree": "f655925c5fca276b87e57b41b431a0586bf68d0a",
+  "priorFrozenCandidate": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "expectedTree": "105a853720cf186816b3a8704401cbd1390734a2",
+  "intendedBranch": "work/catalog-filter-controls-apply-20261203",
+  "files": [
+    {
+      "path": "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx",
+      "status": "modified",
+      "mode": "100644",
+      "before": {
+        "sha256": "5b7d76a4f9072f2e6e3b8821fd039192aa3cbc78dd32c7ec016924dc668269de",
+        "bytes": 21273,
+        "gitBlob": "6aa370332ba61a174890606d10dd723a4e381f12"
+      },
+      "priorF976": {
+        "sha256": "4cf4f590d4eff8aaccba34625a6aa23ceaed10c3c13e106da1b8339c35883f54",
+        "gitBlob": "781a9859faacc76b5d36cacf9d627b9a46b5eb77"
+      },
+      "after": {
+        "sha256": "4cf4f590d4eff8aaccba34625a6aa23ceaed10c3c13e106da1b8339c35883f54",
+        "bytes": 21323,
+        "gitBlob": "781a9859faacc76b5d36cacf9d627b9a46b5eb77"
+      },
+      "byteIdenticalToF976": true
+    },
+    {
+      "path": "apps/web/components/catalog/CatalogFilters.tsx",
+      "status": "modified",
+      "mode": "100644",
+      "before": {
+        "sha256": "ca5e5259f8bd650a2fb1a26dd9ab4355051bf15851b4bc366360dac319c298ca",
+        "bytes": 64208,
+        "gitBlob": "8da024909c88e44e546a7bb2c0cf3001c0e8beba"
+      },
+      "priorF976": {
+        "sha256": "c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd",
+        "gitBlob": "3d06008dedb130de22285f98eed00fd7ef800b63"
+      },
+      "after": {
+        "sha256": "c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd",
+        "bytes": 63877,
+        "gitBlob": "3d06008dedb130de22285f98eed00fd7ef800b63"
+      },
+      "byteIdenticalToF976": true
+    },
+    {
+      "path": "apps/web/components/catalog/VehicleModelSearch.tsx",
+      "status": "modified",
+      "mode": "100644",
+      "before": {
+        "sha256": "e99063b42e93443ec39196e9a3ee13d8920458b9d2105a135e4402af31ff18e6",
+        "bytes": 31909,
+        "gitBlob": "41375faead6d8338bec413354b4d6740891fa04b"
+      },
+      "priorF976": {
+        "sha256": "ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9",
+        "gitBlob": "5f752a97ce47b299874d7485ba1169ae7e2b6bac"
+      },
+      "after": {
+        "sha256": "ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9",
+        "bytes": 32847,
+        "gitBlob": "5f752a97ce47b299874d7485ba1169ae7e2b6bac"
+      },
+      "byteIdenticalToF976": true
+    },
+    {
+      "path": "apps/web/components/catalog/catalog-sidebar.css",
+      "status": "modified",
+      "mode": "100644",
+      "before": {
+        "sha256": "53446bc4653aad9598be894e0c553d6041cf0d5608c2ec4dd9a14b0b98ff20b1",
+        "bytes": 16186,
+        "gitBlob": "1e2da86faa8fe843c2d56fd76c4ea998a2022bff"
+      },
+      "priorF976": {
+        "sha256": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+        "gitBlob": "3f96c2801b55c136eccabdc160f31c433433a26c"
+      },
+      "after": {
+        "sha256": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+        "bytes": 16209,
+        "gitBlob": "3f96c2801b55c136eccabdc160f31c433433a26c"
+      },
+      "byteIdenticalToF976": true
+    },
+    {
+      "path": "tests/browser/catalog-filter-controls-fixture.tsx",
+      "status": "added",
+      "mode": "100644",
+      "before": null,
+      "priorF976": {
+        "sha256": "886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f",
+        "gitBlob": "20a0326cbd944eb2a2290fe979ce043f81584e20"
+      },
+      "after": {
+        "sha256": "886d7ee122d7864a5e9094cf3c0d4f87d3a24ddf53f4324bb3178fb96242879f",
+        "bytes": 3291,
+        "gitBlob": "20a0326cbd944eb2a2290fe979ce043f81584e20"
+      },
+      "byteIdenticalToF976": true
+    },
+    {
+      "path": "tests/browser/catalog-filter-controls.mjs",
+      "status": "added",
+      "mode": "100644",
+      "before": null,
+      "priorF976": {
+        "sha256": "c24c857faab1b3f1ee7a1438909a4c195ae5ff8b8f31ba95f0bcbac0010a1d57",
+        "gitBlob": "7f8807d48f2cc6457fc17020950b800f8f81e9f2"
+      },
+      "after": {
+        "sha256": "5b68bd4f0d8c2c991ce25f1f95661cca235b4f7bf91ee0252c15926d2d23a017",
+        "bytes": 23976,
+        "gitBlob": "8210f6ab870c1f7d84a951e3348f3d815ff4dff7"
+      },
+      "byteIdenticalToF976": false
+    },
+    {
+      "path": "tests/browser/model-search-controls.mjs",
+      "status": "modified",
+      "mode": "100644",
+      "before": {
+        "sha256": "73206d4875316eae9c8d8a3ab83fcb02d3c603f454ba460cb58832ddec117bf9",
+        "bytes": 9967,
+        "gitBlob": "96b1b8f6dca6bb2f611c2646582e7fad7f38e2cc"
+      },
+      "priorF976": {
+        "sha256": "73206d4875316eae9c8d8a3ab83fcb02d3c603f454ba460cb58832ddec117bf9",
+        "gitBlob": "96b1b8f6dca6bb2f611c2646582e7fad7f38e2cc"
+      },
+      "after": {
+        "sha256": "8c090e00d4baa5ea6f2bff1129c622a075d1b3752f5185b61d8c0b0d61edc7e5",
+        "bytes": 10470,
+        "gitBlob": "8567342d727cf214a716572f68784c11baa7f4be"
+      },
+      "byteIdenticalToF976": false
+    },
+    {
+      "path": "tests/browser/model-suggestions.mjs",
+      "status": "modified",
+      "mode": "100644",
+      "before": {
+        "sha256": "ec9b154d8776c74b744b0925937fd1b87a19c8049cca8e709fc3e78362610ec0",
+        "bytes": 12850,
+        "gitBlob": "523fcc3155094a0ba21d2079327a3c18abd5d57c"
+      },
+      "priorF976": {
+        "sha256": "ec9b154d8776c74b744b0925937fd1b87a19c8049cca8e709fc3e78362610ec0",
+        "gitBlob": "523fcc3155094a0ba21d2079327a3c18abd5d57c"
+      },
+      "after": {
+        "sha256": "cd646e6b835283517e3df45b4b6753f0572842c949b3f6982f5e4789ea71ff8d",
+        "bytes": 13667,
+        "gitBlob": "4577accde92cf366d2afa519013b09e807253ab7"
+      },
+      "byteIdenticalToF976": false
+    }
+  ],
+  "patch": {
+    "path": "catalog-filter-controls-eight-paths.patch",
+    "sha256": "f520ae7486021f68cd59a7aa82d2967780bce3ed19e752b20b6d26dec26f5c12",
+    "bytes": 50851
+  },
+  "deltaFromF976": {
+    "path": "three-driver-diff-vs-f976.patch",
+    "sha256": "3625943c579329e5b70ffdf50f3d0b1099cea88dfb7fc96c706948e3bd15fc8c",
+    "bytes": 6316
+  },
+  "pricingCompatibility": {
+    "baseSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "count": 359,
+    "priorF976Count": 358,
+    "additionalPaths": [
+      "tests/browser/model-search-controls.mjs"
+    ],
+    "removedPaths": []
+  },
+  "frozen": true,
+  "browserRun": false,
+  "nativePublished": false,
+  "localTreeConstruction": "Isolated index with exact native base entries; write-tree --missing-ok because unrelated historical blobs are sparse locally; all eight changed blobs exist."
+}

@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "kind": "catalog-filter-controls-fixture-alignment-preparation-package",
+  "baseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "expectedTree": "105a853720cf186816b3a8704401cbd1390734a2",
+  "sourceFrozen": true,
+  "browserPassClaimed": false,
+  "files": [
+    {
+      "path": "bundle-only.txt",
+      "sha256": "cfb7dd7c41946c81c2438c7f58931048da5d12f0ab65119edb54507a605d1ed0",
+      "bytes": 59
+    },
+    {
+      "path": "bundle-validation.json",
+      "sha256": "00b88e58fac7fe84903697d744cfe5a78e11f637e585927072cec6ac7cd0366f",
+      "bytes": 729
+    },
+    {
+      "path": "catalog-filter-controls-eight-paths.patch",
+      "sha256": "f520ae7486021f68cd59a7aa82d2967780bce3ed19e752b20b6d26dec26f5c12",
+      "bytes": 50851
+    },
+    {
+      "path": "catalog-filter-controls-vs-f976.diff",
+      "sha256": "799742076fc3c66a7a31ef51d2f2013144cffbb70c3b64783bbd75c3029115de",
+      "bytes": 2405
+    },
+    {
+      "path": "dependency-reuse.json",
+      "sha256": "0694bae6843aef6bc0245368dc52c6255c82dd2925ef19154d788e84d5977ff6",
+      "bytes": 1085
+    },
+    {
+      "path": "file-manifest.json",
+      "sha256": "626c2918280d72711b477fd9438e06c34d86caa2213f553d702d0ed335d6dc1f",
+      "bytes": 6806
+    },
+    {
+      "path": "model-search-controls-vs-f976.diff",
+      "sha256": "31e14478d42ef75c5d4a1f2707c4a1b3c57f901d5a89bd92ab90b32b798daa10",
+      "bytes": 1540
+    },
+    {
+      "path": "model-suggestions-vs-f976.diff",
+      "sha256": "ad9681ab5fe532800dc1b2c4b61f92f0831f8bf6057fe9a427b0b59fb17b4050",
+      "bytes": 2371
+    },
+    {
+      "path": "preparation-review.json",
+      "sha256": "f15f0a9acf6d91b0523f8771e05729880bea0a372b51b8c02d6276337d9a33f0",
+      "bytes": 4803
+    },
+    {
+      "path": "source-validation.json",
+      "sha256": "2478cea4b75108a93026fdf5a78bfdc54197d7d625fc0bbdb651d8024de5d81f",
+      "bytes": 1887
+    },
+    {
+      "path": "targeted-regressions.txt",
+      "sha256": "2677b8489de77a75750ebf30db5fac8ac6bab0faf6572f23e2740ced0a6b05de",
+      "bytes": 1416
+    },
+    {
+      "path": "targeted-validation.json",
+      "sha256": "472fd756d3f1db45ea0c8d14c26acd4e86fe96c05e71c20957af23d57cf2ada0",
+      "bytes": 1030
+    },
+    {
+      "path": "three-driver-diff-vs-f976.patch",
+      "sha256": "3625943c579329e5b70ffdf50f3d0b1099cea88dfb7fc96c706948e3bd15fc8c",
+      "bytes": 6316
+    }
+  ],
+  "ignoredLogFilesRequired": [],
+  "privateNativeLogsArchivesOrUserUploadsIncluded": false
+}

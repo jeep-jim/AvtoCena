@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "kind": "catalog-filter-controls-fixture-alignment-preparation",
+  "status": "source frozen; native browser validation pending",
+  "baseSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "priorFrozenRuntime": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "expectedTree": "105a853720cf186816b3a8704401cbd1390734a2",
+  "bindings": {
+    "patchSha256": "f520ae7486021f68cd59a7aa82d2967780bce3ed19e752b20b6d26dec26f5c12",
+    "manifestSha256": "626c2918280d72711b477fd9438e06c34d86caa2213f553d702d0ed335d6dc1f",
+    "threeDriverDiffSha256": "3625943c579329e5b70ffdf50f3d0b1099cea88dfb7fc96c706948e3bd15fc8c",
+    "sourceValidationSha256": "2478cea4b75108a93026fdf5a78bfdc54197d7d625fc0bbdb651d8024de5d81f"
+  },
+  "observedFailure": {
+    "label": "CI197",
+    "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+    "file": "tests/browser/model-suggestions.mjs",
+    "line": 62,
+    "expected": "Hyundai / ix35",
+    "actual": "Hyundai / ",
+    "nativeJobLogSha256": "d0ed5c8681d3a654797e6033bb1975d0a45bf1518bfa4739462b7164cf2bec44",
+    "interpretation": "The fixture closed unapplied typed input through the header and expected it to commit. That expectation contradicts the newly requested multiple-model collapse/cancel behavior.",
+    "historicalOutcomeRewritten": false
+  },
+  "changes": {
+    "production": "All four production UI files and the new fixture component remain byte-identical to f976. No application semantics change in this follow-up.",
+    "modelSuggestions": "At 390/1440, explicitly verify typed ix 35 is discarded on collapse and remains absent on reopen. Then use the lower Apply button for both intended typed selections. Preserve exact ix35 alias/unambiguous make expectations and assert zero Japanese supplier-directory attempts after the added actions.",
+    "modelSearchControls": "At 390/1440 × dark/light, collapse typed Camry while preserving accepted Corolla, reopen and Apply Camry. Preserve the old width-dependent model value, chip-removal path, final model/navigation assertions, keyboard geometry checks, Geely aliases and screenshots.",
+    "controlsEvidence": "The unchanged four-case/44-check/four-PNG driver now hashes all eight runtime scope paths.",
+    "fixtureCss": "Preserved. Esbuild emits fixture.css from imported application styles; the new bounded bundle produced it byte-identical to the prior f976 bundle."
+  },
+  "remainingClosePathsReviewed": [
+    "Later model-suggestions close follows an actual model option click, which already commits selection.",
+    "closeMobile after selected options dismisses the picker; later typed-search cleanup is followed by reset and carries no intended typed-selection assertion.",
+    "model-search-controls later header close follows a committed chip removal and remains unchanged."
+  ],
+  "preserved": {
+    "fourApplicationFilesAndFixtureComponent": true,
+    "allOriginalExpectedSelectionAndAliasAssertions": true,
+    "caseAndScreenshotMatrices": true,
+    "zeroJapanSupplierForKorea": true,
+    "controls4Cases44Checks4Screenshots": true,
+    "existingHistoricalSealedBundleDescriptors": true,
+    "pricingFormulasSourcesIdsRolesDisclosureAndScrollBehavior": true,
+    "originalF976AndCi197Evidence": true
+  },
+  "validation": {
+    "bundleOnlyPassed": true,
+    "syntaxChecksPassed": 3,
+    "existingNarrowRegressionTestsPassed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "browserRun": false,
+    "browserPassClaimed": false,
+    "installedDependencies": false,
+    "nativeOrProductionOrProviderRequests": 0,
+    "fixtureCssBytes": 27727,
+    "fixtureCssSha256": "a1b8e5ddf9c36c0c4f04a1bb6ba513d1d535ebdda77f29b397b939117a943a4c",
+    "fixtureCssMatchesPriorBundle": true,
+    "pricingCompatibility": {
+      "baseSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+      "count": 359,
+      "priorF976Count": 358,
+      "additionalPaths": [
+        "tests/browser/model-search-controls.mjs"
+      ],
+      "removedPaths": []
+    }
+  },
+  "localPreparationLimits": [
+    "Local Chromium is unavailable; the two adjusted standalone browser journeys and new controls fixture still require actual native CI.",
+    "Expected tree was computed from an isolated index preserving exact accepted base Git IDs; unrelated historical blobs are sparse locally. Native tree/sole-parent/file readback remains the publisher gate."
+  ],
+  "requiredNextChecks": [
+    "Publish only this reviewed eight-path runtime as a sole child of7362.",
+    "Bind the successor controller and report validators to all eight source hashes and pricing compatibility count359.",
+    "Run both model-suggestions and model-search-controls through the normal exact-candidate CI/release browser steps, plus the unchanged required controls fixture and existing release gates."
+  ],
+  "independentReview": "pending"
+}

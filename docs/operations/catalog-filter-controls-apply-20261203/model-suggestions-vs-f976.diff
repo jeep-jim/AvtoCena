@@ -1,0 +1,26 @@
+diff --git a/tests/browser/model-suggestions.mjs b/tests/browser/model-suggestions.mjs
+index 523fcc3155094a0ba21d2079327a3c18abd5d57c..4577accde92cf366d2afa519013b09e807253ab7 100644
+--- a/tests/browser/model-suggestions.mjs
++++ b/tests/browser/model-suggestions.mjs
+@@ -59,11 +59,20 @@ try{for(const width of [390,1440]){
+   assert.equal(attempts,0,'Korea must not query the Japanese supplier directory');
+   assert.equal(await page.getByRole('button',{name:'Не удалось загрузить все модели. Повторить'}).count(),0);
+   await page.getByRole('button',{name:'Закрыть список моделей',exact:true}).click();
++  assert.equal(await page.getByLabel('Выбрано').textContent(),'Hyundai / ','collapse must discard unapplied typed text');
++  const trigger=page.getByRole('searchbox',{name:'Модель автомобиля',exact:true});
++  assert.equal(await trigger.getAttribute('aria-expanded'),'false');
++  await trigger.click();
++  const reopened=width<1024?page.getByRole('dialog',{name:'Выбор моделей'}).getByRole('searchbox',{name:'Поиск модели',exact:true}):trigger;
++  assert.equal(await reopened.inputValue(),'','reopening must not restore discarded typed text');
++  await modelInput(page).fill('ix 35');await option.waitFor();
++  await page.getByRole('button',{name:'Применить',exact:true}).click();
+   assert.match(await page.getByLabel('Выбрано').textContent(),/Hyundai \/ ix35/);
+   await page.getByRole('button',{name:'Сбросить',exact:true}).click();
+   await modelInput(page).fill('ix 35');await option.waitFor();
+-  await page.getByRole('button',{name:'Закрыть список моделей',exact:true}).click();
++  await page.getByRole('button',{name:'Применить',exact:true}).click();
+   assert.match(await page.getByLabel('Выбрано').textContent(),/Hyundai \/ ix35/,'typed exact model also selects its unambiguous make');
++  assert.equal(attempts,0,'discard, reopen and Apply must not query the Japanese supplier directory for Korea');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await page.screenshot({path:`${out}/${width}-korea-local-directory.png`});
+   console.log(JSON.stringify({width,koreaIndependentDirectory:true,supplierAttempts:attempts}));await context.close();

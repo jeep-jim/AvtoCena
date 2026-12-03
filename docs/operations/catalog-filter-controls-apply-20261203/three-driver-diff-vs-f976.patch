@@ -1,0 +1,57 @@
+diff --git a/tests/browser/catalog-filter-controls.mjs b/tests/browser/catalog-filter-controls.mjs
+index 7f8807d48f2cc6457fc17020950b800f8f81e9f2..8210f6ab870c1f7d84a951e3348f3d815ff4dff7 100644
+--- a/tests/browser/catalog-filter-controls.mjs
++++ b/tests/browser/catalog-filter-controls.mjs
+@@ -14,7 +14,7 @@ assert.equal(process.argv.length,2,'no fixture command-line switches');
+ assert.ok([undefined,'','1'].includes(process.env.FILTER_CONTROLS_BUILD_ONLY),'unknown build-only value');
+ const out=process.env.FILTER_CONTROLS_OUT||'artifacts/catalog-filter-controls';
+ fs.mkdirSync(out,{recursive:true});
+-const files=['apps/web/components/catalog/CatalogFilters.tsx','apps/web/components/catalog/VehicleModelSearch.tsx','apps/web/components/catalog/CatalogFilterUiEnhancer.tsx','apps/web/components/catalog/catalog-sidebar.css','tests/browser/catalog-filter-controls-fixture.tsx','tests/browser/catalog-filter-controls.mjs'];
++const files=['apps/web/components/catalog/CatalogFilters.tsx','apps/web/components/catalog/VehicleModelSearch.tsx','apps/web/components/catalog/CatalogFilterUiEnhancer.tsx','apps/web/components/catalog/catalog-sidebar.css','tests/browser/catalog-filter-controls-fixture.tsx','tests/browser/catalog-filter-controls.mjs','tests/browser/model-suggestions.mjs','tests/browser/model-search-controls.mjs'];
+ const checks=['market-before-make','power-below-engine','picker-geometry','model-options-scroll-and-apply-visible','collapse-discards-typed-query','collapse-reopens-with-accepted-models','apply-commits-typed-selection','checkbox-selection-remains-immediate','power-filter-preserves-other-values','panel-values-results-and-context','explicit-close-and-scroll'];
+ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+ const report={schemaVersion:1,kind:'catalog-filter-controls-v1',mode:'offline-fixture',sourceSha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),sourceHashes:Object.fromEntries(files.map(file=>[file,digest(file)])),buildOnly:process.env.FILTER_CONTROLS_BUILD_ONLY==='1',passed:false,cases:[],pageErrors:[],externalRequests:[],limitations:['Synthetic navigation and saved fixture data; not Next/RSC or supplier evidence.','Chromium viewports; no physical phone or software keyboard claim.','The collapse action discards unsubmitted typed text; checkbox selections already applied remain selected.']};
+diff --git a/tests/browser/model-search-controls.mjs b/tests/browser/model-search-controls.mjs
+index 96b1b8f6dca6bb2f611c2646582e7fad7f38e2cc..8567342d727cf214a716572f68784c11baa7f4be 100644
+--- a/tests/browser/model-search-controls.mjs
++++ b/tests/browser/model-search-controls.mjs
+@@ -55,7 +55,12 @@ try {
+   await modelScope.getByRole('button',{name:'Применить',exact:true}).click();
+   assert.equal(await scope.locator('input[name=model]').inputValue(),'Corolla');
+   assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+-  modelScope=await enter('Camry');await modelScope.getByRole('button',{name:'Закрыть список моделей',exact:true}).click();
++  modelScope=await enter('Camry');await modelScope.getByRole('button',{name:/^Camry(?: Toyota)?$/}).waitFor();
++  await modelScope.getByRole('button',{name:'Закрыть список моделей',exact:true}).click();
++  assert.equal(await scope.locator('input[name=model]').inputValue(),'Corolla','collapse must preserve the accepted selection and discard unapplied Camry');
++  assert.equal(await trigger.getAttribute('aria-expanded'),'false');
++  modelScope=await enter('Camry');await modelScope.getByRole('button',{name:/^Camry(?: Toyota)?$/}).waitFor();
++  await modelScope.getByRole('button',{name:'Применить',exact:true}).click();
+   assert.equal(await scope.locator('input[name=model]').inputValue(),width<1024?'Corolla|Camry':'Camry');
+   assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+   if(width<1024){
+diff --git a/tests/browser/model-suggestions.mjs b/tests/browser/model-suggestions.mjs
+index 523fcc3155094a0ba21d2079327a3c18abd5d57c..4577accde92cf366d2afa519013b09e807253ab7 100644
+--- a/tests/browser/model-suggestions.mjs
++++ b/tests/browser/model-suggestions.mjs
+@@ -59,11 +59,20 @@ try{for(const width of [390,1440]){
+   assert.equal(attempts,0,'Korea must not query the Japanese supplier directory');
+   assert.equal(await page.getByRole('button',{name:'Не удалось загрузить все модели. Повторить'}).count(),0);
+   await page.getByRole('button',{name:'Закрыть список моделей',exact:true}).click();
++  assert.equal(await page.getByLabel('Выбрано').textContent(),'Hyundai / ','collapse must discard unapplied typed text');
++  const trigger=page.getByRole('searchbox',{name:'Модель автомобиля',exact:true});
++  assert.equal(await trigger.getAttribute('aria-expanded'),'false');
++  await trigger.click();
++  const reopened=width<1024?page.getByRole('dialog',{name:'Выбор моделей'}).getByRole('searchbox',{name:'Поиск модели',exact:true}):trigger;
++  assert.equal(await reopened.inputValue(),'','reopening must not restore discarded typed text');
++  await modelInput(page).fill('ix 35');await option.waitFor();
++  await page.getByRole('button',{name:'Применить',exact:true}).click();
+   assert.match(await page.getByLabel('Выбрано').textContent(),/Hyundai \/ ix35/);
+   await page.getByRole('button',{name:'Сбросить',exact:true}).click();
+   await modelInput(page).fill('ix 35');await option.waitFor();
+-  await page.getByRole('button',{name:'Закрыть список моделей',exact:true}).click();
++  await page.getByRole('button',{name:'Применить',exact:true}).click();
+   assert.match(await page.getByLabel('Выбрано').textContent(),/Hyundai \/ ix35/,'typed exact model also selects its unambiguous make');
++  assert.equal(attempts,0,'discard, reopen and Apply must not query the Japanese supplier directory for Korea');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await page.screenshot({path:`${out}/${width}-korea-local-directory.png`});
+   console.log(JSON.stringify({width,koreaIndependentDirectory:true,supplierAttempts:attempts}));await context.close();

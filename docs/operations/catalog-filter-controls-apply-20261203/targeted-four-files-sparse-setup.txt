@@ -1,0 +1,75 @@
+✔ UI controls bind eight reviewed paths and the accepted97 image while preserving all historical policy and fixture requirements (113.29137ms)
+✔ altered UI runtime identity, source paths and policy cannot reach Git, storage, staging or recovery (11.992572ms)
+✔ UI source rejects unbound retained images and non-direct runtime parents before blob reads (5.954376ms)
+✔ independent Python preserves old7362 and requires the same exact UI source, full file list and retained image (369.935974ms)
+✔ UI code receipt cannot borrow a historical policy tuple or omit code-binding fields (140.459661ms)
+✔ an unbound UI source rejects both code and ordinary generation receipts before historical alternatives (86.509238ms)
+✔ UI acceptance preserves exact7362 rollback, source/pricing state and MINI/N BOX/FIT binding with one accepted CAS (890.508714ms)
+✔ UI runtime permits a later ordinary generation but stripping code claims cannot authorize the same generation (643.477651ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/workspace/scratch/483fe3e751c3/filter-controls-model-apply-controller/scripts/catalog-calculation-version.mjs' imported from /workspace/scratch/483fe3e751c3/filter-controls-model-apply-controller/scripts/catalog-next/runtime-context.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///workspace/scratch/483fe3e751c3/filter-controls-model-apply-controller/scripts/catalog-calculation-version.mjs'
+}
+
+Node.js v24.22.3
+✖ tests/catalog-next-daily-entry.test.mjs (295.478274ms)
+✔ source order is an exact separate profile and retains all source, model and no-sort A4 guards (3.637601ms)
+✔ K candidate successor is exact28 while f83 remains exact24 and all functional gates stay required (4.330973ms)
+✔ two scalar requests and the exact emitted j2 continuation cannot expand to source scans (3.522455ms)
+✔ actual 24-to-48 append preserves source order within each phase across the page boundary (7.966699ms)
+✔ K to U may reset source prices on page two but a return to K is rejected (3.392665ms)
+✔ the visible auction label binds raw fractional JPY and ignores unrelated RUB values (33.574182ms)
+✔ the exact successor verifies a visible primary RUB price without relabeling raw source order (6.319992ms)
+✔ JS and host bind both RUB observations while preserving all source-order, freshness and power gates (297.436134ms)
+✔ source price evidence rejects missing, stale, refused and mismatched SSR receipts (0.928293ms)
+✔ empty and bounded-scan sorted pages retain DOM and SSR evidence while the real 24-card wait still fails (54.992737ms)
+✔ continuation diagnostics expose only bounded numeric positions from a shaped j2 cursor (28.068787ms)
+✔ readiness observations preserve the existing successful DOM gate and cannot hide or replace its timeout (11.36903ms)
+✔ the actual DOM collector reads root FINISH metadata and independently proves visible RUB without another request (7.595147ms)
+✔ failed public typography retains bounded row diagnostics without substituting for the RUB or source proof (33.709909ms)
+✖ the exact candidate and accepted runtime fixtures select root FINISH with RUB proof while historical e793 still requires nested JPY (10.02209ms)
+✔ malformed SSR diagnostics stay omitted without leaking their contents or accepting an empty page (5.348395ms)
+✔ new labels preserve bounded count semantics and historical reports keep their exact old contract (10.892626ms)
+✔ Python and JS agree on new proof and retain exact historical profiles (242.631776ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 25
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2104.898874
+
+✖ failing tests:
+
+test at tests/catalog-next-daily-entry.test.mjs:1:1
+✖ tests/catalog-next-daily-entry.test.mjs (295.478274ms)
+  'test failed'
+
+test at tests/catalog-next-japan-source-price-order.test.mjs:424:1
+✖ the exact candidate and accepted runtime fixtures select root FINISH with RUB proof while historical e793 still requires nested JPY (10.02209ms)
+  Error: ENOENT: no such file or directory, open '/workspace/scratch/483fe3e751c3/filter-controls-model-apply-controller/tests/fixtures/catalog-next/release83-serving-plans.json'
+      at async open (node:internal/fs/promises:1345:25)
+      at async Object.readFile (node:internal/fs/promises:2003:14)
+      at async TestContext.<anonymous> (file:///workspace/scratch/483fe3e751c3/filter-controls-model-apply-controller/tests/catalog-next-japan-source-price-order.test.mjs:425:32)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/workspace/scratch/483fe3e751c3/filter-controls-model-apply-controller/tests/fixtures/catalog-next/release83-serving-plans.json'
+  }

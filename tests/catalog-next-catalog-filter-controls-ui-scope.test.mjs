@@ -14,12 +14,15 @@ import {japanDetailFilterStabilityPlan,japanDetailFilterStabilityFixtureProof} f
 import {catalogFilterControlsUiPlan,catalogFilterControlsUiFixtureProof} from './helpers/catalog-filter-controls-ui-fixture.mjs';
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 
-test('UI controls bind six reviewed paths and the accepted97 image while preserving all historical policy and fixture requirements',async()=>{
+test('UI controls bind eight reviewed paths and the accepted97 image while preserving all historical policy and fixture requirements',async()=>{
   const next=catalogFilterControlsUiPlan(),previous=japanDetailFilterStabilityPlan();
   assert.equal(scope.catalogFilterControlsUiBindingReady(),true,'native source binding is mandatory before required CI');
   assert.equal(scope.CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE,'sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227');
   assert.equal(next.retainedRuntime,previous.runtimeSha);
-  assert.equal(scope.CATALOG_FILTER_CONTROLS_UI_CODE_PATHS.length,6);
+  assert.equal(scope.CATALOG_FILTER_CONTROLS_UI_CODE_PATHS.length,8);
+  for(const name of ['tests/browser/model-suggestions.mjs','tests/browser/model-search-controls.mjs'])
+    assert(scope.CATALOG_FILTER_CONTROLS_UI_REQUIRED_PATHS.includes(name));
+  assert.deepEqual(scope.CATALOG_FILTER_CONTROLS_UI_REQUIRED_PATHS,scope.CATALOG_FILTER_CONTROLS_UI_CODE_PATHS);
   assert.equal(hash(JSON.stringify(scope.CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES)),scope.CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.manifestSha256);
   assert.equal(scope.isCatalogFilterControlsUiProfile(next),true);
   assert.equal(scope.isCatalogFilterControlsUiProfile(previous),false);

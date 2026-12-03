@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "kind": "filter-controls-model-apply-controller-preparation-validation-v1",
+  "preparedAtUtc": "2026-12-03T10:49:32.620608+00:00",
+  "passed": true,
+  "candidateRuntime": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "candidateTree": "105a853720cf186816b3a8704401cbd1390734a2",
+  "sourceFiles": 8,
+  "pricingPaths": 359,
+  "controllerSourceFiles": 7,
+  "sourcePreparationSha256": "534e8fef1011d55809d79b0c152e9a9b3015f02eff1545a06112992058625df7",
+  "controllerManifestSha256": "ab7aa6353ce84403755913d7823ceeaa0264bafd54f2058f98e2e3894c0107c1",
+  "sourcePreflightSha256": "ef1d60f25cca47d67af9242074548738330d607ceb319b3dfef0264d46ada902",
+  "sourcePreflightPassed": true,
+  "policies": {
+    "japanA4Power160ContinuationRequired": true,
+    "japanAdmittedPricingRequired": true,
+    "japanBrandDirectoryRequired": true,
+    "japanExactCountRequired": false,
+    "japanLiteralFamilyRequired": true,
+    "japanNumericCountRequired": true,
+    "japanNumericLabelOnlyRequired": true,
+    "japanObservedTimingRequired": true,
+    "japanPowerOrderRequired": true,
+    "japanPriceSortRequired": true,
+    "japanRubPriceDisplayRequired": true,
+    "japanSanctionsUiRequired": true,
+    "japanSourceBoundedIncrementalRequired": false,
+    "japanSourceCountRequired": true,
+    "japanSourceNamesRequired": true,
+    "japanSourcePriceOrderRequired": true,
+    "japanSourceSelectionRequired": true
+  },
+  "selectablePlans": 5,
+  "retainedRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+  "retainedImage": "sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227",
+  "changedPlanKeys": [
+    "pricingToServingDiffSha256",
+    "pricingToServingFiles",
+    "runtimeDiffSha256",
+    "runtimeFiles",
+    "runtimeSha",
+    "runtimeTree"
+  ],
+  "allOtherPlanFieldsUnchanged": true,
+  "pythonFunctionsAndClassesUnchanged": 158,
+  "javascriptPredicateBodyUnchanged": true,
+  "workflowDelta": {
+    ".github/workflows/verify-china-photo-code.yml": {
+      "unchangedStepNames": true,
+      "explicitNamedStepCount": 47,
+      "onlyOneCommandAdded": true
+    },
+    ".github/workflows/catalog-next-china-photo-release.yml": {
+      "unchangedStepNames": true,
+      "explicitNamedStepCount": 40,
+      "onlyOneCommandAdded": true
+    }
+  },
+  "nativeStepCounts": {
+    "ci": 54,
+    "release": 48
+  },
+  "fixtureRequirements": {
+    "sealed": {
+      "reports": 11,
+      "cases": 82,
+      "screenshots": 77,
+      "files": 90
+    },
+    "persistence": {
+      "cases": 4,
+      "checks": 30,
+      "screenshots": 4,
+      "sourceFiles": 6,
+      "files": 5
+    },
+    "controls": {
+      "cases": 4,
+      "checks": 44,
+      "screenshots": 4,
+      "sourceFiles": 8,
+      "files": 5
+    }
+  },
+  "localValidation": {
+    "allSelectedTestsEventuallyPassed": true,
+    "uniqueSelectedTests": 120,
+    "browserContractTests": 4,
+    "scopeTests": 4,
+    "stateTests": 4,
+    "sourcePriceOrderTests": 18,
+    "dailyEntryTestsIncludingNested": 90,
+    "singleCleanCombinedSuiteClaimed": false,
+    "chronology": [
+      {
+        "attempt": "initial five files",
+        "reportedTests": 8,
+        "pass": 4,
+        "fail": 4,
+        "failureKind": "sparse missing imports; no full log file saved, tool transcript cb42de",
+        "browserContractPass": 4
+      },
+      {
+        "attempt": "four failed files after first dependency restore",
+        "reportedTests": 27,
+        "pass": 25,
+        "fail": 2,
+        "failureKind": "daily import and source-price fixture absent from sparse checkout",
+        "log": "targeted-four-files-sparse-setup.txt"
+      },
+      {
+        "attempt": "two remaining files after import closure and fixture restore",
+        "reportedTests": 108,
+        "pass": 107,
+        "fail": 1,
+        "failureKind": "unchanged daily workflow file absent from sparse checkout",
+        "log": "targeted-two-files-final-minus-sparse-workflow.txt"
+      },
+      {
+        "attempt": "only missing-workflow case after exact base file restore",
+        "reportedTests": 1,
+        "pass": 1,
+        "fail": 0,
+        "log": "daily-workflow-single-final.txt"
+      }
+    ]
+  },
+  "sourceAndAssertionChangesForSparseFailures": false,
+  "oldCi196AndCi197FailureOutcomesPreserved": true,
+  "browserExecuted": false,
+  "nativeCiAcceptance": false,
+  "runtimeInstalled": false,
+  "limitations": [
+    "Local exact-source and offline contract verification only. Required new native CI must run both corrected standalone model drivers and all existing browser/build gates.",
+    "This preparation does not rewrite prior failed CI receipts or replace actual artifacts."
+  ]
+}

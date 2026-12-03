@@ -3,16 +3,18 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
-  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
-  "runtimeTree": "ea1afe54a5e83929726b76ca3e37452ee75da9ff",
-  "runtimeDiffSha256": "9ea3310c751ad903776fa0ed352f35666157e6e27884881a7ce2705472b0b00e",
+  "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "runtimeTree": "105a853720cf186816b3a8704401cbd1390734a2",
+  "runtimeDiffSha256": "f520ae7486021f68cd59a7aa82d2967780bce3ed19e752b20b6d26dec26f5c12",
   "runtimeFiles": [
     "apps/web/components/catalog/CatalogFilterUiEnhancer.tsx",
     "apps/web/components/catalog/CatalogFilters.tsx",
     "apps/web/components/catalog/VehicleModelSearch.tsx",
     "apps/web/components/catalog/catalog-sidebar.css",
     "tests/browser/catalog-filter-controls-fixture.tsx",
-    "tests/browser/catalog-filter-controls.mjs"
+    "tests/browser/catalog-filter-controls.mjs",
+    "tests/browser/model-search-controls.mjs",
+    "tests/browser/model-suggestions.mjs"
   ],
   "source": {
     "owner": {
@@ -28,7 +30,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "5e7d954654badfa68044a650df0ee00e2fc78c9e3d127234d37a8ae6053e774e",
+  "pricingToServingDiffSha256": "10fc91f9df8af11ecc512956d37c70e885107a69f91030f93f8763bd2e871783",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",
@@ -300,6 +302,7 @@
     "tests/browser/metrika-fixture.tsx",
     "tests/browser/metrika.mjs",
     "tests/browser/mobile-filter-overlays.mjs",
+    "tests/browser/model-search-controls.mjs",
     "tests/browser/model-suggestions.mjs",
     "tests/browser/offer-share-fixture.tsx",
     "tests/browser/offer-share.mjs",

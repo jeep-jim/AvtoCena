@@ -1,0 +1,29 @@
+{
+  "exitCode": 0,
+  "browserRun": false,
+  "tail": [
+    "Offline controls fixture bundled; browser journey not run."
+  ],
+  "outputs": [
+    {
+      "file": "app.css",
+      "bytes": 212713,
+      "sha256": "23efba88cadc794125f3d07b97c5c1394569fcaa4d82e79a3b307a211b2c9d80"
+    },
+    {
+      "file": "fixture.css",
+      "bytes": 27727,
+      "sha256": "a1b8e5ddf9c36c0c4f04a1bb6ba513d1d535ebdda77f29b397b939117a943a4c"
+    },
+    {
+      "file": "fixture.js",
+      "bytes": 918207,
+      "sha256": "a79945817edd3dc323ab9aaa0487c870d54408385a51d5d8e0e73891967efb32"
+    },
+    {
+      "file": "results.json",
+      "bytes": 1544,
+      "sha256": "bac1c47c7cdbb940fc525bb8f026a07436e9941e2fc5ffe0f1f2d518fba52693"
+    }
+  ]
+}

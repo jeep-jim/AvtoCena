@@ -1,0 +1,28 @@
+{
+  "inputs": [
+    {
+      "path": "package.json",
+      "sha256": "3b8703668b5452df1590e5a33e512e407ed8a3ef7e35aff933e3431361c10499",
+      "sameAsPriorVerifiedBundle": true
+    },
+    {
+      "path": "apps/web/package.json",
+      "sha256": "b82ca20f77716a4bb6033853039040048d8221219df3265289f77305d884f1fa",
+      "sameAsPriorVerifiedBundle": true
+    },
+    {
+      "path": "apps/web/tsconfig.json",
+      "sha256": "390a88605559425a25fe0bcadc6d5cc97d703314775acb7c9481a2436dbc616d",
+      "sameAsPriorVerifiedBundle": true
+    },
+    {
+      "path": "package-lock.json",
+      "gitBlob": "f60b4a7b321400b449e3bfdda02d0af972adc103",
+      "sha256": "c0fa7c95f31d67a4025aec11095f7889842b32dfb1a6eb12fc64f3d89e9936eb",
+      "providerMatchesExactBase": true
+    }
+  ],
+  "nodeModulesReused": "/workspace/scratch/1feaeb538e87/encar-candidate/node_modules",
+  "installedDependencies": false,
+  "setupNote": "Initial optional lockfile inventory assumed root package-lock.json; it is absent in the prior sparse runtime. Existing dependency files were compared without changing them."
+}

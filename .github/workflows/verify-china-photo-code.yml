@@ -387,6 +387,7 @@ jobs:
           cd "$RUNNER_TEMP/china-serving-runtime-$STABILITY_SHA"
           JAPAN_FILTER_DIRECTORY_REPORT="$RUNNER_TEMP/japan-filter-directory-browser-report.json" node --import tsx tests/browser/japan-filter-directory.mjs
           node --import tsx tests/browser/model-suggestions.mjs
+          node --import tsx tests/browser/model-search-controls.mjs
           cd "$GITHUB_WORKSPACE"
           node --input-type=module <<'JS'
           import fs from 'node:fs/promises';

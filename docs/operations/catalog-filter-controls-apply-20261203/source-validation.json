@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "sourceFrozen": true,
+  "expectedTree": "105a853720cf186816b3a8704401cbd1390734a2",
+  "exact8PathDiff": true,
+  "fourProductionAndFixtureComponentByteIdenticalToF976": true,
+  "controlsDriverExceptSourceHashListByteIdenticalToF976": true,
+  "controlsCases": 4,
+  "controlsNamedChecks": 44,
+  "controlsScreenshots": 4,
+  "sourceHashesCount": 8,
+  "fixtureCss": {
+    "generatedBy": "esbuild CSS imports from CatalogSidebar and CatalogFilters",
+    "file": "artifacts/catalog-filter-controls/fixture.css",
+    "bytes": 27727,
+    "sha256": "a1b8e5ddf9c36c0c4f04a1bb6ba513d1d535ebdda77f29b397b939117a943a4c",
+    "linkAndServerBranchPreserved": true
+  },
+  "bundleOnlyPassed": true,
+  "browserJourneysExecutedLocally": false,
+  "targetedTests": {
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "logSha256": "2677b8489de77a75750ebf30db5fac8ac6bab0faf6572f23e2740ced0a6b05de"
+  },
+  "syntax": [
+    {
+      "path": "tests/browser/catalog-filter-controls.mjs",
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "path": "tests/browser/model-suggestions.mjs",
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "path": "tests/browser/model-search-controls.mjs",
+      "exitCode": 0,
+      "output": ""
+    }
+  ],
+  "diffCheckPassed": true,
+  "pricingCompatibility": {
+    "baseSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "count": 359,
+    "priorF976Count": 358,
+    "additionalPaths": [
+      "tests/browser/model-search-controls.mjs"
+    ],
+    "removedPaths": []
+  },
+  "existingHistoricalAssertionsAndScreenshotsRetained": true,
+  "oldFailureHistoryUnchanged": true,
+  "noNativeProductionProviderActions": true,
+  "independentReview": "pending",
+  "sparseTreeConstruction": "Isolated index with exact native base entries; write-tree --missing-ok because unrelated historical blobs are sparse locally; all eight changed blobs exist."
+}

@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "kind": "release98-pre-ci-binding-independent-source-review-v1",
+  "reviewedAtUtc": "2026-12-03T10:02:25.130814Z",
+  "controllerSha": "b25eb2720508dea2b229be1859911556880ab6cc",
+  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "verdict": "no_concrete_blocker_in_bounded_source_review",
+  "files": [
+    {
+      "path": "criteria_binding.py",
+      "bytes": 3794,
+      "sha256": "550c0dfec053d668c57dcb5958752d76dff49fc46dfdd9061bd2ea3610ecc225"
+    },
+    {
+      "path": "bind_ci_invocation.py",
+      "bytes": 1629,
+      "sha256": "73477b67630ffe2cee570505d014fa024584fae00384212f731280d6e9ad96f2"
+    },
+    {
+      "path": "prepare_release_invocation.py",
+      "bytes": 1988,
+      "sha256": "4466bc458675b894a8e8afeea437a8dfcc269c4aed4052e82aa2173d08bfb650"
+    },
+    {
+      "path": "finalize_invocation.py",
+      "bytes": 11837,
+      "sha256": "351f86ac4f22fba902c58db404f1ba6864b4f6b5a35a6a945985f45d091601ce"
+    },
+    {
+      "path": "offline_release_audit.py",
+      "bytes": 25590,
+      "sha256": "e0af3d60f8dbc7738d3c6a5283354b4d9f340810d0974362fef4934208752cd8"
+    }
+  ],
+  "scope": [
+    "Full criteria_binding, bind_ci_invocation and prepare_release_invocation.",
+    "validate_final_freeze integration and finalize_invocation check_ci/input preservation."
+  ],
+  "observations": [
+    "External CRITERIA hash binds the exact core-file set and requirement matrix before initial CI binding.",
+    "Initial metadata requires exact controller, main push, attempt1, workflow/repository identity and a nonterminal input; chronology is checked.",
+    "ci-binding.json and PREPARED.json use exclusive creation.",
+    "PREPARED includes CRITERIA, ci-binding and required CI proof; FREEZE preserves their hashes, identities and run linkage."
+  ],
+  "limitations": [
+    "No tests or binder CLI were executed by this reviewer.",
+    "This review does not authenticate native metadata or establish live workflow outcome.",
+    "Root must preserve the external criteria hash before activation and use freshly verified native initial-run metadata.",
+    "Review is limited to binding continuity, not a new full acceptance-matrix audit."
+  ],
+  "blockers": []
+}

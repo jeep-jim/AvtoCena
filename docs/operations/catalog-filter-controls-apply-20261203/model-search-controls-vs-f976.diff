@@ -1,0 +1,18 @@
+diff --git a/tests/browser/model-search-controls.mjs b/tests/browser/model-search-controls.mjs
+index 96b1b8f6dca6bb2f611c2646582e7fad7f38e2cc..8567342d727cf214a716572f68784c11baa7f4be 100644
+--- a/tests/browser/model-search-controls.mjs
++++ b/tests/browser/model-search-controls.mjs
+@@ -55,7 +55,12 @@ try {
+   await modelScope.getByRole('button',{name:'Применить',exact:true}).click();
+   assert.equal(await scope.locator('input[name=model]').inputValue(),'Corolla');
+   assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+-  modelScope=await enter('Camry');await modelScope.getByRole('button',{name:'Закрыть список моделей',exact:true}).click();
++  modelScope=await enter('Camry');await modelScope.getByRole('button',{name:/^Camry(?: Toyota)?$/}).waitFor();
++  await modelScope.getByRole('button',{name:'Закрыть список моделей',exact:true}).click();
++  assert.equal(await scope.locator('input[name=model]').inputValue(),'Corolla','collapse must preserve the accepted selection and discard unapplied Camry');
++  assert.equal(await trigger.getAttribute('aria-expanded'),'false');
++  modelScope=await enter('Camry');await modelScope.getByRole('button',{name:/^Camry(?: Toyota)?$/}).waitFor();
++  await modelScope.getByRole('button',{name:'Применить',exact:true}).click();
+   assert.equal(await scope.locator('input[name=model]').inputValue(),width<1024?'Corolla|Camry':'Camry');
+   assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+   if(width<1024){

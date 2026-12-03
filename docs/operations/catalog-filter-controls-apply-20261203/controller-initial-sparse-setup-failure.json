@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "kind": "local-sparse-setup-failure-v1",
+  "capturedFullLog": false,
+  "evidence": "exec tool transcript chunks cb42de and 0c804b",
+  "firstInvocation": {
+    "reportedTests": 8,
+    "passedBrowserContractTests": 4,
+    "fileLevelImportFailures": 4,
+    "missingExactBasePaths": [
+      "apps/web/lib/catalog/raw-coordination-gate.mjs",
+      "tests/browser/japan-price-sort.mjs"
+    ]
+  },
+  "nativeSourcePreflight": {
+    "importFailure": "apps/web/lib/catalog/raw-coordination-gate.mjs"
+  },
+  "resolution": "Materialized unchanged HEAD5050 import closure; no source or test assertion change; only failed files and preflight rerun."
+}

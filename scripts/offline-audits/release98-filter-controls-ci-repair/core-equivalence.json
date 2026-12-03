@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "kind": "release98-ci197-core-equivalence-v1",
+  "passed": true,
+  "previousControllerSha": "b25eb2720508dea2b229be1859911556880ab6cc",
+  "controllerSha": "5050bc62e13ccce5414632baa9936f90988c1a79",
+  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "runtimeTree": "ea1afe54a5e83929726b76ca3e37452ee75da9ff",
+  "samePythonFunctionsAndClassesByFile": {
+    "bind_ci_invocation.py": 1,
+    "controls_fixture_audit.py": 13,
+    "criteria_binding.py": 10,
+    "filter_fixture_audit.py": 9,
+    "finalize_invocation.py": 6,
+    "offline_release_audit.py": 21,
+    "prepare_release_invocation.py": 1,
+    "recover_sources.py": 3,
+    "test_criteria_and_controls.py": 4,
+    "test_filter_fixture_audit.py": 2,
+    "test_offline_release_audit.py": 1,
+    "verify_required_ci.py": 2
+  },
+  "sameJsCoreFiles": [
+    "audit-evidence.mjs",
+    "test-audit-evidence.mjs",
+    "verify_ci_fixture.mjs"
+  ],
+  "sameAcceptanceRequirements": true,
+  "sameNativeStepSequences": {
+    "ci": 54,
+    "release": 48
+  },
+  "helperFiles": 317,
+  "changedHelperFiles": [
+    ".github/workflows/catalog-next-china-photo-release.yml",
+    ".github/workflows/verify-china-photo-code.yml"
+  ],
+  "previousSourceManifestSha256": "8d3c78770e8c47cf6a7285016c6c4eb03e44e2fc47203a90dabb83b32e4cadbc",
+  "sourceManifestSha256": "26f8083335f18bdf93767b2555f64ccbd033c3cd562fd297ef745c0e34cb1f4f",
+  "historical33NewRiskProbesReusedWithoutRerun": true,
+  "historicalCi196Accepted": false,
+  "criteriaOrNewCiBoundYet": false
+}

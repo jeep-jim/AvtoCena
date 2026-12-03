@@ -1,0 +1,13 @@
+diff --git a/tests/browser/catalog-filter-controls.mjs b/tests/browser/catalog-filter-controls.mjs
+index 7f8807d48f2cc6457fc17020950b800f8f81e9f2..8210f6ab870c1f7d84a951e3348f3d815ff4dff7 100644
+--- a/tests/browser/catalog-filter-controls.mjs
++++ b/tests/browser/catalog-filter-controls.mjs
+@@ -14,7 +14,7 @@ assert.equal(process.argv.length,2,'no fixture command-line switches');
+ assert.ok([undefined,'','1'].includes(process.env.FILTER_CONTROLS_BUILD_ONLY),'unknown build-only value');
+ const out=process.env.FILTER_CONTROLS_OUT||'artifacts/catalog-filter-controls';
+ fs.mkdirSync(out,{recursive:true});
+-const files=['apps/web/components/catalog/CatalogFilters.tsx','apps/web/components/catalog/VehicleModelSearch.tsx','apps/web/components/catalog/CatalogFilterUiEnhancer.tsx','apps/web/components/catalog/catalog-sidebar.css','tests/browser/catalog-filter-controls-fixture.tsx','tests/browser/catalog-filter-controls.mjs'];
++const files=['apps/web/components/catalog/CatalogFilters.tsx','apps/web/components/catalog/VehicleModelSearch.tsx','apps/web/components/catalog/CatalogFilterUiEnhancer.tsx','apps/web/components/catalog/catalog-sidebar.css','tests/browser/catalog-filter-controls-fixture.tsx','tests/browser/catalog-filter-controls.mjs','tests/browser/model-suggestions.mjs','tests/browser/model-search-controls.mjs'];
+ const checks=['market-before-make','power-below-engine','picker-geometry','model-options-scroll-and-apply-visible','collapse-discards-typed-query','collapse-reopens-with-accepted-models','apply-commits-typed-selection','checkbox-selection-remains-immediate','power-filter-preserves-other-values','panel-values-results-and-context','explicit-close-and-scroll'];
+ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+ const report={schemaVersion:1,kind:'catalog-filter-controls-v1',mode:'offline-fixture',sourceSha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),sourceHashes:Object.fromEntries(files.map(file=>[file,digest(file)])),buildOnly:process.env.FILTER_CONTROLS_BUILD_ONLY==='1',passed:false,cases:[],pageErrors:[],externalRequests:[],limitations:['Synthetic navigation and saved fixture data; not Next/RSC or supplier evidence.','Chromium viewports; no physical phone or software keyboard claim.','The collapse action discards unsubmitted typed text; checkbox selections already applied remain selected.']};

@@ -46,6 +46,8 @@ test('controls report rejects source, build-only, incomplete matrix, privacy and
     r=>r.kind='old-fixture',r=>r.schemaVersion=2,r=>r.mode='live',r=>r.buildOnly=true,r=>r.passed=false,
     r=>r.sourceSha='c'.repeat(40),r=>r.sourceHashes[CATALOG_FILTER_CONTROLS_UI_CODE_PATHS[0]]='c'.repeat(64),
     r=>delete r.sourceHashes[CATALOG_FILTER_CONTROLS_UI_CODE_PATHS[0]],r=>r.sourceHashes.extra='c'.repeat(64),
+    r=>delete r.sourceHashes['tests/browser/model-suggestions.mjs'],
+    r=>delete r.sourceHashes['tests/browser/model-search-controls.mjs'],
     r=>r.cases.pop(),r=>r.cases.reverse(),r=>r.cases[1]=structuredClone(r.cases[0]),r=>r.cases[0].passed=false,
     r=>r.cases[0].checks.pop(),r=>r.cases[0].checks.reverse(),r=>r.cases[0].height=800,
     r=>r.cases[0].screenshot='../image.png',r=>r.cases[0].screenshotPhase='after-close',r=>r.cases[0].apiRequestCount=-1,
@@ -96,6 +98,15 @@ test('both native workflows run and preserve the new exact offline fixture befor
     assert(!/--unshallow|--deepen|fetch-depth: 0|git checkout|git reset/.test(contracts));
     if(index===1)assert(contracts.indexOf('verifyChinaCodeInvocation();')<contracts.indexOf(historicalFetch));
 
+    const sourceModels=step(text,'Verify Japan supplier-only brand and model controls on the exact candidate');
+    const suggestions='node --import tsx tests/browser/model-suggestions.mjs';
+    const searchControls='node --import tsx tests/browser/model-search-controls.mjs';
+    assert.equal(sourceModels.split(suggestions).length-1,1);
+    assert.equal(sourceModels.split(searchControls).length-1,1);
+    assert(sourceModels.indexOf('cd "$RUNNER_TEMP/china-serving-runtime-$STABILITY_SHA"')<sourceModels.indexOf(suggestions));
+    assert(sourceModels.indexOf(searchControls)>sourceModels.indexOf(suggestions));
+    assert(sourceModels.indexOf(searchControls)<sourceModels.indexOf('cd "$GITHUB_WORKSPACE"'));
+    assert.equal(/continue-on-error|\|\|\s*(?:true|:)/.test(sourceModels),false);
     const verify=step(text,'Verify catalog filter controls on the exact UI successor');
     const upload=step(text,'Preserve exact catalog filter controls browser evidence');
     assert(text.includes("'filter_controls_required=' + isCatalogFilterControlsUiProfile(plan)"));

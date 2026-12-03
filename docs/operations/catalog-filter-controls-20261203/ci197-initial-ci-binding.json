@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "kind": "release98-initial-ci-binding-v1",
+  "ready": true,
+  "controllerSha": "5050bc62e13ccce5414632baa9936f90988c1a79",
+  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "criteriaSha256": "cc62dba95540b82b69e42adcda0f1492065531cf0c736461b96acce7386d208f",
+  "runId": 47084597156,
+  "runNumber": 197,
+  "attempt": 1,
+  "initialRun": {
+    "id": 47084597156,
+    "run_number": 197,
+    "run_attempt": 1,
+    "workflow_id": 430265946,
+    "head_sha": "5050bc62e13ccce5414632baa9936f90988c1a79",
+    "head_branch": "main",
+    "event": "push",
+    "path": ".github/workflows/verify-china-photo-code.yml",
+    "status": "in_progress",
+    "conclusion": null,
+    "created_at": "2026-12-03T10:17:41Z",
+    "updated_at": "2026-12-03T10:17:45Z",
+    "repository": {
+      "id": 1289722938,
+      "full_name": "jeep-jim/AvtoCena"
+    }
+  },
+  "initialRunInputSha256": "7d49412967687ea4441e8d3c74fcb62a3c7b5a4a10b33f16fc972d991c909310",
+  "boundAt": "2026-12-03T10:18:14.117578+00:00"
+}

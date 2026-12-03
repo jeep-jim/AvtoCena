@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "kind": "catalog-filter-controls-ci197-failure-receipt-v1",
+  "integrityVerified": true,
+  "accepted": false,
+  "nativeConclusion": "failure",
+  "controllerSha": "5050bc62e13ccce5414632baa9936f90988c1a79",
+  "runtimeSha": "f976a09b26befacb35c47ea2b2c23a43bed4b129",
+  "runtimeTree": "ea1afe54a5e83929726b76ca3e37452ee75da9ff",
+  "requiredCi": {
+    "runId": 47084597156,
+    "runNumber": 197,
+    "workflowId": 430265946,
+    "attempt": 1,
+    "jobId": 144177147172,
+    "startedAt": "2026-12-03T10:17:44Z",
+    "completedAt": "2026-12-03T10:27:37Z",
+    "steps": 54,
+    "stepConclusions": {
+      "success": 39,
+      "failure": 2,
+      "skipped": 13
+    },
+    "controllerTests": {
+      "tests": 3196,
+      "pass": 3165,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 31,
+      "todo": 0
+    },
+    "runtimeTests": {
+      "tests": 1202,
+      "pass": 1202,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "artifacts": 15
+  },
+  "frozenCriteriaSha256": "cc62dba95540b82b69e42adcda0f1492065531cf0c736461b96acce7386d208f",
+  "initialCiBindingSha256": "3fc4a4e65f395eee9521174e871956b4cee7e179a7ef69e634ba09c0fc3ec2c0",
+  "immutableCoreFilesVerified": 18,
+  "frozenAuditor": {
+    "exitCode": 1,
+    "errorCode": "ci_native_run",
+    "successfulProofWritten": false
+  },
+  "primaryFailure": {
+    "step": 20,
+    "name": "Verify Japan supplier-only brand and model controls on the exact candidate",
+    "testFile": "tests/browser/model-suggestions.mjs",
+    "line": 62,
+    "column": 10,
+    "error": "AssertionError [ERR_ASSERTION]",
+    "expected": "Hyundai / ix35",
+    "observed": "Hyundai / ",
+    "observedAt": "2026-12-03T10:27:16.7630267Z",
+    "interpretation": "The bounded browser test did not observe the expected selected model at that assertion. App-versus-fixture cause is not established by this receipt."
+  },
+  "secondaryFailure": {
+    "step": 50,
+    "name": "Preserve functional cookie notice browser evidence",
+    "error": "No files were found: cookie-notice-browser-report.json and cookie-notice-browser/*.png",
+    "precedingCookieFixtureStepStatus": "skipped"
+  },
+  "partialArtifact": {
+    "name": "selection-social-preview-fixtures",
+    "id": 15708932336,
+    "sha256": "3ec765886ea16e691fe465f39abae987567dec72d3b41b418c2df12006b14bb3",
+    "bytes": 2566511,
+    "files": 29,
+    "nativeBindingVerified": true,
+    "crcPassed": true,
+    "fullyDecodedPngs": 28,
+    "contents": "Only the already completed sanctions guide fixture: results.json and28PNG.",
+    "failureSpecificModelSuggestionsPngPresent": false,
+    "completeSealedFixturePassed": false
+  },
+  "unexecutedOrAbsent": {
+    "persistenceBrowserStepExecuted": false,
+    "persistenceArtifactPresent": false,
+    "newControlsBrowserStepExecuted": false,
+    "newControlsArtifactPresent": false,
+    "newControls4Cases44ChecksClaimed": false
+  },
+  "release98Invoked": false,
+  "productionHostContactedByThisCi": false,
+  "inputSha256": {
+    "initial-run.json": "7d49412967687ea4441e8d3c74fcb62a3c7b5a4a10b33f16fc972d991c909310",
+    "run.json": "2cc39572973f65f8fd835af8d22cbc880838e8b1e9b7075b1a6840f2ddb40018",
+    "jobs.json": "ebdfdc7ae23f36c186028528ced1e6f6ba983d014d5c5d2fa4a793631819944c",
+    "artifacts.json": "299cbda157e27464e3b45488b4121408317769fd43c77dba854962937d0ee0bf",
+    "job.log": "d0ed5c8681d3a654797e6033bb1975d0a45bf1518bfa4739462b7164cf2bec44",
+    "selection-partial.zip": "3ec765886ea16e691fe465f39abae987567dec72d3b41b418c2df12006b14bb3",
+    "partial-artifact-integrity.json": "2e9aebe30f5f25176d221ec4fac84545f29efd470c4b4bfbc6d215da444a626a",
+    "required-ci.stdout": "791cd491e4ff71140697bfb4b32e3ee8d7d2e0acc85fa724d75b4446ea155a5f",
+    "required-ci.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "required-ci-execution.json": "8880d5ad8cf4fa811a0c6e1fe2154f93a8dcd9b2cf41bf6058c33f27674952b0"
+  },
+  "limits": [
+    "This records failed required CI, not UI or release acceptance.",
+    "No model-suggestions failure screenshot was uploaded; unrelated sanctions screenshots cannot establish its UI state.",
+    "The exact frozen predicates were not changed and no rerun or release marker was issued by this auditor."
+  ],
+  "checkedAt": "2026-12-03T10:31:09.913186+00:00"
+}
