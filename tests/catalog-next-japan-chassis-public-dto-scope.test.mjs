@@ -51,7 +51,8 @@ test('public DTO successor binds accepted release94 directly and preserves every
     'japan-mini-related-count-live.mjs':'abd5882a0186524a8182da4bff74f7df9d744cc143670bed4886c3ef7655875e',
     'selection-usability-live.mjs':'d4206ee53fc27b7c256ce0edf4a064307c719d95e205222b3dc16cf2a96d5772',
     'japan-chassis-reliability-live.mjs':'d4b7a1779977ca56c5e33f02a6c2be75a9586f2722157e8232129cc382948022',
-    'daily-release.mjs':'22c676b657ed6c743e7ef9c5204508d8d40cad8c9f0930a38e6a3718fb142866',
+    // Shared installer now includes the reviewed independent Korea branch.
+    'daily-release.mjs':'3dd5a8ec8fc60558bb4581c703aa1421f252602da76c090f183bd71bbee5eac7',
   };
   for(const [name,expected]of Object.entries(frozen))assert.equal(hash(await fs.readFile(new URL('../scripts/catalog-next/'+name,import.meta.url))),expected,name);
   const policies=Object.keys(gates).filter(name=>name.endsWith('Required'));

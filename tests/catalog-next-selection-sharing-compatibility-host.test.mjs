@@ -29,7 +29,8 @@ function serializedInitPlan(servingPlan,report){
     previous:{etag:'"synthetic-previous"',sha256:'6'.repeat(64)},
     codePreflight:{generationFiles:[],previousPlanSha256:'7'.repeat(64),previousOracleSha256:report.oracleSha256},
     packed:[],codeUpdate:true,codeImageStorageProof:{},japanCountAcceptance,
-    observedJapanTiming:true,JAPAN_OBSERVED_TIMING_POLICY};
+    observedJapanTiming:true,JAPAN_OBSERVED_TIMING_POLICY,korea:false,
+    observedTiming:true,timingPolicy:JAPAN_OBSERVED_TIMING_POLICY};
   const plan=JSON.parse(runInNewContext(source.slice(start,end)+'\nJSON.stringify(plan);',context,{timeout:1000}));
   assert.equal(Object.hasOwn(plan,'runtimeFiles'),false,'init transports identity; file admission uses the separate image receipt');
   assert.equal(Object.hasOwn(servingPlan,'runtimeFiles'),true);
