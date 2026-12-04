@@ -116,6 +116,7 @@ export async function buildKoreaGeneration({source,context,fxBatch,semanticModel
   const db=new DatabaseSync(paths.details,{allowExtension:false});let closed=false,done=false;
   const dispositions=await fs.open(paths.dispositions,'wx',0o600);let ledgerClosed=false;
   const counts={sourceRows:0,admittedRows:0,excludedRows:0,identicalDuplicateRows:0,pricedRows:0,sellerOnlyRows:0,unpricedRows:0,
+    paidPriceVerifiedRows:0,belowLegacyThresholdRows:0,
     missingPhotoRows:0,historyPresent:0,historyMissing:0,inspectionPresent:0,diagnosisPresent:0,exclusions:{},maxCityMapJsonBytes:0};
   const modelPairs=new Map(),adapter=new EncarDirectAdapter();
   const pricingContext={context,fxBatch,cities,sourceObservedAt:source.sourceObservedAt};
@@ -145,6 +146,11 @@ export async function buildKoreaGeneration({source,context,fxBatch,semanticModel
         need(full?.market==='korea'&&full.sourceId==='encar_direct'&&full.id===entry.id&&String(full.sourceOfferId)===entry.sourceOfferId
           &&full.operational?.provider==='auto_api_encar'&&full.year>=2015&&projection?.market==='korea'&&projection.id===entry.id
           &&projection.year===full.year&&object(cityPatches)&&JSON.stringify(Object.keys(cityPatches))===JSON.stringify(cityKeys),'prepared_identity');
+        const paidPrice=Number(entry.raw.data.price);
+        if(paidPrice>0){
+          need(full.sourcePrice===paidPrice,'paid_price_changed');
+          counts.paidPriceVerifiedRows++;if(paidPrice<100000)counts.belowLegacyThresholdRows++;
+        }
         const binding={provider:'auto_api_encar',observedAt:source.sourceObservedAt,run:identity.runId,attempt:identity.attempt,
           sourceReceiptSha256:sourceSeal,generationId};
         full.operational={...full.operational,paidEncarReportSnapshot:binding};

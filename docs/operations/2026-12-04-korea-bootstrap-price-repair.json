@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "kind": "korea-bootstrap-price-repair-evidence-v1",
+  "market": "korea",
+  "preparationRun": {
+    "id": 47286666889,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47286666889",
+    "report": {
+      "version": 1,
+      "kind": "korea-cycle-report-v1",
+      "market": "korea",
+      "minimumYear": 2015,
+      "intervalHours": 48,
+      "completed": true,
+      "published": false,
+      "status": "prepared_for_code_release",
+      "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "leaseReleased": true,
+      "sourceRows": 120880,
+      "rows": 120876,
+      "generationId": "gen_korea_47286666889_1",
+      "manifestSha256": "ad5139b4adcdfab5c19992be8feda79a6447cc24ccfd402d7d02539248abd61e",
+      "finishedAt": "2026-12-04T08:24:41.150Z"
+    },
+    "pricing": {
+      "version": 1,
+      "kind": "korea-pricing-result-v1",
+      "market": "korea",
+      "completed": true,
+      "published": false,
+      "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "generationId": "gen_korea_47286666889_1",
+      "manifestSha256": "ad5139b4adcdfab5c19992be8feda79a6447cc24ccfd402d7d02539248abd61e",
+      "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+      "pricingAsOf": "2026-12-04T07:17:20.394Z",
+      "reconciliation": {
+        "version": 1,
+        "kind": "korea-generation-reconciliation-v1",
+        "market": "korea",
+        "generationId": "gen_korea_47286666889_1",
+        "minimumYear": 2015,
+        "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+        "pricingAsOf": "2026-12-04T07:17:20.394Z",
+        "sourceRows": 120880,
+        "admittedRows": 120876,
+        "excludedRows": 0,
+        "identicalDuplicateRows": 4,
+        "pricedRows": 84433,
+        "sellerOnlyRows": 36443,
+        "unpricedRows": 0,
+        "missingPhotoRows": 55,
+        "historyPresent": 117548,
+        "historyMissing": 3328,
+        "inspectionPresent": 113803,
+        "diagnosisPresent": 84977,
+        "exclusions": {},
+        "maxCityMapJsonBytes": 32734,
+        "cityCount": 33,
+        "cityPriceRows": 3988908,
+        "sourceComplete": true,
+        "allInputRowsAccountedFor": true,
+        "sourceApiCalls": 0,
+        "otherMarketsWritten": false,
+        "encyclopediaWritten": false,
+        "reportRows": 120876,
+        "missingValuesInvented": false,
+        "published": false
+      },
+      "networkAfterFxCapture": 0,
+      "finishedAt": "2026-12-04T07:26:43.026Z"
+    }
+  },
+  "priceAudit": {
+    "id": 47295054792,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47295054792",
+    "completed": true,
+    "providerRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0,
+    "sourceInputSha256": "4d2c9a8c69be03962cccde4c1b11541a5030f2e42bb1b2d8e0ffc53723fa1312",
+    "metrics": {
+      "version": 1,
+      "kind": "korea-source-price-metrics-v1",
+      "threshold": 100000,
+      "comparison": "0 < Number(data.price) < 100000",
+      "scope": "all_original_source_rows_before_admission",
+      "duplicateComparison": "same_inner_id_against_first_raw_row_sha256",
+      "sourceIdentity": {
+        "version": 2,
+        "market": "korea",
+        "provider": "auto_api_encar",
+        "runId": "47272826473",
+        "attempt": "1",
+        "producerSha": "889dc15f294f1cfa438892f1a012339bd9a7f4d5",
+        "scope": {
+          "platform": "encar",
+          "endpoint": "offers",
+          "year_from": 2015,
+          "for_sale": 1
+        },
+        "scopeSha256": "9a83106c02264663628b0a5c0a121d7322316fc8ef67335777d2b1e680884101"
+      },
+      "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+      "sourceReceiptSha256": "0680609432e43b2abb811b3bd1df6bb39b05b7267259097f873f43761c4cd042",
+      "archiveReceiptSha256": "7de2d568ae777f4300b007eb49203ff786fb1a239303e69ab4ea980a84792d01",
+      "pages": 6044,
+      "sourceRows": 120880,
+      "uniqueIds": 120876,
+      "duplicateRows": 4,
+      "identicalDuplicateRows": 4,
+      "duplicateRowsDifferentFromFirst": 0,
+      "currency": {
+        "krwRows": 120880,
+        "missingRows": 0,
+        "otherRows": 0
+      },
+      "price": {
+        "missingRows": 0,
+        "nonFinitePresentRows": 0,
+        "zeroRows": 0,
+        "negativeRows": 0,
+        "positiveRows": 120880,
+        "nonNumberOrStringPresentRows": 0,
+        "minFinite": 10000,
+        "maxFinite": 995000000,
+        "minPositive": 10000,
+        "maxPositive": 995000000
+      },
+      "belowLegacyThreshold": {
+        "rows": 1,
+        "uniqueIds": 1,
+        "krwRows": 1,
+        "missingCurrencyRows": 0,
+        "otherCurrencyRows": 0,
+        "min": 10000,
+        "max": 10000
+      }
+    },
+    "metricsSha256": "78e557f055a87675c73c36cef01a9df09d83b3d16d1ea819eb100f611a21f259",
+    "checkedAt": "2026-12-04T08:22:55.656Z"
+  },
+  "decision": {
+    "status": "replacement_required",
+    "reason": "one_paid_KRW_price_below_generic_legacy_threshold",
+    "rejectedGenerationId": "gen_korea_47286666889_1",
+    "rebuildFromExactSavedSource": true,
+    "productionPublished": false
+  },
+  "verification": {
+    "koreaLocalTests": {
+      "total": 395,
+      "passed": 394,
+      "failed": 0,
+      "skipped": 1,
+      "skip": "requires separate exact runtime checkout; native CI runs it"
+    },
+    "hostTests": {
+      "passed": 16,
+      "failed": 0
+    },
+    "independentWiringReview": "passed"
+  }
+}

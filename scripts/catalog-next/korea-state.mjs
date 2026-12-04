@@ -45,6 +45,19 @@ export function validateKoreaGenerationReference(value){
   if(value.owner!==undefined)need(owner(value.owner)&&value.generationId==='gen_korea_'+value.owner.runId+'_'+value.owner.attempt,'generation_owner');
   return copy(value);
 }
+function immutableBootstrapReference(value){
+  value=validateKoreaGenerationReference(value);
+  need(value.sourceRoot!==undefined&&SHA.test(value.receiptSha256??'')&&SHA.test(value.sourceReceiptSha256??'')
+    &&REV.test(value.runtimeSha??'')&&owner(value.owner),'bootstrap_reference');
+  return value;
+}
+function checkedBootstrapReplacement(candidate,predecessor){
+  candidate=immutableBootstrapReference(candidate);predecessor=immutableBootstrapReference(predecessor);
+  need(candidate.generationId!==predecessor.generationId,'bootstrap_generation');
+  need(['sourceRoot','sourceReceiptSha256','runtimeSha','sourceObservedAt'].every(key=>candidate[key]===predecessor[key]),'bootstrap_source');
+  need(!same(candidate.owner,predecessor.owner),'bootstrap_owner');
+  return {candidate,predecessor};
+}
 function observation(value){
   need(object(value)&&typeof value.found==='boolean','observation');
   if(!value.found){need(value.etag===null&&value.sha256===null&&value.value===null,'absent_observation');return empty();}
@@ -68,6 +81,11 @@ function validate(name,value){
       &&time(value.preparedAt),'intent');
     validateKoreaGenerationReference(value.candidate);const previous=observation(value.previous);
     if(previous.found)validate('accepted',previous.value);
+    if(Object.hasOwn(value,'supersededCandidate')){
+      need(value.transition==='publish'&&!previous.found,'bootstrap_intent');
+      const {candidate}=checkedBootstrapReplacement(value.candidate,value.supersededCandidate);
+      need(same(candidate.owner,value.owner),'bootstrap_owner');
+    }
     if(value.status==='committed')need(SHA.test(value.acceptedSha256??'')&&time(value.resolvedAt),'intent_resolution');
     if(value.status==='aborted')need(time(value.resolvedAt),'intent_resolution');
   }
@@ -140,6 +158,26 @@ export function createKoreaState({storage,now=()=>new Date().toISOString()}={}){
     intent=observation(intent);need(intent.found,'intent_required');const actual=await read('intent');
     need(actual.found&&actual.etag===intent.etag&&actual.sha256===intent.sha256,'intent_changed');return actual;
   };
+  const replacePreparedBootstrap=async({lease,intent,candidate,nonce,expectedCandidate})=>{
+    lease=await assertLease(lease);intent=await checkedIntent(intent);const value=intent.value;
+    need(value.status==='prepared'&&value.transition==='publish'&&!value.previous.found,'bootstrap_intent');
+    need(!Object.hasOwn(value,'supersededCandidate'),'bootstrap_already_replaced');
+    expectedCandidate=immutableBootstrapReference(expectedCandidate);
+    need(same(value.candidate,expectedCandidate),'bootstrap_predecessor');
+    ({candidate}=checkedBootstrapReplacement(candidate,expectedCandidate));
+    need(same(expectedCandidate.owner,value.owner)&&same(candidate.owner,lease.value.owner)
+      &&!same(value.owner,lease.value.owner),'bootstrap_owner');
+    need(NONCE.test(nonce??'')&&nonce!==value.nonce&&lease.value.nonce!==value.leaseNonce
+      &&lease.value.epoch>value.leaseEpoch,'bootstrap_authority');
+    await checkedPrevious(value.previous);
+    // A new complete immutable generation replaces only this exact dormant
+    // bootstrap intent. No accepted state is created, and no write is replayed.
+    // Re-read every mutable authority immediately before the sole intent CAS.
+    await checkedIntent(intent);await checkedPrevious(value.previous);await assertLease(lease);
+    return write('intent',intent,{version:1,kind:'korea-intent-v1',market:'korea',revision:value.revision+1,
+      status:'prepared',transition:'publish',owner:copy(lease.value.owner),leaseNonce:lease.value.nonce,leaseEpoch:lease.value.epoch,
+      nonce,previous:value.previous,candidate,supersededCandidate:expectedCandidate,preparedAt:at()});
+  };
   async function finish({lease,intent,verification},recovering=false){
     await assertLease(lease);intent=await checkedIntent(intent);const value=intent.value;
     need(value.status==='prepared'||value.status==='committed','intent_terminal');
@@ -175,5 +213,5 @@ export function createKoreaState({storage,now=()=>new Date().toISOString()}={}){
     return {completed:false,status:'activation_pending',intent,accepted:await read('accepted')};
   };
   const rollback=args=>reserve({...args,candidate:args.previousAccepted?.value?.rollback,transition:'rollback'});
-  return Object.freeze({read,assertLease,acquireLease,renewLease,releaseLease,reserve,commit,reconcile,rollback});
+  return Object.freeze({read,assertLease,acquireLease,renewLease,releaseLease,reserve,replacePreparedBootstrap,commit,reconcile,rollback});
 }

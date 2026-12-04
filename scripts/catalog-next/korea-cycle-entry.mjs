@@ -14,6 +14,7 @@ import {createPrivateKoreaGenerationStorage} from './korea-private-storage.mjs';
 import {restorePrivateKoreaGeneration} from './korea-private-generation.mjs';
 import {openKoreaDataSsh} from './korea-data-ssh.mjs';
 import {runKoreaCycleWithReadRecovery} from './korea-cycle-recovery.mjs';
+import {isRejectedKoreaBootstrap,replaceRejectedKoreaBootstrap,checkedKoreaBootstrapHost} from './korea-bootstrap-replacement.mjs';
 
 const ROOT = fileURLToPath(new URL('../../',import.meta.url));
 const need = (v,c) => { if (!v) throw Error('korea_cycle_' + c); };
@@ -82,13 +83,14 @@ async function hostSession(root,temporary,environment) {
   return openKoreaDataSsh({root,directory,privateKey:environment.SSH_PRIVATE_KEY});
 }
 
-async function installGeneration({session,reference,paths,previous,plan,nonce,bootstrap,assertAuthority,onProgress}) {
+async function installGeneration({session,reference,paths,previous,plan,nonce,bootstrap,supersededBootstrap,assertAuthority,onProgress}) {
   const files = await Promise.all(INSTALL_FILES.map(name => sealKoreaFile(paths[name])));
   const observed = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : plan.runtimeSha});
   need(samePair(observed.pointer?.current,previous?.current),'host_predecessor');
   const stage = await session.call('init',{version:1,kind:'korea-data-install-v1',market:'korea',
     runtimeSha:bootstrap ? plan.retainedRuntime : plan.runtimeSha,nonce,generation:pair(reference),
-    previousPointerSha256:observed.pointerSha256,files,bootstrap});
+    previousPointerSha256:observed.pointerSha256,files,bootstrap,
+    ...(supersededBootstrap?{supersededBootstrap:pair(supersededBootstrap)}:{})});
   need(stage.kind === 'korea-data-stage-ready-v1' && samePair(stage.generation,reference),'host_stage');
   if (!stage.ready) {
     for (const descriptor of files) if (stage.received?.[descriptor.name] !== descriptor.bytes)
@@ -125,6 +127,28 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
     manager = await createKoreaLeaseManager({storage,owner});
     const {state,lease,run,assertAuthority} = manager;
     [accepted,intent] = await Promise.all([state.read('accepted'),state.read('intent')]);
+    let replacement;
+    if (isRejectedKoreaBootstrap(intent.value?.candidate)) {
+      need(!finalize,'rejected_bootstrap');
+      if (invocation.event === 'schedule') {
+        report.completed = true; report.status = 'awaiting_bootstrap_price_repair'; return report;
+      }
+      need(['push','workflow_dispatch'].includes(invocation.event),'replacement_event');
+      replacement = await replaceRejectedKoreaBootstrap({accepted,intent,plan,state,lease,run,assertAuthority,
+        nonce:randomBytes(16).toString('hex'),onProgress:log,
+        observeDormant:async () => {
+          session ??= await hostSession(root,temporary,environment);
+          const observed = await session.call('observe',{runtimeSha:plan.retainedRuntime});
+          await session.close(); session = null; return observed;
+        },
+        prepare:({sourceReference}) => prepareKoreaGeneration({root,runtimeRoot,runnerTemp:temporary,plan,owner,storage,
+          environment,sourceReference,assertAuthority,onProgress:log,
+          deadlineAt:sourceDeadlineAt ?? new Date(Date.now() + 5 * 3600000).toISOString()}),
+      });
+      intent = replacement.intent;
+      report.sourceRows = replacement.prepared.sourceRows; report.rows = replacement.prepared.rows;
+      report.supersededGenerationId = intent.value.supersededCandidate.generationId;
+    }
     if (intent.value?.status === 'prepared') {
       const bootstrap = !intent.value.previous.found;
       if (!finalize && bootstrap) {
@@ -137,10 +161,18 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
         session = await hostSession(root,temporary,environment);
         const observed = await session.call('observe',{runtimeSha:plan.retainedRuntime});
         if (!samePair(observed.pointer?.current,intent.value.candidate)) {
-          need(observed.pointer === null,'bootstrap_host_state');
-          const saved = await restoreCandidate({reference:intent.value.candidate,storage,temporary});
+          const superseded = intent.value.supersededCandidate;
+          if (superseded) checkedKoreaBootstrapHost(observed,superseded);
+          else need(observed.pointer === null,'bootstrap_host_state');
+          const saved = replacement?.prepared ?? await restoreCandidate({reference:intent.value.candidate,storage,temporary});
+          if (superseded) {
+            await assertAuthority();
+            const current = await state.read('accepted'),pending = await state.read('intent');
+            need(!current.found&&pending.sha256===intent.sha256&&pending.etag===intent.etag,'replacement_state_changed');
+          }
           await installGeneration({session,reference:intent.value.candidate,paths:saved.paths,
-            previous:null,plan,nonce:intent.value.nonce,bootstrap:true,assertAuthority,onProgress:log});
+            previous:observed.pointer,plan,nonce:intent.value.nonce,bootstrap:true,
+            supersededBootstrap:superseded,assertAuthority,onProgress:log});
         }
         report.completed = true;
         return report;

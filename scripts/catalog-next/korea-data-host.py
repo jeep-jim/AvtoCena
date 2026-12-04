@@ -23,6 +23,7 @@ import time
 ROOT = Path('/opt/avtocena/catalog-korea')
 CONFIG = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 LOCK = Path('/run/lock/avtocena-korea-generation.lock')
+RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 FILES = {'GENERATION.json','details.sqlite','query.sqlite','reports.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
@@ -166,8 +167,8 @@ def running_runtime():
     return {'release':release,'port':port,'container':container['Id']}
 
 def validate_plan(value):
-    need(isinstance(value,dict) and set(value) == {'version','kind','market','runtimeSha','nonce','generation',
-         'previousPointerSha256','files','bootstrap'},'plan_fields')
+    fields = {'version','kind','market','runtimeSha','nonce','generation','previousPointerSha256','files','bootstrap'}
+    need(isinstance(value,dict) and set(value) in (fields,fields | {'supersededBootstrap'}),'plan_fields')
     need(value['version'] == 1 and value['kind'] == 'korea-data-install-v1' and value['market'] == 'korea'
          and isinstance(value['runtimeSha'],str) and re.fullmatch(r'[a-f0-9]{40}',value['runtimeSha'])
          and isinstance(value['nonce'],str) and re.fullmatch(r'[a-f0-9]{32}',value['nonce'])
@@ -175,6 +176,10 @@ def validate_plan(value):
     reference(value['generation'])
     need(value['previousPointerSha256'] is None or isinstance(value['previousPointerSha256'],str)
          and SHA.fullmatch(value['previousPointerSha256']),'previous_hash')
+    if 'supersededBootstrap' in value:
+        superseded = reference(value['supersededBootstrap'])
+        need(value['bootstrap'] and value['previousPointerSha256'] is not None
+             and superseded['generationId'] != value['generation']['generationId'],'superseded_bootstrap')
     need(isinstance(value['files'],list) and len(value['files']) == len({row.get('name') for row in value['files']})
          and REQUIRED <= {row.get('name') for row in value['files']} <= FILES,'files')
     for row in value['files']:
@@ -223,6 +228,7 @@ class Session:
     def __init__(self):
         self.plan = None
         self.lock = None
+        self.runtime_lock = None
         self.ready = False
         self.published = False
         self.offsets = {}
@@ -233,6 +239,29 @@ class Session:
         info = os.fstat(self.lock)
         need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1,'lock')
         fcntl.flock(self.lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def acquire_runtime_lock(self):
+        # The application installer uses this exact lock. A dormant bootstrap
+        # replacement cannot race a code release that starts reading the mirror.
+        need(self.runtime_lock is None,'runtime_lock_sequence')
+        self.runtime_lock = os.open(RUNTIME_LOCK,os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        info = os.fstat(self.runtime_lock)
+        need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1,'runtime_lock')
+        fcntl.flock(self.runtime_lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def assert_dormant_supersession(self):
+        need(self.runtime_lock is not None,'supersede_runtime_lock')
+        container = docker_get('/containers/' + self.runtime['container'] + '/json')
+        entries = container.get('Config',{}).get('Env')
+        mounts = container.get('Mounts')
+        need(isinstance(entries,list) and all(isinstance(item,str) and '=' in item for item in entries)
+             and isinstance(mounts,list) and all(isinstance(row,dict) for row in mounts),'supersede_runtime')
+        need(not any(item.split('=',1)[0] == 'CATALOG_KOREA_LOCAL_ROOT' for item in entries)
+             and not any(row.get('Destination') == '/run/avtocena-korea-catalog'
+                 or row.get('Source') == str(ROOT) or str(row.get('Source','')).startswith(str(ROOT) + '/')
+                 for row in mounts),'supersede_live_runtime')
+        protected = {self.plan['generation']['generationId'],self.plan['supersededBootstrap']['generationId']}
+        need(not protected.intersection(pinned_generations()),'supersede_reader_pinned')
 
     def observe(self,params):
         need(set(params) == {'runtimeSha'} and re.fullmatch(r'[a-f0-9]{40}',params['runtimeSha']),'observe_input')
@@ -314,6 +343,8 @@ class Session:
     def init(self, value):
         need(self.plan is None,'sequence')
         plan = validate_plan(value)
+        if 'supersededBootstrap' in plan:
+            self.acquire_runtime_lock()
         directory(ROOT.parent)
         directory(ROOT,create=True)
         directory(ROOT / 'generations',create=True)
@@ -323,8 +354,14 @@ class Session:
         need(self.runtime['release'] == plan['runtimeSha'],'runtime_changed')
         previous,previous_sha = read_pointer()
         need(previous_sha == plan['previousPointerSha256'],'pointer_changed')
-        need(not plan['bootstrap'] or previous is None,'bootstrap_existing')
+        if 'supersededBootstrap' in plan:
+            need(previous is not None and previous['current'] == plan['supersededBootstrap']
+                 and previous['rollback'] is None,'superseded_pointer')
+        else:
+            need(not plan['bootstrap'] or previous is None,'bootstrap_existing')
         self.plan,self.previous,self.previous_sha = plan,previous,previous_sha
+        if 'supersededBootstrap' in plan:
+            self.assert_dormant_supersession()
         self.destination = ROOT / 'generations' / plan['generation']['generationId']
         need(not self.destination.is_symlink(),'generation_symlink')
         self.staging = ROOT / 'generations' / ('.stage-' + plan['nonce'])
@@ -436,8 +473,12 @@ class Session:
     def publish(self):
         need(self.ready and not self.published,'sequence')
         need(read_pointer()[1] == self.previous_sha and running_runtime() == self.runtime,'publication_changed')
+        if 'supersededBootstrap' in self.plan:
+            self.assert_dormant_supersession()
+            need(read_pointer()[1] == self.previous_sha and running_runtime() == self.runtime,'publication_changed')
         self.next = pointer({'version':1,'kind':'korea-local-accepted-v1','market':'korea',
-                             'current':self.plan['generation'],'rollback':None if self.previous is None else self.previous['current']})
+                             'current':self.plan['generation'],
+                             'rollback':None if self.plan['bootstrap'] or self.previous is None else self.previous['current']})
         self.next_sha = atomic_json(ROOT / 'accepted.json',self.next,self.plan['nonce'])
         self.published = True
         self.save('dormant' if self.plan['bootstrap'] else 'published_unconfirmed')
@@ -463,6 +504,9 @@ class Session:
 
     def rollback(self):
         need(self.published and read_pointer()[1] == self.next_sha,'rollback_changed')
+        if 'supersededBootstrap' in self.plan:
+            need(running_runtime() == self.runtime,'rollback_runtime_changed')
+            self.assert_dormant_supersession()
         if self.previous is None:
             (ROOT / 'accepted.json').unlink()
             sync_directory(ROOT)
@@ -478,6 +522,9 @@ class Session:
         if self.lock is not None:
             os.close(self.lock)
             self.lock = None
+        if self.runtime_lock is not None:
+            os.close(self.runtime_lock)
+            self.runtime_lock = None
         return {'closed':True}
 
 def main():

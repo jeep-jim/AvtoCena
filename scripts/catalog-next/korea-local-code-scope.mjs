@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {isRejectedKoreaBootstrap} from './korea-bootstrap-replacement.mjs';
 
 // Explicit Korea successor of accepted C98. Empty bindings deliberately stop
 // admission until the reviewed direct-parent runtime commit is available.
@@ -104,6 +105,7 @@ export function checkedKoreaLocalTarget(value) {
   need(object(value) && same(Object.keys(value).sort(), ['generationId','manifestSha256'])
     && /^gen_korea_[1-9][0-9]*_[1-9][0-9]*$/.test(value.generationId ?? '')
     && digest(value.manifestSha256), 'target');
+  need(!isRejectedKoreaBootstrap(value),'rejected_price_generation');
   return Object.freeze({generationId:value.generationId,manifestSha256:value.manifestSha256});
 }
 export function koreaObservedTiming(value) {

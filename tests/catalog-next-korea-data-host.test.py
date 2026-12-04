@@ -29,9 +29,13 @@ class KoreaDataHostTests(unittest.TestCase):
         self.base = Path(self.temporary.name)
         self.root = self.base / 'korea'
         self.runtime = {'release':'a'*40,'port':3000,'container':'b'*64}
+        self.runtime_lock = self.base / 'runtime.lock';self.runtime_lock.touch(mode=0o600)
+        self.container = {'Config':{'Env':['AVTOCENA_RELEASE_SHA=' + self.runtime['release']]},'Mounts':[]}
         self.sessions = []
         self.patchers = [patch.object(host,'ROOT',self.root),patch.object(host,'LOCK',self.base / 'korea.lock'),
-                         patch.object(host,'RESERVE',0),patch.object(host,'running_runtime',lambda:copy.deepcopy(self.runtime))]
+                         patch.object(host,'RUNTIME_LOCK',self.runtime_lock),
+                         patch.object(host,'RESERVE',0),patch.object(host,'running_runtime',lambda:copy.deepcopy(self.runtime)),
+                         patch.object(host,'docker_get',lambda _:copy.deepcopy(self.container))]
         # GitHub runners may be unprivileged. Only synthetic temp-file owner
         # metadata is presented as root; mode/type/link checks still run.
         original_lstat = Path.lstat
@@ -107,6 +111,111 @@ class KoreaDataHostTests(unittest.TestCase):
         for name,raw in payloads.items():(folder/name).write_bytes(raw)
         os.utime(folder,(time.time()-7200,time.time()-7200))
         return plan['generation'],folder
+
+    def supersession(self):
+        old,old_payloads=self.plan(100);first=self.prepare(old,old_payloads);first.publish();first.close()
+        previous,previous_sha=host.read_pointer()
+        replacement,payloads=self.plan(101,previous=previous_sha)
+        replacement['supersededBootstrap']=copy.deepcopy(old['generation'])
+        return old,old_payloads,previous,replacement,payloads
+
+    def test_dormant_replacement_preserves_source_files_and_never_advertises_rejected_rollback(self):
+        old,old_payloads,previous,plan,payloads=self.supersession()
+        session=self.prepare(plan,payloads)
+        with self.runtime_lock.open('rb') as competing:
+            with self.assertRaises(BlockingIOError):
+                host.fcntl.flock(competing,host.fcntl.LOCK_EX | host.fcntl.LOCK_NB)
+        result=session.publish();current,_=host.read_pointer()
+        self.assertTrue(result['bootstrap']);self.assertEqual(current['current'],plan['generation'])
+        self.assertIsNone(current['rollback'])
+        old_folder=self.root/'generations'/old['generation']['generationId']
+        self.assertTrue(all((old_folder/name).read_bytes()==raw for name,raw in old_payloads.items()))
+        session.rollback();self.assertEqual(host.read_pointer()[0],previous)
+        session.close()
+        with self.runtime_lock.open('rb') as released:
+            host.fcntl.flock(released,host.fcntl.LOCK_EX | host.fcntl.LOCK_NB)
+
+    def test_dormant_replacement_refuses_nonbootstrap_same_generation_and_wrong_previous_pointer(self):
+        old,_,_,plan,_=self.supersession()
+        for mutate in [lambda p:p.update(bootstrap=False),lambda p:p.update(previousPointerSha256=None),
+                       lambda p:p.update(supersededBootstrap=copy.deepcopy(p['generation']))]:
+            candidate=copy.deepcopy(plan);mutate(candidate)
+            with self.assertRaisesRegex(RuntimeError,'superseded_bootstrap'):host.validate_plan(candidate)
+        before=(self.root/'accepted.json').read_bytes()
+        wrong=copy.deepcopy(plan);wrong['supersededBootstrap']['manifestSha256']='f'*64
+        session=self.session()
+        with self.assertRaisesRegex(RuntimeError,'superseded_pointer'):session.init(wrong)
+        session.close();self.assertEqual((self.root/'accepted.json').read_bytes(),before)
+        first_bootstrap=copy.deepcopy(plan);first_bootstrap.pop('supersededBootstrap')
+        session=self.session()
+        with self.assertRaisesRegex(RuntimeError,'bootstrap_existing'):session.init(first_bootstrap)
+        session.close()
+        rollback={'generationId':'gen_korea_99_1','manifestSha256':'f'*64}
+        plan['previousPointerSha256']=self.accepted(old['generation'],rollback)
+        session=self.session()
+        with self.assertRaisesRegex(RuntimeError,'superseded_pointer'):session.init(plan)
+        session.close();self.assertEqual(host.read_pointer()[0]['rollback'],rollback)
+
+    def test_dormant_replacement_resumes_partial_bytes_and_rollback_with_lost_journal_ack(self):
+        _,_,previous,plan,payloads=self.supersession()
+        first=self.session();first.init(plan)
+        self.upload(first,'FX_RECEIPT.json',payloads['FX_RECEIPT.json'])
+        self.upload(first,'details.sqlite',payloads['details.sqlite'][:64]);first.close()
+        second=self.session();ready=second.init(plan)
+        self.assertEqual(ready['received'],{'FX_RECEIPT.json':len(payloads['FX_RECEIPT.json'])})
+        for name,raw in payloads.items():
+            if name!='FX_RECEIPT.json':self.upload(second,name,raw)
+        second.finish();second.publish()
+        with patch.object(second,'save',side_effect=RuntimeError('synthetic_journal_ack_lost')):
+            with self.assertRaisesRegex(RuntimeError,'synthetic_journal_ack_lost'):second.rollback()
+        self.assertEqual(host.read_pointer()[0],previous);second.close()
+        third=self.session();ready=third.init(plan)
+        self.assertTrue(ready['ready']);self.assertEqual(ready['remainingUploadBytes'],0)
+        third.publish();self.assertEqual(host.read_pointer()[0]['current'],plan['generation'])
+        self.assertIsNone(host.read_pointer()[0]['rollback'])
+
+    def test_dormant_replacement_rejects_live_mount_or_reader_and_late_runtime_or_pointer_change(self):
+        old,_,_,plan,payloads=self.supersession()
+        before=(self.root/'accepted.json').read_bytes()
+        for container in [
+            {'Config':{'Env':['CATALOG_KOREA_LOCAL_ROOT=/run/avtocena-korea-catalog']},'Mounts':[]},
+            {'Config':{'Env':[]},'Mounts':[{'Source':str(self.root),'Destination':'/elsewhere'}]},
+            {'Config':{'Env':[]},'Mounts':[{'Source':'/elsewhere','Destination':'/run/avtocena-korea-catalog'}]},
+        ]:
+            session=self.session()
+            with patch.object(host,'docker_get',return_value=container):
+                with self.assertRaisesRegex(RuntimeError,'supersede_live_runtime'):session.init(plan)
+            session.close();self.assertEqual((self.root/'accepted.json').read_bytes(),before)
+        old_folder=self.root/'generations'/old['generation']['generationId']
+        with (old_folder/'details.sqlite').open('rb'):
+            session=self.session()
+            with self.assertRaisesRegex(RuntimeError,'supersede_reader_pinned'):session.init(plan)
+            session.close()
+        session=self.prepare(plan,payloads)
+        with (session.destination/'details.sqlite').open('rb'):
+            with self.assertRaisesRegex(RuntimeError,'supersede_reader_pinned'):session.publish()
+        self.container['Config']['Env'].append('CATALOG_KOREA_LOCAL_ROOT=/run/avtocena-korea-catalog')
+        with self.assertRaisesRegex(RuntimeError,'supersede_live_runtime'):session.publish()
+        self.container['Config']['Env'].pop()
+        self.runtime['release']='c'*40
+        with self.assertRaisesRegex(RuntimeError,'publication_changed'):session.publish()
+        self.assertEqual((self.root/'accepted.json').read_bytes(),before)
+        self.runtime['release']=plan['runtimeSha']
+        self.accepted({'generationId':'gen_korea_999_1','manifestSha256':'f'*64})
+        changed=(self.root/'accepted.json').read_bytes()
+        with self.assertRaisesRegex(RuntimeError,'publication_changed'):session.publish()
+        self.assertEqual((self.root/'accepted.json').read_bytes(),changed)
+
+    def test_dormant_replacement_refuses_runtime_lock_contention_before_staging(self):
+        _,_,_,plan,_=self.supersession()
+        before=(self.root/'accepted.json').read_bytes()
+        with self.runtime_lock.open('rb') as competing:
+            host.fcntl.flock(competing,host.fcntl.LOCK_EX | host.fcntl.LOCK_NB)
+            session=self.session()
+            with self.assertRaises(BlockingIOError):session.init(plan)
+            session.close()
+        self.assertEqual((self.root/'accepted.json').read_bytes(),before)
+        self.assertFalse((self.root/'generations'/plan['generation']['generationId']).exists())
 
     def test_atomic_publication_preserves_rollback_and_rejects_late_pointer_change(self):
         old={'generationId':'gen_korea_100_1','manifestSha256':'c'*64}
