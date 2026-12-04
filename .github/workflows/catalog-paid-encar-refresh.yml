@@ -15,7 +15,7 @@ env:
   YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
 jobs:
   plan:
-    if: github.ref == 'refs/heads/main'
+    if: ${{ false }}
     environment: regcloud-staging
     runs-on: ubuntu-24.04
     timeout-minutes: 10

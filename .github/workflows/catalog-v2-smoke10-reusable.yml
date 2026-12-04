@@ -46,6 +46,7 @@ env:
 
 jobs:
   smoke10:
+    if: inputs.market != 'korea'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
