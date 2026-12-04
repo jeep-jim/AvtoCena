@@ -1,4 +1,5 @@
-import {KOREA_STATE_ROOT,koreaGenerationRoot,validateKoreaGenerationReference,koreaStateBytes,koreaStateDigest} from './korea-state.mjs';
+import {KOREA_STATE_ROOT,koreaGenerationRoot,validateKoreaGenerationReference,validateKoreaSupersededBootstrapReferences,
+  koreaStateBytes,koreaStateDigest} from './korea-state.mjs';
 
 export const KOREA_RETENTION_QUEUE=KOREA_STATE_ROOT+'gc/queue.json';
 const ROOT=KOREA_STATE_ROOT+'gc/tasks/';
@@ -30,14 +31,14 @@ function queue(row){
 export function protectedKoreaReferences({accepted,intent,pinned=[]}){
   need(Array.isArray(pinned),'pins');
   const references=[accepted?.value?.current,accepted?.value?.rollback];
-  if(intent?.value?.status==='prepared')references.push(intent.value.candidate,intent.value.supersededCandidate,
+  if(intent?.value?.status==='prepared')references.push(intent.value.candidate,...validateKoreaSupersededBootstrapReferences(intent.value),
     intent.value.previous?.value?.current,intent.value.previous?.value?.rollback);
   const ids=new Set(references.filter(Boolean).map(value=>validateKoreaGenerationReference(value).generationId));
   for(const value of pinned){const id=typeof value==='string'?value:value?.generationId;koreaGenerationRoot(id);ids.add(id);if(typeof value==='object')references.push(validateKoreaGenerationReference(value));}
   return {generationIds:[...ids],references:references.filter(Boolean),sourceRoots:[...new Set(references.filter(Boolean).map(ref=>ref.sourceRoot).filter(Boolean))]};
 }
 
-function supersededBootstrapReference(intent,accepted){
+function supersededBootstrapReferences(intent,accepted){
   const value=intent?.value,previous=value?.previous,current=accepted?.value?.current;
   need(value?.status==='committed'&&value.transition==='publish'&&previous?.found===false
     &&previous.etag===null&&previous.sha256===null&&previous.value===null
@@ -45,15 +46,16 @@ function supersededBootstrapReference(intent,accepted){
     &&value.acceptedSha256===accepted.sha256&&koreaStateDigest(accepted.value)===accepted.sha256
     &&koreaStateDigest(value)===intent.sha256&&accepted.value.publicationNonce===value.nonce
     &&same(value.candidate,current),'bootstrap_witness');
-  const reference=validateKoreaGenerationReference(value.supersededCandidate);
+  const references=validateKoreaSupersededBootstrapReferences(value);
+  need(references.length>0,'bootstrap_witness');
   validateKoreaGenerationReference(current);
-  need(reference.generationId!==current.generationId&&reference.owner&&current.owner
+  for(const reference of references)need(reference.generationId!==current.generationId&&reference.owner&&current.owner
     &&typeof reference.sourceRoot==='string'&&SHA.test(reference.sourceReceiptSha256??'')
     &&SHA.test(reference.receiptSha256??'')&&SHA.test(current.receiptSha256??'')
     &&/^[a-f0-9]{40}$/.test(reference.runtimeSha??'')
     &&['sourceRoot','sourceReceiptSha256','sourceObservedAt','runtimeSha'].every(key=>reference[key]===current[key])
     &&!same(reference.owner,current.owner)&&same(value.owner,current.owner),'bootstrap_witness');
-  return reference;
+  return references;
 }
 
 /** Called AFTER acceptance. An error here is housekeeping state and can never
@@ -64,28 +66,39 @@ export async function enqueueKoreaRetention({state,lease,storage,intent,accepted
     await state.assertLease(lease);const current=await state.read('accepted'),latest=await state.read('intent');
     need(current.found&&accepted?.found&&current.sha256===accepted.sha256&&latest.sha256===intent?.sha256
       &&intent.value.status==='committed'&&intent.value.acceptedSha256===accepted.sha256,'publication');
-    const superseded=Object.hasOwn(intent.value,'supersededCandidate');
-    const reference=superseded?supersededBootstrapReference(intent,accepted):intent.value.previous?.value?.rollback;
+    const superseded=Object.hasOwn(intent.value,'supersededCandidate')||Object.hasOwn(intent.value,'supersededAncestor');
+    const references=superseded?supersededBootstrapReferences(intent,accepted):[intent.value.previous?.value?.rollback].filter(Boolean);
     let observed=await read(storage,KOREA_RETENTION_QUEUE),value=queue(observed);
-    if(!reference||protectedKoreaReferences({accepted:current,intent:latest}).generationIds.includes(reference.generationId)){
-      return {...report,completed:true,cleanupPending:value.items.length>0,pending:value.items.length};
+    report.pending=value.items.length;
+    for(const reference of references){
+      if(protectedKoreaReferences({accepted:current,intent:latest}).generationIds.includes(reference.generationId))continue;
+      validateKoreaGenerationReference(reference);
+      // Both exact rejected generations share the same committed publication
+      // witness. Each keeps its own immutable task and queue checkpoint so an
+      // interruption after the first admission resumes without duplicate work.
+      const task={version:1,kind:'korea-retirement-task-v1',market:'korea',reference,
+        previousAccepted:intent.value.previous,publication:{accepted,intent},
+        ...(superseded?{retirementReason:'superseded_bootstrap'}:{})};
+      const taskSha256=koreaStateDigest(task),id=taskSha256,key=ROOT+id+'.json';
+      await state.assertLease(lease);
+      const previous=await read(storage,key);
+      if(previous.found)need(previous.sha256===taskSha256,'task_conflict');else await write(storage,key,previous,task);
+      await state.assertLease(lease);
+      // Re-read both publication records before each individual queue CAS.
+      const fresh=await state.read('accepted'),pending=await state.read('intent');
+      need(fresh.sha256===accepted.sha256,'accepted_changed');
+      need(pending.sha256===intent.sha256,'intent_changed');
+      observed=await read(storage,KOREA_RETENTION_QUEUE);value=queue(observed);
+      const existing=value.items.find(item=>item.reference.generationId===reference.generationId);
+      if(existing)need(existing.id===id&&existing.taskSha256===taskSha256&&same(existing.reference,reference),'task_conflict');
+      else{
+        observed=await write(storage,KOREA_RETENTION_QUEUE,observed,{...value,revision:value.revision+1,
+          items:[...value.items,{id,taskSha256,reference}]});
+        value=queue(observed);report.enqueued++;
+      }
+      report.pending=value.items.length;
     }
-    validateKoreaGenerationReference(reference);
-    const task={version:1,kind:'korea-retirement-task-v1',market:'korea',reference,
-      previousAccepted:intent.value.previous,publication:{accepted,intent},
-      ...(superseded?{retirementReason:'superseded_bootstrap'}:{})};
-    const taskSha256=koreaStateDigest(task),id=taskSha256,key=ROOT+id+'.json';
-    const previous=await read(storage,key);
-    if(previous.found)need(previous.sha256===taskSha256,'task_conflict');else await write(storage,key,previous,task);
-    await state.assertLease(lease);
-    // Re-read current/pending references immediately before queue admission.
-    const fresh=await state.read('accepted');need(fresh.sha256===accepted.sha256,'accepted_changed');
-    observed=await read(storage,KOREA_RETENTION_QUEUE);value=queue(observed);
-    const existing=value.items.find(item=>item.reference.generationId===reference.generationId);
-    if(existing)need(existing.id===id&&existing.taskSha256===taskSha256&&same(existing.reference,reference),'task_conflict');
-    else{await write(storage,KOREA_RETENTION_QUEUE,observed,{...value,revision:value.revision+1,
-      items:[...value.items,{id,taskSha256,reference}]});report.enqueued=1;}
-    return {...report,completed:true,cleanupPending:true,pending:value.items.length+report.enqueued};
+    return {...report,completed:true,cleanupPending:value.items.length>0};
   }catch(error){return {...report,errorCode:safe(error)};}
 }
 
@@ -107,8 +120,10 @@ export async function maintainKoreaRetention({state,lease,storage,collectGenerat
         &&same(witness.previousAccepted,witness.publication.intent.value.previous),'witness');
       if(Object.hasOwn(witness,'retirementReason')){
         need(witness.retirementReason==='superseded_bootstrap'
-          &&same(witness.reference,supersededBootstrapReference(witness.publication.intent,witness.publication.accepted)),'witness');
+          &&supersededBootstrapReferences(witness.publication.intent,witness.publication.accepted)
+            .some(reference=>same(witness.reference,reference)),'witness');
       }else need(!Object.hasOwn(witness.publication.intent.value,'supersededCandidate')
+        &&!Object.hasOwn(witness.publication.intent.value,'supersededAncestor')
         &&witness.previousAccepted.value?.rollback&&same(witness.reference,witness.previousAccepted.value.rollback),'witness');
       const assertUnreferenced=async()=>{
         await state.assertLease(lease);

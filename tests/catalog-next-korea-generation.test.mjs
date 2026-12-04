@@ -91,3 +91,54 @@ test('opening saved source rejects a page changed after complete; no supplier re
   f.fixture.change('page',1,value=>{value.result[1].data.history={accidents:999};});
   await assert.rejects(()=>openKoreaSavedSource(f.fixture.verifyOptions()),/^Error: korea_source_/);assert.equal(f.fixture.requests.length,before);f.fixture.assertProtected();
 });
+
+function sellerPrepared(offer,context){
+  const result=koreaSyntheticPrepared(offer,context);
+  for(const row of [result.full,result.projection])Object.assign(row,{totalRub:null,sellerPriceRub:720000,
+    catalogPricingMode:'seller',calculationStatus:'needs_data',hasPrice:false});
+  for(const patch of Object.values(result.cityPatches))patch.offer.totalRub=null;
+  return result;
+}
+
+test('saved seller statuses are checked before sealing and counted independently from full and unknown prices',async t=>{
+  const f=await koreaGenerationFixture({outputDirectory:await directory(t),rows:[koreaSyntheticRow('1002'),
+    koreaSyntheticRow('1003',{price:null}),koreaSyntheticRow('1004')],
+    prepareOffer:(row,context)=>{
+      if(row.sourceOfferId==='1004')return koreaSyntheticPrepared(row,context);
+      const result=sellerPrepared(row,context);
+      if(row.sourceOfferId==='1003')for(const value of [result.full,result.projection])value.sellerPriceRub=null;
+      return result;
+    }});
+  const built=await f.build();
+  for(const receipt of [built.reconciliation,built.manifest.reconciliation,
+    JSON.parse(await fs.readFile(built.paths.reconciliation,'utf8'))]){
+    assert.equal(receipt.sellerStatusVerifiedRows,1);assert.equal(receipt.sellerOnlyRows,1);
+    assert.equal(receipt.pricedRows,1);assert.equal(receipt.unpricedRows,1);
+  }
+  const db=new DatabaseSync(built.paths.details,{readOnly:true});t.after(()=>db.close());
+  const saved=db.prepare('SELECT full_json,projection_json FROM offers WHERE id=?').get(reportOfferId('1002'));
+  for(const raw of Object.values(saved)){
+    const value=JSON.parse(raw);assert.equal(value.calculationStatus,'needs_data');assert.equal(value.sellerPriceRub,720000);
+    assert.equal(value.catalogPricingMode,'seller');assert.equal(value.totalRub,null);
+  }
+});
+
+test('real generation sealing rejects both observed invalid seller statuses and mismatched saved representations',async t=>{
+  const cases={
+    estimated:result=>{result.full.calculationStatus=result.projection.calculationStatus='estimated';},
+    needs_customs_data:result=>{result.full.calculationStatus=result.projection.calculationStatus='needs_customs_data';},
+    list_status:result=>{result.projection.calculationStatus='ready';},
+    list_mode:result=>{result.projection.catalogPricingMode='calculated';},
+    detail_total:result=>{result.full.totalRub=1000000;},
+    seller_amount:result=>{result.projection.sellerPriceRub=1;},
+  };
+  for(const [name,change] of Object.entries(cases))await t.test(name,async t=>{
+    const f=await koreaGenerationFixture({outputDirectory:await directory(t),rows:[koreaSyntheticRow('1002')],
+      prepareOffer:(row,context)=>{const result=sellerPrepared(row,context);change(result);return result;}});
+    await assert.rejects(()=>f.build(),/korea_generation_seller_status/);
+    await assert.rejects(()=>fs.stat(path.join(f.args.outputDirectory,'GENERATION.json')),/ENOENT/);
+    const db=new DatabaseSync(path.join(f.args.outputDirectory,'details.sqlite'),{readOnly:true});t.after(()=>db.close());
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM offers').get().n,0);
+    f.fixture.assertProtected();
+  });
+});

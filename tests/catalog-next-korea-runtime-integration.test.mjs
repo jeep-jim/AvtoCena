@@ -143,6 +143,9 @@ test('packed local source restores all reports into a real 40-row Korea generati
   assert.notEqual(restoredSource.receiptSha256,fixture.source.receiptSha256,'Generation must consume the restored two-page source');
   const built=await rates.withCatalogFxBatch(fxBatch,()=>editorialModule.withCatalogEditorialSnapshot(editorial,()=>fixture.build()));
   assert.equal(built.reconciliation.sourceRows,40);assert.equal(built.reconciliation.admittedRows,40);
+  assert(built.reconciliation.sellerOnlyRows>=2);
+  assert.equal(built.reconciliation.sellerStatusVerifiedRows,built.reconciliation.sellerOnlyRows);
+  assert.equal(built.manifest.reconciliation.sellerStatusVerifiedRows,built.reconciliation.sellerOnlyRows);
   assert.equal(built.reconciliation.missingPhotoRows,2,'only genuine missing/invalid-only photo rows count as missing');
   assert.equal(built.reconciliation.sourceApiCalls,0);assert.equal(built.queryIndex.rows,40);
   assert.equal(built.manifest.calculationVersion,receipt.calculationVersion);

@@ -116,7 +116,7 @@ export async function buildKoreaGeneration({source,context,fxBatch,semanticModel
   const db=new DatabaseSync(paths.details,{allowExtension:false});let closed=false,done=false;
   const dispositions=await fs.open(paths.dispositions,'wx',0o600);let ledgerClosed=false;
   const counts={sourceRows:0,admittedRows:0,excludedRows:0,identicalDuplicateRows:0,pricedRows:0,sellerOnlyRows:0,unpricedRows:0,
-    paidPriceVerifiedRows:0,belowLegacyThresholdRows:0,
+    paidPriceVerifiedRows:0,belowLegacyThresholdRows:0,sellerStatusVerifiedRows:0,
     missingPhotoRows:0,historyPresent:0,historyMissing:0,inspectionPresent:0,diagnosisPresent:0,exclusions:{},maxCityMapJsonBytes:0};
   const modelPairs=new Map(),adapter=new EncarDirectAdapter();
   const pricingContext={context,fxBatch,cities,sourceObservedAt:source.sourceObservedAt};
@@ -150,6 +150,18 @@ export async function buildKoreaGeneration({source,context,fxBatch,semanticModel
         if(paidPrice>0){
           need(full.sourcePrice===paidPrice,'paid_price_changed');
           counts.paidPriceVerifiedRows++;if(paidPrice<100000)counts.belowLegacyThresholdRows++;
+        }
+        const sellerOnly=!(projection.totalRub>0)&&projection.sellerPriceRub>0;
+        if(sellerOnly||full.catalogPricingMode==='seller'||projection.catalogPricingMode==='seller'){
+          const sellerPrice=full.sellerPriceRub??null;
+          // The adapter owns normalization. Refuse inconsistent saved detail
+          // and list status before writing either; preserve genuine unknowns.
+          need(full.catalogPricingMode==='seller'&&projection.catalogPricingMode==='seller'
+            &&full.totalRub===null&&projection.totalRub===null
+            &&full.calculationStatus==='needs_data'&&projection.calculationStatus==='needs_data'
+            &&(sellerPrice===null||Number.isFinite(sellerPrice)&&sellerPrice>=0)
+            &&(projection.sellerPriceRub??null)===sellerPrice,'seller_status');
+          if(sellerOnly)counts.sellerStatusVerifiedRows++;
         }
         const binding={provider:'auto_api_encar',observedAt:source.sourceObservedAt,run:identity.runId,attempt:identity.attempt,
           sourceReceiptSha256:sourceSeal,generationId};
@@ -189,7 +201,7 @@ export async function buildKoreaGeneration({source,context,fxBatch,semanticModel
     }
     await flush();db.exec('COMMIT;');
     need(counts.sourceRows===complete.count&&counts.sourceRows===counts.admittedRows+counts.excludedRows+counts.identicalDuplicateRows
-      &&counts.admittedRows>0,'reconciliation');
+      &&counts.admittedRows>0&&counts.sellerStatusVerifiedRows===counts.sellerOnlyRows,'reconciliation');
     await check();await dispositions.sync();await dispositions.close();ledgerClosed=true;
     const semantics=createSemantics({models:semanticModels,modelPairs:[...modelPairs.values()],pricingAsOf:fx.pricingAsOf});
     need(JSON.stringify(semantics.cityKeys)===JSON.stringify(cityKeys),'cities_changed');

@@ -10,7 +10,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {checkedKoreaLiveSearch,checkedKoreaLiveReport,waitForKoreaReportTriggerReady} from '../../scripts/catalog-next/korea-local-live.mjs';
 import {createKoreaLiveDiagnostics,koreaLiveDetailPathMatches,readKoreaLiveDomSnapshot,koreaLiveReportTriggerReady}
   from '../../scripts/catalog-next/korea-local-live-diagnostics.mjs';
-import {koreaFullpageAsyncScripts,createKoreaFullpageScriptHold,koreaFullpageTwoFrames}
+import {koreaFullpageAsyncScripts,createKoreaFullpageScriptHold,koreaFullpageTwoFrames,koreaFullpageWithinDeadline}
   from '../helpers/korea-local-fullpage-delay.mjs';
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
@@ -170,7 +170,7 @@ try{
     const context=await browser.newContext({viewport:{width,height:1000},serviceWorkers:'block'});
     const currentPage=await context.newPage();currentPage.setDefaultTimeout(20000);currentPage.setDefaultNavigationTimeout(45000);
     let hadPageError=false;currentPage.on('pageerror',error=>{hadPageError=true;diagnostics.pageError(error);});
-    const hold=holdScripts?createKoreaFullpageScriptHold(asyncScripts,origin):null;if(hold)scriptHolds.add(hold);
+    const hold=holdScripts?createKoreaFullpageScriptHold(asyncScripts,origin,{deadline}):null;if(hold)scriptHolds.add(hold);
     await context.route('**/*',async route=>{
       const request=route.request(),url=new URL(request.url());let blocked;
       if(url.origin!==origin)blocked='external';else if(!['GET','HEAD'].includes(request.method()))blocked='method';
@@ -201,7 +201,7 @@ try{
   diagnostics.phase('detail_trigger_click');stage('fault_old_click');oldProof.triggerClicks++;await oldTrigger.click();
   await old.hold.release();diagnostics.phase('detail_trigger_ready');stage('fault_old_hydration');
   const oldReady=await waitForKoreaReportTriggerReady(oldTrigger,{deadline});
-  try{need(await oldReady.evaluate(koreaLiveReportTriggerReady),'fault_hydrated');await koreaFullpageTwoFrames(page);}
+  try{need(await oldReady.evaluate(koreaLiveReportTriggerReady),'fault_hydrated');await koreaFullpageTwoFrames(page,{deadline});}
   finally{await oldReady.dispose().catch(()=>{});}
   oldProof.after=await page.evaluate(readKoreaLiveDomSnapshot);Object.assign(oldProof,old.hold.snapshot());
   need(oldProof.triggerClicks===1&&oldProof.after.trigger.handlerReady===true&&oldProof.after.trigger.expanded===false
@@ -226,7 +226,7 @@ try{
       need(hold.snapshot().bootstrapHeld&&await trigger.evaluate(koreaLiveReportTriggerReady)===false,'fault_before');
       let settled=false;const pending=waitForKoreaReportTriggerReady(trigger,{deadline});
       void pending.then(()=>{settled=true;},()=>{settled=true;});
-      await koreaFullpageTwoFrames(page);need(!settled,'fault_readiness_early');
+      await koreaFullpageTwoFrames(page,{deadline});need(!settled,'fault_readiness_early');
       observed.readinessWaitedWhileScriptsHeld=true;
       await hold.release();ready=await pending;Object.assign(observed,hold.snapshot());
     }else ready=await waitForKoreaReportTriggerReady(trigger,{deadline});
@@ -283,13 +283,27 @@ try{
   if(page&&reportDir)await page.screenshot({path:path.join(reportDir,'failure.png'),fullPage:false,timeout:2000}).catch(()=>{});
   process.exitCode=1;
 }finally{
-  // Resolve held gates first, then close the browser before waiting for route
-  // protocol settlement. Failed transports must not postpone that close.
-  const released=Promise.allSettled([...scriptHolds].map(hold=>hold.release()));
-  await browser?.close().catch(()=>{});await released;clearTimeout(totalTimer);
+  // Close the browser concurrently so a pending route continuation cannot
+  // prevent cleanup. Keep the original overall timer active through cleanup;
+  // none of these waits can renew the original deadline.
   for(const child of children)stop(child);
-  if(children.size)await wait(500);
+  let browserClosed=!browser;
+  const closingBrowser=Promise.resolve().then(()=>browser?.close()).then(()=>{browserClosed=true;});
+  void closingBrowser.catch(()=>{});
+  const cleanup=await Promise.allSettled([
+    ...[...scriptHolds].map(hold=>hold.release({cancel:true})),
+    koreaFullpageWithinDeadline(()=>closingBrowser,{deadline}),
+  ]);
+  if(cleanup.some(result=>result.status==='rejected')){
+    report.passed=false;report.cleanupCompleted=false;process.exitCode=1;
+    report.errorCode??='korea_fullpage_deadline';
+  }else report.cleanupCompleted=true;
+  if(children.size)await wait(Math.min(500,Math.max(0,deadline-Date.now())));
   for(const child of children){try{process.kill(-child.pid,'SIGKILL');}catch{}}
+  if(timeout||Date.now()>=deadline){
+    report.passed=false;report.cleanupCompleted=false;report.errorCode??='korea_fullpage_deadline';process.exitCode=1;
+  }
+  if(browserClosed)clearTimeout(totalTimer);
   report.elapsedMs=Date.now()-started;report.serverOutputSha256=hash(serverOutput);
   if(reportDir)await fs.writeFile(path.join(reportDir,'next.log'),serverOutput,{mode:0o600,flag:'wx'});
   if(reportDir)await fs.writeFile(path.join(reportDir,'report.json'),JSON.stringify(report,null,2)+'\n',{mode:0o600,flag:'wx'});

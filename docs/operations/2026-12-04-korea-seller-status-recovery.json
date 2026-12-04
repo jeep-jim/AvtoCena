@@ -83,7 +83,7 @@
       ]
     }
   },
-  "nextEvidence": "Prepare a fresh complete generation from the same verified Source4 with corrected seller statuses; preserve rejected generations until replacement acceptance and verified retention.",
+  "nextEvidence": "Native Korea CI, then one fresh ordinary preparation from source4 with the corrected seller status gate; accepted code release and finalization remain pending.",
   "readOnlyAuditPreparation": {
     "status": "locally_verified",
     "generationId": "gen_korea_47326853981_1",
@@ -245,6 +245,45 @@
         "failed": 0
       },
       "failedGate": "exact-runtime full Next offer page on desktop, before revised readiness observer"
+    }
+  },
+  "secondBootstrapRepair": {
+    "status": "locally_verified_native_ci_pending",
+    "scope": "Only the exact audited gen5 to gen7 to one fresh generation transition",
+    "sameSavedSource": true,
+    "sourceRunId": "47272826473",
+    "freshProviderIntake": false,
+    "immutableGeneration7Edited": false,
+    "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "runtimeChanged": false,
+    "formulasChanged": false,
+    "stateRules": {
+      "acceptedMustBeAbsent": true,
+      "exactDormantPredecessorAndAncestor": true,
+      "freshLeaseOwnerAndEpoch": true,
+      "expectedIntentCas": true,
+      "currentAndAncestorRetainedUntilAcceptance": true,
+      "thirdReplacementRejected": true
+    },
+    "generationGate": {
+      "sellerFullAndProjectionStatus": "needs_data",
+      "sellerTotalsMustBeNull": true,
+      "sellerAmountsMustMatch": true,
+      "genuineUnpricedOffersPreserved": true,
+      "aggregate": "sellerStatusVerifiedRows equals sellerOnlyRows"
+    },
+    "retention": "Two exact immutable predecessor tasks after acceptance; current/shared source protected; partial enqueue resumable",
+    "verification": {
+      "focusedCoreTests": 167,
+      "passed": 167,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "5ab6bddff9f1794fdf75282a1058ca0dc92940a16556cc3cf58fa62aa8df659a",
+      "actualRuntimeIntegrationPassed": true,
+      "actualRuntimeIntegrationTests": 1,
+      "generationGateRedTests": 8,
+      "generationGateRedFailed": 8,
+      "independentStateAndRetentionReview": "passed"
     }
   }
 }

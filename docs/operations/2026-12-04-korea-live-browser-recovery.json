@@ -747,5 +747,20 @@
         "sha256": "e453cfa2aa7bdc60f0fb476d83fa32498a43d545fdb3edbc9acbeb8c60ccf0ce"
       }
     ]
+  },
+  "boundedDelayedBootstrapFixture": {
+    "status": "locally_verified_native_ci_pending",
+    "changes": "Gate release, two animation frames and cleanup use finite remaining original deadline; total timer stays active through cleanup",
+    "networkResponsesSubstituted": false,
+    "runtimeChanged": false,
+    "originalOverallBudgetMs": 420000,
+    "originalActionBudgetMs": 20000,
+    "apiRequestLimit": 32,
+    "siteRequestLimit": 256,
+    "functionalAssertionsPreserved": true,
+    "productionCauseEstablished": false,
+    "focusedHelperAndDiagnosticTests": 25,
+    "passed": 25,
+    "failed": 0
   }
 }

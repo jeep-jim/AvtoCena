@@ -15,28 +15,48 @@ export function koreaFullpageAsyncScripts(html,origin){
   return paths;
 }
 
+/** Every new wait shares the fixture's original deadline and its existing
+ * 20-second action limit. Late completion/rejection is always observed. */
+export async function koreaFullpageWithinDeadline(operation,{deadline,now=Date.now}={}){
+  if(typeof operation!=='function'||!Number.isFinite(deadline)||typeof now!=='function')throw Error('korea_fullpage_deadline');
+  const remaining=Math.min(20000,deadline-now());
+  if(!(remaining>0))throw Error('korea_fullpage_deadline');
+  let timer;
+  try{
+    return await Promise.race([Promise.resolve().then(operation),new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Error('korea_fullpage_deadline')),remaining);
+    })]);
+  }finally{clearTimeout(timer);}
+}
+
 /** Pause actual requests, then continue each request exactly once. There is no
  * route.fulfill, response fixture, handler invocation, or DOM mutation. */
-export function createKoreaFullpageScriptHold(paths,origin){
-  let released=false,held=0,continued=0;
+export function createKoreaFullpageScriptHold(paths,origin,{deadline,now=Date.now}={}){
+  if(!Number.isFinite(deadline)||typeof now!=='function')throw Error('korea_fullpage_deadline');
+  let released=false,cancelled=false,held=0,continued=0;
   const heldPaths=new Set(),gates=new Set(),active=new Set();
   return {
     async forward(route){
       const task=(async()=>{
         const request=route.request(),url=new URL(request.url());
-        if(!released&&request.resourceType()==='script'&&url.origin===origin&&paths.has(url.pathname)){
+        const delayed=!released&&request.resourceType()==='script'&&url.origin===origin&&paths.has(url.pathname);
+        if(delayed){
           held++;heldPaths.add(url.pathname);
           await new Promise(resolve=>gates.add(resolve));
-          continued++;
         }
+        // Failure cleanup releases the gate without starting another request.
+        if(cancelled||now()>=deadline){await route.abort('blockedbyclient').catch(()=>{});return;}
+        if(delayed)continued++;
         await route.continue();
       })();
       active.add(task);
       try{await task;}finally{active.delete(task);}
     },
-    async release(){
+    async release({cancel=false}={}){
+      if(cancel)cancelled=true;
       released=true;for(const resolve of gates)resolve();gates.clear();
-      await Promise.allSettled([...active]);
+      const settling=Promise.allSettled([...active]);
+      await koreaFullpageWithinDeadline(()=>settling,{deadline,now});
     },
     snapshot(){return {heldScriptRequests:held,continuedScriptRequests:continued,
       bootstrapHeld:heldPaths.has('/_next/static/chunks/main-app.js')&&heldPaths.has('/_next/static/chunks/webpack.js')};},
@@ -44,6 +64,6 @@ export function createKoreaFullpageScriptHold(paths,origin){
 }
 
 // A bounded observation after React readiness; this never invokes a handler.
-export async function koreaFullpageTwoFrames(page){
-  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+export async function koreaFullpageTwoFrames(page,{deadline,now=Date.now}={}){
+  await koreaFullpageWithinDeadline(()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))),{deadline,now});
 }

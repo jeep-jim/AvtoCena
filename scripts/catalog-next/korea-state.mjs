@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {isKoreaAuditedSellerBootstrapLineage} from './korea-bootstrap-audits.mjs';
 
 export const KOREA_STATE_ROOT='catalog/market-rebuild/v1/korea/';
 export const KOREA_LEASE_MS=15*60000;
@@ -58,6 +59,23 @@ function checkedBootstrapReplacement(candidate,predecessor){
   need(!same(candidate.owner,predecessor.owner),'bootstrap_owner');
   return {candidate,predecessor};
 }
+/** A historical single replacement stays valid. A second predecessor exists
+ * only for the exact independently audited gen7/gen5 lineage, never a general
+ * chain. Return complete immutable references for retention and protection. */
+export function validateKoreaSupersededBootstrapReferences(value){
+  need(object(value),'bootstrap_intent');
+  const immediate=Object.hasOwn(value,'supersededCandidate'),ancestor=Object.hasOwn(value,'supersededAncestor');
+  if(!immediate){need(!ancestor,'bootstrap_lineage');return [];}
+  need(value.transition==='publish'&&value.previous?.found===false&&value.previous.etag===null
+    &&value.previous.sha256===null&&value.previous.value===null,'bootstrap_intent');
+  const {candidate,predecessor}=checkedBootstrapReplacement(value.candidate,value.supersededCandidate);
+  need(owner(value.owner)&&same(candidate.owner,value.owner),'bootstrap_owner');
+  if(!ancestor)return [predecessor];
+  const earlier=immutableBootstrapReference(value.supersededAncestor);
+  need(isKoreaAuditedSellerBootstrapLineage(predecessor,earlier),'bootstrap_lineage');
+  checkedBootstrapReplacement(candidate,earlier);
+  return [predecessor,earlier];
+}
 function observation(value){
   need(object(value)&&typeof value.found==='boolean','observation');
   if(!value.found){need(value.etag===null&&value.sha256===null&&value.value===null,'absent_observation');return empty();}
@@ -81,11 +99,7 @@ function validate(name,value){
       &&time(value.preparedAt),'intent');
     validateKoreaGenerationReference(value.candidate);const previous=observation(value.previous);
     if(previous.found)validate('accepted',previous.value);
-    if(Object.hasOwn(value,'supersededCandidate')){
-      need(value.transition==='publish'&&!previous.found,'bootstrap_intent');
-      const {candidate}=checkedBootstrapReplacement(value.candidate,value.supersededCandidate);
-      need(same(candidate.owner,value.owner),'bootstrap_owner');
-    }
+    validateKoreaSupersededBootstrapReferences(value);
     if(value.status==='committed')need(SHA.test(value.acceptedSha256??'')&&time(value.resolvedAt),'intent_resolution');
     if(value.status==='aborted')need(time(value.resolvedAt),'intent_resolution');
   }
@@ -161,7 +175,9 @@ export function createKoreaState({storage,now=()=>new Date().toISOString()}={}){
   const replacePreparedBootstrap=async({lease,intent,candidate,nonce,expectedCandidate})=>{
     lease=await assertLease(lease);intent=await checkedIntent(intent);const value=intent.value;
     need(value.status==='prepared'&&value.transition==='publish'&&!value.previous.found,'bootstrap_intent');
-    need(!Object.hasOwn(value,'supersededCandidate'),'bootstrap_already_replaced');
+    const superseded=validateKoreaSupersededBootstrapReferences(value);
+    need(superseded.length===0||superseded.length===1
+      &&isKoreaAuditedSellerBootstrapLineage(value.candidate,superseded[0]),'bootstrap_already_replaced');
     expectedCandidate=immutableBootstrapReference(expectedCandidate);
     need(same(value.candidate,expectedCandidate),'bootstrap_predecessor');
     ({candidate}=checkedBootstrapReplacement(candidate,expectedCandidate));
@@ -176,7 +192,8 @@ export function createKoreaState({storage,now=()=>new Date().toISOString()}={}){
     await checkedIntent(intent);await checkedPrevious(value.previous);await assertLease(lease);
     return write('intent',intent,{version:1,kind:'korea-intent-v1',market:'korea',revision:value.revision+1,
       status:'prepared',transition:'publish',owner:copy(lease.value.owner),leaseNonce:lease.value.nonce,leaseEpoch:lease.value.epoch,
-      nonce,previous:value.previous,candidate,supersededCandidate:expectedCandidate,preparedAt:at()});
+      nonce,previous:value.previous,candidate,supersededCandidate:expectedCandidate,
+      ...(superseded.length?{supersededAncestor:superseded[0]}:{}),preparedAt:at()});
   };
   async function finish({lease,intent,verification},recovering=false){
     await assertLease(lease);intent=await checkedIntent(intent);const value=intent.value;

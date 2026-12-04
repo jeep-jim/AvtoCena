@@ -1,36 +1,28 @@
-import {koreaStateDigest,validateKoreaGenerationReference} from './korea-state.mjs';
+import {koreaStateDigest,validateKoreaGenerationReference,validateKoreaSupersededBootstrapReferences} from './korea-state.mjs';
 import {validateKoreaCompleteSourceReference} from './korea-source-reuse.mjs';
-
-// Native read-only audit 47295054792 found one 10000-KRW source row that the
-// earlier builder treated as 100000000 KRW. The rejected generation was staged
-// under the retained runtime and has never been accepted for serving.
-export const KOREA_REJECTED_BOOTSTRAP = Object.freeze({
-  generationId:'gen_korea_47286666889_1',
-  manifestSha256:'ad5139b4adcdfab5c19992be8feda79a6447cc24ccfd402d7d02539248abd61e',
-});
-export const KOREA_BOOTSTRAP_PRICE_AUDIT = Object.freeze({
-  runId:'47295054792',metricsSha256:'78e557f055a87675c73c36cef01a9df09d83b3d16d1ea819eb100f611a21f259',
-  sourceRunId:'47272826473',sourceAttempt:'1',sourceProducerSha:'889dc15f294f1cfa438892f1a012339bd9a7f4d5',
-  sourceReceiptSha256:'0680609432e43b2abb811b3bd1df6bb39b05b7267259097f873f43761c4cd042',
-  archiveReceiptSha256:'7de2d568ae777f4300b007eb49203ff786fb1a239303e69ab4ea980a84792d01',
-  sourceObservedAt:'2026-12-04T06:30:04.800Z',sourceRows:120880,rows:120876,affectedRows:1,
-  runtimeSha:'a2305966a5144be2aa3410a3826520bc63b785d4',
-});
+import {KOREA_REJECTED_BOOTSTRAP,KOREA_REJECTED_SELLER_BOOTSTRAP,KOREA_BOOTSTRAP_PRICE_AUDIT,
+  KOREA_BOOTSTRAP_SELLER_AUDIT,matchesKoreaAuditedBootstrap,isKoreaAuditedSellerBootstrapLineage} from './korea-bootstrap-audits.mjs';
+export {KOREA_REJECTED_BOOTSTRAP,KOREA_REJECTED_SELLER_BOOTSTRAP,KOREA_BOOTSTRAP_PRICE_AUDIT,
+  KOREA_BOOTSTRAP_SELLER_AUDIT} from './korea-bootstrap-audits.mjs';
 const need=(value,code)=>{if(!value)throw Error('korea_bootstrap_replacement_'+code);};
 const same=(a,b)=>koreaStateDigest(a)===koreaStateDigest(b);
 const pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
 
 // Reject the generation ID even if someone substitutes its manifest hash.
-export const isRejectedKoreaBootstrap=reference=>reference?.generationId===KOREA_REJECTED_BOOTSTRAP.generationId;
+export const isRejectedKoreaBootstrap=reference=>[KOREA_REJECTED_BOOTSTRAP,KOREA_REJECTED_SELLER_BOOTSTRAP]
+  .some(rejected=>reference?.generationId===rejected.generationId);
 
 export function checkedKoreaBootstrapReplacement({accepted,intent,plan}) {
   const old=intent?.value?.candidate,audit=KOREA_BOOTSTRAP_PRICE_AUDIT;
   need(accepted?.found===false&&accepted.value===null,'accepted');
   need(intent?.found===true&&intent.value.status==='prepared'&&intent.value.transition==='publish'
-    &&intent.value.previous?.found===false&&intent.value.previous.value===null&&!intent.value.supersededCandidate,'intent');
+    &&intent.value.previous?.found===false&&intent.value.previous.value===null&&!Object.hasOwn(intent.value,'supersededAncestor'),'intent');
   validateKoreaGenerationReference(old);
-  need(same(pair(old),KOREA_REJECTED_BOOTSTRAP)&&old.owner?.runId==='47286666889'
-    &&old.owner.attempt==='1'&&old.owner.revision==='535b27298a0f155db7bafb6bba410fb3467e8101','candidate');
+  const seller=old.generationId===KOREA_REJECTED_SELLER_BOOTSTRAP.generationId;
+  const predecessors=validateKoreaSupersededBootstrapReferences(intent.value);
+  need(seller?predecessors.length===1&&isKoreaAuditedSellerBootstrapLineage(old,predecessors[0])
+    :predecessors.length===0,'intent');
+  need(matchesKoreaAuditedBootstrap(old,seller?KOREA_REJECTED_SELLER_BOOTSTRAP:KOREA_REJECTED_BOOTSTRAP),'candidate');
   need(old.sourceRoot===`catalog/market-rebuild/v1/korea/runs/${audit.sourceRunId}/${audit.sourceAttempt}/source/`
     &&old.sourceReceiptSha256===audit.sourceReceiptSha256&&old.sourceObservedAt===audit.sourceObservedAt
     &&old.runtimeSha===audit.runtimeSha&&plan?.runtimeSha===audit.runtimeSha,'source');
@@ -63,17 +55,26 @@ export async function replaceRejectedKoreaBootstrap({accepted,intent,plan,state,
   };
   await assertPending(intent);
   checkedKoreaBootstrapHost(await observeDormant(),old);
-  onProgress({phase:'korea_bootstrap_price_replacement_started',rejectedGenerationId:old.generationId,
-    sourceRows:KOREA_BOOTSTRAP_PRICE_AUDIT.sourceRows,affectedSourceRows:KOREA_BOOTSTRAP_PRICE_AUDIT.affectedRows});
+  const seller=old.generationId===KOREA_REJECTED_SELLER_BOOTSTRAP.generationId;
+  onProgress({phase:seller?'korea_bootstrap_seller_replacement_started':'korea_bootstrap_price_replacement_started',
+    rejectedGenerationId:old.generationId,sourceRows:KOREA_BOOTSTRAP_PRICE_AUDIT.sourceRows,
+    ...(seller?{affectedSellerRows:KOREA_BOOTSTRAP_SELLER_AUDIT.affectedRows}
+      :{affectedSourceRows:KOREA_BOOTSTRAP_PRICE_AUDIT.affectedRows})});
   const prepared=await prepare({sourceReference:plan.bootstrapSourceArchive});
   need(prepared?.sourceRows===KOREA_BOOTSTRAP_PRICE_AUDIT.sourceRows&&prepared.rows===KOREA_BOOTSTRAP_PRICE_AUDIT.rows,'counts');
   need(prepared.manifest?.reconciliation?.paidPriceVerifiedRows===prepared.rows
     &&prepared.manifest.reconciliation.belowLegacyThresholdRows===KOREA_BOOTSTRAP_PRICE_AUDIT.affectedRows,'price_verification');
+  if(seller){
+    const reconciliation=prepared.manifest.reconciliation;
+    need(Number.isSafeInteger(reconciliation.sellerOnlyRows)&&reconciliation.sellerOnlyRows>=0
+      &&reconciliation.sellerOnlyRows<=prepared.rows
+      &&reconciliation.sellerStatusVerifiedRows===reconciliation.sellerOnlyRows,'seller_status_verification');
+  }
   await assertPending(intent);
   checkedKoreaBootstrapHost(await observeDormant(),old);
   const replaced=await run(()=>state.replacePreparedBootstrap({lease,intent,candidate:prepared.reference,nonce,expectedCandidate:old}));
   await assertPending(replaced);
-  onProgress({phase:'korea_bootstrap_price_replacement_prepared',generationId:prepared.reference.generationId,
+  onProgress({phase:seller?'korea_bootstrap_seller_replacement_prepared':'korea_bootstrap_price_replacement_prepared',generationId:prepared.reference.generationId,
     manifestSha256:prepared.reference.manifestSha256,rejectedGenerationId:old.generationId});
   return {intent:replaced,prepared};
 }

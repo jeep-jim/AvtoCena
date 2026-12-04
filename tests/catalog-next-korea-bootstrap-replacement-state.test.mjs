@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {koreaStateFixture,koreaTestReference,KOREA_TEST_TIME} from './fixtures/catalog-next-korea-state-fixture.mjs';
-import {KOREA_STATE_KEYS,koreaStateBytes} from '../scripts/catalog-next/korea-state.mjs';
+import {KOREA_STATE_KEYS,koreaStateBytes,validateKoreaSupersededBootstrapReferences} from '../scripts/catalog-next/korea-state.mjs';
 
 const reference=(run,extra={})=>koreaTestReference(run,{
   sourceRoot:'catalog/market-rebuild/v1/korea/runs/100/1/source/',sourceReceiptSha256:'a'.repeat(64),
@@ -18,6 +18,89 @@ async function setup(){
 }
 const accepted=value=>({version:1,kind:'korea-accepted-v1',market:'korea',revision:1,acceptedAt:KOREA_TEST_TIME,
   publicationNonce:'d'.repeat(32),current:value,rollback:null});
+
+const auditedReferences=()=>{
+  const common={sourceRoot:'catalog/market-rebuild/v1/korea/runs/47272826473/1/source/',
+    sourceReceiptSha256:'0680609432e43b2abb811b3bd1df6bb39b05b7267259097f873f43761c4cd042',
+    sourceObservedAt:'2026-12-04T06:30:04.800Z',runtimeSha:'a2305966a5144be2aa3410a3826520bc63b785d4'};
+  return {
+    first:{...common,generationId:'gen_korea_47286666889_1',manifestSha256:'ad5139b4adcdfab5c19992be8feda79a6447cc24ccfd402d7d02539248abd61e',
+      receiptSha256:'5'.repeat(64),owner:{runId:'47286666889',attempt:'1',revision:'535b27298a0f155db7bafb6bba410fb3467e8101'}},
+    second:{...common,generationId:'gen_korea_47326853981_1',manifestSha256:'62facbed91747ae5c061c63bb9fcd7eaa851fc15ef7f9be78e756fea90af81e2',
+      receiptSha256:'7'.repeat(64),owner:{runId:'47326853981',attempt:'1',revision:'cf0d013602ccb329b7aef58e7a600ff2f0fe5e89'}},
+  };
+};
+async function auditedSetup(){
+  const f=koreaStateFixture(),{first,second}=auditedReferences();
+  const firstLease=await f.state.acquireLease({previous:await f.state.read('lease'),owner:first.owner,nonce:'1'.repeat(32),
+    expiresAt:new Date(Date.parse(f.now())+600000).toISOString()});
+  const original=await f.state.reserve({lease:firstLease,previousAccepted:await f.state.read('accepted'),candidate:first,nonce:'2'.repeat(32)});
+  await f.state.releaseLease({lease:firstLease});
+  const secondLease=await f.state.acquireLease({previous:await f.state.read('lease'),owner:second.owner,nonce:'3'.repeat(32),
+    expiresAt:new Date(Date.parse(f.now())+600000).toISOString()});
+  const intent=await f.state.replacePreparedBootstrap({lease:secondLease,intent:original,candidate:second,nonce:'4'.repeat(32),expectedCandidate:first});
+  await f.state.releaseLease({lease:secondLease});
+  const lease=await f.lease(999,'5'.repeat(32)),candidate={...second,generationId:'gen_korea_999_1',
+    manifestSha256:'9'.repeat(64),receiptSha256:'8'.repeat(64),owner:lease.value.owner};
+  return {f,first,second,args:{lease,intent,candidate,nonce:'6'.repeat(32),expectedCandidate:second}};
+}
+
+test('the audited gen5 to gen7 to new transition retains both predecessors with one intent CAS',async()=>{
+  const {f,first,second,args}=await auditedSetup(),before=f.mutations().length;
+  const intent=await f.state.replacePreparedBootstrap(args);
+  assert.deepEqual(f.mutations().slice(before),[{op:'write',key:KOREA_STATE_KEYS.intent,condition:{ifMatch:args.intent.etag}}]);
+  assert.deepEqual(intent.value.supersededCandidate,second);assert.deepEqual(intent.value.supersededAncestor,first);
+  assert.deepEqual(validateKoreaSupersededBootstrapReferences(intent.value),[second,first]);
+  assert.deepEqual(intent.value.candidate,args.candidate);assert.equal((await f.state.read('accepted')).found,false);
+  const committed=await f.state.commit({lease:args.lease,intent,verification:{verified:true,...args.candidate}});
+  assert.deepEqual(committed.accepted.value.current,args.candidate);assert.equal(committed.accepted.value.rollback,null);
+  assert.deepEqual(committed.intent.value.supersededAncestor,first);f.assertForeign();
+});
+
+test('the audited second transition resolves lost acknowledgement once and cannot be repeated a third time',async()=>{
+  const {f,first,args}=await auditedSetup(),before=f.mutations().length;
+  f.hooks.afterWrite=key=>{if(key===KOREA_STATE_KEYS.intent)throw Error('lost_ack');};
+  const intent=await f.state.replacePreparedBootstrap(args);
+  assert.equal(f.mutations().length,before+1);assert.deepEqual(intent.value.supersededAncestor,first);
+  f.hooks.afterWrite=null;await f.state.releaseLease({lease:args.lease});const lease=await f.lease(1000),writes=f.mutations().length;
+  await assert.rejects(()=>f.state.replacePreparedBootstrap({lease,intent,expectedCandidate:args.candidate,nonce:'a'.repeat(32),
+    candidate:{...args.candidate,generationId:'gen_korea_1000_1',owner:lease.value.owner}}),/bootstrap_already_replaced/);
+  assert.equal(f.mutations().length,writes);
+  const resumed=await f.state.reconcile({lease,intent,readPublished:async()=>({current:args.candidate}),
+    verifyPublished:async()=>({verified:true,...args.candidate})});
+  assert.equal(resumed.published,true);assert.deepEqual(resumed.intent.value.supersededAncestor,first);f.assertForeign();
+});
+
+test('a second transition preserves lease, accepted and exact-CAS fences',async t=>{
+  for(const failure of ['lease_expired','lease_changed','accepted','stale_etag','late_intent','source','owner'])await t.test(failure,async()=>{
+    const {f,args}=await auditedSetup(),before=f.mutations().length,original=Buffer.from(f.bytes('intent'));
+    if(failure==='lease_expired')f.advance(11*60000);
+    if(failure==='lease_changed')f.put('lease',{...args.lease.value,nonce:'f'.repeat(32)});
+    if(failure==='accepted')f.put('accepted',accepted(args.expectedCandidate));
+    if(failure==='stale_etag')f.put('intent',args.intent.value);
+    if(failure==='late_intent'){let reads=0;f.hooks.beforeRead=key=>{if(key===KOREA_STATE_KEYS.intent&&++reads===2)f.put('intent',args.intent.value);};}
+    if(failure==='source')args.candidate.sourceReceiptSha256='d'.repeat(64);
+    if(failure==='owner')args.candidate.owner.revision='b'.repeat(40);
+    await assert.rejects(()=>f.state.replacePreparedBootstrap(args),/^Error: korea_state_/);
+    assert.equal(f.mutations().length,before);assert.deepEqual(f.bytes('intent'),original);f.assertForeign();
+  });
+});
+
+test('ancestor state cannot be orphaned, forged, reversed or attached to an accepted-history transition',async t=>{
+  for(const failure of ['orphan','hash','owner','source','reversed','current_duplicate','previous','transition'])await t.test(failure,async()=>{
+    const {f,args}=await auditedSetup(),prepared=await f.state.replacePreparedBootstrap(args),value=structuredClone(prepared.value);
+    if(failure==='orphan')delete value.supersededCandidate;
+    if(failure==='hash')value.supersededAncestor.manifestSha256='b'.repeat(64);
+    if(failure==='owner')value.supersededAncestor.owner.revision='c'.repeat(40);
+    if(failure==='source')value.supersededAncestor.sourceReceiptSha256='d'.repeat(64);
+    if(failure==='reversed')[value.supersededCandidate,value.supersededAncestor]=[value.supersededAncestor,value.supersededCandidate];
+    if(failure==='current_duplicate')value.supersededAncestor=structuredClone(value.candidate);
+    if(failure==='previous')value.previous={found:true,etag:'"bad"',sha256:'f'.repeat(64),value:accepted(args.expectedCandidate)};
+    if(failure==='transition')value.transition='rollback';
+    assert.throws(()=>validateKoreaSupersededBootstrapReferences(value),/^Error: korea_state_/);
+    f.put('intent',value);await assert.rejects(()=>f.state.read('intent'),/^Error: korea_state_/);f.assertForeign();
+  });
+});
 
 test('bootstrap replacement performs one intent CAS and preserves the exact predecessor through commit',async()=>{
   const {f,args}=await setup(),before=f.mutations().length,leaseBefore=f.bytes('lease');
