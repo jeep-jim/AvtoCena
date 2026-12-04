@@ -17,6 +17,10 @@ on:
       - .github/operations/catalog-next/china-retained-detail-filter-serving-plan.json
       - .github/operations/catalog-next/runtime-test-compatibility.patch
       - scripts/catalog-next/code-*.mjs
+      - scripts/catalog-next/korea-local-code-scope.mjs
+      - scripts/catalog-next/korea-local-code-browser.mjs
+      - scripts/catalog-next/korea-local-live.mjs
+      - tests/catalog-next-korea-code-release.test.mjs
       - scripts/catalog-next/photo-code-scope.mjs
       - scripts/catalog-next/crm-china-code-scope.mjs
       - scripts/catalog-next/crm-china-status-proof.mjs
@@ -198,7 +202,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'model_coverage_required=' + (japanSourceBoundedIncrementalRequired(plan) || japanSourceCountRequired(plan)) + '\n');
           JS
       - name: Prepare Chromium for the required runtime browser fixture
-        if: steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-japan-power-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
+        if: steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-japan-power-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
         run: |
           npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
           node --input-type=module <<'JS'
@@ -206,6 +210,21 @@ jobs:
           import {execFileSync} from 'node:child_process';
           const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
           fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Verify saved Korea history on the exact mobile and desktop runtime
+        if: steps.photo_scope.outputs.scope == 'catalog-korea-local-v1'
+        run: |
+          set -euo pipefail
+          KOREA_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$KOREA_CODE_SHA"
+          node --import tsx tests/browser/paid-korea-report.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readKoreaLocalFixtures} from './scripts/catalog-next/korea-local-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readKoreaLocalFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/korea-local-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify the Japan legacy redirect with real Chromium before host contact
         if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
@@ -815,5 +834,18 @@ jobs:
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/mobile-filter-local-chromium/*.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/sticky-catalog-local-chromium/*.png
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/sticky-catalog-local-chromium/*.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Preserve Korea history fixture and live evidence
+        if: always() && steps.photo_scope.outputs.scope == 'catalog-korea-local-v1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: korea-local-code-evidence
+          path: |
+            ${{ runner.temp }}/korea-local-fixtures.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/paid-korea-report/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/paid-korea-report/*.png
+            catalog-next-korea-local-browser.json
           if-no-files-found: error
           retention-days: 14

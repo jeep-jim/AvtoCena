@@ -1,0 +1,37 @@
+name: Verify independent Korea implementation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/catalog-next/korea-*'
+      - 'tests/catalog-next-korea-*'
+      - '.github/operations/catalog-next/korea-serving-plan.json'
+      - '.github/workflows/catalog-next-korea-*'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify independent source, state, retention and installer contracts
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-*.test.mjs
+          python3 -I -B tests/catalog-next-korea-data-host.test.py
+      - name: Verify the exact runtime and cross-runtime generation preparation
+        run: |
+          node --import tsx scripts/catalog-next/korea-cycle-entry.mjs --checkout
+          KOREA_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/korea-serving-plan.json')).runtimeSha")
+          KOREA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/korea-runtime-$KOREA_RUNTIME_SHA" node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-runtime-integration.test.mjs
+          cd "$RUNNER_TEMP/korea-runtime-$KOREA_RUNTIME_SHA"
+          npx tsc --noEmit -p apps/web/tsconfig.json
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/korea-local-reader.test.ts tests/paid-korea-report-reader.test.ts tests/paid-korea-report-contract.test.ts tests/paid-korea-report-render.test.ts tests/korea-year-policy.test.ts

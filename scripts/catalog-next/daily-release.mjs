@@ -1,3 +1,5 @@
+import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_TIMING_POLICY, isKoreaLocalProfile, koreaLocalSourceProofPassed, checkedKoreaLocalTarget, checkedKoreaServerTimingObservation} from './korea-local-code-scope.mjs';
+import {readKoreaLocalFixtures, koreaLocalFixtureProofPassed, koreaLocalLiveAcceptancePassed} from './korea-local-code-browser.mjs';
 import {isSelectionUsabilityFamilyProfile, isRestoredSharingFamilyProfile, isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, selectionSocialPreviewFamilySourceProofPassed as selectionSocialPreviewSourceProofPassed} from './selection-usability-code-scope.mjs';
 import {selectionUsabilityLiveAcceptancePassed} from './selection-usability-live.mjs';
 import {isJapanChassisReliabilityFamilyProfile as isJapanChassisReliabilityProfile} from './selection-usability-code-scope.mjs';
@@ -187,7 +189,7 @@ function decode(value, limit = 256 * 1024) {
 /** Authenticated host bytes remain private to the controller. The existing
  * immutable manifest/oracle and all seven local files must match the accepted
  * reference. Only the candidate UI revision may change in the reused oracle. */
-export function checkedChinaCodePreflight(value, previous, runtimeSha, {includeManifestBytes = false} = {}) {
+export function checkedChinaCodePreflight(value, previous, runtimeSha, {includeManifestBytes = false, includeKorea = false} = {}) {
   const current = validateChinaGenerationReference(previous, {requireAccepted: true});
   need(value && HASH.test(value.previousPlanSha256 ?? '') && HASH.test(value.previousOracleSha256 ?? '')
     && /^[a-f0-9]{40}$/.test(runtimeSha ?? '') && runtimeSha !== current.runtimeSha, 'code_preflight');
@@ -225,6 +227,7 @@ export function checkedChinaCodePreflight(value, previous, runtimeSha, {includeM
     generationBytes: value.generationBytes, availableDiskBytes: value.availableDiskBytes,
     generationFiles: value.generationFiles.map(row => ({...row})), generation,
     ...(includeManifestBytes ? {generationManifestBytes: manifestRaw} : {}),
+    ...(includeKorea ? {koreaTarget:checkedKoreaLocalTarget(value.koreaTarget)} : {}),
     oracle: {...oracle, runtimeSha}};
 }
 
@@ -267,7 +270,10 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
 
   async function stage(mode, {candidate, previous, nonce, assertAuthority}) {
     const codeUpdate = mode === 'code-update';
+    const korea = codeUpdate && isKoreaLocalProfile(servingPlan);
     const observedJapanTiming = codeUpdate && japanObservedTimingRequired(servingPlan);
+    const observedTiming = korea || observedJapanTiming;
+    const timingPolicy = korea ? KOREA_LOCAL_TIMING_POLICY : JAPAN_OBSERVED_TIMING_POLICY;
     const stabilityCodeUpdate = codeUpdate && servingPlan.codeScope === JAPAN_STABILITY_CODE_SCOPE;
     const paginationCodeUpdate = codeUpdate && (servingPlan.codeScope === JAPAN_PAGINATION_CODE_SCOPE || stabilityCodeUpdate);
     const photoRetryCodeUpdate = codeUpdate && (servingPlan.codeScope === CRM_JAPAN_PHOTO_CODE_SCOPE || paginationCodeUpdate);
@@ -296,6 +302,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
       let codePreflight, codeImageStorageProof, codeImageArchiveBytes, files, oracle, crmManifestProof, crmBinding;
       // The frozen candidate's offline browser fixture ran before its image
       // build. Missing/failed evidence stops this exact scope before host contact.
+      if (korea) await readKoreaLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan});
       if (paginationCodeUpdate) await readJapanPaginationFixture(path.join(temporary, 'japan-pagination24-browser-report.json'),
         {requirePowerOrder: japanPowerOrderRequired(servingPlan)});
       if (stabilityCodeUpdate) await readJapanFilterDirectoryFixture(path.join(temporary, 'japan-filter-directory-browser-report.json'),
@@ -308,8 +315,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
       if (codeUpdate) {
         await guard(); await progress('code_verify_accepted_host_files');
         session = await use.openSession({root, directory, privateKey});
-        codePreflight = checkedChinaCodePreflight(await session.call('code_preflight', {previousAccepted: previous}),
-          prior.current, candidate.runtimeSha, {includeManifestBytes: crmCodeUpdate});
+        codePreflight = checkedChinaCodePreflight(await session.call('code_preflight', {previousAccepted: previous,...(korea?{koreaLocal:true}:{})}),
+          prior.current, candidate.runtimeSha, {includeManifestBytes: crmCodeUpdate,includeKorea:korea});
         oracle = codePreflight.oracle;
         await fs.writeFile(oraclePath, JSON.stringify(oracle) + '\n', {mode: 0o600, flag: 'wx'});
         if (crmCodeUpdate) {
@@ -346,6 +353,11 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           && imageReceipt.archiveRoundTripVerified === true && imageReceipt.privateDataIncluded === false
           && imageReceipt.protectedPathsUnchanged === true && servingPricingCompatibilityPassed(imageReceipt.servingCompatibility, servingPlan),
         'code_image');
+        if (korea) {
+          need(koreaLocalSourceProofPassed(imageReceipt.koreaLocalReviewedSource,servingPlan)
+            && koreaLocalFixtureProofPassed(imageReceipt.koreaLocalFixtures,servingPlan), 'korea_image_scope');
+          need(equal(await readKoreaLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.koreaLocalFixtures), 'korea_fixture_binding');
+        } else need(!Object.hasOwn(imageReceipt,'koreaLocalReviewedSource') && !Object.hasOwn(imageReceipt,'koreaLocalFixtures'), 'korea_image_scope');
         need(isJapanSanctionsUiProfile(servingPlan) || !Object.hasOwn(imageReceipt, 'japanSanctionsUiReviewedSource'), 'japan_sanctions_ui_image_scope');
         need(isSelectionSocialPreviewProfile(servingPlan) || !Object.hasOwn(imageReceipt, 'selectionSocialPreviewReviewedSource')
           && !Object.hasOwn(imageReceipt, 'selectionSocialPreviewFixtures'), 'selection_social_preview_image_scope');
@@ -490,7 +502,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           codeSourceOracleSha256: codePreflight.previousOracleSha256,
           codeScope: servingPlan.codeScope ?? 'catalog-photo-recovery-v1', codeImageStorageProof,
           ...(japanCountAcceptance(servingPlan) === undefined ? {} : {countAcceptance: japanCountAcceptance(servingPlan)}),
-          ...(observedJapanTiming ? {acceptancePolicy: JAPAN_OBSERVED_TIMING_POLICY} : {})} : {})};
+          ...(observedTiming ? {acceptancePolicy:timingPolicy} : {}),
+          ...(korea?{koreaTarget:codePreflight.koreaTarget}:{})} : {})};
       await guard(); session ??= await use.openSession({root, directory, privateKey});
       await progress('release_initializing');
       const initialized = await session.call('init', {plan});
@@ -557,12 +570,16 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
       need(started?.started === true && started.release === candidate.runtimeSha && started.generationId === candidate.generationId, 'start');
       await progress('release_functional_check');
       const functional = await session.call('functional'); need(functional?.functionalPassed === true && functional.cases?.length >= 8, 'functional');
+      if (korea) need(functional.korea?.generationId === plan.koreaTarget.generationId
+        && functional.korea?.manifestSha256 === plan.koreaTarget.manifestSha256
+        && ['catalogPassed','historyPassed','inspectionPassed'].every(key=>functional.korea[key]===true), 'korea_candidate_functional');
       await guard(); await progress('release_timing_observation');
       const speed = await session.call('speed');
-      const serverTiming = observedJapanTiming ? checkedJapanServerTimingObservation(speed, {runtimeSha: candidate.runtimeSha, nonce}) : null;
-      if (!observedJapanTiming) need(speed?.speedPassed === true, 'server_speed');
+      const serverTiming = korea ? checkedKoreaServerTimingObservation(speed, {runtimeSha:candidate.runtimeSha,nonce})
+        : observedJapanTiming ? checkedJapanServerTimingObservation(speed, {runtimeSha: candidate.runtimeSha, nonce}) : null;
+      if (!observedTiming) need(speed?.speedPassed === true, 'server_speed');
       await guard(); await progress('daily_candidate_checked');
-      return {candidate, ...(observedJapanTiming ? {serverTiming} : {}),
+      return {candidate, ...(observedTiming ? {serverTiming} : {}),
         async activate({intent, reservation, assertAuthority: activeAuthority}) {
           need(!activated && !closed && typeof activeAuthority === 'function', 'activation_state');
           validateChinaPublicationIntent(intent?.value);
@@ -581,15 +598,15 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
             path.join(browserDirectory, 'docs/operations/2026-11-11-accepted-browser-speed-baseline.json'));
           const marker = path.join(browserDirectory, 'marker.json');
           await fs.writeFile(marker, JSON.stringify({release: candidate.runtimeSha,
-            phase: observedJapanTiming ? 'independent-japan-functional' : 'independent-china-daily',
-            verifyPartnerBudgets: false, enforceSpeed: !observedJapanTiming,
-            ...(observedJapanTiming ? {timingPolicy: JAPAN_OBSERVED_TIMING_POLICY} : {})}), {mode: 0o600, flag: 'wx'});
+            phase: korea ? 'independent-korea-functional' : observedJapanTiming ? 'independent-japan-functional' : 'independent-china-daily',
+            verifyPartnerBudgets: false, enforceSpeed: !observedTiming,
+            ...(observedTiming ? {timingPolicy} : {})}), {mode: 0o600, flag: 'wx'});
           const browserEnv = {...childEnv(), CHROME_BIN: environment.CHROME_BIN, PLAYWRIGHT_MODULE: environment.PLAYWRIGHT_MODULE,
             OWNER_FILTER_BROWSER_MARKER: marker};
           const speedPath = path.join(browserDirectory, 'owner-filter-browser-report.json');
           const detailsPath = path.join(browserDirectory, 'china-browser-details-report.json');
           let speedRaw, detailsRaw, details;
-          if (!observedJapanTiming) {
+          if (!observedTiming) {
           need(await use.runChild({root, script: path.join(root, 'tests/browser/owner-filter-speed-live.mjs'), args: [], env: browserEnv,
             cwd: browserDirectory}) === 0, 'browser_speed_failed');
           speedRaw = await fs.readFile(speedPath);
@@ -609,12 +626,31 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           } else {
             // The own-market report will be the actual timing evidence. No
             // successful broad browser benchmark is invented for this policy.
-            details = {version: 1, kind: 'japan-code-browser-details-v1', passed: false,
+            details = {version: 1, kind: korea ? 'korea-code-browser-details-v1' : 'japan-code-browser-details-v1', passed: false,
               release: candidate.runtimeSha, nonce, generationManifestSha256: candidate.generationManifestSha256,
-              timingPolicy: JAPAN_OBSERVED_TIMING_POLICY, speedGateRequired: false, speedPassed: null,
+              timingPolicy, speedGateRequired: false, speedPassed: null,
               timingObserved: false, retainedChinaOraclePassed: true, unrelatedBrowserBenchmarksExecuted: false,
               oracleSha256: hash(await fs.readFile(oraclePath)), serverTiming};
             detailsRaw = Buffer.from(JSON.stringify(details) + '\n');
+          }
+          if (korea) {
+            await activeGuard(); await progress('code_korea_browser');
+            const output=path.join(browserDirectory,'korea-local-browser.json');
+            const startedAt=new Date().toISOString(),oracleSha256=hash(await fs.readFile(oraclePath));
+            const exit=await use.runChild({root,script:path.join(root,'scripts/catalog-next/korea-local-live.mjs'),
+              args:[],cwd:browserDirectory,env:{...browserEnv,ORACLE_PATH:oraclePath,EXPECTED_RELEASE_SHA:candidate.runtimeSha,
+                VERIFICATION_NONCE:nonce,KOREA_GENERATION_ID:plan.koreaTarget.generationId,
+                KOREA_MANIFEST_SHA256:plan.koreaTarget.manifestSha256,OUTPUT:output}});
+            const raw=await fs.readFile(output); need(raw.length > 0 && raw.length <= 128*1024, 'korea_live_size');
+            await fs.writeFile(path.join(root,'catalog-next-korea-local-browser.json'),raw,{flag:'wx',mode:0o600});
+            need(exit === 0 && koreaLocalLiveAcceptancePassed(JSON.parse(raw),{runtimeSha:candidate.runtimeSha,nonce,
+              generationManifestSha256:candidate.generationManifestSha256,oracleSha256,koreaTarget:plan.koreaTarget,
+              startedAt,finishedAt:new Date().toISOString()}), 'korea_live_binding');
+            speedRaw=raw;
+            detailsRaw=Buffer.from(JSON.stringify({...details,passed:true,timingObserved:true,koreaTarget:plan.koreaTarget,
+              precedingSpeedReportSha256:hash(raw),koreaReportBase64:raw.toString('base64'),koreaReportSha256:hash(raw)})+'\n');
+            need(detailsRaw.length <= 256*1024,'browser_details_size');
+            await fs.writeFile(detailsPath,detailsRaw,{mode:0o600});
           }
           if (crmCodeUpdate && !observedJapanTiming) {
             const crmStartedAt = Date.now();
@@ -913,9 +949,9 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           const saved = await session.call('browser_evidence', {speedBase64: speedRaw.toString('base64'), detailsBase64: detailsRaw.toString('base64')});
           need(saved?.saved === true && saved.speedReportSha256 === hash(speedRaw) && saved.detailsReportSha256 === hash(detailsRaw), 'browser_persistence');
           const outcome = await session.call('accept', {verdict: {release: candidate.runtimeSha, nonce, passed: true,
-            functionalPassed: true, speedPassed: observedJapanTiming ? null : true,
+            functionalPassed: true, speedPassed: observedTiming ? null : true,
             ...(codeUpdate && japanCountAcceptance(servingPlan) !== undefined ? {countAcceptance: japanCountAcceptance(servingPlan)} : {}),
-            ...(observedJapanTiming ? {timingPolicy: JAPAN_OBSERVED_TIMING_POLICY, speedGateRequired: false, timingObserved: true} : {}),
+            ...(observedTiming ? {timingPolicy, speedGateRequired: false, timingObserved: true} : {}),
             reportSha256: hash(Buffer.concat([speedRaw, detailsRaw])),
             speedReportSha256: hash(speedRaw), detailsReportSha256: hash(detailsRaw)}});
           need(outcome?.accepted === true && HASH.test(outcome.hostReceiptSha256 ?? '')

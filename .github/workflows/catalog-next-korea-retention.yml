@@ -1,0 +1,67 @@
+name: Retire unreferenced Korea generations
+on:
+  workflow_run:
+    workflows: ['Refresh independent Korea catalog']
+    types: [completed]
+  schedule:
+    - cron: '43 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      controller_sha:
+        description: Exact reviewed main controller commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-korea
+  cancel-in-progress: false
+  queue: max
+jobs:
+  cleanup:
+    if: >-
+      github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
+      && github.run_attempt == '1'
+      && (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success'
+         && github.event.workflow_run.head_branch == 'main'
+         && github.event.workflow_run.head_repository.id == 1289722938))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    environment: regcloud-staging
+    env:
+      EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify fixed Korea retention scope
+        run: |
+          node --import tsx scripts/catalog-next/korea-retention-entry.mjs --verify
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-state-retention.test.mjs tests/catalog-next-korea-reg-storage.test.mjs
+          python3 -I -B tests/catalog-next-korea-data-host.test.py
+      - name: Resume immutable cleanup without provider requests or application builds
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+          JSON_STORAGE_DRIVER: object
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node --import tsx scripts/catalog-next/korea-retention-entry.mjs --run
+      - name: Save bounded cleanup result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-next-korea-retention
+          path: catalog-next-korea-retention-report.json
+          if-no-files-found: ignore
+          retention-days: 14

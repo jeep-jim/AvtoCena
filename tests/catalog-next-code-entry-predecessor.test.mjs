@@ -19,6 +19,7 @@ import {SELECTION_USABILITY_EXACT_SOURCE_PROOF, SELECTION_USABILITY_CODE_PATHS}
   from '../scripts/catalog-next/selection-usability-code-scope.mjs';
 import {selectionEntryPlan} from './helpers/selection-entry-fixture.mjs';
 import {japanChassisReliabilityPlan} from './helpers/japan-chassis-reliability-fixture.mjs';
+import {KOREA_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/korea-local-code-scope.mjs';
 
 const entry = fileURLToPath(new URL('../scripts/catalog-next/code-entry.mjs', import.meta.url));
 const names = ['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json'];
@@ -29,6 +30,7 @@ const detailFilterArchive = JSON.parse(readFileSync(new URL('../.github/operatio
 // Historical R2 cases stay anchored when the active serving plan advances.
 const fixture = () => {
   const plans=structuredClone(actualPlans);
+  plans['china-code-serving-plan.json']=structuredClone(KOREA_LOCAL_RETAINED_SERVING_PLAN);
   Object.assign(plans['china-code-serving-plan.json'],SELECTION_SOCIAL_PREVIEW_EXACT_SOURCE_PROOF,
     {runtimeFiles:[...SELECTION_SOCIAL_PREVIEW_CODE_PATHS]});
   return {plans};
@@ -61,7 +63,7 @@ for(const specifier of ['./japan-mini-related-count-code-scope.mjs','./selection
   './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs','./sharing-restoration-code-scope.mjs',
   './selection-usability-code-scope.mjs','./japan-chassis-reliability-code-scope.mjs',
   './japan-chassis-fixture-compatibility-code-scope.mjs','./japan-chassis-public-dto-code-scope.mjs',
-  './japan-detail-filter-stability-code-scope.mjs','./catalog-filter-controls-ui-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
+  './japan-detail-filter-stability-code-scope.mjs','./catalog-filter-controls-ui-code-scope.mjs','./korea-local-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
 const forbidden=()=>assert.fail('release capability forbidden in source verification');
 const results=[];
 for(const input of inputs){

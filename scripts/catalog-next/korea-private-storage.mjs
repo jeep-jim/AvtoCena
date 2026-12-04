@@ -1,0 +1,33 @@
+import {createHash} from 'node:crypto';
+import {createKoreaRegStorage} from './korea-reg-storage.mjs';
+const hash = value => createHash('sha256').update(value).digest('hex');
+const need = (v,c) => { if (!v) throw Error('korea_private_' + c); };
+export function koreaGenerationRoot(owner) {
+  need(owner && /^[1-9]\d{0,19}$/.test(owner.runId ?? '') && /^[1-9]\d{0,5}$/.test(owner.attempt ?? '')
+    && /^[a-f0-9]{40}$/.test(owner.revision ?? ''),'owner');
+  return `catalog/market-rebuild/v1/korea/runs/${owner.runId}/${owner.attempt}/generation`;
+}
+/** Immutable capability for one generation; state pointers and source keys
+ * cannot be written through it. Reuse requires identical private readback. */
+export function createPrivateKoreaGenerationStorage({owner,storage = createKoreaRegStorage()} = {}) {
+  const root = koreaGenerationRoot(owner);
+  const key = value => need(typeof value === 'string' && value.startsWith(root + '/')
+    && (value === root + '/complete.json' || value.startsWith(root + '/files/')),'key');
+  return Object.freeze({root,assertPrivateBucket:() => storage.assertPrivateBucket(),
+    async getBinary(name) {
+      key(name); const result = await storage.read(name); need(result.found,'read_missing');
+      return {data:result.data,size:result.data.length,checksum:hash(result.data)};
+    },
+    async putBinary(name,bytes,contentType,condition) {
+      key(name); need(Buffer.isBuffer(bytes) && bytes.length > 0 && bytes.length <= 8*1024**2
+        && ['application/json','application/octet-stream'].includes(contentType)
+        && condition?.ifNoneMatch === '*' && Object.keys(condition).length === 1,'create');
+      try { await storage.write(name,bytes,{ifNoneMatch:'*'}); }
+      catch {
+        const readback = await storage.read(name);
+        need(readback.found && readback.data.equals(bytes),'create_readback');
+      }
+      return {size:bytes.length,checksum:hash(bytes)};
+    },
+  });
+}

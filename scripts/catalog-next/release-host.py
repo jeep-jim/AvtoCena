@@ -1326,7 +1326,20 @@ JAPAN_USABILITY_CODE_FILES = {
   "tests/japan-source-power.test.ts",
   "tests/japan-vehicle-admission.test.ts",
 }
-CODE_SCOPE_FILES = {PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
+
+# Independent Korea successor; empty source binding cannot authorize a release.
+KOREA_LOCAL_CODE_SCOPE = 'catalog-korea-local-v1'
+KOREA_LOCAL_TIMING_POLICY = 'korea-functional-observed-timing-v1'
+KOREA_LOCAL_RETAINED = 'e0d734068d3a9f9a4226f37274ad9b559e5f0d64'
+KOREA_LOCAL_RETAINED_IMAGE = 'sha256:676d941c4efdb8cbdc8ccb4256716ded77d29f475d45f003a1983ecf06521958'
+KOREA_LOCAL_REQUIRED_FILES = set(['apps/web/app/api/catalog/korea-report/paid-report-reader.ts', 'apps/web/app/api/catalog/korea-report/route.ts', 'apps/web/components/catalog/PaidKoreaReportPanel.tsx', 'apps/web/components/catalog/paid-korea-report-contract.ts', 'apps/web/lib/catalog/korea-local-reader.ts', 'apps/web/lib/catalog/korea-year-policy.ts', 'tests/browser/paid-korea-report.mjs'])
+KOREA_LOCAL_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/api/catalog/search/route.ts', 'beforeMode': '100644', 'beforeSha256': 'aec4ecba278ce2e9bd5af45200608028bd7a79056c338872652cf3c686d0c816', 'afterMode': '100644', 'afterSha256': 'e398d92c864a9dd0d80ef2d427e2c2f6cc47c24f98d81d630e3603732ccdb5fa'}, {'path': 'apps/web/app/(public)/cars/offer/[id]/history-identity.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '787863b2107b129101f789ee2ed49b4084a3e84df20e001b938e940f60fbe597'}, {'path': 'apps/web/app/(public)/cars/offer/[id]/page.tsx', 'beforeMode': '100644', 'beforeSha256': '2d11c368ac6a216799d2922d29deb758d9937a93521bdd84608f5c56268b3417', 'afterMode': '100644', 'afterSha256': 'c500ec9ae7b3db8c4d856b6768701ace6c5dc3b98bb6078ce2cb352a3666e745'}, {'path': 'apps/web/app/api/catalog/colors/route.ts', 'beforeMode': '100644', 'beforeSha256': '37253fd796593ab138b7ed349ee5dd315f84f77403c6664693365f4557da4db9', 'afterMode': '100644', 'afterSha256': '1b0565ac54878459028244aed12290666e6251dba74a37052084c03c44f7e4fb'}, {'path': 'apps/web/app/api/catalog/korea-report/paid-report-reader.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '337679f891db8db50f834e43c108464fddc8bc5959c88134557a4d69e101048c'}, {'path': 'apps/web/app/api/catalog/korea-report/route.ts', 'beforeMode': '100644', 'beforeSha256': 'ce1528c474f478e9aab727af5f7e647f2d45163bbb1af88ac9636066dc01f764', 'afterMode': '100644', 'afterSha256': '9dd055fc2b5271799b3c396a0b70aad972266b5368cf8e2eebd13da61a3db56c'}, {'path': 'apps/web/app/api/catalog/models/route.ts', 'beforeMode': '100644', 'beforeSha256': '24cecbed074d875df3162f855251cd9ba6c11abdd9b7f7f42cca517b844fe906', 'afterMode': '100644', 'afterSha256': '5ae8fca118a1ee6d358b1b4d49119af671da72fcd9c1d9e311a850760d63e851'}, {'path': 'apps/web/app/api/catalog/recommendations/data.ts', 'beforeMode': '100644', 'beforeSha256': 'a7692091c1b0025e90a09c08068211c22745cc1a65c0bc8d9dc60f170c547ef6', 'afterMode': '100644', 'afterSha256': 'b933f00563518902b906740fe51b6b324a2260048ad33866bcfd778961a47e44'}, {'path': 'apps/web/app/api/catalog/recommendations/handler.ts', 'beforeMode': '100644', 'beforeSha256': '0bb522aabf4c4925510c5ae35cb1184d1778134d17e2aba419b76e21b2250a55', 'afterMode': '100644', 'afterSha256': '78700bd757d16299253ce6af4668632e2edbc90c5bd010c7f197aff587214989'}, {'path': 'apps/web/components/catalog/CatalogFilters.tsx', 'beforeMode': '100644', 'beforeSha256': 'c38c0880ab8643662babe19e0c0df1b2021c2b6daff4e52593b7d8fb9fadafcd', 'afterMode': '100644', 'afterSha256': '983897583e6ac1a09e77c7ffd83aed27e1448526c660fb1712f7cfaf336b2379'}, {'path': 'apps/web/components/catalog/DeferredOfferRecommendations.tsx', 'beforeMode': '100644', 'beforeSha256': 'b41a9f414b38c3cf18443c68ae37f9383445a9b3d3e3dfe3d33d0e8035f4369d', 'afterMode': '100644', 'afterSha256': 'd2d19b6f963b4748edce486af9bd4369b845dd0ef0f8a47d380136f9bba2ef01'}, {'path': 'apps/web/components/catalog/InlineOfferParameters.tsx', 'beforeMode': '100644', 'beforeSha256': 'e19312fb46af5f7e28466e521ba905607dfc0514b660fc4824198c876ce0ac94', 'afterMode': '100644', 'afterSha256': '145072e7a1faabee2204da7d7bcbf44662eabf7f6f308be37b19a958de889e44'}, {'path': 'apps/web/components/catalog/OfferSpecificationsDisclosure.tsx', 'beforeMode': '100644', 'beforeSha256': 'd5521f8c8b7e492bbb33febd3273e67d07d601ca072976b21f5f306fbeaef3e6', 'afterMode': '100644', 'afterSha256': '551e5f6cd5f4f16a719c8150af8ce402c5c447e3058f4ec5ba7f8a3599a3dda9'}, {'path': 'apps/web/components/catalog/PaidKoreaReportPanel.tsx', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'ac23e07d5d03a45f3a3e1fc9cc110fb4f7ac7ac5332a0c914f4bd47c00d5588c'}, {'path': 'apps/web/components/catalog/paid-korea-report-contract.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '8dc65b4c678f78db532e57d7b05884a58343cf26d549621e2baab5d344f2897a'}, {'path': 'apps/web/instrumentation.ts', 'beforeMode': '100644', 'beforeSha256': 'c14e8d18a18c72324a75627305e451d720637a6bee5b35a4159752e3cf07f62d', 'afterMode': '100644', 'afterSha256': '5e824bc75add8a534d277d3d623b718d63a98f0849cacfee8f265b8ae030b27d'}, {'path': 'apps/web/lib/catalog/card-city-delivery.ts', 'beforeMode': '100644', 'beforeSha256': 'b64813ec326286a56a4220b8b981e74c718422b6e1d9d36b56df6c14914deaca', 'afterMode': '100644', 'afterSha256': 'fe861a1d1e9cef0723ae220f586a83713b9d0f483a63db06842c937e387cdb65'}, {'path': 'apps/web/lib/catalog/inventory-admission.ts', 'beforeMode': '100644', 'beforeSha256': 'af6f6a906393282fb8d780b85350eae615d5e7b504b2d6a722975b466b5ee331', 'afterMode': '100644', 'afterSha256': '0f0e77ee70eecff70702c594f8517251bbd2ea0e3f427bf169e9d3d5b8a7a866'}, {'path': 'apps/web/lib/catalog/korea-city-query.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '89d32e925583519e32551c55198b7805842c4610c1dd73185824a99853972ff0'}, {'path': 'apps/web/lib/catalog/korea-local-reader.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'ec09da0f3c85b34ce321966d21082712f46c2018e4de1eb38ec94e77f7701b46'}, {'path': 'apps/web/lib/catalog/korea-saved-recommendations.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'd3830c71fb80e06164201ac0ac148defbefb19952a3312818740654253e748a5'}, {'path': 'apps/web/lib/catalog/korea-year-policy.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '1d0551799d6dc816c1cd37d8d0c9069c73f4c7500dcc0c809150df60966faf95'}, {'path': 'apps/web/lib/catalog/live-business-pricing.ts', 'beforeMode': '100644', 'beforeSha256': 'ad36937f1638eebc5693771e16eb1d2cbe05c06427b1c8b92b47a472e0cee8ef', 'afterMode': '100644', 'afterSha256': '5a05178245aa97a906f2d6a623318fcecc590f823baf2d0fd9de63301028a852'}, {'path': 'apps/web/lib/catalog/market-page.ts', 'beforeMode': '100644', 'beforeSha256': '4b3fc96814091164390b3a8b7dffa5302024e530f6466e17b9da020d6fe764df', 'afterMode': '100644', 'afterSha256': '9bb55df29a37676fbc781a216e9f28cc914efe48cc810976e31037ca71a06c81'}, {'path': 'apps/web/lib/catalog/offer-display-data.ts', 'beforeMode': '100644', 'beforeSha256': '6d7c914fd6e0f45405d6ddd16840c21326ec5f0c9a4ef072bde029ef64e32d9c', 'afterMode': '100644', 'afterSha256': 'c071ad1f2fb403c6a8a8d5cbc121bd8b4a89e6832f79a1f6eb17979765069b52'}, {'path': 'apps/web/lib/catalog/offer-page-data.ts', 'beforeMode': '100644', 'beforeSha256': 'dd7b42e4e485318dab9ddcb39e8213d56a400e5485bcc912ea7ace0c77df7ae6', 'afterMode': '100644', 'afterSha256': '6a5a12e2d6836bd7d3287bce2e47b001fc53e8745f3c5f12b4b9506157780983'}, {'path': 'apps/web/lib/catalog/offer-quality.ts', 'beforeMode': '100644', 'beforeSha256': 'd7b83bea586dbb8999ef1680a0a15767621c482c4066f727dde07d0f550b38fc', 'afterMode': '100644', 'afterSha256': '4e9404fbbe08c65bd93b25cb6dca0d564beaf28f0757c0c154ec77ba3ffb87b2'}, {'path': 'apps/web/lib/catalog/offer-url.ts', 'beforeMode': '100644', 'beforeSha256': '19112119de5e63ba2325252f55ac98b9f6b4b44c40f5dad499c3f06d157166de', 'afterMode': '100644', 'afterSha256': 'f213313cddc8ebd0820ac2cddeacddd8b31807424351a2dcf58641d44c27a244'}, {'path': 'apps/web/lib/catalog/prepared-korea-detail-city.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'e009c70c94f7648d990381751df47038d064d6ef18ad0d1ffc03322ca7986988'}, {'path': 'apps/web/lib/catalog/storage.ts', 'beforeMode': '100644', 'beforeSha256': 'c870c5df287bba315a20bd6a195ff3e4b74b233e6ca6428db9c643c5c5d7a587', 'afterMode': '100644', 'afterSha256': '370b3316893a067ac6faee0252f3f1fb0a428c6310db68c5e9732d5bc7418bc8'}, {'path': 'scripts/catalog-next/korea-pricing-worker-prices.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'cd6e1bd4232f64faad64ef8fda732be07fdc5884aea691a1f3154f24afd90e25'}, {'path': 'scripts/catalog-next/korea-query-index.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '47ae41e838ce8b9f9cb02851711a5d4f7efb7413e48429033c1288d4df78f44c'}, {'path': 'scripts/catalog-next/korea-query-semantics.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '6b38106e4f11a55fecda2b891f186cd789f176256a325469748ea6157ff6c975'}, {'path': 'tests/browser/paid-korea-report-fixture.tsx', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'bfb04525341a992108f682f982ba71455e5dec8011764d0d9d30a43c18a09763'}, {'path': 'tests/browser/paid-korea-report.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '1814b35d7a57eec0046bd0663cad3713a2f880fc72d44ffb1d425f85ed607f08'}, {'path': 'tests/catalog-model-year-quota.test.ts', 'beforeMode': '100644', 'beforeSha256': 'cbf8f8c7d89d6177aee8e49d625cdd159e0c5d1986bf520d8725421f765875f3', 'afterMode': '100644', 'afterSha256': '0677ff8a0dedf3cec4dadcffeb23c3c33b289798ce460bab5808f6752ac4d062'}, {'path': 'tests/catalog-next-local-reader.test.ts', 'beforeMode': '100644', 'beforeSha256': 'abfbaaba431384e8349a60c221054ba27f1d29ed676e27afd1e401befbe7e44e', 'afterMode': '100644', 'afterSha256': '727a184ac52cf4795913cd29c59fb40066bbf65437459e2c8078f8a10cb01c8b'}, {'path': 'tests/catalog-operations.test.ts', 'beforeMode': '100644', 'beforeSha256': '50f405c44adcbc4b3a104d823fcc168ebb151d06a35ad074789e861f6861497b', 'afterMode': '100644', 'afterSha256': 'cf4fb75930a804519def73f5beade14b9226d6283be89933fa66fbb1bdd063b2'}, {'path': 'tests/catalog-owner-open-inventory.test.ts', 'beforeMode': '100644', 'beforeSha256': '79c887cdc7eff5ad2cc34f31a2fb01511d20ee525b527945e2fd1590e0aa8e92', 'afterMode': '100644', 'afterSha256': '7dd56057bf07d39446dca75025d8cc54c91897652ef28eb0fada853747988737'}, {'path': 'tests/china-year-policy.test.ts', 'beforeMode': '100644', 'beforeSha256': 'c087d73a6e4ddeff1ae7e85fce1a7118e72337bb79ed962e8fefe611afd990da', 'afterMode': '100644', 'afterSha256': 'd1a034c3514d6432347153e511103b88d308769daf8fc0bc4de55679c5f5c0b2'}, {'path': 'tests/fixtures/paid-korea-report.json', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '0a92685f0cc4fdb79670f4e721f4fba10eacb356c0a638a6d4da38be7548d81a'}, {'path': 'tests/helpers/korea-local-reader-fixture.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '838d58da71b9d23e1d56a8fbabaaf23a46c6b9237c326849ba56f175a3ebd1b8'}, {'path': 'tests/kcar-calendar-year.test.ts', 'beforeMode': '100644', 'beforeSha256': '86ee48434cb7ff166d312b780cb20ae7e673946268ddb7e543f5f924b9f93930', 'afterMode': '100644', 'afterSha256': 'd2fbcab8cfd5055ed49dc6035f21c010ec4877ac9b974868ada4cb910586f06b'}, {'path': 'tests/korea-local-reader.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '8aa19675672a8f4e4f8c964447d3d41b0506bb69c034a2cbad5a20adbcd25d77'}, {'path': 'tests/korea-year-policy.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'eec283ff2bb733c1a2163f760337fe277f7709a9de2215b73f5002086eefe0e3'}, {'path': 'tests/paid-korea-report-contract.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '396f34033c407021c7965cb11285a43d7acd6089d54743a1c24bfe9f0b49d565'}, {'path': 'tests/paid-korea-report-reader.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '4996c6333c0fe6d17e96267f14efe97ef6a3cd517ae75e3b128e3ef57661262f'}, {'path': 'tests/paid-korea-report-render.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '9326f37bf481bbb0ed8c4dff73d1410e03d98f17e3e28a3d24e94161645af275'}, {'path': 'tests/prepared-china-detail-city.test.ts', 'beforeMode': '100644', 'beforeSha256': 'e591bdda477685949c320845fe8d308ff316de1b378e12ab05a63429f4b2d304', 'afterMode': '100644', 'afterSha256': 'b120eeb1d11dc4566284b61e02a899849788a2bbcc723e2e99bdb7358a7ef12c'}]
+KOREA_LOCAL_CODE_FILES = {row['path'] for row in KOREA_LOCAL_REVIEWED_FILES}
+KOREA_LOCAL_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'catalog-korea-local-source-v1', 'retainedRuntime': 'e0d734068d3a9f9a4226f37274ad9b559e5f0d64', 'runtimeSha': '8233c26cd4235cf2c40406f8726393a0bf5c2516', 'runtimeTree': '7ac4ad43127e668f62fe2cf04ac4ef4eb786ea49', 'runtimeDiffSha256': '69c860a05009adef62b33590c801d973b4451d9b77f7e8b0a39df2688216d661', 'manifestSha256': '9b69b9bf31a94f67bfa746e1d6f9b318f6362debc90ab97a429104ad2bd36000', 'files': 49}
+KOREA_LOCAL_ROOT = Path('/opt/avtocena/catalog-korea')
+KOREA_LOCAL_MOUNT = '/run/avtocena-korea-catalog'
+
+CODE_SCOPE_FILES = {KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
                     JAPAN_CODE_SCOPE: JAPAN_CODE_FILES, JAPAN_COMPLETION_CODE_SCOPE: JAPAN_COMPLETION_CODE_FILES,
                     JAPAN_COMPLETION_V2_CODE_SCOPE: JAPAN_COMPLETION_V2_CODE_FILES,
                     JAPAN_USABILITY_CODE_SCOPE: JAPAN_USABILITY_CODE_FILES,
@@ -1672,6 +1685,150 @@ def code_scope(plan):
     return scope
 
 
+def korea_local_binding_ready():
+    proof, rows = KOREA_LOCAL_EXACT_SOURCE_PROOF, KOREA_LOCAL_REVIEWED_FILES
+    if not (isinstance(proof, dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
+            and proof.get('version') == 1 and proof.get('kind') == 'catalog-korea-local-source-v1'
+            and proof.get('retainedRuntime') == KOREA_LOCAL_RETAINED and type(proof.get('files')) is int
+            and proof['files'] > 0 and len(rows) == proof['files'] and len(KOREA_LOCAL_CODE_FILES) == len(rows)
+            and KOREA_LOCAL_REQUIRED_FILES <= KOREA_LOCAL_CODE_FILES
+            and all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{40}', proof[key]) for key in ('runtimeSha','runtimeTree'))
+            and proof['runtimeSha'] != KOREA_LOCAL_RETAINED
+            and all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', proof[key]) for key in ('runtimeDiffSha256','manifestSha256'))):
+        return False
+    for row in rows:
+        if not (isinstance(row,dict) and set(row) == {'path','beforeMode','afterMode','beforeSha256','afterSha256'}
+                and isinstance(row.get('path'),str) and row['path'] and not row['path'].startswith('/')
+                and not re.search(r'[\x00-\x1f\x7f\\]',row['path']) and all(part not in ('','.','..') for part in row['path'].split('/'))):
+            return False
+        for prefix in ('before','after'):
+            if not ((row[prefix+'Mode'] is None and row[prefix+'Sha256'] is None) or
+                    row[prefix+'Mode'] in ('100644','100755') and isinstance(row[prefix+'Sha256'],str)
+                    and re.fullmatch(r'[a-f0-9]{64}',row[prefix+'Sha256'])):
+                return False
+        if row['beforeMode'] == row['afterMode'] and row['beforeSha256'] == row['afterSha256']:
+            return False
+    return [row['path'] for row in rows] == sorted(KOREA_LOCAL_CODE_FILES) and sha(json.dumps(rows,separators=(',',':')).encode()) == proof['manifestSha256']
+
+
+def korea_local_identity(plan):
+    return korea_local_binding_ready() and isinstance(plan,dict) and plan.get('codeScope') == KOREA_LOCAL_CODE_SCOPE and \
+        plan.get('retainedRuntime') == KOREA_LOCAL_RETAINED and all(plan.get(key) == KOREA_LOCAL_EXACT_SOURCE_PROOF[key]
+            for key in ('runtimeSha','runtimeTree','runtimeDiffSha256')) and \
+        plan.get('acceptancePolicy') == KOREA_LOCAL_TIMING_POLICY and 'countAcceptance' not in plan
+
+
+def korea_local_plan(plan):
+    return korea_local_identity(plan) and isinstance(plan.get('runtimeFiles'),list) and \
+        len(plan['runtimeFiles']) == len(KOREA_LOCAL_CODE_FILES) and all(isinstance(name,str) for name in plan['runtimeFiles']) and \
+        set(plan['runtimeFiles']) == KOREA_LOCAL_CODE_FILES
+
+
+def korea_observed_timing(plan):
+    return code_update(plan) and korea_local_identity(plan)
+
+
+def korea_timing_fields(value):
+    return isinstance(value,dict) and value.get('timingPolicy') == KOREA_LOCAL_TIMING_POLICY and \
+        value.get('speedGateRequired') is False and 'speedPassed' in value and value['speedPassed'] is None and \
+        value.get('timingObserved') is True
+
+
+def checked_korea_target(value):
+    need(isinstance(value,dict) and set(value) == {'generationId','manifestSha256'} and
+         isinstance(value.get('generationId'),str) and re.fullmatch(r'gen_korea_[1-9][0-9]*_[1-9][0-9]*',value['generationId']) and
+         isinstance(value.get('manifestSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['manifestSha256']), 'korea_target')
+    return dict(value)
+
+
+def read_korea_local_target():
+    # Preflight and each candidate guard re-observe the exact local pointer.
+    # Database checksums and report bindings are separately enforced by reader.
+    for directory in (KOREA_LOCAL_ROOT,KOREA_LOCAL_ROOT / 'generations'):
+        info=directory.lstat()
+        need(stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode) and info.st_uid == 0
+             and stat.S_IMODE(info.st_mode) in (0o555,0o755), 'korea_directory')
+    pointer=KOREA_LOCAL_ROOT / 'accepted.json'; info=pointer.lstat()
+    need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1
+         and stat.S_IMODE(info.st_mode) in (0o400,0o600) and 0 < info.st_size <= 4096, 'korea_pointer')
+    raw=pointer.read_bytes(); value=json.loads(raw)
+    need(set(value) == {'version','kind','market','current','rollback'} and value.get('version') == 1
+         and value.get('kind') == 'korea-local-accepted-v1' and value.get('market') == 'korea', 'korea_pointer')
+    target=checked_korea_target(value.get('current'))
+    if value.get('rollback') is not None:
+        checked_korea_target(value['rollback'])
+    directory=KOREA_LOCAL_ROOT / 'generations' / target['generationId']; info=directory.lstat()
+    need(stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode) and info.st_uid == 0
+         and stat.S_IMODE(info.st_mode) in (0o555,0o755), 'korea_generation_directory')
+    manifest_file=directory / 'GENERATION.json'; info=manifest_file.lstat()
+    need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1
+         and stat.S_IMODE(info.st_mode) in (0o400,0o444) and 0 < info.st_size <= 1024*1024, 'korea_manifest_file')
+    manifest_raw=manifest_file.read_bytes(); manifest=json.loads(manifest_raw)
+    need(sha(manifest_raw) == target['manifestSha256'] and manifest.get('version') == 1
+         and manifest.get('kind') == 'korea-local-generation-v1' and manifest.get('market') == 'korea'
+         and manifest.get('generationId') == target['generationId'] and manifest.get('minimumYear') == 2015
+         and manifest.get('source',{}).get('identity',{}).get('provider') == 'auto_api_encar'
+         and manifest.get('source',{}).get('identity',{}).get('scope',{}).get('year_from') == 2015, 'korea_manifest')
+    need(pointer.read_bytes() == raw, 'korea_pointer_changed')
+    return target
+
+
+
+def add_korea_local_mount(plan,env,mounts,binds,candidate_env):
+    need(korea_observed_timing(plan), 'korea_mount_scope')
+    need(read_korea_local_target() == checked_korea_target(plan.get('koreaTarget')), 'korea_target_changed')
+    need('CATALOG_KOREA_LOCAL_ROOT' not in env and not any(row.get('Destination') == KOREA_LOCAL_MOUNT for row in mounts), 'korea_mount_collision')
+    return (list(binds) + [str(KOREA_LOCAL_ROOT) + ':' + KOREA_LOCAL_MOUNT + ':ro'],
+            list(candidate_env) + ['CATALOG_KOREA_LOCAL_ROOT=' + KOREA_LOCAL_MOUNT])
+
+
+def korea_local_source_passed(value,plan):
+    exact=KOREA_LOCAL_EXACT_SOURCE_PROOF
+    return korea_local_plan(plan) and isinstance(value,dict) and set(value) == set(exact) and all(
+        type(value[key]) is type(expected) and value[key] == expected for key,expected in exact.items())
+
+
+def korea_local_pricing_passed(proof,plan):
+    p=proof.get('koreaLocalPricingProjection') if isinstance(proof,dict) else None
+    return korea_local_identity(plan) and isinstance(p,dict) and p.get('version') == 1 and \
+        p.get('kind') == 'korea-local-pricing-projection-v1' and p.get('runtimeSha') == plan.get('runtimeSha') and \
+        p.get('retainedRuntime') == KOREA_LOCAL_RETAINED and p.get('reviewedManifestSha256') == KOREA_LOCAL_EXACT_SOURCE_PROOF['manifestSha256'] and \
+        p.get('formulasUnchanged') is True and p.get('chinaPricingUnchanged') is True and \
+        p.get('sharedPricingOriginalSha256') == 'ad36937f1638eebc5693771e16eb1d2cbe05c06427b1c8b92b47a472e0cee8ef' and p.get('workerOriginalSha256') == '0d8c93feee6cb1eaf69fdd31e4b4e30a9baf2a4cdafad69f6ed138a00761d73c' and \
+        proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True and \
+        proof.get('runtimeSha') == plan.get('runtimeSha') and proof.get('runtimeTree') == plan.get('runtimeTree') and \
+        proof.get('pricingRuntimeSha') == '64c6338e0db23c8999096bceefbf113c0136fe15' and proof.get('pricingRuntimeTree') == 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3' and \
+        proof.get('retainedPricingToServingDiffSha256') == '10fc91f9df8af11ecc512956d37c70e885107a69f91030f93f8763bd2e871783' and 'sharedPricingExportOnly' not in proof
+
+
+def korea_local_fixture_passed(value,plan):
+    names=[str(width)+'-'+theme+'-'+kind+'.png' for width in (390,1440) for theme in ('light','dark') for kind in ('history','inspection')]
+    return korea_local_plan(plan) and isinstance(value,dict) and value.get('version') == 1 and \
+        value.get('kind') == 'korea-local-fixtures-v1' and value.get('runtimeSha') == plan.get('runtimeSha') and \
+        value.get('reviewedManifestSha256') == KOREA_LOCAL_EXACT_SOURCE_PROOF['manifestSha256'] and value.get('passed') is True and \
+        isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) and value.get('cases') == 5 and \
+        isinstance(value.get('screenshots'),list) and len(value['screenshots']) == 8 and all(isinstance(row,dict) and row.get('name') == names[index] and
+            isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']) and type(row.get('bytes')) is int and row['bytes'] > 24
+            for index,row in enumerate(value['screenshots']))
+
+
+def korea_live_passed(report,plan,oracle_sha):
+    try:
+        return isinstance(report,dict) and report.get('version') == 1 and report.get('kind') == 'korea-local-browser-v1' and \
+            report.get('codeScope') == KOREA_LOCAL_CODE_SCOPE and korea_timing_fields(report) and report.get('passed') is True and \
+            report.get('release') == plan['runtimeSha'] and report.get('nonce') == plan['nonce'] and \
+            report.get('generationManifestSha256') == plan['generationManifestSha256'] and report.get('oracleSha256') == oracle_sha and \
+            checked_korea_target(report.get('koreaTarget')) == checked_korea_target(plan.get('koreaTarget')) and \
+            all(report.get(key) is True for key in ('catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed','historyPassed',
+                'inspectionPassed','identityPassed','readOnlyBrowserFence','generationPinnedPassed')) and \
+            all(type(report.get(key)) is int and report[key] == 0 for key in ('productionMutations','directSupplierApiRequests','unexpectedRequests')) and \
+            type(report.get('apiRequests')) is int and 8 <= report['apiRequests'] <= 32 and \
+            type(report.get('siteRequests')) is int and report['apiRequests'] <= report['siteRequests'] <= 256 and \
+            type(report.get('elapsedMs')) in (int,float) and math.isfinite(report['elapsedMs']) and 0 <= report['elapsedMs'] <= 240000
+    except (ReleaseError,KeyError,TypeError):
+        return False
+
+
 def japan_observed_timing(plan):
     return code_update(plan) and code_scope(plan) == JAPAN_STABILITY_CODE_SCOPE and \
         plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY
@@ -1749,6 +1906,8 @@ def serving_pricing_compatibility_passed(proof, plan):
     """Only the exact admitted-pricing profile may present the fixed byte proof."""
     if not isinstance(proof, dict) or not isinstance(plan, dict):
         return False
+    if plan.get('codeScope') == KOREA_LOCAL_CODE_SCOPE:
+        return korea_local_pricing_passed(proof,plan)
     selected = None
     if plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE:
         try:
@@ -3670,6 +3829,14 @@ def accepted_reference_receipt(reference):
                 'sourceCursor': 'sourceCursor', 'sourceObservedAt': 'sourceObservedAt'}
     need(all(reference.get(left) == receipt.get(right) and left in reference and right in receipt
              for left, right in bindings.items()), 'predecessor_reference')
+    if receipt.get('release') == KOREA_LOCAL_EXACT_SOURCE_PROOF['runtimeSha'] or receipt.get('codeScope') == KOREA_LOCAL_CODE_SCOPE:
+        if any(key in receipt for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId')):
+            need(korea_local_binding_ready() and receipt.get('transition') == 'code-update'
+                 and receipt.get('codeScope') == KOREA_LOCAL_CODE_SCOPE and receipt.get('acceptancePolicy') == KOREA_LOCAL_TIMING_POLICY
+                 and 'countAcceptance' not in receipt and receipt.get('release') == KOREA_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']
+                 and receipt.get('retainedRuntimeSha') == KOREA_LOCAL_RETAINED and receipt.get('retainedImageId') == KOREA_LOCAL_RETAINED_IMAGE,
+                 'korea_code_receipt')
+            checked_korea_target(receipt.get('koreaTarget'))
     if receipt.get('release') == CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF['runtimeSha']:
         need(catalog_filter_controls_ui_binding_ready(), 'filter_controls_ui_unbound')
         if any(key in receipt for key in ('transition', 'codeScope', 'acceptancePolicy', 'countAcceptance',
@@ -3810,6 +3977,12 @@ def japan_sanctions_ui_report_binding_passed(report, required):
 
 def validate_plan(plan):
     need(plan.get('mode') in (None, 'generation-update', 'code-update'), 'plan_mode')
+    if plan.get('codeScope') == KOREA_LOCAL_CODE_SCOPE or plan.get('retainedRuntime') == KOREA_LOCAL_RETAINED and code_update(plan):
+        need(code_update(plan) and korea_local_identity(plan), 'korea_code_identity')
+        checked_korea_target(plan.get('koreaTarget'))
+        need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == KOREA_LOCAL_RETAINED_IMAGE, 'korea_retained_image')
+    elif 'koreaTarget' in plan:
+        need(False, 'korea_target_scope')
     if plan.get('runtimeSha') == CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF['runtimeSha']:
         need(catalog_filter_controls_ui_binding_ready(), 'code_catalog_filter_controls_ui_unbound')
         need(accepted_update(plan), 'code_catalog_filter_controls_ui_mode')
@@ -3825,7 +3998,7 @@ def validate_plan(plan):
             need(code_update(plan) and japan_detail_filter_stability_identity(plan),
                  'code_japan_detail_filter_stability_identity')
     if 'acceptancePolicy' in plan:
-        need(japan_observed_timing(plan), 'timing_policy_scope')
+        need(japan_observed_timing(plan) or korea_observed_timing(plan), 'timing_policy_scope')
     if 'countAcceptance' in plan:
         need(japan_observed_timing(plan) and
              ((plan.get('retainedRuntime') == JAPAN_STABILITY_EXACT_COUNT_RETAINED and
@@ -4520,7 +4693,7 @@ def deployment_identity(reference):
 def code_preflight(params):
     """Read bounded accepted metadata for a code-only release. No generation
     restore, supplier request, directory creation or host write is performed."""
-    need(isinstance(params, dict) and set(params) == {'previousAccepted'}, 'code_preflight_parameters')
+    need(isinstance(params, dict) and (set(params) == {'previousAccepted'} or set(params) == {'previousAccepted','koreaLocal'} and params['koreaLocal'] is True), 'code_preflight_parameters')
     state = checked_accepted_observation(params['previousAccepted'])
     reference = state['current']
     lock = os.open('/run/lock/avtocena-runtime-change.lock', os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
@@ -4555,7 +4728,8 @@ def code_preflight(params):
                 'availableDiskBytes': disk.f_bavail * disk.f_frsize,
                 'generationManifestBase64': base64.b64encode(raw_manifest).decode(),
                 'acceptanceBase64': base64.b64encode(raw_oracle).decode(),
-                'supplierRequests': 0, 'generationWrites': 0}
+                'supplierRequests': 0, 'generationWrites': 0,
+                **({'koreaTarget': read_korea_local_target()} if params.get('koreaLocal') is True else {})}
     finally:
         os.close(lock)
 
@@ -6134,6 +6308,11 @@ class Host:
              all(isinstance(name, str) for name in image['runtimeFiles']) and
              set(image['runtimeFiles']) == required_code_files and
              type(image.get('imageUnpackedBytes')) is int and image['imageUnpackedBytes'] > 0, 'code_image_receipt')
+        if scope == KOREA_LOCAL_CODE_SCOPE:
+            need(korea_local_source_passed(image.get('koreaLocalReviewedSource'),image)
+                 and korea_local_fixture_passed(image.get('koreaLocalFixtures'),image), 'korea_image_binding')
+        else:
+            need('koreaLocalReviewedSource' not in image and 'koreaLocalFixtures' not in image, 'korea_image_scope')
         need(image.get('acceptancePolicy') == self.plan.get('acceptancePolicy'), 'timing_policy_image_binding')
         need(image.get('countAcceptance') == self.plan.get('countAcceptance')
              and ('countAcceptance' in image) == ('countAcceptance' in self.plan), 'count_acceptance_image_binding')
@@ -6502,6 +6681,8 @@ class Host:
             binds = [row['Source'] + ':' + row['Destination'] + ':ro' for row in mounts]
             need(not any(row['Destination'] == GENERATION_MOUNT for row in mounts), 'generation_mount_collision')
             binds.append(str(self.generation) + ':' + GENERATION_MOUNT + ':ro')
+        if korea_observed_timing(self.plan):
+            binds,candidate_env=add_korea_local_mount(self.plan,env,mounts,binds,candidate_env)
         self.spec = {'Image': self.plan['imageId'], 'WorkingDir': '/app',
                      'Entrypoint': copy.deepcopy(self.retained['Config']['Entrypoint']),
                      'Cmd': copy.deepcopy(self.retained['Config']['Cmd']),
@@ -6592,6 +6773,8 @@ class Host:
 
     def verify_candidate(self):
         self.guard()
+        if korea_observed_timing(self.plan):
+            need(read_korea_local_target() == self.plan['koreaTarget'], 'korea_target_changed')
         row = docker('GET', '/containers/' + self.candidate + '/json')
         need(row['Id'] == self.candidate and row['Image'] == self.plan['imageId'] and row['State']['Running'] and
              row['RestartCount'] == 0 and row['Config']['Env'] == self.spec['Env'] and row['Config']['Cmd'] == self.spec['Cmd'] and
@@ -6617,8 +6800,31 @@ class Host:
             checked.append({'name': case['name'], 'total': case['total'], 'items': len(case['ids']),
                             'seconds': round(time.monotonic() - started, 4)})
         need(len(checked) >= 8, 'oracle_coverage')
+        korea_check=None
+        if korea_observed_timing(self.plan):
+            target=self.plan['koreaTarget']
+            value=response_json(self.port,'/api/catalog/search?'+urlencode({'market':'korea','city':'Новокузнецк','page':'1','pageSize':'24'}))
+            need(value.get('ok') is True and value.get('generationId') == target['generationId']
+                 and value.get('preparedKorea',{}).get('generationId') == target['generationId']
+                 and value.get('preparedKorea',{}).get('manifestSha256') == target['manifestSha256']
+                 and type(value.get('total')) is int and value['total'] > 0 and isinstance(value.get('items'),list)
+                 and 0 < len(value['items']) <= 24 and not any(value.get(key) for key in ('partial','stale','interrupted','countIncomplete')), 'korea_candidate_search')
+            for row in value['items']:
+                need(row.get('market') == 'korea' and row.get('paidEncar') is True and type(row.get('year')) is int
+                     and row['year'] >= 2015 and row.get('preparedKoreaSelection',{}).get('generationId') == target['generationId']
+                     and row.get('preparedKoreaSelection',{}).get('city') == 'Новокузнецк', 'korea_candidate_admission')
+            row=value['items'][0]
+            need(isinstance(row.get('sourceOfferId'),str) and re.fullmatch(r'[0-9]{6,10}',row['sourceOfferId'])
+                 and row.get('id') == sha(('encar_direct:'+row['sourceOfferId']).encode())[:24], 'korea_candidate_identity')
+            for kind in ('history','inspection'):
+                report=response_json(self.port,'/api/catalog/korea-report?'+urlencode({'id':row['id'],'lot':row['sourceOfferId'],'kind':kind}))
+                need(report.get('version') == 3 and report.get('provider') == 'auto_api_encar' and report.get('offerId') == row['id']
+                     and report.get('lot') == row['sourceOfferId'] and report.get('kind') == kind, 'korea_candidate_report')
+            need(read_korea_local_target() == target, 'korea_target_changed')
+            korea_check={'generationId':target['generationId'],'manifestSha256':target['manifestSha256'],
+                         'catalogPassed':True,'historyPassed':True,'inspectionPassed':True}
         self.functional_passed = True
-        return {'functionalPassed': True, 'cases': checked}
+        return {'functionalPassed': True, 'cases': checked, **({'korea':korea_check} if korea_check is not None else {})}
 
     def save_home_timing(self, since):
         self.home_phase_timing = None
@@ -6640,16 +6846,16 @@ class Host:
 
     def speed(self):
         self.verify_candidate()
-        if japan_observed_timing(self.plan):
+        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan):
             # Owner-authorized Japan policy: measure actual health, without
             # replaying unrelated home/China latency benchmarks. Readiness and
             # the immutable retained-data oracle remain functional gates.
             need(self.functional_passed, 'timing_before_functional')
             started = time.monotonic()
             health(self.port, self.plan['runtimeSha'])
-            report = {'version': 1, 'kind': 'japan-server-timing-observation-v1',
+            report = {'version': 1, 'kind': 'korea-server-timing-observation-v1' if korea_observed_timing(self.plan) else 'japan-server-timing-observation-v1',
                       'release': self.plan['runtimeSha'], 'nonce': self.plan['nonce'],
-                      'timingPolicy': JAPAN_OBSERVED_TIMING_POLICY, 'speedGateRequired': False,
+                      'timingPolicy': KOREA_LOCAL_TIMING_POLICY if korea_observed_timing(self.plan) else JAPAN_OBSERVED_TIMING_POLICY, 'speedGateRequired': False,
                       'speedPassed': None, 'timingObserved': True, 'broadServerBenchmarkExecuted': False,
                       'healthSeconds': round(time.monotonic() - started, 4),
                       'baselineSha256': '32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59'}
@@ -6694,7 +6900,7 @@ class Host:
         command(['/usr/bin/systemctl', 'reload', 'nginx'])
 
     def switch(self):
-        if japan_observed_timing(self.plan):
+        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan):
             need(self.functional_passed and self.timing_observed and not self.switched and not self.accepted, 'switch_before_checks')
         else:
             need(self.functional_passed and self.speed_passed and not self.switched and not self.accepted, 'switch_before_checks')
@@ -6710,7 +6916,7 @@ class Host:
         return {'switched': True, 'nonce': self.plan['nonce'], 'release': self.plan['runtimeSha']}
 
     def accept(self, verdict):
-        if japan_observed_timing(self.plan):
+        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan):
             need(self.switched and self.functional_passed and self.timing_observed and not self.accepted, 'accept_before_switch')
         else:
             need(self.switched and self.functional_passed and self.speed_passed and not self.accepted, 'accept_before_switch')
@@ -6720,7 +6926,7 @@ class Host:
              verdict.get('countAcceptance') == self.plan.get('countAcceptance') and
              ('countAcceptance' in verdict) == ('countAcceptance' in self.plan) and
              verdict.get('passed') is True and verdict.get('functionalPassed') is True and
-             (observed_timing_fields(verdict) if japan_observed_timing(self.plan) else verdict.get('speedPassed') is True) and
+             (korea_timing_fields(verdict) if korea_observed_timing(self.plan) else observed_timing_fields(verdict) if japan_observed_timing(self.plan) else verdict.get('speedPassed') is True) and
              all(re.fullmatch(r'[a-f0-9]{64}', verdict.get(key, '')) for key in
                  ('reportSha256', 'speedReportSha256', 'detailsReportSha256')), 'browser_verdict')
         reports = []
@@ -6747,6 +6953,8 @@ class Host:
             proof.update(transition='code-update', previousAcceptedETag=self.plan['previousAcceptedETag'],
                          previousAcceptedStateSha256=self.plan['previousAcceptedStateSha256'],
                          retainedRuntimeSha=retained_runtime(self.plan), retainedImageId=self.retained['Image'])
+        if korea_observed_timing(self.plan):
+            proof.update(acceptancePolicy=KOREA_LOCAL_TIMING_POLICY,codeScope=KOREA_LOCAL_CODE_SCOPE,koreaTarget=self.plan['koreaTarget'])
         if japan_observed_timing(self.plan):
             proof.update(acceptancePolicy=JAPAN_OBSERVED_TIMING_POLICY, codeScope=JAPAN_STABILITY_CODE_SCOPE)
         if self.plan.get('countAcceptance') in (JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY, JAPAN_SOURCE_COUNT_POLICY):
@@ -6785,21 +6993,31 @@ class Host:
         self.verify_candidate()
         speed_raw, speed = decode_report(params.get('speedBase64'))
         details_raw, details = decode_report(params.get('detailsBase64'), browser_report_limit(self.plan, 'BROWSER_DETAILS.json'))
+        korea = korea_observed_timing(self.plan)
         observed = japan_observed_timing(self.plan)
         mini_related_count = japan_mini_related_count_plan(self.plan)
         social_preview = selection_social_preview_family_host_plan(self.plan)
-        timing_bound = (observed_timing_fields(speed) and speed.get('kind') ==
+        timing_bound = korea_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if korea else (observed_timing_fields(speed) and speed.get('kind') ==
                         ('japan-mini-related-count-live-v1' if mini_related_count or social_preview else 'catalog-japan-browser-v1')
                         and speed.get('nonce') == self.plan['nonce']) if observed else \
             (speed.get('browserPassed') is True and speed.get('speedGuard', {}).get('passed') is True)
         need(speed.get('release') == self.plan['runtimeSha'] and speed.get('passed') is True and timing_bound and
              all(value.get('countAcceptance') == self.plan.get('countAcceptance') and
                  ('countAcceptance' in value) == ('countAcceptance' in self.plan) for value in (speed, details)) and
-             details.get('kind') == ('japan-code-browser-details-v1' if observed else 'china-browser-details-v1') and
+             details.get('kind') == ('korea-code-browser-details-v1' if korea else 'japan-code-browser-details-v1' if observed else 'china-browser-details-v1') and
              details.get('passed') is True and
              details.get('release') == self.plan['runtimeSha'] and details.get('nonce') == self.plan['nonce'] and
              details.get('generationManifestSha256') == self.plan['generationManifestSha256'] and
              details.get('precedingSpeedReportSha256') == sha(speed_raw), 'browser_evidence_binding')
+        if korea:
+            need(korea_timing_fields(details) and details.get('retainedChinaOraclePassed') is True
+                 and details.get('unrelatedBrowserBenchmarksExecuted') is False
+                 and details.get('oracleSha256') == file_sha(self.directory / 'acceptance.json')
+                 and details.get('koreaReportBase64') == params['speedBase64']
+                 and details.get('koreaReportSha256') == sha(speed_raw)
+                 and checked_korea_target(details.get('koreaTarget')) == self.plan['koreaTarget'], 'korea_browser_binding')
+            regular(self.directory / 'SERVER_TIMING.json',16*1024)
+            need(details.get('serverTiming') == json.loads((self.directory / 'SERVER_TIMING.json').read_bytes()), 'korea_server_timing_binding')
         if observed:
             need(observed_timing_fields(details) and details.get('retainedChinaOraclePassed') is True
                  and details.get('unrelatedBrowserBenchmarksExecuted') is False,

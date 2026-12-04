@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "runtimeSha": "8233c26cd4235cf2c40406f8726393a0bf5c2516",
+  "runtimeTree": "7ac4ad43127e668f62fe2cf04ac4ef4eb786ea49",
+  "retainedRuntime": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+  "encyclopedia": {
+    "bindingReleaseSha": "83ff17075e9188dcf227c8752dc064248d5f42e0",
+    "expectedIndexDigest": "bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b"
+  },
+  "market": "korea",
+  "minimumYear": 2015,
+  "intervalHours": 48
+}

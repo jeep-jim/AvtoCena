@@ -1,3 +1,4 @@
+import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_RETAINED_SERVING_PLAN, isKoreaLocalProfile} from './korea-local-code-scope.mjs';
 import {isCatalogFilterControlsUiProfile, CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF}
   from './catalog-filter-controls-ui-code-scope.mjs';
 import {isJapanDetailFilterStabilityProfile, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF}
@@ -111,6 +112,9 @@ export async function readChinaDailyPlans(root = ROOT) {
   let retainedBytes, retainedPlan;
   try { retainedBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-serving-plan.json')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const korea = codePlan?.codeScope === KOREA_LOCAL_CODE_SCOPE;
+  if (korea) need(isKoreaLocalProfile(codePlan) && isCatalogFilterControlsUiProfile(KOREA_LOCAL_RETAINED_SERVING_PLAN), 'korea_plan_profile');
+  const controlsSuccessor = korea ? KOREA_LOCAL_RETAINED_SERVING_PLAN : codePlan;
   let retainedDetailFilterBytes, retainedDetailFilterPlan;
   try { retainedDetailFilterBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -121,8 +125,8 @@ export async function readChinaDailyPlans(root = ROOT) {
     need(createHash('sha256').update(retainedDetailFilterBytes).digest('hex') === RETAINED_DETAIL_FILTER_SERVING_PLAN_SHA256,
       'retained_detail_filter_plan_source');
     retainedDetailFilterPlan = JSON.parse(retainedDetailFilterBytes);
-    need(isJapanDetailFilterStabilityProfile(retainedDetailFilterPlan) && isCatalogFilterControlsUiProfile(codePlan)
-      && codePlan.retainedRuntime === retainedDetailFilterPlan.runtimeSha, 'retained_detail_filter_plan_profile');
+    need(isJapanDetailFilterStabilityProfile(retainedDetailFilterPlan) && isCatalogFilterControlsUiProfile(controlsSuccessor)
+      && controlsSuccessor.retainedRuntime === retainedDetailFilterPlan.runtimeSha, 'retained_detail_filter_plan_profile');
   }
   const detailFilterSuccessor = retainedDetailFilterPlan ?? codePlan;
   let retainedPublicDtoBytes, retainedPublicDtoPlan;
@@ -154,7 +158,8 @@ export async function readChinaDailyPlans(root = ROOT) {
   const servingPlans = [servingPlan, ...(codePlan === undefined ? [] : [codePlan]),
     ...(retainedPlan === undefined ? [] : [retainedPlan]),
     ...(retainedPublicDtoPlan === undefined ? [] : [retainedPublicDtoPlan]),
-    ...(retainedDetailFilterPlan === undefined ? [] : [retainedDetailFilterPlan])];
+    ...(retainedDetailFilterPlan === undefined ? [] : [retainedDetailFilterPlan]),
+    ...(korea ? [KOREA_LOCAL_RETAINED_SERVING_PLAN] : [])];
   need(pricingPlan.version === 1 && pricingPlan.market === 'china' && pricingPlan.minimumYear === 2014
     && [pricingPlan.runtimeSha, pricingPlan.runtimeTree, pricingPlan.retainedRuntime].every(value => SHA.test(value ?? ''))
     && servingPlans.every(plan => plan?.version === 1 && plan.market === 'china' && plan.minimumYear === 2014

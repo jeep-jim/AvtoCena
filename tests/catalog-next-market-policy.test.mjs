@@ -15,7 +15,7 @@ test('the purchased source mapping and explicit year bounds cannot inherit a nei
   assert.deepEqual(['china','korea','uae'].map(market=>marketPolicy(market).provider),['auto_api','auto_api','auto_api']);
   assert.equal(marketPolicy('japan').provider,'aj_system');
   assert.equal(marketPolicy('europe').source,'mobile_de');
-  assert.equal(marketPolicy('china').minimumYear,2014);assert.equal(marketPolicy('korea').minimumYear,2014);
+  assert.equal(marketPolicy('china').minimumYear,2014);assert.equal(marketPolicy('korea').minimumYear,2015);
   assert.equal(marketPolicy('japan').minimumYear,2008);assert.equal(marketPolicy('europe').minimumYear,null);
   assert.throws(()=>marketPolicy('unknown'),/unknown/);
   assert.throws(()=>{MARKET_POLICIES.china.intervalDays=2;},TypeError);

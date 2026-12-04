@@ -8,7 +8,7 @@ export const MARKET_REFRESH_ANCHOR = '2026-09-17T17:00:00Z';
 const definitions = {
   china: {provider:'auto_api', source:'che168', intervalDays:1, minimumYear:2014},
   japan: {provider:'aj_system', source:'japan', intervalDays:7, minimumYear:2008},
-  korea: {provider:'auto_api', source:'encar', intervalDays:2, minimumYear:2014},
+  korea: {provider:'auto_api', source:'encar', intervalDays:2, minimumYear:2015},
   europe: {provider:'mobile_de', source:'mobile_de', intervalDays:3, minimumYear:null},
   uae: {provider:'auto_api', source:'dubicars', intervalDays:2, minimumYear:null},
   georgia: {provider:'existing_configuration', source:'existing_configuration', intervalDays:2, minimumYear:null},

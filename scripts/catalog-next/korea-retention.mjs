@@ -1,0 +1,111 @@
+import {KOREA_STATE_ROOT,koreaGenerationRoot,validateKoreaGenerationReference,koreaStateBytes,koreaStateDigest} from './korea-state.mjs';
+
+export const KOREA_RETENTION_QUEUE=KOREA_STATE_ROOT+'gc/queue.json';
+const ROOT=KOREA_STATE_ROOT+'gc/tasks/';
+const SHA=/^[a-f0-9]{64}$/;
+const need=(value,code)=>{if(!value)throw Error('korea_retention_'+code);};
+const same=(a,b)=>koreaStateDigest(a)===koreaStateDigest(b);
+const safe=error=>/^korea_(state|retention)_[a-z0-9_]+$/.test(error?.message??'')?error.message:'korea_retention_operation_failed';
+async function read(storage,key){
+  need(key===KOREA_RETENTION_QUEUE||key.startsWith(ROOT)&&SHA.test(key.slice(ROOT.length,-5))&&key.endsWith('.json'),'scope');
+  const row=await storage.read(key);need(row&&typeof row.found==='boolean','observation');
+  if(!row.found)return {found:false,etag:null,value:null,sha256:null};
+  need(typeof row.etag==='string'&&row.data instanceof Uint8Array&&row.data.length<=4*1024*1024,'observation');
+  let value;try{value=JSON.parse(Buffer.from(row.data).toString('utf8'));}catch{throw Error('korea_retention_document');}
+  need(koreaStateBytes(value).equals(Buffer.from(row.data)),'canonical');return {...row,value,sha256:koreaStateDigest(row.data)};
+}
+async function write(storage,key,previous,value){
+  const bytes=koreaStateBytes(value);
+  try{await storage.write(key,bytes,previous.found?{ifMatch:previous.etag}:{ifNoneMatch:'*'});}catch{}
+  const actual=await read(storage,key);need(actual.found&&actual.sha256===koreaStateDigest(bytes),'write_not_committed');return actual;
+}
+function queue(row){
+  if(!row.found)return {version:1,kind:'korea-retention-queue-v1',market:'korea',revision:0,items:[]};
+  const value=row.value;need(value?.version===1&&value.kind==='korea-retention-queue-v1'&&value.market==='korea'
+    &&Number.isSafeInteger(value.revision)&&value.revision>0&&Array.isArray(value.items),'queue');
+  need(new Set(value.items.map(item=>item.id)).size===value.items.length,'duplicate');
+  for(const item of value.items){need(SHA.test(item.id??'')&&SHA.test(item.taskSha256??''),'item');validateKoreaGenerationReference(item.reference);}
+  return value;
+}
+export function protectedKoreaReferences({accepted,intent,pinned=[]}){
+  need(Array.isArray(pinned),'pins');
+  const references=[accepted?.value?.current,accepted?.value?.rollback];
+  if(intent?.value?.status==='prepared')references.push(intent.value.candidate,intent.value.previous?.value?.current,intent.value.previous?.value?.rollback);
+  const ids=new Set(references.filter(Boolean).map(value=>validateKoreaGenerationReference(value).generationId));
+  for(const value of pinned){const id=typeof value==='string'?value:value?.generationId;koreaGenerationRoot(id);ids.add(id);if(typeof value==='object')references.push(validateKoreaGenerationReference(value));}
+  return {generationIds:[...ids],references:references.filter(Boolean),sourceRoots:[...new Set(references.filter(Boolean).map(ref=>ref.sourceRoot).filter(Boolean))]};
+}
+
+/** Called AFTER acceptance. An error here is housekeeping state and can never
+ * undo a verified accepted pointer. The original committed witness is retained. */
+export async function enqueueKoreaRetention({state,lease,storage,intent,accepted}){
+  const report={completed:false,cleanupPending:true,enqueued:0,pending:null,acceptedStateWrites:0};
+  try{
+    await state.assertLease(lease);const current=await state.read('accepted'),latest=await state.read('intent');
+    need(current.found&&accepted?.found&&current.sha256===accepted.sha256&&latest.sha256===intent?.sha256
+      &&intent.value.status==='committed'&&intent.value.acceptedSha256===accepted.sha256,'publication');
+    const reference=intent.value.previous?.value?.rollback;
+    let observed=await read(storage,KOREA_RETENTION_QUEUE),value=queue(observed);
+    if(!reference||protectedKoreaReferences({accepted:current,intent:latest}).generationIds.includes(reference.generationId)){
+      return {...report,completed:true,cleanupPending:value.items.length>0,pending:value.items.length};
+    }
+    validateKoreaGenerationReference(reference);
+    const task={version:1,kind:'korea-retirement-task-v1',market:'korea',reference,
+      previousAccepted:intent.value.previous,publication:{accepted,intent}};
+    const taskSha256=koreaStateDigest(task),id=taskSha256,key=ROOT+id+'.json';
+    const previous=await read(storage,key);
+    if(previous.found)need(previous.sha256===taskSha256,'task_conflict');else await write(storage,key,previous,task);
+    await state.assertLease(lease);
+    // Re-read current/pending references immediately before queue admission.
+    const fresh=await state.read('accepted');need(fresh.sha256===accepted.sha256,'accepted_changed');
+    observed=await read(storage,KOREA_RETENTION_QUEUE);value=queue(observed);
+    const existing=value.items.find(item=>item.reference.generationId===reference.generationId);
+    if(existing)need(existing.id===id&&existing.taskSha256===taskSha256&&same(existing.reference,reference),'task_conflict');
+    else{await write(storage,KOREA_RETENTION_QUEUE,observed,{...value,revision:value.revision+1,
+      items:[...value.items,{id,taskSha256,reference}]});report.enqueued=1;}
+    return {...report,completed:true,cleanupPending:true,pending:value.items.length+report.enqueued};
+  }catch(error){return {...report,errorCode:safe(error)};}
+}
+
+/** A separate follower. The caller supplies the exact immutable generation
+ * collector and real active-reader pins; this module has no provider/build API. */
+export async function maintainKoreaRetention({state,lease,storage,collectGeneration,readPinnedGenerations,onProgress=async()=>{}}){
+  const report={version:1,kind:'korea-retention-report-v1',market:'korea',completed:false,status:'starting',pending:null,collected:0,
+    deletedObjects:0,deletedBytes:0,alreadyAbsentObjects:0,acceptedStateWrites:0,intentStateWrites:0,providerRequests:0,applicationBuilds:0};
+  try{
+    need(typeof collectGeneration==='function'&&typeof readPinnedGenerations==='function','capabilities');
+    await state.assertLease(lease);let observed=await read(storage,KOREA_RETENTION_QUEUE),value=queue(observed);report.pending=value.items.length;
+    for(const item of [...value.items]){
+      await state.assertLease(lease);const saved=await read(storage,ROOT+item.id+'.json');
+      need(saved.found&&saved.sha256===item.taskSha256&&saved.value.kind==='korea-retirement-task-v1'
+        &&saved.value.market==='korea'&&same(saved.value.reference,item.reference),'task');
+      const witness=saved.value;
+      need(witness.publication?.intent?.value?.status==='committed'
+        &&witness.publication.intent.value.acceptedSha256===witness.publication.accepted?.sha256
+        &&same(witness.previousAccepted,witness.publication.intent.value.previous)
+        &&same(witness.reference,witness.previousAccepted.value?.rollback),'witness');
+      const assertUnreferenced=async()=>{
+        await state.assertLease(lease);
+        const accepted=await state.read('accepted'),intent=await state.read('intent'),pinned=await readPinnedGenerations();
+        need(accepted.found&&accepted.value.revision>=witness.publication.accepted.value.revision,'state_older');
+        const protectedState=protectedKoreaReferences({accepted,intent,pinned});
+        need(!protectedState.generationIds.includes(item.reference.generationId),'protected');
+        return protectedState;
+      };
+      await assertUnreferenced();report.stage='generation_collection';
+      const result=await collectGeneration({reference:item.reference,witness,assertUnreferenced});
+      need(result?.completed===true&&result.generationId===item.reference.generationId&&result.manifestSha256===item.reference.manifestSha256,'collection_unknown');
+      for(const key of ['deletedObjects','deletedBytes','alreadyAbsentObjects']){need(Number.isSafeInteger(result[key])&&result[key]>=0,'collection_counts');report[key]+=result[key];}
+      await assertUnreferenced();report.stage='queue_checkpoint';
+      observed=await read(storage,KOREA_RETENTION_QUEUE);value=queue(observed);
+      need(value.items.some(row=>same(row,item)),'queue_changed');
+      observed=await write(storage,KOREA_RETENTION_QUEUE,observed,{...value,revision:value.revision+1,items:value.items.filter(row=>row.id!==item.id)});
+      value=queue(observed);report.collected++;report.pending=value.items.length;
+      // The immutable witness is deliberately retained. It proves actual
+      // completion if the queue checkpoint acknowledgement was uncertain.
+      await onProgress({...report});
+    }
+    report.completed=true;report.status='complete';report.stage='complete';
+  }catch(error){report.status='needs_reconciliation';report.errorCode=safe(error);}
+  return report;
+}

@@ -1,3 +1,4 @@
+import {KOREA_LOCAL_CODE_SCOPE,KOREA_LOCAL_CODE_PATHS,isKoreaLocalProfile} from './korea-local-code-scope.mjs';
 import {CATALOG_FILTER_CONTROLS_UI_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES} from './catalog-filter-controls-ui-code-scope.mjs';
 import {JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_REVIEWED_FILES} from './japan-detail-filter-stability-code-scope.mjs';
 import {JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_REVIEWED_FILES} from './japan-chassis-public-dto-code-scope.mjs';
@@ -201,6 +202,19 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
         maxBuffer: 2 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe']})).split('\0').filter(Boolean);
   } catch { throw Error('china_photo_runtime_tests_tracked_tests'); }
   const sourceFiles = new Set(tracked);
+  if (codeScope === KOREA_LOCAL_CODE_SCOPE) {
+    need(isKoreaLocalProfile(plan), 'korea_scope');
+    const files=[...new Set([...CHINA_RUNTIME_TEST_FILES,
+      'tests/paid-korea-report-contract.test.ts','tests/paid-korea-report-reader.test.ts','tests/paid-korea-report-render.test.ts',
+      'tests/korea-year-policy.test.ts','tests/prepared-china-detail-city.test.ts',
+      ...KOREA_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name))])].sort();
+    for (const filename of files) {
+      need(sourceFiles.has(filename), 'test_missing');
+      const stat=await fs.lstat(path.join(runtimeRoot,filename));
+      need(stat.isFile() && !stat.isSymbolicLink() && stat.nlink===1,'test_file');
+    }
+    return files;
+  }
   const aj = tracked.filter(name => /^tests\/ajes-[^/]+\.test\.ts$/.test(name));
   const power = tracked.filter(name => /^tests\/japan-pw-[^/]+\.test\.ts$/.test(name));
   need(aj.length > 0, 'aj_tests_missing');
@@ -299,7 +313,7 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
  * the exact offline runner, source identity checks, and a nonzero-exit gate. */
 export async function checkPhotoRuntimeTests({runtimeRoot, plan, patchPath,
   runTests = runNativeTests, onProgress = () => {}}) {
-  need([PHOTO_SCOPE, COMBINED_SCOPE, JAPAN_SCOPE, JAPAN_COMPLETION_SCOPE, JAPAN_COMPLETION_V2_SCOPE, JAPAN_USABILITY_SCOPE, CRM_CHINA_CODE_SCOPE, CRM_JAPAN_PHOTO_CODE_SCOPE, JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE].includes(plan?.codeScope), 'scope');
+  need([KOREA_LOCAL_CODE_SCOPE, PHOTO_SCOPE, COMBINED_SCOPE, JAPAN_SCOPE, JAPAN_COMPLETION_SCOPE, JAPAN_COMPLETION_V2_SCOPE, JAPAN_USABILITY_SCOPE, CRM_CHINA_CODE_SCOPE, CRM_JAPAN_PHOTO_CODE_SCOPE, JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE].includes(plan?.codeScope), 'scope');
   const codeScope = checkedCatalogCodeScope(plan);
   need(typeof runTests === 'function' && typeof onProgress === 'function', 'callbacks');
   runtimeRoot = await fs.realpath(runtimeRoot);
