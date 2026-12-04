@@ -45,11 +45,14 @@ test('held script requests continue once, while unrelated requests pass without 
 
 test('release of a stuck continuation ends at the original remaining deadline', {timeout:2000},async()=>{
   const continuation=deferred();
-  const hold=createKoreaFullpageScriptHold(scripts,origin,{deadline:Date.now()+30});
+  let now=1000;
+  const deadline=now+30;
+  const hold=createKoreaFullpageScriptHold(scripts,origin,{deadline,now:()=>now});
   const request=route('/_next/static/chunks/main-app.js',{continuation:()=>continuation.promise});
   const pending=hold.forward(request);
   await assert.rejects(hold.release(),/korea_fullpage_deadline/);
   assert.equal(request.calls.continued,1);
+  now=deadline;
   continuation.resolve();await pending;
   await assert.rejects(hold.release(),/korea_fullpage_deadline/);
   assert.equal(request.calls.continued,1);
