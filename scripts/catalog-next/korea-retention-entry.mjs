@@ -7,6 +7,7 @@ import {createKoreaLeaseManager} from './korea-cycle-entry.mjs';
 import {readKoreaPlans} from './korea-prepare.mjs';
 import {maintainKoreaRetention,enqueueKoreaRetention} from './korea-retention.mjs';
 import {collectKoreaGeneration} from './korea-generation-gc.mjs';
+import {collectKnownFailedKoreaSource} from './korea-failed-source-gc.mjs';
 import {openKoreaDataSsh} from './korea-data-ssh.mjs';
 
 const ROOT = fileURLToPath(new URL('../../',import.meta.url));
@@ -43,7 +44,6 @@ export async function runKoreaRetention({root = ROOT,environment = process.env} 
     if (intent.value?.status === 'prepared') return report = {completed:true,status:'publication_pending',published:false,deletedObjects:0};
     const enqueued = await enqueueKoreaRetention({state:manager.retentionState,lease,storage,intent,accepted});
     need(enqueued.completed === true,'enqueue_pending');
-    if (!enqueued.cleanupPending) return report = {completed:true,status:'nothing_to_retire',published:false,deletedObjects:0};
     const directory = await fs.mkdtemp(path.join(await fs.realpath(environment.RUNNER_TEMP),'korea-retention-ssh-'));
     host = await openKoreaDataSsh({root,directory,privateKey:environment.SSH_PRIVATE_KEY}); host.runtimeSha = plan.runtimeSha;
     const observed = await host.call('observe',{runtimeSha:plan.runtimeSha});
@@ -53,9 +53,23 @@ export async function runKoreaRetention({root = ROOT,environment = process.env} 
     // The Korea lease prevents new publication during this pass. Existing pins
     // are conservatively retained; the host additionally re-scans FDs directly
     // before every generation removal, so a disappearing pin merely delays GC.
-    report = await maintainKoreaRetention({state:manager.retentionState,lease,storage,
+    report = enqueued.cleanupPending ? await maintainKoreaRetention({state:manager.retentionState,lease,storage,
       readPinnedGenerations:async () => pins.generations,
-      collectGeneration:args => collectKoreaGeneration({...args,storage,host,onProgress:log}),onProgress:log});
+      collectGeneration:args => collectKoreaGeneration({...args,storage,host,onProgress:log}),onProgress:log})
+      : {version:1,kind:'korea-retention-report-v1',market:'korea',completed:true,status:'nothing_to_retire',published:false,deletedObjects:0};
+    report.failedSourceCleanup = await collectKnownFailedKoreaSource({storage,state:manager.retentionState,lease,
+      runtimeSha:plan.runtimeSha,
+      verifyAcceptedPublication:({reference,nonce,runtimeSha}) => host.call('verify_reference',{runtimeSha,nonce,
+        generation:{generationId:reference.generationId,manifestSha256:reference.manifestSha256}}),
+      readPinnedGenerations:async () => {
+        const latest = await host.call('pins');
+        need(latest.kind === 'korea-reader-pins-v1' && Array.isArray(latest.generations),'reader_pins');
+        return latest.generations;
+      },onProgress:log});
+    for (const key of ['deletedObjects','deletedBytes','alreadyAbsentObjects'])
+      report[key] = (report[key] ?? 0) + report.failedSourceCleanup[key];
+    if (!report.failedSourceCleanup.completed) { report.completed = false; report.status = 'needs_reconciliation'; }
+    else if (report.failedSourceCleanup.deletedObjects > 0 && report.status === 'nothing_to_retire') report.status = 'complete';
     return report;
   } catch (error) {
     report = {version:1,kind:'korea-retention-report-v1',market:'korea',completed:false,status:'needs_reconciliation',
