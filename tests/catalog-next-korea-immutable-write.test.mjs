@@ -9,8 +9,11 @@ import {createPrivateKoreaGenerationStorage} from '../scripts/catalog-next/korea
 import {savePrivateKoreaGeneration,restorePrivateKoreaGeneration} from '../scripts/catalog-next/korea-private-generation.mjs';
 
 const ROOT='catalog/market-rebuild/v1/korea/',KEY=ROOT+'runs/123/1/source/pages/1.json';
+const GENERATION_KEY=ROOT+'runs/123/1/generation/files/query.sqlite/0-'+'a'.repeat(64);
 const BODY=Buffer.from('exact private immutable bytes'),CANARY='private-url-body-credential';
 const error=(method,outcome)=>Object.assign(Error(CANARY),{storageDiagnostic:{method,area:'source',attempts:1,...outcome},cause:Error(CANARY)});
+const readTimeout=(message='korea_storage_transport',diagnostic={})=>Object.assign(Error(message),{
+  storageDiagnostic:{method:'GET',area:'storage',attempts:3,transportCode:'TIMEOUT',...diagnostic}});
 function fixture(){
   const objects=new Map(),events=[],hooks={create:null,read:null,authority:null,pause:null};let now=100000;
   const storage={
@@ -77,6 +80,97 @@ test('conflicting bytes and a failed readback stop before another create and ret
     assert.deepEqual(failure.immutableDiagnostic,{phase:'readback',writeAttempts:1,readbacks:1,writeAcknowledged:false,readback:'failed',writeHttpStatus:503});
     assert.equal(JSON.stringify(failure).includes(CANARY),false);return true;
   });assert.equal(failed.writes().length,1);
+});
+
+test('one exhausted acknowledged generation GET is retried with fresh authority, identical bytes and the original deadline',async()=>{
+  for(const message of ['korea_storage_transport','korea_storage_incomplete']){
+    const f=fixture();let reads=0;
+    f.hooks.read=()=>{if(++reads===1){f.advance(60000);throw readTimeout(message);}};
+    const result=await f.run({key:GENERATION_KEY});
+    assert.equal(result.verified,true);assert.deepEqual(result.data,BODY);
+    assert.equal(result.writeAttempts,1);assert.equal(result.readbacks,2);assert.equal(f.writes().length,1);
+    assert.deepEqual(f.events.map(row=>row.op),['authority','create','read','authority','read','authority']);
+    assert.ok(f.events.filter(row=>row.options).every(row=>row.options.deadlineAt===280000));
+    assert.ok(f.events.filter(row=>row.key).every(row=>row.key===GENERATION_KEY));
+  }
+  const f=fixture(),deadline=f.now()+90000;let reads=0;
+  f.hooks.read=()=>{if(++reads===1){f.advance(60000);throw readTimeout();}};
+  assert.equal((await f.run({key:GENERATION_KEY,deadlineAt:new Date(deadline).toISOString()})).verified,true);
+  assert.ok(f.events.filter(row=>row.options).every(row=>row.options.deadlineAt===deadline));
+});
+
+test('a failed extra read, missing object, malformed result or changed bytes never leads to another PUT',async()=>{
+  for(const [outcome,code,readback] of [
+    ['timeout','readback_failed','failed'],['missing','create_unconfirmed','absent'],
+    ['shape','readback_shape','failed'],['changed','conflict','conflict'],
+  ]){
+    const f=fixture();let reads=0;
+    f.hooks.read=()=>{
+      if(++reads===1||outcome==='timeout')throw readTimeout();
+      if(outcome==='missing')return null;
+      if(outcome==='shape')return {data:BODY};
+      return Buffer.from('conflicting private generation bytes');
+    };
+    await assert.rejects(()=>f.run({key:GENERATION_KEY}),failure=>{
+      assert.equal(failure.message,'korea_immutable_'+code);
+      assert.equal(failure.immutableDiagnostic.readbacks,2);assert.equal(failure.immutableDiagnostic.writeAcknowledged,true);
+      assert.equal(failure.immutableDiagnostic.readback,readback);
+      if(outcome==='timeout')assert.deepEqual(failure.storageDiagnostic,{method:'GET',area:'storage',attempts:3,transportCode:'TIMEOUT'});
+      return true;
+    });
+    assert.equal(reads,2);assert.equal(f.writes().length,1);assert.equal(f.events.filter(row=>row.op==='pause').length,0);
+  }
+});
+
+test('unacknowledged writes and every read diagnosis outside the exact storage GET timeout stop immediately',async()=>{
+  for(const failure of [readTimeout('korea_storage_read'),readTimeout('korea_storage_deadline'),
+    readTimeout('korea_storage_object_acl'),readTimeout('korea_storage_transport',{method:'HEAD'}),
+    readTimeout('korea_storage_transport',{area:'source'}),readTimeout('korea_storage_transport',{area:'lease'}),
+    readTimeout('korea_storage_transport',{attempts:1}),readTimeout('korea_storage_transport',{attempts:2}),
+    readTimeout('korea_storage_transport',{transportCode:'ECONNRESET'}),readTimeout('korea_storage_transport',{transportCode:'UNCLASSIFIED'}),
+    Object.assign(Error('korea_storage_http'),{storageDiagnostic:{method:'GET',area:'storage',attempts:3,httpStatus:503}}),
+    readTimeout('korea_storage_transport',{url:CANARY})]){
+    const f=fixture();f.hooks.read=()=>{throw failure;};
+    await assert.rejects(()=>f.run({key:GENERATION_KEY}),value=>{
+      assert.equal(value.message,'korea_immutable_readback_failed');assert.equal(value.immutableDiagnostic.readbacks,1);
+      assert.equal(JSON.stringify(value).includes(CANARY),false);return true;
+    });
+    assert.equal(f.writes().length,1);assert.equal(f.events.filter(row=>row.op==='authority').length,1);
+  }
+  const f=fixture();f.hooks.create=(key,bytes)=>{f.objects.set(key,Buffer.from(bytes));throw error('PUT',{transportCode:'TIMEOUT'});};
+  f.hooks.read=()=>{throw readTimeout();};
+  await assert.rejects(()=>f.run({key:GENERATION_KEY}),value=>{
+    assert.equal(value.message,'korea_immutable_readback_failed');assert.equal(value.immutableDiagnostic.writeAcknowledged,false);
+    assert.equal(value.immutableDiagnostic.readbacks,1);return true;
+  });assert.equal(f.writes().length,1);
+});
+
+test('lost authority and expiration of the original budget prohibit the extra generation GET',async()=>{
+  for(const mode of ['lease','deadline','authority_deadline']){
+    const f=fixture();let authorities=0;
+    f.hooks.read=()=>{f.advance(mode==='deadline'?180000:60000);throw readTimeout();};
+    f.hooks.authority=()=>{if(++authorities===2){
+      if(mode==='lease')throw Error('korea_state_lease_lost');
+      if(mode==='authority_deadline')f.advance(120000);
+    }};
+    await assert.rejects(()=>f.run({key:GENERATION_KEY}),value=>{
+      assert.equal(value.message,mode==='lease'?'korea_immutable_authority_failed':'korea_immutable_deadline');
+      assert.equal(value.immutableDiagnostic.readbacks,1);return true;
+    });
+    assert.equal(f.writes().length,1);assert.equal(f.events.filter(row=>row.op==='read').length,1);
+  }
+});
+
+test('timeout recovery cannot exceed five total readbacks or feed absence into another conditional create',async()=>{
+  for(const timeoutAt of [4,5]){
+    const f=fixture();let reads=0;f.hooks.create=()=>true;
+    f.hooks.read=()=>{if(++reads===timeoutAt)throw readTimeout();return null;};
+    await assert.rejects(()=>f.run({key:GENERATION_KEY}),value=>{
+      assert.equal(value.message,timeoutAt===4?'korea_immutable_create_unconfirmed':'korea_immutable_readback_failed');
+      assert.equal(value.immutableDiagnostic.readbacks,5);return true;
+    });
+    assert.equal(reads,5);assert.equal(f.writes().length,timeoutAt===4?2:3);
+  }
 });
 
 test('three conditional creates are the hard limit even when every write acknowledgement reports success but readback is absent',async()=>{
@@ -158,4 +252,54 @@ test('the real private-generation adapter saves and restores exact files across 
       outputDirectory:path.join(directory,'restored'),names});
     for(const name of names)assert.deepEqual(await fs.readFile(restored.paths[name]),contents[name]);
   }finally{await fs.rm(directory,{recursive:true,force:true});}
+});
+
+test('the real private-generation adapter writes complete only after a timed-out acknowledged part is verified',async()=>{
+  for(const recover of [true,false]){
+    const directory=await fs.mkdtemp(path.join(os.tmpdir(),'korea-immutable-readback-'));
+    const owner={runId:'123',attempt:'1',revision:'a'.repeat(40)},objects=new Map(),writes=[],verified=new Set();
+    const deadlineAt=new Date(Date.now()+60000).toISOString(),expectedDeadline=Date.parse(deadlineAt);
+    let timedOutKey,failedReads=0,authorities=0,authorityAtFailure=0;
+    const storage=createPrivateKoreaGenerationStorage({owner,storage:{
+      assertPrivateBucket:async()=>({verified:true}),
+      async write(key,bytes,condition,options){
+        assert.deepEqual(condition,{ifNoneMatch:'*'});assert.equal(options.deadlineAt,expectedDeadline);
+        assert.equal(objects.has(key),false,'read failure must never replay PUT');
+        if(key.endsWith('/complete.json')){
+          assert.equal(recover,true);assert.equal(verified.size,10);assert.ok(verified.has(timedOutKey));
+        }
+        writes.push(key);objects.set(key,Buffer.from(bytes));
+      },
+      async read(key,options){
+        assert.equal(options.deadlineAt,expectedDeadline);
+        timedOutKey??=key;
+        if(key===timedOutKey){
+          failedReads++;
+          if(failedReads===1){authorityAtFailure=authorities;throw readTimeout();}
+          assert.ok(authorities>authorityAtFailure,'fresh authority is required before the extra GET');
+          if(!recover)throw readTimeout();
+        }
+        if(key.includes('/files/'))verified.add(key);
+        return {found:true,data:Buffer.from(objects.get(key))};
+      },
+    }});
+    try{
+      const names=['DISPOSITIONS.ndjson','FILTER_SEMANTICS.json','FX_RECEIPT.json','GENERATION.json','RECONCILIATION.json',
+        'RUNTIME_CONTEXT.json','SOURCE.json','details.sqlite','query.sqlite','reports.sqlite'];
+      const files={},contents={};for(const name of names){files[name]=path.join(directory,name);contents[name]=Buffer.from(name.repeat(200));await fs.writeFile(files[name],contents[name]);}
+      const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+      const save=()=>savePrivateKoreaGeneration({storage,owner,files,deadlineAt,
+        binding:{market:'korea',generationId:'gen_korea_123_1',runtimeSha:'b'.repeat(40),
+          sourceDescriptorSha256:sha(contents['SOURCE.json']),generationManifestSha256:sha(contents['GENERATION.json'])},
+        assertAuthority:async()=>{authorities++;}});
+      if(recover){
+        const saved=await save();assert.equal(saved.receipt.files.length,10);
+        assert.ok(writes.at(-1).endsWith('/complete.json'));assert.equal(writes.length,11);
+      }else{
+        await assert.rejects(save,/korea_immutable_readback_failed/);
+        assert.equal(writes.some(key=>key.endsWith('/complete.json')),false);assert.equal(writes.length,1);
+      }
+      assert.equal(failedReads,2);assert.equal(writes.filter(key=>key===timedOutKey).length,1);
+    }finally{await fs.rm(directory,{recursive:true,force:true});}
+  }
 });

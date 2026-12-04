@@ -43,6 +43,12 @@ export function safeKoreaImmutableDiagnostic(value) {
 const diagnosticFrom = error => safeKoreaStorageDiagnostic(error?.storageDiagnostic);
 const retryable = diagnostic => diagnostic?.method === 'PUT' && (TRANSIENT_STATUS.has(diagnostic.httpStatus)
   || diagnostic.transportCode !== 'UNCLASSIFIED' && TRANSPORT.has(diagnostic.transportCode));
+const acknowledgedReadTimeout = error => {
+  const diagnostic = diagnosticFrom(error);
+  return ['korea_storage_transport','korea_storage_incomplete'].includes(error?.message)
+    && diagnostic?.method === 'GET' && diagnostic.area === 'storage' && diagnostic.attempts === 3
+    && diagnostic.transportCode === 'TIMEOUT';
+};
 
 /** A repeat is a new conditional create after a fresh, successful absence read.
  * The generic transport never replays PUT/CAS. Existing exact bytes settle a
@@ -58,7 +64,7 @@ export async function createAndVerifyKoreaImmutable({storage,key,bytes,assertAut
   const supplied = deadlineAt === undefined ? Infinity : typeof deadlineAt === 'string' ? Date.parse(deadlineAt) : deadlineAt;
   need(supplied === Infinity || Number.isFinite(supplied),'deadline_input');
   const deadline = Math.min(started + 180000,supplied);
-  let writeAttempts = 0,readbacks = 0,writeAcknowledged = false,readback = 'not_started',lastWriteDiagnostic;
+  let writeAttempts = 0,readbacks = 0,writeAcknowledged = false,readback = 'not_started',lastWriteDiagnostic,readRecoveryUsed = false;
   const fail = (code,phase,cause) => {
     const error = Error('korea_immutable_' + code),diagnostic = diagnosticFrom(cause) ?? lastWriteDiagnostic;
     if (diagnostic) Object.defineProperty(error,'storageDiagnostic',{value:diagnostic,enumerable:true});
@@ -75,15 +81,31 @@ export async function createAndVerifyKoreaImmutable({storage,key,bytes,assertAut
     catch (error) { fail('authority_failed','authority',error); } budget();
   };
   const observe = async () => {
-    budget(); let actual; readbacks++;
-    try { actual = await storage.read(key,{deadlineAt:deadline}); }
-    catch (error) { readback = 'failed'; fail('readback_failed','readback',error); }
-    budget();
-    if (actual === null) { readback = 'absent'; return null; }
-    if (!(actual instanceof Uint8Array)) { readback = 'failed'; fail('readback_shape','readback'); }
-    const saved = Buffer.from(actual);
-    if (!saved.equals(expected)) { readback = 'conflict'; fail('conflict','readback'); }
-    readback = 'equal'; return saved;
+    let recovering = false;
+    for (;;) {
+      budget(); if (readbacks >= 5) fail('readback_limit','readback');
+      let actual; readbacks++;
+      try { actual = await storage.read(key,{deadlineAt:deadline}); }
+      catch (error) {
+        readback = 'failed';
+        if (!writeAcknowledged || readRecoveryUsed || readbacks >= 5 || !acknowledgedReadTimeout(error))
+          fail('readback_failed','readback',error);
+        // One exhausted generation GET may be read again after a fresh lease
+        // check, within this object's original budget. It never authorizes PUT.
+        readRecoveryUsed = true; recovering = true;
+        await authority(); continue;
+      }
+      budget();
+      if (actual === null) {
+        readback = 'absent';
+        if (recovering) fail('create_unconfirmed','readback');
+        return null;
+      }
+      if (!(actual instanceof Uint8Array)) { readback = 'failed'; fail('readback_shape','readback'); }
+      const saved = Buffer.from(actual);
+      if (!saved.equals(expected)) { readback = 'conflict'; fail('conflict','readback'); }
+      readback = 'equal'; return saved;
+    }
   };
   const verified = async data => { await authority(); return {verified:true,data,writeAttempts,readbacks}; };
   for (;;) {

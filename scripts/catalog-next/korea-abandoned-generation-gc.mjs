@@ -19,13 +19,39 @@ export const REVIEWED_ABANDONED_KOREA_GENERATION = Object.freeze({version:1,kind
   owner:Object.freeze({runId:'47272826473',attempt:'1',revision:'889dc15f294f1cfa438892f1a012339bd9a7f4d5'}),
   generationId:'gen_korea_47272826473_1',manifestSha256:'b24e917435f2ac278322d30160d92ccbb7766d49df07cdb2fe6fb46ec728103c',
   runtimeSha:'a2305966a5144be2aa3410a3826520bc63b785d4',workflowStatus:'completed',workflowConclusion:'failure',published:false,leaseReleased:true});
-const TARGET = REVIEWED_ABANDONED_KOREA_GENERATION,ROOT = koreaGenerationRoot(TARGET.generationId),COMPLETE_KEY = ROOT + 'complete.json';
-const IDENTITY = createKoreaSourceIdentity({runId:TARGET.owner.runId,attempt:TARGET.owner.attempt,producerSha:TARGET.owner.revision,scope:KOREA_SOURCE_SCOPE});
-export const KOREA_ABANDONED_GENERATION_PLAN_KEY = KOREA_STATE_ROOT + 'gc/plans/' + koreaStateDigest(TARGET) + '.json';
-// Exact files reached in the exported native chronology; later files cannot
-// be discovered or admitted by this one-target collector.
-const FILE_PARTS = Object.freeze({'DISPOSITIONS.ndjson':5,'FILTER_SEMANTICS.json':1,'FX_RECEIPT.json':1,'GENERATION.json':1,
-  'RECONCILIATION.json':1,'RUNTIME_CONTEXT.json':1,'SOURCE.json':1,'details.sqlite':349});
+const SOURCE4_IDENTITY = createKoreaSourceIdentity({runId:'47272826473',attempt:'1',
+  producerSha:'889dc15f294f1cfa438892f1a012339bd9a7f4d5',scope:KOREA_SOURCE_SCOPE});
+export const REVIEWED_ABANDONED_KOREA_GENERATIONS = Object.freeze([
+  REVIEWED_ABANDONED_KOREA_GENERATION,
+  // Cycle6 reused source4 and failed after acknowledged query-part PUTs when
+  // three GET readbacks timed out. No complete receipt, intent or host install
+  // was reached; its lease was released in the terminal native report.
+  Object.freeze({version:1,kind:'korea-known-abandoned-generation-v1',market:'korea',
+    owner:Object.freeze({runId:'47317488081',attempt:'1',revision:'fad6e47610f6d227a12fb1e31dfd1ed3f38cd9a8'}),
+    generationId:'gen_korea_47317488081_1',manifestSha256:'f68bdbf232691d653a987ede40014230294556be6557053060661c951814756a',
+    runtimeSha:'a2305966a5144be2aa3410a3826520bc63b785d4',sourceIdentity:SOURCE4_IDENTITY,
+    workflowStatus:'completed',workflowConclusion:'failure',published:false,leaseReleased:true}),
+]);
+export const KOREA_ABANDONED_GENERATION_PLAN_KEYS = Object.freeze(REVIEWED_ABANDONED_KOREA_GENERATIONS.map(target =>
+  KOREA_STATE_ROOT + 'gc/plans/' + koreaStateDigest(target) + '.json'));
+// Preserve the first target's bytes and its original durable-plan address.
+export const KOREA_ABANDONED_GENERATION_PLAN_KEY = KOREA_ABANDONED_GENERATION_PLAN_KEYS[0];
+// Exact reached files from each terminal native chronology. Part progress is
+// a count, not an index: the four concurrent cycle6 workers may have saved any
+// query.sqlite index 0..178 before a readback failed. Only listed, verified
+// objects enter the durable plan; reports.sqlite was never started.
+const FILE_PART_LIMITS = Object.freeze([
+  Object.freeze({'DISPOSITIONS.ndjson':5,'FILTER_SEMANTICS.json':1,'FX_RECEIPT.json':1,'GENERATION.json':1,
+    'RECONCILIATION.json':1,'RUNTIME_CONTEXT.json':1,'SOURCE.json':1,'details.sqlite':349}),
+  Object.freeze({'DISPOSITIONS.ndjson':5,'FILTER_SEMANTICS.json':1,'FX_RECEIPT.json':1,'GENERATION.json':1,
+    'RECONCILIATION.json':1,'RUNTIME_CONTEXT.json':1,'SOURCE.json':1,'details.sqlite':450,
+    'editorial.json':1,'encyclopedia.json':15,'exchange-rates.json':1,'korea-market.json':1,'query.sqlite':179}),
+]);
+
+function fixedCollector(TARGET,FILE_PARTS) {
+const ROOT = koreaGenerationRoot(TARGET.generationId),COMPLETE_KEY = ROOT + 'complete.json';
+const IDENTITY = validateKoreaSourceIdentity(TARGET.sourceIdentity ?? SOURCE4_IDENTITY);
+const PLAN_KEY = KOREA_STATE_ROOT + 'gc/plans/' + koreaStateDigest(TARGET) + '.json';
 
 function checkedPartKey(key) {
   koreaImmutableKey(key);need(key.startsWith(ROOT + 'files/'),'foreign_generation');
@@ -89,9 +115,9 @@ function checkedPlan(value) {
   return value;
 }
 
-/** Post-acceptance one-target housekeeping. No provider, source archive, host
+/** Post-acceptance fixed-target housekeeping. No provider, source archive, host
  * write, accepted/intent mutation, caller-selected owner or prefix discovery. */
-export async function collectKnownAbandonedKoreaGeneration({storage,state,lease,runtimeSha,verifyAcceptedPublication,
+return async function collect({storage,state,lease,runtimeSha,verifyAcceptedPublication,
   readPinnedGenerations,onProgress = async () => {}} = {}) {
   const report = {version:1,kind:'korea-abandoned-generation-retention-report-v1',market:'korea',generationId:TARGET.generationId,
     manifestSha256:TARGET.manifestSha256,completed:false,status:'starting',deletedObjects:0,deletedBytes:0,alreadyAbsentObjects:0,
@@ -115,7 +141,7 @@ export async function collectKnownAbandonedKoreaGeneration({storage,state,lease,
     const verification = checkedVerification(await verifyAcceptedPublication({reference:initial.accepted.value.current,
       nonce:initial.accepted.value.publicationNonce,runtimeSha}),{accepted:initial.accepted,runtimeSha});
     await assertUnreferenced();
-    const prior = await storage.read(KOREA_ABANDONED_GENERATION_PLAN_KEY);let plan;
+    const prior = await storage.read(PLAN_KEY);let plan;
     if (prior.found) {
       plan = checkedPlan(JSON.parse(prior.data));need(koreaStateBytes(plan).equals(Buffer.from(prior.data)),'plan_bytes');
     } else {
@@ -135,8 +161,8 @@ export async function collectKnownAbandonedKoreaGeneration({storage,state,lease,
       plan = checkedPlan({version:1,kind:'korea-abandoned-generation-plan-v1',market:'korea',target:TARGET,manifestJson,
         publication:{...initial.publication,...verification},objects});
       const bytes = koreaStateBytes(plan);await assertUnreferenced();
-      try {await storage.write(KOREA_ABANDONED_GENERATION_PLAN_KEY,bytes,{ifNoneMatch:'*'});} catch {}
-      const saved = await storage.read(KOREA_ABANDONED_GENERATION_PLAN_KEY);
+      try {await storage.write(PLAN_KEY,bytes,{ifNoneMatch:'*'});} catch {}
+      const saved = await storage.read(PLAN_KEY);
       need(saved.found && Buffer.from(saved.data).equals(bytes),'plan_readback');
     }
     const fixed = new Map(plan.objects.map(row => [row.key,row])),remaining = checkedInventory(await storage.list(ROOT));
@@ -166,5 +192,27 @@ export async function collectKnownAbandonedKoreaGeneration({storage,state,lease,
     report.errorCode = /^korea_(?:abandoned_generation_gc|state|retention|storage|source)_[a-z0-9_]+$/.test(error?.message ?? '')
       ? error.message : 'korea_abandoned_generation_gc_operation_failed';
   }
+  return report;
+};
+}
+
+const collectors = Object.freeze(REVIEWED_ABANDONED_KOREA_GENERATIONS.map((target,index) => fixedCollector(target,FILE_PART_LIMITS[index])));
+export async function collectKnownAbandonedKoreaGeneration(options = {}) {
+  const report = {version:1,kind:'korea-abandoned-generation-retention-report-v1',market:'korea',reviewedGenerations:collectors.length,
+    completed:false,status:'starting',deletedObjects:0,deletedBytes:0,alreadyAbsentObjects:0,remainingObjects:0,
+    sourceWrites:0,acceptedStateWrites:0,intentStateWrites:0,providerRequests:0,applicationBuilds:0,hostWrites:0,generations:[]};
+  for (const collect of collectors) {
+    const result = await collect(options);report.generations.push(result);
+    for (const name of ['deletedObjects','deletedBytes','alreadyAbsentObjects']) report[name] += result[name];
+    report.remainingObjects = report.remainingObjects === null || result.remainingObjects === null ? null
+      : report.remainingObjects + result.remainingObjects;
+    if (!result.completed) {
+      report.status = 'needs_reconciliation';report.errorCode = result.errorCode;
+      if (report.generations.length < collectors.length) report.remainingObjects = null;
+      return report;
+    }
+  }
+  report.completed = true;
+  report.status = report.generations.every(generation => generation.status === 'already_empty') ? 'already_empty' : 'complete';
   return report;
 }

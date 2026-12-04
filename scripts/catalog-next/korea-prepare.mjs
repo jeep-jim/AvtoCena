@@ -166,7 +166,7 @@ export async function prepareKoreaGeneration({root,runtimeRoot,runnerTemp,plan,o
     const sourceDescriptor = await sealKoreaFile(files['SOURCE.json']);
     const saved = await savePrivateKoreaGeneration({storage:createPrivateKoreaGenerationStorage({owner,storage}),owner,files,
       binding:{market:'korea',generationId,runtimeSha:plan.runtimeSha,sourceDescriptorSha256:sourceDescriptor.sha256,
-        generationManifestSha256:result.manifestSha256},assertAuthority:assertEnabled,onProgress});
+        generationManifestSha256:result.manifestSha256},assertAuthority:assertEnabled,onProgress,deadlineAt});
     const reference = {generationId,manifestSha256:result.manifestSha256,sourceObservedAt:manifest.sourceObservedAt,
       pricingAsOf:manifest.pricingAsOf,sourceRoot:koreaSourceRoot(identity),sourceReceiptSha256:summary.completeSha256,
       receiptSha256:saved.receiptSha256,runtimeSha:plan.runtimeSha,owner};

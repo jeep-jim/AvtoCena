@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "kind": "korea-immutable-readback-recovery-evidence-v1",
+  "market": "korea",
+  "failedRun": {
+    "id": 47317488081,
+    "jobId": 144988126641,
+    "attempt": 1,
+    "headSha": "fad6e47610f6d227a12fb1e31dfd1ed3f38cd9a8",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47317488081"
+  },
+  "sourceReuse": {
+    "phase": "korea_source_reused",
+    "pages": 6044,
+    "rows": 120880,
+    "sourceRunId": "47272826473",
+    "sourceAttempt": "1",
+    "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+    "sourceReceiptSha256": "0680609432e43b2abb811b3bd1df6bb39b05b7267259097f873f43761c4cd042",
+    "archiveReceiptSha256": "7de2d568ae777f4300b007eb49203ff786fb1a239303e69ab4ea980a84792d01",
+    "providerRequests": 0,
+    "sourceWrites": 0
+  },
+  "pricing": {
+    "version": 1,
+    "kind": "korea-pricing-result-v1",
+    "market": "korea",
+    "completed": true,
+    "published": false,
+    "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "generationId": "gen_korea_47317488081_1",
+    "manifestSha256": "f68bdbf232691d653a987ede40014230294556be6557053060661c951814756a",
+    "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+    "pricingAsOf": "2026-12-04T10:45:26.986Z",
+    "reconciliation": {
+      "version": 1,
+      "kind": "korea-generation-reconciliation-v1",
+      "market": "korea",
+      "generationId": "gen_korea_47317488081_1",
+      "minimumYear": 2015,
+      "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+      "pricingAsOf": "2026-12-04T10:45:26.986Z",
+      "sourceRows": 120880,
+      "admittedRows": 120876,
+      "excludedRows": 0,
+      "identicalDuplicateRows": 4,
+      "pricedRows": 84432,
+      "sellerOnlyRows": 36444,
+      "unpricedRows": 0,
+      "paidPriceVerifiedRows": 120876,
+      "belowLegacyThresholdRows": 1,
+      "missingPhotoRows": 55,
+      "historyPresent": 117548,
+      "historyMissing": 3328,
+      "inspectionPresent": 113803,
+      "diagnosisPresent": 84977,
+      "exclusions": {},
+      "maxCityMapJsonBytes": 32734,
+      "cityCount": 33,
+      "cityPriceRows": 3988908,
+      "sourceComplete": true,
+      "allInputRowsAccountedFor": true,
+      "sourceApiCalls": 0,
+      "otherMarketsWritten": false,
+      "encyclopediaWritten": false,
+      "reportRows": 120876,
+      "missingValuesInvented": false,
+      "published": false
+    },
+    "networkAfterFxCapture": 0,
+    "finishedAt": "2026-12-04T10:55:05.594Z"
+  },
+  "terminalReport": {
+    "version": 1,
+    "kind": "korea-cycle-report-v1",
+    "market": "korea",
+    "minimumYear": 2015,
+    "intervalHours": 48,
+    "completed": false,
+    "published": false,
+    "status": "failed",
+    "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "leaseReleased": true,
+    "errorCode": "korea_immutable_readback_failed",
+    "storageDiagnostic": {
+      "method": "GET",
+      "area": "storage",
+      "attempts": 3,
+      "transportCode": "TIMEOUT"
+    },
+    "immutableDiagnostic": {
+      "phase": "readback",
+      "writeAttempts": 1,
+      "readbacks": 1,
+      "writeAcknowledged": true,
+      "readback": "failed",
+      "readErrorCode": "korea_storage_transport"
+    },
+    "finishedAt": "2026-12-04T11:18:04.715Z"
+  },
+  "savedFiles": [
+    {
+      "phase": "generation_file_saved",
+      "file": "DISPOSITIONS.ndjson",
+      "bytes": 40252412,
+      "storedBytes": 16008065,
+      "parts": 5
+    },
+    {
+      "phase": "generation_file_saved",
+      "file": "FILTER_SEMANTICS.json",
+      "bytes": 450523,
+      "storedBytes": 43519,
+      "parts": 1
+    },
+    {
+      "phase": "generation_file_saved",
+      "file": "FX_RECEIPT.json",
+      "bytes": 913,
+      "storedBytes": 366,
+      "parts": 1
+    },
+    {
+      "phase": "generation_file_saved",
+      "file": "GENERATION.json",
+      "bytes": 6146,
+      "storedBytes": 2613,
+      "parts": 1
+    },
+    {
+      "phase": "generation_file_saved",
+      "file": "RECONCILIATION.json",
+      "bytes": 826,
+      "storedBytes": 486,
+      "parts": 1
+    },
+    {
+      "phase": "generation_file_saved",
+      "file": "RUNTIME_CONTEXT.json",
+      "bytes": 3991,
+      "storedBytes": 1737,
+      "parts": 1
+    },
+    {
+      "phase": "generation_file_saved",
+      "file": "SOURCE.json",
+      "bytes": 1194,
+      "storedBytes": 557,
+      "parts": 1
+    },
+    {
+      "phase": "generation_file_saved",
+      "file": "details.sqlite",
+      "bytes": 3767537664,
+      "storedBytes": 454193249,
+      "parts": 450
+    },
+    {
+      "phase": "generation_file_saved",
+      "file": "editorial.json",
+      "bytes": 64,
+      "storedBytes": 64,
+      "parts": 1
+    },
+    {
+      "phase": "generation_file_saved",
+      "file": "encyclopedia.json",
+      "bytes": 122298260,
+      "storedBytes": 5754506,
+      "parts": 15
+    },
+    {
+      "phase": "generation_file_saved",
+      "file": "exchange-rates.json",
+      "bytes": 1568,
+      "storedBytes": 398,
+      "parts": 1
+    },
+    {
+      "phase": "generation_file_saved",
+      "file": "korea-market.json",
+      "bytes": 2965,
+      "storedBytes": 824,
+      "parts": 1
+    }
+  ],
+  "lastQueryProgress": {
+    "phase": "generation_parts_saved",
+    "file": "query.sqlite",
+    "parts": 175,
+    "totalParts": 179
+  },
+  "recoveryDecision": {
+    "reason": "exhausted_GET_timeout_after_acknowledged_immutable_PUT",
+    "sameSourceArchive": true,
+    "newGenerationOwnerRequired": true,
+    "publicationPending": true,
+    "cleanupAfterAcceptedPublication": true,
+    "queryAllowedPartIndices": {
+      "from": 0,
+      "through": 178
+    },
+    "querySavedPartCount": "not_inferred_from_parallel_progress"
+  }
+}
