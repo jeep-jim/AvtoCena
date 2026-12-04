@@ -9,7 +9,7 @@ import {KOREA_LOCAL_CODE_SCOPE,KOREA_LOCAL_TIMING_POLICY,KOREA_LOCAL_RETAINED_RU
   checkedKoreaLocalTarget,checkedKoreaServerTimingObservation,verifyKoreaLocalPricingBytes} from '../scripts/catalog-next/korea-local-code-scope.mjs';
 import {checkedCatalogCodeScope} from '../scripts/catalog-next/photo-code-scope.mjs';
 import {koreaLocalLiveAcceptancePassed} from '../scripts/catalog-next/korea-local-code-browser.mjs';
-import {checkedKoreaLiveSearch} from '../scripts/catalog-next/korea-local-live.mjs';
+import {checkedKoreaLiveSearch,checkedKoreaLiveReport} from '../scripts/catalog-next/korea-local-live.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const target={generationId:'gen_korea_123_1',manifestSha256:'a'.repeat(64)};
 const binding={runtimeSha:'b'.repeat(40),nonce:'c'.repeat(32),generationManifestSha256:'d'.repeat(64),oracleSha256:'e'.repeat(64),koreaTarget:target};
@@ -101,14 +101,53 @@ test('real target acceptance requires pinned city/catalog/history/inspection and
     {timingPolicy:'japan-functional-observed-timing-v1'}])assert.equal(koreaLocalLiveAcceptancePassed({...report(),...change},binding),false);
 });
 
-test('search proof rejects 2014, stale or foreign-city data and report identity substitution',()=>{
-  const item={id:hash('encar_direct:42196907').slice(0,24),market:'korea',paidEncar:true,sourceOfferId:'42196907',year:2015,
+test('search proof accepts the list DTO without a supplier lot and applies the saved source admission year contract',()=>{
+  const item={id:hash('encar_direct:42196907').slice(0,24),market:'korea',paidEncar:true,year:2015,
     preparedKoreaSelection:{version:1,generationId:target.generationId,city:'Новокузнецк'}};
-  const good={ok:true,generationId:target.generationId,preparedKorea:target,total:1,items:[item]};
+  const good={ok:true,generationId:target.generationId,preparedKorea:{...target,sourceObservedAt:'2026-12-03T06:00:00.000Z'},total:1,items:[item]};
   assert.equal(checkedKoreaLiveSearch(good,target),good);
+  for(const changes of [{sourceOfferId:'42196907'},{year:2027}]){
+    const value={...good,items:[{...item,...changes}]};
+    assert.equal(checkedKoreaLiveSearch(value,target),value);
+  }
   for(const value of [{...good,stale:true},{...good,items:[item,item]}, {...good,items:[{...item,year:2014}]},
+    {...good,items:[{...item,year:2028}]}, {...good,items:[{...item,year:2099}]},
+    {...good,items:[{...item,year:Number.MAX_SAFE_INTEGER+1}]}, {...good,items:[{...item,year:2015.5}]},
     {...good,items:[{...item,sourceOfferId:'99999999'}]}, {...good,items:[{...item,preparedKoreaSelection:{...item.preparedKoreaSelection,city:'Москва'}}]}])
     assert.throws(()=>checkedKoreaLiveSearch(value,target));
+  for(const sourceObservedAt of [undefined,null,'not-a-date',2026])
+    assert.throws(()=>checkedKoreaLiveSearch({...good,preparedKorea:{...good.preparedKorea,sourceObservedAt}},target));
+});
+
+test('report proof derives the saved lot and binds every viewport and section to its exact request, target and selected ID',()=>{
+  const lot='42196907',offerId=hash('encar_direct:'+lot).slice(0,24);
+  const make=(kind='history')=>({value:{version:3,provider:'auto_api_encar',offerId,lot,kind},binding:{offerId,kind,target,
+    requestUrl:'https://avtocena.com/api/catalog/korea-report?'+new URLSearchParams({id:offerId,lot,kind,preparedCut:target.generationId}),
+    headers:new Headers({'x-avtocena-korea-generation':target.generationId,'x-avtocena-korea-manifest':target.manifestSha256})}});
+  let verifiedLot=null;
+  for(const kind of ['history','inspection','history','inspection']){
+    const {value,binding}=make(kind);
+    verifiedLot=checkedKoreaLiveReport(value,{...binding,expectedLot:verifiedLot});
+    assert.equal(verifiedLot,lot);
+  }
+  const {value,binding}=make();
+  for(const change of [{version:2},{provider:'encar_direct'},{offerId:'f'.repeat(24)},{lot:'99999999'},
+    {lot:42196907},{lot:'42196'},{kind:'inspection'}])
+    assert.throws(()=>checkedKoreaLiveReport({...value,...change},binding));
+  assert.throws(()=>checkedKoreaLiveReport(value,{...binding,expectedLot:'99999999'}));
+  for(const key of ['x-avtocena-korea-generation','x-avtocena-korea-manifest']){
+    const headers=new Headers(binding.headers);headers.delete(key);
+    assert.throws(()=>checkedKoreaLiveReport(value,{...binding,headers}));
+    headers.set(key,'wrong');assert.throws(()=>checkedKoreaLiveReport(value,{...binding,headers}));
+  }
+  for(const [key,wrong] of [['id','f'.repeat(24)],['lot','99999999'],['kind','inspection'],['preparedCut','gen_korea_999_1']]){
+    const request=new URL(binding.requestUrl);request.searchParams.set(key,wrong);
+    assert.throws(()=>checkedKoreaLiveReport(value,{...binding,requestUrl:request.href}));
+    request.searchParams.delete(key);assert.throws(()=>checkedKoreaLiveReport(value,{...binding,requestUrl:request.href}));
+  }
+  for(const requestUrl of [binding.requestUrl+'&kind=history',binding.requestUrl+'&refresh=1',
+    binding.requestUrl.replace('https://avtocena.com','https://foreign.example')])
+    assert.throws(()=>checkedKoreaLiveReport(value,{...binding,requestUrl}));
 });
 
 test('independent Python host validator rejects the same live tampering and remains unbound until exact source',()=>{

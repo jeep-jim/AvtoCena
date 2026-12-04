@@ -10,18 +10,36 @@ const need=(value,code)=>{if(!value)throw Error('korea_local_live_'+code);};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const digits=value=>String(value).replace(/[^0-9]/g,'');
 export function checkedKoreaLiveSearch(value,target) {
-  need(value?.ok===true && value.generationId===target.generationId
+  const observedAt=value?.preparedKorea?.sourceObservedAt;
+  need(typeof observedAt==='string' && Number.isFinite(Date.parse(observedAt))
+    && value?.ok===true && value.generationId===target.generationId
     && value.preparedKorea?.generationId===target.generationId && value.preparedKorea?.manifestSha256===target.manifestSha256
     && Number.isSafeInteger(value.total) && value.total>0 && Array.isArray(value.items) && value.items.length>0
     && value.items.length<=24 && new Set(value.items.map(row=>row.id)).size===value.items.length
     && !['partial','stale','interrupted','countIncomplete'].some(key=>value[key]===true),'search');
+  const maximumYear=new Date(observedAt).getUTCFullYear()+1;
   need(value.items.every(row=>/^[a-f0-9]{24}$/.test(row.id||'') && row.market==='korea' && row.paidEncar===true
-    && typeof row.sourceOfferId==='string' && /^[0-9]{6,10}$/.test(row.sourceOfferId)
-    && hash('encar_direct:'+row.sourceOfferId).slice(0,24)===row.id
-    && Number.isInteger(row.year) && row.year>=2015 && row.year<=new Date().getUTCFullYear()
+    && (!Object.hasOwn(row,'sourceOfferId') || typeof row.sourceOfferId==='string' && /^[0-9]{6,10}$/.test(row.sourceOfferId)
+      && hash('encar_direct:'+row.sourceOfferId).slice(0,24)===row.id)
+    && Number.isSafeInteger(row.year) && row.year>=2015 && row.year<=maximumYear
     && row.preparedKoreaSelection?.generationId===target.generationId
     && row.preparedKoreaSelection?.city===CITY),'items');
   return value;
+}
+export function checkedKoreaLiveReport(value,{offerId,kind,expectedLot=null,target,requestUrl,headers}) {
+  const url=new URL(requestUrl);
+  need(url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash&&url.pathname==='/api/catalog/korea-report'
+    && same([...url.searchParams.keys()].sort(),['id','kind','lot','preparedCut'])
+    && url.searchParams.get('id')===offerId&&url.searchParams.get('kind')===kind
+    && url.searchParams.get('preparedCut')===target.generationId,'report_request');
+  need(headers.get('x-avtocena-korea-generation')===target.generationId
+    && headers.get('x-avtocena-korea-manifest')===target.manifestSha256,'generation_headers');
+  need(value?.version===3&&value.provider==='auto_api_encar'&&value.offerId===offerId&&value.kind===kind
+    && typeof value.lot==='string'&&/^[0-9]{6,10}$/.test(value.lot)
+    && hash('encar_direct:'+value.lot).slice(0,24)===offerId
+    && (expectedLot===null||value.lot===expectedLot),'report_identity');
+  need(url.searchParams.get('lot')===value.lot,'report_request');
+  return value.lot;
 }
 export async function runKoreaLocalLive({environment=process.env,fetcher=globalThis.fetch}={}) {
   const started=Date.now(),deadline=started+240000;
@@ -71,9 +89,10 @@ export async function runKoreaLocalLive({environment=process.env,fetcher=globalT
     query.set('page','1');query.set('make',car.make);query.set('yearFrom','2015');query.set('yearTo',String(car.year));
     const filtered=checkedKoreaLiveSearch(await json('/api/catalog/search?'+query),target);
     need(filtered.total<=first.total&&filtered.items.every(row=>row.make===car.make&&row.year<=car.year),'filter');
-    report.filterPassed=true;report.identityPassed=true;
+    report.filterPassed=true;
     const playwright=await import(environment.PLAYWRIGHT_MODULE||'playwright');const {chromium}=playwright.chromium?playwright:playwright.default;
     browser=await chromium.launch({headless:true,executablePath:environment.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
+    let verifiedLot=null;
     for(const width of [390,1440]){
       const context=await browser.newContext({viewport:{width,height:1000},serviceWorkers:'block'});
       const page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);
@@ -108,7 +127,8 @@ export async function runKoreaLocalLive({environment=process.env,fetcher=globalT
         const response=await responsePromise;
         need(response.status()===200,'report_http');const headers=new Headers(await response.allHeaders());pinned(headers);
         const raw=await response.body();need(raw.length>0&&raw.length<=MAX_BYTES,'report_size');const value=JSON.parse(raw);
-        need(value.version===3&&value.provider==='auto_api_encar'&&value.offerId===car.id&&value.lot===car.sourceOfferId&&value.kind===kind,'report_identity');
+        verifiedLot=checkedKoreaLiveReport(value,{offerId:car.id,kind,expectedLot:verifiedLot,target,
+          requestUrl:response.url(),headers});
         if(kind==='history'){
           if(value.history===null)await section.getByText('Сведения о страховой истории не предоставлены.',{exact:true}).waitFor();
           else {await section.locator('[data-paid-korea-history]').waitFor();for(const key of ['own','other']){
@@ -124,6 +144,7 @@ export async function runKoreaLocalLive({environment=process.env,fetcher=globalT
       need(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow');
       need(errors.length===0,'page_error');await context.close();
     }
+    report.identityPassed=true;
     await health();need(!budgetExceeded,'budget');report.sameCityDetailPassed=true;report.generationPinnedPassed=true;report.readOnlyBrowserFence=true;
     report.passed=true;report.timingObserved=true;report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();
     need(koreaLocalLiveAcceptancePassed(report,{runtimeSha,nonce,generationManifestSha256:oracle.generationManifestSha256,

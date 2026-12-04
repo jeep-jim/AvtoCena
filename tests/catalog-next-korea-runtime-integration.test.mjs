@@ -12,6 +12,7 @@ import {createKoreaRuntimePricingAdapter} from '../scripts/catalog-next/korea-ru
 import {collectKoreaSource,openKoreaSavedSource} from '../scripts/catalog-next/korea-intake.mjs';
 import {createKoreaSourceDiskCapture,openKoreaSourceDisk} from '../scripts/catalog-next/korea-source-disk.mjs';
 import {saveKoreaSourceArchive,restoreKoreaSourceArchive} from '../scripts/catalog-next/korea-source-archive.mjs';
+import {checkedKoreaLiveSearch,checkedKoreaLiveReport} from '../scripts/catalog-next/korea-local-live.mjs';
 
 const runtimeRoot=process.env.KOREA_TEST_RUNTIME_ROOT;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -153,6 +154,12 @@ test('packed local source restores all reports into a real 40-row Korea generati
   visitor=true;
   const first=await reader.searchLocalKorea({market:'korea',pageSize:24}),second=await reader.searchLocalKorea({market:'korea',page:2,pageSize:24});
   assert.equal(first.total,40);assert.equal(first.items.length,24);assert.equal(second.items.length,16);
+  const checkedList={ok:true,...await reader.searchLocalKorea({market:'korea',city:'Новокузнецк',pageSize:24})};
+  assert.equal(checkedList.preparedKorea.sourceObservedAt,fixture.source.sourceObservedAt);
+  assert(checkedList.items.every(row=>!Object.hasOwn(row,'sourceOfferId')),
+    'The runtime list projection keeps the saved supplier lot in the detail DTO only');
+  assert.equal(checkedKoreaLiveSearch(checkedList,{generationId:built.manifest.generationId,
+    manifestSha256:built.manifestSha256}),checkedList);
   const allItems=[...first.items,...second.items];assert.equal(new Set(allItems.map(row=>row.id)).size,40);
   assert.equal(allItems.filter(row=>row.cardImageUrl).length,38);
   for(const item of allItems){
@@ -194,6 +201,11 @@ test('packed local source restores all reports into a real 40-row Korea generati
     resolveContext:reader.resolvePreparedKoreaReportContext,
     readControls:async()=>({markets:{korea:{enabled:true}},sources:{encar_feed:{enabled:true}}})});
   const report=await reportReader({offerId:plain.id,lot:plain.sourceOfferId,kind:'history'});
+  assert.equal(checkedKoreaLiveReport(report,{offerId:plain.id,kind:'history',target:{generationId:built.manifest.generationId,
+    manifestSha256:built.manifestSha256},requestUrl:'https://avtocena.com/api/catalog/korea-report?'+new URLSearchParams({
+      id:plain.id,lot:plain.sourceOfferId,kind:'history',preparedCut:built.manifest.generationId}),
+    headers:new Headers({'x-avtocena-korea-generation':built.manifest.generationId,
+      'x-avtocena-korea-manifest':built.manifestSha256})}),plain.sourceOfferId);
   assert.equal(report.history.own_damage_cost_won,0);assert.equal(report.history.other_damage_cost_won,5404724);
   assert.equal(report.history.flood_partial_loss_count,null);
   assert.deepEqual({requests,writes,visitorReads},{requests:0,writes:0,visitorReads:0});

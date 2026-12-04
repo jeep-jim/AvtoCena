@@ -20,6 +20,7 @@ import re
 import select
 import signal
 import socket
+import sqlite3
 import ssl
 import stat
 import subprocess
@@ -1622,13 +1623,17 @@ def backend(raw):
     return int(found[0])
 
 
-def response_json(port, route, timeout=30):
+def response_json(port, route, timeout=30, korea_target=None):
     connection = http.client.HTTPConnection('127.0.0.1', port, timeout=timeout)
     try:
         connection.request('GET', route, headers={'Host': 'avtocena.com', 'Accept': 'application/json', 'Connection': 'close'})
         response = connection.getresponse()
         raw = response.read(20 * 1024 * 1024 + 1)
         need(response.status == 200 and len(raw) <= 20 * 1024 * 1024, 'http_response')
+        if korea_target is not None:
+            target=checked_korea_target(korea_target)
+            need(response.getheader('x-avtocena-korea-generation') == target['generationId']
+                 and response.getheader('x-avtocena-korea-manifest') == target['manifestSha256'], 'korea_response_generation')
         return json.loads(raw)
     finally:
         connection.close()
@@ -1771,6 +1776,55 @@ def read_korea_local_target():
          and manifest.get('source',{}).get('identity',{}).get('scope',{}).get('year_from') == 2015, 'korea_manifest')
     need(pointer.read_bytes() == raw, 'korea_pointer_changed')
     return target
+
+
+def read_korea_candidate_identity(target, offer_id):
+    # The public search projection deliberately omits the supplier lot. Read
+    # exactly one saved detail from the authenticated, read-only generation;
+    # subsequent pinned report requests exercise the runtime's locator checks.
+    target=checked_korea_target(target)
+    need(isinstance(offer_id,str) and re.fullmatch(r'[a-f0-9]{24}',offer_id), 'korea_candidate_identity')
+    need(read_korea_local_target() == target, 'korea_target_changed')
+    directory=KOREA_LOCAL_ROOT / 'generations' / target['generationId']
+    manifest_raw=(directory / 'GENERATION.json').read_bytes()
+    need(sha(manifest_raw) == target['manifestSha256'], 'korea_manifest')
+    manifest=json.loads(manifest_raw); descriptor=manifest.get('files',{}).get('details')
+    need(isinstance(descriptor,dict) and descriptor.get('name') == 'details.sqlite'
+         and type(descriptor.get('bytes')) is int and descriptor['bytes'] > 0
+         and isinstance(descriptor.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',descriptor['sha256']), 'korea_detail_descriptor')
+    filename=directory / 'details.sqlite'
+    def identity():
+        info=regular(filename)
+        need(stat.S_IMODE(info.st_mode) in (0o400,0o444) and info.st_size == descriptor['bytes'], 'korea_detail_file')
+        return (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+    before=identity()
+    need(file_sha(filename) == descriptor['sha256'] and identity() == before, 'korea_detail_checksum')
+    connection=sqlite3.connect(filename.as_uri()+'?mode=ro&immutable=1',uri=True,timeout=5)
+    try:
+        connection.enable_load_extension(False)
+        connection.execute('PRAGMA trusted_schema=OFF')
+        connection.execute('PRAGMA query_only=ON')
+        deadline=time.monotonic()+10
+        connection.set_progress_handler(lambda: time.monotonic() >= deadline,1000)
+        # Bound the full JSON before returning it from SQLite to Python.
+        rows=connection.execute("SELECT CASE WHEN typeof(full_json)='text' AND length(CAST(full_json AS BLOB)) BETWEEN 1 AND ? "
+                                "THEN full_json END,full_sha256 FROM offers WHERE id=? LIMIT 2",(4*1024*1024,offer_id)).fetchall()
+    except sqlite3.Error:
+        need(False, 'korea_detail_sqlite')
+    finally:
+        connection.close()
+    need(identity() == before, 'korea_detail_changed')
+    need(read_korea_local_target() == target, 'korea_target_changed')
+    need(len(rows) == 1 and isinstance(rows[0][0],str) and sha(rows[0][0].encode()) == rows[0][1], 'korea_detail_row_checksum')
+    offer=json.loads(rows[0][0])
+    need(isinstance(offer,dict) and offer.get('id') == offer_id and offer.get('market') == 'korea'
+         and offer.get('sourceId') == 'encar_direct' and isinstance(offer.get('operational'),dict)
+         and offer['operational'].get('provider') == 'auto_api_encar' and type(offer.get('year')) is int
+         and 2015 <= offer['year'] <= 9007199254740991, 'korea_detail_identity')
+    lot=offer.get('sourceOfferId')
+    need(isinstance(lot,str) and re.fullmatch(r'[0-9]{6,10}',lot)
+         and sha(('encar_direct:'+lot).encode())[:24] == offer_id, 'korea_candidate_identity')
+    return lot
 
 
 
@@ -6803,7 +6857,7 @@ class Host:
         korea_check=None
         if korea_observed_timing(self.plan):
             target=self.plan['koreaTarget']
-            value=response_json(self.port,'/api/catalog/search?'+urlencode({'market':'korea','city':'Новокузнецк','page':'1','pageSize':'24'}))
+            value=response_json(self.port,'/api/catalog/search?'+urlencode({'market':'korea','city':'Новокузнецк','page':'1','pageSize':'24'}),korea_target=target)
             need(value.get('ok') is True and value.get('generationId') == target['generationId']
                  and value.get('preparedKorea',{}).get('generationId') == target['generationId']
                  and value.get('preparedKorea',{}).get('manifestSha256') == target['manifestSha256']
@@ -6814,12 +6868,13 @@ class Host:
                      and row['year'] >= 2015 and row.get('preparedKoreaSelection',{}).get('generationId') == target['generationId']
                      and row.get('preparedKoreaSelection',{}).get('city') == 'Новокузнецк', 'korea_candidate_admission')
             row=value['items'][0]
-            need(isinstance(row.get('sourceOfferId'),str) and re.fullmatch(r'[0-9]{6,10}',row['sourceOfferId'])
-                 and row.get('id') == sha(('encar_direct:'+row['sourceOfferId']).encode())[:24], 'korea_candidate_identity')
+            lot=read_korea_candidate_identity(target,row.get('id'))
+            need('sourceOfferId' not in row or row['sourceOfferId'] == lot, 'korea_candidate_identity')
             for kind in ('history','inspection'):
-                report=response_json(self.port,'/api/catalog/korea-report?'+urlencode({'id':row['id'],'lot':row['sourceOfferId'],'kind':kind}))
+                report=response_json(self.port,'/api/catalog/korea-report?'+urlencode({'id':row['id'],'lot':lot,'kind':kind,
+                                     'preparedCut':target['generationId']}),korea_target=target)
                 need(report.get('version') == 3 and report.get('provider') == 'auto_api_encar' and report.get('offerId') == row['id']
-                     and report.get('lot') == row['sourceOfferId'] and report.get('kind') == kind, 'korea_candidate_report')
+                     and report.get('lot') == lot and report.get('kind') == kind, 'korea_candidate_report')
             need(read_korea_local_target() == target, 'korea_target_changed')
             korea_check={'generationId':target['generationId'],'manifestSha256':target['manifestSha256'],
                          'catalogPassed':True,'historyPassed':True,'inspectionPassed':True}
