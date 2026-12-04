@@ -59,6 +59,39 @@ const args=x=>({state:x.f.state,storage:x.f.storage,lease:x.lease,...x.published
 const maintain=(x,extra={})=>maintainKoreaRetention({...args(x),readPinnedGenerations:async()=>[],
   collectGeneration:async({reference,assertUnreferenced})=>{await assertUnreferenced();return collected(reference);},...extra});
 
+test('retention preserves bounded storage failure evidence without publishing private error details or advancing its task',async t=>{
+  const diagnostic={method:'POST',area:'storage',transportCode:'ECONNRESET',attempts:1};
+  for(const [name,value,expected] of [
+    ['valid',diagnostic,diagnostic],
+    ['private extra field',{...diagnostic,url:'PRIVATE_URL_NONCE'},undefined],
+    ['unbounded attempts',{...diagnostic,attempts:100},undefined],
+  ])await t.test(name,async()=>{
+    const x=await queuedFixture(),before=x.f.bytes(KOREA_RETENTION_QUEUE),writes=x.f.mutations().length;
+    const error=Object.assign(Error('korea_storage_transport'),{storageDiagnostic:value,privateKey:'PRIVATE_URL_NONCE',cause:Error('PRIVATE_CAUSE')});
+    const result=await maintain(x,{collectGeneration:async()=>{throw error;}});
+    assert.equal(result.completed,false);assert.equal(result.errorCode,'korea_storage_transport');
+    assert.deepEqual(result.storageDiagnostic,expected);assert.equal(result.pending,1);assert.equal(result.completionReceiptsWritten,0);
+    assert.deepEqual(x.f.bytes(KOREA_RETENTION_QUEUE),before);assert.equal(x.f.mutations().length,writes);
+    assert.doesNotMatch(JSON.stringify(result),/PRIVATE_|privateKey|url|cause/);
+  });
+  for(const code of ['korea_gc_object_changed','korea_ssh_timeout','korea_host_reader_pinned']){
+    const x=await queuedFixture(),result=await maintain(x,{collectGeneration:async()=>{throw Error(code);}});
+    assert.equal(result.errorCode,code);assert.equal(result.storageDiagnostic,undefined);
+  }
+});
+
+test('retention enqueue retains safe storage diagnostics and rejects diagnostic accessors',async()=>{
+  const x=await ordinaryFixture(),diagnostic={method:'GET',area:'storage',httpStatus:503,attempts:3};
+  x.f.hooks.beforeRead=key=>{if(key===KOREA_RETENTION_QUEUE)throw Object.assign(Error('korea_storage_http'),{storageDiagnostic:diagnostic});};
+  const result=await enqueueKoreaRetention(args(x));assert.equal(result.completed,false);
+  assert.equal(result.errorCode,'korea_storage_http');assert.deepEqual(result.storageDiagnostic,diagnostic);
+  let reads=0;const error=Error('korea_storage_transport');
+  Object.defineProperty(error,'storageDiagnostic',{get(){reads++;throw Error('PRIVATE_GETTER');}});
+  x.f.hooks.beforeRead=key=>{if(key===KOREA_RETENTION_QUEUE)throw error;};
+  const denied=await enqueueKoreaRetention(args(x));assert.equal(denied.errorCode,'korea_storage_transport');
+  assert.equal(denied.storageDiagnostic,undefined);assert.equal(reads,0);
+});
+
 test('completed cleanup is never re-admitted by the same committed ordinary or two-predecessor intent',async t=>{
   for(const [name,fixture] of [['ordinary rollback retirement',ordinaryFixture],['audited gen7/gen5 lineage',bootstrapFixture]])await t.test(name,async()=>{
     const x=await fixture(),beforeAccepted=x.f.bytes('accepted'),beforeIntent=x.f.bytes('intent');
@@ -277,6 +310,20 @@ test('expiry during completion pin observation prevents receipt or queue writes'
     assert.equal(result.completed,false);assert.match(result.errorCode,/lease_expired/);
     assert.deepEqual(x.f.bytes(KOREA_RETENTION_QUEUE),before);assert.equal(x.f.mutations().length,writes);
   });
+});
+
+test('expiry during an ordinary generation state observation blocks the guarded deletion',async()=>{
+  const x=await queuedFixture(),before=x.f.bytes(KOREA_RETENTION_QUEUE),writes=x.f.mutations().length;
+  let inDeleteGuard=false,deletions=0;
+  x.f.hooks.beforeRead=key=>{if(inDeleteGuard&&key===KOREA_STATE_ROOT+'accepted.json'){
+    inDeleteGuard=false;x.f.advance(11*60000);
+  }};
+  const result=await maintain(x,{collectGeneration:async({reference,assertUnreferenced})=>{
+    inDeleteGuard=true;await assertUnreferenced();deletions++;return collected(reference);
+  }});
+  assert.equal(result.completed,false);assert.equal(result.errorCode,'korea_state_lease_expired');
+  assert.equal(deletions,0);assert.equal(result.pending,1);assert.equal(result.completionReceiptsWritten,0);
+  assert.deepEqual(x.f.bytes(KOREA_RETENTION_QUEUE),before);assert.equal(x.f.mutations().length,writes);
 });
 
 test('completed receipt does not bypass fresh current, rollback, prepared intent, accepted revision or lease protections',async t=>{

@@ -159,9 +159,27 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
     // Korea lease and rechecks all retained generation dependencies before this
     // single-object delete. No bucket-wide or prefix deletion is available.
     const body = Buffer.from('<Delete><Object><Key>' + escaped('migration-staging/full-20261011/' + key) + '</Key></Object><Quiet>false</Quiet></Delete>');
-    const result = await request('POST',null,{query:{delete:''},body,limit:64*1024,
-      headers:{'content-type':'application/xml','content-md5':createHash('md5').update(body).digest('base64')}});
-    need(result.status === 200 && !result.data.toString().includes('<Error>'),'delete',result.storageDiagnostic);
+    let unknown;
+    try {
+      const result = await request('POST',null,{query:{delete:''},body,limit:64*1024,
+        headers:{'content-type':'application/xml','content-md5':createHash('md5').update(body).digest('base64')}});
+      need(result.status === 200 && !result.data.toString().includes('<Error>'),'delete',result.storageDiagnostic);
+    } catch (error) {
+      const diagnostic = error?.storageDiagnostic;
+      if (diagnostic?.method !== 'POST' || diagnostic.attempts !== 1
+        || !(transientStatus.has(diagnostic.httpStatus) || transient.has(diagnostic.transportCode)
+          || diagnostic.transportCode === 'TIMEOUT')) throw error;
+      unknown = error;
+    }
+    // A lost acknowledgement is not authority for a second POST. Use exactly
+    // the same bounded private absence readback as the acknowledged path; any
+    // remaining object or failed/foreign observation keeps the outcome failed.
+    // The caller's next deletion still needs its own fresh lease and guards.
+    if (unknown) {
+      const after = await read(key);
+      if (after.found) throw unknown;
+      return {removed:true,absent:true};
+    }
     const after = await read(key); need(!after.found,'delete_not_confirmed');
     return {removed:true,absent:true};
   }

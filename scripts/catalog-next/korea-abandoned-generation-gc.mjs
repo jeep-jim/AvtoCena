@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {koreaRetentionFailure} from './korea-retention-diagnostics.mjs';
 import {gunzipSync} from 'node:zlib';
 import {KOREA_STATE_ROOT,koreaGenerationRoot,koreaStateBytes,koreaStateDigest,validateKoreaGenerationReference} from './korea-state.mjs';
 import {protectedKoreaReferences} from './korea-retention.mjs';
@@ -211,8 +212,7 @@ return async function collect({storage,state,lease,runtimeSha,verifyAcceptedPubl
     need(report.remainingObjects === 0,'generation_not_empty');report.completed = true;report.status = 'complete';
   } catch (error) {
     report.status = 'needs_reconciliation';
-    report.errorCode = /^korea_(?:abandoned_generation_gc|state|retention|storage|source)_[a-z0-9_]+$/.test(error?.message ?? '')
-      ? error.message : 'korea_abandoned_generation_gc_operation_failed';
+    Object.assign(report,koreaRetentionFailure(error,'korea_abandoned_generation_gc_operation_failed'));
   }
   return report;
 };
@@ -229,7 +229,9 @@ export async function collectKnownAbandonedKoreaGeneration(options = {}) {
     report.remainingObjects = report.remainingObjects === null || result.remainingObjects === null ? null
       : report.remainingObjects + result.remainingObjects;
     if (!result.completed) {
-      report.status = 'needs_reconciliation';report.errorCode = result.errorCode;
+      report.status = 'needs_reconciliation';
+      Object.assign(report,koreaRetentionFailure({message:result.errorCode,storageDiagnostic:result.storageDiagnostic},
+        'korea_abandoned_generation_gc_operation_failed'));
       if (report.generations.length < collectors.length) report.remainingObjects = null;
       return report;
     }

@@ -10,11 +10,11 @@ import {collectKoreaGeneration} from './korea-generation-gc.mjs';
 import {collectKnownFailedKoreaSource} from './korea-failed-source-gc.mjs';
 import {collectKnownAbandonedKoreaGeneration} from './korea-abandoned-generation-gc.mjs';
 import {openKoreaDataSsh} from './korea-data-ssh.mjs';
+import {koreaRetentionFailure} from './korea-retention-diagnostics.mjs';
 
 const ROOT = fileURLToPath(new URL('../../',import.meta.url));
 const need = (v,c) => { if (!v) throw Error('korea_retention_entry_' + c); };
 const log = value => process.stdout.write(JSON.stringify(value) + '\n');
-const safe = error => /^korea_[a-z0-9_:-]{2,160}$/.test(error?.message ?? '') ? error.message : 'korea_retention_entry_failed';
 
 // The SSH protocol permits one outstanding command. Every caller still gets
 // its own fresh observation; a failed observation stops the remaining lane.
@@ -62,7 +62,8 @@ export async function runKoreaRetention({root = ROOT,environment = process.env} 
     if (!accepted.found) return report = {completed:true,status:'no_accepted_korea',published:false,deletedObjects:0};
     if (intent.value?.status === 'prepared') return report = {completed:true,status:'publication_pending',published:false,deletedObjects:0};
     enqueued = await enqueueKoreaRetention({state:manager.retentionState,lease,storage,intent,accepted});
-    need(enqueued.completed === true,'enqueue_pending');
+    if (enqueued.completed !== true) throw Object.assign(Error(enqueued.errorCode ?? 'korea_retention_entry_enqueue_pending'),
+      {storageDiagnostic:enqueued.storageDiagnostic});
     const directory = await fs.mkdtemp(path.join(await fs.realpath(environment.RUNNER_TEMP),'korea-retention-ssh-'));
     host = await openKoreaDataSsh({root,directory,privateKey:environment.SSH_PRIVATE_KEY}); host.runtimeSha = plan.runtimeSha;
     const observed = await host.call('observe',{runtimeSha:plan.runtimeSha});
@@ -80,6 +81,7 @@ export async function runKoreaRetention({root = ROOT,environment = process.env} 
         pending:0,collected:0,deletedObjects:0,deletedBytes:0,alreadyAbsentObjects:0,
         completionReceiptsWritten:0,completionReceiptsReused:0,
         acceptedStateWrites:0,intentStateWrites:0,providerRequests:0,applicationBuilds:0};
+    if (!report.completed) log({phase:'korea_retention_generation_failed',...report});
     const knownCleanup = {storage,state:manager.retentionState,lease,
       runtimeSha:plan.runtimeSha,
       verifyAcceptedPublication:({reference,nonce,runtimeSha}) => host.call('verify_reference',{runtimeSha,nonce,
@@ -97,7 +99,7 @@ export async function runKoreaRetention({root = ROOT,environment = process.env} 
     return report;
   } catch (error) {
     report = {version:1,kind:'korea-retention-report-v1',market:'korea',completed:false,status:'needs_reconciliation',
-      published:false,errorCode:safe(error)};
+      published:false,...koreaRetentionFailure(error,'korea_retention_entry_failed')};
     return report;
   } finally {
     if (host) try { await host.close(); } catch { if (report) report.hostSessionClosed = false; }
@@ -115,5 +117,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     need(process.argv.length === 3 && ['--verify','--run'].includes(process.argv[2]),'arguments');
     if (process.argv[2] === '--verify') { verifyKoreaRetentionInvocation(); log({phase:'korea_retention_verified',hostContacted:false}); }
     else { const report = await runKoreaRetention(); if (!report.completed) process.exitCode = 1; }
-  } catch (error) { log({phase:'korea_retention_failed',errorCode:safe(error)}); process.exitCode = 1; }
+  } catch (error) { log({phase:'korea_retention_failed',...koreaRetentionFailure(error,'korea_retention_entry_failed')}); process.exitCode = 1; }
 }

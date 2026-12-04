@@ -386,11 +386,56 @@ test('foreign list entries and a changed object ACL stop the operation without m
   await assert.rejects(()=>f.storage.read(SOURCE+'complete.json'),/object_acl/);assert.equal(f.mutations().length,0);
 });
 
-test('unknown delete is a single POST; fresh exact absence reconciliation never replays it',async()=>{
+test('a lost delete acknowledgement is settled by fresh private absence readback without another POST',async()=>{
   const f=fixture();await f.storage.assertPrivateBucket();const key=GENERATION+'files/details.sqlite/0-'+'a'.repeat(64);f.put(key,'private-file');
   const old=await f.storage.read(key);f.hooks.afterDelete=()=>{throw transport();};
-  await assert.rejects(()=>f.storage.remove(key,{ifMatch:old.etag}),/transport/);assert.equal(f.mutations().length,1);assert.equal(f.mutations()[0].method,'POST');
+  assert.deepEqual(await f.storage.remove(key,{ifMatch:old.etag}),{removed:true,absent:true});
+  assert.equal(f.mutations().length,1);assert.equal(f.mutations()[0].method,'POST');assert.deepEqual(f.pauses,[]);
+  const post=f.requests.findIndex(row=>row.method==='POST');
+  assert.deepEqual(f.requests.slice(post+1).map(row=>[row.method,row.key,row.url.searchParams.has('acl')]),[['GET',key,true],['GET',key,false]]);
   const reconciled=await f.storage.remove(key,{ifMatch:old.etag});assert.deepEqual(reconciled,{removed:false,absent:true});assert.equal(f.mutations().length,1);
+});
+
+test('unknown delete outcomes remain failures when presence, private ACL or bounded readback is unresolved',async t=>{
+  for(const mode of ['still_present','foreign_acl','readback_transport'])await t.test(mode,async()=>{
+    const f=fixture();await f.storage.assertPrivateBucket();const key=SOURCE+'complete.json';f.put(key,'PRIVATE_SOURCE');
+    const old=await f.storage.read(key);
+    if(mode==='readback_transport')f.hooks.afterDelete=()=>{
+      f.hooks.before=row=>{if(row.key===key&&!row.url.search)throw transport();};throw transport();
+    };
+    else f.hooks.before=row=>{if(row.method==='POST'){if(mode==='foreign_acl')f.foreignAcl();throw transport();}};
+    await assert.rejects(()=>f.storage.remove(key,{ifMatch:old.etag}),error=>{
+      assert.equal(error.message,mode==='foreign_acl'?'korea_storage_object_acl':'korea_storage_transport');
+      assert.equal(error.storageDiagnostic.method,mode==='still_present'?'POST':'GET');
+      assert.equal(error.storageDiagnostic.attempts,mode==='readback_transport'?3:1);
+      assert.doesNotMatch(JSON.stringify(error),/PRIVATE_SOURCE|complete.json|signature|https/);return true;
+    });
+    assert.equal(f.mutations().length,1);assert.equal(f.mutations()[0].method,'POST');
+    assert.equal(f.objects.has(key),mode!=='readback_transport');
+  });
+});
+
+test('transient delete HTTP outcome can be reconciled only by absence; permanent and unclassified failures do not enter recovery',async t=>{
+  await t.test('transient status after actual removal',async()=>{
+    const f=fixture();await f.storage.assertPrivateBucket();const key=SOURCE+'complete.json';f.put(key,'PRIVATE_SOURCE');
+    const old=await f.storage.read(key);
+    f.hooks.before=row=>{if(row.method==='POST'){f.objects.delete(key);return new Response('PRIVATE_ERROR_BODY',{status:503});}};
+    assert.deepEqual(await f.storage.remove(key,{ifMatch:old.etag}),{removed:true,absent:true});
+    assert.equal(f.mutations().length,1);assert.deepEqual(f.pauses,[]);
+  });
+  for(const mode of ['forbidden','unclassified'])await t.test(mode,async()=>{
+    const f=fixture();await f.storage.assertPrivateBucket();const key=SOURCE+'complete.json';f.put(key,'PRIVATE_SOURCE');
+    const old=await f.storage.read(key);
+    f.hooks.before=row=>{if(row.method==='POST'){
+      if(mode==='forbidden')return new Response('PRIVATE_ERROR_BODY',{status:403});
+      throw Error('PRIVATE_URL_NONCE');
+    }};
+    await assert.rejects(()=>f.storage.remove(key,{ifMatch:old.etag}),error=>{
+      assert.equal(error.storageDiagnostic.method,'POST');assert.equal(error.storageDiagnostic.attempts,1);
+      assert.doesNotMatch(JSON.stringify(error),/PRIVATE_/);return true;
+    });
+    assert.equal(f.requests.at(-1).method,'POST');assert.equal(f.mutations().length,1);assert.equal(f.objects.has(key),true);
+  });
 });
 
 test('delete requires the exact observed immutable ETag and validates absence after success',async()=>{

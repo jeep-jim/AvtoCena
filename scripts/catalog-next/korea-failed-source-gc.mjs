@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {koreaRetentionFailure} from './korea-retention-diagnostics.mjs';
 import {KOREA_STATE_ROOT,koreaGenerationRoot,koreaStateBytes,koreaStateDigest,validateKoreaGenerationReference} from './korea-state.mjs';
 import {protectedKoreaReferences} from './korea-retention.mjs';
 import {koreaImmutableKey} from './korea-reg-keys.mjs';
@@ -223,8 +224,7 @@ return async function collectOne({storage,state,lease,runtimeSha,verifyAcceptedP
     report.completed = true; report.status = 'complete';
   } catch (error) {
     report.status = 'needs_reconciliation';
-    report.errorCode = /^korea_(?:failed_source_gc|source|state|retention|storage)_[a-z0-9_]+$/.test(error?.message ?? '')
-      ? error.message : 'korea_failed_source_gc_operation_failed';
+    Object.assign(report,koreaRetentionFailure(error,'korea_failed_source_gc_operation_failed'));
   }
   return report;
 };
@@ -241,7 +241,9 @@ export async function collectKnownFailedKoreaSource(options = {}) {
     report.remainingObjects = report.remainingObjects === null || result.remainingObjects === null ? null
       : report.remainingObjects + result.remainingObjects;
     if (!result.completed) {
-      report.status = 'needs_reconciliation'; report.errorCode = result.errorCode;
+      report.status = 'needs_reconciliation';
+      Object.assign(report,koreaRetentionFailure({message:result.errorCode,storageDiagnostic:result.storageDiagnostic},
+        'korea_failed_source_gc_operation_failed'));
       if (report.sources.length < collectors.length) report.remainingObjects = null;
       return report;
     }

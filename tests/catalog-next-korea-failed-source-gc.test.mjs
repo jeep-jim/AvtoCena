@@ -146,6 +146,14 @@ test('lost delete acknowledgement is never replayed; a fresh lease-held invocati
   x.assertRetained();
 });
 
+test('failed-source report and aggregate preserve only validated storage diagnostics',async()=>{
+  const x=await fixture(),diagnostic={method:'GET',area:'source',transportCode:'UND_ERR_SOCKET',attempts:3};
+  x.hooks.beforeList=()=>{throw Object.assign(Error('korea_storage_transport'),{storageDiagnostic:diagnostic,privateUrl:'PRIVATE_NONCE'});};
+  const result=await x.run();assert.equal(result.completed,false);assert.equal(result.errorCode,'korea_storage_transport');
+  assert.deepEqual(result.storageDiagnostic,diagnostic);assert.deepEqual(result.sources[0].storageDiagnostic,diagnostic);
+  assert.equal(x.cleanupWrites().length,0);assert.doesNotMatch(JSON.stringify(result),/PRIVATE_NONCE|privateUrl/);x.assertRetained();
+});
+
 test('fresh protection and immutable byte guards stop before the next object after progress',async t => {
   await t.test('lease expires after one confirmed removal',async () => {
     const x = await fixture(); x.hooks.afterRemove = () => x.f.advance(11*60000);

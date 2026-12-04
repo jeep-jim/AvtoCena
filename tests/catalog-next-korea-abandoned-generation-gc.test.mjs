@@ -117,6 +117,14 @@ test('the production collector is fixed to the exact reviewed native owner and m
   assert.equal(nativePlanKeys[0],'catalog/market-rebuild/v1/korea/gc/plans/371d399d3b44fa202c6a67320b954dd66116d79f776a9767b30e1c8e9310fc0c.json');
 });
 
+test('abandoned-generation report and aggregate preserve only validated storage diagnostics',async()=>{
+  const x=await fixture(),diagnostic={method:'GET',area:'storage',httpStatus:503,attempts:3};
+  x.hooks.beforeList=()=>{throw Object.assign(Error('korea_storage_http'),{storageDiagnostic:diagnostic,privateUrl:'PRIVATE_NONCE'});};
+  const result=await x.run();assert.equal(result.completed,false);assert.equal(result.errorCode,'korea_storage_http');
+  assert.deepEqual(result.storageDiagnostic,diagnostic);assert.deepEqual(result.generations[0].storageDiagnostic,diagnostic);
+  assert.equal(x.cleanupWrites().length,0);assert.doesNotMatch(JSON.stringify(result),/PRIVATE_NONCE|privateUrl/);x.assertKept();x.assertState();
+});
+
 test('accepted source reuse permits only sealed abandoned parts, with exact durable manifest proof and source untouched',async () => {
   const x = await fixture();x.hooks.pins = ['gen_korea_101_1','gen_korea_102_1'];
   x.f.hooks.afterWrite = key => {if (key === planKey) throw Error('synthetic_plan_ack_lost');};

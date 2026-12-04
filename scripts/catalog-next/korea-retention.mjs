@@ -1,5 +1,6 @@
 import {KOREA_STATE_ROOT,koreaGenerationRoot,validateKoreaGenerationReference,validateKoreaSupersededBootstrapReferences,
   koreaStateBytes,koreaStateDigest} from './korea-state.mjs';
+import {koreaRetentionFailure} from './korea-retention-diagnostics.mjs';
 
 export const KOREA_RETENTION_QUEUE=KOREA_STATE_ROOT+'gc/queue.json';
 const ROOT=KOREA_STATE_ROOT+'gc/tasks/';
@@ -7,7 +8,6 @@ const COMPLETION_ROOT=KOREA_STATE_ROOT+'gc/completions/';
 const SHA=/^[a-f0-9]{64}$/;
 const need=(value,code)=>{if(!value)throw Error('korea_retention_'+code);};
 const same=(a,b)=>koreaStateDigest(a)===koreaStateDigest(b);
-const safe=error=>/^korea_(state|retention)_[a-z0-9_]+$/.test(error?.message??'')?error.message:'korea_retention_operation_failed';
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)
   &&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
 const counts=['deletedObjects','deletedBytes','alreadyAbsentObjects'];
@@ -126,7 +126,7 @@ export async function enqueueKoreaRetention({state,lease,storage,intent,accepted
       report.pending=value.items.length;
     }
     return {...report,completed:true,cleanupPending:value.items.length>0};
-  }catch(error){return {...report,errorCode:safe(error)};}
+  }catch(error){return {...report,...koreaRetentionFailure(error)};}
 }
 
 /** A separate follower. The caller supplies the exact immutable generation
@@ -159,12 +159,12 @@ export async function maintainKoreaRetention({state,lease,storage,collectGenerat
         await state.assertLease(lease);
         const accepted=await state.read('accepted'),intent=await state.read('intent');
         const pinned=await (completionPins?readCompletionPinnedGenerations:readPinnedGenerations)();
-        // The completion-only host observation may take time. Its receipt or
-        // queue CAS still requires the same live lease after that observation.
-        if(completionPins)await state.assertLease(lease);
         need(accepted.found&&accepted.value.revision>=witness.publication.accepted.value.revision,'state_older');
         const protectedState=protectedKoreaReferences({accepted,intent,pinned});
         need(!protectedState.generationIds.includes(item.reference.generationId),'protected');
+        // Both state reads and fresh completion pins may take time. Every
+        // following delete, receipt or queue CAS needs authority afterward.
+        await state.assertLease(lease);
         return protectedState;
       };
       await assertUnreferenced();
@@ -194,6 +194,6 @@ export async function maintainKoreaRetention({state,lease,storage,collectGenerat
       await onProgress({...report});
     }
     report.completed=true;report.status='complete';report.stage='complete';
-  }catch(error){report.status='needs_reconciliation';report.errorCode=safe(error);}
+  }catch(error){report.status='needs_reconciliation';Object.assign(report,koreaRetentionFailure(error));}
   return report;
 }
