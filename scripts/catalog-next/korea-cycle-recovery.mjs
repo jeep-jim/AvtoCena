@@ -27,7 +27,7 @@ export function canResumeKoreaSourceRead(error) {
     && isKoreaSourceReadFailureCode(report.errorCode)
     && report.published === false && report.leaseReleased === true
     && !report.reconciliationRequired && !report.rolledBack
-    && preparation?.phase === 'source_controls' && (leaseRead || controlsRead)
+    && preparation?.phase === 'source_controls' && preparation.recoveryScope === 'source' && (leaseRead || controlsRead)
     && (preparation.providerErrorCode === undefined || preparation.providerErrorCode === 'auto_api_transport_failed')
     && ['GET','HEAD'].includes(diagnostic.method)
     && (transientCodes.has(diagnostic.transportCode) || transientStatus.has(diagnostic.httpStatus));

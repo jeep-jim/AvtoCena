@@ -1,14 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
 import {canResumeKoreaSourceRead,runKoreaCycleWithReadRecovery} from '../scripts/catalog-next/korea-cycle-recovery.mjs';
 import {createKoreaRegStorage} from '../scripts/catalog-next/korea-reg-storage.mjs';
 import {createKoreaCollectionGuard} from '../scripts/catalog-next/korea-collection-guard.mjs';
+import {prepareKoreaGeneration} from '../scripts/catalog-next/korea-prepare.mjs';
 
 function lostRead(overrides = {}) {
   const error = Error('korea_source_request_failed');
   error.report = {version:1,kind:'korea-cycle-report-v1',market:'korea',minimumYear:2015,
     status:'failed',completed:false,published:false,leaseReleased:true,errorCode:'korea_source_request_failed',
-    preparation:{phase:'source_controls',stage:'lease',errorCode:'korea_state_read_failed',
+    preparation:{phase:'source_controls',recoveryScope:'source',stage:'lease',errorCode:'korea_state_read_failed',
       providerPages:4535,providerRows:90700,
       storageDiagnostic:{method:'GET',area:'lease',attempts:6,transportCode:'TIMEOUT'}},...overrides};
   return error;
@@ -33,6 +38,8 @@ test('unknown release, ownership loss, permanent denial and non-source failures 
     lostRead({reconciliationRequired:true}),lostRead({rolledBack:true}),
     lostRead({errorCode:'korea_source_page_sequence'}),
     lostRead({preparation:{...lostRead().report.preparation,providerErrorCode:'auto_api_http_403'}}),
+    lostRead({preparation:{...lostRead().report.preparation,recoveryScope:'post_source'}}),
+    lostRead({preparation:{...lostRead().report.preparation,recoveryScope:undefined}}),
     lostRead({preparation:{phase:'source_controls',stage:'lease',errorCode:'korea_state_lease_expired'}}),
     lostRead({preparation:{phase:'source_controls',stage:'lease',errorCode:'korea_state_read_failed',
       storageDiagnostic:{method:'GET',area:'lease',attempts:1,httpStatus:403}}}),
@@ -53,7 +60,7 @@ test('unknown release, ownership loss, permanent denial and non-source failures 
 });
 
 test('a transient controls read gets fresh checks, while an observed disabled switch ends that continuation',async () => {
-  const unread = lostRead({preparation:{phase:'source_controls',stage:'controls_read',errorCode:'korea_storage_transport',
+  const unread = lostRead({preparation:{phase:'source_controls',recoveryScope:'source',stage:'controls_read',errorCode:'korea_storage_transport',
     storageDiagnostic:{method:'GET',area:'controls',attempts:3,transportCode:'TIMEOUT'}}});
   const disabled = lostRead({preparation:{phase:'source_controls',stage:'owner_switch',errorCode:'korea_source_disabled',
     switches:{marketEnabled:false,sourceEnabled:true,policyPaused:false}}});
@@ -104,7 +111,21 @@ test('actual REG error and fresh owner guard reach recovery, then disabled contr
     passes++;
     const guard = createKoreaCollectionGuard({assertAuthority:async () => true,readControls:() => storage.readControls(),policy:{},clock:() => time});
     try { await guard.assertEnabled(true);providerCalls++;assert.fail('disabled provider request'); }
-    catch (error) {error.report = lostRead({errorCode:error.message,preparation:error.koreaPreparation}).report;throw error;}
+    catch (error) {error.report = lostRead({errorCode:error.message,preparation:{...error.koreaPreparation,recoveryScope:'source'}}).report;throw error;}
   }}),error => error.report.preparation.stage === 'owner_switch');
   assert.equal(passes,2);assert.equal(controlsReads,4);assert.equal(providerCalls,0);
+});
+
+test('the actual preparation boundary marks an early failed fresh read as source-only recovery',async () => {
+  const directory = await fs.mkdtemp(path.join(tmpdir(),'korea-recovery-scope-'));
+  const error = Object.assign(Error('korea_state_read_failed'),{
+    storageDiagnostic:{method:'GET',area:'lease',attempts:6,transportCode:'TIMEOUT'}});
+  try {
+    await assert.rejects(prepareKoreaGeneration({root:fileURLToPath(new URL('../',import.meta.url)),
+      runtimeRoot:path.join(directory,'unused-runtime'),runnerTemp:directory,plan:{market:'korea',minimumYear:2015},
+      owner:{runId:'123',attempt:'1',revision:'a'.repeat(40)},storage:{readControls:async () => assert.fail('must not read after lease failure')},
+      assertAuthority:async () => {throw error;},deadlineAt:new Date(Date.now() + 3600000).toISOString()}),value => value === error);
+    assert.equal(error.koreaPreparation.recoveryScope,'source');
+    assert.equal(error.koreaPreparation.stage,'lease');
+  } finally {await fs.rm(directory,{recursive:true,force:true});}
 });
