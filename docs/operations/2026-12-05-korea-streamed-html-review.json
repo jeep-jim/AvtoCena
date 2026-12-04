@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "kind": "korea-streamed-html-independent-adoption-review-v1",
+  "passed": true,
+  "reviewedAtUtc": "2026-12-04T19:28:12.154Z",
+  "scope": "Offline HTML/discovery component of the existing public observation bundle. Adoption is limited to the pre-GC observation; this is not a post-GC site check.",
+  "decision": "The exact-input supplemental resolution is valid for delivered HTML card contents, order and generation-bound links. Preserve the original failed observer report and use the separate native browser evidence for interaction/visibility.",
+  "files": {
+    "resolver": {
+      "bytes": 11335,
+      "sha256": "bfd361d8a26fba52d8872eddda8cf177c1ca86755e3c4193e90540a1a58de181"
+    },
+    "resolution": {
+      "bytes": 2187,
+      "sha256": "37eaf6a946344f55144749e44181166d7c25c1f0b166b8d7714c07f3d29e7216"
+    },
+    "rootReproduction": {
+      "bytes": 2187,
+      "sha256": "37eaf6a946344f55144749e44181166d7c25c1f0b166b8d7714c07f3d29e7216"
+    },
+    "html": {
+      "bytes": 491786,
+      "sha256": "30d8eed38bc9af34d218d8e0ef70a57947b226b42ea07fb2be17b5e91e670b21"
+    },
+    "discovery": {
+      "bytes": 104627,
+      "sha256": "0b887c694e8377111e6f72abaccbdc5842e54e3c277dc12710bae62a5361c83e"
+    },
+    "originalFailedObserverReport": {
+      "bytes": 4498,
+      "sha256": "4bc1afb49579e3779afb7efefb0732f1eb0f3b4a24a1be38ef73078ed5ee216e"
+    },
+    "originalObserver": {
+      "bytes": 17800,
+      "sha256": "d8a06ca70f3f32cfc147163a5c682154a0c8962c7a29da1cb1f8bfe42de7b464"
+    },
+    "htmlCaptureRecord": {
+      "bytes": 468,
+      "sha256": "0cfef8e7069b8fef9e7a4dd67da8d45efa3a6e95c8749ae32b35950ad0713531"
+    },
+    "discoveryCaptureRecord": {
+      "bytes": 538,
+      "sha256": "0daefeb87053037ef63be2710cc0c61414d179c7f8bace60df75c85deb4f5129"
+    },
+    "earlierOfflineStructureReport": {
+      "bytes": 1054,
+      "sha256": "165d4caf824af827ac785efe583b1c72b78395b5dd31752cd21ce5076f6517f5"
+    }
+  },
+  "identityChecks": {
+    "diagnosticHtmlMatchesOriginalRecordedBytesAndSha256": true,
+    "diagnosticDiscoveryMatchesOriginalRecordedBytesAndSha256": true,
+    "captureRecordsMatchSavedBodies": true,
+    "originalFailedReportPreserved": true,
+    "originalObserverHashBound": true,
+    "resolverProgramHashMatchesBothReports": true,
+    "bothSavedResolutionReportsByteIdentical": true
+  },
+  "reproduction": {
+    "existingResolverExecutionsByThisReview": 1,
+    "command": "python3 -I -B resolve-streamed-html.py",
+    "exitCode": 0,
+    "stderrBytes": 0,
+    "stdoutByteIdenticalToBothSavedResolutionReports": true,
+    "stdoutSha256": "37eaf6a946344f55144749e44181166d7c25c1f0b166b8d7714c07f3d29e7216",
+    "networkRequests": 0,
+    "browserUsed": false,
+    "javascriptExecuted": false
+  },
+  "independentStructureReview": {
+    "parser": "lxml.html",
+    "actualHtmlArticleCards": 24,
+    "initialBatchCards": 1,
+    "batchPlaceholders": 23,
+    "uniqueCardSourceSegments": 23,
+    "batchBoundLiteralRsCalls": 23,
+    "totalLiteralRsCalls": 24,
+    "oneCardPerBoundSourceSegment": true,
+    "streamIdsUnique": true,
+    "sourcesAndTargetsPrecedeTheirLiteralCalls": true,
+    "literalCallsAreStandaloneRealInlineScripts": true,
+    "literalRsDefinitionMatchesMoveSemantics": true,
+    "literalRsDefinitionSha256": "ae43f2863da498ae6e297e928af4b7bb581afa935a8f2f3105606210f5e134c0",
+    "rscTextOrJsonCountedAsCards": false,
+    "resolvedBatchCards": 24,
+    "orderedDiscoveryIdsMatched": true,
+    "uniqueOfferIds": 24,
+    "orderedOfferIdsSha256": "f82b59d7289993e433980cdb310f6dc25e5a5cfccd7f8a3ea505a4eba3362938",
+    "generationOnEveryOfferLink": true,
+    "onePrefetchOfferAnchorPerCard": true,
+    "outerStreamingScope": {
+      "outerRsSource": "S:3",
+      "outerRsTarget": "P:3",
+      "containsCatalogMain": true,
+      "subsequentSuspenseSegment": "S:2",
+      "literalRcBoundary": "B:2",
+      "literalRcCallPresent": true,
+      "capturedRcRvDefinitionPresent": true,
+      "outerBoundaryJavascriptExecutedByThisReview": false,
+      "browserVisibleDomEstablishedByThisReview": false
+    }
+  },
+  "preservedAcceptancePredicates": {
+    "oneCatalogMain": true,
+    "exactHeading": true,
+    "declaredTotal": 120876,
+    "declaredLoadedCount": 24,
+    "exactCardCount": 24,
+    "sameOrderedOfferIdsAsDiscovery": true,
+    "exactOriginMarketAndPreparedCutOnEveryOffer": true,
+    "selectedPhotoOfferLinked": true,
+    "selectedPhotoRequestedUrlSha256": "a7af6fa71495c20ec8b5aec29451db57d139ef5885028fd16e4d2265c347bdf2",
+    "generationId": "gen_korea_47367462427_1",
+    "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d"
+  },
+  "originalFailureInterpretation": {
+    "originalPassed": false,
+    "originalFailure": "html_actual_cards",
+    "originalInitialSubtreeArticleCount": 1,
+    "originalOfferLinkCount": 0,
+    "zeroLinkCountWasUnmeasured": true,
+    "reason": "The original program raises at the 24-card requirement before entering its offer-link counting loop. The other 23 cards are real streamed article nodes outside the initial batch, with unique literal insertion bindings to that batch."
+  },
+  "chronology": {
+    "originalObserverStartedAt": "2026-12-04T18:50:56.947Z",
+    "originalObserverFinishedAt": "2026-12-04T18:51:10.645Z",
+    "diagnosticHtmlCapturedAt": "2026-12-04T18:52:48.686Z",
+    "diagnosticDiscoveryCapturedAt": "2026-12-04T18:56:11.457Z",
+    "postGcVerification": false
+  },
+  "requestAccounting": {
+    "additionalRequestsByThisReview": 0,
+    "originalPhotoHtmlGetRequests": 3,
+    "precedingSmokeRequestsRecordedByOriginalReport": 17,
+    "separateDiagnosticCaptureGets": 2,
+    "fullExistingBundleScopeGets": 24,
+    "fullBundle24GetReconciliationOwnedBySeparateCorePhotoArchiveReview": true,
+    "original20GetBudgetWasExceededByExistingFollowupCaptures": true,
+    "noRerunOf17Plus3": true
+  },
+  "limits": {
+    "genericReactRendererValidation": false,
+    "hydrationVerified": false,
+    "actualJavascriptExecutionVerified": false,
+    "publicHostCalled": false,
+    "newFixturesCreated": false,
+    "repositoryFilesEdited": false,
+    "supplierOrSourceRequestsMade": false,
+    "originalReportsRewritten": false
+  }
+}

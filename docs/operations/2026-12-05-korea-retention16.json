@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "kind": "korea-retention16-native-failure-evidence-v1",
+  "market": "korea",
+  "run": {
+    "id": 47425428964,
+    "name": "Retire unreferenced Korea generations",
+    "path": ".github/workflows/catalog-next-korea-retention.yml",
+    "run_number": 16,
+    "run_attempt": 1,
+    "event": "workflow_run",
+    "status": "completed",
+    "conclusion": "failure",
+    "head_sha": "cf738017b46e05b339fbee3e7da4741968e8e91e",
+    "created_at": "2026-12-04T21:07:17Z",
+    "updated_at": "2026-12-04T22:23:35Z",
+    "html_url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47425428964"
+  },
+  "jobId": 145364559561,
+  "artifact": {
+    "id": 15895524012,
+    "bytes": 743,
+    "sha256": "84f2ab364e5d56b4b6ade94c312dd27508b5f53f751d509a0d128a7975017d61",
+    "nativeDigestMatched": true,
+    "zipCrcVerified": true,
+    "singleMember": "catalog-next-korea-retention-report.json",
+    "reportBytes": 1829,
+    "reportSha256": "1f260bb6218acacaf8f42a9d0687faa170ee7ad6bef28882c18fdfc70e012abc",
+    "artifactReportBytesEqual": true,
+    "terminalLogReportEqual": true
+  },
+  "report": {
+    "version": 1,
+    "kind": "korea-retention-report-v1",
+    "market": "korea",
+    "completed": false,
+    "status": "needs_reconciliation",
+    "pending": 1,
+    "collected": 1,
+    "deletedObjects": 119,
+    "deletedBytes": 109638027,
+    "alreadyAbsentObjects": 685,
+    "completionReceiptsWritten": 1,
+    "completionReceiptsReused": 0,
+    "acceptedStateWrites": 0,
+    "intentStateWrites": 0,
+    "providerRequests": 0,
+    "applicationBuilds": 0,
+    "stage": "generation_collection",
+    "errorCode": "korea_retention_operation_failed",
+    "failedSourceCleanup": {
+      "version": 1,
+      "kind": "korea-failed-source-retention-report-v1",
+      "market": "korea",
+      "reviewedSources": 2,
+      "completed": false,
+      "status": "needs_reconciliation",
+      "deletedObjects": 11,
+      "deletedBytes": 4476817,
+      "alreadyAbsentObjects": 55,
+      "remainingObjects": null,
+      "acceptedStateWrites": 0,
+      "intentStateWrites": 0,
+      "providerRequests": 0,
+      "applicationBuilds": 0,
+      "hostWrites": 0,
+      "sources": [
+        {
+          "version": 1,
+          "kind": "korea-failed-source-retention-report-v1",
+          "market": "korea",
+          "sourceRunId": "47243798125",
+          "sourceAttempt": "1",
+          "completed": false,
+          "status": "needs_reconciliation",
+          "deletedObjects": 11,
+          "deletedBytes": 4476817,
+          "alreadyAbsentObjects": 55,
+          "remainingObjects": 23,
+          "acceptedStateWrites": 0,
+          "intentStateWrites": 0,
+          "providerRequests": 0,
+          "applicationBuilds": 0,
+          "hostWrites": 0,
+          "errorCode": "korea_storage_incomplete"
+        }
+      ],
+      "errorCode": "korea_storage_incomplete"
+    },
+    "leaseReleased": false,
+    "enqueue": {
+      "completed": true,
+      "enqueued": 0,
+      "pending": 2,
+      "completedReceiptsSkipped": 0
+    },
+    "finishedAt": "2026-12-04T22:23:32.947Z"
+  },
+  "interpretation": {
+    "kind": "korea-retention16-partial-evidence-interpretation",
+    "gen7Completion": {
+      "generationId": "gen_korea_47326853981_1",
+      "manifestSha256": "62facbed91747ae5c061c63bb9fcd7eaa851fc15ef7f9be78e756fea90af81e2",
+      "queueCheckpoint": {
+        "at": "2026-12-04T21:45:30.7073357Z",
+        "value": {
+          "version": 1,
+          "kind": "korea-retention-report-v1",
+          "market": "korea",
+          "completed": false,
+          "status": "starting",
+          "pending": 1,
+          "collected": 1,
+          "deletedObjects": 108,
+          "deletedBytes": 105161210,
+          "alreadyAbsentObjects": 630,
+          "completionReceiptsWritten": 1,
+          "completionReceiptsReused": 0,
+          "acceptedStateWrites": 0,
+          "intentStateWrites": 0,
+          "providerRequests": 0,
+          "applicationBuilds": 0,
+          "stage": "queue_checkpoint"
+        }
+      },
+      "bindingBasis": "Gen7 progress precedes this sole checkpoint; gen5 progress follows it. The pinned controller validates the immutable task/reference before committing completion and queue checkpoints.",
+      "derivedProcessedGenerationObjects": 738,
+      "privateCompletionDocumentIndependentlyRead": false
+    },
+    "gen5LastProgress": {
+      "at": "2026-12-04T22:08:52.4975912Z",
+      "value": {
+        "phase": "korea_retention_progress",
+        "completed": false,
+        "generationId": "gen_korea_47286666889_1",
+        "manifestSha256": "ad5139b4adcdfab5c19992be8feda79a6447cc24ccfd402d7d02539248abd61e",
+        "deletedObjects": 200,
+        "deletedBytes": 134466390,
+        "alreadyAbsentObjects": 0
+      }
+    },
+    "gen5CountersArePartialLowerBounds": true,
+    "topCounterScope": "Completed generation result plus auxiliary report counters. The unfinished gen5 result is not added to the top aggregate.",
+    "topDeletedObjectsFormula": "108 completed gen7 + 11 failed-source1 = 119; excludes at least 200 gen5 deletions shown in progress.",
+    "leaseRelease": "Report says false; do not infer the current lease object from that flag.",
+    "errorScope": "Top generic korea_retention_operation_failed does not export the gen5 underlying error. Failed-source1 explicitly exports korea_storage_incomplete without a transport diagnostic.",
+    "overallCleanupComplete": false,
+    "source4PostCleanupInventoryRequested": false
+  },
+  "safeExtractedEventsEvidence": {
+    "filename": "native-events.json",
+    "bytes": 4014,
+    "sha256": "628558328f921aae8a95d8b6a86937a1c95c79cf07aca0178d8b49e26b5f867c"
+  },
+  "nativeMetadataEvidence": {
+    "filename": "native-metadata.json",
+    "bytes": 3467,
+    "sha256": "ce3bd77cc1a1db15f700e0a89d3cba167a2d0dfaeb0c4030fa6cada8c2fc707b"
+  },
+  "rootIndependentArchiveChecks": {
+    "version": 1,
+    "kind": "korea-retention16-root-artifact-check-v1",
+    "zipBytes": 743,
+    "zipSha256": "84f2ab364e5d56b4b6ade94c312dd27508b5f53f751d509a0d128a7975017d61",
+    "reportBytes": 1829,
+    "reportSha256": "1f260bb6218acacaf8f42a9d0687faa170ee7ad6bef28882c18fdfc70e012abc",
+    "singleMember": true,
+    "crcPass": true,
+    "artifactReportBytesEqual": true
+  },
+  "followup": {
+    "runId": 47437906377,
+    "jobId": 145407696304,
+    "runNumber": 17,
+    "attempt": 1,
+    "headSha": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+    "createdAtUtc": "2026-12-04T22:24:51Z",
+    "statusAtAdoption": "in_progress",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47437906377",
+    "launchedByThisReview": false,
+    "successProved": false
+  },
+  "limits": [
+    "This failed run is not completed cleanup and is not a no-reenqueue proof.",
+    "The top deletion aggregate omits unfinished gen5 collection; do not label it the total for the run or sum it with cumulative progress events.",
+    "The report says leaseReleased=false; the current lease object was not independently read by this review. The later scheduled cycle separately reported normal successful lease acquisition/release.",
+    "Source1 korea_storage_incomplete identifies a storage-request failure class; the report does not establish incomplete archived source data or the exact underlying transport cause.",
+    "Current/shared-source preservation is enforced by the pinned collector checks; this review did not perform a new private source inventory or public-site probe."
+  ],
+  "publicRequestsByThisReview": 0,
+  "historicalCancelledRunPreserved": 47401672945
+}

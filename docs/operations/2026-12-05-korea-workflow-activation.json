@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "kind": "korea-workflow-activation-observation-v1",
+  "repository": {
+    "id": 1289722938,
+    "fullName": "jeep-jim/AvtoCena",
+    "defaultBranch": "main",
+    "archived": false,
+    "disabled": false
+  },
+  "workflows": [
+    {
+      "file": "catalog-next-korea-cycle.yml",
+      "id": 440336403,
+      "name": "Refresh independent Korea catalog",
+      "path": ".github/workflows/catalog-next-korea-cycle.yml",
+      "state": "active",
+      "htmlUrl": "https://github.com/jeep-jim/AvtoCena/blob/main/.github/workflows/catalog-next-korea-cycle.yml",
+      "updatedAt": "2026-12-04T08:25:56.000+07:00"
+    },
+    {
+      "file": "catalog-next-korea-retention.yml",
+      "id": 440336404,
+      "name": "Retire unreferenced Korea generations",
+      "path": ".github/workflows/catalog-next-korea-retention.yml",
+      "state": "active",
+      "htmlUrl": "https://github.com/jeep-jim/AvtoCena/blob/main/.github/workflows/catalog-next-korea-retention.yml",
+      "updatedAt": "2026-12-04T08:25:56.000+07:00"
+    }
+  ],
+  "fullScheduledRefreshObserved": false,
+  "limits": "Active workflow metadata and default branch only; it does not establish an execution of the future due refresh.",
+  "workflowResponsesRecordedAtUtc": "2026-12-04T20:15:38Z",
+  "repositoryObservationWindowUtc": {
+    "after": "2026-12-04T20:15:38Z",
+    "before": "2026-12-04T20:17:13Z"
+  },
+  "observationsAreAtomic": false,
+  "sources": [
+    "https://api.github.com/repos/jeep-jim/AvtoCena/actions/workflows/catalog-next-korea-cycle.yml",
+    "https://api.github.com/repos/jeep-jim/AvtoCena/actions/workflows/catalog-next-korea-retention.yml",
+    "https://api.github.com/repos/jeep-jim/AvtoCena"
+  ]
+}

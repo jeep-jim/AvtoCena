@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "kind": "korea-retention16-scoped-diagnosis-v1",
+  "scope": "Offline review of the verified terminal native report and the exact executed source; no source changes, tests, network, public or host requests.",
+  "native": {
+    "runId": 47425428964,
+    "jobId": 145364559561,
+    "attempt": 1,
+    "sourceCommit": "cf738017b46e05b339fbee3e7da4741968e8e91e",
+    "conclusion": "failure",
+    "finishedAt": "2026-12-04T22:23:32.947Z",
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47425428964"
+  },
+  "evidence": [
+    {
+      "file": "report.json",
+      "sha256": "1f260bb6218acacaf8f42a9d0687faa170ee7ad6bef28882c18fdfc70e012abc"
+    },
+    {
+      "file": "native-events.json",
+      "sha256": "628558328f921aae8a95d8b6a86937a1c95c79cf07aca0178d8b49e26b5f867c"
+    },
+    {
+      "file": "native-metadata.json",
+      "sha256": "ce3bd77cc1a1db15f700e0a89d3cba167a2d0dfaeb0c4030fa6cada8c2fc707b"
+    },
+    {
+      "file": "archive-checks.json",
+      "sha256": "4cf157add539a1d118769d34ebf0d947dc426b73974418335cf11cf929ab492c"
+    },
+    {
+      "file": "partial-interpretation.json",
+      "sha256": "a1e9fbc4acd9f8a8adffc7c895974ac3f61865ca42c17d77054e3dd38eca40cc"
+    }
+  ],
+  "verifiedOutcome": {
+    "overallCleanupComplete": false,
+    "completed": false,
+    "status": "needs_reconciliation",
+    "stage": "generation_collection",
+    "pending": 1,
+    "collected": 1,
+    "completionReceiptsWritten": 1,
+    "completionReceiptsReused": 0,
+    "leaseReleased": false,
+    "gen7": {
+      "generationId": "gen_korea_47326853981_1",
+      "manifestSha256": "62facbed91747ae5c061c63bb9fcd7eaa851fc15ef7f9be78e756fea90af81e2",
+      "nativeCompletionCheckpointAt": "2026-12-04T21:45:30.7073357Z",
+      "deletedObjects": 108,
+      "deletedBytes": 105161210,
+      "alreadyAbsentObjects": 630,
+      "processedGenerationObjects": 738,
+      "privateCompletionDocumentIndependentlyRead": false
+    },
+    "gen5": {
+      "generationId": "gen_korea_47286666889_1",
+      "manifestSha256": "ad5139b4adcdfab5c19992be8feda79a6447cc24ccfd402d7d02539248abd61e",
+      "lastProgressAt": "2026-12-04T22:08:52.4975912Z",
+      "deletedObjectsLowerBound": 200,
+      "deletedBytesLowerBound": 134466390,
+      "completionProven": false
+    },
+    "auxiliarySource1": {
+      "sourceRunId": "47243798125",
+      "completed": false,
+      "errorCode": "korea_storage_incomplete",
+      "deletedObjects": 11,
+      "deletedBytes": 4476817,
+      "alreadyAbsentObjects": 55,
+      "reportedRemainingObjects": 23,
+      "remainingIsFinalFreshInventory": false
+    },
+    "auxiliarySource2Completed": false,
+    "abandonedGenerationCleanupCompleted": false,
+    "terminalAggregate": {
+      "deletedObjects": 119,
+      "deletedBytes": 109638027,
+      "alreadyAbsentObjects": 685,
+      "formulas": [
+        "119 = 108 completed gen7 + 11 failed-source1",
+        "109638027 = 105161210 completed gen7 + 4476817 failed-source1",
+        "685 = 630 completed gen7 + 55 failed-source1"
+      ],
+      "unfinishedGen5Included": false
+    },
+    "reportedZeroCounters": [
+      "acceptedStateWrites",
+      "intentStateWrites",
+      "providerRequests",
+      "applicationBuilds"
+    ]
+  },
+  "diagnosis": {
+    "primaryGen5CauseEstablished": false,
+    "primaryErrorCode": "korea_retention_operation_failed",
+    "primaryErrorMasking": "maintainKoreaRetention preserves only korea_state_* or korea_retention_* errors. A storage, generation-collector or other error becomes the generic code, and its storageDiagnostic is not copied.",
+    "auxiliaryErrorMeaning": "korea_storage_incomplete is emitted by the REG request adapter after a response object exists when reading its body or checking its deadline fails. This class includes body transport failures and timeouts; the same catch can map another body-processing failure to UNCLASSIFIED.",
+    "auxiliarySpecificTransportCauseEstablished": false,
+    "missingTransportDiagnostic": [
+      "method",
+      "area",
+      "transportCode or httpStatus",
+      "attempts"
+    ],
+    "sourceCorruptionEstablished": false,
+    "leaseInterpretation": "false proves no confirmed successful release in this report. It does not establish the current lease object, whether its expiry has passed, or whether a later run has freshly acquired it.",
+    "remainingObservabilityDefect": "The primary generation failure and the bounded storage diagnostic are lost from this retention report. No speculative fix was made."
+  },
+  "currentSourceComparison": {
+    "commit": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+    "unchangedModules": [
+      {
+        "path": "scripts/catalog-next/korea-reg-storage.mjs",
+        "identicalAtBothCommits": true,
+        "sha256": "5e51ef201ad8a0976809e872e7191e66cc27a51920bcd287835f6cf5c69f72e8"
+      },
+      {
+        "path": "scripts/catalog-next/korea-retention.mjs",
+        "identicalAtBothCommits": true,
+        "sha256": "3174effcb9376342624ab2baf638a51e3767e86b0c99892ed45d1179ae7b7798"
+      }
+    ],
+    "reviewedChanges": "Fixed four-worker bounded verification and cleanup, serial fresh host pins, first-error stop and drainage, marker ordering and final lease freshness guards. Exact immutable-target and protection checks remain.",
+    "fixForActual16FailureProven": false,
+    "laterRunOutcomeReviewedHere": false
+  },
+  "acceptanceSemantics": {
+    "existingKoreaPublicationRevokedByThisReport": false,
+    "basis": "The cleanup report records zero accepted-state and intent-state writes; this failure report does not replace the separate successful publication and finalizer receipts.",
+    "generationReceiptScope": "A completed generation receipt can retain a referenced shared source. It proves that generation retirement, not shared-source deletion.",
+    "ifGenerationsCompleteButAuxiliariesFail": "Completed exact generation receipts remain valid and may be skipped or reused on resume, but overall cleanup remains incomplete until all reviewed auxiliary collectors complete.",
+    "actual16DiffersFromThatHypothesis": "Only one generation has completed here; gen5 remains pending.",
+    "completionEvidenceStillNeeded": [
+      "Exact gen5 completion and queue checkpoint with pending zero",
+      "Both reviewed failed-source collectors completed with final remaining zero",
+      "Both reviewed abandoned-generation collectors completed with final remaining zero",
+      "Overall terminal completed success and confirmed lease release",
+      "Actual immutable receipt skip or reuse observations before claiming observed no-reenqueue behavior for the corresponding completed generations",
+      "The separately planned two public persistence GETs only after actual cleanup completion"
+    ],
+    "counterRule": "Keep confirmed incomplete-pass progress as lower bounds. Do not present historical deletions, already-absent observations or reused receipts as new deletion counts."
+  }
+}

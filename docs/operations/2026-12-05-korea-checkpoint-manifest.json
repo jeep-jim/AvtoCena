@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "kind": "korea-intermediate-closure-checkpoint-manifest-v1",
+  "plannedBranch": "checkpoint/korea-closure-20261205-2232",
+  "baseCommit": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+  "baseTree": "f1d4b530c18468454b5fc9a6a9b0ca54c3a15108",
+  "checkpointComplete": false,
+  "acceptanceDraft": true,
+  "recordedActiveRetentionRunId": 47437906377,
+  "recordedActiveRetentionSourceSha": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+  "recordedActiveRetentionObservationAtUtc": "2026-12-04T22:26:05Z",
+  "remainingCompletionGates": 4,
+  "files": [
+    {
+      "path": "docs/operations/2026-12-05-korea-checkpoint.md",
+      "bytes": 3138,
+      "sha256": "5198a87656a6eb3e4f03e18fb38a5214c0780d3606a1425ef6fb9922efa12794",
+      "gitBlobSha1": "e61daf8ad90b5d047d6826be60431d8e915ca4db",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/operations/2026-12-05-korea-cycle16.json",
+      "bytes": 6363,
+      "sha256": "ecaec4abefb7925c2e03b778a6f22540967d8a62e66dbb5aa906ca804a01efd9",
+      "gitBlobSha1": "2a98018945ee8990680567446dc8e3cecdbe58ae",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/operations/2026-12-05-korea-legacy-retirement.json",
+      "bytes": 8153,
+      "sha256": "b972a6456253f67fe3684b5bd33fd41d69176232a6a1704d952312d793fd014a",
+      "gitBlobSha1": "cf6ea9f1f1ddada84a59a545205a928487f25276",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/operations/2026-12-05-korea-local-acceptance.json",
+      "bytes": 97247,
+      "sha256": "e1ee03ba1bede2905733061b97986a8d2d0cc9cbf5e4063bd531b2e7d86f4965",
+      "gitBlobSha1": "8af7041521865a92d9321248ca0660bb2cf16d71",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/operations/2026-12-05-korea-post-retention-observer.mjs",
+      "bytes": 13979,
+      "sha256": "3b515d3bd6ea0e9722d82cd198bc179d156705554bd444439893a0a91daca313",
+      "gitBlobSha1": "b51a7e770f9345f040f8b33a70e73be02b751caf",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/operations/2026-12-05-korea-public-adoption.json",
+      "bytes": 8704,
+      "sha256": "b30fb8f4b31087b1b40b29cef30fbac053ff2192b71efc7041b7d45fc854f1d5",
+      "gitBlobSha1": "c92091454bdbe34b4b8ac1f384f4e46ad16b4fd8",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/operations/2026-12-05-korea-retention-bounded-work-ci.json",
+      "bytes": 14176,
+      "sha256": "91990063dc59011f8c64ba2bb94dcc714a8000e7ed1e0ddaaf594dffd9dc7f99",
+      "gitBlobSha1": "43689e662b2943edcb0cae2431f5f8c0593e3605",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/operations/2026-12-05-korea-retention-idempotency-review.json",
+      "bytes": 9608,
+      "sha256": "10968b2f38db70e7eb0e8e8249e43ee6f9014069613a2e14c28e3a4e0a221ab7",
+      "gitBlobSha1": "52359da68e8a5e5f29a233c79a0c170bd938ba65",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/operations/2026-12-05-korea-retention16-diagnosis.json",
+      "bytes": 6917,
+      "sha256": "59eff186c0d65ffdc2b86560e31b967c41d671d25314da9c05a3a214ff6c49f1",
+      "gitBlobSha1": "667ee62e99c4dbee285e15584bfc636428e8406d",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/operations/2026-12-05-korea-retention16.json",
+      "bytes": 7521,
+      "sha256": "8581b9453a27a66e02c0918896c2359f4963ec5fce1d6778a0d1279880639ea5",
+      "gitBlobSha1": "4dad232ce4d38d8a235ef7cbc336cbc9d1806a51",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/operations/2026-12-05-korea-streamed-html-review.json",
+      "bytes": 6174,
+      "sha256": "a2858bdd0078b366ba9c4808b0b9fc46d16525e997919cdadcc9341e495be46c",
+      "gitBlobSha1": "24951368d3ea16eb49d7a971c9c83cade1efc43c",
+      "mode": "100644",
+      "type": "blob"
+    },
+    {
+      "path": "docs/operations/2026-12-05-korea-workflow-activation.json",
+      "bytes": 1698,
+      "sha256": "4ad6fe6cb1030879accd631fc3f630eb109f08bbe47a1b0b3a80a9544d56899a",
+      "gitBlobSha1": "7213c4b96644cc029b0078bf49449d5a46944136",
+      "mode": "100644",
+      "type": "blob"
+    }
+  ],
+  "selfHashIncluded": false
+}

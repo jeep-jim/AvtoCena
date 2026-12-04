@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "kind": "korea-existing-public-evidence-adoption-v1",
+  "adopted": true,
+  "scope": "Local audit of the other continuation’s completed public observations and existing archive; no requests replayed. These observations precede generation-retention completion.",
+  "expected": {
+    "generationId": "gen_korea_47367462427_1",
+    "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+    "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "rows": 120876
+  },
+  "bindingToVerifiedCode103": {
+    "runId": 47396830450,
+    "sourceSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+    "runtimeAndKoreaTargetEqual": true,
+    "publicCoreStartedAfterNativeJobCompletion": true
+  },
+  "requestAccounting": {
+    "publicGets": 24,
+    "core": 17,
+    "photoAndHtml": 3,
+    "crossMarket": 2,
+    "diagnosticIdenticalInputRecovery": 2,
+    "allRecordedStatuses200": true,
+    "observerRetries": 0,
+    "priorProgressHealthGetExcluded": 1,
+    "nativeBrowserRequestsExcluded": true,
+    "newAuditPublicRequests": 0,
+    "newAuditHostCalls": 0,
+    "note": "The original20-request core/photo subtotal does not include the2 cross-market and2 diagnostic GETs."
+  },
+  "timeWindow": {
+    "coreStartedAt": "2026-12-04T18:49:37.620Z",
+    "coreFinishedAt": "2026-12-04T18:50:05.199Z",
+    "photoHtmlStartedAt": "2026-12-04T18:50:56.947Z",
+    "photoHtmlFinishedAt": "2026-12-04T18:51:10.645Z",
+    "crossMarketStartedAt": "2026-12-04T18:50:56.958Z",
+    "crossMarketFinishedAt": "2026-12-04T18:51:10.504Z",
+    "diagnosticHtmlObservedAt": "2026-12-04T18:52:48.686Z",
+    "diagnosticDiscoveryObservedAt": "2026-12-04T18:56:11.457Z",
+    "lastRecordedPublicObservationAt": "2026-12-04T18:56:11.457Z",
+    "allObservationsBeforeGcCompletion": true
+  },
+  "core": {
+    "passed": true,
+    "getRequests": 17,
+    "all10ChecksPassed": true,
+    "runtimeBeforeAndAfter": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "defaultTotal": 120876,
+    "defaultPages": 2,
+    "defaultRows": 48,
+    "yearFrom2015Total": 120876,
+    "exact2015Total": 6945,
+    "before2015Total": 0,
+    "powerTo160Total": 26625,
+    "powerCountOnlyTotal": 26625,
+    "powerFilterSampleRows": 24,
+    "powerUpperBoundWithExistingToleranceHp": 160.01,
+    "maximumSampleFilterHp": 159.999809676,
+    "pricedRowsObserved": 84667,
+    "ascendingAndDescendingPagesEach": 2,
+    "priceRowsCheckedEach": 48,
+    "savedCityCarsCompared": 24,
+    "savedCityValuesCompared": 48,
+    "cities": [
+      "Новокузнецк",
+      "Москва"
+    ],
+    "sameModelRecommendations": 4,
+    "otherKoreaRecommendations": 4,
+    "recommendationsPartial": false,
+    "generationBindingMethod": "Archived observer requires current unpinned search generation/manifest headers and body; row contracts require the expected generation. Recommendations bind preparedCut and every row; that endpoint has no manifest header."
+  },
+  "crossMarket": {
+    "passed": true,
+    "getRequests": 2,
+    "status": "saved_china_recommendations_observed",
+    "seed": {
+      "make": "BMW",
+      "model": "X5",
+      "year": 2019,
+      "matchingKoreaRows": 741,
+      "city": "Новокузнецк"
+    },
+    "result": {
+      "partial": false,
+      "chinaCardsObserved": 4,
+      "pricedChinaCards": 4,
+      "city": "Новокузнецк",
+      "crossMarketCardsVerified": true,
+      "pricesRub": [
+        6047591,
+        8862960,
+        6602943,
+        5124432
+      ],
+      "sameModelKoreaCards": 4,
+      "otherKoreaCards": 4
+    },
+    "coreReportHashBound": true,
+    "japanIncluded": false
+  },
+  "photo": {
+    "adopted": true,
+    "exactObservedSavedCardUrlMatched": true,
+    "sameOriginProxy": true,
+    "observedSignatureFormat": "43 base64url characters",
+    "observedUrlSha256": "a7af6fa71495c20ec8b5aec29451db57d139ef5885028fd16e4d2265c347bdf2",
+    "selectedOfferIdSha256": "58857610a9c0234b952f311d6a5c5593a77c0c73a59e63515de53bb22a2fae0f",
+    "generationBoundDiscoveryRows": 24,
+    "discoveryTotal": 120876,
+    "status": 200,
+    "contentType": "image/webp",
+    "bytes": 88064,
+    "sha256": "1bd3d17448afcd3fa586b807cb1e2ea99b604ee60c0d1383c6ad6ce5271ca164",
+    "dimensions": [
+      928,
+      696
+    ],
+    "fullImageDecodePassed": true,
+    "independentVisualInspectionPerformed": true,
+    "actualVehiclePhotoVisible": true,
+    "blankOrErrorPlaceholder": false,
+    "redirectsFollowed": 0,
+    "scope": "One observed saved card photo. The selected proxy URL is reproduced exactly; no signature or upstream URL was invented. This is not evidence for all vehicle photos or condition."
+  },
+  "htmlObserver": {
+    "originalPassed": false,
+    "originalFailure": "html_actual_cards",
+    "originalFailedReportPreserved": true,
+    "originalReportSha256": "4bc1afb49579e3779afb7efefb0732f1eb0f3b4a24a1be38ef73078ed5ee216e",
+    "offlineResolutionReportSha256": "37eaf6a946344f55144749e44181166d7c25c1f0b166b8d7714c07f3d29e7216",
+    "originalAndDiagnosticHtmlHashesEqual": true,
+    "originalAndDiagnosticDiscoveryHashesEqual": true,
+    "resolutionInputAndProgramHashesVerified": true,
+    "resolutionReportedPassed": true,
+    "resolvedHtmlCards": 24,
+    "streamedSegments": 23,
+    "sameOrderedOfferIdsAsOriginalDiscovery": true,
+    "generationOnEveryOfferLink": true,
+    "hydrationVerifiedByOfflineResolution": false,
+    "resolverRerunByThisAudit": false,
+    "resolverLogicReviewOwner": "production_probe",
+    "scope": "This audit checks preserved failure and all captured-input/report/program hashes. The separate production_probe review owns the offline streamed-insertion logic."
+  },
+  "archive": {
+    "path": "/workspace/scratch/e8822df0e54a/avtocena-korea12-public-verification-2026-12-05.zip",
+    "bytes": 194634,
+    "sha256": "591e9ca72dfecd4640449f1aa0357471a6e13e9f8274fe2c648c616651df2b9f",
+    "entries": 19,
+    "crcVerifiedIndependently": true,
+    "checksumManifestEntriesVerified": 18,
+    "payloadFilesEqualLocalSources": 17,
+    "metadataEntries": [
+      "README.md",
+      "SHA256SUMS.txt"
+    ],
+    "freshDownloadPerformed": false,
+    "libraryActionsPerformed": false
+  },
+  "evidenceHashes": {
+    "completion-bundle.json": "6ce001a90e8bf905c8df91af59e65c507717d9b38bc28a8fe753529aebf3f190",
+    "core-report.json": "610eed2bae05a1e567c2acbb217d38ee53a1c4df9d920396acd86dc5ee0ddebd",
+    "cross-market/report.json": "35bb0098c13e6c89d3675c148a3f1f5967f815d390564165f5ed5b49d8de42a7",
+    "photo-html/aggregate.json": "4bc1afb49579e3779afb7efefb0732f1eb0f3b4a24a1be38ef73078ed5ee216e",
+    "photo-html/visual-inspection.json": "765640438066da94b22d277aa22fb6499a9fe12ac333ec552005c37443ed89cb",
+    "html-diagnostic/catalog.html": "30d8eed38bc9af34d218d8e0ef70a57947b226b42ea07fb2be17b5e91e670b21",
+    "html-diagnostic/discovery.json": "0b887c694e8377111e6f72abaccbdc5842e54e3c277dc12710bae62a5361c83e",
+    "html-diagnostic/resolution-report.json": "37eaf6a946344f55144749e44181166d7c25c1f0b166b8d7714c07f3d29e7216",
+    "html-diagnostic/resolve-streamed-html.py": "bfd361d8a26fba52d8872eddda8cf177c1ca86755e3c4193e90540a1a58de181",
+    "photo-script-repin.json": "62a221628d8165f7175a17eac3703be3b59568771e8e2863cea1ed85235d5006",
+    "archive-proof.json": "e9e84206c8b08155af7db7a53f497a61f66204c903ed8dc805d850ccc98c1d7f",
+    "native-publication.json": "3dc726217ab03feb86cc1ae3c68175983736274714f1f4fbc5080ba68720300e"
+  },
+  "observerSourceHashes": {
+    "korea-public-smoke.mjs": "b6eb2136fed6381464a9bccd8fbba60cda45bbbe3025ba7f2d40144596644e4f",
+    "korea-public-cross-market.mjs": "6c791c3500442953f0b2eb7cfad3fd38fab79d091003a9ba1886a353a6098351",
+    "korea-public-photo-html.mjs": "d8a06ca70f3f32cfc147163a5c682154a0c8962c7a29da1cb1f8bfe42de7b464"
+  },
+  "publishedDocsReference": {
+    "commitSha": "084824559671edbecf4d2b28a6d9d366e2517e0e",
+    "parentSha": "390b37597d247673ee52acc2f5309b57f26d5b4b",
+    "retentionCompletionClaimed": false,
+    "source": "Existing native-publication.json; no fresh GitHub read in this audit."
+  },
+  "auditLimits": [
+    "Core and cross-market checks are adopted from completed reports and their archived observer guards; full response bodies for those requests are not retained here.",
+    "Discovery, photo and HTML bytes were independently hashed and compared. Existing archive membership and checksum manifest were independently checked.",
+    "No post-GC persistence result is claimed by these pre-GC observations."
+  ],
+  "nextEvidence": "A minimal separate post-GC persistence check can establish continued serving after actual cleanup; do not repeat the full public suite."
+}

@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "kind": "korea-legacy-retirement-evidence-v1",
+  "market": "korea",
+  "documentDateLocal": "2026-12-05",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "completed": true,
+  "scope": "Exact publication of four legacy Korea workflow gates, native source inventory, and dated absence of matching nonterminal legacy workflow/caller runs.",
+  "publication": {
+    "sourceSha": "975c5d36baef8cee9414d7d7958433b3d1c211d0",
+    "parentSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+    "treeSha": "20074e9f839c2c5e4b083bb66cdbe549e69978c2",
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/975c5d36baef8cee9414d7d7958433b3d1c211d0",
+    "changedFileCount": 4,
+    "fullPublishedBytesMatched": true,
+    "nativeMainObservation": {
+      "name": "main",
+      "headSha": "975c5d36baef8cee9414d7d7958433b3d1c211d0",
+      "observedAt": "2026-12-04T18:55:39.864Z"
+    }
+  },
+  "patchSha256": "8f49cf025e8496e8da90eae38299cedab02291e3ec95ca259deb463cd7f81645",
+  "files": [
+    {
+      "path": ".github/workflows/catalog-market-refresh.yml",
+      "beforeSha256": "321d7dfbca174edf5cf44ac7842ab5ed20ce4ca031e7081955d8428634c0a969",
+      "afterSha256": "934fa13713538eaddf199f9e70be28e5590335ef837d6c8d9afe27e42da24c38",
+      "bytes": 37476,
+      "gate": "plan",
+      "afterIf": "inputs.market != 'china' && inputs.market != 'korea' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')"
+    },
+    {
+      "path": ".github/workflows/catalog-v3-market-10k-reusable.yml",
+      "beforeSha256": "066019093afc545448aa674aa1bcdd087919eeef3b0d1742d935131406c84eab",
+      "afterSha256": "c7c5882545837fb48c77f37bea970c10e1325f553a1af2122f2f04a84a14390e",
+      "bytes": 14745,
+      "gate": "validate",
+      "afterIf": "inputs.market != 'china' && inputs.market != 'japan' && inputs.market != 'korea'"
+    },
+    {
+      "path": ".github/workflows/catalog-paid-encar-refresh.yml",
+      "beforeSha256": "0fd7f6a39ef648d2f6054113534d34aa29c5114ae66dcdacc0fbabb09444e0b7",
+      "afterSha256": "e941da80c640bfe31346ad649a25a8636c1c265611b54ab4efdcca1b03e5cc27",
+      "bytes": 9362,
+      "gate": "plan",
+      "afterIf": "${{ false }}"
+    },
+    {
+      "path": ".github/workflows/catalog-v2-smoke10-reusable.yml",
+      "beforeSha256": "562529ac97165b405905311ab9191d26c40cc3994c43defaebf119020f4b7f6e",
+      "afterSha256": "e731d033282177835fbbd3abd793ff6345f8ec7e8978d4b621c4b7828ccae790",
+      "bytes": 6194,
+      "gate": "smoke10",
+      "afterIf": "inputs.market != 'korea'"
+    }
+  ],
+  "nativeWriterInventory": {
+    "runId": 47402370063,
+    "runNumber": 7,
+    "jobId": 145283872153,
+    "attempt": 1,
+    "workflow": ".github/workflows/market-writer-inventory.yml",
+    "event": "push",
+    "headSha": "975c5d36baef8cee9414d7d7958433b3d1c211d0",
+    "headBranch": "main",
+    "status": "completed",
+    "conclusion": "success",
+    "updatedAtUtc": "2026-12-04T18:53:09Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47402370063",
+    "tests": {
+      "tests": 10,
+      "passed": 10,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 190.98352
+    },
+    "sourceInventoryAuthority": "read-only source evidence; not proof that a workflow is currently enabled or writes data",
+    "summary": {
+      "kind": "market-writer-source-inventory",
+      "scanned": 725,
+      "candidates": 175,
+      "knownLegacyChinaPresent": 0
+    },
+    "nativeLogSha256": "e8563ff1e23a3db43211ff59b7ae8f6dc304de611c33b29ac57584830c0b99a6",
+    "nativeSummaryTimestamp": "2026-12-04T18:53:06.4383710Z",
+    "nativeSummaryMatchesArtifact": true,
+    "nativeLogExposesFullReport": false,
+    "artifact": {
+      "id": 15876144705,
+      "name": "market-writer-inventory",
+      "zipBytes": 3377,
+      "zipSha256": "3b0af9e82650edbb0f8d8c8f29a4f3c79fb7816a336afa44a570466ee763a602",
+      "nativeDigestMatched": true,
+      "crcVerified": true,
+      "files": [
+        {
+          "name": "market-writer-inventory.json",
+          "bytes": 56376,
+          "compressedBytes": 3207,
+          "crc32": "c9fc2d95"
+        }
+      ],
+      "reportSha256": "e9cbd05975ed9c921bbb55949b86d8216ca781a5157fe6114fdccf6d8167d047"
+    },
+    "sourceCandidateCountIsNotActiveWriterCount": true
+  },
+  "nonterminalLegacyRunInventory": {
+    "evidenceSha256": "284947c2d84ee76602d04b48f0a80ed8269638909469894407433f752d5e6b10",
+    "workflowPaths": [
+      ".github/workflows/catalog-market-refresh.yml",
+      ".github/workflows/catalog-v3-market-10k-reusable.yml",
+      ".github/workflows/catalog-paid-encar-refresh.yml",
+      ".github/workflows/catalog-v2-smoke10-reusable.yml",
+      ".github/workflows/catalog-refresh-korea.yml",
+      ".github/workflows/publish-prepared-encar.yml",
+      ".github/workflows/retry-prepared-encar.yml",
+      ".github/workflows/catalog-v2-korea.yml",
+      ".github/workflows/catalog-v2-korea-smoke10.yml",
+      ".github/workflows/catalog-v3-sequential-queue.yml",
+      ".github/workflows/catalog-v4-all-markets-30k.yml"
+    ],
+    "statusQueries": [
+      {
+        "status": "requested",
+        "responseRecordedAtUtc": "2026-12-04T18:55:03.376Z",
+        "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?status=requested&per_page=100&page=1",
+        "pagesFetched": 1,
+        "perPage": 100,
+        "totalCount": 0,
+        "returnedCount": 0,
+        "complete": true
+      },
+      {
+        "status": "waiting",
+        "responseRecordedAtUtc": "2026-12-04T18:55:03.769Z",
+        "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?status=waiting&per_page=100&page=1",
+        "pagesFetched": 1,
+        "perPage": 100,
+        "totalCount": 0,
+        "returnedCount": 0,
+        "complete": true
+      },
+      {
+        "status": "pending",
+        "responseRecordedAtUtc": "2026-12-04T18:55:03.744Z",
+        "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?status=pending&per_page=100&page=1",
+        "pagesFetched": 1,
+        "perPage": 100,
+        "totalCount": 0,
+        "returnedCount": 0,
+        "complete": true
+      },
+      {
+        "status": "queued",
+        "responseRecordedAtUtc": "2026-12-04T18:55:04.024Z",
+        "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?status=queued&per_page=100&page=1",
+        "pagesFetched": 1,
+        "perPage": 100,
+        "totalCount": 4,
+        "returnedCount": 4,
+        "complete": true
+      },
+      {
+        "status": "in_progress",
+        "responseRecordedAtUtc": "2026-12-04T18:55:03.812Z",
+        "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?status=in_progress&per_page=100&page=1",
+        "pagesFetched": 1,
+        "perPage": 100,
+        "totalCount": 1,
+        "returnedCount": 1,
+        "complete": true
+      }
+    ],
+    "allRequestedPagesComplete": true,
+    "matchingRunCount": 0,
+    "matchingRuns": [],
+    "includesReferencedWorkflowPaths": true,
+    "unrelatedQueuedRunIds": [
+      38994950593,
+      38994894574,
+      38994824794,
+      31164670128
+    ],
+    "unrelatedInProgressRunIds": [
+      47401672945
+    ],
+    "unrelatedRunsPreserved": true,
+    "cancellations": 0,
+    "workflowMutationsDuringVerification": 0,
+    "scope": "All repository runs returned for the five queried nonterminal statuses, matched against the four retired workflow paths and seven listed callers, including referenced workflow paths. This is a dated snapshot.",
+    "observationIsAtomic": false
+  },
+  "limits": {
+    "newKoreaCycleAndRetentionChanged": false,
+    "runtimeChanged": false,
+    "otherMarketGateOutcomesPreserved": true,
+    "crmControlsChanged": false,
+    "v3AlwaysHealthJobPreserved": true,
+    "v3HealthJobContainsOnlySummaryEchoAndTest": true,
+    "activeRunAbsenceEstablishedBySeparateNativeRunInventory": true,
+    "fourNewKoreaGuardsEstablishedByReviewedGraphAndExactPublishedHashes": true,
+    "existingTestsDoNotIndividuallyAssertAllFourNewKoreaGuards": true,
+    "publicHostRequestsDuringVerification": 0,
+    "supplierRequestsDuringVerification": 0,
+    "nativeMutationsDuringVerification": 0
+  }
+}

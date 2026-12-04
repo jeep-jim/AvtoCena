@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "kind": "korea-retention-idempotency-independent-review-v1",
+  "reviewedAtUtc": "2026-12-04T20:00:34.174Z",
+  "controller": {
+    "sha": "97a42b141e7781ede576bb61b6b7cf1738e4be8a",
+    "parent": "084824559671edbecf4d2b28a6d9d366e2517e0e",
+    "tree": "8a5467f6073b417d0e01b9a67ce523632da3fe36",
+    "exactChangedFiles": 9
+  },
+  "sourceEvidence": {
+    "directory": "/workspace/scratch/e8822df0e54a/korea-retention-idempotency-evidence",
+    "localEvidenceSha256": "8f2deff3989eab86027ec00e136f21022f04c1bdbb4ebb2f3e22656e69230361",
+    "nativePublicationSha256": "16291aa0e74d050ac9ef3d1169916f167cdc35fe4a12ef13e4e1fc4780a20182",
+    "allNineNativeGitBlobHashesMatched": true,
+    "allNineRecordedFileSizesAndSha256Matched": true,
+    "allSevenPublishedDocumentImplementationHashesMatched": true,
+    "files": [
+      {
+        "path": ".github/workflows/catalog-next-korea-retention.yml",
+        "bytes": 2898,
+        "sha256": "edd9ac46f9dea332a2bb55cebe7046c14ea042054c02b88e3ef3202092a6b1ab",
+        "blobSha": "46465aaf3bc7a48480c7513b66eec31b26f253df",
+        "publishedBlobMatched": true,
+        "recordedShaMatched": true
+      },
+      {
+        "path": "docs/markets/current.md",
+        "bytes": 9906,
+        "sha256": "49b4a250fdd67664e0d4ec4f4ae9cf373524e42f1326472acad60152e60110ad",
+        "blobSha": "7a3572e6f066c4cdd176082b90039eacfba83b24",
+        "publishedBlobMatched": true,
+        "recordedShaMatched": true
+      },
+      {
+        "path": "docs/operations/2026-12-05-korea-retention-idempotency.json",
+        "bytes": 4518,
+        "sha256": "f6b39230ffb1eec7fe258a5725c199e7ddfbe4853797f781e59eca38cf8c5900",
+        "blobSha": "81d183da11633718306ae857d770b080ad90c146",
+        "publishedBlobMatched": true,
+        "recordedShaMatched": true
+      },
+      {
+        "path": "scripts/catalog-next/korea-reg-keys.mjs",
+        "bytes": 1948,
+        "sha256": "c6c587eb008f802d40d9e5192b5c26f6fa69ef9672701c3df7ca7104a8db4094",
+        "blobSha": "51cc52b164e983bf9e6f36fb05673ad12b80061c",
+        "publishedBlobMatched": true,
+        "recordedShaMatched": true
+      },
+      {
+        "path": "scripts/catalog-next/korea-reg-storage.mjs",
+        "bytes": 12024,
+        "sha256": "5e51ef201ad8a0976809e872e7191e66cc27a51920bcd287835f6cf5c69f72e8",
+        "blobSha": "8c502d2a6ad2c2d1da6b2c6e6856cbb24d208e84",
+        "publishedBlobMatched": true,
+        "recordedShaMatched": true
+      },
+      {
+        "path": "scripts/catalog-next/korea-retention-entry.mjs",
+        "bytes": 7900,
+        "sha256": "02b11c588e339cd1a2dc74d50c69faeca2ec6d5391eead162fedd7b207d55e1e",
+        "blobSha": "7114da7d944a42c904fe3392e01425d94e312a8a",
+        "publishedBlobMatched": true,
+        "recordedShaMatched": true
+      },
+      {
+        "path": "scripts/catalog-next/korea-retention.mjs",
+        "bytes": 14353,
+        "sha256": "3174effcb9376342624ab2baf638a51e3767e86b0c99892ed45d1179ae7b7798",
+        "blobSha": "fa000dd9c691715f25ec32a7213f347b5310ca69",
+        "publishedBlobMatched": true,
+        "recordedShaMatched": true
+      },
+      {
+        "path": "tests/catalog-next-korea-reg-storage.test.mjs",
+        "bytes": 30312,
+        "sha256": "ee1b62e36597d105fa1d0e272a0f1403cbd72fb4a29faf746a2eeee227172d75",
+        "blobSha": "8b3ce28e514cc56fe913bc63bd31b8cb930c1069",
+        "publishedBlobMatched": true,
+        "recordedShaMatched": true
+      },
+      {
+        "path": "tests/catalog-next-korea-retention-completion.test.mjs",
+        "bytes": 28408,
+        "sha256": "41eed504736db926f8b47b54a22a9d2c73c92003d3c49e53095b2c550f72f7a0",
+        "blobSha": "c68eedf3e9f4818594c509cf7708cd9dfd6931ea",
+        "publishedBlobMatched": true,
+        "recordedShaMatched": true
+      }
+    ]
+  },
+  "localRegressionEvidence": {
+    "green": {
+      "bytes": 16310,
+      "sha256": "d2a878a38e343bddbfa52f2570fdaddb2925db2ba91ea0ce8d1ffbdd6003d8d4",
+      "tests": 188,
+      "passed": 188,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 1307.277731
+    },
+    "red": {
+      "bytes": 2125,
+      "sha256": "c2fa374feebe156b0a8f1013fe99dc6405f0d82cb065030ae5610c6e14030e50",
+      "testsIncludingParent": 3,
+      "failed": 3,
+      "ordinaryRepeatedPending": 1,
+      "bootstrapRepeatedPending": 2,
+      "expectedPending": 0,
+      "preRunSourceHashPreserved": false
+    },
+    "newTestFileIndependentlyRead": true,
+    "localSuiteRerunByThisReview": false
+  },
+  "nativeCi": {
+    "korea": {
+      "id": 47412864088,
+      "name": "Verify independent Korea implementation",
+      "head_sha": "97a42b141e7781ede576bb61b6b7cf1738e4be8a",
+      "path": ".github/workflows/catalog-next-korea-ci.yml",
+      "run_attempt": 1,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 23,
+      "created_at": "2026-12-04T19:52:55Z",
+      "updated_at": "2026-12-04T19:54:38Z",
+      "html_url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47412864088",
+      "jobId": 145320746694,
+      "jobCompletedAt": "2026-12-04T19:54:37Z",
+      "terminalLogRead": true,
+      "controller": {
+        "tests": 659,
+        "passed": 658,
+        "failed": 0,
+        "skipped": 1,
+        "skippedCase": "packed local source restores all reports into a real 40-row Korea generation consumed unchanged by its runtime reader",
+        "skippedCaseCoveredBySeparateRuntimeIntegration": true
+      },
+      "hostPython": {
+        "tests": 16,
+        "passed": 16
+      },
+      "isolatedRuntimeIntegration": {
+        "tests": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "runtime": {
+        "tests": 35,
+        "passed": 35,
+        "failed": 0,
+        "skipped": 0
+      },
+      "actualNewRegressionCasesPassed": [
+        "ordinary rollback retirement",
+        "audited gen7/gen5 lineage",
+        "completion is create-only and read back before queue CAS",
+        "receipt PUT uncertainty and exact readback",
+        "legacy completed plan uses one real absence scan then remains retired"
+      ]
+    },
+    "required": {
+      "id": 47412864318,
+      "name": "Verify reviewed catalog code and required market checks",
+      "head_sha": "97a42b141e7781ede576bb61b6b7cf1738e4be8a",
+      "path": ".github/workflows/verify-china-photo-code.yml",
+      "run_attempt": 1,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 223,
+      "created_at": "2026-12-04T19:52:55Z",
+      "updated_at": "2026-12-04T19:59:38Z",
+      "html_url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47412864318",
+      "jobId": 145320746969,
+      "jobName": "verify",
+      "jobCompletedAt": "2026-12-04T19:59:38Z",
+      "terminalLogRead": true,
+      "controller": {
+        "tests": 3966,
+        "passed": 3934,
+        "failed": 0,
+        "skipped": 32
+      },
+      "runtime": {
+        "tests": 212,
+        "passed": 212,
+        "failed": 0,
+        "skipped": 0
+      },
+      "newCompletionRegressionCasesPassed": true,
+      "fullpageBrowser": {
+        "passed": true,
+        "mode": "exact-runtime-next-development",
+        "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "runtimeTree": "947dad15da4855adca29bf1f51def9a2024992c7",
+        "fixtureGeneration": {
+          "generationId": "gen_korea_47000000001_1",
+          "manifestSha256": "dfb185060fd9f5a7a6a545597eb274778379d6bef8aa2ba73ea911279b3151dd"
+        },
+        "productionKoreaGenerationClaimed": false,
+        "widths": [
+          390,
+          1440
+        ],
+        "sourceRows": 40,
+        "sourceApiCalls": 0,
+        "productionMutations": 0,
+        "responseSubstitutions": 0,
+        "serverNetwork": "loopback_only",
+        "apiRequests": 10,
+        "siteRequests": 105,
+        "elapsedMs": 36686,
+        "cleanupCompleted": true,
+        "catalogPassed": true,
+        "filterPassed": true,
+        "paginationPassed": true,
+        "viewports": [
+          {
+            "width": 390,
+            "historyPassed": true,
+            "inspectionPassed": true,
+            "sameCityPricePassed": true,
+            "triggerClicks": 1,
+            "handlerReadyBeforeClick": true,
+            "readinessWaitedWhileScriptsHeld": true,
+            "heldScriptRequests": 12,
+            "continuedScriptRequests": 12,
+            "bootstrapHeld": true
+          },
+          {
+            "width": 1440,
+            "historyPassed": true,
+            "inspectionPassed": true,
+            "sameCityPricePassed": true,
+            "triggerClicks": 1,
+            "handlerReadyBeforeClick": true
+          }
+        ],
+        "oldClickFaultProofPassed": true,
+        "productionCauseEstablished": false
+      },
+      "artifactMetadata": {
+        "id": 15883765395,
+        "name": "korea-local-code-evidence",
+        "bytes": 532563,
+        "digest": "sha256:e7fcbe5c7a5bfa8a3b68d370fe0c7d5bde0749acb3b4c1ccfbd9910482477be7",
+        "headSha": "97a42b141e7781ede576bb61b6b7cf1738e4be8a",
+        "runId": 47412864318,
+        "archiveDownloadedByThisReview": false,
+        "archiveIntegrityClaimed": false
+      }
+    }
+  },
+  "historicalGc15": {
+    "runId": 47401672945,
+    "sourceSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+    "notEvidenceForNewCompletionReceipts": true
+  },
+  "actualReceiptBootstrap": null,
+  "actualNoReenqueueProof": null,
+  "scope": {
+    "publicRequests": 0,
+    "hostRequests": 0,
+    "workflowLaunches": 0,
+    "repositoryEdits": 0,
+    "reviewOnly": true
+  },
+  "blockingEvidenceDiscrepancies": [],
+  "nativeCiBothPassed": true
+}

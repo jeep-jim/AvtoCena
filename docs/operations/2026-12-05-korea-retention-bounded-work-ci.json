@@ -1,0 +1,387 @@
+{
+  "version": 1,
+  "kind": "korea-retention-bounded-work-native-ci-v1",
+  "controllerSha": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+  "sourceReview": {
+    "file": "2026-12-05-korea-retention-bounded-work.json",
+    "commit": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+    "sha256": "243f69055661c771d94fca752c694eb21cf79c61bd8437bc755027311b211351",
+    "historicalSourceReviewRecordedBeforeNativeCi": true
+  },
+  "publication": {
+    "commit": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+    "parent": "decb2644840f15aaa4514fa016278836515f7c3d",
+    "tree": "f1d4b530c18468454b5fc9a6a9b0ca54c3a15108",
+    "exactChangedPaths": [
+      ".github/workflows/catalog-next-korea-retention.yml",
+      "docs/markets/current.md",
+      "docs/operations/2026-12-05-korea-retention-bounded-work.json",
+      "scripts/catalog-next/korea-abandoned-generation-gc.mjs",
+      "scripts/catalog-next/korea-failed-source-gc.mjs",
+      "scripts/catalog-next/korea-gc-work-pool.mjs",
+      "scripts/catalog-next/korea-generation-gc.mjs",
+      "scripts/catalog-next/korea-retention-entry.mjs",
+      "tests/catalog-next-korea-abandoned-generation-gc.test.mjs",
+      "tests/catalog-next-korea-failed-source-gc.test.mjs",
+      "tests/catalog-next-korea-gc-work-pool.test.mjs",
+      "tests/catalog-next-korea-generation-gc.test.mjs",
+      "tests/catalog-next-korea-retention-pins.test.mjs"
+    ],
+    "nativeGitAndLocalBytesEqual": true,
+    "allFrozenSha256AndNativeBlobIdsMatched": true,
+    "sourceFileCount": 13,
+    "scope": "Source publication only; running retention16 remains pinned to cf7380."
+  },
+  "nativeSummary": {
+    "version": 1,
+    "kind": "korea-retention-performance-native-ci-summary-v1",
+    "controllerSha": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+    "bothNativeGatesPassed": true,
+    "korea": {
+      "runId": 47427696581,
+      "jobId": 145372424991,
+      "runNumber": 26,
+      "attempt": 1,
+      "conclusion": "success",
+      "jobCompletedAtUtc": "2026-12-04T21:22:30Z"
+    },
+    "required": {
+      "runId": 47427696770,
+      "jobId": 145372425529,
+      "runNumber": 225,
+      "attempt": 1,
+      "conclusion": "success",
+      "jobCompletedAtUtc": "2026-12-04T21:27:47Z"
+    },
+    "files": [
+      {
+        "file": "korea-ci26.json",
+        "bytes": 3868,
+        "sha256": "9a8160c9cab407a60f75454b66b5ccd8360b94287278260447397435f7422bd0"
+      },
+      {
+        "file": "required-ci225.json",
+        "bytes": 6438,
+        "sha256": "470b2b852ca89e5cafa6837eeb3e60f231bbfbd94f691f90aee05b30c508bfb8"
+      },
+      {
+        "file": "fullpage-fixture.json",
+        "bytes": 3486,
+        "sha256": "4c3fe0f3b9f6555bdc04721a4ed2ae5e033321eef82d7d103811e090b14dc2c1"
+      }
+    ],
+    "productionApplicationOfPerformanceCodeProven": false,
+    "productionCleanupCompletionProven": false,
+    "retention16SeparateExecution": true,
+    "publicRequestsByReview": 0,
+    "hostRequestsByReview": 0,
+    "workflowLaunchesOrRerunsByReview": 0,
+    "localTestsRepeatedByReview": 0
+  },
+  "koreaCi26": {
+    "version": 1,
+    "kind": "korea-retention-controller-native-ci-evidence-v1",
+    "observedAtUtc": "2026-12-04T21:24:00.467Z",
+    "scope": "controller_validation_only",
+    "controllerSha": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+    "run": {
+      "id": 47427696581,
+      "name": "Verify independent Korea implementation",
+      "run_number": 26,
+      "html_url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47427696581",
+      "head_sha": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+      "head_branch": "main",
+      "path": ".github/workflows/catalog-next-korea-ci.yml",
+      "event": "push",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-04T21:20:47Z",
+      "updated_at": "2026-12-04T21:22:31Z"
+    },
+    "job": {
+      "id": 145372424991,
+      "name": "verify",
+      "run_id": 47427696581,
+      "run_attempt": 1,
+      "head_sha": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-04T21:20:51Z",
+      "completed_at": "2026-12-04T21:22:30Z"
+    },
+    "nativeTerminalLogRead": true,
+    "controllerTests": {
+      "tests": 689,
+      "passed": 688,
+      "failed": 0,
+      "skipped": 1,
+      "durationMs": 12701.733072,
+      "skippedCase": "packed local source restores all reports into a real 40-row Korea generation consumed unchanged by its runtime reader",
+      "skippedCasePassedInSeparateRuntimeIntegration": true
+    },
+    "hostPythonTests": {
+      "tests": 16,
+      "passed": 16,
+      "durationSeconds": 0.346
+    },
+    "runtimeIntegration": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 2396.279936
+    },
+    "runtimeTests": {
+      "tests": 35,
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 2178.819565
+    },
+    "targetedNativePassEvidence": [
+      {
+        "atUtc": "2026-12-04T21:21:22.8751695Z",
+        "name": "abandoned-generation plan reads and removals overlap by exactly four while manifest stays last"
+      },
+      {
+        "atUtc": "2026-12-04T21:21:22.8912595Z",
+        "name": "abandoned-generation removal failure drains started requests, schedules no fifth part, and preserves manifest"
+      },
+      {
+        "atUtc": "2026-12-04T21:21:22.9112323Z",
+        "name": "abandoned-generation state observation failure stops every deletion but drains its blocked pins request before returning"
+      },
+      {
+        "atUtc": "2026-12-04T21:21:22.9135224Z",
+        "name": "abandoned-generation lease expiry during pre-delete pins preserves every part and the queue"
+      },
+      {
+        "atUtc": "2026-12-04T21:21:28.4866070Z",
+        "name": "failed-source plan reads and removals overlap by exactly four while start stays last"
+      },
+      {
+        "atUtc": "2026-12-04T21:21:28.4867824Z",
+        "name": "failed-source removal failure drains started requests, schedules no fifth object, and preserves start"
+      },
+      {
+        "atUtc": "2026-12-04T21:21:28.4871235Z",
+        "name": "failed-source state observation failure stops every deletion but drains its blocked pins request before returning"
+      },
+      {
+        "atUtc": "2026-12-04T21:21:28.4873047Z",
+        "name": "failed-source lease expiry during pre-delete pins preserves every object and the queue"
+      },
+      {
+        "atUtc": "2026-12-04T21:21:28.4877668Z",
+        "name": "first failure stops admission and guarded deletes, drains every started task, then preserves that failure"
+      },
+      {
+        "atUtc": "2026-12-04T21:21:30.1556717Z",
+        "name": "concurrent GC pin checks use separate fresh SSH observations with only one outstanding command"
+      }
+    ],
+    "limits": {
+      "doesNotEstablishProductionCleanupCompletion": true,
+      "doesNotEstablishPerformanceCodeAppliedToRetention16": true,
+      "doesNotReplaceRetention16Report": true,
+      "productionHostOrPublicRequestsByThisReview": 0,
+      "workflowRerunsOrLaunchesByThisReview": 0
+    }
+  },
+  "requiredCi225": {
+    "version": 1,
+    "kind": "korea-retention-controller-native-ci-evidence-v1",
+    "observedAtUtc": "2026-12-04T21:29:00.503Z",
+    "scope": "controller_validation_only",
+    "controllerSha": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+    "run": {
+      "id": 47427696770,
+      "name": "Verify reviewed catalog code and required market checks",
+      "run_number": 225,
+      "html_url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47427696770",
+      "head_sha": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+      "head_branch": "main",
+      "path": ".github/workflows/verify-china-photo-code.yml",
+      "event": "push",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-04T21:20:47Z",
+      "updated_at": "2026-12-04T21:27:47Z"
+    },
+    "job": {
+      "id": 145372425529,
+      "name": "verify",
+      "run_id": 47427696770,
+      "run_attempt": 1,
+      "head_sha": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-04T21:20:51Z",
+      "completed_at": "2026-12-04T21:27:47Z"
+    },
+    "nativeTerminalLogRead": true,
+    "controllerTests": {
+      "tests": 3996,
+      "passed": 3964,
+      "failed": 0,
+      "skipped": 32,
+      "durationMs": 139704.298507
+    },
+    "runtimeTests": {
+      "tests": 212,
+      "passed": 212,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 18197.914748
+    },
+    "targetedNativePassEvidence": [
+      {
+        "atUtc": "2026-12-04T21:23:09.6112840Z",
+        "name": "abandoned-generation plan reads and removals overlap by exactly four while manifest stays last"
+      },
+      {
+        "atUtc": "2026-12-04T21:23:09.6206903Z",
+        "name": "abandoned-generation removal failure drains started requests, schedules no fifth part, and preserves manifest"
+      },
+      {
+        "atUtc": "2026-12-04T21:23:09.6271640Z",
+        "name": "abandoned-generation state observation failure stops every deletion but drains its blocked pins request before returning"
+      },
+      {
+        "atUtc": "2026-12-04T21:23:09.6292047Z",
+        "name": "abandoned-generation lease expiry during pre-delete pins preserves every part and the queue"
+      },
+      {
+        "atUtc": "2026-12-04T21:23:15.4282113Z",
+        "name": "failed-source plan reads and removals overlap by exactly four while start stays last"
+      },
+      {
+        "atUtc": "2026-12-04T21:23:15.4283313Z",
+        "name": "failed-source removal failure drains started requests, schedules no fifth object, and preserves start"
+      },
+      {
+        "atUtc": "2026-12-04T21:23:15.4284666Z",
+        "name": "failed-source state observation failure stops every deletion but drains its blocked pins request before returning"
+      },
+      {
+        "atUtc": "2026-12-04T21:23:15.4285870Z",
+        "name": "failed-source lease expiry during pre-delete pins preserves every object and the queue"
+      },
+      {
+        "atUtc": "2026-12-04T21:23:15.4288142Z",
+        "name": "first failure stops admission and guarded deletes, drains every started task, then preserves that failure"
+      },
+      {
+        "atUtc": "2026-12-04T21:23:18.6773026Z",
+        "name": "concurrent GC pin checks use separate fresh SSH observations with only one outstanding command"
+      }
+    ],
+    "requiredKoreaSteps": [
+      {
+        "name": "Verify saved Korea history on the exact mobile and desktop runtime",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-04T21:26:03Z",
+        "completed_at": "2026-12-04T21:26:24Z"
+      },
+      {
+        "name": "Verify full Korea offer page and saved reports on the exact runtime",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-04T21:26:24Z",
+        "completed_at": "2026-12-04T21:26:54Z"
+      },
+      {
+        "name": "Test the native runtime and every required check for its reviewed scope",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-04T21:26:54Z",
+        "completed_at": "2026-12-04T21:27:34Z"
+      },
+      {
+        "name": "Preserve Korea history fixture and live evidence",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-04T21:27:35Z",
+        "completed_at": "2026-12-04T21:27:36Z"
+      }
+    ],
+    "fullpageFixture": {
+      "fromTerminalNativeJobLog": true,
+      "terminalLogAtUtc": "2026-12-04T21:26:54.4835623Z",
+      "file": "fullpage-fixture.json",
+      "passed": true,
+      "mode": "exact-runtime-next-development",
+      "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "runtimeTree": "947dad15da4855adca29bf1f51def9a2024992c7",
+      "fixtureGenerationId": "gen_korea_47000000001_1",
+      "fixtureManifestSha256": "dfb185060fd9f5a7a6a545597eb274778379d6bef8aa2ba73ea911279b3151dd",
+      "productionGenerationClaimed": false,
+      "widths": [
+        390,
+        1440
+      ],
+      "sourceRows": 40,
+      "sourceApiCalls": 0,
+      "productionMutations": 0,
+      "responseSubstitutions": 0,
+      "serverNetwork": "loopback_only",
+      "apiRequests": 10,
+      "siteRequests": 104,
+      "elapsedMs": 29672,
+      "cleanupCompleted": true,
+      "viewports": [
+        {
+          "width": 390,
+          "historyPassed": true,
+          "inspectionPassed": true,
+          "sameCityPricePassed": true,
+          "triggerClicks": 1,
+          "handlerReadyBeforeClick": true,
+          "readinessWaitedWhileScriptsHeld": true,
+          "heldScriptRequests": 12,
+          "continuedScriptRequests": 12,
+          "bootstrapHeld": true
+        },
+        {
+          "width": 1440,
+          "historyPassed": true,
+          "inspectionPassed": true,
+          "sameCityPricePassed": true,
+          "triggerClicks": 1,
+          "handlerReadyBeforeClick": true
+        }
+      ],
+      "historicalProductionCauseEstablished": false
+    },
+    "nativeArtifactMetadata": [
+      {
+        "id": 15891591484,
+        "name": "korea-local-code-evidence",
+        "bytes": 532559,
+        "digest": "sha256:a3c0cc5eeb35c762f9c7239c3d5151244173295fcaf4e8c20ccc0a75b9f7085b",
+        "expired": false,
+        "createdAt": "2026-12-04T21:27:36Z",
+        "headSha": "274ed2ce78248d189d001c30e610fa7f26ca96cb",
+        "runId": 47427696770
+      }
+    ],
+    "artifactArchiveDownloadedByThisReview": false,
+    "artifactArchiveIntegrityClaimed": false,
+    "limits": {
+      "doesNotEstablishProductionCleanupCompletion": true,
+      "doesNotEstablishPerformanceCodeAppliedToRetention16": true,
+      "doesNotReplaceRetention16Report": true,
+      "productionHostOrPublicRequestsByThisReview": 0,
+      "workflowRerunsOrLaunchesByThisReview": 0
+    }
+  },
+  "limits": {
+    "productionApplicationToRetention16": false,
+    "productionCleanupCompletionEstablished": false,
+    "nativeArtifactArchiveDownloaded": false,
+    "nativeArtifactArchiveIntegrityClaimed": false
+  }
+}
