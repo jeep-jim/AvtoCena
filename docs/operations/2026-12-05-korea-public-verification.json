@@ -1,0 +1,428 @@
+{
+  "version": 1,
+  "kind": "korea-public-verification-completion-v1",
+  "documentDateLocal": "2026-12-05",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "timestampConvention": "ISO timestamps below are UTC unless explicitly marked local.",
+  "completed": true,
+  "status": "public_checks_complete",
+  "phase": "After actual Korea14 acceptance; before retention15 terminal completion.",
+  "target": {
+    "generationId": "gen_korea_47367462427_1",
+    "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+    "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "rows": 120876
+  },
+  "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+  "acceptedBy": {
+    "runId": 47401363709,
+    "jobId": 145280340545,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47401363709",
+    "reportReference": "2026-12-05-korea-finalizer14.json"
+  },
+  "core": {
+    "reportSha256": "610eed2bae05a1e567c2acbb217d38ee53a1c4df9d920396acd86dc5ee0ddebd",
+    "startedAt": "2026-12-04T18:49:37.620Z",
+    "finishedAt": "2026-12-04T18:50:05.199Z",
+    "getRequests": 17,
+    "passed": true,
+    "checks": [
+      {
+        "name": "runtime_before",
+        "passed": true,
+        "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      },
+      {
+        "name": "default_pagination",
+        "passed": true,
+        "total": 120876,
+        "pageSize": 24,
+        "pagesChecked": 2,
+        "rowsChecked": 48
+      },
+      {
+        "name": "year_2015_inclusive",
+        "passed": true,
+        "yearFrom2015Total": 120876,
+        "exact2015Total": 6945,
+        "exact2015RowsChecked": 24,
+        "yearTo2014Total": 0
+      },
+      {
+        "name": "power_to_160_and_count",
+        "passed": true,
+        "total": 26625,
+        "countOnlyTotal": 26625,
+        "rowsChecked": 24,
+        "upperBoundWithRuntimeToleranceHp": 160.01,
+        "maximumObservedFilterHp": 159.999809676,
+        "rowsUsingUtilizationKw": 24
+      },
+      {
+        "name": "price_ascending_across_pages",
+        "passed": true,
+        "city": "Новокузнецк",
+        "total": 84667,
+        "pagesChecked": 2,
+        "rowsChecked": 48,
+        "firstRub": 875782,
+        "lastRub": 947294
+      },
+      {
+        "name": "price_descending_across_pages",
+        "passed": true,
+        "city": "Новокузнецк",
+        "total": 84667,
+        "pagesChecked": 2,
+        "rowsChecked": 48,
+        "firstRub": 86686388,
+        "lastRub": 43275043
+      },
+      {
+        "name": "saved_prices_for_both_cities",
+        "passed": true,
+        "cities": [
+          "Новокузнецк",
+          "Москва"
+        ],
+        "carsCompared": 24,
+        "cityValuesCompared": 48,
+        "carsPricedInBothCities": 24,
+        "carsWithDifferentSavedCityPrices": 24
+      },
+      {
+        "name": "saved_related_recommendations",
+        "passed": true,
+        "marketTotal": 120876,
+        "sameModelCount": 4,
+        "marketRowsCount": 4,
+        "partial": false,
+        "generationCheckedVia": "preparedCut and every recommendation row; endpoint has no manifest header"
+      },
+      {
+        "name": "current_count_after",
+        "passed": true,
+        "total": 120876
+      },
+      {
+        "name": "runtime_after",
+        "passed": true,
+        "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      }
+    ],
+    "requestMetrics": [
+      {
+        "label": "health_before",
+        "path": "/api/health",
+        "status": 200,
+        "bytes": 217,
+        "elapsedMs": 6288
+      },
+      {
+        "label": "default_page_1",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 104627,
+        "elapsedMs": 4465
+      },
+      {
+        "label": "default_page_2",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 103930,
+        "elapsedMs": 4077
+      },
+      {
+        "label": "year_from_2015_count",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 373,
+        "elapsedMs": 3701
+      },
+      {
+        "label": "year_2015",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 104366,
+        "elapsedMs": 849
+      },
+      {
+        "label": "year_to_2014_count",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 368,
+        "elapsedMs": 220
+      },
+      {
+        "label": "power_to_160",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 104626,
+        "elapsedMs": 415
+      },
+      {
+        "label": "power_to_160_count",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 372,
+        "elapsedMs": 215
+      },
+      {
+        "label": "price_ascending_page_1",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 114672,
+        "elapsedMs": 905
+      },
+      {
+        "label": "price_ascending_page_2",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 114507,
+        "elapsedMs": 1217
+      },
+      {
+        "label": "price_descending_page_1",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 125571,
+        "elapsedMs": 1277
+      },
+      {
+        "label": "price_descending_page_2",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 124949,
+        "elapsedMs": 1250
+      },
+      {
+        "label": "city_novokuznetsk",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 116054,
+        "elapsedMs": 816
+      },
+      {
+        "label": "city_moscow",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 115339,
+        "elapsedMs": 598
+      },
+      {
+        "label": "related_recommendations",
+        "path": "/api/catalog/recommendations",
+        "status": 200,
+        "bytes": 38761,
+        "elapsedMs": 822
+      },
+      {
+        "label": "default_count_after",
+        "path": "/api/catalog/search",
+        "status": 200,
+        "bytes": 373,
+        "elapsedMs": 233
+      },
+      {
+        "label": "health_after",
+        "path": "/api/health",
+        "status": 200,
+        "bytes": 217,
+        "elapsedMs": 222
+      }
+    ]
+  },
+  "photo": {
+    "originalObserverSha256": "d8a06ca70f3f32cfc147163a5c682154a0c8962c7a29da1cb1f8bfe42de7b464",
+    "originalReportSha256": "4bc1afb49579e3779afb7efefb0732f1eb0f3b4a24a1be38ef73078ed5ee216e",
+    "originalThreeGetReportPassed": false,
+    "checks": [
+      {
+        "name": "discovery_search",
+        "passed": true
+      },
+      {
+        "name": "photo",
+        "passed": true
+      },
+      {
+        "name": "catalog_html",
+        "passed": false,
+        "code": "html_actual_cards"
+      }
+    ],
+    "photoObservation": {
+      "status": 200,
+      "contentType": "image/webp",
+      "bytes": 88064,
+      "sha256": "1bd3d17448afcd3fa586b807cb1e2ea99b604ee60c0d1383c6ad6ce5271ca164",
+      "webpContainerVerified": true,
+      "source": "exact cardImageUrl observed in the generation-bound discovery response",
+      "visualInspection": "pending"
+    },
+    "photoObservationNote": "photoObservation preserves the historical original three-GET snapshot, when visual inspection was pending. The separate visualInspection object below records the subsequently completed inspection of those exact bytes.",
+    "visualInspection": {
+      "version": 1,
+      "kind": "korea-public-photo-visual-inspection-v1",
+      "imageSha256": "1bd3d17448afcd3fa586b807cb1e2ea99b604ee60c0d1383c6ad6ce5271ca164",
+      "bytes": 88064,
+      "visualInspectionPerformed": true,
+      "actualVehiclePhotoVisible": true,
+      "blankOrErrorPlaceholder": false,
+      "scope": "One photo returned by the exact observed saved card URL; no claim about all images or vehicle condition."
+    },
+    "originalHtmlFailure": "html_actual_cards",
+    "originalZeroLinkCountWasUnmeasured": true
+  },
+  "htmlResolution": {
+    "version": 1,
+    "kind": "korea-streamed-html-observer-resolution-v1",
+    "passed": true,
+    "scope": "Offline exact captured HTML/discovery and structural React streamed insertion; no browser or JavaScript execution.",
+    "inputs": {
+      "html": {
+        "bytes": 491786,
+        "sha256": "30d8eed38bc9af34d218d8e0ef70a57947b226b42ea07fb2be17b5e91e670b21"
+      },
+      "discovery": {
+        "bytes": 104627,
+        "sha256": "0b887c694e8377111e6f72abaccbdc5842e54e3c277dc12710bae62a5361c83e"
+      },
+      "originalReport": {
+        "bytes": 4498,
+        "sha256": "4bc1afb49579e3779afb7efefb0732f1eb0f3b4a24a1be38ef73078ed5ee216e"
+      },
+      "originalObserver": {
+        "bytes": 17800,
+        "sha256": "d8a06ca70f3f32cfc147163a5c682154a0c8962c7a29da1cb1f8bfe42de7b464"
+      }
+    },
+    "generationId": "gen_korea_47367462427_1",
+    "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+    "mainCount": 1,
+    "headingMatched": true,
+    "marketCountMatched": true,
+    "declaredTotal": 120876,
+    "declaredLoadedCount": 24,
+    "initialBatchCards": 1,
+    "globalActualHtmlCards": 24,
+    "streamedSegmentsBoundToBatch": 23,
+    "resolvedBatchCards": 24,
+    "offerLinkCount": 24,
+    "uniqueOfferIds": 24,
+    "sameOrderedOfferIdsAsOriginalDiscovery": true,
+    "allRenderedOffersInOriginalDiscovery": true,
+    "generationOnEveryOfferLink": true,
+    "selectedPhotoOfferLinked": true,
+    "selectedPhotoRequestedUrlSha256": "a7af6fa71495c20ec8b5aec29451db57d139ef5885028fd16e4d2265c347bdf2",
+    "orderedOfferIdsSha256": "f82b59d7289993e433980cdb310f6dc25e5a5cfccd7f8a3ea505a4eba3362938",
+    "originalFailedReportPreserved": true,
+    "originalFailure": "html_actual_cards",
+    "originalZeroLinkCountWasUnmeasured": true,
+    "scriptRscTextCountedAsCards": false,
+    "streamInstructionsExecuted": false,
+    "hydrationVerifiedByThisCheck": false,
+    "networkRequestsByThisProgram": 0,
+    "separateDiagnosticCaptureGets": 2,
+    "resolution": "The original parser stopped at one initial-subtree card before links were counted; the other 23 cards are actual streamed HTML tied to that batch by literal React $RS insertions.",
+    "programSha256": "bfd361d8a26fba52d8872eddda8cf177c1ca86755e3c4193e90540a1a58de181"
+  },
+  "savedChinaRecommendations": {
+    "scriptSha256": "6c791c3500442953f0b2eb7cfad3fd38fab79d091003a9ba1886a353a6098351",
+    "reportSha256": "35bb0098c13e6c89d3675c148a3f1f5967f815d390564165f5ed5b49d8de42a7",
+    "startedAt": "2026-12-04T18:50:56.958Z",
+    "finishedAt": "2026-12-04T18:51:10.504Z",
+    "getRequests": 2,
+    "passed": true,
+    "seed": {
+      "make": "BMW",
+      "model": "X5",
+      "year": 2019,
+      "matchingKoreaRows": 741,
+      "city": "Новокузнецк"
+    },
+    "result": {
+      "partial": false,
+      "chinaCardsObserved": 4,
+      "pricedChinaCards": 4,
+      "city": "Новокузнецк",
+      "crossMarketCardsVerified": true,
+      "pricesRub": [
+        6047591,
+        8862960,
+        6602943,
+        5124432
+      ],
+      "sameModelKoreaCards": 4,
+      "otherKoreaCards": 4
+    },
+    "scope": {
+      "methods": [
+        "GET"
+      ],
+      "maximumRequests": 2,
+      "perRequestMs": 30000,
+      "totalMs": 60000,
+      "maxBytes": 4194304,
+      "retries": 0,
+      "markets": [
+        "korea",
+        "china"
+      ],
+      "savedReadersOnlyBySourceReview": true,
+      "japanIncluded": false
+    }
+  },
+  "requestAccounting": {
+    "postAcceptancePublicGets": 24,
+    "core": 17,
+    "originalPhotoAndHtml": 3,
+    "savedChinaRecommendations": 2,
+    "identicalHtmlAndDiscoveryRecovery": 2,
+    "offlineResolutionRequests": 0,
+    "priorProgressHealthGetsExcluded": 1,
+    "nativeCodeBrowserRequestsExcluded": true,
+    "retries": 0,
+    "redirectsFollowed": 0
+  },
+  "sourceAndWriteScope": {
+    "toolsCalledOnlyPublicAvtocenaGetEndpoints": true,
+    "koreaAndChinaRecommendationsUseSavedReadersBySourceReview": true,
+    "photoProxyMayReadSavedSourceImageOnCacheMiss": true,
+    "newCatalogSourceRefreshRequested": false,
+    "authenticatedWritesRequested": false
+  },
+  "separateNativeBrowserEvidence": {
+    "reportReference": "2026-12-05-korea-code103.json",
+    "liveReportSha256": "06019e285be439e697c67ef5b009cc0d998d312f5921c4c9309ded9cae88444b",
+    "passed": true,
+    "checkedAt": "2026-12-04T18:44:18.403Z",
+    "apiRequests": 10,
+    "siteRequests": 156,
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "unexpectedRequests": 0
+  },
+  "reproducibleOwnerArtifact": {
+    "fileName": "avtocena-korea12-public-verification-2026-12-05.zip",
+    "bytes": 194634,
+    "sha256": "591e9ca72dfecd4640449f1aa0357471a6e13e9f8274fe2c648c616651df2b9f",
+    "files": 19,
+    "zipCrcVerified": true,
+    "saved": true,
+    "includesExactCapturedHtmlAndDiscovery": true,
+    "includesNoSourceRepositoryCopy": true
+  },
+  "limits": {
+    "htmlResolutionExecutesNoJavascriptAndDoesNotProveHydration": true,
+    "hydrationAndHistoryInspectionProvedBySeparateNativeBrowser": true,
+    "allImagesWereNotRequested": true,
+    "japanCrossMarketAdapterIsNotImplementedInThisSavedPath": true,
+    "japanCrossMarketCoverageClaimed": false,
+    "fullSource4RehashClaimed": false,
+    "dataRetentionCompletionClaimedByThisReport": false
+  },
+  "nextStep": "Confirm actual six-target retention completion, then observe final current-generation preservation."
+}
