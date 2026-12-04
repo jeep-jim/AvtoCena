@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {KOREA_LOCAL_CODE_SCOPE,KOREA_LOCAL_TIMING_POLICY,KOREA_LOCAL_RETAINED_RUNTIME,
@@ -18,6 +19,38 @@ function report(){return {version:1,kind:'korea-local-browser-v1',codeScope:KORE
   catalogPassed:true,filterPassed:true,paginationPassed:true,sameCityDetailPassed:true,historyPassed:true,inspectionPassed:true,
   identityPassed:true,readOnlyBrowserFence:true,generationPinnedPassed:true,productionMutations:0,directSupplierApiRequests:0,
   unexpectedRequests:0,apiRequests:10,siteRequests:50,elapsedMs:1500,checkedAt:'2026-12-03T21:00:00.000Z'};}
+
+test('the current Korea release runs one image producer after its exact fixture and before receipt consumption',()=>{
+  const workflow=readFileSync(new URL('../.github/workflows/catalog-next-china-photo-release.yml',import.meta.url),'utf8');
+  const plan=JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/china-code-serving-plan.json',import.meta.url),'utf8'));
+  const scope=checkedCatalogCodeScope(plan);
+  assert.equal(scope,KOREA_LOCAL_CODE_SCOPE);
+  const steps=workflow.split(/\n      - /).slice(1);
+  const locate=command=>{
+    const selected=steps.map((text,index)=>({text,index})).filter(row=>row.text.includes(command));
+    assert.equal(selected.length,1,command);return selected[0];
+  };
+  const runsForScope=step=>{
+    const condition=step.text.match(/^        if: (.+)$/m)?.[1];
+    assert(condition,'image producer must have an explicit scope');
+    return condition.split(/\s+\|\|\s+/).map(clause=>{
+      const match=clause.match(/^steps\.photo_scope\.outputs\.scope == '([a-z0-9-]+)'$/);
+      assert(match,'unexpected scope predicate');return match[1];
+    }).includes(scope);
+  };
+  const verify=locate('scripts/catalog-next/code-entry.mjs --verify');
+  const fixture=locate('node --import tsx tests/browser/paid-korea-report.mjs');
+  const build=locate('scripts/catalog-next/code-entry.mjs --build');
+  const restore=locate('scripts/catalog-next/restore-photo-image.mjs --run');
+  const publish=locate('scripts/catalog-next/code-entry.mjs --run');
+  const producers=[build,restore].filter(runsForScope);
+  assert.equal(producers.length,1,'publication requires exactly one image-receipt producer for its scope');
+  assert.equal(producers[0].index,build.index,'Korea requires its freshly verified runtime image');
+  assert(runsForScope(fixture));
+  assert(verify.index<fixture.index&&fixture.index<build.index&&build.index<publish.index);
+  assert.match(build.text,/CHINA_BUILD_DOCKER_HOST: \$\{\{ steps\.photo_docker\.outputs\.sock \}\}/);
+  assert.doesNotMatch(build.text,/continue-on-error|\|\|\s*(?:true|:)/);
+});
 
 test('Korea scope cannot borrow a Japan policy, partial file set or an unbound reviewed runtime',()=>{
   const plan={...KOREA_LOCAL_EXACT_SOURCE_PROOF,codeScope:KOREA_LOCAL_CODE_SCOPE,runtimeFiles:[...KOREA_LOCAL_CODE_PATHS],
