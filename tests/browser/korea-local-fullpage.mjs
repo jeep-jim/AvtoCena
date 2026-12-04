@@ -7,9 +7,11 @@ import net from 'node:net';
 import {createHash} from 'node:crypto';
 import {spawn,execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {checkedKoreaLiveSearch,checkedKoreaLiveReport} from '../../scripts/catalog-next/korea-local-live.mjs';
-import {createKoreaLiveDiagnostics,koreaLiveDetailPathMatches,readKoreaLiveDomSnapshot}
+import {checkedKoreaLiveSearch,checkedKoreaLiveReport,waitForKoreaReportTriggerReady} from '../../scripts/catalog-next/korea-local-live.mjs';
+import {createKoreaLiveDiagnostics,koreaLiveDetailPathMatches,readKoreaLiveDomSnapshot,koreaLiveReportTriggerReady}
   from '../../scripts/catalog-next/korea-local-live-diagnostics.mjs';
+import {koreaFullpageAsyncScripts,createKoreaFullpageScriptHold,koreaFullpageTwoFrames}
+  from '../helpers/korea-local-fullpage-delay.mjs';
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 const MAX_MS=420000, MAX_BYTES=4*1024**2, CITY='Новокузнецк';
@@ -23,6 +25,7 @@ const report={version:1,kind:'korea-local-fullpage-browser-v1',mode:'exact-runti
 const diagnostics=createKoreaLiveDiagnostics();
 let working,server,browser,page,reportDir,timeout=false,budgetExceeded=false,serverOutput=Buffer.alloc(0);
 const children=new Set();
+const scriptHolds=new Set();
 const stage=value=>{report.stage=value;console.log(JSON.stringify({kind:report.kind,stage:value}));};
 const stop=child=>{if(child?.pid){try{process.kill(-child.pid,'SIGTERM');}catch{}}};
 const totalTimer=setTimeout(()=>{timeout=true;for(const child of children)stop(child);void browser?.close().catch(()=>{});},MAX_MS);
@@ -158,15 +161,16 @@ try{
   }
   need(htmlResponse.status===200,'detail_ssr');const html=await boundedBody(htmlResponse);
   report.ssr={status:htmlResponse.status,bytes:html.length,sha256:hash(html)};
+  const asyncScripts=koreaFullpageAsyncScripts(html.toString('utf8'),origin);
   diagnostics.phase('browser_import');stage('browser_import');
   const playwright=await import(process.env.PLAYWRIGHT_MODULE||'playwright');const {chromium}=playwright.chromium?playwright:playwright.default;
   diagnostics.phase('browser_launch');stage('browser_launch');
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking']});
-  let verifiedLot=null;
-  for(const width of [390,1440]){
-    diagnostics.phase('context_create',width);const context=await browser.newContext({viewport:{width,height:1000},serviceWorkers:'block'});
-    page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);
-    let hadPageError=false;page.on('pageerror',error=>{hadPageError=true;diagnostics.pageError(error);});
+  async function openContext(width,{holdScripts=false}={}){
+    const context=await browser.newContext({viewport:{width,height:1000},serviceWorkers:'block'});
+    const currentPage=await context.newPage();currentPage.setDefaultTimeout(20000);currentPage.setDefaultNavigationTimeout(45000);
+    let hadPageError=false;currentPage.on('pageerror',error=>{hadPageError=true;diagnostics.pageError(error);});
+    const hold=holdScripts?createKoreaFullpageScriptHold(asyncScripts,origin):null;if(hold)scriptHolds.add(hold);
     await context.route('**/*',async route=>{
       const request=route.request(),url=new URL(request.url());let blocked;
       if(url.origin!==origin)blocked='external';else if(!['GET','HEAD'].includes(request.method()))blocked='method';
@@ -176,9 +180,39 @@ try{
       if(blocked){diagnostics.blocked(blocked);await route.abort('blockedbyclient');return;}
       const api=url.pathname.startsWith('/api/');
       if(timeout||Date.now()>=deadline||report.siteRequests>=256||api&&report.apiRequests>=32){budgetExceeded=true;diagnostics.blocked('budget');await route.abort('blockedbyclient');return;}
-      report.siteRequests++;if(api)report.apiRequests++;await route.continue();
+      report.siteRequests++;if(api)report.apiRequests++;
+      if(hold)await hold.forward(route);else await route.continue();
     });
-    const observed={width,historyPassed:false,inspectionPassed:false};report.viewportResults.push(observed);
+    return {context,page:currentPage,hold,hadPageError:()=>hadPageError};
+  }
+  // Demonstrate the old observer's race on a real SSR page: with both actual
+  // Next bootstrap scripts held, a normal click cannot reach React. Releasing
+  // unchanged JS then installing the handler must not invent a past click.
+  stage('fault_old_context');diagnostics.phase('context_create',390);
+  const old=await openContext(390,{holdScripts:true});page=old.page;
+  const oldProof={kind:'korea-delayed-script-old-click-proof-v1',width:390,triggerClicks:0,passed:false,
+    productionCauseEstablished:false};report.oldClickFaultProof=oldProof;
+  const oldBefore={api:report.apiRequests,site:report.siteRequests};
+  diagnostics.phase('detail_navigation',390);await page.goto(detail,{waitUntil:'domcontentloaded'});
+  const oldTrigger=page.locator('[data-korea-report-trigger]:visible');await oldTrigger.waitFor();
+  oldProof.before=await page.evaluate(readKoreaLiveDomSnapshot);
+  need(old.hold.snapshot().bootstrapHeld&&oldProof.before.trigger.handlerReady===false
+    &&oldProof.before.trigger.expanded===false&&oldProof.before.counts.panels.total===0,'fault_before');
+  diagnostics.phase('detail_trigger_click');stage('fault_old_click');oldProof.triggerClicks++;await oldTrigger.click();
+  await old.hold.release();diagnostics.phase('detail_trigger_ready');stage('fault_old_hydration');
+  const oldReady=await waitForKoreaReportTriggerReady(oldTrigger,{deadline});
+  try{need(await oldReady.evaluate(koreaLiveReportTriggerReady),'fault_hydrated');await koreaFullpageTwoFrames(page);}
+  finally{await oldReady.dispose().catch(()=>{});}
+  oldProof.after=await page.evaluate(readKoreaLiveDomSnapshot);Object.assign(oldProof,old.hold.snapshot());
+  need(oldProof.triggerClicks===1&&oldProof.after.trigger.handlerReady===true&&oldProof.after.trigger.expanded===false
+    &&oldProof.after.counts.panels.total===0&&!old.hadPageError(),'fault_old_click_replayed');
+  oldProof.apiRequests=report.apiRequests-oldBefore.api;oldProof.siteRequests=report.siteRequests-oldBefore.site;oldProof.passed=true;
+  await old.context.close();scriptHolds.delete(old.hold);page=null;
+  let verifiedLot=null;
+  for(const width of [390,1440]){
+    diagnostics.phase('context_create',width);const current=await openContext(width,{holdScripts:width===390});
+    const {context,hold}=current;page=current.page;
+    const observed={width,historyPassed:false,inspectionPassed:false,triggerClicks:0};report.viewportResults.push(observed);
     diagnostics.phase('detail_navigation',width);stage('detail_navigation_'+width);
     const response=await page.goto(detail,{waitUntil:'domcontentloaded'});
     const url=new URL(page.url());diagnostics.navigation({status:response?.status(),originMatches:url.origin===origin,
@@ -186,9 +220,22 @@ try{
       cutMatches:url.searchParams.get('preparedCut')===fixture.target.generationId});
     diagnostics.phase('detail_url');need(url.searchParams.get('city')===CITY&&url.searchParams.get('preparedCut')===fixture.target.generationId,'detail_url');
     diagnostics.phase('detail_trigger');stage('detail_trigger_'+width);const trigger=page.locator('[data-korea-report-trigger]:visible');await trigger.waitFor();
-    diagnostics.phase('detail_price');const body=await page.locator('body').innerText();
-    need(body.replace(/[^0-9]/g,'').includes(String(Math.round(car.totalRub))),'same_city_price');
-    diagnostics.phase('detail_trigger_click');stage('detail_trigger_click_'+width);await trigger.click();
+    diagnostics.phase('detail_trigger_ready');stage('detail_trigger_ready_'+width);
+    let ready;
+    if(hold){
+      need(hold.snapshot().bootstrapHeld&&await trigger.evaluate(koreaLiveReportTriggerReady)===false,'fault_before');
+      let settled=false;const pending=waitForKoreaReportTriggerReady(trigger,{deadline});
+      void pending.then(()=>{settled=true;},()=>{settled=true;});
+      await koreaFullpageTwoFrames(page);need(!settled,'fault_readiness_early');
+      observed.readinessWaitedWhileScriptsHeld=true;
+      await hold.release();ready=await pending;Object.assign(observed,hold.snapshot());
+    }else ready=await waitForKoreaReportTriggerReady(trigger,{deadline});
+    try{
+      observed.handlerReadyBeforeClick=await ready.evaluate(koreaLiveReportTriggerReady);need(observed.handlerReadyBeforeClick,'fault_hydrated');
+      diagnostics.phase('detail_price');const body=await page.locator('body').innerText();
+      need(body.replace(/[^0-9]/g,'').includes(String(Math.round(car.totalRub))),'same_city_price');
+      diagnostics.phase('detail_trigger_click');stage('detail_trigger_click_'+width);observed.triggerClicks++;await ready.click();
+    }finally{await ready.dispose().catch(()=>{});}
     diagnostics.phase('detail_panel');stage('detail_panel_'+width);const panel=page.locator('[data-paid-korea-report-panel]:visible');await panel.waitFor();
     for(const kind of ['history','inspection']){
       admit();diagnostics.phase('report_button',width,kind);stage('report_'+kind+'_'+width);
@@ -216,9 +263,9 @@ try{
       need(await section.getByText('Не удалось загрузить отчёт. Попробуйте ещё раз позже.',{exact:true}).count()===0,'report_render');
     }
     diagnostics.phase('viewport_overflow');need(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow');
-    diagnostics.phase('viewport_page_errors');need(!hadPageError,'page_error');
+    diagnostics.phase('viewport_page_errors');need(!current.hadPageError()&&observed.triggerClicks===1,'page_error');
     observed.dom=await page.evaluate(readKoreaLiveDomSnapshot);observed.sameCityPricePassed=true;
-    await context.close();page=null;
+    await context.close();if(hold)scriptHolds.delete(hold);page=null;
   }
   diagnostics.phase('final_health');stage('final_health');admit();
   const finalHealth=await json('/api/health',{korea:false});
@@ -229,13 +276,17 @@ try{
   const allowedCodes=new Set(['paths','plan','runtime_head','runtime_tree','runtime_files','runtime_path','fixture_prepare','fixture_contract',
     'next_exit','next_ready','http','generation_headers','response_size','health','pagination_coverage','pagination','priced_detail',
     'filter','detail_ssr','detail_origin','detail_redirect','detail_url','same_city_price','report_http','report_size','report_origin','history_fixture','history_count',
-    'report_render','overflow','page_error','deadline','budget'].map(code=>'korea_fullpage_'+code));
+    'report_render','overflow','page_error','deadline','budget','async_scripts','fault_before','fault_hydrated',
+    'fault_old_click_replayed','fault_readiness_early'].map(code=>'korea_fullpage_'+code));
   report.errorCode=allowedCodes.has(error?.message)?error.message:null;
   report.failureDiagnostic=await diagnostics.failure(error,{page,deadline});
   if(page&&reportDir)await page.screenshot({path:path.join(reportDir,'failure.png'),fullPage:false,timeout:2000}).catch(()=>{});
   process.exitCode=1;
 }finally{
-  clearTimeout(totalTimer);await browser?.close().catch(()=>{});
+  // Resolve held gates first, then close the browser before waiting for route
+  // protocol settlement. Failed transports must not postpone that close.
+  const released=Promise.allSettled([...scriptHolds].map(hold=>hold.release()));
+  await browser?.close().catch(()=>{});await released;clearTimeout(totalTimer);
   for(const child of children)stop(child);
   if(children.size)await wait(500);
   for(const child of children){try{process.kill(-child.pid,'SIGKILL');}catch{}}

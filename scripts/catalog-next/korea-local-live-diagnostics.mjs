@@ -2,12 +2,12 @@ import {createHash} from 'node:crypto';
 
 export const KOREA_LIVE_DIAGNOSTIC_LIMITS=Object.freeze({snapshotMs:750,messageChars:4096,pageErrors:8,domNodes:64,bytes:8192});
 const phases=new Set(['initial','health','search_first','search_warm','search_page2','search_filter','browser_import','browser_launch',
-  'context_create','detail_navigation','detail_url','detail_trigger','detail_price','detail_trigger_click','detail_panel',
+  'context_create','detail_navigation','detail_url','detail_trigger','detail_price','detail_trigger_ready','detail_trigger_click','detail_panel',
   'report_button','report_response','report_identity','report_render','viewport_overflow','viewport_page_errors',
   'final_health','final_budget','report_binding']);
 const codes=new Set(['binding','oracle_size','oracle','search','items','report_request','generation_headers','report_identity',
   'budget','origin','http','response_size','health','warm','pagination_coverage','pagination','priced_detail','filter','detail_url',
-  'same_city_price','report_http','report_size','history_counts','report_render','overflow','page_error','report_binding']
+  'same_city_price','trigger_readiness','report_http','report_size','history_counts','report_render','overflow','page_error','report_binding']
   .map(code=>'korea_local_live_'+code));
 const blockKinds=['external','method','image','api','other_market_search','budget'];
 const own=(value,key)=>{try{const field=Object.getOwnPropertyDescriptor(value,key);return field&&Object.hasOwn(field,'value')?field.value:undefined;}catch{return undefined;}};
@@ -39,20 +39,68 @@ export function koreaLiveErrorDiagnostic(error){
     ...(react?{reactCode:Number(react[1])}:{})};
 }
 
+/** The pinned React18 package and Next15 App Router's bundled ReactDOM both
+ * dispatch onClick from this own props slot. A DOM onclick can be React's noop.
+ * Observe ownership only: never call a handler or return any props/record data. */
+export function koreaLiveReportTriggerReady(node){
+  try{
+    if(!node?.isConnected||node.tagName!=='BUTTON'||node.disabled||!node.hasAttribute('data-korea-report-trigger'))return false;
+    const keys=Object.getOwnPropertyNames(node).filter(key=>key.startsWith('__reactProps$'));
+    if(keys.length!==1)return false;
+    const props=Object.getOwnPropertyDescriptor(node,keys[0])?.value;
+    return !!props&&typeof props==='object'
+      &&Object.getOwnPropertyDescriptor(props,'type')?.value==='button'
+      &&Object.getOwnPropertyDescriptor(props,'data-korea-report-trigger')?.value===true
+      &&typeof Object.getOwnPropertyDescriptor(props,'onClick')?.value==='function'
+      &&!Object.getOwnPropertyDescriptor(props,'disabled')?.value;
+  }catch{return false;}
+}
+
 /** Executed once in the failed page. No text, attributes, URLs or offer data
- * are returned, and each visibility scan stops after 64 matching elements. */
+ * are returned, and each visibility scan stops after 64 matching elements.
+ * Only the unique visible trigger contributes fixed readiness/expanded flags. */
 export function readKoreaLiveDomSnapshot(){
   const selectors={triggers:'[data-korea-report-trigger]',panels:'[data-paid-korea-report-panel]',
     historyButtons:'[data-korea-report-section="history"] > button',inspectionButtons:'[data-korea-report-section="inspection"] > button',
     cookieNotices:'.ac-cookie-notice'};
-  const result={readyState:document.readyState,counts:{}};
+  const result={readyState:document.readyState,counts:{},trigger:{handlerReady:null,expanded:null,
+    wrapperPresent:null,wrapperVisible:null,loadingStatusVisible:null}};
+  let selectedTrigger=null;
   for(const [name,selector] of Object.entries(selectors)){
     const nodes=document.querySelectorAll(selector),limit=Math.min(nodes.length,64);let visible=0;
     for(let index=0;index<limit;index++){
       const node=nodes[index],style=getComputedStyle(node),box=node.getBoundingClientRect();
-      if(style.display!=='none'&&style.visibility!=='hidden'&&style.visibility!=='collapse'&&box.width>0&&box.height>0)visible++;
+      if(style.display!=='none'&&style.visibility!=='hidden'&&style.visibility!=='collapse'&&box.width>0&&box.height>0){
+        visible++;if(name==='triggers')selectedTrigger=node;
+      }
     }
     result.counts[name]={total:limit,visible,truncated:nodes.length>limit};
+  }
+  if(result.counts.triggers.visible===1&&!result.counts.triggers.truncated){
+    // Kept self-contained because Playwright serializes this one DOM snapshot.
+    // Match the readiness predicate without exporting keys, props or handlers.
+    try{
+      const node=selectedTrigger,expanded=node.getAttribute('aria-expanded');
+      result.trigger.expanded=expanded==='true'?true:expanded==='false'?false:null;
+      const controls=node.getAttribute('aria-controls'),wrapper=typeof controls==='string'&&controls?document.getElementById(controls):null;
+      const shown=element=>{
+        if(!element)return false;
+        const style=getComputedStyle(element),box=element.getBoundingClientRect();
+        return style.display!=='none'&&style.visibility!=='hidden'&&style.visibility!=='collapse'&&box.width>0&&box.height>0;
+      };
+      result.trigger.wrapperPresent=!!wrapper;result.trigger.wrapperVisible=shown(wrapper);
+      // The pinned Disclosure's Suspense fallback is a direct status child.
+      // Never inspect its text or report section contents.
+      result.trigger.loadingStatusVisible=shown(wrapper?.querySelector(':scope > [role="status"]'));
+      const keys=Object.getOwnPropertyNames(node).filter(key=>key.startsWith('__reactProps$'));
+      const props=keys.length===1?Object.getOwnPropertyDescriptor(node,keys[0])?.value:undefined;
+      result.trigger.handlerReady=!!(node.isConnected&&node.tagName==='BUTTON'&&!node.disabled
+        &&node.hasAttribute('data-korea-report-trigger')&&props&&typeof props==='object'
+        &&Object.getOwnPropertyDescriptor(props,'type')?.value==='button'
+        &&Object.getOwnPropertyDescriptor(props,'data-korea-report-trigger')?.value===true
+        &&typeof Object.getOwnPropertyDescriptor(props,'onClick')?.value==='function'
+        &&!Object.getOwnPropertyDescriptor(props,'disabled')?.value);
+    }catch{/* Unknown readiness remains unknown; no page fields are exported. */}
   }
   return result;
 }
@@ -64,17 +112,22 @@ function checkedSnapshot(value){
     counts[name]={total:count(own(row,'total'),KOREA_LIVE_DIAGNOSTIC_LIMITS.domNodes),
       visible:count(own(row,'visible'),KOREA_LIVE_DIAGNOSTIC_LIMITS.domNodes),truncated:bool(own(row,'truncated'))};
   }
-  return {readyState:['loading','interactive','complete'].includes(state)?state:null,counts};
+  const trigger=own(value,'trigger');
+  return {readyState:['loading','interactive','complete'].includes(state)?state:null,counts,
+    trigger:Object.fromEntries(['handlerReady','expanded','wrapperPresent','wrapperVisible','loadingStatusVisible']
+      .map(key=>[key,bool(own(trigger,key))]))};
 }
 
 export function createKoreaLiveDiagnostics({now=Date.now}={}){
   let phase='initial',viewport=null,kind=null,pageErrorCount=0;
   const pageErrors=[],blocked=Object.fromEntries(blockKinds.map(name=>[name,0]));
+  const scriptResponses={'2xx':0,'3xx':0,'4xx':0,'5xx':0};let scriptFailed=0;
   const navigation={status:null,originMatches:null,pathMatches:null,cityMatches:null,cutMatches:null};
   const setPhase=(next,width=viewport,section=null)=>{
     phase=phases.has(next)?next:'initial';viewport=[390,1440].includes(width)?width:null;
     kind=['history','inspection'].includes(section)?section:null;
     if(next==='detail_navigation')for(const key of Object.keys(navigation))navigation[key]=null;
+    if(next==='context_create'){for(const key of Object.keys(scriptResponses))scriptResponses[key]=0;scriptFailed=0;}
   };
   return {
     phase:setPhase,
@@ -86,6 +139,11 @@ export function createKoreaLiveDiagnostics({now=Date.now}={}){
       }
     },
     blocked(name){if(blockKinds.includes(name))blocked[name]=Math.min(1000000,blocked[name]+1);},
+    scriptResponse(status){
+      if(Number.isSafeInteger(status)&&status>=200&&status<=599){const key=Math.floor(status/100)+'xx';
+        scriptResponses[key]=Math.min(1000000,scriptResponses[key]+1);}
+    },
+    scriptFailed(){scriptFailed=Math.min(1000000,scriptFailed+1);},
     pageError(error){
       pageErrorCount=Math.min(1000000,pageErrorCount+1);
       if(pageErrors.length<KOREA_LIVE_DIAGNOSTIC_LIMITS.pageErrors)pageErrors.push({viewport,...koreaLiveErrorDiagnostic(error)});
@@ -93,6 +151,7 @@ export function createKoreaLiveDiagnostics({now=Date.now}={}){
     async failure(error,{page,deadline}={}){
       const result={version:1,kind:'korea-local-browser-failure-v1',phase,viewport,reportKind:kind,
         error:koreaLiveErrorDiagnostic(error),navigation:{...navigation},blockedRequests:{...blocked},
+        scriptRequests:{scope:'current_viewport',responseStatuses:{...scriptResponses},failed:scriptFailed},
         pageErrors:{count:pageErrorCount,omitted:Math.max(0,pageErrorCount-pageErrors.length),samples:[...pageErrors]},
         snapshot:{status:'unavailable',reason:'no_page'}};
       const remaining=Number.isFinite(deadline)?Math.max(0,deadline-now()):0;

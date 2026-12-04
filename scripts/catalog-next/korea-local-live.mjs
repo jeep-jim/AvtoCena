@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {KOREA_LOCAL_CODE_SCOPE,KOREA_LOCAL_TIMING_POLICY,checkedKoreaLocalTarget} from './korea-local-code-scope.mjs';
 import {koreaLocalLiveAcceptancePassed} from './korea-local-code-browser.mjs';
-import {createKoreaLiveDiagnostics,koreaLiveDetailPathMatches} from './korea-local-live-diagnostics.mjs';
+import {createKoreaLiveDiagnostics,koreaLiveDetailPathMatches,koreaLiveReportTriggerReady} from './korea-local-live-diagnostics.mjs';
 const ORIGIN='https://avtocena.com', CITY='Новокузнецк', MAX_BYTES=4*1024**2;
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 const need=(value,code)=>{if(!value)throw Error('korea_local_live_'+code);};
@@ -41,6 +41,22 @@ export function checkedKoreaLiveReport(value,{offerId,kind,expectedLot=null,targ
     && (expectedLot===null||value.lot===expectedLot),'report_identity');
   need(url.searchParams.get('lot')===value.lot,'report_request');
   return value.lot;
+}
+
+/** A visible server-rendered button is not proof that React owns its click.
+ * Bind readiness to the exact element subsequently clicked once. The existing
+ * 20s action bound and the original overall deadline both remain in force. */
+export async function waitForKoreaReportTriggerReady(trigger,{deadline,now=Date.now}={}){
+  need(Number.isFinite(deadline)&&typeof now==='function','trigger_readiness');
+  const until=Math.min(deadline,now()+20000);
+  const remaining=()=>{const value=until-now();need(value>0,'budget');return value;};
+  let handle,ready;
+  try{
+    handle=await trigger.elementHandle({timeout:remaining()});need(handle,'trigger_readiness');
+    ready=await trigger.page().waitForFunction(koreaLiveReportTriggerReady,handle,{timeout:remaining()});
+    return handle;
+  }catch(error){await handle?.dispose().catch(()=>{});throw error;}
+  finally{await ready?.dispose().catch(()=>{});}
 }
 export async function runKoreaLocalLive({environment=process.env,fetcher=globalThis.fetch}={}) {
   const started=Date.now(),deadline=started+240000;
@@ -116,8 +132,16 @@ export async function runKoreaLocalLive({environment=process.env,fetcher=globalT
       const page=await context.newPage();currentPage=page;page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);
       const errors=[];page.on('pageerror',error=>{if(errors.length===0)errors.push('page_error');diagnostics.pageError(error);});
       page.on('response',response=>{
-        try{if(response.request().isNavigationRequest()&&response.frame()===page.mainFrame())diagnostics.navigation({status:response.status()});}
+        try{
+          const request=response.request();
+          if(request.resourceType()==='script'&&new URL(response.url()).origin===ORIGIN)diagnostics.scriptResponse(response.status());
+          if(request.isNavigationRequest()&&response.frame()===page.mainFrame())diagnostics.navigation({status:response.status()});
+        }
         catch{/* A diagnostic event cannot affect acceptance or request handling. */}
+      });
+      page.on('requestfailed',request=>{
+        try{if(request.resourceType()==='script'&&new URL(request.url()).origin===ORIGIN)diagnostics.scriptFailed();}
+        catch{/* Do not inspect/export a failure message, URL or response body. */}
       });
       await context.route('**/*',async route=>{
         const request=route.request(),url=new URL(request.url());
@@ -146,10 +170,15 @@ export async function runKoreaLocalLive({environment=process.env,fetcher=globalT
       need(new URL(page.url()).searchParams.get('city')===CITY&&new URL(page.url()).searchParams.get('preparedCut')===target.generationId,'detail_url');
       diagnostics.phase('detail_trigger',width);
       const trigger=page.locator('[data-korea-report-trigger]:visible');await trigger.waitFor();
-      diagnostics.phase('detail_price',width);
-      const body=await page.locator('body').innerText();need(digits(body).includes(String(Math.round(car.totalRub))),'same_city_price');
-      diagnostics.phase('detail_trigger_click',width);
-      await trigger.click();const panel=page.locator('[data-paid-korea-report-panel]:visible');
+      diagnostics.phase('detail_trigger_ready',width);
+      const readyTrigger=await waitForKoreaReportTriggerReady(trigger,{deadline});
+      try{
+        diagnostics.phase('detail_price',width);
+        const body=await page.locator('body').innerText();need(digits(body).includes(String(Math.round(car.totalRub))),'same_city_price');
+        diagnostics.phase('detail_trigger_click',width);
+        await readyTrigger.click();
+      }finally{await readyTrigger.dispose().catch(()=>{});}
+      const panel=page.locator('[data-paid-korea-report-panel]:visible');
       diagnostics.phase('detail_panel',width);await panel.waitFor();
       for(const kind of ['history','inspection']){
         diagnostics.phase('report_button',width,kind);

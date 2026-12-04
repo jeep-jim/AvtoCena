@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "korea-live-browser-recovery-v1",
   "market": "korea",
-  "status": "production_panel_timeout_observed_interaction_readiness_probe_pending",
+  "status": "isolated_desktop_panel_timeout_reproduced_readiness_fault_proof_pending",
   "failedRelease": {
     "runId": 47347383030,
     "jobId": 145090514119,
@@ -57,14 +57,14 @@
         "version": 1,
         "kind": "korea-server-timing-observation-v1",
         "release": "a2305966a5144be2aa3410a3826520bc63b785d4",
-        "nonce": "03f7aefc814bf9d048e3887d4b18ac17",
         "timingPolicy": "korea-functional-observed-timing-v1",
         "speedGateRequired": false,
         "speedPassed": null,
         "timingObserved": true,
         "broadServerBenchmarkExecuted": false,
         "healthSeconds": 0.0043,
-        "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
+        "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59",
+        "nonceSha256": "e9c5b4c5afb0399af4c1b4fcd46457e5b20f7cb44ea57ff719891317af1571c7"
       },
       "recovered": true,
       "appImageCleanup": {
@@ -95,7 +95,6 @@
       "kind": "korea-local-browser-v1",
       "codeScope": "catalog-korea-local-v1",
       "release": "a2305966a5144be2aa3410a3826520bc63b785d4",
-      "nonce": "03f7aefc814bf9d048e3887d4b18ac17",
       "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
       "oracleSha256": "aa4ad7f7f0ba361a330ea0cb9f5e221ea9fae3df1a276b26647ced4d1289244d",
       "koreaTarget": {
@@ -122,7 +121,8 @@
       "apiRequests": 5,
       "siteRequests": 72,
       "elapsedMs": 31722,
-      "checkedAt": "2026-12-04T14:10:41.648Z"
+      "checkedAt": "2026-12-04T14:10:41.648Z",
+      "nonceSha256": "e9c5b4c5afb0399af4c1b4fcd46457e5b20f7cb44ea57ff719891317af1571c7"
     }
   },
   "observations": {
@@ -401,14 +401,14 @@
         "version": 1,
         "kind": "korea-server-timing-observation-v1",
         "release": "a2305966a5144be2aa3410a3826520bc63b785d4",
-        "nonce": "6bf7597e37c939b74c8bad768c624fd7",
         "timingPolicy": "korea-functional-observed-timing-v1",
         "speedGateRequired": false,
         "speedPassed": null,
         "timingObserved": true,
         "broadServerBenchmarkExecuted": false,
         "healthSeconds": 0.003,
-        "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
+        "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59",
+        "nonceSha256": "7fb8502c74c28c536d968dad9d496fb1f7bc98d87db758b8885cd211f8181fa7"
       },
       "recovered": true,
       "appImageCleanup": {
@@ -435,7 +435,6 @@
       "kind": "korea-local-browser-v1",
       "codeScope": "catalog-korea-local-v1",
       "release": "a2305966a5144be2aa3410a3826520bc63b785d4",
-      "nonce": "6bf7597e37c939b74c8bad768c624fd7",
       "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
       "oracleSha256": "aa4ad7f7f0ba361a330ea0cb9f5e221ea9fae3df1a276b26647ced4d1289244d",
       "koreaTarget": {
@@ -526,7 +525,8 @@
             }
           }
         }
-      }
+      },
+      "nonceSha256": "7fb8502c74c28c536d968dad9d496fb1f7bc98d87db758b8885cd211f8181fa7"
     },
     "browserArtifact": {
       "id": 15853429419,
@@ -549,5 +549,203 @@
       "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
     },
     "interpretation": "The navigation, price check and Playwright click completed; the visible report panel did not appear before timeout. React onClick execution was not measured. Hydration timing and a delayed component are not yet established as the cause."
+  },
+  "subsequentIsolatedBrowserFailure": {
+    "runId": 47363577715,
+    "jobId": 145147278506,
+    "controllerSha": "4f48055b5be3af341c412a5f88d8bfd5ce13d827",
+    "conclusion": "failure",
+    "artifactId": 15856007814,
+    "artifactZipSha256": "8dc61b307288c16fd236adabd95814284a9e0d54f5b5145fa65111fc1e9508c2",
+    "report": {
+      "version": 1,
+      "kind": "korea-local-fullpage-browser-v1",
+      "mode": "exact-runtime-next-development",
+      "passed": false,
+      "widths": [
+        390,
+        1440
+      ],
+      "sourceRows": 40,
+      "sourceApiCalls": 0,
+      "productionMutations": 0,
+      "responseSubstitutions": 0,
+      "serverNetwork": "loopback_only",
+      "apiRequests": 7,
+      "siteRequests": 74,
+      "viewportResults": [
+        {
+          "width": 390,
+          "historyPassed": true,
+          "inspectionPassed": true,
+          "dom": {
+            "readyState": "complete",
+            "counts": {
+              "triggers": {
+                "total": 2,
+                "visible": 1,
+                "truncated": false
+              },
+              "panels": {
+                "total": 1,
+                "visible": 1,
+                "truncated": false
+              },
+              "historyButtons": {
+                "total": 1,
+                "visible": 1,
+                "truncated": false
+              },
+              "inspectionButtons": {
+                "total": 1,
+                "visible": 1,
+                "truncated": false
+              },
+              "cookieNotices": {
+                "total": 1,
+                "visible": 1,
+                "truncated": false
+              }
+            }
+          },
+          "sameCityPricePassed": true
+        },
+        {
+          "width": 1440,
+          "historyPassed": false,
+          "inspectionPassed": false
+        }
+      ],
+      "stage": "detail_panel_1440",
+      "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "runtimeTree": "947dad15da4855adca29bf1f51def9a2024992c7",
+      "fixtureTest": {
+        "exitCode": 0,
+        "outputSha256": "f50fe12af681cdf9089a67d445c586e1b136f1899efc523bda151944113fdbbd"
+      },
+      "koreaTarget": {
+        "generationId": "gen_korea_47000000001_1",
+        "manifestSha256": "172756838a7cfa65d64836a3b19554f4a1b37d05c574f1e84f85454efe56c909"
+      },
+      "lastApiStatus": 200,
+      "catalogPassed": true,
+      "filterPassed": true,
+      "paginationPassed": true,
+      "ssrPreparationRequests": 2,
+      "ssr": {
+        "status": 200,
+        "bytes": 371455,
+        "sha256": "8b39975c9b7ec3154ee4a98dec2ab6b44201a4a1bf309745dad8b90dcce1bfb2"
+      },
+      "errorCode": null,
+      "failureDiagnostic": {
+        "version": 1,
+        "kind": "korea-local-browser-failure-v1",
+        "phase": "detail_panel",
+        "viewport": 1440,
+        "reportKind": null,
+        "error": {
+          "category": "timeout",
+          "code": null,
+          "messageSha256": "d915132920e3d7650f64010fec62076b3fec9e91f308de03c6a95ab2d7d9f9d1",
+          "messageTruncated": false
+        },
+        "navigation": {
+          "status": 200,
+          "originMatches": true,
+          "pathMatches": true,
+          "cityMatches": true,
+          "cutMatches": true
+        },
+        "blockedRequests": {
+          "external": 0,
+          "method": 2,
+          "image": 25,
+          "api": 12,
+          "other_market_search": 0,
+          "budget": 0
+        },
+        "pageErrors": {
+          "count": 0,
+          "omitted": 0,
+          "samples": []
+        },
+        "snapshot": {
+          "status": "captured",
+          "readyState": "complete",
+          "counts": {
+            "triggers": {
+              "total": 2,
+              "visible": 1,
+              "truncated": false
+            },
+            "panels": {
+              "total": 0,
+              "visible": 0,
+              "truncated": false
+            },
+            "historyButtons": {
+              "total": 0,
+              "visible": 0,
+              "truncated": false
+            },
+            "inspectionButtons": {
+              "total": 0,
+              "visible": 0,
+              "truncated": false
+            },
+            "cookieNotices": {
+              "total": 1,
+              "visible": 1,
+              "truncated": false
+            }
+          }
+        }
+      },
+      "elapsedMs": 43790,
+      "serverOutputSha256": "64605f67f2fab8da488f9df8e9283faf39ac184f0efb5a54989e4bce64ccb298"
+    },
+    "interpretation": "Mobile report sections passed; the desktop panel timed out after the normal click. The saved screenshot shows the collapsed trigger above the cookie notice. React click execution was not measured, so this does not establish the production cause."
+  },
+  "interactionReadinessRepair": {
+    "status": "focused_tests_and_independent_review_passed_native_browser_proof_pending",
+    "runtimeChanged": false,
+    "acceptanceCriteriaChanged": false,
+    "requestBudgetsChanged": false,
+    "action": "Observe the exact visible button own React onClick prop; perform one normal click on that same element only after readiness. Do not invoke a handler.",
+    "failureDiagnostics": "Current viewport same-origin script status buckets and failed count; fixed handler-ready, expanded, controlled-wrapper and loading-status booleans; no URLs or raw text.",
+    "faultFixture": "Hold real async Next bootstrap script requests without substituting responses; prove the old premature single click stays collapsed after hydration, then verify one ready click opens all saved sections on mobile and desktop.",
+    "productionCauseEstablished": false,
+    "focusedVerification": {
+      "tests": 26,
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 620.336785,
+      "logSha256": "ca8c65219c544c3a6d860f9dcd873f907eca46ac1cbc88787c6214eaca639a87",
+      "independentReview": "passed"
+    },
+    "sourceFiles": [
+      {
+        "path": "scripts/catalog-next/korea-local-live.mjs",
+        "sha256": "f487a414f394bd109f83c3e518560dc9bd3013adb393a31b71067c25f5342274"
+      },
+      {
+        "path": "scripts/catalog-next/korea-local-live-diagnostics.mjs",
+        "sha256": "82c6d293b4908b63df4b3303e0c8f5489094e4dbeb8f565a4ffeb4b260466f9e"
+      },
+      {
+        "path": "tests/catalog-next-korea-local-live-diagnostics.test.mjs",
+        "sha256": "c69a14b1927514204829124ccf3236cedb4c17848d691ba60ea58e72f2ddd4aa"
+      },
+      {
+        "path": "tests/browser/korea-local-fullpage.mjs",
+        "sha256": "d35d338321a38125cf29ae8bc6b0748a588cdbba08a6acfd5807ebf5ff57e265"
+      },
+      {
+        "path": "tests/helpers/korea-local-fullpage-delay.mjs",
+        "sha256": "e453cfa2aa7bdc60f0fb476d83fa32498a43d545fdb3edbc9acbeb8c60ccf0ce"
+      }
+    ]
   }
 }

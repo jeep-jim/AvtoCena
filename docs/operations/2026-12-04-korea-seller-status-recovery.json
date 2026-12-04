@@ -2,13 +2,14 @@
   "version": 1,
   "kind": "korea-seller-status-recovery-v1",
   "market": "korea",
-  "status": "local_fix_verified_actual_generation_audit_pending",
+  "status": "saved_generation_defect_confirmed_bounded_replacement_pending",
   "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
   "readyGeneration": {
     "generationId": "gen_korea_47326853981_1",
     "manifestSha256": "62facbed91747ae5c061c63bb9fcd7eaa851fc15ef7f9be78e756fea90af81e2",
-    "affectedRowsObserved": null,
-    "changed": false
+    "affectedRowsObserved": 13438,
+    "changed": false,
+    "status": "rejected_before_acceptance"
   },
   "diagnosis": {
     "evidence": "Synthetic source through the exact runtime pricing adapter, real generation SQLite, saved full/list reader and public DTO",
@@ -41,7 +42,9 @@
         "totalRubUnchanged": 1814532,
         "cardRenderable": true
       }
-    ]
+    ],
+    "savedGenerationOccurrenceEstablished": true,
+    "activeApplicationOccurrenceMeasured": false
   },
   "repair": {
     "scope": "Controller preparation adapter, after the frozen runtime result and before saved city patches",
@@ -80,7 +83,7 @@
       ]
     }
   },
-  "nextEvidence": "Fixed read-only complete gen7 full/projection seller status aggregate, before deciding whether the prepared generation needs replacement",
+  "nextEvidence": "Prepare a fresh complete generation from the same verified Source4 with corrected seller statuses; preserve rejected generations until replacement acceptance and verified retention.",
   "readOnlyAuditPreparation": {
     "status": "locally_verified",
     "generationId": "gen_korea_47326853981_1",
@@ -101,8 +104,147 @@
       "logSha256": "8a3ff6c59487f6c774df568db662ab95d2e2b53133f3f4e82e09159fd5fd8db9"
     },
     "independentReview": "passed",
-    "productionExecuted": false,
+    "productionExecuted": true,
     "activeApplicationRead": false,
     "sourceRead": false
+  },
+  "actualReadOnlyAudit": {
+    "runId": 47364849066,
+    "jobId": 145151737295,
+    "headSha": "c8e4a5f417ba4807707e3bf22fa3a4edac5c9e0b",
+    "conclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47364849066",
+    "artifactId": 15856189034,
+    "artifactZipSha256": "5ebf82113bb87551062ea27b891b4df67972578e6ea983c433e7404a59dc1a49",
+    "reportSha256": "53f36a48c38efa8fe6c69f6b216a8d4b4b4175fe7163a2d54f22364a1149c9fb",
+    "report": {
+      "version": 1,
+      "kind": "korea-seller-status-audit-v1",
+      "status": "observed",
+      "readOnly": true,
+      "mutations": 0,
+      "providerRequests": 0,
+      "scope": {
+        "savedGenerationOnly": true,
+        "activeApplicationObserved": false,
+        "renderabilityMeasured": false,
+        "sourceIntake": false,
+        "repricing": false
+      },
+      "observation": {
+        "generationId": "gen_korea_47326853981_1",
+        "manifestSha256": "62facbed91747ae5c061c63bb9fcd7eaa851fc15ef7f9be78e756fea90af81e2",
+        "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "measuredAtUtc": "2026-12-04T15:27:14.500226Z",
+        "detailsSha256": "c2c006ec4ac9f955e225e3a8793b688a321b6bb0f32b551759519dc16c5bdb8a",
+        "detailsBytes": 3767537664,
+        "generationLockHeld": true,
+        "pointerAndFilesUnchanged": true,
+        "fullFileSha256Verified": true,
+        "activeApplicationObserved": false,
+        "renderabilityMeasured": false,
+        "metrics": {
+          "full": {
+            "rows": 120876,
+            "pricedRows": 84432,
+            "sellerOnlyRows": 36444,
+            "unpricedRows": 0,
+            "sellerShapeRows": 36444,
+            "sellerOnlyShapeMismatchRows": 0,
+            "nonNeedsDataSellerRows": 13438,
+            "statusCounts": {
+              "needs_data": 23006,
+              "ready": 0,
+              "estimated": 11028,
+              "auction_start": 0,
+              "calculated": 0,
+              "needs_currency_rate": 0,
+              "needs_power_data": 0,
+              "needs_utilization_power": 0,
+              "needs_customs_data": 2410,
+              "preliminary_power_pending": 0,
+              "missing": 0,
+              "other": 0
+            }
+          },
+          "projection": {
+            "rows": 120876,
+            "pricedRows": 84432,
+            "sellerOnlyRows": 36444,
+            "unpricedRows": 0,
+            "sellerShapeRows": 36444,
+            "sellerOnlyShapeMismatchRows": 0,
+            "nonNeedsDataSellerRows": 13438,
+            "statusCounts": {
+              "needs_data": 23006,
+              "ready": 0,
+              "estimated": 11028,
+              "auction_start": 0,
+              "calculated": 0,
+              "needs_currency_rate": 0,
+              "needs_power_data": 0,
+              "needs_utilization_power": 0,
+              "needs_customs_data": 2410,
+              "preliminary_power_pending": 0,
+              "missing": 0,
+              "other": 0
+            }
+          },
+          "fullProjectionSellerShapeMismatchRows": 0,
+          "fullProjectionSellerStatusMismatchRows": 0
+        },
+        "observationSha256": "ffeaf7cb3ce65c25439746ba72a7e09ddfb947766bb5eb399e0d4fc5491ce587",
+        "collectorSourceSha256": "713bebd1c2c353f9c43e8c371537b2660b7c829d66c3075c242f3ff01e5e5f86"
+      },
+      "invocation": {
+        "version": 1,
+        "event": "push",
+        "sourceSha": "c8e4a5f417ba4807707e3bf22fa3a4edac5c9e0b",
+        "approvedSourceSha": "4f48055b5be3af341c412a5f88d8bfd5ce13d827",
+        "markerPath": ".github/market-runs/catalog-next-korea-seller-status-audit.json",
+        "runId": "47364849066",
+        "attempt": "1"
+      },
+      "finishedAt": "2026-12-04T15:27:14.598Z"
+    }
+  },
+  "nativeMetadataFixVerification": {
+    "controllerSha": "4f48055b5be3af341c412a5f88d8bfd5ce13d827",
+    "koreaCi": {
+      "runId": 47363578108,
+      "jobId": 145147275502,
+      "conclusion": "success",
+      "controller": {
+        "tests": 471,
+        "passed": 470,
+        "skipped": 1,
+        "failed": 0
+      },
+      "realRuntimeIntegration": {
+        "passed": 1,
+        "skipped": 0,
+        "failed": 0
+      },
+      "runtimeTests": {
+        "passed": 35,
+        "skipped": 0,
+        "failed": 0
+      },
+      "hostTests": {
+        "passed": 16
+      }
+    },
+    "requiredCi": {
+      "runId": 47363577715,
+      "jobId": 145147278506,
+      "conclusion": "failure",
+      "controller": {
+        "tests": 3778,
+        "passed": 3746,
+        "skipped": 32,
+        "failed": 0
+      },
+      "failedGate": "exact-runtime full Next offer page on desktop, before revised readiness observer"
+    }
   }
 }
