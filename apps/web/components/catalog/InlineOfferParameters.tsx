@@ -111,14 +111,14 @@ function Tile({missing=false,label,value,valueNode,warning=false,icon,children,w
   </details>
  </div>;
 }
-export function InlineOfferParameters({onKnowledgeRefresh,estimatedPowerHp,initialCurrencyRate,copyOffer,initialScenario,priceIdentity,localCitySelection=false,preparedChinaCityContext=false,canSave=false,savedCalculation,deliveryMarket,offerId,initial,price,originalBreakdown,afterPrice,children,priceBadges,exportWarning,reportedVolume,showCommercial=false,isPickup=false,researchContext="",autoCalculate=false,sourcePriceOnly=false}:{onKnowledgeRefresh?:()=>void;estimatedPowerHp?:number;initialCurrencyRate?:PublicCurrencyRate;copyOffer?:{title:string;mileageKm?:number|null};initialScenario?:{draft:ParameterDraft;calculation:SavedOfferCalculation["calculation"]}|null;priceIdentity?:{id:string;sourceId:string;offerType:string;market:string;auctionGrade?:string};localCitySelection?:boolean;preparedChinaCityContext?:boolean;canSave?:boolean;savedCalculation?:Pick<SavedOfferCalculation,"version"|"draft"|"calculation"> & {savedAt?:string;savedByName?:string}|null;offerId:string;reportedVolume?:number;autoCalculate?:boolean;sourcePriceOnly?:boolean;deliveryMarket?:string;initial:ParameterDraft;price:ReactNode;originalBreakdown?:ReactNode;afterPrice?:ReactNode;children:ReactNode;priceBadges?:ReactNode;exportWarning?:string;showCommercial?:boolean;isPickup?:boolean;researchContext?:string}) {
+export function InlineOfferParameters({onKnowledgeRefresh,estimatedPowerHp,initialCurrencyRate,copyOffer,initialScenario,priceIdentity,localCitySelection=false,preparedChinaCityContext=false,preparedKoreaCityContext=false,canSave=false,savedCalculation,deliveryMarket,offerId,initial,price,originalBreakdown,afterPrice,children,priceBadges,exportWarning,reportedVolume,showCommercial=false,isPickup=false,researchContext="",autoCalculate=false,sourcePriceOnly=false}:{onKnowledgeRefresh?:()=>void;estimatedPowerHp?:number;initialCurrencyRate?:PublicCurrencyRate;copyOffer?:{title:string;mileageKm?:number|null};initialScenario?:{draft:ParameterDraft;calculation:SavedOfferCalculation["calculation"]}|null;priceIdentity?:{id:string;sourceId:string;offerType:string;market:string;auctionGrade?:string};localCitySelection?:boolean;preparedChinaCityContext?:boolean;preparedKoreaCityContext?:boolean;canSave?:boolean;savedCalculation?:Pick<SavedOfferCalculation,"version"|"draft"|"calculation"> & {savedAt?:string;savedByName?:string}|null;offerId:string;reportedVolume?:number;autoCalculate?:boolean;sourcePriceOnly?:boolean;deliveryMarket?:string;initial:ParameterDraft;price:ReactNode;originalBreakdown?:ReactNode;afterPrice?:ReactNode;children:ReactNode;priceBadges?:ReactNode;exportWarning?:string;showCommercial?:boolean;isPickup?:boolean;researchContext?:string}) {
  const originalDraft=completePowerUnitDraft(initialScenario?.draft || savedCalculation?.draft || initial);
  const [savedDraft,setSavedDraft]=useState(completePowerUnitDraft(savedCalculation?.draft || originalDraft));
  const [savedVersion,setSavedVersion]=useState(savedCalculation?.version || null);
  const [saving,setSaving]=useState(false),[saveMessage,setSaveMessage]=useState("");
  const saveDialog=useRef<HTMLDialogElement>(null);
  const [localCityEdited,setLocalCityEdited]=useState(false);
- const cityPolicy=detailCityStoragePolicy({pinnedPreparedCity:preparedChinaCityContext,initialScenario:Boolean(initialScenario),localCitySelection,canSave,localCityEdited});
+ const cityPolicy=detailCityStoragePolicy({pinnedPreparedCity:preparedChinaCityContext || preparedKoreaCityContext,initialScenario:Boolean(initialScenario),localCitySelection,canSave,localCityEdited});
  const [userEdited,setUserEdited]=useState(false);
  const [savedByName,setSavedByName]=useState(savedCalculation?.savedByName || "");
  const [savedAt,setSavedAt]=useState(savedCalculation?.savedAt || "");
@@ -129,7 +129,7 @@ export function InlineOfferParameters({onKnowledgeRefresh,estimatedPowerHp,initi
  const [rateRevision,setRateRevision]=useState(0);
  const latestRatesKey=useRef("");
  useEffect(()=>{
-  if(preparedChinaCityContext)return;
+  if(preparedChinaCityContext || preparedKoreaCityContext)return;
    const apply=(rates:PublicCurrencyRate[])=>{
    const key=rates.map(r=>[r.currency,r.rateDate,r.effectiveRate].join(":")).sort().join("|");
    const prior=latestRatesKey.current;latestRatesKey.current=key;
@@ -140,7 +140,7 @@ export function InlineOfferParameters({onKnowledgeRefresh,estimatedPowerHp,initi
   };
   const unsubscribe=subscribePublicRates(apply);void loadPublicRates().then(apply).catch(()=>{});
   return unsubscribe;
- },[offerId,preparedChinaCityContext]);
+ },[offerId,preparedChinaCityContext,preparedKoreaCityContext]);
  // Empty optional values equal omitted values, so returning to today restores the original scenario.
  const dirty=Object.keys({...originalDraft,...draft}).some(key=>(draft[key]??"")!==(originalDraft[key]??""));
  const syncBlocked=useRef(false),syncPending=useRef(false);

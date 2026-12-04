@@ -6,7 +6,7 @@ import {CatalogCard} from './CatalogCard';
 import {RelatedOffersView} from './RelatedOffersView';
 import type {OfferRecommendations} from './recommendation-types';
 
-type Props={offerId?:string;markets?:string[];kind?:'related'|'alternatives'};
+type Props={offerId?:string;markets?:string[];kind?:'related'|'alternatives';city?:string;preparedCut?:string};
 
 function Loading({kind}:{kind:string}) {
   if(kind==='alternatives')return <div className="ac-unavailable-loading" role="status">Подбираем другие автомобили…</div>;
@@ -16,10 +16,10 @@ function Loading({kind}:{kind:string}) {
 // A new identity remounts the loader. Results from the previous car cannot
 // populate a client-side navigation to another car.
 export function DeferredOfferRecommendations(props:Props) {
-  return <DeferredRecommendations key={[props.kind,props.offerId,props.markets?.join(',')].join(':')} {...props}/>;
+  return <DeferredRecommendations key={[props.kind,props.offerId,props.markets?.join(','),props.city,props.preparedCut].join(':')} {...props}/>;
 }
 
-function DeferredRecommendations({offerId='',markets,kind='related'}:Props) {
+function DeferredRecommendations({offerId='',markets,kind='related',city,preparedCut}:Props) {
   const root=useRef<HTMLDivElement>(null);
   const [visible,setVisible]=useState(false);
   const [attempt,setAttempt]=useState(0);
@@ -44,6 +44,8 @@ function DeferredRecommendations({offerId='',markets,kind='related'}:Props) {
     const query=new URLSearchParams({kind});
     if(offerId)query.set('id',offerId);
     if(marketKey!==undefined)query.set('markets',marketKey);
+    if(city)query.set('city',city);
+    if(preparedCut)query.set('preparedCut',preparedCut);
     setStatus('loading');
     fetch('/api/catalog/recommendations?'+query,{signal:controller.signal,cache:'no-store',credentials:'same-origin'})
       .then(async response=>{
@@ -55,7 +57,7 @@ function DeferredRecommendations({offerId='',markets,kind='related'}:Props) {
       .catch(()=>{if(mounted)setStatus('error');})
       .finally(()=>clearTimeout(timeout));
     return ()=>{mounted=false;clearTimeout(timeout);controller.abort();};
-  },[visible,attempt,offerId,marketKey,kind]);
+  },[visible,attempt,offerId,marketKey,kind,city,preparedCut]);
 
   const retry=()=>{setVisible(true);setAttempt(value=>value+1);};
   return <div ref={root} data-deferred-recommendations={kind} aria-busy={status==='loading'}>

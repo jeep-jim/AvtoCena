@@ -1,4 +1,5 @@
-import {chinaAggregateCacheKey,legacyAggregateMarketAllowed,omitLegacyChinaAggregate,readChinaAggregateAuthority,withChinaAggregateAuthority} from './china-public-aggregate';
+import {koreaLocalRuntimeConfigured,searchLocalKorea,localKoreaFacets,localKoreaCounts,readLocalKoreaOffer,koreaLocalOfferGuard,carryKoreaOfferGuard,withPinnedKoreaGeneration} from './korea-local-reader';
+import {chinaAggregateCacheKey as originalChinaAggregateCacheKey,legacyAggregateMarketAllowed as chinaLegacyAggregateMarketAllowed,omitLegacyChinaAggregate,readChinaAggregateAuthority,withChinaAggregateAuthority} from './china-public-aggregate';
 import {publicJapanChassisEvidence} from './japan-observed-chassis';
 import {chinaLocalRuntimeConfigured,searchLocalChina,localChinaFacets,localChinaCounts,readLocalChinaOffer,chinaLocalOfferGuard} from './china-local-reader';
 import {budgetSelectionFilterKey} from './budget-selection-key';
@@ -80,6 +81,13 @@ import { deduplicatePublicCatalogOffers } from "./public-offer-deduplication";
 import { isSupportedPublicCatalogIdentity, publicCatalogIdentityRejectionReason } from "./public-identity-policy";
 
 import {publicationWithdrawn, withoutJapanAuctionCounts, retiredSourceUrl} from "./publication-policy";
+
+// A configured Korean authority never contributes its old shared-manifest rows.
+// These wrappers leave the existing China authority and all other markets intact.
+const legacyAggregateMarketAllowed=(market:unknown)=>chinaLegacyAggregateMarketAllowed(market)&&!(koreaLocalRuntimeConfigured()&&market==='korea');
+const chinaAggregateCacheKey=()=>[...originalChinaAggregateCacheKey(),...(koreaLocalRuntimeConfigured()?['no-old-korea']:[])];
+const omitAnyLegacyAggregate=()=>omitLegacyChinaAggregate()||koreaLocalRuntimeConfigured();
+const retiredLegacyCount=(counts:Record<string,number>|undefined)=>(omitLegacyChinaAggregate()?Number(counts?.china||0):0)+(koreaLocalRuntimeConfigured()?Number(counts?.korea||0):0);
 
 const MARKETS: CatalogMarket[] = [...PUBLIC_CATALOG_MARKETS];
 // Owner-requested emergency freeze. Production catalog generations must remain
@@ -237,7 +245,7 @@ export type CatalogSearchProjection = {
   sourcePrice?: number | null; sourceCurrency?: string | null; priceMode?: string; previousTotalRub?: number | null; priceDeltaRub?: number | null; priceChangedAt?: string;
   calculationStatus?: string; calculationSnapshot?: VehicleOffer["calculationSnapshot"]; publicVisibleRub?: number; publicSpecificationVerified?: boolean; cardImageUrl?: string; seriesId?: string; sourceGroup?: string; cardProjectionVersion?: 1 | 2 | 3;
 };
-export function publicOffer(offer: VehicleOffer): PublicVehicleOffer { const frozen=chinaLocalOfferGuard(offer); if(frozen)frozen(); else offer=applyCatalogEditorial(offer); const safe = frozen?offer:safePublicPricing(offer); const { operational, vin, frameNumber, sourceId, ...dto } = safe as any; const chassisCode = /^[A-Za-z0-9][A-Za-z0-9-]{0,19}$/.test(String(operational?.chassisCode || dto.chassisCode || "").trim()) ? String(operational?.chassisCode || dto.chassisCode).trim() : undefined; return { ...dto, japanChassisEvidence:publicJapanChassisEvidence(safe,chassisCode), ...(offer.market === "korea" && offer.sourceId === "encar_direct" && operational?.provider === "auto_api_encar" ? {paidEncar:true} : {}), japanPowerEstimate:compactJapanPowerEstimate(safe), japanSupplierPower:japanSupplierPower(safe), japanPowerUnknown:japanUnknownPower(safe)||undefined, fuelPowertrainEvidence:compactFuelPowertrainEvidence(safe), chassisCode, bodyType:catalogBodyType(offer), catalogEntryKind:isChinaModelSpecification(offer)?"model_variant":undefined, cardImageUrl: dto.cardImageUrl ? protectedPhotoUrl(dto.cardImageUrl, offer.market) : undefined, japanExportRestriction: assessJapanExportRestriction(offer), images: offer.images.map((img) => ({ id: img.id, role: img.role, url: protectedPhotoUrl(img.url, offer.market), width: img.width, height: img.height, size: img.size, mimeType: img.mimeType })) } as any; }
+export function publicOffer(offer: VehicleOffer): PublicVehicleOffer { const frozen=chinaLocalOfferGuard(offer)||koreaLocalOfferGuard(offer); if(frozen)frozen(); else offer=applyCatalogEditorial(offer); const safe = frozen?offer:safePublicPricing(offer); const { operational, vin, frameNumber, sourceId, ...dto } = safe as any; const chassisCode = /^[A-Za-z0-9][A-Za-z0-9-]{0,19}$/.test(String(operational?.chassisCode || dto.chassisCode || "").trim()) ? String(operational?.chassisCode || dto.chassisCode).trim() : undefined; return carryKoreaOfferGuard(offer, { ...dto, japanChassisEvidence:publicJapanChassisEvidence(safe,chassisCode), ...(offer.market === "korea" && offer.sourceId === "encar_direct" && operational?.provider === "auto_api_encar" ? {paidEncar:true} : {}), japanPowerEstimate:compactJapanPowerEstimate(safe), japanSupplierPower:japanSupplierPower(safe), japanPowerUnknown:japanUnknownPower(safe)||undefined, fuelPowertrainEvidence:compactFuelPowertrainEvidence(safe), chassisCode, bodyType:catalogBodyType(offer), catalogEntryKind:isChinaModelSpecification(offer)?"model_variant":undefined, cardImageUrl: dto.cardImageUrl ? protectedPhotoUrl(dto.cardImageUrl, offer.market) : undefined, japanExportRestriction: assessJapanExportRestriction(offer), images: offer.images.map((img) => ({ id: img.id, role: img.role, url: protectedPhotoUrl(img.url, offer.market), width: img.width, height: img.height, size: img.size, mimeType: img.mimeType })) } as any); }
 export function compactPublicStorageOffer(offer: VehicleOffer): VehicleOffer {
   // Source adapters may retain complete HTML/JSON responses in operational.raw
   // for diagnostics. Public generations are immutable and were duplicating that
@@ -589,7 +597,7 @@ function offerProjectionScopeFromId(id: string) {
 export function isJapanCatalogOfferId(id: string) {
   return offerProjectionScopeFromId(id) === "japan";
 }
-export async function getOfferFromCurrentProjection(id: string) {
+async function getOfferFromCurrentProjectionLegacy(id: string) {
   if (/^green-\d+$/.test(id)) return getGreenCornerOffer(id);
   const manifest = await readManifest();
   // A complete immutable ID index is authoritative for absence. Do not fetch
@@ -829,7 +837,7 @@ async function readCurrentOfferShard(id: string) {
   }
   return shard;
 }
-export async function getOfferFromCurrentShard(id: string) {
+async function getOfferFromCurrentShardLegacy(id: string) {
   if(retiredAjesOffer(id))return null;
   if(/^ajes-stats-[A-Za-z0-9_-]{1,64}$/.test(id))return (await import('./ajes-public')).getAjesOffer(id,{editorial:false});
   if (/^green-\d+$/.test(id)) return getGreenCornerOffer(id);
@@ -1032,7 +1040,7 @@ async function currentProjectionRows(params: CatalogSearchParams = {}) {
 /** Small publication summary for directory counts; no full catalog download on a landing page. */
 async function readCatalogDirectoryCountRowsEditorial() {
   const [manifest,summary]=await Promise.all([readManifest(),readEditorialBrandSummary()]);
-  if(summary.generationId===manifest.generationId) return Object.values(summary.brands).flatMap(brand=>brand.models.map(model=>({make:brand.make,model:model.model,count:model.count-(omitLegacyChinaAggregate()?Number(model.marketCounts.china||0):0)})).filter(row=>row.count>0));
+  if(summary.generationId===manifest.generationId) return Object.values(summary.brands).flatMap(brand=>brand.models.map(model=>({make:brand.make,model:model.model,count:model.count-retiredLegacyCount(model.marketCounts)})).filter(row=>row.count>0));
   return (await currentProjectionRows({})).rows.map(row=>({make:row.make,model:row.model,count:1}));
 }
 
@@ -1045,16 +1053,24 @@ async function readCatalogModelNamesLegacy(make = '', market = '') {
     return Object.values(summary.brands)
       .filter(brand => !makes || makes.has(cleanFacet(brand.make).toLocaleLowerCase('ru-RU')))
       .flatMap(brand => brand.models
-        .filter(model => markets.length ? markets.some(value => legacyAggregateMarketAllowed(value) && Number(model.marketCounts?.[value]) > 0) : model.count - (omitLegacyChinaAggregate()?Number(model.marketCounts?.china||0):0) > 0)
+        .filter(model => markets.length ? markets.some(value => legacyAggregateMarketAllowed(value) && Number(model.marketCounts?.[value]) > 0) : model.count - retiredLegacyCount(model.marketCounts) > 0)
         .map(model => ({make: brand.make, model: model.model})));
   }
   // A publication may update the compact facets before the brand summary.
   // Keep the complete directory; never rebuild it by downloading every vehicle.
+  // Once Korea has its own authority, the unscoped old directory cannot prove
+  // which names still belong to retained markets. Use their verified projection
+  // only in this short summary-publication race instead of leaking old Korea.
+  if(koreaLocalRuntimeConfigured()){
+    const {rows}=await currentProjectionRows({make});
+    return [...new Map(rows.filter(row=>!markets.length||markets.includes(row.market))
+      .map(row=>[`${row.make}:${row.model}`,{make:row.make,model:row.model}])).values()];
+  }
   const facets = await readCurrentFacets();
   if (facets.generationId !== manifest.generationId) throw Error('catalog_model_directory_unavailable');
   return facets.models.filter(row => !makes || makes.has(cleanFacet(row.make).toLocaleLowerCase('ru-RU')));
 }
-export async function readCatalogModelNames(make = '', market = '') {
+async function readCatalogModelNamesBeforeKorea(make = '', market = '') {
   if(!chinaLocalRuntimeConfigured())return readCatalogModelNamesLegacy(make,market);
   const markets=market.split('|').filter(value=>value&&value!=='any');
   if(markets.length===1&&markets[0]==='china')return (await localChinaFacets({make}))!.models;
@@ -1066,7 +1082,7 @@ export async function readCatalogModelNames(make = '', market = '') {
 }
 
 /** Navigation is a name directory, never an availability/count/price query. */
-export async function readCatalogNavigationFacets(market = ''): Promise<CatalogFacets> {
+async function readCatalogNavigationFacetsBeforeKorea(market = ''): Promise<CatalogFacets> {
   if(chinaLocalRuntimeConfigured()&&market==='china')return (await localChinaFacets())!;
   return withCatalogEditorial(async () => {
     const [manifest, current, summary] = await Promise.all([
@@ -1108,7 +1124,7 @@ async function readPublicCatalogMarketCountsEditorial() {
   let chinaCount:number|null=null;
   if(chinaAuthority==='own')chinaCount=await (await import('./prepared-china-http-fixture')).readPreparedChinaHomeCards(0).then(x=>x?.total??null).catch(()=>null);
   const counts = await mapWithConcurrency(MARKETS, 2, async market => {
-    if(market === "japan")return [market,0] as const;
+    if(market === "japan"||market==='korea'&&koreaLocalRuntimeConfigured())return [market,0] as const;
     if(market==="china"&&chinaAuthority!=="legacy")return [market,chinaCount??0] as const;
     if (!Number(manifest.markets?.[market]?.count || 0)) return [market, 0] as const;
     // Counts must not download every full market projection. Prepared landings
@@ -1146,8 +1162,8 @@ async function readCatalogBrandCountsEditorial(params: CatalogSearchParams = {})
       const affected = !omitLegacyChinaAggregate() && (!market || market === "china") && Object.values(summary.brands).some(brand=>brand.make==="Roewe" && brand.marketCounts.china>0);
       const reviewed = affected ? (await readCurrentBrandProjection("Roewe",manifest.generationId)).items.filter(isReviewedSourceDuplicate) : [];
       const brands = Object.values(summary.brands).map(brand => ({
-        make: brand.make, count: (market ? Number(brand.marketCounts[market] || 0) : brand.count-(omitLegacyChinaAggregate()?Number(brand.marketCounts.china||0):0)) - reviewed.filter(row=>row.make===brand.make).length,
-        models: brand.models.filter(model => market ? Number(model.marketCounts[market] || 0) > 0 : model.count-(omitLegacyChinaAggregate()?Number(model.marketCounts.china||0):0)>0).length,
+        make: brand.make, count: (market ? Number(brand.marketCounts[market] || 0) : brand.count-retiredLegacyCount(brand.marketCounts)) - reviewed.filter(row=>row.make===brand.make).length,
+        models: brand.models.filter(model => market ? Number(model.marketCounts[market] || 0) > 0 : model.count-retiredLegacyCount(model.marketCounts)>0).length,
       })).filter(brand => brand.count > 0);
       return {generationId: manifest.generationId, counts: Object.fromEntries(brands.map(brand => [brand.make, brand.count])), modelCounts: Object.fromEntries(brands.map(brand => [brand.make, brand.models]))};
     }
@@ -1196,8 +1212,8 @@ async function readCatalogBrandModelCountsEditorial(make: string) {
   const [manifest, summary] = await Promise.all([readManifest(), readEditorialBrandSummary()]);
   if (summary.generationId === manifest.generationId) {
     const models=summary.brands[catalogBrandReadModelKey(make)]?.models||[];
-    return {generationId:manifest.generationId,models:omitLegacyChinaAggregate()?models.map(m=>{
-      const {china,...marketCounts}=m.marketCounts;return {...m,count:m.count-(china||0),marketCounts};
+    return {generationId:manifest.generationId,models:omitAnyLegacyAggregate()?models.map(m=>{
+      const marketCounts=Object.fromEntries(Object.entries(m.marketCounts).filter(([market])=>legacyAggregateMarketAllowed(market)));return {...m,count:m.count-retiredLegacyCount(m.marketCounts),marketCounts};
     }).filter(m=>m.count>0):models};
   }
   let { generationId, rows } = await currentProjectionRows(filters);
@@ -1462,7 +1478,7 @@ async function readCatalogFacetsUncached(input: CatalogSearchParams = {}): Promi
     || params.mileageFrom || params.mileageTo || params.engineFrom || params.engineTo
     || params.powerFrom || params.powerTo || params.fuel || params.bodyType
     || params.transmission || params.drive || params.auctionGrade || params.auctionDateFrom || params.auctionDateTo);
-  if (!hasFilters && !omitLegacyChinaAggregate() && !editorialHasHidden() && (!params.market || params.market === "any")) {
+  if (!hasFilters && !omitAnyLegacyAggregate() && !editorialHasHidden() && (!params.market || params.market === "any")) {
     const [manifest, facets] = await Promise.all([readManifest(), readCurrentFacets()]);
     if (facets.generationId === manifest.generationId) return withEditorialFacetOptions(facets);
     const stored = await readIndex<CatalogFacets | null>(manifest.generationId, "facets.json", null);
@@ -2101,7 +2117,7 @@ export async function publishCurrentCatalogReadModels() {
   } finally {await spool.close();}
 }
 
-export async function getOfferWithoutEditorial(id: string) {
+async function getOfferWithoutEditorialLegacy(id: string) {
   if(retiredAjesOffer(id))return null;
   if (/^ajes-stats-[A-Za-z0-9_-]{1,64}$/.test(id)) return (await import('./ajes-public')).getAjesOffer(id);
   if (/^green-\d+$/.test(id)) return getGreenCornerOffer(id);
@@ -2868,7 +2884,7 @@ async function searchOffersStored(params: CatalogSearchParams, internalPageLimit
   const used: string[] = [];
   const byId = await readIndex<{ byId: Record<string, OfferLocation> }>(manifest.generationId, "offers-by-id.json", { byId: {} });
   const order = await readIndex<{ ids: string[] }>(manifest.generationId, "order-updatedAt.json", { ids: Object.keys(byId.byId) });
-  const idList = (ids ? order.ids.filter((id) => ids.has(id)) : order.ids).filter(id=>(!omitLegacyChinaAggregate()||!!byId.byId[id]&&legacyAggregateMarketAllowed(byId.byId[id].market))&&!editorialHidden({id,market:byId.byId[id]?.market}));
+  const idList = (ids ? order.ids.filter((id) => ids.has(id)) : order.ids).filter(id=>(!omitAnyLegacyAggregate()||!!byId.byId[id]&&legacyAggregateMarketAllowed(byId.byId[id].market))&&!editorialHidden({id,market:byId.byId[id]?.market}));
   let total = idList.length;
   let pageIds = idList.slice((page - 1) * pageSize, page * pageSize);
 
@@ -2943,7 +2959,7 @@ async function readHomeCatalogSnapshotOriginal(perMarket: number, timing: Return
       items: markets.flatMap(market => overview.markets[market].items.slice(0, limit)).sort(compareCatalogDisplayOrder)};
   }
   const currentProjection = await timing.measure("snapshotProjection",async()=>{
-    if(!omitLegacyChinaAggregate())return readCurrentSearchProjection(CURRENT_ALL_MARKETS_PROJECTION);
+    if(!omitAnyLegacyAggregate())return readCurrentSearchProjection(CURRENT_ALL_MARKETS_PROJECTION);
     // The retained markets must not await the obsolete all-market alias and
     // every one of its China parts. Reuse their existing readers, one at a
     // time, and keep the same generation check before selecting home cards.
@@ -3200,14 +3216,14 @@ export async function projectPreparedChinaFixtureSearch(rows:CatalogSearchProjec
  return {total:matches.length,page,pageSize,items,usedIndexShards:[]};
 }
 
-export async function searchOffers(params: CatalogSearchParams, internalPageLimit = 48, admissionGroup?: 'related'){
+async function searchOffersBeforeKorea(params: CatalogSearchParams, internalPageLimit = 48, admissionGroup?: 'related'){
  if(chinaLocalRuntimeConfigured()&&params.market==='china')return (await searchLocalChina({...params,pageSize:Math.min(48,params.pageSize||24)}))!;
  return withChinaAggregateAuthority(params.market,()=>withCatalogEditorial(()=>withCatalogColorFilter(params,()=>searchOffersEditorial(params,internalPageLimit,admissionGroup))));
 }
 
 export async function searchOffersWithoutBudgetIndexForTests(params:CatalogSearchParams,internalPageLimit=48){return withCatalogEditorial(()=>searchOffersWithoutBudgetIndexForTestsEditorial(params,internalPageLimit));}
 
-export async function countCatalogOffers(params: CatalogSearchParams){
+async function countCatalogOffersBeforeKorea(params: CatalogSearchParams){
  if(chinaLocalRuntimeConfigured()&&params.market==='china'){const result=(await searchLocalChina(params,{countOnly:true}))!;return {generationId:result.generationId,total:result.total};}
  return withChinaAggregateAuthority(params.market,()=>withCatalogEditorial(()=>withCatalogColorFilter(params,async()=>{
   const legacy=await countCatalogOffersEditorial(params);
@@ -3216,7 +3232,7 @@ export async function countCatalogOffers(params: CatalogSearchParams){
  })));
 }
 
-export async function readCatalogFacets(params: CatalogSearchParams = {}){
+async function readCatalogFacetsBeforeKorea(params: CatalogSearchParams = {}){
  if(chinaLocalRuntimeConfigured()&&params.market==='china')return (await localChinaFacets(params))!;
  return withChinaAggregateAuthority(params.market,()=>withCatalogEditorial(()=>withCatalogColorFilter(params,async()=>{
   const legacy=await readCatalogFacetsEditorial(params);
@@ -3230,7 +3246,7 @@ export async function readCatalogFacets(params: CatalogSearchParams = {}){
  })));
 }
 
-export async function readCatalogBrandCounts(params: CatalogSearchParams = {}){
+async function readCatalogBrandCountsBeforeKorea(params: CatalogSearchParams = {}){
  if(chinaLocalRuntimeConfigured()&&params.market==='china'){const china=(await localChinaCounts({...params,make:undefined}))!;return {generationId:china.generationId,counts:china.counts,modelCounts:china.modelCounts};}
  return withChinaAggregateAuthority(params.market,()=>withCatalogEditorial(()=>withCatalogColorFilter(params,async()=>{
   const legacy=await readCatalogBrandCountsEditorial(params);
@@ -3244,7 +3260,7 @@ export async function readCatalogBrandCounts(params: CatalogSearchParams = {}){
  })));
 }
 
-export async function readCatalogBrandModelCounts(make: string){return withChinaAggregateAuthority(undefined,()=>withCatalogEditorial(async()=>{
+async function readCatalogBrandModelCountsBeforeKorea(make: string){return withChinaAggregateAuthority(undefined,()=>withCatalogEditorial(async()=>{
  const legacy=await readCatalogBrandModelCountsEditorial(make);
  if(!chinaLocalRuntimeConfigured())return legacy;
  const china=(await localChinaCounts({make}))!,models=new Map(legacy.models.map(row=>[row.model.toLocaleLowerCase('ru-RU'),{...row,marketCounts:{...row.marketCounts}}]));
@@ -3252,7 +3268,7 @@ export async function readCatalogBrandModelCounts(make: string){return withChina
  return {...legacy,models:[...models.values()].sort((a,b)=>b.count-a.count||a.model.localeCompare(b.model,'ru'))};
  }));}
 
-export async function readCatalogDirectoryCountRows(){return withChinaAggregateAuthority(undefined,()=>withCatalogEditorial(async()=>{
+async function readCatalogDirectoryCountRowsBeforeKorea(){return withChinaAggregateAuthority(undefined,()=>withCatalogEditorial(async()=>{
  const legacy=await readCatalogDirectoryCountRowsEditorial();if(!chinaLocalRuntimeConfigured())return legacy;
  const china=(await localChinaCounts())!,rows=new Map(legacy.map(row=>[`${row.make}:${row.model}`,{...row}]));
  for(const row of china.models){const key=`${row.make}:${row.model}`,old=rows.get(key);rows.set(key,{...row,count:(old?.count||0)+row.count});}
@@ -3261,7 +3277,7 @@ export async function readCatalogDirectoryCountRows(){return withChinaAggregateA
 
 export async function readCurrentPublicCatalogProjection(){return withChinaAggregateAuthority(undefined,()=>withCatalogEditorial(()=>readCurrentPublicCatalogProjectionEditorial()));}
 
-export async function readPublicCatalogMarketCounts(){return withChinaAggregateAuthority(undefined,()=>withCatalogEditorial(()=>readPublicCatalogMarketCountsEditorial()));}
+async function readPublicCatalogMarketCountsBeforeKorea(){return withChinaAggregateAuthority(undefined,()=>withCatalogEditorial(()=>readPublicCatalogMarketCountsEditorial()));}
 
 const editorialSummaryCache=new DetailReadCache<CatalogBrandSummary>({maxEntries:4,maxBytes:8*1024*1024,ttlMs:30_000,concurrency:2});
 async function readEditorialBrandSummary(){
@@ -3281,7 +3297,7 @@ async function readEditorialBrandSummary(){
  });
 }
 
-export async function readHomeCatalogSnapshot(perMarket=6){
+async function readHomeCatalogSnapshotBeforeKorea(perMarket=6){
  const timing=createHomePhaseTiming();
  return timing.measure("snapshotContext",()=>withChinaAggregateAuthority(undefined,()=>timing.measure("snapshotBody",async()=>{
   const independentChina=omitLegacyChinaAggregate();
@@ -3337,3 +3353,140 @@ export async function readHomeCatalogSnapshot(perMarket=6){
 })));}
 
 export async function getOffer(id:string){return withCatalogEditorial(async()=>{const offer=await getOfferWithoutEditorial(id);return offer&&!editorialHidden(offer)?applyCatalogEditorial(offer):null;});}
+
+async function withIndependentKoreaOffer(id:string,legacy:()=>Promise<VehicleOffer|null>) {
+ if(!koreaLocalRuntimeConfigured())return legacy();
+ const local=await readLocalKoreaOffer(id).catch(()=>null);
+ if(local?.offer)return local.offer;
+ const previous=await legacy();
+ return previous?.market==='korea'?null:previous;
+}
+export async function getOfferWithoutEditorial(id:string){return withIndependentKoreaOffer(id,()=>getOfferWithoutEditorialLegacy(id));}
+export async function getOfferFromCurrentShard(id:string){return withIndependentKoreaOffer(id,()=>getOfferFromCurrentShardLegacy(id));}
+export async function getOfferFromCurrentProjection(id:string){return withIndependentKoreaOffer(id,()=>getOfferFromCurrentProjectionLegacy(id));}
+
+const includesIndependentKorea=(market?:string)=>koreaLocalRuntimeConfigured()&&(!market||market==='any'||market.split('|').includes('korea'));
+function mergePreparedKoreaFacets(legacy:CatalogFacets,korea:CatalogFacets):CatalogFacets {
+ const merged={...legacy};
+ for(const key of ['makes','bodyTypes','fuels','transmissions','drives'] as const)merged[key]=[...new Set([...legacy[key],...korea[key]])].sort((a,b)=>a.localeCompare(b,'ru'));
+ merged.models=[...new Map([...legacy.models,...korea.models].map(row=>[`${row.make}:${row.model}`,row])).values()];
+ return merged;
+}
+export async function readCatalogModelNames(make='',market=''){
+ if(!includesIndependentKorea(market))return readCatalogModelNamesBeforeKorea(make,market);
+ if(market==='korea')return (await localKoreaFacets({make,market:'korea'}))!.models;
+ const [legacy,korea]=await Promise.all([readCatalogModelNamesBeforeKorea(make,market),localKoreaFacets({make,market:'korea'}).catch(()=>null)]);
+ return [...new Map([...legacy,...(korea?.models||[])].map(row=>[`${row.make}:${row.model}`,row])).values()];
+}
+export async function readCatalogNavigationFacets(market=''):Promise<CatalogFacets>{
+ if(!includesIndependentKorea(market))return readCatalogNavigationFacetsBeforeKorea(market);
+ if(market==='korea')return (await localKoreaFacets({market:'korea'}))!;
+ return readCatalogFacets({market});
+}
+export async function searchOffers(params:CatalogSearchParams,internalPageLimit=48,admissionGroup?:'related'){
+ if(!includesIndependentKorea(params.market))return searchOffersBeforeKorea(params,internalPageLimit,admissionGroup);
+ if(params.market==='korea')return (await searchLocalKorea(params))!;
+ return withPinnedKoreaGeneration(async()=>{
+  const page=Math.max(1,Number(params.page)||1),pageSize=Math.max(1,Math.min(48,Number(params.pageSize)||24));
+  if(!Number.isSafeInteger(page)||!Number.isSafeInteger(page*pageSize))throw Error('korea_aggregate_page');
+  // Bounded sorted cursors preserve the caller's page without loading either
+  // entire market. Default ordering interleaves the two canonical sequences.
+  const foreignMarket=params.market&&params.market!=='any'?params.market.split('|').filter(m=>m!=='korea').join('|'):undefined;
+  const loads=[
+   (page:number)=>searchOffersBeforeKorea({...params,market:foreignMarket,page,pageSize:48},48,admissionGroup),
+   (page:number)=>searchLocalKorea({...params,market:'korea',page,pageSize:48}).then(value=>value!),
+  ];
+  const parts=await Promise.all(loads.map(load=>load(1)));
+  const cursors=parts.map((part,index)=>({part,index,page:1,offset:0,generation:part.generationId}));
+  const output:any[]=[],end=page*pageSize,start=end-pageSize;
+  const compare=catalogSearchProjectionComparator(params.sort,params.city),sorted=Boolean(parseCatalogSort(params.sort)?.length);
+  let seen=0,turn=0;
+  while(seen<end){
+   for(const cursor of cursors)if(cursor.offset>=cursor.part.items.length&&cursor.page*48<cursor.part.total){
+    cursor.part=await loads[cursor.index](++cursor.page);
+    if(cursor.part.generationId!==cursor.generation)throw Error('catalog_aggregate_generation_changed');
+    cursor.offset=0;
+   }
+   const ready=cursors.filter(cursor=>cursor.offset<cursor.part.items.length);if(!ready.length)break;
+   const selected=ready.length===1?ready[0]:sorted
+    ?compare(ready[0].part.items[ready[0].offset] as any,ready[1].part.items[ready[1].offset] as any)<=0?ready[0]:ready[1]
+    :ready.find(cursor=>cursor.index===turn++%2)||ready[0];
+   const item=selected.part.items[selected.offset++];if(seen++>=start)output.push(item);
+  }
+  return {...parts[0],items:output,total:parts.reduce((sum,part)=>sum+part.total,0),page,pageSize,
+   independentKorea:true,koreaGenerationId:parts[1].generationId};
+ }).catch(async()=>{const legacy=await searchOffersBeforeKorea(params,internalPageLimit,admissionGroup);return {...legacy,independentKorea:true,countIncomplete:true};});
+}
+export async function countCatalogOffers(params:CatalogSearchParams){
+ if(!includesIndependentKorea(params.market))return countCatalogOffersBeforeKorea(params);
+ if(params.market==='korea'){const result=(await searchLocalKorea(params,{countOnly:true}))!;return {generationId:result.generationId,total:result.total};}
+ const [legacy,korea]=await Promise.all([countCatalogOffersBeforeKorea(params),searchLocalKorea({...params,market:'korea'},{countOnly:true}).catch(()=>null)]);
+ return {...legacy,total:legacy.total+(korea?.total||0),independentKorea:true,koreaGenerationId:korea?.generationId,countIncomplete:!korea};
+}
+export async function readCatalogFacets(params:CatalogSearchParams={}){
+ if(!includesIndependentKorea(params.market))return readCatalogFacetsBeforeKorea(params);
+ if(params.market==='korea')return (await localKoreaFacets(params))!;
+ const [legacy,korea]=await Promise.all([readCatalogFacetsBeforeKorea(params),localKoreaFacets({...params,market:'korea'}).catch(()=>null)]);
+ return korea?mergePreparedKoreaFacets(legacy,korea):legacy;
+}
+export async function readCatalogBrandCounts(params:CatalogSearchParams={}){
+ if(!includesIndependentKorea(params.market))return readCatalogBrandCountsBeforeKorea(params);
+ if(params.market==='korea'){const value=(await localKoreaCounts({...params,make:undefined}))!;return {generationId:value.generationId,counts:value.counts,modelCounts:value.modelCounts};}
+ const [legacy,korea,facets]=await Promise.all([readCatalogBrandCountsBeforeKorea(params),localKoreaCounts({...params,market:'korea',make:undefined}).catch(()=>null),readCatalogFacetsBeforeKorea({...params,make:undefined})]);
+ if(!korea)return legacy;
+ const counts={...legacy.counts},modelCounts={...legacy.modelCounts};
+ for(const [make,count] of Object.entries(korea.counts)){
+  counts[make]=(counts[make]||0)+Number(count);
+  modelCounts[make]=new Set([...facets.models.filter(row=>row.make===make).map(row=>row.model),...korea.models.filter((row:any)=>row.make===make).map((row:any)=>row.model)]).size;
+ }
+ return {...legacy,counts,modelCounts};
+}
+export async function readCatalogBrandModelCounts(make:string){
+ const legacy=await readCatalogBrandModelCountsBeforeKorea(make);if(!koreaLocalRuntimeConfigured())return legacy;
+ const korea=await localKoreaCounts({make}).catch(()=>null);if(!korea)return legacy;
+ const rows=new Map(legacy.models.map(row=>[row.model.toLocaleLowerCase('ru-RU'),{...row,marketCounts:{...row.marketCounts}}]));
+ for(const row of korea.models){const key=row.model.toLocaleLowerCase('ru-RU'),old=rows.get(key)||{model:row.model,count:0,marketCounts:{}};rows.set(key,{...old,count:old.count+row.count,marketCounts:{...old.marketCounts,korea:row.count}});}
+ return {...legacy,models:[...rows.values()].sort((a,b)=>b.count-a.count||a.model.localeCompare(b.model,'ru'))};
+}
+export async function readCatalogDirectoryCountRows(){
+ const legacy=await readCatalogDirectoryCountRowsBeforeKorea();if(!koreaLocalRuntimeConfigured())return legacy;
+ const korea=await localKoreaCounts().catch(()=>null);if(!korea)return legacy;
+ const rows=new Map(legacy.map(row=>[`${row.make}:${row.model}`,{...row}]));
+ for(const row of korea.models){const key=`${row.make}:${row.model}`;rows.set(key,{...row,count:(rows.get(key)?.count||0)+row.count});}return [...rows.values()];
+}
+export async function readPublicCatalogMarketCounts(){
+ const legacy=await readPublicCatalogMarketCountsBeforeKorea();if(!koreaLocalRuntimeConfigured())return legacy;
+ const korea=await searchLocalKorea({market:'korea'},{countOnly:true}).catch(()=>null),markets={...legacy.markets};
+ delete markets.korea;if(korea)markets.korea=korea.total;
+ return {...legacy,markets,total:Object.values(markets).reduce((sum,count)=>sum+count,0),countIncomplete:legacy.countIncomplete||!korea};
+}
+export async function readHomeCatalogSnapshot(perMarket=6){
+ if(!koreaLocalRuntimeConfigured())return readHomeCatalogSnapshotBeforeKorea(perMarket);
+ const [legacy,korea]=await Promise.all([readHomeCatalogSnapshotBeforeKorea(perMarket).catch(()=>null),searchLocalKorea({market:'korea',pageSize:Math.min(12,Math.max(1,perMarket))}).catch(()=>null)]);
+ const marketCounts:Record<string,number>={...legacy?.marketCounts};delete marketCounts.korea;
+ const items=(legacy?.items||[]).filter(item=>item.market!=='korea');if(korea){marketCounts.korea=korea.total;items.push(...korea.items);}
+ const unavailableMarkets=[...new Set([...(legacy?.unavailableMarkets||(!legacy?MARKETS.filter(m=>m!=='korea'):[])),...(!korea?['korea']:[])])];
+ return {...legacy,generationId:legacy?.generationId||korea?.generationId||'unavailable',marketCounts,items:items.sort(compareCatalogDisplayOrder),total:Object.values(marketCounts).reduce((sum,count)=>sum+count,0),independentKorea:true,countIncomplete:unavailableMarkets.length>0,unavailableMarkets};
+}
+
+/** Bounded saved-brand adapter for recommendations from a prepared Korea card.
+ * Reads the accepted neighbor's stored projection only; it cannot invoke the
+ * ordinary search repricer, supplier, rate reader or market publication. */
+export async function readSavedNeighborRecommendationCandidates({market,make,model,city,limit=24}:{market:string;make:string;model:string;city?:string;limit?:number}){
+ if(['korea','china','japan'].includes(market)||!PUBLIC_CATALOG_MARKETS.includes(market as CatalogMarket))return {items:[] as PublicVehicleOffer[],partial:true};
+ const manifest=await readManifest(),part=await readCurrentBrandProjection(make,manifest.generationId);
+ if(part.generationId!==manifest.generationId)throw Error('saved_recommendation_generation_changed');
+ const normalize=(value:unknown)=>String(value||'').trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+ const requestedCity=normalize(city);
+ const rows=part.items.filter(row=>row.market===market&&normalize(row.make)===normalize(make)&&normalize(row.model)===normalize(model))
+  .filter(row=>!publicationWithdrawn(row)&&!isConfirmedSourceWithdrawn(row)&&!isReviewedSourceDuplicate(row)&&projectionCanRenderCard(row))
+  .filter(row=>!requestedCity||normalize((row as any).deliveryCity||(row.calculationSnapshot as any)?.deliveryQuote?.city)===requestedCity)
+  .slice(0,Math.max(1,Math.min(48,limit)));
+ const items=rows.map(row=>{
+  const {sourceGroup:_group,operational:_private,sourceId:_source,sourceOfferId:_lot,vin:_vin,frameNumber:_frame,...safe}=row as any;
+  const image=protectedPhotoUrl(String(row.cardImageUrl||''),row.market);
+  return {...safe,status:'active',offerType:'fixed',images:image?[{id:'',url:image,size:0,mimeType:'image/jpeg'}]:[],cardImageUrl:image} as PublicVehicleOffer;
+ });
+ if((await readManifest()).generationId!==manifest.generationId)throw Error('saved_recommendation_generation_changed');
+ return {items,partial:Boolean(requestedCity&&part.items.some(row=>row.market===market&&normalize(row.make)===normalize(make)&&normalize(row.model)===normalize(model))&&!items.length)};
+}
