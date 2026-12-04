@@ -12,6 +12,7 @@ import {runChinaCodeCycle} from '../scripts/catalog-next/code-controller.mjs';
 import {selectionSocialPreviewFixtureProofPassed} from '../scripts/catalog-next/selection-social-preview-browser.mjs';
 import {japanDetailFilterStabilityPlan,japanDetailFilterStabilityFixtureProof} from './helpers/japan-detail-filter-stability-fixture.mjs';
 import {catalogFilterControlsUiPlan,catalogFilterControlsUiFixtureProof} from './helpers/catalog-filter-controls-ui-fixture.mjs';
+import {KOREA_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/korea-local-code-scope.mjs';
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 
 test('UI controls bind eight reviewed paths and the accepted97 image while preserving all historical policy and fixture requirements',async()=>{
@@ -62,7 +63,7 @@ test('altered UI runtime identity, source paths and policy cannot reach Git, sto
     assert.equal(family.isCatalogFilterPersistenceFamilyProfile(plan),false);
     await assert.rejects(scope.verifyCatalogFilterControlsUiReviewedSource({plan,git:forbidden}),/reviewed_release/);
   }
-  const plan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/china-code-serving-plan.json',import.meta.url)));
+  const plan=structuredClone(KOREA_LOCAL_RETAINED_SERVING_PLAN);
   const revision='a'.repeat(40);
   for(const mutation of [{runtimeTree:'e'.repeat(40)},{runtimeSha:'f'.repeat(40)}])
     await assert.rejects(runChinaCodeCycle({plan:{...plan,...mutation},imageId:'sha256:'+'f'.repeat(64),

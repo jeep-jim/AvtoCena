@@ -13,6 +13,7 @@ import {runChinaDailyCycle} from '../scripts/catalog-next/daily-controller.mjs';
 import {inspectChinaPublicationState} from '../scripts/catalog-next/china-state.mjs';
 import {validateChinaGenerationRetirementWitness, REG_RETENTION_COLLECTION_POLICY} from '../scripts/catalog-next/china-generation-gc.mjs';
 import {maintainChinaGenerationGcQueue} from '../scripts/catalog-next/china-generation-gc-queue.mjs';
+import {KOREA_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/korea-local-code-scope.mjs';
 
 const root = process.cwd(), sha = 'a'.repeat(40), hash = value => createHash('sha256').update(value).digest('hex');
 const ordered = value => Array.isArray(value) ? value.map(ordered) : value && typeof value === 'object'
@@ -116,8 +117,7 @@ async function fixture(t, {withCodePlan = false, withRetainedPlan = false, withF
   }));
   let retainedPlan, retainedPublicDtoPlan, retainedDetailFilterPlan;
   // Historical release94 -> public DTO cases keep their original exact candidate.
-  const codePlan = withControlsPlan ? JSON.parse(await fs.readFile(path.join(root,
-    '.github/operations/catalog-next/china-code-serving-plan.json'))) : withFollowupPlan ? JSON.parse(await fs.readFile(path.join(root,
+  const codePlan = withControlsPlan ? structuredClone(KOREA_LOCAL_RETAINED_SERVING_PLAN) : withFollowupPlan ? JSON.parse(await fs.readFile(path.join(root,
     '.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json'))) : withRetainedPlan ? JSON.parse(await fs.readFile(path.join(root,
     '.github/operations/catalog-next/china-retained-public-dto-serving-plan.json'))) : withCodePlan
     ? {...servingPlan, retainedRuntime: servingPlan.runtimeSha, runtimeSha: 'c'.repeat(40), runtimeTree: 'd'.repeat(40)} : undefined;
