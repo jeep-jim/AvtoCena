@@ -1,0 +1,55 @@
+name: Inspect pinned Korea source price units
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/catalog-next-korea-source-price-audit.json]
+  workflow_dispatch:
+    inputs:
+      controller_sha:
+        description: Exact reviewed main controller commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-korea-source-price-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    environment: regcloud-staging
+    env:
+      EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify fixed invocation and read-only audit before credentials
+        run: |
+          node scripts/catalog-next/korea-source-price-audit-entry.mjs --verify
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-source-price-audit.test.mjs tests/readonly-marker-invocation.test.mjs
+      - name: Read exact saved Source4 and count price-unit boundary
+        env:
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node scripts/catalog-next/korea-source-price-audit-entry.mjs --audit
+      - name: Save aggregate report and checksum only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-next-korea-source-price-audit
+          path: |
+            catalog-next-korea-source-price-audit-report.json
+            catalog-next-korea-source-price-audit-report.json.sha256
+          if-no-files-found: ignore
+          retention-days: 14
