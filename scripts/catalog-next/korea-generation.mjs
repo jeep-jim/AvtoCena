@@ -10,6 +10,7 @@ import {calculatedCatalogPrice} from '../../apps/web/lib/catalog/calculated-pric
 import {catalogDisplayGroup,catalogDisplayPrice} from '../../apps/web/lib/catalog/display-order.ts';
 import {catalogPowerBand} from '../../apps/web/lib/catalog/power-mix.ts';
 import {normalizePaidEncarOffer} from '../lib/paid-encar-offer.mjs';
+import {attachKoreaSavedPhotos} from './korea-offer-photos.mjs';
 import {reportOfferId,REPORT_MAX_BYTES,REPORT_MAX_ROWS} from '../catalog-prepare-paid-encar-reports.mjs';
 import {validateKoreaSourceIdentity,validateKoreaSourceRecord,koreaSourceBytes,koreaSourceRoot} from './korea-contract.mjs';
 import {koreaGenerationRoot} from './korea-state.mjs';
@@ -175,6 +176,7 @@ export async function buildKoreaGeneration({source,context,fxBatch,semanticModel
       const offer=normalizePaidEncarOffer(raw.data,{id:sourceOfferId,observedAt:source.sourceObservedAt,adapter});
       if(!offer){await exclude(entry,'normalization_unavailable');continue;}
       need(offer.id===id&&offer.market==='korea'&&offer.sourceId==='encar_direct','normalized_identity');
+      attachKoreaSavedPhotos(offer,raw.data);
       pending.push({...entry,offer});if(pending.length===64)await flush();
     }
     await flush();db.exec('COMMIT;');

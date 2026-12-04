@@ -23,7 +23,8 @@ test('packed local source restores all reports into a real 40-row Korea generati
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'korea-runtime-integration-'));
   const contextDirectory=path.join(root,'context'),localRoot=path.join(root,'local');
   await fs.mkdir(contextDirectory);await fs.mkdir(path.join(localRoot,'generations'),{recursive:true});
-  const previousCwd=process.cwd(),keys=['JSON_STORAGE_DRIVER','CATALOG_LIVE_RATE_DISABLED','AVTOCENA_CALCULATION_VERSION','CATALOG_KOREA_LOCAL_ROOT'];
+  const previousCwd=process.cwd(),keys=['JSON_STORAGE_DRIVER','CATALOG_LIVE_RATE_DISABLED','AVTOCENA_CALCULATION_VERSION','CATALOG_KOREA_LOCAL_ROOT',
+    'AUTH_SECRET','CATALOG_PHOTO_PROXY'];
   const previous=keys.map(key=>process.env[key]);let reset=async()=>{};
   t.after(async()=>{
     await reset();process.chdir(previousCwd);
@@ -31,6 +32,7 @@ test('packed local source restores all reports into a real 40-row Korea generati
     await fs.rm(root,{recursive:true,force:true});
   });
   process.env.JSON_STORAGE_DRIVER='local';process.env.CATALOG_LIVE_RATE_DISABLED='1';
+  process.env.AUTH_SECRET='synthetic-korea-photo-integration-secret';process.env.CATALOG_PHOTO_PROXY='1';
   process.env.AVTOCENA_CALCULATION_VERSION='c'.repeat(64);delete process.env.CATALOG_KOREA_LOCAL_ROOT;
   const fromRuntime=relative=>import(pathToFileURL(path.join(runtimeRoot,relative)).href);
   await fromRuntime('tests/helpers/server-only-hook.mjs');
@@ -78,8 +80,12 @@ test('packed local source restores all reports into a real 40-row Korea generati
   });
   for(const name of ['writeJson','putBinary','deleteJson','deleteBinary'])
     t.mock.method(storage,name,async()=>{writes++;assert.fail('Preparation cannot write shared catalog storage');});
+  const photoUrls=id=>Array.from({length:5},(_,index)=>`https://ci.encar.com/carpicture04/pic4100/${id}_${String(index+1).padStart(3,'0')}.jpg`);
   const rows=Array.from({length:40},(_,index)=>koreaSyntheticRow(String(41000000+index),{
     year:2015+index%10,year_month:`${2015+index%10}-01`,
+    photos:index===38?null:index===39?['https://ci.encar.com/99999999_001.jpg','https://foreign.example/41000039_001.jpg']
+      :[...photoUrls(String(41000000+index)),photoUrls(String(41000000+index))[0],
+        'https://ci.encar.com/99999999_001.jpg',`https://foreign.example/${41000000+index}_001.jpg`],
     history:{own_damage_count:0,own_damage_cost_won:0,other_damage_count:2,other_damage_cost_won:5404724,flood_partial_loss_count:null},
     inspection:{accident:false,simple_repair:true,engine_code:'SYNTHETIC'},diagnosis:null,
   }));
@@ -123,7 +129,7 @@ test('packed local source restores all reports into a real 40-row Korea generati
   assert.equal(restoredSource.receiptSha256,captured.completeSha256);
   assert.equal(restoredSource.complete.count,40);assert.equal(restoredSource.complete.pages,2);
   const restoredRows=[];for await(const row of restoredSource.rows())restoredRows.push(row);
-  assert.deepEqual(restoredRows,rows,'Packing must preserve every raw history, inspection and diagnosis value');
+  assert.deepEqual(restoredRows,rows,'Packing must preserve every raw photo, history, inspection and diagnosis value');
   t.mock.timers.setTime(Date.parse(pricingAsOf));
   const prepareOffers=await createKoreaRuntimePricingAdapter({runtimeRoot,fxBatch,editorial,encyclopedia});
   const fixture=await koreaGenerationFixture({outputDirectory:path.join(localRoot,'generations','gen_korea_47000000001_1'),rows,
@@ -134,6 +140,7 @@ test('packed local source restores all reports into a real 40-row Korea generati
   assert.notEqual(restoredSource.receiptSha256,fixture.source.receiptSha256,'Generation must consume the restored two-page source');
   const built=await rates.withCatalogFxBatch(fxBatch,()=>editorialModule.withCatalogEditorialSnapshot(editorial,()=>fixture.build()));
   assert.equal(built.reconciliation.sourceRows,40);assert.equal(built.reconciliation.admittedRows,40);
+  assert.equal(built.reconciliation.missingPhotoRows,2,'only genuine missing/invalid-only photo rows count as missing');
   assert.equal(built.reconciliation.sourceApiCalls,0);assert.equal(built.queryIndex.rows,40);
   assert.equal(built.manifest.calculationVersion,receipt.calculationVersion);
   assert.equal(built.manifest.source.receiptSha256,restoredSource.receiptSha256);
@@ -146,12 +153,26 @@ test('packed local source restores all reports into a real 40-row Korea generati
   visitor=true;
   const first=await reader.searchLocalKorea({market:'korea',pageSize:24}),second=await reader.searchLocalKorea({market:'korea',page:2,pageSize:24});
   assert.equal(first.total,40);assert.equal(first.items.length,24);assert.equal(second.items.length,16);
-  assert.equal(new Set([...first.items,...second.items].map(row=>row.id)).size,40);
+  const allItems=[...first.items,...second.items];assert.equal(new Set(allItems.map(row=>row.id)).size,40);
+  assert.equal(allItems.filter(row=>row.cardImageUrl).length,38);
+  for(const item of allItems){
+    const full=(await reader.readLocalKoreaOffer(item.id)).offer,hasPhotos=Number(full.sourceOfferId)<41000038;
+    assert.equal(full.images.length,hasPhotos?5:0);
+    assert.equal(full.operational.photoIdentityVerified,hasPhotos);assert.equal(full.operational.exactPhotos,hasPhotos);
+    assert.equal(full.operational.galleryImageCount,hasPhotos?5:0);
+    if(hasPhotos){
+      assert.deepEqual(full.images.map(image=>image.url),photoUrls(full.sourceOfferId));
+      const proxy=new URL(item.cardImageUrl,'https://offline.example');
+      assert.match(proxy.pathname,/^\/api\/catalog\/photo\/[A-Za-z0-9_-]{43}$/);
+      assert.equal(proxy.searchParams.get('url'),photoUrls(full.sourceOfferId)[0]);
+      assert.equal(proxy.searchParams.get('market'),'korea');assert.equal(item.images[0].url,item.cardImageUrl);
+    }else{assert.equal(Boolean(item.cardImageUrl),false);assert.deepEqual(item.images,[]);}
+  }
   assert.equal((await reader.searchLocalKorea({market:'korea',yearTo:2014})).total,0);
   assert.equal((await reader.searchLocalKorea({market:'korea',yearFrom:2015,yearTo:2015})).total,4);
   assert.equal(first.preparedKorea.manifestSha256,built.manifestSha256);
   assert.equal(first.preparedKorea.sourceObservedAt,fixture.source.sourceObservedAt);
-  const sourceId=first.items[0].id,plain=(await reader.readLocalKoreaOffer(sourceId)).offer;
+  const sourceId=first.items.find(row=>row.cardImageUrl).id,plain=(await reader.readLocalKoreaOffer(sourceId)).offer;
   assert.equal(plain.operational.provider,'auto_api_encar');assert.equal(plain.sourceId,'encar_direct');
   assert.equal((await reader.initializeLocalKoreaReader()).manifest.calculationVersion,receipt.calculationVersion);
   assert.notEqual(receipt.calculationVersion,process.env.AVTOCENA_CALCULATION_VERSION);

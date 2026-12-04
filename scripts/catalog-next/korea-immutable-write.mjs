@@ -4,6 +4,8 @@ const TRANSIENT_STATUS = new Set([408,425,429,500,502,503,504]);
 const TRANSPORT = new Set(['ECONNRESET','ETIMEDOUT','EAI_AGAIN','ECONNREFUSED','ENETUNREACH','EHOSTUNREACH',
   'UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT','UND_ERR_SOCKET',
   'TIMEOUT','REQUEST_TIMEOUT','DEADLINE','UNCLASSIFIED']);
+const READ_ERRORS = new Set(['transport','incomplete','http','deadline','missing_changed','object_acl','read',
+  'privacy_changed','privacy_not_checked','response_size'].map(code => 'korea_storage_' + code));
 const integer = value => Number.isSafeInteger(value) && value >= 0;
 const need = (value,code) => { if (!value) throw Error('korea_immutable_' + code); };
 function plain(value) {
@@ -27,13 +29,14 @@ export function safeKoreaStorageDiagnostic(value) {
 }
 export function safeKoreaImmutableDiagnostic(value) {
   try {
-    const row = plain(value),allowed = ['phase','writeAttempts','readbacks','writeAcknowledged','readback','writeHttpStatus','writeTransportCode'];
+    const row = plain(value),allowed = ['phase','writeAttempts','readbacks','writeAcknowledged','readback','writeHttpStatus','writeTransportCode','readErrorCode'];
     if (!row || Object.keys(row).some(key => !allowed.includes(key))
       || !['authority','create','readback','pause','deadline'].includes(row.phase)
       || !integer(row.writeAttempts) || row.writeAttempts > 3 || !integer(row.readbacks) || row.readbacks > 5
       || typeof row.writeAcknowledged !== 'boolean' || !['not_started','absent','equal','conflict','failed'].includes(row.readback)
       || Object.hasOwn(row,'writeHttpStatus') && (!Number.isInteger(row.writeHttpStatus) || row.writeHttpStatus < 100 || row.writeHttpStatus > 599)
-      || Object.hasOwn(row,'writeTransportCode') && (typeof row.writeTransportCode !== 'string' || !TRANSPORT.has(row.writeTransportCode))) return null;
+      || Object.hasOwn(row,'writeTransportCode') && (typeof row.writeTransportCode !== 'string' || !TRANSPORT.has(row.writeTransportCode))
+      || Object.hasOwn(row,'readErrorCode') && !READ_ERRORS.has(row.readErrorCode)) return null;
     return Object.freeze({...row});
   } catch { return null; }
 }
@@ -61,7 +64,8 @@ export async function createAndVerifyKoreaImmutable({storage,key,bytes,assertAut
     if (diagnostic) Object.defineProperty(error,'storageDiagnostic',{value:diagnostic,enumerable:true});
     const value = {phase,writeAttempts,readbacks,writeAcknowledged,readback,
       ...(lastWriteDiagnostic?.httpStatus === undefined ? {} : {writeHttpStatus:lastWriteDiagnostic.httpStatus}),
-      ...(lastWriteDiagnostic?.transportCode === undefined ? {} : {writeTransportCode:lastWriteDiagnostic.transportCode})};
+      ...(lastWriteDiagnostic?.transportCode === undefined ? {} : {writeTransportCode:lastWriteDiagnostic.transportCode}),
+      ...(phase === 'readback' && READ_ERRORS.has(cause?.message) ? {readErrorCode:cause.message} : {})};
     Object.defineProperty(error,'immutableDiagnostic',{value:Object.freeze(value),enumerable:true});
     throw error;
   };

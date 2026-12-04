@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createKoreaRegStorage} from '../scripts/catalog-next/korea-reg-storage.mjs';
 import {createKoreaState,koreaStateBytes} from '../scripts/catalog-next/korea-state.mjs';
-import {safeKoreaStorageDiagnostic} from '../scripts/catalog-next/korea-immutable-write.mjs';
+import {safeKoreaStorageDiagnostic,createAndVerifyKoreaImmutable} from '../scripts/catalog-next/korea-immutable-write.mjs';
 
 const environment={YC_OBJECT_STORAGE_ENDPOINT:'https://s3.regru.cloud',YC_OBJECT_STORAGE_REGION:'us-east-1',
   YC_OBJECT_STORAGE_BUCKET:'avtocena-staging-8120751',YC_OBJECT_STORAGE_PREFIX:'migration-staging/full-20261011/',
@@ -189,6 +189,56 @@ test('lost PUT acknowledgement is not replayed; caller can settle only the exact
   await assert.rejects(()=>f.storage.write(ROOT+'intent.json',Buffer.from('saved-before-lost-ack'),{ifNoneMatch:'*'}),/transport/);
   assert.equal(f.mutations().length,1);assert.equal((await f.storage.read(ROOT+'intent.json')).data.toString(),'saved-before-lost-ack');
   assert.equal(f.pauses.length,0);
+});
+
+test('an immutable create appearing between missing ACL and body is privately re-observed without another PUT',async()=>{
+  const f=fixture();await f.storage.assertPrivateBucket();
+  const key=GENERATION+'files/details.sqlite/0-'+'a'.repeat(64),bytes=Buffer.from('exact immutable part');let acls=0,authority=0;
+  f.hooks.afterWrite=()=>{throw transport();};
+  f.hooks.before=row=>{if(row.key===key&&row.url.searchParams.has('acl')&&++acls===1)return new Response('',{status:404});};
+  const result=await createAndVerifyKoreaImmutable({storage:f.storage.source,key,bytes,
+    assertAuthority:async()=>{authority++;},clock:f.now,pause:async()=>{}});
+  assert.deepEqual(result.data,bytes);assert.equal(result.writeAttempts,1);assert.equal(result.readbacks,1);
+  assert.equal(f.mutations().length,1);assert.equal(acls,2);assert.equal(authority,2);assert.deepEqual(f.pauses,[250]);
+  assert.deepEqual(f.requests.filter(row=>row.key===key).map(row=>row.method==='PUT'?'PUT':row.url.searchParams.has('acl')?'ACL':'BODY'),
+    ['PUT','ACL','BODY','ACL','BODY']);
+});
+
+test('a changing presence observation cannot bypass a foreign ACL or a missing ETag, and readback reports the exact safe failure',async t=>{
+  for(const variant of ['foreign_acl','missing_etag'])await t.test(variant,async()=>{
+    const f=fixture();await f.storage.assertPrivateBucket();
+    const key=GENERATION+'files/details.sqlite/0-'+'a'.repeat(64),bytes=Buffer.from('private exact bytes');let acls=0,bodies=0;
+    f.hooks.afterWrite=()=>{throw transport();};
+    f.hooks.before=row=>{if(row.key!==key||row.method!=='GET')return;
+      if(row.url.searchParams.has('acl')){if(++acls===1)return new Response('',{status:404});if(variant==='foreign_acl')f.foreignAcl();}
+      else if(++bodies===2&&variant==='missing_etag')return new Response(bytes,{status:200});
+    };
+    await assert.rejects(()=>createAndVerifyKoreaImmutable({storage:f.storage.source,key,bytes,
+      assertAuthority:async()=>{},clock:f.now,pause:async()=>{}}),error=>{
+      assert.equal(error.message,'korea_immutable_readback_failed');
+      assert.equal(error.immutableDiagnostic.readErrorCode,variant==='foreign_acl'?'korea_storage_object_acl':'korea_storage_read');
+      assert.equal(error.storageDiagnostic.httpStatus,200);assert.doesNotMatch(JSON.stringify(error),/private exact bytes|details.sqlite/);return true;
+    });
+    assert.equal(f.mutations().length,1);assert.equal(acls,2);assert.equal(bodies,variant==='foreign_acl'?1:2);
+  });
+});
+
+test('inconsistent presence is bounded to three observations and the original caller deadline',async()=>{
+  const f=fixture();await f.storage.assertPrivateBucket();const key=SOURCE+'complete.json';f.put(key,'complete');
+  f.hooks.before=row=>{if(row.key===key&&row.url.searchParams.has('acl'))return new Response('',{status:404});};
+  await assert.rejects(()=>f.storage.read(key),error=>{assert.equal(error.message,'korea_storage_missing_changed');assert.equal(error.storageDiagnostic.httpStatus,200);return true;});
+  assert.equal(f.requests.filter(row=>row.key===key).length,6);assert.deepEqual(f.pauses,[250,250]);assert.equal(f.mutations().length,0);
+  const before=f.requests.length,pauses=f.pauses.length;
+  await assert.rejects(()=>f.storage.read(key,{deadlineAt:f.now()+250}),/korea_storage_missing_changed/);
+  assert.equal(f.requests.length-before,2);assert.equal(f.pauses.length,pauses);
+});
+
+test('a disappearing body returns absence only after a fresh missing ACL and missing body agree',async()=>{
+  const f=fixture();await f.storage.assertPrivateBucket();const key=SOURCE+'complete.json';f.put(key,'complete');let bodies=0;
+  f.hooks.before=row=>{if(row.key===key&&!row.url.search&&++bodies===1)f.objects.delete(key);};
+  assert.deepEqual(await f.storage.read(key),{found:false,etag:null,data:null});
+  assert.deepEqual(f.requests.filter(row=>row.key===key).map(row=>row.url.searchParams.has('acl')?'ACL':'BODY'),['ACL','BODY','ACL','BODY']);
+  assert.equal(f.mutations().length,0);assert.deepEqual(f.pauses,[250]);
 });
 
 test('storage GET retries only known transport failures within three attempts and the original deadline',async()=>{

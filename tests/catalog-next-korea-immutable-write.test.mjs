@@ -126,6 +126,10 @@ test('diagnostic sanitizers reject extra data, coercion objects and accessors',(
   Object.defineProperty(diagnostic,'httpStatus',{enumerable:true,get(){accessed++;return 503;}});
   assert.equal(safeKoreaStorageDiagnostic(diagnostic),null);assert.equal(accessed,0);
   assert.equal(safeKoreaImmutableDiagnostic({phase:'create',writeAttempts:3,readbacks:5,writeAcknowledged:false,readback:'absent',body:CANARY}),null);
+  const safe={phase:'readback',writeAttempts:1,readbacks:1,writeAcknowledged:false,readback:'failed',readErrorCode:'korea_storage_missing_changed'};
+  assert.deepEqual(safeKoreaImmutableDiagnostic(safe),safe);
+  assert.equal(safeKoreaImmutableDiagnostic({...safe,readErrorCode:CANARY}),null);
+  assert.equal(safeKoreaImmutableDiagnostic({...safe,readErrorCode:{toString:()=> 'korea_storage_read'}}),null);
 });
 
 test('the real private-generation adapter saves and restores exact files across a transient create refusal and a lost complete acknowledgement',async()=>{

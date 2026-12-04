@@ -182,6 +182,9 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
       need(samePair(before.pointer?.current,accepted.value?.current),'host_state');
       await session.close(); session = null;
       const prepared = await prepareKoreaGeneration({root,runtimeRoot,runnerTemp:temporary,plan,owner,storage,environment,
+        // This reviewed archived source is one-time bootstrap input. A normal
+        // 48-hour refresh always collects a new source under its own run.
+        sourceReference:bootstrap ? plan.bootstrapSourceArchive : undefined,
         assertAuthority,onProgress:log,deadlineAt:sourceDeadlineAt ?? new Date(Date.now() + 5 * 3600000).toISOString()});
       report.sourceRows = prepared.sourceRows; report.rows = prepared.rows;
       report.generationId = prepared.reference.generationId; report.manifestSha256 = prepared.reference.manifestSha256;

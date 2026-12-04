@@ -95,21 +95,30 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
   }
   async function read(key,{deadlineAt} = {}) {
     need(privacy,'privacy_not_checked'); koreaObjectKey(key);
-    // A lease observation has one shared bound across its fresh ACL and body
-    // reads. Recovery never reuses an earlier lease or retries a state write;
-    // the state layer still verifies exact ownership and expiry after reading.
-    if (key === KOREA_REG_ROOT + 'lease.json') {
-      need(deadlineAt === undefined || Number.isFinite(deadlineAt),'deadline_input');
-      deadlineAt = Math.min(clock() + LEASE_READ_MS,deadlineAt ?? Infinity);
+    need(deadlineAt === undefined || Number.isFinite(deadlineAt),'deadline_input');
+    // Both observations share a fixed bound. A timed-out immutable create can
+    // become visible between ACL=404 and body=200. Re-observe both reads rather
+    // than reporting absence or exposing bytes without their own private ACL.
+    // Writes, ETags, ownership and permission failures are never retried here.
+    deadlineAt = Math.min(clock() + LEASE_READ_MS,deadlineAt ?? Infinity);
+    for (let observation = 1; observation <= 3; observation++) {
+      const acl = await request('GET',key,{query:{acl:''},limit:64*1024,deadlineAt});
+      if (acl.status === 404) {
+        const missing = await request('GET',key,{deadlineAt});
+        if (missing.status === 404) return {found:false,etag:null,data:null};
+        if (missing.status === 200 && observation < 3 && deadlineAt - clock() > 250) {
+          await pause(250); continue;
+        }
+        throw failure('missing_changed',missing.storageDiagnostic);
+      }
+      need(acl.status === 200 && privateOwnerAcl(acl.data.toString()) === privacy.owner,'object_acl',acl.storageDiagnostic);
+      const result = await request('GET',key,{deadlineAt});
+      if (result.status === 404 && observation < 3 && deadlineAt - clock() > 250) {
+        await pause(250); continue;
+      }
+      need(result.status === 200 && ETAG.test(result.etag ?? ''),'read',result.storageDiagnostic);
+      return {found:true,etag:result.etag,data:result.data};
     }
-    const acl = await request('GET',key,{query:{acl:''},limit:64*1024,deadlineAt});
-    if (acl.status === 404) {
-      const missing = await request('GET',key,{deadlineAt}); need(missing.status === 404,'missing_changed',missing.storageDiagnostic);
-      return {found:false,etag:null,data:null};
-    }
-    need(acl.status === 200 && privateOwnerAcl(acl.data.toString()) === privacy.owner,'object_acl',acl.storageDiagnostic);
-    const result = await request('GET',key,{deadlineAt}); need(result.status === 200 && ETAG.test(result.etag ?? ''),'read',result.storageDiagnostic);
-    return {found:true,etag:result.etag,data:result.data};
   }
   async function write(key,bytes,condition,{deadlineAt} = {}) {
     need(privacy,'privacy_not_checked'); koreaObjectKey(key);

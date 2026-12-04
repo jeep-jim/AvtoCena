@@ -9,5 +9,27 @@
   },
   "market": "korea",
   "minimumYear": 2015,
-  "intervalHours": 48
+  "intervalHours": 48,
+  "bootstrapSourceArchive": {
+    "version": 1,
+    "kind": "korea-complete-source-reuse-v1",
+    "identity": {
+      "version": 2,
+      "market": "korea",
+      "provider": "auto_api_encar",
+      "runId": "47272826473",
+      "attempt": "1",
+      "producerSha": "889dc15f294f1cfa438892f1a012339bd9a7f4d5",
+      "scope": {
+        "platform": "encar",
+        "endpoint": "offers",
+        "year_from": 2015,
+        "for_sale": 1
+      },
+      "scopeSha256": "9a83106c02264663628b0a5c0a121d7322316fc8ef67335777d2b1e680884101"
+    },
+    "archiveReceiptSha256": "7de2d568ae777f4300b007eb49203ff786fb1a239303e69ab4ea980a84792d01",
+    "pages": 6044,
+    "count": 120880
+  }
 }

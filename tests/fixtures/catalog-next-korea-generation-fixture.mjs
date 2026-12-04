@@ -6,7 +6,7 @@ import {buildKoreaGeneration} from '../../scripts/catalog-next/korea-generation.
 export const koreaFixtureDigest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const koreaSyntheticRow=(id,extra={})=>({inner_id:String(id),data:{inner_id:String(id),mark:'Hyundai',model:'Avante',
   year:2015,year_month:'2015-01',price:12000000,currency:'KRW',km_age:45000,engine_type:'Бензин',transmission_type:'Автомат',
-  drive_type:'Передний',body_type:'Седан',displacement_cc:1591,power:132,power_ice_hp:132,color:'Белый',images:[],
+  drive_type:'Передний',body_type:'Седан',displacement_cc:1591,power:132,power_ice_hp:132,color:'Белый',photos:[],
   advertisement_type:'Продажа',sales_status:'Доступно',history:null,inspection:null,diagnosis:null,...extra}});
 
 /** These synthetic injected pricing/semantic functions isolate generation I/O.
@@ -27,7 +27,7 @@ export function koreaSyntheticPrepared(offer,{cities}){
   const projection={id:offer.id,sourceId:offer.sourceId,sourceOfferId:offer.sourceOfferId,market:'korea',make:offer.make,model:offer.model,
     year:offer.year,mileageKm:offer.mileageKm,engineCc:offer.engineCc,powerHp:offer.powerHp,fuel:offer.fuel,bodyType:offer.bodyType,
     transmission:offer.transmission,drive:offer.drive,color:offer.color,updatedAt:offer.updatedAt,totalRub,hasPrice:priced,
-    cardImageUrl:offer.images?.[0]??null};
+    cardImageUrl:offer.images?.[0]?.url??null};
   const full={...offer,totalRub,hasPrice:priced,...(priced?{calculationSnapshot:{version:1,syntheticTest:true,totalRub}}:{})};
   const cityPatches=Object.fromEntries(cities.map(city=>[city.key,{offer:{totalRub:priced?totalRub+(city.city?10000:0):null},
     lines:priced?[{name:'Synthetic fixed price',amount:totalRub}]:[]} ]));
@@ -36,7 +36,7 @@ export function koreaSyntheticPrepared(offer,{cities}){
 export async function koreaGenerationFixture({outputDirectory,rows,prepareOffer=koreaSyntheticPrepared,prepareOffers,...overrides}){
   const selected=rows??[koreaSyntheticRow('1001',{year:2014}),
     koreaSyntheticRow('1002',{history:{accidents:0,claims:[]},inspection:{engine_code:'SYNTHETIC-ENGINE'},diagnosis:{panels:{hood:'original'}}}),
-    koreaSyntheticRow('1003',{year:2020,price:null,images:[],history:{claims:[{amount:1234567,type:'own_damage'}],totalLoss:false},
+    koreaSyntheticRow('1003',{year:2020,price:null,photos:[],history:{claims:[{amount:1234567,type:'own_damage'}],totalLoss:false},
       inspection:{mileage:0},diagnosis:null})];
   const f=koreaFixture({pages:{1:{result:selected,meta:{page:1,next_page:null}}}});
   await collectKoreaSource(f.options());const source=await openKoreaSavedSource(f.verifyOptions());

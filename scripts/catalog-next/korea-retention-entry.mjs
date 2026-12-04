@@ -8,6 +8,7 @@ import {readKoreaPlans} from './korea-prepare.mjs';
 import {maintainKoreaRetention,enqueueKoreaRetention} from './korea-retention.mjs';
 import {collectKoreaGeneration} from './korea-generation-gc.mjs';
 import {collectKnownFailedKoreaSource} from './korea-failed-source-gc.mjs';
+import {collectKnownAbandonedKoreaGeneration} from './korea-abandoned-generation-gc.mjs';
 import {openKoreaDataSsh} from './korea-data-ssh.mjs';
 
 const ROOT = fileURLToPath(new URL('../../',import.meta.url));
@@ -57,7 +58,7 @@ export async function runKoreaRetention({root = ROOT,environment = process.env} 
       readPinnedGenerations:async () => pins.generations,
       collectGeneration:args => collectKoreaGeneration({...args,storage,host,onProgress:log}),onProgress:log})
       : {version:1,kind:'korea-retention-report-v1',market:'korea',completed:true,status:'nothing_to_retire',published:false,deletedObjects:0};
-    report.failedSourceCleanup = await collectKnownFailedKoreaSource({storage,state:manager.retentionState,lease,
+    const knownCleanup = {storage,state:manager.retentionState,lease,
       runtimeSha:plan.runtimeSha,
       verifyAcceptedPublication:({reference,nonce,runtimeSha}) => host.call('verify_reference',{runtimeSha,nonce,
         generation:{generationId:reference.generationId,manifestSha256:reference.manifestSha256}}),
@@ -65,11 +66,16 @@ export async function runKoreaRetention({root = ROOT,environment = process.env} 
         const latest = await host.call('pins');
         need(latest.kind === 'korea-reader-pins-v1' && Array.isArray(latest.generations),'reader_pins');
         return latest.generations;
-      },onProgress:log});
-    for (const key of ['deletedObjects','deletedBytes','alreadyAbsentObjects'])
-      report[key] = (report[key] ?? 0) + report.failedSourceCleanup[key];
-    if (!report.failedSourceCleanup.completed) { report.completed = false; report.status = 'needs_reconciliation'; }
-    else if (report.failedSourceCleanup.deletedObjects > 0 && report.status === 'nothing_to_retire') report.status = 'complete';
+      },onProgress:log};
+    report.failedSourceCleanup = await collectKnownFailedKoreaSource(knownCleanup);
+    if (report.failedSourceCleanup.completed)
+      report.abandonedGenerationCleanup = await collectKnownAbandonedKoreaGeneration(knownCleanup);
+    for (const cleanup of [report.failedSourceCleanup,report.abandonedGenerationCleanup].filter(Boolean)) {
+      for (const key of ['deletedObjects','deletedBytes','alreadyAbsentObjects'])
+        report[key] = (report[key] ?? 0) + cleanup[key];
+      if (!cleanup.completed) { report.completed = false; report.status = 'needs_reconciliation'; }
+      else if (cleanup.deletedObjects > 0 && report.status === 'nothing_to_retire') report.status = 'complete';
+    }
     return report;
   } catch (error) {
     report = {version:1,kind:'korea-retention-report-v1',market:'korea',completed:false,status:'needs_reconciliation',
