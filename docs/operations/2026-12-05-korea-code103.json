@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "kind": "korea-code103-public-evidence-v1",
+  "documentDate": "2026-12-05",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "timestampConvention": "Native evidence timestamps remain UTC.",
+  "scope": "CODE103 runtime acceptance, retained China bytes, live Korea browser binding and recorded host cleanup. Separate Korea-state finalizer and generation-retention receipts establish their own outcomes.",
+  "native": {
+    "repository": "jeep-jim/AvtoCena",
+    "workflow": ".github/workflows/catalog-next-china-photo-release.yml",
+    "runId": 47396830450,
+    "runNumber": 103,
+    "jobId": 145264484371,
+    "jobName": "release",
+    "attempt": 1,
+    "event": "push",
+    "branch": "main",
+    "sourceSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+    "parentSha": "b01ecf0e558b79fb2a3daacd35840c6db5b9f7f1",
+    "conclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47396830450",
+    "jobStartedAt": "2026-12-04T18:21:29Z",
+    "jobCompletedAt": "2026-12-04T18:46:53Z"
+  },
+  "lineage": {
+    "implementationSourceSha": "375c88ba864cbed82b2c7a0f26322aa7410086a7",
+    "implementationParentSha": "119bd9060838aaf208a08f84d1cc78147f9978f7",
+    "cleanupMarkerSha": "b01ecf0e558b79fb2a3daacd35840c6db5b9f7f1",
+    "cleanupMarkerParentSha": "375c88ba864cbed82b2c7a0f26322aa7410086a7",
+    "cleanupMarkerPath": ".github/market-runs/catalog-next-korea-code99-image-cleanup.json",
+    "codeMarkerSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+    "codeMarkerParentSha": "b01ecf0e558b79fb2a3daacd35840c6db5b9f7f1",
+    "codeMarkerPath": ".github/market-runs/catalog-next-china-photo-release.json",
+    "codeMarkerOperation": "activate-china-photo-code",
+    "codeApprovedSourceSha": "b01ecf0e558b79fb2a3daacd35840c6db5b9f7f1",
+    "cleanupMarkerOnlyChange": true,
+    "codeMarkerOnlyChange": true,
+    "ciScope": "Both native CIs ran on the implementation source; the two successors changed only their stated marker files.",
+    "nativeCi": [
+      {
+        "workflow": ".github/workflows/catalog-next-korea-ci.yml",
+        "runId": 47394823900,
+        "runNumber": 22,
+        "jobId": 145257450770,
+        "attempt": 1,
+        "sourceSha": "375c88ba864cbed82b2c7a0f26322aa7410086a7",
+        "conclusion": "success",
+        "jobCompletedAt": "2026-12-04T18:11:58Z",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47394823900"
+      },
+      {
+        "workflow": ".github/workflows/verify-china-photo-code.yml",
+        "runId": 47394824202,
+        "runNumber": 222,
+        "jobId": 145257451103,
+        "attempt": 1,
+        "sourceSha": "375c88ba864cbed82b2c7a0f26322aa7410086a7",
+        "conclusion": "success",
+        "jobCompletedAt": "2026-12-04T18:16:46Z",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47394824202"
+      }
+    ]
+  },
+  "codeAcceptance": {
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "codeScope": "catalog-korea-local-v1",
+    "acceptancePolicy": "korea-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": true,
+    "finishedAt": "2026-12-04T18:46:39.392Z",
+    "leaseReleased": true,
+    "retentionPreserved": true
+  },
+  "runtime": {
+    "sha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "tree": "947dad15da4855adca29bf1f51def9a2024992c7",
+    "imageId": "sha256:f758a0b73ed5d932b236dbf560dae00931c62e5907ca0b94b00998f031bde540",
+    "retainedRuntimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "imageArchiveBytes": 259088384,
+    "imageArchiveSha256": "3ecc010ffdad762514857aed7c26c54080bffd4c8045dd8a0920837305de940a",
+    "imageContentBytes": 259071137,
+    "imageUnpackedBytes": 1177182208,
+    "archiveRoundTripVerified": true
+  },
+  "preservedChina": {
+    "generationId": "gen_china_46910850542_1",
+    "manifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+    "sourceObservedAt": "2026-12-02T16:25:40.464Z",
+    "sourceCursor": 13502909
+  },
+  "liveKorea": {
+    "generationId": "gen_korea_47367462427_1",
+    "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d"
+  },
+  "capacity": {
+    "phase": "code_capacity_checked",
+    "checkedAt": "2026-12-04T18:30:51.8602644Z",
+    "generationBytes": 12965117640,
+    "availableDiskBytes": 17696239616,
+    "neededBytes": 16808017610,
+    "headroomBytes": 888222006,
+    "operatingReserveBytes": 2147483648,
+    "reserveSourcePath": "scripts/catalog-next/daily-release.mjs",
+    "reserveSourceSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+    "admitted": true,
+    "headroomCalculation": "availableDiskBytes - neededBytes; neededBytes already includes operatingReserveBytes."
+  },
+  "liveBrowser": {
+    "kind": "korea-local-browser-v1",
+    "release": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+    "oracleSha256": "aa4ad7f7f0ba361a330ea0cb9f5e221ea9fae3df1a276b26647ced4d1289244d",
+    "timingPolicy": "korea-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": true,
+    "passed": true,
+    "catalogPassed": true,
+    "filterPassed": true,
+    "paginationPassed": true,
+    "sameCityDetailPassed": true,
+    "historyPassed": true,
+    "inspectionPassed": true,
+    "identityPassed": true,
+    "readOnlyBrowserFence": true,
+    "generationPinnedPassed": true,
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "unexpectedRequests": 0,
+    "apiRequests": 10,
+    "siteRequests": 156,
+    "elapsedMs": 21764,
+    "checkedAt": "2026-12-04T18:44:18.403Z"
+  },
+  "liveBrowserManifestScope": "liveBrowser.generationManifestSha256 binds the retained China base; liveKorea binds the separately installed Korea generation.",
+  "codeCycleCounters": {
+    "scope": "Code-cycle counters exclude the separately recorded host cleanup and ordinary live-browser reads.",
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "hostCleanup": {
+    "completed": true,
+    "retiredContainers": 1,
+    "beforeReserveImage": {
+      "completed": true,
+      "status": "already_absent",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "imageId": "sha256:45064a9f89712c4ba4145f4c28deba4bb5261a458d376dea957b6e3dee35d872",
+      "reason": "already_absent"
+    },
+    "afterCommitImage": {
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "imageId": "sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227",
+      "diskFreeBytesBefore": 16567693312,
+      "diskFreeBytesAfter": 17759686656,
+      "measuredFreeBytesChange": 1191993344,
+      "reason": "exact_terminal_image"
+    }
+  },
+  "phaseTimes": {
+    "jobStartedAt": "2026-12-04T18:21:29Z",
+    "imageBuildStartedAt": "2026-12-04T18:26:20Z",
+    "imageBuildCompletedAt": "2026-12-04T18:29:15Z",
+    "publicationStartedAt": "2026-12-04T18:29:15Z",
+    "capacityCheckedAt": "2026-12-04T18:30:51.8602644Z",
+    "imageUploadCompletedAt": "2026-12-04T18:32:49.8031954Z",
+    "fixedSupportUploadsCompletedAt": "2026-12-04T18:34:04.5110592Z",
+    "activationAndVerificationStartedAt": "2026-12-04T18:43:52.0038554Z",
+    "liveKoreaBrowserStartedAt": "2026-12-04T18:43:56.4965991Z",
+    "liveKoreaBrowserCheckedAt": "2026-12-04T18:44:18.403Z",
+    "codeCycleFinishedAt": "2026-12-04T18:46:39.392Z",
+    "publicationStepCompletedAt": "2026-12-04T18:46:40Z",
+    "jobCompletedAt": "2026-12-04T18:46:53Z"
+  },
+  "artifacts": [
+    {
+      "id": 15878310052,
+      "name": "korea-local-code-evidence",
+      "bytes": 530891,
+      "sha256": "8cb79e0442f681fed1ef829bab8f72af78b4a7cec1eabdc5a7ad713194d6ff72",
+      "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/15878310052",
+      "nativeRunId": 47396830450,
+      "sourceSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+      "archiveSizeAndHashVerified": true,
+      "crcVerified": true
+    },
+    {
+      "id": 15877510456,
+      "name": "china-photo-code-release-result",
+      "bytes": 7843,
+      "sha256": "ff2bf88584d11e619186693ee478f74e97651f0df51763d407c6ed9e2a634277",
+      "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/15877510456",
+      "nativeRunId": 47396830450,
+      "sourceSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+      "archiveSizeAndHashVerified": true,
+      "crcVerified": true
+    }
+  ],
+  "reports": {
+    "codeCycle": {
+      "artifactId": 15877510456,
+      "file": "catalog-next-china-photo-release-report.json",
+      "sha256": "244b9aaf55a34065a37856208c2a087e68fa75f5936ce23416e6f24b8ca4b97b",
+      "terminalLogEqualsArtifact": true
+    },
+    "liveKoreaBrowser": {
+      "artifactId": 15878310052,
+      "file": "catalog-next-korea-local-browser.json",
+      "sha256": "06019e285be439e697c67ef5b009cc0d998d312f5921c4c9309ded9cae88444b"
+    },
+    "imageReceiptSha256": "35c3019a083d6706200b8b835173796986a92a488cb0e40b85ca458c15f85cbe",
+    "imageStorageProofSha256": "66f27ddbc450130fa3eb51ef2494521eb1012c0d701c1b98963d26ae9c00582f",
+    "offlineFixtureScreenshots": {
+      "count": 8,
+      "fullyDecoded": 8,
+      "widths": [
+        390,
+        1440
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "scope": "Offline saved-history and inspection fixtures, separate from the live browser report."
+    }
+  },
+  "separateEvidenceRequired": {
+    "koreaStateFinalizationIncluded": false,
+    "koreaGenerationRetentionIncluded": false,
+    "explanation": "This CODE acceptance evidence does not replace the separate Korea finalizer and generation-retention reports."
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "kind": "korea-finalizer14-evidence-v1",
+  "documentDateLocal": "2026-12-05",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "native": {
+    "runId": 47401363709,
+    "runNumber": 14,
+    "jobId": 145280340545,
+    "attempt": 1,
+    "event": "workflow_run",
+    "headSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+    "workflow": ".github/workflows/catalog-next-korea-cycle.yml",
+    "conclusion": "success",
+    "completedAtUtc": "2026-12-04T18:48:39Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47401363709"
+  },
+  "upstreamCode": {
+    "runId": 47396830450,
+    "headSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+    "evidenceFile": "2026-12-05-korea-code103.json"
+  },
+  "report": {
+    "version": 1,
+    "kind": "korea-cycle-report-v1",
+    "market": "korea",
+    "minimumYear": 2015,
+    "intervalHours": 48,
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "leaseReleased": true,
+    "generationId": "gen_korea_47367462427_1",
+    "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+    "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+    "pricingAsOf": "2026-12-04T15:53:07.516Z",
+    "retention": {
+      "completed": true,
+      "cleanupPending": true,
+      "enqueued": 2,
+      "pending": 2,
+      "acceptedStateWrites": 0
+    },
+    "finishedAt": "2026-12-04T18:48:34.980Z"
+  },
+  "artifact": {
+    "id": 15876789116,
+    "name": "catalog-next-korea-cycle",
+    "archiveBytes": 579,
+    "archiveSha256": "e617e2b2535eee1de176328426f39f5b7079471a57398e378c4bcc9bcfb1162b",
+    "reportBytes": 683,
+    "reportSha256": "18340a68847d7717a03b2270a2662bf15dc2ebba0eb67109e5fccaa058b5cc18",
+    "crcVerified": true,
+    "nativeLogEqualsArtifact": true,
+    "rootIndependentArchiveVerification": true
+  },
+  "scope": {
+    "koreaPublicationAccepted": true,
+    "retentionTasksAdmitted": 2,
+    "actualGenerationCleanupEstablishedByThisReport": false,
+    "publicPostCleanupVerificationEstablishedByThisReport": false
+  }
+}

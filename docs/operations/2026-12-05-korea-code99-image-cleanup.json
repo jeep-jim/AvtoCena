@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "kind": "korea-code99-image-cleanup-evidence-v1",
+  "operation": "remove-reviewed-korea-code99-image-v1",
+  "localDate": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "repository": "jeep-jim/AvtoCena",
+  "approvedSourceSha": "375c88ba864cbed82b2c7a0f26322aa7410086a7",
+  "marker": {
+    "sourceSha": "b01ecf0e558b79fb2a3daacd35840c6db5b9f7f1",
+    "path": ".github/market-runs/catalog-next-korea-code99-image-cleanup.json"
+  },
+  "planSha256": "4bd914db1c1be0113c8294032ba6850c413ebd42b075957b8096f995be088fd1",
+  "inventoryReportSha256": "a58cc46e9f2a75228e6b6a00dd74af5239f27864056a121a9122df6c911d5507",
+  "sourceFilesSha256": {
+    "scripts/catalog-next/korea-code99-image-cleanup.py": "87ded4a1cec0422d4ace657a3ee55fc09d246c8be0f07c1b55c9a2df1ee7d0f3",
+    "scripts/catalog-next/korea-code99-image-cleanup-entry.mjs": "8c752726f0da695cdd6a538b1b605bf850084f26ae41fac0f628af361ed37318",
+    "scripts/catalog-next/release-host.py": "6b7deffcbf3fe86faa039d8e235e9a3c5595ea7585beb777322e47d28252a36d",
+    "scripts/regcloud-release-retention.py": "e04ffcae01be1216df266866e4492d723c9f7c0289c597d2639b198d87f32366"
+  },
+  "nativeRequiredCi": [
+    {
+      "workflow": ".github/workflows/catalog-next-korea-ci.yml",
+      "runId": "47394823900",
+      "jobId": "145257450770",
+      "sourceSha": "375c88ba864cbed82b2c7a0f26322aa7410086a7",
+      "attempt": 1,
+      "conclusion": "success",
+      "runNumber": 22,
+      "status": "completed",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47394823900"
+    },
+    {
+      "workflow": ".github/workflows/verify-china-photo-code.yml",
+      "runId": "47394824202",
+      "jobId": "145257451103",
+      "sourceSha": "375c88ba864cbed82b2c7a0f26322aa7410086a7",
+      "attempt": 1,
+      "conclusion": "success",
+      "runNumber": 222,
+      "status": "completed",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47394824202",
+      "artifacts": [
+        {
+          "id": 15872384534,
+          "name": "korea-local-code-evidence",
+          "archiveBytes": 532557,
+          "sha256": "f333d9d7cbaf429c44f0ea3539a4bf52c4fe0fd57000ed1cae755409ce97b649",
+          "digestSource": "native_artifact_metadata"
+        }
+      ]
+    }
+  ],
+  "cleanup": {
+    "workflow": ".github/workflows/catalog-next-korea-code99-image-cleanup.yml",
+    "runId": 47396235270,
+    "jobId": 145262369849,
+    "attempt": 1,
+    "event": "push",
+    "sourceSha": "b01ecf0e558b79fb2a3daacd35840c6db5b9f7f1",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47396235270",
+    "finishedAt": "2026-12-04T18:19:01.087Z",
+    "completed": true,
+    "leaseRelease": "released"
+  },
+  "artifact": {
+    "id": 15872479883,
+    "name": "korea-code99-image-cleanup",
+    "archiveBytes": 1607,
+    "archiveSha256": "b1ef235d24549394c48b7f043cb549d0bf5254588957d548fa89c1ce9f02255c",
+    "nativeDigestMatched": true,
+    "crcVerified": true,
+    "files": [
+      {
+        "name": "catalog-next-korea-code99-image-cleanup-report.json",
+        "bytes": 4368,
+        "compressedBytes": 1391,
+        "crc32": "314eac33"
+      }
+    ],
+    "reportSha256": "0766a92109109c6efaebbc071b8167282b66a118f45619077cce29b265c68477"
+  },
+  "verification": {
+    "nativeTerminalLogSha256": "e389fe3c70813aef49d066bbfe81aab8dea7522bff89d5e4807c18b5e7e3cc8c",
+    "nativeReportTimestamp": "2026-12-04T18:19:01.0906172Z",
+    "uniqueNativeReportDeepEqualsArtifact": true,
+    "publishedStrictProjectorsPassed": true,
+    "publishedEntrySha256": "8c752726f0da695cdd6a538b1b605bf850084f26ae41fac0f628af361ed37318",
+    "errorReported": false,
+    "outcomeUncertain": false
+  },
+  "result": {
+    "kind": "korea-code99-image-result-v1",
+    "completed": true,
+    "imagesRemoved": [
+      "sha256:68bd5875f534e308be8aec4f8256372660d5d956a7e2a4f4fd2fd1e3b35571b7"
+    ],
+    "diskFreeBytesBefore": 16505446400,
+    "diskFreeBytesAfter": 17698553856,
+    "measuredFreeBytesChange": 1193107456,
+    "containersPreserved": 4,
+    "containersDeleted": 0,
+    "filesDeleted": 0,
+    "volumesDeleted": 0,
+    "otherImagesPreserved": 12,
+    "acceptedStateWrites": 0,
+    "intentStateWrites": 0,
+    "liveRuntimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "rollbackRuntimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+    "generationId": "gen_china_46910850542_1",
+    "planSha256": "4bd914db1c1be0113c8294032ba6850c413ebd42b075957b8096f995be088fd1",
+    "inventoryReportSha256": "a58cc46e9f2a75228e6b6a00dd74af5239f27864056a121a9122df6c911d5507"
+  },
+  "mutationScope": {
+    "imagesRemoved": 1,
+    "sourceRequests": 0,
+    "sourceDataMutated": false,
+    "generationWrites": 0,
+    "acceptedStateWrites": 0,
+    "intentStateWrites": 0,
+    "filesDeleted": 0,
+    "containersDeleted": 0,
+    "volumesDeleted": 0
+  },
+  "capacityInterpretation": {
+    "measurement": "statvfs available bytes before and after the guarded operation",
+    "measuredFreeBytesChangeIsExclusiveImageReclaimEstimate": false,
+    "operatingReserveBytes": 2147483648,
+    "operatingReserveUnchanged": true,
+    "admissionFormula": "max(uploadPeak, uploadedRaw + generationBytes + imageContentBytes + imageUnpackedBytes) + operatingReserveBytes",
+    "uploadedRawIncludesImageArchive": true,
+    "generationBytesSource": "authenticated accepted-plan generation file descriptors in the fresh code preflight",
+    "currentCodeDiskAdmissionInferred": false,
+    "requiredAdmissionEvidence": "Fresh normal-release code_capacity_checked event with availableDiskBytes >= neededBytes.",
+    "subsequentHostCapacityGuardsUnchanged": [
+      "generation copy plus measured image storage plus reserve",
+      "measured image storage plus reserve immediately before image load"
+    ],
+    "cleanupDoesNotEstablishKoreaPublication": true
+  }
+}
