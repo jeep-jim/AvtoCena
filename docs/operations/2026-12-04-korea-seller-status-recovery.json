@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "korea-seller-status-recovery-v1",
   "market": "korea",
-  "status": "saved_generation_defect_confirmed_bounded_replacement_pending",
+  "status": "corrected_generation_prepared_code_capacity_recovery_pending",
   "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
   "readyGeneration": {
     "generationId": "gen_korea_47326853981_1",
@@ -285,5 +285,15 @@
       "generationGateRedFailed": 8,
       "independentStateAndRetentionReview": "passed"
     }
+  },
+  "actualSecondBootstrapPreparation": {
+    "evidence": "2026-12-05-korea-preparation12.json",
+    "generationId": "gen_korea_47367462427_1",
+    "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+    "completed": true,
+    "published": false,
+    "sellerOnlyRows": 36209,
+    "sellerStatusVerifiedRows": 36209,
+    "codeCapacityRecovery": "2026-12-05-korea-code-capacity-recovery.json"
   }
 }

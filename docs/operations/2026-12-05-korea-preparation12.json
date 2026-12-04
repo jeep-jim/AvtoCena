@@ -1,0 +1,241 @@
+{
+  "run": {
+    "id": 47367462427,
+    "jobId": 145161036770,
+    "headSha": "a03ff43fd8dd15a31d4b7410b00076a333c688e4",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "createdAt": "2026-12-04T15:40:43Z",
+    "updatedAt": "2026-12-04T17:13:41Z"
+  },
+  "artifact": {
+    "id": 15866696322,
+    "name": "catalog-next-korea-cycle",
+    "size_in_bytes": 532,
+    "digest": "sha256:fcdedc4e1c1ee57435e17c4da15c085a942fd29d0593b1c9eaf3f830247a2ee6"
+  },
+  "archiveDigestVerified": true,
+  "cycleReportMatchesTerminalLog": true,
+  "files": {
+    "cycle-report.json": {
+      "bytes": 564,
+      "sha256": "ac23e70737233daeaa7e5d5f319a30dd74530ee6b7aa9a67da915d8e956ff84d",
+      "source": {
+        "artifactId": 15866696322,
+        "archivePath": "catalog-next-korea-cycle-report.json",
+        "matchesTerminalLogAt": "2026-12-04T17:13:35.0771777Z"
+      }
+    },
+    "preacceptance-retention-report.json": {
+      "bytes": 171,
+      "sha256": "7f681629f91f2feeeefea8db1c911ae4c45bc9fa155b8eaed47bd03e6915f457",
+      "source": {
+        "artifactId": 15865601687,
+        "archivePath": "catalog-next-korea-retention-report.json",
+        "matchesTerminalLogAt": "2026-12-04T17:14:45.0089797Z"
+      }
+    },
+    "pricing-result.json": {
+      "bytes": 1570,
+      "sha256": "c453ea0629e63a90ad8cd48e8de8026c3b8c4be9a11b5b608fc83fc2fb6de6f6",
+      "source": {
+        "terminalLogAt": "2026-12-04T16:02:33.5142385Z",
+        "kind": "korea-pricing-result-v1"
+      }
+    },
+    "aggregate-events.json": {
+      "bytes": 7170,
+      "sha256": "f91f40ca959882b9b9aceedeae01fdc7e5c60ab81b66a21bcd96fa72ee7a6592",
+      "source": {
+        "terminalJobId": 145161036770,
+        "rawSupplierRowsIncluded": false
+      }
+    }
+  },
+  "cycle": {
+    "version": 1,
+    "kind": "korea-cycle-report-v1",
+    "market": "korea",
+    "minimumYear": 2015,
+    "intervalHours": 48,
+    "completed": true,
+    "published": false,
+    "status": "prepared_for_code_release",
+    "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "leaseReleased": true,
+    "sourceRows": 120880,
+    "rows": 120876,
+    "supersededGenerationId": "gen_korea_47326853981_1",
+    "generationId": "gen_korea_47367462427_1",
+    "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+    "finishedAt": "2026-12-04T17:13:35.075Z"
+  },
+  "pricingReconciliation": {
+    "version": 1,
+    "kind": "korea-generation-reconciliation-v1",
+    "market": "korea",
+    "generationId": "gen_korea_47367462427_1",
+    "minimumYear": 2015,
+    "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+    "pricingAsOf": "2026-12-04T15:53:07.516Z",
+    "sourceRows": 120880,
+    "admittedRows": 120876,
+    "excludedRows": 0,
+    "identicalDuplicateRows": 4,
+    "pricedRows": 84667,
+    "sellerOnlyRows": 36209,
+    "unpricedRows": 0,
+    "paidPriceVerifiedRows": 120876,
+    "belowLegacyThresholdRows": 1,
+    "sellerStatusVerifiedRows": 36209,
+    "missingPhotoRows": 55,
+    "historyPresent": 117548,
+    "historyMissing": 3328,
+    "inspectionPresent": 113803,
+    "diagnosisPresent": 84977,
+    "exclusions": {},
+    "maxCityMapJsonBytes": 32734,
+    "cityCount": 33,
+    "cityPriceRows": 3988908,
+    "sourceComplete": true,
+    "allInputRowsAccountedFor": true,
+    "sourceApiCalls": 0,
+    "otherMarketsWritten": false,
+    "encyclopediaWritten": false,
+    "reportRows": 120876,
+    "missingValuesInvented": false,
+    "published": false
+  },
+  "sourceReuse": {
+    "phase": "korea_source_reused",
+    "pages": 6044,
+    "rows": 120880,
+    "sourceRunId": "47272826473",
+    "sourceAttempt": "1",
+    "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+    "sourceReceiptSha256": "0680609432e43b2abb811b3bd1df6bb39b05b7267259097f873f43761c4cd042",
+    "archiveReceiptSha256": "7de2d568ae777f4300b007eb49203ff786fb1a239303e69ab4ea980a84792d01",
+    "providerRequests": 0,
+    "sourceWrites": 0
+  },
+  "privateFiles": {
+    "files": 14,
+    "parts": 737,
+    "rawBytes": 6096844988,
+    "storedBytes": 920271123
+  },
+  "host": {
+    "progressEvents": 64,
+    "files": 8,
+    "allReceivedExactly": true,
+    "finalUploadEvents": [
+      {
+        "at": "2026-12-04T16:38:15.5594732Z",
+        "value": {
+          "phase": "korea_host_upload",
+          "file": "GENERATION.json",
+          "receivedBytes": 6179,
+          "expectedBytes": 6179
+        }
+      },
+      {
+        "at": "2026-12-04T16:59:27.0830053Z",
+        "value": {
+          "phase": "korea_host_upload",
+          "file": "details.sqlite",
+          "receivedBytes": 3771330560,
+          "expectedBytes": 3771330560
+        }
+      },
+      {
+        "at": "2026-12-04T17:06:43.8022387Z",
+        "value": {
+          "phase": "korea_host_upload",
+          "file": "query.sqlite",
+          "receivedBytes": 1499971584,
+          "expectedBytes": 1499971584
+        }
+      },
+      {
+        "at": "2026-12-04T17:11:14.4586958Z",
+        "value": {
+          "phase": "korea_host_upload",
+          "file": "reports.sqlite",
+          "receivedBytes": 662523904,
+          "expectedBytes": 662523904
+        }
+      },
+      {
+        "at": "2026-12-04T17:11:16.0261418Z",
+        "value": {
+          "phase": "korea_host_upload",
+          "file": "FILTER_SEMANTICS.json",
+          "receivedBytes": 450523,
+          "expectedBytes": 450523
+        }
+      },
+      {
+        "at": "2026-12-04T17:11:16.6877670Z",
+        "value": {
+          "phase": "korea_host_upload",
+          "file": "FX_RECEIPT.json",
+          "receivedBytes": 925,
+          "expectedBytes": 925
+        }
+      },
+      {
+        "at": "2026-12-04T17:11:17.3527531Z",
+        "value": {
+          "phase": "korea_host_upload",
+          "file": "RECONCILIATION.json",
+          "receivedBytes": 859,
+          "expectedBytes": 859
+        }
+      },
+      {
+        "at": "2026-12-04T17:11:29.1799502Z",
+        "value": {
+          "phase": "korea_host_upload",
+          "file": "DISPOSITIONS.ndjson",
+          "receivedBytes": 40252412,
+          "expectedBytes": 40252412
+        }
+      }
+    ]
+  },
+  "privateCompleteReceiptSha256ExposedInAggregateLog": false,
+  "completionEvidence": "Exact native preparation path requires private complete.json readback before replacement_prepared and host finish/publish identity checks before completed=true; standalone private receipt SHA is not logged.",
+  "preAcceptanceRetention": {
+    "run": {
+      "id": 47384697797,
+      "jobId": 145221818990,
+      "headSha": "a03ff43fd8dd15a31d4b7410b00076a333c688e4",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "workflow_run",
+      "createdAt": "2026-12-04T17:13:45Z",
+      "updatedAt": "2026-12-04T17:14:50Z"
+    },
+    "artifact": {
+      "id": 15865601687,
+      "name": "catalog-next-korea-retention",
+      "size_in_bytes": 325,
+      "digest": "sha256:361a3183027e287e646f3cc5e08d4e44da6989609eeafc3426c98f74c2506775"
+    },
+    "archiveDigestVerified": true,
+    "reportMatchesTerminalLog": true,
+    "lastReport": {
+      "at": "2026-12-04T17:14:45.0089797Z",
+      "value": {
+        "completed": true,
+        "status": "no_accepted_korea",
+        "published": false,
+        "deletedObjects": 0,
+        "leaseReleased": true,
+        "finishedAt": "2026-12-04T17:14:45.007Z"
+      }
+    },
+    "finalCleanup": false
+  }
+}

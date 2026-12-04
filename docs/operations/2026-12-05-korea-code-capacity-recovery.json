@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "kind": "korea-code-capacity-recovery-v1",
+  "market": "korea",
+  "status": "capacity_guard_failed_readonly_inventory_preparation",
+  "codeRelease": {
+    "runId": 47384943987,
+    "jobId": 145222693659,
+    "runNumber": 102,
+    "attempt": 1,
+    "headSha": "a8c9819d6f788521a0db8de0160580bd126ccc3f",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47384943987",
+    "conclusion": "failure",
+    "lastReport": {
+      "version": 1,
+      "kind": "china-code-cycle-v1",
+      "market": "china",
+      "completed": false,
+      "published": false,
+      "status": "failed",
+      "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "retainedRuntime": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "codeScope": "catalog-korea-local-v1",
+      "acceptancePolicy": "korea-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": false,
+      "appImageCleanupBeforeReserve": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "already_absent",
+        "uncertain": false,
+        "imagesRemoved": 0,
+        "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "imageId": "sha256:45064a9f89712c4ba4145f4c28deba4bb5261a458d376dea957b6e3dee35d872",
+        "witnessSha256": "6808129b86f12c489e9c51c9f66fd5e4a11854fa8597b2d1c064a36af493d25e",
+        "diskFreeBytesBefore": 16512237568,
+        "diskFreeBytesAfter": 16512237568,
+        "measuredFreeBytesChange": 0,
+        "reason": "already_absent"
+      },
+      "retentionPreserved": true,
+      "errorCode": "china_daily_release_code_disk_capacity",
+      "finishedAt": "2026-12-04T17:25:13.669Z",
+      "leaseReleased": true
+    },
+    "savedHistoryFixturePassed": true,
+    "imageArchiveRoundtripPassed": true,
+    "productionLiveBrowserExecuted": false
+  },
+  "artifacts": [
+    {
+      "id": 15869066321,
+      "name": "china-photo-code-release-result",
+      "bytes": 7973,
+      "sha256": "12f457c4b51da107ce5af1293595c7f9e6c18f8d9f336daaa3495b1bcd55b283"
+    },
+    {
+      "id": 15868476351,
+      "name": "korea-local-code-evidence",
+      "bytes": 530119,
+      "sha256": "bd2050134fca10ac007de92ded955ea7f043909cbe23c5cd29c15a2b0443035e"
+    }
+  ],
+  "artifactVerification": {
+    "bothZipDigestsAndCrcVerified": true,
+    "codeReportMatchesLastTerminalLog": true,
+    "productionLiveBrowserReportPresent": false
+  },
+  "builtImage": {
+    "imageId": "sha256:d48f7ebe598ffbd48ce07c3b40d5b13ca613d44167363ba634639504552787f5",
+    "archiveBytes": 259084800,
+    "archiveSha256": "28f5a9b4f1d1749a3a273fe32260c33b60c33b22d540cda9ec528e868d0d7f6f",
+    "contentBytes": 259067474,
+    "unpackedBytes": 1177182208
+  },
+  "publicHealthAfterFailure": {
+    "responseDateUtc": "2026-12-04T17:27:21Z",
+    "httpStatus": 200,
+    "ok": true,
+    "releaseSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+  },
+  "readyKoreaGeneration": {
+    "generationId": "gen_korea_47367462427_1",
+    "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+    "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "preparationEvidence": "2026-12-05-korea-preparation12.json",
+    "reuseRequired": true,
+    "accepted": false
+  },
+  "capacityAnalysis": {
+    "formula": "2 GiB + max(uploadPeak, uploadedRaw + generationBytes + imageContentBytes + imageUnpackedBytes)",
+    "operatingReserveBytes": 2147483648,
+    "generationBytesMeaning": "Real new physical copies of seven accepted China generation files; not a second Korea generation copy.",
+    "copySemantics": "Exclusive new files, distinct inode, nlink=1, complete byte copy, SHA verification and fsync.",
+    "koreaMount": "Separate existing read-only generation mount.",
+    "guardMustRemain": true,
+    "exact102PreflightCapacityExported": false,
+    "exact102ShortfallKnown": false,
+    "cleanupObservationBeforePreflightBytes": 16512237568,
+    "historical101Observation": {
+      "runId": 47357902355,
+      "at": "2026-12-04T14:59:10Z",
+      "generationBytes": 12965117640,
+      "neededBytes": 16808034091,
+      "availableDiskBytes": 22504411136
+    },
+    "qualification": "The prior cleanup free-space value and historical101 requirement are different observations; their difference is not an exact102 shortfall."
+  },
+  "skippedSuccessors": [
+    {
+      "workflow": "Refresh independent Korea catalog",
+      "runId": 47386855305,
+      "jobId": 145229363664,
+      "conclusion": "skipped"
+    },
+    {
+      "workflow": "Retire unreferenced Korea generations",
+      "runId": 47386869208,
+      "jobId": 145229412319,
+      "conclusion": "skipped"
+    }
+  ],
+  "nextObservation": {
+    "status": "awaiting_reviewed_inventory",
+    "readOnly": true,
+    "expectedRetainedRuntime": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+    "collector": "scripts/regcloud-resource-inventory-20261126.py",
+    "collectorSha256": "b2c091ace26e5109e0d8271d506b33b1d9a4b13872089b2db6a716e3a4128b1d",
+    "knownHostsSha256": "fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c",
+    "cleanupAuthorizedByObservationAlone": false,
+    "reclaimableBytesEstablished": false
+  },
+  "protectedData": [
+    "gen_korea_47367462427_1",
+    "gen_korea_47326853981_1",
+    "gen_korea_47286666889_1",
+    "source4 47272826473/1",
+    "accepted current and rollback application/data references",
+    "active reader and container references"
+  ],
+  "nextEvidence": [
+    "fresh bounded resource ownership inventory",
+    "separate exact cleanup proof for any genuinely unreferenced selected objects",
+    "fresh successful capacity admission and code publication using existing generation12",
+    "accepted Korea finalization, public checks, legacy retirement and actual data cleanup"
+  ]
+}

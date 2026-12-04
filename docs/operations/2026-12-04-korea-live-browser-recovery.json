@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "korea-live-browser-recovery-v1",
   "market": "korea",
-  "status": "isolated_desktop_panel_timeout_reproduced_readiness_fault_proof_pending",
+  "status": "isolated_readiness_verified_production_acceptance_pending_capacity",
   "failedRelease": {
     "runId": 47347383030,
     "jobId": 145090514119,
@@ -762,5 +762,15 @@
     "focusedHelperAndDiagnosticTests": 25,
     "passed": 25,
     "failed": 0
+  },
+  "code102CapacityStop": {
+    "evidence": "2026-12-05-korea-code-capacity-recovery.json",
+    "runId": 47384943987,
+    "errorCode": "china_daily_release_code_disk_capacity",
+    "published": false,
+    "leaseReleased": true,
+    "liveBrowserExecuted": false,
+    "ci220Passed": true,
+    "production101CauseEstablished": false
   }
 }
