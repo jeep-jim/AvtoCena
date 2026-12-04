@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "kind": "korea-initial-retention15-outcome-v1",
+  "documentDateLocal": "2026-12-05",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "cleanupCompleted": false,
+  "actualTerminalObservation": {
+    "version": 1,
+    "kind": "korea-retention-terminal-observation-v1",
+    "repository": "jeep-jim/AvtoCena",
+    "runId": 47401672945,
+    "jobId": 145281426867,
+    "controllerSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "logRunnerStartedAt": "2026-12-04T18:48:49.7617989Z",
+    "cancellationLoggedAt": "2026-12-04T20:49:01.9729540Z",
+    "cancellationMessage": "The operation was canceled.",
+    "configuredJobTimeoutMinutes": 120,
+    "explicitTimeoutReasonObserved": false,
+    "finalReportFound": false,
+    "artifactsFound": 0,
+    "artifactUploadReportedMissingFile": true,
+    "leaseReleased": null,
+    "queuePending": null,
+    "completedGenerationQueueCheckpoints": 0,
+    "completionReceiptsControllerSupported": false,
+    "source4DeletionObserved": false,
+    "source4WholeArchiveAuditPerformed": false,
+    "scope": "confirmed progress only; no final cleanup or lease proof",
+    "lastConfirmedProgress": {
+      "line": 383,
+      "timestamp": "2026-12-04T20:11:52.0252968Z",
+      "value": {
+        "phase": "korea_retention_progress",
+        "completed": false,
+        "generationId": "gen_korea_47326853981_1",
+        "manifestSha256": "62facbed91747ae5c061c63bb9fcd7eaa851fc15ef7f9be78e756fea90af81e2",
+        "deletedObjects": 600,
+        "deletedBytes": 746045432,
+        "alreadyAbsentObjects": 0
+      }
+    },
+    "progressEvents": 6,
+    "remainingTargets": "unconfirmed by a terminal report",
+    "deletedCountsAreLowerBounds": true,
+    "notReadActiveLogs": true,
+    "notCanceledOrRerunByThisAgent": true,
+    "runAttempt": 1,
+    "runUpdatedAt": "2026-12-04T20:49:04Z",
+    "jobStartedAt": "2026-12-04T18:48:49Z",
+    "jobCompletedAt": "2026-12-04T20:49:03Z",
+    "jobElapsedSeconds": 7214,
+    "controllerSourceVerifiedFromCheckoutLog": true,
+    "reviewedSourceMatchesNativeController": true,
+    "checkRunDetailsUnavailable": {
+      "reason": "unsupported connector endpoint",
+      "httpStatus": 400
+    },
+    "causeAssessment": "Duration is consistent with the configured 120-minute job limit; the accessible log and API do not state an explicit timeout cause.",
+    "earliestConservativeFreshAttemptAt": "2026-12-04T21:04:04Z",
+    "freshAttemptCondition": "No other live owner; ordinary acquisition and all original checks still required; no bypass or attempt2.",
+    "noArtifactZipToVerify": true
+  },
+  "evidenceFiles": [
+    {
+      "name": "aggregate-events.json",
+      "bytes": 2570,
+      "sha256": "4ce16113c470aa86a2e042c472998cdb9498084dd13a325754a65b7840fe09e1"
+    },
+    {
+      "name": "artifact-absence.json",
+      "bytes": 300,
+      "sha256": "d52a43c701585fa02ddee486751b6937ef75e19713851c0e94da69fedc8e5683"
+    },
+    {
+      "name": "artifacts.json",
+      "bytes": 22,
+      "sha256": "fb09a9699b26ad536855bb4263ff01baa31a107d9af48b348e96cb4a9eb2b8d9"
+    },
+    {
+      "name": "job-metadata.json",
+      "bytes": 3918,
+      "sha256": "7bfefbe5e05317bf53d732589656bbf6506eba80debfb4dde3ac6d1c26fbd57d"
+    },
+    {
+      "name": "jobs.json",
+      "bytes": 2001,
+      "sha256": "20e8fa0f5107775ac2dc1d4c4d0f47ebb1103f18a59ec7780950acc96aeb9ad6"
+    },
+    {
+      "name": "run-metadata.json",
+      "bytes": 13179,
+      "sha256": "1841b46e6c91bad4f6d363779e2c9f53b5c9888d9927652b00554c39dbb46cc9"
+    },
+    {
+      "name": "runs-for-controller.json",
+      "bytes": 834,
+      "sha256": "26f76205b6017704c827918410b34ce89aa79f5fdba53ca05876294520aa86f4"
+    },
+    {
+      "name": "terminal-job.log",
+      "bytes": 37013,
+      "sha256": "c3ac140763c8d3b362de11b9ccd765728e3d962e046d92ef352057ae3a8a4bfa"
+    },
+    {
+      "name": "verification.json",
+      "bytes": 2306,
+      "sha256": "11fcb8375241e35d87f63d53740fc1707084248833aac2a69078ebe7f0e67678"
+    }
+  ],
+  "rootRawLogVerification": {
+    "version": 1,
+    "rootVerifiedRawLogSha256": "c3ac140763c8d3b362de11b9ccd765728e3d962e046d92ef352057ae3a8a4bfa",
+    "progressEvents": 6,
+    "lastConfirmedProgress": {
+      "phase": "korea_retention_progress",
+      "completed": false,
+      "generationId": "gen_korea_47326853981_1",
+      "manifestSha256": "62facbed91747ae5c061c63bb9fcd7eaa851fc15ef7f9be78e756fea90af81e2",
+      "deletedObjects": 600,
+      "deletedBytes": 746045432,
+      "alreadyAbsentObjects": 0
+    },
+    "finalReportEvents": 0,
+    "deletionCountsAreLowerBounds": true,
+    "releaseLeaseUnknown": true,
+    "nativeJobStatusIndependentlyRead": "completed/cancelled"
+  },
+  "nextContinuationRunId": 47425428964,
+  "countersAreConfirmedLowerBoundsNotFinalTotals": true
+}

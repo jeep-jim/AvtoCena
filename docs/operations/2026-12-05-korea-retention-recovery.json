@@ -1,0 +1,518 @@
+{
+  "version": 1,
+  "kind": "korea-retention-interruption-recovery-v1",
+  "documentDateLocal": "2026-12-05",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "completed": false,
+  "status": "retention16_in_progress",
+  "observedAt": "2026-12-04 21:14:33 UTC",
+  "initialRetentionOutcomeDocument": "docs/operations/2026-12-05-korea-retention15.json",
+  "timeoutPublication": {
+    "version": 1,
+    "kind": "korea-retention-timeout-recovery-publication-v1",
+    "commit": "f26e95d49ec44e0792d2b53720230345cd389a41",
+    "parent": "97a42b141e7781ede576bb61b6b7cf1738e4be8a",
+    "tree": "20762290df420556e2c90f11246fae07cdc633ea",
+    "exactChangedPaths": [
+      ".github/workflows/catalog-next-korea-retention.yml"
+    ],
+    "functionalDelta": {
+      "timeoutMinutesBefore": 120,
+      "timeoutMinutesAfter": 360
+    },
+    "workflowSha256": "a9ff6d5655e772a151580b54f6c1c0b59d558f2fee8a5d5c3237e6f3e92b19e6",
+    "nativeApiCommitAndDiffVerified": true,
+    "fetchedGitBytesVerified": true,
+    "workingTreeClean": true,
+    "gcAlgorithmChanged": false,
+    "targetsChanged": false,
+    "guardsChanged": false,
+    "leaseTimingChanged": false,
+    "cancellationCauseProven": false,
+    "operationalMarkerPublished": false
+  },
+  "localRetentionAndHostVerification": {
+    "retentionTests": 188,
+    "passed": 188,
+    "failed": 0,
+    "skipped": 0,
+    "durationMs": 1185.245284,
+    "logSha256": "4bfc1e87f6cdbc8f9631eb6af0f47a6e56e8c7d08055a4e2be62d7e206e72c6c",
+    "pythonHostTests": 16,
+    "pythonHostPassed": true,
+    "pythonLogSha256": "710cf88e7643c3d853539164f6e7a618fc05b53c1d86e5f3453e81eb4bcf89a3"
+  },
+  "actualCi24Failure": {
+    "version": 1,
+    "kind": "korea-retention-timeout-native-ci-verification-v1",
+    "nativeCommit": {
+      "sha": "f26e95d49ec44e0792d2b53720230345cd389a41",
+      "tree": "20762290df420556e2c90f11246fae07cdc633ea",
+      "parents": [
+        "97a42b141e7781ede576bb61b6b7cf1738e4be8a"
+      ],
+      "stats": {
+        "total": 2,
+        "additions": 1,
+        "deletions": 1
+      },
+      "files": [
+        {
+          "filename": ".github/workflows/catalog-next-korea-retention.yml",
+          "status": "modified",
+          "sha": "e0cd966d6e27f2bcf98169483ae653b912184b50",
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -27,7 +27,7 @@ jobs:\n          && github.event.workflow_run.head_branch == 'main'\n          && github.event.workflow_run.head_repository.id == 1289722938))\n     runs-on: ubuntu-24.04\n-    timeout-minutes: 120\n+    timeout-minutes: 360\n     environment: regcloud-staging\n     env:\n       EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}"
+        }
+      ],
+      "url": "https://github.com/jeep-jim/AvtoCena/commit/f26e95d49ec44e0792d2b53720230345cd389a41"
+    },
+    "workflow": {
+      "bytes": 2898,
+      "sha256": "a9ff6d5655e772a151580b54f6c1c0b59d558f2fee8a5d5c3237e6f3e92b19e6",
+      "gitBlobSha1": "e0cd966d6e27f2bcf98169483ae653b912184b50",
+      "parentBytes": 2898,
+      "parentSha256": "edd9ac46f9dea332a2bb55cebe7046c14ea042054c02b88e3ef3202092a6b1ab",
+      "onePathDiff": true,
+      "exactOnlyChange": "timeout-minutes: 120 -> 360",
+      "allOtherBytesIdentical": true
+    },
+    "ci": {
+      "run": {
+        "id": 47423134691,
+        "name": "Verify independent Korea implementation",
+        "run_number": 24,
+        "head_sha": "f26e95d49ec44e0792d2b53720230345cd389a41",
+        "head_branch": "main",
+        "event": "push",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-12-04T20:53:25Z",
+        "updated_at": "2026-12-04T20:54:09Z",
+        "run_started_at": "2026-12-04T20:53:25Z",
+        "html_url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47423134691",
+        "path": ".github/workflows/catalog-next-korea-ci.yml"
+      },
+      "jobId": 145356605979,
+      "exactHeadBound": true,
+      "nativeConclusion": "failure",
+      "testAggregates": [
+        {
+          "tests": 659,
+          "suites": 0,
+          "pass": 657,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 1,
+          "todo": 0,
+          "duration_ms": 10379.707475
+        }
+      ],
+      "failedTest": {
+        "file": "tests/catalog-next-korea-local-fullpage-delay.test.mjs",
+        "testLine": 46,
+        "assertionLine": 54,
+        "name": "release of a stuck continuation ends at the original remaining deadline",
+        "message": "Missing expected rejection.",
+        "expected": "/korea_fullpage_deadline/",
+        "durationMs": 30.708469,
+        "failedAssertion": "second hold.release after continuation.resolve and await pending"
+      },
+      "firstExpectedRejectionAndContinuedOnceAssertionReachedBeforeFailure": true,
+      "exactRuntimeStep": "skipped",
+      "pythonHostAfterNodeSuite": "not_reached",
+      "terminalLogBytes": 93522,
+      "terminalLogSha256": "eebb79d0c170ec9c3941fa34ad1d2fa8cafd8bca468dc6c5a9ae40aabe57b2d4",
+      "artifacts": []
+    },
+    "gatePassed": false,
+    "failureNotAnAssertionAboutRetentionTimeout": true,
+    "testAndHelperBytesUnchangedByThisOnePathCommit": true,
+    "rerunOrNewWorkflowTriggeredByObserver": false,
+    "publicRequests": 0,
+    "nativeMutations": 0,
+    "nextAction": "Preserve this failure; review the existing test clock boundary, publish only an independently reviewed correction if authorized, and require fresh native CI before a normal marker."
+  },
+  "deadlineTestFix": {
+    "version": 1,
+    "kind": "korea-deadline-test-native-publication-v1",
+    "commit": "808c2105dde33c9f63fdf151f61092f4f574fe41",
+    "parent": "f26e95d49ec44e0792d2b53720230345cd389a41",
+    "tree": "fc3c225c748c672c346e0982a3604d61d05a7b56",
+    "exactChangedPaths": [
+      "tests/catalog-next-korea-local-fullpage-delay.test.mjs"
+    ],
+    "testSha256": "c1b705b82fec7796a449e802acb186d8d1105aa2be9608098442cb4444968d70",
+    "nativeApiCommitAndDiffVerified": true,
+    "fetchedGitBytesVerified": true,
+    "workingTreeClean": true,
+    "helperChanged": false,
+    "productionOrCollectorChanged": false,
+    "operationalMarkerPublished": false,
+    "independentExactReviewPassed": true
+  },
+  "deadlineLocalVerification": {
+    "version": 1,
+    "kind": "korea-fixture-deadline-test-clock-fix-v1",
+    "baselineCommit": "f26e95d49ec44e0792d2b53720230345cd389a41",
+    "failedNativeRun": 47423134691,
+    "failedNativeJob": 145356605979,
+    "failedAssertionLine": 54,
+    "failure": "Missing expected rejection on the second release",
+    "change": "Advance injected test clock to the original deadline before the repeated release assertion",
+    "bothRejectionAssertionsPreserved": true,
+    "bothExactlyOnceAssertionsPreserved": true,
+    "realFirstThirtyMillisecondTimeoutPreserved": true,
+    "helperByteUnchanged": true,
+    "helperSha256": "db53f6dc60470d2b10274b91492a08476ee78daeb5860323649bd0819cda4cab",
+    "path": "tests/catalog-next-korea-local-fullpage-delay.test.mjs",
+    "bytes": 5995,
+    "sha256": "c1b705b82fec7796a449e802acb186d8d1105aa2be9608098442cb4444968d70",
+    "localRuns": [
+      {
+        "iteration": 1,
+        "exitCode": 0,
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "logSha256": "08c22e5be48d4bd70e8ead85bbc3b5f5232efa00ec56dbc4729da0238761ed7c"
+      },
+      {
+        "iteration": 2,
+        "exitCode": 0,
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "logSha256": "99fd6e4026f1e855957471164d1ae00d4ded4e85359abc122b6113e4d2d257dd"
+      },
+      {
+        "iteration": 3,
+        "exitCode": 0,
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "logSha256": "d306f277fffaf0cb1d1ec738696950444efddf721e328850f92e0c3fc870a9a4"
+      },
+      {
+        "iteration": 4,
+        "exitCode": 0,
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "logSha256": "e5a639592df9046684af2f29bb8ef6eb6c9a341e73c576c500e3fd9d4f9558c9"
+      },
+      {
+        "iteration": 5,
+        "exitCode": 0,
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "logSha256": "8d87efbb3a3e8c0e93705d20d9276890d2345c15d26cb856ae1b8e136ce27b14"
+      },
+      {
+        "iteration": 6,
+        "exitCode": 0,
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "logSha256": "483a68c7aa2128928833a6c0251257992a21f8b19cb43c744bbb5a5f85295a76"
+      },
+      {
+        "iteration": 7,
+        "exitCode": 0,
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "logSha256": "1362865177ca49d070b0c16eb21cde5c3371561867c7b831275e09d09280de2a"
+      },
+      {
+        "iteration": 8,
+        "exitCode": 0,
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "logSha256": "243774a19a2cae64192ebdbd3a416df66b0d13599b91df8998d9688a01857005"
+      },
+      {
+        "iteration": 9,
+        "exitCode": 0,
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "logSha256": "c73905266e0071a092d6ea9d4d86b4e9b50dabb097b77c4c8fb79eb2d71904ec"
+      },
+      {
+        "iteration": 10,
+        "exitCode": 0,
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "logSha256": "17835aed3258d68392336e6960510f3b1ea455443d8e7780aeca402d07f83b6d"
+      }
+    ],
+    "totalTests": 90,
+    "totalPass": 90,
+    "totalFail": 0,
+    "combinedLogSha256": "8a239882a87a4da888ca13746c506275938f454872d1850fb0851490491f9107"
+  },
+  "nativeCi808": {
+    "conclusion": "success",
+    "requiredRunId": 47423839570,
+    "requiredJobId": 145359065548,
+    "koreaRunId": 47423839620,
+    "koreaJobId": 145359064915,
+    "evidenceSha256": "abfcd0d15dd612f8eea3cc9cd6563c68c61bc59d1c0cd1413640dca6e4e38dfc",
+    "evidenceIncludedIn": "docs/operations/2026-12-05-korea-retention-idempotency.json"
+  },
+  "markerPublication": {
+    "version": 1,
+    "kind": "korea-retention-recovery-marker-publication-v1",
+    "commit": "cf738017b46e05b339fbee3e7da4741968e8e91e",
+    "parent": "808c2105dde33c9f63fdf151f61092f4f574fe41",
+    "tree": "9e769995000d8a9d93df00c9e4268c124ef85a43",
+    "approvedSourceSha": "808c2105dde33c9f63fdf151f61092f4f574fe41",
+    "exactChangedPaths": [
+      ".github/market-runs/catalog-next-korea-cycle.json"
+    ],
+    "markerHasExactlyThreeFields": true,
+    "ordinaryCasSucceeded": true,
+    "force": false,
+    "sourceCi": {
+      "requiredRunId": 47423839570,
+      "koreaRunId": 47423839620,
+      "bothSuccess": true,
+      "headSha": "808c2105dde33c9f63fdf151f61092f4f574fe41"
+    },
+    "preflight": {
+      "version": 1,
+      "kind": "korea-retention-recovery-preflight-v1",
+      "states": {
+        "in_progress": {
+          "total": 1,
+          "returned": 1,
+          "completePage": true,
+          "relevantKorea": [],
+          "otherRunIds": [
+            47422505841
+          ]
+        },
+        "queued": {
+          "total": 4,
+          "returned": 4,
+          "completePage": true,
+          "relevantKorea": [],
+          "otherRunIds": [
+            38994950593,
+            38994894574,
+            38994824794,
+            31164670128
+          ]
+        },
+        "pending": {
+          "total": 0,
+          "returned": 0,
+          "completePage": true,
+          "relevantKorea": [],
+          "otherRunIds": []
+        },
+        "waiting": {
+          "total": 0,
+          "returned": 0,
+          "completePage": true,
+          "relevantKorea": [],
+          "otherRunIds": []
+        },
+        "requested": {
+          "total": 0,
+          "returned": 0,
+          "completePage": true,
+          "relevantKorea": [],
+          "otherRunIds": []
+        }
+      },
+      "blockingKoreaRuns": [],
+      "allQueriesSucceeded": true,
+      "main": "808c2105dde33c9f63fdf151f61092f4f574fe41",
+      "clock": "2026-12-04 21:04:45 UTC",
+      "clockAfterConservativeLeaseBound": true,
+      "expectedMain": "808c2105dde33c9f63fdf151f61092f4f574fe41",
+      "eligible": true
+    },
+    "cycleRunId": 47425143680,
+    "operationalCompletionProven": false,
+    "oldRetention15Incomplete": true,
+    "fetchedGitBytesVerified": true,
+    "workingTreeClean": true,
+    "markerSha256": "29aaf949d2a3f9e319684d678310af13411a1a35614d39c4bd7dc9ed29b2d701"
+  },
+  "actualNotDueCycle15": {
+    "version": 1,
+    "rootVerified": true,
+    "runId": 47425143680,
+    "jobId": 145363538373,
+    "artifactSha256": "2b74f2c3c438e14faa703c9071f4862ff8b86343be273001ce486e2cff1b1728",
+    "reportSha256": "a4bc0fbb24facf67b0fab8fdd9030d526a83460fab9605116372633e31dcea59",
+    "terminalLogSha256": "9548e2cdeb8f3826571ee094fbcac2283855ff6125b3e63bd93a52defd21f5fc",
+    "zipCrcVerified": true,
+    "singleSafeMemberMatchesSavedReport": true,
+    "uniqueTerminalReportMatches": true,
+    "report": {
+      "version": 1,
+      "kind": "korea-cycle-report-v1",
+      "market": "korea",
+      "minimumYear": 2015,
+      "intervalHours": 48,
+      "completed": true,
+      "published": false,
+      "status": "not_due",
+      "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "leaseReleased": true,
+      "nextDueAt": "2026-12-06T06:30:04.800Z",
+      "finishedAt": "2026-12-04T21:07:08.256Z"
+    },
+    "noAbsentCountersInvented": true
+  },
+  "cycleArtifact": {
+    "version": 1,
+    "kind": "korea-recovery-cycle-artifact-verification-v1",
+    "runId": 47425143680,
+    "jobId": 145363538373,
+    "controllerSha": "cf738017b46e05b339fbee3e7da4741968e8e91e",
+    "artifactId": 15888628961,
+    "archiveBytes": 425,
+    "archiveSha256": "2b74f2c3c438e14faa703c9071f4862ff8b86343be273001ce486e2cff1b1728",
+    "nativeSizeMatched": true,
+    "nativeDigestMatched": true,
+    "zipCrcVerified": true,
+    "exactSingleSafeMember": "catalog-next-korea-cycle-report.json",
+    "reportBytes": 359,
+    "reportSha256": "a4bc0fbb24facf67b0fab8fdd9030d526a83460fab9605116372633e31dcea59",
+    "reportEqualsUniqueTerminalLast": true,
+    "status": "not_due",
+    "completed": true,
+    "published": false,
+    "leaseReleased": true,
+    "nextDueAt": "2026-12-06T06:30:04.800Z",
+    "finishedAt": "2026-12-04T21:07:08.256Z",
+    "enqueueCountersPresent": false
+  },
+  "retention16": {
+    "runId": 47425428964,
+    "jobId": 145364559561,
+    "status": "in_progress",
+    "conclusion": null,
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 1
+      },
+      {
+        "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 2
+      },
+      {
+        "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 3
+      },
+      {
+        "name": "Run npm ci --no-audit --no-fund",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 4
+      },
+      {
+        "name": "Verify fixed Korea retention scope",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 5
+      },
+      {
+        "name": "Resume immutable cleanup without provider requests or application builds",
+        "status": "in_progress",
+        "conclusion": null,
+        "number": 6
+      },
+      {
+        "name": "Save bounded cleanup result",
+        "status": "pending",
+        "conclusion": null,
+        "number": 7
+      },
+      {
+        "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "status": "pending",
+        "conclusion": null,
+        "number": 13
+      },
+      {
+        "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "status": "pending",
+        "conclusion": null,
+        "number": 14
+      }
+    ],
+    "controllerSha": "cf738017b46e05b339fbee3e7da4741968e8e91e",
+    "event": "workflow_run",
+    "attempt": 1,
+    "startedAt": "2026-12-04T21:07:23Z",
+    "timeoutMinutes": 360,
+    "terminalReport": null,
+    "absenceOnlyPassAssumed": false,
+    "cleanupCompletionProven": false
+  },
+  "remainingCompletionGates": [
+    "actual complete cleanup of two rejected generations, two failed sources and two abandoned generations",
+    "durable completion receipts for both generation tasks",
+    "pending zero and leaseReleased true",
+    "subsequent actual empty repeat without re-enqueue or new deletions",
+    "final two-GET current public preservation observation",
+    "final completion documentation and guarded shared-checkout adoption"
+  ],
+  "sourceScopePreserved": {
+    "acceptedGenerationId": "gen_korea_47367462427_1",
+    "sharedSourceRunId": "47272826473",
+    "minimumYear": 2015,
+    "nextDueAt": "2026-12-06T06:30:04.800Z",
+    "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "applicationSourceChangedByRecovery": false,
+    "collectorAlgorithmChangedByTimeoutOrTestFix": false,
+    "newProviderCollectionRequestedByRecovery": false,
+    "sharedSource4FullPostCleanupRehashClaimed": false
+  },
+  "limits": {
+    "sixHoursIsAnExecutionBudgetNotCompletionGuarantee": true,
+    "initialCancellationCauseNotExplicitInAvailableNativeLog": true,
+    "ciDoesNotProveOperationalCleanupCompleted": true,
+    "futureFullScheduledRefreshNotYetObserved": true
+  },
+  "publicationSnapshotsAreHistorical": true,
+  "historicalSnapshotNote": "operationalMarkerPublished=false in the f26 and 808 publication snapshots describes those earlier publication moments; the later actual cf marker is recorded separately in markerPublication."
+}

@@ -4,7 +4,7 @@
   "documentDateLocal": "2026-12-05",
   "displayTimezone": "Asia/Krasnoyarsk",
   "completed": false,
-  "status": "reviewed_awaiting_native_ci",
+  "status": "native_ci_passed_operational_receipt_proof_pending",
   "baselineCommit": "084824559671edbecf4d2b28a6d9d366e2517e0e",
   "problem": {
     "sameCommittedIntentReenqueuesCompletedGenerationTasks": true,
@@ -89,9 +89,488 @@
     "reviewDidNotRunPublicRequests": true
   },
   "nativeCi": {
-    "status": "pending_after_controller_publication",
-    "required": null,
-    "korea": null
+    "status": "passed",
+    "initialImplementation97": {
+      "version": 1,
+      "kind": "korea-retention-idempotency-ci-verification",
+      "controllerCommit": "97a42b141e7781ede576bb61b6b7cf1738e4be8a",
+      "allFourExistingRunsSucceeded": true,
+      "runs": [
+        {
+          "name": "Required223",
+          "runId": 47412864318,
+          "jobIds": [
+            145320746969
+          ],
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47412864318",
+          "headSha": "97a42b141e7781ede576bb61b6b7cf1738e4be8a",
+          "event": "push",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "success",
+          "updatedAt": "2026-12-04T19:59:38Z",
+          "failedSteps": 0,
+          "workflowSkippedSteps": [
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            51,
+            52,
+            53
+          ],
+          "tapAggregates": [
+            {
+              "tests": 3966,
+              "suites": 0,
+              "pass": 3934,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 32,
+              "todo": 0,
+              "duration_ms": 143330.613067
+            },
+            {
+              "tests": 212,
+              "suites": 0,
+              "pass": 212,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0,
+              "duration_ms": 16654.12733
+            }
+          ],
+          "pythonAggregates": [],
+          "conditionalSkipLines": [],
+          "terminalMetadataFile": "47412864318-terminal.json",
+          "terminalMetadataSha256": "c36e4fa37c352634e3df69fe894d849959081d2de88bd73a79cdf5256e58ceb2",
+          "terminalLog": {
+            "file": "47412864318-terminal.log",
+            "bytes": 582292,
+            "sha256": "044864d03f8ed8e42922b295ba7d9bc587e719b3e4bd6e039d0bbc77094b58a6"
+          },
+          "artifacts": [
+            {
+              "id": 15883765395,
+              "name": "korea-local-code-evidence",
+              "sizeBytes": 532563,
+              "sha256": "e7fcbe5c7a5bfa8a3b68d370fe0c7d5bde0749acb3b4c1ccfbd9910482477be7",
+              "exactRunAndHeadBound": true
+            }
+          ],
+          "artifactVerificationFile": "47412864318-artifact-verification.json",
+          "artifactVerificationSha256": "777451803f4a9fde54743139099f1a089cf5a09cb27aba53b6fe4fbaccdf0854"
+        },
+        {
+          "name": "Korea23",
+          "runId": 47412864088,
+          "jobIds": [
+            145320746694
+          ],
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47412864088",
+          "headSha": "97a42b141e7781ede576bb61b6b7cf1738e4be8a",
+          "event": "push",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "success",
+          "updatedAt": "2026-12-04T19:54:38Z",
+          "failedSteps": 0,
+          "workflowSkippedSteps": [],
+          "tapAggregates": [
+            {
+              "tests": 659,
+              "suites": 0,
+              "pass": 658,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 1,
+              "todo": 0,
+              "duration_ms": 12993.409493
+            },
+            {
+              "tests": 1,
+              "suites": 0,
+              "pass": 1,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0,
+              "duration_ms": 2425.122026
+            },
+            {
+              "tests": 35,
+              "suites": 0,
+              "pass": 35,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0,
+              "duration_ms": 2285.74481
+            }
+          ],
+          "pythonAggregates": [
+            "Ran 16 tests in 0.451s",
+            "OK"
+          ],
+          "conditionalSkipLines": [
+            "﹣ packed local source restores all reports into a real 40-row Korea generation consumed unchanged by its runtime reader (0.814277ms) # SKIP"
+          ],
+          "terminalMetadataFile": "47412864088-terminal.json",
+          "terminalMetadataSha256": "a152bafcbbdd00e033dea8f068e098c5f7f21736522dfa0dda59121b9a5fe728",
+          "terminalLog": {
+            "file": "47412864088-terminal.log",
+            "bytes": 100589,
+            "sha256": "ba1cd76cb955eeda075deebaa356ccd41c5acaa74e4bdab070deb0c9086dbb06"
+          },
+          "artifacts": [],
+          "artifactVerificationFile": null,
+          "artifactVerificationSha256": null
+        },
+        {
+          "name": "WebKit",
+          "runId": 47412864302,
+          "jobIds": [
+            145320747316
+          ],
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47412864302",
+          "headSha": "97a42b141e7781ede576bb61b6b7cf1738e4be8a",
+          "event": "push",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "success",
+          "updatedAt": "2026-12-04T19:55:28Z",
+          "failedSteps": 0,
+          "workflowSkippedSteps": [],
+          "tapAggregates": [],
+          "pythonAggregates": [],
+          "conditionalSkipLines": [],
+          "terminalMetadataFile": "47412864302-terminal.json",
+          "terminalMetadataSha256": "6b3ea657820ff70df8d5e818a2910ef6ea05258782b2bb2dd542a304b6ff37d8",
+          "terminalLog": {
+            "file": "47412864302-terminal.log",
+            "bytes": 31999,
+            "sha256": "0db39c7b21c8551ec7e93afe4d66a8962a4220627305b8da3f2a3d7ae395dd52"
+          },
+          "artifacts": [
+            {
+              "id": 15883157098,
+              "name": "isolated-packaged-browser-evidence",
+              "sizeBytes": 1116180,
+              "sha256": "43fde3896774b4cfa4c99da6d95cc14e6127970e202981f417a09146b5a25088",
+              "exactRunAndHeadBound": true
+            }
+          ],
+          "artifactVerificationFile": "47412864302-artifact-verification.json",
+          "artifactVerificationSha256": "8cbcfff5dddadbb57886a31fb0b9fa0f366b1a1db23e86a4c2305beb7b9c3026"
+        },
+        {
+          "name": "navigation",
+          "runId": 47412864107,
+          "jobIds": [
+            145320746612
+          ],
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47412864107",
+          "headSha": "97a42b141e7781ede576bb61b6b7cf1738e4be8a",
+          "event": "push",
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "success",
+          "updatedAt": "2026-12-04T19:55:14Z",
+          "failedSteps": 0,
+          "workflowSkippedSteps": [],
+          "tapAggregates": [
+            {
+              "tests": 50,
+              "suites": 0,
+              "pass": 50,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0,
+              "duration_ms": 1738.497832
+            }
+          ],
+          "pythonAggregates": [],
+          "conditionalSkipLines": [],
+          "terminalMetadataFile": "47412864107-terminal.json",
+          "terminalMetadataSha256": "eff43fe995510f2e15a966cc8451ea58293627fc2ed723675ecf54ea9ef196ad",
+          "terminalLog": {
+            "file": "47412864107-terminal.log",
+            "bytes": 86176,
+            "sha256": "024bd4059e36a584c31cbb807783d5bbe912fdc18f13225fbcc21db2bc700740"
+          },
+          "artifacts": [
+            {
+              "id": 15882268591,
+              "name": "owner-navigation-retention",
+              "sizeBytes": 334746,
+              "sha256": "91f9c9f18985ab0159997b4fa1fa39db25d3269565626765d847f06fdfa27fab",
+              "exactRunAndHeadBound": true
+            }
+          ],
+          "artifactVerificationFile": "47412864107-artifact-verification.json",
+          "artifactVerificationSha256": "5fbf2b291183f24c3e3bdbeb2cf6fbc75bcaaa8d2a609147e7359d281edd4bf2"
+        }
+      ],
+      "browserEvidence": [
+        {
+          "file": "required-korea-browser-summary.json",
+          "bytes": 4195,
+          "sha256": "d8f7d5e35c7c120532cc8ce224e35b19bf20798aed425d76abfa0c94ef3db13d"
+        },
+        {
+          "file": "additional-browser-summary.json",
+          "bytes": 1475,
+          "sha256": "b5ce7c3de4a57bcd27b6aef85332603c771fbcb67313e3ecf17e00068d9fd471"
+        },
+        {
+          "file": "history-fixture-report.json",
+          "bytes": 317,
+          "sha256": "802e49339e959b870af3d8b82ab3057db357277a5cdc609dc0dc52fa4c06a6dd"
+        },
+        {
+          "file": "history-fixture-receipt.json",
+          "bytes": 1313,
+          "sha256": "0bc8fa1dd7251849158780d1568f12d3ada2ca83688d0f070fdc2122d97bc72f"
+        },
+        {
+          "file": "webkit-results.json",
+          "bytes": 7612,
+          "sha256": "bb4944bc16d7be62ffb3dfa1cbb020757dae7265610200fcd13a9183b5aa84d4"
+        },
+        {
+          "file": "navigation-results.json",
+          "bytes": 1976,
+          "sha256": "8bb94c8476f9aabe5f03d7dc101105a16e51a9e39af976e7533b953b1cce2230"
+        }
+      ],
+      "limitations": [
+        "CI browser data is an isolated synthetic 40-row generation on retained a230 runtime, not production Korea12 data.",
+        "Required controller suite reports 32 skipped tests; runtime suite has no skipped tests. Korea standalone suite skips its environment-dependent integration once and then runs that integration separately with exact runtime.",
+        "Artifacts and saved terminal logs were read only after their jobs completed; no new CI, release, retention or source execution was launched.",
+        "Historical delayed-script fixture does not establish the cause of code101 production failure."
+      ],
+      "runtimeAndSourceUnchangedByThisObservation": true,
+      "publicRequests": 0,
+      "nativeMutations": 0,
+      "productionMutations": 0
+    },
+    "reviewedOperationalBase808": {
+      "version": 1,
+      "kind": "korea-deadline-clock-fix-native-ci-verification-v1",
+      "controllerCommit": "808c2105dde33c9f63fdf151f61092f4f574fe41",
+      "bothAutomaticallyStartedCiRunsSucceeded": true,
+      "automaticallyStartedPushRuns": [
+        47423839570,
+        47423839620
+      ],
+      "required": {
+        "run": {
+          "id": 47423839570,
+          "name": "Verify reviewed catalog code and required market checks",
+          "run_number": 224,
+          "head_sha": "808c2105dde33c9f63fdf151f61092f4f574fe41",
+          "event": "push",
+          "run_attempt": 1,
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-04T20:57:46Z",
+          "updated_at": "2026-12-04T21:03:13Z",
+          "html_url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47423839570",
+          "path": ".github/workflows/verify-china-photo-code.yml"
+        },
+        "jobId": 145359065548,
+        "aggregates": [
+          {
+            "tests": 3966,
+            "suites": 0,
+            "pass": 3934,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 32,
+            "todo": 0,
+            "duration_ms": 97509.479391
+          },
+          {
+            "tests": 212,
+            "suites": 0,
+            "pass": 212,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0,
+            "duration_ms": 13443.282781
+          }
+        ],
+        "pythonControllerSubprocessTests": 13,
+        "pythonControllerSubprocessPassed": true,
+        "failedSteps": 0,
+        "hasIntentionallySkippedWorkflowSteps": true,
+        "terminalLogBytes": 581310,
+        "terminalLogSha256": "41fda3cbcf3c515a81f168916383e8ae667f74ed3e221e604405daabd31a89c6",
+        "formerlyFailedTest": "✔ release of a stuck continuation ends at the original remaining deadline (30.355968ms)"
+      },
+      "korea": {
+        "run": {
+          "id": 47423839620,
+          "name": "Verify independent Korea implementation",
+          "run_number": 25,
+          "head_sha": "808c2105dde33c9f63fdf151f61092f4f574fe41",
+          "event": "push",
+          "run_attempt": 1,
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-04T20:57:46Z",
+          "updated_at": "2026-12-04T20:59:29Z",
+          "html_url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47423839620",
+          "path": ".github/workflows/catalog-next-korea-ci.yml"
+        },
+        "jobId": 145359064915,
+        "aggregates": [
+          {
+            "tests": 659,
+            "suites": 0,
+            "pass": 658,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 1,
+            "todo": 0,
+            "duration_ms": 12913.992788
+          },
+          {
+            "tests": 1,
+            "suites": 0,
+            "pass": 1,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0,
+            "duration_ms": 2510.734979
+          },
+          {
+            "tests": 35,
+            "suites": 0,
+            "pass": 35,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0,
+            "duration_ms": 2727.258838
+          }
+        ],
+        "pythonHostTests": 16,
+        "pythonHostPassed": true,
+        "terminalLogBytes": 100573,
+        "terminalLogSha256": "58724d05345b856fecef8d41bd38e1fd06e47549c0c0da654e7d3c88f9a0f69d",
+        "formerlyFailedTest": "✔ release of a stuck continuation ends at the original remaining deadline (31.452186ms)"
+      },
+      "sourceVerification": {
+        "file": "source-verification.json",
+        "sha256": "89a755216f476024a43dd9e9144e6ac4f3e385f1ae6eed4c8de909dcbbb5d738",
+        "sourceProofPendingCiFieldIsHistoricalBeforeThisTerminalVerification": true,
+        "exactTestOnlyDelta": true,
+        "testSha256": "c1b705b82fec7796a449e802acb186d8d1105aa2be9608098442cb4444968d70",
+        "helperSha256": "db53f6dc60470d2b10274b91492a08476ee78daeb5860323649bd0819cda4cab",
+        "helperAndRuntimeUnchanged": true
+      },
+      "browserEvidence": {
+        "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "runtimeTree": "947dad15da4855adca29bf1f51def9a2024992c7",
+        "fullNextReportSha256": "689468d96d8939d06db58ccc3c3217459355b619302e4e1d93612935670feb93",
+        "passed": true,
+        "sourceRows": 40,
+        "widths": [
+          390,
+          1440
+        ],
+        "viewportResults": [
+          {
+            "width": 390,
+            "triggerClicks": 1,
+            "historyPassed": true,
+            "inspectionPassed": true,
+            "sameCityPricePassed": true,
+            "handlerReadyBeforeClick": true
+          },
+          {
+            "width": 1440,
+            "triggerClicks": 1,
+            "historyPassed": true,
+            "inspectionPassed": true,
+            "sameCityPricePassed": true,
+            "handlerReadyBeforeClick": true
+          }
+        ],
+        "sourceApiCalls": 0,
+        "productionMutations": 0,
+        "responseSubstitutions": 0,
+        "serverNetwork": "loopback_only",
+        "apiRequests": 10,
+        "siteRequests": 104,
+        "elapsedMs": 28696,
+        "cleanupCompleted": true,
+        "savedReportGets200SameIdLotAndExactFixtureCut": true,
+        "savedReportGetCount": 4,
+        "oldClickFaultProductionCauseEstablished": false,
+        "artifact": {
+          "id": 15889944613,
+          "bytes": 532562,
+          "sha256": "0630fd7b007ad8f18d81c60a768032cba8975ebc8fc71b782ffbb5e966aa044a",
+          "members": 12,
+          "crcVerified": true,
+          "reportMatchesTerminal": true,
+          "serverLogMatchesReport": true,
+          "screenshotsVerified": 8
+        }
+      },
+      "limits": {
+        "fixtureEvidenceIsNotNewProductionBrowserEvidence": true,
+        "webKitAndNavigationNotRunOnThisCommit": true,
+        "prior97WebKitAndNavigationProofRemainsScopedTo97": true,
+        "priorCi24FailureNotRewritten": true,
+        "retentionOperationalCompletionNotProvenByCi": true
+      },
+      "reviewActions": {
+        "workflowRunsStarted": 0,
+        "nativeWrites": 0,
+        "sourceEdits": 0,
+        "productionMutations": 0,
+        "publicSiteRequests": 0
+      }
+    }
   },
   "actualReceiptBootstrap": null,
   "actualNoReenqueueProof": null,
@@ -99,10 +578,13 @@
     "runId": 47401672945,
     "jobId": 145281426867,
     "sourceSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
-    "implementationAndTimeoutUnchanged": true,
-    "terminalConclusion": null,
-    "observedAt": "2026-12-04T19:51:18Z",
-    "status": "in_progress"
+    "status": "completed",
+    "terminalConclusion": "cancelled",
+    "terminalReportFound": false,
+    "leaseReleased": null,
+    "queuePending": null,
+    "outcomeDocument": "docs/operations/2026-12-05-korea-retention15.json",
+    "supersededByContinuationRunId": 47425428964
   },
   "limits": {
     "codeAndLocalTestsAloneDoNotProveNativeReceiptCreation": true,
@@ -112,5 +594,35 @@
     "newProviderDownloadRequired": false
   },
   "implementationReady": true,
-  "reviewedAt": "2026-12-04T19:51:18Z"
+  "reviewedAt": "2026-12-04T19:51:18Z",
+  "initialImplementationCommit": "97a42b141e7781ede576bb61b6b7cf1738e4be8a",
+  "implementationSourceHashesBoundToCommit": "97a42b141e7781ede576bb61b6b7cf1738e4be8a",
+  "operationalContinuation": {
+    "markerSha": "cf738017b46e05b339fbee3e7da4741968e8e91e",
+    "approvedSourceSha": "808c2105dde33c9f63fdf151f61092f4f574fe41",
+    "cycleRunId": 47425143680,
+    "cycleReport": {
+      "version": 1,
+      "kind": "korea-cycle-report-v1",
+      "market": "korea",
+      "minimumYear": 2015,
+      "intervalHours": 48,
+      "completed": true,
+      "published": false,
+      "status": "not_due",
+      "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "leaseReleased": true,
+      "nextDueAt": "2026-12-06T06:30:04.800Z",
+      "finishedAt": "2026-12-04T21:07:08.256Z"
+    },
+    "retentionRunId": 47425428964,
+    "retentionJobId": 145364559561,
+    "controllerSha": "cf738017b46e05b339fbee3e7da4741968e8e91e",
+    "status": "in_progress",
+    "observedAt": "2026-12-04 21:14:33 UTC",
+    "terminalReport": null,
+    "timeoutMinutes": 360,
+    "recoveryDocument": "docs/operations/2026-12-05-korea-retention-recovery.json"
+  },
+  "latestObservedAt": "2026-12-04 21:14:33 UTC"
 }
