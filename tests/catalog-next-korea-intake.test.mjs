@@ -254,6 +254,20 @@ test('lost create acknowledgements resolve by matching readback without another 
   assert.equal(JSON.stringify(result).includes(PRIVATE_CANARY),false);f.assertProtected();
 });
 
+test('a missing create readback preserves the safe original PUT status without raw error or mutation replay',async()=>{
+  const f=koreaFixture();
+  f.hooks.beforeCreate=key=>{if(key===f.key('page',1))throw Object.assign(Error(PRIVATE_CANARY),{
+    storageDiagnostic:{method:'PUT',area:'source',httpStatus:503,attempts:1},cause:Error(PRIVATE_CANARY)});};
+  await assert.rejects(()=>collectKoreaSource(f.options()),error=>{
+    assert.equal(error.message,'korea_source_create_readback_missing');assert.equal(error.cause,undefined);
+    assert.deepEqual(error.storageDiagnostic,{method:'PUT',area:'source',httpStatus:503,attempts:1});
+    assert.deepEqual(error.immutableDiagnostic,{phase:'create',writeAttempts:1,readbacks:1,writeAcknowledged:false,readback:'absent',writeHttpStatus:503});
+    assert.equal(JSON.stringify(error).includes(PRIVATE_CANARY),false);return true;
+  });
+  assert.equal(f.writes().filter(row=>row.key===f.key('page',1)).length,1);
+  assert.deepEqual(f.requestedPages(),[1]);noComplete(f);f.assertProtected();
+});
+
 test('missing/conflicting/failed readback cannot be accepted even after an apparent successful write',async t=>{
   for(const variant of ['missing','conflict','read_failure']) await t.test(variant,async()=>{
     const f=koreaFixture();

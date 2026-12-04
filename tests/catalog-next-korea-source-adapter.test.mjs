@@ -14,7 +14,7 @@ test('paid adapter requests only fixed Encar v3 offers 2015+ and returns all his
     calls++;const url=new URL(input);assert.equal(url.origin,'https://api1.auto-api.com');assert.equal(url.pathname,'/api/v3/encar/offers');
     assert.equal(url.searchParams.get('year_from'),'2015');assert.equal(url.searchParams.get('for_sale'),'1');assert.equal(url.searchParams.get('page'),'1');
     assert.equal(init.redirect,'error');return new Response(JSON.stringify(payload));}}));
-  assert.deepEqual(await request(descriptor()),payload);assert.equal(calls,1);assert.equal(checks,2);
+  assert.deepEqual(await request(descriptor()),payload);assert.equal(calls,1);assert.equal(checks,1);
 });
 
 test('provider refusal is final and never switches source identity',async()=>{
@@ -26,7 +26,7 @@ test('existing bounded retry rechecks the owner switch before each actual GET an
   let calls=0,checks=0;const urls=[];
   const request=createKoreaPaidSourceAdapter(options({assertEnabled:async()=>{checks++;return true;},fetchImpl:async(input)=>{
     calls++;urls.push(String(input));return new Response('{}',{status:calls<3?503:200});}}));
-  await request(descriptor());assert.equal(calls,3);assert.equal(checks,4);assert.equal(new Set(urls).size,1);
+  await request(descriptor());assert.equal(calls,3);assert.equal(checks,3);assert.equal(new Set(urls).size,1);
   let transport=0,enabled=true;
   const paused=createKoreaPaidSourceAdapter(options({assertEnabled:async()=>enabled,fetchImpl:async()=>{transport++;enabled=false;throw Error('synthetic_network');}}));
   await assert.rejects(()=>paused(descriptor()),/auto_api_transport_failed/);assert.equal(transport,1);

@@ -1,0 +1,98 @@
+import {koreaImmutableKey} from './korea-reg-keys.mjs';
+
+const TRANSIENT_STATUS = new Set([408,425,429,500,502,503,504]);
+const TRANSPORT = new Set(['ECONNRESET','ETIMEDOUT','EAI_AGAIN','ECONNREFUSED','ENETUNREACH','EHOSTUNREACH',
+  'UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT','UND_ERR_SOCKET',
+  'TIMEOUT','REQUEST_TIMEOUT','DEADLINE','UNCLASSIFIED']);
+const integer = value => Number.isSafeInteger(value) && value >= 0;
+const need = (value,code) => { if (!value) throw Error('korea_immutable_' + code); };
+function plain(value) {
+  if (!value || typeof value !== 'object' || ![Object.prototype,null].includes(Object.getPrototypeOf(value))) return null;
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  if (Object.values(descriptors).some(row => !Object.hasOwn(row,'value'))) return null;
+  return Object.fromEntries(Object.entries(descriptors).map(([key,row]) => [key,row.value]));
+}
+export function safeKoreaStorageDiagnostic(value) {
+  try {
+    const row = plain(value);
+    if (!row || Object.keys(row).some(key => !['method','area','attempts','httpStatus','transportCode'].includes(key))
+      || !['GET','HEAD','PUT','POST'].includes(row.method) || !['controls','lease','source','storage'].includes(row.area)
+      || !integer(row.attempts) || row.attempts > 3) return null;
+    const status = Object.hasOwn(row,'httpStatus'),code = Object.hasOwn(row,'transportCode');
+    if (status === code || status && (!Number.isInteger(row.httpStatus) || row.httpStatus < 100 || row.httpStatus > 599)
+      || code && (typeof row.transportCode !== 'string' || !TRANSPORT.has(row.transportCode))) return null;
+    return Object.freeze({method:row.method,area:row.area,attempts:row.attempts,
+      ...(status ? {httpStatus:row.httpStatus} : {transportCode:row.transportCode})});
+  } catch { return null; }
+}
+export function safeKoreaImmutableDiagnostic(value) {
+  try {
+    const row = plain(value),allowed = ['phase','writeAttempts','readbacks','writeAcknowledged','readback','writeHttpStatus','writeTransportCode'];
+    if (!row || Object.keys(row).some(key => !allowed.includes(key))
+      || !['authority','create','readback','pause','deadline'].includes(row.phase)
+      || !integer(row.writeAttempts) || row.writeAttempts > 3 || !integer(row.readbacks) || row.readbacks > 5
+      || typeof row.writeAcknowledged !== 'boolean' || !['not_started','absent','equal','conflict','failed'].includes(row.readback)
+      || Object.hasOwn(row,'writeHttpStatus') && (!Number.isInteger(row.writeHttpStatus) || row.writeHttpStatus < 100 || row.writeHttpStatus > 599)
+      || Object.hasOwn(row,'writeTransportCode') && (typeof row.writeTransportCode !== 'string' || !TRANSPORT.has(row.writeTransportCode))) return null;
+    return Object.freeze({...row});
+  } catch { return null; }
+}
+const diagnosticFrom = error => safeKoreaStorageDiagnostic(error?.storageDiagnostic);
+const retryable = diagnostic => diagnostic?.method === 'PUT' && (TRANSIENT_STATUS.has(diagnostic.httpStatus)
+  || diagnostic.transportCode !== 'UNCLASSIFIED' && TRANSPORT.has(diagnostic.transportCode));
+
+/** A repeat is a new conditional create after a fresh, successful absence read.
+ * The generic transport never replays PUT/CAS. Existing exact bytes settle a
+ * lost acknowledgement; a conflicting value or failed read never allows a write.
+ * Callbacks must forward the supplied deadline clamp to their bounded transport. */
+export async function createAndVerifyKoreaImmutable({storage,key,bytes,assertAuthority,deadlineAt,
+  clock = Date.now,pause = ms => new Promise(resolve => setTimeout(resolve,ms))} = {}) {
+  koreaImmutableKey(key);
+  need(storage && typeof storage.create === 'function' && typeof storage.read === 'function'
+    && typeof assertAuthority === 'function' && typeof clock === 'function' && typeof pause === 'function','capabilities');
+  need(bytes instanceof Uint8Array && bytes.length > 0 && bytes.length <= 64 * 1024 ** 2,'bytes');
+  const expected = Buffer.from(bytes),started = clock(); need(Number.isFinite(started),'clock');
+  const supplied = deadlineAt === undefined ? Infinity : typeof deadlineAt === 'string' ? Date.parse(deadlineAt) : deadlineAt;
+  need(supplied === Infinity || Number.isFinite(supplied),'deadline_input');
+  const deadline = Math.min(started + 180000,supplied);
+  let writeAttempts = 0,readbacks = 0,writeAcknowledged = false,readback = 'not_started',lastWriteDiagnostic;
+  const fail = (code,phase,cause) => {
+    const error = Error('korea_immutable_' + code),diagnostic = diagnosticFrom(cause) ?? lastWriteDiagnostic;
+    if (diagnostic) Object.defineProperty(error,'storageDiagnostic',{value:diagnostic,enumerable:true});
+    const value = {phase,writeAttempts,readbacks,writeAcknowledged,readback,
+      ...(lastWriteDiagnostic?.httpStatus === undefined ? {} : {writeHttpStatus:lastWriteDiagnostic.httpStatus}),
+      ...(lastWriteDiagnostic?.transportCode === undefined ? {} : {writeTransportCode:lastWriteDiagnostic.transportCode})};
+    Object.defineProperty(error,'immutableDiagnostic',{value:Object.freeze(value),enumerable:true});
+    throw error;
+  };
+  const budget = () => { if (!Number.isFinite(clock()) || clock() >= deadline) fail('deadline','deadline'); };
+  const authority = async () => {
+    budget(); try { if (await assertAuthority() === false) fail('authority_failed','authority'); }
+    catch (error) { fail('authority_failed','authority',error); } budget();
+  };
+  const observe = async () => {
+    budget(); let actual; readbacks++;
+    try { actual = await storage.read(key,{deadlineAt:deadline}); }
+    catch (error) { readback = 'failed'; fail('readback_failed','readback',error); }
+    budget();
+    if (actual === null) { readback = 'absent'; return null; }
+    if (!(actual instanceof Uint8Array)) { readback = 'failed'; fail('readback_shape','readback'); }
+    const saved = Buffer.from(actual);
+    if (!saved.equals(expected)) { readback = 'conflict'; fail('conflict','readback'); }
+    readback = 'equal'; return saved;
+  };
+  const verified = async data => { await authority(); return {verified:true,data,writeAttempts,readbacks}; };
+  for (;;) {
+    await authority(); budget(); writeAttempts++; writeAcknowledged = false; lastWriteDiagnostic = null;
+    try { await storage.create(key,Buffer.from(expected),{ifNoneMatch:'*'},{deadlineAt:deadline}); writeAcknowledged = true; }
+    catch (error) { lastWriteDiagnostic = diagnosticFrom(error); }
+    budget();
+    let saved = await observe(); if (saved !== null) return verified(saved);
+    if (writeAttempts >= 3 || !writeAcknowledged && !retryable(lastWriteDiagnostic)) fail('create_unconfirmed','create');
+    if (deadline - clock() <= 250) fail('deadline','deadline');
+    try { await pause(250); } catch { fail('pause_failed','pause'); } budget();
+    // Recheck after backoff. If the first write became visible, no second PUT
+    // is needed. Otherwise the next loop checks the lease before If-None-Match.
+    saved = await observe(); if (saved !== null) return verified(saved);
+  }
+}

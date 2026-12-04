@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {createKoreaRegStorage} from './korea-reg-storage.mjs';
+import {safeKoreaStorageDiagnostic,safeKoreaImmutableDiagnostic} from './korea-immutable-write.mjs';
 import {createKoreaState,KOREA_LEASE_MS} from './korea-state.mjs';
 import {koreaRefreshDecision} from './korea-cadence.mjs';
 import {enqueueKoreaRetention} from './korea-retention.mjs';
@@ -207,7 +208,11 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
     return report;
   } catch (error) {
     report.status = 'failed'; report.errorCode = safe(error);
-    if (error?.koreaPreparation && ['source_controls','source_capture'].includes(error.koreaPreparation.phase))
+    const storageDiagnostic = safeKoreaStorageDiagnostic(error?.storageDiagnostic);
+    const immutableDiagnostic = safeKoreaImmutableDiagnostic(error?.immutableDiagnostic);
+    if (storageDiagnostic) report.storageDiagnostic = storageDiagnostic;
+    if (immutableDiagnostic) report.immutableDiagnostic = immutableDiagnostic;
+    if (error?.koreaPreparation && ['source_controls','source_capture','source_archive'].includes(error.koreaPreparation.phase))
       report.preparation = error.koreaPreparation;
     if (pointerPublished && !remoteCommitted && manager && intent?.value?.candidate) {
       try {

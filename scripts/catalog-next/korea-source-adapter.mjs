@@ -17,7 +17,6 @@ export function createKoreaPaidSourceAdapter({apiKey,fetchImpl,sleep,assertEnabl
       &&Object.keys(descriptor.params??{}).sort().join(',')==='for_sale,page,year_from'
       &&Number.isSafeInteger(descriptor.params.page)&&descriptor.params.page>0
       &&descriptor.params.year_from===KOREA_SOURCE_SCOPE.year_from&&descriptor.params.for_sale===1,'request_scope');
-    need(await assertEnabled()===true,'disabled');
     return request('offers',descriptor.params);
   };
 }

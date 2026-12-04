@@ -53,7 +53,7 @@ function fixture(){
     return new Response(value?.data??'',{status:value?200:404,headers:value?{etag:value.etag}:undefined});
   };
   const storage=createKoreaRegStorage({environment,fetcher,clock:()=>now,pause:async ms=>{pauses.push(ms);now+=ms;}});
-  return {storage,requests,objects,hooks,pauses,put,advance:ms=>{now+=ms;},foreignAcl:()=>{objectOwner='foreign';},
+  return {storage,requests,objects,hooks,pauses,put,now:()=>now,advance:ms=>{now+=ms;},foreignAcl:()=>{objectOwner='foreign';},
     mutations:()=>requests.filter(row=>!['GET','HEAD'].includes(row.method))};
 }
 
@@ -182,6 +182,21 @@ test('transient HTTP statuses never replay a conditional PUT or an immutable del
     assert.equal(f.mutations().length,1);assert.equal(f.mutations()[0].method,method);assert.deepEqual(f.pauses,[]);
     assert.equal(f.objects.get(key).data.toString(),'private-source');
   }
+});
+
+test('an immutable operation deadline clamps both private read phases and the single conditional PUT without extending transport limits',async t=>{
+  const f=fixture();await f.storage.assertPrivateBucket();f.put(SOURCE+'complete.json','source');
+  const budgets=[];t.mock.method(AbortSignal,'timeout',ms=>{budgets.push(ms);return new AbortController().signal;});
+  f.hooks.before=row=>{if(row.url.searchParams.has('acl')&&row.key!==null)f.advance(100);};
+  assert.equal((await f.storage.source.read(SOURCE+'complete.json',{deadlineAt:f.now()+300})).toString(),'source');
+  assert.deepEqual(budgets,[300,200]);
+  await f.storage.source.create(SOURCE+'start.json',Buffer.from('start'),{ifNoneMatch:'*'},{deadlineAt:f.now()+50});
+  assert.equal(budgets.at(-1),50);assert.equal(f.mutations().length,1);
+  const requests=f.requests.length;
+  await assert.rejects(()=>f.storage.source.read(SOURCE+'complete.json',{deadlineAt:f.now()}),failure=>{
+    assert.deepEqual(failure.storageDiagnostic,{method:'GET',area:'source',transportCode:'DEADLINE',attempts:0});return true;
+  });
+  assert.equal(f.requests.length,requests);
 });
 
 test('source listing follows every prefix page and retains complete/start/page/receipt keys',async()=>{

@@ -3,6 +3,7 @@ import {gunzipSync} from 'node:zlib';
 import {KOREA_STATE_ROOT,koreaGenerationRoot,koreaStateBytes,koreaStateDigest} from './korea-state.mjs';
 import {koreaImmutableKey} from './korea-reg-keys.mjs';
 import {koreaSourceRoot,koreaSourceKey,validateKoreaSourceIdentity,validateKoreaSourceRecord,koreaSourceBytes} from './korea-contract.mjs';
+import {koreaSourceArchiveKey,readKoreaSourceArchiveReceipt} from './korea-source-archive.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const need = (v,c) => { if (!v) throw Error('korea_gc_' + c); };
@@ -66,13 +67,24 @@ async function retirementPlan({storage,reference,witness,assertUnreferenced}) {
   const identity = validateKoreaSourceIdentity(source.identity),complete = validateKoreaSourceRecord(source.complete,identity,'complete');
   need(koreaSourceRoot(identity) === reference.sourceRoot && source.sourceRoot === reference.sourceRoot
     && hash(koreaSourceBytes(complete)) === reference.sourceReceiptSha256,'source_binding');
-  const sourceExpected = new Set([koreaSourceKey(identity,'start'),koreaSourceKey(identity,'complete')]);
-  for (let page = 1; page <= complete.pages; page++) {
-    sourceExpected.add(koreaSourceKey(identity,'page',page)); sourceExpected.add(koreaSourceKey(identity,'receipt',page));
+  const sourceExpected = new Map();
+  const packed = await storage.read(koreaSourceArchiveKey(identity));
+  if (packed.found) {
+    // Physical packing changes no logical source authority. SOURCE.json still
+    // binds the original complete SHA; this receipt proves its exact inventory.
+    const archive = await readKoreaSourceArchiveReceipt({identity,expectedSourceReceiptSha256:reference.sourceReceiptSha256,
+      storage:{async read(key,options) {const row = await storage.read(key,options);return row.found ? row.data : null;}}});
+    for (const row of archive.physicalObjects) sourceExpected.set(row.key,row.bytes);
+  } else {
+    sourceExpected.set(koreaSourceKey(identity,'start'),null); sourceExpected.set(koreaSourceKey(identity,'complete'),null);
+    for (let page = 1; page <= complete.pages; page++) {
+      sourceExpected.set(koreaSourceKey(identity,'page',page),null); sourceExpected.set(koreaSourceKey(identity,'receipt',page),null);
+    }
   }
   const [generationObjects,sourceObjects] = await Promise.all([storage.list(root),storage.list(reference.sourceRoot)]);
   need(generationObjects.length === expected.size && generationObjects.every(row => expected.get(row.key) === row.size),'generation_inventory');
-  need(sourceObjects.length === sourceExpected.size && sourceObjects.every(row => sourceExpected.has(row.key)),'source_inventory');
+  need(sourceObjects.length === sourceExpected.size && sourceObjects.every(row => sourceExpected.has(row.key)
+    && (sourceExpected.get(row.key) === null || sourceExpected.get(row.key) === row.size)),'source_inventory');
   const objects = [...generationObjects,...sourceObjects].map(row => ({key:row.key,etag:row.etag,bytes:row.size}));
   // Durable before any delete: retries no longer depend on already-retired
   // source pages, compressed parts or the private complete descriptor.
@@ -97,7 +109,8 @@ export async function collectKoreaGeneration({storage,reference,witness,assertUn
   need((retired.removed === true || retired.alreadyAbsent === true) && same(retired.generation,pair(reference)),'host_retirement');
   const report = {completed:false,generationId:reference.generationId,manifestSha256:reference.manifestSha256,
     deletedObjects:0,deletedBytes:0,alreadyAbsentObjects:0};
-  const objects = [...plan.objects].sort((a,b) => Number(a.key.endsWith('/complete.json')) - Number(b.key.endsWith('/complete.json')));
+  const completeObject = key => /\/(?:complete|PACKED_COMPLETE)\.json$/.test(key);
+  const objects = [...plan.objects].sort((a,b) => Number(completeObject(a.key)) - Number(completeObject(b.key)));
   for (const row of objects) {
     const protectedState = await assertUnreferenced();
     if (reference.sourceRoot && row.key.startsWith(reference.sourceRoot) && protectedState.sourceRoots.includes(reference.sourceRoot)) continue;

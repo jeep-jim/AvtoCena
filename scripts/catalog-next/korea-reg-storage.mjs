@@ -29,15 +29,16 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
   const accessKeyId = environment.YC_OBJECT_STORAGE_ACCESS_KEY_ID, secretAccessKey = environment.YC_OBJECT_STORAGE_SECRET_ACCESS_KEY;
   need(typeof accessKeyId === 'string' && accessKeyId.length > 0 && typeof secretAccessKey === 'string' && secretAccessKey.length > 0,'credentials');
   let privacy;
-  async function request(method,key,{query = {},body,headers = {},limit = 64 * MiB,settings = false} = {}) {
+  async function request(method,key,{query = {},body,headers = {},limit = 64 * MiB,settings = false,deadlineAt} = {}) {
     need(['GET','HEAD','PUT','POST'].includes(method),'method');
     if (key !== null) {
       if (settings) need(method === 'GET' && SETTINGS.has(key),'settings_scope');
       else koreaObjectKey(key);
     }
     const target = '/avtocena-staging-8120751' + (key === null ? '' : '/migration-staging/full-20261011/' + key);
+    need(deadlineAt === undefined || Number.isFinite(deadlineAt),'deadline_input');
     const readOnly = method === 'GET' || method === 'HEAD';
-    const deadline = clock() + 60000, attempts = readOnly ? 3 : 1;
+    const deadline = Math.min(clock() + 60000,deadlineAt ?? Infinity), attempts = readOnly ? 3 : 1;
     const area = settings ? 'controls' : key === KOREA_REG_ROOT + 'lease.json' ? 'lease'
       : (key ?? query.prefix ?? '').includes('/source/') ? 'source' : 'storage';
     const diagnostic = (attempt,outcome) => ({method,area,...outcome,attempts:attempt});
@@ -89,18 +90,18 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
     if (privacy) need(JSON.stringify(privacy) === JSON.stringify(current),'privacy_changed'); else privacy = current;
     return {verified:true};
   }
-  async function read(key) {
+  async function read(key,{deadlineAt} = {}) {
     need(privacy,'privacy_not_checked'); koreaObjectKey(key);
-    const acl = await request('GET',key,{query:{acl:''},limit:64*1024});
+    const acl = await request('GET',key,{query:{acl:''},limit:64*1024,deadlineAt});
     if (acl.status === 404) {
-      const missing = await request('GET',key); need(missing.status === 404,'missing_changed',missing.storageDiagnostic);
+      const missing = await request('GET',key,{deadlineAt}); need(missing.status === 404,'missing_changed',missing.storageDiagnostic);
       return {found:false,etag:null,data:null};
     }
     need(acl.status === 200 && privateOwnerAcl(acl.data.toString()) === privacy.owner,'object_acl',acl.storageDiagnostic);
-    const result = await request('GET',key); need(result.status === 200 && ETAG.test(result.etag ?? ''),'read',result.storageDiagnostic);
+    const result = await request('GET',key,{deadlineAt}); need(result.status === 200 && ETAG.test(result.etag ?? ''),'read',result.storageDiagnostic);
     return {found:true,etag:result.etag,data:result.data};
   }
-  async function write(key,bytes,condition) {
+  async function write(key,bytes,condition,{deadlineAt} = {}) {
     need(privacy,'privacy_not_checked'); koreaObjectKey(key);
     need(Buffer.isBuffer(bytes) && bytes.length > 0 && bytes.length <= 64*MiB,'write_bytes');
     need(condition && Object.keys(condition).length === 1,'write_condition');
@@ -111,7 +112,7 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
       // Native REG conditional PUT expects the opaque ETag without HTTP quotes.
       headers['if-match'] = condition.ifMatch.slice(1,-1);
     }
-    const result = await request('PUT',key,{body:bytes,headers,limit:64*1024});
+    const result = await request('PUT',key,{body:bytes,headers,limit:64*1024,deadlineAt});
     need(result.status !== 409 && result.status !== 412,'conflict',result.storageDiagnostic);
     need(result.status === 200 || result.status === 201,'write',result.storageDiagnostic);
   }
@@ -151,9 +152,9 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
     try { return JSON.parse(result.data); } catch { throw failure('controls_json',result.storageDiagnostic); }
   }
   const source = Object.freeze({
-    async read(key) { const row = await read(key); return row.data; },
+    async read(key,options) { const row = await read(key,options); return row.data; },
     async list(prefix) { return (await list(prefix)).map(row => row.key); },
-    async create(key,bytes,condition) { koreaImmutableKey(key); await write(key,bytes,condition); },
+    async create(key,bytes,condition,options) { koreaImmutableKey(key); await write(key,bytes,condition,options); },
   });
   return Object.freeze({driver:'object',assertPrivateBucket,read,write,list,remove,readControls,source});
 }

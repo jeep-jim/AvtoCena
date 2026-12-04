@@ -12,18 +12,29 @@ const SHA = /^[a-f0-9]{64}$/, REV = /^[a-f0-9]{40}$/, ETAG = /^"[^"\r\n]{1,250}"
 const keys = (value,names) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).length === names.length && Object.keys(value).every(name => names.includes(name));
 
-// Reviewed native failure, source phase only, published=false and lease released.
-// This is deliberately one fixed owner, not an orphan-prefix discovery service.
-export const REVIEWED_FAILED_KOREA_SOURCE = Object.freeze({version:1,kind:'korea-known-failed-source-v1',market:'korea',
+// Two reviewed native failures, source phase only, published=false and leases
+// released. No caller-selected target or orphan-prefix discovery is available.
+export const REVIEWED_FAILED_KOREA_SOURCES = Object.freeze([
+  Object.freeze({version:1,kind:'korea-known-failed-source-v1',market:'korea',
   identity:createKoreaSourceIdentity({runId:'47243798125',attempt:'1',producerSha:'ad1bff627ccd05948750299d0a56b0ffbc81239b',scope:KOREA_SOURCE_SCOPE}),
-  workflowStatus:'completed',workflowConclusion:'failure',published:false,leaseReleased:true});
-const IDENTITY = REVIEWED_FAILED_KOREA_SOURCE.identity;
+  workflowStatus:'completed',workflowConclusion:'failure',published:false,leaseReleased:true}),
+  Object.freeze({version:1,kind:'korea-known-failed-source-v1',market:'korea',
+  identity:createKoreaSourceIdentity({runId:'47247511352',attempt:'1',producerSha:'67b6261c8d68398c40936dbc943a332db72a96ae',scope:KOREA_SOURCE_SCOPE}),
+  workflowStatus:'completed',workflowConclusion:'failure',published:false,leaseReleased:true}),
+]);
+export const KOREA_FAILED_SOURCE_PLAN_KEYS = Object.freeze(REVIEWED_FAILED_KOREA_SOURCES.map(target =>
+  KOREA_STATE_ROOT + 'gc/plans/' + koreaStateDigest(target) + '.json'));
+// Preserve the first target and its exact original durable-plan address.
+export const REVIEWED_FAILED_KOREA_SOURCE = REVIEWED_FAILED_KOREA_SOURCES[0];
+export const KOREA_FAILED_SOURCE_PLAN_KEY = KOREA_FAILED_SOURCE_PLAN_KEYS[0];
+
+function fixedCollector(target) {
+const IDENTITY = target.identity;
 const SOURCE_ROOT = koreaSourceRoot(IDENTITY), START_KEY = koreaSourceKey(IDENTITY,'start');
 const COMPLETE_KEY = koreaSourceKey(IDENTITY,'complete');
 const GENERATION_ID = 'gen_korea_' + IDENTITY.runId + '_' + IDENTITY.attempt;
 const GENERATION_ROOT = koreaGenerationRoot(GENERATION_ID);
-export const KOREA_FAILED_SOURCE_PLAN_KEY = KOREA_STATE_ROOT + 'gc/plans/'
-  + koreaStateDigest(REVIEWED_FAILED_KOREA_SOURCE) + '.json';
+const PLAN_KEY = KOREA_STATE_ROOT + 'gc/plans/' + koreaStateDigest(target) + '.json';
 
 function checkedSourceKey(key) {
   koreaImmutableKey(key);
@@ -66,7 +77,7 @@ function checkedVerification(value,{accepted,runtimeSha}) {
 function checkedPlan(value) {
   need(keys(value,['version','kind','market','target','sourceStartJson','sourceStartSha256','publication','objects'])
     && value.version === 1 && value.kind === 'korea-failed-source-retirement-plan-v1' && value.market === 'korea'
-    && same(value.target,REVIEWED_FAILED_KOREA_SOURCE),'plan');
+    && same(value.target,target),'plan');
   need(typeof value.sourceStartJson === 'string','plan_start');
   const startBytes = Buffer.from(value.sourceStartJson,'utf8');
   validateKoreaSourceRecord(readKoreaSourceJson(startBytes),IDENTITY,'start');
@@ -91,7 +102,7 @@ function checkedPlan(value) {
  * here are one create-only durable plan and single immutable-object removals.
  * The caller keeps the Korea lease and supplies the existing host HTTP verifier
  * and FD pins; there are no provider, build, publication or host-write calls. */
-export async function collectKnownFailedKoreaSource({storage,state,lease,runtimeSha,verifyAcceptedPublication,
+return async function collectOne({storage,state,lease,runtimeSha,verifyAcceptedPublication,
   readPinnedGenerations,onProgress = async () => {}} = {}) {
   const report = {version:1,kind:'korea-failed-source-retention-report-v1',market:'korea',sourceRunId:IDENTITY.runId,
     sourceAttempt:IDENTITY.attempt,completed:false,status:'starting',deletedObjects:0,deletedBytes:0,
@@ -129,7 +140,7 @@ export async function collectKnownFailedKoreaSource({storage,state,lease,runtime
     const verification = checkedVerification(await verifyAcceptedPublication({reference:initial.accepted.value.current,
       nonce:initial.accepted.value.publicationNonce,runtimeSha}),{accepted:initial.accepted,runtimeSha});
     await assertUnreferenced();
-    const prior = await storage.read(KOREA_FAILED_SOURCE_PLAN_KEY);
+    const prior = await storage.read(PLAN_KEY);
     let plan;
     if (prior.found) {
       plan = checkedPlan(JSON.parse(prior.data));
@@ -147,11 +158,11 @@ export async function collectKnownFailedKoreaSource({storage,state,lease,runtime
         need(saved.found && saved.etag === row.etag && saved.data.length === row.size,'inventory_changed');
         objects.push({key:row.key,etag:row.etag,bytes:row.size,sha256:hash(saved.data)});
       }
-      plan = checkedPlan({version:1,kind:'korea-failed-source-retirement-plan-v1',market:'korea',target:REVIEWED_FAILED_KOREA_SOURCE,
+      plan = checkedPlan({version:1,kind:'korea-failed-source-retirement-plan-v1',market:'korea',target,
         sourceStartJson:Buffer.from(start.data).toString('utf8'),sourceStartSha256:hash(start.data),publication:{...initial.publication,...verification},objects});
       const bytes = koreaStateBytes(plan); await assertUnreferenced();
-      try { await storage.write(KOREA_FAILED_SOURCE_PLAN_KEY,bytes,{ifNoneMatch:'*'}); } catch {}
-      const saved = await storage.read(KOREA_FAILED_SOURCE_PLAN_KEY);
+      try { await storage.write(PLAN_KEY,bytes,{ifNoneMatch:'*'}); } catch {}
+      const saved = await storage.read(PLAN_KEY);
       need(saved.found && Buffer.from(saved.data).equals(bytes),'plan_readback');
     }
     const fixed = new Map(plan.objects.map(row => [row.key,row]));
@@ -188,5 +199,27 @@ export async function collectKnownFailedKoreaSource({storage,state,lease,runtime
     report.errorCode = /^korea_(?:failed_source_gc|source|state|retention|storage)_[a-z0-9_]+$/.test(error?.message ?? '')
       ? error.message : 'korea_failed_source_gc_operation_failed';
   }
+  return report;
+};
+}
+
+const collectors = Object.freeze(REVIEWED_FAILED_KOREA_SOURCES.map(fixedCollector));
+export async function collectKnownFailedKoreaSource(options = {}) {
+  const report = {version:1,kind:'korea-failed-source-retention-report-v1',market:'korea',reviewedSources:collectors.length,
+    completed:false,status:'starting',deletedObjects:0,deletedBytes:0,alreadyAbsentObjects:0,remainingObjects:0,
+    acceptedStateWrites:0,intentStateWrites:0,providerRequests:0,applicationBuilds:0,hostWrites:0,sources:[]};
+  for (const collect of collectors) {
+    const result = await collect(options); report.sources.push(result);
+    for (const name of ['deletedObjects','deletedBytes','alreadyAbsentObjects']) report[name] += result[name];
+    report.remainingObjects = report.remainingObjects === null || result.remainingObjects === null ? null
+      : report.remainingObjects + result.remainingObjects;
+    if (!result.completed) {
+      report.status = 'needs_reconciliation'; report.errorCode = result.errorCode;
+      if (report.sources.length < collectors.length) report.remainingObjects = null;
+      return report;
+    }
+  }
+  report.completed = true;
+  report.status = report.sources.every(source => source.status === 'already_empty') ? 'already_empty' : 'complete';
   return report;
 }

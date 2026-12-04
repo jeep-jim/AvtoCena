@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {collectKnownFailedKoreaSource,REVIEWED_FAILED_KOREA_SOURCE,KOREA_FAILED_SOURCE_PLAN_KEY} from '../scripts/catalog-next/korea-failed-source-gc.mjs';
+import {collectKnownFailedKoreaSource,REVIEWED_FAILED_KOREA_SOURCE,KOREA_FAILED_SOURCE_PLAN_KEY,
+  REVIEWED_FAILED_KOREA_SOURCES,KOREA_FAILED_SOURCE_PLAN_KEYS} from '../scripts/catalog-next/korea-failed-source-gc.mjs';
 import {koreaSourceRoot,koreaSourceKey,koreaSourceBytes} from '../scripts/catalog-next/korea-contract.mjs';
 import {KOREA_STATE_KEYS,koreaGenerationRoot,koreaStateDigest} from '../scripts/catalog-next/korea-state.mjs';
 import {koreaStateFixture,koreaTestReference,KOREA_TEST_TIME} from './fixtures/catalog-next-korea-state-fixture.mjs';
@@ -9,6 +10,8 @@ const identity = REVIEWED_FAILED_KOREA_SOURCE.identity, root = koreaSourceRoot(i
 const generationId = 'gen_korea_' + identity.runId + '_' + identity.attempt;
 const generationRoot = koreaGenerationRoot(generationId), runtimeSha = 'c'.repeat(40);
 const startKey = koreaSourceKey(identity,'start'), completeKey = koreaSourceKey(identity,'complete');
+const sourceRoots = REVIEWED_FAILED_KOREA_SOURCES.map(target => koreaSourceRoot(target.identity));
+const generationRoots = REVIEWED_FAILED_KOREA_SOURCES.map(target => koreaGenerationRoot('gen_korea_'+target.identity.runId+'_'+target.identity.attempt));
 
 async function fixture() {
   const f = koreaStateFixture(),lease = await f.lease(500);
@@ -23,13 +26,14 @@ async function fixture() {
   const hooks = {beforeList:null,beforeRemove:null,afterRemove:null,verification:null,pins:[]};
   const storage = {...f.storage,
     async list(prefix) {
-      assert.ok([root,generationRoot].includes(prefix),'only this failed owner can be listed');
+      assert.ok([...sourceRoots,...generationRoots].includes(prefix),'only the two reviewed failed owners can be listed');
       f.events.push({op:'list',key:prefix}); await hooks.beforeList?.(prefix);
       return [...f.objects.entries()].filter(([key]) => key.startsWith(prefix)).map(([key,value]) => ({key,etag:value.etag,size:value.data.length}));
     },
     async remove(key,condition) {
       assert.ok(sourceKeys.includes(key),'only sealed failed-source objects can be removed');
-      assert.ok(f.objects.has(KOREA_FAILED_SOURCE_PLAN_KEY),'durable plan precedes every deletion');
+      const target = sourceRoots.findIndex(prefix => key.startsWith(prefix));
+      assert.ok(target >= 0 && f.objects.has(KOREA_FAILED_SOURCE_PLAN_KEYS[target]),'matching durable plan precedes every deletion');
       f.events.push({op:'remove',key,condition}); await hooks.beforeRemove?.(key,condition);
       const row = f.objects.get(key); assert.equal(condition.ifMatch,row?.etag);
       f.objects.delete(key); await hooks.afterRemove?.(key);
@@ -44,7 +48,7 @@ async function fixture() {
   };
   const run = () => collectKnownFailedKoreaSource({storage,state:f.state,lease,runtimeSha,verifyAcceptedPublication,
     readPinnedGenerations:async () => hooks.pins});
-  const cleanupWrites = () => f.events.filter(row => row.op === 'remove' || row.op === 'write' && row.key === KOREA_FAILED_SOURCE_PLAN_KEY);
+  const cleanupWrites = () => f.events.filter(row => row.op === 'remove' || row.op === 'write' && KOREA_FAILED_SOURCE_PLAN_KEYS.includes(row.key));
   const before = {accepted:f.bytes('accepted'),intent:f.bytes('intent'),lease:f.bytes('lease')};
   return {f,lease,hooks,storage,run,sourceKeys,cleanupWrites,
     assertRetained() {for (const [key,bytes] of Object.entries(before)) assert.deepEqual(f.bytes(key),bytes);f.assertForeign();}};
@@ -146,5 +150,36 @@ test('empty failed source is an honest no-op after the same accepted publication
   const x = await fixture(); for (const key of x.sourceKeys) x.f.objects.delete(key);
   const result = await x.run(); assert.equal(result.completed,true); assert.equal(result.status,'already_empty');
   assert.equal(result.deletedObjects,0); assert.equal(result.remainingObjects,0); assert.equal(x.cleanupWrites().length,0);
-  assert.equal(x.f.events.filter(row => row.op === 'verify').length,1); x.assertRetained();
+  assert.equal(x.f.events.filter(row => row.op === 'verify').length,2); x.assertRetained();
+});
+
+test('the exact second failed owner is collected with a separate witness and start-last order; any third owner is untouched',async()=>{
+  const x=await fixture(),second=REVIEWED_FAILED_KOREA_SOURCES[1].identity,secondRoot=koreaSourceRoot(second);
+  assert.equal(second.runId,'47247511352');assert.equal(second.attempt,'1');
+  assert.equal(second.producerSha,'67b6261c8d68398c40936dbc943a332db72a96ae');
+  const secondStart=koreaSourceKey(second,'start');
+  x.f.put(secondStart,{...second,kind:'korea-source-start-v2',startedAt:KOREA_TEST_TIME,observedAt:KOREA_TEST_TIME});
+  x.f.objects.get(secondStart).data=koreaSourceBytes({...second,kind:'korea-source-start-v2',startedAt:KOREA_TEST_TIME,observedAt:KOREA_TEST_TIME});
+  for(const key of [koreaSourceKey(second,'page',1),koreaSourceKey(second,'receipt',1)])x.f.put(key,{syntheticSecond:true});
+  x.sourceKeys.push(...[...x.f.objects.keys()].filter(key=>key.startsWith(secondRoot)));
+  const third='catalog/market-rebuild/v1/korea/runs/777/1/source/start.json';x.f.put(third,{untouched:true});
+  const thirdBytes=Buffer.from(x.f.bytes(third)),result=await x.run();
+  assert.equal(result.completed,true);assert.equal(result.reviewedSources,2);assert.equal(result.deletedObjects,7);
+  assert.deepEqual(result.sources.map(row=>row.sourceRunId),['47243798125','47247511352']);
+  assert.equal(x.cleanupWrites().filter(row=>row.op==='write').length,2);
+  for(const [index,prefix]of sourceRoots.entries()){
+    const removals=x.cleanupWrites().filter(row=>row.op==='remove'&&row.key.startsWith(prefix));
+    assert.equal(removals.at(-1).key,prefix+'start.json');
+    assert.deepEqual(JSON.parse(x.f.bytes(KOREA_FAILED_SOURCE_PLAN_KEYS[index])).target,REVIEWED_FAILED_KOREA_SOURCES[index]);
+  }
+  assert.deepEqual(x.f.bytes(third),thirdBytes);x.assertRetained();
+});
+
+test('the second fixed owner still refuses complete sources before any second-owner deletion',async()=>{
+  const x=await fixture();for(const key of x.sourceKeys)x.f.objects.delete(key);
+  const second=REVIEWED_FAILED_KOREA_SOURCES[1].identity;
+  x.f.put(koreaSourceKey(second,'complete'),{syntheticComplete:true});
+  const result=await x.run();assert.equal(result.completed,false);assert.match(result.errorCode,/complete_source/);
+  assert.equal(result.sources[0].status,'already_empty');assert.equal(result.sources[1].sourceRunId,second.runId);
+  assert.equal(x.cleanupWrites().length,0);assert.equal(x.f.objects.has(koreaSourceKey(second,'complete')),true);x.assertRetained();
 });

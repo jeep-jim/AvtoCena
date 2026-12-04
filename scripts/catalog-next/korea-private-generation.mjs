@@ -7,6 +7,7 @@ import {gzip, gunzipSync} from 'node:zlib';
 import {promisify} from 'node:util';
 import {KOREA_REG_GENERATION_FILES as KOREA_GENERATION_FILES} from './korea-reg-keys.mjs';
 import {koreaGenerationRoot} from './korea-private-storage.mjs';
+import {createAndVerifyKoreaImmutable} from './korea-immutable-write.mjs';
 
 const compress = promisify(gzip), PART = 8 * 1024 * 1024;
 const SHA = /^[a-f0-9]{64}$/;
@@ -39,13 +40,21 @@ async function parallel(count, task) {
 /** Store the actual complete generation, including the next refresh's source.
  * Each immutable part is optionally compressed, but BOTH encoded and decoded
  * hashes are checked after a private readback. No pointer is published here. */
-export async function savePrivateKoreaGeneration({storage, owner, files, binding, onProgress = () => {}, assertAuthority = () => {}}) {
+export async function savePrivateKoreaGeneration({storage, owner, files, binding, onProgress = () => {}, assertAuthority = () => {}, deadlineAt}) {
   const root = koreaGenerationRoot(owner), names = Object.keys(files ?? {}).sort();
   need(names.length > 0 && names.every(name => KOREA_GENERATION_FILES.includes(name)) && required.every(name => names.includes(name)), 'file_set');
   need(binding?.market === 'korea' && binding.generationId === `gen_korea_${owner.runId}_${owner.attempt}` &&
     /^[a-f0-9]{40}$/.test(binding.runtimeSha ?? '') && SHA.test(binding.sourceDescriptorSha256 ?? '') &&
     SHA.test(binding.generationManifestSha256 ?? ''), 'binding');
   need((await storage.assertPrivateBucket())?.verified === true, 'privacy'); await assertAuthority();
+  const save = (key,bytes,contentType) => createAndVerifyKoreaImmutable({key,bytes,assertAuthority,deadlineAt,
+    storage:{
+      async read(name,options) {
+        try { return (await storage.getBinary(name,options)).data; }
+        catch (error) { if (error?.message === 'korea_private_read_missing') return null; throw error; }
+      },
+      create:(name,body,condition,options) => storage.putBinary(name,body,contentType,condition,options),
+    }});
   const records = [];
   for (const name of names) {
     const filename = files[name];
@@ -66,8 +75,7 @@ export async function savePrivateKoreaGeneration({storage, owner, files, binding
         const packed = await compress(raw, {level: 6});
         const encoding = packed.length < raw.length ? 'gzip' : 'identity', bytes = encoding === 'gzip' ? packed : raw;
         const sha256 = hash(bytes), rawSha256 = hash(raw), key = `${root}/files/${name}/${index}-${sha256}`;
-        await storage.putBinary(key, bytes, 'application/octet-stream', {ifNoneMatch: '*'});
-        const readback = await storage.getBinary(key);
+        const readback = await save(key,bytes,'application/octet-stream');
         need(Buffer.isBuffer(readback?.data) && readback.data.length === bytes.length && hash(readback.data) === sha256, 'part_readback');
         const decoded = encoding === 'gzip' ? gunzipSync(readback.data, {maxOutputLength: PART}) : readback.data;
         need(decoded.length === raw.length && hash(decoded) === rawSha256, 'part_decoded_readback');
@@ -91,8 +99,7 @@ export async function savePrivateKoreaGeneration({storage, owner, files, binding
     published: false, liveCatalogWrites: 0, deletions: 0};
   const body = Buffer.from(JSON.stringify(receipt)), receiptSha256 = hash(body);
   need(body.length <= PART, 'receipt_size');
-  await storage.putBinary(root + '/complete.json', body, 'application/json', {ifNoneMatch: '*'});
-  const checked = await storage.getBinary(root + '/complete.json');
+  const checked = await save(root + '/complete.json',body,'application/json');
   need(Buffer.isBuffer(checked?.data) && hash(checked.data) === receiptSha256, 'receipt_readback');
   await assertAuthority(); need((await storage.assertPrivateBucket())?.verified === true, 'privacy');
   return {receipt, receiptSha256};

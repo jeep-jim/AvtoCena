@@ -7,8 +7,11 @@ import {promisify} from 'node:util';
 import {createHash} from 'node:crypto';
 import {createKoreaSourceIdentity,KOREA_SOURCE_SCOPE,koreaSourceRoot} from './korea-contract.mjs';
 import {collectKoreaSource} from './korea-intake.mjs';
-import {createKoreaPaidSourceAdapter,assertKoreaCollectionEnabled} from './korea-source-adapter.mjs';
-import {createKoreaSourceDiskMirror} from './korea-source-disk.mjs';
+import {createKoreaPaidSourceAdapter} from './korea-source-adapter.mjs';
+import {createKoreaCollectionGuard,koreaStorageDiagnostic} from './korea-collection-guard.mjs';
+import {createKoreaSourceDiskCapture} from './korea-source-disk.mjs';
+import {saveKoreaSourceArchive} from './korea-source-archive.mjs';
+import {safeKoreaImmutableDiagnostic} from './korea-immutable-write.mjs';
 import {materializeKoreaRuntimeContext,createKoreaRuntimeReader} from './korea-runtime-context.mjs';
 import {createPrivateKoreaGenerationStorage} from './korea-private-storage.mjs';
 import {savePrivateKoreaGeneration} from './korea-private-generation.mjs';
@@ -66,49 +69,45 @@ export async function prepareKoreaGeneration({root,runtimeRoot,runnerTemp,plan,o
   await fs.mkdir(directory,{mode:0o700});
   const policy = JSON.parse(await fs.readFile(path.join(root,'data/catalog/refresh-policy-v1.json')));
   let controlFailure;
-  const assertEnabled = async () => {
-    let stage = 'lease',controls;
-    try {
-      await assertAuthority();
-      stage = 'controls_read'; controls = await storage.readControls();
-      stage = 'owner_switch'; return assertKoreaCollectionEnabled(controls,policy);
-    } catch (error) {
-      controlFailure = {phase:'source_controls',stage,errorCode:safe(error)};
-      const diagnostic = error?.storageDiagnostic;
-      if (diagnostic && ['GET','HEAD','PUT','POST'].includes(diagnostic.method)
-        && ['controls','lease','source','storage'].includes(diagnostic.area)
-        && Number.isInteger(diagnostic.attempts) && diagnostic.attempts >= 0 && diagnostic.attempts <= 3) {
-        controlFailure.storageDiagnostic = {method:diagnostic.method,area:diagnostic.area,attempts:diagnostic.attempts};
-        if (Number.isInteger(diagnostic.httpStatus) && diagnostic.httpStatus >= 100 && diagnostic.httpStatus <= 599)
-          controlFailure.storageDiagnostic.httpStatus = diagnostic.httpStatus;
-        if (typeof diagnostic.transportCode === 'string' && /^(?:ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|UND_ERR_CONNECT_TIMEOUT|UND_ERR_HEADERS_TIMEOUT|UND_ERR_BODY_TIMEOUT|UND_ERR_SOCKET|TIMEOUT|REQUEST_TIMEOUT|DEADLINE|UNCLASSIFIED)$/.test(diagnostic.transportCode))
-          controlFailure.storageDiagnostic.transportCode = diagnostic.transportCode;
-      }
-      if (stage === 'owner_switch') controlFailure.switches = {marketEnabled:controls?.markets?.korea?.enabled === true,
-        sourceEnabled:controls?.sources?.encar_feed?.enabled === true,policyPaused:policy.pausedMarkets?.korea === true};
-      onProgress(controlFailure); error.koreaPreparation = controlFailure; throw error;
-    }
-  };
-  await assertEnabled();
-  const mirror = await createKoreaSourceDiskMirror({identity,directory:path.join(directory,'source'),storage:storage.source});
+  const {checkOwner,assertEnabled} = createKoreaCollectionGuard({assertAuthority,
+    readControls:() => storage.readControls(),policy,onFailure:detail => {controlFailure=detail;onProgress(detail);}});
+  await assertEnabled(true);
+  const capture = await createKoreaSourceDiskCapture({identity,directory:path.join(directory,'source')});
   const request = createKoreaPaidSourceAdapter({apiKey:environment.AUTO_API_ENCAR_KEY,fetchImpl:fetch,
     assertEnabled,deadlineAt,requestDelayMs:200});
-  let pages = 0,providerRows = 0;
+  let pages = 0,providerRows = 0,providerErrorCode;
   onProgress({phase:'korea_source_started',minimumYear:2015});
   let summary;
-  try { summary = await collectKoreaSource({identity,storage:mirror.storage,assertEnabled,deadlineAt,
+  try { summary = await collectKoreaSource({identity,storage:capture.storage,assertEnabled:checkOwner,deadlineAt,
     now:() => new Date().toISOString(),request:async descriptor => {
-      const value = await request(descriptor); pages++;
+      let value;
+      try { value = await request(descriptor); }
+      catch (error) { providerErrorCode = /^auto_api_[a-z0-9_]{1,120}$/.test(error?.message ?? '') ? error.message : undefined; throw error; }
+      pages++;
       if (Array.isArray(value?.result)) providerRows += value.result.length;
       if (pages === 1 || pages % 10 === 0) onProgress({phase:'korea_source_pages',pages,providerRows});
       return value;
     }}); } catch (error) {
-    error.koreaPreparation = {...(controlFailure ?? {phase:'source_capture'}),providerPages:pages,providerRows}; throw error;
+    error.koreaPreparation = {...(controlFailure ?? {phase:'source_capture'}),providerPages:pages,providerRows,
+      ...(providerErrorCode ? {providerErrorCode} : {})}; throw error;
   }
   need(summary.sourceComplete === true,'source_incomplete');
-  const local = await mirror.seal(summary);
+  const local = await capture.seal(summary);
   onProgress({phase:'korea_source_complete',pages:summary.pages,rows:summary.count});
-  await assertEnabled();
+  await assertEnabled(true);
+  try {
+    const archived = await saveKoreaSourceArchive({identity,local,storage:storage.source,
+      assertAuthority:assertEnabled,onProgress,deadlineAt});
+    need(archived.sourceReceiptSha256 === summary.completeSha256,'source_archive_binding');
+    onProgress({phase:'korea_source_archived',pages:summary.pages,rows:summary.count,
+      receiptSha256:archived.receiptSha256,physicalObjects:archived.physicalObjects.length});
+  } catch (error) {
+    error.koreaPreparation = {...(controlFailure ?? {phase:'source_archive'}),providerPages:pages,providerRows};
+    const diagnostic=koreaStorageDiagnostic(error);if(diagnostic)error.koreaPreparation.storageDiagnostic=diagnostic;
+    const immutable=safeKoreaImmutableDiagnostic(error?.immutableDiagnostic);if(immutable)error.koreaPreparation.immutableDiagnostic=immutable;
+    throw error;
+  }
+  await assertEnabled(true);
   const context = await materializeKoreaRuntimeContext({runtimeRoot,runtimeSha:plan.runtimeSha,
     encyclopedia:plan.encyclopedia,outputDirectory:path.join(directory,'context'),
     readObject:createKoreaRuntimeReader({credentials:{accessKeyId:environment.YC_OBJECT_STORAGE_ACCESS_KEY_ID,
@@ -131,7 +130,7 @@ export async function prepareKoreaGeneration({root,runtimeRoot,runnerTemp,plan,o
   const result = JSON.parse(await fs.readFile(path.join(outputDirectory,'PRICING_RESULT.json')));
   need(status === 0 && result.completed === true && result.runtimeSha === plan.runtimeSha && result.generationId === generationId,
     /^[a-z][a-z0-9_:-]{2,160}$/.test(result.errorCode ?? '') ? result.errorCode : 'pricing_failed');
-  await assertEnabled();
+  await assertEnabled(true);
   const manifestRaw = await fs.readFile(path.join(outputDirectory,'GENERATION.json')),manifest = JSON.parse(manifestRaw);
   need(hash(manifestRaw) === result.manifestSha256 && manifest.minimumYear === 2015
     && manifest.rows > 0 && manifest.prepared === true,'manifest');
@@ -143,7 +142,7 @@ export async function prepareKoreaGeneration({root,runtimeRoot,runnerTemp,plan,o
   const sourceDescriptor = await sealKoreaFile(files['SOURCE.json']);
   const saved = await savePrivateKoreaGeneration({storage:createPrivateKoreaGenerationStorage({owner,storage}),owner,files,
     binding:{market:'korea',generationId,runtimeSha:plan.runtimeSha,sourceDescriptorSha256:sourceDescriptor.sha256,
-      generationManifestSha256:result.manifestSha256},assertAuthority,onProgress});
+      generationManifestSha256:result.manifestSha256},assertAuthority:assertEnabled,onProgress});
   const reference = {generationId,manifestSha256:result.manifestSha256,sourceObservedAt:manifest.sourceObservedAt,
     pricingAsOf:manifest.pricingAsOf,sourceRoot:koreaSourceRoot(identity),sourceReceiptSha256:summary.completeSha256,
     receiptSha256:saved.receiptSha256,runtimeSha:plan.runtimeSha,owner};

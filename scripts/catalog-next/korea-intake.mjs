@@ -1,6 +1,7 @@
 // Source-only K1a adapter. It has no CLI, credentials, default transport,
 // publisher, state writer or dependency on another market's source.
 import {autoApiPage} from '../lib/auto-api-che168-client.mjs';
+import {safeKoreaStorageDiagnostic,safeKoreaImmutableDiagnostic} from './korea-immutable-write.mjs';
 import {
   KOREA_SOURCE_SCOPE, requireKoreaSource as need, koreaSourceBytes,
   koreaSourceDigest as digest, koreaSourceTimestamp as timestamp,
@@ -10,8 +11,14 @@ import {
 
 const own = (value,key) => Object.hasOwn(value,key);
 const equal = (a,b) => a!==null&&b!==null&&a.equals(b);
+function copyDiagnostics(error,cause) {
+  const storage = safeKoreaStorageDiagnostic(cause?.storageDiagnostic),immutable = safeKoreaImmutableDiagnostic(cause?.immutableDiagnostic);
+  if (storage) Object.defineProperty(error,'storageDiagnostic',{value:storage,enumerable:true});
+  if (immutable) Object.defineProperty(error,'immutableDiagnostic',{value:immutable,enumerable:true});
+  return error;
+}
 async function call(code,fn) {
-  try { return await fn(); } catch { throw Error('korea_source_'+code); }
+  try { return await fn(); } catch (error) { throw copyDiagnostics(Error('korea_source_'+code),error); }
 }
 function clock(now) {
   need(typeof now==='function','clock_required');
@@ -35,10 +42,22 @@ async function read(storage,key) {
 async function createAndReadBack(storage,key,bytes) {
   // A lost acknowledgement is resolved only by the exact stored bytes. Even a
   // reported success is read back; a missing/conflicting result is never retried.
-  try { await storage.create(key,Buffer.from(bytes),{ifNoneMatch:'*'}); } catch {}
-  const actual=await read(storage,key);
-  need(actual!==null,'create_readback_missing');
-  need(equal(actual,bytes),'create_readback_conflict');
+  let writeError,writeAcknowledged=false;
+  try { await storage.create(key,Buffer.from(bytes),{ifNoneMatch:'*'}); writeAcknowledged=true; } catch (error) { writeError=error; }
+  const stop=(code,readback,cause)=>{
+    const original=safeKoreaStorageDiagnostic(writeError?.storageDiagnostic);
+    const error=Error('korea_source_'+code),diagnostic=safeKoreaStorageDiagnostic(cause?.storageDiagnostic)??original;
+    if(diagnostic)Object.defineProperty(error,'storageDiagnostic',{value:diagnostic,enumerable:true});
+    Object.defineProperty(error,'immutableDiagnostic',{value:Object.freeze({phase:readback==='failed'?'readback':'create',
+      writeAttempts:1,readbacks:1,writeAcknowledged,readback,
+      ...(original?.httpStatus===undefined?{}:{writeHttpStatus:original.httpStatus}),
+      ...(original?.transportCode===undefined?{}:{writeTransportCode:original.transportCode})}),enumerable:true});
+    throw error;
+  };
+  let actual;
+  try { actual=await read(storage,key); } catch(error) { stop('read_failed','failed',error); }
+  if(actual===null)stop('create_readback_missing','absent');
+  if(!equal(actual,bytes))stop('create_readback_conflict','conflict');
 }
 function pageProtocol(payload,page) {
   let parsed;

@@ -7,13 +7,17 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {koreaGenerationFixture,koreaSyntheticRow} from './fixtures/catalog-next-korea-generation-fixture.mjs';
+import {koreaFixture,IDENTITY,START,DEADLINE} from './fixtures/catalog-next-korea-source-fixture.mjs';
 import {createKoreaRuntimePricingAdapter} from '../scripts/catalog-next/korea-runtime-pricing-adapter.mjs';
+import {collectKoreaSource,openKoreaSavedSource} from '../scripts/catalog-next/korea-intake.mjs';
+import {createKoreaSourceDiskCapture,openKoreaSourceDisk} from '../scripts/catalog-next/korea-source-disk.mjs';
+import {saveKoreaSourceArchive,restoreKoreaSourceArchive} from '../scripts/catalog-next/korea-source-archive.mjs';
 
 const runtimeRoot=process.env.KOREA_TEST_RUNTIME_ROOT;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const digest=value=>hash(JSON.stringify(value));
 
-test('exact runtime pricing adapter builds a real 40-row Korea generation consumed unchanged by its local reader',
+test('packed local source restores all reports into a real 40-row Korea generation consumed unchanged by its runtime reader',
   {skip:!runtimeRoot},async t=>{
   assert(path.isAbsolute(runtimeRoot));
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'korea-runtime-integration-'));
@@ -79,15 +83,60 @@ test('exact runtime pricing adapter builds a real 40-row Korea generation consum
     history:{own_damage_count:0,own_damage_cost_won:0,other_damage_count:2,other_damage_cost_won:5404724,flood_partial_loss_count:null},
     inspection:{accident:false,simple_repair:true,engine_code:'SYNTHETIC'},diagnosis:null,
   }));
+  // Capture and archive share the source fixture's clock. Pricing below resumes
+  // its original pinned time and still uses the actual runtime formulas.
+  t.mock.timers.setTime(Date.parse(START));
+  const sourceFixture=koreaFixture({pages:{
+    1:{result:rows.slice(0,20),meta:{page:1,next_page:2}},
+    2:{result:rows.slice(20),meta:{page:2,next_page:null}},
+  }});
+  const capture=await createKoreaSourceDiskCapture({identity:IDENTITY,directory:path.join(root,'captured-source')});
+  const captured=await collectKoreaSource(sourceFixture.options({storage:capture.storage}));
+  const local=await capture.seal(captured);
+  assert.deepEqual(sourceFixture.requestedPages(),[1,2]);
+  assert.equal(sourceFixture.writes().length,0);sourceFixture.assertProtected();
+  const privateObjects=new Map(),creates=[];
+  const packedKey=key=>assert.match(key,new RegExp('^'+sourceFixture.root+'(?:PACKED_COMPLETE\\.json|packed/[0-9]+\\.(?:gz|bin))$'));
+  const privateStorage={
+    async read(key){packedKey(key);return privateObjects.has(key)?Buffer.from(privateObjects.get(key)):null;},
+    async list(prefix){assert.equal(prefix,sourceFixture.root);return [...privateObjects.keys()].sort();},
+    async create(key,bytes,condition){
+      packedKey(key);assert.deepEqual(condition,{ifNoneMatch:'*'});assert.ok(bytes instanceof Uint8Array);
+      assert.equal(privateObjects.has(key),false,'Packed source must never overwrite an object');
+      creates.push(key);privateObjects.set(key,Buffer.from(bytes));
+    },
+  };
+  let sourceAuthorityChecks=0;
+  const assertSourceAuthority=async()=>{sourceAuthorityChecks++;return true;};
+  const archived=await saveKoreaSourceArchive({identity:IDENTITY,local,storage:privateStorage,
+    assertAuthority:assertSourceAuthority,clock:()=>START,deadlineAt:DEADLINE});
+  assert.equal(archived.sourceReceiptSha256,captured.completeSha256);
+  assert.equal(privateObjects.size,2);assert.equal(archived.physicalObjects.length,2);
+  assert.equal(creates.at(-1),sourceFixture.root+'PACKED_COMPLETE.json');
+  const restored=await restoreKoreaSourceArchive({identity:IDENTITY,storage:privateStorage,
+    outputDirectory:path.join(root,'restored-source'),expectedSourceReceiptSha256:captured.completeSha256,
+    expectedReceiptSha256:archived.receiptSha256,assertAuthority:assertSourceAuthority,clock:()=>START,deadlineAt:DEADLINE});
+  assert(sourceAuthorityChecks>0);assert.notEqual(restored.local.filename,local.filename);
+  assert.equal(restored.local.sha256,local.sha256);
+  const opened=await openKoreaSourceDisk({filename:restored.local.filename,expectedSha256:restored.local.sha256});
+  const restoredSource=await openKoreaSavedSource({identity:IDENTITY,storage:opened.storage,now:()=>START});
+  assert.equal(restoredSource.receiptSha256,captured.completeSha256);
+  assert.equal(restoredSource.complete.count,40);assert.equal(restoredSource.complete.pages,2);
+  const restoredRows=[];for await(const row of restoredSource.rows())restoredRows.push(row);
+  assert.deepEqual(restoredRows,rows,'Packing must preserve every raw history, inspection and diagnosis value');
+  t.mock.timers.setTime(Date.parse(pricingAsOf));
   const prepareOffers=await createKoreaRuntimePricingAdapter({runtimeRoot,fxBatch,editorial,encyclopedia});
   const fixture=await koreaGenerationFixture({outputDirectory:path.join(localRoot,'generations','gen_korea_47000000001_1'),rows,
-    context:{receipt,receiptSha256:digest(receipt)},fxBatch,prepareOffers,
+    source:restoredSource,context:{receipt,receiptSha256:digest(receipt)},fxBatch,prepareOffers,
     semanticModels:[{make:'Hyundai',model:'Avante',aliases:['Аванте'],makeAliases:[],popularityDecile:2}],
     ...callbacks.runtimeKoreaGenerationCallbacks()});
+  assert.equal(fixture.args.source,restoredSource);
+  assert.notEqual(restoredSource.receiptSha256,fixture.source.receiptSha256,'Generation must consume the restored two-page source');
   const built=await rates.withCatalogFxBatch(fxBatch,()=>editorialModule.withCatalogEditorialSnapshot(editorial,()=>fixture.build()));
   assert.equal(built.reconciliation.sourceRows,40);assert.equal(built.reconciliation.admittedRows,40);
   assert.equal(built.reconciliation.sourceApiCalls,0);assert.equal(built.queryIndex.rows,40);
   assert.equal(built.manifest.calculationVersion,receipt.calculationVersion);
+  assert.equal(built.manifest.source.receiptSha256,restoredSource.receiptSha256);
   assert.equal(built.manifest.sourceObservedAt,fixture.source.sourceObservedAt);
   const generatedPath=path.join(localRoot,'generations',built.manifest.generationId);
   if(generatedPath!==fixture.args.outputDirectory)await fs.rename(fixture.args.outputDirectory,generatedPath);

@@ -14,19 +14,17 @@ export function createPrivateKoreaGenerationStorage({owner,storage = createKorea
   const key = value => need(typeof value === 'string' && value.startsWith(root + '/')
     && (value === root + '/complete.json' || value.startsWith(root + '/files/')),'key');
   return Object.freeze({root,assertPrivateBucket:() => storage.assertPrivateBucket(),
-    async getBinary(name) {
-      key(name); const result = await storage.read(name); need(result.found,'read_missing');
+    async getBinary(name,options) {
+      key(name); const result = await storage.read(name,options); need(result.found,'read_missing');
       return {data:result.data,size:result.data.length,checksum:hash(result.data)};
     },
-    async putBinary(name,bytes,contentType,condition) {
+    async putBinary(name,bytes,contentType,condition,options) {
       key(name); need(Buffer.isBuffer(bytes) && bytes.length > 0 && bytes.length <= 8*1024**2
         && ['application/json','application/octet-stream'].includes(contentType)
         && condition?.ifNoneMatch === '*' && Object.keys(condition).length === 1,'create');
-      try { await storage.write(name,bytes,{ifNoneMatch:'*'}); }
-      catch {
-        const readback = await storage.read(name);
-        need(readback.found && readback.data.equals(bytes),'create_readback');
-      }
+      // The shared immutable helper performs exact readback and any explicitly
+      // absence-proven recreation. Preserve this single PUT's safe diagnosis.
+      await storage.write(name,bytes,{ifNoneMatch:'*'},options);
       return {size:bytes.length,checksum:hash(bytes)};
     },
   });

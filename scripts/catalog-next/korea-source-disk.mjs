@@ -1,9 +1,82 @@
 import fs from 'node:fs/promises';
+import {constants} from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {koreaSourceRoot,validateKoreaSourceIdentity} from './korea-contract.mjs';
 const hash = raw => createHash('sha256').update(raw).digest('hex');
 const need = (v,c) => { if (!v) throw Error('korea_source_disk_' + c); };
+const sameFile = (a,b) => a.ino === b.ino && a.dev === b.dev && a.size === b.size
+  && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
+
+/** Private local capture for the unchanged logical K1 collector. Remote storage
+ * is deliberately not a dependency: completed bytes are archived separately. */
+export async function createKoreaSourceDiskCapture({identity,directory}) {
+  identity = validateKoreaSourceIdentity(identity); const root = koreaSourceRoot(identity);
+  need(path.isAbsolute(directory) && path.resolve(directory) === directory,'directory');
+  await fs.mkdir(directory,{mode:0o700}); need(await fs.realpath(directory) === directory,'directory');
+  await fs.mkdir(path.join(directory,'pages'),{mode:0o700});
+  await fs.mkdir(path.join(directory,'page-receipts'),{mode:0o700});
+  const entries = new Map(); let sealed = false;
+  const relative = key => {
+    need(typeof key === 'string' && key.startsWith(root),'key');
+    const suffix = key.slice(root.length);
+    need(/^(?:start\.json|complete\.json|(?:pages|page-receipts)\/[1-9]\d*\.json)$/.test(suffix),'key');
+    return suffix;
+  };
+  const storage = Object.freeze({
+    async read(key) {
+      const name = relative(key),target = path.join(directory,name);
+      let handle;
+      try {handle = await fs.open(target,constants.O_RDONLY | constants.O_NOFOLLOW);}
+      catch (error) {if (error?.code === 'ENOENT') return null;throw error;}
+      try {
+        const before = await handle.stat();
+        need(before.isFile() && before.nlink === 1 && before.size > 0,'source_file');
+        const bytes = await handle.readFile(),after = await handle.stat(),named = await fs.lstat(target);
+        need(bytes.length === before.size && sameFile(before,after) && sameFile(before,named) && !named.isSymbolicLink(),'source_changed');
+        const sha256 = hash(bytes),previous = entries.get(key);
+        need(!previous || previous.sha256 === sha256 && previous.bytes === bytes.length,'immutable_changed');
+        entries.set(key,{key,name,bytes:bytes.length,sha256}); return bytes;
+      } finally {await handle.close();}
+    },
+    async list(prefix) {
+      need(prefix === root,'prefix'); const names = [];
+      for (const item of await fs.readdir(directory,{withFileTypes:true})) {
+        if (item.name === 'SOURCE_INPUT.json' && sealed && item.isFile() && !item.isSymbolicLink()) continue;
+        if (['pages','page-receipts'].includes(item.name)) {
+          need(item.isDirectory() && !item.isSymbolicLink(),'source_directory');
+          for (const child of await fs.readdir(path.join(directory,item.name),{withFileTypes:true})) {
+            need(child.isFile() && !child.isSymbolicLink(),'source_file');
+            const key = root + item.name + '/' + child.name; relative(key); names.push(key);
+          }
+        } else {
+          need(item.isFile() && !item.isSymbolicLink(),'source_file');
+          const key = root + item.name; relative(key); names.push(key);
+        }
+      }
+      return names.sort();
+    },
+    async create(key,bytes,condition) {
+      const name = relative(key);
+      need(!sealed && bytes instanceof Uint8Array && bytes.length > 0 && condition?.ifNoneMatch === '*'
+        && Object.keys(condition).length === 1,'create');
+      const handle = await fs.open(path.join(directory,name),constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,0o400);
+      try {await handle.writeFile(bytes);} finally {await handle.close();}
+      need((await storage.read(key)).equals(Buffer.from(bytes)),'readback');
+    },
+  });
+  return {storage,async seal(summary) {
+    need(!sealed && summary?.sourceComplete === true && summary.sourceRoot === root,'complete');
+    const inventory = await storage.list(root);
+    for (const key of inventory) need(await storage.read(key),'inventory_missing');
+    need(inventory.length === entries.size && inventory.every(key => entries.has(key)),'inventory');
+    const value = {version:1,kind:'korea-local-source-input-v1',identity,sourceRoot:root,summary,
+      files:[...entries.values()].sort((a,b) => a.key.localeCompare(b.key))};
+    const bytes = Buffer.from(JSON.stringify(value)),filename = path.join(directory,'SOURCE_INPUT.json');
+    await fs.writeFile(filename,bytes,{mode:0o400,flag:'wx'}); need((await fs.readFile(filename)).equals(bytes),'readback');
+    sealed = true; return {filename,sha256:hash(bytes),directory,summary};
+  }};
+}
 
 /** Preserve each verified private-source object locally during intake. This is
  * a mirror of the exact immutable bytes, not a second provider request. */
