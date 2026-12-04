@@ -44,7 +44,7 @@ jobs:
       - name: Verify fixed Korea retention scope
         run: |
           node --import tsx scripts/catalog-next/korea-retention-entry.mjs --verify
-          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-state-retention.test.mjs tests/catalog-next-korea-reg-storage.test.mjs tests/catalog-next-korea-failed-source-gc.test.mjs tests/catalog-next-korea-abandoned-generation-gc.test.mjs
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-state-retention.test.mjs tests/catalog-next-korea-reg-storage.test.mjs tests/catalog-next-korea-failed-source-gc.test.mjs tests/catalog-next-korea-abandoned-generation-gc.test.mjs tests/catalog-next-korea-retention-completion.test.mjs
           python3 -I -B tests/catalog-next-korea-data-host.test.py
       - name: Resume immutable cleanup without provider requests or application builds
         env:

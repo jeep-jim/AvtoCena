@@ -127,7 +127,8 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
     const headers = {'content-type':'application/octet-stream','x-amz-acl':'private'};
     if (condition.ifNoneMatch === '*') headers['if-none-match'] = '*';
     else {
-      need(ETAG.test(condition.ifMatch ?? '') && !key.startsWith(KOREA_REG_ROOT + 'runs/'),'write_condition');
+      need(ETAG.test(condition.ifMatch ?? '') && !key.startsWith(KOREA_REG_ROOT + 'runs/')
+        && !key.startsWith(KOREA_REG_ROOT + 'gc/completions/'),'write_condition');
       // Native REG conditional PUT expects the opaque ETag without HTTP quotes.
       headers['if-match'] = condition.ifMatch.slice(1,-1);
     }

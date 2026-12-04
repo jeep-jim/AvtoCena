@@ -35,7 +35,7 @@ export function verifyKoreaRetentionInvocation({root = ROOT,environment = proces
 
 export async function runKoreaRetention({root = ROOT,environment = process.env} = {}) {
   const invocation = verifyKoreaRetentionInvocation({root,environment}),{plan} = await readKoreaPlans(root);
-  const storage = createKoreaRegStorage({environment}); let manager,host,report;
+  const storage = createKoreaRegStorage({environment}); let manager,host,report,enqueued;
   try {
     await storage.assertPrivateBucket();
     manager = await createKoreaLeaseManager({storage,owner:{runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha}});
@@ -43,30 +43,34 @@ export async function runKoreaRetention({root = ROOT,environment = process.env} 
     const [accepted,intent] = await Promise.all([state.read('accepted'),state.read('intent')]);
     if (!accepted.found) return report = {completed:true,status:'no_accepted_korea',published:false,deletedObjects:0};
     if (intent.value?.status === 'prepared') return report = {completed:true,status:'publication_pending',published:false,deletedObjects:0};
-    const enqueued = await enqueueKoreaRetention({state:manager.retentionState,lease,storage,intent,accepted});
+    enqueued = await enqueueKoreaRetention({state:manager.retentionState,lease,storage,intent,accepted});
     need(enqueued.completed === true,'enqueue_pending');
     const directory = await fs.mkdtemp(path.join(await fs.realpath(environment.RUNNER_TEMP),'korea-retention-ssh-'));
     host = await openKoreaDataSsh({root,directory,privateKey:environment.SSH_PRIVATE_KEY}); host.runtimeSha = plan.runtimeSha;
     const observed = await host.call('observe',{runtimeSha:plan.runtimeSha});
     need(observed.pointer?.current?.generationId === accepted.value.current.generationId
       && observed.pointer?.current?.manifestSha256 === accepted.value.current.manifestSha256,'host_accepted');
-    const pins = await host.call('pins'); need(pins.kind === 'korea-reader-pins-v1' && Array.isArray(pins.generations),'reader_pins');
+    const readPins = async () => {
+      const latest = await host.call('pins');
+      need(latest.kind === 'korea-reader-pins-v1' && Array.isArray(latest.generations),'reader_pins');
+      return latest.generations;
+    };
+    const pins = await readPins();
     // The Korea lease prevents new publication during this pass. Existing pins
     // are conservatively retained; the host additionally re-scans FDs directly
     // before every generation removal, so a disappearing pin merely delays GC.
     report = enqueued.cleanupPending ? await maintainKoreaRetention({state:manager.retentionState,lease,storage,
-      readPinnedGenerations:async () => pins.generations,
+      readPinnedGenerations:async () => pins,readCompletionPinnedGenerations:readPins,
       collectGeneration:args => collectKoreaGeneration({...args,storage,host,onProgress:log}),onProgress:log})
-      : {version:1,kind:'korea-retention-report-v1',market:'korea',completed:true,status:'nothing_to_retire',published:false,deletedObjects:0};
+      : {version:1,kind:'korea-retention-report-v1',market:'korea',completed:true,status:'nothing_to_retire',published:false,
+        pending:0,collected:0,deletedObjects:0,deletedBytes:0,alreadyAbsentObjects:0,
+        completionReceiptsWritten:0,completionReceiptsReused:0,
+        acceptedStateWrites:0,intentStateWrites:0,providerRequests:0,applicationBuilds:0};
     const knownCleanup = {storage,state:manager.retentionState,lease,
       runtimeSha:plan.runtimeSha,
       verifyAcceptedPublication:({reference,nonce,runtimeSha}) => host.call('verify_reference',{runtimeSha,nonce,
         generation:{generationId:reference.generationId,manifestSha256:reference.manifestSha256}}),
-      readPinnedGenerations:async () => {
-        const latest = await host.call('pins');
-        need(latest.kind === 'korea-reader-pins-v1' && Array.isArray(latest.generations),'reader_pins');
-        return latest.generations;
-      },onProgress:log};
+      readPinnedGenerations:readPins,onProgress:log};
     report.failedSourceCleanup = await collectKnownFailedKoreaSource(knownCleanup);
     if (report.failedSourceCleanup.completed)
       report.abandonedGenerationCleanup = await collectKnownAbandonedKoreaGeneration(knownCleanup);
@@ -85,6 +89,8 @@ export async function runKoreaRetention({root = ROOT,environment = process.env} 
     if (host) try { await host.close(); } catch { if (report) report.hostSessionClosed = false; }
     if (manager) try { if (report) report.leaseReleased = await manager.close(); } catch { if (report) report.leaseReleased = false; }
     if (report) {
+      if (enqueued) report.enqueue = {completed:enqueued.completed,enqueued:enqueued.enqueued,pending:enqueued.pending,
+        completedReceiptsSkipped:enqueued.completedReceiptsSkipped};
       report.finishedAt = new Date().toISOString();
       await fs.writeFile(path.join(root,'catalog-next-korea-retention-report.json'),JSON.stringify(report,null,2) + '\n',{mode:0o600}); log(report);
     }

@@ -12,7 +12,7 @@ export function koreaObjectKey(key) {
   need(typeof key === 'string' && key.startsWith(KOREA_REG_ROOT), 'key');
   const tail = key.slice(KOREA_REG_ROOT.length);
   if (/^(?:accepted|intent|lease|gc-queue)\.json$/.test(tail)) return key;
-  if (/^gc\/(?:queue\.json|(?:tasks|plans)\/[a-f0-9]{64}\.json)$/.test(tail)) return key;
+  if (/^gc\/(?:queue\.json|(?:tasks|plans|completions)\/[a-f0-9]{64}\.json)$/.test(tail)) return key;
   if (/^runs\/[1-9]\d{0,19}\/[1-9]\d{0,5}\/source\/(?:start\.json|complete\.json|(?:pages|page-receipts)\/[1-9]\d*\.json)$/.test(tail)) return key;
   if (/^runs\/[1-9]\d{0,19}\/[1-9]\d{0,5}\/source\/(?:PACKED_COMPLETE\.json|packed\/(?:0|[1-9]\d*)\.(?:bin|gz))$/.test(tail)) return key;
   const match = /^runs\/[1-9]\d{0,19}\/[1-9]\d{0,5}\/generation\/(complete\.json|files\/([^/]+)\/[0-9]+-[a-f0-9]{64})$/.exec(tail);

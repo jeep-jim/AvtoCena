@@ -184,6 +184,24 @@ test('conditional state PUT uses exact native ETag and immutable source cannot b
   assert.equal(f.mutations().length,count);
 });
 
+test('retirement completion namespace permits only exact private create/read, never overwrite, delete or a foreign key',async()=>{
+  const f=fixture();await f.storage.assertPrivateBucket();
+  const key=ROOT+'gc/completions/'+'a'.repeat(64)+'.json',bytes=Buffer.from('{"completed":true}');
+  await f.storage.write(key,bytes,{ifNoneMatch:'*'});
+  const saved=await f.storage.read(key);assert.equal(saved.found,true);assert.deepEqual(saved.data,bytes);
+  const count=f.requests.length,mutations=f.mutations().length;
+  await assert.rejects(()=>f.storage.write(key,Buffer.from('changed'),{ifMatch:saved.etag}),/write_condition/);
+  await assert.rejects(()=>f.storage.remove(key,{ifMatch:saved.etag}),/immutable_key/);
+  for(const invalid of [ROOT+'gc/completions/x.json',ROOT+'gc/completions/'+'a'.repeat(64)+'.json/extra',
+    ROOT+'gc/completions/../accepted.json','catalog/market-rebuild/v1/china/gc/completions/'+'a'.repeat(64)+'.json']){
+    await assert.rejects(()=>f.storage.read(invalid),/korea_storage_key/);
+    await assert.rejects(()=>f.storage.write(invalid,bytes,{ifNoneMatch:'*'}),/korea_storage_key/);
+  }
+  assert.equal(f.requests.length,count);assert.equal(f.mutations().length,mutations);
+  await assert.rejects(()=>f.storage.write(key,Buffer.from('replacement'),{ifNoneMatch:'*'}),/conflict/);
+  assert.deepEqual((await f.storage.read(key)).data,bytes);
+});
+
 test('lost PUT acknowledgement is not replayed; caller can settle only the exact stored readback',async()=>{
   const f=fixture();await f.storage.assertPrivateBucket();f.hooks.afterWrite=()=>{throw transport();};
   await assert.rejects(()=>f.storage.write(ROOT+'intent.json',Buffer.from('saved-before-lost-ack'),{ifNoneMatch:'*'}),/transport/);

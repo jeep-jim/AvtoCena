@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "kind": "korea-retirement-completion-idempotency-v1",
+  "documentDateLocal": "2026-12-05",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "completed": false,
+  "status": "reviewed_awaiting_native_ci",
+  "baselineCommit": "084824559671edbecf4d2b28a6d9d366e2517e0e",
+  "problem": {
+    "sameCommittedIntentReenqueuesCompletedGenerationTasks": true,
+    "immutableTaskIsAdmissionWitnessNotCompletionProof": true,
+    "actualRedRegression": {
+      "ordinaryRetirementRepeatedPending": 1,
+      "bootstrapGen7AndGen5RepeatedPending": 2,
+      "expectedRepeatedPending": 0,
+      "testRunnerTestsIncludingParent": 3,
+      "failed": 3,
+      "logSha256": "c2fa374feebe156b0a8f1013fe99dc6405f0d82cb065030ae5610c6e14030e50",
+      "preRunTestSourceSha256Recorded": false
+    }
+  },
+  "design": {
+    "completionReceiptPerTask": true,
+    "completionWrittenAfterSuccessfulCollectorAndFreshProtectionCheck": true,
+    "receiptReadbackBeforeQueueCheckpoint": true,
+    "receiptBoundToTaskShaAndExactReference": true,
+    "receiptCreateOnly": true,
+    "receiptOverwriteAndDeleteDenied": true,
+    "existingAdmissionTaskAloneNeverSuppressesQueueAdmission": true,
+    "receiptReplayDoesNotRepeatCollectorOrCountHistoricalDeletionsAgain": true,
+    "freshReaderPinsForCompletionAndQueuePrune": true,
+    "perObjectExistingProtectionChecksPreserved": true,
+    "legacyTaskWithoutReceiptUsesExistingPlanForOneSafeVerificationPass": true
+  },
+  "implementationSourceHashes": [
+    {
+      "path": "scripts/catalog-next/korea-retention.mjs",
+      "bytes": 14353,
+      "sha256": "3174effcb9376342624ab2baf638a51e3767e86b0c99892ed45d1179ae7b7798"
+    },
+    {
+      "path": "scripts/catalog-next/korea-retention-entry.mjs",
+      "bytes": 7900,
+      "sha256": "02b11c588e339cd1a2dc74d50c69faeca2ec6d5391eead162fedd7b207d55e1e"
+    },
+    {
+      "path": "scripts/catalog-next/korea-reg-keys.mjs",
+      "bytes": 1948,
+      "sha256": "c6c587eb008f802d40d9e5192b5c26f6fa69ef9672701c3df7ca7104a8db4094"
+    },
+    {
+      "path": "scripts/catalog-next/korea-reg-storage.mjs",
+      "bytes": 12024,
+      "sha256": "5e51ef201ad8a0976809e872e7191e66cc27a51920bcd287835f6cf5c69f72e8"
+    },
+    {
+      "path": ".github/workflows/catalog-next-korea-retention.yml",
+      "bytes": 2898,
+      "sha256": "edd9ac46f9dea332a2bb55cebe7046c14ea042054c02b88e3ef3202092a6b1ab"
+    },
+    {
+      "path": "tests/catalog-next-korea-retention-completion.test.mjs",
+      "bytes": 28408,
+      "sha256": "41eed504736db926f8b47b54a22a9d2c73c92003d3c49e53095b2c550f72f7a0"
+    },
+    {
+      "path": "tests/catalog-next-korea-reg-storage.test.mjs",
+      "bytes": 30312,
+      "sha256": "ee1b62e36597d105fa1d0e272a0f1403cbd72fb4a29faf746a2eeee227172d75"
+    }
+  ],
+  "localVerification": {
+    "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-retention-completion.test.mjs tests/catalog-next-korea-state-retention.test.mjs tests/catalog-next-korea-bootstrap-retention.test.mjs tests/catalog-next-korea-reg-storage.test.mjs tests/catalog-next-korea-failed-source-gc.test.mjs tests/catalog-next-korea-abandoned-generation-gc.test.mjs",
+    "tests": 188,
+    "passed": 188,
+    "failed": 0,
+    "skipped": 0,
+    "durationMs": 1307.277731,
+    "logFileName": "focused-green.log",
+    "logSha256": "d2a878a38e343bddbfa52f2570fdaddb2925db2ba91ea0ce8d1ffbdd6003d8d4",
+    "syntaxChecksPassed": true,
+    "diffCheckPassed": true
+  },
+  "independentReview": {
+    "passed": true,
+    "allSevenFileHashesMatched": true,
+    "actualTestLogHashAndCountsVerified": true,
+    "rootSourceAndTestReviewPassed": true,
+    "reviewDidNotRunPublicRequests": true
+  },
+  "nativeCi": {
+    "status": "pending_after_controller_publication",
+    "required": null,
+    "korea": null
+  },
+  "actualReceiptBootstrap": null,
+  "actualNoReenqueueProof": null,
+  "activeOriginalRetention": {
+    "runId": 47401672945,
+    "jobId": 145281426867,
+    "sourceSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+    "implementationAndTimeoutUnchanged": true,
+    "terminalConclusion": null,
+    "observedAt": "2026-12-04T19:51:18Z",
+    "status": "in_progress"
+  },
+  "limits": {
+    "codeAndLocalTestsAloneDoNotProveNativeReceiptCreation": true,
+    "receiptDoesNotAssertSharedSource4Deleted": true,
+    "fullSource4RehashNotClaimed": true,
+    "runtimeApplicationAndPricingSourceChanged": false,
+    "newProviderDownloadRequired": false
+  },
+  "implementationReady": true,
+  "reviewedAt": "2026-12-04T19:51:18Z"
+}
