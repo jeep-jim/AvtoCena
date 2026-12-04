@@ -20,6 +20,9 @@ on:
       - scripts/catalog-next/korea-local-code-scope.mjs
       - scripts/catalog-next/korea-local-code-browser.mjs
       - scripts/catalog-next/korea-local-live.mjs
+      - scripts/catalog-next/korea-local-live-diagnostics.mjs
+      - tests/browser/korea-local-fullpage.mjs
+      - tests/helpers/korea-local-fullpage*.mjs
       - tests/catalog-next-korea-code-release.test.mjs
       - scripts/catalog-next/photo-code-scope.mjs
       - scripts/catalog-next/crm-china-code-scope.mjs
@@ -226,6 +229,13 @@ jobs:
           const proof=await readKoreaLocalFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
           await fs.writeFile(process.env.RUNNER_TEMP+'/korea-local-fixtures.json',JSON.stringify(proof)+'\n');
           JS
+      - name: Verify full Korea offer page and saved reports on the exact runtime
+        if: steps.photo_scope.outputs.scope == 'catalog-korea-local-v1'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          KOREA_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          KOREA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$KOREA_CODE_SHA" KOREA_FULLPAGE_REPORT_DIR="$RUNNER_TEMP/korea-fullpage-browser" node --import tsx tests/browser/korea-local-fullpage.mjs
       - name: Verify the Japan legacy redirect with real Chromium before host contact
         if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
         run: JAPAN_LEGACY_REDIRECT_REPORT="$RUNNER_TEMP/japan-legacy-redirect-browser-report.json" node tests/browser/japan-legacy-redirect.mjs
@@ -846,6 +856,9 @@ jobs:
             ${{ runner.temp }}/korea-local-fixtures.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/paid-korea-report/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/paid-korea-report/*.png
+            ${{ runner.temp }}/korea-fullpage-browser/*.json
+            ${{ runner.temp }}/korea-fullpage-browser/*.png
+            ${{ runner.temp }}/korea-fullpage-browser/next.log
             catalog-next-korea-local-browser.json
           if-no-files-found: error
           retention-days: 14

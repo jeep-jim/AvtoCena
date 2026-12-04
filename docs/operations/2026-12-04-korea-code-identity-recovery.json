@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "korea-code-identity-recovery-v1",
   "market": "korea",
-  "status": "controller_repair_locally_verified",
+  "status": "controller_repair_verified_native_ci_and_host",
   "failedRelease": {
     "runId": 47337709812,
     "jobId": 145057233834,
@@ -85,7 +85,7 @@
     "description": "The release checker requested the saved detail source identity from a list projection that deliberately omits it. Identity must be verified against the generation-bound saved detail/report without changing runtime or rebuilding source data."
   },
   "repair": {
-    "status": "local_verified_native_ci_pending",
+    "status": "native_ci_and_subsequent_host_functional_passed",
     "runtimeChanged": false,
     "preparedDataChanged": false,
     "files": [
@@ -137,6 +137,36 @@
       "gitDiffCheck": true
     },
     "independentReview": "passed",
+    "nativeVerification": {
+      "controllerSha": "eb9af999e6d550f96b1f80c3aed0de8f79a16fba",
+      "requiredCI": {
+        "runId": 47346332019,
+        "jobId": 145086897004,
+        "conclusion": "success",
+        "controllerTests": {"total": 3761, "passed": 3729, "scopedSkips": 32, "failed": 0},
+        "runtimeTests": {"passed": 212, "skipped": 0, "failed": 0},
+        "compatibilityPatchApplied": false,
+        "runtimeRestored": true,
+        "realChromiumHistoryFixture": "passed"
+      },
+      "koreaCI": {
+        "runId": 47346331905,
+        "jobId": 145086897108,
+        "conclusion": "success",
+        "controllerTests": {"total": 454, "passed": 453, "conditionalSkip": 1, "failed": 0},
+        "separateRuntimeIntegrationPassed": 1,
+        "runtimeTestsPassed": 35,
+        "pythonHostTestsPassed": 16
+      },
+      "subsequentRelease": {
+        "runId": 47347383030,
+        "hostFunctionalPassed": true,
+        "published": false,
+        "status": "rolled_back",
+        "failure": "china_daily_release_korea_live_binding",
+        "evidence": "2026-12-04-korea-live-browser-recovery.json"
+      }
+    },
     "liveYearRule": "safe integer from 2015 through UTC year of the saved preparedKorea.sourceObservedAt plus one, matching sourceDecision; future-year fixtures are synthetic, not observed production rows",
     "generationFence": "Authenticated pointer and manifest, full immutable SQLite SHA and file identity, bounded read-only detail row and row checksum, provider/ID/lot, then pinned report GET headers and preparedCut",
     "browserIdentity": "Actual report URL and response bind lot to selected ID; one verified lot across history/inspection at both viewports; identityPassed is set only after those checks"
@@ -147,7 +177,8 @@
     "manualLeaseBreakAuthorizedOrAttempted": false,
     "normalFreshConditionalAcquireRequired": true,
     "conservativeOwnLeaseUpperBoundUtc": "2026-12-04T13:42:54.835Z",
-    "upperBoundDerivation": "Last terminal report log timestamp plus the existing 20-minute TTL; actual private lease expiresAt was not observed. The next publish still requires a fresh read and conditional acquire."
+    "upperBoundDerivation": "Last terminal report log timestamp plus the existing 20-minute TTL; actual private lease expiresAt was not observed. The next publish still requires a fresh read and conditional acquire.",
+    "subsequentFreshAcquireAndRelease": {"runId": 47347383030, "leaseReleased": true}
   },
   "automaticFollowers": {
     "finalize": {
