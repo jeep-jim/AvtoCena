@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "kind": "korea-seller-status-recovery-v1",
+  "market": "korea",
+  "status": "local_fix_verified_actual_generation_audit_pending",
+  "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+  "readyGeneration": {
+    "generationId": "gen_korea_47326853981_1",
+    "manifestSha256": "62facbed91747ae5c061c63bb9fcd7eaa851fc15ef7f9be78e756fea90af81e2",
+    "affectedRowsObserved": null,
+    "changed": false
+  },
+  "diagnosis": {
+    "evidence": "Synthetic source through the exact runtime pricing adapter, real generation SQLite, saved full/list reader and public DTO",
+    "inputRows": 40,
+    "ordinaryMissingSpecificationPath": "already produces needs_data and remains renderable",
+    "completedCalculationRejectionPath": "The runtime may produce estimated, reject the computed total under the existing public economic gate, then preserve estimated while switching to seller mode and null total. The seller display contract requires needs_data.",
+    "productionOccurrenceEstablished": false,
+    "cases": [
+      {
+        "case": "synthetic_low_source_price",
+        "sourcePriceKrw": 500000,
+        "sellerPriceRub": 32500,
+        "calculatedLedgerRub": 1040914,
+        "economicRejection": "total_to_car_price_ratio",
+        "storedTotalRub": null,
+        "beforeStatus": "estimated",
+        "beforeCardRenderable": false,
+        "afterStatus": "needs_data",
+        "afterCardRenderable": true
+      },
+      {
+        "case": "synthetic_missing_power",
+        "beforeStatus": "needs_data",
+        "afterStatus": "needs_data",
+        "afterCardRenderable": true
+      },
+      {
+        "case": "synthetic_ordinary_calculation",
+        "statusUnchanged": "estimated",
+        "totalRubUnchanged": 1814532,
+        "cardRenderable": true
+      }
+    ]
+  },
+  "repair": {
+    "scope": "Controller preparation adapter, after the frozen runtime result and before saved city patches",
+    "changedFields": [
+      "full.calculationStatus",
+      "projection.calculationStatus"
+    ],
+    "sellerFallbackStatus": "needs_data",
+    "incoherentSellerProjectionRejected": true,
+    "pricesRatesCalculationSnapshotAndFormulasChanged": false,
+    "runtimeChanged": false,
+    "alreadyPreparedDataChanged": false,
+    "adapterSha256": "fe12bf8ecf30f01dd900536463cf8229071d69fece825d4f96aaab8bb3b0d050",
+    "integrationTestSha256": "8b1a7b85227174c9f49d5fb8a612a6fc9bf18b022ceb8b4ad97d80c864125742",
+    "independentReview": "passed"
+  },
+  "localVerification": {
+    "red": {
+      "tests": 1,
+      "passed": 0,
+      "failed": 1,
+      "reason": "estimated did not equal needs_data",
+      "logSha256": "e4f5e0b894636be1a58108e7a2dfa8ed784285f1066092db646df5e5fcbd35f6"
+    },
+    "green": {
+      "tests": 17,
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 1564.679346,
+      "logSha256": "8b0607bf19a6f20e6c5dfaa575be709f2a50a6eadc4d2b1a61b9fdf9b3cb6f55",
+      "coverage": [
+        "real runtime integration",
+        "paid whole-KRW source price preservation",
+        "generation sealing and complete source accounting"
+      ]
+    }
+  },
+  "nextEvidence": "Fixed read-only complete gen7 full/projection seller status aggregate, before deciding whether the prepared generation needs replacement",
+  "readOnlyAuditPreparation": {
+    "status": "locally_verified",
+    "generationId": "gen_korea_47326853981_1",
+    "manifestSha256": "62facbed91747ae5c061c63bb9fcd7eaa851fc15ef7f9be78e756fea90af81e2",
+    "entrySha256": "7222be5d05e86bbe48b9ba1d3d5b0e721a830e400ad7732a2c001a88231e1d41",
+    "collectorSha256": "713bebd1c2c353f9c43e8c371537b2660b7c829d66c3075c242f3ff01e5e5f86",
+    "hostTests": {
+      "passed": 8,
+      "failed": 0,
+      "durationSeconds": 0.165,
+      "logSha256": "a0089eb13b84ca11b13b199f830bb5ed7c4328f0f59dcb53e84a7974daf6f698"
+    },
+    "entryTests": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 306.389559,
+      "logSha256": "8a3ff6c59487f6c774df568db662ab95d2e2b53133f3f4e82e09159fd5fd8db9"
+    },
+    "independentReview": "passed",
+    "productionExecuted": false,
+    "activeApplicationRead": false,
+    "sourceRead": false
+  }
+}

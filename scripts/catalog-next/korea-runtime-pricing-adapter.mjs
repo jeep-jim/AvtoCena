@@ -16,7 +16,16 @@ export async function createKoreaRuntimePricingAdapter({runtimeRoot,fxBatch,edit
     if (admittedInputs.length) {
       const prepared = await prices.freezeKoreaPriceBatch(admittedInputs.map(row => row.offer),fxBatch);
       for (let index = 0; index < prepared.length; index++) {
-        const {full,projection} = prepared[index];
+        let {full,projection} = prepared[index];
+        if (full.catalogPricingMode === 'seller') {
+          if (full.totalRub !== null || projection.catalogPricingMode !== 'seller' || projection.totalRub !== null)
+            throw Error('korea_pricing_seller_projection');
+          // A completed calculation rejected by the public price gate still
+          // becomes a seller offer. Keep the saved full/list display status
+          // consistent without changing amounts, rates or its calculation.
+          full = {...full,calculationStatus:'needs_data'};
+          projection = {...projection,calculationStatus:'needs_data'};
+        }
         const cityPatches = Object.fromEntries(cities.map(city => [city.key,prices.preparedKoreaCityPatch(full,projection,city.city)]));
         results[admittedInputs[index].index] = {full,projection,cityPatches};
       }

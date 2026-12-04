@@ -84,6 +84,8 @@ test('packed local source restores all reports into a real 40-row Korea generati
   const photoUrls=id=>Array.from({length:5},(_,index)=>`https://ci.encar.com/carpicture04/pic4100/${id}_${String(index+1).padStart(3,'0')}.jpg`);
   const rows=Array.from({length:40},(_,index)=>koreaSyntheticRow(String(41000000+index),{
     year:2015+index%10,year_month:`${2015+index%10}-01`,
+    ...(index===0?{price:500000}:{}),
+    ...(index===1?{power:null,power_ice_hp:null}:{}),
     photos:index===38?null:index===39?['https://ci.encar.com/99999999_001.jpg','https://foreign.example/41000039_001.jpg']
       :[...photoUrls(String(41000000+index)),photoUrls(String(41000000+index))[0],
         'https://ci.encar.com/99999999_001.jpg',`https://foreign.example/${41000000+index}_001.jpg`],
@@ -162,6 +164,32 @@ test('packed local source restores all reports into a real 40-row Korea generati
     manifestSha256:built.manifestSha256}),checkedList);
   const allItems=[...first.items,...second.items];assert.equal(new Set(allItems.map(row=>row.id)).size,40);
   assert.equal(allItems.filter(row=>row.cardImageUrl).length,38);
+  const [sellerModule,priorityModule,storageModule]=await Promise.all([
+    fromRuntime('apps/web/lib/catalog/seller-price-contract.ts'),fromRuntime('apps/web/lib/catalog/public-priority.ts'),
+    fromRuntime('apps/web/lib/catalog/storage.ts')]);
+  // A completed calculation can still fail the existing public price gate.
+  // Its saved seller fallback must remain renderable, just like missing power.
+  for(const lot of ['41000000','41000001']){
+    const id=hash('encar_direct:'+lot).slice(0,24),list=allItems.find(row=>row.id===id);
+    assert(list);const full=(await reader.readLocalKoreaOffer(id)).offer,dto=storageModule.publicOffer(full);
+    for(const row of [full,list,dto]){
+      assert.equal(row.catalogPricingMode,'seller');assert.equal(row.totalRub,null);
+      assert.equal(row.calculationStatus,'needs_data');assert.equal(sellerModule.isSellerPricedOffer(row),true);
+    }
+    assert.equal(priorityModule.catalogOfferVisibleRub(list),0);
+    assert.equal(storageModule.projectionCanRenderCard(list),true);
+    if(lot==='41000000'){
+      assert.equal(full.sourcePrice,500000);assert.equal(full.sellerPriceRub,32500);
+      const calculatedTotal=(full.calculationSnapshot?.breakdown||[]).reduce((sum,line)=>sum+line.amountRub,0);
+      assert.equal(calculatedTotal,1040914);
+      assert.equal(priorityModule.catalogPublicEconomicRejectionReason({...full,catalogPricingMode:undefined,
+        sellerPriceRub:undefined,calculationStatus:'estimated',totalRub:calculatedTotal}),'total_to_car_price_ratio');
+    }
+  }
+  const normal=(await reader.readLocalKoreaOffer(hash('encar_direct:41000002').slice(0,24))).offer;
+  assert.equal(normal.calculationStatus,'estimated');assert.equal(normal.totalRub,1814532);
+  assert.equal(priorityModule.catalogOfferVisibleRub(normal),1814532);
+  assert.equal(storageModule.projectionCanRenderCard(allItems.find(row=>row.id===normal.id)),true);
   for(const item of allItems){
     const full=(await reader.readLocalKoreaOffer(item.id)).offer,hasPhotos=Number(full.sourceOfferId)<41000038;
     assert.equal(full.images.length,hasPhotos?5:0);

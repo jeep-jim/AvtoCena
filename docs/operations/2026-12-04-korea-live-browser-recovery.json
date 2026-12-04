@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "korea-live-browser-recovery-v1",
   "market": "korea",
-  "status": "diagnosis_and_local_reproduction_in_progress",
+  "status": "production_panel_timeout_observed_interaction_readiness_probe_pending",
   "failedRelease": {
     "runId": 47347383030,
     "jobId": 145090514119,
@@ -173,7 +173,129 @@
     "scriptsAndSerializedRscExcludedFromDomCount": true,
     "unavailableOrApplicationErrorTextObserved": false,
     "browserHydrationOrInteractionProved": false,
-    "nativeFullPageBrowserVerification": "pending",
+    "nativeFullPageBrowserVerification": {
+      "controllerSha": "c12861957a7b1f843e94d33965ba03cba2cd1fc0",
+      "runId": 47356534093,
+      "jobId": 145122447081,
+      "conclusion": "success",
+      "artifactId": 15852003368,
+      "artifactZipSha256": "39a5ef691b9469a013b1ae70af0a5cce0b8be5c2827db8529f62c7925991277b",
+      "report": {
+        "version": 1,
+        "kind": "korea-local-fullpage-browser-v1",
+        "mode": "exact-runtime-next-development",
+        "passed": true,
+        "widths": [
+          390,
+          1440
+        ],
+        "sourceRows": 40,
+        "sourceApiCalls": 0,
+        "productionMutations": 0,
+        "responseSubstitutions": 0,
+        "serverNetwork": "loopback_only",
+        "apiRequests": 10,
+        "siteRequests": 78,
+        "viewportResults": [
+          {
+            "width": 390,
+            "historyPassed": true,
+            "inspectionPassed": true,
+            "dom": {
+              "readyState": "complete",
+              "counts": {
+                "triggers": {
+                  "total": 2,
+                  "visible": 1,
+                  "truncated": false
+                },
+                "panels": {
+                  "total": 1,
+                  "visible": 1,
+                  "truncated": false
+                },
+                "historyButtons": {
+                  "total": 1,
+                  "visible": 1,
+                  "truncated": false
+                },
+                "inspectionButtons": {
+                  "total": 1,
+                  "visible": 1,
+                  "truncated": false
+                },
+                "cookieNotices": {
+                  "total": 1,
+                  "visible": 1,
+                  "truncated": false
+                }
+              }
+            },
+            "sameCityPricePassed": true
+          },
+          {
+            "width": 1440,
+            "historyPassed": true,
+            "inspectionPassed": true,
+            "dom": {
+              "readyState": "complete",
+              "counts": {
+                "triggers": {
+                  "total": 2,
+                  "visible": 1,
+                  "truncated": false
+                },
+                "panels": {
+                  "total": 1,
+                  "visible": 1,
+                  "truncated": false
+                },
+                "historyButtons": {
+                  "total": 1,
+                  "visible": 1,
+                  "truncated": false
+                },
+                "inspectionButtons": {
+                  "total": 1,
+                  "visible": 1,
+                  "truncated": false
+                },
+                "cookieNotices": {
+                  "total": 1,
+                  "visible": 1,
+                  "truncated": false
+                }
+              }
+            },
+            "sameCityPricePassed": true
+          }
+        ],
+        "stage": "complete",
+        "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "runtimeTree": "947dad15da4855adca29bf1f51def9a2024992c7",
+        "fixtureTest": {
+          "exitCode": 0,
+          "outputSha256": "31dd97feda27f4d259f54270503ee39c17e8db94c9b8e0036443eebb25d92664"
+        },
+        "koreaTarget": {
+          "generationId": "gen_korea_47000000001_1",
+          "manifestSha256": "172756838a7cfa65d64836a3b19554f4a1b37d05c574f1e84f85454efe56c909"
+        },
+        "lastApiStatus": 200,
+        "catalogPassed": true,
+        "filterPassed": true,
+        "paginationPassed": true,
+        "ssrPreparationRequests": 2,
+        "ssr": {
+          "status": 200,
+          "bytes": 371481,
+          "sha256": "623902e137e3cef6b36a03cd50a990024c5a10577ef6273548027e08ad4804fe"
+        },
+        "elapsedMs": 23992,
+        "serverOutputSha256": "d9c29fcdc5a3f28c0e6ea553e9b2129d88df684433412ff7901fc3fba28152aa"
+      },
+      "productionFailureReproduced": false
+    },
     "portableLauncher": {
       "mode": "exact-runtime-next-development",
       "runtimeTree": "947dad15da4855adca29bf1f51def9a2024992c7",
@@ -216,6 +338,216 @@
     "readyGenerationPreserved": "gen_korea_47326853981_1",
     "preparedDataChanged": false,
     "newSupplierIntake": false,
-    "productionReattemptStarted": false
+    "productionReattemptStarted": true
+  },
+  "subsequentRelease": {
+    "runId": 47357902355,
+    "jobId": 145127258094,
+    "headSha": "b3ee46e5cb8c7b178d80ce62cf2cd9d68a1f1e89",
+    "controllerSha": "c12861957a7b1f843e94d33965ba03cba2cd1fc0",
+    "status": "completed",
+    "conclusion": "failure",
+    "report": {
+      "version": 1,
+      "kind": "china-code-cycle-v1",
+      "market": "china",
+      "completed": false,
+      "published": false,
+      "status": "rolled_back",
+      "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "retainedRuntime": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "codeScope": "catalog-korea-local-v1",
+      "acceptancePolicy": "korea-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": true,
+      "appImageCleanupBeforeReserve": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "already_absent",
+        "uncertain": false,
+        "imagesRemoved": 0,
+        "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "imageId": "sha256:6e69523a8928d2cc672f034545522d3504be8331ba9533a6fefccdfe67e61362",
+        "witnessSha256": "bb8b9dddb4f4c4ddb44fb83ecd2d0b5a02cd288f5044bb0fb8d9c8a3358fd741",
+        "diskFreeBytesBefore": 22504431616,
+        "diskFreeBytesAfter": 22504431616,
+        "measuredFreeBytesChange": 0,
+        "reason": "already_absent"
+      },
+      "retentionPreserved": true,
+      "heartbeatReadUncertainty": {
+        "observations": 1,
+        "lastFailure": {
+          "version": 1,
+          "kind": "china-state-storage-failure-v1",
+          "method": "GET",
+          "target": "lease",
+          "part": "acl",
+          "phase": "headers",
+          "attempts": 3,
+          "cause": "ECONNREFUSED"
+        }
+      },
+      "serverTiming": {
+        "version": 1,
+        "kind": "korea-server-timing-observation-v1",
+        "release": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "nonce": "6bf7597e37c939b74c8bad768c624fd7",
+        "timingPolicy": "korea-functional-observed-timing-v1",
+        "speedGateRequired": false,
+        "speedPassed": null,
+        "timingObserved": true,
+        "broadServerBenchmarkExecuted": false,
+        "healthSeconds": 0.003,
+        "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
+      },
+      "recovered": true,
+      "appImageCleanup": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "removed",
+        "uncertain": false,
+        "imagesRemoved": 1,
+        "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "imageId": "sha256:45064a9f89712c4ba4145f4c28deba4bb5261a458d376dea957b6e3dee35d872",
+        "witnessSha256": "6808129b86f12c489e9c51c9f66fd5e4a11854fa8597b2d1c064a36af493d25e",
+        "diskFreeBytesBefore": 21308907520,
+        "diskFreeBytesAfter": 22502875136,
+        "measuredFreeBytesChange": 1193967616,
+        "reason": "exact_terminal_image"
+      },
+      "errorCode": "china_daily_release_korea_live_binding",
+      "finishedAt": "2026-12-04T15:11:39.428Z",
+      "leaseReleased": true
+    },
+    "browser": {
+      "version": 1,
+      "kind": "korea-local-browser-v1",
+      "codeScope": "catalog-korea-local-v1",
+      "release": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "nonce": "6bf7597e37c939b74c8bad768c624fd7",
+      "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+      "oracleSha256": "aa4ad7f7f0ba361a330ea0cb9f5e221ea9fae3df1a276b26647ced4d1289244d",
+      "koreaTarget": {
+        "generationId": "gen_korea_47326853981_1",
+        "manifestSha256": "62facbed91747ae5c061c63bb9fcd7eaa851fc15ef7f9be78e756fea90af81e2"
+      },
+      "timingPolicy": "korea-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": false,
+      "passed": false,
+      "catalogPassed": true,
+      "filterPassed": true,
+      "paginationPassed": true,
+      "sameCityDetailPassed": false,
+      "historyPassed": false,
+      "inspectionPassed": false,
+      "identityPassed": false,
+      "readOnlyBrowserFence": false,
+      "generationPinnedPassed": false,
+      "productionMutations": 0,
+      "directSupplierApiRequests": 0,
+      "unexpectedRequests": 0,
+      "apiRequests": 5,
+      "siteRequests": 72,
+      "elapsedMs": 29567,
+      "checkedAt": "2026-12-04T15:10:50.669Z",
+      "failureDiagnostic": {
+        "version": 1,
+        "kind": "korea-local-browser-failure-v1",
+        "phase": "detail_panel",
+        "viewport": 390,
+        "reportKind": null,
+        "error": {
+          "category": "timeout",
+          "code": null,
+          "messageSha256": "d915132920e3d7650f64010fec62076b3fec9e91f308de03c6a95ab2d7d9f9d1",
+          "messageTruncated": false
+        },
+        "navigation": {
+          "status": 200,
+          "originMatches": true,
+          "pathMatches": true,
+          "cityMatches": true,
+          "cutMatches": true
+        },
+        "blockedRequests": {
+          "external": 0,
+          "method": 0,
+          "image": 19,
+          "api": 6,
+          "other_market_search": 0,
+          "budget": 0
+        },
+        "pageErrors": {
+          "count": 0,
+          "omitted": 0,
+          "samples": []
+        },
+        "snapshot": {
+          "status": "captured",
+          "readyState": "complete",
+          "counts": {
+            "triggers": {
+              "total": 2,
+              "visible": 1,
+              "truncated": false
+            },
+            "panels": {
+              "total": 0,
+              "visible": 0,
+              "truncated": false
+            },
+            "historyButtons": {
+              "total": 0,
+              "visible": 0,
+              "truncated": false
+            },
+            "inspectionButtons": {
+              "total": 0,
+              "visible": 0,
+              "truncated": false
+            },
+            "cookieNotices": {
+              "total": 1,
+              "visible": 1,
+              "truncated": false
+            }
+          }
+        }
+      }
+    },
+    "browserArtifact": {
+      "id": 15853429419,
+      "zipSha256": "8d5686e6881f605c4dbad11d1573af70666e53eba536c33e098d995d63f41f4b",
+      "reportSha256": "c2f292baa71c730d660936eaad39bd5f07003c554edfe7fb1b9e29bcc87b2ba5"
+    },
+    "automaticFollowers": {
+      "finalize": {
+        "runId": 47362148811,
+        "conclusion": "skipped"
+      },
+      "retention": {
+        "runId": 47362185508,
+        "conclusion": "skipped"
+      }
+    },
+    "publicHealthAfterRollback": {
+      "ok": true,
+      "releaseSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "interpretation": "The navigation, price check and Playwright click completed; the visible report panel did not appear before timeout. React onClick execution was not measured. Hydration timing and a delayed component are not yet established as the cause."
   }
 }

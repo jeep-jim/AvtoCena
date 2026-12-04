@@ -1,0 +1,45 @@
+name: Inspect fixed saved Korea generation seller statuses
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/catalog-next-korea-seller-status-audit.json]
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-korea-seller-status-audit-readonly
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify fixed read-only source and marker before credentials
+        run: |
+          set -euo pipefail
+          python3 -I -B tests/catalog-next-korea-seller-status-audit-host.test.py
+          node --check scripts/catalog-next/korea-seller-status-audit-entry.mjs
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-seller-status-audit.test.mjs
+          node scripts/catalog-next/korea-seller-status-audit-entry.mjs --verify
+      - name: Count saved full and projection seller statuses without application or source requests
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: node scripts/catalog-next/korea-seller-status-audit-entry.mjs --audit
+      - name: Save bounded aggregate and checksum only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-next-korea-seller-status-audit
+          path: |
+            catalog-next-korea-seller-status-audit.json
+            catalog-next-korea-seller-status-audit.json.sha256
+          if-no-files-found: ignore
+          retention-days: 14
