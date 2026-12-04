@@ -27,7 +27,7 @@ jobs:
          && github.event.workflow_run.head_branch == 'main'
          && github.event.workflow_run.head_repository.id == 1289722938))
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 360
     environment: regcloud-staging
     env:
       EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}
