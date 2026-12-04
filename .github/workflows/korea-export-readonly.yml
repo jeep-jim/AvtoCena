@@ -30,7 +30,7 @@ jobs:
           YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
           YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
-          AUTO_API_EXPORT_PASSWORD: ${{ secrets.AUTO_API_CHE168_KEY }}
+          AUTO_API_EXPORT_PASSWORD: ${{ secrets.AUTO_API_ENCAR_KEY || secrets.AUTO_API_DUBICARS_KEY || secrets.AUTO_API_CHE168_KEY }}
         run: node scripts/catalog-next/korea-export-readonly.mjs
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

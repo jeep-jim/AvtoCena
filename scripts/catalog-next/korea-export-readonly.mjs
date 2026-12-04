@@ -6,8 +6,9 @@ import {assertKoreaCollectionEnabled} from './korea-source-adapter.mjs';
 // Bounded discovery on the existing supplier account. No catalog/state/host
 // writes, raw listing output, arbitrary URL, redirect or credential rotation.
 const need=(v,c)=>{if(!v)throw Error('korea_export_probe_'+c);};
-const origin='https://autobase-barrett.auto-api.com';
-const report={version:1,kind:'korea-export-readonly-v1',completed:false,requests:[],catalogWrites:0};
+// Existing Encar API origin; export paths remain explicit discovery candidates.
+const origin='https://api1.auto-api.com';
+const report={version:1,kind:'korea-export-readonly-v1',originKind:'existing_api_host',completed:false,requests:[],catalogWrites:0};
 const storage=createKoreaRegStorage({environment:process.env});
 const policy=JSON.parse(await fs.readFile('data/catalog/refresh-policy-v1.json','utf8'));
 const allowedPath=target=>/^\/(?:encar\/)?(?:20\d\d-\d\d-\d\d\/(?:all_active\.json|active_offer\.csv)|)$/.test(target);
@@ -59,7 +60,7 @@ async function read(target,method='HEAD',sample=false,allowRedirect=true){
     row.reports={history:/["|]history["|]/.test(text),inspection:/["|]inspection["|]/.test(text),diagnosis:/["|]diagnosis["|]/.test(text)};
   }else await response.body?.cancel();
   process.stdout.write(JSON.stringify({phase:'korea_export_probe',...row})+'\n');
-  need(response.status!==401&&(response.status!==403||target.endsWith('/')),'account_access_denied');return row;
+  need(response.status!==401&&response.status!==403,'account_access_denied');return row;
 }
 try{
   need(process.env.GITHUB_REPOSITORY==='jeep-jim/AvtoCena'&&process.env.GITHUB_REPOSITORY_ID==='1289722938'
