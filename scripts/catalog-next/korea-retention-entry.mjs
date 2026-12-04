@@ -15,6 +15,24 @@ const ROOT = fileURLToPath(new URL('../../',import.meta.url));
 const need = (v,c) => { if (!v) throw Error('korea_retention_entry_' + c); };
 const log = value => process.stdout.write(JSON.stringify(value) + '\n');
 const safe = error => /^korea_[a-z0-9_:-]{2,160}$/.test(error?.message ?? '') ? error.message : 'korea_retention_entry_failed';
+
+// The SSH protocol permits one outstanding command. Every caller still gets
+// its own fresh observation; a failed observation stops the remaining lane.
+export function createKoreaRetentionPinReader(host) {
+  need(typeof host?.call === 'function','host');
+  let lane = Promise.resolve();
+  return () => {
+    const observed = lane.then(async () => {
+      const latest = await host.call('pins');
+      need(latest.kind === 'korea-reader-pins-v1' && Array.isArray(latest.generations),'reader_pins');
+      return latest.generations;
+    });
+    lane = observed.then(() => undefined);
+    lane.catch(() => {});
+    return observed;
+  };
+}
+
 export function verifyKoreaRetentionInvocation({root = ROOT,environment = process.env} = {}) {
   need(environment.GITHUB_REPOSITORY === 'jeep-jim/AvtoCena' && environment.GITHUB_REPOSITORY_ID === '1289722938'
     && environment.GITHUB_REF === 'refs/heads/main' && environment.GITHUB_RUN_ATTEMPT === '1'
@@ -50,11 +68,7 @@ export async function runKoreaRetention({root = ROOT,environment = process.env} 
     const observed = await host.call('observe',{runtimeSha:plan.runtimeSha});
     need(observed.pointer?.current?.generationId === accepted.value.current.generationId
       && observed.pointer?.current?.manifestSha256 === accepted.value.current.manifestSha256,'host_accepted');
-    const readPins = async () => {
-      const latest = await host.call('pins');
-      need(latest.kind === 'korea-reader-pins-v1' && Array.isArray(latest.generations),'reader_pins');
-      return latest.generations;
-    };
+    const readPins = createKoreaRetentionPinReader(host);
     const pins = await readPins();
     // The Korea lease prevents new publication during this pass. Existing pins
     // are conservatively retained; the host additionally re-scans FDs directly

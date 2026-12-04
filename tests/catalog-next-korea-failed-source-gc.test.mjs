@@ -4,6 +4,7 @@ import {collectKnownFailedKoreaSource,REVIEWED_FAILED_KOREA_SOURCE,KOREA_FAILED_
   REVIEWED_FAILED_KOREA_SOURCES,KOREA_FAILED_SOURCE_PLAN_KEYS} from '../scripts/catalog-next/korea-failed-source-gc.mjs';
 import {koreaSourceRoot,koreaSourceKey,koreaSourceBytes} from '../scripts/catalog-next/korea-contract.mjs';
 import {KOREA_STATE_KEYS,koreaGenerationRoot,koreaStateDigest} from '../scripts/catalog-next/korea-state.mjs';
+import {KOREA_RETENTION_QUEUE} from '../scripts/catalog-next/korea-retention.mjs';
 import {koreaStateFixture,koreaTestReference,KOREA_TEST_TIME} from './fixtures/catalog-next-korea-state-fixture.mjs';
 
 const identity = REVIEWED_FAILED_KOREA_SOURCE.identity, root = koreaSourceRoot(identity);
@@ -23,7 +24,7 @@ async function fixture() {
     [koreaSourceKey(identity,'receipt',1),{syntheticReceipt:true}],
     [koreaSourceKey(identity,'page',2),{result:[{id:'synthetic-unacknowledged-page'}]}]]) f.put(key,value);
   const sourceKeys = [...f.objects.keys()].filter(key => key.startsWith(root));
-  const hooks = {beforeList:null,beforeRemove:null,afterRemove:null,verification:null,pins:[]};
+  const hooks = {beforeList:null,beforeRemove:null,afterRemove:null,beforePins:null,verification:null,pins:[]};
   const storage = {...f.storage,
     async list(prefix) {
       assert.ok([...sourceRoots,...generationRoots].includes(prefix),'only the two reviewed failed owners can be listed');
@@ -47,11 +48,28 @@ async function fixture() {
     return hooks.verification ? hooks.verification(result) : result;
   };
   const run = () => collectKnownFailedKoreaSource({storage,state:f.state,lease,runtimeSha,verifyAcceptedPublication,
-    readPinnedGenerations:async () => hooks.pins});
+    readPinnedGenerations:async () => {await hooks.beforePins?.();return hooks.pins;}});
   const cleanupWrites = () => f.events.filter(row => row.op === 'remove' || row.op === 'write' && KOREA_FAILED_SOURCE_PLAN_KEYS.includes(row.key));
   const before = {accepted:f.bytes('accepted'),intent:f.bytes('intent'),lease:f.bytes('lease')};
   return {f,lease,hooks,storage,run,sourceKeys,cleanupWrites,
     assertRetained() {for (const [key,bytes] of Object.entries(before)) assert.deepEqual(f.bytes(key),bytes);f.assertForeign();}};
+}
+
+// Hold sibling object reads across the injected first-removal event. This
+// proves guards run after the event rather than asserting serial scheduling.
+function holdSiblingReadsUntilFirstRemoval(x) {
+  const read = x.storage.read,afterRemove = x.hooks.afterRemove;
+  let first,release;const gate = new Promise(resolve => {release = resolve;});
+  x.storage.read = async key => {
+    if (x.f.objects.has(KOREA_FAILED_SOURCE_PLAN_KEY) && key !== startKey && x.sourceKeys.includes(key)) {
+      first ??= key;
+      if (key !== first) await gate;
+    }
+    return read(key);
+  };
+  x.hooks.afterRemove = async key => {
+    try {await afterRemove?.(key);} finally {setImmediate(release);}
+  };
 }
 
 test('only exact failed partial source is deleted after current HTTP verification; durable plan is read back and start is last',async () => {
@@ -110,6 +128,7 @@ test('wrong start identity and foreign inventory cannot authorize a retirement p
 test('lost delete acknowledgement is never replayed; a fresh lease-held invocation resumes fixed plan and absent objects',async () => {
   const x = await fixture(); let lost = false;
   x.hooks.afterRemove = () => {if (!lost) {lost = true;throw Error('synthetic_delete_ack_lost');}};
+  holdSiblingReadsUntilFirstRemoval(x);
   const first = await x.run(); assert.equal(first.completed,false); assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,1);
   const deleted = x.cleanupWrites().find(row => row.op === 'remove').key,planBefore = Buffer.from(x.f.bytes(KOREA_FAILED_SOURCE_PLAN_KEY));
   assert.ok(!x.f.objects.has(deleted)); assert.ok(x.f.objects.has(startKey));
@@ -130,6 +149,7 @@ test('lost delete acknowledgement is never replayed; a fresh lease-held invocati
 test('fresh protection and immutable byte guards stop before the next object after progress',async t => {
   await t.test('lease expires after one confirmed removal',async () => {
     const x = await fixture(); x.hooks.afterRemove = () => x.f.advance(11*60000);
+    holdSiblingReadsUntilFirstRemoval(x);
     const result = await x.run(); assert.equal(result.completed,false); assert.match(result.errorCode,/lease_expired/);
     assert.equal(result.deletedObjects,1); assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,1);
     assert.ok(x.f.objects.has(startKey)); x.assertRetained();
@@ -182,4 +202,96 @@ test('the second fixed owner still refuses complete sources before any second-ow
   const result=await x.run();assert.equal(result.completed,false);assert.match(result.errorCode,/complete_source/);
   assert.equal(result.sources[0].status,'already_empty');assert.equal(result.sources[1].sourceRunId,second.runId);
   assert.equal(x.cleanupWrites().length,0);assert.equal(x.f.objects.has(koreaSourceKey(second,'complete')),true);x.assertRetained();
+});
+
+const deferred = () => {let resolve;const promise = new Promise(done => {resolve = done;});return {promise,resolve};};
+function addConcurrentSourcePages(x) {
+  for (let page = 3; page <= 8; page++) {
+    const key = koreaSourceKey(identity,'page',page);x.f.put(key,{syntheticConcurrentPage:page});x.sourceKeys.push(key);
+  }
+}
+
+test('failed-source plan reads and removals overlap by exactly four while start stays last', {timeout:5000}, async () => {
+  const x = await fixture();addConcurrentSourcePages(x);
+  const read = x.storage.read,remove = x.storage.remove,readGate = deferred(),removeGate = deferred();
+  let activeReads = 0,peakReads = 0,activeDeletes = 0,peakDeletes = 0;
+  x.storage.read = async key => {
+    if (key === startKey || !x.sourceKeys.includes(key) || x.f.objects.has(KOREA_FAILED_SOURCE_PLAN_KEY)) return read(key);
+    activeReads++;peakReads = Math.max(peakReads,activeReads);if (activeReads === 4) readGate.resolve();
+    try {await readGate.promise;return await read(key);} finally {activeReads--;}
+  };
+  x.storage.remove = async (key,condition) => {
+    if (key === startKey) {
+      assert.equal(activeDeletes,0);assert.ok(x.sourceKeys.filter(name => name !== startKey).every(name => !x.f.objects.has(name)));
+      return remove(key,condition);
+    }
+    activeDeletes++;peakDeletes = Math.max(peakDeletes,activeDeletes);if (activeDeletes === 4) removeGate.resolve();
+    try {await removeGate.promise;return await remove(key,condition);} finally {activeDeletes--;}
+  };
+  const result = await x.run();
+  assert.equal(result.completed,true);assert.equal(peakReads,4);assert.equal(peakDeletes,4);
+  assert.equal(activeReads,0);assert.equal(activeDeletes,0);assert.equal(result.deletedObjects,x.sourceKeys.length);
+  assert.deepEqual(JSON.parse(x.f.bytes(KOREA_FAILED_SOURCE_PLAN_KEY)).objects.map(row => row.key),x.sourceKeys);
+  assert.equal(x.cleanupWrites().at(-1).key,startKey);x.assertRetained();
+});
+
+test('failed-source removal failure drains started requests, schedules no fifth object, and preserves start', {timeout:5000}, async () => {
+  const x = await fixture();addConcurrentSourcePages(x);
+  const remove = x.storage.remove,entered = deferred(),failed = deferred(),drain = deferred(),started = [];
+  x.storage.remove = async (key,condition) => {
+    assert.notEqual(key,startKey);started.push(key);const index = started.length;
+    if (index === 4) entered.resolve();
+    if (index === 1) {
+      await entered.promise;await remove(key,condition);failed.resolve();throw Error('synthetic_delete_ack_lost');
+    }
+    await drain.promise;return remove(key,condition);
+  };
+  let settled = false;const running = x.run().then(result => {settled = true;return result;});
+  await failed.promise;await new Promise(resolve => setImmediate(resolve));
+  assert.equal(started.length,4);assert.equal(settled,false);assert.ok(x.f.objects.has(startKey));
+  drain.resolve();const result = await running;
+  assert.equal(result.completed,false);assert.equal(result.deletedObjects,3);assert.equal(result.sources.length,1);
+  assert.equal(started.length,4);assert.ok(x.f.objects.has(startKey));
+  assert.ok(started.every(key => !x.f.objects.has(key)));
+  const events = x.f.events.length;await new Promise(resolve => setImmediate(resolve));assert.equal(x.f.events.length,events);
+  x.assertRetained();
+});
+
+test('failed-source state observation failure stops every deletion but drains its blocked pins request before returning', {timeout:5000}, async () => {
+  const x = await fixture(),entered = deferred(),drain = deferred();let failed = false,pinCalls = 0,settled = false;
+  x.f.hooks.beforeRead = key => {
+    if (x.f.objects.has(KOREA_FAILED_SOURCE_PLAN_KEY) && key === KOREA_STATE_KEYS.accepted && !failed) {
+      failed = true;throw Error('korea_storage_observation_failed');
+    }
+  };
+  x.hooks.beforePins = async () => {
+    if (x.f.objects.has(KOREA_FAILED_SOURCE_PLAN_KEY) && ++pinCalls === 1) {entered.resolve();await drain.promise;}
+  };
+  const running = x.run().then(result => {settled = true;return result;});
+  await entered.promise;await new Promise(resolve => setImmediate(resolve));
+  assert.equal(failed,true);assert.equal(settled,false);assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,0);
+  drain.resolve();const result = await running;
+  assert.equal(result.completed,false);assert.equal(result.errorCode,'korea_state_read_failed');
+  assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,0);
+  assert.ok(x.sourceKeys.every(key => x.f.objects.has(key)));x.assertRetained();
+});
+
+test('failed-source lease expiry during pre-delete pins preserves every object and the queue',async () => {
+  const x = await fixture(),read = x.storage.read;let objectRead = false,expired = false;
+  x.f.put(KOREA_RETENTION_QUEUE,{version:1,kind:'korea-retention-queue-v1',market:'korea',revision:1,items:[]});
+  const queueBefore = Buffer.from(x.f.bytes(KOREA_RETENTION_QUEUE));
+  const before = new Map(x.sourceKeys.map(key => [key,Buffer.from(x.f.bytes(key))]));
+  x.storage.read = async key => {
+    const result = await read(key);
+    if (x.f.objects.has(KOREA_FAILED_SOURCE_PLAN_KEY) && key !== startKey && x.sourceKeys.includes(key)) objectRead = true;
+    return result;
+  };
+  x.hooks.beforePins = () => {
+    if (objectRead && !expired) {expired = true;x.f.advance(11*60000);}
+  };
+  const result = await x.run();
+  assert.equal(expired,true);assert.equal(result.completed,false);assert.match(result.errorCode,/lease_expired/);
+  assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,0);
+  for (const [key,bytes] of before) assert.deepEqual(x.f.bytes(key),bytes);
+  assert.deepEqual(x.f.bytes(KOREA_RETENTION_QUEUE),queueBefore);x.assertRetained();
 });

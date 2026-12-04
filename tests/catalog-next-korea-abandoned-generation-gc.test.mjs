@@ -8,6 +8,7 @@ import {REVIEWED_ABANDONED_KOREA_GENERATION as nativeTarget,REVIEWED_ABANDONED_K
 import {createKoreaSourceIdentity,KOREA_SOURCE_SCOPE,koreaSourceRoot} from '../scripts/catalog-next/korea-contract.mjs';
 import {KOREA_STATE_KEYS,koreaGenerationRoot,koreaStateDigest} from '../scripts/catalog-next/korea-state.mjs';
 import {koreaStateFixture,koreaTestReference} from './fixtures/catalog-next-korea-state-fixture.mjs';
+import {KOREA_RETENTION_QUEUE} from '../scripts/catalog-next/korea-retention.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const identity = createKoreaSourceIdentity({runId:nativeTarget.owner.runId,attempt:nativeTarget.owner.attempt,
@@ -58,7 +59,7 @@ async function fixture(index = 0,{module = compiled,manifests = manifestRaws} = 
     koreaGenerationRoot('gen_korea_999_1')+'files/details.sqlite/0-'+'f'.repeat(64)];
   for (const key of retained) f.put(key,{synthetic:'preserved'});
   const kept = new Map(retained.map(key => [key,Buffer.from(f.bytes(key))]));
-  const hooks = {beforeList:null,beforeRemove:null,afterRemove:null,verification:null,pins:[]};
+  const hooks = {beforeList:null,beforeRemove:null,afterRemove:null,beforePins:null,verification:null,pins:[]};
   const storage = {...f.storage,
     async list(prefix) {
       assert.ok(roots.includes(prefix),'only the two fixed abandoned generations are listed');f.events.push({op:'list',key:prefix});
@@ -81,7 +82,7 @@ async function fixture(index = 0,{module = compiled,manifests = manifestRaws} = 
     return hooks.verification ? hooks.verification(proof) : proof;
   };
   const run = () => module.collectKnownAbandonedKoreaGeneration({storage,state:f.state,lease,runtimeSha,
-    verifyAcceptedPublication,readPinnedGenerations:async () => hooks.pins});
+    verifyAcceptedPublication,readPinnedGenerations:async () => {await hooks.beforePins?.();return hooks.pins;}});
   const cleanupWrites = () => f.events.filter(row => row.op === 'remove' || row.op === 'write'
     && module.KOREA_ABANDONED_GENERATION_PLAN_KEYS.includes(row.key));
   const stateBefore = {accepted:f.bytes('accepted'),intent:f.bytes('intent'),lease:f.bytes('lease')};
@@ -89,6 +90,23 @@ async function fixture(index = 0,{module = compiled,manifests = manifestRaws} = 
     assert.equal(f.events.filter(row => row.key?.startsWith(sourceRoot)).length,0,'source archive is not even read by this collector');};
   return {f,lease,hooks,storage,run,addPart,addPartFor,partKeys,manifestKey,cleanupWrites,assertKept,target,root,planKey,manifestRaw,
     assertState() {for (const [name,bytes] of Object.entries(stateBefore)) assert.deepEqual(f.bytes(name),bytes);}};
+}
+
+// The injected event occurs while sibling object reads are still pending,
+// so their following fresh guards must see it before starting a deletion.
+function holdSiblingReadsUntilFirstRemoval(x) {
+  const read = x.storage.read,afterRemove = x.hooks.afterRemove;
+  let first,release;const gate = new Promise(resolve => {release = resolve;});
+  x.storage.read = async key => {
+    if (x.f.objects.has(x.planKey) && key !== x.manifestKey && x.partKeys.includes(key)) {
+      first ??= key;
+      if (key !== first) await gate;
+    }
+    return read(key);
+  };
+  x.hooks.afterRemove = async key => {
+    try {await afterRemove?.(key);} finally {setImmediate(release);}
+  };
 }
 
 test('the production collector is fixed to the exact reviewed native owner and manifest',() => {
@@ -155,6 +173,7 @@ test('wrong decoded manifest, wrong part digest, unexpected files and foreign in
 test('unknown deletion stops immediately; the next invocation resumes fixed plan through fresh absence without replay',async () => {
   const x = await fixture();let once = false;
   x.hooks.afterRemove = () => {if (!once) {once = true;throw Error('synthetic_delete_ack_lost');}};
+  holdSiblingReadsUntilFirstRemoval(x);
   const first = await x.run();assert.equal(first.completed,false);assert.equal(first.deletedObjects,0);
   const deleted = x.cleanupWrites().find(row => row.op === 'remove').key,planBefore = Buffer.from(x.f.bytes(planKey));
   assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,1);
@@ -185,7 +204,7 @@ test('post-plan byte changes, newly completed generation and newly pinned reader
     ['new complete',x => x.f.put(root+'complete.json',{synthetic:true}),/generation_complete/],
     ['new pin',x => {x.hooks.pins = [target.generationId];},/protected/],
   ]) await t.test(name,async () => {
-    const x = await fixture();x.hooks.afterRemove = () => change(x);const result = await x.run();
+    const x = await fixture();x.hooks.afterRemove = () => change(x);holdSiblingReadsUntilFirstRemoval(x);const result = await x.run();
     assert.equal(result.completed,false);assert.match(result.errorCode,error);assert.equal(result.deletedObjects,1);
     assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,1);x.assertKept();
   });
@@ -316,6 +335,7 @@ test('cycle6 conditional deletion resumes the same durable plan after an unknown
     x.hooks.afterRemove = key => {if (!interrupted && (position === 'first' || key === x.manifestKey)) {
       interrupted = true;throw Error('synthetic_cycle6_delete_ack_lost');
     }};
+    if (position === 'first') holdSiblingReadsUntilFirstRemoval(x);
     const first = await x.run();assert.equal(first.completed,false);assert.equal(first.status,'needs_reconciliation');
     const planBefore = Buffer.from(x.f.bytes(x.planKey)),deletedBefore = x.cleanupWrites().filter(row => row.op === 'remove').map(row => row.key);
     assert.equal(deletedBefore.length,position === 'first' ? 1 : 4);
@@ -328,7 +348,98 @@ test('cycle6 conditional deletion resumes the same durable plan after an unknown
 
 test('cycle6 is rechecked after every removal and stops immediately if a reader pins it',async () => {
   const x = await fixture(1);x.hooks.afterRemove = () => {x.hooks.pins = [x.target.generationId];};
+  holdSiblingReadsUntilFirstRemoval(x);
   const result = await x.run();assert.equal(result.completed,false);assert.match(result.errorCode,/protected/);
   assert.equal(result.deletedObjects,1);assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,1);
   assert.equal(x.f.objects.has(x.manifestKey),true);x.assertKept();x.assertState();
+});
+
+const deferred = () => {let resolve;const promise = new Promise(done => {resolve = done;});return {promise,resolve};};
+function addConcurrentGenerationParts(x) {
+  for (let index = 2; index < 8; index++) x.addPart('details.sqlite',index,Buffer.from('synthetic concurrent part '+index));
+}
+
+test('abandoned-generation plan reads and removals overlap by exactly four while manifest stays last', {timeout:5000}, async () => {
+  const x = await fixture();addConcurrentGenerationParts(x);
+  const read = x.storage.read,remove = x.storage.remove,readGate = deferred(),removeGate = deferred();
+  let activeReads = 0,peakReads = 0,activeDeletes = 0,peakDeletes = 0;
+  x.storage.read = async key => {
+    if (key === x.manifestKey || !x.partKeys.includes(key) || x.f.objects.has(x.planKey)) return read(key);
+    activeReads++;peakReads = Math.max(peakReads,activeReads);if (activeReads === 4) readGate.resolve();
+    try {await readGate.promise;return await read(key);} finally {activeReads--;}
+  };
+  x.storage.remove = async (key,condition) => {
+    if (key === x.manifestKey) {
+      assert.equal(activeDeletes,0);assert.ok(x.partKeys.filter(name => name !== key).every(name => !x.f.objects.has(name)));
+      return remove(key,condition);
+    }
+    activeDeletes++;peakDeletes = Math.max(peakDeletes,activeDeletes);if (activeDeletes === 4) removeGate.resolve();
+    try {await removeGate.promise;return await remove(key,condition);} finally {activeDeletes--;}
+  };
+  const result = await x.run();
+  assert.equal(result.completed,true);assert.equal(peakReads,4);assert.equal(peakDeletes,4);
+  assert.equal(activeReads,0);assert.equal(activeDeletes,0);assert.equal(result.deletedObjects,x.partKeys.length);
+  assert.deepEqual(JSON.parse(x.f.bytes(x.planKey)).objects.map(row => row.key),x.partKeys);
+  assert.equal(x.cleanupWrites().at(-1).key,x.manifestKey);x.assertKept();x.assertState();
+});
+
+test('abandoned-generation removal failure drains started requests, schedules no fifth part, and preserves manifest', {timeout:5000}, async () => {
+  const x = await fixture();addConcurrentGenerationParts(x);
+  const remove = x.storage.remove,entered = deferred(),failed = deferred(),drain = deferred(),started = [];
+  x.storage.remove = async (key,condition) => {
+    assert.notEqual(key,x.manifestKey);started.push(key);const index = started.length;
+    if (index === 4) entered.resolve();
+    if (index === 1) {
+      await entered.promise;await remove(key,condition);failed.resolve();throw Error('synthetic_delete_ack_lost');
+    }
+    await drain.promise;return remove(key,condition);
+  };
+  let settled = false;const running = x.run().then(result => {settled = true;return result;});
+  await failed.promise;await new Promise(resolve => setImmediate(resolve));
+  assert.equal(started.length,4);assert.equal(settled,false);assert.ok(x.f.objects.has(x.manifestKey));
+  drain.resolve();const result = await running;
+  assert.equal(result.completed,false);assert.equal(result.deletedObjects,3);assert.equal(result.generations.length,1);
+  assert.equal(started.length,4);assert.ok(x.f.objects.has(x.manifestKey));
+  assert.ok(started.every(key => !x.f.objects.has(key)));
+  const events = x.f.events.length;await new Promise(resolve => setImmediate(resolve));assert.equal(x.f.events.length,events);
+  x.assertKept();x.assertState();
+});
+
+test('abandoned-generation state observation failure stops every deletion but drains its blocked pins request before returning', {timeout:5000}, async () => {
+  const x = await fixture(),entered = deferred(),drain = deferred();let failed = false,pinCalls = 0,settled = false;
+  x.f.hooks.beforeRead = key => {
+    if (x.f.objects.has(x.planKey) && key === KOREA_STATE_KEYS.accepted && !failed) {
+      failed = true;throw Error('korea_storage_observation_failed');
+    }
+  };
+  x.hooks.beforePins = async () => {
+    if (x.f.objects.has(x.planKey) && ++pinCalls === 1) {entered.resolve();await drain.promise;}
+  };
+  const running = x.run().then(result => {settled = true;return result;});
+  await entered.promise;await new Promise(resolve => setImmediate(resolve));
+  assert.equal(failed,true);assert.equal(settled,false);assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,0);
+  drain.resolve();const result = await running;
+  assert.equal(result.completed,false);assert.equal(result.errorCode,'korea_state_read_failed');
+  assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,0);
+  assert.ok(x.partKeys.every(key => x.f.objects.has(key)));x.assertKept();x.assertState();
+});
+
+test('abandoned-generation lease expiry during pre-delete pins preserves every part and the queue',async () => {
+  const x = await fixture(),read = x.storage.read;let objectRead = false,expired = false;
+  x.f.put(KOREA_RETENTION_QUEUE,{version:1,kind:'korea-retention-queue-v1',market:'korea',revision:1,items:[]});
+  const queueBefore = Buffer.from(x.f.bytes(KOREA_RETENTION_QUEUE));
+  const before = new Map(x.partKeys.map(key => [key,Buffer.from(x.f.bytes(key))]));
+  x.storage.read = async key => {
+    const result = await read(key);
+    if (x.f.objects.has(x.planKey) && key !== x.manifestKey && x.partKeys.includes(key)) objectRead = true;
+    return result;
+  };
+  x.hooks.beforePins = () => {
+    if (objectRead && !expired) {expired = true;x.f.advance(11*60000);}
+  };
+  const result = await x.run();
+  assert.equal(expired,true);assert.equal(result.completed,false);assert.match(result.errorCode,/lease_expired/);
+  assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,0);
+  for (const [key,bytes] of before) assert.deepEqual(x.f.bytes(key),bytes);
+  assert.deepEqual(x.f.bytes(KOREA_RETENTION_QUEUE),queueBefore);x.assertKept();x.assertState();
 });

@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "kind": "korea-retention-bounded-work-source-review-v1",
+  "recordedAtUtc": "2026-12-04T21:18:21Z",
+  "parentControllerSha": "decb2644840f15aaa4514fa016278836515f7c3d",
+  "status": "source_reviewed_local_tests_passed_native_ci_pending",
+  "cancelledPredecessor": {
+    "runId": 47401672945,
+    "jobId": 145281426867,
+    "headSha": "340424771a6077ada9923aa0efc6f32bfeaeefb8",
+    "conclusion": "cancelled",
+    "updatedAtUtc": "2026-12-04T20:49:04Z",
+    "terminalReportAvailable": false,
+    "artifactCount": 0,
+    "leaseReleased": null,
+    "lastProgressAtUtc": "2026-12-04T20:11:52.0252968Z",
+    "generationId": "gen_korea_47326853981_1",
+    "confirmedDeletedObjectsLowerBound": 600,
+    "confirmedDeletedBytesLowerBound": 746045432,
+    "partialObservationSha256": "d4eed798d2730f40be79c3eba47009ddc7f57e7c2f44beb4cf91409ab4b825d9",
+    "limits": [
+      "Progress counters are not final totals or measured host disk recovery.",
+      "The retrieved cancellation line does not establish the cancellation cause."
+    ]
+  },
+  "concurrentResumption": {
+    "runId": 47425428964,
+    "jobId": 145364559561,
+    "runNumber": 16,
+    "headSha": "cf738017b46e05b339fbee3e7da4741968e8e91e",
+    "statusAsOfUtc": "2026-12-04T21:09:49Z",
+    "status": "in_progress",
+    "thisPerformanceChangeActive": false,
+    "finalOutcome": null,
+    "note": "The existing source808 resumption was adopted; no duplicate cleanup or cancellation was launched for this correction."
+  },
+  "change": {
+    "workers": 4,
+    "workerLimitCallerConfigurable": false,
+    "retryAdded": false,
+    "unchangedFixedTargetCount": 6,
+    "protectedSourceOmission": "An initially protected reference.sourceRoot is omitted for the whole generation pass; disappearance of protection never authorizes source deletion in that pass.",
+    "freshDeleteChecks": "Every actual removal retains its lease, current/rollback/intent, reader, object identity and conditional/absence checks; eligible source rows also recheck source protection immediately before remove.",
+    "failureHandling": "A known nested-observation error immediately latches failure. No new object work is admitted; all already-started workers and observations settle before return. A storage.remove call admitted before failure can finish and is drained.",
+    "markers": "complete.json and PACKED_COMPLETE.json follow successful ordinary generation work; start.json and the abandoned manifest part follow successful ordinary work and their existing fresh root-list checks. No final group starts after an ordinary failure.",
+    "hostPins": "Separate fresh observations are serialized on the single-pending SSH protocol; no caching or coalescing.",
+    "planFormatChanged": false,
+    "targetScopeChanged": false,
+    "controllerWritePermissionsChanged": false,
+    "applicationRuntimeChanged": false,
+    "supplierIntakeAdded": false,
+    "pricePreparationAdded": false,
+    "existingWorkflowMinutes": 360,
+    "authorityAfterQueuedObservations": "Both known collectors recheck the live lease after all pins/complete/generation observations and assert the shared pool is active immediately before returning to object removal."
+  },
+  "sourceWorkload": {
+    "sourceRunId": 47272826473,
+    "archiveReceiptSha256": "7de2d568ae777f4300b007eb49203ff786fb1a239303e69ab4ea980a84792d01",
+    "nativePhysicalObjectCount": 324,
+    "partCount": 323,
+    "storedPartBytes": 282086492,
+    "totalPhysicalBytesIncludingReceipt": null,
+    "workloadObservationSha256": "570a3476a04d810d6437a6a68cb836037e42c3394c695141a6609b5824810858",
+    "limits": [
+      "Source4 object count is directly logged, not inferred from its6044 pages.",
+      "Failed source1/2 durable object inventories and gen7 plan size are not established by these historical aggregate logs.",
+      "No production speed-up or cause of the prior cancellation is claimed."
+    ]
+  },
+  "localValidation": {
+    "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-state-retention.test.mjs tests/catalog-next-korea-reg-storage.test.mjs tests/catalog-next-korea-failed-source-gc.test.mjs tests/catalog-next-korea-abandoned-generation-gc.test.mjs tests/catalog-next-korea-retention-completion.test.mjs tests/catalog-next-korea-bootstrap-retention.test.mjs tests/catalog-next-korea-gc-work-pool.test.mjs tests/catalog-next-korea-generation-gc.test.mjs tests/catalog-next-korea-retention-pins.test.mjs tests/catalog-next-korea-source-archive.test.mjs",
+    "exitCode": 0,
+    "tests": 227,
+    "passed": 227,
+    "failed": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "durationMs": 3607.433672,
+    "logSha256": "3621f0b188f3c3e0e9c7d773a419c025ef32678d92423811304917aca1a18560",
+    "gitDiffCheckExitCode": 0
+  },
+  "reviewedFiles": [
+    {
+      "path": "scripts/catalog-next/korea-gc-work-pool.mjs",
+      "bytes": 1036,
+      "sha256": "efe0eb0a76025b19b9ed6a165cb2805c1a6515d160d449ce4696f75a106aa1af"
+    },
+    {
+      "path": "scripts/catalog-next/korea-generation-gc.mjs",
+      "bytes": 10639,
+      "sha256": "545a1d069b28f5236b9936e40cf50099c10dc887b7ac090cb8bb652f5b486a84"
+    },
+    {
+      "path": "scripts/catalog-next/korea-failed-source-gc.mjs",
+      "bytes": 16203,
+      "sha256": "cba11251b8523d76279148ff520c6ae2f0dae344be6327d1be75fa32acff2c6f"
+    },
+    {
+      "path": "scripts/catalog-next/korea-abandoned-generation-gc.mjs",
+      "bytes": 17384,
+      "sha256": "066a0f561f8a55b18aa98a3a82110511bacfd2706e840b7e5aebca6ff0584ea3"
+    },
+    {
+      "path": "scripts/catalog-next/korea-retention-entry.mjs",
+      "bytes": 8374,
+      "sha256": "ad2f79c770e5ed2a6efa300dfb0cef7fdeade131bb3affc36b732238a971deee"
+    },
+    {
+      "path": "tests/catalog-next-korea-gc-work-pool.test.mjs",
+      "bytes": 3806,
+      "sha256": "d8788b486aa55df76aad690451eab825b52a54f7f7606c6a06e18c7e7ee70e46"
+    },
+    {
+      "path": "tests/catalog-next-korea-generation-gc.test.mjs",
+      "bytes": 12505,
+      "sha256": "8924a16113fd26b103a5d7ce18e91c62cbc8e6d98a33356f5e4974e71c5de2ae"
+    },
+    {
+      "path": "tests/catalog-next-korea-failed-source-gc.test.mjs",
+      "bytes": 21489,
+      "sha256": "83979e919ece673bc4508c6c6dc3e6166c2d2d9e80749c7456dd6c4a25e197f1"
+    },
+    {
+      "path": "tests/catalog-next-korea-abandoned-generation-gc.test.mjs",
+      "bytes": 32897,
+      "sha256": "44665f160b3c06e57f3db5dc0cdafa482182596952a9765399decddc1e26b40b"
+    },
+    {
+      "path": "tests/catalog-next-korea-retention-pins.test.mjs",
+      "bytes": 2270,
+      "sha256": "121a7762a92d3af894beefbf2b464e749863a1c974bbee13a3a1db59a5b795e8"
+    },
+    {
+      "path": ".github/workflows/catalog-next-korea-retention.yml",
+      "bytes": 3042,
+      "sha256": "64a066d857d634228f4078577db234bab03200c07058acd607d7609cbd143d5b"
+    }
+  ],
+  "nativeCi": {
+    "status": "pending",
+    "runs": []
+  },
+  "actualCleanupCompletionEstablishedByThisSourceReview": false,
+  "priorLocalValidationBeforeFinalLeaseRecheck": {
+    "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-state-retention.test.mjs tests/catalog-next-korea-reg-storage.test.mjs tests/catalog-next-korea-failed-source-gc.test.mjs tests/catalog-next-korea-abandoned-generation-gc.test.mjs tests/catalog-next-korea-retention-completion.test.mjs tests/catalog-next-korea-bootstrap-retention.test.mjs tests/catalog-next-korea-gc-work-pool.test.mjs tests/catalog-next-korea-generation-gc.test.mjs tests/catalog-next-korea-retention-pins.test.mjs tests/catalog-next-korea-source-archive.test.mjs",
+    "exitCode": 0,
+    "tests": 225,
+    "passed": 225,
+    "failed": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "durationMs": 3322.441701,
+    "logSha256": "9253b7fa62204efae51293382094dd3fad871d7f8c8ac0bbd1c438642cab08d6",
+    "gitDiffCheckExitCode": 0
+  },
+  "leaseFreshnessRegression": {
+    "red": {
+      "tests": 2,
+      "passed": 0,
+      "failed": 2,
+      "observedDeletesPerCase": 3,
+      "expectedDeletesPerCase": 0,
+      "logSha256": "f6de0066f0fb8c4fca6825048ce325ae0bdea9946a8c0a248f786f112d15e52a"
+    },
+    "green": {
+      "tests": 2,
+      "passed": 2,
+      "failed": 0,
+      "deletesPerCase": 0,
+      "logSha256": "37b8607c40639862b34032dce783bf5ce3d08fd8bc3ae41c01f8c1c622305e6e"
+    },
+    "method": "Fixture clock expires the lease during the pre-delete pins observation; object, marker, queue and accepted-state bytes must remain unchanged."
+  },
+  "independentFinalReview": {
+    "passed": true,
+    "remainingBlockers": 0,
+    "scope": "Final pool/generation code and tests plus known-collector/entry changes, including queued-pin lease freshness; no claim of application to running retention16."
+  },
+  "reviewedBaselineControllerSha": "cf738017b46e05b339fbee3e7da4741968e8e91e",
+  "concurrentDocumentationAdopted": {
+    "commit": "decb2644840f15aaa4514fa016278836515f7c3d",
+    "parent": "cf738017b46e05b339fbee3e7da4741968e8e91e",
+    "changedOnlyDocumentation": true,
+    "retention15HistoryAndRecoveryEvidencePreserved": true,
+    "executableSourceUnchanged": true
+  }
+}

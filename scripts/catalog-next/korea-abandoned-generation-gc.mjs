@@ -3,6 +3,7 @@ import {gunzipSync} from 'node:zlib';
 import {KOREA_STATE_ROOT,koreaGenerationRoot,koreaStateBytes,koreaStateDigest,validateKoreaGenerationReference} from './korea-state.mjs';
 import {protectedKoreaReferences} from './korea-retention.mjs';
 import {koreaImmutableKey} from './korea-reg-keys.mjs';
+import {runKoreaGcWorkPool} from './korea-gc-work-pool.mjs';
 import {createKoreaSourceIdentity,KOREA_SOURCE_SCOPE,koreaSourceRoot,validateKoreaSourceIdentity} from './korea-contract.mjs';
 
 const need = (value,code) => {if (!value) throw Error('korea_abandoned_generation_gc_' + code);};
@@ -11,6 +12,15 @@ const same = (a,b) => koreaStateDigest(a) === koreaStateDigest(b);
 const SHA = /^[a-f0-9]{64}$/,REV = /^[a-f0-9]{40}$/,ETAG = /^"[^"\r\n]{1,250}"$/;
 const exact = (value,names) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).length === names.length && Object.keys(value).every(name => names.includes(name));
+
+async function drainedObservations(observers,fail) {
+  let failure;
+  const observed = await Promise.allSettled(observers.map(async observe => {
+    try {return await observe();} catch (error) {failure ??= {error};fail(error);throw error;}
+  }));
+  if (failure) throw failure.error;
+  return observed.map(row => row.value);
+}
 
 // This native run archived its complete paid source, then failed while saving
 // details.sqlite. Only its unfinished private generation is abandoned. The
@@ -128,13 +138,20 @@ return async function collect({storage,state,lease,runtimeSha,verifyAcceptedPubl
       && typeof verifyAcceptedPublication === 'function' && typeof readPinnedGenerations === 'function' && REV.test(runtimeSha ?? ''),'capabilities');
     need(lease?.value?.owner?.runId !== TARGET.owner.runId,'cleanup_owner');
     let invocationPublication;
-    const assertUnreferenced = async () => {
+    const assertUnreferenced = async ({assertActive = () => {},fail = () => {}} = {}) => {
+      assertActive();
       await state.assertLease(lease);
-      const [accepted,intent,pinned] = await Promise.all([state.read('accepted'),state.read('intent'),readPinnedGenerations()]);
+      assertActive();
+      const [accepted,intent,pinned] = await drainedObservations([
+        () => state.read('accepted'),() => state.read('intent'),() => readPinnedGenerations(),
+      ],fail);
+      assertActive();
       const publication = checkedPublication(accepted,intent);
       if (invocationPublication) need(same(publication,invocationPublication),'publication_changed');
       need(!protectedKoreaReferences({accepted,intent,pinned}).generationIds.includes(TARGET.generationId),'protected');
       need((await storage.read(COMPLETE_KEY)).found === false,'generation_complete');
+      await state.assertLease(lease);
+      assertActive();
       return {accepted,publication};
     };
     const initial = await assertUnreferenced();invocationPublication = initial.publication;
@@ -147,17 +164,19 @@ return async function collect({storage,state,lease,runtimeSha,verifyAcceptedPubl
     } else {
       const inventory = checkedInventory(await storage.list(ROOT));
       if (!inventory.length) {await assertUnreferenced();return {...report,completed:true,status:'already_empty',remainingObjects:0};}
-      const objects = [];let manifestJson;
-      for (const row of inventory) {
-        await assertUnreferenced();
+      const objects = new Array(inventory.length);let manifestJson;
+      await runKoreaGcWorkPool(inventory.map((row,index) => ({row,index})),async ({row,index},{assertActive,fail}) => {
+        assertActive();
+        await assertUnreferenced({assertActive,fail});
+        assertActive();
         const saved = await storage.read(row.key),part = checkedPartKey(row.key);
         need(saved.found && saved.etag === row.etag && saved.data.length === row.size && hash(saved.data) === part.sha256,'inventory_changed');
         if (part.file === 'GENERATION.json') {
           const raw = saved.data[0] === 0x1f && saved.data[1] === 0x8b ? gunzipSync(saved.data,{maxOutputLength:2*1024**2}) : saved.data;
           manifestJson = checkedManifest(raw);
         }
-        objects.push({key:row.key,etag:row.etag,bytes:row.size,sha256:part.sha256});
-      }
+        objects[index] = {key:row.key,etag:row.etag,bytes:row.size,sha256:part.sha256};
+      });
       plan = checkedPlan({version:1,kind:'korea-abandoned-generation-plan-v1',market:'korea',target:TARGET,manifestJson,
         publication:{...initial.publication,...verification},objects});
       const bytes = koreaStateBytes(plan);await assertUnreferenced();
@@ -174,17 +193,20 @@ return async function collect({storage,state,lease,runtimeSha,verifyAcceptedPubl
     // an unacknowledged final removal or an already-empty listing.
     const isManifest = row => checkedPartKey(row.key).file === 'GENERATION.json';
     const ordered = [...plan.objects].sort((a,b) => Number(isManifest(a))-Number(isManifest(b)) || a.key.localeCompare(b.key));
-    for (const row of ordered) {
-      await assertUnreferenced();const found = await storage.read(row.key);
-      if (!found.found) {report.alreadyAbsentObjects++;continue;}
+    const collectObject = async (row,{assertActive,fail}) => {
+      assertActive();
+      await assertUnreferenced({assertActive,fail});assertActive();const found = await storage.read(row.key);
+      if (!found.found) {report.alreadyAbsentObjects++;return;}
       need(found.etag === row.etag && found.data.length === row.bytes && hash(found.data) === row.sha256,'object_changed');
       if (isManifest(row)) need((await storage.list(ROOT)).every(item => item.key === row.key),'manifest_not_last');
-      await assertUnreferenced();const removed = await storage.remove(row.key,{ifMatch:row.etag});
+      await assertUnreferenced({assertActive,fail});assertActive();const removed = await storage.remove(row.key,{ifMatch:row.etag});
       need(removed?.absent === true && (await storage.read(row.key)).found === false,'delete_unconfirmed');
       if (removed.removed) {report.deletedObjects++;report.deletedBytes += row.bytes;} else report.alreadyAbsentObjects++;
       report.remainingObjects--;
       if ((report.deletedObjects+report.alreadyAbsentObjects)%25 === 0) await onProgress({...report});
-    }
+    };
+    await runKoreaGcWorkPool(ordered.filter(row => !isManifest(row)),collectObject);
+    await runKoreaGcWorkPool(ordered.filter(isManifest),collectObject);
     await assertUnreferenced();report.remainingObjects = (await storage.list(ROOT)).length;
     need(report.remainingObjects === 0,'generation_not_empty');report.completed = true;report.status = 'complete';
   } catch (error) {

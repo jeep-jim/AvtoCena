@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {KOREA_STATE_ROOT,koreaGenerationRoot,koreaStateBytes,koreaStateDigest,validateKoreaGenerationReference} from './korea-state.mjs';
 import {protectedKoreaReferences} from './korea-retention.mjs';
 import {koreaImmutableKey} from './korea-reg-keys.mjs';
+import {runKoreaGcWorkPool} from './korea-gc-work-pool.mjs';
 import {createKoreaSourceIdentity,KOREA_SOURCE_SCOPE,koreaSourceRoot,koreaSourceKey,
   readKoreaSourceJson,validateKoreaSourceRecord} from './korea-contract.mjs';
 
@@ -11,6 +12,15 @@ const same = (a,b) => koreaStateDigest(a) === koreaStateDigest(b);
 const SHA = /^[a-f0-9]{64}$/, REV = /^[a-f0-9]{40}$/, ETAG = /^"[^"\r\n]{1,250}"$/;
 const keys = (value,names) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).length === names.length && Object.keys(value).every(name => names.includes(name));
+
+async function drainedObservations(observers,fail) {
+  let failure;
+  const observed = await Promise.allSettled(observers.map(async observe => {
+    try {return await observe();} catch (error) {failure ??= {error};fail(error);throw error;}
+  }));
+  if (failure) throw failure.error;
+  return observed.map(row => row.value);
+}
 
 // Two reviewed native failures, source phase only, published=false and leases
 // released. No caller-selected target or orphan-prefix discovery is available.
@@ -115,9 +125,14 @@ return async function collectOne({storage,state,lease,runtimeSha,verifyAcceptedP
       && REV.test(runtimeSha ?? ''),'capabilities');
     need(lease?.value?.owner?.runId !== IDENTITY.runId,'cleanup_owner');
     let invocationPublication;
-    const assertUnreferenced = async () => {
+    const assertUnreferenced = async ({assertActive = () => {},fail = () => {}} = {}) => {
+      assertActive();
       await state.assertLease(lease);
-      const [accepted,intent,pinned] = await Promise.all([state.read('accepted'),state.read('intent'),readPinnedGenerations()]);
+      assertActive();
+      const [accepted,intent,pinned] = await drainedObservations([
+        () => state.read('accepted'),() => state.read('intent'),() => readPinnedGenerations(),
+      ],fail);
+      assertActive();
       const publication = checkedPublication(accepted,intent);
       if (invocationPublication) need(same(publication,invocationPublication),'publication_changed');
       const protectedState = protectedKoreaReferences({accepted,intent,pinned});
@@ -131,9 +146,14 @@ return async function collectOne({storage,state,lease,runtimeSha,verifyAcceptedP
         const known = [accepted.value.current,accepted.value.rollback].filter(Boolean).find(ref => ref.generationId === id);
         need(known?.sourceRoot && known.sourceRoot !== SOURCE_ROOT,'unresolved_pin');
       }
-      const [generationObjects,complete] = await Promise.all([storage.list(GENERATION_ROOT),storage.read(COMPLETE_KEY)]);
+      const [generationObjects,complete] = await drainedObservations([
+        () => storage.list(GENERATION_ROOT),() => storage.read(COMPLETE_KEY),
+      ],fail);
+      assertActive();
       need(Array.isArray(generationObjects) && generationObjects.length === 0,'generation_present');
       need(complete?.found === false,'complete_source');
+      await state.assertLease(lease);
+      assertActive();
       return {accepted,intent,publication};
     };
     const initial = await assertUnreferenced(); invocationPublication = initial.publication;
@@ -151,13 +171,15 @@ return async function collectOne({storage,state,lease,runtimeSha,verifyAcceptedP
       const start = await storage.read(START_KEY);
       need(start.found,'start_required');
       validateKoreaSourceRecord(readKoreaSourceJson(start.data),IDENTITY,'start');
-      const objects = [];
-      for (const row of inventory) {
-        await assertUnreferenced();
+      const objects = new Array(inventory.length);
+      await runKoreaGcWorkPool(inventory.map((row,index) => ({row,index})),async ({row,index},{assertActive,fail}) => {
+        assertActive();
+        await assertUnreferenced({assertActive,fail});
+        assertActive();
         const saved = await storage.read(row.key);
         need(saved.found && saved.etag === row.etag && saved.data.length === row.size,'inventory_changed');
-        objects.push({key:row.key,etag:row.etag,bytes:row.size,sha256:hash(saved.data)});
-      }
+        objects[index] = {key:row.key,etag:row.etag,bytes:row.size,sha256:hash(saved.data)};
+      });
       plan = checkedPlan({version:1,kind:'korea-failed-source-retirement-plan-v1',market:'korea',target,
         sourceStartJson:Buffer.from(start.data).toString('utf8'),sourceStartSha256:hash(start.data),publication:{...initial.publication,...verification},objects});
       const bytes = koreaStateBytes(plan); await assertUnreferenced();
@@ -176,20 +198,25 @@ return async function collectOne({storage,state,lease,runtimeSha,verifyAcceptedP
     }
     // Keep the start identity until every paid raw page and receipt is absent.
     const objects = [...plan.objects].sort((a,b) => Number(a.key === START_KEY) - Number(b.key === START_KEY) || a.key.localeCompare(b.key));
-    for (const row of objects) {
-      await assertUnreferenced();
+    const collectObject = async (row,{assertActive,fail}) => {
+      assertActive();
+      await assertUnreferenced({assertActive,fail});
+      assertActive();
       const found = await storage.read(row.key);
-      if (!found.found) { report.alreadyAbsentObjects++; continue; }
+      if (!found.found) { report.alreadyAbsentObjects++; return; }
       need(found.etag === row.etag && found.data.length === row.bytes && hash(found.data) === row.sha256,'object_changed');
       if (row.key === START_KEY) need((await storage.list(SOURCE_ROOT)).every(item => item.key === START_KEY),'start_not_last');
-      await assertUnreferenced();
+      await assertUnreferenced({assertActive,fail});
+      assertActive();
       const removed = await storage.remove(row.key,{ifMatch:row.etag});
       need(removed?.absent === true && (await storage.read(row.key)).found === false,'delete_unconfirmed');
       if (removed.removed) { report.deletedObjects++; report.deletedBytes += row.bytes; }
       else report.alreadyAbsentObjects++;
       report.remainingObjects--;
       if ((report.deletedObjects + report.alreadyAbsentObjects) % 100 === 0) await onProgress({...report});
-    }
+    };
+    await runKoreaGcWorkPool(objects.filter(row => row.key !== START_KEY),collectObject);
+    await runKoreaGcWorkPool(objects.filter(row => row.key === START_KEY),collectObject);
     await assertUnreferenced();
     report.remainingObjects = (await storage.list(SOURCE_ROOT)).length;
     need(report.remainingObjects === 0,'source_not_empty');

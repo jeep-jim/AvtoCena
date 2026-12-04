@@ -4,6 +4,7 @@ import {KOREA_STATE_ROOT,koreaGenerationRoot,koreaStateBytes,koreaStateDigest} f
 import {koreaImmutableKey} from './korea-reg-keys.mjs';
 import {koreaSourceRoot,koreaSourceKey,validateKoreaSourceIdentity,validateKoreaSourceRecord,koreaSourceBytes} from './korea-contract.mjs';
 import {koreaSourceArchiveKey,readKoreaSourceArchiveReceipt} from './korea-source-archive.mjs';
+import {KOREA_GC_WORKERS,runKoreaGcWorkPool} from './korea-gc-work-pool.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const need = (v,c) => { if (!v) throw Error('korea_gc_' + c); };
@@ -81,7 +82,10 @@ async function retirementPlan({storage,reference,witness,assertUnreferenced}) {
       sourceExpected.set(koreaSourceKey(identity,'page',page),null); sourceExpected.set(koreaSourceKey(identity,'receipt',page),null);
     }
   }
-  const [generationObjects,sourceObjects] = await Promise.all([storage.list(root),storage.list(reference.sourceRoot)]);
+  const inventories = await Promise.allSettled([storage.list(root),storage.list(reference.sourceRoot)]);
+  const failedInventory = inventories.find(result => result.status === 'rejected');
+  if (failedInventory) throw failedInventory.reason;
+  const [generationObjects,sourceObjects] = inventories.map(result => result.value);
   need(generationObjects.length === expected.size && generationObjects.every(row => expected.get(row.key) === row.size),'generation_inventory');
   need(sourceObjects.length === sourceExpected.size && sourceObjects.every(row => sourceExpected.has(row.key)
     && (sourceExpected.get(row.key) === null || sourceExpected.get(row.key) === row.size)),'source_inventory');
@@ -101,30 +105,54 @@ async function retirementPlan({storage,reference,witness,assertUnreferenced}) {
  * deletion is then fenced by fresh current/rollback/intent source references. */
 export async function collectKoreaGeneration({storage,reference,witness,assertUnreferenced,host,onProgress = () => {}}) {
   const plan = await retirementPlan({storage,reference,witness,assertUnreferenced});
-  await assertUnreferenced();
+  const initialProtection = await assertUnreferenced();
+  need(Array.isArray(initialProtection?.sourceRoots),'protection');
+  const sourceObject = row => typeof reference.sourceRoot === 'string' && row.key.startsWith(reference.sourceRoot);
+  const initiallyProtected = initialProtection.sourceRoots.includes(reference.sourceRoot);
+  // Omission is conservative for the whole pass: losing protection later is
+  // never authority to begin deleting a source we initially retained.
+  const objects = plan.objects.filter(row => !(initiallyProtected && sourceObject(row)));
   const observed = await host.call('observe',{runtimeSha:host.runtimeSha});
   need(observed.pointer && ![observed.pointer.current,observed.pointer.rollback].filter(Boolean)
     .some(value => value.generationId === reference.generationId),'host_protected');
   const retired = await host.call('retire',{generation:pair(reference),pointerSha256:observed.pointerSha256});
   need((retired.removed === true || retired.alreadyAbsent === true) && same(retired.generation,pair(reference)),'host_retirement');
   const report = {completed:false,generationId:reference.generationId,manifestSha256:reference.manifestSha256,
-    deletedObjects:0,deletedBytes:0,alreadyAbsentObjects:0};
+    deletedObjects:0,deletedBytes:0,alreadyAbsentObjects:0,concurrency:KOREA_GC_WORKERS,
+    plannedObjects:plan.objects.length,scheduledObjects:objects.length,processedObjects:0,
+    protectedSourceObjectsSkipped:plan.objects.length - objects.length};
   const completeObject = key => /\/(?:complete|PACKED_COMPLETE)\.json$/.test(key);
-  const objects = [...plan.objects].sort((a,b) => Number(completeObject(a.key)) - Number(completeObject(b.key)));
-  for (const row of objects) {
+  const sourceProtected = (row,state) => {
+    need(Array.isArray(state?.sourceRoots),'protection');
+    return sourceObject(row) && state.sourceRoots.includes(reference.sourceRoot);
+  };
+  const progress = async () => {
+    report.processedObjects++;
+    if (report.processedObjects % 100 === 0) await onProgress({phase:'korea_retention_progress',...report});
+  };
+  await onProgress({phase:'korea_retention_plan',...report});
+  const collect = async (row,{assertActive}) => {
+    assertActive();
     const protectedState = await assertUnreferenced();
-    if (reference.sourceRoot && row.key.startsWith(reference.sourceRoot) && protectedState.sourceRoots.includes(reference.sourceRoot)) continue;
+    if (sourceProtected(row,protectedState)) { report.protectedSourceObjectsSkipped++; await progress(); return; }
+    assertActive();
     const found = await storage.read(row.key);
-    if (!found.found) { report.alreadyAbsentObjects++; continue; }
+    if (!found.found) { report.alreadyAbsentObjects++; await progress(); return; }
     need(found.etag === row.etag && found.data.length === row.bytes,'object_changed');
-    await assertUnreferenced();
+    const beforeDelete = await assertUnreferenced();
+    if (sourceProtected(row,beforeDelete)) { report.protectedSourceObjectsSkipped++; await progress(); return; }
+    assertActive();
     const removed = await storage.remove(row.key,{ifMatch:row.etag});
     need(removed.absent === true,'delete_unconfirmed');
     if (removed.removed) { report.deletedObjects++; report.deletedBytes += row.bytes; }
     else report.alreadyAbsentObjects++;
-    if ((report.deletedObjects + report.alreadyAbsentObjects) % 100 === 0)
-      onProgress({phase:'korea_retention_progress',...report});
-  }
+    await progress();
+  };
+  await runKoreaGcWorkPool(objects.filter(row => !completeObject(row.key)),collect);
+  // Final descriptors are never admitted while ordinary work is in flight,
+  // nor after any ordinary failure (including an unknown delete outcome).
+  await runKoreaGcWorkPool(objects.filter(row => completeObject(row.key)),collect);
   report.completed = true;
+  await onProgress({phase:'korea_retention_generation_complete',...report});
   return report;
 }
