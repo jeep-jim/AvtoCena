@@ -1,3 +1,5 @@
+import {koreaLocalOfferGuard,koreaLocalRuntimeConfigured,readLocalKoreaOffer} from '@/lib/catalog/korea-local-reader';
+import {loadPreparedKoreaRecommendations} from '@/lib/catalog/korea-saved-recommendations';
 import 'server-only';
 import {getOfferDetailRecord} from '@/lib/catalog/offer-page-data';
 import {getUnavailableOffer,publicOffer,searchOffers} from '@/lib/catalog/storage';
@@ -33,11 +35,17 @@ async function bounded<T>(jobs:(()=>Promise<T>)[]):Promise<T[]> {
   return results;
 }
 
-export async function loadRelatedRecommendations({id,markets}:{id:string;markets?:string[]}):Promise<RelatedRecommendations> {
+export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{id:string;markets?:string[];city?:string;preparedCut?:string}):Promise<RelatedRecommendations> {
   // Only a trusted, visible current record supplies identity/provenance. The
   // browser never submits prices, source IDs, SQL, visitor IP or vehicle facts.
+  if(preparedCut){
+    const scoped=koreaLocalRuntimeConfigured()?await readLocalKoreaOffer(id,city,preparedCut):null;
+    if(!scoped?.offer||!koreaLocalOfferGuard(scoped.offer))throw Error('korea_recommendation_cut_changed');
+    return loadPreparedKoreaRecommendations(scoped.offer,markets);
+  }
   const current=await getOfferDetailRecord(id);
   if(!current)throw Error('recommendation_offer_unavailable');
+  if(koreaLocalOfferGuard(current))return loadPreparedKoreaRecommendations(current,markets);
   const make=String(current.make||'').trim();
   const familyModel=await readRelatedModelFamily(make,String(current.model||'').trim());
   const presented=presentCatalogOffer(current);

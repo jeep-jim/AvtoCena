@@ -30,7 +30,10 @@ test("similar offers start only when their rail is visible, not during primary S
   const view=fs.readFileSync('apps/web/components/catalog/RelatedOffersView.tsx','utf8');
   const related=fs.readFileSync('apps/web/app/api/catalog/recommendations/data.ts','utf8');
   assert.doesNotMatch(page,/async function SimilarOffers|await searchOffers|readAjesPublic|readRelatedModelFamily/);
-  assert.match(page,/<DeferredOfferRecommendations markets=\{dealer\?\.markets\} offerId=\{offer.id\}/);
+  const recommendations=page.match(/<DeferredOfferRecommendations\b[^>]*\/>/)?.[0];
+  assert.ok(recommendations);
+  assert.match(recommendations,/\bmarkets=\{dealer\?\.markets\}/);
+  assert.match(recommendations,/\bofferId=\{offer\.id\}/);
   assert.match(loader,/IntersectionObserver/);
   assert.match(loader,/if\(!visible\)return/);
   assert.match(loader,/controller.abort\(\)/);

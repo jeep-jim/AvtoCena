@@ -1,3 +1,4 @@
+import {koreaLocalRuntimeConfigured,localKoreaFacets} from '@/lib/catalog/korea-local-reader';
 import {selectedCatalogMarkets} from "@/lib/catalog/market-selection";
 import {NextResponse} from 'next/server';
 import {headers} from 'next/headers';
@@ -17,6 +18,7 @@ export async function GET(request:Request){
  const ip=(await headers()).get('x-real-ip')||'';let partial=false;
  const parts=await Promise.all(selected.map(async m=>{
   try{
+   if(m==='korea'&&koreaLocalRuntimeConfigured())return (await localKoreaFacets())!.colors;
    if(m==='china'&&chinaLocalRuntimeConfigured())return (await localChinaFacets())!.colors;
    if(green&&m==='japan')return (await readGreenCorner()).items.map(row=>colorName(row.color)).filter(Boolean);
    if(await usesAjesMarket(m)){const result=await readAjesColorDirectory(ajesClient,{table:m==='japan'?'stats':m},ip);partial ||= result.stale;return result.colors.map(colorName);}

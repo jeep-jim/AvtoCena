@@ -7,7 +7,8 @@ test('KCar calendar date controls age while next model year remains separate', (
   assert.equal(evidence.year.value, 2024); assert.equal(evidence.modelYear.value, 2025);
   assert.equal(evidence.year.status, 'exact');
   const old = kcarSpecificationEvidence({ regModelYear: '2020', manufactureDate: '201911' });
-  assert.equal(isCatalogYearAllowed(old.year.value, 'korea'), false);
+  assert.equal(isCatalogYearAllowed(old.year.value, 'korea'), true);
+  assert.equal(isCatalogYearAllowed(kcarSpecificationEvidence({regModelYear:'2015',manufactureDate:'201411'}).year.value, 'korea'), false);
 });
 test('KCar malformed dates remain ambiguous instead of falling back to a newer model year', () => {
   for (const manufactureDate of ['202413', '202400', '2024unknown', '2025-2026', '20240200', '20240230']) {

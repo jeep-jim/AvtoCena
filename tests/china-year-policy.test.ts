@@ -30,5 +30,6 @@ test('publication year gate accepts the same China lower boundary as intake',()=
  }
  assert.equal(isCatalogYearAllowed(2013,'china'),false);
  assert.equal(catalogMinYearForMarket('japan'),2008);
- for(const market of ['korea','europe','georgia'])assert.equal(catalogMinYearForMarket(market),new Date(Date.now()+7*3600000).getUTCFullYear()-6);
+ assert.equal(catalogMinYearForMarket('korea'),2015);
+ for(const market of ['europe','georgia'])assert.equal(catalogMinYearForMarket(market),new Date(Date.now()+7*3600000).getUTCFullYear()-6);
 });
