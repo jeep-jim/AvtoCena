@@ -65,19 +65,46 @@ export async function prepareKoreaGeneration({root,runtimeRoot,runnerTemp,plan,o
   const directory = path.join(runnerTemp,'korea-work-' + owner.runId + '-' + owner.attempt);
   await fs.mkdir(directory,{mode:0o700});
   const policy = JSON.parse(await fs.readFile(path.join(root,'data/catalog/refresh-policy-v1.json')));
-  const assertEnabled = async () => { await assertAuthority(); return assertKoreaCollectionEnabled(await storage.readControls(),policy); };
+  let controlFailure;
+  const assertEnabled = async () => {
+    let stage = 'lease',controls;
+    try {
+      await assertAuthority();
+      stage = 'controls_read'; controls = await storage.readControls();
+      stage = 'owner_switch'; return assertKoreaCollectionEnabled(controls,policy);
+    } catch (error) {
+      controlFailure = {phase:'source_controls',stage,errorCode:safe(error)};
+      const diagnostic = error?.storageDiagnostic;
+      if (diagnostic && ['GET','HEAD','PUT','POST'].includes(diagnostic.method)
+        && ['controls','lease','source','storage'].includes(diagnostic.area)
+        && Number.isInteger(diagnostic.attempts) && diagnostic.attempts >= 0 && diagnostic.attempts <= 3) {
+        controlFailure.storageDiagnostic = {method:diagnostic.method,area:diagnostic.area,attempts:diagnostic.attempts};
+        if (Number.isInteger(diagnostic.httpStatus) && diagnostic.httpStatus >= 100 && diagnostic.httpStatus <= 599)
+          controlFailure.storageDiagnostic.httpStatus = diagnostic.httpStatus;
+        if (typeof diagnostic.transportCode === 'string' && /^(?:ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|UND_ERR_CONNECT_TIMEOUT|UND_ERR_HEADERS_TIMEOUT|UND_ERR_BODY_TIMEOUT|UND_ERR_SOCKET|TIMEOUT|REQUEST_TIMEOUT|DEADLINE|UNCLASSIFIED)$/.test(diagnostic.transportCode))
+          controlFailure.storageDiagnostic.transportCode = diagnostic.transportCode;
+      }
+      if (stage === 'owner_switch') controlFailure.switches = {marketEnabled:controls?.markets?.korea?.enabled === true,
+        sourceEnabled:controls?.sources?.encar_feed?.enabled === true,policyPaused:policy.pausedMarkets?.korea === true};
+      onProgress(controlFailure); error.koreaPreparation = controlFailure; throw error;
+    }
+  };
   await assertEnabled();
   const mirror = await createKoreaSourceDiskMirror({identity,directory:path.join(directory,'source'),storage:storage.source});
   const request = createKoreaPaidSourceAdapter({apiKey:environment.AUTO_API_ENCAR_KEY,fetchImpl:fetch,
     assertEnabled,deadlineAt,requestDelayMs:200});
-  let pages = 0;
+  let pages = 0,providerRows = 0;
   onProgress({phase:'korea_source_started',minimumYear:2015});
-  const summary = await collectKoreaSource({identity,storage:mirror.storage,assertEnabled,deadlineAt,
+  let summary;
+  try { summary = await collectKoreaSource({identity,storage:mirror.storage,assertEnabled,deadlineAt,
     now:() => new Date().toISOString(),request:async descriptor => {
       const value = await request(descriptor); pages++;
-      if (pages === 1 || pages % 100 === 0) onProgress({phase:'korea_source_pages',pages});
+      if (Array.isArray(value?.result)) providerRows += value.result.length;
+      if (pages === 1 || pages % 10 === 0) onProgress({phase:'korea_source_pages',pages,providerRows});
       return value;
-    }});
+    }}); } catch (error) {
+    error.koreaPreparation = {...(controlFailure ?? {phase:'source_capture'}),providerPages:pages,providerRows}; throw error;
+  }
   need(summary.sourceComplete === true,'source_incomplete');
   const local = await mirror.seal(summary);
   onProgress({phase:'korea_source_complete',pages:summary.pages,rows:summary.count});

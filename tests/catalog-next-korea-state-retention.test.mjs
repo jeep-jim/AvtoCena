@@ -23,6 +23,33 @@ test('state accepts a lost write acknowledgement only after exact stored bytes r
   assert.equal((await f.state.read('intent')).value.status,'committed');f.assertForeign();
 });
 
+test('a failed fresh lease read preserves only validated storage diagnosis and never releases or writes on that failure',async()=>{
+  const f=koreaStateFixture(),lease=await f.lease(),writes=f.mutations().length;
+  for(const outcome of [{httpStatus:403},{transportCode:'ECONNRESET'},{transportCode:'TIMEOUT'}]){
+    const diagnostic={method:'GET',area:'lease',attempts:outcome.httpStatus?1:3,...outcome};
+    const upstream=Object.assign(Error('private-url credential body'),{cause:Error('private cause'),storageDiagnostic:diagnostic});
+    let reads=0;f.hooks.beforeRead=key=>{assert.equal(key,KOREA_STATE_KEYS.lease);reads++;throw upstream;};
+    await assert.rejects(()=>f.state.assertLease(lease),error=>{
+      assert.equal(error.message,'korea_state_read_failed');assert.equal(error.cause,undefined);
+      assert.deepEqual(error.storageDiagnostic,diagnostic);assert.notEqual(error.storageDiagnostic,diagnostic);
+      assert.equal(Object.isFrozen(error.storageDiagnostic),true);assert.doesNotMatch(JSON.stringify(error),/private|credential|body/);return true;
+    });
+    assert.equal(reads,1);assert.equal(f.mutations().length,writes);
+  }
+  for(const diagnostic of [
+    {method:'GET',area:'lease',attempts:1,httpStatus:403,key:'private key'},
+    {method:'GET',area:'lease',attempts:1,transportCode:'private-code'},
+    {method:'GET',area:'lease',attempts:1,transportCode:{toString:()=> 'TIMEOUT',key:'private key'}},
+    {method:'GET',area:'lease',attempts:4,httpStatus:503},
+  ]){
+    f.hooks.beforeRead=()=>{throw Object.assign(Error('private-detail'),{storageDiagnostic:diagnostic});};
+    await assert.rejects(()=>f.state.assertLease(lease),error=>{
+      assert.equal(error.message,'korea_state_read_failed');assert.equal(error.storageDiagnostic,undefined);return true;
+    });
+  }
+  assert.equal(f.mutations().length,writes);f.assertForeign();
+});
+
 test('a missing write readback fails without repeating the write or accepting another generation',async()=>{
   const f=koreaStateFixture(),lease=await f.lease();
   const intent=await f.state.reserve({lease,previousAccepted:await f.state.read('accepted'),candidate:koreaTestReference(),nonce:'b'.repeat(32)});

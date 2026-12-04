@@ -5,11 +5,17 @@ import {KOREA_REG_ROOT,koreaObjectKey,koreaObjectPrefix,koreaImmutableKey} from 
 import {parseKoreaObjectList} from './korea-reg-list.mjs';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-const need = (v,c) => { if (!v) throw Error('korea_storage_' + c); };
+const failure = (code,diagnostic) => {
+  const error = Error('korea_storage_' + code);
+  if (diagnostic) Object.defineProperty(error,'storageDiagnostic',{value:Object.freeze(diagnostic),enumerable:true});
+  return error;
+};
+const need = (v,c,diagnostic) => { if (!v) throw failure(c,diagnostic); };
 const ETAG = /^"[^"\x00-\x20\x7f]{1,250}"$/;
 const MiB = 1024 ** 2, SETTINGS = new Set(['catalog/operations/collection-controls-v1.json']);
 const transient = new Set(['ECONNRESET','ETIMEDOUT','EAI_AGAIN','ECONNREFUSED',
   'ENETUNREACH','EHOSTUNREACH','UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT','UND_ERR_SOCKET']);
+const transientStatus = new Set([408,425,429,500,502,503,504]);
 const escaped = value => value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&apos;');
 
 /** Private REG transport with bounded GET retries and single conditional writes.
@@ -30,32 +36,53 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
       else koreaObjectKey(key);
     }
     const target = '/avtocena-staging-8120751' + (key === null ? '' : '/migration-staging/full-20261011/' + key);
-    const deadline = clock() + 60000, attempts = method === 'GET' || method === 'HEAD' ? 3 : 1;
+    const readOnly = method === 'GET' || method === 'HEAD';
+    const deadline = clock() + 60000, attempts = readOnly ? 3 : 1;
+    const area = settings ? 'controls' : key === KOREA_REG_ROOT + 'lease.json' ? 'lease'
+      : (key ?? query.prefix ?? '').includes('/source/') ? 'source' : 'storage';
+    const diagnostic = (attempt,outcome) => ({method,area,...outcome,attempts:attempt});
     for (let attempt = 1; ; attempt++) {
-      const remaining = deadline - clock(); need(remaining > 0,'deadline');
+      let remaining = deadline - clock();
+      need(remaining > 0,'deadline',diagnostic(attempt - 1,{transportCode:'DEADLINE'}));
       const signed = signRawGcS3Request({method,host:'s3.regru.cloud',path:target,query,body:body ?? '',headers,
         region:'us-east-1',accessKeyId,secretAccessKey,at:clock()});
-      const signal = AbortSignal.timeout(remaining); let response;
+      remaining = deadline - clock();
+      need(remaining > 0,'deadline',diagnostic(attempt - 1,{transportCode:'DEADLINE'}));
+      const signal = AbortSignal.timeout(Math.min(readOnly ? 20000 : 60000,remaining));
+      let response,stopped;
       try {
         response = await fetcher('https://s3.regru.cloud' + signed.canonicalPath +
           (signed.canonicalQuery ? '?' + signed.canonicalQuery : ''),
         {method,headers:signed.headers,body,redirect:'error',signal});
-        const chunks = []; let count = 0;
-        for await (const part of response.body ?? []) {
-          count += part.byteLength; need(count <= limit,'response_size'); chunks.push(Buffer.from(part));
+        if (readOnly && transientStatus.has(response.status)) {
+          // Headers establish this retryable read outcome. Do not retain an
+          // error body or let draining it consume the remaining request budget.
+          try { void response.body?.cancel().catch(() => {}); } catch {}
+          stopped = failure('http',diagnostic(attempt,{httpStatus:response.status}));
+        } else {
+          const chunks = []; let count = 0;
+          for await (const part of response.body ?? []) {
+            count += part.byteLength; need(count <= limit,'response_size'); chunks.push(Buffer.from(part));
+          }
+          if (signal.aborted || clock() >= deadline) {
+            stopped = failure(response ? 'incomplete' : 'transport',diagnostic(attempt,
+              {transportCode:clock() >= deadline ? 'DEADLINE' : 'TIMEOUT'}));
+          } else return {status:response.status,data:Buffer.concat(chunks,count),etag:response.headers.get('etag'),
+            storageDiagnostic:diagnostic(attempt,{httpStatus:response.status})};
         }
-        return {status:response.status,data:Buffer.concat(chunks,count),etag:response.headers.get('etag')};
       } catch (error) {
         const code = error?.cause?.code ?? error?.code;
         const retry = signal.aborted || transient.has(code);
-        if (attempt >= attempts || !retry || response && ![200,404].includes(response.status)
-          || deadline - clock() <= 250) throw Error('korea_storage_' + (response ? 'incomplete' : 'transport'));
-        await pause(250);
+        stopped = failure(response ? 'incomplete' : 'transport',diagnostic(attempt,
+          {transportCode:signal.aborted ? 'TIMEOUT' : transient.has(code) ? code : 'UNCLASSIFIED'}));
+        if (!retry || response && ![200,404].includes(response.status)) throw stopped;
       }
+      if (attempt >= attempts || deadline - clock() <= 250) throw stopped;
+      await pause(250);
     }
   }
   async function assertPrivateBucket() {
-    const acl = await request('GET',null,{query:{acl:''},limit:64*1024}); need(acl.status === 200,'bucket_acl');
+    const acl = await request('GET',null,{query:{acl:''},limit:64*1024}); need(acl.status === 200,'bucket_acl',acl.storageDiagnostic);
     const owner = privateOwnerAcl(acl.data.toString());
     const policy = await request('GET',null,{query:{policy:''},limit:64*1024});
     const current = {owner,policySha256:nonGrantingPolicy(policy.status,policy.data.toString())};
@@ -66,11 +93,11 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
     need(privacy,'privacy_not_checked'); koreaObjectKey(key);
     const acl = await request('GET',key,{query:{acl:''},limit:64*1024});
     if (acl.status === 404) {
-      const missing = await request('GET',key); need(missing.status === 404,'missing_changed');
+      const missing = await request('GET',key); need(missing.status === 404,'missing_changed',missing.storageDiagnostic);
       return {found:false,etag:null,data:null};
     }
-    need(acl.status === 200 && privateOwnerAcl(acl.data.toString()) === privacy.owner,'object_acl');
-    const result = await request('GET',key); need(result.status === 200 && ETAG.test(result.etag ?? ''),'read');
+    need(acl.status === 200 && privateOwnerAcl(acl.data.toString()) === privacy.owner,'object_acl',acl.storageDiagnostic);
+    const result = await request('GET',key); need(result.status === 200 && ETAG.test(result.etag ?? ''),'read',result.storageDiagnostic);
     return {found:true,etag:result.etag,data:result.data};
   }
   async function write(key,bytes,condition) {
@@ -85,8 +112,8 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
       headers['if-match'] = condition.ifMatch.slice(1,-1);
     }
     const result = await request('PUT',key,{body:bytes,headers,limit:64*1024});
-    need(result.status !== 409 && result.status !== 412,'conflict');
-    need(result.status === 200 || result.status === 201,'write');
+    need(result.status !== 409 && result.status !== 412,'conflict',result.storageDiagnostic);
+    need(result.status === 200 || result.status === 201,'write',result.storageDiagnostic);
   }
   async function list(prefix) {
     need(privacy,'privacy_not_checked'); koreaObjectPrefix(prefix);
@@ -94,7 +121,7 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
     for (;;) {
       const query = {'list-type':'2','max-keys':'1000','prefix':'migration-staging/full-20261011/' + prefix,'encoding-type':'url'};
       if (cursor !== null) query['continuation-token'] = cursor;
-      const result = await request('GET',null,{query,limit:2*MiB}); need(result.status === 200,'list');
+      const result = await request('GET',null,{query,limit:2*MiB}); need(result.status === 200,'list',result.storageDiagnostic);
       const page = parseKoreaObjectList(result.data.toString(),{prefix,maxKeys:1000,cursor});
       for (const row of page.objects) { need(!seenKeys.has(row.key),'list_duplicate'); seenKeys.add(row.key); all.push(row); }
       if (!page.truncated) return all;
@@ -113,15 +140,15 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
     const body = Buffer.from('<Delete><Object><Key>' + escaped('migration-staging/full-20261011/' + key) + '</Key></Object><Quiet>false</Quiet></Delete>');
     const result = await request('POST',null,{query:{delete:''},body,limit:64*1024,
       headers:{'content-type':'application/xml','content-md5':createHash('md5').update(body).digest('base64')}});
-    need(result.status === 200 && !result.data.toString().includes('<Error>'),'delete');
+    need(result.status === 200 && !result.data.toString().includes('<Error>'),'delete',result.storageDiagnostic);
     const after = await read(key); need(!after.found,'delete_not_confirmed');
     return {removed:true,absent:true};
   }
   async function readControls() {
     need(privacy,'privacy_not_checked');
     const result = await request('GET','catalog/operations/collection-controls-v1.json',{settings:true,limit:MiB});
-    need(result.status === 200,'controls');
-    try { return JSON.parse(result.data); } catch { throw Error('korea_storage_controls_json'); }
+    need(result.status === 200,'controls',result.storageDiagnostic);
+    try { return JSON.parse(result.data); } catch { throw failure('controls_json',result.storageDiagnostic); }
   }
   const source = Object.freeze({
     async read(key) { const row = await read(key); return row.data; },

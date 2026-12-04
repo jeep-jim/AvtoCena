@@ -207,6 +207,8 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
     return report;
   } catch (error) {
     report.status = 'failed'; report.errorCode = safe(error);
+    if (error?.koreaPreparation && ['source_controls','source_capture'].includes(error.koreaPreparation.phase))
+      report.preparation = error.koreaPreparation;
     if (pointerPublished && !remoteCommitted && manager && intent?.value?.candidate) {
       try {
         const current = await manager.state.read('accepted');

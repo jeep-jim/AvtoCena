@@ -7,6 +7,8 @@ const environment={YC_OBJECT_STORAGE_ENDPOINT:'https://s3.regru.cloud',YC_OBJECT
   YC_OBJECT_STORAGE_ACCESS_KEY_ID:'synthetic-key',YC_OBJECT_STORAGE_SECRET_ACCESS_KEY:'synthetic-secret'};
 const ROOT='catalog/market-rebuild/v1/korea/',PHYSICAL='/avtocena-staging-8120751/migration-staging/full-20261011/';
 const SOURCE=ROOT+'runs/123/1/source/',GENERATION=ROOT+'runs/123/1/generation/';
+const CONTROLS='catalog/operations/collection-controls-v1.json';
+const TRANSIENT_HTTP=[408,425,429,500,502,503,504];
 const acl=owner=>`<AccessControlPolicy><Owner><ID>${owner}</ID></Owner><AccessControlList><Grant><Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="CanonicalUser"><ID>${owner}</ID></Grantee><Permission>FULL_CONTROL</Permission></Grant></AccessControlList></AccessControlPolicy>`;
 const noPolicy='<Error><Code>NoSuchBucketPolicy</Code></Error>';
 const transport=()=>Object.assign(Error('synthetic_transport'),{cause:{code:'ECONNRESET'}});
@@ -18,7 +20,7 @@ function fixture(){
   const put=(key,raw)=>objects.set(key,{data:Buffer.from(raw),etag:'"e'+(++version)+'"'});
   const fetcher=async(input,options)=>{
     const url=new URL(input),key=url.pathname.startsWith(PHYSICAL)?url.pathname.slice(PHYSICAL.length):null;
-    const row={method:options.method,key,url,headers:options.headers,body:options.body};requests.push(row);
+    const row={method:options.method,key,url,headers:options.headers,body:options.body,signal:options.signal};requests.push(row);
     assert.equal(url.origin,'https://s3.regru.cloud');assert.equal(options.redirect,'error');
     assert.match(options.headers.authorization,/^AWS4-HMAC-SHA256 /);assert.equal(options.signal.aborted,false);
     const injected=await hooks.before?.(row);if(injected)return injected;
@@ -96,6 +98,90 @@ test('storage GET retries only known transport failures within three attempts an
   await assert.rejects(()=>f.storage.read(SOURCE+'complete.json'),/transport/);assert.equal(reads,3);
   reads=0;f.hooks.before=row=>{if(row.key===SOURCE+'complete.json'&&!row.url.search){reads++;f.advance(60001);throw transport();}};
   await assert.rejects(()=>f.storage.read(SOURCE+'complete.json'),/transport/);assert.equal(reads,1);
+});
+
+test('transient HTTP reads recover, stop after three attempts, and report only safe status metadata',async()=>{
+  for(const status of TRANSIENT_HTTP){
+    const f=fixture();await f.storage.assertPrivateBucket();f.put(CONTROLS,JSON.stringify({korea:true}));let reads=0;
+    f.hooks.before=row=>{if(row.key===CONTROLS&&++reads===1)return new Response('private error body',{status});};
+    assert.deepEqual(await f.storage.readControls(),{korea:true});assert.equal(reads,2);assert.deepEqual(f.pauses,[250]);
+    // Every controls observation is fresh, including after a recovered read.
+    f.put(CONTROLS,JSON.stringify({korea:false}));assert.deepEqual(await f.storage.readControls(),{korea:false});
+    assert.equal(reads,3);assert.equal(f.mutations().length,0);
+  }
+  const f=fixture();await f.storage.assertPrivateBucket();let reads=0;
+  f.hooks.before=row=>{if(row.key===CONTROLS){reads++;return new Response('secret-key private-url body',{status:503});}};
+  await assert.rejects(()=>f.storage.readControls(),error=>{
+    assert.equal(error.message,'korea_storage_http');
+    assert.deepEqual(error.storageDiagnostic,{method:'GET',area:'controls',httpStatus:503,attempts:3});
+    assert.equal(Object.isFrozen(error.storageDiagnostic),true);assert.equal(error.cause,undefined);
+    assert.doesNotMatch(JSON.stringify(error),/secret|private-url|body|collection-controls/);return true;
+  });
+  assert.equal(reads,3);assert.deepEqual(f.pauses,[250,250]);
+  for(const [key,area,read] of [[CONTROLS,'controls',()=>f.storage.readControls()],
+    [ROOT+'lease.json','lease',()=>f.storage.read(ROOT+'lease.json')],
+    [SOURCE+'complete.json','source',()=>f.storage.source.read(SOURCE+'complete.json')]]){
+    let denied=0;f.hooks.before=row=>{if(row.key===key){denied++;return new Response('private-denial',{status:403});}};
+    const pauses=f.pauses.length;
+    await assert.rejects(read,error=>{
+      assert.deepEqual(error.storageDiagnostic,{method:'GET',area,httpStatus:403,attempts:1});return true;
+    });
+    assert.equal(denied,1);assert.equal(f.pauses.length,pauses);
+  }
+  f.hooks.before=row=>{if(row.key===CONTROLS)throw Object.assign(Error('private-url credential'),{code:'private-custom-code'});};
+  await assert.rejects(()=>f.storage.readControls(),error=>{
+    assert.deepEqual(error.storageDiagnostic,{method:'GET',area:'controls',transportCode:'UNCLASSIFIED',attempts:1});
+    assert.doesNotMatch(JSON.stringify(error),/private|credential/);return true;
+  });
+});
+
+test('read attempt timeouts leave room to recover and cannot extend the original sixty-second deadline',async t=>{
+  const recovering=fixture(),exhausting=fixture(),late=fixture();
+  for(const f of [recovering,exhausting,late]){
+    await f.storage.assertPrivateBucket();f.put(CONTROLS,JSON.stringify({korea:true}));
+  }
+  const signals=[];
+  t.mock.method(AbortSignal,'timeout',ms=>{
+    const controller=new AbortController();signals.push({ms,controller});return controller.signal;
+  });
+  let recoveredReads=0;
+  recovering.hooks.before=row=>{if(row.key===CONTROLS&&++recoveredReads<3){
+    const attempt=signals.at(-1);assert.equal(row.signal,attempt.controller.signal);
+    recovering.advance(attempt.ms);attempt.controller.abort();throw Error('private timeout detail');
+  }};
+  assert.deepEqual(await recovering.storage.readControls(),{korea:true});assert.equal(recoveredReads,3);
+  assert.deepEqual(signals.map(row=>row.ms),[20000,20000,19500]);assert.deepEqual(recovering.pauses,[250,250]);
+  signals.length=0;let failedReads=0;
+  exhausting.hooks.before=row=>{if(row.key===CONTROLS){
+    failedReads++;const attempt=signals.at(-1);exhausting.advance(attempt.ms);attempt.controller.abort();throw transport();
+  }};
+  await assert.rejects(()=>exhausting.storage.readControls(),error=>{
+    assert.deepEqual(error.storageDiagnostic,{method:'GET',area:'controls',transportCode:'TIMEOUT',attempts:3});return true;
+  });
+  assert.equal(failedReads,3);assert.deepEqual(signals.map(row=>row.ms),[20000,20000,19500]);
+  assert.equal(signals.reduce((sum,row)=>sum+row.ms,0)+exhausting.pauses.reduce((sum,ms)=>sum+ms,0),60000);
+  signals.length=0;let lateReads=0;
+  late.hooks.before=row=>{if(row.key===CONTROLS){lateReads++;late.advance(60001);return new Response('private',{status:503});}};
+  await assert.rejects(()=>late.storage.readControls(),error=>{
+    assert.deepEqual(error.storageDiagnostic,{method:'GET',area:'controls',httpStatus:503,attempts:1});return true;
+  });
+  assert.equal(lateReads,1);assert.deepEqual(late.pauses,[]);
+  assert.equal(recovering.mutations().length+exhausting.mutations().length+late.mutations().length,0);
+});
+
+test('transient HTTP statuses never replay a conditional PUT or an immutable delete POST',async()=>{
+  for(const method of ['PUT','POST'])for(const status of TRANSIENT_HTTP){
+    const f=fixture();await f.storage.assertPrivateBucket();
+    const key=SOURCE+'complete.json';f.put(key,'private-source');const before=await f.storage.read(key);
+    f.hooks.before=row=>{if(row.method===method)return new Response('private response body',{status});};
+    const operation=method==='PUT'?()=>f.storage.write(ROOT+'lease.json',Buffer.from('lease'),{ifNoneMatch:'*'})
+      :()=>f.storage.remove(key,{ifMatch:before.etag});
+    await assert.rejects(operation,error=>{
+      assert.deepEqual(error.storageDiagnostic,{method,area:method==='PUT'?'lease':'storage',httpStatus:status,attempts:1});return true;
+    });
+    assert.equal(f.mutations().length,1);assert.equal(f.mutations()[0].method,method);assert.deepEqual(f.pauses,[]);
+    assert.equal(f.objects.get(key).data.toString(),'private-source');
+  }
 });
 
 test('source listing follows every prefix page and retains complete/start/page/receipt keys',async()=>{

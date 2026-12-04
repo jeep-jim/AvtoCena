@@ -15,6 +15,19 @@ const integer=value=>Number.isSafeInteger(value)&&value>=0;
 const copy=value=>structuredClone(value);
 const owner=value=>object(value)&&ID.test(value.runId??'')&&ID.test(value.attempt??'')&&REV.test(value.revision??'');
 const empty=()=>({found:false,etag:null,sha256:null,value:null});
+function storageReadFailure(cause){
+  const error=Error('korea_state_read_failed'),value=cause?.storageDiagnostic;
+  if(!object(value)||Object.keys(value).some(key=>!['method','area','attempts','httpStatus','transportCode'].includes(key))
+    ||!['GET','HEAD','PUT','POST'].includes(value.method)||!['controls','lease','source','storage'].includes(value.area)
+    ||!integer(value.attempts)||value.attempts>3)return error;
+  const status=Object.hasOwn(value,'httpStatus'),code=Object.hasOwn(value,'transportCode');
+  if(status===code)return error;
+  if(status&&(!Number.isInteger(value.httpStatus)||value.httpStatus<100||value.httpStatus>599))return error;
+  if(code&&(typeof value.transportCode!=='string'||!/^(?:ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|UND_ERR_CONNECT_TIMEOUT|UND_ERR_HEADERS_TIMEOUT|UND_ERR_BODY_TIMEOUT|UND_ERR_SOCKET|TIMEOUT|REQUEST_TIMEOUT|DEADLINE|UNCLASSIFIED)$/.test(value.transportCode)))return error;
+  const diagnostic={method:value.method,area:value.area,attempts:value.attempts,
+    ...(status?{httpStatus:value.httpStatus}:{transportCode:value.transportCode})};
+  Object.defineProperty(error,'storageDiagnostic',{value:Object.freeze(diagnostic),enumerable:true});return error;
+}
 
 export function koreaGenerationRoot(value){
   const match=/^gen_korea_([1-9]\d*)_([1-9]\d*)$/.exec(typeof value==='string'?value:value?.generationId);
@@ -68,7 +81,7 @@ export function createKoreaState({storage,now=()=>new Date().toISOString()}={}){
   const at=()=>{const value=now();need(time(value),'clock');return value;};
   const read=async name=>{
     need(Object.hasOwn(KOREA_STATE_KEYS,name),'scope');let raw;
-    try{raw=await storage.read(KOREA_STATE_KEYS[name]);}catch{throw Error('korea_state_read_failed');}
+    try{raw=await storage.read(KOREA_STATE_KEYS[name]);}catch(error){throw storageReadFailure(error);}
     need(object(raw)&&typeof raw.found==='boolean','storage_observation');
     if(!raw.found){need(raw.etag===null&&(raw.data===null||raw.data===undefined),'storage_absent');return empty();}
     need(raw.data instanceof Uint8Array&&raw.data.length>0&&raw.data.length<=512*1024,'document_size');
