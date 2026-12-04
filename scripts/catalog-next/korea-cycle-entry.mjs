@@ -9,7 +9,8 @@ import {safeKoreaStorageDiagnostic,safeKoreaImmutableDiagnostic} from './korea-i
 import {createKoreaState,KOREA_LEASE_MS} from './korea-state.mjs';
 import {koreaRefreshDecision} from './korea-cadence.mjs';
 import {enqueueKoreaRetention} from './korea-retention.mjs';
-import {readKoreaPlans,checkoutKoreaRuntime,prepareKoreaGeneration,sealKoreaFile} from './korea-prepare.mjs';
+import {readKoreaPlans,checkoutKoreaRuntime,prepareKoreaGeneration,sealKoreaFile,
+  koreaServingObservationParameters,checkedKoreaServingRuntimeObservation} from './korea-prepare.mjs';
 import {createPrivateKoreaGenerationStorage} from './korea-private-storage.mjs';
 import {restorePrivateKoreaGeneration} from './korea-private-generation.mjs';
 import {openKoreaDataSsh} from './korea-data-ssh.mjs';
@@ -115,18 +116,29 @@ async function restoreCandidate({reference,storage,temporary}) {
 
 export async function runKoreaCycle({root = ROOT,environment = process.env,finalize = false,sourceDeadlineAt} = {}) {
   const invocation = verifyKoreaInvocation({root,environment,finalize});
-  const {plan} = await readKoreaPlans(root),temporary = await fs.realpath(environment.RUNNER_TEMP);
+  const {plan,servingRuntimeShas} = await readKoreaPlans(root),temporary = await fs.realpath(environment.RUNNER_TEMP);
   const runtimeRoot = path.join(temporary,'korea-runtime-' + plan.runtimeSha);
   const report = {version:1,kind:'korea-cycle-report-v1',market:'korea',minimumYear:2015,intervalHours:48,
     completed:false,published:false,status:'starting',runtimeSha:plan.runtimeSha,leaseReleased:false};
   const storage = createKoreaRegStorage({environment});
   let manager,session,pointerPublished = false,intent,accepted,remoteCommitted = false;
+  let servingRuntimeSha = plan.runtimeSha;
+  const hostPlan = () => ({...plan,runtimeSha:servingRuntimeSha});
   try {
     await storage.assertPrivateBucket();
     const owner = {runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
     manager = await createKoreaLeaseManager({storage,owner});
     const {state,lease,run,assertAuthority} = manager;
     [accepted,intent] = await Promise.all([state.read('accepted'),state.read('intent')]);
+    if (servingRuntimeShas.length > 1) {
+      need(accepted.found,'serving_successor_before_bootstrap');
+      session = await hostSession(root,temporary,environment);
+      const observed = await session.call('observe',koreaServingObservationParameters(servingRuntimeShas));
+      servingRuntimeSha = checkedKoreaServingRuntimeObservation(observed,servingRuntimeShas);
+      await session.close(); session = null;
+      report.pricingRuntimeSha = plan.runtimeSha;
+      report.servingRuntimeSha = servingRuntimeSha;
+    }
     let replacement;
     if (isRejectedKoreaBootstrap(intent.value?.candidate)) {
       need(!finalize,'rejected_bootstrap');
@@ -178,25 +190,25 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
         return report;
       }
       session = await hostSession(root,temporary,environment);
-      let observed = await session.call('observe',{runtimeSha:plan.runtimeSha});
+      let observed = await session.call('observe',{runtimeSha:servingRuntimeSha});
       if (!samePair(observed.pointer?.current,intent.value.candidate)) {
         need(!finalize && samePair(observed.pointer?.current,intent.value.previous.value?.current),'pending_host_state');
         const saved = await restoreCandidate({reference:intent.value.candidate,storage,temporary});
         await installGeneration({session,reference:intent.value.candidate,paths:saved.paths,
-          previous:intent.value.previous.value,plan,nonce:intent.value.nonce,bootstrap:false,assertAuthority,onProgress:log});
+          previous:intent.value.previous.value,plan:hostPlan(),nonce:intent.value.nonce,bootstrap:false,assertAuthority,onProgress:log});
         pointerPublished = true;
-        observed = await session.call('observe',{runtimeSha:plan.runtimeSha});
+        observed = await session.call('observe',{runtimeSha:servingRuntimeSha});
       }
       const resolved = await run(() => state.reconcile({lease,intent,readPublished:async () => observed.pointer,
         verifyPublished:async ({reference}) => session.call('verify_reference',{
-          runtimeSha:plan.runtimeSha,generation:pair(reference),nonce:intent.value.nonce})}));
+          runtimeSha:servingRuntimeSha,generation:pair(reference),nonce:intent.value.nonce})}));
       need(resolved.completed === true && resolved.published === true,'reconciliation_pending');
       accepted = resolved.accepted; intent = resolved.intent; remoteCommitted = true;
       report.status = 'accepted'; report.published = true;
     } else if (finalize) {
       need(accepted.found,'finalize_missing');
       session = await hostSession(root,temporary,environment);
-      await session.call('verify_reference',{runtimeSha:plan.runtimeSha,generation:pair(accepted.value.current),nonce:accepted.value.publicationNonce});
+      await session.call('verify_reference',{runtimeSha:servingRuntimeSha,generation:pair(accepted.value.current),nonce:accepted.value.publicationNonce});
       report.status = 'already_accepted'; remoteCommitted = true;
     } else {
       const decision = koreaRefreshDecision({accepted:accepted.value,intent:intent.value});
@@ -210,7 +222,7 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
         need(preserved.completed === true,'retention_witness_not_durable');
       }
       session = await hostSession(root,temporary,environment);
-      const before = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : plan.runtimeSha});
+      const before = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : servingRuntimeSha});
       need(samePair(before.pointer?.current,accepted.value?.current),'host_state');
       await session.close(); session = null;
       const prepared = await prepareKoreaGeneration({root,runtimeRoot,runnerTemp:temporary,plan,owner,storage,environment,
@@ -225,7 +237,7 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
       intent = await run(() => state.reserve({lease,previousAccepted:accepted,candidate:prepared.reference,nonce}));
       session = await hostSession(root,temporary,environment);
       await installGeneration({session,reference:prepared.reference,paths:prepared.paths,previous:accepted.value,
-        plan,nonce,bootstrap,assertAuthority,onProgress:log});
+        plan:hostPlan(),nonce,bootstrap,assertAuthority,onProgress:log});
       pointerPublished = true;
       if (bootstrap) {
         report.completed = true; report.status = 'prepared_for_code_release'; return report;

@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createKoreaRegStorage} from './korea-reg-storage.mjs';
 import {createKoreaLeaseManager} from './korea-cycle-entry.mjs';
-import {readKoreaPlans} from './korea-prepare.mjs';
+import {readKoreaPlans,koreaServingObservationParameters,checkedKoreaServingRuntimeObservation} from './korea-prepare.mjs';
 import {maintainKoreaRetention,enqueueKoreaRetention} from './korea-retention.mjs';
 import {collectKoreaGeneration} from './korea-generation-gc.mjs';
 import {collectKnownFailedKoreaSource} from './korea-failed-source-gc.mjs';
@@ -52,7 +52,7 @@ export function verifyKoreaRetentionInvocation({root = ROOT,environment = proces
 }
 
 export async function runKoreaRetention({root = ROOT,environment = process.env} = {}) {
-  const invocation = verifyKoreaRetentionInvocation({root,environment}),{plan} = await readKoreaPlans(root);
+  const invocation = verifyKoreaRetentionInvocation({root,environment}),{plan,servingRuntimeShas} = await readKoreaPlans(root);
   const storage = createKoreaRegStorage({environment}); let manager,host,report,enqueued;
   try {
     await storage.assertPrivateBucket();
@@ -65,8 +65,9 @@ export async function runKoreaRetention({root = ROOT,environment = process.env} 
     if (enqueued.completed !== true) throw Object.assign(Error(enqueued.errorCode ?? 'korea_retention_entry_enqueue_pending'),
       {storageDiagnostic:enqueued.storageDiagnostic});
     const directory = await fs.mkdtemp(path.join(await fs.realpath(environment.RUNNER_TEMP),'korea-retention-ssh-'));
-    host = await openKoreaDataSsh({root,directory,privateKey:environment.SSH_PRIVATE_KEY}); host.runtimeSha = plan.runtimeSha;
-    const observed = await host.call('observe',{runtimeSha:plan.runtimeSha});
+    host = await openKoreaDataSsh({root,directory,privateKey:environment.SSH_PRIVATE_KEY});
+    const observed = await host.call('observe',koreaServingObservationParameters(servingRuntimeShas));
+    host.runtimeSha = checkedKoreaServingRuntimeObservation(observed,servingRuntimeShas);
     need(observed.pointer?.current?.generationId === accepted.value.current.generationId
       && observed.pointer?.current?.manifestSha256 === accepted.value.current.manifestSha256,'host_accepted');
     const readPins = createKoreaRetentionPinReader(host);
@@ -81,9 +82,13 @@ export async function runKoreaRetention({root = ROOT,environment = process.env} 
         pending:0,collected:0,deletedObjects:0,deletedBytes:0,alreadyAbsentObjects:0,
         completionReceiptsWritten:0,completionReceiptsReused:0,
         acceptedStateWrites:0,intentStateWrites:0,providerRequests:0,applicationBuilds:0};
+    if (servingRuntimeShas.length > 1) {
+      report.pricingRuntimeSha = plan.runtimeSha;
+      report.servingRuntimeSha = host.runtimeSha;
+    }
     if (!report.completed) log({phase:'korea_retention_generation_failed',...report});
     const knownCleanup = {storage,state:manager.retentionState,lease,
-      runtimeSha:plan.runtimeSha,
+      runtimeSha:host.runtimeSha,
       verifyAcceptedPublication:({reference,nonce,runtimeSha}) => host.call('verify_reference',{runtimeSha,nonce,
         generation:{generationId:reference.generationId,manifestSha256:reference.manifestSha256}}),
       readPinnedGenerations:readPins,onProgress:log};

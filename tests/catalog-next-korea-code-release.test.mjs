@@ -10,6 +10,7 @@ import {KOREA_LOCAL_CODE_SCOPE,KOREA_LOCAL_TIMING_POLICY,KOREA_LOCAL_RETAINED_RU
 import {checkedCatalogCodeScope} from '../scripts/catalog-next/photo-code-scope.mjs';
 import {koreaLocalLiveAcceptancePassed} from '../scripts/catalog-next/korea-local-code-browser.mjs';
 import {checkedKoreaLiveSearch,checkedKoreaLiveReport} from '../scripts/catalog-next/korea-local-live.mjs';
+import {UAE_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/uae-local-code-scope.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const target={generationId:'gen_korea_123_1',manifestSha256:'a'.repeat(64)};
 const binding={runtimeSha:'b'.repeat(40),nonce:'c'.repeat(32),generationManifestSha256:'d'.repeat(64),oracleSha256:'e'.repeat(64),koreaTarget:target};
@@ -20,9 +21,9 @@ function report(){return {version:1,kind:'korea-local-browser-v1',codeScope:KORE
   identityPassed:true,readOnlyBrowserFence:true,generationPinnedPassed:true,productionMutations:0,directSupplierApiRequests:0,
   unexpectedRequests:0,apiRequests:10,siteRequests:50,elapsedMs:1500,checkedAt:'2026-12-03T21:00:00.000Z'};}
 
-test('the current Korea release runs one image producer after its exact fixture and before receipt consumption',()=>{
+test('the retained Korea release still runs one image producer after its exact fixture and before receipt consumption',()=>{
   const workflow=readFileSync(new URL('../.github/workflows/catalog-next-china-photo-release.yml',import.meta.url),'utf8');
-  const plan=JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/china-code-serving-plan.json',import.meta.url),'utf8'));
+  const plan=UAE_LOCAL_RETAINED_SERVING_PLAN;
   const scope=checkedCatalogCodeScope(plan);
   assert.equal(scope,KOREA_LOCAL_CODE_SCOPE);
   const steps=workflow.split(/\n      - /).slice(1);

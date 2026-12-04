@@ -1,0 +1,37 @@
+name: Verify independent UAE implementation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/catalog-next/uae-*'
+      - 'tests/catalog-next-uae-*'
+      - '.github/operations/catalog-next/uae-serving-plan.json'
+      - '.github/workflows/catalog-next-uae-*'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify independent source, state, retention and installer contracts
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-*.test.mjs
+          python3 -I -B tests/catalog-next-uae-data-host.test.py
+      - name: Verify the exact runtime and cross-runtime generation preparation
+        run: |
+          node --import tsx scripts/catalog-next/uae-cycle-entry.mjs --checkout
+          UAE_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/uae-serving-plan.json')).runtimeSha")
+          UAE_TEST_RUNTIME_ROOT="$RUNNER_TEMP/uae-runtime-$UAE_RUNTIME_SHA" node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-runtime-integration.test.mjs
+          cd "$RUNNER_TEMP/uae-runtime-$UAE_RUNTIME_SHA"
+          npx tsc --noEmit -p apps/web/tsconfig.json
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/uae-local-reader.test.ts

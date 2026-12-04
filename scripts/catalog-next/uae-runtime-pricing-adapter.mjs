@@ -1,0 +1,35 @@
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+/** Prepare with the exact runtime's unchanged calculation and city helpers.
+ * Caller supplies the captured FX/editorial/encyclopedia and their async scopes. */
+export async function createUaeRuntimePricingAdapter({runtimeRoot,fxBatch,editorial,encyclopedia}) {
+  if (!path.isAbsolute(runtimeRoot)) throw Error('uae_pricing_runtime_root');
+  const prices = await import(pathToFileURL(path.join(runtimeRoot,'scripts/catalog-next/uae-pricing-worker-prices.mjs')).href);
+  return async (inputs,{cities}) => {
+    const results = new Array(inputs.length), admittedInputs = [];
+    for (let index = 0; index < inputs.length; index++) {
+      const admitted = prices.enrichAndAdmitUaeOffer(inputs[index],{editorial,encyclopedia,pricingAsOf:fxBatch.receipt.pricingAsOf});
+      if (admitted.reason) results[index] = {excluded:admitted.reason};
+      else admittedInputs.push({index,offer:await prices.prepareUaeCalculation(admitted.offer)});
+    }
+    if (admittedInputs.length) {
+      const prepared = await prices.freezeUaePriceBatch(admittedInputs.map(row => row.offer),fxBatch);
+      for (let index = 0; index < prepared.length; index++) {
+        let {full,projection} = prepared[index];
+        if (full.catalogPricingMode === 'seller') {
+          if (full.totalRub !== null || projection.catalogPricingMode !== 'seller' || projection.totalRub !== null)
+            throw Error('uae_pricing_seller_projection');
+          // A completed calculation rejected by the public price gate still
+          // becomes a seller offer. Keep the saved full/list display status
+          // consistent without changing amounts, rates or its calculation.
+          full = {...full,calculationStatus:'needs_data'};
+          projection = {...projection,calculationStatus:'needs_data'};
+        }
+        const cityPatches = Object.fromEntries(cities.map(city => [city.key,prices.preparedUaeCityPatch(full,projection,city.city)]));
+        results[admittedInputs[index].index] = {full,projection,cityPatches};
+      }
+    }
+    return results;
+  };
+}

@@ -1,4 +1,5 @@
 import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_RETAINED_RUNTIME, KOREA_LOCAL_TIMING_POLICY, isKoreaLocalProfile, checkedKoreaServerTimingObservation} from './korea-local-code-scope.mjs';
+import {UAE_LOCAL_CODE_SCOPE, UAE_LOCAL_RETAINED_RUNTIME, UAE_LOCAL_TIMING_POLICY, UAE_LOCAL_EXACT_SOURCE_PROOF, isUaeLocalProfile, checkedUaeServerTimingObservation} from './uae-local-code-scope.mjs';
 import {isCatalogFilterControlsUiProfile, CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF,
   CATALOG_FILTER_CONTROLS_UI_CODE_PATHS} from './catalog-filter-controls-ui-code-scope.mjs';
 import {isJapanDetailFilterStabilityProfile, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF,
@@ -75,6 +76,9 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     need(isCatalogFilterControlsUiProfile(plan), 'catalog_filter_controls_ui_profile');
   if (plan.codeScope === KOREA_LOCAL_CODE_SCOPE || plan.retainedRuntime === KOREA_LOCAL_RETAINED_RUNTIME)
     need(isKoreaLocalProfile(plan), 'korea_local_profile');
+  if (plan.codeScope === UAE_LOCAL_CODE_SCOPE || plan.retainedRuntime === UAE_LOCAL_RETAINED_RUNTIME
+    || plan.runtimeSha === UAE_LOCAL_EXACT_SOURCE_PROOF.runtimeSha)
+    need(isUaeLocalProfile(plan), 'uae_local_profile');
   storage ??= createChinaStateStorage();
   need((await storage.assertPrivateBucket())?.verified === true, 'privacy');
   const state = createChinaState({storage, now});
@@ -83,8 +87,11 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     sourceRequests: 0, generationRestores: 0, priceCalculations: 0, generationWrites: 0,
     encyclopediaWrites: 0, otherMarketWrites: 0, deletions: 0};
   const korea = isKoreaLocalProfile(plan);
+  const uae = isUaeLocalProfile(plan);
   const observedJapanTiming = japanObservedTimingRequired(plan);
   if (korea) Object.assign(report, {codeScope:KOREA_LOCAL_CODE_SCOPE,acceptancePolicy:KOREA_LOCAL_TIMING_POLICY,
+    speedGateRequired:false,speedPassed:null,timingObserved:false});
+  if (uae) Object.assign(report, {codeScope:UAE_LOCAL_CODE_SCOPE,acceptancePolicy:UAE_LOCAL_TIMING_POLICY,
     speedGateRequired:false,speedPassed:null,timingObserved:false});
   if (observedJapanTiming) Object.assign(report, {acceptancePolicy: JAPAN_OBSERVED_TIMING_POLICY,
     speedGateRequired: false, speedPassed: null, timingObserved: false});
@@ -269,6 +276,10 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
       && equal(validateChinaGenerationReference(staged.candidate), candidate), 'staged_binding');
     if (korea) {
       report.serverTiming = checkedKoreaServerTimingObservation(staged.serverTiming, {runtimeSha:candidate.runtimeSha,nonce});
+      report.timingObserved = true;
+    }
+    if (uae) {
+      report.serverTiming = checkedUaeServerTimingObservation(staged.serverTiming, {runtimeSha:candidate.runtimeSha,nonce});
       report.timingObserved = true;
     }
     if (observedJapanTiming) {

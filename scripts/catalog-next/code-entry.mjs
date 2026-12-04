@@ -1,4 +1,5 @@
 import {isKoreaLocalProfile, KOREA_LOCAL_RETAINED_SERVING_PLAN} from './korea-local-code-scope.mjs';
+import {isUaeLocalProfile, UAE_LOCAL_RETAINED_SERVING_PLAN} from './uae-local-code-scope.mjs';
 import {isCatalogFilterControlsUiProfile} from './catalog-filter-controls-ui-code-scope.mjs';
 import {isJapanDetailFilterStabilityProfile, JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF} from './japan-detail-filter-stability-code-scope.mjs';
 import {isJapanChassisPublicDtoProfile, JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF} from './japan-chassis-public-dto-code-scope.mjs';
@@ -39,7 +40,15 @@ async function configuration(root, temporary) {
   const [pricingPlan, servingPlan, basePlan] = await Promise.all(['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json']
     .map(async name => JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name)))));
   let expectedRetainedRuntime = basePlan.runtimeSha;
-  if (isKoreaLocalProfile(servingPlan)) {
+  if (isUaeLocalProfile(servingPlan)) {
+    const archived = await readChinaDailyPlans(root);
+    need(archived.servingPlans.some(plan => isKoreaLocalProfile(plan)
+      && plan.runtimeSha === servingPlan.retainedRuntime)
+      && servingPlan.retainedRuntime === UAE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha
+      && servingPlan.pricingRuntimeSha === pricingPlan.runtimeSha
+      && servingPlan.pricingRuntimeTree === pricingPlan.runtimeTree, 'uae_plan_predecessor');
+    expectedRetainedRuntime = UAE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha;
+  } else if (isKoreaLocalProfile(servingPlan)) {
     const archived = await readChinaDailyPlans(root);
     need(archived.servingPlans.some(plan => isCatalogFilterControlsUiProfile(plan)
       && plan.runtimeSha === servingPlan.retainedRuntime)

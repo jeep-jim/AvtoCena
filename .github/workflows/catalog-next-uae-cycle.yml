@@ -1,0 +1,85 @@
+name: Refresh independent UAE catalog
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/catalog-next-uae-cycle.json]
+  schedule:
+    # Check elapsed 48 hours. An hourly clock avoids day-of-month resets and
+    # a delayed prior run accidentally turning the cadence into three days.
+    - cron: '27 * * * *'
+  workflow_dispatch:
+    inputs:
+      controller_sha:
+        description: Exact reviewed main controller commit
+        required: true
+        type: string
+  workflow_run:
+    workflows: ['Publish reviewed catalog code with accepted China data']
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: catalog-next-uae
+  cancel-in-progress: false
+  queue: max
+jobs:
+  cycle:
+    if: >-
+      github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
+      && github.run_attempt == '1'
+      && (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success'
+         && github.event.workflow_run.head_branch == 'main'
+         && github.event.workflow_run.head_repository.id == 1289722938))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    environment: regcloud-staging
+    env:
+      EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify exact invocation and UAE publication contracts before credentials
+        run: |
+          node --import tsx scripts/catalog-next/uae-cycle-entry.mjs --verify
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-*.test.mjs
+          python3 -I -B tests/catalog-next-uae-data-host.test.py
+      - name: Check out the exact reviewed UAE runtime and unchanged formulas
+        run: node --import tsx scripts/catalog-next/uae-cycle-entry.mjs --checkout
+      - name: Verify real producer to runtime contract before provider or host contact
+        run: |
+          UAE_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/uae-serving-plan.json')).runtimeSha")
+          UAE_TEST_RUNTIME_ROOT="$RUNNER_TEMP/uae-runtime-$UAE_RUNTIME_SHA" node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-runtime-integration.test.mjs
+      - name: Prepare full paid DubiCars data or finalize the installed UAE generation
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+          JSON_STORAGE_DRIVER: object
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+          AUTO_API_DUBICARS_KEY: ${{ secrets.AUTO_API_DUBICARS_KEY || secrets.AUTO_API_ENCAR_KEY || secrets.AUTO_API_CHE168_KEY }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            node --import tsx scripts/catalog-next/uae-cycle-entry.mjs --finalize
+          else
+            node --import tsx scripts/catalog-next/uae-cycle-entry.mjs --cycle
+          fi
+      - name: Save bounded aggregate result without private supplier data
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-next-uae-cycle
+          path: catalog-next-uae-cycle-report.json
+          if-no-files-found: ignore
+          retention-days: 14

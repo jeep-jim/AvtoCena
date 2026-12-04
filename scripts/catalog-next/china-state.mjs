@@ -1,5 +1,7 @@
 import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_TIMING_POLICY, KOREA_LOCAL_EXACT_SOURCE_PROOF, koreaLocalBindingReady, koreaLocalReceipt, koreaObservedTiming, checkedKoreaLocalTarget} from './korea-local-code-scope.mjs';
 import {koreaLocalLiveAcceptancePassed} from './korea-local-code-browser.mjs';
+import {UAE_LOCAL_CODE_SCOPE, UAE_LOCAL_TIMING_POLICY, UAE_LOCAL_EXACT_SOURCE_PROOF, uaeLocalBindingReady, uaeLocalReceipt, uaeObservedTiming, checkedUaeLocalTarget} from './uae-local-code-scope.mjs';
+import {uaeLocalLiveAcceptancePassed} from './uae-local-code-browser.mjs';
 import {CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME, CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE,
   CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF, catalogFilterControlsUiBindingReady} from './catalog-filter-controls-ui-code-scope.mjs';
 import {JAPAN_DETAIL_FILTER_STABILITY_RETAINED_RUNTIME, JAPAN_DETAIL_FILTER_STABILITY_RETAINED_IMAGE,
@@ -183,12 +185,20 @@ function hostProof(value, reference) {
     && HASH.test(receipt.retainedContainerId ?? ''), 'host_binding');
   const browser = receipt.browser;
   const koreaPolicy = receipt.acceptancePolicy === KOREA_LOCAL_TIMING_POLICY;
+  const uaePolicy = receipt.acceptancePolicy === UAE_LOCAL_TIMING_POLICY;
   const japanPolicy = receipt.acceptancePolicy === JAPAN_OBSERVED_TIMING_POLICY;
   if (koreaPolicy || receipt.codeScope === KOREA_LOCAL_CODE_SCOPE || receipt.release === KOREA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
     && ['transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId']
       .some(key => Object.hasOwn(receipt,key))) {
     need(koreaLocalBindingReady() && koreaLocalReceipt(receipt), 'korea_code_receipt');
     checkedKoreaLocalTarget(receipt.koreaTarget);
+  }
+  if (uaePolicy || receipt.codeScope === UAE_LOCAL_CODE_SCOPE || receipt.release === UAE_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
+    && ['transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId']
+      .some(key => Object.hasOwn(receipt,key))) {
+    need(uaeLocalBindingReady() && uaeLocalReceipt(receipt), 'uae_code_receipt');
+    checkedUaeLocalTarget(receipt.uaeTarget);
+    checkedKoreaLocalTarget(receipt.preservedKoreaTarget);
   }
   if (receipt.release === CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF.runtimeSha) {
     need(catalogFilterControlsUiBindingReady(), 'filter_controls_ui_unbound');
@@ -211,7 +221,8 @@ function hostProof(value, reference) {
         && japanDetailFilterStabilityReceipt(receipt), 'detail_filter_code_receipt');
   }
   if (Object.hasOwn(receipt, 'acceptancePolicy')) need((japanPolicy && receipt.codeScope === JAPAN_STABILITY_CODE_SCOPE
-    || koreaPolicy && koreaLocalReceipt(receipt)) && receipt.transition === 'code-update', 'timing_policy_scope');
+    || koreaPolicy && koreaLocalReceipt(receipt) || uaePolicy && uaeLocalReceipt(receipt))
+    && receipt.transition === 'code-update', 'timing_policy_scope');
   if (Object.hasOwn(receipt, 'countAcceptance')) need(japanPolicy && receipt.transition === 'code-update'
     && receipt.codeScope === JAPAN_STABILITY_CODE_SCOPE
     && (receipt.countAcceptance === JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY
@@ -229,7 +240,7 @@ function hostProof(value, reference) {
             && receipt.retainedImageId === PRIVACY_UI_RETAINED_IMAGE
           || japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt) || numericCountUiReceipt(receipt) || strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt) || selectionCitySharingReceipt(receipt) || japanMiniRelatedCountReceipt(receipt) || selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt) || selectionUsabilityReceipt(receipt) || selectionEntryReceipt(receipt) || japanChassisReliabilityFamilyReceipt(receipt))), 'count_acceptance_scope');
   need(browser?.release === receipt.release && browser.nonce === receipt.nonce && browser.passed === true
-    && browser.functionalPassed === true && (koreaPolicy ? koreaObservedTiming(browser) : japanPolicy ? observedTiming(browser) : browser.speedPassed === true)
+    && browser.functionalPassed === true && (uaePolicy ? uaeObservedTiming(browser) : koreaPolicy ? koreaObservedTiming(browser) : japanPolicy ? observedTiming(browser) : browser.speedPassed === true)
     && browser.countAcceptance === receipt.countAcceptance
     && ['reportSha256', 'speedReportSha256', 'detailsReportSha256'].every(key => HASH.test(browser[key] ?? '')), 'browser_binding');
   if (Object.hasOwn(receipt, 'transition')) {
@@ -597,10 +608,15 @@ function acceptanceProof(candidate, intent, evidence) {
     && hash(evidence.browserDetailsBytes) === receipt.browser.detailsReportSha256
     && hash(Buffer.concat([evidence.browserSpeedBytes, evidence.browserDetailsBytes])) === receipt.browser.reportSha256, 'report_hashes');
   const koreaPolicy = koreaLocalReceipt(receipt);
+  const uaePolicy = uaeLocalReceipt(receipt);
   const japanPolicy = receipt.acceptancePolicy === JAPAN_OBSERVED_TIMING_POLICY;
   const miniRelatedCount = japanMiniRelatedCountReceipt(receipt);
   const socialPreview = selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt) || selectionUsabilityReceipt(receipt) || selectionEntryReceipt(receipt) || japanChassisReliabilityFamilyReceipt(receipt);
-  need(speed.release === candidate.runtimeSha && speed.passed === true && (koreaPolicy
+  need(speed.release === candidate.runtimeSha && speed.passed === true && (uaePolicy
+    ? uaeLocalLiveAcceptancePassed(speed,{runtimeSha:candidate.runtimeSha,nonce:intent.nonce,
+        generationManifestSha256:candidate.generationManifestSha256,oracleSha256:details.oracleSha256,uaeTarget:receipt.uaeTarget,
+        startedAt:intent.createdAt,finishedAt:receipt.acceptedAt})
+    : koreaPolicy
     ? koreaLocalLiveAcceptancePassed(speed,{runtimeSha:candidate.runtimeSha,nonce:intent.nonce,
         generationManifestSha256:candidate.generationManifestSha256,oracleSha256:details.oracleSha256,koreaTarget:receipt.koreaTarget,
         startedAt:intent.createdAt,finishedAt:receipt.acceptedAt})
@@ -609,10 +625,19 @@ function acceptanceProof(candidate, intent, evidence) {
       && speed.nonce === intent.nonce && speed.generationManifestSha256 === candidate.generationManifestSha256
       && observedTiming(speed)
     : speed.browserPassed === true && speed.speedGuard?.passed === true), 'speed_report_binding');
-  need(details.kind === (koreaPolicy ? 'korea-code-browser-details-v1' : japanPolicy ? 'japan-code-browser-details-v1' : 'china-browser-details-v1')
+  need(details.kind === (uaePolicy ? 'uae-code-browser-details-v1' : koreaPolicy ? 'korea-code-browser-details-v1' : japanPolicy ? 'japan-code-browser-details-v1' : 'china-browser-details-v1')
     && details.passed === true && details.release === candidate.runtimeSha
     && details.nonce === intent.nonce && details.generationManifestSha256 === candidate.generationManifestSha256
     && details.precedingSpeedReportSha256 === receipt.browser.speedReportSha256, 'details_report_binding');
+  if (uaePolicy) {
+    need(uaeObservedTiming(details) && details.retainedChinaOraclePassed === true
+      && details.unrelatedBrowserBenchmarksExecuted === false && details.oracleSha256 === speed.oracleSha256
+      && equal(checkedUaeLocalTarget(details.uaeTarget), checkedUaeLocalTarget(receipt.uaeTarget))
+      && details.retainedKoreaPointerPassed === true
+      && equal(checkedKoreaLocalTarget(details.preservedKoreaTarget),checkedKoreaLocalTarget(receipt.preservedKoreaTarget))
+      && details.uaeReportBase64 === evidence.browserSpeedBytes.toString('base64')
+      && details.uaeReportSha256 === receipt.browser.speedReportSha256, 'uae_timing_report_binding');
+  }
   if (koreaPolicy) {
     need(koreaObservedTiming(details) && details.retainedChinaOraclePassed === true
       && details.unrelatedBrowserBenchmarksExecuted === false && details.oracleSha256 === speed.oracleSha256

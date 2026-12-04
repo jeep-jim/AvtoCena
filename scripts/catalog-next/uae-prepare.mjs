@@ -1,0 +1,179 @@
+import fs from 'node:fs/promises';
+import {createReadStream} from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {execFile,spawn} from 'node:child_process';
+import {promisify} from 'node:util';
+import {createHash} from 'node:crypto';
+import {createUaeSourceIdentity,UAE_SOURCE_SCOPE,uaeSourceRoot} from './uae-contract.mjs';
+import {collectUaeSource} from './uae-intake.mjs';
+import {createUaePrefetchedPaidSourceAdapter} from './uae-source-adapter.mjs';
+import {createUaeCollectionGuard,uaeStorageDiagnostic} from './uae-collection-guard.mjs';
+import {createUaeSourceDiskCapture} from './uae-source-disk.mjs';
+import {saveUaeSourceArchive} from './uae-source-archive.mjs';
+import {validateUaeCompleteSourceReference,restoreUaeCompleteSource} from './uae-source-reuse.mjs';
+import {safeUaeImmutableDiagnostic} from './uae-immutable-write.mjs';
+import {isUaeSourceReadFailureCode} from './uae-cycle-recovery.mjs';
+import {materializeUaeRuntimeContext,createUaeRuntimeReader} from './uae-runtime-context.mjs';
+import {createPrivateUaeGenerationStorage} from './uae-private-storage.mjs';
+import {savePrivateUaeGeneration} from './uae-private-generation.mjs';
+import {isUaeLocalProfile,verifyUaeLocalReviewedSource,verifyUaeLocalPricingProjection} from './uae-local-code-scope.mjs';
+
+const execute = promisify(execFile), hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const need = (v,c) => { if (!v) throw Error('uae_prepare_' + c); };
+const safe = error => /^[a-z][a-z0-9_:-]{2,160}$/.test(error?.message ?? '') ? error.message : 'uae_prepare_failed';
+const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
+
+export async function readUaePlans(root) {
+  const [plan,codePlan] = await Promise.all(['uae-serving-plan.json','china-code-serving-plan.json']
+    .map(name => fs.readFile(path.join(root,'.github/operations/catalog-next',name),'utf8').then(JSON.parse)));
+  need(plan?.version === 1 && plan.market === 'uae' && plan.minimumYear === null && plan.intervalHours === 48
+    && isUaeLocalProfile(codePlan) && plan.runtimeSha === codePlan.runtimeSha && plan.runtimeTree === codePlan.runtimeTree
+    && plan.retainedRuntime === codePlan.retainedRuntime
+    && JSON.stringify(plan.encyclopedia) === JSON.stringify(codePlan.encyclopedia),'plan_binding');
+  if (Object.hasOwn(plan,'bootstrapSourceArchive')) validateUaeCompleteSourceReference(plan.bootstrapSourceArchive);
+  return {plan,codePlan};
+}
+
+export async function checkoutUaeRuntime({root,runnerTemp,install = true}) {
+  const {plan,codePlan} = await readUaePlans(root);
+  const directory = path.join(runnerTemp,'uae-runtime-' + plan.runtimeSha);
+  await fs.mkdir(directory,{mode:0o700});
+  const git = async args => (await execute('/usr/bin/git',args,{cwd:directory,env:{PATH:systemPath,GIT_TERMINAL_PROMPT:'0'},
+    maxBuffer:32*1024**2,timeout:180000})).stdout;
+  await git(['init','--quiet']);
+  await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
+    '--depth=2','https://github.com/jeep-jim/AvtoCena.git',plan.runtimeSha]);
+  await git(['checkout','--quiet','--detach',plan.runtimeSha]);
+  need(String(await git(['rev-parse','HEAD^{tree}'])).trim() === plan.runtimeTree,'runtime_tree');
+  await verifyUaeLocalReviewedSource({git,plan:codePlan});
+  await verifyUaeLocalPricingProjection({git,plan:codePlan});
+  if (install) await execute('npm',['ci','--no-audit','--no-fund'],{cwd:directory,env:{PATH:systemPath},maxBuffer:2*1024**2,timeout:300000});
+  return {directory,plan,codePlan};
+}
+
+export async function sealUaeFile(filename) {
+  const before = await fs.lstat(filename); need(before.isFile() && !before.isSymbolicLink() && before.nlink === 1,'file_type');
+  const sum = createHash('sha256'); let bytes = 0;
+  for await (const part of createReadStream(filename)) { bytes += part.length; sum.update(part); }
+  const after = await fs.lstat(filename);
+  need(before.dev === after.dev && before.ino === after.ino && before.size === bytes && after.size === bytes
+    && before.mtimeMs === after.mtimeMs && before.ctimeMs === after.ctimeMs,'file_changed');
+  return {name:path.basename(filename),bytes,sha256:sum.digest('hex')};
+}
+
+/** One complete, offline-priced source generation. No live pointer changes or
+ * deletion are available until every source page, report and city is ready. */
+export async function prepareUaeGeneration({root,runtimeRoot,runnerTemp,plan,owner,storage,environment = process.env,
+  assertAuthority,onProgress = () => {},deadlineAt,sourceReference}) {
+  let recoveryScope = 'source';
+  try {
+    need(typeof assertAuthority === 'function' && plan.market === 'uae' && plan.minimumYear === null,'arguments');
+    let identity = createUaeSourceIdentity({runId:owner.runId,attempt:owner.attempt,producerSha:owner.revision,scope:UAE_SOURCE_SCOPE});
+    const directory = path.join(runnerTemp,'uae-work-' + owner.runId + '-' + owner.attempt);
+    try { await fs.mkdir(directory,{mode:0o700}); } catch (error) { if (error?.code !== 'EEXIST') throw error; }
+    const directoryStat = await fs.lstat(directory);
+    need(directoryStat.isDirectory() && !directoryStat.isSymbolicLink() && (directoryStat.mode & 0o077) === 0
+      && directoryStat.uid === process.getuid() && await fs.realpath(directory) === directory,'work_directory');
+    const policy = JSON.parse(await fs.readFile(path.join(root,'data/catalog/refresh-policy-v1.json')));
+    let controlFailure;
+    const {checkOwner,assertEnabled} = createUaeCollectionGuard({assertAuthority,
+      readControls:() => storage.readControls(),policy,onFailure:detail => {controlFailure=detail;onProgress(detail);}});
+    await assertEnabled(true);
+    let summary,local;
+    if (sourceReference !== undefined) {
+      onProgress({phase:'uae_source_reuse_started',minimumYear:null});
+      const restored = await restoreUaeCompleteSource({reference:sourceReference,storage:storage.source,
+        outputDirectory:path.join(directory,'source'),assertAuthority:assertEnabled,onProgress,deadlineAt});
+      ({identity,summary,local} = restored);
+    } else {
+      const capture = await createUaeSourceDiskCapture({identity,directory:path.join(directory,'source')});
+      const prefetched = createUaePrefetchedPaidSourceAdapter({apiKey:environment.AUTO_API_DUBICARS_KEY,fetchImpl:fetch,
+        assertEnabled,deadlineAt,requestDelayMs:200,startPage:capture.progress.nextPage ?? capture.progress.pages + 1});
+      let pages = capture.progress.pages,providerRows = capture.progress.count,providerErrorCode;
+      onProgress(pages > 0 ? {phase:'uae_source_resumed',minimumYear:null,pages,rows:providerRows,
+        nextPage:capture.progress.nextPage,sourceComplete:capture.progress.sourceComplete}
+        : {phase:'uae_source_started',minimumYear:null});
+      let captureError;
+      try { summary = await collectUaeSource({identity,storage:capture.storage,assertEnabled:checkOwner,deadlineAt,
+        now:() => new Date().toISOString(),request:async descriptor => {
+          let value;
+          try { value = await prefetched.request(descriptor); }
+          catch (error) { providerErrorCode = /^auto_api_[a-z0-9_]{1,120}$/.test(error?.message ?? '') ? error.message : undefined; throw error; }
+          pages++;
+          if (Array.isArray(value?.result)) providerRows += value.result.length;
+          if (pages === 1 || pages % 10 === 0) onProgress({phase:'uae_source_pages',pages,providerRows});
+          return value;
+        }}); } catch (error) { captureError = error; }
+      finally { try { await prefetched.close(); } catch (error) { captureError ??= error; } }
+      if (captureError) {
+        const primaryControlFailure = isUaeSourceReadFailureCode(captureError.message)
+          && (providerErrorCode === undefined || providerErrorCode === 'auto_api_transport_failed') ? controlFailure : null;
+        captureError.uaePreparation = {...(primaryControlFailure ?? {phase:'source_capture'}),providerPages:pages,providerRows,
+          ...(providerErrorCode ? {providerErrorCode} : {})}; throw captureError;
+      }
+      need(summary.sourceComplete === true,'source_incomplete');
+      local = await capture.seal(summary);
+      onProgress({phase:'uae_source_complete',pages:summary.pages,rows:summary.count});
+      await assertEnabled(true);
+      try {
+        const archived = await saveUaeSourceArchive({identity,local,storage:storage.source,
+          assertAuthority:assertEnabled,onProgress,deadlineAt});
+        need(archived.sourceReceiptSha256 === summary.completeSha256,'source_archive_binding');
+        onProgress({phase:'uae_source_archived',pages:summary.pages,rows:summary.count,
+          receiptSha256:archived.receiptSha256,physicalObjects:archived.physicalObjects.length});
+      } catch (error) {
+        const primaryControlFailure = isUaeSourceReadFailureCode(error.message) ? controlFailure : null;
+        error.uaePreparation = {...(primaryControlFailure ?? {phase:'source_archive'}),providerPages:pages,providerRows};
+        const diagnostic=uaeStorageDiagnostic(error);if(diagnostic)error.uaePreparation.storageDiagnostic=diagnostic;
+        const immutable=safeUaeImmutableDiagnostic(error?.immutableDiagnostic);if(immutable)error.uaePreparation.immutableDiagnostic=immutable;
+        throw error;
+      }
+    }
+    await assertEnabled(true);
+    recoveryScope = 'post_source';
+    const context = await materializeUaeRuntimeContext({runtimeRoot,runtimeSha:plan.runtimeSha,
+      encyclopedia:plan.encyclopedia,outputDirectory:path.join(directory,'context'),
+      readObject:createUaeRuntimeReader({credentials:{accessKeyId:environment.YC_OBJECT_STORAGE_ACCESS_KEY_ID,
+        secretAccessKey:environment.YC_OBJECT_STORAGE_SECRET_ACCESS_KEY}})});
+    const generationId = `gen_uae_${owner.runId}_${owner.attempt}`,outputDirectory = path.join(directory,'generation');
+    const config = {version:1,runtimeRoot,runtimeSha:plan.runtimeSha,contextDirectory:context.paths.directory,
+      contextReceiptSha256:context.receiptSha256,sourceInput:local.filename,sourceInputSha256:local.sha256,
+      generationId,outputDirectory};
+    const input = Buffer.from(JSON.stringify(config)),filename = path.join(directory,'PRICING_INPUT.json');
+    await fs.writeFile(filename,input,{flag:'wx',mode:0o600});
+    const status = await new Promise((resolve,reject) => {
+      const child = spawn(process.execPath,[path.join(root,'scripts/run-node-with-resources.mjs'),'--import',
+        pathToFileURL(path.join(root,'node_modules/tsx/dist/loader.mjs')).href,path.join(root,'scripts/catalog-next/uae-pricing-entry.mjs'),filename],
+      {cwd:context.paths.directory,env:{PATH:systemPath,NODE_ENV:'production',JSON_STORAGE_DRIVER:'local',TZ:'Asia/Krasnoyarsk',
+        UAE_PRICING_INPUT_SHA256:hash(input),AVTOCENA_CALCULATION_VERSION:context.receipt.calculationVersion},stdio:['ignore','inherit','pipe']});
+      child.stderr.on('data',() => {});
+      child.once('error',() => reject(Error('uae_prepare_worker_start')));
+      child.once('close',resolve);
+    });
+    const result = JSON.parse(await fs.readFile(path.join(outputDirectory,'PRICING_RESULT.json')));
+    need(status === 0 && result.completed === true && result.runtimeSha === plan.runtimeSha && result.generationId === generationId,
+      /^[a-z][a-z0-9_:-]{2,160}$/.test(result.errorCode ?? '') ? result.errorCode : 'pricing_failed');
+    await assertEnabled(true);
+    const manifestRaw = await fs.readFile(path.join(outputDirectory,'GENERATION.json')),manifest = JSON.parse(manifestRaw);
+    need(hash(manifestRaw) === result.manifestSha256 && manifest.minimumYear === null
+      && manifest.rows > 0 && manifest.prepared === true,'manifest');
+    const files = Object.fromEntries([...Object.values(manifest.files).map(row => row.name),'query.sqlite','GENERATION.json']
+      .map(name => [name,path.join(outputDirectory,name)]));
+    for (const [name,contextPath] of [['uae-market.json','markets/markets.json'],['exchange-rates.json','fees/exchange-rates.json'],
+      ['editorial.json','catalog-editorial/current.json'],['encyclopedia.json','knowledge/encyclopedia/calculation-v1.json']])
+      files[name] = path.join(context.paths.data,contextPath);
+    const sourceDescriptor = await sealUaeFile(files['SOURCE.json']);
+    const saved = await savePrivateUaeGeneration({storage:createPrivateUaeGenerationStorage({owner,storage}),owner,files,
+      binding:{market:'uae',generationId,runtimeSha:plan.runtimeSha,sourceDescriptorSha256:sourceDescriptor.sha256,
+        generationManifestSha256:result.manifestSha256},assertAuthority:assertEnabled,onProgress,deadlineAt});
+    const reference = {generationId,manifestSha256:result.manifestSha256,sourceObservedAt:manifest.sourceObservedAt,
+      pricingAsOf:manifest.pricingAsOf,sourceRoot:uaeSourceRoot(identity),sourceReceiptSha256:summary.completeSha256,
+      receiptSha256:saved.receiptSha256,runtimeSha:plan.runtimeSha,owner};
+    return {reference,manifest,paths:files,receipt:saved.receipt,receiptSha256:saved.receiptSha256,
+      sourceRows:summary.count,rows:manifest.rows,directory};
+  } catch (error) {
+    if (error?.uaePreparation) error.uaePreparation = {...error.uaePreparation,recoveryScope};
+    throw error;
+  }
+}

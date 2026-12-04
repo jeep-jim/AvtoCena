@@ -1,5 +1,7 @@
 import {KOREA_LOCAL_CODE_SCOPE, isKoreaLocalProfile, verifyKoreaLocalReviewedSource} from './korea-local-code-scope.mjs';
 import {readKoreaLocalFixtures} from './korea-local-code-browser.mjs';
+import {UAE_LOCAL_CODE_SCOPE, isUaeLocalProfile, verifyUaeLocalReviewedSource} from './uae-local-code-scope.mjs';
+import {readUaeLocalFixtures} from './uae-local-code-browser.mjs';
 import {readSelectionSocialPreviewFixtures} from './selection-social-preview-browser.mjs';
 import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile, verifySelectionSocialPreviewFamilyReviewedSource as verifySelectionSocialPreviewReviewedSource} from './selection-usability-code-scope.mjs';
 import {readJapanMiniRelatedCountFixtures} from './japan-mini-related-count-browser.mjs';
@@ -95,7 +97,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   need(!crm || isExactCrmChinaScope(plan) || isExactCrmJapanPhotoScope(plan), 'crm_scope');
   need(plan.codeScope !== JAPAN_PAGINATION_CODE_SCOPE || isExactJapanPaginationScope(plan), 'pagination_scope');
   need(plan.codeScope !== JAPAN_STABILITY_CODE_SCOPE || isExactJapanStabilityScope(plan), 'stability_scope');
-  need(plan.acceptancePolicy === undefined || isKoreaLocalProfile(plan) || (plan.codeScope === JAPAN_STABILITY_CODE_SCOPE
+  need(plan.acceptancePolicy === undefined || isKoreaLocalProfile(plan) || isUaeLocalProfile(plan) || (plan.codeScope === JAPAN_STABILITY_CODE_SCOPE
     && japanObservedTimingRequired(plan)), 'acceptance_policy');
   need(plan.countAcceptance === undefined || japanCountAcceptance(plan) === plan.countAcceptance, 'count_acceptance');
   const sourceRoot = await fs.realpath(runtimeRoot);
@@ -114,6 +116,8 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   need(hash(difference) === plan.runtimeDiffSha256, 'runtime_diff');
   need(plan.codeScope !== KOREA_LOCAL_CODE_SCOPE || isKoreaLocalProfile(plan), 'korea_scope');
   const koreaLocalReviewedSource = isKoreaLocalProfile(plan) ? await verifyKoreaLocalReviewedSource({git,plan}) : null;
+  need(plan.codeScope !== UAE_LOCAL_CODE_SCOPE || isUaeLocalProfile(plan), 'uae_scope');
+  const uaeLocalReviewedSource = isUaeLocalProfile(plan) ? await verifyUaeLocalReviewedSource({git,plan}) : null;
   const privacy = isPrivacyUiProfile(plan);
   const privacyUiReviewedSource = privacy ? await verifyPrivacyUiReviewedSource({git, plan}) : null;
   const uiPhoto = isJapanUiPhotoProfile(plan);
@@ -143,6 +147,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     ...(plan.acceptancePolicy === undefined ? {} : {acceptancePolicy: plan.acceptancePolicy}),
     ...(plan.countAcceptance === undefined ? {} : {countAcceptance: plan.countAcceptance}),
     ...(koreaLocalReviewedSource ? {koreaLocalReviewedSource} : {}),
+    ...(uaeLocalReviewedSource ? {uaeLocalReviewedSource} : {}),
     ...(uiPhoto ? {japanUiPhotoReviewedSource} : {}),
     ...(cookie ? {cookieNoticeReviewedSource} : {}),
     ...(numericUi ? {numericCountUiReviewedSource} : {}),
@@ -324,7 +329,9 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
   const selectionCitySharingFixtures = selectionCitySharing
     ? await readSelectionCitySharingFixtures({runtimeRoot, plan}) : null;
   const koreaLocalFixtures = isKoreaLocalProfile(plan) ? await readKoreaLocalFixtures({runtimeRoot,plan}) : null;
+  const uaeLocalFixtures = isUaeLocalProfile(plan) ? await readUaeLocalFixtures({runtimeRoot,plan}) : null;
   const verifyFixtureEvidenceUnchanged = async () => {
+    if (uaeLocalFixtures) need(JSON.stringify(await readUaeLocalFixtures({runtimeRoot,plan})) === JSON.stringify(uaeLocalFixtures), 'uae_fixture_changed');
     if (koreaLocalFixtures) need(JSON.stringify(await readKoreaLocalFixtures({runtimeRoot,plan})) === JSON.stringify(koreaLocalFixtures), 'korea_fixture_changed');
     if (selectionSocialPreview) need(JSON.stringify(await readSelectionSocialPreviewFixtures({runtimeRoot, plan}))
       === JSON.stringify(selectionSocialPreviewFixtures), 'selection_social_preview_fixture_changed');
@@ -384,6 +391,7 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
       ...(plan.codeScope === undefined ? {} : {codeScope: plan.codeScope}),
       ...proof, ...inspected, ...archiveSeal, builder, sourceArchive, servingCompatibility,
       ...(koreaLocalFixtures ? {koreaLocalFixtures} : {}),
+      ...(uaeLocalFixtures ? {uaeLocalFixtures} : {}),
       ...(selectionCitySharing ? {selectionCitySharingFixtures} : {}),
       ...(japanMiniRelatedCount ? {japanMiniRelatedCountFixtures} : {}),
       ...(selectionSocialPreview ? {selectionSocialPreviewFixtures} : {}),

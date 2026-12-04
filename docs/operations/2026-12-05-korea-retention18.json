@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "kind": "korea-retention18-terminal-summary",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "runId": 47448221352,
+  "jobId": 145443022611,
+  "sourceSha": "0295694de8f0a3b49ed8732f6650220c46b49f8a",
+  "conclusion": "failure",
+  "completed": false,
+  "pending": 1,
+  "leaseReleased": true,
+  "primaryError": {
+    "code": "korea_storage_incomplete",
+    "method": "POST",
+    "area": "storage",
+    "attempts": 1,
+    "transportCode": "TIMEOUT"
+  },
+  "lastGenerationProgress": {
+    "generationId": "gen_korea_47286666889_1",
+    "processedObjects": 500,
+    "scheduledObjects": 738,
+    "deletedObjects": 109,
+    "deletedBytes": 112554784,
+    "alreadyAbsentObjects": 391,
+    "isFinalTotal": false
+  },
+  "protectedSourceObjectsSkipped": 324,
+  "failedSource1Remaining": 0,
+  "failedSource2Remaining": null,
+  "failedSource2Error": {
+    "method": "GET",
+    "attempts": 3,
+    "transportCode": "TIMEOUT"
+  },
+  "abandonedGenerationCleanupReached": false,
+  "acceptedStateWrites": 0,
+  "intentStateWrites": 0,
+  "providerRequests": 0,
+  "applicationBuilds": 0,
+  "completionReceiptsSkipped": 1,
+  "completionReceiptsWritten": 0,
+  "artifactId": 15901172842,
+  "artifactSha256": "8ab57c6d11b3820c49fe9172d69cd05df5b9c4e9ab88defa6f43492a3465bfd7",
+  "reportSha256": "b40424cd0fbbd85fde4f3e9eb9ccb22d0db353a24a3bca8038e1184bff1ddd29",
+  "artifactCrcVerified": true,
+  "nativeLogReportEqual": true,
+  "nextStep": "Resume the existing immutable plan with fresh lease/reference/pin/ETag checks; absent objects are skipped. No automatic POST replay and no fresh source intake for cleanup."
+}

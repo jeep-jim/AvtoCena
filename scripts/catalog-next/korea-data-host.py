@@ -24,6 +24,9 @@ ROOT = Path('/opt/avtocena/catalog-korea')
 CONFIG = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 LOCK = Path('/run/lock/avtocena-korea-generation.lock')
 RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
+# Exact reviewed UAE serving successor; historical single-runtime observations
+# retain their original contract and Korea pricing remains on a230.
+KOREA_REVIEWED_SERVING_PAIR = ('a2305966a5144be2aa3410a3826520bc63b785d4', '45bf5f88f0adc8b38ac2c48cfadc9d6a4bb85dc5')
 FILES = {'GENERATION.json','details.sqlite','query.sqlite','reports.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
@@ -264,9 +267,18 @@ class Session:
         need(not protected.intersection(pinned_generations()),'supersede_reader_pinned')
 
     def observe(self,params):
-        need(set(params) == {'runtimeSha'} and re.fullmatch(r'[a-f0-9]{40}',params['runtimeSha']),'observe_input')
+        if set(params) == {'runtimeShas'}:
+            # This pair is sealed together with the exact UAE source profile.
+            # It observes a serving runtime, never selects a pricing context.
+            allowed = KOREA_REVIEWED_SERVING_PAIR
+            need(len(allowed) == 2 and len(set(allowed)) == 2
+                 and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed)
+                 and params['runtimeShas'] == list(allowed),'observe_input')
+        else:
+            need(set(params) == {'runtimeSha'} and re.fullmatch(r'[a-f0-9]{40}',params['runtimeSha']),'observe_input')
+            allowed = (params['runtimeSha'],)
         runtime = running_runtime()
-        need(runtime['release'] == params['runtimeSha'],'runtime_changed')
+        need(runtime['release'] in allowed,'runtime_changed')
         if ROOT.exists():
             directory(ROOT)
             value,digest = read_pointer()

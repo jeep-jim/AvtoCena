@@ -18,6 +18,8 @@ import {materializeKoreaRuntimeContext,createKoreaRuntimeReader} from './korea-r
 import {createPrivateKoreaGenerationStorage} from './korea-private-storage.mjs';
 import {savePrivateKoreaGeneration} from './korea-private-generation.mjs';
 import {isKoreaLocalProfile,verifyKoreaLocalReviewedSource,verifyKoreaLocalPricingProjection} from './korea-local-code-scope.mjs';
+import {isUaeLocalProfile,UAE_LOCAL_RETAINED_SERVING_PLAN,UAE_LOCAL_EXACT_SOURCE_PROOF,
+  uaeLocalBindingReady} from './uae-local-code-scope.mjs';
 
 const execute = promisify(execFile), hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const need = (v,c) => { if (!v) throw Error('korea_prepare_' + c); };
@@ -25,14 +27,41 @@ const safe = error => /^[a-z][a-z0-9_:-]{2,160}$/.test(error?.message ?? '') ? e
 const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
 
 export async function readKoreaPlans(root) {
-  const [plan,codePlan] = await Promise.all(['korea-serving-plan.json','china-code-serving-plan.json']
+  const [plan,servingCodePlan] = await Promise.all(['korea-serving-plan.json','china-code-serving-plan.json']
     .map(name => fs.readFile(path.join(root,'.github/operations/catalog-next',name),'utf8').then(JSON.parse)));
+  const successor = isUaeLocalProfile(servingCodePlan);
+  const codePlan = successor ? UAE_LOCAL_RETAINED_SERVING_PLAN : servingCodePlan;
+  if (successor) need(servingCodePlan.version === 1 && servingCodePlan.market === 'china'
+    && servingCodePlan.minimumYear === 2014
+    && servingCodePlan.pricingRuntimeSha === codePlan.pricingRuntimeSha
+    && servingCodePlan.pricingRuntimeTree === codePlan.pricingRuntimeTree
+    && JSON.stringify(servingCodePlan.encyclopedia) === JSON.stringify(codePlan.encyclopedia),'serving_plan_binding');
   need(plan?.version === 1 && plan.market === 'korea' && plan.minimumYear === 2015 && plan.intervalHours === 48
     && isKoreaLocalProfile(codePlan) && plan.runtimeSha === codePlan.runtimeSha && plan.runtimeTree === codePlan.runtimeTree
     && plan.retainedRuntime === codePlan.retainedRuntime
     && JSON.stringify(plan.encyclopedia) === JSON.stringify(codePlan.encyclopedia),'plan_binding');
   if (Object.hasOwn(plan,'bootstrapSourceArchive')) validateKoreaCompleteSourceReference(plan.bootstrapSourceArchive);
-  return {plan,codePlan};
+  // Pricing remains on its exact accepted a230 runtime. A reviewed UAE reader
+  // successor may serve those unchanged Korea bytes without repricing Korea.
+  const servingRuntimeShas = successor ? [plan.runtimeSha,servingCodePlan.runtimeSha] : [plan.runtimeSha];
+  return {plan,codePlan,servingCodePlan,servingRuntimeShas};
+}
+
+export function koreaServingObservationParameters(runtimeShas) {
+  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 2
+    && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
+  if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};
+  need(uaeLocalBindingReady() && runtimeShas[0] === UAE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha
+    && runtimeShas[1] === UAE_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
+    && runtimeShas[0] !== runtimeShas[1],'serving_runtime_choices');
+  return {runtimeShas:[...runtimeShas]};
+}
+
+export function checkedKoreaServingRuntimeObservation(observed,runtimeShas) {
+  koreaServingObservationParameters(runtimeShas);
+  need(observed?.version === 1 && observed.kind === 'korea-host-observation-v1'
+    && runtimeShas.includes(observed.runtimeSha),'serving_runtime_observation');
+  return observed.runtimeSha;
 }
 
 export async function checkoutKoreaRuntime({root,runnerTemp,install = true}) {
