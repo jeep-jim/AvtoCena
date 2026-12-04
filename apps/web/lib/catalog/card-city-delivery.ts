@@ -33,6 +33,16 @@ export function priceCardForCity(offer: any, city: string) {
   if(Number.isSafeInteger(rub)&&rub>0)return {offer:{...offer,totalRub:rub,publicVisibleRub:rub},quote,included:quote.status==='estimated'};
   return {offer:{...offer,totalRub:null,publicVisibleRub:undefined},quote,included:false};
  }
+ const uaeFrozen=offer?.preparedUaeCityPrices;
+ if(offer?.market==='uae'&&uaeFrozen?.version===1&&uaeFrozen.generationId===offer.preparedUaeSelection?.generationId){
+  const name=normalizeDeliveryCity(city).toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+  const key=name?Object.keys(uaeFrozen.values||{}).find(key=>key.toLocaleLowerCase('ru-RU').replace(/ё/g,'е')===name)||'__unquoted__':undefined;
+  const rub=key?uaeFrozen.values?.[key]:uaeFrozen.baseRub;
+  const quote={...(offer.calculationSnapshot?.deliveryQuote||{}),city:normalizeDeliveryCity(city),status:!name?'not_selected':uaeFrozen.quoteStatuses?.[key||'__unquoted__']==='estimated'?'estimated':'needs_quote'};
+  if(rub===null)return {offer:{...offer,totalRub:null,publicVisibleRub:undefined},quote,included:false};
+  if(Number.isSafeInteger(rub)&&rub>0)return {offer:{...offer,totalRub:rub,publicVisibleRub:rub},quote,included:quote.status==='estimated'};
+  return {offer:{...offer,totalRub:null,publicVisibleRub:undefined},quote,included:false};
+ }
  const delivered=!offer.savedCalculationPreview && offer.deliveredCalculationPreview;
  if(delivered && Number(delivered.totalRub)>0)offer={...offer,totalRub:delivered.totalRub,catalogPricingMode:undefined,previousTotalRub:null,priceDeltaRub:null,calculationSnapshot:{currencyRate:delivered.currencyRate,deliveryPricingBasis:delivered.deliveryPricingBasis}};
  const quote = quoteCityDelivery(city, offer.market);

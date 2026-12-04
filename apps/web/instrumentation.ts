@@ -4,6 +4,11 @@ export async function register() {
     try { await initializeLocalChinaReader(); }
     catch { console.error(JSON.stringify({event: 'china_local_unavailable', phase: 'startup'})); }
   }
+  if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.CATALOG_UAE_LOCAL_ROOT) {
+    const {initializeLocalUaeReader} = await import('./lib/catalog/uae-local-reader');
+    try { await initializeLocalUaeReader(); }
+    catch { console.error(JSON.stringify({event:'uae_local_unavailable',phase:'startup'})); }
+  }
   if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.CATALOG_KOREA_LOCAL_ROOT) {
     const {initializeLocalKoreaReader} = await import('./lib/catalog/korea-local-reader');
     try { await initializeLocalKoreaReader(); }
