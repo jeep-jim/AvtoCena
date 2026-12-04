@@ -9,7 +9,7 @@ import {createKoreaSourceIdentity,KOREA_SOURCE_SCOPE,koreaSourceRoot} from '../s
 import {auditKoreaSavedSourcePrices,validateKoreaPriceAuditReference,KOREA_PRICE_AUDIT_MARKER,
   KOREA_PRICE_AUDIT_OPERATION,KOREA_PRICE_AUDIT_WORKFLOW} from '../scripts/catalog-next/korea-source-price-audit.mjs';
 import {verifyKoreaPriceAuditInvocation,readKoreaPriceAuditPlan,createKoreaPriceAuditReadOnlyStorage,
-  runKoreaSourcePriceAudit} from '../scripts/catalog-next/korea-source-price-audit-entry.mjs';
+  createKoreaPriceAuditRetryingReader,runKoreaSourcePriceAudit} from '../scripts/catalog-next/korea-source-price-audit-entry.mjs';
 import {koreaFixture,IDENTITY,START} from './fixtures/catalog-next-korea-source-fixture.mjs';
 
 const fixedReference=()=>({version:1,kind:'korea-complete-source-reuse-v1',identity:createKoreaSourceIdentity({runId:'47272826473',attempt:'1',
@@ -134,4 +134,95 @@ test('workflow is marker-only or exact manual dispatch, separated from the write
   assert.doesNotMatch(workflow,/schedule:|workflow_run:|AUTO_API_|SSH_PRIVATE|ssh |npm ci|contents: write/);
   assert.ok(workflow.indexOf('--verify')<workflow.indexOf('secrets.REGCLOUD_S3_ACCESS_KEY_ID'));
   assert.match(workflow,/path: \|\n            catalog-next-korea-source-price-audit-report\.json\n            catalog-next-korea-source-price-audit-report\.json\.sha256/);
+});
+
+const sourceTimeout=(message='korea_storage_transport',patch={})=>Object.assign(Error(message),{
+  storageDiagnostic:{method:'GET',area:'source',attempts:3,transportCode:'TIMEOUT',...patch}});
+
+test('audit timeout recovery reauthorizes before a second read of the same immutable key with one unchanged 120s deadline',async()=>{
+  for(const message of ['korea_storage_transport','korea_storage_incomplete']){
+    let now=1000;const calls=[],events=[],key=sourceRoot+'packed/0.bin',bytes=Buffer.from('exact-saved-immutable-part');
+    const source={async read(actual,options){calls.push({key:actual,...options});events.push('read');
+      if(calls.length===1){now+=60000;throw sourceTimeout(message);}return bytes;}};
+    const reader=createKoreaPriceAuditRetryingReader({reference:fixedReference(),source,deadlineAt:1000+45*60000,clock:()=>now,
+      assertAuthority:async options=>{events.push('authority');assert.equal(options.deadlineAt,121000);now+=50;return true;},
+      onRetry:async value=>{events.push('retry');assert.deepEqual(value,{phase:'korea_source_price_audit_read_retry',logicalAttempt:2,reason:'exhausted_source_get_timeout'});}});
+    assert.equal(await reader.read(key),bytes);assert.deepEqual(calls,[{key,deadlineAt:121000},{key,deadlineAt:121000}]);
+    assert.deepEqual(events,['read','authority','retry','read']);
+  }
+});
+
+test('wrong area, permanent HTTP, ACL, ETag, schema, unknown transport and non-exhausted failures do not retry',async()=>{
+  const errors=[sourceTimeout('korea_storage_transport',{area:'controls'}),sourceTimeout('korea_storage_transport',{area:'lease'}),
+    sourceTimeout('korea_storage_transport',{method:'PUT'}),sourceTimeout('korea_storage_transport',{attempts:2}),
+    sourceTimeout('korea_storage_transport',{transportCode:'UNCLASSIFIED'}),sourceTimeout('korea_storage_transport',{httpStatus:403}),
+    sourceTimeout('korea_storage_object_acl'),sourceTimeout('korea_storage_read'),sourceTimeout('korea_source_archive_part'),Error('unknown')];
+  for(const error of errors){
+    let reads=0,authorities=0;
+    const reader=createKoreaPriceAuditRetryingReader({reference:fixedReference(),source:{async read(){reads++;throw error;}},
+      deadlineAt:121000,clock:()=>1000,assertAuthority:async()=>{authorities++;return true;}});
+    await assert.rejects(()=>reader.read(sourceRoot+'packed/0.bin'),actual=>actual===error);
+    assert.equal(reads,1);assert.equal(authorities,0);
+  }
+});
+
+test('owner disable, expired shared deadline or a foreign key stops without another source read',async()=>{
+  for(const mode of ['disabled','throws','expired']){
+    let now=1000,reads=0;
+    const reader=createKoreaPriceAuditRetryingReader({reference:fixedReference(),source:{async read(){reads++;throw sourceTimeout();}},
+      deadlineAt:61000,clock:()=>now,assertAuthority:async options=>{
+        assert.equal(options.deadlineAt,61000);if(mode==='throws')throw Error('korea_source_disabled');
+        if(mode==='expired')now=61000;return mode!=='disabled';}});
+    await assert.rejects(()=>reader.read(sourceRoot+'packed/0.bin'),/authority|disabled|deadline/);assert.equal(reads,1);
+    await assert.rejects(()=>reader.read('catalog/market-rebuild/v1/korea/lease.json'),/read_scope/);assert.equal(reads,1);
+  }
+});
+
+test('two exhausted logical reads never become a third; shorter caller and overall deadlines remain fixed',async()=>{
+  for(const [overall,requested,expected] of [[300000,250000,121000],[61000,250000,61000],[300000,41000,41000]]){
+    let reads=0,authorities=0;const calls=[];
+    const reader=createKoreaPriceAuditRetryingReader({reference:fixedReference(),source:{async read(key,options){reads++;calls.push({key,...options});throw sourceTimeout();}},
+      deadlineAt:overall,clock:()=>1000,assertAuthority:async options=>{authorities++;assert.equal(options.deadlineAt,expected);return true;}});
+    await assert.rejects(()=>reader.read(sourceRoot+'PACKED_COMPLETE.json',{deadlineAt:requested}),/korea_storage_transport/);
+    assert.equal(reads,2);assert.equal(authorities,1);
+    assert.deepEqual(calls,[{key:sourceRoot+'PACKED_COMPLETE.json',deadlineAt:expected},{key:sourceRoot+'PACKED_COMPLETE.json',deadlineAt:expected}]);
+  }
+});
+
+test('fresh owner-controls transport is clamped to the remaining logical read deadline',async t=>{
+  const f=storageFixture(),originalTimeout=AbortSignal.timeout,limits=[];
+  t.mock.method(AbortSignal,'timeout',ms=>{limits.push(ms);return originalTimeout(ms);});
+  const storage=createKoreaPriceAuditReadOnlyStorage({reference:fixedReference(),environment:credentials,
+    fetcher:f.fetcher,clock:()=>1000,deadlineAt:1000+45*60000});
+  await storage.assertPrivateBucket();limits.length=0;
+  assert.deepEqual(await storage.readControls({deadlineAt:2250}),enabled);
+  assert.ok(limits.includes(1250),'the audit transport adds the remaining 1250ms signal to the unchanged REG request');
+  const before=f.requests.length;await assert.rejects(()=>storage.readControls({deadlineAt:1000}),/^Error: korea_/);
+  assert.equal(f.requests.length,before);
+});
+
+test('real unchanged REG transport keeps three 20s timeout attempts per 60s body request under two outer reads and a total 120s cap',async t=>{
+  const f=storageFixture(),signals=[];let now=1000,bodyGets=0,sourceAclGets=0,reauthorized=0;
+  t.mock.method(AbortSignal,'timeout',ms=>{const controller=new AbortController();signals.push({ms,controller});return controller.signal;});
+  const storage=createKoreaPriceAuditReadOnlyStorage({reference:fixedReference(),environment:credentials,clock:()=>now,deadlineAt:2701000,
+    fetcher:async(input,options)=>{
+      const url=new URL(input),sourcePart=url.pathname===physical+sourceRoot+'packed/0.bin';
+      if(sourcePart&&url.searchParams.has('acl'))sourceAclGets++;
+      if(sourcePart&&!url.search){
+        bodyGets++;const requestSignal=signals.at(-2);assert.equal(requestSignal.ms,20000);
+        now+=requestSignal.ms;requestSignal.controller.abort();
+        throw Object.assign(Error('synthetic_timeout'),{cause:{code:'ECONNRESET'}});
+      }
+      return f.fetcher(input,options);
+    }});
+  await storage.assertPrivateBucket();
+  const reader=createKoreaPriceAuditRetryingReader({reference:fixedReference(),source:storage.source,clock:()=>now,deadlineAt:2701000,
+    assertAuthority:async options=>{reauthorized++;assert.equal(options.deadlineAt,121000);
+      assert.deepEqual(await storage.readControls(options),enabled);return true;}});
+  await assert.rejects(()=>reader.read(sourceRoot+'packed/0.bin'),error=>{
+    assert.equal(error.message,'korea_storage_transport');assert.equal(error.storageDiagnostic.transportCode,'TIMEOUT');
+    assert.equal(error.storageDiagnostic.attempts,3);return true;
+  });
+  assert.equal(bodyGets,6);assert.equal(sourceAclGets,2);assert.equal(reauthorized,1);assert.equal(now-1000,120000);
+  assert.equal(storage.reads().sourceGets,8,'two successful ACL GETs are additional to the six failed body GETs');
 });

@@ -40,14 +40,15 @@ export function createKoreaPriceAuditReadOnlyStorage({reference,environment=proc
   const bucket='/avtocena-staging-8120751',prefix=bucket+'/migration-staging/full-20261011/';
   const source=prefix+koreaSourceRoot(reference.identity),controls=prefix+'catalog/operations/collection-controls-v1.json';
   const reads={bucketPrivacyGets:0,ownerControlsGets:0,sourceGets:0};
+  let controlsDeadline=deadlineAt,readingControls=false;
   const readonlyFetch=async(input,options)=>{
-    const url=new URL(input),query=[...url.searchParams],remaining=deadlineAt-clock();
+    const url=new URL(input),query=[...url.searchParams],name=decodeURIComponent(url.pathname);
+    const remaining=Math.min(deadlineAt,name===controls?controlsDeadline:deadlineAt)-clock();
     need(remaining>0,'deadline');
     need(url.origin==='https://s3.regru.cloud'&&!url.username&&!url.password&&!url.hash
       &&options?.method==='GET'&&options.body===undefined&&options.redirect==='error','request_scope');
     const empty=query.length===0,acl=query.length===1&&query[0][0]==='acl'&&query[0][1]==='';
     const policy=query.length===1&&query[0][0]==='policy'&&query[0][1]==='';
-    const name=decodeURIComponent(url.pathname);
     if(name===bucket&&(acl||policy))reads.bucketPrivacyGets++;
     else if(name===controls&&empty)reads.ownerControlsGets++;
     else if(name.startsWith(source)&&(empty||acl)
@@ -56,8 +57,43 @@ export function createKoreaPriceAuditReadOnlyStorage({reference,environment=proc
     return fetcher(input,{...options,signal:AbortSignal.any([options.signal,AbortSignal.timeout(remaining)])});
   };
   const storage=createKoreaRegStorage({environment,fetcher:readonlyFetch,clock});
-  return Object.freeze({assertPrivateBucket:storage.assertPrivateBucket,readControls:storage.readControls,
+  const readControls=async({deadlineAt:requested=deadlineAt}={})=>{
+    need(!readingControls&&Number.isSafeInteger(requested),'controls_read');
+    readingControls=true;controlsDeadline=Math.min(deadlineAt,requested);
+    try{return await storage.readControls();}finally{controlsDeadline=deadlineAt;readingControls=false;}
+  };
+  return Object.freeze({assertPrivateBucket:storage.assertPrivateBucket,readControls,
     source:Object.freeze({read:storage.source.read}),reads:()=>({...reads})});
+}
+
+/** One extra outer read for the observed exhausted source GET timeout only.
+ * The REG adapter keeps its original three transport attempts and 60s request
+ * bound. Both outer reads and renewed owner authorization share this fixed cap. */
+export function createKoreaPriceAuditRetryingReader({reference,source,assertAuthority,deadlineAt,
+  clock=Date.now,onRetry=async()=>{}}={}){
+  reference=validateKoreaPriceAuditReference(reference);
+  need(typeof source?.read==='function'&&typeof assertAuthority==='function'&&typeof clock==='function'
+    &&typeof onRetry==='function'&&Number.isSafeInteger(deadlineAt),'read_capabilities');
+  const prefix=koreaSourceRoot(reference.identity);
+  return Object.freeze({async read(key,{deadlineAt:requested=deadlineAt}={}){
+    need(typeof key==='string'&&key.startsWith(prefix)
+      &&/^(?:PACKED_COMPLETE\.json|packed\/(?:0|[1-9]\d*)\.(?:bin|gz))$/.test(key.slice(prefix.length)),'read_scope');
+    need(Number.isSafeInteger(requested),'deadline');
+    const fixedDeadline=Math.min(deadlineAt,requested,clock()+120000);
+    for(let attempt=1;attempt<=2;attempt++){
+      need(clock()<fixedDeadline,'deadline');
+      try{return await source.read(key,{deadlineAt:fixedDeadline});}
+      catch(error){
+        const d=error?.storageDiagnostic;
+        const retry=['korea_storage_transport','korea_storage_incomplete'].includes(error?.message)
+          &&d?.method==='GET'&&d.area==='source'&&d.attempts===3&&d.transportCode==='TIMEOUT'&&d.httpStatus===undefined;
+        if(attempt!==1||!retry||clock()>=fixedDeadline)throw error;
+        need(await assertAuthority({deadlineAt:fixedDeadline})===true,'authority');
+        need(clock()<fixedDeadline,'deadline');
+        await onRetry({phase:'korea_source_price_audit_read_retry',logicalAttempt:2,reason:'exhausted_source_get_timeout'});
+      }
+    }
+  }});
 }
 
 export async function runKoreaSourcePriceAudit({root=ROOT,environment=process.env,fetcher=fetch,
@@ -76,13 +112,13 @@ export async function runKoreaSourcePriceAudit({root=ROOT,environment=process.en
       policySha256:koreaPriceAuditHash(policyBytes)};
     storage=createKoreaPriceAuditReadOnlyStorage({reference,environment,fetcher,clock,deadlineAt});
     phase='bucket_privacy';await storage.assertPrivateBucket();report.bucketPrivacyVerified=true;
-    const authority=async()=>{
-      need(clock()<deadlineAt,'deadline');
+    const authority=async({deadlineAt:requested=deadlineAt}={})=>{
+      const until=Math.min(deadlineAt,requested);need(Number.isSafeInteger(until)&&clock()<until,'deadline');
       const current=verifyKoreaPriceAuditInvocation({root,environment});
       need(JSON.stringify(current)===JSON.stringify(invocation),'invocation_changed');
-      const controls=await storage.readControls();assertKoreaCollectionEnabled(controls,policy);
+      const controls=await storage.readControls({deadlineAt:until});assertKoreaCollectionEnabled(controls,policy);
       report.readAuthority.checks++;report.readAuthority.controlsSha256=koreaPriceAuditHash(JSON.stringify(controls));
-      need(clock()<deadlineAt,'deadline');
+      need(clock()<until,'deadline');
       if(phase==='restore'&&report.readAuthority.checks%16===0)
         await onProgress({phase:'korea_source_price_audit_restoring',immutableReadChecks:report.readAuthority.checks});
       return true;
@@ -90,8 +126,11 @@ export async function runKoreaSourcePriceAudit({root=ROOT,environment=process.en
     phase='owner_controls';await authority();
     const runnerTemp=await fs.realpath(environment.RUNNER_TEMP);
     temporary=await fs.mkdtemp(path.join(runnerTemp,'korea-source-price-audit-'));
+    report.sourceReadRecovery={retries:0,maxLogicalAttempts:2,perReadBudgetMs:120000};
+    const sourceReader=createKoreaPriceAuditRetryingReader({reference,source:storage.source,assertAuthority:authority,deadlineAt,clock,
+      onRetry:async event=>{report.sourceReadRecovery.retries++;await onProgress({...event,retries:report.sourceReadRecovery.retries});}});
     phase='restore';
-    const restored=await restoreKoreaCompleteSource({reference,storage:storage.source,
+    const restored=await restoreKoreaCompleteSource({reference,storage:sourceReader,
       outputDirectory:path.join(temporary,'source'),assertAuthority:authority,deadlineAt,
       clock:()=>new Date(clock()).toISOString()});
     phase='local_validation';
