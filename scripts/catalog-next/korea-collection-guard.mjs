@@ -9,7 +9,7 @@ export function koreaStorageDiagnostic(error){
 /** Owner controls use the same five-second successful-read cache as China.
  * Local capture checks this guard without network writes. Every actual paid
  * request and every durable storage phase separately checks a fresh lease.
- * A failed/disabled observation is sticky for this run; no stale success can
+ * A failed/disabled observation is sticky for this guard; no stale success can
  * authorize later work after that failure. */
 export function createKoreaCollectionGuard({assertAuthority,readControls,policy,clock=Date.now,onFailure=()=>{}}){
   if(typeof assertAuthority!=='function'||typeof readControls!=='function')throw Error('korea_collection_guard_arguments');

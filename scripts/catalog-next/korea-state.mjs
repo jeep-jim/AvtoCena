@@ -19,7 +19,7 @@ function storageReadFailure(cause){
   const error=Error('korea_state_read_failed'),value=cause?.storageDiagnostic;
   if(!object(value)||Object.keys(value).some(key=>!['method','area','attempts','httpStatus','transportCode'].includes(key))
     ||!['GET','HEAD','PUT','POST'].includes(value.method)||!['controls','lease','source','storage'].includes(value.area)
-    ||!integer(value.attempts)||value.attempts>3)return error;
+    ||!integer(value.attempts)||value.attempts>(value.area==='lease'&&['GET','HEAD'].includes(value.method)?6:3))return error;
   const status=Object.hasOwn(value,'httpStatus'),code=Object.hasOwn(value,'transportCode');
   if(status===code)return error;
   if(status&&(!Number.isInteger(value.httpStatus)||value.httpStatus<100||value.httpStatus>599))return error;

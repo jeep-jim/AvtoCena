@@ -1,5 +1,6 @@
 import {autoApiChe168Client} from '../lib/auto-api-che168-client.mjs';
 import {KOREA_SOURCE_SCOPE,KOREA_SOURCE_SCOPE_SHA256,requireKoreaSource as need} from './korea-contract.mjs';
+export {createKoreaPrefetchedPaidSourceAdapter} from './korea-source-prefetch.mjs';
 
 /** Fixed paid Encar transport. The existing client's bounded GET/retry policy
  * remains intact; every actual attempt rechecks the owner's Korea switches. */

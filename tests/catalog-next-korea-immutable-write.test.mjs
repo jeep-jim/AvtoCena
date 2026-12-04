@@ -116,6 +116,10 @@ test('mutable state, foreign market and malformed capability cannot enter the re
 });
 
 test('diagnostic sanitizers reject extra data, coercion objects and accessors',()=>{
+  const lease={method:'GET',area:'lease',attempts:6,transportCode:'TIMEOUT'};
+  assert.deepEqual(safeKoreaStorageDiagnostic(lease),lease);
+  for(const row of [{...lease,attempts:7},{...lease,area:'controls'},{...lease,area:'source'},{...lease,method:'PUT'}])
+    assert.equal(safeKoreaStorageDiagnostic(row),null);
   assert.equal(safeKoreaStorageDiagnostic({method:'PUT',area:'source',attempts:1,httpStatus:503,url:CANARY}),null);
   assert.equal(safeKoreaStorageDiagnostic({method:'PUT',area:'source',attempts:1,transportCode:{toString:()=> 'TIMEOUT'}}),null);
   let accessed=0;const diagnostic={method:'PUT',area:'source',attempts:1};

@@ -7,11 +7,12 @@ import {promisify} from 'node:util';
 import {createHash} from 'node:crypto';
 import {createKoreaSourceIdentity,KOREA_SOURCE_SCOPE,koreaSourceRoot} from './korea-contract.mjs';
 import {collectKoreaSource} from './korea-intake.mjs';
-import {createKoreaPaidSourceAdapter} from './korea-source-adapter.mjs';
+import {createKoreaPrefetchedPaidSourceAdapter} from './korea-source-adapter.mjs';
 import {createKoreaCollectionGuard,koreaStorageDiagnostic} from './korea-collection-guard.mjs';
 import {createKoreaSourceDiskCapture} from './korea-source-disk.mjs';
 import {saveKoreaSourceArchive} from './korea-source-archive.mjs';
 import {safeKoreaImmutableDiagnostic} from './korea-immutable-write.mjs';
+import {isKoreaSourceReadFailureCode} from './korea-cycle-recovery.mjs';
 import {materializeKoreaRuntimeContext,createKoreaRuntimeReader} from './korea-runtime-context.mjs';
 import {createPrivateKoreaGenerationStorage} from './korea-private-storage.mjs';
 import {savePrivateKoreaGeneration} from './korea-private-generation.mjs';
@@ -66,30 +67,39 @@ export async function prepareKoreaGeneration({root,runtimeRoot,runnerTemp,plan,o
   need(typeof assertAuthority === 'function' && plan.market === 'korea' && plan.minimumYear === 2015,'arguments');
   const identity = createKoreaSourceIdentity({runId:owner.runId,attempt:owner.attempt,producerSha:owner.revision,scope:KOREA_SOURCE_SCOPE});
   const directory = path.join(runnerTemp,'korea-work-' + owner.runId + '-' + owner.attempt);
-  await fs.mkdir(directory,{mode:0o700});
+  try { await fs.mkdir(directory,{mode:0o700}); } catch (error) { if (error?.code !== 'EEXIST') throw error; }
+  const directoryStat = await fs.lstat(directory);
+  need(directoryStat.isDirectory() && !directoryStat.isSymbolicLink() && (directoryStat.mode & 0o077) === 0
+    && directoryStat.uid === process.getuid() && await fs.realpath(directory) === directory,'work_directory');
   const policy = JSON.parse(await fs.readFile(path.join(root,'data/catalog/refresh-policy-v1.json')));
   let controlFailure;
   const {checkOwner,assertEnabled} = createKoreaCollectionGuard({assertAuthority,
     readControls:() => storage.readControls(),policy,onFailure:detail => {controlFailure=detail;onProgress(detail);}});
   await assertEnabled(true);
   const capture = await createKoreaSourceDiskCapture({identity,directory:path.join(directory,'source')});
-  const request = createKoreaPaidSourceAdapter({apiKey:environment.AUTO_API_ENCAR_KEY,fetchImpl:fetch,
-    assertEnabled,deadlineAt,requestDelayMs:200});
-  let pages = 0,providerRows = 0,providerErrorCode;
-  onProgress({phase:'korea_source_started',minimumYear:2015});
-  let summary;
+  const prefetched = createKoreaPrefetchedPaidSourceAdapter({apiKey:environment.AUTO_API_ENCAR_KEY,fetchImpl:fetch,
+    assertEnabled,deadlineAt,requestDelayMs:200,startPage:capture.progress.nextPage ?? capture.progress.pages + 1});
+  let pages = capture.progress.pages,providerRows = capture.progress.count,providerErrorCode;
+  onProgress(pages > 0 ? {phase:'korea_source_resumed',minimumYear:2015,pages,rows:providerRows,
+    nextPage:capture.progress.nextPage,sourceComplete:capture.progress.sourceComplete}
+    : {phase:'korea_source_started',minimumYear:2015});
+  let summary,captureError;
   try { summary = await collectKoreaSource({identity,storage:capture.storage,assertEnabled:checkOwner,deadlineAt,
     now:() => new Date().toISOString(),request:async descriptor => {
       let value;
-      try { value = await request(descriptor); }
+      try { value = await prefetched.request(descriptor); }
       catch (error) { providerErrorCode = /^auto_api_[a-z0-9_]{1,120}$/.test(error?.message ?? '') ? error.message : undefined; throw error; }
       pages++;
       if (Array.isArray(value?.result)) providerRows += value.result.length;
       if (pages === 1 || pages % 10 === 0) onProgress({phase:'korea_source_pages',pages,providerRows});
       return value;
-    }}); } catch (error) {
-    error.koreaPreparation = {...(controlFailure ?? {phase:'source_capture'}),providerPages:pages,providerRows,
-      ...(providerErrorCode ? {providerErrorCode} : {})}; throw error;
+    }}); } catch (error) { captureError = error; }
+  finally { try { await prefetched.close(); } catch (error) { captureError ??= error; } }
+  if (captureError) {
+    const primaryControlFailure = isKoreaSourceReadFailureCode(captureError.message)
+      && (providerErrorCode === undefined || providerErrorCode === 'auto_api_transport_failed') ? controlFailure : null;
+    captureError.koreaPreparation = {...(primaryControlFailure ?? {phase:'source_capture'}),providerPages:pages,providerRows,
+      ...(providerErrorCode ? {providerErrorCode} : {})}; throw captureError;
   }
   need(summary.sourceComplete === true,'source_incomplete');
   const local = await capture.seal(summary);
@@ -102,7 +112,8 @@ export async function prepareKoreaGeneration({root,runtimeRoot,runnerTemp,plan,o
     onProgress({phase:'korea_source_archived',pages:summary.pages,rows:summary.count,
       receiptSha256:archived.receiptSha256,physicalObjects:archived.physicalObjects.length});
   } catch (error) {
-    error.koreaPreparation = {...(controlFailure ?? {phase:'source_archive'}),providerPages:pages,providerRows};
+    const primaryControlFailure = isKoreaSourceReadFailureCode(error.message) ? controlFailure : null;
+    error.koreaPreparation = {...(primaryControlFailure ?? {phase:'source_archive'}),providerPages:pages,providerRows};
     const diagnostic=koreaStorageDiagnostic(error);if(diagnostic)error.koreaPreparation.storageDiagnostic=diagnostic;
     const immutable=safeKoreaImmutableDiagnostic(error?.immutableDiagnostic);if(immutable)error.koreaPreparation.immutableDiagnostic=immutable;
     throw error;

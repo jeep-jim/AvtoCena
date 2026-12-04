@@ -17,7 +17,7 @@ export function safeKoreaStorageDiagnostic(value) {
     const row = plain(value);
     if (!row || Object.keys(row).some(key => !['method','area','attempts','httpStatus','transportCode'].includes(key))
       || !['GET','HEAD','PUT','POST'].includes(row.method) || !['controls','lease','source','storage'].includes(row.area)
-      || !integer(row.attempts) || row.attempts > 3) return null;
+      || !integer(row.attempts) || row.attempts > (row.area === 'lease' && ['GET','HEAD'].includes(row.method) ? 6 : 3)) return null;
     const status = Object.hasOwn(row,'httpStatus'),code = Object.hasOwn(row,'transportCode');
     if (status === code || status && (!Number.isInteger(row.httpStatus) || row.httpStatus < 100 || row.httpStatus > 599)
       || code && (typeof row.transportCode !== 'string' || !TRANSPORT.has(row.transportCode))) return null;

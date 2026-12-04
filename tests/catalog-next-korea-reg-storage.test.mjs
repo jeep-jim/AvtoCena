@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createKoreaRegStorage} from '../scripts/catalog-next/korea-reg-storage.mjs';
+import {createKoreaState,koreaStateBytes} from '../scripts/catalog-next/korea-state.mjs';
+import {safeKoreaStorageDiagnostic} from '../scripts/catalog-next/korea-immutable-write.mjs';
 
 const environment={YC_OBJECT_STORAGE_ENDPOINT:'https://s3.regru.cloud',YC_OBJECT_STORAGE_REGION:'us-east-1',
   YC_OBJECT_STORAGE_BUCKET:'avtocena-staging-8120751',YC_OBJECT_STORAGE_PREFIX:'migration-staging/full-20261011/',
@@ -56,6 +58,105 @@ function fixture(){
   return {storage,requests,objects,hooks,pauses,put,now:()=>now,advance:ms=>{now+=ms;},foreignAcl:()=>{objectOwner='foreign';},
     mutations:()=>requests.filter(row=>!['GET','HEAD'].includes(row.method))};
 }
+
+async function heldLease(f,remainingMs=15*60000){
+  await f.storage.assertPrivateBucket();
+  const value={version:1,kind:'korea-lease-v1',market:'korea',epoch:1,status:'held',
+    owner:{runId:'123',attempt:'1',revision:'a'.repeat(40)},nonce:'b'.repeat(32),
+    expiresAt:new Date(f.now()+remainingMs).toISOString()};
+  f.put(ROOT+'lease.json',koreaStateBytes(value));
+  const state=createKoreaState({storage:f.storage,now:()=>new Date(f.now()).toISOString()});
+  return {state,value,lease:await state.read('lease')};
+}
+
+function mockTimeouts(t){
+  const signals=[];
+  t.mock.method(AbortSignal,'timeout',ms=>{
+    const controller=new AbortController();signals.push({ms,controller});return controller.signal;
+  });
+  return signals;
+}
+
+test('fresh lease ACL and body observations recover after the former three-attempt limit without caching authority',async t=>{
+  for(const phase of ['acl','body'])await t.test(phase,async t=>{
+    const f=fixture(),{state,lease}=await heldLease(f),signals=mockTimeouts(t),started=f.now();let attempts=0;
+    f.hooks.before=row=>{if(row.key===ROOT+'lease.json'&&(row.url.searchParams.has('acl')===(phase==='acl'))){
+      if(++attempts<=3){const attempt=signals.at(-1);f.advance(attempt.ms);attempt.controller.abort();throw transport();}
+    }};
+    const actual=await state.assertLease(lease);
+    assert.equal(actual.etag,lease.etag);assert.equal(actual.sha256,lease.sha256);assert.equal(attempts,4);
+    assert.equal(f.now()-started,60750);assert.deepEqual(f.pauses,[250,250,250]);assert.equal(f.mutations().length,0);
+    const reads=f.requests.length;await state.assertLease(lease);
+    assert.equal(f.requests.length-reads,2,'every new authority check still reads the ACL and lease body');
+  });
+});
+
+test('lease recovery has one 120-second ACL/body budget, truthful attempt counts, caller clamping and no permanent-error retry',async t=>{
+  for(const phase of ['acl','body'])await t.test('exhausted '+phase,async t=>{
+    const f=fixture(),{state,lease}=await heldLease(f),signals=mockTimeouts(t),started=f.now();let attempts=0;
+    f.hooks.before=row=>{if(row.key===ROOT+'lease.json'&&(row.url.searchParams.has('acl')===(phase==='acl'))){
+      attempts++;const attempt=signals.at(-1);f.advance(attempt.ms);attempt.controller.abort();throw transport();
+    }};
+    await assert.rejects(()=>state.assertLease(lease),error=>{
+      const diagnostic={method:'GET',area:'lease',transportCode:'TIMEOUT',attempts:6};
+      assert.equal(error.message,'korea_state_read_failed');assert.deepEqual(error.storageDiagnostic,diagnostic);
+      assert.deepEqual(safeKoreaStorageDiagnostic(error.storageDiagnostic),diagnostic);return true;
+    });
+    assert.equal(attempts,6);assert.equal(f.now()-started,120000);assert.deepEqual(f.pauses,[250,250,250,250,250]);
+    assert.equal(signals.at(-1).ms,18750);assert.equal(f.mutations().length,0);
+  });
+  await t.test('ACL recovery leaves only the remaining budget for content',async t=>{
+    const f=fixture(),{state,lease}=await heldLease(f),signals=mockTimeouts(t),started=f.now();let aclReads=0,bodyReads=0;
+    f.hooks.before=row=>{if(row.key!==ROOT+'lease.json')return;
+      const fail=row.url.searchParams.has('acl')?++aclReads<=3:++bodyReads>0;
+      if(fail){const attempt=signals.at(-1);f.advance(attempt.ms);attempt.controller.abort();throw transport();}
+    };
+    await assert.rejects(()=>state.assertLease(lease),error=>{
+      assert.deepEqual(error.storageDiagnostic,{method:'GET',area:'lease',transportCode:'TIMEOUT',attempts:3});return true;
+    });
+    assert.equal(aclReads,4);assert.equal(bodyReads,3);assert.equal(f.now()-started,120000);
+    assert.equal(signals.at(-1).ms,18750);assert.equal(f.mutations().length,0);
+  });
+  await t.test('a caller deadline shortens both phases',async t=>{
+    const f=fixture();await heldLease(f);const signals=mockTimeouts(t),started=f.now();
+    f.hooks.before=row=>{if(row.key!==ROOT+'lease.json')return;
+      if(row.url.searchParams.has('acl'))f.advance(100);
+      else{const attempt=signals.at(-1);f.advance(attempt.ms);attempt.controller.abort();throw transport();}
+    };
+    await assert.rejects(()=>f.storage.read(ROOT+'lease.json',{deadlineAt:started+750}),error=>{
+      assert.deepEqual(error.storageDiagnostic,{method:'GET',area:'lease',transportCode:'TIMEOUT',attempts:1});return true;
+    });
+    assert.deepEqual(signals.map(row=>row.ms),[750,650]);assert.equal(f.now()-started,750);
+    assert.deepEqual(f.pauses,[]);assert.equal(f.mutations().length,0);
+  });
+  for(const denied of [true,false])await t.test(denied?'HTTP403 stops':'unknown transport stops',async()=>{
+    const f=fixture(),{state,lease}=await heldLease(f);let attempts=0;
+    f.hooks.before=row=>{if(row.key===ROOT+'lease.json'){
+      attempts++;if(denied)return new Response('private response',{status:403});throw Error('private unknown transport');
+    }};
+    await assert.rejects(()=>state.assertLease(lease),error=>{
+      assert.deepEqual(error.storageDiagnostic,{method:'GET',area:'lease',attempts:1,
+        ...(denied?{httpStatus:403}:{transportCode:'UNCLASSIFIED'})});
+      assert.doesNotMatch(JSON.stringify(error),/private response|private unknown/);return true;
+    });
+    assert.equal(attempts,1);assert.deepEqual(f.pauses,[]);assert.equal(f.mutations().length,0);
+  });
+});
+
+test('recovered transport cannot revive an expired, replaced or released lease or authorize renewal',async t=>{
+  for(const mode of ['expired','replaced','released'])await t.test(mode,async t=>{
+    const f=fixture(),{state,lease,value}=await heldLease(f,mode==='expired'?30000:15*60000),signals=mockTimeouts(t);let reads=0;
+    f.hooks.before=row=>{if(row.key!==ROOT+'lease.json'||row.url.searchParams.has('acl'))return;
+      if(++reads<=3){const attempt=signals.at(-1);f.advance(attempt.ms);attempt.controller.abort();throw transport();}
+      if(reads===4&&mode!=='expired')f.put(ROOT+'lease.json',koreaStateBytes(mode==='replaced'
+        ?{...value,owner:{...value.owner,runId:'124'},epoch:2,nonce:'c'.repeat(32)}:{...value,status:'released'}));
+    };
+    const failure=mode==='expired'?/korea_state_lease_expired/:/korea_state_lease_lost/;
+    await assert.rejects(()=>state.assertLease(lease),failure);assert.equal(reads,4);
+    await assert.rejects(()=>state.renewLease({lease,expiresAt:new Date(f.now()+15*60000).toISOString()}),failure);
+    assert.equal(f.mutations().length,0);
+  });
+});
 
 test('Korea capability rejects another market, legacy pointers, settings writes and nonconditional writes before I/O',async()=>{
   const f=fixture();await assert.rejects(()=>f.storage.read(ROOT+'accepted.json'),/privacy_not_checked/);

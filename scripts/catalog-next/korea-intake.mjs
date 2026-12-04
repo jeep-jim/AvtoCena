@@ -141,6 +141,15 @@ function summary(identity,state,status,checkedAt) {
     sourceComplete:state.complete!==null,publicationAuthority:false,absenceBasedDeletions:false};
 }
 
+/** Read-only progress from the same strict saved-chain verifier used by intake.
+ * A paired partial prefix may resume under its exact original identity; it is
+ * never a complete source or publication authority. No missing pair is repaired. */
+export async function inspectKoreaSourceProgress({identity,storage,now}={}) {
+  identity=validateKoreaSourceIdentity(identity);storageContract(storage);
+  const tick=clock(now),state=await saved(storage,identity,tick);
+  return summary(identity,state,state.complete?'verified_complete':state.start?'verified_partial':'verified_empty',tick().iso);
+}
+
 /** Structural source proof only. Legacy v1/2022 or partial snapshots cannot be
  * reused as v2/2015; the caller must pin the expected producer/run/attempt/scope. */
 export async function verifyKoreaSavedSource({identity,storage,now}={}) {

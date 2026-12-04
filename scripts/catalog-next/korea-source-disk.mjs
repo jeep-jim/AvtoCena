@@ -2,21 +2,60 @@ import fs from 'node:fs/promises';
 import {constants} from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
 import {koreaSourceRoot,validateKoreaSourceIdentity} from './korea-contract.mjs';
+import {inspectKoreaSourceProgress,verifyKoreaSavedSource} from './korea-intake.mjs';
 const hash = raw => createHash('sha256').update(raw).digest('hex');
 const need = (v,c) => { if (!v) throw Error('korea_source_disk_' + c); };
 const sameFile = (a,b) => a.ino === b.ino && a.dev === b.dev && a.size === b.size
   && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
 
-/** Private local capture for the unchanged logical K1 collector. Remote storage
- * is deliberately not a dependency: completed bytes are archived separately. */
-export async function createKoreaSourceDiskCapture({identity,directory}) {
+const summaryBinding = value => {
+  need(value && typeof value === 'object' && !Array.isArray(value),'summary');
+  const {checkedAt,status,...binding} = value;
+  need(typeof status === 'string' && typeof checkedAt === 'string' && Number.isFinite(Date.parse(checkedAt)),'summary');
+  return binding;
+};
+
+/** Open or create the private local capture for the same logical K1 identity.
+ * Existing pairs are fully verified before reuse. No remote storage, cross-run
+ * rebinding, orphan repair or replacement of sealed bytes is supported. */
+export async function createKoreaSourceDiskCapture({identity,directory,now = () => new Date().toISOString()}) {
   identity = validateKoreaSourceIdentity(identity); const root = koreaSourceRoot(identity);
   need(path.isAbsolute(directory) && path.resolve(directory) === directory,'directory');
-  await fs.mkdir(directory,{mode:0o700}); need(await fs.realpath(directory) === directory,'directory');
-  await fs.mkdir(path.join(directory,'pages'),{mode:0o700});
-  await fs.mkdir(path.join(directory,'page-receipts'),{mode:0o700});
-  const entries = new Map(); let sealed = false;
+  let created = false;
+  try {await fs.mkdir(directory,{mode:0o700});created = true;}
+  catch (error) {if (error?.code !== 'EEXIST') throw error;}
+  const directories = new Map(),uid = process.getuid?.();
+  const checkDirectory = async name => {
+    const target = path.join(directory,name),stat = await fs.lstat(target),prior = directories.get(name);
+    need(stat.isDirectory() && !stat.isSymbolicLink() && (stat.mode & 0o077) === 0
+      && (uid === undefined || stat.uid === uid) && await fs.realpath(target) === target
+      && (!prior || stat.ino === prior.ino && stat.dev === prior.dev),'directory');
+    directories.set(name,{ino:stat.ino,dev:stat.dev});
+  };
+  await checkDirectory('');
+  if (created) {
+    await fs.mkdir(path.join(directory,'pages'),{mode:0o700});
+    await fs.mkdir(path.join(directory,'page-receipts'),{mode:0o700});
+  }
+  await checkDirectory('pages');await checkDirectory('page-receipts');
+  const readLocal = async name => {
+    await checkDirectory('');if (name.includes('/')) await checkDirectory(path.dirname(name));
+    const target = path.join(directory,name);let handle;
+    try {handle = await fs.open(target,constants.O_RDONLY | constants.O_NOFOLLOW);}
+    catch (error) {if (error?.code === 'ENOENT') return null;throw error;}
+    try {
+      const before = await handle.stat();
+      need(before.isFile() && before.nlink === 1 && before.size > 0 && (before.mode & 0o277) === 0
+        && (uid === undefined || before.uid === uid),'source_file');
+      const bytes = await handle.readFile(),after = await handle.stat(),named = await fs.lstat(target);
+      need(bytes.length === before.size && sameFile(before,after) && sameFile(before,named) && !named.isSymbolicLink(),'source_changed');
+      return bytes;
+    } finally {await handle.close();}
+  };
+  let sealedBytes = await readLocal('SOURCE_INPUT.json'),sealed = sealedBytes !== null;
+  const entries = new Map();
   const relative = key => {
     need(typeof key === 'string' && key.startsWith(root),'key');
     const suffix = key.slice(root.length);
@@ -25,26 +64,18 @@ export async function createKoreaSourceDiskCapture({identity,directory}) {
   };
   const storage = Object.freeze({
     async read(key) {
-      const name = relative(key),target = path.join(directory,name);
-      let handle;
-      try {handle = await fs.open(target,constants.O_RDONLY | constants.O_NOFOLLOW);}
-      catch (error) {if (error?.code === 'ENOENT') return null;throw error;}
-      try {
-        const before = await handle.stat();
-        need(before.isFile() && before.nlink === 1 && before.size > 0,'source_file');
-        const bytes = await handle.readFile(),after = await handle.stat(),named = await fs.lstat(target);
-        need(bytes.length === before.size && sameFile(before,after) && sameFile(before,named) && !named.isSymbolicLink(),'source_changed');
-        const sha256 = hash(bytes),previous = entries.get(key);
-        need(!previous || previous.sha256 === sha256 && previous.bytes === bytes.length,'immutable_changed');
-        entries.set(key,{key,name,bytes:bytes.length,sha256}); return bytes;
-      } finally {await handle.close();}
+      const name = relative(key),bytes = await readLocal(name);if (bytes === null) return null;
+      const sha256 = hash(bytes),previous = entries.get(key);
+      need(!previous || previous.sha256 === sha256 && previous.bytes === bytes.length,'immutable_changed');
+      entries.set(key,{key,name,bytes:bytes.length,sha256}); return bytes;
     },
     async list(prefix) {
-      need(prefix === root,'prefix'); const names = [];
+      need(prefix === root,'prefix');await checkDirectory('');const names = [];
       for (const item of await fs.readdir(directory,{withFileTypes:true})) {
         if (item.name === 'SOURCE_INPUT.json' && sealed && item.isFile() && !item.isSymbolicLink()) continue;
         if (['pages','page-receipts'].includes(item.name)) {
           need(item.isDirectory() && !item.isSymbolicLink(),'source_directory');
+          await checkDirectory(item.name);
           for (const child of await fs.readdir(path.join(directory,item.name),{withFileTypes:true})) {
             need(child.isFile() && !child.isSymbolicLink(),'source_file');
             const key = root + item.name + '/' + child.name; relative(key); names.push(key);
@@ -60,21 +91,39 @@ export async function createKoreaSourceDiskCapture({identity,directory}) {
       const name = relative(key);
       need(!sealed && bytes instanceof Uint8Array && bytes.length > 0 && condition?.ifNoneMatch === '*'
         && Object.keys(condition).length === 1,'create');
+      await checkDirectory('');if (name.includes('/')) await checkDirectory(path.dirname(name));
       const handle = await fs.open(path.join(directory,name),constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,0o400);
       try {await handle.writeFile(bytes);} finally {await handle.close();}
       need((await storage.read(key)).equals(Buffer.from(bytes)),'readback');
     },
   });
-  return {storage,async seal(summary) {
-    need(!sealed && summary?.sourceComplete === true && summary.sourceRoot === root,'complete');
+  const files = () => [...entries.values()].sort((a,b) => a.key.localeCompare(b.key));
+  const checkedSeal = async verified => {
+    need(sealedBytes !== null && (await readLocal('SOURCE_INPUT.json'))?.equals(sealedBytes),'input_changed');
+    let value;try {value = JSON.parse(sealedBytes);} catch {throw Error('korea_source_disk_input_json');}
+    need(Buffer.from(JSON.stringify(value)).equals(sealedBytes)
+      && isDeepStrictEqual(Object.keys(value).sort(),['files','identity','kind','sourceRoot','summary','version'])
+      && value.version === 1 && value.kind === 'korea-local-source-input-v1'
+      && isDeepStrictEqual(validateKoreaSourceIdentity(value.identity),identity) && value.sourceRoot === root
+      && verified.sourceComplete === true && isDeepStrictEqual(summaryBinding(value.summary),summaryBinding(verified))
+      && isDeepStrictEqual(value.files,files()),'input_binding');
+    return {filename:path.join(directory,'SOURCE_INPUT.json'),sha256:hash(sealedBytes),directory,summary:value.summary};
+  };
+  const progress = await inspectKoreaSourceProgress({identity,storage,now});
+  if (sealed) await checkedSeal(progress);
+  return {storage,progress,async seal(summary) {
+    need(summary?.sourceComplete === true && summary.sourceRoot === root,'complete');
+    const verified = await verifyKoreaSavedSource({identity,storage,now});
+    need(isDeepStrictEqual(summaryBinding(summary),summaryBinding(verified)),'summary_binding');
     const inventory = await storage.list(root);
     for (const key of inventory) need(await storage.read(key),'inventory_missing');
     need(inventory.length === entries.size && inventory.every(key => entries.has(key)),'inventory');
+    if (sealed) return checkedSeal(verified);
     const value = {version:1,kind:'korea-local-source-input-v1',identity,sourceRoot:root,summary,
-      files:[...entries.values()].sort((a,b) => a.key.localeCompare(b.key))};
+      files:files()};
     const bytes = Buffer.from(JSON.stringify(value)),filename = path.join(directory,'SOURCE_INPUT.json');
     await fs.writeFile(filename,bytes,{mode:0o400,flag:'wx'}); need((await fs.readFile(filename)).equals(bytes),'readback');
-    sealed = true; return {filename,sha256:hash(bytes),directory,summary};
+    sealedBytes = bytes;sealed = true; return {filename,sha256:hash(bytes),directory,summary};
   }};
 }
 

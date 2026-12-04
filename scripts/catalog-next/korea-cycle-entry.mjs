@@ -13,6 +13,7 @@ import {readKoreaPlans,checkoutKoreaRuntime,prepareKoreaGeneration,sealKoreaFile
 import {createPrivateKoreaGenerationStorage} from './korea-private-storage.mjs';
 import {restorePrivateKoreaGeneration} from './korea-private-generation.mjs';
 import {openKoreaDataSsh} from './korea-data-ssh.mjs';
+import {runKoreaCycleWithReadRecovery} from './korea-cycle-recovery.mjs';
 
 const ROOT = fileURLToPath(new URL('../../',import.meta.url));
 const need = (v,c) => { if (!v) throw Error('korea_cycle_' + c); };
@@ -110,7 +111,7 @@ async function restoreCandidate({reference,storage,temporary}) {
   return restored;
 }
 
-export async function runKoreaCycle({root = ROOT,environment = process.env,finalize = false} = {}) {
+export async function runKoreaCycle({root = ROOT,environment = process.env,finalize = false,sourceDeadlineAt} = {}) {
   const invocation = verifyKoreaInvocation({root,environment,finalize});
   const {plan} = await readKoreaPlans(root),temporary = await fs.realpath(environment.RUNNER_TEMP);
   const runtimeRoot = path.join(temporary,'korea-runtime-' + plan.runtimeSha);
@@ -181,7 +182,7 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
       need(samePair(before.pointer?.current,accepted.value?.current),'host_state');
       await session.close(); session = null;
       const prepared = await prepareKoreaGeneration({root,runtimeRoot,runnerTemp:temporary,plan,owner,storage,environment,
-        assertAuthority,onProgress:log,deadlineAt:new Date(Date.now() + 5 * 3600000).toISOString()});
+        assertAuthority,onProgress:log,deadlineAt:sourceDeadlineAt ?? new Date(Date.now() + 5 * 3600000).toISOString()});
       report.sourceRows = prepared.sourceRows; report.rows = prepared.rows;
       report.generationId = prepared.reference.generationId; report.manifestSha256 = prepared.reference.manifestSha256;
       const nonce = randomBytes(16).toString('hex');
@@ -240,6 +241,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const mode = process.argv[2];
     if (mode === '--verify') { verifyKoreaInvocation({finalize:process.env.GITHUB_EVENT_NAME === 'workflow_run'}); log({phase:'korea_invocation_verified',hostContacted:false}); }
     else if (mode === '--checkout') { const result = await checkoutKoreaRuntime({root:ROOT,runnerTemp:await fs.realpath(process.env.RUNNER_TEMP)}); log({phase:'korea_runtime_verified',runtimeSha:result.plan.runtimeSha,hostContacted:false}); }
-    else await runKoreaCycle({finalize:mode === '--finalize'});
+    else if (mode === '--finalize') await runKoreaCycle({finalize:true});
+    else await runKoreaCycleWithReadRecovery({runCycle:options => runKoreaCycle(options),onProgress:log});
   } catch (error) { log({phase:'korea_cycle_failed',errorCode:safe(error)}); process.exitCode = 1; }
 }

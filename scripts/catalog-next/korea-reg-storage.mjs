@@ -16,6 +16,7 @@ const MiB = 1024 ** 2, SETTINGS = new Set(['catalog/operations/collection-contro
 const transient = new Set(['ECONNRESET','ETIMEDOUT','EAI_AGAIN','ECONNREFUSED',
   'ENETUNREACH','EHOSTUNREACH','UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT','UND_ERR_SOCKET']);
 const transientStatus = new Set([408,425,429,500,502,503,504]);
+const LEASE_READ_MS = 120000, LEASE_READ_ATTEMPTS = 6;
 const escaped = value => value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&apos;');
 
 /** Private REG transport with bounded GET retries and single conditional writes.
@@ -38,9 +39,11 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
     const target = '/avtocena-staging-8120751' + (key === null ? '' : '/migration-staging/full-20261011/' + key);
     need(deadlineAt === undefined || Number.isFinite(deadlineAt),'deadline_input');
     const readOnly = method === 'GET' || method === 'HEAD';
-    const deadline = Math.min(clock() + 60000,deadlineAt ?? Infinity), attempts = readOnly ? 3 : 1;
     const area = settings ? 'controls' : key === KOREA_REG_ROOT + 'lease.json' ? 'lease'
       : (key ?? query.prefix ?? '').includes('/source/') ? 'source' : 'storage';
+    const leaseRead = readOnly && area === 'lease';
+    const deadline = Math.min(clock() + (leaseRead ? LEASE_READ_MS : 60000),deadlineAt ?? Infinity);
+    const attempts = readOnly ? (leaseRead ? LEASE_READ_ATTEMPTS : 3) : 1;
     const diagnostic = (attempt,outcome) => ({method,area,...outcome,attempts:attempt});
     for (let attempt = 1; ; attempt++) {
       let remaining = deadline - clock();
@@ -92,6 +95,13 @@ export function createKoreaRegStorage({environment = process.env,fetcher = fetch
   }
   async function read(key,{deadlineAt} = {}) {
     need(privacy,'privacy_not_checked'); koreaObjectKey(key);
+    // A lease observation has one shared bound across its fresh ACL and body
+    // reads. Recovery never reuses an earlier lease or retries a state write;
+    // the state layer still verifies exact ownership and expiry after reading.
+    if (key === KOREA_REG_ROOT + 'lease.json') {
+      need(deadlineAt === undefined || Number.isFinite(deadlineAt),'deadline_input');
+      deadlineAt = Math.min(clock() + LEASE_READ_MS,deadlineAt ?? Infinity);
+    }
     const acl = await request('GET',key,{query:{acl:''},limit:64*1024,deadlineAt});
     if (acl.status === 404) {
       const missing = await request('GET',key,{deadlineAt}); need(missing.status === 404,'missing_changed',missing.storageDiagnostic);
