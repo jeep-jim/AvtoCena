@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "kind": "green-b4-runtime-candidate-v1",
+  "runtime": {
+    "version": 1,
+    "kind": "catalog-green-local-source-v1",
+    "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+    "runtimeDiffSha256": "818ae9c8774cc11f8cdd3a448ee4a9ec487c9e16df79dd275b1ec1b88d6847cb",
+    "manifestSha256": "8fd55b0af6b7275f43e1089aea7d535c7de8d674c4eec5bd56e27bdd3306470a",
+    "files": 69
+  },
+  "base": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+  "previousCandidate": "9ff0cbb8c2db33903f3affce83be643f73b4db74",
+  "changesFromPrevious": "Eleven test files align required retained-market fixtures with the already browser-verified Green saved reader. No application, package, data or browser fixture changes.",
+  "localRequiredRuntimeTests": {
+    "files": 35,
+    "passed": 255,
+    "failed": 0,
+    "skipped": 0,
+    "logSha256": "443b8acf00b89457cc9caa56cba0dbea2c168ed3963a1e291d3d7811e4c876a7"
+  },
+  "independentTestDiffReview": {
+    "files": 11,
+    "blockers": 0
+  },
+  "nativeVerificationRequired": true,
+  "activated": false
+}

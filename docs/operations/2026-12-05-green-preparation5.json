@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "kind": "green-preparation-native-evidence-v1",
+  "runId": "47547154674",
+  "jobId": "145758241325",
+  "nativeReport": {
+    "version": 1,
+    "kind": "green-native-private-preparation-v1",
+    "market": "green",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "31298e0ead45a96afe345f2fdd8348ca6bdf485a",
+      "approvedSourceSha": "01562ce0b168371dbb47dd22f97462157535212c",
+      "markerPath": ".github/market-runs/catalog-next-green-preparation.json"
+    },
+    "owner": {
+      "runId": "47547154674",
+      "attempt": "1",
+      "revision": "31298e0ead45a96afe345f2fdd8348ca6bdf485a"
+    },
+    "passed": false,
+    "completed": false,
+    "status": "failed",
+    "phase": "green_inputs_capture",
+    "minimumYear": null,
+    "intervalHours": 48,
+    "sourceRequests": 0,
+    "officialFxRequests": 0,
+    "pricingInputReadCalls": 12,
+    "storageReadCalls": 50,
+    "storageWriteCalls": 0,
+    "privacyChecks": 3,
+    "marketStateWrites": 0,
+    "hostRequests": 0,
+    "deletions": 0,
+    "published": false,
+    "activated": false,
+    "runtimeChanged": false,
+    "errorCode": "green_runtime_context_read_failed",
+    "initialInputAvailability": [
+      {
+        "key": "catalog-editorial/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "catalog/green-corner/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "knowledge/management-vehicle-parameters/v1/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "markets/markets.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "offer-calculation-previews/current.json",
+        "head": "present",
+        "get": "present"
+      }
+    ],
+    "finishedAt": "2026-12-05T17:22:16.003Z"
+  }
+}

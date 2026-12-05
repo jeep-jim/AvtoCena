@@ -3,9 +3,9 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
-  "runtimeSha": "9ff0cbb8c2db33903f3affce83be643f73b4db74",
-  "runtimeTree": "a50df07bd569f97abf7c0727083bb2f8e11eed7f",
-  "runtimeDiffSha256": "b405c053b0450a757c5764d651c0358883e3e3c0c7473114da8afed87d164c0c",
+  "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+  "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+  "runtimeDiffSha256": "818ae9c8774cc11f8cdd3a448ee4a9ec487c9e16df79dd275b1ec1b88d6847cb",
   "runtimeFiles": [
     "apps/web/app/(public)/api/catalog/search/route.ts",
     "apps/web/app/(public)/cars/offer/[id]/page.tsx",
@@ -61,10 +61,21 @@
     "apps/web/lib/encyclopedia/calculation-index.ts",
     "scripts/catalog-next/green-generation.mjs",
     "scripts/catalog-next/green-query-index.mjs",
+    "tests/ajes-japan-only.test.ts",
     "tests/browser/green-local-reader-fixture.tsx",
     "tests/browser/green-local-reader.mjs",
+    "tests/catalog-editable-power-scenario.test.ts",
+    "tests/catalog-market-page-boundary.test.ts",
+    "tests/catalog-next-home-isolation.test.ts",
+    "tests/catalog-next-home-parallel.test.ts",
+    "tests/catalog-next-local-reader.test.ts",
     "tests/green-local-reader.test.ts",
-    "tests/helpers/green-local-reader-fixture.mjs"
+    "tests/helpers/green-local-reader-fixture.mjs",
+    "tests/home-initial-catalog.test.ts",
+    "tests/korea-local-reader.test.ts",
+    "tests/offer-navigation-performance.test.ts",
+    "tests/prepared-china-detail-city.test.ts",
+    "tests/uae-local-reader.test.ts"
   ],
   "source": {
     "owner": {
@@ -80,7 +91,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "7012c3bcb4ef2ad7d0ac790b8719939e0ab144b419b088385d54049744af835f",
+  "pricingToServingDiffSha256": "2ce15638a88c834052e6f8ffd76078cb296289c8bd7ddaabb4feacbf61807846",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",

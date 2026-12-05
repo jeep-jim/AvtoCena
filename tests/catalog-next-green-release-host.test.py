@@ -201,7 +201,7 @@ class GreenReleaseHostTests(unittest.TestCase):
         return {'speedBase64':base64.b64encode(raw).decode(),'detailsBase64':base64.b64encode(host.json_bytes(details)).decode()},details
 
     def test_bound_source_pricing_and_fixture_proofs_reject_changed_bytes_or_missing_market_preservation(self):
-        self.assertTrue(host.green_local_binding_ready());self.assertEqual(len(host.GREEN_LOCAL_CODE_FILES),58)
+        self.assertTrue(host.green_local_binding_ready());self.assertEqual(len(host.GREEN_LOCAL_CODE_FILES),69)
         self.assertTrue(host.green_local_plan(self.plan));self.assertTrue(host.green_local_source_passed(host.GREEN_LOCAL_EXACT_SOURCE_PROOF,self.plan))
         for fields in ({'runtimeSha':'0'*40},{'retainedRuntime':'f'*40},{'runtimeFiles':[]},{'countAcceptance':'invented'}):
             self.assertFalse(host.green_local_plan({**self.plan,**fields}))

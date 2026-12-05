@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "kind": "green-private-preparation6-evidence-v1",
+  "runId": "47547575888",
+  "jobId": "145759577493",
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47547575888",
+  "report": {
+    "version": 1,
+    "kind": "green-native-private-preparation-v1",
+    "market": "green",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "6eae222e5b193526920248e462e566ee570a7209",
+      "approvedSourceSha": "31298e0ead45a96afe345f2fdd8348ca6bdf485a",
+      "markerPath": ".github/market-runs/catalog-next-green-preparation.json"
+    },
+    "owner": {
+      "runId": "47547575888",
+      "attempt": "1",
+      "revision": "6eae222e5b193526920248e462e566ee570a7209"
+    },
+    "passed": true,
+    "completed": true,
+    "status": "prepared",
+    "phase": "complete",
+    "minimumYear": null,
+    "intervalHours": 48,
+    "sourceRequests": 0,
+    "officialFxRequests": 1,
+    "pricingInputReadCalls": 52,
+    "storageReadCalls": 116,
+    "storageWriteCalls": 16,
+    "privacyChecks": 7,
+    "marketStateWrites": 0,
+    "hostRequests": 0,
+    "deletions": 0,
+    "published": false,
+    "activated": false,
+    "runtimeChanged": false,
+    "sourceRows": 524,
+    "rows": 524,
+    "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+    "pricingAsOf": "2026-12-05T17:25:27.070Z",
+    "reference": {
+      "generationId": "gen_green_47547575888_1",
+      "manifestSha256": "221526dcc88b5230c96785b6245424e272fe02caac3581ea90c39577a2a42a30",
+      "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+      "pricingAsOf": "2026-12-05T17:25:27.070Z",
+      "sourceRoot": "catalog/market-rebuild/v1/green/runs/47532366244/1/source/",
+      "receiptSha256": "7885491dee8f1a3b678b9961dc3b23320ea3fa395ead978ee22666cc421bb28e",
+      "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "sourceReceiptSha256": "9c9ca6ca5b7d0475fa36b426f45e704638fdde5dd90fe861aea18673f8a32cbe",
+      "owner": {
+        "runId": "47547575888",
+        "attempt": "1",
+        "revision": "6eae222e5b193526920248e462e566ee570a7209"
+      }
+    },
+    "privateFiles": 11,
+    "privateParts": 15,
+    "privateRawBytes": 49740531,
+    "privateStoredBytes": 32965985,
+    "reconciliation": {
+      "sourceRows": 524,
+      "processedRows": 524,
+      "admittedRows": 524,
+      "excludedRows": 0,
+      "pricedRows": 524,
+      "sellerOnlyRows": 0,
+      "unpricedRows": 0,
+      "unknownYearRows": 0,
+      "missingPhotoRows": 6,
+      "missingMakeModelRows": 0,
+      "cityCount": 33,
+      "cityPriceRows": 17292
+    },
+    "initialInputAvailability": [
+      {
+        "key": "catalog-editorial/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "catalog/green-corner/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "knowledge/management-vehicle-parameters/v1/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "markets/markets.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "offer-calculation-previews/current.json",
+        "head": "present",
+        "get": "present"
+      }
+    ],
+    "finishedAt": "2026-12-05T17:27:21.305Z"
+  },
+  "artifact": {
+    "id": "15944761405",
+    "zipSha256": "7504d58b8579f495c8f31f39b98ada6f0dc06bcedbbadddf4df4b2db2f54cfdb",
+    "reportSha256": "393fb1c237f2f738420ad9ccc82fb716c5497b9ec7d9e497ac3a808da917a768",
+    "downloadAndReportVerified": true,
+    "nativeLogMatchesReport": true
+  },
+  "calculationPolicy": {
+    "acceptedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "missingFuelPolicy": "owner_policy",
+    "policyDate": "2026-10-25",
+    "assumedCalculationFuel": "petrol",
+    "sourceFuelPreservedAsUnknown": true
+  },
+  "activationPerformed": false
+}

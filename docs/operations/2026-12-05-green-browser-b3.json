@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "kind": "green-controlled-browser-evidence-v1",
+  "runId": "47546300706",
+  "jobId": "145755563633",
+  "runtimeSha": "9ff0cbb8c2db33903f3affce83be643f73b4db74",
+  "fixturePassed": true,
+  "cases": 6,
+  "screenshots": 4,
+  "artifact": {
+    "id": 15943811310,
+    "sha256": "b95d949d542b2877ef6f8b3f8ea135501cba18fa794aadc8fcac7b188c471374",
+    "downloadVerified": true
+  },
+  "reportSha256": "00310d6fc69be59c61d0893fe762652d5841df0f75ab8d624b4eda7d23972c7c",
+  "requiredRuntimeSuite": "failed on legacy fixture assumptions; B4 test compatibility work in progress",
+  "activated": false
+}
