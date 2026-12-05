@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "kind": "korea-cycle19-precredential-failure",
+  "runId": 47455067781,
+  "jobId": 145466327542,
+  "headSha": "6525455ec7cd55ad7b790c7b0a94de24c36263a9",
+  "nativeConclusion": "failure",
+  "failedStep": 5,
+  "failedStepName": "Verify exact invocation and Korea publication contracts before credentials",
+  "tests": {
+    "total": 787,
+    "passed": 780,
+    "failed": 6,
+    "skipped": 1
+  },
+  "failure": "Historical release-host.py lookup at exact fe536c785b4e373cacc6785cb2dcdf8ca16052d3 is unavailable in the shallow checkout.",
+  "checkoutFetchDepth": 2,
+  "historicalSource": "fe536c785b4e373cacc6785cb2dcdf8ca16052d3:scripts/catalog-next/release-host.py",
+  "runtimeCheckoutExecuted": false,
+  "runtimeIntegrationExecuted": false,
+  "productionCycleExecuted": false,
+  "cycleReportProduced": false,
+  "artifactCount": 0,
+  "follower": {
+    "runId": 47455181459,
+    "runNumber": 20,
+    "jobId": 145466716232,
+    "conclusion": "skipped",
+    "steps": []
+  },
+  "remainingCleanup": "Last production state is retention19 evidence: generation queue0 with Gen5 complete; auxiliary source2 remaining95 observed; abandoned targets not completed.",
+  "noRepeatNoopProof": true
+}

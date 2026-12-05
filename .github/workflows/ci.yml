@@ -53,7 +53,11 @@ jobs:
       - name: Feed preparation guards
         run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-editorial-runtime.test.mjs tests/catalog-owned-china-verification.test.mjs
       - name: Independent China source, private output and pricing inputs
-        run: node --import tsx --test tests/catalog-next-*.test.mjs
+        run: |
+          # Completed cleanup tests replay only these immutable reviewed dependencies.
+          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git fe536c785b4e373cacc6785cb2dcdf8ca16052d3
+          git --no-optional-locks cat-file -e fe536c785b4e373cacc6785cb2dcdf8ca16052d3^{tree}
+          node --import tsx --test tests/catalog-next-*.test.mjs
       - name: AJ Japan-only settings and exact release guards
         run: |
           node --test tests/ajes-japan-only-controls-migration.test.mjs tests/ajes-japan-only-release.test.mjs tests/ajes-japan-only-image.test.mjs
