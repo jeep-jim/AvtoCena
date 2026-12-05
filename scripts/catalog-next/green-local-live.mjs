@@ -14,7 +14,11 @@ export function greenLiveSavedRub(row,city=CITY){
  const saved=row?.preparedGreenCityPrices;
  if(saved?.version!==1||saved.generationId!==row?.preparedGreenSelection?.generationId)return null;
  const value=city?saved.values?.[city]:saved.baseRub;
- return Number.isSafeInteger(value)&&value>0?value:null;
+ return Number.isFinite(value)&&value>0&&value<=Number.MAX_SAFE_INTEGER?value:null;
+}
+export function greenLiveDetailPriceMatches(savedRub,dataAttribute,panelText){
+ return Number.isFinite(savedRub)&&savedRub>0&&savedRub<=Number.MAX_SAFE_INTEGER
+  &&Number(dataAttribute)===savedRub&&digits(panelText).includes(String(Math.round(savedRub)));
 }
 export function checkedGreenLiveSearch(value,target,{allowEmpty=false,city=CITY}={}){
  const meta=value?.preparedGreen;
@@ -110,7 +114,7 @@ export async function runGreenLocalLive({environment=process.env,fetcher=globalT
     need(response?.status()===200&&current.origin===ORIGIN&&greenLiveDetailPathMatches(current.pathname,car.id)&&current.searchParams.get('city')===CITY&&current.searchParams.get('preparedCut')===target.generationId,'detail_url');
     const main=page.locator('main[data-offer-id="'+car.id+'"]');await main.waitFor({state:'visible'});need((await main.locator('h1').innerText()).trim().length>0,'detail_identity');
     const rub=greenLiveSavedRub(car);
-    if(rub!==null){phase='detail_price';need(Number(await main.getAttribute('data-offer-price-rub'))===rub&&digits(await main.locator('.ac-offer-price-panel').first().innerText()).includes(String(rub)),'same_city_price');report.detailCase='priced';}
+    if(rub!==null){phase='detail_price';need(greenLiveDetailPriceMatches(rub,await main.getAttribute('data-offer-price-rub'),await main.locator('.ac-offer-price-panel').first().innerText()),'same_city_price');report.detailCase='priced';}
     else{need(/Цена по запросу|инвойс|Цена продавца/i.test(await main.innerText()),'same_city_price');report.detailCase='unpriced';}
     report.sameCityDetailPassed=true;
    }else{

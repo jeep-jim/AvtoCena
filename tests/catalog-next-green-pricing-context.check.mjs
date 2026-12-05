@@ -12,6 +12,8 @@ import {promisify} from 'node:util';
 import {pathToFileURL} from 'node:url';
 import {sealGreenPricingContext,openGreenPricingContext,runGreenPricingContextBatch,greenPricingStoredRates}
   from '../scripts/catalog-next/green-pricing-context.mjs';
+import {buildGreenGeneration} from '../scripts/catalog-next/green-generation.mjs';
+import {openGreenQueryIndex} from '../scripts/catalog-next/green-query-index.mjs';
 
 const runtimeRoot = process.env.GREEN_TEST_RUNTIME_ROOT;
 assert.ok(runtimeRoot && path.isAbsolute(runtimeRoot),'GREEN_TEST_RUNTIME_ROOT is mandatory');
@@ -35,10 +37,10 @@ async function runtime(code,cwd) {
       CATALOG_LIVE_RATE_DISABLED:'1',NODE_ENV:'production',TZ:'UTC'},timeout:120000,maxBuffer:24*1024**2});
   return JSON.parse(result.stdout);
 }
-async function fixture(t,{paymentQuoteAt=sourceObservedAt,incomplete=false}={}) {
+async function fixture(t,{paymentQuoteAt=sourceObservedAt,paymentQuoteSell=56.7,incomplete=false}={}) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(),'green-context-real-'));
   t.after(() => fs.rm(directory,{recursive:true,force:true}));
-  const raw = {id:94001,cifFreightJpy:74000,paymentQuote:{sell:56.7,nominal:100,fetchedAt:paymentQuoteAt},
+  const raw = {id:94001,cifFreightJpy:74000,paymentQuote:{sell:paymentQuoteSell,nominal:100,fetchedAt:paymentQuoteAt},
     company:'Fixture',model:'Known',year:2005,horsepower:122,engineVolumeNum:1600,fuel:'petrol',
     mileageNum:89,priceInJapan:920000,priceInJapanCurrency:'JPY',isSold:false,location:'japan',subgroup:'auto',
     media:['https://img.akebono.world/synthetic-fixture.JPG']};
@@ -154,6 +156,37 @@ test('accepted1d Green card pipeline matches frozen preparation, including saved
   assert.equal(calculation.breakdown.reduce((sum,row)=>sum+row.amountRub,0),calculation.totalRub);
   const again=await runGreenPricingContextBatch(args);
   assert.deepEqual(again,prepared,'a fresh process reproduces all frozen prices, inputs, manual priority and cities');
+});
+
+test('accepted1d ATB kopecks survive frozen calculation and every delivery city without whole-ruble rounding',async t=>{
+  const f=await fixture(t,{paymentQuoteSell:56.71});
+  const accepted=await runtime(`
+    const source=JSON.parse(await fs.readFile('data/catalog/green-corner/current.json','utf8'));
+    const {calculateOfferWithCustomerParametersDetailed}=await load('apps/web/lib/catalog/customs-pricing.ts');
+    const {japanPreviewParameters}=await load('apps/web/lib/catalog/japan-preview-parameters.ts');
+    process.stdout.write(JSON.stringify(await calculateOfferWithCustomerParametersDetailed(source.items[0],japanPreviewParameters(source.items[0]))));`,f.directory);
+  assert.equal(accepted.ok,true);
+  assert.equal(accepted.calculation.currencyRate.sourcePriceRub,563697.4);
+  assert.equal(Number.isSafeInteger(accepted.calculation.totalRub),false);
+  assert.equal(accepted.calculation.breakdown.reduce((sum,row)=>sum+row.amountRub,0),accepted.calculation.totalRub);
+  const prepared=await runGreenPricingContextBatch({directory:f.directory,runtimeRoot,
+    expectedReceiptSha256:f.context.receiptSha256,offers:f.offers});
+  assert.deepEqual(prepared.calculations[f.offers[0].id].calculation,accepted.calculation);
+  assert.equal(prepared.cityPrices[f.offers[0].id].baseRub,accepted.calculation.totalRub);
+  assert.ok(Object.values(prepared.cityPrices[f.offers[0].id].values).every(rub=>Number.isFinite(rub)&&rub>0&&!Number.isSafeInteger(rub)));
+  assert.equal(prepared.networkAttempts,0);assert.equal(prepared.storageWrites,0);assert.equal(prepared.unsealedReads,0);
+  const count=f.offers.length;
+  const built=await buildGreenGeneration({context:f.context,normalizedSnapshot:f.sealArgs.verifiedNormalizedSnapshot,
+    preparedBatch:prepared,sourceRoot:'catalog/market-rebuild/v1/green/runs/17/1/source/',
+    sourceIdentity:{runId:'17',attempt:'1',revision:'b'.repeat(40)},captureComplete:true,
+    paginationProof:{version:1,kind:'green-declared-stock-pagination-proof-v1',scopeSha256:'d'.repeat(64),rawRows:count,
+      pageSize:50,pageCount:1,providerReportedCount:count,uniqueSourceIds:count,fixedRequestScope:true,stableTotalCount:true,
+      exactPageCardinality:true,uniqueIds:true,terminalOffset:0,terminalRows:count,upstreamAtomicSnapshot:false},
+    generationId:'gen_green_18_1',outputDirectory:path.join(f.directory,'fractional-generation')});
+  const query=await openGreenQueryIndex({filename:built.paths.query,manifest:built.queryIndex});t.after(()=>query.close());
+  assert.equal(query.get(f.offers[0].id).queryRub,accepted.calculation.totalRub);
+  for(const city of [...prepared.deliveryCities,'__unquoted__'])
+    assert.equal(query.get(f.offers[0].id,city).queryRub,prepared.cityPrices[f.offers[0].id].values[city]);
 });
 
 test('source/context binding refuses stale substitution, foreign IDs, changed manual inputs and copied old prices',async t=>{

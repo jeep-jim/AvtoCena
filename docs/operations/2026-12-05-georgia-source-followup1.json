@@ -1,0 +1,683 @@
+{
+  "version": 1,
+  "kind": "georgia-source-followup-observation-v1",
+  "nativeRunId": "47542732011",
+  "nativeJobId": "145744412388",
+  "workflowUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47542732011",
+  "evidenceSource": "native_job_log",
+  "report": {
+    "version": 1,
+    "kind": "georgia-native-saved-source-followup-v1",
+    "market": "georgia",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "8c6291a299c7f43b73eadf9bbe4d011804855a89",
+      "approvedSourceSha": "7fbab576ad21fb3216081fe80307ce72114c77d1",
+      "markerPath": ".github/market-runs/catalog-next-georgia-source-followup.json"
+    },
+    "identity": {
+      "runId": "47542732011",
+      "attempt": "1",
+      "revision": "8c6291a299c7f43b73eadf9bbe4d011804855a89"
+    },
+    "diagnosticOnly": true,
+    "sourceCompleteness": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "targetMinimumModelYear": 2015,
+    "autopapaProviderRequests": 0,
+    "myautoProviderRequests": 2,
+    "hostSessions": 1,
+    "storageCreateAttempts": 6,
+    "historicalWrites": 0,
+    "marketStateWrites": 0,
+    "hostCatalogWrites": 0,
+    "runtimeChanged": false,
+    "activated": false,
+    "passed": true,
+    "completed": true,
+    "status": "observed",
+    "phase": "complete",
+    "savedAutoPapa": {
+      "identity": {
+        "runId": "47538612095",
+        "attempt": "1",
+        "revision": "ad93459eded90e78ef6a46dd8d46c455fe1b314d"
+      },
+      "collectionReceiptSha256": "71671246dab1088ab6a1250fdbacf74a77bca101b7c358dbf107a7ecd655a02d",
+      "sourceObservedAt": "2026-12-05T15:52:11.359Z",
+      "httpStatus": 200,
+      "contentType": "text/html",
+      "version": 1,
+      "kind": "georgia-saved-html-structure-v1",
+      "sourceId": "autopapa_georgia_open",
+      "bytes": 219531,
+      "rawSha256": "f363386f6641ab4402de05aca0dceddb3cda81fae795e7fff0b9f8fcfb718488",
+      "sourceCompleteness": false,
+      "publicationAuthority": false,
+      "withdrawalAuthority": false,
+      "terminalPageProven": false,
+      "status": "listing_structure_observed",
+      "evidence": {
+        "canonicalIds": 10,
+        "canonicalAnchors": 20,
+        "cardCandidates": {
+          "boundary": "highest_single_canonical_id_ancestor",
+          "heuristicOnly": true,
+          "count": 10,
+          "tags": {
+            "article": 10
+          },
+          "yearBins": {
+            "before2015": 0,
+            "from2015": 10,
+            "unknown": 0,
+            "conflicting": 0
+          },
+          "explicitYearCandidates": {
+            "count": 10,
+            "minimum": 2021,
+            "maximum": 2026
+          },
+          "priceCurrencyTokenCards": 8,
+          "priceCandidates": {
+            "count": 8,
+            "minimum": 13000,
+            "maximum": 45053
+          },
+          "photoElementCards": 10,
+          "engineUnitCards": 10,
+          "powerUnitCards": 0,
+          "datetimeCards": 0,
+          "datetimeCandidates": {
+            "count": 0,
+            "minimum": null,
+            "maximum": null
+          }
+        },
+        "navigation": {
+          "linkedPages": [
+            1,
+            2,
+            3,
+            1472
+          ],
+          "linkedPageValuesTruncated": false,
+          "uniqueLinkedPages": 4,
+          "highestLinkedPage": 1472,
+          "explicitRelNextPage": 2,
+          "explicitRelLastPage": null,
+          "lastLabelCandidate": null,
+          "activeNumberCandidate": 1,
+          "activeNumberConflicts": false,
+          "queryScopeChangedLinks": 0,
+          "foreignNavigationLinks": 0,
+          "recognizedClasses": {
+            "pager": 1,
+            "item": 9,
+            "active": 1
+          },
+          "completePageCount": null,
+          "completeInventoryTotal": null
+        },
+        "forms": {
+          "count": 4,
+          "getForms": 3,
+          "postForms": 1,
+          "listingActionForms": 3,
+          "knownControls": {
+            "order": {
+              "count": 0,
+              "value2015Observed": false,
+              "dateDescendingObserved": false
+            },
+            "page": {
+              "count": 0,
+              "value2015Observed": false,
+              "dateDescendingObserved": false
+            },
+            "show_comments": {
+              "count": 0,
+              "value2015Observed": false,
+              "dateDescendingObserved": false
+            },
+            "s[year_from]": {
+              "count": 1,
+              "value2015Observed": true,
+              "dateDescendingObserved": false
+            },
+            "s[year_to]": {
+              "count": 1,
+              "value2015Observed": true,
+              "dateDescendingObserved": false
+            },
+            "year_from": {
+              "count": 0,
+              "value2015Observed": false,
+              "dateDescendingObserved": false
+            },
+            "year_to": {
+              "count": 0,
+              "value2015Observed": false,
+              "dateDescendingObserved": false
+            },
+            "yearFrom": {
+              "count": 0,
+              "value2015Observed": false,
+              "dateDescendingObserved": false
+            },
+            "yearTo": {
+              "count": 0,
+              "value2015Observed": false,
+              "dateDescendingObserved": false
+            },
+            "sort": {
+              "count": 0,
+              "value2015Observed": false,
+              "dateDescendingObserved": false
+            },
+            "sort_by": {
+              "count": 0,
+              "value2015Observed": false,
+              "dateDescendingObserved": false
+            },
+            "limit": {
+              "count": 0,
+              "value2015Observed": false,
+              "dateDescendingObserved": false
+            },
+            "per_page": {
+              "count": 0,
+              "value2015Observed": false,
+              "dateDescendingObserved": false
+            }
+          },
+          "unknownNamedControls": 120
+        },
+        "structured": {
+          "scripts": 2,
+          "parsed": 2,
+          "invalid": 0,
+          "documentNodes": 1846,
+          "types": {
+            "Car": 10,
+            "Vehicle": 0,
+            "Product": 10,
+            "Offer": 8,
+            "AggregateOffer": 0,
+            "ItemList": 1,
+            "BreadcrumbList": 0,
+            "WebPage": 0,
+            "WebSite": 0,
+            "Organization": 0
+          },
+          "knownArrays": {
+            "items": {
+              "occurrences": 0,
+              "totalElements": 0
+            },
+            "products": {
+              "occurrences": 0,
+              "totalElements": 0
+            },
+            "offers": {
+              "occurrences": 0,
+              "totalElements": 0
+            },
+            "cars": {
+              "occurrences": 0,
+              "totalElements": 0
+            },
+            "data": {
+              "occurrences": 0,
+              "totalElements": 0
+            },
+            "list": {
+              "occurrences": 0,
+              "totalElements": 0
+            },
+            "itemListElement": {
+              "occurrences": 1,
+              "totalElements": 10
+            }
+          },
+          "numericPaginationFields": {
+            "page": {
+              "count": 0,
+              "minimum": null,
+              "maximum": null,
+              "uniqueValue": null
+            },
+            "current_page": {
+              "count": 0,
+              "minimum": null,
+              "maximum": null,
+              "uniqueValue": null
+            },
+            "currentPage": {
+              "count": 0,
+              "minimum": null,
+              "maximum": null,
+              "uniqueValue": null
+            },
+            "last_page": {
+              "count": 0,
+              "minimum": null,
+              "maximum": null,
+              "uniqueValue": null
+            },
+            "lastPage": {
+              "count": 0,
+              "minimum": null,
+              "maximum": null,
+              "uniqueValue": null
+            },
+            "totalPages": {
+              "count": 0,
+              "minimum": null,
+              "maximum": null,
+              "uniqueValue": null
+            },
+            "per_page": {
+              "count": 0,
+              "minimum": null,
+              "maximum": null,
+              "uniqueValue": null
+            },
+            "perPage": {
+              "count": 0,
+              "minimum": null,
+              "maximum": null,
+              "uniqueValue": null
+            },
+            "pageSize": {
+              "count": 0,
+              "minimum": null,
+              "maximum": null,
+              "uniqueValue": null
+            },
+            "total": {
+              "count": 0,
+              "minimum": null,
+              "maximum": null,
+              "uniqueValue": null
+            },
+            "totalCount": {
+              "count": 0,
+              "minimum": null,
+              "maximum": null,
+              "uniqueValue": null
+            }
+          },
+          "priceCandidates": {
+            "count": 8,
+            "minimum": 13000,
+            "maximum": 45053,
+            "boundToListing": false,
+            "currencyVerified": false
+          },
+          "modelYearCandidates": {
+            "count": 10,
+            "minimum": 2021,
+            "maximum": 2026
+          },
+          "publishedDates": {
+            "count": 0,
+            "minimum": null,
+            "maximum": null
+          },
+          "modifiedDates": {
+            "count": 0,
+            "minimum": null,
+            "maximum": null
+          },
+          "boundToListing": false
+        },
+        "legacyComparison": {
+          "parsedRows": 8,
+          "uniqueIds": 8,
+          "canonicalIdsAbsentFromLegacy": 2,
+          "legacyIdsOutsideCanonical": 0,
+          "years": {
+            "count": 8,
+            "minimum": 2021,
+            "maximum": 2026
+          },
+          "pagination": null,
+          "noSourceRequests": true
+        }
+      }
+    },
+    "myautoResponses": [
+      {
+        "sequence": 1,
+        "observedAt": "2026-12-05T16:34:40.172Z",
+        "httpStatus": 301,
+        "contentType": "text/html",
+        "bytes": 167,
+        "rawSha256": "446a6087825fa73eadb045e5a2e9e2adf7df241b571228187728191d961dda1f",
+        "requestUrl": "https://www.myauto.ge/en/main",
+        "redirect": {
+          "locationHeaderCount": 1,
+          "allowed": true,
+          "reason": "observed_same_domain_canonical_redirect",
+          "canonicalUrl": "https://myauto.ge/en/main"
+        },
+        "analysis": {
+          "version": 1,
+          "kind": "georgia-saved-html-structure-v1",
+          "sourceId": "myauto_georgia_list",
+          "bytes": 167,
+          "rawSha256": "446a6087825fa73eadb045e5a2e9e2adf7df241b571228187728191d961dda1f",
+          "sourceCompleteness": false,
+          "publicationAuthority": false,
+          "withdrawalAuthority": false,
+          "terminalPageProven": false,
+          "status": "redirect_not_followed",
+          "evidence": null
+        }
+      },
+      {
+        "sequence": 2,
+        "observedAt": "2026-12-05T16:34:51.015Z",
+        "httpStatus": 200,
+        "contentType": "text/html",
+        "bytes": 1030614,
+        "rawSha256": "c2c60bb94c2ae604a2fbb89d94faf1d400dfde2d16e5b4bdf50ad6486a25d66d",
+        "requestUrl": "https://myauto.ge/en/main",
+        "redirect": {
+          "locationHeaderCount": 0,
+          "allowed": false,
+          "reason": "not_redirect",
+          "canonicalUrl": null
+        },
+        "analysis": {
+          "version": 1,
+          "kind": "georgia-saved-html-structure-v1",
+          "sourceId": "myauto_georgia_list",
+          "bytes": 1030614,
+          "rawSha256": "c2c60bb94c2ae604a2fbb89d94faf1d400dfde2d16e5b4bdf50ad6486a25d66d",
+          "sourceCompleteness": false,
+          "publicationAuthority": false,
+          "withdrawalAuthority": false,
+          "terminalPageProven": false,
+          "status": "listing_structure_observed",
+          "evidence": {
+            "canonicalIds": 35,
+            "canonicalAnchors": 70,
+            "cardCandidates": {
+              "boundary": "highest_single_canonical_id_ancestor",
+              "heuristicOnly": true,
+              "count": 35,
+              "tags": {
+                "div": 35
+              },
+              "yearBins": {
+                "before2015": 0,
+                "from2015": 0,
+                "unknown": 35,
+                "conflicting": 0
+              },
+              "explicitYearCandidates": {
+                "count": 0,
+                "minimum": null,
+                "maximum": null
+              },
+              "priceCurrencyTokenCards": 0,
+              "priceCandidates": {
+                "count": 0,
+                "minimum": null,
+                "maximum": null
+              },
+              "photoElementCards": 35,
+              "engineUnitCards": 1,
+              "powerUnitCards": 0,
+              "datetimeCards": 0,
+              "datetimeCandidates": {
+                "count": 0,
+                "minimum": null,
+                "maximum": null
+              }
+            },
+            "navigation": {
+              "linkedPages": [],
+              "linkedPageValuesTruncated": false,
+              "uniqueLinkedPages": 0,
+              "highestLinkedPage": null,
+              "explicitRelNextPage": null,
+              "explicitRelLastPage": null,
+              "lastLabelCandidate": null,
+              "activeNumberCandidate": null,
+              "activeNumberConflicts": false,
+              "queryScopeChangedLinks": 0,
+              "foreignNavigationLinks": 0,
+              "recognizedClasses": {
+                "active": 27
+              },
+              "completePageCount": null,
+              "completeInventoryTotal": null
+            },
+            "forms": {
+              "count": 6,
+              "getForms": 5,
+              "postForms": 1,
+              "listingActionForms": 0,
+              "knownControls": {
+                "order": {
+                  "count": 0,
+                  "value2015Observed": false,
+                  "dateDescendingObserved": false
+                },
+                "page": {
+                  "count": 0,
+                  "value2015Observed": false,
+                  "dateDescendingObserved": false
+                },
+                "show_comments": {
+                  "count": 0,
+                  "value2015Observed": false,
+                  "dateDescendingObserved": false
+                },
+                "s[year_from]": {
+                  "count": 0,
+                  "value2015Observed": false,
+                  "dateDescendingObserved": false
+                },
+                "s[year_to]": {
+                  "count": 0,
+                  "value2015Observed": false,
+                  "dateDescendingObserved": false
+                },
+                "year_from": {
+                  "count": 3,
+                  "value2015Observed": true,
+                  "dateDescendingObserved": false
+                },
+                "year_to": {
+                  "count": 3,
+                  "value2015Observed": true,
+                  "dateDescendingObserved": false
+                },
+                "yearFrom": {
+                  "count": 0,
+                  "value2015Observed": false,
+                  "dateDescendingObserved": false
+                },
+                "yearTo": {
+                  "count": 0,
+                  "value2015Observed": false,
+                  "dateDescendingObserved": false
+                },
+                "sort": {
+                  "count": 0,
+                  "value2015Observed": false,
+                  "dateDescendingObserved": false
+                },
+                "sort_by": {
+                  "count": 0,
+                  "value2015Observed": false,
+                  "dateDescendingObserved": false
+                },
+                "limit": {
+                  "count": 0,
+                  "value2015Observed": false,
+                  "dateDescendingObserved": false
+                },
+                "per_page": {
+                  "count": 0,
+                  "value2015Observed": false,
+                  "dateDescendingObserved": false
+                }
+              },
+              "unknownNamedControls": 156
+            },
+            "structured": {
+              "scripts": 0,
+              "parsed": 0,
+              "invalid": 0,
+              "documentNodes": 0,
+              "types": {
+                "Car": 0,
+                "Vehicle": 0,
+                "Product": 0,
+                "Offer": 0,
+                "AggregateOffer": 0,
+                "ItemList": 0,
+                "BreadcrumbList": 0,
+                "WebPage": 0,
+                "WebSite": 0,
+                "Organization": 0
+              },
+              "knownArrays": {
+                "items": {
+                  "occurrences": 0,
+                  "totalElements": 0
+                },
+                "products": {
+                  "occurrences": 0,
+                  "totalElements": 0
+                },
+                "offers": {
+                  "occurrences": 0,
+                  "totalElements": 0
+                },
+                "cars": {
+                  "occurrences": 0,
+                  "totalElements": 0
+                },
+                "data": {
+                  "occurrences": 0,
+                  "totalElements": 0
+                },
+                "list": {
+                  "occurrences": 0,
+                  "totalElements": 0
+                },
+                "itemListElement": {
+                  "occurrences": 0,
+                  "totalElements": 0
+                }
+              },
+              "numericPaginationFields": {
+                "page": {
+                  "count": 0,
+                  "minimum": null,
+                  "maximum": null,
+                  "uniqueValue": null
+                },
+                "current_page": {
+                  "count": 0,
+                  "minimum": null,
+                  "maximum": null,
+                  "uniqueValue": null
+                },
+                "currentPage": {
+                  "count": 0,
+                  "minimum": null,
+                  "maximum": null,
+                  "uniqueValue": null
+                },
+                "last_page": {
+                  "count": 0,
+                  "minimum": null,
+                  "maximum": null,
+                  "uniqueValue": null
+                },
+                "lastPage": {
+                  "count": 0,
+                  "minimum": null,
+                  "maximum": null,
+                  "uniqueValue": null
+                },
+                "totalPages": {
+                  "count": 0,
+                  "minimum": null,
+                  "maximum": null,
+                  "uniqueValue": null
+                },
+                "per_page": {
+                  "count": 0,
+                  "minimum": null,
+                  "maximum": null,
+                  "uniqueValue": null
+                },
+                "perPage": {
+                  "count": 0,
+                  "minimum": null,
+                  "maximum": null,
+                  "uniqueValue": null
+                },
+                "pageSize": {
+                  "count": 0,
+                  "minimum": null,
+                  "maximum": null,
+                  "uniqueValue": null
+                },
+                "total": {
+                  "count": 0,
+                  "minimum": null,
+                  "maximum": null,
+                  "uniqueValue": null
+                },
+                "totalCount": {
+                  "count": 0,
+                  "minimum": null,
+                  "maximum": null,
+                  "uniqueValue": null
+                }
+              },
+              "priceCandidates": {
+                "count": 0,
+                "minimum": null,
+                "maximum": null,
+                "boundToListing": false,
+                "currencyVerified": false
+              },
+              "modelYearCandidates": {
+                "count": 0,
+                "minimum": null,
+                "maximum": null
+              },
+              "publishedDates": {
+                "count": 0,
+                "minimum": null,
+                "maximum": null
+              },
+              "modifiedDates": {
+                "count": 0,
+                "minimum": null,
+                "maximum": null
+              },
+              "boundToListing": false
+            },
+            "legacyComparison": null
+          }
+        }
+      }
+    ],
+    "collectionReceiptSha256": "972d09408b557ad76d57c3b49ed333ca093a68b00965ed48719838459b754972",
+    "startedAt": "2026-12-05T16:34:21.463Z",
+    "finishedAt": "2026-12-05T16:35:13.698Z"
+  }
+}

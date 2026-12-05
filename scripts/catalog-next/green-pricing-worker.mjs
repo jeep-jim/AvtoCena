@@ -116,9 +116,13 @@ try {
       'unsealed_payment_rate');
   }
   function assertCalculation(calculation, offer) {
-    need(positive(calculation?.totalRub) && Number.isSafeInteger(calculation.totalRub)
-      && Array.isArray(calculation.breakdown) && calculation.breakdown.reduce((sum,row) => sum + row.amountRub,0) === calculation.totalRub
-      && calculation.customs?.status === 'ready', 'calculation_ledger');
+    // The accepted ATB conversion preserves kopecks and the accepted engine
+    // sums that value without rounding the whole calculation to rubles.
+    need(positive(calculation?.totalRub) && calculation.totalRub <= Number.MAX_SAFE_INTEGER, 'calculation_total');
+    need(Array.isArray(calculation.breakdown) && calculation.breakdown.every(row =>
+      typeof row?.amountRub === 'number' && Number.isFinite(row.amountRub)), 'calculation_breakdown');
+    need(calculation.breakdown.reduce((sum,row) => sum + row.amountRub,0) === calculation.totalRub, 'calculation_balance');
+    need(calculation.customs?.status === 'ready', 'calculation_customs');
     assertPayment(calculation.currencyRate,offer);
   }
   async function calculate(offer,parameters) {

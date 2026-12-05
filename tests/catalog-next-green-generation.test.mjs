@@ -6,7 +6,7 @@ import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {buildGreenGeneration} from '../scripts/catalog-next/green-generation.mjs';
-import {openGreenQueryIndex,openGreenQuerySemantics} from '../scripts/catalog-next/green-query-index.mjs';
+import {buildGreenQueryIndex,buildGreenRowKeys,openGreenQueryIndex,openGreenQuerySemantics} from '../scripts/catalog-next/green-query-index.mjs';
 import {filterGreenCorner} from '../apps/web/lib/catalog/green-corner-search.ts';
 import {DELIVERY_TARIFF_VERSION,quoteCityDelivery} from '../apps/web/lib/catalog/city-delivery.ts';
 import {priceCardForCity} from '../apps/web/lib/catalog/card-city-delivery.ts';
@@ -22,7 +22,7 @@ const sourceRoot='catalog/market-rebuild/v1/green/runs/17/1/source/';
 // A small explicit generation fixture. The mandatory accepted-runtime context
 // check separately exercises its complete DELIVERY_CITIES export.
 const DELIVERY_CITIES=['Владивосток','Уссурийск','Красноярск','Москва'];
-function fixture(count=72){
+function fixture(count=72,fraction=0){
   // Explicitly synthetic frozen adapter output. Calculation parity with the
   // actual accepted runtime is a separate mandatory Green context check.
   const source=Array.from({length:count},(_,index)=>{
@@ -44,7 +44,7 @@ function fixture(count=72){
     counts:{sourceOffers:count},fxBatch:{receipt:fxReceipt,receiptSha256:digest(fxReceipt)}};
   const context={receipt,receiptSha256:digest(receipt)},offers=[],dispositions=[],cityPrices={},calculations={};
   for(const raw of source){
-    const n=Number(raw.sourceOfferId),priced=n%5!==0,base=1000000+n*1000;
+    const n=Number(raw.sourceOfferId),priced=n%5!==0,base=1000000+n*1000+fraction;
     const row={...raw,sellerPriceRub:raw.sourcePrice?567000:undefined,calculationStatus:'needs_data'};
     const basis={subtotalRub:base,deliveryRub:0,percents:[]};
     if(priced){
@@ -79,11 +79,11 @@ function fixture(count=72){
       terminalOffset:(Math.max(1,Math.ceil(count/50))-1)*50,terminalRows:count-(Math.max(1,Math.ceil(count/50))-1)*50,
       upstreamAtomicSnapshot:false},preparedBatch};
 }
-async function generation(t,{count=72,generationId='gen_green_19_1',root}={}){
+async function generation(t,{count=72,generationId='gen_green_19_1',root,fraction=0}={}){
   root ||= await fs.mkdtemp(path.join(os.tmpdir(),'green-generation-'));
   if(!arguments[1]?.root)t.after(()=>fs.rm(root,{recursive:true,force:true}));
   await fs.mkdir(path.join(root,'generations'),{recursive:true});
-  const args=fixture(count),outputDirectory=path.join(root,'generations',generationId);
+  const args=fixture(count,fraction),outputDirectory=path.join(root,'generations',generationId);
   const built=await buildGreenGeneration({...args,generationId,outputDirectory});
   return {...args,...built,root,outputDirectory};
 }
@@ -149,6 +149,44 @@ test('Green SQL applies every supported filter/sort to saved city card prices be
   const dispositions=(await fs.readFile(f.paths.dispositions,'utf8')).trim().split('\n').map(JSON.parse);
   assert.equal(dispositions.length,72);assert.equal(dispositions.filter(row=>row.reason==='editorial_hidden').length,5);
   const db=new DatabaseSync(f.paths.details,{readOnly:true});assert.equal(db.prepare('SELECT COUNT(*) n FROM offers').get().n,72);db.close();
+});
+
+test('fractional accepted totals survive generation, SQLite filters, city prices and detail ledgers exactly',async t=>{
+  const f=await generation(t,{count:4,fraction:.4});
+  const query=await openGreenQueryIndex({filename:f.paths.query,manifest:f.queryIndex});t.after(()=>query.close());
+  const prices=f.preparedBatch.cityPrices,first=f.preparedBatch.offers[0].id,base=prices[first].baseRub;
+  assert.equal(base,1001000.4);
+  assert.deepEqual(query.query({sort:'totalRub'}).items.map(row=>row.queryRub),
+    f.preparedBatch.offers.map(row=>prices[row.id].baseRub));
+  assert.equal(query.query({budgetTo:base-.01}).total,0);
+  assert.equal(query.query({budgetTo:base}).total,1);
+  assert.equal(query.query({budgetFrom:base,budgetTo:base}).items[0].id,first);
+  for(const city of [...DELIVERY_CITIES,'__unquoted__']){
+    assert.equal(query.get(first,city).queryRub,prices[first].values[city]);
+    assert.equal(query.cityPrices(first)[city],prices[first].values[city]);
+    assert.equal(query.query({cityKey:city,budgetFrom:prices[first].values[city],budgetTo:prices[first].values[city]}).total,1);
+  }
+  const db=new DatabaseSync(f.paths.details,{readOnly:true});t.after(()=>db.close());
+  const record=JSON.parse(db.prepare('SELECT json FROM calculations WHERE id=?').get(first).json);
+  assert.equal(record.calculation.totalRub,base);
+  assert.equal(record.calculation.breakdown.reduce((sum,row)=>sum+row.amountRub,0),base);
+  assert.equal(record.calculation.customs.status,'ready');
+});
+
+test('fractional money support still rejects nonnumeric, nonfinite, nonpositive and unsafe totals',async t=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'green-invalid-money-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const valid=await generation(t,{count:1});
+  const values=[NaN,Infinity,-Infinity,-1,0,Number.MAX_SAFE_INTEGER+1,'123'];
+  for(const [index,value] of values.entries()){
+    const f=fixture(1),row=f.preparedBatch.offers[0];
+    f.preparedBatch.cityPrices[row.id].values[DELIVERY_CITIES[0]]=value;
+    const outputDirectory=path.join(root,'generation-'+index);
+    await assert.rejects(buildGreenGeneration({...f,generationId:'gen_green_30_1',outputDirectory}),/green_generation_city_price/);
+    await assert.rejects(fs.stat(path.join(outputDirectory,'GENERATION.json')),{code:'ENOENT'});
+    await assert.rejects(buildGreenQueryIndex({filename:path.join(root,'query-'+index+'.sqlite'),
+      binding:valid.queryIndex.binding,expectedRows:1,rows:[{projection:row,keys:buildGreenRowKeys(row),canonicalOrdinal:0,
+        detailLocator:{id:row.id},frozenPrice:{totalRub:value,ledgerSha256:'a'.repeat(64)},cityPrices:{}}]}),/green_query_frozen_price/);
+  }
 });
 
 test('prepared Green reader serves list/detail/city ledgers and private guard proofs without source/rate/enrichment calls',async t=>{

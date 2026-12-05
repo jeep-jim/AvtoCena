@@ -111,7 +111,7 @@ export async function buildGreenGeneration({context,normalizedSnapshot,sourceRoo
         need((rub===null)===(disposition.state!=='priced')&&(rub===null)===(calculation===undefined),'price_state');
         for(const key of cityKeys){
           const value=prices.values[key];
-          need(value===null||Number.isSafeInteger(value)&&value>0,'city_price');
+          need(value===null||typeof value==='number'&&Number.isFinite(value)&&value>0&&value<=Number.MAX_SAFE_INTEGER,'city_price');
           need(rub===null?value===null:object(prices.patches[key])&&value>0,'city_calculation');
         }
         if(calculation){

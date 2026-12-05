@@ -118,7 +118,8 @@ async function fileHash(filename) {
 }
 
 function price(value) {
-  need(value && (value.totalRub === null || Number.isSafeInteger(value.totalRub) && value.totalRub > 0) &&
+  need(value && (value.totalRub === null || typeof value.totalRub === 'number' && Number.isFinite(value.totalRub)
+    && value.totalRub > 0 && value.totalRub <= Number.MAX_SAFE_INTEGER) &&
     (value.totalRub === null ? value.ledgerSha256 === null : SHA.test(value.ledgerSha256 ?? '')), 'frozen_price');
   return value.totalRub;
 }

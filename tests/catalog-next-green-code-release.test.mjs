@@ -11,7 +11,7 @@ import {GREEN_LOCAL_CODE_SCOPE,GREEN_LOCAL_TIMING_POLICY,GREEN_LOCAL_RETAINED_RU
  greenLocalSourceProofPassed,checkedGreenLocalTarget,checkedGreenBundledKnowledgeProof,checkedGreenServerTimingObservation} from '../scripts/catalog-next/green-local-code-scope.mjs';
 import {checkedCatalogCodeScope} from '../scripts/catalog-next/photo-code-scope.mjs';
 import {greenLocalLiveAcceptancePassed,greenLocalFixtureProofPassed,readGreenLocalFixtures,GREEN_FIXTURE_SCREENSHOTS} from '../scripts/catalog-next/green-local-code-browser.mjs';
-import {checkedGreenLiveSearch,greenLiveDetailPathMatches,greenLiveSavedRub} from '../scripts/catalog-next/green-local-live.mjs';
+import {checkedGreenLiveSearch,greenLiveDetailPathMatches,greenLiveSavedRub,greenLiveDetailPriceMatches} from '../scripts/catalog-next/green-local-live.mjs';
 import {isUaeLocalProfile} from '../scripts/catalog-next/uae-local-code-scope.mjs';
 import {readChinaDailyPlans,selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -73,6 +73,20 @@ test('live Green search keeps source identities, all years and unknown values wi
  const value={ok:true,generationId:target.generationId,preparedGreen:{...target,sourceObservedAt:'2026-12-05T14:00:00.000Z',pricingAsOf:'2026-12-05T15:00:00.000Z'},total:1,page:1,pageSize:24,items:[row]};
  for(const year of [1886,1990,2014,2026,2027,null,undefined])assert.equal(checkedGreenLiveSearch({...value,items:[{...row,year}]},target).items[0].year,year);
  assert.equal(greenLiveSavedRub(row),1200000);
+ for(const rub of [563697.4,1200000.6]){
+  const fraction={...row,preparedGreenCityPrices:{...row.preparedGreenCityPrices,values:{'Красноярск':rub}}};
+  assert.equal(greenLiveSavedRub(fraction),rub);
+  assert(checkedGreenLiveSearch({...value,items:[fraction]},target));
+ }
+ assert(greenLiveDetailPriceMatches(563697.4,'563697.4','Под ключ 563 697 ₽'));
+ assert(greenLiveDetailPriceMatches(1200000.6,'1200000.6','Под ключ 1 200 001 ₽'));
+ assert.equal(greenLiveDetailPriceMatches(563697.4,'563697','563 697 ₽'),false);
+ assert.equal(greenLiveDetailPriceMatches(1200000.6,'1200000.6','1 200 000 ₽'),false);
+ for(const rub of [NaN,Infinity,-1,0,Number.MAX_SAFE_INTEGER+1,'563697.4']){
+  const invalid={...row,preparedGreenCityPrices:{...row.preparedGreenCityPrices,values:{'Красноярск':rub}}};
+  assert.equal(greenLiveSavedRub(invalid),null);
+  assert.throws(()=>checkedGreenLiveSearch({...value,items:[invalid]},target));
+ }
  const unknown={...row,preparedGreenCityPrices:{...row.preparedGreenCityPrices,values:{'Красноярск':null}}};
  assert.equal(greenLiveSavedRub(unknown),null);assert(checkedGreenLiveSearch({...value,items:[unknown]},target));
  for(const change of [{sourceId:'another_source'},{sourceOfferId:'999'},{market:'georgia'},{offerType:'auction'},
