@@ -1,3 +1,4 @@
+import {uaeLocalOfferGuard,PreparedUaeUnavailable} from './uae-local-reader';
 import {invalidateManagementPrice} from './management-knowledge';
 import {applyCatalogEditorial,readCatalogEditorial} from './editorial';
 import {cache} from 'react';
@@ -23,6 +24,20 @@ import {koreaLocalOfferGuard,PreparedKoreaUnavailable} from './korea-local-reade
 
 // One request-local calculation feeds the visible page and link metadata.
 export const resolveOfferDisplay = cache(async (storedOffer:VehicleOffer,safeRequestedPowerHp=0,modificationId='')=>{
+  const uaePrepared=uaeLocalOfferGuard(storedOffer);
+  if(uaePrepared&&!(safeRequestedPowerHp||modificationId)){
+    uaePrepared();
+    const raw=publicOffer(storedOffer),visibleRub=catalogOfferVisibleRub(raw),pending=!(Number(storedOffer.totalRub)>0);
+    if(!pending&&(!visibleRub||visibleRub!==storedOffer.totalRub))throw new PreparedUaeUnavailable('saved_price');
+    return {offer:storedOffer,sellerPricing:pending,selectionRequired:pending&&hasModificationSelection(storedOffer),selectedModification:null,enrichedOffer:storedOffer,
+      normalizedEnrichedOffer:storedOffer,initialPublic:raw,pricedOffer:storedOffer,raw,visibleRub};
+  }
+  if(uaePrepared){
+    uaePrepared();
+    // An explicit individual scenario is a new calculation. Its detached row
+    // cannot be mistaken for the immutable catalog quote or mutate that quote.
+    storedOffer={...storedOffer,preparedUaeSelection:undefined,preparedUaeCityPrices:undefined} as VehicleOffer;
+  }
   const korean=koreaLocalOfferGuard(storedOffer);
   if(korean&&!(safeRequestedPowerHp||modificationId)){
     korean();

@@ -1,3 +1,4 @@
+import {uaeLocalRuntimeConfigured,searchLocalUae} from './uae-local-reader';
 import {calculatedCatalogPrice} from './calculated-price';
 import {chinaLocalRuntimeConfigured,searchLocalChina} from './china-local-reader';
 import {koreaLocalRuntimeConfigured,searchLocalKorea} from './korea-local-reader';
@@ -112,6 +113,7 @@ async function readDiverseDefaultMarketPage(market: string, page: number) {
 
 const pages = new DetailReadCache<any>({maxEntries: 32, maxBytes: 12 * 1024 * 1024, ttlMs: 60_000, concurrency: 4});
 export async function readCatalogMarketPage(query: CatalogSearchParams) {
+  if(uaeLocalRuntimeConfigured()&&query.market==='uae')return (await searchLocalUae(query,{marketPage:true}))!;
   if(koreaLocalRuntimeConfigured()&&query.market==='korea')return (await searchLocalKorea(query,{marketPage:true}))!;
   if(chinaLocalRuntimeConfigured()&&query.market==='china')return (await searchLocalChina(query,{marketPage:true}))!;
   const normalized = {...query, page: Math.max(1, Math.floor(Number(query.page) || 1)), pageSize: MARKET_PAGE_SIZE};

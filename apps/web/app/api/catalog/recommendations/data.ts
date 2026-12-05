@@ -1,3 +1,5 @@
+import {uaeLocalOfferGuard,uaeLocalRuntimeConfigured,readLocalUaeOffer} from '@/lib/catalog/uae-local-reader';
+import {loadPreparedUaeRecommendations} from '@/lib/catalog/uae-saved-recommendations';
 import {koreaLocalOfferGuard,koreaLocalRuntimeConfigured,readLocalKoreaOffer} from '@/lib/catalog/korea-local-reader';
 import {loadPreparedKoreaRecommendations} from '@/lib/catalog/korea-saved-recommendations';
 import 'server-only';
@@ -38,6 +40,11 @@ async function bounded<T>(jobs:(()=>Promise<T>)[]):Promise<T[]> {
 export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{id:string;markets?:string[];city?:string;preparedCut?:string}):Promise<RelatedRecommendations> {
   // Only a trusted, visible current record supplies identity/provenance. The
   // browser never submits prices, source IDs, SQL, visitor IP or vehicle facts.
+  if(preparedCut?.startsWith('gen_uae_')){
+    const scoped=uaeLocalRuntimeConfigured()?await readLocalUaeOffer(id,city,preparedCut):null;
+    if(!scoped?.offer||!uaeLocalOfferGuard(scoped.offer))throw Error('uae_recommendation_cut_changed');
+    return loadPreparedUaeRecommendations(scoped.offer,markets);
+  }
   if(preparedCut){
     const scoped=koreaLocalRuntimeConfigured()?await readLocalKoreaOffer(id,city,preparedCut):null;
     if(!scoped?.offer||!koreaLocalOfferGuard(scoped.offer))throw Error('korea_recommendation_cut_changed');
@@ -45,6 +52,7 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
   }
   const current=await getOfferDetailRecord(id);
   if(!current)throw Error('recommendation_offer_unavailable');
+  if(uaeLocalOfferGuard(current))return loadPreparedUaeRecommendations(current,markets);
   if(koreaLocalOfferGuard(current))return loadPreparedKoreaRecommendations(current,markets);
   const make=String(current.make||'').trim();
   const familyModel=await readRelatedModelFamily(make,String(current.model||'').trim());

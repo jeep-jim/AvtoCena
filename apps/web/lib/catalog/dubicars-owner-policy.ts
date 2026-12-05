@@ -1,6 +1,10 @@
 /** Owner 18.10.2026: all Dubicars, including old/unpriced/unphotographed rows. */
 export function isAllDubicarsOffer(offer:any):boolean {
- return offer?.market==='uae'&&(offer?.sourceId||offer?.sourceGroup)==='dubicars_uae_exact';
+ // The local reader exports a small attestation instead of private source fields.
+ // It is presentation metadata; write/pricing authority remains server-side.
+ const prepared=offer?.paidDubicars===true&&offer.preparedUaeSelection?.version===1
+  &&/^gen_uae_[1-9]\d*_[1-9]\d*$/.test(String(offer.preparedUaeSelection?.generationId||''));
+ return offer?.market==='uae'&&((offer?.sourceId||offer?.sourceGroup)==='dubicars_uae_exact'||prepared);
 }
 export function isUnpricedDubicarsOffer(offer:any):boolean {
  return isAllDubicarsOffer(offer)&&offer.calculationStatus==='needs_data'

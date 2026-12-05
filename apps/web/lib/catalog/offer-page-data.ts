@@ -1,3 +1,4 @@
+import {uaeLocalRuntimeConfigured,readLocalUaeOffer,uaeLocalOfferGuard,PreparedUaeUnavailable} from './uae-local-reader';
 import {attachManagementKnowledge} from './management-knowledge';
 import {CollectionDisabledError} from './collection-controls';
 import {AjesUnavailable} from './ajes-client';
@@ -43,6 +44,10 @@ async function resilientOfferLookup(id: string) {
 // Metadata and the page render also share the lookup inside one request.
 export const getOfferForPage = cache(async (id: string) => {
  if(retiredAjesOffer(id))return null;
+ if(uaeLocalRuntimeConfigured()){
+  const prepared=await readLocalUaeOffer(id).catch(()=>null);
+  if(prepared?.offer)return prepared.offer;
+ }
  if(koreaLocalRuntimeConfigured()){
   const prepared=await readLocalKoreaOffer(id).catch(()=>null);
   if(prepared?.offer)return prepared.offer;
@@ -52,6 +57,7 @@ export const getOfferForPage = cache(async (id: string) => {
   if(prepared?.offer)return prepared.offer;
  }
  const [offer,index]=await Promise.all([resilientOfferLookup(id),readCatalogEditorial()]);
+ if(uaeLocalRuntimeConfigured()&&offer?.market==='uae')return null;
  if(koreaLocalRuntimeConfigured()&&offer?.market==='korea')return null;
  if(chinaLocalRuntimeConfigured()&&offer?.market==='china')return null;
  return offer&&!retiredAjesOffer(offer.id,offer.sourceId)&&!editorialHidden(offer,index)?(await attachManagementKnowledge([applyCatalogEditorial(offer,index)]))[0]:null;
@@ -60,7 +66,11 @@ export const getOfferForPage = cache(async (id: string) => {
 // The same authoritative record feeds the page and its share preview.
 export const getOfferDetailRecord = cache(async (id:string)=>{
   if(retiredAjesOffer(id))return null;
-  if(koreaLocalRuntimeConfigured()){
+  if(uaeLocalRuntimeConfigured()){
+  const prepared=await readLocalUaeOffer(id).catch(()=>null);
+  if(prepared?.offer)return prepared.offer;
+ }
+ if(koreaLocalRuntimeConfigured()){
   const prepared=await readLocalKoreaOffer(id).catch(()=>null);
   if(prepared?.offer)return prepared.offer;
  }
@@ -74,7 +84,8 @@ export const getOfferDetailRecord = cache(async (id:string)=>{
     : await getOfferForPage(id) || await getOfferFromCurrentShard(id) || await getOfferFromCurrentProjection(id);
   // New auction IDs are hashes, so their market cannot be inferred from the ID.
   if (storedOffer?.market === "japan" && !isJapanCatalogOfferId(id)) storedOffer = await getOfferFromCurrentShard(id) || storedOffer;
-  if(koreaLocalRuntimeConfigured()&&storedOffer?.market==='korea')return null;
+  if(uaeLocalRuntimeConfigured()&&storedOffer?.market==='uae')return null;
+ if(koreaLocalRuntimeConfigured()&&storedOffer?.market==='korea')return null;
   if(chinaLocalRuntimeConfigured()&&storedOffer?.market==='china')return null;
   const editorial=await readCatalogEditorial();
   return storedOffer&&!retiredAjesOffer(storedOffer.id,storedOffer.sourceId)&&!editorialHidden(storedOffer,editorial)?(await attachManagementKnowledge([applyCatalogEditorial(storedOffer,editorial)],true))[0]:null;
@@ -84,6 +95,18 @@ export const getOfferDetailRecord = cache(async (id:string)=>{
 export async function readOfferDetailForPage(id:string,allowPrepared=true,scope?:{market?:string;city?:string;preparedCut?:string}){
  if(retiredAjesOffer(id))return {offer:null,unavailable:false};
  try{
+  if(allowPrepared&&uaeLocalRuntimeConfigured()&&(!scope?.market||scope.market==='uae')){
+   try{
+    const local=await readLocalUaeOffer(id,scope?.city,scope?.preparedCut);
+    if(local?.offer)return {offer:local.offer,unavailable:false,prepared:true as const};
+    if(scope?.market==='uae')return {offer:null,unavailable:true,prepared:true as const};
+   }catch(error){
+    if(scope?.market==='uae')return {offer:null,unavailable:true,prepared:true as const};
+    const foreign=await getOfferDetailRecord(id);
+    if(foreign&&foreign.market!=='uae')return {offer:foreign,unavailable:false};
+    throw new PreparedUaeUnavailable();
+   }
+  }
   if(allowPrepared&&koreaLocalRuntimeConfigured()&&(!scope?.market||scope.market==='korea')){
    try{
     const local=await readLocalKoreaOffer(id,scope?.city,scope?.preparedCut);
@@ -132,8 +155,9 @@ export async function readOfferDetailForPage(id:string,allowPrepared=true,scope?
    // An absent China id may not fall back to a previous-generation cache.
    if(offer?.market==='china')return {offer:null,unavailable:false};
   }
-  return {offer:offer&&!allowPrepared&&(chinaLocalOfferGuard(offer)||koreaLocalOfferGuard(offer))?{...offer}:offer,unavailable:false};
+  return {offer:offer&&!allowPrepared&&(chinaLocalOfferGuard(offer)||koreaLocalOfferGuard(offer)||uaeLocalOfferGuard(offer))?{...offer}:offer,unavailable:false};
  }catch(error){
+  if(error instanceof PreparedUaeUnavailable)return {offer:null,unavailable:true,prepared:true as const};
   if(error instanceof PreparedKoreaUnavailable)return {offer:null,unavailable:true,prepared:true as const};
   if(error instanceof PreparedChinaFixtureUnavailable)return {offer:null,unavailable:true,prepared:true as const};
   if(error instanceof CollectionDisabledError)return {offer:null,unavailable:true,disabled:true as const};
