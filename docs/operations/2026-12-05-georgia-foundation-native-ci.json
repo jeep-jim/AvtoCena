@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "kind": "georgia-foundation-native-ci-v1",
+  "controllerSha": "b42aa18646dd76c04d84987181febefdabbbaca7",
+  "source": {
+    "runId": 47551658636,
+    "jobId": 145772505192,
+    "nodePassed": 84,
+    "pythonPassed": 6,
+    "conclusion": "success"
+  },
+  "preparation": {
+    "runId": 47551658662,
+    "jobId": 145772504871,
+    "nodePassed": 63,
+    "actualPricingRuntimePassed": 6,
+    "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "conclusion": "success"
+  },
+  "modernObservation": {
+    "runId": 47551658657,
+    "jobId": 145772504933,
+    "nodePassed": 44,
+    "pythonPassed": 4,
+    "conclusion": "success"
+  },
+  "sourceCompletenessVerified": false,
+  "fullMarketActivated": false
+}

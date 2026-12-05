@@ -22,7 +22,8 @@ const safe=error=>/^georgia_[a-z_]{2,100}$/.test(error?.message??'')?error.messa
 const controllerDependencies=['scripts/catalog-next/georgia-normalized-source.mjs','scripts/catalog-next/georgia-autopapa-html.mjs',
  'scripts/catalog-next/georgia-saved-source.mjs','scripts/catalog-next/georgia-source-observation.mjs',
  'scripts/catalog-next/parser-source-storage.mjs','scripts/catalog-next/private-storage.mjs','scripts/lib/catalog-raw-gc-s3.mjs'];
-const completeDependencies=['scripts/catalog-next/georgia-complete-source.mjs','scripts/catalog-next/georgia-myauto-html.mjs',
+const completeDependencies=['scripts/catalog-next/georgia-complete-source.mjs','scripts/catalog-next/georgia-provider-capture.mjs',
+ 'scripts/catalog-next/georgia-autopapa-provider-source.mjs','scripts/catalog-next/georgia-myauto-html.mjs',
  'scripts/catalog-next/georgia-myauto-saved-source.mjs'];
 async function normalizerPins(sourceMode){
  const pins=[];

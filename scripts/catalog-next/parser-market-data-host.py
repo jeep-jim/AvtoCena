@@ -24,7 +24,7 @@ MARKET = sys.argv[1] if len(sys.argv) == 2 else None
 if MARKET not in ('green','georgia'):
     raise RuntimeError('parser_host_market')
 MINIMUM_YEAR = None if MARKET == 'green' else 2015
-API_TARGET = '/api/catalog/green?page=1&pageSize=1' if MARKET == 'green' else '/api/catalog/search?market=georgia&page=1&pageSize=1'
+API_TARGET = '/api/catalog/green?page=1&pageSize=1' if MARKET == 'green' else '/api/catalog/georgia?page=1&pageSize=1'
 PREPARED_KEY = 'preparedGreen' if MARKET == 'green' else 'preparedGeorgia'
 ROOT = Path('/opt/avtocena/catalog-' + MARKET)
 CONFIG = Path('/etc/nginx/conf.d/avtocena-prepare.conf')

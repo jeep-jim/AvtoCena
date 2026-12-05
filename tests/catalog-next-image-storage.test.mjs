@@ -45,7 +45,11 @@ async function fixture(t, options = {}) {
       assert.equal(request.headers['if-none-match'], '*'); assert.equal(request.headers['x-amz-acl'], 'private');
       assert.equal(Buffer.isBuffer(request.body), false);
       if (state.conflict) return new Response('', {status: 412});
-      const chunks = []; for await (const chunk of request.body) chunks.push(Buffer.from(chunk));
+      const chunks = []; for await (const chunk of request.body) {
+        chunks.push(Buffer.from(chunk));
+        if (state.onUploadChunk) await state.onUploadChunk({chunkNumber: chunks.length, request});
+        if (request.signal.aborted) throw request.signal.reason;
+      }
       const raw = Buffer.concat(chunks); assert.deepEqual(raw, bytes);
       assert.equal(request.headers['x-amz-content-sha256'], hash(raw));
       state.object = {bytes: raw, etag: '"' + md5(raw) + '"', metadata: Object.fromEntries(
@@ -147,6 +151,48 @@ test('a lost create acknowledgement is reconciled for exact cleanup only after f
   assert.deepEqual(await storage.cleanup(), {completed: true, removed: 1});
   assert.equal(state.object, null);
   assert.equal(state.calls.filter(row => row.request.method === 'GET' && !new URL(row.url).search).length, 1);
+});
+
+test('a progressing upload may exceed five minutes overall because the limit measures idle time', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  let elapsed = 0;
+  const {storage, state, filename, descriptor} = await fixture(t, {factory: {now: () => now() + elapsed},
+    state: {onUploadChunk: ({request}) => {
+      elapsed += 240000; t.mock.timers.tick(240000); assert.equal(request.signal.aborted, false);
+    }}});
+  const result = await storage.stage(filename);
+  assert.equal(result.verified, true); assert.equal(result.bytes, descriptor.compressedBytes);
+  assert.equal(elapsed, 720000); assert.equal(state.calls.filter(row => row.request.method === 'PUT').length, 1);
+  assert(state.progress.some(row => row.phase === 'image_reg_staging' && row.elapsedMs > 300000));
+  assert.equal((await storage.downloadSource()).etag, state.object.etag);
+  assert.deepEqual(await storage.cleanup(), {completed: true, removed: 1});
+});
+
+test('five minutes without upload progress aborts as timeout and cannot be retried or used for download', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const {storage, state, filename} = await fixture(t, {state: {onUploadChunk: ({request}) => {
+    t.mock.timers.tick(300001); assert.equal(request.signal.aborted, true);
+  }}});
+  await assert.rejects(storage.stage(filename), {message: 'china_image_storage_timeout'});
+  await assert.rejects(storage.stage(filename), /stage_order/);
+  await assert.rejects(storage.downloadSource(), /download_order/);
+  assert.equal(state.object, null); assert.equal(state.calls.filter(row => row.request.method === 'PUT').length, 1);
+  assert.deepEqual(await storage.cleanup(), {completed: true, removed: 0});
+  assert.equal(state.calls.filter(row => row.request.method === 'POST').length, 0);
+});
+
+test('a transport failure in the middle of PUT is not retried, grants no download and reconciles confirmed absence', async t => {
+  const {storage, state, filename} = await fixture(t, {state: {onUploadChunk: ({chunkNumber, request}) => {
+    assert.equal(chunkNumber, 1); assert.equal(request.signal.aborted, false);
+    throw Object.assign(Error('private transport detail with authorization material'), {code: 'ECONNRESET'});
+  }}});
+  await assert.rejects(storage.stage(filename), {message: 'china_image_storage_transport'});
+  await assert.rejects(storage.stage(filename), /stage_order/);
+  await assert.rejects(storage.downloadSource(), /download_order/);
+  assert.equal(state.object, null); assert.equal(state.calls.filter(row => row.request.method === 'PUT').length, 1);
+  assert.deepEqual(await storage.cleanup(), {completed: true, removed: 0});
+  assert.equal(state.calls.filter(row => row.request.method === 'POST').length, 0);
+  assert.doesNotMatch(JSON.stringify(state.progress), /authorization|ECONNRESET|private transport/);
 });
 
 test('an unacknowledged creation with different bytes cannot be deleted', async t => {

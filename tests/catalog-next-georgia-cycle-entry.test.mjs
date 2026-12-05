@@ -1,0 +1,174 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {georgiaEntryFixture,seedSyntheticGeorgiaSource} from './helpers/georgia-entry-fixture.mjs';
+import {createParserMarketLeaseManager} from '../scripts/catalog-next/parser-market-cycle.mjs';
+import * as production from '../scripts/catalog-next/georgia-cycle-entry.mjs';
+
+const input=f=>({root:f.root,environment:f.environment,...f.deps});
+const run=(f,overrides={})=>f.cycle.runGeorgiaNativeCycle({...input(f),...overrides});
+
+test('bootstrap restores the pinned complete archive, then accepts on the serving runtime without recollecting',async t=>{
+ const f=await georgiaEntryFixture(t),progress=[],never=()=>assert.fail('bootstrap must not acquire new source or FX');
+ const args={capture:never,prepare:never,request:never,onProgress:async value=>progress.push(value)};
+ const first=await run(f,args);assert.equal(first.completed,true,first.errorCode);assert.equal(first.status,'prepared_for_code_release');
+ assert.equal(first.restoredGenerations,1);assert.equal(first.preparedGenerations,0);assert.equal(first.sourceRequests+first.officialFxRequests,0);
+ assert.equal(first.generationId,f.prior.reference.generationId);assert.equal((await f.state.read('accepted')).found,false);
+ const repeat=await run(f,args);assert.equal(repeat.completed,true);assert.equal(repeat.restoredGenerations,0);
+ f.setRuntime(f.plan.runtimeSha);
+ const finalized=await run(f,{...args,environment:{...f.environment,GITHUB_EVENT_NAME:'workflow_dispatch',
+  EXPECTED_CONTROLLER_SHA:f.environment.GITHUB_SHA,GEORGIA_CYCLE_ACTION:'finalize'}});
+ assert.equal(finalized.status,'accepted',finalized.errorCode);assert.equal(finalized.published,true);assert.equal(finalized.leaseReleased,true);
+ assert.deepEqual((await f.state.read('accepted')).value.current,f.prior.reference);
+ assert.equal(finalized.sourceRequests+finalized.officialFxRequests+finalized.preparedGenerations,0);
+ assert.doesNotMatch(JSON.stringify({first,repeat,finalized,progress}),/synthetic-key|synthetic-secret|never-report-private/);
+});
+
+test('missing bootstrap proof blocks manual publication; the schedule waits before host or source access',async t=>{
+ const f=await georgiaEntryFixture(t,{bootstrap:false});
+ const blocked=await run(f);assert.equal(blocked.completed,false);assert.equal(blocked.errorCode,'georgia_cycle_native_bootstrap_reference_missing');
+ assert.equal(blocked.hostSessions+blocked.sourceRequests+blocked.officialFxRequests,0);assert.equal(blocked.leaseReleased,true);
+ const scheduled=await run(f,{environment:{...f.environment,GITHUB_EVENT_NAME:'schedule'}});
+ assert.equal(scheduled.status,'awaiting_initial_publication');assert.equal(scheduled.completed,true);assert.equal(scheduled.hostSessions,0);
+ assert.equal(await f.cycle.legacyGeorgiaWriterAllowed({createStorage:()=>f.storage}),true);
+});
+
+test('48 elapsed hours uses the accepted source observation; due refresh owns both child roots and one FX request',async t=>{
+ for(const [hours,due]of [[47,false],[49,true]])await t.test(String(hours),async t=>{
+  const f=await georgiaEntryFixture(t,{ageHours:hours});await f.seed();f.events.length=0;
+  const previous=(await f.state.read('accepted')).value.current,progress=[];
+  const report=await run(f,{environment:{...f.environment,GITHUB_EVENT_NAME:'schedule'},onProgress:async v=>progress.push(v)});
+  assert.equal(report.completed,true,report.errorCode);assert.equal(report.status,due?'accepted':'not_due');
+  assert.equal(report.sourceRequests,due?2:0);assert.equal(report.officialFxRequests,due?1:0);
+  assert.equal(report.preparedGenerations,due?1:0);assert.equal(report.restoredGenerations,0);assert.equal(f.deleted.length,0);
+  const accepted=(await f.state.read('accepted')).value;
+  if(due){
+   assert.equal(accepted.current.generationId,'gen_georgia_77_1');assert.deepEqual(accepted.rollback,previous);
+   assert(accepted.current.sourceObservedAt>previous.sourceObservedAt);assert.equal(accepted.current.runtimeSha,f.preparationPlan.runtimeSha);
+   const sourceRoot='catalog/market-rebuild/v1/georgia/runs/77/1/source/';
+   assert(f.objects.has(sourceRoot+'collection.json'));
+   for(const sourceId of ['autopapa_georgia_open','myauto_georgia_list'])assert(f.objects.has(sourceRoot+'providers/'+sourceId+'/collection.json'));
+   assert.equal(f.events.filter(v=>v.kind==='network').length,1);
+  }else{assert.deepEqual(accepted.current,previous);assert.equal(report.hostSessions,0);}
+  assert.equal(await f.cycle.legacyGeorgiaWriterAllowed({createStorage:()=>f.storage}),false);
+  assert.doesNotMatch(JSON.stringify({report,progress}),/synthetic-key|synthetic-secret|never-report-private/);
+ });
+});
+
+test('staging interruption resumes the exact reserved archive without another provider capture or FX request',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();let fail=true;
+ f.hooks.host=method=>{if(method==='init'&&fail)throw Error('parser_host_fixture_stage_failed');};
+ const first=await run(f);assert.equal(first.completed,false);assert.equal(first.sourceRequests,2);assert.equal(first.officialFxRequests,1);
+ assert.equal((await f.state.read('intent')).value.status,'prepared');fail=false;
+ const resumed=await run(f,{capture:()=>assert.fail('saved source is not recollected'),prepare:()=>assert.fail('saved pricing is not recalculated'),
+  request:()=>assert.fail('saved FX is not fetched again')});
+ assert.equal(resumed.status,'accepted',resumed.errorCode);assert.equal(resumed.restoredGenerations,1);
+ assert.equal(resumed.sourceRequests+resumed.officialFxRequests,0);assert.equal(f.deleted.length,0);
+});
+
+test('a partial provider capture reports attempts and cannot reserve, price or replace accepted data',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;
+ f.hooks.capture=async()=>{throw Object.assign(Error('georgia_complete_native_provider_refused'),{report:{sourceRequests:3,hostSessions:1}});};
+ const report=await run(f);assert.equal(report.completed,false);assert.equal(report.sourceRequests,3);assert.equal(report.officialFxRequests,0);
+ assert.equal(report.preparedGenerations,0);assert.equal((await f.state.read('accepted')).sha256,before);
+ assert.equal((await f.state.read('intent')).value.status,'committed');
+ assert.equal(f.events.some(v=>v.kind==='host'&&['init','publish'].includes(v.method)),false);
+});
+
+test('partial coverage and an out-of-owner child capability fail before pricing',async t=>{
+ for(const mode of ['coverage','foreign-owner'])await t.test(mode,async t=>{
+  const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;
+  f.hooks.capture=async args=>{
+   if(mode==='foreign-owner')return args.createProviderStorage({sourceId:'autopapa_georgia_open',identity:{...args.identity,runId:'999'},
+    sourceRoot:'catalog/market-rebuild/v1/georgia/runs/999/1/source/providers/autopapa_georgia_open/'});
+   const saved=await seedSyntheticGeorgiaSource({identity:args.identity,storage:args.storage,createProviderStorage:args.createProviderStorage,
+    assertAuthority:args.assertAuthority,at:new Date().toISOString()});
+   return {...saved,source:{...saved.source,marketCoverageComplete:false}};
+  };
+  const report=await run(f);assert.equal(report.completed,false);assert.equal(report.officialFxRequests,0);assert.equal(report.preparedGenerations,0);
+  assert.equal((await f.state.read('accepted')).sha256,before);assert.equal(f.deleted.length,0);
+  assert.equal(f.events.some(v=>v.kind==='host'&&v.method==='publish'),false);
+ });
+});
+
+test('disabled collection and failed privacy stop before lease acquisition and external capabilities',async t=>{
+ for(const mode of ['owner','privacy'])await t.test(mode,async t=>{
+  const f=await georgiaEntryFixture(t);if(mode==='owner')f.setEnabled(false);else f.setPrivacy(false);
+  const report=await run(f);assert.equal(report.completed,false);assert.equal(report.hostSessions+report.sourceRequests+report.officialFxRequests,0);
+  assert.equal(f.events.some(v=>v.kind==='write'),false);
+ });
+});
+
+test('owner disable between staging and publication preserves accepted data and later resumes the same archive',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;
+ f.hooks.host=method=>{if(method==='init')f.setEnabled(false);};
+ const blocked=await run(f);assert.equal(blocked.completed,false);assert.equal(blocked.published,false);assert.equal(blocked.leaseReleased,true);
+ assert.equal((await f.state.read('accepted')).sha256,before);assert.equal((await f.state.read('intent')).value.status,'prepared');
+ assert.equal(f.events.some(v=>v.kind==='host'&&v.method==='publish'),false);
+ f.setEnabled(true);f.hooks.host=null;
+ const resumed=await run(f,{capture:()=>assert.fail('restore only'),request:()=>assert.fail('restore only'),prepare:()=>assert.fail('restore only')});
+ assert.equal(resumed.status,'accepted',resumed.errorCode);assert.equal(resumed.restoredGenerations,1);assert.equal(resumed.sourceRequests+resumed.officialFxRequests,0);
+});
+
+test('tracked controller mutation during preparation blocks reservation and publication',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;
+ f.hooks.prepare=()=>fs.appendFile(path.join(f.root,'reviewed.txt'),'changed after capture\n');
+ const report=await run(f);assert.equal(report.completed,false);assert.equal(report.published,false);assert.equal(report.preparedGenerations,0);
+ assert.equal((await f.state.read('accepted')).sha256,before);assert.equal((await f.state.read('intent')).value.status,'committed');
+ assert.equal(f.events.some(v=>v.kind==='host'&&['init','publish'].includes(v.method)),false);
+});
+
+test('a live competing lease prevents source, host and FX activity',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();f.events.length=0;
+ const manager=await createParserMarketLeaseManager({market:'georgia',storage:f.storage,owner:{runId:'88',attempt:'1',revision:'f'.repeat(40)}});
+ try{
+  const report=await run(f);assert.equal(report.completed,false);assert.equal(report.sourceRequests+report.officialFxRequests+report.hostSessions,0);
+  assert.deepEqual((await f.state.read('accepted')).value.current,f.prior.reference);
+ }finally{await manager.close();}
+});
+
+test('invocation rejects reruns, foreign workflows, invalid manual actions and non-marker changes before capabilities',async t=>{
+ const f=await georgiaEntryFixture(t);assert.equal(f.cycle.verifyGeorgiaCycleInvocation(f).action,'cycle');
+ const finalize=await georgiaEntryFixture(t,{operation:f.cycle.GEORGIA_FINALIZE_OPERATION});assert.equal(finalize.cycle.verifyGeorgiaCycleInvocation(finalize).action,'finalize');
+ for(const patch of [{GITHUB_JOB:'other'},{GITHUB_RUN_ATTEMPT:'2'},{GITHUB_REPOSITORY_ID:'1'},{GITHUB_EVENT_NAME:'pull_request'},
+  {GITHUB_WORKFLOW_REF:f.cycle.GEORGIA_CYCLE_WORKFLOW.replace('@refs/heads/main','@refs/heads/branch')},
+  {GITHUB_EVENT_NAME:'workflow_dispatch',EXPECTED_CONTROLLER_SHA:f.environment.GITHUB_SHA,GEORGIA_CYCLE_ACTION:'download'},
+  {GITHUB_EVENT_NAME:'workflow_dispatch',EXPECTED_CONTROLLER_SHA:'a'.repeat(40),GEORGIA_CYCLE_ACTION:'finalize'}]){
+  await assert.rejects(run(f,{environment:{...f.environment,...patch}}),/(?:georgia_cycle_native|readonly_invocation)_/);
+ }
+ const changed=await georgiaEntryFixture(t,{extra:true});assert.throws(()=>changed.cycle.verifyGeorgiaCycleInvocation(changed),/marker_only_diff/);
+ assert.equal(f.events.length,0);
+ assert.throws(()=>f.cycle.validateGeorgiaCyclePlan({...f.plan,runtimeSha:f.preparationPlan.runtimeSha},f.preparationPlan),/plan/);
+ assert.throws(()=>f.cycle.validateGeorgiaCyclePlan({...f.plan,bootstrapReference:{...f.prior.reference,sourceObservedAt:'2020-01-01T00:00:00.000Z'}},f.preparationPlan),/bootstrap_reference/);
+});
+
+test('production serving pins cannot be supplied through the plan; a still-unbound runtime fails closed',async t=>{
+ const f=await georgiaEntryFixture(t);
+ if(production.GEORGIA_SERVING_RUNTIME_SHA===null){
+  assert.throws(()=>production.validateGeorgiaCyclePlan(f.plan,f.preparationPlan),/georgia_cycle_native_plan/);
+ }else{
+  assert.equal(f.syntheticPins,false);assert.equal(production.validateGeorgiaCyclePlan(f.plan,f.preparationPlan),f.plan);
+ }
+ assert.throws(()=>production.validateGeorgiaCyclePlan({...f.plan,runtimeSha:'f'.repeat(40)},f.preparationPlan),/georgia_cycle_native_plan/);
+ assert.equal(f.events.length,0);
+});
+
+test('legacy writer guard permits confirmed absence and rejects corrupt or inaccessible accepted state',async t=>{
+ const f=await georgiaEntryFixture(t);assert.equal(await f.cycle.legacyGeorgiaWriterAllowed({createStorage:()=>f.storage}),true);
+ await f.seed();assert.equal(await f.cycle.legacyGeorgiaWriterAllowed({createStorage:()=>f.storage}),false);
+ f.objects.set(f.model.root+'accepted.json',{etag:'"broken"',data:Buffer.from('{not accepted state}')});
+ await assert.rejects(f.cycle.legacyGeorgiaWriterAllowed({createStorage:()=>f.storage}),/parser_state_/);
+ await assert.rejects(f.cycle.legacyGeorgiaWriterAllowed({createStorage:()=>({...f.storage,read:()=>{throw Error('unavailable');}})}),/parser_state_read_failed/);
+});
+
+test('restore rejects cross-owner provider roots even when the diagnostic archive itself is immutable and complete',async t=>{
+ const f=await georgiaEntryFixture(t),source=structuredClone(f.initialSource.source);
+ for(const ref of source.providerReferences){ref.identity={...ref.identity,runId:'999'};ref.sourceRoot=ref.sourceRoot.replace('/runs/31/','/runs/999/');}
+ source.providers=source.providers.map((provider,index)=>({...provider,providerReference:source.providerReferences[index]}));
+ source.paginationProof.providers=source.providers;
+ const saved=await f.archive({owner:{runId:'91',attempt:'1',revision:'e'.repeat(40)},source});
+ await assert.rejects(f.cycle.restoreGeorgiaCycleGeneration({reference:saved.reference,storage:f.storage,
+  runnerTemp:f.temporary,preparationPlan:f.preparationPlan}),/georgia_cycle_native_restored_provider_roots/);
+ assert.equal(f.events.some(v=>v.kind==='host'),false);assert.equal(f.deleted.length,0);
+});

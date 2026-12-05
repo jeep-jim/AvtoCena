@@ -276,8 +276,9 @@ class ParserDataHostTests(unittest.TestCase):
         body={'ok':True,'total':1,host.PREPARED_KEY:target}
         headers={'x-avtocena-'+MARKET+'-generation':target['generationId'],'x-avtocena-'+MARKET+'-manifest':target['manifestSha256']}
         params={'runtimeSha':self.runtime['release'],'generation':target,'nonce':'a'*32}
-        with patch.object(host,'http_json',return_value=(body,headers)):
+        with patch.object(host,'http_json',return_value=(body,headers)) as served_catalog:
             self.assertTrue(self.session().verify_reference(params)['verified'])
+            served_catalog.assert_called_once_with(self.runtime['port'],'/api/catalog/'+MARKET+'?page=1&pageSize=1')
         with patch.object(host,'http_json',return_value=(body,{**headers,'x-avtocena-'+MARKET+'-manifest':'d'*64})):
             with self.assertRaisesRegex(RuntimeError,'served_generation'):self.session().verify_reference(params)
         self.assertEqual(host.read_pointer()[1],pointer_sha)

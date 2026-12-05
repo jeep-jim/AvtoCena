@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "kind": "myauto-modern-four-resource-evidence-v1",
+  "runId": 47551690949,
+  "jobId": 145772608311,
+  "controllerSha": "34f74255a84c890ceb1742315937e3dfa0bbf57c",
+  "artifactId": 15946003387,
+  "artifactZipSha256": "7960a755175555e4aedabf5eb01a734ff27c589b35e9249d9bf69e8248a0d9b9",
+  "reportSha256": "59b5887b10aac96914a8232532606ea31887caa71bcbf2e5782dbf4e25cf37a7",
+  "report": {
+    "version": 1,
+    "kind": "georgia-native-myauto-modern-observation-v1",
+    "identity": {
+      "runId": "47551690949",
+      "attempt": "1",
+      "revision": "34f74255a84c890ceb1742315937e3dfa0bbf57c"
+    },
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "34f74255a84c890ceb1742315937e3dfa0bbf57c",
+      "approvedSourceSha": "b42aa18646dd76c04d84987181febefdabbbaca7",
+      "markerPath": ".github/market-runs/catalog-next-georgia-myauto-modern.json"
+    },
+    "scopeSha256": "834de2f113e6e43eba80e5f7aa8d728259c6f55ae2a5a983c87dda7f7a36c85b",
+    "diagnosticOnly": true,
+    "sourceCompleteness": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "providerRequests": 4,
+    "maximumProviderRequests": 4,
+    "autopapaRequests": 0,
+    "hostSessions": 1,
+    "storageCreateAttempts": 10,
+    "marketStateWrites": 0,
+    "hostCatalogWrites": 0,
+    "runtimeChanged": false,
+    "activated": false,
+    "evaluatedScripts": 0,
+    "passed": true,
+    "completed": true,
+    "phase": "complete",
+    "browserEvidence": {
+      "path": "docs/operations/2026-12-05-georgia-myauto-browser1.json",
+      "sha256": "0ced9d2c7109d7814eded626e993b654b660c54d55a27f3962f140810b7df9bd",
+      "observedResourceCount": 4,
+      "targetMinimumModelYear": 2015,
+      "sourceCollectionComplete": false
+    },
+    "sourceReference": {
+      "identity": {
+        "runId": "47551690949",
+        "attempt": "1",
+        "revision": "34f74255a84c890ceb1742315937e3dfa0bbf57c"
+      },
+      "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47551690949/1/source/",
+      "collection": {
+        "key": "catalog/market-rebuild/v1/georgia/runs/47551690949/1/source/collection.json",
+        "bytes": 1883,
+        "sha256": "1b711c5cfbe65485ea16208176411a2e9143187d9506d4c796231b6af7b9b87f"
+      },
+      "scopeSha256": "834de2f113e6e43eba80e5f7aa8d728259c6f55ae2a5a983c87dda7f7a36c85b",
+      "sourceCompleteness": false
+    },
+    "startedAt": "2026-12-05T18:07:02.763Z",
+    "finishedAt": "2026-12-05T18:09:49.814Z",
+    "resources": [
+      {
+        "resourceId": "search-document",
+        "requestUrl": "https://myauto.ge/en/s/for-sell-cars-2015?vehicleType=0&bargainType=0&mansNModels=&yearFrom=2015&currId=3&mileageType=1&page=1&layoutId=1",
+        "httpStatus": 200,
+        "contentType": "text/html",
+        "bytes": 8615,
+        "rawSha256": "eb182604e804e22e4d9808069c8b7a60e3659c489128cbf98733b7e1974f81cf",
+        "observedAt": "2026-12-05T18:07:24.442Z"
+      },
+      {
+        "resourceId": "runtime-script",
+        "requestUrl": "https://myauto.ge/build/js/runtime.af559aaa6d70.js",
+        "httpStatus": 200,
+        "contentType": "application/javascript",
+        "bytes": 3437,
+        "rawSha256": "fbfce1fc1732422e66eb19bd7fd8599a59220a153927517f571f4b637e0e273a",
+        "observedAt": "2026-12-05T18:07:44.497Z"
+      },
+      {
+        "resourceId": "vendor-script",
+        "requestUrl": "https://myauto.ge/build/js/313.752145d5f108.js",
+        "httpStatus": 200,
+        "contentType": "application/javascript",
+        "bytes": 2138472,
+        "rawSha256": "e164a5aedc628658412058260df9b024248035638712a80a8a704410fcb7685d",
+        "observedAt": "2026-12-05T18:08:07.107Z"
+      },
+      {
+        "resourceId": "main-script",
+        "requestUrl": "https://myauto.ge/build/js/main.b8a33ad2caa8.js",
+        "httpStatus": 200,
+        "contentType": "application/javascript",
+        "bytes": 9187509,
+        "rawSha256": "b3233567120d6227d8a20c3b045e8851c8b16c2d69d70ce94898fd3d00d5eba3",
+        "observedAt": "2026-12-05T18:08:44.774Z"
+      }
+    ]
+  },
+  "listingApiVerified": false,
+  "interpretation": "Public SPA document and three browser-observed scripts were retained. Syntax markers alone do not prove access blocking; exact listing request binding and actual JSON response remain unverified."
+}
