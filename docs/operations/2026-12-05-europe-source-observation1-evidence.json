@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "kind": "europe-source-observation-evidence-v1",
+  "recordedDate": "2026-12-05",
+  "timeZone": "Asia/Krasnoyarsk",
+  "reviewedSourceSha": "a5ce83db7ce8e53387f6ab254cb6372121182afd",
+  "markerSha": "567af8b851350d109358556d93488b928441a1ee",
+  "offlineVerification": {
+    "runId": 47483390228,
+    "jobId": 145559310328,
+    "runAttempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "tests": 19,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0
+  },
+  "liveObservation": {
+    "runId": 47483551952,
+    "jobId": 145559831083,
+    "runAttempt": 1,
+    "workflowPath": ".github/workflows/catalog-next-europe-source-observe.yml",
+    "status": "completed",
+    "conclusion": "failure",
+    "invocationVerified": true,
+    "offlineTestsStepPassed": true,
+    "providerRequests": 1,
+    "httpStatus": 403,
+    "responseBodyRead": false,
+    "sourceEndpoint": "mobile_consumer_srp",
+    "environment": "GitHub Actions ubuntu-24.04",
+    "finishedAt": "2026-12-05T05:23:35.024Z",
+    "finishedAtLocal": "2026-12-05T12:23:35.024+07:00",
+    "reason": "access_refused",
+    "underlyingCause": null,
+    "regServerAccessTested": false,
+    "retries": 0,
+    "fallbackSupplierUsed": false,
+    "collectionStarted": false,
+    "productionChanged": false
+  },
+  "artifact": {
+    "id": 15917188011,
+    "bytes": 1368,
+    "sha256": "50d87ec3827bf7c6bc0a5374c3f2a2c0ae9bf7c65ceb68c96b4c901f8e912172",
+    "digestVerified": true,
+    "crcVerified": true,
+    "members": 2,
+    "reportPath": "docs/operations/2026-12-05-europe-source-observation1.json",
+    "reportBytes": 2246,
+    "reportSha256": "8ec74b386b9436887662a403fcacaf89d6e3b6be83673a404d0f06c08d0cc806",
+    "checksumMemberVerified": true
+  },
+  "limitations": [
+    "One refusal for one request and one execution environment; no inference about other environments or its underlying cause.",
+    "No provider body or market rows retained; source shape, count, completeness and current Europe prices remain unverified.",
+    "No retry, alternate route, proxy, challenge solving, provider mutation, storage or production change."
+  ]
+}

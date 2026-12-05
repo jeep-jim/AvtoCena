@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "kind": "europe-source-foundation-local-proof-v1",
+  "date": "2026-12-05",
+  "controllerBaseSha": "567af8b851350d109358556d93488b928441a1ee",
+  "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+  "runtimeTree": "7cd6380a11f4daf812974b06b44cc3aa0cb81248",
+  "files": [
+    {
+      "path": "scripts/catalog-next/europe-source-contract.mjs",
+      "bytes": 10220,
+      "sha256": "d4e18b1577c8fb4c8d8e300c9993953ba28d5ac575ab45f769a6bd09bf59c05c"
+    },
+    {
+      "path": "tests/catalog-next-europe-source-contract.test.mjs",
+      "bytes": 10408,
+      "sha256": "e62774b06c1412cc4fc4530e387882a5ff4ff43e2b663e7979991103f913741b"
+    },
+    {
+      "path": "scripts/catalog-next/europe-pricing-context.mjs",
+      "bytes": 17641,
+      "sha256": "d587325a2ee142f29417b1df815ecc06c20ba00aefa951111ea1c4151883e255"
+    },
+    {
+      "path": "scripts/catalog-next/europe-pricing-context-worker.mjs",
+      "bytes": 5502,
+      "sha256": "1d2e0a603f5ec135eea0da19820e6499b54a63f357552c21a967788d5a0199a8"
+    },
+    {
+      "path": "tests/catalog-next-europe-pricing-context.test.mjs",
+      "bytes": 6686,
+      "sha256": "ab7e45b3c0ffbaeeccbf894a0bd96ca0486bbfdf45d13ec0d50b4100772b071c"
+    },
+    {
+      "path": "tests/catalog-next-europe-pricing-context.check.mjs",
+      "bytes": 9517,
+      "sha256": "f01827961aa9bb8c50118d5ccb643e8b8161d3260b4cd2acfac9f97d951f4921"
+    },
+    {
+      "path": ".github/workflows/verify-europe-source-foundation.yml",
+      "bytes": 1647,
+      "sha256": "09d295a9996dcb5bee8eaea2b3ebed2747768ec9a91825071771b503aa3e66d5"
+    }
+  ],
+  "localTests": {
+    "sourceContract": 26,
+    "pricingInputs": 8,
+    "actualRuntimeSyntheticScenarios": 2,
+    "totalPassed": 36,
+    "failed": 0,
+    "skipped": 0,
+    "nodeVersion": "24.22.3"
+  },
+  "verifiedBehavior": [
+    "Explicit Europe selection dimensions; no inherited year restriction or50000 quota.",
+    "Independent namespace and48-hour elapsed due calculation.",
+    "Saved raw receipt chronology, page/count/identity reconciliation, missing/repeated/truncated page rejection.",
+    "Reconciled declared routes do not grant full-source, publication or withdrawal authority.",
+    "Immutable local Europe FX, market/editorial/encyclopedia/knowledge context and exact runtime binding.",
+    "Real unchanged Europe calculator and active business-price functions in isolated production-mode child process.",
+    "Synthetic cases exercise knowledge-core, certified-power and power-knowledge; preserve unknown inputs, stable IDs and pinned pricing date.",
+    "Sealed input/runtime changes, foreign offers, unsealed reads, writes and network attempts fail the context check."
+  ],
+  "notImplementedOrNotProven": [
+    "Working mobile.de access from the collector environment.",
+    "Confirmed current owner selection and actual provider partition/snapshot completeness.",
+    "Real Europe raw capture and pricing parity on that capture.",
+    "Local Europe generation/reader, publication, runtime successor compatibility and live browser acceptance.",
+    "Activated48-hour scheduler, old Europe writer retirement and Europe generation retention."
+  ],
+  "productionChanged": false,
+  "newFullSourceDownloaded": false,
+  "providerRequestsByTheseTests": 0,
+  "sourceContactObservationReference": "2026-12-05-europe-source-observation1-evidence.json"
+}

@@ -1,0 +1,98 @@
+{
+  "kind": "europe-historical-age-guard-review-v1",
+  "commit": "74f3a6201732f592e2934cfdbf3ba3956ece27ce",
+  "scope": "Four exact historical source files; not a claim of every effective guard or owner approval",
+  "findings": [
+    "Historical inventory-admission has no fixed 2022 minimum: Europe falls through to rolling currentYear minus 6, using source day/month when present and model year otherwise.",
+    "Historical source-intake sets CATALOG_SOURCE_MIN_YEAR and minYear to UTC year minus 6 for Europe and passes catalogInventoryAgeDecision as inventoryAgeEligible.",
+    "Historical collectSourcePage applies inventoryAgeEligible (or fallback year/minYear) before writeObservation and increments outsideAge for rejected rows.",
+    "Historical intake-to-publication delegates non-Japan conversion to convertMarketOnDisk; this file has no direct year or 2022 guard. Its imported converter was outside this bounded review.",
+    "These are old implementation constraints at the accepted commit, not newly confirmed owner selection or proof that all source rows were retained."
+  ],
+  "sources": [
+    {
+      "path": "apps/web/lib/catalog/inventory-admission.ts",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/74f3a6201732f592e2934cfdbf3ba3956ece27ce/apps/web/lib/catalog/inventory-admission.ts",
+      "sha256": "034c260535b88f6b951b708015577e801a75992fb9f9c0adf89dc5a0e8baf146",
+      "bytes": 5639,
+      "fixed2022LiteralPresent": false,
+      "relevantLines": [
+        {
+          "line": 19,
+          "text": "export function catalogInventoryAgeDecision(offer:any,now=new Date()){"
+        },
+        {
+          "line": 28,
+          "text": "  const cutoff=`${current-6}${today.slice(4)}`.slice(0,date.length);"
+        },
+        {
+          "line": 31,
+          "text": " return {eligible:Number.isInteger(year)&&year>=current-6&&year<=current,basis:'source_year'};"
+        }
+      ]
+    },
+    {
+      "path": "scripts/catalog-source-intake.mjs",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/74f3a6201732f592e2934cfdbf3ba3956ece27ce/scripts/catalog-source-intake.mjs",
+      "sha256": "71de9b594cd778d5a503ac20d3710186af5c96ee63ddf7c6e07c57072bc7178e",
+      "bytes": 6176,
+      "fixed2022LiteralPresent": false,
+      "relevantLines": [
+        {
+          "line": 15,
+          "text": "process.env.CATALOG_SOURCE_MIN_YEAR=String(market==='japan'?2010:new Date().getUTCFullYear()-6);"
+        },
+        {
+          "line": 25,
+          "text": "const {catalogInventoryAgeDecision,catalogHeavyVehicleExcluded}=await import('../apps/web/lib/catalog/inventory-admission.ts');"
+        },
+        {
+          "line": 65,
+          "text": "      minYear:state.sourceId==='autohome_new_china_open'?AUTOHOME_NEW_MIN_YEAR:market==='japan'?2010:new Date().getUTCFullYear()-6,"
+        },
+        {
+          "line": 66,
+          "text": "      inventoryAgeEligible:offer=>catalogInventoryAgeDecision(offer).eligible && !catalogHeavyVehicleExcluded(offer),"
+        }
+      ]
+    },
+    {
+      "path": "scripts/lib/catalog-source-intake.mjs",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/74f3a6201732f592e2934cfdbf3ba3956ece27ce/scripts/lib/catalog-source-intake.mjs",
+      "sha256": "ae9619133eb8ff4b496c906b839da0eadb6524dc8d33505b2d1ef534f67b2253",
+      "bytes": 8942,
+      "fixed2022LiteralPresent": false,
+      "relevantLines": [
+        {
+          "line": 78,
+          "text": "    if (options.inventoryAgeEligible ? !options.inventoryAgeEligible(offer) : Number.isFinite(offer.year) && offer.year < minYear) { state.outsideAge++; continue; }"
+        },
+        {
+          "line": 81,
+          "text": "    await writeObservation(snapshot(offer,'listing'));"
+        },
+        {
+          "line": 87,
+          "text": "      await writeObservation(snapshot(offer,'detail'));"
+        }
+      ]
+    },
+    {
+      "path": "scripts/catalog-intake-to-publication.mjs",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/74f3a6201732f592e2934cfdbf3ba3956ece27ce/scripts/catalog-intake-to-publication.mjs",
+      "sha256": "8696646dd55c003facb6c8c7338ba64f5cd187e3c68445e14a818e7f572aa4f6",
+      "bytes": 2868,
+      "fixed2022LiteralPresent": false,
+      "relevantLines": [
+        {
+          "line": 4,
+          "text": "import {convertMarketOnDisk} from './lib/catalog-disk-conversion.mjs';"
+        },
+        {
+          "line": 15,
+          "text": "  console.log(JSON.stringify(await convertMarketOnDisk({market,directory,files,out,report})));"
+        }
+      ]
+    }
+  ]
+}

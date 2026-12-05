@@ -1,0 +1,42 @@
+name: Verify Europe retained source and pricing context
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/catalog-next/europe-source-contract.mjs'
+      - 'scripts/catalog-next/europe-pricing-context*.mjs'
+      - 'tests/catalog-next-europe-source-contract.test.mjs'
+      - 'tests/catalog-next-europe-pricing-context.*.mjs'
+      - '.github/workflows/verify-europe-source-foundation.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository_id == '1289722938'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      EUROPE_TEST_RUNTIME_ROOT: ${{ github.workspace }}/runtime
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1d5bb7455c162a65bf06e1b20f392122badfad66
+          path: runtime
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify source reconciliation and sealed Europe pricing without credentials or network
+        run: |
+          set -euo pipefail
+          ln -s "$GITHUB_WORKSPACE/node_modules" runtime/node_modules
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
+            tests/catalog-next-europe-source-contract.test.mjs \
+            tests/catalog-next-europe-pricing-context.test.mjs \
+            tests/catalog-next-europe-pricing-context.check.mjs
