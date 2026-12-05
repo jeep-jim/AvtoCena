@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "kind": "green-dormant-bootstrap1-evidence-v1",
+  "runId": "47548527653",
+  "jobId": "145762596062",
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47548527653",
+  "report": {
+    "version": 1,
+    "kind": "green-native-cycle-report-v1",
+    "market": "green",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "e0d110f3524494ae9a8d5f3fd9db32c3f8894433",
+      "approvedSourceSha": "955abaef1337e9ecdc6e359224be5fc1c03c47cc",
+      "markerPath": ".github/market-runs/catalog-next-green-cycle.json",
+      "action": "cycle"
+    },
+    "owner": {
+      "runId": "47548527653",
+      "attempt": "1",
+      "revision": "e0d110f3524494ae9a8d5f3fd9db32c3f8894433"
+    },
+    "minimumYear": null,
+    "intervalHours": 48,
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "completed": true,
+    "published": false,
+    "status": "prepared_for_code_release",
+    "sourceRequests": 0,
+    "officialFxRequests": 0,
+    "pricingInputReads": 0,
+    "restoredGenerations": 1,
+    "preparedGenerations": 0,
+    "hostSessions": 2,
+    "runtimeChanged": false,
+    "leaseReleased": true,
+    "sourceRows": 524,
+    "rows": 524,
+    "generationId": "gen_green_47547575888_1",
+    "manifestSha256": "221526dcc88b5230c96785b6245424e272fe02caac3581ea90c39577a2a42a30",
+    "finishedAt": "2026-12-05T17:35:29.343Z"
+  },
+  "artifact": {
+    "id": "15944865964",
+    "zipSha256": "6b9d46f06c7ef9a08c61835014c0f0384b120ec88586e0f6d4efefa7726d080f",
+    "reportSha256": "7f4daa9bf56a0bdca4e15fc05d0524fcc602da886cdb8e4808bf626244fe703a",
+    "downloadAndReportVerified": true,
+    "nativeLogMatchesReport": true
+  },
+  "runtimeActivationPerformed": false
+}

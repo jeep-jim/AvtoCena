@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "market": "georgia",
+  "minimumYear": 2015,
+  "intervalHours": 48,
+  "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+  "runtimeTree": "7cd6380a11f4daf812974b06b44cc3aa0cb81248",
+  "encyclopedia": {
+    "bindingReleaseSha": "83ff17075e9188dcf227c8752dc064248d5f42e0",
+    "expectedIndexDigest": "bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b"
+  },
+  "bootstrapSource": null
+}

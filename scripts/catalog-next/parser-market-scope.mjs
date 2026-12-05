@@ -8,6 +8,7 @@ export const PARSER_GENERATION_FILES = Object.freeze([
 ]);
 const ROUTES = Object.freeze({green:['green-stock','green-calculator','green-payment-rate'],
   georgia:['myauto-list','myauto-detail','autopapa-list','autopapa-detail']});
+const GEORGIA_PROVIDERS = Object.freeze({autopapa_georgia_open:['autopapa-list','autopapa-detail'],myauto_georgia_list:['myauto-list','myauto-detail']});
 const positive = value => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 const need = (value,code) => {if (!value) throw Error('parser_market_scope_' + code);};
 
@@ -22,9 +23,15 @@ export function parserMarketScope(market) {
     const run = /^runs\/([^/]+)\/([^/]+)\/(source|generation)\/(.+)$/.exec(tail);
     need(run && positive(run[1]) && positive(run[2]),'key');
     if (run[3] === 'source') {
-      if (['invocation.json','collection.json'].includes(run[4])) return value;
-      const item = /^(raw|response-receipts)\/([a-z][a-z0-9-]*)\/([^/]+)\.(bin|json)$/.exec(run[4]);
-      need(item && ROUTES[market].includes(item[2]) && positive(item[3])
+      let sourceTail=run[4],routes=ROUTES[market];
+      if(sourceTail.startsWith('providers/')){
+        const provider=/^providers\/([a-z_]+)\/(.+)$/.exec(sourceTail);
+        need(market==='georgia'&&provider&&Object.hasOwn(GEORGIA_PROVIDERS,provider[1]),'key');
+        sourceTail=provider[2];routes=GEORGIA_PROVIDERS[provider[1]];
+      }
+      if (['invocation.json','collection.json'].includes(sourceTail)) return value;
+      const item = /^(raw|response-receipts)\/([a-z][a-z0-9-]*)\/([^/]+)\.(bin|json)$/.exec(sourceTail);
+      need(item && routes.includes(item[2]) && positive(item[3])
         && (item[1] === 'raw' ? item[4] === 'bin' : item[4] === 'json'),'key');
     } else {
       if (run[4] === 'complete.json') return value;
@@ -36,7 +43,9 @@ export function parserMarketScope(market) {
   function prefix(value) {
     need(typeof value === 'string' && value.startsWith(root),'prefix');
     const tail = value.slice(root.length);
-    need(/^(?:runs\/(?:[1-9]\d*\/(?:[1-9]\d*\/(?:source\/|generation\/|)?)?)?)?$/.test(tail),'prefix');
+    const provider=/^runs\/([1-9]\d*)\/([1-9]\d*)\/source\/providers\/([a-z_]+)\/$/.exec(tail);
+    need(/^(?:runs\/(?:[1-9]\d*\/(?:[1-9]\d*\/(?:source\/|generation\/|)?)?)?)?$/.test(tail)
+      ||market==='georgia'&&provider&&Object.hasOwn(GEORGIA_PROVIDERS,provider[3]),'prefix');
     for (const component of tail.split('/').filter(value => /^\d+$/.test(value))) need(positive(component),'prefix');
     return value;
   }

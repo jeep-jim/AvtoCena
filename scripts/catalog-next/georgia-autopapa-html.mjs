@@ -57,6 +57,16 @@ function evidence(values,rawValues=values.map(value=>String(value))) {
 const string=value=>typeof value==='string'&&value.trim()?value.trim():null;
 const number=value=>typeof value==='number'&&Number.isFinite(value)&&value>0?value:
   typeof value==='string'&&/^\d+(?:\.\d+)?$/.test(value.trim())&&Number(value)>0?Number(value):null;
+function explicitUsdTextPrice(token) {
+  // Accept comma/space grouping and at most two decimal digits. A dot followed
+  // by exactly three digits can also be a decimal fraction; without independent
+  // structured evidence that token must not be multiplied by 1000.
+  const plain=/^\d+(?:\.\d{1,2})?$/.test(token);
+  const grouped=/^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d{1,2})?$/.test(token)
+    ||/^[1-9]\d{0,2}(?:[ \u00a0]\d{3})+(?:\.\d{1,2})?$/.test(token);
+  if(!plain&&!grouped)return null;
+  const value=Number(token.replace(/[ ,\u00a0]/g,''));return Number.isFinite(value)&&value>0&&value<=Number.MAX_SAFE_INTEGER?value:null;
+}
 function typed(value,type) {return (Array.isArray(value?.['@type'])?value['@type']:[value?.['@type']]).includes(type);}
 function canonicalFuel(value) {
   const text=String(value).trim().toLowerCase().replace(/^https?:\/\/schema\.org\//,'').replaceAll('_',' ').replace(/\s+/g,' ');
@@ -122,8 +132,11 @@ function rowFrom(id,binding,card,anchors,structured,html) {
   if(!data.make.length||!data.model.length)for(const title of titles){const identity=identityFromTitle(title);
     if(!data.make.length)push('make',identity.make,title);if(!data.model.length)push('model',identity.model,title);}
   for(const match of text.matchAll(/\b(19\d{2}|20\d{2})\s*year\b/gi))push('year',Number(match[1]));
-  for(const match of text.matchAll(/(?:USD|US\$|\$)\s*([0-9]{1,3}(?:[ ,.]\d{3})*|\d+)(?![\d.,])/g)) {
-    const value=Number(match[1].replace(/[ ,.]/g,''));if(Number.isSafeInteger(value)&&value>0){push('sourcePrice',value,match[0]);push('sourceCurrency','USD',match[0]+' [source URL /en/usd/]');}
+  const ambiguousPrices=[];
+  for(const match of text.matchAll(/(?:USD|US\$|\$)\s*([0-9]+(?:[.,][0-9]+)*(?:[ \u00a0][0-9]{3})*(?:[.,][0-9]+)?)(?![\d.,])/g)) {
+    const value=explicitUsdTextPrice(match[1]);
+    if(value!==null){push('sourcePrice',value,match[0]);push('sourceCurrency','USD',match[0]+' [source URL /en/usd/]');}
+    else ambiguousPrices.push(match[0]);
   }
   for(const match of text.matchAll(/\b([0-9]+(?:[.,][0-9]+)?)\s*l\b/gi))push('engineCc',litresCc(match[1]),match[0]);
   for(const match of text.matchAll(/\b([0-9]+(?:[.,][0-9]+)?)\s*(hp|kw)\b/gi))push(match[2].toLowerCase()==='hp'?'powerHp':'powerKw',Number(match[1].replace(',','.')),match[0]);
@@ -135,8 +148,10 @@ function rowFrom(id,binding,card,anchors,structured,html) {
   for(const raw of structured)for(const image of Array.isArray(raw.image)?raw.image:[raw.image]) {
     const target=url(typeof image==='string'?image:object(image)?image.contentUrl??image.url:null,binding.url);if(target)images.push(target.href);
   }
+  const facts=Object.fromEntries(Object.entries(data).map(([key,values])=>[key,evidence(values,tokens[key])]));
+  if(facts.sourcePrice.status==='missing'&&ambiguousPrices.length)facts.sourcePrice={status:'ambiguous',value:null,rawValues:unique(ambiguousPrices)};
   return {version:1,kind:GEORGIA_RAW_ROW_KIND,sourceId:AUTOPAPA_SOURCE_ID,sourceOfferId:id,detailUrl:binding.url,
-    listingStatus:'present',facts:Object.fromEntries(Object.entries(data).map(([key,values])=>[key,evidence(values,tokens[key])])),imageUrls:unique(images),
+    listingStatus:'present',facts,imageUrls:unique(images),
     rawCard:{boundary:card?'single_id_article':'canonical_anchor_only',html:markup,sha256:hash(markup),structured}};
 }
 

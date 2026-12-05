@@ -40,6 +40,23 @@ test('bound Car/Product schema augments its exact canonical article without admi
   assert.equal(value.items[0].facts.sourcePrice.value,1);assert.equal(value.items[0].facts.year.value,2021);
   assert.equal(value.items[0].imageUrls.length,3);assert.equal(value.diagnostics.structuredBoundIds,1);
 });
+test('USD fractional text preserves its decimal value and ambiguous dot grouping never multiplies a price',async()=>{
+  const values=['10000.25','10,000.25','10 000.25','0.25','10,000','10 000','0.125','100.250','10.000','1.234.567'];
+  const markup=autoPapaHtml({last:1,rows:values.map((price,index)=>({id:String(710001+index),year:2015,price}))});
+  const decoded=parseAutoPapaSavedPage(Buffer.from(markup),autoPapaSourceUrl(1));
+  assert.deepEqual(decoded.items.map(row=>row.facts.sourcePrice.value),[10000.25,10000.25,10000.25,0.25,10000,10000,null,null,null,null]);
+  assert.ok(decoded.items.slice(6).every(row=>row.facts.sourcePrice.status==='ambiguous'&&row.facts.sourcePrice.rawValues.length===1));
+  const f=deps([markup]),saved=await collectGeorgiaSavedSource(f),normalized=await openGeorgiaNormalizedSource({...f,expectedCollectionSha256:saved.collection.sha256,baseline:null}),rows=[];
+  for await(const row of normalized.rows)rows.push(row);assert.equal(saved.sourceCount,10);assert.equal(rows.length,10);
+  assert.equal(rows[0].offer.sourcePrice,10000.25);assert.equal(rows[3].offer.sourcePrice,0.25);assert.equal(normalized.getCompletion().unpriced,4);
+  assert.deepEqual(f.objects.get(f.storage.root+'raw/autopapa-list/1.bin'),Buffer.from(markup));
+});
+test('an ambiguous display token cannot override independently bound structured fractional USD evidence',()=>{
+  const markup=autoPapaHtml({last:1,rows:[{id:'710001',year:2015,price:'0.125'}],jsonRows:[{'@type':'Car',url:'https://autopapa.ge/en/usd/toyota/camry/710001',
+    brand:'Toyota',model:'Camry',vehicleModelDate:'2015',offers:{'@type':'Offer',price:0.125,priceCurrency:'USD'}}]});
+  const row=parseAutoPapaSavedPage(Buffer.from(markup),autoPapaSourceUrl(1)).items[0];assert.equal(row.facts.sourcePrice.status,'exact');assert.equal(row.facts.sourcePrice.value,0.125);
+  assert.match(row.rawCard.html,/0\.125/);
+});
 test('unknown pager/current/next scope, gaps, empty responses and premature terminal are never complete pages',()=>{
   for(const html of [autoPapaHtml().replace('class="pager"','class="unknown"'),autoPapaHtml({active:2}),autoPapaHtml({next:3}),
     autoPapaHtml().replace(pageUrl(2),'/en/usd/search?page=2'),autoPapaHtml({rows:[]}),'<html>captcha</html>',

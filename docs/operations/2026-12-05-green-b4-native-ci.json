@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "kind": "green-b4-native-ci-evidence-v1",
+  "runId": "47548473684",
+  "jobId": "145763464604",
+  "controllerSha": "955abaef1337e9ecdc6e359224be5fc1c03c47cc",
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47548473684",
+  "nativeConclusion": "success",
+  "sourceProof": {
+    "version": 1,
+    "kind": "catalog-green-local-source-v1",
+    "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+    "runtimeDiffSha256": "818ae9c8774cc11f8cdd3a448ee4a9ec487c9e16df79dd275b1ec1b88d6847cb",
+    "manifestSha256": "8fd55b0af6b7275f43e1089aea7d535c7de8d674c4eec5bd56e27bdd3306470a",
+    "files": 69
+  },
+  "actualGitSourceAndPricingProofPassed": true,
+  "browser": {
+    "kind": "green-local-reader-browser-v1",
+    "passed": true,
+    "cases": 6,
+    "screenshots": 4
+  },
+  "requiredRuntimeTests": {
+    "passed": 255,
+    "failed": 0,
+    "skipped": 0
+  },
+  "activationPerformed": false
+}

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "kind": "myauto-current-browser-search-observation-v1",
+  "observationDate": "2026-12-05",
+  "browser": "ordinary cloud Chromium",
+  "initialUrl": "https://myauto.ge/en/s?year_from=2015",
+  "initialYearFilterApplied": false,
+  "initialDisplayedTotal": 133124,
+  "interaction": [
+    "Open Year",
+    "Select From 2015",
+    "Select",
+    "Search",
+    "Select pagination page 2"
+  ],
+  "filteredFirstPageUrl": "https://myauto.ge/en/s/for-sell-cars-2015?vehicleType=0&bargainType=0&mansNModels=&yearFrom=2015&currId=3&mileageType=1&page=1&layoutId=1",
+  "verifiedSecondPageUrl": "https://myauto.ge/en/s/for-sell-cars-2015?vehicleType=0&bargainType=0&mansNModels=&yearFrom=2015&currId=3&mileageType=1&page=2&layoutId=1",
+  "filteredDisplayedTotal": 95359,
+  "secondPageActive": "2",
+  "page2HeadingSample": [
+    "Porsche Cayenne 2019",
+    "Mercedes-Benz E 350 2023",
+    "Maserati Levante Q4 2018"
+  ],
+  "firstPartyScriptPaths": [
+    "/build/js/runtime.af559aaa6d70.js",
+    "/build/js/313.752145d5f108.js",
+    "/build/js/main.b8a33ad2caa8.js"
+  ],
+  "currentDocumentFormCount": 0,
+  "captchaInteractionPerformed": false,
+  "sourceCollectionComplete": false,
+  "sourceRowsImported": 0,
+  "note": "Observed current UI routes and DOM only. The displayed total is not a verified captured inventory. Ordinary browser rendering succeeded where the fixed HTTP search observation retained a challenge page."
+}

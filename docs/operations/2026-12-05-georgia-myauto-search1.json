@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "kind": "myauto-search-native-observation1-evidence-v1",
+  "runId": "47548422916",
+  "jobId": "145762262994",
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47548422916",
+  "report": {
+    "version": 1,
+    "kind": "georgia-native-myauto-search-observation-v1",
+    "identity": {
+      "runId": "47548422916",
+      "attempt": "1",
+      "revision": "f6a9e0bba029ef166c9baed3a42a5e8dc05d15c9"
+    },
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "f6a9e0bba029ef166c9baed3a42a5e8dc05d15c9",
+      "approvedSourceSha": "7249892bfe6af89837609603b01ace124c1299ff",
+      "markerPath": ".github/market-runs/catalog-next-georgia-myauto-search.json"
+    },
+    "diagnosticOnly": true,
+    "sourceCompleteness": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "providerRequests": 1,
+    "autopapaRequests": 0,
+    "hostSessions": 1,
+    "storageCreateAttempts": 4,
+    "marketStateWrites": 0,
+    "hostCatalogWrites": 0,
+    "runtimeChanged": false,
+    "activated": false,
+    "passed": true,
+    "completed": true,
+    "phase": "complete",
+    "form": {
+      "sourceBinding": {
+        "identity": {
+          "runId": "47542732011",
+          "attempt": "1",
+          "revision": "8c6291a299c7f43b73eadf9bbe4d011804855a89"
+        },
+        "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47542732011/1/source/",
+        "collectionSha256": "972d09408b557ad76d57c3b49ed333ca093a68b00965ed48719838459b754972",
+        "sequence": 2,
+        "rawSha256": "c2c60bb94c2ae604a2fbb89d94faf1d400dfde2d16e5b4bdf50ad6486a25d66d",
+        "bytes": 1030614,
+        "sourceObservedAt": "2026-12-05T16:34:51.015Z",
+        "verifiedObjects": 6
+      },
+      "matchingGetForms": 3,
+      "targetMinimumModelYear": 2015,
+      "observedActionPaths": [
+        "/en/s",
+        "/en/s/"
+      ],
+      "requestUrl": "https://myauto.ge/en/s?year_from=2015"
+    },
+    "autopapaFailure": {
+      "identity": {
+        "runId": "47546701696",
+        "attempt": "1",
+        "revision": "f964a84ede8f977a55353927f6fc61f4cc71a54e"
+      },
+      "httpStatus": 503,
+      "bytes": 189,
+      "rawSha256": "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4",
+      "receiptSha256": "2760436231c335df7a2bfdd8323ccb473bd558994913ee82cacfee8dd0ca0be2",
+      "verifiedObjects": 3,
+      "utf8": true,
+      "indicators": {
+        "serviceUnavailable": false,
+        "challenge": false,
+        "accessDenied": false,
+        "rateLimit": false,
+        "gateway": false,
+        "html": false
+      },
+      "providerRequests": 0,
+      "sourceCompleteness": false,
+      "classification": "unclassified_error_body",
+      "blockProven": false
+    },
+    "observation": {
+      "sourceId": "myauto_georgia_list",
+      "route": "myauto-list",
+      "requestedMinimumYear": 2015,
+      "requestAttempted": true,
+      "httpStatus": 200,
+      "contentType": "text/html",
+      "bytes": 8615,
+      "rawSha256": "57ca71b8a82d755b2f6186c4f6c45df74bae1b4c99bcc659173a498a81025824",
+      "observedAt": "2026-12-05T17:34:12.977Z",
+      "status": "challenge_observed",
+      "canonicalIdCount": null,
+      "evidence": null,
+      "search": null,
+      "redirect": {
+        "locationCount": 0,
+        "canonicalTarget": null,
+        "followed": false
+      },
+      "reasons": [
+        "challenge_observed"
+      ]
+    },
+    "sourceReference": {
+      "identity": {
+        "runId": "47548422916",
+        "attempt": "1",
+        "revision": "f6a9e0bba029ef166c9baed3a42a5e8dc05d15c9"
+      },
+      "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47548422916/1/source/",
+      "collection": {
+        "key": "catalog/market-rebuild/v1/georgia/runs/47548422916/1/source/collection.json",
+        "bytes": 921,
+        "sha256": "1482ba9b7b4dd38427603b9b328fa077635cc08d3fcf61d23bc2310c7ce70fab"
+      },
+      "observedAt": "2026-12-05T17:34:12.977Z",
+      "sourceCompleteness": false
+    },
+    "startedAt": "2026-12-05T17:33:11.339Z",
+    "finishedAt": "2026-12-05T17:34:34.441Z"
+  },
+  "artifact": {
+    "id": "15944925537",
+    "zipSha256": "3a1d818a1cc01f488d2e10a4be5244051df34c65c6e940f3835e32ea9344439f",
+    "reportSha256": "c8172eaa08e671d9e014fca4c8c8083242830b1e4158de4015062daca285fef3",
+    "downloadAndReportVerified": true
+  },
+  "publicationPerformed": false
+}

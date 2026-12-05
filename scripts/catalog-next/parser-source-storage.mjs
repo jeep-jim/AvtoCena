@@ -4,6 +4,10 @@ const MARKETS = Object.freeze({
   green:Object.freeze(['green-stock','green-calculator','green-payment-rate']),
   georgia:Object.freeze(['myauto-list','myauto-detail','autopapa-list','autopapa-detail']),
 });
+const GEORGIA_PROVIDER_ROUTES = Object.freeze({
+  autopapa_georgia_open:Object.freeze(['autopapa-list','autopapa-detail']),
+  myauto_georgia_list:Object.freeze(['myauto-list','myauto-detail']),
+});
 export function parserSourceRoot(market,identity) {
   if (!Object.hasOwn(MARKETS,market) || !identity || typeof identity !== 'object' || Array.isArray(identity)
     || Object.keys(identity).sort().join(',') !== 'attempt,revision,runId'
@@ -11,6 +15,12 @@ export function parserSourceRoot(market,identity) {
     || typeof identity.revision !== 'string' || !/^[a-f0-9]{40}$/.test(identity.revision))
     throw Error('parser_source_storage_identity');
   return 'catalog/market-rebuild/v1/' + market + '/runs/' + identity.runId + '/' + identity.attempt + '/source/';
+}
+/** Two physical provider captures may share one real native run identity.
+ * This is a child namespace, never an alias or a fabricated run ID. */
+export function parserProviderSourceRoot(market,identity,sourceId) {
+  if(market!=='georgia'||typeof sourceId!=='string'||!Object.hasOwn(GEORGIA_PROVIDER_ROUTES,sourceId))throw Error('parser_source_storage_provider');
+  return parserSourceRoot(market,identity)+'providers/'+sourceId+'/';
 }
 
 const HOST = 's3.regru.cloud',BUCKET = 'avtocena-staging-8120751',PREFIX = 'migration-staging/full-20261011/';
@@ -39,9 +49,10 @@ const cancel = response => {try {void response.body?.cancel().catch(() => {});} 
  * is no limit on cars, routes or pages. Bucket verification is explicit and
  * read checks each object's private ACL before returning its bytes.
  */
-export function createParserSourceStorage({market,identity,environment = process.env,fetcher = globalThis.fetch,
+export function createParserSourceStorage({market,identity,providerSourceId,environment = process.env,fetcher = globalThis.fetch,
   clock = Date.now,pause = ms => new Promise(resolve => setTimeout(resolve,ms))} = {}) {
-  const root = parserSourceRoot(market,identity),routes = MARKETS[market];
+  const root = providerSourceId===undefined?parserSourceRoot(market,identity):parserProviderSourceRoot(market,identity,providerSourceId);
+  const routes = providerSourceId===undefined?MARKETS[market]:GEORGIA_PROVIDER_ROUTES[providerSourceId];
   const expected = {YC_OBJECT_STORAGE_ENDPOINT:'https://' + HOST,YC_OBJECT_STORAGE_REGION:'us-east-1',
     YC_OBJECT_STORAGE_BUCKET:BUCKET,YC_OBJECT_STORAGE_PREFIX:PREFIX};
   for (const [name,value] of Object.entries(expected)) need(environment?.[name] === value,'configuration');
