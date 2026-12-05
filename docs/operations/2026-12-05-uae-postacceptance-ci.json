@@ -1,0 +1,472 @@
+{
+  "version": 1,
+  "kind": "uae-postacceptance-ci-completion-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "sourceSha": "f68e559b1e237a62426f0fc3e9564fd8e5310648",
+  "selectedGates": {
+    "version": 1,
+    "kind": "uae-postacceptance-native-gates-v1",
+    "headSha": "f68e559b1e237a62426f0fc3e9564fd8e5310648",
+    "treeSha": "f9204672c5ad3d8bb614f3674d38cf751dc7b8a6",
+    "parentSha": "114d7e2fc0751df04dec3157bece7266c9a63c8e",
+    "allSelectedGatesSucceeded": true,
+    "gates": [
+      {
+        "label": "retirement",
+        "run": {
+          "id": 47470759098,
+          "name": "Verify retired UAE legacy publication",
+          "path": ".github/workflows/verify-uae-legacy-retirement.yml",
+          "runNumber": 2,
+          "attempt": 1,
+          "event": "push",
+          "headSha": "f68e559b1e237a62426f0fc3e9564fd8e5310648",
+          "headBranch": "main",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-05T03:00:15Z",
+          "updatedAt": "2026-12-05T03:00:58Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47470759098"
+        },
+        "jobId": 145518505985,
+        "jobConclusion": "success",
+        "counts": {
+          "tests": 15,
+          "pass": 15,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 1536.871076
+        },
+        "logFile": "retirement-job-145518505985.log",
+        "logBytes": 19798,
+        "logSha256": "eb306008f7aa455f1f6a004c347fd7b05c73c14f16fb047b1ea1755b270497af"
+      },
+      {
+        "label": "inventory",
+        "run": {
+          "id": 47470759515,
+          "name": "Audit market writers (read-only)",
+          "path": ".github/workflows/market-writer-inventory.yml",
+          "runNumber": 8,
+          "attempt": 1,
+          "event": "push",
+          "headSha": "f68e559b1e237a62426f0fc3e9564fd8e5310648",
+          "headBranch": "main",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-05T03:00:16Z",
+          "updatedAt": "2026-12-05T03:00:46Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47470759515"
+        },
+        "jobId": 145518507300,
+        "jobConclusion": "success",
+        "counts": {
+          "tests": 10,
+          "pass": 10,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 143.910206
+        },
+        "logFile": "inventory-job-145518507300.log",
+        "inventoryLogAggregate": {
+          "kind": "market-writer-source-inventory",
+          "scanned": 735,
+          "candidates": 180,
+          "knownLegacyChinaPresent": 0
+        },
+        "logBytes": 21005,
+        "logSha256": "9f0ac3e86146a3ecfb314ca737f641fcbcb01433e79cc28398d77618d6cfec82"
+      },
+      {
+        "label": "observerOffline",
+        "run": {
+          "id": 47470759161,
+          "name": "Verify Korea post-retention observer offline",
+          "path": ".github/workflows/verify-korea-post-retention-observer.yml",
+          "runNumber": 5,
+          "attempt": 1,
+          "event": "push",
+          "headSha": "f68e559b1e237a62426f0fc3e9564fd8e5310648",
+          "headBranch": "main",
+          "status": "completed",
+          "conclusion": "success",
+          "createdAt": "2026-12-05T03:00:15Z",
+          "updatedAt": "2026-12-05T03:00:52Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47470759161"
+        },
+        "jobId": 145518506123,
+        "jobConclusion": "success",
+        "counts": {
+          "tests": 5,
+          "pass": 5,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 419.656578
+        },
+        "logFile": "observerOffline-job-145518506123.log",
+        "syntax": {
+          "version": 1,
+          "kind": "korea-post-retention-wrapper-syntax-v1",
+          "passed": true,
+          "yamlLoader": "BaseLoader",
+          "pyyamlVersion": "6.0.2",
+          "shellBlocks": 5,
+          "pythonBlocks": 1,
+          "javascriptBlocks": 3,
+          "embeddedProgramsExecuted": 0,
+          "publicSiteRequests": 0
+        },
+        "cliContracts": {
+          "actualNegativeGcCases": 4,
+          "negativeGcStubGetCallsEach": 0,
+          "positiveRealBaselineA230Serving1dStubGetCalls": 2,
+          "staleA230HealthStubGetCalls": 1,
+          "realPublicRequests": 0
+        },
+        "logBytes": 22418,
+        "logSha256": "e8874eeabcee76a517569fc219fe46de885acaac1f7eebd63a64118248163b17"
+      }
+    ],
+    "scope": {
+      "sourceAndOfflineTestsOnly": true,
+      "newWorkflowLaunches": 0,
+      "refMutations": 0,
+      "productionRequests": 0,
+      "hostRequests": 0,
+      "providerRequests": 0
+    },
+    "inventoryArtifact": {
+      "artifactId": 15910674362,
+      "name": "market-writer-inventory",
+      "runId": 47470759515,
+      "headSha": "f68e559b1e237a62426f0fc3e9564fd8e5310648",
+      "nativeSizeBytes": 3453,
+      "archiveSha256": "fc34babfd62cb546feeb66bb89b6ad5b23593e15646d19ff538f71a51498fb54",
+      "nativeDigestMatched": true,
+      "nativeSizeMatched": true,
+      "crcPassed": true,
+      "members": [
+        {
+          "name": "market-writer-inventory.json",
+          "bytes": 57894,
+          "compressedBytes": 3283,
+          "crc32": 2604888763
+        }
+      ],
+      "reportSha256": "17063af6554be067e3115d2c1700aa9add757fb63bfc25a6129b806cbbd586ce",
+      "reportBytes": 57894
+    },
+    "inventoryLogAggregateMatchesArtifact": true
+  },
+  "additionalNativeGates": {
+    "version": 1,
+    "kind": "uae-postaccept-f68-additional-native-ci-proof",
+    "sourceSha": "f68e559b1e237a62426f0fc3e9564fd8e5310648",
+    "observedAt": "2026-12-05T03:03:22Z",
+    "runs": [
+      {
+        "runId": 47470759078,
+        "jobId": 145518505771,
+        "status": "completed",
+        "conclusion": "success",
+        "actualCheckoutShas": [
+          "f68e559b1e237a62426f0fc3e9564fd8e5310648"
+        ],
+        "testSummaryLines": [
+          "!9 tests 795",
+          "!9 suites 0",
+          "!9 pass 794",
+          "!9 fail 0",
+          "!9 cancelled 0",
+          "!9 skipped 1",
+          "!9 todo 0",
+          "!9 duration_ms 10335.424322",
+          "Ran 16 tests in 0.191s",
+          "OK",
+          "!9 tests 1",
+          "!9 suites 0",
+          "!9 pass 1",
+          "!9 fail 0",
+          "!9 cancelled 0",
+          "!9 skipped 0",
+          "!9 todo 0",
+          "!9 duration_ms 1707.02203",
+          "!9 tests 35",
+          "!9 suites 0",
+          "!9 pass 35",
+          "!9 fail 0",
+          "!9 cancelled 0",
+          "!9 skipped 0",
+          "!9 todo 0",
+          "!9 duration_ms 1398.597799"
+        ],
+        "steps": [
+          {
+            "number": 1,
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 2,
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 3,
+            "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 4,
+            "name": "Run npm ci --no-audit --no-fund",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 5,
+            "name": "Verify independent source, state, retention and installer contracts",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 6,
+            "name": "Verify the exact runtime and cross-runtime generation preparation",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 11,
+            "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 12,
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 13,
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "label": "Korea CI38"
+      },
+      {
+        "runId": 47470759133,
+        "jobId": 145518506384,
+        "status": "completed",
+        "conclusion": "success",
+        "actualCheckoutShas": [
+          "f68e559b1e237a62426f0fc3e9564fd8e5310648"
+        ],
+        "testSummaryLines": [
+          "!9 tests 50",
+          "!9 suites 0",
+          "!9 pass 50",
+          "!9 fail 0",
+          "!9 cancelled 0",
+          "!9 skipped 0",
+          "!9 todo 0",
+          "!9 duration_ms 2540.943347"
+        ],
+        "steps": [
+          {
+            "number": 1,
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 2,
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 3,
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 4,
+            "name": "Run npm ci",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 5,
+            "name": "Check preservation helpers and current types",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 6,
+            "name": "Compare original behavior and fixes without production or supplier requests",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 7,
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 13,
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 14,
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 15,
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "label": "navigation182"
+      },
+      {
+        "runId": 47470759069,
+        "jobId": 145518505933,
+        "status": "completed",
+        "conclusion": "success",
+        "actualCheckoutShas": [
+          "f68e559b1e237a62426f0fc3e9564fd8e5310648"
+        ],
+        "testSummaryLines": [],
+        "steps": [
+          {
+            "number": 1,
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 2,
+            "name": "Initialize containers",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 3,
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 4,
+            "name": "Verify exact candidate",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 5,
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 6,
+            "name": "Run npm ci",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 7,
+            "name": "Install matching Playwright API only",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 8,
+            "name": "Chromium selection and sharing",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 9,
+            "name": "WebKit overlays at every existing size and theme",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 10,
+            "name": "Desktop Android and iPhone native sharing",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 11,
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 20,
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 21,
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 22,
+            "name": "Stop containers",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "number": 23,
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "label": "WebKit176"
+      }
+    ],
+    "koreaRuntimeVerification": {
+      "phase": "korea_runtime_verified",
+      "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "hostContacted": false
+    },
+    "webKitOverlaySummary": {
+      "passed": true,
+      "mode": "fixture",
+      "browser": "webkit",
+      "cases": 15
+    },
+    "scope": "Completed native job metadata and completed logs only. No production requests or launches by observer. Korea CI's standalone runtime check is retained a230, as actually emitted."
+  },
+  "limits": [
+    "The observer offline gate executed stub requests only; the two final public Korea GETs remain dependent on completed auxiliary cleanup and a later successful no-op.",
+    "Korea CI38 verifies its retained a230 runtime contract. Installed runtime1d has separate CODE104 and actual Korea cycle22 evidence.",
+    "The workflow inventory describes source entry points and does not prove each candidate workflow is enabled."
+  ]
+}

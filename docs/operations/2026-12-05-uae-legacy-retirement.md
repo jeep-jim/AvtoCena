@@ -7,7 +7,7 @@
 - Пять прямых legacy publisher CLI отказывают при явном UAE, включая смешанный список, с кодом `legacy_uae_publication_retired` до сетевой публикации.
 - Обычные cron Грузии и Европы передают отдельный явно заданный рынок и проходят UAE guard. Во всех семи batch-вызовах пяти workflows рынок также задан явно; fallback `uae,georgia` ими не используется.
 
-Основа — проверенный commit `d0338aae0dd25822376672c7666f2ecb6dbec7b6`: [native CI, 15/15](https://github.com/jeep-jim/AvtoCena/actions/runs/47462207719). При переносе сверены все 17 postimages; изменена только эта пояснительная запись. Новые native gates на опубликованном изменении фиксируются в [общем статусе](../markets/current.md).
+Основа — проверенный commit `d0338aae0dd25822376672c7666f2ecb6dbec7b6`: [native CI, 15/15](https://github.com/jeep-jim/AvtoCena/actions/runs/47462207719). При переносе сверены все 17 postimages; изменена только эта пояснительная запись. Изменение опубликовано в `f68e559b1e237a62426f0fc3e9564fd8e5310648`. [Новые native gates](2026-12-05-uae-postacceptance-ci.json) успешно завершены: retirement 15/15, inventory 10/10; проверки Кореи и браузеров также прошли.
 
 ## Границы изменения
 
