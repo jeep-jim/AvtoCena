@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import types
@@ -13,13 +14,22 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
+HISTORICAL_CONTROLLER = 'fe536c785b4e373cacc6785cb2dcdf8ca16052d3'
+
+def reviewed_host_bytes():
+    # The completed mutator keeps its original executable-source pin.
+    return subprocess.run(['/usr/bin/git', '--no-optional-locks', '--no-replace-objects', 'show',
+                           HISTORICAL_CONTROLLER + ':scripts/catalog-next/release-host.py'],
+                          cwd=ROOT, check=True, capture_output=True, timeout=15,
+                          env={'PATH': '/usr/bin:/bin', 'GIT_CONFIG_GLOBAL': '/dev/null',
+                               'GIT_CONFIG_NOSYSTEM': '1'}).stdout
 
 def module(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
     value = importlib.util.module_from_spec(spec); spec.loader.exec_module(value); return value
 
 m = module('korea_obsolete_images_cleanup', ROOT / 'scripts/catalog-next/korea-obsolete-images-cleanup.py')
-real_host = module('reviewed_host_validation', ROOT / 'scripts/catalog-next/release-host.py')
+real_host = m.module_from_source('obsolete_images_verified_host',reviewed_host_bytes().decode('utf-8'),m.HOST_SOURCE_SHA256)
 BULK = real_host.HOST_BULK_FILES
 
 def encode(value): return json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
@@ -207,8 +217,12 @@ class CleanupTests(unittest.TestCase):
         for name in ('obsolete_images_verified_host','obsolete_images_retention_policy','arbitrary'):
             raw='raise AssertionError("arbitrary code must never execute")'
             with self.assertRaisesRegex(RuntimeError,'_source$'): m.module_from_source(name,raw,m.sha(raw.encode()))
-        self.assertEqual(m.sha((ROOT/'scripts/catalog-next/release-host.py').read_bytes()),m.HOST_SOURCE_SHA256)
+        self.assertEqual(m.sha(reviewed_host_bytes()),m.HOST_SOURCE_SHA256)
         self.assertEqual(m.sha((ROOT/'scripts/regcloud-release-retention.py').read_bytes()),m.POLICY_SOURCE_SHA256)
+        current_host=(ROOT/'scripts/catalog-next/release-host.py').read_bytes()
+        self.assertNotEqual(m.sha(current_host),m.HOST_SOURCE_SHA256)
+        with self.assertRaisesRegex(RuntimeError,'_source$'):
+            m.module_from_source('obsolete_images_verified_host',current_host.decode('utf-8'),m.HOST_SOURCE_SHA256)
     def test_six_removals_measure_real_delta_and_preserve_all_other_resources(self):
         f=Fixture(self); files={str(p):p.read_bytes() for p in f.files}; rows=copy.deepcopy(f.rows); authority=copy.deepcopy(f.authority)
         other={k:copy.deepcopy(v) for k,v in f.images.items() if k not in {t['id'] for t in f.targets}}

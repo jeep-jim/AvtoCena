@@ -13,6 +13,19 @@ import {inspectChinaPublicationState} from '../scripts/catalog-next/china-state.
 const ROOT = new URL('../', import.meta.url).pathname;
 const P = production.KOREA_OBSOLETE_IMAGES_CLEANUP;
 const hash = raw => createHash('sha256').update(raw).digest('hex');
+const HISTORICAL_CONTROLLER = 'fe536c785b4e373cacc6785cb2dcdf8ca16052d3';
+// Replay this completed cleanup with its reviewed dependencies, never repin
+// the production mutator to a later serving host or publication validator.
+async function fixtureSourceBytes(file) {
+  const key = ['host', 'state'].find(name => P[name] === file);
+  if (!key) return fs.readFile(path.join(ROOT, file));
+  const raw = execFileSync('/usr/bin/git', ['--no-optional-locks', '--no-replace-objects',
+    'show', HISTORICAL_CONTROLLER + ':' + file], {cwd: ROOT, timeout: 15000,
+    maxBuffer: 2 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
+    env: {PATH: '/usr/bin:/bin', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1'}});
+  assert.equal(hash(raw), P[key + 'Sha256'], 'historical ' + key);
+  return raw;
+}
 const ordered = value => Array.isArray(value) ? value.map(ordered) : value && typeof value === 'object'
   ? Object.fromEntries(Object.keys(value).sort().map(key => [key, ordered(value[key])])) : value;
 const digest = value => hash(JSON.stringify(ordered(value)));
@@ -252,7 +265,7 @@ test('actual checked-in Python emits the exact fixed plan and passes focused hos
 });
 test('all fixed source hashes match the independently reviewed host plan', async () => {
   for (const key of ['python', 'host', 'policy', 'state', 'markerVerifier', 'knownHosts'])
-    assert.equal(hash(await fs.readFile(path.join(ROOT, P[key]))), P[key + 'Sha256'], key);
+    assert.equal(hash(await fixtureSourceBytes(P[key])), P[key + 'Sha256'], key);
 });
 test('workflow shares release concurrency and checks Python, Node and native CI before production credentials', async () => {
   const workflow = await fs.readFile(path.join(ROOT, P.workflow), 'utf8');
@@ -270,7 +283,7 @@ test('wrong native job or event is refused before source, credentials and GitHub
     {GITHUB_ACTIONS: 'true', GITHUB_JOB: 'cleanup', GITHUB_EVENT_NAME: 'workflow_dispatch'}])
     await assert.rejects(production.verifyKoreaObsoleteImagesCleanupInvocation({environment: invalid, fetcher() { assert.fail(); }}), /invocation/);
 });
-test('real Git marker-only invocation verifies pinned bytes and native parent CI; dirty bytes and non-marker changes refuse', async () => {
+test('real Git marker-only invocation verifies historical bytes and native CI; dirty, non-marker and successor sources refuse', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'obsolete-images-invocation-test-'));
   const git = args => execFileSync('/usr/bin/git', ['-c', 'user.name=Offline test', '-c', 'user.email=offline@example.invalid', ...args],
     {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000,
@@ -279,7 +292,7 @@ test('real Git marker-only invocation verifies pinned bytes and native parent CI
     const files = [...['python', 'host', 'policy', 'state', 'markerVerifier', 'knownHosts'].map(key => P[key]), P.workflow,
       'scripts/catalog-next/korea-obsolete-images-cleanup-entry.mjs', 'tests/catalog-next-korea-obsolete-images-cleanup.test.mjs',
       'tests/catalog-next-korea-obsolete-images-cleanup.test.py'];
-    for (const file of files) { await fs.mkdir(path.dirname(path.join(root, file)), {recursive: true}); await fs.copyFile(path.join(ROOT, file), path.join(root, file)); }
+    for (const file of files) { await fs.mkdir(path.dirname(path.join(root, file)), {recursive: true}); await fs.writeFile(path.join(root, file), await fixtureSourceBytes(file)); }
     git(['init', '-q', '-b', 'main']); git(['add', '--', ...files]); git(['commit', '-qm', 'Reviewed implementation']);
     const parent = git(['rev-parse', 'HEAD']);
     await fs.mkdir(path.dirname(path.join(root, P.marker)), {recursive: true});
@@ -302,6 +315,21 @@ test('real Git marker-only invocation verifies pinned bytes and native parent CI
     await fs.writeFile(eventPath, JSON.stringify({before: parent, after: changedHead, ref: 'refs/heads/main', created: false, deleted: false, forced: false}));
     await assert.rejects(production.verifyKoreaObsoleteImagesCleanupInvocation({root, environment: {...env, GITHUB_SHA: changedHead},
       fetcher() { assert.fail(); }}), /marker_only_diff/);
+    for (const key of ['host', 'state']) {
+      const successor = await fs.readFile(path.join(ROOT, P[key]));
+      assert.notEqual(hash(successor), P[key + 'Sha256'], 'current successor ' + key);
+      await fs.writeFile(path.join(root, P[key]), successor);
+      git(['add', '--', P[key]]); git(['commit', '-qm', 'Unreviewed successor dependency']);
+      const successorParent = git(['rev-parse', 'HEAD']);
+      await fs.writeFile(path.join(root, P.marker), JSON.stringify({version: 1, operation: P.operation, approvedSourceSha: successorParent}) + '\n');
+      git(['add', '--', P.marker]); git(['commit', '-qm', 'Marker cannot authorize successor source']);
+      const successorHead = git(['rev-parse', 'HEAD']);
+      await fs.writeFile(eventPath, JSON.stringify({before: successorParent, after: successorHead, ref: 'refs/heads/main', created: false, deleted: false, forced: false}));
+      await assert.rejects(production.verifyKoreaObsoleteImagesCleanupInvocation({root, environment: {...env, GITHUB_SHA: successorHead},
+        fetcher() { assert.fail('source refusal must precede GitHub access'); }}), /korea_obsolete_images_cleanup_source$/);
+      await fs.writeFile(path.join(root, P[key]), await fixtureSourceBytes(P[key]));
+      git(['add', '--', P[key]]); git(['commit', '-qm', 'Restore reviewed historical dependency']);
+    }
   } finally { await fs.rm(root, {recursive: true, force: true}); }
 });
 test('bounded SSH protocol uses the pinned host, strips environment and rejects extra reply data', async () => {
