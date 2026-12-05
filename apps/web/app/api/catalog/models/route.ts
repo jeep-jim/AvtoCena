@@ -1,3 +1,4 @@
+import {uaeLocalRuntimeConfigured,localUaeFacets} from '@/lib/catalog/uae-local-reader';
 import {koreaLocalRuntimeConfigured,localKoreaFacets} from '@/lib/catalog/korea-local-reader';
 import {createModelSuggestionSearch} from "@/lib/catalog/model-suggestion-search";
 import {chinaLocalRuntimeConfigured,localChinaFacets} from '@/lib/catalog/china-local-reader';
@@ -93,6 +94,13 @@ export async function GET(request: Request) {
   }
   const rawQuery = clean(url.searchParams.get("q"));
   const rawMake = clean(url.searchParams.get("make"));
+  if(uaeLocalRuntimeConfigured()&&url.searchParams.get('market')==='uae'&&url.searchParams.get('scope')!=='autocalc'){
+    const scope=url.searchParams.get('scope'),limit=Math.min(500,Math.max(1,Number(url.searchParams.get('limit')||30)));
+    const facets=(await localUaeFacets({...contextualFilters(url.searchParams,rawMake,scope==='facets'),...(rawQuery?{model:rawQuery}:{})}))!;
+    if(scope==='facets')return NextResponse.json({facets});
+    if(scope==='makes')return NextResponse.json({items:facets.makes.slice(0,limit).map((value:string)=>({value,label:value}))});
+    return NextResponse.json({items:facets.models.slice(0,limit).map((row:any)=>({...row,aliases:[],label:rawMake?row.model:`${row.make} ${row.model}`}))});
+  }
   if(koreaLocalRuntimeConfigured()&&url.searchParams.get('market')==='korea'&&url.searchParams.get('scope')!=='autocalc'){
     const scope=url.searchParams.get('scope'),limit=Math.min(500,Math.max(1,Number(url.searchParams.get('limit')||30)));
     const facets=(await localKoreaFacets({...contextualFilters(url.searchParams,rawMake,scope==='facets'),...(rawQuery?{model:rawQuery}:{})}))!;

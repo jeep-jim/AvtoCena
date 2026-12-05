@@ -326,6 +326,7 @@ test('an unavailable China generation cannot hide a confirmed foreign detail beh
     './collection-controls': 'export class CollectionDisabledError extends Error{}',
     './ajes-client': 'export class AjesUnavailable extends Error{}',
     './editorial': 'export const readCatalogEditorial=async()=>({entries:{}});export const editorialHidden=()=>false;export const applyCatalogEditorial=offer=>offer;',
+    './uae-local-reader': 'export const uaeLocalRuntimeConfigured=()=>false;export const uaeLocalOfferGuard=()=>undefined;export const readLocalUaeOffer=async()=>null;export class PreparedUaeUnavailable extends Error{};',
     './korea-local-reader': 'export const koreaLocalRuntimeConfigured=()=>false;export const koreaLocalOfferGuard=()=>undefined;export const readLocalKoreaOffer=async()=>null;export class PreparedKoreaUnavailable extends Error{};',
     './china-local-reader': 'export const chinaLocalRuntimeConfigured=()=>true;export const chinaLocalOfferGuard=()=>undefined;export const readLocalChinaOffer=async()=>{throw Error("china_unavailable")};',
     './prepared-china-http-fixture': 'export class PreparedChinaFixtureUnavailable extends Error{};export const hasPreparedChinaHttpFixture=()=>true,hasIndependentChinaHttpFixture=()=>true,preparedChinaNormalRegcloudEnabled=()=>false;export const assertIndependentChinaFallbackAllowed=async()=>{throw Error("no legacy China fallback")};export const readPreparedChinaFixtureOffer=async()=>null;',

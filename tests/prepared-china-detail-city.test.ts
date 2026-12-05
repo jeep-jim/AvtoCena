@@ -73,7 +73,7 @@ for (const audience of [
 
 test('the offer page passes the prepared city, draft and unchanged preliminary classification to the real editor', () => {
   const page = fs.readFileSync(new URL('../apps/web/app/(public)/cars/offer/[id]/page.tsx', import.meta.url), 'utf8');
-  assert.match(page, /\(offer\.market === "korea" \? preparedKoreaDetailPresentation : preparedChinaDetailPresentation\)\(\{[\s\S]*?prepared: detail\.prepared === true, market: offer\.market, requestedCity: query\.city,[\s\S]*?draft: offerParameterDraft\(offer,raw\), preliminaryPricing,[\s\S]*?deliveryQuoteStatus: raw\.calculationSnapshot\?\.deliveryQuote\?\.status/);
+  assert.match(page, /\(offer\.market === "uae" \? preparedUaeDetailPresentation : offer\.market === "korea" \? preparedKoreaDetailPresentation : preparedChinaDetailPresentation\)\(\{[\s\S]*?prepared: detail\.prepared === true, market: offer\.market, requestedCity: query\.city,[\s\S]*?draft: offerParameterDraft\(offer,raw\), preliminaryPricing,[\s\S]*?deliveryQuoteStatus: raw\.calculationSnapshot\?\.deliveryQuote\?\.status/);
   assert.match(page, /preparedChinaCityContext=\{offer\.market === "china" && preparedCity\.pinnedCity\}/);
   assert.match(page, /initial=\{preparedCity\.initialDraft\}/);
   assert.match(page, /<PreliminaryPrice offer=\{o\} label=\{preparedCity\.priceLabel\}/);
