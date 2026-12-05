@@ -1,0 +1,337 @@
+{
+  "version": 1,
+  "kind": "europe_october_working_path_historical_readback",
+  "observedOn": "2026-12-05",
+  "repository": "jeep-jim/AvtoCena",
+  "analysisBase": "a488c635bb5a6aea362ed749d2e85d55da05e74d",
+  "clientTimezone": "Asia/Krasnoyarsk",
+  "scope": "Existing GitHub metadata, exact historical source files and decoded job logs only; no new source, publication or deployment request.",
+  "workingSourceOnOctober26Utc": {
+    "runId": 40403655628,
+    "runNumber": 56,
+    "event": "schedule",
+    "headSha": "e23d9d096935481c4ecddf6a987c574c5c2bbbf9",
+    "nativeConclusion": "cancelled",
+    "source": {
+      "startedAt": "2026-10-26T21:22:37.794Z",
+      "completedAt": "2026-10-26T22:04:21.726Z",
+      "completedAtKrasnoyarsk": "2026-10-27T05:04:21.726+07:00",
+      "controlsRevision": 13,
+      "qualityStatus": "configured_routes_finished",
+      "partialSources": [],
+      "sources": [
+        {
+          "sourceId": "mobile_de_open",
+          "pages": 1750,
+          "uniqueObservations": 31191,
+          "withImages": 31102,
+          "errors": 0,
+          "stopReason": "source_finished",
+          "lastHttpStatus": 200,
+          "lastResponseAt": "2026-10-26T22:04:21.505Z"
+        },
+        {
+          "sourceId": "autoscout_europe_open",
+          "pages": 201,
+          "uniqueObservations": 3581,
+          "withImages": 3561,
+          "errors": 0,
+          "stopReason": "source_finished",
+          "lastHttpStatus": 200,
+          "lastResponseAt": "2026-10-26T21:30:58.450Z"
+        }
+      ],
+      "freshObservations": 34772
+    },
+    "publication": {
+      "published": false,
+      "generationId": null,
+      "previousManifestPreserved": true,
+      "reportedAt": "2026-10-27T02:28:39.193Z",
+      "publicationError": "catalog_publish_lock_wait_failed:catalog_publish_locked_until_2026-10-27T02:53:16.220Z",
+      "cancelledAt": "2026-10-27T04:06:01.3894938Z",
+      "finalPublicationStatus": "failed",
+      "collectionComplete": true
+    },
+    "logs": [
+      {
+        "jobId": 121856026662,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/40403655628/job/121856026662",
+        "decodedUtf8Bytes": 49190,
+        "decodedUtf8Sha256": "ce72fddff043145987874f5a5298690d86d47d32d47e900a0dc5b4c8a3ade81f",
+        "evidenceLines": {
+          "sourceReport": 379
+        }
+      },
+      {
+        "jobId": 121876561216,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/40403655628/job/121876561216",
+        "decodedUtf8Bytes": 501937,
+        "decodedUtf8Sha256": "1d00e70e465c37d546d9c4d8f679942a5226c0ea2260574575fc8373b9cba7a8",
+        "evidenceLines": {
+          "publicationReport": 2230,
+          "publicationError": 2236,
+          "cancellation": 4072,
+          "finalOutcome": 4107
+        }
+      }
+    ]
+  },
+  "successfulSourceAndPublicationOnOctober30": {
+    "runId": 40958559955,
+    "runNumber": 59,
+    "event": "schedule",
+    "headSha": "77936a65593268c1e2017e2580f63a069417fab9",
+    "nativeConclusion": "success",
+    "runCreatedAt": "2026-10-29T21:31:50Z",
+    "runCompletedAt": "2026-10-30T02:40:34Z",
+    "source": {
+      "startedAt": "2026-10-29T21:33:03.534Z",
+      "completedAt": "2026-10-29T22:32:47.210Z",
+      "completedAtKrasnoyarsk": "2026-10-30T05:32:47.210+07:00",
+      "controlsRevision": 13,
+      "qualityStatus": "configured_routes_finished",
+      "partialSources": [],
+      "sources": [
+        {
+          "sourceId": "mobile_de_open",
+          "pages": 1750,
+          "uniqueObservations": 31196,
+          "withImages": 31104,
+          "errors": 0,
+          "stopReason": "source_finished",
+          "lastHttpStatus": 200,
+          "lastResponseAt": "2026-10-29T22:32:46.523Z"
+        },
+        {
+          "sourceId": "autoscout_europe_open",
+          "pages": 201,
+          "uniqueObservations": 3539,
+          "withImages": 3514,
+          "errors": 0,
+          "stopReason": "source_finished",
+          "lastHttpStatus": 200,
+          "lastResponseAt": "2026-10-29T21:45:03.721Z"
+        }
+      ],
+      "freshObservations": 34735
+    },
+    "publication": {
+      "published": true,
+      "publishedAt": "2026-10-30T02:39:12.115Z",
+      "publishedAtKrasnoyarsk": "2026-10-30T09:39:12.115+07:00",
+      "generationId": "gen_1793323223905_c6da006e",
+      "publishedMarketCount": 41688,
+      "publishedBySource": {
+        "mobile_de_open": 32079,
+        "autoscout_europe_open": 9609
+      },
+      "sourceCoverageCompleteAsReported": true,
+      "cursorCommitted": true,
+      "finalCollectionComplete": true,
+      "finalPartialSources": [],
+      "postPublicationVisibleCount": 41687
+    },
+    "logs": [
+      {
+        "jobId": 123745314466,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/40958559955/job/123745314466",
+        "decodedUtf8Bytes": 54880,
+        "decodedUtf8Sha256": "d7af79ea15983241f3213904deab4a956a1d61fb4b7cd512a0e6ca51de0a27db",
+        "evidenceLines": {
+          "runnerImageStart": 1,
+          "nodeVersion": 229,
+          "collectorCommand": 309,
+          "sourceReport": 394
+        }
+      },
+      {
+        "jobId": 123773051278,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/40958559955/job/123773051278",
+        "decodedUtf8Bytes": 470845,
+        "decodedUtf8Sha256": "a835198e036323de0a22de7d7fe2ef3ef3fdb3d69a99d5b61311f4ee45238eec",
+        "evidenceLines": {
+          "publicationReportFirst": 2088,
+          "publicationReportLast": 2810,
+          "cursorCommitted": 2811,
+          "finalOutcome": 2846,
+          "visibleAuditStart": 2880
+        }
+      }
+    ],
+    "contemporaryDocumentationCommit": "3ef92156bc5299912ca6b1a08f0408c3fd63f007",
+    "contemporaryDocumentationUrl": "https://github.com/jeep-jim/AvtoCena/commit/3ef92156bc5299912ca6b1a08f0408c3fd63f007"
+  },
+  "successfulCollectorEnvironment": {
+    "hosted": true,
+    "runnerVersion": "2.338.0",
+    "workflowRunnerLabel": "ubuntu-latest",
+    "image": "ubuntu-24.04",
+    "imageVersion": "20261025.353.1",
+    "operatingSystem": "Ubuntu 24.04.5 LTS",
+    "cloud": "Azure",
+    "region": "westus3",
+    "nodeConfiguredMajor": "24",
+    "nodeActualVersion": "24.22.1",
+    "npmActualVersion": "11.19.1",
+    "command": "node --import tsx scripts/catalog-source-intake.mjs",
+    "observedLogLines": {
+      "hostedComputeAgent": 3,
+      "region": 8,
+      "cloud": 9,
+      "operatingSystem": [
+        11,
+        14
+      ],
+      "image": [
+        16,
+        20
+      ],
+      "nodeConfigured": 199,
+      "nodeActual": 229,
+      "npmActual": 230,
+      "command": [
+        309,
+        310
+      ]
+    },
+    "invocation": {
+      "workflow": ".github/workflows/catalog-refresh-europe.yml",
+      "reusableWorkflow": ".github/workflows/catalog-market-refresh.yml",
+      "cronUtc": "0 17 * * *",
+      "actualEvent": "schedule"
+    }
+  },
+  "exactWorkingHeadFileBindings": [
+    {
+      "path": ".github/workflows/catalog-refresh-europe.yml",
+      "gitBlob": "772c07131d8b22b7ac13b55a5d2a692ab72be1aa",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/77936a65593268c1e2017e2580f63a069417fab9/.github/workflows/catalog-refresh-europe.yml"
+    },
+    {
+      "path": ".github/workflows/catalog-market-refresh.yml",
+      "gitBlob": "93d3030d981369f0650348b4e2bab209a01553d0",
+      "collectRunnerLabelLine": 85,
+      "collectNodeMajorLine": 121,
+      "collectorCommandLine": 159,
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/77936a65593268c1e2017e2580f63a069417fab9/.github/workflows/catalog-market-refresh.yml"
+    },
+    {
+      "path": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "gitBlob": "39f18904336d3457af94348772675859fcee24ed",
+      "equalsAnalysisBaseFile": true,
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/77936a65593268c1e2017e2580f63a069417fab9/apps/web/lib/catalog/mobile-de-exact-source.ts"
+    },
+    {
+      "path": "apps/web/lib/catalog/importer.ts",
+      "gitBlob": "8a3c693d127268ace3d5054a46b2bdf21a55b695",
+      "equalsAnalysisBaseFile": true,
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/77936a65593268c1e2017e2580f63a069417fab9/apps/web/lib/catalog/importer.ts"
+    },
+    {
+      "path": "apps/web/lib/catalog/yandex-source-bridge.ts",
+      "gitBlob": "b7d3ae1bb4f68485aa625bb3fa496691072c970a",
+      "equalsAnalysisBaseFile": true,
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/77936a65593268c1e2017e2580f63a069417fab9/apps/web/lib/catalog/yandex-source-bridge.ts"
+    }
+  ],
+  "transport": {
+    "executionLocation": "GitHub-hosted collector",
+    "adapter": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+    "directFetchLines": [
+      313,
+      317
+    ],
+    "importerDirectRegistrationLine": 112,
+    "bridgeKindsLine": 6,
+    "evidence": "The importer registers mobileDeExactSource directly. Its getJson calls fetch with HEADERS and redirect=follow. The Yandex bridge type lists dubizzle, encar, guazi, myauto and autopapa; mobile.de is absent. The successful log runs the Node collector, with no browser collector step."
+  },
+  "greenRunsWithNoCollection": [
+    {
+      "runId": 39880674774,
+      "runNumber": 52,
+      "createdAt": "2026-10-23T00:52:15Z",
+      "collectJob": 120177249277,
+      "publishJob": 120177250238,
+      "collectConclusion": "skipped",
+      "publishConclusion": "skipped",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/39880674774"
+    },
+    {
+      "runId": 40124449856,
+      "runNumber": 54,
+      "createdAt": "2026-10-24T19:15:17Z",
+      "collectJob": 120962919854,
+      "publishJob": 120962920061,
+      "collectConclusion": "skipped",
+      "publishConclusion": "skipped",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/40124449856"
+    },
+    {
+      "runId": 40226068342,
+      "runNumber": 55,
+      "createdAt": "2026-10-25T19:26:49Z",
+      "collectJob": 121267696647,
+      "publishJob": 121267696710,
+      "collectConclusion": "skipped",
+      "publishConclusion": "skipped",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/40226068342"
+    },
+    {
+      "runId": 40584056182,
+      "runNumber": 57,
+      "createdAt": "2026-10-27T21:07:18Z",
+      "collectJob": 122471084844,
+      "publishJob": 122471085277,
+      "collectConclusion": "skipped",
+      "publishConclusion": "skipped",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/40584056182"
+    },
+    {
+      "runId": 40772443780,
+      "runNumber": 58,
+      "createdAt": "2026-10-28T21:30:02Z",
+      "collectJob": 123113213123,
+      "publishJob": 123113214718,
+      "collectConclusion": "skipped",
+      "publishConclusion": "skipped",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/40772443780"
+    }
+  ],
+  "laterPreviouslyVerifiedEvidence": {
+    "file": "docs/operations/2026-12-05-europe-historical-recovery.json",
+    "successfulPublication": {
+      "runId": 41925033763,
+      "publishedAtKrasnoyarsk": "2026-11-05T10:37:13.604+07:00",
+      "freshMobileObservations": 30772,
+      "publishedEurope": 38964
+    },
+    "lastSuccessfulSourceInCheckedSequence": {
+      "runId": 43989204942,
+      "sourceCompletedAtKrasnoyarsk": "2026-11-17T08:21:09.549+07:00",
+      "freshMobileObservations": 30742,
+      "publisherOutcome": "javascript_heap_out_of_memory"
+    },
+    "firstMobileFailureAfterThatSource": {
+      "runId": 44637245131,
+      "firstObservedAtKrasnoyarsk": "2026-11-20T06:25:46.276+07:00",
+      "pages": 0,
+      "observations": 0,
+      "error": "mobile_de_bff_http_403",
+      "interveningScheduledRunsWithCollectionSkipped": [
+        44201744651,
+        44419037278
+      ]
+    },
+    "evidenceStatus": "References the existing separately verified native-log report; these later logs were not fetched again for this October supplement."
+  },
+  "limitations": [
+    "Source observations, accepted publication counts including retained rows, and post-publication visible counts are distinct. October 30 had 34735 fresh observations, 41688 published rows and 41687 visible rows; the one-row visible difference is not explained here.",
+    "Historical source_finished/configured_routes_finished and sourceCoverageComplete are the old collector/publisher's report values. They do not prove all market inventory, the new 2015+ scope, or current source availability.",
+    "The historical publisher also admitted AutoScout records. This history does not authorize restoring AutoScout or the old shared writer.",
+    "The October 26 UTC source succeeded while its publisher failed waiting for the shared publication lock. That run is not accepted publication proof.",
+    "The hosted runner label is mutable; a new ubuntu-latest job cannot establish the same historical image version, region or IP solely from that label.",
+    "The later November 20 failure is first in the checked scheduled sequence after the verified November 17 source; this is not an exhaustive census of every historical manual workflow.",
+    "Log hashes cover the exact decoded content string returned by github_fetch_workflow_job_logs, encoded as UTF-8, preserving its initial BOM and line endings. They are not hashes of a separately downloaded ZIP or raw HTTP transport."
+  ]
+}

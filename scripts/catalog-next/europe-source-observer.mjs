@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { types as utilTypes } from 'node:util';
+import { classifyEuropeRefusalMarkers } from './europe-refusal-markers.mjs';
 
 /** A single access/schema observation, never a market selection or a capture.
  * The native entry owns invocation approval and immutable aggregate output.
@@ -200,6 +201,7 @@ export async function runEuropeSourceObserver({ config, fetcher = globalThis.fet
   let phase = 'configuration', errorCode = null, transport = null, sourceShape = null, configSha256 = null;
   let checkedConfig = null;
   let refusalDiagnosis = null;
+  let refusalHeaders = null;
   const refusalChunks = [];
   let started = null, finished = null, requests = 0, timer, reader, timedOut = false, bodyComplete = false;
   const http = { status: null, contentType: 'missing', declaredBytes: null, bytesRead: 0, retainedBytes: 0, sha256: null };
@@ -236,6 +238,7 @@ export async function runEuropeSourceObserver({ config, fetcher = globalThis.fet
       if (response.redirected || (response.url && response.url !== url)) fail('redirect_refused');
       if ([401, 403, 429].includes(status)) {
         if (checkedConfig.version === 2) {
+          refusalHeaders = response.headers;
           refusalDiagnosis = { version: 1, maxBodyBytes: REFUSAL_BODY_BYTES, bytesRead: 0, sha256: null,
             bodyComplete: false, readStatus: 'reader_unavailable', classification: 'unknown',
             serverFamily: refusalServerFamily(response.headers) };
@@ -332,6 +335,9 @@ export async function runEuropeSourceObserver({ config, fetcher = globalThis.fet
     ...(adapterCompatibility ? { subsetDiagnostic: true, requestProfile: ADAPTER_REQUEST_PROFILE,
       adapterSha256: HISTORICAL_ADAPTER_SHA256 } : {}),
     ...(refusalDiagnosis ? { refusalDiagnosis } : {}),
+    ...(refusalDiagnosis ? { refusalMarkers: classifyEuropeRefusalMarkers({
+      bytes: Buffer.concat(refusalChunks, http.retainedBytes), headers: refusalHeaders, status: http.status,
+    }) } : {}),
     notMarketSelection: true, selectionPolicyApplied: false, sourceCompleteness: false,
     passed: errorCode === null && phase === 'complete', status: errorCode === null && phase === 'complete' ? 'observed'
       : ['access_refused', 'source_challenge', 'redirect_refused'].includes(errorCode) ? 'refused' : 'failed',

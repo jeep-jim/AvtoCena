@@ -5,8 +5,10 @@ on:
     paths:
       - 'scripts/catalog-next/europe-source-observer*.mjs'
       - 'scripts/catalog-next/europe-adapter-request*.mjs'
+      - 'scripts/catalog-next/europe-refusal-markers.mjs'
       - 'tests/catalog-next-europe-source-observer*.test.mjs'
       - 'tests/catalog-next-europe-adapter-request*.test.mjs'
+      - 'tests/catalog-next-europe-refusal-markers.test.mjs'
       - '.github/workflows/verify-europe-adapter-request.yml'
       - '.github/workflows/catalog-next-europe-adapter-request.yml'
       - 'scripts/lib/readonly-marker-invocation.mjs'
@@ -31,5 +33,6 @@ jobs:
           node --check scripts/catalog-next/europe-adapter-request-entry.mjs
           node --import ./tests/helpers/offline-fetch.mjs --test \
             tests/catalog-next-europe-source-observer.test.mjs \
+            tests/catalog-next-europe-refusal-markers.test.mjs \
             tests/catalog-next-europe-adapter-request-entry.test.mjs \
             tests/readonly-marker-invocation.test.mjs

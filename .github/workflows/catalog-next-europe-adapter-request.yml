@@ -20,16 +20,19 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '24.22.3'
+          # Verified successful Europe collection on 30 October used this Node
+          # version and Ubuntu 24.04. The hosted image and IP are not replayable.
+          node-version: '24.22.1'
       - name: Verify exact reviewed source and marker before the provider request
         run: node scripts/catalog-next/europe-adapter-request-entry.mjs --verify
       - name: Verify bounded transport and native invocation without network
         run: |
           node --import ./tests/helpers/offline-fetch.mjs --test \
             tests/catalog-next-europe-source-observer.test.mjs \
+            tests/catalog-next-europe-refusal-markers.test.mjs \
             tests/catalog-next-europe-adapter-request-entry.test.mjs \
             tests/readonly-marker-invocation.test.mjs
-      - name: Observe one fixed historical search subset without credentials
+      - name: Observe the original request with the verified October Node version
         run: /usr/bin/timeout --signal=KILL 60s node scripts/catalog-next/europe-adapter-request-entry.mjs --observe
       - name: Save only bounded aggregate evidence
         if: always()

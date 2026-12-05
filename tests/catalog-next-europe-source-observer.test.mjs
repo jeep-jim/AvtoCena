@@ -183,6 +183,26 @@ const compatibilityConfig = () => ({ version: 2, purpose: 'adapter-request-compa
   sourceId: 'mobile_de_open', marketSelection: null, requestProfile: 'historical-first-shard-2026' });
 const historicalAdapterSha256 = 'aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36';
 
+test('the retained refusal prefix identifies a JavaScript challenge without running it or exporting its data', async () => {
+  let calls = 0;
+  const body = `<html>Please enable JS and disable any ad blocker<script src="https://ct.captcha-delivery.com/c.js"></script>${SECRET}</html>`;
+  const report = await runEuropeSourceObserver({ config: compatibilityConfig(), fetcher: async input => {
+    calls++;
+    return response(body, { status: 403, headers: { 'content-type': 'text/html' }, url: input });
+  } });
+  assert.equal(calls, 1);
+  assert.equal(report.errorCode, 'access_refused');
+  assert.equal(report.refusalMarkers.classification, 'datadome_marker');
+  assert.equal(report.refusalMarkers.markers.javascriptRequired, true);
+  assert.equal(report.refusalMarkers.markers.challenge, true);
+  assert.equal(report.refusalMarkers.causeEstablished, false);
+  assert.equal(report.refusalMarkers.accountBlockEstablished, false);
+  assert.equal(report.refusalDiagnosis.sha256, createHash('sha256').update(body).digest('hex'));
+  assert.equal(report.retries, 0);
+  assert.equal(report.sourceCompleteness, false);
+  noPrivate(report);
+});
+
 test('compatibility config accepts only the immutable historical preset and rejects caller-selected access or scope', async () => {
   assert.deepEqual(checkedEuropeSourceObserverConfig(compatibilityConfig()), compatibilityConfig());
   assert.ok(Object.isFrozen(checkedEuropeSourceObserverConfig(compatibilityConfig())));
