@@ -1,4 +1,4 @@
-import {readGreenCorner} from '@/lib/catalog/green-corner';
+import {readGreenCornerSelection} from '@/lib/catalog/green-corner';
 import {withAjesCount} from '@/lib/catalog/ajes-catalog';
 import { NextResponse } from "next/server";
 import { applyActiveBusinessPricingBatch } from "@/lib/catalog/live-business-pricing";
@@ -34,7 +34,7 @@ export async function GET() {
       }
     }
     const readMs = performance.now() - started;
-    const [combined,green] = await Promise.all([withAjesCount({...result,items:rows}),readGreenCorner().catch(()=>null)]);
+    const [combined,green] = await Promise.all([withAjesCount({...result,items:rows}),readGreenCornerSelection({},true,1).catch(()=>null)]);
     let items, pricingIncomplete=false;
     if(!result.independentChina)items=await applyActiveBusinessPricingBatch(combined.items);
     else{
@@ -50,7 +50,7 @@ export async function GET() {
       }
     }
     const pricingMs = performance.now() - started - readMs;
-    return NextResponse.json({ ...combined, total:combined.total+(green?.items.length||0),countIncomplete:combined.countIncomplete||!green||pricingIncomplete,
+    return NextResponse.json({ ...combined, total:combined.total+(green?.total||0),countIncomplete:combined.countIncomplete||!green||pricingIncomplete,
       ...(pricingIncomplete?{pricingUnavailableMarkets:[...new Set(combined.items.filter(item=>!item.preparedChinaSelection).map(item=>item.market))]}:{}),items }, {
       headers: { "Cache-Control": "no-store, max-age=0", "Server-Timing": `catalog-read;dur=${readMs.toFixed(1)}, catalog-pricing;dur=${pricingMs.toFixed(1)}` },
     });

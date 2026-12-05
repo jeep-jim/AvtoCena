@@ -1,4 +1,5 @@
 "use client";
+import {hasPreparedGreenPresentation} from "../../lib/catalog/green-prepared-guard";
 
 import { isElectrifiedPrice } from "../../lib/catalog/electrified-price";
 import { useTapActivation } from "./useTapActivation";
@@ -26,6 +27,7 @@ export type PublicCurrencyRate = {
 type CurrencyRateLike = Partial<PublicCurrencyRate> & { sourcePrice?: number; calculatedEffectiveRate?: number };
 type ChartPoint = RateHistoryPoint;
 type PriceLike = {
+  preparedGreenSelection?:{version:number;generationId:string;city?:string};
   id?: string; sourceId?: string; offerType?: string;
   fuel?: string | null; fuelLabel?: string | null; powertrainKind?: string | null;
   market?: string | null;
@@ -132,6 +134,7 @@ export function currentCurrencyRate(stored: CurrencyRateLike, live: PublicCurren
 }
 
 export function withLiveRate(offer: PriceLike, liveRate: LiveRate | null): PriceLike {
+  if(hasPreparedGreenPresentation(offer))return offer;
   const stored = offer.calculationSnapshot?.currencyRate || {};
   const currency = String(offer.sourceCurrency || stored.currency || "").toUpperCase();
   if (!currency) return offer;
@@ -471,7 +474,7 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
   const panelRoot = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!currency || currency === "RUB") return;
+    if (hasPreparedGreenPresentation(offer) || !currency || currency === "RUB") return;
     const saved = offer.calculationSnapshot?.currencyRate;
     if (saved?.rateSource && !saved.rateSource.startsWith("cbr")) return;
     let active = true;

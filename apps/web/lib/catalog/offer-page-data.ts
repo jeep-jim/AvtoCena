@@ -1,3 +1,4 @@
+import {greenLocalRuntimeConfigured,readLocalGreenOffer,greenLocalOfferGuard,PreparedGreenUnavailable} from './green-local-reader';
 import {uaeLocalRuntimeConfigured,readLocalUaeOffer,uaeLocalOfferGuard,PreparedUaeUnavailable} from './uae-local-reader';
 import {attachManagementKnowledge} from './management-knowledge';
 import {CollectionDisabledError} from './collection-controls';
@@ -43,6 +44,7 @@ async function resilientOfferLookup(id: string) {
 
 // Metadata and the page render also share the lookup inside one request.
 export const getOfferForPage = cache(async (id: string) => {
+ if(/^green-\d+$/.test(id)&&greenLocalRuntimeConfigured())return (await readLocalGreenOffer(id))?.offer||null;
  if(retiredAjesOffer(id))return null;
  if(uaeLocalRuntimeConfigured()){
   const prepared=await readLocalUaeOffer(id).catch(()=>null);
@@ -65,6 +67,7 @@ export const getOfferForPage = cache(async (id: string) => {
 
 // The same authoritative record feeds the page and its share preview.
 export const getOfferDetailRecord = cache(async (id:string)=>{
+ if(/^green-\d+$/.test(id)&&greenLocalRuntimeConfigured())return (await readLocalGreenOffer(id))?.offer||null;
   if(retiredAjesOffer(id))return null;
   if(uaeLocalRuntimeConfigured()){
   const prepared=await readLocalUaeOffer(id).catch(()=>null);
@@ -95,6 +98,15 @@ export const getOfferDetailRecord = cache(async (id:string)=>{
 export async function readOfferDetailForPage(id:string,allowPrepared=true,scope?:{market?:string;city?:string;preparedCut?:string}){
  if(retiredAjesOffer(id))return {offer:null,unavailable:false};
  try{
+  if(/^green-\d+$/.test(id)&&greenLocalRuntimeConfigured()){
+   try{
+    const local=await readLocalGreenOffer(id,scope?.city,scope?.preparedCut);
+    if(!local?.offer)return {offer:null,unavailable:false,prepared:true as const};
+    if(allowPrepared)return {offer:local.offer,unavailable:false,prepared:true as const};
+    // An explicit user-edited calculation is detached from the frozen quote.
+    return {offer:{...local.offer,preparedGreenSelection:undefined,preparedGreenCityPrices:undefined,preparedGreenCalculation:undefined},unavailable:false};
+   }catch{return {offer:null,unavailable:true,prepared:true as const};}
+  }
   if(allowPrepared&&uaeLocalRuntimeConfigured()&&(!scope?.market||scope.market==='uae')){
    try{
     const local=await readLocalUaeOffer(id,scope?.city,scope?.preparedCut);

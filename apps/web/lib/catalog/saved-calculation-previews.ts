@@ -1,3 +1,4 @@
+import {greenPreparedOfferGuard,partitionGreenPreparedRows} from './green-prepared-guard';
 import {readManagementKnowledge} from './management-knowledge';
 import {applyCatalogEditorial,readCatalogEditorial} from './editorial';
 import {isGreenCornerOffer} from "./green-corner-contract";
@@ -83,6 +84,7 @@ export async function publishSavedCalculationPreview(record:SavedOfferCalculatio
 }
 export function attachSavedPreviewEntries<T extends Partial<VehicleOffer>>(offers:T[],index:Index):T[] {
  return offers.map(offer=>{
+  const guard=greenPreparedOfferGuard(offer);if(guard){guard();return offer;}
   const entry=offer.id?index.entries[offer.id]:undefined;
   const source=offer.sourceId||(offer as any).sourceGroup;
   if(!entry || offer.market!==entry.market || source&&source!==entry.sourceId
@@ -91,6 +93,7 @@ export function attachSavedPreviewEntries<T extends Partial<VehicleOffer>>(offer
  });
 }
 export async function attachSavedCalculationPreviews<T extends Partial<VehicleOffer>>(offers:T[]):Promise<T[]> {
+ const split=partitionGreenPreparedRows(offers);if(split)return split.merge(split.ordinary.length?await attachSavedCalculationPreviews(split.ordinary):[]);
  if(!offers.length)return offers;
  const index=await readSavedPreviewIndex(offers.flatMap(offer=>offer.id?[offer.id]:[]));
  const attached=attachSavedPreviewEntries(offers,index);

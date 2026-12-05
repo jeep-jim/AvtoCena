@@ -5,7 +5,7 @@ import {readMixedMarketCounts} from '@/lib/catalog/mixed-market-count';
 import {chinaRegcloudRuntimeConfigured} from '@/lib/catalog/china-regcloud-object-reader';
 import {chinaLocalRuntimeConfigured,localChinaPublicRates} from '@/lib/catalog/china-local-reader';
 import {selectedCatalogMarkets,marketSelectionUrl} from "@/lib/catalog/market-selection";
-import {readGreenCorner,readGreenCornerPage} from '@/lib/catalog/green-corner';
+import {readGreenCornerSelection} from '@/lib/catalog/green-corner';
 import {GET as greenSearch} from "@/app/api/catalog/green/route";
 import {exactAjesCount} from '@/lib/catalog/ajes-count-display';
 import {usesAjesMarket} from '@/lib/catalog/ajes-market-selection';
@@ -183,8 +183,8 @@ export async function GET(request: Request) {
     const local=await countCatalogOffers(query);
     let result=await withAjesCount(omitLegacyChinaAggregate()&&!chinaLocalRuntimeConfigured()?{...local,independentChina:true,countIncomplete:true}:local,query);
     if(!query.market){
-      const green=await readGreenCorner().catch(()=>null);
-      const greenTotal=green?(await readGreenCornerPage(green.items,{...Object.fromEntries(p),page:"1"})).total:0;
+      const green=await readGreenCornerSelection({...Object.fromEntries(p),page:"1"},true,1).catch(()=>null);
+      const greenTotal=green?.total||0;
       result={...result,total:result.total+greenTotal,countIncomplete:result.countIncomplete||!green||chinaRegcloudRuntimeConfigured()&&!chinaLocalRuntimeConfigured()};
     }
     return NextResponse.json({ok: true, ...result, items: []}, {headers: {"Cache-Control": !query.market&&chinaRegcloudRuntimeConfigured()?"no-store":"public, max-age=30, s-maxage=30", "Server-Timing": `catalog-count;dur=${(performance.now()-started).toFixed(1)}`}});

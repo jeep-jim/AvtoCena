@@ -8,5 +8,6 @@ export async function loadMoreGreenCorner(query: GreenFilters, page: number) {
  if(!response.ok)throw Error(`green_page_http_${response.status}`);
  const result=await response.json();
  if(result.page!==page||!Array.isArray(result.items)||!Number.isSafeInteger(result.total))throw Error("invalid_green_page");
+ if(query.preparedCut&&(result.preparedGreen?.generationId!==query.preparedCut||result.items.some((row:any)=>row.preparedGreenSelection?.generationId!==query.preparedCut)))throw Error('green_page_generation_changed');
  return {cards:result.items.map((offer:any)=><CatalogCard key={offer.id} offer={offer} compact dense />),ids:result.items.map((offer:any)=>offer.id),total:result.total,page};
 }

@@ -31,7 +31,7 @@ function refresh(){for(const id of listeners.keys())queue(id);}
 export function useSavedCalculationPreview(offer:any):SavedCalculationPreview|undefined {
  const [value,setValue]=useState<SavedCalculationPreview|undefined>(offer.savedCalculationPreview);
  useEffect(()=>{
-  if(!offer.id)return;
+  if(!offer.id||offer.preparedGreenSelection?.version===1)return;
   const receive=(entry:Value)=>{
    if(!entry){setValue(undefined);return;}
    const source=offer.sourceId||offer.sourceGroup;

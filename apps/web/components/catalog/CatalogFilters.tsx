@@ -411,6 +411,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
       if(submitted.current===nextQuery)return;
       submitted.current=nextQuery;
       const query=new URLSearchParams(nextQuery);
+      if(draft.market==='japan'&&draft.stock==='green'&&/^gen_green_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);
       const current=new URLSearchParams(window.location.search);if(current.get("selection")==="1")query.set("selection","1");
       const city=readSelectedCity();if(city)query.set("city",city);
       for(const key of ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"]) { const value=current.get(key); if(value)query.set(key,value); }
@@ -454,7 +455,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
 
   useEffect(()=>{
     if(!dealer)return;
-    const query=new URLSearchParams(catalogQuery(draft,sortKey,sortDirection));if(selectedCity)query.set('city',selectedCity);
+    const query=new URLSearchParams(catalogQuery(draft,sortKey,sortDirection));if(draft.market==='japan'&&draft.stock==='green'&&initial.preparedCut)query.set('preparedCut',initial.preparedCut);if(selectedCity)query.set('city',selectedCity);
     window.dispatchEvent(new CustomEvent(SELECTION_EVENT,{detail:{dealerId:dealer.id,query:query.toString(),pending:updating,filtersOpen:mobileOpen}}));
   },[dealer?.id,draft,sortKey,sortDirection,selectedCity,updating,mobileOpen]);
   useEffect(()=>{
@@ -480,7 +481,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
     // cards while source COUNT/makes for that narrowed query returns zero.
     if(draft.market==='japan'&&draft.stock!=='green')return new URLSearchParams({market:'japan'}).toString();
     const contextDraft: FilterDraft = { ...draft, make: "", model: "" };
-    const params=new URLSearchParams(catalogQuery(contextDraft, '', 'asc'));if(initial.source&&draft.market===initial.market)params.set('source',initial.source);return params.toString();
+    const params=new URLSearchParams(catalogQuery(contextDraft, '', 'asc'));if(draft.market==='japan'&&draft.stock==='green'&&initial.preparedCut)params.set('preparedCut',initial.preparedCut);if(initial.source&&draft.market===initial.market)params.set('source',initial.source);return params.toString();
   }, [draft]);
   const bodyOptions = useMemo(() => catalogFilterOptions(bodies, bodies.slice(1).map(option => option.value), draft.bodyType), [activeFacets, draft.bodyType,auctionResults]);
   const fuelOptions = useMemo(() => catalogFilterOptions(fuels, fuels.slice(1).map(option=>option.value), draft.fuel), [activeFacets, draft.fuel]);
@@ -542,7 +543,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
     // the full current draft instead of letting the old URL win that race.
     const nextQuery = catalogQuery(draft, sortKey, sortDirection);
     submitted.current = nextQuery;
-    const query = new URLSearchParams(nextQuery);if(initial.source&&draft.market===initial.market)query.set('source',initial.source);
+    const query = new URLSearchParams(nextQuery);if(draft.market==='japan'&&draft.stock==='green'&&/^gen_green_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);if(initial.source&&draft.market===initial.market)query.set('source',initial.source);
     if (city) query.set("city", city);
     const current = new URLSearchParams(window.location.search);if(current.get("selection")==="1")query.set("selection","1");
     for (const key of ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"]) {
