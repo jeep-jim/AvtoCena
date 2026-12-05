@@ -303,3 +303,60 @@ test('failed-source lease expiry during pre-delete pins preserves every object a
   for (const [key,bytes] of before) assert.deepEqual(x.f.bytes(key),bytes);
   assert.deepEqual(x.f.bytes(KOREA_RETENTION_QUEUE),queueBefore);x.assertRetained();
 });
+
+async function sealSourcePlanBeforeDeletion(x) {
+  x.hooks.beforePins = () => {
+    if (x.f.objects.has(KOREA_FAILED_SOURCE_PLAN_KEY)) throw Error('synthetic_pause_after_plan');
+  };
+  const result = await x.run();assert.equal(result.completed,false);assert.equal(result.deletedObjects,0);
+  assert.ok(x.f.objects.has(KOREA_FAILED_SOURCE_PLAN_KEY));
+  assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,0);
+  x.hooks.beforePins = null;
+  return Buffer.from(x.f.bytes(KOREA_FAILED_SOURCE_PLAN_KEY));
+}
+
+test('failed-source resume skips a large absent prefix without GETs or extra authority observations',async () => {
+  const pinCounts = [];
+  for (const absentCount of [0,48]) {
+    const x = await fixture(),keep = koreaSourceKey(identity,'page',1000),absent = [];
+    for (const key of x.sourceKeys) if (key !== startKey) x.f.objects.delete(key);
+    x.f.put(keep,{syntheticRemainingPage:true});x.sourceKeys.push(keep);
+    for (let page = 1; page <= absentCount; page++) {
+      const key = koreaSourceKey(identity,'page',page);x.f.put(key,{syntheticPreviousPage:page});absent.push(key);
+      if (!x.sourceKeys.includes(key)) x.sourceKeys.push(key);
+    }
+    const planBefore = await sealSourcePlanBeforeDeletion(x);
+    for (const key of absent) x.f.objects.delete(key);
+    const eventsBefore = x.f.events.length;let pins = 0;
+    x.hooks.beforePins = () => {pins++;};
+    x.f.hooks.beforeRead = key => assert.ok(!absent.includes(key),'listed-absent objects must not be read on resume');
+    const result = await x.run(),events = x.f.events.slice(eventsBefore);
+    assert.equal(result.completed,true);assert.equal(result.deletedObjects,2);
+    assert.equal(result.alreadyAbsentObjects,absentCount);assert.equal(result.remainingObjects,0);
+    assert.deepEqual(events.filter(row => row.op === 'remove').map(row => row.key),[keep,startKey]);
+    assert.equal(events.filter(row => row.op === 'read' && absent.includes(row.key)).length,0);
+    assert.deepEqual(x.f.bytes(KOREA_FAILED_SOURCE_PLAN_KEY),planBefore);x.assertRetained();pinCounts.push(pins);
+  }
+  assert.ok(pinCounts[0] > 0);assert.equal(pinCounts[1],pinCounts[0]);
+});
+
+test('a skipped failed-source object that reappears is never deleted and blocks marker or final completion',async t => {
+  for (const phase of ['before_start','after_start']) await t.test(phase,async () => {
+    const x = await fixture(),skipped = koreaSourceKey(identity,'page',1);
+    const planBefore = await sealSourcePlanBeforeDeletion(x),saved = x.f.objects.get(skipped);
+    x.f.objects.delete(skipped);const eventsBefore = x.f.events.length;let restored = false;
+    x.hooks.afterRemove = key => {
+      if (!restored && (phase === 'before_start' ? key !== startKey : key === startKey)) {
+        x.f.objects.set(skipped,saved);restored = true;
+      }
+    };
+    const result = await x.run(),events = x.f.events.slice(eventsBefore);
+    assert.equal(restored,true);assert.equal(result.completed,false);
+    assert.match(result.errorCode,phase === 'before_start' ? /start_not_last/ : /source_not_empty/);
+    assert.equal(events.filter(row => row.op === 'remove' && row.key === skipped).length,0);
+    assert.equal(events.filter(row => row.op === 'read' && row.key === skipped).length,0);
+    assert.deepEqual(x.f.objects.get(skipped),saved);
+    assert.equal(x.f.objects.has(startKey),phase === 'before_start');
+    assert.deepEqual(x.f.bytes(KOREA_FAILED_SOURCE_PLAN_KEY),planBefore);x.assertRetained();
+  });
+});

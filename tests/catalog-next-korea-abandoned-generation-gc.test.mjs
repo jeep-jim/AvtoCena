@@ -451,3 +451,55 @@ test('abandoned-generation lease expiry during pre-delete pins preserves every p
   for (const [key,bytes] of before) assert.deepEqual(x.f.bytes(key),bytes);
   assert.deepEqual(x.f.bytes(KOREA_RETENTION_QUEUE),queueBefore);x.assertKept();x.assertState();
 });
+
+async function sealAbandonedPlanBeforeDeletion(x) {
+  x.hooks.beforePins = () => {
+    if (x.f.objects.has(x.planKey)) throw Error('synthetic_pause_after_plan');
+  };
+  const result = await x.run();assert.equal(result.completed,false);assert.equal(result.deletedObjects,0);
+  assert.ok(x.f.objects.has(x.planKey));assert.equal(x.cleanupWrites().filter(row => row.op === 'remove').length,0);
+  x.hooks.beforePins = null;
+  return Buffer.from(x.f.bytes(x.planKey));
+}
+
+test('abandoned-generation resume skips a large absent prefix without GETs or extra authority observations',async () => {
+  const pinCounts = [];
+  for (const absentCount of [0,48]) {
+    const x = await fixture(),keep = x.partKeys.find(key => key.includes('/SOURCE.json/')),absent = [];
+    for (const key of x.partKeys) if (key !== x.manifestKey && key !== keep) x.f.objects.delete(key);
+    for (let index = 0; index < absentCount; index++) absent.push(x.addPart('details.sqlite',index,Buffer.from('synthetic previous part '+index)));
+    const planBefore = await sealAbandonedPlanBeforeDeletion(x);
+    for (const key of absent) x.f.objects.delete(key);
+    const eventsBefore = x.f.events.length;let pins = 0;
+    x.hooks.beforePins = () => {pins++;};
+    x.f.hooks.beforeRead = key => assert.ok(!absent.includes(key),'listed-absent parts must not be read on resume');
+    const result = await x.run(),events = x.f.events.slice(eventsBefore);
+    assert.equal(result.completed,true);assert.equal(result.deletedObjects,2);
+    assert.equal(result.alreadyAbsentObjects,absentCount);assert.equal(result.remainingObjects,0);
+    assert.deepEqual(events.filter(row => row.op === 'remove').map(row => row.key),[keep,x.manifestKey]);
+    assert.equal(events.filter(row => row.op === 'read' && absent.includes(row.key)).length,0);
+    assert.deepEqual(x.f.bytes(x.planKey),planBefore);x.assertKept();x.assertState();pinCounts.push(pins);
+  }
+  assert.ok(pinCounts[0] > 0);assert.equal(pinCounts[1],pinCounts[0]);
+});
+
+test('a skipped abandoned part that reappears is never deleted and blocks manifest or final completion',async t => {
+  for (const phase of ['before_manifest','after_manifest']) await t.test(phase,async () => {
+    const x = await fixture(),skipped = x.partKeys[0];
+    const planBefore = await sealAbandonedPlanBeforeDeletion(x),saved = x.f.objects.get(skipped);
+    x.f.objects.delete(skipped);const eventsBefore = x.f.events.length;let restored = false;
+    x.hooks.afterRemove = key => {
+      if (!restored && (phase === 'before_manifest' ? key !== x.manifestKey : key === x.manifestKey)) {
+        x.f.objects.set(skipped,saved);restored = true;
+      }
+    };
+    const result = await x.run(),events = x.f.events.slice(eventsBefore);
+    assert.equal(restored,true);assert.equal(result.completed,false);
+    assert.match(result.errorCode,phase === 'before_manifest' ? /manifest_not_last/ : /generation_not_empty/);
+    assert.equal(events.filter(row => row.op === 'remove' && row.key === skipped).length,0);
+    assert.equal(events.filter(row => row.op === 'read' && row.key === skipped).length,0);
+    assert.deepEqual(x.f.objects.get(skipped),saved);
+    assert.equal(x.f.objects.has(x.manifestKey),phase === 'before_manifest');
+    assert.deepEqual(x.f.bytes(x.planKey),planBefore);x.assertKept();x.assertState();
+  });
+});

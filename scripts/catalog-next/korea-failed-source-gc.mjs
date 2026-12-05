@@ -197,8 +197,12 @@ return async function collectOne({storage,state,lease,runtimeSha,verifyAcceptedP
       need((await storage.read(START_KEY)).found === false,'empty_inventory_start_present');
       return {...report,completed:true,status:'already_empty',remainingObjects:0};
     }
+    // Only listed survivors need fresh deletion authority; absent planned keys
+    // grant no mutation capability. The final full listing still proves empty.
+    report.alreadyAbsentObjects = plan.objects.length - remaining.length;
     // Keep the start identity until every paid raw page and receipt is absent.
-    const objects = [...plan.objects].sort((a,b) => Number(a.key === START_KEY) - Number(b.key === START_KEY) || a.key.localeCompare(b.key));
+    const objects = remaining.map(row => fixed.get(row.key))
+      .sort((a,b) => Number(a.key === START_KEY) - Number(b.key === START_KEY) || a.key.localeCompare(b.key));
     const collectObject = async (row,{assertActive,fail}) => {
       assertActive();
       await assertUnreferenced({assertActive,fail});

@@ -192,8 +192,12 @@ return async function collect({storage,state,lease,runtimeSha,verifyAcceptedPubl
     // Retain the original manifest part until other captured parts are gone.
     // Resume still validates its exact bytes from the durable plan, even after
     // an unacknowledged final removal or an already-empty listing.
+    // Skip absent planned parts without granting any new deletion authority;
+    // a reappearing part remains untouched and fails the final full listing.
+    report.alreadyAbsentObjects = plan.objects.length - remaining.length;
     const isManifest = row => checkedPartKey(row.key).file === 'GENERATION.json';
-    const ordered = [...plan.objects].sort((a,b) => Number(isManifest(a))-Number(isManifest(b)) || a.key.localeCompare(b.key));
+    const ordered = remaining.map(row => fixed.get(row.key))
+      .sort((a,b) => Number(isManifest(a))-Number(isManifest(b)) || a.key.localeCompare(b.key));
     const collectObject = async (row,{assertActive,fail}) => {
       assertActive();
       await assertUnreferenced({assertActive,fail});assertActive();const found = await storage.read(row.key);

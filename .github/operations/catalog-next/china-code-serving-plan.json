@@ -3,9 +3,9 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "a2305966a5144be2aa3410a3826520bc63b785d4",
-  "runtimeSha": "e5c0d991e8a61754c4fdd32d1bd0c4f38c039b5e",
-  "runtimeTree": "cf5642ef3b83d5b1d46e51dfb5f41dccc27326b6",
-  "runtimeDiffSha256": "e81b60b27072f3729007e2c2e75fcaa2d5302bec87b5e9d01c98287c1e7a0c60",
+  "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+  "runtimeTree": "7cd6380a11f4daf812974b06b44cc3aa0cb81248",
+  "runtimeDiffSha256": "86be3fe948cc12eb50610a820b88bd5115f4a76021b4650248e9188308e2a5a3",
   "runtimeFiles": [
     "apps/web/app/(public)/api/catalog/search/route.ts",
     "apps/web/app/(public)/cars/offer/[id]/page.tsx",
@@ -32,8 +32,11 @@
     "scripts/catalog-next/uae-query-semantics.mjs",
     "tests/browser/uae-local-reader-fixture.tsx",
     "tests/browser/uae-local-reader.mjs",
+    "tests/catalog-next-local-reader.test.ts",
     "tests/helpers/uae-local-reader-fixture.mjs",
+    "tests/home-editorial-empty.test.ts",
     "tests/korea-local-reader.test.ts",
+    "tests/prepared-china-detail-city.test.ts",
     "tests/uae-local-reader.test.ts"
   ],
   "source": {
@@ -50,7 +53,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "1b44d31fb5126c29ea658e8de772db4616b8dd2ba91f5026ad869ba8519192d2",
+  "pricingToServingDiffSha256": "6d9c5e4c9b78f3afb0297d0ddf84fe89f2b9dacf409fbce706b61214c7624060",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",

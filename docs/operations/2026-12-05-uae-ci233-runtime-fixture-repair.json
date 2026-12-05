@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "kind": "uae-ci233-native-browser-and-runtime-fixture-repair-v1",
+  "runId": 47456954222,
+  "jobId": 145472705351,
+  "sourceSha": "a3e7edd7ce2a578e6e7d0e067d65cae2dad50e2f",
+  "nativeConclusion": "failure",
+  "browser": {
+    "runtimeSha": "e5c0d991e8a61754c4fdd32d1bd0c4f38c039b5e",
+    "runtimeTree": "cf5642ef3b83d5b1d46e51dfb5f41dccc27326b6",
+    "mode": "controlled-runtime-fixture",
+    "passed": true,
+    "cases": 6,
+    "screenshots": 4,
+    "startedAt": "2026-12-05T00:52:51.990Z",
+    "finishedAt": "2026-12-05T00:53:19.358Z",
+    "checks": [
+      {
+        "width": 390,
+        "scenario": "catalog",
+        "passed": true,
+        "detailHref": "/cars/offer/74a43d10b264917d6eacf156/hyundai-avante-2003?market=uae&preparedCut=gen_uae_48100000001_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "ssrHydrationSame": true,
+        "paginationCount": 40,
+        "oldAndUnknownRetained": true,
+        "unpricedAndNoPhotoRetained": true,
+        "identityBound": true,
+        "retainedUnchanged": true,
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "scenario": "filters",
+        "passed": true,
+        "actualFilterControl": true,
+        "numericYearExcludesUnknown": true,
+        "expectedTotal": 29,
+        "ids": [
+          "6b4d0a801bbec61e8e6e2e1a",
+          "e02ef4ad80f81507c1e74cc3",
+          "74a43d10b264917d6eacf156",
+          "4bdf7ae58f661a4d78e590bd",
+          "42ce410b5658c62877f56aff",
+          "849c9cace90c5cc1c919adfe",
+          "8340a4ceeee6eb2ccde1fe9f",
+          "ad850baa6467f9869c722365",
+          "29a72cee1a11a7f760c11b58",
+          "7c08288cca97341d4d9dd7b0",
+          "507727a68da4c0c4c5f09fe7",
+          "817ecddc79f3abdd214ed4db",
+          "32fadbd77caef08c7818ee68",
+          "ad03917f9f4559ebfaf78d2a",
+          "ea53d77a61134d1a46d22c7a",
+          "30b6005761631b7fc3104286",
+          "cc29eee04777ac8f085a16aa",
+          "37e57fdcd0b7fe4bcf28220b",
+          "70b18f67d5c41e5245c2cee3",
+          "49738c6ffb1947749dad5cba",
+          "925971b7183e73adb16428c0",
+          "16eec8aa17dc9cf33b3b9fb4",
+          "fa83152821be37de2e097264",
+          "b63fc99469f2995f401d8381"
+        ],
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "scenario": "detail",
+        "passed": true,
+        "totalRub": 2070300,
+        "ledger": [
+          {
+            "id": "car",
+            "amountRub": 2000300
+          },
+          {
+            "id": "rf-delivery",
+            "amountRub": 70000
+          }
+        ],
+        "ssrHydrationSame": true,
+        "sameCityNoCalculation": true,
+        "oldCookieIgnored": true,
+        "identityBound": true,
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "scenario": "catalog",
+        "passed": true,
+        "detailHref": "/cars/offer/74a43d10b264917d6eacf156/hyundai-avante-2003?market=uae&preparedCut=gen_uae_48100000001_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "ssrHydrationSame": true,
+        "paginationCount": 40,
+        "oldAndUnknownRetained": true,
+        "unpricedAndNoPhotoRetained": true,
+        "identityBound": true,
+        "retainedUnchanged": true,
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "scenario": "filters",
+        "passed": true,
+        "actualFilterControl": true,
+        "numericYearExcludesUnknown": true,
+        "expectedTotal": 29,
+        "ids": [
+          "6b4d0a801bbec61e8e6e2e1a",
+          "e02ef4ad80f81507c1e74cc3",
+          "74a43d10b264917d6eacf156",
+          "4bdf7ae58f661a4d78e590bd",
+          "42ce410b5658c62877f56aff",
+          "849c9cace90c5cc1c919adfe",
+          "8340a4ceeee6eb2ccde1fe9f",
+          "ad850baa6467f9869c722365",
+          "29a72cee1a11a7f760c11b58",
+          "7c08288cca97341d4d9dd7b0",
+          "507727a68da4c0c4c5f09fe7",
+          "817ecddc79f3abdd214ed4db",
+          "32fadbd77caef08c7818ee68",
+          "ad03917f9f4559ebfaf78d2a",
+          "ea53d77a61134d1a46d22c7a",
+          "30b6005761631b7fc3104286",
+          "cc29eee04777ac8f085a16aa",
+          "37e57fdcd0b7fe4bcf28220b",
+          "70b18f67d5c41e5245c2cee3",
+          "49738c6ffb1947749dad5cba",
+          "925971b7183e73adb16428c0",
+          "16eec8aa17dc9cf33b3b9fb4",
+          "fa83152821be37de2e097264",
+          "b63fc99469f2995f401d8381"
+        ],
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "scenario": "detail",
+        "passed": true,
+        "totalRub": 2070300,
+        "ledger": [
+          {
+            "id": "car",
+            "amountRub": 2000300
+          },
+          {
+            "id": "rf-delivery",
+            "amountRub": 70000
+          }
+        ],
+        "ssrHydrationSame": true,
+        "sameCityNoCalculation": true,
+        "oldCookieIgnored": true,
+        "identityBound": true,
+        "overflow": false
+      }
+    ],
+    "externalRequests": 0,
+    "providerAndFxRequests": 0,
+    "blockedRequests": [],
+    "serverErrors": [],
+    "pageErrors": []
+  },
+  "fixtureProof": {
+    "version": 1,
+    "kind": "uae-local-fixtures-v1",
+    "runtimeSha": "e5c0d991e8a61754c4fdd32d1bd0c4f38c039b5e",
+    "runtimeTree": "cf5642ef3b83d5b1d46e51dfb5f41dccc27326b6",
+    "mode": "controlled-runtime-fixture",
+    "reviewedManifestSha256": "0a102df09fa360765de5574d026153f713079759b332325c3cdbb560355896aa",
+    "passed": true,
+    "reportSha256": "1f9bdc6832d64c5abce1c1f0a6d0fec29d89718d67abe81fb06b800ef83e6636",
+    "cases": 6,
+    "screenshots": [
+      {
+        "name": "390-catalog.png",
+        "sha256": "a7b20fd41a045e16d7fdf8d20b1198b29c63f65b1a7738a0ef23af064914724a",
+        "bytes": 57069
+      },
+      {
+        "name": "390-detail.png",
+        "sha256": "646df990dae184737de720362e31ba6175112fae1e41136f0614c81b0a7fad57",
+        "bytes": 73827
+      },
+      {
+        "name": "1440-catalog.png",
+        "sha256": "aa36ce3a2cf8e7317564de574b80f409eeabf07e89385068485e333209c0eada",
+        "bytes": 103708
+      },
+      {
+        "name": "1440-detail.png",
+        "sha256": "84d4e12df4bc454c90bf419c3a31cb318ba465cad452937642d48fe5f38a0ffd",
+        "bytes": 82734
+      }
+    ]
+  },
+  "artifact": {
+    "artifactId": 15904986765,
+    "runId": 47456954222,
+    "sourceSha": "a3e7edd7ce2a578e6e7d0e067d65cae2dad50e2f",
+    "archiveBytes": 304788,
+    "archiveSha256": "ae5b43e7200d8a612e7d6077b5eb39b142054e2ba59ee67d74f3398d2e22afa3",
+    "crcPassed": true,
+    "pngFullDecodePassed": true,
+    "reportIdentityBound": true,
+    "members": [
+      {
+        "path": "_temp/china-serving-runtime-e5c0d991e8a61754c4fdd32d1bd0c4f38c039b5e/artifacts/uae-local/1440-catalog.png",
+        "localName": "1440-catalog.png",
+        "bytes": 103708,
+        "sha256": "aa36ce3a2cf8e7317564de574b80f409eeabf07e89385068485e333209c0eada",
+        "dimensions": [
+          1440,
+          1000
+        ]
+      },
+      {
+        "path": "_temp/china-serving-runtime-e5c0d991e8a61754c4fdd32d1bd0c4f38c039b5e/artifacts/uae-local/1440-detail.png",
+        "localName": "1440-detail.png",
+        "bytes": 82734,
+        "sha256": "84d4e12df4bc454c90bf419c3a31cb318ba465cad452937642d48fe5f38a0ffd",
+        "dimensions": [
+          1440,
+          1000
+        ]
+      },
+      {
+        "path": "_temp/china-serving-runtime-e5c0d991e8a61754c4fdd32d1bd0c4f38c039b5e/artifacts/uae-local/390-catalog.png",
+        "localName": "390-catalog.png",
+        "bytes": 57069,
+        "sha256": "a7b20fd41a045e16d7fdf8d20b1198b29c63f65b1a7738a0ef23af064914724a",
+        "dimensions": [
+          390,
+          1000
+        ]
+      },
+      {
+        "path": "_temp/china-serving-runtime-e5c0d991e8a61754c4fdd32d1bd0c4f38c039b5e/artifacts/uae-local/390-detail.png",
+        "localName": "390-detail.png",
+        "bytes": 73827,
+        "sha256": "646df990dae184737de720362e31ba6175112fae1e41136f0614c81b0a7fad57",
+        "dimensions": [
+          390,
+          1000
+        ]
+      },
+      {
+        "path": "_temp/china-serving-runtime-e5c0d991e8a61754c4fdd32d1bd0c4f38c039b5e/artifacts/uae-local/report.json",
+        "localName": "report.json",
+        "bytes": 10392,
+        "sha256": "1f9bdc6832d64c5abce1c1f0a6d0fec29d89718d67abe81fb06b800ef83e6636"
+      },
+      {
+        "path": "_temp/uae-local-fixtures.json",
+        "localName": "uae-local-fixtures.json",
+        "bytes": 877,
+        "sha256": "05d8dcd436c527b1e2b40fd3e24ef95d23f8cd177274627e0ede1ce2f5143e53"
+      }
+    ]
+  },
+  "runtimeTests": {
+    "total": 234,
+    "passed": 230,
+    "failed": 4,
+    "skipped": 0,
+    "failureFiles": [
+      "tests/catalog-next-local-reader.test.ts",
+      "tests/home-editorial-empty.test.ts",
+      "tests/prepared-china-detail-city.test.ts"
+    ]
+  },
+  "repair": {
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "runtimeTree": "7cd6380a11f4daf812974b06b44cc3aa0cb81248",
+    "onlyThreeTestFixturesChanged": true,
+    "applicationOrBrowserCodeChanged": false,
+    "focusedTests": {
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0
+    },
+    "description": "Add the explicitly unconfigured UAE reader to the isolated foreign-detail fixture, extract the complete actual home wrapper chain with UAE disabled for legacy scenarios, and preserve the exact prepared-city assertions with the UAE branch included.",
+    "newNativeGateRequired": true
+  },
+  "productionAccepted": false,
+  "paidUaeSourceDownloaded": false,
+  "limits": [
+    "Controlled synthetic fixture functional evidence does not establish production tariffs or full production styling.",
+    "The new runtime requires its own native source/test/browser acceptance before release."
+  ]
+}

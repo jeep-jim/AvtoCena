@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "kind": "korea-retention-current-remainder-work-review-v1",
+  "date": "2026-12-05",
+  "causeObserved": "Retention21 failed after41 already-absent objects and zero deletes, while its checked inventory had95 remaining objects. The underlying GET timeout cause is unknown.",
+  "change": "After validating the immutable plan and current inventory subset and retaining the existing empty fast path, schedule only currently listed keys through their fixed plan descriptors. Count omitted plan keys as already absent at this inventory observation.",
+  "preserved": [
+    "Fresh per-present-object lease, accepted/intent, current/rollback and reader-pin checks",
+    "Exact hash, ETag and byte-length verification",
+    "Single conditional DELETE and bounded readback",
+    "Pool failure draining, START/manifest last, final full inventory",
+    "No retries, authority, transport budget, immutable plan or target changes"
+  ],
+  "regressionTests": {
+    "oldImplementationFailures": 8,
+    "collectorPassed": 95,
+    "poolAndStatePassed": 16,
+    "failed": 0,
+    "skipped": 0,
+    "checks": [
+      "48 missing plan objects cause no object GET or added authority observations",
+      "Identical remaining objects are still verified and removed",
+      "A skipped object that reappears is not deleted and prevents completion",
+      "Old changed-byte, protected-reference, lease and drain tests remain enabled"
+    ]
+  },
+  "files": [
+    {
+      "path": "scripts/catalog-next/korea-failed-source-gc.mjs",
+      "sha256": "323da408529b83655cb8040524258112722392713074546b1ab489fd887d0291"
+    },
+    {
+      "path": "scripts/catalog-next/korea-abandoned-generation-gc.mjs",
+      "sha256": "fb441a813a85167ec5628b823ded8e900829328a7447eb58c3b47e5e50abc826"
+    },
+    {
+      "path": "tests/catalog-next-korea-failed-source-gc.test.mjs",
+      "sha256": "59405c5cdd9fd7b8255e593eb323543ad09241b52ed3ba66a5684982e3fa6c92"
+    },
+    {
+      "path": "tests/catalog-next-korea-abandoned-generation-gc.test.mjs",
+      "sha256": "16e1d5ddaed18210fc08f980341084cfd83bde4d5e8acd07773f1631e4820b5d"
+    }
+  ],
+  "nativeCiRequiredBeforeCleanup": true,
+  "newCleanupInvoked": false
+}

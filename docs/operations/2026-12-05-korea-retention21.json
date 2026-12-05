@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "kind": "korea-retention21-observation-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "runId": 47456591291,
+  "jobId": 145471488844,
+  "sourceSha": "bbedc7929ea6bd622a1703a6e1d838ad070468ba",
+  "nativeConclusion": "failure",
+  "report": {
+    "version": 1,
+    "kind": "korea-retention-report-v1",
+    "market": "korea",
+    "completed": false,
+    "status": "needs_reconciliation",
+    "published": false,
+    "pending": 0,
+    "collected": 0,
+    "deletedObjects": 0,
+    "deletedBytes": 0,
+    "alreadyAbsentObjects": 41,
+    "completionReceiptsWritten": 0,
+    "completionReceiptsReused": 0,
+    "acceptedStateWrites": 0,
+    "intentStateWrites": 0,
+    "providerRequests": 0,
+    "applicationBuilds": 0,
+    "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "servingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "failedSourceCleanup": {
+      "version": 1,
+      "kind": "korea-failed-source-retention-report-v1",
+      "market": "korea",
+      "reviewedSources": 2,
+      "completed": false,
+      "status": "needs_reconciliation",
+      "deletedObjects": 0,
+      "deletedBytes": 0,
+      "alreadyAbsentObjects": 41,
+      "remainingObjects": 95,
+      "acceptedStateWrites": 0,
+      "intentStateWrites": 0,
+      "providerRequests": 0,
+      "applicationBuilds": 0,
+      "hostWrites": 0,
+      "sources": [
+        {
+          "version": 1,
+          "kind": "korea-failed-source-retention-report-v1",
+          "market": "korea",
+          "sourceRunId": "47243798125",
+          "sourceAttempt": "1",
+          "completed": true,
+          "status": "already_empty",
+          "deletedObjects": 0,
+          "deletedBytes": 0,
+          "alreadyAbsentObjects": 0,
+          "remainingObjects": 0,
+          "acceptedStateWrites": 0,
+          "intentStateWrites": 0,
+          "providerRequests": 0,
+          "applicationBuilds": 0,
+          "hostWrites": 0
+        },
+        {
+          "version": 1,
+          "kind": "korea-failed-source-retention-report-v1",
+          "market": "korea",
+          "sourceRunId": "47247511352",
+          "sourceAttempt": "1",
+          "completed": false,
+          "status": "needs_reconciliation",
+          "deletedObjects": 0,
+          "deletedBytes": 0,
+          "alreadyAbsentObjects": 41,
+          "remainingObjects": 95,
+          "acceptedStateWrites": 0,
+          "intentStateWrites": 0,
+          "providerRequests": 0,
+          "applicationBuilds": 0,
+          "hostWrites": 0,
+          "errorCode": "korea_storage_transport",
+          "storageDiagnostic": {
+            "method": "GET",
+            "area": "storage",
+            "attempts": 3,
+            "transportCode": "TIMEOUT"
+          }
+        }
+      ],
+      "errorCode": "korea_storage_transport",
+      "storageDiagnostic": {
+        "method": "GET",
+        "area": "storage",
+        "attempts": 3,
+        "transportCode": "TIMEOUT"
+      }
+    },
+    "leaseReleased": true,
+    "enqueue": {
+      "completed": true,
+      "enqueued": 0,
+      "pending": 0,
+      "completedReceiptsSkipped": 2
+    },
+    "finishedAt": "2026-12-05T00:52:27.599Z"
+  },
+  "artifact": {
+    "artifactId": 15904769674,
+    "zipBytes": 867,
+    "zipSha256": "96a796bc217789d947be6f9aa048db9cc971b478ae52aac496e2cb4a4616d1d5",
+    "nativeSizeMatches": true,
+    "nativeDigestMatches": true,
+    "members": [
+      "catalog-next-korea-retention-report.json"
+    ],
+    "crcValid": true,
+    "reportBytes": 2694,
+    "reportSha256": "6f75a061534cf969479c82711ce647a12d5bc8b08cb4edc4911f767fa8dbddd3",
+    "exactArtifactMatchesPrettySerializationOfTerminalLog": true,
+    "terminalLogAt": "2026-12-05T00:52:27.6012204Z"
+  },
+  "limits": [
+    "No new objects were deleted in this pass.",
+    "Generation queue is empty and both completed-generation receipts were skipped, but the auxiliary cleanup is incomplete.",
+    "The exported diagnostic establishes a GET transport timeout after three attempts; it does not identify a private storage key or infrastructure cause.",
+    "Source2 remaining95 is the observed inventory for this failed pass; abandoned generations4/6 were not reached."
+  ]
+}
