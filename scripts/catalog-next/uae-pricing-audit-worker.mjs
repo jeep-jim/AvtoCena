@@ -65,7 +65,7 @@ export async function runUaeAuditWorker(config){
   auditNeed(encyclopedia.version===1&&encyclopedia.digest===auditDigest(encyclopedia.models)
     &&reconciliation.generationId===UAE_AUDIT_PIN.generationId,'worker_snapshots');
   const opened=await openUaeSourceDisk({filename:config.sourceInput,expectedSha256:config.sourceInputSha256});
-  const source=await openUaeSavedSource({identity:UAE_AUDIT_IDENTITY,storage:opened.storage});
+  const source=await openUaeSavedSource({identity:UAE_AUDIT_IDENTITY,storage:opened.storage,now:()=>new Date().toISOString()});
   const dispositions=await loadAuditDispositions(path.join(config.generationDirectory,'DISPOSITIONS.ndjson'));
   const adapter=await createUaeAuditRuntimeAdapter(config.runtimeRoot);
   return auditUaeSavedPricingInputs({source,dispositions,editorial,encyclopedia,reconciliation,adapter,deadlineAt:config.deadlineAt});
