@@ -22,7 +22,8 @@ import type { CatalogMarket, VehicleOffer } from "./types";
 import { safePublicPricing } from './safe-public-pricing';
 import {chinaLocalOfferGuard} from './china-local-reader';
 import {koreaLocalOfferGuard} from './korea-local-reader';
-const preparedMarketOfferGuard = (offer: object) => chinaLocalOfferGuard(offer) || koreaLocalOfferGuard(offer);
+import {uaeLocalOfferGuard} from './uae-local-reader';
+const preparedMarketOfferGuard = (offer: object) => chinaLocalOfferGuard(offer) || koreaLocalOfferGuard(offer) || uaeLocalOfferGuard(offer);
 
 function positive(value: unknown) {
   const parsed = Number(value);
