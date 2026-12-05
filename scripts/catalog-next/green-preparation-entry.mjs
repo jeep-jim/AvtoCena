@@ -21,6 +21,9 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
 const COUNT_FIELDS=['sourceRows','processedRows','admittedRows','excludedRows','pricedRows','sellerOnlyRows','unpricedRows',
  'unknownYearRows','missingPhotoRows','missingMakeModelRows','cityCount','cityPriceRows'];
+const INITIAL_INPUTS=new Set(['catalog/green-corner/current.json','markets/markets.json','catalog-editorial/current.json',
+ 'offer-calculation-previews/current.json','knowledge/management-vehicle-parameters/v1/current.json',
+ 'catalog/vehicle-encyclopedia-v2/manifest.json','catalog/knowledge-core/manifest.json']);
 
 export function verifyGreenPreparationInvocation({root=ROOT,environment=process.env}={}) {
  need(environment.GITHUB_WORKFLOW_REF===GREEN_PREPARATION_WORKFLOW&&environment.GITHUB_JOB==='prepare'
@@ -43,7 +46,7 @@ export async function runGreenNativePreparation({root=ROOT,environment=process.e
   passed:false,completed:false,status:'starting',phase:'owner_controls',minimumYear:null,intervalHours:48,
   sourceRequests:0,officialFxRequests:0,pricingInputReadCalls:0,storageReadCalls:0,storageWriteCalls:0,
   privacyChecks:0,marketStateWrites:0,hostRequests:0,deletions:0,published:false,activated:false,runtimeChanged:false};
- let ownerFailure;
+ let ownerFailure;const inputAvailability=new Map();
  try {
   const assertOwner=assertEnabled??(await import('../../apps/web/lib/catalog/collection-controls.ts')).assertCollectionEnabled;
   const guard=async()=>{
@@ -61,7 +64,11 @@ export async function runGreenNativePreparation({root=ROOT,environment=process.e
     report.storageWriteCalls++;return original.write(key,bytes,condition,...args);}};
   need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');
   const originalReader=createInputReader({environment});
-  const readObject=async input=>{await guard();report.pricingInputReadCalls++;return originalReader(input);};
+  const readObject=async input=>{await guard();report.pricingInputReadCalls++;const result=await originalReader(input);
+   if(INITIAL_INPUTS.has(input?.key)&&['HEAD','GET'].includes(input.method)){
+    const row=inputAvailability.get(input.key)??{key:input.key};row[input.method.toLowerCase()]=result===null?'absent':'present';
+    inputAvailability.set(input.key,row);
+   }return result;};
   const officialRequest=async(url,options)=>{
    await guard();need(url==='https://www.cbr.ru/scripts/XML_daily.asp'&&options?.method==='GET'&&report.officialFxRequests===0,'official_request_scope');
    const headers=new Headers(options.headers);need(!headers.has('authorization')&&!headers.has('cookie')&&!headers.has('proxy-authorization'),'official_credentials');
@@ -98,6 +105,7 @@ export async function runGreenNativePreparation({root=ROOT,environment=process.e
    privateRawBytes:receipt.totalBytes,privateStoredBytes:receipt.storedBytes,
    reconciliation});
  }catch(error){report.status='failed';report.errorCode=safe(error);}
+ report.initialInputAvailability=[...inputAvailability.values()].sort((a,b)=>a.key.localeCompare(b.key));
  report.finishedAt=clock();return report;
 }
 

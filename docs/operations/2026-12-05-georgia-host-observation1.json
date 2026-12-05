@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "kind": "georgia-source-host-observation-evidence-v1",
+  "controllerSha": "396d64e343c206c67bf3b3c303a740d9b5428509",
+  "markerSha": "ad93459eded90e78ef6a46dd8d46c455fe1b314d",
+  "nativeRunId": "47538612095",
+  "nativeJobId": "145731567603",
+  "workflowUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47538612095",
+  "artifactId": "15940242955",
+  "archiveSha256": "b1bd0261b4578418707081388667db38a9b0475838ec3fd6698f26e11fddf9bb",
+  "reportSha256": "31d2e2dc6ee13afc9325d3614cfb4a30f98ab4880e6b13957e092e7bcfdb447a",
+  "reportEqualsNativeLog": true,
+  "report": {
+    "version": 1,
+    "kind": "georgia-native-host-source-observation-v1",
+    "market": "georgia",
+    "transport": "pinned_ssh",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "ad93459eded90e78ef6a46dd8d46c455fe1b314d",
+      "approvedSourceSha": "ecb62a1079c0d638a0944739dc32a0ab1fd2037a",
+      "markerPath": ".github/market-runs/catalog-next-georgia-source-host-observation.json"
+    },
+    "identity": {
+      "runId": "47538612095",
+      "attempt": "1",
+      "revision": "ad93459eded90e78ef6a46dd8d46c455fe1b314d"
+    },
+    "diagnosticOnly": true,
+    "requestsPerSource": 1,
+    "targetMinimumModelYear": 2015,
+    "passed": true,
+    "completed": true,
+    "status": "observed",
+    "phase": "complete",
+    "providerRequests": 2,
+    "hostSourceRequestAttempts": 2,
+    "hostSessions": 1,
+    "storageCreateAttempts": 6,
+    "observationComplete": true,
+    "sourceCompleteness": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "publicationStarted": false,
+    "marketStateWrites": 0,
+    "hostCatalogWrites": 0,
+    "runtimeChanged": false,
+    "activated": false,
+    "observations": [
+      {
+        "sourceId": "myauto_georgia_list",
+        "route": "myauto-list",
+        "requestedMinimumYear": null,
+        "requestAttempted": true,
+        "httpStatus": 301,
+        "contentType": "text/html",
+        "bytes": 167,
+        "rawSha256": "446a6087825fa73eadb045e5a2e9e2adf7df241b571228187728191d961dda1f",
+        "observedAt": "2026-12-05T15:52:07.203Z",
+        "status": "redirect_not_followed",
+        "canonicalIdCount": null,
+        "evidence": null,
+        "reasons": [
+          "redirect_not_followed"
+        ]
+      },
+      {
+        "sourceId": "autopapa_georgia_open",
+        "route": "autopapa-list",
+        "requestedMinimumYear": 2015,
+        "requestAttempted": true,
+        "httpStatus": 200,
+        "contentType": "text/html",
+        "bytes": 219531,
+        "rawSha256": "f363386f6641ab4402de05aca0dceddb3cda81fae795e7fff0b9f8fcfb718488",
+        "observedAt": "2026-12-05T15:52:11.359Z",
+        "status": "listing_links_observed",
+        "canonicalIdCount": 10,
+        "evidence": {
+          "canonicalIdCount": 10,
+          "canonicalAnchorCount": 20,
+          "saleCanonicalIdCount": 10,
+          "rentalCanonicalIdCount": 0,
+          "pagination": {
+            "requestedPage": 1,
+            "currentPage": null,
+            "nextLinkedPage": 2,
+            "lastLinkedPage": null,
+            "linkedPageCount": 18,
+            "highestLinkedPage": 1472,
+            "autoPapaBoxPagesCount": 0,
+            "queryScopeUnknownLinks": 0,
+            "foreignNavigationLinks": 0,
+            "pageCount": null,
+            "totalCount": null,
+            "nextLinkObserved": true,
+            "terminalPageProven": false
+          },
+          "structured": {
+            "jsonScripts": 2,
+            "nextDataScripts": 0,
+            "nextFlightScripts": 0,
+            "nuxtDataScripts": 0,
+            "decodedJsonDocuments": 2,
+            "invalidJsonDocuments": 0,
+            "paginationCandidates": []
+          },
+          "reasons": [
+            "complete_page_count_unknown",
+            "complete_inventory_total_unknown"
+          ]
+        },
+        "reasons": [
+          "complete_page_count_unknown",
+          "complete_inventory_total_unknown"
+        ]
+      }
+    ],
+    "startedAt": "2026-12-05T15:52:01.797Z",
+    "observedUntil": "2026-12-05T15:52:20.561Z",
+    "collectionReceiptSha256": "71671246dab1088ab6a1250fdbacf74a77bca101b7c358dbf107a7ecd655a02d",
+    "finishedAt": "2026-12-05T15:52:26.698Z"
+  }
+}

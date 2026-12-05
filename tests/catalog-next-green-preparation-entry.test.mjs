@@ -78,6 +78,19 @@ test('owner off or unverified private bucket stops before any preparation or off
   assert.equal(report.storageWriteCalls,0);assert.ok(!deps.calls.includes('prepare'));
  });
 });
+test('an absent initial input reports only its fixed key and observed HEAD/GET availability',async t=>{
+ const args=await fixture(t),deps=dependencies();deps.createInputReader=()=>async()=>null;
+ deps.prepare=async({readObject})=>{
+  for(const method of ['HEAD','GET'])await readObject({method,key:'catalog/knowledge-core/manifest.json',maxBytes:8*1024**2});
+  await readObject({method:'GET',key:'offer-calculations/'+ 'a'.repeat(64)+'.json',maxBytes:16*1024**2});
+  throw Error('green_runtime_context_required_object_missing');
+ };
+ const report=await runGreenNativePreparation({...args,...deps});
+ assert.equal(report.passed,false);assert.equal(report.errorCode,'green_runtime_context_required_object_missing');
+ assert.deepEqual(report.initialInputAvailability,[{key:'catalog/knowledge-core/manifest.json',head:'absent',get:'absent'}]);
+ assert.equal(report.officialFxRequests,0);assert.equal(report.storageWriteCalls,0);
+ assert.doesNotMatch(JSON.stringify(report),/offer-calculations|synthetic-secret-never-report/);
+});
 test('preparation cannot write a source, state pointer or another native generation',async t=>{
  for(const key of ['catalog/market-rebuild/v1/green/accepted.json','catalog/market-rebuild/v1/green/runs/31/1/source/invocation.json',
   'catalog/market-rebuild/v1/green/runs/99/1/generation/complete.json'])await t.test(key,async t=>{

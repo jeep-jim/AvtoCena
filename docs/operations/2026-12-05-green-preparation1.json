@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "kind": "green-private-preparation-diagnostic-v1",
+  "nativeRunId": "47538608734",
+  "nativeJobId": "145731556882",
+  "workflowUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47538608734",
+  "report": {
+    "version": 1,
+    "kind": "green-native-private-preparation-v1",
+    "market": "green",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "ecb62a1079c0d638a0944739dc32a0ab1fd2037a",
+      "approvedSourceSha": "396d64e343c206c67bf3b3c303a740d9b5428509",
+      "markerPath": ".github/market-runs/catalog-next-green-preparation.json"
+    },
+    "owner": {
+      "runId": "47538608734",
+      "attempt": "1",
+      "revision": "ecb62a1079c0d638a0944739dc32a0ab1fd2037a"
+    },
+    "passed": false,
+    "completed": false,
+    "status": "failed",
+    "phase": "green_inputs_capture",
+    "minimumYear": null,
+    "intervalHours": 48,
+    "sourceRequests": 0,
+    "officialFxRequests": 0,
+    "pricingInputReadCalls": 14,
+    "storageReadCalls": 50,
+    "storageWriteCalls": 0,
+    "privacyChecks": 3,
+    "marketStateWrites": 0,
+    "hostRequests": 0,
+    "deletions": 0,
+    "published": false,
+    "activated": false,
+    "runtimeChanged": false,
+    "errorCode": "green_runtime_context_required_object_missing",
+    "finishedAt": "2026-12-05T15:53:28.274Z"
+  },
+  "followup": "Record fixed initial input availability from actual HEAD/GET results; do not infer an absent key or substitute input data."
+}
