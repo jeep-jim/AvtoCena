@@ -5,10 +5,17 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
-import {beginGreenRuntimeContext,captureGreenPricingFx,createGreenRuntimeReader,greenRuntimeObjectLimit} from '../scripts/catalog-next/green-runtime-context.mjs';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {beginGreenRuntimeContext,captureGreenPricingFx,createGreenRuntimeReader,createGreenBundledReader,inspectGreenBundledKnowledge,greenRuntimeObjectLimit} from '../scripts/catalog-next/green-runtime-context.mjs';
 import {inspectGreenPricingInputs} from '../scripts/catalog-next/green-pricing-context.mjs';
 
 const hash=value=>createHash('sha256').update(value).digest('hex'),json=value=>Buffer.from(JSON.stringify(value));
+const blobHash=body=>createHash('sha1').update('blob '+body.length+'\0').update(body).digest('hex');
+const order=value=>Array.isArray(value)?value.map(order):value!==null&&typeof value==='object'
+ ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,order(value[key])])):value;
+const isFilesystem=key=>/^catalog\/(?:vehicle-encyclopedia-v2|knowledge-core)\//.test(key);
+const seedKeys=['catalog/power-reference/30-minute-power.json','catalog/power-knowledge/vehicles.json'];
 const SOURCE='akebono_green_japan_open',at='2026-12-05T15:00:00.000Z',sourceAt='2026-12-05T14:47:58.129Z';
 const id='green-44',version='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const encyclopedia={bindingReleaseSha:'a'.repeat(40),expectedIndexDigest:hash('{}')};
@@ -45,7 +52,18 @@ async function fixture(t,change={}) {
   ...change,
  };
  const calls=[],counts=new Map();let hook;
+ const seedValues=Object.fromEntries(seedKeys.map(key=>[key,structuredClone(values[key])])),bundledCalls=[];
+ const bundled={runtimeSha:'c'.repeat(40),runtimeTree:'d'.repeat(40),
+  keys:[...Object.keys(values).filter(isFilesystem),...seedKeys].sort(),async verify(){},
+  async read({key,maxBytes}) {
+   bundledCalls.push(key);assert.equal(maxBytes,greenRuntimeObjectLimit(key));
+   const value=isFilesystem(key)?values[key]:seedValues[key];
+   if(value===undefined)throw Error('green_runtime_context_bundled_file_missing');
+   const body=json(value);return {body,provenance:{source:'accepted-runtime-git',runtimeSha:bundled.runtimeSha,runtimeTree:bundled.runtimeTree,
+    path:'data/'+key,gitBlobSha1:blobHash(body),bytes:body.length,sha256:hash(body)}};
+  }};
  const readObject=async input=>{
+  assert.ok(!isFilesystem(input.key),'filesystem knowledge must never be read from REG');
   calls.push(input);assert.equal(input.maxBytes,greenRuntimeObjectLimit(input.key));
   const tag=input.method+':'+input.key,n=(counts.get(tag)??0)+1;counts.set(tag,n);
   let value=values[input.key];if(hook)value=hook({...input,n,value});
@@ -53,7 +71,7 @@ async function fixture(t,change={}) {
   const body=json(value),metadata={etag:'"'+hash(body)+'"',bytes:body.length,encoding:'identity'};
   return input.method==='HEAD'?metadata:{...metadata,body};
  };
- return {directory,parent,values,calls,readObject,setHook(value){hook=value;},begin:()=>beginGreenRuntimeContext({outputDirectory:directory,readObject,
+ return {directory,parent,values,calls,readObject,bundled,bundledCalls,seedValues,setHook(value){hook=value;},begin:()=>beginGreenRuntimeContext({outputDirectory:directory,readObject,bundled,
   encyclopedia,sourceOfferIds:[id],now:()=>at}),donorKey:'offer-calculation-scenarios/'+hash(donor.offerId)+'/'+version+'.json'};
 }
 const finish=context=>context.finish({verifiedNormalizedSnapshot:source,modelYears:[{key:'honda:fit',year:1929}],fxBatch:fx()});
@@ -67,6 +85,15 @@ test('captures real saved inputs, keeps baseline separate, scopes Green records 
  const result=await finish(context),inspection=await inspectGreenPricingInputs(f.directory);
  assert.equal(result.receipt.storageWrites,0);assert.equal(result.receipt.supplierRequests,0);assert.equal(result.receipt.globalAtomicSnapshot,false);
  assert.equal(result.receipt.effectiveInputsRechecked,true);assert.equal(inspection.counts.savedCalculations,1);assert.equal(inspection.counts.savedDonorScenarios,1);
+ assert.equal(result.receipt.bundledAuthority,'accepted-runtime-git');assert.equal(result.receipt.hostFilesystemEqualityClaim,false);
+ assert.equal(result.receipt.bundledObjects.length,7);assert.ok(!f.calls.some(call=>isFilesystem(call.key)));
+ for(const row of result.receipt.bundledObjects) {
+  const body=await fs.readFile(path.join(f.directory,row.evidenceFile));
+  assert.equal(row.gitBlobSha1,blobHash(body));assert.equal(row.sha256,hash(body));assert.equal(row.recheckedSha256,row.sha256);
+  assert.equal(row.runtimeSha,f.bundled.runtimeSha);assert.equal(row.runtimeTree,f.bundled.runtimeTree);
+  assert.equal(row.path,'data/'+row.key);assert.equal(row.use,'filesystem');
+  assert.deepEqual(await fs.readFile(path.join(f.directory,row.path)),body);assert.equal(f.bundledCalls.filter(key=>key===row.key).length,2);
+ }
  assert.deepEqual(JSON.parse(await fs.readFile(path.join(f.directory,'data/catalog/green-corner/current.json'))),source);
  assert.equal(JSON.parse(await fs.readFile(path.join(f.directory,'evidence/baseline/current.json'))).updatedAt,'2026-12-01T00:00:00.000Z');
  assert.deepEqual(Object.keys(JSON.parse(await fs.readFile(path.join(f.directory,'data/catalog-editorial/current.json'))).entries),[id]);
@@ -121,7 +148,7 @@ test('HEAD/GET disagreement, chunk holes and escaped reference paths fail closed
  await t.test('metadata race',async t=>{const f=await fixture(t);f.setHook(({method,key,value})=>method==='GET'&&key==='markets/markets.json'?[]:value);
   await assert.rejects(f.begin(),/object_changed_during_read/);});
  await t.test('missing declared chunk',async t=>{const f=await fixture(t);f.values['catalog/vehicle-encyclopedia-v2/manifest.json'].collections.brand.chunks=2;
-  await assert.rejects(f.begin(),/required_object_missing/);});
+  await assert.rejects(f.begin(),/bundled_file_missing/);});
  await t.test('escape',async t=>{const f=await fixture(t,{'catalog/power-reference/30-minute-power-index.json':{version:1,collection:'30-minute-power',
   maxRecordsPerChunk:100,total:1,chunks:[{file:'../../crm/customers.json',count:1}]}});
   await assert.rejects(f.begin(),/reference_chunk/);assert.ok(!f.calls.some(call=>call.key.includes('/crm/')));});
@@ -130,6 +157,130 @@ test('HEAD/GET disagreement, chunk holes and escaped reference paths fail closed
 test('changed local data after capture cannot get a successful materialization receipt',async t=>{
  const f=await fixture(t),context=await f.begin();await fs.writeFile(path.join(f.directory,'data/markets/markets.json'),'[]');
  await assert.rejects(finish(context),/local_input_changed/);
+});
+
+test('REG reference base and named chunks take precedence over the bundled seed',async t=>{
+ for(const chunked of [false,true])await t.test(chunked?'stored index':'stored base',async t=>{
+  const key=seedKeys[0],base=key.slice(0,-5),f=await fixture(t);f.seedValues[key]=[{id:'seed-must-not-replace-stored'}];
+  f.values[key]=[{id:'stored-base'}];
+  if(chunked) {
+   f.values[base+'-index.json']={version:1,collection:'30-minute-power',maxRecordsPerChunk:100,total:1,
+    chunks:[{file:'30-minute-power-0001.json',count:1}]};
+   f.values[base+'-0001.json']=[{id:'stored-chunk'}];
+  }
+  const context=await f.begin(),result=await finish(context);
+  assert.ok(!f.bundledCalls.includes(key));assert.ok(!result.receipt.bundledObjects.some(row=>row.key===key));
+  const actual=JSON.parse(await fs.readFile(path.join(f.directory,'data',chunked?base+'-0001.json':key)));
+  assert.deepEqual(actual,[{id:chunked?'stored-chunk':'stored-base'}]);
+ });
+});
+
+test('only confirmed REG index and base absence permits the exact Git seed with explicit evidence',async t=>{
+ const f=await fixture(t),key=seedKeys[0],indexKey=key.replace('.json','-index.json');
+ f.seedValues[key]=[{id:'actual-bundled-seed',powerKw:37}];delete f.values[key];
+ const context=await f.begin();assert.ok(context.discoveryAbsentPaths.includes(indexKey));assert.ok(!context.discoveryAbsentPaths.includes(key));
+ assert.deepEqual(JSON.parse(await fs.readFile(path.join(f.directory,'data',key))),f.seedValues[key]);
+ const result=await finish(context),saved=result.receipt.bundledObjects.find(row=>row.key===key);
+ assert.equal(saved.use,'seed-after-confirmed-object-absence');assert.equal(saved.sha256,hash(json(f.seedValues[key])));
+ assert.equal(saved.gitBlobSha1,blobHash(json(f.seedValues[key])));
+ for(const missing of [indexKey,key]) {
+  const row=result.receipt.objects.find(row=>row.key===missing);assert.equal(row.first,null);assert.equal(row.rechecked,null);
+  assert.equal(f.calls.filter(call=>call.key===missing&&call.method==='HEAD').length,2);
+  assert.equal(f.calls.filter(call=>call.key===missing&&call.method==='GET').length,2);
+ }
+});
+
+test('a previously absent reference appearing before seal cannot retain the seed fallback',async t=>{
+ for(const which of ['base','index'])await t.test(which,async t=>{
+  const f=await fixture(t),key=seedKeys[0];delete f.values[key];const context=await f.begin();
+  f.values[which==='base'?key:key.replace('.json','-index.json')]=[];
+  await assert.rejects(finish(context),/inputs_changed/);
+ });
+});
+
+test('reference transport errors and HEAD GET absence disagreement never use a Git fallback',async t=>{
+ for(const mode of ['error','disagreement'])await t.test(mode,async t=>{
+  const f=await fixture(t),key=seedKeys[0];delete f.values[key];
+  f.setHook(({method,key:requested,value})=>requested===key
+   ?mode==='error'?Error('private transport error'):method==='HEAD'?undefined:[]:value);
+  await assert.rejects(f.begin(),mode==='error'?/read_failed/:/object_changed_during_read/);
+  assert.ok(!f.bundledCalls.includes(key));
+ });
+});
+
+test('Git provenance, missing blobs and extra runtime chunks must reconcile before a successful capture',async t=>{
+ await t.test('bad provenance',async t=>{
+  const f=await fixture(t),read=f.bundled.read;f.bundled.read=async input=>{
+   const saved=await read(input);saved.provenance.gitBlobSha1='0'.repeat(40);return saved;};
+  await assert.rejects(f.begin(),/bundled_provenance/);
+ });
+ await t.test('extra undeclared chunk',async t=>{
+  const f=await fixture(t,{'catalog/vehicle-encyclopedia-v2/chunks/brands-0002.json':{schemaVersion:2,entityType:'brand',records:[]}});
+  await assert.rejects(f.begin(),/bundled_files_incomplete/);
+ });
+ await t.test('removed blob',async t=>{
+  const f=await fixture(t),context=await f.begin();delete f.values['catalog/knowledge-core/chunks/models-0001.json'];
+  await assert.rejects(finish(context),/bundled_file_missing/);
+ });
+});
+
+const execute=promisify(execFile);
+async function gitFixture(t,{omit,symlink,extra}={}) {
+ const runtimeRoot=await fs.mkdtemp(path.join(os.tmpdir(),'green-bundled-git-'));t.after(()=>fs.rm(runtimeRoot,{recursive:true,force:true}));
+ const git=async args=>(await execute('/usr/bin/git',args,{cwd:runtimeRoot,encoding:'utf8',env:{PATH:'/usr/bin:/bin',GIT_TERMINAL_PROMPT:'0',
+  GIT_CONFIG_GLOBAL:'/dev/null',GIT_CONFIG_NOSYSTEM:'1'}})).stdout.trim();
+ const values={
+  'catalog/vehicle-encyclopedia-v2/manifest.json':{fixture:'identity'},
+  'catalog/vehicle-encyclopedia-v2/chunks/brands-0001.json':{records:[{id:'synthetic-brand'}]},
+  'catalog/vehicle-encyclopedia-v2/chunks/models-0001.json':{records:[]},
+  'catalog/knowledge-core/manifest.json':{fixture:'core'},
+  'catalog/knowledge-core/chunks/variants-0001.json':{records:[]},
+  [seedKeys[0]]:[{id:'synthetic-reference'}],[seedKeys[1]]:[{id:'synthetic-knowledge'}],
+  'catalog/vehicle-encyclopedia-v2/chunks/_template.json':{fixture:'not-consumed-by-readers'},
+  ...extra,
+ };
+ for(const [key,value] of Object.entries(values))if(key!==omit) {
+  const file=path.join(runtimeRoot,'data',key);await fs.mkdir(path.dirname(file),{recursive:true});
+  if(key===symlink)await fs.symlink('not-a-regular-blob',file);else await fs.writeFile(file,json(value));
+ }
+ await git(['init','--quiet']);await git(['add','--','data']);
+ await git(['-c','user.name=Offline fixture','-c','user.email=fixture@example.invalid','commit','--quiet','--no-gpg-sign','-m','Synthetic fixture']);
+ return {runtimeRoot,runtimeSha:await git(['rev-parse','HEAD']),runtimeTree:await git(['rev-parse','HEAD^{tree}']),values,git};
+}
+
+test('accepted Git reader proves exact blobs independently of checkout contents and exports the shared canonical inventory',async t=>{
+ const f=await gitFixture(t),reader=await createGreenBundledReader(f),key=seedKeys[0],original=json(f.values[key]);
+ await fs.writeFile(path.join(f.runtimeRoot,'data',key),'[{"id":"uncommitted-change"}]');
+ await fs.rm(path.join(f.runtimeRoot,'data/catalog/knowledge-core'),{recursive:true});
+ const saved=await reader.read({key,maxBytes:greenRuntimeObjectLimit(key)});
+ assert.deepEqual(saved.body,original);assert.equal(saved.provenance.gitBlobSha1,blobHash(original));
+ assert.equal(saved.provenance.source,'accepted-runtime-git');assert.equal(saved.provenance.runtimeSha,f.runtimeSha);
+ const first=await reader.inventory(),second=await inspectGreenBundledKnowledge(f);
+ assert.deepEqual(first,second);assert.equal(first.receipt.kind,'green-bundled-knowledge-v1');
+ assert.equal(first.receipt.files.length,7);assert.equal(reader.keys.length,7);
+ assert.deepEqual(first.receipt.files.map(row=>row.path),[...first.receipt.files.map(row=>row.path)].sort());
+ for(const row of first.receipt.files) {
+  const body=json(f.values[row.path.slice(5)]);assert.equal(row.bytes,body.length);assert.equal(row.sha256,hash(body));assert.equal(row.gitBlobSha1,blobHash(body));
+ }
+ assert.equal(first.receiptSha256,hash(json(order(first.receipt))));
+ assert.ok(!first.receipt.files.some(row=>row.path.endsWith('_template.json')));
+ await assert.rejects(reader.read({key:'crm/customers.json',maxBytes:1024}),/bundled_read_scope/);
+ await assert.rejects(reader.read({key,maxBytes:1}),/bundled_read_scope/);
+});
+
+test('wrong runtime bindings, missing accepted blobs, symlinks and unsupported reader-matching chunk names fail closed',async t=>{
+ await t.test('runtime identity',async t=>{const f=await gitFixture(t);
+  await assert.rejects(createGreenBundledReader({...f,runtimeSha:'0'.repeat(40)}),/bundled_runtime_changed/);
+  await assert.rejects(createGreenBundledReader({...f,runtimeTree:'0'.repeat(40)}),/bundled_runtime_changed/);});
+ await t.test('absent seed in commit',async t=>{const f=await gitFixture(t,{omit:seedKeys[0]});
+  await assert.rejects(createGreenBundledReader(f),/bundled_files_missing/);});
+ await t.test('symlink in commit',async t=>{const f=await gitFixture(t,{symlink:seedKeys[0]});
+  await assert.rejects(createGreenBundledReader(f),/bundled_file/);});
+ await t.test('unsupported matching file',async t=>{const f=await gitFixture(t,{extra:{'catalog/vehicle-encyclopedia-v2/chunks/variants-1.json':{records:[]}}});
+  await assert.rejects(createGreenBundledReader(f),/bundled_chunk_name/);});
+ await t.test('unavailable local blob',async t=>{const f=await gitFixture(t),reader=await createGreenBundledReader(f),key=seedKeys[0];
+  const oid=blobHash(json(f.values[key]));await fs.rm(path.join(f.runtimeRoot,'.git/objects',oid.slice(0,2),oid.slice(2)));
+  await assert.rejects(reader.read({key,maxBytes:greenRuntimeObjectLimit(key)}),error=>error.message==='green_runtime_context_bundled_git_unavailable');});
 });
 
 const xml=(extra='')=>'<?xml version="1.0" encoding="windows-1251"?><ValCurs Date="04.12.2026" name="Foreign Currency Market">'

@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 import {signRawGcS3Request} from '../lib/catalog-raw-gc-s3.mjs';
 import {greenPricingLinkedInputs,greenPricingStoredRates} from './green-pricing-context.mjs';
 
@@ -12,13 +14,20 @@ const BASELINE='catalog/green-corner/current.json',MARKETS='markets/markets.json
 const PREVIEWS='offer-calculation-previews/current.json',MANAGEMENT='knowledge/management-vehicle-parameters/v1/current.json';
 const IDENTITY='catalog/vehicle-encyclopedia-v2/',CORE='catalog/knowledge-core/';
 const REFERENCES=['catalog/power-reference/30-minute-power','catalog/power-knowledge/vehicles'];
-const FIXED=new Map([[BASELINE,64*MiB],[MARKETS,2*MiB],[EDITORIAL,8*MiB],[PREVIEWS,64*MiB],[MANAGEMENT,16*MiB],
- [IDENTITY+'manifest.json',8*MiB],[CORE+'manifest.json',8*MiB]]);
+const FIXED=new Map([[BASELINE,64*MiB],[MARKETS,2*MiB],[EDITORIAL,8*MiB],[PREVIEWS,64*MiB],[MANAGEMENT,16*MiB]]);
+const BUNDLED_FIXED=new Map([[IDENTITY+'manifest.json',8*MiB],[CORE+'manifest.json',8*MiB]]);
+const execute=promisify(execFile);
 const need=(value,code)=>{if(!value)throw Error('green_runtime_context_'+code);};
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const json=value=>Buffer.from(JSON.stringify(value));
 const digest=value=>hash(json(value));
+const order=value=>Array.isArray(value)?value.map(order):object(value)?Object.fromEntries(Object.keys(value).sort().map(key=>[key,order(value[key])])):value;
+const gitBlobHash=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+const filesystemKnowledge=key=>BUNDLED_FIXED.has(key)
+ ||/^catalog\/(?:vehicle-encyclopedia-v2\/chunks\/(?:brands|models|variants)|knowledge-core\/chunks\/(?:models|variants))-\d{4,}\.json$/.test(key);
+const runtimeChunk=key=>/^catalog\/(?:vehicle-encyclopedia-v2\/chunks\/(?:brands|models|variants)|knowledge-core\/chunks\/(?:models|variants))-\d+\.json$/.test(key);
+const bundledKnowledge=key=>filesystemKnowledge(key)||REFERENCES.some(base=>key===base+'.json');
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
 const positive=value=>Number.isSafeInteger(value)&&value>0;
 const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
@@ -31,6 +40,7 @@ function parse(bytes){try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}
 /** Transport bounds apply to individual saved objects, never to inventory size. */
 export function greenRuntimeObjectLimit(key) {
  if(FIXED.has(key))return FIXED.get(key);
+ if(BUNDLED_FIXED.has(key))return BUNDLED_FIXED.get(key);
  if(/^knowledge\/encyclopedia\/calculation-releases\/[a-f0-9]{40}\.json$/.test(key))return MiB;
  if(/^knowledge\/encyclopedia\/calculation-indexes\/[a-f0-9]{64}\.json$/.test(key))return 256*MiB;
  if(/^catalog\/(?:vehicle-encyclopedia-v2\/chunks\/(?:brands|models|variants)|knowledge-core\/chunks\/(?:models|variants))-\d{4,}\.json$/.test(key))return 64*MiB;
@@ -40,6 +50,51 @@ export function greenRuntimeObjectLimit(key) {
   ||new RegExp('^'+base+'-\\d{4}(?:-[a-f0-9-]{36})?\\.json$','i').test(key)))return 64*MiB;
  throw Error('green_runtime_context_read_scope');
 }
+
+/** Exact accepted Git data, independent of sparse checkout or mutable worktree
+ * contents. No lazy fetch, fallback revision, seed invention or host-equivalence
+ * claim. These are the files the accepted FS readers can actually consume. */
+export async function createGreenBundledReader({runtimeRoot,runtimeSha,runtimeTree}={}) {
+ need(REV.test(runtimeSha??'')&&REV.test(runtimeTree??''),'bundled_runtime');await directory(runtimeRoot);
+ const git=async(args,maxBuffer=2*MiB)=>{
+  try{return (await execute('/usr/bin/git',args,{cwd:runtimeRoot,encoding:'buffer',maxBuffer,timeout:30000,
+   env:{PATH:'/usr/local/bin:/usr/bin:/bin',GIT_TERMINAL_PROMPT:'0',GIT_NO_LAZY_FETCH:'1',GIT_NO_REPLACE_OBJECTS:'1'}})).stdout;}
+  catch{throw Error('green_runtime_context_bundled_git_unavailable');}
+ };
+ const verify=async()=>{
+  const actual=(await git(['rev-parse','HEAD','HEAD^{tree}'])).toString().trim().split('\n');
+  need(actual.length===2&&actual[0]===runtimeSha&&actual[1]===runtimeTree,'bundled_runtime_changed');
+ };
+ await verify();
+ const raw=await git(['ls-tree','-rz','--full-tree',runtimeSha,'--','data/'+IDENTITY,'data/'+CORE,
+  ...REFERENCES.map(base=>'data/'+base+'.json')]);
+ const entries=new Map();
+ for(const line of raw.toString('utf8').split('\0').filter(Boolean)) {
+  const match=/^(\d{6}) (blob|tree) ([a-f0-9]{40})\t(.+)$/.exec(line);need(match,'bundled_tree');
+  const key=match[4].startsWith('data/')?match[4].slice(5):'';
+  need(!runtimeChunk(key)||bundledKnowledge(key),'bundled_chunk_name');if(!bundledKnowledge(key))continue;
+  need(match[1]==='100644'&&match[2]==='blob'&&!entries.has(key),'bundled_file');entries.set(key,match[3]);
+ }
+ need([...BUNDLED_FIXED.keys(),...REFERENCES.map(base=>base+'.json')].every(key=>entries.has(key)),'bundled_files_missing');
+ const read=async({key,maxBytes})=>{
+  need(bundledKnowledge(key)&&maxBytes===greenRuntimeObjectLimit(key)&&entries.has(key),'bundled_read_scope');
+  const gitBlobSha1=entries.get(key),body=await git(['cat-file','blob',gitBlobSha1],maxBytes);
+  need(body.length>0&&body.length<=maxBytes&&gitBlobHash(body)===gitBlobSha1,'bundled_blob');
+  return {body,provenance:{source:'accepted-runtime-git',runtimeSha,runtimeTree,path:'data/'+key,gitBlobSha1,
+   bytes:body.length,sha256:hash(body)}};
+ };
+ const inventory=async()=>{
+  await verify();const files=[];
+  for(const key of [...entries.keys()].sort()) {
+   const {provenance}=await read({key,maxBytes:greenRuntimeObjectLimit(key)});
+   files.push({path:provenance.path,gitBlobSha1:provenance.gitBlobSha1,bytes:provenance.bytes,sha256:provenance.sha256});
+  }
+  await verify();const receipt={version:1,kind:'green-bundled-knowledge-v1',runtimeSha,runtimeTree,files};
+  return {receipt,receiptSha256:hash(json(order(receipt)))};
+ };
+ return Object.freeze({runtimeSha,runtimeTree,keys:Object.freeze([...entries.keys()].sort()),read,verify,inventory});
+}
+export async function inspectGreenBundledKnowledge(options) {return (await createGreenBundledReader(options)).inventory();}
 
 /** Only configured REG HEAD/GET. No listing, mutation, redirects, supplier
  * endpoint, optional-empty-on-error conversion or credential-bearing errors. */
@@ -52,7 +107,7 @@ export function createGreenRuntimeReader({environment=process.env,fetcher=global
   &&typeof secretAccessKey==='string'&&secretAccessKey.length>0&&secretAccessKey.length<=1024&&!/[\r\n\x00]/.test(secretAccessKey),'credentials');
  need(typeof fetcher==='function','transport');
  return async({method,key,maxBytes})=>{
-  const cap=greenRuntimeObjectLimit(key);need(['HEAD','GET'].includes(method)&&maxBytes===cap,'read_scope');
+  const cap=greenRuntimeObjectLimit(key);need(!filesystemKnowledge(key)&&['HEAD','GET'].includes(method)&&maxBytes===cap,'read_scope');
   try {
    const signed=signRawGcS3Request({method,host:HOST,path:'/'+BUCKET+'/'+PREFIX+key,
     region:'us-east-1',accessKeyId,secretAccessKey,at:Date.now()});
@@ -137,12 +192,16 @@ function requiredCurrencies(editorial,records) {
  * finish repeats body hashes AND HEAD/GET metadata before the sealing receipt.
  * Shared roots may change only outside their selected Green/Japan projection.
  */
-export async function beginGreenRuntimeContext({outputDirectory,readObject,encyclopedia,sourceOfferIds,now=()=>new Date().toISOString()}={}) {
+export async function beginGreenRuntimeContext({outputDirectory,readObject,bundled,encyclopedia,sourceOfferIds,now=()=>new Date().toISOString()}={}) {
  need(typeof readObject==='function'&&typeof now==='function'&&REV.test(encyclopedia?.bindingReleaseSha??'')
   &&SHA.test(encyclopedia?.expectedIndexDigest??''),'arguments');
+ need(bundled&&REV.test(bundled.runtimeSha??'')&&REV.test(bundled.runtimeTree??'')
+  &&typeof bundled.read==='function'&&typeof bundled.verify==='function'&&Array.isArray(bundled.keys)
+  &&bundled.keys.every(bundledKnowledge)&&new Set(bundled.keys).size===bundled.keys.length,'bundled_capability');
+ const bundledKeys=[...bundled.keys].sort();
  need(Array.isArray(sourceOfferIds)&&sourceOfferIds.every(greenId)&&new Set(sourceOfferIds).size===sourceOfferIds.length,'source_ids');
  await directory(outputDirectory,true);const ids=new Set(sourceOfferIds),startedAt=now();need(iso(startedAt),'clock');
- const objects=new Map(),dataFiles=new Map();let finished=false;
+ await bundled.verify();const objects=new Map(),bundledObjects=new Map(),dataFiles=new Map();let finished=false;
  const observe=async key=>{
   const maxBytes=greenRuntimeObjectLimit(key);
   const one=async method=>{
@@ -162,6 +221,20 @@ export async function beginGreenRuntimeContext({outputDirectory,readObject,encyc
   need(!objects.has(key),'duplicate_capture');const observed=await observe(key);need(observed!==null||optional,'required_object_missing');
   const pin=observed===null?null:await write(outputDirectory,'evidence/objects/'+hash(key)+'.bin',observed.body);
   const row=observed===null?{key,absent:true,value:null,pin:null}:{key,...observed,value:parse(observed.body),pin};objects.set(key,row);return row;
+ };
+ const observeBundled=async key=>{
+  need(bundledKnowledge(key),'bundled_read_scope');const saved=await bundled.read({key,maxBytes:greenRuntimeObjectLimit(key)});
+  const body=Buffer.from(saved?.body??[]),provenance=saved?.provenance;
+  need(body.length>0&&body.length<=greenRuntimeObjectLimit(key)&&provenance?.source==='accepted-runtime-git'
+   &&provenance.runtimeSha===bundled.runtimeSha&&provenance.runtimeTree===bundled.runtimeTree
+   &&provenance.path==='data/'+key&&REV.test(provenance.gitBlobSha1??'')&&gitBlobHash(body)===provenance.gitBlobSha1
+   &&provenance.bytes===body.length&&provenance.sha256===hash(body),'bundled_provenance');
+  return {body,provenance:{...provenance}};
+ };
+ const captureBundled=async(key,use='filesystem')=>{
+  need(!bundledObjects.has(key),'duplicate_bundled_capture');
+  const saved=await observeBundled(key),pin=await write(outputDirectory,'evidence/bundled/'+hash(key)+'.bin',saved.body);
+  const row={key,...saved,pin,use,value:parse(saved.body)};bundledObjects.set(key,row);return row;
  };
  const data=async(key,bytes)=>{need(!dataFiles.has(key),'duplicate_data');const pin=await write(outputDirectory,'data/'+key,bytes);dataFiles.set(key,pin);};
  await concurrent([...FIXED.keys()],key=>capture(key));
@@ -184,29 +257,34 @@ export async function beginGreenRuntimeContext({outputDirectory,readObject,encyc
  await data('knowledge/encyclopedia/calculation-v1.json',index.body);
  for(const key of [MARKETS,EDITORIAL,PREVIEWS,MANAGEMENT])await data(key,json(selected(objects.get(key).value,key,ids).body));
  const editorial=selected(objects.get(EDITORIAL).value,EDITORIAL,ids).body,previews=selected(objects.get(PREVIEWS).value,PREVIEWS,ids).body;
- const manifest=objects.get(IDENTITY+'manifest.json').value;
+ const identityManifest=await captureBundled(IDENTITY+'manifest.json'),manifest=identityManifest.value;
  need(manifest?.schemaVersion===2&&manifest.workspace==='vehicle-encyclopedia-v2'&&object(manifest.collections),'identity_manifest');
- await data(IDENTITY+'manifest.json',objects.get(IDENTITY+'manifest.json').body);
+ await data(IDENTITY+'manifest.json',identityManifest.body);
  for(const [entity,plural] of [['brand','brands'],['model','models'],['variant','variants']]) {
   const group=manifest.collections[entity];need(object(group)&&positive(group.chunks)&&natural(group.records),'identity_chunks');
   const keys=Array.from({length:group.chunks},(_,i)=>IDENTITY+'chunks/'+plural+'-'+String(i+1).padStart(4,'0')+'.json');
-  const rows=await concurrent(keys,key=>capture(key));let count=0;
+  const rows=await concurrent(keys,key=>captureBundled(key));let count=0;
   for(const row of rows){need(row.value?.schemaVersion===2&&row.value.entityType===entity&&Array.isArray(row.value.records),'identity_chunk');count+=row.value.records.length;await data(row.key,row.body);}
   need(count===group.records,'identity_count');
  }
- const core=objects.get(CORE+'manifest.json').value;
+ const coreManifest=await captureBundled(CORE+'manifest.json'),core=coreManifest.value;
  need(core?.schemaVersion===1&&core.status==='ready'&&object(core.runtimeContract)&&core.runtimeContract.power30Min!==undefined&&object(core.files),'core_manifest');
- await data(CORE+'manifest.json',objects.get(CORE+'manifest.json').body);
+ await data(CORE+'manifest.json',coreManifest.body);
  for(const [plural,entity,countKey] of [['models','compiled_model','compiledCanonicalModels'],['variants','compiled_variant','compiledSourceVariants']]) {
   const names=core.files[plural];need(Array.isArray(names)&&names.length>0&&new Set(names).size===names.length
    &&names.every(name=>typeof name==='string'&&new RegExp('^chunks/'+plural+'-\\d{4,}\\.json$').test(name))&&natural(core.counts?.[countKey]),'core_chunks');
-  const rows=await concurrent(names.map(name=>CORE+name),key=>capture(key));let count=0;
+  const rows=await concurrent(names.map(name=>CORE+name),key=>captureBundled(key));let count=0;
   for(const row of rows){need(row.value?.schemaVersion===1&&row.value.entityType===entity&&Array.isArray(row.value.records),'core_chunk');count+=row.value.records.length;await data(row.key,row.body);}
   need(count===core.counts[countKey],'core_count');
  }
+ need(digest([...bundledObjects.keys()].sort())===digest(bundledKeys.filter(filesystemKnowledge)),'bundled_files_incomplete');
  for(const base of REFERENCES) {
   const index=await capture(base+'-index.json',{optional:true});
-  if(index.absent){const row=await capture(base+'.json');need(Array.isArray(row.value),'reference_base');await data(row.key,row.body);continue;}
+  if(index.absent){
+   const stored=await capture(base+'.json',{optional:true});
+   const row=stored.absent?await captureBundled(base+'.json','seed-after-confirmed-object-absence'):stored;
+   need(Array.isArray(row.value),'reference_base');await data(row.key,row.body);continue;
+  }
   const value=index.value;need(value?.version===1&&value.collection===path.posix.basename(base)&&positive(value.maxRecordsPerChunk)
    &&natural(value.total)&&Array.isArray(value.chunks),'reference_index');
   const seen=new Set();let count=0;
@@ -229,7 +307,7 @@ export async function beginGreenRuntimeContext({outputDirectory,readObject,encyc
  return {directory:outputDirectory,baseline:{bytes:Buffer.from(baseline.body),expectedSha256:baseline.sha256},baselinePin,
   requiredCurrencies:requiredCurrencies(editorial,savedRecords),
   discoveryFiles:[...dataFiles.values()].map(row=>({...row})),
-  discoveryAbsentPaths:[...objects.values()].filter(row=>row.absent).map(row=>row.key),
+  discoveryAbsentPaths:[...objects.values()].filter(row=>row.absent&&!dataFiles.has(row.key)).map(row=>row.key),
   async finish({verifiedNormalizedSnapshot,modelYears,fxBatch}) {
    need(!finished,'already_finished');finished=true;
    need(verifiedNormalizedSnapshot?.version===1&&iso(verifiedNormalizedSnapshot.updatedAt)
@@ -255,6 +333,14 @@ export async function beginGreenRuntimeContext({outputDirectory,readObject,encyc
      rechecked:after===null?null:{etag:after.etag,bytes:after.bytes,encoding:after.encoding,sha256:after.sha256,file:rechecked.file},
      effectiveSha256:first.absent?null:digest(selected(first.value,first.key,ids).effective),sharedObjectChanged:!first.absent&&first.sha256!==after?.sha256};
    });
+   await bundled.verify();
+   need(digest([...bundled.keys].sort())===digest(bundledKeys),'bundled_files_changed');
+   const bundledObservations=await concurrent([...bundledObjects.values()].sort((a,b)=>a.key.localeCompare(b.key)),async first=>{
+    const after=await observeBundled(first.key);
+    need(digest(after.provenance)===digest(first.provenance)&&after.body.equals(first.body),'inputs_changed');
+    return {key:first.key,use:first.use,...first.provenance,evidenceFile:first.pin.file,recheckedSha256:hash(after.body)};
+   });
+   await bundled.verify();
    await data(BASELINE,json(verifiedNormalizedSnapshot));await data('fees/exchange-rates.json',json(greenPricingStoredRates(fxBatch)));
    for(const pin of dataFiles.values()) {
     const filename=path.join(outputDirectory,pin.file),info=await fs.lstat(filename);
@@ -264,6 +350,7 @@ export async function beginGreenRuntimeContext({outputDirectory,readObject,encyc
    const receipt={version:1,kind:'green-runtime-inputs-v1',market:'green',startedAt,completedAt,
     encyclopedia:{...encyclopedia,bindingSha256:binding.sha256,indexSha256:index.sha256},baseline:baselinePin,
     sourceSnapshotSha256:digest(verifiedNormalizedSnapshot),fxReceiptSha256:fxBatch.receiptSha256,objects:observations,
+    bundledObjects:bundledObservations,bundledAuthority:'accepted-runtime-git',hostFilesystemEqualityClaim:false,
     dataFiles:[...dataFiles.values()].sort((a,b)=>a.file.localeCompare(b.file)),effectiveInputsRechecked:true,globalAtomicSnapshot:false,
     storageWrites:0,supplierRequests:0,publicationAuthority:false};
    const pin=await write(outputDirectory,'GREEN_RUNTIME_INPUTS.json',json(receipt));return {receipt,receiptSha256:pin.sha256,paths:{directory:outputDirectory,receipt:path.join(outputDirectory,pin.file)}};

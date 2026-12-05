@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "kind": "green-private-preparation-input-diagnostic-v1",
+  "nativeRunId": "47539840791",
+  "nativeJobId": "145735394906",
+  "workflowUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47539840791",
+  "evidenceSource": "native_job_log",
+  "report": {
+    "version": 1,
+    "kind": "green-native-private-preparation-v1",
+    "market": "green",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "5d2508ed9e2e2c90078c52acbba31d4055b7b27b",
+      "approvedSourceSha": "a494ad3af43fa783d6d5d5879decd06b836d6c48",
+      "markerPath": ".github/market-runs/catalog-next-green-preparation.json"
+    },
+    "owner": {
+      "runId": "47539840791",
+      "attempt": "1",
+      "revision": "5d2508ed9e2e2c90078c52acbba31d4055b7b27b"
+    },
+    "passed": false,
+    "completed": false,
+    "status": "failed",
+    "phase": "green_inputs_capture",
+    "minimumYear": null,
+    "intervalHours": 48,
+    "sourceRequests": 0,
+    "officialFxRequests": 0,
+    "pricingInputReadCalls": 14,
+    "storageReadCalls": 50,
+    "storageWriteCalls": 0,
+    "privacyChecks": 3,
+    "marketStateWrites": 0,
+    "hostRequests": 0,
+    "deletions": 0,
+    "published": false,
+    "activated": false,
+    "runtimeChanged": false,
+    "errorCode": "green_runtime_context_required_object_missing",
+    "initialInputAvailability": [
+      {
+        "key": "catalog-editorial/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "catalog/green-corner/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "catalog/knowledge-core/manifest.json",
+        "head": "absent",
+        "get": "absent"
+      },
+      {
+        "key": "catalog/vehicle-encyclopedia-v2/manifest.json",
+        "head": "absent",
+        "get": "absent"
+      },
+      {
+        "key": "knowledge/management-vehicle-parameters/v1/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "markets/markets.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "offer-calculation-previews/current.json",
+        "head": "present",
+        "get": "present"
+      }
+    ],
+    "finishedAt": "2026-12-05T16:05:45.351Z"
+  },
+  "confirmedAbsentInitialInputs": [
+    "catalog/knowledge-core/manifest.json",
+    "catalog/vehicle-encyclopedia-v2/manifest.json"
+  ]
+}

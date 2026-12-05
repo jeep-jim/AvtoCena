@@ -14,6 +14,7 @@ import {prepareGreenSavedGeneration,GREEN_PRICING_RUNTIME_SHA,GREEN_PRICING_RUNT
 const runtimeRoot=process.env.GREEN_TEST_RUNTIME_ROOT;
 assert.ok(runtimeRoot&&path.isAbsolute(runtimeRoot),'GREEN_TEST_RUNTIME_ROOT is mandatory');
 const hash=value=>createHash('sha256').update(value).digest('hex'),json=value=>Buffer.from(JSON.stringify(value));
+const blobHash=body=>createHash('sha1').update('blob '+body.length+'\0').update(body).digest('hex');
 const sourceIdentity={runId:'97531',attempt:'1',revision:'f'.repeat(40)};
 const encyclopedia={bindingReleaseSha:'b'.repeat(40),expectedIndexDigest:hash('{}')};
 const lot=(id,changes={})=>({id,isSold:false,location:'japan',subgroup:'auto',company:'Fixture',model:'Known',year:2020,
@@ -59,7 +60,18 @@ async function fixture(t,rows) {
   .map(([currency,[nominal,value]])=>'<Valute><CharCode>'+currency+'</CharCode><Nominal>'+nominal+'</Nominal><Value>'+value+'</Value></Valute>').join('')+'</ValCurs>';
  const input={sourceIdentity,sourceStorage,sourceCollectionSha:source.collection.sha256,runtimeRoot,runtimeSha:GREEN_PRICING_RUNTIME_SHA,
   runtimeTree:GREEN_PRICING_RUNTIME_TREE,encyclopedia,outputDirectory:path.join(parent,'prepared'),generationId:'gen_green_97532_1',
-  readObject:async input=>{readCalls.push(input);if(!Object.hasOwn(values,input.key))return null;const body=json(values[input.key]);
+  // Fixture data is explicit; the pricing implementation remains the real
+  // accepted1d checkout. Native preparation creates its own exact Git reader.
+  bundledInputs:{runtimeSha:GREEN_PRICING_RUNTIME_SHA,runtimeTree:GREEN_PRICING_RUNTIME_TREE,
+   keys:Object.keys(values).filter(key=>/^catalog\/(?:vehicle-encyclopedia-v2|knowledge-core)\//.test(key)
+    ||['catalog/power-reference/30-minute-power.json','catalog/power-knowledge/vehicles.json'].includes(key)),
+   async verify(){},async read({key}) {
+    assert.ok(Object.hasOwn(values,key));const body=json(values[key]);return {body,provenance:{source:'accepted-runtime-git',
+     runtimeSha:GREEN_PRICING_RUNTIME_SHA,runtimeTree:GREEN_PRICING_RUNTIME_TREE,path:'data/'+key,
+     gitBlobSha1:blobHash(body),bytes:body.length,sha256:hash(body)}};
+   }},
+  readObject:async input=>{readCalls.push(input);assert.ok(!/^catalog\/(?:vehicle-encyclopedia-v2|knowledge-core)\//.test(input.key));
+   if(!Object.hasOwn(values,input.key))return null;const body=json(values[input.key]);
    const meta={etag:'"'+hash(body)+'"',bytes:body.length,encoding:'identity'};return input.method==='HEAD'?meta:{...meta,body};},
   requestFx:async(url,options)=>{fxRequests++;assert.equal(url,'https://www.cbr.ru/scripts/XML_daily.asp');assert.equal(options.method,'GET');
    return new Response(xml,{headers:{'content-type':'application/xml'}});},

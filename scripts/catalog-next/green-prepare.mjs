@@ -6,7 +6,7 @@ import {spawn} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {openGreenSavedSource} from './green-saved-source.mjs';
 import {openGreenNormalizedSource} from './green-normalized-source.mjs';
-import {beginGreenRuntimeContext,captureGreenPricingFx} from './green-runtime-context.mjs';
+import {beginGreenRuntimeContext,captureGreenPricingFx,createGreenBundledReader} from './green-runtime-context.mjs';
 import {inspectGreenPricingRuntime,sealGreenPricingContext,openGreenPricingContext,runGreenPricingContextBatch} from './green-pricing-context.mjs';
 import {buildGreenGeneration} from './green-generation.mjs';
 
@@ -80,7 +80,7 @@ export async function discoverGreenModelYears({directory,runtimeRoot,runtimeSha,
  */
 export async function prepareGreenSavedGeneration({sourceIdentity,sourceStorage,sourceCollectionSha,runtimeRoot,
  runtimeSha=GREEN_PRICING_RUNTIME_SHA,runtimeTree=GREEN_PRICING_RUNTIME_TREE,encyclopedia,outputDirectory,
- generationId,readObject,requestFx=globalThis.fetch,now=()=>new Date().toISOString(),assertAuthority=async()=>{},
+ generationId,readObject,bundledInputs,requestFx=globalThis.fetch,now=()=>new Date().toISOString(),assertAuthority=async()=>{},
  onProgress=async()=>{},pricingTimeoutMs=300000}={}) {
  need(runtimeSha===GREEN_PRICING_RUNTIME_SHA&&runtimeTree===GREEN_PRICING_RUNTIME_TREE,'accepted_runtime');
  need(typeof assertAuthority==='function'&&typeof onProgress==='function'&&typeof readObject==='function'&&typeof requestFx==='function','capabilities');
@@ -97,8 +97,10 @@ export async function prepareGreenSavedGeneration({sourceIdentity,sourceStorage,
  need(ids.length===source.sourceCount&&new Set(ids).size===ids.length,'source_reconciliation');
  await fs.mkdir(outputDirectory,{mode:0o700});need(await fs.realpath(outputDirectory)===outputDirectory,'directory');
  const contextDirectory=path.join(outputDirectory,'pricing-context');
+ const bundled=bundledInputs??await createGreenBundledReader({runtimeRoot,runtimeSha,runtimeTree});
+ need(bundled.runtimeSha===runtimeSha&&bundled.runtimeTree===runtimeTree,'bundled_runtime_binding');
  await onProgress({phase:'green_inputs_capture',sourceRows:source.sourceCount,sourceObservedAt:source.sourceObservedAt});
- const materialized=await beginGreenRuntimeContext({outputDirectory:contextDirectory,encyclopedia,sourceOfferIds:ids,now,
+ const materialized=await beginGreenRuntimeContext({outputDirectory:contextDirectory,encyclopedia,sourceOfferIds:ids,now,bundled,
   readObject:async input=>{await assertAuthority();return readObject(input);}});
  await assertAuthority();
  const fxBatch=await captureGreenPricingFx({directory:contextDirectory,sourceObservedAt:source.sourceObservedAt,
