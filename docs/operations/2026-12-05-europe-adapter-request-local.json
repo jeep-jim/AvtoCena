@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "kind": "europe-adapter-request-local-proof-v1",
+  "date": "2026-12-05",
+  "baseSha": "8908cf2727e45403376d7489f9595273d776aff5",
+  "purpose": "Diagnose one exact historical normal request and its error response; not a collection or a bypass of refusal.",
+  "files": [
+    {
+      "path": "scripts/catalog-next/europe-source-observer.mjs",
+      "bytes": 20770,
+      "sha256": "84aa24cee2e77c7ca26c181cc9a842f67a1eec32449172c464732bb82bec2d54"
+    },
+    {
+      "path": "tests/catalog-next-europe-source-observer.test.mjs",
+      "bytes": 31655,
+      "sha256": "bd3d38b743f72e401e9b74bd88e78ffb8a05f97e87b8385f9a29d43ab1bb7e43"
+    },
+    {
+      "path": "scripts/catalog-next/europe-adapter-request-entry.mjs",
+      "bytes": 5195,
+      "sha256": "01338b8b00e050851fd77a1294faecd1e759f35df640783371d05f2c9474e4f8"
+    },
+    {
+      "path": "tests/catalog-next-europe-adapter-request-entry.test.mjs",
+      "bytes": 6986,
+      "sha256": "89efe7a63d7f50d4bcc28a228d68a04132ff971c76bad49fdc4f299508570bb4"
+    },
+    {
+      "path": ".github/workflows/catalog-next-europe-adapter-request.yml",
+      "bytes": 1889,
+      "sha256": "b12fb4d59fa2db902d7ea3a06bbc8f3735865a9d28740c8005626403bef8bc08"
+    },
+    {
+      "path": ".github/workflows/verify-europe-adapter-request.yml",
+      "bytes": 1435,
+      "sha256": "90f8347442411b435decd3756656bced2977310b2252b26fd1809dbd08a7766d"
+    }
+  ],
+  "tests": {
+    "observer": 17,
+    "nativeEntry": 6,
+    "sharedReadonlyInvocation": 6,
+    "total": 29,
+    "passed": 29,
+    "failed": 0,
+    "skipped": 0
+  },
+  "logSha256": "cfa15efb538abe23357b32baae4eabc0b0d645839630bd3dd4814632ad81e54f",
+  "review": {
+    "observer": "PASS by root",
+    "entryAndWorkflow": "PASS by independent peers"
+  },
+  "nativeProofPending": true,
+  "limits": {
+    "requests": 1,
+    "seconds": 30,
+    "successBodyBytes": 2097152,
+    "refusalBodyBytes": 65536,
+    "redirects": 0,
+    "retries": 0
+  },
+  "profile": "historical-first-shard-2026",
+  "selectionPolicyApplied": false,
+  "sourceCompleteness": false,
+  "newProviderRequests": 0,
+  "storageRequests": 0,
+  "runtimeChanged": false,
+  "europeConnected": false
+}

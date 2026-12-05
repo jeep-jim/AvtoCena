@@ -11,6 +11,11 @@ export const EUROPE_SOURCE_OBSERVER_LIMITS = Object.freeze({
   maxReportBytes: 16_384,
 });
 const SOURCE_ID = 'mobile_de_open';
+const ADAPTER_REQUEST_PROFILE = 'historical-first-shard-2026';
+// The exact adapter file is identical in historical74f, installed1d and the
+// reviewed controller. This pin identifies the request, not current access.
+const HISTORICAL_ADAPTER_SHA256 = 'aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36';
+const REFUSAL_BODY_BYTES = 65_536;
 const SOURCE_ORIGIN = 'https://www.mobile.de';
 const SEARCH_ORIGIN = 'https://suchen.mobile.de';
 const HEADERS = Object.freeze({
@@ -33,19 +38,35 @@ class ObservationFailure extends Error {
 }
 
 export function checkedEuropeSourceObserverConfig(value) {
-  if (!record(value) || Object.getPrototypeOf(value) !== Object.prototype
-    || Object.keys(value).sort().join(',') !== 'marketSelection,purpose,sourceId,version') fail('configuration');
+  if (!record(value) || Object.getPrototypeOf(value) !== Object.prototype) fail('configuration');
+  const keys = Object.keys(value).sort().join(',');
+  if (!['marketSelection,purpose,sourceId,version',
+    'marketSelection,purpose,requestProfile,sourceId,version'].includes(keys)) fail('configuration');
   const fields = Object.fromEntries(Object.keys(value).map(key => [key, Object.getOwnPropertyDescriptor(value, key)]));
   if (Object.values(fields).some(field => !Object.hasOwn(field, 'value'))
-    || fields.version.value !== 1 || fields.purpose.value !== 'access-schema-only'
     || fields.sourceId.value !== SOURCE_ID || fields.marketSelection.value !== null) fail('configuration');
-  return Object.freeze({ version: 1, purpose: 'access-schema-only', sourceId: SOURCE_ID, marketSelection: null });
+  if (keys === 'marketSelection,purpose,sourceId,version'
+    && fields.version.value === 1 && fields.purpose.value === 'access-schema-only') {
+    return Object.freeze({ version: 1, purpose: 'access-schema-only', sourceId: SOURCE_ID, marketSelection: null });
+  }
+  if (keys === 'marketSelection,purpose,requestProfile,sourceId,version'
+    && fields.version.value === 2 && fields.purpose.value === 'adapter-request-compatibility'
+    && fields.requestProfile.value === ADAPTER_REQUEST_PROFILE) {
+    return Object.freeze({ version: 2, purpose: 'adapter-request-compatibility', sourceId: SOURCE_ID,
+      marketSelection: null, requestProfile: ADAPTER_REQUEST_PROFILE });
+  }
+  fail('configuration');
 }
 
-function requestUrl() {
+function requestUrl(config) {
   const classic = new URL('/fahrzeuge/search.html', SEARCH_ORIGIN);
+  if (config.version === 2) classic.searchParams.set('dam', 'false');
   classic.searchParams.set('isSearchRequest', 'true');
   classic.searchParams.set('vc', 'Car');
+  if (config.version === 2) {
+    classic.searchParams.set('fr', '2026:2026');
+    classic.searchParams.set('pw', '1:85');
+  }
   classic.searchParams.set('pageNumber', '1');
   const api = new URL('/consumer/api/search/srp', SOURCE_ORIGIN);
   api.searchParams.set('url', classic.toString());
@@ -85,6 +106,37 @@ function contentType(value) {
   const mime = value.split(';', 1)[0].trim().toLowerCase();
   if (mime === 'application/json' || /^application\/[a-z0-9.+-]+\+json$/.test(mime)) return 'json';
   return mime === 'text/html' || mime === 'application/xhtml+xml' ? 'html' : 'other';
+}
+
+function refusalServerFamily(headers) {
+  let value;
+  try { value = headers.get('server'); } catch { return 'other'; }
+  if (value === null || value === undefined || value === '') return 'missing';
+  if (typeof value !== 'string' || value.length > 128) return 'other';
+  const server = value.trim().toLowerCase();
+  if (server === 'cloudflare') return 'cloudflare';
+  if (['akamai', 'akamaighost', 'akamainetstorage'].includes(server)) return 'akamai';
+  return 'other';
+}
+
+/** These are bounded response markers, not an attribution of the refusal's
+ * underlying cause or permission to challenge, authenticate or retry. */
+function refusalClassification(bytes, serverFamily) {
+  let text;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return 'unknown'; }
+  const cloudflare = serverFamily === 'cloudflare' || /\bcloudflare\b/i.test(text);
+  const denied = /\b(?:access[ _-]+denied|permission[ _-]+denied|forbidden|unauthorized|not[ _-]+authorized)\b/i.test(text);
+  if (cloudflare && /cf-chl-|_cf_chl_opt|\/cdn-cgi\/challenge-platform\/|\bcaptcha\b|just a moment|checking your browser|verify you are human/i.test(text)) {
+    return 'cloudflare_challenge';
+  }
+  if (cloudflare && (denied || /\berror(?:[ _-]+code)?\s*:?\s*1020\b/i.test(text))) return 'cloudflare_access_denied';
+  if (denied && (serverFamily === 'akamai' || /\bakamai\b|errors\.edgesuite\.net/i.test(text))) return 'akamai_access_denied';
+  try {
+    const value = JSON.parse(text);
+    if (record(value) && ((Object.hasOwn(value, 'error') && value.error !== null && value.error !== false)
+      || (Array.isArray(value.errors) && value.errors.length > 0))) return 'json_error';
+  } catch { /* An incomplete prefix or non-JSON response stays a marker-only diagnosis. */ }
+  return denied ? 'permission_denied' : 'unknown';
 }
 const hasValue = value => typeof value === 'string' ? value.trim().length > 0 : typeof value === 'number' && Number.isFinite(value);
 const positive = value => (typeof value === 'number' || typeof value === 'string') && Number.isFinite(Number(value)) && Number(value) > 0;
@@ -146,6 +198,9 @@ function schemaSummary(value) {
  * fetcher/clock are injectable for offline tests; no retry, next page or VIP exists. */
 export async function runEuropeSourceObserver({ config, fetcher = globalThis.fetch, clock = Date.now } = {}) {
   let phase = 'configuration', errorCode = null, transport = null, sourceShape = null, configSha256 = null;
+  let checkedConfig = null;
+  let refusalDiagnosis = null;
+  const refusalChunks = [];
   let started = null, finished = null, requests = 0, timer, reader, timedOut = false, bodyComplete = false;
   const http = { status: null, contentType: 'missing', declaredBytes: null, bytesRead: 0, retainedBytes: 0, sha256: null };
   const controller = new AbortController();
@@ -159,7 +214,8 @@ export async function runEuropeSourceObserver({ config, fetcher = globalThis.fet
   };
   try {
     started = now();
-    configSha256 = digest(JSON.stringify(checkedEuropeSourceObserverConfig(config)));
+    checkedConfig = checkedEuropeSourceObserverConfig(config);
+    configSha256 = digest(JSON.stringify(checkedConfig));
     if (typeof fetcher !== 'function') fail('configuration');
     const timeout = new Promise((_, reject) => {
       timer = setTimeout(() => {
@@ -168,7 +224,7 @@ export async function runEuropeSourceObserver({ config, fetcher = globalThis.fet
     });
     const observe = async () => {
       phase = 'request'; active();
-      const url = requestUrl(); requests++;
+      const url = requestUrl(checkedConfig); requests++;
       const response = await fetcher(url, { method: 'GET', headers: { ...HEADERS }, redirect: 'error',
         credentials: 'omit', cache: 'no-store', signal: controller.signal });
       active(); phase = 'headers';
@@ -178,7 +234,38 @@ export async function runEuropeSourceObserver({ config, fetcher = globalThis.fet
       http.status = status;
       http.contentType = contentType(response.headers.get('content-type'));
       if (response.redirected || (response.url && response.url !== url)) fail('redirect_refused');
-      if ([401, 403, 429].includes(status)) fail('access_refused');
+      if ([401, 403, 429].includes(status)) {
+        if (checkedConfig.version === 2) {
+          refusalDiagnosis = { version: 1, maxBodyBytes: REFUSAL_BODY_BYTES, bytesRead: 0, sha256: null,
+            bodyComplete: false, readStatus: 'reader_unavailable', classification: 'unknown',
+            serverFamily: refusalServerFamily(response.headers) };
+          phase = 'refusal_body';
+          // BYOB is required: a default reader may deliver a chunk larger than
+          // the remaining allowance. There is deliberately no fallback reader.
+          try { reader = response.body?.getReader({ mode: 'byob' }); } catch { /* reported below */ }
+          if (!reader) fail('access_refused');
+          refusalDiagnosis.readStatus = 'read_failed';
+          while (http.bytesRead < REFUSAL_BODY_BYTES) {
+            active();
+            const allowance = Math.min(8192, REFUSAL_BODY_BYTES - http.bytesRead);
+            const part = await reader.read(new Uint8Array(allowance));
+            active();
+            if (!part || typeof part.done !== 'boolean'
+              || (part.value !== undefined && !(part.value instanceof Uint8Array))
+              || (part.value?.byteLength ?? 0) > allowance
+              || (!part.done && !part.value?.byteLength)) fail('response_body');
+            if (part.value?.byteLength) {
+              refusalChunks.push(Buffer.from(part.value));
+              http.bytesRead += part.value.byteLength; http.retainedBytes += part.value.byteLength;
+            }
+            if (part.done) {
+              bodyComplete = true; refusalDiagnosis.readStatus = 'complete'; break;
+            }
+          }
+          if (!bodyComplete) refusalDiagnosis.readStatus = 'prefix_limit';
+        }
+        fail('access_refused');
+      }
       if (status !== 200) fail('http_status');
       const declared = response.headers.get('content-length');
       if (declared !== null) {
@@ -223,7 +310,8 @@ export async function runEuropeSourceObserver({ config, fetcher = globalThis.fet
   } catch (error) {
     const failureCode = errorField(error, 'code');
     const known = !utilTypes.isProxy(error) && error instanceof ObservationFailure && FAILURE_CODES.has(failureCode);
-    errorCode = timedOut ? 'timeout' : known ? failureCode : 'transport';
+    errorCode = refusalDiagnosis ? 'access_refused' : timedOut ? 'timeout' : known ? failureCode : 'transport';
+    if (refusalDiagnosis && (timedOut || (known && failureCode === 'timeout'))) refusalDiagnosis.readStatus = 'timeout';
     if (!known && !timedOut) transport = transportSummary(error);
   } finally {
     clearTimeout(timer); controller.abort();
@@ -231,9 +319,20 @@ export async function runEuropeSourceObserver({ config, fetcher = globalThis.fet
     if (reader) { try { reader.releaseLock(); } catch { /* a timed-out read may still be settling */ } }
     try { finished = now(); } catch { errorCode ||= 'clock'; }
   }
+  const adapterCompatibility = checkedConfig?.version === 2;
+  if (refusalDiagnosis) {
+    const bytes = Buffer.concat(refusalChunks, http.retainedBytes);
+    http.sha256 = bytes.length || bodyComplete ? digest(bytes) : null;
+    refusalDiagnosis = { ...refusalDiagnosis, bytesRead: http.bytesRead, sha256: http.sha256, bodyComplete,
+      classification: refusalClassification(bytes, refusalDiagnosis.serverFamily) };
+  }
   const report = {
     version: 1, kind: 'europe-mobile-source-observation-v1', market: 'europe', sourceId: SOURCE_ID,
-    purpose: 'access-schema-only', notMarketSelection: true, selectionPolicyApplied: false, sourceCompleteness: false,
+    purpose: checkedConfig?.purpose ?? 'access-schema-only',
+    ...(adapterCompatibility ? { subsetDiagnostic: true, requestProfile: ADAPTER_REQUEST_PROFILE,
+      adapterSha256: HISTORICAL_ADAPTER_SHA256 } : {}),
+    ...(refusalDiagnosis ? { refusalDiagnosis } : {}),
+    notMarketSelection: true, selectionPolicyApplied: false, sourceCompleteness: false,
     passed: errorCode === null && phase === 'complete', status: errorCode === null && phase === 'complete' ? 'observed'
       : ['access_refused', 'source_challenge', 'redirect_refused'].includes(errorCode) ? 'refused' : 'failed',
     phase, errorCode, transport,
@@ -242,7 +341,8 @@ export async function runEuropeSourceObserver({ config, fetcher = globalThis.fet
     elapsedMs: started === null || finished === null ? null : Math.max(0, finished - started),
     configSha256, limits: { ...EUROPE_SOURCE_OBSERVER_LIMITS },
     requestScope: { method: 'GET', endpoint: 'mobile_consumer_srp', vehicleClass: 'Car', page: 1,
-      yearFilterApplied: false, powerFilterApplied: false, engineFilterApplied: false, damageFilterApplied: false },
+      yearFilterApplied: adapterCompatibility, powerFilterApplied: adapterCompatibility,
+      engineFilterApplied: false, damageFilterApplied: adapterCompatibility },
     providerRequests: requests, retries: 0, nextPageRequests: 0, vipRequests: 0, redirectsFollowed: 0,
     storageReads: 0, storageWrites: 0, hostRequests: 0, publicationWrites: 0, sourceMutations: 0,
     bodyComplete, http, sourceShape,
