@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "kind": "georgia-myauto-saved-search-discovery-evidence-v1",
+  "runId": "47545977558",
+  "jobId": "145754563790",
+  "markerSha": "a5fa21673fcf24509ebb87e7c00b2ffb437c99f1",
+  "approvedSourceSha": "fbebe51a1e70ef4f910b98ac9a10ecf9d35dc5c2",
+  "nativePassed": true,
+  "sourceBinding": {
+    "identity": {
+      "runId": "47542732011",
+      "attempt": "1",
+      "revision": "8c6291a299c7f43b73eadf9bbe4d011804855a89"
+    },
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47542732011/1/source/",
+    "collectionSha256": "972d09408b557ad76d57c3b49ed333ca093a68b00965ed48719838459b754972",
+    "sequence": 2,
+    "rawSha256": "c2c60bb94c2ae604a2fbb89d94faf1d400dfde2d16e5b4bdf50ad6486a25d66d",
+    "bytes": 1030614,
+    "sourceObservedAt": "2026-12-05T16:34:51.015Z",
+    "verifiedObjects": 6
+  },
+  "reportSha256": "c989121ddfdced623335985b92a61b20de811111c86449438c1d055fbb8da070",
+  "artifact": {
+    "id": 15943507278,
+    "sha256": "725c5368090dce531dabc028690f8b1e2cbf07688fe3c9e5e728af9c4a23ab85",
+    "downloadVerified": true
+  },
+  "summary": {
+    "forms": 6,
+    "controls": 162,
+    "scripts": 48,
+    "requestShapes": 7
+  },
+  "forms": [
+    {
+      "ordinal": 1,
+      "method": "GET",
+      "action": {
+        "status": "same_myauto_public",
+        "host": "myauto.ge",
+        "pathShape": "/en/s/",
+        "path": "/en/s/",
+        "queryNames": [],
+        "numericFilters": {},
+        "fragmentWithheld": false,
+        "queryValuesWithheld": true
+      },
+      "filters": []
+    },
+    {
+      "ordinal": 2,
+      "method": "GET",
+      "action": {
+        "status": "same_myauto_public",
+        "host": "myauto.ge",
+        "pathShape": "/en/s/",
+        "path": "/en/s/",
+        "queryNames": [],
+        "numericFilters": {},
+        "fragmentWithheld": false,
+        "queryValuesWithheld": true
+      },
+      "filters": []
+    },
+    {
+      "ordinal": 3,
+      "method": "GET",
+      "action": {
+        "status": "same_myauto_public",
+        "host": "myauto.ge",
+        "pathShape": "/en/s/",
+        "path": "/en/s/",
+        "queryNames": [],
+        "numericFilters": {},
+        "fragmentWithheld": false,
+        "queryValuesWithheld": true
+      },
+      "filters": [
+        {
+          "name": "for_rent",
+          "available2015": false,
+          "current2015": false
+        },
+        {
+          "name": "year_from",
+          "available2015": true,
+          "current2015": false
+        },
+        {
+          "name": "year_to",
+          "available2015": true,
+          "current2015": false
+        },
+        {
+          "name": "currency_id",
+          "available2015": false,
+          "current2015": false
+        }
+      ]
+    },
+    {
+      "ordinal": 4,
+      "method": "GET",
+      "action": {
+        "status": "same_myauto_public",
+        "host": "myauto.ge",
+        "pathShape": "/en/s",
+        "path": "/en/s",
+        "queryNames": [],
+        "numericFilters": {},
+        "fragmentWithheld": false,
+        "queryValuesWithheld": true
+      },
+      "filters": [
+        {
+          "name": "year_from",
+          "available2015": true,
+          "current2015": false
+        },
+        {
+          "name": "year_to",
+          "available2015": true,
+          "current2015": false
+        }
+      ]
+    },
+    {
+      "ordinal": 5,
+      "method": "POST",
+      "action": {
+        "status": "same_myauto_public",
+        "host": "myauto.ge",
+        "pathShape": "/en/:segment/:segment",
+        "queryNames": [],
+        "numericFilters": {},
+        "fragmentWithheld": false,
+        "queryValuesWithheld": true
+      },
+      "filters": []
+    },
+    {
+      "ordinal": 6,
+      "method": "GET",
+      "action": {
+        "status": "same_myauto_public",
+        "host": "myauto.ge",
+        "pathShape": "/en/s",
+        "path": "/en/s",
+        "queryNames": [],
+        "numericFilters": {},
+        "fragmentWithheld": false,
+        "queryValuesWithheld": true
+      },
+      "filters": [
+        {
+          "name": "year_from",
+          "available2015": true,
+          "current2015": false
+        },
+        {
+          "name": "year_to",
+          "available2015": true,
+          "current2015": false
+        }
+      ]
+    }
+  ],
+  "providerRequests": 0,
+  "sshSessions": 0,
+  "storageWrites": 0,
+  "activated": false,
+  "sourceCompleteness": false
+}

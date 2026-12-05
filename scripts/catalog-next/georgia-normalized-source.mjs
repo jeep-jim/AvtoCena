@@ -1,0 +1,184 @@
+import {createHash} from 'node:crypto';
+
+export const GEORGIA_OWN_SOURCE_IDS=Object.freeze(['autopapa_georgia_open','myauto_georgia_list']);
+export const GEORGIA_RAW_ROW_KIND='georgia-observed-listing-row-v1';
+export const GEORGIA_SOURCE_FACT_FIELDS=Object.freeze(['make','model','title','year','sourcePrice','sourceCurrency','mileageKm',
+  'engineCc','fuel','powerHp','powerKw','transmission','bodyType','sourcePublishedAt']);
+const SHA=/^[a-f0-9]{64}$/,NATIVE=/^[1-9]\d{0,31}$/;
+const need=(value,code)=>{if(!value)throw Error('georgia_normalized_source_'+code);};
+const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const exact=(value,keys)=>object(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
+const label=value=>typeof value==='string'&&value.trim()?value.trim():null;
+const number=value=>typeof value==='number'&&Number.isFinite(value)&&value>0?value:null;
+const CURRENCIES=new Set(['USD','GEL','EUR']);
+function freeze(value) {if(value&&typeof value==='object'&&!Object.isFrozen(value)){Object.freeze(value);for(const child of Object.values(value))freeze(child);}return value;}
+export function georgiaStableOfferId(sourceId,sourceOfferId) {
+  need(GEORGIA_OWN_SOURCE_IDS.includes(sourceId)&&typeof sourceOfferId==='string'&&NATIVE.test(sourceOfferId),'identity');
+  return hash(sourceId+':'+sourceOfferId).slice(0,24);
+}
+function sourceUrl(row) {
+  let url;try{url=new URL(row.detailUrl);}catch{throw Error('georgia_normalized_source_detail_url');}
+  need(url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&!url.search&&!url.hash,'detail_url');
+  const match=row.sourceId==='autopapa_georgia_open'&&url.hostname==='autopapa.ge'
+    ?/^\/en\/usd\/[^/?#]+\/[^/?#]+\/([1-9]\d{4,})\/?$/.exec(url.pathname)
+    :row.sourceId==='myauto_georgia_list'&&['www.myauto.ge','myauto.ge'].includes(url.hostname)
+      ?/^\/en\/pr\/([1-9]\d*)\/[^/?#]+\/?$/.exec(url.pathname):null;
+  need(match&&match[1]===row.sourceOfferId&&url.href===row.detailUrl,'detail_binding');return url.href;
+}
+function fact(row,key) {
+  if(!Object.hasOwn(row.facts,key))return {status:'missing',value:null,rawValues:[]};
+  const value=row.facts[key];need(exact(value,['status','value','rawValues'])
+    &&['exact','missing','ambiguous','conflict'].includes(value.status)&&Array.isArray(value.rawValues)
+    &&value.rawValues.every(token=>typeof token==='string')
+    &&(value.status==='exact'?value.value!==null&&value.value!==undefined&&value.rawValues.length>0:value.value===null),'fact');
+  return value;
+}
+function photo(value,baseline=false) {
+  if(typeof value!=='string')return false;
+  if(baseline&&/^\/api\/(?:site-media|catalog\/images)\/[a-f0-9]{64}$/.test(value))return true;
+  try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&!url.hash
+    &&!url.searchParams.keys().some(key=>/token|signature|credential|key|session|auth/i.test(key));}catch{return false;}
+}
+function sourceImage(url) {return {id:hash(url),url,objectKey:'',checksum:'',size:0,mimeType:''};}
+function date(value) {
+  if(iso(value))return value;
+  if(typeof value==='string'&&/^\d{4}-\d\d-\d\d$/.test(value)&&Number.isFinite(Date.parse(value))
+    &&new Date(value).toISOString().slice(0,10)===value)return value;
+  return null;
+}
+function fuelKind(value) {
+  if(value==='electric'||value==='ev')return 'electric';
+  if(['hybrid','plug-in hybrid','plug in hybrid','phev'].includes(value))return 'other_hybrid';
+  if(['petrol','gasoline','diesel','petrol/gas','lpg','gas'].includes(value))return 'combustion';
+  return 'unknown';
+}
+function identity(row) {
+  return object(row)&&GEORGIA_OWN_SOURCE_IDS.includes(row.sourceId)&&typeof row.sourceOfferId==='string'&&NATIVE.test(row.sourceOfferId)
+    &&row.id===georgiaStableOfferId(row.sourceId,row.sourceOfferId)&&row.market==='georgia'&&row.offerType==='fixed';
+}
+function preserve(offer,old,observedAt) {
+  const report={baselineMatched:false,fields:[],identityConflicts:[],photos:offer.images.length?'source':'missing'};
+  if(!old)return report;
+  need(identity(old)&&old.id===offer.id,'baseline_identity');
+  report.identityConflicts=['make','model','year'].filter(key=>offer[key]!==null&&offer[key]!==''&&old[key]!==null&&old[key]!==undefined
+    &&old[key]!==''&&offer[key]!==old[key]);
+  if(report.identityConflicts.length||!offer.make||!offer.model||offer.year===null
+    ||offer.make!==old.make||offer.model!==old.model||offer.year!==old.year)return report;
+  report.baselineMatched=true;
+  if(date(old.firstSeenAt)&&Date.parse(old.firstSeenAt)<=Date.parse(observedAt)){offer.firstSeenAt=old.firstSeenAt;report.fields.push('firstSeenAt');}
+  // Historical source facts are copied only with their explicit exact evidence.
+  // No old price/status, unknown-year rescue, default fuel or inferred power.
+  for(const key of ['engineCc','powerHp','powerKw','mileageKm']) {
+    if(offer[key]!==undefined)continue;const value=old[key],proof=old.operational?.semanticEvidence?.[key];
+    if((key==='mileageKm'?typeof value==='number'&&Number.isFinite(value)&&value>=0:number(value)!==null)
+      &&object(proof)&&proof.status==='exact'&&proof.value===value&&Array.isArray(proof.rawValues)&&proof.rawValues.length>0
+      &&proof.rawValues.every(token=>typeof token==='string')) {
+      offer[key]=value;offer.operational.semanticEvidence[key]=structuredClone(proof);report.fields.push(key);
+    }
+  }
+  if(offer.powerHp!==undefined||offer.powerKw!==undefined){offer.powerDataConfidence='source_exact';offer.powerDataSource=offer.sourceId;}
+  if(!offer.images.length&&Array.isArray(old.images)) {
+    const images=old.images.filter(image=>object(image)&&typeof image.id==='string'&&image.id.length>0&&photo(image.url,true));
+    if(images.length){offer.images=structuredClone(images);report.fields.push('images');report.photos='baseline';}
+  }
+  return report;
+}
+
+/** Converts exactly observed canonical facts, including unknown fields and
+ * pre-2015 rows. Admission belongs to the later generation ledger. No source
+ * request, FX, active calculator, page/car/photo quota or legacy adapter runs. */
+export function normalizeGeorgiaSavedRow(raw,observedAt,{baselineOffer=null}={}) {
+  need(object(raw)&&raw.version===1&&raw.kind===GEORGIA_RAW_ROW_KIND&&GEORGIA_OWN_SOURCE_IDS.includes(raw.sourceId)
+    &&typeof raw.sourceOfferId==='string'&&NATIVE.test(raw.sourceOfferId)&&object(raw.facts)
+    &&Array.isArray(raw.imageUrls)&&raw.imageUrls.every(value=>typeof value==='string')
+    &&['present','sold','removed','unknown'].includes(raw.listingStatus)&&iso(observedAt),'raw_row');
+  const url=sourceUrl(raw),facts=Object.fromEntries(GEORGIA_SOURCE_FACT_FIELDS.map(key=>[key,fact(raw,key)]));
+  const value=key=>facts[key].status==='exact'?facts[key].value:null,reasons=[];
+  const sourceYear=value('year'),year=Number.isSafeInteger(sourceYear)&&sourceYear>0&&sourceYear<=Number(observedAt.slice(0,4))+1?sourceYear:null;
+  const currency=label(value('sourceCurrency')),sourceAmount=number(value('sourcePrice'));
+  const known=sourceAmount!==null&&CURRENCIES.has(currency),images=[...new Set(raw.imageUrls.filter(url=>photo(url)))].map(sourceImage);
+  const sourceFuel=label(value('fuel')),fuel=sourceFuel&&!/^(?:unknown|n\/?a|null|undefined|неизвестн[оыа]?|[-—])$/i.test(sourceFuel)?sourceFuel:null;
+  const offer={id:georgiaStableOfferId(raw.sourceId,raw.sourceOfferId),sourceId:raw.sourceId,sourceOfferId:raw.sourceOfferId,
+    market:'georgia',offerType:'fixed',status:raw.listingStatus==='present'?'active':raw.listingStatus==='unknown'?'stale':raw.listingStatus,
+    make:label(value('make'))??'',model:label(value('model'))??'',year,trim:label(value('title'))??'',
+    sourcePrice:known?sourceAmount:null,sourceCurrency:currency,priceMode:'fixed',images,totalRub:null,calculationStatus:'needs_data',
+    firstSeenAt:observedAt,updatedAt:observedAt,operational:{sourceUrl:url,
+      sourceVenueName:raw.sourceId==='autopapa_georgia_open'?'AutoPapa Georgia':'MyAuto Georgia',
+      savedSourceObservedAt:observedAt,semanticEvidence:structuredClone(facts),fuelDefaultBlocked:fuel===null}};
+  for(const key of ['engineCc','powerHp','powerKw'])if(number(value(key))!==null)offer[key]=value(key);
+  if(typeof value('mileageKm')==='number'&&Number.isFinite(value('mileageKm'))&&value('mileageKm')>=0)offer.mileageKm=value('mileageKm');
+  for(const key of ['transmission','bodyType'])if(label(value(key)))offer[key]=label(value(key));
+  if(fuel){offer.fuel=fuel;offer.powertrainKind=fuelKind(fuel.toLowerCase());delete offer.operational.fuelDefaultBlocked;}
+  else offer.powertrainKind='unknown';
+  if(offer.powerHp!==undefined||offer.powerKw!==undefined){offer.powerDataConfidence='source_exact';offer.powerDataSource=raw.sourceId;}
+  if(date(value('sourcePublishedAt')))offer.operational.sourcePublishedAt=value('sourcePublishedAt');
+  const preservation=preserve(offer,baselineOffer,observedAt);
+  if(!offer.make)reasons.push('unknown_make');if(!offer.model)reasons.push('unknown_model');
+  if(year===null)reasons.push(sourceYear===null?'unknown_year':'invalid_year');else if(year<2015)reasons.push('below_owner_year_scope');
+  if(!currency)reasons.push('unknown_currency');else if(!CURRENCIES.has(currency))reasons.push('unsupported_currency');
+  if(sourceAmount===null)reasons.push(value('sourcePrice')===null?'unknown_source_price':'invalid_source_price');
+  if(!offer.images.length)reasons.push('missing_photos');if(!fuel)reasons.push('unknown_fuel');
+  if(raw.imageUrls.some(url=>!photo(url)))reasons.push('unusable_source_photo_urls');
+  if(raw.listingStatus!=='present')reasons.push(raw.listingStatus==='unknown'?'unknown_source_status':'inactive_source_status');
+  if(preservation.identityConflicts.length)reasons.push('baseline_identity_conflict');
+  return freeze({id:offer.id,sourceId:offer.sourceId,sourceOfferId:offer.sourceOfferId,offer,
+    disposition:known?'source_price_known':'unpriced',sourcePriceKnown:known,needsSpecs:reasons.some(reason=>
+      ['unknown_make','unknown_model','unknown_year','invalid_year','unknown_fuel','missing_photos','baseline_identity_conflict'].includes(reason)),
+    reasons,preservation});
+}
+function baselineAt(input) {
+  if(input===null)return {items:new Map(),pin:null};
+  need(exact(input,['bytes','expectedSha256'])&&input.bytes instanceof Uint8Array&&SHA.test(input.expectedSha256??''),'baseline_input');
+  const bytes=Buffer.from(input.bytes);need(hash(bytes)===input.expectedSha256,'baseline_digest');let value;
+  try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw Error('georgia_normalized_source_baseline_json');}
+  need(object(value)&&value.version===1&&date(value.updatedAt)&&Number.isSafeInteger(value.sourceCount)&&value.sourceCount>=0
+    &&Array.isArray(value.items)&&value.items.length<=value.sourceCount,'baseline_shape');
+  const items=new Map();for(const row of value.items){need(identity(row)&&!items.has(row.id),'baseline_identity');items.set(row.id,freeze(row));}
+  return {items,pin:{sha256:input.expectedSha256,bytes:bytes.length,updatedAt:value.updatedAt,sourceCount:value.sourceCount,itemCount:value.items.length}};
+}
+
+/** The source opener validates every provider page and its actual terminal
+ * proof before yielding. Normalization has a single-use exhaustive iterator;
+ * completion is unavailable if any raw ID is dropped, duplicated or changed.
+ * `baseline` is explicit: null, or independently pinned legacy snapshot bytes.
+ */
+export async function openGeorgiaNormalizedSource({identity:sourceIdentity,storage,expectedCollectionSha256,baseline,openSource}={}) {
+  const prior=baselineAt(baseline);
+  const opener=openSource??(await import('./georgia-saved-source.mjs')).openGeorgiaSavedSource;
+  const saved=await opener({identity:sourceIdentity,storage,expectedCollectionSha256});
+  need(object(saved)&&saved.market==='georgia'&&saved.captureComplete===true&&saved.collection?.sha256===expectedCollectionSha256
+    &&SHA.test(expectedCollectionSha256??'')&&same(saved.identity,sourceIdentity)&&iso(saved.sourceObservedAt)
+    &&Number.isSafeInteger(saved.sourceCount)&&saved.sourceCount>=0&&Array.isArray(saved.providers)
+    &&saved.pages&&typeof saved.pages[Symbol.asyncIterator]==='function','source_binding');
+  const {pages,...summary}=saved,seen=new Set();let completion=null;
+  const rows=async function*() {
+    const counts={rows:0,sourcePriceKnown:0,unpriced:0,needsSpecs:0,unknownYear:0,before2015:0,baselineMatched:0};
+    const providers=Object.fromEntries(GEORGIA_OWN_SOURCE_IDS.map(sourceId=>[sourceId,0]));
+    for await(const page of pages) {
+      need(GEORGIA_OWN_SOURCE_IDS.includes(page.sourceId)&&Number.isSafeInteger(page.pageNumber)&&page.pageNumber>0
+        &&iso(page.receivedAt)&&Date.parse(page.receivedAt)<=Date.parse(saved.sourceObservedAt)
+        &&SHA.test(page.receiptSha256??'')&&object(page.rawPin)&&SHA.test(page.rawPin.sha256??'')
+        &&page.rawPin.key===storage.root+'raw/'+(page.sourceId==='autopapa_georgia_open'?'autopapa-list':'myauto-list')+'/'+page.pageNumber+'.bin'
+        &&Number.isSafeInteger(page.rawPin.bytes)&&page.rawPin.bytes>=0
+        &&Array.isArray(page.items),'page_binding');
+      for(const [rowIndex,raw]of page.items.entries()) {
+        need(raw.sourceId===page.sourceId,'row_provider');const id=georgiaStableOfferId(raw.sourceId,raw.sourceOfferId);need(!seen.has(id),'duplicate_id');seen.add(id);
+        const row=normalizeGeorgiaSavedRow(raw,page.receivedAt,{baselineOffer:prior.items.get(id)??null});
+        counts.rows++;counts.sourcePriceKnown+=row.sourcePriceKnown?1:0;counts.unpriced+=row.sourcePriceKnown?0:1;
+        counts.needsSpecs+=row.needsSpecs?1:0;counts.unknownYear+=row.offer.year===null?1:0;
+        counts.before2015+=row.offer.year!==null&&row.offer.year<2015?1:0;counts.baselineMatched+=row.preservation.baselineMatched?1:0;providers[row.sourceId]++;
+        yield freeze({...row,rawRef:{collectionSha256:expectedCollectionSha256,sourceId:page.sourceId,pageNumber:page.pageNumber,rowIndex,
+          receiptSha256:page.receiptSha256,rawPin:structuredClone(page.rawPin),rawRowSha256:hash(JSON.stringify(raw)),observedAt:page.receivedAt}});
+      }
+    }
+    need(counts.rows===saved.sourceCount&&counts.sourcePriceKnown+counts.unpriced===counts.rows,'row_reconciliation');
+    for(const provider of saved.providers)if(provider.status==='captured_complete')need(providers[provider.sourceId]===provider.sourceCount,'provider_reconciliation');
+    completion=freeze({version:1,kind:'georgia-normalization-completion-v1',normalizationComplete:true,collectionSha256:expectedCollectionSha256,
+      baselineSha256:prior.pin?.sha256??null,...counts,providers,publicationAuthority:false,withdrawalAuthority:false});
+  };
+  return {...summary,kind:'georgia-normalized-source-v1',baseline:prior.pin,rows:rows(),
+    getCompletion(){need(completion!==null,'not_exhausted');return completion;}};
+}
