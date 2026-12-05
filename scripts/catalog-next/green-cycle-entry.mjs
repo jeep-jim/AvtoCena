@@ -24,8 +24,8 @@ export const GREEN_CYCLE_OPERATION='cycle-green-saved-catalog-v1';
 export const GREEN_FINALIZE_OPERATION='finalize-green-saved-catalog-v1';
 export const GREEN_CYCLE_WORKFLOW='jeep-jim/AvtoCena/.github/workflows/catalog-next-green-cycle.yml@refs/heads/main';
 export const GREEN_CYCLE_REPORT='catalog-next-green-cycle-report.json';
-export const GREEN_SERVING_RUNTIME_SHA='9b98ec1b67a6cbdca2c80f7fe59131972c7c3372';
-export const GREEN_SERVING_RUNTIME_TREE='f693d41ad41abef2a5f4d3bd80f9016e9d6110ae';
+export const GREEN_SERVING_RUNTIME_SHA='cff890dc63b07725a2960367f09d78a6672c1005';
+export const GREEN_SERVING_RUNTIME_TREE='d657c9e722f8a618e0fac418c087ce6251c03f70';
 const RETAINED_RUNTIME='1d5bb7455c162a65bf06e1b20f392122badfad66';
 const SOURCE_ENDPOINTS=new Set(['https://akebono.world/graphql/catalog/open','https://akebono.world/auto/calculator',
   'https://akebono.world/graphql/directory/exchange-rate/open']);

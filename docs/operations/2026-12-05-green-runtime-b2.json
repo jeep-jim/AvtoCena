@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "kind": "green-reviewed-runtime-candidate-v1",
+  "sourceProof": {
+    "version": 1,
+    "kind": "catalog-green-local-source-v1",
+    "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "runtimeSha": "cff890dc63b07725a2960367f09d78a6672c1005",
+    "runtimeTree": "d657c9e722f8a618e0fac418c087ce6251c03f70",
+    "runtimeDiffSha256": "66c2b3ad1967484ed63ac87c6da1afcebb801cc9ad9ec6c45301399691cda330",
+    "manifestSha256": "7f923ffe6b6d6101cca5011a7ee2af6ec1820f1d32b3d2676d19889886c3ea23",
+    "files": 58
+  },
+  "commitUrl": "https://github.com/jeep-jim/AvtoCena/commit/cff890dc63b07725a2960367f09d78a6672c1005",
+  "directParentVerified": true,
+  "pricingCompatibilityVerified": true,
+  "pricingProjection": {
+    "version": 1,
+    "kind": "green-local-pricing-projection-v1",
+    "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "runtimeSha": "cff890dc63b07725a2960367f09d78a6672c1005",
+    "reviewedManifestSha256": "7f923ffe6b6d6101cca5011a7ee2af6ec1820f1d32b3d2676d19889886c3ea23",
+    "originalPricingFiles": {
+      "apps/web/lib/catalog/live-business-pricing.ts": "2b79f0e9530e809805af50175e32a4c563af92a98001a715a3967d1b7fa0288b",
+      "apps/web/lib/catalog/editorial.ts": "614386a39756443b6ed4bd1ef4ea0a9d6e70986ff832db899b52101f58d0aef0",
+      "apps/web/lib/encyclopedia/calculation-index.ts": "e1deceebdaae7598d357879e286cb51a84ea9e3aeeb8677881dad065fe71d2c7"
+    },
+    "formulasUnchanged": true,
+    "chinaPricingUnchanged": true,
+    "koreaPricingUnchanged": true,
+    "uaePricingUnchanged": true,
+    "encyclopediaBytesPreserved": true
+  },
+  "activated": false,
+  "runtimeChanged": false
+}

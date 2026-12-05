@@ -29,7 +29,7 @@ RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 KOREA_REVIEWED_SERVING_PAIR = ('a2305966a5144be2aa3410a3826520bc63b785d4', '1d5bb7455c162a65bf06e1b20f392122badfad66')
 # Green B is a direct successor of 1d with the accepted Korea SQL reader,
 # query semantics and pricing worker byte-identical. a230 remains pricing.
-KOREA_REVIEWED_GREEN_SERVING_CHAIN = ('a2305966a5144be2aa3410a3826520bc63b785d4', '1d5bb7455c162a65bf06e1b20f392122badfad66', '9b98ec1b67a6cbdca2c80f7fe59131972c7c3372')
+KOREA_REVIEWED_GREEN_SERVING_CHAIN = ('a2305966a5144be2aa3410a3826520bc63b785d4', '1d5bb7455c162a65bf06e1b20f392122badfad66', 'cff890dc63b07725a2960367f09d78a6672c1005')
 FILES = {'GENERATION.json','details.sqlite','query.sqlite','reports.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
