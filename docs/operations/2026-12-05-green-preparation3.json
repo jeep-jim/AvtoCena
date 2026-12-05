@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "kind": "green-private-preparation-calculation-diagnostic-v1",
+  "nativeRunId": "47542254575",
+  "nativeJobId": "145742948368",
+  "workflowUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47542254575",
+  "evidenceSource": "native_job_log",
+  "report": {
+    "version": 1,
+    "kind": "green-native-private-preparation-v1",
+    "market": "green",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "02d606a96343a77c1971b3ceb2a48da5f6c90217",
+      "approvedSourceSha": "b070422981d4179498404e2b436aadbfbfd270ee",
+      "markerPath": ".github/market-runs/catalog-next-green-preparation.json"
+    },
+    "owner": {
+      "runId": "47542254575",
+      "attempt": "1",
+      "revision": "02d606a96343a77c1971b3ceb2a48da5f6c90217"
+    },
+    "passed": false,
+    "completed": false,
+    "status": "failed",
+    "phase": "green_prices_prepare",
+    "minimumYear": null,
+    "intervalHours": 48,
+    "sourceRequests": 0,
+    "officialFxRequests": 1,
+    "pricingInputReadCalls": 52,
+    "storageReadCalls": 100,
+    "storageWriteCalls": 0,
+    "privacyChecks": 4,
+    "marketStateWrites": 0,
+    "hostRequests": 0,
+    "deletions": 0,
+    "published": false,
+    "activated": false,
+    "runtimeChanged": false,
+    "errorCode": "green_context_calculation_ledger",
+    "initialInputAvailability": [
+      {
+        "key": "catalog-editorial/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "catalog/green-corner/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "knowledge/management-vehicle-parameters/v1/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "markets/markets.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "offer-calculation-previews/current.json",
+        "head": "present",
+        "get": "present"
+      }
+    ],
+    "finishedAt": "2026-12-05T16:31:58.700Z"
+  }
+}

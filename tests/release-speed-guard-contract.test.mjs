@@ -209,7 +209,7 @@ test('scope CI retains China and Japan native assertions while both old photo pr
  assert.ok(workflow.indexOf(checks)<workflow.indexOf('cd "$RUNNER_TEMP/china-serving-runtime-$PHOTO_SHA"'));
  const helper=fs.readFileSync(path.join(root,'scripts/catalog-next/check-photo-runtime-tests.mjs'),'utf8');
  const runner=fs.readFileSync(path.join(root,'scripts/catalog-next/check-runtime-tests.mjs'),'utf8');
- assert.match(helper,/need\(\[UAE_LOCAL_CODE_SCOPE, KOREA_LOCAL_CODE_SCOPE, PHOTO_SCOPE, COMBINED_SCOPE, JAPAN_SCOPE, JAPAN_COMPLETION_SCOPE, JAPAN_COMPLETION_V2_SCOPE, JAPAN_USABILITY_SCOPE, CRM_CHINA_CODE_SCOPE, CRM_JAPAN_PHOTO_CODE_SCOPE, JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE\]\.includes\(plan\?\.codeScope\), 'scope'\)/);
+ assert.match(helper,/need\(\[GREEN_LOCAL_CODE_SCOPE, UAE_LOCAL_CODE_SCOPE, KOREA_LOCAL_CODE_SCOPE, PHOTO_SCOPE, COMBINED_SCOPE, JAPAN_SCOPE, JAPAN_COMPLETION_SCOPE, JAPAN_COMPLETION_V2_SCOPE, JAPAN_USABILITY_SCOPE, CRM_CHINA_CODE_SCOPE, CRM_JAPAN_PHOTO_CODE_SCOPE, JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE\]\.includes\(plan\?\.codeScope\), 'scope'\)/);
  assert.match(helper,/checkedCatalogCodeScope\(plan\)/);
  assert.match(helper,/verifyRuntimeTestsCheckout\(runtimeRoot, plan\)/);
  assert.match(helper,/codeScope === PHOTO_SCOPE \? CHINA_RUNTIME_TEST_FILES : power/);
