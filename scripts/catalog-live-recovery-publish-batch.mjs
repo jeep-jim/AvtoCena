@@ -1,3 +1,6 @@
+import {assertLegacyEuropePipelineAllowed} from './lib/legacy-europe-pipeline-guard.mjs';
+assertLegacyEuropePipelineAllowed(process.env.RECOVERY_BATCH_MARKETS || 'uae,georgia');
+
 import {assertLegacyUaePublicationAllowed} from './lib/legacy-uae-publication-guard.mjs';
 assertLegacyUaePublicationAllowed(process.env.RECOVERY_BATCH_MARKETS || "uae,georgia");
 

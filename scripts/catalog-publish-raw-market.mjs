@@ -1,3 +1,6 @@
+import {assertLegacyEuropePipelineAllowed} from './lib/legacy-europe-pipeline-guard.mjs';
+assertLegacyEuropePipelineAllowed(process.env.CATALOG_REBUILD_MARKETS);
+
 import {assertLegacyUaePublicationAllowed} from './lib/legacy-uae-publication-guard.mjs';
 assertLegacyUaePublicationAllowed(process.env.CATALOG_REBUILD_MARKETS);
 

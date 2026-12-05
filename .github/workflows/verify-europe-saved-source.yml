@@ -1,0 +1,57 @@
+name: Verify Europe saved source and owner controls offline
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/catalog-next/europe-source-contract.mjs'
+      - 'scripts/catalog-next/europe-source-policy.mjs'
+      - 'scripts/catalog-next/europe-source-request.mjs'
+      - 'scripts/catalog-next/europe-source-storage.mjs'
+      - 'scripts/catalog-next/private-storage.mjs'
+      - 'scripts/lib/catalog-raw-gc-s3.mjs'
+      - 'scripts/catalog-next/europe-saved-source.mjs'
+      - 'scripts/lib/legacy-europe-pipeline-guard.mjs'
+      - 'scripts/catalog-collection-plan.mjs'
+      - 'scripts/catalog-source-intake.mjs'
+      - 'scripts/catalog-publish-market.mjs'
+      - 'scripts/catalog-publish-raw-market.mjs'
+      - 'scripts/catalog-live-recovery-publish*.mjs'
+      - 'apps/web/lib/catalog/collection-controls*.ts'
+      - 'tests/catalog-next-europe-source-*.test.mjs'
+      - 'tests/catalog-next-europe-saved-source.test.mjs'
+      - 'tests/catalog-legacy-europe-pipeline.test.mjs'
+      - 'tests/catalog-collection-controls.test.ts'
+      - 'tests/catalog-mobile-*.test.ts'
+      - '.github/operations/catalog-next/europe-source-policy.json'
+      - '.github/workflows/verify-europe-saved-source.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository_id == '1289722938'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify saved bytes, request scope, switches and stopped legacy entries
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
+            tests/catalog-next-europe-source-contract.test.mjs \
+            tests/catalog-next-europe-source-policy.test.mjs \
+            tests/catalog-next-europe-source-request.test.mjs \
+            tests/catalog-next-europe-source-storage.test.mjs \
+            tests/catalog-next-europe-saved-source.test.mjs \
+            tests/catalog-collection-controls.test.ts \
+            tests/catalog-mobile-pagination.test.ts \
+            tests/catalog-mobile-de-identity-policy.test.ts \
+            tests/catalog-legacy-europe-pipeline.test.mjs \
+            tests/catalog-legacy-uae-retirement.test.mjs \
+            tests/catalog-required-sources-contract.test.ts

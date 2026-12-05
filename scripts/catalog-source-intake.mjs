@@ -1,3 +1,6 @@
+import {assertLegacyEuropePipelineAllowed} from './lib/legacy-europe-pipeline-guard.mjs';
+assertLegacyEuropePipelineAllowed(process.env.CATALOG_INTAKE_MARKET);
+
 import {bindFeedRates} from './lib/market-feed-rates.mjs';
 import {readCollectionControls} from '../apps/web/lib/catalog/collection-controls.ts';
 import {collectionEnabled,collectionMarketEnabled} from '../apps/web/lib/catalog/collection-controls-schema.ts';

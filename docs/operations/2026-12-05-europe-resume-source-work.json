@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "kind": "europe-resumed-source-work-v1",
+  "recordedAt": "2026-12-05T14:18:28.100735+07:00",
+  "baseSha": "04fcb3ff193f4520caf69440debea22637061bcb",
+  "files": [
+    {
+      "path": ".github/workflows/verify-europe-saved-source.yml",
+      "bytes": 2550,
+      "sha256": "c64ef82f9eea919ddb7890474dd9fb2756a260c493ea1773c710d71b89546da2"
+    },
+    {
+      "path": "apps/web/lib/catalog/collection-controls-schema.ts",
+      "bytes": 7890,
+      "sha256": "7f9a3cd6c795f9741211c859529bf4afc915d3d4d4038a3c6487814b3e0bb7ac"
+    },
+    {
+      "path": "apps/web/lib/catalog/collection-controls.ts",
+      "bytes": 5242,
+      "sha256": "c8a7cbedd86f44d5b25eb764a2c858b53e720f85f3f15af92ab7b546ef331a4d"
+    },
+    {
+      "path": "scripts/catalog-collection-plan.mjs",
+      "bytes": 1490,
+      "sha256": "8ff51302cb2e37cf7b0e889d752273d4cc3d85a68127f837d7cb4afffe19a552"
+    },
+    {
+      "path": "scripts/catalog-live-recovery-publish-batch-stable.mjs",
+      "bytes": 9049,
+      "sha256": "b2ce4592c38b04baf4efd5a25698a46f91d03260030a408bd8ad95451d012f69"
+    },
+    {
+      "path": "scripts/catalog-live-recovery-publish-batch.mjs",
+      "bytes": 22797,
+      "sha256": "21ef5cdd4601e66fab05280d1005d853c3de70b80c63a4b272821d8ac05aef59"
+    },
+    {
+      "path": "scripts/catalog-live-recovery-publish.mjs",
+      "bytes": 24544,
+      "sha256": "97aa939d0779fc6c91cc9130bdb4bfe779c707215e1cfe89268e83ac14f480bb"
+    },
+    {
+      "path": "scripts/catalog-next/europe-saved-source.mjs",
+      "bytes": 15227,
+      "sha256": "ecf07cb01eb55a649f2d171ef75a6c29f7785c20ed16791dc0dfefea3f3d6584"
+    },
+    {
+      "path": "scripts/catalog-next/europe-source-request.mjs",
+      "bytes": 3557,
+      "sha256": "563ebe516e50756feb2ffe83fa0fa8d83c81b169662d3992dac8e17460c77b14"
+    },
+    {
+      "path": "scripts/catalog-next/europe-source-storage.mjs",
+      "bytes": 12358,
+      "sha256": "dbf69af353ae56e46caa2c55ce0c3e6f53f82364019a475407691ae87aba118a"
+    },
+    {
+      "path": "scripts/catalog-publish-market.mjs",
+      "bytes": 65493,
+      "sha256": "6ff4467675cb3c16f923b7e168178a54db8271c46e615d8f872020622a8b1499"
+    },
+    {
+      "path": "scripts/catalog-publish-raw-market.mjs",
+      "bytes": 8077,
+      "sha256": "112630f8d8ba9cb31aad66ab456f6fad33db1244bd381d58b06ac89be0ec491a"
+    },
+    {
+      "path": "scripts/catalog-source-intake.mjs",
+      "bytes": 7526,
+      "sha256": "493618f608863ddd0b6942ba9cca6967619af66e370ba0fce968fac42020b02e"
+    },
+    {
+      "path": "scripts/lib/legacy-europe-pipeline-guard.mjs",
+      "bytes": 531,
+      "sha256": "5b630c7f02b7337b6d1a8b1fce8056eb932e47c55dbd1306d29792f951926d68"
+    },
+    {
+      "path": "tests/catalog-collection-controls.test.ts",
+      "bytes": 13024,
+      "sha256": "0d0064767f194649e098a4d7659ec5719c7380d79f6d90426c363d5c1c908ef3"
+    },
+    {
+      "path": "tests/catalog-legacy-europe-pipeline.test.mjs",
+      "bytes": 2524,
+      "sha256": "d48d0fe8de8db3316c7ee1513d848955ce25456ca55e674e6a840d8aed1a0038"
+    },
+    {
+      "path": "tests/catalog-mobile-de-identity-policy.test.ts",
+      "bytes": 8818,
+      "sha256": "e2d25908c0d1a8680af0cadedec8870684d6edfba731bc7e9ef4fdc8dbb5d657"
+    },
+    {
+      "path": "tests/catalog-mobile-pagination.test.ts",
+      "bytes": 1404,
+      "sha256": "63c4ceb37eb6217793bbb0c27da3202937bf3df7834ee32f6a8294b1e2d7010d"
+    },
+    {
+      "path": "tests/catalog-next-europe-saved-source.test.mjs",
+      "bytes": 14843,
+      "sha256": "dfe9526726c9605c5517f671a8bead5b22260482bedc0f849e293c64d17173a6"
+    },
+    {
+      "path": "tests/catalog-next-europe-source-request.test.mjs",
+      "bytes": 7094,
+      "sha256": "c760005ae32d3cb6c974351e6d3b6b54ae2a1b0e9acef8a1d4d0c8c66d9647e3"
+    },
+    {
+      "path": "tests/catalog-next-europe-source-storage.test.mjs",
+      "bytes": 20957,
+      "sha256": "3c7b8471783d18291a9f61c5b5bdff4e5292920b2dba0d0661a2a3eab864585c"
+    }
+  ],
+  "localVerification": {
+    "tests": 153,
+    "passed": 153,
+    "failed": 0,
+    "skipped": 0,
+    "logSha256": "c1fb94ca5c9ecb00af131152ccd0f0ffd59d6aec726e37ef30455ea76f307815",
+    "network": "mocked and offline fetch blocked",
+    "covers": [
+      "owner switches and CAS/history",
+      "seven stopped legacy entrypoints",
+      "2015+ request and scope bindings",
+      "SRP/VIP raw retention before parse",
+      "all raw rows and typed dispositions",
+      "private REG signing/ACL/source namespace",
+      "single conditional writes and exact readback",
+      "concurrent privacy revocation"
+    ]
+  },
+  "independentReview": {
+    "controlsAndLegacyEntrypoints": "pass",
+    "requestAndRetainedSource": "pass",
+    "regStorage": "pass after correcting a reproduced concurrent privacy verification race"
+  },
+  "nativeVerification": {
+    "pending": true
+  },
+  "sourceAccess": {
+    "evidence": "2026-12-05-europe-adapter-request-observation1-evidence.json",
+    "runId": 47491656929,
+    "status": 403,
+    "causeEstablished": false
+  },
+  "implementation": {
+    "controllerSwitchRegressionFixed": true,
+    "silentOwnerSwitchRewriteRemoved": true,
+    "legacyEntrypointsStopped": 7,
+    "newRequestBuilderPrepared": true,
+    "rawCaptureAndReadbackPrepared": true,
+    "configuredRegAdapterPrepared": true,
+    "providerCollectionConnected": false,
+    "actualRegCaptureExecuted": false,
+    "completeSourceProven": false,
+    "newEuropeReaderInstalled": false,
+    "newCadenceActivated": false
+  },
+  "preserved": {
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "pricingFormulasChanged": false,
+    "marketSourceAllowlistsChanged": false,
+    "legacyAdapterChanged": false,
+    "otherMarketImplementationsChanged": false,
+    "productionStateWrites": 0
+  },
+  "limitations": [
+    "HTTP403 does not establish its cause; it is not a zero inventory result.",
+    "fr selects first registration, not a proven production date.",
+    "Retaining one response does not prove partition coverage, complete market inventory or a consistent snapshot.",
+    "REG transport is verified with mock responses; no actual REG/host/site call was made in this continuation.",
+    "The prepared controller is not a runtime release; future Europe runtime must be a reviewed successor of1d and retain neighboring market cycles."
+  ]
+}

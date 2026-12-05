@@ -7,6 +7,9 @@ import {
 } from "../apps/web/lib/catalog/mobile-de-exact-source";
 import { catalogSemanticEvidenceRejectionReason, isCrediblePublicOffer } from "../apps/web/lib/catalog/offer-quality";
 import { classifySpecificationEvidence } from "../apps/web/lib/catalog/specification-evidence-audit";
+import {getJsonStorage} from '../apps/web/lib/data';
+import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema';
+import {clearCollectionControlsCache} from '../apps/web/lib/catalog/collection-controls';
 
 const source = new MobileDeExactAdapter();
 const base = {
@@ -130,6 +133,10 @@ test("disabled Mobile.de VIP rejects before fetch and preserves the saved listin
   const offer = source.normalizeOffer({...base, engineCc: 999, powerKw: 110, powerHp: 150, fuel: "Benzin"});
   assert.ok(offer);
   const before = structuredClone(offer), originalFetch = global.fetch;
+  const storage = getJsonStorage(), originalRead = storage.readJsonWithMeta, controls = defaultCollectionControls();
+  controls.sources.mobile_de_open.enabled = false;
+  storage.readJsonWithMeta = async <T>() => ({found: true, value: controls as T, etag: 'owner-off-fixture'});
+  clearCollectionControlsCache();
   let requests = 0;
   global.fetch = async () => { requests++; throw new Error("unexpected_mobile_de_request"); };
   try {
@@ -139,7 +146,7 @@ test("disabled Mobile.de VIP rejects before fetch and preserves the saved listin
     assert.equal(requests, 0);
     assert.deepEqual(offer, before);
     assert.equal(isCrediblePublicOffer(offer!), false);
-  } finally { global.fetch = originalFetch; }
+  } finally { global.fetch = originalFetch; storage.readJsonWithMeta = originalRead; clearCollectionControlsCache(); }
 });
 
 test("Mobile.de rejects source placeholder identity instead of inferring a model from the title", () => {

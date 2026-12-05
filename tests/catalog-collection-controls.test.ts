@@ -109,8 +109,36 @@ test('owner-only API and source collection gates remain wired',()=>{
  assert.equal(COLLECTION_CONTROLS_KEY,'catalog/operations/collection-controls-v1.json');
 });
 
-test('an old saved mobile.de switch cannot resume a retired European source',()=>{
- const controls=defaultCollectionControls();controls.sources.mobile_de_open.enabled=true;
+test('mobile.de collection permission obeys the stored source and Europe market switches',()=>{
+ const controls=defaultCollectionControls();
+ assert.equal(collectionEnabled(controls,'mobile_de_open'),true);
+ controls.sources.mobile_de_open.enabled=false;
  assert.equal(collectionEnabled(controls,'mobile_de_open'),false);
- assert.equal(collectionEnabled(controls,'autoscout_europe_open'),true);
+ const preserved=validateCollectionControls(controls);
+ assert.equal(preserved.sources.mobile_de_open.enabled,false);
+ controls.sources.mobile_de_open.enabled=true;controls.markets.europe.enabled=false;
+ assert.equal(collectionEnabled(controls,'mobile_de_open'),false);
+ controls.markets.europe.enabled=true;
+ assert.equal(collectionEnabled(controls,'mobile_de_open'),true);
+});
+
+test('the owner can disable and enable mobile.de without changing another switch or bypassing CAS',async()=>{
+ const storage=memory();
+ const original=await readCollectionControls(storage);
+ const disabled=await saveCollectionSwitch({scope:'source',id:'mobile_de_open',enabled:false,revision:0},'owner',storage);
+ assert.equal(collectionEnabled(disabled,'mobile_de_open'),false);
+ await assert.rejects(saveCollectionSwitch({scope:'source',id:'mobile_de_open',enabled:true,revision:0},'owner',storage),CollectionControlsConflict);
+ const enabled=await saveCollectionSwitch({scope:'source',id:'mobile_de_open',enabled:true,revision:1},'owner',storage);
+ assert.equal(enabled.revision,2);assert.equal(collectionEnabled(enabled,'mobile_de_open'),true);
+ assert.deepEqual(enabled.markets,original.markets);
+ for(const id of Object.keys(original.sources))if(id!=='mobile_de_open')assert.deepEqual(enabled.sources[id],original.sources[id]);
+ assert.equal(enabled.sources.mobile_de_open.disabledAt,disabled.sources.mobile_de_open.disabledAt);
+ assert.equal(enabled.sources.mobile_de_open.changedBy,'owner');
+ assert.ok(enabled.sources.mobile_de_open.enabledAt);
+ assert.deepEqual(enabled.history.map(({revision,actor,id,enabled:state})=>({revision,actor,id,enabled:state})),[
+  {revision:2,actor:'owner',id:'mobile_de_open',enabled:true},
+  {revision:1,actor:'owner',id:'mobile_de_open',enabled:false},
+ ]);
+ assert.deepEqual(await saveCollectionSwitch({scope:'source',id:'mobile_de_open',enabled:true,revision:2},'owner',storage),enabled);
+ assert.deepEqual(await readCollectionControls(storage),enabled);
 });

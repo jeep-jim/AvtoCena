@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "kind": "europe-adapter-request-observation-evidence-v1",
+  "recordedDate": "2026-12-05",
+  "timeZone": "Asia/Krasnoyarsk",
+  "sourceSha": "88d11cc5118b32c019c1cc4a0e4c09f8ebad34c0",
+  "markerSha": "04fcb3ff193f4520caf69440debea22637061bcb",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47491656929",
+  "nativeConclusion": "failure",
+  "failureStage": "Observe one fixed historical search subset without credentials",
+  "focusedVerification": {
+    "runId": 47491483353,
+    "jobId": 145584995278,
+    "tests": 29,
+    "passed": 29,
+    "failed": 0,
+    "skipped": 0
+  },
+  "artifactVerification": {
+    "runId": 47491656929,
+    "jobId": 145585562094,
+    "artifactId": 15920981250,
+    "archiveBytes": 1738,
+    "archiveSha256": "c71e058ff9f5cc1399e850a4035a27d9d85d7b39dcd360d18a64737e22b6046f",
+    "reportBytes": 3184,
+    "reportSha256": "793823a239749a4b3002c05c8568991de4359bfb321656d462590c805a8702f6",
+    "matchesNativeLog": true,
+    "httpStatus": 403,
+    "bodyClassification": "unknown"
+  },
+  "observationFinishedAtLocal": "2026-12-05T13:59:00.686+07:00",
+  "request": {
+    "profile": "historical-first-shard-2026",
+    "requestUrlBytes": 210,
+    "requestUrlSha256": "fdc34bc4b2fac0abb3a4392ebfadc95799bced844a1e10ee9a3a142b14f76a3f",
+    "sameSerializedUrlAsHistoricalAdapter": true,
+    "sameExplicitHeadersAsHistoricalAdapter": true,
+    "transportDifferences": [
+      "redirect error instead of follow",
+      "credentials explicitly omit",
+      "cache explicitly no-store",
+      "bounded response reading"
+    ]
+  },
+  "result": {
+    "status": 403,
+    "contentType": "html",
+    "bodyBytes": 2008,
+    "bodySha256": "bc0c212f5ffc601d4e416c70ca719bfe5e6a24e03196b3821e154eabf2e5483a",
+    "bodyComplete": true,
+    "classification": "unknown",
+    "serverFamily": "missing",
+    "causeEstablished": false,
+    "configuredProxyDetected": false,
+    "tlsVerificationDisabled": false
+  },
+  "scope": {
+    "providerRequests": 1,
+    "retries": 0,
+    "vipRequests": 0,
+    "storageRequests": 0,
+    "hostRequests": 0,
+    "siteRequests": 0,
+    "stateWrites": 0,
+    "runtimeChanged": false,
+    "europeConnected": false
+  },
+  "conclusion": "The normal historical search URL also returned HTTP403 from GitHub Actions. Missing fr/pw/dam in the previous minimal observation is not a sufficient explanation of the failure. The current response does not establish the refusal cause or a provider-wide/account-wide block. Restoring owner switches alone cannot turn this refused request into a successful source capture.",
+  "rawBodyPubliclyRetained": false
+}
