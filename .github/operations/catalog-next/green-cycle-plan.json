@@ -6,5 +6,19 @@
   "runtimeSha": "cff890dc63b07725a2960367f09d78a6672c1005",
   "runtimeTree": "d657c9e722f8a618e0fac418c087ce6251c03f70",
   "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
-  "bootstrapReference": null
+  "bootstrapReference": {
+    "generationId": "gen_green_47543682540_1",
+    "manifestSha256": "c29ece8181ed7b62850d0fdc14fd1d3d1556a0e9501ec5b7d15d3d63b1e2d9fb",
+    "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+    "pricingAsOf": "2026-12-05T16:45:27.582Z",
+    "sourceRoot": "catalog/market-rebuild/v1/green/runs/47532366244/1/source/",
+    "receiptSha256": "e140f20ef6683e401ba9e9fc46996a973ea85bcc5c6ff60e10404a02a479fb8f",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "sourceReceiptSha256": "9c9ca6ca5b7d0475fa36b426f45e704638fdde5dd90fe861aea18673f8a32cbe",
+    "owner": {
+      "runId": "47543682540",
+      "attempt": "1",
+      "revision": "8f8910addceef6c6b8dcf6276b838446b64794fa"
+    }
+  }
 }
