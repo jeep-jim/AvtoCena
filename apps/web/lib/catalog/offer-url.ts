@@ -44,10 +44,17 @@ export function preparedKoreaCardContext(offer:{market?:unknown;preparedKoreaSel
    ||(marker.city!==undefined&&(typeof marker.city!=='string'||!marker.city||marker.city.length>100)))return null;
  return {generationId:marker.generationId,city:marker.city as string|undefined};
 }
-export function offerCardPath(offer:OfferUrlData&{preparedChinaSelection?:unknown;preparedKoreaSelection?:unknown}){
- const path=offerPath(offer),korea=preparedKoreaCardContext(offer),prepared=korea||preparedChinaCardContext(offer);
+export function preparedUaeCardContext(offer:{market?:unknown;preparedUaeSelection?:unknown}) {
+ const marker=offer.preparedUaeSelection as {version?:number;generationId?:unknown;city?:unknown}|undefined;
+ if(offer.market!=='uae'||marker?.version!==1||typeof marker.generationId!=='string'
+   ||!/^gen_uae_[1-9]\d*_[1-9]\d*$/.test(marker.generationId)
+   ||(marker.city!==undefined&&(typeof marker.city!=='string'||!marker.city||marker.city.length>100)))return null;
+ return {generationId:marker.generationId,city:marker.city as string|undefined};
+}
+export function offerCardPath(offer:OfferUrlData&{preparedChinaSelection?:unknown;preparedKoreaSelection?:unknown;preparedUaeSelection?:unknown}){
+ const path=offerPath(offer),uae=preparedUaeCardContext(offer),korea=preparedKoreaCardContext(offer),prepared=uae||korea||preparedChinaCardContext(offer);
  if(!prepared)return path;
- const query=new URLSearchParams({market:korea?'korea':'china',preparedCut:prepared.generationId});
+ const query=new URLSearchParams({market:uae?'uae':korea?'korea':'china',preparedCut:prepared.generationId});
  if(prepared.city)query.set('city',prepared.city);
  return path+'?'+query;
 }
