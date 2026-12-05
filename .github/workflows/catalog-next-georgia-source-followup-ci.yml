@@ -1,0 +1,53 @@
+name: Verify Georgia saved-source analysis and observed MyAuto redirect
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/catalog-next/georgia-saved-source-analysis.mjs
+      - scripts/catalog-next/georgia-myauto-redirect-*
+      - scripts/catalog-next/georgia-source-followup-entry.mjs
+      - scripts/catalog-next/georgia-source-observation.mjs
+      - scripts/catalog-next/parser-source-storage.mjs
+      - scripts/catalog-next/parser-market-reg-storage.mjs
+      - scripts/catalog-next/parser-market-scope.mjs
+      - scripts/catalog-next/private-storage.mjs
+      - scripts/lib/catalog-raw-gc-s3.mjs
+      - scripts/lib/readonly-marker-invocation.mjs
+      - apps/web/lib/catalog/autopapa-georgia-source.ts
+      - apps/web/lib/catalog/inventory-admission.ts
+      - apps/web/lib/catalog/collection-controls*.ts
+      - docs/operations/regcloud-staging-known-hosts
+      - tests/catalog-next-georgia-saved-source-analysis.test.mjs
+      - tests/catalog-next-georgia-myauto-redirect-*.test.*
+      - tests/catalog-next-georgia-source-followup-entry.test.mjs
+      - tests/catalog-next-georgia-source-observation.test.mjs
+      - tests/catalog-next-parser-source-storage.test.mjs
+      - tests/catalog-next-parser-market-reg-storage.test.mjs
+      - tests/readonly-marker-invocation.test.mjs
+      - .github/workflows/catalog-next-georgia-source-followup*.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify aggregate-only analysis and bounded actual redirect transport offline
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
+            tests/catalog-next-georgia-saved-source-analysis.test.mjs \
+            tests/catalog-next-georgia-myauto-redirect-ssh.test.mjs \
+            tests/catalog-next-georgia-source-followup-entry.test.mjs \
+            tests/catalog-next-georgia-source-observation.test.mjs \
+            tests/catalog-next-parser-source-storage.test.mjs \
+            tests/catalog-next-parser-market-reg-storage.test.mjs \
+            tests/readonly-marker-invocation.test.mjs
+          python3 -I -B tests/catalog-next-georgia-myauto-redirect-host.test.py
