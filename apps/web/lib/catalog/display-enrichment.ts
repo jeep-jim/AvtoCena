@@ -1,3 +1,4 @@
+import {georgiaPreparedOfferGuard} from './georgia-prepared-guard';
 import {greenPreparedOfferGuard} from './green-prepared-guard';
 import {applyUaeManualSpecifications} from './uae-manual-specifications';
 import { applyEncyclopediaDisplayIdentity } from "./display-identity";
@@ -62,7 +63,7 @@ export function catalogPricingSpecificationsChanged(before: Partial<VehicleOffer
 }
 
 export async function enrichOfferForDisplay<T extends VehicleOffer>(input: T): Promise<T> {
- const guard=greenPreparedOfferGuard(input);if(guard){guard();return input;}
+ const guard=(greenPreparedOfferGuard(input)||georgiaPreparedOfferGuard(input));if(guard){guard();return input;}
   if(input.market==='uae')return await applyActiveBusinessPricing(applyUaeManualSpecifications(input));
   if (hasModificationSelection(input) || isModificationScenario(input)) return input;
   // Repair only retained, source-proven bucket boundaries before any variant

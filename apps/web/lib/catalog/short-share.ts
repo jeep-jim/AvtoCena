@@ -1,7 +1,7 @@
 import {selectionTarget,selectionTitle} from '../dealers/selection-share';
 import {createHash} from 'node:crypto';
 import {getJsonStorage, StorageConflictError, type JsonStorage} from '../data';
-import {decodeShareDraft, encodeShareDraft, offerShareCity, preparedGreenShareContext} from './offer-share';
+import {decodeShareDraft, encodeShareDraft, offerShareCity, preparedGreenShareContext, preparedGeorgiaShareContext} from './offer-share';
 
 export const SHORT_SHARE_TOKEN = /^[A-Za-z0-9_-]{16}$/;
 export type ShortShare = {version:1; path:string; mini:boolean} | {version:2; kind:"dealer-selection"; dealerId:string; path:string; mini:false; title?:string};
@@ -27,6 +27,8 @@ export function cleanShareTarget(value:unknown, mini:unknown, title?:unknown):Sh
       query.set(key,item);
     }
   }
+  const georgia=preparedGeorgiaShareContext(url.pathname,url.searchParams.get('market'),url.searchParams.get('preparedCut'));
+  if(georgia)for(const [key,item] of Object.entries(georgia))query.set(key,item);
   const green=preparedGreenShareContext(url.pathname,url.searchParams.get('market'),url.searchParams.get('preparedCut'));
   if(green)for(const [key,item] of Object.entries(green))query.set(key,item);
   query.set('share','3');

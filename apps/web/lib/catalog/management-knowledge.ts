@@ -1,3 +1,4 @@
+import {partitionGeorgiaPreparedRows} from './georgia-prepared-guard';
 import {greenPreparedOfferGuard,partitionGreenPreparedRows} from './green-prepared-guard';
 import {applyUaeManualSpecifications} from './uae-manual-specifications';
 import {createHash} from 'node:crypto';
@@ -183,6 +184,7 @@ async function restoreLegacyCommercialFacts(offers:Partial<VehicleOffer>[],index
  }catch{return index;}
 }
 export async function attachManagementKnowledge<T extends Partial<VehicleOffer>>(offers:T[],fresh=false):Promise<T[]>{
+ const georgiaSplit=partitionGeorgiaPreparedRows(offers);if(georgiaSplit)return georgiaSplit.merge(georgiaSplit.ordinary.length?await attachManagementKnowledge(georgiaSplit.ordinary,fresh):[]);
  const split=partitionGreenPreparedRows(offers);if(split)return split.merge(split.ordinary.length?await attachManagementKnowledge(split.ordinary,fresh):[]);
  if(!offers.length)return offers;
  const index=await restoreLegacyCommercialFacts(offers,await readManagementKnowledge(fresh).catch(()=>empty()));

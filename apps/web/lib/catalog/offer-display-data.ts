@@ -1,3 +1,4 @@
+import {georgiaLocalOfferGuard,PreparedGeorgiaUnavailable} from './georgia-local-reader';
 import {greenLocalOfferGuard,PreparedGreenUnavailable} from './green-local-reader';
 import {publicGreenOffer} from './green-corner';
 import {uaeLocalOfferGuard,PreparedUaeUnavailable} from './uae-local-reader';
@@ -26,6 +27,16 @@ import {koreaLocalOfferGuard,PreparedKoreaUnavailable} from './korea-local-reade
 
 // One request-local calculation feeds the visible page and link metadata.
 export const resolveOfferDisplay = cache(async (storedOffer:VehicleOffer,safeRequestedPowerHp=0,modificationId='')=>{
+  const georgia=georgiaLocalOfferGuard(storedOffer);
+  if(georgia&&!(safeRequestedPowerHp||modificationId)){
+    georgia();const raw=publicOffer(storedOffer) as any;
+    const calculation=raw.preparedGeorgiaCalculation?.calculation,visibleRub=Number(calculation?.totalRub)||0;
+    if(visibleRub&&(!Number.isFinite(visibleRub)||visibleRub<=0||visibleRub>Number.MAX_SAFE_INTEGER||calculation.breakdown.reduce((sum:number,line:any)=>sum+line.amountRub,0)!==visibleRub))throw new PreparedGeorgiaUnavailable('saved_calculation');
+    return {offer:storedOffer,sellerPricing:!visibleRub&&isSellerPricedOffer(storedOffer),selectionRequired:!visibleRub&&hasModificationSelection(storedOffer),selectedModification:null,
+      enrichedOffer:storedOffer,normalizedEnrichedOffer:storedOffer,initialPublic:raw,pricedOffer:storedOffer,raw,visibleRub};
+  }
+  if(georgia){georgia();storedOffer={...storedOffer,preparedGeorgiaSelection:undefined,preparedGeorgiaCityPrices:undefined,preparedGeorgiaCalculation:undefined} as VehicleOffer;}
+
   const green=greenLocalOfferGuard(storedOffer);
   if(green&&!(safeRequestedPowerHp||modificationId)){
     green();const raw=publicGreenOffer(storedOffer) as any;

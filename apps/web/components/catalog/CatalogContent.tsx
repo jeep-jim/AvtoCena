@@ -1,3 +1,5 @@
+import {georgiaLocalRuntimeConfigured,searchLocalGeorgia} from '@/lib/catalog/georgia-local-reader';
+import {GeorgiaCatalog} from './GeorgiaCatalog';
 import {omitLegacyChinaAggregate,withChinaAggregateAuthority} from '@/lib/catalog/china-public-aggregate';
 import {chinaLocalRuntimeConfigured} from '@/lib/catalog/china-local-reader';
 import {hasIndependentChinaHttpFixture,readPreparedChinaCompatibility,readPreparedChinaHomeCards,PreparedChinaFixtureUnavailable} from '@/lib/catalog/prepared-china-http-fixture';
@@ -100,6 +102,7 @@ function catalogResultScope(params:Record<string,string|string[]|undefined>,deal
 async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params?:Record<string,string|string[]|undefined>;dealer?:DealerBrowsingContext|null;embedded?:boolean}) {
   // Japanese controls carry the supplier's names. A display alias must not
   // replace that exact selection before the optional source directory resolves it.
+  if(first(params.market)==='georgia'&&georgiaLocalRuntimeConfigured())return <GeorgiaCatalog params={Object.fromEntries(Object.entries(params).map(([key,value])=>[key,first(value)]))} dealer={dealer} embedded={embedded}/>;
   const japaneseAuctions=first(params.market)==='japan'&&first(params.stock)!=='green';
   params=japaneseAuctions?{...params}:{...params,...(params.make?{make:catalogBrandFilter(first(params.make))}:{}),...(params.brand?{brand:catalogBrandFilter(first(params.brand))}:{})};
   if(['ajes','existing'].includes(first(params.source))&&(first(params.market)==='china'||first(params.market)==='korea'))delete params.source;
@@ -145,6 +148,10 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
     const fresh=(!hasFilters&&!customSort&&requestedPage===1)?await readPreparedChinaHomeCards(OVERVIEW_CARDS).catch(()=>null):null;
     return {...market,items:fresh?.items??[],total:fresh?.total??0,page:1,pageSize:OVERVIEW_CARDS,...(!fresh?{unavailable:true}:{})};
   };
+  const aggregateGeorgiaSection=async(market:{id:string;label:string})=>{
+    const current=(await searchLocalGeorgia({...common,market:'georgia',page:1,pageSize:OVERVIEW_CARDS}))!;
+    return {...market,items:current.items,total:current.total,page:1,pageSize:OVERVIEW_CARDS};
+  };
   const liveMarket=(id:string)=>id==='china'&&liveChina||id==='korea'&&liveKorea;
   if(!chinaCut&&(!dealer||dealer.markets.includes(first(params.market) as any))&&await usesAjesMarket(first(params.market),first(params.source)))
    return <AjesCatalog params={params} embedded={embedded} dealer={dealer}/>;
@@ -167,6 +174,7 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
   } else if (overview) {
     facets = omitChina?await readCatalogFacets():overview.facets;
     groupedMarkets = await Promise.all(allowedMarkets.map((market) => readMarketSection(async () => {
+      if(market.id==='georgia'&&georgiaLocalRuntimeConfigured())return aggregateGeorgiaSection(market);
       if(omitChina&&market.id==='china')return aggregateChinaSection(market);
       if(liveMarket(market.id)||market.id==='japan')return {...market,items:[],total:0,page:1,pageSize:OVERVIEW_CARDS};
       const snapshot = overview.markets[market.id] || { total: 0, items: [] };
@@ -188,7 +196,8 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
       // Navigation options come from prepared directories, independently of the selected filter.
       omitChina?readCatalogFacets():readCatalogNavigationFacets(selectedMarket),
       Promise.all(markets.map((market) => readMarketSection(async () => {
-        if(omitChina&&market.id==='china')return aggregateChinaSection(market);
+        if(market.id==='georgia'&&georgiaLocalRuntimeConfigured())return aggregateGeorgiaSection(market);
+      if(omitChina&&market.id==='china')return aggregateChinaSection(market);
         if(liveMarket(market.id)||market.id==='japan')return {...market,items:[],total:0,page:1,pageSize:OVERVIEW_CARDS};
         const pageSize = selectedMarket ? MARKET_PAGE_SIZE : OVERVIEW_CARDS;
         const page = selectedMarket ? requestedPage : 1;

@@ -3,7 +3,7 @@ import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
 import {copySelectionText} from "../../lib/dealers/selection-clipboard";
 import {PublicSheet} from "../ui/PublicSheet";
 import {useShareStatus} from "../ui/useShareStatus";
-import {offerShareCity,offerShareTitle,offerShareUrl,preparedGreenShareContext} from "../../lib/catalog/offer-share";
+import {offerShareCity,offerShareTitle,offerShareUrl,preparedGreenShareContext,preparedGeorgiaShareContext} from "../../lib/catalog/offer-share";
 import {useState,useRef,useEffect} from "react";
 import {createPortal} from "react-dom";
 import {offerIdFromPath} from "../../lib/catalog/offer-url";
@@ -18,6 +18,8 @@ function currentShare(dealerId?:string):ShareSnapshot {
   const unavailable=Boolean(parameters?.dataset.shareError||parameters?.dataset.sharePending);
   const savedVersion=unavailable?undefined:page?.dataset.offerSavedVersion || document.querySelector<HTMLElement>("[data-offer-saved-version]")?.dataset.offerSavedVersion;
   const target=new URL(offerShareUrl(window.location.href,document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href||null,savedVersion));
+  const georgia=preparedGeorgiaShareContext(target.pathname,'georgia',parameters?.dataset.sharePreparedGeorgia);
+  if(georgia)for(const [key,value] of Object.entries(georgia))target.searchParams.set(key,value);
   const green=preparedGreenShareContext(target.pathname,'green',parameters?.dataset.sharePreparedGreen);
   if(green)for(const [key,value] of Object.entries(green))target.searchParams.set(key,value);
   const draftCity=parameters?.dataset.shareCity;
