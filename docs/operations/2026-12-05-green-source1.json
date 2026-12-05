@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "kind": "green-native-source-capture-evidence-v1",
+  "observedLocalDate": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "sourceLocalTime": "21:47:58",
+  "workflowRun": 47532366244,
+  "jobId": 145712173271,
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47532366244",
+  "focusedCi": 47531815208,
+  "requiredCi": {
+    "runId": 47531815233,
+    "runNumber": 248,
+    "conclusion": "success",
+    "controllerTests": {
+      "tests": 4728,
+      "passed": 4695,
+      "failed": 0,
+      "skipped": 33
+    },
+    "requiredRuntimeTests": {
+      "tests": 234,
+      "passed": 234,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "artifact": {
+    "id": 15938052541,
+    "bytes": 1018,
+    "zipSha256": "4bf4fa3ca816ea2d9b7a443a04f7839e6028f91014fdf244ffc0d7ea0e09845b",
+    "reportSha256": "61e7b3f448a1cf5926755021ee79036e99480f1f2f521706b5d61366b9e7cc1c",
+    "independentlyDownloaded": true,
+    "nativeReportEqual": true
+  },
+  "report": {
+    "version": 1,
+    "kind": "green-native-saved-source-v1",
+    "market": "green",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "c00abc1c39b7dbb8eb34fc0d221b0b3dbadccc1a",
+      "approvedSourceSha": "6c51136a21823e5f2d90d46f7a85db26f7602753",
+      "markerPath": ".github/market-runs/catalog-next-green-source.json"
+    },
+    "identity": {
+      "runId": "47532366244",
+      "attempt": "1",
+      "revision": "c00abc1c39b7dbb8eb34fc0d221b0b3dbadccc1a"
+    },
+    "allYears": true,
+    "intervalHours": 48,
+    "passed": true,
+    "completed": true,
+    "status": "captured",
+    "phase": "complete",
+    "providerRequests": 13,
+    "storageCreateAttempts": 28,
+    "sourceCaptureComplete": true,
+    "publicationStarted": false,
+    "marketStateWrites": 0,
+    "hostRequests": 0,
+    "runtimeChanged": false,
+    "activated": false,
+    "sourceCount": 524,
+    "pageCount": 11,
+    "sourceStartedAt": "2026-12-05T14:46:42.348Z",
+    "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+    "sourceFinishedAt": "2026-12-05T14:48:00.045Z",
+    "collectionReceiptSha256": "9c9ca6ca5b7d0475fa36b426f45e704638fdde5dd90fe861aea18673f8a32cbe",
+    "finishedAt": "2026-12-05T14:48:16.241Z"
+  },
+  "limits": {
+    "sourceRawPrivate": true,
+    "savedSourceOnly": true,
+    "marketPublished": false,
+    "runtimeChanged": false,
+    "upstreamAtomicSnapshot": false
+  }
+}

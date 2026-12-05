@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "kind": "georgia-source-observation-preparation-v1",
+  "dateLocal": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "controllerParent": "c00abc1c39b7dbb8eb34fc0d221b0b3dbadccc1a",
+  "scope": {
+    "targetMinimumModelYear": 2015,
+    "requestsPerSource": 1,
+    "sources": [
+      "myauto_georgia_list",
+      "autopapa_georgia_open"
+    ],
+    "redirect": "manual; first response only, no following",
+    "rawBeforeDecode": true,
+    "privateReadback": true,
+    "sourceCompleteness": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false
+  },
+  "verification": {
+    "passed": 66,
+    "failed": 0,
+    "skipped": 0,
+    "entryCollectorVerifierSignedStorageComposition": true,
+    "independentRootReview": "passed after retaining first redirect responses rather than losing their status through fetch redirect:error",
+    "nodeCheck": "passed"
+  },
+  "files": {
+    "scripts/catalog-next/georgia-source-observation.mjs": "180c61b4f95a038c73c6a0ec190e39c38b73ec4b7b41d0f6869c2c20cd03e270",
+    "scripts/catalog-next/georgia-source-observation-entry.mjs": "93de2f5f72f1e62171dd79fdb9d7913aa273d614713d8f07c8de676cc562a846",
+    "tests/catalog-next-georgia-source-observation.test.mjs": "d1edfd6b28abecd63b0978d9fbd3744f7d3f3662e28eac72b2825838645e36e6",
+    "tests/catalog-next-georgia-source-observation-entry.test.mjs": "bfd23fd2407f5927f38e311775e24aba108a61849915c65c9c0c0cfa18c3c43b",
+    ".github/workflows/catalog-next-georgia-source-observation.yml": "437d7c8341b0d3e518f3e615ecb60178361ad8ffd1be5b4719322fbfbffde261",
+    ".github/workflows/catalog-next-georgia-source-observation-ci.yml": "fea1ed15b04dc6091665f8aa98befe657030476c9b05dcc9c5ed826e1c2a875d"
+  },
+  "limits": {
+    "liveProviderRequests": 0,
+    "nativeCi": "pending",
+    "observation": "pending",
+    "fullPagination": "not implemented",
+    "marketPublished": false,
+    "runtimeChanged": false
+  }
+}
