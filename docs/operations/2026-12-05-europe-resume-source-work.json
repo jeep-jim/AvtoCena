@@ -134,7 +134,18 @@
     "regStorage": "pass after correcting a reproduced concurrent privacy verification race"
   },
   "nativeVerification": {
-    "pending": true
+    "pending": false,
+    "runId": 47493455283,
+    "jobId": 145591172760,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47493455283",
+    "conclusion": "success",
+    "tests": 153,
+    "passed": 153,
+    "failed": 0,
+    "skipped": 0,
+    "logBytes": 36412,
+    "logSha256": "7fa5c67275bc3860c02520e51ed44e0f3971eba32f392c44bcb1826d237c194e",
+    "testCompletedAtLocal": "2026-12-05T14:20:07.502+07:00"
   },
   "sourceAccess": {
     "evidence": "2026-12-05-europe-adapter-request-observation1-evidence.json",
@@ -156,12 +167,12 @@
     "newCadenceActivated": false
   },
   "preserved": {
-    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
     "pricingFormulasChanged": false,
     "marketSourceAllowlistsChanged": false,
     "legacyAdapterChanged": false,
     "otherMarketImplementationsChanged": false,
-    "productionStateWrites": 0
+    "productionStateWrites": 0,
+    "lastVerifiedInstalledRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66"
   },
   "limitations": [
     "HTTP403 does not establish its cause; it is not a zero inventory result.",
@@ -169,5 +180,56 @@
     "Retaining one response does not prove partition coverage, complete market inventory or a consistent snapshot.",
     "REG transport is verified with mock responses; no actual REG/host/site call was made in this continuation.",
     "The prepared controller is not a runtime release; future Europe runtime must be a reviewed successor of1d and retain neighboring market cycles."
-  ]
+  ],
+  "sourceSha": "f9fab7d33cd37ad4df7eb46370c4a4e7e03d0bd1",
+  "sourceTree": "ac4622636c7d2a228e7caf3b35d49ea3da160abd",
+  "automaticChecks": {
+    "allCompleted": true,
+    "allSuccessful": true,
+    "runs": [
+      {
+        "runId": 47493455283,
+        "name": "Verify Europe saved source and owner controls offline",
+        "conclusion": "success",
+        "runNumber": 1,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47493455283"
+      },
+      {
+        "runId": 47493455425,
+        "name": "Verify retired UAE legacy publication",
+        "conclusion": "success",
+        "runNumber": 3,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47493455425"
+      },
+      {
+        "runId": 47493455273,
+        "name": "Verify green corner budget",
+        "conclusion": "success",
+        "runNumber": 1631,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47493455273"
+      },
+      {
+        "runId": 47493455315,
+        "name": "Verify catalog selection and navigation",
+        "conclusion": "success",
+        "runNumber": 184,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47493455315"
+      },
+      {
+        "runId": 47493455401,
+        "name": "Verify catalog WebKit and sharing",
+        "conclusion": "success",
+        "runNumber": 178,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47493455401"
+      },
+      {
+        "runId": 47493455313,
+        "name": "Verify reviewed catalog code and required market checks",
+        "conclusion": "success",
+        "runNumber": 240,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47493455313"
+      }
+    ]
+  },
+  "closedAt": "2026-12-05T14:25:45.450529+07:00"
 }
