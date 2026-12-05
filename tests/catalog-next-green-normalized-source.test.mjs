@@ -68,14 +68,14 @@ test('null, blank, invalid and non-JPY prices remain unpriced despite nonzero fr
  assert.equal(normalize(lot(1,{discountPrice:[800000],discount:[10]})).sourcePrice,1074000);
 });
 
-test('unknown technical fields/fuel stay unknown and the accepted downstream petrol default is blocked',()=>{
+test('unknown source fields stay unknown while only unsupported fuel blocks the accepted calculation policy',()=>{
  for(const value of [null,undefined,'',' ',false,[],{}]) {
   const offer=normalize(lot(1,{mileageNum:value,engineVolumeNum:value,horsepower:value,fuel:value}));
   for(const field of ['mileageKm','engineCc','powerHp','powerDataConfidence','fuel'])assert.equal(offer[field],undefined);
-  assert.equal(offer.operational.fuelDefaultBlocked,true);
+  assert.equal(offer.operational.fuelDefaultBlocked,value==null||typeof value==='string'&&!value.trim()?undefined:true);
  }
  for(const fuel of ['unknown','N/A','неизвестно','—']) {
-  const offer=normalize(lot(1,{fuel}));assert.equal(offer.fuel,undefined);assert.equal(offer.operational.fuelDefaultBlocked,true);
+  const offer=normalize(lot(1,{fuel}));assert.equal(offer.fuel,undefined);assert.equal(offer.operational.fuelDefaultBlocked,fuel==='unknown'?undefined:true);
  }
  assert.equal(normalize(lot(1,{mileageNum:0})).mileageKm,0);
  assert.equal(normalize(lot(1,{fuel:'diesel'})).operational.fuelDefaultBlocked,undefined);
@@ -158,12 +158,12 @@ test('unknown fresh identity does not obtain a previous year or a previous photo
  assert.equal(row.offer.sourcePrice,1074000);assert.equal(row.needsSpecs,true);
 });
 
-test('historical invented petrol is not preserved, but listing-bound fuel evidence is preserved',async()=>{
+test('historical calculation-default fuel stays out of normalized source facts while bound fuel evidence is preserved',async()=>{
  const old=normalizeGreenCorner({...lot(1,{fuel:undefined}),...terms},rate,at);
  assert.equal(old.fuel,'petrol');
  const f=await capture([lot(1,{fuel:undefined})]);
  const [unknown]=await all(await openGreenNormalizedSource({...f.input,baseline:baseline([old])}));
- assert.equal(unknown.offer.fuel,undefined);assert.equal(unknown.offer.operational.fuelDefaultBlocked,true);
+ assert.equal(unknown.offer.fuel,undefined);assert.equal(unknown.offer.operational.fuelDefaultBlocked,undefined);
  assert.ok(unknown.preservation.rejectedFields.includes('unproven_fuel_powertrain'));
  old.fuel='hybrid';old.powertrainKind='other_hybrid';
  old.fuelPowertrainEvidence={version:1,identity:JSON.stringify(['id','market','make','model','year','trim'].map(key=>String(old[key]??'').replace(/\s+/g,' ').trim())),
@@ -173,7 +173,15 @@ test('historical invented petrol is not preserved, but listing-bound fuel eviden
  assert.equal(proven.offer.operational.fuelDefaultBlocked,undefined);assert.deepEqual(proven.offer.fuelPowertrainEvidence,old.fuelPowertrainEvidence);
  old.fuel='UNKNOWN';old.fuelPowertrainEvidence.fuel='UNKNOWN';
  const [unproven]=await all(await openGreenNormalizedSource({...f.input,baseline:baseline([old])}));
- assert.equal(unproven.offer.fuel,undefined);assert.equal(unproven.offer.operational.fuelDefaultBlocked,true);
+ assert.equal(unproven.offer.fuel,undefined);assert.equal(unproven.offer.operational.fuelDefaultBlocked,undefined);
+});
+
+test('a separately captured preexisting fuel block survives matched-identity preservation',async()=>{
+ const old=normalize(lot(1,{fuel:undefined}));old.operational.fuelDefaultBlocked=true;
+ const f=await capture([lot(1,{fuel:undefined})]);
+ const [row]=await all(await openGreenNormalizedSource({...f.input,baseline:baseline([old])}));
+ assert.equal(row.offer.fuel,undefined);assert.equal(row.offer.operational.fuelDefaultBlocked,true);
+ assert.ok(row.preservation.fields.includes('fuelDefaultBlocked'));
 });
 
 test('invalid baseline technical values/photos cannot overwrite fresh source facts',async()=>{
@@ -197,12 +205,12 @@ test('baseline requires its separate digest, valid shape, exact Green identities
  ])await t.test(name,async()=>assert.rejects(openGreenNormalizedSource({...f.input,baseline:value}),new RegExp(code)));
 });
 
-test('normalizer cannot relabel old data, invent a missing price or re-enable the legacy fuel default',async t=>{
+test('normalizer cannot relabel old data, invent a missing price or replace missing source fuel with a default',async t=>{
  for(const [name,change,code] of [
   ['old observed date',offer=>({...offer,updatedAt:'2020-01-01'}),'normalized_freshness'],
   ['wrong ID',offer=>({...offer,id:'green-999'}),'normalized_identity'],
   ['invented source price',offer=>({...offer,sourcePrice:74000}),'invented_price'],
-  ['invented petrol',offer=>({...offer,fuel:'petrol'}),'fuel_default_not_blocked'],
+  ['invented petrol',offer=>({...offer,fuel:'petrol'}),'normalized_unknown_fuel'],
  ])await t.test(name,async()=>{
   const f=await capture([lot(1,{priceInJapan:null,fuel:undefined})]);
   const stream=await openGreenNormalizedSource({...f.input,normalize:(...args)=>change(normalizeGreenCornerSaved(...args))});

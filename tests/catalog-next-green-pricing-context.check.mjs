@@ -14,6 +14,7 @@ import {sealGreenPricingContext,openGreenPricingContext,runGreenPricingContextBa
   from '../scripts/catalog-next/green-pricing-context.mjs';
 import {buildGreenGeneration} from '../scripts/catalog-next/green-generation.mjs';
 import {openGreenQueryIndex} from '../scripts/catalog-next/green-query-index.mjs';
+import {normalizeGreenCornerSaved} from '../apps/web/lib/catalog/green-corner-normalize.ts';
 
 const runtimeRoot = process.env.GREEN_TEST_RUNTIME_ROOT;
 assert.ok(runtimeRoot && path.isAbsolute(runtimeRoot),'GREEN_TEST_RUNTIME_ROOT is mandatory');
@@ -37,7 +38,7 @@ async function runtime(code,cwd) {
       CATALOG_LIVE_RATE_DISABLED:'1',NODE_ENV:'production',TZ:'UTC'},timeout:120000,maxBuffer:24*1024**2});
   return JSON.parse(result.stdout);
 }
-async function fixture(t,{paymentQuoteAt=sourceObservedAt,paymentQuoteSell=56.7,incomplete=false}={}) {
+async function fixture(t,{paymentQuoteAt=sourceObservedAt,paymentQuoteSell=56.7,incomplete=false,fuelPolicyCases=false}={}) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(),'green-context-real-'));
   t.after(() => fs.rm(directory,{recursive:true,force:true}));
   const raw = {id:94001,cifFreightJpy:74000,paymentQuote:{sell:paymentQuoteSell,nominal:100,fetchedAt:paymentQuoteAt},
@@ -58,6 +59,21 @@ async function fixture(t,{paymentQuoteAt=sourceObservedAt,paymentQuoteSell=56.7,
       status:'active',make:'',model:'',year:null,sourcePrice:null,sourceCurrency:null,images:[],
       operational:{fuelDefaultBlocked:true},
       firstSeenAt:sourceObservedAt,updatedAt:sourceObservedAt});
+  }
+  if(fuelPolicyCases){
+    const cases=[{id:94101,fuel:undefined},{id:94102,fuel:'unknown'},{id:94103,fuel:'diesel'},
+      {id:94104,fuel:'electric'},{id:94105,fuel:'hybrid'},{id:94106,fuel:undefined},{id:94107,fuel:'N/A'}];
+    for(const change of cases){
+      const rawCase={...raw,...change,model:'Fuel fixture'},offer=normalizeGreenCornerSaved(rawCase,official,sourceObservedAt);
+      if(change.fuel==='electric'||change.fuel==='hybrid'){
+        Object.assign(offer,{powertrainKind:change.fuel==='electric'?'electric':'other_hybrid',power30MinKw:50,
+          powerDataConfidence:'source_exact',powerDataSource:'synthetic_source',...(change.fuel==='hybrid'?{icePowerKw:89.73}:{engineCc:undefined})});
+        offer.fuelPowertrainEvidence={version:1,identity:JSON.stringify(['id','market','make','model','year','trim'].map(key=>String(offer[key]??'').replace(/\s+/g,' ').trim())),
+          fuel:offer.fuel,powertrainKind:offer.powertrainKind};
+      }
+      if(change.id===94106)offer.operational.fuelDefaultBlocked=true;
+      sourceRows.push(rawCase);offers.push(offer);
+    }
   }
   const savedId = offers[3].id, savedIdentity = digest([savedId,'japan','akebono_green_japan_open',offers[3].sourceOfferId]);
   const source = {version:1,updatedAt:sourceObservedAt,sourceCount:offers.length,items:offers};
@@ -187,6 +203,37 @@ test('accepted1d ATB kopecks survive frozen calculation and every delivery city 
   assert.equal(query.get(f.offers[0].id).queryRub,accepted.calculation.totalRub);
   for(const city of [...prepared.deliveryCities,'__unquoted__'])
     assert.equal(query.get(f.offers[0].id,city).queryRub,prepared.cityPrices[f.offers[0].id].values[city]);
+});
+
+test('missing source fuel uses the accepted owner calculation policy while explicit fuels and real blocks survive',async t=>{
+  const f=await fixture(t,{fuelPolicyCases:true}),before=JSON.stringify(f.offers);
+  const prepared=await runGreenPricingContextBatch({directory:f.directory,runtimeRoot,expectedReceiptSha256:f.context.receiptSha256,offers:f.offers});
+  assert.equal(JSON.stringify(f.offers),before,'sealed normalized source is not rewritten');
+  for(const id of ['green-94101','green-94102']){
+    assert.equal(f.offers.find(row=>row.id===id).fuel,undefined);
+    const row=prepared.offers.find(row=>row.id===id);
+    assert.equal(row.fuel,'petrol');assert.equal(row.fuelPowertrainEvidence,undefined);
+    assert.deepEqual(row.operational.fuelDefault,{value:'petrol',source:'owner_policy',policyDate:'2026-10-25'});
+    assert.ok(prepared.cityPrices[id].baseRub>0);assert.equal(prepared.calculations[id].path,'japan_preview');
+  }
+  for(const [id,fuel] of [['green-94103','diesel'],['green-94104','electric'],['green-94105','hybrid']]){
+    const row=prepared.offers.find(row=>row.id===id);assert.equal(row.fuel,fuel);assert.equal(row.operational.fuelDefault,undefined);
+  }
+  for(const id of ['green-94106','green-94107']){
+    const row=prepared.offers.find(row=>row.id===id);assert.equal(row.fuel,undefined);
+    assert.equal(row.operational.fuelDefaultBlocked,true);assert.equal(row.operational.fuelDefault,undefined);
+    assert.equal(prepared.cityPrices[id].baseRub,null);
+  }
+  // Run the same accepted preview functions separately on the still-unknown
+  // source. Equality proves the policy was restored, with unchanged formulas.
+  const accepted=await runtime(`
+    const source=JSON.parse(await fs.readFile('data/catalog/green-corner/current.json','utf8'));
+    const offer=source.items.find(row=>row.id==='green-94101');
+    const {japanPreviewParameters}=await load('apps/web/lib/catalog/japan-preview-parameters.ts');
+    const {calculateOfferWithCustomerParametersDetailed}=await load('apps/web/lib/catalog/customs-pricing.ts');
+    process.stdout.write(JSON.stringify(await calculateOfferWithCustomerParametersDetailed(offer,japanPreviewParameters(offer))));`,f.directory);
+  assert.equal(accepted.ok,true);assert.deepEqual(prepared.calculations['green-94101'].calculation,accepted.calculation);
+  assert.equal(prepared.networkAttempts,0);assert.equal(prepared.storageWrites,0);assert.equal(prepared.unsealedReads,0);
 });
 
 test('source/context binding refuses stale substitution, foreign IDs, changed manual inputs and copied old prices',async t=>{

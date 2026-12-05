@@ -74,6 +74,13 @@ function savedNumber(value:unknown,allowZero=false):number|null {
 function savedText(value:unknown):string|undefined {
  return typeof value==="string" && value.trim() ? value.trim() : undefined;
 }
+// The accepted 2026-10-25 owner calculation policy handles an absent/unknown
+// Japan fuel later and records owner_policy provenance. Keep source fuel empty;
+// only an actually unsupported source representation blocks that calculation
+// default here. No fuel is invented by saved-source normalization.
+function savedFuelDefaultAllowed(value:unknown):boolean {
+ return value==null||typeof value==="string"&&["","unknown"].includes(value.trim().toLowerCase());
+}
 function savedPhoto(value:unknown):value is string {
  if(typeof value!=="string")return false;
  try {const url=new URL(value);return url.protocol==="https:"&&url.hostname==="img.akebono.world"
@@ -145,7 +152,7 @@ export function normalizeGreenCornerSaved(row:any,unitRate:CurrencyRateSnapshot,
    sourcePriceRub:baseRub,pricingConfidence:"unavailable"}}:{}),
   images:urls.map((url,index)=>({id:`green-${id}-${index}`,url,objectKey:"",size:0,checksum:"",mimeType:/\.png$/i.test(url)?"image/png":/\.webp$/i.test(url)?"image/webp":"image/jpeg"})),
   firstSeenAt:now,updatedAt:now,
-  operational:{sourceUrl,...(!fuel?{fuelDefaultBlocked:true}:{}),sourcePublishedAt:typeof row.createdAt==="string"&&Number.isFinite(Date.parse(row.createdAt))?row.createdAt:undefined,
+  operational:{sourceUrl,...(!fuel&&!savedFuelDefaultAllowed(row.fuel)?{fuelDefaultBlocked:true}:{}),sourcePublishedAt:typeof row.createdAt==="string"&&Number.isFinite(Date.parse(row.createdAt))?row.createdAt:undefined,
    sourceVenueName:"Akebono · Зелёный угол",modelCode:savedText(row.modelType)||savedText(row.frame),
    sourceSpecifications:{version:1,sourceId:GREEN_CORNER_SOURCE,sourceOfferId:id,specificationId:`green-${id}`,sourceUrl,capturedAt:now,
     groups:[{name:"Характеристики Akebono",items:details}]}}

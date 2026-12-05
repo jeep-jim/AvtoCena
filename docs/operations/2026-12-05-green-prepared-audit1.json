@@ -1,0 +1,353 @@
+{
+  "version": 1,
+  "kind": "green-prepared-coverage-audit-evidence-v1",
+  "runId": "47546441299",
+  "jobId": "145756000963",
+  "reportSha256": "3ee79a7403e9b715be53f0a1581b85da81a5218d0aeb944d89aa2886fef3c7b9",
+  "artifact": {
+    "id": 15943428090,
+    "sha256": "59d65fea53dd74c24f70d2d7990d6f2900f8615021877886442297a8d2fa3cd2",
+    "downloadVerified": true
+  },
+  "nativeReport": {
+    "version": 1,
+    "kind": "green-native-prepared-audit-v1",
+    "market": "green",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "f1e9fd127973b3295034ad6a09a8f8d9d2c46cd6",
+      "approvedSourceSha": "1dfcab6ac4379fef8e6300c5fd9ef5482e7fd747",
+      "markerPath": ".github/market-runs/catalog-next-green-prepared-audit.json"
+    },
+    "reference": {
+      "generationId": "gen_green_47543682540_1",
+      "manifestSha256": "c29ece8181ed7b62850d0fdc14fd1d3d1556a0e9501ec5b7d15d3d63b1e2d9fb",
+      "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+      "pricingAsOf": "2026-12-05T16:45:27.582Z",
+      "sourceRoot": "catalog/market-rebuild/v1/green/runs/47532366244/1/source/",
+      "sourceReceiptSha256": "9c9ca6ca5b7d0475fa36b426f45e704638fdde5dd90fe861aea18673f8a32cbe",
+      "receiptSha256": "e140f20ef6683e401ba9e9fc46996a973ea85bcc5c6ff60e10404a02a479fb8f",
+      "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "owner": {
+        "runId": "47543682540",
+        "attempt": "1",
+        "revision": "8f8910addceef6c6b8dcf6276b838446b64794fa"
+      }
+    },
+    "passed": true,
+    "completed": true,
+    "sourceRequests": 0,
+    "officialFxRequests": 0,
+    "hostRequests": 0,
+    "marketStateWrites": 0,
+    "storageWriteCalls": 0,
+    "storageDeleteCalls": 0,
+    "storageReadCalls": 13,
+    "privacyChecks": 3,
+    "published": false,
+    "activated": false,
+    "runtimeChanged": false,
+    "audit": {
+      "version": 1,
+      "kind": "green-prepared-static-audit-v1",
+      "market": "green",
+      "generationId": "gen_green_47543682540_1",
+      "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+      "pricingAsOf": "2026-12-05T16:45:27.582Z",
+      "baselineUpdatedAt": "2026-11-22T22:23:28.663Z",
+      "manifestSha256": "c29ece8181ed7b62850d0fdc14fd1d3d1556a0e9501ec5b7d15d3d63b1e2d9fb",
+      "privateReceiptSha256": "e140f20ef6683e401ba9e9fc46996a973ea85bcc5c6ff60e10404a02a479fb8f",
+      "contextReceiptSha256": "130b34c193e26e6240443e25e03d90be39c74c1a323934697735230320b5477e",
+      "sourceSnapshotSha256": "08ce21767f3e8bcef1777df84cce19cc458859a095d3c802f12710a9e5c42a24",
+      "baselineSha256": "929879a704c0acace3fd671fc192952e59a4cd6fd8fde13a8ec3693784467eae",
+      "summary": {
+        "sourceRows": 524,
+        "admittedRows": 524,
+        "excludedRows": 0,
+        "pricedRows": 13,
+        "sellerOnlyRows": 511,
+        "unpricedRows": 0,
+        "reasons": {
+          "needs_data": 511,
+          "saved_scenario": 2,
+          "management_scenario": 11
+        },
+        "missing": {
+          "validated_japan_preview_parameters": 511
+        },
+        "missingCombinations": {
+          "validated_japan_preview_parameters": 511,
+          "none": 13
+        }
+      },
+      "normalization": {
+        "rows": 524,
+        "baselineMatchedRows": 382,
+        "identityConflictRows": 3,
+        "reasons": {
+          "unknown_fuel": 524,
+          "missing_photos": 6,
+          "baseline_identity_conflict": 3
+        },
+        "preservedFields": {
+          "trim": 373,
+          "transmission": 381,
+          "drive": 209,
+          "color": 378,
+          "auctionGrade": 381,
+          "engineCc": 382,
+          "powerHp": 382,
+          "mileageKm": 381,
+          "powerDataConfidence": 382,
+          "powerDataSource": 382,
+          "firstSeenAt": 382,
+          "images": 382,
+          "productionDate": 161
+        },
+        "rejectedFields": {
+          "unproven_fuel_powertrain": 382,
+          "trim": 9
+        },
+        "photoSources": {
+          "source": 136,
+          "baseline": 382,
+          "missing": 6
+        }
+      },
+      "historical": {
+        "semantics": "historical-recorded-values-no-runtime-replay",
+        "baselineRows": 503,
+        "baselineDeclaredSourceRows": 509,
+        "overlapRows": 385,
+        "exactMakeModelYearRows": 382,
+        "oldReadyPositiveTotalRows": 0,
+        "oldReadyPositiveTotalToNewBaseNullRows": 0,
+        "oldSavedPreviewRows": 0,
+        "oldJapanPreviewRows": 0,
+        "oldDeliveredPreviewRows": 0,
+        "oldAnyRecordedDeliveredPriceRows": 0,
+        "oldAnyRecordedDeliveredPriceToNewBaseNullRows": 0,
+        "oldAnyRecordedDeliveredPriceExactIdentityToNewBaseNullRows": 0,
+        "oldKnownFuelToNormalizedUnknownRows": 385,
+        "oldPositivePowerHpToNormalizedMissingRows": 0,
+        "oldPositiveEngineCcToNormalizedMissingRows": 0,
+        "oldSourcePriceChangedRows": 60
+      },
+      "byState": {
+        "priced": {
+          "rows": 13,
+          "reasons": {
+            "saved_scenario": 2,
+            "management_scenario": 11
+          },
+          "missing": {},
+          "normalizedBeforePricing": {
+            "rows": 13,
+            "knownYearRows": 13,
+            "before1990Rows": 0,
+            "knownCustomerFuelRows": 0,
+            "unknownFuelRows": 13,
+            "unrecognizedFuelRows": 0,
+            "fuelDefaultBlockedRows": 13,
+            "positiveEngineCcRows": 13,
+            "positivePowerHpRows": 13,
+            "positivePowerKwRows": 0,
+            "positivePower30MinKwRows": 0,
+            "positiveIcePowerKwRows": 0,
+            "positiveUtilizationPowerKwRows": 0,
+            "knownSourcePriceRows": 13,
+            "missingPhotoRows": 0,
+            "encyclopediaCalculationRows": 0,
+            "editorialSpecificationsRows": 0,
+            "managementKnowledgeRows": 0,
+            "savedScenarioPreviewRows": 0,
+            "managementScenarioPreviewRows": 0,
+            "japanPreviewRows": 0,
+            "fuelCategories": {
+              "absent": 13
+            },
+            "observedMissingFieldCombinations": {
+              "fuel": 13
+            }
+          },
+          "prepared": {
+            "rows": 13,
+            "knownYearRows": 13,
+            "before1990Rows": 0,
+            "knownCustomerFuelRows": 0,
+            "unknownFuelRows": 13,
+            "unrecognizedFuelRows": 0,
+            "fuelDefaultBlockedRows": 13,
+            "positiveEngineCcRows": 13,
+            "positivePowerHpRows": 13,
+            "positivePowerKwRows": 0,
+            "positivePower30MinKwRows": 0,
+            "positiveIcePowerKwRows": 0,
+            "positiveUtilizationPowerKwRows": 0,
+            "knownSourcePriceRows": 13,
+            "missingPhotoRows": 0,
+            "encyclopediaCalculationRows": 0,
+            "editorialSpecificationsRows": 0,
+            "managementKnowledgeRows": 11,
+            "savedScenarioPreviewRows": 2,
+            "managementScenarioPreviewRows": 11,
+            "japanPreviewRows": 0,
+            "fuelCategories": {
+              "absent": 13
+            },
+            "observedMissingFieldCombinations": {
+              "fuel": 13
+            }
+          }
+        },
+        "seller_only": {
+          "rows": 511,
+          "reasons": {
+            "needs_data": 511
+          },
+          "missing": {
+            "validated_japan_preview_parameters": 511
+          },
+          "normalizedBeforePricing": {
+            "rows": 511,
+            "knownYearRows": 511,
+            "before1990Rows": 0,
+            "knownCustomerFuelRows": 0,
+            "unknownFuelRows": 511,
+            "unrecognizedFuelRows": 0,
+            "fuelDefaultBlockedRows": 511,
+            "positiveEngineCcRows": 511,
+            "positivePowerHpRows": 511,
+            "positivePowerKwRows": 0,
+            "positivePower30MinKwRows": 0,
+            "positiveIcePowerKwRows": 0,
+            "positiveUtilizationPowerKwRows": 0,
+            "knownSourcePriceRows": 511,
+            "missingPhotoRows": 6,
+            "encyclopediaCalculationRows": 0,
+            "editorialSpecificationsRows": 0,
+            "managementKnowledgeRows": 0,
+            "savedScenarioPreviewRows": 0,
+            "managementScenarioPreviewRows": 0,
+            "japanPreviewRows": 0,
+            "fuelCategories": {
+              "absent": 511
+            },
+            "observedMissingFieldCombinations": {
+              "fuel": 511
+            }
+          },
+          "prepared": {
+            "rows": 511,
+            "knownYearRows": 511,
+            "before1990Rows": 0,
+            "knownCustomerFuelRows": 0,
+            "unknownFuelRows": 511,
+            "unrecognizedFuelRows": 0,
+            "fuelDefaultBlockedRows": 511,
+            "positiveEngineCcRows": 511,
+            "positivePowerHpRows": 511,
+            "positivePowerKwRows": 0,
+            "positivePower30MinKwRows": 0,
+            "positiveIcePowerKwRows": 0,
+            "positiveUtilizationPowerKwRows": 0,
+            "knownSourcePriceRows": 511,
+            "missingPhotoRows": 6,
+            "encyclopediaCalculationRows": 0,
+            "editorialSpecificationsRows": 0,
+            "managementKnowledgeRows": 0,
+            "savedScenarioPreviewRows": 0,
+            "managementScenarioPreviewRows": 0,
+            "japanPreviewRows": 0,
+            "fuelCategories": {
+              "absent": 511
+            },
+            "observedMissingFieldCombinations": {
+              "fuel": 511
+            }
+          }
+        },
+        "unpriced": {
+          "rows": 0,
+          "reasons": {},
+          "missing": {},
+          "normalizedBeforePricing": {
+            "rows": 0,
+            "knownYearRows": 0,
+            "before1990Rows": 0,
+            "knownCustomerFuelRows": 0,
+            "unknownFuelRows": 0,
+            "unrecognizedFuelRows": 0,
+            "fuelDefaultBlockedRows": 0,
+            "positiveEngineCcRows": 0,
+            "positivePowerHpRows": 0,
+            "positivePowerKwRows": 0,
+            "positivePower30MinKwRows": 0,
+            "positiveIcePowerKwRows": 0,
+            "positiveUtilizationPowerKwRows": 0,
+            "knownSourcePriceRows": 0,
+            "missingPhotoRows": 0,
+            "encyclopediaCalculationRows": 0,
+            "editorialSpecificationsRows": 0,
+            "managementKnowledgeRows": 0,
+            "savedScenarioPreviewRows": 0,
+            "managementScenarioPreviewRows": 0,
+            "japanPreviewRows": 0,
+            "fuelCategories": {},
+            "observedMissingFieldCombinations": {}
+          },
+          "prepared": {
+            "rows": 0,
+            "knownYearRows": 0,
+            "before1990Rows": 0,
+            "knownCustomerFuelRows": 0,
+            "unknownFuelRows": 0,
+            "unrecognizedFuelRows": 0,
+            "fuelDefaultBlockedRows": 0,
+            "positiveEngineCcRows": 0,
+            "positivePowerHpRows": 0,
+            "positivePowerKwRows": 0,
+            "positivePower30MinKwRows": 0,
+            "positiveIcePowerKwRows": 0,
+            "positiveUtilizationPowerKwRows": 0,
+            "knownSourcePriceRows": 0,
+            "missingPhotoRows": 0,
+            "encyclopediaCalculationRows": 0,
+            "editorialSpecificationsRows": 0,
+            "managementKnowledgeRows": 0,
+            "savedScenarioPreviewRows": 0,
+            "managementScenarioPreviewRows": 0,
+            "japanPreviewRows": 0,
+            "fuelCategories": {},
+            "observedMissingFieldCombinations": {}
+          }
+        }
+      },
+      "manualInputs": {
+        "savedPreviewIndexEntries": 2,
+        "managementModelGroups": 49,
+        "editorialEntries": 0
+      },
+      "contextCounts": {
+        "brands": 186,
+        "models": 1617,
+        "variants": 13951,
+        "compiledModels": 1617,
+        "compiledVariants": 24489,
+        "certifiedPowerReferences": 28,
+        "powerKnowledge": 0,
+        "sourceOffers": 524,
+        "savedCalculations": 2,
+        "managementModels": 49,
+        "savedDonorScenarios": 0
+      },
+      "runtimeReplayed": false,
+      "sourceRawFetched": false,
+      "priceValuesReported": false,
+      "offerIdentifiersReported": false,
+      "publicationAuthority": false
+    },
+    "finishedAt": "2026-12-05T17:12:51.766Z"
+  }
+}

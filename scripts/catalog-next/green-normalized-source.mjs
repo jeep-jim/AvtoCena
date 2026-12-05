@@ -17,6 +17,7 @@ const text=value=>typeof value==='string'&&value.trim()?value.trim():null;
 const knownFuel=value=>{
  const fuel=text(value);return fuel&&!/^(?:unknown|n\/?a|null|undefined|неизвестн[оыа]?|[-—])$/i.test(fuel)?fuel:null;
 };
+const fuelDefaultAllowed=value=>value==null||typeof value==='string'&&['','unknown'].includes(value.trim().toLowerCase());
 const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
 const historicalTime=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\d(?:T\d\d:\d\d:\d\d(?:\.\d{1,3})?Z)?$/.test(value)
  &&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value.slice(0,10);
@@ -104,12 +105,13 @@ function preserve(fresh,old,observedAt) {
  for(const key of evidenceFields)retain(key,object(old[key]));
  const powerPreserved=fields.some(key=>['powerHp','powerKw','icePowerKw','power30MinKw','power30MinKwByMotor','utilizationPowerKw'].includes(key));
  if(powerPreserved)for(const key of ['powerDataConfidence','powerDataSource'])retain(key,typeof old[key]==='string'&&!!old[key].trim());
- // The old normalizer invented petrol for source rows without fuel. Preserve
- // separately bound fuel/powertrain evidence, not that historical default.
+ // Preserve separately bound source facts, not an old calculation default.
+ // The unchanged accepted calculator applies its owner policy later, with its
+ // own owner_policy provenance. A preexisting explicit block is not ours to undo.
  if(fuelEvidence(old))for(const key of ['fuel','powertrainKind','fuelPowertrainEvidence'])retain(key,old[key]!==undefined);
  else if(old.fuel!==undefined||old.powertrainKind!==undefined)rejectedFields.push('unproven_fuel_powertrain');
  if(knownFuel(offer.fuel))delete offer.operational.fuelDefaultBlocked;
- else offer.operational.fuelDefaultBlocked=true;
+ if(old.operational?.fuelDefaultBlocked===true){offer.operational.fuelDefaultBlocked=true;fields.push('fuelDefaultBlocked');}
  if(historicalTime(old.firstSeenAt)&&Date.parse(old.firstSeenAt)<=Date.parse(observedAt)) {
   offer.firstSeenAt=old.firstSeenAt;fields.push('firstSeenAt');
  } else if(old.firstSeenAt!==undefined)rejectedFields.push('firstSeenAt');
@@ -140,7 +142,7 @@ function checkedFresh(offer,raw,saved,page) {
  else need(offer.sourceCurrency==='JPY'&&typeof offer.sellerPriceRub==='number'&&Number.isFinite(offer.sellerPriceRub)
   &&offer.calculationSnapshot?.currencyRate?.sourcePrice===offer.sourcePrice,'normalized_price_snapshot');
  const sourceFuel=knownFuel(raw.fuel);
- if(sourceFuel===null)need(text(offer.fuel)===null&&offer.operational.fuelDefaultBlocked===true,'fuel_default_not_blocked');
+ if(sourceFuel===null)need(text(offer.fuel)===null&&offer.operational.fuelDefaultBlocked===(fuelDefaultAllowed(raw.fuel)?undefined:true),'normalized_unknown_fuel');
  else need(offer.fuel===sourceFuel,'normalized_fuel');
  return offer;
 }

@@ -95,7 +95,7 @@ test('saved raw -> actual materialized inputs -> additive normalizer -> unchange
  assert.equal(result.source.sourceObservedAt,f.source.sourceObservedAt);assert.equal(result.normalizedSnapshot.updatedAt,f.source.sourceObservedAt);
  assert.equal(result.normalizedSnapshot.items.length,3);assert.equal(result.normalizedSnapshot.items[1].year,1929);
  assert.equal(result.normalizedSnapshot.items[2].year,null);assert.equal(result.normalizedSnapshot.items[2].sourcePrice,null);
- assert.equal(result.normalizedSnapshot.items[2].fuel,undefined);assert.equal(result.normalizedSnapshot.items[2].operational.fuelDefaultBlocked,true);
+ assert.equal(result.normalizedSnapshot.items[2].fuel,undefined);assert.equal(result.normalizedSnapshot.items[2].operational.fuelDefaultBlocked,undefined);
  assert.equal(result.normalization.rows,3);assert.equal(result.generation.reconciliation.sourceRows,3);
  assert.equal(result.generation.reconciliation.processedRows,3);assert.equal(result.generation.manifest.pricingRuntimeSha,GREEN_PRICING_RUNTIME_SHA);
  assert.equal(result.sourceRequests,0);assert.equal(result.officialFxRequests,1);assert.equal(result.storageWrites,0);assert.equal(result.published,false);
@@ -110,7 +110,8 @@ test('saved raw -> actual materialized inputs -> additive normalizer -> unchange
  const db=new DatabaseSync(result.generation.paths.details,{readOnly:true});
  try {assert.equal(db.prepare('SELECT COUNT(*) n FROM offers').get().n,3);
   const incomplete=JSON.parse(db.prepare('SELECT full_json FROM offers WHERE id=?').get('green-94003').full_json);
-  assert.equal(incomplete.year,null);assert.ok(!incomplete.fuel);assert.equal(incomplete.sourcePrice,null);
+  assert.equal(incomplete.year,null);assert.equal(incomplete.fuel,'petrol');assert.equal(incomplete.sourcePrice,null);
+  assert.deepEqual(incomplete.operational.fuelDefault,{value:'petrol',source:'owner_policy',policyDate:'2026-10-25'});
   const cityPrices=id=>JSON.parse(gunzipSync(db.prepare('SELECT prices_gzip FROM city_ledgers WHERE id=?').get(id).prices_gzip));
   const ordinary=cityPrices('green-94001'),retro=cityPrices('green-94002'),unknown=cityPrices('green-94003');
   assert.ok(ordinary.baseRub>0);assert.equal(unknown.baseRub,null);
