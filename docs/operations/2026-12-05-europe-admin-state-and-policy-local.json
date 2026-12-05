@@ -65,7 +65,7 @@
     "failed": 0,
     "skipped": 0
   },
-  "nativeProofPending": true,
+  "nativeProofPending": false,
   "peerReview": "PASS",
   "ownerPolicy": {
     "minimumYear": 2015,
@@ -89,5 +89,27 @@
   "hostRequests": 0,
   "storageWrites": 0,
   "settingsChanged": false,
-  "activated": false
+  "activated": false,
+  "nativeVerification": {
+    "observer": {
+      "runId": 47485387077,
+      "jobId": 145565731654,
+      "tests": 25,
+      "passed": 25,
+      "failed": 0,
+      "skipped": 0
+    },
+    "ownerPolicy": {
+      "runId": 47485386992,
+      "jobId": 145565731552,
+      "tests": 24,
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0
+    },
+    "bothSourceSha": "97f75a323d255d9be9e96bb715feb6f798c2c559",
+    "bothRunAttempt": 1,
+    "bothConclusion": "success"
+  },
+  "separateLiveObservation": "2026-12-05-europe-admin-state-observation1-evidence.json"
 }

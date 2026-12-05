@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "kind": "europe-admin-state-native-observation-v1",
+  "invocation": {
+    "version": 1,
+    "event": "push",
+    "sourceSha": "39ce53383dc4ae2909dcc69ee728b28f671871d3",
+    "approvedSourceSha": "97f75a323d255d9be9e96bb715feb6f798c2c559",
+    "markerPath": ".github/market-runs/catalog-next-europe-admin-state-observe.json"
+  },
+  "runId": "47485488851",
+  "runAttempt": 1,
+  "market": "europe",
+  "savedAdminStateOnly": true,
+  "providerHealthChecked": false,
+  "collectionStarted": false,
+  "settingsChanged": false,
+  "activated": false,
+  "observation": {
+    "version": 1,
+    "kind": "europe-admin-state-observation-v1",
+    "market": "europe",
+    "sourceId": "mobile_de_open",
+    "readOnly": true,
+    "storedEvidenceOnly": true,
+    "passed": true,
+    "completed": true,
+    "status": "observed",
+    "phase": "complete",
+    "errorCode": null,
+    "startedAt": "2026-12-05T05:46:33.570Z",
+    "finishedAt": "2026-12-05T05:46:36.186Z",
+    "bucketPrivacyVerified": true,
+    "objects": {
+      "controls": {
+        "found": true,
+        "aclVerified": true,
+        "bytes": 4935,
+        "sha256": "d69cd8fff9d92da22646542d5f827d5ba20b3e3bf1f49cf4b1dd5912e866f57b",
+        "summary": {
+          "revision": 18,
+          "updatedAt": "2026-11-24T02:28:29.536Z",
+          "market": {
+            "enabled": true,
+            "enabledAt": null,
+            "disabledAt": null
+          },
+          "sources": {
+            "mobile_de_open": {
+              "enabled": true,
+              "enabledAt": "2026-11-24T01:07:40.665Z",
+              "disabledAt": "2026-11-21T15:27:39.212Z",
+              "allowedByStoredSwitches": true
+            },
+            "autoscout_europe_open": {
+              "enabled": true,
+              "enabledAt": null,
+              "disabledAt": null,
+              "allowedByStoredSwitches": true
+            }
+          },
+          "history": {
+            "retainedChanges": 17,
+            "retainedEuropeChanges": 2,
+            "latestEuropeChangeAt": "2026-11-24T01:07:40.665Z"
+          },
+          "runtimePolicyEvaluated": false,
+          "workflowStateEvaluated": false
+        }
+      },
+      "operations": {
+        "found": true,
+        "aclVerified": true,
+        "bytes": 2004,
+        "sha256": "edf229ad79042f1c7d30b99f6713a899d6f68a0ad23707d1bd1acb70e5b561f7",
+        "summary": {
+          "schemaRecognized": true,
+          "lastAttemptAt": "2026-11-23T12:59:55.647Z",
+          "lastCollectionAttempt": "2026-11-22T22:25:21.544Z",
+          "sourceObservedAt": "2026-11-22T22:25:21.544Z",
+          "lastCollectionSuccess": "2026-11-22T22:25:21.544Z",
+          "lastPublicationSuccess": "2026-11-23T12:59:48.360Z",
+          "collectionComplete": true,
+          "publishedCount": 2880,
+          "publicationStatus": "published",
+          "qualityStatus": "configured_routes_finished",
+          "sourceRowsRecognized": true,
+          "sourceRows": 1,
+          "mobileRows": 0,
+          "mobile": null,
+          "marketSuccessIsMobileSuccess": false
+        }
+      },
+      "policy": {
+        "found": false,
+        "aclVerified": false,
+        "bytes": null,
+        "sha256": null,
+        "summary": null
+      },
+      "health": {
+        "found": false,
+        "aclVerified": false,
+        "bytes": null,
+        "sha256": null,
+        "summary": null
+      },
+      "scan": {
+        "found": false,
+        "aclVerified": false,
+        "bytes": null,
+        "sha256": null,
+        "summary": null
+      }
+    },
+    "requests": {
+      "totalGets": 12,
+      "bucketPrivacyGets": 2,
+      "objectAclGets": 5,
+      "objectGets": 5
+    },
+    "providerRequests": 0,
+    "publicSiteRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0,
+    "storageListRequests": 0,
+    "retries": 0,
+    "collectionTriggered": false,
+    "runtimeChanged": false,
+    "providerHealthChecked": false,
+    "sourceCompleteness": false,
+    "marketStateWrites": 0,
+    "leaseAcquired": false
+  },
+  "finishedAt": "2026-12-05T05:46:37.158Z"
+}

@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "kind": "europe-admin-state-native-evidence-v1",
+  "timeZone": "Asia/Krasnoyarsk",
+  "sourceSha": "97f75a323d255d9be9e96bb715feb6f798c2c559",
+  "markerSha": "39ce53383dc4ae2909dcc69ee728b28f671871d3",
+  "runId": 47485488851,
+  "jobId": 145566043288,
+  "runAttempt": 1,
+  "workflowPath": ".github/workflows/catalog-next-europe-admin-state-observe.yml",
+  "status": "completed",
+  "conclusion": "success",
+  "finishedAt": "2026-12-05T05:46:36.186Z",
+  "finishedAtLocal": "2026-12-05T12:46:36.186+07:00",
+  "artifact": {
+    "id": 15918675322,
+    "bytes": 1737,
+    "sha256": "eb5166d661d61b2c017ad8fd112a8c115b396c58fdff870ed8288bf3d66a8d93",
+    "nativeDigestVerified": true,
+    "crcVerified": true,
+    "members": 2,
+    "reportPath": "docs/operations/2026-12-05-europe-admin-state-observation1.json",
+    "reportBytes": 4047,
+    "reportSha256": "872c33ef6244d75f9ded242ffc91590ef9041d452dedef5b6e5bb65bad3b750b",
+    "checksumMemberVerified": true
+  },
+  "verification": {
+    "observer": {
+      "runId": 47485387077,
+      "jobId": 145565731654,
+      "tests": 25,
+      "passed": 25,
+      "failed": 0,
+      "skipped": 0
+    },
+    "ownerPolicy": {
+      "runId": 47485386992,
+      "jobId": 145565731552,
+      "tests": 24,
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0
+    },
+    "bothSourceSha": "97f75a323d255d9be9e96bb715feb6f798c2c559",
+    "bothRunAttempt": 1,
+    "bothConclusion": "success"
+  },
+  "actualActions": {
+    "signedStorageGets": 12,
+    "bucketPrivacyGets": 2,
+    "objectAclGets": 5,
+    "objectBodyGets": 5,
+    "providerRequests": 0,
+    "siteRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0,
+    "settingsChanges": 0,
+    "runtimeChanges": 0
+  },
+  "findings": {
+    "controlsRevision": 18,
+    "europeEnabled": true,
+    "mobileEnabled": true,
+    "mobileEnabledAt": "2026-11-24T01:07:40.665Z",
+    "mobileEnabledAtLocal": "2026-11-24T08:07:40.665+07:00",
+    "autoscoutEnabled": true,
+    "marketLastPublicationAt": "2026-11-23T12:59:48.360Z",
+    "marketLastPublicationAtLocal": "2026-11-23T19:59:48.360+07:00",
+    "marketPublishedCount": 2880,
+    "marketSourceRows": 1,
+    "mobileRowsInLatestMarketOperation": 0,
+    "mobilePolicyObjectFound": false,
+    "mobileHealthObjectFound": false,
+    "mobileScanObjectFound": false
+  },
+  "limitations": [
+    "Independent stored records, not a transactional snapshot or a fresh supplier health check.",
+    "Missing legacy source policy/health/scan objects do not prove mobile.de never worked or that no history exists elsewhere.",
+    "Current live Europe count and current upstream count were not requested.",
+    "Stored enabled switches do not prove successful workflow execution or supplier access."
+  ]
+}
