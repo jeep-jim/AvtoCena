@@ -1,4 +1,4 @@
-name: Check existing Auto API access to mobilede filters
+name: Check existing Auto API v2 access to mobilede filters
 on:
   push:
     branches: [main]

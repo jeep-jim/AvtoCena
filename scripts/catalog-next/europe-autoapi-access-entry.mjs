@@ -6,7 +6,7 @@ import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const EUROPE_AUTOAPI_ACCESS_MARKER = '.github/market-runs/catalog-next-europe-autoapi-access.json';
-export const EUROPE_AUTOAPI_ACCESS_OPERATION = 'observe-europe-autoapi-access-v1';
+export const EUROPE_AUTOAPI_ACCESS_OPERATION = 'observe-europe-autoapi-v2-access-v1';
 export const EUROPE_AUTOAPI_ACCESS_WORKFLOW = 'jeep-jim/AvtoCena/.github/workflows/catalog-next-europe-autoapi-access.yml@refs/heads/main';
 export const EUROPE_AUTOAPI_ACCESS_REPORT = 'catalog-next-europe-autoapi-access-observation.json';
 
@@ -43,7 +43,7 @@ export async function runEuropeAutoApiAccessObservation({root = ROOT, environmen
     version: 1, kind: 'europe-autoapi-access-native-observation-v1',
     invocation, runId: environment.GITHUB_RUN_ID, runAttempt: 1,
     nodeVersion: process.versions.node, market: 'europe', provider: 'auto_api',
-    platform: 'mobilede', purpose: 'existing-credential-filter-access',
+    platform: 'mobilede', apiVersion: 'v2', purpose: 'existing-credential-filter-access',
     sourceCompleteness: false, listingFreshnessVerified: false,
     marketCollectionStarted: false, marketStateWrites: 0, storageWrites: 0,
     hostRequests: 0, publicSiteRequests: 0, mobileDeRequests: 0,

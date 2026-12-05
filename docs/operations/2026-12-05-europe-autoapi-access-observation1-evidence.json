@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "kind": "europe-autoapi-access-native-evidence-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "sourceSha": "d70e15566e7d3eee15c51130e86c6151cbd15392",
+  "sourceTree": "54f80ea2fb30da5e2bcb8536327abd7596c90fa3",
+  "markerSha": "a5c6fcd35059fbb23eb7e2af508af68c57b96dfe",
+  "markerTree": "125736c018e61e14e0e428f719871b2f70750c51",
+  "native": {
+    "runId": 47522545720,
+    "jobId": 145681895612,
+    "attempt": 1,
+    "conclusion": "failure",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47522545720/job/145681895612",
+    "invocationVerified": true,
+    "offlineTests": {
+      "tests": 22,
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    },
+    "requestFinishedAtUtc": "2026-12-05T13:00:05.135Z",
+    "requestFinishedAtKrasnoyarsk": "2026-12-05T20:00:05.135+07:00",
+    "nodeVersion": "24.22.1"
+  },
+  "artifact": {
+    "artifactId": 15933951933,
+    "archiveBytes": 1416,
+    "archiveSha256": "81188e12cfb5f400af64f039132a8b039e7df0ceb85e036ca85ea43cb07716a5",
+    "reportBytes": 2397,
+    "reportSha256": "a7e953e8449e8061b27c058e44a42d2552d48bde4ddd8757f895eb4837e09ded",
+    "nativeLogEqual": true,
+    "savedReport": "docs/operations/2026-12-05-europe-autoapi-access-observation1.json"
+  },
+  "observed": {
+    "provider": "auto_api",
+    "platform": "mobilede",
+    "apiVersion": "v3",
+    "endpoint": "https://api1.auto-api.com/api/v3/mobilede/filters",
+    "existingCredentialProvided": true,
+    "httpStatus": 404,
+    "passed": false,
+    "errorCode": "http_status",
+    "responseBodyRead": false,
+    "providerRequests": 1,
+    "retries": 0,
+    "redirectsFollowed": 0,
+    "listingRequests": 0,
+    "mobileDeRequests": 0,
+    "subscriptionChanges": 0,
+    "publicationWrites": 0,
+    "activated": false
+  },
+  "conclusions": [
+    "The product exists in the supplier's public documentation; this does not establish availability under this account.",
+    "The exact documented v3 filter request on the already configured api1 origin returned HTTP404. The response does not establish the reason, a missing subscription, invalid credentials or absence of this product.",
+    "No listings were fetched, no catalogue data was changed, no purchase or subscription activation was performed.",
+    "There is no known standalone entitlement endpoint or stored mobilede entitlement proof in the checked local clients/scripts/docs.",
+    "The provider's linked official Node SDK defaults to v2 and shows mobilede usage on api1. Its client.ts last changed on 2026-02-16, so this is an older documented compatibility candidate, not proof of current access.",
+    "This result is not a direct mobile.de request and does not change the established consumer-request HTTP403 result."
+  ],
+  "publicSources": {
+    "product": "https://auto-api.com/mobile-de",
+    "documentation": "https://auto-api.com/documentation",
+    "officialSdk": "https://github.com/autoapicom/auto-api-node",
+    "sdkClient": "https://github.com/autoapicom/auto-api-node/blob/0332d1f734e7271e86a8d7e02a5e709ed93f571a/src/client.ts",
+    "sdkClientLastCommit": "2026-02-16T18:36:20Z"
+  }
+}

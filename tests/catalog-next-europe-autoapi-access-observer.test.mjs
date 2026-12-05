@@ -38,7 +38,7 @@ test('one fixed authenticated metadata request returns counts only, never an inv
     requests++;
     const url = new URL(input);
     assert.equal(url.origin, 'https://api1.auto-api.com');
-    assert.equal(url.pathname, '/api/v3/mobilede/filters');
+    assert.equal(url.pathname, '/api/v2/mobilede/filters');
     assert.deepEqual([...url.searchParams.keys()], ['api_key']);
     assert.equal(url.searchParams.get('api_key'), KEY);
     assert.equal(url.username, ''); assert.equal(url.password, '');
@@ -50,6 +50,7 @@ test('one fixed authenticated metadata request returns counts only, never an inv
   assert.equal(requests, 1); assert.equal(report.providerRequests, 1);
   assert.equal(report.passed, true); assert.equal(report.accepted, true); assert.equal(report.status, 'observed');
   assert.equal(report.errorCode, null); assert.equal(report.http.status, 200); assert.equal(report.bodyComplete, true);
+  assert.equal(report.requestScope.apiVersion, 'v2');
   assert.equal(report.http.bytesRead, Buffer.byteLength(JSON.stringify(valid())));
   assert.deepEqual(report.filterCounts, { makes: 1, models: 2, transmissions: 1, colors: 2, bodyTypes: 1, engineTypes: 1, fullFuelTypes: 1 });
   assertPrivate(report);

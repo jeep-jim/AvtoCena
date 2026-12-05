@@ -10,7 +10,7 @@ export const EUROPE_AUTOAPI_ACCESS_LIMITS = Object.freeze({
   maxReportBytes: 4096,
 });
 
-const ENDPOINT = 'https://api1.auto-api.com/api/v3/mobilede/filters';
+const ENDPOINT = 'https://api1.auto-api.com/api/v2/mobilede/filters';
 const FILTER_FIELDS = Object.freeze({
   transmission: 'transmissions', color: 'colors', body_type: 'bodyTypes',
   engine_type: 'engineTypes', full_fuel_type: 'fullFuelTypes',
@@ -151,7 +151,7 @@ export async function observeEuropeAutoApiAccess({
     finishedAtUtc: finished === null ? null : new Date(finished).toISOString(),
     elapsedMs: started === null || finished === null ? null : Math.max(0, finished - started),
     limits: { ...EUROPE_AUTOAPI_ACCESS_LIMITS },
-    requestScope: { method: 'GET', endpoint: 'mobilede_filters', authenticatedWithExistingKey: requests === 1 },
+    requestScope: { method: 'GET', endpoint: 'mobilede_filters', apiVersion: 'v2', authenticatedWithExistingKey: requests === 1 },
     providerRequests: requests, retries: 0, redirectsFollowed: 0, listingRequests: 0, detailRequests: 0,
     storageReads: 0, storageWrites: 0, hostRequests: 0, publicSiteRequests: 0, publicationWrites: 0,
     sourceMutations: 0, subscriptionWrites: 0, purchases: 0,
