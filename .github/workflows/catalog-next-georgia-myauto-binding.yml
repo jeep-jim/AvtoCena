@@ -1,0 +1,56 @@
+name: Inspect saved MyAuto listing bindings
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/catalog-next-georgia-myauto-binding.json]
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-georgia-myauto-saved-bindings
+  cancel-in-progress: false
+jobs:
+  discover:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify the reviewed marker before credentials
+        run: node scripts/catalog-next/georgia-myauto-binding-entry.mjs --verify
+      - name: Verify saved-only analysis, immutable replay and native admission offline
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
+            tests/catalog-next-georgia-myauto-binding-analysis.test.mjs \
+            tests/catalog-next-georgia-myauto-binding-native.test.mjs \
+            tests/catalog-next-georgia-myauto-modern.test.mjs \
+            tests/catalog-next-parser-source-storage.test.mjs \
+            tests/readonly-marker-invocation.test.mjs
+      - name: Inspect the fixed retained JavaScript without provider or host requests
+        env:
+          JSON_STORAGE_DRIVER: object
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node --import tsx scripts/catalog-next/georgia-myauto-binding-entry.mjs --discover
+      - name: Save bounded static binding evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-next-georgia-myauto-bindings
+          path: |
+            catalog-next-georgia-myauto-binding-report.json
+            catalog-next-georgia-myauto-binding-report.json.sha256
+          if-no-files-found: ignore
+          retention-days: 14
