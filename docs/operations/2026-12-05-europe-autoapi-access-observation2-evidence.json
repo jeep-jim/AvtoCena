@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "kind": "europe-autoapi-access-native-evidence-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "sourceSha": "d68c025d7473e295e0275dbeabd333481268b7a4",
+  "sourceTree": "a46d327cfa7fde599faf618ca978fc3464e51aff",
+  "markerSha": "15754dc24aabec8c3512e31e78b1d7744fe9ebf7",
+  "markerTree": "543fcb86f3afe4555d562ef2618826e66524fda7",
+  "native": {
+    "runId": 47523175581,
+    "jobId": 145683780549,
+    "attempt": 1,
+    "conclusion": "failure",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47523175581/job/145683780549",
+    "invocationVerified": true,
+    "offlineTests": {
+      "tests": 22,
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    },
+    "requestFinishedAtUtc": "2026-12-05T13:06:48.966Z",
+    "requestFinishedAtKrasnoyarsk": "2026-12-05T20:06:48.966+07:00",
+    "nodeVersion": "24.22.1"
+  },
+  "artifact": {
+    "artifactId": 15933619750,
+    "archiveBytes": 1432,
+    "archiveSha256": "f66fc5f000debd875c58ef073dfde2a72cf50c6776d75583bd683fb27a7c283c",
+    "reportBytes": 2445,
+    "reportSha256": "f6fd5283ee8188dbe5b8b9a9b714fab9102448e36a6dc1cfa747b4a6b6067099",
+    "nativeLogEqual": true,
+    "savedReport": "docs/operations/2026-12-05-europe-autoapi-access-observation2.json"
+  },
+  "observed": {
+    "provider": "auto_api",
+    "platform": "mobilede",
+    "apiVersion": "v2",
+    "endpoint": "https://api1.auto-api.com/api/v2/mobilede/filters",
+    "existingCredentialProvided": true,
+    "httpStatus": 404,
+    "passed": false,
+    "errorCode": "http_status",
+    "responseBodyRead": false,
+    "providerRequests": 1,
+    "retries": 0,
+    "redirectsFollowed": 0,
+    "listingRequests": 0,
+    "mobileDeRequests": 0,
+    "subscriptionChanges": 0,
+    "publicationWrites": 0,
+    "activated": false
+  },
+  "conclusions": [
+    "The separately reviewed v2 compatibility request is grounded in the provider's linked official SDK, whose client.ts last changed on 2026-02-16.",
+    "One request using the same existing credential selection returned HTTP404. No alternate keys, automatic fallback, source-site requests or further provider requests were made in this observation.",
+    "Both documented filter paths (v3 and v2) returned404 on the currently configured api1 host. This does not establish the reason, validity of the key for listing retrieval, subscription scope or availability of the separate offers/export endpoints.",
+    "No fresh listing was obtained, no full Europe collection was started and no catalogue was published.",
+    "The Auto API mobilede product remains a documented unselected candidate. No paid service, account or subscription was created or enabled.",
+    "The owner rejected contacting mobile.de. No external message was sent and support inquiries have been removed from the current plan.",
+    "The direct consumer mobile.de request's prior403 remains unresolved. November snapshots are excluded from the requested new publication."
+  ],
+  "publicSources": {
+    "product": "https://auto-api.com/mobile-de",
+    "sdkClient": "https://github.com/autoapicom/auto-api-node/blob/0332d1f734e7271e86a8d7e02a5e709ed93f571a/src/client.ts"
+  }
+}
