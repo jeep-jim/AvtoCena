@@ -1,0 +1,561 @@
+{
+  "kind": "local-loopback-http-request-comparison",
+  "node": "v24.22.3",
+  "undici": "7.30.2",
+  "source": {
+    "repositoryHead": "be2b901160d895db6013c68d7fdca48b44918faf",
+    "historicalHead": "77936a65593268c1e2017e2580f63a069417fab9",
+    "adapterBlob": "39f18904336d3457af94348772675859fcee24ed",
+    "adapterSha256": "aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36",
+    "observerSha256": "594c7b21ef50b9a2dbd2787f40a8343ff390307033789197912888465391b902"
+  },
+  "historicalDate": "2026-10-29T21:33:03.534Z",
+  "historicalWorkflowTimeoutMs": 20000,
+  "observerTimeoutMs": 30000,
+  "legacy": {
+    "url": "https://www.mobile.de/consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1",
+    "urlBytes": 210,
+    "urlSha256": "fdc34bc4b2fac0abb3a4392ebfadc95799bced844a1e10ee9a3a142b14f76a3f",
+    "initKeys": [
+      "headers",
+      "redirect",
+      "signal"
+    ],
+    "explicitHeaders": [
+      [
+        "accept",
+        "application/json,text/plain,*/*"
+      ],
+      [
+        "accept-language",
+        "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7"
+      ],
+      [
+        "cache-control",
+        "no-cache"
+      ],
+      [
+        "pragma",
+        "no-cache"
+      ],
+      [
+        "referer",
+        "https://www.mobile.de/"
+      ],
+      [
+        "user-agent",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"
+      ],
+      [
+        "x-mobile-client",
+        "de.mobile.consumer-webapp"
+      ]
+    ],
+    "effective": {
+      "method": "GET",
+      "redirect": "follow",
+      "credentials": "same-origin",
+      "cache": "default",
+      "mode": "cors",
+      "referrer": "about:client",
+      "referrerPolicy": "",
+      "integrity": "",
+      "keepalive": false,
+      "bodyPresent": false,
+      "headers": {
+        "accept": "application/json,text/plain,*/*",
+        "accept-language": "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+        "cache-control": "no-cache",
+        "pragma": "no-cache",
+        "referer": "https://www.mobile.de/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+        "x-mobile-client": "de.mobile.consumer-webapp"
+      }
+    }
+  },
+  "observer": {
+    "url": "https://www.mobile.de/consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1",
+    "urlBytes": 210,
+    "urlSha256": "fdc34bc4b2fac0abb3a4392ebfadc95799bced844a1e10ee9a3a142b14f76a3f",
+    "initKeys": [
+      "method",
+      "headers",
+      "redirect",
+      "credentials",
+      "cache",
+      "signal"
+    ],
+    "explicitHeaders": [
+      [
+        "accept",
+        "application/json,text/plain,*/*"
+      ],
+      [
+        "accept-language",
+        "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7"
+      ],
+      [
+        "cache-control",
+        "no-cache"
+      ],
+      [
+        "pragma",
+        "no-cache"
+      ],
+      [
+        "referer",
+        "https://www.mobile.de/"
+      ],
+      [
+        "user-agent",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"
+      ],
+      [
+        "x-mobile-client",
+        "de.mobile.consumer-webapp"
+      ]
+    ],
+    "effective": {
+      "method": "GET",
+      "redirect": "error",
+      "credentials": "omit",
+      "cache": "no-store",
+      "mode": "cors",
+      "referrer": "about:client",
+      "referrerPolicy": "",
+      "integrity": "",
+      "keepalive": false,
+      "bodyPresent": false,
+      "headers": {
+        "accept": "application/json,text/plain,*/*",
+        "accept-language": "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+        "cache-control": "no-cache",
+        "pragma": "no-cache",
+        "referer": "https://www.mobile.de/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+        "x-mobile-client": "de.mobile.consumer-webapp"
+      }
+    }
+  },
+  "equality": {
+    "sourceUrl": true,
+    "explicitHeaders": true,
+    "initialLoopbackWireBytes": true
+  },
+  "sourceRequests": 0,
+  "loopbackRequests": 7,
+  "replays": [
+    {
+      "name": "legacy",
+      "scenario": "ok",
+      "status": 200,
+      "redirected": false,
+      "error": null,
+      "requestCount": 1,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1",
+          "httpVersion": "1.1",
+          "rawHeaders": [
+            "host",
+            "127.0.0.1:36549",
+            "connection",
+            "keep-alive",
+            "accept",
+            "application/json,text/plain,*/*",
+            "accept-language",
+            "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control",
+            "no-cache",
+            "pragma",
+            "no-cache",
+            "referer",
+            "https://www.mobile.de/",
+            "user-agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client",
+            "de.mobile.consumer-webapp",
+            "sec-fetch-mode",
+            "cors",
+            "accept-encoding",
+            "br, gzip, deflate"
+          ],
+          "headers": {
+            "host": "127.0.0.1:36549",
+            "connection": "keep-alive",
+            "accept": "application/json,text/plain,*/*",
+            "accept-language": "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control": "no-cache",
+            "pragma": "no-cache",
+            "referer": "https://www.mobile.de/",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client": "de.mobile.consumer-webapp",
+            "sec-fetch-mode": "cors",
+            "accept-encoding": "br, gzip, deflate"
+          }
+        }
+      ],
+      "wire": [
+        {
+          "bytes": 651,
+          "sha256": "456b95ba815840ce31e24a280206d15f605a9d8806a20e85d649b0a9bd65fd46",
+          "text": "GET /consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1 HTTP/1.1\r\nhost: 127.0.0.1:36549\r\nconnection: keep-alive\r\naccept: application/json,text/plain,*/*\r\naccept-language: de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7\r\ncache-control: no-cache\r\npragma: no-cache\r\nreferer: https://www.mobile.de/\r\nuser-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36\r\nx-mobile-client: de.mobile.consumer-webapp\r\nsec-fetch-mode: cors\r\naccept-encoding: br, gzip, deflate\r\n\r\n"
+        }
+      ]
+    },
+    {
+      "name": "observer",
+      "scenario": "ok",
+      "status": 200,
+      "redirected": false,
+      "error": null,
+      "requestCount": 1,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1",
+          "httpVersion": "1.1",
+          "rawHeaders": [
+            "host",
+            "127.0.0.1:36549",
+            "connection",
+            "keep-alive",
+            "accept",
+            "application/json,text/plain,*/*",
+            "accept-language",
+            "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control",
+            "no-cache",
+            "pragma",
+            "no-cache",
+            "referer",
+            "https://www.mobile.de/",
+            "user-agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client",
+            "de.mobile.consumer-webapp",
+            "sec-fetch-mode",
+            "cors",
+            "accept-encoding",
+            "br, gzip, deflate"
+          ],
+          "headers": {
+            "host": "127.0.0.1:36549",
+            "connection": "keep-alive",
+            "accept": "application/json,text/plain,*/*",
+            "accept-language": "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control": "no-cache",
+            "pragma": "no-cache",
+            "referer": "https://www.mobile.de/",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client": "de.mobile.consumer-webapp",
+            "sec-fetch-mode": "cors",
+            "accept-encoding": "br, gzip, deflate"
+          }
+        }
+      ],
+      "wire": [
+        {
+          "bytes": 651,
+          "sha256": "456b95ba815840ce31e24a280206d15f605a9d8806a20e85d649b0a9bd65fd46",
+          "text": "GET /consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1 HTTP/1.1\r\nhost: 127.0.0.1:36549\r\nconnection: keep-alive\r\naccept: application/json,text/plain,*/*\r\naccept-language: de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7\r\ncache-control: no-cache\r\npragma: no-cache\r\nreferer: https://www.mobile.de/\r\nuser-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36\r\nx-mobile-client: de.mobile.consumer-webapp\r\nsec-fetch-mode: cors\r\naccept-encoding: br, gzip, deflate\r\n\r\n"
+        }
+      ]
+    },
+    {
+      "name": "legacy",
+      "scenario": "redirect",
+      "status": 200,
+      "redirected": true,
+      "error": null,
+      "requestCount": 2,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1",
+          "httpVersion": "1.1",
+          "rawHeaders": [
+            "host",
+            "127.0.0.1:36549",
+            "connection",
+            "keep-alive",
+            "accept",
+            "application/json,text/plain,*/*",
+            "accept-language",
+            "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control",
+            "no-cache",
+            "pragma",
+            "no-cache",
+            "referer",
+            "https://www.mobile.de/",
+            "user-agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client",
+            "de.mobile.consumer-webapp",
+            "sec-fetch-mode",
+            "cors",
+            "accept-encoding",
+            "br, gzip, deflate"
+          ],
+          "headers": {
+            "host": "127.0.0.1:36549",
+            "connection": "keep-alive",
+            "accept": "application/json,text/plain,*/*",
+            "accept-language": "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control": "no-cache",
+            "pragma": "no-cache",
+            "referer": "https://www.mobile.de/",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client": "de.mobile.consumer-webapp",
+            "sec-fetch-mode": "cors",
+            "accept-encoding": "br, gzip, deflate"
+          }
+        },
+        {
+          "method": "GET",
+          "url": "/loopback-redirect-target",
+          "httpVersion": "1.1",
+          "rawHeaders": [
+            "host",
+            "127.0.0.1:36549",
+            "connection",
+            "keep-alive",
+            "accept",
+            "application/json,text/plain,*/*",
+            "accept-language",
+            "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control",
+            "no-cache",
+            "pragma",
+            "no-cache",
+            "referer",
+            "https://www.mobile.de/",
+            "user-agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client",
+            "de.mobile.consumer-webapp",
+            "sec-fetch-mode",
+            "cors",
+            "accept-encoding",
+            "br, gzip, deflate"
+          ],
+          "headers": {
+            "host": "127.0.0.1:36549",
+            "connection": "keep-alive",
+            "accept": "application/json,text/plain,*/*",
+            "accept-language": "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control": "no-cache",
+            "pragma": "no-cache",
+            "referer": "https://www.mobile.de/",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client": "de.mobile.consumer-webapp",
+            "sec-fetch-mode": "cors",
+            "accept-encoding": "br, gzip, deflate"
+          }
+        }
+      ],
+      "wire": [
+        {
+          "bytes": 651,
+          "sha256": "456b95ba815840ce31e24a280206d15f605a9d8806a20e85d649b0a9bd65fd46",
+          "text": "GET /consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1 HTTP/1.1\r\nhost: 127.0.0.1:36549\r\nconnection: keep-alive\r\naccept: application/json,text/plain,*/*\r\naccept-language: de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7\r\ncache-control: no-cache\r\npragma: no-cache\r\nreferer: https://www.mobile.de/\r\nuser-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36\r\nx-mobile-client: de.mobile.consumer-webapp\r\nsec-fetch-mode: cors\r\naccept-encoding: br, gzip, deflate\r\n\r\n"
+        },
+        {
+          "bytes": 487,
+          "sha256": "16f71f465d1727729ac428f1e5eb7efb72ddffd9ccb2890ae9e199764c437c51",
+          "text": "GET /loopback-redirect-target HTTP/1.1\r\nhost: 127.0.0.1:36549\r\nconnection: keep-alive\r\naccept: application/json,text/plain,*/*\r\naccept-language: de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7\r\ncache-control: no-cache\r\npragma: no-cache\r\nreferer: https://www.mobile.de/\r\nuser-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36\r\nx-mobile-client: de.mobile.consumer-webapp\r\nsec-fetch-mode: cors\r\naccept-encoding: br, gzip, deflate\r\n\r\n"
+        }
+      ]
+    },
+    {
+      "name": "observer",
+      "scenario": "redirect",
+      "status": null,
+      "redirected": null,
+      "error": {
+        "name": "TypeError",
+        "message": "fetch failed",
+        "cause": "unexpected redirect"
+      },
+      "requestCount": 1,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1",
+          "httpVersion": "1.1",
+          "rawHeaders": [
+            "host",
+            "127.0.0.1:36549",
+            "connection",
+            "keep-alive",
+            "accept",
+            "application/json,text/plain,*/*",
+            "accept-language",
+            "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control",
+            "no-cache",
+            "pragma",
+            "no-cache",
+            "referer",
+            "https://www.mobile.de/",
+            "user-agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client",
+            "de.mobile.consumer-webapp",
+            "sec-fetch-mode",
+            "cors",
+            "accept-encoding",
+            "br, gzip, deflate"
+          ],
+          "headers": {
+            "host": "127.0.0.1:36549",
+            "connection": "keep-alive",
+            "accept": "application/json,text/plain,*/*",
+            "accept-language": "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control": "no-cache",
+            "pragma": "no-cache",
+            "referer": "https://www.mobile.de/",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client": "de.mobile.consumer-webapp",
+            "sec-fetch-mode": "cors",
+            "accept-encoding": "br, gzip, deflate"
+          }
+        }
+      ],
+      "wire": [
+        {
+          "bytes": 651,
+          "sha256": "456b95ba815840ce31e24a280206d15f605a9d8806a20e85d649b0a9bd65fd46",
+          "text": "GET /consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1 HTTP/1.1\r\nhost: 127.0.0.1:36549\r\nconnection: keep-alive\r\naccept: application/json,text/plain,*/*\r\naccept-language: de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7\r\ncache-control: no-cache\r\npragma: no-cache\r\nreferer: https://www.mobile.de/\r\nuser-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36\r\nx-mobile-client: de.mobile.consumer-webapp\r\nsec-fetch-mode: cors\r\naccept-encoding: br, gzip, deflate\r\n\r\n"
+        }
+      ]
+    },
+    {
+      "name": "legacy",
+      "scenario": "forbidden",
+      "status": 403,
+      "redirected": false,
+      "error": null,
+      "requestCount": 1,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1",
+          "httpVersion": "1.1",
+          "rawHeaders": [
+            "host",
+            "127.0.0.1:36549",
+            "connection",
+            "keep-alive",
+            "accept",
+            "application/json,text/plain,*/*",
+            "accept-language",
+            "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control",
+            "no-cache",
+            "pragma",
+            "no-cache",
+            "referer",
+            "https://www.mobile.de/",
+            "user-agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client",
+            "de.mobile.consumer-webapp",
+            "sec-fetch-mode",
+            "cors",
+            "accept-encoding",
+            "br, gzip, deflate"
+          ],
+          "headers": {
+            "host": "127.0.0.1:36549",
+            "connection": "keep-alive",
+            "accept": "application/json,text/plain,*/*",
+            "accept-language": "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control": "no-cache",
+            "pragma": "no-cache",
+            "referer": "https://www.mobile.de/",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client": "de.mobile.consumer-webapp",
+            "sec-fetch-mode": "cors",
+            "accept-encoding": "br, gzip, deflate"
+          }
+        }
+      ],
+      "wire": [
+        {
+          "bytes": 651,
+          "sha256": "456b95ba815840ce31e24a280206d15f605a9d8806a20e85d649b0a9bd65fd46",
+          "text": "GET /consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1 HTTP/1.1\r\nhost: 127.0.0.1:36549\r\nconnection: keep-alive\r\naccept: application/json,text/plain,*/*\r\naccept-language: de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7\r\ncache-control: no-cache\r\npragma: no-cache\r\nreferer: https://www.mobile.de/\r\nuser-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36\r\nx-mobile-client: de.mobile.consumer-webapp\r\nsec-fetch-mode: cors\r\naccept-encoding: br, gzip, deflate\r\n\r\n"
+        }
+      ]
+    },
+    {
+      "name": "observer",
+      "scenario": "forbidden",
+      "status": 403,
+      "redirected": false,
+      "error": null,
+      "requestCount": 1,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1",
+          "httpVersion": "1.1",
+          "rawHeaders": [
+            "host",
+            "127.0.0.1:36549",
+            "connection",
+            "keep-alive",
+            "accept",
+            "application/json,text/plain,*/*",
+            "accept-language",
+            "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control",
+            "no-cache",
+            "pragma",
+            "no-cache",
+            "referer",
+            "https://www.mobile.de/",
+            "user-agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client",
+            "de.mobile.consumer-webapp",
+            "sec-fetch-mode",
+            "cors",
+            "accept-encoding",
+            "br, gzip, deflate"
+          ],
+          "headers": {
+            "host": "127.0.0.1:36549",
+            "connection": "keep-alive",
+            "accept": "application/json,text/plain,*/*",
+            "accept-language": "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+            "cache-control": "no-cache",
+            "pragma": "no-cache",
+            "referer": "https://www.mobile.de/",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            "x-mobile-client": "de.mobile.consumer-webapp",
+            "sec-fetch-mode": "cors",
+            "accept-encoding": "br, gzip, deflate"
+          }
+        }
+      ],
+      "wire": [
+        {
+          "bytes": 651,
+          "sha256": "456b95ba815840ce31e24a280206d15f605a9d8806a20e85d649b0a9bd65fd46",
+          "text": "GET /consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1 HTTP/1.1\r\nhost: 127.0.0.1:36549\r\nconnection: keep-alive\r\naccept: application/json,text/plain,*/*\r\naccept-language: de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7\r\ncache-control: no-cache\r\npragma: no-cache\r\nreferer: https://www.mobile.de/\r\nuser-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36\r\nx-mobile-client: de.mobile.consumer-webapp\r\nsec-fetch-mode: cors\r\naccept-encoding: br, gzip, deflate\r\n\r\n"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Only Node v24.22.3 is exercised locally; historical execution used24.22.1.",
+    "Captured actual adapter/observer fetch initializers are replayed against one local HTTPS server. Source scheme/path/query and explicit headers are retained; authority is changed to127.0.0.1:ephemeral-port.",
+    "No source DNS, IP, TLS peer, proxy, remote redirect chain or production network path was exercised.",
+    "Fresh abort signals preserve the respective configured budget for loopback replay. Deadline values are code/config observations, not measured20/30second timeouts.",
+    "Responses, redirect and cookie are synthetic local fixtures; none is source evidence."
+  ]
+}

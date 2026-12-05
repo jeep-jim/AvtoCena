@@ -1,0 +1,220 @@
+{
+  "version": 1,
+  "kind": "europe-source-startup-and-request-audit-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "analysisBase": "be2b901160d895db6013c68d7fdca48b44918faf",
+  "question": "Find an actual internal startup, configuration or request-construction regression that explains the existing 403; do not assume its cause.",
+  "transition": {
+    "successfulSource": {
+      "commit": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+      "tree": "1ffcbcf226c3b8f64eab8687f0d3213b4da928da",
+      "runId": 43989204942,
+      "jobId": 133725411783,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/43989204942/job/133725411783",
+      "sourceStartedAtUtc": "2026-11-17T00:39:20.200Z",
+      "sourceCompletedAtUtc": "2026-11-17T01:21:09.549Z",
+      "mobileUniqueObservations": 30742,
+      "sourceStopReason": "source_finished",
+      "controlsRevision": 15,
+      "initialCursor": null,
+      "note": "Source collection succeeded; later publication separately failed with heap OOM. One detail503 was recorded."
+    },
+    "firstRefusedInCheckedScheduledChain": {
+      "commit": "15f51970fb68555ad56b7c40f622517a15643377",
+      "tree": "19c5e8145a72d8fa58bdf30ce4ec6075692ceb74",
+      "runId": 44637245131,
+      "jobId": 135959120341,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/44637245131/job/135959120341",
+      "sourceStartedAtUtc": "2026-11-19T23:24:44.687Z",
+      "firstBlockedProgressAtUtc": "2026-11-19T23:25:46.276Z",
+      "mobileUniqueObservations": 0,
+      "mobilePages": 0,
+      "error": "mobile_de_bff_http_403",
+      "controlsRevision": 15,
+      "initialCursor": null,
+      "note": "20 November in Krasnoyarsk. Not an exhaustive census of every manual workflow."
+    },
+    "compareUrl": "https://github.com/jeep-jim/AvtoCena/compare/e51f589f892babdcd6c1251e1ebb06c6d7c91e6d...15f51970fb68555ad56b7c40f622517a15643377",
+    "commitsCompared": 160,
+    "changedFilesReturned": 211,
+    "sourceTrees": [
+      {
+        "sha": "1ffcbcf226c3b8f64eab8687f0d3213b4da928da",
+        "entries": 11830,
+        "truncated": false
+      },
+      {
+        "sha": "19c5e8145a72d8fa58bdf30ce4ec6075692ceb74",
+        "entries": 12007,
+        "truncated": false
+      }
+    ],
+    "identicalFiles": [
+      {
+        "path": ".github/workflows/catalog-refresh-europe.yml",
+        "gitBlob": "772c07131d8b22b7ac13b55a5d2a692ab72be1aa"
+      },
+      {
+        "path": "apps/web/lib/catalog/collection-controls.ts",
+        "gitBlob": "f6fdcde174914ce3db140a77f02a7d45565414b0"
+      },
+      {
+        "path": "apps/web/lib/catalog/importer.ts",
+        "gitBlob": "8a3c693d127268ace3d5054a46b2bdf21a55b695"
+      },
+      {
+        "path": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+        "gitBlob": "39f18904336d3457af94348772675859fcee24ed"
+      },
+      {
+        "path": "apps/web/package.json",
+        "gitBlob": "a66bc7dc145df71aceeec42fb66eadc1d607d796"
+      },
+      {
+        "path": "package-lock.json",
+        "gitBlob": "f60b4a7b321400b449e3bfdda02d0af972adc103"
+      },
+      {
+        "path": "package.json",
+        "gitBlob": "c4992f2ac64606e886871ea24de9d2363e612308"
+      },
+      {
+        "path": "scripts/catalog-source-intake.mjs",
+        "gitBlob": "d6d43376df71d3c41212cf411b861d53029f7eb0"
+      }
+    ],
+    "sharedWorkflow": {
+      "path": ".github/workflows/catalog-market-refresh.yml",
+      "beforeBlob": "d5dff401392e0f8d1f67f15075faf368e56c3519",
+      "afterBlob": "8e4861e7b2680eba8d28e1eb7d938a3d4b0f8039",
+      "change": "Changes shown by the compare are in the China publisher branch and its evidence. The collection job is unchanged."
+    },
+    "appLibraryDiff": "Only offer-metadata.ts changed in apps/web/lib (removal of Yandex Direct scenario from page metadata); two Yandex Direct modules were removed. No adapter/importer/controls/HTTP-dependency change appears in this transition.",
+    "sameRecordedEnvironment": {
+      "node": "24.22.2",
+      "npm": "11.19.1",
+      "os": "Ubuntu 26.04.1 LTS",
+      "runnerImage": "ubuntu-26.04",
+      "runnerImageVersion": "20261111.196.1",
+      "cloud": "Azure",
+      "region": "centralus",
+      "sourceTimeoutMs": 20000
+    },
+    "environmentLogEvidence": [
+      {
+        "jobId": 133725411783,
+        "lines": [
+          {
+            "line": 8,
+            "text": "2026-11-17T00:38:49.1960378Z Region: centralus"
+          },
+          {
+            "line": 9,
+            "text": "2026-11-17T00:38:49.1961456Z Cloud: Azure"
+          },
+          {
+            "line": 17,
+            "text": "2026-11-17T00:38:49.1972140Z Image: ubuntu-26.04"
+          },
+          {
+            "line": 18,
+            "text": "2026-11-17T00:38:49.1973318Z Version: 20261111.196.1"
+          },
+          {
+            "line": 242,
+            "text": "2026-11-17T00:39:04.6818448Z node: v24.22.2"
+          },
+          {
+            "line": 243,
+            "text": "2026-11-17T00:39:04.6818819Z npm: 11.19.1"
+          }
+        ]
+      },
+      {
+        "jobId": 135959120341,
+        "lines": [
+          {
+            "line": 8,
+            "text": "2026-11-19T23:24:12.8078023Z Region: centralus"
+          },
+          {
+            "line": 9,
+            "text": "2026-11-19T23:24:12.8079246Z Cloud: Azure"
+          },
+          {
+            "line": 17,
+            "text": "2026-11-19T23:24:12.8089484Z Image: ubuntu-26.04"
+          },
+          {
+            "line": 18,
+            "text": "2026-11-19T23:24:12.8090622Z Version: 20261111.196.1"
+          },
+          {
+            "line": 243,
+            "text": "2026-11-19T23:24:29.2556701Z node: v24.22.2"
+          },
+          {
+            "line": 244,
+            "text": "2026-11-19T23:24:29.2557014Z npm: 11.19.1"
+          }
+        ]
+      }
+    ],
+    "limit": "A matching image/cloud/region is not the same machine or IP. Historical ambient environment and actual installed npm bytes were not fully recorded. The evidence does not establish account/IP/provider policy as the cause."
+  },
+  "historicalStartup": {
+    "head": "77936a65593268c1e2017e2580f63a069417fab9",
+    "logUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/40958559955/job/123745314466",
+    "steps": [
+      "npm ci",
+      "Separate node --import tsx scripts/catalog-collection-plan.mjs process",
+      "node --import tsx scripts/catalog-source-intake.mjs",
+      "Read owner controls, set Europe collection/image/year environment",
+      "Import direct source registry, read saved cursor, call collectSourceStates",
+      "Direct mobileDeExactSource.fetchPage(null), then details after a successful listing response"
+    ],
+    "initialMobileCursor": null,
+    "feed": false,
+    "sources": [
+      "mobile_de_open",
+      "autoscout_europe_open"
+    ],
+    "mobileBootstrapFound": false,
+    "mobileLoginOrApiKeyFound": false,
+    "cookieJarFound": false,
+    "networkProxyInitializerFound": false,
+    "oldAndObserverDifference": "The observer is a separate .mjs request process. Historical collector used npm/tsx, controls/S3 reads and parallel AutoScout. Local request comparison below checks only construction and first HTTP bytes, not the entire historical process."
+  },
+  "loopback": {
+    "report": "2026-12-05-europe-local-wire-comparison.json",
+    "reportSha256": "08d36f46c8593de1b3b4a1bb2b40533201a29eea104cfd2859b5d81e026ce1fa",
+    "node": "24.22.3",
+    "undici": "7.30.2",
+    "sourceRequests": 0,
+    "loopbackRequests": 7,
+    "actualAdapterAndObserverUsed": true,
+    "adapterDependenciesMocked": true,
+    "urlAndSevenExplicitHeadersEqual": true,
+    "firstLocalHttpRequestBytesEqual": true,
+    "firstLocalHttpRequestBytes": 651,
+    "localWireSha256": "456b95ba815840ce31e24a280206d15f605a9d8806a20e85d649b0a9bd65fd46",
+    "directSynthetic403": "Both parameter sets perform one GET and receive403.",
+    "synthetic302": "Legacy follow performs two GETs and returns200. Observer error performs one GET and reports unexpected redirect.",
+    "limits": [
+      "Only current local Node24.22.3 is exercised; this is not historical Node/TLS/network replay.",
+      "The HTTPS authority is the same loopback host/ephemeral port for both calls.",
+      "Cookies, responses and redirect are synthetic test inputs.",
+      "The prior live observation received403 directly, not unexpected redirect.",
+      "Matching this URL does not imply the two encoders are equivalent for all strings."
+    ]
+  },
+  "outcome": {
+    "actual403CauseEstablished": false,
+    "internalChangeExplaining403Found": false,
+    "newLiveSourceRequests": 0,
+    "sourceAccessRestored": false,
+    "productionChanges": 0,
+    "conclusion": "The tested cache/credentials/encoding/redirect hypotheses did not identify a repair for the direct403. The initial historical failure also occurred with unchanged collector files/dependencies and matching recorded runtime image/region. No evidence justifies claiming that these audits restored live collection."
+  }
+}
