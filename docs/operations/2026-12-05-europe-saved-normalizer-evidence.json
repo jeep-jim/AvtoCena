@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "kind": "europe-saved-normalizer-preparation-evidence-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "sourceSha": "65d6c2c66aaebd2ee001bfac7e0a7d3e45fa25df",
+  "sourceTree": "ec63c50e0a6241b89f10fe9b3f0e91233499ef95",
+  "historicalWorkingSourceSha": "77936a65593268c1e2017e2580f63a069417fab9",
+  "historicalAdapterUnchanged": {
+    "path": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+    "gitBlob": "39f18904336d3457af94348772675859fcee24ed",
+    "sha256": "aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36"
+  },
+  "files": [
+    {
+      "path": "scripts/catalog-next/europe-saved-normalizer.ts",
+      "sha256": "1e498efe554f0281b9e8744002ef17992a4600cc9f26d55de8db252b440adf98"
+    },
+    {
+      "path": "tests/catalog-next-europe-saved-normalizer.test.ts",
+      "sha256": "6e6873f0047ef389b1fb807a3f8cc9f832e6e18c9aa686aa0835aaae78c32e45"
+    },
+    {
+      "path": "scripts/catalog-next/europe-refusal-document.mjs",
+      "sha256": "3487588c4675a025c702feb5b82c0f96acca9c5b8d10169575fec3b23d8ea348"
+    },
+    {
+      "path": "tests/catalog-next-europe-refusal-document.test.mjs",
+      "sha256": "03877fdf67122b94a0f7b5af97eb5965d02d87a4ce9a420ae48453aecd099033"
+    }
+  ],
+  "behavior": {
+    "source": "mobile_de_open",
+    "minimumFirstRegistrationYear": 2015,
+    "maximumYear": null,
+    "powerSelectionLimit": null,
+    "displacementSelectionLimit": null,
+    "offerCountQuota": null,
+    "sourceReceiptVerification": "caller_before_normalization",
+    "inputTimestampRequired": true,
+    "usesSourceAndDetailSavedJson": true,
+    "networkRequests": 0,
+    "pricingCalculations": 0,
+    "editorialWrites": 0,
+    "publicationAuthority": false,
+    "stableOfferIdsPreserved": true,
+    "firstRegistrationIsNotProductionDate": true,
+    "inventedProductionDate": false,
+    "defaultCurrency": false,
+    "unknownValuesRetained": true,
+    "sourceConflictsPreserved": true,
+    "fullSavedGalleryRetained": true,
+    "allDraftsNeedPricingAndAdmission": true,
+    "priceFormulasChanged": false,
+    "otherMarketsChanged": false
+  },
+  "local": {
+    "normalizer": {
+      "tests": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0
+    },
+    "normalizerWithHistoricalIdentityAndTables": {
+      "tests": 29,
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0
+    },
+    "savedSourceAndControls": {
+      "tests": 168,
+      "passed": 168,
+      "failed": 0,
+      "skipped": 0
+    },
+    "observerIntegration": {
+      "tests": 51,
+      "passed": 51,
+      "failed": 0,
+      "skipped": 0
+    },
+    "targetedTypeScript": {
+      "rootFiles": 2,
+      "resolvedSourceFiles": 775,
+      "diagnostics": 0,
+      "exitCode": 0
+    }
+  },
+  "native": [
+    {
+      "name": "savedSourceAndControls",
+      "runId": 47499206773,
+      "jobId": 145609167367,
+      "tests": 168,
+      "passed": 168,
+      "failed": 0,
+      "skipped": 0,
+      "conclusion": "success",
+      "testCompletedAtUtc": "2026-12-05T08:28:19.7181253Z"
+    },
+    {
+      "name": "observerIntegration",
+      "runId": 47499206745,
+      "jobId": 145609167554,
+      "tests": 51,
+      "passed": 51,
+      "failed": 0,
+      "skipped": 0,
+      "conclusion": "success",
+      "testCompletedAtUtc": "2026-12-05T08:28:07.6633154Z"
+    }
+  ],
+  "independentReview": {
+    "normalizer": "pass",
+    "refusalDocument": "pass",
+    "normalizerTestsRepeated": 15,
+    "refusalDocumentTestsRepeated": 7
+  },
+  "preparationCorrections": [
+    "Targeted TypeScript originally found one range-union narrowing error. An explicit range guard fixed it; the repeated check has zero diagnostics.",
+    "Review added the explicit ccm unit, pairwise duplicate power comparison, trim-conflict preservation and correct SRP power provenance.",
+    "The error-document helper fixed quoted token keys and commented hidden CSS declarations, with regression fixtures and independent repeats.",
+    "The observer now states whether its supplied refusal prefix is the complete response; helper input truncation is not used as an upstream completeness claim."
+  ],
+  "limitations": [
+    "The normalizer fixture is synthetic and reuses values from the historical test; it is not a saved real supplier response.",
+    "This is interpretation of already captured rows. It does not implement a full collector, complete pagination proof, pricing/index preparation, reader, publication or48-hour scheduled refresh.",
+    "No production app or market generation was changed by this source commit. Current live source access remains governed by the separate actual observations."
+  ],
+  "allAutomaticSourceRuns": [
+    {
+      "runId": 47499206816,
+      "conclusion": "success"
+    },
+    {
+      "runId": 47499206745,
+      "conclusion": "success"
+    },
+    {
+      "runId": 47499206773,
+      "conclusion": "success"
+    },
+    {
+      "runId": 47499206767,
+      "conclusion": "success"
+    }
+  ],
+  "requiredFullCi": {
+    "runId": 47499206767,
+    "jobId": 145609167822,
+    "runNumber": 242,
+    "conclusion": "success"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "kind": "europe-refusal-document-native-evidence-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "sourceSha": "65d6c2c66aaebd2ee001bfac7e0a7d3e45fa25df",
+  "sourceTree": "ec63c50e0a6241b89f10fe9b3f0e91233499ef95",
+  "markerSha": "e15896198d4c68eea75ca7066c9aae65446b5f2e",
+  "markerTree": "64ea8d027ba1a862f9ea67397a02a21f5e4fe224",
+  "native": {
+    "runId": 47499306196,
+    "jobId": 145609490795,
+    "attempt": 1,
+    "conclusion": "failure",
+    "invocationVerified": true,
+    "offlineTests": {
+      "tests": 51,
+      "passed": 51,
+      "failed": 0,
+      "skipped": 0
+    },
+    "observationFinishedAtUtc": "2026-12-05T08:29:15.473Z",
+    "observationFinishedAtKrasnoyarsk": "2026-12-05T15:29:15.473+07:00",
+    "nodeVersion": "24.22.1"
+  },
+  "artifact": {
+    "id": 15924036584,
+    "archiveBytes": 2252,
+    "archiveSha256": "565d0ba94d393ceb8387784ef1ab0e857d6d919cefa9f84446c2f02c6a52a3d7",
+    "reportBytes": 4397,
+    "reportSha256": "eeac7e13e3c82a88dfd6ff4e68b109ab1e7bb4c84889e042d3bd5bf374c678ca",
+    "members": [
+      "catalog-next-europe-adapter-request-observation.json",
+      "catalog-next-europe-adapter-request-observation.json.sha256"
+    ],
+    "reportFile": "docs/operations/2026-12-05-europe-adapter-request-observation3.json",
+    "archiveDigestIndependentlyMatched": true,
+    "reportDigestIndependentlyMatched": true
+  },
+  "observedResponse": {
+    "httpStatus": 403,
+    "contentType": "html",
+    "bytes": 2008,
+    "bodyComplete": true,
+    "bodySha256": "bc0c212f5ffc601d4e416c70ca719bfe5e6a24e03196b3821e154eabf2e5483a",
+    "sameBytesAsObservations1And2": true,
+    "documentMessage": "Error Code 403 Zugriff verweigert / Unauthorised",
+    "meaning": "The returned error page explicitly states that this request is unauthorised; it does not supply an underlying reason.",
+    "vendorMarkersDetected": false,
+    "captchaOrJavascriptChallengeMarkersDetected": false
+  },
+  "boundaries": {
+    "providerRequests": 1,
+    "retries": 0,
+    "redirectsFollowed": 0,
+    "detailRequests": 0,
+    "marketCollection": false,
+    "storageWrites": 0,
+    "hostRequests": 0,
+    "publicSiteRequests": 0,
+    "publicationWrites": 0,
+    "applicationDeployed": false,
+    "sourceCompleteness": false
+  },
+  "conclusions": [
+    "The response is an actual access-denied document rather than an internal parser exception or a pricing error.",
+    "The exact legacy adapter, direct importer registration and bridge code were found in the successful October30 head and remain byte-identical. Returning to its Node version does not restore the tested request.",
+    "This establishes refusal of the tested consumer SRP request. It does not establish a complete source/account/IP block, the provider's reason, Search-API credentials, or a current allowed replacement route.",
+    "No browser challenge, alternate egress, proxy, credential guess or fallback supplier was attempted. The source observation was not treated as empty inventory.",
+    "Only a bounded sanitized title and human-readable error text are retained publicly. Source HTML, scripts, headers, cookies and private data are not published in this report."
+  ]
+}
