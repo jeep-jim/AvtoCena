@@ -36,8 +36,8 @@ jobs:
           verifyReadonlyInvocation({root:process.cwd(),markerPath:'.github/market-runs/catalog-next-korea-post-retention-observe.json',
             operation:'verify-korea-post-retention-public-v1'});
           const sha=filename=>createHash('sha256').update(fs.readFileSync(filename)).digest('hex');
-          need(sha('docs/operations/2026-12-05-korea-post-retention-observer.mjs')==='cbd3104d762bf969dfee680e09506902f934bdb0ee92fe42fa498eb288ecfd83');
-          need(sha('tests/korea-post-retention-observer.test.mjs')==='007865c9051fd4d95fcd087d5f8531ed821d0ce3c24258aa8fe2b8a942bc88ce');
+          need(sha('docs/operations/2026-12-05-korea-post-retention-observer.mjs')==='56c99574797382d13bcd46cb400bad4251fdab1bafee15536686714851d27598');
+          need(sha('tests/korea-post-retention-observer.test.mjs')==='c17264256beba6d40f20f236b1dfdb436b97ce4100a65a1401575865e19f8ea9');
           const value=JSON.parse(fs.readFileSync('.github/operations/catalog-next/korea-post-retention-native-binding.json','utf8'));
           need(value?.version===1 && value.kind==='korea-post-retention-native-binding-v1'
             && Object.keys(value).sort().join(',')==='cleanup,kind,noop,version');

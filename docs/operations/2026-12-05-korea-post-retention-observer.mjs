@@ -18,7 +18,8 @@ const PUBLIC_PROOF = fileURLToPath(new URL('./2026-12-05-korea-public-verificati
 const PUBLIC_SHA = '350b407567c6a4986b0b15ecffb6d65bedc2485e4b0bea4d808fca011f09ef49';
 const ORIGIN = 'https://avtocena.com', CITY = 'Новокузнецк';
 const EXPECTED = Object.freeze({
-  runtimeSha: 'a2305966a5144be2aa3410a3826520bc63b785d4',
+  baselineRuntimeSha: 'a2305966a5144be2aa3410a3826520bc63b785d4',
+  servingRuntimeSha: '1d5bb7455c162a65bf06e1b20f392122badfad66',
   calculationVersion: '4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90',
   generationId: 'gen_korea_47367462427_1',
   manifestSha256: 'a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d',
@@ -103,7 +104,7 @@ function checkedPublic(value) {
   need(value?.version === 1 && value.kind === 'korea-public-verification-completion-v1'
     && value.completed === true && value.status === 'public_checks_complete' && value.core?.passed === true
     && value.target?.generationId === EXPECTED.generationId && value.target.manifestSha256 === EXPECTED.manifestSha256
-    && value.target.runtimeSha === EXPECTED.runtimeSha && value.target.rows === EXPECTED.total
+    && value.target.runtimeSha === EXPECTED.baselineRuntimeSha && value.target.rows === EXPECTED.total
     && value.calculationVersion === EXPECTED.calculationVersion
     && value.requestAccounting?.postAcceptancePublicGets === 24, 'public_proof');
   return {sha256: PUBLIC_SHA, priorPublicGetRequests: 24, coreFinishedAt: value.core.finishedAt};
@@ -181,7 +182,7 @@ async function run() {
         await fs.writeFile(path.join(output, spec.rawFile), raw, {mode: 0o600, flag: 'wx'});
         const value = JSON.parse(raw.toString('utf8'));
         if (spec.label === 'health') {
-          need(value?.ok === true && value.service === 'avtocena-web' && value.releaseSha === EXPECTED.runtimeSha
+          need(value?.ok === true && value.service === 'avtocena-web' && value.releaseSha === EXPECTED.servingRuntimeSha
             && value.calculationVersion === EXPECTED.calculationVersion, 'health_identity');
           report.checks.push({name: 'runtime_and_calculation_preserved', passed: true,
             runtimeSha: value.releaseSha, calculationVersion: value.calculationVersion});

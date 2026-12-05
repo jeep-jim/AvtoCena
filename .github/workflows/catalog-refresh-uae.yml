@@ -1,9 +1,6 @@
 name: Catalog refresh uae
 on:
   workflow_dispatch:
-  schedule:
-    # 00:00 Asia/Novokuznetsk (UTC+7); existing source/cadence guards remain.
-    - cron: "0 17 * * *"
   push:
     branches: [main]
     paths: ['.github/market-runs/uae-refresh.json']
@@ -15,6 +12,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   refresh:
+    # Superseded by catalog-next-uae-cycle after independent UAE acceptance.
+    if: false
     uses: ./.github/workflows/catalog-market-refresh.yml
     with:
       market: uae

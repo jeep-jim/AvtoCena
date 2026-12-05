@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "kind": "uae-finalizer2-observation-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "timestampConvention": "Native timestamps remain UTC.",
+  "runId": 47470274940,
+  "jobId": 145516901687,
+  "sourceSha": "114d7e2fc0751df04dec3157bece7266c9a63c8e",
+  "event": "workflow_run",
+  "nativeConclusion": "success",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47470274940",
+  "report": {
+    "version": 1,
+    "kind": "uae-cycle-report-v1",
+    "market": "uae",
+    "minimumYear": null,
+    "intervalHours": 48,
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "leaseReleased": true,
+    "generationId": "gen_uae_47459875082_1",
+    "manifestSha256": "c60ca4178f61e818d9208b5e345bd34cf2a0641da01473e9ae2abc48ba5e27f0",
+    "sourceObservedAt": "2026-12-05T01:36:44.979Z",
+    "pricingAsOf": "2026-12-05T01:37:34.348Z",
+    "retention": {
+      "completed": true,
+      "cleanupPending": false,
+      "enqueued": 0,
+      "pending": 0,
+      "completedReceiptsSkipped": 0,
+      "acceptedStateWrites": 0
+    },
+    "finishedAt": "2026-12-05T02:56:10.999Z"
+  },
+  "artifact": {
+    "artifactId": 15911935272,
+    "name": "catalog-next-uae-cycle",
+    "runId": 47470274940,
+    "sourceSha": "114d7e2fc0751df04dec3157bece7266c9a63c8e",
+    "zipBytes": 593,
+    "zipSha256": "b1cca87578c89ad5ec083f0cf908c9a8fcf54c6e0a0b7e8c6ce7db41c8dde0bf",
+    "githubDigestMatched": true,
+    "crcVerified": true,
+    "entries": [
+      {
+        "name": "catalog-next-uae-cycle-report.json",
+        "bytes": 713,
+        "crc32": "3c56eb13",
+        "sha256": "8f1af38949d8174c94ebe2273a3c1d4ce7d622dc4c10026612edfcf8be88d46a"
+      }
+    ]
+  },
+  "completedLogReportEqual": true,
+  "completedLogCanonicalBytesEqual": true,
+  "limits": [
+    "This finalizer accepts the already prepared generation; it is not a not_due cadence observation or a new source download."
+  ]
+}

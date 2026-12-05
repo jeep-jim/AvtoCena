@@ -1,14 +1,8 @@
-name: Catalog UAE Georgia stable republish
-run-name: UAE Georgia stable republish · ${{ github.sha }}
+name: Catalog Georgia stable republish
+run-name: Georgia stable republish · ${{ github.sha }}
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/catalog-uae-georgia-republish-stable.yml"
-      - "scripts/catalog-live-recovery-publish-batch-stable.mjs"
 
 permissions:
   actions: read
@@ -38,7 +32,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Download the completed UAE and Georgia collector artifacts only
+      - name: Download the completed Georgia collector artifact only
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,8 +40,8 @@ jobs:
           set -euo pipefail
           mkdir -p recovery-input .recovery-zips
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/artifacts?per_page=100" --paginate \
-            --jq '.artifacts[] | select(.name == "catalog-direct-recovery-uae" or .name == "catalog-direct-recovery-georgia") | [.id,.name] | @tsv' > recovery-artifacts.tsv
-          test "$(wc -l < recovery-artifacts.tsv)" -eq 2
+            --jq '.artifacts[] | select(.name == "catalog-direct-recovery-georgia") | [.id,.name] | @tsv' > recovery-artifacts.tsv
+          test "$(wc -l < recovery-artifacts.tsv)" -eq 1
           while IFS=$'\t' read -r artifact_id artifact_name; do
             zip_path=".recovery-zips/${artifact_id}.zip"
             curl --fail --silent --show-error --location \
@@ -58,11 +52,10 @@ jobs:
               --output "$zip_path"
             unzip -qo "$zip_path" -d recovery-input
           done < recovery-artifacts.tsv
-          test -s recovery-input/catalog-rebuild-uae.json
           test -s recovery-input/catalog-rebuild-georgia.json
       - name: Preflight the exact same public gate and publish atomically
         env:
-          RECOVERY_BATCH_MARKETS: uae,georgia
+          RECOVERY_BATCH_MARKETS: georgia
           RECOVERY_BATCH_INPUT_DIR: recovery-input
           RECOVERY_BATCH_REPORT: catalog-uae-georgia-stable-republish-report.json
           RECOVERY_PUBLISH_MAX: "3000"

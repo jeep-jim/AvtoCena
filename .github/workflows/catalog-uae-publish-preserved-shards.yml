@@ -32,6 +32,8 @@ env:
 
 jobs:
   publish:
+    # Archived parser shards must not replace accepted independent UAE data.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:

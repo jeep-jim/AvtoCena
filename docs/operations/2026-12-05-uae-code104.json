@@ -1,0 +1,299 @@
+{
+  "version": 1,
+  "kind": "uae-code104-acceptance-observation-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "timestampConvention": "Native timestamps remain UTC.",
+  "runId": 47467930333,
+  "jobId": 145509241532,
+  "sourceSha": "3d95ac1b76c2724f8b35e9a23685b1bb9a650e98",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47467930333",
+  "nativeConclusion": "success",
+  "codeAcceptance": {
+    "version": 1,
+    "kind": "china-code-cycle-v1",
+    "market": "china",
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "retainedRuntime": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0,
+    "codeScope": "catalog-uae-local-v1",
+    "acceptancePolicy": "uae-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": true,
+    "hostCleanupBeforeReserve": {
+      "completed": true,
+      "retiredContainers": 0,
+      "filesDeleted": 0,
+      "freedBytes": 0
+    },
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "already_absent",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "7362d7ce8a813c590944a9dfa8c8aa5f7ceb6622",
+      "imageId": "sha256:214db439c58f4dd7b7ac649c408fad142adbaa23c5f2293c8f05ec0205c31227",
+      "witnessSha256": "eb5f8b97c7dda8c9967f7912ab014690edff2d24c5937b59f9d63d018abf2665",
+      "diskFreeBytesBefore": 35839229952,
+      "diskFreeBytesAfter": 35839229952,
+      "measuredFreeBytesChange": 0,
+      "reason": "already_absent"
+    },
+    "retentionPreserved": true,
+    "serverTiming": {
+      "version": 1,
+      "kind": "uae-server-timing-observation-v1",
+      "release": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "timingPolicy": "uae-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": true,
+      "broadServerBenchmarkExecuted": false,
+      "healthSeconds": 0.0031,
+      "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
+    },
+    "hostCleanup": {
+      "completed": true,
+      "retiredContainers": 1
+    },
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "e0d734068d3a9f9a4226f37274ad9b559e5f0d64",
+      "imageId": "sha256:676d941c4efdb8cbdc8ccb4256716ded77d29f475d45f003a1983ecf06521958",
+      "witnessSha256": "58322bdea6c0d228c5413741f710a29e5db763321a69fab6b2e9aeb36b27e64c",
+      "diskFreeBytesBefore": 34916237312,
+      "diskFreeBytesAfter": 36108218368,
+      "measuredFreeBytesChange": 1191981056,
+      "reason": "exact_terminal_image"
+    },
+    "finishedAt": "2026-12-05T02:54:34.381Z",
+    "acceptedGenerationId": "gen_china_46910850542_1",
+    "acceptedRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "imageId": "sha256:a3864195aefc5b73a3c9d803df05f9341d9e526dee8dd91dbdc9851e1957ec56",
+    "sourceObservedAt": "2026-12-02T16:25:40.464Z",
+    "sourceCursor": 13502909,
+    "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+    "leaseReleased": true
+  },
+  "liveBrowserSafe": {
+    "version": 1,
+    "kind": "uae-local-browser-v1",
+    "codeScope": "catalog-uae-local-v1",
+    "release": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "generationManifestSha256": "74cee5d0744e21417c312a54a1383dbe0486e99d567ff98698bc789c51d72fa6",
+    "oracleSha256": "76d44c3332b07ea63286dd724673b6d1a1538eedc08aa2a309db5fbc6ec40e8c",
+    "uaeTarget": {
+      "generationId": "gen_uae_47459875082_1",
+      "manifestSha256": "c60ca4178f61e818d9208b5e345bd34cf2a0641da01473e9ae2abc48ba5e27f0"
+    },
+    "timingPolicy": "uae-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": true,
+    "passed": true,
+    "catalogPassed": true,
+    "filterPassed": true,
+    "paginationPassed": true,
+    "sameCityDetailPassed": true,
+    "identityPassed": true,
+    "readOnlyBrowserFence": true,
+    "generationPinnedPassed": true,
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "unexpectedRequests": 0,
+    "apiRequests": 6,
+    "siteRequests": 122,
+    "elapsedMs": 12234,
+    "checkedAt": "2026-12-05T02:53:34.610Z"
+  },
+  "omittedLiveFields": [
+    "nonce"
+  ],
+  "nativeProof": {
+    "version": 1,
+    "kind": "uae-code104-and-finalizer-native-proof",
+    "codeRunId": 47467930333,
+    "codeJobId": 145509241532,
+    "codeSourceSha": "3d95ac1b76c2724f8b35e9a23685b1bb9a650e98",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "runtimeTree": "7cd6380a11f4daf812974b06b44cc3aa0cb81248",
+    "finalizerRunId": 47470274940,
+    "finalizerJobId": 145516901687,
+    "finalizerCheckoutSha": "114d7e2fc0751df04dec3157bece7266c9a63c8e",
+    "artifacts": [
+      {
+        "artifactId": 15911745344,
+        "name": "china-photo-code-release-result",
+        "runId": 47467930333,
+        "sourceSha": "3d95ac1b76c2724f8b35e9a23685b1bb9a650e98",
+        "zipBytes": 7662,
+        "zipSha256": "103aae2805d41f891d85b319e01c718c9a1197ba699e0d05dc719927524d7fd3",
+        "githubDigestMatched": true,
+        "crcVerified": true,
+        "entries": [
+          {
+            "name": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+            "bytes": 2995,
+            "crc32": "3a2e159a",
+            "sha256": "1e31be78faf6061716fc014c897dede5bc426654beb5c8921862ce032e17e978"
+          },
+          {
+            "name": "_temp/china-release-build/image-receipt.json",
+            "bytes": 26787,
+            "crc32": "72862ab4",
+            "sha256": "a8389e0873f3f51619d062deeaef193a28310a8fbc65944cf34405fc36d83319"
+          },
+          {
+            "name": "_temp/china-release-build/image-storage-proof.json",
+            "bytes": 1064,
+            "crc32": "3ade53e5",
+            "sha256": "02a20e3c62bd71298105b012066b7b15b66f1de7ab38b53d452de8e49e36bc49"
+          }
+        ]
+      },
+      {
+        "artifactId": 15911326448,
+        "name": "uae-local-code-evidence",
+        "runId": 47467930333,
+        "sourceSha": "3d95ac1b76c2724f8b35e9a23685b1bb9a650e98",
+        "zipBytes": 305546,
+        "zipSha256": "3389a48eb129aa6cf3fad98bf396921426778ac89d6d91bd806684114ce9c207",
+        "githubDigestMatched": true,
+        "crcVerified": true,
+        "entries": [
+          {
+            "name": "_temp/china-serving-runtime-1d5bb7455c162a65bf06e1b20f392122badfad66/artifacts/uae-local/1440-catalog.png",
+            "bytes": 103708,
+            "crc32": "102ee123",
+            "sha256": "aa36ce3a2cf8e7317564de574b80f409eeabf07e89385068485e333209c0eada"
+          },
+          {
+            "name": "_temp/china-serving-runtime-1d5bb7455c162a65bf06e1b20f392122badfad66/artifacts/uae-local/390-catalog.png",
+            "bytes": 57069,
+            "crc32": "4160688e",
+            "sha256": "a7b20fd41a045e16d7fdf8d20b1198b29c63f65b1a7738a0ef23af064914724a"
+          },
+          {
+            "name": "_temp/china-serving-runtime-1d5bb7455c162a65bf06e1b20f392122badfad66/artifacts/uae-local/390-detail.png",
+            "bytes": 73827,
+            "crc32": "e1922db7",
+            "sha256": "646df990dae184737de720362e31ba6175112fae1e41136f0614c81b0a7fad57"
+          },
+          {
+            "name": "_temp/china-serving-runtime-1d5bb7455c162a65bf06e1b20f392122badfad66/artifacts/uae-local/1440-detail.png",
+            "bytes": 82734,
+            "crc32": "5517f6c4",
+            "sha256": "84d4e12df4bc454c90bf419c3a31cb318ba465cad452937642d48fe5f38a0ffd"
+          },
+          {
+            "name": "_temp/china-serving-runtime-1d5bb7455c162a65bf06e1b20f392122badfad66/artifacts/uae-local/report.json",
+            "bytes": 10392,
+            "crc32": "0c3b2149",
+            "sha256": "6d853e0688b746c9c080f4ec8f15d35f6ae292b6dfe55ef4323e7435ae278b9f"
+          },
+          {
+            "name": "_temp/uae-local-fixtures.json",
+            "bytes": 877,
+            "crc32": "a6e4f97a",
+            "sha256": "528e434118e8b2a36371c54f70a10526928a41ddfc73d666d3a3a6908ceecd11"
+          },
+          {
+            "name": "AvtoCena/AvtoCena/catalog-next-uae-local-browser.json",
+            "bytes": 962,
+            "crc32": "2a9b29b5",
+            "sha256": "9b13df7b8da9c85c2afc2cec7e6cace2fab7ce878029f32e385ce3a1a31c500b"
+          }
+        ]
+      },
+      {
+        "artifactId": 15911935272,
+        "name": "catalog-next-uae-cycle",
+        "runId": 47470274940,
+        "sourceSha": "114d7e2fc0751df04dec3157bece7266c9a63c8e",
+        "zipBytes": 593,
+        "zipSha256": "b1cca87578c89ad5ec083f0cf908c9a8fcf54c6e0a0b7e8c6ce7db41c8dde0bf",
+        "githubDigestMatched": true,
+        "crcVerified": true,
+        "entries": [
+          {
+            "name": "catalog-next-uae-cycle-report.json",
+            "bytes": 713,
+            "crc32": "3c56eb13",
+            "sha256": "8f1af38949d8174c94ebe2273a3c1d4ce7d622dc4c10026612edfcf8be88d46a"
+          }
+        ]
+      }
+    ],
+    "codeCompletedLogReportEqual": true,
+    "codeCompletedLogCanonicalBytesEqual": true,
+    "finalizerCompletedLogReportEqual": true,
+    "finalizerCompletedLogCanonicalBytesEqual": true,
+    "actualLiveTargetMatchesAcceptedUae": true,
+    "actualLiveReleaseAndChinaManifestMatchAcceptedCode": true,
+    "fixtureAndPngsBoundInActualImageReceipt": true,
+    "fixtureCases": 6,
+    "fixtureViewports": [
+      390,
+      1440
+    ],
+    "fixtureMode": "controlled-runtime-fixture",
+    "screenshots": [
+      {
+        "name": "390-catalog.png",
+        "width": 390,
+        "height": 1000,
+        "sha256": "a7b20fd41a045e16d7fdf8d20b1198b29c63f65b1a7738a0ef23af064914724a",
+        "bytes": 57069
+      },
+      {
+        "name": "390-detail.png",
+        "width": 390,
+        "height": 1000,
+        "sha256": "646df990dae184737de720362e31ba6175112fae1e41136f0614c81b0a7fad57",
+        "bytes": 73827
+      },
+      {
+        "name": "1440-catalog.png",
+        "width": 1440,
+        "height": 1000,
+        "sha256": "aa36ce3a2cf8e7317564de574b80f409eeabf07e89385068485e333209c0eada",
+        "bytes": 103708
+      },
+      {
+        "name": "1440-detail.png",
+        "width": 1440,
+        "height": 1000,
+        "sha256": "84d4e12df4bc454c90bf419c3a31cb318ba465cad452937642d48fe5f38a0ffd",
+        "bytes": 82734
+      }
+    ],
+    "archiveRoundTripVerified": true,
+    "protectedPathsUnchanged": true,
+    "privateDataIncluded": false,
+    "postCodeDiskFreeBytes": 36108218368,
+    "postCodeDiskFreeGiB": 33.62839889526367,
+    "limitation": "Controlled fixture is separate from actual live acceptance. No new public/host/supplier requests were made while retrieving this proof. The finalizer accepted the already prepared generation; no not_due run has yet been observed."
+  },
+  "limits": [
+    "The controlled six-case fixture is distinct from actual production browser acceptance.",
+    "Live elapsedMs is the duration of the complete bounded browser check, not a per-page latency or throughput benchmark.",
+    "The post-cleanup VM free-space measurement is from this completed CODE run; REG object deletions are a separate storage measurement."
+  ]
+}

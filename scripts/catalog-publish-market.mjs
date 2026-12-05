@@ -1,3 +1,6 @@
+import {assertLegacyUaePublicationAllowed} from './lib/legacy-uae-publication-guard.mjs';
+assertLegacyUaePublicationAllowed(process.env.CATALOG_REBUILD_MARKETS);
+
 import {bindFeedRates} from './lib/market-feed-rates.mjs';
 import {imageKey,uniqueImages,mergeOfferVersions} from './lib/catalog-offer-merge.mjs';
 import {isAllDubicarsOffer,isUnpricedDubicarsOffer} from '../apps/web/lib/catalog/dubicars-owner-policy.ts';

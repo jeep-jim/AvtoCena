@@ -1,5 +1,5 @@
-name: Catalog live recovery · UAE + Georgia direct
-run-name: Direct recovery UAE + Georgia · ${{ github.sha }}
+name: Catalog live recovery · Georgia direct
+run-name: Direct recovery Georgia · ${{ github.sha }}
 
 on:
   workflow_dispatch:
@@ -61,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        market: [uae, georgia]
+        market: [georgia]
     env:
       RECOVERY_DIRECT_MARKET: ${{ matrix.market }}
       RECOVERY_OUTPUT: catalog-rebuild-${{ matrix.market }}.json
@@ -72,15 +72,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Collect UAE direct or Georgia company anchors only
+      - name: Collect canonical Georgia sources only
         shell: bash
         run: |
           set -euo pipefail
-          if [ "$RECOVERY_DIRECT_MARKET" = "uae" ]; then
-            npx tsx scripts/catalog-live-recovery-direct-exact.mjs
-            exit 0
-          fi
-
           FINAL_OUTPUT="catalog-rebuild-georgia.json"
           SELECTION_REPORT="catalog-georgia-source-selection.json"
           set +e
@@ -141,9 +136,9 @@ jobs:
           CATALOG_AUDIT_OUTPUT: catalog-direct-before-all6.json
           CATALOG_AUDIT_ASSERT_MARKETS: ""
         run: npx tsx scripts/catalog-live-postpersist-audit.mjs
-      - name: Publish UAE and Georgia in one atomic generation
+      - name: Publish Georgia in one atomic legacy generation
         env:
-          RECOVERY_BATCH_MARKETS: uae,georgia
+          RECOVERY_BATCH_MARKETS: georgia
           RECOVERY_BATCH_INPUT_DIR: recovery-input
           RECOVERY_BATCH_REPORT: catalog-direct-recovery-batch-publish-report.json
           RECOVERY_PUBLISH_MAX: "5000"
@@ -152,7 +147,7 @@ jobs:
       - name: Audit all six markets after batch write
         env:
           CATALOG_AUDIT_OUTPUT: catalog-direct-after-all6.json
-          CATALOG_AUDIT_ASSERT_MARKETS: uae,georgia
+          CATALOG_AUDIT_ASSERT_MARKETS: georgia
           CATALOG_AUDIT_MAX_PER_MODEL_YEAR: "20"
         run: npx tsx scripts/catalog-live-postpersist-audit.mjs
       - name: Assert atomic manifest preservation and global invariants
@@ -162,13 +157,13 @@ jobs:
           const before = JSON.parse(fs.readFileSync('catalog-direct-before-all6.json', 'utf8'));
           const after = JSON.parse(fs.readFileSync('catalog-direct-after-all6.json', 'utf8'));
           const publish = JSON.parse(fs.readFileSync('catalog-direct-recovery-batch-publish-report.json', 'utf8'));
-          const preserved = ['korea','china','japan','europe'];
+          const preserved = ['korea','china','japan','europe','uae'];
           for (const market of preserved) {
             const expectedAfter = Number(publish.preservedByMarket?.[market] ?? publish.manifestCounts?.[market] ?? 0);
             const actualAfter = Number(after.markets?.[market]?.count || 0);
             if (actualAfter !== expectedAfter) throw new Error(`preserved_manifest_mismatch:${market}:expected=${expectedAfter},actual=${actualAfter}`);
           }
-          for (const market of ['uae','georgia']) {
+          for (const market of ['georgia']) {
             const expectedAfter = Number(publish.manifestCounts?.[market] || 0);
             const actualAfter = Number(after.markets?.[market]?.count || 0);
             if (actualAfter !== expectedAfter) throw new Error(`published_manifest_mismatch:${market}:expected=${expectedAfter},actual=${actualAfter}`);
@@ -179,7 +174,7 @@ jobs:
             if (Number(stats.nonVehicleCount || 0) !== 0) throw new Error(`nonvehicle:${market}`);
             if (Number(stats.maxPerExactModelYear || 0) > 20) throw new Error(`model_year_cap:${market}:${stats.maxPerExactModelYear}`);
           }
-          console.log({preSnapshot:Object.fromEntries(preserved.map(m=>[m,before.markets?.[m]?.count||0])), atomicPreserved:publish.preservedByMarket, uae:after.markets.uae, georgia:after.markets.georgia});
+          console.log({preSnapshot:Object.fromEntries(preserved.map(m=>[m,before.markets?.[m]?.count||0])), atomicPreserved:publish.preservedByMarket, georgia:after.markets.georgia});
           NODE
       - uses: actions/upload-artifact@v4
         if: always()

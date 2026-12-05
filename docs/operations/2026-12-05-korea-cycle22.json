@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "kind": "korea-cycle22-after-uae-observation-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "timestampConvention": "Native timestamps remain UTC.",
+  "runId": 47470274965,
+  "jobId": 145516901451,
+  "sourceSha": "114d7e2fc0751df04dec3157bece7266c9a63c8e",
+  "event": "workflow_run",
+  "nativeConclusion": "success",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47470274965",
+  "report": {
+    "version": 1,
+    "kind": "korea-cycle-report-v1",
+    "market": "korea",
+    "minimumYear": 2015,
+    "intervalHours": 48,
+    "completed": true,
+    "published": false,
+    "status": "already_accepted",
+    "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "leaseReleased": true,
+    "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "servingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "generationId": "gen_korea_47367462427_1",
+    "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+    "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+    "pricingAsOf": "2026-12-04T15:53:07.516Z",
+    "retention": {
+      "completed": true,
+      "cleanupPending": false,
+      "enqueued": 0,
+      "pending": 0,
+      "completedReceiptsSkipped": 2,
+      "acceptedStateWrites": 0
+    },
+    "finishedAt": "2026-12-05T02:56:25.126Z"
+  },
+  "artifact": {
+    "artifactId": 15911895296,
+    "zipBytes": 648,
+    "zipSha256": "d557bc8403d182466d350d00a333d39ef35c859393b680c9d4d58822a53f101c",
+    "nativeSizeMatches": true,
+    "nativeDigestMatches": true,
+    "members": [
+      "catalog-next-korea-cycle-report.json"
+    ],
+    "crcValid": true,
+    "reportBytes": 862,
+    "reportSha256": "82927a75d045d2118a888103311d143d154313d93793a75ca8cca5bb2ee3a048",
+    "exactArtifactMatchesPrettySerializationOfTerminalLog": true
+  },
+  "limits": [
+    "The empty ordinary generation queue does not mean failed-source and abandoned-generation cleanup is complete.",
+    "Automatic Retention24 was observed separately at run47470432777; no completion is asserted here."
+  ]
+}

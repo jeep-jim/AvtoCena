@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "kind": "uae-retention2-observation-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "timestampConvention": "Native timestamps remain UTC.",
+  "nativeConclusion": "success",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47470409461",
+  "report": {
+    "version": 1,
+    "kind": "uae-retention-report-v1",
+    "market": "uae",
+    "completed": true,
+    "status": "nothing_to_retire",
+    "published": false,
+    "pending": 0,
+    "collected": 0,
+    "deletedObjects": 0,
+    "deletedBytes": 0,
+    "alreadyAbsentObjects": 0,
+    "completionReceiptsWritten": 0,
+    "completionReceiptsReused": 0,
+    "acceptedStateWrites": 0,
+    "intentStateWrites": 0,
+    "providerRequests": 0,
+    "applicationBuilds": 0,
+    "leaseReleased": true,
+    "enqueue": {
+      "completed": true,
+      "enqueued": 0,
+      "pending": 0,
+      "completedReceiptsSkipped": 0
+    },
+    "finishedAt": "2026-12-05T02:57:05.293Z"
+  },
+  "nativeProof": {
+    "version": 1,
+    "kind": "uae-retention2-native-proof",
+    "runId": 47470409461,
+    "jobId": 145517343254,
+    "sourceSha": "114d7e2fc0751df04dec3157bece7266c9a63c8e",
+    "artifactId": 15911711628,
+    "zipBytes": 487,
+    "zipSha256": "02368dee0fb9d6c4f0004cce266a2bb7559d9754c7141817c232a8132f3a1ff7",
+    "githubDigestMatched": true,
+    "crcVerified": true,
+    "reportBytes": 613,
+    "reportCrc32": "cc45ba0a",
+    "reportSha256": "de5a6ee2b1144d251f4a0d806619f8e8915cbfb4e1afbfd2dfb5b43737c972cc",
+    "completedLogReportEqual": true,
+    "completedLogCanonicalBytesEqual": true,
+    "tests": {
+      "nodePassed": 85,
+      "nodeFailed": 0,
+      "nodeSkipped": 0,
+      "pythonPassed": 16
+    },
+    "status": "nothing_to_retire",
+    "leaseReleased": true,
+    "deletedObjects": 0,
+    "finishedAt": "2026-12-05T02:57:05.293Z"
+  }
+}

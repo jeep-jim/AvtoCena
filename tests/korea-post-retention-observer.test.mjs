@@ -97,3 +97,79 @@ test('actual CLI refuses incomplete, error, lease and auxiliary failures before 
     }
   } finally { fs.rmSync(temporary,{recursive:true,force:true}); }
 });
+
+const BASELINE_RUNTIME = 'a2305966a5144be2aa3410a3826520bc63b785d4';
+const SERVING_RUNTIME = '1d5bb7455c162a65bf06e1b20f392122badfad66';
+const PUBLIC_SHA = '350b407567c6a4986b0b15ecffb6d65bedc2485e4b0bea4d808fca011f09ef49';
+const GENERATION = 'gen_korea_47367462427_1';
+const MANIFEST = 'a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d';
+const CITY = 'Новокузнецк';
+function runServingRuntimeFixture(t, runtimeSha) {
+  const priorBytes=fs.readFileSync(path.join(ROOT,'docs/operations/2026-12-05-korea-public-verification.json'));
+  assert.equal(createHash('sha256').update(priorBytes).digest('hex'),PUBLIC_SHA);
+  assert.equal(JSON.parse(priorBytes).target.runtimeSha,BASELINE_RUNTIME);
+  const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'korea-post-retention-serving-'));
+  t.after(()=>fs.rmSync(temporary,{recursive:true,force:true}));
+  const output=path.join(temporary,'output'),gcFile=path.join(temporary,'gc.json');
+  const gcRaw=JSON.stringify(completedBeforeThisRun())+'\n';
+  fs.writeFileSync(gcFile,gcRaw,{mode:0o600,flag:'wx'});
+  const searchPath='/api/catalog/search?'+new URLSearchParams({market:'korea',city:CITY,pageSize:'24',page:'1'});
+  const health={ok:true,service:'avtocena-web',releaseSha:runtimeSha,
+    calculationVersion:'4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'};
+  // Only these search rows are synthetic; the CLI reads the unchanged real prior public proof.
+  const search={ok:true,generationId:GENERATION,total:120876,page:1,pageSize:24,
+    preparedKorea:{generationId:GENERATION,manifestSha256:MANIFEST,
+      sourceObservedAt:'2026-12-04T06:30:04.800Z',pricingAsOf:'2026-12-04T15:53:07.516Z'},
+    items:Array.from({length:24},(_,index)=>{
+      const sourceOfferId=String(99000000+index),price=index===23?null:2000000+index*1000;
+      return {id:createHash('sha256').update('encar_direct:'+sourceOfferId).digest('hex').slice(0,24),
+        sourceOfferId,market:'korea',paidEncar:true,year:2015+index%10,deliveryCity:CITY,totalRub:price,
+        preparedKoreaSelection:{version:1,generationId:GENERATION,city:CITY},
+        preparedKoreaCityPrices:{version:1,generationId:GENERATION,values:{[CITY]:price,'Москва':price===null?null:price+100000}}};
+    })};
+  const fixture=path.join(temporary,'responses.json'),journal=path.join(temporary,'fetches.ndjson'),preload=path.join(temporary,'stub.mjs');
+  fs.writeFileSync(fixture,JSON.stringify({journal,searchPath,health,search,manifest:MANIFEST,generation:GENERATION}),{mode:0o600,flag:'wx'});
+  fs.writeFileSync(preload,String.raw`import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const fixture=JSON.parse(fs.readFileSync(process.env.KOREA_POST_RETENTION_FIXTURE,'utf8'));let calls=0;
+globalThis.fetch=async(input,options)=>{
+  const url=new URL(input),expected=['/api/health',fixture.searchPath];
+  assert.ok(calls<2,'maximum two stub GETs');assert.equal(url.origin,'https://avtocena.com');
+  assert.equal(url.pathname+url.search,expected[calls]);assert.equal(url.searchParams.has('preparedCut'),false);
+  assert.equal(options.method,'GET');assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');
+  assert.equal(options.cache,'no-store');assert.deepEqual(options.headers,{Accept:'application/json'});
+  assert.equal(options.body,undefined);assert.ok(options.signal instanceof AbortSignal);
+  const index=calls++;fs.appendFileSync(fixture.journal,JSON.stringify({method:options.method,path:url.pathname+url.search})+'\n',{mode:0o600});
+  const response=new Response(JSON.stringify(index===0?fixture.health:fixture.search),{status:200,
+    headers:{'content-type':'application/json',...(index===1?{'x-avtocena-korea-generation':fixture.generation,
+      'x-avtocena-korea-manifest':fixture.manifest}:{})}});
+  Object.defineProperty(response,'url',{value:url.href});return response;
+};
+`,{mode:0o600,flag:'wx'});
+  const child=spawnSync(process.execPath,['--import',preload,OBSERVER,'--gc-report',gcFile,'--gc-report-sha256',
+    createHash('sha256').update(gcRaw).digest('hex'),'--output-dir',output],
+    {cwd:ROOT,encoding:'utf8',timeout:10000,maxBuffer:65536,
+      env:{PATH:process.env.PATH,NODE_OPTIONS:'',KOREA_POST_RETENTION_FIXTURE:fixture}});
+  assert.equal(child.error,undefined);assert.equal(child.signal,null);assert.equal(child.stderr,'');
+  const report=JSON.parse(child.stdout),calls=fs.existsSync(journal)?fs.readFileSync(journal,'utf8').trim().split('\n').map(JSON.parse):[];
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(output,'aggregate.json'))),report);
+  return {child,report,calls,output,search,searchPath};
+}
+test('actual CLI accepts the real a230 baseline with serving 1d and exactly two offline GETs',t=>{
+  const {child,report,calls,output,search,searchPath}=runServingRuntimeFixture(t,SERVING_RUNTIME);
+  assert.equal(child.status,0);assert.equal(report.passed,true);assert.equal(report.actualGetRequests,2);
+  assert.deepEqual(calls,[{method:'GET',path:'/api/health'},{method:'GET',path:searchPath}]);
+  assert.equal(report.expected.baselineRuntimeSha,BASELINE_RUNTIME);assert.equal(report.expected.servingRuntimeSha,SERVING_RUNTIME);
+  assert.equal(report.prerequisites.preGcPublicProof.sha256,PUBLIC_SHA);
+  assert.equal(report.checks.length,2);assert.equal(report.checks[0].runtimeSha,SERVING_RUNTIME);
+  assert.equal(report.checks[1].total,120876);assert.equal(report.checks[1].rows,24);
+  assert.equal(report.checks[1].uniqueRows,24);assert.equal(report.checks[1].savedCityValuesMatched,24);
+  assert.equal(report.checks[1].pricedRows,23);assert.equal(report.checks[1].unknownPriceRows,1);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(output,'current-korea-search.json'))),search);
+});
+test('actual CLI refuses stale serving a230 after one offline health GET',t=>{
+  const {child,report,calls,output}=runServingRuntimeFixture(t,BASELINE_RUNTIME);
+  assert.equal(child.status,1);assert.equal(report.passed,false);assert.equal(report.failure,'korea_post_retention_health_identity');
+  assert.equal(report.actualGetRequests,1);assert.deepEqual(calls,[{method:'GET',path:'/api/health'}]);
+  assert.deepEqual(report.checks,[]);assert.equal(fs.existsSync(path.join(output,'current-korea-search.json')),false);
+});
