@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "kind": "georgia-c2-reviewed-runtime-v1",
+  "runtime": {
+    "runtimeSha": "3e2d8e229d694b1401f845298f48cc191de256ba",
+    "runtimeTree": "80a9cc9b36b08b807c181dcc6b2a614303888045",
+    "parent": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "clean": true,
+    "changedFromC": [
+      "tests/browser/georgia-local-reader.mjs",
+      "tests/georgia-year-policy.test.ts"
+    ],
+    "nativeBrowserPassed": null
+  },
+  "review": {
+    "version": 1,
+    "kind": "georgia-c2-precommit-review-v1",
+    "workingBase": "2d60682108044a75b2e96823a91107afcecdfc24",
+    "requiredCommitParent": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "runtimeSha": null,
+    "runtimeTree": null,
+    "changedFromC": [
+      "tests/browser/georgia-local-reader.mjs",
+      "tests/georgia-year-policy.test.ts"
+    ],
+    "files": 68,
+    "manifestSha256": "d8a013510ab4f41a55b29c65e748a3dac313eb6d113163d7457f461223d6ca2d",
+    "patchSha256": "fc81021aaf71024bf832b7eaa49a16acf33ea03516b545cf2f8902e7b1c11bea",
+    "applicationFilesChangedFromC": 0,
+    "requiredTestFiles": 37,
+    "expectedRequiredTestCasesAfterNewRouteRegression": 270,
+    "routeTests": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "36c831aa4d52cd79985e6c00ee857d15efdf8a88fac7cd3a69fde73e9a257bf0"
+    },
+    "browserPassed": null,
+    "browserStatus": "pending-native-C2-run",
+    "checks": {
+      "syntax": true,
+      "diffCheck": true,
+      "sameExact68Paths": true
+    },
+    "changedFileHashes": [
+      {
+        "path": "tests/browser/georgia-local-reader.mjs",
+        "afterSha256": "c5646f3df2f6dbd9ce534b39ef054451e6834aba81af6515202999998bc20c6e"
+      },
+      {
+        "path": "tests/georgia-year-policy.test.ts",
+        "afterSha256": "6f1513f4172fbdc1787678a8e73bce3f0c762ee77405c4692a163750267693f1"
+      }
+    ]
+  },
+  "priorNative": {
+    "runId": "47554673532",
+    "jobId": "145782057031",
+    "runtimeSha": "2d60682108044a75b2e96823a91107afcecdfc24",
+    "requiredTestFiles": 37,
+    "passedTests": 269,
+    "failedTests": 0,
+    "browserPassed": false,
+    "completedBrowserCases": 1,
+    "failure": "Fixture server and request fence omitted canonical /cars/georgia; real filter navigation was blocked.",
+    "artifactId": "15947186822",
+    "artifactZipSha256": "674bf8cc2f42936e01aad429c4ec8d5f02f2558fbb9ba761239357a8927178fb"
+  },
+  "sourceRequests": 0,
+  "productionMutations": 0,
+  "newNativeAcceptance": "pending; prior browser proof is not reused"
+}
