@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
-import {retainEuropeSourceResponse,iterateEuropeSavedSourceRows}
+import {retainEuropeSourceResponse,iterateEuropeSavedSourceRows,openEuropeSavedSourceResponse}
   from '../scripts/catalog-next/europe-saved-source.mjs';
 import {europeRawSourcePageKey} from '../scripts/catalog-next/europe-source-contract.mjs';
 import {buildEuropeSearchRequest,buildEuropeDetailRequest} from '../scripts/catalog-next/europe-source-request.mjs';
@@ -41,6 +41,22 @@ async function savedRows(f,summary) {
   for await (const row of iterateEuropeSavedSourceRows({...f.input,expectedReceiptSha256:summary.receiptSha256})) rows.push(row);
   return rows;
 }
+
+test('verified open distinguishes empty success, refusal and invalid JSON without a second raw read',async () => {
+  for (const [status,bytes,expected] of [
+    [200,encode({searchResults:{items:[],numResultsTotal:0,numPages:0}}),'ready'],
+    [403,Buffer.from('<html>Unavailable</html>'),'http_refused'],
+    [200,Buffer.from('{unfinished'),'invalid_json'],
+  ]) {
+    const f=fixture(); f.input.response.status=status; f.input.response.bytes=bytes;
+    const pin=await retainEuropeSourceResponse(f.input); f.events.length=0;
+    const opened=await openEuropeSavedSourceResponse({...f.input,expectedReceiptSha256:pin.receiptSha256});
+    assert.equal(opened.summary.status,expected); assert.equal(opened.summary.receiptSha256,pin.receiptSha256);
+    assert.deepEqual([...opened.rows],[]); assert.deepEqual(f.events.map(([kind])=>kind),['read','read']);
+    const rawKey=europeRawSourcePageKey(owner,routeId,1); f.objects.set(rawKey,Buffer.from('changed'));
+    await assert.rejects(openEuropeSavedSourceResponse({...f.input,expectedReceiptSha256:pin.receiptSha256}),/raw_missing_or_changed/);
+  }
+});
 
 test('raw bytes are conditionally retained and exactly read back before JSON decoding; no complete-market claim',async () => {
   const f = fixture(),originalParse = JSON.parse,rawKey = europeRawSourcePageKey(owner,routeId,1);

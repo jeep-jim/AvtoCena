@@ -11,6 +11,7 @@ on:
       - 'scripts/lib/catalog-raw-gc-s3.mjs'
       - 'scripts/catalog-next/europe-saved-source.mjs'
       - 'scripts/catalog-next/europe-saved-normalizer.ts'
+      - 'scripts/catalog-next/europe-prepare-saved-batch.ts'
       - 'scripts/lib/legacy-europe-pipeline-guard.mjs'
       - 'scripts/catalog-collection-plan.mjs'
       - 'scripts/catalog-source-intake.mjs'
@@ -22,6 +23,7 @@ on:
       - 'tests/catalog-next-europe-source-*.test.mjs'
       - 'tests/catalog-next-europe-saved-source.test.mjs'
       - 'tests/catalog-next-europe-saved-normalizer.test.ts'
+      - 'tests/catalog-next-europe-prepare-saved-batch.test.ts'
       - 'tests/catalog-legacy-europe-pipeline.test.mjs'
       - 'tests/catalog-collection-controls.test.ts'
       - 'tests/catalog-mobile-*.test.ts'
@@ -53,6 +55,7 @@ jobs:
             tests/catalog-next-europe-source-storage.test.mjs \
             tests/catalog-next-europe-saved-source.test.mjs \
             tests/catalog-next-europe-saved-normalizer.test.ts \
+            tests/catalog-next-europe-prepare-saved-batch.test.ts \
             tests/catalog-collection-controls.test.ts \
             tests/catalog-mobile-pagination.test.ts \
             tests/catalog-mobile-de-identity-policy.test.ts \

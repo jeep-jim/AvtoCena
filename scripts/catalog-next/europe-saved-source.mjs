@@ -203,7 +203,20 @@ async function open({owner,policy,request,storage,expectedReceiptSha256,expected
 /** Retain one already received SRP/VIP response before decoding any body bytes.
  * Invalid JSON, missing years/prices and malformed rows stay in the raw object.
  * This proves only that these response bytes were retained; neither selection
- * coverage, snapshot consistency, admission nor withdrawal follows from it. */
+ * coverage, snapshot consistency, admission nor withdrawal follows from it.
+ * @param {{
+ *   identity: {runId: string, attempt: string},
+ *   policy: unknown,
+ *   request: ReturnType<typeof buildEuropeSearchRequest> | ReturnType<typeof buildEuropeDetailRequest>,
+ *   response: {status: number, contentType: string|null, bytes: Uint8Array, receivedAt: string},
+ *   storage: {
+ *     read(key: string): Promise<Uint8Array|null>,
+ *     create(key: string, bytes: Uint8Array, condition: {ifNoneMatch: '*'}): Promise<unknown>
+ *   },
+ *   assertAuthority: () => unknown | Promise<unknown>,
+ *   now?: () => string
+ * }} input
+ */
 export async function retainEuropeSourceResponse({identity:owner,policy,request,response,storage,assertAuthority,
   now = () => new Date().toISOString()} = {}) {
   owner = identity(owner); policy = checkedEuropeSourcePolicy(policy); request = requestDescriptor(request,policy);
@@ -236,12 +249,22 @@ export async function retainEuropeSourceResponse({identity:owner,policy,request,
  * reads one saved response at a time; callers can stream pages without holding
  * the complete market. raw is always supplied, including invalid rows. These
  * dispositions are preparation inputs, never permission to publish a vehicle. */
-export async function* iterateEuropeSavedSourceRows({identity:owner,policy,request,storage,expectedReceiptSha256} = {}) {
+export async function openEuropeSavedSourceResponse({identity:owner,policy,request,storage,expectedReceiptSha256} = {}) {
   owner = identity(owner); policy = checkedEuropeSourcePolicy(policy); request = requestDescriptor(request,policy);
   dependencies(storage);
-  const saved = await open({owner,policy,request,storage,expectedReceiptSha256}),seen = new Set();
-  for (const [index,raw] of saved.parsed.rows.entries()) yield {
-    ...rowDisposition(raw,index,request,seen),raw,receivedAt:saved.receipt.receivedAt,
-    responseStatus:saved.receipt.parse.status,rawSha256:saved.receipt.raw.sha256,
+  const saved = await open({owner,policy,request,storage,expectedReceiptSha256});
+  // The verified summary remains available when refusal/invalid JSON has no
+  // iterable rows. Opening does not read raw bytes twice or weaken the pin.
+  const rows = function* () {
+    const seen = new Set();
+    for (const [index,raw] of saved.parsed.rows.entries()) yield {
+      ...rowDisposition(raw,index,request,seen),raw,receivedAt:saved.receipt.receivedAt,
+      responseStatus:saved.receipt.parse.status,rawSha256:saved.receipt.raw.sha256,
+    };
   };
+  return Object.freeze({summary:saved.summary,rows:rows()});
+}
+
+export async function* iterateEuropeSavedSourceRows(input = {}) {
+  yield* (await openEuropeSavedSourceResponse(input)).rows;
 }
