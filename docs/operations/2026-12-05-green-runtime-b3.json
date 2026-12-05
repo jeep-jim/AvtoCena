@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "kind": "green-runtime-b3-review-v1",
+  "runtime": {
+    "version": 1,
+    "kind": "catalog-green-local-source-v1",
+    "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "runtimeSha": "9ff0cbb8c2db33903f3affce83be643f73b4db74",
+    "runtimeTree": "a50df07bd569f97abf7c0727083bb2f8e11eed7f",
+    "runtimeDiffSha256": "b405c053b0450a757c5764d651c0358883e3e3c0c7473114da8afed87d164c0c",
+    "manifestSha256": "8f31d9a641f2ccdf6570f941b4e4a903cce6579474623d91a607d0fe1ecf098d",
+    "files": 58
+  },
+  "reason": "Green year input inherited the Japan auction minimum; preserve all Green years while ordinary Japan remains 2008.",
+  "changesFromB2": [
+    "apps/web/components/catalog/CatalogFilters.tsx",
+    "tests/browser/green-local-reader.mjs",
+    "tests/green-local-reader.test.ts"
+  ],
+  "localValidation": {
+    "unitTests": 20,
+    "typescript": true,
+    "diffCheck": true
+  },
+  "previousNativeBrowser": {
+    "runId": "47543909211",
+    "jobId": "145748498575",
+    "yearToRequested": "2007",
+    "yearToObserved": "2008",
+    "result": "failed_before_activation"
+  },
+  "published": false,
+  "activated": false
+}

@@ -3,8 +3,8 @@
   "market": "green",
   "minimumYear": null,
   "intervalHours": 48,
-  "runtimeSha": "cff890dc63b07725a2960367f09d78a6672c1005",
-  "runtimeTree": "d657c9e722f8a618e0fac418c087ce6251c03f70",
+  "runtimeSha": "9ff0cbb8c2db33903f3affce83be643f73b4db74",
+  "runtimeTree": "a50df07bd569f97abf7c0727083bb2f8e11eed7f",
   "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
   "bootstrapReference": {
     "generationId": "gen_green_47543682540_1",
