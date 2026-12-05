@@ -75,3 +75,37 @@ test('long endpoint contexts cannot consume the reserved year, response, currenc
   assert.ok(value.responseMappings.some(row=>row.keys.includes('currentPage')));assert.ok(value.currencyEvidence.length>0);
   assert.ok(Buffer.byteLength(serial(value))<=384*1024);
 });
+test('a public URL after the object shape limit still retains its exact constants-property binding',()=>{
+  const unrelated=Array.from({length:60},(_,index)=>'field'+index+':"WITHHELD"').join(',');
+  const value=analyze(`const modules={1:(m,e,r)=>{r.d(e,{C:()=>endpoints});const endpoints={${unrelated},publicListings:{cars:"https://api2.myauto.ge/{lang}/products"}};},
+    2:(m,e,r)=>{const constants=r(1);const load=query=>client.get(constants.C.publicListings.cars,{params:query});}};`);
+  const literal=value.publicApiLiterals.find(row=>row.pathTemplate==='/{lang}/products');assert.equal(literal.localBinding,'endpoints');
+  assert.deepEqual(literal.literalPropertyPath,['publicListings','cars']);
+  assert.ok(value.importedReferences.some(row=>row.targetExport==='C'&&JSON.stringify(row.use).includes('publicListings')));
+  assert.doesNotMatch(JSON.stringify(value),/WITHHELD/);
+});
+test('numeric methods and string numeric module keys expose the literal HTTP call inside an actual Babel-style generator wrapper',()=>{
+ const code=`const modules={101(module,exports,require){require.d(exports,{A:()=>api});const api={fetchVehicles:(saved=asyncWrap(runtime().mark(function outer(input){var url;return runtime().wrap(function(state){for(;;)switch(state.prev=state.next){case 0:url=compile("https://api2.myauto.ge/:locale/products:search",{locale:input.lang,search:input.search});state.next=4;return client.get(url,{params:{yearFrom:input.yearFrom,page:input.page,currId:input.currId}});case 4:return state.abrupt("return",state.sent);case 5:case "end":return state.stop();}},outer);})),function(input){return saved.apply(this,arguments);})};},
+ "102":function(module,exports,require){const endpoint=require(101);const search=filters=>endpoint.A.fetchVehicles({lang:"en",search:filters,yearFrom:filters.yearFrom,page:filters.page,currId:filters.currId});}};`;
+ const value=analyze(code);assert.equal(value.numericFunctionModules,2);assert.equal(value.moduleForms.numericMethod,1);assert.equal(value.moduleForms.numericStringPropertyFunction,1);
+ assert.ok(value.publicApiLiterals.some(row=>row.pathTemplate==='/:locale/products:search'));
+ assert.ok(value.localCallSites.some(row=>JSON.stringify(row.expression).includes('compile')&&!JSON.stringify(row.expression).includes('shape_limit')));
+ const helper=value.namedHelperBindings.find(row=>row.name==='fetchVehicles');assert.ok(helper);assert.ok(helper.calls.some(row=>JSON.stringify(row.expression).includes('"name":"get"')));
+ assert.ok(value.importedReferences.some(row=>row.callerModuleId==='102'&&row.targetExport==='A'));
+ const snippet=value.publicListingCode.find(row=>row.purpose==='public_fetchVehicles');assert.ok(snippet);assert.equal(snippet.text,code.slice(snippet.start,snippet.end));
+ assert.equal(snippet.sha256,createHash('sha256').update(snippet.text).digest('hex'));assert.match(snippet.text,/client\.get/);assert.match(snippet.text,/yearFrom/);
+ assert.equal(value.evaluatedScripts,0);assert.equal(value.apiRequestAuthorized,false);
+});
+test('public code snippets are restricted to listing/query/pagination helpers and withhold any literal secret or auth implementation',()=>{
+ const code=`const api={fetchVehicles:(params)=>client.get("https://api2.myauto.ge/:locale/products:search",{authorization:"PRIVATE_SECRET"}),
+ fetchCurrencies:()=>authClient.login("PRIVATE_PASSWORD"),fetchAccount:()=>getAccount("ACCOUNT_SECRET")};
+ const params={yearFrom:filter.yearFrom,page:filter.page,currId:filter.currId,vehicleType:filter.vehicleType,secret:"PRIVATE_SECRET"};`;
+ const value=analyze(code);assert.equal(value.publicListingCode.length,0);assert.ok(value.omitted.publicListingCode>=2);
+ assert.doesNotMatch(JSON.stringify(value),/PRIVATE_SECRET|PRIVATE_PASSWORD|ACCOUNT_SECRET/);
+});
+test('secret field names cannot expose opaque literal values through a public mapper snippet',()=>{
+ const value=analyze(`const unsafe={yearFrom:query.yearFrom,page:query.page,currId:query.currId,token:"opaqueShortValue",session:43212345};
+ const references={yearFrom:query.yearFrom,page:query.page,currId:query.currId,token:state.token};`);
+ assert.doesNotMatch(JSON.stringify(value),/opaqueShortValue|43212345/);
+ assert.equal(value.publicListingCode.length,1);assert.match(value.publicListingCode[0].text,/token:state\.token/);
+});

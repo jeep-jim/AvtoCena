@@ -4,14 +4,14 @@ import ts from 'typescript';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const need=(value,code)=>{if(!value)throw Error('georgia_myauto_binding_analysis_'+code);};
 const MAX_BYTES=32*1024*1024,REPORT_BYTES=360*1024;
-const SECTION_BYTES={publicApiLiterals:24*1024,bindingContexts:52*1024,moduleBindings:36*1024,importedReferences:88*1024,
-  requestMappings:60*1024,responseMappings:60*1024,currencyEvidence:30*1024};
+const SECTION_BYTES={publicApiLiterals:20*1024,bindingContexts:16*1024,moduleBindings:24*1024,importedReferences:32*1024,
+  requestMappings:48*1024,responseMappings:44*1024,currencyEvidence:16*1024,localCallSites:64*1024,namedHelperBindings:32*1024,publicListingCode:50*1024};
 const ORIGINS=new Set(['https://api2.myauto.ge','https://api.myauto.ge']);
-const PRIVATE=/auth|login|logout|sign[-_]?in|sign[-_]?up|password|registr|deactivat|phone|vin(?:data|code)?|payment|checkout|favorite|message|inbox|session|token|account|profile|(?:^|\/)users?(?:\/|$)/i;
-const PUBLIC=/(?:^|\/)(?:products?|search(?:-[a-z-]+)?|cars?|currenc(?:y|ies)|filters?|catalog)(?:\/|$|\?)/i;
+const PRIVATE=/auth|login|logout|sign[-_]?in|sign[-_]?up|password|registr|deactivat|phone|vin(?:data|code)?|payment|checkout|favorite|message|inbox|session|token|account|profile|attach-detach|toggle-folding|(?:^|\/)users?(?:\/|$)/i;
+const PUBLIC=/(?:^|\/)(?:products?|search(?:-[a-z-]+)?|cars?|currenc(?:y|ies)|filters?|catalog)(?:\/|$|\?|:[A-Za-z_])/i;
 const field=value=>typeof value==='string'&&/^[$A-Za-z_][$A-Za-z0-9_.\[\]-]{0,119}$/.test(value)?value:null;
 const prop=node=>node&&(ts.isIdentifier(node)||ts.isStringLiteralLike(node))?field(node.text):null;
-const fn=node=>node&&(ts.isArrowFunction(node)||ts.isFunctionExpression(node)||ts.isFunctionDeclaration(node));
+const fn=node=>node&&(ts.isArrowFunction(node)||ts.isFunctionExpression(node)||ts.isFunctionDeclaration(node)||ts.isMethodDeclaration(node));
 const directName=node=>!node?null:ts.isIdentifier(node)?field(node.text):ts.isPropertyAccessExpression(node)
   ?[directName(node.expression),field(node.name.text)].filter(Boolean).join('.'):
   ts.isElementAccessExpression(node)&&ts.isStringLiteralLike(node.argumentExpression)
@@ -106,18 +106,22 @@ export function analyzeMyAutoListingBindings({bytes}={}){
   try{code=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('georgia_myauto_binding_analysis_utf8');}
   const file=ts.createSourceFile('saved-myauto-main.js',code,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
   need(file.parseDiagnostics.length===0,'parse');
-  const modules=new Map(),moduleNodes=new WeakMap(),nodes=[],apiNodes=[],requestObjects=[],responseObjects=[],currencyNodes=[];
+  const modules=new Map(),moduleNodes=new WeakMap(),nodes=[],apiNodes=[],requestObjects=[],responseObjects=[],currencyNodes=[],namedHelpers=[];
+  const moduleForms={numericPropertyFunction:0,numericMethod:0,numericStringPropertyFunction:0,numericStringMethod:0};
   let astNodes=0;const stack=[{node:file,module:null}];
   while(stack.length){const current=stack.pop(),node=current.node;let module=current.module;need(++astNodes<=3000000,'complexity');
-    if(ts.isPropertyAssignment(node)&&ts.isNumericLiteral(node.name)&&fn(unparenthesized(node.initializer))){
-      const body=unparenthesized(node.initializer),parameters=body.parameters.map(row=>directName(row.name));
+    const numericName=node.name&&(ts.isNumericLiteral(node.name)||ts.isStringLiteralLike(node.name)&&/^[1-9]\d*$/.test(node.name.text));
+    if(numericName&&(ts.isMethodDeclaration(node)||ts.isPropertyAssignment(node)&&fn(unparenthesized(node.initializer)))){
+      const body=ts.isMethodDeclaration(node)?node:unparenthesized(node.initializer),parameters=body.parameters.map(row=>directName(row.name));
       if(parameters.length<=3&&parameters.every(Boolean)){
+        const form=(ts.isStringLiteralLike(node.name)?'numericString':'numeric')+(ts.isMethodDeclaration(node)?'Method':'PropertyFunction');moduleForms[form]++;
         const id=node.name.text;if(!modules.has(id)){module={id,node,body,parameters,imports:[],exports:[],nodes:[]};modules.set(id,module);}
       }
     }
     moduleNodes.set(node,module);nodes.push(node);if(module)module.nodes.push(node);
     if(ts.isStringLiteralLike(node)){const api=myAutoPublicApiLiteral(node.text);if(api)apiNodes.push({node,api,module});
       if(['USD','GEL','EUR','₾','$','€'].includes(node.text))currencyNodes.push(node);}
+    if((ts.isPropertyAssignment(node)||ts.isMethodDeclaration(node))&&['fetchVehicles','fetchVehicleCount','fetchCurrencies'].includes(prop(node.name)))namedHelpers.push(node);
     if(ts.isObjectLiteralExpression(node)){
       const keys=keysOf(node),requestHits=keys.filter(key=>REQUEST_KEYS.has(key)),responseHits=keys.filter(key=>RESPONSE_KEYS.has(key));
       if(keys.some(key=>/^year_?[Ff]rom$/.test(key))||requestHits.length>=4||keys.includes('params')&&(keys.includes('url')||keys.includes('method')))requestObjects.push(node);
@@ -175,9 +179,10 @@ export function analyzeMyAutoListingBindings({bytes}={}){
   }
   const output={version:1,kind:'saved-myauto-listing-binding-analysis-v1',sourceBytes:bytes.length,sourceSha256:hash(bytes),astNodes,
     parseErrors:0,providerRequests:0,evaluatedScripts:0,responseSchemaVerified:false,diagnosticOnly:true,
-    numericFunctionModules:modules.size,apiLiteralCount:apiNodes.length,publicApiLiterals:[],bindingContexts:[],moduleBindings:[],importedReferences:[],
-    requestMappings:[],responseMappings:[],currencyEvidence:[],omitted:{publicApiLiterals:0,bindingContexts:0,moduleBindings:0,importedReferences:0,requestMappings:0,responseMappings:0,currencyEvidence:0},
-    scalarPolicy:'only_public_api_templates_http_language_currency_enums;other_values_withheld',apiRequestAuthorized:false};
+    numericFunctionModules:modules.size,moduleForms,apiLiteralCount:apiNodes.length,publicApiLiterals:[],bindingContexts:[],moduleBindings:[],importedReferences:[],
+    requestMappings:[],responseMappings:[],currencyEvidence:[],localCallSites:[],namedHelperBindings:[],publicListingCode:[],
+    omitted:{publicApiLiterals:0,bindingContexts:0,moduleBindings:0,importedReferences:0,requestMappings:0,responseMappings:0,currencyEvidence:0,localCallSites:0,namedHelperBindings:0,publicListingCode:0},
+    scalarPolicy:'structured_fields_withhold_non_enum_scalars;bounded_public_listing_code_exact',apiRequestAuthorized:false};
   let reportBytes=2500;const seen=new Map(),sectionBytes=Object.fromEntries(Object.keys(SECTION_BYTES).map(key=>[key,0])),selectedModules=new Set(),queue=[],queued=new Set();
   const add=(key,value,maximum=80)=>{const serial=JSON.stringify(value),digest=hash(serial),found=seen.get(key)??new Set();seen.set(key,found);
     if(found.has(digest))return;found.add(digest);const size=Buffer.byteLength(serial)+1;
@@ -189,9 +194,50 @@ export function analyzeMyAutoListingBindings({bytes}={}){
     for(const row of module.exports)if(row.localBinding.split('.')[0]===localBinding.split('.')[0]){
       const key=module.id+':'+row.exportName;if(!queued.has(key)){queued.add(key);queue.push({module,exportName:row.exportName,depth});}
     }};
+  const apiPriority=row=>/\/products(?::[^/]+)?$/.test(row.api.pathTemplate)?0:/\/products\//.test(row.api.pathTemplate)?1:/\/currency$/.test(row.api.pathTemplate)?2:3;
+  apiNodes.sort((a,b)=>apiPriority(a)-apiPriority(b)||a.node.pos-b.node.pos);
   for(const {node,api,module}of apiNodes){const c=context(node);
-    add('publicApiLiterals',{...api,moduleId:module?.id??null,start:node.getStart(file),end:node.end,localBinding:c.localBinding},128);
+    const literalPropertyPath=[];
+    for(let current=node.parent;current&&current!==c.selected&&current!==module?.body;current=current.parent)
+      if(ts.isPropertyAssignment(current))literalPropertyPath.unshift(prop(current.name)||':dynamic_key');
+    add('publicApiLiterals',{...api,moduleId:module?.id??null,start:node.getStart(file),end:node.end,localBinding:c.localBinding,literalPropertyPath},128);
     add('bindingContexts',describe(node),60);enqueue(module,c.rootBinding,0);
+    // Reset depth at the real expression containing the URL. A Babel
+    // regenerator wrapper may be arbitrarily deep without hiding this site.
+    for(let current=node.parent;current&&!fn(current);current=current.parent)if(ts.isCallExpression(current))
+      add('localCallSites',{moduleId:module?.id??null,urlLiteralStart:node.getStart(file),url:api,
+        start:current.getStart(file),end:current.end,expression:shape(current,{budget:{left:500}})},60);
+  }
+  function descendants(node){const found=[],todo=[node];while(todo.length){const value=todo.pop();found.push(value);const children=[];
+    ts.forEachChild(value,child=>{children.push(child);});for(let index=children.length-1;index>=0;index--)todo.push(children[index]);}return found;}
+  function listingCode(node,purpose){
+    const start=node.getStart(file),end=node.end,text=code.slice(start,end),subtree=descendants(node);
+    // These finite snippets come only from the already public script. Never
+    // expose literal credentials or auth/account/phone implementations. Runtime
+    // field references are code, not their unknown values.
+    const referenceOnly=value=>Boolean(value&&(ts.isIdentifier(value)
+      ||ts.isPropertyAccessExpression(value)&&referenceOnly(value.expression)
+      ||ts.isElementAccessExpression(value)&&referenceOnly(value.expression)
+        &&(ts.isStringLiteralLike(value.argumentExpression)||ts.isIdentifier(value.argumentExpression))));
+    const forbiddenSecretProperty=subtree.some(value=>ts.isPropertyAssignment(value)
+      &&/secret|password|token|authoriz|cookie|session/i.test(prop(value.name)||'')&&!referenceOnly(value.initializer));
+    const forbiddenLiteral=subtree.some(value=>ts.isStringLiteralLike(value)&&(
+      /PRIVATE_|secret|password|bearer\s+|access[_-]?token|authorization/i.test(value.text)
+      ||/^https?:/i.test(value.text)&&!myAutoPublicApiLiteral(value.text)
+      ||value.text.length>160&&!myAutoPublicApiLiteral(value.text)
+      ||/^[A-Za-z0-9_-]{40,}$/.test(value.text)));
+    const forbiddenCall=subtree.some(value=>ts.isCallExpression(value)&&/auth|login|logout|phone|account|password|register/i.test(directName(value.expression)||''));
+    if(forbiddenSecretProperty||forbiddenLiteral||forbiddenCall||Buffer.byteLength(text)>12000){output.omitted.publicListingCode++;return;}
+    add('publicListingCode',{purpose,moduleId:moduleNodes.get(node)?.id??null,start,end,offsetEncoding:'utf16_code_units',
+      sourceSha256:output.sourceSha256,bytes:Buffer.byteLength(text),sha256:hash(text),publicJavaScriptOnly:true,executed:false,text},16);
+  }
+  for(const node of namedHelpers){const name=prop(node.name),module=moduleNodes.get(node);if(module)selectedModules.add(module.id);
+    const subtree=descendants(node),calls=subtree.filter(value=>ts.isCallExpression(value)
+      &&!['mark','wrap','apply','stop','abrupt'].includes(directName(value.expression)?.split('.').at(-1)))
+      .filter(value=>value.arguments.length>0);
+    add('namedHelperBindings',{name,moduleId:module?.id??null,start:node.getStart(file),end:node.end,callCount:calls.length,
+      calls:calls.slice(0,16).map(value=>({start:value.getStart(file),end:value.end,expression:shape(value,{budget:{left:220}})})),callsTruncated:calls.length>16},12);
+    listingCode(node,'public_'+name);
   }
   while(queue.length){const target=queue.shift();
     for(const module of modules.values())for(const imported of module.imports.filter(row=>row.moduleId===target.module.id)){
@@ -205,8 +251,10 @@ export function analyzeMyAutoListingBindings({bytes}={}){
       }
     }
   }
-  for(const node of requestObjects)add('requestMappings',{keys:keysOf(node),moduleId:moduleNodes.get(node)?.id??null,start:node.getStart(file),end:node.end,expression:shape(node,{priority:REQUEST_KEYS})},40);
-  for(const node of responseObjects)add('responseMappings',{keys:keysOf(node),moduleId:moduleNodes.get(node)?.id??null,start:node.getStart(file),end:node.end,expression:shape(node,{priority:RESPONSE_KEYS})},40);
+  for(const node of requestObjects){add('requestMappings',{keys:keysOf(node),moduleId:moduleNodes.get(node)?.id??null,start:node.getStart(file),end:node.end,expression:shape(node,{priority:REQUEST_KEYS})},40);
+    if(keysOf(node).some(key=>['yearFrom','year_from'].includes(key)))listingCode(node,'public_request_year_mapping');}
+  for(const node of responseObjects){add('responseMappings',{keys:keysOf(node),moduleId:moduleNodes.get(node)?.id??null,start:node.getStart(file),end:node.end,expression:shape(node,{priority:RESPONSE_KEYS})},40);
+    if(['currentPage','lastPage','perPage','total'].every(key=>keysOf(node).includes(key)))listingCode(node,'public_response_pagination_mapping');}
   for(const node of currencyNodes.slice(0,60))add('currencyEvidence',describe(node,true),20);
   for(const id of selectedModules){const module=modules.get(id);add('moduleBindings',{moduleId:id,parameters:module.parameters,
     imports:module.imports.map(({declaration,...row})=>row),exports:module.exports},100);}
