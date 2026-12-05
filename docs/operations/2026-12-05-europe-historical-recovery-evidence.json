@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "kind": "europe-historical-recovery-evidence-v1",
+  "publishedSafeReport": "docs/operations/2026-12-05-europe-historical-recovery.json",
+  "reportBytes": 15548,
+  "reportSha256": "63905ceb27686e9ba8377c5ead163dec400da0222b03b9a4aa9d75896b185c9d",
+  "originalProofBytes": 4046,
+  "originalProofSha256": "ce5fb951a7761209a2590457f48b3a2377c4d8cad32b3501f9df687a55ce1326",
+  "originalLogManifestBytes": 2744,
+  "originalLogManifestSha256": "e666c33ab92503fe189ff2813f211582dd632be4396d9d7c63b9e311d4e34a35",
+  "rootVerification": {
+    "fiveSavedLogDigestsVerified": true,
+    "fiveTerminalJsonRecordsVerified": true,
+    "rootRefetchedNativeLogs": false,
+    "rawLogsPublished": false,
+    "newProviderRequests": 0,
+    "newSiteRequests": 0,
+    "newRegRequests": 0
+  },
+  "nativeProof": {
+    "version": 1,
+    "kind": "europe-last-working-evidence-proof-v1",
+    "createdAt": "2026-12-05T06:05:45.657559+00:00",
+    "repository": "jeep-jim/AvtoCena",
+    "nativeMetadataFile": "native-metadata.json",
+    "safeReportFile": "report.json",
+    "artifactZipVerified": false,
+    "artifactZipNotAvailable": true,
+    "evidenceType": "retrieved decoded terminal GitHub job logs and native metadata; exact historical publisher source",
+    "files": [
+      {
+        "file": "collect65.log",
+        "bytes": 48935,
+        "sha256": "895b2ee81a8e6632037944ae8ae5c1cd13347f91501d11197756da14132a934b",
+        "nativeDecodedStringLength": 48933,
+        "nativeDecodedLengthMatches": true
+      },
+      {
+        "file": "publish65.log",
+        "bytes": 490860,
+        "sha256": "fbea2fb6e7ba633e6f80c080a9b3de1a832ce869480f8c15415be4971a27381c",
+        "nativeDecodedStringLength": 490458,
+        "nativeDecodedLengthMatches": true
+      },
+      {
+        "file": "collect78.log",
+        "bytes": 52443,
+        "sha256": "a39489618ea9d3d20291005ebc241d5494442377108378919fdef7c3a705c855",
+        "nativeDecodedStringLength": 52441,
+        "nativeDecodedLengthMatches": true
+      },
+      {
+        "file": "publish78.log",
+        "bytes": 267544,
+        "sha256": "f10fa3536559e921d81453ab48ef226b84474ee01eccf498499fdf5f85009b2e",
+        "nativeDecodedStringLength": 267480,
+        "nativeDecodedLengthMatches": true
+      },
+      {
+        "file": "collect81.log",
+        "bytes": 38554,
+        "sha256": "71490233ff2b23402b556bae9fd2e76a34c8fb7bf9afdf251a095251e1ffdf98",
+        "nativeDecodedStringLength": 38552,
+        "nativeDecodedLengthMatches": true
+      },
+      {
+        "file": "e51-catalog-publish-market.mjs",
+        "bytes": 58193,
+        "sha256": "377020b2ebff968d9817ce8f255f2d9bc15a09999707e1c1ac9542d5d37a26c1",
+        "nativeDecodedStringLength": 58193,
+        "nativeDecodedLengthMatches": true
+      },
+      {
+        "file": "native-metadata.json",
+        "bytes": 30073,
+        "sha256": "cbe474dab5b9476bbaed81d4b42c01e76010469d4fd6b3d4c1fa7a9fae7ed0b3"
+      },
+      {
+        "file": "report.json",
+        "bytes": 15548,
+        "sha256": "63905ceb27686e9ba8377c5ead163dec400da0222b03b9a4aa9d75896b185c9d"
+      },
+      {
+        "file": "followup-native-metadata.json",
+        "bytes": 16181,
+        "sha256": "c0107a71550b61567f860f70ca815df79e2dcf5aab5d4faf6f7acbef5c0b32f1"
+      },
+      {
+        "file": "terminal-log-manifest.json",
+        "bytes": 2744,
+        "sha256": "e666c33ab92503fe189ff2813f211582dd632be4396d9d7c63b9e311d4e34a35"
+      }
+    ],
+    "terminalJsonEntries": [
+      {
+        "file": "collect65.log",
+        "firstLine": 375,
+        "lastLine": 375,
+        "jsonBytes": 2967,
+        "jsonSha256": "faf637daa582c37eabd4d5fc471e78d8c9b05ce4bcc5fe44a1efa859d3ebac38",
+        "parsedObject": true
+      },
+      {
+        "file": "publish65.log",
+        "firstLine": 2130,
+        "lastLine": 2851,
+        "jsonBytes": 25442,
+        "jsonSha256": "398597691ab871177bc745ac4faaadbb8ba523f7c7b6e820094a220b717b70d5",
+        "parsedObject": true
+      },
+      {
+        "file": "collect78.log",
+        "firstLine": 389,
+        "lastLine": 389,
+        "jsonBytes": 3365,
+        "jsonSha256": "96d6cc1372a61299ee75e2282f936045cf9a76628930bff6619903e09099feac",
+        "parsedObject": true
+      },
+      {
+        "file": "publish78.log",
+        "firstLine": 1841,
+        "lastLine": 1841,
+        "jsonBytes": 2493,
+        "jsonSha256": "61b243043e7744fcef480387a7ef23d14844ba2b8dfa1946aad161f75dca8868",
+        "parsedObject": true
+      },
+      {
+        "file": "collect81.log",
+        "firstLine": 358,
+        "lastLine": 358,
+        "jsonBytes": 2784,
+        "jsonSha256": "5b10ade164169ae2551baa5ef2fb57fd79907d76e2ff156402513025160e4aae",
+        "parsedObject": true
+      }
+    ],
+    "arithmeticChecksPassed": true,
+    "privacy": "Only report.json/native-metadata.json/proof.json are summaries. Raw decoded terminal logs stay in this temporary audit folder and are not publication artifacts.",
+    "newProviderRequests": 0,
+    "newSiteRequests": 0,
+    "newRegRequests": 0,
+    "newHostRequests": 0,
+    "workflowLaunches": 0,
+    "repositoryMutations": 0
+  },
+  "terminalLogManifest": {
+    "version": 1,
+    "kind": "europe-historical-terminal-log-manifest-v1",
+    "repository": "jeep-jim/AvtoCena",
+    "clientTimezone": "Asia/Krasnoyarsk",
+    "logEncoding": "UTF-8 decoded terminal job logs retrieved through native GitHub tool",
+    "reportSha256": "63905ceb27686e9ba8377c5ead163dec400da0222b03b9a4aa9d75896b185c9d",
+    "entries": [
+      {
+        "file": "collect65.log",
+        "bytes": 48935,
+        "sha256": "895b2ee81a8e6632037944ae8ae5c1cd13347f91501d11197756da14132a934b",
+        "runId": 41925033763,
+        "jobId": 126907367227,
+        "nativeJobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/41925033763/job/126907367227",
+        "evidenceLines": {
+          "sourceAggregate": {
+            "start": 375,
+            "end": 375
+          },
+          "finalSourceProgress": 374
+        }
+      },
+      {
+        "file": "publish65.log",
+        "bytes": 490860,
+        "sha256": "fbea2fb6e7ba633e6f80c080a9b3de1a832ce869480f8c15415be4971a27381c",
+        "runId": 41925033763,
+        "jobId": 126928413452,
+        "nativeJobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/41925033763/job/126928413452",
+        "evidenceLines": {
+          "prepublicationAggregate": 1157,
+          "publishedReport": {
+            "start": 2130,
+            "end": 2851
+          },
+          "outcomeAggregate": 2887
+        }
+      },
+      {
+        "file": "collect78.log",
+        "bytes": 52443,
+        "sha256": "a39489618ea9d3d20291005ebc241d5494442377108378919fdef7c3a705c855",
+        "runId": 43989204942,
+        "jobId": 133725411783,
+        "nativeJobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/43989204942/job/133725411783",
+        "evidenceLines": {
+          "sourceAggregate": {
+            "start": 389,
+            "end": 389
+          },
+          "finalSourceProgress": 388
+        }
+      },
+      {
+        "file": "publish78.log",
+        "bytes": 267544,
+        "sha256": "f10fa3536559e921d81453ab48ef226b84474ee01eccf498499fdf5f85009b2e",
+        "runId": 43989204942,
+        "jobId": 133752895812,
+        "nativeJobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/43989204942/job/133752895812",
+        "evidenceLines": {
+          "candidatePrepublicationAggregate": 1841,
+          "oomFatal": 2132,
+          "nativeFailure": 2145,
+          "outcomeAggregate": 2181
+        }
+      },
+      {
+        "file": "collect81.log",
+        "bytes": 38554,
+        "sha256": "71490233ff2b23402b556bae9fd2e76a34c8fb7bf9afdf251a095251e1ffdf98",
+        "runId": 44637245131,
+        "jobId": 135959120341,
+        "nativeJobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/44637245131/job/135959120341",
+        "evidenceLines": {
+          "sourceAggregate": {
+            "start": 358,
+            "end": 358
+          },
+          "firstObservedMobileBlockedProgress": 348
+        }
+      }
+    ]
+  }
+}

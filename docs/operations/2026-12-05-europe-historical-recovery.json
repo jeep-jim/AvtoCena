@@ -1,0 +1,460 @@
+{
+  "version": 1,
+  "kind": "europe-last-working-native-audit-v1",
+  "repository": "jeep-jim/AvtoCena",
+  "scope": {
+    "nativeGitHubOnly": true,
+    "targetRuns": [
+      41925033763,
+      43989204942
+    ],
+    "boundedFollowupScheduleWindow": "2026-11-17..2026-11-20",
+    "scheduleWindowReturned": 100,
+    "scheduleWindowTotal": 107,
+    "sourceProofsFromCompletedLogs": true,
+    "newProviderRequests": 0,
+    "newPublicSiteRequests": 0,
+    "newRegRequests": 0,
+    "hostRequests": 0,
+    "newWorkflowRuns": 0,
+    "mutations": 0
+  },
+  "findings": [
+    "The historical Europe parser was a mixed mobile.de + AutoScout24 pipeline; neither 49,922 nor the configured maximum50,000 is a verified mobile.de-only or AutoScout-only supplier census.",
+    "Run65 successfully published38,964 Europe rows:32,151 mobile.de and6,813 AutoScout24. Its fresh collection was30,772 +3,569=34,341 source observations; publication also retained prior rows.",
+    "Run78 successfully collected30,742 mobile.de +3,602 AutoScout24=34,344 observations.49,922 is its deduplicated publisher candidate pool after fresh/retained merging, not newly collected source inventory.",
+    "Run78 prepublication validation selected48,246 and canonicalized48,177, but the workflow did not establish successful publication: the publication job logged a JavaScript heap OOM and failed.",
+    "Runs79/80 skipped collection. The following checked scheduled run81 already recorded mobile.de HTTP403/blocked/zero rows on19NovUTC, before the21Nov software retirement. Its native collect job success must not be mistaken for complete source collection.",
+    "The latest verified later collection in the previously saved inventory is run90 on22Nov, AutoScout only2,890 observations; successful publication91 on23Nov reused it and published2,880. This is separate from the historical mixed near50k candidate pool."
+  ],
+  "accepted65": {
+    "runId": 41925033763,
+    "runNumber": 65,
+    "headSha": "74f3a6201732f592e2934cfdbf3ba3956ece27ce",
+    "event": "schedule",
+    "nativeConclusion": "success",
+    "collectJobId": 126907367227,
+    "publishJobId": 126928413452,
+    "environment": {
+      "runner": "GitHub Actions",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "nodeVersionFromLogs": null
+    },
+    "source": {
+      "logLine": 375,
+      "startedAt": "2026-11-04T22:25:49.372Z",
+      "completedAt": "2026-11-04T23:07:48.772Z",
+      "controlsRevision": 13,
+      "requiredSourceIds": [
+        "mobile_de_open",
+        "autoscout_europe_open"
+      ],
+      "qualityStatus": "configured_routes_finished",
+      "partialSources": [],
+      "sources": [
+        {
+          "sourceId": "mobile_de_open",
+          "pages": 1750,
+          "listingRows": 35010,
+          "upstreamListingRows": 35665,
+          "uniqueObservations": 30772,
+          "duplicates": 5,
+          "normalizationFailures": 0,
+          "outsideAge": 4233,
+          "withdrawn": 0,
+          "withImages": 30629,
+          "detailAttempts": 30772,
+          "stopReason": "source_finished",
+          "errorCount": 0,
+          "errors": [],
+          "initialCursorNull": true,
+          "cursorNull": true,
+          "sourceReportedCount": 6776,
+          "finalStoredHealth": {
+            "ok": true,
+            "httpStatus": 200,
+            "checkedAt": "2026-11-04T23:07:48.515Z"
+          }
+        },
+        {
+          "sourceId": "autoscout_europe_open",
+          "pages": 201,
+          "listingRows": 3602,
+          "upstreamListingRows": 3602,
+          "uniqueObservations": 3569,
+          "duplicates": 33,
+          "normalizationFailures": 0,
+          "outsideAge": 0,
+          "withdrawn": 0,
+          "withImages": 3514,
+          "detailAttempts": 3569,
+          "stopReason": "source_finished",
+          "errorCount": 0,
+          "errors": [],
+          "initialCursorNull": true,
+          "cursorNull": true,
+          "sourceReportedCount": 0,
+          "finalStoredHealth": {
+            "ok": true,
+            "httpStatus": 200,
+            "checkedAt": "2026-11-04T22:33:59.805Z"
+          }
+        }
+      ]
+    },
+    "publication": {
+      "reportStartLine": 2130,
+      "reportEndLine": 2851,
+      "published": true,
+      "publishedAt": "2026-11-05T03:37:13.604Z",
+      "generationId": "gen_1793845145952_7914a76f",
+      "publishedMarketCount": 38964,
+      "sourceCounts": {
+        "autoscout_europe_open": 6813,
+        "mobile_de_open": 32151
+      },
+      "selectedCandidatesBySource": {
+        "autoscout_europe_open": 6837,
+        "mobile_de_open": 32177
+      },
+      "freshObservations": 34341,
+      "freshAdmitted": 32523,
+      "freshRejected": 1818,
+      "generated": 34341,
+      "retained": 26025,
+      "candidates": 41105,
+      "selected": 39014,
+      "canonical": 38964,
+      "configuredMaximumPerMarket": 50000,
+      "configuredTargetPerMarket": 10000
+    }
+  },
+  "candidate78": {
+    "runId": 43989204942,
+    "runNumber": 78,
+    "headSha": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+    "event": "schedule",
+    "nativeConclusion": "failure",
+    "collectJobId": 133725411783,
+    "collectConclusion": "success",
+    "publishJobId": 133752895812,
+    "publishConclusion": "failure",
+    "environment": {
+      "runner": "GitHub Actions",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "nodeVersionFromLogs": null
+    },
+    "source": {
+      "logLine": 389,
+      "startedAt": "2026-11-17T00:39:20.200Z",
+      "completedAt": "2026-11-17T01:21:09.549Z",
+      "controlsRevision": 15,
+      "requiredSourceIds": [
+        "mobile_de_open",
+        "autoscout_europe_open"
+      ],
+      "qualityStatus": "configured_routes_finished",
+      "partialSources": [],
+      "sources": [
+        {
+          "sourceId": "mobile_de_open",
+          "pages": 1750,
+          "listingRows": 35003,
+          "upstreamListingRows": 35665,
+          "uniqueObservations": 30742,
+          "duplicates": 8,
+          "normalizationFailures": 0,
+          "outsideAge": 4253,
+          "withdrawn": 0,
+          "withImages": 30651,
+          "detailAttempts": 30742,
+          "stopReason": "source_finished",
+          "errorCount": 1,
+          "errors": [
+            {
+              "stage": "detail",
+              "code": "mobile_de_bff_http_503"
+            }
+          ],
+          "initialCursorNull": true,
+          "cursorNull": true,
+          "sourceReportedCount": 6767,
+          "finalStoredHealth": {
+            "ok": true,
+            "httpStatus": 200,
+            "checkedAt": "2026-11-17T01:21:09.229Z"
+          }
+        },
+        {
+          "sourceId": "autoscout_europe_open",
+          "pages": 201,
+          "listingRows": 3623,
+          "upstreamListingRows": 3623,
+          "uniqueObservations": 3602,
+          "duplicates": 21,
+          "normalizationFailures": 0,
+          "outsideAge": 0,
+          "withdrawn": 0,
+          "withImages": 3584,
+          "detailAttempts": 3602,
+          "stopReason": "source_finished",
+          "errorCount": 0,
+          "errors": [],
+          "initialCursorNull": true,
+          "cursorNull": true,
+          "sourceReportedCount": 0,
+          "finalStoredHealth": {
+            "ok": true,
+            "httpStatus": 200,
+            "checkedAt": "2026-11-17T00:48:04.288Z"
+          }
+        }
+      ]
+    },
+    "prepublication": {
+      "logLine": 1841,
+      "published": false,
+      "previousManifestPreservedAtPreflight": true,
+      "generated": 34344,
+      "retained": 29072,
+      "candidates": 49922,
+      "selected": 48246,
+      "canonical": 48177,
+      "calculated": 39789,
+      "sellerOnly": 8388,
+      "rejectionReasons": {
+        "duplicate_images": 1566,
+        "source_inventory_unqualified": 2,
+        "images": 108
+      },
+      "freshAdmitted": 32631,
+      "freshRejected": 1713,
+      "candidatePerSourceCounts": null,
+      "interpretation": "Fresh and retained rows merged by offer ID; totals overlap. No per-source split of the49,922 candidates was exported in this aggregate."
+    },
+    "failure": {
+      "step": 23,
+      "name": "Publish markets through calculation and retention guards",
+      "oomLogLine": 2132,
+      "at": "2026-11-17T03:30:47.2411590Z",
+      "code": "javascript_heap_out_of_memory",
+      "nativeExitCode": 1,
+      "nativeFailureReportedAt": "2026-11-17T03:32:42.3103423Z",
+      "finalPublicationAcceptanceVerified": false,
+      "finalManifestObservationAvailable": false,
+      "outcomeRecorded": {
+        "collectionComplete": true,
+        "publicationStatus": "failed",
+        "partialSources": []
+      },
+      "caution": "The record helper also emitted collection_missing text; the actual intake and recorded collectionComplete=true contradict treating that text as a missing collection."
+    }
+  },
+  "nextScheduledSource81": {
+    "runId": 44637245131,
+    "runNumber": 81,
+    "headSha": "15f51970fb68555ad56b7c40f622517a15643377",
+    "nativeConclusion": "cancelled",
+    "collectJobId": 135959120341,
+    "collectConclusion": "success",
+    "publishJobId": 135967261650,
+    "publishConclusion": "cancelled",
+    "source": {
+      "logLine": 358,
+      "startedAt": "2026-11-19T23:24:44.687Z",
+      "completedAt": "2026-11-19T23:34:26.268Z",
+      "controlsRevision": 15,
+      "requiredSourceIds": [
+        "mobile_de_open",
+        "autoscout_europe_open"
+      ],
+      "qualityStatus": "partial",
+      "partialSources": [
+        {
+          "sourceId": "mobile_de_open",
+          "reason": "blocked"
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "mobile_de_open",
+          "pages": 0,
+          "listingRows": 0,
+          "upstreamListingRows": null,
+          "uniqueObservations": 0,
+          "duplicates": 0,
+          "normalizationFailures": 0,
+          "outsideAge": 0,
+          "withdrawn": 0,
+          "withImages": 0,
+          "detailAttempts": 0,
+          "stopReason": "blocked",
+          "errorCount": 1,
+          "errors": [
+            {
+              "stage": "list",
+              "code": "mobile_de_bff_http_403"
+            }
+          ],
+          "initialCursorNull": true,
+          "cursorNull": true,
+          "sourceReportedCount": null,
+          "finalStoredHealth": null
+        },
+        {
+          "sourceId": "autoscout_europe_open",
+          "pages": 201,
+          "listingRows": 3630,
+          "upstreamListingRows": 3630,
+          "uniqueObservations": 3609,
+          "duplicates": 21,
+          "normalizationFailures": 0,
+          "outsideAge": 0,
+          "withdrawn": 0,
+          "withImages": 3587,
+          "detailAttempts": 3609,
+          "stopReason": "source_finished",
+          "errorCount": 2,
+          "errors": [
+            {
+              "stage": "detail",
+              "code": "autoscout_detail_http_502"
+            },
+            {
+              "stage": "detail",
+              "code": "autoscout_detail_http_504"
+            }
+          ],
+          "initialCursorNull": true,
+          "cursorNull": true,
+          "sourceReportedCount": 0,
+          "finalStoredHealth": {
+            "ok": true,
+            "httpStatus": 200,
+            "checkedAt": "2026-11-19T23:34:26.267Z"
+          }
+        }
+      ]
+    },
+    "firstObservedBlocked": {
+      "line": 348,
+      "at": "2026-11-19T23:25:46.276Z",
+      "sources": [
+        {
+          "sourceId": "mobile_de_open",
+          "pages": 0,
+          "uniqueOffers": 0,
+          "withImages": 0,
+          "stopReason": "blocked"
+        },
+        {
+          "sourceId": "autoscout_europe_open",
+          "pages": 21,
+          "uniqueOffers": 410,
+          "withImages": 409,
+          "stopReason": "running"
+        }
+      ]
+    },
+    "latestSuccessfulMobileSourceInCheckedScheduledChain": 43989204942,
+    "note": "Not an exhaustive census of every historical manual workflow; exact downstream source refusal is proven by the scheduled collector."
+  },
+  "skippedBetween": [
+    {
+      "runId": 44201744651,
+      "jobs": [
+        {
+          "id": 134457315514,
+          "name": "refresh / plan",
+          "conclusion": "success"
+        },
+        {
+          "id": 134457680617,
+          "name": "refresh / collect",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 134457682416,
+          "name": "refresh / publish",
+          "conclusion": "skipped"
+        }
+      ]
+    },
+    {
+      "runId": 44419037278,
+      "jobs": [
+        {
+          "id": 135206820654,
+          "name": "refresh / plan",
+          "conclusion": "success"
+        },
+        {
+          "id": 135207200074,
+          "name": "refresh / collect",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 135207200503,
+          "name": "refresh / publish",
+          "conclusion": "skipped"
+        }
+      ]
+    }
+  ],
+  "laterPreviouslyVerified": {
+    "sourceRunId": 45076867904,
+    "sourceRequiredIds": [
+      "autoscout_europe_open"
+    ],
+    "sourceRows": 2890,
+    "sourceCompletedAt": "2026-11-22T22:25:21.544Z",
+    "publishedByRun": 45130876633,
+    "publishedRows": 2880,
+    "publishedAt": "2026-11-23T12:59:48.360Z",
+    "proof": "/tmp/europe-native-inventory/inventory.json",
+    "note": "Reused earlier byte-verified artifact evidence; not redownloaded."
+  },
+  "artifactAvailability": {
+    "run65": 0,
+    "run78": 0,
+    "note": "The current native artifact lists are empty. Logs are still retrievable; no artifact ZIP was downloaded for these runs and no reason for artifact disappearance is inferred."
+  },
+  "mechanism": {
+    "workflow": ".github/workflows/catalog-refresh-europe.yml",
+    "reusable": ".github/workflows/catalog-market-refresh.yml",
+    "collectionCommand": "node --import tsx scripts/catalog-source-intake.mjs",
+    "collectorLocation": "GitHub Actions ubuntu-latest; REG used as application storage, not collector execution",
+    "normalMobilePath": "Existing mobile-de-exact-source adapter; normal collector returned HTTP200 in65/78 and recorded HTTP403 in81.",
+    "publisherSource": "scripts/catalog-publish-market.mjs@e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+    "mergeLines": [
+      442,
+      443,
+      450,
+      456,
+      459,
+      463,
+      466,
+      659
+    ],
+    "meaning": "Retained rows and fresh rows are merged into candidatesById; candidate count is the map size, not an upstream count."
+  },
+  "limitations": [
+    "source_finished/configured_routes_finished describes the configured historical routes and old pagination contract, not a proof of complete marketplace coverage.",
+    "sourceReportedCount for mobile is the last shard/page reported count, not the entire source universe. AutoScout0 is not a zero-inventory observation.",
+    "49,922 publisher candidates must not be reported as accepted/public/current inventory; canonical48,177 is also a prepublication result.",
+    "No current supplier availability, current public count or fresh REG inventory was read during this audit. Owner2015 scope is not retroactively applied to these historical counts."
+  ],
+  "clientTimezone": "Asia/Krasnoyarsk",
+  "userFacingTimes": {
+    "accepted65CollectionCompleted": "2026-11-05T06:07:48.772000+07:00",
+    "accepted65Published": "2026-11-05T10:37:13.604000+07:00",
+    "candidate78CollectionCompleted": "2026-11-17T08:21:09.549000+07:00",
+    "candidate78OomObserved": "2026-11-17T10:30:47.241159+07:00",
+    "source81FirstObservedBlocked": "2026-11-20T06:25:46.276000+07:00",
+    "source81CollectionCompleted": "2026-11-20T06:34:26.268000+07:00"
+  }
+}

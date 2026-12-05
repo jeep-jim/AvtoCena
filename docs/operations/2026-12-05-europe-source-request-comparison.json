@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "kind": "europe-source-request-comparison-v1",
+  "date": "2026-12-05",
+  "scope": "read-only existing local Git blobs and saved diagnostic report; no provider request",
+  "adapterBlobs": [
+    {
+      "role": "historical",
+      "commit": "74f3a6201732f592e2934cfdbf3ba3956ece27ce",
+      "path": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "bytes": 26408,
+      "sha256": "aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36"
+    },
+    {
+      "role": "installed",
+      "commit": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "path": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "bytes": 26408,
+      "sha256": "aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36"
+    },
+    {
+      "role": "controllerReviewed",
+      "commit": "39ce53383dc4ae2909dcc69ee728b28f671871d3",
+      "path": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "bytes": 26408,
+      "sha256": "aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36"
+    }
+  ],
+  "allThreeAdapterFilesByteIdentical": true,
+  "historicalCandidateNotExamined": {
+    "commit": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+    "reason": "commit absent from checked local object stores; no new retrieval performed"
+  },
+  "observer": {
+    "path": "scripts/catalog-next/europe-source-observer.mjs",
+    "bytes": 15057,
+    "sha256": "dac1126617d629d18cb6b3cdcdf5d389aa5d81f692623e2b4d747d653eceae17",
+    "approvedSourceSha": "a5ce83db7ce8e53387f6ab254cb6372121182afd",
+    "markerSha": "567af8b851350d109358556d93488b928441a1ee"
+  },
+  "sameRequestComponents": {
+    "srpOrigin": "https://www.mobile.de",
+    "srpPath": "/consumer/api/search/srp",
+    "outerQueryKey": "url",
+    "nestedOrigin": "https://suchen.mobile.de",
+    "nestedPath": "/fahrzeuge/search.html",
+    "method": "GET",
+    "allSevenExplicitHeaderValuesEqual": true,
+    "headerNames": [
+      "accept",
+      "accept-language",
+      "cache-control",
+      "pragma",
+      "referer",
+      "user-agent",
+      "x-mobile-client"
+    ],
+    "explicitAuthorizationHeaderPresent": false,
+    "explicitCookieHeaderPresent": false
+  },
+  "queryDifference": {
+    "observerOrderedQuery": {
+      "isSearchRequest": "true",
+      "vc": "Car",
+      "pageNumber": "1"
+    },
+    "ordinaryAdapterFirstShardAtYear2026": {
+      "dam": "false",
+      "isSearchRequest": "true",
+      "vc": "Car",
+      "fr": "2026:2026",
+      "pw": "1:85",
+      "pageNumber": "1"
+    },
+    "adapterAlwaysBuildsYearAndPositivePowerShards": true,
+    "missingFromObserver": [
+      "dam",
+      "fr",
+      "pw"
+    ],
+    "engineCcFilterInEither": false,
+    "exactNormalRequestReplayed": false,
+    "apiMandatoryStatusOfMissingParameters": "not established by repository source or saved observation",
+    "authority": "adapter classicSearchUrl/searchShards always set these selection parameters; this does not prove the upstream API requires them"
+  },
+  "transportDifferences": {
+    "adapter": {
+      "redirect": "follow",
+      "credentials": "not explicitly set",
+      "cache": "not explicitly set",
+      "timeout": "AbortSignal.timeout(max(8000, CATALOG_SOURCE_REQUEST_TIMEOUT_MS or 30000))",
+      "nonSuccessBody": "response.text() before status rejection"
+    },
+    "observer": {
+      "redirect": "error",
+      "credentials": "omit",
+      "cache": "no-store",
+      "timeout": "fixed 30000ms whole observation",
+      "nonSuccessBody": "401/403/429 rejected at headers; no body read"
+    }
+  },
+  "apiVariants": {
+    "adapterSrp": "list request",
+    "adapterVip": "/consumer/api/search/vip?url=<same-source listing URL> after listing selection",
+    "observerVipRequests": 0,
+    "registeredImporterPath": "mobileDeExactSource is inserted directly; no mobile kind in withGithubYandexSourceBridge",
+    "credentialsConclusion": "The inspected adapter has no dedicated API-account credential path. This is not an inventory of existing credentials or account permissions."
+  },
+  "existingDiagnostics": [
+    {
+      "path": "scripts/catalog-mobile-pagination-probe.mjs",
+      "method": "MobileDeExactAdapter.fetchPage on shard0 pages25 and26",
+      "sourceOnlyReviewed": true,
+      "executedNow": false
+    },
+    {
+      "path": ".github/workflows/validate-mobile-bff-source.yml",
+      "method": "adapter.fetchPage(null), then adapter.fetchImages on a selected listing",
+      "sourceOnlyReviewed": true,
+      "executedNow": false
+    },
+    {
+      "path": "tests/catalog-mobile-pagination.test.ts@74f3a6201732f592e2934cfdbf3ba3956ece27ce",
+      "method": "mocked fetch verifies advertised pagination and pw/fr query values",
+      "evidenceScope": "offline fixture source; not a current supplier-access proof"
+    }
+  ],
+  "savedObservation": {
+    "runId": 47483551952,
+    "runAttempt": 1,
+    "reportPath": "/tmp/europe-source-observation1/catalog-next-europe-source-observation.json",
+    "reportBytes": 2246,
+    "reportSha256": "8ec74b386b9436887662a403fcacaf89d6e3b6be83673a404d0f06c08d0cc806",
+    "finishedAtUtc": "2026-12-05T05:23:35.024Z",
+    "httpStatus": 403,
+    "contentType": "html",
+    "phase": "headers",
+    "providerRequests": 1,
+    "redirectsFollowed": 0,
+    "bodyBytesRead": 0,
+    "elapsedMs": 263
+  },
+  "conclusions": [
+    "No adapter source regression between exact74f, installed1d and reviewed controller39ce: the entire file is identical.",
+    "The one-GET observer used the same endpoint and explicit headers but a different minimal query, so it did not replay an ordinary adapter shard.",
+    "403 proves refusal of this one minimal request from that runner at that time. It does not establish that every normal query, the entire service, or existing credentials fail.",
+    "No causal explanation of403 is proven. Missing query fields are an observed difference, not a proven cause or a basis for bypassing access controls.",
+    "The historical adapter still selects years2020..current and positive-power bands with dam=false; merely enabling it would not implement the newly approved2015+/all-power/unspecified-damage scope."
+  ],
+  "sourceLocations": {
+    "adapter": [
+      "HEADERS:24",
+      "searchShards:275",
+      "classicSearchUrl:299",
+      "getJson:313",
+      "fetchPage:456",
+      "fetchImages:597"
+    ],
+    "observer": [
+      "HEADERS:16",
+      "requestUrl:45",
+      "fetcher:172",
+      "access_refused:181"
+    ],
+    "importer": [
+      "apps/web/lib/catalog/importer.ts:112",
+      "apps/web/lib/catalog/yandex-source-bridge.ts:6"
+    ]
+  },
+  "actions": {
+    "providerRequests": 0,
+    "publicSiteRequests": 0,
+    "privateStorageRequests": 0,
+    "newGitHubRequests": 0,
+    "repositoryWrites": 0,
+    "gitRefWrites": 0,
+    "testsRun": 0
+  }
+}

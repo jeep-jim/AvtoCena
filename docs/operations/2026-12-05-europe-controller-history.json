@@ -1,0 +1,289 @@
+{
+  "version": 1,
+  "kind": "europe-controller-regression-readonly-audit-v1",
+  "recordedDate": "2026-12-05",
+  "timeZone": "Asia/Krasnoyarsk",
+  "controllerSha": "af46f934aa3e94bcab87764eaf062f1a0c2b885c",
+  "installedRuntime": {
+    "sha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "collectionSchemaSha256": "2bfd1ad9e391406665c572cd0491b8a29283b90569b7df1d04b318f43c6691b5",
+    "relevantLines": [
+      "  ].map(([market,id,label,url])=>({id,market:market as CollectionMarket,label,url,kind:'parser',defaultEnabled:true,",
+      "  if (['proauctions_japan_stat','jptrade_japan_stat'].includes(id)) return false;",
+      "  return controls.markets[source.market]?.enabled===true && controls.sources[id]?.enabled===true;"
+    ]
+  },
+  "scope": {
+    "repositoryReads": true,
+    "githubGetMetadata": true,
+    "newTests": false,
+    "providerRequests": 0,
+    "siteRequests": 0,
+    "regRequests": 0,
+    "hostRequests": 0,
+    "sourceEdits": false,
+    "staging": false,
+    "refs": false,
+    "launches": false
+  },
+  "conclusion": "The controller hard-disable and AutoScout-only admission are concrete legacy code choices introduced on 21 November. The legacy workflow was included in the separate 23 November catalog-rebuild stop. Neither is evidence that mobile.de lacks an API account or that the marketplace is empty. Current owner policy supersedes those old choices; restoring a prepared mobile.de path must not reactivate the old shared writer.",
+  "currentOwnerInstruction": {
+    "source": "Current parent task and docs/markets/europe.md / current AGENTS.md",
+    "date": "2026-12-05",
+    "sourceId": "mobile_de_open",
+    "minimumYear": 2015,
+    "maximumYear": null,
+    "engineCc": "all",
+    "powerHp": "all",
+    "intervalHours": 48,
+    "volumeAround50000": "historical orientation, not quota",
+    "rawUnknown": "retain before admission",
+    "damageFilter": "unspecified"
+  },
+  "softwareRetirement": {
+    "commitSha": "0c490f2b478e2ca2f00280d80d950662645c5947",
+    "parentSha": "8fc86bbd4a358964961141006dcbb6b0d1f01a79",
+    "commitDateUtc": "2026-11-21T15:26:34Z",
+    "commitDateLocal": "2026-11-21T22:26:34+07:00",
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/0c490f2b478e2ca2f00280d80d950662645c5947",
+    "title": "Retire blocked mobile.de and refresh Europe from AutoScout24 alone",
+    "originalOwnerInstructionVerified": false,
+    "attributionLimit": "The marker, tests and commit call this owner retirement; no original owner message was found in this bounded review. Git author identity is not proof that the user personally issued that instruction.",
+    "changes": [
+      {
+        "path": "apps/web/lib/catalog/collection-controls-schema.ts",
+        "before": "mobile defaultEnabled=true; collectionEnabled obeyed market/source switches",
+        "after": "mobile defaultEnabled=false and collectionEnabled always false"
+      },
+      {
+        "path": "apps/web/lib/catalog/collection-controls.ts",
+        "before": "normal owner switch validation and CAS",
+        "after": "enabling mobile_de_open explicitly throws CollectionControlsInputError"
+      },
+      {
+        "path": "scripts/catalog-collection-plan.mjs",
+        "before": "reads owner controls",
+        "after": "for Europe, repeatedly persists mobile enabled=false using actor owner-europe-source-retirement before planning"
+      },
+      {
+        "path": "apps/web/lib/catalog/required-catalog-sources.ts",
+        "before": "Europe allows mobile_de_open and autoscout_europe_open",
+        "after": "Europe only autoscout_europe_open"
+      },
+      {
+        "path": "scripts/catalog-publish-market.mjs",
+        "before": "retention based on source/inventory rules",
+        "after": "retiredEuroRow excludes mobile rows; withdrawn/replacement accounting names mobile; AutoScout-only completed intake can replace Europe"
+      },
+      {
+        "path": "tests/catalog-collection-controls.test.ts",
+        "after": "test codifies that even a saved true mobile switch is ineffective"
+      },
+      {
+        "path": "tests/catalog-required-sources-contract.test.ts",
+        "after": "test codifies AutoScout-only and mobile rejection"
+      },
+      {
+        "path": ".github/market-runs/europe-refresh.json",
+        "after": "operation owner-europe-autoscout-only; reason retires mobile collection/publication"
+      }
+    ],
+    "uiAndPut": {
+      "route": "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
+      "finding": "The owner-only PUT delegates to saveCollectionSwitch; the added rejection is in the library, not the route. UI renders the raw saved enabled state and a separate collectionEnabled-derived permission text. Toggle saves controls only; the manual-run link opens a GitHub workflow rather than dispatching it."
+    },
+    "installedRuntimeDifference": "Exact installed1d schema still defaults mobile true and honors saved market/source switches; it has no mobile hard-disable. Current controller is not the same code as installed application."
+  },
+  "workflowStop": {
+    "currentNativeMetadata": {
+      "id": 363942889,
+      "path": ".github/workflows/catalog-refresh-europe.yml",
+      "state": "disabled_manually",
+      "createdAt": "2026-09-22T12:14:26.000+07:00",
+      "updatedAt": "2026-11-23T23:21:38.000+07:00",
+      "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/workflows/363942889"
+    },
+    "historicalScope": {
+      "commitSha": "8f6d95641a54da6ee96ef8944243985b80998629",
+      "commitDateLocal": "2026-11-23T23:20:38+07:00",
+      "scopePath": ".github/operations/catalog-rebuild-20261123/scope.json",
+      "scopeSha256": "1de950bcd80da8c91020031191768134632dc263f31266177fdde6b46578d5ef",
+      "workflowRow": {
+        "path": ".github/workflows/catalog-refresh-europe.yml",
+        "blobSha": "772c07131d8b22b7ac13b55a5d2a692ab72be1aa",
+        "reason": "Scheduled, marker and manual entrypoint into the catalog collector/publisher reusable workflow.",
+        "cancelActive": true
+      }
+    },
+    "historicalRecordedOutcome": {
+      "evidenceCommitSha": "762ea753e29cc7d12880c5c88a8b0d52ca5d9ff9",
+      "path": "docs/operations/catalog-rebuild/README.md",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/762ea753e29cc7d12880c5c88a8b0d52ca5d9ff9/docs/operations/catalog-rebuild/README.md",
+      "runId": 45215433580,
+      "attempt": 2,
+      "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/45215433580/attempts/2",
+      "recordedResult": "33 scoped legacy workflows re-read as disabled_manually; 17 protected workflows unchanged",
+      "reason": "Scoped stop and checkpoint before replacing the catalog subsystem; preserve admin switches and published data"
+    },
+    "interpretation": "The source scope explicitly includes Europe, and the recorded completed stop plus current metadata support a rebuild-stop explanation. The exact disable API event/actor was not retrieved; updated_at alone is not such an event. This historical stop is not a current instruction to exclude mobile.de from the replacement."
+  },
+  "providerFailureSeparation": {
+    "retirementTitleOnly": "The 21 November commit calls mobile.de blocked. Its diff has no captured provider response proving when blocking began.",
+    "ownVerifiedEvidence": {
+      "path": "docs/operations/2026-12-05-europe-source-observation1-evidence.json",
+      "runId": 47483551952,
+      "jobId": 145559831083,
+      "runAttempt": 1,
+      "workflowPath": ".github/workflows/catalog-next-europe-source-observe.yml",
+      "status": "completed",
+      "conclusion": "failure",
+      "invocationVerified": true,
+      "offlineTestsStepPassed": true,
+      "providerRequests": 1,
+      "httpStatus": 403,
+      "responseBodyRead": false,
+      "sourceEndpoint": "mobile_consumer_srp",
+      "environment": "GitHub Actions ubuntu-24.04",
+      "finishedAt": "2026-12-05T05:23:35.024Z",
+      "finishedAtLocal": "2026-12-05T12:23:35.024+07:00",
+      "reason": "access_refused",
+      "underlyingCause": null,
+      "regServerAccessTested": false,
+      "retries": 0,
+      "fallbackSupplierUsed": false,
+      "collectionStarted": false,
+      "productionChanged": false
+    },
+    "peerHistoricalLogObservation": {
+      "reviewer": "/root/recover_evidence",
+      "independentRefetchByThisAgent": false,
+      "run65": {
+        "runId": 41925033763,
+        "headSha": "74f3a6201732f592e2934cfdbf3ba3956ece27ce",
+        "collectJobId": 126907367227,
+        "mobileStopReason": "source_finished",
+        "mobileErrors": 0,
+        "mobileFinalHttpStatus": 200
+      },
+      "run78": {
+        "runId": 43989204942,
+        "headSha": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+        "collectJobId": 133725411783,
+        "collectTerminalAt": "2026-11-17T01:21:09.549Z",
+        "mobileObservations": 30742,
+        "mobilePages": 1750,
+        "mobileStopReason": "source_finished",
+        "mobileFinalHttpStatus": 200,
+        "mobileFinalHealthAt": "2026-11-17T01:21:09.229Z",
+        "singleDetailErrorCode": "mobile_de_bff_http_503",
+        "singleDetailErrorTime": null,
+        "publishJobId": 133752895812,
+        "publishFailureAt": "2026-11-17T03:30:47.2411590Z",
+        "publishFailure": "JavaScript heap out of memory"
+      },
+      "limit": "Run78 detail503 and publisher OOM do not establish a whole-source failure. Run81 separately proves one list403 with zero mobile pages on20Nov local, preceding software retirement21Nov. This is an observed failure date, not proof that it was the first-ever refusal. Source error cause remains unknown.",
+      "run81": {
+        "runId": 44637245131,
+        "headSha": "15f51970fb68555ad56b7c40f622517a15643377",
+        "collectJobId": 135959120341,
+        "collectStartedAt": "2026-11-19T23:24:44.687Z",
+        "collectTerminalAt": "2026-11-19T23:34:26.268Z",
+        "collectTerminalLocal": "2026-11-20T06:34:26.268+07:00",
+        "mobilePages": 0,
+        "mobileObservations": 0,
+        "mobileStopReason": "blocked",
+        "mobileErrors": 1,
+        "errorStage": "list",
+        "errorCode": "mobile_de_bff_http_403",
+        "autoscoutObservations": 3609,
+        "autoscoutStopReason": "source_finished",
+        "qualityStatus": "partial",
+        "terminalLogLine": 358,
+        "limit": "Completed log reviewed by /root/recover_evidence. Job success does not imply mobile source success; no additional supplier requests."
+      }
+    },
+    "firstWholeSourceFailureDate": "First-ever refusal unknown. Bounded reviewed evidence now includes19Nov23:34:26.268Z (20Nov06:34:26.268+07) list403/blocked, before21Nov software retirement;5Dec403 is a distinct later observation."
+  },
+  "implicitLegacyRestrictions": [
+    {
+      "path": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "finding": "searchShards covers only2020..currentUTCyear; power partitions cover positive integer kW bands and do not cover unknown power; classic query sets dam=false"
+    },
+    {
+      "path": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "finding": "rowFromItem returns null for missing positive price or registration.year, invokes isCatalogYearAllowed and credible-identity admission before returned items; this cannot serve as complete raw capture without separation"
+    },
+    {
+      "path": "scripts/catalog-source-intake.mjs",
+      "finding": "minYear defaults to currentUTCyear-6 outside Japan/Autohome exception and inventoryAgeEligible applies age/heavy-vehicle policy before observation output"
+    },
+    {
+      "path": "apps/web/lib/catalog/collection-controls-schema.ts",
+      "finding": "legacy parser metadata still says3days; this is not the new per-market48h policy"
+    }
+  ],
+  "minimalRepairBoundary": [
+    "Use the accepted1d runtime as the application base; do not import controller mobile hard-disable into the new Europe release.",
+    "New independent Europe controller reads validated saved Europe/mobile switches without calling the mutating legacy catalog-collection-plan or inheriting its hard-false helper. Keep owner auth and CAS for actual user changes.",
+    "Bind only the existing explicit europe-source-policy.json (mobile,2015+,allcc/allpower,48h). Do not silently inherit2020/year-6/dam=false/raw price/year rejection or quota-like historical counts.",
+    "New raw source capture and generation admission must separate raw retention from filtering and prove actual pagination/source coverage. Do not route through AutoScout-only required-source admission or the old publisher's retiredEuroRow path.",
+    "Connect the separate prepared reader/atomic Europe generation and per-market48h cycle after real source preparation and required release checks. Preserve all accepted neighboring markets and existing calculation/enrichment.",
+    "Keep catalog-refresh-europe disabled; it targets the old shared collector/publisher. At accepted replacement, retire Europe-specific old writer entry paths and update the admin workflow/status link to the new cycle; do not enable the old workflow as a shortcut.",
+    "Removing software blocks does not prove the external403 is solved. Diagnose any further access only through separately scoped authorized actions; this audit launches none."
+  ],
+  "fileFingerprints": [
+    {
+      "path": "apps/web/lib/catalog/collection-controls-schema.ts",
+      "sha256": "55bbd18efcc55760e8804660dfb42fb20fb53fedf4ced771fea3542033b2a79a"
+    },
+    {
+      "path": "apps/web/lib/catalog/collection-controls.ts",
+      "sha256": "2d19285c497e4cd2420f88ba1a04eb33fbda6b482870ed9a32900ee4b88a91cc"
+    },
+    {
+      "path": "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
+      "sha256": "d71df3c8c5c9f2cc5145f3bb6ab17b4c3dd1cb080b29ca267d643e66328afc52"
+    },
+    {
+      "path": "apps/web/components/site/CollectionControls.tsx",
+      "sha256": "39f522ab565a6af9e83f4fc50de9a1d86e5393165bacfa491bba7b16d7afaec3"
+    },
+    {
+      "path": "apps/web/lib/catalog/required-catalog-sources.ts",
+      "sha256": "ffaa66f841b9ba959f855b45ade11f42383831202237be931626fb267c199142"
+    },
+    {
+      "path": "scripts/catalog-collection-plan.mjs",
+      "sha256": "b886e161bf4e9a86f244a1dc5b4d7c9b075e32219d613282debf06a1eb900dbe"
+    },
+    {
+      "path": "scripts/catalog-publish-market.mjs",
+      "sha256": "0044f2e8d94f6b870961f9a63fd6d5bb08ac62cc77d899a22efe8a5df5cdfffd"
+    },
+    {
+      "path": "scripts/catalog-source-intake.mjs",
+      "sha256": "a81b133f8a542aebdfbcc6fe180b9f1491f916ab5458067a229aff3737aafaa8"
+    },
+    {
+      "path": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "sha256": "aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36"
+    },
+    {
+      "path": ".github/workflows/catalog-refresh-europe.yml",
+      "sha256": "4c7bb33ec4505d10cbee73f63e651c3c8375635789a8f758e1468e785a3c29f5"
+    },
+    {
+      "path": ".github/operations/catalog-rebuild-20261123/scope.json",
+      "sha256": "1de950bcd80da8c91020031191768134632dc263f31266177fdde6b46578d5ef"
+    },
+    {
+      "path": ".github/operations/catalog-next/europe-source-policy.json",
+      "sha256": "53e94d5e16351cf07403fdac2ffe9a71423ef4ea9f62acd18ab242deab8c9d13"
+    }
+  ],
+  "limitations": [
+    "Local repository history is shallow at3d95, so the origin commit was read through native GitHub metadata instead of claiming a complete local blame history.",
+    "Historical records that label a choice as owner-approved are separated from the current explicit owner instruction.",
+    "No repository file was changed; the only new artifact is this read-only audit outside the repository."
+  ]
+}
