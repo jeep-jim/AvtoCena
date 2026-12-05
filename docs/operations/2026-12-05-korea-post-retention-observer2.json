@@ -1,0 +1,324 @@
+{
+  "version": 1,
+  "kind": "korea-post-retention-observer2-record-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "timestampConvention": "Native timestamps remain UTC.",
+  "nativeUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47476900768",
+  "nativeConclusion": "failure",
+  "report": {
+    "version": 1,
+    "kind": "korea-post-retention-native-observation-v1",
+    "sourceSha": "51183aa6897f7bcc20d78c77bf0ecbb0d0c64fea",
+    "runId": "47476900768",
+    "runAttempt": "1",
+    "completed": false,
+    "observerStepOutcome": "failure",
+    "actualPublicGetRequests": 1,
+    "nativePrerequisites": {
+      "version": 1,
+      "kind": "korea-post-retention-native-prerequisites-v1",
+      "artifacts": {
+        "cleanup": {
+          "archiveBytes": 1007,
+          "archiveSha256": "daa61dbba9ee378187a30015c9bb01c9e49ac8a6fd9c3b9127c1527ad252423d",
+          "artifactId": 15913277653,
+          "headSha": "0d1fb1a54dcd4b6e50db391733a1bbfce56c6055",
+          "reportBytes": 4083,
+          "reportSha256": "f48db9f34cef9f3eb9a29e90387f010407a0cf65c0cec0811aff974ce08a59fb",
+          "runId": 47474555563,
+          "runAttempt": 1,
+          "workflowPath": ".github/workflows/catalog-next-korea-retention.yml",
+          "artifactName": "catalog-next-korea-retention",
+          "member": "catalog-next-korea-retention-report.json",
+          "status": "completed",
+          "conclusion": "success",
+          "nativeMetadataVerified": true,
+          "archiveDigestVerified": true,
+          "archiveCrcVerified": true,
+          "reportDigestVerified": true
+        },
+        "noop": {
+          "archiveBytes": 969,
+          "archiveSha256": "e5cb4981831d798cec5b88a7aca091f1f2b34e9b31f565056de15c6f186f6fbe",
+          "artifactId": 15913737132,
+          "headSha": "2e35a22c6e7a0b6d6245393e2b66eda6c1011c0a",
+          "reportBytes": 4078,
+          "reportSha256": "a27c3f59d13c4e04e958a9cd3209d098cb87a24961fc4f3366805b8ba1d64763",
+          "runId": 47475444632,
+          "runAttempt": 1,
+          "workflowPath": ".github/workflows/catalog-next-korea-retention.yml",
+          "artifactName": "catalog-next-korea-retention",
+          "member": "catalog-next-korea-retention-report.json",
+          "status": "completed",
+          "conclusion": "success",
+          "nativeMetadataVerified": true,
+          "archiveDigestVerified": true,
+          "archiveCrcVerified": true,
+          "reportDigestVerified": true
+        }
+      }
+    },
+    "observation": {
+      "version": 1,
+      "kind": "korea-post-retention-public-preservation-v1",
+      "passed": false,
+      "startedAt": "2026-12-05T04:07:40.980Z",
+      "expected": {
+        "baselineRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "servingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+        "generationId": "gen_korea_47367462427_1",
+        "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+        "total": 120876,
+        "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+        "pricingAsOf": "2026-12-04T15:53:07.516Z",
+        "city": "Новокузнецк"
+      },
+      "prerequisites": {
+        "gc": {
+          "kind": "korea-retention-report-v1",
+          "completed": true,
+          "status": "complete",
+          "pending": 0,
+          "leaseReleased": true,
+          "finishedAt": "2026-12-05T03:47:19.246Z",
+          "collected": 0,
+          "deletedObjects": 5,
+          "deletedBytes": 2268153,
+          "failedSourcesCompleted": 2,
+          "abandonedGenerationsCompleted": 2,
+          "forbiddenCountersZero": true,
+          "sha256": "f48db9f34cef9f3eb9a29e90387f010407a0cf65c0cec0811aff974ce08a59fb"
+        },
+        "preGcPublicProof": {
+          "sha256": "350b407567c6a4986b0b15ecffb6d65bedc2485e4b0bea4d808fca011f09ef49",
+          "priorPublicGetRequests": 24,
+          "coreFinishedAt": "2026-12-04T18:50:05.199Z"
+        }
+      },
+      "observerSha256": "56c99574797382d13bcd46cb400bad4251fdab1bafee15536686714851d27598",
+      "scope": {
+        "origin": "https://avtocena.com",
+        "method": "GET",
+        "maximumRequests": 2,
+        "retries": 0,
+        "redirectsFollowed": 0,
+        "authenticated": false,
+        "totalTimeoutMs": 65000,
+        "perRequestTimeoutMs": 30000,
+        "healthByteLimit": 65536,
+        "searchByteLimit": 4194304,
+        "currentSearchHasPreparedCut": false,
+        "repeatsFullPublicSuite": false,
+        "rawResponsesLocalOnly": true
+      },
+      "requests": [
+        {
+          "label": "health",
+          "path": "/api/health",
+          "status": null,
+          "bytes": 0,
+          "sha256": null,
+          "startedAt": "2026-12-05T04:07:40.980Z",
+          "finishedAt": "2026-12-05T04:07:51.507Z",
+          "elapsedMs": 10527
+        }
+      ],
+      "checks": [],
+      "failure": "korea_post_retention_observation_failed",
+      "actualGetRequests": 1,
+      "finishedAt": "2026-12-05T04:07:51.507Z",
+      "elapsedMs": 10527
+    },
+    "observationReportSha256": "9adcf13d2461fb4c77ee3993c61116091dbc2030093d696f6668663f799b450b",
+    "finishedAt": "2026-12-05T04:07:51.553Z"
+  },
+  "nativeProof": {
+    "version": 1,
+    "kind": "korea-post-retention-native-evidence-v1",
+    "verifiedAt": "2026-12-05T04:10:45.529243+00:00",
+    "runId": 47476900768,
+    "runNumber": 2,
+    "jobId": 145538397764,
+    "runAttempt": 1,
+    "event": "push",
+    "headSha": "51183aa6897f7bcc20d78c77bf0ecbb0d0c64fea",
+    "nativeStatus": "completed",
+    "nativeConclusion": "failure",
+    "workflowPath": ".github/workflows/catalog-next-korea-post-retention-observe.yml",
+    "nativeUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47476900768",
+    "artifactId": 15914505469,
+    "artifactName": "catalog-next-korea-post-retention-observation",
+    "archiveBytes": 1918,
+    "archiveSha256": "750144482766c0d4095a939fc73753d55265f6584b5b16eac50d8dc53a35b4d0",
+    "archiveNativeDigestAndSizeVerified": true,
+    "singleExpectedMember": true,
+    "member": "catalog-next-korea-post-retention-report.json",
+    "crcValid": true,
+    "reportBytes": 4716,
+    "reportSha256": "9ba85fb6603147f148cb3eb49eabb61de3c7acd81725e78a3da9c4865ca5f258",
+    "canonicalReportBytesVerified": true,
+    "observationReportSha256": "9adcf13d2461fb4c77ee3993c61116091dbc2030093d696f6668663f799b450b",
+    "canonicalObservationMatchesTerminalLog": true,
+    "nativePrerequisiteBindingsMatchVerifiedGc26And27": true,
+    "privacy": {
+      "rawOfferRowsIncluded": false,
+      "rawResponsesIncluded": false,
+      "privateUrlsIncluded": false,
+      "nonceIncluded": false,
+      "onlyPublicOriginAndAllowedPaths": true
+    },
+    "result": {
+      "completed": false,
+      "observerStepOutcome": "failure",
+      "actualPublicGetRequestAttempts": 1,
+      "httpResponsesReceived": 0,
+      "searchRequested": false,
+      "failure": "korea_post_retention_observation_failed",
+      "elapsedMs": 10527,
+      "finishedAt": "2026-12-05T04:07:51.553Z",
+      "underlyingFailureCause": "not exposed by finite aggregate"
+    },
+    "otherObserver": {
+      "runId": 47476225909,
+      "headSha": "360c3d4ef7604ddcc2ef1ac1db04ba949798c75a",
+      "runAttempt": 1,
+      "status": "pending",
+      "conclusion": null,
+      "observedAt": "2026-12-05T04:09:56.557Z",
+      "jobsReturned": 0,
+      "cancelled": false,
+      "potentialAdditionalPublicGetRequestsAtMost": 2
+    },
+    "requestAccounting": {
+      "observer2ActualAttempted": 1,
+      "observer1NotStartedAtObservation": true,
+      "observer1MayStillRun": true,
+      "twoRunsCombinedUpperBound": 4,
+      "newRetryTriggered": false
+    }
+  },
+  "offlineGate": {
+    "version": 1,
+    "kind": "korea-post-retention-observer7-native-offline-proof-v1",
+    "passed": true,
+    "sourceSha": "0ea05060a1ec50e5731f7aff3eb55d4bd7fa9a0d",
+    "runId": 47476805112,
+    "runNumber": 7,
+    "runAttempt": 1,
+    "jobId": 145538084083,
+    "runConclusion": "success",
+    "jobConclusion": "success",
+    "workflowPath": ".github/workflows/verify-korea-post-retention-observer.yml",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47476805112",
+    "jobStartedAt": "2026-12-05T04:06:06Z",
+    "jobCompletedAt": "2026-12-05T04:06:28Z",
+    "runUpdatedAt": "2026-12-05T04:06:28Z",
+    "tests": {
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 341.690129
+    },
+    "wrapperSyntax": {
+      "version": 1,
+      "kind": "korea-post-retention-wrapper-syntax-v1",
+      "passed": true,
+      "yamlLoader": "BaseLoader",
+      "pyyamlVersion": "6.0.2",
+      "shellBlocks": 5,
+      "pythonBlocks": 1,
+      "javascriptBlocks": 3,
+      "embeddedProgramsExecuted": 0,
+      "publicSiteRequests": 0
+    },
+    "cliEvidence": [
+      "✔ keeps the original completed-generation contract and admits exact empty-queue outcomes",
+      "✔ refuses incomplete authority, forged empty-queue shape and failed auxiliary cleanup",
+      "✔ actual CLI refuses incomplete, error, lease and auxiliary failures before any GET",
+      "✔ actual CLI accepts the real a230 baseline with serving 1d and exactly two offline GETs",
+      "✔ actual CLI refuses stale serving a230 after one offline health GET"
+    ],
+    "scope": {
+      "mode": "native-offline-gate",
+      "observerLiveCliInvoked": false,
+      "publicSiteRequests": 0,
+      "reviewerWorkflowLaunches": 0,
+      "reviewerRefMutations": 0
+    },
+    "logFile": "job-145538084083.log",
+    "logBytes": 22415,
+    "logSha256": "04b4985decb26123c051d7d7a80a241d49a5dafc880d9f63f66d1b1e9581fa02"
+  },
+  "controllerCI": {
+    "version": 1,
+    "kind": "korea-ci39-native-observation",
+    "sourceSha": "0ea05060a1ec50e5731f7aff3eb55d4bd7fa9a0d",
+    "runId": 47476805139,
+    "jobId": 145538085189,
+    "status": "completed",
+    "conclusion": "success",
+    "observedAt": "2026-12-05T04:08:46Z",
+    "actualCheckoutShas": [
+      "0ea05060a1ec50e5731f7aff3eb55d4bd7fa9a0d"
+    ],
+    "emittedRuntimeVerification": [
+      {
+        "phase": "korea_runtime_verified",
+        "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "hostContacted": false
+      }
+    ],
+    "testSummaryLines": [
+      "!9 tests 795",
+      "!9 suites 0",
+      "!9 pass 794",
+      "!9 fail 0",
+      "!9 cancelled 0",
+      "!9 skipped 1",
+      "!9 todo 0",
+      "!9 duration_ms 10094.592181",
+      "Ran 16 tests in 0.186s",
+      "OK",
+      "!9 tests 1",
+      "!9 suites 0",
+      "!9 pass 1",
+      "!9 fail 0",
+      "!9 cancelled 0",
+      "!9 skipped 0",
+      "!9 todo 0",
+      "!9 duration_ms 1681.314705",
+      "!9 tests 35",
+      "!9 suites 0",
+      "!9 pass 35",
+      "!9 fail 0",
+      "!9 cancelled 0",
+      "!9 skipped 0",
+      "!9 todo 0",
+      "!9 duration_ms 1434.603346"
+    ],
+    "typecheckCommands": [
+      "npx tsc --noEmit -p apps/web/tsconfig.json"
+    ],
+    "scope": "Completed native metadata and logs only. The standalone Korea runtime check is retained a230; this is not a new 1d runtime gate. No launch, production GET, or source edits by observer."
+  },
+  "queueCorrection": {
+    "sourceSha": "0ea05060a1ec50e5731f7aff3eb55d4bd7fa9a0d",
+    "onlyChangedField": "concurrency.group",
+    "oldGroup": "catalog-next-china",
+    "newGroup": "catalog-next-korea-post-retention-observe",
+    "permissionsAndValidationUnchanged": true,
+    "previousInvocationCancelled": false
+  },
+  "interpretation": {
+    "gc26And27PrerequisitesVerified": true,
+    "postCleanupPublicCatalogVerifiedByThisRun": false,
+    "underlyingTransportCauseEstablished": false,
+    "searchRequestSent": false,
+    "priorQueuedRunMayStillExecute": true
+  }
+}
