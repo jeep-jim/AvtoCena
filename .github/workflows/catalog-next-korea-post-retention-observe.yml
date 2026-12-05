@@ -36,8 +36,8 @@ jobs:
           verifyReadonlyInvocation({root:process.cwd(),markerPath:'.github/market-runs/catalog-next-korea-post-retention-observe.json',
             operation:'verify-korea-post-retention-public-v1'});
           const sha=filename=>createHash('sha256').update(fs.readFileSync(filename)).digest('hex');
-          need(sha('docs/operations/2026-12-05-korea-post-retention-observer.mjs')==='56c99574797382d13bcd46cb400bad4251fdab1bafee15536686714851d27598');
-          need(sha('tests/korea-post-retention-observer.test.mjs')==='c17264256beba6d40f20f236b1dfdb436b97ce4100a65a1401575865e19f8ea9');
+          need(sha('docs/operations/2026-12-05-korea-post-retention-observer.mjs')==='050d8e016087047fb0c7bc8d7bc9c9e5e7761edbe1e4faf42d506f305a2ba306');
+          need(sha('tests/korea-post-retention-observer.test.mjs')==='9b003efc0662a37edf2fbec8a6129c5af0e0024f99b9fc4185aacf25b0d3d746');
           const value=JSON.parse(fs.readFileSync('.github/operations/catalog-next/korea-post-retention-native-binding.json','utf8'));
           need(value?.version===1 && value.kind==='korea-post-retention-native-binding-v1'
             && Object.keys(value).sort().join(',')==='cleanup,kind,noop,version');

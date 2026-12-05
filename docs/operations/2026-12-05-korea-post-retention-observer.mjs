@@ -11,6 +11,7 @@ import {constants} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
+import {types as utilTypes} from 'node:util';
 import {checkedKoreaLiveSearch} from '../../scripts/catalog-next/korea-local-live.mjs';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
@@ -40,6 +41,64 @@ const zero = (value, keys) => keys.every(key => value[key] === 0);
 const COMMON_ZERO = ['acceptedStateWrites', 'intentStateWrites', 'providerRequests', 'applicationBuilds'];
 const safeError = error => /^korea_post_retention_[a-z_]{1,80}$/.test(error?.message ?? '') ? error.message
   : /^korea_local_live_(search|items)$/.test(error?.message ?? '') ? PREFIX + 'search_contract' : PREFIX + 'observation_failed';
+const ERROR_NAMES = new Set(['Error', 'TypeError', 'RangeError', 'SyntaxError', 'AbortError', 'TimeoutError', 'AggregateError']);
+const TRANSPORT_CODES = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE',
+  'ENETUNREACH', 'EHOSTUNREACH', 'ABORT_ERR', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT', 'UND_ERR_SOCKET', 'UND_ERR_ABORTED', 'ERR_TLS_CERT_ALTNAME_INVALID',
+  'CERT_HAS_EXPIRED', 'DEPTH_ZERO_SELF_SIGNED_CERT', 'SELF_SIGNED_CERT_IN_CHAIN',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'UNABLE_TO_GET_ISSUER_CERT', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'ERR_SSL_WRONG_VERSION_NUMBER']);
+const REQUEST_PHASES = new Set(['response_headers', 'response_validation', 'response_body',
+  'response_output', 'response_json', 'response_identity']);
+// Read only named data properties; never invoke diagnostic getters or serialize an error.
+function errorField(value, key) {
+  try {
+    for (let depth = 0; value !== null && typeof value === 'object' && !utilTypes.isProxy(value) && depth < 3; depth++, value = Object.getPrototypeOf(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (descriptor) return Object.hasOwn(descriptor, 'value') ? descriptor.value : undefined;
+    }
+  } catch { /* An opaque error still produces an unclassified bounded diagnostic. */ }
+}
+function failureDiagnostic(error, phase) {
+  const describe = value => {
+    const name = errorField(value, 'name'), code = errorField(value, 'code');
+    return {errorName: ERROR_NAMES.has(name) ? name : 'UnknownError',
+      transportCode: TRANSPORT_CODES.has(code) ? code : 'UNCLASSIFIED'};
+  };
+  const result = {phase: REQUEST_PHASES.has(phase) ? phase : 'unclassified', ...describe(error), causes: [], truncated: false};
+  const queue = [{value: error, depth: 0}], seen = new Set();
+  while (queue.length && seen.size < 8) {
+    const {value, depth} = queue.shift();
+    if (utilTypes.isProxy(value)) { result.truncated = true; continue; }
+    if (!record(value)) continue;
+    if (seen.has(value)) { result.truncated = true; continue; }
+    seen.add(value);
+    const description = describe(value), children = [], cause = errorField(value, 'cause');
+    if (result.transportCode === 'UNCLASSIFIED' && description.transportCode !== 'UNCLASSIFIED') result.transportCode = description.transportCode;
+    if (utilTypes.isProxy(cause)) result.truncated = true;
+    else if (record(cause)) children.push(cause);
+    const errors = description.errorName === 'AggregateError' ? errorField(value, 'errors') : undefined;
+    if (utilTypes.isProxy(errors)) result.truncated = true;
+    else if (Array.isArray(errors)) {
+      if (errors.length > 4) result.truncated = true;
+      for (let index = 0; index < Math.min(4, errors.length); index++) {
+        const child = errorField(errors, String(index));
+        if (utilTypes.isProxy(child)) result.truncated = true;
+        else if (record(child)) children.push(child);
+      }
+    }
+    if (!children.length || depth >= 3) {
+      if (children.length) result.truncated = true;
+      if (value !== error) {
+        if (result.causes.length < 4) result.causes.push(description); else result.truncated = true;
+      }
+    } else for (const child of children) {
+      if (seen.size + queue.length < 8) queue.push({value: child, depth: depth + 1}); else result.truncated = true;
+    }
+  }
+  if (queue.length) result.truncated = true;
+  return result;
+}
 
 function argumentsFrom(argv) {
   const allowed = ['--gc-report', '--gc-report-sha256', '--output-dir'], result = {};
@@ -162,15 +221,17 @@ async function run() {
       need(url.origin === ORIGIN && !url.username && !url.password && !url.hash
         && !url.searchParams.has('preparedCut'), 'request_scope');
       report.requests.push(metric);
-      let response, reader;
+      let response, reader, phase = 'response_headers';
       try {
         response = await fetch(url, {method: 'GET', redirect: 'error', credentials: 'omit', cache: 'no-store',
           headers: {Accept: 'application/json'}, signal: AbortSignal.timeout(Math.min(REQUEST_MS, remaining))});
         metric.status = response.status;
+        phase = 'response_validation';
         need(response.status === 200 && response.url === url.href && !response.redirected, 'response_status');
         need(/^application\/json(?:;|$)/i.test(response.headers.get('content-type') ?? ''), 'response_type');
         need(response.body, 'response_body'); reader = response.body.getReader();
         const chunks = [];
+        phase = 'response_body';
         while (true) {
           const next = await reader.read(); if (next.done) break;
           metric.bytes += next.value.byteLength;
@@ -179,8 +240,11 @@ async function run() {
         }
         need(metric.bytes > 0, 'response_body');
         const raw = Buffer.concat(chunks, metric.bytes); metric.sha256 = hash(raw); metric.rawFile = spec.rawFile;
+        phase = 'response_output';
         await fs.writeFile(path.join(output, spec.rawFile), raw, {mode: 0o600, flag: 'wx'});
+        phase = 'response_json';
         const value = JSON.parse(raw.toString('utf8'));
+        phase = 'response_identity';
         if (spec.label === 'health') {
           need(value?.ok === true && value.service === 'avtocena-web' && value.releaseSha === EXPECTED.servingRuntimeSha
             && value.calculationVersion === EXPECTED.calculationVersion, 'health_identity');
@@ -192,6 +256,9 @@ async function run() {
           report.checks.push({name: 'current_generation_and_saved_city_prices_preserved', passed: true,
             generationId: EXPECTED.generationId, manifestSha256: EXPECTED.manifestSha256, ...checkedCity(value)});
         }
+      } catch (error) {
+        metric.failureDiagnostic = failureDiagnostic(error, phase);
+        throw error;
       } finally {
         if (reader) { await reader.cancel().catch(() => {}); reader.releaseLock(); }
         else await response?.body?.cancel().catch(() => {});

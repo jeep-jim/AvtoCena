@@ -173,3 +173,61 @@ test('actual CLI refuses stale serving a230 after one offline health GET',t=>{
   assert.equal(report.actualGetRequests,1);assert.deepEqual(calls,[{method:'GET',path:'/api/health'}]);
   assert.deepEqual(report.checks,[]);assert.equal(fs.existsSync(path.join(output,'current-korea-search.json')),false);
 });
+
+test('actual CLI preserves bounded transport causes without exporting nested private data',t=>{
+  const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'korea-post-retention-transport-'));
+  t.after(()=>fs.rmSync(temporary,{recursive:true,force:true}));
+  const gcFile=path.join(temporary,'gc.json'),gcRaw=JSON.stringify(completedBeforeThisRun())+'\n';
+  fs.writeFileSync(gcFile,gcRaw,{mode:0o600,flag:'wx'});
+  const preload=path.join(temporary,'stub.mjs'),secret='synthetic_private_transport_nonce_481990';
+  fs.writeFileSync(preload,String.raw`import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const secret='synthetic_private_transport_nonce_481990',privateUrl='https://private.invalid/source?nonce='+secret;
+function leaf(code,name='Error') {
+  const value=new Error(privateUrl);value.name=name;value.code=code;value.stack=secret;
+  value.url=privateUrl;value.nonce=secret;value.headers={authorization:secret};return value;
+}
+globalThis.fetch=async(input,options)=>{
+  assert.equal(String(input),'https://avtocena.com/api/health');
+  assert.equal(options.method,'GET');assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');
+  fs.appendFileSync(process.env.FETCH_JOURNAL,JSON.stringify({path:'/api/health',method:'GET'})+'\n');
+  let cause;
+  if(process.env.FAILURE_MODE==='direct')cause=leaf('UND_ERR_CONNECT_TIMEOUT');
+  else if(process.env.FAILURE_MODE==='aggregate')cause=new AggregateError([
+    leaf('ENOTFOUND'),leaf('CERT_HAS_EXPIRED'),leaf(secret,secret),leaf('ECONNREFUSED'),leaf('EPIPE'),leaf('ETIMEDOUT')],privateUrl);
+  else {let reads=0;cause=new Proxy(leaf('ENOTFOUND'),{getOwnPropertyDescriptor(target,key){
+    fs.appendFileSync(process.env.FETCH_JOURNAL+'.traps',String(key)+'\n');
+    if(key==='code')return {value:++reads===1?'ENOTFOUND':secret,configurable:true};
+    return Object.getOwnPropertyDescriptor(target,key);
+  }});}
+  const error=new TypeError(privateUrl,{cause});error.stack=secret;error.nonce=secret;throw error;
+};
+`,{mode:0o600,flag:'wx'});
+  for(const mode of ['direct','aggregate','proxy']) {
+    const output=path.join(temporary,mode),journal=path.join(temporary,mode+'.ndjson');
+    const child=spawnSync(process.execPath,['--import',preload,OBSERVER,'--gc-report',gcFile,'--gc-report-sha256',
+      createHash('sha256').update(gcRaw).digest('hex'),'--output-dir',output],
+      {cwd:ROOT,encoding:'utf8',timeout:10000,maxBuffer:65536,
+        env:{PATH:process.env.PATH,NODE_OPTIONS:'',FAILURE_MODE:mode,FETCH_JOURNAL:journal}});
+    assert.equal(child.error,undefined);assert.equal(child.signal,null);assert.equal(child.status,1);assert.equal(child.stderr,'');
+    const report=JSON.parse(child.stdout),saved=fs.readFileSync(path.join(output,'aggregate.json'),'utf8');
+    assert.deepEqual(JSON.parse(saved),report);assert.equal(report.failure,'korea_post_retention_observation_failed');
+    assert.equal(report.passed,false);assert.equal(report.actualGetRequests,1);assert.deepEqual(report.checks,[]);
+    assert.deepEqual(fs.readFileSync(journal,'utf8').trim().split('\n').map(JSON.parse),[{path:'/api/health',method:'GET'}]);
+    assert.equal(fs.existsSync(journal+'.traps'),false,'diagnostics must not execute a Proxy descriptor trap');
+    assert.equal(report.requests[0].status,null);assert.equal(report.requests[0].bytes,0);
+    assert.equal(fs.existsSync(path.join(output,'health.json')),false);
+    assert.equal(fs.existsSync(path.join(output,'current-korea-search.json')),false);
+    const diagnostic=report.requests[0].failureDiagnostic;
+    assert.ok(diagnostic,'the actual fetch cause must survive the outer failure envelope');
+    assert.deepEqual(Object.keys(diagnostic).sort(),['causes','errorName','phase','transportCode','truncated']);
+    assert.equal(diagnostic.phase,'response_headers');assert.equal(diagnostic.errorName,'TypeError');
+    assert.equal(diagnostic.transportCode,mode==='direct'?'UND_ERR_CONNECT_TIMEOUT':mode==='aggregate'?'ENOTFOUND':'UNCLASSIFIED');
+    assert.equal(diagnostic.truncated,mode!=='direct');
+    assert.deepEqual(diagnostic.causes,mode==='direct'?[{errorName:'Error',transportCode:'UND_ERR_CONNECT_TIMEOUT'}]:[
+      {errorName:'Error',transportCode:'ENOTFOUND'},{errorName:'Error',transportCode:'CERT_HAS_EXPIRED'},
+      {errorName:'UnknownError',transportCode:'UNCLASSIFIED'},{errorName:'Error',transportCode:'ECONNREFUSED'}].slice(0,mode==='aggregate'?4:0));
+    for(const raw of [child.stdout,saved])for(const forbidden of [secret,'private.invalid','authorization','"stack"','"message"','EPIPE'])
+      assert.equal(raw.includes(forbidden),false,'private data and out-of-bound causes must not be exported');
+  }
+});
