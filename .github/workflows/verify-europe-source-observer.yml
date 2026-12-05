@@ -1,0 +1,33 @@
+name: Verify Europe source observer offline
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/catalog-next/europe-source-observer*.mjs'
+      - 'tests/catalog-next-europe-source-observer*.test.mjs'
+      - '.github/workflows/verify-europe-source-observer.yml'
+      - '.github/workflows/catalog-next-europe-source-observe.yml'
+      - 'scripts/lib/readonly-marker-invocation.mjs'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository_id == '1289722938'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify the one-request observer without live network
+        run: |
+          node --check scripts/catalog-next/europe-source-observer.mjs
+          node --check scripts/catalog-next/europe-source-observer-entry.mjs
+          node --import ./tests/helpers/offline-fetch.mjs --test \
+            tests/catalog-next-europe-source-observer.test.mjs \
+            tests/catalog-next-europe-source-observer-entry.test.mjs \
+            tests/readonly-marker-invocation.test.mjs

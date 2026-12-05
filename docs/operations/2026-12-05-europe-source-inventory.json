@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "kind": "europe-migration-source-inventory-v1",
+  "recordedAt": "2026-12-05T05:08:07.921Z",
+  "timeZone": "Asia/Krasnoyarsk",
+  "baselineSha": "8482337313343635e9a0401d0c4f2a7e836aff93",
+  "newOwnerRule": {
+    "sourceId": "mobile_de_open",
+    "intervalHours": 48,
+    "approximateHistoricalCount": 50000,
+    "countIsQuota": false,
+    "selectionConfirmed": false
+  },
+  "primaryWorkflow": {
+    "id": 363942889,
+    "path": ".github/workflows/catalog-refresh-europe.yml",
+    "state": "disabled_manually",
+    "stateObservedAt": "2026-12-05T05:03:19.190Z",
+    "nativeUpdatedAt": "2026-11-23T23:21:38.000+07:00",
+    "sourceCron": "0 17 * * *",
+    "clientLocalTime": "00:00 Asia/Krasnoyarsk",
+    "reusable": ".github/workflows/catalog-market-refresh.yml"
+  },
+  "legacyEffectivePolicy": {
+    "file": "scripts/catalog-next/market-policy.mjs",
+    "calledBy": "scripts/lib/catalog-refresh-schedule.mjs",
+    "market": "europe",
+    "provider": "mobile_de",
+    "source": "mobile_de",
+    "intervalDays": 3,
+    "minimumYear": null,
+    "anchor": "2026-09-17T17:00:00Z",
+    "note": "A due calculation grants neither provider access nor publication. The disabled workflow does not execute this cron."
+  },
+  "sourceFindings": {
+    "mobileCollectionHardDisabled": true,
+    "mobileSwitchEnableRejected": true,
+    "legacyPlannerDisablesMobile": true,
+    "legacyRequiredSources": [
+      "autoscout_europe_open"
+    ],
+    "rawCaptureAfterAdmission": true,
+    "conflictingYearRules": true,
+    "missingNumPagesDefaultsToOne": true,
+    "sourceTotalNotGloballyReconciled": true,
+    "legacySimpleSourceRowLimit": 30000
+  },
+  "historicalSource": {
+    "runId": 45076867904,
+    "runNumber": 90,
+    "jobId": 137376113884,
+    "headSha": "c90dea655470d2970f5f22cc7d7f98c086874738",
+    "event": "schedule",
+    "nativeRunConclusion": "failure",
+    "collectionConclusion": "success",
+    "publishedInThisRunVerified": false,
+    "startedAt": "2026-11-22T22:18:35.014Z",
+    "completedAt": "2026-11-22T22:25:21.544Z",
+    "requiredSources": [
+      "autoscout_europe_open"
+    ],
+    "configuredRoutesComplete": true,
+    "pages": 201,
+    "listingRows": 3765,
+    "duplicateRows": 36,
+    "outsideAge": 839,
+    "normalizationFailures": 0,
+    "uniqueObservations": 2890,
+    "withImages": 2888,
+    "errorCount": 0,
+    "stopReason": "source_finished",
+    "sourceReportedCount": 0,
+    "scope": "configured AutoScout public routes; not upstream census"
+  },
+  "historicalPublication": {
+    "runId": 45130876633,
+    "runNumber": 91,
+    "jobId": 137546085772,
+    "headSha": "81edfddcfc2856be2378ccda7fd756ec75f17619",
+    "event": "push",
+    "conclusion": "success",
+    "collectionSkipped": true,
+    "reuseRunId": 45076867904,
+    "publishedAt": "2026-11-23T12:59:48.360Z",
+    "generationId": "gen_1795428982165_8c56770d",
+    "uniqueFresh": 2890,
+    "admitted": 2880,
+    "rejected": 10,
+    "rejectionReasons": {
+      "identity": 7,
+      "images": 2,
+      "quality": 1
+    },
+    "publishedCount": 2880,
+    "previousPublicCount": 6813,
+    "selectedWithPhotos": 2888,
+    "visibleCalculationAudit": {
+      "at": "2026-11-23T13:00:04.677Z",
+      "estimated": 1536,
+      "needsData": 1344,
+      "releaseGatePassed": true
+    },
+    "artifactId": 14819539810,
+    "archiveBytes": 121452,
+    "archiveSha256": "eb76fc75dce458d71e31b5d56f6094d0d22cad3277b8a62cf57e0e9ccb1a0cb1",
+    "crcVerified": true,
+    "reportMember": "catalog-weekly-europe-publish-report.json",
+    "reportMemberBytes": 910440,
+    "reportMemberSha256": "e999056b58851de029a2b1d7fdfce9fc1b5cbcbcda831a9658f38a1f7e3598a4"
+  },
+  "interpretation": {
+    "sourceCountEquation": "3765 - 36 - 839 = 2890",
+    "publicationEquation": "2890 - (7 + 2 + 1) = 2880",
+    "historicAutoScoutOnly": true,
+    "currentMobileTotal": null,
+    "currentLiveEuropeCount": null,
+    "fullMobileSourceVerified": false,
+    "priorSelectionRestored": false
+  },
+  "auditFiles": {
+    "sourceAuditSha256": "bc505e2434422ffb7127cbddcd840a1b926e7b9bfb27320c10a1e516f50cbd9f",
+    "sourceManifestSha256": "8975ee25fced8d2bd5a7a3a2c2e0073697b99bcdddede4932457057f3b5d9aa8",
+    "nativeInventorySha256": "913fec8a0d2c97a1e7f2923d15236db15c39cda8183a413ec73f231bb5ed57e6"
+  },
+  "scope": {
+    "currentNativeMain": true,
+    "individualWorkflowStateReads": 10,
+    "recentCompletedRuns": 100,
+    "lastEnabledScheduleWindow": "2026-11-20..2026-11-24; 100 of102 returned",
+    "fullHistoricalRunExhaustion": false,
+    "newLaunches": 0,
+    "refChanges": 0,
+    "providerRequests": 0,
+    "publicSiteRequests": 0,
+    "hostRequests": 0,
+    "privateStorageRequests": 0
+  }
+}
