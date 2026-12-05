@@ -7,6 +7,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
+import {GREEN_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/green-local-code-scope.mjs';
 import {UAE_LOCAL_CODE_SCOPE,UAE_LOCAL_TIMING_POLICY,UAE_LOCAL_RETAINED_RUNTIME,UAE_LOCAL_RETAINED_SERVING_PLAN,
   UAE_LOCAL_EXACT_SOURCE_PROOF,UAE_LOCAL_CODE_PATHS,uaeLocalBindingReady,isUaeLocalProfile,
   checkedUaeLocalTarget,checkedUaeServerTimingObservation,verifyUaeLocalPricingBytes} from '../scripts/catalog-next/uae-local-code-scope.mjs';
@@ -28,7 +29,7 @@ function report(){return {version:1,kind:'uae-local-browser-v1',codeScope:UAE_LO
 test('UAE scope binds its exact source and predecessor; another runtime or market policy fails closed',()=>{
   assert.equal(uaeLocalBindingReady(),true);
   assert.equal(isUaeLocalProfile(plan()),true);
-  const active=JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/china-code-serving-plan.json',import.meta.url),'utf8'));
+  const active=GREEN_LOCAL_RETAINED_SERVING_PLAN;
   assert.equal(isUaeLocalProfile(active),true);assert.equal(active.runtimeSha,UAE_LOCAL_EXACT_SOURCE_PROOF.runtimeSha);
   for(const change of [{acceptancePolicy:'korea-functional-observed-timing-v1'},{countAcceptance:'japan-source-count-v1'},
     {runtimeSha:'0'.repeat(40)},{retainedRuntime:'f'.repeat(40)},{runtimeFiles:[]},{runtimeFiles:[...UAE_LOCAL_CODE_PATHS,'apps/web/lib/data.ts']}]){

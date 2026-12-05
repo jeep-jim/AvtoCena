@@ -1,3 +1,4 @@
+import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_CODE_PATHS, GREEN_LOCAL_RETAINED_SERVING_PLAN, GREEN_LOCAL_PRICING_PATHS, isGreenLocalProfile, greenLocalPricingProofPassed, verifyGreenLocalPricingProjection} from './green-local-code-scope.mjs';
 import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_CODE_PATHS, KOREA_LOCAL_RETAINED_SERVING_PLAN, KOREA_LOCAL_PRICING_PATHS, isKoreaLocalProfile, koreaLocalPricingProofPassed, verifyKoreaLocalPricingProjection} from './korea-local-code-scope.mjs';
 import {UAE_LOCAL_CODE_SCOPE, UAE_LOCAL_CODE_PATHS, UAE_LOCAL_RETAINED_SERVING_PLAN, UAE_LOCAL_PRICING_PATHS, isUaeLocalProfile, uaeLocalPricingProofPassed, verifyUaeLocalPricingProjection} from './uae-local-code-scope.mjs';
 import assert from 'node:assert/strict';
@@ -202,6 +203,7 @@ const object = value => value !== null && typeof value === 'object' && !Array.is
  * Historical receipts keep their unchanged-path contract and cannot borrow it. */
 export function servingPricingCompatibilityPassed(proof, plan) {
   if (!object(proof) || !object(plan)) return false;
+  if (plan.codeScope === GREEN_LOCAL_CODE_SCOPE) return greenLocalPricingProofPassed(proof, plan);
   if (plan.codeScope === UAE_LOCAL_CODE_SCOPE) return uaeLocalPricingProofPassed(proof, plan);
   if (plan.codeScope === KOREA_LOCAL_CODE_SCOPE) return koreaLocalPricingProofPassed(proof, plan);
   let admitted;
@@ -240,13 +242,16 @@ export async function verifyServingCompatibility({runtimeRoot, servingPlan, pric
     ? new Set([...allowedCrmJapanPhoto, ...japanStabilityCompatibilityPaths(servingPlan)]) : null;
   const korea = servingPlan.codeScope === KOREA_LOCAL_CODE_SCOPE;
   const uae = servingPlan.codeScope === UAE_LOCAL_CODE_SCOPE;
+  const green = servingPlan.codeScope === GREEN_LOCAL_CODE_SCOPE;
+  need(!green || isGreenLocalProfile(servingPlan), 'green_scope');
   need(!korea || isKoreaLocalProfile(servingPlan), 'korea_scope');
   need(!uae || isUaeLocalProfile(servingPlan), 'uae_scope');
   const allowedKorea = new Set([...KOREA_LOCAL_RETAINED_SERVING_PLAN.pricingToServingFiles, ...KOREA_LOCAL_CODE_PATHS]);
   const allowedUae = new Set([...UAE_LOCAL_RETAINED_SERVING_PLAN.pricingToServingFiles, ...UAE_LOCAL_CODE_PATHS]);
+  const allowedGreen = new Set([...GREEN_LOCAL_RETAINED_SERVING_PLAN.pricingToServingFiles, ...GREEN_LOCAL_CODE_PATHS]);
   const files = servingPlan.pricingToServingFiles;
   need(Array.isArray(files) && new Set(files).size === files.length && files.every(name =>
-    typeof name === 'string' && (uae ? allowedUae.has(name) : korea ? allowedKorea.has(name)
+    typeof name === 'string' && (green ? allowedGreen.has(name) : uae ? allowedUae.has(name) : korea ? allowedKorea.has(name)
       : servingPlan.codeScope === JAPAN_STABILITY_CODE_SCOPE ? allowedJapanStability.has(name)
       : servingPlan.codeScope === JAPAN_PAGINATION_CODE_SCOPE ? allowedJapanPagination.has(name)
       : servingPlan.codeScope === CRM_JAPAN_PHOTO_CODE_SCOPE ? allowedCrmJapanPhoto.has(name)
@@ -277,7 +282,18 @@ export async function verifyServingCompatibility({runtimeRoot, servingPlan, pric
   const difference = git(['diff', '--binary', '--full-index', '--no-ext-diff', '--no-renames', pricingPlan.runtimeSha, servingPlan.runtimeSha]);
   need(hash(difference) === servingPlan.pricingToServingDiffSha256, 'changed_bytes');
   let pricingProtection = {protectedPricingPathsUnchanged: true};
-  if (uae) {
+  if (green) {
+    const retained = GREEN_LOCAL_RETAINED_SERVING_PLAN;
+    need(String(git(['rev-parse', retained.runtimeSha + '^{tree}'])).trim() === retained.runtimeTree,
+      'green_retained_tree');
+    const retainedDiff = git(['diff','--binary','--full-index','--no-ext-diff','--no-renames',pricingPlan.runtimeSha,retained.runtimeSha]);
+    need(hash(retainedDiff) === retained.pricingToServingDiffSha256, 'green_retained_pricing_binding');
+    git(['diff','--quiet','--no-ext-diff',retained.runtimeSha,servingPlan.runtimeSha,'--',...CHINA_PROTECTED_PRICING_PATHS,
+      ...GREEN_LOCAL_PRICING_PATHS.map(file => ':(exclude,literal)' + file)]);
+    const greenLocalPricingProjection = await verifyGreenLocalPricingProjection({git,plan:servingPlan});
+    pricingProtection = {protectedPricingPathsUnchanged:false,otherProtectedPricingPathsUnchanged:true,
+      retainedPricingToServingDiffSha256:retained.pricingToServingDiffSha256,greenLocalPricingProjection};
+  } else if (uae) {
     const retained = UAE_LOCAL_RETAINED_SERVING_PLAN;
     need(String(git(['rev-parse', retained.runtimeSha + '^{tree}'])).trim() === retained.runtimeTree,
       'uae_retained_tree');
@@ -318,7 +334,7 @@ export async function verifyServingCompatibility({runtimeRoot, servingPlan, pric
     git(['diff', '--quiet', '--no-ext-diff', pricingPlan.runtimeSha, servingPlan.runtimeSha, '--', ...CHINA_PROTECTED_PRICING_PATHS]);
   }
   const typeOnlyChecks = [];
-  if (changed.includes(typeOnlyPath) && !korea && !uae) {
+  if (changed.includes(typeOnlyPath) && !korea && !uae && !green) {
     // This one reader annotation fixes a union inference error. It may change
     // TypeScript declarations, but the emitted executable code must be byte
     // identical. Formula, request or fallback changes cannot use this exception.

@@ -144,7 +144,8 @@ export function createParserMarketRegStorage({market,environment = process.env,f
     if (condition.ifNoneMatch === '*') headers['if-none-match'] = '*';
     else {
       need(ETAG.test(condition.ifMatch ?? '') && !key.startsWith(scope.root + 'runs/')
-        && !key.startsWith(scope.root + 'gc/completions/'),'write_condition');
+        && !key.startsWith(scope.root + 'gc/completions/')
+        && !key.startsWith(scope.root + 'gc/source-inventories/'),'write_condition');
       // Native REG conditional PUT expects the opaque ETag without HTTP quotes.
       headers['if-match'] = condition.ifMatch.slice(1,-1);
     }

@@ -1,0 +1,194 @@
+import fs from 'node:fs/promises';
+import {createReadStream} from 'node:fs';
+import path from 'node:path';
+import {randomBytes,createHash} from 'node:crypto';
+import {parserMarketStateModel,PARSER_LEASE_MS} from './parser-market-state.mjs';
+import {parserMarketRefreshDecision} from './parser-market-cadence.mjs';
+import {parserMarketRetentionModel} from './parser-market-retention.mjs';
+import {safeParserStorageDiagnostic,safeParserImmutableDiagnostic} from './parser-market-immutable-write.mjs';
+const need=(value,code)=>{if(!value)throw Error('parser_cycle_'+code);};
+const safe=error=>/^[a-z][a-z0-9_:-]{2,160}$/.test(error?.message??'')?error.message:'parser_cycle_failed';
+const pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
+const samePair=(a,b)=>JSON.stringify(pair(a))===JSON.stringify(pair(b));
+export const PARSER_INSTALL_FILES=Object.freeze(['GENERATION.json','details.sqlite','query.sqlite',
+  'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson']);
+const INSTALL_FILES=PARSER_INSTALL_FILES;
+export async function sealParserInstallFile(filename){
+ const before=await fs.lstat(filename);need(before.isFile()&&!before.isSymbolicLink()&&before.nlink===1,'file_type');
+ const hash=createHash('sha256');let bytes=0;
+ for await(const chunk of createReadStream(filename)){hash.update(chunk);bytes+=chunk.length;}
+ const after=await fs.lstat(filename);need(before.dev===after.dev&&before.ino===after.ino&&before.size===bytes&&after.size===bytes
+  &&before.mtimeMs===after.mtimeMs&&before.ctimeMs===after.ctimeMs,'file_changed');
+ return {name:path.basename(filename),bytes,sha256:hash.digest('hex')};
+}
+
+/** Renewal and publication operations share one serial lane, so a heartbeat
+ * cannot invalidate the operation's own ETag while a conditional write runs. */
+export async function createParserMarketLeaseManager({market,storage,owner}) {
+  const state = parserMarketStateModel(market).createState({storage}), nonce = randomBytes(16).toString('hex');
+  const lease = await state.acquireLease({previous:await state.read('lease'),owner,nonce,
+    expiresAt:new Date(Date.now() + PARSER_LEASE_MS).toISOString()});
+  let pending = Promise.resolve(),failure;
+  const run = fn => {
+    const result = pending.then(fn); pending = result.catch(() => {}); return result;
+  };
+  const assertAuthority = () => run(async () => {
+    if (failure) throw failure;
+    await state.assertLease(lease);
+    if (Date.parse(lease.value.expiresAt) - Date.now() < 5 * 60000) {
+      const next = await state.renewLease({lease,expiresAt:new Date(Date.now() + PARSER_LEASE_MS).toISOString()});
+      Object.assign(lease,next);
+    }
+    return lease;
+  });
+  const timer = setInterval(() => assertAuthority().catch(error => { failure ??= error; }),60000);
+  timer.unref();
+  return {state,lease,run,assertAuthority,
+    retentionState:{...state,assertLease:() => assertAuthority()},
+    async close() { clearInterval(timer); return run(async () => { Object.assign(lease,await state.releaseLease({lease})); return true; }); },
+  };
+}
+
+export async function installParserGeneration({market,session,reference,paths,previous,plan,nonce,bootstrap,assertAuthority,onProgress}) {
+  const files = await Promise.all(INSTALL_FILES.map(name => sealParserInstallFile(paths[name])));
+  const observed = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : plan.runtimeSha});
+  need(samePair(observed.pointer?.current,previous?.current),'host_predecessor');
+  const stage = await session.call('init',{version:1,kind:market+'-data-install-v1',market,
+    runtimeSha:bootstrap ? plan.retainedRuntime : plan.runtimeSha,nonce,generation:pair(reference),
+    previousPointerSha256:observed.pointerSha256,files,bootstrap});
+  need(stage.kind === market+'-data-stage-ready-v1' && samePair(stage.generation,reference),'host_stage');
+  if (!stage.ready) {
+    for (const descriptor of files) if (stage.received?.[descriptor.name] !== descriptor.bytes)
+      await session.upload(descriptor.name,paths[descriptor.name],descriptor,{assertAuthority,onProgress});
+    await assertAuthority();
+    const prepared = await session.call('finish'); need(prepared.verified === true && samePair(prepared.generation,reference),'host_prepared');
+  }
+  await assertAuthority();
+  const published = await session.call('publish'); need(samePair(published.generation,reference),'host_publication');
+  return published;
+}
+
+export async function runParserMarketCycle({market,storage,owner,plan,prepareGeneration,restoreGeneration,openHost,
+  finalize=false,scheduled=false,createManager=createParserMarketLeaseManager,onProgress=()=>{}}={}) {
+  const model=parserMarketStateModel(market),retention=parserMarketRetentionModel(market);
+  need(storage?.market===market&&plan?.market===market&&plan.intervalHours===48
+    &&plan.minimumYear===(market==='green'?null:2015)
+    &&/^[a-f0-9]{40}$/.test(plan.runtimeSha??'')&&/^[a-f0-9]{40}$/.test(plan.retainedRuntime??'')
+    &&typeof prepareGeneration==='function'&&typeof restoreGeneration==='function'&&typeof openHost==='function','arguments');
+  const report={version:1,kind:market+'-cycle-report-v1',market,minimumYear:plan.minimumYear,intervalHours:48,
+    completed:false,published:false,status:'starting',runtimeSha:plan.runtimeSha,leaseReleased:false};
+  const log=onProgress;
+  let manager,session,pointerPublished = false,intent,accepted,remoteCommitted = false;
+  try {
+    await storage.assertPrivateBucket();
+    manager = await createManager({market,storage,owner});
+    const {state,lease,run,assertAuthority} = manager;
+    [accepted,intent] = await Promise.all([state.read('accepted'),state.read('intent')]);
+    if (intent.value?.status === 'prepared') {
+      const bootstrap = !intent.value.previous.found;
+      session = await openHost();
+      let observed = await session.call('observe',bootstrap
+        ? {runtimeShas:[...new Set([plan.retainedRuntime,plan.runtimeSha])]}
+        : {runtimeSha:plan.runtimeSha});
+      if (bootstrap && observed.runtimeSha === plan.retainedRuntime) {
+        need(!finalize,'finalize_runtime_pending');
+        report.status = 'prepared_for_code_release';
+        report.generationId = intent.value.candidate.generationId;
+        report.manifestSha256 = intent.value.candidate.manifestSha256;
+        // The release workflow consumes the already-published dormant mirror.
+        // An interrupted initial host stage requires the same saved candidate,
+        // never a second source download.
+        if (!samePair(observed.pointer?.current,intent.value.candidate)) {
+          need(observed.pointer === null,'bootstrap_host_state');
+          const saved = await restoreGeneration({reference:intent.value.candidate,storage});
+          await installParserGeneration({market,session,reference:intent.value.candidate,paths:saved.paths,
+            previous:observed.pointer,plan,nonce:intent.value.nonce,bootstrap:true,
+            assertAuthority,onProgress:log});
+        }
+        report.completed = true;
+        return report;
+      }
+      need(observed.runtimeSha === plan.runtimeSha,'pending_runtime_changed');
+      if (!samePair(observed.pointer?.current,intent.value.candidate)) {
+        need(!finalize && samePair(observed.pointer?.current,intent.value.previous.value?.current),'pending_host_state');
+        const saved = await restoreGeneration({reference:intent.value.candidate,storage});
+        await installParserGeneration({market,session,reference:intent.value.candidate,paths:saved.paths,
+          previous:intent.value.previous.value,plan,nonce:intent.value.nonce,bootstrap:false,assertAuthority,onProgress:log});
+        pointerPublished = true;
+        observed = await session.call('observe',{runtimeSha:plan.runtimeSha});
+      }
+      const resolved = await run(() => state.reconcile({lease,intent,readPublished:async () => observed.pointer,
+        verifyPublished:async ({reference}) => session.call('verify_reference',{
+          runtimeSha:plan.runtimeSha,generation:pair(reference),nonce:intent.value.nonce})}));
+      need(resolved.completed === true && resolved.published === true,'reconciliation_pending');
+      accepted = resolved.accepted; intent = resolved.intent; remoteCommitted = true;
+      report.status = 'accepted'; report.published = true;
+    } else if (finalize) {
+      need(accepted.found,'finalize_missing');
+      session = await openHost();
+      await session.call('verify_reference',{runtimeSha:plan.runtimeSha,generation:pair(accepted.value.current),nonce:accepted.value.publicationNonce});
+      report.status = 'already_accepted'; remoteCommitted = true;
+    } else {
+      const decision = parserMarketRefreshDecision({market,accepted:accepted.value,intent:intent.value});
+      if (!decision.due) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
+      const bootstrap = !accepted.found;
+      if (bootstrap && scheduled) {
+        report.completed = true; report.status = 'awaiting_initial_publication'; return report;
+      }
+      if (intent.value?.status === 'committed') {
+        const preserved = await retention.enqueue({state:manager.retentionState,lease,storage,intent,accepted});
+        need(preserved.completed === true,'retention_witness_not_durable');
+      }
+      session = await openHost();
+      const before = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : plan.runtimeSha});
+      need(samePair(before.pointer?.current,accepted.value?.current),'host_state');
+      await session.close(); session = null;
+      const prepared = await prepareGeneration({plan,owner,storage,assertAuthority,onProgress:log});
+      report.sourceRows = prepared.sourceRows; report.rows = prepared.rows;
+      report.generationId = prepared.reference.generationId; report.manifestSha256 = prepared.reference.manifestSha256;
+      const nonce = randomBytes(16).toString('hex');
+      await assertAuthority();
+      intent = await run(() => state.reserve({lease,previousAccepted:accepted,candidate:prepared.reference,nonce}));
+      session = await openHost();
+      await installParserGeneration({market,session,reference:prepared.reference,paths:prepared.paths,previous:accepted.value,
+        plan,nonce,bootstrap,assertAuthority,onProgress:log});
+      pointerPublished = true;
+      if (bootstrap) {
+        report.completed = true; report.status = 'prepared_for_code_release'; return report;
+      }
+      const verification = await session.call('verify');
+      const committed = await run(() => state.commit({lease,intent,verification}));
+      accepted = committed.accepted; intent = committed.intent; remoteCommitted = true;
+      report.status = 'accepted'; report.published = true;
+    }
+    report.generationId = accepted.value.current.generationId;
+    report.manifestSha256 = accepted.value.current.manifestSha256;
+    report.sourceObservedAt = accepted.value.current.sourceObservedAt;
+    report.pricingAsOf = accepted.value.current.pricingAsOf;
+    report.retention = await retention.enqueue({state:manager.retentionState,lease,storage,intent,accepted});
+    report.completed = true;
+    return report;
+  } catch (error) {
+    report.status = 'failed'; report.errorCode = safe(error);
+    const storageDiagnostic = safeParserStorageDiagnostic(error?.storageDiagnostic);
+    const immutableDiagnostic = safeParserImmutableDiagnostic(error?.immutableDiagnostic);
+    if (storageDiagnostic) report.storageDiagnostic = storageDiagnostic;
+    if (immutableDiagnostic) report.immutableDiagnostic = immutableDiagnostic;
+    if (pointerPublished && !remoteCommitted && manager && intent?.value?.candidate) {
+      try {
+        const current = await manager.state.read('accepted');
+        if (current.value?.publicationNonce === intent.value.nonce && samePair(current.value.current,intent.value.candidate)) {
+          report.published = true; report.status = 'accepted_needs_reconciliation';
+        } else if (current.sha256 === intent.value.previous.sha256 && session && !session.failure) {
+          await manager.assertAuthority(); await session.call('rollback'); report.rolledBack = true;
+        }
+      } catch { report.reconciliationRequired = true; }
+    }
+    error.report = report; throw error;
+  } finally {
+    if (session) try { await session.close(); } catch { report.hostSessionClosed = false; }
+    if (manager) try { report.leaseReleased = await manager.close(); } catch { report.leaseReleased = false; }
+    report.finishedAt = new Date().toISOString();
+    log(report);
+  }
+}

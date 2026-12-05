@@ -27,6 +27,9 @@ RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 # Exact reviewed UAE serving successor; historical single-runtime observations
 # retain their original contract and Korea pricing remains on a230.
 KOREA_REVIEWED_SERVING_PAIR = ('a2305966a5144be2aa3410a3826520bc63b785d4', '1d5bb7455c162a65bf06e1b20f392122badfad66')
+# Green B is a direct successor of 1d with the accepted Korea SQL reader,
+# query semantics and pricing worker byte-identical. a230 remains pricing.
+KOREA_REVIEWED_GREEN_SERVING_CHAIN = ('a2305966a5144be2aa3410a3826520bc63b785d4', '1d5bb7455c162a65bf06e1b20f392122badfad66', '9b98ec1b67a6cbdca2c80f7fe59131972c7c3372')
 FILES = {'GENERATION.json','details.sqlite','query.sqlite','reports.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
@@ -268,10 +271,12 @@ class Session:
 
     def observe(self,params):
         if set(params) == {'runtimeShas'}:
-            # This pair is sealed together with the exact UAE source profile.
-            # It observes a serving runtime, never selects a pricing context.
-            allowed = KOREA_REVIEWED_SERVING_PAIR
-            need(len(allowed) == 2 and len(set(allowed)) == 2
+            # Only compiled reviewed chains are accepted, in their exact order.
+            # This observes a serving runtime, never selects a pricing context.
+            green = params['runtimeShas'] == list(KOREA_REVIEWED_GREEN_SERVING_CHAIN)
+            allowed = KOREA_REVIEWED_GREEN_SERVING_CHAIN if green else KOREA_REVIEWED_SERVING_PAIR
+            count = 3 if green else 2
+            need(len(allowed) == count and len(set(allowed)) == count
                  and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed)
                  and params['runtimeShas'] == list(allowed),'observe_input')
         else:

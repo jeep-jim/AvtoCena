@@ -17,6 +17,9 @@ on:
       - .github/operations/catalog-next/china-retained-detail-filter-serving-plan.json
       - .github/operations/catalog-next/runtime-test-compatibility.patch
       - scripts/catalog-next/code-*.mjs
+      - scripts/catalog-next/green-local-code-*.mjs
+      - scripts/catalog-next/green-local-live.mjs
+      - tests/catalog-next-green-code-release.test.mjs
       - scripts/catalog-next/uae-local-code-*.mjs
       - scripts/catalog-next/uae-local-live.mjs
       - tests/browser/uae-local*
@@ -161,6 +164,7 @@ jobs:
           GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git fe536c785b4e373cacc6785cb2dcdf8ca16052d3
           git --no-optional-locks cat-file -e fe536c785b4e373cacc6785cb2dcdf8ca16052d3^{tree}
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs
+          python3 -I -B tests/catalog-next-green-release-host.test.py
       - name: Checkout and verify the exact isolated code candidate
         run: |
           node --import tsx scripts/catalog-next/code-entry.mjs --checkout
@@ -211,7 +215,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'model_coverage_required=' + (japanSourceBoundedIncrementalRequired(plan) || japanSourceCountRequired(plan)) + '\n');
           JS
       - name: Prepare Chromium for the required runtime browser fixture
-        if: steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-japan-power-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
+        if: steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-japan-power-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' || steps.photo_scope.outputs.scope == 'catalog-green-local-v1'
         run: |
           npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
           node --input-type=module <<'JS'
@@ -219,6 +223,22 @@ jobs:
           import {execFileSync} from 'node:child_process';
           const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
           fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Verify saved Green catalog and detail with controlled real components
+        if: steps.photo_scope.outputs.scope == 'catalog-green-local-v1'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          GREEN_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$GREEN_CODE_SHA"
+          node --import tsx tests/browser/green-local-reader.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readGreenLocalFixtures} from './scripts/catalog-next/green-local-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readGreenLocalFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/green-local-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify saved UAE catalog and detail with controlled real components
         if: steps.photo_scope.outputs.scope == 'catalog-uae-local-v1'
@@ -885,6 +905,18 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Preserve Green controlled fixture and actual live evidence
+        if: always() && steps.photo_scope.outputs.scope == 'catalog-green-local-v1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: green-local-code-evidence
+          path: |
+            ${{ runner.temp }}/green-local-fixtures.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/green-local/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/green-local/*.png
+            catalog-next-green-local-browser.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Preserve UAE controlled fixture and actual live evidence
         if: always() && steps.photo_scope.outputs.scope == 'catalog-uae-local-v1'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

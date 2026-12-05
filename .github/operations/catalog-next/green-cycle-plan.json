@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "market": "green",
+  "minimumYear": null,
+  "intervalHours": 48,
+  "runtimeSha": "9b98ec1b67a6cbdca2c80f7fe59131972c7c3372",
+  "runtimeTree": "f693d41ad41abef2a5f4d3bd80f9016e9d6110ae",
+  "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+  "bootstrapReference": null
+}

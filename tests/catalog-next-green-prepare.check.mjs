@@ -10,11 +10,14 @@ import {DatabaseSync} from 'node:sqlite';
 import {gunzipSync} from 'node:zlib';
 import {collectGreenSavedSource,greenSavedSourceRoot} from '../scripts/catalog-next/green-saved-source.mjs';
 import {prepareGreenSavedGeneration,GREEN_PRICING_RUNTIME_SHA,GREEN_PRICING_RUNTIME_TREE} from '../scripts/catalog-next/green-prepare.mjs';
+import {openGreenPricingContext} from '../scripts/catalog-next/green-pricing-context.mjs';
 
 const runtimeRoot=process.env.GREEN_TEST_RUNTIME_ROOT;
 assert.ok(runtimeRoot&&path.isAbsolute(runtimeRoot),'GREEN_TEST_RUNTIME_ROOT is mandatory');
 const hash=value=>createHash('sha256').update(value).digest('hex'),json=value=>Buffer.from(JSON.stringify(value));
 const blobHash=body=>createHash('sha1').update('blob '+body.length+'\0').update(body).digest('hex');
+const order=value=>Array.isArray(value)?value.map(order):value!==null&&typeof value==='object'
+ ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,order(value[key])])):value;
 const sourceIdentity={runId:'97531',attempt:'1',revision:'f'.repeat(40)};
 const encyclopedia={bindingReleaseSha:'b'.repeat(40),expectedIndexDigest:hash('{}')};
 const lot=(id,changes={})=>({id,isSold:false,location:'japan',subgroup:'auto',company:'Fixture',model:'Known',year:2020,
@@ -64,7 +67,13 @@ async function fixture(t,rows) {
   // accepted1d checkout. Native preparation creates its own exact Git reader.
   bundledInputs:{runtimeSha:GREEN_PRICING_RUNTIME_SHA,runtimeTree:GREEN_PRICING_RUNTIME_TREE,
    keys:Object.keys(values).filter(key=>/^catalog\/(?:vehicle-encyclopedia-v2|knowledge-core)\//.test(key)
-    ||['catalog/power-reference/30-minute-power.json','catalog/power-knowledge/vehicles.json'].includes(key)),
+    ||['catalog/power-reference/30-minute-power.json','catalog/power-knowledge/vehicles.json'].includes(key)).sort(),
+   async inventory() {
+    const files=this.keys.map(key=>{const body=json(values[key]);
+     return {path:'data/'+key,gitBlobSha1:blobHash(body),bytes:body.length,sha256:hash(body)};});
+    const receipt={version:1,kind:'green-bundled-knowledge-v1',runtimeSha:this.runtimeSha,runtimeTree:this.runtimeTree,files};
+    return {receipt,receiptSha256:hash(json(order(receipt)))};
+   },
    async verify(){},async read({key}) {
     assert.ok(Object.hasOwn(values,key));const body=json(values[key]);return {body,provenance:{source:'accepted-runtime-git',
      runtimeSha:GREEN_PRICING_RUNTIME_SHA,runtimeTree:GREEN_PRICING_RUNTIME_TREE,path:'data/'+key,
@@ -108,6 +117,15 @@ test('saved raw -> actual materialized inputs -> additive normalizer -> unchange
   assert.equal(retro.baseRub,null);assert.ok(Object.values(retro.values).every(value=>value===null));
  }finally{db.close();}
  assert.ok(progress.some(row=>row.phase==='green_generation_prepared'));
+ const inventory=JSON.parse(await fs.readFile(path.join(result.paths.pricingContext,'GREEN_BUNDLED_KNOWLEDGE.json')));
+ assert.equal(result.context.receipt.greenBundledKnowledgeReceiptSha256,inventory.receiptSha256);
+ assert.equal(result.generation.manifest.greenBundledKnowledgeReceiptSha256,inventory.receiptSha256);
+ assert.equal(inventory.receiptSha256,hash(json(order(inventory.receipt))));assert.equal(inventory.receipt.files.length,9);
+ const seed='catalog/power-reference/30-minute-power.json',raw=path.join(result.paths.pricingContext,'evidence/bundled',hash(seed)+'.bin');
+ assert.deepEqual(JSON.parse(await fs.readFile(raw)),[]);
+ await fs.writeFile(raw,'[{"changed":true}]');
+ await assert.rejects(openGreenPricingContext({directory:result.paths.pricingContext,runtimeRoot,
+  expectedReceiptSha256:result.context.receiptSha256}),/bundled_evidence_changed/);
 });
 
 test('a genuine complete empty source prepares an empty generation with actual runtime city metadata',async t=>{
@@ -115,4 +133,5 @@ test('a genuine complete empty source prepares an empty generation with actual r
  assert.equal(result.normalization.rows,0);assert.equal(result.generation.manifest.rows,0);assert.equal(result.generation.manifest.sourceRows,0);
  assert.ok(result.generation.manifest.cityKeys.length>0);assert.equal(result.generation.reconciliation.allInputRowsAccountedFor,true);
  assert.equal(f.fxRequests(),1);assert.equal(result.sourceRequests,0);
+ assert.match(result.generation.manifest.greenBundledKnowledgeReceiptSha256,/^[a-f0-9]{64}$/);
 });

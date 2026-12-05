@@ -8,6 +8,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const exec = promisify(execFile), SHA = /^[a-f0-9]{64}$/, REV = /^[a-f0-9]{40}$/;
 const RECEIPT = 'GREEN_PRICING_CONTEXT.json';
+const BUNDLED_RECEIPT = 'GREEN_BUNDLED_KNOWLEDGE.json';
 const systemPath = path.dirname(process.execPath) + ':/usr/local/bin:/usr/bin:/bin';
 const runtimePaths = ['apps/web/lib', 'packages', 'scripts', 'data', 'package.json', 'package-lock.json',
   'tsconfig.json', 'apps/web/package.json', 'apps/web/tsconfig.json'];
@@ -45,6 +46,12 @@ const object = value => value !== null && typeof value === 'object' && !Array.is
 const natural = value => Number.isSafeInteger(value) && value >= 0;
 const iso = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const ordered = value => Array.isArray(value) ? value.map(ordered) : object(value)
+  ? Object.fromEntries(Object.keys(value).sort().map(key => [key,ordered(value[key])])) : value;
+const exactKeys = (value, keys) => object(value) && same(Object.keys(value).sort(),[...keys].sort());
+const bundledFilesystem = name => /^data\/catalog\/(?:vehicle-encyclopedia-v2\/(?:manifest\.json|chunks\/(?:brands|models|variants)-\d{4,}\.json)|knowledge-core\/(?:manifest\.json|chunks\/(?:models|variants)-\d{4,}\.json))$/.test(name);
+const bundledSeeds = ['data/catalog/power-reference/30-minute-power.json','data/catalog/power-knowledge/vehicles.json'];
+const gitBlobSha = bytes => createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
 const fixed = new Set(['markets/markets.json', 'catalog-editorial/current.json', 'knowledge/encyclopedia/calculation-v1.json',
   'catalog/green-corner/current.json', 'offer-calculation-previews/current.json',
   'knowledge/management-vehicle-parameters/v1/current.json', 'fees/exchange-rates.json']);
@@ -102,6 +109,48 @@ async function readStable(filename) {
   try { value = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(bytes)); }
   catch { throw Error('green_context_json'); }
   return {bytes, value};
+}
+
+/** Shared canonical receipt for the exact Git knowledge inventory. Both seed
+ * files remain bound even when captured REG collections take read precedence. */
+export function checkedGreenBundledKnowledge(value, {runtimeSha,runtimeTree} = {}) {
+  need(exactKeys(value,['receipt','receiptSha256']) && SHA.test(value.receiptSha256 ?? ''), 'bundled_receipt');
+  const receipt=value.receipt;
+  need(exactKeys(receipt,['version','kind','runtimeSha','runtimeTree','files']) && receipt.version===1
+    && receipt.kind==='green-bundled-knowledge-v1' && REV.test(receipt.runtimeSha ?? '') && REV.test(receipt.runtimeTree ?? '')
+    && receipt.runtimeSha===runtimeSha && receipt.runtimeTree===runtimeTree
+    && Array.isArray(receipt.files) && receipt.files.length>0, 'bundled_receipt');
+  const names=receipt.files.map(row=>row?.path);
+  need(names.every(name=>typeof name==='string' && (bundledFilesystem(name)||bundledSeeds.includes(name)))
+    && new Set(names).size===names.length && same(names,[...names].sort())
+    && ['data/catalog/vehicle-encyclopedia-v2/manifest.json','data/catalog/knowledge-core/manifest.json',...bundledSeeds]
+      .every(name=>names.includes(name)), 'bundled_files');
+  for(const row of receipt.files) need(exactKeys(row,['path','gitBlobSha1','bytes','sha256']) && REV.test(row.gitBlobSha1 ?? '')
+    && SHA.test(row.sha256 ?? '') && Number.isSafeInteger(row.bytes) && row.bytes>0 && row.bytes<=64*1024**2, 'bundled_file');
+  need(sha(jsonBytes(ordered(receipt)))===value.receiptSha256, 'bundled_digest');
+  return value;
+}
+
+async function assertBundledKnowledge(directory, expectedSha256, runtimeSha, runtimeTree, inputs) {
+  const file=path.join(directory,BUNDLED_RECEIPT);
+  if(expectedSha256===undefined) {
+    try {await fs.lstat(file);throw Error('green_context_bundled_binding_missing');}
+    catch(error){if(error?.code==='ENOENT')return;throw error;}
+  }
+  need(SHA.test(expectedSha256 ?? ''),'bundled_digest');
+  const {bytes,value}=await readStable(file);need(bytes.length<=2*1024**2,'bundled_receipt_size');
+  const saved=checkedGreenBundledKnowledge(value,{runtimeSha,runtimeTree});
+  need(saved.receiptSha256===expectedSha256,'bundled_digest');
+  const filesystem=saved.receipt.files.filter(row=>bundledFilesystem(row.path));
+  const captured=inputs.files.filter(row=>bundledFilesystem('data/'+row.file));
+  need(same(captured.map(row=>'data/'+row.file),filesystem.map(row=>row.path)), 'bundled_files');
+  const data=new Map(captured.map(row=>['data/'+row.file,row]));
+  for(const row of saved.receipt.files) {
+    const evidence=path.join(directory,'evidence/bundled',sha(row.path.slice(5))+'.bin');
+    const raw=await readStable(evidence);
+    need(raw.bytes.length===row.bytes && sha(raw.bytes)===row.sha256 && gitBlobSha(raw.bytes)===row.gitBlobSha1,'bundled_evidence_changed');
+    if(bundledFilesystem(row.path))need(data.get(row.path)?.sha256===row.sha256 && data.get(row.path)?.bytes===row.bytes,'bundled_data_changed');
+  }
 }
 async function inventory(dataRoot) {
   await exactDirectory(dataRoot);
@@ -282,13 +331,14 @@ export async function inspectGreenPricingRuntime({runtimeRoot,runtimeSha,runtime
 /** Seal, without changing any captured input. Caller supplies the saved source
  * observation and an already captured official Japan FX receipt. All source years are retained; the future release profile is outside this layer. */
 export async function sealGreenPricingContext({directory, runtimeRoot, runtimeSha, runtimeTree, sourceObservedAt, fxBatch,
-  verifiedNormalizedSnapshot, sourceCollectionSha}) {
+  verifiedNormalizedSnapshot, sourceCollectionSha, greenBundledKnowledgeReceiptSha256}) {
   need(directory !== runtimeRoot && !directory.startsWith(runtimeRoot + path.sep), 'workspace_scope');
   checkFx(fxBatch, sourceObservedAt);
   await assertStoredRates(directory,fxBatch);
   const importedFiles = await checkedRuntime(runtimeRoot, runtimeSha, runtimeTree);
   const first = await inspectGreenPricingInputs(directory), second = await inspectGreenPricingInputs(directory);
   need(same(first, second), 'inputs_changed');
+  await assertBundledKnowledge(directory,greenBundledKnowledgeReceiptSha256,runtimeSha,runtimeTree,first);
   need(first.sourceUpdatedAt === sourceObservedAt, 'source_time');
   need(SHA.test(sourceCollectionSha ?? '') && verifiedNormalizedSnapshot?.version === 1
     && verifiedNormalizedSnapshot.updatedAt === sourceObservedAt
@@ -299,7 +349,8 @@ export async function sealGreenPricingContext({directory, runtimeRoot, runtimeSh
     sourceBinding:{kind:'normalized-from-green-saved-source-v1',sourceCollectionSha,
       sourceSnapshotSha256:first.sourceSnapshotSha256},
     calculationPath:'green-current-price-and-customer-preview', knowledgePath:'encyclopedia+saved-calculations+management-knowledge',
-    runtimeInputs:importedFiles, ...first};
+    runtimeInputs:importedFiles, ...first,
+    ...(greenBundledKnowledgeReceiptSha256===undefined?{}:{greenBundledKnowledgeReceiptSha256})};
   const bytes = jsonBytes(receipt);
   await fs.writeFile(path.join(directory, RECEIPT), bytes, {flag:'wx', mode:0o600});
   return {receipt, receiptSha256:sha(bytes)};
@@ -322,6 +373,7 @@ export async function openGreenPricingContext({directory, runtimeRoot, expectedR
   need(same(await checkedRuntime(runtimeRoot, receipt.runtimeSha, receipt.runtimeTree), receipt.runtimeInputs), 'runtime_inputs');
   const inputs = await inspectGreenPricingInputs(directory);
   for (const key of Object.keys(inputs)) need(same(inputs[key], receipt[key]), 'inputs_changed');
+  await assertBundledKnowledge(directory,receipt.greenBundledKnowledgeReceiptSha256,receipt.runtimeSha,receipt.runtimeTree,inputs);
   return {receipt, receiptSha256:expectedReceiptSha256};
 }
 

@@ -4,9 +4,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
-import {inspectGreenPricingInputs,greenPricingLinkedInputs} from '../scripts/catalog-next/green-pricing-context.mjs';
+import {inspectGreenPricingInputs,greenPricingLinkedInputs,checkedGreenBundledKnowledge} from '../scripts/catalog-next/green-pricing-context.mjs';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
+const ordered=value=>Array.isArray(value)?value.map(ordered):value!==null&&typeof value==='object'
+ ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,ordered(value[key])])):value;
 async function fixture(t) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'green-context-unit-'));
   t.after(() => fs.rm(directory, {recursive:true, force:true}));
@@ -49,6 +51,24 @@ test('saved Green inputs seal explicit empty collections, preserve bytes, and ne
     assert.equal(sha(bytes),row.sha256); assert.equal(bytes.length,row.bytes);
   }
   assert.equal(calls,0);
+});
+
+test('bundled knowledge receipt binds both seeds, exact runtime, canonical path set and every file digest',async t=>{
+ const f=await fixture(t),runtimeSha='a'.repeat(40),runtimeTree='b'.repeat(40);
+ const files=Object.keys(f.values).filter(key=>/^catalog\/(?:vehicle-encyclopedia-v2|knowledge-core)\//.test(key)
+  ||['catalog/power-reference/30-minute-power.json','catalog/power-knowledge/vehicles.json'].includes(key)).sort().map(key=>{
+   const body=Buffer.from(JSON.stringify(f.values[key]));return {path:'data/'+key,bytes:body.length,sha256:sha(body),
+    gitBlobSha1:createHash('sha1').update('blob '+body.length+'\0').update(body).digest('hex')};});
+ const receipt={version:1,kind:'green-bundled-knowledge-v1',runtimeSha,runtimeTree,files};
+ const value={receipt,receiptSha256:sha(JSON.stringify(ordered(receipt)))};
+ assert.equal(checkedGreenBundledKnowledge(value,{runtimeSha,runtimeTree}),value);
+ for(const change of [v=>{v.receiptSha256='0'.repeat(64);},v=>{v.receipt.runtimeSha='c'.repeat(40);},
+  v=>{v.receipt.files=v.receipt.files.filter(row=>!row.path.endsWith('30-minute-power.json'));},
+  v=>{v.receipt.files[0].path='data/crm/customers.json';},v=>{v.receipt.files.reverse();},
+  v=>{v.receipt.files[0].sha256='bad';},v=>{v.receipt.files[0].bytes=0;},
+  v=>{v.receipt.files.push(v.receipt.files[0]);}]) {
+  const copy=structuredClone(value);change(copy);assert.throws(()=>checkedGreenBundledKnowledge(copy,{runtimeSha,runtimeTree}),/green_context_bundled_/);
+ }
 });
 
 test('a missing saved reference file is not treated as an empty knowledge fallback', async t => {

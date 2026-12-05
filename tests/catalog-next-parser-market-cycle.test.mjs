@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import {createHash} from 'node:crypto';
+import {runParserMarketCycle,createParserMarketLeaseManager,PARSER_INSTALL_FILES} from '../scripts/catalog-next/parser-market-cycle.mjs';
+import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
+
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+const pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
+async function fixture(market,work){
+ const directory=await fs.mkdtemp(path.join(os.tmpdir(),'parser-cycle-'));
+ try{
+  const model=parserMarketStateModel(market),objects=new Map(),events=[],hooks={write:null,host:null};let version=0;
+  const foreignKey='catalog/market-rebuild/v1/'+(market==='green'?'georgia':'green')+'/accepted.json';
+  objects.set(foreignKey,{etag:'"protected"',data:Buffer.from('synthetic accepted neighbour')});
+  const storage={market,assertPrivateBucket:async()=>({verified:true}),
+   async read(key){assert.ok(key.startsWith(model.root));const row=objects.get(key);
+    return row?{found:true,etag:row.etag,data:Buffer.from(row.data)}:{found:false,etag:null,data:null};},
+   async write(key,data,condition){assert.ok(key.startsWith(model.root));events.push({operation:'write',key});
+    await hooks.write?.(key);const prior=objects.get(key);
+    assert.ok(condition.ifNoneMatch==='*'&&!prior||condition.ifMatch===prior?.etag);
+    objects.set(key,{etag:'"v'+(++version)+'"',data:Buffer.from(data)});}};
+  const owner={runId:'101',attempt:'1',revision:'c'.repeat(40)};
+  const plan={market,minimumYear:market==='green'?null:2015,intervalHours:48,runtimeSha:'b'.repeat(40),retainedRuntime:'a'.repeat(40)};
+  const state=model.createState({storage}),paths={};
+  for(const name of PARSER_INSTALL_FILES){paths[name]=path.join(directory,name);await fs.writeFile(paths[name],name==='DISPOSITIONS.ndjson'?'':'synthetic '+name);}
+  const candidate={generationId:`gen_${market}_101_1`,manifestSha256:hash(await fs.readFile(paths['GENERATION.json'])),
+   sourceObservedAt:new Date().toISOString(),pricingAsOf:new Date().toISOString(),sourceRoot:model.root+'runs/101/1/source/'};
+  let prepares=0,restores=0,pointer=null,runtime=plan.retainedRuntime;
+  const pointerSha=()=>pointer?hash(JSON.stringify(pointer)):null;
+  const openHost=async()=>{
+   events.push({operation:'openHost'});let install,previous;
+   return {failure:null,async close(){events.push({operation:'closeHost'});},
+    async upload(){throw Error('fully staged fixture must not upload');},
+    async call(method,params){events.push({operation:'host',method,params});await hooks.host?.(method,params);
+     if(method==='observe'){
+      assert.ok((params.runtimeShas??[params.runtimeSha]).includes(runtime));
+      return {kind:market+'-host-observation-v1',runtimeSha:runtime,pointer:structuredClone(pointer),pointerSha256:pointerSha()};
+     }
+     if(method==='init'){
+      assert.equal(params.market,market);assert.equal(params.runtimeSha,runtime);assert.equal(params.previousPointerSha256,pointerSha());
+      previous=structuredClone(pointer);install=params;
+      assert.deepEqual(new Set(params.files.map(row=>row.name)),new Set(PARSER_INSTALL_FILES));
+      assert.equal(params.files.find(row=>row.name==='DISPOSITIONS.ndjson').bytes,0);
+      return {kind:market+'-data-stage-ready-v1',generation:params.generation,ready:true};
+     }
+     if(method==='publish'){
+      pointer={current:install.generation,rollback:install.bootstrap?null:previous?.current??null};
+      return {generation:pointer.current,bootstrap:install.bootstrap};
+     }
+     if(method==='verify'||method==='verify_reference'){
+      const generation=method==='verify'?install.generation:params.generation;
+      assert.deepEqual(pair(pointer?.current),generation);return {verified:true,...generation};
+     }
+     if(method==='rollback'){pointer=previous;return {rolledBack:true};}
+     throw Error('unexpected_host_method');
+    }};
+  };
+  const prepareGeneration=async({assertAuthority})=>{prepares++;await assertAuthority();return {reference:candidate,paths,sourceRows:0,rows:0};};
+  const restoreGeneration=async({reference})=>{restores++;assert.deepEqual(reference,candidate);return {paths};};
+  const input={market,storage,owner,plan,prepareGeneration,restoreGeneration,openHost};
+  const seed=async({old=true}={})=>{
+   const manager=await createParserMarketLeaseManager({market,storage,owner:{...owner,runId:'99'}});
+   const reference={...candidate,generationId:`gen_${market}_99_1`,manifestSha256:'9'.repeat(64),
+    sourceRoot:model.root+'runs/99/1/source/',sourceObservedAt:new Date(Date.now()-(old?49*3600000:1000)).toISOString()};
+   const intent=await manager.state.reserve({lease:manager.lease,previousAccepted:await state.read('accepted'),candidate:reference,nonce:'9'.repeat(32)});
+   await manager.state.commit({lease:manager.lease,intent,verification:{verified:true,...reference}});await manager.close();
+   pointer={current:pair(reference),rollback:null};runtime=plan.runtimeSha;return reference;
+  };
+  await work({input,state,model,hooks,events,objects,candidate,seed,counts:()=>({prepares,restores}),
+   setRuntime:value=>{runtime=value;},pointer:()=>structuredClone(pointer)});
+  assert.equal(objects.get(foreignKey).data.toString(),'synthetic accepted neighbour');
+ }finally{await fs.rm(directory,{recursive:true,force:true});}
+}
+
+for(const market of ['green','georgia']){
+ test(`${market}: initial generation remains dormant until the exact serving runtime, then ordinary cadence can finalize`,async()=>fixture(market,async f=>{
+  const stage=await runParserMarketCycle(f.input);
+  assert.equal(stage.status,'prepared_for_code_release');assert.equal(stage.published,false);assert.equal(stage.leaseReleased,true);
+  assert.equal((await f.state.read('accepted')).found,false);assert.equal((await f.state.read('intent')).value.status,'prepared');
+  const again=await runParserMarketCycle(f.input);assert.equal(again.status,'prepared_for_code_release');
+  f.setRuntime(f.input.plan.runtimeSha);
+  const accepted=await runParserMarketCycle({...f.input,scheduled:true});
+  assert.equal(accepted.status,'accepted');assert.equal(accepted.published,true);assert.equal(accepted.leaseReleased,true);
+  assert.equal((await f.state.read('accepted')).value.current.generationId,f.candidate.generationId);
+  assert.deepEqual(f.counts(),{prepares:1,restores:0});
+ }));
+ test(`${market}: a failed initial host stage restores the exact saved candidate without preparing or collecting again`,async()=>fixture(market,async f=>{
+  f.hooks.host=method=>{if(method==='init')throw Error('parser_host_fixture_stage_failure');};
+  await assert.rejects(runParserMarketCycle(f.input),/stage_failure/);
+  assert.equal((await f.state.read('intent')).value.status,'prepared');assert.equal((await f.state.read('accepted')).found,false);
+  f.hooks.host=null;const resumed=await runParserMarketCycle(f.input);
+  assert.equal(resumed.status,'prepared_for_code_release');assert.deepEqual(f.counts(),{prepares:1,restores:1});
+ }));
+ test(`${market}: scheduled bootstrap and fresh accepted source do not collect or contact the host`,async()=>fixture(market,async f=>{
+  const waiting=await runParserMarketCycle({...f.input,scheduled:true});assert.equal(waiting.status,'awaiting_initial_publication');
+  await f.seed({old:false});const before=f.events.length;
+  const current=await runParserMarketCycle({...f.input,scheduled:true});assert.equal(current.status,'not_due');assert.ok(current.nextDueAt);
+  assert.equal(f.events.slice(before).some(row=>row.operation==='openHost'),false);assert.deepEqual(f.counts(),{prepares:0,restores:0});
+ }));
+ test(`${market}: successful due refresh accepts after host verification and preserves the prior generation as rollback`,async()=>fixture(market,async f=>{
+  const prior=await f.seed();const result=await runParserMarketCycle(f.input);
+  assert.equal(result.status,'accepted');assert.equal(result.published,true);assert.equal(result.leaseReleased,true);
+  const accepted=(await f.state.read('accepted')).value;
+  assert.deepEqual(accepted.rollback,prior);assert.deepEqual(f.pointer().rollback,pair(prior));
+  const verify=f.events.findIndex(row=>row.operation==='host'&&row.method==='verify');
+  assert.ok(f.events.slice(verify+1).some(row=>row.operation==='write'&&row.key===f.model.keys.accepted));
+ }));
+ test(`${market}: verification failure restores the live pointer and cannot replace remote accepted state`,async()=>fixture(market,async f=>{
+  const prior=await f.seed();f.hooks.host=method=>{if(method==='verify')throw Error('parser_host_fixture_verification');};
+  await assert.rejects(runParserMarketCycle(f.input),error=>{assert.equal(error.report.rolledBack,true);assert.equal(error.report.published,false);return true;});
+  assert.deepEqual((await f.state.read('accepted')).value.current,prior);assert.deepEqual(f.pointer().current,pair(prior));
+  assert.equal((await f.state.read('intent')).value.status,'prepared');
+ }));
+ test(`${market}: failed accepted CAS rolls back host publication and a later run resumes the same archived candidate`,async()=>fixture(market,async f=>{
+  const prior=await f.seed();f.hooks.write=key=>{if(key===f.model.keys.accepted)throw Error('synthetic CAS failure');};
+  await assert.rejects(runParserMarketCycle(f.input),error=>{assert.equal(error.report.rolledBack,true);return true;});
+  assert.deepEqual(f.pointer().current,pair(prior));f.hooks.write=null;
+  const resumed=await runParserMarketCycle(f.input);assert.equal(resumed.status,'accepted');assert.deepEqual(f.counts(),{prepares:1,restores:1});
+ }));
+}

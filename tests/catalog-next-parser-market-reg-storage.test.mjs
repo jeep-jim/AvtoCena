@@ -78,6 +78,21 @@ function mockTimeouts(t){
   return signals;
 }
 
+test('verified source inventory caches are private create-only records outside every delete and source-write scope',async()=>{
+  const f=fixture();await f.storage.assertPrivateBucket();
+  const key=ROOT+'gc/source-inventories/'+'a'.repeat(64)+'.json',bytes=Buffer.from('{"verifiedSyntheticInventory":true}');
+  await f.storage.write(key,bytes,{ifNoneMatch:'*'});const observed=await f.storage.read(key);
+  assert.deepEqual(observed.data,bytes);
+  const mutations=f.mutations().length;
+  await assert.rejects(f.storage.write(key,Buffer.from('changed'),{ifMatch:observed.etag}),/write_condition/);
+  await assert.rejects(f.storage.remove(key,{ifMatch:observed.etag}),/immutable/);
+  await assert.rejects(f.storage.source.create(key,bytes,{ifNoneMatch:'*'}),/immutable/);
+  await assert.rejects(f.storage.read(key.replace('/green/','/georgia/')),/scope_key/);
+  assert.equal(f.mutations().length,mutations);assert.deepEqual((await f.storage.read(key)).data,bytes);
+  await assert.rejects(f.storage.write(key,Buffer.from('replaced'),{ifNoneMatch:'*'}),/conflict/);
+  assert.deepEqual((await f.storage.read(key)).data,bytes);
+});
+
 test('fresh lease ACL and body observations recover after the former three-attempt limit without caching authority',async t=>{
   for(const phase of ['acl','body'])await t.test(phase,async t=>{
     const f=fixture(),{state,lease}=await heldLease(f),signals=mockTimeouts(t),started=f.now();let attempts=0;

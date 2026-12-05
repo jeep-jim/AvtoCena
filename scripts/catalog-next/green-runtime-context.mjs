@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {signRawGcS3Request} from '../lib/catalog-raw-gc-s3.mjs';
-import {greenPricingLinkedInputs,greenPricingStoredRates} from './green-pricing-context.mjs';
+import {greenPricingLinkedInputs,greenPricingStoredRates,checkedGreenBundledKnowledge} from './green-pricing-context.mjs';
 
 const HOST='s3.regru.cloud',BUCKET='avtocena-staging-8120751',PREFIX='migration-staging/full-20261011/';
 const MiB=1024**2,SHA=/^[a-f0-9]{64}$/,REV=/^[a-f0-9]{40}$/,ETAG=/^"[^"\x00-\x20\x7f]{1,250}"$/;
@@ -196,12 +196,16 @@ export async function beginGreenRuntimeContext({outputDirectory,readObject,bundl
  need(typeof readObject==='function'&&typeof now==='function'&&REV.test(encyclopedia?.bindingReleaseSha??'')
   &&SHA.test(encyclopedia?.expectedIndexDigest??''),'arguments');
  need(bundled&&REV.test(bundled.runtimeSha??'')&&REV.test(bundled.runtimeTree??'')
-  &&typeof bundled.read==='function'&&typeof bundled.verify==='function'&&Array.isArray(bundled.keys)
+  &&typeof bundled.read==='function'&&typeof bundled.verify==='function'&&typeof bundled.inventory==='function'&&Array.isArray(bundled.keys)
   &&bundled.keys.every(bundledKnowledge)&&new Set(bundled.keys).size===bundled.keys.length,'bundled_capability');
  const bundledKeys=[...bundled.keys].sort();
  need(Array.isArray(sourceOfferIds)&&sourceOfferIds.every(greenId)&&new Set(sourceOfferIds).size===sourceOfferIds.length,'source_ids');
  await directory(outputDirectory,true);const ids=new Set(sourceOfferIds),startedAt=now();need(iso(startedAt),'clock');
  await bundled.verify();const objects=new Map(),bundledObjects=new Map(),dataFiles=new Map();let finished=false;
+ const bundledInventory=checkedGreenBundledKnowledge(await bundled.inventory(),{runtimeSha:bundled.runtimeSha,runtimeTree:bundled.runtimeTree});
+ need(digest(bundledInventory.receipt.files.map(row=>row.path.slice(5)))===digest(bundledKeys),'bundled_inventory_scope');
+ const bundledPins=new Map(bundledInventory.receipt.files.map(row=>[row.path.slice(5),row]));
+ const bundledInventoryPin=await write(outputDirectory,'GREEN_BUNDLED_KNOWLEDGE.json',json(bundledInventory));
  const observe=async key=>{
   const maxBytes=greenRuntimeObjectLimit(key);
   const one=async method=>{
@@ -229,6 +233,8 @@ export async function beginGreenRuntimeContext({outputDirectory,readObject,bundl
    &&provenance.runtimeSha===bundled.runtimeSha&&provenance.runtimeTree===bundled.runtimeTree
    &&provenance.path==='data/'+key&&REV.test(provenance.gitBlobSha1??'')&&gitBlobHash(body)===provenance.gitBlobSha1
    &&provenance.bytes===body.length&&provenance.sha256===hash(body),'bundled_provenance');
+  const expected=bundledPins.get(key);
+  need(expected&&['path','gitBlobSha1','bytes','sha256'].every(name=>provenance[name]===expected[name]),'bundled_inventory_binding');
   return {body,provenance:{...provenance}};
  };
  const captureBundled=async(key,use='filesystem')=>{
@@ -278,11 +284,13 @@ export async function beginGreenRuntimeContext({outputDirectory,readObject,bundl
   need(count===core.counts[countKey],'core_count');
  }
  need(digest([...bundledObjects.keys()].sort())===digest(bundledKeys.filter(filesystemKnowledge)),'bundled_files_incomplete');
+ for(const base of REFERENCES)await captureBundled(base+'.json','not-used-reg-precedence');
  for(const base of REFERENCES) {
   const index=await capture(base+'-index.json',{optional:true});
   if(index.absent){
    const stored=await capture(base+'.json',{optional:true});
-   const row=stored.absent?await captureBundled(base+'.json','seed-after-confirmed-object-absence'):stored;
+   const row=stored.absent?bundledObjects.get(base+'.json'):stored;
+   if(stored.absent)row.use='seed-after-confirmed-object-absence';
    need(Array.isArray(row.value),'reference_base');await data(row.key,row.body);continue;
   }
   const value=index.value;need(value?.version===1&&value.collection===path.posix.basename(base)&&positive(value.maxRecordsPerChunk)
@@ -305,6 +313,7 @@ export async function beginGreenRuntimeContext({outputDirectory,readObject,bundl
   savedRecords.push(row.value);await data(row.key,row.body);
  }
  return {directory:outputDirectory,baseline:{bytes:Buffer.from(baseline.body),expectedSha256:baseline.sha256},baselinePin,
+  greenBundledKnowledgeReceiptSha256:bundledInventory.receiptSha256,
   requiredCurrencies:requiredCurrencies(editorial,savedRecords),
   discoveryFiles:[...dataFiles.values()].map(row=>({...row})),
   discoveryAbsentPaths:[...objects.values()].filter(row=>row.absent&&!dataFiles.has(row.key)).map(row=>row.key),
@@ -334,6 +343,7 @@ export async function beginGreenRuntimeContext({outputDirectory,readObject,bundl
      effectiveSha256:first.absent?null:digest(selected(first.value,first.key,ids).effective),sharedObjectChanged:!first.absent&&first.sha256!==after?.sha256};
    });
    await bundled.verify();
+   need(hash(await fs.readFile(path.join(outputDirectory,bundledInventoryPin.file)))===bundledInventoryPin.sha256,'local_input_changed');
    need(digest([...bundled.keys].sort())===digest(bundledKeys),'bundled_files_changed');
    const bundledObservations=await concurrent([...bundledObjects.values()].sort((a,b)=>a.key.localeCompare(b.key)),async first=>{
     const after=await observeBundled(first.key);
@@ -350,6 +360,7 @@ export async function beginGreenRuntimeContext({outputDirectory,readObject,bundl
    const receipt={version:1,kind:'green-runtime-inputs-v1',market:'green',startedAt,completedAt,
     encyclopedia:{...encyclopedia,bindingSha256:binding.sha256,indexSha256:index.sha256},baseline:baselinePin,
     sourceSnapshotSha256:digest(verifiedNormalizedSnapshot),fxReceiptSha256:fxBatch.receiptSha256,objects:observations,
+    greenBundledKnowledgeReceiptSha256:bundledInventory.receiptSha256,greenBundledKnowledgeInventory:bundledInventoryPin,
     bundledObjects:bundledObservations,bundledAuthority:'accepted-runtime-git',hostFilesystemEqualityClaim:false,
     dataFiles:[...dataFiles.values()].sort((a,b)=>a.file.localeCompare(b.file)),effectiveInputsRechecked:true,globalAtomicSnapshot:false,
     storageWrites:0,supplierRequests:0,publicationAuthority:false};

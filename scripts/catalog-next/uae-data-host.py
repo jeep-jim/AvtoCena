@@ -24,6 +24,9 @@ ROOT = Path('/opt/avtocena/catalog-uae')
 CONFIG = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 LOCK = Path('/run/lock/avtocena-uae-generation.lock')
 RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
+# Exact reviewed Green successor. UAE preparation keeps pricing on 1d; this
+# pair only observes which compatible application currently serves its data.
+UAE_REVIEWED_SERVING_PAIR = ('1d5bb7455c162a65bf06e1b20f392122badfad66', '9b98ec1b67a6cbdca2c80f7fe59131972c7c3372')
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
@@ -264,9 +267,16 @@ class Session:
         need(not protected.intersection(pinned_generations()),'supersede_reader_pinned')
 
     def observe(self,params):
-        need(set(params) == {'runtimeSha'} and re.fullmatch(r'[a-f0-9]{40}',params['runtimeSha']),'observe_input')
+        if set(params) == {'runtimeShas'}:
+            allowed = UAE_REVIEWED_SERVING_PAIR
+            need(len(allowed) == 2 and len(set(allowed)) == 2
+                 and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed)
+                 and params['runtimeShas'] == list(allowed),'observe_input')
+        else:
+            need(set(params) == {'runtimeSha'} and re.fullmatch(r'[a-f0-9]{40}',params['runtimeSha']),'observe_input')
+            allowed = (params['runtimeSha'],)
         runtime = running_runtime()
-        need(runtime['release'] == params['runtimeSha'],'runtime_changed')
+        need(runtime['release'] in allowed,'runtime_changed')
         if ROOT.exists():
             directory(ROOT)
             value,digest = read_pointer()

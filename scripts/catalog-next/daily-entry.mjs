@@ -1,3 +1,4 @@
+import {GREEN_LOCAL_CODE_SCOPE, isGreenLocalProfile, GREEN_LOCAL_RETAINED_SERVING_PLAN} from './green-local-code-scope.mjs';
 import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_RETAINED_SERVING_PLAN, isKoreaLocalProfile} from './korea-local-code-scope.mjs';
 import {UAE_LOCAL_CODE_SCOPE, UAE_LOCAL_RETAINED_SERVING_PLAN, isUaeLocalProfile} from './uae-local-code-scope.mjs';
 import {isCatalogFilterControlsUiProfile, CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF}
@@ -113,8 +114,10 @@ export async function readChinaDailyPlans(root = ROOT) {
   let retainedBytes, retainedPlan;
   try { retainedBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-serving-plan.json')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
-  const uae = codePlan?.codeScope === UAE_LOCAL_CODE_SCOPE;
-  if (uae) need(isUaeLocalProfile(codePlan) && isKoreaLocalProfile(UAE_LOCAL_RETAINED_SERVING_PLAN), 'uae_plan_profile');
+  const green = codePlan?.codeScope === GREEN_LOCAL_CODE_SCOPE;
+  if (green) need(isGreenLocalProfile(codePlan) && isUaeLocalProfile(GREEN_LOCAL_RETAINED_SERVING_PLAN), 'green_plan_profile');
+  const uae = green || codePlan?.codeScope === UAE_LOCAL_CODE_SCOPE;
+  if (uae) need(isUaeLocalProfile(green ? GREEN_LOCAL_RETAINED_SERVING_PLAN : codePlan) && isKoreaLocalProfile(UAE_LOCAL_RETAINED_SERVING_PLAN), 'uae_plan_profile');
   const korea = uae || codePlan?.codeScope === KOREA_LOCAL_CODE_SCOPE;
   if (korea) need(isKoreaLocalProfile(uae ? UAE_LOCAL_RETAINED_SERVING_PLAN : codePlan)
     && isCatalogFilterControlsUiProfile(KOREA_LOCAL_RETAINED_SERVING_PLAN), 'korea_plan_profile');
@@ -164,7 +167,8 @@ export async function readChinaDailyPlans(root = ROOT) {
     ...(retainedPublicDtoPlan === undefined ? [] : [retainedPublicDtoPlan]),
     ...(retainedDetailFilterPlan === undefined ? [] : [retainedDetailFilterPlan]),
     ...(korea ? [KOREA_LOCAL_RETAINED_SERVING_PLAN] : []),
-    ...(uae ? [UAE_LOCAL_RETAINED_SERVING_PLAN] : [])];
+    ...(uae ? [UAE_LOCAL_RETAINED_SERVING_PLAN] : []),
+    ...(green ? [GREEN_LOCAL_RETAINED_SERVING_PLAN] : [])];
   need(pricingPlan.version === 1 && pricingPlan.market === 'china' && pricingPlan.minimumYear === 2014
     && [pricingPlan.runtimeSha, pricingPlan.runtimeTree, pricingPlan.retainedRuntime].every(value => SHA.test(value ?? ''))
     && servingPlans.every(plan => plan?.version === 1 && plan.market === 'china' && plan.minimumYear === 2014

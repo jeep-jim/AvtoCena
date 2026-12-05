@@ -25,6 +25,7 @@ import ssl
 import stat
 import subprocess
 import sys
+import tarfile
 import time
 from urllib.parse import urlencode
 
@@ -1353,7 +1354,26 @@ UAE_LOCAL_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'catalog-uae-local-source-
 UAE_LOCAL_ROOT = Path('/opt/avtocena/catalog-uae')
 UAE_LOCAL_MOUNT = '/run/avtocena-uae-catalog'
 
-CODE_SCOPE_FILES = {UAE_LOCAL_CODE_SCOPE: UAE_LOCAL_CODE_FILES, KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
+# Green is enabled only after the independently reviewed successor is bound.
+GREEN_LOCAL_CODE_SCOPE = 'catalog-green-local-v1'
+GREEN_LOCAL_TIMING_POLICY = 'green-functional-observed-timing-v1'
+GREEN_LOCAL_PROTECTED_EXCEPTIONS = ['apps/web/lib/encyclopedia/calculation-index.ts']
+GREEN_BUNDLED_RUNTIME_TREE = '7cd6380a11f4daf812974b06b44cc3aa0cb81248'
+GREEN_BUNDLED_GIT_FILES = [{'gitBlobSha1': '0f3aab7b7c5af10fc621d221754fee42ee0365d7', 'path': 'data/catalog/knowledge-core/chunks/models-0001.json'}, {'gitBlobSha1': 'ef632b550d2fc99e55633eec445ff978ef2e8afd', 'path': 'data/catalog/knowledge-core/chunks/models-0002.json'}, {'gitBlobSha1': '3bb46e3a13c8dba8b0cf0b7941ea3e69344266a7', 'path': 'data/catalog/knowledge-core/chunks/models-0003.json'}, {'gitBlobSha1': 'c748ff6381314c51187c9e22b1e5e6d61aaaa7d2', 'path': 'data/catalog/knowledge-core/chunks/models-0004.json'}, {'gitBlobSha1': 'e221bb642efe2b7051582033c30d9369de55f5d6', 'path': 'data/catalog/knowledge-core/chunks/variants-0001.json'}, {'gitBlobSha1': '981aa845a76e33b931b631b83911919df9bca890', 'path': 'data/catalog/knowledge-core/chunks/variants-0002.json'}, {'gitBlobSha1': '76ff8c0872a7845fb214f00032038c8e3d62f067', 'path': 'data/catalog/knowledge-core/chunks/variants-0003.json'}, {'gitBlobSha1': '53ea4e27f13c04ab6742ffd5c5bdfa50b6409b1a', 'path': 'data/catalog/knowledge-core/chunks/variants-0004.json'}, {'gitBlobSha1': '9b51280a1d6353f125a51cb5be04e52bedd07d22', 'path': 'data/catalog/knowledge-core/chunks/variants-0005.json'}, {'gitBlobSha1': 'c611e65f2ca8c87e9e44e067bba6a690aee872fd', 'path': 'data/catalog/knowledge-core/chunks/variants-0006.json'}, {'gitBlobSha1': 'bb32f6505643a3354950ad861ce6cd1ce81400d5', 'path': 'data/catalog/knowledge-core/chunks/variants-0007.json'}, {'gitBlobSha1': '2ba620983a0ce8f3763d042c1476f861766a77cc', 'path': 'data/catalog/knowledge-core/chunks/variants-0008.json'}, {'gitBlobSha1': '6977229686da50228542ef60ec799e9bc4d1b57f', 'path': 'data/catalog/knowledge-core/chunks/variants-0009.json'}, {'gitBlobSha1': 'e51013dd43d4e935b69966ae0eec71cfefee258f', 'path': 'data/catalog/knowledge-core/chunks/variants-0010.json'}, {'gitBlobSha1': '2d4d71efa6048a354d345fea3368547327b3cf93', 'path': 'data/catalog/knowledge-core/chunks/variants-0011.json'}, {'gitBlobSha1': '73e3868171bd2eab54012f57a238cbe14814d47d', 'path': 'data/catalog/knowledge-core/chunks/variants-0012.json'}, {'gitBlobSha1': '6d21f92966d5afab2ed3827c28788b075501dd83', 'path': 'data/catalog/knowledge-core/chunks/variants-0013.json'}, {'gitBlobSha1': 'c8aec41dd5f1b5182251e1db381556e72d16371f', 'path': 'data/catalog/knowledge-core/chunks/variants-0014.json'}, {'gitBlobSha1': '3fbbc2f608d5e9f1aa259eb78064b5f7ea3ee70e', 'path': 'data/catalog/knowledge-core/chunks/variants-0015.json'}, {'gitBlobSha1': 'ae9d6e8ae278e7cd8306b97571266f17e56c7a60', 'path': 'data/catalog/knowledge-core/chunks/variants-0016.json'}, {'gitBlobSha1': '0b215849f32f45cffe6d7bb00301ec683d119196', 'path': 'data/catalog/knowledge-core/chunks/variants-0017.json'}, {'gitBlobSha1': 'c45cf4e350e4b10f4b8ebdc9b4efe6c81f38cac0', 'path': 'data/catalog/knowledge-core/chunks/variants-0018.json'}, {'gitBlobSha1': '6ff0f22a5d442440e5fc0997d29fb5aad350ad77', 'path': 'data/catalog/knowledge-core/chunks/variants-0019.json'}, {'gitBlobSha1': '9f61efae9e05cd2025f1f6690b584f8f3e041040', 'path': 'data/catalog/knowledge-core/chunks/variants-0020.json'}, {'gitBlobSha1': 'd71345c03cb5c2a042c26d2ea69e84d7c66763b5', 'path': 'data/catalog/knowledge-core/chunks/variants-0021.json'}, {'gitBlobSha1': 'c361f4a417a711cb2986ce1d83e5d861a1a1d446', 'path': 'data/catalog/knowledge-core/chunks/variants-0022.json'}, {'gitBlobSha1': '0888d11a75bd8d2e5ba7502344a1a7f58c0fbfcb', 'path': 'data/catalog/knowledge-core/chunks/variants-0023.json'}, {'gitBlobSha1': '1fa52126d895948a5c16b56ce4a92dd4dd8b8b91', 'path': 'data/catalog/knowledge-core/chunks/variants-0024.json'}, {'gitBlobSha1': 'f0e6eb9e6f2e07bb945d4d55030c646eccab35de', 'path': 'data/catalog/knowledge-core/chunks/variants-0025.json'}, {'gitBlobSha1': 'e539e9ad36dbc9242edcbfd0a9119600088fc0dd', 'path': 'data/catalog/knowledge-core/chunks/variants-0026.json'}, {'gitBlobSha1': '4051096333ba0eb989168ab6f4c24cc813595479', 'path': 'data/catalog/knowledge-core/chunks/variants-0027.json'}, {'gitBlobSha1': 'deb785efb0e7560cae55c4ed8b1ab98136c3746b', 'path': 'data/catalog/knowledge-core/chunks/variants-0028.json'}, {'gitBlobSha1': 'fa799b0fb05019d025152bec3d07903e76a0c0e6', 'path': 'data/catalog/knowledge-core/chunks/variants-0029.json'}, {'gitBlobSha1': '769d7706c0bbb918f1bd18bd757315563d5bc1b1', 'path': 'data/catalog/knowledge-core/chunks/variants-0030.json'}, {'gitBlobSha1': 'b6aaa7fd27c34fc1ffb079bdb5b973233dbc690a', 'path': 'data/catalog/knowledge-core/chunks/variants-0031.json'}, {'gitBlobSha1': 'c7eab0c0a99db342d89049648a9dd8af293358a4', 'path': 'data/catalog/knowledge-core/chunks/variants-0032.json'}, {'gitBlobSha1': 'cd2c966c1dd89a5d4f007fbb9fc1613553485ea9', 'path': 'data/catalog/knowledge-core/chunks/variants-0033.json'}, {'gitBlobSha1': '6286b6f1c13faf411b00402c46966433689c4e31', 'path': 'data/catalog/knowledge-core/chunks/variants-0034.json'}, {'gitBlobSha1': '13ab02877a3ba538ec37fa7b74c6fe902ad12740', 'path': 'data/catalog/knowledge-core/chunks/variants-0035.json'}, {'gitBlobSha1': '004e484a4a1671ce0e15f13d119517c72fb391ef', 'path': 'data/catalog/knowledge-core/chunks/variants-0036.json'}, {'gitBlobSha1': 'ca7ab53c8895621599891cfcea682675103fd8c9', 'path': 'data/catalog/knowledge-core/chunks/variants-0037.json'}, {'gitBlobSha1': '76a045507421d986fefcb089f2dad47d9a50e805', 'path': 'data/catalog/knowledge-core/chunks/variants-0038.json'}, {'gitBlobSha1': '9fb63a3adb27dc09ecf69f416ae9e2d72b8859ff', 'path': 'data/catalog/knowledge-core/chunks/variants-0039.json'}, {'gitBlobSha1': '77ca1c4ef612098a9acb4492ab36840ff1c9c132', 'path': 'data/catalog/knowledge-core/chunks/variants-0040.json'}, {'gitBlobSha1': 'bbf5b31bb4b41d54e34af73f92a28083cf158e89', 'path': 'data/catalog/knowledge-core/chunks/variants-0041.json'}, {'gitBlobSha1': '4a32716bc00f5d35365e99dadfdd595a09ef47c4', 'path': 'data/catalog/knowledge-core/chunks/variants-0042.json'}, {'gitBlobSha1': 'b0852e82477a96a8d417963694bab9e29d8bed21', 'path': 'data/catalog/knowledge-core/chunks/variants-0043.json'}, {'gitBlobSha1': 'e1664dcbb53ec6ec7af96b8201a5ebc0df02babe', 'path': 'data/catalog/knowledge-core/chunks/variants-0044.json'}, {'gitBlobSha1': 'd4666cf5c0ffe01e5df83896af2d887d20f843d1', 'path': 'data/catalog/knowledge-core/chunks/variants-0045.json'}, {'gitBlobSha1': '03ef1570b5538ddcd96ed01a2a2da1c65388e927', 'path': 'data/catalog/knowledge-core/chunks/variants-0046.json'}, {'gitBlobSha1': '1c51a5102fb800ca1b5ae5b5ace0ba93948b7d22', 'path': 'data/catalog/knowledge-core/chunks/variants-0047.json'}, {'gitBlobSha1': 'ea00dfc306a496f098782c26473073cb4644f839', 'path': 'data/catalog/knowledge-core/chunks/variants-0048.json'}, {'gitBlobSha1': '73cc533d827eb5f1fdf6a5f4a97dc08531a28e0c', 'path': 'data/catalog/knowledge-core/chunks/variants-0049.json'}, {'gitBlobSha1': 'a5ec772a739bc564ef6dc461a5533819b00a92ef', 'path': 'data/catalog/knowledge-core/manifest.json'}, {'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c', 'path': 'data/catalog/power-knowledge/vehicles.json'}, {'gitBlobSha1': '76f476ead4f82b191a2b047e9df6e62ec54d6d46', 'path': 'data/catalog/power-reference/30-minute-power.json'}, {'gitBlobSha1': '5cea6a0202e6ad0986bb5f23518d2bbb0cdd2f1c', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/brands-0001.json'}, {'gitBlobSha1': 'ca4d5e78629e4c7567d67930d02654a78ce7e1df', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/brands-0002.json'}, {'gitBlobSha1': 'a837e4b1f0189cbef6f0649531216a6b96c7f0ea', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0001.json'}, {'gitBlobSha1': 'cfa44e5ba379740140f8965ebd62a568ed0ecaf2', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0002.json'}, {'gitBlobSha1': 'bfb24158e9c55d92a715dee00ab9ad429d0484ba', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0003.json'}, {'gitBlobSha1': 'b3d96eb4efe61232bba3e748ca81a7a86f5a09c0', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0004.json'}, {'gitBlobSha1': 'd286913c53a9eae985c4da4e36d89c577d4fd609', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0005.json'}, {'gitBlobSha1': '2b3d4d17c6e86ecedb110ef7ab2b6e7f3c5a2133', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0006.json'}, {'gitBlobSha1': '5b12ddef470d3cbe338d6b3ba02e574f81d356bc', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0007.json'}, {'gitBlobSha1': 'b06cf2c8ee0b09474f9e5bae9fff89291809f9bc', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0001.json'}, {'gitBlobSha1': '4c09ac6daa6d5b2cc4c846634caf113699c1cfe5', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0002.json'}, {'gitBlobSha1': '4b45b6fe2b11aa8d733520252a1c6d91efd74060', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0003.json'}, {'gitBlobSha1': '1132850c654ff330be50561733892284c8da9259', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0004.json'}, {'gitBlobSha1': '3c9d317d02ead930609ecda7a377784b1a3d87c4', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0005.json'}, {'gitBlobSha1': '09978ef8f1113127f232bc19774adef13676edec', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0006.json'}, {'gitBlobSha1': '708fdcd0dc14a20baf9fd3927670398b72fc0e9e', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0007.json'}, {'gitBlobSha1': '01cefda1b32d5b5b827233c7428a6290cff50b00', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0008.json'}, {'gitBlobSha1': 'da266bf83cfe223d8ca016c61fee468f21face9d', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0009.json'}, {'gitBlobSha1': '93dc38680722fdc70d840e95c58b129cab85322a', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0010.json'}, {'gitBlobSha1': 'be01a5e45fe4e8aa90d7c2d2999311f9fce4ebf4', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0011.json'}, {'gitBlobSha1': '4d8d7c4bb2a9868a66a20041884a81477592daa9', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0012.json'}, {'gitBlobSha1': '8512c19f4601fbbefbc9f300bebee6c3eefb2586', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0013.json'}, {'gitBlobSha1': 'd72744b6e228e094dbe523e2180846236079b443', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0014.json'}, {'gitBlobSha1': 'cf830d7831c9bc2ffef1d58899d2f38bcea16ea5', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0015.json'}, {'gitBlobSha1': 'b0e07e465f2eae47af134eba7fed3061714ff8ff', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0016.json'}, {'gitBlobSha1': 'f9f8b5a2090f8dd3e53e6b33d8d6e5c27fc985d1', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0017.json'}, {'gitBlobSha1': '59f948101c2fe7e8eaa8a0ba60684c653dd4c7d0', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0018.json'}, {'gitBlobSha1': '9238cb32612c6eb4db17e4c9951ac4882464057c', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0019.json'}, {'gitBlobSha1': 'c9ad8dc9e2d29e83aa87137e3d3ded1b058bdbda', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0020.json'}, {'gitBlobSha1': 'faeb9f1bf4e0cd7c22d4a10739203a93d5d53918', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0021.json'}, {'gitBlobSha1': '1bf351d5a5dcbc9858f2c4bf445f7598b5cdf1b8', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0022.json'}, {'gitBlobSha1': '813ea2ac5ac86ae48f302f1731e568a6c94659fa', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0023.json'}, {'gitBlobSha1': '4a0055588cc5464af7cfb775908faaa3a832c6c0', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0024.json'}, {'gitBlobSha1': '8eb2dfa16f9379c1af3177bedf9226743d31eccb', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0025.json'}, {'gitBlobSha1': '441d171ad7c7ffcb2179e9450dffd4de539b2d74', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0026.json'}, {'gitBlobSha1': '699ddcb2ac72b371eb1f7573db6dcdbc00e8ac79', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0027.json'}, {'gitBlobSha1': 'bb48672bad6c0303d9a96cbffa1510f83ba45fa9', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0028.json'}, {'gitBlobSha1': '27aa51b0838ea82232129af4d1028e2c45ecf106', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0029.json'}, {'gitBlobSha1': 'b7d57c7346c76927f9aafb7f18011c3607b13b85', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0030.json'}, {'gitBlobSha1': 'f9c37ea6832765922b642b903c7f4c6980579b9e', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0031.json'}, {'gitBlobSha1': '54bb14e5af6479802e3123036a59ad2d79f815c7', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0032.json'}, {'gitBlobSha1': 'f677831b8ae9dcb80ad8b646ada9d9692d1b0f66', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0033.json'}, {'gitBlobSha1': 'c4f9c322c8e118e8a0fcdfdf9620fbe08d5e322b', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0034.json'}, {'gitBlobSha1': 'cc730a70b9d8a6a9495a5496e867ff99d24c44d5', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0035.json'}, {'gitBlobSha1': 'bf20b1d38044b76642903fbe958d8c7a89dbe364', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0036.json'}, {'gitBlobSha1': 'f6d660ca543c3db8321620c3133834e426894695', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0037.json'}, {'gitBlobSha1': 'b0cbf81a9142e302b8028f77e4fe99de54511ee5', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0038.json'}, {'gitBlobSha1': 'b5f9cf785f0f0c77999c34ef05bb551f3eeb1c78', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0039.json'}, {'gitBlobSha1': 'a0bd388acbcb634171b0fa8af406dceb5227a6a8', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0040.json'}, {'gitBlobSha1': '02ec84b766833bb9a3efcd72739ceb8b9a88efa2', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0041.json'}, {'gitBlobSha1': '34cb4ecb3047f3d53a01b82868901e6db7c30855', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0042.json'}, {'gitBlobSha1': 'e5057c36ff70d5fd0ea52b030bad93f0af3fc480', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0043.json'}, {'gitBlobSha1': 'c6bc0a8175dfd711883589aeb6ac2664e1f850bb', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0044.json'}, {'gitBlobSha1': 'f7bd6cfb2782073c42c6935701086d7c3d5d53c2', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0045.json'}, {'gitBlobSha1': 'd6f0e6835d4e796e8f1b1139f7b9eed460b3d3d6', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0046.json'}, {'gitBlobSha1': '5e64710bca4364b575c142d6eaecc1b1d69f3491', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0047.json'}, {'gitBlobSha1': 'fb070ddaa679ea0419726b6c1acd575762cb0665', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0048.json'}, {'gitBlobSha1': 'e1120f7cad5f7781385bc02f43bd5ab491cc4ddf', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0049.json'}, {'gitBlobSha1': '9909b9a4590a8c65dcfa2e6fde93540b8aab1af7', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0050.json'}, {'gitBlobSha1': '9c17c768883efc1a894b29d33a384500541639f9', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0051.json'}, {'gitBlobSha1': '7a362cb1b5c2db5be0f1465053eb5399648c690e', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0052.json'}, {'gitBlobSha1': '700d76d97228adcc48b92306d8db705469016601', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0053.json'}, {'gitBlobSha1': 'def4bd9b5b098c7a22b7bd4908049f76e0695106', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0054.json'}, {'gitBlobSha1': '773a30b02b0d4d0da3fe552b0838f7b961755b18', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0055.json'}, {'gitBlobSha1': 'aa0bf05e39ba2ce91e962a063870197c114d3d03', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0056.json'}, {'gitBlobSha1': 'c9654ace6b4b6a0866dd02fd306902a75c76b38e', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0057.json'}, {'gitBlobSha1': '956fe92c1e67588e8f637c0c4db72d363d9fe5ab', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0058.json'}, {'gitBlobSha1': 'f07eb6ec5691699dee3640a3dfffb4697a4c7a97', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0059.json'}, {'gitBlobSha1': 'f1c6e16bf1ce2281c4611868012c731fa3bf4567', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0060.json'}, {'gitBlobSha1': '8fa264ff341132cc5cef2782edc1f2c079162a3b', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0061.json'}, {'gitBlobSha1': '39b7af36919d1a8aaf3db4eb41238ab455b80bcf', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0062.json'}, {'gitBlobSha1': '2c09b13ec641f5337ad8b5c6bf22e681e249eba0', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0063.json'}, {'gitBlobSha1': '984a28d3e38cd68d004af9ae6a6ab6ee0c181102', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0064.json'}, {'gitBlobSha1': '2f33a21ee0fb25fc8e4a09b5dbb95d6ced5826ea', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0065.json'}, {'gitBlobSha1': 'faf3b392e6b57e9d22f145f1b168100ec8628778', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0066.json'}, {'gitBlobSha1': '518e8b32d80b219a7cbdea4b87b3dbd1878a2e52', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0067.json'}, {'gitBlobSha1': '967be02801a4a205badbd9bda66f9a69ce5de1b3', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0068.json'}, {'gitBlobSha1': 'fcb9188697a910fc4e3525e2612d1662a2c152ea', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0069.json'}, {'gitBlobSha1': '911322875b947a791c514707d3ed2c2a0b0322ce', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0070.json'}, {'gitBlobSha1': '619b9c7b749cf359d8ff99b52daca4d1c54d5d2b', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0071.json'}, {'gitBlobSha1': '6b6c7aad691e826f9b76e2153a385fc9808b35b5', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0072.json'}, {'gitBlobSha1': '735e2fbe8e4bf574391b764ac1f18da8fb88a425', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0073.json'}, {'gitBlobSha1': '78fe13a9b4171d99cbc6d0f3ec8f12e0bf838331', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0074.json'}, {'gitBlobSha1': '2867af02ffe6b16d395752880d278e1cfc27cdb1', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0075.json'}, {'gitBlobSha1': '8ca05ad066bf8095e26b65ecac718435e30e2052', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0076.json'}, {'gitBlobSha1': '0d71cb65b15f745f6f2478119f874d3b2ca6b04f', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0077.json'}, {'gitBlobSha1': '285e033270fb7d365acccc75250eb4d9dae5fc69', 'path': 'data/catalog/vehicle-encyclopedia-v2/manifest.json'}]
+GREEN_BUNDLED_ANCILLARY_GIT_FILES = [{'gitBlobSha1': '2ed27d47e699f2ea9f01ed3f539ff4d967b95631', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/_template.json'}, {'gitBlobSha1': 'afde51b14e0a73faa3a92e61c8be23394192527a', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/facelifts-0001.json'}, {'gitBlobSha1': '3df2c7baf96ea7fe30eebbe7733bfaac3de8d81e', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0001.json'}, {'gitBlobSha1': '91da01ab31e472473779b26e76defa43cefb56a8', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0002.json'}, {'gitBlobSha1': '2d7cd11bd3bc0843d20a86d2b107a97b0c480313', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0003.json'}, {'gitBlobSha1': '5391ebf246c1bb46c70ba20c0b1922a03c276793', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0004.json'}, {'gitBlobSha1': '01c732c8aa7a8e3dcade0f056b9a2cea42188adf', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0005.json'}, {'gitBlobSha1': '071879766116cab0df15e522c35efd61be8a138b', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0006.json'}, {'gitBlobSha1': 'bcaed994ac437a068c89f4ecadb617854b9a9abf', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/media-0001.json'}, {'gitBlobSha1': '460b33805445e0121da089de292885fcd26f95d1', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/media-0002.json'}, {'gitBlobSha1': '473d2194fd8ce6314e5b3a584a0f309b74eab4f3', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/sources-0001.json'}, {'gitBlobSha1': '0618e5d3a7d6a37e5272e040ee086b62e4b6b6a9', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/sources-0002.json'}, {'gitBlobSha1': '92ea05fc55c6cde1e216e4121c61e9411ea633ec', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/sources-0003.json'}, {'gitBlobSha1': '0810a0b0d4384f983eec2ce3971141015e9ca171', 'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/sources-0004.json'}]
+GREEN_BUNDLED_GIT_INVENTORY_SHA256 = '752a8de8b87408f32efb735bb87549cecc161da6b1973630461b686935fc5cac'
+GREEN_LOCAL_RETAINED = '1d5bb7455c162a65bf06e1b20f392122badfad66'
+GREEN_LOCAL_RETAINED_IMAGE = 'sha256:a3864195aefc5b73a3c9d803df05f9341d9e526dee8dd91dbdc9851e1957ec56'
+GREEN_LOCAL_REQUIRED_FILES = {'apps/web/lib/catalog/green-local-reader.ts', 'apps/web/lib/catalog/green-prepared-guard.ts', 'scripts/catalog-next/green-query-index.mjs'}
+GREEN_LOCAL_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/api/catalog/search/route.ts', 'beforeMode': '100644', 'beforeSha256': '89ba422c5212683227b27af9f0c7c2d5ddc6fb4525b9433e51bbad9d7267ee33', 'afterMode': '100644', 'afterSha256': '1a69bfaf8db629eae08aa36f0378fbea99a150dc487a01e538fea86c0b1a8e12'}, {'path': 'apps/web/app/(public)/cars/offer/[id]/page.tsx', 'beforeMode': '100644', 'beforeSha256': '70427cb0e78eebb2a8a240fa6f843524d18c3484b1f9a42a0e98089e5b221d92', 'afterMode': '100644', 'afterSha256': 'fb85a9b74c537935f7356f295260c6d4c44be8a29c8e116e5ba1834f3b56b27b'}, {'path': 'apps/web/app/(public)/favorites/page.tsx', 'beforeMode': '100644', 'beforeSha256': '996326b560d90afde879700e5031b75634712ada3b88abcb369506f99563f499', 'afterMode': '100644', 'afterSha256': '2317c1e237fe0efaad12d350ba6431953d18ccd62b0d403f56070b6a61d0a21c'}, {'path': 'apps/web/app/(public)/page.tsx', 'beforeMode': '100644', 'beforeSha256': '794a2e7d8723f937223ac51bdd842ecff31dcac488a4a0f7213f3da90a7042e6', 'afterMode': '100644', 'afterSha256': 'e513149d46f87a12ccb45e87578152195b96d84d686b77d8fc1debfc70732161'}, {'path': 'apps/web/app/api/catalog/brand-counts/route.ts', 'beforeMode': '100644', 'beforeSha256': '9d19b3678932fe8c9722abe2329ba95794882cd87f294680fe1a1ecb3922a289', 'afterMode': '100644', 'afterSha256': '2a73b52f41fd1a29c4c76fb11b04618c5391ccf70cb616f250bd0e00e8320242'}, {'path': 'apps/web/app/api/catalog/colors/route.ts', 'beforeMode': '100644', 'beforeSha256': 'e65090a4cc3cfc3f39200c5d0878b8e070be8a8b41b4c4b6308751c1f7f57c86', 'afterMode': '100644', 'afterSha256': 'db981ec3a1d4e0c287894efe788a8b88d125c6007ff377ea21cff53a1ef322f0'}, {'path': 'apps/web/app/api/catalog/green/route.ts', 'beforeMode': '100644', 'beforeSha256': '20dff1e0e61f2dfd697c99d5b505e721c34618c195e4788aecd74d98a33a20e2', 'afterMode': '100644', 'afterSha256': '859a599fe5042a746a4e9efa4d0545b6741da44d0a4300d94fd59e35e099f04a'}, {'path': 'apps/web/app/api/catalog/home/route.ts', 'beforeMode': '100644', 'beforeSha256': 'b66e7a710482b3c42ff5b14de2997ae7574e0f3cd010e350860894ae3aed0b9f', 'afterMode': '100644', 'afterSha256': '338515c97a5f0afcf7f5e6244b2f5af26602faebde87d0cb52296778e19c3588'}, {'path': 'apps/web/app/api/catalog/models/route.ts', 'beforeMode': '100644', 'beforeSha256': 'ba5a2c7251798db33bbca0ccb32df3ea3e17d16bb95bb762c145cd8a75ebdcd2', 'afterMode': '100644', 'afterSha256': '7bd9d5a21ae3680632ce0e207d01a98c0e79d61574be4865878408a4aba0aeea'}, {'path': 'apps/web/app/api/catalog/recommendations/data.ts', 'beforeMode': '100644', 'beforeSha256': '5ef515ed9b4d2b6f78f77bd0962da593d10d685cceb2e0cd0fa98815a4e0521d', 'afterMode': '100644', 'afterSha256': 'cdfcc29ab829cbe1bfb8031b173ba15c06b12ff86aa3c26278e6e0e609620c7a'}, {'path': 'apps/web/app/api/catalog/saved-previews/route.ts', 'beforeMode': '100644', 'beforeSha256': '1a6abb7319c1c0cb68bad330756932e521e62cceaa221c02cd808b4d16b0943f', 'afterMode': '100644', 'afterSha256': '3bed1769a57ac603d0bdc787ee3701cbe43972788a398c3e8309480ef4d26ca0'}, {'path': 'apps/web/components/catalog/CatalogCard.tsx', 'beforeMode': '100644', 'beforeSha256': '0087df24ecb3bfc44a295c44ceaa7fc481ddbe10ee3d11cd8cc219cb1718a783', 'afterMode': '100644', 'afterSha256': '728d14252d2df4b989d637dd9d59711d0bbc70f9ad79774cecd759dd5370e5ad'}, {'path': 'apps/web/components/catalog/CatalogContent.tsx', 'beforeMode': '100644', 'beforeSha256': '9f3ab6dbe59593abb7d2b4fcdb735f319fcc6b22cca8012e1e2a42073ffd7368', 'afterMode': '100644', 'afterSha256': '41577b53edb2a89449a175f1bf20051ca0b801c68cbbbc924faeba6134469200'}, {'path': 'apps/web/components/catalog/CatalogFilters.tsx', 'beforeMode': '100644', 'beforeSha256': '983897583e6ac1a09e77c7ffd83aed27e1448526c660fb1712f7cfaf336b2379', 'afterMode': '100644', 'afterSha256': '857abbea84d30bc65ffbab882e5affe7b6a9717d5519b7e4207e9700fe4a77e3'}, {'path': 'apps/web/components/catalog/CatalogPrice.tsx', 'beforeMode': '100644', 'beforeSha256': '99631ba7bc0cedd4138d806803ec3afe7a95f9bbe5d66087b355f90c6b55b181', 'afterMode': '100644', 'afterSha256': '9b2ed5cb405f2ec8e41cf43d1c401b55579fd2a78ff3241d84542fbff4ef0e75'}, {'path': 'apps/web/components/catalog/DealerGreenCatalog.tsx', 'beforeMode': '100644', 'beforeSha256': '99e862ef31dc8288ad4965a868089bb22fda2b3c546d9daabe88d2e2107da710', 'afterMode': '100644', 'afterSha256': 'be5cd037f17e5016532990b33dc9a0104106bb9b257e0a49a68b35e9df157bcc'}, {'path': 'apps/web/components/catalog/FavoriteToggle.tsx', 'beforeMode': '100644', 'beforeSha256': '47a70b8b719e2c99c4e252c21f6281ba14896f6dfa7c996685cbb13a86245f24', 'afterMode': '100644', 'afterSha256': '9149295811140810b01624e231d8813b3d19cedc904d0f70fba74fa4b0b37312'}, {'path': 'apps/web/components/catalog/GreenCornerCatalog.tsx', 'beforeMode': '100644', 'beforeSha256': '47a29d53c51349ded0da73a0bf3431ea7567952d8b0b65b5340b7e5734ab765a', 'afterMode': '100644', 'afterSha256': '7ff8f913056b5d36606f927e13bae6f4671aeb33134387690b70dd22221abd57'}, {'path': 'apps/web/components/catalog/InlineOfferParameters.tsx', 'beforeMode': '100644', 'beforeSha256': 'f758265fc578977ef723705009f5bf4f5455986a431dbf2f56897282f8d216e1', 'afterMode': '100644', 'afterSha256': '0f7267de30e62e246fa8d32a5c1472667458b94ecdb117770a52f2f954ccbe29'}, {'path': 'apps/web/components/catalog/PriceTrend.tsx', 'beforeMode': '100644', 'beforeSha256': 'b30d7186c70106e57367538014c0f2f4a2475a3df225ef6cc2bc5c2b46610e81', 'afterMode': '100644', 'afterSha256': 'db54b99e4fc7cbc85d9d70b2623e5870434201ca3d2e1c0d34e5ccf29741ba89'}, {'path': 'apps/web/components/catalog/ShareLinkButton.tsx', 'beforeMode': '100644', 'beforeSha256': '78c6915b287d53376085ffb1ca471450e0201fdf46502d3d5049d85ef9330a83', 'afterMode': '100644', 'afterSha256': '912351a87a531ae4c33e8785461ed10b6353ff5fbed12b91a59964ea3e26b894'}, {'path': 'apps/web/components/catalog/green-corner-load-more-action.tsx', 'beforeMode': '100644', 'beforeSha256': '51fd5d03c4514ce3eb555ccc61710f8432baa197c6c90c7250ec4027156439b6', 'afterMode': '100644', 'afterSha256': '5bf77e6de5e9145081d56454ab10a00bbecca7f2d8d8d9145f775e72b9dda8d5'}, {'path': 'apps/web/components/catalog/useSavedCalculationPreview.ts', 'beforeMode': '100644', 'beforeSha256': '37cdc381493bd64bc7360c93bbe4c553d445e1c03b1c7f48905ceb69d0ffd7fc', 'afterMode': '100644', 'afterSha256': 'fc801e0550b54e6d697d5f432bbb101b79e045c7cbab03fea0d72c84595422f2'}, {'path': 'apps/web/components/dealers/DealerOfferMarkets.tsx', 'beforeMode': '100644', 'beforeSha256': '83f5b5fefb361dc21caeec7fe17e305c0703cc08e0a6ede7ae0dc08aac54a273', 'afterMode': '100644', 'afterSha256': '0d86541ee41604c138f4aac165f93c23ff5df93ea02f40dbf5e76e12dbd00c84'}, {'path': 'apps/web/instrumentation.ts', 'beforeMode': '100644', 'beforeSha256': 'dadf29645f2bc644dbc246f11d204cb7ab6a00d7b7836123326a83b7c9d77206', 'afterMode': '100644', 'afterSha256': '650db75b6e3d53c8da8032c74288bd3f6165f59bc1ed15d8718f125d228f00b9'}, {'path': 'apps/web/lib/catalog/card-city-delivery.ts', 'beforeMode': '100644', 'beforeSha256': 'f28d9e9f1c4377fbbd53323745e33c8de6dd72a538e87a24ba3200b8ab469c8b', 'afterMode': '100644', 'afterSha256': '8a19da817ff7dd2b23a95d9a42a4d2f17494440f1a0290fd0982ec6c93f9dbce'}, {'path': 'apps/web/lib/catalog/display-enrichment.ts', 'beforeMode': '100644', 'beforeSha256': '6fe14ae813236d430897fe849fad5385c20fbd489ed358c0349a2fc1d117e38a', 'afterMode': '100644', 'afterSha256': 'ed480a3d409ea9570e20bad80dd3af6d122a7bab9e10529fbe57fa0c65e47f19'}, {'path': 'apps/web/lib/catalog/display-identity.ts', 'beforeMode': '100644', 'beforeSha256': '47b1560400108f1ef051284ed6886e3b98d5d78955d75c7974ee00e7f02e904f', 'afterMode': '100644', 'afterSha256': '2e833e35207b3d314ccef0212045c39f4b6665ef480f206e03d8386c7a459c6c'}, {'path': 'apps/web/lib/catalog/editorial.ts', 'beforeMode': '100644', 'beforeSha256': '614386a39756443b6ed4bd1ef4ea0a9d6e70986ff832db899b52101f58d0aef0', 'afterMode': '100644', 'afterSha256': '93b34151707f521bf73cda03d26c20a998350ed4934d44dcc0842da5f4525978'}, {'path': 'apps/web/lib/catalog/green-corner.ts', 'beforeMode': '100644', 'beforeSha256': '313c81f94dd3d016b1a17556e4f6212a16249af1cf95745f905944977bb20167', 'afterMode': '100644', 'afterSha256': '9007b63ccbf89b3c78ca2e387af106bbffbe3c0202b698b51e5f5e4484f4b8db'}, {'path': 'apps/web/lib/catalog/green-detail-presentation.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '75f4b490bc0f28fd04a3fff59801d2c5935886230fb0f278f6b7e473d5644194'}, {'path': 'apps/web/lib/catalog/green-local-reader.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '871aa606d2629a8e9a4a52b4e8b1eabbd9a6f8e13154a2580bb7a96008fb9e6b'}, {'path': 'apps/web/lib/catalog/green-prepared-guard.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'fdc02d42ceaa419134aadcd2e06cf8a6577305d0e52290274259a2c3df731425'}, {'path': 'apps/web/lib/catalog/green-saved-recommendations.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '52de36fb26109449519a08ef8dc98ff21d9bdea03f38acd4f6b2957082f94527'}, {'path': 'apps/web/lib/catalog/japan-delivered-preview.ts', 'beforeMode': '100644', 'beforeSha256': '1b74af472cbfd2934cf97cb65b832bbab134b966d17c03b316c754b53bccb4c3', 'afterMode': '100644', 'afterSha256': '00134b267462de84d7a9ed4a514e8be8ed8390ea75f5225deefc90c663cdc5c0'}, {'path': 'apps/web/lib/catalog/live-business-pricing.ts', 'beforeMode': '100644', 'beforeSha256': '2b79f0e9530e809805af50175e32a4c563af92a98001a715a3967d1b7fa0288b', 'afterMode': '100644', 'afterSha256': '6e2c1c921b9c164982bc51bf763ebd91146bb3af3c44834e80e8cb6f74bc2550'}, {'path': 'apps/web/lib/catalog/management-knowledge.ts', 'beforeMode': '100644', 'beforeSha256': '4f76cc185bf83039ece391ca560a8546cbeea5b67e7b7283094ae1b277574b4b', 'afterMode': '100644', 'afterSha256': 'e88697472dad411e172d51f00e23f20d417a8d71f485ba4b1dc1722a4b24d3e9'}, {'path': 'apps/web/lib/catalog/management-previews.ts', 'beforeMode': '100644', 'beforeSha256': 'd62edf2948a91a3bd8c86d7291cf9b1bc9dbbf4aaa247f5dbd7ce26d8a408b66', 'afterMode': '100644', 'afterSha256': '6cd3f090f311a5ac77d731bcb15af2757dc0c30b3c42027c2fda9f362e65682a'}, {'path': 'apps/web/lib/catalog/offer-display-data.ts', 'beforeMode': '100644', 'beforeSha256': '1f14dd096298af67eaa450ed7b3261fd0ad66806a70d5b83b60070bc7bbdf203', 'afterMode': '100644', 'afterSha256': 'e8f8af43b94d5fe5505f8e7d7564fd8af34d100eccf43fc29fa2c9202de53b90'}, {'path': 'apps/web/lib/catalog/offer-metadata.ts', 'beforeMode': '100644', 'beforeSha256': '43c19ce1def163ef3db702237ada1d314b5a3a0c0f12d5a6ddb147d3dce26392', 'afterMode': '100644', 'afterSha256': 'ec47c78ccf0a48e4133992d71051a70349c2705134a97fb6cf40a7ccdf06b1b6'}, {'path': 'apps/web/lib/catalog/offer-page-data.ts', 'beforeMode': '100644', 'beforeSha256': '41983e4fc43b81e4c69f0c29835cb866c1871918f0c81af39b4cb71abaf3c971', 'afterMode': '100644', 'afterSha256': '1ddf981c8b2511070dd69b81beae6d8e11371072a45f7e5262e20fcfffd15b6c'}, {'path': 'apps/web/lib/catalog/offer-parameter-draft.ts', 'beforeMode': '100644', 'beforeSha256': '175eeee1ec96b2b12172cd95ef26e0dcc03eb142219b1925da3728a09fc34e54', 'afterMode': '100644', 'afterSha256': 'e44ca4e3682905ae03fbb4d4bb196ae44909ae2666f424077819a5b22bf84dc0'}, {'path': 'apps/web/lib/catalog/offer-share.ts', 'beforeMode': '100644', 'beforeSha256': 'e1152aa4a50f4373bd006a3d2d96b7faa3f79a9530eb4867451327470cf60081', 'afterMode': '100644', 'afterSha256': '8212d91d223c16a8798c622cb34b0fa68eb3a87ff8a068e0cb0fdc5f10517c75'}, {'path': 'apps/web/lib/catalog/offer-url.ts', 'beforeMode': '100644', 'beforeSha256': 'e35fda0595c2788a05820c5d1f57d0b748627a5081d55bcff09b51afc27afb7f', 'afterMode': '100644', 'afterSha256': '4899064b4f399608d851effe0faeda4403c5f5e6c3c21d1c0883e894fff82bf1'}, {'path': 'apps/web/lib/catalog/presentation.ts', 'beforeMode': '100644', 'beforeSha256': '512109a47594be2d3a6a3e5179df02165114e4aebaecdd47c0132c9f297424c4', 'afterMode': '100644', 'afterSha256': '80f978289de7236f8687803f778f1a0e0cacaff658b12b74892d33b25207bbd5'}, {'path': 'apps/web/lib/catalog/safe-public-pricing.ts', 'beforeMode': '100644', 'beforeSha256': '9f0483a4f16c813d5c423304491d29879725b5f66c7b824582bfacd71061c96c', 'afterMode': '100644', 'afterSha256': '78abba022aba4f322b059a2f16f37dea3f3f41f7bfff1c22465d2632f333d5b8'}, {'path': 'apps/web/lib/catalog/saved-calculation-previews.ts', 'beforeMode': '100644', 'beforeSha256': 'f5bfbb98e37a7ff4916d4a064017dc41f19d9cc386f8c03e36c29120e88be5ba', 'afterMode': '100644', 'afterSha256': 'ff73124b34eac87c9c4bb4445262a699367fea65c2815069ecd98c0b99ccc2a4'}, {'path': 'apps/web/lib/catalog/short-share.ts', 'beforeMode': '100644', 'beforeSha256': 'a20c4be26cef93097fc69772ba5cd549e7b00306860804b82bb5aaac44dfcbe5', 'afterMode': '100644', 'afterSha256': 'bff662348676d28ab46d5d9e14304665e7f9a21f7dd0cf1835f630c527fafe91'}, {'path': 'apps/web/lib/catalog/source-table-displacement.ts', 'beforeMode': '100644', 'beforeSha256': '3768ea039694c69e4bd14840d18b390892ab8a403bb8060190d00ce59562dc32', 'afterMode': '100644', 'afterSha256': '98b0fc88b2123a8eb545906f742907e409c3fa0681ad5342ddec13fc643e2eb8'}, {'path': 'apps/web/lib/catalog/spec-normalization.ts', 'beforeMode': '100644', 'beforeSha256': '0662cbbf729d4a3aadcfadd75f60c49237f3ec48bf6614972b059f8e2a8b2cf6', 'afterMode': '100644', 'afterSha256': 'af7a116170a9034ea2d10b99e13fec392c078a7e68ac63fbbcc4403778aaf89c'}, {'path': 'apps/web/lib/catalog/storage.ts', 'beforeMode': '100644', 'beforeSha256': '2ea89850ffe157029b84d5219920ade58547a15c61b702db6cf73d3032ace28c', 'afterMode': '100644', 'afterSha256': '195eb543f9b2aa80ee7e09031029a58d2966a28b96d9bdc32594af5d8db04855'}, {'path': 'apps/web/lib/encyclopedia/calculation-index.ts', 'beforeMode': '100644', 'beforeSha256': 'e1deceebdaae7598d357879e286cb51a84ea9e3aeeb8677881dad065fe71d2c7', 'afterMode': '100644', 'afterSha256': 'b7ca1d5971e88151c583ac6e54f1c07b751f3d397d836b7b8926ad322567d43e'}, {'path': 'scripts/catalog-next/green-generation.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '02882965dc1d0ddddc54f3c58513e495b77ab03757344c16840c85d911ff9492'}, {'path': 'scripts/catalog-next/green-query-index.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '4db8945c8a98e6f382fc2ef95936965bdd3346ec9c783d1f33e119e4a0da881b'}, {'path': 'tests/browser/green-local-reader-fixture.tsx', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'f45b35f318af45d6187478f94e89335bf41809f116d31de79c1c71cae9a238b0'}, {'path': 'tests/browser/green-local-reader.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '8800ff3929457a4a854172b646a1852013853cae64b221daa5b575bc999d8ddf'}, {'path': 'tests/green-local-reader.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'e0aeaabfee5579a9df8e8a0948c1023c99b3338e6e7f0b897e67c20e511919d0'}, {'path': 'tests/helpers/green-local-reader-fixture.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '32ced5993058ba797eb97a75125cdd58537a7e87f18395ad80f47f1915eb28c9'}]
+GREEN_LOCAL_CODE_FILES = {row['path'] for row in GREEN_LOCAL_REVIEWED_FILES}
+GREEN_LOCAL_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'catalog-green-local-source-v1', 'retainedRuntime': '1d5bb7455c162a65bf06e1b20f392122badfad66', 'runtimeSha': '9b98ec1b67a6cbdca2c80f7fe59131972c7c3372', 'runtimeTree': 'f693d41ad41abef2a5f4d3bd80f9016e9d6110ae', 'runtimeDiffSha256': '50645175dc5a6afc16a4ce4f6a358b01759f37e52f20d37955fa130aea80629e', 'manifestSha256': '99c4228d5d7e1630427c2718315bfcd847f9938d53a3a62490f0eda7b21d2c0a', 'files': 58}
+GREEN_LOCAL_PRICING_ORIGINALS = {'apps/web/lib/catalog/live-business-pricing.ts': '2b79f0e9530e809805af50175e32a4c563af92a98001a715a3967d1b7fa0288b', 'apps/web/lib/catalog/editorial.ts': '614386a39756443b6ed4bd1ef4ea0a9d6e70986ff832db899b52101f58d0aef0', 'apps/web/lib/encyclopedia/calculation-index.ts': 'e1deceebdaae7598d357879e286cb51a84ea9e3aeeb8677881dad065fe71d2c7'}
+GREEN_LOCAL_ROOT = Path('/opt/avtocena/catalog-green')
+GREEN_LOCAL_MOUNT = '/run/avtocena-green-catalog'
+GREEN_SOURCE_SCOPE_SHA256 = '56231302b07461c1692ad70f3bebe8f5ae3ab62091c24765a96b0b6332afb2ec'
+
+CODE_SCOPE_FILES = {GREEN_LOCAL_CODE_SCOPE: GREEN_LOCAL_CODE_FILES, UAE_LOCAL_CODE_SCOPE: UAE_LOCAL_CODE_FILES, KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
                     JAPAN_CODE_SCOPE: JAPAN_CODE_FILES, JAPAN_COMPLETION_CODE_SCOPE: JAPAN_COMPLETION_CODE_FILES,
                     JAPAN_COMPLETION_V2_CODE_SCOPE: JAPAN_COMPLETION_V2_CODE_FILES,
                     JAPAN_USABILITY_CODE_SCOPE: JAPAN_USABILITY_CODE_FILES,
@@ -1636,7 +1656,7 @@ def backend(raw):
     return int(found[0])
 
 
-def response_json(port, route, timeout=30, korea_target=None, uae_target=None):
+def response_json(port, route, timeout=30, korea_target=None, uae_target=None, green_target=None):
     connection = http.client.HTTPConnection('127.0.0.1', port, timeout=timeout)
     try:
         connection.request('GET', route, headers={'Host': 'avtocena.com', 'Accept': 'application/json', 'Connection': 'close'})
@@ -1651,6 +1671,10 @@ def response_json(port, route, timeout=30, korea_target=None, uae_target=None):
             target=checked_uae_target(uae_target)
             need(response.getheader('x-avtocena-uae-generation') == target['generationId']
                  and response.getheader('x-avtocena-uae-manifest') == target['manifestSha256'], 'uae_response_generation')
+        if green_target is not None:
+            target=checked_green_target(green_target)
+            need(response.getheader('x-avtocena-green-generation') == target['generationId']
+                 and response.getheader('x-avtocena-green-manifest') == target['manifestSha256'], 'green_response_generation')
         return json.loads(raw)
     finally:
         connection.close()
@@ -2046,6 +2070,429 @@ def uae_live_passed(report,plan,oracle_sha):
         return False
 
 
+
+def green_local_binding_ready():
+    proof, rows = GREEN_LOCAL_EXACT_SOURCE_PROOF, GREEN_LOCAL_REVIEWED_FILES
+    if not (isinstance(proof, dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
+            and proof.get('version') == 1 and proof.get('kind') == 'catalog-green-local-source-v1'
+            and proof.get('retainedRuntime') == GREEN_LOCAL_RETAINED and type(proof.get('files')) is int
+            and proof['files'] > 0 and len(rows) == proof['files'] and len(GREEN_LOCAL_CODE_FILES) == len(rows)
+            and GREEN_LOCAL_REQUIRED_FILES <= GREEN_LOCAL_CODE_FILES
+            and all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{40}', proof[key]) for key in ('runtimeSha','runtimeTree'))
+            and proof['runtimeSha'] != GREEN_LOCAL_RETAINED
+            and all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', proof[key]) for key in ('runtimeDiffSha256','manifestSha256'))):
+        return False
+    for row in rows:
+        if not (isinstance(row,dict) and set(row) == {'path','beforeMode','afterMode','beforeSha256','afterSha256'}
+                and isinstance(row.get('path'),str) and row['path'] and not row['path'].startswith('/')
+                and not re.search(r'[\x00-\x1f\x7f\\]',row['path']) and all(part not in ('','.','..') for part in row['path'].split('/'))):
+            return False
+        for prefix in ('before','after'):
+            if not ((row[prefix+'Mode'] is None and row[prefix+'Sha256'] is None) or
+                    row[prefix+'Mode'] in ('100644','100755') and isinstance(row[prefix+'Sha256'],str)
+                    and re.fullmatch(r'[a-f0-9]{64}',row[prefix+'Sha256'])):
+                return False
+        if row['beforeMode'] == row['afterMode'] and row['beforeSha256'] == row['afterSha256']:
+            return False
+    return [row['path'] for row in rows] == sorted(GREEN_LOCAL_CODE_FILES) and sha(json.dumps(rows,separators=(',',':')).encode()) == proof['manifestSha256']
+
+
+def green_local_identity(plan):
+    return green_local_binding_ready() and isinstance(plan,dict) and plan.get('codeScope') == GREEN_LOCAL_CODE_SCOPE and \
+        plan.get('retainedRuntime') == GREEN_LOCAL_RETAINED and all(plan.get(key) == GREEN_LOCAL_EXACT_SOURCE_PROOF[key]
+            for key in ('runtimeSha','runtimeTree','runtimeDiffSha256')) and \
+        plan.get('acceptancePolicy') == GREEN_LOCAL_TIMING_POLICY and 'countAcceptance' not in plan
+
+
+def green_local_plan(plan):
+    return green_local_identity(plan) and isinstance(plan.get('runtimeFiles'),list) and \
+        len(plan['runtimeFiles']) == len(GREEN_LOCAL_CODE_FILES) and all(isinstance(name,str) for name in plan['runtimeFiles']) and \
+        set(plan['runtimeFiles']) == GREEN_LOCAL_CODE_FILES
+
+
+def green_observed_timing(plan):
+    return code_update(plan) and green_local_identity(plan)
+
+
+def green_timing_fields(value):
+    return isinstance(value,dict) and value.get('timingPolicy') == GREEN_LOCAL_TIMING_POLICY and \
+        value.get('speedGateRequired') is False and 'speedPassed' in value and value['speedPassed'] is None and \
+        value.get('timingObserved') is True
+
+
+def checked_green_target(value):
+    need(isinstance(value,dict) and set(value) == {'generationId','manifestSha256'} and
+         isinstance(value.get('generationId'),str) and re.fullmatch(r'gen_green_[1-9][0-9]*_[1-9][0-9]*',value['generationId']) and
+         isinstance(value.get('manifestSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['manifestSha256']), 'green_target')
+    return dict(value)
+
+
+def green_local_source_passed(value,plan):
+    exact=GREEN_LOCAL_EXACT_SOURCE_PROOF
+    return green_local_plan(plan) and isinstance(value,dict) and set(value) == set(exact) and all(
+        type(value[key]) is type(expected) and value[key] == expected for key,expected in exact.items())
+
+
+def green_local_fixture_passed(value,plan):
+    names=[str(width)+'-'+kind+'.png' for width in (390,1440) for kind in ('catalog','detail')]
+    return green_local_plan(plan) and isinstance(value,dict) and value.get('version') == 1 and \
+        value.get('kind') == 'green-local-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture' and value.get('runtimeSha') == plan.get('runtimeSha') and value.get('runtimeTree') == plan.get('runtimeTree') and \
+        value.get('reviewedManifestSha256') == GREEN_LOCAL_EXACT_SOURCE_PROOF['manifestSha256'] and value.get('passed') is True and \
+        isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) and value.get('cases') == 6 and \
+        isinstance(value.get('screenshots'),list) and len(value['screenshots']) == 4 and all(isinstance(row,dict) and row.get('name') == names[index] and
+            isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']) and type(row.get('bytes')) is int and row['bytes'] > 24
+            for index,row in enumerate(value['screenshots']))
+
+
+
+def checked_green_manifest(manifest, target):
+    """Validate the actual Green builder contract, including its complete raw
+    source proof. The installed manifest contains SOURCE.json inline; its
+    descriptor binds those same bytes kept in the private generation archive."""
+    target=checked_green_target(target)
+    need(isinstance(manifest,dict) and manifest.get('version') == 1 and manifest.get('schemaVersion') == 1
+         and manifest.get('kind') == 'green-local-generation-v1' and manifest.get('market') == 'green'
+         and manifest.get('vehicleMarket') == 'japan' and 'minimumYear' in manifest and manifest['minimumYear'] is None
+         and manifest.get('generationId') == target['generationId'] and manifest.get('prepared') is True
+         and manifest.get('published') is False and manifest.get('activationAuthorized') is False
+         and manifest.get('pricingRuntimeSha') == GREEN_LOCAL_RETAINED
+         and isinstance(manifest.get('greenBundledKnowledgeReceiptSha256'),str)
+         and re.fullmatch(r'[a-f0-9]{64}',manifest['greenBundledKnowledgeReceiptSha256'])
+         and type(manifest.get('rows')) is int and 0 <= manifest['rows'] <= 9007199254740991
+         and type(manifest.get('sourceRows')) is int and manifest['rows'] <= manifest['sourceRows'] <= 9007199254740991,
+         'green_manifest')
+    source=manifest.get('source');need(isinstance(source,dict), 'green_source')
+    identity=source.get('sourceIdentity');proof=source.get('paginationProof')
+    need(set(source) == {'version','kind','market','sourceRoot','sourceIdentity','sourceCollectionSha','sourceObservedAt','captureComplete','paginationProof'}
+         and source.get('version') == 1 and source.get('kind') == 'green-generation-source-v1'
+         and source.get('market') == 'green' and source.get('captureComplete') is True
+         and isinstance(identity,dict) and set(identity) == {'runId','attempt','revision'}
+         and all(isinstance(identity.get(key),str) and re.fullmatch(r'[1-9][0-9]*',identity[key]) for key in ('runId','attempt'))
+         and isinstance(identity.get('revision'),str) and re.fullmatch(r'[a-f0-9]{40}',identity['revision'])
+         and source.get('sourceRoot') == 'catalog/market-rebuild/v1/green/runs/'+identity['runId']+'/'+identity['attempt']+'/source/'
+         and isinstance(source.get('sourceCollectionSha'),str) and re.fullmatch(r'[a-f0-9]{64}',source['sourceCollectionSha'])
+         and source.get('sourceObservedAt') == manifest.get('sourceObservedAt'), 'green_source')
+    for key in ('sourceObservedAt','pricingAsOf'):
+        value=manifest.get(key)
+        need(isinstance(value,str) and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z',value), 'green_manifest_time')
+        try: datetime.datetime.fromisoformat(value.replace('Z','+00:00'))
+        except ValueError: need(False, 'green_manifest_time')
+    need(manifest['sourceObservedAt'] <= manifest['pricingAsOf'], 'green_manifest_time')
+    count=manifest['sourceRows'];pages=max(1,(count+49)//50)
+    need(isinstance(proof,dict) and proof.get('version') == 1 and proof.get('kind') == 'green-declared-stock-pagination-proof-v1'
+         and proof.get('scopeSha256') == GREEN_SOURCE_SCOPE_SHA256 and type(proof.get('pageSize')) is int and proof['pageSize'] == 50
+         and all(type(proof.get(key)) is int and proof[key] == count for key in ('providerReportedCount','rawRows','uniqueSourceIds'))
+         and type(proof.get('pageCount')) is int and proof['pageCount'] == pages
+         and all(proof.get(key) is True for key in ('fixedRequestScope','stableTotalCount','exactPageCardinality','uniqueIds'))
+         and type(proof.get('terminalOffset')) is int and proof['terminalOffset'] == (pages-1)*50
+         and type(proof.get('terminalRows')) is int and proof['terminalRows'] == count-(pages-1)*50
+         and proof.get('upstreamAtomicSnapshot') is False, 'green_source_pagination')
+    need(all(isinstance(manifest.get(key),str) and re.fullmatch(r'[a-f0-9]{64}',manifest[key]) for key in
+             ('contextReceiptSha256','pricingReceiptSha256','sourceSnapshotSha256','filterSemanticsSha256')),
+         'green_manifest_digest')
+    files=manifest.get('files');need(isinstance(files,dict), 'green_manifest_files')
+    required={'details':'details.sqlite','query':'query.sqlite','semantics':'FILTER_SEMANTICS.json','fx':'FX_RECEIPT.json',
+              'context':'RUNTIME_CONTEXT.json','source':'SOURCE.json','normalized':'NORMALIZED.json',
+              'reconciliation':'RECONCILIATION.json','dispositions':'DISPOSITIONS.ndjson'}
+    need(set(files) == set(required), 'green_manifest_files')
+    for key,name in required.items():
+        row=files[key]
+        need(isinstance(row,dict) and set(row) == {'name','bytes','sha256'} and row.get('name') == name
+             and type(row.get('bytes')) is int and (row['bytes'] > 0 or name == 'DISPOSITIONS.ndjson' and row['bytes'] == 0 and count == 0)
+             and isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']), 'green_manifest_file')
+    source_raw=json_bytes(source)
+    need(files['source']['bytes'] == len(source_raw) and files['source']['sha256'] == sha(source_raw), 'green_source_descriptor')
+    if count == 0:
+        need(files['dispositions']['bytes'] == 0 and files['dispositions']['sha256'] == sha(b''), 'green_empty_dispositions')
+    reconciliation=manifest.get('reconciliation')
+    need(isinstance(reconciliation,dict) and reconciliation.get('version') == 1
+         and reconciliation.get('kind') == 'green-generation-reconciliation-v1' and reconciliation.get('market') == 'green'
+         and reconciliation.get('generationId') == target['generationId'] and reconciliation.get('allInputRowsAccountedFor') is True
+         and reconciliation.get('sourceRows') == count and reconciliation.get('processedRows') == count
+         and reconciliation.get('admittedRows') == manifest['rows'] and type(reconciliation.get('excludedRows')) is int
+         and reconciliation['excludedRows'] == count-manifest['rows'] and reconciliation.get('sourceApiCalls') == 0
+         and reconciliation.get('otherMarketsWritten') is False and reconciliation.get('missingValuesInvented') is False,
+         'green_reconciliation')
+    return manifest
+
+
+def read_green_generation_manifest(target):
+    target=checked_green_target(target)
+    directory=GREEN_LOCAL_ROOT / 'generations' / target['generationId'];info=directory.lstat()
+    need(stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode) and info.st_uid == 0
+         and stat.S_IMODE(info.st_mode) in (0o555,0o755), 'green_generation_directory')
+    manifest_file=directory / 'GENERATION.json';info=manifest_file.lstat()
+    need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1
+         and stat.S_IMODE(info.st_mode) in (0o400,0o444) and 0 < info.st_size <= 1024*1024, 'green_manifest_file')
+    raw=manifest_file.read_bytes();need(len(raw) == info.st_size and sha(raw) == target['manifestSha256'], 'green_manifest_hash')
+    return checked_green_manifest(json.loads(raw),target)
+
+
+def read_green_local_target():
+    for directory in (GREEN_LOCAL_ROOT,GREEN_LOCAL_ROOT / 'generations'):
+        info=directory.lstat()
+        need(stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode) and info.st_uid == 0
+             and stat.S_IMODE(info.st_mode) in (0o555,0o755), 'green_directory')
+    pointer=GREEN_LOCAL_ROOT / 'accepted.json';info=pointer.lstat()
+    need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1
+         and stat.S_IMODE(info.st_mode) in (0o400,0o600) and 0 < info.st_size <= 4096, 'green_pointer')
+    raw=pointer.read_bytes();value=json.loads(raw)
+    need(isinstance(value,dict) and set(value) == {'version','kind','market','current','rollback'}
+         and value.get('version') == 1 and value.get('kind') == 'green-local-accepted-v1' and value.get('market') == 'green', 'green_pointer')
+    target=checked_green_target(value.get('current'))
+    if value.get('rollback') is not None: checked_green_target(value['rollback'])
+    read_green_generation_manifest(target)
+    need(pointer.read_bytes() == raw, 'green_pointer_changed')
+    return target
+
+
+def assert_green_preserved_targets(plan):
+    need(read_green_local_target() == checked_green_target(plan.get('greenTarget')), 'green_target_changed')
+    checked_green_knowledge_binding(plan['greenTarget'],plan.get('greenBundledKnowledge'))
+    need(read_korea_local_target() == checked_korea_target(plan.get('preservedKoreaTarget')), 'green_korea_target_changed')
+    need(read_uae_local_target() == checked_uae_target(plan.get('preservedUaeTarget')), 'green_uae_target_changed')
+
+
+def add_green_local_mount(plan,env,mounts,binds,candidate_env):
+    need(green_observed_timing(plan), 'green_mount_scope');assert_green_preserved_targets(plan)
+    for market,root,mount in (('korea',KOREA_LOCAL_ROOT,KOREA_LOCAL_MOUNT),('uae',UAE_LOCAL_ROOT,UAE_LOCAL_MOUNT)):
+        retained=[row for row in mounts if row.get('Destination') == mount]
+        entry='CATALOG_'+market.upper()+'_LOCAL_ROOT'
+        need(env.get(entry) == mount and len(retained) == 1 and retained[0].get('Type') == 'bind'
+             and retained[0].get('Source') == str(root) and retained[0].get('RW') is False
+             and binds.count(str(root)+':'+mount+':ro') == 1 and candidate_env.count(entry+'='+mount) == 1,
+             'green_'+market+'_mount')
+    need('CATALOG_GREEN_LOCAL_ROOT' not in env and not any(row.get('Destination') == GREEN_LOCAL_MOUNT
+         or row.get('Source') == str(GREEN_LOCAL_ROOT) for row in mounts)
+         and not any(row.split('=',1)[0] == 'CATALOG_GREEN_LOCAL_ROOT' for row in candidate_env), 'green_mount_collision')
+    return (list(binds)+[str(GREEN_LOCAL_ROOT)+':'+GREEN_LOCAL_MOUNT+':ro'],
+            list(candidate_env)+['CATALOG_GREEN_LOCAL_ROOT='+GREEN_LOCAL_MOUNT])
+
+
+def green_local_pricing_passed(proof,plan):
+    p=proof.get('greenLocalPricingProjection') if isinstance(proof,dict) else None
+    return green_local_identity(plan) and isinstance(p,dict) and p.get('version') == 1 \
+        and p.get('kind') == 'green-local-pricing-projection-v1' and p.get('runtimeSha') == plan.get('runtimeSha') \
+        and p.get('retainedRuntime') == GREEN_LOCAL_RETAINED and p.get('reviewedManifestSha256') == GREEN_LOCAL_EXACT_SOURCE_PROOF['manifestSha256'] \
+        and p.get('originalPricingFiles') == GREEN_LOCAL_PRICING_ORIGINALS \
+        and all(p.get(key) is True for key in ('formulasUnchanged','chinaPricingUnchanged','koreaPricingUnchanged','uaePricingUnchanged','encyclopediaBytesPreserved')) \
+        and proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True \
+        and proof.get('runtimeSha') == plan.get('runtimeSha') and proof.get('runtimeTree') == plan.get('runtimeTree') \
+        and proof.get('pricingRuntimeSha') == '64c6338e0db23c8999096bceefbf113c0136fe15' \
+        and proof.get('pricingRuntimeTree') == 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3' \
+        and proof.get('retainedPricingToServingDiffSha256') == '6d9c5e4c9b78f3afb0297d0ddf84fe89f2b9dacf409fbce706b61214c7624060' \
+        and 'sharedPricingExportOnly' not in proof
+
+
+def green_local_image_passed(image,plan):
+    return isinstance(image,dict) and green_local_plan(plan) \
+        and image.get('protectedPathExceptions') == GREEN_LOCAL_PROTECTED_EXCEPTIONS \
+        and green_local_source_passed(image.get('greenLocalReviewedSource'),image) \
+        and green_local_fixture_passed(image.get('greenLocalFixtures'),image) \
+        and green_local_pricing_passed(image.get('servingCompatibility'),plan)
+
+
+GREEN_BUNDLED_SCOPES = ('/app/data/catalog/vehicle-encyclopedia-v2', '/app/data/catalog/knowledge-core',
+    '/app/data/catalog/power-reference/30-minute-power.json', '/app/data/catalog/power-knowledge/vehicles.json')
+GREEN_BUNDLED_ARCHIVES = (GREEN_BUNDLED_SCOPES[0]+'/chunks', GREEN_BUNDLED_SCOPES[1]+'/chunks',
+    GREEN_BUNDLED_SCOPES[0]+'/manifest.json', GREEN_BUNDLED_SCOPES[1]+'/manifest.json',
+    GREEN_BUNDLED_SCOPES[2], GREEN_BUNDLED_SCOPES[3])
+GREEN_BUNDLED_MAX_BYTES = 512 * 1024 * 1024
+
+
+def green_container_path(value):
+    need(isinstance(value,str) and value.startswith('/') and not value.startswith('//') and not re.search(r'[\x00-\x1f\x7f\\]',value)
+         and str(Path(value)) == value and not any(part in ('.','..') for part in value.split('/')), 'green_knowledge_path')
+    return Path(value)
+
+
+def green_knowledge_mount_guard(container):
+    """All effective and requested Docker mount representations are checked.
+    Read-only mounts still override Git data and are therefore rejected here."""
+    scopes=[Path(name) for name in GREEN_BUNDLED_SCOPES]
+    def destination(value):
+        target=green_container_path(value)
+        need(all(target != scope and target not in scope.parents and scope not in target.parents for scope in scopes),
+             'green_knowledge_mount_override')
+    need(isinstance(container,dict) and isinstance(container.get('Mounts'),list)
+         and isinstance(container.get('HostConfig'),dict) and isinstance(container.get('Config'),dict), 'green_knowledge_mounts')
+    for row in container['Mounts']:
+        need(isinstance(row,dict), 'green_knowledge_mounts');destination(row.get('Destination'))
+    config=container['HostConfig']
+    need(type(config.get('ReadonlyRootfs')) is bool, 'green_knowledge_rootfs')
+    binds=[] if config.get('Binds') is None else config['Binds']
+    need(isinstance(binds,list), 'green_knowledge_mounts')
+    for row in binds:
+        need(isinstance(row,str) and 2 <= len(row.split(':')) <= 3, 'green_knowledge_mounts')
+        destination(row.split(':')[1])
+    mounts=[] if config.get('Mounts') is None else config['Mounts']
+    need(isinstance(mounts,list), 'green_knowledge_mounts')
+    for row in mounts:
+        need(isinstance(row,dict) and ('Target' in row or 'Destination' in row)
+             and not ('Target' in row and 'Destination' in row and row['Target'] != row['Destination']), 'green_knowledge_mounts')
+        destination(row.get('Target',row.get('Destination')))
+    tmpfs={} if config.get('Tmpfs') is None else config['Tmpfs']
+    volumes={} if container['Config'].get('Volumes') is None else container['Config']['Volumes']
+    need(isinstance(tmpfs,dict) and isinstance(volumes,dict) and config.get('VolumesFrom') in (None,[]), 'green_knowledge_mounts')
+    for target in (*tmpfs,*volumes):destination(target)
+    return config['ReadonlyRootfs']
+
+
+def checked_green_bundled_knowledge(proof):
+    fields={'version','kind','runtimeSha','runtimeTree','imageId','gitInventorySha256','receiptSha256','files','bytes',
+        'verifiedArchiveFiles','verifiedArchiveBytes','archivesRead','rootFilesystemReadOnly','mountOverridesPresent','filesystemEqualityVerified'}
+    need(isinstance(proof,dict) and set(proof) == fields and proof.get('version') == 1
+         and proof.get('kind') == 'green-accepted-bundled-knowledge-v1'
+         and proof.get('runtimeSha') == GREEN_LOCAL_RETAINED and proof.get('runtimeTree') == GREEN_BUNDLED_RUNTIME_TREE
+         and proof.get('imageId') == GREEN_LOCAL_RETAINED_IMAGE
+         and proof.get('gitInventorySha256') == GREEN_BUNDLED_GIT_INVENTORY_SHA256
+         and isinstance(proof.get('receiptSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',proof['receiptSha256'])
+         and type(proof.get('files')) is int and proof['files'] == 143
+         and type(proof.get('verifiedArchiveFiles')) is int and proof['verifiedArchiveFiles'] == 157
+         and type(proof.get('archivesRead')) is int and proof['archivesRead'] == 6
+         and type(proof.get('bytes')) is int and type(proof.get('verifiedArchiveBytes')) is int
+         and 0 < proof['bytes'] <= proof['verifiedArchiveBytes'] <= GREEN_BUNDLED_MAX_BYTES
+         and type(proof.get('rootFilesystemReadOnly')) is bool and proof.get('mountOverridesPresent') is False
+         and proof.get('filesystemEqualityVerified') is True, 'green_knowledge_proof')
+    return proof
+
+
+def checked_green_knowledge_binding(target,proof):
+    proof=checked_green_bundled_knowledge(proof)
+    manifest=read_green_generation_manifest(target)
+    need(manifest['greenBundledKnowledgeReceiptSha256'] == proof['receiptSha256'], 'green_knowledge_generation_binding')
+    return manifest
+
+
+def green_archive_stat(response,filename,directory):
+    value=response.getheader('X-Docker-Container-Path-Stat')
+    need(isinstance(value,str) and 0 < len(value) <= 8192, 'green_knowledge_stat')
+    try:statistic=json.loads(base64.b64decode(value,validate=True))
+    except (ValueError,TypeError):need(False,'green_knowledge_stat')
+    # Docker's API uses Go FileMode: bit 31 is a directory; all other type
+    # flags, links and special modes are rejected rather than followed.
+    need(isinstance(statistic,dict) and statistic.get('name') == Path(filename).name
+         and type(statistic.get('size')) is int and statistic['size'] >= 0
+         and type(statistic.get('mode')) is int and statistic['mode'] & ~0o777 == ((1 << 31) if directory else 0)
+         and statistic.get('linkTarget') == '', 'green_knowledge_stat')
+    return statistic
+
+
+class GreenArchiveReader:
+    def __init__(self,response,budget):self.response=response;self.budget=budget
+    def read(self,size):
+        need(type(size) is int and size >= 0 and time.monotonic() < self.budget['deadline'], 'green_knowledge_archive_bound')
+        raw=self.response.read(min(size,64*1024,GREEN_BUNDLED_MAX_BYTES-self.budget['bytes']+1))
+        self.budget['bytes']+=len(raw)
+        need(self.budget['bytes'] <= GREEN_BUNDLED_MAX_BYTES and time.monotonic() < self.budget['deadline'], 'green_knowledge_archive_bound')
+        return raw
+
+
+def verify_green_bundled_knowledge(container):
+    """Hash exact Git-bound accepted FS inputs through read-only Docker archives.
+    Nothing is extracted, executed or written, and no file content is returned.
+    Whole chunk directories prove absence of extra reader-matching filenames."""
+    readonly=green_knowledge_mount_guard(container)
+    need(container.get('Image') == GREEN_LOCAL_RETAINED_IMAGE
+         and env_map(container).get('AVTOCENA_RELEASE_SHA') == GREEN_LOCAL_RETAINED
+         and re.fullmatch(r'[a-f0-9]{64}',container.get('Id','')), 'green_knowledge_runtime')
+    inventory=sorted(GREEN_BUNDLED_GIT_FILES+GREEN_BUNDLED_ANCILLARY_GIT_FILES,key=lambda row:row['path'])
+    need(len(inventory) == 157 and len(GREEN_BUNDLED_GIT_FILES) == 143
+         and len({row['path'] for row in inventory}) == 157
+         and canonical_sha(inventory) == GREEN_BUNDLED_GIT_INVENTORY_SHA256, 'green_knowledge_inventory')
+    expected={row['path']:row['gitBlobSha1'] for row in inventory};found={}
+    budget={'bytes':0,'deadline':time.monotonic()+120}
+    def request(method,filename):
+        need(time.monotonic() < budget['deadline'], 'green_knowledge_archive_bound')
+        connection=Docker();connection.timeout=min(30,max(1,budget['deadline']-time.monotonic()))
+        try:
+            connection.request(method,'/containers/'+container['Id']+'/archive?'+urlencode({'path':filename}))
+            response=connection.getresponse();need(response.status == 200, 'green_knowledge_archive_http')
+            return connection,response
+        except BaseException:connection.close();raise
+    parents=sorted({str(parent) for filename in GREEN_BUNDLED_ARCHIVES for parent in Path(filename).parents if str(parent) != '/'})
+    def ancestor_stats():
+        result={}
+        for filename in parents:
+            connection,response=request('HEAD',filename)
+            try:result[filename]=green_archive_stat(response,filename,True);need(response.read(1) == b'', 'green_knowledge_head_body')
+            finally:connection.close()
+        return result
+    try:
+        ancestors=ancestor_stats()
+        for filename in GREEN_BUNDLED_ARCHIVES:
+            directory=filename.endswith('/chunks');relative=filename.removeprefix('/app/')
+            chosen={name:oid for name,oid in expected.items() if name.startswith(relative+'/')} if directory else {relative:expected[relative]}
+            root=Path(filename).name;members={};root_seen=False
+            connection,response=request('GET',filename)
+            try:
+                statistic=green_archive_stat(response,filename,directory);reader=GreenArchiveReader(response,budget)
+                with tarfile.open(fileobj=reader,mode='r|') as archive:
+                    for member in archive:
+                        name=member.name.rstrip('/') if member.isdir() else member.name
+                        need(isinstance(name,str) and name and not name.startswith('/') and not re.search(r'[\x00-\x1f\x7f\\]',name)
+                             and all(part not in ('','.','..') for part in name.split('/')) and not member.linkname,
+                             'green_knowledge_archive_member')
+                        if directory and name == root and member.isdir():
+                            need(not root_seen and member.size == 0,'green_knowledge_archive_member');root_seen=True;continue
+                        full=relative+'/'+name[len(root)+1:] if directory and name.startswith(root+'/') else relative if not directory and name == root else None
+                        need(member.isfile() and full in chosen and full not in members
+                             and type(member.size) is int and 0 < member.size <= 64*1024*1024,
+                             'green_knowledge_archive_member')
+                        if not directory:need(member.size == statistic['size'], 'green_knowledge_archive_size')
+                        blob=hashlib.sha1(b'blob '+str(member.size).encode()+b'\0');digest=hashlib.sha256();size=0
+                        source=archive.extractfile(member);need(source is not None,'green_knowledge_archive_member')
+                        with source:
+                            for raw in iter(lambda:source.read(64*1024),b''):size+=len(raw);blob.update(raw);digest.update(raw)
+                        need(size == member.size and blob.hexdigest() == chosen[full], 'green_knowledge_file_hash')
+                        members[full]={'path':full,'gitBlobSha1':chosen[full],'bytes':size,'sha256':digest.hexdigest()}
+                    # Drain the tar stream, including buffered bytes, so a
+                    # concatenated archive cannot hide after an end marker.
+                    while True:
+                        trailing=archive.fileobj.read(64*1024)
+                        if not trailing:break
+                        need(not any(trailing), 'green_knowledge_archive_trailer')
+                need(set(members) == set(chosen) and (root_seen or not directory), 'green_knowledge_file_set')
+                found.update(members)
+            finally:connection.close()
+        need(set(found) == set(expected) and ancestor_stats() == ancestors, 'green_knowledge_files_changed')
+        selected=[found[row['path']] for row in GREEN_BUNDLED_GIT_FILES]
+        receipt={'version':1,'kind':'green-bundled-knowledge-v1','runtimeSha':GREEN_LOCAL_RETAINED,
+                 'runtimeTree':GREEN_BUNDLED_RUNTIME_TREE,'files':selected}
+        return checked_green_bundled_knowledge({'version':1,'kind':'green-accepted-bundled-knowledge-v1',
+            'runtimeSha':GREEN_LOCAL_RETAINED,'runtimeTree':GREEN_BUNDLED_RUNTIME_TREE,'imageId':GREEN_LOCAL_RETAINED_IMAGE,
+            'gitInventorySha256':GREEN_BUNDLED_GIT_INVENTORY_SHA256,'receiptSha256':canonical_sha(receipt),
+            'files':len(selected),'bytes':sum(row['bytes'] for row in selected),'verifiedArchiveFiles':len(found),
+            'verifiedArchiveBytes':sum(row['bytes'] for row in found.values()),'archivesRead':len(GREEN_BUNDLED_ARCHIVES),
+            'rootFilesystemReadOnly':readonly,'mountOverridesPresent':False,'filesystemEqualityVerified':True})
+    except ReleaseError:raise
+    except Exception:need(False,'green_knowledge_archive_read')
+
+
+def green_live_passed(report,plan,oracle_sha,rows=None):
+    try:
+        empty=report.get('emptyComplete')
+        detail=(empty is True and report.get('detailCase') == 'not_applicable_complete_empty' and 'sameCityDetailPassed' in report
+                and report['sameCityDetailPassed'] is None) or (empty is False and report.get('detailCase') in ('priced','unpriced')
+                and report.get('sameCityDetailPassed') is True)
+        checked=report.get('checkedAt');valid_time=isinstance(checked,str) and datetime.datetime.fromisoformat(checked.replace('Z','+00:00')).tzinfo is not None
+        return isinstance(report,dict) and report.get('version') == 1 and report.get('kind') == 'green-local-browser-v1' \
+            and report.get('codeScope') == GREEN_LOCAL_CODE_SCOPE and green_timing_fields(report) and report.get('passed') is True \
+            and report.get('release') == plan['runtimeSha'] and report.get('nonce') == plan['nonce'] \
+            and report.get('generationManifestSha256') == plan['generationManifestSha256'] and report.get('oracleSha256') == oracle_sha \
+            and isinstance(oracle_sha,str) and re.fullmatch(r'[a-f0-9]{64}',oracle_sha) \
+            and checked_green_target(report.get('greenTarget')) == checked_green_target(plan.get('greenTarget')) \
+            and all(report.get(key) is True for key in ('catalogPassed','filterPassed','paginationPassed','identityPassed',
+                'readOnlyBrowserFence','generationPinnedPassed','backNavigationPassed')) and detail and valid_time \
+            and (rows is None or type(rows) is int and rows >= 0 and empty == (rows == 0)) \
+            and all(type(report.get(key)) is int and report[key] == 0 for key in ('productionMutations','directSupplierApiRequests','unexpectedRequests')) \
+            and type(report.get('apiRequests')) is int and 6 <= report['apiRequests'] <= 32 \
+            and type(report.get('siteRequests')) is int and report['apiRequests'] <= report['siteRequests'] <= 256 \
+            and type(report.get('elapsedMs')) in (int,float) and math.isfinite(report['elapsedMs']) and 0 <= report['elapsedMs'] <= 240000
+    except (ReleaseError,KeyError,TypeError,ValueError,AttributeError):
+        return False
+
+
 def japan_observed_timing(plan):
     return code_update(plan) and code_scope(plan) == JAPAN_STABILITY_CODE_SCOPE and \
         plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY
@@ -2123,6 +2570,8 @@ def serving_pricing_compatibility_passed(proof, plan):
     """Only the exact admitted-pricing profile may present the fixed byte proof."""
     if not isinstance(proof, dict) or not isinstance(plan, dict):
         return False
+    if plan.get('codeScope') == GREEN_LOCAL_CODE_SCOPE:
+        return green_local_pricing_passed(proof,plan)
     if plan.get('codeScope') == KOREA_LOCAL_CODE_SCOPE:
         return korea_local_pricing_passed(proof,plan)
     if plan.get('codeScope') == UAE_LOCAL_CODE_SCOPE:
@@ -4048,6 +4497,19 @@ def accepted_reference_receipt(reference):
                 'sourceCursor': 'sourceCursor', 'sourceObservedAt': 'sourceObservedAt'}
     need(all(reference.get(left) == receipt.get(right) and left in reference and right in receipt
              for left, right in bindings.items()), 'predecessor_reference')
+    if receipt.get('release') == GREEN_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') or receipt.get('codeScope') == GREEN_LOCAL_CODE_SCOPE:
+        if any(key in receipt for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId')):
+            need(green_local_binding_ready() and receipt.get('transition') == 'code-update'
+                 and receipt.get('codeScope') == GREEN_LOCAL_CODE_SCOPE and receipt.get('acceptancePolicy') == GREEN_LOCAL_TIMING_POLICY
+                 and 'countAcceptance' not in receipt and receipt.get('release') == GREEN_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']
+                 and receipt.get('retainedRuntimeSha') == GREEN_LOCAL_RETAINED and receipt.get('retainedImageId') == GREEN_LOCAL_RETAINED_IMAGE,
+                 'green_code_receipt')
+            checked_green_target(receipt.get('greenTarget'))
+            need(type(receipt.get('greenRows')) is int and 0 <= receipt['greenRows'] <= 9007199254740991,
+                 'green_code_receipt')
+            checked_green_bundled_knowledge(receipt.get('greenBundledKnowledge'))
+            checked_korea_target(receipt.get('preservedKoreaTarget'))
+            checked_uae_target(receipt.get('preservedUaeTarget'))
     if receipt.get('release') == UAE_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') or receipt.get('codeScope') == UAE_LOCAL_CODE_SCOPE:
         if any(key in receipt for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId')):
             need(uae_local_binding_ready() and receipt.get('transition') == 'code-update'
@@ -4205,6 +4667,17 @@ def japan_sanctions_ui_report_binding_passed(report, required):
 
 def validate_plan(plan):
     need(plan.get('mode') in (None, 'generation-update', 'code-update'), 'plan_mode')
+    if plan.get('codeScope') == GREEN_LOCAL_CODE_SCOPE or code_update(plan) and (
+            plan.get('retainedRuntime') == GREEN_LOCAL_RETAINED
+            or GREEN_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') is not None and plan.get('runtimeSha') == GREEN_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']):
+        need(code_update(plan) and green_local_identity(plan), 'green_code_identity')
+        checked_green_target(plan.get('greenTarget'))
+        checked_korea_target(plan.get('preservedKoreaTarget'))
+        checked_uae_target(plan.get('preservedUaeTarget'))
+        checked_green_bundled_knowledge(plan.get('greenBundledKnowledge'))
+        need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == GREEN_LOCAL_RETAINED_IMAGE, 'green_retained_image')
+    elif 'greenTarget' in plan or 'preservedUaeTarget' in plan or 'greenBundledKnowledge' in plan:
+        need(False, 'green_target_scope')
     if plan.get('codeScope') == UAE_LOCAL_CODE_SCOPE or code_update(plan) and (
             plan.get('retainedRuntime') == UAE_LOCAL_RETAINED
             or UAE_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') is not None and plan.get('runtimeSha') == UAE_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']):
@@ -4212,7 +4685,7 @@ def validate_plan(plan):
         checked_uae_target(plan.get('uaeTarget'))
         checked_korea_target(plan.get('preservedKoreaTarget'))
         need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == UAE_LOCAL_RETAINED_IMAGE, 'uae_retained_image')
-    elif 'uaeTarget' in plan or 'preservedKoreaTarget' in plan:
+    elif 'uaeTarget' in plan or 'preservedKoreaTarget' in plan and not green_observed_timing(plan):
         need(False, 'uae_target_scope')
     if plan.get('codeScope') == KOREA_LOCAL_CODE_SCOPE or plan.get('retainedRuntime') == KOREA_LOCAL_RETAINED and code_update(plan):
         need(code_update(plan) and korea_local_identity(plan), 'korea_code_identity')
@@ -4235,7 +4708,7 @@ def validate_plan(plan):
             need(code_update(plan) and japan_detail_filter_stability_identity(plan),
                  'code_japan_detail_filter_stability_identity')
     if 'acceptancePolicy' in plan:
-        need(japan_observed_timing(plan) or korea_observed_timing(plan) or uae_observed_timing(plan), 'timing_policy_scope')
+        need(japan_observed_timing(plan) or korea_observed_timing(plan) or uae_observed_timing(plan) or green_observed_timing(plan), 'timing_policy_scope')
     if 'countAcceptance' in plan:
         need(japan_observed_timing(plan) and
              ((plan.get('retainedRuntime') == JAPAN_STABILITY_EXACT_COUNT_RETAINED and
@@ -4932,7 +5405,8 @@ def code_preflight(params):
     restore, supplier request, directory creation or host write is performed."""
     need(isinstance(params, dict) and (set(params) == {'previousAccepted'}
          or set(params) == {'previousAccepted','koreaLocal'} and params['koreaLocal'] is True
-         or set(params) == {'previousAccepted','uaeLocal'} and params['uaeLocal'] is True), 'code_preflight_parameters')
+         or set(params) == {'previousAccepted','uaeLocal'} and params['uaeLocal'] is True
+         or set(params) == {'previousAccepted','greenLocal'} and params['greenLocal'] is True), 'code_preflight_parameters')
     state = checked_accepted_observation(params['previousAccepted'])
     reference = state['current']
     lock = os.open('/run/lock/avtocena-runtime-change.lock', os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
@@ -4943,6 +5417,9 @@ def code_preflight(params):
         receipt = verified_history(reference)
         retained = verify_live_reference(reference, receipt['nonce'])
         identity = protected_identity(retained)
+        green_knowledge=verify_green_bundled_knowledge(retained) if params.get('greenLocal') is True else None
+        green_target=read_green_local_target() if params.get('greenLocal') is True else None
+        if green_target is not None:checked_green_knowledge_binding(green_target,green_knowledge)
         regular(CONFIG, 1024 * 1024)
         ingress = CONFIG.read_bytes()
         directory, plan = reference_plan(reference, receipt)
@@ -4970,7 +5447,10 @@ def code_preflight(params):
                 'supplierRequests': 0, 'generationWrites': 0,
                 **({'koreaTarget': read_korea_local_target()} if params.get('koreaLocal') is True else {}),
                 **({'uaeTarget': read_uae_local_target(), 'preservedKoreaTarget':read_korea_local_target()}
-                   if params.get('uaeLocal') is True else {})}
+                   if params.get('uaeLocal') is True else {}),
+                **({'greenTarget':green_target,'preservedKoreaTarget':read_korea_local_target(),
+                    'preservedUaeTarget':read_uae_local_target(),'greenBundledKnowledge':green_knowledge}
+                   if params.get('greenLocal') is True else {})}
     finally:
         os.close(lock)
 
@@ -6559,6 +7039,10 @@ class Host:
                  and uae_local_fixture_passed(image.get('uaeLocalFixtures'),image), 'uae_image_binding')
         else:
             need('uaeLocalReviewedSource' not in image and 'uaeLocalFixtures' not in image, 'uae_image_scope')
+        if scope == GREEN_LOCAL_CODE_SCOPE:
+            need(green_local_image_passed(image,self.plan), 'green_image_binding')
+        else:
+            need('greenLocalReviewedSource' not in image and 'greenLocalFixtures' not in image, 'green_image_scope')
         need(image.get('acceptancePolicy') == self.plan.get('acceptancePolicy'), 'timing_policy_image_binding')
         need(image.get('countAcceptance') == self.plan.get('countAcceptance')
              and ('countAcceptance' in image) == ('countAcceptance' in self.plan), 'count_acceptance_image_binding')
@@ -6858,6 +7342,9 @@ class Host:
         need(env.get('AVTOCENA_RELEASE_SHA') == retained_runtime(self.plan) and env.get('AVTOCENA_CALCULATION_VERSION') == CALCULATION and
              self.retained['State']['Running'] and not self.retained['HostConfig']['Privileged'], 'serving_identity')
         need(self.retained['Config'].get('WorkingDir') == '/app' and self.retained['Config'].get('User', '') in ('', 'root', '0'), 'serving_config')
+        if green_observed_timing(self.plan):
+            self.green_bundled_knowledge=verify_green_bundled_knowledge(self.retained)
+            need(self.green_bundled_knowledge == self.plan['greenBundledKnowledge'], 'green_knowledge_preflight_changed')
         mounts = self.retained.get('Mounts', [])
         need(mounts and all(row.get('Type') == 'bind' and row.get('RW') is False and
              row.get('Destination') != '/var/run/docker.sock' for row in mounts), 'serving_mounts')
@@ -6931,6 +7418,8 @@ class Host:
             binds,candidate_env=add_korea_local_mount(self.plan,env,mounts,binds,candidate_env)
         if uae_observed_timing(self.plan):
             binds,candidate_env=add_uae_local_mount(self.plan,env,mounts,binds,candidate_env)
+        if green_observed_timing(self.plan):
+            binds,candidate_env=add_green_local_mount(self.plan,env,mounts,binds,candidate_env)
         self.spec = {'Image': self.plan['imageId'], 'WorkingDir': '/app',
                      'Entrypoint': copy.deepcopy(self.retained['Config']['Entrypoint']),
                      'Cmd': copy.deepcopy(self.retained['Config']['Cmd']),
@@ -7021,6 +7510,8 @@ class Host:
 
     def verify_candidate(self):
         self.guard()
+        if green_observed_timing(self.plan):
+            assert_green_preserved_targets(self.plan)
         if korea_observed_timing(self.plan):
             need(read_korea_local_target() == self.plan['koreaTarget'], 'korea_target_changed')
         if uae_observed_timing(self.plan):
@@ -7097,9 +7588,31 @@ class Host:
             uae_check={'generationId':target['generationId'],'manifestSha256':target['manifestSha256'],
                        'catalogPassed':True,'identityPassed':True,'retainedKoreaPointerPassed':True,
                        'preservedKoreaTarget':self.plan['preservedKoreaTarget']}
+        green_check=None
+        if green_observed_timing(self.plan):
+            target=self.plan['greenTarget'];manifest=read_green_generation_manifest(target)
+            value=response_json(self.port,'/api/catalog/green?'+urlencode({'city':'Красноярск','page':'1','pageSize':'1',
+                                'preparedCut':target['generationId']}),green_target=target)
+            need(value.get('ok') is True and value.get('generationId') == target['generationId']
+                 and value.get('preparedGreen',{}).get('generationId') == target['generationId']
+                 and value.get('preparedGreen',{}).get('manifestSha256') == target['manifestSha256']
+                 and type(value.get('total')) is int and value['total'] == manifest['rows']
+                 and isinstance(value.get('items'),list) and len(value['items']) == min(1,manifest['rows'])
+                 and not any(value.get(key) for key in ('partial','stale','interrupted','countIncomplete')), 'green_candidate_search')
+            for row in value['items']:
+                need(isinstance(row,dict) and row.get('market') == 'japan' and row.get('sourceId') == 'akebono_green_japan_open'
+                     and row.get('offerType') == 'fixed' and isinstance(row.get('id'),str) and re.fullmatch(r'green-[0-9]+',row['id'])
+                     and isinstance(row.get('sourceOfferId'),str) and row['id'] == 'green-'+row['sourceOfferId']
+                     and (row.get('year') is None or type(row.get('year')) is int and row['year'] > 0)
+                     and row.get('preparedGreenSelection',{}).get('generationId') == target['generationId']
+                     and row.get('preparedGreenSelection',{}).get('city') == 'Красноярск', 'green_candidate_admission')
+            assert_green_preserved_targets(self.plan)
+            green_check={**target,'rows':manifest['rows'],'sourceRows':manifest['sourceRows'],'emptyComplete':manifest['rows'] == 0,
+                         'catalogPassed':True,'identityPassed':True,'retainedKoreaPointerPassed':True,'retainedUaePointerPassed':True,
+                         'preservedKoreaTarget':self.plan['preservedKoreaTarget'],'preservedUaeTarget':self.plan['preservedUaeTarget']}
         self.functional_passed = True
         return {'functionalPassed': True, 'cases': checked, **({'korea':korea_check} if korea_check is not None else {}),
-                **({'uae':uae_check} if uae_check is not None else {})}
+                **({'uae':uae_check} if uae_check is not None else {}), **({'green':green_check} if green_check is not None else {})}
 
     def save_home_timing(self, since):
         self.home_phase_timing = None
@@ -7121,16 +7634,16 @@ class Host:
 
     def speed(self):
         self.verify_candidate()
-        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan):
+        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan):
             # Owner-authorized Japan policy: measure actual health, without
             # replaying unrelated home/China latency benchmarks. Readiness and
             # the immutable retained-data oracle remain functional gates.
             need(self.functional_passed, 'timing_before_functional')
             started = time.monotonic()
             health(self.port, self.plan['runtimeSha'])
-            report = {'version': 1, 'kind': 'uae-server-timing-observation-v1' if uae_observed_timing(self.plan) else 'korea-server-timing-observation-v1' if korea_observed_timing(self.plan) else 'japan-server-timing-observation-v1',
+            report = {'version': 1, 'kind': 'green-server-timing-observation-v1' if green_observed_timing(self.plan) else 'uae-server-timing-observation-v1' if uae_observed_timing(self.plan) else 'korea-server-timing-observation-v1' if korea_observed_timing(self.plan) else 'japan-server-timing-observation-v1',
                       'release': self.plan['runtimeSha'], 'nonce': self.plan['nonce'],
-                      'timingPolicy': UAE_LOCAL_TIMING_POLICY if uae_observed_timing(self.plan) else KOREA_LOCAL_TIMING_POLICY if korea_observed_timing(self.plan) else JAPAN_OBSERVED_TIMING_POLICY, 'speedGateRequired': False,
+                      'timingPolicy': GREEN_LOCAL_TIMING_POLICY if green_observed_timing(self.plan) else UAE_LOCAL_TIMING_POLICY if uae_observed_timing(self.plan) else KOREA_LOCAL_TIMING_POLICY if korea_observed_timing(self.plan) else JAPAN_OBSERVED_TIMING_POLICY, 'speedGateRequired': False,
                       'speedPassed': None, 'timingObserved': True, 'broadServerBenchmarkExecuted': False,
                       'healthSeconds': round(time.monotonic() - started, 4),
                       'baselineSha256': '32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59'}
@@ -7175,7 +7688,7 @@ class Host:
         command(['/usr/bin/systemctl', 'reload', 'nginx'])
 
     def switch(self):
-        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan):
+        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan):
             need(self.functional_passed and self.timing_observed and not self.switched and not self.accepted, 'switch_before_checks')
         else:
             need(self.functional_passed and self.speed_passed and not self.switched and not self.accepted, 'switch_before_checks')
@@ -7191,7 +7704,7 @@ class Host:
         return {'switched': True, 'nonce': self.plan['nonce'], 'release': self.plan['runtimeSha']}
 
     def accept(self, verdict):
-        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan):
+        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan):
             need(self.switched and self.functional_passed and self.timing_observed and not self.accepted, 'accept_before_switch')
         else:
             need(self.switched and self.functional_passed and self.speed_passed and not self.accepted, 'accept_before_switch')
@@ -7201,7 +7714,7 @@ class Host:
              verdict.get('countAcceptance') == self.plan.get('countAcceptance') and
              ('countAcceptance' in verdict) == ('countAcceptance' in self.plan) and
              verdict.get('passed') is True and verdict.get('functionalPassed') is True and
-             (uae_timing_fields(verdict) if uae_observed_timing(self.plan) else korea_timing_fields(verdict) if korea_observed_timing(self.plan) else observed_timing_fields(verdict) if japan_observed_timing(self.plan) else verdict.get('speedPassed') is True) and
+             (green_timing_fields(verdict) if green_observed_timing(self.plan) else uae_timing_fields(verdict) if uae_observed_timing(self.plan) else korea_timing_fields(verdict) if korea_observed_timing(self.plan) else observed_timing_fields(verdict) if japan_observed_timing(self.plan) else verdict.get('speedPassed') is True) and
              all(re.fullmatch(r'[a-f0-9]{64}', verdict.get(key, '')) for key in
                  ('reportSha256', 'speedReportSha256', 'detailsReportSha256')), 'browser_verdict')
         reports = []
@@ -7233,6 +7746,16 @@ class Host:
         if uae_observed_timing(self.plan):
             proof.update(acceptancePolicy=UAE_LOCAL_TIMING_POLICY,codeScope=UAE_LOCAL_CODE_SCOPE,
                          uaeTarget=self.plan['uaeTarget'],preservedKoreaTarget=self.plan['preservedKoreaTarget'])
+        if green_observed_timing(self.plan):
+            knowledge=verify_green_bundled_knowledge(self.retained)
+            need(knowledge == self.plan['greenBundledKnowledge'] == self.green_bundled_knowledge,
+                 'green_knowledge_preflight_changed')
+            green_manifest=checked_green_knowledge_binding(self.plan['greenTarget'],knowledge)
+            proof.update(acceptancePolicy=GREEN_LOCAL_TIMING_POLICY,codeScope=GREEN_LOCAL_CODE_SCOPE,
+                         greenTarget=self.plan['greenTarget'],preservedKoreaTarget=self.plan['preservedKoreaTarget'],
+                         preservedUaeTarget=self.plan['preservedUaeTarget'],
+                         greenRows=green_manifest['rows'],
+                         greenBundledKnowledge=knowledge)
         if japan_observed_timing(self.plan):
             proof.update(acceptancePolicy=JAPAN_OBSERVED_TIMING_POLICY, codeScope=JAPAN_STABILITY_CODE_SCOPE)
         if self.plan.get('countAcceptance') in (JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY, JAPAN_SOURCE_COUNT_POLICY):
@@ -7273,21 +7796,34 @@ class Host:
         details_raw, details = decode_report(params.get('detailsBase64'), browser_report_limit(self.plan, 'BROWSER_DETAILS.json'))
         korea = korea_observed_timing(self.plan)
         uae = uae_observed_timing(self.plan)
+        green = green_observed_timing(self.plan)
         observed = japan_observed_timing(self.plan)
         mini_related_count = japan_mini_related_count_plan(self.plan)
         social_preview = selection_social_preview_family_host_plan(self.plan)
-        timing_bound = uae_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if uae else korea_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if korea else (observed_timing_fields(speed) and speed.get('kind') ==
+        timing_bound = green_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json'),read_green_generation_manifest(self.plan['greenTarget'])['rows']) if green else uae_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if uae else korea_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if korea else (observed_timing_fields(speed) and speed.get('kind') ==
                         ('japan-mini-related-count-live-v1' if mini_related_count or social_preview else 'catalog-japan-browser-v1')
                         and speed.get('nonce') == self.plan['nonce']) if observed else \
             (speed.get('browserPassed') is True and speed.get('speedGuard', {}).get('passed') is True)
         need(speed.get('release') == self.plan['runtimeSha'] and speed.get('passed') is True and timing_bound and
              all(value.get('countAcceptance') == self.plan.get('countAcceptance') and
                  ('countAcceptance' in value) == ('countAcceptance' in self.plan) for value in (speed, details)) and
-             details.get('kind') == ('uae-code-browser-details-v1' if uae else 'korea-code-browser-details-v1' if korea else 'japan-code-browser-details-v1' if observed else 'china-browser-details-v1') and
+             details.get('kind') == ('green-code-browser-details-v1' if green else 'uae-code-browser-details-v1' if uae else 'korea-code-browser-details-v1' if korea else 'japan-code-browser-details-v1' if observed else 'china-browser-details-v1') and
              details.get('passed') is True and
              details.get('release') == self.plan['runtimeSha'] and details.get('nonce') == self.plan['nonce'] and
              details.get('generationManifestSha256') == self.plan['generationManifestSha256'] and
              details.get('precedingSpeedReportSha256') == sha(speed_raw), 'browser_evidence_binding')
+        if green:
+            need(green_timing_fields(details) and details.get('retainedChinaOraclePassed') is True
+                 and details.get('unrelatedBrowserBenchmarksExecuted') is False
+                 and details.get('oracleSha256') == file_sha(self.directory / 'acceptance.json')
+                 and details.get('greenReport') == params['speedBase64']
+                 and details.get('greenReportSha256') == sha(speed_raw)
+                 and checked_green_target(details.get('greenTarget')) == self.plan['greenTarget']
+                 and details.get('retainedKoreaPointerPassed') is True and details.get('retainedUaePointerPassed') is True
+                 and checked_korea_target(details.get('preservedKoreaTarget')) == self.plan['preservedKoreaTarget']
+                 and checked_uae_target(details.get('preservedUaeTarget')) == self.plan['preservedUaeTarget'], 'green_browser_binding')
+            regular(self.directory / 'SERVER_TIMING.json',16*1024)
+            need(details.get('serverTiming') == json.loads((self.directory / 'SERVER_TIMING.json').read_bytes()), 'green_server_timing_binding')
         if uae:
             need(uae_timing_fields(details) and details.get('retainedChinaOraclePassed') is True
                  and details.get('unrelatedBrowserBenchmarksExecuted') is False

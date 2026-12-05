@@ -18,7 +18,7 @@ export function parserMarketScope(market) {
     need(typeof value === 'string' && value.startsWith(root),'key');
     const tail = value.slice(root.length);
     if (/^(?:accepted|intent|lease|gc-queue)\.json$/.test(tail)
-      || /^gc\/(?:queue\.json|(?:tasks|plans|completions)\/[a-f0-9]{64}\.json)$/.test(tail)) return value;
+      || /^gc\/(?:queue\.json|(?:tasks|plans|completions|source-inventories)\/[a-f0-9]{64}\.json)$/.test(tail)) return value;
     const run = /^runs\/([^/]+)\/([^/]+)\/(source|generation)\/(.+)$/.exec(tail);
     need(run && positive(run[1]) && positive(run[2]),'key');
     if (run[3] === 'source') {

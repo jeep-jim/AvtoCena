@@ -87,6 +87,21 @@ async function generation(t,{count=72,generationId='gen_green_19_1',root}={}){
   const built=await buildGreenGeneration({...args,generationId,outputDirectory});
   return {...args,...built,root,outputDirectory};
 }
+
+test('generation carries only the bundled knowledge digest bound by its sealed pricing context',async t=>{
+ const parent=await fs.mkdtemp(path.join(os.tmpdir(),'green-bundled-generation-'));t.after(()=>fs.rm(parent,{recursive:true,force:true}));
+ const f=fixture(3),pin='c'.repeat(64);f.context.receipt.greenBundledKnowledgeReceiptSha256=pin;
+ f.context.receiptSha256=digest(f.context.receipt);f.preparedBatch.contextReceiptSha256=f.context.receiptSha256;
+ const built=await buildGreenGeneration({...f,generationId:'gen_green_20_1',outputDirectory:path.join(parent,'valid')});
+ assert.equal(built.manifest.greenBundledKnowledgeReceiptSha256,pin);
+ assert.equal(JSON.parse(await fs.readFile(built.paths.context)).receipt.greenBundledKnowledgeReceiptSha256,pin);
+ const wrong=structuredClone(f);wrong.context.receipt.greenBundledKnowledgeReceiptSha256='invalid';
+ wrong.context.receiptSha256=digest(wrong.context.receipt);wrong.preparedBatch.contextReceiptSha256=wrong.context.receiptSha256;
+ await assert.rejects(buildGreenGeneration({...wrong,generationId:'gen_green_21_1',outputDirectory:path.join(parent,'invalid')}),/bundled_knowledge_binding/);
+ const stale=structuredClone(f);stale.context.receipt.greenBundledKnowledgeReceiptSha256='d'.repeat(64);stale.context.receiptSha256=digest(stale.context.receipt);
+ await assert.rejects(buildGreenGeneration({...stale,generationId:'gen_green_22_1',outputDirectory:path.join(parent,'stale')}),/pricing_batch/);
+ await assert.rejects(fs.stat(path.join(parent,'stale','GENERATION.json')),{code:'ENOENT'});
+});
 function expectedRows(f,params){
   const admitted=new Set(f.preparedBatch.dispositions.filter(row=>row.admitted).map(row=>row.id));
   const rows=f.preparedBatch.offers.filter(row=>admitted.has(row.id)).map(original=>{

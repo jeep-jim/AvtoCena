@@ -55,6 +55,12 @@ async function fixture(t,change={}) {
  const seedValues=Object.fromEntries(seedKeys.map(key=>[key,structuredClone(values[key])])),bundledCalls=[];
  const bundled={runtimeSha:'c'.repeat(40),runtimeTree:'d'.repeat(40),
   keys:[...Object.keys(values).filter(isFilesystem),...seedKeys].sort(),async verify(){},
+  async inventory() {
+   const files=this.keys.map(key=>{const body=json(isFilesystem(key)?values[key]:seedValues[key]);
+    return {path:'data/'+key,gitBlobSha1:blobHash(body),bytes:body.length,sha256:hash(body)};});
+   const receipt={version:1,kind:'green-bundled-knowledge-v1',runtimeSha:this.runtimeSha,runtimeTree:this.runtimeTree,files};
+   return {receipt,receiptSha256:hash(json(order(receipt)))};
+  },
   async read({key,maxBytes}) {
    bundledCalls.push(key);assert.equal(maxBytes,greenRuntimeObjectLimit(key));
    const value=isFilesystem(key)?values[key]:seedValues[key];
@@ -86,13 +92,18 @@ test('captures real saved inputs, keeps baseline separate, scopes Green records 
  assert.equal(result.receipt.storageWrites,0);assert.equal(result.receipt.supplierRequests,0);assert.equal(result.receipt.globalAtomicSnapshot,false);
  assert.equal(result.receipt.effectiveInputsRechecked,true);assert.equal(inspection.counts.savedCalculations,1);assert.equal(inspection.counts.savedDonorScenarios,1);
  assert.equal(result.receipt.bundledAuthority,'accepted-runtime-git');assert.equal(result.receipt.hostFilesystemEqualityClaim,false);
- assert.equal(result.receipt.bundledObjects.length,7);assert.ok(!f.calls.some(call=>isFilesystem(call.key)));
+ assert.equal(result.receipt.bundledObjects.length,9);assert.ok(!f.calls.some(call=>isFilesystem(call.key)));
+ const inventory=JSON.parse(await fs.readFile(path.join(f.directory,'GREEN_BUNDLED_KNOWLEDGE.json')));
+ assert.equal(result.receipt.greenBundledKnowledgeReceiptSha256,inventory.receiptSha256);
+ assert.equal(context.greenBundledKnowledgeReceiptSha256,inventory.receiptSha256);
+ assert.equal(inventory.receiptSha256,hash(json(order(inventory.receipt))));assert.equal(inventory.receipt.files.length,9);
  for(const row of result.receipt.bundledObjects) {
   const body=await fs.readFile(path.join(f.directory,row.evidenceFile));
   assert.equal(row.gitBlobSha1,blobHash(body));assert.equal(row.sha256,hash(body));assert.equal(row.recheckedSha256,row.sha256);
   assert.equal(row.runtimeSha,f.bundled.runtimeSha);assert.equal(row.runtimeTree,f.bundled.runtimeTree);
-  assert.equal(row.path,'data/'+row.key);assert.equal(row.use,'filesystem');
-  assert.deepEqual(await fs.readFile(path.join(f.directory,row.path)),body);assert.equal(f.bundledCalls.filter(key=>key===row.key).length,2);
+  assert.equal(row.path,'data/'+row.key);assert.equal(row.use,isFilesystem(row.key)?'filesystem':'not-used-reg-precedence');
+  if(isFilesystem(row.key))assert.deepEqual(await fs.readFile(path.join(f.directory,row.path)),body);
+  assert.equal(f.bundledCalls.filter(key=>key===row.key).length,2);
  }
  assert.deepEqual(JSON.parse(await fs.readFile(path.join(f.directory,'data/catalog/green-corner/current.json'))),source);
  assert.equal(JSON.parse(await fs.readFile(path.join(f.directory,'evidence/baseline/current.json'))).updatedAt,'2026-12-01T00:00:00.000Z');
@@ -132,7 +143,7 @@ test('a changed Green edit or changed stable chunk prevents sealing the mixed sn
   const f=await fixture(t),context=await f.begin();
   if(key.includes('editorial'))f.values[key].entries[id].sellerPrice.amount=99;
   else f.values[key].records.push({id:'changed'});
-  await assert.rejects(finish(context),/inputs_changed/);await assert.rejects(fs.stat(path.join(f.directory,'GREEN_RUNTIME_INPUTS.json')),{code:'ENOENT'});
+  await assert.rejects(finish(context),/inputs_changed|bundled_inventory_binding/);await assert.rejects(fs.stat(path.join(f.directory,'GREEN_RUNTIME_INPUTS.json')),{code:'ENOENT'});
  });
 });
 
@@ -169,7 +180,9 @@ test('REG reference base and named chunks take precedence over the bundled seed'
    f.values[base+'-0001.json']=[{id:'stored-chunk'}];
   }
   const context=await f.begin(),result=await finish(context);
-  assert.ok(!f.bundledCalls.includes(key));assert.ok(!result.receipt.bundledObjects.some(row=>row.key===key));
+  assert.ok(f.bundledCalls.includes(key));assert.equal(result.receipt.bundledObjects.find(row=>row.key===key).use,'not-used-reg-precedence');
+  const inventory=JSON.parse(await fs.readFile(path.join(f.directory,'GREEN_BUNDLED_KNOWLEDGE.json')));
+  assert.equal(inventory.receipt.files.find(row=>row.path==='data/'+key).sha256,hash(json(f.seedValues[key])));
   const actual=JSON.parse(await fs.readFile(path.join(f.directory,'data',chunked?base+'-0001.json':key)));
   assert.deepEqual(actual,[{id:chunked?'stored-chunk':'stored-base'}]);
  });
@@ -204,7 +217,7 @@ test('reference transport errors and HEAD GET absence disagreement never use a G
   f.setHook(({method,key:requested,value})=>requested===key
    ?mode==='error'?Error('private transport error'):method==='HEAD'?undefined:[]:value);
   await assert.rejects(f.begin(),mode==='error'?/read_failed/:/object_changed_during_read/);
-  assert.ok(!f.bundledCalls.includes(key));
+  await assert.rejects(fs.stat(path.join(f.directory,'data',key)),{code:'ENOENT'});
  });
 });
 

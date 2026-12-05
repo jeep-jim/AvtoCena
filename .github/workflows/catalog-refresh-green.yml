@@ -10,8 +10,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: catalog-refresh-green
+  group: catalog-next-green
   cancel-in-progress: false
+  queue: max
 jobs:
   refresh:
     environment: regcloud-staging
@@ -22,8 +23,6 @@ jobs:
       YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
       YC_OBJECT_STORAGE_REGION: us-east-1
       YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
-      YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
-      YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
       YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
     steps:
       - uses: actions/checkout@v4
@@ -33,13 +32,18 @@ jobs:
       - id: plan
         env:
           EVENT_NAME: ${{ github.event_name }}
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
         run: |
           node --import tsx --input-type=module <<'JS'
           import fs from 'node:fs';
           import {catalogRefreshDue} from './scripts/lib/catalog-refresh-schedule.mjs';
+          import {legacyGreenWriterAllowed} from './scripts/catalog-next/green-cycle-entry.mjs';
           const {readCollectionControls}=await import('./apps/web/lib/catalog/collection-controls.ts');
           const {collectionEnabled}=await import('./apps/web/lib/catalog/collection-controls-schema.ts');
-          const enabled=collectionEnabled(await readCollectionControls(),'akebono_green');
+          // Only verified durable native acceptance retires the old writer.
+          // Missing acceptance preserves bootstrap behavior; read errors stop.
+          const enabled=await legacyGreenWriterAllowed() && collectionEnabled(await readCollectionControls(),'akebono_green');
           fs.appendFileSync(process.env.GITHUB_OUTPUT,`run=${enabled && (process.env.EVENT_NAME !== 'schedule' || catalogRefreshDue())}\n`);
           JS
       # CIF migration is already installed. Data-only refreshes must not wait
@@ -49,6 +53,9 @@ jobs:
           JSON_STORAGE_DRIVER: local
         run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/green-refresh-snapshot.test.ts tests/green-corner.test.ts
       - if: steps.plan.outputs.run == 'true'
+        env:
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
         run: node --import tsx scripts/catalog-refresh-green-corner.mjs
       - uses: actions/upload-artifact@v4
         if: always()

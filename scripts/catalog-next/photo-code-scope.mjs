@@ -1,3 +1,4 @@
+import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_CODE_PATHS, isGreenLocalProfile} from './green-local-code-scope.mjs';
 import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_CODE_PATHS, isKoreaLocalProfile} from './korea-local-code-scope.mjs';
 import {UAE_LOCAL_CODE_SCOPE, UAE_LOCAL_CODE_PATHS, isUaeLocalProfile} from './uae-local-code-scope.mjs';
 import {verifyChinaImageRuntime} from './build-release-image.mjs';
@@ -171,7 +172,8 @@ export function checkedCatalogCodeScope(plan) {
     : scope === JAPAN_PAGINATION_CODE_SCOPE ? JAPAN_PAGINATION_CODE_PATHS
     : scope === JAPAN_STABILITY_CODE_SCOPE ? japanStabilityCodePaths(plan)
     : scope === KOREA_LOCAL_CODE_SCOPE && isKoreaLocalProfile(plan) ? KOREA_LOCAL_CODE_PATHS
-    : scope === UAE_LOCAL_CODE_SCOPE && isUaeLocalProfile(plan) ? UAE_LOCAL_CODE_PATHS : null;
+    : scope === UAE_LOCAL_CODE_SCOPE && isUaeLocalProfile(plan) ? UAE_LOCAL_CODE_PATHS
+    : scope === GREEN_LOCAL_CODE_SCOPE && isGreenLocalProfile(plan) ? GREEN_LOCAL_CODE_PATHS : null;
   need(paths && Array.isArray(plan.runtimeFiles) && plan.runtimeFiles.length === paths.length
     && paths.every(name => plan.runtimeFiles.includes(name)), 'files');
   need(scope !== 'catalog-japan-recovery-v1' || plan.retainedRuntime === JAPAN_RECOVERY_RETAINED_RUNTIME, 'retained_runtime');
@@ -182,7 +184,7 @@ export function checkedCatalogCodeScope(plan) {
   need(scope !== CRM_JAPAN_PHOTO_CODE_SCOPE || plan.retainedRuntime === CRM_JAPAN_PHOTO_RETAINED_RUNTIME, 'retained_runtime');
   need(scope !== JAPAN_PAGINATION_CODE_SCOPE || plan.retainedRuntime === JAPAN_PAGINATION_RETAINED_RUNTIME, 'retained_runtime');
   need(scope !== JAPAN_STABILITY_CODE_SCOPE || isExactJapanStabilityScope(plan), 'stability_scope');
-  need(plan.acceptancePolicy === undefined || isKoreaLocalProfile(plan) || isUaeLocalProfile(plan) || (scope === JAPAN_STABILITY_CODE_SCOPE
+  need(plan.acceptancePolicy === undefined || isGreenLocalProfile(plan) || isKoreaLocalProfile(plan) || isUaeLocalProfile(plan) || (scope === JAPAN_STABILITY_CODE_SCOPE
     && japanObservedTimingRequired(plan)), 'acceptance_policy');
   need(plan.countAcceptance === undefined || japanCountAcceptance(plan) === plan.countAcceptance, 'count_acceptance');
   return scope;

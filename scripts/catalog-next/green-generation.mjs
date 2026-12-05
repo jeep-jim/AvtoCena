@@ -39,6 +39,7 @@ export async function buildGreenGeneration({context,normalizedSnapshot,sourceRoo
   const receipt=context?.receipt;
   need(receipt?.version===1&&receipt.kind==='green-pricing-context-v1'&&receipt.market==='green'&&receipt.pricingMarket==='japan'
     &&SHA.test(context.receiptSha256??'')&&digest(receipt)===context.receiptSha256,'context');
+  need(!Object.hasOwn(receipt,'greenBundledKnowledgeReceiptSha256')||SHA.test(receipt.greenBundledKnowledgeReceiptSha256??''),'bundled_knowledge_binding');
   need(normalizedSnapshot?.version===1&&Array.isArray(normalizedSnapshot.items)
     &&normalizedSnapshot.sourceCount===normalizedSnapshot.items.length&&normalizedSnapshot.updatedAt===receipt.sourceObservedAt
     &&digest(normalizedSnapshot)===receipt.sourceSnapshotSha256
@@ -176,6 +177,7 @@ export async function buildGreenGeneration({context,normalizedSnapshot,sourceRoo
     const manifest={version:1,schemaVersion:1,kind:'green-local-generation-v1',market:'green',vehicleMarket:'japan',minimumYear:null,
       generationId,source,sourceObservedAt:receipt.sourceObservedAt,pricingAsOf:receipt.pricingAsOf,pricingRuntimeSha:receipt.runtimeSha,
       contextReceiptSha256:contextSha,pricingReceiptSha256:fx.receiptSha256,sourceSnapshotSha256:normalizedSha,
+      ...(receipt.greenBundledKnowledgeReceiptSha256===undefined?{}:{greenBundledKnowledgeReceiptSha256:receipt.greenBundledKnowledgeReceiptSha256}),
       filterSemanticsSha256:semantics.receiptSha256,queryIndex,files,rows:counts.admittedRows,sourceRows:counts.sourceRows,
       cityKeys:semantics.cityKeys,cityLedgerCodec:'gzip-green-city-prices-v1',canonicalOrder:'year-desc-id-v1',reconciliation,
       prepared:true,published:false,activationAuthorized:false};

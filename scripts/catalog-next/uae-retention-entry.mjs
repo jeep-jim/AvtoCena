@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createUaeRegStorage} from './uae-reg-storage.mjs';
 import {createUaeLeaseManager} from './uae-cycle-entry.mjs';
-import {readUaePlans} from './uae-prepare.mjs';
+import {readUaePlans,uaeServingObservationParameters,checkedUaeServingRuntimeObservation} from './uae-prepare.mjs';
 import {maintainUaeRetention,enqueueUaeRetention} from './uae-retention.mjs';
 import {collectUaeGeneration} from './uae-generation-gc.mjs';
 import {openUaeDataSsh} from './uae-data-ssh.mjs';
@@ -50,7 +50,7 @@ export function verifyUaeRetentionInvocation({root = ROOT,environment = process.
 }
 
 export async function runUaeRetention({root = ROOT,environment = process.env} = {}) {
-  const invocation = verifyUaeRetentionInvocation({root,environment}),{plan} = await readUaePlans(root);
+  const invocation = verifyUaeRetentionInvocation({root,environment}),{plan,servingRuntimeShas} = await readUaePlans(root);
   const storage = createUaeRegStorage({environment}); let manager,host,report,enqueued;
   try {
     await storage.assertPrivateBucket();
@@ -63,8 +63,9 @@ export async function runUaeRetention({root = ROOT,environment = process.env} = 
     if (enqueued.completed !== true) throw Object.assign(Error(enqueued.errorCode ?? 'uae_retention_entry_enqueue_pending'),
       {storageDiagnostic:enqueued.storageDiagnostic,immutableDiagnostic:enqueued.immutableDiagnostic});
     const directory = await fs.mkdtemp(path.join(await fs.realpath(environment.RUNNER_TEMP),'uae-retention-ssh-'));
-    host = await openUaeDataSsh({root,directory,privateKey:environment.SSH_PRIVATE_KEY}); host.runtimeSha = plan.runtimeSha;
-    const observed = await host.call('observe',{runtimeSha:plan.runtimeSha});
+    host = await openUaeDataSsh({root,directory,privateKey:environment.SSH_PRIVATE_KEY});
+    const observed = await host.call('observe',uaeServingObservationParameters(servingRuntimeShas));
+    host.runtimeSha = checkedUaeServingRuntimeObservation(observed,servingRuntimeShas);
     need(observed.pointer?.current?.generationId === accepted.value.current.generationId
       && observed.pointer?.current?.manifestSha256 === accepted.value.current.manifestSha256,'host_accepted');
     const readPins = createUaeRetentionPinReader(host);
@@ -79,6 +80,10 @@ export async function runUaeRetention({root = ROOT,environment = process.env} = 
         pending:0,collected:0,deletedObjects:0,deletedBytes:0,alreadyAbsentObjects:0,
         completionReceiptsWritten:0,completionReceiptsReused:0,
         acceptedStateWrites:0,intentStateWrites:0,providerRequests:0,applicationBuilds:0};
+    if (servingRuntimeShas.length > 1) {
+      report.pricingRuntimeSha = plan.runtimeSha;
+      report.servingRuntimeSha = host.runtimeSha;
+    }
     return report;
   } catch (error) {
     report = {version:1,kind:'uae-retention-report-v1',market:'uae',completed:false,status:'needs_reconciliation',
