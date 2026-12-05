@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "kind": "korea-retention19-terminal-summary",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "runId": 47450791392,
+  "jobId": 145451724698,
+  "sourceSha": "9c872ed7049d929c1924e6cc477d80e950b07adc",
+  "nativeConclusion": "failure",
+  "completed": false,
+  "generationQueuePending": 0,
+  "generationCollected": 1,
+  "newCompletionReceipts": 1,
+  "completedGeneration": {
+    "generationId": "gen_korea_47286666889_1",
+    "completed": true,
+    "processedObjects": 738,
+    "scheduledObjects": 738,
+    "deletedObjects": 151,
+    "deletedBytes": 202509876,
+    "alreadyAbsentObjects": 587,
+    "protectedSource4ObjectsSkipped": 324
+  },
+  "failedSource1Remaining": 0,
+  "failedSource2": {
+    "remainingObjects": 95,
+    "deletedObjects": 23,
+    "deletedBytes": 17957,
+    "alreadyAbsentObjects": 56,
+    "errorCode": "korea_storage_transport",
+    "diagnostic": {
+      "method": "GET",
+      "area": "storage",
+      "attempts": 3,
+      "transportCode": "TIMEOUT"
+    }
+  },
+  "abandonedGenerationCleanupReached": false,
+  "leaseReleased": true,
+  "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+  "servingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+  "totals": {
+    "deletedObjects": 174,
+    "deletedBytes": 202527833,
+    "alreadyAbsentObjects": 643
+  },
+  "artifactId": 15904630044,
+  "artifactSha256": "7898c88e4e8435070b7e26ff7ddc6c27bcb251c5a3f79664cd7d7569fa37a7f5",
+  "reportSha256": "d075a64608ff611c754af6690d947ad2d1666ede7c63d4903b28e28b1be881ac",
+  "archiveCrcAndNativeDigestVerified": true,
+  "nativeLogReportEqual": true,
+  "limitation": "Generation queue is empty, but auxiliary cleanup is incomplete. Storage bytes deleted are not a host-disk free-space measurement. A complete repeat/no-op is not yet observed."
+}
