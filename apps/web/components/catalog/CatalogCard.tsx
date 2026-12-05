@@ -10,7 +10,7 @@ import {publicationWithdrawn} from "@/lib/catalog/publication-policy";
 import {chinaCardVariant} from "@/lib/catalog/china-card-variant";
 import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
 import {dealerBrowsingHref} from "@/lib/dealers/browsing-context";
-import {offerCardPath,preparedChinaCardContext} from "@/lib/catalog/offer-url";
+import {offerCardPath,preparedChinaCardContext,preparedGreenCardContext} from "@/lib/catalog/offer-url";
 import {useSavedCalculationPreview} from "./useSavedCalculationPreview";
 import {offerWithSavedPreview,savedCalculationPreviewRub} from "../../lib/catalog/saved-calculation-preview";
 import { isGreenCornerOffer } from "../../lib/catalog/green-corner-contract";
@@ -65,13 +65,13 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   const retro=isRetroOffer(offer);
   const dealer=useDealerBrowsing();
   const view=useCatalogView();
-  const cut=preparedChinaCardContext(offer);
-  const candidatePreview = useSavedCalculationPreview(cut?{id:""}:offer);
-  const savedPreview = !cut&&savedCalculationPreviewRub(candidatePreview) ? candidatePreview : undefined;
+  const cut=preparedChinaCardContext(offer),greenCut=preparedGreenCardContext(offer);
+  const candidatePreview = useSavedCalculationPreview(cut||greenCut?{id:""}:offer);
+  const savedPreview = greenCut?offer.savedCalculationPreview:!cut&&savedCalculationPreviewRub(candidatePreview) ? candidatePreview : undefined;
   offer = {...offer,savedCalculationPreview:savedPreview};
   const selectionRequired = !retro && !savedPreview && hasModificationSelection(offer);
   const sellerPricing = !savedPreview && isSellerPricedOffer(offer);
-  const normalizedOffer = savedPreview ? offerWithSavedPreview(offer) : selectionRequired || sellerPricing ? offer : normalizeVehicleOfferSpecs(offer);
+  const normalizedOffer = savedPreview ? offerWithSavedPreview(offer) : greenCut || selectionRequired || sellerPricing ? offer : normalizeVehicleOfferSpecs(offer);
   const projectedCover = catalogImageDeliveryUrl((offer as any)?.cardImageUrl);
   const rankedImages = projectedCover ? [projectedCover] : rankedCatalogImageUrls(normalizedOffer);
   const presented = presentCatalogOffer(normalizedOffer);
@@ -102,9 +102,10 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   // Defence in depth for an older immutable generation during deployment: the
   // publication gate removes these rows permanently on the next market write,
   // while the card renderer hides them immediately.
-  if (!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(normalizedOffer)) return null;
+  if (!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(normalizedOffer) && !greenCut) return null;
   const displayOffer = {
     ...o,
+    ...(greenCut?{sourceId:offer.sourceId,preparedGreenSelection:offer.preparedGreenSelection,preparedGreenCityPrices:offer.preparedGreenCityPrices}:{}),
     japanDeliveredPreview: savedPreview ? undefined : offer.japanDeliveredPreview,
     savedCalculationPreview: savedPreview,
     deliveredCalculationPreview: savedPreview ? undefined : offer.deliveredCalculationPreview,
@@ -114,6 +115,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   };
   const snapshot = {
     sourceId: offer.sourceId, offerType: offer.offerType,
+    ...(greenCut?{preparedGreenSelection:offer.preparedGreenSelection,preparedGreenCityPrices:offer.preparedGreenCityPrices}:{}),
     fuel:normalizedOffer.fuel,powertrainKind:normalizedOffer.powertrainKind,
     japanDeliveredPreview: savedPreview ? undefined : offer.japanDeliveredPreview,
     savedCalculationPreview: savedPreview,

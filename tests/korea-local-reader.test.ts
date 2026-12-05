@@ -238,7 +238,7 @@ test('an unavailable Korea generation cannot hide confirmed China, Japan or othe
     './management-knowledge':'export const attachManagementKnowledge=async rows=>rows;',
     './collection-controls':'export class CollectionDisabledError extends Error{}',
     './ajes-client':'export class AjesUnavailable extends Error{}',
-    './editorial':'export const readCatalogEditorial=async()=>({entries:{}});export const editorialHidden=()=>false;export const applyCatalogEditorial=offer=>offer;',
+    './editorial':'export const readCatalogEditorial=async()=>({entries:{}});export const matchingEditorial=()=>undefined;export const editorialHidden=()=>false;export const applyCatalogEditorial=offer=>offer;',
     './korea-local-reader':'export const koreaLocalRuntimeConfigured=()=>true;export const koreaLocalOfferGuard=()=>undefined;export const readLocalKoreaOffer=async()=>{throw new PreparedKoreaUnavailable()};export class PreparedKoreaUnavailable extends Error{};',
     './uae-local-reader':'export const uaeLocalRuntimeConfigured=()=>false;export const uaeLocalOfferGuard=()=>undefined;export const readLocalUaeOffer=async()=>null;export class PreparedUaeUnavailable extends Error{};',
     './china-local-reader':'export const chinaLocalRuntimeConfigured=()=>false;export const chinaLocalOfferGuard=()=>undefined;export const readLocalChinaOffer=async()=>null;',

@@ -13,6 +13,18 @@ export function deliveryPricingBasis(snapshot: any): DeliveryPricingBasis | unde
 }
 
 export function priceCardForCity(offer: any, city: string) {
+ const greenFrozen=offer?.preparedGreenCityPrices;
+ if(offer?.market==='japan'&&offer?.sourceId==='akebono_green_japan_open'&&/^green-\d+$/.test(String(offer.id))&&greenFrozen?.version===1&&greenFrozen.generationId===offer.preparedGreenSelection?.generationId){
+  const name=normalizeDeliveryCity(city).toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+  const key=name?Object.keys(greenFrozen.values||{}).find(key=>key.toLocaleLowerCase('ru-RU').replace(/ё/g,'е')===name)||'__unquoted__':undefined;
+  const rub=key?greenFrozen.values?.[key]:greenFrozen.baseRub;
+  const quote={city:normalizeDeliveryCity(city),status:!name?'not_selected':greenFrozen.quoteStatuses?.[key||'__unquoted__']==='estimated'?'estimated':'needs_quote'};
+  const totalRub=typeof rub==='number'&&Number.isFinite(rub)&&rub>0&&rub<=Number.MAX_SAFE_INTEGER?rub:null;
+  return {offer:{...offer,totalRub,publicVisibleRub:totalRub||undefined,
+    ...(offer.japanDeliveredPreview?{japanDeliveredPreview:{...offer.japanDeliveredPreview,totalRub}}:{}),
+    ...(offer.savedCalculationPreview?{savedCalculationPreview:{...offer.savedCalculationPreview,totalRub,deliveryCity:normalizeDeliveryCity(city)}}:{})},quote,included:totalRub!==null&&quote.status==='estimated'};
+ }
+
  const frozen=offer?.preparedChinaCityPrices;
  if(offer?.market==='china'&&frozen?.version===1&&frozen.generationId===offer.preparedChinaSelection?.generationId){
   const name=normalizeDeliveryCity(city).toLocaleLowerCase('ru-RU').replace(/ё/g,'е');

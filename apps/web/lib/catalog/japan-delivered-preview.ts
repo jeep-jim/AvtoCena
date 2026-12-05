@@ -1,3 +1,4 @@
+import {greenPreparedOfferGuard,partitionGreenPreparedRows} from './green-prepared-guard';
 import {applyCatalogEditorial,readCatalogEditorial} from './editorial';
 import {withCurrentDepositCosts} from "./deposit-cost-projection";
 import {isGreenCornerOffer} from "./green-corner-contract";
@@ -55,6 +56,7 @@ const greenPreview = unstable_cache(async (offer: VehicleOffer, _revision: strin
 }, ["green-cif-preview-v2-deposit-cost"], { revalidate: 60 });
 
 export async function attachJapanDeliveredPreviews<T extends Partial<VehicleOffer>>(offers: T[], configuration: unknown): Promise<T[]> {
+ const split=partitionGreenPreparedRows(offers);if(split)return split.merge(split.ordinary.length?await attachJapanDeliveredPreviews(split.ordinary,configuration):[]);
   const result = [...offers];
   const generationId = offers.some(o=>o.market==="japan" && o.catalogPricingMode==="seller" && !isGreenCornerOffer(o) && o.sourceId!=="ajes_japan_feed") ? await catalogGenerationId() : "";
   let cursor = 0;

@@ -11,7 +11,7 @@ import { CatalogLoadMore } from "@/components/catalog/CatalogLoadMore";
 import { JapanSectionTabs } from "@/components/catalog/JapanSectionTabs";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { CatalogCard } from "@/components/catalog/CatalogCard";
-import { readGreenCornerPage, readGreenCorner, publicGreenOffer } from "@/lib/catalog/green-corner";
+import { readGreenCornerSelection, publicGreenOffer } from "@/lib/catalog/green-corner";
 
 
 export async function GreenCornerCatalog({params:input,embedded=false}:{params:Record<string,string|undefined>;embedded?:boolean}){
@@ -19,18 +19,18 @@ export async function GreenCornerCatalog({params:input,embedded=false}:{params:R
  const dealer=await resolveDealerBrowsingContext(params.dealer||"",params.preview==="1");
  if(dealer&&!dealer.markets.includes("japan"))redirect(dealer.href);
  if(params.city===undefined)params.city=(await cookies()).get("avtocena_city")?.value || "";
- const snapshot=await readGreenCorner();
  const query=String(params.q||"").trim().toLowerCase().slice(0,100);
- const result=await readGreenCornerPage(snapshot.items,{...params,q:query});
+ const result=await readGreenCornerSelection({...params,q:query});
  const initial=Object.fromEntries(Object.entries({...params,market:"japan",stock:"green"}).filter((entry):entry is [string,string]=>typeof entry[1]==="string"));
  const Container=embedded?"div":"main";
  const page=result.page;
+ if('preparedGreen' in result)initial.preparedCut=result.preparedGreen.generationId;
  const items=result.items.map(publicGreenOffer);
 
  // Embedded catalogs already inherit the authorized profile's browsing provider.
  // Keep this root a direct #catalog child: dealer CSS places its filters and
  // results in the profile grid. A nested provider adds a blocking box and dock.
- const content=<Container className={`ac-catalog-page ac-page-copy ${embedded?"dealer-shared-catalog":"min-h-screen bg-[#07080d] text-white"}`}>{!embedded&&<PublicHeader backHref="/cars" backLabel="Каталог" />}<div className={embedded?"ac-catalog-shell w-full py-5":"ac-catalog-shell mx-auto w-full max-w-[1500px] px-4 py-6 md:px-8 md:py-10"}>
+ const content=<Container data-green-generation={'preparedGreen' in result?result.preparedGreen.generationId:undefined} data-green-manifest={'preparedGreen' in result?result.preparedGreen.manifestSha256:undefined} className={`ac-catalog-page ac-page-copy ${embedded?"dealer-shared-catalog":"min-h-screen bg-[#07080d] text-white"}`}>{!embedded&&<PublicHeader backHref="/cars" backLabel="Каталог" />}<div className={embedded?"ac-catalog-shell w-full py-5":"ac-catalog-shell mx-auto w-full max-w-[1500px] px-4 py-6 md:px-8 md:py-10"}>
   <CatalogSidebar dealerLayout={embedded} filters={<CatalogFilters initial={initial} facets={result.facets} resultCount={result.total} />} header={<>
   <div className="ac-green-intro"><div>
   <div className={embedded?"ac-dealer-catalog-title-line":"contents"}>

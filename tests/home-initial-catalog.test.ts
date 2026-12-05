@@ -16,7 +16,8 @@ test("home page supplies a bounded server snapshot and recovers from storage err
   assert.match(page, /initialCity=\{fromQuery \|\| fromCookie\}/);
   assert.match(page, /initialOffers=\{pricedItems\}/);
   assert.match(page, /initialMarketCounts=\{catalog.marketCounts\}/);
-  assert.match(page, /initialCount=\{catalog.total \+ \(green\?\.items.length \|\| 0\)\}/);
+  assert.match(page, /initialCount=\{catalog.total \+ \(green\?\.total \|\| 0\)\}/);
+  assert.match(page, /readGreenCornerSelection\(\{city:fromQuery\|\|fromCookie\},true,10\)/);
 });
 
 test("home API reads shared indexes once instead of seven complete searches", () => {

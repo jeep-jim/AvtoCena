@@ -1,3 +1,4 @@
+import {hasPreparedGreenPresentation} from './green-prepared-guard';
 import {applyJapanOwnerSpecifications} from './japan-owner-specifications';
 import {catalogBodyType} from './pickup-body';
 import {internationalModel} from './international-model';
@@ -627,7 +628,7 @@ export function catalogOfferTitle(offer: any, options: PresentationOptions = {})
 }
 
 export function presentCatalogOffer(offer: any, options: PresentationOptions = {}) {
- offer=applyJapanOwnerSpecifications(offer);
+ if(!hasPreparedGreenPresentation(offer))offer=applyJapanOwnerSpecifications(offer);
   const images = Array.isArray(offer?.images)
     ? offer.images.map((image: any) => safeCatalogText(image?.url)).filter(Boolean)
     : [];

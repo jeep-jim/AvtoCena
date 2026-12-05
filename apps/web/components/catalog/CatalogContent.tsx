@@ -23,7 +23,7 @@ import {Suspense} from 'react';
 import { JapanSectionTabs } from "@/components/catalog/JapanSectionTabs";
 import { GreenCornerRail } from "@/components/catalog/GreenCornerRail";
 import { greenCornerFacets } from "@/lib/catalog/green-corner-search";
-import { readGreenCorner, publicGreenOffer, readGreenCornerPage } from "@/lib/catalog/green-corner";
+import { readGreenCornerSelection, publicGreenOffer } from "@/lib/catalog/green-corner";
 import { parseEngineCc } from "@/lib/catalog/engine-input";
 import { formatCatalogCount } from "@/lib/catalog/count-format";
 import {DealerLink as Link} from "@/components/dealers/DealerBrowsingContext";
@@ -151,7 +151,7 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
   // Start supplier previews alongside local indexes instead of after all local work.
   const railReads=new Map<string,ReturnType<typeof readAjesRailData>>(markets.filter(m=>liveMarket(m.id)||m.id==='japan').map(m=>[m.id,readAjesRailData(m.id as 'japan'|'china'|'korea',params)]));
   // Stock and market snapshots are independent; start both storage reads together.
-  const greenRead = showGreen ? readGreenCorner().catch(()=>null) : Promise.resolve(null);
+  const greenRead = showGreen ? readGreenCornerSelection({...Object.fromEntries(Object.entries(params).map(([key,value])=>[key,first(value)])),page:"1"},true,OVERVIEW_CARDS).catch(()=>null) : Promise.resolve(null);
   const overview = overviewEligible ? await readPublicCatalogOverview().catch((error) => {
     console.error("catalog_overview_read_failed", error);
     return null;
@@ -214,12 +214,12 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
     ]);
   }
   const green = (!dealer||dealer.markets.includes("japan")) ? await greenRead : null;
-  const greenSelection = showGreen && green ? await readGreenCornerPage(green.items, {...Object.fromEntries(Object.entries(params).map(([key,value])=>[key,first(value)])),page:"1"},true,OVERVIEW_CARDS) : null;
+  const greenSelection = showGreen ? green : null;
   const greenItems = (greenSelection?.items || []).map(publicGreenOffer);
   const greenTotal = greenSelection?.total || 0;
   if (showGreen && green) {
     facets={...facets};
-    const stockFacets=greenCornerFacets(green.items);
+    const stockFacets=green.facets;
     for(const key of ['makes','bodyTypes','fuels','transmissions','drives'] as const) facets[key]=[...new Set([...(facets[key]||[]),...stockFacets[key]])];
     const models=new Map([...(facets.models||[]),...stockFacets.models].map(row=>[`${row.make}:${row.model}`,row]));
     facets.models=[...models.values()];

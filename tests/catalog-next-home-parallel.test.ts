@@ -51,16 +51,16 @@ async function homeFixture(t:any){
   marketCounts:{europe:2,china:13,korea:3,georgia:1},total:19,countIncomplete:false,independentChina:true};
  const counted={...snapshot,total:169,marketCounts:{...snapshot.marketCounts,japan:150},
   marketCountInfo:{japan:{total:150,stale:false,upperBound:false,observedAt:'2026-11-24T00:00:00Z'}}};
- const green={items:Array.from({length:12},(_,i)=>({privateValue:'private-green-fixture',
+ const green={total:12,items:Array.from({length:12},(_,i)=>({privateValue:'private-green-fixture',
   publicOffer:{id:`green-${i}`,market:'japan',totalRub:800000+i,calculationSnapshot:{rate:0.56}}}))};
  const pricedCatalog=[{...korea,totalRub:1350000},{...europe,totalRub:2550000}];
  const pricedGreen=green.items.slice(0,10).map(row=>({...row.publicOffer,totalRub:row.publicOffer.totalRub+1000}));
  const gates={snapshot:deferred(),counts:deferred(),green:deferred(),catalogPricing:deferred(),greenPricing:deferred()};
- const calls={snapshot:[] as number[],counts:[] as any[],green:0,pricing:[] as any[][],publicGreen:[] as any[]};
+ const calls={snapshot:[] as number[],counts:[] as any[],green:0,greenSelection:[] as any[][],pricing:[] as any[][],publicGreen:[] as any[]};
  const fixture={
   readSnapshot:(limit:number)=>{calls.snapshot.push(limit);return gates.snapshot.promise;},
   readCounts:(value:any)=>{calls.counts.push(value);return gates.counts.promise;},
-  readGreen:()=>{calls.green++;return gates.green.promise;},
+  readGreen:(...args:any[])=>{calls.green++;calls.greenSelection.push(args);return gates.green.promise;},
   publicGreen:(row:any)=>{calls.publicGreen.push(row);return row.publicOffer;},
   price:(rows:any[])=>{
    calls.pricing.push(rows);
@@ -84,7 +84,7 @@ async function homeFixture(t:any){
   '@/lib/dealers/public-showcase':'export const homeSpecialRail=async()=>null;',
   '@/lib/catalog/storage':`export const readHomeCatalogSnapshot=limit=>globalThis.${key}.readSnapshot(limit);`,
   '@/lib/catalog/ajes-catalog':`export const withAjesCount=value=>globalThis.${key}.readCounts(value);`,
-  '@/lib/catalog/green-corner':`export const readGreenCorner=()=>globalThis.${key}.readGreen();export const publicGreenOffer=row=>globalThis.${key}.publicGreen(row);`,
+  '@/lib/catalog/green-corner':`export const readGreenCornerSelection=(...args)=>globalThis.${key}.readGreen(...args);export const publicGreenOffer=row=>globalThis.${key}.publicGreen(row);`,
   '@/lib/catalog/live-business-pricing':`export const applyActiveBusinessPricingBatch=rows=>globalThis.${key}.price(rows);`,
   '@/components/home/HomePageClient':'export default "HomePageClient";',
   './home.module.css':'export default {scope:"home"};',
@@ -129,6 +129,18 @@ test('Green Corner pricing starts before the catalog snapshot is available',asyn
  assert.equal(f.calls.counts.length,0);assert.deepEqual(f.calls.pricing,[f.green.items.slice(0,10).map(row=>row.publicOffer)]);
  f.gates.greenPricing.resolve(f.pricedGreen);await turn();assert.equal(f.settled(),false);
  assert.deepEqual(dataProps(await f.finish()),f.expected);
+});
+
+test('home keeps the full Green total when its saved selection contains only ten preview rows',async t=>{
+ const f=await homeFixture(t);
+ const selection={...f.green,total:524,items:f.green.items.slice(0,10)};
+ f.gates.green.resolve(selection);
+ const props=await f.finish();
+ assert.deepEqual(f.calls.greenSelection,[[{city:'Москва'},true,10]],'the public preview request is bounded and uses the selected city');
+ assert.equal(props.initialGreen.items.length,10);assert.equal(props.initialGreen.total,524);
+ assert.equal(props.initialCount,f.counted.total+524,'the complete saved total is not replaced by the preview length');
+ assert.deepEqual(dataProps(props),{...f.expected,initialGreen:{items:f.pricedGreen,total:524},initialCount:693});
+ assert.equal(f.calls.publicGreen.length,10);assert(!JSON.stringify(props).includes('private-green-fixture'));
 });
 
 test('home awaits both pricing results even after both reads and counts finish',async t=>{

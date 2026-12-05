@@ -9,7 +9,7 @@ import {WEBSITE_SCHEMA} from '@/lib/catalog/search-metadata';
 import {DealerCitySync} from "@/components/dealers/DealerCitySync";
 import {readShowcase} from "@/lib/dealers/showcase-store";
 import {homeSpecialRail} from "@/lib/dealers/public-showcase";
-import { readGreenCorner, publicGreenOffer } from "@/lib/catalog/green-corner";
+import { readGreenCornerSelection, publicGreenOffer } from "@/lib/catalog/green-corner";
 import { applyActiveBusinessPricingBatch } from "@/lib/catalog/live-business-pricing";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -80,7 +80,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     catalogFailed=true;
     return { items: [], marketCounts: {}, total: 0, countIncomplete:true, marketCountInfo:{} };
   });
-  const greenPromise=timing.measure("green",()=>readGreenCorner()).catch(() => null);
+  const greenPromise=timing.measure("green",()=>readGreenCornerSelection({city:fromQuery||fromCookie},true,10)).catch(() => null);
   let pricingIncomplete=false;
   const greenPricingPromise=greenPromise.then(green=>{
     const savedGreenItems=(green?.items || []).slice(0,10).map(publicGreenOffer);
@@ -119,11 +119,11 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
         japanAuctions={<Suspense fallback={<JapanRailLoading params={{city:fromQuery||fromCookie}}/>}><HomeJapanRail timing={timing} city={fromQuery||fromCookie}/></Suspense>}
         dealerGallerySlot={<Suspense fallback={<div className="min-h-[160px]" aria-busy="true"/>}><DealerGallery dealer={dealer}/></Suspense>}
         specialRailSlot={<Suspense fallback={null}><DealerSpecials dealer={dealer} city={fromQuery || fromCookie} timing={timing}/></Suspense>}
-        initialGreen={{items:greenItems,total:green?.items.length || 0}}
+        initialGreen={{items:greenItems,total:green?.total || 0}}
         initialCity={fromQuery || fromCookie}
         initialOffers={pricedItems}
         initialMarketCounts={catalog.marketCounts}
-        initialCount={catalog.total + (green?.items.length || 0)}
+        initialCount={catalog.total + (green?.total || 0)}
         initialCountIncomplete={catalog.countIncomplete || !green || pricingIncomplete}
         initialMarketCountInfo={catalog.marketCountInfo}
       />

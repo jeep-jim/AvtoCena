@@ -4,18 +4,18 @@ import { CatalogFilters } from "@/components/catalog/CatalogFilters";
 import { CatalogLoadMore } from "@/components/catalog/CatalogLoadMore";
 import { JapanSectionTabs } from "@/components/catalog/JapanSectionTabs";
 import { CatalogCard } from "@/components/catalog/CatalogCard";
-import { readGreenCornerPage, readGreenCorner, publicGreenOffer } from "@/lib/catalog/green-corner";
+import { readGreenCornerSelection, publicGreenOffer } from "@/lib/catalog/green-corner";
 export async function DealerGreenCatalog({params:input}:{params:Record<string,string|undefined>}){
  const params={...input};
  if(params.city===undefined)params.city=(await cookies()).get("avtocena_city")?.value || "";
- const snapshot=await readGreenCorner();
  const query=String(params.q||"").trim().toLowerCase().slice(0,100);
- const result=await readGreenCornerPage(snapshot.items,{...params,q:query});
+ const result=await readGreenCornerSelection({...params,q:query});
  const initial=Object.fromEntries(Object.entries({...params,market:"japan",stock:"green"}).filter((entry):entry is [string,string]=>typeof entry[1]==="string"));
  const page=result.page;
+ if('preparedGreen' in result)initial.preparedCut=result.preparedGreen.generationId;
  const items=result.items.map(publicGreenOffer);
 
- return <div className="dealer-shared-catalog ac-catalog-page ac-page-copy"><div className="py-6 md:py-10">
+ return <div data-green-generation={'preparedGreen' in result?result.preparedGreen.generationId:undefined} data-green-manifest={'preparedGreen' in result?result.preparedGreen.manifestSha256:undefined} className="dealer-shared-catalog ac-catalog-page ac-page-copy"><div className="py-6 md:py-10">
   <div className="ac-green-intro"><div>
   <JapanSectionTabs active="green" params={initial} />
   <h1 className="ac-green-heading mt-8 text-4xl font-black md:text-6xl">Зелёный угол</h1>
