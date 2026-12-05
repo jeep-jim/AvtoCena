@@ -5,7 +5,7 @@ import {SubscribedDealers} from "@/components/dealers/DealerSubscription";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
-import { FavoriteToggle } from "@/components/catalog/FavoriteToggle";
+import { FavoriteToggle, type FavoriteSnapshot } from "@/components/catalog/FavoriteToggle";
 import {favoriteDealer} from "@/lib/dealers/favorite-dealer";
 import { CatalogPrice } from "@/components/catalog/CatalogPrice";
 import { useSavedCalculationPreview } from "@/components/catalog/useSavedCalculationPreview";
@@ -13,7 +13,7 @@ import { offerWithSavedPreview } from "@/lib/catalog/saved-calculation-preview";
 
 const FAVORITES_KEY = "avtocena_favorites";
 
-type Favorite = {
+type Favorite = FavoriteSnapshot & {
   fuel?: string; powertrainKind?: string;
   id: string;
   dealerId?: string; dealerName?: string;

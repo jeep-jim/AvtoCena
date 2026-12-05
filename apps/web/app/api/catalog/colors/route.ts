@@ -1,3 +1,4 @@
+import {greenLocalRuntimeConfigured,localGreenFacets} from '@/lib/catalog/green-local-reader';
 import {uaeLocalRuntimeConfigured,localUaeFacets} from '@/lib/catalog/uae-local-reader';
 import {koreaLocalRuntimeConfigured,localKoreaFacets} from '@/lib/catalog/korea-local-reader';
 import {selectedCatalogMarkets} from "@/lib/catalog/market-selection";
@@ -22,11 +23,11 @@ export async function GET(request:Request){
    if(m==='uae'&&uaeLocalRuntimeConfigured())return (await localUaeFacets())!.colors;
    if(m==='korea'&&koreaLocalRuntimeConfigured())return (await localKoreaFacets())!.colors;
    if(m==='china'&&chinaLocalRuntimeConfigured())return (await localChinaFacets())!.colors;
-   if(green&&m==='japan')return (await readGreenCorner()).items.map(row=>colorName(row.color)).filter(Boolean);
+   if(green&&m==='japan')return greenLocalRuntimeConfigured()?(await localGreenFacets())!.colors:(await readGreenCorner()).items.map(row=>colorName(row.color)).filter(Boolean);
    if(await usesAjesMarket(m)){const result=await readAjesColorDirectory(ajesClient,{table:m==='japan'?'stats':m},ip);partial ||= result.stale;return result.colors.map(colorName);}
    return await localCatalogColors([m]);
   }catch{partial=true;return [];}
  }));
- if(!market||requested.includes('green')){try{parts.push((await readGreenCorner()).items.map(row=>colorName(row.color)).filter(Boolean));}catch{partial=true;}}
+ if(!market||requested.includes('green')){try{parts.push(greenLocalRuntimeConfigured()?(await localGreenFacets())!.colors:(await readGreenCorner()).items.map(row=>colorName(row.color)).filter(Boolean));}catch{partial=true;}}
  return NextResponse.json({ok:true,colors:[...new Set(parts.flat())].filter(color=>color&&!/^[-–—\s]+$/.test(color)).sort((a,b)=>a.localeCompare(b,'ru')),partial},{headers:{'Cache-Control':'private, max-age=30'}});
 }

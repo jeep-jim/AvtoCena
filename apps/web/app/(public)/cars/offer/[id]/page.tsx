@@ -1,3 +1,4 @@
+import {greenPreparedInitialScenario,preparedGreenDetailPresentation} from '@/lib/catalog/green-detail-presentation';
 import { preparedUaeDetailPresentation } from "@/lib/catalog/prepared-uae-detail-city";
 import {retiredAjesOffer} from '@/lib/catalog/ajes-access-policy';
 import {koreaHistoryIdentity} from './history-identity';
@@ -24,7 +25,7 @@ export {generateOfferMetadata as generateMetadata} from '@/lib/catalog/offer-met
 import {SpecialOfferPage} from "@/components/dealers/SpecialOfferPage";
 import {parseSpecialId} from "@/lib/dealers/showcase-model";
 import { canCopyOffer } from "@/lib/offer-copy";
-import { offerPath, offerRouteId, offerBrandPath } from "@/lib/catalog/offer-url";
+import { offerPath, offerCardPath, offerRouteId, offerBrandPath } from "@/lib/catalog/offer-url";
 import { permanentRedirect } from "next/navigation";
 import { OfferUpdatedStatus } from "@/components/catalog/OfferUpdatedStatus";
 import { protectedPhotoUrl } from "@/lib/catalog/photo-proxy-policy";
@@ -233,7 +234,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   const savedByName = isCrmRole(currentUser?.role) && savedCalculation
     ? savedCalculation.savedByName || (await readCrmUsers()).find(user=>user.id===savedCalculation.savedBy)?.displayName || "Сотрудник"
     : undefined;
-  const initialScenario = sharedScenario || (clientScenario ? {draft:clientScenario.draft,calculation:clientScenario.calculation} : null);
+  const initialScenario = sharedScenario || (clientScenario ? {draft:clientScenario.draft,calculation:clientScenario.calculation} : detail.prepared&&isGreenCornerOffer(storedOffer)?greenPreparedInitialScenario(display.raw):null);
   const {offer,sellerPricing,selectionRequired,selectedModification,enrichedOffer,normalizedEnrichedOffer,initialPublic,pricedOffer,raw} = display;
   const retro=isRetroOffer(offer);
   const sourceUrl = enrichedOffer.market === "japan" && !isGreenCornerOffer(enrichedOffer)
@@ -254,12 +255,12 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
       ? Math.round(Number(raw.totalRub))
       : 0;
   const modificationRub = selectedModification ? conditionalModificationRub(selectedModification) : 0;
-  const visibleRub = modificationRub || customerScenarioRub || catalogOfferVisibleRub(raw);
+  const visibleRub = modificationRub || customerScenarioRub || (detail.prepared&&isGreenCornerOffer(offer)?Number(raw.preparedGreenCalculation?.calculation.totalRub)||0:catalogOfferVisibleRub(raw));
   // Give current source/CORE knowledge and an explicit customer power scenario
   // one last chance to finish an older stored row. If that still cannot produce
   // an admitted delivered price, keep the row internal instead of rendering a
   // public page, except the explicitly admitted unpriced Dubicars inventory.
-  if (!retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(raw)) return <UnavailableOffer offer={unavailableOfferRecord(offer)} calculationUnavailable />;
+  if (!retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(raw) && !(detail.prepared&&isGreenCornerOffer(offer))) return <UnavailableOffer offer={unavailableOfferRecord(offer)} calculationUnavailable />;
   const specificationGroups = await translatedSpecificationGroups(offerSpecificationGroups(offer, { bodyLabel: presented.bodyLabel }));
   const o = {
     ...presented,
@@ -276,7 +277,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   const auctionAt = new Date(o.auctionDate || "");
   const auctionDateLabel = Number.isNaN(auctionAt.getTime()) ? "" : auctionAt.toLocaleDateString("ru-RU");
   const favoriteRub = retro ? 0 : initialScenario?.calculation.totalRub || savedCalculation?.calculation.totalRub || catalogOfferVisibleRub(initialPublic);
-  const snapshot = { sourceId: offer.sourceId, offerType: offer.offerType, fuel:offer.fuel,powertrainKind:offer.powertrainKind, catalogPricingMode: offer.catalogPricingMode, sellerPriceRub: offer.sellerPriceRub, calculationStatus: initialPublic.calculationStatus, catalogKind: offer.catalogKind, id: o.id, title: o.title, price: favoriteRub || null, totalRub: favoriteRub || null, previousTotalRub: o.previousTotalRub, priceDeltaRub: o.priceDeltaRub, priceChangedAt: o.priceChangedAt, sourcePrice: o.sourcePrice, sourceCurrency: o.sourceCurrency, calculationSnapshot: selectionRequired ? {} : initialPublic.calculationSnapshot, imageUrl: o.images[0], year: o.year, mileageKm: o.mileageKm, market: raw.market, marketLabel: o.marketLabel, auctionDate: o.auctionDate, auctionGrade: o.auctionGrade, japanExportRestriction: o.japanExportRestriction, href: offerPath(storedOffer) };
+  const snapshot = { sourceId: offer.sourceId, offerType: offer.offerType, ...(detail.prepared&&isGreenCornerOffer(offer)?{preparedGreenSelection:raw.preparedGreenSelection,preparedGreenCityPrices:raw.preparedGreenCityPrices,savedCalculationPreview:raw.savedCalculationPreview,japanDeliveredPreview:raw.japanDeliveredPreview}:{}), fuel:offer.fuel,powertrainKind:offer.powertrainKind, catalogPricingMode: offer.catalogPricingMode, sellerPriceRub: offer.sellerPriceRub, calculationStatus: initialPublic.calculationStatus, catalogKind: offer.catalogKind, id: o.id, title: o.title, price: favoriteRub || null, totalRub: favoriteRub || null, previousTotalRub: o.previousTotalRub, priceDeltaRub: o.priceDeltaRub, priceChangedAt: o.priceChangedAt, sourcePrice: o.sourcePrice, sourceCurrency: o.sourceCurrency, calculationSnapshot: selectionRequired ? {} : initialPublic.calculationSnapshot, imageUrl: o.images[0], year: o.year, mileageKm: o.mileageKm, market: raw.market, marketLabel: o.marketLabel, auctionDate: o.auctionDate, auctionGrade: o.auctionGrade, japanExportRestriction: o.japanExportRestriction, href: detail.prepared&&isGreenCornerOffer(offer)?offerCardPath(raw):offerPath(storedOffer) };
   const marketHref = isGreenCornerOffer(offer) ? "/cars/green" : `/cars?market=${encodeURIComponent(raw.market || "")}`;
   const makeHref = offerBrandPath(raw);
   const powerDisplay = catalogPowerDisplay(raw);
@@ -284,10 +285,10 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   const preliminaryPricing = Boolean(powerScenario)
     || String(raw?.calculationStatus || "") === "preliminary_power_pending"
     || raw?.calculationSnapshot?.pricingConfidence === "preliminary";
-  const preparedCity = (offer.market === "uae" ? preparedUaeDetailPresentation : offer.market === "korea" ? preparedKoreaDetailPresentation : preparedChinaDetailPresentation)({
+  const preparedCity = (detail.prepared&&isGreenCornerOffer(offer) ? preparedGreenDetailPresentation : offer.market === "uae" ? preparedUaeDetailPresentation : offer.market === "korea" ? preparedKoreaDetailPresentation : preparedChinaDetailPresentation)({
     prepared: detail.prepared === true, market: offer.market, requestedCity: query.city,
     draft: offerParameterDraft(offer,raw), preliminaryPricing,
-    deliveryQuoteStatus: raw.calculationSnapshot?.deliveryQuote?.status,
+    deliveryQuoteStatus: raw.preparedGreenCalculation?.calculation.deliveryQuote?.status || raw.calculationSnapshot?.deliveryQuote?.status,
   });
   const powertrainKind = String(raw.powertrainKind || "").toLowerCase();
   const fuelKind = String(raw.fuel || o.fuelLabel || "").toLowerCase();
@@ -376,7 +377,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
             <p className="mt-2 text-sm leading-6 text-[var(--ac-muted)]">Стоимость покупки и доставки уточним индивидуально.</p>
             <OfferSpecificationsDisclosure historyOfferId={history?.offerId} historyLot={history?.lot} historyPreparedCut={detail.prepared === true && offer.market === "korea" ? raw.preparedKoreaSelection?.generationId : undefined} groups={specificationGroups} title={o.title} mode="mobile" sourceUrl={sourceUrl}/>
             <OfferLeadForm offerId={o.id} title="Уточнить стоимость"/>
-          </section> : <InlineOfferParameters estimatedPowerHp={ajesPowerEstimateHp(offer)} initialCurrencyRate={raw.calculationSnapshot?.currencyRate} localCitySelection={Boolean(currentUser)} preparedChinaCityContext={offer.market === "china" && preparedCity.pinnedCity} preparedKoreaCityContext={detail.prepared === true && offer.market === "korea"} preparedUaeCityContext={detail.prepared === true && offer.market === "uae"} initialScenario={initialScenario} copyOffer={canCopyOffer(currentUser) ? {title:o.title,mileageKm:o.mileageKm} : undefined} priceIdentity={{id:offer.id,sourceId:offer.sourceId,offerType:offer.offerType,market:offer.market,auctionGrade:offer.auctionGrade}} afterPrice={<OfferMobileActions offerId={o.id} snapshot={snapshot} />} originalBreakdown={!selectionRequired && visibleRub > 0 ? <div className="ac-original-calculation mt-4"><OfferPriceBreakdown offer={o} powerInfo={recyclingPowerInfo(raw)} /></div> : null} canSave={isCrmRole(currentUser?.role)} savedCalculation={savedCalculation ? {version:savedCalculation.version,draft:savedCalculation.draft,calculation:savedCalculation.calculation,savedAt:isCrmRole(currentUser?.role) ? savedCalculation.savedAt : undefined,savedByName} : null} deliveryMarket={offer.market} exportWarning={japanSanctionsDescription(o)} sourcePriceOnly={sellerPricing || (selectionRequired && !selectedModification)} autoCalculate={sellerPricing || (selectionRequired && !selectedModification)} isPickup={commercialParameters(offer).isPickup} researchContext={[offer.make,offer.model,offer.trim,offer.market].filter(Boolean).join(" ")} showCommercial={commercialParameters(offer).showCommercial} key={[offer.id,clientScenario?.version||'',query.estimate||''].join(':')} offerId={offer.id} reportedVolume={proAuctionsReportedVolume(offer)} initial={preparedCity.initialDraft} price={sellerPricing ? <SellerPrice hideJapanBadges offer={{...offer, japanExportRestriction:o.japanExportRestriction}} /> : selectionRequired
+          </section> : <InlineOfferParameters estimatedPowerHp={ajesPowerEstimateHp(offer)} initialCurrencyRate={raw.calculationSnapshot?.currencyRate} localCitySelection={Boolean(currentUser)} preparedChinaCityContext={offer.market === "china" && preparedCity.pinnedCity} preparedKoreaCityContext={detail.prepared === true && offer.market === "korea"} preparedUaeCityContext={detail.prepared === true && offer.market === "uae"} preparedGreenCityContext={detail.prepared === true && isGreenCornerOffer(offer)} initialScenario={initialScenario} copyOffer={canCopyOffer(currentUser) ? {title:o.title,mileageKm:o.mileageKm} : undefined} priceIdentity={{preparedGreenSelection:(offer as any).preparedGreenSelection,id:offer.id,sourceId:offer.sourceId,offerType:offer.offerType,market:offer.market,auctionGrade:offer.auctionGrade}} afterPrice={<OfferMobileActions offerId={o.id} snapshot={snapshot} />} originalBreakdown={!selectionRequired && visibleRub > 0 ? <div className="ac-original-calculation mt-4"><OfferPriceBreakdown offer={o} powerInfo={recyclingPowerInfo(raw)} /></div> : null} canSave={isCrmRole(currentUser?.role)} savedCalculation={savedCalculation ? {version:savedCalculation.version,draft:savedCalculation.draft,calculation:savedCalculation.calculation,savedAt:isCrmRole(currentUser?.role) ? savedCalculation.savedAt : undefined,savedByName} : null} deliveryMarket={offer.market} exportWarning={japanSanctionsDescription(o)} sourcePriceOnly={sellerPricing || (selectionRequired && !selectedModification)} autoCalculate={!(detail.prepared&&isGreenCornerOffer(offer))&&(sellerPricing || (selectionRequired && !selectedModification))} isPickup={commercialParameters(offer).isPickup} researchContext={[offer.make,offer.model,offer.trim,offer.market].filter(Boolean).join(" ")} showCommercial={commercialParameters(offer).showCommercial} key={[offer.id,clientScenario?.version||'',query.estimate||''].join(':')} offerId={offer.id} reportedVolume={proAuctionsReportedVolume(offer)} initial={preparedCity.initialDraft} price={sellerPricing ? <SellerPrice hideJapanBadges offer={{...offer, japanExportRestriction:o.japanExportRestriction}} /> : selectionRequired
             ? <div className="ac-offer-price-panel rounded-[1.35rem] bg-[var(--ac-surface-2)] p-5"><p className="text-xs font-bold normal-case">Цена продавца</p><p className={`ac-price mt-2 text-3xl font-black ${electrified ? "ac-price--electrified" : ""}`}>{Number(offer.sourcePrice).toLocaleString("ru-RU")} {offer.sourceCurrency}</p><p className="mt-2 text-xs text-[var(--ac-muted)]">Без доставки и платежей. Уточните параметры ниже для расчёта.</p></div>
             : japanAuction
             ? <AuctionResultPrice offer={{...o,auctionGrade:undefined,japanExportRestriction:undefined}} label="Завершённый аукцион" priceClassName="text-3xl md:text-4xl" className="ac-offer-price-panel" panel />
@@ -400,7 +401,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
       </div>
 
 
-      <DeferredOfferRecommendations city={detail.prepared === true && ["korea","uae"].includes(offer.market) ? query.city : undefined} preparedCut={detail.prepared === true ? (offer.market === "korea" ? raw.preparedKoreaSelection?.generationId : offer.market === "uae" ? raw.preparedUaeSelection?.generationId : undefined) : undefined} markets={dealer?.markets} offerId={offer.id} />
+      <DeferredOfferRecommendations city={detail.prepared === true && (["korea","uae"].includes(offer.market)||isGreenCornerOffer(offer)) ? query.city : undefined} preparedCut={detail.prepared === true ? (isGreenCornerOffer(offer) ? raw.preparedGreenSelection?.generationId : offer.market === "korea" ? raw.preparedKoreaSelection?.generationId : offer.market === "uae" ? raw.preparedUaeSelection?.generationId : undefined) : undefined} markets={dealer?.markets} offerId={offer.id} />
       {!retro&&<PageLeadBanner kind="offer" />}
     </section>
     <OfferContactActionsStyles />
