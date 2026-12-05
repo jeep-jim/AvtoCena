@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "kind": "europe-owner-source-policy-v1",
+  "market": "europe",
+  "sourceId": "mobile_de_open",
+  "ownerInstruction": {
+    "date": "2026-12-05",
+    "origin": "current_owner_chat"
+  },
+  "scope": {
+    "version": 1,
+    "market": "europe",
+    "sourceId": "mobile_de_open",
+    "years": {"mode": "range", "min": 2015, "max": null},
+    "powerHp": {"mode": "all"},
+    "engineCc": {"mode": "all"}
+  },
+  "refresh": {
+    "intervalHours": 48,
+    "basis": "accepted_source_observed_at"
+  },
+  "rawCapture": {
+    "beforeParsing": true,
+    "beforeAdmission": true,
+    "unknownValues": "retain",
+    "missingPrice": "retain",
+    "invalidRows": "retain_with_reason"
+  },
+  "damage": {"mode": "unspecified"},
+  "limits": {
+    "maximumSourceRows": null,
+    "maximumPages": null
+  },
+  "authority": {
+    "collection": false,
+    "sourceCompleteness": false,
+    "publication": false,
+    "withdrawal": false
+  }
+}

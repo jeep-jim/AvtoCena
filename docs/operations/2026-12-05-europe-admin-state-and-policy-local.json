@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "kind": "europe-admin-state-and-owner-policy-local-proof-v1",
+  "date": "2026-12-05",
+  "controllerBaseSha": "f563b3e3518673236cd176c5d60dc36c8f9b0bea",
+  "files": [
+    {
+      "path": ".github/operations/catalog-next/europe-source-policy.json",
+      "bytes": 932,
+      "sha256": "53e94d5e16351cf07403fdac2ffe9a71423ef4ea9f62acd18ab242deab8c9d13"
+    },
+    {
+      "path": "scripts/catalog-next/europe-source-policy.mjs",
+      "bytes": 3915,
+      "sha256": "a9e438d88388bab8349dffc9305a3696219c1ae904481ee4f0a5b1af8fbdc8e8"
+    },
+    {
+      "path": "tests/catalog-next-europe-source-policy.test.mjs",
+      "bytes": 6697,
+      "sha256": "72a7f8aafce7812b3959e017712b9d9d7f7bd682e7eb0455b0bff777f81053db"
+    },
+    {
+      "path": "scripts/catalog-next/europe-admin-state-observer.mjs",
+      "bytes": 18520,
+      "sha256": "48f25e7defc4bc4a80ea74b824055462341b95501c42c17b5ff1bb19b99d5748"
+    },
+    {
+      "path": "tests/catalog-next-europe-admin-state-observer.test.mjs",
+      "bytes": 19267,
+      "sha256": "0708da23a71c24447900d07daaad19395c6f5ce6e8cd6cc15b1ae332b3a68eb0"
+    },
+    {
+      "path": "scripts/catalog-next/europe-admin-state-entry.mjs",
+      "bytes": 3288,
+      "sha256": "8465231d7247f7097786171ac63ba2415dc72108d1de2a00b8bc076267dca3c3"
+    },
+    {
+      "path": "tests/catalog-next-europe-admin-state-entry.test.mjs",
+      "bytes": 5451,
+      "sha256": "d969d6640840942549ef70a10c2c8374aa5d044f045fdd02c2d7f1e18fc662f5"
+    },
+    {
+      "path": ".github/workflows/catalog-next-europe-admin-state-observe.yml",
+      "bytes": 2298,
+      "sha256": "6244c514ef5a5f691bf1f3d8d79c72b24c5f1f7c7422cb7d205ead3d6fd30fbc"
+    },
+    {
+      "path": ".github/workflows/verify-europe-admin-state-observer.yml",
+      "bytes": 1330,
+      "sha256": "c2545067b814af5f669d9cd7ed53c0d27d1997637552ccc7304cb0fb8d59461d"
+    },
+    {
+      "path": ".github/workflows/verify-europe-source-policy.yml",
+      "bytes": 1054,
+      "sha256": "5645534ac2e3baf4ada676180d295302262ccb480d539aae433dedabd9d5dfe1"
+    }
+  ],
+  "tests": {
+    "adminTransportAndProjection": 14,
+    "nativeWrapper": 5,
+    "sharedReadonlyInvocation": 6,
+    "ownerPolicy": 24,
+    "total": 49,
+    "passed": 49,
+    "failed": 0,
+    "skipped": 0
+  },
+  "nativeProofPending": true,
+  "peerReview": "PASS",
+  "ownerPolicy": {
+    "minimumYear": 2015,
+    "engineVolumeCap": null,
+    "addedPowerCap": null,
+    "refreshHours": 48,
+    "canonicalSha256": "8ebd240dc160ec564fcc6016b193d1f46527224c2983797cb0d51cb1173572ea",
+    "scopeSha256": "cea836763a12e9b1865cd13de8d12bc8e5f9b550dcf12038074e23a67441cab1"
+  },
+  "observerLimits": {
+    "fixedRegObjects": 5,
+    "signedGets": 12,
+    "wholeSeconds": 90,
+    "requestSeconds": 20,
+    "privacyBytes": 65536,
+    "objectBytes": 1048576,
+    "reportBytes": 32768
+  },
+  "actualStorageRequests": 0,
+  "providerRequests": 0,
+  "hostRequests": 0,
+  "storageWrites": 0,
+  "settingsChanged": false,
+  "activated": false
+}

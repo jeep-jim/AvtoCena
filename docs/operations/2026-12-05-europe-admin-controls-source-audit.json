@@ -1,0 +1,177 @@
+{
+  "kind": "europe-admin-control-plane-source-audit-v1",
+  "observedAt": "2026-12-05T05:43:07.764372+00:00",
+  "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+  "controllerSha": "f563b3e3518673236cd176c5d60dc36c8f9b0bea",
+  "facts": [
+    "Installed1d collectionEnabled does not hard-disable mobile_de_open; its effective stored-switch permission is Europe.enabled && mobile_de_open.enabled.",
+    "Controllerf563 unconditionally returns false for mobile_de_open, defaults that switch false and refuses an enabling PUT; its required Europe source list contains AutoScout only.",
+    "CRM switch label uses raw saved enabled; the adjacent permission text calls the collectionEnabled bundled in the installed runtime.",
+    "Owner-only GET /api/crm/collection-controls reads catalog/operations/collection-controls-v1.json and does not check provider health or GitHub workflow state.",
+    "The manual launch control is a link to catalog-refresh-europe.yml; toggle only sends PUT controls. It is not a dispatch or a parser health test.",
+    "The Europe legacy workflow maps to catalog-market-refresh.yml, whose collector runs on GitHub rather than inside the application.",
+    "Exact mobile-de-exact-source adapter remains on its old2020..current year shards; current owner2015 scope is not applied by merely enabling the old switch.",
+    "No authenticated Europe aggregate inventory endpoint was found among the checked source routes. The new observer reads a fixed small REG object set without provider/site/host calls.",
+    "Do not use GET /api/crm/storage-health as readonly: it creates/deletes a probe. The legacy regcloud-source-status script also performs a paid China provider request."
+  ],
+  "limitations": [
+    "No actual saved controls object was read by this source audit. Screenshot dates and enabled flags remain user-provided observations until the separately approved native observer reads REG.",
+    "Source code is not proof of a successful supplier request or complete source inventory. No provider/public/site/SSH request, setting change, launch or ref mutation was performed."
+  ],
+  "files": [
+    {
+      "path": "apps/web/lib/catalog/collection-controls-schema.ts",
+      "installedSource": {
+        "sha256": "2bfd1ad9e391406665c572cd0491b8a29283b90569b7df1d04b318f43c6691b5",
+        "bytes": 7843,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/1d5bb7455c162a65bf06e1b20f392122badfad66/apps/web/lib/catalog/collection-controls-schema.ts"
+      },
+      "controller": {
+        "sha256": "55bbd18efcc55760e8804660dfb42fb20fb53fedf4ced771fea3542033b2a79a",
+        "bytes": 7924,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/f563b3e3518673236cd176c5d60dc36c8f9b0bea/apps/web/lib/catalog/collection-controls-schema.ts"
+      },
+      "equal": false
+    },
+    {
+      "path": "apps/web/lib/catalog/collection-controls.ts",
+      "installedSource": {
+        "sha256": "c8a7cbedd86f44d5b25eb764a2c858b53e720f85f3f15af92ab7b546ef331a4d",
+        "bytes": 5242,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/1d5bb7455c162a65bf06e1b20f392122badfad66/apps/web/lib/catalog/collection-controls.ts"
+      },
+      "controller": {
+        "sha256": "2d19285c497e4cd2420f88ba1a04eb33fbda6b482870ed9a32900ee4b88a91cc",
+        "bytes": 5383,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/f563b3e3518673236cd176c5d60dc36c8f9b0bea/apps/web/lib/catalog/collection-controls.ts"
+      },
+      "equal": false
+    },
+    {
+      "path": "apps/web/components/site/CollectionControls.tsx",
+      "installedSource": {
+        "sha256": "11a8b21ba0d1caa8abf70bdc19c2b5610eb9c5a1b69f56f9c35a4bf4731962ad",
+        "bytes": 9417,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/1d5bb7455c162a65bf06e1b20f392122badfad66/apps/web/components/site/CollectionControls.tsx"
+      },
+      "controller": {
+        "sha256": "39f522ab565a6af9e83f4fc50de9a1d86e5393165bacfa491bba7b16d7afaec3",
+        "bytes": 7681,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/f563b3e3518673236cd176c5d60dc36c8f9b0bea/apps/web/components/site/CollectionControls.tsx"
+      },
+      "equal": false
+    },
+    {
+      "path": "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
+      "installedSource": {
+        "sha256": "d71df3c8c5c9f2cc5145f3bb6ab17b4c3dd1cb080b29ca267d643e66328afc52",
+        "bytes": 1674,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/1d5bb7455c162a65bf06e1b20f392122badfad66/apps/web/app/(crm)/api/crm/collection-controls/route.ts"
+      },
+      "controller": {
+        "sha256": "d71df3c8c5c9f2cc5145f3bb6ab17b4c3dd1cb080b29ca267d643e66328afc52",
+        "bytes": 1674,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/f563b3e3518673236cd176c5d60dc36c8f9b0bea/apps/web/app/(crm)/api/crm/collection-controls/route.ts"
+      },
+      "equal": true
+    },
+    {
+      "path": "apps/web/app/(crm)/crm/site/page.tsx",
+      "installedSource": {
+        "sha256": "327d1ff9e6d1f5fa00ed3686d13c588140dda2abcd9ebe7143510e28681e632f",
+        "bytes": 1450,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/1d5bb7455c162a65bf06e1b20f392122badfad66/apps/web/app/(crm)/crm/site/page.tsx"
+      },
+      "controller": {
+        "sha256": "327d1ff9e6d1f5fa00ed3686d13c588140dda2abcd9ebe7143510e28681e632f",
+        "bytes": 1450,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/f563b3e3518673236cd176c5d60dc36c8f9b0bea/apps/web/app/(crm)/crm/site/page.tsx"
+      },
+      "equal": true
+    },
+    {
+      "path": "apps/web/lib/catalog/required-catalog-sources.ts",
+      "installedSource": {
+        "sha256": "8ad3ff7a869ce22637497325aef686ff42d2a31e9b6b51d548c98ecb6eb3154c",
+        "bytes": 5823,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/1d5bb7455c162a65bf06e1b20f392122badfad66/apps/web/lib/catalog/required-catalog-sources.ts"
+      },
+      "controller": {
+        "sha256": "ffaa66f841b9ba959f855b45ade11f42383831202237be931626fb267c199142",
+        "bytes": 5680,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/f563b3e3518673236cd176c5d60dc36c8f9b0bea/apps/web/lib/catalog/required-catalog-sources.ts"
+      },
+      "equal": false
+    },
+    {
+      "path": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "installedSource": {
+        "sha256": "aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36",
+        "bytes": 26408,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/1d5bb7455c162a65bf06e1b20f392122badfad66/apps/web/lib/catalog/mobile-de-exact-source.ts"
+      },
+      "controller": {
+        "sha256": "aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36",
+        "bytes": 26408,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/f563b3e3518673236cd176c5d60dc36c8f9b0bea/apps/web/lib/catalog/mobile-de-exact-source.ts"
+      },
+      "equal": true
+    },
+    {
+      "path": "scripts/catalog-collection-plan.mjs",
+      "installedSource": {
+        "sha256": "8e2be3635d169d5ed9fcdcca95a4b1cb23067cb81a2b9e2221725caa12c7d704",
+        "bytes": 1329,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/1d5bb7455c162a65bf06e1b20f392122badfad66/scripts/catalog-collection-plan.mjs"
+      },
+      "controller": {
+        "sha256": "b886e161bf4e9a86f244a1dc5b4d7c9b075e32219d613282debf06a1eb900dbe",
+        "bytes": 1735,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/f563b3e3518673236cd176c5d60dc36c8f9b0bea/scripts/catalog-collection-plan.mjs"
+      },
+      "equal": false
+    },
+    {
+      "path": "scripts/catalog-source-intake.mjs",
+      "installedSource": {
+        "sha256": "71de9b594cd778d5a503ac20d3710186af5c96ee63ddf7c6e07c57072bc7178e",
+        "bytes": 6176,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/1d5bb7455c162a65bf06e1b20f392122badfad66/scripts/catalog-source-intake.mjs"
+      },
+      "controller": {
+        "sha256": "a81b133f8a542aebdfbcc6fe180b9f1491f916ab5458067a229aff3737aafaa8",
+        "bytes": 7365,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/f563b3e3518673236cd176c5d60dc36c8f9b0bea/scripts/catalog-source-intake.mjs"
+      },
+      "equal": false
+    },
+    {
+      "path": ".github/workflows/catalog-refresh-europe.yml",
+      "installedSource": {
+        "sha256": "4c7bb33ec4505d10cbee73f63e651c3c8375635789a8f758e1468e785a3c29f5",
+        "bytes": 498,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/1d5bb7455c162a65bf06e1b20f392122badfad66/.github/workflows/catalog-refresh-europe.yml"
+      },
+      "controller": {
+        "sha256": "4c7bb33ec4505d10cbee73f63e651c3c8375635789a8f758e1468e785a3c29f5",
+        "bytes": 498,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/f563b3e3518673236cd176c5d60dc36c8f9b0bea/.github/workflows/catalog-refresh-europe.yml"
+      },
+      "equal": true
+    },
+    {
+      "path": ".github/workflows/catalog-market-refresh.yml",
+      "installedSource": {
+        "sha256": "534310eb604d9c4a7d6e1cfe54fe4338d6757e324340bece08a441d9a79ac9f4",
+        "bytes": 17802,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/1d5bb7455c162a65bf06e1b20f392122badfad66/.github/workflows/catalog-market-refresh.yml"
+      },
+      "controller": {
+        "sha256": "613fa20a70153c711e9c5e17f3d4d29b08334e1be36895372a443e4fff4d526c",
+        "bytes": 37502,
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/f563b3e3518673236cd176c5d60dc36c8f9b0bea/.github/workflows/catalog-market-refresh.yml"
+      },
+      "equal": false
+    }
+  ]
+}

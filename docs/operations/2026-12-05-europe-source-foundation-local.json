@@ -63,7 +63,7 @@
   ],
   "notImplementedOrNotProven": [
     "Working mobile.de access from the collector environment.",
-    "Confirmed current owner selection and actual provider partition/snapshot completeness.",
+    "Actual provider partition/snapshot completeness.",
     "Real Europe raw capture and pricing parity on that capture.",
     "Local Europe generation/reader, publication, runtime successor compatibility and live browser acceptance.",
     "Activated48-hour scheduler, old Europe writer retirement and Europe generation retention."
@@ -71,5 +71,26 @@
   "productionChanged": false,
   "newFullSourceDownloaded": false,
   "providerRequestsByTheseTests": 0,
-  "sourceContactObservationReference": "2026-12-05-europe-source-observation1-evidence.json"
+  "sourceContactObservationReference": "2026-12-05-europe-source-observation1-evidence.json",
+  "nativeVerification": {
+    "sourceSha": "f563b3e3518673236cd176c5d60dc36c8f9b0bea",
+    "runId": 47484229834,
+    "jobId": 145562029877,
+    "workflowPath": ".github/workflows/verify-europe-source-foundation.yml",
+    "runAttempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "tests": 36,
+    "passed": 36,
+    "failed": 0,
+    "skipped": 0,
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66"
+  },
+  "subsequentOwnerClarification": {
+    "date": "2026-12-05",
+    "minimumYear": 2015,
+    "engineDisplacementLimit": null,
+    "policyFile": ".github/operations/catalog-next/europe-source-policy.json",
+    "doesNotChangeRecordedTestInputs": true
+  }
 }
