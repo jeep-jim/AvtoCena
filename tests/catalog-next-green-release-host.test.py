@@ -235,6 +235,31 @@ class GreenReleaseHostTests(unittest.TestCase):
         self.assertFalse(host.green_local_image_passed(changed,self.plan))
         self.assertFalse(host.green_local_image_passed(image,{**self.plan,'codeScope':host.UAE_LOCAL_CODE_SCOPE}))
 
+    def test_actual_code106_image_binds_to_transport_identity_without_duplicating_reviewed_files(self):
+        # The CODE106 image passed the controller and full image-receipt gate,
+        # but the native transport plan intentionally has no runtimeFiles.
+        image=json.loads((REPOSITORY/'tests/fixtures/catalog-next-green-code106-image-receipt.json').read_bytes())
+        identity_keys=('codeScope','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')
+        transport={key:image[key] for key in identity_keys}
+        self.assertNotIn('runtimeFiles',transport)
+        self.assertFalse(host.green_local_plan(transport))
+        self.assertTrue(host.green_local_image_passed(image,transport))
+        for key in identity_keys:
+            changed=copy.deepcopy(transport);changed[key]='different'
+            self.assertFalse(host.green_local_image_passed(image,changed),key)
+        for files in (None,[],image['runtimeFiles'][:-1],image['runtimeFiles']+[image['runtimeFiles'][0]]):
+            changed=copy.deepcopy(image)
+            if files is None:changed.pop('runtimeFiles')
+            else:changed['runtimeFiles']=files
+            self.assertFalse(host.green_local_image_passed(changed,transport))
+        self.assertFalse(host.green_local_image_passed(image,{**transport,'runtimeFiles':[]}))
+        changed=copy.deepcopy(image);changed['greenLocalReviewedSource']['files']-=1
+        self.assertFalse(host.green_local_image_passed(changed,transport))
+        changed=copy.deepcopy(image);changed['greenLocalFixtures']['runtimeTree']='f'*40
+        self.assertFalse(host.green_local_image_passed(changed,transport))
+        changed=copy.deepcopy(image);changed['servingCompatibility']['greenLocalPricingProjection']['formulasUnchanged']=False
+        self.assertFalse(host.green_local_image_passed(changed,transport))
+
     def test_actual_builder_nonempty_and_empty_manifests_source_descriptor_and_zero_dispositions(self):
         self.assertEqual(host.read_green_local_target(),self.target)
         manifest=host.read_green_generation_manifest(self.target);self.assertEqual((manifest['rows'],manifest['sourceRows']),(1,2))

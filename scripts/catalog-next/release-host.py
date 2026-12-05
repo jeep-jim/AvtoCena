@@ -2285,7 +2285,12 @@ def green_local_pricing_passed(proof,plan):
 
 
 def green_local_image_passed(image,plan):
-    return isinstance(image,dict) and green_local_plan(plan) \
+    # The transport plan carries the fixed runtime identity. The complete
+    # reviewed file list belongs to the separately sealed image receipt.
+    return isinstance(image,dict) and green_local_identity(plan) and green_local_plan(image) \
+        and ('runtimeFiles' not in plan or green_local_plan(plan)) \
+        and all(image.get(key) == plan.get(key) for key in ('codeScope','retainedRuntime',
+            'runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')) \
         and image.get('protectedPathExceptions') == GREEN_LOCAL_PROTECTED_EXCEPTIONS \
         and green_local_source_passed(image.get('greenLocalReviewedSource'),image) \
         and green_local_fixture_passed(image.get('greenLocalFixtures'),image) \

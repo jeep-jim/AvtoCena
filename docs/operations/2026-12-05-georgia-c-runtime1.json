@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "kind": "georgia-c-frozen-runtime-evidence-v1",
+  "retainedRuntime": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+  "runtimeSha": "2d60682108044a75b2e96823a91107afcecdfc24",
+  "runtimeTree": "81ae12a91a6fc795e2c162f7b5c710fff0f75709",
+  "runtimeDiffSha256": "8a4546f8d7f34efad96fe5d43e6d66a8482e2254ed597aa2ee1ba4e81f7cbfbc",
+  "manifestSha256": "d55afeb9ce289ae5414a601d65881e36040d36636a7db63143cc6fcaa7d6ea1f",
+  "files": 68,
+  "runtimeBranch": "runtime/georgia-local-c-20261205",
+  "testLogSha256": "66d8a64485d0c3913d49557faab2779b7236e0da29325d5fd67658ee6d02d789",
+  "requiredTestFiles": 37,
+  "passedTests": 269,
+  "failedTests": 0,
+  "skippedTests": 0,
+  "testsRunOn": "precommit candidate whose 68 changed-file bytes were subsequently verified against the published Git commit",
+  "controlledSsrBuildPassed": true,
+  "nativeChromiumAcceptancePassed": false,
+  "nativeChromiumAcceptancePending": true,
+  "productionActivated": false,
+  "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66"
+}

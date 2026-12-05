@@ -1,0 +1,97 @@
+name: Verify fixed Georgia runtime in real Chromium
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/catalog-next-georgia-runtime-ci.yml
+      - .github/operations/catalog-next/georgia-c-runtime-tests.json
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-georgia-fixed-runtime-ci
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: controller
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2d60682108044a75b2e96823a91107afcecdfc24
+          path: runtime
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify the fixed C tree, direct B4 parent and exact reviewed test set
+        working-directory: controller
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {createHash} from 'node:crypto';
+          import {execFileSync} from 'node:child_process';
+          const root=path.resolve('../runtime');
+          const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+          assert.equal(git('rev-parse','HEAD'),'2d60682108044a75b2e96823a91107afcecdfc24');
+          assert.equal(git('rev-parse','HEAD^{tree}'),'81ae12a91a6fc795e2c162f7b5c710fff0f75709');
+          assert.equal(git('rev-parse','HEAD^'),'d09cf6625293b59ac41e3ba26617ad638d77ad6c');
+          git('diff','--quiet','--no-ext-diff','HEAD','--');
+          const bytes=fs.readFileSync('.github/operations/catalog-next/georgia-c-runtime-tests.json');
+          assert.equal(createHash('sha256').update(bytes).digest('hex'),'404887ae918e9db68e7d09c9fa9da1be4c6917a000cb2931e2b83b6e5716aa4a');
+          const files=JSON.parse(bytes);assert.equal(files.length,37);assert.equal(new Set(files).size,37);
+          for(const file of files){assert.match(file,/^tests\/[a-z0-9-]+\.test\.(?:ts|mjs)$/);git('cat-file','-e','HEAD:'+file);}
+          JS
+      - name: Install exact runtime dependencies
+        working-directory: runtime
+        run: npm ci --include=dev --no-audit --no-fund
+      - name: Run all 37 required runtime test files with the existing offline guard
+        working-directory: controller
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {runNativeTests} from './scripts/catalog-next/check-runtime-tests.mjs';
+          const files=JSON.parse(fs.readFileSync('.github/operations/catalog-next/georgia-c-runtime-tests.json','utf8'));
+          const code=await runNativeTests({runtimeRoot:path.resolve('../runtime'),files});
+          if(code!==0)throw Error('georgia_native_runtime_tests_failed');
+          JS
+      - name: Prepare the existing real Chromium with a pinned browser driver
+        run: |
+          npm install --prefix "$RUNNER_TEMP/georgia-native-browser" --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.55.0
+          printf 'CHROME_BIN=%s\n' "$(realpath "$(command -v google-chrome)")" >> "$GITHUB_ENV"
+          printf 'PLAYWRIGHT_MODULE=%s\n' "$RUNNER_TEMP/georgia-native-browser/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
+      - name: Build and verify controlled Georgia catalog and detail in real Chromium
+        working-directory: runtime
+        run: node --import tsx tests/browser/georgia-local-reader.mjs
+      - name: Verify exact browser binding and unchanged tracked runtime bytes
+        working-directory: runtime
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const report=JSON.parse(fs.readFileSync('artifacts/georgia-local/report.json','utf8'));
+          assert.equal(report.runtimeSha,'2d60682108044a75b2e96823a91107afcecdfc24');
+          assert.equal(report.runtimeTree,'81ae12a91a6fc795e2c162f7b5c710fff0f75709');
+          assert.equal(report.mode,'controlled-runtime-fixture');assert.equal(report.passed,true);
+          assert.equal(report.cases,6);assert.equal(report.screenshots,4);
+          assert.equal(report.externalRequests,0);assert.equal(report.providerAndFxRequests,0);
+          execFileSync('git',['diff','--quiet','--no-ext-diff','HEAD','--']);
+          JS
+      - name: Preserve actual C browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: georgia-c-fixed-runtime-browser
+          path: |
+            runtime/artifacts/georgia-local/report.json
+            runtime/artifacts/georgia-local/*.png
+          if-no-files-found: ignore
+          retention-days: 14
