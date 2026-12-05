@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "kind": "europe-fresh-only-request-refusal-native-evidence-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "ownerRequirement": {
+    "source": "mobile.de",
+    "firstRegistrationFrom": 2015,
+    "onlyNewlyCollectedListings": true,
+    "historicalNovemberFallbackAllowed": false,
+    "publicationRequested": true
+  },
+  "sourceSha": "3c1f94b060b98cefa51a644b4d1e286fad3ec342",
+  "sourceTree": "337f27224b566dead030d47fc3b49358c09b8991",
+  "markerSha": "c9b70699737813538cdcd513a250b73b56e84e6a",
+  "markerTree": "0de302dd952020e7dc7fc07323f44917e96a1bd4",
+  "native": {
+    "runId": 47519079062,
+    "jobId": 145671136000,
+    "attempt": 1,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47519079062/job/145671136000",
+    "conclusion": "failure",
+    "invocationVerified": true,
+    "offlineTests": {
+      "tests": 51,
+      "passed": 51,
+      "failed": 0,
+      "skipped": 0
+    },
+    "requestStartedAtUtc": "2026-12-05T12:20:30.222Z",
+    "requestFinishedAtUtc": "2026-12-05T12:20:30.625Z",
+    "requestFinishedAtKrasnoyarsk": "2026-12-05T19:20:30.625+07:00",
+    "reportFinishedAtUtc": "2026-12-05T12:20:31.560Z",
+    "nodeVersion": "24.22.1"
+  },
+  "artifact": {
+    "id": 15931204881,
+    "name": "catalog-next-europe-adapter-request-observation",
+    "archiveBytes": 2253,
+    "archiveSha256": "e8a836061c1b527b2e10d76d74bc69df0ffb7bbdb552d295fa7aa3e03cc02ed6",
+    "reportBytes": 4397,
+    "reportSha256": "493f5c9d2ad8be18f71bd519906bcfe6708708d9c94902e7d7ce76ce70d02529",
+    "members": [
+      "catalog-next-europe-adapter-request-observation.json",
+      "catalog-next-europe-adapter-request-observation.json.sha256"
+    ],
+    "reportFile": "docs/operations/2026-12-05-europe-adapter-request-observation4.json",
+    "embeddedReportDigestMatched": true,
+    "reportMatchesNativeLog": true
+  },
+  "observedResponse": {
+    "httpStatus": 403,
+    "contentType": "html",
+    "bytes": 2008,
+    "bodyComplete": true,
+    "bodySha256": "bc0c212f5ffc601d4e416c70ca719bfe5e6a24e03196b3821e154eabf2e5483a",
+    "sameBytesAsObservations1Through3": true,
+    "documentMessage": "Error Code 403 Zugriff verweigert / Unauthorised",
+    "causeEstablished": false,
+    "wholeSourceBlockEstablished": false,
+    "ipBlockEstablished": false,
+    "accountBlockEstablished": false
+  },
+  "boundaries": {
+    "requestProfile": "historical-first-shard-2026",
+    "diagnosticSubsetOnly": true,
+    "providerRequests": 1,
+    "retries": 0,
+    "redirectsFollowed": 0,
+    "detailRequests": 0,
+    "marketCollectionStarted": false,
+    "storageWrites": 0,
+    "hostRequests": 0,
+    "publicSiteRequests": 0,
+    "publicationWrites": 0,
+    "applicationDeployed": false,
+    "sourceCompleteness": false,
+    "historicalArchiveReadInThisObservation": false
+  },
+  "conclusions": [
+    "The user's latest instruction requires newly obtained mobile.de listings; historical November data are excluded from the requested publication.",
+    "The unchanged legacy first-request observation again received an actual HTTP403 response before parsing or pricing.",
+    "This single diagnostic request did not run the new 2015-onward market collection, produce fresh vehicle records, or publish a Europe generation.",
+    "The response establishes refusal of this request, without establishing the provider's reason or a source-wide, IP-wide or account-wide block.",
+    "No additional source retries, alternate egress, proxy, browser challenge or fallback supplier were used in this observation.",
+    "Prepared single-page storage and pricing helpers do not yet constitute an active fresh-only collection and publication pipeline.",
+    "The official support contact was checked and an inquiry drafted; no external message, new account or paid service was initiated."
+  ]
+}

@@ -1,6 +1,36 @@
-# mobile.de: документированный доступ
+# mobile.de: отказ прежнему сборщику и обращение в поддержку
 
-**Уточнение владельца в текущем продолжении 05.12:** прежний способ работал без официального API-доступа; требуется найти и повторить именно его. История и код это подтверждают: прямой consumer SRP/VIP без mobile.de логина, ключа и cookies. Ниже сохранено исследование официального варианта, но он **не выбран для реализации**. Основой остаётся найденный неофициальный парсер; [его точное повторение](2026-12-05-europe-adapter-request-observation3-evidence.json) получило отказ 403. Обращение поставщику не отправлялось.
+**Уточнения владельца 05.12:** прежний способ работал без официального API-доступа; требуется найденный неофициальный парсер и **новые объявления**, без ноябрьского архива. История и код подтверждают прямой consumer SRP/VIP без mobile.de логина, ключа и cookies. Ниже сохранено исследование официального варианта, но он **не выбран для реализации**. [Последний неизменённый запрос](2026-12-05-europe-adapter-request-observation4-evidence.json) получил отказ 403. Обращение поставщику не отправлялось.
+
+## Обращение о нынешнем 403
+
+Официальные страницы проверены 05.12.2026: [Impressum](https://www.mobile.de/service/imprint) указывает **service@team.mobile.de** для клиентских обращений; доступна [контактная форма](https://www.mobile.de/service/contactForm/). Это контакт поддержки, а не подтверждение разрешения на сбор или восстановления доступа.
+
+**Готовый черновик, не отправлен.** Он запрашивает объяснение отказа и возможность восстановления автоматического получения; не создаёт аккаунт и не заказывает услугу.
+
+**To:** service@team.mobile.de
+
+**Subject:** AvtoCena — consumer search request now receives HTTP 403; access clarification
+
+> Hello mobile.de support,
+>
+> We operate AvtoCena (avtocena.com), a vehicle catalogue. Our existing collector used GET requests to `https://www.mobile.de/consumer/api/search/srp` from Node.js in GitHub Actions, without a mobile.de login, API key or cookies. We would like to clarify whether this automated retrieval, storage and catalogue display is permitted and supported, and what is required to restore access.
+>
+> Our last verified successful collection completed on 17 November 2026 at 01:21:09 UTC and obtained 30,742 mobile.de listings. In the November runs we reviewed, the first subsequent refusal was recorded on 19 November 2026 at 23:25:46 UTC. The collector source files and recorded runtime versions were unchanged between those two runs; this does not establish that the outbound IP address or all external conditions were identical.
+>
+> A single unchanged first-page diagnostic request on 5 December 2026 at 12:20:30 UTC, using Node.js 24.22.1, again returned HTTP 403. The page says “Zugriff verweigert / Unauthorised” and points to your customer support. It does not explain the cause. No retries, further search pages or detail requests were made in that diagnostic run.
+>
+> Could you explain the refusal and confirm whether access for this use case can be restored? If a different supported connection is required, please identify the relevant team and conditions. Our intended catalogue scope is passenger cars first registered from 2015, with a 48-hour refresh interval. We need newly obtained listings; an old snapshot does not meet our requirement.
+>
+> This is an inquiry only. Please do not create an account or activate a paid service on our behalf.
+>
+> Thank you,
+>
+> AvtoCena
+
+Даты и число исходных объявлений подтверждены [историческими журналами](2026-12-05-europe-historical-recovery.json); совпадение кода/зафиксированного окружения — [сравнением запусков](2026-12-05-europe-startup-request-audit.json); нынешний отказ — [независимо проверенным native-артефактом](2026-12-05-europe-adapter-request-observation4-evidence.json). Публикация новых объявлений и восстановление доступа не состоялись. Отправка внешнего сообщения от имени владельца не поручалась.
+
+## Ранее исследованный официальный вариант — не выбран
 
 Проверено по официальным страницам **05.12.2026**. Запросов к Search API или Ad Stream с данными объявлений не выполнялось; подключение и новые учётные записи не создавались.
 
@@ -10,7 +40,7 @@
 
 Эти страницы не устанавливают разрешения конкретного аккаунта АвтоЦены и не предоставляют готовый полный снимок. В проверенных API Overview, Search API, Ad Stream и [официальном changelog](https://services.mobile.de/manual/changelog.html) не найдено объявления о переносе `/consumer/api/search/srp` на новый публичный адрес. Это ограниченный результат проверки документации, а не доказательство отсутствия внутренних изменений сайта.
 
-**Последнее наблюдение 05.12 в 15:29, Красноярск:** старый SRP-запрос с прежними явными заголовками и Node 24.22.1 получил HTTP 403. Фактическая страница содержит «Error Code 403 Zugriff verweigert / Unauthorised»; её 2008 байт совпадают по SHA256 с двумя предыдущими наблюдениями. [Запуск и проверенный артефакт](2026-12-05-europe-adapter-request-observation3-evidence.json). Это установленный отказ конкретного запроса до разбора данных, но не установленная причина отказа, не доказательство блокировки всего источника/IP/аккаунта и не подтверждение необходимости CAPTCHA. Сохранённый штатный сбор 20.11 также получил HTTP 403: [исторические доказательства](2026-12-05-europe-historical-recovery.json).
+**Последнее наблюдение 05.12 в 19:20, Красноярск:** старый SRP-запрос с прежними явными заголовками и Node 24.22.1 получил HTTP 403. Фактическая страница содержит «Error Code 403 Zugriff verweigert / Unauthorised»; её 2008 байт совпадают по SHA256 с тремя предыдущими наблюдениями. [Запуск и проверенный артефакт](2026-12-05-europe-adapter-request-observation4-evidence.json). Это установленный отказ конкретного запроса до разбора данных, но не установленная причина отказа, не доказательство блокировки всего источника/IP/аккаунта и не подтверждение необходимости CAPTCHA. Сохранённый штатный сбор 20.11 также получил HTTP 403: [исторические доказательства](2026-12-05-europe-historical-recovery.json).
 
 ## Проверка существующего подключения в коде
 
