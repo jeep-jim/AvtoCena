@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "kind": "green-saved-source-preparation",
+  "dateLocal": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "controllerParent": "952100611746d07c92dc859e9cf0b6ff1b9e3fab",
+  "ownerScope": {
+    "activeOrder": [
+      "green",
+      "georgia"
+    ],
+    "europe": "paused",
+    "green": {
+      "minimumYear": null,
+      "rowQuota": null,
+      "pageQuota": null,
+      "refreshHours": 48
+    },
+    "georgia": {
+      "minimumYear": 2015,
+      "rowQuota": null,
+      "pageQuota": null,
+      "refreshHours": 48
+    }
+  },
+  "verification": {
+    "command": "node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-green-saved-source.test.mjs tests/catalog-next-parser-source-storage.test.mjs tests/catalog-next-green-source-entry.test.mjs tests/readonly-marker-invocation.test.mjs",
+    "passed": 70,
+    "failed": 0,
+    "skipped": 0,
+    "independentReview": "passed; same 70 tests independently passed",
+    "realEntryCollectorVerifierComposition": true,
+    "earlierCorrectedFindings": [
+      "entry storage wrapper omitted assertPrivateBucket; added delegation and real-helper composition test before any live call",
+      "storage test fixtures retained a Europe detail key; corrected fixtures to the valid Green route, transport guards unchanged"
+    ]
+  },
+  "files": {
+    "scripts/catalog-next/green-saved-source.mjs": "09369dce442540d46e5c764f03b9369a020efe995a1d09543f824a6d32d6f71c",
+    "scripts/catalog-next/parser-source-storage.mjs": "519baf420ef4141ffc42cd2160b48fa23be0e001d5adbfda2b14a5112c4ea5e5",
+    "scripts/catalog-next/green-source-entry.mjs": "b3131398db98112135a4e35837858a37a7fb33cfe0e4c6c4d5c463f024fcc88d",
+    ".github/workflows/catalog-next-green-source-ci.yml": "b2fc9356f7333fb732523e055ee737dc867350b7219d902b0daaad5be1028f31",
+    ".github/workflows/catalog-next-green-source.yml": "dfe5ce513b6f1fbd4acd5bd2f125fd27e2c197351860ff8654eee959375efc93",
+    "tests/catalog-next-green-saved-source.test.mjs": "a8c706ed64fcb465f63f8497d67e80289ec027f7274f2305c43cfac594c38195",
+    "tests/catalog-next-parser-source-storage.test.mjs": "0b6237e1f9e32d14c498e53d049ed77c91d6eb35bf7f01c69a5a92e412645bd2",
+    "tests/catalog-next-green-source-entry.test.mjs": "31caefacdde5115ab09a6319698f40a9a5d104b5ae3e42ec2e6f4f8b7d5414a3"
+  },
+  "limits": {
+    "liveProviderRequests": 0,
+    "realSourceSaved": false,
+    "publicationStarted": false,
+    "runtimeChanged": false,
+    "marketActivated": false,
+    "nativeCi": "pending",
+    "sourceCapture": "pending",
+    "normalizationPricingReaderAndCycle": "in progress; not installed"
+  }
+}
