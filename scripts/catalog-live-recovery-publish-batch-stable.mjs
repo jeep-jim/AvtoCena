@@ -1,3 +1,6 @@
+import {assertLegacyUaePublicationAllowed} from './lib/legacy-uae-publication-guard.mjs';
+assertLegacyUaePublicationAllowed(process.env.RECOVERY_BATCH_MARKETS || "uae,georgia");
+
 import fs from "node:fs/promises";
 import path from "node:path";
 

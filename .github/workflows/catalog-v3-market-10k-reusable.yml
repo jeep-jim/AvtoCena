@@ -88,8 +88,8 @@ env:
 
 jobs:
   validate:
-    # Retired independent markets: China/Korea local generations and Japan AJ on demand.
-    if: inputs.market != 'china' && inputs.market != 'japan' && inputs.market != 'korea'
+    # Retired independent markets: China/Korea/UAE local generations and Japan AJ on demand.
+    if: inputs.market != 'china' && inputs.market != 'japan' && inputs.market != 'korea' && inputs.market != 'uae'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
