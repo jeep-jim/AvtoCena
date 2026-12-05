@@ -1,0 +1,443 @@
+{
+  "version": 1,
+  "kind": "korea-post-retention-public-completion-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "timestampConvention": "Native timestamps remain UTC; local completion is explicit below.",
+  "completed": true,
+  "status": "current_public_catalog_preserved_after_completed_retention",
+  "finishedAtLocal": "2026-12-05T11:28:19.512000+07:00",
+  "nativeUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47478775089",
+  "report": {
+    "version": 1,
+    "kind": "korea-post-retention-native-observation-v1",
+    "sourceSha": "7ff96e80dfeb7afe3c453dff3a13ad552cfb8ff1",
+    "runId": "47478775089",
+    "runAttempt": "1",
+    "completed": true,
+    "observerStepOutcome": "success",
+    "actualPublicGetRequests": 2,
+    "nativePrerequisites": {
+      "version": 1,
+      "kind": "korea-post-retention-native-prerequisites-v1",
+      "artifacts": {
+        "cleanup": {
+          "archiveBytes": 1007,
+          "archiveSha256": "daa61dbba9ee378187a30015c9bb01c9e49ac8a6fd9c3b9127c1527ad252423d",
+          "artifactId": 15913277653,
+          "headSha": "0d1fb1a54dcd4b6e50db391733a1bbfce56c6055",
+          "reportBytes": 4083,
+          "reportSha256": "f48db9f34cef9f3eb9a29e90387f010407a0cf65c0cec0811aff974ce08a59fb",
+          "runId": 47474555563,
+          "runAttempt": 1,
+          "workflowPath": ".github/workflows/catalog-next-korea-retention.yml",
+          "artifactName": "catalog-next-korea-retention",
+          "member": "catalog-next-korea-retention-report.json",
+          "status": "completed",
+          "conclusion": "success",
+          "nativeMetadataVerified": true,
+          "archiveDigestVerified": true,
+          "archiveCrcVerified": true,
+          "reportDigestVerified": true
+        },
+        "noop": {
+          "archiveBytes": 969,
+          "archiveSha256": "e5cb4981831d798cec5b88a7aca091f1f2b34e9b31f565056de15c6f186f6fbe",
+          "artifactId": 15913737132,
+          "headSha": "2e35a22c6e7a0b6d6245393e2b66eda6c1011c0a",
+          "reportBytes": 4078,
+          "reportSha256": "a27c3f59d13c4e04e958a9cd3209d098cb87a24961fc4f3366805b8ba1d64763",
+          "runId": 47475444632,
+          "runAttempt": 1,
+          "workflowPath": ".github/workflows/catalog-next-korea-retention.yml",
+          "artifactName": "catalog-next-korea-retention",
+          "member": "catalog-next-korea-retention-report.json",
+          "status": "completed",
+          "conclusion": "success",
+          "nativeMetadataVerified": true,
+          "archiveDigestVerified": true,
+          "archiveCrcVerified": true,
+          "reportDigestVerified": true
+        }
+      }
+    },
+    "observation": {
+      "version": 1,
+      "kind": "korea-post-retention-public-preservation-v1",
+      "passed": true,
+      "startedAt": "2026-12-05T04:28:17.712Z",
+      "expected": {
+        "baselineRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "servingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+        "generationId": "gen_korea_47367462427_1",
+        "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+        "total": 120876,
+        "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+        "pricingAsOf": "2026-12-04T15:53:07.516Z",
+        "city": "Новокузнецк"
+      },
+      "prerequisites": {
+        "gc": {
+          "kind": "korea-retention-report-v1",
+          "completed": true,
+          "status": "complete",
+          "pending": 0,
+          "leaseReleased": true,
+          "finishedAt": "2026-12-05T03:47:19.246Z",
+          "collected": 0,
+          "deletedObjects": 5,
+          "deletedBytes": 2268153,
+          "failedSourcesCompleted": 2,
+          "abandonedGenerationsCompleted": 2,
+          "forbiddenCountersZero": true,
+          "sha256": "f48db9f34cef9f3eb9a29e90387f010407a0cf65c0cec0811aff974ce08a59fb"
+        },
+        "preGcPublicProof": {
+          "sha256": "350b407567c6a4986b0b15ecffb6d65bedc2485e4b0bea4d808fca011f09ef49",
+          "priorPublicGetRequests": 24,
+          "coreFinishedAt": "2026-12-04T18:50:05.199Z"
+        }
+      },
+      "observerSha256": "050d8e016087047fb0c7bc8d7bc9c9e5e7761edbe1e4faf42d506f305a2ba306",
+      "scope": {
+        "origin": "https://avtocena.com",
+        "method": "GET",
+        "maximumRequests": 2,
+        "retries": 0,
+        "redirectsFollowed": 0,
+        "authenticated": false,
+        "totalTimeoutMs": 65000,
+        "perRequestTimeoutMs": 30000,
+        "healthByteLimit": 65536,
+        "searchByteLimit": 4194304,
+        "currentSearchHasPreparedCut": false,
+        "repeatsFullPublicSuite": false,
+        "rawResponsesLocalOnly": true
+      },
+      "requests": [
+        {
+          "label": "health",
+          "path": "/api/health",
+          "status": 200,
+          "bytes": 217,
+          "sha256": "8f534eb5eb38548ccf3f4f75336699b5042b4eff18d7b3fbdc65e8b40fcb60c0",
+          "startedAt": "2026-12-05T04:28:17.713Z",
+          "rawFile": "health.json",
+          "finishedAt": "2026-12-05T04:28:18.730Z",
+          "elapsedMs": 1017
+        },
+        {
+          "label": "current_korea_city",
+          "path": "/api/catalog/search?market=korea&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA&pageSize=24&page=1",
+          "status": 200,
+          "bytes": 116054,
+          "sha256": "bf92efc46ef4eb23266824db2383b47ca624e5136cf1803105511df1ef3adce5",
+          "startedAt": "2026-12-05T04:28:18.730Z",
+          "rawFile": "current-korea-search.json",
+          "finishedAt": "2026-12-05T04:28:19.512Z",
+          "elapsedMs": 782
+        }
+      ],
+      "checks": [
+        {
+          "name": "runtime_and_calculation_preserved",
+          "passed": true,
+          "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+        },
+        {
+          "name": "current_generation_and_saved_city_prices_preserved",
+          "passed": true,
+          "generationId": "gen_korea_47367462427_1",
+          "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+          "total": 120876,
+          "rows": 24,
+          "uniqueRows": 24,
+          "minimumYearObserved": 2015,
+          "city": "Новокузнецк",
+          "savedCityValuesMatched": 24,
+          "pricedRows": 24,
+          "unknownPriceRows": 0,
+          "orderedOfferIdsSha256": "f82b59d7289993e433980cdb310f6dc25e5a5cfccd7f8a3ea505a4eba3362938",
+          "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+          "pricingAsOf": "2026-12-04T15:53:07.516Z"
+        }
+      ],
+      "actualGetRequests": 2,
+      "finishedAt": "2026-12-05T04:28:19.512Z",
+      "elapsedMs": 1800
+    },
+    "observationReportSha256": "1ef2b0ebd3288c1901d01aead1cc4b0b0036e709736de420725ac0aca6ee4b9e",
+    "finishedAt": "2026-12-05T04:28:19.574Z"
+  },
+  "nativeProof": {
+    "version": 1,
+    "kind": "korea-post-retention-native-evidence-v1",
+    "verifiedAt": "2026-12-05T04:30:21.915191+00:00",
+    "runId": 47478775089,
+    "runNumber": 3,
+    "jobId": 145544445700,
+    "runAttempt": 1,
+    "event": "push",
+    "headSha": "7ff96e80dfeb7afe3c453dff3a13ad552cfb8ff1",
+    "nativeStatus": "completed",
+    "nativeConclusion": "success",
+    "workflowPath": ".github/workflows/catalog-next-korea-post-retention-observe.yml",
+    "nativeUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47478775089",
+    "artifactId": 15914537948,
+    "artifactName": "catalog-next-korea-post-retention-observation",
+    "archiveBytes": 2304,
+    "archiveSha256": "5373c3706a98be54456a8068b4d7b960a530e10cec61dd10034f0175b29d5356",
+    "archiveNativeDigestAndSizeVerified": true,
+    "singleExpectedMember": true,
+    "member": "catalog-next-korea-post-retention-report.json",
+    "crcValid": true,
+    "reportBytes": 6225,
+    "reportSha256": "294d2d6e6bacd7b74327e438c007e0b574208f2592e3887e3167dd390d77046c",
+    "canonicalReportBytesVerified": true,
+    "observationReportSha256": "1ef2b0ebd3288c1901d01aead1cc4b0b0036e709736de420725ac0aca6ee4b9e",
+    "canonicalObservationMatchesTerminalLog": true,
+    "observerSha256": "050d8e016087047fb0c7bc8d7bc9c9e5e7761edbe1e4faf42d506f305a2ba306",
+    "reviewedLocalObserverHashMatchesReport": true,
+    "nativePrerequisiteBindingsMatchVerifiedGc26And27": true,
+    "privacy": {
+      "rawOfferRowsIncluded": false,
+      "rawResponsesIncluded": false,
+      "privateUrlsIncluded": false,
+      "nonceIncluded": false,
+      "onlyPublicOriginAndAllowedPaths": true
+    },
+    "result": {
+      "completed": true,
+      "observerStepOutcome": "success",
+      "actualPublicGetRequestAttempts": 2,
+      "httpResponsesReceived": 2,
+      "httpStatuses": [
+        200,
+        200
+      ],
+      "preservationChecks": [
+        {
+          "name": "runtime_and_calculation_preserved",
+          "passed": true,
+          "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+        },
+        {
+          "name": "current_generation_and_saved_city_prices_preserved",
+          "passed": true,
+          "generationId": "gen_korea_47367462427_1",
+          "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+          "total": 120876,
+          "rows": 24,
+          "uniqueRows": 24,
+          "minimumYearObserved": 2015,
+          "city": "Новокузнецк",
+          "savedCityValuesMatched": 24,
+          "pricedRows": 24,
+          "unknownPriceRows": 0,
+          "orderedOfferIdsSha256": "f82b59d7289993e433980cdb310f6dc25e5a5cfccd7f8a3ea505a4eba3362938",
+          "sourceObservedAt": "2026-12-04T06:30:04.800Z",
+          "pricingAsOf": "2026-12-04T15:53:07.516Z"
+        }
+      ],
+      "elapsedMs": 1800,
+      "finishedAt": "2026-12-05T04:28:19.574Z",
+      "causeOfPreviousObserver2FailureEstablished": false
+    },
+    "otherObserver": {
+      "runId": 47476225909,
+      "headSha": "360c3d4ef7604ddcc2ef1ac1db04ba949798c75a",
+      "runAttempt": 1,
+      "status": "pending",
+      "conclusion": null,
+      "observedAt": "2026-12-05T04:29:40.779Z",
+      "jobsReturned": 0,
+      "cancelled": false,
+      "potentialAdditionalPublicGetRequestsAtMost": 2
+    },
+    "requestAccounting": {
+      "observer2ActualAttempted": 1,
+      "observer3ActualAttempted": 2,
+      "knownPostCleanupPublicGetAttempts": 3,
+      "observer1NotStartedAtObservation": true,
+      "observer1MayStillRun": true,
+      "observer1MaximumAdditionalAttempts": 2,
+      "allThreeRunsCombinedUpperBound": 5,
+      "tlsDiagnosticHttpRequests": 0,
+      "adoptedEarlierPublicSuiteRequests": 24,
+      "newRetryTriggeredByEvidenceAgent": false
+    }
+  },
+  "rootIndependentReadback": {
+    "nativeRunMetadataVerified": true,
+    "nativeArtifactOwnerDigestSizeVerified": true,
+    "zipCrcAndSingleMemberVerified": true,
+    "reportBytesMatchedArtifact": true,
+    "runtimeGenerationCityAndOriginalBindingsVerified": true
+  },
+  "nativeSourceVerification": {
+    "version": 1,
+    "kind": "korea-observer-diagnostic178-native-ci-proof",
+    "sourceSha": "178b306c70af09f9d59ea4007b9c54c2d2e7953c",
+    "observedAt": "2026-12-05T04:27:24Z",
+    "focusedGate8": {
+      "runId": 47478502748,
+      "jobId": 145543560110,
+      "conclusion": "success",
+      "checkouts": [
+        "178b306c70af09f9d59ea4007b9c54c2d2e7953c"
+      ],
+      "tests": {
+        "tests": 6,
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0
+      },
+      "wrapperSyntax": {
+        "version": 1,
+        "kind": "korea-post-retention-wrapper-syntax-v1",
+        "passed": true,
+        "yamlLoader": "BaseLoader",
+        "pyyamlVersion": "6.0.2",
+        "shellBlocks": 5,
+        "pythonBlocks": 1,
+        "javascriptBlocks": 3,
+        "embeddedProgramsExecuted": 0,
+        "publicSiteRequests": 0
+      }
+    },
+    "koreaCi40": {
+      "runId": 47478502733,
+      "jobId": 145543560395,
+      "checkouts": [
+        "178b306c70af09f9d59ea4007b9c54c2d2e7953c"
+      ],
+      "runtime": [
+        {
+          "phase": "korea_runtime_verified",
+          "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+          "hostContacted": false
+        }
+      ],
+      "counters": [
+        "!9 tests 795",
+        "!9 suites 0",
+        "!9 pass 794",
+        "!9 fail 0",
+        "!9 cancelled 0",
+        "!9 skipped 1",
+        "!9 todo 0",
+        "!9 duration_ms 9894.302921",
+        "Ran 16 tests in 0.188s",
+        "OK",
+        "!9 tests 1",
+        "!9 suites 0",
+        "!9 pass 1",
+        "!9 fail 0",
+        "!9 cancelled 0",
+        "!9 skipped 0",
+        "!9 todo 0",
+        "!9 duration_ms 1663.907935",
+        "!9 tests 35",
+        "!9 suites 0",
+        "!9 pass 35",
+        "!9 fail 0",
+        "!9 cancelled 0",
+        "!9 skipped 0",
+        "!9 todo 0",
+        "!9 duration_ms 1413.440365"
+      ],
+      "typechecks": [
+        "npx tsc --noEmit -p apps/web/tsconfig.json"
+      ],
+      "conclusion": "success"
+    },
+    "navigation183": {
+      "runId": 47478502738,
+      "jobId": 145543560312,
+      "checkouts": [
+        "178b306c70af09f9d59ea4007b9c54c2d2e7953c"
+      ],
+      "counters": [
+        "!9 tests 50",
+        "!9 suites 0",
+        "!9 pass 50",
+        "!9 fail 0",
+        "!9 cancelled 0",
+        "!9 skipped 0",
+        "!9 todo 0",
+        "!9 duration_ms 1740.319226"
+      ],
+      "fixtureSummaries": [],
+      "successMessages": [
+        "Desktop/mobile append, retry, final batch and back/scroll restoration passed",
+        "pending/applied nested selection, outer Back, preserved router state and unrelated DOM updates passed"
+      ],
+      "conclusion": "success"
+    },
+    "webkit177": {
+      "runId": 47478502745,
+      "jobId": 145543560443,
+      "checkouts": [
+        "178b306c70af09f9d59ea4007b9c54c2d2e7953c"
+      ],
+      "counters": [],
+      "fixtureSummaries": [
+        {
+          "passed": true,
+          "mode": "fixture",
+          "browser": "webkit",
+          "cases": 15
+        }
+      ],
+      "successMessages": [
+        "pending/applied nested selection, outer Back, preserved router state and unrelated DOM updates passed"
+      ],
+      "conclusion": "success"
+    },
+    "scope": "Existing native executions only, observed through terminal metadata and completed logs. Focused gate executes no public requests or embedded wrapper programs. Korea standalone runtime is retained a230, not a new runtime1d gate. No launch, rerun, production request, or source edits by observer.",
+    "correctedLocalLog": {
+      "sha256": "c80b3bf6f5653e7ce132639392e0c48b719358e3ff30b34bf6c83b84ffa16c8c",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "supersedesForFinalSource": "e684cea80c59ea8cc722a38583609a7f31501813f067fae7cd6644fb777938b0"
+    }
+  },
+  "history": {
+    "originalFailedPublicObservation": "2026-12-05-korea-post-retention-observer2.json",
+    "subsequentTlsOnlyObservation": "2026-12-05-korea-public-transport-diagnostic.json",
+    "failedObservationCauseEstablished": false,
+    "earlierQueuedInvocation": {
+      "runId": 47476225909,
+      "headSha": "360c3d4ef7604ddcc2ef1ac1db04ba949798c75a",
+      "runAttempt": 1,
+      "status": "pending",
+      "conclusion": null,
+      "observedAt": "2026-12-05T04:29:40.779Z",
+      "jobsReturned": 0,
+      "cancelled": false,
+      "potentialAdditionalPublicGetRequestsAtMost": 2
+    },
+    "requestAccounting": {
+      "observer2ActualAttempted": 1,
+      "observer3ActualAttempted": 2,
+      "knownPostCleanupPublicGetAttempts": 3,
+      "observer1NotStartedAtObservation": true,
+      "observer1MayStillRun": true,
+      "observer1MaximumAdditionalAttempts": 2,
+      "allThreeRunsCombinedUpperBound": 5,
+      "tlsDiagnosticHttpRequests": 0,
+      "adoptedEarlierPublicSuiteRequests": 24,
+      "newRetryTriggeredByEvidenceAgent": false
+    }
+  },
+  "limits": [
+    "Exactly two successful public GETs were made by this completed invocation; the earlier failed invocation attempted one health GET.",
+    "The first invocation remained pending at its recorded native observation and may later add up to two read-only GETs; it is not completion evidence and was not cancelled.",
+    "TLS diagnosis made no HTTP requests. Its success and this later successful observation do not establish the cause of the earlier failure.",
+    "This verifies the two captured API responses and preserves the earlier full public/browser evidence; 1800 ms is the duration of this bounded observation, not a site-wide latency or throughput benchmark."
+  ]
+}
