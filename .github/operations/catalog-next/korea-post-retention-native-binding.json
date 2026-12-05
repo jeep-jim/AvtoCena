@@ -1,6 +1,24 @@
 {
   "version": 1,
   "kind": "korea-post-retention-native-binding-v1",
-  "cleanup": null,
-  "noop": null
+  "cleanup": {
+    "archiveBytes": 1007,
+    "archiveSha256": "daa61dbba9ee378187a30015c9bb01c9e49ac8a6fd9c3b9127c1527ad252423d",
+    "artifactId": 15913277653,
+    "headSha": "0d1fb1a54dcd4b6e50db391733a1bbfce56c6055",
+    "reportBytes": 4083,
+    "reportSha256": "f48db9f34cef9f3eb9a29e90387f010407a0cf65c0cec0811aff974ce08a59fb",
+    "runId": 47474555563,
+    "runAttempt": 1
+  },
+  "noop": {
+    "archiveBytes": 969,
+    "archiveSha256": "e5cb4981831d798cec5b88a7aca091f1f2b34e9b31f565056de15c6f186f6fbe",
+    "artifactId": 15913737132,
+    "headSha": "2e35a22c6e7a0b6d6245393e2b66eda6c1011c0a",
+    "reportBytes": 4078,
+    "reportSha256": "a27c3f59d13c4e04e958a9cd3209d098cb87a24961fc4f3366805b8ba1d64763",
+    "runId": 47475444632,
+    "runAttempt": 1
+  }
 }

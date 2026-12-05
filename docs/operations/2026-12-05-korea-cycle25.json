@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "kind": "korea-cycle25-observation-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "timestampConvention": "Native timestamps remain UTC.",
+  "runId": 47475315111,
+  "jobId": 145533249046,
+  "sourceSha": "2e35a22c6e7a0b6d6245393e2b66eda6c1011c0a",
+  "event": "push",
+  "nativeConclusion": "success",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47475315111",
+  "report": {
+    "version": 1,
+    "kind": "korea-cycle-report-v1",
+    "market": "korea",
+    "minimumYear": 2015,
+    "intervalHours": 48,
+    "completed": true,
+    "published": false,
+    "status": "not_due",
+    "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "leaseReleased": true,
+    "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "servingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "nextDueAt": "2026-12-06T06:30:04.800Z",
+    "finishedAt": "2026-12-05T03:50:25.292Z"
+  },
+  "artifact": {
+    "verifiedAt": "2026-12-05T03:51:43.740116+00:00",
+    "runId": 47475315111,
+    "jobId": 145533249046,
+    "artifactId": 15913098215,
+    "headSha": "2e35a22c6e7a0b6d6245393e2b66eda6c1011c0a",
+    "archiveBytes": 467,
+    "archiveSha256": "0c6fe7c5b46ac6064016b1390885c1ef46e98b1099947492e511d561778e5f02",
+    "archiveSizeMatchesNative": true,
+    "archiveDigestMatchesNative": true,
+    "singleExpectedMember": true,
+    "crcValid": true,
+    "member": "catalog-next-korea-cycle-report.json",
+    "reportBytes": 493,
+    "reportSha256": "aedbd8045f418633f0f887c59ba920c16e2ed9c8d2532ca388822dcdaf798f24",
+    "exactArtifactMatchesPrettySerializationOfTerminalLog": true
+  },
+  "limits": [
+    "The final two public GETs are a separate later observation; this record does not assert they have run."
+  ]
+}
