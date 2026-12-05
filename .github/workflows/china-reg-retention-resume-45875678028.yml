@@ -25,6 +25,9 @@ jobs:
         run: |
           node --check scripts/catalog-next/resume-china-reg-retention-45875678028.mjs
           node scripts/verify-frozen-speed-baselines.mjs
+          # Completed cleanup tests replay only these immutable reviewed dependencies.
+          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git fe536c785b4e373cacc6785cb2dcdf8ca16052d3
+          git --no-optional-locks cat-file -e fe536c785b4e373cacc6785cb2dcdf8ca16052d3^{tree}
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs
   resume-retention:
     needs: verify

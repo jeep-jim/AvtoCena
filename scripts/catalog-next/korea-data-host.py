@@ -26,7 +26,7 @@ LOCK = Path('/run/lock/avtocena-korea-generation.lock')
 RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 # Exact reviewed UAE serving successor; historical single-runtime observations
 # retain their original contract and Korea pricing remains on a230.
-KOREA_REVIEWED_SERVING_PAIR = ('a2305966a5144be2aa3410a3826520bc63b785d4', 'c05f95d38e23553ec30ad7ba4284db1f70983dbc')
+KOREA_REVIEWED_SERVING_PAIR = ('a2305966a5144be2aa3410a3826520bc63b785d4', 'e5c0d991e8a61754c4fdd32d1bd0c4f38c039b5e')
 FILES = {'GENERATION.json','details.sqlite','query.sqlite','reports.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}

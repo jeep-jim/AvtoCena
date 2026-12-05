@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "kind": "uae-ci232-fixture-canonical-route-repair-v1",
+  "nativeRun": {
+    "id": 47455267931,
+    "run_attempt": 1,
+    "status": "completed",
+    "conclusion": "failure",
+    "head_sha": "92c54a1d38cb0e83bd75b9f83b1147fdfe55543e",
+    "path": ".github/workflows/verify-china-photo-code.yml",
+    "created_at": "2026-12-05T00:33:46Z",
+    "updated_at": "2026-12-05T00:38:50Z",
+    "html_url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47455267931"
+  },
+  "nativeJobId": 145467005259,
+  "testedRuntime": "c05f95d38e23553ec30ad7ba4284db1f70983dbc",
+  "browserPassed": false,
+  "passedCases": 1,
+  "screenshots": 1,
+  "observedBlockedRequests": [
+    {
+      "method": "GET",
+      "path": "/cars/uae",
+      "external": false
+    }
+  ],
+  "observedServerErrors": [],
+  "observedPageErrors": [
+    "Failed to read the 'localStorage' property from 'Window': Access is denied for this document."
+  ],
+  "externalRequests": 0,
+  "actualCatalogCase": {
+    "width": 390,
+    "scenario": "catalog",
+    "passed": true,
+    "detailHref": "/cars/offer/74a43d10b264917d6eacf156/hyundai-avante-2003?market=uae&preparedCut=gen_uae_48100000001_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+    "ssrHydrationSame": true,
+    "paginationCount": 40,
+    "oldAndUnknownRetained": true,
+    "unpricedAndNoPhotoRetained": true,
+    "identityBound": true,
+    "retainedUnchanged": true,
+    "overflow": false
+  },
+  "artifact": {
+    "artifactId": 15904657034,
+    "archiveBytes": 78185,
+    "archiveSha256": "503b98cbd7c36a9e4f597470d2feffc73095972db8f0de197025f7970f345de8",
+    "crcPassed": true,
+    "members": [
+      {
+        "path": "_temp/china-serving-runtime-c05f95d38e23553ec30ad7ba4284db1f70983dbc/artifacts/uae-local/390-catalog.png",
+        "localName": "390-catalog.png",
+        "bytes": 57069,
+        "sha256": "a7b20fd41a045e16d7fdf8d20b1198b29c63f65b1a7738a0ef23af064914724a"
+      },
+      {
+        "path": "_temp/china-serving-runtime-c05f95d38e23553ec30ad7ba4284db1f70983dbc/artifacts/uae-local/report.json",
+        "localName": "report.json",
+        "bytes": 5177,
+        "sha256": "8150b524514e5fc73fe1d2e3d62bf4008df9aa925b68dae1261dddfa09086c30"
+      },
+      {
+        "path": "_temp/china-serving-runtime-c05f95d38e23553ec30ad7ba4284db1f70983dbc/artifacts/uae-local/390-filters-failure.png",
+        "localName": "390-filters-failure.png",
+        "bytes": 25296,
+        "sha256": "76182094a6af2a24b8493073b0a7fd18356c0b922935130bf8afc5dfd1019148"
+      }
+    ]
+  },
+  "correction": {
+    "runtimeSha": "e5c0d991e8a61754c4fdd32d1bd0c4f38c039b5e",
+    "runtimeTree": "cf5642ef3b83d5b1d46e51dfb5f41dccc27326b6",
+    "changedFromPreviousCandidate": [
+      "tests/browser/uae-local-reader.mjs"
+    ],
+    "driverSha256": "df86f2d588fb7618886b59ad9e0943b242fdff8b57095ce25fd6dd1e5e782ad4",
+    "description": "Allow exactly the real canonical /cars/uae GET route in the loopback route fence and catalog handler, and assert the actual canonical filter destination. Keep POST/external fences and all catalog/detail assertions.",
+    "localProbe": {
+      "kind": "local-http-and-ssr-only",
+      "canonicalMarketRoute": true,
+      "status": 200,
+      "filteredTotal": 29,
+      "filteredFirstPage": 24,
+      "page2": 16,
+      "detailVisibleRub": 2070300,
+      "browserExecuted": false
+    },
+    "nativeBrowserRerunRequired": true,
+    "applicationFilesChangedFromPreviousCandidate": false
+  },
+  "paidSourceDownloaded": false,
+  "installed": false
+}
