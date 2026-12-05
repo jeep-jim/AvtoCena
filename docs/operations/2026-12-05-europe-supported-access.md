@@ -1,5 +1,7 @@
 # mobile.de: документированный доступ
 
+**Уточнение владельца в текущем продолжении 05.12:** прежний способ работал без официального API-доступа; требуется найти и повторить именно его. История и код это подтверждают: прямой consumer SRP/VIP без mobile.de логина, ключа и cookies. Ниже сохранено исследование официального варианта, но он **не выбран для реализации**. Основой остаётся найденный неофициальный парсер; [его точное повторение](2026-12-05-europe-adapter-request-observation3-evidence.json) получило отказ 403. Обращение поставщику не отправлялось.
+
 Проверено по официальным страницам **05.12.2026**. Запросов к Search API или Ad Stream с данными объявлений не выполнялось; подключение и новые учётные записи не создавались.
 
 - [Обзор API](https://services.mobile.de/manual/index.html) описывает отдельную активацию API-Account и получение реквизитов через поддержку. Дилерский Search API обозначен как доступ к собственным объявлениям продавца. Дополнительно [Search API, параметры customerNumber/customerId](https://services.mobile.de/docs/search-api.html) прямо предупреждает: некоторым API-пользователям доступны только объявления заданных продавцов, и это ограничение применяется автоматически. Поэтому даже наличие API-Account не доказывает доступ ко всему требуемому рынку АвтоЦены.
@@ -21,12 +23,12 @@
 
 Вывод ограничен реализацией: найденного готового авторизованного подключения mobile.de в проверенном коде нет. Утверждение «у владельца нет аккаунта» из этой проверки не следует.
 
-## Конкретный внешний вопрос, если consumer-доступ не восстановлен
+## Сохранённый черновик для исследованного, не выбранного варианта
 
 Ниже подготовлен текст обращения; **он не отправлен**. Он запрашивает доступность и охват подключения, а не заказывает услугу и не принимает стоимость.
 
 > We operate AvtoCena (avtocena.com), a vehicle catalogue. Please confirm whether a Search-API account and, if applicable, Ad-Stream access can be made available for the mobile.de passenger-car listings in our catalogue scope: first registration from 2015, without power or engine-displacement limits. We need to know the actual seller coverage, including dealer and private listings; any automatic account-level restrictions; whether initial complete retrieval, storage of source data/images and display in our catalogue are available under the offered access; and request limits, costs and recovery options after an interruption. Our catalogue refresh interval is 48 hours. Please specify how an initial complete dataset and subsequent additions, changes and removals can be obtained within the offered scope. Our previous anonymous consumer SRP request now receives HTTP 403 with “Zugriff verweigert / Unauthorised”; is there a supported connection for this use case?
 
-После подтверждения конкретного доступа сначала проверяется реальная выдача, состав доступных продавцов, детали объявления и ограничения полноты. Только затем выбирается коллектор. Search API имеет другой формат данных: простой заменой URL существующего SRP-адаптера его не подключить. Успешный HTTP 200 или одна доступная страница сами по себе не доказывают полный охват.
+Если владелец впоследствии выберет этот вариант, после подтверждения конкретного доступа нужно проверить реальную выдачу, состав доступных продавцов, детали объявления и ограничения полноты. Search API имеет другой формат данных: простой заменой URL существующего SRP-адаптера его не подключить. Успешный HTTP 200 или одна доступная страница сами по себе не доказывают полный охват.
 
 Следующий сбор требует работающего разрешённого подключения к данным mobile.de. Существующий переключатель в CRM хранит разрешение владельца на запуск и не заменяет доступ к поставщику: [состояние админки](2026-12-05-europe-admin-state-observation1-evidence.json). Выбор другого поставщика или платного подключения в этой работе не выполнялся.

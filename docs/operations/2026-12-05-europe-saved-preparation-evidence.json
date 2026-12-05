@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "kind": "europe-saved-preparation-evidence-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "repository": "jeep-jim/AvtoCena",
+  "sourceCommit": "34fdab77b6d15509185f63b5e29e00429ee89ad3",
+  "sourceTree": "eba70ab17fdeca86ff22e4e2ba50a7f1663f7811",
+  "parentCommit": "6f989ceb1e57ba21e396e23e4ffb9009b807f041",
+  "ownerDirection": "Recover the historically working unofficial mobile.de consumer SRP/VIP parser. Official API integration was researched but was not selected.",
+  "implementation": {
+    "entry": "scripts/catalog-next/europe-prepare-saved-batch.ts",
+    "exports": [
+      "normalizeEuropeSavedSourceBatch",
+      "prepareEuropeSavedSourceBatch"
+    ],
+    "inputScope": "One pinned saved consumer SRP response plus explicitly pinned VIP responses from the same run/attempt.",
+    "inputVerification": "The existing saved-source verifier checks receipt digest, raw digest, request, scope, identity, response status and observation dates before normalization.",
+    "emptyResponse": "Verified zero-row refusal or invalid JSON is not treated as a successful empty response. Source refusal does not invoke pricing.",
+    "dates": "Separate SRP/VIP receivedAt values remain in provenance. Row time is the latest response actually used. Pricing context must cover all read response dates.",
+    "duplicatePolicy": "All occurrences of a repeated source ID within the page remain outside pricing; original occurrences and prices are retained.",
+    "editorialAndKnowledge": "Non-null unpriced and technical-review drafts still reach the existing worker, which applies the sealed editorial and knowledge inputs. Calculated output is not overwritten with the draft.",
+    "formulas": "No pricing formula was changed. Uses runEuropePricingContextBatch and the accepted runtime calculateOfferWithRussiaCustoms path.",
+    "rawRows": "Malformed IDs, missing/unknown years, no-price rows, out-of-range rows and conflicts remain with dispositions and source provenance."
+  },
+  "verification": {
+    "local": {
+      "unitAndSavedSource": {
+        "passed": 39,
+        "failed": 0,
+        "reportedBy": "europe_saved_pipeline"
+      },
+      "acceptedRuntimeIntegration": {
+        "passed": 4,
+        "failed": 0,
+        "syntheticFixtures": true,
+        "command": "EUROPE_TEST_RUNTIME_ROOT=/tmp/avtocena-uae-runtime node --import tsx --test tests/catalog-next-europe-prepare-saved-batch.check.mjs"
+      },
+      "targetedTypeScript": {
+        "roots": [
+          "scripts/catalog-next/europe-prepare-saved-batch.ts",
+          "scripts/catalog-next/europe-saved-normalizer.ts",
+          "tests/catalog-next-europe-prepare-saved-batch.test.ts",
+          "tests/catalog-next-europe-saved-normalizer.test.ts"
+        ],
+        "sourceFiles": 780,
+        "diagnostics": 0
+      },
+      "independentStaticReview": {
+        "agent": "europe_internal_fixes",
+        "result": "PASS"
+      }
+    },
+    "runtime": {
+      "commit": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "tree": "7cd6380a11f4daf812974b06b44cc3aa0cb81248",
+      "modified": false,
+      "data": "Explicit synthetic local business/editorial/knowledge/FX fixtures; not production observations."
+    },
+    "assertions": [
+      "Direct and connected worker calls produce deeply equal complete offers.",
+      "A raw unpriced row receives its sealed editorial sellerPrice/specification before calculation.",
+      "An unpriced row without an editorial price retains null sourcePrice/totalRub.",
+      "Duplicate and unknown-year occurrences survive without acquiring a calculated offer.",
+      "A context older than a verified VIP response is rejected.",
+      "A valid empty response invokes no pricing worker.",
+      "A modified sealed editorial input is rejected.",
+      "Pricing worker reports zero networkAttempts, storageWrites and unsealedReads."
+    ],
+    "native": [
+      {
+        "runId": 47504055946,
+        "jobId": 145624250582,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47504055946",
+        "name": "Verify Europe saved source and owner controls offline",
+        "status": "completed",
+        "conclusion": "success",
+        "tests": 177,
+        "passed": 177,
+        "failed": 0,
+        "skipped": 0,
+        "testSummaryAtUtc": "2026-12-05T09:24:41.4731560Z"
+      },
+      {
+        "runId": 47504055933,
+        "jobId": 145624250679,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47504055933",
+        "name": "Verify Europe retained source and pricing context",
+        "status": "completed",
+        "conclusion": "success",
+        "tests": 40,
+        "passed": 40,
+        "failed": 0,
+        "skipped": 0,
+        "testSummaryAtUtc": "2026-12-05T09:24:54.6758158Z"
+      },
+      {
+        "runId": 47504055945,
+        "jobId": 145624250941,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47504055945",
+        "name": "Verify reviewed catalog code and required market checks",
+        "runNumber": 243,
+        "status": "completed",
+        "conclusion": "success",
+        "runUpdatedAtUtc": "2026-12-05T09:29:29Z"
+      }
+    ],
+    "countsNote": "The two native suites overlap in source-contract coverage; their counts are not a count of distinct tests."
+  },
+  "files": [
+    {
+      "file": ".github/workflows/verify-europe-saved-source.yml",
+      "bytes": 2984,
+      "sha256": "460ce7131f6bbac08de42cd73041210329872fa3b60f05aaee019f180a4a88f9"
+    },
+    {
+      "file": ".github/workflows/verify-europe-source-foundation.yml",
+      "bytes": 2130,
+      "sha256": "51dae6602a46dfb2c4f2923b84c8ecfabfc1d1c921c92282e46d4678efbcd22c"
+    },
+    {
+      "file": "docs/operations/2026-12-05-europe-supported-access.md",
+      "bytes": 9055,
+      "sha256": "9158eeea70f062120ea935540e55a1c37c7eb11dd49795e77f1a173e535af389"
+    },
+    {
+      "file": "scripts/catalog-next/europe-prepare-saved-batch.ts",
+      "bytes": 10035,
+      "sha256": "fd41f12338fed24c2f1e45da5927b23fdad37e5a7d917a5929058fb2b66bb910"
+    },
+    {
+      "file": "scripts/catalog-next/europe-saved-source.mjs",
+      "bytes": 16176,
+      "sha256": "887d9f72d807cdb7a49e3830501f4c935937607b3b7fcfc0cead5c4f3de25fa7"
+    },
+    {
+      "file": "tests/catalog-next-europe-prepare-saved-batch.check.mjs",
+      "bytes": 11107,
+      "sha256": "1a690ea61a0b02ad5a1cff3eb8776e8ee0c14e41384fcad6aefafafc1b914dca"
+    },
+    {
+      "file": "tests/catalog-next-europe-prepare-saved-batch.test.ts",
+      "bytes": 10778,
+      "sha256": "1622a973cdfc62b7f6f71094c9276d7e5149205f53d814ed266dc99f87673f32"
+    },
+    {
+      "file": "tests/catalog-next-europe-saved-source.test.mjs",
+      "bytes": 15976,
+      "sha256": "ed960c8a5d738d0709c699c2319c17024e3296be7c980c330ce2d9cbcff36867"
+    }
+  ],
+  "boundaries": {
+    "liveSourceAccessRestored": false,
+    "newInventoryRequestsInThisImplementation": false,
+    "realRegCapturePerformed": false,
+    "crossPageDuplicates": "not_checked",
+    "completeGenerationBuilt": false,
+    "sourceCompleteness": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "productionRuntimeInstalled": false,
+    "europeGenerationPublished": false,
+    "new48HourCycleActivated": false,
+    "storage": "The helper performs reads through the supplied capability; a REG-backed capability will perform REG reads. Tests used memory storage. No new storage writes occur during preparation.",
+    "currentRefusalEvidence": "2026-12-05-europe-adapter-request-observation3-evidence.json",
+    "nextWork": "A working permitted source response, full collection/coverage and cross-page reconciliation, generation and indexes, separate Europe reader/pointer, compatible runtime successor, publication/48h verification and retention."
+  }
+}
