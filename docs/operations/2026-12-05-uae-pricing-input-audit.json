@@ -1,0 +1,647 @@
+{
+  "version": 1,
+  "kind": "uae-first-pricing-input-audit-record-v1",
+  "documentDate": "2026-12-05",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "native": {
+    "runId": 47467309928,
+    "jobId": 145507186954,
+    "attempt": 1,
+    "headSha": "081d063f921ea05deba8c5ad5464470c646c8b83",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47467309928"
+  },
+  "artifactProof": {
+    "version": 1,
+    "kind": "uae-pricing-audit2-artifact-proof",
+    "runId": 47467309928,
+    "jobId": 145507186954,
+    "artifactId": 15910206891,
+    "sourceSha": "081d063f921ea05deba8c5ad5464470c646c8b83",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "actualCheckoutShas": [
+      "081d063f921ea05deba8c5ad5464470c646c8b83",
+      "1d5bb7455c162a65bf06e1b20f392122badfad66"
+    ],
+    "nativeTests": {
+      "tests": 14,
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    "zipBytes": 2893,
+    "zipSha256": "e695a333a2d46b8bf35716ce0cc971a87b7637e3c22e0957641c13d99e73cc38",
+    "githubDigestMatched": true,
+    "zipCrcVerified": true,
+    "entries": [
+      {
+        "name": "catalog-next-uae-pricing-audit-report.json",
+        "bytes": 13749,
+        "crc32": "e31e16ba",
+        "sha256": "71a570255a57a877e0870f4d1ae51620b90762d7e70dd19c1b4c5cdb1b243939"
+      },
+      {
+        "name": "catalog-next-uae-pricing-audit-report.json.sha256",
+        "bytes": 109,
+        "crc32": "5272925a",
+        "sha256": "234264f2407a0e81a2c3cbce65fee573bde4cec51b889be2aad4ef9435522c83"
+      }
+    ],
+    "reportSha256": "71a570255a57a877e0870f4d1ae51620b90762d7e70dd19c1b4c5cdb1b243939",
+    "reportChecksumVerified": true,
+    "completedLogReportEqual": true,
+    "completedLogCanonicalBytesEqual": true,
+    "metricsSha256": "17589a31392207dce927040ac935731a53aed3493b396ed4ddd63bf13e629c8e",
+    "metricsDigestVerified": true,
+    "aggregateSumsVerified": true,
+    "immutableInputsVerified": true,
+    "intentUnchanged": true,
+    "finishedAt": "2026-12-05T02:27:40.003Z",
+    "perOfferPriceComparisonPerformed": false,
+    "scope": "Actual completed native read-only diagnostic, saved first generation; no price recalculation or activation."
+  },
+  "report": {
+    "version": 1,
+    "kind": "uae-first-prepared-pricing-audit-v1",
+    "readOnly": true,
+    "completed": true,
+    "generationId": "gen_uae_47459875082_1",
+    "manifestSha256": "c60ca4178f61e818d9208b5e345bd34cf2a0641da01473e9ae2abc48ba5e27f0",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "providerRequests": 0,
+    "hostRequests": 0,
+    "publicRequests": 0,
+    "storageWrites": 0,
+    "stateWrites": 0,
+    "leaseReads": 0,
+    "leaseWrites": 0,
+    "pricesRecalculated": false,
+    "sqliteFilesRead": 0,
+    "activated": false,
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "081d063f921ea05deba8c5ad5464470c646c8b83",
+      "approvedSourceSha": "26823b63aa6b40296f257d079c66921d5d6842fe",
+      "markerPath": ".github/market-runs/catalog-next-uae-pricing-audit.json"
+    },
+    "snapshotProof": {
+      "manifestVerified": true,
+      "sourceDescriptorVerified": true,
+      "contextFilesVerified": true,
+      "encyclopediaDigestVerified": true,
+      "fxReceiptVerified": true,
+      "sourceObservedAt": "2026-12-05T01:36:44.979Z",
+      "pricingAsOf": "2026-12-05T01:37:34.348Z"
+    },
+    "metrics": {
+      "version": 1,
+      "kind": "uae-saved-pricing-input-metrics-v1",
+      "scope": "all_source_rows_and_admitted_prepricing_inputs",
+      "rows": 28599,
+      "uniqueRows": 28599,
+      "dispositionMatches": 28599,
+      "admittedRows": 28597,
+      "excludedRows": 2,
+      "identicalDuplicateRows": 0,
+      "exclusions": {
+        "editorial_hidden": 2,
+        "source_withdrawn": 0,
+        "publication_withdrawn": 0,
+        "reviewed_duplicate": 0,
+        "other": 0
+      },
+      "sourceFields": {
+        "year": {
+          "missing": 0,
+          "number": 0,
+          "string": 28599,
+          "other": 0
+        },
+        "price": {
+          "missing": 0,
+          "number": 0,
+          "string": 28599,
+          "other": 0
+        },
+        "currency": {
+          "missing": 28599,
+          "number": 0,
+          "string": 0,
+          "other": 0
+        },
+        "mark": {
+          "missing": 0,
+          "number": 0,
+          "string": 28599,
+          "other": 0
+        },
+        "model": {
+          "missing": 0,
+          "number": 0,
+          "string": 28599,
+          "other": 0
+        },
+        "configuration": {
+          "missing": 1082,
+          "number": 0,
+          "string": 27517,
+          "other": 0
+        },
+        "complectation": {
+          "missing": 1543,
+          "number": 0,
+          "string": 27056,
+          "other": 0
+        },
+        "engine_type": {
+          "missing": 0,
+          "number": 0,
+          "string": 28599,
+          "other": 0
+        },
+        "engine_volume": {
+          "missing": 28599,
+          "number": 0,
+          "string": 0,
+          "other": 0
+        },
+        "engine_cc": {
+          "missing": 28599,
+          "number": 0,
+          "string": 0,
+          "other": 0
+        },
+        "displacement": {
+          "missing": 3368,
+          "number": 0,
+          "string": 25231,
+          "other": 0
+        },
+        "horsepower": {
+          "missing": 28599,
+          "number": 0,
+          "string": 0,
+          "other": 0
+        },
+        "power": {
+          "missing": 28599,
+          "number": 0,
+          "string": 0,
+          "other": 0
+        },
+        "power_hp": {
+          "missing": 28599,
+          "number": 0,
+          "string": 0,
+          "other": 0
+        },
+        "power_kw": {
+          "missing": 28599,
+          "number": 0,
+          "string": 0,
+          "other": 0
+        },
+        "body_type": {
+          "missing": 0,
+          "number": 0,
+          "string": 28599,
+          "other": 0
+        },
+        "transmission_type": {
+          "missing": 0,
+          "number": 0,
+          "string": 28599,
+          "other": 0
+        },
+        "drive_type": {
+          "missing": 1855,
+          "number": 0,
+          "string": 26744,
+          "other": 0
+        },
+        "km_age": {
+          "missing": 0,
+          "number": 0,
+          "string": 28599,
+          "other": 0
+        }
+      },
+      "sourcePrice": {
+        "missing": 0,
+        "positive": 23103,
+        "zero": 0,
+        "negative": 5496,
+        "nonfinite_or_other": 0
+      },
+      "currency": {
+        "aed": 0,
+        "missing": 28599,
+        "other": 0
+      },
+      "modelCoverage": {
+        "model_absent": 9394,
+        "annual_absent": 4309,
+        "annual_present_no_exact_trim": 14643,
+        "exact_trim_listed": 251
+      },
+      "identityAnchors": {
+        "specific_trim": 5003,
+        "engine_code": 0,
+        "chassis_code": 0,
+        "no_specific_trim_or_code": 23594
+      },
+      "editorial": {
+        "matched": 0,
+        "specifications": 0,
+        "seller_price": 0,
+        "hidden": 0
+      },
+      "normalizedPresence": {
+        "engineCc": 0,
+        "powerHp": 0,
+        "powerKw": 0,
+        "fuel": 28597,
+        "powertrainKind": 28597
+      },
+      "enrichedPresence": {
+        "engineCc": 31,
+        "powerHp": 22,
+        "powerKw": 23,
+        "fuel": 28597,
+        "powertrainKind": 28597
+      },
+      "proof": {
+        "bound_before_manual": 0,
+        "bound_after_enrichment": 31,
+        "invalid_after_enrichment": 0,
+        "manual_provenance_rows": 0
+      },
+      "proofFields": {
+        "fuel": {
+          "bound": 19,
+          "manual": 0,
+          "manufacturer": 1,
+          "official_registry": 0,
+          "owner_reference": 18,
+          "other": 0
+        },
+        "powertrainKind": {
+          "bound": 19,
+          "manual": 0,
+          "manufacturer": 1,
+          "official_registry": 0,
+          "owner_reference": 18,
+          "other": 0
+        },
+        "engineCc": {
+          "bound": 31,
+          "manual": 0,
+          "manufacturer": 13,
+          "official_registry": 0,
+          "owner_reference": 18,
+          "other": 0
+        },
+        "powerHp": {
+          "bound": 22,
+          "manual": 0,
+          "manufacturer": 4,
+          "official_registry": 0,
+          "owner_reference": 18,
+          "other": 0
+        },
+        "powerKw": {
+          "bound": 23,
+          "manual": 0,
+          "manufacturer": 5,
+          "official_registry": 0,
+          "owner_reference": 18,
+          "other": 0
+        },
+        "icePowerKw": {
+          "bound": 10,
+          "manual": 0,
+          "manufacturer": 5,
+          "official_registry": 0,
+          "owner_reference": 5,
+          "other": 0
+        },
+        "power30MinKw": {
+          "bound": 0,
+          "manual": 0,
+          "manufacturer": 0,
+          "official_registry": 0,
+          "owner_reference": 0,
+          "other": 0
+        }
+      },
+      "matchMethods": {
+        "exact_trim": 31,
+        "technical_identity": 0,
+        "specification_consensus": 0,
+        "absent": 28566,
+        "other": 0
+      },
+      "specifications": {
+        "year": {
+          "states": {
+            "exact": 28597,
+            "ambiguous": 0,
+            "conflict": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "reasons": {
+            "review_knowledge_variant": 0,
+            "unidentified_knowledge_variant": 0,
+            "explicit_semantic_conflict": 0,
+            "explicit_semantic_ambiguity": 0,
+            "valid_source_year": 28597,
+            "year_missing_or_invalid": 0,
+            "fuel_powertrain_mismatch": 0,
+            "fuel_or_powertrain_missing": 0,
+            "unclassified_field_provenance": 0,
+            "usable_fuel_powertrain": 0,
+            "electric_with_engine_displacement": 0,
+            "electric_vehicle": 0,
+            "engine_cc_missing": 0,
+            "usable_engine_cc": 0,
+            "non_exact_power_provenance": 0,
+            "peak_power_missing": 0,
+            "usable_peak_power": 0,
+            "combustion_vehicle": 0,
+            "bound_astra_30min_certificate": 0,
+            "certified_30min_power_missing": 0,
+            "non_exact_certified_power_provenance": 0,
+            "usable_certified_30min_power": 0,
+            "other_runtime_reason": 0
+          }
+        },
+        "fuelPowertrain": {
+          "states": {
+            "exact": 28597,
+            "ambiguous": 0,
+            "conflict": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "reasons": {
+            "review_knowledge_variant": 0,
+            "unidentified_knowledge_variant": 0,
+            "explicit_semantic_conflict": 0,
+            "explicit_semantic_ambiguity": 0,
+            "valid_source_year": 0,
+            "year_missing_or_invalid": 0,
+            "fuel_powertrain_mismatch": 0,
+            "fuel_or_powertrain_missing": 0,
+            "unclassified_field_provenance": 0,
+            "usable_fuel_powertrain": 28597,
+            "electric_with_engine_displacement": 0,
+            "electric_vehicle": 0,
+            "engine_cc_missing": 0,
+            "usable_engine_cc": 0,
+            "non_exact_power_provenance": 0,
+            "peak_power_missing": 0,
+            "usable_peak_power": 0,
+            "combustion_vehicle": 0,
+            "bound_astra_30min_certificate": 0,
+            "certified_30min_power_missing": 0,
+            "non_exact_certified_power_provenance": 0,
+            "usable_certified_30min_power": 0,
+            "other_runtime_reason": 0
+          }
+        },
+        "engineCc": {
+          "states": {
+            "exact": 31,
+            "ambiguous": 0,
+            "conflict": 0,
+            "missing": 28089,
+            "not_applicable": 477
+          },
+          "reasons": {
+            "review_knowledge_variant": 0,
+            "unidentified_knowledge_variant": 0,
+            "explicit_semantic_conflict": 0,
+            "explicit_semantic_ambiguity": 0,
+            "valid_source_year": 0,
+            "year_missing_or_invalid": 0,
+            "fuel_powertrain_mismatch": 0,
+            "fuel_or_powertrain_missing": 0,
+            "unclassified_field_provenance": 0,
+            "usable_fuel_powertrain": 0,
+            "electric_with_engine_displacement": 0,
+            "electric_vehicle": 477,
+            "engine_cc_missing": 28089,
+            "usable_engine_cc": 31,
+            "non_exact_power_provenance": 0,
+            "peak_power_missing": 0,
+            "usable_peak_power": 0,
+            "combustion_vehicle": 0,
+            "bound_astra_30min_certificate": 0,
+            "certified_30min_power_missing": 0,
+            "non_exact_certified_power_provenance": 0,
+            "usable_certified_30min_power": 0,
+            "other_runtime_reason": 0
+          }
+        },
+        "powerHp": {
+          "states": {
+            "exact": 23,
+            "ambiguous": 0,
+            "conflict": 69,
+            "missing": 28505,
+            "not_applicable": 0
+          },
+          "reasons": {
+            "review_knowledge_variant": 0,
+            "unidentified_knowledge_variant": 0,
+            "explicit_semantic_conflict": 0,
+            "explicit_semantic_ambiguity": 0,
+            "valid_source_year": 0,
+            "year_missing_or_invalid": 0,
+            "fuel_powertrain_mismatch": 0,
+            "fuel_or_powertrain_missing": 0,
+            "unclassified_field_provenance": 0,
+            "usable_fuel_powertrain": 0,
+            "electric_with_engine_displacement": 0,
+            "electric_vehicle": 0,
+            "engine_cc_missing": 0,
+            "usable_engine_cc": 0,
+            "non_exact_power_provenance": 0,
+            "peak_power_missing": 28505,
+            "usable_peak_power": 23,
+            "combustion_vehicle": 0,
+            "bound_astra_30min_certificate": 0,
+            "certified_30min_power_missing": 0,
+            "non_exact_certified_power_provenance": 0,
+            "usable_certified_30min_power": 0,
+            "other_runtime_reason": 69
+          }
+        },
+        "certifiedPower": {
+          "states": {
+            "exact": 0,
+            "ambiguous": 0,
+            "conflict": 0,
+            "missing": 3297,
+            "not_applicable": 25300
+          },
+          "reasons": {
+            "review_knowledge_variant": 0,
+            "unidentified_knowledge_variant": 0,
+            "explicit_semantic_conflict": 0,
+            "explicit_semantic_ambiguity": 0,
+            "valid_source_year": 0,
+            "year_missing_or_invalid": 0,
+            "fuel_powertrain_mismatch": 0,
+            "fuel_or_powertrain_missing": 0,
+            "unclassified_field_provenance": 0,
+            "usable_fuel_powertrain": 0,
+            "electric_with_engine_displacement": 0,
+            "electric_vehicle": 0,
+            "engine_cc_missing": 0,
+            "usable_engine_cc": 0,
+            "non_exact_power_provenance": 0,
+            "peak_power_missing": 0,
+            "usable_peak_power": 0,
+            "combustion_vehicle": 25300,
+            "bound_astra_30min_certificate": 0,
+            "certified_30min_power_missing": 3297,
+            "non_exact_certified_power_provenance": 0,
+            "usable_certified_30min_power": 0,
+            "other_runtime_reason": 0
+          }
+        }
+      },
+      "specificationBlockerSets": {
+        "engineCc:missing|powerHp:missing": 25219,
+        "engineCc:missing|powerHp:missing|certifiedPower:missing": 2801,
+        "powerHp:missing|certifiedPower:missing": 483,
+        "engineCc:missing|powerHp:conflict": 69,
+        "none": 10,
+        "powerHp:missing": 2,
+        "certifiedPower:missing": 13
+      },
+      "specificationComplete": 10,
+      "specificationIncomplete": 28587,
+      "positivePriceAndCompleteSpecifications": 9,
+      "missingPriceAndCompleteSpecifications": 1,
+      "completeAfterManualGuard": 10,
+      "manualGuardInvalidatedProof": 0,
+      "unprovenEnginePrecision": 0,
+      "fieldValuesExported": false,
+      "offerIdentitiesExported": false,
+      "pricesRecalculated": false,
+      "preparedPriceCounts": {
+        "pricedRows": 9,
+        "sellerOnlyRows": 23092,
+        "unpricedRows": 5496
+      },
+      "comparison": {
+        "completePositiveInputs": 9,
+        "preparedFullPrices": 9,
+        "sameAggregateCount": true,
+        "perOfferPriceComparisonPerformed": false,
+        "aggregateEqualityDoesNotProveSameOffers": true,
+        "needsSavedLedgerAudit": false
+      }
+    },
+    "immutableInputsVerified": true,
+    "intentUnchanged": true,
+    "status": "complete_read_only_diagnostic",
+    "metricsSha256": "17589a31392207dce927040ac935731a53aed3493b396ed4ddd63bf13e629c8e",
+    "storageReads": {
+      "bucketPrivacyGets": 9,
+      "intentGets": 46,
+      "generationGets": 59,
+      "sourceGets": 38
+    },
+    "finishedAt": "2026-12-05T02:27:40.003Z"
+  },
+  "interpretation": {
+    "specificationCompleteRows": 10,
+    "positivePriceAndCompleteRows": 9,
+    "preparedFullPrices": 9,
+    "manualGuardInvalidatedProof": 0,
+    "coverageExplainedByConfirmedInputAvailability": true,
+    "perOfferPriceComparisonPerformed": false,
+    "needsSavedLedgerAudit": false,
+    "runtimeInstallationEstablishedByThisAudit": false
+  },
+  "priorAudit": {
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47466292213",
+    "artifactProof": {
+      "version": 1,
+      "kind": "uae-pricing-audit1-artifact-proof-v1",
+      "runId": 47466292213,
+      "jobId": 145503818761,
+      "artifactId": 15909980886,
+      "headSha": "bdccd2c6ab2b52515d45e0be1beb3bb0a4a3d1c9",
+      "zipBytes": 1158,
+      "zipSha256": "98011c7157a1cdeac431dd0e0e0685c18cdf2ac81355a00730fae3a5c0e8cb8c",
+      "crcVerified": true,
+      "reportBytes": 1364,
+      "reportCrc32": "dbf421ba",
+      "reportSha256": "69265d001010f3e786b46f70614dac9e3cee3d91b215e041b508aa292c2e08de",
+      "checksumSidecarVerified": true,
+      "reportEqualsCompletedLog": true,
+      "reportCanonicalBytesEqual": true,
+      "nativeFailure": {
+        "phase": "local_worker",
+        "errorCode": "uae_pricing_audit_worker_failed",
+        "underlyingLeafExported": false
+      }
+    },
+    "reproducedCodeDefectAndCorrection": {
+      "version": 1,
+      "kind": "uae-pricing-audit-clock-boundary-fix-v1",
+      "originalControllerSha": "d2255cc7024e55611cf3cbc06f689b7907aeb1c0",
+      "originalInvocationSha": "bdccd2c6ab2b52515d45e0be1beb3bb0a4a3d1c9",
+      "files": [
+        {
+          "path": "scripts/catalog-next/uae-pricing-audit-worker.mjs",
+          "beforeSha256": "570e69a226d5fb3d6873ba720b7e5d6cbcbc8f1490cd05d8e48b7fa81e757f42",
+          "afterSha256": "df4d0e430afd77259ad902db1b23ca6011a3adbd668bb93d061ddb63c299fc7d",
+          "bytes": 5806
+        },
+        {
+          "path": "tests/fixtures/uae-pricing-audit-runtime.check.mjs",
+          "beforeSha256": "22cf30bac7d1bb2f6d872cc4ba36e7767475fbe794d790459828732ff7232ebd",
+          "afterSha256": "1a1f08803e1e317ed25af8f15a762fccc6523477ea61eb0ca7ade523a14d5dcf",
+          "bytes": 8141
+        }
+      ],
+      "unchangedOtherSourceFiles": 6,
+      "originalWorkerRed": {
+        "exitCode": 1,
+        "tests": 1,
+        "pass": 0,
+        "fail": 1,
+        "skipped": 0,
+        "errorCode": "uae_source_clock_required",
+        "savedSyntheticPages": 1430,
+        "savedSyntheticRows": 28599,
+        "actualFunction": "runUaeAuditWorker",
+        "logSha256": "9ed5d6a375d130e9b2fb10cfb08d840b5883fc0e73b5b677cb6a3057657ea73f"
+      },
+      "correctedGreen": {
+        "exitCode": 0,
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "skipped": 0,
+        "logSha256": "3fbe66249369ed81b911b7d41f0ca1b3ec8998961012a390faad91b5be25695b"
+      },
+      "nativeAudit1ObservedFailure": {
+        "runId": 47466292213,
+        "failedPhase": "local_worker",
+        "errorCode": "uae_pricing_audit_worker_failed",
+        "underlyingLeafExported": false
+      },
+      "newPrivateOrProviderRequests": 0,
+      "remoteWrites": 0
+    },
+    "nativeLeafCauseExported": false,
+    "note": "The first native report exported only local_worker / uae_pricing_audit_worker_failed. The original worker separately reproduces missing required now on the real saved-source boundary; corrected synthetic pipeline and subsequent actual audit passed."
+  }
+}
