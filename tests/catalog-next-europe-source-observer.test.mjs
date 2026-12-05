@@ -185,7 +185,7 @@ const historicalAdapterSha256 = 'aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57c
 
 test('the retained refusal prefix identifies a JavaScript challenge without running it or exporting its data', async () => {
   let calls = 0;
-  const body = `<html>Please enable JS and disable any ad blocker<script src="https://ct.captcha-delivery.com/c.js"></script>${SECRET}</html>`;
+  const body = `<html>Please enable JS and disable any ad blocker<script src="https://ct.captcha-delivery.com/c.js"></script> ${SECRET}</html>`;
   const report = await runEuropeSourceObserver({ config: compatibilityConfig(), fetcher: async input => {
     calls++;
     return response(body, { status: 403, headers: { 'content-type': 'text/html' }, url: input });
@@ -197,6 +197,10 @@ test('the retained refusal prefix identifies a JavaScript challenge without runn
   assert.equal(report.refusalMarkers.markers.challenge, true);
   assert.equal(report.refusalMarkers.causeEstablished, false);
   assert.equal(report.refusalMarkers.accountBlockEstablished, false);
+  assert.equal(report.refusalMarkers.inputBodyComplete, true);
+  assert.equal(report.refusalDocument.inputBodyComplete, true);
+  assert.match(report.refusalDocument.text, /Please enable JS and disable any ad blocker/);
+  assert.equal(report.refusalDocument.text.includes(SECRET), false);
   assert.equal(report.refusalDiagnosis.sha256, createHash('sha256').update(body).digest('hex'));
   assert.equal(report.retries, 0);
   assert.equal(report.sourceCompleteness, false);
@@ -388,6 +392,8 @@ test('v2 BYOB refusal read stops at exactly64KiB, hashes only that prefix and ca
   assert.equal(requests, 1); assert.equal(reads, 8); assert.equal(delivered, 65536); assert.equal(cancelled, 1); assert.equal(released, 1);
   assert.equal(report.status, 'refused'); assert.equal(report.errorCode, 'access_refused'); assert.equal(report.http.bytesRead, 65536);
   assert.equal(report.http.retainedBytes, 65536); assert.equal(report.bodyComplete, false);
+  assert.equal(report.refusalMarkers.inputBodyComplete, false);
+  assert.equal(report.refusalDocument.inputBodyComplete, false);
   assert.deepEqual(report.refusalDiagnosis, { version: 1, maxBodyBytes: 65536, bytesRead: 65536,
     sha256: createHash('sha256').update(prefix).digest('hex'), bodyComplete: false, readStatus: 'prefix_limit',
     classification: 'permission_denied', serverFamily: 'missing' });

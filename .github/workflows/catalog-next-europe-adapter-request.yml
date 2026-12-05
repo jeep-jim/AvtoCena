@@ -30,6 +30,7 @@ jobs:
           node --import ./tests/helpers/offline-fetch.mjs --test \
             tests/catalog-next-europe-source-observer.test.mjs \
             tests/catalog-next-europe-refusal-markers.test.mjs \
+            tests/catalog-next-europe-refusal-document.test.mjs \
             tests/catalog-next-europe-adapter-request-entry.test.mjs \
             tests/readonly-marker-invocation.test.mjs
       - name: Observe the original request with the verified October Node version

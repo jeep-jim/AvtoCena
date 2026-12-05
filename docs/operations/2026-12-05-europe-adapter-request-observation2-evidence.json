@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "kind": "europe-october-runtime-replay-evidence-v1",
+  "date": "2026-12-05",
+  "timezone": "Asia/Krasnoyarsk",
+  "sourceSha": "52f10bee7984892fe77370875e9def03c95583ce",
+  "sourceTree": "cf761eb1b747cfa9e691eef1ea0ceb5f878162f3",
+  "markerSha": "933d2b1a4403aeabb8b1f63da634695f850f1157",
+  "markerTree": "ce016557c348951a26247ce52e9311fedcb8dcf9",
+  "verification": {
+    "local": {
+      "tests": 44,
+      "passed": 44,
+      "failed": 0,
+      "skipped": 0
+    },
+    "native": {
+      "runId": 47497897672,
+      "jobId": 145605062061,
+      "tests": 44,
+      "passed": 44,
+      "failed": 0,
+      "skipped": 0
+    },
+    "allAutomaticSourceRuns": [
+      {
+        "runId": 47497897595,
+        "conclusion": "success"
+      },
+      {
+        "runId": 47497897672,
+        "conclusion": "success"
+      },
+      {
+        "runId": 47497897658,
+        "conclusion": "success"
+      },
+      {
+        "runId": 47497897778,
+        "conclusion": "success"
+      }
+    ]
+  },
+  "observation": {
+    "runId": 47498025368,
+    "jobId": 145605473353,
+    "attempt": 1,
+    "nativeConclusion": "failure",
+    "failedStep": "Observe the original request with the verified October Node version",
+    "testStep": {
+      "tests": 44,
+      "passed": 44,
+      "failed": 0
+    },
+    "startedAtUtc": "2026-12-05T08:14:29.913Z",
+    "finishedAtUtc": "2026-12-05T08:14:30.138Z",
+    "finishedAtKrasnoyarsk": "2026-12-05T15:14:30.138+07:00",
+    "httpStatus": 403,
+    "elapsedMs": 225,
+    "nodeVersion": "24.22.1",
+    "runnerImage": "ubuntu-24.04",
+    "runnerImageVersion": "20261129.29.1",
+    "bodyBytes": 2008,
+    "bodyComplete": true,
+    "bodySha256": "bc0c212f5ffc601d4e416c70ca719bfe5e6a24e03196b3821e154eabf2e5483a",
+    "sameBodyAsObservation1": true,
+    "markerClassification": "generic_forbidden",
+    "vendorMarkers": false,
+    "challengeMarkers": false,
+    "causeEstablished": false,
+    "accountBlockEstablished": false
+  },
+  "artifact": {
+    "id": 15923094633,
+    "archiveBytes": 1903,
+    "archiveSha256": "6982620ee7e7718e075d10ee3b5d87cd90baeb3eb9a75103a2d70e72d9b40148",
+    "reportFile": "docs/operations/2026-12-05-europe-adapter-request-observation2.json",
+    "reportBytes": 3717,
+    "reportSha256": "94aaa5f1215b1b6f10e29f1dbc76e915d6b0fd1ec120079e48bc7813c0a970b7",
+    "archiveBytesIndependentlyChecked": true,
+    "reportedChecksumMatchesExtractedBytes": true
+  },
+  "interpretation": [
+    "The actual successful October30 collector source was found; its adapter, importer and source bridge match the present files byte for byte.",
+    "The ordinary historical SRP URL and seven explicit headers were tested on its verified Node24.22.1 and Ubuntu24.04 operating-system family. The historical hosted image, IP and execution time were not reproduced.",
+    "This observer still stops redirects and uses cache:no-store/credentials:omit; the direct403 had no redirect. It does not replay the old full collector or publisher.",
+    "Returning to Node24.22.1 did not restore the source. The entire2008-byte response matches the earlier Node24.22.3 observation, but no underlying refusal cause has been identified.",
+    "Finite vendor markers do not explain this response. Its raw HTML has not been published; this report does not invent an error-page message.",
+    "No new market collection, REG write, host call, publication or application deployment occurred in this observation."
+  ]
+}

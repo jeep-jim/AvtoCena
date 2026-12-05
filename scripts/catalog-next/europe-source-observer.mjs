@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { types as utilTypes } from 'node:util';
 import { classifyEuropeRefusalMarkers } from './europe-refusal-markers.mjs';
+import { describeEuropeRefusalDocument } from './europe-refusal-document.mjs';
 
 /** A single access/schema observation, never a market selection or a capture.
  * The native entry owns invocation approval and immutable aggregate output.
@@ -335,9 +336,16 @@ export async function runEuropeSourceObserver({ config, fetcher = globalThis.fet
     ...(adapterCompatibility ? { subsetDiagnostic: true, requestProfile: ADAPTER_REQUEST_PROFILE,
       adapterSha256: HISTORICAL_ADAPTER_SHA256 } : {}),
     ...(refusalDiagnosis ? { refusalDiagnosis } : {}),
-    ...(refusalDiagnosis ? { refusalMarkers: classifyEuropeRefusalMarkers({
-      bytes: Buffer.concat(refusalChunks, http.retainedBytes), headers: refusalHeaders, status: http.status,
-    }) } : {}),
+    ...(refusalDiagnosis ? { refusalMarkers: {
+      ...classifyEuropeRefusalMarkers({
+        bytes: Buffer.concat(refusalChunks, http.retainedBytes), headers: refusalHeaders, status: http.status,
+      }),
+      inputBodyComplete: bodyComplete,
+    } } : {}),
+    ...(refusalDiagnosis && http.contentType === 'html' ? { refusalDocument: {
+      ...describeEuropeRefusalDocument(Buffer.concat(refusalChunks, http.retainedBytes)),
+      inputBodyComplete: bodyComplete,
+    } } : {}),
     notMarketSelection: true, selectionPolicyApplied: false, sourceCompleteness: false,
     passed: errorCode === null && phase === 'complete', status: errorCode === null && phase === 'complete' ? 'observed'
       : ['access_refused', 'source_challenge', 'redirect_refused'].includes(errorCode) ? 'refused' : 'failed',
