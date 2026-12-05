@@ -1,0 +1,35 @@
+name: Verify saved UAE pricing audit
+on:
+  push:
+    paths:
+      - 'scripts/catalog-next/uae-pricing-audit*.mjs'
+      - 'tests/catalog-next-uae-pricing-audit.test.mjs'
+      - 'tests/fixtures/uae-pricing-audit-runtime.check.mjs'
+      - '.github/workflows/catalog-next-uae-pricing-audit.yml'
+      - '.github/workflows/verify-uae-pricing-audit.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository_id == '1289722938'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      UAE_AUDIT_TEST_RUNTIME_ROOT: ${{ github.workspace }}/runtime
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1d5bb7455c162a65bf06e1b20f392122badfad66
+          path: runtime
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --no-audit --no-fund
+      - name: Verify no-write fences and exact runtime evidence without credentials
+        run: |
+          ln -s "$GITHUB_WORKSPACE/node_modules" runtime/node_modules
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-pricing-audit.test.mjs tests/fixtures/uae-pricing-audit-runtime.check.mjs tests/readonly-marker-invocation.test.mjs

@@ -8,6 +8,8 @@ on:
       - scripts/catalog-next/korea-local-code-scope.mjs
       - scripts/catalog-next/korea-local-code-browser.mjs
       - .github/workflows/verify-korea-post-retention-observer.yml
+      - .github/workflows/catalog-next-korea-post-retention-observe.yml
+      - .github/operations/catalog-next/korea-post-retention-native-binding.json
 permissions:
   contents: read
 jobs:
@@ -29,3 +31,61 @@ jobs:
           node --check docs/operations/2026-12-05-korea-post-retention-observer.mjs
           node --check tests/korea-post-retention-observer.test.mjs
           node --import ./tests/helpers/offline-fetch.mjs --test tests/korea-post-retention-observer.test.mjs
+      - name: Parse the live wrapper and compile embedded programs without execution
+        run: |
+          set -euo pipefail
+          POST_RETENTION_CHECK_VENV="$RUNNER_TEMP/korea-post-retention-static"
+          python3 -I -m venv "$POST_RETENTION_CHECK_VENV"
+          "$POST_RETENTION_CHECK_VENV/bin/python" -I -m pip install --disable-pip-version-check --no-input --only-binary=:all: --no-deps PyYAML==6.0.2
+          "$POST_RETENTION_CHECK_VENV/bin/python" -I -B - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import shutil
+          import subprocess
+          import yaml
+
+          assert yaml.__version__ == '6.0.2'
+          filename = Path('.github/workflows/catalog-next-korea-post-retention-observe.yml')
+          document = yaml.load(filename.read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+          assert isinstance(document, dict) and 'on' in document and True not in document
+          steps = document['jobs']['observe']['steps']
+          assert isinstance(steps, list)
+          runs = [step['run'] for step in steps if isinstance(step, dict) and 'run' in step]
+          assert len(runs) == 5 and all(isinstance(source, str) for source in runs)
+          binding = json.loads(Path('.github/operations/catalog-next/korea-post-retention-native-binding.json').read_text())
+          assert binding['version'] == 1 and binding['kind'] == 'korea-post-retention-native-binding-v1'
+          bash = shutil.which('bash')
+          node = shutil.which('node')
+          assert bash and node
+          environment = {'PATH': os.environ.get('PATH', '')}
+          counts = {'shell': 0, 'python': 0, 'javascript': 0}
+          for source in runs:
+              subprocess.run([bash, '--noprofile', '--norc', '-n'], input=source, text=True,
+                             check=True, capture_output=True, timeout=10, env=environment)
+              counts['shell'] += 1
+              for language, command, delimiter in (
+                  ('python', "python3 -I -B - <<'PY'", 'PY'),
+                  ('javascript', "node --input-type=module <<'JS'", 'JS'),
+              ):
+                  opening = re.compile(r'(?m)^' + re.escape(command) + r'\n')
+                  for match in opening.finditer(source):
+                      tail = source[match.end():]
+                      closing = re.search(r'(?m)^' + re.escape(delimiter) + r'[ \t]*$', tail)
+                      assert closing is not None
+                      body = tail[:closing.start()]
+                      assert body.strip()
+                      if language == 'python':
+                          compile(body, str(filename) + '#python-heredoc', 'exec')
+                      else:
+                          subprocess.run([node, '--input-type=module', '--check'], input=body, text=True,
+                                         check=True, capture_output=True, timeout=10, env=environment)
+                      counts[language] += 1
+          assert counts == {'shell': 5, 'python': 1, 'javascript': 3}, counts
+          print(json.dumps({'version': 1, 'kind': 'korea-post-retention-wrapper-syntax-v1',
+                            'passed': True, 'yamlLoader': 'BaseLoader', 'pyyamlVersion': yaml.__version__,
+                            'shellBlocks': counts['shell'], 'pythonBlocks': counts['python'],
+                            'javascriptBlocks': counts['javascript'], 'embeddedProgramsExecuted': 0,
+                            'publicSiteRequests': 0}, separators=(',', ':')))
+          PY
