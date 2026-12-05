@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "kind": "korea-cycle21-ssh-failure-observation-v1",
+  "runId": 47459486714,
+  "jobId": 145481212729,
+  "headSha": "8c340dfeb025c4b6e4da2d19361a2243b98d8b60",
+  "conclusion": "failure",
+  "report": {
+    "version": 1,
+    "kind": "korea-cycle-report-v1",
+    "market": "korea",
+    "minimumYear": 2015,
+    "intervalHours": 48,
+    "completed": false,
+    "published": false,
+    "status": "failed",
+    "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "leaseReleased": true,
+    "errorCode": "korea_ssh_closed",
+    "finishedAt": "2026-12-05T01:11:13.712Z"
+  },
+  "artifact": {
+    "artifactId": 15905953124,
+    "zipBytes": 419,
+    "zipSha256": "f0cd311a56b8010ca16a912fc4d3c43ec7aaca04d6f33451f5b83b3086727cd8",
+    "nativeSizeMatches": true,
+    "nativeDigestMatches": true,
+    "members": [
+      "catalog-next-korea-cycle-report.json"
+    ],
+    "crcValid": true,
+    "reportBytes": 351,
+    "reportSha256": "a00586555a8b9140a756ee2239cebd77a38b5089bcde851559d733a8523b90b8",
+    "exactArtifactMatchesPrettySerializationOfTerminalLog": true
+  },
+  "follower": {
+    "runId": 47459670886,
+    "jobId": 145481816232,
+    "conclusion": "skipped",
+    "steps": []
+  },
+  "limits": [
+    "The exported korea_ssh_closed does not reveal SSH exit, signal, stderr or substep.",
+    "Source-bound inference: the initial serving-runtime SSH observation did not complete; fields assigned after open/observe/close are absent.",
+    "No GC collector ran in this cycle or skipped follower; the remainder optimization had not executed in production.",
+    "Last actual auxiliary-cleanup state before the next scheduled pass remained retention21: source2 remaining95, abandoned generations4/6 not reached."
+  ]
+}

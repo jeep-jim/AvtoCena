@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "kind": "uae-native-ready-before-first-preparation-v1",
+  "sourceSha": "8c77881e8b188c1cc9852abdb028555b4430361d",
+  "runtime": {
+    "sha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "tree": "7cd6380a11f4daf812974b06b44cc3aa0cb81248",
+    "retainedRuntime": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "reviewedManifestSha256": "dfda5251db6c1439adca6abea7378eba847084eab96d28987ad51e6f1bd50c26"
+  },
+  "requiredCi": {
+    "runId": 47459081837,
+    "jobId": 145479848143,
+    "attempt": 1,
+    "conclusion": "success",
+    "finishedAt": "2026-12-05T01:11:30Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47459081837",
+    "controller": {
+      "passed": 4420,
+      "failed": 0,
+      "skipped": 33
+    },
+    "nativeRuntime": {
+      "passed": 234,
+      "failed": 0,
+      "skipped": 0
+    },
+    "webTypecheck": "passed",
+    "engineTypecheck": "passed",
+    "productionBuildObserved": false
+  },
+  "uaeCi": {
+    "runId": 47459081763,
+    "conclusion": "success",
+    "controllerPassed": 350,
+    "deferredIntegrationSkipped": 1,
+    "mandatoryIntegrationPassed": 1,
+    "hostPythonPassed": 16,
+    "runtimeReaderPassed": 9,
+    "appTypecheckPassed": true
+  },
+  "koreaCi": {
+    "runId": 47459086168,
+    "conclusion": "success",
+    "controllerPassed": 794,
+    "deferredIntegrationSkipped": 1,
+    "mandatoryIntegrationPassed": 1,
+    "hostPythonPassed": 16,
+    "runtimePassed": 35,
+    "appTypecheckPassed": true
+  },
+  "browser": {
+    "mode": "controlled-runtime-fixture",
+    "startedAt": "2026-12-05T01:10:22.361Z",
+    "finishedAt": "2026-12-05T01:10:47.707Z",
+    "passed": true,
+    "cases": 6,
+    "screenshots": 4,
+    "viewports": [
+      390,
+      1440
+    ],
+    "catalogPageSize": 24,
+    "loadedCount": 40,
+    "filterYearTo": 2014,
+    "filteredTotal": 29,
+    "detailTotalRub": 2070300,
+    "ledgerRub": [
+      2000300,
+      70000
+    ],
+    "blockedRequests": [],
+    "serverErrors": [],
+    "pageErrors": [],
+    "providerAndFxRequests": 0,
+    "limits": [
+      "Controlled fixture is not production acceptance or a complete Next layout.",
+      "Synthetic saved detail delivery70000 is distinct from the component approximate tariff text90000; no production tariff-consistency claim."
+    ]
+  },
+  "artifact": {
+    "id": 15906107975,
+    "bytes": 304790,
+    "sha256": "4e3dd63b8c47aa4e28cbb092804e6f62632beb6c245fc04601441c0661857610",
+    "reportSha256": "f8922fdc6e6aa589ce2b82780cffba07ac88c5ef47991b7ec0847f766ee278a8",
+    "fixtureProofSha256": "7a85f687212ce4f10d16456bf439282ebe703e294300c0b38fa94c87c056634e",
+    "crcPassed": true,
+    "nativeDigestAndSizeMatched": true,
+    "allFourPngsDecoded": true
+  },
+  "firstPreparation": {
+    "markerCommit": "05f7c4603119614b05bd74c6a974f52e2cd0b15a",
+    "approvedImmediateParent": "8c340dfeb025c4b6e4da2d19361a2243b98d8b60",
+    "testedAncestor": "8c77881e8b188c1cc9852abdb028555b4430361d",
+    "onlyIntermediateDiff": [
+      ".github/market-runs/catalog-next-korea-cycle.json"
+    ],
+    "controllerRuntimeTestAndWorkflowBytesEqual": true,
+    "runId": 47459875082,
+    "jobId": 145482496315,
+    "statusAtRecord": "in_progress",
+    "resultPending": true,
+    "installed": false,
+    "accepted": false
+  }
+}
