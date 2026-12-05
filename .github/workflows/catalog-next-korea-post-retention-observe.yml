@@ -1,0 +1,233 @@
+name: Verify current Korea catalog after completed retention
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/catalog-next-korea-post-retention-observe.json]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: catalog-next-china
+  cancel-in-progress: false
+  queue: max
+jobs:
+  observe:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify marker, exact observer and fixed artifact bindings before credentials
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {verifyReadonlyInvocation} from './scripts/lib/readonly-marker-invocation.mjs';
+          const need=(ok)=>{if(!ok)throw Error('korea_post_retention_native_preflight');};
+          need(process.env.GITHUB_WORKFLOW_REF==='jeep-jim/AvtoCena/.github/workflows/catalog-next-korea-post-retention-observe.yml@refs/heads/main'
+            && process.env.GITHUB_JOB==='observe' && process.env.GITHUB_EVENT_NAME==='push');
+          verifyReadonlyInvocation({root:process.cwd(),markerPath:'.github/market-runs/catalog-next-korea-post-retention-observe.json',
+            operation:'verify-korea-post-retention-public-v1'});
+          const sha=filename=>createHash('sha256').update(fs.readFileSync(filename)).digest('hex');
+          need(sha('docs/operations/2026-12-05-korea-post-retention-observer.mjs')==='cbd3104d762bf969dfee680e09506902f934bdb0ee92fe42fa498eb288ecfd83');
+          need(sha('tests/korea-post-retention-observer.test.mjs')==='007865c9051fd4d95fcd087d5f8531ed821d0ce3c24258aa8fe2b8a942bc88ce');
+          const value=JSON.parse(fs.readFileSync('.github/operations/catalog-next/korea-post-retention-native-binding.json','utf8'));
+          need(value?.version===1 && value.kind==='korea-post-retention-native-binding-v1'
+            && Object.keys(value).sort().join(',')==='cleanup,kind,noop,version');
+          const fields='archiveBytes,archiveSha256,artifactId,headSha,reportBytes,reportSha256,runAttempt,runId';
+          for(const item of [value.cleanup,value.noop]){
+            need(item && typeof item==='object' && !Array.isArray(item) && Object.keys(item).sort().join(',')===fields
+              && item.runAttempt===1 && /^[a-f0-9]{40}$/.test(item.headSha)
+              && ['archiveSha256','reportSha256'].every(k=>/^[a-f0-9]{64}$/.test(item[k]))
+              && ['runId','artifactId'].every(k=>Number.isSafeInteger(item[k]) && item[k]>0)
+              && ['archiveBytes','reportBytes'].every(k=>Number.isSafeInteger(item[k]) && item[k]>0 && item[k]<=1048576));
+          }
+          need(value.cleanup.runId!==value.noop.runId && value.cleanup.artifactId!==value.noop.artifactId);
+          JS
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/korea-post-retention-observer.test.mjs
+      - name: Authenticate the exact completed cleanup and following no-op artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, io, json, os, signal, stat, urllib.error, urllib.parse, urllib.request, zipfile
+          from pathlib import Path
+          
+          def need(ok, code):
+              if not ok:
+                  raise RuntimeError('korea_post_retention_native_' + code)
+          
+          def timed_out(*_):
+              raise RuntimeError('korea_post_retention_native_deadline')
+          
+          signal.signal(signal.SIGALRM, timed_out)
+          signal.alarm(120)
+          API = 'https://api.github.com/repos/jeep-jim/AvtoCena'
+          WORKFLOW = '.github/workflows/catalog-next-korea-retention.yml'
+          ARTIFACT = 'catalog-next-korea-retention'
+          MEMBER = 'catalog-next-korea-retention-report.json'
+          LIMIT = 1048576
+          binding = json.loads(Path('.github/operations/catalog-next/korea-post-retention-native-binding.json').read_text())
+          target = Path(os.environ['RUNNER_TEMP']).resolve() / 'korea-post-retention-native'
+          target.mkdir(mode=0o700)
+          token = os.environ['GH_TOKEN']
+          need(isinstance(token, str) and bool(token), 'token')
+          headers = {'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json',
+                     'X-GitHub-Api-Version':'2022-11-28','User-Agent':'AvtoCena-reviewed-post-retention-observer'}
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *_):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          
+          def get(url, maximum, authenticated=False, redirect=False):
+              req = urllib.request.Request(url, headers=headers if authenticated else {'Accept':'application/octet-stream'}, method='GET')
+              try:
+                  response = opener.open(req, timeout=20)
+              except urllib.error.HTTPError as error:
+                  if redirect and error.code == 302:
+                      location = error.headers.get('Location')
+                      error.close()
+                      parsed = urllib.parse.urlsplit(location or '')
+                      need(parsed.scheme == 'https' and parsed.hostname and not parsed.username and not parsed.password
+                           and parsed.port in (None,443) and not parsed.fragment, 'archive_location')
+                      return location
+                  raise RuntimeError('korea_post_retention_native_http') from None
+              with response:
+                  need(response.status == 200 and not redirect, 'http_status')
+                  data = response.read(maximum + 1)
+                  need(0 < len(data) <= maximum, 'response_size')
+                  return data
+          
+          def json_get(suffix):
+              return json.loads(get(API + suffix, LIMIT, authenticated=True))
+          
+          receipts = {}
+          try:
+              for label in ('cleanup','noop'):
+                  expected = binding[label]
+                  run = json_get('/actions/runs/' + str(expected['runId']))
+                  need(run.get('id') == expected['runId'] and run.get('run_attempt') == expected['runAttempt']
+                       and run.get('status') == 'completed' and run.get('conclusion') == 'success'
+                       and run.get('head_sha') == expected['headSha'] and run.get('head_branch') == 'main'
+                       and run.get('path') == WORKFLOW and run.get('name') == 'Retire unreferenced Korea generations'
+                       and run.get('repository',{}).get('id') == 1289722938
+                       and run.get('repository',{}).get('full_name') == 'jeep-jim/AvtoCena'
+                       and run.get('head_repository',{}).get('id') == 1289722938, 'run_binding')
+                  artifact = json_get('/actions/artifacts/' + str(expected['artifactId']))
+                  owner = artifact.get('workflow_run') or {}
+                  need(artifact.get('id') == expected['artifactId'] and artifact.get('name') == ARTIFACT
+                       and artifact.get('expired') is False and artifact.get('size_in_bytes') == expected['archiveBytes']
+                       and artifact.get('digest') == 'sha256:' + expected['archiveSha256']
+                       and owner.get('id') == expected['runId'] and owner.get('head_sha') == expected['headSha']
+                       and owner.get('head_branch') == 'main' and owner.get('repository_id') == 1289722938
+                       and owner.get('head_repository_id') == 1289722938, 'artifact_binding')
+                  # GitHub's one signed redirect is followed without Authorization.
+                  location = get(API + '/actions/artifacts/' + str(expected['artifactId']) + '/zip', LIMIT,
+                                 authenticated=True, redirect=True)
+                  archive = get(location, expected['archiveBytes'])
+                  need(len(archive) == expected['archiveBytes']
+                       and hashlib.sha256(archive).hexdigest() == expected['archiveSha256'], 'archive_digest')
+                  with zipfile.ZipFile(io.BytesIO(archive)) as zipped:
+                      rows = zipped.infolist()
+                      need(len(rows) == 1, 'archive_members')
+                      row = rows[0]
+                      mode = (row.external_attr >> 16) & 0xffff
+                      need(row.filename == MEMBER and not row.is_dir() and not row.flag_bits & 1
+                           and stat.S_IFMT(mode) in (0,stat.S_IFREG) and row.file_size == expected['reportBytes']
+                           and 0 < row.file_size <= LIMIT and row.compress_size <= len(archive), 'archive_member')
+                      need(zipped.testzip() is None, 'archive_crc')
+                      raw = zipped.read(row)
+                  need(len(raw) == expected['reportBytes']
+                       and hashlib.sha256(raw).hexdigest() == expected['reportSha256'], 'report_digest')
+                  json.loads(raw.decode('utf-8'))
+                  with (target / (label + '.json')).open('xb') as destination:
+                      os.chmod(destination.name,0o600)
+                      destination.write(raw)
+                  receipts[label] = {**expected,'workflowPath':WORKFLOW,'artifactName':ARTIFACT,
+                                     'member':MEMBER,'status':'completed','conclusion':'success',
+                                     'nativeMetadataVerified':True,'archiveDigestVerified':True,
+                                     'archiveCrcVerified':True,'reportDigestVerified':True}
+              with (target / 'native-bindings.json').open('x') as destination:
+                  os.chmod(destination.name,0o600)
+                  json.dump({'version':1,'kind':'korea-post-retention-native-prerequisites-v1','artifacts':receipts},destination)
+                  destination.write('\n')
+          except Exception as error:
+              code = str(error)
+              if not code.startswith('korea_post_retention_native_') or len(code) > 100:
+                  code = 'korea_post_retention_native_prerequisite_failed'
+              raise SystemExit(code) from None
+          finally:
+              signal.alarm(0)
+          PY
+      - name: Check original terminal report bytes and completion chronology offline
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {createHash} from 'node:crypto';
+          import {checkedGc} from './docs/operations/2026-12-05-korea-post-retention-observer.mjs';
+          const directory=path.join(fs.realpathSync(process.env.RUNNER_TEMP),'korea-post-retention-native');
+          const binding=JSON.parse(fs.readFileSync('.github/operations/catalog-next/korea-post-retention-native-binding.json','utf8'));
+          const read=label=>{
+            const raw=fs.readFileSync(path.join(directory,label+'.json'));
+            if(raw.length!==binding[label].reportBytes || createHash('sha256').update(raw).digest('hex')!==binding[label].reportSha256)
+              throw Error('korea_post_retention_native_report_readback');
+            const value=JSON.parse(raw);checkedGc(value);return value;
+          };
+          const cleanup=read('cleanup'),noop=read('noop');
+          if(noop.status!=='nothing_to_retire' || Object.hasOwn(noop,'stage') || noop.collected!==0
+            || noop.deletedObjects!==0 || noop.deletedBytes!==0 || noop.enqueue?.enqueued!==0
+            || noop.enqueue?.pending!==0 || noop.enqueue?.completedReceiptsSkipped!==2
+            || !(Date.parse(noop.finishedAt)>Date.parse(cleanup.finishedAt)))
+            throw Error('korea_post_retention_native_noop_binding');
+          JS
+      - name: Make the two bounded unauthenticated public observations once
+        id: observe
+        run: |
+          set -euo pipefail
+          REPORT_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/korea-post-retention-native-binding.json')).cleanup.reportSha256")
+          /usr/bin/timeout --signal=KILL 75s node docs/operations/2026-12-05-korea-post-retention-observer.mjs \
+            --gc-report "$RUNNER_TEMP/korea-post-retention-native/cleanup.json" \
+            --gc-report-sha256 "$REPORT_SHA" \
+            --output-dir "$RUNNER_TEMP/korea-post-retention-live"
+      - name: Preserve only aggregate evidence and native artifact bindings
+        if: always()
+        env:
+          OBSERVE_OUTCOME: ${{ steps.observe.outcome }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {createHash} from 'node:crypto';
+          const root=fs.realpathSync(process.env.RUNNER_TEMP);
+          const parse=filename=>{try{return JSON.parse(fs.readFileSync(filename,'utf8'));}catch{return null;}};
+          const native=parse(path.join(root,'korea-post-retention-native/native-bindings.json'));
+          const filename=path.join(root,'korea-post-retention-live/aggregate.json');
+          const observation=parse(filename);
+          const outcome=process.env.OBSERVE_OUTCOME;
+          const report={version:1,kind:'korea-post-retention-native-observation-v1',
+            sourceSha:process.env.GITHUB_SHA,runId:process.env.GITHUB_RUN_ID,runAttempt:process.env.GITHUB_RUN_ATTEMPT,
+            completed:outcome==='success' && native!==null && observation?.passed===true,
+            observerStepOutcome:outcome,actualPublicGetRequests:observation?.actualGetRequests ?? (outcome==='skipped'?0:null),
+            nativePrerequisites:native,observation,
+            observationReportSha256:observation?createHash('sha256').update(fs.readFileSync(filename)).digest('hex'):null,
+            finishedAt:new Date().toISOString()};
+          fs.writeFileSync('catalog-next-korea-post-retention-report.json',JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});
+          if(!report.completed)process.exitCode=1;
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: catalog-next-korea-post-retention-observation
+          path: catalog-next-korea-post-retention-report.json
+          if-no-files-found: error
+          retention-days: 14
