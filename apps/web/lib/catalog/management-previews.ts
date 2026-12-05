@@ -1,3 +1,4 @@
+import {greenPreparedOfferGuard,partitionGreenPreparedRows} from './green-prepared-guard';
 import type {VehicleOffer} from './types';
 import {attachManagementKnowledge,invalidateManagementPrice} from './management-knowledge';
 import {offerPrecedentParameterDraft} from './power30-precedent';
@@ -7,6 +8,7 @@ import {DetailReadCache} from './detail-read-cache';
 const quotes=new DetailReadCache<any>({maxEntries:256,maxBytes:4*1024*1024,ttlMs:60_000,concurrency:4});
 /** Reuse saved knowledge for present and future listings, never a donor's price or city. */
 export async function attachManagementPreviews<T extends Partial<VehicleOffer>>(input:T[],configuration:unknown):Promise<T[]>{
+ const split=partitionGreenPreparedRows(input);if(split)return split.merge(split.ordinary.length?await attachManagementPreviews(split.ordinary,configuration):[]);
  const offers=await attachManagementKnowledge(input);
  return Promise.all(offers.map(async offer=>{
   const learned=(offer.operational as any)?.managementKnowledge;

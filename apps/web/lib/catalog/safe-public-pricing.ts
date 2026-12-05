@@ -1,3 +1,4 @@
+import {greenPreparedOfferGuard} from './green-prepared-guard';
 import {hasAstraPower30Evidence} from '../encyclopedia/astra-power30-evidence';
 import {applyJapanOwnerSpecifications,isOwnerStepwgnNonHybrid} from './japan-owner-specifications';
 import {applyUaeManualSpecifications} from './uae-manual-specifications';
@@ -13,6 +14,7 @@ import {hasEncyclopediaCalculationEvidence} from '../encyclopedia/calculation-ev
 
 /** Reuse only a bound, dated CBR conversion; never substitute a delivered quote. */
 export function safePublicPricing<T extends Record<string, any>>(input: T): T {
+ const prepared=greenPreparedOfferGuard(input);if(prepared){prepared();return input;}
   input = applyUaeManualSpecifications(restoreSourceModelName(withoutRetiredExportCharge(input)));
   if(input.market==='uae')return input;
   if(isOwnerStepwgnNonHybrid(input))input=applyJapanOwnerSpecifications(input);

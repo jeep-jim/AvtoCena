@@ -1,6 +1,7 @@
 import {socialImageMetadata,socialImageUrl} from './social-image';
 import {offerParameterDraft} from './offer-parameter-draft';
 import {sharedOfferScenario} from './shared-offer-scenario';
+import {isGreenCornerOffer} from './green-corner-contract';
 import {encodeShareDraft,decodeShareDraft} from './offer-share';
 import type {Metadata} from 'next';
 import {readOfferDetailForPage} from './offer-page-data';
@@ -36,7 +37,7 @@ export async function generateOfferMetadata({params,searchParams}:{params:Promis
  if(!stored)return {title:'Автомобиль — АвтоЦена',robots:{index:false,follow:true}};
  const [display,saved,client]=await Promise.all([resolveOfferDisplay(stored,safePower,q.modificationId||''),detail.prepared?Promise.resolve(null):getSavedOfferCalculation(stored),q.calculation?getSavedOfferCalculation(stored,q.calculation):Promise.resolve(null)]);
  const explicit=q.estimate?await sharedOfferScenario(stored,q.estimate):null;
- const automatic=!client&&!saved&&display.sellerPricing&&!display.selectionRequired ? await sharedOfferScenario(stored,encodeShareDraft(offerParameterDraft(display.offer,display.raw))) : null;
+ const automatic=!(detail.prepared&&isGreenCornerOffer(stored))&&!client&&!saved&&display.sellerPricing&&!display.selectionRequired ? await sharedOfferScenario(stored,encodeShareDraft(offerParameterDraft(display.offer,display.raw))) : null;
  const scenario=explicit||client||saved||automatic;
  const {offer,raw,pricedOffer,visibleRub,sellerPricing,selectionRequired}=display;
  const presented=presentCatalogOffer(raw);
@@ -44,6 +45,11 @@ export async function generateOfferMetadata({params,searchParams}:{params:Promis
  const title=offerShareTitle({title:presented.title,year:scenario?.draft.year||offer.year,engineCc:scenario?.draft.engineCc||offer.engineCc,fuel:scenario?.draft.fuel||offer.fuel,totalRub});
  const description=`${scenario?.draft.deliveryCity?`Доставка: ${scenario.draft.deliveryCity}. `:''}Фотографии, характеристики и состав стоимости — в карточке автомобиля.`;
  const query=new URLSearchParams();for(const key of ['calculation','powerHp','modificationId','estimate','share','dealer'] as const)if(q[key])query.set(key,q[key]!);
+ if(isGreenCornerOffer(stored)){
+  for(const key of ['market','preparedCut','city'] as const)if(q[key])query.set(key,q[key]!);
+  const prepared=detail.prepared?(stored as any).preparedGreenSelection:null;
+  if(prepared){query.set('market','green');query.set('preparedCut',prepared.generationId);if(prepared.city)query.set('city',prepared.city);}
+ }
  const url=offerShareUrl(absoluteAvtocenaUrl(offerPath(stored))+(query.size?'?'+query:''),offerPath(stored));
  // The share message already contains the calculated price; avoid repeating it in its preview.
  const previewTitle=q.share==='3'?title.replace(/ — (?:[\d ]+ ₽|Цена уточняется)$/,''):title;
