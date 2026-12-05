@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "kind": "europe-public-browser-access-observation-v1",
+  "recordedAtUtc": "2026-12-05T13:31:24.750Z",
+  "recordedAtLocal": "2026-12-05T20:31:24.750+07:00",
+  "timezone": "Asia/Krasnoyarsk",
+  "repositoryBase": "4736bb212a300efd525d1887ee42c00df0aafe30",
+  "purpose": "Check whether ordinary public website navigation is available independently of the earlier GitHub Actions consumer request.",
+  "environment": {
+    "surface": "cloud_browser",
+    "browserName": "Chrome",
+    "publicUrl": "https://www.mobile.de/",
+    "authenticationFlowUsed": false,
+    "externalIpMeasured": false,
+    "sameMachineOrIpAsHistoricalCollectorEstablished": false
+  },
+  "observations": [
+    {
+      "step": "initial_navigation",
+      "url": "https://www.mobile.de/",
+      "title": "Access Denied",
+      "documentHttpStatus": 403,
+      "visibleMessage": "You don't have permission to access \"http://www.mobile.de/\" on this server.",
+      "reference": "18.b7f00f17.1796477455.1d5c549",
+      "referenceUrl": "https://errors.edgesuite.net/18.b7f00f17.1796477455.1d5c549",
+      "evidence": ["browser_accessibility_tree", "browser_screenshot", "browser_navigation_issue_document_http_status"]
+    },
+    {
+      "step": "single_reload",
+      "url": "https://www.mobile.de/",
+      "title": "Access Denied",
+      "documentHttpStatus": 403,
+      "visibleMessage": "You don't have permission to access \"http://www.mobile.de/\" on this server.",
+      "reference": "18.b7f00f17.1796477471.1d5e9d7",
+      "referenceUrl": "https://errors.edgesuite.net/18.b7f00f17.1796477471.1d5e9d7",
+      "evidence": ["browser_accessibility_tree", "browser_navigation_issue_document_http_status"]
+    }
+  ],
+  "limits": {
+    "topLevelNavigationActions": 2,
+    "recoveryReloads": 1,
+    "totalBrowserNetworkRequestCountMeasured": false,
+    "captchaShown": false,
+    "captchaAttempted": false,
+    "proxyOrBrowserFingerprintChanged": false,
+    "alternateWebsiteRoutesTriedAfterDenial": false,
+    "rawResponseExported": false,
+    "screenshotPersistedToRepository": false
+  },
+  "conclusion": {
+    "accessDeniedForObservedBrowserSession": true,
+    "publicSearchFormReached": false,
+    "reasonEstablished": false,
+    "botDetectionCauseEstablished": false,
+    "targetedAvtoCenaBlockEstablished": false,
+    "ipBlockEstablished": false,
+    "accountBlockEstablished": false,
+    "siteWideBlockEstablished": false,
+    "freshListingsCollected": 0,
+    "marketCollectionStarted": false,
+    "sourceAccessRestored": false,
+    "publicationPerformed": false,
+    "runtimeChanged": false
+  },
+  "comparison": {
+    "historicalAndRecentCollectorEnvironment": "GitHub Actions Node.js; not the ChatGPT web search service",
+    "priorConsumerRequestEvidence": "2026-12-05-europe-adapter-request-observation4-evidence.json",
+    "historicalEnvironmentAudit": "2026-12-05-europe-startup-request-audit.json",
+    "meaning": "The stored consumer request and this browser navigation each received an access refusal. The evidence does not establish an identical cause, a shared source IP or a targeted block of AvtoCena. Search-service access to public page text is a separate environment and does not establish collector access."
+  },
+  "remainingImplementationLimits": [
+    "Saved response dates and run/attempt pins are checked, but a trusted new collection invocation/start/finish binding is not yet connected.",
+    "Saved preparation detects duplicate source IDs within one SRP page; the complete pinned page set must be reconciled before any generation-wide pricing admission.",
+    "Neither the access observation nor the prepared per-page helper proves complete source coverage or authorizes publication or withdrawal."
+  ]
+}
