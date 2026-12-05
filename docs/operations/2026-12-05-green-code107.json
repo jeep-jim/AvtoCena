@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "kind": "green-code107-result-v1",
+  "runId": "47554742687",
+  "jobId": "145782271098",
+  "controllerSha": "69c9028ab4a3cba6a508888b6d81041d46a29e8d",
+  "approvedSourceSha": "13f831dc9283892b29591f0da1311dc716f251c4",
+  "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+  "published": false,
+  "errorCode": "china_image_storage_transport",
+  "failurePhase": "image_reg_staging",
+  "imageIdBuiltOnly": "sha256:d1bb3e88886def90a23b608cf81f7f30aa42e400b2a8d6cfa430c9f5e1bb95b7",
+  "lastUploadProgress": {
+    "bytes": 73400320,
+    "expectedBytes": 256151028,
+    "elapsedMs": 360120,
+    "at": "2026-12-05T18:54:19.492Z"
+  },
+  "releaseStartingReached": false,
+  "sourceRequests": 0,
+  "priceCalculations": 0,
+  "generationWrites": 0,
+  "encyclopediaWrites": 0,
+  "otherMarketWrites": 0,
+  "deletions": 0,
+  "leaseReleased": true,
+  "artifactId": "15948132198",
+  "artifactZipSha256": "a7485c0c813fa8ae2432e0652d732e3f0bc84c3936bad15ab64dd214ae9b836f",
+  "reportSha256": "54e8fa59c4ed16af34a8bb84dae55e930b2a7f942bed6303cb1b16b7b658ab23",
+  "imageReceiptSha256": "0981aa9935919af01ff03e139390df495556c3999a07a6a5e16f61b0626b9ec1",
+  "finishedAt": "2026-12-05T18:54:55.126Z",
+  "note": "The local image archive roundtrip passed. The later network upload failed before host release_starting. No accepted image claim."
+}

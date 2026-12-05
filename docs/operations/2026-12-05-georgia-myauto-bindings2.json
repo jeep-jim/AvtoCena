@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "kind": "georgia-myauto-saved-bindings2-observation-v1",
+  "runId": "47555841277",
+  "jobId": "145785744083",
+  "controllerSha": "01929abdd19f809c133213825ee55897972622b8",
+  "approvedSourceSha": "cd232b513d10d8c6b144a6777c8a792edeaaa15b",
+  "passed": true,
+  "providerRequests": 0,
+  "hostSessions": 0,
+  "storageReadCalls": 11,
+  "verifiedObjects": 10,
+  "storageCreateAttempts": 0,
+  "evaluatedScripts": 0,
+  "activated": false,
+  "artifactId": "15947583964",
+  "artifactZipSha256": "61a071517be96a33f6743b1162ed7efc69d581b9c04553cc98cadcaf47111f10",
+  "reportSha256": "62c07f3ad990577f33c78ef20182addcc01213f80fffde4a8f7258bcbca63272",
+  "sourceMainSha256": "b3233567120d6227d8a20c3b045e8851c8b16c2d69d70ce94898fd3d00d5eba3",
+  "numericFunctionModules": 2017,
+  "listingBinding": {
+    "moduleId": "4212",
+    "helper": "fetchVehicles",
+    "start": 1734450,
+    "end": 1735006,
+    "helperSha256": "3d530a8fd2bb91ca0fc302ff7ac14c9f69f993808adffb7ce20d423aec726ba1",
+    "urlTemplate": "https://api2.myauto.ge/:locale/products:search",
+    "queryMapper": "module88480/export y/fetchVehiclesRequestSearch",
+    "transport": "module40575/export O"
+  },
+  "observedQueryMapping": {
+    "vehicleType": "TypeID",
+    "bargainType": "ForRent",
+    "mansNModels": "Mans",
+    "yearFrom": "ProdYearFrom",
+    "currId": "CurrencyID",
+    "mileageType": "MileageType",
+    "page": "Page"
+  },
+  "frontendResponseMapping": {
+    "items": "data.items",
+    "pagination": [
+      "data.meta.current_page",
+      "data.meta.last_page",
+      "data.meta.per_page",
+      "data.meta.total"
+    ],
+    "year": "prod_year",
+    "priceUSD": "price_usd",
+    "priceGEL": "price_value"
+  },
+  "unresolved": [
+    "Transport helper P.O body was not retained in this bounded report.",
+    "Query serialization helper body was not retained; no claim of an exact browser request.",
+    "Actual provider JSON has not been observed or validated by this saved-only run."
+  ],
+  "nextDiagnostic": {
+    "method": "GET",
+    "methodBasis": "Chosen read-only empirical request, not an observed transport-helper method.",
+    "url": "https://api2.myauto.ge/en/products?TypeID=0&ForRent=0&Mans=&ProdYearFrom=2015&CurrencyID=3&MileageType=1&Page=1",
+    "basis": "Observed public endpoint template plus observed UI values and literal API key mapping.",
+    "purpose": "Preserve and verify one actual reply before implementing complete collection."
+  }
+}
