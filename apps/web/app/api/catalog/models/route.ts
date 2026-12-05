@@ -1,3 +1,4 @@
+import {georgiaLocalRuntimeConfigured,localGeorgiaFacets} from '@/lib/catalog/georgia-local-reader';
 import {greenLocalRuntimeConfigured,localGreenFacets} from '@/lib/catalog/green-local-reader';
 import {uaeLocalRuntimeConfigured,localUaeFacets} from '@/lib/catalog/uae-local-reader';
 import {koreaLocalRuntimeConfigured,localKoreaFacets} from '@/lib/catalog/korea-local-reader';
@@ -81,6 +82,18 @@ function hasInventoryContext(filters: Record<string, unknown>) {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  if(georgiaLocalRuntimeConfigured()&&url.searchParams.get('market')==='georgia'&&url.searchParams.get('scope')!=='autocalc'){
+    try{
+    const scope=url.searchParams.get('scope'),make=clean(url.searchParams.get('make')),query=clean(url.searchParams.get('q'));
+    const limit=Math.min(500,Math.max(1,Number(url.searchParams.get('limit')||30)));
+    const facets=(await localGeorgiaFacets({...Object.fromEntries(url.searchParams),q:undefined,market:'georgia',make:make||undefined,model:scope==='facets'?url.searchParams.get('model')||undefined:undefined}))!;
+    if(scope==='inventory')return NextResponse.json({version:1,models:facets.models.filter((row:any)=>row.make&&row.model).map((row:any)=>[row.make,row.model,[],1]),brands:[]},{headers:{'Cache-Control':'no-store'}});
+    if(scope==='facets')return NextResponse.json({facets},{headers:{'Cache-Control':'no-store'}});
+    if(scope==='makes')return NextResponse.json({items:facets.makes.slice(0,limit).map((value:string)=>({value,label:value}))},{headers:{'Cache-Control':'no-store'}});
+    const models=mergeSuggestions([],facets.models,query,limit);
+    return NextResponse.json({items:models.map(row=>({...row,aliases:[],label:make?row.model:`${row.make} ${row.model}`}))},{headers:{'Cache-Control':'no-store'}});
+    }catch{return NextResponse.json({error:'georgia_models_unavailable'},{status:503,headers:{'Cache-Control':'no-store'}});}
+  }
   if(greenLocalRuntimeConfigured()&&(url.searchParams.get('market')==='green'||url.searchParams.get('market')==='japan'&&url.searchParams.get('stock')==='green')&&url.searchParams.get('scope')!=='autocalc'){
     const scope=url.searchParams.get('scope'),make=clean(url.searchParams.get('make')),query=clean(url.searchParams.get('q'));
     const limit=Math.min(500,Math.max(1,Number(url.searchParams.get('limit')||30)));

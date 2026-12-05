@@ -58,10 +58,17 @@ export function preparedGreenCardContext(offer:{id?:unknown;sourceId?:unknown;ma
    ||(marker.city!==undefined&&(typeof marker.city!=='string'||!marker.city||marker.city.length>100)))return null;
  return {generationId:marker.generationId,city:marker.city as string|undefined};
 }
-export function offerCardPath(offer:OfferUrlData&{preparedChinaSelection?:unknown;preparedKoreaSelection?:unknown;preparedUaeSelection?:unknown;preparedGreenSelection?:unknown;sourceId?:unknown}){
- const path=offerPath(offer),green=preparedGreenCardContext(offer),uae=preparedUaeCardContext(offer),korea=preparedKoreaCardContext(offer),prepared=green||uae||korea||preparedChinaCardContext(offer);
+export function preparedGeorgiaCardContext(offer:{id?:unknown;market?:unknown;preparedGeorgiaSelection?:unknown}) {
+ const marker=offer.preparedGeorgiaSelection as {version?:number;generationId?:unknown;city?:unknown}|undefined;
+ if(offer.market!=='georgia'||!/^[a-f0-9]{24}$/.test(String(offer.id))||marker?.version!==1||typeof marker.generationId!=='string'
+   ||!/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(marker.generationId)
+   ||(marker.city!==undefined&&(typeof marker.city!=='string'||!marker.city||marker.city.length>100)))return null;
+ return {generationId:marker.generationId,city:marker.city as string|undefined};
+}
+export function offerCardPath(offer:OfferUrlData&{preparedChinaSelection?:unknown;preparedKoreaSelection?:unknown;preparedUaeSelection?:unknown;preparedGreenSelection?:unknown;preparedGeorgiaSelection?:unknown;sourceId?:unknown}){
+ const path=offerPath(offer),georgia=preparedGeorgiaCardContext(offer),green=preparedGreenCardContext(offer),uae=preparedUaeCardContext(offer),korea=preparedKoreaCardContext(offer),prepared=georgia||green||uae||korea||preparedChinaCardContext(offer);
  if(!prepared)return path;
- const query=new URLSearchParams({market:green?'green':uae?'uae':korea?'korea':'china',preparedCut:prepared.generationId});
+ const query=new URLSearchParams({market:georgia?'georgia':green?'green':uae?'uae':korea?'korea':'china',preparedCut:prepared.generationId});
  if(prepared.city)query.set('city',prepared.city);
  return path+'?'+query;
 }

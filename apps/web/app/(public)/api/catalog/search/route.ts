@@ -1,3 +1,4 @@
+import {georgiaLocalRuntimeConfigured,searchLocalGeorgia} from '@/lib/catalog/georgia-local-reader';
 import {uaeLocalRuntimeConfigured,searchLocalUae} from '@/lib/catalog/uae-local-reader';
 import {koreaLocalRuntimeConfigured,searchLocalKorea} from '@/lib/catalog/korea-local-reader';
 import {omitLegacyChinaAggregate,withChinaAggregateAuthority} from '@/lib/catalog/china-public-aggregate';
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
   // Retired AJ selections stop before any market, inventory or supplier read.
   if(p.get('source')==='ajes'&&p.get('market')!=='japan')return NextResponse.json({ok:false,error:'source_retired'},
     {status:410,headers:{'Cache-Control':'no-store'}});
-  if(p.get('source')==='existing'&&(p.get('market')==='china'||p.get('market')==='korea'||p.get('market')==='uae'))p.delete('source');
+  if(p.get('source')==='existing'&&(p.get('market')==='china'||p.get('market')==='korea'||p.get('market')==='uae'||p.get('market')==='georgia'))p.delete('source');
   const markets=selectedCatalogMarkets(p.get('market'));
   if(markets.length>1&&p.get('countOnly')==='1'){
     // Preserve the incumbent behavior and cache for all other traffic. A new
@@ -57,6 +58,7 @@ export async function GET(request: Request) {
   const chinaPrepared=p.get('market')==='china'&&hasPreparedChinaHttpFixture();
   const koreaPrepared=p.get('market')==='korea'&&koreaLocalRuntimeConfigured();
   const uaePrepared=p.get('market')==='uae'&&uaeLocalRuntimeConfigured();
+  const georgiaPrepared=p.get('market')==='georgia'&&georgiaLocalRuntimeConfigured();
   const existingAjesResponse=async()=>{
   if(await usesAjesMarket(p.get('market'),p.get('source'))&&!(p.get('market')==='japan'&&p.get('stock')==='green')){
     let pipelineFailureDiagnostic:AjesPipelineFailureDiagnostic|undefined;
@@ -75,7 +77,7 @@ export async function GET(request: Request) {
   }
     return null;
   };
-  if(!chinaPrepared&&!koreaPrepared&&!uaePrepared){
+  if(!chinaPrepared&&!koreaPrepared&&!uaePrepared&&!georgiaPrepared){
     const a=await existingAjesResponse();
     if(a)return a;
   }
@@ -106,6 +108,21 @@ export async function GET(request: Request) {
     page: n(p.get("page")),
     pageSize: n(p.get("pageSize")),
   };
+  if(georgiaPrepared){
+    const page=p.has('page')?Number(p.get('page')):1;
+    if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(page*48)||p.get('source')||p.get('stock'))return NextResponse.json({ok:false,reason:'invalid_georgia_query'},{status:400,headers:{'Cache-Control':'no-store'}});
+    try{
+      const result=(await searchLocalGeorgia({...query,preparedCut:p.get('preparedCut')||undefined},{countOnly:p.get('countOnly')==='1',marketPage:p.get('marketPage')==='1',includeFacets:p.get('includeFacets')==='1',includeRates:p.get('includeRates')==='1'}))!;
+      return NextResponse.json({ok:true,...result},{headers:{'Cache-Control':'no-store',
+        'x-avtocena-georgia-generation':result.preparedGeorgia.generationId,
+        'x-avtocena-georgia-manifest':result.preparedGeorgia.manifestSha256,
+        'Server-Timing':`catalog-georgia;dur=${(performance.now()-started).toFixed(1)}`}});
+    }catch(error){
+      const changed=error instanceof Error&&error.message==='georgia_local_cut_changed';
+      return NextResponse.json({ok:false,reason:changed?'prepared_georgia_cut_changed':'prepared_georgia_unavailable'},
+        {status:changed?409:503,headers:{'Cache-Control':'no-store'}});
+    }
+  }
   if(uaePrepared){
     const page=p.has('page')?Number(p.get('page')):1;
     if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(page*48)||p.get('source')||p.get('stock'))return NextResponse.json({ok:false,reason:'invalid_uae_query'},{status:400,headers:{'Cache-Control':'no-store'}});

@@ -1,3 +1,4 @@
+import {partitionGeorgiaPreparedRows} from './georgia-prepared-guard';
 import {greenPreparedOfferGuard,partitionGreenPreparedRows} from './green-prepared-guard';
 import type {VehicleOffer} from './types';
 import {attachManagementKnowledge,invalidateManagementPrice} from './management-knowledge';
@@ -8,6 +9,7 @@ import {DetailReadCache} from './detail-read-cache';
 const quotes=new DetailReadCache<any>({maxEntries:256,maxBytes:4*1024*1024,ttlMs:60_000,concurrency:4});
 /** Reuse saved knowledge for present and future listings, never a donor's price or city. */
 export async function attachManagementPreviews<T extends Partial<VehicleOffer>>(input:T[],configuration:unknown):Promise<T[]>{
+ const georgiaSplit=partitionGeorgiaPreparedRows(input);if(georgiaSplit)return georgiaSplit.merge(georgiaSplit.ordinary.length?await attachManagementPreviews(georgiaSplit.ordinary,configuration):[]);
  const split=partitionGreenPreparedRows(input);if(split)return split.merge(split.ordinary.length?await attachManagementPreviews(split.ordinary,configuration):[]);
  const offers=await attachManagementKnowledge(input);
  return Promise.all(offers.map(async offer=>{

@@ -14,11 +14,21 @@ export function japanCatalogCity(pathname: string, search: string): string|null 
  const city=query.get("city")!.trim();
  return city.length>300||/[<>\u0000-\u001f\u007f]/.test(city)?null:city;
 }
+/** A prepared Georgia catalog keeps the city that selected its saved SQL prices. */
+export function georgiaCatalogCity(pathname:string,search:string):string|null {
+ const query=new URLSearchParams(search),route=catalogRouteParams(pathname.replace(/\/$/,''));
+ if(!(route?.market==='georgia'||pathname.replace(/\/$/,'')==='/cars'&&query.get('market')==='georgia')
+   ||!/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(query.get('preparedCut')||'')||!query.has('city'))return null;
+ const city=query.get('city')!.trim();
+ return city.length>100||/[<>\u0000-\u001f\u007f]/.test(city)?null:city;
+}
 export function readSelectedCity() {
  if (typeof window === "undefined") return "";
  try {
   const query=new URLSearchParams(window.location.search);
   if(query.get('selection')==='1'&&query.has('city'))return query.get('city')!.trim();
+  const georgiaCity=georgiaCatalogCity(window.location.pathname,window.location.search);
+  if(georgiaCity!==null)return georgiaCity;
   const japanCity=japanCatalogCity(window.location.pathname,window.location.search);
   if(japanCity!==null)return japanCity;
   const cookie = document.cookie.split(";").map(v=>v.trim()).find(v=>v.startsWith("avtocena_city="));

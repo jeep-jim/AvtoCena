@@ -139,7 +139,9 @@ test("coverage-first does not let newer Casper rows crowd out Casper 2022 at a s
 test("market age gates keep Japan at the agreed 2008 floor", () => {
   assert.equal(catalogMinYearForMarket("korea"), 2015);
   assert.equal(catalogMinYearForMarket("europe"), 2020);
-  assert.equal(catalogMinYearForMarket("georgia"), 2020);
+  assert.equal(catalogMinYearForMarket("georgia"), 2015);
+  assert.equal(isCatalogYearAllowed(2014, "georgia"), false);
+  assert.equal(isCatalogYearAllowed(2015, "georgia"), true);
   assert.equal(catalogMinYearForMarket("japan"), 2008);
   assert.equal(isCatalogYearAllowed(2014, "korea"), false);
   assert.equal(isCatalogYearAllowed(2015, "korea"), true);
