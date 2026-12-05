@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "market": "green",
+  "minimumYear": null,
+  "intervalHours": 48,
+  "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+  "runtimeTree": "7cd6380a11f4daf812974b06b44cc3aa0cb81248",
+  "encyclopedia": {
+    "bindingReleaseSha": "83ff17075e9188dcf227c8752dc064248d5f42e0",
+    "expectedIndexDigest": "bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b"
+  },
+  "bootstrapSource": {
+    "identity": {
+      "runId": "47532366244",
+      "attempt": "1",
+      "revision": "c00abc1c39b7dbb8eb34fc0d221b0b3dbadccc1a"
+    },
+    "collectionSha256": "9c9ca6ca5b7d0475fa36b426f45e704638fdde5dd90fe861aea18673f8a32cbe",
+    "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+    "sourceCount": 524,
+    "pageCount": 11
+  }
+}

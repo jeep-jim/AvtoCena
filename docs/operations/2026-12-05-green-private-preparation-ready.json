@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "market": "green",
+  "status": "ready_for_native_ci",
+  "scope": "saved source to normalized rows, exact accepted pricing context, complete generation and private REG archive",
+  "minimumYear": null,
+  "intervalHours": 48,
+  "sourceReference": {
+    "identity": {
+      "runId": "47532366244",
+      "attempt": "1",
+      "revision": "c00abc1c39b7dbb8eb34fc0d221b0b3dbadccc1a"
+    },
+    "sourceCount": 524,
+    "pageCount": 11,
+    "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+    "collectionSha256": "9c9ca6ca5b7d0475fa36b426f45e704638fdde5dd90fe861aea18673f8a32cbe"
+  },
+  "pricingRuntime": {
+    "sha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "tree": "7cd6380a11f4daf812974b06b44cc3aa0cb81248",
+    "formulasModified": false
+  },
+  "localVerification": {
+    "rootOfflineTests": 193,
+    "rootOfflinePassed": 193,
+    "actualAcceptedRuntimeIntegrations": 7,
+    "actualAcceptedRuntimeIntegrationsPassed": 7,
+    "failed": 0,
+    "skipped": 0,
+    "cases": [
+      "full saved raw to materialization to generation",
+      "saved and manual specification priority",
+      "all delivery cities match the accepted card pipeline",
+      "known old years and unknown source fields retained",
+      "stale ATB quote never invents a fallback price",
+      "genuine complete empty source remains valid",
+      "private context archive extracted and verified byte for byte",
+      "native marker and owner controls",
+      "private generation owner survives canonical state roundtrip",
+      "in-flight controls read stops after privacy revocation"
+    ]
+  },
+  "nativePreparation": {
+    "started": false,
+    "actualPreparedRows": null,
+    "actualPricedRows": null,
+    "sourceRequestsPlanned": 0,
+    "officialCbrRequestsPlanned": 1,
+    "hostCapability": false,
+    "marketStateWriteCapability": false,
+    "deleteCapability": false
+  },
+  "runtimeInstalled": false,
+  "marketActivated": false,
+  "europeWorkPaused": true
+}

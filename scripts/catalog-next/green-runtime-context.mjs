@@ -1,0 +1,319 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {createHash,randomUUID} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
+import {signRawGcS3Request} from '../lib/catalog-raw-gc-s3.mjs';
+import {greenPricingLinkedInputs,greenPricingStoredRates} from './green-pricing-context.mjs';
+
+const HOST='s3.regru.cloud',BUCKET='avtocena-staging-8120751',PREFIX='migration-staging/full-20261011/';
+const MiB=1024**2,SHA=/^[a-f0-9]{64}$/,REV=/^[a-f0-9]{40}$/,ETAG=/^"[^"\x00-\x20\x7f]{1,250}"$/;
+const SOURCE='akebono_green_japan_open',CBR='https://www.cbr.ru/scripts/XML_daily.asp';
+const BASELINE='catalog/green-corner/current.json',MARKETS='markets/markets.json',EDITORIAL='catalog-editorial/current.json';
+const PREVIEWS='offer-calculation-previews/current.json',MANAGEMENT='knowledge/management-vehicle-parameters/v1/current.json';
+const IDENTITY='catalog/vehicle-encyclopedia-v2/',CORE='catalog/knowledge-core/';
+const REFERENCES=['catalog/power-reference/30-minute-power','catalog/power-knowledge/vehicles'];
+const FIXED=new Map([[BASELINE,64*MiB],[MARKETS,2*MiB],[EDITORIAL,8*MiB],[PREVIEWS,64*MiB],[MANAGEMENT,16*MiB],
+ [IDENTITY+'manifest.json',8*MiB],[CORE+'manifest.json',8*MiB]]);
+const need=(value,code)=>{if(!value)throw Error('green_runtime_context_'+code);};
+const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+const json=value=>Buffer.from(JSON.stringify(value));
+const digest=value=>hash(json(value));
+const natural=value=>Number.isSafeInteger(value)&&value>=0;
+const positive=value=>Number.isSafeInteger(value)&&value>0;
+const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
+const exactDate=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\d$/.test(value)&&Number.isFinite(Date.parse(value))
+ &&new Date(value).toISOString().slice(0,10)===value;
+const sameMeta=(a,b)=>a===null&&b===null||a&&b&&a.etag===b.etag&&a.bytes===b.bytes&&a.encoding===b.encoding;
+const greenId=value=>typeof value==='string'&&/^green-[1-9]\d*$/.test(value);
+function parse(bytes){try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw Error('green_runtime_context_json');}}
+
+/** Transport bounds apply to individual saved objects, never to inventory size. */
+export function greenRuntimeObjectLimit(key) {
+ if(FIXED.has(key))return FIXED.get(key);
+ if(/^knowledge\/encyclopedia\/calculation-releases\/[a-f0-9]{40}\.json$/.test(key))return MiB;
+ if(/^knowledge\/encyclopedia\/calculation-indexes\/[a-f0-9]{64}\.json$/.test(key))return 256*MiB;
+ if(/^catalog\/(?:vehicle-encyclopedia-v2\/chunks\/(?:brands|models|variants)|knowledge-core\/chunks\/(?:models|variants))-\d{4,}\.json$/.test(key))return 64*MiB;
+ if(/^offer-calculations\/[a-f0-9]{64}\.json$/.test(key)
+  ||/^offer-calculation-scenarios\/[a-f0-9]{64}\/[a-f0-9-]{36}\.json$/i.test(key))return 16*MiB;
+ if(REFERENCES.some(base=>key===base+'.json'||key===base+'-index.json'
+  ||new RegExp('^'+base+'-\\d{4}(?:-[a-f0-9-]{36})?\\.json$','i').test(key)))return 64*MiB;
+ throw Error('green_runtime_context_read_scope');
+}
+
+/** Only configured REG HEAD/GET. No listing, mutation, redirects, supplier
+ * endpoint, optional-empty-on-error conversion or credential-bearing errors. */
+export function createGreenRuntimeReader({environment=process.env,fetcher=globalThis.fetch}={}) {
+ const expected={YC_OBJECT_STORAGE_ENDPOINT:'https://'+HOST,YC_OBJECT_STORAGE_BUCKET:BUCKET,
+  YC_OBJECT_STORAGE_PREFIX:PREFIX,YC_OBJECT_STORAGE_REGION:'us-east-1'};
+ for(const [key,value] of Object.entries(expected))need(environment?.[key]===value,'configuration');
+ const accessKeyId=environment.YC_OBJECT_STORAGE_ACCESS_KEY_ID,secretAccessKey=environment.YC_OBJECT_STORAGE_SECRET_ACCESS_KEY;
+ need(typeof accessKeyId==='string'&&/^[A-Za-z0-9_+=./-]{1,256}$/.test(accessKeyId)
+  &&typeof secretAccessKey==='string'&&secretAccessKey.length>0&&secretAccessKey.length<=1024&&!/[\r\n\x00]/.test(secretAccessKey),'credentials');
+ need(typeof fetcher==='function','transport');
+ return async({method,key,maxBytes})=>{
+  const cap=greenRuntimeObjectLimit(key);need(['HEAD','GET'].includes(method)&&maxBytes===cap,'read_scope');
+  try {
+   const signed=signRawGcS3Request({method,host:HOST,path:'/'+BUCKET+'/'+PREFIX+key,
+    region:'us-east-1',accessKeyId,secretAccessKey,at:Date.now()});
+   const url='https://'+HOST+signed.canonicalPath;
+   const response=await fetcher(url,{method,headers:signed.headers,redirect:'error',credentials:'omit',signal:AbortSignal.timeout(60000)});
+   need(!response.redirected&&(!response.url||response.url===url),'redirect');
+   if(response.status===404){await response.body?.cancel();return null;}
+   const encoding=response.headers.get('content-encoding')||'identity',length=response.headers.get('content-length');
+   const meta={etag:response.headers.get('etag'),bytes:length&&/^\d+$/.test(length)?Number(length):NaN,encoding};
+   need(response.status===200&&ETAG.test(meta.etag??'')&&positive(meta.bytes)&&meta.bytes<=cap&&['identity','gzip'].includes(encoding),'object_metadata');
+   if(method==='HEAD'){await response.body?.cancel();return meta;}
+   need(response.body,'body_missing');const chunks=[];let size=0;
+   for await(const chunk of response.body){size+=chunk.byteLength;need(size<=cap,'object_size');chunks.push(Buffer.from(chunk));}
+   let body=Buffer.concat(chunks,size);
+   if(encoding==='identity')need(size===meta.bytes,'body_incomplete');
+   else if(body[0]===0x1f&&body[1]===0x8b)body=gunzipSync(body,{maxOutputLength:cap});
+   need(body.length>0&&body.length<=cap,'object_size');return {...meta,body};
+  }catch{throw Error('green_runtime_context_transport_failed');}
+ };
+}
+async function directory(value,create=false) {
+ need(typeof value==='string'&&path.isAbsolute(value)&&path.normalize(value)===value,'directory');
+ if(create){need(await fs.realpath(path.dirname(value))===path.dirname(value),'directory');await fs.mkdir(value,{mode:0o700});}
+ const info=await fs.lstat(value);need(info.isDirectory()&&!info.isSymbolicLink()&&await fs.realpath(value)===value,'directory');
+}
+async function write(directory,name,bytes) {
+ need(typeof name==='string'&&!name.startsWith('/')&&!name.split('/').some(part=>!part||part==='.'||part==='..')&&!name.includes('\\'),'local_path');
+ const filename=path.join(directory,name);await fs.mkdir(path.dirname(filename),{recursive:true,mode:0o700});
+ need(await fs.realpath(path.dirname(filename))===path.dirname(filename),'local_path');
+ await fs.writeFile(filename,bytes,{flag:'wx',mode:0o600});
+ const actual=await fs.readFile(filename);need(actual.equals(bytes),'local_readback');
+ return {file:name,sha256:hash(bytes),bytes:bytes.length};
+}
+async function concurrent(items,fn) {
+ let cursor=0,failure;const results=new Array(items.length);
+ await Promise.all(Array.from({length:Math.min(4,items.length)},async()=>{for(;;){const i=cursor++;if(failure||i>=items.length)return;
+  try{results[i]=await fn(items[i]);}catch(error){failure??=error;return;}}}));
+ if(failure)throw failure;
+ return results;
+}
+function selected(value,key,ids) {
+ if(key===MARKETS) {
+  need(Array.isArray(value),'market_shape');const matches=value.filter(row=>row?.id==='japan');
+  need(matches.length===1&&Array.isArray(matches[0].versions)&&matches[0].versions.every(object),'japan_settings');
+  return {body:[matches[0]],effective:[matches[0]]};
+ }
+ if(key===EDITORIAL) {
+  need(object(value)&&typeof value.revision==='string'&&object(value.entries),'editorial_shape');const entries={};
+  for(const [id,row] of Object.entries(value.entries))if(ids.has(id)) {
+   need(object(row)&&row.id===id&&row.market==='japan'&&row.sourceId===SOURCE&&typeof row.sourceOfferId==='string'
+    &&/^[1-9]\d*$/.test(row.sourceOfferId)&&id==='green-'+row.sourceOfferId,'editorial_identity');entries[id]=row;
+  }
+  return {body:{revision:value.revision,entries},effective:entries};
+ }
+ if(key===PREVIEWS) {
+  need(value?.version===1&&object(value.entries),'previews_shape');const entries={};
+  for(const [id,row] of Object.entries(value.entries))if(ids.has(id)) {
+   need(object(row)&&row.market==='japan'&&row.sourceId===SOURCE&&typeof row.sourceOfferId==='string'
+    &&/^[1-9]\d*$/.test(row.sourceOfferId)&&id==='green-'+row.sourceOfferId,'preview_identity');entries[id]=row;
+  }
+  return {body:{version:1,entries},effective:entries};
+ }
+ return {body:value,effective:value};
+}
+function requiredCurrencies(editorial,records) {
+ const wanted=new Set(['JPY','EUR','USD','RUB']);
+ const add=currency=>{need(typeof currency==='string'&&/^[A-Z]{3}$/.test(currency),'required_currency');wanted.add(currency);};
+ for(const entry of Object.values(editorial.entries))if(entry.sellerPrice!==undefined&&entry.sellerPrice!==null) {
+  need(object(entry.sellerPrice)&&typeof entry.sellerPrice.amount==='number'&&Number.isFinite(entry.sellerPrice.amount)&&entry.sellerPrice.amount>0,'editorial_price');
+  add(entry.sellerPrice.currency);
+ }
+ // Only actual captured manual inputs can add a currency. Historical result
+ // currencies/totals are never a new rate authority or a normalization price.
+ for(const record of records)for(const name of ['currency','sourceCurrency'])if(record?.draft?.[name])add(record.draft[name]);
+ return [...wanted].sort();
+}
+
+/** Capture real, separately pinned saved inputs. The source IDs have already
+ * been reconciled with openGreenSavedSource. The accepted runtime/plan supplies
+ * the encyclopedia pin; no key is selected by a listing or caller URL.
+ * Baseline evidence is separate from the newly derived data/current snapshot.
+ * finish repeats body hashes AND HEAD/GET metadata before the sealing receipt.
+ * Shared roots may change only outside their selected Green/Japan projection.
+ */
+export async function beginGreenRuntimeContext({outputDirectory,readObject,encyclopedia,sourceOfferIds,now=()=>new Date().toISOString()}={}) {
+ need(typeof readObject==='function'&&typeof now==='function'&&REV.test(encyclopedia?.bindingReleaseSha??'')
+  &&SHA.test(encyclopedia?.expectedIndexDigest??''),'arguments');
+ need(Array.isArray(sourceOfferIds)&&sourceOfferIds.every(greenId)&&new Set(sourceOfferIds).size===sourceOfferIds.length,'source_ids');
+ await directory(outputDirectory,true);const ids=new Set(sourceOfferIds),startedAt=now();need(iso(startedAt),'clock');
+ const objects=new Map(),dataFiles=new Map();let finished=false;
+ const observe=async key=>{
+  const maxBytes=greenRuntimeObjectLimit(key);
+  const one=async method=>{
+   let row;try{row=await readObject({method,key,maxBytes});}catch{throw Error('green_runtime_context_read_failed');}
+   if(row===null)return null;
+   need(object(row)&&ETAG.test(row.etag??'')&&positive(row.bytes)&&row.bytes<=maxBytes
+    &&['identity','gzip'].includes(row.encoding??'identity'),'object_metadata');
+   const meta={etag:row.etag,bytes:row.bytes,encoding:row.encoding??'identity'};
+   if(method==='HEAD')return meta;
+   need(row.body instanceof Uint8Array&&row.body.length>0&&row.body.length<=maxBytes
+    &&(meta.encoding==='gzip'||row.body.length===meta.bytes),'object_body');
+   const body=Buffer.from(row.body);return {...meta,body,sha256:hash(body)};
+  };
+  const head=await one('HEAD'),body=await one('GET');need(sameMeta(head,body),'object_changed_during_read');return body;
+ };
+ const capture=async(key,{optional=false}={})=>{
+  need(!objects.has(key),'duplicate_capture');const observed=await observe(key);need(observed!==null||optional,'required_object_missing');
+  const pin=observed===null?null:await write(outputDirectory,'evidence/objects/'+hash(key)+'.bin',observed.body);
+  const row=observed===null?{key,absent:true,value:null,pin:null}:{key,...observed,value:parse(observed.body),pin};objects.set(key,row);return row;
+ };
+ const data=async(key,bytes)=>{need(!dataFiles.has(key),'duplicate_data');const pin=await write(outputDirectory,'data/'+key,bytes);dataFiles.set(key,pin);};
+ await concurrent([...FIXED.keys()],key=>capture(key));
+ const baseline=objects.get(BASELINE);need(baseline.value?.version===1&&iso(baseline.value.updatedAt)
+  &&natural(baseline.value.sourceCount)&&Array.isArray(baseline.value.items)&&baseline.value.items.length<=baseline.value.sourceCount,'baseline_shape');
+ const baselineIds=new Set();
+ for(const row of baseline.value.items){need(object(row)&&greenId(row.id)&&row.market==='japan'&&row.sourceId===SOURCE
+  &&row.offerType==='fixed'&&typeof row.sourceOfferId==='string'&&row.id==='green-'+row.sourceOfferId&&!baselineIds.has(row.id),'baseline_identity');baselineIds.add(row.id);}
+ const baselinePin=await write(outputDirectory,'evidence/baseline/current.json',baseline.body);
+ const management=objects.get(MANAGEMENT).value;
+ need(management?.version===1&&typeof management.revision==='string'&&object(management.models),'management_shape');
+ const bindingKey='knowledge/encyclopedia/calculation-releases/'+encyclopedia.bindingReleaseSha+'.json';
+ const indexKey='knowledge/encyclopedia/calculation-indexes/'+encyclopedia.expectedIndexDigest+'.json';
+ const binding=await capture(bindingKey);
+ need(binding.value?.version===1&&binding.value.release===encyclopedia.bindingReleaseSha&&binding.value.digest===encyclopedia.expectedIndexDigest
+  &&binding.value.key===indexKey,'encyclopedia_binding');
+ const index=await capture(indexKey);
+ need(index.value?.version===1&&object(index.value.models)&&index.value.digest===encyclopedia.expectedIndexDigest
+  &&digest(index.value.models)===encyclopedia.expectedIndexDigest,'encyclopedia_index');
+ await data('knowledge/encyclopedia/calculation-v1.json',index.body);
+ for(const key of [MARKETS,EDITORIAL,PREVIEWS,MANAGEMENT])await data(key,json(selected(objects.get(key).value,key,ids).body));
+ const editorial=selected(objects.get(EDITORIAL).value,EDITORIAL,ids).body,previews=selected(objects.get(PREVIEWS).value,PREVIEWS,ids).body;
+ const manifest=objects.get(IDENTITY+'manifest.json').value;
+ need(manifest?.schemaVersion===2&&manifest.workspace==='vehicle-encyclopedia-v2'&&object(manifest.collections),'identity_manifest');
+ await data(IDENTITY+'manifest.json',objects.get(IDENTITY+'manifest.json').body);
+ for(const [entity,plural] of [['brand','brands'],['model','models'],['variant','variants']]) {
+  const group=manifest.collections[entity];need(object(group)&&positive(group.chunks)&&natural(group.records),'identity_chunks');
+  const keys=Array.from({length:group.chunks},(_,i)=>IDENTITY+'chunks/'+plural+'-'+String(i+1).padStart(4,'0')+'.json');
+  const rows=await concurrent(keys,key=>capture(key));let count=0;
+  for(const row of rows){need(row.value?.schemaVersion===2&&row.value.entityType===entity&&Array.isArray(row.value.records),'identity_chunk');count+=row.value.records.length;await data(row.key,row.body);}
+  need(count===group.records,'identity_count');
+ }
+ const core=objects.get(CORE+'manifest.json').value;
+ need(core?.schemaVersion===1&&core.status==='ready'&&object(core.runtimeContract)&&core.runtimeContract.power30Min!==undefined&&object(core.files),'core_manifest');
+ await data(CORE+'manifest.json',objects.get(CORE+'manifest.json').body);
+ for(const [plural,entity,countKey] of [['models','compiled_model','compiledCanonicalModels'],['variants','compiled_variant','compiledSourceVariants']]) {
+  const names=core.files[plural];need(Array.isArray(names)&&names.length>0&&new Set(names).size===names.length
+   &&names.every(name=>typeof name==='string'&&new RegExp('^chunks/'+plural+'-\\d{4,}\\.json$').test(name))&&natural(core.counts?.[countKey]),'core_chunks');
+  const rows=await concurrent(names.map(name=>CORE+name),key=>capture(key));let count=0;
+  for(const row of rows){need(row.value?.schemaVersion===1&&row.value.entityType===entity&&Array.isArray(row.value.records),'core_chunk');count+=row.value.records.length;await data(row.key,row.body);}
+  need(count===core.counts[countKey],'core_count');
+ }
+ for(const base of REFERENCES) {
+  const index=await capture(base+'-index.json',{optional:true});
+  if(index.absent){const row=await capture(base+'.json');need(Array.isArray(row.value),'reference_base');await data(row.key,row.body);continue;}
+  const value=index.value;need(value?.version===1&&value.collection===path.posix.basename(base)&&positive(value.maxRecordsPerChunk)
+   &&natural(value.total)&&Array.isArray(value.chunks),'reference_index');
+  const seen=new Set();let count=0;
+  for(const chunk of value.chunks) {
+   need(object(chunk)&&typeof chunk.file==='string'&&path.posix.basename(chunk.file)===chunk.file&&!chunk.file.includes('\\')
+    &&natural(chunk.count)&&!seen.has(chunk.file),'reference_chunk');
+   const key=path.posix.dirname(base)+'/'+chunk.file;need(key===base+'.json'||key.startsWith(base+'-')&&!key.endsWith('-index.json'),'reference_scope');
+   greenRuntimeObjectLimit(key);seen.add(chunk.file);const row=await capture(key);
+   need(Array.isArray(row.value)&&row.value.length===chunk.count,'reference_count');count+=row.value.length;await data(key,row.body);
+  }
+  need(count===value.total,'reference_total');await data(index.key,index.body);
+ }
+ const savedRecords=[];
+ for(const dependency of greenPricingLinkedInputs({offerIds:sourceOfferIds,savedPreviewIndex:previews,managementKnowledge:management})) {
+  const row=await capture(dependency.file);need(object(row.value)&&row.value.offerId===dependency.offerId&&object(row.value.draft)
+   &&/^[a-f0-9-]{36}$/i.test(row.value.version??'')
+   &&row.value.identity===digest([dependency.offerId,'japan',SOURCE,dependency.offerId.slice(6)]),'saved_record');
+  savedRecords.push(row.value);await data(row.key,row.body);
+ }
+ return {directory:outputDirectory,baseline:{bytes:Buffer.from(baseline.body),expectedSha256:baseline.sha256},baselinePin,
+  requiredCurrencies:requiredCurrencies(editorial,savedRecords),
+  discoveryFiles:[...dataFiles.values()].map(row=>({...row})),
+  discoveryAbsentPaths:[...objects.values()].filter(row=>row.absent).map(row=>row.key),
+  async finish({verifiedNormalizedSnapshot,modelYears,fxBatch}) {
+   need(!finished,'already_finished');finished=true;
+   need(verifiedNormalizedSnapshot?.version===1&&iso(verifiedNormalizedSnapshot.updatedAt)
+    &&verifiedNormalizedSnapshot.sourceCount===ids.size&&Array.isArray(verifiedNormalizedSnapshot.items)
+    &&verifiedNormalizedSnapshot.items.length===ids.size&&new Set(verifiedNormalizedSnapshot.items.map(row=>row.id)).size===ids.size
+    &&verifiedNormalizedSnapshot.items.every(row=>ids.has(row.id)),'normalized_snapshot');
+   const linked=greenPricingLinkedInputs({offerIds:sourceOfferIds,savedPreviewIndex:previews,managementKnowledge:management,modelYears});
+   for(const dependency of linked)if(!objects.has(dependency.file)) {
+    const row=await capture(dependency.file,{optional:true});
+    need(row.absent||row.value?.offerId===dependency.offerId&&row.value.version===dependency.version&&object(row.value.draft),'scenario_binding');
+    await data(row.key,row.absent?json(null):row.body);
+   }
+   const observations=await concurrent([...objects.values()].sort((a,b)=>a.key.localeCompare(b.key)),async first=>{
+    const after=await observe(first.key);let stable;
+    if(first.absent)stable=after===null;
+    else if(after===null)stable=false;
+    else if([MARKETS,EDITORIAL,PREVIEWS].includes(first.key))stable=digest(selected(first.value,first.key,ids).effective)
+      ===digest(selected(parse(after.body),first.key,ids).effective);
+    else stable=sameMeta(first,after)&&first.sha256===after.sha256;
+    need(stable,'inputs_changed');
+    const rechecked=after===null?null:await write(outputDirectory,'evidence/rechecked/'+hash(first.key)+'.bin',after.body);
+    return {key:first.key,first:first.absent?null:{etag:first.etag,bytes:first.bytes,encoding:first.encoding,sha256:first.sha256,file:first.pin.file},
+     rechecked:after===null?null:{etag:after.etag,bytes:after.bytes,encoding:after.encoding,sha256:after.sha256,file:rechecked.file},
+     effectiveSha256:first.absent?null:digest(selected(first.value,first.key,ids).effective),sharedObjectChanged:!first.absent&&first.sha256!==after?.sha256};
+   });
+   await data(BASELINE,json(verifiedNormalizedSnapshot));await data('fees/exchange-rates.json',json(greenPricingStoredRates(fxBatch)));
+   for(const pin of dataFiles.values()) {
+    const filename=path.join(outputDirectory,pin.file),info=await fs.lstat(filename);
+    need(info.isFile()&&!info.isSymbolicLink()&&info.nlink===1&&hash(await fs.readFile(filename))===pin.sha256,'local_input_changed');
+   }
+   const completedAt=now();need(iso(completedAt)&&completedAt>=startedAt,'clock');
+   const receipt={version:1,kind:'green-runtime-inputs-v1',market:'green',startedAt,completedAt,
+    encyclopedia:{...encyclopedia,bindingSha256:binding.sha256,indexSha256:index.sha256},baseline:baselinePin,
+    sourceSnapshotSha256:digest(verifiedNormalizedSnapshot),fxReceiptSha256:fxBatch.receiptSha256,objects:observations,
+    dataFiles:[...dataFiles.values()].sort((a,b)=>a.file.localeCompare(b.file)),effectiveInputsRechecked:true,globalAtomicSnapshot:false,
+    storageWrites:0,supplierRequests:0,publicationAuthority:false};
+   const pin=await write(outputDirectory,'GREEN_RUNTIME_INPUTS.json',json(receipt));return {receipt,receiptSha256:pin.sha256,paths:{directory:outputDirectory,receipt:path.join(outputDirectory,pin.file)}};
+  }};
+}
+
+/** One ordinary official XML request, kept privately before decoding. No
+ * fallback date, stored-rate fallback, source refresh, provider retry or remote
+ * write. Required extra currencies come from the captured Green manual inputs.
+ */
+export async function captureGreenPricingFx({directory:outputDirectory,sourceObservedAt,requiredCurrencies:currencies,request=globalThis.fetch,now=()=>new Date().toISOString()}={}) {
+ await directory(outputDirectory);need(iso(sourceObservedAt)&&Array.isArray(currencies)&&currencies.every(code=>typeof code==='string'&&/^[A-Z]{3}$/.test(code))
+  &&new Set(currencies).size===currencies.length&&['JPY','EUR','USD','RUB'].every(code=>currencies.includes(code))
+  &&typeof request==='function'&&typeof now==='function','fx_arguments');
+ const pricingAsOf=now();need(iso(pricingAsOf)&&pricingAsOf>=sourceObservedAt,'fx_clock');const runId=randomUUID();
+ await write(outputDirectory,'evidence/fx/invocation.json',json({version:1,market:'japan',runId,sourceObservedAt,pricingAsOf,url:CBR,method:'GET'}));
+ let response,bytes;
+ try {response=await request(CBR,{method:'GET',cache:'no-store',headers:{accept:'application/xml,text/xml,*/*','user-agent':'AvtoCenaCatalog/1.0'},
+  redirect:'error',credentials:'omit',signal:AbortSignal.timeout(12000)});
+  need(response&&typeof response.arrayBuffer==='function','fx_response');bytes=Buffer.from(await response.arrayBuffer());}
+ catch{throw Error('green_runtime_context_fx_request_failed');}
+ const observedAt=now();need(iso(observedAt)&&observedAt>=pricingAsOf,'fx_clock');
+ const raw=await write(outputDirectory,'evidence/fx/cbr.xml.bin',bytes);
+ const responsePin=await write(outputDirectory,'evidence/fx/response.json',json({version:1,runId,requestedAt:pricingAsOf,receivedAt:observedAt,
+  status:response.status,url:CBR,redirected:response.redirected===true,contentType:response.headers?.get?.('content-type')??null,raw}));
+ need(response.status===200&&!response.redirected&&(!response.url||response.url===CBR),'fx_http');
+ const prefix=bytes.subarray(0,200).toString('ascii'),declared=prefix.match(/encoding\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase()??'utf-8';
+ need(['utf-8','utf8','windows-1251'].includes(declared),'fx_encoding');
+ let xml;try{xml=new TextDecoder(declared,{fatal:true}).decode(bytes);}catch{throw Error('green_runtime_context_fx_encoding');}
+ need(!/<!DOCTYPE|<!ENTITY/i.test(xml),'fx_xml');
+ const dates=[...xml.matchAll(/<ValCurs\b[^>]*\bDate=["'](\d\d)\.(\d\d)\.(\d{4})["']/gi)];
+ need(dates.length===1&&/<\/ValCurs>\s*$/.test(xml),'fx_date');const date=dates[0][3]+'-'+dates[0][2]+'-'+dates[0][1];
+ need(exactDate(date)&&Math.abs(Date.parse(pricingAsOf)-Date.parse(date))<=4*86400000,'fx_stale_date');
+ const available=new Map();
+ const tag=(block,name)=>{const values=[...block.matchAll(new RegExp('<'+name+'>([^<]*)</'+name+'>','gi'))];need(values.length===1,'fx_xml');return values[0][1].trim();};
+ for(const match of xml.matchAll(/<Valute\b[^>]*>([\s\S]*?)<\/Valute>/gi)) {
+  const currency=tag(match[1],'CharCode'),nominalText=tag(match[1],'Nominal').replace(/\s/g,''),valueText=tag(match[1],'Value').replace(/\s/g,'');
+  need(/^[A-Z]{3}$/.test(currency)&&!available.has(currency)&&currency!=='RUB'&&/^\d+$/.test(nominalText)&&/^\d+(?:,\d+)?$/.test(valueText),'fx_quote');
+  const nominal=Number(nominalText),cbrRate=Number(valueText.replace(',','.')),effectiveRate=cbrRate/nominal;
+  need(positive(nominal)&&Number.isFinite(cbrRate)&&cbrRate>0&&Number.isFinite(effectiveRate)&&effectiveRate>0,'fx_quote');
+  available.set(currency,{currency,cbrRate,nominal,effectiveRate,rateDate:date,rateSource:'cbr_live',fetchedAt:observedAt});
+ }
+ const rates={};
+ for(const currency of [...currencies].sort()) {
+  if(currency==='RUB')rates.RUB={currency:'RUB',cbrRate:1,nominal:1,effectiveRate:1,rateDate:pricingAsOf.slice(0,10),rateSource:'cbr',fetchedAt:observedAt};
+  else {need(available.has(currency),'fx_currency_missing');rates[currency]=available.get(currency);}
+ }
+ const receipt={version:1,market:'japan',runId,pricingAsOf,observedAt,rates};const receiptSha256=hash(json(receipt));
+ const evidence={version:1,kind:'green-official-cbr-fx-v1',url:CBR,method:'GET',requestCount:1,sourceObservedAt,
+  raw,responseSha256:responsePin.sha256,quoteDate:date,rubBasis:'identity-at-pricing-date',receipt,receiptSha256,storedFallbackUsed:false};
+ await write(outputDirectory,'evidence/fx/receipt.json',json(evidence));
+ return {receipt,receiptSha256,unitRate:{...rates.JPY,sourcePrice:1,sourcePriceRub:rates.JPY.effectiveRate},evidence};
+}

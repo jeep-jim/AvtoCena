@@ -1,0 +1,39 @@
+name: Verify isolated Georgia host observations
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/catalog-next/georgia-source-observation*.mjs
+      - scripts/catalog-next/georgia-source-observation-host.py
+      - scripts/catalog-next/parser-source-storage.mjs
+      - scripts/catalog-next/private-storage.mjs
+      - scripts/lib/catalog-raw-gc-s3.mjs
+      - scripts/lib/readonly-marker-invocation.mjs
+      - docs/operations/regcloud-staging-known-hosts
+      - tests/catalog-next-georgia-source-observation*.test.mjs
+      - tests/catalog-next-georgia-source-observation-host.test.py
+      - tests/catalog-next-parser-source-storage.test.mjs
+      - tests/readonly-marker-invocation.test.mjs
+      - .github/workflows/catalog-next-georgia-source-host-observation*.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify isolated host GETs, exact raw frames and native marker binding offline
+        run: |
+          node --import ./tests/helpers/offline-fetch.mjs --test \
+            tests/catalog-next-georgia-source-observation-ssh.test.mjs \
+            tests/catalog-next-georgia-source-observation-host-entry.test.mjs \
+            tests/catalog-next-georgia-source-observation.test.mjs \
+            tests/catalog-next-parser-source-storage.test.mjs \
+            tests/readonly-marker-invocation.test.mjs
+          python3 -I -B tests/catalog-next-georgia-source-observation-host.test.py

@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "task": "green-georgia-migration",
+  "market": "georgia",
+  "date": "2026-12-05",
+  "source": "native GitHub Actions job and independently hashed artifact",
+  "workflow": {
+    "runId": "47534036829",
+    "attempt": 1,
+    "jobId": "145717366934",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47534036829",
+    "headSha": "20f4b46ea718d652ea8cae9e05fb6102dc100a36",
+    "approvedSourceSha": "11478a1666a1a6ae531c40c7484b782cbea3f81b",
+    "conclusion": "success"
+  },
+  "artifact": {
+    "id": 15938263463,
+    "sha256": "a2b21be32cb72e0d3184f0f86e534bcb4142e20dd2fb0e206556672b64de3757",
+    "reportSha256": "e87ae0045db1e2b0b8634fd6dc606a7eceab24ff35d07bcf39a6682c122723ae",
+    "exactlyMatchesNativeLog": true
+  },
+  "observation": {
+    "version": 1,
+    "kind": "georgia-native-source-observation-v1",
+    "market": "georgia",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "20f4b46ea718d652ea8cae9e05fb6102dc100a36",
+      "approvedSourceSha": "11478a1666a1a6ae531c40c7484b782cbea3f81b",
+      "markerPath": ".github/market-runs/catalog-next-georgia-source-observation.json"
+    },
+    "identity": {
+      "runId": "47534036829",
+      "attempt": "1",
+      "revision": "20f4b46ea718d652ea8cae9e05fb6102dc100a36"
+    },
+    "diagnosticOnly": true,
+    "requestsPerSource": 1,
+    "targetMinimumModelYear": 2015,
+    "passed": true,
+    "completed": true,
+    "status": "observed",
+    "phase": "complete",
+    "providerRequests": 2,
+    "storageCreateAttempts": 6,
+    "observationComplete": true,
+    "sourceCompleteness": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "publicationStarted": false,
+    "marketStateWrites": 0,
+    "hostRequests": 0,
+    "runtimeChanged": false,
+    "activated": false,
+    "observations": [
+      {
+        "sourceId": "myauto_georgia_list",
+        "route": "myauto-list",
+        "requestedMinimumYear": null,
+        "requestAttempted": true,
+        "httpStatus": 403,
+        "contentType": "text/html",
+        "bytes": 5297,
+        "rawSha256": "7a88ed8e5b8e7c30b8cc8a53e99470a75cc50fce60f8a4e1393fb9d2b16a7903",
+        "observedAt": "2026-12-05T15:05:04.595Z",
+        "status": "access_refused",
+        "canonicalIdCount": null,
+        "evidence": null,
+        "reasons": [
+          "access_refused"
+        ]
+      },
+      {
+        "sourceId": "autopapa_georgia_open",
+        "route": "autopapa-list",
+        "requestedMinimumYear": 2015,
+        "requestAttempted": true,
+        "httpStatus": 403,
+        "contentType": "text/html",
+        "bytes": 5632,
+        "rawSha256": "57baef463cd0fd3a449fbf365772ecca3bebfbedfa7af49281fd8ce917c2cff8",
+        "observedAt": "2026-12-05T15:05:06.217Z",
+        "status": "access_refused",
+        "canonicalIdCount": null,
+        "evidence": null,
+        "reasons": [
+          "access_refused"
+        ]
+      }
+    ],
+    "startedAt": "2026-12-05T15:04:55.801Z",
+    "observedUntil": "2026-12-05T15:05:09.253Z",
+    "collectionReceiptSha256": "a874eec3b551e388d446fdb934a4d81d0eaccee610f406c995aa3ddf06259eb4",
+    "finishedAt": "2026-12-05T15:05:13.498Z"
+  },
+  "interpretation": {
+    "githubHostedRunnerAccessRefused": true,
+    "productionHostAccessTested": false,
+    "newListingsCollected": false,
+    "completeMarketPublished": false,
+    "globalSourceInaccessibilityEstablished": false
+  },
+  "nextStep": "One ordinary GET per enabled source from the existing pinned production host; preserve exact raw responses before parsing. Europe remains postponed."
+}
