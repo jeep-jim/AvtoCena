@@ -178,6 +178,7 @@
     "sourceProbesAfterFailure": 0,
     "rerunPerformed": false
   },
-  "correctionStatus": "Closed profile implemented across actual host/JS/Python; real saved189-byte offline full-chain verification passed. Native CI and fresh capture still required.",
-  "correctionEvidence": "2026-12-06-georgia-autopapa-transport-correction.json"
+  "correctionStatus": "Corrected controller800996 passed required native checks; fresh independent source3 run47616667691 is collecting under new owner42fe. This failed source2 remains incomplete and is not resumed.",
+  "correctionEvidence": "2026-12-06-georgia-autopapa-transport-correction.json",
+  "freshSourceEvidence": "2026-12-06-georgia-autopapa-source3.json"
 }

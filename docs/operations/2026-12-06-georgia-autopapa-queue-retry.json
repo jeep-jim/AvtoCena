@@ -231,6 +231,7 @@
     "errorCode": "georgia_provider_capture_request_failed",
     "cause": "internal_collector_transport_policy_mismatch"
   },
-  "transportCorrectionStatus": "local_real_transport_verified_native_ci_pending",
-  "transportCorrectionEvidence": "2026-12-06-georgia-autopapa-transport-correction.json"
+  "transportCorrectionStatus": "native_checks_passed_fresh_source_running",
+  "transportCorrectionEvidence": "2026-12-06-georgia-autopapa-transport-correction.json",
+  "freshCorrectedSourceEvidence": "2026-12-06-georgia-autopapa-source3.json"
 }

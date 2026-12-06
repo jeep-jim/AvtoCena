@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "kind": "georgia-autopapa-native-source3-evidence-v1",
+  "status": "source_collection_step_running",
+  "timezone": "Asia/Krasnoyarsk",
+  "runId": "47616667691",
+  "jobId": "145978243174",
+  "attempt": 1,
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47616667691/job/145978243174",
+  "identity": {
+    "runId": "47616667691",
+    "attempt": "1",
+    "revision": "42fe569da49a0bee45ace9f80d66a1d5aeb47c30"
+  },
+  "approvedControllerSha": "800996c4ebecd2c5a9676292a18a66ecdd580e48",
+  "markerTree": "c14443dcfff2dc87c10eebb1d1624ca111e99f24",
+  "createdAt": "2026-12-06T06:11:25Z",
+  "lastObservedAt": "2026-12-06T06:13:58Z",
+  "nativeStatus": "in_progress",
+  "nativeConclusion": null,
+  "stage": "Retain and replay every AutoPapa page under its own native provider owner",
+  "sourceCount": null,
+  "sealedPageCount": null,
+  "completeArchiveClaimed": false,
+  "fullGeorgiaPublished": false,
+  "controllerEvidence": "2026-12-06-georgia-autopapa-transport-correction.json",
+  "configuredScope": {
+    "sourceId": "autopapa_georgia_open",
+    "minimumYear": 2015,
+    "pageQuota": null,
+    "rowQuota": null,
+    "retryProfile": "autopapa-exact-queue-full-v1",
+    "expectedProviderProgramSha256": "732abd57b64c974f172119b6c3ca26043b03a1008e3c45d076c8e01fa10c067c",
+    "sourceScopeSha256": "d8ec653a19d6df9eaadf76736d1de0c2a588dee8c2ca49653c14772e74526c1e",
+    "newOwnerFromFirstPage": true,
+    "oldPartialArchiveResumedOrRelabeled": false,
+    "rawRetainedBeforeAnalysis": true,
+    "fullPrivateReplayRequired": true,
+    "myautoCapability": false,
+    "marketPublicationAuthority": false
+  },
+  "verification": {
+    "rootCheckedRunHeadAttemptAndJob": true,
+    "requiredNativeChecksPassedBeforeMarker": true,
+    "sourceJobOwnPreflightPassed": true,
+    "runningLogFetched": false,
+    "reportOrFinalCountsAvailable": false,
+    "terminalAcceptanceRequired": true
+  }
+}

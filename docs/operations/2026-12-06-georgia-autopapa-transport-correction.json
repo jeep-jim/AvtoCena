@@ -3,7 +3,7 @@
   "kind": "autopapa-closed-transport-profile-correction-v1",
   "checkedOn": "2026-12-06",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "local_real_transport_verified_native_ci_pending",
+  "status": "native_checks_passed_fresh_source_running",
   "baseControllerSha": "861dfe8308dcbd87e3d861c6d10984b0d2559377",
   "fixesEvidence": "2026-12-06-georgia-autopapa-source2.json",
   "cause": "Upper collector allowed five exact queue-full attempts while lower JS/Python still enforced three; source2 attempt4 was rejected before outbound HTTP.",
@@ -231,8 +231,89 @@
     }
   ],
   "publicFixture": "Explicit synthetic189-byte body; one known hash literal substituted in isolated JS policy and Python copy only. No production override. Real default local provider/framed session/Python request_page.",
-  "nativeCi": [],
-  "source3Launched": false,
+  "nativeCi": [
+    {
+      "id": 47615875405,
+      "head": "800996c4ebecd2c5a9676292a18a66ecdd580e48",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "createdAt": "2026-12-06T06:01:53Z",
+      "updatedAt": "2026-12-06T06:03:03Z",
+      "path": ".github/workflows/catalog-next-georgia-autopapa-source-ci.yml",
+      "jobId": 145975750162,
+      "kind": "autopapa-source",
+      "verifiedLog": {
+        "js": {
+          "tests": 386,
+          "pass": 386,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "python": [
+          4,
+          10,
+          10
+        ],
+        "logSha256": "958631a038b7177c1bdaa88d28fbb57b2fd15f146e42a527d05c5940dae882e2"
+      },
+      "rootIndependentlyRehashedAndReparsedLog": true
+    },
+    {
+      "id": 47615875396,
+      "head": "800996c4ebecd2c5a9676292a18a66ecdd580e48",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "createdAt": "2026-12-06T06:01:53Z",
+      "updatedAt": "2026-12-06T06:02:59Z",
+      "path": ".github/workflows/catalog-next-georgia-complete-source-ci.yml",
+      "jobId": 145975750403,
+      "kind": "complete-source",
+      "verifiedLog": {
+        "js": {
+          "tests": 343,
+          "pass": 343,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "python": [
+          10,
+          6,
+          10
+        ],
+        "logSha256": "72ef54ceb57025743733ed8c27f956efb6006cea5c18bfd0e59ebd9356f9feb7"
+      },
+      "rootIndependentlyRehashedAndReparsedLog": true
+    },
+    {
+      "id": 47615875388,
+      "head": "800996c4ebecd2c5a9676292a18a66ecdd580e48",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "createdAt": "2026-12-06T06:01:53Z",
+      "updatedAt": "2026-12-06T06:02:42Z",
+      "path": ".github/workflows/catalog-next-georgia-cycle-ci.yml",
+      "jobId": 145975750320,
+      "kind": "georgia-cycle"
+    },
+    {
+      "id": 47615875373,
+      "head": "800996c4ebecd2c5a9676292a18a66ecdd580e48",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "createdAt": "2026-12-06T06:01:53Z",
+      "updatedAt": "2026-12-06T06:03:39Z",
+      "path": ".github/workflows/catalog-next-georgia-preparation-ci.yml",
+      "jobId": 145975750600,
+      "kind": "georgia-preparation"
+    }
+  ],
+  "source3Launched": true,
   "actualFullAutoPapaArchiveAccepted": false,
   "fullGeorgiaPublished": false,
   "frozenManifestSha256": "8d37f48b89cafa8f5d7c456aac0bbf3fa00769f196ecdc26c7f4ceaa76aa5be4",
@@ -324,5 +405,69 @@
       }
     },
     "rootIndependentlyVerifiedReportAndLogs": true
-  }
+  },
+  "controllerSha": "800996c4ebecd2c5a9676292a18a66ecdd580e48",
+  "controllerTree": "fa9c5ccc44af787d32e97524928d62dd3e1139a9",
+  "separateCodeRegressionCheck": {
+    "id": 47615875372,
+    "head": "800996c4ebecd2c5a9676292a18a66ecdd580e48",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "createdAt": "2026-12-06T06:01:53Z",
+    "updatedAt": "2026-12-06T06:11:59Z",
+    "path": ".github/workflows/verify-china-photo-code.yml",
+    "jobId": 145975750276,
+    "requiredGreenSteps": [
+      {
+        "name": "Check publication, daily continuity, rollback and unchanged baselines",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 5
+      },
+      {
+        "name": "Verify saved Green catalog and detail with controlled real components",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 10
+      },
+      {
+        "name": "Test the native runtime and every required check for its reviewed scope",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 20
+      },
+      {
+        "name": "Prepare Next optional tracing peer for offline page-fill browser test",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 21
+      },
+      {
+        "name": "Verify complete Green observer flow on the exact B4 runtime",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 22
+      },
+      {
+        "name": "Preserve Green controlled fixture and actual live evidence",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 60
+      }
+    ]
+  },
+  "freshSourceRun": {
+    "runId": 47616667691,
+    "jobId": 145978243174,
+    "ownerRevision": "42fe569da49a0bee45ace9f80d66a1d5aeb47c30",
+    "approvedControllerSha": "800996c4ebecd2c5a9676292a18a66ecdd580e48",
+    "attempt": 1,
+    "status": "in_progress",
+    "stage": "source_collection_step_running",
+    "observedAt": "2026-12-06T06:13:58Z",
+    "evidence": "2026-12-06-georgia-autopapa-source3.json"
+  },
+  "launchGate": "All four required source/preparation/cycle checks passed before marker. Separate full code CI295 was still running at marker creation and subsequently passed; its Green B4 observer is not source-publication authority.",
+  "rootNativeStatusEvidenceSha256": "bfe9b35d5470b35684371bb51a119956cf0cf90361a034d80c27f6ed0e71f794"
 }
