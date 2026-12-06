@@ -137,7 +137,7 @@ async function openGeorgiaProviderPreservingContext({identity,storage,expectedCo
  // An accepted collection hash binds this already published baseline. A later
  // source update copies only those archived baseline objects; it does not need
  // to reopen old fresh-provider traffic to prove the retained row bytes again.
- if(baselineOnly)return {source:header(identity,ctx.root,c,collectionPin),retained:baseline,sourceObjects};
+ if(baselineOnly)return {source:header(identity,ctx.root,c,collectionPin),retained:baseline,sourceObjects,providerInventory:c.providerInventory};
  const fresh=await freshProvider(c.autoPapaReference,openProviderStorage,openProvider);
  need(same(fresh.provider,c.freshProvider)&&same(fresh.inventory,c.providerInventory)&&c.assembledAt>=fresh.provider.sourceFinishedAt,'fresh_replay');
  return {source:header(identity,ctx.root,c,collectionPin),fresh,retained:baseline,sourceObjects};
@@ -153,6 +153,39 @@ export async function enumerateGeorgiaProviderPreservingObjects(args){const open
   sourceCount:opened.source.sourceCount,sourceObservedAt:opened.source.sourceObservedAt,assemblyComplete:true,captureComplete:false,
   marketCoverageComplete:false,providerReferences:opened.source.providerReferences,objects:[...opened.sourceObjects,...opened.fresh.inventory],
   objectCount:opened.sourceObjects.length+opened.fresh.inventory.length,deletionAuthority:false};}
+
+/** Retirement alone verifies the accepted aggregate's OWN immutable bytes.
+ * The caller binds both the collection and exact generation SOURCE descriptor.
+ * External provider data is not deletion inventory and may already be retired;
+ * this projection never supplies a complete source/preparation verification. */
+export async function enumerateGeorgiaProviderPreservingOwnedRetirementObjects({identity,storage,expectedCollectionSha256,
+ expectedSourceDescriptorSha256}={}){
+ need(SHA.test(expectedSourceDescriptorSha256??''),'retirement_descriptor_pin');
+ const opened=await openGeorgiaProviderPreservingContext({identity,storage,expectedCollectionSha256,baselineOnly:true});
+ need(digest(opened.source)===expectedSourceDescriptorSha256
+  &&opened.sourceObjects.every(row=>row.key.startsWith(opened.source.sourceRoot)),'retirement_descriptor');
+ const reference=opened.source.providerReferences[0],owned=reference.sourceRoot.startsWith(opened.source.sourceRoot);
+ let objects=opened.sourceObjects;
+ if(owned){
+  need(same(reference.identity,identity)&&reference.sourceRoot===parserProviderSourceRoot('georgia',identity,AUTO),'retirement_owned_provider');
+  // Ordinary preserving cycles capture their fresh provider below this own
+  // source root. Replay that subtree fully and include every genuine object;
+  // only a proven EXTERNAL archive may be absent during this retirement.
+  const fresh=await freshProvider(reference,async ref=>({root:ref.sourceRoot,
+   assertPrivateBucket:(...args)=>storage.assertPrivateBucket(...args),read:async(key,...args)=>{
+    need(typeof key==='string'&&key.startsWith(ref.sourceRoot),'retirement_owned_provider_key');return storage.read(key,...args);
+   }}));
+  try{
+   need(same(fresh.provider,opened.source.providers[0])&&same(fresh.inventory,opened.providerInventory),'retirement_owned_provider_replay');
+   objects=[...objects,...fresh.inventory];
+  }finally{await fresh.saved.pages.return?.();}
+ }
+ return {version:1,kind:'georgia-provider-preserving-owned-retirement-inventory-v1',
+  identity:structuredClone(identity),sourceRoot:opened.source.sourceRoot,collectionSha256:opened.source.collection.sha256,
+  sourceDescriptorSha256:expectedSourceDescriptorSha256,sourceCount:opened.source.sourceCount,sourceObservedAt:opened.source.sourceObservedAt,
+  assemblyComplete:true,captureComplete:false,marketCoverageComplete:false,providerReferences:opened.source.providerReferences,
+  objects,objectCount:objects.length,ownedObjectsOnly:true,ownedProviderReplay:owned,externalProviderReplay:false,deletionAuthority:false};
+}
 
 export async function openGeorgiaProviderPreservingPreparationSource(args){
  const opened=await openGeorgiaProviderPreservingContext(args),ids=[...opened.fresh.saved.canonicalSourceIds.map(id=>georgiaStableOfferId(AUTO,id)),

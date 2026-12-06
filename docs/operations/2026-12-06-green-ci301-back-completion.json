@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "kind": "green-ci301-observed-back-completion-v1",
+  "checkedAt": "2026-12-06T07:39:41Z",
+  "runId": 47623007546,
+  "jobId": 145998126735,
+  "headSha": "729a1259f62107bad909eeddd6e97c56029d2e58",
+  "runUpdatedAt": "2026-12-06T07:35:22Z",
+  "conclusion": "success",
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47623007546/job/145998126735",
+  "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+  "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+  "controllerTests": {
+    "tests": 6042,
+    "passed": 6009,
+    "failed": 0,
+    "skipped": 33
+  },
+  "runtimeTests": {
+    "tests": 255,
+    "passed": 255,
+    "failed": 0,
+    "skipped": 0
+  },
+  "artifact": {
+    "id": 15976607343,
+    "zipBytes": 568560,
+    "zipSha256": "3b91a513e8503e36f647cdff1caf68bd5546ffa1150b3faff65465431eb1a996",
+    "members": 14,
+    "reports": 6,
+    "pngFilesFullyDecoded": 6,
+    "zipCrcVerified": true,
+    "aggregateReportSha256": "60cef7d96c9f137589e56a11075288c19dc7f33cab688d75be8fe4800c5a78b9",
+    "nativeAggregateSemanticallyEqualsArtifact": true,
+    "nativeLogCharacters": 851499
+  },
+  "backCompletionWitness": {
+    "case": "populated",
+    "goBackStartedMs": 4849,
+    "goBackReturnedMs": 4876,
+    "goBackStatus": null,
+    "returnedUrl": {
+      "origin": "public",
+      "path": "/cars/offer/green-27",
+      "city": "expected",
+      "preparedCut": "expected",
+      "market": "green",
+      "stock": null
+    },
+    "laterMainFrame": {
+      "at": 5082,
+      "origin": "public",
+      "path": "/cars/green",
+      "city": "expected",
+      "preparedCut": "expected",
+      "market": "japan",
+      "stock": "green"
+    },
+    "observedDelayMs": 206,
+    "fullObserverPassed": true
+  },
+  "observers": [
+    {
+      "name": "populated",
+      "passed": true,
+      "siteRequests": 114,
+      "apiRequests": 6,
+      "elapsedMs": 5571,
+      "transportFailure": null,
+      "lifetimes": [
+        {
+          "started": 126,
+          "settled": 126,
+          "pending": 0,
+          "closing": true,
+          "closed": true,
+          "blockedAfterClose": 0,
+          "drainTimedOut": false,
+          "firstFailure": null
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "passed": true,
+      "siteRequests": 96,
+      "apiRequests": 6,
+      "elapsedMs": 4345,
+      "transportFailure": null,
+      "lifetimes": [
+        {
+          "started": 95,
+          "settled": 95,
+          "pending": 0,
+          "closing": true,
+          "closed": true,
+          "blockedAfterClose": 0,
+          "drainTimedOut": false,
+          "firstFailure": null
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "The recorded 206 milliseconds are 5082 minus 4876 in this controlled native run.",
+    "This proves a goBack return while the address was still the detail URL followed by an observed catalog navigation; it does not identify the internal browser/router mechanism.",
+    "The exact historical CI298 failure URL was not saved, so its cause is not established by this later witness.",
+    "The unchanged final URL predicate and all other browser checks passed with the bounded wait. No extra Back or goto was added.",
+    "This is a controlled fixture. Production code release and Green initial finalization require their own actual acceptance."
+  ]
+}

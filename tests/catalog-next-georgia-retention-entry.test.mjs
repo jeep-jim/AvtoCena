@@ -68,9 +68,10 @@ test('an interrupted exact deletion plan resumes after raw parts disappear, with
 });
 
 test('a reader appearing at the completion fence stops the durable completion checkpoint',async t=>{
- const f=await fixture(t);let calls=0;
- f.hooks.pins=()=>({version:1,kind:'georgia-reader-pins-v1',generations:++calls===1?[]:[f.references[0].generationId]});
- const report=await run(f);assert.equal(report.completed,false);assert.equal(report.status,'needs_reconciliation');
+ const f=await fixture(t);let calls=0,collected=false;
+ f.hooks.pins=()=>{calls++;return {version:1,kind:'georgia-reader-pins-v1',generations:collected?[f.references[0].generationId]:[]};};
+ const report=await run(f,{onProgress:async value=>{if(value.completed===true)collected=true;}});
+ assert.equal(collected,true);assert(f.deleted.length>0);assert.equal(report.completed,false);assert.equal(report.status,'needs_reconciliation');
  assert.equal(report.completionReceiptsWritten??0,0);assert.equal(report.pending,1);assert(calls>=2);
  // The host retire operation independently rejects actual reader pins. Here
  // this deliberately injected late reader checks the REG completion fence.

@@ -66,6 +66,7 @@ jobs:
             tests/catalog-next-georgia-operational-workflows.test.mjs \
             tests/catalog-legacy-georgia-retirement.test.mjs \
             tests/catalog-next-georgia-source-inventory.test.mjs \
+            tests/catalog-next-georgia-provider-reference-gc.test.mjs \
             tests/catalog-next-georgia-source-dependency-gc.test.mjs \
             tests/catalog-next-parser-market-cycle.test.mjs \
             tests/catalog-next-parser-market-state.test.mjs \

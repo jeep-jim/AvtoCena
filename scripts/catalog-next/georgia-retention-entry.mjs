@@ -108,8 +108,8 @@ export async function runGeorgiaNativeRetention({root=ROOT,environment=process.e
   host=await openHost({market:'georgia',root,directory,privateKey:environment.SSH_PRIVATE_KEY});host.runtimeSha=plan.runtimeSha;report.hostSessions++;
   const observed=await host.call('observe',{runtimeSha:plan.runtimeSha});
   need(samePair(observed.pointer?.current,accepted.value.current)&&samePair(observed.pointer?.rollback,accepted.value.rollback),'host_accepted');
-  const readPins=createGeorgiaRetentionPinReader(host),pins=await readPins();
-  const result=await retention.maintain({state:manager.retentionState,lease,storage,readPinnedGenerations:async()=>pins,
+  const readPins=createGeorgiaRetentionPinReader(host);await readPins();
+  const result=await retention.maintain({state:manager.retentionState,lease,storage,readPinnedGenerations:readPins,
    readCompletionPinnedGenerations:readPins,collectGeneration:async args=>{
     await unchanged();await manager.assertAuthority();
     return collector.collect({...args,storage,host,readSourceInventory,onProgress:async value=>{

@@ -124,7 +124,6 @@
       "kind": "green-local-browser-v1",
       "codeScope": "catalog-green-local-v1",
       "release": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
-      "nonce": "11111111111111111111111111111111",
       "generationManifestSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "oracleSha256": "ad3ad866fac32d608b4a47c29fe0e22eda44f35ca152f53324562ecaeb7a2976",
       "greenTarget": {
@@ -160,7 +159,11 @@
         "viewport": 1440,
         "errorCode": "green_local_live_back"
       }
-    }
+    },
+    "omittedSyntheticFields": [
+      "nonce"
+    ],
+    "sha256BindsOriginalArtifactReport": true
   },
   "failedPredicate": {
     "file": "scripts/catalog-next/green-local-live.mjs",

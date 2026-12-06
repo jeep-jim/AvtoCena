@@ -19,6 +19,9 @@ on:
       - scripts/catalog-next/code-*.mjs
       - scripts/catalog-next/georgia-local-code-*.mjs
       - scripts/catalog-next/georgia-local-live.mjs
+      - scripts/catalog-next/parser-market-generation-gc.mjs
+      - scripts/catalog-next/georgia-protected-source-references.mjs
+      - tests/catalog-next-georgia-provider-reference-gc.test.mjs
       - tests/catalog-next-georgia-code-release.test.mjs
       - tests/catalog-next-georgia-release-host.test.py
       - tests/catalog-next-georgia-live-runtime.check.mjs

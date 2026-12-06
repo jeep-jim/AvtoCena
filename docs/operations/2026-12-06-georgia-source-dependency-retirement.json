@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "kind": "georgia-source-dependency-retirement-correction-v1",
+  "baseController": "3cd37b015abebeac806a20f7690f8ed7b32609f0",
+  "productionActivation": false,
+  "findings": {
+    "producerDependency": "A completed full or co-owned provider producer must stay queued while a protected different aggregate depends on its provider subtree.",
+    "retirementOrder": "After B leaves protection, own-source retirement verification permits queued A then B without requiring already-retired external A bytes.",
+    "sameOwner": "Ordinary preserving-cycle provider subtrees inside the own source root remain fully replayed and included in the exact own deletion inventory."
+  },
+  "protection": {
+    "currentAndRollback": true,
+    "preparedAndKnownReferencePins": true,
+    "unresolvedPinsFailClosed": true,
+    "freshPinsBeforeDestructiveActions": true,
+    "immutableCacheKey": "digest of all generation reference fields",
+    "authorityRecheckedAfterSharedImmutableReads": true,
+    "receiptLimitBytes": 8388608,
+    "sourceDescriptorLimitBytes": 2097152,
+    "receiptOwnerManifestRuntimeSourceHashBindings": true,
+    "newListWriteDeleteScope": false
+  },
+  "retirement": {
+    "separateOwnedOnlyExport": true,
+    "exactOwnCollectionDescriptorRawReceiptDatePins": true,
+    "externalProviderReplay": false,
+    "sameOwnerProviderReplay": true,
+    "fullSourceAndPreparationStillRejectMissingExternalProvider": true,
+    "completeOwnListingRequired": true
+  },
+  "unchanged": {
+    "greenObserver": true,
+    "runtimeC3": true,
+    "servingPlans": true,
+    "sourceSelection": true,
+    "sourceCompletenessPolicy": true,
+    "supplierControls": true,
+    "ci": false,
+    "repositoryDocs": false
+  },
+  "coverageClaims": {
+    "providerPreservingCaptureComplete": false,
+    "providerPreservingMarketCoverageComplete": false,
+    "freshMyAutoProven": false
+  },
+  "tests": {
+    "command": [
+      "node",
+      "--import",
+      "tsx",
+      "--import",
+      "./tests/helpers/offline-fetch.mjs",
+      "--test",
+      "tests/catalog-next-georgia-provider-reference-gc.test.mjs",
+      "tests/catalog-next-georgia-source-dependency-gc.test.mjs",
+      "tests/catalog-next-georgia-provider-preserving-source.test.mjs",
+      "tests/catalog-next-georgia-provider-preserving-cycle.test.mjs",
+      "tests/catalog-next-georgia-retention-entry.test.mjs",
+      "tests/catalog-next-parser-market-generation-gc.test.mjs",
+      "tests/catalog-next-parser-market-retention.test.mjs",
+      "tests/catalog-next-green-retention-entry.test.mjs"
+    ],
+    "passed": 159,
+    "failed": 0,
+    "skipped": 0,
+    "offlineOnly": true,
+    "logSha256": "5a645ea3b02639bd3543130030a969b63785120efdea0eec868f0ff4a951e941",
+    "independentPeer": {
+      "passed": 159,
+      "failed": 0,
+      "skipped": 0,
+      "nineFileHashesMatchBeforeAndAfter": true,
+      "logSha256": "e6d80c92c6cc57ff322b345b1362212a00036fb888f1a63faa1ca606328102b0",
+      "reviewSha256": "6a64582d613b0f720fd7bd4e7dd50cd6c7ecda31e9bf528dce61f488b52bc780"
+    },
+    "root": {
+      "passed": 162,
+      "failed": 0,
+      "skipped": 0,
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--import",
+        "./tests/helpers/offline-fetch.mjs",
+        "--test",
+        "tests/catalog-next-georgia-provider-reference-gc.test.mjs",
+        "tests/catalog-next-georgia-source-dependency-gc.test.mjs",
+        "tests/catalog-next-georgia-provider-preserving-source.test.mjs",
+        "tests/catalog-next-georgia-provider-preserving-cycle.test.mjs",
+        "tests/catalog-next-georgia-retention-entry.test.mjs",
+        "tests/catalog-next-parser-market-generation-gc.test.mjs",
+        "tests/catalog-next-parser-market-retention.test.mjs",
+        "tests/catalog-next-green-retention-entry.test.mjs",
+        "tests/catalog-next-georgia-operational-workflows.test.mjs"
+      ],
+      "logSha256": "8bce46d42fd1d0cea2694dd4c18f0b86a383b3f55eac69accfd4ee4a8b992a0e",
+      "nineFrozenFileHashesMatchBeforeAndAfter": true,
+      "bothChangedWorkflowsYamlParsed": true
+    }
+  },
+  "reviewStatus": "Root read every changed production path and the exact guard; final independent nine-file suite passed159, root suite including workflow checks passed162.",
+  "limits": {
+    "producerProtection": "Applies to generation-owned producer A with an existing retirement task; current, rollback, prepared and resolvable reader references protect its dependent provider.",
+    "standaloneSourceArchives": "A standalone AutoPapa-only capture such as source3 has no producing generation GC task. This patch adds no retirement owner, adoption registry or automatic cleanup for such source-only archives.",
+    "publication": "No partial mode, runtime, source capture or production cleanup is activated by this patch."
+  },
+  "checkedAt": "2026-12-06T07:39:41Z",
+  "previousReviewedController": "729a1259f62107bad909eeddd6e97c56029d2e58",
+  "status": "controller_prepared_native_ci_pending",
+  "sourceFiles": [
+    {
+      "path": "scripts/catalog-next/georgia-protected-source-references.mjs",
+      "bytes": 12040,
+      "sha256": "e7ee217aced30c817a07d8dfa091e96e39d0e40a497d33db8304641f13e1ac2d"
+    },
+    {
+      "path": "scripts/catalog-next/parser-market-generation-gc.mjs",
+      "bytes": 14574,
+      "sha256": "7f906a5d4ff69a5674afb6bf07e2ee1f09b4afb044745d6e8611cf9071e36c47"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-retention-entry.mjs",
+      "bytes": 10464,
+      "sha256": "b8d9cc555ead5e3aee99da7370313e232ddc23958055a64d7d66230833565613"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-provider-preserving-source.mjs",
+      "bytes": 21365,
+      "sha256": "80262552de779c7eed5a1d73f76682b6829120a9824062938fe4bc2ed8d09695"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-source-inventory.mjs",
+      "bytes": 6766,
+      "sha256": "0b226c2f073f93a12da0a5b70f495754c3217128de32374f8575df37dbab626f"
+    },
+    {
+      "path": "tests/catalog-next-georgia-provider-reference-gc.test.mjs",
+      "bytes": 20545,
+      "sha256": "a28a1af3c59d6ea778e77674fd4481d037e9b150958cb211eba406ec199fb5cc"
+    },
+    {
+      "path": "tests/catalog-next-georgia-source-dependency-gc.test.mjs",
+      "bytes": 12688,
+      "sha256": "03974ce4e339066a382fa4bda8a82ab1a35c3172d0b6869a41e91e0c39bbde33"
+    },
+    {
+      "path": "tests/catalog-next-georgia-provider-preserving-cycle.test.mjs",
+      "bytes": 12580,
+      "sha256": "2f75e003c92f3793d6761ada2c348f27e1aaeb21570a2f1318d52b8dc005b010"
+    },
+    {
+      "path": "tests/catalog-next-georgia-retention-entry.test.mjs",
+      "bytes": 9271,
+      "sha256": "14ebf772222609b6bc26327e54e923341765f42bfce398b1146062bf5354d468"
+    }
+  ],
+  "workflowChanges": {
+    "georgiaCycleCi": "add provider-reference GC regression file to the existing required offline gate",
+    "fullCodeCi": "watch the shared collector, its new Georgia helper and its new regression test; full integrated native CI is required before Georgia adoption"
+  },
+  "remainingDefectIn729": "Skipping referenced provider objects while completing and pruning producer A can leave those cross-owner bytes without a later ordinary generation GC owner. The corrected guard keeps the entire producing task pending until the dependency is no longer protected.",
+  "existingRunsRemainPinned": {
+    "greenCode111": {
+      "runId": 47623681352,
+      "marker": "3cd37b015abebeac806a20f7690f8ed7b32609f0",
+      "approvedSourceSha": "ea6ecf207b9db4456e23a7b65122004db251fd7d",
+      "gcCorrectionIncluded": false
+    },
+    "autopapaSource3": {
+      "runId": 47616667691,
+      "marker": "42fe569da49a0bee45ace9f80d66a1d5aeb47c30",
+      "approvedSourceSha": "800996c4ebecd2c5a9676292a18a66ecdd580e48",
+      "gcCorrectionIncluded": false
+    }
+  },
+  "productionPublicationPerformed": false,
+  "controllerPublicationState": "committed_with_this_report_native_ci_pending"
+}

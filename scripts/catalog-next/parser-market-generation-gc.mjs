@@ -4,7 +4,7 @@ import {parserMarketStateModel} from './parser-market-state.mjs';
 import {parserMarketScope,PARSER_GENERATION_FILES} from './parser-market-scope.mjs';
 import {PARSER_GC_WORKERS,runParserGcWorkPool} from './parser-market-gc-pool.mjs';
 import {isGeorgiaProviderPreservingSource,georgiaProviderPreservingDescriptor} from './georgia-provider-preserving-schema.mjs';
-import {parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage.mjs';
+import {createGeorgiaProviderReferenceGuard} from './georgia-protected-source-references.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const need = (v,c) => { if (!v) throw Error('parser_gc_' + c); };
@@ -29,87 +29,6 @@ async function packedSmallFile(storage,file) {
   }
   const raw = Buffer.concat(parts); need(raw.length === file.bytes && hash(raw) === file.sha256,'source_descriptor_hash');
   return JSON.parse(raw);
-}
-
-/** A live Georgia generation may depend on a provider owned by a different
- * generation. Its accepted private receipt, rather than a caller-supplied
- * prefix or an unverified source listing, authenticates those dependencies.
- * Reading only SOURCE.json never reopens provider pages during cleanup. */
-async function protectedGeorgiaSourceRoots(storage,reference) {
-  validateReference(reference);
-  const root=generationRoot(reference),raw=await storage.read(root+'complete.json');
-  need(raw.found&&SHA.test(reference.receiptSha256??'')&&hash(raw.data)===reference.receiptSha256,'protected_private_receipt');
-  const receipt=JSON.parse(raw.data);
-  need(receipt?.version===1&&receipt.kind==='georgia-private-generation-v1'&&receipt.market==='georgia'
-    &&receipt.root+'/'===root&&same(receipt.owner,reference.owner)
-    &&receipt.binding?.market==='georgia'&&receipt.binding.generationId===reference.generationId
-    &&receipt.binding.generationManifestSha256===reference.manifestSha256&&receipt.binding.runtimeSha===reference.runtimeSha
-    &&Array.isArray(receipt.files)&&new Set(receipt.files.map(file=>file.name)).size===receipt.files.length,'protected_private_binding');
-  const file=receipt.files.find(file=>file.name==='SOURCE.json');
-  need(file&&SHA.test(file.sha256??'')&&file.sha256===receipt.binding.sourceDescriptorSha256
-    &&Number.isSafeInteger(file.bytes)&&file.bytes>0&&file.bytes<=2*1024**2
-    &&Array.isArray(file.parts)&&file.parts.length===Math.ceil(file.bytes/(8*1024**2)),'protected_source_file');
-  for(const [index,part]of file.parts.entries()) {
-    need(SHA.test(part.sha256??'')&&SHA.test(part.rawSha256??'')&&['gzip','identity'].includes(part.encoding)
-      &&Number.isSafeInteger(part.bytes)&&part.bytes>0&&part.rawBytes===Math.min(8*1024**2,file.bytes-index*8*1024**2)
-      &&part.key===root+'files/SOURCE.json/'+index+'-'+part.sha256,'protected_source_part');
-    immutableKey(part.key);
-  }
-  const source=await packedSmallFile(storage,file),preserving=isGeorgiaProviderPreservingSource(source);
-  if(preserving)georgiaProviderPreservingDescriptor(source);
-  else need(source?.version===1&&source.kind==='georgia-generation-source-v1'
-    &&source.captureComplete===true&&source.marketCoverageComplete===true,'protected_source_kind');
-  need(source.market==='georgia'&&source.sourceRoot===reference.sourceRoot
-    &&source.sourceRoot===parserSourceRoot('georgia',source.sourceIdentity)
-    &&source.sourceCollectionSha===reference.sourceReceiptSha256&&source.sourceObservedAt===reference.sourceObservedAt,'protected_source_binding');
-  const ids=preserving?['autopapa_georgia_open']:['autopapa_georgia_open','myauto_georgia_list'];
-  need(Array.isArray(source.providerReferences)&&source.providerReferences.length===ids.length,'protected_provider_references');
-  const roots=[source.sourceRoot];
-  for(const [index,provider]of source.providerReferences.entries()) {
-    need(exact(provider,['sourceId','identity','sourceRoot','collectionSha256'])&&provider.sourceId===ids[index]
-      &&SHA.test(provider.collectionSha256??'')&&same(provider,source.providers?.[index]?.providerReference)
-      &&[parserSourceRoot('georgia',provider.identity),parserProviderSourceRoot('georgia',provider.identity,provider.sourceId)]
-        .includes(provider.sourceRoot),'protected_provider_reference');
-    roots.push(provider.sourceRoot);
-  }
-  return roots;
-}
-
-function withGeorgiaSourceDependencies({storage,assertUnreferenced}) {
-  if(market!=='georgia')return assertUnreferenced;
-  const verified=new Map();
-  const checked=state=>{
-    need(Array.isArray(state?.sourceRoots)&&Array.isArray(state.references)&&Array.isArray(state.generationIds),'protected_references');
-    const ids=new Set(state.references.map(reference=>validateReference(reference).generationId));
-    // A reader-only ID has no authenticated receipt. Wait for that reader to
-    // close rather than infer that its source has no external dependencies.
-    need(state.generationIds.every(id=>ids.has(id)),'protected_source_pin');
-    return state;
-  };
-  return async()=>{
-    const state=checked(await assertUnreferenced());let readNew=false;
-    const dependencies=[];
-    for(const reference of state.references) {
-      const key=stateDigest(reference);
-      if(!verified.has(key)) {
-        const entry={roots:null,promise:null};
-        entry.promise=protectedGeorgiaSourceRoots(storage,reference).then(roots=>(entry.roots=roots));
-        verified.set(key,entry);
-      }
-      const entry=verified.get(key);
-      // Joining someone else's pending read also waits on storage. Every such
-      // waiter must regain fresh authority; only resolved immutable roots are
-      // a read-free cache hit.
-      if(entry.roots===null){readNew=true;dependencies.push(...await entry.promise);}
-      else dependencies.push(...entry.roots);
-    }
-    if(readNew) {
-      // Immutable receipt reads can take time. Recheck the real lease, state
-      // and reader pins afterwards; a changed reference needs a new pass.
-      need(same(state,checked(await assertUnreferenced())),'protected_references_changed');
-    }
-    return {...state,sourceRoots:[...new Set([...state.sourceRoots,...dependencies])]};
-  };
 }
 
 function checkedSourceInventory(value,{source,reference}) {
@@ -240,23 +159,19 @@ async function retirementPlan({storage,reference,witness,assertUnreferenced,read
  * is retired first and checks live SQLite file descriptors itself. Every REG
  * deletion is then fenced by fresh current/rollback/intent source references. */
 async function collect({storage,reference,witness,assertUnreferenced,readSourceInventory,host,onProgress = () => {}}) {
-  assertUnreferenced=withGeorgiaSourceDependencies({storage,assertUnreferenced});
+  if(market==='georgia')assertUnreferenced=createGeorgiaProviderReferenceGuard({storage,reference,assertUnreferenced});
   const plan = await retirementPlan({storage,reference,witness,assertUnreferenced,readSourceInventory});
   const initialProtection = await assertUnreferenced();
   need(Array.isArray(initialProtection?.sourceRoots),'protection');
   const sourceObject = row => typeof reference.sourceRoot === 'string' && row.key.startsWith(reference.sourceRoot);
-  const sourceProtected = (row,state) => {
-    need(Array.isArray(state?.sourceRoots),'protection');
-    return sourceObject(row)&&(market==='georgia'
-      ?state.sourceRoots.some(root=>typeof root==='string'&&row.key.startsWith(root))
-      :state.sourceRoots.includes(reference.sourceRoot));
-  };
+  const initiallyProtected = initialProtection.sourceRoots.includes(reference.sourceRoot);
   // Omission is conservative for the whole pass: losing protection later is
   // never authority to begin deleting a source we initially retained.
-  const objects = plan.objects.filter(row => !sourceProtected(row,initialProtection));
+  const objects = plan.objects.filter(row => !(initiallyProtected && sourceObject(row)));
   const observed = await host.call('observe',{runtimeSha:host.runtimeSha});
   need(observed.pointer && ![observed.pointer.current,observed.pointer.rollback].filter(Boolean)
     .some(value => value.generationId === reference.generationId),'host_protected');
+  if(market==='georgia')await assertUnreferenced();
   const retired = await host.call('retire',{generation:pair(reference),pointerSha256:observed.pointerSha256});
   need((retired.removed === true || retired.alreadyAbsent === true) && same(retired.generation,pair(reference)),'host_retirement');
   const report = {completed:false,generationId:reference.generationId,manifestSha256:reference.manifestSha256,
@@ -264,6 +179,10 @@ async function collect({storage,reference,witness,assertUnreferenced,readSourceI
     plannedObjects:plan.objects.length,scheduledObjects:objects.length,processedObjects:0,
     protectedSourceObjectsSkipped:plan.objects.length - objects.length};
   const completeObject = key => /\/(?:complete|collection)\.json$/.test(key);
+  const sourceProtected = (row,state) => {
+    need(Array.isArray(state?.sourceRoots),'protection');
+    return sourceObject(row) && state.sourceRoots.includes(reference.sourceRoot);
+  };
   const progress = async () => {
     report.processedObjects++;
     if (report.processedObjects % 100 === 0) await onProgress({phase:'parser_retention_progress',...report});

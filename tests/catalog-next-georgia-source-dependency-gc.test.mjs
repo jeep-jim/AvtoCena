@@ -18,9 +18,9 @@ function sourceStorage(storage,root){return {root,assertPrivateBucket:()=>storag
  create:async(key,...args)=>{assert.ok(key.startsWith(root));return storage.write(key,...args);}};}
 
 /** A really saved v1/full or v2/co-owned producer, then an independently saved
- * v2 consumer. The actual retention follower retires A after B becomes current.
+ * v2 consumer. The actual retention follower must retain A while B uses it.
  * All supplier responses are explicit local fixtures behind the offline guard. */
-async function dependencyFixture(t,{producer='v1',adopt=true}={}){
+async function dependencyFixture(t,{producer='v1',adopt=true,acceptConsumer=true}={}){
  const f=await georgiaEntryFixture(t,{retention:true}),a=owner(301),b=owner(302);
  const retained=await preservingFixture({autoOwner:a,owner:a});let sourceA;
  if(producer==='v2'){
@@ -36,18 +36,22 @@ async function dependencyFixture(t,{producer='v1',adopt=true}={}){
   autoPapaReference:sourceA.providerReferences[0],openProviderStorage:async reference=>sourceStorage(f.storage,reference.sourceRoot),
   retainedCapture:retained.baseline,assertAuthority:async()=>true,now:()=>at}):f.initialSource.source;
  const generationA=await f.archive({owner:a,source:sourceA}),generationB=await f.archive({owner:b,source:sourceB});
- await f.seedReference(generationA.reference);await f.seedReference(f.prior.reference);await f.seedReference(generationB.reference);
+ const independent=await f.archive({owner:owner(303),source:f.initialSource.source});
+ await f.seedReference(generationA.reference);await f.seedReference(f.prior.reference);
+ await f.seedReference(acceptConsumer?generationB.reference:independent.reference);
  const providerRoot=parserProviderSourceRoot('georgia',a,AUTO);
  const protectedBytes=new Map([...f.objects].filter(([key])=>key.startsWith(providerRoot)||key.startsWith(sourceB.sourceRoot)
   ||key.startsWith(f.model.generationRoot(generationB.reference))).map(([key,row])=>[key,Buffer.from(row.data)]));
  const acceptedBefore=await f.state.read('accepted'),run=()=>f.retention.runGeorgiaNativeRetention({root:f.root,environment:f.environment,
   ...f.deps,readSourceInventory:georgiaSavedSourceInventory});
  f.events.length=0;
- return {...f,sourceA,sourceB,generationA,generationB,providerRoot,protectedBytes,acceptedBefore,run};
+ return {...f,sourceA,sourceB,generationA,generationB,independent,providerRoot,protectedBytes,acceptedBefore,run};
 }
 
-for(const producer of ['v1','v2'])for(const cached of [false,true])test(`${producer} producer retirement preserves the complete nested provider of current v2 B${cached?' through a cached retirement plan':''}`,async t=>{
- const f=await dependencyFixture(t,{producer});
+for(const producer of ['v1','v2'])for(const cached of [false,true])test(`${producer} producer task remains pending while current v2 B needs its provider${cached?' despite a plan saved before B adoption':''}`,async t=>{
+ const f=await dependencyFixture(t,{producer,acceptConsumer:!cached});
+ const producerBytes=new Map([...f.objects].filter(([key])=>key.startsWith(f.sourceA.sourceRoot)
+  ||key.startsWith(f.model.generationRoot(f.generationA.reference))).map(([key,row])=>[key,Buffer.from(row.data)]));
  const read=f.storage.read;let protectedReceiptReads=0;
  f.storage.read=async key=>{if(key===f.model.generationRoot(f.generationB.reference)+'complete.json')protectedReceiptReads++;return read(key);};
  if(cached){
@@ -55,16 +59,21 @@ for(const producer of ['v1','v2'])for(const cached of [false,true])test(`${produ
   const interrupted=await f.run();assert.equal(interrupted.completed,false);assert.equal(f.deleted.length,0);
   assert.ok([...f.objects.keys()].some(key=>key.startsWith(f.scope.root+'gc/plans/')));
   f.hooks.host=null;
+  assert.equal(protectedReceiptReads,0,'the durable plan precedes any adoption or protection of B');
+  await f.seedReference(f.generationB.reference);
  }
- const result=await f.run();assert.equal(result.completed,true,result.errorCode);assert.equal(result.collected,1);
- assert.equal(protectedReceiptReads,cached?2:1,'each pass authenticates a protected immutable receipt only once');
- assert.equal(result.pending,0);assert.ok(result.deletedObjects>0);
- assert.equal((await f.state.read('accepted')).sha256,f.acceptedBefore.sha256);
- assert.ok(![...f.objects.keys()].some(key=>key.startsWith(f.model.generationRoot(f.generationA.reference))));
- assert.equal(f.deleted.some(key=>key.startsWith(f.providerRoot)),false);
+ const acceptedBefore=await f.state.read('accepted');f.events.length=0;
+ const result=await f.run();assert.equal(result.completed,false);assert.equal(result.errorCode,'parser_gc_provider_source_referenced');
+ assert.equal(protectedReceiptReads,1,'the blocked pass authenticates each protected immutable receipt only once');
+ assert.equal(result.pending,cached?2:1);assert.equal(result.deletedObjects,0);assert.equal(result.completionReceiptsWritten??0,0);
+ assert.equal((await f.state.read('accepted')).sha256,acceptedBefore.sha256);
+ assert.equal(f.deleted.length,0);assert.equal(f.retired.size,0);
+ assert.equal(f.events.some(row=>row.kind==='host'&&row.method==='retire'),false);
  for(const [key,bytes]of f.protectedBytes)assert.deepEqual(f.objects.get(key)?.data,bytes,key);
- const remainingProducer=[...f.objects.keys()].filter(key=>key.startsWith(f.sourceA.sourceRoot));
- assert.ok(remainingProducer.length>0);assert.ok(remainingProducer.every(key=>key.startsWith(f.providerRoot)));
+ for(const [key,bytes]of producerBytes)assert.deepEqual(f.objects.get(key)?.data,bytes,key);
+ const queue=JSON.parse(f.objects.get(f.scope.root+'gc/queue.json').data);
+ assert.ok(queue.items.some(item=>item.reference.generationId===f.generationA.reference.generationId));
+ assert.equal([...f.objects.keys()].some(key=>key.startsWith(f.scope.root+'gc/completions/')),false);
  const reopened=await openGeorgiaProviderPreservingSource({identity:f.sourceB.sourceIdentity,
   storage:sourceStorage(f.storage,f.sourceB.sourceRoot),expectedCollectionSha256:f.sourceB.collection.sha256,
   openProviderStorage:async reference=>sourceStorage(f.storage,reference.sourceRoot)});
@@ -88,17 +97,17 @@ test('missing or changed protected source proof and an unresolved reader pin sto
 });
 
 test('a changed live reference after dependency reads cannot authorize a deletion from a previously cached plan',async t=>{
- const f=await dependencyFixture(t);
+ const f=await dependencyFixture(t,{acceptConsumer:false});
  f.hooks.host=async method=>{if(method==='retire')throw Error('synthetic durable plan interruption');};
  await f.run();f.hooks.host=null;assert.equal(f.deleted.length,0);
  const reference=f.generationA.reference,witness=JSON.parse([...f.objects].find(([key])=>key.startsWith(f.scope.root+'gc/tasks/'))[1].data);
  let observations=0;
  const protection=references=>({generationIds:references.map(row=>row.generationId),references,sourceRoots:references.map(row=>row.sourceRoot)});
  await assert.rejects(parserMarketGenerationCollector('georgia').collect({storage:f.storage,reference,witness,
-  assertUnreferenced:async()=>protection(++observations===1?[f.generationB.reference]:[f.prior.reference]),
+  assertUnreferenced:async()=>protection(++observations===1?[f.prior.reference]:[f.generationB.reference]),
   readSourceInventory:georgiaSavedSourceInventory,host:{call:()=>assert.fail('changed source protection must stop before host retirement')}}),
-  /parser_gc_protected_references_changed/);
- assert.equal(f.deleted.length,0);
+  /parser_gc_provider_source_referenced/);
+ assert.ok(observations>=2);assert.equal(f.deleted.length,0);
 });
 
 test('an unreferenced co-owned v2 producer still retires its aggregate and provider bytes',async t=>{
@@ -109,7 +118,9 @@ test('an unreferenced co-owned v2 producer still retires its aggregate and provi
 });
 
 test('every concurrent waiter on a new protected SOURCE regains authority before deletion', {timeout:5000},async t=>{
- const f=await dependencyFixture(t);
+ // The new immutable proof is independent of A. Only the real authority loss
+ // after the shared read may stop deletion, not a pre-existing dependency.
+ const f=await dependencyFixture(t,{adopt:false});
  f.hooks.host=async method=>{if(method==='retire')throw Error('synthetic durable plan interruption');};
  await f.run();f.hooks.host=null;
  const plan=JSON.parse([...f.objects].find(([key])=>key.startsWith(f.scope.root+'gc/plans/'))[1].data);

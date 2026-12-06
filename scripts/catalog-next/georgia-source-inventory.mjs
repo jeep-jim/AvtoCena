@@ -3,7 +3,7 @@ import {enumerateCompleteGeorgiaSourceObjects} from './georgia-complete-source.m
 import {parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage.mjs';
 import {GEORGIA_REQUIRED_SOURCE_IDS} from './georgia-saved-source.mjs';
 import {isGeorgiaProviderPreservingSource,georgiaProviderPreservingDescriptor} from './georgia-provider-preserving-schema.mjs';
-import {enumerateGeorgiaProviderPreservingObjects} from './georgia-provider-preserving-source.mjs';
+import {enumerateGeorgiaProviderPreservingOwnedRetirementObjects} from './georgia-provider-preserving-source.mjs';
 
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const need=(value,code)=>{if(!value)throw Error('georgia_source_inventory_'+code);};
@@ -48,9 +48,10 @@ export async function georgiaSavedSourceInventory({storage,source,reference}){
  return {objects:[...objects.values()],captureComplete:true,marketCoverageComplete:true,sourceCount:verified.sourceCount};
 }
 
-/** Replay every referenced byte, but grant retirement only for this aggregate's
- * own immutable subtree. An independently collected AutoPapa archive may be
- * shared by another generation; its external root stays outside this GC lane.
+/** Retirement verifies every OWN raw/receipt against the exact accepted
+ * descriptor and collection. External provider replay remains mandatory in
+ * the source/preparation verifiers, but cannot be required to retire B after
+ * its unreferenced producer A has been retired. No external key is read here.
  * Original legacy keys are provenance in copied receipts, never candidates. */
 async function preservingInventory({storage,source,reference}){
  georgiaProviderPreservingDescriptor(source);
@@ -64,18 +65,19 @@ async function preservingInventory({storage,source,reference}){
   const observed={key,etag:row.etag,bytes:row.data.length,sha256:hash(row.data)},prior=objects.get(key);
   need(!prior||same(prior,observed),'changed');objects.set(key,observed);return row.data;
  }});
- const verified=await enumerateGeorgiaProviderPreservingObjects({identity:source.sourceIdentity,storage:reader(source.sourceRoot),
-  expectedCollectionSha256:source.sourceCollectionSha,openProviderStorage:async ref=>{
-   need(same(ref,provider),'provider_reference');return reader(ref.sourceRoot);
-  }});
- need(verified.assemblyComplete===true&&verified.captureComplete===false&&verified.marketCoverageComplete===false
+ const verified=await enumerateGeorgiaProviderPreservingOwnedRetirementObjects({identity:source.sourceIdentity,storage:reader(source.sourceRoot),
+  expectedCollectionSha256:source.sourceCollectionSha,expectedSourceDescriptorSha256:hash(JSON.stringify(georgiaProviderPreservingDescriptor(source)))});
+ need(verified.version===1&&verified.kind==='georgia-provider-preserving-owned-retirement-inventory-v1'
+  &&verified.ownedObjectsOnly===true&&verified.externalProviderReplay===false&&verified.deletionAuthority===false
+  &&verified.ownedProviderReplay===provider.sourceRoot.startsWith(source.sourceRoot)
+  &&verified.assemblyComplete===true&&verified.captureComplete===false&&verified.marketCoverageComplete===false
   &&verified.sourceDescriptorSha256===hash(JSON.stringify(georgiaProviderPreservingDescriptor(source)))
   &&verified.sourceCount===source.sourceCount&&verified.sourceObservedAt===source.sourceObservedAt
   &&same(verified.providerReferences,source.providerReferences)&&verified.objectCount===verified.objects.length
   &&objects.size===verified.objects.length&&new Set(verified.objects.map(row=>row.key)).size===verified.objects.length,'proof');
  for(const pin of verified.objects){const actual=objects.get(pin.key);need(actual?.bytes===pin.bytes&&actual.sha256===pin.sha256,'inventory_pin');}
- const own=[...objects.values()].filter(row=>row.key.startsWith(source.sourceRoot));
- need(own.length>=4&&own.some(row=>row.key===source.sourceRoot+'invocation.json')
+ const own=[...objects.values()];
+ need(own.every(row=>row.key.startsWith(source.sourceRoot))&&own.length>=4&&own.some(row=>row.key===source.sourceRoot+'invocation.json')
   &&own.some(row=>row.key===source.sourceRoot+'collection.json'),'inventory');
  return {objects:own,assemblyComplete:true,captureComplete:false,marketCoverageComplete:false,sourceCount:verified.sourceCount,
   retainedExternalProviderRoots:provider.sourceRoot.startsWith(source.sourceRoot)?[]:[provider.sourceRoot]};

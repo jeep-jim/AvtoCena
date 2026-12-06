@@ -45,5 +45,6 @@
     "retention": "https://github.com/jeep-jim/AvtoCena/blob/a864b9ad88a3457172ce5fc14d5c29b31be64750/scripts/catalog-next/parser-market-retention.mjs",
     "gc": "https://github.com/jeep-jim/AvtoCena/blob/a864b9ad88a3457172ce5fc14d5c29b31be64750/scripts/catalog-next/parser-market-generation-gc.mjs",
     "schema": "https://github.com/jeep-jim/AvtoCena/blob/a864b9ad88a3457172ce5fc14d5c29b31be64750/scripts/catalog-next/georgia-provider-preserving-schema.mjs"
-  }
+  },
+  "completionCorrectionReference": "docs/operations/2026-12-06-georgia-source-dependency-retirement.json"
 }
