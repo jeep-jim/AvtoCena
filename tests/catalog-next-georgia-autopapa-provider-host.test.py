@@ -3,6 +3,8 @@ import io
 import json
 from pathlib import Path
 import runpy
+import subprocess
+import sys
 import unittest
 
 V = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/catalog-next/georgia-autopapa-provider-host.py"))
@@ -167,6 +169,98 @@ class Tests(unittest.TestCase):
         self.assertEqual(V["serve"](io.BytesIO(b"".join(commands)), output, request, lambda: 0), 0)
         self.assertEqual(calls, list(range(1, 1502)))
         self.assertEqual(decode(output.getvalue())[-1][0]["result"], {"closed": True, "attemptedRequests": 1501})
+
+    def queue_fixture(self):
+        # One explicit isolated literal substitution; the actual private error
+        # body and production policy bytes are neither read nor changed.
+        body = b"EXPLICIT OFFLINE PYTHON QUEUE FIXTURE".ljust(189, b".")
+        filename = Path(__file__).resolve().parents[1] / "scripts/catalog-next/georgia-autopapa-provider-host.py"
+        text = filename.read_text()
+        known = "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4"
+        self.assertEqual(text.count(known), 1)
+        namespace = {"__name__": "explicit_offline_queue_profile"}
+        exec(compile(text.replace(known, hashlib.sha256(body).hexdigest()), "<isolated-offline-queue-policy>", "exec"), namespace)
+        self.assertEqual(filename.read_text(), text)
+        return namespace, body
+
+    def test_closed_profile_flag_and_ready_shape_are_exact_and_legacy_remains_unchanged(self):
+        self.assertIsNone(V["retry_profile_from_args"]([]))
+        self.assertEqual(V["retry_profile_from_args"]([V["QUEUE_PROFILE_FLAG"]]), V["QUEUE_RETRY_PROFILE"])
+        for args in [["--retry-profile=unknown"], [V["QUEUE_PROFILE_FLAG"], "--attempts=99"], [V["QUEUE_PROFILE_FLAG"], V["QUEUE_PROFILE_FLAG"]]]:
+            with self.assertRaises(V["SourceError"]):
+                V["retry_profile_from_args"](args)
+        filename = str(Path(__file__).resolve().parents[1] / "scripts/catalog-next/georgia-autopapa-provider-host.py")
+        for args in [[], [V["QUEUE_PROFILE_FLAG"]], ["--retry-profile=unknown"]]:
+            result = subprocess.run([sys.executable, "-I", "-B", filename, *args], input=b"", capture_output=True, timeout=5)
+            if args == ["--retry-profile=unknown"]:
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+            else:
+                expected = {"version": 2, "kind": V["READY_KIND"]}
+                if args:
+                    expected["retryProfile"] = V["QUEUE_RETRY_PROFILE"]
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(json.loads(result.stdout), expected)
+
+    def test_queue_profile_accepts_fifth_success_but_exhaustion_and_default_never_allow_extra_get(self):
+        for profile, final_status, permitted in [(V["QUEUE_RETRY_PROFILE"], 200, 5), (V["QUEUE_RETRY_PROFILE"], 503, 5), (None, 503, 3)]:
+            namespace, body = self.queue_fixture()
+            values = [metadata(1, i + 1, i + 1, final_status if i == permitted - 1 else 503, body) for i in range(permitted)]
+            times = [0, 30, 120, 420, 1020]
+            rows = [(times[i], command(i + 1, "getPage", params(1, i + 1, i + 1, values[i - 1] if i else None))) for i in range(permitted)]
+            extra = final_status != 200
+            if extra:
+                rows.append((2000, command(permitted + 1, "getPage", params(1, permitted + 1, permitted + 1, values[-1]))))
+            rows.append((2001, command(permitted + (2 if extra else 1), "close", {})))
+            source, output, calls = TimedCommands(rows), io.BytesIO(), []
+
+            def request(page):
+                calls.append(page)
+                return values[len(calls) - 1], body
+
+            self.assertEqual(namespace["serve"](source, output, request, lambda: source.now, retry_profile=profile), 0)
+            result = decode(output.getvalue())
+            self.assertEqual(calls, [1] * permitted)
+            self.assertEqual([r["result"] for r, _ in result[1:permitted + 1]], values)
+            if extra:
+                self.assertEqual(result[-2][0]["error"], "georgia_autopapa_provider_host_already_failed")
+            self.assertEqual(result[-1][0]["result"]["attemptedRequests"], permitted)
+
+    def test_queue_profile_mixed_generic_or_refusal_response_on_fourth_attempt_is_retained_then_terminal(self):
+        for status, mime, changed_body in [(502, "text/html", False), (503, "text/plain", False), (503, "text/html", True), (401, "text/html", False), (403, "text/html", False)]:
+            namespace, body = self.queue_fixture()
+            last_body = b"different body" if changed_body else body
+            values = [metadata(1, i + 1, i + 1, status if i == 3 else 503, last_body if i == 3 else body) for i in range(4)]
+            values[-1]["contentType"] = mime
+            rows = [(when, command(i + 1, "getPage", params(1, i + 1, i + 1, values[i - 1] if i else None))) for i, when in enumerate([0, 30, 120, 420])]
+            rows.extend([(2000, command(5, "getPage", params(1, 5, 5, values[-1]))), (2001, command(6, "close", {}))])
+            source, output, calls = TimedCommands(rows), io.BytesIO(), []
+
+            def request(page):
+                calls.append(page)
+                return values[len(calls) - 1], last_body if len(calls) == 4 else body
+
+            namespace["serve"](source, output, request, lambda: source.now, retry_profile=namespace["QUEUE_RETRY_PROFILE"])
+            result = decode(output.getvalue())
+            self.assertEqual(calls, [1, 1, 1, 1])
+            self.assertEqual(result[4][0]["result"], values[-1])
+            self.assertEqual(result[5][0]["error"], "georgia_autopapa_provider_host_already_failed")
+
+    def test_queue_profile_rejects_early_three_hundred_and_six_hundred_second_retry(self):
+        for permitted, early in [(3, 419.999), (4, 1019.999)]:
+            namespace, body = self.queue_fixture()
+            values = [metadata(1, i + 1, i + 1, 503, body) for i in range(permitted)]
+            rows = [(when, command(i + 1, "getPage", params(1, i + 1, i + 1, values[i - 1] if i else None))) for i, when in enumerate([0, 30, 120, 420][:permitted])]
+            rows.extend([(early, command(permitted + 1, "getPage", params(1, permitted + 1, permitted + 1, values[-1]))), (2000, command(permitted + 2, "close", {}))])
+            source, output, calls = TimedCommands(rows), io.BytesIO(), []
+
+            def request(page):
+                calls.append(page)
+                return values[len(calls) - 1], body
+
+            namespace["serve"](source, output, request, lambda: source.now, retry_profile=namespace["QUEUE_RETRY_PROFILE"])
+            self.assertEqual(calls, [1] * permitted)
+            self.assertEqual(decode(output.getvalue())[-2][0]["error"], "georgia_autopapa_provider_host_retry_delay")
 
 
 if __name__ == "__main__":

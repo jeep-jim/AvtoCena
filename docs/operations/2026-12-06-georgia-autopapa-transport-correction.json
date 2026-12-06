@@ -1,0 +1,328 @@
+{
+  "version": 1,
+  "kind": "autopapa-closed-transport-profile-correction-v1",
+  "checkedOn": "2026-12-06",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "local_real_transport_verified_native_ci_pending",
+  "baseControllerSha": "861dfe8308dcbd87e3d861c6d10984b0d2559377",
+  "fixesEvidence": "2026-12-06-georgia-autopapa-source2.json",
+  "cause": "Upper collector allowed five exact queue-full attempts while lower JS/Python still enforced three; source2 attempt4 was rejected before outbound HTTP.",
+  "scope": {
+    "profile": "autopapa-exact-queue-full-v1",
+    "selectedOnlyBy": "validated autopapa-source native binding and autopapa_georgia_open sourceId",
+    "pythonFlag": "--retry-profile=autopapa-exact-queue-full-v1",
+    "immutableSessionProfile": true,
+    "requestWrapperDerivesProfileFromSession": true,
+    "readyHandshakeRequiresExactProfileEcho": true,
+    "legacyReadyUnchanged": true,
+    "nextRequestEligibility": "Previous verified HTTP503/text-html/189-byte exact body hash; generic transient response retains total attempt ceiling3.",
+    "exactBodySha256": "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4",
+    "maximumExactQueueAttempts": 5,
+    "exactQueueDelaysSeconds": [
+      30,
+      90,
+      300,
+      600
+    ],
+    "genericMaximumAttempts": 3,
+    "genericDelaysSeconds": [
+      30,
+      90
+    ],
+    "mixedFourthAndFifthResponsesRetained": true,
+    "mixedResponsesResetCounter": false,
+    "pythonIndependentlyChecksMonotonicDelay": true,
+    "completeSourceScheduledAndLegacySshKeepDefaultThree": true,
+    "startupFailureWaitsForExistingBoundedChildReap": true,
+    "newTimeoutsOrCapabilities": false,
+    "httpTimeoutSeconds": 25,
+    "frameTimeoutSeconds": 40,
+    "existingKillGraceSeconds": 2,
+    "sourceHeadersChanged": false,
+    "sourceUrlsChanged": false,
+    "authenticationChanged": false,
+    "oldScopeSha256": "2ea27716a66062adf019c74a4e3d158c70fe59c77be033801d433c49a26195b9",
+    "queueScopeSha256": "d8ec653a19d6df9eaadf76736d1de0c2a588dee8c2ca49653c14772e74526c1e",
+    "recordFormatVersion": 2,
+    "sourcePageQuota": null,
+    "sourceRowQuota": null,
+    "cadenceBootstrapRetentionOwnershipChanged": false,
+    "automaticArchiveAdoptionAdded": false,
+    "marketPublicationAuthorityAdded": false
+  },
+  "rootExactPrivateTransportVerification": {
+    "proofSha256": "0fa18b65ca9cab65aa8bde7b2a1de31575b5e3d44befdb75b2640d95af7003b8",
+    "observedAt": "2026-12-06T05:56:06.396Z",
+    "sourceRawBytes": 189,
+    "sourceRawSha256": "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4",
+    "defaultOpenGeorgiaLocalProvider": true,
+    "realFramedJsSessionAndWrapper": true,
+    "realOperatingSystemPythonRequestPage": true,
+    "noOpenProviderSessionOrRequestInjection": true,
+    "productionHashOverrides": 0,
+    "pythonProgramSha256": "732abd57b64c974f172119b6c3ca26043b03a1008e3c45d076c8e01fa10c067c",
+    "sourceFilesUnchangedBeforeAndAfter": true,
+    "sourceNetworkRequests": 0,
+    "remoteMutations": 0,
+    "privateBodyPrinted": false,
+    "clock": "virtual monotonic; not a real-time idle soak or native supplier capture",
+    "otherBoundaries": "Offline HTTPS connection, storage/native authority and clock fixtures; source parsing/retry/framing/replay are production code.",
+    "cases": [
+      {
+        "case": "fifth_success_full_replay",
+        "passed": true,
+        "completed": true,
+        "requests": 5,
+        "virtualRequestTimesSeconds": [
+          0,
+          30,
+          120,
+          420,
+          1020
+        ],
+        "statuses": [
+          503,
+          503,
+          503,
+          503,
+          200
+        ],
+        "retryDelaysMs": [
+          30000,
+          90000,
+          300000,
+          600000
+        ],
+        "errorCode": null,
+        "verifiedSourceObjects": 12,
+        "childCleanupFallbacks": 0
+      },
+      {
+        "case": "fifth_exhaustion_no_sixth",
+        "passed": true,
+        "completed": false,
+        "requests": 5,
+        "virtualRequestTimesSeconds": [
+          0,
+          30,
+          120,
+          420,
+          1020
+        ],
+        "statuses": [
+          503,
+          503,
+          503,
+          503,
+          503
+        ],
+        "retryDelaysMs": [
+          30000,
+          90000,
+          300000,
+          600000
+        ],
+        "errorCode": "georgia_provider_capture_http_status",
+        "verifiedSourceObjects": null,
+        "childCleanupFallbacks": 0
+      },
+      {
+        "case": "generic_fourth_retained_no_fifth",
+        "passed": true,
+        "completed": false,
+        "requests": 4,
+        "virtualRequestTimesSeconds": [
+          0,
+          30,
+          120,
+          420
+        ],
+        "statuses": [
+          503,
+          503,
+          503,
+          503
+        ],
+        "retryDelaysMs": [
+          30000,
+          90000,
+          300000
+        ],
+        "errorCode": "georgia_provider_capture_http_status",
+        "verifiedSourceObjects": null,
+        "childCleanupFallbacks": 0
+      },
+      {
+        "case": "refusal_fourth_retained_no_fifth",
+        "passed": true,
+        "completed": false,
+        "requests": 4,
+        "virtualRequestTimesSeconds": [
+          0,
+          30,
+          120,
+          420
+        ],
+        "statuses": [
+          503,
+          503,
+          503,
+          403
+        ],
+        "retryDelaysMs": [
+          30000,
+          90000,
+          300000
+        ],
+        "errorCode": "georgia_provider_capture_http_status",
+        "verifiedSourceObjects": null,
+        "childCleanupFallbacks": 0
+      },
+      {
+        "case": "legacy_complete_source_still_three",
+        "passed": true,
+        "completed": false,
+        "requests": 3,
+        "virtualRequestTimesSeconds": [
+          0,
+          30,
+          120
+        ],
+        "statuses": [
+          503,
+          503,
+          503
+        ],
+        "retryDelaysMs": [
+          30000,
+          90000
+        ],
+        "errorCode": "georgia_provider_capture_http_status",
+        "verifiedSourceObjects": null,
+        "childCleanupFallbacks": 0
+      }
+    ]
+  },
+  "localRuntime": {
+    "node": "24.22.3",
+    "python": "3.12.16"
+  },
+  "productionAndHelperFrozenManifestSha256": "a49b8883be9f9275fd28e4077092b12b06ba2132caa4de0b13da6d5fd8311b1d",
+  "productionAndHelperFiles": [
+    {
+      "path": "scripts/catalog-next/georgia-autopapa-provider-ssh.mjs",
+      "bytes": 14560,
+      "sha256": "fc85e6aba88ad09e249b2522acfadea098a73592cfd5634e315c672b71a21f70"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-autopapa-provider-host.py",
+      "bytes": 8758,
+      "sha256": "732abd57b64c974f172119b6c3ca26043b03a1008e3c45d076c8e01fa10c067c"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-complete-source-host-worker.mjs",
+      "bytes": 27984,
+      "sha256": "0dab69905b31eba526c18bd4bb96b74bf5b029cc33bcac0143f4ed6f49dbf7e2"
+    },
+    {
+      "path": "tests/helpers/georgia-host-source-fixture.mjs",
+      "bytes": 22622,
+      "sha256": "9e6cfb04ec231ecba07ba14379aecdeb68ed8e1be058a5a78ea6b6eb03d0e497"
+    }
+  ],
+  "publicFixture": "Explicit synthetic189-byte body; one known hash literal substituted in isolated JS policy and Python copy only. No production override. Real default local provider/framed session/Python request_page.",
+  "nativeCi": [],
+  "source3Launched": false,
+  "actualFullAutoPapaArchiveAccepted": false,
+  "fullGeorgiaPublished": false,
+  "frozenManifestSha256": "8d37f48b89cafa8f5d7c456aac0bbf3fa00769f196ecdc26c7f4ceaa76aa5be4",
+  "files": [
+    {
+      "path": "scripts/catalog-next/georgia-autopapa-provider-ssh.mjs",
+      "bytes": 14560,
+      "sha256": "fc85e6aba88ad09e249b2522acfadea098a73592cfd5634e315c672b71a21f70"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-autopapa-provider-host.py",
+      "bytes": 8758,
+      "sha256": "732abd57b64c974f172119b6c3ca26043b03a1008e3c45d076c8e01fa10c067c"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-complete-source-host-worker.mjs",
+      "bytes": 27984,
+      "sha256": "0dab69905b31eba526c18bd4bb96b74bf5b029cc33bcac0143f4ed6f49dbf7e2"
+    },
+    {
+      "path": "tests/helpers/georgia-host-source-fixture.mjs",
+      "bytes": 22622,
+      "sha256": "9e6cfb04ec231ecba07ba14379aecdeb68ed8e1be058a5a78ea6b6eb03d0e497"
+    },
+    {
+      "path": "tests/catalog-next-georgia-autopapa-host.test.mjs",
+      "bytes": 33190,
+      "sha256": "2ebea42c6059d237bf3b6ce04af5240531d2bde5092370c7e4a3266033f0dfbc"
+    },
+    {
+      "path": "tests/catalog-next-georgia-autopapa-provider-ssh.test.mjs",
+      "bytes": 14505,
+      "sha256": "3a460e6e2343fdb1602dc11e71fae4af26da84a917f77b6bb790c807f0482f06"
+    },
+    {
+      "path": "tests/catalog-next-georgia-autopapa-provider-host.test.py",
+      "bytes": 13655,
+      "sha256": "4bebfe0c3d7fd073c46025e8d4bada0b8c1f75b6b4fd574db2a311461463f68e"
+    }
+  ],
+  "authorValidation": [
+    {
+      "bytes": 11130,
+      "sha256": "1b4168cd9ea86fd78e9b05c87eabe9b2f9377775391e9ad0c02dbfa1c96743c7",
+      "tests": 120,
+      "passed": 120,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "bytes": 109,
+      "sha256": "c154dcca72f9f1a0adb787b17a635f008a9eeceb79ff7be642069323c37e7b47",
+      "tests": 10,
+      "passed": 10,
+      "failed": 0
+    }
+  ],
+  "rootOperationalPreflight": {
+    "exactWorkflowCommandsCompared": true,
+    "jsTests": 386,
+    "jsPassed": 386,
+    "jsFailed": 0,
+    "jsSkipped": 0,
+    "pythonSuitePassed": [
+      4,
+      10,
+      10
+    ],
+    "logBytes": 36722,
+    "logSha256": "bb6327ecbaf4efdd81eed30f6b69763adc6004e28cc43ded9d07847617a090a2"
+  },
+  "peerReview": {
+    "passed": true,
+    "blockingFindings": 0,
+    "frozenFilesMatchedBeforeAndAfter": 7,
+    "reportSha256": "270a8196380931fe8c6681afb27ba0d558fd35d8e7c07db0e63290fc726ad42a",
+    "logs": {
+      "focused-js.log": {
+        "tests": 120,
+        "exitCode": 0,
+        "bytes": 11142,
+        "sha256": "d8dbc8fe02aabd64462354c07f2069f64a4248bdb564ed388b5f463d5d0cd9f5"
+      },
+      "focused-python.log": {
+        "tests": 10,
+        "exitCode": 0,
+        "bytes": 109,
+        "sha256": "e955814223790b15b1724d673ee62a802dbc48e56799097f6bef9bbd87ffc4f1"
+      }
+    },
+    "rootIndependentlyVerifiedReportAndLogs": true
+  }
+}

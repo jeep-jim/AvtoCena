@@ -3,7 +3,7 @@
   "kind": "autopapa-exact-queue-full-retry-controller-v1",
   "checkedOn": "2026-12-06",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "native_source_checks_passed_new_source_running",
+  "status": "native_source_failed_uncovered_lower_three_attempt_gate",
   "baseControllerSha": "57de0f512048c6a0c9c925bdc7e315909d90c058",
   "evidence": "2026-12-06-georgia-autopapa-saved503.json",
   "sourceDeclaredError": "queue_full",
@@ -120,7 +120,8 @@
       "remoteMutations": 0,
       "fullPlaintextPrinted": false
     },
-    "ciPositiveFixtures": "Explicit one-hash substitution in isolated offline bundles only; production has no override; exact private source body and private key were not read by author or peer."
+    "ciPositiveFixtures": "Explicit one-hash substitution in isolated offline bundles only; production has no override; exact private source body and private key were not read by author or peer.",
+    "coverageLimitationDiscoveredByNativeRun": "The earlier collector and host positive retry fixtures bypassed the lower real JS/Python transport. Their pass counts are real but did not prove five-attempt transport compatibility. The native run exposed old three-attempt gates in those layers."
   },
   "frozenManifestSha256": "73f7ddbcfc6d77106e62c940b4b55a350c2fe65db369703c5e3293f7e56fa5f8",
   "files": [
@@ -222,10 +223,14 @@
     "jobId": "145957098941",
     "markerSha": "ed075e24635fafd6b412b9bf3bd82bee0c312fb0",
     "attempt": 1,
-    "status": "in_progress",
-    "conclusion": null,
-    "observedAt": "2026-12-06T04:49:00Z",
-    "stage": "Retain and replay every AutoPapa page under its own native provider owner",
-    "evidence": "2026-12-06-georgia-autopapa-source2.json"
-  }
+    "status": "completed",
+    "conclusion": "failure",
+    "observedAt": "2026-12-06T05:35:20Z",
+    "stage": "source_collection",
+    "evidence": "2026-12-06-georgia-autopapa-source2.json",
+    "errorCode": "georgia_provider_capture_request_failed",
+    "cause": "internal_collector_transport_policy_mismatch"
+  },
+  "transportCorrectionStatus": "local_real_transport_verified_native_ci_pending",
+  "transportCorrectionEvidence": "2026-12-06-georgia-autopapa-transport-correction.json"
 }

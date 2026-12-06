@@ -108,3 +108,164 @@ export async function hostNativeFixture(t,{profile='complete-source'}={}){
  return {temp,root,directory,environment,identity,invocation,git,
   assertNativeAuthority:async()=>verify({root,environment})};
 }
+
+/** Real default host-worker -> openGeorgiaLocalProvider -> framed JS session ->
+ * OS Python process -> production request_page. Only HTTPS and monotonic clock
+ * boundaries are offline fixtures. No openProvider/session/request replacement.
+ * A private caller may supply the actual retained body with substituteQueueHash
+ * false; neither its body nor its base64 appears in returned diagnostics. */
+export async function runGeorgiaRealAutoPapaHostFixture({queueBody,responses,substituteQueueHash=false,callerProfile='autopapa-source',
+ stopDuringWait=null,earlyPythonWaitAfterAttempt=null,handshakeOverride=null}={}){
+ const fs=await import('node:fs/promises'),path=await import('node:path'),os=await import('node:os'),{pathToFileURL}=await import('node:url');
+ const {execFile}=await import('node:child_process'),{promisify}=await import('node:util'),{build}=await import('esbuild'),execute=promisify(execFile);
+ assert.ok(queueBody instanceof Uint8Array);assert.ok(Array.isArray(responses)&&responses.length>0);
+ assert.ok(['autopapa-source','complete-source','cycle'].includes(callerProfile));
+ assert.ok(handshakeOverride===null||['legacy','unknown'].includes(handshakeOverride));
+ assert.ok(stopDuringWait===null||[3,4].includes(stopDuringWait.attempt)&&['owner','cancel'].includes(stopDuringWait.kind));
+ assert.ok(earlyPythonWaitAfterAttempt===null||[3,4].includes(earlyPythonWaitAfterAttempt));
+ const actual=process.cwd(),directory=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-real-provider-chain-'));
+ await fs.chmod(directory,0o700);
+ const actualHash='f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4',fixtureHash=hash(queueBody);
+ if(substituteQueueHash){assert.equal(queueBody.length,189);assert.ok(Buffer.from(queueBody).toString('utf8').startsWith('EXPLICIT OFFLINE'));
+  assert.notEqual(fixtureHash,actualHash);}
+ const policyPath=path.join(actual,'scripts/catalog-next/georgia-provider-capture.mjs'),pythonPath=path.join(actual,'scripts/catalog-next/georgia-autopapa-provider-host.py'),
+  workerPath=path.join(actual,'scripts/catalog-next/georgia-complete-source-host-worker.mjs');
+ const originals=new Map(await Promise.all([policyPath,pythonPath,workerPath,path.join(actual,'scripts/catalog-next/georgia-autopapa-provider-ssh.mjs')]
+  .map(async filename=>[filename,await fs.readFile(filename)])));
+ try{
+  let substitutions=0;
+  const built=await build({entryPoints:[workerPath],bundle:true,platform:'node',format:'esm',target:'node24',write:false,logLevel:'silent',
+   plugins:substituteQueueHash?[{name:'explicit-offline-policy-hash-only',setup(builder){builder.onLoad({filter:/georgia-provider-capture\.mjs$/},args=>{
+    assert.equal(args.path,policyPath);const text=originals.get(policyPath).toString();assert.equal(text.split(actualHash).length,2);substitutions++;
+    return {contents:text.replace(actualHash,fixtureHash),loader:'js',resolveDir:path.dirname(policyPath)};
+   });}}]:[]});
+  assert.equal(substitutions,substituteQueueHash?1:0);
+  const pythonText=originals.get(pythonPath).toString();assert.equal(pythonText.split(actualHash).length,2);
+  const python=Buffer.from(substituteQueueHash?pythonText.replace(actualHash,fixtureHash):pythonText),worker=Buffer.from(built.outputFiles[0].contents);
+  const bodies=[Buffer.from('unused-node-pin'),worker,python];
+  if(callerProfile!=='autopapa-source')bodies.push(await fs.readFile(path.join(actual,'scripts/catalog-next/georgia-myauto-source-host.py')));
+  const binding=callerProfile==='autopapa-source'?syntheticAutoPapaHostBinding():syntheticHostBinding();
+  if(callerProfile==='cycle')Object.assign(binding,{workflow:CYCLE.workflow,job:CYCLE.job,operation:CYCLE.operation,
+   invocation:{version:1,event:'schedule',sourceSha:binding.identity.revision,approvedSourceSha:binding.identity.revision,action:'cycle'}});
+  binding.files=binding.files.map((row,index)=>({...row,bytes:bodies[index].length,sha256:hash(bodies[index])}));
+  for(let i=1;i<bodies.length;i++)await fs.writeFile(path.join(directory,binding.files[i].name),bodies[i],{mode:0o400});
+  const encodeResponse=row=>({status:row.status,contentType:row.contentType??'text/html',bodyBase64:Buffer.from(row.body??queueBody).toString('base64')});
+  const config={binding,packageSha256:bindingDigest(binding),callerProfile,stopDuringWait,earlyPythonWaitAfterAttempt,handshakeOverride,
+   responses:{[IDS[0]]:responses.map(encodeResponse),[IDS[1]]:[encodeResponse({status:200,contentType:'application/json',body:myAutoJson({page:1,total:1})})]}};
+  await fs.writeFile(path.join(directory,'fixture-config.json'),JSON.stringify(config),{mode:0o600});
+  await fs.writeFile(path.join(directory,'python-clock.txt'),'0',{mode:0o600});
+  const boundary=String.raw`import base64 as _b64, hashlib as _hashlib, http.client as _http, json as _json, pathlib as _pathlib, socket as _socket, time as _time
+_base = _pathlib.Path.cwd()
+_config = _json.loads((_base / "fixture-config.json").read_text())
+_specs = _config["responses"][_offline_source]
+_events = _base / ("http-events-" + _offline_source + ".jsonl")
+_count = 0
+def _clock():
+    return float((_base / "python-clock.txt").read_text())
+def _blocked(*_args, **_kwargs):
+    raise AssertionError("offline_socket_boundary")
+_socket.create_connection = _blocked
+_socket.socket = _blocked
+_time.monotonic = _clock
+class _Response:
+    def __init__(self, spec):
+        self.status = spec["status"]
+        self.length = 0
+        self.spec = spec
+    def getheader(self, name):
+        assert name == "content-type"
+        return self.spec["contentType"]
+    def read(self, maximum):
+        return _b64.b64decode(self.spec["bodyBase64"], validate=True)[:maximum]
+class _Connection:
+    def __init__(self, host, port, timeout):
+        expected = "autopapa.ge" if _offline_source == "autopapa_georgia_open" else "api2.myauto.ge"
+        assert host == expected and port == 443 and timeout == 25
+        self.spec = None
+    def request(self, method, target, headers):
+        global _count
+        assert method == "GET" and headers == HEADERS
+        assert target.startswith(QUERY_PREFIX) and target[len(QUERY_PREFIX):].isdigit()
+        _count += 1
+        assert _count <= len(_specs), "unexpected_outbound_get"
+        self.spec = _specs[_count - 1]
+        row = {"sequence": _count, "sourceId": _offline_source, "pageNumber": int(target[len(QUERY_PREFIX):]),
+            "httpStatus": self.spec["status"], "monotonicSeconds": _clock()}
+        with _events.open("a") as output:
+            output.write(_json.dumps(row, separators=(",", ":")) + "\n")
+    def getresponse(self):
+        if self.spec["status"] is None:
+            raise OSError("offline_transport_failure")
+        return _Response(self.spec)
+    def close(self):
+        pass
+_http.HTTPSConnection = _Connection
+`;
+  await fs.writeFile(path.join(directory,'offline-http-clock.py'),boundary,{mode:0o400});
+  const fixtureUrl=pathToFileURL(path.join(actual,'tests/helpers/georgia-host-source-fixture.mjs')).href;
+  const stateUrl=pathToFileURL(path.join(actual,'scripts/catalog-next/parser-market-state.mjs')).href;
+  const harness=`import fs from 'node:fs/promises';
+import path from 'node:path';
+import cp from 'node:child_process';
+import {syncBuiltinESMExports} from 'node:module';
+import {hostCaptureFixture} from ${JSON.stringify(fixtureUrl)};
+import {parserMarketStateModel} from ${JSON.stringify(stateUrl)};
+import {runGeorgiaHostCapture} from './worker.mjs';
+const config=JSON.parse(await fs.readFile('fixture-config.json','utf8')),actualSpawn=cp.spawn,spawned=[],children=[],cleanupFallbacks=[];
+cp.spawn=(file,args,options)=>{
+ if(file!=='/usr/bin/python3'||args[0]!=='-I'||args[1]!=='-B'||args[2]!=='-c')throw Error('fixture_spawn_scope');
+ const index=config.binding.files.findIndex((row,index)=>index>=2&&args[3].includes(row.sha256));
+ if(index<2)throw Error('fixture_program_pin');
+ const sourceId=index===2?'autopapa_georgia_open':'myauto_georgia_list',next=[...args];
+ const originalProfileArgs=args.slice(4);
+ if(sourceId==='autopapa_georgia_open'&&config.handshakeOverride==='legacy')next.splice(4);
+ if(sourceId==='autopapa_georgia_open'&&config.handshakeOverride==='unknown')next.splice(4,99,'--retry-profile=unknown');
+ const prefix='_offline_source='+JSON.stringify(sourceId)+';exec(compile(open("offline-http-clock.py","rb").read(),"<offline-http-clock>","exec"));';
+ next[3]=prefix+args[3];
+ const child=actualSpawn(file,next,options),row={sourceId,pid:child.pid,originalProfileArgs,executedProfileArgs:next.slice(4),closed:false,exitCode:null,signal:null};
+ spawned.push(row);children.push(child);child.once('close',(code,signal)=>{row.closed=true;row.exitCode=code;row.signal=signal;});return child;
+};
+syncBuiltinESMExports();
+const f=hostCaptureFixture({pages:1}),pauses=[],stop=new AbortController();
+Object.assign(f.args,{binding:config.binding,packageSha256:config.packageSha256,signal:stop.signal});
+delete f.args.openProvider;
+if(config.callerProfile==='autopapa-source')f.controls.sources.myauto_georgia_list.enabled=false;
+if(config.callerProfile==='cycle'){
+ const model=parserMarketStateModel('georgia'),lease={version:1,kind:'georgia-lease-v1',market:'georgia',epoch:7,status:'held',owner:config.binding.identity,
+  nonce:'fa'.repeat(16),expiresAt:new Date(f.time()+900000).toISOString()};
+ f.objects.set(model.keys.lease,model.bytes(lease));f.args.cycleLease={owner:lease.owner,epoch:lease.epoch,nonce:lease.nonce};
+ f.args.nativeAuthority=async()=>{f.events.push({kind:'native'});return {checkedAt:f.args.now()};};
+}
+const readEvents=async sourceId=>{try{return (await fs.readFile('http-events-'+sourceId+'.jsonl','utf8')).trim().split('\\n').filter(Boolean).map(JSON.parse);}
+ catch(error){if(error.code==='ENOENT')return [];throw error;}};
+let pythonMilliseconds=0,reduced=false,stoppedAt=null;
+f.args.pause=async ms=>{
+ const attempts=(await readEvents('autopapa_georgia_open')).length;pauses.push({ms,afterAttempt:attempts});f.advance(ms);
+ let part=ms;if(config.earlyPythonWaitAfterAttempt===attempts&&!reduced){part-=1;reduced=true;}
+ pythonMilliseconds+=part;await fs.writeFile('python-clock.txt',String(pythonMilliseconds/1000));
+ if(config.stopDuringWait?.attempt===attempts){stoppedAt=f.events.length;
+  if(config.stopDuringWait.kind==='owner')f.controls.sources.autopapa_georgia_open.enabled=false;else stop.abort();}
+};
+let report,fatal=null;
+try{report=await runGeorgiaHostCapture(f.args);}catch(error){fatal=/^[a-z0-9_]+$/.test(error.message)?error.message:'fixture_unclassified_failure';}
+finally{
+ for(let i=0;i<children.length;i++)if(!spawned[i].closed){cleanupFallbacks.push(spawned[i].sourceId);const done=new Promise(resolve=>children[i].once('close',resolve));children[i].kill('SIGKILL');await done;}
+ cp.spawn=actualSpawn;syncBuiltinESMExports();
+}
+const httpEvents=(await Promise.all(['autopapa_georgia_open','myauto_georgia_list'].map(readEvents))).flat();
+const objects=[...f.objects].map(([key,bytes])=>({key,bytes:bytes.length}));
+const providerInvocations=[...f.objects].filter(([key])=>key.endsWith('/invocation.json')&&key.includes('/providers/')).map(([key,bytes])=>{
+ const value=JSON.parse(bytes);return {key,sourceId:value.sourceId,scopeSha256:value.scopeSha256,retryPolicy:value.scope.retryPolicy};});
+process.stdout.write(JSON.stringify({report,fatal,progress:f.progress,events:f.events,objects,providerInvocations,httpEvents,pauses,spawned,cleanupFallbacks,stoppedAt})+'\\n');
+`;
+  await fs.writeFile(path.join(directory,'harness.mjs'),harness,{mode:0o600});
+  const {stdout}=await execute(process.execPath,['--import',import.meta.resolve('tsx'),'--import',pathToFileURL(path.join(actual,'tests/helpers/offline-fetch.mjs')).href,
+   path.join(directory,'harness.mjs')],{cwd:directory,env:{PATH:process.env.PATH,LANG:'C.UTF-8'},maxBuffer:4*1024*1024,timeout:45000});
+  const result=JSON.parse(stdout);assert.equal(result.fatal,null);assert.deepEqual(result.cleanupFallbacks,[]);
+  assert.ok(result.spawned.length>0&&result.spawned.every(row=>row.closed));
+  for(const [filename,bytes]of originals)assert.ok((await fs.readFile(filename)).equals(bytes),'fixture did not change production bytes');
+  return {...result,fixture:{substituteQueueHash,policySubstitutions:substitutions,pythonSubstitutions:substituteQueueHash?1:0,
+   sourceFiles:[...originals].map(([filename,bytes])=>({path:path.relative(actual,filename),bytes:bytes.length,sha256:hash(bytes)})),
+   executedPythonSha256:hash(python),executedBundleSha256:hash(worker)}};
+ }finally{await fs.rm(directory,{recursive:true,force:true});}
+}

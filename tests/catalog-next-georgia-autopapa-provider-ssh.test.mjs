@@ -14,6 +14,7 @@ import {GeorgiaAutoPapaProviderSshSession,createAutoPapaProviderRequest,openAuto
 import {collectAutoPapaProviderSource,openAutoPapaProviderSource} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
 import {parserProviderSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
 import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
+import {AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,AUTOPAPA_QUEUE_FULL_RETRY_POLICY} from '../scripts/catalog-next/georgia-provider-capture.mjs';
 
 const execute=promisify(execFile),hash=value=>createHash('sha256').update(value).digest('hex');
 const options={method:'GET',headers:AUTOPAPA_HEADERS,redirect:'manual',credentials:'omit',cache:'no-store'};
@@ -84,9 +85,12 @@ test('wrong sequence/attempt, altered body, unknown errors, trailing and truncat
   }
 });
 test('Python and JS share the fixed public2015 URL, header and retry policy',async()=>{
-  const code="import runpy,json;v=runpy.run_path('scripts/catalog-next/georgia-autopapa-provider-host.py');print(json.dumps({'url':'https://'+v['HOST']+v['QUERY_PREFIX']+'1','headers':v['HEADERS'],'retry':sorted(v['TRANSIENT_STATUSES']),'delays':v['RETRY_DELAYS']}))";
+  const code="import runpy,json;v=runpy.run_path('scripts/catalog-next/georgia-autopapa-provider-host.py');print(json.dumps({'url':'https://'+v['HOST']+v['QUERY_PREFIX']+'1','headers':v['HEADERS'],'retry':sorted(v['TRANSIENT_STATUSES']),'delays':v['RETRY_DELAYS'],'queueProfile':v['QUEUE_RETRY_PROFILE'],'queueFlag':v['QUEUE_PROFILE_FLAG'],'queueSha256':v['QUEUE_BODY_SHA256'],'queueDelays':v['QUEUE_RETRY_DELAYS']}))";
   const value=JSON.parse((await execute('python3',['-I','-B','-c',code])).stdout);assert.equal(value.url,autoPapaSourceUrl(1));assert.deepEqual(value.headers,AUTOPAPA_HEADERS);
   assert.deepEqual(value.retry,[502,503,504]);assert.deepEqual(value.delays,[30,90]);
+  assert.equal(value.queueProfile,AUTOPAPA_QUEUE_FULL_RETRY_PROFILE);assert.equal(value.queueFlag,'--retry-profile='+AUTOPAPA_QUEUE_FULL_RETRY_PROFILE);
+  assert.equal(value.queueSha256,AUTOPAPA_QUEUE_FULL_RETRY_POLICY.exactBody.sha256);
+  assert.deepEqual(value.queueDelays,AUTOPAPA_QUEUE_FULL_RETRY_POLICY.exactBody.delaysMs.map(ms=>ms/1000));
 });
 test('SSH sends exact new provider Python bytes under existing host pin and deletes its private key before returning',async()=>{
   const directory=await fs.mkdtemp(path.join(os.tmpdir(),'autopapa-provider-ssh-test-'));
@@ -99,9 +103,34 @@ test('SSH sends exact new provider Python bytes under existing host pin and dele
       assert.equal(command,'/usr/bin/ssh');assert.equal(args.at(-2),'root@151.248.113.177');assert.ok(args.includes('StrictHostKeyChecking=yes'));
       assert.ok(args.includes('ClearAllForwardings=yes'));assert.ok(args.includes('ForwardAgent=no'));assert.ok(args.at(-1).includes(hash(program)));
       assert.deepEqual(settings.env,{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'});const key=args[args.indexOf('-i')+1];assert.equal(statSync(key).mode&0o777,0o600);
+      assert.doesNotMatch(args.at(-1),/--retry-profile/);
       assert.equal(readFileSync(key,'utf8'),'PRIVATE_KEY\n');assert.doesNotMatch(JSON.stringify([args,settings]),/PRIVATE_KEY/);return f.child;
     }});assert.deepEqual(f.inputs[0],program);assert.deepEqual(await fs.readdir(work),[]);await session.close();
     await fs.appendFile(path.join(root,'docs/operations/regcloud-staging-known-hosts'),'changed');
     await assert.rejects(openAutoPapaProviderSsh({root,directory:work,privateKey:'PRIVATE',spawnImpl:()=>assert.fail()}),/host_pin/);
   }finally{await fs.rm(directory,{recursive:true,force:true});}
+});
+
+test('session retry profile is immutable and wrapper cannot negotiate a mutable/accessor or unknown profile',async()=>{
+ const f=child((command,process)=>process.stdout.write(frame({id:command.id,ok:true,result:{closed:true,attemptedRequests:0}}))),
+  session=new GeorgiaAutoPapaProviderSshSession(f.child,{retryProfile:AUTOPAPA_QUEUE_FULL_RETRY_PROFILE});
+ assert.deepEqual(Object.getOwnPropertyDescriptor(session,'retryProfile'),{value:AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,writable:false,enumerable:true,configurable:false});
+ assert.throws(()=>{session.retryProfile=undefined;},TypeError);assert.throws(()=>Object.defineProperty(session,'retryProfile',{value:undefined}),TypeError);
+ f.child.stdout.write(frame({version:2,kind:'georgia-autopapa-provider-host-ready-v2',retryProfile:AUTOPAPA_QUEUE_FULL_RETRY_PROFILE}));
+ await session.ready;assert.equal(typeof createAutoPapaProviderRequest(session),'function');await session.close();
+ let getterReads=0,calls=0;const fake={call:async()=>calls++};Object.defineProperty(fake,'retryProfile',{get(){getterReads++;return AUTOPAPA_QUEUE_FULL_RETRY_PROFILE;}});
+ assert.throws(()=>createAutoPapaProviderRequest(fake),/retry_profile/);assert.equal(getterReads,0);assert.equal(calls,0);
+ assert.throws(()=>createAutoPapaProviderRequest({call:async()=>calls++,retryProfile:AUTOPAPA_QUEUE_FULL_RETRY_PROFILE}),/retry_profile/);
+ const unknown=child(()=>assert.fail());assert.throws(()=>new GeorgiaAutoPapaProviderSshSession(unknown.child,{retryProfile:'custom'}),/retry_profile/);
+});
+
+test('READY must exactly match the selected closed profile before any request frame',async()=>{
+ for(const [retryProfile,ready]of [
+  [undefined,{version:2,kind:'georgia-autopapa-provider-host-ready-v2',retryProfile:AUTOPAPA_QUEUE_FULL_RETRY_PROFILE}],
+  [AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,{version:2,kind:'georgia-autopapa-provider-host-ready-v2'}],
+  [AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,{version:2,kind:'georgia-autopapa-provider-host-ready-v2',retryProfile:'custom'}],
+  [AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,{version:2,kind:'georgia-autopapa-provider-host-ready-v2',retryProfile:AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,maximumAttempts:99}]]){
+   const f=child(()=>assert.fail('no request before a matched READY')),session=new GeorgiaAutoPapaProviderSshSession(f.child,{retryProfile});
+   f.child.stdout.write(frame(ready));await assert.rejects(session.ready,/ready/);await session.exited;assert.equal(f.commands.length,0);
+  }
 });

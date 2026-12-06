@@ -16,7 +16,8 @@ import {verifyAutoPapaSourceInvocation} from '../scripts/catalog-next/georgia-au
 import {parserSourceRoot,parserProviderSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
 import {AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256,AUTOPAPA_PROVIDER_SCOPE_SHA256} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
 import {AUTOPAPA_QUEUE_FULL_RETRY_POLICY} from '../scripts/catalog-next/georgia-provider-capture.mjs';
-import {hostCaptureFixture,hostNativeFixture,syntheticAutoPapaHostBinding,bindingDigest} from './helpers/georgia-host-source-fixture.mjs';
+import {hostCaptureFixture,hostNativeFixture,syntheticAutoPapaHostBinding,bindingDigest,runGeorgiaRealAutoPapaHostFixture} from './helpers/georgia-host-source-fixture.mjs';
+import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
 
 function fixture(options){const f=hostCaptureFixture(options),binding=syntheticAutoPapaHostBinding();
  Object.assign(f.binding,binding);f.packageSha256=bindingDigest(f.binding);f.args.packageSha256=f.packageSha256;
@@ -257,5 +258,93 @@ test('isolated exact-body hash fixture exercises patient host retries, full priv
   assert.equal([...f.objects.keys()].some(key=>key.endsWith('/collection.json')),false);
   assert.equal(f.events.filter(row=>row.kind==='close').length,1);
   assert.equal(r.errorCode,mode==='owner'?'georgia_host_source_owner_disabled':'georgia_host_source_cancelled');
+ });
+});
+
+const REAL_QUEUE_FIXTURE=Buffer.from('EXPLICIT OFFLINE REAL TRANSPORT QUEUE FIXTURE'.padEnd(189,'.'));
+const realQueue=options=>runGeorgiaRealAutoPapaHostFixture({queueBody:REAL_QUEUE_FIXTURE,substituteQueueHash:true,
+ responses:[...Array.from({length:4},()=>({status:503})),{status:200,body:autoPapaHtml({last:1})}],...options});
+
+test('default host provider executes five real framed Python request_page calls and fully replays their private raw/receipts',async()=>{
+ const f=await realQueue(),r=f.report;assert.equal(r.passed,true,JSON.stringify(r));
+ assert.equal(r.sourceRequests,5);assert.equal(r.requestCount,5);assert.equal(r.pageCount,1);assert.equal(r.verifiedSourceObjects,12);
+ assert.deepEqual(f.httpEvents.map(row=>[row.pageNumber,row.httpStatus,row.monotonicSeconds]),[[1,503,0],[1,503,30],[1,503,120],[1,503,420],[1,200,1020]]);
+ assert.deepEqual(f.pauses.map(row=>row.ms),Array(34).fill(30000));assert.equal(r.marketCoverageComplete,false);assert.equal(r.myautoRequests,0);
+ assert.equal(f.spawned.length,1);assert.equal(f.spawned[0].closed,true);assert.equal(f.spawned[0].exitCode,0);
+ assert.deepEqual(f.spawned[0].originalProfileArgs,['--retry-profile=autopapa-exact-queue-full-v1']);
+ assert.deepEqual(f.spawned[0].executedProfileArgs,f.spawned[0].originalProfileArgs);assert.deepEqual(f.cleanupFallbacks,[]);
+ assert.equal(f.fixture.policySubstitutions,1);assert.equal(f.fixture.pythonSubstitutions,1);
+ const root=r.sourceReference.sourceRoot,collectionAt=f.events.findIndex(row=>row.kind==='put'&&row.key===root+'collection.json');
+ for(let sequence=1;sequence<=5;sequence++)for(const tail of ['raw/autopapa-list/'+sequence+'.bin','response-receipts/autopapa-list/'+sequence+'.json']){
+  assert.ok(f.events.slice(collectionAt+1).some(row=>row.kind==='acl'&&row.key===root+tail));
+  assert.ok(f.events.slice(collectionAt+1).some(row=>row.kind==='read'&&row.key===root+tail));
+ }
+ assert.doesNotMatch(JSON.stringify(f),/EXPLICIT OFFLINE REAL TRANSPORT|OFFLINE_PRIVATE_KEY|bodyBase64/);
+});
+
+test('real transport queue exhaustion stops after five HTTP callbacks without a sixth GET or collection',async()=>{
+ const f=await realQueue({responses:Array.from({length:5},()=>({status:503}))});
+ assert.equal(f.report.passed,false);assert.equal(f.report.errorCode,'georgia_provider_capture_http_status');
+ assert.equal(f.httpEvents.length,5);assert.equal(f.report.sourceRequests,5);assert.equal(f.objects.length,11);
+ assert.equal(f.progress.at(-1).attemptNumber,5);assert.equal(f.progress.at(-1).retry.reason,'attempts_exhausted');
+ assert.equal(f.objects.some(row=>row.key.endsWith('/collection.json')),false);assert.equal(f.spawned[0].exitCode,0);
+});
+
+test('real request_page preserves mixed generic/refusal frames on attempts4/5 and never permits another HTTP callback',async t=>{
+ for(const attempt of [4,5])for(const [name,last]of [
+  ['other503',{status:503,body:Buffer.from('different transient body')}],['wrong_mime',{status:503,contentType:'text/plain'}],
+  ['502',{status:502}],['401',{status:401}],['403',{status:403}]])await t.test(name+'_attempt'+attempt,async()=>{
+  const f=await realQueue({responses:[...Array.from({length:attempt-1},()=>({status:503})),last]});
+  assert.equal(f.report.passed,false);assert.equal(f.report.errorCode,'georgia_provider_capture_http_status');
+  assert.equal(f.httpEvents.length,attempt);assert.equal(f.report.sourceRequests,attempt);assert.equal(f.objects.length,1+2*attempt);
+  assert.equal(f.progress.at(-1).attemptNumber,attempt);assert.equal(f.progress.at(-1).httpStatus,last.status);
+  assert.equal(f.progress.at(-1).retry.allowed,false);assert.equal(f.objects.some(row=>row.key.endsWith('/collection.json')),false);
+  assert.equal(f.spawned[0].exitCode,0);
+ });
+});
+
+test('real Python monotonic gate rejects an early300/600-second retry before the next HTTP callback',async t=>{
+ for(const attempt of [3,4])await t.test('after_attempt'+attempt,async()=>{
+  const f=await realQueue({earlyPythonWaitAfterAttempt:attempt});
+  assert.equal(f.report.passed,false);assert.equal(f.report.errorCode,'georgia_provider_capture_request_failed');
+  assert.equal(f.httpEvents.length,attempt);assert.equal(f.report.sourceRequests,attempt+1);
+  assert.equal(f.progress.at(-1).retry.reason,'transport_unverified');assert.equal(f.progress.at(-1).httpStatus,undefined);
+  assert.equal(f.objects.some(row=>row.key.endsWith('/collection.json')),false);assert.ok(f.spawned[0].closed);assert.deepEqual(f.cleanupFallbacks,[]);
+ });
+});
+
+test('real provider child is reaped on owner revocation or cancellation during both patient waits',async t=>{
+ for(const attempt of [3,4])for(const kind of ['owner','cancel'])await t.test(kind+'_after_attempt'+attempt,async()=>{
+  const f=await realQueue({stopDuringWait:{attempt,kind}});assert.equal(f.report.passed,false);assert.equal(f.httpEvents.length,attempt);
+  assert.equal(f.report.sourceRequests,attempt);assert.equal(f.report.errorCode,kind==='owner'?'georgia_host_source_owner_disabled':'georgia_host_source_cancelled');
+  assert.ok(f.stoppedAt!==null);assert.equal(f.events.slice(f.stoppedAt).some(row=>['source','put'].includes(row.kind)),false);
+  assert.equal(f.objects.some(row=>row.key.endsWith('/collection.json')),false);assert.ok(f.spawned[0].closed);assert.deepEqual(f.cleanupFallbacks,[]);
+ });
+});
+
+test('real child READY profile mismatch and unknown fixed flag stop before GET and require no fixture cleanup',async t=>{
+ for(const handshakeOverride of ['legacy','unknown'])await t.test(handshakeOverride,async()=>{
+  const f=await realQueue({handshakeOverride,responses:[{status:503}]});
+  assert.equal(f.report.passed,false);assert.equal(f.report.sourceRequests,0);assert.equal(f.httpEvents.length,0);
+  assert.equal(f.objects.length,2);assert.ok(f.objects.some(row=>row.key.endsWith('/invocation.json')));
+  assert.ok(f.objects.some(row=>row.key.endsWith('/response-receipts/autopapa-list/1.json')));
+  assert.equal(f.objects.some(row=>row.key.includes('/raw/')||row.key.endsWith('/collection.json')),false);
+  assert.equal(f.progress.at(-1).retry.reason,'transport_unverified');assert.equal(f.progress.at(-1).httpStatus,undefined);
+  assert.ok(f.spawned[0].closed);assert.deepEqual(f.cleanupFallbacks,[]);
+  assert.equal(f.report.errorCode,'georgia_provider_capture_request_failed');
+ });
+});
+
+test('actual complete/cycle callers keep old scope, old READY and exactly three AutoPapa HTTP attempts',async t=>{
+ for(const callerProfile of ['complete-source','cycle'])await t.test(callerProfile,async()=>{
+  const f=await realQueue({callerProfile,responses:Array.from({length:3},()=>({status:503}))});
+  assert.equal(f.report.passed,false);assert.equal(f.report.errorCode,'georgia_provider_capture_http_status');
+  const http=f.httpEvents.filter(row=>row.sourceId===IDS[0]);assert.equal(http.length,3);
+  assert.deepEqual(http.map(row=>row.monotonicSeconds),[0,30,120]);
+  assert.deepEqual(f.spawned.find(row=>row.sourceId===IDS[0]).originalProfileArgs,[]);
+  assert.deepEqual(f.spawned.find(row=>row.sourceId===IDS[0]).executedProfileArgs,[]);
+  assert.equal(f.providerInvocations.find(row=>row.sourceId===IDS[0]).scopeSha256,AUTOPAPA_PROVIDER_SCOPE_SHA256);
+  assert.deepEqual(f.providerInvocations.find(row=>row.sourceId===IDS[0]).retryPolicy,AUTOPAPA_QUEUE_FULL_RETRY_POLICY.generic);
+  assert.ok(f.spawned.every(row=>row.closed));assert.deepEqual(f.cleanupFallbacks,[]);
  });
 });

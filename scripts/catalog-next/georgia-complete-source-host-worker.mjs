@@ -10,6 +10,7 @@ import {createParserSourceStorage,parserSourceRoot,parserProviderSourceRoot} fro
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {collectCompleteGeorgiaSavedSource,enumerateCompleteGeorgiaSourceObjects} from './georgia-complete-source.mjs';
 import {collectAutoPapaQueueProviderSource,openAutoPapaProviderSource} from './georgia-autopapa-provider-source.mjs';
+import {AUTOPAPA_QUEUE_FULL_RETRY_PROFILE} from './georgia-provider-capture.mjs';
 import {validateCollectionControls} from '../../apps/web/lib/catalog/collection-controls.ts';
 import {collectionEnabled} from '../../apps/web/lib/catalog/collection-controls-schema.ts';
 import {GeorgiaAutoPapaProviderSshSession,createAutoPapaProviderRequest} from './georgia-autopapa-provider-ssh.mjs';
@@ -84,24 +85,27 @@ export function createGeorgiaHostRegFetch({identity,binding,cycleLease,fetcher=g
  };
 }
 
-/** Exact same provider programs and framed session validators, now connected
- * by local pipes inside the same pinned host. No request rule is changed. */
+/** The validated provider-only binding selects one fixed retry profile. Other
+ * callers keep the original transport profile; no request URL/header changes. */
 export async function openGeorgiaLocalProvider({sourceId,binding,directory=process.cwd(),spawnImpl=spawn}){
  validateGeorgiaHostBinding(binding);need(georgiaHostSourceIds(binding).includes(sourceId),'provider_scope');
  const index=IDS.indexOf(sourceId),file=binding.files[index+2];
  const program=await fs.readFile(path.join(directory,file.name));need(program.length===file.bytes&&hash(program)===file.sha256,'provider_program');
  const bootstrap='import hashlib,sys;raw=sys.stdin.buffer.read('+program.length+');assert len(raw)=='+program.length
   +';assert hashlib.sha256(raw).hexdigest()=='+JSON.stringify(file.sha256)+';exec(compile(raw,"<exact-georgia-provider>","exec"))';
- const child=spawnImpl('/usr/bin/python3',['-I','-B','-c',bootstrap],{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','pipe']});
- const session=index===0?new GeorgiaAutoPapaProviderSshSession(child):new GeorgiaMyAutoSourceSshSession(child);
+ const retryProfile=index===0&&georgiaHostIsAutoPapa(binding)?AUTOPAPA_QUEUE_FULL_RETRY_PROFILE:undefined;
+ const args=['-I','-B','-c',bootstrap,...(retryProfile===undefined?[]:['--retry-profile='+retryProfile])];
+ const child=spawnImpl('/usr/bin/python3',args,{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','pipe']});
+ const session=index===0?new GeorgiaAutoPapaProviderSshSession(child,{retryProfile}):new GeorgiaMyAutoSourceSshSession(child);
+ const reap=async()=>{
+  if(session.exitCode===null){session.abort();let kill;try{await Promise.race([session.exited,new Promise(resolve=>{
+   kill=setTimeout(()=>{child.kill('SIGKILL');resolve();},2000);})]);}finally{clearTimeout(kill);}
+   await session.exited;}
+ };
  const timer=setTimeout(()=>session.abort(Error('georgia_host_source_provider_start_timeout')),30000);
- try{await session.write(program);await session.ready;}catch(error){session.abort();throw error;}finally{clearTimeout(timer);}
+ try{await session.write(program);await session.ready;}catch(error){await reap();throw error;}finally{clearTimeout(timer);}
  return {request:index===0?createAutoPapaProviderRequest(session):createMyAutoSourceRequest(session),async close(){
-  try{await session.close();}finally{
-   if(session.exitCode===null){session.abort();let kill;try{await Promise.race([session.exited,new Promise(resolve=>{
-    kill=setTimeout(()=>{child.kill('SIGKILL');resolve();},2000);})]);}finally{clearTimeout(kill);}
-    await session.exited;}
-  }
+  try{await session.close();}finally{await reap();}
  }};
 }
 

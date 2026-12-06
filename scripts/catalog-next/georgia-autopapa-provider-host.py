@@ -2,9 +2,11 @@
 
 The controller retains each binary response before deciding whether to advance
 the observed next chain or retry a transient 502/503/504. This process never
-parses the body. It independently limits retries to three HTTP attempts, checks
-the prior response digests and enforces 30/90 second monotonic delays. No host
-catalog operation, redirects, authentication, cookies or proxy exists here.
+parses the body. The default profile independently limits retries to three HTTP
+attempts and 30/90 second delays. One fixed profile permits five attempts only
+after the exact known queue-full response, with 30/90/300/600 second monotonic
+delays. No host catalog operation, redirects, authentication, cookies or proxy
+exists here.
 """
 import hashlib
 import http.client
@@ -29,6 +31,10 @@ HEADERS = {
 CONTENT_TYPES = frozenset(["text/html", "application/xhtml+xml", "application/json", "text/plain", "application/octet-stream"])
 TRANSIENT_STATUSES = frozenset([502, 503, 504])
 RETRY_DELAYS = (30, 90)
+QUEUE_RETRY_PROFILE = "autopapa-exact-queue-full-v1"
+QUEUE_PROFILE_FLAG = "--retry-profile=" + QUEUE_RETRY_PROFILE
+QUEUE_RETRY_DELAYS = (30, 90, 300, 600)
+QUEUE_BODY_SHA256 = "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4"
 
 
 class SourceError(Exception):
@@ -50,6 +56,26 @@ def positive(value):
 
 def encoded(value):
     return json.dumps(value, separators=(",", ":")).encode("ascii") + b"\n"
+
+
+def checked_retry_profile(value):
+    need(value is None or value == QUEUE_RETRY_PROFILE, "retry_profile")
+    return value
+
+
+def retry_profile_from_args(args):
+    need(args == [] or args == [QUEUE_PROFILE_FLAG], "retry_profile")
+    return QUEUE_RETRY_PROFILE if args else None
+
+
+def retry_policy(response, profile):
+    # These digests describe the exact bytes returned by request_page. This is
+    # a restrictive next-command gate, not parsing or an autonomous HTTP retry.
+    if (profile == QUEUE_RETRY_PROFILE and response["httpStatus"] == 503
+            and response["contentType"] == "text/html" and response["bodyBytes"] == 189
+            and response["bodySha256"] == QUEUE_BODY_SHA256):
+        return 5, QUEUE_RETRY_DELAYS
+    return 3, RETRY_DELAYS
 
 
 def deadline(_signum, _frame):
@@ -95,8 +121,12 @@ def send(output, row, body=b""):
     output.flush()
 
 
-def serve(input_stream, output_stream, request=request_page, monotonic=time.monotonic):
-    send(output_stream, {"version": 2, "kind": READY_KIND})
+def serve(input_stream, output_stream, request=request_page, monotonic=time.monotonic, *, retry_profile=None):
+    checked_retry_profile(retry_profile)
+    ready = {"version": 2, "kind": READY_KIND}
+    if retry_profile is not None:
+        ready["retryProfile"] = retry_profile
+    send(output_stream, ready)
     sequence, attempted_requests, last, failed, received_at = 0, 0, None, False, None
     while True:
         raw = input_stream.readline(MAX_COMMAND + 1)
@@ -129,9 +159,10 @@ def serve(input_stream, output_stream, request=request_page, monotonic=time.mono
                 if last["httpStatus"] == 200:
                     need(params["pageNumber"] == last["pageNumber"] + 1 and params["attemptNumber"] == 1, "page_sequence")
                 else:
-                    need(last["httpStatus"] in TRANSIENT_STATUSES and last["attemptNumber"] < 3, "previous_response")
+                    maximum, delays = retry_policy(last, retry_profile)
+                    need(last["httpStatus"] in TRANSIENT_STATUSES and last["attemptNumber"] < maximum, "previous_response")
                     need(params["pageNumber"] == last["pageNumber"] and params["attemptNumber"] == last["attemptNumber"] + 1, "retry_sequence")
-                    need(monotonic() - received_at >= RETRY_DELAYS[last["attemptNumber"] - 1], "retry_delay")
+                    need(monotonic() - received_at >= delays[last["attemptNumber"] - 1], "retry_delay")
             attempted_requests += 1
             failed = True
             response, body = request(params["pageNumber"])
@@ -139,7 +170,8 @@ def serve(input_stream, output_stream, request=request_page, monotonic=time.mono
                 "requestSequence": attempted_requests, "requestUrl": response["requestUrl"], "httpStatus": response["httpStatus"],
                 "contentType": response["contentType"], "bodyBytes": response["bodyBytes"], "bodySha256": response["bodySha256"]}
             received_at = monotonic()
-            failed = last["httpStatus"] != 200 and not (last["httpStatus"] in TRANSIENT_STATUSES and last["attemptNumber"] < 3)
+            maximum, _delays = retry_policy(last, retry_profile)
+            failed = last["httpStatus"] != 200 and not (last["httpStatus"] in TRANSIENT_STATUSES and last["attemptNumber"] < maximum)
             send(output_stream, {"id": request_id, "ok": True, "result": last}, body)
         except SourceError as error:
             send(output_stream, {"id": request_id, "ok": False, "error": str(error)})
@@ -149,4 +181,8 @@ def serve(input_stream, output_stream, request=request_page, monotonic=time.mono
 
 
 if __name__ == "__main__":
-    raise SystemExit(serve(sys.stdin.buffer, sys.stdout.buffer))
+    try:
+        profile = retry_profile_from_args(sys.argv[1:])
+    except SourceError:
+        raise SystemExit(2) from None
+    raise SystemExit(serve(sys.stdin.buffer, sys.stdout.buffer, retry_profile=profile))

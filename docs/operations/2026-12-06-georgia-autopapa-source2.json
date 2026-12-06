@@ -1,12 +1,12 @@
 {
   "version": 1,
   "kind": "georgia-autopapa-native-source2-evidence-v1",
-  "status": "native_source_stage_running",
-  "observedAt": "2026-12-06T04:49:00Z",
+  "status": "failed_internal_collector_transport_policy_mismatch",
+  "timezone": "Asia/Krasnoyarsk",
   "runId": "47609950109",
   "jobId": "145957098941",
   "attempt": 1,
-  "nativeConclusion": null,
+  "nativeConclusion": "failure",
   "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47609950109/job/145957098941",
   "identity": {
     "runId": "47609950109",
@@ -14,20 +14,170 @@
     "revision": "ed075e24635fafd6b412b9bf3bd82bee0c312fb0"
   },
   "approvedControllerSha": "dd54aab328c90c392149bde3b5c798dc963b3817",
-  "markerTree": "4776bbfd264d00864ede21d3548b3c7583929254",
-  "createdAt": "2026-12-06T04:47:52Z",
-  "jobStartedAt": "2026-12-06T04:47:58Z",
-  "sourceStageObservedInProgress": true,
-  "nativePrecredentialChecksSucceeded": true,
+  "startedAt": "2026-12-06T04:48:54.539Z",
+  "finishedAt": "2026-12-06T05:33:24.044Z",
   "sourceScopeSha256": "d8ec653a19d6df9eaadf76736d1de0c2a588dee8c2ca49653c14772e74526c1e",
-  "retryControllerEvidence": "2026-12-06-georgia-autopapa-queue-retry.json",
-  "actualCompleteCaptureResult": null,
-  "sourceCount": null,
-  "pageCount": null,
-  "rawRequestCount": null,
-  "hostCleanupConfirmed": null,
-  "fullGeorgiaPublished": false,
-  "artifacts": null,
-  "interpretation": "The native source stage has started; step metadata does not establish the current page, success, full capture or cleanup. Prior failed partial run is not adopted.",
-  "nativeSourceStepStartedAt": "2026-12-06T04:48:54Z"
+  "errorCode": "georgia_provider_capture_request_failed",
+  "failure": {
+    "sourcePageNumber": 210,
+    "sequence": 227,
+    "attemptNumber": 4,
+    "verifiedHttpStatus": null,
+    "nativeRetryReason": "transport_unverified",
+    "priorPage210Responses": [
+      {
+        "sequence": 224,
+        "attempt": 1,
+        "httpStatus": 503,
+        "retryReason": "bounded_exact_queue_full_retry",
+        "plannedDelayMs": 30000
+      },
+      {
+        "sequence": 225,
+        "attempt": 2,
+        "httpStatus": 503,
+        "retryReason": "bounded_exact_queue_full_retry",
+        "plannedDelayMs": 90000
+      },
+      {
+        "sequence": 226,
+        "attempt": 3,
+        "httpStatus": 503,
+        "retryReason": "bounded_exact_queue_full_retry",
+        "plannedDelayMs": 300000
+      }
+    ],
+    "lastReceiptVerifiedAt": "2026-12-06T05:33:23.890Z",
+    "lastSourceRequestedAt": "2026-12-06T05:33:23.094Z",
+    "lastSourceReceivedAt": "2026-12-06T05:33:23.094Z",
+    "lastSourceTimingIncrementMs": 0,
+    "underlyingNativeExceptionTextRetained": false,
+    "deterministicOfflineException": "georgia_autopapa_provider_ssh_retry_scope",
+    "cause": "The new upper collector permits five attempts for the exact queue-full body, but JS wrapper/session/response validation and Python still limit all responses to three. Wrapper rejects attempt4 before session.call or Python HTTP GET.",
+    "causeEvidence": "Exact executed Git modules, actual Python program hash, native sequence/timing, and independent real framed JS/Python reproduction. The native report normalized the original lower exception.",
+    "newSupplierHttpRefusalClaimed": false,
+    "idleTimeoutCauseClaimed": false,
+    "retryDelayOrTransportTimeoutChangedToFix": false
+  },
+  "counts": {
+    "reportedSourceRequestInvocations": 227,
+    "verifiedHttpResponsesDerived": 226,
+    "derivedCompletedSequentialPages": 209,
+    "observedProgressRows": 27,
+    "observedHttp200Rows": 9,
+    "observedHttp503Rows": 17,
+    "observedUnverifiedTransportRows": 1,
+    "derivation": "227 controller request invocations -17 retained HTTP503 -1 locally rejected pre-HTTP call =209 completed pages. Only9 successful events were printed; no missing event rows/timestamps are fabricated.",
+    "plannedRetryDelayMs": 840000,
+    "plannedDelayDerivation": "15*30000 +1*90000 +1*300000 =840000; no600000 delay and no fifth attempt occurred.",
+    "sshSessions": 1,
+    "providerSessions": 1,
+    "storageCreateAttempts": 454,
+    "myautoRequests": 0,
+    "marketStateWrites": 0,
+    "hostCatalogWrites": 0,
+    "priceCalculations": 0,
+    "officialFxRequests": 0
+  },
+  "coverage": {
+    "captureComplete": false,
+    "marketCoverageComplete": false,
+    "sealedSourceCount": null,
+    "sealedPageCount": null,
+    "lastExplicitSuccessfulPage": 200,
+    "fullCaptureClaimed": false
+  },
+  "safety": {
+    "runtimeChanged": false,
+    "activated": false,
+    "hostCleanupConfirmed": true,
+    "sourceCompleteness": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "deletionAuthority": false,
+    "automaticAdoption": false
+  },
+  "timing": {
+    "reg": {
+      "count": 3929,
+      "totalMs": 338004,
+      "byOperation": {
+        "bucketAcl": {
+          "count": 912,
+          "totalMs": 67168,
+          "maxMs": 1145
+        },
+        "bucketPolicy": {
+          "count": 912,
+          "totalMs": 67325,
+          "maxMs": 1268
+        },
+        "controlsRead": {
+          "count": 741,
+          "totalMs": 63705,
+          "maxMs": 1156
+        },
+        "objectAcl": {
+          "count": 455,
+          "totalMs": 37280,
+          "maxMs": 9538
+        },
+        "objectBody": {
+          "count": 455,
+          "totalMs": 36190,
+          "maxMs": 1239
+        },
+        "sourcePut": {
+          "count": 454,
+          "totalMs": 66336,
+          "maxMs": 11968
+        }
+      }
+    },
+    "nativeChecks": {
+      "count": 741,
+      "totalMs": 331899,
+      "maxMs": 466
+    },
+    "source": {
+      "autopapa_georgia_open": {
+        "count": 227,
+        "totalMs": 1081791,
+        "maxMs": 8819
+      },
+      "myauto_georgia_list": {
+        "count": 0,
+        "totalMs": 0,
+        "maxMs": 0
+      }
+    },
+    "elapsedMs": 2647731
+  },
+  "providerProgramSha256": {
+    "autopapa_georgia_open": "99e83cb62b3e366a2bf1de40e5551428ff59d16bc516e69257b893e176f677a9"
+  },
+  "artifacts": {
+    "artifactId": "15972471816",
+    "zipBytes": 1753,
+    "zipSha256": "05539e910a56652e836c4902de8fde5204f7bf286aa3bb4bc9af6949019d272e",
+    "reportBytes": 3142,
+    "reportSha256": "df6776695926d26b283798fb261b6ef9c05edad9ed9cd5b248981338d7eb2fe0",
+    "logBytes": 113455,
+    "logSha256": "d0af530c1cbe8cfdcf0a78b6b8c00a5dba979a1162173afec2552aa9978de18a",
+    "actualTimelineSha256": "33f3b1e53dedd0c5e00e4e7d78df72c93633d4e0bb9f8af3005d36cf207767dc",
+    "independentReproductionSha256": "311b13c12708ce495fbdcf8e923a8d6876b1e6dd4fcf660ea367c9af3093bfcc"
+  },
+  "verification": {
+    "rootIndependentNativeJobAndArtifactApiChecked": true,
+    "rootIndependentZipCrcAndExtractedBytesChecked": true,
+    "rootIndependentReportSidecarChecked": true,
+    "rootIndependentReportMatchesNativeLog": true,
+    "rootIndependentlyParsedActual27ProgressEvents": true,
+    "rootIndependentlyReadAllLowerThreeAttemptGates": true,
+    "agentIndependentVerification": true,
+    "sourceProbesAfterFailure": 0,
+    "rerunPerformed": false
+  },
+  "correctionStatus": "Closed profile implemented across actual host/JS/Python; real saved189-byte offline full-chain verification passed. Native CI and fresh capture still required.",
+  "correctionEvidence": "2026-12-06-georgia-autopapa-transport-correction.json"
 }
