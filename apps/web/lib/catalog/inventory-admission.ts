@@ -1,3 +1,4 @@
+import {GEORGIA_MIN_MODEL_YEAR} from './georgia-year-policy';
 import {CHINA_MIN_MODEL_YEAR} from './china-year-policy';
 import {KOREA_MIN_MODEL_YEAR} from './korea-year-policy';
 import {motorcycleExcluded} from './motorcycle-policy';
@@ -24,6 +25,7 @@ export function catalogInventoryAgeDecision(offer:any,now=new Date()){
  const year=Number(offer.year),current=Number(today.slice(0,4));
  if(offer.market==='japan')return {eligible:Number.isInteger(year)&&year>=JAPAN_MIN_MODEL_YEAR&&year<=current+1,basis:'japan_2008'};
  const date=catalogInventoryDate(offer);
+ if(offer.market==='georgia')return {eligible:Number.isInteger(year)&&year>=GEORGIA_MIN_MODEL_YEAR&&year<=current&&(!date||date<=today.slice(0,date.length)),basis:'georgia_2015'};
  if(offer.market==='china')return {eligible:Number.isInteger(year)&&year>=CHINA_MIN_MODEL_YEAR&&year<=current&&(!date||date<=today.slice(0,date.length)),basis:'china_2014'};
  if(offer.market==='korea')return {eligible:Number.isInteger(year)&&year>=KOREA_MIN_MODEL_YEAR&&year<=current&&(!date||date<=today.slice(0,date.length)),basis:'korea_2015'};
  if(date){

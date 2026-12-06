@@ -3,6 +3,7 @@ import {notifyEncyclopediaUpdate,ENCYCLOPEDIA_UPDATED_EVENT,ENCYCLOPEDIA_UPDATED
 import {encodeShareDraft} from "../../lib/catalog/offer-share";
 import { publicProductionYears } from "../../lib/catalog/public-year-range";
 import {isGreenCornerOffer} from "../../lib/catalog/green-corner-contract";
+import {hasPreparedGeorgiaPresentation} from "../../lib/catalog/georgia-prepared-guard";
 import {hasPreparedGreenPresentation} from "../../lib/catalog/green-prepared-guard";
 import {invalidateSavedCalculationPreviews} from "./useSavedCalculationPreview";
 import { OfferCopyButton } from "./OfferCopyButton";
@@ -112,14 +113,14 @@ function Tile({missing=false,label,value,valueNode,warning=false,icon,children,w
   </details>
  </div>;
 }
-export function InlineOfferParameters({onKnowledgeRefresh,estimatedPowerHp,initialCurrencyRate,copyOffer,initialScenario,priceIdentity,localCitySelection=false,preparedChinaCityContext=false,preparedKoreaCityContext=false,preparedUaeCityContext=false,preparedGreenCityContext=false,canSave=false,savedCalculation,deliveryMarket,offerId,initial,price,originalBreakdown,afterPrice,children,priceBadges,exportWarning,reportedVolume,showCommercial=false,isPickup=false,researchContext="",autoCalculate=false,sourcePriceOnly=false}:{onKnowledgeRefresh?:()=>void;estimatedPowerHp?:number;initialCurrencyRate?:PublicCurrencyRate;copyOffer?:{title:string;mileageKm?:number|null};initialScenario?:{draft:ParameterDraft;calculation:SavedOfferCalculation["calculation"]}|null;priceIdentity?:{id:string;sourceId:string;offerType:string;market:string;auctionGrade?:string;preparedGreenSelection?:{version:number;generationId:string;city?:string}};localCitySelection?:boolean;preparedChinaCityContext?:boolean;preparedKoreaCityContext?:boolean;preparedUaeCityContext?:boolean;preparedGreenCityContext?:boolean;canSave?:boolean;savedCalculation?:Pick<SavedOfferCalculation,"version"|"draft"|"calculation"> & {savedAt?:string;savedByName?:string}|null;offerId:string;reportedVolume?:number;autoCalculate?:boolean;sourcePriceOnly?:boolean;deliveryMarket?:string;initial:ParameterDraft;price:ReactNode;originalBreakdown?:ReactNode;afterPrice?:ReactNode;children:ReactNode;priceBadges?:ReactNode;exportWarning?:string;showCommercial?:boolean;isPickup?:boolean;researchContext?:string}) {
+export function InlineOfferParameters({onKnowledgeRefresh,estimatedPowerHp,initialCurrencyRate,copyOffer,initialScenario,priceIdentity,localCitySelection=false,preparedChinaCityContext=false,preparedKoreaCityContext=false,preparedUaeCityContext=false,preparedGreenCityContext=false,preparedGeorgiaCityContext=false,canSave=false,savedCalculation,deliveryMarket,offerId,initial,price,originalBreakdown,afterPrice,children,priceBadges,exportWarning,reportedVolume,showCommercial=false,isPickup=false,researchContext="",autoCalculate=false,sourcePriceOnly=false}:{onKnowledgeRefresh?:()=>void;estimatedPowerHp?:number;initialCurrencyRate?:PublicCurrencyRate;copyOffer?:{title:string;mileageKm?:number|null};initialScenario?:{draft:ParameterDraft;calculation:SavedOfferCalculation["calculation"]}|null;priceIdentity?:{id:string;sourceId:string;offerType:string;market:string;auctionGrade?:string;preparedGeorgiaSelection?:{version:number;generationId:string;city?:string};preparedGreenSelection?:{version:number;generationId:string;city?:string}};localCitySelection?:boolean;preparedChinaCityContext?:boolean;preparedKoreaCityContext?:boolean;preparedUaeCityContext?:boolean;preparedGreenCityContext?:boolean;preparedGeorgiaCityContext?:boolean;canSave?:boolean;savedCalculation?:Pick<SavedOfferCalculation,"version"|"draft"|"calculation"> & {savedAt?:string;savedByName?:string}|null;offerId:string;reportedVolume?:number;autoCalculate?:boolean;sourcePriceOnly?:boolean;deliveryMarket?:string;initial:ParameterDraft;price:ReactNode;originalBreakdown?:ReactNode;afterPrice?:ReactNode;children:ReactNode;priceBadges?:ReactNode;exportWarning?:string;showCommercial?:boolean;isPickup?:boolean;researchContext?:string}) {
  const originalDraft=completePowerUnitDraft(initialScenario?.draft || savedCalculation?.draft || initial);
  const [savedDraft,setSavedDraft]=useState(completePowerUnitDraft(savedCalculation?.draft || originalDraft));
  const [savedVersion,setSavedVersion]=useState(savedCalculation?.version || null);
  const [saving,setSaving]=useState(false),[saveMessage,setSaveMessage]=useState("");
  const saveDialog=useRef<HTMLDialogElement>(null);
  const [localCityEdited,setLocalCityEdited]=useState(false);
- const cityPolicy=detailCityStoragePolicy({pinnedPreparedCity:preparedChinaCityContext || preparedKoreaCityContext || preparedUaeCityContext || preparedGreenCityContext,initialScenario:Boolean(initialScenario),localCitySelection,canSave,localCityEdited});
+ const cityPolicy=detailCityStoragePolicy({pinnedPreparedCity:preparedChinaCityContext || preparedKoreaCityContext || preparedUaeCityContext || preparedGreenCityContext || preparedGeorgiaCityContext,initialScenario:Boolean(initialScenario),localCitySelection,canSave,localCityEdited});
  const [userEdited,setUserEdited]=useState(false);
  const [savedByName,setSavedByName]=useState(savedCalculation?.savedByName || "");
  const [savedAt,setSavedAt]=useState(savedCalculation?.savedAt || "");
@@ -130,7 +131,7 @@ export function InlineOfferParameters({onKnowledgeRefresh,estimatedPowerHp,initi
  const [rateRevision,setRateRevision]=useState(0);
  const latestRatesKey=useRef("");
  useEffect(()=>{
-  if(preparedChinaCityContext || preparedKoreaCityContext || preparedUaeCityContext || preparedGreenCityContext)return;
+  if(preparedChinaCityContext || preparedKoreaCityContext || preparedUaeCityContext || preparedGreenCityContext || preparedGeorgiaCityContext)return;
    const apply=(rates:PublicCurrencyRate[])=>{
    const key=rates.map(r=>[r.currency,r.rateDate,r.effectiveRate].join(":")).sort().join("|");
    const prior=latestRatesKey.current;latestRatesKey.current=key;
@@ -141,7 +142,7 @@ export function InlineOfferParameters({onKnowledgeRefresh,estimatedPowerHp,initi
   };
   const unsubscribe=subscribePublicRates(apply);void loadPublicRates().then(apply).catch(()=>{});
   return unsubscribe;
- },[offerId,preparedChinaCityContext,preparedKoreaCityContext,preparedUaeCityContext,preparedGreenCityContext]);
+ },[offerId,preparedChinaCityContext,preparedKoreaCityContext,preparedUaeCityContext,preparedGreenCityContext,preparedGeorgiaCityContext]);
  // Empty optional values equal omitted values, so returning to today restores the original scenario.
  const dirty=Object.keys({...originalDraft,...draft}).some(key=>(draft[key]??"")!==(originalDraft[key]??""));
  const syncBlocked=useRef(false),syncPending=useRef(false);
@@ -219,8 +220,9 @@ export function InlineOfferParameters({onKnowledgeRefresh,estimatedPowerHp,initi
  const hybridHelp=<ResearchLink query={hybridQuery} label={draft.fuel==="electric" ? "Алиса покажи 30-минутную мощность" : "Алиса покажи тип гибрида и мощность"} compact />;
  const currentYear = new Date().getFullYear();
  const yearOptions = publicProductionYears();
+ const savedGeorgiaContext=preparedGeorgiaCityContext&&hasPreparedGeorgiaPresentation(priceIdentity);
  const savedGreenContext=preparedGreenCityContext&&hasPreparedGreenPresentation(priceIdentity);
- return <div data-share-prepared-green={savedGreenContext?priceIdentity?.preparedGreenSelection?.generationId:undefined} data-share-city={draft.deliveryCity || ""} data-share-error={error || undefined} data-share-estimate={result && (dirty || !savedGreenContext && (initialScenario || estimatedPowerActive)) ? encodeShareDraft(draft) : undefined} data-share-year={draft.year} data-share-engine-cc={draft.engineCc} data-share-fuel={draft.fuel} data-share-pending={pending || undefined} className={`ac-inline-parameters ${showCalculation?"ac-personal-parameters":""}`}>
+ return <div data-share-prepared-georgia={savedGeorgiaContext?priceIdentity?.preparedGeorgiaSelection?.generationId:undefined} data-share-prepared-green={savedGreenContext?priceIdentity?.preparedGreenSelection?.generationId:undefined} data-share-city={draft.deliveryCity || ""} data-share-error={error || undefined} data-share-estimate={result && (dirty || !savedGreenContext && !savedGeorgiaContext && (initialScenario || estimatedPowerActive)) ? encodeShareDraft(draft) : undefined} data-share-year={draft.year} data-share-engine-cc={draft.engineCc} data-share-fuel={draft.fuel} data-share-pending={pending || undefined} className={`ac-inline-parameters ${showCalculation?"ac-personal-parameters":""}`}>
   {result ? <div aria-live="polite" aria-busy={pending}>
    <PriceTrend hideAuctionGrade panel className="ac-offer-price-panel" highlightElectrified={["electric","hybrid"].includes(draft.fuel)} label={draft.deliveryCity ? ((estimatedPowerActive || estimated30Active) ? "Предварительно под ключ" : "Стоимость под ключ") : "Ориентир без доставки"} priceClassName="text-3xl md:text-4xl" offer={{...priceIdentity,totalRub:result.totalRub,sourcePrice:result.currencyRate?.sourcePrice,sourceCurrency:result.currencyRate?.currency,calculationSnapshot:{currencyRate:result.currencyRate}}} />
    {priceBadges ? <div className="mt-3 flex justify-end">{priceBadges}</div> : null}

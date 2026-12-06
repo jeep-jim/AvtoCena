@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { OfferSpecGridStabilizer } from "@/components/catalog/OfferSpecGridStabilizer";
 import { money } from "@/lib/avtocena";
 import { catalogOfferUrl } from "@/lib/ai-discovery";
-import { offerStructuredData, safeJsonLd, verifiedPreparedGreenDetail } from "@/lib/catalog/offer-structured-data";
+import { offerStructuredData, safeJsonLd, verifiedPreparedGreenDetail, verifiedPreparedGeorgiaDetail } from "@/lib/catalog/offer-structured-data";
 import { readOfferDetailForPage } from "@/lib/catalog/offer-page-data";
 import { normalizeVehicleOfferSpecs } from "@/lib/catalog/spec-normalization";
 import { catalogMarketLabel } from "@/lib/catalog/runtime-config";
@@ -18,10 +18,11 @@ export default async function OfferLayout({ children, params }: { children: Reac
   const detail = await readOfferDetailForPage(id);
   const storedOffer = detail.offer;
   const preparedGreen = verifiedPreparedGreenDetail(detail);
-  // This layout has no searchParams. The leaf emits the selected Green quote;
+  const preparedGeorgia = verifiedPreparedGeorgiaDetail(detail);
+  // This layout has no searchParams. The leaf emits the selected Green or Georgia quote;
   // reading the ID-only mutable saved record here would start a fresh calculation.
-  const offer = storedOffer && !preparedGreen ? normalizeVehicleOfferSpecs(storedOffer) : null;
-  const saved = storedOffer && !preparedGreen ? await getSavedOfferCalculation(storedOffer) : null;
+  const offer = storedOffer && !(preparedGreen || preparedGeorgia) ? normalizeVehicleOfferSpecs(storedOffer) : null;
+  const saved = storedOffer && !(preparedGreen || preparedGeorgia) ? await getSavedOfferCalculation(storedOffer) : null;
   const structuredData = offer ? offerStructuredData(offer) : null;
   if (saved && structuredData) {
     structuredData.vehicleModelDate = saved.draft.year;

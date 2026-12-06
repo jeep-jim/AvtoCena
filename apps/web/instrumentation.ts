@@ -1,4 +1,9 @@
 export async function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.CATALOG_GEORGIA_LOCAL_ROOT) {
+    const {initializeLocalGeorgiaReader} = await import('./lib/catalog/georgia-local-reader');
+    try { await initializeLocalGeorgiaReader(); }
+    catch { console.error(JSON.stringify({event:'georgia_local_unavailable',phase:'startup'})); }
+  }
   if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.CATALOG_GREEN_LOCAL_ROOT) {
     const {initializeLocalGreenReader} = await import('./lib/catalog/green-local-reader');
     try { await initializeLocalGreenReader(); }

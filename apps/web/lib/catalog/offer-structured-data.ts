@@ -6,6 +6,7 @@ import { presentCatalogOffer } from "@/lib/catalog/presentation";
 import { offerCardPath } from "@/lib/catalog/offer-url";
 import { isGreenCornerOffer } from "@/lib/catalog/green-corner-contract";
 import { greenLocalOfferGuard, PreparedGreenUnavailable } from "@/lib/catalog/green-local-reader";
+import { georgiaLocalOfferGuard, PreparedGeorgiaUnavailable } from "@/lib/catalog/georgia-local-reader";
 
 function clean(value: unknown) {
   return String(value || "").replace(/\s+/g, " ").trim();
@@ -88,6 +89,27 @@ export function verifiedPreparedGreenDetail(detail: { prepared?: boolean; offer?
 export function preparedGreenStructuredData(offer: any) {
   if (!verifiedPreparedGreenDetail({ prepared: true, offer })) throw new PreparedGreenUnavailable("structured_data_context");
   const saved = offer.preparedGreenCalculation;
+  return offerStructuredData(offer, {
+    url: absoluteAvtocenaUrl(offerCardPath(offer)),
+    totalRub: saved?.calculation.totalRub ?? null,
+    parameters: saved?.parameters,
+  });
+}
+
+/** Only a verified Georgia reader object authorizes the ordinary display path. */
+export function verifiedPreparedGeorgiaDetail(detail: { prepared?: boolean; offer?: any }) {
+  if (detail.prepared !== true || !detail.offer) return false;
+  const guard = georgiaLocalOfferGuard(detail.offer);
+  if (!guard && detail.offer.market !== "georgia") return false;
+  if (guard) guard();
+  if (!guard || detail.offer.market !== "georgia") throw new PreparedGeorgiaUnavailable("structured_data_context");
+  return true;
+}
+
+/** The leaf's guarded quote carries the actual requested city and immutable cut. */
+export function preparedGeorgiaStructuredData(offer: any) {
+  if (!verifiedPreparedGeorgiaDetail({ prepared: true, offer })) throw new PreparedGeorgiaUnavailable("structured_data_context");
+  const saved = offer.preparedGeorgiaCalculation;
   return offerStructuredData(offer, {
     url: absoluteAvtocenaUrl(offerCardPath(offer)),
     totalRub: saved?.calculation.totalRub ?? null,

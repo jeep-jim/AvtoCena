@@ -1,3 +1,4 @@
+import {hasPreparedGeorgiaPresentation} from './georgia-prepared-guard';
 import { normalizeDeliveryCity, quoteCityDelivery } from "./city-delivery";
 
 export type DeliveryPricingBasis = { subtotalRub: number; deliveryRub: number; percents: number[] };
@@ -13,6 +14,18 @@ export function deliveryPricingBasis(snapshot: any): DeliveryPricingBasis | unde
 }
 
 export function priceCardForCity(offer: any, city: string) {
+ const georgiaFrozen=offer?.preparedGeorgiaCityPrices;
+ if(hasPreparedGeorgiaPresentation(offer)&&georgiaFrozen?.version===1&&georgiaFrozen.generationId===offer.preparedGeorgiaSelection.generationId){
+  const name=normalizeDeliveryCity(city).toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+  const key=name?Object.keys(georgiaFrozen.values||{}).find(key=>key.toLocaleLowerCase('ru-RU').replace(/ё/g,'е')===name)||'__unquoted__':undefined;
+  const rub=key?georgiaFrozen.values?.[key]:georgiaFrozen.baseRub;
+  const quote={city:normalizeDeliveryCity(city),status:!name?'not_selected':georgiaFrozen.quoteStatuses?.[key||'__unquoted__']==='estimated'?'estimated':'needs_quote'};
+  const totalRub=typeof rub==='number'&&Number.isFinite(rub)&&rub>0&&rub<=Number.MAX_SAFE_INTEGER?rub:null;
+  return {offer:{...offer,totalRub,publicVisibleRub:totalRub||undefined,
+    ...(offer.deliveredCalculationPreview?{deliveredCalculationPreview:{...offer.deliveredCalculationPreview,totalRub}}:{}),
+    ...(offer.savedCalculationPreview?{savedCalculationPreview:{...offer.savedCalculationPreview,totalRub,deliveryCity:normalizeDeliveryCity(city)}}:{})},quote,included:totalRub!==null&&quote.status==='estimated'};
+ }
+
  const greenFrozen=offer?.preparedGreenCityPrices;
  if(offer?.market==='japan'&&offer?.sourceId==='akebono_green_japan_open'&&/^green-\d+$/.test(String(offer.id))&&greenFrozen?.version===1&&greenFrozen.generationId===offer.preparedGreenSelection?.generationId){
   const name=normalizeDeliveryCity(city).toLocaleLowerCase('ru-RU').replace(/ё/g,'е');

@@ -1,3 +1,4 @@
+import {georgiaLocalRuntimeConfigured,localGeorgiaCounts} from '@/lib/catalog/georgia-local-reader';
 import {greenLocalRuntimeConfigured,localGreenCounts} from '@/lib/catalog/green-local-reader';
 import {selectedCatalogMarkets,marketSelectionUrl} from "@/lib/catalog/market-selection";
 import {withCatalogEditorial,applyCatalogEditorial,editorialHidden} from '@/lib/catalog/editorial';
@@ -34,6 +35,11 @@ export async function GET(request: Request) {
     return NextResponse.json({counts,modelCounts:{}},{headers:{'Cache-Control':'private, max-age=15'}});
   }
   if(!url.searchParams.has("city")){const city=(await cookies()).get("avtocena_city")?.value;if(city)url.searchParams.set("city",city);}
+  if(georgiaLocalRuntimeConfigured()&&url.searchParams.get('market')==='georgia'){
+    try{const result=(await localGeorgiaCounts({...Object.fromEntries(url.searchParams),make:undefined,model:undefined}))!;
+      return NextResponse.json({generationId:result.generationId,counts:result.counts,modelCounts:result.modelCounts},{headers:{'Cache-Control':'no-store'}});
+    }catch{return NextResponse.json({error:'georgia_counts_unavailable'},{status:503,headers:{'Cache-Control':'no-store'}});}
+  }
   if(greenLocalRuntimeConfigured()&&(url.searchParams.get('market')==='green'||url.searchParams.get('market')==='japan'&&url.searchParams.get('stock')==='green')){
     const result=(await localGreenCounts({...Object.fromEntries(url.searchParams),market:'green',make:undefined,model:undefined}))!;
     return NextResponse.json({generationId:result.generationId,counts:result.counts,modelCounts:result.modelCounts},{headers:{'Cache-Control':'no-store'}});
