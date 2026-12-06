@@ -1,0 +1,228 @@
+import fs from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+import {randomBytes} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import readline from 'node:readline';
+import {performance} from 'node:perf_hooks';
+import {createParserSourceStorage,parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage.mjs';
+import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
+import {collectCompleteGeorgiaSavedSource,enumerateCompleteGeorgiaSourceObjects} from './georgia-complete-source.mjs';
+import {validateCollectionControls} from '../../apps/web/lib/catalog/collection-controls.ts';
+import {collectionEnabled} from '../../apps/web/lib/catalog/collection-controls-schema.ts';
+import {GeorgiaAutoPapaProviderSshSession,createAutoPapaProviderRequest} from './georgia-autopapa-provider-ssh.mjs';
+import {GeorgiaMyAutoSourceSshSession,createMyAutoSourceRequest} from './georgia-myauto-source-ssh.mjs';
+import {GEORGIA_HOST_SOURCE_IDS as IDS,GEORGIA_HOST_CAPTURE_MS,validateGeorgiaHostBinding,validateGeorgiaHostComplete,
+ georgiaHostNeed as need,georgiaHostExact as exact,georgiaHostSame as same,georgiaHostHash as hash,georgiaHostDigest as digest,
+ georgiaHostProgress,georgiaHostSafeError} from './georgia-complete-source-host-contract.mjs';
+
+const SETTINGS=Object.freeze({YC_OBJECT_STORAGE_ENDPOINT:'https://s3.regru.cloud',YC_OBJECT_STORAGE_REGION:'us-east-1',
+ YC_OBJECT_STORAGE_BUCKET:'avtocena-staging-8120751',YC_OBJECT_STORAGE_PREFIX:'migration-staging/full-20261011/'});
+const BUCKET='/avtocena-staging-8120751',PREFIX=BUCKET+'/migration-staging/full-20261011/';
+const CONTROL='catalog/operations/collection-controls-v1.json';
+const pauseDefault=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const natural=n=>Number.isSafeInteger(n)&&n>=0;
+const metric=()=>({count:0,totalMs:0,maxMs:0});
+const measure=(target,value)=>{const ms=Math.max(0,Math.round(value));target.count++;target.totalMs+=ms;target.maxMs=Math.max(target.maxMs,ms);};
+const clone=value=>structuredClone(value);
+
+/** Last-mile fence also constrains the broader controls adapter. Neither the
+ * worker nor its source children receive a catalog/pointer/delete capability. */
+export function createGeorgiaHostRegFetch({identity,fetcher=globalThis.fetch,signal,monotonic=()=>performance.now(),onTiming=()=>{}}){
+ const root=parserSourceRoot('georgia',identity),children=IDS.map(id=>parserProviderSourceRoot('georgia',identity,id));
+ const sourceKey=key=>{
+  if([root+'invocation.json',root+'collection.json'].includes(key))return true;
+  for(const [index,child]of children.entries())if(key.startsWith(child)){
+   const tail=key.slice(child.length);if(['invocation.json','collection.json'].includes(tail))return true;
+   const match=/^(raw|response-receipts)\/(autopapa|myauto)-list\/([1-9]\d*)\.(bin|json)$/.exec(tail);
+   return !!match&&match[2]===(index===0?'autopapa':'myauto')&&Number.isSafeInteger(Number(match[3]))
+    &&String(Number(match[3]))===match[3]&&(match[1]==='raw'?match[4]==='bin':match[4]==='json');
+  }return false;
+ };
+ return async(value,options)=>{
+  need(!signal?.aborted,'cancelled');need(typeof value==='string'&&options&&['GET','PUT'].includes(options.method),'reg_method');
+  const url=new URL(value);need(url.protocol==='https:'&&url.hostname==='s3.regru.cloud'&&!url.port&&!url.username&&!url.password
+   &&!url.hash&&url.href===value&&options.redirect==='error','reg_endpoint');
+  const query=[...url.searchParams];need(query.length<=1&&query.every(([key,v])=>['acl','policy'].includes(key)&&v===''),'reg_query');
+  const part=query[0]?.[0]??'body',isBucket=url.pathname===BUCKET,key=url.pathname.startsWith(PREFIX)?url.pathname.slice(PREFIX.length):null;
+  let area;
+  if(isBucket){need(options.method==='GET'&&['acl','policy'].includes(part),'reg_bucket');area=part==='acl'?'bucketAcl':'bucketPolicy';}
+  else if(key===CONTROL){need(options.method==='GET'&&part==='body','reg_controls');area='controlsRead';}
+  else{need(key!==null&&sourceKey(key)&&['acl','body'].includes(part),'reg_source');
+   area=options.method==='PUT'?'sourcePut':part==='acl'?'objectAcl':'objectBody';}
+  const headers=new Headers(options.headers);
+  need([...headers.keys()].every(key=>['authorization','host','x-amz-date','x-amz-content-sha256','content-type','x-amz-acl','if-none-match'].includes(key)),'reg_headers');
+  if(options.method==='PUT')need(!isBucket&&key!==CONTROL&&part==='body'&&options.body instanceof Uint8Array
+   &&options.body.byteLength<=64*1024*1024&&headers.get('if-none-match')==='*'&&headers.get('x-amz-acl')==='private'
+   &&headers.get('content-type')==='application/octet-stream'&&headers.get('x-amz-content-sha256')===hash(options.body),'reg_immutable');
+  else need(options.body===undefined&&!headers.has('if-none-match')&&!headers.has('x-amz-acl'),'reg_read');
+  const started=monotonic();let ended=false;
+  const finish=()=>{if(!ended){ended=true;onTiming(area,monotonic()-started);}};
+  let response;try{response=await fetcher(value,{...options,signal:signal?AbortSignal.any([signal,...(options.signal?[options.signal]:[])]):options.signal});}
+  catch(error){finish();throw error;}
+  if(!response.body){finish();return response;}
+  const body={async *[Symbol.asyncIterator](){try{for await(const bytes of response.body)yield bytes;}finally{finish();}},
+   async cancel(){try{await response.body.cancel?.();}finally{finish();}}};
+  return {status:response.status,headers:response.headers,url:response.url,redirected:response.redirected,body};
+ };
+}
+
+/** Exact same provider programs and framed session validators, now connected
+ * by local pipes inside the same pinned host. No request rule is changed. */
+export async function openGeorgiaLocalProvider({sourceId,binding,directory=process.cwd(),spawnImpl=spawn}){
+ const index=IDS.indexOf(sourceId);need(index>=0,'provider_scope');const file=binding.files[index+2];
+ const program=await fs.readFile(path.join(directory,file.name));need(program.length===file.bytes&&hash(program)===file.sha256,'provider_program');
+ const bootstrap='import hashlib,sys;raw=sys.stdin.buffer.read('+program.length+');assert len(raw)=='+program.length
+  +';assert hashlib.sha256(raw).hexdigest()=='+JSON.stringify(file.sha256)+';exec(compile(raw,"<exact-georgia-provider>","exec"))';
+ const child=spawnImpl('/usr/bin/python3',['-I','-B','-c',bootstrap],{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','pipe']});
+ const session=index===0?new GeorgiaAutoPapaProviderSshSession(child):new GeorgiaMyAutoSourceSshSession(child);
+ const timer=setTimeout(()=>session.abort(Error('georgia_host_source_provider_start_timeout')),30000);
+ try{await session.write(program);await session.ready;}catch(error){session.abort();throw error;}finally{clearTimeout(timer);}
+ return {request:index===0?createAutoPapaProviderRequest(session):createMyAutoSourceRequest(session),async close(){
+  try{await session.close();}finally{
+   if(session.exitCode===null){session.abort();let kill;try{await Promise.race([session.exited,new Promise(resolve=>{
+    kill=setTimeout(()=>{child.kill('SIGKILL');resolve();},2000);})]);}finally{clearTimeout(kill);}
+    await session.exited;}
+  }
+ }};
+}
+
+export async function runGeorgiaHostCapture({binding,packageSha256,credentials,nativeAuthority,signal,
+ fetcher=globalThis.fetch,openProvider=openGeorgiaLocalProvider,createStorage=createParserSourceStorage,createControls=createParserMarketRegStorage,
+ collect=collectCompleteGeorgiaSavedSource,enumerate=enumerateCompleteGeorgiaSourceObjects,now=()=>new Date().toISOString(),
+ monotonic=()=>performance.now(),pause=pauseDefault,onProgress=async()=>{}}){
+ validateGeorgiaHostBinding(binding);need(digest(packageSha256)&&typeof nativeAuthority==='function','capability');
+ need(exact(credentials,['accessKeyId','secretAccessKey'])&&typeof credentials.accessKeyId==='string'&&typeof credentials.secretAccessKey==='string','credentials');
+ const identity=binding.identity,root=parserSourceRoot('georgia',identity),started=monotonic();
+ const metrics={reg:{count:0,totalMs:0,byOperation:{}},nativeChecks:metric(),source:Object.fromEntries(IDS.map(id=>[id,metric()]))};
+ const report={version:1,kind:'georgia-host-complete-source-result-v1',identity:clone(identity),packageSha256,
+  passed:false,completed:false,captureComplete:false,marketCoverageComplete:false,phase:'owner_controls',
+  sourceRequests:0,providerResponses:0,providerSessions:0,storageCreateAttempts:0,marketStateWrites:0,hostCatalogWrites:0,
+  priceCalculations:0,officialFxRequests:0,runtimeChanged:false,activated:false,startedAt:now()};
+ const timings=()=>({...clone(metrics),elapsedMs:Math.max(0,Math.round(monotonic()-started))});
+ const restricted=createGeorgiaHostRegFetch({identity,fetcher,signal,monotonic,onTiming:(area,ms)=>{
+  metrics.reg.count++;metrics.reg.totalMs+=Math.max(0,Math.round(ms));measure(metrics.reg.byOperation[area]??=metric(),ms);}});
+ const environment={...SETTINGS,YC_OBJECT_STORAGE_ACCESS_KEY_ID:credentials.accessKeyId,YC_OBJECT_STORAGE_SECRET_ACCESS_KEY:credentials.secretAccessKey};
+ const hosts=new Map(),children=new Map(),stages=new Map();let ownerFailure;
+ const controls=createControls({market:'georgia',environment,fetcher:restricted});
+ const guard=async sourceId=>{
+  need(sourceId===undefined||IDS.includes(sourceId),'owner_scope');if(ownerFailure)throw ownerFailure;
+  try{need(!signal?.aborted,'cancelled');const at=monotonic();
+   need(await nativeAuthority(sourceId??null)!==false,'native_authority');measure(metrics.nativeChecks,monotonic()-at);
+   const current=validateCollectionControls(await controls.readControls());
+   need((sourceId?[sourceId]:IDS).every(id=>collectionEnabled(current,id)),'owner_disabled');need(!signal?.aborted,'cancelled');return true;
+  }catch(error){ownerFailure=Error(georgiaHostSafeError(error));throw ownerFailure;}
+ };
+ const wrap=(original,expected,sourceId)=>{
+  need(original?.root===expected,'storage_root');const key=value=>{need(typeof value==='string'&&value.startsWith(expected),'storage_scope');
+   if(!sourceId)need(['invocation.json','collection.json'].includes(value.slice(expected.length)),'aggregate_scope');return value;};
+  const pending=new Map();
+  const createAuthorized=async(value,bytes,condition)=>{key(value);need(exact(condition,['ifNoneMatch'])&&condition.ifNoneMatch==='*','immutable_condition');
+   if(sourceId&&value.includes('/raw/'))pending.set(value,Buffer.from(bytes));
+   if(sourceId&&value.includes('/response-receipts/')){
+    pending.set(value,Buffer.from(bytes));const receipt=JSON.parse(Buffer.from(bytes).toString('utf8'));
+    const current=stages.get(sourceId)??{};
+    for(const field of ['requestedAt','receivedAt','parsedAt'])if(typeof receipt[field]==='string')current[field]=receipt[field];
+    stages.set(sourceId,current);
+   }
+   await guard();report.storageCreateAttempts++;return original.create(value,bytes,condition);};
+  return Object.freeze({root:expected,assertPrivateBucket:()=>original.assertPrivateBucket(),read:async value=>{
+   const saved=await original.read(key(value)),wanted=pending.get(value);
+   if(wanted&&saved instanceof Uint8Array){need(Buffer.from(saved).equals(wanted)&&hash(saved)===hash(wanted),'telemetry_readback');
+    pending.delete(value);const current=stages.get(sourceId)??{};current[value.includes('/raw/')?'rawVerifiedAt':'receiptVerifiedAt']=now();stages.set(sourceId,current);}
+   return saved;},
+   create:createAuthorized,createAuthorized});
+ };
+ try{
+  await controls.assertPrivateBucket();await guard();
+  const storage=wrap(createStorage({market:'georgia',identity,environment,fetcher:restricted}),root,null);await storage.assertPrivateBucket();
+  const createProviderStorage=async reference=>{
+   need(reference&&IDS.includes(reference.sourceId)&&same(reference.identity,identity)
+    &&reference.sourceRoot===parserProviderSourceRoot('georgia',identity,reference.sourceId)&&!children.has(reference.sourceId),'provider_scope');
+   await guard(reference.sourceId);const child=wrap(createStorage({market:'georgia',identity,providerSourceId:reference.sourceId,environment,fetcher:restricted}),reference.sourceRoot,reference.sourceId);
+   await child.assertPrivateBucket();await guard(reference.sourceId);children.set(reference.sourceId,child);return child;
+  };
+  const request=async(sourceId,url,options)=>{
+   const child=children.get(sourceId);need(child&&IDS.includes(sourceId),'request_source');await child.assertPrivateBucket();
+   let host=hosts.get(sourceId);if(!host){report.providerSessions++;host=await openProvider({sourceId,binding});
+    need(host&&typeof host.request==='function'&&typeof host.close==='function','provider_capability');hosts.set(sourceId,host);await child.assertPrivateBucket();}
+   await guard(sourceId);report.sourceRequests++;const at=monotonic();stages.set(sourceId,{sourceRequestedAt:now()});
+   try{const response=await host.request(url,options);report.providerResponses++;return response;}
+   finally{measure(metrics.source[sourceId],monotonic()-at);stages.get(sourceId).sourceReceivedAt=now();}
+  };
+  report.phase='source_collection';
+  const source=await collect({identity,storage,createProviderStorage,request,assertAuthority:guard,now,pause,
+   onProgress:async value=>onProgress({...georgiaHostProgress({...value,stages:stages.get(value.sourceId)}),identity:clone(identity),packageSha256,
+    sourceRequests:report.sourceRequests,providerSessions:report.providerSessions,timing:timings()})});
+  report.phase='source_verification';
+  await onProgress({phase:'georgia_source_verification',identity:clone(identity),packageSha256,sourceRequests:report.sourceRequests,
+   providerSessions:report.providerSessions,timing:timings()});
+  const inventory=await enumerate({identity,storage,expectedCollectionSha256:source.collection.sha256,openProviderStorage:async reference=>{
+   need(same(reference,source.providerReferences.find(row=>row.sourceId===reference.sourceId)),'inventory_reference');const child=children.get(reference.sourceId);
+   need(child?.root===reference.sourceRoot,'inventory_storage');return {root:child.root,read:(...args)=>child.read(...args),assertPrivateBucket:(...args)=>child.assertPrivateBucket(...args)};}});
+  const complete=validateGeorgiaHostComplete(source,inventory,identity);
+  need(report.providerSessions===2&&report.providerResponses===report.sourceRequests&&report.sourceRequests>=complete.pageCount,'transport_result');
+  await guard();
+  // These are projections of the two actually verified immutable chains. They
+  // contain no raw bytes, listing identifiers, arbitrary paths or iterators.
+  const selectedSource=Object.fromEntries(['version','kind','market','identity','sourceRoot','sourceCount','totalPageCount',
+   'sourceStartedAt','sourceObservedAt','sourceFinishedAt','captureComplete','marketCoverageComplete','requiredSourceIds',
+   'collection','providerReferences','providers','paginationProof'].map(key=>[key,clone(source[key])]));
+  const selectedInventory=Object.fromEntries(['version','kind','identity','sourceRoot','collectionSha256','providerReferences',
+   'sourceCount','sourceObservedAt','captureComplete','marketCoverageComplete','totalPageCount','objectCount','deletionAuthority']
+   .map(key=>[key,clone(inventory[key])]));
+  Object.assign(report,complete,{passed:true,completed:true,captureComplete:true,marketCoverageComplete:true,phase:'complete',
+   capture:{source:selectedSource,inventory:selectedInventory}});
+ }catch(error){report.errorCode=georgiaHostSafeError(error);}
+ finally{
+  for(const host of hosts.values())try{await host.close();}catch(error){Object.assign(report,{passed:false,completed:false,captureComplete:false,
+   marketCoverageComplete:false,errorCode:georgiaHostSafeError(error)});}
+  report.finishedAt=now();report.timing=timings();
+ }
+ return report;
+}
+
+export class GeorgiaHostWorkerAuthority {
+ constructor({send,identity,packageSha256,timeoutMs=30000}){this.send=send;this.identity=identity;this.packageSha256=packageSha256;
+  this.timeoutMs=timeoutMs;this.sequence=0;this.pending=null;this.failure=null;}
+ fail(error=Error('georgia_host_source_native_channel_closed')){this.failure??=error;
+  if(this.pending){clearTimeout(this.pending.timer);this.pending.reject(this.failure);this.pending=null;}}
+ async verify(sourceId){need(!this.failure&&!this.pending&&(sourceId===null||IDS.includes(sourceId)),'native_sequence');
+  const sequence=++this.sequence,nonce=randomBytes(32).toString('hex');
+  const result=new Promise((resolve,reject)=>{this.pending={sequence,nonce,resolve,reject,
+   timer:setTimeout(()=>this.fail(Error('georgia_host_source_native_timeout')),this.timeoutMs)};});
+  result.catch(()=>{});try{await this.send({kind:'authorize',sequence,nonce,sourceId,identity:this.identity,packageSha256:this.packageSha256});}
+  catch{this.fail();}return result;
+ }
+ receive(row){try{const pending=this.pending;need(pending&&exact(row,['kind','sequence','nonce','identity','packageSha256','allowed'])
+   &&row.kind==='authority'&&row.sequence===pending.sequence&&row.nonce===pending.nonce&&same(row.identity,this.identity)
+   &&row.packageSha256===this.packageSha256&&row.allowed===true,'native_response');
+   clearTimeout(pending.timer);this.pending=null;pending.resolve(true);
+  }catch(error){this.fail(error);throw error;}}
+}
+
+async function main(){
+ const send=row=>new Promise((resolve,reject)=>process.stdout.write(JSON.stringify(row)+'\n',error=>error?reject(error):resolve()));
+ const input=readline.createInterface({input:process.stdin,crlfDelay:Infinity}),life=new AbortController();let initial,authority;
+ const initialPromise=new Promise((resolve,reject)=>{
+  input.on('line',line=>{try{need(Buffer.byteLength(line)<=65536,'input_size');const row=JSON.parse(line);
+   if(!initial){need(exact(row,['kind','binding','packageSha256','credentials','budgetMs'])&&row.kind==='start'
+    &&Number.isSafeInteger(row.budgetMs)&&row.budgetMs>0&&row.budgetMs<=GEORGIA_HOST_CAPTURE_MS,'start');
+    validateGeorgiaHostBinding(row.binding);need(digest(row.packageSha256),'package_digest');initial=row;resolve(row);
+   }else{need(authority,'early_authority');authority.receive(row);}}
+   catch(error){authority?.fail(error);life.abort();reject(error);}});
+  input.on('close',()=>{authority?.fail();life.abort();reject(Error('georgia_host_source_eof'));});
+ });
+ const start=await initialPromise;
+ authority=new GeorgiaHostWorkerAuthority({send,identity:start.binding.identity,packageSha256:start.packageSha256});
+ const timer=setTimeout(()=>{authority.fail(Error('georgia_host_source_deadline'));life.abort();},start.budgetMs);
+ const stop=()=>{authority.fail(Error('georgia_host_source_signal'));life.abort();};process.once('SIGTERM',stop);process.once('SIGINT',stop);
+ try{const report=await runGeorgiaHostCapture({binding:start.binding,packageSha256:start.packageSha256,credentials:start.credentials,
+  nativeAuthority:id=>authority.verify(id),signal:life.signal,onProgress:value=>send({kind:'progress',value})});
+  await send({kind:'worker_result',value:report});process.exitCode=report.passed?0:1;
+ }finally{clearTimeout(timer);input.removeAllListeners();input.close();process.stdin.destroy();}
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ if(process.argv.length!==3||process.argv[2]!=='--host-worker')throw Error('georgia_host_source_mode');
+ main().catch(async error=>{process.stderr.write(georgiaHostSafeError(error)+'\n');process.exitCode=1;process.stdin.destroy();});
+}

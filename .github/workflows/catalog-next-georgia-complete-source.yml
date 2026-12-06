@@ -6,7 +6,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: catalog-next-georgia
+  # Immutable source-only prefixes have no market lease, publication or GC
+  # capability. Preparation, publication and retention keep their writer lane.
+  group: catalog-next-georgia-source
   cancel-in-progress: false
   queue: max
 jobs:
@@ -33,11 +35,15 @@ jobs:
             tests/catalog-next-georgia-complete-source.test.mjs \
             tests/catalog-next-georgia-complete-source-native.test.mjs \
             tests/catalog-next-georgia-complete-source-entry.test.mjs \
+            tests/catalog-next-georgia-complete-source-host.test.mjs \
+            tests/catalog-next-georgia-complete-source-host-ssh.test.mjs \
+            tests/catalog-next-georgia-complete-source-host-package.test.mjs \
             tests/catalog-next-georgia-myauto-source.test.mjs \
             tests/catalog-next-georgia-myauto-source-ssh.test.mjs \
             tests/catalog-next-parser-source-storage.test.mjs \
             tests/readonly-marker-invocation.test.mjs
           python3 -I -B tests/catalog-next-georgia-myauto-source-host.test.py
+          python3 -I -B tests/catalog-next-georgia-complete-source-host.test.py
       - name: Retain every observed page before decoding and seal only complete providers
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -48,7 +54,7 @@ jobs:
           YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
           YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
-        run: node --import tsx scripts/catalog-next/georgia-complete-source-entry.mjs --collect
+        run: node --import tsx scripts/catalog-next/georgia-complete-source-entry.mjs --collect-on-host
       - name: Save aggregate results without listing bodies or credentials
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -143,9 +143,14 @@ export async function runGeorgiaCompleteSource({root=ROOT,environment=process.en
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- need(process.argv.length===3&&['--verify','--collect'].includes(process.argv[2]),'mode');
+ need(process.argv.length===3&&['--verify','--collect','--collect-on-host'].includes(process.argv[2]),'mode');
  if(process.argv[2]==='--verify')process.stdout.write(JSON.stringify({verified:true,invocation:verifyGeorgiaCompleteSourceInvocation()})+'\n');
- else{const report=await runGeorgiaCompleteSource({onProgress:row=>process.stdout.write(JSON.stringify(row)+'\n')}),bytes=Buffer.from(JSON.stringify(report,null,2)+'\n');
+ else{const onProgress=row=>process.stdout.write(JSON.stringify(row)+'\n');
+  const report=process.argv[2]==='--collect-on-host'
+   ?await (await import('./georgia-complete-source-host-controller.mjs')).runGeorgiaCompleteSourceOnHost({root:ROOT,
+    verifyInvocation:verifyGeorgiaCompleteSourceInvocation,onProgress})
+   :await runGeorgiaCompleteSource({onProgress});
+  const bytes=Buffer.from(JSON.stringify(report,null,2)+'\n');
   need(bytes.length<=32768,'report_size');await fs.writeFile(GEORGIA_COMPLETE_SOURCE_REPORT,bytes,{flag:'wx',mode:0o600});
   await fs.writeFile(GEORGIA_COMPLETE_SOURCE_REPORT+'.sha256',hash(bytes)+'  '+GEORGIA_COMPLETE_SOURCE_REPORT+'\n',{flag:'wx',mode:0o600});
   process.stdout.write(JSON.stringify(report)+'\n');if(!report.passed)process.exitCode=1;

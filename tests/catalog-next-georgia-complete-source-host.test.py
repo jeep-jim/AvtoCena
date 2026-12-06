@@ -1,0 +1,161 @@
+"""Offline supervisor gates using the actual pinned Node and real descendants.
+
+The test bundle performs no source/storage/network operation. Its stubborn
+child makes EOF, signal, and deadline cleanup observable at the OS boundary.
+"""
+import hashlib
+import importlib.util
+import json
+import os
+import pathlib
+import select
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+HOST = ROOT / "scripts/catalog-next/georgia-complete-source-host.py"
+spec = importlib.util.spec_from_file_location("georgia_source_supervisor", HOST)
+host = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(host)
+
+
+def encoded(value):
+    return (json.dumps(value, separators=(",", ":")) + "\n").encode()
+
+
+def sha(value):
+    return hashlib.sha256(value).hexdigest()
+
+
+def binding_for(bodies):
+    identity = {"runId": "909", "attempt": "1", "revision": "b" * 40}
+    return {"version": 1, "identity": identity,
+            "invocation": {"version": 1, "event": "push", "sourceSha": identity["revision"],
+                           "approvedSourceSha": "a" * 40, "markerPath": host.MARKER},
+            "workflow": host.WORKFLOW, "job": "collect", "operation": host.OPERATION,
+            "nodeVersion": host.NODE_VERSION, "sourceManifestSha256": "c" * 64,
+            "files": [{"name": name, "bytes": len(body), "sha256": sha(body)}
+                      for name, body in zip(host.NAMES, bodies)]}
+
+
+class ContractTests(unittest.TestCase):
+    def setUp(self):
+        self.binding = binding_for([b"x"] * 4)
+        self.package = sha(encoded(self.binding))
+
+    def test_package_rejects_foreign_workflow_paths_and_reruns(self):
+        for field, value in [("workflow", "foreign"), ("job", "publish"), ("operation", "arbitrary")]:
+            changed = {**self.binding, field: value}
+            with self.assertRaises(host.SourceError):
+                host.validate_binding(changed)
+        changed = {**self.binding, "files": [dict(row) for row in self.binding["files"]]}
+        changed["files"][1]["name"] = "../worker.mjs"
+        with self.assertRaises(host.SourceError):
+            host.validate_binding(changed)
+        changed = {**self.binding, "identity": {**self.binding["identity"], "attempt": "2"}}
+        with self.assertRaises(host.SourceError):
+            host.validate_binding(changed)
+
+    def test_native_nonce_reply_is_exact_and_one_use(self):
+        request = {"kind": "authorize", "sequence": 1, "nonce": "d" * 64, "sourceId": None,
+                   "identity": self.binding["identity"], "packageSha256": self.package}
+        host.authority_request(request, self.binding, self.package, 0, set())
+        with self.assertRaises(host.SourceError):
+            host.authority_request(request, self.binding, self.package, 0, {request["nonce"]})
+        reply = {"kind": "authority", "sequence": 1, "nonce": request["nonce"], "identity": request["identity"],
+                 "packageSha256": self.package, "allowed": True}
+        host.authority_reply(reply, request, self.binding, self.package)
+        for field, value in [("sequence", 2), ("nonce", "e" * 64), ("allowed", False), ("packageSha256", "f" * 64)]:
+            with self.assertRaises(host.SourceError):
+                host.authority_reply({**reply, field: value}, request, self.binding, self.package)
+        with self.assertRaises(host.SourceError):
+            host.authority_reply(reply, None, self.binding, self.package)
+
+    def test_cycle_finalize_never_has_a_capture_profile(self):
+        changed = {**self.binding, "workflow": host.CYCLE_WORKFLOW, "job": "cycle", "operation": host.CYCLE_OPERATION,
+                   "invocation": {"version": 1, "event": "schedule", "sourceSha": self.binding["identity"]["revision"],
+                                  "approvedSourceSha": self.binding["identity"]["revision"], "action": "cycle"}}
+        host.validate_binding(changed)
+        changed["invocation"]["action"] = "finalize"
+        with self.assertRaises(host.SourceError):
+            host.validate_binding(changed)
+
+
+class ActualSupervisorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        node_path = pathlib.Path(shutil.which("node")).resolve()
+        version = subprocess.check_output([str(node_path), "--version"], env={"PATH": "/usr/bin:/bin"})
+        if version != (host.NODE_VERSION + "\n").encode():
+            raise AssertionError("the native gate requires the exact pinned Node runtime")
+        node = node_path.read_bytes()
+        worker = b'''import readline from 'node:readline';import {spawn} from 'node:child_process';
+const input=readline.createInterface({input:process.stdin});
+input.once('line',line=>{const start=JSON.parse(line);const c=spawn('/usr/bin/python3',['-I','-B','-c','import signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);print("ready",flush=True);time.sleep(60)'],{stdio:['ignore','pipe','ignore']});c.stdout.once('data',()=>{process.stdout.write(JSON.stringify({kind:'progress',value:{identity:start.binding.identity,packageSha256:start.packageSha256,workerPid:process.pid,descendantPid:c.pid}})+'\\n');});setInterval(()=>{},1000);});
+'''
+        cls.bodies = [node, worker, b"# synthetic only\n", b"# synthetic only\n"]
+        cls.binding = binding_for(cls.bodies)
+        cls.package = sha(encoded(cls.binding))
+
+    def readrow(self, process):
+        self.assertTrue(select.select([process.stdout], [], [], 15)[0], "bounded protocol output")
+        line = process.stdout.readline()
+        self.assertTrue(line, "expected a protocol frame before EOF")
+        return json.loads(line)
+
+    def lifecycle(self, mode):
+        process = subprocess.Popen([sys.executable, "-I", "-B", str(HOST)], stdin=subprocess.PIPE,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={"PATH": "/usr/bin:/bin"})
+        try:
+            process.stdin.write(encoded({"kind": "package", "binding": self.binding, "packageSha256": self.package}))
+            for body in self.bodies:
+                process.stdin.write(body)
+            process.stdin.flush()
+            self.assertEqual(self.readrow(process)["kind"], "ready")
+            process.stdin.write(encoded({"kind": "start", "packageSha256": self.package,
+                                         "credentials": {"accessKeyId": "offline-access", "secretAccessKey": "OFFLINE_PRIVATE_TEST_SECRET"},
+                                         "budgetMs": 1500 if mode == "deadline" else 30000}))
+            process.stdin.write(encoded({"kind": "liveness", "sequence": 1, "identity": self.binding["identity"], "packageSha256": self.package}))
+            process.stdin.flush()
+            progress = self.readrow(process)
+            self.assertEqual(progress["kind"], "progress")
+            pids = [progress["value"][name] for name in ["workerPid", "descendantPid"]]
+            started = time.monotonic()
+            if mode == "eof":
+                process.stdin.close()
+            elif mode == "signal":
+                process.send_signal(signal.SIGTERM)
+            result = self.readrow(process)
+            process.wait(timeout=8)
+            self.assertEqual(result["kind"], "failure")
+            self.assertEqual(process.returncode, 1)
+            self.assertEqual(result["cleanup"], {"workerExited": True, "descendantsReaped": True, "temporaryDirectoryRemoved": True})
+            self.assertLess(time.monotonic() - started, 8)
+            self.assertNotIn("OFFLINE_PRIVATE_TEST_SECRET", json.dumps(result))
+            for pid in pids:
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(pid, 0)
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=8)
+            for stream in (process.stdin, process.stdout, process.stderr):
+                if not stream.closed:
+                    stream.close()
+
+    def test_upstream_eof_reaps_node_and_term_ignoring_descendant(self):
+        self.lifecycle("eof")
+
+    def test_sigterm_reaps_node_and_term_ignoring_descendant(self):
+        self.lifecycle("signal")
+
+    def test_hard_deadline_reaps_node_and_term_ignoring_descendant(self):
+        self.lifecycle("deadline")
+
+
+if __name__ == "__main__":
+    unittest.main()
