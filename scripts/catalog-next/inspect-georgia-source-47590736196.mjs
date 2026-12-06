@@ -2,7 +2,9 @@ import {fileURLToPath} from 'node:url';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 
-export const TARGET_IDENTITY=Object.freeze({runId:'47590736196',attempt:'1',revision:'9f3f00793c5c4418868666ff6a0de5e276d6af51'});
+// The source owner uses its launch marker HEAD (GITHUB_SHA), not that marker's
+// approved controller parent. The physical run/attempt prefix stays unchanged.
+export const TARGET_IDENTITY=Object.freeze({runId:'47590736196',attempt:'1',revision:'0afd4a4153e6cf2870db19d909e15f5848da2435'});
 export const SOURCE_ROOT='catalog/market-rebuild/v1/georgia/runs/47590736196/1/source/';
 export const MARKER='.github/market-runs/georgia-source-47590736196-readonly.json';
 export const OPERATION='inspect-georgia-source-47590736196';
@@ -25,6 +27,11 @@ const transportCodes=new Set(['ECONNRESET','ETIMEDOUT','EAI_AGAIN','ECONNREFUSED
  'UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT','UND_ERR_SOCKET']);
 const retryReasons=new Set(['transport_unverified','redirect_not_followed','http_not_retryable','challenge_or_unrecognized_encoding',
  'bounded_transient_retry','attempts_exhausted','page_complete','unrecognized_success_body']);
+const probeErrors=new Set(['configuration','credentials','privacy_not_checked','privacy_changed','bucket_acl','object_acl','read',
+ 'transport','incomplete','http','deadline','response_size','missing_changed','list'].map(code=>'parser_storage_'+code)
+ .concat(['receipt_size','receipt_json','receipt_encoding','receipt_schema','receipt_identity','receipt_scope','receipt_sequence',
+  'receipt_time','receipt_response','receipt_retry','receipt_page','receipt_failure','receipt_absent','receipt_etag_changed',
+  'receipt_size_changed','inventory','listed_object','listed_scope','privacy'].map(code=>'georgia_source_probe_'+code)));
 const providerRoot=provider=>SOURCE_ROOT+'providers/'+provider.sourceId+'/';
 const receiptKey=(provider,sequence)=>providerRoot(provider)+'response-receipts/'+provider.route+'/'+sequence+'.json';
 
@@ -149,16 +156,18 @@ function failureCode(value){
 export function projectGeorgiaLatestReceipt(bytes,row,provider){
  need(bytes instanceof Uint8Array&&bytes.length>0&&bytes.length<=MAX_RECEIPT_BYTES,'receipt_size');
  let value;try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw Error('georgia_source_probe_receipt_json');}
- need(object(value)&&Buffer.from(JSON.stringify(value)+'\n').equals(Buffer.from(bytes))&&value.version===2
-  &&value.kind==='georgia-provider-source-response-v2'&&value.market==='georgia'&&value.sourceId===provider.sourceId
-  &&sameIdentity(value.identity)&&value.scopeSha256===provider.scopeSha256&&value.sequence===row.sequence
-  &&positive(value.sourcePageNumber)&&positive(value.attemptNumber)&&value.attemptNumber<=3
-  &&iso(value.requestedAt)&&iso(value.parsedAt)&&value.requestedAt<=value.parsedAt
-  &&(value.receivedAt===null||iso(value.receivedAt)&&value.requestedAt<=value.receivedAt&&value.receivedAt<=value.parsedAt)
-  &&object(value.response)&&(value.response.httpStatus===null||Number.isInteger(value.response.httpStatus)
-   &&value.response.httpStatus>=100&&value.response.httpStatus<=599)&&typeof value.response.redirected==='boolean'
-  &&(value.failure===null||typeof value.failure==='string')&&object(value.retry)&&typeof value.retry.allowed==='boolean'
-  &&retryReasons.has(value.retry.reason)&&(value.retry.delayMs===null||[30000,90000].includes(value.retry.delayMs)),'receipt_binding');
+ need(object(value)&&Buffer.from(JSON.stringify(value)+'\n').equals(Buffer.from(bytes)),'receipt_encoding');
+ need(value.version===2&&value.kind==='georgia-provider-source-response-v2'&&value.market==='georgia'
+  &&value.sourceId===provider.sourceId,'receipt_schema');
+ need(sameIdentity(value.identity),'receipt_identity');need(value.scopeSha256===provider.scopeSha256,'receipt_scope');
+ need(value.sequence===row.sequence&&positive(value.sourcePageNumber)&&positive(value.attemptNumber)&&value.attemptNumber<=3,'receipt_sequence');
+ need(iso(value.requestedAt)&&iso(value.parsedAt)&&value.requestedAt<=value.parsedAt
+  &&(value.receivedAt===null||iso(value.receivedAt)&&value.requestedAt<=value.receivedAt&&value.receivedAt<=value.parsedAt),'receipt_time');
+ need(object(value.response)&&(value.response.httpStatus===null||Number.isInteger(value.response.httpStatus)
+  &&value.response.httpStatus>=100&&value.response.httpStatus<=599)&&typeof value.response.redirected==='boolean'
+  &&(value.failure===null||typeof value.failure==='string'),'receipt_response');
+ need(object(value.retry)&&typeof value.retry.allowed==='boolean'&&retryReasons.has(value.retry.reason)
+  &&(value.retry.delayMs===null||[30000,90000].includes(value.retry.delayMs)),'receipt_retry');
  let page=null;
  if(value.failure===null){
   const analysis=value.analysis,p=analysis?.pagination;
@@ -200,11 +209,15 @@ export async function inspectGeorgiaSourceProgress({environment=process.env,fetc
    if(!row.receipts.length)continue;
    phase=row.provider.sourceId==='autopapa_georgia_open'?'latest_autopapa_receipt':'latest_myauto_receipt';
    const last=row.receipts.at(-1),saved=await storage.read(last.key);
-   need(saved.found===true&&saved.etag===last.etag&&saved.data.length===last.size,'receipt_changed');
+   need(saved.found===true,'receipt_absent');need(saved.etag===last.etag,'receipt_etag_changed');
+   need(saved.data.length===last.size,'receipt_size_changed');
    report.providers[index].latest=projectGeorgiaLatestReceipt(saved.data,last,row.provider);
   }
   report.completed=true;
- }catch{report.failure={phase,errorCode:'georgia_source_progress_unavailable'};}
+ }catch(error){
+  const message=Object.getOwnPropertyDescriptor(error??{},'message')?.value;
+  report.failure={phase,errorCode:probeErrors.has(message)?message:'georgia_source_progress_unavailable'};
+ }
  finally{report.observedAt=new Date(clock()).toISOString();report.elapsedMs=clock()-started;report.requests=fence?.counts()??null;}
  return report;
 }

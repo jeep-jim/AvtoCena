@@ -7,8 +7,12 @@ import {execFileSync} from 'node:child_process';
 import {TARGET_IDENTITY,SOURCE_ROOT,MARKER,OPERATION,WORKFLOW,PROVIDERS,MAX_LIST_GETS,MAX_TOTAL_GETS,MAX_ELAPSED_MS,
  createGeorgiaSourceProbeGetFence,inspectGeorgiaSourceProgress,projectGeorgiaLatestReceipt,verifyGeorgiaSourceProbeInvocation,georgiaSourceProbeMain}
  from '../scripts/catalog-next/inspect-georgia-source-47590736196.mjs';
-import {AUTOPAPA_PROVIDER_SCOPE_SHA256} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
+import {AUTOPAPA_PROVIDER_SCOPE_SHA256,collectAutoPapaProviderSource} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
 import {MYAUTO_PROVIDER_SCOPE_SHA256} from '../scripts/catalog-next/georgia-myauto-saved-source.mjs';
+import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
+import {runGeorgiaCompleteSource,GEORGIA_COMPLETE_SOURCE_MARKER,GEORGIA_COMPLETE_SOURCE_OPERATION,GEORGIA_COMPLETE_SOURCE_WORKFLOW}
+ from '../scripts/catalog-next/georgia-complete-source-entry.mjs';
+import {parserSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
 
 const environment={YC_OBJECT_STORAGE_ENDPOINT:'https://s3.regru.cloud',YC_OBJECT_STORAGE_REGION:'us-east-1',
  YC_OBJECT_STORAGE_BUCKET:'avtocena-staging-8120751',YC_OBJECT_STORAGE_PREFIX:'migration-staging/full-20261011/',
@@ -81,6 +85,18 @@ test('exact target scopes match the physical provider controllers',()=>{
  assert.equal(SOURCE_ROOT,'catalog/market-rebuild/v1/georgia/runs/'+TARGET_IDENTITY.runId+'/'+TARGET_IDENTITY.attempt+'/source/');
 });
 
+test('the real provider collector and parser produce a compatible bounded progress receipt',async()=>{
+ const provider=PROVIDERS[0],root=providerRoot(provider),objects=new Map();let time=firstAt;
+ const storage={root,assertPrivateBucket:async()=>({verified:true}),read:async key=>objects.get(key)??null,
+  create:async(key,value)=>{assert.equal(objects.has(key),false);objects.set(key,Buffer.from(value));}};
+ await collectAutoPapaProviderSource({identity:TARGET_IDENTITY,storage,assertAuthority:async()=>true,
+  now:()=>new Date(time++).toISOString(),pause:async ms=>{time+=ms;},
+  request:async()=>new Response(autoPapaHtml({last:1}),{headers:{'content-type':'text/html'}})});
+ const actual=projectGeorgiaLatestReceipt(objects.get(receiptKey(provider,1)),{sequence:1},provider);
+ assert.equal(actual.identityVerified,true);assert.equal(actual.reportedCompletedPages,1);
+ assert.equal(actual.httpStatus,200);assert.equal(actual.page.terminal,true);assert.equal(actual.page.rows,1);
+});
+
 test('real private adapter lists only the fixed run and reads only the numeric latest receipt per provider',async()=>{
  const wire=transport(),report=await inspectGeorgiaSourceProgress({environment,fetcher:wire.fetcher,clock});
  assert.equal(report.completed,true,JSON.stringify(report.failure));assert.equal(report.privateBucketVerified,true);assert.equal(report.listingComplete,true);
@@ -133,7 +149,8 @@ test('listing and elapsed budgets are hard transport limits',async()=>{
 
 test('object ACL refusal and transport failure cannot reveal receipt contents or retry a wire request',async()=>{
  const denied=transport({badAcl:receiptKey(PROVIDERS[0],10)}),report=await inspectGeorgiaSourceProgress({environment,fetcher:denied.fetcher,clock});
- assert.equal(report.completed,false);assert.equal(report.failure.phase,'latest_autopapa_receipt');assert.equal(report.requests.receiptGets,0);
+ assert.equal(report.completed,false);assert.equal(report.failure.phase,'latest_autopapa_receipt');
+ assert.equal(report.failure.errorCode,'parser_storage_object_acl');assert.equal(report.requests.receiptGets,0);
  const failed=transport({fail:true}),failure=await inspectGeorgiaSourceProgress({environment,fetcher:failed.fetcher,clock});
  assert.equal(failure.completed,false);assert.equal(failed.calls.length,1);assert.equal(failure.requests.totalGets,1);
  assert.equal(failure.requests.lastFailure.transportCode,'ECONNRESET');assert.equal(JSON.stringify(failure).includes(CANARY),false);
@@ -141,8 +158,9 @@ test('object ACL refusal and transport failure cannot reveal receipt contents or
 
 test('latest receipt identity is exact and failed responses expose only whitelisted metadata',async()=>{
  const provider=PROVIDERS[0],value=receipt(provider,3),row={sequence:3};
- for(const patch of [{identity:{...TARGET_IDENTITY,revision:'a'.repeat(40)}},{sourceId:PROVIDERS[1].sourceId},{sequence:4},{scopeSha256:'a'.repeat(64)}])
-  assert.throws(()=>projectGeorgiaLatestReceipt(bytes({...value,...patch}),row,provider),/receipt_binding/);
+ for(const [patch,code]of [[{identity:{...TARGET_IDENTITY,revision:'a'.repeat(40)}},'identity'],[{sourceId:PROVIDERS[1].sourceId},'schema'],
+  [{sequence:4},'sequence'],[{scopeSha256:'a'.repeat(64)},'scope']])
+  assert.throws(()=>projectGeorgiaLatestReceipt(bytes({...value,...patch}),row,provider),{message:'georgia_source_probe_receipt_'+code});
  const failed={...value,analysis:null,failure:CANARY,response:{httpStatus:503,contentType:'text/plain',redirected:false},
   retry:{allowed:true,delayMs:30000,reason:'bounded_transient_retry'}};
  const projected=projectGeorgiaLatestReceipt(bytes(failed),row,provider);
@@ -150,23 +168,38 @@ test('latest receipt identity is exact and failed responses expose only whitelis
  assert.equal(projected.httpStatus,503);assert.equal(projected.retryAllowed,true);assert.equal(projected.page,null);
  assert.equal(JSON.stringify(projected).includes(CANARY),false);
  const wire=transport({mutateReceipt:value=>{value.identity.revision='a'.repeat(40);}}),report=await inspectGeorgiaSourceProgress({environment,fetcher:wire.fetcher,clock});
- assert.equal(report.completed,false);assert.equal(report.providers[0].latest,null);assert.equal(JSON.stringify(report).includes(CANARY),false);
+ assert.equal(report.completed,false);assert.equal(report.failure.errorCode,'georgia_source_probe_receipt_identity');
+ assert.equal(report.providers[0].latest,null);assert.equal(JSON.stringify(report).includes(CANARY),false);
 });
 
-async function invocationFixture(run){
+async function invocationFixture(run,{marker=MARKER,operation=OPERATION,workflow=WORKFLOW,job='inspect'}={}){
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-source-observer-')),root=path.join(directory,'repo'),eventPath=path.join(directory,'event.json');
  const git=args=>execFileSync('git',['-c','user.name=Offline fixture','-c','user.email=fixture@example.invalid',...args],
   {cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
  try{
   await fs.mkdir(path.join(root,'.github/market-runs'),{recursive:true});git(['init','-q','--initial-branch=main']);
   await fs.writeFile(path.join(root,'controller.txt'),'reviewed\n');git(['add','--all']);git(['commit','-qm','fixture controller']);const parent=git(['rev-parse','HEAD']);
-  await fs.writeFile(path.join(root,MARKER),JSON.stringify({version:1,operation:OPERATION,approvedSourceSha:parent}));
+  await fs.writeFile(path.join(root,marker),JSON.stringify({version:1,operation,approvedSourceSha:parent}));
   git(['add','--all']);git(['commit','-qm','marker only']);const head=git(['rev-parse','HEAD']);
   await fs.writeFile(eventPath,JSON.stringify({before:parent,after:head,ref:'refs/heads/main',created:false,deleted:false,forced:false}));
-  await run({root,environment:{...environment,GITHUB_ACTIONS:'true',GITHUB_EVENT_NAME:'push',GITHUB_WORKFLOW_REF:WORKFLOW,GITHUB_JOB:'inspect',
-   GITHUB_REPOSITORY:'jeep-jim/AvtoCena',GITHUB_REPOSITORY_ID:'1289722938',GITHUB_REF:'refs/heads/main',GITHUB_RUN_ATTEMPT:'1',GITHUB_SHA:head,GITHUB_EVENT_PATH:eventPath}});
+  await run({root,approvedSourceSha:parent,environment:{...environment,GITHUB_ACTIONS:'true',GITHUB_EVENT_NAME:'push',GITHUB_WORKFLOW_REF:workflow,GITHUB_JOB:job,
+   GITHUB_REPOSITORY:'jeep-jim/AvtoCena',GITHUB_REPOSITORY_ID:'1289722938',GITHUB_REF:'refs/heads/main',GITHUB_RUN_ATTEMPT:'1',
+   GITHUB_RUN_ID:TARGET_IDENTITY.runId,GITHUB_SHA:head,GITHUB_EVENT_PATH:eventPath,RUNNER_TEMP:directory}});
  }finally{await fs.rm(directory,{recursive:true,force:true});}
 }
+
+test('the real native capture owns the marker HEAD and never substitutes its approved controller parent',async()=>invocationFixture(async profile=>{
+ let captured;
+ const result=await runGeorgiaCompleteSource({...profile,assertEnabled:async()=>true,
+  createStorage:({identity})=>({root:parserSourceRoot('georgia',identity),assertPrivateBucket:async()=>({verified:true}),
+   read:async()=>assert.fail('no source read in this identity check'),create:async()=>assert.fail('no source write in this identity check')}),
+  collect:async({identity})=>{captured=identity;throw Error('georgia_complete_native_offline_identity_boundary');}});
+ assert.ok(captured);assert.equal(result.completed,false);assert.equal(result.phase,'source_collection');
+ assert.deepEqual(result.identity,captured);assert.equal(captured.revision,profile.environment.GITHUB_SHA);
+ assert.notEqual(captured.revision,profile.approvedSourceSha);assert.equal(result.invocation.approvedSourceSha,profile.approvedSourceSha);
+ assert.equal(TARGET_IDENTITY.revision,'0afd4a4153e6cf2870db19d909e15f5848da2435');
+ assert.equal(result.storageCreateAttempts,0);assert.equal(result.sourceRequests,0);assert.equal(result.hostSessions,0);
+},{marker:GEORGIA_COMPLETE_SOURCE_MARKER,operation:GEORGIA_COMPLETE_SOURCE_OPERATION,workflow:GEORGIA_COMPLETE_SOURCE_WORKFLOW,job:'collect'}));
 
 test('marker-only first push is mandatory and verification runs without network or credentials',async()=>invocationFixture(async profile=>{
  assert.equal(verifyGeorgiaSourceProbeInvocation(profile).sourceSha,profile.environment.GITHUB_SHA);
