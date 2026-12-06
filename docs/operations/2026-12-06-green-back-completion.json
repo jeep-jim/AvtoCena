@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "kind": "green-back-navigation-completion-v1",
+  "recordedAt": "2026-12-06T07:27:43.000Z",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "implemented_locally_verified_pending_integrated_native_ci",
+  "runtime": {
+    "sha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "tree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+    "changed": false
+  },
+  "historicalFailure": {
+    "runId": 47620050951,
+    "jobId": 145988859842,
+    "errorCode": "green_local_live_back",
+    "viewport": 1440,
+    "failedUrlRecorded": false,
+    "underlyingCauseEstablished": false,
+    "evidence": "docs/operations/2026-12-06-green-ci298-back-failure.json"
+  },
+  "successfulDiagnosticRuns": [
+    {
+      "runId": 47622100573,
+      "jobId": 145995264582,
+      "populatedSiteRequests": 109,
+      "emptySiteRequests": 96,
+      "apiRequestsPerCase": 6,
+      "allFourBacksReachedExpectedCatalog": true
+    },
+    {
+      "runId": 47621415476,
+      "jobId": 145994948767,
+      "artifactId": 15976271452,
+      "artifactZipBytes": 585182,
+      "artifactZipSha256": "5cb236ca8e01a7cc5984fb844c86040a05aa5850daa6534e286a7cf860d8a532",
+      "populatedSiteRequests": 109,
+      "emptySiteRequests": 96,
+      "apiRequestsPerCase": 6,
+      "allFourBacksReachedExpectedCatalog": true
+    }
+  ],
+  "change": {
+    "observer": "scripts/catalog-next/green-local-live.mjs",
+    "offlineFlow": "tests/catalog-next-green-live-runtime.check.mjs",
+    "backTraversalsPerViewport": 1,
+    "extraTraversalOrGoto": false,
+    "unchangedPredicate": "origin is https://avtocena.com, pathname is /cars/green and preparedCut is the exact target generation",
+    "waitTimeout": "min(20000 milliseconds, remaining original 240000-millisecond budget)",
+    "actualUrlRecheckedAfterWait": true,
+    "catalogDomAndPageErrorsStillChecked": true,
+    "siteRequestLimit": 256,
+    "apiRequestLimit": 32,
+    "overallDeadlineMs": 240000,
+    "productionPublicationPerformed": false,
+    "sourceRequestsPerformed": false
+  },
+  "localVerification": {
+    "exactB4OfflineFlow": {
+      "passed": 15,
+      "failed": 0
+    },
+    "controllerTests": {
+      "passed": 8,
+      "failed": 0
+    },
+    "independentPeerRepeat": {
+      "flowPassed": 15,
+      "controllerPassed": 8,
+      "blockingFindings": 0
+    },
+    "negativeControlOldObserver": "fails green_local_live_back when one Back has an independently pending final URL",
+    "rejectedHistoryCases": [
+      "detail URL",
+      "canonical detail URL",
+      "wrong preparedCut",
+      "foreign origin"
+    ],
+    "visibleCatalogDomDoesNotOverrideWrongUrl": true,
+    "overallDeadlineOverrunRejected": true
+  },
+  "limits": [
+    "Successful diagnostic runs do not establish the historical CI298 cause.",
+    "The change waits for the required outcome of the existing single Back, without weakening the URL or acceptance predicates.",
+    "Local and native fixture observations are not production acceptance. The integrated controller still requires native CI and a new release with actual live acceptance."
+  ]
+}

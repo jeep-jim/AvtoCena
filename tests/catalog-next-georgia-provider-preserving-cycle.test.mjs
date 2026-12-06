@@ -108,7 +108,7 @@ test('v2 retirement proves copied baseline but never deletes the external fresh 
   ?{pointer:{current:{generationId:'gen_georgia_999_1'},rollback:null},pointerSha256:'f'.repeat(64)}
   :{generation:input.generation,removed:true,alreadyAbsent:false}};
  const report=await parserMarketGenerationCollector('georgia').collect({storage:f.storage,reference,
-  witness:{syntheticAcceptedWitness:true,reference},assertUnreferenced:async()=>({sourceRoots:[]}),readSourceInventory:georgiaSavedSourceInventory,host});
+  witness:{syntheticAcceptedWitness:true,reference},assertUnreferenced:async()=>({sourceRoots:[],references:[],generationIds:[]}),readSourceInventory:georgiaSavedSourceInventory,host});
  assert.equal(report.completed,true);assert.ok(report.deletedObjects>0);assert.ok(![...f.objects.keys()].some(key=>key.startsWith(source.sourceRoot)));
  for(const [key,value]of external)assert.deepEqual(f.objects.get(key),value);
  assert.equal(f.deleted.some(key=>key.startsWith(f.old.provider.root)||key.startsWith('catalog/generations/')||key.startsWith('catalog/internal/')),false);
@@ -120,7 +120,7 @@ test('a current or rollback reference protects all copied retained objects durin
   ?{pointer:{current:{generationId:'gen_georgia_999_1'},rollback:null},pointerSha256:'f'.repeat(64)}
   :{generation:input.generation,removed:true,alreadyAbsent:false}};
  const report=await parserMarketGenerationCollector('georgia').collect({storage:f.storage,reference,
-  witness:{syntheticAcceptedWitness:true,reference},assertUnreferenced:async()=>({sourceRoots:[f.source.sourceRoot]}),
+  witness:{syntheticAcceptedWitness:true,reference},assertUnreferenced:async()=>({sourceRoots:[f.source.sourceRoot],references:[],generationIds:[]}),
   readSourceInventory:georgiaSavedSourceInventory,host});
  assert.equal(report.completed,true);assert.equal(report.protectedSourceObjectsSkipped,before.size);
  for(const [key,value]of before)assert.deepEqual(f.objects.get(key),value);

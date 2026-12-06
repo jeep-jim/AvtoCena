@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "kind": "europe-exact-saved-source-native-evidence-v1",
+  "timeZone": "Asia/Krasnoyarsk",
+  "state": "native_read_only_inspection_passed_no_publication",
+  "finishedAt": "2026-12-06T07:17:22.480Z",
+  "finishedAtLocal": "2026-12-06T14:17:22.480+07:00",
+  "native": {
+    "id": 47621356147,
+    "runAttempt": 1,
+    "workflow": ".github/workflows/catalog-next-europe-saved-source-inspect.yml",
+    "event": "push",
+    "branch": "main",
+    "headSha": "4cabed6397b7d8d004d55465d5f7e571cc344620",
+    "status": "completed",
+    "conclusion": "success",
+    "createdAt": "2026-12-06T07:08:27Z",
+    "updatedAt": "2026-12-06T07:17:26Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47621356147",
+    "jobId": 145992936768,
+    "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47621356147/job/145992936768",
+    "jobStartedAt": "2026-12-06T07:08:32Z",
+    "jobCompletedAt": "2026-12-06T07:17:25Z",
+    "controllerRevision": "c9924b68132bd4b107829692a30cde38b5fdb4a8",
+    "markerPath": ".github/market-runs/catalog-next-europe-saved-source-inspect.json",
+    "offlinePreflight": {
+      "tests": 50,
+      "passed": 50,
+      "failed": 0,
+      "skipped": 0
+    },
+    "storageStep": {
+      "startedAt": "2026-12-06T07:08:55Z",
+      "completedAt": "2026-12-06T07:17:22Z",
+      "elapsedSeconds": 507
+    }
+  },
+  "verification": {
+    "artifactId": 15975364727,
+    "zipBytes": 2255,
+    "zipSha256": "b4de6b8b45238ec651e9bafa381f5fa28c14cf1d9eaa04e0f1e2323dd96b68ce",
+    "reportBytes": 6941,
+    "reportSha256": "b3e7fc4f260175c96dbc09e79d7b2d2e3634dc0815aec2df75f8182b37fbf900",
+    "logBytes": 31869,
+    "logSha256": "ce8cd51bb3289580482fd92f33b8705ae598249bda82a277392477261a5fa13c",
+    "artifactLogMatch": true,
+    "zipCrcVerified": true,
+    "reportReceiptVerified": true,
+    "artifactName": "catalog-next-europe-saved-source-inspection",
+    "artifactUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47621356147/artifacts/15975364727",
+    "nativeReportPath": "docs/operations/2026-12-06-europe-saved-source-inspection-native.json",
+    "exactMemberSetVerified": true,
+    "nativeIdentityVerified": true,
+    "authorityFlagsAndZeroCountersVerified": true
+  },
+  "savedNov17": {
+    "historicalRunId": "43989204942",
+    "historicalSourceRevision": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+    "status": "available_verified",
+    "files": 291,
+    "parts": 1154,
+    "decodedBytes": 2406326914,
+    "sourceStartedAt": "2026-11-17T00:39:20.200Z",
+    "sourceObservedAt": "2026-11-17T01:21:09.549Z",
+    "sourceObservedAtLocal": "2026-11-17T08:21:09.549+07:00",
+    "providerCounts": {
+      "autoscout_europe_open": 3602,
+      "mobile_de_open": 30742
+    },
+    "totalUniqueOffers": 34344,
+    "manifestBytesSha256": "13d516b30e997c7cd5fa9153eecf8ab52967f3386b8bc3fb9125da9c840ddf5a",
+    "manifestSemanticSha256": "13d516b30e997c7cd5fa9153eecf8ab52967f3386b8bc3fb9125da9c840ddf5a",
+    "reportBytesSha256": "996786f0dbf0bb5d3152941aeb4535f573097e5dac08263014ad2b05061160e9",
+    "reportSemanticSha256": "e9d52392be4299c1f26f59bb620a5fb3b27f86ec624ef441fcbc715124a1d310",
+    "fileInventorySha256": "97bdd7b870362f8a78e63f1cb3ae796efb2bea4e1661edcde81196b2bda178f1",
+    "providerEvidence": [
+      {
+        "sourceId": "autoscout_europe_open",
+        "uniqueOffers": 3602,
+        "rawPages": 201,
+        "rawListingRows": 3623,
+        "listingRevisions": 3602,
+        "detailRevisions": 3602,
+        "latestObservationDigest": "49904716e8fa9dda60f7b63f4bf513e4dce632a04c23effe4f2c36adc16e6c35",
+        "firstSeenAt": {
+          "known": 3602,
+          "missing": 0,
+          "invalid": 0,
+          "min": "2026-11-17T00:39:21.462Z",
+          "max": "2026-11-17T00:48:03.741Z"
+        },
+        "updatedAt": {
+          "known": 3602,
+          "missing": 0,
+          "invalid": 0,
+          "min": "2026-11-17T00:39:21.462Z",
+          "max": "2026-11-17T00:48:03.741Z"
+        }
+      },
+      {
+        "sourceId": "mobile_de_open",
+        "uniqueOffers": 30742,
+        "rawPages": 1750,
+        "rawListingRows": 35003,
+        "listingRevisions": 30742,
+        "detailRevisions": 30741,
+        "latestObservationDigest": "1fd79803a2b38fdf6c392b6a1920bb7b859be68f8960af031d2ea87720f25d8f",
+        "firstSeenAt": {
+          "known": 30742,
+          "missing": 0,
+          "invalid": 0,
+          "min": "2026-11-17T00:39:20.791Z",
+          "max": "2026-11-17T01:21:09.231Z"
+        },
+        "updatedAt": {
+          "known": 30742,
+          "missing": 0,
+          "invalid": 0,
+          "min": "2026-11-17T00:39:20.791Z",
+          "max": "2026-11-17T01:21:09.231Z"
+        }
+      }
+    ],
+    "producerPin": {
+      "availability": "present",
+      "reusableUnderLegacyPin": true,
+      "sha256": "bf294ca3d0ef36b594708c5a89d0efe7569146c9c02b0d7951a43833c0b88a13",
+      "state": "ready",
+      "exactArchiveReferenced": true
+    },
+    "completeArchiveVerified": true,
+    "archiveCollectionCompleteFlag": false,
+    "reportCompletedFlag": null,
+    "publicationAccepted": false,
+    "restoreCandidate": true,
+    "restoreCandidateMeaning": "verified_saved_bytes_only",
+    "legacyRestoreAuthorized": false
+  },
+  "acceptedGeneration65": {
+    "status": "checkpoint_absent",
+    "completed": true,
+    "generationRowsVerified": false,
+    "restoreCandidate": false,
+    "providerCounts": null,
+    "originalOfferDates": null,
+    "generationId": "gen_1793845145952_7914a76f",
+    "interpretation": "The exact checkpoint was absent in both observations. No generation chunks were admitted or read; their availability and historical identity remain unverified. This is not evidence of an empty generation."
+  },
+  "operationCounts": {
+    "providerRequests": 0,
+    "sourceRequests": 0,
+    "officialFxRequests": 0,
+    "hostRequests": 0,
+    "siteRequests": 0,
+    "storageWrites": 0,
+    "stateWrites": 0,
+    "storageListRequests": 0,
+    "storageHeadRequests": 0,
+    "retries": 0,
+    "privateStorage": {
+      "requests": 2324,
+      "objectGets": 1160,
+      "objectAclGets": 1160,
+      "bucketPrivacyGets": 4,
+      "responseBytes": 518513625
+    }
+  },
+  "limitsOfEvidence": [
+    "Every pinned Nov17 archive part and whole file passed decoded byte counts and hashes. Manifest and producer pin were checked again; vehicle payloads were not downloaded twice.",
+    "The preserved 17 November source dates describe the historical collection. This inspection does not establish present availability of those vehicles.",
+    "All 30,742 mobile.de rows and all 3,602 AutoScout rows retain original firstSeenAt and updatedAt aggregates. Per-offer sourceObservedAt and other optional source-date fields are absent, not invented.",
+    "Verified archive integrity does not establish complete coverage of the current 2015+ policy. The historical archive carries configured_routes_finished, archiveCollectionCompleteFlag=false and no report completed boolean.",
+    "The historical Nov17 publication was not accepted. A ready producer pin authenticates saved bytes but grants no new legacy restore or publication authority.",
+    "The owner fresh-mobile.de requirement recorded on 5 December remains in force. These historical bytes are not a fresh replacement and AutoScout is not a new Europe source.",
+    "The earlier public Europe count/current-generation observation is unchanged evidence at its recorded time; this inspection made no site request or publication."
+  ],
+  "currentSourceFreshnessVerified": false,
+  "complete2015CoverageVerified": false,
+  "withdrawalAuthority": false,
+  "publicationAuthority": false,
+  "legacyRestoreAuthorized": false,
+  "relatedEvidence": [
+    "docs/operations/2026-12-06-europe-saved-source-inspector-preparation.json",
+    "docs/operations/2026-12-06-europe-saved-source-and-current-reader.json",
+    "docs/markets/europe.md"
+  ]
+}

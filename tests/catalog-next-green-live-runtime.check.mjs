@@ -52,6 +52,7 @@ try{
  }
  function transport({target,scenario,assetsPerNavigation=42}){
   const trace=[],denied=[],listeners=new Map(),history=[];let current=null,view=null,width=390,routeHandler,contextCount=0,browserClosed=false;
+  let pendingBackCommit=null,pendingBackTimer;
   const witness=()=>{assert(view,'a real saved reader view must precede DOM observation');return view;};
   const locator=(kind,selector='')=>({
    first(){return this;},
@@ -97,7 +98,30 @@ try{
    on(name,fn){assert.equal(name,'pageerror');listeners.set(name,fn);},url:()=>current,
    locator(selector){return locator(selector.startsWith('[data-green-generation')?'catalog':selector.startsWith('main[')?'detail':selector,selector);},
    async goto(url){history.push(url);return navigate(url,'goto');},
-   async goBack(){assert(history.length>=2);history.pop();return navigate(history.at(-1),'back');},
+   async goBack(){
+    assert(history.length>=2);history.pop();const previous=current,response=await navigate(history.at(-1),'back');
+    // Model a traversal whose navigation promise settles before the browser
+    // publishes its final URL. The commit is independent of any observer wait.
+    if(scenario===(width===390?'mobile-back-url-pending':'desktop-back-url-pending')){
+     const destination=current;current=previous;
+     pendingBackCommit=new Promise(resolve=>{pendingBackTimer=setTimeout(()=>{
+      current=destination;trace.push({kind:'back-url-committed',width});resolve();
+     },0);});
+    }
+    if(width===1440){
+     if(scenario==='desktop-back-detail')current=previous;
+     if(scenario==='desktop-back-canonical-detail'){const wrong=new URL(previous);wrong.pathname+='/bmw-x5m-2025';current=wrong.href;}
+     if(scenario==='desktop-back-wrong-cut'){const wrong=new URL(current);wrong.searchParams.set('preparedCut','gen_green_999_1');current=wrong.href;}
+     if(scenario==='desktop-back-foreign-origin'){const wrong=new URL(current);wrong.hostname='foreign.invalid';current=wrong.href;}
+    }
+    return response;
+   },
+   async waitForURL(predicate,{waitUntil,timeout}){
+    assert.equal(waitUntil,'domcontentloaded');assert(Number.isFinite(timeout)&&timeout>0&&timeout<=20000);
+    trace.push({kind:'back-url-wait',width});
+    if(!predicate(new URL(current))&&pendingBackCommit)await pendingBackCommit;
+    if(!predicate(new URL(current)))throw Error('PRIVATE_WRONG_HISTORY_WAIT_TIMEOUT');
+   },
    async evaluate(){trace.push({kind:'overflow',width});return true;},
    async setViewportSize(value){assert.deepEqual(value,{width:1440,height:1000});assert.equal(witness().kind,'catalog');
     width=value.width;trace.push({kind:'resize',width});
@@ -117,7 +141,7 @@ try{
    async launch(options){assert.equal(options.headless,true);assert.deepEqual(options.args,['--no-sandbox','--disable-dev-shm-usage']);
     return {async newContext(options){contextCount++;assert.equal(options.serviceWorkers,'block');assert.equal(options.viewport.height,1000);
       width=options.viewport.width;trace.push({kind:'context',width});return context;},
-     async close(){browserClosed=true;trace.push({kind:'browser-close'});}};
+     async close(){clearTimeout(pendingBackTimer);browserClosed=true;trace.push({kind:'browser-close'});}};
    }};
  }
  async function runCase(scenario,{saved=full,assetsPerNavigation=42,errorCode=null}={}){
@@ -139,7 +163,12 @@ try{
   const report=JSON.parse(await fs.readFile(output,'utf8'));
   assert.equal(driver.contexts(),1);assert.equal(driver.trace.filter(row=>row.kind==='page').length,1);assert.equal(driver.closed(),true);
   assert.doesNotMatch(JSON.stringify(report),/PRIVATE_|supplier\.invalid/);
-  if(errorCode){assert.equal(report.passed,false);assert.equal(report.failureDiagnostic.errorCode,errorCode);}
+  if(errorCode){assert.equal(report.passed,false);assert.equal(report.failureDiagnostic.errorCode,errorCode);
+   if(scenario.startsWith('desktop-back-')){
+    assert.equal(driver.trace.filter(row=>row.kind==='back').length,2,'wrong history never triggers an extra Back');
+    assert.equal(report.backNavigationPassed,false);assert.equal(report.identityPassed,false);
+   }
+  }
   else{
    assert.equal(report.passed,true);assert.equal(report.siteRequests,6+5*(1+assetsPerNavigation));assert.equal(report.apiRequests,6);
    const navigation=driver.trace.filter(row=>['goto','back','resize'].includes(row.kind));
@@ -149,6 +178,7 @@ try{
    assert.deepEqual(driver.trace.filter(row=>row.kind==='overflow').map(row=>row.width),[390,1440]);
    assert.equal(report.backNavigationPassed,true);assert.equal(report.generationPinnedPassed,true);assert.equal(report.emptyComplete,saved.manifest.rows===0);
    assert.equal(report.sameCityDetailPassed,saved.manifest.rows===0?null:true);
+   if(scenario.endsWith('-back-url-pending'))assert.equal(driver.trace.filter(row=>row.kind==='back-url-committed').length,1);
   }
   const python=String.raw`import importlib.util,json,sys
 spec=importlib.util.spec_from_file_location('host',sys.argv[1]);h=importlib.util.module_from_spec(spec);spec.loader.exec_module(h)
@@ -165,6 +195,9 @@ print('passed')
   return report;
  }
  await runCase('priced');await runCase('empty',{saved:empty});
+ await runCase('mobile-back-url-pending');await runCase('desktop-back-url-pending');
+ for(const scenario of ['desktop-back-detail','desktop-back-canonical-detail','desktop-back-wrong-cut','desktop-back-foreign-origin'])
+  await runCase(scenario,{errorCode:'green_local_live_back'});
  for(const [scenario,errorCode]of [['desktop-manifest','green_local_live_catalog_cut'],['desktop-total','green_local_live_catalog_count'],
   ['desktop-price','green_local_live_same_city_price'],['page-error','green_local_live_page_error'],['operation-error','green_local_live_operation_failed']])
   await runCase(scenario,{errorCode});

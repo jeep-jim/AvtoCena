@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "kind": "georgia-source-dependency-gc-resolution-v1",
+  "reviewBaseSha": "bd77458ea79f6b5ff5e22d433c26127ab22f17eb",
+  "resolvesReview": "docs/operations/2026-12-06-georgia-provider-preserving-review.json",
+  "verifiedAt": "2026-12-06T14:20:33+07:00",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "implemented_and_locally_verified_pending_native_ci",
+  "productionActivationPerformed": false,
+  "productionDeletionPerformed": false,
+  "sourceRequestsPerformed": false,
+  "runtimeAndDescriptorSchemaChanged": false,
+  "resolution": {
+    "producerGcChecksNestedProviderDependencies": true,
+    "protectedGenerationReceiptSha256Required": true,
+    "protectedSourceEncodedAndDecodedSha256Verified": true,
+    "protectedSourceOwnerCollectionAndObservationBound": true,
+    "dependencyCacheScope": "one_collector_pass_keyed_by_full_immutable_generation_reference",
+    "freshLeaseStateAndPinsAfterNewDependencyReads": true,
+    "everyWaiterOnPendingDependencyReadsRechecksAuthority": true,
+    "freshProtectionBeforeEveryObjectDelete": true,
+    "cachedRetirementPlansUseTheSameProtection": true,
+    "unresolvedReaderOnlyId": "stop_before_host_retirement_or_storage_deletion",
+    "greenExactRootPredicateUnchanged": true,
+    "sourceOrGenerationDeletionScopeExpanded": false,
+    "standaloneOriginInferredFromOwnerOrRoot": false
+  },
+  "verification": {
+    "initialTargetedGeorgiaAndSharedGc": {"tests": 47, "passed": 47, "failed": 0},
+    "finalDependencyGcSuite": {"tests": 12, "passed": 12, "failed": 0},
+    "exactGeorgiaCycleWorkflowJsGate": {"tests": 383, "passed": 383, "failed": 0},
+    "greenNativeCycleAndRetention": {"tests": 38, "passed": 38, "failed": 0},
+    "independentPeerReviewPassed": true,
+    "concurrentNegativeControl": {
+      "workers": 4,
+      "onlyOldPendingPromiseCacheRestoredInIsolatedTemporaryModule": true,
+      "unauthorizedDeletesDetected": 3,
+      "regressionFailedAsExpected": true,
+      "correctedImplementationUnauthorizedDeletes": 0
+    },
+    "testFile": "tests/catalog-next-georgia-source-dependency-gc.test.mjs",
+    "nativeGate": ".github/workflows/catalog-next-georgia-cycle-ci.yml",
+    "scenarios": [
+      "Retire full v1 producer A while current v2 B references A's AutoPapa child, with a new or previously saved deletion plan.",
+      "Retire co-owned v2 producer A while current v2 B references A's AutoPapa child, with a new or previously saved deletion plan.",
+      "After producer retirement, reopen every B source receipt and provider page successfully; protected bytes and accepted-state SHA remain unchanged.",
+      "Missing or changed protected receipt, changed SOURCE part, unresolved reader pin or changed live reference stops before deletion.",
+      "Every concurrent waiter at beforeDelete repeats the authority check after a pending shared SOURCE read; losing authority during that wait permits zero deletions.",
+      "A co-owned v2 generation with no protected consumer still retires its aggregate and provider bytes.",
+      "The scheduled provider-preserving cycle still creates a fresh provider under its own source owner and preserves retained dates.",
+      "Existing full v1 Georgia and Green retirement, partial-plan resume, lease and state tests remain successful."
+    ]
+  },
+  "remainingEvidence": "Native CI on the integrated controller and actual source/preparation/publication are separate steps. The dated original finding is retained; this local verification does not claim production activation or a successful live source capture."
+}

@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "kind": "europe-saved-source-native-inspection-v1",
+  "invocation": {
+    "version": 1,
+    "event": "push",
+    "sourceSha": "4cabed6397b7d8d004d55465d5f7e571cc344620",
+    "approvedSourceSha": "c9924b68132bd4b107829692a30cde38b5fdb4a8",
+    "markerPath": ".github/market-runs/catalog-next-europe-saved-source-inspect.json"
+  },
+  "runId": "47621356147",
+  "runAttempt": 1,
+  "inspection": {
+    "version": 1,
+    "kind": "europe-saved-source-inspection-v1",
+    "checkedAt": "2026-12-06T07:17:22.401Z",
+    "passed": true,
+    "readOnly": true,
+    "archive": {
+      "status": "available_verified",
+      "completed": true,
+      "completeArchiveVerified": true,
+      "restoreCandidate": true,
+      "legacyRestoreAuthorized": false,
+      "restoreCandidateMeaning": "verified_saved_bytes_only",
+      "currentInventoryVerified": false,
+      "publicationAccepted": false,
+      "historicalSourceSha": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+      "manifestSemanticSha256": "13d516b30e997c7cd5fa9153eecf8ab52967f3386b8bc3fb9125da9c840ddf5a",
+      "manifestBytesSha256": "13d516b30e997c7cd5fa9153eecf8ab52967f3386b8bc3fb9125da9c840ddf5a",
+      "reportBytesSha256": "996786f0dbf0bb5d3152941aeb4535f573097e5dac08263014ad2b05061160e9",
+      "reportSemanticSha256": "e9d52392be4299c1f26f59bb620a5fb3b27f86ec624ef441fcbc715124a1d310",
+      "sourceStartedAt": "2026-11-17T00:39:20.200Z",
+      "sourceObservedAt": "2026-11-17T01:21:09.549Z",
+      "archiveCollectionCompleteFlag": false,
+      "reportCompletedFlag": null,
+      "providerCounts": {
+        "autoscout_europe_open": 3602,
+        "mobile_de_open": 30742
+      },
+      "providers": [
+        {
+          "sourceId": "autoscout_europe_open",
+          "uniqueOffers": 3602,
+          "rawPages": 201,
+          "rawListingRows": 3623,
+          "listingRevisions": 3602,
+          "detailRevisions": 3602,
+          "observationRevisions": 7204,
+          "latestObservationDigest": "49904716e8fa9dda60f7b63f4bf513e4dce632a04c23effe4f2c36adc16e6c35",
+          "rawPageObservedAt": {
+            "known": 201,
+            "missing": 0,
+            "invalid": 0,
+            "min": "2026-11-17T00:39:21.459Z",
+            "max": "2026-11-17T00:48:04.288Z"
+          },
+          "originalOfferDates": {
+            "updatedAt": {
+              "known": 3602,
+              "missing": 0,
+              "invalid": 0,
+              "min": "2026-11-17T00:39:21.462Z",
+              "max": "2026-11-17T00:48:03.741Z"
+            },
+            "firstSeenAt": {
+              "known": 3602,
+              "missing": 0,
+              "invalid": 0,
+              "min": "2026-11-17T00:39:21.462Z",
+              "max": "2026-11-17T00:48:03.741Z"
+            },
+            "sourceObservedAt": {
+              "known": 0,
+              "missing": 3602,
+              "invalid": 0,
+              "min": null,
+              "max": null
+            },
+            "savedSourceObservedAt": {
+              "known": 0,
+              "missing": 3602,
+              "invalid": 0,
+              "min": null,
+              "max": null
+            },
+            "sourcePublishedAt": {
+              "known": 0,
+              "missing": 3602,
+              "invalid": 0,
+              "min": null,
+              "max": null
+            },
+            "inventorySourceDate": {
+              "known": 0,
+              "missing": 3602,
+              "invalid": 0,
+              "min": null,
+              "max": null
+            }
+          }
+        },
+        {
+          "sourceId": "mobile_de_open",
+          "uniqueOffers": 30742,
+          "rawPages": 1750,
+          "rawListingRows": 35003,
+          "listingRevisions": 30742,
+          "detailRevisions": 30741,
+          "observationRevisions": 61483,
+          "latestObservationDigest": "1fd79803a2b38fdf6c392b6a1920bb7b859be68f8960af031d2ea87720f25d8f",
+          "rawPageObservedAt": {
+            "known": 1750,
+            "missing": 0,
+            "invalid": 0,
+            "min": "2026-11-17T00:39:20.788Z",
+            "max": "2026-11-17T01:21:09.230Z"
+          },
+          "originalOfferDates": {
+            "updatedAt": {
+              "known": 30742,
+              "missing": 0,
+              "invalid": 0,
+              "min": "2026-11-17T00:39:20.791Z",
+              "max": "2026-11-17T01:21:09.231Z"
+            },
+            "firstSeenAt": {
+              "known": 30742,
+              "missing": 0,
+              "invalid": 0,
+              "min": "2026-11-17T00:39:20.791Z",
+              "max": "2026-11-17T01:21:09.231Z"
+            },
+            "sourceObservedAt": {
+              "known": 0,
+              "missing": 30742,
+              "invalid": 0,
+              "min": null,
+              "max": null
+            },
+            "savedSourceObservedAt": {
+              "known": 0,
+              "missing": 30742,
+              "invalid": 0,
+              "min": null,
+              "max": null
+            },
+            "sourcePublishedAt": {
+              "known": 0,
+              "missing": 30742,
+              "invalid": 0,
+              "min": null,
+              "max": null
+            },
+            "inventorySourceDate": {
+              "known": 0,
+              "missing": 30742,
+              "invalid": 0,
+              "min": null,
+              "max": null
+            }
+          }
+        }
+      ],
+      "producerPin": {
+        "availability": "present",
+        "reusableUnderLegacyPin": true,
+        "sha256": "bf294ca3d0ef36b594708c5a89d0efe7569146c9c02b0d7951a43833c0b88a13",
+        "state": "ready",
+        "exactArchiveReferenced": true
+      },
+      "files": 291,
+      "parts": 1154,
+      "decodedBytes": 2406326914,
+      "fileInventorySha256": "97bdd7b870362f8a78e63f1cb3ae796efb2bea4e1661edcde81196b2bda178f1"
+    },
+    "acceptedGeneration": {
+      "status": "checkpoint_absent",
+      "completed": true,
+      "generationRowsVerified": false,
+      "restoreCandidate": false,
+      "providerCounts": null,
+      "originalOfferDates": null
+    },
+    "providerRequests": 0,
+    "sourceRequests": 0,
+    "officialFxRequests": 0,
+    "hostRequests": 0,
+    "siteRequests": 0,
+    "storageWrites": 0,
+    "stateWrites": 0,
+    "storageListRequests": 0,
+    "storageHeadRequests": 0,
+    "leaseAcquired": false,
+    "readerPinCreated": false,
+    "collectionStarted": false,
+    "publicationStarted": false,
+    "currentSourceFreshnessVerified": false,
+    "complete2015CoverageVerified": false,
+    "withdrawalAuthority": false,
+    "publicationAuthority": false,
+    "legacyRestoreAuthorized": false,
+    "retries": 0,
+    "errorCode": null,
+    "requests": {
+      "requests": 2324,
+      "objectGets": 1160,
+      "objectAclGets": 1160,
+      "bucketPrivacyGets": 4,
+      "responseBytes": 518513625
+    }
+  },
+  "finishedAt": "2026-12-06T07:17:22.480Z",
+  "collectionStarted": false,
+  "publicationStarted": false,
+  "activated": false
+}

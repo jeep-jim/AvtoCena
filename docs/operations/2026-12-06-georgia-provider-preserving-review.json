@@ -31,6 +31,7 @@
     "When A becomes retired, GC(A) can include its own provider subtree. A B/source/ protected aggregate root does not match A/source/, so the producer-side GC does not protect that dependency."
   ],
   "safeResolutionRequired": "Before generic cross-owner adoption, prove and enforce an independent provider-only origin with no producing generation GC owner, or protect referenced provider roots from every producing generation GC lane. A successful source3 archive alone does not repair the generic validator.",
+  "subsequentResolutionReference": "docs/operations/2026-12-06-georgia-source-dependency-gc.json",
   "coverageLimit": "The new C3 reader and preparation/cycle support explicitly incomplete provider-preserving generations. They retain MyAuto status and dates, including null/zero, without calling MyAuto. That is distinct from a complete fresh two-provider market.",
   "reviewMethod": {
     "rootReadExactAdmissionInventoryRetentionAndGcCode": true,

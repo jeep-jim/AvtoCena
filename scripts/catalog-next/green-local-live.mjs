@@ -131,7 +131,14 @@ export async function runGreenLocalLive({environment=process.env,fetcher=globalT
     phase='empty_filter_navigation';const response=await page.goto(ORIGIN+'/cars/green?'+filterQuery,{waitUntil:'domcontentloaded'});need(response?.status()===200,'catalog_ui');
     report.detailCase='not_applicable_complete_empty';report.sameCityDetailPassed=null;
    }
-   phase='back';await page.goBack({waitUntil:'domcontentloaded'});const back=new URL(page.url());need(back.origin===ORIGIN&&back.pathname==='/cars/green'&&back.searchParams.get('preparedCut')===target.generationId,'back');
+   phase='back';await page.goBack({waitUntil:'domcontentloaded'});
+   const backMatches=url=>url.origin===ORIGIN&&url.pathname==='/cars/green'&&url.searchParams.get('preparedCut')===target.generationId;
+   // One Back must finish at this same pinned catalog. Wait for its URL
+   // completion without issuing another traversal or accepting stale DOM.
+   const backRemaining=deadline-Date.now();need(!budgetExceeded&&backRemaining>0,'budget');
+   try{await page.waitForURL(backMatches,{waitUntil:'domcontentloaded',timeout:Math.min(20000,backRemaining)});}
+   catch{need(false,'back');}
+   need(backMatches(new URL(page.url())),'back');
    await page.locator('[data-green-generation="'+target.generationId+'"]').first().waitFor({state:'visible'});
    phase='overflow';need(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow');need(pageErrors===0,'page_error');
   }
