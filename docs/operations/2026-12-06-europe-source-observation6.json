@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "kind": "europe-renewed-recovery-source-observation-v1",
+  "date": "2026-12-06",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "current_direct_request_refused_before_parsing",
+  "approvedSourceSha": "25e252c6cc05e70b915cac4d14672bff80fc0e6e",
+  "markerSha": "5377fdb55a88d664e255c8a159987d843b01b02c",
+  "markerTree": "9e3b0ccb1a1470767424f955e256acf02e0e8d3f",
+  "markerPath": ".github/market-runs/catalog-next-europe-adapter-request.json",
+  "markerOnlyDiff": true,
+  "native": {
+    "runId": 47646923887,
+    "jobId": 146073868682,
+    "runNumber": 6,
+    "attempt": 1,
+    "conclusion": "failure",
+    "failedStepNumber": 6,
+    "failedStepName": "Observe the original request with the verified October Node version",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47646923887/job/146073868682",
+    "preflightTests": 51,
+    "preflightPassed": 51,
+    "preflightFailed": 0,
+    "preflightSkipped": 0,
+    "startedAtUtc": "2026-12-06T12:02:00.071Z",
+    "finishedAtUtc": "2026-12-06T12:02:00.551Z",
+    "finishedAtKrasnoyarsk": "2026-12-06T19:02:00.551+07:00",
+    "jobCompletedAtUtc": "2026-12-06T12:02:04Z",
+    "elapsedMs": 480,
+    "executionSignals": {
+      "nodeVersion": "24.22.1",
+      "httpProxyConfigured": false,
+      "httpsProxyConfigured": false,
+      "allProxyConfigured": false,
+      "nodeUseEnvProxy": false,
+      "extraCaConfigured": false,
+      "nodeOptionsConfigured": false,
+      "tlsVerificationDisabled": false
+    }
+  },
+  "request": {
+    "method": "GET",
+    "url": "https://www.mobile.de/consumer/api/search/srp?url=https%3A%2F%2Fsuchen.mobile.de%2Ffahrzeuge%2Fsearch.html%3Fdam%3Dfalse%26isSearchRequest%3Dtrue%26vc%3DCar%26fr%3D2026%253A2026%26pw%3D1%253A85%26pageNumber%3D1",
+    "profile": "historical-first-shard-2026",
+    "adapterSha256": "aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36",
+    "configSha256": "5f1e64311fb2512c1a35b7ae6f175dfdc2d5ca850933ce959f3f0f85e3761565",
+    "scope": {
+      "method": "GET",
+      "endpoint": "mobile_consumer_srp",
+      "vehicleClass": "Car",
+      "page": 1,
+      "yearFilterApplied": true,
+      "powerFilterApplied": true,
+      "engineFilterApplied": false,
+      "damageFilterApplied": true
+    },
+    "limits": {
+      "maxRequests": 1,
+      "maxResponseBytes": 2097152,
+      "totalTimeoutMs": 30000,
+      "maxReportBytes": 16384
+    },
+    "maxRefusalBodyBytes": 65536,
+    "redirectPolicy": "error",
+    "credentials": "omit",
+    "cache": "no-store",
+    "requestBodyPresent": false,
+    "headersAndRequestCodeUnchangedFromObservation5": true
+  },
+  "observation": {
+    "passed": false,
+    "status": "refused",
+    "phase": "refusal_body",
+    "errorCode": "access_refused",
+    "httpStatus": 403,
+    "contentType": "html",
+    "bodyBytes": 2018,
+    "bodySha256": "f97efabfad4d7b6840624412b579f0f41b31beed60e55ac59492df84bf164cd2",
+    "bodyComplete": true,
+    "documentMessage": "Error Code 403 Zugriff verweigert / Unauthorised",
+    "sourceRequests": 1,
+    "retries": 0,
+    "redirectsFollowed": 0,
+    "nextPageRequests": 0,
+    "detailRequests": 0,
+    "sourceShape": null,
+    "notMarketSelection": true,
+    "selectionPolicyApplied": false,
+    "sourceCompleteness": false,
+    "causeEstablished": false,
+    "accountBlockEstablished": false,
+    "ipBlockEstablished": false,
+    "wholeSourceBlockEstablished": false
+  },
+  "comparisonWithObservation5": {
+    "evidence": "docs/operations/2026-12-06-europe-source-observation5.json",
+    "runId": 47616908080,
+    "finishedAtUtc": "2026-12-06T06:14:46.167Z",
+    "httpStatus": 403,
+    "completeBodyBytesAndSha256Match": true,
+    "sameSixWorkflowAndExecutableFiles": [
+      {
+        "path": ".github/workflows/catalog-next-europe-adapter-request.yml",
+        "bytes": 2186,
+        "sha256": "59916aa91e02129c227b5736f8d2dd557c6d83b902d485a47243a4c65ebe7ccd"
+      },
+      {
+        "path": "scripts/catalog-next/europe-adapter-request-entry.mjs",
+        "bytes": 5195,
+        "sha256": "01338b8b00e050851fd77a1294faecd1e759f35df640783371d05f2c9474e4f8"
+      },
+      {
+        "path": "scripts/catalog-next/europe-source-observer.mjs",
+        "bytes": 21485,
+        "sha256": "594c7b21ef50b9a2dbd2787f40a8343ff390307033789197912888465391b902"
+      },
+      {
+        "path": "scripts/catalog-next/europe-refusal-markers.mjs",
+        "bytes": 5074,
+        "sha256": "875aed44b8b9405f8001d20d4b32a08cb89b12c18e3da082c25c140cc1f943e3"
+      },
+      {
+        "path": "scripts/catalog-next/europe-refusal-document.mjs",
+        "bytes": 8078,
+        "sha256": "3487588c4675a025c702feb5b82c0f96acca9c5b8d10169575fec3b23d8ea348"
+      },
+      {
+        "path": "scripts/lib/readonly-marker-invocation.mjs",
+        "bytes": 4087,
+        "sha256": "734306ad77a3f17e7dd626e6d4677c74154d4d8292e71cb4957ad832532d2307"
+      }
+    ],
+    "hostedRunnerImageOrIpEqualityEstablished": false
+  },
+  "boundaries": {
+    "marketCollectionStarted": false,
+    "activated": false,
+    "storageReads": 0,
+    "storageWrites": 0,
+    "hostRequests": 0,
+    "publicSiteRequests": 0,
+    "marketStateWrites": 0,
+    "publicationWrites": 0,
+    "sourceMutations": 0,
+    "runtimeChanged": false,
+    "authenticationAdded": false,
+    "requestHeadersChanged": false,
+    "alternateRoutesAttempted": 0,
+    "providerRequestsByArtifactAudit": 0
+  },
+  "artifacts": {
+    "artifactId": 15986681817,
+    "artifactName": "catalog-next-europe-adapter-request-observation",
+    "zipBytes": 2254,
+    "zipSha256": "995f449c61bb5c853d7a03eab198c81a67a13a8f9103ffbc2f3dd6ad4142d90a",
+    "entries": [
+      {
+        "path": "catalog-next-europe-adapter-request-observation.json",
+        "bytes": 4397
+      },
+      {
+        "path": "catalog-next-europe-adapter-request-observation.json.sha256",
+        "bytes": 119
+      }
+    ],
+    "reportBytes": 4397,
+    "reportSha256": "06f3cea3501193613032567427e56123229cf9671cc62072f6c71b72929f84a0",
+    "logBytes": 30523,
+    "logSha256": "7d236e4f73daf5988e5ccd1ca1107fa0a92998ab9ca58400e47ea189fe827dfa",
+    "apiDigestMatchesDownloadedZip": true,
+    "zipCrcPassed": true,
+    "safePathsVerified": true,
+    "reportSidecarMatches": true,
+    "nativeLogReportMatchesArchive": true
+  },
+  "conclusion": "В 06.12.2026 19:02:00.551 Asia/Krasnoyarsk тот же штатный исторический GET получил HTTP 403 до разбора объявлений. Полное тело совпадает по размеру и SHA256 с наблюдением в 13:14:46.167. Причина отказа, блокировка IP/аккаунта или всех маршрутов mobile.de этим не установлены. Проверен только historical-first-shard-2026; полнота свежего рынка 2015+ не проверена и не заявлена. Новые объявления, подготовка или публикация не выполнены. Повторов, обходов, новых маршрутов и обращений к host/storage в этом запуске не было."
+}

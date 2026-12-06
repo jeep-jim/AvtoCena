@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "kind": "georgia-bootstrap-cycle2-verification-v1",
+  "recordedAt": "2026-12-06T11:48:44Z",
+  "timeZone": "Asia/Krasnoyarsk",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47645105143",
+  "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47645105143/job/146068113803",
+  "nativeReport": {
+    "version": 1,
+    "kind": "georgia-native-cycle-report-v1",
+    "market": "georgia",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "6d1597d61bd0e920a5f222419a0367024274c1f5",
+      "approvedSourceSha": "7ed099bba89c740ccea9034be91946b4fb9c6021",
+      "markerPath": ".github/market-runs/catalog-next-georgia-cycle.json",
+      "action": "cycle"
+    },
+    "owner": {
+      "runId": "47645105143",
+      "attempt": "1",
+      "revision": "6d1597d61bd0e920a5f222419a0367024274c1f5"
+    },
+    "minimumYear": 2015,
+    "intervalHours": 48,
+    "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+    "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "completed": true,
+    "published": false,
+    "status": "prepared_for_code_release",
+    "sourceRequests": 0,
+    "officialFxRequests": 0,
+    "pricingInputReads": 0,
+    "restoredGenerations": 1,
+    "preparedGenerations": 0,
+    "hostSessions": 2,
+    "sourceSshSessions": 0,
+    "sourceProviderSessions": 0,
+    "sourceLeaseChecks": 0,
+    "runtimeChanged": false,
+    "leaseReleased": true,
+    "sourceRows": 14600,
+    "rows": 14600,
+    "generationId": "gen_georgia_47642613918_1",
+    "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
+    "finishedAt": "2026-12-06T11:44:29.427Z"
+  },
+  "independentVerification": {
+    "artifactId": 15985618910,
+    "artifactName": "catalog-next-georgia-cycle",
+    "zipBytes": 1107,
+    "zipSha256": "7c61e41d5fc1bcfa58e7a5f05fb8c14d74017b73f3c970c3aa5b9270986588f6",
+    "reportName": "catalog-next-georgia-cycle-report.json",
+    "reportBytes": 1262,
+    "reportSha256": "4f20d7fd01230eecec3d9ada161fc3964821086175af9847d0e488cb2be90e0e",
+    "zipCrcValid": true,
+    "safeArchivePaths": true,
+    "exactReportAndSidecarFiles": true,
+    "sidecarVerified": true,
+    "nativeReportEqual": true,
+    "exactMarkerAndApprovedController": true,
+    "preparedGenerationIdManifestAndCountsMatch": true,
+    "preparedReferenceMatchesReviewedPlan": true,
+    "privatePreparationEvidence": "docs/operations/2026-12-06-georgia-preparation2.json",
+    "nativeGate": {
+      "javascriptPassed": 91,
+      "javascriptFailed": 0,
+      "javascriptSkipped": 0,
+      "pythonPassed": 15,
+      "pythonResult": "OK"
+    }
+  },
+  "hostMirror": {
+    "verifiedByNativeInstallFinishAndPublish": true,
+    "allUploadsReachedExpectedBytes": true,
+    "uploadCompletion": [
+      {
+        "phase": "parser_host_upload",
+        "receivedBytes": 9743,
+        "expectedBytes": 9743,
+        "file": "GENERATION.json"
+      },
+      {
+        "phase": "parser_host_upload",
+        "receivedBytes": 89899008,
+        "expectedBytes": 89899008,
+        "file": "details.sqlite"
+      },
+      {
+        "phase": "parser_host_upload",
+        "receivedBytes": 155938816,
+        "expectedBytes": 155938816,
+        "file": "query.sqlite"
+      },
+      {
+        "phase": "parser_host_upload",
+        "receivedBytes": 449643,
+        "expectedBytes": 449643,
+        "file": "FILTER_SEMANTICS.json"
+      },
+      {
+        "phase": "parser_host_upload",
+        "receivedBytes": 1983,
+        "expectedBytes": 1983,
+        "file": "FX_RECEIPT.json"
+      },
+      {
+        "phase": "parser_host_upload",
+        "receivedBytes": 756,
+        "expectedBytes": 756,
+        "file": "RECONCILIATION.json"
+      },
+      {
+        "phase": "parser_host_upload",
+        "receivedBytes": 5735463,
+        "expectedBytes": 5735463,
+        "file": "DISPOSITIONS.ndjson"
+      }
+    ],
+    "reviewedBoundary": "scripts/catalog-next/parser-market-cycle.mjs:installParserGeneration",
+    "additionalHostReadByAudit": false
+  },
+  "preparedReference": {
+    "generationId": "gen_georgia_47642613918_1",
+    "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+    "receiptSha256": "561ee6a488706efca86094eb43beaaa540d90d3829a82d89611a0d49f50dbc0c",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "owner": {
+      "runId": "47642613918",
+      "attempt": "1",
+      "revision": "e6a54de75f4af4f883b795117e976da8e613c5f5"
+    }
+  },
+  "nextServingPlan": {
+    "publishedControllerSha": "76a8e6a74c9dbdec4047dafa7c34728017c8a7a0",
+    "plan": ".github/operations/catalog-next/china-code-serving-plan.json",
+    "codeScope": "catalog-georgia-local-v1",
+    "acceptancePolicy": "georgia-functional-observed-timing-v1",
+    "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+    "runtimeTree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
+    "retainedRuntimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+    "retainedImageBindingController": "7ed099bba89c740ccea9034be91946b4fb9c6021",
+    "installationProvenByThisBootstrap": false
+  },
+  "limits": [
+    "The saved generation is mirrored on the host and prepared_for_code_release. This report does not prove C4 runtime activation, Georgia public site acceptance or finalization.",
+    "The generation, manifest and row counts match the verified private Preparation2 result. Restored generations=1; supplier requests, FX requests, pricing input reads and newly prepared generations=0.",
+    "Bootstrap records a prepared intent and publishes a dormant host mirror. No zero market-state-write claim is made; those mutation counts are not exported by this report.",
+    "The existing preparation has 403 full calculated-price rows, 13327 seller-price-equivalent-only rows and 870 unpriced rows. Mirroring does not change those counts or turn all city ledger slots into complete prices.",
+    "No supplier response body, private row/disposition content, credentials, nonce, raw host state or FX response is included here."
+  ],
+  "followingControllerCi": {
+    "runId": 47645609028,
+    "jobId": 146070060997,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47645609028",
+    "headSha": "76a8e6a74c9dbdec4047dafa7c34728017c8a7a0",
+    "conclusion": "success",
+    "controller": {
+      "tests": 6191,
+      "passed": 6158,
+      "historicalSkips": 33,
+      "failed": 0
+    },
+    "exactRuntime": {
+      "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+      "runtimeTree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
+      "testFiles": 40,
+      "passed": 323,
+      "failed": 0,
+      "skipped": 0
+    },
+    "readerTests": 50,
+    "layoutTests": 5,
+    "leafTests": 7,
+    "controlledBrowserCases": 6,
+    "syntheticFlowCases": 99,
+    "artifact": {
+      "id": 15986830050,
+      "bytes": 282943,
+      "sha256": "028b6768462def06de1490e9bb4c32d3cc653c77b24e8c32043e9bceecd07f3a",
+      "zipCrcMembers": 9,
+      "decodedPng": 4,
+      "fixtureReceiptHashesMatch": true
+    },
+    "productionAcceptanceEstablished": false
+  }
+}
