@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "kind": "green-code111-native-failure-audit-v1",
+  "runId": "47623681352",
+  "jobId": "146000207096",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47623681352/job/146000207096",
+  "invocationRevision": "3cd37b015abebeac806a20f7690f8ed7b32609f0",
+  "approvedSourceSha": "ea6ecf207b9db4456e23a7b65122004db251fd7d",
+  "accepted": false,
+  "acceptedImageId": null,
+  "release": {
+    "status": "rolled_back",
+    "completed": false,
+    "published": false,
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "errorCode": "china_daily_release_green_live_binding",
+    "retentionPreserved": true,
+    "recovered": true,
+    "leaseReleased": true,
+    "finishedAt": "2026-12-06T08:12:08.104Z"
+  },
+  "unchangedCatalogCounters": {
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "liveReport": {
+    "version": 1,
+    "kind": "green-local-browser-v1",
+    "codeScope": "catalog-green-local-v1",
+    "release": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "generationManifestSha256": "dc7c5f2467c93542885b48175fc2697ab06e7b0465a3cc36c8fda84398c09c88",
+    "oracleSha256": "c3b98b8ec880a3b9cad2c59d6f2509c94d255d3a1fe008777034bdc68bb418f7",
+    "greenTarget": {
+      "generationId": "gen_green_47547575888_1",
+      "manifestSha256": "221526dcc88b5230c96785b6245424e272fe02caac3581ea90c39577a2a42a30"
+    },
+    "timingPolicy": "green-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": false,
+    "passed": false,
+    "catalogPassed": true,
+    "filterPassed": true,
+    "paginationPassed": true,
+    "sameCityDetailPassed": true,
+    "identityPassed": false,
+    "readOnlyBrowserFence": false,
+    "generationPinnedPassed": false,
+    "backNavigationPassed": false,
+    "emptyComplete": false,
+    "detailCase": "priced",
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "unexpectedRequests": 0,
+    "apiRequests": 6,
+    "siteRequests": 256,
+    "elapsedMs": 13859,
+    "checkedAt": "2026-12-06T08:11:25.335Z",
+    "failureDiagnostic": {
+      "version": 1,
+      "kind": "green-local-browser-failure-v1",
+      "phase": "back",
+      "viewport": 1440,
+      "errorCode": "green_local_live_budget"
+    }
+  },
+  "image": {
+    "imageReceiptSha256": "b68da9b6950a909ec0d1648167510fcd261d9cac2441c447cd92d0333185c03e",
+    "imageId": "sha256:c9e50f8c6b815b777444593f5e8f432518219a19dd085ed259add177430892e5",
+    "builtButUnaccepted": true,
+    "runtimeFiles": 69,
+    "frozenPlanBindingsMatch": true,
+    "imageStorageProofMatches": true,
+    "cleanupImageMatches": true,
+    "largeImageArchiveIndependentlyDownloaded": false
+  },
+  "cleanup": {
+    "version": 1,
+    "kind": "china-terminal-app-image-cleanup-v1",
+    "completed": true,
+    "status": "removed",
+    "uncertain": false,
+    "imagesRemoved": 1,
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "imageId": "sha256:c9e50f8c6b815b777444593f5e8f432518219a19dd085ed259add177430892e5",
+    "witnessSha256": "f9c9fd83eaaf471b266f82e8f9926ea3457af7c20cc25da61bbbccd407b5f1c4",
+    "diskFreeBytesBefore": 35391250432,
+    "diskFreeBytesAfter": 36584230912,
+    "measuredFreeBytesChange": 1192980480,
+    "reason": "exact_terminal_image"
+  },
+  "artifacts": [
+    {
+      "artifact": {
+        "id": 15978012101,
+        "name": "china-photo-code-release-result",
+        "size_in_bytes": 8781,
+        "digest": "sha256:ab4e4652d05eb55a1520ec79debb94a0decb8c3071516b426793094138e31f30",
+        "workflow_run": {
+          "id": 47623681352,
+          "repository_id": 1289722938,
+          "head_repository_id": 1289722938,
+          "head_branch": "main",
+          "head_sha": "3cd37b015abebeac806a20f7690f8ed7b32609f0"
+        }
+      },
+      "memberCount": 4,
+      "crcVerified": true,
+      "fullyDecodedPngCount": 0
+    },
+    {
+      "artifact": {
+        "id": 15978390366,
+        "name": "green-local-code-evidence",
+        "size_in_bytes": 569635,
+        "digest": "sha256:5fd1664f043d3e2c1dce1c277fadf42b6162f92278f247a3a10230b3b8a4b93a",
+        "workflow_run": {
+          "id": 47623681352,
+          "repository_id": 1289722938,
+          "head_repository_id": 1289722938,
+          "head_branch": "main",
+          "head_sha": "3cd37b015abebeac806a20f7690f8ed7b32609f0"
+        }
+      },
+      "memberCount": 15,
+      "crcVerified": true,
+      "fullyDecodedPngCount": 6
+    }
+  ],
+  "rawReportSha256": "ec8c7f9360ec5dd6d3f215341f245da1d01ff8a8b501db508c41a4227fa355f8",
+  "rawLiveSha256": "e176a83823e8b8f7aadafedbe933dc0e8bab1b125580e2f252fa200f8b5b1d30",
+  "verification": {
+    "rootIndependentlyDownloadedBothZipArtifacts": true,
+    "nativeReleaseJsonExactlyEqualsArtifact": true,
+    "liveJsonReadFromActualReleaseArtifact": true,
+    "liveJsonAlsoPrintedInNativeLog": false,
+    "runtimeFilesAndFrozenPlanBindingsVerified": true
+  },
+  "diagnosis": {
+    "established": "Production observer exhausted its256 total site-request budget during desktop Back after catalog/filter/pagination/same-city detail checks. Error is green_local_live_budget; API count6, total site count256, elapsed13859ms.",
+    "derivedNonApiAdmittedRequests": 250,
+    "derivation": "256 siteRequests minus6 apiRequests. The exact observer excludes images, foreign origins, forbidden APIs and non-GET/HEAD methods before incrementing these counters.",
+    "requestTypeOrPathTraceAvailable": false,
+    "causeOf250NonApiRequests": "Not established. The saved actual live report has no document/static/RSC/prefetch/unique/repeated-path breakdown.",
+    "controlledBrowserLimitation": "The passing complete fixture uses Next development mode with synthetic data and public-origin-to-loopback transport; it is not a measurement of production asset traffic.",
+    "productionPrefetchHypothesisProved": false,
+    "nextStep": "Run an isolated exact-B4 production-build browser diagnostic with unchanged256/32/240s guards and a bounded request classification before another production release.",
+    "greenFinalizeAuthorizedByThisResult": false,
+    "georgiaRollbackImageBindingAuthorizedByThisResult": false
+  }
+}

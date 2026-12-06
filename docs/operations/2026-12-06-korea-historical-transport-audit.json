@@ -181,5 +181,14 @@
     "sourceFileBytesAndSha256Match": true,
     "publisherLogSha256Rechecked": true,
     "publisherKoreaRecordRead": true
+  },
+  "augustSupplement": {
+    "reference": "2026-12-06-august-korea-georgia-route-audit.json",
+    "runId": "32388295980",
+    "publisherJobId": "96509369294",
+    "publisherJobConclusion": "success",
+    "publisherLogHttpStatus": 410,
+    "exactCountsAndSourceCompletenessRecovered": false,
+    "codeRouteComparison": "Encar direct registration in Aug20; own web bridge wrapper in Sep09."
   }
 }

@@ -1,0 +1,396 @@
+{
+  "version": 1,
+  "kind": "august-korea-georgia-historical-route-audit-v1",
+  "auditDate": "2026-12-06",
+  "scope": {
+    "repository": "jeep-jim/AvtoCena",
+    "readOnly": true,
+    "sourceRequests": 0,
+    "workflowStarts": 0,
+    "repositoryEdits": 0,
+    "liveCredentialOrSecretConfigurationRead": false,
+    "currentTwoProviderContractChanged": false,
+    "deletedLogsNotBypassed": true
+  },
+  "aug20Korea": {
+    "run": {
+      "id": 32388295980,
+      "name": "Catalog V3 · Korea · 10k · f1bd919f35c437756348881b1793474e99479855",
+      "head_sha": "f1bd919f35c437756348881b1793474e99479855",
+      "run_number": 21,
+      "run_attempt": 1,
+      "event": "schedule",
+      "path": ".github/workflows/catalog-v2-korea.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-08-20T15:48:06Z",
+      "updated_at": "2026-08-20T17:19:49Z",
+      "html_url": "https://github.com/jeep-jim/AvtoCena/actions/runs/32388295980"
+    },
+    "verifiedMetadata": {
+      "allEightJobsSuccess": true,
+      "collectJobIds": [
+        96488221055,
+        96488221079,
+        96488221108,
+        96488221125,
+        96488221163
+      ],
+      "publishJobId": 96509369294,
+      "healthJobId": 96516009055,
+      "attempt": 1,
+      "allJobHeadsEqualRunHead": true
+    },
+    "configuredExecution": {
+      "platform": "GitHub Actions ubuntu-latest",
+      "nodeMajor": 24,
+      "caller": ".github/workflows/catalog-v2-korea.yml",
+      "reusable": ".github/workflows/catalog-v3-market-10k-reusable.yml",
+      "probe": "npx tsx scripts/catalog-probe-source-shard.mjs",
+      "collector": "npx tsx scripts/catalog-rebuild-source-shard.mjs",
+      "shards": 5,
+      "sourceSelection": "registered market sources, required sources and probe-active source IDs; actual active subset unavailable without artifact"
+    },
+    "encar": {
+      "sourceId": "encar_direct",
+      "configuredExecutionOrigin": "Node fetch in the Actions collector/probe process; direct adapter, no web bridge wrapper in this pinned importer",
+      "listMethod": "GET",
+      "listDefaultUrl": "https://api.encar.com/search/car/list/mobile",
+      "listEnvironmentNames": [
+        "CATALOG_ENCAR_DIRECT_LIST_URL",
+        "CATALOG_ENCAR_DIRECT_PAGE_SIZE",
+        "CATALOG_ENCAR_DIRECT_QUERY"
+      ],
+      "defaultPagination": "sr=|MobileModifiedDate|<offset>|<pageSize>; default pageSize50, optional provider next cursor",
+      "detailMethod": "GET",
+      "detailUrlTemplate": "https://api.encar.com/v1/readside/vehicle/<sourceOfferId>",
+      "selectedRequestHeadersContainAccountAuthorizationOrCookies": false,
+      "actualRuntimeOverrideValuesObserved": false
+    },
+    "kcar": {
+      "sourceId": "kcar_korea_open",
+      "configuredExecutionOrigin": "Node fetch in Actions collector/probe process; direct KCar exact adapter",
+      "listMethod": "POST",
+      "listUrl": "https://api.kcar.com/bc/search/list/drct",
+      "pagination": "page starts1, pageSize20; request body is produced by the historical adapter",
+      "detailMethod": "GET",
+      "detailUrl": "https://api.kcar.com/bc/car-info-detail-of-ng",
+      "selectedRequestHeadersContainAccountAuthorizationOrCookies": false,
+      "encryptionMaterialNotCopied": true
+    },
+    "workflowEvidenceLimit": {
+      "collectStep": "captures collector exit code and ends exit0; creates an empty partial fallback JSON when needed",
+      "publishStep": "code requires a nonempty selected-market publication and no regression/error; actual publication report unavailable",
+      "healthStep": "echoes market/status and checks publisher job status; no HTTP live-site health request",
+      "artifactRetentionDays": 3,
+      "configuredTargetIsNotActualCount": true
+    },
+    "actualSupplierHttpTrace": null,
+    "actualProviderSubset": null,
+    "actualCollectedCounts": null,
+    "actualSourceCompleteness": null,
+    "actualPublishedMarketCount": null,
+    "actualMarketPublicationReport": null
+  },
+  "sep09Comparison": {
+    "revision": "473b5a5b47253ac5be0afa30239536362d7f6086",
+    "runId": 34338186281,
+    "encar": "Importer wraps Encar in withGithubYandexSourceBridge; wrapper uses own web endpoint on GitHub Actions unless explicitly disabled.",
+    "bridgeDefaultOrigin": "https://avtocena.com",
+    "bridgeEnvironmentNames": [
+      "CATALOG_YANDEX_SOURCE_BRIDGE_ORIGIN",
+      "CATALOG_DISABLE_YANDEX_SOURCE_BRIDGE"
+    ],
+    "runnerRequest": {
+      "method": "GET",
+      "path": "/api/internal/encar-egress-71b8e4?page=N",
+      "userAgent": "AvtoCena-Catalog-Collector/1.0"
+    },
+    "backendCode": "Next Node route constructs EncarCompleteAdapter(pageSize20), calls fetchPage with offset=(page-1)*20, normalizes offers and requires five fetched images before returning prepared offer JSON.",
+    "kcar": "Remains directly registered as kcarKoreaExactSource.",
+    "changeEstablished": "Pinned controller code routes Encar directly in Aug20 and through own web endpoint in Sep09. This is a code-route change even if user settings were unchanged.",
+    "notEstablished": [
+      "Exact August actual HTTP trace",
+      "Actual September backend deployed SHA or egress IP",
+      "Yandex execution origin merely from the bridge name",
+      "Causal explanation for all market failures",
+      "User configuration change"
+    ],
+    "publishedAudit": "2026-12-06-korea-historical-transport-audit.json"
+  },
+  "aug10Georgia": {
+    "run": {
+      "id": 31346691356,
+      "name": "Daily cumulative catalog · Korea China Europe Georgia · e172c6df3f864a02febc83a41962d2168d690f57",
+      "head_sha": "e172c6df3f864a02febc83a41962d2168d690f57",
+      "run_number": 9,
+      "run_attempt": 1,
+      "event": "workflow_dispatch",
+      "path": ".github/workflows/catalog-live-daily-working-markets.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-08-10T01:17:02Z",
+      "updated_at": "2026-08-10T03:02:37Z",
+      "html_url": "https://github.com/jeep-jim/AvtoCena/actions/runs/31346691356"
+    },
+    "verifiedMetadata": {
+      "collectJobId": 93329870621,
+      "collectConclusion": "success",
+      "sharedPublishJobId": 93340322454,
+      "sharedPublishConclusion": "success",
+      "attempt": 1
+    },
+    "configuredSourceId": "auto_georgia_open",
+    "actualAdapter": "autoGeorgiaStrictSource",
+    "providerDomain": "auto.ge",
+    "distinctFrom": [
+      "myauto.ge",
+      "autopapa.ge"
+    ],
+    "configuredExecutionOrigin": "GitHub Actions ubuntu-latest, Node24, generic recovery script -> importer -> public HTML AUTO.GE adapter using global Node fetch",
+    "listRoute": {
+      "method": "GET",
+      "firstUrl": "https://www.auto.ge/en/auto/index.html",
+      "subsequentUrlTemplate": "https://www.auto.ge/en/auto/index<page>.html"
+    },
+    "detailRoute": {
+      "method": "GET",
+      "urlSource": "same-provider detail links parsed from AUTO.GE listing HTML",
+      "pathPattern": "/en/auto/<...>/<...>/<...>-<id>.html"
+    },
+    "selectedHeaders": "Browser-like Accept/Accept-Language/Referer/User-Agent plus cache directives; no account Authorization/Cookie header in inspected requests",
+    "configuredBudgetsNotCounts": {
+      "target": 3000,
+      "maxPages": 240
+    },
+    "completionLimit": "Adapter itself returns finished:false; old recovery script treats a later parsed-zero HTTP200 error as source_exhausted. No actual complete-market proof reconstructed.",
+    "publisherLimit": "Shared publisher loops markets and finishes with test -n \"$published\"; job success alone does not prove Georgia published.",
+    "actualCollectedCount": null,
+    "actualSourceCompleteness": null,
+    "actualGeorgiaPublication": null,
+    "actualGeorgiaPublishedCount": null
+  },
+  "autoGeRemoval": {
+    "bytes": 2728,
+    "sha256": "e1b9c2f1ae0963ac97611716415fbb35e8ac1d656cae408e7fe6c3aa1624535e",
+    "revision": "300c9295b97f0400f8e3dc40bf9e56217942769a",
+    "parents": [
+      "55f2f8ab98c0f6124e4d6cde9cef6d404bc12d6f"
+    ],
+    "authorDate": "2026-08-12T14:22:37+07:00",
+    "commitDate": "2026-08-12T14:22:37+07:00",
+    "subjectIsHistoricalDataNotAuthorization": true,
+    "provedChanges": [
+      "Removes autoGeorgiaStrictSource import and registration",
+      "Adds bannedGeorgiaSourceIds auto_georgia_open/mymarket_georgia_open/ss_georgia_open",
+      "Filters those IDs out of catalogImportSources",
+      "Restricts scale-market Georgia adapters to AutoPapa in this commit"
+    ],
+    "motiveAndOriginalUserAuthorization": "Not established by this audit; commit subject is historical metadata only.",
+    "currentProviderSwitchProposed": false,
+    "source": {
+      "sourceId": "aug12-importer-removal",
+      "revision": "300c9295b97f0400f8e3dc40bf9e56217942769a",
+      "path": "apps/web/lib/catalog/importer.ts",
+      "sha256": "90fc4b5a26baeb764c472cde20d2a589ebf8ca77d286db38aca45adb4104511f",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/300c9295b97f0400f8e3dc40bf9e56217942769a/apps/web/lib/catalog/importer.ts"
+    }
+  },
+  "unavailableLogs": [
+    {
+      "jobId": 96509369294,
+      "status": 410,
+      "observationBy": "root in this session",
+      "retriedByThisAudit": false
+    },
+    {
+      "jobId": 93329870621,
+      "status": 410,
+      "observationBy": "root in this session",
+      "retriedByThisAudit": false
+    },
+    {
+      "jobId": 93340322454,
+      "status": 410,
+      "observationBy": "root in this session",
+      "retriedByThisAudit": false
+    }
+  ],
+  "boundaries": [
+    "Status metadata was independently read; removed job logs were not recovered or retried.",
+    "Code paths establish configured methods, not actual supplier response bodies or successful complete captures.",
+    "No exact August counts, full-market completion, or per-market publication inferred from success or configured targets.",
+    "No change proposed to current MyAuto plus AutoPapa contract.",
+    "No source probes, accounts, cookies, proxies or supplier headers changed.",
+    "This audit is distinct from CODE111 and AutoPapa source3 evidence."
+  ],
+  "verification": {
+    "peerEvidenceSha256": "fba677ee1fbce372fc91be964792b5b787663ac41a6d602d4cfdd8bf3fe8e614",
+    "metadataSha256": "0e34a1ff8ea917e9b12fa1eb33cd01b1f92986b85874d01fa094f2e095c955c4",
+    "sourceManifestSha256": "125e871fb16b9b396ef6545026565750aed46f6451510941ab08969b37e62898",
+    "rootVerification": {
+      "blobs": 17,
+      "literalExcerpts": 42,
+      "gitObjectAndSha256Matched": true,
+      "sourceManifestSha256": "125e871fb16b9b396ef6545026565750aed46f6451510941ab08969b37e62898"
+    },
+    "rootIndependentlyFetchedRunJobMetadata": true,
+    "rootIndependentlyFetchedRemovalCommitDiff": true,
+    "rootObservedAllThree410Responses": true
+  },
+  "historicalSources": [
+    {
+      "id": "aug20-korea-workflow",
+      "revision": "f1bd919f35c437756348881b1793474e99479855",
+      "path": ".github/workflows/catalog-v2-korea.yml",
+      "gitBlobOid": "68c87f8d02b055ece734f3ee86ef30f757963ec6",
+      "bytes": 475,
+      "sha256": "0a264cba8cea4b852624ff97b501ef39ea48254ea1d6ffa1bdab55660de08c7a",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/f1bd919f35c437756348881b1793474e99479855/.github/workflows/catalog-v2-korea.yml"
+    },
+    {
+      "id": "aug20-reusable-workflow",
+      "revision": "f1bd919f35c437756348881b1793474e99479855",
+      "path": ".github/workflows/catalog-v3-market-10k-reusable.yml",
+      "gitBlobOid": "1a1ad079dd73069906d7bc554c39e05404e16811",
+      "bytes": 9895,
+      "sha256": "82593d23ca09e720da63cbaa293071e5b25c37e3b7ce9552337c4035b7308747",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/f1bd919f35c437756348881b1793474e99479855/.github/workflows/catalog-v3-market-10k-reusable.yml"
+    },
+    {
+      "id": "aug20-probe",
+      "revision": "f1bd919f35c437756348881b1793474e99479855",
+      "path": "scripts/catalog-probe-source-shard.mjs",
+      "gitBlobOid": "fca13c0cbb5eacdd8bf27b46e8ae010d9d6543a4",
+      "bytes": 8098,
+      "sha256": "87026f626ff966bc59294da94a735428d138fbad8572a9a10be49a5fb55f4efd",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/f1bd919f35c437756348881b1793474e99479855/scripts/catalog-probe-source-shard.mjs"
+    },
+    {
+      "id": "aug20-collector",
+      "revision": "f1bd919f35c437756348881b1793474e99479855",
+      "path": "scripts/catalog-rebuild-source-shard.mjs",
+      "gitBlobOid": "f6d3c7b8a0eb0b96404d7a569f562c743bc466c1",
+      "bytes": 24275,
+      "sha256": "76d84041585bfff00193db8557510c94b6d313864d5db214750672429e54368c",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/f1bd919f35c437756348881b1793474e99479855/scripts/catalog-rebuild-source-shard.mjs"
+    },
+    {
+      "id": "aug20-importer",
+      "revision": "f1bd919f35c437756348881b1793474e99479855",
+      "path": "apps/web/lib/catalog/importer.ts",
+      "gitBlobOid": "1d586eddc3b5dc2e1c816c4fae4b797e0a2ff5c1",
+      "bytes": 8144,
+      "sha256": "e927bfead21ad1b3858877f9354193642e0b642710bbf8863665468d2292baab",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/f1bd919f35c437756348881b1793474e99479855/apps/web/lib/catalog/importer.ts"
+    },
+    {
+      "id": "aug20-required-sources",
+      "revision": "f1bd919f35c437756348881b1793474e99479855",
+      "path": "apps/web/lib/catalog/required-catalog-sources.ts",
+      "gitBlobOid": "b575fae12c46c410cf500e05e0f39fcb3193e602",
+      "bytes": 4261,
+      "sha256": "94aac9ce2a3e84545811e6160e3714774c00e3b4ef4846ede20316456c689cfb",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/f1bd919f35c437756348881b1793474e99479855/apps/web/lib/catalog/required-catalog-sources.ts"
+    },
+    {
+      "id": "aug20-encar-list",
+      "revision": "f1bd919f35c437756348881b1793474e99479855",
+      "path": "apps/web/lib/catalog/adapters.ts",
+      "gitBlobOid": "2f861cfe1d5ddba3ea40ef849d4bac09eadb29c4",
+      "bytes": 31213,
+      "sha256": "adcccc4f80ec93ecc52eebcecaee526b41ad839ff59b206277712f02f8904a9d",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/f1bd919f35c437756348881b1793474e99479855/apps/web/lib/catalog/adapters.ts"
+    },
+    {
+      "id": "aug20-encar-complete",
+      "revision": "f1bd919f35c437756348881b1793474e99479855",
+      "path": "apps/web/lib/catalog/encar-complete-source.ts",
+      "gitBlobOid": "8095f899dabecc4493f81db089a9be3137f91307",
+      "bytes": 10665,
+      "sha256": "2fd363f71a44460fd88094e69411e1b69d05a8527530fe95939acbca8e982dee",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/f1bd919f35c437756348881b1793474e99479855/apps/web/lib/catalog/encar-complete-source.ts"
+    },
+    {
+      "id": "aug20-kcar",
+      "revision": "f1bd919f35c437756348881b1793474e99479855",
+      "path": "apps/web/lib/catalog/kcar-exact-source.ts",
+      "gitBlobOid": "48715d23dc91361e366f8a7741e7cd43738c985c",
+      "bytes": 17415,
+      "sha256": "904f1b8bc2bda7eb9a390b7eda1ab1881bc275b509a8b98ba7d1db9df4bcf2dd",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/f1bd919f35c437756348881b1793474e99479855/apps/web/lib/catalog/kcar-exact-source.ts"
+    },
+    {
+      "id": "aug10-daily-workflow",
+      "revision": "e172c6df3f864a02febc83a41962d2168d690f57",
+      "path": ".github/workflows/catalog-live-daily-working-markets.yml",
+      "gitBlobOid": "ea8d8e11175ff54966a94c79ea2ce94e3ae4e8cd",
+      "bytes": 6101,
+      "sha256": "28deb7bddeb4f87d476e6fd91fd639d2a4ba15190d8370a9d0743bb6f8b4f244",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/e172c6df3f864a02febc83a41962d2168d690f57/.github/workflows/catalog-live-daily-working-markets.yml"
+    },
+    {
+      "id": "aug10-georgia-collector",
+      "revision": "e172c6df3f864a02febc83a41962d2168d690f57",
+      "path": "scripts/catalog-live-recovery-market.mjs",
+      "gitBlobOid": "d854501b4fa69cb99f12f77c15f13940789e09cb",
+      "bytes": 27053,
+      "sha256": "2757a22f86c20137e202ee1e7cd41f128171c3805695a3e57c1a7ea4c1f07b00",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/e172c6df3f864a02febc83a41962d2168d690f57/scripts/catalog-live-recovery-market.mjs"
+    },
+    {
+      "id": "aug10-importer",
+      "revision": "e172c6df3f864a02febc83a41962d2168d690f57",
+      "path": "apps/web/lib/catalog/importer.ts",
+      "gitBlobOid": "a0cdcd8533116dc706949f1051c359182ce9cc30",
+      "bytes": 7120,
+      "sha256": "20fa8a65354bfd478437fd1d51347b0c625f6d00dba2b78fb545cb0edb372325",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/e172c6df3f864a02febc83a41962d2168d690f57/apps/web/lib/catalog/importer.ts"
+    },
+    {
+      "id": "aug10-autoge",
+      "revision": "e172c6df3f864a02febc83a41962d2168d690f57",
+      "path": "apps/web/lib/catalog/auto-georgia-strict-source.ts",
+      "gitBlobOid": "9b30230140ea68aa84f6ab0088adf348e1227769",
+      "bytes": 13161,
+      "sha256": "2de6b466c37161acddbdd67fea22ccfce71e75f3fe9eba34c63b01f5ee3991e2",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/e172c6df3f864a02febc83a41962d2168d690f57/apps/web/lib/catalog/auto-georgia-strict-source.ts"
+    },
+    {
+      "id": "sep09-importer",
+      "revision": "473b5a5b47253ac5be0afa30239536362d7f6086",
+      "path": "apps/web/lib/catalog/importer.ts",
+      "gitBlobOid": "3fbc393b7eb85760af4ff0cb27e18af793f2bc8c",
+      "bytes": 9755,
+      "sha256": "388a50a5c2585637e87f18341e78bd20b210eef617c9b92b2c002a5625a5cbbb",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/473b5a5b47253ac5be0afa30239536362d7f6086/apps/web/lib/catalog/importer.ts"
+    },
+    {
+      "id": "sep09-bridge",
+      "revision": "473b5a5b47253ac5be0afa30239536362d7f6086",
+      "path": "apps/web/lib/catalog/yandex-source-bridge.ts",
+      "gitBlobOid": "c3cdbfad7ec5a4b63559ede5bbc07289aaa007aa",
+      "bytes": 5695,
+      "sha256": "7a0232c80ada9fa67437c0bcec9b637f072916e0467f12e9059260f4db4ab12e",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/473b5a5b47253ac5be0afa30239536362d7f6086/apps/web/lib/catalog/yandex-source-bridge.ts"
+    },
+    {
+      "id": "sep09-encar-route",
+      "revision": "473b5a5b47253ac5be0afa30239536362d7f6086",
+      "path": "apps/web/app/api/internal/encar-egress-71b8e4/route.ts",
+      "gitBlobOid": "c7d3b442c9097aaa41d3ef63c5496cadf3dc4e7a",
+      "bytes": 2699,
+      "sha256": "ea719c2fff1b5458c59d3372f9230ab77ed3f8528740e3307b703e4791a87f51",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/473b5a5b47253ac5be0afa30239536362d7f6086/apps/web/app/api/internal/encar-egress-71b8e4/route.ts"
+    },
+    {
+      "id": "aug12-importer-removal",
+      "revision": "300c9295b97f0400f8e3dc40bf9e56217942769a",
+      "path": "apps/web/lib/catalog/importer.ts",
+      "gitBlobOid": "d230fdee76d5a87f99cf8779a7bf9a133bb9d36b",
+      "bytes": 7673,
+      "sha256": "90fc4b5a26baeb764c472cde20d2a589ebf8ca77d286db38aca45adb4104511f",
+      "sourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/300c9295b97f0400f8e3dc40bf9e56217942769a/apps/web/lib/catalog/importer.ts"
+    }
+  ]
+}
