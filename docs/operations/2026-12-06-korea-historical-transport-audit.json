@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "kind": "korea-historical-transport-audit-v1",
+  "reviewedCommit": "473b5a5b47253ac5be0afa30239536362d7f6086",
+  "run": {
+    "id": 34338186281,
+    "conclusion": "failure",
+    "createdAt": "2026-09-09T10:03:55Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/34338186281"
+  },
+  "job": {
+    "id": 102422554243,
+    "name": "collect (korea)",
+    "conclusion": "success",
+    "attempt": 1,
+    "head": "473b5a5b47253ac5be0afa30239536362d7f6086",
+    "startedAt": "2026-09-09T10:04:20Z",
+    "completedAt": "2026-09-09T13:35:06Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/34338186281/job/102422554243"
+  },
+  "sourceReport": {
+    "qualityStatus": "partial",
+    "productionWrites": false,
+    "sources": [
+      {
+        "sourceId": "encar_direct",
+        "pages": 423,
+        "listingRows": 8294,
+        "duplicates": 199,
+        "outsideAge": 3327,
+        "observations": 4748,
+        "stopReason": "budget_mid_page",
+        "health": {
+          "ok": true,
+          "message": "Yandex encar bridge page 423: 20",
+          "checkedAt": "2026-09-09T13:35:01.366Z",
+          "httpStatus": 200,
+          "contentType": "application/json"
+        },
+        "errorCount": 11
+      },
+      {
+        "sourceId": "kcar_korea_open",
+        "pages": 373,
+        "listingRows": 3749,
+        "duplicates": 1,
+        "outsideAge": 1560,
+        "observations": 2188,
+        "stopReason": "source_finished",
+        "health": {
+          "ok": true,
+          "message": "K Car exact page 373: 6/17; total=7457",
+          "checkedAt": "2026-09-09T13:16:08.380Z",
+          "httpStatus": 200,
+          "contentType": "application/json"
+        },
+        "errorCount": 0
+      }
+    ],
+    "uniqueObservations": 6936,
+    "uniqueObservationsCalculation": "4748 Encar + 2188 KCar = 6936; Encar observations are the reported count, not listingRows minus duplicate/outsideAge counters."
+  },
+  "transport": {
+    "encar": {
+      "observedBridgeHealth": true,
+      "defaultOrigin": "https://avtocena.com",
+      "bridge": "/api/internal/encar-egress-71b8e4?page=N",
+      "supplierListDefault": "https://api.encar.com/search/car/list/mobile",
+      "supplierDetail": "https://api.encar.com/v1/readside/vehicle/{sourceOfferId}",
+      "backendDeploymentShaProven": false,
+      "backendEgressProven": false
+    },
+    "kcar": {
+      "runnerDirect": true,
+      "listingMethod": "POST",
+      "listing": "https://api.kcar.com/bc/search/list/drct",
+      "detailMethod": "GET",
+      "detail": "https://api.kcar.com/bc/car-info-detail-of-ng"
+    },
+    "sharedBridgeKinds": [
+      "dubizzle",
+      "encar",
+      "guazi",
+      "myauto",
+      "autopapa"
+    ],
+    "directOtherSources": [
+      "mobileDeExactSource",
+      "autoscoutEuropeExactSource",
+      "kcarKoreaExactSource"
+    ],
+    "configurationNames": [
+      "CATALOG_DISABLE_YANDEX_SOURCE_BRIDGE",
+      "CATALOG_YANDEX_SOURCE_BRIDGE_ORIGIN",
+      "CATALOG_SOURCE_TIMEOUT_MS",
+      "CATALOG_SOURCE_REQUEST_TIMEOUT_MS",
+      "CATALOG_ENCAR_DIRECT_LIST_URL",
+      "CATALOG_ENCAR_DIRECT_QUERY",
+      "CATALOG_ENCAR_DIRECT_LIST_RPM",
+      "CATALOG_ENCAR_COMPLETE_DETAIL_RPM"
+    ]
+  },
+  "publication": {
+    "koreaPublished": false,
+    "previousManifestPreserved": true,
+    "finiteError": "catalog_delivered_price_regression",
+    "logSha256": "6121c466e2cbabd0c85b5cb495ac66bd566df384880a62e4b573decbfa0d68fd",
+    "jobId": 102487492067,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/34338186281/job/102487492067",
+    "logBytes": 1215388
+  },
+  "limits": [
+    "One successful collection job is not full Encar/whole Korea completeness.",
+    "August successful publication not established by this bounded audit.",
+    "Green was not selected by this run or included in its bridge kinds; its historical route is not established here.",
+    "Historical source-intake/lib/importer examined use static REQUIRED_CATALOG_SOURCES; no modern owner-control read in those orchestration files.",
+    "No source request, workflow mutation/launch, production change, modern Korea change or credential-value query.",
+    "The name Yandex in code/logs does not establish the physical backend or egress IP used by that historical web process."
+  ],
+  "log": {
+    "bytes": 31513,
+    "sha256": "a1d6ae2655799634539e2660767a23656767effea39186213157b1fc27a167e2"
+  },
+  "sourcePins": [
+    {
+      "file": ".github/workflows/catalog-five-market-full-rebuild.yml",
+      "bytes": 6315,
+      "sha256": "6073a04a787ac50fea8d70bcd151e67c901a5534d1cde10d845fca225c874dce"
+    },
+    {
+      "file": "scripts/catalog-source-intake.mjs",
+      "bytes": 3092,
+      "sha256": "3829e16db406fc182ed43cb60df4e29cff351606092af9d8fce3809f1476a996"
+    },
+    {
+      "file": "scripts/lib/catalog-source-intake.mjs",
+      "bytes": 5643,
+      "sha256": "24b87edcfdf2008062d146e8eca07f6695363a640f0c7e33482e14888021d18e"
+    },
+    {
+      "file": "apps/web/lib/catalog/importer.ts",
+      "bytes": 9755,
+      "sha256": "388a50a5c2585637e87f18341e78bd20b210eef617c9b92b2c002a5625a5cbbb"
+    },
+    {
+      "file": "apps/web/lib/catalog/yandex-source-bridge.ts",
+      "bytes": 5695,
+      "sha256": "7a0232c80ada9fa67437c0bcec9b637f072916e0467f12e9059260f4db4ab12e"
+    },
+    {
+      "file": "apps/web/app/api/internal/encar-egress-71b8e4/route.ts",
+      "bytes": 2699,
+      "sha256": "ea719c2fff1b5458c59d3372f9230ab77ed3f8528740e3307b703e4791a87f51"
+    },
+    {
+      "file": "apps/web/lib/catalog/adapters.ts",
+      "bytes": 31423,
+      "sha256": "3f221bb1b5a4619b64b8025237c3b87c934bef099b7619e0d3b980a0ec979419"
+    },
+    {
+      "file": "apps/web/lib/catalog/encar-complete-source.ts",
+      "bytes": 21867,
+      "sha256": "96c0a3aa7c20de5eb52ee4c1a1f66c3b8b79a91f4196ca2065a5c7f6b3af45a3"
+    },
+    {
+      "file": "apps/web/lib/catalog/kcar-exact-source.ts",
+      "bytes": 26458,
+      "sha256": "5e1dfca383958ea3ae7ec03492650244ce13633f00d74c46757dcd7001864d02"
+    },
+    {
+      "file": "apps/web/lib/catalog/required-catalog-sources.ts",
+      "bytes": 5792,
+      "sha256": "bba4c652c925dc64d7230f13b66d6d36d7b7a390966675f0113fc27972d24c46"
+    }
+  ],
+  "reviewedAt": "2026-12-06T07:13:14Z",
+  "rootVerification": {
+    "exactNativeCollectionLogEqualsSavedBytes": true,
+    "nativeRunHeadAndFailureChecked": true,
+    "sourceFilesChecked": 10,
+    "sourceFileBytesAndSha256Match": true,
+    "publisherLogSha256Rechecked": true,
+    "publisherKoreaRecordRead": true
+  }
+}

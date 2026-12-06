@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "kind": "green-native-ci298-failure-audit-v1",
+  "checkedAt": "2026-12-06T07:13:14Z",
+  "runId": 47620050951,
+  "jobId": 145988859842,
+  "attempt": 1,
+  "headSha": "f4a7e05970d1466f5d4b12a9a4e219d5f07db645",
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47620050951/job/145988859842",
+  "conclusion": "failure",
+  "mandatorySteps": {
+    "5": "success",
+    "6": "success",
+    "10": "success",
+    "20": "success",
+    "21": "success",
+    "22": "failure",
+    "60": "success"
+  },
+  "controllerTests": {
+    "tests": 6005,
+    "passed": 5972,
+    "failed": 0,
+    "skipped": 33
+  },
+  "runtimeTests": {
+    "tests": 255,
+    "passed": 255,
+    "failed": 0,
+    "skipped": 0
+  },
+  "artifact": {
+    "artifactId": 15975665842,
+    "zipBytes": 322128,
+    "zipSha256": "c1fc59e853031de1f68ce3479187353181dbcb110add402933109173d893301d",
+    "zipCrcVerified": true
+  },
+  "rootVerification": {
+    "nativeJobLogCharacters": 838279,
+    "nativeAggregateReportMatches": 1,
+    "nativeAggregateSemanticallyEqualsArtifact": true,
+    "pngFilesFullyDecoded": 4
+  },
+  "aggregateReport": {
+    "sha256": "109c50b8e1c29c3a28a7b196e3b04ec5271ca7896c189b8780056d360353a8ff",
+    "value": {
+      "version": 1,
+      "kind": "green-live-runtime-browser-v1",
+      "mode": "exact-runtime-next-development",
+      "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+      "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+      "passed": false,
+      "sourceRequests": 0,
+      "productionMutations": 0,
+      "responseBodySubstitutions": 0,
+      "serverNetwork": "loopback_only",
+      "transport": "public_origin_to_loopback",
+      "browserWebSockets": "denied_before_page_creation",
+      "browserRedirectAcceptance": false,
+      "redirectTransport": "bounded_same_green_detail_loopback_resolution",
+      "cases": [],
+      "stage": "populated_observe",
+      "failedCase": {
+        "name": "populated",
+        "trace": {
+          "contexts": 1,
+          "pages": 1,
+          "initialViewport": {
+            "width": 390,
+            "height": 1000
+          },
+          "resizes": [
+            {
+              "width": 1440,
+              "height": 1000
+            }
+          ],
+          "goto": [
+            {
+              "path": "/cars/green",
+              "width": 390
+            },
+            {
+              "path": "/cars/offer/green-27",
+              "width": 390
+            },
+            {
+              "path": "/cars/offer/green-27",
+              "width": 1440
+            }
+          ],
+          "backs": 2,
+          "continued": 87,
+          "documents": 5,
+          "assets": 82,
+          "apis": 0,
+          "webSocketFences": 1,
+          "webSocketsBlocked": 2,
+          "canonicalRedirectsResolved": 2,
+          "transportFailure": null,
+          "transportDiagnostic": null,
+          "lifetimes": [
+            {
+              "started": 97,
+              "settled": 97,
+              "pending": 0,
+              "closing": true,
+              "closed": true,
+              "blockedAfterClose": 4,
+              "drainTimedOut": false,
+              "firstFailure": null
+            }
+          ]
+        }
+      },
+      "errorCode": "green_local_live_back",
+      "finishedAt": "2026-12-06T06:59:20.543Z"
+    }
+  },
+  "rawObserverReport": {
+    "sha256": "d81cefe63c72d8cd2c0d7a316decf3dc497606193199f7225beaee7e20485f8e",
+    "value": {
+      "version": 1,
+      "kind": "green-local-browser-v1",
+      "codeScope": "catalog-green-local-v1",
+      "release": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+      "nonce": "11111111111111111111111111111111",
+      "generationManifestSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "oracleSha256": "ad3ad866fac32d608b4a47c29fe0e22eda44f35ca152f53324562ecaeb7a2976",
+      "greenTarget": {
+        "generationId": "gen_green_48100000041_1",
+        "manifestSha256": "48aa271b304a8ddda31d0e8e9862355ac707f9e8f1e7b2803112fa6ae7ecc323"
+      },
+      "timingPolicy": "green-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": false,
+      "passed": false,
+      "catalogPassed": true,
+      "filterPassed": true,
+      "paginationPassed": true,
+      "sameCityDetailPassed": true,
+      "identityPassed": false,
+      "readOnlyBrowserFence": false,
+      "generationPinnedPassed": false,
+      "backNavigationPassed": false,
+      "emptyComplete": false,
+      "detailCase": "priced",
+      "productionMutations": 0,
+      "directSupplierApiRequests": 0,
+      "unexpectedRequests": 0,
+      "apiRequests": 5,
+      "siteRequests": 92,
+      "elapsedMs": 5495,
+      "checkedAt": "2026-12-06T06:59:20.324Z",
+      "failureDiagnostic": {
+        "version": 1,
+        "kind": "green-local-browser-failure-v1",
+        "phase": "back",
+        "viewport": 1440,
+        "errorCode": "green_local_live_back"
+      }
+    }
+  },
+  "failedPredicate": {
+    "file": "scripts/catalog-next/green-local-live.mjs",
+    "phase": "back",
+    "viewport": 1440,
+    "await": "page.goBack({waitUntil:'domcontentloaded'})",
+    "condition": "back.origin === ORIGIN && back.pathname === /cars/green && back.searchParams.get(preparedCut) === target.generationId",
+    "observedUrlRecorded": false,
+    "failedComponentProven": false
+  },
+  "conclusions": [
+    "This failure is the URL predicate after desktop Back; transportFailure and firstFailure are null, all 97 started route handlers settled.",
+    "The later server log catalog HTTP200 does not establish the browser URL at the failed predicate.",
+    "No failed transport or exhausted 256-request budget is established by this run.",
+    "Controller successor pins and 255 runtime tests passed at this head; this does not override the required failed browser gate.",
+    "This synthetic fixture is not a production release or acceptance. This failure report does not satisfy the prerequisites for CODE111."
+  ],
+  "runUpdatedAt": "2026-12-06T06:59:29Z"
+}
