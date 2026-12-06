@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "kind": "green-production-browser-diagnostic-evidence-v1",
+  "purpose": "Investigate CODE111's admitted request budget using the frozen B4 code built in production mode, without supplier, deployment or production-storage authority.",
+  "productionAcceptance": false,
+  "code111CauseEstablished": false,
+  "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+  "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+  "attempts": [
+    {
+      "diagnosticNumber": 1,
+      "runId": 47628284118,
+      "jobId": 146014672843,
+      "attempt": 1,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47628284118/job/146014672843",
+      "controllerSha": "6e2840d1530555ab53757dfbaaf7117aa0c3bfd3",
+      "controllerTree": "326bcfa29686ef33ae6cd332bd7aa1d2d3ec254a",
+      "invocationSha": "46788a50ebfe291d80e77e0ca9ad2b3e6fc270a0",
+      "markerOnlySoleParentVerified": true,
+      "workflowSha256": "9d77465d08850b49e1046fc85da4c8e7ab3dbf658aef818a6bc0b5cabbb636df",
+      "harnessSha256": "498cb8bccf956ff0d71eee64d1cf6c99ff88d1c8799c2914284b0bab13a9786a",
+      "unchangedObserverSha256": "ffdf8563eed014a9788438fbc5bf7c2fa47f50cd254d995c88d31250556f7e60",
+      "unchangedLoopbackTransportSha256": "08a36ec417b9d1b9e44409d3ec2b4ec2b89c0591cde004050a2cc20589d618b0",
+      "startedAt": "2026-12-06T08:31:02Z",
+      "finishedAt": "2026-12-06T08:34:02.442Z",
+      "jobCompletedAt": "2026-12-06T08:34:08Z",
+      "conclusion": "failure",
+      "stage": "populated_warm_production_routes",
+      "errorCode": "green_live_browser_catalog",
+      "serverError": "production_object_storage_required",
+      "catalogHttpStatus": null,
+      "catalogHttpStatusExplanation": "The prewarm assertion records a non-200 response but does not export its numeric status.",
+      "productionBuildCompleted": true,
+      "standaloneLayoutCompleted": true,
+      "browserSessionStarted": false,
+      "observerExecuted": false,
+      "requestTraceAvailable": false,
+      "cases": [],
+      "installedDependencies": {
+        "node": "24.22.3",
+        "next": "15.5.28",
+        "react": "18.3.1",
+        "reactDom": "18.3.1",
+        "playwright": "1.55.0",
+        "chromiumVersionCommand": "Google Chrome 158.0.8127.88",
+        "matchingControllerAndRuntimePackageManifests": 6,
+        "packageLockSha256": "c0fa7c95f31d67a4025aec11095f7889842b32dfb1a6eb12fc64f3d89e9936eb"
+      },
+      "buildProof": {
+        "manifestSha256": "56a8e53844216a99be1f2b48e0386b67ad08472437390855b153580aa01e0b94",
+        "selectedEntryUnionAssets": 60,
+        "selectionLimitation": "The first selector includes /(crm)/layout as well as /layout, /(public)/layout and Green/detail entries. This union is not a count of actual Green browser requests.",
+        "proofBytes": 8789,
+        "proofSha256": "432ad02c2309131cce2aa320e187f43ac0908d7602802a1a581f76c9c21dc88e",
+        "buildLogBytes": 26232,
+        "buildLogSha256": "80e621d3296a27291b9babbae238252e6a544b21c3f1a3b71c8322a89bae942a",
+        "deployedImageByteEquivalenceClaimed": false
+      },
+      "failureBinding": {
+        "file": "apps/web/lib/data.ts",
+        "runtimeFileSha256": "c7041edd1e814299828de94e1cacc62755f2962c2e7ac8497a13b98038df7308",
+        "productionCondition": "NODE_ENV=production and AVTOCENA_RELEASE_SHA require JSON_STORAGE_DRIVER=object.",
+        "fixtureConfiguredDriver": "local",
+        "classification": "new_diagnostic_configuration_error_before_browser",
+        "productionGuardChanged": false,
+        "serverLogBytes": 718,
+        "serverLogSha256": "009a4d4a21824a08d1ad40d1c2889c015a0c083f4570e59a8dbb5e3ac40de131"
+      },
+      "artifact": {
+        "id": 15978631461,
+        "name": "green-production-browser-diagnostic",
+        "bytes": 8088,
+        "sha256": "6622fa2e9d315be16a5f0fad0c4243634a16439860acb8b590d2fbae2c59a123",
+        "members": 7,
+        "crcVerified": true,
+        "nativeFinalReportEqualsArtifact": true,
+        "reportBytes": 2189,
+        "reportSha256": "9dc79df12472345b38ad6edb6e62dd389eb7d7ca30c5acc0d9d0200fdb414431",
+        "nativeDecodedUtf8Bytes": 40537,
+        "nativeDecodedUtf8Sha256": "b9fc884e6a3d767b7e539467f35935681b20be5e4970bd598fba05d41607d279",
+        "independentAuditSha256": "7d257d9f3d648271b0a653f1ba557552bbfaffdbf22158d919fd7d6f5f0a41d4"
+      },
+      "reportedSourceRequests": 0,
+      "reportedProductionMutations": 0,
+      "reportedResponseBodySubstitutions": 0,
+      "productionCredentialsProvided": false,
+      "productionReleaseInvoked": false
+    }
+  ],
+  "nextStep": "Prepare a narrowly scoped Green/Georgia layout successor that retains detail.prepared and does not read or recalculate legacy saved prices for these prepared markets. Preserve legacy and accepted neighboring behavior. Bind the exact reviewed candidate, then require native CI and production browser proof before release; do not merely allow the absent saved-calculation key in the fixture.",
+  "preparedCorrection": {
+    "baseControllerSha": "9833e78aeb88e2c6446565e96f64f49bce12551d",
+    "runtimeChanged": false,
+    "productionStorageGuardPreserved": true,
+    "objectDriver": "unchanged exact B4 ObjectJsonStorage",
+    "storageModel": "read-only loopback, exact copied public seeds or genuine404 on a finite public-key allowlist",
+    "writesAndUnknownReads": "refused and latched independently of application catches",
+    "rootActualClientChecks": {
+      "tests": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    "independentActualClientChecks": {
+      "tests": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    "runtimeDependentCheckExcludedFromGeneralControllerGlob": true,
+    "nativeCheckRemainsMandatory": true,
+    "files": [
+      {
+        "path": "tests/helpers/green-production-object-store.mjs",
+        "sha256": "6c62ca3c905d6f1457fb58856aed2d0c6ecd21445523dc1129772d14eb3eae0a"
+      },
+      {
+        "path": "tests/catalog-next-green-production-object-store.check.mjs",
+        "sha256": "50bb89d12045118bc119b1dea89056ad30f4cd1f5ab4992f3179ad1c9e05e9dc"
+      },
+      {
+        "path": "tests/catalog-next-green-production-browser.check.mjs",
+        "sha256": "e3221bd353f7614e6a03b1fcbc88d9bc2e33522a24d8032ced1edef4bb244bee"
+      },
+      {
+        "path": ".github/workflows/catalog-next-green-production-browser-diagnostic.yml",
+        "sha256": "867c4d78f4661213b1aec11455f65b393c1e0e2c2271ce9c0753ff2305cf0a92"
+      }
+    ],
+    "observerIntegration": {
+      "source": "9833e78aeb88e2c6446565e96f64f49bce12551d",
+      "populatedGoto": 1,
+      "populatedActualCardClicks": 2,
+      "emptyGoto": 3,
+      "backPerCase": 2,
+      "detailHttpFailures": 0,
+      "populatedObservedDetail200Minimum": 1,
+      "limitsChanged": false,
+      "code111RequestDistributionEstablished": false
+    },
+    "nativeRunAuthorizedByThisRecord": false
+  },
+  "relatedProductionDiagnostic": {
+    "runId": 47629824715,
+    "jobId": 146019555674,
+    "attempt": 1,
+    "workflowPath": ".github/workflows/catalog-next-green-browser-diagnostic.yml",
+    "invocationSha": "0386ae5e0970b8faa8d387b5e9dca1e4dafbe42e",
+    "approvedControllerSha": "9833e78aeb88e2c6446565e96f64f49bce12551d",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47629824715/job/146019555674",
+    "jobCompletedAt": "2026-12-06T08:52:09Z",
+    "conclusion": "failure",
+    "buildCompleted": true,
+    "browserStarted": true,
+    "phase": "detail_navigation",
+    "viewport": 390,
+    "siteRequests": 75,
+    "apiRequests": 5,
+    "detailClickAttempts": 1,
+    "detailHttpResponses": 1,
+    "detailHttpFailures": 0,
+    "backOperations": 0,
+    "budgetExhausted": false,
+    "failure": "main[data-offer-id=\"green-27\"] did not become visible within20000ms",
+    "storageDeniedReads": 2,
+    "deniedKey": "offer-calculations/2fa0f8880ec7516c075205092265b442acbf24934f37c1b6cf4f165aa00f8cc7.json",
+    "writes": 0,
+    "artifact": {
+      "id": 15979163607,
+      "bytes": 51096,
+      "sha256": "8faa271b64a51e9c2b13cfe3a847d7a39ee6ebdf478d25c09d52cd2ec6fa7919",
+      "members": 8,
+      "crcVerified": true,
+      "decodedPng": 1,
+      "reportSha256": "611bf8608ff9569b1207e1490f2e41307e253c2fdfbcaa6aea4b79bfe7dc0e69",
+      "observerSha256": "c815828195b92c2688ae38cd495ee6c0c8a02660443a4288f08d7197cb27251e",
+      "serverLogSha256": "84ba6a66682e2e52b6ab33362b46c2ecdd9bd53dbb16b4c3657584ba30d90511",
+      "nativeEqualsArtifact": true
+    },
+    "independentAuditSha256": "f5c6d57491f1f3623588c62d4efaa21a5fe469519bf745b61f57bb8902d9f374"
+  },
+  "runtimeGap": {
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "sourceFiles": [
+      {
+        "path": "apps/web/app/(public)/cars/offer/[id]/layout.tsx",
+        "sha256": "6e1a274650353aec8fc24782daa0a7135148a6ee8bc899defc460712e335a327"
+      },
+      {
+        "path": "apps/web/lib/catalog/saved-offer-calculation.ts",
+        "sha256": "f1371f5f5e3f319adc98b557312f14bff18eba34e7fd8f31627b73799c468e0c"
+      },
+      {
+        "path": "apps/web/lib/catalog/offer-page-data.ts",
+        "sha256": "1ddf981c8b2511070dd69b81beae6d8e11371072a45f7e5262e20fcfffd15b6c"
+      }
+    ],
+    "caller": "OfferLayout discards detail.prepared and unconditionally calls getSavedOfferCalculation for a present offer.",
+    "knownMissingSyntheticRecord": "A genuine404 with no local seed returns null before management knowledge or pricing imports.",
+    "matchingProductionRecordBranch": "A matching saved record calls readManagementKnowledge and calculateOfferWithCustomerParametersDetailed and can override JSON-LD price/year.",
+    "productionSavedRecordExistenceVerified": false,
+    "mainVisiblePreparedPriceChangedByThisBranch": false,
+    "contract": "Ordinary opening of prepared Green/Georgia must not invoke a fresh calculation.",
+    "newRuntimeFixRequired": true,
+    "fixtureWhitelistExpansionAloneIsNotFix": true,
+    "sourceAuditSha256": "f9bc4c2d83f209c1ab7a55742baf72a96fe8373d17b0587cc71c4b9fd0e86043"
+  }
+}
