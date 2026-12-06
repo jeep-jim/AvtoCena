@@ -200,7 +200,7 @@ test('home API keeps native and accepted foreign records if only retained repric
   '@/lib/catalog/storage':`export const readHomeCatalogSnapshot=async()=>globalThis.${key}.snapshot;export const searchOffers=async()=>{throw Error('unexpected recovery')};`,
   '@/lib/catalog/live-business-pricing':`export const applyActiveBusinessPricingBatch=async rows=>{globalThis.${key}.repricing=rows;throw Error('foreign settings unavailable')};`,
   '@/lib/catalog/ajes-catalog':'export const withAjesCount=async value=>({...value,marketCountInfo:{}});',
-  '@/lib/catalog/green-corner':'export const readGreenCorner=async()=>({items:[]});',
+  '@/lib/catalog/green-corner':'export const readGreenCornerSelection=async()=>({items:[],total:0});',
  };
  t.mock.method(console,'error',()=>{});
  try{
@@ -238,7 +238,7 @@ test('homepage SSR survives the Green Corner pricing rejection in its shared Pro
   '@/components/dealers/DealerCitySync':'export const DealerCitySync="DealerCitySync";',
   '@/lib/dealers/showcase-store':'export const readShowcase=async()=>null;',
   '@/lib/dealers/public-showcase':'export const homeSpecialRail=async()=>null;',
-  '@/lib/catalog/green-corner':`export const readGreenCorner=async()=>({items:[{id:'green-ready',privateValue:'must not enter public props'}]});export const publicGreenOffer=()=>globalThis.${key}.savedGreen;`,
+  '@/lib/catalog/green-corner':`export const readGreenCornerSelection=async()=>({items:[{id:'green-ready',privateValue:'must not enter public props'}],total:1});export const publicGreenOffer=()=>globalThis.${key}.savedGreen;`,
   '@/lib/catalog/live-business-pricing':`export const applyActiveBusinessPricingBatch=async rows=>{globalThis.${key}.priced.push(rows);if(rows.some(row=>row.id==='green-ready'))throw Error('retained settings failed');return rows};`,
   '@/lib/catalog/ajes-catalog':'export const withAjesCount=async value=>({...value,marketCountInfo:{}});',
   '@/lib/catalog/storage':`export const readHomeCatalogSnapshot=async()=>({generationId:'retained',items:[globalThis.${key}.china],marketCounts:{china:13},total:13,countIncomplete:false,independentChina:true});`,

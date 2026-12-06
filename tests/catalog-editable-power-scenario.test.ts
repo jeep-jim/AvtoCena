@@ -103,7 +103,7 @@ test("customer-entered horsepower stays visible as an on-page preliminary calcul
   assert.match(editableTile, /powerDataConfidence === "estimated"/);
   assert.match(offerPage, /const customerScenarioRub = safeRequestedPowerHp/);
   assert.match(offerPage, /powerScenario\?\.source === "customer_input"/);
-  assert.match(offerPage, /customerScenarioRub \|\| catalogOfferVisibleRub\(raw\)/);
+  assert.match(offerPage, /const visibleRub = modificationRub \|\| customerScenarioRub \|\| \(detail\.prepared&&isGreenCornerOffer\(offer\)\?Number\(raw\.preparedGreenCalculation\?\.calculation\.totalRub\)\|\|0:catalogOfferVisibleRub\(raw\)\)/);
   assert.match(offerPage, /<InlineOfferParameters/);
   assert.match(editableTile, /style=\{\{ gridColumn: "1 \/ -1" \}\}/);
 });

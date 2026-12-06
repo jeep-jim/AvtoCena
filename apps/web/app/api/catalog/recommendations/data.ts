@@ -1,3 +1,5 @@
+import {greenLocalOfferGuard,greenLocalRuntimeConfigured,readLocalGreenOffer} from '@/lib/catalog/green-local-reader';
+import {loadPreparedGreenRecommendations} from '@/lib/catalog/green-saved-recommendations';
 import {uaeLocalOfferGuard,uaeLocalRuntimeConfigured,readLocalUaeOffer} from '@/lib/catalog/uae-local-reader';
 import {loadPreparedUaeRecommendations} from '@/lib/catalog/uae-saved-recommendations';
 import {koreaLocalOfferGuard,koreaLocalRuntimeConfigured,readLocalKoreaOffer} from '@/lib/catalog/korea-local-reader';
@@ -9,7 +11,7 @@ import {readAjesCountSummary,readAjesResolvedPublic} from '@/lib/catalog/ajes-ca
 import {exactAjesCount} from '@/lib/catalog/ajes-count-display';
 import {readRelatedModelFamily} from '@/lib/catalog/related-model-family';
 import {selectRelatedOfferGroups,isRenderableRelatedOffer} from '@/lib/catalog/related-offer-selection';
-import {readGreenCorner,publicGreenOffer} from '@/lib/catalog/green-corner';
+import {readGreenCorner,readGreenCornerSelection,publicGreenOffer} from '@/lib/catalog/green-corner';
 import {filterGreenCorner} from '@/lib/catalog/green-corner-search';
 import {isGreenCornerOffer} from '@/lib/catalog/green-corner-contract';
 import {japanRecommendationCardVisible} from '@/lib/catalog/related-card-visibility';
@@ -40,6 +42,11 @@ async function bounded<T>(jobs:(()=>Promise<T>)[]):Promise<T[]> {
 export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{id:string;markets?:string[];city?:string;preparedCut?:string}):Promise<RelatedRecommendations> {
   // Only a trusted, visible current record supplies identity/provenance. The
   // browser never submits prices, source IDs, SQL, visitor IP or vehicle facts.
+  if(preparedCut?.startsWith('gen_green_')){
+    const scoped=greenLocalRuntimeConfigured()?await readLocalGreenOffer(id,city,preparedCut):null;
+    if(!scoped?.offer||!greenLocalOfferGuard(scoped.offer))throw Error('green_recommendation_cut_changed');
+    return loadPreparedGreenRecommendations(scoped.offer,markets);
+  }
   if(preparedCut?.startsWith('gen_uae_')){
     const scoped=uaeLocalRuntimeConfigured()?await readLocalUaeOffer(id,city,preparedCut):null;
     if(!scoped?.offer||!uaeLocalOfferGuard(scoped.offer))throw Error('uae_recommendation_cut_changed');
@@ -52,6 +59,7 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
   }
   const current=await getOfferDetailRecord(id);
   if(!current)throw Error('recommendation_offer_unavailable');
+  if(greenLocalOfferGuard(current))return loadPreparedGreenRecommendations(current,markets);
   if(uaeLocalOfferGuard(current))return loadPreparedUaeRecommendations(current,markets);
   if(koreaLocalOfferGuard(current))return loadPreparedKoreaRecommendations(current,markets);
   const make=String(current.make||'').trim();
@@ -76,8 +84,8 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
   const [modelResult,marketResult]=results;
   const crossResults=otherMarkets.map((market,index)=>({market,...results[index+2]}));
   const green=current.market==='japan'||familyModel&&make&&(!markets||markets.includes('japan'))
-    ? await readGreenCorner().catch(()=>{partial=true;return null;}):null;
-  const greenModels=green&&make&&familyModel?filterGreenCorner(green.items,{make,model:familyModel}).map(publicGreenOffer):[];
+    ? await (greenLocalRuntimeConfigured()?readGreenCornerSelection({city},true,48):readGreenCorner().then(value=>({...value,total:value.items.length}))).catch(()=>{partial=true;return null;}):null;
+  const greenModels=green&&make&&familyModel?(greenLocalRuntimeConfigured()?(await readGreenCornerSelection({make,model:familyModel,city},true,48)).items:filterGreenCorner(green.items,{make,model:familyModel})).map(publicGreenOffer):[];
   const groups=await selectRelatedOfferGroups({
     current,modelRows:modelResult.items,marketRows:marketResult.items,crossResults,
     greenModels,greenRows:(green?.items||[]).map(publicGreenOffer),
@@ -87,7 +95,7 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
   const japanTotal=exactAjesCount(japanCount)??null;
   // The stock=all link includes both inventories. Keep the source aggregate's
   // proof separate from an exact total, and an unavailable stock read from zero.
-  const greenMarketTotal=green?green.items.length:null;
+  const greenMarketTotal=green?green.total:null;
   const combinedTotal=japanTotal===null||greenMarketTotal===null?null:japanTotal+greenMarketTotal;
   const marketTotal=current.market==='japan'?(Number.isSafeInteger(combinedTotal)?combinedTotal:null)
     :marketResult.total===null?null:Math.max(0,Number(marketResult.total||0));

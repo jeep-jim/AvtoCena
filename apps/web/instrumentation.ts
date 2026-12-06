@@ -1,4 +1,10 @@
 export async function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.CATALOG_GREEN_LOCAL_ROOT) {
+    const {initializeLocalGreenReader} = await import('./lib/catalog/green-local-reader');
+    try { await initializeLocalGreenReader(); }
+    catch { console.error(JSON.stringify({event:'green_local_unavailable',phase:'startup'})); }
+  }
+
   if (process.env.NEXT_RUNTIME === 'nodejs' && (process.env.CATALOG_CHINA_LOCAL_GENERATION_DIR || process.env.CATALOG_CHINA_LOCAL_MANIFEST_SHA256 || process.env.CATALOG_CHINA_LOCAL_RUNTIME_SHA)) {
     const {initializeLocalChinaReader} = await import('./lib/catalog/china-local-reader');
     try { await initializeLocalChinaReader(); }

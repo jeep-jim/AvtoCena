@@ -46,7 +46,7 @@ test('layout, legacy redirect and calculation distinguish active source failures
   './editorial':`export const readCatalogEditorial=async()=>{globalThis.__layoutReads++;return {entries:{}};};export const matchingEditorial=()=>undefined;export const editorialHidden=()=>false;export const applyCatalogEditorial=x=>x;`,
   './storage':`import {CollectionDisabledError} from './collection-controls';import {AjesUnavailable} from './ajes-client';export const getOfferWithoutEditorial=async()=>{globalThis.__layoutReads++;if(globalThis.__layoutFailure==='disabled')throw new CollectionDisabledError();if(globalThis.__layoutFailure==='supplier')throw new AjesUnavailable();throw Error('unexpected')};export const getOfferFromCurrentShard=async()=>{globalThis.__layoutReads++;return null;};export const getOfferFromCurrentProjection=async()=>{globalThis.__layoutReads++;return null;};export const isJapanCatalogOfferId=()=>false;`,
   '@/lib/dealers/showcase-model':`export const parseSpecialId=()=>null;`,
-  '@/lib/catalog/offer-url':`export const offerRouteId=v=>v;export const offerPath=()=>{throw Error('no unavailable slug')};`,
+  '@/lib/catalog/offer-url':`export const offerRouteId=v=>v;export const offerPath=()=>{throw Error('no unavailable slug')};export const offerCardPath=()=>{throw Error('no unavailable pinned slug')};`,
   '@/lib/catalog/saved-offer-calculation':`export const getSavedOfferCalculation=async()=>{throw Error('must not calculate unavailable car')};`,
   '@/components/catalog/OfferSpecGridStabilizer':`export const OfferSpecGridStabilizer=()=>null;`,
   '@/lib/catalog/spec-normalization':`export const normalizeVehicleOfferSpecs=v=>v;`,

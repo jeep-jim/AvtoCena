@@ -1,3 +1,4 @@
+import {greenPreparedOfferGuard} from '../catalog/green-prepared-guard';
 import {applyAstraPower30,astraPower30FactsForKey} from './astra-power30';
 import {isOwnerConfirmedEvidence} from './owner-evidence.mjs';
 import {hasEncyclopediaCalculationEvidence,calculationSourceIdentity} from './calculation-evidence';
@@ -281,7 +282,9 @@ function refineUnattestedHybridKind<T extends Record<string,any>>(offer:T,index:
 }
 
 /** Annual facts and immutable ASTRA technical certificates have separate matching rules. */
-export function applyEncyclopediaCalculation<T extends Record<string,any>>(offer:T,index=readCalculationIndex(),options:{technicalIdentity?:boolean;specificationIdentity?:boolean;ordinarySpecificationIdentity?:boolean}={technicalIdentity:true,specificationIdentity:true}):T {
+export function applyEncyclopediaCalculation<T extends Record<string,any>>(offer:T,index:CalculationIndex|null|undefined=undefined,options:{technicalIdentity?:boolean;specificationIdentity?:boolean;ordinarySpecificationIdentity?:boolean}={technicalIdentity:true,specificationIdentity:true}):T {
+ const prepared=greenPreparedOfferGuard(offer);if(prepared){prepared();return offer;}
+ if(index===undefined)index=readCalculationIndex();
  const annual=applyAnnualEncyclopediaCalculation(offer,index,options);
  return index?applyAstraPower30(annual,astraPower30FactsForKey(index.models,modelKey(offer.make,offer.model)),index.digest):annual;
 }

@@ -2,86 +2,27 @@ import {parseSpecialId,specialTitle} from "@/lib/dealers/showcase-model";
 import {getSpecialOffer} from "@/lib/dealers/public-showcase";
 import { offerPath, offerRouteId } from "@/lib/catalog/offer-url";
 import { getSavedOfferCalculation } from "@/lib/catalog/saved-offer-calculation";
-import { rankedCatalogImageUrls } from "@/lib/catalog/image-quality";
-import { catalogOfferVisibleRub } from "@/lib/catalog/public-priority";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { OfferSpecGridStabilizer } from "@/components/catalog/OfferSpecGridStabilizer";
 import { money } from "@/lib/avtocena";
-import { absoluteAvtocenaUrl, catalogOfferUrl } from "@/lib/ai-discovery";
+import { catalogOfferUrl } from "@/lib/ai-discovery";
+import { offerStructuredData, safeJsonLd, verifiedPreparedGreenDetail } from "@/lib/catalog/offer-structured-data";
 import { readOfferDetailForPage } from "@/lib/catalog/offer-page-data";
-import { publicCatalogPowerHp } from "@/lib/catalog/power-sanity";
-import { presentCatalogOffer } from "@/lib/catalog/presentation";
 import { normalizeVehicleOfferSpecs } from "@/lib/catalog/spec-normalization";
 import { catalogMarketLabel } from "@/lib/catalog/runtime-config";
-
-function clean(value: unknown) {
-  return String(value || "").replace(/\s+/g, " ").trim();
-}
-
-function offerStructuredData(id: string, offer: any) {
-  const presented = presentCatalogOffer(offer);
-  const make = clean(presented.makeLabel || offer.make);
-  const model = clean(presented.modelLabel || offer.model);
-  const displayTitle = clean(presented.title) || [make, model, offer.trim, offer.year].filter(Boolean).join(" ");
-  const canonical = catalogOfferUrl(offer);
-  const totalRub = offer.market === "japan" ? Number(offer.totalRub || 0) : catalogOfferVisibleRub(offer);
-  const mileageKm = Number(offer.mileageKm || 0);
-  const engineCc = Number(offer.engineCc || 0);
-  const safePowerHp = publicCatalogPowerHp(offer);
-  const images = rankedCatalogImageUrls(offer).map(absoluteAvtocenaUrl).filter(Boolean).slice(0, 12);
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "Car",
-    "@id": canonical,
-    url: canonical,
-    name: displayTitle,
-    image: images.length ? images : undefined,
-    brand: make ? { "@type": "Brand", name: make } : undefined,
-    model: model || undefined,
-    vehicleModelDate: offer.year ? String(offer.year) : undefined,
-    vehicleConfiguration: clean(offer.trim || offer.generation) || undefined,
-    fuelType: clean(offer.fuel) || undefined,
-    vehicleTransmission: clean(offer.transmission) || undefined,
-    bodyType: clean(offer.bodyType) || undefined,
-    driveWheelConfiguration: clean(offer.drive) || undefined,
-    vehicleEngine: engineCc > 0 || safePowerHp ? {
-      "@type": "EngineSpecification",
-      engineDisplacement: engineCc > 0 ? { "@type": "QuantitativeValue", value: Math.round(engineCc), unitCode: "CMQ" } : undefined,
-      enginePower: safePowerHp ? { "@type": "QuantitativeValue", value: safePowerHp, unitText: "hp" } : undefined,
-    } : undefined,
-    mileageFromOdometer: mileageKm > 0 ? {
-      "@type": "QuantitativeValue",
-      value: Math.round(mileageKm),
-      unitCode: "KMT",
-    } : undefined,
-    offers: totalRub > 0 ? {
-      "@type": "Offer",
-      url: canonical,
-      price: Math.round(totalRub),
-      priceCurrency: "RUB",
-      availability: "https://schema.org/InStock",
-      seller: {
-        "@type": "Organization",
-        name: "АвтоЦена",
-        url: "https://avtocena.com",
-      },
-    } : undefined,
-  };
-}
-
-function safeJsonLd(value: unknown) {
-  return JSON.stringify(value).replace(/</g, "\\u003c");
-}
 
 export default async function OfferLayout({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
   const id = offerRouteId((await params).id);
   if (parseSpecialId(id)) return <>{children}</>;
-  const {offer:storedOffer} = await readOfferDetailForPage(id);
-  const offer = storedOffer ? normalizeVehicleOfferSpecs(storedOffer) : null;
-  const saved = storedOffer ? await getSavedOfferCalculation(storedOffer) : null;
-  const structuredData = offer ? offerStructuredData(id, offer) : null;
+  const detail = await readOfferDetailForPage(id);
+  const storedOffer = detail.offer;
+  const preparedGreen = verifiedPreparedGreenDetail(detail);
+  // This layout has no searchParams. The leaf emits the selected Green quote;
+  // reading the ID-only mutable saved record here would start a fresh calculation.
+  const offer = storedOffer && !preparedGreen ? normalizeVehicleOfferSpecs(storedOffer) : null;
+  const saved = storedOffer && !preparedGreen ? await getSavedOfferCalculation(storedOffer) : null;
+  const structuredData = offer ? offerStructuredData(offer) : null;
   if (saved && structuredData) {
     structuredData.vehicleModelDate = saved.draft.year;
     structuredData.offers = {"@type":"Offer",url:catalogOfferUrl(offer),price:Math.round(saved.calculation.totalRub),priceCurrency:"RUB",availability:"https://schema.org/InStock",seller:{"@type":"Organization",name:"АвтоЦена",url:"https://avtocena.com"}};
