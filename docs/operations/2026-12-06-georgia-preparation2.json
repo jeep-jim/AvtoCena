@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "kind": "georgia-private-preparation2-verification-v1",
+  "recordedAt": "2026-12-06T11:37:55Z",
+  "timeZone": "Asia/Krasnoyarsk",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47642613918",
+  "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47642613918/job/146060183430",
+  "nativeReport": {
+    "version": 1,
+    "kind": "georgia-native-private-preparation-v1",
+    "market": "georgia",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "e6a54de75f4af4f883b795117e976da8e613c5f5",
+      "approvedSourceSha": "9f461dc545da6743e0cbb73241e0d1262f1509fa",
+      "markerPath": ".github/market-runs/catalog-next-georgia-preparation.json"
+    },
+    "owner": {
+      "runId": "47642613918",
+      "attempt": "1",
+      "revision": "e6a54de75f4af4f883b795117e976da8e613c5f5"
+    },
+    "passed": true,
+    "completed": true,
+    "status": "prepared",
+    "phase": "complete",
+    "minimumYear": 2015,
+    "intervalHours": 48,
+    "sourceRequests": 0,
+    "officialFxRequests": 1,
+    "pricingInputReadCalls": 96,
+    "storageReadCalls": 6396,
+    "storageWriteCalls": 46,
+    "privacyChecks": 11,
+    "marketStateWrites": 0,
+    "hostRequests": 0,
+    "deletions": 0,
+    "published": false,
+    "activated": false,
+    "runtimeChanged": false,
+    "sourceRows": 14600,
+    "rows": 14600,
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "reference": {
+      "generationId": "gen_georgia_47642613918_1",
+      "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
+      "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+      "pricingAsOf": "2026-12-06T11:22:14.100Z",
+      "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+      "receiptSha256": "561ee6a488706efca86094eb43beaaa540d90d3829a82d89611a0d49f50dbc0c",
+      "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+      "owner": {
+        "runId": "47642613918",
+        "attempt": "1",
+        "revision": "e6a54de75f4af4f883b795117e976da8e613c5f5"
+      }
+    },
+    "privateFiles": 11,
+    "privateParts": 45,
+    "privateRawBytes": 313429967,
+    "privateStoredBytes": 77351704,
+    "reconciliation": {
+      "sourceRows": 14600,
+      "processedRows": 14600,
+      "admittedRows": 14600,
+      "excludedRows": 0,
+      "pricedRows": 403,
+      "sellerOnlyRows": 13327,
+      "unpricedRows": 870,
+      "unknownYearRows": 0,
+      "before2015Rows": 0,
+      "missingPhotoRows": 0,
+      "missingMakeModelRows": 213,
+      "cityCount": 33,
+      "cityPriceRows": 481800
+    },
+    "initialInputAvailability": [
+      {
+        "key": "catalog-editorial/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "catalog/internal/manifest.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "knowledge/management-vehicle-parameters/v1/current.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "markets/markets.json",
+        "head": "present",
+        "get": "present"
+      },
+      {
+        "key": "offer-calculation-previews/current.json",
+        "head": "present",
+        "get": "present"
+      }
+    ],
+    "finishedAt": "2026-12-06T11:25:33.551Z"
+  },
+  "independentVerification": {
+    "artifactId": 15984514979,
+    "artifactName": "catalog-next-georgia-preparation",
+    "zipBytes": 1610,
+    "zipSha256": "db3bf0f70820b516cd13c78a645bfb771c7ebc8f9380c3be552604062ec971bb",
+    "reportName": "catalog-next-georgia-preparation-report.json",
+    "reportBytes": 2893,
+    "reportSha256": "43e9d23f8c89795f8bdc22f4a36e43d8a3e62eae288bad1ba64e91440c9af4d1",
+    "zipCrcValid": true,
+    "safeArchivePaths": true,
+    "exactReportAndSidecarFiles": true,
+    "sidecarVerified": true,
+    "nativeReportEqual": true,
+    "nativeMarkerAndAttemptVerified": true,
+    "sourceReferenceMatchesVerifiedAssembly1": true,
+    "allReconciliationEquationsVerified": true,
+    "pricingCheckout": {
+      "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "runtimeTree": "7cd6380a11f4daf812974b06b44cc3aa0cb81248",
+      "verifiedInputs": 51
+    },
+    "nativeOfflineGate": {
+      "passedGroups": [
+        43,
+        9,
+        19
+      ],
+      "passed": 71,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "resultInterpretation": {
+    "fullCalculatedPriceRows": 403,
+    "sellerPriceEquivalentOnlyRows": 13327,
+    "noFullCalculationOrPositiveSellerPriceRubRows": 870,
+    "cityContexts": {
+      "count": 33,
+      "namedCities": 32,
+      "defaultKey": "__unquoted__"
+    },
+    "cityLedgerSlots": 481800,
+    "cityLedgerSlotsIncludeNullPrices": true,
+    "cityLedgerSlotsAreNotFullCalculatedPriceCount": true,
+    "priceFailureReasonAggregatesExported": false,
+    "auditReadPrivateDispositions": false,
+    "pricingStateSource": "scripts/catalog-next/georgia-pricing-worker.mjs",
+    "cityContextSource": "scripts/catalog-next/georgia-query-index.mjs",
+    "publicReportProjectionSource": "scripts/catalog-next/georgia-preparation-entry.mjs"
+  },
+  "bootstrapBinding": {
+    "controllerSha": "f6e87478769c0535cb4901c8a7970197c2e73aed",
+    "controllerTree": "da357c5a318c39bcb3fefaf311d5ed5885171739",
+    "parentSha": "eff98f9f99360e3fe7753966a7c72c5b5baf4b1a",
+    "plan": ".github/operations/catalog-next/georgia-cycle-plan.json",
+    "planBytes": 1005,
+    "planSha256": "04d2af8196ead29a4467de63009a2495ffb5bd556ed467207c96baa0faa91856",
+    "exactNativeReference": true,
+    "onlyBootstrapReferenceChanged": true,
+    "servingRuntimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+    "servingRuntimeTree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
+    "retainedRuntimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+    "sourceMode": "provider-preserving",
+    "minimumYear": 2015,
+    "intervalHours": 48
+  },
+  "cycleCi": {
+    "runId": 47643993207,
+    "jobId": 146064604735,
+    "runNumber": 38,
+    "headSha": "f6e87478769c0535cb4901c8a7970197c2e73aed",
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47643993207",
+    "conclusion": "success",
+    "passed": 419,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "nativeLogExactCommitVerified": true
+  },
+  "limits": [
+    "This verifies private preparation and the published bootstrap plan, not Georgia installation, public site acceptance or a completed scheduled cycle.",
+    "The underlying provider-preserving source keeps assemblyComplete=true, captureComplete=false and marketCoverageComplete=false. The separate Assembly1 evidence records the complete fresh AutoPapa provider and the verified published MyAuto baseline of zero.",
+    "The 403 priced rows have a selected complete calculation. The 13327 seller_only rows have only a positive ruble equivalent of the seller price; the 870 unpriced rows have neither a selected complete calculation nor positive sellerPriceRub.",
+    "Concrete missing-input reason counts are not exported in this native report or log. No cause such as missing power, engine displacement or currency is assigned to those groups by this audit.",
+    "No supplier body, per-row disposition, private context content, credentials or raw official FX response is included here."
+  ]
+}

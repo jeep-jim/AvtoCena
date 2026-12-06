@@ -1,0 +1,489 @@
+{
+  "version": 1,
+  "kind": "green-code113-accepted-runtime-evidence-v1",
+  "scope": "Accepted Green code, accepted market finalization and two bounded public reads after finalization.",
+  "nativeRun": {
+    "id": 47641018691,
+    "number": 113,
+    "attempt": 1,
+    "jobId": 146055186889,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47641018691/job/146055186889",
+    "markerSha": "cbb0b16b24c536781336181e0fb64a5711c3539e",
+    "approvedControllerSha": "fe0a986d9177df5594cd349f3efbbb52071004e6",
+    "operation": "activate-china-photo-code",
+    "jobConclusion": "success"
+  },
+  "runtime": {
+    "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+    "runtimeTree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+    "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "acceptedImageId": "sha256:b0e38aa62d01ea5b06046a9b834159288835c3dbd5151fc2be424e865f8f2148",
+    "archiveRoundTripVerified": true,
+    "archiveBytes": 259136512,
+    "archiveSha256": "2f32b01fc2d482303f601d11e6df5d10321956ff6a7fdb517e5511a40754960c"
+  },
+  "artifacts": [
+    {
+      "id": 15985178549,
+      "name": "china-photo-code-release-result",
+      "bytes": 8168,
+      "sha256": "ddce9f3fc62a17528da3ff06bbde760035ce2bb5ebe8f888db8d66c38fab8d49",
+      "zipCrcAndPathsVerified": true
+    },
+    {
+      "id": 15985118712,
+      "name": "green-local-code-evidence",
+      "bytes": 607775,
+      "sha256": "45d9392bace655644e96c09b0cd7c32bf1ea5111a843496fda1acaad777e8884",
+      "zipCrcAndPathsVerified": true
+    }
+  ],
+  "files": [
+    {
+      "artifactPath": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+      "bytes": 2863,
+      "sha256": "997cd43fbe9e63e685451e9699692c14465b9cafd1c34b8feb986eaf1963a126"
+    },
+    {
+      "artifactPath": "_temp/china-release-build/image-receipt.json",
+      "bytes": 31098,
+      "sha256": "e9165225ed1b876cb6bf11307b57f508d8231497316b9a9e2aef2030e504524a"
+    },
+    {
+      "artifactPath": "_temp/china-release-build/image-storage-proof.json",
+      "bytes": 1064,
+      "sha256": "a103deaad79d8aafdad6647d91c9bc34a6a75991b0901304caa304a0e9fc195b"
+    },
+    {
+      "artifactPath": "AvtoCena/AvtoCena/catalog-next-green-local-browser.json",
+      "bytes": 1334,
+      "sha256": "1a33f168b553b30f813f78ebb120264771dd665a62abd61105118f5c116fee2a"
+    }
+  ],
+  "actualCodeCycle": {
+    "kind": "china-code-cycle-v1",
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "codeScope": "catalog-green-local-v1",
+    "acceptancePolicy": "green-functional-observed-timing-v1",
+    "timingObserved": true,
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0,
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "already_absent",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+      "imageId": "sha256:c9e50f8c6b815b777444593f5e8f432518219a19dd085ed259add177430892e5",
+      "witnessSha256": "f9c9fd83eaaf471b266f82e8f9926ea3457af7c20cc25da61bbbccd407b5f1c4",
+      "diskFreeBytesBefore": 36561862656,
+      "diskFreeBytesAfter": 36561862656,
+      "measuredFreeBytesChange": 0,
+      "reason": "already_absent"
+    },
+    "retentionPreserved": true,
+    "hostCleanup": {
+      "completed": true,
+      "retiredContainers": 1
+    },
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "protected",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "imageId": "sha256:a3864195aefc5b73a3c9d803df05f9341d9e526dee8dd91dbdc9851e1957ec56",
+      "witnessSha256": "a9219bfab75c8a06b62d3ded0eba039c71a9f7888521b16d38ff4d744e05d8f3",
+      "diskFreeBytesBefore": 35797458944,
+      "diskFreeBytesAfter": 35797458944,
+      "measuredFreeBytesChange": 0,
+      "reason": "current_or_rollback"
+    },
+    "acceptedGenerationId": "gen_china_47597744314_1",
+    "acceptedRuntimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+    "imageId": "sha256:b0e38aa62d01ea5b06046a9b834159288835c3dbd5151fc2be424e865f8f2148",
+    "generationManifestSha256": "dc7c5f2467c93542885b48175fc2697ab06e7b0465a3cc36c8fda84398c09c88",
+    "leaseReleased": true,
+    "finishedAt": "2026-12-06T11:33:13.808Z"
+  },
+  "actualGreenLive": {
+    "kind": "green-local-browser-v1",
+    "release": "b638952e1c32255b2aa44999894c4712532cdafb",
+    "greenTarget": {
+      "generationId": "gen_green_47547575888_1",
+      "manifestSha256": "221526dcc88b5230c96785b6245424e272fe02caac3581ea90c39577a2a42a30"
+    },
+    "timingPolicy": "green-functional-observed-timing-v1",
+    "passed": true,
+    "catalogPassed": true,
+    "filterPassed": true,
+    "paginationPassed": true,
+    "sameCityDetailPassed": true,
+    "identityPassed": true,
+    "readOnlyBrowserFence": true,
+    "generationPinnedPassed": true,
+    "backNavigationPassed": true,
+    "emptyComplete": false,
+    "detailCase": "priced",
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "unexpectedRequests": 0,
+    "apiRequests": 7,
+    "siteRequests": 91,
+    "detailNavigation": "catalog_link",
+    "detailClickAttempts": 2,
+    "detailHttpResponses": 1,
+    "detailHttpFailures": 0,
+    "catalogPage": 1,
+    "browserRequests": {
+      "document": 1,
+      "script": 43,
+      "stylesheet": 16,
+      "fetch": 7,
+      "xhr": 0,
+      "other": 18
+    },
+    "elapsedMs": 12212,
+    "checkedAt": "2026-12-06T11:32:21.451Z"
+  },
+  "nativeCi": {
+    "runId": 47640965528,
+    "headSha": "fe0a986d9177df5594cd349f3efbbb52071004e6",
+    "conclusion": "success",
+    "controllerPass": 6150,
+    "historicalSkips": 33,
+    "failed": 0,
+    "runtimePass": 262,
+    "layoutPass": 9,
+    "leafPass": 7,
+    "controlledBrowserCases": 6,
+    "observerFlowCases": 79,
+    "artifactId": 15983839728,
+    "artifactBytes": 608107,
+    "artifactSha256": "48f6d656431df3378b84fac4792c3975a75d6663d620a0f32181dc86455bbe1a",
+    "verification": "Independent Europe/root artifact audit; not downloaded again for this CODE113 audit.",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47640965528"
+  },
+  "existingPureValidators": {
+    "verifyChinaImageStorageProof": true,
+    "acceptedCycleImageBinding": true,
+    "readGreenLocalFixtures": true,
+    "fixtureCases": 6,
+    "fixtureScreenshots": 4,
+    "greenLocalLiveAcceptancePassed": true,
+    "oracleBytesExported": false,
+    "oracleBindingVerifiedByNativeController": true,
+    "independentOracleBytesRehash": false,
+    "green_local_image_passed": true,
+    "green_local_pricing_passed": true,
+    "pythonHostSourceSha": "cbb0b16b24c536781336181e0fb64a5711c3539e",
+    "pythonHostModuleSha256": "69693295d4cdf70ff7eb3b69e896777f6b7322c0544e1d27a7b3774278366c6f"
+  },
+  "screenshots": {
+    "decoded": 6,
+    "visuallyInspected": [
+      "390-catalog.png",
+      "1440-detail.png"
+    ],
+    "scope": "Controlled runtime/browser fixtures; no actual live screenshot is exported by this observer."
+  },
+  "publicHealth": {
+    "url": "https://avtocena.com/api/health",
+    "requests": 1,
+    "privateOrSourceRequests": 0,
+    "httpStatus": 200,
+    "httpDate": "Sun, 06 Dec 2026 11:33:58 GMT",
+    "body": {
+      "ok": true,
+      "service": "avtocena-web",
+      "catalogProjectionParts": "scoped-v1",
+      "releaseSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "observedAt": "2026-12-06T11:33:58.991687Z",
+    "elapsedMs": 5950,
+    "acceptanceEstablished": false,
+    "phaseEstablished": false
+  },
+  "nativeProgress": [
+    {
+      "at": "2026-12-06T11:07:22.9678833Z",
+      "phase": "app_image_cleanup"
+    },
+    {
+      "at": "2026-12-06T11:07:46.0808714Z",
+      "phase": "code_stage"
+    },
+    {
+      "at": "2026-12-06T11:08:01.5313708Z",
+      "phase": "code_verify_accepted_host_files"
+    },
+    {
+      "at": "2026-12-06T11:08:22.0065867Z",
+      "phase": "code_capacity_checked"
+    },
+    {
+      "at": "2026-12-06T11:20:38.2044824Z",
+      "phase": "image_reg_ready",
+      "expectedBytes": 256145328,
+      "elapsedMs": 732793,
+      "bytes": 256145328
+    },
+    {
+      "at": "2026-12-06T11:20:56.2252025Z",
+      "phase": "image_reg_cleanup",
+      "expectedBytes": 256145328,
+      "elapsedMs": 750813,
+      "bytes": 256145328
+    },
+    {
+      "at": "2026-12-06T11:20:56.2252940Z",
+      "phase": "image_reg_cleanup",
+      "removed": 1,
+      "completed": true
+    },
+    {
+      "at": "2026-12-06T11:21:05.5857890Z",
+      "phase": "release_starting"
+    },
+    {
+      "at": "2026-12-06T11:31:42.5634152Z",
+      "phase": "release_functional_check"
+    },
+    {
+      "at": "2026-12-06T11:31:56.9645488Z",
+      "phase": "release_timing_observation"
+    },
+    {
+      "at": "2026-12-06T11:32:04.3357440Z",
+      "phase": "code_activate_and_verify"
+    },
+    {
+      "at": "2026-12-06T11:32:09.1251057Z",
+      "phase": "code_green_browser"
+    },
+    {
+      "at": "2026-12-06T11:32:49.9157180Z",
+      "phase": "app_image_cleanup"
+    }
+  ],
+  "interpretation": {
+    "activeControllerImplementation": "External fe0a cleanup repair; local a075 is not the published implementation.",
+    "historicalCleanup": "Actual CODE111 B4 image was already absent; zero image removal before reserve.",
+    "retainedImage": "Accepted1d remains protected as current_or_rollback; zero image removal after acceptance.",
+    "nativeOracleBinding": "Native controller read and hashed its private oracle before accepting the actual browser report. Oracle bytes are not exported; no independent oracle rehash is claimed.",
+    "runtimeDataBoundary": "China source/pricing/generation bytes are unchanged by this code release. Green source freshness remains the saved generation timestamp.",
+    "greenMarketFinalization": "Actual finalize run47644675128 accepted the exact saved generation; lease released and retention complete with zero pending.",
+    "additionalActions": "Audit read existing public artifacts and ran local pure validators. One authorized health GET preceded market finalization; exactly two authorized GETs (health and pinned catalog pageSize1) followed it. No source, FX, host SSH, mutation, browser rerun or marker was performed by this audit."
+  },
+  "savedGreenContext": {
+    "generationId": "gen_green_47547575888_1",
+    "manifestSha256": "221526dcc88b5230c96785b6245424e272fe02caac3581ea90c39577a2a42a30",
+    "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+    "pricingAsOf": "2026-12-05T17:25:27.070Z",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "runtimeShaMeaning": "Prepared pricing runtime; serving code is accepted B5 above.",
+    "intervalHours": 72
+  },
+  "finalization": {
+    "runId": 47644675128,
+    "jobId": 146066749628,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47644675128/job/146066749628",
+    "artifactId": 15986075325,
+    "artifactBytes": 1134,
+    "artifactSha256": "0491a5116814ab282fb31f81ada32c863ce274378b69ce6d2bd021f1fa5a3c07",
+    "zipCrcAndSidecarVerified": true,
+    "reportBytes": 1356,
+    "reportSha256": "419d056c87eeccf7d661900742ea2284b14c167a404a8ecc758d22bdb4ca2a1a",
+    "nativeReport": {
+      "version": 1,
+      "kind": "green-native-cycle-report-v1",
+      "market": "green",
+      "invocation": {
+        "version": 1,
+        "event": "push",
+        "sourceSha": "a320f6754de35e5399dabf1ebaf07d07c03d17e3",
+        "approvedSourceSha": "f6e87478769c0535cb4901c8a7970197c2e73aed",
+        "markerPath": ".github/market-runs/catalog-next-green-cycle.json",
+        "action": "finalize"
+      },
+      "owner": {
+        "runId": "47644675128",
+        "attempt": "1",
+        "revision": "a320f6754de35e5399dabf1ebaf07d07c03d17e3"
+      },
+      "minimumYear": null,
+      "intervalHours": 72,
+      "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+      "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "sourceRequests": 0,
+      "officialFxRequests": 0,
+      "pricingInputReads": 0,
+      "restoredGenerations": 0,
+      "preparedGenerations": 0,
+      "hostSessions": 1,
+      "runtimeChanged": false,
+      "leaseReleased": true,
+      "generationId": "gen_green_47547575888_1",
+      "manifestSha256": "221526dcc88b5230c96785b6245424e272fe02caac3581ea90c39577a2a42a30",
+      "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+      "pricingAsOf": "2026-12-05T17:25:27.070Z",
+      "retention": {
+        "completed": true,
+        "cleanupPending": false,
+        "enqueued": 0,
+        "pending": 0,
+        "completedReceiptsSkipped": 0
+      },
+      "finishedAt": "2026-12-06T11:37:08.200Z"
+    }
+  },
+  "postFinalizationPublic": {
+    "requests": 2,
+    "privateOrSourceRequests": 0,
+    "browserReruns": 0,
+    "fullSnapshotSha256": "4c11fd520544c59d46418acb51986f86e9341b35a873362ad38ea709ca81fd94",
+    "health": {
+      "url": "https://avtocena.com/api/health",
+      "httpStatus": 200,
+      "httpDate": "Sun, 06 Dec 2026 11:39:30 GMT",
+      "body": {
+        "ok": true,
+        "service": "avtocena-web",
+        "catalogProjectionParts": "scoped-v1",
+        "releaseSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      },
+      "observedAt": "2026-12-06T11:39:30.213311Z",
+      "elapsedMs": 6816
+    },
+    "catalog": {
+      "url": "https://avtocena.com/api/catalog/green?market=japan&stock=green&city=%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA&pageSize=1&page=1&preparedCut=gen_green_47547575888_1",
+      "httpStatus": 200,
+      "httpDate": "Sun, 06 Dec 2026 11:39:30 GMT",
+      "generationHeader": "gen_green_47547575888_1",
+      "manifestHeader": "221526dcc88b5230c96785b6245424e272fe02caac3581ea90c39577a2a42a30",
+      "observedAt": "2026-12-06T11:39:30.210886Z",
+      "elapsedMs": 6812,
+      "ok": true,
+      "total": 524,
+      "page": 1,
+      "pageSize": 1,
+      "itemCount": 1,
+      "hasMore": true,
+      "preparedGreen": {
+        "generationId": "gen_green_47547575888_1",
+        "manifestSha256": "221526dcc88b5230c96785b6245424e272fe02caac3581ea90c39577a2a42a30",
+        "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+        "pricingAsOf": "2026-12-05T17:25:27.070Z"
+      },
+      "firstItem": {
+        "id": "green-713369",
+        "sourceId": "akebono_green_japan_open",
+        "sourceOfferId": "713369",
+        "sourcePrice": 2848950,
+        "sourceCurrency": "JPY",
+        "firstSeenAt": "2026-09-22T07:37:35.861Z",
+        "updatedAt": "2026-12-05T14:46:48.124Z",
+        "deliveryCity": "Красноярск",
+        "preparedGreenSelection": {
+          "version": 1,
+          "generationId": "gen_green_47547575888_1",
+          "city": "Красноярск"
+        }
+      },
+      "selectedSavedRub": 2548020.4,
+      "rawLegacyTotalRub": null,
+      "savedPriceAuthority": "preparedGreenCityPrices for the verified city/cut; raw legacy totalRub is not used as the prepared price."
+    }
+  },
+  "cityContextReconciliation": {
+    "contextCount": 33,
+    "namedCities": 32,
+    "defaultContext": "__unquoted__",
+    "defaultQuoteStatus": "needs_quote",
+    "admittedRows": 524,
+    "contextRows": 17292,
+    "namedCityContextRows": 16768,
+    "defaultContextRows": 524,
+    "nativePreparationReference": "docs/operations/2026-12-05-green-preparation6.json",
+    "runtimeSemanticsSources": [
+      {
+        "sourceSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+        "path": "scripts/catalog-next/green-generation.mjs",
+        "sha256": "6f7c6662be3c0775eb1cee818a3a4ba020f5a18c0b211940ac2561c42d8c3ff5",
+        "lines": [
+          "const cityKeys=[...deliveryCities,'__unquoted__'];",
+          "...counts,cityCount:semantics.cityKeys.length,cityPriceRows:counts.admittedRows*semantics.cityKeys.length,"
+        ]
+      },
+      {
+        "sourceSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+        "path": "scripts/catalog-next/green-query-index.mjs",
+        "sha256": "1202cfc3d63419582259ee160b18adcda8731bb8be6471b0f2d894807530b3a8",
+        "lines": [
+          "export const GREEN_UNQUOTED_CITY = '__unquoted__';"
+        ]
+      }
+    ],
+    "actualPublicLedgerKeys": [
+      "Владивосток",
+      "Уссурийск",
+      "Хабаровск",
+      "Благовещенск",
+      "Чита",
+      "Улан-Удэ",
+      "Иркутск",
+      "Красноярск",
+      "Кемерово",
+      "Новокузнецк",
+      "Новосибирск",
+      "Горно-Алтайск",
+      "Барнаул",
+      "Томск",
+      "Омск",
+      "Тюмень",
+      "Челябинск",
+      "Екатеринбург",
+      "Уфа",
+      "Пермь",
+      "Самара",
+      "Казань",
+      "Нижний Новгород",
+      "Тверь",
+      "Москва",
+      "Санкт-Петербург",
+      "Воронеж",
+      "Ростов-на-Дону",
+      "Краснодар",
+      "Сочи",
+      "Минеральные Воды",
+      "Астрахань",
+      "__unquoted__"
+    ]
+  },
+  "cadence": {
+    "intervalHours": 72,
+    "basis": "sourceObservedAt",
+    "nextDueAt": "2026-12-08T14:47:58.129Z",
+    "nextDueAtKrasnoyarsk": "2026-12-08T21:47:58.129+07:00",
+    "postFinalizationNotDueRunObserved": false,
+    "newScheduledRunTriggeredByAudit": false
+  }
+}
