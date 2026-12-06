@@ -19,6 +19,12 @@ assert.deepEqual(execFileSync('/usr/bin/git',['rev-parse','HEAD','HEAD^{tree}'],
  [GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeTree]);
 execFileSync('/usr/bin/git',['diff','--quiet','HEAD','--'],{cwd:runtimeRoot});
 const runtimeFile=name=>pathToFileURL(path.join(runtimeRoot,name)).href,hash=value=>createHash('sha256').update(value).digest('hex');
+const sidebarCss=await fs.readFile(path.join(runtimeRoot,'apps/web/components/catalog/catalog-sidebar.css'),'utf8');
+const filterComponent=await fs.readFile(path.join(runtimeRoot,'apps/web/components/catalog/CatalogFilters.tsx'),'utf8');
+assert.match(sidebarCss,/@media\(min-width:1024px\)\{[\s\S]*?\.ac-catalog-sidebar \.ac-filter-settings\{display:none!important\}/);
+assert.match(filterComponent,/<section className="ac-advanced-fields mt-3"><AdvancedFields /);
+const desktopFilterContract={sidebarCssSha256:hash(sidebarCss),filterComponentSha256:hash(filterComponent),
+ advancedToggleHidden:true,yearFieldRenderedWithoutExpansion:true};
 const ORIGIN='https://avtocena.com',CITY='Красноярск',KEY=Symbol.for('avtocena.georgia.live.offline-trace.v1');
 const previousRoot=process.env.CATALOG_GEORGIA_LOCAL_ROOT,previousDirectory=process.cwd(),previousFetch=globalThis.fetch;
 const cleanups=[],cases=[];let reader,storage,previousRead,previousReadMeta,mutableReads=0,networkRequests=0;
@@ -82,7 +88,7 @@ try{
  function transport({target,scenario,assetsPerNavigation=42}){
   const trace=[],denied=[],listeners=new Map(),history=[];let current=null,view=null,width=390,routeHandler,contextCount=0,browserClosed=false;
   let pendingBackCommit=null,pendingBackTimer,lastDetailUrl,lastNavigationKind,lastNavigationWidth;
-  let mobileOpen=false,expanded=false,yearText='',acknowledgedYear='';
+  let mobileOpen=false,yearText='',acknowledgedYear='';
   const emptyFault=name=>scenario===name||scenario==='desktop-'+name&&width===1440;
   const loadedDetails=new Set();
   const witness=()=>{assert(view,'a real saved reader view must precede DOM observation');return view;};
@@ -105,7 +111,10 @@ try{
    async waitFor({state}){
     if(state==='hidden'){assert.equal(kind,'mobile-form');assert.equal(mobileOpen,false);trace.push({kind:'filter-hidden',width});return;}
     assert.equal(state,'visible');const value=witness();
-    if(kind==='year-input')assert(width===390?mobileOpen:expanded,'year input must be exposed through the real controls');
+    if(kind==='year-input'){
+     if(width===390)assert(mobileOpen,'mobile year input requires the actual filter sheet');
+     if(emptyFault('empty-hidden-input'))throw Error('PRIVATE_FILTER_INPUT_NOT_VISIBLE');
+    }
     if(kind==='mobile-form')assert(mobileOpen);
     assert.equal(kind==='catalog'||kind==='link'?value.kind==='catalog':kind==='detail'?value.kind==='detail':true,true);
     if(kind==='catalog')assert(selector.includes(target.generationId));
@@ -117,7 +126,7 @@ try{
    getByRole(role,options){assert.equal(kind,'mobile-form');assert.equal(role,'button');assert.deepEqual(options,{name:'Показать автомобили',exact:true});return locator('apply-filter');},
    async getAttribute(name){const value=witness();trace.push({kind:'attribute',name,width});
     if(name==='href'){assert.equal(kind,'link');return selectedLink(selector);}
-    if(name==='aria-expanded'){assert.equal(kind,'advanced-toggle');return String(expanded);}
+    if(name==='aria-expanded'){assert.equal(kind,'advanced-toggle');return 'false';}
     if(name==='data-georgia-manifest')return scenario==='desktop-manifest'&&width===1440
      ||emptyFault('empty-filter-manifest')&&lastNavigationKind==='filter'&&lastNavigationWidth===width
      ||emptyFault('empty-back-manifest')&&lastNavigationKind==='back'&&lastNavigationWidth===width?'f'.repeat(64):target.manifestSha256;
@@ -140,7 +149,7 @@ try{
    async press(key){assert.equal(kind,'year-input');assert.equal(width,1440);assert.equal(key,'Enter');return commitFilter('enter');},
    async click(){
     if(kind==='open-filter'){assert.equal(width,390);assert.equal(mobileOpen,false);mobileOpen=true;history.push({url:current,document:false,overlay:true});trace.push({kind:'filter-open',width});return;}
-    if(kind==='advanced-toggle'){assert.equal(width,1440);expanded=!expanded;trace.push({kind:'filter-expand',width});return;}
+    if(kind==='advanced-toggle'){assert.equal(width,1440);trace.push({kind:'hidden-filter-expand-attempt',width});throw Error('PRIVATE_HIDDEN_FILTER_EXPAND');}
     if(kind==='apply-filter')return commitFilter('pointer-blur-close');
     assert.equal(kind,'link');assert(trace.some(row=>row.kind==='hydrated-link'&&row.width===width));
     const url=new URL(selectedLink(selector),ORIGIN).href;history.push({url,document:false});return navigate(url,'click',{document:false});}
@@ -334,6 +343,7 @@ try{
     assert.deepEqual(driver.trace.filter(row=>row.kind==='filter-ack').map(row=>[row.width,row.yearTo]),[[390,'2015'],[390,''],[1440,'2015'],[1440,'']]);
     assert.equal(driver.trace.filter(row=>row.kind==='filter-close').length,1);
     assert.equal(driver.trace.filter(row=>row.kind==='filter-fill').length,2);
+    assert.equal(driver.trace.filter(row=>row.kind==='hidden-filter-expand-attempt').length,0);
     assert.equal(navigation.filter(row=>row.kind==='back'&&row.yearTo===null).length,2);
    }
    assert.deepEqual(driver.trace.filter(row=>row.kind==='overflow').map(row=>row.width),[390,1440]);
@@ -363,12 +373,14 @@ print('passed')
  // exceed the unchanged site fence. This is not a production request count.
  await runCase('asset-pressure',{assetsPerNavigation:52});
  await runCase('priced');await runCase('empty',{saved:empty});await runCase('page-two-priced');
+ await runCase('empty-desktop-visible-field',{saved:empty});
  await runCase('empty-asset-pressure',{saved:empty,assetsPerNavigation:52});
  await runCase('empty-mobile-back-url-pending',{saved:empty});await runCase('empty-desktop-back-url-pending',{saved:empty});
  const emptyFailures=[
   ...['empty-input-no-commit','empty-filter-wrong-year','empty-filter-wrong-cut','empty-filter-wrong-city','empty-filter-duplicate-cut','empty-filter-unexpected-key','empty-filter-foreign-origin',
    'empty-filter-unacknowledged','empty-filter-stale-year'].map(scenario=>[scenario,'georgia_local_live_filter']),
   ['empty-unhydrated-input','georgia_local_live_operation_failed'],
+  ['empty-hidden-input','georgia_local_live_operation_failed'],
   ...['empty-back-year-retained','empty-back-unacknowledged','empty-back-stale-year'].map(scenario=>[scenario,'georgia_local_live_back']),
   ...['empty-filter-manifest','empty-back-manifest'].map(scenario=>[scenario,'georgia_local_live_catalog_cut']),
   ...['empty-filter-total','empty-filter-cards','empty-back-total','empty-back-cards'].map(scenario=>[scenario,'georgia_local_live_catalog_count']),
@@ -393,6 +405,7 @@ print('passed')
  const report={version:1,kind:'georgia-live-runtime-flow-v1',mode:'synthetic-offline-runtime-fixture',
   runtimeSha:GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,runtimeTree:GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeTree,passed:true,
   actualSavedReader:true,actualPublicOffer:true,jsonBoundary:true,realBrowser:false,productionAcceptance:false,
+  desktopFilterContract,
   syntheticPaginationPermutationCases:['page-two-priced'],
   syntheticAssetsPerDocumentDefault:42,syntheticDetailChunks:8,siteBudget:256,apiBudget:32,elapsedBudgetMs:240000,mutableReads,networkRequests,cases};
  if(process.env.GEORGIA_LIVE_FLOW_RUNTIME_REPORT)await fs.writeFile(process.env.GEORGIA_LIVE_FLOW_RUNTIME_REPORT,JSON.stringify(report)+'\n',{flag:'wx',mode:0o600});

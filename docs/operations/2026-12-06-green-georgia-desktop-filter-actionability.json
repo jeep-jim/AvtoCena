@@ -1,0 +1,383 @@
+{
+  "version": 1,
+  "kind": "green-georgia-desktop-filter-actionability-v1",
+  "run": {
+    "id": 47634848348,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47634848348",
+    "headSha": "974eb4d6c074a0e58595cb46d84104d4348d1959",
+    "attempt": 1,
+    "conclusion": "failure",
+    "updatedAt": "2026-12-06T09:50:33Z",
+    "jobId": 146035491040,
+    "failedStep": 8
+  },
+  "invocation": {
+    "version": 1,
+    "kind": "green-production-browser-diagnostic-invocation-v1",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "974eb4d6c074a0e58595cb46d84104d4348d1959",
+      "approvedSourceSha": "45c3297369cde1f3c3bc17ca60d9e23d6edae6f3",
+      "markerPath": ".github/market-runs/catalog-next-green-production-browser-diagnostic.json"
+    },
+    "productionAcceptance": false,
+    "publicationAuthority": false
+  },
+  "runtime": {
+    "sha": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+    "tree": "bcdfbc9850be1b215dc161872cc7003cc271192f",
+    "mode": "exact-runtime-next-production",
+    "observerSha256": "5ad929f406357883cf47173896a2a1f843fd4802eb9e3bc378d3d340215d03a1"
+  },
+  "nativePreflights": {
+    "preparedLayout": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skip": 0
+    },
+    "realObjectStoreAndAssets": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skip": 0
+    }
+  },
+  "overall": {
+    "passed": false,
+    "stage": "empty_observe",
+    "errorCode": "green_live_browser_operation_failed",
+    "failedCase": "empty",
+    "knownFailure": "desktop advanced-filter button resolves but is not visible; click times out after 20000ms before year input action",
+    "causeBeyondObservedActionabilityEstablished": true,
+    "confirmedSourceCause": "The observer unconditionally tried the desktop settings button when aria-expanded=false. Exact B5/C4 CSS deliberately hides that button on desktop while the year input is already rendered and visible. Root observed the visible year inputs in the native1440x1000 empty screenshot."
+  },
+  "cases": [
+    {
+      "name": "populated",
+      "passed": true,
+      "siteRequests": 91,
+      "apiRequests": 6,
+      "elapsedMs": 10522,
+      "failureDiagnostic": null,
+      "detailClicks": 2,
+      "detailHttpResponses": 1,
+      "detailHttpFailures": 0,
+      "observedFlags": {
+        "catalogPassed": true,
+        "filterPassed": true,
+        "paginationPassed": true,
+        "sameCityDetailPassed": true,
+        "identityPassed": true,
+        "readOnlyBrowserFence": true,
+        "generationPinnedPassed": true,
+        "backNavigationPassed": true,
+        "emptyComplete": false,
+        "productionMutations": 0,
+        "directSupplierApiRequests": 0,
+        "unexpectedRequests": 0
+      },
+      "documents": 1,
+      "goto": 1,
+      "backCount": 2,
+      "admittedBrowserRequests": 85,
+      "staticRequests": 63,
+      "uniqueStaticPaths": 63,
+      "repeatedStaticRequests": 0,
+      "omittedTraceRows": 0,
+      "transportFailure": null
+    },
+    {
+      "name": "empty",
+      "passed": false,
+      "siteRequests": 75,
+      "apiRequests": 5,
+      "elapsedMs": 21864,
+      "failureDiagnostic": {
+        "version": 1,
+        "kind": "green-local-browser-failure-v1",
+        "phase": "empty_filter_hydration",
+        "viewport": 1440,
+        "errorCode": "green_local_live_operation_failed"
+      },
+      "detailClicks": 0,
+      "detailHttpResponses": 0,
+      "detailHttpFailures": 0,
+      "observedFlags": {
+        "catalogPassed": true,
+        "filterPassed": true,
+        "paginationPassed": true,
+        "sameCityDetailPassed": null,
+        "identityPassed": false,
+        "readOnlyBrowserFence": false,
+        "generationPinnedPassed": false,
+        "backNavigationPassed": false,
+        "emptyComplete": true,
+        "productionMutations": 0,
+        "directSupplierApiRequests": 0,
+        "unexpectedRequests": 0
+      },
+      "documents": 1,
+      "goto": 1,
+      "backCount": 1,
+      "admittedBrowserRequests": 70,
+      "staticRequests": 49,
+      "uniqueStaticPaths": 49,
+      "repeatedStaticRequests": 0,
+      "omittedTraceRows": 0,
+      "transportFailure": null
+    }
+  ],
+  "fences": {
+    "declaredServerNetwork": "loopback_only",
+    "sourceRequests": 0,
+    "productionMutations": 0,
+    "responseBodySubstitutions": 0,
+    "strictObjectStore": {
+      "readOnly": true,
+      "productionStorageAuthority": false,
+      "closed": true,
+      "firstFailure": null,
+      "counts": {
+        "requests": 3,
+        "get": 3,
+        "head": 0,
+        "found": 0,
+        "missing": 3,
+        "notModified": 0,
+        "refused": 0,
+        "mutationAttempts": 0,
+        "omitted": 0
+      }
+    },
+    "workflowCapability": "contents:read; no source, REG, SSH, lease, market-state or publication credentials/operations",
+    "productionAcceptance": false,
+    "publicationAuthority": false,
+    "immutableInputVerification": "populated post-observer check completed before empty started; empty prewarm checks completed, post-observer immutable check not reached because observer failed"
+  },
+  "sourceEvidence": [
+    {
+      "runtime": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+      "path": "apps/web/components/catalog/catalog-sidebar.css",
+      "bytes": 16209,
+      "sha256": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+      "evidence": "At min-width1024, .ac-catalog-sidebar .ac-filter-settings has display:none!important."
+    },
+    {
+      "runtime": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+      "path": "apps/web/components/catalog/CatalogFilters.tsx",
+      "bytes": 64606,
+      "sha256": "584117f5dfd1813b77297cced2feec14d45799dbf9d3139e04098878c970983b",
+      "evidence": "Desktop form renders AdvancedFields unconditionally; expanded changes the settings button state, not whether the year field is rendered."
+    },
+    {
+      "runtime": "e5d4096d3800d21390c143701efd55d638db21ec",
+      "path": "apps/web/components/catalog/catalog-sidebar.css",
+      "bytes": 16209,
+      "sha256": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+      "evidence": "At min-width1024, .ac-catalog-sidebar .ac-filter-settings has display:none!important."
+    },
+    {
+      "runtime": "e5d4096d3800d21390c143701efd55d638db21ec",
+      "path": "apps/web/components/catalog/CatalogFilters.tsx",
+      "bytes": 65469,
+      "sha256": "f46bba2ef0f7f174011edd2d82b42c66cf8da1d576c8a05db4333c16e9c75d07",
+      "evidence": "Desktop form renders AdvancedFields unconditionally; expanded changes the settings button state, not whether the year field is rendered."
+    }
+  ],
+  "rootVerification": {
+    "version": 1,
+    "kind": "green-production-diagnostic3-root-integrity-v1",
+    "runId": 47634848348,
+    "jobId": 146035491040,
+    "controllerSha": "45c3297369cde1f3c3bc17ca60d9e23d6edae6f3",
+    "invocationSha": "974eb4d6c074a0e58595cb46d84104d4348d1959",
+    "nativeUtf8Bytes": 148556,
+    "nativeUtf8Sha256": "b57e0d83cfa1b9898cfbde08387cc0b31fa7a8a8d3a81190a8ad0233447c9c51",
+    "artifactId": 15981592230,
+    "artifactBytes": 311241,
+    "artifactSha256": "0a698c6789060aa74ba6b6b136defd88c6f1cd7675c350377b3242f624cb9a84",
+    "githubArtifactDigestMatched": true,
+    "crcVerified": true,
+    "allMembersMatchedExtracted": true,
+    "nativeProgressReports": 14,
+    "nativeFinalReportEqualsArtifact": true,
+    "pngFullyDecoded": 2,
+    "files": [
+      {
+        "path": "green-production-browser-diagnostic-invocation.json",
+        "bytes": 434,
+        "sha256": "965c5ecdfb1c3224a7c1a34a1f2fdf6291411863cfb5087e731ada9cf6d588d6"
+      },
+      {
+        "path": "green-production-browser-dependencies.json",
+        "bytes": 165,
+        "sha256": "467f86f6b32370014930a7870234059fdcfc1660fc94870173ba14fc4d6ae478"
+      },
+      {
+        "path": "green-prepared-layout.log",
+        "bytes": 1388,
+        "sha256": "2ba23c5aa73a186ddf4d208811c36c4ba54d5264383c85f42cb25f4346cdb087"
+      },
+      {
+        "path": "green-production-browser/empty-before-close-0.png",
+        "bytes": 121371,
+        "sha256": "c7361aaf273d72bd30622ef3d8020a8f5a3d7378aa75da30e56d22895326e227",
+        "png": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      {
+        "path": "green-production-browser/empty-observer.json",
+        "bytes": 1470,
+        "sha256": "28b843544b337bf2326865631924ffe3f2095f502e888761665721dd8d924167"
+      },
+      {
+        "path": "green-production-browser/empty-server.log",
+        "bytes": 145,
+        "sha256": "2857975578b95e36a2384d8e0ff67dd32bc4bd4df2e38c752bd009970ac0e8b9"
+      },
+      {
+        "path": "green-production-browser/failure.log",
+        "bytes": 1292,
+        "sha256": "f0ebfc8b877c789390af1751c67ce8767fc134f830f194be1953c137c3a16909"
+      },
+      {
+        "path": "green-production-browser/populated-before-close-0.png",
+        "bytes": 169551,
+        "sha256": "afe1d9313fcec3f87a2d1c4ece0ad6237a43244d7247eb0ff43ac3c5da7d3be4",
+        "png": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      {
+        "path": "green-production-browser/populated-observer.json",
+        "bytes": 1254,
+        "sha256": "47f53645e8637f371195a15a8dff2cc00c1f84c740841247663f2fbf0b2959f8"
+      },
+      {
+        "path": "green-production-browser/populated-server.log",
+        "bytes": 145,
+        "sha256": "eb0abd17f1e2c3df252f0491a7d5b80e79ee207f2c6a841d61958c6f50a80196"
+      },
+      {
+        "path": "green-production-browser/production-assets.json",
+        "bytes": 8417,
+        "sha256": "ae06e719330442f2b4f3c4be339f86c173ff54d44a940adae830e0443c55f966"
+      },
+      {
+        "path": "green-production-browser/production-build.log",
+        "bytes": 26232,
+        "sha256": "bf98f83c227b3d61283632b49a253765ea8dc2ae1147b9a89ffe41f8b189e9ac"
+      },
+      {
+        "path": "green-production-browser/report.json",
+        "bytes": 165512,
+        "sha256": "9a13059e9aaa016a627a27f46d73da56f5b52c74dcdfafc539459808315e57e2"
+      }
+    ],
+    "pngVisuallyInspected": 1,
+    "visuallyInspectedFile": "green-production-browser/empty-before-close-0.png"
+  },
+  "correction": {
+    "scope": "Green and Georgia live observers only; remove the desktop advanced-button click and retain visible+hydrated year-field action. Mobile sheet behavior, query/server acknowledgment, generation/manifest/city, counts, Back, immutable read fences and256/32/240s remain required.",
+    "runtimeChanged": false,
+    "productionAccepted": false,
+    "nativeBrowserAfterCorrectionRequired": true,
+    "greenValidation": {
+      "syntaxFiles": 2,
+      "runtimeSha": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+      "runtimeTree": "bcdfbc9850be1b215dc161872cc7003cc271192f",
+      "cases": 74,
+      "passed": true,
+      "networkRequests": 0,
+      "mutableReads": 0,
+      "realBrowser": false,
+      "reportPath": "/workspace/scratch/f7954861a53f/green-empty-ui-check/runtime-visible-field.json",
+      "reportSha256": "3e4e9ef0857dc48ad08c495ce01b2e48395b1e87d2b8436ab8e58aa0a572b269"
+    },
+    "greenFiles": [
+      {
+        "path": "scripts/catalog-next/green-local-live.mjs",
+        "bytes": 21512,
+        "sha256": "7076a0113eca763bc8b03f9e2761d73f3bdd132d77c67a056cd129720bb065da",
+        "previousSha256": "5ad929f406357883cf47173896a2a1f843fd4802eb9e3bc378d3d340215d03a1"
+      },
+      {
+        "path": "tests/catalog-next-green-live-runtime.check.mjs",
+        "bytes": 32332,
+        "sha256": "20fdcedfd6d98c9f93e011070281db91e980f382dd3d8d6dafa7d66f596d0871",
+        "previousSha256": "fff404d22c1b8229224f10cb9505ceeac0a205eb8aced9101794222c85ff10f6"
+      }
+    ],
+    "greenFreezeSha256": "825a69fa1ac073b9033461f4a109354a0dc0014bcf98baa05cd90409be2ea70a",
+    "georgiaFreezeSha256": "2198f1abedf36ac51a82c63b5eb4979d680a51b06548972244e192085d7974d7",
+    "georgiaFiles": [
+      {
+        "path": "scripts/catalog-next/georgia-local-live.mjs",
+        "bytes": 23919,
+        "sha256": "dfdd2d180128aa543459158db9e83116c94f3963a45be5e8600814c688c194a4"
+      },
+      {
+        "path": "tests/catalog-next-georgia-live-flow-runtime.check.mjs",
+        "bytes": 35561,
+        "sha256": "d5964105f3fdd8db725860d099a9b078e3447ede70b7432a907f1bdd58cc6c1c"
+      }
+    ],
+    "georgiaValidation": {
+      "syntaxFiles": 2,
+      "diffWhitespaceCheck": true,
+      "runtimeSha": "e5d4096d3800d21390c143701efd55d638db21ec",
+      "runtimeTree": "d55cb7a065cddca52ad8fb0413e5b30626eaac08",
+      "tests": 81,
+      "passed": 81,
+      "mutableReads": 0,
+      "networkRequests": 0,
+      "actualSavedReader": true,
+      "actualPublicOffer": true,
+      "javaScriptAndPythonAdmissionPredicates": true,
+      "reportPath": "/workspace/scratch/f7954861a53f/georgia-desktop-filter-parity/result.json",
+      "reportSha256": "89d421dfdbbcb35b8e4a813e1580bb85060c8c979cf8c0b99f1dd62a4327fc39",
+      "oldObserverRegression": {
+        "exitCode": 1,
+        "phase": "empty_filter_hydration",
+        "viewport": 1440,
+        "reason": "hidden legacy advanced-filter toggle click rejected",
+        "observerBehaviorUnmodified": true,
+        "onlyRelativeImportsRebased": true,
+        "logPath": "/workspace/scratch/f7954861a53f/georgia-desktop-filter-parity/old-observer-result.log",
+        "logSha256": "6dac1114cf2675a4458ca93e5fecce68430dc2bec9862ebc0a30eaf9f1cd47c6"
+      },
+      "runtimeRestored": {
+        "sha": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+        "tree": "bcdfbc9850be1b215dc161872cc7003cc271192f",
+        "trackedClean": true
+      },
+      "command": "TMPDIR=/workspace/scratch/f7954861a53f/tmp GEORGIA_LIVE_FLOW_RUNTIME_REPORT=/workspace/scratch/f7954861a53f/georgia-desktop-filter-parity/result.json JSON_STORAGE_DRIVER=local NODE_ENV=test CATALOG_LIVE_RATE_DISABLED=1 node --import tsx tests/catalog-next-georgia-live-flow-runtime.check.mjs /workspace/scratch/f7954861a53f/green-b5-live-runtime"
+    },
+    "rootReviewedAllFourCodeDiffs": true
+  },
+  "limits": [
+    "Controlled production-build loopback fixture, not production acceptance.",
+    "Both viewport empty flow has not passed; second filter/Back were not reached.",
+    "No new empty documents==1 assertion is claimed; one document is an observed count.",
+    "No lease state was read or changed; the diagnostic has no lease capability.",
+    "Runtime/observer/request limits were not modified during this audit."
+  ],
+  "previousControllerNativeCi": {
+    "controllerSha": "45c3297369cde1f3c3bc17ca60d9e23d6edae6f3",
+    "runId": 47634811452,
+    "jobId": 146035373040,
+    "runNumber": 305,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47634811452/job/146035373040",
+    "conclusion": "failure",
+    "failedStep": 22,
+    "failedStepLabel": "Verify complete Green observer flow on the exact B4 runtime",
+    "actualSelectedRuntime": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+    "rootMetadataVerifiedAt": "2026-12-06T09:54:43Z",
+    "causeNotInMetadata": true
+  }
+}

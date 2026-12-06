@@ -226,10 +226,8 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
     phase='empty_filter_hydration';
     const formSelector=width===390?'form[role="dialog"][aria-label="Фильтры каталога"]':'form.ac-catalog-filter-panel';
     if(width===390)await page.locator('button[aria-label="Открыть фильтры"]').first().click();
-    else{
-     const expand=page.locator(formSelector+' button[aria-label="Расширенные фильтры"]').first();
-     if(await expand.getAttribute('aria-expanded')!=='true')await expand.click();
-    }
+    // The desktop sidebar always renders these fields; its legacy expand
+    // button is hidden by the exact runtime's sidebar CSS.
     const inputSelector=formSelector+' input[aria-label="Год: до"]',input=page.locator(inputSelector).first();await input.waitFor({state:'visible'});
     const remaining=deadline-Date.now();need(!budgetExceeded&&remaining>0,'budget');
     await page.waitForFunction(selector=>{const node=document.querySelector(selector);return node&&Object.keys(node)

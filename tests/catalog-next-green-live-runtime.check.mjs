@@ -72,9 +72,12 @@ try{
  function transport({target,scenario,assetsPerNavigation=42}){
   const trace=[],denied=[],listeners=new Map(),history=[];let current=null,view=null,width=390,routeHandler,contextCount=0,browserClosed=false;
   let pendingBackCommit=null,pendingBackTimer,lastDetailUrl;
-  let filterOpen=false,filterExpanded=false,filterText='',committedYear='',lastNavigation=null,lastNavigationWidth=null;
+  let filterOpen=false,filterText='',committedYear='',lastNavigation=null,lastNavigationWidth=null;
   const loadedDetails=new Set();
   const fault=name=>scenario===name||scenario===name+'-'+width;
+  // Pinned catalog-sidebar.css hides the desktop settings button, while the
+  // unconditional AdvancedFields section exposes the year input directly.
+  const yearInputVisible=()=>width===390?filterOpen:!fault('empty-hidden-desktop-input');
   const witness=()=>{assert(view,'a real saved reader view must precede DOM observation');return view;};
   const selectedLink=selector=>{
    const id=selector.match(/\/cars\/offer\/(green-\d+)/)?.[1],offer=witness().result?.items.find(row=>row.id===id);
@@ -94,14 +97,14 @@ try{
     if(kind==='catalog')assert(selector.includes(target.generationId));
     if(kind==='link')selectedLink(selector);
     if(kind==='detail')assert(selector.includes(value.offer.id));
-    if(kind==='year-input')assert(width===390?filterOpen:filterExpanded);
+    if(kind==='year-input')assert(yearInputVisible());
     trace.push({kind:'visible',view:kind,width});
    },
    locator(next){return locator(next==='[data-catalog-total]'?'total':next==='h1'?'title':next==='.ac-offer-price-panel'?'price':next.includes('article')?'articles':next,next);},
    getByRole(role,options){assert.equal(kind,'filter-form');assert.equal(role,'button');assert.deepEqual(options,{name:'Показать автомобили',exact:true});return locator('show-cars');},
    async getAttribute(name){const value=witness();trace.push({kind:'attribute',name,width});
     if(name==='href'){assert.equal(kind,'link');return selectedLink(selector);}
-    if(name==='aria-expanded'){assert.equal(kind,'expand-filters');return String(filterExpanded);}
+    if(name==='aria-expanded'){assert.equal(kind,'expand-filters');return 'false';}
     if(name==='data-green-manifest')return scenario==='desktop-manifest'&&width===1440||lastNavigationWidth===width&&fault('empty-'+lastNavigation+'-manifest')?'f'.repeat(64):target.manifestSha256;
     if(name==='data-catalog-total')return String(value.result.total+(scenario==='desktop-total'&&width===1440||lastNavigationWidth===width&&fault('empty-'+lastNavigation+'-total')?1:0));
     if(name==='data-offer-price-rub')return String(value.offer.preparedGreenCalculation.calculation.totalRub+(scenario==='desktop-price'&&width===1440?1:0));
@@ -113,12 +116,12 @@ try{
    },
    async count(){assert.equal(kind,'articles');return witness().result.items.length+(lastNavigationWidth===width&&fault('empty-'+lastNavigation+'-cards')?1:0);},
    async fill(value){assert.equal(kind,'year-input');assert.equal(value,'2007');assert(trace.some(row=>row.kind==='hydrated-input'&&row.width===width));
-    assert(width===390?filterOpen:filterExpanded);filterText=value;trace.push({kind:'filter-fill',width});},
+    assert(yearInputVisible());filterText=value;trace.push({kind:'filter-fill',width});},
    async press(key){assert.equal(kind,'year-input');assert.equal(width,1440,'mobile must close its actual overlay before applying the query');assert.equal(key,'Enter');return applyFilter();},
    async click(){
     if(kind==='open-filters'){assert.equal(width,390);assert.equal(filterOpen,false);filterOpen=true;
      history.push({url:current,document:false,overlay:true});trace.push({kind:'filter-open',width});return;}
-    if(kind==='expand-filters'){assert.equal(width,1440);filterExpanded=true;trace.push({kind:'filter-expand',width});return;}
+    if(kind==='expand-filters')assert.fail('the pinned desktop settings button is hidden and cannot be clicked');
     if(kind==='show-cars'){assert.equal(width,390);assert.equal(filterOpen,true);assert.equal(history.at(-1).overlay,true);
      // Explicitly model the runtime's normal pointer-blur/close coalescing.
      // Only the separate Chromium gate can prove its actual event timing.
@@ -294,6 +297,10 @@ try{
    if(scenario.startsWith('link-')||scenario==='unhydrated-link')assert.equal(report.detailClickAttempts,0);
    if(scenario.startsWith('empty-back-'))assert.equal(driver.trace.filter(row=>row.kind==='back').length,scenario.endsWith('-390')?1:2,'wrong empty history never triggers an extra Back');
    if(scenario.startsWith('empty-unhydrated-input'))assert.equal(driver.trace.filter(row=>row.kind==='filter-fill').length,scenario.endsWith('-390')?0:1);
+   if(scenario==='empty-hidden-desktop-input'){
+    assert.equal(report.failureDiagnostic.phase,'empty_filter_hydration');assert.equal(report.failureDiagnostic.viewport,1440);
+    assert.equal(driver.trace.filter(row=>row.kind==='filter-fill').length,1);assert.equal(driver.trace.filter(row=>row.kind==='back').length,1);
+   }
   }
   else{
    const populated=saved.manifest.rows!==0;
@@ -310,8 +317,8 @@ try{
    assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-green-manifest').map(row=>row.width),catalogObservations);
    if(!populated){
     assert.deepEqual(driver.trace.filter(row=>row.kind==='filter-ack').map(row=>[row.width,row.yearTo]),[[390,'2007'],[390,''],[1440,'2007'],[1440,'']]);
-    assert.deepEqual(driver.trace.filter(row=>['filter-open','filter-fill','filter-close','filter-expand','filter'].includes(row.kind)).map(row=>[row.kind,row.width]),
-     [['filter-open',390],['filter-fill',390],['filter-close',390],['filter',390],['filter-expand',1440],['filter-fill',1440],['filter',1440]]);
+    assert.deepEqual(driver.trace.filter(row=>['filter-open','filter-fill','filter-close','filter'].includes(row.kind)).map(row=>[row.kind,row.width]),
+     [['filter-open',390],['filter-fill',390],['filter-close',390],['filter',390],['filter-fill',1440],['filter',1440]]);
    }
    assert.deepEqual(driver.trace.filter(row=>row.kind==='overflow').map(row=>row.width),[390,1440]);
    assert.equal(report.backNavigationPassed,true);assert.equal(report.generationPinnedPassed,true);assert.equal(report.emptyComplete,saved.manifest.rows===0);
@@ -339,6 +346,8 @@ print('passed')
  await runCase('asset-pressure',{assetsPerNavigation:52});
  await runCase('priced');await runCase('empty',{saved:empty});await runCase('page-two-priced',{saved:pageTwo});
  await runCase('empty-asset-pressure',{saved:empty,assetsPerNavigation:52});
+ await runCase('empty-desktop-visible-field',{saved:empty});
+ await runCase('empty-hidden-desktop-input',{saved:empty,errorCode:'green_local_live_operation_failed'});
  for(const width of [390,1440]){
   await runCase('empty-unhydrated-input-'+width,{saved:empty,errorCode:'green_local_live_operation_failed'});
   for(const failure of ['no-commit','wrong-year','wrong-cut','wrong-city','duplicate-cut','extra-query','fragment','pending','stale-value'])
