@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "kind": "europe-saved-source-and-current-reader-audit-v1",
+  "timeZone": "Asia/Krasnoyarsk",
+  "scope": {
+    "providerRequests": 0,
+    "privateStorageRequests": 0,
+    "remoteMutations": 0,
+    "newSourceCollection": false,
+    "publicationStarted": false,
+    "note": "Web lookup could not access the two public URLs. One direct anonymous GET per URL then succeeded; no retry or provider request.",
+    "directPublicSiteGets": 2,
+    "webLookupAttempts": 2
+  },
+  "currentPublicObservation": [
+    {
+      "url": "https://avtocena.com/api/health",
+      "observedAt": "2026-12-06T06:44:17.211252Z",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "service": "avtocena-web",
+        "catalogProjectionParts": "scoped-v1",
+        "releaseSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      }
+    },
+    {
+      "url": "https://avtocena.com/api/catalog/search?market=europe&countOnly=1",
+      "observedAt": "2026-12-06T06:44:21.580586Z",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "generationId": "gen_1795428982165_8c56770d",
+        "total": 2880,
+        "marketCountInfo": {},
+        "items": []
+      }
+    }
+  ],
+  "currentReader": {
+    "sourceRevision": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "route": "apps/web/app/(public)/api/catalog/search/route.ts",
+    "implementation": "apps/web/lib/catalog/storage.ts",
+    "manifestKey": "catalog/manifest.json",
+    "publicProjectionKey": "catalog/public/projection/europe.json",
+    "publicSummaryKey": "catalog/public/brand-summary.json",
+    "immutableGenerationRoot": "catalog/generations/gen_1795428982165_8c56770d/",
+    "ordinaryIntakeArchiveRead": false,
+    "supplierSelection": "usesAjesMarket returns true only for japan; Europe uses saved legacy aggregate",
+    "providerInference": "Observed generationId and count exactly match the accepted AutoScout-only run91 report; this audit did not enumerate current vehicle rows or inspect a public card."
+  },
+  "currentGenerationHistoricalAuthority": {
+    "runId": 45130876633,
+    "runNumber": 91,
+    "jobId": 137546085772,
+    "headSha": "81edfddcfc2856be2378ccda7fd756ec75f17619",
+    "event": "push",
+    "conclusion": "success",
+    "collectionSkipped": true,
+    "reuseRunId": 45076867904,
+    "publishedAt": "2026-11-23T12:59:48.360Z",
+    "generationId": "gen_1795428982165_8c56770d",
+    "uniqueFresh": 2890,
+    "admitted": 2880,
+    "rejected": 10,
+    "rejectionReasons": {
+      "identity": 7,
+      "images": 2,
+      "quality": 1
+    },
+    "publishedCount": 2880,
+    "previousPublicCount": 6813,
+    "selectedWithPhotos": 2888,
+    "visibleCalculationAudit": {
+      "at": "2026-11-23T13:00:04.677Z",
+      "estimated": 1536,
+      "needsData": 1344,
+      "releaseGatePassed": true
+    },
+    "artifactId": 14819539810,
+    "archiveBytes": 121452,
+    "archiveSha256": "eb76fc75dce458d71e31b5d56f6094d0d22cad3277b8a62cf57e0e9ccb1a0cb1",
+    "crcVerified": true,
+    "reportMember": "catalog-weekly-europe-publish-report.json",
+    "reportMemberBytes": 910440,
+    "reportMemberSha256": "e999056b58851de029a2b1d7fdfce9fc1b5cbcbcda831a9658f38a1f7e3598a4"
+  },
+  "savedNov17": {
+    "runId": "43989204942",
+    "runNumber": 78,
+    "attempt": 1,
+    "sourceSha": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+    "root": "catalog/nonjp-intake/v1/europe/43989204942/1",
+    "manifestKey": "catalog/nonjp-intake/v1/europe/43989204942/1/complete.json",
+    "manifestSemanticSha256": "13d516b30e997c7cd5fa9153eecf8ab52967f3386b8bc3fb9125da9c840ddf5a",
+    "sourceCompletedAt": "2026-11-17T01:21:09.549Z",
+    "observations": {
+      "mobile_de_open": 30742,
+      "autoscout_europe_open": 3602,
+      "total": 34344
+    },
+    "collectorArchiveReadback": {
+      "jobId": "133725411783",
+      "logLine": 416,
+      "at": "2026-11-17T01:40:38.7812105Z",
+      "supplierRequests": 0,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/43989204942/job/133725411783"
+    },
+    "publisherFullRestore": {
+      "jobId": "133752895812",
+      "logLine": 433,
+      "at": "2026-11-17T01:48:11.3144257Z",
+      "restoredForPublication": true,
+      "supplierRequests": 0,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/43989204942/job/133752895812"
+    },
+    "publicationAccepted": false,
+    "publicationFailure": {
+      "step": 23,
+      "name": "Publish markets through calculation and retention guards",
+      "oomLogLine": 2132,
+      "at": "2026-11-17T03:30:47.2411590Z",
+      "code": "javascript_heap_out_of_memory",
+      "nativeExitCode": 1,
+      "nativeFailureReportedAt": "2026-11-17T03:32:42.3103423Z",
+      "finalPublicationAcceptanceVerified": false,
+      "finalManifestObservationAvailable": false,
+      "outcomeRecorded": {
+        "collectionComplete": true,
+        "publicationStatus": "failed",
+        "partialSources": []
+      },
+      "caution": "The record helper also emitted collection_missing text; the actual intake and recorded collectionComplete=true contradict treating that text as a missing collection."
+    },
+    "currentManifestAvailabilityVerified": false,
+    "currentVehiclePayloadIntegrityVerified": false,
+    "currentPinAuthorityVerified": false,
+    "notAcceptedRestoration": true
+  },
+  "savedNov16CurrentEvidence": {
+    "runId": "43879552529",
+    "root": "catalog/nonjp-intake/v1/europe/43879552529/1",
+    "manifestKey": "catalog/nonjp-intake/v1/europe/43879552529/1/complete.json",
+    "manifestSemanticSha256": "f1fc5e1f59a39036053b7530010b5ff18ec3244e41c9ed1daa7a20b4c750ebc5",
+    "checkedAt": "2026-12-05T11:53:52.565Z",
+    "availabilityScope": "manifest_report_only",
+    "sourceCompletedAt": "2026-11-16T14:56:41.207Z",
+    "totalObservations": 34382,
+    "archiveCollectionCompleteFlag": false,
+    "files": {
+      "count": 291,
+      "totalUncompressedBytes": 2408316479,
+      "reportBytes": 5196,
+      "reportParts": 1,
+      "rawPageFiles": 26,
+      "observationFiles": 264
+    },
+    "vehiclePayloadPartsRead": 0,
+    "completeArchiveRestored": false,
+    "currentInventoryVerified": false
+  },
+  "acceptedMobileHistoricalGeneration": {
+    "runId": "41925033763",
+    "runNumber": 65,
+    "sourceSha": "74f3a6201732f592e2934cfdbf3ba3956ece27ce",
+    "publisherJobId": "126928413452",
+    "publisherUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/41925033763/job/126928413452",
+    "publishedAt": "2026-11-05T03:37:13.604Z",
+    "generationId": "gen_1793845145952_7914a76f",
+    "derivedGenerationRoot": "catalog/generations/gen_1793845145952_7914a76f/",
+    "sourceCounts": {
+      "autoscout_europe_open": 6813,
+      "mobile_de_open": 32151
+    },
+    "publishedCount": 38964,
+    "currentObjectAvailabilityVerified": false,
+    "currentSourceDateAndPayloadReadbackVerified": false
+  },
+  "practicalConclusion": [
+    "The existing Nov17 archive has a precise native producer and historical successful full-restore proof; it is not a currently accepted publication and has not been fully read back now.",
+    "The current public Europe counter serves the Nov23 generation with2880 records. Its matching accepted report identifies AutoScout-only input.",
+    "A Nov5 accepted mobile-containing generation has known identity and acceptance proof, but current object availability has not been observed.",
+    "The ready historical observer is pinned to Nov16 and can read only its manifest/report; changing its pin or repurposing it to read vehicle data is not an authorized run of that frozen observer.",
+    "The original dated data cannot be labelled fresh or full2015+ coverage. Availability, complete payload integrity, source dates, accepted authority and an independent market publication path remain separate requirements."
+  ],
+  "evidenceFiles": [
+    {
+      "file": "job-133725411783.log",
+      "bytes": 52443,
+      "sha256": "a39489618ea9d3d20291005ebc241d5494442377108378919fdef7c3a705c855"
+    },
+    {
+      "file": "job-133752895812.log",
+      "bytes": 267544,
+      "sha256": "f10fa3536559e921d81453ab48ef226b84474ee01eccf498499fdf5f85009b2e"
+    },
+    {
+      "file": "2026-12-05-europe-historical-recovery.json",
+      "bytes": 15548,
+      "sha256": "63905ceb27686e9ba8377c5ead163dec400da0222b03b9a4aa9d75896b185c9d"
+    },
+    {
+      "file": "2026-12-05-europe-historical-recovery-evidence.json",
+      "bytes": 8040,
+      "sha256": "1417d4c028142c7a682a29b2ea5b65f54ae46f83863489e07335d8d6f02862f9"
+    },
+    {
+      "file": "2026-12-05-europe-source-inventory.json",
+      "bytes": 4655,
+      "sha256": "e3c12bbe9e36563ba5e2ac63c45f5dc80d5f0b89ea7d9154ec6bc00954afc859"
+    },
+    {
+      "file": "2026-12-05-europe-historical-archive-observation1.json",
+      "bytes": 3340,
+      "sha256": "583050a15cb31c18c12355858248e5c6ead6a387eae2bf37b539d04495abbee1"
+    }
+  ],
+  "limitations": [
+    "The public counter response is a decoded response captured in the tool result, not a saved wire-byte response.",
+    "No current archived vehicle payload was read. No existing object was assumed present from a derivable key.",
+    "No direct source, FX, market-price calculation, card read, owner switch, storage state write or cleanup was performed by this audit."
+  ]
+}

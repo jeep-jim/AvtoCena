@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "kind": "europe-exact-saved-source-inspector-preparation-v1",
+  "baseRevision": "f6e126dd8f3c3713e623d0d0f462df361a0c9b70",
+  "state": "local_preparation_not_native_inspection",
+  "nativeRunId": null,
+  "workflow": ".github/workflows/catalog-next-europe-saved-source-inspect.yml",
+  "marker": ".github/market-runs/catalog-next-europe-saved-source-inspect.json",
+  "operation": "inspect-europe-exact-saved-sources-v1",
+  "authority": "One marker-only push to main, attempt1, exact pre-push parent and unchanged tracked source; root coordinates review and invocation.",
+  "scope": [
+    "Exact Nov17 nonjp-intake archive complete.json and every listed gzip-base64 part; per-part decoded bytes/hash, whole-file bytes/hash and report semantic hash.",
+    "Actual raw-page counts and cursor sequence; listing/detail revisions and unique offer IDs per provider; original date aggregates.",
+    "Exact Nov5 accepted generation65 checkpoint with original producer and read_models_verified stage; Europe38964 rows=mobile32151+AutoScout6813; all78 chunks read twice with bytes/hash/ETag stability.",
+    "Private bucket ACL/policy checked before and after; each object ACL checked before its body; immutable exact key grants, no listing or sibling payloads."
+  ],
+  "limits": {
+    "workMs": 2100000,
+    "requestMs": 60000,
+    "archivePartDecodedBytes": 2097152,
+    "archivePartWireBytes": 4194304,
+    "recordBytes": 67108864,
+    "generationChunkBytes": 67108864,
+    "parallelProviders": 2,
+    "maxReadWorkers": 4,
+    "meaning": "A bounded observation fails if resources or time are insufficient; limits never turn a partial read into a successful empty or complete source."
+  },
+  "outputs": "Aggregate availability, original source and publication dates, provider counts and digests only. No vehicle rows, source URLs, raw transport errors, credentials, owner IDs or ETags.",
+  "preservedFiles": [
+    "scripts/catalog-next/europe-historical-archive-observer.mjs",
+    "scripts/catalog-next/europe-historical-archive-entry.mjs",
+    ".github/workflows/catalog-next-europe-historical-archive-observe.yml"
+  ],
+  "checks": {
+    "tests": 50,
+    "passed": 50,
+    "failed": 0,
+    "skipped": 0,
+    "logSha256": "40bddbd6dd4daa688a0796df37cd72cb93eab5a2239524ff6ea7a5ee453f774a",
+    "sourceSyntaxChecks": true,
+    "independentReview": {
+      "agent": "green",
+      "blockingIssues": 0,
+      "independentExactWorkflowGate": "50/50 PASS, zero failures/skips",
+      "historicalSchemaVerifiedAt": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d"
+    }
+  },
+  "sourceSha256": {
+    "scripts/catalog-next/europe-saved-source-inspector.mjs": "ae499284dcf376e78ec89de8b2cd22a040475df3bbf66ae1f048b7ae102cf7b2",
+    "scripts/catalog-next/europe-saved-source-entry.mjs": "aa7fbed9f9493eb59f01997c8d0da9c5fbbbc16aac98939495154b78a48007c1",
+    ".github/workflows/catalog-next-europe-saved-source-inspect.yml": "91de69fef2ad336500edda346802856a7677c5e841c94b631b73e4eb13689430",
+    "tests/catalog-next-europe-saved-source-inspector.test.mjs": "413de9734256adaebf45d383cf6c3e6ccb4c90a7e4e1e9f042efcf738a6fdad6",
+    "tests/catalog-next-europe-saved-source-entry.test.mjs": "07ff976c0fabe5aefc6c6273092817846886d1c635ebf679e9041fef02add615"
+  },
+  "limitsOfEvidence": [
+    "No native storage inspection has run for this new profile.",
+    "An absent/abandoned producer pin is reported separately, never fabricated or rewritten.",
+    "No old per-chunk generation65 acceptance hash was exported; current readback hashes/stability are not proof of historical byte identity.",
+    "No statement of current inventory, fresh source, complete2015+ coverage or publication authority is produced.",
+    "restoreCandidate means verified saved bytes only; legacyRestoreAuthorized=false even when an existing producer pin is ready."
+  ],
+  "remoteEffects": {
+    "sourceRequests": 0,
+    "privateStorageRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0,
+    "stateWrites": 0,
+    "publications": 0
+  },
+  "relatedEvidence": "docs/operations/2026-12-06-europe-saved-source-and-current-reader.json",
+  "historicalSchemaEvidence": [
+    {
+      "revision": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+      "path": "scripts/catalog-source-intake.mjs",
+      "sha256": "0683f173f9f1ce63e2ec74b337ebfba55d97906b50ef531c9d608cb9f35c5ae3",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/e51f589f892babdcd6c1251e1ebb06c6d7c91e6d/scripts/catalog-source-intake.mjs"
+    },
+    {
+      "revision": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+      "path": "scripts/lib/catalog-source-intake.mjs",
+      "sha256": "8a0bd85ff6aabfa86dfd2c7750f502f491586c19b825ee35dca1e68ff1d20602",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/e51f589f892babdcd6c1251e1ebb06c6d7c91e6d/scripts/lib/catalog-source-intake.mjs"
+    },
+    {
+      "revision": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+      "path": "apps/web/lib/catalog/source-listing-snapshot.ts",
+      "sha256": "ab6adbd56c9857bfd6bc1a0e45e7ad484a223c27e46e5c7101a7466a5bde7670",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/e51f589f892babdcd6c1251e1ebb06c6d7c91e6d/apps/web/lib/catalog/source-listing-snapshot.ts"
+    }
+  ]
+}
