@@ -9,5 +9,29 @@
     "bindingReleaseSha": "83ff17075e9188dcf227c8752dc064248d5f42e0",
     "expectedIndexDigest": "bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b"
   },
-  "bootstrapSource": null
+  "bootstrapSource": {
+    "version": 2,
+    "kind": "georgia-provider-preserving-reference-v2",
+    "identity": {
+      "runId": "47640686836",
+      "attempt": "1",
+      "revision": "4b8d1f81be392735e444c8f64413c273af6d671d"
+    },
+    "collectionSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "sourceCount": 14600,
+    "providerReferences": [
+      {
+        "sourceId": "autopapa_georgia_open",
+        "identity": {
+          "runId": "47616667691",
+          "attempt": "1",
+          "revision": "42fe569da49a0bee45ace9f80d66a1d5aeb47c30"
+        },
+        "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47616667691/1/source/providers/autopapa_georgia_open/",
+        "collectionSha256": "5dcc042fd89b45e8740c7295f5daec6947308d76bcfc7ae1edc311f4e888b5bd"
+      }
+    ]
+  },
+  "sourceMode": "provider-preserving"
 }

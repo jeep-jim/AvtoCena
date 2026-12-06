@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "kind": "georgia-provider-preserving-assembly1-verification-v1",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47640686836/job/146054145030",
+  "nativeReport": {
+    "version": 1,
+    "kind": "georgia-native-provider-preserving-assembly-v1",
+    "market": "georgia",
+    "identity": {
+      "runId": "47640686836",
+      "attempt": "1",
+      "revision": "4b8d1f81be392735e444c8f64413c273af6d671d"
+    },
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "4b8d1f81be392735e444c8f64413c273af6d671d",
+      "approvedSourceSha": "d0076a9fdbcfb96e84e0c4fac174801dd65046ba",
+      "markerPath": ".github/market-runs/catalog-next-georgia-provider-preserving-source.json"
+    },
+    "passed": true,
+    "completed": true,
+    "assemblyComplete": true,
+    "captureComplete": false,
+    "marketCoverageComplete": false,
+    "phase": "complete",
+    "sourceRequests": 0,
+    "myautoRequests": 0,
+    "officialFxRequests": 0,
+    "hostRequests": 0,
+    "storageCreateAttempts": 12,
+    "sourceReadCalls": 9555,
+    "baselineReadCalls": 10,
+    "ownerControlReads": 33,
+    "privacyChecks": 28,
+    "marketStateWrites": 0,
+    "hostCatalogWrites": 0,
+    "priceCalculations": 0,
+    "deletions": 0,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "published": false,
+    "activated": false,
+    "runtimeChanged": false,
+    "startedAt": "2026-12-06T10:52:26.058Z",
+    "sourceCount": 14600,
+    "freshAutoPapaRows": 14600,
+    "retainedMyAutoRows": 0,
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "retainedBaseline": {
+      "version": 1,
+      "kind": "georgia-retained-published-provider-v1",
+      "sourceId": "myauto_georgia_list",
+      "rowCount": 0,
+      "snapshotUpdatedAt": "2026-11-13T22:57:29.333Z",
+      "sourceObservedAt": null,
+      "availability": "published_provider_empty",
+      "publishedManifestSha256": "17fcd02fab7d01f97f97b62f894f478bf1e35cc2797b0e659c2d33d5463f94f2",
+      "publishedMarketEntrySha256": "e2cc9d4d1722e907fc4b3994f2af21eaf005a964b24a7b1587fb2c2a1c9dcc84",
+      "retainedRowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "objectInventorySha256": "d8f55cad147acb268471445fac897c16d374fc61f4e1ab263abb30f1b907f8c8",
+      "objectCount": 5,
+      "verifiedAt": "2026-12-06T10:52:53.050Z",
+      "upstreamComplete": false,
+      "storageReadbackVerified": true
+    },
+    "verifiedSourceObjects": 3176,
+    "sourceReference": {
+      "version": 2,
+      "kind": "georgia-provider-preserving-reference-v2",
+      "identity": {
+        "runId": "47640686836",
+        "attempt": "1",
+        "revision": "4b8d1f81be392735e444c8f64413c273af6d671d"
+      },
+      "collectionSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+      "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+      "sourceCount": 14600,
+      "providerReferences": [
+        {
+          "sourceId": "autopapa_georgia_open",
+          "identity": {
+            "runId": "47616667691",
+            "attempt": "1",
+            "revision": "42fe569da49a0bee45ace9f80d66a1d5aeb47c30"
+          },
+          "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47616667691/1/source/providers/autopapa_georgia_open/",
+          "collectionSha256": "5dcc042fd89b45e8740c7295f5daec6947308d76bcfc7ae1edc311f4e888b5bd"
+        }
+      ]
+    },
+    "finishedAt": "2026-12-06T11:03:32.803Z"
+  },
+  "independentVerification": {
+    "artifactId": 15984237547,
+    "zipBytes": 1807,
+    "zipSha256": "83ffca919eb37adb42cb030ddcb2187a5469ddc03c95a6d86288ad830ff610ef",
+    "reportBytes": 3073,
+    "reportSha256": "d0803308a07cfe5dfa8c8813acb5f636af9c3b3c29fc62ca7050da451f33265d",
+    "nativeBytes": 38854,
+    "nativeSha256": "6bd606c41c13ffa31f7785ca5d883fc1e318d87a747e6d052c1cccf0337d9b01",
+    "crcValid": true,
+    "nativeReportEqual": true
+  },
+  "preparationBinding": {
+    "plan": ".github/operations/catalog-next/georgia-preparation-plan.json",
+    "sourceMode": "provider-preserving",
+    "exactNativeSourceReference": true,
+    "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "pricingRuntimeTree": "7cd6380a11f4daf812974b06b44cc3aa0cb81248",
+    "minimumYear": 2015,
+    "intervalHours": 48,
+    "published": false,
+    "activated": false
+  },
+  "limits": [
+    "The complete replay proves the saved AutoPapa provider and the exact published MyAuto baseline; it does not prove complete MyAuto capture or complete Georgia market coverage.",
+    "MyAuto rowCount is the measured published baseline value 0, not a fallback for failed or missing storage reads. Its sourceObservedAt remains null; the 2026-11-13 snapshot timestamp is preserved.",
+    "No supplier request, price calculation, host contact, accepted-state write or publication occurred during assembly. Preparation and live acceptance remain separate operations."
+  ]
+}
