@@ -32,10 +32,12 @@ on:
       - tests/helpers/green-live-browser-transport.mjs
       - scripts/catalog-next/uae-local-code-*.mjs
       - scripts/catalog-next/uae-local-live.mjs
+      - scripts/catalog-next/uae-data-host.py
       - tests/browser/uae-local*
       - scripts/catalog-next/korea-local-code-scope.mjs
       - scripts/catalog-next/korea-local-code-browser.mjs
       - scripts/catalog-next/korea-local-live.mjs
+      - scripts/catalog-next/korea-data-host.py
       - scripts/catalog-next/korea-local-live-diagnostics.mjs
       - tests/browser/korea-local-fullpage.mjs
       - tests/helpers/korea-local-fullpage*.mjs

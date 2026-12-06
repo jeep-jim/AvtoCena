@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "kind": "green-code110-prepublication-failure-v1",
+  "asOfNativeCompletion": "2026-12-06T06:42:37.000Z",
+  "native": {
+    "runId": 47602099717,
+    "jobId": 145984142505,
+    "attempt": 1,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47602099717/job/145984142505",
+    "headSha": "c4ec0f418586c50b2b457be6dbbf8bd62372401a",
+    "approvedParentSha": "4f51057d08803d9935beae2e9b51bb923fd8849d",
+    "conclusion": "failure",
+    "startedAt": "2026-12-06T06:34:03Z",
+    "completedAt": "2026-12-06T06:42:37Z",
+    "failedStep": {
+      "number": 22,
+      "name": "Verify complete Green observer flow on the exact B4 runtime",
+      "conclusion": "failure",
+      "startedAt": "2026-12-06T06:41:23Z",
+      "completedAt": "2026-12-06T06:42:22Z"
+    },
+    "publicationSteps": [
+      {
+        "number": 37,
+        "name": "Build the verified source and check its image roundtrip",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 38,
+        "name": "Restore the exact previously built combined image and repeat its isolated roundtrip",
+        "conclusion": "skipped"
+      },
+      {
+        "number": 39,
+        "name": "Publish the code with existing China bytes and automatic rollback",
+        "conclusion": "skipped"
+      }
+    ]
+  },
+  "runtimeFixture": {
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+    "mode": "exact-runtime-next-development",
+    "productionAcceptance": false,
+    "sourceRequests": 0,
+    "productionMutations": 0,
+    "responseBodySubstitutions": 0,
+    "underlyingObservers": [
+      {
+        "artifactEntry": "_temp/green-live-runtime-browser/populated-observer.json",
+        "name": "populated",
+        "passed": true,
+        "siteRequests": 109,
+        "apiRequests": 6,
+        "elapsedMs": 8111,
+        "emptyComplete": false,
+        "checkedAt": "2026-12-06T06:42:05.055Z"
+      },
+      {
+        "artifactEntry": "_temp/green-live-runtime-browser/empty-observer.json",
+        "name": "empty",
+        "passed": true,
+        "siteRequests": 96,
+        "apiRequests": 6,
+        "elapsedMs": 4150,
+        "emptyComplete": true,
+        "checkedAt": "2026-12-06T06:42:20.257Z"
+      }
+    ],
+    "wrapper": {
+      "passed": false,
+      "stage": "empty_observe",
+      "errorCode": "green_live_browser_transport_operation_failed",
+      "finishedAt": "2026-12-06T06:42:20.819Z",
+      "failedCase": {
+        "name": "empty",
+        "trace": {
+          "contexts": 1,
+          "pages": 1,
+          "initialViewport": {
+            "width": 390,
+            "height": 1000
+          },
+          "resizes": [
+            {
+              "width": 1440,
+              "height": 1000
+            }
+          ],
+          "goto": [
+            {
+              "path": "/cars/green",
+              "width": 390
+            },
+            {
+              "path": "/cars/green",
+              "width": 390
+            },
+            {
+              "path": "/cars/green",
+              "width": 1440
+            }
+          ],
+          "backs": 2,
+          "continued": 77,
+          "documents": 5,
+          "assets": 72,
+          "apis": 0,
+          "webSocketFences": 1,
+          "webSocketsBlocked": 0,
+          "canonicalRedirectsResolved": 0,
+          "transportFailure": "green_live_browser_transport_operation_failed"
+        }
+      }
+    }
+  },
+  "artifacts": [
+    {
+      "id": 15975265638,
+      "name": "green-local-code-evidence",
+      "bytes": 323697,
+      "sha256": "7cc8b5e85f5d01d0dfe6c4c16713fdf1c40686633b7b231d846a31ae9337dc4b",
+      "downloadVerified": true
+    },
+    {
+      "id": 15974986740,
+      "name": "china-photo-code-release-result",
+      "bytes": 810,
+      "sha256": "085d729871dd22b77d04093f94b2b04412479286c2ca149a6542a601bffd7540",
+      "downloadVerified": false
+    }
+  ],
+  "controllerComparison": {
+    "fixSha": "2ed139607936d05c6b1e65b993a7714fe5370c89",
+    "code110ContainsFix": false,
+    "exactBytesCheckedOn": "f6e126dd8f3c3713e623d0d0f462df361a0c9b70",
+    "files": [
+      {
+        "path": "tests/catalog-next-green-live-browser.check.mjs",
+        "code110Blob": "6271d91f1cb3e31d0d6539da6f644fab79a5cf55",
+        "fixedBlob": "88db0372c4956678c005629bd7e04d0f1f47b272"
+      },
+      {
+        "path": "tests/helpers/green-live-browser-transport.mjs",
+        "code110Blob": "bd2795864738afea0880499b04fa6a12b7147616",
+        "fixedBlob": "6e1e71af56b963cd4f39fcde7e20df822a03c9f8"
+      }
+    ],
+    "changes": [
+      "Drain already-started route handlers before closing the context and browser.",
+      "Abort new routes locally while draining; retain bounded drain and genuine first failure.",
+      "Record finite transport phase/classification and route lifetime counters."
+    ],
+    "unchanged": [
+      "Exact B4 application runtime.",
+      "Observer predicates and 256 site / 32 API / 240000 ms budgets.",
+      "No new production publication authority."
+    ]
+  },
+  "interpretation": {
+    "confirmed": "Both underlying synthetic observers passed; the old wrapper then reported a transport failure during the empty case. Image build, image restore and host publication steps were skipped.",
+    "notEstablished": [
+      "The failing transport phase and exception class.",
+      "Whether a pending route met context shutdown in this specific run.",
+      "Any production-runtime or source defect caused by this fixture failure."
+    ],
+    "acceptedB4OrImageConfirmed": false,
+    "nextAction": "Run a fresh marker from a verified controller containing the route lifetime fix. Attempt 2 of CODE110 would retain the old frozen source. Finalize the saved Green generation only after accepted exact B4/image evidence."
+  }
+}
