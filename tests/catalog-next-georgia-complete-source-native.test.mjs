@@ -53,6 +53,35 @@ test('a partial source failure retains honest attempts, closes every started ses
   assert.equal(error.report.providerResponses,1);assert.equal(error.report.hostSessions,2);assert.doesNotMatch(JSON.stringify(error),/PRIVATE_/);return true;});
  assert.deepEqual(f.events.filter(row=>row.startsWith('close:')),ids.map(id=>'close:'+id));
 }));
+test('the native request capability rejects a sibling failure after an awaited guard and never starts the GET',async()=>fixture(async args=>{
+ const f=dependencies(),failure=Error('georgia_source_immutable_readback_failed');
+ let armed=false,enter,release;const entered=new Promise(resolve=>{enter=resolve;}),released=new Promise(resolve=>{release=resolve;});
+ const guard=f.assertAuthority,open=f.openAutoPapaHost;
+ f.assertAuthority=async id=>{const enabled=await guard(id);if(armed){armed=false;enter();await released;}return enabled;};
+ f.openAutoPapaHost=async value=>{const host=await open(value);armed=true;return host;};
+ f.collect=async input=>{
+  await input.createProviderStorage({sourceId:ids[0],identity,sourceRoot:parserProviderSourceRoot('georgia',identity,ids[0])});
+  const pending=input.requestAuthorized(ids[0],'synthetic-closed-'+ids[0],{});
+  await entered;input.onFatal(failure);release();await assert.rejects(pending,error=>error===failure);throw failure;
+ };
+ await assert.rejects(collectCompleteGeorgiaSource({...args,...f}),error=>error.message===failure.message&&error.report.sourceRequests===0);
+ assert.equal(f.events.some(value=>value.startsWith('get:')),false);assert.deepEqual(f.events.filter(value=>value.startsWith('close:')),['close:'+ids[0]]);
+}));
+test('a meaningful finite storage failure survives native session cleanup failures without private causes',async()=>fixture(async args=>{
+ const f=dependencies(),collect=f.collect,open=f.openAutoPapaHost;
+ const storageDiagnostic={method:'PUT',area:'source',part:'body',attempts:1,transportCode:'TIMEOUT'};
+ const immutableDiagnostic={version:1,objectKind:'raw',phase:'readback',writeAttempts:1,readbacks:1,confirmedAbsences:0,
+  writeAcknowledged:false,readback:'failed',writeDiagnostic:storageDiagnostic,
+  readDiagnostic:{method:'GET',area:'source',part:'body',attempts:1,httpStatus:503}};
+ f.openAutoPapaHost=async value=>{const host=await open(value);return {...host,close:async()=>{await host.close();throw Error('PRIVATE_CLEANUP_REASON');}};};
+ f.collect=async input=>{await collect(input);throw Object.assign(Error('georgia_source_immutable_readback_failed'),{storageDiagnostic,immutableDiagnostic});};
+ await assert.rejects(collectCompleteGeorgiaSource({...args,...f}),error=>{
+  assert.equal(error.message,'georgia_source_immutable_readback_failed');assert.deepEqual(error.storageDiagnostic,storageDiagnostic);
+  assert.deepEqual(error.immutableDiagnostic,immutableDiagnostic);assert.deepEqual(error.report.cleanupFailures,['host_close']);
+  assert.doesNotMatch(JSON.stringify(error),/PRIVATE_/);return true;
+ });
+ assert.deepEqual(f.events.filter(value=>value.startsWith('close:')),ids.map(id=>'close:'+id));
+}));
 test('native collection rejects foreign identities, parent/sibling source roots and another market before any host startup',async()=>fixture(async args=>{
  for(const delta of [{sourceId:'green'},{identity:{...identity,runId:'968'}},{sourceRoot:parserSourceRoot('georgia',identity)}]){
   const f=dependencies();f.collect=async({createProviderStorage})=>createProviderStorage({sourceId:ids[0],identity,sourceRoot:parserProviderSourceRoot('georgia',identity,ids[0]),...delta});

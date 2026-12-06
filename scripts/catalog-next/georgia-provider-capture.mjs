@@ -1,6 +1,8 @@
 import {createHash,randomUUID} from 'node:crypto';
+import {setTimeout as sleep} from 'node:timers/promises';
 import {parserProviderSourceRoot} from './parser-source-storage.mjs';
 import {readGeorgiaSourceResponses} from './georgia-source-replay.mjs';
+import {createAndVerifyGeorgiaSourceImmutable} from './georgia-source-immutable-write.mjs';
 
 const IDS=['autopapa_georgia_open','myauto_georgia_list'],hash=value=>createHash('sha256').update(value).digest('hex');
 const json=value=>Buffer.from(JSON.stringify(value)+'\n'),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -32,25 +34,24 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
     acceptedContentTypes:fixedContentTypes,targetMinimumModelYear:2015,sourcePageQuota:null,sourceRowQuota:null,
     pagination:'saved_observed_next_only',canonicalSelection:'latest_source_observation',retryPolicy:GEORGIA_TRANSIENT_SOURCE_POLICY});
   const scopeSha256=hash(json(scope));
-  function context(identity,storage,assertAuthority){
+  function context(identity,storage,assertAuthority,signal){
     const root=parserProviderSourceRoot('georgia',identity,sourceId);need(identity.revision!=='0'.repeat(40)&&storage?.root===root
       &&typeof storage.read==='function'&&typeof storage.assertPrivateBucket==='function','context');
     if(assertAuthority!==undefined)need(typeof assertAuthority==='function'&&typeof storage.create==='function','write_capability');
-    return {identity:structuredClone(identity),root,storage,assertAuthority};
+    return {identity:structuredClone(identity),root,storage,assertAuthority,signal};
   }
   const meta=(ctx,kind)=>({version:2,kind,market:'georgia',sourceId,identity:ctx.identity,scopeSha256});
   const key=(ctx,kind,sequence)=>ctx.root+kind+'/'+route+'/'+sequence+(kind==='raw'?'.bin':'.json');
-  const authority=async ctx=>need(await ctx.assertAuthority(sourceId)!==false,'authority');
+  const active=ctx=>{if(ctx.signal?.aborted){if(ctx.signal.reason instanceof Error)throw ctx.signal.reason;need(false,'cancelled');}};
+  const authority=async ctx=>{active(ctx);need(await ctx.assertAuthority(sourceId)!==false,'authority');active(ctx);};
   async function read(ctx,name){const bytes=await ctx.storage.read(name);need(bytes===null||bytes instanceof Uint8Array,'read_shape');return bytes===null?null:Buffer.from(bytes);}
-  async function immutable(ctx,name,bytes){await ctx.storage.assertPrivateBucket();
-    // The native entry closes this capability over its fresh owner guard and
-    // checked immutable mutation. A boolean/caller assertion grants nothing.
-    // Standalone collectors retain their own immediately-before-write guard.
-    const create=typeof ctx.storage.createAuthorized==='function'?ctx.storage.createAuthorized:
-      async(...args)=>{await authority(ctx);return ctx.storage.create(...args);};
-    try{await create(name,Buffer.from(bytes),{ifNoneMatch:'*'});}catch{/* exact retained bytes settle acknowledgement loss */}
-    const saved=await read(ctx,name);need(saved!==null&&saved.equals(bytes),'immutable_readback');
-    return {pin:{key:name,bytes:bytes.length,sha256:hash(bytes)},retained:saved};}
+  async function immutable(ctx,name,bytes){
+    active(ctx);
+    const verified=await createAndVerifyGeorgiaSourceImmutable({identity:ctx.identity,sourceId,storage:ctx.storage,
+      key:name,bytes:Buffer.from(bytes),assertAuthority:()=>authority(ctx),signal:ctx.signal});
+    active(ctx);need(verified?.data instanceof Uint8Array&&Buffer.from(verified.data).equals(bytes),'immutable_readback');
+    return {pin:{key:name,bytes:bytes.length,sha256:hash(bytes)},retained:Buffer.from(verified.data)};
+  }
   function validatePage(page,number,url){
     need(object(page)&&page.pageNumber===number&&Array.isArray(page.items)&&page.items.length>=0&&object(page.pagination)
       &&page.pagination.currentPage===number&&typeof page.pagination.terminal==='boolean'
@@ -98,23 +99,35 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
     if(page.pagination.terminal)need(state.completedPages>=state.highestAdvertisedPage,'terminal_before_advertised_page');
     state.sourceObservedAt=receipt.receivedAt;state.currentUrl=page.pagination.nextUrl;state.sourcePageNumber++;state.attemptNumber=1;state.nextAllowedAt=null;
   }
-  async function waitBounded(ctx,ms,pause){let left=ms;while(left>0){await authority(ctx);const part=Math.min(left,30000);await pause(part);left-=part;await authority(ctx);}}
-  async function collect({identity,storage,assertAuthority,request,now=()=>new Date().toISOString(),pause=ms=>new Promise(resolve=>setTimeout(resolve,ms)),onProgress=async()=>{}}={}){
-    const ctx=context(identity,storage,assertAuthority);need(typeof request==='function'&&typeof now==='function'&&typeof pause==='function'&&typeof onProgress==='function','capabilities');
+  async function waitBounded(ctx,ms,pause){
+    const guarded=ms>250;let left=ms;
+    while(left>0){active(ctx);if(guarded)await authority(ctx);
+      const part=Math.min(left,30000);await pause(part,{signal:ctx.signal});left-=part;
+      active(ctx);if(guarded)await authority(ctx);
+    }
+  }
+  async function collect({identity,storage,assertAuthority,request,requestAuthorized,signal,now=()=>new Date().toISOString(),
+    pause=(ms,options={})=>sleep(ms,undefined,options),onProgress=async()=>{}}={}){
+    const ctx=context(identity,storage,assertAuthority,signal);need(typeof request==='function'&&typeof now==='function'&&typeof pause==='function'&&typeof onProgress==='function','capabilities');
+    // A real native closure performs its own immediately-before-GET guard.
+    // Standalone callers retain the guard here; a truthy flag grants nothing.
+    const authorized=typeof requestAuthorized==='function',get=authorized?requestAuthorized:request;
     let previous=-Infinity;const clock=()=>{const value=now();need(iso(value)&&Date.parse(value)>=previous,'clock');previous=Date.parse(value);return value;};
     await authority(ctx);await storage.assertPrivateBucket();need(await read(ctx,ctx.root+'invocation.json')===null,'capture_exists');
     const sourceStartedAt=clock(),invocation={...meta(ctx,'georgia-provider-source-invocation-v2'),scope,sourceStartedAt,captureNonce:randomUUID()};
     const {pin:invocationPin}=await immutable(ctx,ctx.root+'invocation.json',json(invocation)),state=newState();
     while(state.currentUrl!==null){
-      await storage.assertPrivateBucket();await authority(ctx);const requestedAt=clock();
+      active(ctx);await storage.assertPrivateBucket();active(ctx);const requestedAt=clock();
       need(state.nextAllowedAt===null||Date.parse(requestedAt)>=state.nextAllowedAt,'retry_delay');
       const sequence=state.responses.length+1,response={httpStatus:null,contentType:null,redirected:false};let body,receivedAt=null,raw=null,transportFailure=null;
-      try{const result=await request(state.currentUrl,{method:'GET',headers:fixedHeaders,redirect:'manual',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
+      if(!authorized)await authority(ctx);
+      try{const timeout=AbortSignal.timeout(30000),result=await get(state.currentUrl,{method:'GET',headers:fixedHeaders,redirect:'manual',credentials:'omit',cache:'no-store',
+        signal:signal?AbortSignal.any([signal,timeout]):timeout});
         need(result&&Number.isInteger(result.status)&&result.status>=100&&result.status<=599&&typeof result.headers?.get==='function'&&typeof result.arrayBuffer==='function','response');
         response.httpStatus=result.status;response.contentType=contentType(result.headers.get('content-type'));response.redirected=Boolean(result.redirected||result.url&&result.url!==state.currentUrl);
         body=Buffer.from(await result.arrayBuffer());need(body.length<=32*1024*1024,'response_size');receivedAt=clock();
       }catch{transportFailure='georgia_provider_capture_request_failed';}
-      let saved=null;if(body&&receivedAt){const retained=await immutable(ctx,key(ctx,'raw',sequence),body);raw=retained.pin;saved=retained.retained;}
+      active(ctx);let saved=null;if(body&&receivedAt){const retained=await immutable(ctx,key(ctx,'raw',sequence),body);raw=retained.pin;saved=retained.retained;}
       const result=analyze(saved,response,state.sourcePageNumber,state.attemptNumber,state.currentUrl,transportFailure),parsedAt=clock();
       const receipt={...meta(ctx,'georgia-provider-source-response-v2'),sequence,sourcePageNumber:state.sourcePageNumber,attemptNumber:state.attemptNumber,
         invocationSha256:invocationPin.sha256,previousReceiptSha256:state.responses.at(-1)?.receipt.sha256??null,

@@ -129,6 +129,50 @@ test('scheduled source reads and progress do not repeat owner authority, but a d
  const report=await run(f);assert.equal(report.completed,false);assert.equal(report.officialFxRequests,0);
  assert.equal((await f.state.read('accepted')).sha256,before);assert.equal(report.leaseReleased,true);
 });
+test('the retained cycle source wrapper forwards deadlines and rejects a sibling abort after its awaited owner check',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;
+ const stop=new AbortController(),reason=Error('georgia_complete_source_cancelled'),forwarded=[];
+ const options=Object.freeze({deadlineAt:Date.now()+30000,signal:stop.signal});
+ let armed=false,enter,release;const entered=new Promise(resolve=>{enter=resolve;}),released=new Promise(resolve=>{release=resolve;});
+ for(const name of ['assertPrivateBucket','read','write']){
+  const original=f.storage[name];f.storage[name]=async(...args)=>{forwarded.push([name,args.at(-1)]);return original(...args);};
+ }
+ f.hooks.capture=async args=>{
+  const sourceId='autopapa_georgia_open',root=args.storage.root+'providers/'+sourceId+'/',child=await args.createProviderStorage({sourceId,identity:args.identity,sourceRoot:root});
+  await child.assertPrivateBucket(options);await child.read(root+'invocation.json',options);
+  await child.createAuthorized(root+'invocation.json',Buffer.from('{}'),{ifNoneMatch:'*'},options);
+  const writes=f.events.filter(value=>value.kind==='write').length;
+  armed=true;const pending=child.createAuthorized(root+'raw/autopapa-list/1.bin',Buffer.from('must not be written'),{ifNoneMatch:'*'},options);
+  await entered;stop.abort(reason);release();await assert.rejects(pending,error=>error===reason);
+  assert.equal(f.events.filter(value=>value.kind==='write').length,writes);throw reason;
+ };
+ const report=await run(f,{assertEnabled:async(...args)=>{await f.deps.assertEnabled(...args);if(armed){armed=false;enter();await released;}}});
+ assert.equal(report.completed,false);assert.equal(report.officialFxRequests,0);assert.equal(report.leaseReleased,true);
+ assert.equal((await f.state.read('accepted')).sha256,before);
+ for(const kind of ['assertPrivateBucket','read','write'])assert.equal(forwarded.some(([operation,value])=>operation===kind&&value===options),true);
+});
+
+test('scheduled capture failures retain only finite source write/readback diagnostics through the actual cycle catch',async t=>{
+ for(const mode of ['direct','nested','invalid'])await t.test(mode,async t=>{
+  const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;
+  const storageDiagnostic={method:'PUT',area:'source',part:'body',attempts:1,transportCode:'TIMEOUT'};
+  const immutableDiagnostic={version:1,objectKind:'raw',phase:'readback',writeAttempts:1,readbacks:1,confirmedAbsences:0,
+   writeAcknowledged:false,readback:'failed',writeDiagnostic:storageDiagnostic,
+   readDiagnostic:{method:'GET',area:'source',part:'body',attempts:1,httpStatus:503}};
+  f.hooks.capture=async()=>{
+   const error=Error('georgia_source_immutable_readback_failed');
+   const target=mode==='nested'?(error.report={}):error;
+   target.storageDiagnostic=mode==='invalid'?{...storageDiagnostic,key:'never-report-private'}:storageDiagnostic;
+   target.immutableDiagnostic=mode==='invalid'?{...immutableDiagnostic,cause:'never-report-private'}:immutableDiagnostic;
+   throw error;
+  };
+  const report=await run(f);assert.equal(report.completed,false);assert.equal(report.officialFxRequests,0);assert.equal(report.preparedGenerations,0);
+  assert.equal((await f.state.read('accepted')).sha256,before);assert.equal(report.leaseReleased,true);
+  if(mode==='invalid'){assert.equal(report.storageDiagnostic,undefined);assert.equal(report.immutableDiagnostic,undefined);}
+  else{assert.deepEqual(report.storageDiagnostic,storageDiagnostic);assert.deepEqual(report.immutableDiagnostic,immutableDiagnostic);}
+  assert.doesNotMatch(JSON.stringify(report),/never-report-private/);
+ });
+});
 
 test('scheduled preparation immutable reads retain the next-write owner gate and cannot publish after revocation',async t=>{
  const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;

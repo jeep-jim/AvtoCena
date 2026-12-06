@@ -24,7 +24,7 @@ const controllerDependencies=['scripts/catalog-next/georgia-normalized-source.mj
  'scripts/catalog-next/georgia-saved-source.mjs','scripts/catalog-next/georgia-source-observation.mjs',
  'scripts/catalog-next/parser-source-storage.mjs','scripts/catalog-next/private-storage.mjs','scripts/lib/catalog-raw-gc-s3.mjs'];
 const completeDependencies=['scripts/catalog-next/georgia-complete-source.mjs','scripts/catalog-next/georgia-provider-capture.mjs',
- 'scripts/catalog-next/georgia-source-replay.mjs',
+ 'scripts/catalog-next/georgia-source-replay.mjs','scripts/catalog-next/georgia-source-immutable-write.mjs',
  'scripts/catalog-next/georgia-autopapa-provider-source.mjs','scripts/catalog-next/georgia-myauto-json.mjs',
  'scripts/catalog-next/georgia-myauto-enums.mjs',
  'scripts/catalog-next/georgia-myauto-saved-source.mjs'];

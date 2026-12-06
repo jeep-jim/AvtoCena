@@ -21,32 +21,35 @@ export function hostCaptureFixture({pages=2}={}){
  const binding=syntheticHostBinding(),packageSha256=bindingDigest(binding),objects=new Map(),events=[],progress=[],controls=defaultCollectionControls();
  const physical='/avtocena-staging-8120751/migration-staging/full-20261011/',root=parserSourceRoot('georgia',binding.identity);
  const hooks={before:null,afterPut:null,afterSource:null},sourceCounts=Object.fromEntries(IDS.map(id=>[id,0]));let clock=Date.parse('2026-12-06T03:00:00.000Z');
+ let ownerObservation=0,consumedObservation=0;
+ const consumeOwner=()=>{assert.ok(ownerObservation>consumedObservation,'each actual GET/PUT needs its own fresh owner observation');
+  consumedObservation=ownerObservation;return ownerObservation;};
  const fetcher=async(input,options)=>{
   const url=new URL(input),key=url.pathname.startsWith(physical)?url.pathname.slice(physical.length):null;
   const row={key,method:options.method,part:url.searchParams.has('acl')?'acl':url.searchParams.has('policy')?'policy':'body'};
+  const authorityObservation=options.method==='PUT'?consumeOwner():null;
   const injected=await hooks.before?.(row,options);if(injected)return injected;
   if(row.part==='acl'){events.push({kind:'acl',key});return new Response(key===null||objects.has(key)?acl():'',
    {status:key===null||objects.has(key)?200:404});}
   if(row.part==='policy'){events.push({kind:'policy'});return new Response('<Error><Code>NoSuchBucketPolicy</Code></Error>',{status:404});}
   if(key==='catalog/operations/collection-controls-v1.json'){
-   assert.equal(options.method,'GET');events.push({kind:'owner'});return new Response(JSON.stringify(controls),{headers:{etag:'"controls"'}});}
+   assert.equal(options.method,'GET');events.push({kind:'owner',observation:++ownerObservation});return new Response(JSON.stringify(controls),{headers:{etag:'"controls"'}});}
   if(key==='catalog/market-rebuild/v1/georgia/lease.json'){
    assert.equal(options.method,'GET');events.push({kind:'lease'});const value=objects.get(key);
    return new Response(value??'',{status:value?200:404,headers:value?{etag:'"lease-'+hash(value).slice(0,16)+'"'}:{}});
   }
   assert.ok(key?.startsWith(root));
   if(options.method==='PUT'){
-   assert.equal(events.at(-1).kind,'owner','fresh owner read is immediately before every actual mutation');
    assert.equal(options.headers['if-none-match'],'*');assert.equal(options.headers['x-amz-acl'],'private');
-   events.push({kind:'put',key});if(objects.has(key))return new Response('',{status:412});
+   events.push({kind:'put',key,authorityObservation});if(objects.has(key))return new Response('',{status:412});
    objects.set(key,Buffer.from(options.body));await hooks.afterPut?.(row);return new Response('',{status:200});
   }
   assert.equal(options.method,'GET');events.push({kind:'read',key});const value=objects.get(key);
   return new Response(value??'',{status:value?200:404,headers:value?{etag:'"object"'}:{}});
  };
  const openProvider=async({sourceId})=>{events.push({kind:'provider',sourceId});return {
-  async request(url){assert.equal(events.at(-1).kind,'owner','fresh owner read is immediately before every source GET');
-   const page=Number(new URL(url).searchParams.get(sourceId===IDS[0]?'page':'Page'));sourceCounts[sourceId]++;events.push({kind:'source',sourceId,page});
+  async request(url){const authorityObservation=consumeOwner();
+   const page=Number(new URL(url).searchParams.get(sourceId===IDS[0]?'page':'Page'));sourceCounts[sourceId]++;events.push({kind:'source',sourceId,page,authorityObservation});
    await hooks.afterSource?.(sourceId,page);return new Response(sourceId===IDS[0]?autoPapaHtml({page,last:pages}):myAutoJson({page,total:pages}),
     {headers:{'content-type':sourceId===IDS[0]?'text/html':'application/json'}});},
   async close(){events.push({kind:'close',sourceId});}};};

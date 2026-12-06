@@ -8,6 +8,7 @@ import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {parserMarketScope} from './parser-market-scope.mjs';
 import {parserMarketStateModel} from './parser-market-state.mjs';
 import {safeParserStorageDiagnostic,safeParserImmutableDiagnostic} from './parser-market-immutable-write.mjs';
+import {safeGeorgiaSourceStorageDiagnostic,safeGeorgiaSourceImmutableDiagnostic} from './georgia-source-immutable-write.mjs';
 import {runParserMarketCycle,createParserMarketLeaseManager,PARSER_INSTALL_FILES} from './parser-market-cycle.mjs';
 import {createPrivateParserGenerationStorage} from './parser-market-private-storage.mjs';
 import {restorePrivateParserGeneration} from './parser-market-private-generation.mjs';
@@ -231,13 +232,16 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     need(result.sourceRows===preparationPlan.bootstrapSource.sourceCount,'bootstrap_source_count');return result;
    }
    const sourceRoot=georgiaSavedSourceRoot(owner),generationRoot=scope.generationRoot(owner)+'/';
-   const scopedSource=(root,sourceId)=>({root,assertPrivateBucket:()=>storage.assertPrivateBucket(),
-    async read(key){scope.key(key);need(key.startsWith(root),'source_read_scope');return (await storage.read(key)).data;},
-    async create(key,bytes,condition){scope.immutable(key);need(key.startsWith(root)&&condition?.ifNoneMatch==='*'&&Object.keys(condition).length===1,'source_write_scope');
+   const scopedSource=(root,sourceId)=>{
+    const createAuthorized=async(key,bytes,condition,options)=>{options?.signal?.throwIfAborted();scope.immutable(key);need(key.startsWith(root)&&condition?.ifNoneMatch==='*'&&Object.keys(condition).length===1,'source_write_scope');
      if(sourceId){const route=sourceId==='autopapa_georgia_open'?'autopapa':'myauto',tail=key.slice(root.length);
       need(['invocation.json','collection.json'].includes(tail)||new RegExp('^(?:raw|response-receipts)/'+route+'-(?:list|detail)/[1-9]\\d*\\.(?:bin|json)$').test(tail),'provider_write_scope');
      }else need(['invocation.json','collection.json'].includes(key.slice(root.length)),'aggregate_write_scope');
-     await assertAuthority();return storage.write(key,bytes,condition);}});
+     await assertAuthority();options?.signal?.throwIfAborted();return storage.write(key,bytes,condition,options);};
+    return {root,assertPrivateBucket:options=>storage.assertPrivateBucket(options),
+     async read(key,options){options?.signal?.throwIfAborted();scope.key(key);need(key.startsWith(root),'source_read_scope');return (await storage.read(key,options)).data;},
+     create:createAuthorized,createAuthorized};
+   };
    const sourceStorage=scopedSource(sourceRoot,null),providerStores=new Map();
    const createProviderStorage=async({sourceId,identity,sourceRoot:root})=>{
     need(GEORGIA_PREPARATION_SOURCE_IDS.includes(sourceId)&&same(identity,owner)
@@ -269,6 +273,12 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     else if(natural(error?.report?.hostSessions))report.hostSessions+=error.report.hostSessions;
     if(natural(error?.report?.providerSessions))report.sourceProviderSessions+=error.report.providerSessions;
     if(natural(error?.report?.cycleLeaseChecks))report.sourceLeaseChecks+=error.report.cycleLeaseChecks;
+    const storageDiagnostic=safeGeorgiaSourceStorageDiagnostic(error?.storageDiagnostic)
+      ??safeGeorgiaSourceStorageDiagnostic(error?.report?.storageDiagnostic);
+    const immutableDiagnostic=safeGeorgiaSourceImmutableDiagnostic(error?.immutableDiagnostic)
+      ??safeGeorgiaSourceImmutableDiagnostic(error?.report?.immutableDiagnostic);
+    if(storageDiagnostic)report.storageDiagnostic=storageDiagnostic;
+    if(immutableDiagnostic)report.immutableDiagnostic=immutableDiagnostic;
     throw error;
    }
    const saved=validateGeorgiaOwnedCompleteSource(captured?.source,owner);

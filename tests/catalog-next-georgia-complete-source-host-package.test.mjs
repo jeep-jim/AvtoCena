@@ -12,6 +12,7 @@ test('host package seals immutable actual Git blobs, full static replay closure 
  assert.deepEqual(sealed.binding.identity,f.identity);assert.deepEqual(sealed.binding.invocation,f.invocation);
  assert.equal(sealed.binding.nodeVersion,GEORGIA_HOST_NODE_VERSION);assert.equal(sealed.packageSha256,hash(JSON.stringify(sealed.binding)+'\n'));
  assert.ok(sealed.sourceFiles.some(file=>file.path==='scripts/catalog-next/georgia-source-replay.mjs'));
+ assert.ok(sealed.sourceFiles.some(file=>file.path==='scripts/catalog-next/georgia-source-immutable-write.mjs'));
  assert.ok(sealed.sourceFiles.some(file=>file.path==='scripts/catalog-next/georgia-complete-source-host.py'));
  assert.equal(sealed.binding.sourceManifestSha256,hash(JSON.stringify(sealed.sourceFiles)+'\n'));
  for(const [index,filename]of sealed.paths.entries()){

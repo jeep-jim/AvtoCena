@@ -7,6 +7,7 @@ on:
       - scripts/catalog-next/georgia-complete-source-host.py
       - scripts/catalog-next/georgia-provider-capture.mjs
       - scripts/catalog-next/georgia-source-replay.mjs
+      - scripts/catalog-next/georgia-source-immutable-write.mjs
       - scripts/catalog-next/georgia-autopapa-provider*
       - scripts/catalog-next/georgia-myauto-source*
       - scripts/catalog-next/georgia-myauto-saved-source.mjs
@@ -19,6 +20,8 @@ on:
       - tests/helpers/georgia-host-source-fixture.mjs
       - tests/catalog-next-georgia-provider-*.mjs
       - tests/catalog-next-georgia-source-replay.test.mjs
+      - tests/catalog-next-georgia-source-immutable-write.test.mjs
+      - tests/catalog-next-georgia-parallel-source.test.mjs
       - tests/catalog-next-georgia-autopapa-provider*
       - tests/catalog-next-georgia-myauto-source*
       - tests/helpers/georgia-myauto-source-fixture.mjs
@@ -48,11 +51,14 @@ jobs:
             tests/catalog-next-georgia-complete-source-native.test.mjs \
             tests/catalog-next-georgia-complete-source-entry.test.mjs \
             tests/catalog-next-georgia-complete-source-host.test.mjs \
+            tests/catalog-next-georgia-complete-source-host-concurrency.test.mjs \
             tests/catalog-next-georgia-complete-source-host-lease.test.mjs \
             tests/catalog-next-georgia-complete-source-host-ssh.test.mjs \
             tests/catalog-next-georgia-complete-source-host-package.test.mjs \
             tests/catalog-next-georgia-provider-capture.test.mjs \
             tests/catalog-next-georgia-source-replay.test.mjs \
+            tests/catalog-next-georgia-source-immutable-write.test.mjs \
+            tests/catalog-next-georgia-parallel-source.test.mjs \
             tests/catalog-next-georgia-provider-source-scope.test.mjs \
             tests/catalog-next-georgia-autopapa-provider-ssh.test.mjs \
             tests/catalog-next-georgia-myauto-source.test.mjs \

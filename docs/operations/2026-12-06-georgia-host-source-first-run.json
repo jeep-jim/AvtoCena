@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "kind": "georgia-source-host-first-run-evidence-v1",
+  "nativeRun": {
+    "runId": "47596158174",
+    "jobId": "145913500064",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47596158174",
+    "conclusion": "failure",
+    "controllerSha": "891bb252d8c9e56779486935d03f11de80366400",
+    "artifactId": "15965335391",
+    "artifactZipSha256": "e970c702c2befb29cda357bc26b72171827e0d42608209d5b3d8f912541f1b01",
+    "reportSha256": "60471ae9e1a28d8f5e10c56af4dcad656b63e6881c1b3ffb30e1fd218af754a9",
+    "artifactMatchesNativeLog": true
+  },
+  "report": {
+    "version": 2,
+    "kind": "georgia-native-complete-source-v2",
+    "identity": {
+      "runId": "47596158174",
+      "attempt": "1",
+      "revision": "d19e3427c51e8575f5d2ddd7a0ba9f90fac2b2b5"
+    },
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "d19e3427c51e8575f5d2ddd7a0ba9f90fac2b2b5",
+      "approvedSourceSha": "891bb252d8c9e56779486935d03f11de80366400",
+      "markerPath": ".github/market-runs/catalog-next-georgia-complete-source.json"
+    },
+    "minimumYear": 2015,
+    "executionMode": "reg-host-worker-v1",
+    "passed": false,
+    "completed": false,
+    "phase": "source_collection",
+    "captureComplete": false,
+    "marketCoverageComplete": false,
+    "sourceRequests": 12,
+    "sshSessions": 1,
+    "providerSessions": 1,
+    "storageCreateAttempts": 24,
+    "marketStateWrites": 0,
+    "hostCatalogWrites": 0,
+    "priceCalculations": 0,
+    "officialFxRequests": 0,
+    "runtimeChanged": false,
+    "activated": false,
+    "startedAt": "2026-12-06T02:03:40.422Z",
+    "packageSha256": "83b919ca6edac5d09ccacdced8f354ecd96dc6e038d9df7a5a75541c795d76a0",
+    "sourceManifestSha256": "f34519d7125b593aaf8560a79612c58ae710f36619cdddd30b346a1b393bc002",
+    "nodeVersion": "v24.22.3",
+    "nodeSha256": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01",
+    "bundleSha256": "901d6e5c097b8575a576b2e29a26a91cb677eeab593d411f892dca75d476e7f5",
+    "supervisorSha256": "4546eb622be9bc714940edc18a2306c8df809158461d4b5d7393aed691beeceb",
+    "providerProgramSha256": {
+      "autopapa_georgia_open": "99e83cb62b3e366a2bf1de40e5551428ff59d16bc516e69257b893e176f677a9",
+      "myauto_georgia_list": "6a5e287962e54c1d50209663de4679b109adc15040be4c3d05f61e44628af500"
+    },
+    "errorCode": "georgia_provider_capture_immutable_readback",
+    "hostCleanupConfirmed": true,
+    "timing": {
+      "reg": {
+        "count": 256,
+        "totalMs": 77880,
+        "byOperation": {
+          "bucketAcl": {
+            "count": 53,
+            "totalMs": 3811,
+            "maxMs": 132
+          },
+          "bucketPolicy": {
+            "count": 53,
+            "totalMs": 3655,
+            "maxMs": 129
+          },
+          "controlsRead": {
+            "count": 76,
+            "totalMs": 5574,
+            "maxMs": 955
+          },
+          "objectAcl": {
+            "count": 25,
+            "totalMs": 1427,
+            "maxMs": 114
+          },
+          "objectBody": {
+            "count": 25,
+            "totalMs": 1835,
+            "maxMs": 114
+          },
+          "sourcePut": {
+            "count": 24,
+            "totalMs": 61578,
+            "maxMs": 60000
+          }
+        }
+      },
+      "nativeChecks": {
+        "count": 76,
+        "totalMs": 56742,
+        "maxMs": 749
+      },
+      "source": {
+        "autopapa_georgia_open": {
+          "count": 12,
+          "totalMs": 67760,
+          "maxMs": 6828
+        },
+        "myauto_georgia_list": {
+          "count": 0,
+          "totalMs": 0,
+          "maxMs": 0
+        }
+      },
+      "elapsedMs": 205437
+    },
+    "finishedAt": "2026-12-06T02:07:28.268Z"
+  },
+  "observer": {
+    "runId": "47596597421",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47596597421",
+    "conclusion": "failure",
+    "artifactId": "15965111845",
+    "artifactZipSha256": "364213d42db9ebacaa094a8e372ee4d1389b1bf4030956e195c480db1575fff8",
+    "reportSha256": "7df7017ffeb42a94572cd18e4f49a6ced4b8e6a58d889c0dd7c4aaeabd94f590",
+    "report": {
+      "version": 1,
+      "kind": "georgia-source-progress-readonly-v1",
+      "targetIdentity": {
+        "runId": "47596158174",
+        "attempt": "1",
+        "revision": "d19e3427c51e8575f5d2ddd7a0ba9f90fac2b2b5"
+      },
+      "completed": false,
+      "startedAt": "2026-12-06T02:08:16.863Z",
+      "observedAt": "2026-12-06T02:08:38.508Z",
+      "elapsedMs": 21645,
+      "atomicSnapshot": false,
+      "privateBucketVerified": true,
+      "listingComplete": true,
+      "aggregate": {
+        "invocationPresent": false,
+        "collectionPresent": false,
+        "invocationStoredAt": null,
+        "collectionStoredAt": null
+      },
+      "providers": [
+        {
+          "sourceId": "autopapa_georgia_open",
+          "invocationPresent": true,
+          "collectionPresent": false,
+          "invocationStoredAt": "2026-12-06T02:04:09.077Z",
+          "collectionStoredAt": null,
+          "rawObjects": 11,
+          "receiptObjects": 11,
+          "latestRawSequence": 11,
+          "latestReceiptSequence": 11,
+          "receiptSequencesContiguous": true,
+          "firstReceiptStoredAt": "2026-12-06T02:04:19.076Z",
+          "latestReceiptStoredAt": "2026-12-06T02:06:17.613Z",
+          "retainedResponseRate": {
+            "intervals": 10,
+            "elapsedMs": 118537,
+            "responsesPerMinute": 5.061710689489358
+          },
+          "latest": null
+        },
+        {
+          "sourceId": "myauto_georgia_list",
+          "invocationPresent": false,
+          "collectionPresent": false,
+          "invocationStoredAt": null,
+          "collectionStoredAt": null,
+          "rawObjects": 0,
+          "receiptObjects": 0,
+          "latestRawSequence": null,
+          "latestReceiptSequence": null,
+          "receiptSequencesContiguous": true,
+          "firstReceiptStoredAt": null,
+          "latestReceiptStoredAt": null,
+          "retainedResponseRate": null,
+          "latest": null
+        }
+      ],
+      "scope": {
+        "maximumListGets": 24,
+        "maximumTotalGets": 30,
+        "maximumElapsedMs": 180000,
+        "writes": 0,
+        "sourceRequests": 0,
+        "hostRequests": 0,
+        "controlReads": 0,
+        "rawSourceBodiesRead": 0,
+        "fullProviderReplayPerformed": false,
+        "captureCompletenessProven": false,
+        "publicationAuthority": false
+      },
+      "failure": {
+        "phase": "latest_autopapa_receipt",
+        "errorCode": "parser_storage_transport"
+      },
+      "requests": {
+        "bucketMetadataGets": 2,
+        "listGets": 1,
+        "receiptAclGets": 1,
+        "receiptGets": 1,
+        "totalGets": 5,
+        "responseBytes": 10879,
+        "httpStatuses": {
+          "200": 3,
+          "404": 1
+        },
+        "lastFailure": {
+          "area": "receipt",
+          "transportCode": "TIMEOUT"
+        }
+      }
+    }
+  },
+  "interpretation": {
+    "fullSourceObtained": false,
+    "published": false,
+    "rawWriteOriginalDiagnosticRetained": false,
+    "rawWriteLowLevelCauseEstablished": false,
+    "lastSourceResponseHttpStatusEstablished": false,
+    "observedRawPutMaximumMs": 60000,
+    "retainedAutoPapaRawObjects": 11,
+    "retainedAutoPapaReceiptObjects": 11,
+    "myAutoStarted": false,
+    "observerFailureIsDistinctReceiptBodyTimeout": true
+  }
+}

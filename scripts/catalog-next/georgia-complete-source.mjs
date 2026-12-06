@@ -3,6 +3,7 @@ import {parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage
 import {openGeorgiaSavedSource,collectGeorgiaSavedSource,GEORGIA_REQUIRED_SOURCE_IDS} from './georgia-saved-source.mjs';
 import {openGeorgiaNormalizedSource,georgiaStableOfferId} from './georgia-normalized-source.mjs';
 import {collectAutoPapaProviderSource,openAutoPapaProviderSource} from './georgia-autopapa-provider-source.mjs';
+import {createAndVerifyGeorgiaSourceImmutable} from './georgia-source-immutable-write.mjs';
 
 const IDS=GEORGIA_REQUIRED_SOURCE_IDS,hash=value=>createHash('sha256').update(value).digest('hex');
 const json=value=>Buffer.from(JSON.stringify(value)+'\n'),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -27,9 +28,9 @@ function referencesAt(values,aggregateRoot){
   need(new Set([aggregateRoot,...references.map(reference=>reference.sourceRoot)]).size===3,'provider_roots');return frozen(references);
 }
 const scope=references=>({version:1,kind:'georgia-complete-own-provider-bindings-v1',requiredSourceIds:[...IDS],providerReferences:references});
-function context(identity,storage){
+function context(identity,storage,signal){
   const root=identityRoot(identity);need(storage?.root===root&&typeof storage.read==='function'&&typeof storage.assertPrivateBucket==='function','storage');
-  return {identity:frozen(clone(identity)),root,storage};
+  return {identity:frozen(clone(identity)),root,storage,signal};
 }
 async function read(ctx,key){need([ctx.root+'invocation.json',ctx.root+'collection.json'].includes(key),'aggregate_key');
   const value=await ctx.storage.read(key);need(value===null||value instanceof Uint8Array,'read_shape');return value===null?null:Buffer.from(value);}
@@ -42,9 +43,9 @@ async function record(ctx,pin,key){
 }
 async function authority(assertAuthority){need(typeof assertAuthority==='function','authority_capability');for(const id of IDS)need(await assertAuthority(id)!==false,'authority');}
 async function immutable(ctx,key,bytes,assertAuthority){
-  await authority(assertAuthority);await ctx.storage.assertPrivateBucket();await authority(assertAuthority);
-  try{await ctx.storage.create(key,Buffer.from(bytes),{ifNoneMatch:'*'});}catch{/* settle only the exact private immutable bytes */}
-  const actual=await read(ctx,key);need(actual!==null&&actual.equals(bytes),'immutable_readback');await authority(assertAuthority);return pinFor(key,bytes);
+  const verified=await createAndVerifyGeorgiaSourceImmutable({identity:ctx.identity,storage:ctx.storage,key,bytes:Buffer.from(bytes),
+    assertAuthority:()=>authority(assertAuthority),signal:ctx.signal});
+  need(verified?.data instanceof Uint8Array&&Buffer.from(verified.data).equals(bytes),'immutable_readback');return pinFor(key,bytes);
 }
 async function defaultProviderOpen({sourceId,...args}){
   if(sourceId==='autopapa_georgia_open')return args.storage.root===parserProviderSourceRoot('georgia',args.identity,sourceId)?openAutoPapaProviderSource(args):openGeorgiaSavedSource(args);
@@ -125,9 +126,9 @@ function metadata(ctx,kind,references){return {version:1,kind,market:'georgia',i
 
 /** Seal two already verified, independently captured providers. No request,
  * transport, raw copy, catalog write or accepted-pointer capability exists. */
-export async function assembleCompleteGeorgiaSavedSource({identity,storage,references,openProviderStorage,assertAuthority,
+export async function assembleCompleteGeorgiaSavedSource({identity,storage,references,openProviderStorage,assertAuthority,signal,
   openProviderSource=defaultProviderOpen,now=()=>new Date().toISOString()}={}){
-  const ctx=context(identity,storage),refs=referencesAt(references,ctx.root);need(typeof storage.create==='function','create_capability');
+  const ctx=context(identity,storage,signal),refs=referencesAt(references,ctx.root);need(typeof storage.create==='function','create_capability');
   await authority(assertAuthority);await storage.assertPrivateBucket();need(await read(ctx,ctx.root+'invocation.json')===null,'aggregate_exists');
   const startedAt=now();need(iso(startedAt),'clock');const invocation={...metadata(ctx,'georgia-complete-source-invocation-v1',refs),
     scope:scope(refs),startedAt,captureNonce:randomUUID()};const invocationPin=await immutable(ctx,ctx.root+'invocation.json',json(invocation),assertAuthority);
@@ -223,17 +224,57 @@ export async function enumerateCompleteGeorgiaSourceObjects(args={}){
 /** Unified due-cycle captures use two child roots under one real native owner.
  * Each source remains an independent fixed transport capability. No fake run
  * identities or provider-selected storage roots are accepted. */
-export async function collectCompleteGeorgiaSavedSource({identity,storage,createProviderStorage,request,assertAuthority,now,pause,onProgress,
+export async function collectCompleteGeorgiaSavedSource({identity,storage,createProviderStorage,request,requestAuthorized,assertAuthority,signal,onFatal=()=>{},now,pause,onProgress,
   collectProviderSource=defaultProviderCollect,openProviderSource=defaultProviderOpen}={}){
-  const ctx=context(identity,storage);need(typeof createProviderStorage==='function'&&typeof request==='function','collect_capabilities');
-  const stores=new Map(),references=[];
-  for(const sourceId of IDS){await authority(assertAuthority);const sourceRoot=parserProviderSourceRoot('georgia',identity,sourceId),child=await createProviderStorage({sourceId,identity:clone(identity),sourceRoot});
-    need(child?.root===sourceRoot&&typeof child.create==='function','provider_storage');stores.set(sourceId,child);
-    const saved=await collectProviderSource({sourceId,identity,storage:child,assertAuthority,now,pause,onProgress,
-      request:(url,options)=>request(sourceId,url,options)});
-    need(saved?.collection?.key===sourceRoot+'collection.json'&&SHA.test(saved.collection.sha256??''),'collected_pin');
-    references.push({sourceId,identity:clone(identity),sourceRoot,collectionSha256:saved.collection.sha256});
-  }
-  return assembleCompleteGeorgiaSavedSource({identity,storage:ctx.storage,references,assertAuthority,now,openProviderSource,
-    openProviderStorage:async reference=>{const expected=references.find(row=>row.sourceId===reference.sourceId);need(same(reference,expected),'collected_reference');return stores.get(reference.sourceId);}});
+  const ctx=context(identity,storage);need(typeof createProviderStorage==='function'&&typeof request==='function'
+    &&typeof onFatal==='function'&&(signal===undefined||signal instanceof AbortSignal),'collect_capabilities');
+  const stop=new AbortController(),captureSignal=signal?AbortSignal.any([signal,stop.signal]):stop.signal,stores=new Map();
+  let failure=null,notification=null;
+  const latch=error=>{
+    if(!failure){failure=error instanceof Error?error:Error('georgia_complete_source_provider_failed');stop.abort(failure);
+      // The host's synchronous callback stops queued operation guards before
+      // the sibling lane can start another GET or mutation. Drain any promise
+      // it returns without replacing the first provider/storage failure.
+      try{notification=Promise.resolve(onFatal(failure));}catch(cause){notification=Promise.reject(cause);}
+      notification.catch(()=>{});
+    }
+    return failure;
+  };
+  const aborted=()=>latch(signal?.reason instanceof Error?signal.reason:Error('georgia_complete_source_cancelled'));
+  const active=()=>{if(failure)throw failure;if(captureSignal.aborted)throw latch(captureSignal.reason);};
+  const checked=fn=>async(...args)=>{active();const value=await fn(...args);active();return value;};
+  const guardedAuthority=checked(async sourceId=>{need(await assertAuthority(sourceId)!==false,'authority');return true;});
+  const options=value=>({...value,signal:value?.signal?AbortSignal.any([captureSignal,value.signal]):captureSignal});
+  const scoped=original=>Object.freeze({root:original.root,
+    assertPrivateBucket:checked(value=>original.assertPrivateBucket(options(value))),
+    read:checked((key,value)=>original.read(key,options(value))),
+    create:checked((key,bytes,condition,value)=>original.create(key,bytes,condition,options(value))),
+    ...(typeof original.createAuthorized==='function'?{
+      createAuthorized:checked((key,bytes,condition,value)=>original.createAuthorized(key,bytes,condition,options(value)))}:{})});
+  signal?.addEventListener('abort',aborted,{once:true});if(signal?.aborted)aborted();
+  try{
+    active();
+    // Each lane owns a fixed provider, a distinct physical root and strictly
+    // sequential pagination. Only the two independent providers overlap.
+    const lanes=IDS.map(sourceId=>(async()=>{
+      await authority(guardedAuthority);active();const sourceRoot=parserProviderSourceRoot('georgia',identity,sourceId);
+      const original=await createProviderStorage({sourceId,identity:clone(identity),sourceRoot});active();
+      need(original?.root===sourceRoot&&typeof original.create==='function','provider_storage');
+      const child=scoped(original);stores.set(sourceId,child);
+      const saved=await collectProviderSource({sourceId,identity,storage:child,assertAuthority:guardedAuthority,signal:captureSignal,
+        now,pause,onProgress:typeof onProgress==='function'?checked(onProgress):onProgress,
+        request:checked((url,value)=>request(sourceId,url,options(value))),
+        ...(typeof requestAuthorized==='function'?{requestAuthorized:checked((url,value)=>requestAuthorized(sourceId,url,options(value)))}:{})});
+      active();need(saved?.collection?.key===sourceRoot+'collection.json'&&SHA.test(saved.collection.sha256??''),'collected_pin');
+      return {sourceId,identity:clone(identity),sourceRoot,collectionSha256:saved.collection.sha256};
+    })().catch(error=>{throw latch(error);}));
+    const settled=await Promise.allSettled(lanes);if(notification)await notification.catch(()=>{});active();
+    need(settled.every(value=>value.status==='fulfilled'),'providers_settled');
+    // Promise settlement timing cannot change persisted source/ID order.
+    const references=settled.map(value=>value.value);
+    return await assembleCompleteGeorgiaSavedSource({identity,storage:scoped(ctx.storage),references,assertAuthority:guardedAuthority,
+      signal:captureSignal,now,openProviderSource,openProviderStorage:async reference=>{
+        active();const expected=references.find(row=>row.sourceId===reference.sourceId);need(same(reference,expected),'collected_reference');return stores.get(reference.sourceId);}});
+  }catch(error){const first=latch(error);if(notification)await notification.catch(()=>{});throw first;}
+  finally{signal?.removeEventListener('abort',aborted);}
 }

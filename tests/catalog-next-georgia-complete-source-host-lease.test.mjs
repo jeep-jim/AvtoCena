@@ -28,8 +28,10 @@ test('cycle performs a fresh actual private lease ACL/body plus fresh controls f
  assert.equal(r.cycleLeaseChecks,r.timing.nativeChecks.count);
  assert.equal(r.timing.reg.byOperation.leaseAcl.count,r.cycleLeaseChecks);assert.equal(r.timing.reg.byOperation.leaseBody.count,r.cycleLeaseChecks);
  for(const [index,row]of f.events.entries())if(row.kind==='source'||row.kind==='put'){
-  assert.equal(f.events[index-1].kind,'owner');assert.equal(f.events[index-2].kind,'lease');
-  assert.equal(f.events[index-3].kind,'acl');assert.equal(f.events[index-3].key,KEY);
+  const owner=f.events.findIndex(event=>event.kind==='owner'&&event.observation===row.authorityObservation);
+  assert.ok(owner>=0&&owner<index);const preceding=f.events.slice(0,owner).filter(event=>['native','lease','owner'].includes(event.kind));
+  assert.deepEqual(preceding.slice(-2).map(event=>event.kind),['native','lease']);
+  const lease=f.events.lastIndexOf(preceding.at(-1));assert.ok(f.events.slice(0,lease).some(event=>event.kind==='acl'&&event.key===KEY));
  }
  assert.equal(f.events.some(row=>row.kind==='put'&&row.key===KEY),false);
  assert.doesNotMatch(JSON.stringify({report:r,progress:f.progress}),new RegExp(f.pin.nonce));
@@ -74,7 +76,7 @@ test('lease ACL/body uncertainty and owner change after raw readback cannot perm
    if(requested&&row.key===KEY&&(mode==='acl'&&row.part==='acl'||mode==='body'&&row.part==='body'))
     return new Response('PRIVATE_UNVERIFIED_LEASE',{status:403});
   };
-  const r=await runGeorgiaHostCapture(f.args);assert.equal(r.passed,false);assert.equal(r.sourceRequests,1);
+  const r=await runGeorgiaHostCapture(f.args);assert.equal(r.passed,false);assert.equal(r.sourceRequests,mode==='after_raw'?2:1);
   assert.equal([...f.objects.keys()].some(key=>key.includes('/response-receipts/')),false);
   assert.doesNotMatch(JSON.stringify(r),/PRIVATE_UNVERIFIED_LEASE/);
  });

@@ -106,6 +106,28 @@ test('revoked authority remains latched and transport failure preserves actual a
  }});assert.equal(r.passed,false);assert.equal(r.sourceRequests,3);assert.equal(r.hostSessions,1);
  assert.equal(r.errorCode,'georgia_complete_native_failed');assert.equal(JSON.stringify(r).includes('private source body'),false);
 });
+test('the real native entry forwards storage deadlines and cancels a write whose owner check was in flight',async t=>{
+ const f=await fixture(t),stop=new AbortController(),reason=Error('georgia_complete_source_cancelled'),forwarded=[];
+ let armed=false,enter,release;const entered=new Promise(resolve=>{enter=resolve;}),released=new Promise(resolve=>{release=resolve;});
+ const createStorage=args=>{const original=f.deps.createStorage(args);return {...original,
+  assertPrivateBucket:options=>{forwarded.push(['privacy',options]);return original.assertPrivateBucket(options);},
+  read:(key,options)=>{forwarded.push(['read',options]);return original.read(key,options);},
+  create:(key,bytes,condition,options)=>{forwarded.push(['create',options]);return original.create(key,bytes,condition,options);}};};
+ const options=Object.freeze({deadlineAt:Date.now()+30000,signal:stop.signal});
+ const report=await f.run({createStorage,assertEnabled:async id=>{
+  const enabled=await f.deps.assertEnabled(id);if(armed){armed=false;enter();await released;}return enabled;
+ },collect:async args=>{
+  const ref=f.source.providerReferences[0],child=await args.createProviderStorage({sourceId:ref.sourceId,identity:f.identity,sourceRoot:ref.sourceRoot});
+  await child.assertPrivateBucket(options);await child.read(ref.sourceRoot+'invocation.json',options);
+  await child.createAuthorized(ref.sourceRoot+'invocation.json',Buffer.from('retained invocation'),{ifNoneMatch:'*'},options);
+  armed=true;const pending=child.createAuthorized(ref.sourceRoot+'raw/autopapa-list/1.bin',Buffer.from('must not be written'),{ifNoneMatch:'*'},options);
+  await entered;stop.abort(reason);release();await assert.rejects(pending,error=>error===reason);
+  assert.equal(f.objects.size,1);throw reason;
+ }});
+ assert.equal(report.passed,false);assert.equal(report.storageCreateAttempts,1);assert.equal(report.errorCode,reason.message);
+ for(const kind of ['privacy','read','create'])assert.equal(forwarded.some(([operation,value])=>operation===kind&&value===options),true);
+ assert.equal(f.calls.filter(row=>row.kind==='create').length,1);
+});
 test('wrong workflow, rerun and mixed marker/code commits fail before opening any capability',async t=>{
  for(const kind of ['workflow','rerun','mixed'])await t.test(kind,async t=>{
   const f=await fixture(t,{extra:kind==='mixed'});if(kind==='workflow')f.environment.GITHUB_JOB='other';if(kind==='rerun')f.environment.GITHUB_RUN_ATTEMPT='2';
@@ -139,23 +161,25 @@ async function actualCapture(t,{pages=3,revokeAt=null}={}){
  return {report,counts,snapshots,objects:f.objects};
 }
 
-test('complete native collection uses one fresh owner snapshot per operation and preserves a measured 28 REG requests per extra page',async t=>{
+test('complete native collection keeps three operation guards per extra page and all private ACL/body replay reads',async t=>{
  const two=await actualCapture(t,{pages:2}),three=await actualCapture(t,{pages:3});
  assert.equal(two.report.passed,true);assert.equal(three.report.passed,true);
  const delta=Object.fromEntries(Object.keys(three.counts).map(key=>[key,three.counts[key]-two.counts[key]]));
  // Two extra source pages, including both independent full retained replays.
- assert.deepEqual(delta,{ownerReads:12,bucketChecks:8,objectReads:12,creates:4,sourceGets:2});
- assert.equal(delta.ownerReads+delta.bucketChecks*2+delta.objectReads*2+delta.creates,56);
- const [first,second]=three.snapshots;
- assert.equal(second.ownerReads-first.ownerReads,6);assert.equal(second.bucketChecks-first.bucketChecks,4);
- assert.equal(second.objectReads-first.objectReads,2);assert.equal(second.creates-first.creates,2);
+ assert.deepEqual(delta,{ownerReads:6,bucketChecks:8,objectReads:12,creates:4,sourceGets:2});
+ assert.equal(delta.ownerReads+delta.bucketChecks*2+delta.objectReads*2+delta.creates,50);
+ assert.deepEqual(three.snapshots.map(row=>row.sourceId).sort(),[...IDS].flatMap(id=>[id,id,id]).sort());
  assert.equal(three.report.sourceRequests,6);assert.equal(three.report.verifiedSourceObjects,18);
 });
 
 test('revocation after source response, retained raw readback or terminal receipt prevents the next mutation and final seal',async t=>{
  for(const revokeAt of ['source_response','raw_readback','receipt_readback'])await t.test(revokeAt,async t=>{
   const f=await actualCapture(t,{pages:1,revokeAt});assert.equal(f.report.passed,false);assert.equal(f.counts.sourceGets,1);
-  assert.equal(f.counts.creates,revokeAt==='source_response'?1:revokeAt==='raw_readback'?2:3);
+  // Both independent provider invocations may exist before the first response;
+  // the disabled source cannot start a second GET or another provider write.
+  assert.equal(f.counts.creates,revokeAt==='source_response'?2:revokeAt==='raw_readback'?3:4);
+  assert.equal([...f.objects.keys()].filter(key=>key.endsWith('/invocation.json')).length,2);
+  assert.equal([...f.objects.keys()].some(key=>key.includes('/providers/myauto_georgia_list/raw/')||key.includes('/providers/myauto_georgia_list/response-receipts/')),false);
   assert.equal([...f.objects.keys()].some(key=>key.endsWith('/collection.json')),false);
  });
 });

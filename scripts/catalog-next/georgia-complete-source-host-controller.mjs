@@ -5,6 +5,7 @@ import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {sealGeorgiaHostPackage} from './georgia-complete-source-host-package.mjs';
 import {runGeorgiaHostSsh} from './georgia-complete-source-host-ssh.mjs';
 import {validateGeorgiaHostCycleLease,GEORGIA_HOST_CYCLE_LEASE_PROTOCOL} from './georgia-complete-source-host-lease.mjs';
+import {safeGeorgiaSourceStorageDiagnostic,safeGeorgiaSourceImmutableDiagnostic} from './georgia-source-immutable-write.mjs';
 export {GEORGIA_HOST_CYCLE_LEASE_PROTOCOL} from './georgia-complete-source-host-lease.mjs';
 import {GEORGIA_HOST_CAPTURE_MS,GEORGIA_HOST_SOURCE_IDS as IDS,validateGeorgiaHostComplete,georgiaHostNeed as need,
  georgiaHostSame as same,georgiaHostExact as exact,georgiaHostNatural as natural,georgiaHostDigest as digest,
@@ -12,6 +13,15 @@ import {GEORGIA_HOST_CAPTURE_MS,GEORGIA_HOST_SOURCE_IDS as IDS,validateGeorgiaHo
 
 const SECRET_ENV=['SSH_PRIVATE_KEY','YC_OBJECT_STORAGE_ACCESS_KEY_ID','YC_OBJECT_STORAGE_SECRET_ACCESS_KEY','GITHUB_TOKEN','GH_TOKEN'];
 const clone=value=>structuredClone(value);
+function checkedDiagnostics(value){
+ const result={};for(const [key,check]of [['storageDiagnostic',safeGeorgiaSourceStorageDiagnostic],['immutableDiagnostic',safeGeorgiaSourceImmutableDiagnostic]]){
+  let safe;try{safe=check(Object.getOwnPropertyDescriptor(value,key)?.value);}catch{}
+  if(safe)result[key]=safe;
+ }
+ let cleanup;try{cleanup=Object.getOwnPropertyDescriptor(value,'providerCleanupErrorCode')?.value;}catch{}
+ if(typeof cleanup==='string'&&georgiaHostSafeError({message:cleanup})===cleanup)result.providerCleanupErrorCode=cleanup;
+ return result;
+}
 const metric=value=>exact(value,['count','totalMs','maxMs'])&&Object.values(value).every(natural)&&value.maxMs<=value.totalMs;
 export function checkedGeorgiaHostTiming(value){
  need(exact(value,['reg','nativeChecks','source','elapsedMs'])&&natural(value.elapsedMs)&&metric(value.nativeChecks)
@@ -45,7 +55,9 @@ function checkedResult(value,sealed,nativeChecks){
  const common={sourceRequests:value.sourceRequests,providerResponses:value.providerResponses,providerSessions:value.providerSessions,
   storageCreateAttempts:value.storageCreateAttempts,cycleLeaseChecks:value.cycleLeaseChecks,sshSessions:1,hostCleanupConfirmed:true,timing};
  if(!value.passed){need(value.completed===false&&value.captureComplete===false&&value.marketCoverageComplete===false,'failed_result');
-  const error=Error(georgiaHostSafeError({message:value.errorCode}));Object.defineProperty(error,'report',{value:common,enumerable:true});throw error;}
+  const error=Error(georgiaHostSafeError({message:value.errorCode})),diagnostics=checkedDiagnostics(value);
+  for(const [key,row]of Object.entries(diagnostics))Object.defineProperty(error,key,{value:row,enumerable:true});
+  Object.defineProperty(error,'report',{value:{...common,...diagnostics},enumerable:true});throw error;}
  need(value.completed&&value.captureComplete&&value.marketCoverageComplete&&exact(value.capture,['source','inventory']),'complete_result');
  const complete=validateGeorgiaHostComplete(value.capture.source,value.capture.inventory,sealed.binding.identity);
  need(value.providerSessions===2&&value.sourceRequests>=complete.pageCount&&value.providerResponses===value.sourceRequests
@@ -56,8 +68,9 @@ function checkedResult(value,sealed,nativeChecks){
 }
 
 /** The two compiled callers provide their own actual native invocation guard.
- * The cycle's guard includes its durable lease and current owner authority;
- * the source-only entry has no market lease/state/publication capability.
+ * The cycle's private pin adds fresh read-only lease checks on the host, while
+ * the actual runner retains heartbeat/CAS and its full boundary assertions.
+ * The source-only entry has no market lease/state/publication capability.
  * The returned source/inventory are verified projections, never iterators or
  * caller claims. Exactly one SSH supervisor owns two local provider children. */
 export async function collectGeorgiaCompleteSourceOnHost({root,directory,identity,invocation,profile,privateKey,storageCredentials,cycleLease,
@@ -141,6 +154,7 @@ export async function runGeorgiaCompleteSourceOnHost({root,environment=process.e
  }catch(error){report.errorCode=georgiaHostSafeError(error);
   for(const key of ['sourceRequests','providerSessions','sshSessions','storageCreateAttempts'])if(natural(error?.report?.[key]))report[key]=Math.max(report[key],error.report[key]);
   if(error?.report?.hostCleanupConfirmed===true)report.hostCleanupConfirmed=true;
+  Object.assign(report,checkedDiagnostics(error?.report),checkedDiagnostics(error));
   if(error?.report?.timing)try{report.timing=checkedGeorgiaHostTiming(error.report.timing);}catch{}
  }finally{if(directory)await fs.rm(directory,{recursive:true,force:true}).catch(()=>{});report.finishedAt=clock();}
  return report;

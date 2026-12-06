@@ -62,11 +62,59 @@ test('all bytes are read back before transient-body classification or successful
 });
 test('standalone writes and GETs keep fresh guards, a boolean cannot claim guarded authority, and parsing reuses one verified remote raw readback',async()=>{
   for(const assertedCapability of [undefined,true]){
-    const f=fixture(),create=f.storage.create,request=f.request;f.storage.createAuthorized=assertedCapability;
+    const f=fixture(),create=f.storage.create,request=f.request;f.storage.createAuthorized=assertedCapability;f.requestAuthorized=assertedCapability;
     f.storage.create=async(...args)=>{assert.equal(f.events.at(-1),'owner');return create(...args);};
     f.request=async(...args)=>{assert.equal(f.events.at(-1),'owner');return request(...args);};
     await collectAutoPapaProviderSource(f);
     for(const page of [1,2])assert.equal(f.events.filter(event=>event==='read:'+f.storage.root+'raw/autopapa-list/'+page+'.bin').length,1);
+  }
+});
+test('closed native request/write capabilities give exactly three fresh operation guards per ordinary page and no short-pause guards',async()=>{
+  const f=fixture(),create=f.storage.create,request=f.request;
+  f.storage.createAuthorized=async(...args)=>{assert.equal(await f.assertAuthority(sourceId),true);return create(...args);};
+  f.requestAuthorized=async(...args)=>{assert.equal(await f.assertAuthority(sourceId),true);return request(...args);};
+  f.request=async()=>assert.fail('the unguarded request fallback must not be used');
+  await collectAutoPapaProviderSource(f);
+  let start=f.events.indexOf('read:'+f.storage.root+'invocation.json',f.events.indexOf('create:'+f.storage.root+'invocation.json'))+1;
+  for(const page of [1,2]){
+    const end=f.events.indexOf('read:'+f.storage.root+'response-receipts/autopapa-list/'+page+'.json');
+    assert.equal(f.events.slice(start,end+1).filter(value=>value==='owner').length,3);
+    for(const operation of ['get:'+page,'create:'+f.storage.root+'raw/autopapa-list/'+page+'.bin',
+      'create:'+f.storage.root+'response-receipts/autopapa-list/'+page+'.json'])assert.equal(f.events[f.events.indexOf(operation)-1],'owner');
+    start=end+1;
+  }
+  assert.deepEqual(f.delays,[250]);assert.equal(f.events.filter(value=>value==='owner').length,9);
+});
+test('ordinary pause observes cancellation locally and the next real GET still detects owner revocation',async()=>{
+  for(const mode of ['cancelled','disabled']){
+    const f=fixture(),pause=f.pause,stop=new AbortController(),failure=Error('georgia_complete_source_cancelled');f.signal=stop.signal;
+    f.pause=async(...args)=>{await pause(...args);if(mode==='cancelled')stop.abort(failure);else f.disable();};
+    await assert.rejects(collectAutoPapaProviderSource(f),error=>mode==='cancelled'?error===failure:/authority/.test(error.message));
+    assert.equal(f.requests.length,1);assert.deepEqual(f.delays,[250]);assert.equal(f.objects.has(f.storage.root+'collection.json'),false);
+  }
+});
+test('long source-retry pauses retain fresh checks on both sides even with genuine native operation capabilities',async()=>{
+  const f=fixture([{status:503,body:'temporarily unavailable'},autoPapaHtml({last:1})]),create=f.storage.create,request=f.request;
+  f.storage.createAuthorized=async(...args)=>{assert.equal(await f.assertAuthority(sourceId),true);return create(...args);};
+  f.requestAuthorized=async(...args)=>{assert.equal(await f.assertAuthority(sourceId),true);return request(...args);};
+  await collectAutoPapaProviderSource(f);const index=f.events.indexOf('pause:30000');
+  assert.ok(index>0);assert.equal(f.events[index-1],'owner');assert.equal(f.events[index+1],'owner');
+  assert.equal(f.events.filter(value=>value==='owner').length,11);assert.equal(f.requests.length,2);
+});
+test('same-byte REG timeout recovery retains a supplier 403/429 and never authorizes a second supplier request',async()=>{
+  for(const status of [403,429]){
+    const f=fixture([{status,body:'provider refusal'}]),create=f.storage.create;let rawWrites=0;
+    f.storage.create=async(key,bytes,condition,options)=>{
+      assert.equal(Number.isSafeInteger(options?.deadlineAt),true);
+      if(key.includes('/raw/')&&++rawWrites===1){const error=Error('parser_source_storage_transport');
+        Object.defineProperty(error,'storageDiagnostic',{value:{method:'PUT',area:'source',part:'body',attempts:1,transportCode:'ETIMEDOUT'}});throw error;}
+      return create(key,bytes,condition,options);
+    };
+    await assert.rejects(collectAutoPapaProviderSource(f),/http_status/);
+    assert.equal(rawWrites,2);assert.equal(f.requests.length,1);assert.deepEqual(f.delays,[]);
+    assert.equal(receipt(f,1).response.httpStatus,status);assert.equal(receipt(f,1).retry.allowed,false);
+    assert.equal(f.objects.get(f.storage.root+'raw/autopapa-list/1.bin').toString(),'provider refusal');
+    assert.equal(f.objects.has(f.storage.root+'collection.json'),false);
   }
 });
 test('a corrupt first remote raw readback prevents decoding and receipt creation',async()=>{

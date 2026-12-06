@@ -7,12 +7,12 @@ import {checkedGeorgiaHostTiming,collectGeorgiaCompleteSourceOnHost,runGeorgiaCo
 import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema.ts';
 import {hostCaptureFixture,syntheticHostBinding} from './helpers/georgia-host-source-fixture.mjs';
 
-test('host capture uses real private S3 ACL/body readbacks, both sequential parsers and the complete immutable inventory',async()=>{
+test('host capture uses real private S3 ACL/body readbacks, each serial parser and the complete immutable inventory',async()=>{
  const f=hostCaptureFixture(),r=await runGeorgiaHostCapture(f.args);
  assert.equal(r.passed,true,JSON.stringify(r));assert.equal(r.sourceCount,4);assert.equal(r.pageCount,4);assert.equal(r.sourceRequests,4);
  assert.equal(r.providerSessions,2);assert.equal(r.capture.inventory.objectCount,14);assert.equal(r.capture.inventory.deletionAuthority,false);
- assert.deepEqual(f.events.filter(row=>row.kind==='source').map(row=>[row.sourceId,row.page]),[
-  ['autopapa_georgia_open',1],['autopapa_georgia_open',2],['myauto_georgia_list',1],['myauto_georgia_list',2]]);
+ for(const sourceId of ['autopapa_georgia_open','myauto_georgia_list'])
+  assert.deepEqual(f.events.filter(row=>row.kind==='source'&&row.sourceId===sourceId).map(row=>row.page),[1,2]);
  for(const [key,body]of f.objects)if(key.includes('/raw/')){
   const put=f.events.findIndex(row=>row.kind==='put'&&row.key===key),read=f.events.findIndex((row,index)=>index>put&&row.kind==='read'&&row.key===key);
   assert.ok(read>put);assert.ok(body.length>0);assert.ok(f.events.slice(put+1,read).some(row=>row.kind==='acl'&&row.key===key));
@@ -31,10 +31,10 @@ test('owner revocation after a source response or actual raw readback stops befo
   const f=hostCaptureFixture({pages:1});
   if(phase==='source')f.hooks.afterSource=()=>{f.controls.sources.myauto_georgia_list.enabled=false;};
   else f.hooks.before=row=>{if(row.method==='GET'&&row.part==='body'&&row.key?.includes('/raw/'))f.controls.sources.myauto_georgia_list.enabled=false;};
-  const r=await runGeorgiaHostCapture(f.args);assert.equal(r.passed,false);assert.equal(r.sourceRequests,1);
+  const r=await runGeorgiaHostCapture(f.args);assert.equal(r.passed,false);assert.ok(r.sourceRequests>=1&&r.sourceRequests<=2);
   assert.equal([...f.objects].filter(([key])=>key.includes('/response-receipts/')).length,0);
   assert.equal([...f.objects].filter(([key])=>key.endsWith('/collection.json')).length,0);
-  assert.equal(f.events.filter(row=>row.kind==='close').length,1);
+  assert.equal(f.events.filter(row=>row.kind==='close').length,r.providerSessions);
  });
 });
 
@@ -44,7 +44,7 @@ test('private ACL or retained body corruption prevents parsing and never seals a
   f.hooks.before=row=>{
    if(row.method==='GET'&&row.key?.includes('/raw/')&&row.part===kind)return new Response('synthetic-corrupt-private-data',{headers:{etag:'"corrupt"'}});
   };
-  const r=await runGeorgiaHostCapture(f.args);assert.equal(r.passed,false);assert.equal(r.sourceRequests,1);
+  const r=await runGeorgiaHostCapture(f.args);assert.equal(r.passed,false);assert.ok(r.sourceRequests>=1&&r.sourceRequests<=2);
   assert.equal([...f.objects.keys()].some(key=>key.includes('/response-receipts/')),false);
   assert.equal([...f.objects.keys()].some(key=>key.endsWith('/collection.json')),false);
   assert.doesNotMatch(JSON.stringify(r),/synthetic-corrupt-private-data/);
@@ -55,7 +55,7 @@ test('fresh native authority failure is latched and cannot be replaced by host o
  const f=hostCaptureFixture({pages:1});let checks=0,revoked=false;
  f.hooks.afterSource=()=>{revoked=true;};
  const r=await runGeorgiaHostCapture({...f.args,nativeAuthority:async()=>{checks++;if(revoked)throw Error('readonly_invocation_head_mismatch');return true;}});
- assert.equal(r.passed,false);assert.equal(r.sourceRequests,1);assert.ok(checks>1);
+ assert.equal(r.passed,false);assert.ok(r.sourceRequests>=1&&r.sourceRequests<=2);assert.ok(checks>1);
  assert.equal([...f.objects.keys()].some(key=>key.includes('/raw/')),false);
 });
 

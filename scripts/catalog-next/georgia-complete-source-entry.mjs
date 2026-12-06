@@ -6,6 +6,7 @@ import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {createParserSourceStorage,parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {GEORGIA_REQUIRED_SOURCE_IDS} from './georgia-saved-source.mjs';
+import {safeGeorgiaSourceStorageDiagnostic,safeGeorgiaSourceImmutableDiagnostic} from './georgia-source-immutable-write.mjs';
 
 export const GEORGIA_COMPLETE_SOURCE_ROOT=path.resolve(fileURLToPath(new URL('../../',import.meta.url)));
 const ROOT=GEORGIA_COMPLETE_SOURCE_ROOT;
@@ -92,12 +93,12 @@ export async function runGeorgiaCompleteSource({root=ROOT,environment=process.en
    need(original?.root===expected,'storage_root');
    const key=value=>{need(typeof value==='string'&&value.startsWith(expected),'storage_scope');
     if(!sourceId)need(['invocation.json','collection.json'].includes(value.slice(expected.length)),'aggregate_scope');return value;};
-   const createAuthorized=async(value,bytes,condition)=>{key(value);need(condition?.ifNoneMatch==='*'&&Object.keys(condition).length===1,'immutable_condition');
-    await guard();report.storageCreateAttempts++;return original.create(value,bytes,condition);};
+   const createAuthorized=async(value,bytes,condition,options)=>{options?.signal?.throwIfAborted();key(value);need(condition?.ifNoneMatch==='*'&&Object.keys(condition).length===1,'immutable_condition');
+    await guard();options?.signal?.throwIfAborted();report.storageCreateAttempts++;return original.create(value,bytes,condition,options);};
    // Reads retain the real private ACL/body checks. Only this closed-over
    // capability can mutate, and it always obtains fresh owner authority.
-   return Object.freeze({root:expected,assertPrivateBucket:()=>original.assertPrivateBucket(),
-    read:async value=>{key(value);return original.read(value);},create:createAuthorized,createAuthorized});
+   return Object.freeze({root:expected,assertPrivateBucket:options=>original.assertPrivateBucket(options),
+    read:async(value,options)=>{options?.signal?.throwIfAborted();key(value);return original.read(value,options);},create:createAuthorized,createAuthorized});
   };
   const storage=wrap(createStorage({market:'georgia',identity,environment}),ownRoot,null);await storage.assertPrivateBucket();
   const createProviderStorage=async({sourceId,identity:childIdentity,sourceRoot})=>{
@@ -138,6 +139,9 @@ export async function runGeorgiaCompleteSource({root=ROOT,environment=process.en
     sourceCount:source.sourceCount,providerReferences:source.providerReferences}});
  }catch(error){report.errorCode=safe(error);
   for(const key of ['sourceRequests','hostSessions'])if(natural(error?.report?.[key]))report[key]=Math.max(report[key],error.report[key]);
+  const storageDiagnostic=safeGeorgiaSourceStorageDiagnostic(error?.storageDiagnostic),immutableDiagnostic=safeGeorgiaSourceImmutableDiagnostic(error?.immutableDiagnostic);
+  if(storageDiagnostic)report.storageDiagnostic=storageDiagnostic;if(immutableDiagnostic)report.immutableDiagnostic=immutableDiagnostic;
+  if(Array.isArray(error?.report?.cleanupFailures))report.cleanupFailures=error.report.cleanupFailures.filter(value=>['host_close','directory_remove'].includes(value));
  }finally{if(directory)await fs.rm(directory,{recursive:true,force:true}).catch(()=>{});report.finishedAt=clock();}
  return report;
 }
