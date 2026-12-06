@@ -1,0 +1,347 @@
+{
+  "version": 1,
+  "kind": "prepared-city-controller-integration-v1",
+  "baseHead": "e83bbe8ea720b8e7cfa9f54be993f31728e2aa12",
+  "reviewedExternalController": "d09ececa9a1e5f5b0d3e34274cae8662ef1c59fb",
+  "externalChangesPreserved": true,
+  "runtimeBindings": {
+    "version": 1,
+    "controller": "d09ececa9a1e5f5b0d3e34274cae8662ef1c59fb",
+    "profiles": [
+      {
+        "market": "green",
+        "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+        "runtimeTree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+        "soleParent": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "reviewedFiles": 73,
+        "manifestSha256": "490b608d90ba6316f06624167724fedc7c05f688bf7ecb89db3233c5fee98730",
+        "runtimeDiffSha256": "ec3bd02dbf3fd641430fd7d735ecc441c6beb109a30d8d03c386685f364ffa88",
+        "allGitBlobModesAndSha256Verified": true,
+        "pythonEqualsJavascript": true,
+        "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "pricingToServingDiffSha256": "4d74bc26bc0c756384c6a0c4c055b0959c188e1384c075fc54676a5f40ba6957",
+        "pricingFiles": 441
+      },
+      {
+        "market": "georgia",
+        "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+        "runtimeTree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
+        "soleParent": "b638952e1c32255b2aa44999894c4712532cdafb",
+        "reviewedFiles": 72,
+        "manifestSha256": "b2268eff37c5da4f8ef6ac4459a6d3b4f78b0bdf5f3f8cbe5431781b3a338349",
+        "runtimeDiffSha256": "547e91aee68c646ffee42aa725dc364be6116547b46077eda4918c11932a4cb3",
+        "allGitBlobModesAndSha256Verified": true,
+        "pythonEqualsJavascript": true,
+        "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "pricingToServingDiffSha256": "eca9ca71c2472ba155476b494ce9f08189da97e9072b3e2310da0810d43bb7ea",
+        "pricingFiles": 459
+      }
+    ],
+    "georgiaRetainedPlanEqualsActiveGreen": true,
+    "georgiaRetainedPlanFileSha256": "16505225f0ce39a3cec1d64ae0779eb89e490ec02a76803c9b5214aae0fc40d1",
+    "georgiaImageUnbound": true,
+    "acceptedImageUnchanged": true,
+    "pythonAstChanges": {
+      "scripts/catalog-next/release-host.py": [
+        "GEORGIA_LOCAL_EXACT_SOURCE_PROOF",
+        "GEORGIA_LOCAL_RETAINED",
+        "GEORGIA_LOCAL_REVIEWED_FILES",
+        "GREEN_LOCAL_EXACT_SOURCE_PROOF",
+        "GREEN_LOCAL_REVIEWED_FILES",
+        "georgia_local_pricing_passed"
+      ],
+      "scripts/catalog-next/korea-data-host.py": [
+        "KOREA_REVIEWED_GEORGIA_SERVING_CHAIN",
+        "KOREA_REVIEWED_GREEN_SERVING_CHAIN"
+      ],
+      "scripts/catalog-next/uae-data-host.py": [
+        "UAE_REVIEWED_GEORGIA_SERVING_CHAIN",
+        "UAE_REVIEWED_SERVING_PAIR"
+      ]
+    },
+    "historicalCode106": {
+      "rows": 69,
+      "manifestMatchesActualReceipt": true,
+      "receiptBytesUnchanged": true
+    }
+  },
+  "reviewedFiles": [
+    {
+      "path": "scripts/catalog-next/green-local-live.mjs",
+      "bytes": 23929,
+      "sha256": "2453576d82e8c7e585b6c5e780e0d149ef1e142a6d6634d490509d8c2faa2187"
+    },
+    {
+      "path": "tests/catalog-next-green-live-runtime.check.mjs",
+      "bytes": 37271,
+      "sha256": "cfbfe3f852ea48ad56e750848c0d6d16d6fb373734fb72f6887eca741bc84599"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-local-live.mjs",
+      "bytes": 25915,
+      "sha256": "021be17e7857c8087365e7b751b81a0cedc9325f45290bf1a467791138c0cf59"
+    },
+    {
+      "path": "tests/catalog-next-georgia-live-flow-runtime.check.mjs",
+      "bytes": 41904,
+      "sha256": "ea0ba55a960a1d0d866302ae433aba54cefa82c507bbe74aed92c8c961124dcc"
+    }
+  ],
+  "greenCorrection": {
+    "behavior": "Restore manifest and complete total validation after each populated Back, in addition to existing generation and URL checks. Retain the visible desktop field failure regression. No navigation, transport, budget, source, runtime or pricing change.",
+    "cases": 79,
+    "passed": true,
+    "actualRuntimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+    "actualRuntimeTree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+    "actualSavedReader": true,
+    "actualPublicGreenOffer": true,
+    "networkRequests": 0,
+    "mutableReads": 0,
+    "realBrowser": false,
+    "reportSha256": "d90499bd0d319363d632738e2118cc514aa17e73b58ea73a0cf2391b6f3b65c0"
+  },
+  "georgiaCorrection": {
+    "version": 1,
+    "kind": "georgia-canonical-entry-controller-fix-v1",
+    "base": "e83bbe8ea720b8e7cfa9f54be993f31728e2aa12",
+    "files": [
+      {
+        "path": "scripts/catalog-next/georgia-local-live.mjs",
+        "bytes": 25915,
+        "sha256": "021be17e7857c8087365e7b751b81a0cedc9325f45290bf1a467791138c0cf59",
+        "baseSha256": "d7a3d6577e1d33801b7679b33f2df0ca6e21b7771855d4fad78e1f5cbad58df6"
+      },
+      {
+        "path": "tests/catalog-next-georgia-live-flow-runtime.check.mjs",
+        "bytes": 41904,
+        "sha256": "ea0ba55a960a1d0d866302ae433aba54cefa82c507bbe74aed92c8c961124dcc",
+        "baseSha256": "70f2163d1268a8dc209fb4d426bdf888162141278dc4ea5099ee086969347b70"
+      }
+    ],
+    "patch": {
+      "path": "/workspace/scratch/f7954861a53f/georgia-c5-canonical-entry-frozen/patch.diff",
+      "bytes": 8621,
+      "sha256": "f61c59ece6ae61c2681d9182029921caf4827414b8197253765f5a30db3153a4"
+    },
+    "productionChange": "Omit redundant market query only from initial /cars/georgia browser URL; preserve exact empty Back equality and API market queries.",
+    "runtime": {
+      "sha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+      "tree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
+      "modified": false
+    },
+    "actualCanonicalCatalogHelper": true,
+    "canonicalSource": {
+      "path": "/workspace/scratch/f7954861a53f/georgia-c5-canonical-entry/source-proof.json",
+      "bytes": 796,
+      "sha256": "75283e106cd5cfdc94a22195257a9fe5f7798a2f847eb19fdd1cc085886a506d"
+    },
+    "regression": {
+      "command": "TMPDIR=/workspace/scratch/f7954861a53f/tmp GEORGIA_LIVE_FLOW_RUNTIME_REPORT=/workspace/scratch/f7954861a53f/georgia-c5-canonical-entry/result.json JSON_STORAGE_DRIVER=local NODE_ENV=test CATALOG_LIVE_RATE_DISABLED=1 node --import tsx tests/catalog-next-georgia-live-flow-runtime.check.mjs /workspace/scratch/f7954861a53f/green-b5-live-runtime",
+      "cases": 99,
+      "passed": 99,
+      "mutableReads": 0,
+      "networkRequests": 0,
+      "report": {
+        "path": "/workspace/scratch/f7954861a53f/georgia-c5-canonical-entry/result.json",
+        "bytes": 114291,
+        "sha256": "ceb60c888071e2b366d5915fcab61a86d02f192286b20a17b801d58e32744113"
+      },
+      "oldObserverNegativeControl": {
+        "scope": "unchanged old observer; import paths rebased only; final fixture selected empty case and actual canonical helper",
+        "expectedFailure": "georgia_local_live_back",
+        "phase": "back",
+        "viewport": 390,
+        "log": {
+          "path": "/workspace/scratch/f7954861a53f/georgia-c5-canonical-entry/old-observer-result.log",
+          "bytes": 1746,
+          "sha256": "417a98be3fdd65853f3e3993c46a6d02e6fc8fe526450b2db6c0afe765a65ec4"
+        }
+      }
+    },
+    "preserved": {
+      "siteBudget": 256,
+      "apiBudget": 32,
+      "elapsedBudgetMs": 240000,
+      "strictEmptyBackUrlEquality": true,
+      "externalYearFrom2025UiFlow": true,
+      "readOnlyFence": true,
+      "identityManifestCountAndPricePredicates": true
+    },
+    "validation": {
+      "syntax": true,
+      "scopedGitDiffCheck": true,
+      "actualC5SourceHelper": true,
+      "browserTransport": "synthetic-offline",
+      "realBrowser": false,
+      "productionAcceptance": false
+    },
+    "restoredRuntime": {
+      "path": "/workspace/scratch/f7954861a53f/green-b5-live-runtime",
+      "sha": "b638952e1c32255b2aa44999894c4712532cdafb",
+      "tree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+      "trackedClean": true
+    },
+    "limits": [
+      "Middleware redirect history is modeled using the exact C5 canonical helper; this is not a real Chromium/HTTP308 run.",
+      "No native release, source collection, runtime, workflow, plan or production state was changed."
+    ]
+  },
+  "selectedRuntimeProductionProof": {
+    "version": 1,
+    "kind": "green-b638-production-root-proof-v1",
+    "controllerSha": "d09ececa9a1e5f5b0d3e34274cae8662ef1c59fb",
+    "invocationSha": "e83bbe8ea720b8e7cfa9f54be993f31728e2aa12",
+    "runId": 47635940967,
+    "jobId": 146039026632,
+    "conclusion": "success",
+    "mode": "exact-runtime-next-production",
+    "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+    "runtimeTree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+    "artifactId": 15981871552,
+    "artifactBytes": 291227,
+    "artifactSha256": "5ca950c71e4a9353d8e6523d28e71884f7c6bf6e45703301805ad8fca4816f1f",
+    "githubDigestMatched": true,
+    "crcVerified": true,
+    "nativeUtf8Bytes": 108683,
+    "nativeUtf8Sha256": "74f0f27d67b363cacff8db87096f88066ebf127b5ad7515a0d00b0d1ab36a3f9",
+    "nativeFinalReportEqualsArtifact": true,
+    "files": [
+      {
+        "path": "green-browser-diagnostic-invocation.json",
+        "bytes": 443,
+        "sha256": "2ab54715547a0d74a6806740b440f5f1659989e6954da8a66a55c9c9a5d2e795"
+      },
+      {
+        "path": "green-live-runtime-flow.json",
+        "bytes": 56970,
+        "sha256": "85f016e800521e0f8b15fc9f393ff5e5c4aa2113848175caae267ff1464ab9ef"
+      },
+      {
+        "path": "green-live-runtime-browser/empty-before-close-0.png",
+        "bytes": 121623,
+        "sha256": "e2571ce9b474484fe22a6a5d9037ebfd2562718c24da29072f36d74bf1b24070",
+        "png": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      {
+        "path": "green-live-runtime-browser/empty-observer.json",
+        "bytes": 1373,
+        "sha256": "5ec57c0d36c2e5325ae006ab08b8a8d80acf0c1792e443f8a545b407b5f67440"
+      },
+      {
+        "path": "green-live-runtime-browser/empty-server.log",
+        "bytes": 265,
+        "sha256": "5ec400c0921bc8808438931ec972ee1e1274bee572508163ff24386a763431bd"
+      },
+      {
+        "path": "green-live-runtime-browser/populated-before-close-0.png",
+        "bytes": 169585,
+        "sha256": "a46e3dee11515451a33d45aac692b319b8cdac469590565a6a9b16b948796d4b",
+        "png": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      {
+        "path": "green-live-runtime-browser/populated-observer.json",
+        "bytes": 1333,
+        "sha256": "70daf99c18b65a9985d581dc6d9df73dd77f7fb6cbb38f9f67ee53c22c351873"
+      },
+      {
+        "path": "green-live-runtime-browser/populated-server.log",
+        "bytes": 265,
+        "sha256": "0529d7caf328d5ed1bbcc2882c7a803222c52d5b8a3c20f5aeb31b90a9fe5d47"
+      },
+      {
+        "path": "green-live-runtime-browser/production-build.log",
+        "bytes": 26232,
+        "sha256": "bee914b29a6f9d3c39b8100b0c7af3ac426e75bfff8871f730e6fb96354570fb"
+      },
+      {
+        "path": "green-live-runtime-browser/report.json",
+        "bytes": 18036,
+        "sha256": "938840ed10908c19176104c2d988a976bcbce3b2b992b58064befffa3dc1999f"
+      }
+    ],
+    "pngFullyDecoded": 2
+  },
+  "productionCases": [
+    {
+      "name": "populated",
+      "passed": true,
+      "siteRequests": 90,
+      "apiRequests": 6,
+      "elapsedMs": 8243,
+      "catalogPage": 1,
+      "detailClickAttempts": 2,
+      "detailHttpResponses": 1,
+      "detailHttpFailures": 0,
+      "emptyFilterChanges": 0,
+      "emptyFilterHttpResponses": 0,
+      "emptyFilterHttpFailures": 0,
+      "documents": 1,
+      "contexts": 1,
+      "pages": 1,
+      "goto": 1,
+      "backs": 2,
+      "transportFailure": null,
+      "lifetimes": [
+        {
+          "started": 111,
+          "settled": 111,
+          "pending": 0,
+          "closing": true,
+          "closed": true,
+          "blockedAfterClose": 2,
+          "drainTimedOut": false,
+          "firstFailure": null
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "passed": true,
+      "siteRequests": 84,
+      "apiRequests": 6,
+      "elapsedMs": 1429,
+      "catalogPage": 1,
+      "detailClickAttempts": 0,
+      "detailHttpResponses": 0,
+      "detailHttpFailures": 0,
+      "emptyFilterChanges": 2,
+      "emptyFilterHttpResponses": 2,
+      "emptyFilterHttpFailures": 0,
+      "documents": 1,
+      "contexts": 1,
+      "pages": 1,
+      "goto": 1,
+      "backs": 2,
+      "transportFailure": null,
+      "lifetimes": [
+        {
+          "started": 84,
+          "settled": 84,
+          "pending": 0,
+          "closing": true,
+          "closed": true,
+          "blockedAfterClose": 0,
+          "drainTimedOut": false,
+          "firstFailure": null
+        }
+      ]
+    }
+  ],
+  "productionProofLimit": "The exact b638 application production build passed before this integration. The added populated Back checks and canonical Georgia entry are controller-only and have focused actual-runtime regressions. The existing code release repeats all mandatory controller/runtime/browser checks before any host publication. A separate current-controller standalone diagnostic also remains available.",
+  "productionAccepted": false,
+  "georgiaRetainedImageBound": false,
+  "sourceRequests": 0,
+  "productionMutations": 0,
+  "responseBodySubstitutions": 0,
+  "limits": {
+    "siteRequests": 256,
+    "apiRequests": 32,
+    "elapsedMs": 240000
+  }
+}

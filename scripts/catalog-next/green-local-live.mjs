@@ -243,7 +243,11 @@ export async function runGreenLocalLive({environment=process.env,fetcher=globalT
    catch{need(false,'back');}
    need(backMatches(new URL(page.url())),'back');
    if(!car)await observeEmptyState('','back');
-   else await page.locator('[data-green-generation="'+target.generationId+'"]').first().waitFor({state:'visible'});
+    else{
+     const returned=page.locator('[data-green-generation="'+target.generationId+'"]').first();await returned.waitFor({state:'visible'});
+     need(await returned.getAttribute('data-green-manifest')===target.manifestSha256,'catalog_cut');
+     need(Number(await returned.locator('[data-catalog-total]').first().getAttribute('data-catalog-total'))===first.total,'catalog_count');
+    }
    phase='overflow';need(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow');need(pageErrors===0,'page_error');
   }
   phase='detail_completion';await context.close();need(detailFailures.size===0,'detail_url');need(emptyFailures.size===0,'filter');

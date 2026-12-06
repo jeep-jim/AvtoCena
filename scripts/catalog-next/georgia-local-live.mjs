@@ -149,7 +149,9 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
   need(filtered.total<=first.total&&filtered.items.every(row=>(!filterQuery.has('make')||row.make===car.make)&&(!filterQuery.has('yearFrom')||row.year===car.year)),'filter');report.filterPassed=true;
   phase='browser_import';const playwright=await import(environment.PLAYWRIGHT_MODULE||'playwright'),{chromium}=playwright.chromium?playwright:playwright.default;
   phase='browser_launch';browser=await chromium.launch({headless:true,executablePath:environment.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
-  const catalogQuery=new URLSearchParams({market:'georgia',city:CITY,preparedCut:target.generationId,page:String(catalogPage)});
+  // The country route already identifies Georgia. Middleware removes a
+  // redundant market query before history records the initial catalog URL.
+  const catalogQuery=new URLSearchParams({city:CITY,preparedCut:target.generationId,page:String(catalogPage)});
   const catalogUrl=ORIGIN+'/cars/georgia?'+catalogQuery;
   viewport=390;phase='context';const context=await browser.newContext({viewport:{width:390,height:1000},serviceWorkers:'block'}),page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);
   let pageErrors=0;page.on('pageerror',()=>pageErrors++);

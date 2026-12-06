@@ -96,15 +96,15 @@ try{
     if(kind==='catalog')assert(selector.includes(target.generationId));
     if(kind==='link')selectedLink(selector);
     if(kind==='detail')assert(selector.includes(value.offer.id));
-    if(kind==='empty-field')assert.equal(width===390?dialogOpen:selector.startsWith('form.ac-catalog-filter-panel'),true);
+     if(kind==='empty-field')assert.equal(width===390?dialogOpen:selector.startsWith('form.ac-catalog-filter-panel')&&!fault('empty-hidden-desktop-input'),true);
     trace.push({kind:'visible',view:kind,width});
    },
    locator(next){return locator(next==='[data-catalog-total]'?'total':next==='h1'?'title':next==='.ac-offer-price-panel'?'price':next.includes('article')?'articles':next,next);},
    getByRole(role,options){assert.equal(kind,'empty-dialog');assert.equal(role,'button');assert.deepEqual(options,{name:'Показать автомобили',exact:true});return locator('empty-apply');},
    async getAttribute(name){const value=witness();trace.push({kind:'attribute',name,width});
     if(name==='href'){assert.equal(kind,'link');return selectedLink(selector);}
-    if(name==='data-green-manifest')return scenario==='desktop-manifest'&&width===1440||scenario==='empty-filter-manifest'&&appliedYear||lastNavigationWidth===width&&fault('empty-'+lastNavigation+'-manifest')?'f'.repeat(64):target.manifestSha256;
-    if(name==='data-catalog-total')return String(value.result.total+(scenario==='desktop-total'&&width===1440||scenario==='empty-filter-total'&&appliedYear||lastNavigationWidth===width&&fault('empty-'+lastNavigation+'-total')?1:0));
+     if(name==='data-green-manifest')return scenario==='desktop-manifest'&&width===1440||scenario==='empty-filter-manifest'&&appliedYear||lastNavigationWidth===width&&(fault('empty-'+lastNavigation+'-manifest')||fault('populated-'+lastNavigation+'-manifest'))?'f'.repeat(64):target.manifestSha256;
+     if(name==='data-catalog-total')return String(value.result.total+(scenario==='desktop-total'&&width===1440||scenario==='empty-filter-total'&&appliedYear||lastNavigationWidth===width&&(fault('empty-'+lastNavigation+'-total')||fault('populated-'+lastNavigation+'-total'))?1:0));
     if(name==='data-offer-price-rub')return String(value.offer.preparedGreenCalculation.calculation.totalRub+(scenario==='desktop-price'&&width===1440?1:0));
     assert.fail('unplanned DOM attribute '+name);
    },
@@ -326,6 +326,14 @@ try{
     assert.equal(report.backNavigationPassed,false);assert.equal(report.identityPassed,false);
    }
    if(scenario.startsWith('link-')||scenario==='unhydrated-link')assert.equal(report.detailClickAttempts,0);
+    if(scenario.startsWith('populated-back-')){
+     assert.equal(report.failureDiagnostic.phase,'back');assert.equal(report.failureDiagnostic.viewport,Number(scenario.split('-').at(-1)));
+     assert.equal(driver.trace.filter(row=>row.kind==='back').length,scenario.endsWith('-390')?1:2);
+    }
+    if(scenario==='empty-hidden-desktop-input'){
+     assert.equal(report.failureDiagnostic.phase,'empty_filter_navigation');assert.equal(report.failureDiagnostic.viewport,1440);
+     assert.equal(driver.trace.filter(row=>row.kind==='empty-fill').length,1);assert.equal(driver.trace.filter(row=>row.kind==='back').length,1);
+    }
   }
   else{
    const populated=saved.manifest.rows!==0;
@@ -338,8 +346,8 @@ try{
    if(scenario==='page-two-priced')assert.equal(report.detailCase,'priced');
    const navigation=driver.trace.filter(row=>['goto','click','filter','back','resize'].includes(row.kind));
    assert.deepEqual(navigation.map(row=>[row.kind,row.width]),[['goto',390],[populated?'click':'filter',390],['back',390],['resize',1440],[populated?'click':'filter',1440],['back',1440]]);
-   assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-catalog-total').map(row=>row.width),populated?[390,1440]:[390,390,390,1440,1440,1440]);
-   assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-green-manifest').map(row=>row.width),populated?[390,1440]:[390,390,390,1440,1440,1440]);
+    assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-catalog-total').map(row=>row.width),populated?[390,390,1440,1440]:[390,390,390,1440,1440,1440]);
+    assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-green-manifest').map(row=>row.width),populated?[390,390,1440,1440]:[390,390,390,1440,1440,1440]);
    if(!populated){assert.deepEqual(driver.trace.filter(row=>row.kind==='empty-open'||row.kind==='empty-apply').map(row=>[row.kind,row.width]),[['empty-open',390],['empty-apply',390]]);
     assert.deepEqual(driver.trace.filter(row=>row.kind==='empty-fill').map(row=>[row.width,row.value]),[[390,'2007'],[1440,'2007']]);
     assert.deepEqual(driver.trace.filter(row=>row.kind==='filter-settled').map(row=>[row.width,row.year]),[[390,'2007'],[390,''],[1440,'2007'],[1440,'']]);}
@@ -379,6 +387,7 @@ print('passed')
   await runCase(scenario,{saved:empty,errorCode:'green_local_live_filter'});
  for(const scenario of ['empty-unhydrated-open','empty-unhydrated-input'])
   await runCase(scenario,{saved:empty,errorCode:'green_local_live_operation_failed'});
+  await runCase('empty-hidden-desktop-input',{saved:empty,errorCode:'green_local_live_operation_failed'});
  for(const scenario of ['empty-unsettled','empty-stale-filter'])await runCase(scenario,{saved:empty,errorCode:'green_local_live_filter'});
  await runCase('empty-overlay-close-after-filter',{saved:empty,errorCode:'green_local_live_back'});
  for(const width of [390,1440]){
@@ -392,6 +401,10 @@ print('passed')
  for(const scenario of ['empty-back-filter','empty-back-missing-page'])await runCase(scenario,{saved:empty,errorCode:'green_local_live_back'});
  await runCase('priced');await runCase('empty',{saved:empty});await runCase('page-two-priced',{saved:pageTwo});
  await runCase('mobile-back-url-pending');await runCase('desktop-back-url-pending');
+  for(const width of [390,1440]){
+   await runCase('populated-back-manifest-'+width,{errorCode:'green_local_live_catalog_cut'});
+   await runCase('populated-back-total-'+width,{errorCode:'green_local_live_catalog_count'});
+  }
  for(const scenario of ['desktop-back-detail','desktop-back-canonical-detail','desktop-back-wrong-cut','desktop-back-foreign-origin','desktop-back-wrong-city','desktop-back-wrong-page'])
   await runCase(scenario,{errorCode:'green_local_live_back'});
  for(const scenario of ['link-wrong-cut','link-wrong-city','link-foreign-origin','link-duplicate-query','link-id-prefix',

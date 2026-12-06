@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "kind": "green-b5-production-browser-passed-v1",
+  "controllerSha": "ef4a7b03db9afa85206e2f29d69e76d13be56957",
+  "invocationSha": "8aa1107626dd818109a1d720c7c7bb85c61ec392",
+  "runId": 47635722377,
+  "jobId": 146038301158,
+  "attempt": 1,
+  "workflowRunNumber": 4,
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47635722377/job/146038301158",
+  "conclusion": "success",
+  "finishedAt": "2026-12-06T09:59:58.640Z",
+  "runtimeSha": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+  "runtimeTree": "bcdfbc9850be1b215dc161872cc7003cc271192f",
+  "mode": "exact-runtime-next-production",
+  "stage": "complete",
+  "passed": true,
+  "productionAcceptance": false,
+  "publicationAuthority": false,
+  "sourceLevelLayoutTests": {
+    "tests": 9,
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0
+  },
+  "actualObjectClientTests": {
+    "tests": 9,
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0
+  },
+  "cases": [
+    {
+      "name": "populated",
+      "passed": true,
+      "emptyComplete": false,
+      "detailCase": "priced",
+      "siteRequests": 91,
+      "apiRequests": 6,
+      "elapsedMs": 8698,
+      "contexts": 1,
+      "pages": 1,
+      "initialViewport": {
+        "width": 390,
+        "height": 1000
+      },
+      "resizes": [
+        {
+          "width": 1440,
+          "height": 1000
+        }
+      ],
+      "goto": 1,
+      "backs": 2,
+      "documents": 1,
+      "detailClickAttempts": 2,
+      "detailHttpResponses": 1,
+      "detailHttpFailures": 0,
+      "flags": {
+        "catalogPassed": true,
+        "filterPassed": true,
+        "paginationPassed": true,
+        "sameCityDetailPassed": true,
+        "identityPassed": true,
+        "readOnlyBrowserFence": true,
+        "generationPinnedPassed": true,
+        "backNavigationPassed": true
+      },
+      "staticRequests": 63,
+      "uniqueStaticPaths": 63,
+      "repeatedStaticRequests": 0,
+      "traceRowsOmitted": 0,
+      "transportFailure": null,
+      "lifetimes": [
+        {
+          "started": 110,
+          "settled": 110,
+          "pending": 0,
+          "closing": true,
+          "closed": true,
+          "blockedAfterClose": 0,
+          "drainTimedOut": false,
+          "firstFailure": null
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "passed": true,
+      "emptyComplete": true,
+      "detailCase": "not_applicable_complete_empty",
+      "siteRequests": 84,
+      "apiRequests": 6,
+      "elapsedMs": 1978,
+      "contexts": 1,
+      "pages": 1,
+      "initialViewport": {
+        "width": 390,
+        "height": 1000
+      },
+      "resizes": [
+        {
+          "width": 1440,
+          "height": 1000
+        }
+      ],
+      "goto": 1,
+      "backs": 2,
+      "documents": 1,
+      "detailClickAttempts": 0,
+      "detailHttpResponses": 0,
+      "detailHttpFailures": 0,
+      "flags": {
+        "catalogPassed": true,
+        "filterPassed": true,
+        "paginationPassed": true,
+        "sameCityDetailPassed": null,
+        "identityPassed": true,
+        "readOnlyBrowserFence": true,
+        "generationPinnedPassed": true,
+        "backNavigationPassed": true
+      },
+      "staticRequests": 49,
+      "uniqueStaticPaths": 49,
+      "repeatedStaticRequests": 0,
+      "traceRowsOmitted": 0,
+      "transportFailure": null,
+      "lifetimes": [
+        {
+          "started": 84,
+          "settled": 84,
+          "pending": 0,
+          "closing": true,
+          "closed": true,
+          "blockedAfterClose": 0,
+          "drainTimedOut": false,
+          "firstFailure": null
+        }
+      ]
+    }
+  ],
+  "rootVerification": {
+    "version": 1,
+    "kind": "green-production-diag4-root-integrity-v1",
+    "runId": 47635722377,
+    "jobId": 146038301158,
+    "controllerSha": "ef4a7b03db9afa85206e2f29d69e76d13be56957",
+    "invocationSha": "8aa1107626dd818109a1d720c7c7bb85c61ec392",
+    "artifactId": 15981419529,
+    "artifactBytes": 309812,
+    "artifactSha256": "906dbdb8d61d5d4e4751fca971ff48627615083b29e393db7e8b7165a5757c5f",
+    "githubMetadataDigestMatched": true,
+    "zipCrcVerified": true,
+    "files": [
+      {
+        "path": "green-production-browser-diagnostic-invocation.json",
+        "bytes": 434,
+        "sha256": "3a861d04b808b4ea0b9d12c37e8c457a93f0a394ce17fcb7ebb38db789f7e73d"
+      },
+      {
+        "path": "green-production-browser-dependencies.json",
+        "bytes": 165,
+        "sha256": "467f86f6b32370014930a7870234059fdcfc1660fc94870173ba14fc4d6ae478"
+      },
+      {
+        "path": "green-prepared-layout.log",
+        "bytes": 1388,
+        "sha256": "d9b988530db593a3be3de116cea4759056028382e997eabb0c1f0ad68dc4316b"
+      },
+      {
+        "path": "green-production-browser/empty-before-close-0.png",
+        "bytes": 121077,
+        "sha256": "5187b73371b524e944ab35731096289c3b248f7197540e09919b2277f2cf602e",
+        "png": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      {
+        "path": "green-production-browser/empty-observer.json",
+        "bytes": 1293,
+        "sha256": "46a8b0d57b19bd1eba5ae03395fdcfe1929c5c5d4215de78ff40800b189a861f"
+      },
+      {
+        "path": "green-production-browser/empty-server.log",
+        "bytes": 145,
+        "sha256": "3761083b6980eeb5a3d53a095740543cb967255c70158c77597800508a121c2f"
+      },
+      {
+        "path": "green-production-browser/populated-before-close-0.png",
+        "bytes": 169587,
+        "sha256": "fe5a80c5db4386ef02ac79aba12efc9b22b3c3cc5fa048f076263abcadb96334",
+        "png": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      {
+        "path": "green-production-browser/populated-observer.json",
+        "bytes": 1253,
+        "sha256": "d88ed179414ddf421d32a21f687132353bc7e2e07a426ba37f30694413aee4fa"
+      },
+      {
+        "path": "green-production-browser/populated-server.log",
+        "bytes": 145,
+        "sha256": "7f689b39a89f868b7eae7c18f802d4a586b35080d7339c3096076ed912f019b0"
+      },
+      {
+        "path": "green-production-browser/production-assets.json",
+        "bytes": 8417,
+        "sha256": "03843686b2f6c5535e920913f0c3452504fe65ef37f3427394f64fa0dd168ace"
+      },
+      {
+        "path": "green-production-browser/production-build.log",
+        "bytes": 26232,
+        "sha256": "53ed8935795a1927d0381d3b902e427416a0da49e44a6c6452924d9d74537311"
+      },
+      {
+        "path": "green-production-browser/report.json",
+        "bytes": 175398,
+        "sha256": "437623252e5af769388a3ab77c5a62de4b395de8a80fe8285e34ad488d91c0fe"
+      }
+    ],
+    "nativeUtf8Bytes": 152834,
+    "nativeUtf8Sha256": "c2fe61ffcd408e4cb4010a5744c625407fd19061286206394a0ee41fc846427d",
+    "nativeFinalReportEqualsArtifact": true,
+    "pngFullyDecoded": 2,
+    "pngVisuallyInspected": 2
+  },
+  "strictObjectStore": {
+    "readOnly": true,
+    "productionStorageAuthority": false,
+    "closed": true,
+    "firstFailure": null,
+    "counts": {
+      "requests": 3,
+      "get": 3,
+      "head": 0,
+      "found": 0,
+      "missing": 3,
+      "notModified": 0,
+      "refused": 0,
+      "mutationAttempts": 0,
+      "omitted": 0
+    }
+  },
+  "finalImmutableInputChecksPassed": true,
+  "sourceRequests": 0,
+  "productionMutations": 0,
+  "responseBodySubstitutions": 0,
+  "siteBudget": 256,
+  "apiBudget": 32,
+  "elapsedBudgetMs": 240000,
+  "emptyDocumentCountIsObservationOnly": true,
+  "code111RequestCompositionEstablished": false,
+  "next": "Historical successful a467 production-build proof. Current selected b638/21abb candidates and controller integration are covered separately by 2026-12-06-prepared-city-integration.json. This result is not their production acceptance.",
+  "isSelectedRuntime": false
+}

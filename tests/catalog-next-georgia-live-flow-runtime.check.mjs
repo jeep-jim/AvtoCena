@@ -1,4 +1,4 @@
-/** Complete observer control-flow regression against the exact C4 SQLite
+/** Complete observer control-flow regression against the exact C5 SQLite
  * reader and public Georgia API DTO. Browser transport/DOM witnesses below are
  * explicit offline traces, not Chromium or production acceptance evidence.
  * The separate real-component browser gate exercises rendering/hydration. */
@@ -32,6 +32,15 @@ try{
  const {georgiaPreparedInitialScenario}=await import(runtimeFile('apps/web/lib/catalog/georgia-detail-presentation.ts'));
  const {isSellerPricedOffer}=await import(runtimeFile('apps/web/lib/catalog/seller-price-contract.ts'));
  const {offerCardPath}=await import(runtimeFile('apps/web/lib/catalog/offer-url.ts'));
+ const {canonicalCatalogHref}=await import(runtimeFile('apps/web/lib/catalog/catalog-routes.ts'));
+ const canonicalCatalogSourceSha256=hash(await fs.readFile(path.join(runtimeRoot,'apps/web/lib/catalog/catalog-routes.ts')));
+ for(const page of ['1','2']){
+  const params={city:CITY,preparedCut:'gen_georgia_20_1',page};
+  const canonical='/cars/georgia?'+new URLSearchParams(params);
+  assert.equal(canonicalCatalogHref(canonical),canonical,'the observer entry must not need a middleware redirect');
+  assert.equal(canonicalCatalogHref('/cars/georgia?'+new URLSearchParams({market:'georgia',...params})),canonical,
+   'the actual C5 helper removes the old redundant market before browser history');
+ }
  const {dealerBrowsingHref}=await import(runtimeFile('apps/web/lib/dealers/browsing-context.ts'));
  cleanups.push(()=>resetCatalogReadCachesForTests());
  const {getJsonStorage}=await import(runtimeFile('apps/web/lib/data.ts'));
@@ -257,7 +266,13 @@ try{
    locator(selector){return locator(selector.includes('a[data-intent-prefetch')?'link':selector.startsWith('[data-georgia-generation')?'catalog':selector.startsWith('main[')?'detail':
     selector.includes('ac-filter-more-button')?'empty-open':selector.includes('input[aria-label="Год: от"]')?'empty-field':
     selector.includes('button[aria-label="Свернуть фильтры"]')?'empty-close':selector.startsWith('form.ac-mobile-filter-sheet')?'empty-dialog':selector,selector);},
-   async goto(url){history.push({url,document:true});return navigate(url,'goto');},
+   async goto(url){
+    const requested=new URL(url),canonical=new URL(canonicalCatalogHref(requested.pathname+requested.search),requested.origin).href;
+    // The real middleware sends308, then Playwright goto resolves the final
+    // document200. Its history entry contains that canonical destination.
+    if(canonical!==url)trace.push({kind:'initial-canonical-redirect',width,status:308});
+    history.push({url:canonical,document:true});return navigate(canonical,'goto');
+   },
    async goBack(){
     assert(history.length>=2);const departure=history.pop(),previous=current,response=await navigate(history.at(-1).url,'back',{document:departure.document});
     // Model a traversal whose navigation promise settles before the browser
@@ -275,6 +290,7 @@ try{
      },0);});
     }
     if(emptyFault('empty-back-year-retained'))current=lastEmptyUrl;
+    if(emptyFault('empty-back-extra-market')){const wrong=new URL(current);wrong.searchParams.set('market','georgia');current=wrong.href;}
     if(width===1440){
      if(scenario==='empty-back-filter')current=lastEmptyUrl;
      if(scenario==='desktop-back-detail')current=previous;
@@ -376,6 +392,7 @@ try{
   else{
    const populated=saved.manifest.rows!==0;
    assert.equal(report.passed,true);assert.equal(report.siteRequests,populated?assetsPerNavigation+18:assetsPerNavigation+10);assert.equal(report.apiRequests,6);
+   assert.equal(driver.trace.filter(row=>row.kind==='initial-canonical-redirect').length,0,'the initial observer URL must already be canonical');
    assert.equal(report.browserRequests.document,1);
    assert.equal(report.detailClickAttempts,populated?2:0);assert.equal(report.detailHttpResponses,populated?1:0);
    assert.equal(report.detailHttpFailures,0);
@@ -414,6 +431,7 @@ print('passed')
     generationManifestSha256:oracle.generationManifestSha256,georgiaTarget:target},oracleSha256:hash(oracleBytes),rows:saved.manifest.rows,expected:!errorCode}),
    encoding:'utf8',timeout:30000}).trim(),'passed');
   cases.push({scenario,passed:true,rows:saved.manifest.rows,syntheticPaginationPermutation:scenario==='page-two-priced',syntheticAssetsPerDocument:assetsPerNavigation,apiRequests:report.apiRequests,siteRequests:report.siteRequests,
+   initialCanonicalRedirects:driver.trace.filter(row=>row.kind==='initial-canonical-redirect').length,
    catalogPage:report.catalogPage,detailClickAttempts:report.detailClickAttempts,detailHttpResponses:report.detailHttpResponses,
    detailHttpFailures:report.detailHttpFailures,browserRequests:report.browserRequests,
    emptyFilterAttempts:report.emptyFilterAttempts,emptyFilterHttpResponses:report.emptyFilterHttpResponses,emptyFilterHttpFailures:report.emptyFilterHttpFailures,
@@ -440,7 +458,7 @@ print('passed')
  await runCase('empty-overlay-close-late',{saved:empty,errorCode:'georgia_local_live_back'});
  const emptyFailures=[
   ...['empty-input-no-commit','empty-filter-duplicate-cut','empty-filter-unexpected-key','empty-filter-unacknowledged','empty-filter-stale-year'].map(scenario=>[scenario,'georgia_local_live_filter']),
-  ...['empty-back-year-retained','empty-back-unacknowledged','empty-back-stale-year'].map(scenario=>[scenario,'georgia_local_live_back']),
+  ...['empty-back-year-retained','empty-back-extra-market','empty-back-unacknowledged','empty-back-stale-year'].map(scenario=>[scenario,'georgia_local_live_back']),
   ['empty-back-manifest','georgia_local_live_catalog_cut'],
   ...['empty-filter-cards','empty-back-total','empty-back-cards'].map(scenario=>[scenario,'georgia_local_live_catalog_count']),
  ];
@@ -467,6 +485,7 @@ print('passed')
  const report={version:1,kind:'georgia-live-runtime-flow-v1',mode:'synthetic-offline-runtime-fixture',
   runtimeSha:GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,runtimeTree:GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeTree,passed:true,
   actualSavedReader:true,actualPublicOffer:true,jsonBoundary:true,realBrowser:false,productionAcceptance:false,
+  actualCanonicalCatalogHelper:true,canonicalCatalogSourceSha256,syntheticInitialMiddlewareRedirect:true,
   syntheticOverlayBackHistory:true,
   syntheticPaginationPermutationCases:['page-two-priced'],
   syntheticAssetsPerDocumentDefault:42,syntheticDetailChunks:8,siteBudget:256,apiBudget:32,elapsedBudgetMs:240000,mutableReads,networkRequests,cases};
