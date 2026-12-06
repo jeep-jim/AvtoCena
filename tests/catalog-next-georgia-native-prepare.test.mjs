@@ -66,11 +66,25 @@ test('preparation keeps fixed2015 and accepted pricing; unbound bootstrap cannot
  assert.throws(()=>validateGeorgiaPreparationPlan({...plan,minimumYear:2020}),/plan/);
  assert.throws(()=>validateGeorgiaPreparationPlan({...plan,encyclopedia:{...plan.encyclopedia,expectedIndexDigest:'b'.repeat(64)}}),/plan/);
  const ref=sourceReference();assert.equal(validateGeorgiaSourceReference(ref),ref);
- assert.equal(validateGeorgiaPreparationPlan({...plan,bootstrapSource:ref}).bootstrapSource,ref);
+ const completePlan={...plan,bootstrapSource:ref};delete completePlan.sourceMode;
+ assert.equal(validateGeorgiaPreparationPlan(completePlan).bootstrapSource,ref);
  for(const patch of [{providerReferences:ref.providerReferences.slice(0,1)},
   {providerReferences:[ref.providerReferences[1],ref.providerReferences[0]]},
   {providerReferences:[ref.providerReferences[0],{...ref.providerReferences[1],sourceRoot:ref.providerReferences[0].sourceRoot}]},
   {providerReferences:[ref.providerReferences[0],{...ref.providerReferences[1],collectionSha256:'missing'}]},
   {sourceCount:-1},{identity:{...ref.identity,runId:'../other'}}])
   assert.throws(()=>validateGeorgiaSourceReference({...ref,...patch}),/(source_reference|provider_reference|provider_source_scope|identity)/);
+});
+test('preparation accepts each explicit source mode and rejects both mismatched reference pairs',async()=>{
+ const plan=await readGeorgiaPreparationPlan(root),complete={...plan,bootstrapSource:sourceReference()};delete complete.sourceMode;
+ const provider=complete.bootstrapSource.providerReferences[0];
+ const preserving={...plan,sourceMode:'provider-preserving',bootstrapSource:{...complete.bootstrapSource,
+  version:2,kind:'georgia-provider-preserving-reference-v2',providerReferences:[{...provider,
+   sourceRoot:provider.sourceRoot+'providers/'+provider.sourceId+'/'}]}};
+ assert.equal(validateGeorgiaPreparationPlan(complete),complete);
+ assert.equal(validateGeorgiaPreparationPlan(preserving),preserving);
+ assert.throws(()=>validateGeorgiaPreparationPlan({...complete,sourceMode:'provider-preserving'}),/plan_source_mode/);
+ const missingMode={...preserving};delete missingMode.sourceMode;
+ assert.throws(()=>validateGeorgiaPreparationPlan(missingMode),/plan_source_mode/);
+ assert.throws(()=>validateGeorgiaPreparationPlan({...preserving,sourceMode:'complete'}),/plan_source_mode/);
 });

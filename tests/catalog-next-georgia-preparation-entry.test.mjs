@@ -18,6 +18,8 @@ async function fixture(t,{extra=false}={}) {
  const parent=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-preparation-native-'));t.after(()=>fs.rm(parent,{recursive:true,force:true}));
  const root=path.join(parent,'repo'),eventPath=path.join(parent,'event.json');await fs.mkdir(path.join(root,'.github/market-runs'),{recursive:true});
  const plan=JSON.parse(await fs.readFile(new URL('../'+GEORGIA_PREPARATION_PLAN,import.meta.url),'utf8'));
+ // This fixture supplies a complete v1 source even when the active plan uses preserving v2.
+ delete plan.sourceMode;
  plan.bootstrapSource={identity:{runId:'31',attempt:'1',revision:'a'.repeat(40)},collectionSha256:'b'.repeat(64),sourceObservedAt:'2026-12-05T14:00:00.000Z',sourceCount:51,providerReferences:[{sourceId:'autopapa_georgia_open',identity:{runId:'32',attempt:'1',revision:'c'.repeat(40)},sourceRoot:'catalog/market-rebuild/v1/georgia/runs/32/1/source/',collectionSha256:'d'.repeat(64)},{sourceId:'myauto_georgia_list',identity:{runId:'33',attempt:'1',revision:'e'.repeat(40)},sourceRoot:'catalog/market-rebuild/v1/georgia/runs/33/1/source/',collectionSha256:'f'.repeat(64)}]};
  await fs.mkdir(path.dirname(path.join(root,GEORGIA_PREPARATION_PLAN)),{recursive:true});await fs.writeFile(path.join(root,GEORGIA_PREPARATION_PLAN),JSON.stringify(plan));
  await git(root,'init','-q','--initial-branch=main');await fs.writeFile(path.join(root,'reviewed.txt'),'synthetic-reviewed\n');

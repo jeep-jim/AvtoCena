@@ -105,6 +105,8 @@ export async function georgiaEntryFixture(t,{bootstrap=true,ageHours=0,operation
   async remove(key,condition){scope.immutable(key);await hooks.remove?.(key);const row=objects.get(key);assert.equal(row?.etag,condition.ifMatch);
    objects.delete(key);deleted.push(key);events.push({kind:'delete',key});return {removed:true,absent:true};}};
  const preparationPlan=JSON.parse(await fs.readFile(path.join(repo,'.github/operations/catalog-next/georgia-preparation-plan.json')));
+ // The base fixture below creates both complete v1 providers; preserving cases opt in explicitly.
+ delete preparationPlan.sourceMode;
  const plan={version:1,market:'georgia',minimumYear:2015,intervalHours:48,runtimeSha:loaded.runtimeSha,runtimeTree:loaded.runtimeTree,
   retainedRuntime:'b638952e1c32255b2aa44999894c4712532cdafb',bootstrapReference:null};runtime=plan.retainedRuntime;
  const state=model.createState({storage});
