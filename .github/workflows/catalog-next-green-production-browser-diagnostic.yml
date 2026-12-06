@@ -1,0 +1,97 @@
+name: Diagnose exact Green production assets in an isolated browser
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/catalog-next-green-production-browser-diagnostic.json]
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-green-production-browser-diagnostic
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Verify the exact diagnostic invocation before dependency setup
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {verifyReadonlyInvocation} from './scripts/lib/readonly-marker-invocation.mjs';
+          assert.equal(process.env.GITHUB_WORKFLOW_REF,'jeep-jim/AvtoCena/.github/workflows/catalog-next-green-production-browser-diagnostic.yml@refs/heads/main');
+          assert.equal(process.env.GITHUB_JOB,'diagnose');
+          assert.equal(process.env.GITHUB_EVENT_NAME,'push');
+          const invocation=verifyReadonlyInvocation({root:process.cwd(),markerPath:'.github/market-runs/catalog-next-green-production-browser-diagnostic.json',operation:'diagnose-green-production-browser-v1'});
+          const report={version:1,kind:'green-production-browser-diagnostic-invocation-v1',invocation,productionAcceptance:false,publicationAuthority:false};
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/green-production-browser-diagnostic-invocation.json',JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});
+          console.log(JSON.stringify(report));
+          JS
+      - run: npm ci --no-audit --no-fund
+      - name: Checkout only the frozen B4 application runtime
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d09cf6625293b59ac41e3ba26617ad638d77ad6c
+          path: green-production-diagnostic-runtime
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Prepare Chromium and the pinned optional tracing peer
+        run: |
+          set -euo pipefail
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$GITHUB_WORKSPACE/green-production-diagnostic-runtime/node_modules"
+          npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          mkdir -p node_modules/@opentelemetry/api
+          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
+          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
+          const versions={version:1,kind:'green-production-browser-dependencies-v1',node:process.versions.node,
+            chromium:execFileSync(chrome,['--version'],{encoding:'utf8',timeout:10000}).trim(),
+            playwright:JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/package.json','utf8')).version};
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/green-production-browser-dependencies.json',JSON.stringify(versions,null,2)+'\n',{flag:'wx',mode:0o600});
+          console.log(JSON.stringify(versions));
+          JS
+          node -e "require.resolve('@opentelemetry/api')"
+      # Build and browser run inside a private copy with synthetic local data.
+      # The process network hook permits only loopback; no source, S3, SSH,
+      # production credentials, deployment or market-state capability is given.
+      - name: Build production code and record the unchanged observer request fence
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {verifyReadonlyInvocation} from './scripts/lib/readonly-marker-invocation.mjs';
+          verifyReadonlyInvocation({root:process.cwd(),markerPath:'.github/market-runs/catalog-next-green-production-browser-diagnostic.json',operation:'diagnose-green-production-browser-v1'});
+          JS
+          export TMPDIR="$RUNNER_TEMP"
+          node --check tests/catalog-next-green-production-browser.check.mjs
+          node --import tsx tests/catalog-next-green-production-browser.check.mjs "$GITHUB_WORKSPACE/green-production-diagnostic-runtime" "$RUNNER_TEMP/green-production-browser"
+      - name: Preserve bounded production-build fixture diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: green-production-browser-diagnostic
+          path: |
+            ${{ runner.temp }}/green-production-browser-diagnostic-invocation.json
+            ${{ runner.temp }}/green-production-browser-dependencies.json
+            ${{ runner.temp }}/green-production-browser/report.json
+            ${{ runner.temp }}/green-production-browser/failure.log
+            ${{ runner.temp }}/green-production-browser/*-observer.json
+            ${{ runner.temp }}/green-production-browser/*-server.log
+            ${{ runner.temp }}/green-production-browser/*-before-close-*.png
+            ${{ runner.temp }}/green-production-browser/production-build.log
+            ${{ runner.temp }}/green-production-browser/production-assets.json
+          if-no-files-found: error
+          retention-days: 14
