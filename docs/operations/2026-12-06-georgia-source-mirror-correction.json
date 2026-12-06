@@ -1,10 +1,10 @@
 {
   "version": 1,
   "kind": "georgia-source-mirror-correction-v1",
-  "checkedAtUtc": "2026-12-06T13:22:04.265727Z",
-  "checkedAtKrasnoyarsk": "2026-12-06T20:22:04.265727+07:00",
+  "checkedAtUtc": "2026-12-06T13:42:13Z",
+  "checkedAtKrasnoyarsk": "2026-12-06T20:42:13+07:00",
   "reviewedMainBase": "62c4ac8585f2118451cbcbc6990d01d58b32c31e",
-  "status": "controller correction reviewed locally; native repair and publication pending",
+  "status": "native SOURCE completion verified; C4 publication and Georgia finalization pending",
   "runtime": {
     "sha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
     "tree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
@@ -216,18 +216,275 @@
     "tests/catalog-next-georgia-release-host.test.py": "e2a6174d1a7115ce2cebae60bea05a9fee2c2f4dd6590b64d2eff44a8e4aa423"
   },
   "nextGates": [
-    "required native CI on published controller",
-    "existing Georgia cycle: exact SOURCE completion receipt",
     "separate C4 release with actual acceptance",
     "Georgia finalization and public verification"
   ],
   "boundaries": {
-    "nativeRepairExecuted": false,
+    "nativeRepairExecuted": true,
     "newSourceCollection": false,
     "newPricingPreparation": false,
     "applicationRuntimeChanged": false,
     "localVerificationProviderRequests": 0,
     "localVerificationHostRequests": 0,
-    "localVerificationPrivateStorageRequests": 0
+    "localVerificationPrivateStorageRequests": 0,
+    "nativeSourceCompletionStatus": "prepared_for_code_release",
+    "c4RuntimeAccepted": false,
+    "georgiaDataPublished": false,
+    "generationManifestChanged": false,
+    "newProviderOrHostRequestsByThisDocumentationAudit": 0
+  },
+  "documentationBase": "cfe3520f5c195456dde98f397b05b68748cc749d",
+  "publishedCorrectionController": {
+    "sha": "dcb173b9acf4d755f1f81810162ac146b009c271",
+    "tree": "fa48e73ea9edd47f4bcd3460c33351d385184680",
+    "soleParent": "62c4ac8585f2118451cbcbc6990d01d58b32c31e"
+  },
+  "nativeControllerCi": {
+    "version": 1,
+    "kind": "ci315-exact-c4-native-audit-v1",
+    "runId": 47654740380,
+    "jobId": 146098450264,
+    "attempt": 1,
+    "controller": "dcb173b9acf4d755f1f81810162ac146b009c271",
+    "controllerTree": "fa48e73ea9edd47f4bcd3460c33351d385184680",
+    "status": "success",
+    "outcome": "pass",
+    "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+    "runtimeTree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
+    "codeScope": "catalog-georgia-local-v1",
+    "controllerTests": {
+      "total": 6197,
+      "passed": 6164,
+      "skipped": 33,
+      "failed": 0
+    },
+    "releaseHostPython": {
+      "greenPassed": 17,
+      "georgiaPassed": 28,
+      "failed": 0
+    },
+    "preparedLayout": {
+      "layoutPassed": 5,
+      "leafPassed": 7
+    },
+    "readerSuites": {
+      "passed": 50,
+      "failed": 0,
+      "skipped": 0
+    },
+    "requiredRuntime": {
+      "files": 40,
+      "passed": 323,
+      "failed": 0,
+      "skipped": 0,
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true,
+      "exitCode": 0
+    },
+    "typecheck": {
+      "webPassed": true,
+      "enginePassed": true
+    },
+    "controlledBrowser": {
+      "mode": "controlled-runtime-fixture",
+      "casesPassed": 6,
+      "screenshots": 4,
+      "widths": [
+        390,
+        1440
+      ],
+      "allFunctionalFlagsPassed": true,
+      "externalRequests": 0,
+      "providerAndFxRequests": 0,
+      "reportSha256": "ac4dacbb27e86b382cd2daa9e9dd9b2c9647a4c9ea601cb0932e3adbd25f25eb",
+      "screenshotReceiptHashesVerified": true,
+      "exactControllerPureValidatorPassed": true
+    },
+    "syntheticFlow": {
+      "casesPassed": 99,
+      "realBrowser": false,
+      "productionAcceptance": false,
+      "actualSavedReader": true,
+      "actualPublicOffer": true,
+      "actualCanonicalCatalogHelper": true,
+      "mutableReads": 0,
+      "networkRequests": 0
+    },
+    "syntheticProjection": {
+      "rows": 38,
+      "pythonAdmissionRows": 38,
+      "actualPublicOffer": true,
+      "jsonBoundary": true,
+      "mutableReads": 0,
+      "networkRequests": 0
+    },
+    "artifact": {
+      "id": 15990530157,
+      "bytes": 282940,
+      "sha256": "b6a4cf2f973f0d212172a91b573085c469769051f2088df07aafce9c3acff139",
+      "zipCrcPassed": true,
+      "members": 9,
+      "fullyDecodedPngs": 4
+    },
+    "log": {
+      "bytes": 1001120,
+      "sha256": "e51ec6fc1a3b3bc02099c9daae783a32bb9b9eeb5d69ab09971eb198e9d2c460"
+    },
+    "productionAcceptance": false,
+    "hostOperationsPerformedByAudit": false,
+    "sourceOperationsPerformedByAudit": false,
+    "runNumber": 315,
+    "workflow": ".github/workflows/verify-china-photo-code.yml",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47654740380/job/146098450264",
+    "startedAtUtc": "2026-12-06T13:23:52Z",
+    "nativeMetadataUpdatedAtUtc": "2026-12-06T13:31:24Z",
+    "requiredSteps": [
+      {
+        "name": "Check publication, daily continuity, rollback and unchanged baselines",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 5
+      },
+      {
+        "name": "Checkout and verify the exact isolated code candidate",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 6
+      },
+      {
+        "name": "Select the verified code scope for its required checks",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 7
+      },
+      {
+        "name": "Prepare Chromium for the required runtime browser fixture",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 8
+      },
+      {
+        "name": "Verify saved Georgia catalog and detail with controlled real components",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 9
+      },
+      {
+        "name": "Test the native runtime and every required check for its reviewed scope",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 20
+      },
+      {
+        "name": "Preserve Georgia controlled fixture and actual live evidence",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 59
+      }
+    ],
+    "auditFile": {
+      "bytes": 2400,
+      "sha256": "e46a98395bc9c608ec390a4a3f3c320668d3ffbf365dab01963a6a534ca0c148"
+    }
+  },
+  "nativeSourceCompletion": {
+    "run": {
+      "id": 47655796273,
+      "number": 3,
+      "attempt": 1,
+      "headSha": "cfe3520f5c195456dde98f397b05b68748cc749d",
+      "event": "push",
+      "path": ".github/workflows/catalog-next-georgia-cycle.yml",
+      "jobId": 146101777405,
+      "conclusion": "success",
+      "completedAtUtc": "2026-12-06T13:36:05Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47655796273/job/146101777405"
+    },
+    "marker": {
+      "sha": "cfe3520f5c195456dde98f397b05b68748cc749d",
+      "soleParent": "dcb173b9acf4d755f1f81810162ac146b009c271",
+      "tree": "8e8d60e28538790550afdd6f65376390bda63c36",
+      "markerOnlyDiff": true,
+      "reviewedImplementationUnchangedFrom": "00b8fab52a43a50594bcf657f56173089d1677dd",
+      "hostProgramSha256": "d6250d236cd1498fecfbdf41b96c1ad368236335b8dfb8424d4906c00fcc287e"
+    },
+    "artifact": {
+      "id": 15990157436,
+      "name": "catalog-next-georgia-cycle",
+      "zipBytes": 1180,
+      "zipSha256": "4d781c07661468ffbc326d7adc94e913c8dd50949b5671183e0e80962a95a0f4",
+      "reportBytes": 1433,
+      "reportSha256": "4e8019ec6bcdf90582066b3be8ea408f8d2b7ddf1d2753c605e190c4a7a7accb",
+      "logBytes": 38683,
+      "logSha256": "a95eb13b117a3564aaec984c63cb0004483e99158cadf56706dfeb9bbd6b47a2",
+      "apiZipDigestVerified": true,
+      "zipCrcVerified": true,
+      "safePathsVerified": true,
+      "reportSidecarVerified": true,
+      "reportExactlyMatchesNativeLog": true
+    },
+    "nativeGate": {
+      "javascriptPassed": 94,
+      "pythonPassed": 28,
+      "failed": 0,
+      "skipped": 0
+    },
+    "report": {
+      "version": 1,
+      "kind": "georgia-native-cycle-report-v1",
+      "market": "georgia",
+      "invocation": {
+        "version": 1,
+        "event": "push",
+        "sourceSha": "cfe3520f5c195456dde98f397b05b68748cc749d",
+        "approvedSourceSha": "dcb173b9acf4d755f1f81810162ac146b009c271",
+        "markerPath": ".github/market-runs/catalog-next-georgia-cycle.json",
+        "action": "cycle"
+      },
+      "owner": {
+        "runId": "47655796273",
+        "attempt": "1",
+        "revision": "cfe3520f5c195456dde98f397b05b68748cc749d"
+      },
+      "minimumYear": 2015,
+      "intervalHours": 48,
+      "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+      "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "completed": true,
+      "published": false,
+      "status": "prepared_for_code_release",
+      "sourceRequests": 0,
+      "officialFxRequests": 0,
+      "pricingInputReads": 0,
+      "restoredGenerations": 0,
+      "preparedGenerations": 0,
+      "hostSessions": 1,
+      "sourceSshSessions": 0,
+      "sourceProviderSessions": 0,
+      "sourceLeaseChecks": 0,
+      "runtimeChanged": false,
+      "leaseReleased": true,
+      "sourceFileVerified": true,
+      "sourceFileAdded": true,
+      "sourceFileAlreadyPresent": false,
+      "sourceFileBytes": 4360,
+      "generationId": "gen_georgia_47642613918_1",
+      "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
+      "sourceFileSha256": "75affb7f9748b1cd3b3960bb85cd16626f72582708f879666bc4f7b28cf11627",
+      "finishedAt": "2026-12-06T13:36:03.069Z"
+    },
+    "boundaries": {
+      "samePreparedGenerationAndManifest": true,
+      "actualSourceFileBytesReadByThisAudit": false,
+      "sourceDescriptorBoundByNativeHostChecks": true,
+      "nativeHostChecksPreserve": "Both locks, exact dormant retained runtime and pointer, all seven files, original journal; no-replace source addition with exact bytes/SHA from pinned manifest.",
+      "c4RuntimeAccepted": false,
+      "georgiaDataPublished": false,
+      "newProviderOrHostRequestsByAudit": 0
+    },
+    "auditFile": {
+      "bytes": 3605,
+      "sha256": "a4d5970f9601945b0cad7fdbf742ae138c4fdd31ea543bbd425ffc5733ee874a"
+    }
   }
 }
