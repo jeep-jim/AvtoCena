@@ -31,6 +31,9 @@ test('bootstrap restores the pinned complete archive, then accepts on the servin
  assert.equal(first.restoredGenerations,1);assert.equal(first.preparedGenerations,0);assert.equal(first.sourceRequests+first.officialFxRequests,0);
  assert.equal(first.generationId,f.prior.reference.generationId);assert.equal((await f.state.read('accepted')).found,false);
  const repeat=await run(f,args);assert.equal(repeat.completed,true);assert.equal(repeat.restoredGenerations,0);
+ assert.equal(repeat.sourceFileVerified,true);assert.equal(repeat.sourceFileAdded,false);
+ assert.equal(repeat.sourceFileAlreadyPresent,true);assert.equal(repeat.sourceFileBytes,100);
+ assert.equal(repeat.sourceFileSha256,'d'.repeat(64));
  const preparedIntent=await f.state.read('intent');
  f.setRuntime(f.plan.runtimeSha);
  for(const event of ['push','schedule']){
@@ -56,6 +59,19 @@ test('bootstrap restores the pinned complete archive, then accepts on the servin
  assert.deepEqual((await f.state.read('accepted')).value.current,f.prior.reference);
  assert.equal(finalized.sourceRequests+finalized.officialFxRequests+finalized.preparedGenerations,0);
  assert.doesNotMatch(JSON.stringify({first,repeat,finalized,progress}),/synthetic-key|synthetic-secret|never-report-private/);
+});
+
+test('dormant SOURCE completion rechecks exact native invocation after observe before its write RPC',async t=>{
+ const f=await georgiaEntryFixture(t),never=()=>assert.fail('saved bootstrap must not collect, reprice or fetch FX');
+ const initial=await run(f,{capture:never,prepare:never,request:never});assert.equal(initial.status,'prepared_for_code_release');
+ const intent=await f.state.read('intent'),start=f.events.length;
+ f.hooks.host=async method=>{if(method==='observe')await fs.appendFile(path.join(f.root,f.cycle.GEORGIA_CYCLE_PLAN),'\n');};
+ const result=await run(f,{capture:never,prepare:never,request:never});
+ assert.equal(result.completed,false);assert.equal(result.published,false);assert.equal(result.leaseReleased,true);
+ assert.equal(result.errorCode,'georgia_cycle_native_git_unverified');
+ assert.equal(f.events.slice(start).some(row=>row.kind==='host'&&row.method==='complete_bootstrap_source'),false);
+ assert.equal(result.sourceRequests+result.officialFxRequests+result.pricingInputReads+result.restoredGenerations+result.preparedGenerations,0);
+ assert.deepEqual(await f.state.read('intent'),intent);assert.equal((await f.state.read('accepted')).found,false);
 });
 
 test('missing bootstrap proof blocks manual publication; the schedule waits before host or source access',async t=>{

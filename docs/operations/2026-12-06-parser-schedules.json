@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "kind": "parser-schedules-readonly-checkpoint-v1",
+  "observedAtUtc": "2026-12-06T12:35:45Z",
+  "observedAtKrasnoyarsk": "2026-12-06T19:35:45+07:00",
+  "mainSha": "62c4ac8585f2118451cbcbc6990d01d58b32c31e",
+  "mainTree": "96f36637ad61a3431242319279bada0e7331c002",
+  "status": "active_and_configured; post-finalization scheduled execution unobserved",
+  "workflows": [
+    {
+      "market": "green",
+      "workflowId": 442168247,
+      "path": ".github/workflows/catalog-next-green-cycle.yml",
+      "state": "active",
+      "apiUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/workflows/442168247",
+      "cron": "41 * * * *",
+      "intervalHours": 72,
+      "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+      "generationId": "gen_green_47547575888_1",
+      "manifestSha256": "221526dcc88b5230c96785b6245424e272fe02caac3581ea90c39577a2a42a30",
+      "dueAt": "2026-12-08T14:47:58.129Z",
+      "dueAtKrasnoyarsk": "2026-12-08T21:47:58.129+07:00",
+      "dueAtEvidence": "calculated_from_accepted_source; actual scheduled not_due report not observed",
+      "evidence": "docs/operations/2026-12-06-green-code113.json",
+      "workflowCodeUrl": "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/.github/workflows/catalog-next-green-cycle.yml",
+      "planCodeUrl": "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/.github/operations/catalog-next/green-cycle-plan.json"
+    },
+    {
+      "market": "georgia",
+      "workflowId": 442565726,
+      "path": ".github/workflows/catalog-next-georgia-cycle.yml",
+      "state": "active",
+      "apiUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/workflows/442565726",
+      "cron": "43 * * * *",
+      "intervalHours": 48,
+      "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+      "generationId": "gen_georgia_47642613918_1",
+      "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
+      "dueAt": "2026-12-08T10:42:25.698Z",
+      "dueAtKrasnoyarsk": "2026-12-08T17:42:25.698+07:00",
+      "dueAtEvidence": "planned_from_prepared_source; actual finalization not claimed by this checkpoint",
+      "evidence": "docs/operations/2026-12-06-georgia-preparation2.json",
+      "workflowCodeUrl": "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/.github/workflows/catalog-next-georgia-cycle.yml",
+      "planCodeUrl": "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/.github/operations/catalog-next/georgia-cycle-plan.json"
+    }
+  ],
+  "elapsedHoursGate": {
+    "constants": {
+      "green": 72,
+      "georgia": 48
+    },
+    "anchor": "accepted.current.sourceObservedAt",
+    "calculation": "dueAt = sourceObservedAt + intervalHours * 60 * 60 * 1000; due = now >= dueAt",
+    "preparedIntent": "reconcile_intent before collection",
+    "beforeDue": "not_due with nextDueAt",
+    "scheduledBeforeInitialPublication": "awaiting_initial_publication without bootstrap collection",
+    "reprocessingAdvancesObservationDate": false,
+    "cadenceCodeUrl": "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/scripts/catalog-next/parser-market-cadence.mjs",
+    "cycleCodeUrl": "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/scripts/catalog-next/parser-market-cycle.mjs",
+    "entryCodeUrls": [
+      "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/scripts/catalog-next/green-cycle-entry.mjs",
+      "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/scripts/catalog-next/georgia-cycle-entry.mjs"
+    ]
+  },
+  "actualScheduledObservation": {
+    "checkedAtUtc": "2026-12-06T12:34:50Z",
+    "apiUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?per_page=100&page=1",
+    "pagesRead": 1,
+    "returnedRuns": 100,
+    "newestCreatedAtUtc": "2026-12-06T12:21:56Z",
+    "oldestCreatedAtUtc": "2026-12-06T07:43:09Z",
+    "sinceGreenFinalizedAtUtc": "2026-12-06T11:37:08.200Z",
+    "visibleRunsCreatedAfterGreenFinalization": 12,
+    "greenOrGeorgiaScheduledRunsAfterThatTime": [],
+    "earlierGeorgiaScheduledRun": {
+      "id": 47640623101,
+      "path": ".github/workflows/catalog-next-georgia-cycle.yml",
+      "createdAt": "2026-12-06T10:50:53Z",
+      "status": "completed",
+      "conclusion": "success",
+      "reportAuditedByThisCheck": false,
+      "provesCurrentCadence": false
+    },
+    "postFinalizationNotDueObserved": false,
+    "nextAutomaticRefreshProved": false,
+    "schedulerFailureEstablished": false
+  },
+  "boundaries": {
+    "workflowStateReadOnly": true,
+    "providerRequests": 0,
+    "siteRequests": 0,
+    "hostRequests": 0,
+    "privateStorageRequests": 0,
+    "dispatches": 0,
+    "workflowEnables": 0,
+    "cancellations": 0,
+    "remoteMutations": 0,
+    "testsRun": 0,
+    "newNetworkRequestsToCreateThisDocument": 0,
+    "currentMarkdownChanged": false
+  }
+}

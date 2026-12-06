@@ -179,7 +179,7 @@ export function georgiaCycleProgress(value){
  const phase=typeof value?.phase==='string'&&/^(?:georgia_|parser_host_|generation_)[a-z_]{1,80}$/.test(value.phase)?value.phase:'georgia_cycle_progress';
  return {phase,...Object.fromEntries(progressFields.filter(key=>natural(value?.[key])).map(key=>[key,value[key]])),
   ...(GEORGIA_PREPARATION_SOURCE_IDS.includes(value?.sourceId)?{sourceId:value.sourceId}:{}),
-  ...(PARSER_INSTALL_FILES.includes(value?.file)?{file:value.file}:{})};
+  ...([...PARSER_INSTALL_FILES,'SOURCE.json'].includes(value?.file)?{file:value.file}:{})};
 }
 
 /** Native composition only. Bootstrap/recovery restore the pinned private
@@ -230,7 +230,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    const session=await openHost({market:'georgia',root,directory,privateKey:environment.SSH_PRIVATE_KEY});report.hostSessions++;
    return {get failure(){return session.failure;},close:()=>session.close(),upload:(...args)=>session.upload(...args),
     call:async(method,...args)=>{
-     if(['init','finish','publish','verify','verify_reference'].includes(method)){await unchanged();await ownerGuard();}
+     if(['init','finish','publish','verify','verify_reference','complete_bootstrap_source'].includes(method)){await unchanged();await ownerGuard();}
      return session.call(method,...args);
     }};
   };
@@ -386,11 +386,13 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
 function pickCycleResult(value){
  if(!value||typeof value!=='object')return {};
  const result={};
- for(const key of ['completed','published','leaseReleased','rolledBack','reconciliationRequired','hostSessionClosed'])if(typeof value[key]==='boolean')result[key]=value[key];
+ for(const key of ['completed','published','leaseReleased','rolledBack','reconciliationRequired','hostSessionClosed',
+  'sourceFileVerified','sourceFileAdded','sourceFileAlreadyPresent'])if(typeof value[key]==='boolean')result[key]=value[key];
  if(['not_due','awaiting_initial_publication','prepared_for_code_release','awaiting_initial_finalization','accepted','already_accepted','accepted_needs_reconciliation','failed'].includes(value.status))result.status=value.status;
- for(const key of ['sourceRows','rows'])if(natural(value[key]))result[key]=value[key];
+ for(const key of ['sourceRows','rows','sourceFileBytes'])if(natural(value[key]))result[key]=value[key];
  if(/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(value.generationId??''))result.generationId=value.generationId;
  if(sha(value.manifestSha256))result.manifestSha256=value.manifestSha256;
+ if(sha(value.sourceFileSha256))result.sourceFileSha256=value.sourceFileSha256;
  for(const key of ['sourceObservedAt','pricingAsOf','nextDueAt'])if(iso(value[key]))result[key]=value[key];
  const storageDiagnostic=safeParserStorageDiagnostic(value.storageDiagnostic),immutableDiagnostic=safeParserImmutableDiagnostic(value.immutableDiagnostic);
  if(storageDiagnostic)result.storageDiagnostic=storageDiagnostic;if(immutableDiagnostic)result.immutableDiagnostic=immutableDiagnostic;

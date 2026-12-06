@@ -82,6 +82,10 @@ class ParserDataHostTests(unittest.TestCase):
                   'generationId':f'gen_{MARKET}_{run}_1','rows':rows,'sourceRows':rows}
         payloads={'FILTER_SEMANTICS.json':b'{"fixture":true}', 'FX_RECEIPT.json':b'{"fixture":true}',
                   'RECONCILIATION.json':b'{"rows":1}', 'DISPOSITIONS.ndjson':b'{"id":"synthetic"}\n' if rows else b''}
+        if MARKET == 'georgia':
+            manifest['source']={'version':2,'kind':'georgia-provider-preserving-source-v2','market':'georgia',
+                                'synthetic':'Грузия — preserved source','sourceCount':rows}
+            payloads['SOURCE.json']=json.dumps(manifest['source'],separators=(',',':'),ensure_ascii=False).encode()
         for name in ['query.sqlite','details.sqlite']:
             filename=source / name
             database=sqlite3.connect(filename)
@@ -89,7 +93,7 @@ class ParserDataHostTests(unittest.TestCase):
             database.execute('CREATE TABLE '+table+'(value TEXT)')
             for _ in range(rows):database.execute("INSERT INTO "+table+" VALUES('synthetic')")
             database.commit();database.close();payloads[name]=filename.read_bytes()
-        manifest['files']={name:{'name':name,'bytes':len(raw),'sha256':digest(raw)} for name,raw in payloads.items()}
+        manifest['files']={('source' if name=='SOURCE.json' else name):{'name':name,'bytes':len(raw),'sha256':digest(raw)} for name,raw in payloads.items()}
         payloads['GENERATION.json']=json.dumps(manifest).encode()
         reference={'generationId':manifest['generationId'],'manifestSha256':digest(payloads['GENERATION.json'])}
         plan={'version':1,'kind':MARKET+'-data-install-v1','market':MARKET,'runtimeSha':self.runtime['release'],
@@ -331,6 +335,169 @@ class ParserDataHostTests(unittest.TestCase):
         plan['generation']['manifestSha256']=descriptor['sha256']
         with self.assertRaisesRegex(RuntimeError,'manifest_file_binding'):self.prepare(plan,payloads)
         self.assertEqual(host.read_pointer(),(None,None))
+
+if MARKET == 'georgia':
+    class GeorgiaSourceCompletionTests(unittest.TestCase):
+        setUp=ParserDataHostTests.setUp
+        cleanup=ParserDataHostTests.cleanup
+        session=ParserDataHostTests.session
+        plan=ParserDataHostTests.plan
+        upload=ParserDataHostTests.upload
+        prepare=ParserDataHostTests.prepare
+        accepted=ParserDataHostTests.accepted
+
+        def dormant(self,legacy=True,change_manifest=None):
+            plan,payloads=self.plan()
+            if change_manifest:
+                manifest=json.loads(payloads['GENERATION.json']);change_manifest(manifest)
+                payloads['GENERATION.json']=json.dumps(manifest).encode()
+                descriptor=next(row for row in plan['files'] if row['name']=='GENERATION.json')
+                descriptor.update(bytes=len(payloads['GENERATION.json']),sha256=digest(payloads['GENERATION.json']))
+                plan['generation']['manifestSha256']=descriptor['sha256']
+            session=self.prepare(plan,payloads);session.publish();folder=session.destination;session.close()
+            journal=self.root/'operations'/(plan['nonce']+'.json')
+            if legacy:
+                (folder/'SOURCE.json').unlink()
+                saved=json.loads(journal.read_bytes())
+                saved['plan']['files']=[row for row in saved['plan']['files'] if row['name']!='SOURCE.json']
+                journal.write_bytes(host.encoded(saved))
+            params={'runtimeSha':self.runtime['release'],'generation':plan['generation'],
+                    'pointerSha256':host.read_pointer()[1],'nonce':plan['nonce']}
+            temporary=self.root/'operations'/('.source-'+plan['generation']['generationId']+'-'+plan['nonce'])
+            return types.SimpleNamespace(plan=plan,payloads=payloads,params=params,folder=folder,journal=journal,
+                temporary=temporary,pointer=(self.root/'accepted.json').read_bytes(),journal_bytes=journal.read_bytes(),
+                original={name:(folder/name).read_bytes() for name in host.COMMON_FILES})
+
+        def complete(self,f,params=None):
+            session=self.session()
+            try:return session.complete_bootstrap_source(params or f.params)
+            finally:session.close()
+
+        def preserved(self,f):
+            self.assertEqual((self.root/'accepted.json').read_bytes(),f.pointer)
+            self.assertEqual(f.journal.read_bytes(),f.journal_bytes)
+            self.assertEqual({name:(f.folder/name).read_bytes() for name in host.COMMON_FILES},f.original)
+
+        def test_source_completion_preserves_seven_files_pointer_journal_and_is_idempotent(self):
+            f=self.dormant();first=self.complete(f)
+            self.assertTrue(first['verified'] and first['added']);self.assertFalse(first['alreadyPresent'])
+            self.assertEqual(first['sha256'],digest(f.payloads['SOURCE.json']))
+            self.assertEqual((f.folder/'SOURCE.json').read_bytes(),f.payloads['SOURCE.json'])
+            self.assertEqual((f.folder/'SOURCE.json').stat().st_nlink,1)
+            self.assertEqual((f.folder/'SOURCE.json').stat().st_mode & 0o777,0o400)
+            self.assertFalse(f.temporary.exists());self.preserved(f)
+            second=self.complete(f);self.assertTrue(second['verified'] and second['alreadyPresent']);self.assertFalse(second['added'])
+            self.preserved(f)
+
+        def test_new_eight_file_bootstrap_is_only_verified_and_missing_new_source_is_rejected(self):
+            f=self.dormant(legacy=False);result=self.complete(f)
+            self.assertTrue(result['alreadyPresent']);self.assertFalse(result['added']);self.preserved(f)
+            (f.folder/'SOURCE.json').unlink()
+            with self.assertRaisesRegex(RuntimeError,'source_completion_missing_new_source'):self.complete(f)
+            self.assertFalse((f.folder/'SOURCE.json').exists());self.preserved(f)
+
+        def test_source_completion_requires_exact_embedded_byte_descriptor_before_any_write(self):
+            f=self.dormant(change_manifest=lambda value:value['source'].update(synthetic='changed embedded source'))
+            with self.assertRaisesRegex(RuntimeError,'source_completion_descriptor'):self.complete(f)
+            self.assertFalse((f.folder/'SOURCE.json').exists());self.assertFalse(f.temporary.exists());self.preserved(f)
+
+        def test_source_completion_parses_only_the_manifest_buffer_whose_hash_was_verified(self):
+            f=self.dormant();actual_read=Path.read_bytes;path=f.folder/'GENERATION.json'
+            forged=json.loads(f.payloads['GENERATION.json']);forged['source']['synthetic']='different parsed bytes'
+            raw=json.dumps(forged['source'],separators=(',',':'),ensure_ascii=False).encode()
+            forged['files']['source'].update(bytes=len(raw),sha256=digest(raw))
+            forged_raw=json.dumps(forged).encode();used=False
+            def replaced_read(filename):
+                nonlocal used
+                if filename==path and not used:
+                    used=True;return forged_raw
+                return actual_read(filename)
+            with patch.object(Path,'read_bytes',replaced_read):
+                with self.assertRaisesRegex(RuntimeError,'source_completion_manifest'):self.complete(f)
+            self.assertTrue(used);self.assertFalse((f.folder/'SOURCE.json').exists());self.assertFalse(f.temporary.exists());self.preserved(f)
+
+        def test_source_completion_refuses_changed_existing_source_and_symlink_without_overwrite(self):
+            f=self.dormant();target=f.folder/'SOURCE.json';target.write_bytes(b'changed');target.chmod(0o400)
+            with self.assertRaisesRegex(RuntimeError,'source_completion_existing_source'):self.complete(f)
+            self.assertEqual(target.read_bytes(),b'changed');self.preserved(f)
+            target.unlink();foreign=self.base/'foreign';foreign.write_bytes(b'foreign');target.symlink_to(foreign)
+            with self.assertRaisesRegex(RuntimeError,'regular_file'):self.complete(f)
+            self.assertTrue(target.is_symlink());self.assertEqual(foreign.read_bytes(),b'foreign');self.preserved(f)
+
+        def test_source_completion_rechecks_all_seven_immutable_files(self):
+            f=self.dormant();target=f.folder/'FX_RECEIPT.json';target.chmod(0o600);target.write_bytes(b'changed')
+            with self.assertRaisesRegex(RuntimeError,'source_completion_existing_file'):self.complete(f)
+            self.assertFalse((f.folder/'SOURCE.json').exists());self.assertEqual(target.read_bytes(),b'changed')
+            self.assertEqual((self.root/'accepted.json').read_bytes(),f.pointer);self.assertEqual(f.journal.read_bytes(),f.journal_bytes)
+
+        def test_source_completion_rejects_foreign_nonce_journal_and_changed_pointer(self):
+            f=self.dormant();bad=copy.deepcopy(f.params);bad['pointerSha256']='e'*64
+            with self.assertRaisesRegex(RuntimeError,'source_completion_pointer'):self.complete(f,bad)
+            changed=json.loads(f.journal_bytes);changed['plan']['nonce']='e'*32;f.journal.write_bytes(host.encoded(changed))
+            with self.assertRaisesRegex(RuntimeError,'source_completion_journal'):self.complete(f)
+            self.assertEqual(json.loads(f.journal.read_bytes()),changed)
+            f.journal.write_bytes(f.journal_bytes)
+            self.assertFalse((f.folder/'SOURCE.json').exists());self.preserved(f)
+
+        def test_source_completion_holds_both_locks_and_requires_dormant_runtime_and_no_readers(self):
+            f=self.dormant();session=self.session();result=session.complete_bootstrap_source(f.params)
+            self.assertTrue(result['verified'])
+            for path in [self.runtime_lock,self.base/(MARKET+'.lock')]:
+                with path.open('rb') as other:
+                    with self.assertRaises(BlockingIOError):host.fcntl.flock(other,host.fcntl.LOCK_EX|host.fcntl.LOCK_NB)
+            session.close();self.preserved(f)
+            self.container['Config']['Env'].append('CATALOG_GEORGIA_LOCAL_ROOT=/run/avtocena-georgia-catalog')
+            with self.assertRaisesRegex(RuntimeError,'bootstrap_live_runtime'):self.complete(f)
+            self.container['Config']['Env'].pop()
+            self.container['Mounts']=[{'Source':str(self.root),'Destination':'/run/avtocena-georgia-catalog'}]
+            with self.assertRaisesRegex(RuntimeError,'bootstrap_live_runtime'):self.complete(f)
+            self.container['Mounts']=[]
+            with patch.object(host,'pinned_generations',return_value=[f.plan['generation']['generationId']]):
+                with self.assertRaisesRegex(RuntimeError,'bootstrap_reader_pinned'):self.complete(f)
+            self.runtime['release']='d'*40
+            with self.assertRaisesRegex(RuntimeError,'source_completion_runtime'):self.complete(f)
+            self.preserved(f)
+
+        def test_source_completion_recovers_only_its_verified_partial_temporary(self):
+            f=self.dormant();f.temporary.write_bytes(f.payloads['SOURCE.json'][:31]);f.temporary.chmod(0o600)
+            result=self.complete(f);self.assertTrue(result['added']);self.assertFalse(f.temporary.exists())
+            self.assertEqual((f.folder/'SOURCE.json').read_bytes(),f.payloads['SOURCE.json']);self.preserved(f)
+
+        def test_source_completion_recovers_crash_after_no_replace_link_before_unlink(self):
+            f=self.dormant();f.temporary.write_bytes(f.payloads['SOURCE.json']);f.temporary.chmod(0o400)
+            os.link(f.temporary,f.folder/'SOURCE.json')
+            self.assertEqual(f.temporary.stat().st_nlink,2)
+            result=self.complete(f);self.assertTrue(result['alreadyPresent']);self.assertFalse(result['added'])
+            self.assertFalse(f.temporary.exists());self.assertEqual((f.folder/'SOURCE.json').stat().st_nlink,1);self.preserved(f)
+
+        def test_source_completion_never_removes_foreign_temporary_or_link(self):
+            f=self.dormant();f.temporary.write_bytes(b'foreign temporary');f.temporary.chmod(0o600)
+            with self.assertRaisesRegex(RuntimeError,'source_completion_temporary'):self.complete(f)
+            self.assertEqual(f.temporary.read_bytes(),b'foreign temporary');self.assertFalse((f.folder/'SOURCE.json').exists());self.preserved(f)
+            f.temporary.unlink();foreign=self.base/'foreign';foreign.write_bytes(f.payloads['SOURCE.json']);foreign.chmod(0o400)
+            os.link(foreign,f.temporary)
+            with self.assertRaises(FileNotFoundError):self.complete(f)
+            self.assertTrue(f.temporary.exists());self.assertEqual(foreign.read_bytes(),f.payloads['SOURCE.json']);self.preserved(f)
+
+        def test_source_completion_no_replace_link_preserves_concurrently_appearing_destination(self):
+            f=self.dormant();actual_link=host.os.link
+            def raced_link(source,destination,**kwargs):
+                Path(destination).write_bytes(b'foreign destination')
+                return actual_link(source,destination,**kwargs)
+            with patch.object(host.os,'link',side_effect=raced_link):
+                with self.assertRaises(FileExistsError):self.complete(f)
+            self.assertEqual((f.folder/'SOURCE.json').read_bytes(),b'foreign destination');self.assertTrue(f.temporary.exists());self.preserved(f)
+
+        def test_source_completion_rechecks_pointer_and_journal_before_final_link(self):
+            f=self.dormant();original=host.Session.assert_dormant;calls=0
+            def changed_journal(session):
+                nonlocal calls
+                original(session);calls+=1
+                if calls==2:
+                    value=json.loads(f.journal_bytes);value['status']='changed';f.journal.write_bytes(host.encoded(value))
+            with patch.object(host.Session,'assert_dormant',changed_journal):
+                with self.assertRaisesRegex(RuntimeError,'source_completion_journal_changed'):self.complete(f)
+            self.assertFalse((f.folder/'SOURCE.json').exists());self.assertEqual((self.root/'accepted.json').read_bytes(),f.pointer)
 
 if __name__=='__main__':
     unittest.main(argv=[sys.argv[0]])

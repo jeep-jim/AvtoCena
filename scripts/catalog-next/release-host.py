@@ -8245,7 +8245,17 @@ class Host:
         health(self.port, self.plan['runtimeSha'])
 
     def functional(self):
-        self.verify_candidate()
+        def checked_http(operation, code):
+            try:
+                return operation()
+            except ReleaseError as error:
+                # Only the exact Georgia profile adds a fixed local stage. The
+                # response status/size gate and every other failure stay intact.
+                if georgia_observed_timing(self.plan) and str(error) == 'china_host_http_response':
+                    raise ReleaseError(code) from None
+                raise
+
+        checked_http(self.verify_candidate, 'china_host_georgia_functional_candidate_http_response')
         oracle = json.loads((self.directory / 'acceptance.json').read_bytes())
         need(oracle.get('version') == 1 and oracle.get('runtimeSha') == self.plan['runtimeSha'] and
              oracle.get('generationManifestSha256') == self.plan['generationManifestSha256'], 'oracle_identity')
@@ -8253,7 +8263,8 @@ class Host:
         for case in oracle['cases']:
             need(case['path'].startswith('/api/catalog/search?') and 'market=china' in case['path'], 'oracle_route')
             started = time.monotonic()
-            value = response_json(self.port, case['path'])
+            value = checked_http(lambda: response_json(self.port, case['path']),
+                                 'china_host_georgia_functional_china_oracle_http_response')
             need(value.get('ok') is not False and not any(value.get(key) for key in ('partial', 'stale', 'interrupted', 'countIncomplete')),
                  'incomplete_search')
             need(value.get('total') == case['total'] and [row['id'] for row in value.get('items', [])] == case['ids'], 'search_oracle')
@@ -8310,8 +8321,9 @@ class Host:
         georgia_check=None
         if georgia_observed_timing(self.plan):
             target=self.plan['georgiaTarget'];manifest=read_georgia_generation_manifest(target)
-            value=response_json(self.port,'/api/catalog/georgia?'+urlencode({'market':'georgia','city':'Красноярск','page':'1','pageSize':'1',
-                                'preparedCut':target['generationId']}),georgia_target=target)
+            value=checked_http(lambda: response_json(self.port,'/api/catalog/georgia?'+urlencode({'market':'georgia','city':'Красноярск','page':'1','pageSize':'1',
+                                'preparedCut':target['generationId']}),georgia_target=target),
+                               'china_host_georgia_functional_catalog_http_response')
             need(value.get('ok') is True and value.get('generationId') == target['generationId']
                  and value.get('preparedGeorgia',{}).get('generationId') == target['generationId']
                  and value.get('preparedGeorgia',{}).get('manifestSha256') == target['manifestSha256']

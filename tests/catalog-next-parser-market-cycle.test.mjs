@@ -4,11 +4,17 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
-import {runParserMarketCycle,createParserMarketLeaseManager,PARSER_INSTALL_FILES} from '../scripts/catalog-next/parser-market-cycle.mjs';
+import {runParserMarketCycle,createParserMarketLeaseManager,PARSER_INSTALL_FILES,parserMarketInstallFiles} from '../scripts/catalog-next/parser-market-cycle.mjs';
 import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
 
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
+test('Georgia installs its required SOURCE while the accepted Green seven-file contract stays exact',()=>{
+ assert.deepEqual(parserMarketInstallFiles('green'),['GENERATION.json','details.sqlite','query.sqlite',
+  'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson']);
+ assert.deepEqual(parserMarketInstallFiles('georgia'),[...PARSER_INSTALL_FILES,'SOURCE.json']);
+ assert.throws(()=>parserMarketInstallFiles('china'),/parser_cycle_install_market/);
+});
 async function fixture(market,work){
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'parser-cycle-'));
  try{
@@ -25,7 +31,7 @@ async function fixture(market,work){
   const owner={runId:'101',attempt:'1',revision:'c'.repeat(40)};
   const plan={market,minimumYear:market==='green'?null:2015,intervalHours:market==='green'?72:48,runtimeSha:'b'.repeat(40),retainedRuntime:'a'.repeat(40)};
   const state=model.createState({storage}),paths={};
-  for(const name of PARSER_INSTALL_FILES){paths[name]=path.join(directory,name);await fs.writeFile(paths[name],name==='DISPOSITIONS.ndjson'?'':'synthetic '+name);}
+  for(const name of parserMarketInstallFiles(market)){paths[name]=path.join(directory,name);await fs.writeFile(paths[name],name==='DISPOSITIONS.ndjson'?'':'synthetic '+name);}
   const candidate={generationId:`gen_${market}_101_1`,manifestSha256:hash(await fs.readFile(paths['GENERATION.json'])),
    sourceObservedAt:new Date().toISOString(),pricingAsOf:new Date().toISOString(),sourceRoot:model.root+'runs/101/1/source/'};
   let prepares=0,restores=0,pointer=null,runtime=plan.retainedRuntime;
@@ -42,13 +48,19 @@ async function fixture(market,work){
      if(method==='init'){
       assert.equal(params.market,market);assert.equal(params.runtimeSha,runtime);assert.equal(params.previousPointerSha256,pointerSha());
       previous=structuredClone(pointer);install=params;
-      assert.deepEqual(new Set(params.files.map(row=>row.name)),new Set(PARSER_INSTALL_FILES));
+      assert.deepEqual(new Set(params.files.map(row=>row.name)),new Set(parserMarketInstallFiles(market)));
       assert.equal(params.files.find(row=>row.name==='DISPOSITIONS.ndjson').bytes,0);
       return {kind:market+'-data-stage-ready-v1',generation:params.generation,ready:true};
      }
      if(method==='publish'){
       pointer={current:install.generation,rollback:install.bootstrap?null:previous?.current??null};
       return {generation:pointer.current,bootstrap:install.bootstrap};
+     }
+     if(method==='complete_bootstrap_source'){
+      assert.equal(market,'georgia');assert.equal(params.runtimeSha,plan.retainedRuntime);
+      assert.deepEqual(params.generation,pointer.current);assert.equal(params.pointerSha256,pointerSha());
+      return {version:1,kind:'georgia-bootstrap-source-completion-v1',generation:pointer.current,
+       pointerSha256:pointerSha(),verified:true,added:false,alreadyPresent:true,bytes:100,sha256:'d'.repeat(64)};
      }
      if(method==='verify'||method==='verify_reference'){
       const generation=method==='verify'?install.generation:params.generation;
@@ -75,6 +87,20 @@ async function fixture(market,work){
  }finally{await fs.rm(directory,{recursive:true,force:true});}
 }
 
+test('Georgia dormant completion failure preserves its saved intent and cannot publish, restore or prepare',async()=>fixture('georgia',async f=>{
+ const first=await runParserMarketCycle(f.input);assert.equal(first.status,'prepared_for_code_release');
+ const intent=await f.state.read('intent'),pointer=f.pointer(),before=f.events.length;
+ f.hooks.host=method=>{if(method==='complete_bootstrap_source')throw Error('parser_host_source_completion_existing_source');};
+ await assert.rejects(runParserMarketCycle({...f.input,prepareGeneration:()=>assert.fail('no provider/pricing'),
+  restoreGeneration:()=>assert.fail('no second restore')}),error=>{
+   assert.equal(error.message,'parser_host_source_completion_existing_source');assert.equal(error.report.published,false);
+   assert.equal(error.report.leaseReleased,true);return true;
+  });
+ assert.deepEqual(await f.state.read('intent'),intent);assert.deepEqual(f.pointer(),pointer);
+ assert.equal((await f.state.read('accepted')).found,false);assert.deepEqual(f.counts(),{prepares:1,restores:0});
+ assert.deepEqual(f.events.slice(before).filter(row=>row.operation==='host').map(row=>row.method),['observe','complete_bootstrap_source']);
+}));
+
 for(const market of ['green','georgia']){
  test(`${market}: visible initial runtime defers ordinary and scheduled acceptance through rollback until explicit finalize`,async()=>fixture(market,async f=>{
   const stage=await runParserMarketCycle(f.input);
@@ -82,12 +108,12 @@ for(const market of ['green','georgia']){
   assert.equal((await f.state.read('accepted')).found,false);assert.equal((await f.state.read('intent')).value.status,'prepared');
   const again=await runParserMarketCycle(f.input);assert.equal(again.status,'prepared_for_code_release');
   const preparedIntent=await f.state.read('intent'),preparedPointer=f.pointer();
-  async function unchangedBootstrap(start){
+  async function unchangedBootstrap(start,sourceCompletion=false){
    assert.equal((await f.state.read('accepted')).found,false);
    assert.deepEqual(await f.state.read('intent'),preparedIntent);assert.deepEqual(f.pointer(),preparedPointer);
    assert.deepEqual(f.counts(),{prepares:1,restores:0});
    const events=f.events.slice(start);
-   assert.deepEqual(events.filter(row=>row.operation==='host').map(row=>row.method),['observe']);
+   assert.deepEqual(events.filter(row=>row.operation==='host').map(row=>row.method),sourceCompletion?['observe','complete_bootstrap_source']:['observe']);
    assert.equal(events.some(row=>row.operation==='write'&&row.key!==f.model.keys.lease),false);
   }
   f.setRuntime(f.input.plan.runtimeSha);
@@ -101,7 +127,7 @@ for(const market of ['green','georgia']){
   f.setRuntime(f.input.plan.retainedRuntime);
   const rollbackStart=f.events.length,rolledBack=await runParserMarketCycle({...f.input,scheduled:true});
   assert.equal(rolledBack.status,'prepared_for_code_release');assert.equal(rolledBack.published,false);
-  await unchangedBootstrap(rollbackStart);
+  await unchangedBootstrap(rollbackStart,market==='georgia');
   f.setRuntime(f.input.plan.runtimeSha);
   const accepted=await runParserMarketCycle({...f.input,finalize:true});
   assert.equal(accepted.status,'accepted');assert.equal(accepted.published,true);assert.equal(accepted.leaseReleased,true);

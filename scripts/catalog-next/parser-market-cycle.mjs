@@ -15,7 +15,11 @@ const pair=value=>value?{generationId:value.generationId,manifestSha256:value.ma
 const samePair=(a,b)=>JSON.stringify(pair(a))===JSON.stringify(pair(b));
 export const PARSER_INSTALL_FILES=Object.freeze(['GENERATION.json','details.sqlite','query.sqlite',
   'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson']);
-const INSTALL_FILES=PARSER_INSTALL_FILES;
+const GEORGIA_INSTALL_FILES=Object.freeze([...PARSER_INSTALL_FILES,'SOURCE.json']);
+export function parserMarketInstallFiles(market){
+ need(market==='green'||market==='georgia','install_market');
+ return market==='georgia'?GEORGIA_INSTALL_FILES:PARSER_INSTALL_FILES;
+}
 export function checkedParserServingRuntimeChoices(market,plan,choices=[plan?.runtimeSha]) {
  need(Array.isArray(choices)&&choices.length>=1&&choices.length<=2&&choices[0]===plan?.runtimeSha
   &&choices.every(value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value))
@@ -63,7 +67,7 @@ export async function createParserMarketLeaseManager({market,storage,owner}) {
 }
 
 export async function installParserGeneration({market,session,reference,paths,previous,plan,nonce,bootstrap,assertAuthority,onProgress}) {
-  const files = await Promise.all(INSTALL_FILES.map(name => sealParserInstallFile(paths[name])));
+  const files = await Promise.all(parserMarketInstallFiles(market).map(name => sealParserInstallFile(paths[name])));
   const observed = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : plan.runtimeSha});
   need(samePair(observed.pointer?.current,previous?.current),'host_predecessor');
   const stage = await session.call('init',{version:1,kind:market+'-data-install-v1',market,
@@ -129,6 +133,23 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
           await installParserGeneration({market,session,reference:intent.value.candidate,paths:saved.paths,
             previous:observed.pointer,plan:hostPlan(),nonce:intent.value.nonce,bootstrap:true,
             assertAuthority,onProgress:log});
+        } else if(market==='georgia') {
+          // Legacy dormant Georgia installations uploaded seven files, although
+          // the pinned runtime also needs the SOURCE descriptor. Complete only
+          // that exact immutable file before any code release can read it.
+          await assertAuthority();
+          const completed=await session.call('complete_bootstrap_source',{runtimeSha:plan.retainedRuntime,
+            generation:pair(intent.value.candidate),pointerSha256:observed.pointerSha256,nonce:intent.value.nonce});
+          need(completed?.version===1&&completed.kind==='georgia-bootstrap-source-completion-v1'
+            &&completed.verified===true&&samePair(completed.generation,intent.value.candidate)
+            &&completed.pointerSha256===observed.pointerSha256
+            &&typeof completed.added==='boolean'&&completed.alreadyPresent===!completed.added
+            &&Number.isSafeInteger(completed.bytes)&&completed.bytes>0
+            &&/^[a-f0-9]{64}$/.test(completed.sha256??''),'bootstrap_source_completion');
+          await assertAuthority();
+          report.sourceFileVerified=true;report.sourceFileAdded=completed.added;
+          report.sourceFileAlreadyPresent=completed.alreadyPresent;report.sourceFileBytes=completed.bytes;
+          report.sourceFileSha256=completed.sha256;
         }
         report.completed = true;
         return report;

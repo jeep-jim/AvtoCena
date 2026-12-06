@@ -171,6 +171,11 @@ export async function georgiaEntryFixture(t,{bootstrap=true,ageHours=0,operation
     if(method==='retire'){const absent=retired.has(params.generation.generationId);retired.add(params.generation.generationId);return {generation:params.generation,removed:!absent,alreadyAbsent:absent};}
     if(method==='init'){staged=params;return {kind:'georgia-data-stage-ready-v1',generation:params.generation,ready:true};}
     if(method==='publish'){pointer={current:staged.generation,rollback:pointer?.current??null};return {generation:pointer.current};}
+    if(method==='complete_bootstrap_source'){
+     assert.equal(params.runtimeSha,plan.retainedRuntime);assert.deepEqual(params.generation,pointer.current);
+     assert.equal(params.pointerSha256,hash(JSON.stringify(pointer)));
+     return {version:1,kind:'georgia-bootstrap-source-completion-v1',generation:pointer.current,pointerSha256:params.pointerSha256,
+      verified:true,added:false,alreadyPresent:true,bytes:100,sha256:'d'.repeat(64)};}
     if(method==='verify'||method==='verify_reference'){const generation=method==='verify'?staged.generation:params.generation;assert.deepEqual(pointer.current,generation);return {verified:true,...generation};}
     if(method==='rollback'){pointer={current:pointer.rollback,rollback:null};return {rolledBack:true};}
     assert.fail('unexpected host method '+method);

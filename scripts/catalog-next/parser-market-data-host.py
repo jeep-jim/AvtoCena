@@ -30,8 +30,9 @@ ROOT = Path('/opt/avtocena/catalog-' + MARKET)
 CONFIG = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 LOCK = Path('/run/lock/avtocena-' + MARKET + '-generation.lock')
 RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
-FILES = {'GENERATION.json','details.sqlite','query.sqlite',
-         'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
+COMMON_FILES = {'GENERATION.json','details.sqlite','query.sqlite',
+                'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
+FILES = COMMON_FILES | ({'SOURCE.json'} if MARKET == 'georgia' else set())
 REQUIRED = FILES
 SHA = re.compile(r'[a-f0-9]{64}')
 GEN = re.compile(r'gen_' + MARKET + r'_[1-9]\d{0,15}_[1-9]\d{0,15}')
@@ -291,6 +292,155 @@ class Session:
     def pins(self):
         directory(ROOT)
         return {'version':1,'kind':MARKET + '-reader-pins-v1','generations':pinned_generations()}
+
+    def complete_bootstrap_source(self,params):
+        """Complete only the exact saved SOURCE omitted by the old dormant installer.
+
+        The original seven-file journal and pointer remain unchanged. The
+        manifest supplies bytes only when their exact saved descriptor agrees;
+        no source collection, pricing, restore or acceptance occurs here.
+        """
+        need(MARKET == 'georgia' and self.plan is None and isinstance(params,dict)
+             and set(params) == {'runtimeSha','generation','pointerSha256','nonce'},'source_completion_input')
+        need(isinstance(params['runtimeSha'],str) and re.fullmatch(r'[a-f0-9]{40}',params['runtimeSha'])
+             and isinstance(params['pointerSha256'],str) and SHA.fullmatch(params['pointerSha256'])
+             and isinstance(params['nonce'],str) and re.fullmatch(r'[a-f0-9]{32}',params['nonce']),'source_completion_input')
+        expected = reference(params['generation'])
+        self.acquire_runtime_lock()
+        directory(ROOT);directory(ROOT / 'generations');directory(ROOT / 'operations')
+        self.acquire_lock()
+        self.runtime = running_runtime()
+        need(self.runtime['release'] == params['runtimeSha'],'source_completion_runtime')
+        folder = ROOT / 'generations' / expected['generationId']
+        directory(folder)
+        manifest_path = folder / 'GENERATION.json'
+        before = regular(manifest_path,1024 ** 2)
+        manifest_raw = manifest_path.read_bytes()
+        after = regular(manifest_path,1024 ** 2)
+        need(len(manifest_raw) == before.st_size and sha(manifest_raw) == expected['manifestSha256']
+             and (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns) ==
+                 (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),'source_completion_manifest')
+        manifest = json.loads(manifest_raw)
+        need(manifest.get('version') == 1 and manifest.get('kind') == 'georgia-local-generation-v1'
+             and manifest.get('market') == 'georgia' and manifest.get('minimumYear') == 2015
+             and manifest.get('generationId') == expected['generationId'],'source_completion_manifest')
+        source = manifest.get('source')
+        need(isinstance(source,dict) and source.get('market') == 'georgia','source_completion_source')
+        raw = json.dumps(source,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode('utf-8')
+        descriptor = manifest.get('files',{}).get('source')
+        need(isinstance(descriptor,dict) and set(descriptor) == {'name','bytes','sha256'}
+             and descriptor['name'] == 'SOURCE.json' and type(descriptor['bytes']) is int
+             and descriptor['bytes'] == len(raw) and descriptor['sha256'] == sha(raw),'source_completion_descriptor')
+        descriptors = {}
+        for name in COMMON_FILES:
+            rows = ([{'name':name,'bytes':regular(manifest_path).st_size,'sha256':expected['manifestSha256']}]
+                    if name == 'GENERATION.json' else
+                    [row for row in manifest.get('files',{}).values() if isinstance(row,dict) and row.get('name') == name])
+            need(len(rows) == 1 and set(rows[0]) == {'name','bytes','sha256'}
+                 and type(rows[0]['bytes']) is int and (rows[0]['bytes'] > 0 or name == 'DISPOSITIONS.ndjson' and rows[0]['bytes'] == 0)
+                 and isinstance(rows[0]['sha256'],str) and SHA.fullmatch(rows[0]['sha256']),'source_completion_files')
+            descriptors[name] = rows[0]
+        journal_path = ROOT / 'operations' / (params['nonce'] + '.json')
+        regular(journal_path,1024 ** 2)
+        journal_raw = journal_path.read_bytes()
+        journal = json.loads(journal_raw)
+        old_plan = journal.get('plan',{})
+        need(journal.get('version') == 1 and journal.get('kind') == 'georgia-host-operation-v1'
+             and journal.get('status') == 'dormant' and journal.get('previous') is None
+             and journal.get('previousPointerSha256') is None
+             and isinstance(old_plan,dict) and set(old_plan) == {'version','kind','market','runtimeSha','nonce',
+                 'generation','previousPointerSha256','files','bootstrap'}
+             and old_plan['version'] == 1 and old_plan['kind'] == 'georgia-data-install-v1'
+             and old_plan['market'] == 'georgia' and old_plan['runtimeSha'] == params['runtimeSha']
+             and old_plan['nonce'] == params['nonce'] and old_plan['generation'] == expected
+             and old_plan['previousPointerSha256'] is None and old_plan['bootstrap'] is True
+             and isinstance(old_plan['files'],list),'source_completion_journal')
+        journal_files = {row.get('name'):row for row in old_plan['files'] if isinstance(row,dict)}
+        need(len(journal_files) == len(old_plan['files']) and set(journal_files) in (COMMON_FILES,FILES)
+             and all(journal_files.get(name) == row for name,row in descriptors.items())
+             and ('SOURCE.json' not in journal_files or journal_files['SOURCE.json'] == descriptor),'source_completion_journal')
+        original = {}
+        for name,row in descriptors.items():
+            info = regular(folder / name)
+            need(info.st_size == row['bytes'] and file_sha(folder / name) == row['sha256'],'source_completion_existing_file')
+            original[name] = (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+        journal_identity = regular(journal_path)
+        journal_pin = (journal_identity.st_dev,journal_identity.st_ino,journal_identity.st_size,
+                       journal_identity.st_mtime_ns,journal_identity.st_ctime_ns)
+        target = folder / 'SOURCE.json'
+        temporary = ROOT / 'operations' / ('.source-' + expected['generationId'] + '-' + params['nonce'])
+
+        def authority():
+            value,digest = read_pointer()
+            need(digest == params['pointerSha256'] and value is not None and value['current'] == expected
+                 and value['rollback'] is None,'source_completion_pointer')
+            need(running_runtime() == self.runtime,'source_completion_runtime')
+            self.assert_dormant()
+            need({file.name for file in folder.iterdir()} in (COMMON_FILES,FILES),'source_completion_file_set')
+            for name,pin in original.items():
+                info = regular(folder / name)
+                need((info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns) == pin
+                     and file_sha(folder / name) == descriptors[name]['sha256'],'source_completion_existing_changed')
+            info = regular(journal_path)
+            need((info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns) == journal_pin
+                 and journal_path.read_bytes() == journal_raw,'source_completion_journal_changed')
+
+        authority()
+        # A crash after the no-replace link can leave the one known temporary
+        # hardlink. Remove it only when both names refer to the exact saved file.
+        if temporary.exists() or temporary.is_symlink():
+            info = temporary.lstat()
+            need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o077
+                 and info.st_nlink in (1,2),'source_completion_temporary')
+            partial = temporary.read_bytes()
+            need(len(partial) <= len(raw) and raw.startswith(partial),'source_completion_temporary')
+            temporary_pin = (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns,info.st_nlink)
+            if info.st_nlink == 2:
+                other = target.lstat()
+                need(stat.S_ISREG(other.st_mode) and other.st_uid == 0 and other.st_nlink == 2
+                     and (other.st_dev,other.st_ino) == (info.st_dev,info.st_ino)
+                     and partial == raw,'source_completion_temporary_link')
+            else:
+                need(not target.exists() and not target.is_symlink(),'source_completion_temporary_target')
+            authority()
+            info = temporary.lstat()
+            need((info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns,info.st_nlink) == temporary_pin
+                 and temporary.read_bytes() == partial,'source_completion_temporary_changed')
+            temporary.unlink();sync_directory(temporary.parent)
+        if target.exists() or target.is_symlink():
+            info = regular(target)
+            need(not info.st_mode & 0o077 and info.st_size == descriptor['bytes'] and file_sha(target) == descriptor['sha256'],
+                 'source_completion_existing_source')
+            authority()
+            return {'version':1,'kind':'georgia-bootstrap-source-completion-v1','generation':expected,
+                    'pointerSha256':params['pointerSha256'],'verified':True,'added':False,'alreadyPresent':True,
+                    'bytes':len(raw),'sha256':descriptor['sha256']}
+        need(set(journal_files) == COMMON_FILES,'source_completion_missing_new_source')
+        fd = os.open(temporary,os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,0o600)
+        with os.fdopen(fd,'wb') as stream:
+            stream.write(raw);stream.flush();os.fsync(stream.fileno())
+        temporary.chmod(0o400)
+        need(regular(temporary).st_size == len(raw) and file_sha(temporary) == descriptor['sha256'],'source_completion_staged')
+        authority()
+        info = regular(temporary)
+        temporary_pin = (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+        need(info.st_size == len(raw) and file_sha(temporary) == descriptor['sha256'],'source_completion_staged')
+        # link is atomic and refuses an existing destination; never replace a
+        # SOURCE supplied by another writer, even if it appeared after the check.
+        os.link(temporary,target,follow_symlinks=False)
+        sync_directory(folder)
+        staged,linked = temporary.lstat(),target.lstat()
+        need(stat.S_ISREG(staged.st_mode) and stat.S_ISREG(linked.st_mode)
+             and staged.st_uid == linked.st_uid == 0 and staged.st_nlink == linked.st_nlink == 2
+             and (staged.st_dev,staged.st_ino,staged.st_size,staged.st_mtime_ns) == temporary_pin[:4]
+             and (linked.st_dev,linked.st_ino) == temporary_pin[:2]
+             and temporary.read_bytes() == raw and target.read_bytes() == raw,'source_completion_link_readback')
+        temporary.unlink();sync_directory(temporary.parent)
+        need(regular(target).st_size == len(raw) and file_sha(target) == descriptor['sha256'],'source_completion_readback')
+        authority()
+        return {'version':1,'kind':'georgia-bootstrap-source-completion-v1','generation':expected,
+                'pointerSha256':params['pointerSha256'],'verified':True,'added':True,'alreadyPresent':False,
+                'bytes':len(raw),'sha256':descriptor['sha256']}
 
     def verify_reference(self,params):
         need(set(params) == {'runtimeSha','generation','nonce'} and
@@ -576,8 +726,8 @@ def main():
             need(set(request) == {'id','method','params'} and request['id'] == sequence + 1,'protocol')
             sequence += 1
             method,params = request['method'],request['params']
-            need(method in {'init','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close'},'method')
-            result = getattr(session,method)(params) if method in {'init','upload','observe','verify_reference','retire'} else getattr(session,method)()
+            need(method in {'init','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close','complete_bootstrap_source'},'method')
+            result = getattr(session,method)(params) if method in {'init','upload','observe','verify_reference','retire','complete_bootstrap_source'} else getattr(session,method)()
             print(json.dumps({'id':sequence,'ok':True,'result':result},separators=(',',':')),flush=True)
             if method == 'close':
                 return

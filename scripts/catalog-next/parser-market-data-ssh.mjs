@@ -8,7 +8,7 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const need = (v,c) => { if (!v) throw Error('parser_ssh_' + c); };
 const quote = value => "'" + value.replaceAll("'","'\\''") + "'";
 const markets = new Set(['green','georgia']);
-const methods = new Set(['init','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close']);
+const methods = new Set(['init','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close','complete_bootstrap_source']);
 const CHUNK = 4 * 1024 ** 2;
 
 export class ParserMarketDataSshSession {
@@ -51,6 +51,7 @@ export class ParserMarketDataSshSession {
   }
   async call(method,params = {},bytes) {
     need(this.isReady && !this.pending && !this.failure && methods.has(method),'sequence');
+    need(method !== 'complete_bootstrap_source' || this.market === 'georgia','source_completion_market');
     need(bytes === undefined || method === 'upload' && Buffer.isBuffer(bytes) && bytes.length <= CHUNK,'upload');
     const id = ++this.sequence;
     const result = new Promise((resolve,reject) => {

@@ -587,6 +587,76 @@ const proof=await reader.inventory();console.log(JSON.stringify(proof.receipt.fi
                            {'sourceOfferId':123},{'preparedGeorgiaSelection':None}):
                 self.assert_refused(lambda:host.checked_georgia_public_row({**row,**change},self.target),'georgia_candidate_admission')
 
+    def test_functional_http_status_and_size_failures_identify_only_the_georgia_stage(self):
+        stages=[('candidate',1),('china_oracle',1),('catalog',9)]
+        maximum=20*1024*1024+1
+        for stage,expected_calls in stages:
+            for failure in ('status','size'):
+                with self.subTest(stage=stage,failure=failure):
+                    obj=self.instance();calls=[];closed=[]
+                    if stage=='candidate':obj.verify_candidate=lambda:host.health(obj.port,obj.plan['runtimeSha'])
+                    def connection(*args,**kwargs):
+                        request={}
+                        def get_response():
+                            route=request['route']
+                            fails=(stage=='candidate' and route=='/api/health' or
+                                   stage=='china_oracle' and route.startswith('/api/catalog/search?') or
+                                   stage=='catalog' and route.startswith('/api/catalog/georgia?'))
+                            raw=(b'x'*maximum if failure=='size' else b'private response body') if fails else b'{"ok":true,"total":0,"items":[]}'
+                            def read(limit):self.assertEqual(limit,maximum);return raw
+                            return types.SimpleNamespace(status=503 if fails and failure=='status' else 200,
+                                read=read,getheader=lambda name:None)
+                        def request_get(method,route,headers):
+                            self.assertEqual(method,'GET');request['route']=route;calls.append(route)
+                        return types.SimpleNamespace(request=request_get,getresponse=get_response,close=lambda:closed.append(True))
+                    with patch.object(host.http.client,'HTTPConnection',side_effect=connection):
+                        with self.assertRaises(host.ReleaseError) as caught:obj.functional()
+                    self.assertEqual(str(caught.exception),'china_host_georgia_functional_'+stage+'_http_response')
+                    self.assertTrue(caught.exception.__suppress_context__)
+                    self.assertEqual(len(calls),expected_calls);self.assertEqual(len(closed),expected_calls)
+                    self.assertFalse(getattr(obj,'functional_passed',False))
+
+    def test_functional_non_http_errors_keep_the_original_exception_at_every_georgia_stage(self):
+        for stage in ('candidate','china_oracle','catalog'):
+            for error in (host.ReleaseError('china_host_georgia_response_manifest'),
+                          json.JSONDecodeError('invalid','',0),TimeoutError('synthetic timeout')):
+                with self.subTest(stage=stage,error=type(error).__name__):
+                    obj=self.instance()
+                    def fail():raise error
+                    if stage=='candidate':obj.verify_candidate=fail
+                    def reply(port,route,**kwargs):
+                        if stage=='china_oracle' or stage=='catalog' and route.startswith('/api/catalog/georgia?'):fail()
+                        return {'ok':True,'total':0,'items':[]}
+                    with patch.object(host,'response_json',side_effect=reply):
+                        with self.assertRaises(type(error)) as caught:obj.functional()
+                    self.assertIs(caught.exception,error)
+                    self.assertFalse(getattr(obj,'functional_passed',False))
+
+    def test_functional_other_profiles_and_inexact_georgia_keep_the_original_http_error(self):
+        profiles=[]
+        for market in ('KOREA','UAE','GREEN'):
+            prefix=market+'_LOCAL_'
+            plan={**self.plan,**getattr(host,prefix+'EXACT_SOURCE_PROOF'),
+                  'codeScope':getattr(host,prefix+'CODE_SCOPE'),'acceptancePolicy':getattr(host,prefix+'TIMING_POLICY')}
+            self.assertTrue(getattr(host,market.lower()+'_observed_timing')(plan))
+            profiles.append((market,plan))
+        profiles.extend([('generation-update',{**self.plan,'mode':'generation-update'}),
+                         ('inexact-georgia',{**self.plan,'runtimeTree':'0'*40})])
+        for name,plan in profiles:
+            for stage in ('candidate','china_oracle'):
+                with self.subTest(profile=name,stage=stage):
+                    obj=self.instance();obj.plan=copy.deepcopy(plan)
+                    self.assertFalse(host.georgia_observed_timing(obj.plan))
+                    oracle={**self.oracle,'runtimeSha':obj.plan['runtimeSha']}
+                    (obj.directory/'acceptance.json').write_bytes(host.json_bytes(oracle))
+                    error=host.ReleaseError('china_host_http_response')
+                    def fail():raise error
+                    if stage=='candidate':obj.verify_candidate=fail
+                    with patch.object(host,'response_json',side_effect=error):
+                        with self.assertRaises(host.ReleaseError) as caught:obj.functional()
+                    self.assertIs(caught.exception,error)
+                    self.assertFalse(getattr(obj,'functional_passed',False))
+
     def test_candidate_functional_check_accepts_unknown_values_and_genuine_empty_but_no_total_mismatch(self):
         for count in [2,0]:
             if count==0:self.target,self.manifest=self.install(0);self.plan['georgiaTarget']=self.target
@@ -598,6 +668,8 @@ const proof=await reader.inventory();console.log(JSON.stringify(proof.receipt.fi
                 calls.append((route,kwargs));return copy.deepcopy(value) if route.startswith('/api/catalog/georgia?') else {'ok':True,'total':0,'items':[]}
             with patch.object(host,'response_json',side_effect=reply):
                 report=obj.functional();self.assertTrue(report['functionalPassed']);self.assertEqual(report['georgia']['emptyComplete'],count==0)
+                self.assertEqual(set(report),{'functionalPassed','cases','georgia'})
+                self.assertEqual([row['name'] for row in report['cases']],[row['name'] for row in self.oracle['cases']])
                 self.assertEqual(calls[-1][1],{'georgia_target':self.target});self.assertEqual(len(calls),9)
                 value['total']+=1;self.assert_refused(obj.functional,'georgia_candidate_search')
 
