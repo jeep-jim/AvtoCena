@@ -70,14 +70,18 @@ export async function runGeorgiaCompleteSource({root=ROOT,environment=process.en
  let directory,ownerFailure;
  try{
   const fresh=()=>need(same(invocation,verifyGeorgiaCompleteSourceInvocation({root,environment})),'source_changed');
+  let enabledScope;
   if(!assertEnabled){const controls=createControls({market:'georgia',environment});await controls.assertPrivateBucket();
    const [{validateCollectionControls},{collectionEnabled}]=await Promise.all([
     import('../../apps/web/lib/catalog/collection-controls.ts'),import('../../apps/web/lib/catalog/collection-controls-schema.ts')]);
-   assertEnabled=async sourceId=>collectionEnabled(validateCollectionControls(await controls.readControls()),sourceId);
-  }
+   // One fresh owner object is the authority for this one operation. No result
+   // survives into a later source request or mutation and no TTL is used.
+   enabledScope=async ids=>{const current=validateCollectionControls(await controls.readControls());
+    return ids.every(id=>collectionEnabled(current,id));};
+  }else enabledScope=async ids=>{for(const id of ids)if(await assertEnabled(id)===false)return false;return true;};
   const guard=async sourceId=>{
    need(sourceId===undefined||GEORGIA_REQUIRED_SOURCE_IDS.includes(sourceId),'owner_scope');if(ownerFailure)throw ownerFailure;
-   try{for(const id of sourceId?[sourceId]:GEORGIA_REQUIRED_SOURCE_IDS)need(await assertEnabled(id)!==false,'owner_disabled');
+   try{need(await enabledScope(sourceId?[sourceId]:GEORGIA_REQUIRED_SOURCE_IDS)!==false,'owner_disabled');
     fresh();return true;
    }catch(error){ownerFailure=Error(error?.message==='georgia_complete_native_owner_disabled'
     ||/^collection_disabled_by_owner:/.test(error?.message??'')?'georgia_complete_native_owner_disabled':'georgia_complete_native_owner_unverified');throw ownerFailure;}
@@ -88,10 +92,12 @@ export async function runGeorgiaCompleteSource({root=ROOT,environment=process.en
    need(original?.root===expected,'storage_root');
    const key=value=>{need(typeof value==='string'&&value.startsWith(expected),'storage_scope');
     if(!sourceId)need(['invocation.json','collection.json'].includes(value.slice(expected.length)),'aggregate_scope');return value;};
-   return Object.freeze({root:expected,assertPrivateBucket:async()=>{await guard();return original.assertPrivateBucket();},
-    read:async value=>{key(value);await guard();return original.read(value);},
-    create:async(value,bytes,condition)=>{key(value);need(condition?.ifNoneMatch==='*'&&Object.keys(condition).length===1,'immutable_condition');
-     await guard();report.storageCreateAttempts++;return original.create(value,bytes,condition);}});
+   const createAuthorized=async(value,bytes,condition)=>{key(value);need(condition?.ifNoneMatch==='*'&&Object.keys(condition).length===1,'immutable_condition');
+    await guard();report.storageCreateAttempts++;return original.create(value,bytes,condition);};
+   // Reads retain the real private ACL/body checks. Only this closed-over
+   // capability can mutate, and it always obtains fresh owner authority.
+   return Object.freeze({root:expected,assertPrivateBucket:()=>original.assertPrivateBucket(),
+    read:async value=>{key(value);return original.read(value);},create:createAuthorized,createAuthorized});
   };
   const storage=wrap(createStorage({market:'georgia',identity,environment}),ownRoot,null);await storage.assertPrivateBucket();
   const createProviderStorage=async({sourceId,identity:childIdentity,sourceRoot})=>{
@@ -103,7 +109,6 @@ export async function runGeorgiaCompleteSource({root=ROOT,environment=process.en
   directory=await fs.mkdtemp(path.join(await fs.realpath(environment.RUNNER_TEMP),'georgia-complete-source-'));
   report.phase='source_collection';
   const progress=async value=>{
-   await guard();
    const row={phase:'georgia_source_progress'};
    if(GEORGIA_REQUIRED_SOURCE_IDS.includes(value?.sourceId))row.sourceId=value.sourceId;
    for(const key of ['pageNumber','pageCount','sourceCount','rawRows','sourceRequests','hostSessions','httpStatus','attempt'])

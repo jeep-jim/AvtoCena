@@ -10,6 +10,10 @@ import {runGeorgiaCompleteSource,GEORGIA_COMPLETE_SOURCE_MARKER as MARKER,GEORGI
 import {parserSourceRoot,parserProviderSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
 import {parserMarketScope} from '../scripts/catalog-next/parser-market-scope.mjs';
 import {GEORGIA_REQUIRED_SOURCE_IDS as IDS} from '../scripts/catalog-next/georgia-saved-source.mjs';
+import {collectCompleteGeorgiaSource} from '../scripts/catalog-next/georgia-complete-source-native.mjs';
+import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema.ts';
+import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
+import {myAutoJson} from './helpers/georgia-myauto-source-fixture.mjs';
 
 const execute=promisify(execFile);
 const git=async(root,...args)=>(await execute('git',['-c','user.name=Offline test','-c','user.email=offline@example.invalid',...args],{cwd:root})).stdout.trim();
@@ -106,5 +110,52 @@ test('wrong workflow, rerun and mixed marker/code commits fail before opening an
  for(const kind of ['workflow','rerun','mixed'])await t.test(kind,async t=>{
   const f=await fixture(t,{extra:kind==='mixed'});if(kind==='workflow')f.environment.GITHUB_JOB='other';if(kind==='rerun')f.environment.GITHUB_RUN_ATTEMPT='2';
   await assert.rejects(f.run());assert.equal(f.calls.length,0);
+ });
+});
+
+async function actualCapture(t,{pages=3,revokeAt=null}={}){
+ const f=await fixture(t),controls=defaultCollectionControls(),events=[],snapshots=[];
+ const counts={ownerReads:0,bucketChecks:0,objectReads:0,creates:0,sourceGets:0};
+ const disable=()=>{controls.sources.myauto_georgia_list.enabled=false;};
+ const createStorage=args=>{const original=f.deps.createStorage(args);return {...original,
+  async assertPrivateBucket(){counts.bucketChecks++;events.push('private');return original.assertPrivateBucket();},
+  async read(key){counts.objectReads++;events.push('read');const bytes=await original.read(key);
+   if(revokeAt==='raw_readback'&&key.endsWith('/raw/autopapa-list/1.bin'))disable();
+   if(revokeAt==='receipt_readback'&&key.endsWith('/response-receipts/autopapa-list/'+pages+'.json'))disable();
+   return bytes;},
+  async create(...args){assert.equal(events.at(-1),'owner','each actual mutation has its own fresh controls read');
+   counts.creates++;events.push('create');return original.create(...args);}};};
+ const host=async({sourceId})=>({async request(url){
+  assert.equal(events.at(-1),'owner','each actual provider GET has fresh controls immediately before it');
+  counts.sourceGets++;events.push('get');const page=Number(new URL(url).searchParams.get(sourceId===IDS[0]?'page':'Page'));
+  if(revokeAt==='source_response')disable();
+  return new Response(sourceId===IDS[0]?autoPapaHtml({page,last:pages}):myAutoJson({page,total:pages}),
+   {headers:{'content-type':sourceId===IDS[0]?'text/html':'application/json'}});
+ },async close(){}});
+ const report=await f.run({assertEnabled:undefined,createStorage,
+  createControls:()=>({assertPrivateBucket:async()=>true,readControls:async()=>{counts.ownerReads++;events.push('owner');return structuredClone(controls);}}),
+  collect:args=>collectCompleteGeorgiaSource({...args,openAutoPapaHost:host,openMyAutoHost:host,pause:async()=>{}}),
+  onProgress:async row=>snapshots.push({sourceId:row.sourceId,pageNumber:row.pageNumber,...counts})});
+ return {report,counts,snapshots,objects:f.objects};
+}
+
+test('complete native collection uses one fresh owner snapshot per operation and preserves a measured 28 REG requests per extra page',async t=>{
+ const two=await actualCapture(t,{pages:2}),three=await actualCapture(t,{pages:3});
+ assert.equal(two.report.passed,true);assert.equal(three.report.passed,true);
+ const delta=Object.fromEntries(Object.keys(three.counts).map(key=>[key,three.counts[key]-two.counts[key]]));
+ // Two extra source pages, including both independent full retained replays.
+ assert.deepEqual(delta,{ownerReads:12,bucketChecks:8,objectReads:12,creates:4,sourceGets:2});
+ assert.equal(delta.ownerReads+delta.bucketChecks*2+delta.objectReads*2+delta.creates,56);
+ const [first,second]=three.snapshots;
+ assert.equal(second.ownerReads-first.ownerReads,6);assert.equal(second.bucketChecks-first.bucketChecks,4);
+ assert.equal(second.objectReads-first.objectReads,2);assert.equal(second.creates-first.creates,2);
+ assert.equal(three.report.sourceRequests,6);assert.equal(three.report.verifiedSourceObjects,18);
+});
+
+test('revocation after source response, retained raw readback or terminal receipt prevents the next mutation and final seal',async t=>{
+ for(const revokeAt of ['source_response','raw_readback','receipt_readback'])await t.test(revokeAt,async t=>{
+  const f=await actualCapture(t,{pages:1,revokeAt});assert.equal(f.report.passed,false);assert.equal(f.counts.sourceGets,1);
+  assert.equal(f.counts.creates,revokeAt==='source_response'?1:revokeAt==='raw_readback'?2:3);
+  assert.equal([...f.objects.keys()].some(key=>key.endsWith('/collection.json')),false);
  });
 });

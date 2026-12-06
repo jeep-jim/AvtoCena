@@ -25,6 +25,21 @@ import {japanChassisPublicDtoPlan,japanChassisPublicDtoFixtureProof,japanChassis
   from './helpers/japan-chassis-public-dto-fixture.mjs';
 import {writeChassisReliabilityAggregateFixture} from './helpers/japan-chassis-reliability-aggregate-fixture.mjs';
 
+// The reviewed image diagnostic adds no release authority. Removing exactly
+// its import and forwarding block must reproduce the unchanged installer seal.
+function withoutReviewedImageDiagnostic(source) {
+  const additions = [
+    ["import {createPrivateChinaImageStorage, checkedChinaImageStorageFailure} from './image-storage.mjs';",
+      "import {createPrivateChinaImageStorage} from './image-storage.mjs';"],
+    ["      try {\n        const descriptor = error && typeof error === 'object' && !types.isProxy(error)\n          ? Object.getOwnPropertyDescriptor(error, 'imageStorageFailure') : undefined;\n        if (descriptor && Object.hasOwn(descriptor, 'value'))\n          failure.imageStorageFailure = checkedChinaImageStorageFailure(descriptor.value);\n      } catch {}\n", ''],
+  ];
+  for (const [added, original] of additions) {
+    assert.equal(source.split(added).length, 2, 'exact reviewed image diagnostic');
+    source = source.replace(added, original);
+  }
+  return source;
+}
+
 test('public DTO successor binds accepted release94 directly and preserves every historical source and all 17 policy values',async()=>{
   const next=japanChassisPublicDtoPlan(),previous=japanChassisFixtureCompatibilityPlan();
   const historicalPlans=[selectionUsabilityPlan(),selectionEntryPlan(),japanChassisReliabilityPlan(),japanChassisSourceRecoveryPlan(),previous];
@@ -54,7 +69,10 @@ test('public DTO successor binds accepted release94 directly and preserves every
     // Shared installer includes the reviewed independent Korea, UAE and Green branches.
     'daily-release.mjs':'fb968a98b1a0dd1da1811688e322d185ec1017cc90ae502dde9c5398f630b705',
   };
-  for(const [name,expected]of Object.entries(frozen))assert.equal(hash(await fs.readFile(new URL('../scripts/catalog-next/'+name,import.meta.url))),expected,name);
+  for(const [name,expected]of Object.entries(frozen)) {
+    const source=await fs.readFile(new URL('../scripts/catalog-next/'+name,import.meta.url),'utf8');
+    assert.equal(hash(name==='daily-release.mjs'?withoutReviewedImageDiagnostic(source):source),expected,name);
+  }
   const policies=Object.keys(gates).filter(name=>name.endsWith('Required'));
   assert.equal(policies.length,17);
   for(const plan of [...historicalPlans,next])for(const name of policies)

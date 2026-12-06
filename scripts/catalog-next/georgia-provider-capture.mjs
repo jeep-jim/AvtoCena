@@ -41,9 +41,15 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
   const key=(ctx,kind,sequence)=>ctx.root+kind+'/'+route+'/'+sequence+(kind==='raw'?'.bin':'.json');
   const authority=async ctx=>need(await ctx.assertAuthority(sourceId)!==false,'authority');
   async function read(ctx,name){const bytes=await ctx.storage.read(name);need(bytes===null||bytes instanceof Uint8Array,'read_shape');return bytes===null?null:Buffer.from(bytes);}
-  async function immutable(ctx,name,bytes){await authority(ctx);await ctx.storage.assertPrivateBucket();await authority(ctx);
-    try{await ctx.storage.create(name,Buffer.from(bytes),{ifNoneMatch:'*'});}catch{/* exact retained bytes settle acknowledgement loss */}
-    const saved=await read(ctx,name);need(saved!==null&&saved.equals(bytes),'immutable_readback');await authority(ctx);return {key:name,bytes:bytes.length,sha256:hash(bytes)};}
+  async function immutable(ctx,name,bytes){await ctx.storage.assertPrivateBucket();
+    // The native entry closes this capability over its fresh owner guard and
+    // checked immutable mutation. A boolean/caller assertion grants nothing.
+    // Standalone collectors retain their own immediately-before-write guard.
+    const create=typeof ctx.storage.createAuthorized==='function'?ctx.storage.createAuthorized:
+      async(...args)=>{await authority(ctx);return ctx.storage.create(...args);};
+    try{await create(name,Buffer.from(bytes),{ifNoneMatch:'*'});}catch{/* exact retained bytes settle acknowledgement loss */}
+    const saved=await read(ctx,name);need(saved!==null&&saved.equals(bytes),'immutable_readback');
+    return {pin:{key:name,bytes:bytes.length,sha256:hash(bytes)},retained:saved};}
   function validatePage(page,number,url){
     need(object(page)&&page.pageNumber===number&&Array.isArray(page.items)&&page.items.length>=0&&object(page.pagination)
       &&page.pagination.currentPage===number&&typeof page.pagination.terminal==='boolean'
@@ -97,9 +103,9 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
     let previous=-Infinity;const clock=()=>{const value=now();need(iso(value)&&Date.parse(value)>=previous,'clock');previous=Date.parse(value);return value;};
     await authority(ctx);await storage.assertPrivateBucket();need(await read(ctx,ctx.root+'invocation.json')===null,'capture_exists');
     const sourceStartedAt=clock(),invocation={...meta(ctx,'georgia-provider-source-invocation-v2'),scope,sourceStartedAt,captureNonce:randomUUID()};
-    const invocationPin=await immutable(ctx,ctx.root+'invocation.json',json(invocation)),state=newState();
+    const {pin:invocationPin}=await immutable(ctx,ctx.root+'invocation.json',json(invocation)),state=newState();
     while(state.currentUrl!==null){
-      await authority(ctx);await storage.assertPrivateBucket();await authority(ctx);const requestedAt=clock();
+      await storage.assertPrivateBucket();await authority(ctx);const requestedAt=clock();
       need(state.nextAllowedAt===null||Date.parse(requestedAt)>=state.nextAllowedAt,'retry_delay');
       const sequence=state.responses.length+1,response={httpStatus:null,contentType:null,redirected:false};let body,receivedAt=null,raw=null,transportFailure=null;
       try{const result=await request(state.currentUrl,{method:'GET',headers:fixedHeaders,redirect:'manual',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
@@ -107,14 +113,13 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
         response.httpStatus=result.status;response.contentType=contentType(result.headers.get('content-type'));response.redirected=Boolean(result.redirected||result.url&&result.url!==state.currentUrl);
         body=Buffer.from(await result.arrayBuffer());need(body.length<=32*1024*1024,'response_size');receivedAt=clock();
       }catch{transportFailure='georgia_provider_capture_request_failed';}
-      if(body&&receivedAt)raw=await immutable(ctx,key(ctx,'raw',sequence),body);
-      let saved=null;if(raw){saved=await read(ctx,raw.key);need(saved!==null&&saved.length===raw.bytes&&hash(saved)===raw.sha256,'raw_changed');}
+      let saved=null;if(body&&receivedAt){const retained=await immutable(ctx,key(ctx,'raw',sequence),body);raw=retained.pin;saved=retained.retained;}
       const result=analyze(saved,response,state.sourcePageNumber,state.attemptNumber,state.currentUrl,transportFailure),parsedAt=clock();
       const receipt={...meta(ctx,'georgia-provider-source-response-v2'),sequence,sourcePageNumber:state.sourcePageNumber,attemptNumber:state.attemptNumber,
         invocationSha256:invocationPin.sha256,previousReceiptSha256:state.responses.at(-1)?.receipt.sha256??null,
         request:{method:'GET',url:state.currentUrl,headersSha256:hash(json(fixedHeaders))},requestedAt,receivedAt,parsedAt,response,raw,
         failure:result.failure,analysis:result.analysis,retry:result.retry};
-      const pin=await immutable(ctx,key(ctx,'response-receipts',sequence),json(receipt));
+      const {pin}=await immutable(ctx,key(ctx,'response-receipts',sequence),json(receipt));
       await onProgress({phase:'source_response_retained',sourceId,sequence,pageNumber:state.sourcePageNumber,attemptNumber:state.attemptNumber,
         httpStatus:response.httpStatus,contentType:response.contentType,bytes:raw?.bytes??null,rawSha256:raw?.sha256??null,receiptSha256:pin.sha256,
         canonicalRows:result.page?.items.length??null,nextPage:result.page?.pagination.nextPage??null,failure:result.failure,retry:result.retry});
@@ -124,7 +129,7 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
     const providerProof=proof(state,state.responses.at(-1).receipt.sha256),covered=coverage(providerProof);
     const collection={...meta(ctx,'georgia-provider-source-collection-v2'),invocation:invocationPin,sourceStartedAt,sourceObservedAt:state.sourceObservedAt,
       sourceFinishedAt:clock(),responses:state.responses,captureComplete:true,marketCoverageComplete:false,...covered};
-    const pin=await immutable(ctx,ctx.root+'collection.json',json(collection));return summary(ctx,collection,pin);
+    const {pin}=await immutable(ctx,ctx.root+'collection.json',json(collection));return summary(ctx,collection,pin);
   }
   async function record(ctx,pin,name){need(exact(pin,['key','bytes','sha256'])&&pin.key===name&&positive(pin.bytes)&&SHA.test(pin.sha256??''),'record_pin');
     const bytes=await read(ctx,name);need(bytes!==null&&bytes.length===pin.bytes&&hash(bytes)===pin.sha256,'record_changed');

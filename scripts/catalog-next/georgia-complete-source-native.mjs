@@ -43,7 +43,7 @@ export async function collectCompleteGeorgiaSource({root,directory,privateKey,id
       await child.assertPrivateBucket();await guard(reference.sourceId);children.set(reference.sourceId,child);return child;
     };
     const request=async(sourceId,url,options)=>{
-      const child=children.get(sourceId);need(child&&IDS.includes(sourceId),'request_source');await guard(sourceId);await child.assertPrivateBucket();await guard(sourceId);
+      const child=children.get(sourceId);need(child&&IDS.includes(sourceId),'request_source');await child.assertPrivateBucket();
       let host=hosts.get(sourceId);
       if(!host){const sub=await fs.mkdtemp(path.join(directory,sourceId===IDS[0]?'autopapa-':'myauto-'));await fs.chmod(sub,0o700);directories.push(sub);
         const factory=sourceId===IDS[0]?openAutoPapaHost:openMyAutoHost;hostSessions++;
@@ -51,8 +51,9 @@ export async function collectCompleteGeorgiaSource({root,directory,privateKey,id
         need(host&&typeof host.request==='function'&&typeof host.close==='function','host_capability');hosts.set(sourceId,host);
         // Session startup is a wait boundary. Refresh both gates immediately
         // before handing the source its first request.
-        await child.assertPrivateBucket();await guard(sourceId);
+        await child.assertPrivateBucket();
       }
+      await guard(sourceId);
       counts[sourceId]++;const response=await host.request(url,options);providerResponses++;return response;
     };
     const source=await collect({identity,storage,createProviderStorage:create,request,assertAuthority:guard,now,pause,

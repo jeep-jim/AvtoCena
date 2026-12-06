@@ -60,6 +60,23 @@ test('all bytes are read back before transient-body classification or successful
     return native.call(this,bytes,...args);};
   try{await collectAutoPapaProviderSource(f);assert.equal(checked,2);}finally{TextDecoder.prototype.decode=native;}
 });
+test('standalone writes and GETs keep fresh guards, a boolean cannot claim guarded authority, and parsing reuses one verified remote raw readback',async()=>{
+  for(const assertedCapability of [undefined,true]){
+    const f=fixture(),create=f.storage.create,request=f.request;f.storage.createAuthorized=assertedCapability;
+    f.storage.create=async(...args)=>{assert.equal(f.events.at(-1),'owner');return create(...args);};
+    f.request=async(...args)=>{assert.equal(f.events.at(-1),'owner');return request(...args);};
+    await collectAutoPapaProviderSource(f);
+    for(const page of [1,2])assert.equal(f.events.filter(event=>event==='read:'+f.storage.root+'raw/autopapa-list/'+page+'.bin').length,1);
+  }
+});
+test('a corrupt first remote raw readback prevents decoding and receipt creation',async()=>{
+  const f=fixture([autoPapaHtml({last:1})]),read=f.storage.read;
+  f.storage.read=async key=>{const bytes=await read(key);return key.endsWith('/raw/autopapa-list/1.bin')?Buffer.from('corrupt readback'):bytes;};
+  await assert.rejects(collectAutoPapaProviderSource(f),/immutable_readback/);
+  assert.equal(f.requests.length,1);assert.equal(f.objects.size,2);
+  assert.equal(f.objects.has(f.storage.root+'response-receipts/autopapa-list/1.json'),false);
+  assert.equal(f.objects.has(f.storage.root+'collection.json'),false);
+});
 test('forbidden, throttled, redirect, challenge and unknown success stop after the retained first response without retries',async()=>{
   for(const spec of [{status:403,body:'denied'},{status:429,body:'limit'},{status:301,body:'redirect'},{status:500,body:'server error'},
     {status:503,body:'<html>captcha</html>'},{status:502,body:'Access Denied'},{status:504,body:Buffer.from([0xff,0xfe])},{status:200,body:'unrecognized body'}]){
