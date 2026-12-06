@@ -3,7 +3,7 @@
   "kind": "autopapa-exact-queue-full-retry-controller-v1",
   "checkedOn": "2026-12-06",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "reviewed_offline_verified_native_ci_pending",
+  "status": "native_source_checks_passed_new_source_running",
   "baseControllerSha": "57de0f512048c6a0c9c925bdc7e315909d90c058",
   "evidence": "2026-12-06-georgia-autopapa-saved503.json",
   "sourceDeclaredError": "queue_full",
@@ -160,8 +160,72 @@
       "sha256": "9a3ed75f6727c2cae355b4e38368c6fa9822f7dcd349ec1dd2790352c3a4002e"
     }
   ],
-  "nativeSourceLaunched": false,
-  "nativeChecks": null,
+  "nativeSourceLaunched": true,
+  "nativeChecks": [
+    {
+      "kind": "autopapa-source",
+      "runId": "47609728670",
+      "jobId": "145956405681",
+      "conclusion": "success",
+      "jsPassed": 357,
+      "pythonSuiteCounts": [
+        4,
+        6,
+        10
+      ],
+      "logBytes": 65454,
+      "logSha256": "ce1490970e3ab98095879179c9056bad788f553e26e988e50d05a9cd7ce77a1f",
+      "rootIndependentlyRehashedAndInspectedLog": true
+    },
+    {
+      "kind": "complete-source",
+      "runId": "47609728649",
+      "jobId": "145956405743",
+      "conclusion": "success",
+      "jsPassed": 314,
+      "pythonSuiteCounts": [
+        6,
+        6,
+        10
+      ],
+      "logBytes": 60223,
+      "logSha256": "09d14d5c690499e3caf0102cac207cf7b0134acd6446455a1ca8fd9ff1e5afe2",
+      "rootIndependentlyRehashedAndInspectedLog": true
+    },
+    {
+      "kind": "georgia-cycle",
+      "runId": "47609728682",
+      "jobId": "145956406209",
+      "conclusion": "success"
+    },
+    {
+      "kind": "georgia-preparation",
+      "runId": "47609728668",
+      "jobId": "145956405860",
+      "conclusion": "success"
+    }
+  ],
   "actualFullAutoPapaArchiveAccepted": false,
-  "fullGeorgiaPublished": false
+  "fullGeorgiaPublished": false,
+  "controllerSha": "dd54aab328c90c392149bde3b5c798dc963b3817",
+  "controllerTree": "141265836b21eafeb5207ec5ea076a08e4167a4b",
+  "separateCodeReleaseRegressionCheck": {
+    "runId": "47609728650",
+    "jobId": "145956405939",
+    "status": "completed",
+    "conclusion": "success",
+    "sourceOperationHasRuntimePublicationCapability": false,
+    "updatedAt": "2026-12-06T04:52:16Z"
+  },
+  "nativeSourceRun": {
+    "runId": "47609950109",
+    "jobId": "145957098941",
+    "markerSha": "ed075e24635fafd6b412b9bf3bd82bee0c312fb0",
+    "attempt": 1,
+    "status": "in_progress",
+    "conclusion": null,
+    "observedAt": "2026-12-06T04:49:00Z",
+    "stage": "Retain and replay every AutoPapa page under its own native provider owner",
+    "evidence": "2026-12-06-georgia-autopapa-source2.json"
+  }
 }

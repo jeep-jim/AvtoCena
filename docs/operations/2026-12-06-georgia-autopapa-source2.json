@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "kind": "georgia-autopapa-native-source2-evidence-v1",
+  "status": "native_source_stage_running",
+  "observedAt": "2026-12-06T04:49:00Z",
+  "runId": "47609950109",
+  "jobId": "145957098941",
+  "attempt": 1,
+  "nativeConclusion": null,
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47609950109/job/145957098941",
+  "identity": {
+    "runId": "47609950109",
+    "attempt": "1",
+    "revision": "ed075e24635fafd6b412b9bf3bd82bee0c312fb0"
+  },
+  "approvedControllerSha": "dd54aab328c90c392149bde3b5c798dc963b3817",
+  "markerTree": "4776bbfd264d00864ede21d3548b3c7583929254",
+  "createdAt": "2026-12-06T04:47:52Z",
+  "jobStartedAt": "2026-12-06T04:47:58Z",
+  "sourceStageObservedInProgress": true,
+  "nativePrecredentialChecksSucceeded": true,
+  "sourceScopeSha256": "d8ec653a19d6df9eaadf76736d1de0c2a588dee8c2ca49653c14772e74526c1e",
+  "retryControllerEvidence": "2026-12-06-georgia-autopapa-queue-retry.json",
+  "actualCompleteCaptureResult": null,
+  "sourceCount": null,
+  "pageCount": null,
+  "rawRequestCount": null,
+  "hostCleanupConfirmed": null,
+  "fullGeorgiaPublished": false,
+  "artifacts": null,
+  "interpretation": "The native source stage has started; step metadata does not establish the current page, success, full capture or cleanup. Prior failed partial run is not adopted.",
+  "nativeSourceStepStartedAt": "2026-12-06T04:48:54Z"
+}
