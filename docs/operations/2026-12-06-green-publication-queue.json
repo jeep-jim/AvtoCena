@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "kind": "green-release-pending-queue-facts",
+  "observedAt": "2026-12-06T05:08:11.273Z",
+  "workflows": [
+    {
+      "label": "japan-compaction20-323d",
+      "head": "323d73ad55ddd9b80bf9c97b7dd102cdebef0911",
+      "path": ".github/workflows/japan-cache-compaction.yml",
+      "gitBlob": "d3681e589e2c243b2b6ae673876804aaaa65c5f2",
+      "sha256": "a16f6e12711dac1d6b7a20a91305c63928686c0c743cafed25011e3e26da5208",
+      "group": "catalog-next-china",
+      "cancelInProgress": false,
+      "queue": "max",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/323d73ad55ddd9b80bf9c97b7dd102cdebef0911/.github/workflows/japan-cache-compaction.yml"
+    },
+    {
+      "label": "code110-c4ec",
+      "head": "c4ec0f418586c50b2b457be6dbbf8bd62372401a",
+      "path": ".github/workflows/catalog-next-china-photo-release.yml",
+      "gitBlob": "589fe742a3e2a963cdf525b80836c62723d90258",
+      "sha256": "c8d4b6fb29c85f73caf257e4af5aeec83edaf28c0c23fb05909bc045b50d6aa9",
+      "group": "catalog-next-china",
+      "cancelInProgress": false,
+      "queue": "max",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/c4ec0f418586c50b2b457be6dbbf8bd62372401a/.github/workflows/catalog-next-china-photo-release.yml"
+    },
+    {
+      "label": "china-daily-37c",
+      "head": "37c54b693bdf46ec3bc7711a73e214b64264826d",
+      "path": ".github/workflows/catalog-next-china-daily.yml",
+      "gitBlob": "8411c341abf1c34178215cea9ba82926dd1fec05",
+      "sha256": "54198182b961879d959013b0afba05b99cbf12b843adaa736d783f1535928983",
+      "group": "catalog-next-china",
+      "cancelInProgress": false,
+      "queue": "max",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/37c54b693bdf46ec3bc7711a73e214b64264826d/.github/workflows/catalog-next-china-daily.yml"
+    }
+  ],
+  "pendingSnapshotAt": "2026-12-06T05:06:49.204Z",
+  "pendingRuns": [
+    {
+      "runId": 47602099717,
+      "createdAt": "2026-12-06T03:12:58Z",
+      "status": "pending",
+      "jobAllocated": false
+    },
+    {
+      "runId": 47607425722,
+      "createdAt": "2026-12-06T04:16:54Z",
+      "status": "pending",
+      "jobAllocated": false,
+      "jobTimeoutMinutes": 10
+    }
+  ],
+  "activeRun": {
+    "runId": 47597744314,
+    "jobId": 145921864649,
+    "jobStartedAt": "2026-12-06T02:32:35Z",
+    "refreshStartedAt": "2026-12-06T02:39:20Z",
+    "jobTimeoutMinutes": 360,
+    "configuredJobDeadlineAt": "2026-12-06T08:32:35Z"
+  },
+  "limitation": "Identical exact workflow groups establish configured serialization. Repository-wide pending and creation times do not establish future runner-allocation order. No run was cancelled or modified.",
+  "rootExactGitBlobAndSha256Verified": true,
+  "timezone": "Asia/Krasnoyarsk",
+  "sourceCaptureSeparate": {
+    "runId": "47609950109",
+    "workflow": ".github/workflows/catalog-next-georgia-autopapa-source.yml",
+    "ownerRevision": "ed075e24635fafd6b412b9bf3bd82bee0c312fb0",
+    "concurrencyGroup": "catalog-next-georgia-source",
+    "runtimePublicationCapability": false
+  }
+}
