@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "kind": "green-link-navigation-local-evidence-v1",
+  "recordedAt": "2026-12-06T15:35:49+07:00",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "local_verified_native_production_pending",
+  "source": {
+    "fixCommit": "2b6550836533e72b12f95ae0fc4629743bf529a7",
+    "rootLocalIntegrationCommit": "83915048f9643611286203fac56861bb6f514967",
+    "priorObserverCommit": "25be7730a19c3f31788048c0fa0dcf72c0476808",
+    "observer": "scripts/catalog-next/green-local-live.mjs",
+    "offlineFlow": "tests/catalog-next-green-live-runtime.check.mjs",
+    "nativeWrapper": "tests/catalog-next-green-live-browser.check.mjs"
+  },
+  "runtime": {
+    "sha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "tree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+    "changed": false
+  },
+  "actualFailure": {
+    "evidence": "docs/operations/2026-12-06-green-code111.json",
+    "runId": "47623681352",
+    "liveReportSha256": "e176a83823e8b8f7aadafedbe933dc0e8bab1b125580e2f252fa200f8b5b1d30",
+    "errorCode": "green_local_live_budget",
+    "phase": "back",
+    "viewport": 1440,
+    "siteRequests": 256,
+    "apiRequests": 6,
+    "elapsedMs": 13859,
+    "requestClassBreakdownRecorded": false,
+    "releaseStatus": "rolled_back",
+    "acceptedImageId": null
+  },
+  "change": {
+    "navigation": "One initial catalog document, then the actual hydrated canonical card link at each viewport; no forced detail goto or fallback navigation.",
+    "selection": "Preserves selection across both original catalog pages; a selected page-two priced offer starts and returns to page two.",
+    "httpProof": "Requires an observed GET 200 HTML or RSC response for the exact selected canonical path, market, city and preparedCut. Only the transport _rsc query is additionally allowed. Null navigation responses do not imply HTTP success.",
+    "cacheReuse": "A later click may reuse the previously observed response only for the same immutable detail. A matching bad response, including a late response during Back, prevents acceptance.",
+    "back": "One Back per viewport, with bounded completion and the original origin, catalog path, city, page and preparedCut rechecked.",
+    "siteRequestLimit": 256,
+    "apiRequestLimit": 32,
+    "overallDeadlineMs": 240000,
+    "linkAndBackCompletionWait": "min(20000 milliseconds, remaining original overall budget)",
+    "browserContexts": 1,
+    "budgetsChanged": false
+  },
+  "verification": {
+    "offlineFlow": {
+      "report": "green-card-navigation-reviewed-flow.json",
+      "bytes": 22483,
+      "sha256": "1011d48a60f5b304b2a4122f73787df0ef36a33de2b3da68643ee5e53d7ba8e0",
+      "passed": 33,
+      "failed": 0,
+      "actualSavedReader": true,
+      "actualPublicGreenOffer": true,
+      "realBrowser": false,
+      "networkRequests": 0,
+      "mutableReads": 0
+    },
+    "controllerAndTransport": {
+      "tests": ["tests/catalog-next-green-code-release.test.mjs", "tests/catalog-next-green-live-browser-transport.test.mjs"],
+      "log": "green-card-navigation-controller-tests.log",
+      "bytes": 2874,
+      "sha256": "8e24a9949205a3c8872e06f7e12d03f7770d2e37f2ab43146ecc3d9794b71430",
+      "passed": 29,
+      "failed": 0
+    },
+    "independentPeerFlow": {
+      "report": "green-click-peer-flow.json",
+      "bytes": 22483,
+      "sha256": "1011d48a60f5b304b2a4122f73787df0ef36a33de2b3da68643ee5e53d7ba8e0",
+      "passed": 33,
+      "failed": 0,
+      "networkRequests": 0,
+      "mutableReads": 0
+    },
+    "negativeCases": ["wrong history origin/path/cut/city/page", "wrong or duplicate link query and ID prefix collision", "missing, HEAD, JSON, wrong-route or failing HTTP response", "cached 200 followed by 500", "late 500 during the second Back", "unhydrated card link", "unchanged site and API budget fences"]
+  },
+  "syntheticAssetPressure": {
+    "assetsPerDocument": 52,
+    "measuredProductionAssetCount": false,
+    "oldControl": {
+      "method": "Isolated synthetic asset-pressure case derived from the reviewed harness, using the exact prior observer commit.",
+      "expectedRejection": "green_local_live_budget",
+      "siteRequests": 256,
+      "apiRequests": 5,
+      "documentNavigations": 5,
+      "log": "green-card-navigation-negative.log",
+      "bytes": 1025,
+      "sha256": "1c3de81438d7f52d63db32d42aed6a9f836ec0337c85eb840a66300ccef53ef5"
+    },
+    "newCase": {"accepted": true, "siteRequests": 70, "apiRequests": 6, "documentRequests": 1, "cardClicks": 2},
+    "limitation": "These request counts are synthetic regression evidence. They neither measure production assets nor establish the actual CODE111 request distribution. The earlier native fixture used Next development mode."
+  },
+  "pending": ["Required native full CI on the integrated fix", "Isolated exact-B4 production-build browser diagnostic with unchanged observer limits", "New controlled publication and actual live acceptance"],
+  "productionAcceptance": false,
+  "sourceOrHostOperationsPerformedByLocalVerification": false,
+  "greenFinalizeAuthorizedByThisRecord": false,
+  "georgiaRollbackImageBindingAuthorizedByThisRecord": false
+}

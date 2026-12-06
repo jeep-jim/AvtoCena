@@ -28,6 +28,7 @@ try{
  const fixture=await import(runtimeFile('tests/helpers/green-local-reader-fixture.mjs'));
  reader=await import(runtimeFile('apps/web/lib/catalog/green-local-reader.ts'));
  const {readGreenCornerSelection,publicGreenOffer}=await import(runtimeFile('apps/web/lib/catalog/green-corner.ts'));
+ const {offerCardPath}=await import(runtimeFile('apps/web/lib/catalog/offer-url.ts'));
  const {getJsonStorage}=await import(runtimeFile('apps/web/lib/data.ts'));
  storage=getJsonStorage();previousRead=storage.readJson;
  storage.readJson=async()=>{mutableReads++;throw Error('green_live_runtime_mutable_read_forbidden');};
@@ -37,6 +38,24 @@ try{
  const empty=await fixture.writeGreenFixtureGeneration({after:fn=>cleanups.push(fn)},
   {root:path.join(directory,'empty'),count:0,generationId:'gen_green_20_1'});
  for(const value of [full,empty])await fixture.acceptGreenFixture(value.root,value);
+ // Keep the real reader ordering, but make its entire first page unpriced.
+ // The selected priced detail must therefore be reached from the real page 2.
+ process.env.CATALOG_GREEN_LOCAL_ROOT=full.root;
+ const firstPage=await reader.searchLocalGreen({city:CITY,page:1,pageSize:24},{clampPage:false});
+ const unpricedIds=new Set(firstPage.items.map(row=>row.id)),pageTwoArgs=fixture.greenFixtureInputs(40,{fractionalRub:0.4});
+ for(const offer of pageTwoArgs.preparedBatch.offers)if(unpricedIds.has(offer.id)){
+  delete offer.savedCalculationPreview;delete offer.japanDeliveredPreview;
+  delete pageTwoArgs.preparedBatch.calculations[offer.id];
+  const prices=pageTwoArgs.preparedBatch.cityPrices[offer.id];prices.baseRub=null;prices.patches={};
+  for(const city of Object.keys(prices.values)){prices.values[city]=null;prices.legacyBudgetValues[city]=null;}
+  const disposition=pageTwoArgs.preparedBatch.dispositions.find(row=>row.id===offer.id);
+  Object.assign(disposition,{state:offer.sellerPriceRub?'seller_only':'unpriced',reason:'needs_data',missing:['power_hp']});
+ }
+ const {buildGreenGeneration}=await import(runtimeFile('scripts/catalog-next/green-generation.mjs'));
+ const pageTwoRoot=path.join(directory,'page-two'),pageTwoOutput=path.join(pageTwoRoot,'generations','gen_green_21_1');
+ await fs.mkdir(path.dirname(pageTwoOutput),{recursive:true});
+ const pageTwo={...pageTwoArgs,...await buildGreenGeneration({...pageTwoArgs,generationId:'gen_green_21_1',outputDirectory:pageTwoOutput}),root:pageTwoRoot,outputDirectory:pageTwoOutput};
+ await fixture.acceptGreenFixture(pageTwo.root,pageTwo);await reader.resetLocalGreenReaderForTests();
  const moduleFile=path.join(directory,'playwright-offline-trace.mjs');
  await fs.writeFile(moduleFile,"export const chromium={launch:options=>globalThis[Symbol.for('avtocena.green.live.offline-trace.v1')].launch(options)};\n");
  const oracle={runtimeSha:GREEN_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,generationManifestSha256:'a'.repeat(64)};
@@ -52,18 +71,32 @@ try{
  }
  function transport({target,scenario,assetsPerNavigation=42}){
   const trace=[],denied=[],listeners=new Map(),history=[];let current=null,view=null,width=390,routeHandler,contextCount=0,browserClosed=false;
-  let pendingBackCommit=null,pendingBackTimer;
+  let pendingBackCommit=null,pendingBackTimer,lastDetailUrl;
+  const loadedDetails=new Set();
   const witness=()=>{assert(view,'a real saved reader view must precede DOM observation');return view;};
+  const selectedLink=selector=>{
+   const id=selector.match(/\/cars\/offer\/(green-\d+)/)?.[1],offer=witness().result?.items.find(row=>row.id===id);
+   assert(offer,'the selected actual card must exist on the opened catalog page');
+   const url=new URL(offerCardPath(offer),ORIGIN);
+   if(scenario==='link-wrong-cut')url.searchParams.set('preparedCut','gen_green_999_1');
+   if(scenario==='link-wrong-city')url.searchParams.set('city','Москва');
+   if(scenario==='link-foreign-origin')url.hostname='foreign.invalid';
+   if(scenario==='link-duplicate-query')url.searchParams.append('preparedCut',target.generationId);
+   if(scenario==='link-id-prefix')url.pathname=url.pathname.replace(id,id+'0');
+   return url.origin===ORIGIN?url.pathname+url.search:url.href;
+  };
   const locator=(kind,selector='')=>({
    first(){return this;},
    async waitFor({state}){assert.equal(state,'visible');const value=witness();
-    assert.equal(kind==='catalog'?value.kind==='catalog':kind==='detail'?value.kind==='detail':true,true);
+    assert.equal(kind==='catalog'||kind==='link'?value.kind==='catalog':kind==='detail'?value.kind==='detail':true,true);
     if(kind==='catalog')assert(selector.includes(target.generationId));
+    if(kind==='link')selectedLink(selector);
     if(kind==='detail')assert(selector.includes(value.offer.id));
     trace.push({kind:'visible',view:kind,width});
    },
    locator(next){return locator(next==='[data-catalog-total]'?'total':next==='h1'?'title':next==='.ac-offer-price-panel'?'price':next.includes('article')?'articles':next,next);},
    async getAttribute(name){const value=witness();trace.push({kind:'attribute',name,width});
+    if(name==='href'){assert.equal(kind,'link');return selectedLink(selector);}
     if(name==='data-green-manifest')return scenario==='desktop-manifest'&&width===1440?'f'.repeat(64):target.manifestSha256;
     if(name==='data-catalog-total')return String(value.result.total+(scenario==='desktop-total'&&width===1440?1:0));
     if(name==='data-offer-price-rub')return String(value.offer.preparedGreenCalculation.calculation.totalRub+(scenario==='desktop-price'&&width===1440?1:0));
@@ -73,7 +106,9 @@ try{
     if(kind==='price')return 'Под ключ '+Math.round(value.offer.preparedGreenCalculation.calculation.totalRub).toLocaleString('ru-RU')+' ₽';
     return 'Цена по запросу';
    },
-   async count(){assert.equal(kind,'articles');return witness().result.items.length;}
+   async count(){assert.equal(kind,'articles');return witness().result.items.length;},
+   async click(){assert.equal(kind,'link');assert(trace.some(row=>row.kind==='hydrated-link'&&row.width===width));
+    const url=new URL(selectedLink(selector),ORIGIN).href;history.push({url,document:false});return navigate(url,'click',{document:false});}
   });
   async function request(url,{method='GET',resourceType='script',required=true}={}){
    let disposition=null;
@@ -81,25 +116,50 @@ try{
     abort:async()=>{disposition='aborted';denied.push({url,method,resourceType});},continue:async()=>{disposition='continued';}});
    assert(disposition);if(required&&disposition==='aborted')throw Error('PRIVATE_PLAYWRIGHT_ABORT_URL');return disposition;
   }
-  async function navigate(url,kind){
+  function detailResponse(url,{document=false,late=false}={}){
+   if(scenario==='detail-http-missing')return;
+   const observed=new URL(url);let status=200,type=document?'text/html; charset=utf-8':'text/x-component',method='GET';
+   if(!document)observed.searchParams.set('_rsc','fixture1');
+   if(late||scenario==='detail-http-status'||scenario==='desktop-http-failure'&&width===1440)status=500;
+   if(scenario==='detail-http-mime')type='application/json';
+   if(scenario==='detail-http-head')method='HEAD';
+   if(scenario==='detail-http-wrong-cut')observed.searchParams.set('preparedCut','gen_green_999_1');
+   if(scenario==='detail-http-wrong-path')observed.pathname+='-other';
+   listeners.get('response')?.({url:()=>observed.href,status:()=>status,headers:()=>({'content-type':type}),request:()=>({method:()=>method})});
+   trace.push({kind:'detail-response',width,status});
+  }
+  async function navigate(url,kind,{document=true}={}){
    const parsed=new URL(url);trace.push({kind,width,path:parsed.pathname});
    if(scenario==='operation-error'&&kind==='back'&&width===1440)throw Error('PRIVATE_OTHER_PLAYWRIGHT_EXCEPTION');
-   await request(url,{resourceType:'document'});
-   for(let n=0;n<assetsPerNavigation;n++)await request(ORIGIN+'/_next/static/chunks/offline-'+n+'.js');
+   if(document){
+    await request(url,{resourceType:'document'});
+    for(let n=0;n<assetsPerNavigation;n++)await request(ORIGIN+'/_next/static/chunks/offline-'+n+'.js');
+   }else if(kind==='click'&&(!loadedDetails.has(parsed.pathname)||scenario==='desktop-http-failure'&&width===1440)){
+    await request(url+'&_rsc=fixture1',{resourceType:'fetch'});
+    for(let n=0;n<8;n++)await request(ORIGIN+'/_next/static/chunks/detail-client-'+n+'.js');
+   }else if(kind==='back')await request(url+'&_rsc=fixture1',{resourceType:'fetch'});
+   // An unexpected asset cascade must still hit the unchanged site fence,
+   // even when normal customer navigation avoids full document reloads.
+   if(scenario==='site-budget'&&kind==='back'&&width===1440)
+    for(let n=0;n<260;n++)await request(ORIGIN+'/_next/static/chunks/back-cascade-'+n+'.js');
+   if(scenario==='late-detail-http-failure'&&kind==='back'&&width===1440)detailResponse(lastDetailUrl,{late:true});
    current=url;
    if(parsed.pathname==='/cars/green')view={kind:'catalog',result:await api(parsed)};
    else{
-    const id=parsed.pathname.split('/').at(-1),result=await reader.readLocalGreenOffer(id,parsed.searchParams.get('city'),parsed.searchParams.get('preparedCut'));
+    const id=parsed.pathname.match(/^\/cars\/offer\/(green-\d+)(?:\/|$)/)?.[1],result=await reader.readLocalGreenOffer(id,parsed.searchParams.get('city'),parsed.searchParams.get('preparedCut'));
     assert(result?.offer);view={kind:'detail',offer:result.offer};
+    lastDetailUrl=url;
+    if(document||!loadedDetails.has(parsed.pathname)||scenario==='desktop-http-failure'&&width===1440)detailResponse(url,{document});
+    loadedDetails.add(parsed.pathname);
    }
    return {status:()=>200};
   }
   const page={setDefaultTimeout(value){assert.equal(value,20000);},setDefaultNavigationTimeout(value){assert.equal(value,45000);},
-   on(name,fn){assert.equal(name,'pageerror');listeners.set(name,fn);},url:()=>current,
-   locator(selector){return locator(selector.startsWith('[data-green-generation')?'catalog':selector.startsWith('main[')?'detail':selector,selector);},
-   async goto(url){history.push(url);return navigate(url,'goto');},
+   on(name,fn){assert(['pageerror','response'].includes(name));listeners.set(name,fn);},url:()=>current,
+   locator(selector){return locator(selector.includes('a[data-intent-prefetch')?'link':selector.startsWith('[data-green-generation')?'catalog':selector.startsWith('main[')?'detail':selector,selector);},
+   async goto(url){history.push({url,document:true});return navigate(url,'goto');},
    async goBack(){
-    assert(history.length>=2);history.pop();const previous=current,response=await navigate(history.at(-1),'back');
+    assert(history.length>=2);const departure=history.pop(),previous=current,response=await navigate(history.at(-1).url,'back',{document:departure.document});
     // Model a traversal whose navigation promise settles before the browser
     // publishes its final URL. The commit is independent of any observer wait.
     if(scenario===(width===390?'mobile-back-url-pending':'desktop-back-url-pending')){
@@ -113,14 +173,25 @@ try{
      if(scenario==='desktop-back-canonical-detail'){const wrong=new URL(previous);wrong.pathname+='/bmw-x5m-2025';current=wrong.href;}
      if(scenario==='desktop-back-wrong-cut'){const wrong=new URL(current);wrong.searchParams.set('preparedCut','gen_green_999_1');current=wrong.href;}
      if(scenario==='desktop-back-foreign-origin'){const wrong=new URL(current);wrong.hostname='foreign.invalid';current=wrong.href;}
+     if(scenario==='desktop-back-wrong-city'){const wrong=new URL(current);wrong.searchParams.set('city','Москва');current=wrong.href;}
+     if(scenario==='desktop-back-wrong-page'){const wrong=new URL(current);wrong.searchParams.set('page','2');current=wrong.href;}
     }
     return response;
    },
    async waitForURL(predicate,{waitUntil,timeout}){
     assert.equal(waitUntil,'domcontentloaded');assert(Number.isFinite(timeout)&&timeout>0&&timeout<=20000);
-    trace.push({kind:'back-url-wait',width});
+    trace.push({kind:'url-wait',width});
     if(!predicate(new URL(current))&&pendingBackCommit)await pendingBackCommit;
     if(!predicate(new URL(current)))throw Error('PRIVATE_WRONG_HISTORY_WAIT_TIMEOUT');
+   },
+   async waitForFunction(predicate,selector,{timeout}){
+    assert(Number.isFinite(timeout)&&timeout>0&&timeout<=20000);selectedLink(selector);
+    const previous=globalThis.document;
+    try{
+     globalThis.document={querySelector:value=>{assert.equal(value,selector);return {'__reactProps$fixture':scenario==='unhydrated-link'?{}:{onClick(){}}};}};
+     if(!predicate(selector))throw Error('PRIVATE_LINK_HYDRATION_TIMEOUT');
+    }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+    trace.push({kind:'hydrated-link',width});
    },
    async evaluate(){trace.push({kind:'overflow',width});return true;},
    async setViewportSize(value){assert.deepEqual(value,{width:1440,height:1000});assert.equal(witness().kind,'catalog');
@@ -168,11 +239,18 @@ try{
     assert.equal(driver.trace.filter(row=>row.kind==='back').length,2,'wrong history never triggers an extra Back');
     assert.equal(report.backNavigationPassed,false);assert.equal(report.identityPassed,false);
    }
+   if(scenario.startsWith('link-')||scenario==='unhydrated-link')assert.equal(report.detailClickAttempts,0);
   }
   else{
-   assert.equal(report.passed,true);assert.equal(report.siteRequests,6+5*(1+assetsPerNavigation));assert.equal(report.apiRequests,6);
-   const navigation=driver.trace.filter(row=>['goto','back','resize'].includes(row.kind));
-   assert.deepEqual(navigation.map(row=>[row.kind,row.width]),[['goto',390],['goto',390],['back',390],['resize',1440],['goto',1440],['back',1440]]);
+   const populated=saved.manifest.rows!==0;
+   assert.equal(report.passed,true);assert.equal(report.siteRequests,populated?assetsPerNavigation+18:6+5*(1+assetsPerNavigation));assert.equal(report.apiRequests,6);
+   assert.equal(report.browserRequests.document,populated?1:5);
+   assert.equal(report.detailClickAttempts,populated?2:0);assert.equal(report.detailHttpResponses,populated?1:0);
+   assert.equal(report.detailHttpFailures,0);
+   assert.equal(report.catalogPage,scenario==='page-two-priced'?2:1);
+   if(scenario==='page-two-priced')assert.equal(report.detailCase,'priced');
+   const navigation=driver.trace.filter(row=>['goto','click','back','resize'].includes(row.kind));
+   assert.deepEqual(navigation.map(row=>[row.kind,row.width]),[['goto',390],[populated?'click':'goto',390],['back',390],['resize',1440],[populated?'click':'goto',1440],['back',1440]]);
    assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-catalog-total').map(row=>row.width),[390,1440]);
    assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-green-manifest').map(row=>row.width),[390,1440]);
    assert.deepEqual(driver.trace.filter(row=>row.kind==='overflow').map(row=>row.width),[390,1440]);
@@ -190,25 +268,34 @@ print('passed')
    {input:JSON.stringify({report,plan:{runtimeSha:oracle.runtimeSha,nonce:environment.VERIFICATION_NONCE,
     generationManifestSha256:oracle.generationManifestSha256,greenTarget:target},oracleSha256:hash(oracleBytes),rows:saved.manifest.rows,expected:!errorCode}),
    encoding:'utf8',timeout:30000}).trim(),'passed');
-  cases.push({scenario,passed:true,rows:saved.manifest.rows,apiRequests:report.apiRequests,siteRequests:report.siteRequests,
-   navigation:driver.trace.filter(row=>['goto','back','resize'].includes(row.kind)),failureDiagnostic:report.failureDiagnostic??null});
+  cases.push({scenario,passed:true,rows:saved.manifest.rows,syntheticAssetsPerDocument:assetsPerNavigation,apiRequests:report.apiRequests,siteRequests:report.siteRequests,
+   catalogPage:report.catalogPage,detailClickAttempts:report.detailClickAttempts,detailHttpResponses:report.detailHttpResponses,
+   detailHttpFailures:report.detailHttpFailures,browserRequests:report.browserRequests,
+   navigation:driver.trace.filter(row=>['goto','click','back','resize'].includes(row.kind)),failureDiagnostic:report.failureDiagnostic??null});
   return report;
  }
- await runCase('priced');await runCase('empty',{saved:empty});
+ // Synthetic asset pressure, not a measurement of production asset count:
+ // the former five full document loads exceed the existing 256-site fence.
+ await runCase('asset-pressure',{assetsPerNavigation:52});
+ await runCase('priced');await runCase('empty',{saved:empty});await runCase('page-two-priced',{saved:pageTwo});
  await runCase('mobile-back-url-pending');await runCase('desktop-back-url-pending');
- for(const scenario of ['desktop-back-detail','desktop-back-canonical-detail','desktop-back-wrong-cut','desktop-back-foreign-origin'])
+ for(const scenario of ['desktop-back-detail','desktop-back-canonical-detail','desktop-back-wrong-cut','desktop-back-foreign-origin','desktop-back-wrong-city','desktop-back-wrong-page'])
   await runCase(scenario,{errorCode:'green_local_live_back'});
+ for(const scenario of ['link-wrong-cut','link-wrong-city','link-foreign-origin','link-duplicate-query','link-id-prefix',
+  'detail-http-missing','detail-http-status','detail-http-mime','detail-http-head','detail-http-wrong-cut','detail-http-wrong-path','desktop-http-failure','late-detail-http-failure'])
+  await runCase(scenario,{errorCode:'green_local_live_detail_url'});
+ await runCase('unhydrated-link',{errorCode:'green_local_live_operation_failed'});
  for(const [scenario,errorCode]of [['desktop-manifest','green_local_live_catalog_cut'],['desktop-total','green_local_live_catalog_count'],
   ['desktop-price','green_local_live_same_city_price'],['page-error','green_local_live_page_error'],['operation-error','green_local_live_operation_failed']])
   await runCase(scenario,{errorCode});
- const bounded=await runCase('site-budget',{assetsPerNavigation:52,errorCode:'green_local_live_budget'});
+ const bounded=await runCase('site-budget',{errorCode:'green_local_live_budget'});
  assert.equal(bounded.siteRequests,256);assert.equal(bounded.apiRequests,5);assert.equal(bounded.failureDiagnostic.phase,'back');assert.equal(bounded.failureDiagnostic.viewport,1440);
  const apiBounded=await runCase('api-budget',{errorCode:'green_local_live_budget'});assert.equal(apiBounded.apiRequests,32);
  assert.equal(mutableReads,0);assert.equal(networkRequests,0);
  const report={version:1,kind:'green-live-runtime-flow-v1',mode:'synthetic-offline-runtime-fixture',
   runtimeSha:GREEN_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,runtimeTree:GREEN_LOCAL_EXACT_SOURCE_PROOF.runtimeTree,passed:true,
   actualSavedReader:true,actualPublicGreenOffer:true,jsonBoundary:true,realBrowser:false,productionAcceptance:false,
-  syntheticAssetsPerNavigation:42,siteBudget:256,apiBudget:32,elapsedBudgetMs:240000,mutableReads,networkRequests,cases};
+  syntheticAssetsPerDocumentDefault:42,syntheticDetailChunks:8,siteBudget:256,apiBudget:32,elapsedBudgetMs:240000,mutableReads,networkRequests,cases};
  if(process.env.GREEN_LIVE_RUNTIME_REPORT)await fs.writeFile(process.env.GREEN_LIVE_RUNTIME_REPORT,JSON.stringify(report)+'\n',{flag:'wx',mode:0o600});
  console.log(JSON.stringify(report));
 }finally{

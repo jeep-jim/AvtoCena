@@ -33,6 +33,9 @@ on:
       - tests/catalog-next-green-live-runtime.check.mjs
       - tests/catalog-next-green-live-browser.check.mjs
       - tests/helpers/green-live-browser-transport.mjs
+      - tests/helpers/green-live-browser-production.mjs
+      - tests/catalog-next-green-live-browser-production.test.mjs
+      - .github/workflows/catalog-next-green-browser-diagnostic.yml
       - scripts/catalog-next/uae-local-code-*.mjs
       - scripts/catalog-next/uae-local-live.mjs
       - scripts/catalog-next/uae-data-host.py

@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {georgiaEntryFixture} from './helpers/georgia-entry-fixture.mjs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {georgiaEntryFixture,git} from './helpers/georgia-entry-fixture.mjs';
 import {preservingFixture} from './helpers/georgia-preserving-source-fixture.mjs';
 import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
 import {myAutoJson} from './helpers/georgia-myauto-source-fixture.mjs';
 import {parserSourceRoot,parserProviderSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
 import {collectCompleteGeorgiaSavedSource} from '../scripts/catalog-next/georgia-complete-source.mjs';
-import {collectAutoPapaProviderSource} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
+import {collectAutoPapaProviderSource,collectAutoPapaQueueProviderSource} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
 import {assembleGeorgiaProviderPreservingSource,openGeorgiaProviderPreservingSource,
  openGeorgiaProviderPreservingPreparationSource,enumerateGeorgiaProviderPreservingOwnedRetirementObjects}
  from '../scripts/catalog-next/georgia-provider-preserving-source.mjs';
@@ -255,4 +257,67 @@ test('a regular same-owner preserving cycle retires its fully verified provider 
    if(kind==='unrecorded_object')assert.equal(result.errorCode,'parser_gc_source_inventory_listing');
   }
  });
+});
+
+test('a held producer task never blocks two real due cycles, and the follower drains it after the dependent rollback closes',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-08T06:02:00.000Z')});
+ const f=await fixture(t),before=snapshot(f),first=await f.run();
+ assert.equal(first.completed,false);assert.equal(first.errorCode,'parser_gc_provider_source_referenced');
+ assert.equal(first.pending,1);assert.equal(first.leaseReleased,true);assert.equal(f.deleted.length,0);
+ const source=f.B.source;
+ Object.assign(f.preparationPlan,{sourceMode:'provider-preserving',bootstrapSource:{version:2,kind:'georgia-provider-preserving-reference-v2',
+  identity:source.sourceIdentity,collectionSha256:source.sourceCollectionSha,sourceObservedAt:source.sourceObservedAt,
+  sourceCount:source.sourceCount,providerReferences:source.providerReferences}});
+ await fs.writeFile(path.join(f.root,'.github/operations/catalog-next/georgia-preparation-plan.json'),JSON.stringify(f.preparationPlan));
+ await git(f.root,'add','--all');await git(f.root,'commit','-qm','synthetic reviewed preserving due-cycle plan');
+ f.environment.GITHUB_SHA=await git(f.root,'rev-parse','HEAD');
+ let requests=0;
+ const capture=async args=>{
+  assert.equal(args.sourceMode,'provider-preserving');await args.assertNativeAuthority();
+  const sourceRoot=parserProviderSourceRoot('georgia',args.identity,AUTO);
+  const storage=await args.createProviderStorage({identity:args.identity,sourceId:AUTO,sourceRoot});
+  const saved=await collectAutoPapaQueueProviderSource({identity:args.identity,storage,assertAuthority:args.assertAuthority,now:args.now,
+   request:async()=>{requests++;return new Response(autoPapaHtml({last:1}),{headers:{'content-type':'text/html'}});},pause:async()=>{}});
+  const provider=saved.providers[0],proof=provider.paginationProof;
+  return {source:saved,providerRequests:proof.requestCount,executionMode:'reg-host-worker-v1',sshSessions:1,providerSessions:1,
+   hostCleanupConfirmed:true,cycleLeaseChecks:2,inventory:{version:1,kind:'georgia-autopapa-verified-provider-inventory-v1',identity:args.identity,
+    sourceId:AUTO,sourceRoot,collectionSha256:saved.collection.sha256,sourceCount:saved.sourceCount,sourceObservedAt:saved.sourceObservedAt,
+    pageCount:provider.pageCount,requestCount:proof.requestCount,objectCount:2+2*proof.requestCount,
+    captureComplete:true,marketCoverageComplete:false,deletionAuthority:false}};
+ };
+ const prepare=async args=>{
+  await args.assertAuthority();await args.readObject({method:'HEAD',key:'markets/markets.json',maxBytes:1024});
+  await args.requestFx('https://www.cbr.ru/scripts/XML_daily.asp',{method:'GET'});
+  const saved=await openGeorgiaProviderPreservingSource({identity:args.owner,storage:scoped(args.storage,parserSourceRoot('georgia',args.owner)),
+   expectedCollectionSha256:args.sourceReference.collectionSha256,openProviderStorage:async ref=>scoped(args.storage,ref.sourceRoot)});
+  assert.deepEqual(saved.retainedBaseline,source.retainedBaseline);
+  const generation=await f.archive({owner:args.owner,source:saved,selectedStorage:args.storage});
+  return {...generation,prepared:true,published:false,sourceRequests:0,officialFxRequests:1};
+ };
+ const due=runId=>f.cycle.runGeorgiaNativeCycle({root:f.root,environment:{...f.environment,GITHUB_RUN_ID:String(runId),
+  GITHUB_WORKFLOW_REF:f.cycle.GEORGIA_CYCLE_WORKFLOW,GITHUB_JOB:'cycle'},...f.deps,capture,prepare,
+  assertEnabled:async(storage,ids)=>{assert.deepEqual(ids,[AUTO]);return f.deps.assertEnabled(storage);}});
+ const next=await due(77);
+ assert.equal(next.completed,true,next.errorCode);assert.equal(next.published,true);assert.equal(next.status,'accepted');
+ assert.equal(next.retention.completed,true);assert.equal(next.retention.cleanupPending,true);assert.equal(next.retention.pending,2);
+ assert.equal(next.sourceRequests,1);assert.equal(next.officialFxRequests,1);assert.equal(next.leaseReleased,true);
+ let accepted=(await f.state.read('accepted')).value;
+ assert.equal(accepted.current.generationId,'gen_georgia_77_1');assert.deepEqual(accepted.rollback,f.B.reference);
+ const stillHeld=await f.run();assert.equal(stillHeld.errorCode,'parser_gc_provider_source_referenced');assert.equal(stillHeld.pending,2);
+ preserved(f,before,[f.model.generationRoot(f.A.reference),f.A.reference.sourceRoot,f.model.generationRoot(f.B.reference),f.B.reference.sourceRoot]);
+ t.mock.timers.setTime(Date.now()+49*3600000);
+ const newer=await due(78);
+ assert.equal(newer.completed,true,newer.errorCode);assert.equal(newer.published,true);assert.equal(newer.status,'accepted');
+ assert.equal(newer.retention.completed,true);assert.equal(newer.retention.cleanupPending,true);assert.equal(newer.retention.pending,3);
+ assert.equal(newer.sourceRequests,1);assert.equal(newer.officialFxRequests,1);assert.equal(newer.leaseReleased,true);
+ accepted=(await f.state.read('accepted')).value;
+ assert.equal(accepted.current.generationId,'gen_georgia_78_1');assert.equal(accepted.rollback.generationId,'gen_georgia_77_1');
+ const acceptedBefore=(await f.state.read('accepted')).sha256,intentBefore=(await f.state.read('intent')).sha256,currentBefore=snapshot(f);
+ const finished=await f.run();assert.equal(finished.completed,true,finished.errorCode);assert.equal(finished.pending,0);
+ assert.equal(finished.collected,3);assert.equal(finished.completionReceiptsWritten,3);assert.equal(finished.leaseReleased,true);
+ assert.equal(finished.providerRequests+finished.applicationBuilds,0);assert.equal(requests,2);
+ assert.equal((await f.state.read('accepted')).sha256,acceptedBefore);assert.equal((await f.state.read('intent')).sha256,intentBefore);
+ for(const item of [f.A,f.B,f.C])assert.equal([...f.objects.keys()].some(key=>key.startsWith(item.reference.sourceRoot)
+  ||key.startsWith(f.model.generationRoot(item.reference))),false);
+ preserved(f,currentBefore,[accepted.current,accepted.rollback].flatMap(ref=>[ref.sourceRoot,f.model.generationRoot(ref)]));
 });

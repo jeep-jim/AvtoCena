@@ -3,7 +3,7 @@
   "kind": "green-back-navigation-completion-v1",
   "recordedAt": "2026-12-06T07:27:43.000Z",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "implemented_locally_verified_pending_integrated_native_ci",
+  "status": "native_verified",
   "runtime": {
     "sha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
     "tree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
@@ -81,6 +81,109 @@
   "limits": [
     "Successful diagnostic runs do not establish the historical CI298 cause.",
     "The change waits for the required outcome of the existing single Back, without weakening the URL or acceptance predicates.",
-    "Local and native fixture observations are not production acceptance. The integrated controller still requires native CI and a new release with actual live acceptance."
-  ]
+    "Integrated CI301 now passed the native exact-runtime fixtures. These observations are not production acceptance; the separate release still requires actual live acceptance before the saved generation is finalized."
+  ],
+  "productionAcceptance": false,
+  "integratedNativeVerification": {
+    "recordedAt": "2026-12-06T07:39:59Z",
+    "runId": 47623007546,
+    "runNumber": 301,
+    "attempt": 1,
+    "jobId": 145998126735,
+    "headSha": "729a1259f62107bad909eeddd6e97c56029d2e58",
+    "workflow": ".github/workflows/verify-china-photo-code.yml",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47623007546/job/145998126735",
+    "runConclusion": "success",
+    "jobConclusion": "success",
+    "jobCompletedAt": "2026-12-06T07:35:21Z",
+    "jobCompletedAtLocal": "2026-12-06T14:35:21+07:00",
+    "browserStep": {
+      "number": 22,
+      "conclusion": "success",
+      "startedAt": "2026-12-06T07:34:31Z",
+      "completedAt": "2026-12-06T07:35:15Z"
+    },
+    "artifact": {
+      "id": 15976607343,
+      "name": "green-local-code-evidence",
+      "bytes": 568560,
+      "sha256": "3b91a513e8503e36f647cdff1caf68bd5546ffa1150b3faff65465431eb1a996",
+      "apiDigestMatched": true,
+      "zipCrcVerified": true,
+      "decodedPngs": 6,
+      "browserReport": {
+        "member": "_temp/green-live-runtime-browser/report.json",
+        "bytes": 10336,
+        "sha256": "60cef7d96c9f137589e56a11075288c19dc7f33cab688d75be8fe4800c5a78b9"
+      },
+      "flowReport": {
+        "member": "_temp/green-live-runtime-flow.json",
+        "bytes": 7862,
+        "sha256": "0b5cf0e79ae28815c0e2efbf573a216ea7c1b55af8bcaaa3b5a8558be4647149"
+      },
+      "extractedReportsMatchArchiveBytes": true,
+      "observerReportsMatchBrowserSummaries": true
+    },
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+    "mode": "exact-runtime-next-development",
+    "browserFinishedAt": "2026-12-06T07:35:13.457Z",
+    "offlineFlow": {
+      "casesPassed": 15,
+      "pendingUrlCasesPassed": 2,
+      "wrongHistoryCasesRejected": 4
+    },
+    "browserCases": [
+      {
+        "name": "populated",
+        "passed": true,
+        "siteRequests": 114,
+        "apiRequests": 6,
+        "elapsedMs": 5571,
+        "contexts": 1,
+        "pages": 1,
+        "goToCalls": 3,
+        "backCalls": 2,
+        "pendingRouteHandlers": 0,
+        "drainTimedOut": false
+      },
+      {
+        "name": "empty",
+        "passed": true,
+        "siteRequests": 96,
+        "apiRequests": 6,
+        "elapsedMs": 4345,
+        "contexts": 1,
+        "pages": 1,
+        "goToCalls": 3,
+        "backCalls": 2,
+        "pendingRouteHandlers": 0,
+        "drainTimedOut": false
+      }
+    ],
+    "observedPendingBackCompletion": {
+      "case": "populated",
+      "viewport": 1440,
+      "backTraversalIndex": 2,
+      "timeBasis": "milliseconds since this case navigation trace started",
+      "goBackStartedAtMs": 4849,
+      "goBackResolvedAtMs": 4876,
+      "goBackResponseStatus": null,
+      "urlStillDetailAtGoBackResolution": true,
+      "matchingCatalogFrameAtMs": 5082,
+      "catalogCompletionAfterGoBackResolutionMs": 206,
+      "differenceCalculation": "5082 - 4876 = 206 milliseconds",
+      "originalOriginPathAndPreparedCutMatched": true,
+      "observerBackCallsTotal": 2,
+      "extraTraversalOrGoto": false,
+      "boundedWaitExecutedNatively": true
+    },
+    "sourceRequests": 0,
+    "productionMutations": 0,
+    "responseBodySubstitutions": 0,
+    "serverNetwork": "loopback_only",
+    "productionAcceptance": false,
+    "historicalCI298CauseEstablished": false,
+    "interpretation": "On the integrated controller, the populated desktop Back resolved while the URL was still the detail page. The required catalog frame appeared 206 milliseconds later and the bounded observer completed with its original URL and budget predicates. This is actual native fixture evidence for asynchronous Back completion; it does not establish the cause of the earlier CI298 failure."
+  }
 }
