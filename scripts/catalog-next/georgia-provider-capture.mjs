@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {parserProviderSourceRoot} from './parser-source-storage.mjs';
+import {readGeorgiaSourceResponses} from './georgia-source-replay.mjs';
 
 const IDS=['autopapa_georgia_open','myauto_georgia_list'],hash=value=>createHash('sha256').update(value).digest('hex');
 const json=value=>Buffer.from(JSON.stringify(value)+'\n'),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -166,12 +167,15 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
     const inv=await record(ctx,c.invocation,ctx.root+'invocation.json');bound(ctx,inv,'georgia-provider-source-invocation-v2',['scope','sourceStartedAt','captureNonce']);
     need(same(inv.scope,scope)&&inv.sourceStartedAt===c.sourceStartedAt&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(inv.captureNonce??''),'invocation');
     const state=newState();let previousAt=c.sourceStartedAt;
-    for(const reference of c.responses){need(state.currentUrl!==null,'extra_response');const {receipt,result}=await responseAt(ctx,reference,c,state,previousAt);
+    const responses=()=>readGeorgiaSourceResponses({root:ctx.root,route,references:c.responses,read:name=>read(ctx,name)});
+    for await(const {reference,read:readResponse}of responses()){need(state.currentUrl!==null,'extra_response');
+      const {receipt,result}=await responseAt({...ctx,storage:{read:readResponse}},reference,c,state,previousAt);
       previousAt=receipt.parsedAt;advance(state,result,reference.receipt,receipt);}
     need(state.currentUrl===null&&state.sourceObservedAt===c.sourceObservedAt&&state.completedPages>=state.highestAdvertisedPage,'terminal_missing');
     const expected=coverage(proof(state,state.responses.at(-1).receipt.sha256));need(same(c.providers,expected.providers)&&same(c.paginationProof,expected.paginationProof),'proof_changed');
-    const pages=async function*(){const replay=newState();let previousAt=c.sourceStartedAt;for(const reference of c.responses){
-      const {receipt,result}=await responseAt(ctx,reference,c,replay,previousAt);previousAt=receipt.parsedAt;advance(replay,result,reference.receipt,receipt);
+    const pages=async function*(){const replay=newState();let previousAt=c.sourceStartedAt;for await(const {reference,read:readResponse}of responses()){
+      const {receipt,result}=await responseAt({...ctx,storage:{read:readResponse}},reference,c,replay,previousAt);
+      previousAt=receipt.parsedAt;advance(replay,result,reference.receipt,receipt);
       if(!result.page)continue;const items=result.page.items.filter(row=>state.seen.get(row.sourceOfferId)===receipt.sequence);
       yield {sourceId,pageNumber:receipt.sequence,sourcePageNumber:receipt.sourcePageNumber,attemptNumber:receipt.attemptNumber,receivedAt:receipt.receivedAt,
         receiptSha256:reference.receipt.sha256,rawPin:receipt.raw,rawItemsCount:result.page.items.length,duplicateAppearances:result.page.items.length-items.length,items};

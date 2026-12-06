@@ -28,6 +28,7 @@ jobs:
         run: |
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
             tests/catalog-next-georgia-saved-source.test.mjs \
+            tests/catalog-next-georgia-source-replay.test.mjs \
             tests/catalog-next-georgia-normalized-source.test.mjs \
             tests/catalog-next-georgia-runtime-context.test.mjs \
             tests/catalog-next-georgia-query-index.test.mjs \

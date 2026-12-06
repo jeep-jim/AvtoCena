@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "kind": "georgia-full-source-progress-evidence-v1",
+  "observerRunId": "47592821393",
+  "observerUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47592821393",
+  "artifactId": "15962768776",
+  "reportSha256": "29e2cb7ec72fd66a77f9a64ba60160b0f981f2dbe3ff335637154875335c8e27",
+  "observation": {
+    "version": 1,
+    "kind": "georgia-source-progress-readonly-v1",
+    "targetIdentity": {
+      "runId": "47590736196",
+      "attempt": "1",
+      "revision": "0afd4a4153e6cf2870db19d909e15f5848da2435"
+    },
+    "completed": true,
+    "startedAt": "2026-12-06T01:23:40.228Z",
+    "observedAt": "2026-12-06T01:23:43.837Z",
+    "elapsedMs": 3609,
+    "atomicSnapshot": false,
+    "privateBucketVerified": true,
+    "listingComplete": true,
+    "aggregate": {
+      "invocationPresent": false,
+      "collectionPresent": false,
+      "invocationStoredAt": null,
+      "collectionStoredAt": null
+    },
+    "providers": [
+      {
+        "sourceId": "autopapa_georgia_open",
+        "invocationPresent": true,
+        "collectionPresent": false,
+        "invocationStoredAt": "2026-12-06T01:00:50.123Z",
+        "collectionStoredAt": null,
+        "rawObjects": 54,
+        "receiptObjects": 54,
+        "latestRawSequence": 54,
+        "latestReceiptSequence": 54,
+        "receiptSequencesContiguous": true,
+        "firstReceiptStoredAt": "2026-12-06T01:01:53.031Z",
+        "latestReceiptStoredAt": "2026-12-06T01:23:41.459Z",
+        "retainedResponseRate": {
+          "intervals": 53,
+          "elapsedMs": 1308428,
+          "responsesPerMinute": 2.430397392902017
+        },
+        "latest": {
+          "identityVerified": true,
+          "sequence": 54,
+          "sourcePageNumber": 49,
+          "attemptNumber": 1,
+          "requestedAt": "2026-12-06T01:23:28.116Z",
+          "receivedAt": "2026-12-06T01:23:35.694Z",
+          "parsedAt": "2026-12-06T01:23:39.813Z",
+          "httpStatus": 200,
+          "redirected": false,
+          "failureCode": null,
+          "retryAllowed": false,
+          "retryDelayMs": null,
+          "retryReason": "page_complete",
+          "reportedCompletedPages": 49,
+          "page": {
+            "rows": 10,
+            "terminal": false,
+            "nextPage": 50,
+            "highestLinkedPage": 1462
+          }
+        }
+      },
+      {
+        "sourceId": "myauto_georgia_list",
+        "invocationPresent": false,
+        "collectionPresent": false,
+        "invocationStoredAt": null,
+        "collectionStoredAt": null,
+        "rawObjects": 0,
+        "receiptObjects": 0,
+        "latestRawSequence": null,
+        "latestReceiptSequence": null,
+        "receiptSequencesContiguous": true,
+        "firstReceiptStoredAt": null,
+        "latestReceiptStoredAt": null,
+        "retainedResponseRate": null,
+        "latest": null
+      }
+    ],
+    "scope": {
+      "maximumListGets": 24,
+      "maximumTotalGets": 30,
+      "maximumElapsedMs": 180000,
+      "writes": 0,
+      "sourceRequests": 0,
+      "hostRequests": 0,
+      "controlReads": 0,
+      "rawSourceBodiesRead": 0,
+      "fullProviderReplayPerformed": false,
+      "captureCompletenessProven": false,
+      "publicationAuthority": false
+    },
+    "requests": {
+      "bucketMetadataGets": 2,
+      "listGets": 1,
+      "receiptAclGets": 1,
+      "receiptGets": 1,
+      "totalGets": 5,
+      "responseBytes": 48090,
+      "httpStatuses": {
+        "200": 4,
+        "404": 1
+      },
+      "lastFailure": null
+    }
+  },
+  "timingInterpretation": {
+    "requestedToReceivedMs": 7578,
+    "receivedToParsedMs": 4119,
+    "requestIntervalIncludesNativeStorageAndOwnerChecks": true,
+    "providerOnlyLatencyMeasured": false,
+    "highestLinkedPageIsNotAProvenTerminalPage": true,
+    "completeSourceAvailable": false,
+    "published": false
+  }
+}
