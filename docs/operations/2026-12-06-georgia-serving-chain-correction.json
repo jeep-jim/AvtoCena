@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "kind": "georgia-successor-data-host-pin-correction-v1",
+  "date": "2026-12-06",
+  "timezone": "Asia/Krasnoyarsk",
+  "baseController": "a864b9ad88a3457172ce5fc14d5c29b31be64750",
+  "actualFailure": {
+    "runId": 47619556715,
+    "jobId": 145987304596,
+    "runNumber": 297,
+    "step": 5,
+    "tests": 6005,
+    "passed": 5970,
+    "failed": 2,
+    "skipped": 33,
+    "requiredGreenBrowserStep22": "skipped",
+    "cause": "The JavaScript exact Georgia source proof selected prepared C3 while both compiled Python serving chains still selected unaccepted C2. The isolated bound child repeated the same failed equality assertion.",
+    "source": "https://github.com/jeep-jim/AvtoCena/actions/runs/47619556715/job/145987304596"
+  },
+  "correction": {
+    "files": [
+      "scripts/catalog-next/korea-data-host.py",
+      "scripts/catalog-next/uae-data-host.py"
+    ],
+    "beforeGeorgiaRuntimeSha": "3e2d8e229d694b1401f845298f48cc191de256ba",
+    "afterGeorgiaRuntimeSha": "3c36a41ff595721ec504f72f0c1c41ee76f382af",
+    "changedConstants": [
+      "KOREA_REVIEWED_GEORGIA_SERVING_CHAIN",
+      "UAE_REVIEWED_GEORGIA_SERVING_CHAIN"
+    ],
+    "allOtherPythonAstUnchanged": true,
+    "koreaUaeGreenChainsUnchanged": true,
+    "georgiaRetainedImageRemainsNull": true,
+    "applicationRuntimeChange": false
+  },
+  "localVerification": {
+    "nodeVersion": "v24.22.3",
+    "jsFiles": [
+      "tests/catalog-next-georgia-serving-successor.test.mjs",
+      "tests/catalog-next-korea-serving-successor.test.mjs"
+    ],
+    "jsPassed": 7,
+    "jsFailed": 0,
+    "jsSkipped": 0,
+    "python": {
+      "tests/catalog-next-korea-data-host.test.py": 16,
+      "tests/catalog-next-uae-data-host.test.py": 16
+    },
+    "pythonFailed": 0,
+    "independentReview": "Only the two final Georgia successor constants changed; original serving pairs, Green chains and runtime-change guards remain unchanged."
+  },
+  "nativeSuccessorCi": {
+    "runId": 47620050951,
+    "runNumber": 298,
+    "headSha": "f4a7e05970d1466f5d4b12a9a4e219d5f07db645",
+    "statusAtReportCreation": "in_progress",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47620050951"
+  },
+  "deployment": "not_run_at_report_creation",
+  "scopeLimit": "This correction does not activate Georgia C3, provider-preserving assembly, an application image or a source archive. The unactivated external partial-coverage assembly is not full-market completion, and its generic shared-provider GC protection requires separate resolution.",
+  "observedPublishedCorrection": {
+    "commit": "f4a7e05970d1466f5d4b12a9a4e219d5f07db645",
+    "matchesRootReviewedTwoPinPatchExactly": true,
+    "separatePublishByThisThread": false,
+    "compareBeforeWriteDetectedNewMain": true,
+    "duplicateTreeCommitOrRefUpdateCreated": false
+  }
+}
