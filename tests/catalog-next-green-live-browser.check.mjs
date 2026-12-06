@@ -16,7 +16,7 @@ import {createRequire} from 'node:module';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {GREEN_LOCAL_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/green-local-code-scope.mjs';
 import {runGreenLocalLive} from '../scripts/catalog-next/green-local-live.mjs';
-import {fulfillGreenLocalBrowserRoute} from './helpers/green-live-browser-transport.mjs';
+import {fulfillGreenLocalBrowserRoute,createGreenBrowserRouteLifetime,greenBrowserTransportDiagnostic} from './helpers/green-live-browser-transport.mjs';
 
 const ROOT=fileURLToPath(new URL('..',import.meta.url));
 const runtimeRoot=path.resolve(process.argv[2]||'');
@@ -113,15 +113,21 @@ async function prewarm(origin,target){
 }
 async function observe(origin,target,name){
   const trace={contexts:0,pages:0,initialViewport:null,resizes:[],goto:[],backs:0,continued:0,documents:0,assets:0,apis:0,
-    webSocketFences:0,webSocketsBlocked:0,canonicalRedirectsResolved:0,transportFailure:null};
+    webSocketFences:0,webSocketsBlocked:0,canonicalRedirectsResolved:0,transportFailure:null,transportDiagnostic:null,lifetimes:[]};
   const require=createRequire(import.meta.url),actual=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const shim=path.join(working,'playwright-'+name+'.mjs');
   const key='avtocena.green.browser.gate.'+name;
   await fs.writeFile(shim,'export const chromium=globalThis[Symbol.for('+JSON.stringify(key)+')];\n',{flag:'wx',mode:0o600});
   globalThis[Symbol.for(key)]={launch:async options=>{
-    browser=await actual.chromium.launch(options);const newContext=browser.newContext.bind(browser);
+    browser=await actual.chromium.launch(options);const newContext=browser.newContext.bind(browser),closeBrowser=browser.close.bind(browser),contexts=[];
+    browser.close=async options=>{
+      let failure;for(const context of contexts)try{await context.close();}catch(error){failure??=error;}
+      try{await closeBrowser(options);}catch(error){failure??=error;}if(failure)throw failure;
+    };
     browser.newContext=async options=>{
       trace.contexts++;trace.initialViewport=options.viewport;const context=await newContext(options);
+      const lifetime=createGreenBrowserRouteLifetime(),closeContext=context.close.bind(context);
+      context.close=()=>lifetime.close(closeContext).finally(()=>{trace.lifetimes[0]=lifetime.snapshot();});contexts.push(context);
       // HTTP routing does not cover Next development's HMR WebSocket. A routed
       // WebSocket never connects to its server unless connectToServer is called;
       // this handler only closes it. Install the fence before creating any page.
@@ -129,20 +135,18 @@ async function observe(origin,target,name){
       await context.routeWebSocket('**/*',async socket=>{trace.webSocketsBlocked++;await socket.close();});
       trace.webSocketFences++;
       const install=context.route.bind(context),newPage=context.newPage.bind(context);
-      context.route=(pattern,handler)=>install(pattern,route=>handler(new Proxy(route,{get(target,property){
+      context.route=(pattern,handler)=>install(pattern,route=>lifetime.run(route,()=>handler(new Proxy(route,{get(target,property){
         if(property==='continue')return async options=>{
           need(options===undefined,'route_override');const request=route.request(),url=new URL(request.url());
           need(url.origin===ORIGIN&&['GET','HEAD'].includes(request.method()),'route_origin');
-          try{
-            const resolved=await fulfillGreenLocalBrowserRoute({route,origin});trace.canonicalRedirectsResolved+=resolved.redirects;
-            trace.continued++;if(request.isNavigationRequest())trace.documents++;else if(url.pathname.startsWith('/api/'))trace.apis++;else trace.assets++;
-          }catch(error){
-            const code=String(error?.message||'');trace.transportFailure=/^green_live_browser_transport_[a-z_]+$/.test(code)?code:'green_live_browser_transport_operation_failed';
-            await route.abort('blockedbyclient').catch(()=>{});
-          }
+          const resolved=await fulfillGreenLocalBrowserRoute({route,origin});trace.canonicalRedirectsResolved+=resolved.redirects;
+          trace.continued++;if(request.isNavigationRequest())trace.documents++;else if(url.pathname.startsWith('/api/'))trace.apis++;else trace.assets++;
         };
         const value=Reflect.get(target,property);return typeof value==='function'?value.bind(target):value;
-      }})));
+      }}))).catch(async error=>{
+        if(trace.transportFailure===null){trace.transportDiagnostic=greenBrowserTransportDiagnostic(error);trace.transportFailure=trace.transportDiagnostic.errorCode;}
+        await route.abort('blockedbyclient').catch(()=>{});
+      }));
       context.newPage=async()=>{
         trace.pages++;const page=await newPage();const resize=page.setViewportSize.bind(page),go=page.goto.bind(page),back=page.goBack.bind(page);
         page.setViewportSize=async size=>{await resize(size);trace.resizes.push(size);};
@@ -167,7 +171,7 @@ async function observe(origin,target,name){
     need(result.siteRequests<=256&&result.apiRequests<=32&&result.elapsedMs<=240000,'observer_bounds');
     return {name,passed:true,emptyComplete:result.emptyComplete,detailCase:result.detailCase,siteRequests:result.siteRequests,
       apiRequests:result.apiRequests,elapsedMs:result.elapsedMs,trace};
-  }catch(error){report.failedCase={name,trace};if(trace.transportFailure)throw Error(trace.transportFailure);throw error;}
+  }catch(error){report.failedCase={name,trace};throw error;}
   finally{delete globalThis[Symbol.for(key)];await browser?.close().catch(()=>{});browser=null;}
 }
 try{

@@ -4,12 +4,14 @@
   "checkedOn": "2026-12-06",
   "dateTimezone": "Asia/Krasnoyarsk",
   "scope": {
-    "newProviderRequests": 0,
-    "downloadedScriptsExecuted": 0,
     "hostEnvironmentRead": false,
     "secretValuesRead": false,
     "configurationChanged": false,
-    "sourceBodiesRepublished": false
+    "sourceBodiesRepublished": false,
+    "newProgrammaticProviderRequests": 0,
+    "normalBrowserPaginationObserved": true,
+    "browserNetworkRequestCountMeasured": false,
+    "retainedOfficialAssetExecutedForAudit": false
   },
   "sourceAttempt": {
     "runId": "47599716848",
@@ -73,7 +75,7 @@
       "successfulHttpStatus": 200,
       "failedPageNumber": 6,
       "failedHttpStatus": 401,
-      "rawFailureBodyInspected": false
+      "rawFailureBodyInspected": true
     }
   },
   "retainedOfficialAsset": {
@@ -275,13 +277,166 @@
     "bounds": "No MyAuto supplier authentication configuration was found in the inspected request implementations. This does not establish the contents of uninspected host settings or all historical deployments."
   },
   "interpretation": {
-    "authCauseNotYetEstablished": true,
-    "raw401InspectionPending": true,
-    "noFivePageRuleEstablished": true,
+    "upstreamReturnedUnauthorized": true,
+    "mandatoryLoginModalIndependentlyObserved": true,
+    "raw401InspectionPending": false,
+    "noUniversalFivePageRuleEstablished": true,
     "rateLimitCauseEstablished": false,
+    "migrationCauseEstablished": false,
     "omittedExistingMyAutoCredentialConfigurationEstablished": false,
+    "underlyingProviderPolicyOrRuleCauseEstablished": false,
     "completeGeorgiaSourceObtained": false,
     "publicationPerformed": false,
-    "limit": "The upstream frontend explicitly treats listing HTTP401 as an authentication condition. That behavior does not establish the cause of the retained page6 response or a universal five-page limit."
+    "limit": "The retained direct API response is HTTP401 with the exact recognized message Unauthorized. An independent ordinary browser pagination pass displayed the required-login modal on page6 after successful distinct pages1–5. These observations establish the current anonymous attempt stopped at an authentication condition, not when the provider introduced it or a universal five-page rule. No account exists according to the owner; no login or bypass was attempted."
+  },
+  "savedResponseInspection": {
+    "runId": "47602119393",
+    "jobId": "145932483176",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47602119393/job/145932483176",
+    "artifactId": "15967730508",
+    "artifactZipSha256": "f0ce763087eeaece78ca6dd76ea505be404a9eb03950c92aabdd3f52ff21e426",
+    "reportSha256": "b5a9ab07bc040bf5089923388fa008c108ed84282a930976a868aad196ab55c9",
+    "archiveCrcVerified": true,
+    "completed": true,
+    "startedAt": "2026-12-06T03:13:36.017Z",
+    "finishedAt": "2026-12-06T03:13:38.893Z",
+    "privateBucketVerified": true,
+    "privateReceiptVerified": true,
+    "privateRawVerified": true,
+    "result": {
+      "receipt": {
+        "canonical": true,
+        "identityVerified": true,
+        "scopeVerified": true,
+        "sequence": 6,
+        "sourcePageNumber": 6,
+        "attemptNumber": 1,
+        "sha256": "818aeab650842e533ed827c86389bacadf0fb510a3d8e91b5289c77abf59fd76",
+        "requestedAt": "2026-12-06T02:46:01.463Z",
+        "receivedAt": "2026-12-06T02:46:02.784Z",
+        "parsedAt": "2026-12-06T02:46:04.324Z",
+        "httpStatus": 401,
+        "contentType": "application/json",
+        "redirected": false,
+        "failureCode": "georgia_provider_capture_http_status",
+        "retryAllowed": false,
+        "retryReason": "http_not_retryable",
+        "fixedRequestVerified": true,
+        "configuredRequestHeaderNames": [
+          "accept",
+          "accept-language",
+          "user-agent"
+        ],
+        "configuredRequestHeadersSha256": "b31076851b837076aed2096353e413c50f22311db0b43694fed0ddc61f6b14fe"
+      },
+      "raw": {
+        "bytes": 38,
+        "sha256": "dab5d8e1ccbec31d98aac4da43f1d5488f7ddea79d91bece113c528f5424eecf",
+        "receiptBound": true
+      },
+      "responseAuthHeaders": {
+        "names": null,
+        "evidence": "not_retained_by_source_transport"
+      },
+      "body": {
+        "format": "json",
+        "jsonRoot": "object",
+        "unknownKeyCount": 0,
+        "knownFields": [
+          {
+            "field": "message",
+            "type": "string"
+          },
+          {
+            "field": "code",
+            "type": "number"
+          }
+        ],
+        "recognizedMessages": [
+          {
+            "field": "message",
+            "code": "unauthorized",
+            "message": "Unauthorized"
+          }
+        ],
+        "unrecognizedStringValuesRedacted": true,
+        "rawTextIncluded": false
+      }
+    },
+    "scope": {
+      "retainedOnly": true,
+      "diagnosticOnly": true,
+      "maximumTotalGets": 6,
+      "maximumElapsedMs": 180000,
+      "maximumReceiptBytes": 524288,
+      "maximumRawBytes": 65536,
+      "listGets": 0,
+      "storageWrites": 0,
+      "sourceRequests": 0,
+      "hostRequests": 0,
+      "controlReads": 0,
+      "officialFxRequests": 0,
+      "marketStateReads": 0,
+      "marketStateWrites": 0,
+      "hostCatalogWrites": 0,
+      "deleteRequests": 0,
+      "fullReceiptChainVerified": false,
+      "captureCompletenessProven": false,
+      "publicationAuthority": false,
+      "withdrawalAuthority": false
+    },
+    "requests": {
+      "totalGets": 6,
+      "byObject": {
+        "bucketAcl": 1,
+        "bucketPolicy": 1,
+        "receiptAcl": 1,
+        "receiptBody": 1,
+        "rawAcl": 1,
+        "rawBody": 1
+      },
+      "responseBytes": 3220,
+      "httpStatuses": {
+        "200": 5,
+        "404": 1
+      },
+      "lastFailure": null
+    }
+  },
+  "normalBrowserObservation": {
+    "observedAt": "2026-12-06T03:14:30.907Z",
+    "browser": "ordinary cloud Chromium",
+    "pagesVisited": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "navigation": "Known first-page URL, then one visible pagination click per subsequent page",
+    "yearFilter": "Year: 2015 From",
+    "pagesOneThroughFiveDifferentListingsObserved": true,
+    "pageSixUrl": "https://myauto.ge/en/s/for-sell-cars-2015?vehicleType=0&bargainType=0&mansNModels=&yearFrom=2015&currId=3&mileageType=1&page=6&layoutId=1",
+    "pageSixOutcome": "login_modal",
+    "notice": "To fully use the website, create an account or use an existing one",
+    "noticeAction": "Log in",
+    "newPage6ResultsVerified": false,
+    "priorPage5HeadingsStillPresent": true,
+    "stoppedAt": "page6_login_modal",
+    "loginPerformed": false,
+    "accountCreated": false,
+    "cookiesOrStorageRead": false,
+    "headersChanged": false,
+    "proxyChanged": false,
+    "sourceApiRequestsIssuedProgrammatically": 0,
+    "loginWallDismissed": false,
+    "retries": 0,
+    "sourceRowsImported": 0,
+    "sourceCompleteness": false,
+    "apiStatusObserved": false,
+    "observationSha256": "be1a172173f2e0c98793a3f8804c34861fdb1d3f0ac0b67825f9f91c7197f4ec",
+    "screenshotSha256": "33669040900b39f61831ca1d088c976839c78a7a253cd8fea383f0ca54dfd5d3",
+    "scopeLimit": "The normal browser independently displayed the login modal. Its network status was not read, and page6 content was not accepted as newly loaded."
   }
 }

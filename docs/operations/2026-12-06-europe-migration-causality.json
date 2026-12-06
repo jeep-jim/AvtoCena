@@ -1,0 +1,630 @@
+{
+  "version": 1,
+  "kind": "europe-migration-causality-readonly-evidence-v1",
+  "recordedOn": "2026-12-06",
+  "clientTimezone": "Asia/Krasnoyarsk",
+  "repository": "jeep-jim/AvtoCena",
+  "analysisHead": "24dc04f5978abc2441e4842daf4db4e7fdd30b65",
+  "scope": {
+    "githubMetadataAndLogs": true,
+    "exactHistoricalCode": true,
+    "sourceRequests": 0,
+    "siteRequests": 0,
+    "regRequests": 0,
+    "hostRequests": 0,
+    "codeChanges": 0,
+    "remoteMutations": 0
+  },
+  "finding": {
+    "migrationCauseEstablished": false,
+    "initial403InternalRequestRegressionFound": false,
+    "currentSupplierAccessRestored": false,
+    "summary": "The reviewed successful 17 November and failed 20 November collectors both used direct GitHub-hosted Node requests to mobile.de and already used REG object storage. A stale Yandex source endpoint or internal bridge-auth failure is not present in this mobile path. Later controller shutdown and publication exclusions are separately proven internal changes.",
+    "unresolved": "The cause of the supplier HTTP403 response remains unknown. A matching runner image/region does not prove the same IP, and no claim is made about unreviewed days or whole-source/account/IP blocks."
+  },
+  "migrationTimelineBoundary": {
+    "exactDnsCutoverInstantVerified": false,
+    "verifiedRegServingNoLaterThanUtc": "2026-10-11T15:45:14.1797807Z",
+    "verifiedRegServingNoLaterThanKrasnoyarsk": "2026-10-11T22:45:14.1797807+07:00",
+    "regAddress": "151.248.113.177",
+    "acceptedPublicRelease": "dd63dc40f51ee97d33c12a86654ad60d3714053f",
+    "runId": 38152564773,
+    "jobId": 114508846580,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/38152564773/job/114508846580",
+    "nativeConclusion": "success",
+    "completedAtUtc": "2026-10-11T15:46:05Z",
+    "logBytes": 17276,
+    "logSha256": "130dd1346f6fe16fc0c93e3344840e2a4374f54be5a1ac36b049a704e6403697",
+    "evidenceLines": {
+      "releaseAssertion": 195,
+      "dns": [
+        203,
+        205
+      ],
+      "releaseVerified": [
+        204,
+        206
+      ]
+    },
+    "review": "Parent fetched the native log; this reviewer independently re-read its bytes/hash and DNS/release lines. This proves REG serving by this observation, not the exact instant DNS changed.",
+    "sourceCaptureMeaning": "The September 7 sample predates this verified REG-serving observation; the November 17 successful source and November 20 refusal both follow it and explicitly use REG object storage."
+  },
+  "timeline": [
+    {
+      "atUtc": "2026-09-07T04:37:26.678Z",
+      "atKrasnoyarsk": "2026-09-07T11:37:26.678+07:00",
+      "event": "bounded_direct_mobile_sample",
+      "evidence": "historicalSeptemberSample",
+      "meaning": "Five SRP pages and101 VIP responses returned HTTP200;101 normalizedmobile rows. Storage endpoint is masked."
+    },
+    {
+      "atUtc": "2026-10-11T15:45:14.1797807Z",
+      "atKrasnoyarsk": "2026-10-11T22:45:14.1797807+07:00",
+      "event": "reg_public_serving_verified_by_dns_and_release",
+      "evidence": "migrationTimelineBoundary",
+      "meaning": "Both public host checks resolve 151.248.113.177 and pass exact release validation. This is an observation bound, not the exact DNS switch instant."
+    },
+    {
+      "atUtc": "2026-11-17T01:21:09.549Z",
+      "atKrasnoyarsk": "2026-11-17T08:21:09.549+07:00",
+      "event": "configured_mobile_source_routes_finished_with_reg_storage",
+      "evidence": "successfulNovemberSource",
+      "meaning": "30,742 mobile observations across1,750 pages;3,602 AutoScout observations separate. Historical configured routes, not proof of current 2015+ full inventory."
+    },
+    {
+      "atUtc": "2026-11-17T03:30:47.2411590Z",
+      "atKrasnoyarsk": "2026-11-17T10:30:47.241159+07:00",
+      "event": "publisher_heap_oom",
+      "evidence": "successfulNovemberSource.publication",
+      "meaning": "Publication failed after source collection;49,922 candidate rows are not accepted fresh mobile inventory."
+    },
+    {
+      "atUtc": "2026-11-19T23:25:46.276Z",
+      "atKrasnoyarsk": "2026-11-20T06:25:46.276+07:00",
+      "event": "first_mobile_refusal_in_checked_scheduled_pair",
+      "evidence": "firstReviewedNovemberRefusal",
+      "meaning": "Direct mobile SRP HTTP 403;zero acceptedpages/observations. This is not an exhaustive first-ever refusal date."
+    },
+    {
+      "atUtc": "2026-11-21T15:26:34Z",
+      "atKrasnoyarsk": "2026-11-21T22:26:34+07:00",
+      "event": "controller_retires_mobile",
+      "evidence": "laterInternalChanges",
+      "meaning": "Hard-false control, automatic saved-switch disabling, AutoScout-only source selection and retained mobile exclusion were added after the observed 403."
+    },
+    {
+      "atUtc": "2026-11-23T16:21:38Z",
+      "atKrasnoyarsk": "2026-11-23T23:21:38+07:00",
+      "event": "legacy_workflow_last_updated_and_currently_disabled",
+      "evidence": "legacyWorkflowMetadata",
+      "meaning": "Currentnativeworkflowmetadata says disabled_manually and updated_at this time. Metadata alone does not identify the actor or exact disable API event."
+    },
+    {
+      "atUtc": "2026-12-05T12:20:30.625Z",
+      "atKrasnoyarsk": "2026-12-05T19:20:30.625+07:00",
+      "event": "legacy_first_request_refusal_body_verified",
+      "evidence": "laterNativeRefusalBody",
+      "meaning": "The first historical-shard request returned a complete 2,008-byte HTTP 403 access-denial HTML document before parsing/pricing."
+    }
+  ],
+  "historicalSeptemberSample": {
+    "runId": 34083757152,
+    "jobId": 101623801589,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/34083757152/job/101623801589",
+    "nativeConclusion": "success",
+    "codeSha": "4ac1b8324ec3dbf2a853f92f89e741611f6ef80f",
+    "checkedAtUtc": "2026-09-07T04:37:26.678Z",
+    "checkedAtKrasnoyarsk": "2026-09-07T11:37:26.678+07:00",
+    "sourceId": "mobile_de_open",
+    "listingPages": 5,
+    "srpRequests": 5,
+    "vipRequests": 101,
+    "recordedHttpStatuses": [
+      200
+    ],
+    "recordedOrigins": [
+      "https://www.mobile.de"
+    ],
+    "normalizedRows": 101,
+    "allRowsMobile": true,
+    "logBytes": 28472,
+    "logSha256": "1e8588839f21600f7017cba0f92c172c1fac4c52cb7eaeb05a034821bc228ced",
+    "logSummaryLine": 266,
+    "runner": {
+      "image": "ubuntu-24.04",
+      "region": "westcentralus",
+      "node": "24.20.0"
+    },
+    "retainedFiles": [
+      {
+        "path": "data/catalog/research/five-market-trial-20260907/34083757152/europe/mobile_de_open/report.json",
+        "repositoryCommit": "24dc04f5978abc2441e4842daf4db4e7fdd30b65",
+        "gitBlob": "2c83c7b2f2b9a56d6522dffeef4e25fffc796842",
+        "bytes": 869516,
+        "sha256": "4d0db52eb7fceb9076ad1d477925d9fca3e3d3c18c1e613d204dfe628981800d",
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/24dc04f5978abc2441e4842daf4db4e7fdd30b65/data/catalog/research/five-market-trial-20260907/34083757152/europe/mobile_de_open/report.json"
+      },
+      {
+        "path": "data/catalog/research/five-market-trial-20260907/34083757152/europe/mobile_de_open/offers-0001.json",
+        "repositoryCommit": "24dc04f5978abc2441e4842daf4db4e7fdd30b65",
+        "gitBlob": "9b1af0ce63dfad57caa746b9c96446a6f7fbc953",
+        "bytes": 1410559,
+        "sha256": "9bd73b313e27051fecabb28c6e88768b1355784798f03777a84c910c7055265e",
+        "url": "https://github.com/jeep-jim/AvtoCena/blob/24dc04f5978abc2441e4842daf4db4e7fdd30b65/data/catalog/research/five-market-trial-20260907/34083757152/europe/mobile_de_open/offers-0001.json"
+      }
+    ],
+    "limitations": [
+      "A five-page bounded trial; neither full market coverage nor publication.",
+      "Request/body hashes and normalized rows survive; the original full HTTP response bodies are not in these two files.",
+      "Storage endpoint was masked in the native log. The historical workflow used YC_OBJECT_STORAGE_* secret names; the names and default do not establish the actual endpoint."
+    ]
+  },
+  "successfulNovemberSource": {
+    "runId": 43989204942,
+    "headSha": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/43989204942/job/133725411783",
+    "jobId": 133725411783,
+    "startedAt": "2026-11-17T00:39:20.200Z",
+    "completedAt": "2026-11-17T01:21:09.549Z",
+    "controlsRevision": 15,
+    "requiredSourceIds": [
+      "mobile_de_open",
+      "autoscout_europe_open"
+    ],
+    "qualityStatus": "configured_routes_finished",
+    "partialSources": [],
+    "sources": [
+      {
+        "sourceId": "mobile_de_open",
+        "pages": 1750,
+        "observations": 30742,
+        "listingRows": 35003,
+        "withImages": 30651,
+        "stopReason": "source_finished",
+        "errors": [
+          {
+            "stage": "detail",
+            "code": "mobile_de_bff_http_503"
+          }
+        ],
+        "finalHealth": {
+          "ok": true,
+          "httpStatus": 200,
+          "checkedAt": "2026-11-17T01:21:09.229Z"
+        }
+      },
+      {
+        "sourceId": "autoscout_europe_open",
+        "pages": 201,
+        "observations": 3602,
+        "listingRows": 3623,
+        "withImages": 3584,
+        "stopReason": "source_finished",
+        "errors": [],
+        "finalHealth": {
+          "ok": true,
+          "httpStatus": 200,
+          "checkedAt": "2026-11-17T00:48:04.288Z"
+        }
+      }
+    ],
+    "completedAtLocal": "2026-11-17T08:21:09.549+07:00",
+    "publication": {
+      "jobId": 133752895812,
+      "outcome": "JavaScript heap out of memory",
+      "at": "2026-11-17T03:30:47.2411590Z",
+      "logLine": 2132,
+      "publishedNotVerified": true
+    }
+  },
+  "firstReviewedNovemberRefusal": {
+    "runId": 44637245131,
+    "headSha": "15f51970fb68555ad56b7c40f622517a15643377",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/44637245131/job/135959120341",
+    "jobId": 135959120341,
+    "startedAt": "2026-11-19T23:24:44.687Z",
+    "completedAt": "2026-11-19T23:34:26.268Z",
+    "controlsRevision": 15,
+    "requiredSourceIds": [
+      "mobile_de_open",
+      "autoscout_europe_open"
+    ],
+    "qualityStatus": "partial",
+    "partialSources": [
+      {
+        "sourceId": "mobile_de_open",
+        "reason": "blocked"
+      }
+    ],
+    "sources": [
+      {
+        "sourceId": "mobile_de_open",
+        "pages": 0,
+        "observations": 0,
+        "listingRows": 0,
+        "withImages": 0,
+        "stopReason": "blocked",
+        "errors": [
+          {
+            "stage": "list",
+            "code": "mobile_de_bff_http_403"
+          }
+        ],
+        "finalHealth": null
+      },
+      {
+        "sourceId": "autoscout_europe_open",
+        "pages": 201,
+        "observations": 3609,
+        "listingRows": 3630,
+        "withImages": 3587,
+        "stopReason": "source_finished",
+        "errors": [
+          {
+            "stage": "detail",
+            "code": "autoscout_detail_http_502"
+          },
+          {
+            "stage": "detail",
+            "code": "autoscout_detail_http_504"
+          }
+        ],
+        "finalHealth": {
+          "ok": true,
+          "httpStatus": 200,
+          "checkedAt": "2026-11-19T23:34:26.267Z"
+        }
+      }
+    ],
+    "firstBlockedProgressLocal": "2026-11-20T06:25:46.276+07:00",
+    "bodyRetainedInLog": false
+  },
+  "exactSourceComparison": {
+    "base": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+    "head": "15f51970fb68555ad56b7c40f622517a15643377",
+    "identicalFetchedFiles": [
+      "apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "apps/web/lib/catalog/importer.ts",
+      "apps/web/lib/catalog/yandex-source-bridge.ts",
+      "apps/web/lib/catalog/collection-controls.ts",
+      "apps/web/lib/catalog/collection-controls-schema.ts",
+      "scripts/catalog-source-intake.mjs"
+    ],
+    "sharedWorkflow": "collect job unchanged; diff is China-specific publication",
+    "compareCommits": 160,
+    "compareFiles": 211,
+    "libraryChanges": [
+      "catalog/offer-metadata.ts",
+      "catalog/yandex-direct-feed.ts removed",
+      "catalog/yandex-direct-scenario.ts removed"
+    ],
+    "collectorRuntimeBoth": {
+      "node": "24.22.2",
+      "runnerImage": "ubuntu-26.04",
+      "runnerImageVersion": "20261111.196.1",
+      "cloud": "Azure",
+      "region": "centralus",
+      "sourceRequestTimeoutMs": 20000,
+      "storageEndpoint": "https://s3.regru.cloud",
+      "storagePrefix": "migration-staging/full-20261011/"
+    },
+    "limit": "Matching image/region does not prove same machine, IP or ambient environment."
+  },
+  "transport": {
+    "sourceId": "mobile_de_open",
+    "collector": "GitHub-hosted Node fetch",
+    "consumerSearch": "https://www.mobile.de/consumer/api/search/srp",
+    "consumerDetail": "https://www.mobile.de/consumer/api/search/vip",
+    "embeddedQuery": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&isSearchRequest=true&vc=Car&fr=2026%3A2026&pw=1%3A85&pageNumber=1",
+    "headers": [
+      "accept",
+      "accept-language",
+      "cache-control",
+      "pragma",
+      "referer",
+      "user-agent",
+      "x-mobile-client"
+    ],
+    "redirect": "follow",
+    "loginOrSupplierCredentialInReviewedPath": false,
+    "yandexBridgeUsed": false,
+    "yandexBridgeKinds": [
+      "dubizzle",
+      "encar",
+      "guazi",
+      "myauto",
+      "autopapa"
+    ],
+    "staleYandexEndpointInMobilePathFound": false,
+    "storageEnvNames": [
+      "YC_OBJECT_STORAGE_ENDPOINT",
+      "YC_OBJECT_STORAGE_REGION",
+      "YC_OBJECT_STORAGE_BUCKET",
+      "YC_OBJECT_STORAGE_PREFIX"
+    ],
+    "storageEnvNamesAreNotProviderProof": true
+  },
+  "laterNativeRefusalBody": {
+    "runId": 47519079062,
+    "jobId": 145671136000,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47519079062/job/145671136000",
+    "requestAt": "2026-12-05T12:20:30.222Z",
+    "finishedAt": "2026-12-05T12:20:30.625Z",
+    "httpStatus": 403,
+    "bytes": 2008,
+    "sha256": "bc0c212f5ffc601d4e416c70ca719bfe5e6a24e03196b3821e154eabf2e5483a",
+    "complete": true,
+    "finiteMessage": "Error Code403 Zugriff verweigert / Unauthorised",
+    "captchaMarkers": false,
+    "node": "24.22.1",
+    "providerRequests": 1,
+    "sourceCauseEstablished": false
+  },
+  "laterInternalChanges": {
+    "retirementCommit": "0c490f2b478e2ca2f00280d80d950662645c5947",
+    "createdAt": "2026-11-21T15:26:34Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/0c490f2b478e2ca2f00280d80d950662645c5947",
+    "verifiedDiff": true,
+    "changes": [
+      "default mobile source disabled",
+      "collectionEnabled hard-false despite saved true",
+      "saveCollectionSwitch rejects enabling mobile",
+      "planner persists enabled=false",
+      "required source allowlist excludes mobile",
+      "publisher excludes mobile retained rows"
+    ],
+    "originalOwnerChatNotVerified": true,
+    "currentCheckout": {
+      "mobileHardFalseRemoved": true,
+      "silentPlannerDisableRemoved": true,
+      "legacyEntryGuardPresent": true,
+      "legacySourceAllowlistStillAutoScoutOnly": true,
+      "legacyPublisherStillExcludesMobile": true
+    },
+    "interpretation": "Later software stop prevents legacy resumption but occurs after observed 403. Current independent mobile source/controller path is the intended replacement, not re-enabling old shared writer."
+  },
+  "legacyWorkflowMetadata": {
+    "id": 363942889,
+    "node_id": "W_kwDOTN-cOs4VsVPp",
+    "name": "Catalog refresh europe",
+    "path": ".github/workflows/catalog-refresh-europe.yml",
+    "state": "disabled_manually",
+    "created_at": "2026-09-22T12:14:26.000+07:00",
+    "updated_at": "2026-11-23T23:21:38.000+07:00",
+    "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/workflows/363942889",
+    "html_url": "https://github.com/jeep-jim/AvtoCena/blob/main/.github/workflows/catalog-refresh-europe.yml",
+    "badge_url": "https://github.com/jeep-jim/AvtoCena/workflows/Catalog%20refresh%20europe/badge.svg"
+  },
+  "primaryLogManifest": [
+    {
+      "file": "job-133725411783.log",
+      "bytes": 52443,
+      "sha256": "a39489618ea9d3d20291005ebc241d5494442377108378919fdef7c3a705c855",
+      "runId": 43989204942,
+      "jobId": 133725411783,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/43989204942/job/133725411783"
+    },
+    {
+      "file": "job-133752895812.log",
+      "bytes": 267544,
+      "sha256": "f10fa3536559e921d81453ab48ef226b84474ee01eccf498499fdf5f85009b2e",
+      "runId": 43989204942,
+      "jobId": 133752895812,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/43989204942/job/133752895812"
+    },
+    {
+      "file": "job-135959120341.log",
+      "bytes": 38554,
+      "sha256": "71490233ff2b23402b556bae9fd2e76a34c8fb7bf9afdf251a095251e1ffdf98",
+      "runId": 44637245131,
+      "jobId": 135959120341,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/44637245131/job/135959120341"
+    },
+    {
+      "file": "job-145671136000.log",
+      "bytes": 30452,
+      "sha256": "e6b383a690ce2a042437ba3aed654a1957268c43d3205fd7d85be727d4845864",
+      "runId": 47519079062,
+      "jobId": 145671136000,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47519079062/job/145671136000"
+    },
+    {
+      "file": "job-101623801589.log",
+      "bytes": 28472,
+      "sha256": "1e8588839f21600f7017cba0f92c172c1fac4c52cb7eaeb05a034821bc228ced",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/34083757152/job/101623801589",
+      "runId": 34083757152,
+      "jobId": 101623801589
+    },
+    {
+      "file": "cutover.log",
+      "bytes": 17276,
+      "sha256": "130dd1346f6fe16fc0c93e3344840e2a4374f54be5a1ac36b049a704e6403697",
+      "runId": 38152564773,
+      "jobId": 114508846580,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/38152564773/job/114508846580"
+    }
+  ],
+  "historicalSourceFileBindings": [
+    {
+      "file": "nov17/.github/workflows/catalog-market-refresh.yml",
+      "bytes": 26870,
+      "sha256": "50ea4d26d58bc4d96ac869d21342c8db7bd1bc5132a862516c2854143ce79a40",
+      "sourceSha": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+      "path": ".github/workflows/catalog-market-refresh.yml",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/e51f589f892babdcd6c1251e1ebb06c6d7c91e6d/.github/workflows/catalog-market-refresh.yml"
+    },
+    {
+      "file": "nov17/apps/web/lib/catalog/collection-controls-schema.ts",
+      "bytes": 8335,
+      "sha256": "24303602438cf96212b821f3398df73a09e6efbea212ab1b0f55843b90cfcf37",
+      "sourceSha": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+      "path": "apps/web/lib/catalog/collection-controls-schema.ts",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/e51f589f892babdcd6c1251e1ebb06c6d7c91e6d/apps/web/lib/catalog/collection-controls-schema.ts"
+    },
+    {
+      "file": "nov17/apps/web/lib/catalog/collection-controls.ts",
+      "bytes": 5159,
+      "sha256": "608e0ffc7c66db0b936f8e5f347a1f6c86d28bf43b1fef797c4cfea2dead9821",
+      "sourceSha": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+      "path": "apps/web/lib/catalog/collection-controls.ts",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/e51f589f892babdcd6c1251e1ebb06c6d7c91e6d/apps/web/lib/catalog/collection-controls.ts"
+    },
+    {
+      "file": "nov17/apps/web/lib/catalog/importer.ts",
+      "bytes": 10036,
+      "sha256": "44e08008a21285a52d993938aa03c25c930b482bb10f6aa0ab25ace92c898512",
+      "sourceSha": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+      "path": "apps/web/lib/catalog/importer.ts",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/e51f589f892babdcd6c1251e1ebb06c6d7c91e6d/apps/web/lib/catalog/importer.ts"
+    },
+    {
+      "file": "nov17/apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "bytes": 26408,
+      "sha256": "aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36",
+      "sourceSha": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+      "path": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/e51f589f892babdcd6c1251e1ebb06c6d7c91e6d/apps/web/lib/catalog/mobile-de-exact-source.ts"
+    },
+    {
+      "file": "nov17/apps/web/lib/catalog/yandex-source-bridge.ts",
+      "bytes": 6323,
+      "sha256": "837c08ea8e6556db6f7f1d2ba5b1b85937e6dddbf45d7941b67adef9e508fb45",
+      "sourceSha": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+      "path": "apps/web/lib/catalog/yandex-source-bridge.ts",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/e51f589f892babdcd6c1251e1ebb06c6d7c91e6d/apps/web/lib/catalog/yandex-source-bridge.ts"
+    },
+    {
+      "file": "nov17/scripts/catalog-source-intake.mjs",
+      "bytes": 6723,
+      "sha256": "0683f173f9f1ce63e2ec74b337ebfba55d97906b50ef531c9d608cb9f35c5ae3",
+      "sourceSha": "e51f589f892babdcd6c1251e1ebb06c6d7c91e6d",
+      "path": "scripts/catalog-source-intake.mjs",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/e51f589f892babdcd6c1251e1ebb06c6d7c91e6d/scripts/catalog-source-intake.mjs"
+    },
+    {
+      "file": "nov20/.github/workflows/catalog-market-refresh.yml",
+      "bytes": 32403,
+      "sha256": "346f1ac441bd22e61dcd74b1a5a5f0088ad16cbc97910b77bd7d2b41547415bc",
+      "sourceSha": "15f51970fb68555ad56b7c40f622517a15643377",
+      "path": ".github/workflows/catalog-market-refresh.yml",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/15f51970fb68555ad56b7c40f622517a15643377/.github/workflows/catalog-market-refresh.yml"
+    },
+    {
+      "file": "nov20/apps/web/lib/catalog/collection-controls-schema.ts",
+      "bytes": 8335,
+      "sha256": "24303602438cf96212b821f3398df73a09e6efbea212ab1b0f55843b90cfcf37",
+      "sourceSha": "15f51970fb68555ad56b7c40f622517a15643377",
+      "path": "apps/web/lib/catalog/collection-controls-schema.ts",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/15f51970fb68555ad56b7c40f622517a15643377/apps/web/lib/catalog/collection-controls-schema.ts"
+    },
+    {
+      "file": "nov20/apps/web/lib/catalog/collection-controls.ts",
+      "bytes": 5159,
+      "sha256": "608e0ffc7c66db0b936f8e5f347a1f6c86d28bf43b1fef797c4cfea2dead9821",
+      "sourceSha": "15f51970fb68555ad56b7c40f622517a15643377",
+      "path": "apps/web/lib/catalog/collection-controls.ts",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/15f51970fb68555ad56b7c40f622517a15643377/apps/web/lib/catalog/collection-controls.ts"
+    },
+    {
+      "file": "nov20/apps/web/lib/catalog/importer.ts",
+      "bytes": 10036,
+      "sha256": "44e08008a21285a52d993938aa03c25c930b482bb10f6aa0ab25ace92c898512",
+      "sourceSha": "15f51970fb68555ad56b7c40f622517a15643377",
+      "path": "apps/web/lib/catalog/importer.ts",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/15f51970fb68555ad56b7c40f622517a15643377/apps/web/lib/catalog/importer.ts"
+    },
+    {
+      "file": "nov20/apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "bytes": 26408,
+      "sha256": "aaf05f9e5bcad4a0e6426b87a658dee38f32845573cc57cb3ea6365e67a5dd36",
+      "sourceSha": "15f51970fb68555ad56b7c40f622517a15643377",
+      "path": "apps/web/lib/catalog/mobile-de-exact-source.ts",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/15f51970fb68555ad56b7c40f622517a15643377/apps/web/lib/catalog/mobile-de-exact-source.ts"
+    },
+    {
+      "file": "nov20/apps/web/lib/catalog/yandex-source-bridge.ts",
+      "bytes": 6323,
+      "sha256": "837c08ea8e6556db6f7f1d2ba5b1b85937e6dddbf45d7941b67adef9e508fb45",
+      "sourceSha": "15f51970fb68555ad56b7c40f622517a15643377",
+      "path": "apps/web/lib/catalog/yandex-source-bridge.ts",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/15f51970fb68555ad56b7c40f622517a15643377/apps/web/lib/catalog/yandex-source-bridge.ts"
+    },
+    {
+      "file": "nov20/scripts/catalog-source-intake.mjs",
+      "bytes": 6723,
+      "sha256": "0683f173f9f1ce63e2ec74b337ebfba55d97906b50ef531c9d608cb9f35c5ae3",
+      "sourceSha": "15f51970fb68555ad56b7c40f622517a15643377",
+      "path": "scripts/catalog-source-intake.mjs",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/15f51970fb68555ad56b7c40f622517a15643377/scripts/catalog-source-intake.mjs"
+    }
+  ],
+  "localCurrentState": {
+    "head": "24dc04f5978abc2441e4842daf4db4e7fdd30b65",
+    "mobileHardFalseRemoved": true,
+    "silentPlannerDisableRemoved": true,
+    "legacyPipelineGuardStillPresent": true,
+    "oldSourceAllowlistStillAutoScoutOnly": true,
+    "oldPublisherRetiredEuroRowStillExcludesMobile": true,
+    "meaning": "Do not re-enable the old shared collector/publisher. The current independent 2015+ mobile source path is unfinished; these local repairs do not establish live supplier availability.",
+    "fileBindings": [
+      {
+        "path": "apps/web/lib/catalog/collection-controls-schema.ts",
+        "sha256": "7f9a3cd6c795f9741211c859529bf4afc915d3d4d4038a3c6487814b3e0bb7ac",
+        "bytes": 7890
+      },
+      {
+        "path": "apps/web/lib/catalog/collection-controls.ts",
+        "sha256": "c8a7cbedd86f44d5b25eb764a2c858b53e720f85f3f15af92ab7b546ef331a4d",
+        "bytes": 5242
+      },
+      {
+        "path": "scripts/catalog-collection-plan.mjs",
+        "sha256": "8ff51302cb2e37cf7b0e889d752273d4cc3d85a68127f837d7cb4afffe19a552",
+        "bytes": 1490
+      },
+      {
+        "path": "scripts/lib/legacy-europe-pipeline-guard.mjs",
+        "sha256": "5b630c7f02b7337b6d1a8b1fce8056eb932e47c55dbd1306d29792f951926d68",
+        "bytes": 531
+      },
+      {
+        "path": "apps/web/lib/catalog/required-catalog-sources.ts",
+        "sha256": "ffaa66f841b9ba959f855b45ade11f42383831202237be931626fb267c199142",
+        "bytes": 5680
+      },
+      {
+        "path": "scripts/catalog-publish-market.mjs",
+        "sha256": "df338ca8b8375a63e2f35947009bc7fd1ec16ccb1e7cc4be6f6e04c6138db797",
+        "bytes": 65668
+      }
+    ]
+  },
+  "hashConvention": "SHA-256 of the exact UTF-8 decoded GitHub job-log content, preserving the BOM and line endings; this is not an artifact ZIP digest. File hashes cover exact fetched or retained bytes.",
+  "limitations": [
+    "Historical 1750-page configured routes use 2020+ registration years/power shards and are not a complete 2015+ supplier census.",
+    "Historical 49,922 was merged fresh+retained publisher candidates, not accepted fresh mobile inventory.",
+    "No current or historical supplier account/IP-wide denial is inferred from these requests.",
+    "No code-only fix for the observed direct 403 is established; removing later local stops does not prove source access restored.",
+    "This audit requested only repository history/metadata/logs. No mobile.de, site, REG or host request occurred.",
+    "The retirement commit labels mention the owner, but the original owner chat was not verified; those labels do not prove a user action.",
+    "No secret values, auth tokens, cookies or private lease descriptors are included."
+  ],
+  "primaryMetadataSnapshots": [
+    {
+      "file": "retirement-primary.json",
+      "bytes": 28904,
+      "sha256": "8c991b949fbe7a434b6be36686c646da36a85e812498f8d0d9d3aba4ef3ebd72"
+    },
+    {
+      "file": "europe-rechecked-metadata.json",
+      "bytes": 1307,
+      "sha256": "2ec4cdd9ce1d268e2b69c3ef1cd13526054496c5d3bda98738adcecfb1e20ed6"
+    },
+    {
+      "file": "compare-primary.json",
+      "bytes": 43521,
+      "sha256": "2eaa87e44509ca03f9604573474a61f0c7664e93a680f3121bd72166d1a49b81"
+    }
+  ]
+}

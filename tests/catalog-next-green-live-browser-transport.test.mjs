@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import {fulfillGreenLocalBrowserRoute} from './helpers/green-live-browser-transport.mjs';
+import {fulfillGreenLocalBrowserRoute,createGreenBrowserRouteLifetime,greenBrowserTransportDiagnostic} from './helpers/green-live-browser-transport.mjs';
 
 const PUBLIC='https://avtocena.com',QUERY='?market=green&city=%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA&preparedCut=gen_green_48100000041_1';
 const INITIAL='/cars/offer/green-27',CANONICAL=INITIAL+'/bmw-x5m-2025';
@@ -81,4 +81,53 @@ test('a non-GET/HEAD or foreign initial request performs no wire operation',asyn
     await assert.rejects(fulfillGreenLocalBrowserRoute(f),{message:'green_live_browser_transport_request'});
     assert.equal(f.calls.length,0);assert.equal(f.wire.length,0);
   });
+});
+
+const deferred=()=>{let resolve;const promise=new Promise(done=>{resolve=done;});return {promise,resolve};};
+test('actual delayed loopback response finishes before context close and new routes cannot start during drain',async t=>{
+  const entered=deferred(),release=deferred(),events=[];let closed=false;
+  const f=await fixture(t,async(_req,res)=>{entered.resolve();await release.promise;res.writeHead(200);res.end(BODY);});
+  const fulfill=f.route.fulfill;f.route.fulfill=async args=>{assert.equal(closed,false);await fulfill(args);events.push('fulfilled');};
+  const lifetime=createGreenBrowserRouteLifetime();
+  const operation=lifetime.run(f.route,()=>fulfillGreenLocalBrowserRoute(f));await entered.promise;
+  const closing=lifetime.close(async()=>{closed=true;events.push('closed');});assert.equal(closed,false);
+  let aborted=0;await lifetime.run({abort:async code=>{assert.equal(code,'blockedbyclient');aborted++;}},()=>assert.fail('late handler started'));
+  assert.equal(aborted,1);release.resolve();await Promise.all([operation,closing]);
+  assert.deepEqual(events,['fulfilled','closed']);assert.deepEqual(f.result().bytes,BODY);
+  assert.deepEqual(lifetime.snapshot(),{started:1,settled:1,pending:0,closing:true,closed:true,blockedAfterClose:1,drainTimedOut:false,firstFailure:null});
+});
+test('a genuine actual fetch reset before close is preserved even if later close also fails',async t=>{
+  const f=await fixture(t,req=>req.socket.destroy()),lifetime=createGreenBrowserRouteLifetime();
+  const failure=await lifetime.run(f.route,()=>fulfillGreenLocalBrowserRoute(f)).catch(error=>error);
+  assert.deepEqual(greenBrowserTransportDiagnostic(failure),{errorCode:'green_live_browser_transport_operation_failed',phase:'fetch',classification:'connection_reset'});
+  const closingFailure=await lifetime.close(async()=>{throw Error('PRIVATE_LATER_CLOSE_FAILURE');}).catch(error=>error);
+  assert.equal(closingFailure,failure);assert.equal(lifetime.snapshot().firstFailure.phase,'fetch');
+  assert.doesNotMatch(JSON.stringify(lifetime.snapshot()),/PRIVATE_|localhost|127\.0\.0\.1/);
+});
+test('a genuine fulfill failure during drain is not mistaken for expected closure',async t=>{
+  const entered=deferred(),release=deferred();let closed=false;
+  const f=await fixture(t,async(_req,res)=>{entered.resolve();await release.promise;res.writeHead(200);res.end(BODY);});
+  f.route.fulfill=async()=>{assert.equal(closed,false);throw Error('PRIVATE_REAL_FULFILL_FAILURE');};
+  const lifetime=createGreenBrowserRouteLifetime();
+  const operation=lifetime.run(f.route,()=>fulfillGreenLocalBrowserRoute(f)).catch(error=>error);await entered.promise;
+  const closing=lifetime.close(async()=>{closed=true;}).catch(error=>error);release.resolve();
+  const failure=await operation;assert.equal(await closing,failure);assert.equal(closed,true);
+  assert.deepEqual(greenBrowserTransportDiagnostic(failure),{errorCode:'green_live_browser_transport_operation_failed',phase:'fulfill',classification:'other'});
+  assert.doesNotMatch(JSON.stringify(greenBrowserTransportDiagnostic(failure)),/PRIVATE_/);
+});
+test('a real stalled loopback response fails bounded drain, closes the context, and retains timeout as first failure',async t=>{
+  const entered=deferred();let socket,closed=false;
+  const f=await fixture(t,req=>{socket=req.socket;entered.resolve();}),lifetime=createGreenBrowserRouteLifetime({timeoutMs:40});
+  const operation=lifetime.run(f.route,()=>fulfillGreenLocalBrowserRoute(f)).catch(error=>error);await entered.promise;
+  const failure=await lifetime.close(async()=>{closed=true;socket.destroy();}).catch(error=>error);
+  assert.equal(closed,true);assert.deepEqual(greenBrowserTransportDiagnostic(failure),
+    {errorCode:'green_live_browser_transport_drain_timeout',phase:'drain',classification:'timeout'});
+  assert.equal(await operation,failure);assert.equal(lifetime.snapshot().drainTimedOut,true);
+  assert.equal(lifetime.snapshot().pending,0);assert.equal(lifetime.snapshot().firstFailure.phase,'drain');
+});
+test('transport diagnostics admit only finite codes, phases and classes',()=>{
+  const error=Error('green_live_browser_transport_private_value');
+  Object.defineProperty(error,'greenBrowserTransport',{value:{phase:'private_phase',classification:'private_class',private:'value'}});
+  assert.deepEqual(greenBrowserTransportDiagnostic(error),
+    {errorCode:'green_live_browser_transport_operation_failed',phase:'handler',classification:'other'});
 });

@@ -1,0 +1,422 @@
+{
+  "version": 1,
+  "kind": "georgia-migration-causality-primary-evidence",
+  "observationDate": "2026-12-06",
+  "repository": "jeep-jim/AvtoCena",
+  "scope": {
+    "readOnly": true,
+    "newSupplierRequests": 0,
+    "liveHostEnvironmentInspected": false,
+    "credentialValuesInspected": false,
+    "sourceConfigurationChanged": false,
+    "publicationAuthority": false
+  },
+  "conclusions": [
+    {
+      "status": "proved",
+      "finding": "The old internal bridge path failed for MyAuto before the October owner-control/HMAC additions and before the reviewed REG migration commits. Its log records a bridge HTTP500 with non-JSON body, not the underlying supplier status.",
+      "evidence": [
+        "preMigrationFailure"
+      ]
+    },
+    {
+      "status": "proved",
+      "finding": "The old bridge default is the public avtocena.com origin. The reviewed migration changes explicitly map both web and collector storage key names to REG credentials while preserving the legacy YC_OBJECT_STORAGE variable names.",
+      "evidence": [
+        "bridgeConfiguration",
+        "regConfigurationMapping"
+      ]
+    },
+    {
+      "status": "not_established",
+      "finding": "No stale Yandex bridge URL or runner-to-web HMAC secret mismatch is demonstrated. Checked-in configuration does not prove historical or current deployed secret values.",
+      "evidence": [
+        "bridgeConfiguration",
+        "regConfigurationMapping"
+      ]
+    },
+    {
+      "status": "proved",
+      "finding": "The December collector uses a different supplier listing route and HTTP client from the historical HTML collector. Its saved page6 HTTP401 comes directly from api2.myauto.ge and does not pass through the internal bridge authentication.",
+      "evidence": [
+        "supplierRequestComparison",
+        "currentDirect401"
+      ]
+    },
+    {
+      "status": "observed",
+      "finding": "A separately authorized normal browser sequence, with no login action, displayed the MyAuto account prompt after the single page6 click. That browser observation does not traverse our REG host or internal bridge. It is consistent with the source-side Unauthorized response but does not establish a universal five-page policy or its introduction date.",
+      "evidence": [
+        "normalBrowserObservation"
+      ]
+    },
+    {
+      "status": "not_established",
+      "finding": "These records do not establish the cause of the old bridge500 or a causal link from the cloud migration to the current supplier401. No authentication, header, route or control change is justified as a proven repair by this audit alone.",
+      "evidence": [
+        "preMigrationFailure",
+        "currentDirect401",
+        "normalBrowserObservation"
+      ]
+    }
+  ],
+  "preMigrationFailure": {
+    "runId": "35935841474",
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/35935841474",
+    "headSha": "9e2a5a149e79dc9983003a31679a70824f7b3deb",
+    "workflowPath": ".github/workflows/catalog-refresh-georgia.yml",
+    "runCreatedAt": "2026-09-23T23:53:57Z",
+    "runConclusion": "failure",
+    "collectJobId": "107432662457",
+    "collectJobConclusion": "success",
+    "collectJobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/35935841474/job/107432662457",
+    "decodedJobLogSha256": "81ceca69499479a8f0ad503047198dd6e862a03b0ca9267242fcc4b7b94352c9",
+    "decodedJobLogBytes": 38299,
+    "terminalReportLine": 319,
+    "reportStartedAt": "2026-09-23T23:54:52.106Z",
+    "reportCompletedAt": "2026-09-24T00:22:16.800Z",
+    "qualityStatus": "partial",
+    "productionWrites": false,
+    "myauto": {
+      "pages": 0,
+      "listingRows": 0,
+      "observations": 0,
+      "stopReason": "list_failed",
+      "listFailures": 3,
+      "errors": [
+        "yandex_bridge_non_json_500_myauto_1",
+        "yandex_bridge_non_json_500_myauto_1",
+        "yandex_bridge_non_json_500_myauto_1"
+      ],
+      "upstreamHttpStatus": null,
+      "underlyingCauseEstablished": false
+    },
+    "autopapa": {
+      "pages": 400,
+      "listingRows": 3645,
+      "duplicates": 2,
+      "uniqueObservations": 3643,
+      "calculation": "3645 - 2 = 3643",
+      "stopReason": "blocked",
+      "nextCursor": "401"
+    },
+    "interpretation": "The collect job exit status alone did not imply a complete source. This terminal report was partial; no source-level raw body was retained in this log.",
+    "codeEvidence": [
+      "pre_migration_bridge",
+      "pre_migration_supplier",
+      "pre_migration_route"
+    ]
+  },
+  "commonLogicChangeBeforeMigration": {
+    "commit": "30c5e161eb2ba464a2f921a103ebb408f82a702e",
+    "committedAt": "2026-10-10T10:37:44+07:00",
+    "changes": [
+      "Internal bridge request HMAC added on both caller and route.",
+      "Owner collection controls checked at the route and before supplier access."
+    ],
+    "internalAuth": {
+      "keyEnvironmentName": "YC_OBJECT_STORAGE_SECRET_ACCESS_KEY",
+      "keyDerivationDomain": "avtocena:source-bridge:v1",
+      "algorithm": "HMAC-SHA256",
+      "signedFields": [
+        "GET",
+        "pathname plus search",
+        "Unix timestamp seconds"
+      ],
+      "headerNames": [
+        "x-avtocena-source-time",
+        "x-avtocena-source-signature"
+      ],
+      "maximumTimestampSkewSeconds": 120,
+      "unauthorizedRouteStatus": 403,
+      "supplierCredentials": false
+    },
+    "ownerControls": {
+      "storageKey": "catalog/operations/collection-controls-v1.json",
+      "missingObject": "documented defaults",
+      "unreadableOrCorruptStorage": "failure, not implicit enablement",
+      "legacyCacheMilliseconds": 5000,
+      "sourceIds": [
+        "myauto_georgia_list",
+        "autopapa_georgia_open"
+      ]
+    },
+    "codeEvidence": [
+      "controls_auth_added",
+      "authenticated_bridge",
+      "authenticated_route",
+      "owner_controls_added"
+    ],
+    "status": "A demonstrated new dependency; no matching-key or control-read failure was observed in the direct source401 evidence."
+  },
+  "bridgeConfiguration": {
+    "defaultOrigin": "https://avtocena.com",
+    "optionalOriginEnvironmentName": "CATALOG_YANDEX_SOURCE_BRIDGE_ORIGIN",
+    "disableEnvironmentName": "CATALOG_DISABLE_YANDEX_SOURCE_BRIDGE",
+    "enableCondition": "GITHUB_ACTIONS true and disable flag not true",
+    "georgiaRouteTemplate": "/api/internal/georgia-recovery-e2f913?source=myauto&pages=1&startPage=N",
+    "sourceHeaderUserAgentToOwnBridge": "AvtoCena-Catalog-Collector/1.0",
+    "originOverrideAudit": {
+      "revisions": [
+        "30c5e161eb2ba464a2f921a103ebb408f82a702e",
+        "98ca467a7bcb0ecd480f6f915945663e80ce56ef",
+        "d3254681c9b2c15a17eb5a9e46c48582cc8fff09",
+        "1d5bb7455c162a65bf06e1b20f392122badfad66"
+      ],
+      "searchedPaths": [
+        ".github/workflows",
+        "apps/web",
+        "scripts"
+      ],
+      "result": "Only two environment reads found per revision: yandex-source-bridge.ts and prestige-japan-exact-source.ts. No checked-in origin assignment found in this search.",
+      "actualHostOverrideVerified": false
+    },
+    "staleYandexOriginProven": false,
+    "codeEvidence": [
+      "pre_migration_bridge",
+      "authenticated_bridge"
+    ]
+  },
+  "regConfigurationMapping": {
+    "webPreparationCommit": "98ca467a7bcb0ecd480f6f915945663e80ce56ef",
+    "webPreparationAt": "2026-10-11T21:14:19+07:00",
+    "workerMigrationCommit": "d3254681c9b2c15a17eb5a9e46c48582cc8fff09",
+    "workerMigrationAt": "2026-10-12T09:41:13+07:00",
+    "environment": "regcloud-staging",
+    "webSecretMappings": {
+      "TARGET_ACCESS": "secrets.REGCLOUD_S3_ACCESS_KEY_ID",
+      "TARGET_SECRET": "secrets.REGCLOUD_S3_SECRET_ACCESS_KEY",
+      "YC_OBJECT_STORAGE_ACCESS_KEY_ID": "TARGET_ACCESS",
+      "YC_OBJECT_STORAGE_SECRET_ACCESS_KEY": "TARGET_SECRET"
+    },
+    "workerSecretMappings": {
+      "YC_OBJECT_STORAGE_ACCESS_KEY_ID": "secrets.REGCLOUD_S3_ACCESS_KEY_ID",
+      "YC_OBJECT_STORAGE_SECRET_ACCESS_KEY": "secrets.REGCLOUD_S3_SECRET_ACCESS_KEY"
+    },
+    "storageSettings": {
+      "YC_OBJECT_STORAGE_ENDPOINT": "https://s3.regru.cloud",
+      "YC_OBJECT_STORAGE_REGION": "us-east-1",
+      "YC_OBJECT_STORAGE_BUCKET": "avtocena-staging-8120751",
+      "YC_OBJECT_STORAGE_PREFIX": "migration-staging/full-20261011/"
+    },
+    "resumePolicy": "The pinned resume script requires the REG mapping and restores only workflows active in the preserved pre-migration pause snapshot.",
+    "valuesOrSecretEqualityReadFromLiveSystems": false,
+    "codeEvidence": [
+      "web_reg_mapping",
+      "web_reg_mapping_workflow",
+      "worker_reg_mapping",
+      "collector_resume_policy"
+    ]
+  },
+  "supplierRequestComparison": {
+    "historical": {
+      "referenceRevision": "473b5a5b47253ac5be0afa30239536362d7f6086",
+      "execution": "GitHub runner calls the public avtocena.com internal bridge; the deployed web process calls MyAuto.",
+      "deployedBackendShaPinnedByHistoricalCollection": false,
+      "upstreamWireTrafficObserved": false,
+      "listingClient": "Node fetch",
+      "listingRoutes": [
+        "https://www.myauto.ge/en/main",
+        "https://myauto.ge/en/main",
+        "https://www.myauto.ge/en/main?page=N",
+        "https://myauto.ge/en/main?page=N"
+      ],
+      "redirectMode": "follow",
+      "productApiUse": "https://api2.myauto.ge/en/products/<id> for individual details/gallery; not the listing pagination route.",
+      "rawBeforeParseRetention": false,
+      "minimumYearInParser": 2020,
+      "terminalPaginationProof": "MyAuto fetchPage returns finished:false for successfully parsed nonempty HTML."
+    },
+    "current": {
+      "sourceOwnerRevision": "8169e234e1639c3895b1dbaf8c436a3ebdf0a3b4",
+      "runId": "47599716848",
+      "execution": "Direct fixed-host source worker on REG; no avtocena.com source bridge.",
+      "listingClient": "Python http.client.HTTPSConnection",
+      "listingUrlTemplate": "https://api2.myauto.ge/en/products?TypeID=0&ForRent=0&Mans=&ProdYearFrom=2015&CurrencyID=3&MileageType=1&Page=N",
+      "redirectMode": "not followed",
+      "rawBeforeParseRetention": true,
+      "minimumYear": 2015,
+      "internalBridgeHmacOnSupplierRequest": false
+    },
+    "explicitSupplierHeaders": {
+      "accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+      "accept-language": "en-US,en;q=0.9,ka;q=0.8",
+      "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/150 Safari/537.36"
+    },
+    "explicitHeaderValuesMatch": true,
+    "completeWireHeadersOrTlsFingerprintCompared": false,
+    "historicalSuccessfulPublicationEvidence": "docs/operations/2026-12-06-georgia-prior-public-collection.json",
+    "historicalCompleteMyautoCaptureProven": false,
+    "codeEvidence": [
+      "historical_success_supplier",
+      "historical_success_bridge",
+      "pre_migration_supplier",
+      "current_supplier"
+    ]
+  },
+  "currentDirect401": {
+    "sourceRunId": "47599716848",
+    "sourceRevision": "8169e234e1639c3895b1dbaf8c436a3ebdf0a3b4",
+    "inspectorRunId": "47602119393",
+    "inspectorRunUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47602119393",
+    "reportSha256": "b5a9ab07bc040bf5089923388fa008c108ed84282a930976a868aad196ab55c9",
+    "reportBytes": 2531,
+    "sourceId": "myauto_georgia_list",
+    "sourcePageNumber": 6,
+    "attemptNumber": 1,
+    "httpStatus": 401,
+    "contentType": "application/json",
+    "redirected": false,
+    "retryAllowed": false,
+    "rawBytes": 38,
+    "rawSha256": "dab5d8e1ccbec31d98aac4da43f1d5488f7ddea79d91bece113c528f5424eecf",
+    "receiptSha256": "818aeab650842e533ed827c86389bacadf0fb510a3d8e91b5289c77abf59fd76",
+    "recognizedMessage": "Unauthorized",
+    "codeFieldType": "number",
+    "responseAuthHeaders": "not retained by source transport",
+    "privateRawReceiptAndHashVerified": true,
+    "inspectorSourceRequests": 0,
+    "inspectorStorageWrites": 0,
+    "crossReference": "docs/operations/2026-12-06-georgia-myauto-auth-contract.json",
+    "captureReport": {
+      "sha256": "be1e53c7ba3f03cf0886a02112d6358bd84a4d656be7e9c8f223ab53b0747247",
+      "bytes": 2903,
+      "executionMode": "reg-host-worker-v1",
+      "sourceRequests": 8,
+      "sshSessions": 1,
+      "providerSessions": 2,
+      "errorCode": "georgia_provider_capture_http_status",
+      "captureComplete": false,
+      "marketCoverageComplete": false,
+      "activated": false,
+      "myautoProgramSha256": "6a5e287962e54c1d50209663de4679b109adc15040be4c3d05f61e44628af500"
+    }
+  },
+  "normalBrowserObservation": {
+    "observedAt": "2026-12-06T03:14:30.907Z",
+    "observationSha256": "be1a172173f2e0c98793a3f8804c34861fdb1d3f0ac0b67825f9f91c7197f4ec",
+    "observationBytes": 3776,
+    "screenshotSha256": "33669040900b39f61831ca1d088c976839c78a7a253cd8fea383f0ca54dfd5d3",
+    "initialUrl": "https://myauto.ge/en/s/for-sell-cars-2015?vehicleType=0&bargainType=0&mansNModels=&yearFrom=2015&currId=3&mileageType=1&page=1&layoutId=1",
+    "pagesVisited": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "visitsPerPage": 1,
+    "pages1To5": "Distinct listing headings observed with Year2015 filter and visible Log in action.",
+    "page6": "Account prompt observed; prior page5 headings remained behind it. New page6 results were not verified.",
+    "prompt": "To fully use the website, create an account or use an existing one",
+    "action": "Log in",
+    "browserHttpStatusInspected": false,
+    "stoppedAtLoginPrompt": true,
+    "accountOrLoginAction": false,
+    "agentCookieOrHeaderModification": false,
+    "programmaticSourceApiRequests": 0,
+    "sourceRowsImported": 0,
+    "universalFivePageRuleEstablished": false
+  },
+  "codeEvidence": {
+    "controls_auth_added": {
+      "revision": "30c5e161eb2ba464a2f921a103ebb408f82a702e",
+      "repositoryPath": "apps/web/lib/catalog/source-bridge-auth.ts",
+      "bytes": 1358,
+      "sha256": "7bffc18e7e05f2919c1e9c12724f7400947d96eb0b8f86c5d6faf1233e8c4bfb",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/30c5e161eb2ba464a2f921a103ebb408f82a702e/apps/web/lib/catalog/source-bridge-auth.ts"
+    },
+    "authenticated_bridge": {
+      "revision": "30c5e161eb2ba464a2f921a103ebb408f82a702e",
+      "repositoryPath": "apps/web/lib/catalog/yandex-source-bridge.ts",
+      "bytes": 6323,
+      "sha256": "837c08ea8e6556db6f7f1d2ba5b1b85937e6dddbf45d7941b67adef9e508fb45",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/30c5e161eb2ba464a2f921a103ebb408f82a702e/apps/web/lib/catalog/yandex-source-bridge.ts"
+    },
+    "authenticated_route": {
+      "revision": "30c5e161eb2ba464a2f921a103ebb408f82a702e",
+      "repositoryPath": "apps/web/app/api/internal/georgia-recovery-e2f913/route.ts",
+      "bytes": 1884,
+      "sha256": "80385c37a6a44bc34b6fcdb2abcc46d3dae5cca724938a327e21db459fe367de",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/30c5e161eb2ba464a2f921a103ebb408f82a702e/apps/web/app/api/internal/georgia-recovery-e2f913/route.ts"
+    },
+    "owner_controls_added": {
+      "revision": "30c5e161eb2ba464a2f921a103ebb408f82a702e",
+      "repositoryPath": "apps/web/lib/catalog/collection-controls.ts",
+      "bytes": 4885,
+      "sha256": "3172c900bf56be559a141982cca14538d2f1c30dc4bed5a1487500d603ba8822",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/30c5e161eb2ba464a2f921a103ebb408f82a702e/apps/web/lib/catalog/collection-controls.ts"
+    },
+    "web_reg_mapping": {
+      "revision": "98ca467a7bcb0ecd480f6f915945663e80ce56ef",
+      "repositoryPath": "scripts/regcloud-prepare-production-env.py",
+      "bytes": 2408,
+      "sha256": "e3cd2397ed436c7ff395f334adac01a29244d95c485a4dfeda26637cc9c50585",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/98ca467a7bcb0ecd480f6f915945663e80ce56ef/scripts/regcloud-prepare-production-env.py"
+    },
+    "web_reg_mapping_workflow": {
+      "revision": "98ca467a7bcb0ecd480f6f915945663e80ce56ef",
+      "repositoryPath": ".github/workflows/regcloud-production-prepare.yml",
+      "bytes": 3845,
+      "sha256": "91751498c6c73ba708d88aa1738e8b124f183bef100f51a3e5f5171a66b2964e",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/98ca467a7bcb0ecd480f6f915945663e80ce56ef/.github/workflows/regcloud-production-prepare.yml"
+    },
+    "worker_reg_mapping": {
+      "revision": "d3254681c9b2c15a17eb5a9e46c48582cc8fff09",
+      "repositoryPath": ".github/workflows/catalog-market-refresh.yml",
+      "bytes": 16555,
+      "sha256": "74216956b97f15b0257876c8183772a967dd55e97e280101fb440a578695b689",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/d3254681c9b2c15a17eb5a9e46c48582cc8fff09/.github/workflows/catalog-market-refresh.yml"
+    },
+    "collector_resume_policy": {
+      "revision": "d3254681c9b2c15a17eb5a9e46c48582cc8fff09",
+      "repositoryPath": "scripts/regcloud-resume-collectors.py",
+      "bytes": 3795,
+      "sha256": "731d5c9b3153ced72df537ee2fb9f7eef10ff34920e1d809a6a649a8955eb33a",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/d3254681c9b2c15a17eb5a9e46c48582cc8fff09/scripts/regcloud-resume-collectors.py"
+    },
+    "pre_migration_bridge": {
+      "revision": "9e2a5a149e79dc9983003a31679a70824f7b3deb",
+      "repositoryPath": "apps/web/lib/catalog/yandex-source-bridge.ts",
+      "bytes": 6213,
+      "sha256": "e9d57e257f4c73aac652cb1b625189797f107ffa70735cf58ab5ba9791b9bb5e",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/9e2a5a149e79dc9983003a31679a70824f7b3deb/apps/web/lib/catalog/yandex-source-bridge.ts"
+    },
+    "pre_migration_supplier": {
+      "revision": "9e2a5a149e79dc9983003a31679a70824f7b3deb",
+      "repositoryPath": "apps/web/lib/catalog/myauto-list-source.ts",
+      "bytes": 22611,
+      "sha256": "9cbb7074f79d92472e4312627d11b9ad252de35e0a01419bed7e496a40b48e23",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/9e2a5a149e79dc9983003a31679a70824f7b3deb/apps/web/lib/catalog/myauto-list-source.ts"
+    },
+    "pre_migration_route": {
+      "revision": "9e2a5a149e79dc9983003a31679a70824f7b3deb",
+      "repositoryPath": "apps/web/app/api/internal/georgia-recovery-e2f913/route.ts",
+      "bytes": 757,
+      "sha256": "eda1dd656be58147bd6c4f5bac2de8e7f2644c3ca64a2f6ed1d0b5f0dee2ac8d",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/9e2a5a149e79dc9983003a31679a70824f7b3deb/apps/web/app/api/internal/georgia-recovery-e2f913/route.ts"
+    },
+    "current_supplier": {
+      "revision": "8169e234e1639c3895b1dbaf8c436a3ebdf0a3b4",
+      "repositoryPath": "scripts/catalog-next/georgia-myauto-source-host.py",
+      "bytes": 7196,
+      "sha256": "6a5e287962e54c1d50209663de4679b109adc15040be4c3d05f61e44628af500",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/8169e234e1639c3895b1dbaf8c436a3ebdf0a3b4/scripts/catalog-next/georgia-myauto-source-host.py"
+    },
+    "historical_success_supplier": {
+      "revision": "473b5a5b47253ac5be0afa30239536362d7f6086",
+      "repositoryPath": "apps/web/lib/catalog/myauto-list-source.ts",
+      "bytes": 22335,
+      "sha256": "6e9561491d7fd19c8ac7889026853b3489f90becef8567384c3fc8bb0cbfa244",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/473b5a5b47253ac5be0afa30239536362d7f6086/apps/web/lib/catalog/myauto-list-source.ts"
+    },
+    "historical_success_bridge": {
+      "revision": "473b5a5b47253ac5be0afa30239536362d7f6086",
+      "repositoryPath": "apps/web/lib/catalog/yandex-source-bridge.ts",
+      "bytes": 5695,
+      "sha256": "7a0232c80ada9fa67437c0bcec9b637f072916e0467f12e9059260f4db4ab12e",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/473b5a5b47253ac5be0afa30239536362d7f6086/apps/web/lib/catalog/yandex-source-bridge.ts"
+    }
+  }
+}

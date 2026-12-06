@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "kind": "green-browser-harness-lifecycle-evidence-v1",
+  "checkedOn": "2026-12-06",
+  "timezone": "Asia/Krasnoyarsk",
+  "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+  "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+  "ci288": {
+    "runId": "47602066645",
+    "jobId": "145932313894",
+    "controllerSha": "4f51057d08803d9935beae2e9b51bb923fd8849d",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47602066645/job/145932313894",
+    "nativeConclusion": "failure",
+    "artifactId": "15968450256",
+    "zipBytes": 323696,
+    "zipSha256": "07ef7a119ff934999eddc98cd7d8af27b04f840f1459af2b01abceba4bc3f491",
+    "archiveCrcVerified": true,
+    "aggregatePassed": false,
+    "aggregateStage": "empty_observe",
+    "aggregateErrorCode": "green_live_browser_transport_operation_failed",
+    "aggregateReportSha256": "a0154d2affc28d41a20bc9aec6c070035251aa074b8a714aca4080dad588f82a",
+    "populatedObserver": {
+      "passed": true,
+      "catalogPassed": true,
+      "filterPassed": true,
+      "paginationPassed": true,
+      "sameCityDetailPassed": true,
+      "identityPassed": true,
+      "readOnlyBrowserFence": true,
+      "generationPinnedPassed": true,
+      "backNavigationPassed": true,
+      "emptyComplete": false,
+      "detailCase": "priced",
+      "productionMutations": 0,
+      "directSupplierApiRequests": 0,
+      "unexpectedRequests": 0,
+      "apiRequests": 6,
+      "siteRequests": 109,
+      "elapsedMs": 6639,
+      "checkedAt": "2026-12-06T03:20:57.598Z"
+    },
+    "emptyObserver": {
+      "passed": true,
+      "catalogPassed": true,
+      "filterPassed": true,
+      "paginationPassed": true,
+      "sameCityDetailPassed": null,
+      "identityPassed": true,
+      "readOnlyBrowserFence": true,
+      "generationPinnedPassed": true,
+      "backNavigationPassed": true,
+      "emptyComplete": true,
+      "detailCase": "not_applicable_complete_empty",
+      "productionMutations": 0,
+      "directSupplierApiRequests": 0,
+      "unexpectedRequests": 0,
+      "apiRequests": 6,
+      "siteRequests": 96,
+      "elapsedMs": 3708,
+      "checkedAt": "2026-12-06T03:21:11.144Z"
+    },
+    "populatedObserverSha256": "fa2a5918527c90b469631102791b6c856f992b474cba60840a74dd67d49fa86f",
+    "emptyObserverSha256": "c1d1035cc6cda85d11335a9ffdee28b0174a0f5b890d6c7fd119d1d31bc29d26",
+    "failureLogSha256": "5f90606513458ffcf14099228cc22c1bf6b687872fb341fea5a7d52f6d82f384",
+    "lowLevelOriginalTransportExceptionRetained": false
+  },
+  "fixtureScope": {
+    "actualChromium": true,
+    "exactB4NextRuntime": true,
+    "sourceData": "synthetic controlled private generation",
+    "network": "loopback proxy; browser websockets denied before page creation",
+    "productionSourceRequests": 0,
+    "productionMutations": 0,
+    "browserRedirectAcceptance": false,
+    "responseBodySubstitutions": 0,
+    "productionAssetCostMeasurement": false
+  },
+  "fix": {
+    "productionObserverChanged": false,
+    "runtimeChanged": false,
+    "sourceChanged": false,
+    "siteRequestLimit": 256,
+    "apiRequestLimit": 32,
+    "observerMaximumElapsedMs": 240000,
+    "routeDrainMaximumMs": 30000,
+    "lateRouteBehavior": "abort locally without starting a handler",
+    "preexistingFailureBehavior": "preserve first failure, including real fetch/fulfill failure during drain",
+    "drainTimeout": "fail and close; no successful acceptance",
+    "diagnostics": "finite whitelisted error code, phase and classification; no original arbitrary message",
+    "confirmedDefect": "The old test wrapper could close its context while routed asset handlers were pending. A delayed actual loopback response plus close reproduces this lifecycle ordering; the repair drains pending handlers first.",
+    "ci288ExactCauseEstablished": false
+  },
+  "validation": {
+    "agentFocusedTests": 21,
+    "agentPassed": 21,
+    "rootFocusedTests": 21,
+    "rootPassed": 21,
+    "failed": 0,
+    "syntaxPassed": true,
+    "cases": [
+      "actual delayed HTTP body before close",
+      "new routes refused during drain",
+      "actual connection reset retained over later close failure",
+      "real fulfill failure during drain remains fatal",
+      "actual stalled response causes bounded drain failure",
+      "finite diagnostic redaction"
+    ],
+    "nativeChromiumAfterFixPending": true
+  },
+  "files": [
+    {
+      "path": "tests/helpers/green-live-browser-transport.mjs",
+      "bytes": 6442,
+      "sha256": "08a36ec417b9d1b9e44409d3ec2b4ec2b89c0591cde004050a2cc20589d618b0"
+    },
+    {
+      "path": "tests/catalog-next-green-live-browser-transport.test.mjs",
+      "bytes": 10326,
+      "sha256": "4a86aab20e364056dad4d8eeb0ae45fb5e79c021d671dd0c14190c9e7c31f94d"
+    },
+    {
+      "path": "tests/catalog-next-green-live-browser.check.mjs",
+      "bytes": 16209,
+      "sha256": "a62958c6c1e8386a5db2c0dff0bd5462694de909fb6742dffd132fe215b2647f"
+    }
+  ],
+  "publicationAccepted": false
+}
