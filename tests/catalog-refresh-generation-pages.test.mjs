@@ -373,9 +373,12 @@ test('completed collectors prepare derivatives even when a later step failed',as
   assert.match(workflow,/run: npx tsx scripts\/catalog-refresh-generation-pages\.mjs/);
   assert.doesNotMatch(workflow,/scripts\/(?:catalog-publish|catalog-source-intake|catalog-live-recovery)/);
   const watched=workflow.match(/workflows: \[([^\]]+)\]/)[1].split(',').map(name=>name.trim());
-  const names=await Promise.all(['china','korea','europe','uae','georgia','green'].map(async market=>{
+  // China now has its accepted independent data-only cycle. The historical
+  // workflow_run name is harmless, but its retired writer must stay absent.
+  await assert.rejects(readFile(new URL('../.github/workflows/catalog-refresh-china.yml',import.meta.url),'utf8'),{code:'ENOENT'});
+  const names=await Promise.all(['korea','europe','uae','georgia','green'].map(async market=>{
     const collector=await readFile(new URL(`../.github/workflows/catalog-refresh-${market}.yml`,import.meta.url),'utf8');
     return collector.match(/^name: (.+)$/m)[1];
   }));
-  assert.deepEqual(watched,names);
+  assert.deepEqual(watched,['Catalog refresh china',...names]);
 });
