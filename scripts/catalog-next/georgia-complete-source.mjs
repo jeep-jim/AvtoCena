@@ -2,7 +2,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage.mjs';
 import {openGeorgiaSavedSource,collectGeorgiaSavedSource,GEORGIA_REQUIRED_SOURCE_IDS} from './georgia-saved-source.mjs';
 import {openGeorgiaNormalizedSource,georgiaStableOfferId} from './georgia-normalized-source.mjs';
-import {collectAutoPapaProviderSource,openAutoPapaProviderSource} from './georgia-autopapa-provider-source.mjs';
+import {collectAutoPapaProviderSource,collectAutoPapaQueueProviderSource,openAutoPapaProviderSource} from './georgia-autopapa-provider-source.mjs';
 import {createAndVerifyGeorgiaSourceImmutable} from './georgia-source-immutable-write.mjs';
 
 const IDS=GEORGIA_REQUIRED_SOURCE_IDS,hash=value=>createHash('sha256').update(value).digest('hex');
@@ -56,6 +56,13 @@ async function defaultProviderCollect({sourceId,...args}){
   if(sourceId==='autopapa_georgia_open')return args.storage.root===parserProviderSourceRoot('georgia',args.identity,sourceId)?collectAutoPapaProviderSource(args):collectGeorgiaSavedSource(args);
   need(sourceId==='myauto_georgia_list','provider_dispatch');
   const {collectMyAutoSavedSource}=await import('./georgia-myauto-saved-source.mjs');return collectMyAutoSavedSource(args);
+}
+async function queueProviderCollect({sourceId,...args}){
+  if(sourceId==='autopapa_georgia_open'){
+    need(args.storage?.root===parserProviderSourceRoot('georgia',args.identity,sourceId),'provider_queue_root');
+    return collectAutoPapaQueueProviderSource(args);
+  }
+  return defaultProviderCollect({sourceId,...args});
 }
 function providerKey(reference,key){
   need(typeof key==='string'&&key.startsWith(reference.sourceRoot),'provider_key');const tail=key.slice(reference.sourceRoot.length);
@@ -277,4 +284,12 @@ export async function collectCompleteGeorgiaSavedSource({identity,storage,create
         active();const expected=references.find(row=>row.sourceId===reference.sourceId);need(same(reference,expected),'collected_reference');return stores.get(reference.sourceId);}});
   }catch(error){const first=latch(error);if(notification)await notification.catch(()=>{});throw first;}
   finally{signal?.removeEventListener('abort',aborted);}
+}
+
+/** Host complete/cycle captures use the same closed AutoPapa queue policy as
+ * provider-only capture. The legacy collector/SSH pair above keeps its old
+ * profile, and opening either stored scope still requires its original replay.
+ * Callers cannot replace this fixed provider choice with a retry parameter. */
+export function collectCompleteGeorgiaQueueSavedSource(args={}){
+  return collectCompleteGeorgiaSavedSource({...args,collectProviderSource:queueProviderCollect});
 }
