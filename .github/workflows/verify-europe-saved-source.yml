@@ -6,6 +6,7 @@ on:
       - 'scripts/catalog-next/europe-source-contract.mjs'
       - 'scripts/catalog-next/europe-source-policy.mjs'
       - 'scripts/catalog-next/europe-source-request.mjs'
+      - 'scripts/catalog-next/europe-source-collector.mjs'
       - 'scripts/catalog-next/europe-source-storage.mjs'
       - 'scripts/catalog-next/private-storage.mjs'
       - 'scripts/lib/catalog-raw-gc-s3.mjs'
@@ -55,6 +56,7 @@ jobs:
             tests/catalog-next-europe-source-contract.test.mjs \
             tests/catalog-next-europe-source-policy.test.mjs \
             tests/catalog-next-europe-source-request.test.mjs \
+            tests/catalog-next-europe-source-collector.test.mjs \
             tests/catalog-next-europe-source-storage.test.mjs \
             tests/catalog-next-europe-saved-source.test.mjs \
             tests/catalog-next-europe-saved-normalizer.test.ts \
