@@ -2,12 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import os from 'node:os';
 import {georgiaEntryFixture,seedSyntheticGeorgiaSource} from './helpers/georgia-entry-fixture.mjs';
 import {createParserMarketLeaseManager} from '../scripts/catalog-next/parser-market-cycle.mjs';
 import * as production from '../scripts/catalog-next/georgia-cycle-entry.mjs';
+import {collectCompleteGeorgiaSource} from '../scripts/catalog-next/georgia-complete-source-native.mjs';
+import {parserSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
 
 const input=f=>({root:f.root,environment:f.environment,...f.deps});
 const run=(f,overrides={})=>f.cycle.runGeorgiaNativeCycle({...input(f),...overrides});
+
+test('the cycle default root reaches the native source guard while noncanonical paths still fail',async t=>{
+ const directory=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-cycle-root-'));t.after(()=>fs.rm(directory,{recursive:true,force:true}));
+ const identity={runId:'77',attempt:'1',revision:'a'.repeat(40)};let reached=false;
+ const args={root:production.GEORGIA_CYCLE_ROOT,directory,identity,privateKey:'synthetic-key',
+  storage:{root:parserSourceRoot('georgia',identity),assertPrivateBucket:async()=>true},createProviderStorage:async()=>assert.fail('guard stops first'),
+  assertAuthority:async()=>{reached=true;throw Error('georgia_complete_native_test_guard');}};
+ assert.equal(args.root,await fs.realpath(args.root));
+ await assert.rejects(collectCompleteGeorgiaSource(args),/georgia_complete_native_test_guard/);assert.equal(reached,true);
+ reached=false;await assert.rejects(collectCompleteGeorgiaSource({...args,root:args.root+'/'}),/georgia_complete_native_directories/);
+ assert.equal(reached,false);
+});
 
 test('bootstrap restores the pinned complete archive, then accepts on the serving runtime without recollecting',async t=>{
  const f=await georgiaEntryFixture(t),progress=[],never=()=>assert.fail('bootstrap must not acquire new source or FX');

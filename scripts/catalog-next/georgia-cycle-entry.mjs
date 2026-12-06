@@ -19,7 +19,8 @@ import {createGeorgiaRuntimeReader} from './georgia-runtime-context.mjs';
 import {checkoutGeorgiaPricingRuntime,georgiaPricingRuntimeDirectory,readGeorgiaPreparationPlan,
   prepareGeorgiaPrivateGeneration,validateGeorgiaSourceReference,GEORGIA_PREPARATION_SOURCE_IDS} from './georgia-native-prepare.mjs';
 
-const ROOT=fileURLToPath(new URL('../../',import.meta.url));
+export const GEORGIA_CYCLE_ROOT=path.resolve(fileURLToPath(new URL('../../',import.meta.url)));
+const ROOT=GEORGIA_CYCLE_ROOT;
 export const GEORGIA_CYCLE_PLAN='.github/operations/catalog-next/georgia-cycle-plan.json';
 export const GEORGIA_CYCLE_MARKER='.github/market-runs/catalog-next-georgia-cycle.json';
 export const GEORGIA_CYCLE_OPERATION='cycle-georgia-saved-catalog-v1';

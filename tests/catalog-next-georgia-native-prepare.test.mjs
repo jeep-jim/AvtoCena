@@ -5,9 +5,22 @@ import path from 'node:path';
 import os from 'node:os';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
+import {createHash} from 'node:crypto';
 import {archiveGeorgiaPricingContext,validateGeorgiaPreparationPlan,validateGeorgiaSourceReference,readGeorgiaPreparationPlan} from '../scripts/catalog-next/georgia-native-prepare.mjs';
+import {georgiaNormalizerPins} from '../scripts/catalog-next/georgia-prepare.mjs';
 
 const execute=promisify(execFile),root=path.resolve(new URL('..',import.meta.url).pathname);
+test('actual complete preparation pins the JSON MyAuto adapter and its observed enum dictionary before source replay',async()=>{
+ const pins=await georgiaNormalizerPins('complete');
+ for(const file of ['scripts/catalog-next/georgia-myauto-json.mjs','scripts/catalog-next/georgia-myauto-enums.mjs','scripts/catalog-next/georgia-myauto-saved-source.mjs']){
+  const pin=pins.find(row=>row.file===file);assert.ok(pin,file);
+  const bytes=await fs.readFile(path.join(root,file));assert.equal(pin.bytes,bytes.length);
+  assert.equal(pin.sha256,createHash('sha256').update(bytes).digest('hex'));
+ }
+ assert.equal(pins.some(pin=>pin.file.endsWith('georgia-myauto-html.mjs')),false);
+ assert.deepEqual(pins,await georgiaNormalizerPins('complete'));
+ assert.equal((await georgiaNormalizerPins('provider')).some(pin=>pin.file.includes('georgia-myauto-')),false);
+});
 async function fixture(t) {
  const parent=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-private-archive-'));t.after(()=>fs.rm(parent,{recursive:true,force:true}));
  const directory=path.join(parent,'context');await fs.mkdir(directory,{mode:0o700});

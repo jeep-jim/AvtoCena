@@ -23,9 +23,11 @@ const controllerDependencies=['scripts/catalog-next/georgia-normalized-source.mj
  'scripts/catalog-next/georgia-saved-source.mjs','scripts/catalog-next/georgia-source-observation.mjs',
  'scripts/catalog-next/parser-source-storage.mjs','scripts/catalog-next/private-storage.mjs','scripts/lib/catalog-raw-gc-s3.mjs'];
 const completeDependencies=['scripts/catalog-next/georgia-complete-source.mjs','scripts/catalog-next/georgia-provider-capture.mjs',
- 'scripts/catalog-next/georgia-autopapa-provider-source.mjs','scripts/catalog-next/georgia-myauto-html.mjs',
+ 'scripts/catalog-next/georgia-autopapa-provider-source.mjs','scripts/catalog-next/georgia-myauto-json.mjs',
+ 'scripts/catalog-next/georgia-myauto-enums.mjs',
  'scripts/catalog-next/georgia-myauto-saved-source.mjs'];
-async function normalizerPins(sourceMode){
+export async function georgiaNormalizerPins(sourceMode){
+ need(['complete','provider'].includes(sourceMode),'source_mode');
  const pins=[];
  for(const file of [...controllerDependencies,...(sourceMode==='complete'?completeDependencies:[])].sort()){
   const filename=path.join(ROOT,file),before=await fs.lstat(filename);
@@ -94,7 +96,7 @@ export async function prepareGeorgiaSavedGeneration({sourceIdentity,sourceStorag
   &&outputDirectory!==runtimeRoot&&!outputDirectory.startsWith(runtimeRoot+path.sep)
   &&await fs.realpath(path.dirname(outputDirectory))===path.dirname(outputDirectory),'directory');
  await assertAuthority();await inspectGeorgiaPricingRuntime({runtimeRoot,runtimeSha,runtimeTree});
- const normalizationInputs=await normalizerPins(sourceMode);
+ const normalizationInputs=await georgiaNormalizerPins(sourceMode);
  const full=sourceMode==='complete'?await import('./georgia-complete-source.mjs'):null;
  const openSource=full?.openCompleteGeorgiaSavedSource??openGeorgiaSavedSource;
  const openNormalized=full?.openCompleteGeorgiaNormalizedSource??openGeorgiaNormalizedSource;
@@ -135,7 +137,7 @@ export async function prepareGeorgiaSavedGeneration({sourceIdentity,sourceStorag
  await assertAuthority();const {semanticModels,...discoverySummary}=discovery;
  const materialization=await materialized.finish({verifiedNormalizedSnapshot:snapshot,modelYears:discovery.modelYears,fxBatch,
   semanticModels,sourceDescriptor});
- need(same(normalizationInputs,await normalizerPins(sourceMode)),'normalizer_changed');
+ need(same(normalizationInputs,await georgiaNormalizerPins(sourceMode)),'normalizer_changed');
  need(digest(georgiaSourceDescriptor(source))===sourceSeal,'source_changed');
  await write(contextDirectory,'NORMALIZATION_CONTEXT.json',{version:1,kind:'georgia-normalization-context-v1',sourceIdentity,sourceMode,
   sourceCollectionSha,sourceObservedAt:source.sourceObservedAt,sourceDescriptorSha256:sourceSeal,
