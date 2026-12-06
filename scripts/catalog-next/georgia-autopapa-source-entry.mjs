@@ -12,7 +12,7 @@ import {normalizeGeorgiaSavedRow} from './georgia-normalized-source.mjs';
 import {collectGeorgiaSavedSource,openGeorgiaSavedSource} from './georgia-saved-source.mjs';
 import {openGeorgiaAutoPapaSourceSsh,createAutoPapaSshRequest} from './georgia-autopapa-source-ssh.mjs';
 
-const ROOT=fileURLToPath(new URL('../../',import.meta.url));
+const ROOT=path.resolve(fileURLToPath(new URL('../../',import.meta.url)));
 export const AUTOPAPA_SOURCE_MARKER='.github/market-runs/catalog-next-georgia-autopapa-source.json';
 export const AUTOPAPA_SOURCE_OPERATION='collect-georgia-autopapa-saved-source-v1';
 export const AUTOPAPA_SOURCE_WORKFLOW='jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-autopapa-source.yml@refs/heads/main';
@@ -124,10 +124,15 @@ export async function runAutoPapaSavedSource({root=ROOT,environment=process.env,
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-  need(process.argv.length===3&&['--verify','--collect'].includes(process.argv[2]),'mode');
+  need(process.argv.length===3&&['--verify','--collect','--collect-on-host'].includes(process.argv[2]),'mode');
   if(process.argv[2]==='--verify')process.stdout.write(JSON.stringify({kind:'georgia-autopapa-source-invocation-v1',verified:true,...verifyAutoPapaSourceInvocation()})+'\n');
-  else {const report=await runAutoPapaSavedSource({onProgress:async row=>{if(row.pageNumber===1||row.pageNumber%25===0||row.nextPage===null||row.failure)
-    process.stdout.write(JSON.stringify(row)+'\n');}}),bytes=Buffer.from(JSON.stringify(report,null,2)+'\n');need(bytes.length<=65536,'report_size');
+  else {const onProgress=async row=>{if(row.phase==='georgia_source_host_start'||row.phase==='georgia_source_verification'
+    ||row.pageNumber===1||row.pageNumber%25===0||row.nextPage===null||row.failure)process.stdout.write(JSON.stringify(row)+'\n');};
+    const report=process.argv[2]==='--collect-on-host'
+      ?await (await import('./georgia-complete-source-host-controller.mjs')).runGeorgiaAutoPapaSourceOnHost({root:ROOT,
+        verifyInvocation:verifyAutoPapaSourceInvocation,onProgress})
+      :await runAutoPapaSavedSource({onProgress});
+    const bytes=Buffer.from(JSON.stringify(report,null,2)+'\n');need(bytes.length<=65536,'report_size');
     await fs.writeFile(AUTOPAPA_SOURCE_REPORT,bytes,{flag:'wx',mode:0o600});
     await fs.writeFile(AUTOPAPA_SOURCE_REPORT+'.sha256',hash(bytes)+'  '+AUTOPAPA_SOURCE_REPORT+'\n',{flag:'wx',mode:0o600});
     process.stdout.write(JSON.stringify(report)+'\n');if(!report.passed)process.exitCode=1;}

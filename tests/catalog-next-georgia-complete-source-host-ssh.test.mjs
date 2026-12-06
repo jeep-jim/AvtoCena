@@ -10,10 +10,10 @@ import {setImmediate as turn} from 'node:timers/promises';
 import {GeorgiaCompleteHostSession,runGeorgiaHostSsh,georgiaHostBootstrap} from '../scripts/catalog-next/georgia-complete-source-host-ssh.mjs';
 import {hashGeorgiaHostFile} from '../scripts/catalog-next/georgia-complete-source-host-package.mjs';
 import {georgiaHostHash as hash,GEORGIA_HOST_CYCLE_PROFILE as CYCLE} from '../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
-import {syntheticHostBinding,bindingDigest} from './helpers/georgia-host-source-fixture.mjs';
+import {syntheticHostBinding,syntheticAutoPapaHostBinding,bindingDigest} from './helpers/georgia-host-source-fixture.mjs';
 
-function fixture({guard}={}){
- const binding=syntheticHostBinding(),sealed={binding,packageSha256:bindingDigest(binding)},commands=[];let closed=false,exit=1;
+function fixture({guard,binding=syntheticHostBinding()}={}){
+ const sealed={binding,packageSha256:bindingDigest(binding)},commands=[];let closed=false,exit=1;
  const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();
  child.stdin=new Writable({write(bytes,_encoding,callback){commands.push(JSON.parse(bytes));callback();},
   final(callback){callback();queueMicrotask(()=>{if(!closed){closed=true;child.emit('close',exit);}});}});
@@ -69,11 +69,11 @@ test('unconfirmed descendant cleanup cannot produce transport success',async()=>
  await assert.rejects(f.session.finished,/ssh_result/);
 });
 
-async function transportFixture(t,worker){
+async function transportFixture(t,worker,{autopapa=false}={}){
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-host-protocol-'));t.after(()=>fs.rm(directory,{recursive:true,force:true}));
- const binding=syntheticHostBinding(),root=process.cwd(),node=await fs.realpath(process.execPath),paths=[node];
+ const binding=autopapa?syntheticAutoPapaHostBinding():syntheticHostBinding(),root=process.cwd(),node=await fs.realpath(process.execPath),paths=[node];
  binding.files[0]={name:'node',...await hashGeorgiaHostFile(node,192*1024*1024)};
- for(const [index,body]of [Buffer.from(worker),Buffer.from('# synthetic transport fixture\n'),Buffer.from('# synthetic transport fixture\n')].entries()){
+ for(const [index,body]of [Buffer.from(worker),Buffer.from('# synthetic transport fixture\n'),Buffer.from('# synthetic transport fixture\n')].slice(0,binding.files.length-1).entries()){
   const name=binding.files[index+1].name,filename=path.join(directory,name);await fs.writeFile(filename,body,{mode:0o400});paths.push(filename);
   binding.files[index+1]={name,bytes:body.length,sha256:hash(body)};
  }
@@ -96,6 +96,20 @@ test('actual pinned Node + actual Python supervisor complete the offline binary 
  assert.equal(result.value.passed,true);assert.equal(result.nativeChecks,1);
  assert.deepEqual(result.cleanup,{workerExited:true,descendantsReaped:true,temporaryDirectoryRemoved:true});
  await assert.rejects(fs.stat(path.join(f.directory,'source-host-ssh-key')),{code:'ENOENT'});
+});
+
+test('AutoPapa actual three-file supervisor bootstrap has no MyAuto program and grants only its bound fresh nonce',async t=>{
+ const worker="import fs from 'node:fs';import readline from 'node:readline';let start;const input=readline.createInterface({input:process.stdin});input.on('line',line=>{const row=JSON.parse(line);if(!start){start=row;if(start.binding.files.length!==3||fs.existsSync('myauto.py')||start.cycleLease)process.exit(2);process.stdout.write(JSON.stringify({kind:'authorize',sequence:1,nonce:'a'.repeat(64),sourceId:'autopapa_georgia_open',identity:start.binding.identity,packageSha256:start.packageSha256})+'\\n');}else{if(row.kind!=='authority'||!row.allowed)process.exit(2);process.stdout.write(JSON.stringify({kind:'worker_result',value:{identity:start.binding.identity,packageSha256:start.packageSha256,passed:true}})+'\\n',()=>process.exit(0));}});";
+ const f=await transportFixture(t,worker,{autopapa:true}),result=await runGeorgiaHostSsh(f);
+ assert.equal(result.nativeChecks,1);assert.equal(result.value.passed,true);assert.equal(result.cleanup.descendantsReaped,true);
+ assert.equal(result.cleanup.temporaryDirectoryRemoved,true);
+});
+
+test('AutoPapa SSH authority frame rejects a forged MyAuto source before any native granting callback',async()=>{
+ let checks=0;const binding=syntheticAutoPapaHostBinding(),f=fixture({binding,guard:async()=>{checks++;return binding.invocation;}});
+ await f.ready();await f.session.start({accessKeyId:'offline',secretAccessKey:'PRIVATE'},10000);
+ f.emit({...f.request(),sourceId:'myauto_georgia_list'});await assert.rejects(f.session.finished,/ssh_authority_request/);
+ assert.equal(checks,1);assert.equal(f.commands.some(row=>row.kind==='authority'),false);
 });
 
 test('cycle lease pin travels only in the private start frame through the actual supervisor and never in package/result',async t=>{

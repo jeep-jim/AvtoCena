@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "kind": "georgia-autopapa-host-preparation-v1",
+  "checkedOn": "2026-12-06",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "offline_verified_native_ci_and_collection_pending",
+  "baseControllerSha": "2ed139607936d05c6b1e65b993a7714fe5370c89",
+  "profile": "autopapa-source",
+  "workflow": "jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-autopapa-source.yml@refs/heads/main",
+  "job": "collect",
+  "marker": ".github/market-runs/catalog-next-georgia-autopapa-source.json",
+  "operation": "collect-georgia-autopapa-saved-source-v1",
+  "scope": {
+    "provider": "autopapa",
+    "source": "existing public source",
+    "packageFiles": [
+      "node",
+      "worker.mjs",
+      "autopapa.py"
+    ],
+    "myautoExecutableIncluded": false,
+    "fullPaginationRequired": true,
+    "rawSavedAndPrivateHashReadBackBeforeParse": true,
+    "completeArchiveReplayRequired": true,
+    "providerMaximumAgeHours": 48,
+    "freshnessOrigin": "original sourceObservedAt",
+    "marketCoverageComplete": false,
+    "sourceCompleteness": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "deletionAuthority": false,
+    "automaticAdoption": false,
+    "bootstrapChanged": false,
+    "retentionChanged": false,
+    "cadenceChanged": false,
+    "supplierProgramChanged": false
+  },
+  "validation": {
+    "frozenSnapshotSha256": "7b75b85a563d968d6e630812e17d0802a39602aadadb67c8b2e416efafdef4e9",
+    "agentPreflight": {
+      "javascriptPassed": 320,
+      "pythonLegacyPassed": 4,
+      "pythonProviderPassed": 6,
+      "pythonSupervisorPassed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "logBytes": 31570,
+      "logSha256": "187d4ad0369f66ea3eb45a91e24055b81861e6cbdc19be5e3cca104608374126"
+    },
+    "rootIndependentPreflight": {
+      "javascriptPassed": 320,
+      "pythonLegacyPassed": 4,
+      "pythonProviderPassed": 6,
+      "pythonSupervisorPassed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "logBytes": 31571,
+      "logSha256": "55231b12f6f1f801a197e0cb40e0e8234cbbaa3a475870a76aa14b51880e3a68"
+    },
+    "independentPeerReview": {
+      "filesRehashed": 16,
+      "dedicatedTestsPassed": 25,
+      "blockersFound": 0,
+      "actualGitSealedPackageTested": true
+    }
+  },
+  "files": [
+    {
+      "path": ".github/workflows/catalog-next-georgia-autopapa-source-ci.yml",
+      "bytes": 4128,
+      "sha256": "20a24e774969e629127a3ba274b51125704ac6a034e167ae069a7996cb76ea10"
+    },
+    {
+      "path": ".github/workflows/catalog-next-georgia-autopapa-source.yml",
+      "bytes": 4120,
+      "sha256": "5dd8563da4fdd580525aa8c71560a52918f2c15ac632a9260573a86c5e254362"
+    },
+    {
+      "path": ".github/workflows/catalog-next-georgia-complete-source-ci.yml",
+      "bytes": 3945,
+      "sha256": "f301cf7d90969928c7b36e3eb3bcab37750721c3582bb0e48d0b7554729af82b"
+    },
+    {
+      "path": ".github/workflows/catalog-next-georgia-complete-source.yml",
+      "bytes": 3800,
+      "sha256": "91a883133b854115e1607707e52f9c1ce285bea8e86c27c0557a329ef026eb3c"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-autopapa-source-entry.mjs",
+      "bytes": 13263,
+      "sha256": "417fddd4432d3cc9b958c7cc46093f43c8628bb7569b38bb46694ac22655c9f8"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-complete-source-host-contract.mjs",
+      "bytes": 13570,
+      "sha256": "dea3fec3ab9aac0861f8e3168229cd613be52150d6c381123ae87ee585eb91c3"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-complete-source-host-controller.mjs",
+      "bytes": 17363,
+      "sha256": "adfd04f2026c1910ac3bd500edcf627ed107f87962cbb6b9d5bef1b266ea354a"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-complete-source-host-package.mjs",
+      "bytes": 8002,
+      "sha256": "61466e17d4446950a7198c30da23049b1723a234b23e82154acb3ff443c3d79b"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-complete-source-host-ssh.mjs",
+      "bytes": 12045,
+      "sha256": "2487eb72f08380cb4e22c9d87718ec8d5e0194ac0d7e105cc389b31b6dcf9677"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-complete-source-host-worker.mjs",
+      "bytes": 27649,
+      "sha256": "1758f7f30788980be469536347fff918bfbae47af5d0a4a0fc847fe2caef7ff3"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-complete-source-host.py",
+      "bytes": 18675,
+      "sha256": "8834991afe370bb2db37b13877b10342ba82f7f0f6f02e6eeec24f28e87b988d"
+    },
+    {
+      "path": "tests/catalog-next-georgia-autopapa-host.test.mjs",
+      "bytes": 19788,
+      "sha256": "1c1971343c1a0bd08ace2cacaaab20503062f822d518569b6b3eeec5b9fbe887"
+    },
+    {
+      "path": "tests/catalog-next-georgia-autopapa-source-entry.test.mjs",
+      "bytes": 14858,
+      "sha256": "36e30158af771d3ebe5959ee88b6e80c649d1bbbdf0321c173ca84855fe6f418"
+    },
+    {
+      "path": "tests/catalog-next-georgia-complete-source-host-ssh.test.mjs",
+      "bytes": 14122,
+      "sha256": "e59d124a4db28e661c27c11ba4f6ba39eccfbfe925d644bba4226a384c7b7c45"
+    },
+    {
+      "path": "tests/catalog-next-georgia-complete-source-host.test.py",
+      "bytes": 11177,
+      "sha256": "843bc6fa1be08727487495c0c7e3fdb344b0cb5e7ff54ee8d9e74b3545668ba1"
+    },
+    {
+      "path": "tests/helpers/georgia-host-source-fixture.mjs",
+      "bytes": 10069,
+      "sha256": "84df3725a5fb211ff05358ff26e0043bc787b5102cee723cc5755185e62b0dee"
+    }
+  ],
+  "sourceRequestsFromVerification": 0,
+  "sourceCaptureLaunched": false,
+  "publicationAccepted": false
+}

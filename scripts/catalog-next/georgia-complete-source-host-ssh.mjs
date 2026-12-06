@@ -3,7 +3,7 @@ import {createReadStream} from 'node:fs';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {GEORGIA_HOST_CAPTURE_MS,GEORGIA_HOST_NODE_VERSION,GEORGIA_HOST_SOURCE_IDS as IDS,
+import {GEORGIA_HOST_CAPTURE_MS,GEORGIA_HOST_NODE_VERSION,georgiaHostSourceIds,
  validateGeorgiaHostBinding,georgiaHostNeed as need,georgiaHostExact as exact,georgiaHostSame as same,
  georgiaHostHash as hash,georgiaHostDigest as digest,georgiaHostSafeError}
  from './georgia-complete-source-host-contract.mjs';
@@ -81,7 +81,7 @@ export class GeorgiaCompleteHostSession {
   need(this.started,'ssh_early_output');
   if(row.kind==='authorize'){
    need(exact(row,['kind','sequence','nonce','sourceId','identity','packageSha256'])&&row.sequence===this.sequence+1
-    &&digest(row.nonce)&&!this.nonces.has(row.nonce)&&(row.sourceId===null||IDS.includes(row.sourceId))
+    &&digest(row.nonce)&&!this.nonces.has(row.nonce)&&(row.sourceId===null||georgiaHostSourceIds(binding).includes(row.sourceId))
     &&same(row.identity,binding.identity)&&row.packageSha256===packageSha256,'ssh_authority_request');
    this.sequence=row.sequence;this.nonces.add(row.nonce);
    need(same(await this.verifyNative(),binding.invocation),'native_invocation');need(!this.failure,'ssh_failed');this.nativeChecks++;
@@ -120,7 +120,7 @@ export async function runGeorgiaHostSsh({root,directory,privateKey,sealed,creden
  signal,budgetMs=GEORGIA_HOST_CAPTURE_MS,spawnImpl=spawn}={}){
  validateGeorgiaHostBinding(sealed?.binding);need(digest(sealed.packageSha256)&&sealed.packageSha256===hash(json(sealed.binding))
   &&sealed.supervisor instanceof Uint8Array&&sealed.supervisor.length>0&&sealed.supervisor.length<=128*1024
-  &&hash(sealed.supervisor)===sealed.supervisorSha256&&Array.isArray(sealed.paths)&&sealed.paths.length===4,'ssh_package');
+  &&hash(sealed.supervisor)===sealed.supervisorSha256&&Array.isArray(sealed.paths)&&sealed.paths.length===sealed.binding.files.length,'ssh_package');
  validateGeorgiaHostCycleLease(sealed.binding,cycleLease);
  const known=path.join(root,'docs/operations/regcloud-staging-known-hosts');need(hash(await fs.readFile(known))===HOST_PIN,'host_pin');
  need(typeof privateKey==='string'&&privateKey.length>0&&typeof assertNativeAuthority==='function','ssh_capability');

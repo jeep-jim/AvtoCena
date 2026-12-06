@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - scripts/catalog-next/georgia-autopapa-*
+      - scripts/catalog-next/georgia-complete-source-host*
+      - scripts/catalog-next/georgia-provider-capture.mjs
+      - scripts/catalog-next/georgia-source-replay.mjs
+      - scripts/catalog-next/georgia-source-immutable-write.mjs
       - scripts/catalog-next/georgia-saved-source*.mjs
       - scripts/catalog-next/georgia-normalized-source.mjs
       - scripts/catalog-next/georgia-source-observation.mjs
@@ -16,6 +20,13 @@ on:
       - apps/web/lib/catalog/collection-controls*.ts
       - docs/operations/regcloud-staging-known-hosts
       - tests/catalog-next-georgia-autopapa-source*.test.*
+      - tests/catalog-next-georgia-autopapa-host.test.mjs
+      - tests/catalog-next-georgia-autopapa-provider*.test.*
+      - tests/catalog-next-georgia-complete-source-host*.test.*
+      - tests/catalog-next-georgia-provider-capture.test.mjs
+      - tests/catalog-next-georgia-source-replay.test.mjs
+      - tests/catalog-next-georgia-source-immutable-write.test.mjs
+      - tests/helpers/georgia-host-source-fixture.mjs
       - tests/catalog-next-georgia-saved-source*.test.mjs
       - tests/catalog-next-georgia-normalized-source.test.mjs
       - tests/helpers/georgia-saved-source-fixtures.mjs
@@ -29,7 +40,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -42,6 +53,16 @@ jobs:
       - name: Verify complete observed-page traversal and private source-only native job offline
         run: |
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
+            tests/catalog-next-georgia-autopapa-host.test.mjs \
+            tests/catalog-next-georgia-complete-source-host.test.mjs \
+            tests/catalog-next-georgia-complete-source-host-concurrency.test.mjs \
+            tests/catalog-next-georgia-complete-source-host-lease.test.mjs \
+            tests/catalog-next-georgia-complete-source-host-ssh.test.mjs \
+            tests/catalog-next-georgia-complete-source-host-package.test.mjs \
+            tests/catalog-next-georgia-provider-capture.test.mjs \
+            tests/catalog-next-georgia-source-replay.test.mjs \
+            tests/catalog-next-georgia-source-immutable-write.test.mjs \
+            tests/catalog-next-georgia-autopapa-provider-ssh.test.mjs \
             tests/catalog-next-georgia-autopapa-source-entry.test.mjs \
             tests/catalog-next-georgia-autopapa-source-ssh.test.mjs \
             tests/catalog-next-georgia-saved-source.test.mjs \
@@ -52,3 +73,5 @@ jobs:
             tests/catalog-next-parser-market-reg-storage.test.mjs \
             tests/readonly-marker-invocation.test.mjs
           python3 -I -B tests/catalog-next-georgia-autopapa-source-host.test.py
+          python3 -I -B tests/catalog-next-georgia-autopapa-provider-host.test.py
+          python3 -I -B tests/catalog-next-georgia-complete-source-host.test.py

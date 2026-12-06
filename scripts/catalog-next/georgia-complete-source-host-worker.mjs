@@ -9,11 +9,13 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {createParserSourceStorage,parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {collectCompleteGeorgiaSavedSource,enumerateCompleteGeorgiaSourceObjects} from './georgia-complete-source.mjs';
+import {collectAutoPapaProviderSource,openAutoPapaProviderSource} from './georgia-autopapa-provider-source.mjs';
 import {validateCollectionControls} from '../../apps/web/lib/catalog/collection-controls.ts';
 import {collectionEnabled} from '../../apps/web/lib/catalog/collection-controls-schema.ts';
 import {GeorgiaAutoPapaProviderSshSession,createAutoPapaProviderRequest} from './georgia-autopapa-provider-ssh.mjs';
 import {GeorgiaMyAutoSourceSshSession,createMyAutoSourceRequest} from './georgia-myauto-source-ssh.mjs';
-import {GEORGIA_HOST_SOURCE_IDS as IDS,GEORGIA_HOST_CAPTURE_MS,validateGeorgiaHostBinding,validateGeorgiaHostComplete,
+import {GEORGIA_HOST_SOURCE_IDS as IDS,GEORGIA_HOST_CAPTURE_MS,validateGeorgiaHostBinding,validateGeorgiaHostComplete,validateGeorgiaHostAutoPapa,
+ georgiaHostIsAutoPapa,georgiaHostSourceIds,
  georgiaHostNeed as need,georgiaHostExact as exact,georgiaHostSame as same,georgiaHostHash as hash,georgiaHostDigest as digest,
  georgiaHostProgress,georgiaHostSafeError} from './georgia-complete-source-host-contract.mjs';
 import {GEORGIA_HOST_LEASE_KEY,validateGeorgiaHostCycleLease,createGeorgiaHostCycleLeaseGuard,georgiaHostIso}
@@ -42,9 +44,9 @@ export function createGeorgiaHostRegFetch({identity,binding,cycleLease,fetcher=g
  const leasePin=binding?validateGeorgiaHostCycleLease(binding,cycleLease):null;
  need(binding||cycleLease===undefined,'cycle_lease_forbidden');
  if(binding)need(['runId','attempt','revision'].every(key=>identity?.[key]===binding.identity[key]),'reg_identity');
- const root=parserSourceRoot('georgia',identity),children=IDS.map(id=>parserProviderSourceRoot('georgia',identity,id));
+ const root=parserSourceRoot('georgia',identity),selectedIds=georgiaHostSourceIds(binding),children=selectedIds.map(id=>parserProviderSourceRoot('georgia',identity,id));
  const sourceKey=key=>{
-  if([root+'invocation.json',root+'collection.json'].includes(key))return true;
+  if(!georgiaHostIsAutoPapa(binding)&&[root+'invocation.json',root+'collection.json'].includes(key))return true;
   for(const [index,child]of children.entries())if(key.startsWith(child)){
    const tail=key.slice(child.length);if(['invocation.json','collection.json'].includes(tail))return true;
    const match=/^(raw|response-receipts)\/(autopapa|myauto)-list\/([1-9]\d*)\.(bin|json)$/.exec(tail);
@@ -85,7 +87,8 @@ export function createGeorgiaHostRegFetch({identity,binding,cycleLease,fetcher=g
 /** Exact same provider programs and framed session validators, now connected
  * by local pipes inside the same pinned host. No request rule is changed. */
 export async function openGeorgiaLocalProvider({sourceId,binding,directory=process.cwd(),spawnImpl=spawn}){
- const index=IDS.indexOf(sourceId);need(index>=0,'provider_scope');const file=binding.files[index+2];
+ validateGeorgiaHostBinding(binding);need(georgiaHostSourceIds(binding).includes(sourceId),'provider_scope');
+ const index=IDS.indexOf(sourceId),file=binding.files[index+2];
  const program=await fs.readFile(path.join(directory,file.name));need(program.length===file.bytes&&hash(program)===file.sha256,'provider_program');
  const bootstrap='import hashlib,sys;raw=sys.stdin.buffer.read('+program.length+');assert len(raw)=='+program.length
   +';assert hashlib.sha256(raw).hexdigest()=='+JSON.stringify(file.sha256)+';exec(compile(raw,"<exact-georgia-provider>","exec"))';
@@ -102,19 +105,39 @@ export async function openGeorgiaLocalProvider({sourceId,binding,directory=proce
  }};
 }
 
+async function replayAutoPapa({identity,source,storage,open}){
+ const root=parserProviderSourceRoot('georgia',identity,IDS[0]),objects=new Map();
+ const verified=await open({identity,expectedCollectionSha256:source.collection.sha256,storage:{root,
+  assertPrivateBucket:(...args)=>storage.assertPrivateBucket(...args),read:async(key,...args)=>{
+   need(typeof key==='string'&&key.startsWith(root),'autopapa_replay_scope');
+   const bytes=await storage.read(key,...args);if(bytes!==null){need(bytes instanceof Uint8Array,'autopapa_replay_body');
+    const pin={bytes:bytes.length,sha256:hash(bytes)},previous=objects.get(key);need(!previous||same(previous,pin),'autopapa_replay_changed');objects.set(key,pin);}
+   return bytes;}}});
+ const {pages,...header}=verified;await pages.return?.();need(same(header,source),'autopapa_replay_result');
+ const provider=header.providers[0],requestCount=provider.paginationProof.requestCount;
+ need(objects.has(root+'invocation.json')&&objects.has(root+'collection.json')&&objects.size===2+2*requestCount,'autopapa_replay_inventory');
+ for(let sequence=1;sequence<=requestCount;sequence++)need(objects.has(root+'raw/autopapa-list/'+sequence+'.bin')
+  &&objects.has(root+'response-receipts/autopapa-list/'+sequence+'.json'),'autopapa_replay_inventory');
+ return {version:1,kind:'georgia-autopapa-verified-provider-inventory-v1',identity:clone(identity),sourceId:IDS[0],sourceRoot:root,
+  collectionSha256:header.collection.sha256,sourceCount:header.sourceCount,sourceObservedAt:header.sourceObservedAt,
+  pageCount:provider.pageCount,requestCount,objectCount:objects.size,captureComplete:true,marketCoverageComplete:false,deletionAuthority:false};
+}
+
 export async function runGeorgiaHostCapture({binding,packageSha256,credentials,cycleLease,nativeAuthority,signal,
  fetcher=globalThis.fetch,openProvider=openGeorgiaLocalProvider,createStorage=createParserSourceStorage,createControls=createParserMarketRegStorage,
- collect=collectCompleteGeorgiaSavedSource,enumerate=enumerateCompleteGeorgiaSourceObjects,now=()=>new Date().toISOString(),
+ collect=collectCompleteGeorgiaSavedSource,enumerate=enumerateCompleteGeorgiaSourceObjects,
+ collectAutoPapa=collectAutoPapaProviderSource,openAutoPapa=openAutoPapaProviderSource,now=()=>new Date().toISOString(),
  monotonic=()=>performance.now(),pause=pauseDefault,onProgress=async()=>{}}){
  validateGeorgiaHostBinding(binding);need(digest(packageSha256)&&typeof nativeAuthority==='function','capability');
  const privateLease=validateGeorgiaHostCycleLease(binding,cycleLease);
  need(exact(credentials,['accessKeyId','secretAccessKey'])&&typeof credentials.accessKeyId==='string'&&typeof credentials.secretAccessKey==='string','credentials');
- const identity=binding.identity,root=parserSourceRoot('georgia',identity),started=monotonic();
+ const identity=binding.identity,root=parserSourceRoot('georgia',identity),started=monotonic(),autopapa=georgiaHostIsAutoPapa(binding),selectedIds=georgiaHostSourceIds(binding);
  const metrics={reg:{count:0,totalMs:0,byOperation:{}},nativeChecks:metric(),source:Object.fromEntries(IDS.map(id=>[id,metric()]))};
- const report={version:1,kind:'georgia-host-complete-source-result-v1',identity:clone(identity),packageSha256,
+ const report={version:1,kind:autopapa?'georgia-host-autopapa-source-result-v1':'georgia-host-complete-source-result-v1',identity:clone(identity),packageSha256,
   passed:false,completed:false,captureComplete:false,marketCoverageComplete:false,phase:'owner_controls',
   sourceRequests:0,providerResponses:0,providerSessions:0,storageCreateAttempts:0,cycleLeaseChecks:0,marketStateWrites:0,hostCatalogWrites:0,
   priceCalculations:0,officialFxRequests:0,runtimeChanged:false,activated:false,startedAt:now()};
+ if(autopapa)Object.assign(report,{sourceCompleteness:false,publicationAuthority:false,withdrawalAuthority:false,deletionAuthority:false,myautoRequests:0});
  // Two provider lanes share one failure boundary. A sibling's terminal error
  // stops queued guards, pending requests and storage recovery; no later grant
  // can revive this capture. Keep the first error object for finite diagnostics.
@@ -135,14 +158,14 @@ export async function runGeorgiaHostCapture({binding,packageSha256,credentials,c
  // Starting I/O inside this lane binds the final fresh check to the actual
  // operation. Wrapping its promise releases the lane before the network wait.
  const guarded=async(sourceId,start)=>{
-  need(sourceId===undefined||IDS.includes(sourceId),'owner_scope');
+  need(sourceId===undefined||selectedIds.includes(sourceId),'owner_scope');
   const checked=guardTail.then(async()=>{
    try{active();const at=monotonic(),ack=await nativeAuthority(sourceId??null);
     need(ack!==false,'native_authority');measure(metrics.nativeChecks,monotonic()-at);active();
     let finishLease;
     if(leaseGuard){need(ack&&exact(ack,['checkedAt']),'native_clock');finishLease=await leaseGuard.assertCurrent(ack.checkedAt);active();}
     const current=validateCollectionControls(await controls.readControls());active();
-    need((sourceId?[sourceId]:IDS).every(id=>collectionEnabled(current,id)),'owner_disabled');
+    need((sourceId?[sourceId]:selectedIds).every(id=>collectionEnabled(current,id)),'owner_disabled');
     if(finishLease){finishLease();report.cycleLeaseChecks=leaseGuard.checks;}active();
     return {operation:start?start():true};
    }catch(error){throw fail(error);}
@@ -173,15 +196,16 @@ export async function runGeorgiaHostCapture({binding,packageSha256,credentials,c
  };
  try{
   await controls.assertPrivateBucket();await guard();
-  const storage=wrap(createStorage({market:'georgia',identity,environment,fetcher:restricted}),root,null);await storage.assertPrivateBucket();
+  const storage=autopapa?null:wrap(createStorage({market:'georgia',identity,environment,fetcher:restricted}),root,null);
+  if(storage)await storage.assertPrivateBucket();
   const createProviderStorage=async reference=>{
-   need(reference&&IDS.includes(reference.sourceId)&&same(reference.identity,identity)
+   need(reference&&selectedIds.includes(reference.sourceId)&&same(reference.identity,identity)
     &&reference.sourceRoot===parserProviderSourceRoot('georgia',identity,reference.sourceId)&&!children.has(reference.sourceId),'provider_scope');
    await guard(reference.sourceId);const child=wrap(createStorage({market:'georgia',identity,providerSourceId:reference.sourceId,environment,fetcher:restricted}),reference.sourceRoot,reference.sourceId);
    await child.assertPrivateBucket();await guard(reference.sourceId);children.set(reference.sourceId,child);return child;
   };
   const request=async(sourceId,url,options)=>{
-   active();const child=children.get(sourceId);need(child&&IDS.includes(sourceId),'request_source');await child.assertPrivateBucket();active();
+   active();const child=children.get(sourceId);need(child&&selectedIds.includes(sourceId),'request_source');await child.assertPrivateBucket();active();
    let host=hosts.get(sourceId);if(!host){report.providerSessions++;host=await openProvider({sourceId,binding});
     need(host&&typeof host.request==='function'&&typeof host.close==='function','provider_capability');hosts.set(sourceId,host);active();await child.assertPrivateBucket();}
    return guarded(sourceId,()=>{
@@ -193,28 +217,33 @@ export async function runGeorgiaHostCapture({binding,packageSha256,credentials,c
    });
   };
   report.phase='source_collection';
-  const source=await collect({identity,storage,createProviderStorage,request,requestAuthorized:request,signal:captureSignal,onFatal:fail,
+  const options={identity,storage,createProviderStorage,request,requestAuthorized:request,signal:captureSignal,onFatal:fail,
    assertAuthority:guard,now,pause:(ms,options={})=>{active();return pause(ms,{...options,signal:options.signal?AbortSignal.any([captureSignal,options.signal]):captureSignal});},
    onProgress:async value=>onProgress({...georgiaHostProgress({...value,stages:stages.get(value.sourceId)}),identity:clone(identity),packageSha256,
-    sourceRequests:report.sourceRequests,providerSessions:report.providerSessions,cycleLeaseChecks:report.cycleLeaseChecks,timing:timings()})});
+    sourceRequests:report.sourceRequests,providerSessions:report.providerSessions,cycleLeaseChecks:report.cycleLeaseChecks,timing:timings()})};
+  const providerStorage=autopapa?await createProviderStorage({sourceId:IDS[0],identity,sourceRoot:parserProviderSourceRoot('georgia',identity,IDS[0])}):null;
+  const source=autopapa?await collectAutoPapa({...options,storage:providerStorage,
+   request:(url,opts)=>request(IDS[0],url,opts),requestAuthorized:(url,opts)=>request(IDS[0],url,opts)}):await collect(options);
   report.phase='source_verification';
   await onProgress({phase:'georgia_source_verification',identity:clone(identity),packageSha256,sourceRequests:report.sourceRequests,
    providerSessions:report.providerSessions,cycleLeaseChecks:report.cycleLeaseChecks,timing:timings()});
-  const inventory=await enumerate({identity,storage,expectedCollectionSha256:source.collection.sha256,openProviderStorage:async reference=>{
+  const inventory=autopapa?await replayAutoPapa({identity,source,storage:providerStorage,open:openAutoPapa})
+   :await enumerate({identity,storage,expectedCollectionSha256:source.collection.sha256,openProviderStorage:async reference=>{
    need(same(reference,source.providerReferences.find(row=>row.sourceId===reference.sourceId)),'inventory_reference');const child=children.get(reference.sourceId);
    need(child?.root===reference.sourceRoot,'inventory_storage');return {root:child.root,read:(...args)=>child.read(...args),assertPrivateBucket:(...args)=>child.assertPrivateBucket(...args)};}});
-  const complete=validateGeorgiaHostComplete(source,inventory,identity);
-  need(report.providerSessions===2&&report.providerResponses===report.sourceRequests&&report.sourceRequests>=complete.pageCount,'transport_result');
+  const complete=autopapa?validateGeorgiaHostAutoPapa(source,inventory,identity):validateGeorgiaHostComplete(source,inventory,identity);
+  need(report.providerSessions===selectedIds.length&&report.providerResponses===report.sourceRequests&&report.sourceRequests>=complete.pageCount
+   &&(!autopapa||report.sourceRequests===complete.requestCount&&metrics.source[IDS[1]].count===0),'transport_result');
   await guard();
   // These are projections of the two actually verified immutable chains. They
   // contain no raw bytes, listing identifiers, arbitrary paths or iterators.
-  const selectedSource=Object.fromEntries(['version','kind','market','identity','sourceRoot','sourceCount','totalPageCount',
+  const selectedSource=autopapa?clone(source):Object.fromEntries(['version','kind','market','identity','sourceRoot','sourceCount','totalPageCount',
    'sourceStartedAt','sourceObservedAt','sourceFinishedAt','captureComplete','marketCoverageComplete','requiredSourceIds',
    'collection','providerReferences','providers','paginationProof'].map(key=>[key,clone(source[key])]));
-  const selectedInventory=Object.fromEntries(['version','kind','identity','sourceRoot','collectionSha256','providerReferences',
+  const selectedInventory=autopapa?clone(inventory):Object.fromEntries(['version','kind','identity','sourceRoot','collectionSha256','providerReferences',
    'sourceCount','sourceObservedAt','captureComplete','marketCoverageComplete','totalPageCount','objectCount','deletionAuthority']
    .map(key=>[key,clone(inventory[key])]));
-  Object.assign(report,complete,{passed:true,completed:true,captureComplete:true,marketCoverageComplete:true,phase:'complete',
+  Object.assign(report,complete,{passed:true,completed:true,captureComplete:true,marketCoverageComplete:!autopapa,phase:'complete',
    capture:{source:selectedSource,inventory:selectedInventory}});
  }catch(error){const first=fail(error);report.errorCode=georgiaHostSafeError(first);Object.assign(report,diagnostics(first));}
  finally{
@@ -235,12 +264,13 @@ export async function runGeorgiaHostCapture({binding,packageSha256,credentials,c
 }
 
 export class GeorgiaHostWorkerAuthority {
- constructor({send,identity,packageSha256,timeoutMs=30000}){this.send=send;this.identity=identity;this.packageSha256=packageSha256;
+ constructor({send,identity,packageSha256,binding,timeoutMs=30000}){this.send=send;this.identity=identity;this.packageSha256=packageSha256;
+  if(binding){validateGeorgiaHostBinding(binding);need(same(identity,binding.identity),'native_binding');}this.sourceIds=georgiaHostSourceIds(binding);
   this.timeoutMs=timeoutMs;this.sequence=0;this.pending=null;this.queue=[];this.failure=null;}
  fail(error=Error('georgia_host_source_native_channel_closed')){this.failure??=error;
   if(this.pending){clearTimeout(this.pending.timer);this.pending.reject(this.failure);this.pending=null;}
   for(const waiting of this.queue.splice(0))waiting.reject(this.failure);}
- async verify(sourceId){if(this.failure)throw this.failure;need(sourceId===null||IDS.includes(sourceId),'native_sequence');
+ async verify(sourceId){if(this.failure)throw this.failure;need(sourceId===null||this.sourceIds.includes(sourceId),'native_sequence');
   const result=new Promise((resolve,reject)=>this.queue.push({sourceId,resolve,reject}));result.catch(()=>{});this.next();return result;
  }
  next(){if(this.failure||this.pending||!this.queue.length)return;
@@ -271,7 +301,7 @@ async function main(){
   input.on('close',()=>{authority?.fail();life.abort();reject(Error('georgia_host_source_eof'));});
  });
  const start=await initialPromise;
- authority=new GeorgiaHostWorkerAuthority({send,identity:start.binding.identity,packageSha256:start.packageSha256});
+ authority=new GeorgiaHostWorkerAuthority({send,identity:start.binding.identity,packageSha256:start.packageSha256,binding:start.binding});
  const timer=setTimeout(()=>{authority.fail(Error('georgia_host_source_deadline'));life.abort();},start.budgetMs);
  const stop=()=>{authority.fail(Error('georgia_host_source_signal'));life.abort();};process.once('SIGTERM',stop);process.once('SIGINT',stop);
  try{const report=await runGeorgiaHostCapture({binding:start.binding,packageSha256:start.packageSha256,credentials:start.credentials,cycleLease:start.cycleLease,

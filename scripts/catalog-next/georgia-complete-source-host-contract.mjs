@@ -9,6 +9,8 @@ export const GEORGIA_HOST_MARKER='.github/market-runs/catalog-next-georgia-compl
 export const GEORGIA_HOST_OPERATION='collect-complete-georgia-saved-source-v1';
 export const GEORGIA_HOST_CYCLE_PROFILE=Object.freeze({workflow:'jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-cycle.yml@refs/heads/main',
  job:'cycle',marker:'.github/market-runs/catalog-next-georgia-cycle.json',operation:'cycle-georgia-saved-catalog-v1'});
+export const GEORGIA_HOST_AUTOPAPA_PROFILE=Object.freeze({workflow:'jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-autopapa-source.yml@refs/heads/main',
+ job:'collect',marker:'.github/market-runs/catalog-next-georgia-autopapa-source.json',operation:'collect-georgia-autopapa-saved-source-v1'});
 export const GEORGIA_HOST_FILE_NAMES=Object.freeze(['node','worker.mjs','autopapa.py','myauto.py']);
 export const GEORGIA_HOST_FILE_LIMITS=Object.freeze([192*1024*1024,2*1024*1024,128*1024,128*1024]);
 export const georgiaHostHash=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -21,6 +23,9 @@ export const georgiaHostDigest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.
 const sha=value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value);
 const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
 const need=georgiaHostNeed,same=georgiaHostSame,exact=georgiaHostExact,natural=georgiaHostNatural;
+export const georgiaHostIsAutoPapa=binding=>binding?.workflow===GEORGIA_HOST_AUTOPAPA_PROFILE.workflow;
+export const georgiaHostSourceIds=binding=>georgiaHostIsAutoPapa(binding)?GEORGIA_HOST_SOURCE_IDS.slice(0,1):GEORGIA_HOST_SOURCE_IDS;
+export const georgiaHostFileNames=binding=>georgiaHostIsAutoPapa(binding)?GEORGIA_HOST_FILE_NAMES.slice(0,3):GEORGIA_HOST_FILE_NAMES;
 
 export function validateGeorgiaHostBinding(value){
  need(exact(value,['version','identity','invocation','workflow','job','operation','nodeVersion','sourceManifestSha256','files'])
@@ -29,10 +34,12 @@ export function validateGeorgiaHostBinding(value){
  const {identity,invocation}=value;parserSourceRoot('georgia',identity);
  need(identity.attempt==='1'&&sha(identity.revision)&&invocation?.version===1&&invocation.sourceSha===identity.revision
   &&sha(invocation.approvedSourceSha),'native_binding');
- if(value.workflow===GEORGIA_HOST_WORKFLOW){
-  need(value.job==='collect'&&value.operation===GEORGIA_HOST_OPERATION
+ if(value.workflow===GEORGIA_HOST_WORKFLOW||georgiaHostIsAutoPapa(value)){
+  const operation=georgiaHostIsAutoPapa(value)?GEORGIA_HOST_AUTOPAPA_PROFILE.operation:GEORGIA_HOST_OPERATION;
+  const marker=georgiaHostIsAutoPapa(value)?GEORGIA_HOST_AUTOPAPA_PROFILE.marker:GEORGIA_HOST_MARKER;
+  need(value.job==='collect'&&value.operation===operation
    &&exact(invocation,['version','event','sourceSha','approvedSourceSha','markerPath'])&&invocation.event==='push'
-   &&invocation.approvedSourceSha!==invocation.sourceSha&&invocation.markerPath===GEORGIA_HOST_MARKER,'native_binding');
+   &&invocation.approvedSourceSha!==invocation.sourceSha&&invocation.markerPath===marker,'native_binding');
  }else{
   need(value.workflow===GEORGIA_HOST_CYCLE_PROFILE.workflow&&value.job===GEORGIA_HOST_CYCLE_PROFILE.job
    &&value.operation===GEORGIA_HOST_CYCLE_PROFILE.operation&&invocation.action==='cycle','cycle_binding');
@@ -43,10 +50,49 @@ export function validateGeorgiaHostBinding(value){
   else need(invocation.event==='push'&&exact(invocation,['version','event','sourceSha','approvedSourceSha','markerPath','action'])
    &&invocation.markerPath===GEORGIA_HOST_CYCLE_PROFILE.marker&&invocation.approvedSourceSha!==invocation.sourceSha,'cycle_binding');
  }
- need(Array.isArray(value.files)&&value.files.length===4&&value.files.every((file,index)=>exact(file,['name','bytes','sha256'])
-  &&file.name===GEORGIA_HOST_FILE_NAMES[index]&&Number.isSafeInteger(file.bytes)&&file.bytes>0
+ const names=georgiaHostFileNames(value);
+ need(Array.isArray(value.files)&&value.files.length===names.length&&value.files.every((file,index)=>exact(file,['name','bytes','sha256'])
+  &&file.name===names[index]&&Number.isSafeInteger(file.bytes)&&file.bytes>0
   &&file.bytes<=GEORGIA_HOST_FILE_LIMITS[index]&&georgiaHostDigest(file.sha256)),'package_files');
  return value;
+}
+
+/** A provider-only proof is deliberately incompatible with the complete-market
+ * result. Its real owner/root/hash may be reviewed later; this grants no
+ * automatic adoption, publication, withdrawal, state or deletion authority. */
+export function validateGeorgiaHostAutoPapa(source,inventory,identity){
+ const id=GEORGIA_HOST_SOURCE_IDS[0],root=parserProviderSourceRoot('georgia',identity,id);
+ need(source?.version===2&&source.kind==='georgia-saved-provider-source-v2'&&source.market==='georgia'
+  &&same(source.identity,identity)&&source.sourceRoot===root&&source.captureComplete===true
+  &&source.marketCoverageComplete===false&&source.sourceCompleteness===false
+  &&source.publicationAuthority===false&&source.withdrawalAuthority===false&&same(source.requiredSourceIds,GEORGIA_HOST_SOURCE_IDS)
+  &&natural(source.sourceCount)&&[source.sourceStartedAt,source.sourceObservedAt,source.sourceFinishedAt].every(iso)
+  &&source.sourceStartedAt<=source.sourceObservedAt&&source.sourceObservedAt<=source.sourceFinishedAt
+  &&exact(source.collection,['key','bytes','sha256'])&&source.collection.key===root+'collection.json'
+  &&Number.isSafeInteger(source.collection.bytes)&&source.collection.bytes>0&&georgiaHostDigest(source.collection.sha256)
+  &&Array.isArray(source.providers)&&source.providers.length===2,'autopapa_result');
+ const [provider,missing]=source.providers,proof=provider?.paginationProof;
+ need(provider?.sourceId===id&&provider.status==='captured_complete'&&provider.sourceCount===source.sourceCount
+  &&Number.isSafeInteger(provider.pageCount)&&provider.pageCount>0&&natural(provider.rawRows)&&provider.rawRows>=provider.sourceCount
+  &&same(missing,{sourceId:GEORGIA_HOST_SOURCE_IDS[1],status:'not_collected',sourceCount:null,pageCount:null,rawRows:null,paginationProof:null})
+  &&proof?.version===1&&proof.kind==='autopapa-observed-next-chain-proof-v2'&&georgiaHostDigest(proof.scopeSha256)
+  &&proof.pageCount===provider.pageCount&&Number.isSafeInteger(proof.requestCount)&&proof.requestCount>=proof.pageCount
+  &&proof.rawRows===provider.rawRows&&proof.uniqueSourceIds===provider.sourceCount&&proof.firstPage===1&&proof.terminalPage===provider.pageCount
+  &&proof.terminalReachedAllAdvertisedPages===true&&proof.fixedRequestScope===true&&proof.continuousObservedNext===true
+  &&proof.terminalPagerProven===true&&proof.allCanonicalRowsAccountedFor===true&&proof.upstreamAtomicSnapshot===false
+  &&same(source.paginationProof?.providers,source.providers),'autopapa_proof');
+ need(exact(inventory,['version','kind','identity','sourceId','sourceRoot','collectionSha256','sourceCount','sourceObservedAt','pageCount',
+  'requestCount','objectCount','captureComplete','marketCoverageComplete','deletionAuthority'])
+  &&inventory.version===1&&inventory.kind==='georgia-autopapa-verified-provider-inventory-v1'&&same(inventory.identity,identity)
+  &&inventory.sourceId===id&&inventory.sourceRoot===root&&inventory.collectionSha256===source.collection.sha256
+  &&inventory.sourceCount===source.sourceCount&&inventory.sourceObservedAt===source.sourceObservedAt
+  &&inventory.pageCount===provider.pageCount&&inventory.requestCount===proof.requestCount
+  &&inventory.objectCount===2+2*proof.requestCount&&inventory.captureComplete===true&&inventory.marketCoverageComplete===false
+  &&inventory.deletionAuthority===false,'autopapa_inventory');
+ return {sourceId:id,sourceCount:source.sourceCount,pageCount:provider.pageCount,requestCount:proof.requestCount,rawRows:provider.rawRows,
+  sourceStartedAt:source.sourceStartedAt,sourceObservedAt:source.sourceObservedAt,sourceFinishedAt:source.sourceFinishedAt,
+  verifiedSourceObjects:inventory.objectCount,providers:structuredClone(source.providers),
+  sourceReference:{sourceId:id,identity:structuredClone(identity),sourceRoot:root,collectionSha256:source.collection.sha256}};
 }
 
 export function validateGeorgiaHostComplete(source,inventory,identity){

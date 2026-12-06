@@ -1,6 +1,6 @@
 """Sealed, foreground Georgia source worker on the already pinned REG host.
 
-Only four exact files enter a private temporary directory. The Node executable
+Only the profile's three or four exact files enter a private temporary directory. The Node executable
 is the native runner's verified binary; there is no host install, shell, npm,
 catalog operation, detached worker, or caller-selected path/command. Every
 authority frame is bound to the real native invocation and a one-use nonce.
@@ -32,6 +32,9 @@ OPERATION = "collect-complete-georgia-saved-source-v1"
 CYCLE_WORKFLOW = "jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-cycle.yml@refs/heads/main"
 CYCLE_MARKER = ".github/market-runs/catalog-next-georgia-cycle.json"
 CYCLE_OPERATION = "cycle-georgia-saved-catalog-v1"
+AUTOPAPA_WORKFLOW = "jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-autopapa-source.yml@refs/heads/main"
+AUTOPAPA_MARKER = ".github/market-runs/catalog-next-georgia-autopapa-source.json"
+AUTOPAPA_OPERATION = "collect-georgia-autopapa-saved-source-v1"
 ENVIRONMENT = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}
 
 
@@ -76,11 +79,12 @@ def validate_binding(value):
          and digest(owner["revision"], 40), "identity")
     need(type(invocation) is dict and invocation.get("version") == 1 and invocation.get("sourceSha") == owner["revision"]
          and digest(invocation.get("approvedSourceSha"), 40), "native_binding")
-    if value["workflow"] == WORKFLOW:
-        need(value["job"] == "collect" and value["operation"] == OPERATION
+    autopapa = value["workflow"] == AUTOPAPA_WORKFLOW
+    if value["workflow"] == WORKFLOW or autopapa:
+        need(value["job"] == "collect" and value["operation"] == (AUTOPAPA_OPERATION if autopapa else OPERATION)
              and exact(invocation, ["version", "event", "sourceSha", "approvedSourceSha", "markerPath"])
              and invocation["event"] == "push" and invocation["approvedSourceSha"] != invocation["sourceSha"]
-             and invocation["markerPath"] == MARKER, "native_binding")
+             and invocation["markerPath"] == (AUTOPAPA_MARKER if autopapa else MARKER), "native_binding")
     else:
         need(value["workflow"] == CYCLE_WORKFLOW and value["job"] == "cycle" and value["operation"] == CYCLE_OPERATION
              and invocation.get("action") == "cycle", "cycle_binding")
@@ -94,7 +98,7 @@ def validate_binding(value):
             need(invocation.get("event") == "push" and exact(invocation, ["version", "event", "sourceSha", "approvedSourceSha", "markerPath", "action"])
                  and invocation["markerPath"] == CYCLE_MARKER and invocation["approvedSourceSha"] != invocation["sourceSha"], "cycle_binding")
     files = value["files"]
-    need(type(files) is list and len(files) == 4, "files")
+    need(type(files) is list and len(files) == (3 if autopapa else 4), "files")
     for index, file in enumerate(files):
         need(exact(file, ["name", "bytes", "sha256"]) and file["name"] == NAMES[index]
              and positive(file["bytes"]) and file["bytes"] <= LIMITS[index] and digest(file["sha256"]), "files")
@@ -223,9 +227,10 @@ def signal_failure(_signum, _frame):
 
 
 def authority_request(row, binding, package_sha, sequence, nonces):
+    source_ids = IDS[:1] if binding["workflow"] == AUTOPAPA_WORKFLOW else IDS
     need(exact(row, ["kind", "sequence", "nonce", "sourceId", "identity", "packageSha256"])
          and row["kind"] == "authorize" and positive(row["sequence"]) and row["sequence"] == sequence + 1
-         and digest(row["nonce"]) and row["nonce"] not in nonces and row["sourceId"] in (None, *IDS)
+         and digest(row["nonce"]) and row["nonce"] not in nonces and row["sourceId"] in (None, *source_ids)
          and row["identity"] == binding["identity"] and row["packageSha256"] == package_sha, "authority_request")
 
 

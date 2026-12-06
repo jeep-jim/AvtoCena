@@ -5,13 +5,13 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 import {GEORGIA_HOST_NODE_VERSION,GEORGIA_HOST_FILE_NAMES,GEORGIA_HOST_FILE_LIMITS,GEORGIA_HOST_WORKFLOW,GEORGIA_HOST_OPERATION,
- GEORGIA_HOST_CYCLE_PROFILE,validateGeorgiaHostBinding,georgiaHostNeed as need,georgiaHostSame as same,georgiaHostHash as hash}
+ GEORGIA_HOST_CYCLE_PROFILE,GEORGIA_HOST_AUTOPAPA_PROFILE,validateGeorgiaHostBinding,georgiaHostNeed as need,georgiaHostSame as same,georgiaHostHash as hash}
  from './georgia-complete-source-host-contract.mjs';
 
 const WORKER='scripts/catalog-next/georgia-complete-source-host-worker.mjs';
 const SUPERVISOR='scripts/catalog-next/georgia-complete-source-host.py';
 const PROVIDERS=['scripts/catalog-next/georgia-autopapa-provider-host.py','scripts/catalog-next/georgia-myauto-source-host.py'];
-const EXTRA=[SUPERVISOR,...PROVIDERS,'scripts/catalog-next/georgia-complete-source-host-controller.mjs',
+const EXTRA=[SUPERVISOR,'scripts/catalog-next/georgia-complete-source-host-controller.mjs',
  'scripts/catalog-next/georgia-complete-source-host-ssh.mjs','scripts/catalog-next/georgia-complete-source-host-package.mjs',
  'scripts/catalog-next/georgia-complete-source-entry.mjs','scripts/lib/readonly-marker-invocation.mjs',
  'docs/operations/regcloud-staging-known-hosts','package.json','package-lock.json'];
@@ -32,7 +32,8 @@ export async function hashGeorgiaHostFile(filename,limit){
  * an editable manifest on disk is never accepted as compilation authority. */
 export async function sealGeorgiaHostPackage({root,directory,identity,invocation,profile,assertNativeAuthority,
  nodePath=process.execPath}={}){
- need(['complete-source','cycle'].includes(profile)&&typeof assertNativeAuthority==='function','package_profile');
+ need(['complete-source','cycle','autopapa-source'].includes(profile)&&typeof assertNativeAuthority==='function','package_profile');
+ const autopapa=profile==='autopapa-source',providerFiles=autopapa?PROVIDERS.slice(0,1):PROVIDERS;
  need(typeof root==='string'&&path.isAbsolute(root)&&await fs.realpath(root)===root
   &&typeof directory==='string'&&path.isAbsolute(directory)&&await fs.realpath(directory)===directory,'package_directory');
  const mode=await fs.lstat(directory);need(mode.isDirectory()&&!mode.isSymbolicLink()&&(mode.mode&0o777)===0o700,'package_directory');
@@ -65,19 +66,20 @@ export async function sealGeorgiaHostPackage({root,directory,identity,invocation
   }}]});
  need(compiled.outputFiles?.length===1&&compiled.outputFiles[0].contents.length<=GEORGIA_HOST_FILE_LIMITS[1]
   &&Object.values(compiled.metafile.outputs).every(output=>output.imports.every(row=>row.external&&BUILTINS.has(row.path))),'bundle_shape');
- for(const relative of EXTRA)read(relative);
- read(profile==='cycle'?'.github/workflows/catalog-next-georgia-cycle.yml':'.github/workflows/catalog-next-georgia-complete-source.yml');
+ for(const relative of [...EXTRA,...providerFiles])read(relative);
+ read(profile==='cycle'?'.github/workflows/catalog-next-georgia-cycle.yml':autopapa?'.github/workflows/catalog-next-georgia-autopapa-source.yml':'.github/workflows/catalog-next-georgia-complete-source.yml');
  if(profile==='cycle')read('scripts/catalog-next/georgia-cycle-entry.mjs');
+ if(autopapa)read('scripts/catalog-next/georgia-autopapa-source-entry.mjs');
  const nativeNode=await fs.realpath(nodePath);need(nativeNode===await fs.realpath(process.execPath),'runner_node_path');
  const node=await hashGeorgiaHostFile(nativeNode,GEORGIA_HOST_FILE_LIMITS[0]);
  let version;try{version=execFileSync(nativeNode,['--version'],{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:10000});}
  catch{throw Error('georgia_host_source_runner_node_version');}need(version===GEORGIA_HOST_NODE_VERSION+'\n','runner_node_version');
- const bodies=[null,Buffer.from(compiled.outputFiles[0].contents),read(PROVIDERS[0]),read(PROVIDERS[1])];
- const files=GEORGIA_HOST_FILE_NAMES.map((name,index)=>({name,...(index===0?node:{bytes:bodies[index].length,sha256:hash(bodies[index])})}));
+ const bodies=[null,Buffer.from(compiled.outputFiles[0].contents),...providerFiles.map(read)];
+ const files=GEORGIA_HOST_FILE_NAMES.slice(0,bodies.length).map((name,index)=>({name,...(index===0?node:{bytes:bodies[index].length,sha256:hash(bodies[index])})}));
  const sources=[...sourceFiles.values()].sort((a,b)=>a.path.localeCompare(b.path));
  const binding=validateGeorgiaHostBinding({version:1,identity:structuredClone(identity),invocation:structuredClone(invocation),
-  workflow:profile==='cycle'?GEORGIA_HOST_CYCLE_PROFILE.workflow:GEORGIA_HOST_WORKFLOW,
-  job:profile==='cycle'?GEORGIA_HOST_CYCLE_PROFILE.job:'collect',operation:profile==='cycle'?GEORGIA_HOST_CYCLE_PROFILE.operation:GEORGIA_HOST_OPERATION,
+  workflow:profile==='cycle'?GEORGIA_HOST_CYCLE_PROFILE.workflow:autopapa?GEORGIA_HOST_AUTOPAPA_PROFILE.workflow:GEORGIA_HOST_WORKFLOW,
+  job:profile==='cycle'?GEORGIA_HOST_CYCLE_PROFILE.job:'collect',operation:profile==='cycle'?GEORGIA_HOST_CYCLE_PROFILE.operation:autopapa?GEORGIA_HOST_AUTOPAPA_PROFILE.operation:GEORGIA_HOST_OPERATION,
   nodeVersion:GEORGIA_HOST_NODE_VERSION,sourceManifestSha256:hash(json(sources)),files});
  const paths=[nativeNode];
  for(let index=1;index<files.length;index++){

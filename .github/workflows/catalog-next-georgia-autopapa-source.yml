@@ -1,4 +1,4 @@
-name: Retain complete AutoPapa2015 listing chain on the accepted host
+name: Retain a complete AutoPapa provider archive on the fixed REG host
 on:
   push:
     branches: [main]
@@ -6,13 +6,16 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: catalog-next-georgia
+  # Immutable provider archives share the source-only lane. No market writer,
+  # accepted pointer, preparation or retention capability is added here.
+  group: catalog-next-georgia-source
   cancel-in-progress: false
+  queue: max
 jobs:
   collect:
     if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: 360
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -25,10 +28,20 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Verify exact reviewed source collector before credentials
-        run: node scripts/catalog-next/georgia-autopapa-source-entry.mjs --verify
+        run: node --import tsx scripts/catalog-next/georgia-autopapa-source-entry.mjs --verify
       - name: Verify observed pagination, raw retention, normalization and native scope offline
         run: |
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
+            tests/catalog-next-georgia-autopapa-host.test.mjs \
+            tests/catalog-next-georgia-complete-source-host.test.mjs \
+            tests/catalog-next-georgia-complete-source-host-concurrency.test.mjs \
+            tests/catalog-next-georgia-complete-source-host-lease.test.mjs \
+            tests/catalog-next-georgia-complete-source-host-ssh.test.mjs \
+            tests/catalog-next-georgia-complete-source-host-package.test.mjs \
+            tests/catalog-next-georgia-provider-capture.test.mjs \
+            tests/catalog-next-georgia-source-replay.test.mjs \
+            tests/catalog-next-georgia-source-immutable-write.test.mjs \
+            tests/catalog-next-georgia-autopapa-provider-ssh.test.mjs \
             tests/catalog-next-georgia-autopapa-source-entry.test.mjs \
             tests/catalog-next-georgia-autopapa-source-ssh.test.mjs \
             tests/catalog-next-georgia-saved-source.test.mjs \
@@ -39,7 +52,9 @@ jobs:
             tests/catalog-next-parser-market-reg-storage.test.mjs \
             tests/readonly-marker-invocation.test.mjs
           python3 -I -B tests/catalog-next-georgia-autopapa-source-host.test.py
-      - name: Replay actual saved fixture then retain every fresh observed AutoPapa page
+          python3 -I -B tests/catalog-next-georgia-autopapa-provider-host.test.py
+          python3 -I -B tests/catalog-next-georgia-complete-source-host.test.py
+      - name: Retain and replay every AutoPapa page under its own native provider owner
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
           JSON_STORAGE_DRIVER: object
@@ -49,8 +64,8 @@ jobs:
           YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
           YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
-        run: node --import tsx scripts/catalog-next/georgia-autopapa-source-entry.mjs --collect
-      - name: Save aggregate evidence without source bodies or cards
+        run: node --import tsx scripts/catalog-next/georgia-autopapa-source-entry.mjs --collect-on-host
+      - name: Save provider-only proof and age without source bodies or cards
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

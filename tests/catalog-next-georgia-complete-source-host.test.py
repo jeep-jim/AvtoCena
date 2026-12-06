@@ -101,6 +101,25 @@ class ContractTests(unittest.TestCase):
         for value in (None, 123, "2026-12-06", "2026-13-06T03:00:00.000Z", "2026-12-06T03:00:00Z"):
             self.assertFalse(host.iso(value))
 
+    def test_autopapa_profile_has_exact_three_files_and_no_myauto_or_lease_authority(self):
+        value = {**self.binding, "workflow": host.AUTOPAPA_WORKFLOW, "operation": host.AUTOPAPA_OPERATION,
+                 "invocation": {**self.binding["invocation"], "markerPath": host.AUTOPAPA_MARKER},
+                 "files": self.binding["files"][:3]}
+        host.validate_binding(value)
+        host.validate_cycle_lease(value, None)
+        with self.assertRaises(host.SourceError):
+            host.validate_cycle_lease(value, {"owner": value["identity"], "epoch": 1, "nonce": "a" * 32})
+        with self.assertRaises(host.SourceError):
+            host.validate_binding({**value, "files": self.binding["files"]})
+        with self.assertRaises(host.SourceError):
+            host.validate_binding({**value, "invocation": self.binding["invocation"]})
+        package = sha(encoded(value))
+        request = {"kind": "authorize", "sequence": 1, "nonce": "d" * 64, "sourceId": host.IDS[0],
+                   "identity": value["identity"], "packageSha256": package}
+        host.authority_request(request, value, package, 0, set())
+        with self.assertRaises(host.SourceError):
+            host.authority_request({**request, "sourceId": host.IDS[1]}, value, package, 0, set())
+
 
 class ActualSupervisorTests(unittest.TestCase):
     @classmethod
@@ -124,19 +143,25 @@ input.once('line',line=>{const start=JSON.parse(line);const c=spawn('/usr/bin/py
         self.assertTrue(line, "expected a protocol frame before EOF")
         return json.loads(line)
 
-    def lifecycle(self, mode):
+    def lifecycle(self, mode, autopapa=False):
+        binding, bodies = self.binding, self.bodies
+        if autopapa:
+            binding = {**binding, "workflow": host.AUTOPAPA_WORKFLOW, "operation": host.AUTOPAPA_OPERATION,
+                       "invocation": {**binding["invocation"], "markerPath": host.AUTOPAPA_MARKER}, "files": binding["files"][:3]}
+            bodies = bodies[:3]
+        package = sha(encoded(binding))
         process = subprocess.Popen([sys.executable, "-I", "-B", str(HOST)], stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={"PATH": "/usr/bin:/bin"})
         try:
-            process.stdin.write(encoded({"kind": "package", "binding": self.binding, "packageSha256": self.package}))
-            for body in self.bodies:
+            process.stdin.write(encoded({"kind": "package", "binding": binding, "packageSha256": package}))
+            for body in bodies:
                 process.stdin.write(body)
             process.stdin.flush()
             self.assertEqual(self.readrow(process)["kind"], "ready")
-            process.stdin.write(encoded({"kind": "start", "packageSha256": self.package,
+            process.stdin.write(encoded({"kind": "start", "packageSha256": package,
                                          "credentials": {"accessKeyId": "offline-access", "secretAccessKey": "OFFLINE_PRIVATE_TEST_SECRET"},
                                          "budgetMs": 1500 if mode == "deadline" else 30000}))
-            process.stdin.write(encoded({"kind": "liveness", "sequence": 1, "identity": self.binding["identity"], "packageSha256": self.package}))
+            process.stdin.write(encoded({"kind": "liveness", "sequence": 1, "identity": binding["identity"], "packageSha256": package}))
             process.stdin.flush()
             progress = self.readrow(process)
             self.assertEqual(progress["kind"], "progress")
@@ -172,6 +197,9 @@ input.once('line',line=>{const start=JSON.parse(line);const c=spawn('/usr/bin/py
 
     def test_hard_deadline_reaps_node_and_term_ignoring_descendant(self):
         self.lifecycle("deadline")
+
+    def test_autopapa_three_file_eof_reaps_node_and_term_ignoring_descendant(self):
+        self.lifecycle("eof", autopapa=True)
 
 
 if __name__ == "__main__":

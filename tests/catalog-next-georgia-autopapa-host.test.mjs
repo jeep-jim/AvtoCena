@@ -1,0 +1,201 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import {pathToFileURL} from 'node:url';
+import {runGeorgiaHostCapture,createGeorgiaHostRegFetch,openGeorgiaLocalProvider,GeorgiaHostWorkerAuthority}
+ from '../scripts/catalog-next/georgia-complete-source-host-worker.mjs';
+import {collectGeorgiaCompleteSourceOnHost,runGeorgiaAutoPapaSourceOnHost,georgiaAutoPapaReuseObservation}
+ from '../scripts/catalog-next/georgia-complete-source-host-controller.mjs';
+import {sealGeorgiaHostPackage} from '../scripts/catalog-next/georgia-complete-source-host-package.mjs';
+import {GEORGIA_HOST_AUTOPAPA_PROFILE as PROFILE,GEORGIA_HOST_SOURCE_IDS as IDS,validateGeorgiaHostBinding,validateGeorgiaHostComplete,
+ georgiaHostHash as hash} from '../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
+import {verifyAutoPapaSourceInvocation} from '../scripts/catalog-next/georgia-autopapa-source-entry.mjs';
+import {parserSourceRoot,parserProviderSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
+import {hostCaptureFixture,hostNativeFixture,syntheticAutoPapaHostBinding,bindingDigest} from './helpers/georgia-host-source-fixture.mjs';
+
+function fixture(options){const f=hostCaptureFixture(options),binding=syntheticAutoPapaHostBinding();
+ Object.assign(f.binding,binding);f.packageSha256=bindingDigest(f.binding);f.args.packageSha256=f.packageSha256;
+ f.controls.sources[IDS[1]].enabled=false;return f;
+}
+const cleanup={workerExited:true,descendantsReaped:true,temporaryDirectoryRemoved:true};
+function remoteArgs(f,value){return {root:process.cwd(),directory:'/explicit-offline-unused',identity:f.binding.identity,invocation:f.binding.invocation,
+ profile:'autopapa-source',storageCredentials:f.args.credentials,privateKey:'EXPLICIT_OFFLINE_KEY',assertNativeAuthority:async()=>f.binding.invocation,
+ sealPackage:async()=>({binding:f.binding,packageSha256:f.packageSha256,supervisorSha256:'9'.repeat(64)}),
+ runHost:async()=>({value,cleanup,nativeChecks:value.timing.nativeChecks.count})};}
+
+test('AutoPapa alone completes the real v2 raw/retry proof and full replay while MyAuto is disabled',async()=>{
+ const f=fixture(),r=await runGeorgiaHostCapture(f.args),root=parserProviderSourceRoot('georgia',f.binding.identity,IDS[0]);
+ assert.equal(r.passed,true,JSON.stringify(r));assert.equal(r.kind,'georgia-host-autopapa-source-result-v1');
+ assert.equal(r.captureComplete,true);assert.equal(r.marketCoverageComplete,false);assert.equal(r.sourceCompleteness,false);
+ assert.equal(r.publicationAuthority,false);assert.equal(r.withdrawalAuthority,false);assert.equal(r.deletionAuthority,false);
+ assert.equal(r.sourceRequests,2);assert.equal(r.providerSessions,1);assert.equal(r.myautoRequests,0);assert.equal(r.cycleLeaseChecks,0);
+ assert.equal(r.sourceCount,2);assert.equal(r.verifiedSourceObjects,6);assert.equal(r.capture.inventory.objectCount,6);
+ assert.equal(r.capture.source.providers[1].status,'not_collected');assert.equal(r.capture.source.providers[1].sourceCount,null);
+ assert.equal(r.timing.source[IDS[1]].count,0);assert.equal(r.timing.reg.byOperation.leaseAcl,undefined);
+ assert.deepEqual(f.events.filter(row=>row.kind==='provider'||row.kind==='close').map(row=>[row.kind,row.sourceId]),[['provider',IDS[0]],['close',IDS[0]]]);
+ assert.ok([...f.objects.keys()].every(key=>key.startsWith(root)));assert.equal(f.objects.has(parserSourceRoot('georgia',f.binding.identity)+'collection.json'),false);
+ const collectionWrite=f.events.findIndex(row=>row.kind==='put'&&row.key===root+'collection.json');
+ for(const key of [...f.objects.keys()].filter(key=>key.includes('/raw/'))){
+  const firstPut=f.events.findIndex(row=>row.kind==='put'&&row.key===key),firstRead=f.events.findIndex((row,index)=>index>firstPut&&row.kind==='read'&&row.key===key);
+  const receiptWrite=f.events.findIndex(row=>row.kind==='put'&&row.key===key.replace('/raw/','/response-receipts/').replace('.bin','.json'));
+  assert.ok(firstPut<firstRead&&firstRead<receiptWrite);assert.ok(f.events.slice(firstPut+1,firstRead).some(row=>row.kind==='acl'&&row.key===key));
+  assert.ok(f.events.slice(collectionWrite+1).some(row=>row.kind==='read'&&row.key===key),'terminal success replays every retained raw object');
+ }
+ assert.throws(()=>validateGeorgiaHostComplete(r.capture.source,r.capture.inventory,f.binding.identity),/complete_result/);
+ assert.doesNotMatch(JSON.stringify(r),/OFFLINE_PRIVATE_KEY|offline-access|<article|sourceOfferId/);
+});
+
+test('AutoPapa transient503 retains its failed body and receipt, waits30s, then retries the same page under fresh guards',async()=>{
+ const f=fixture(),open=f.args.openProvider,waits=[];let requests=0;
+ f.args.openProvider=async args=>{const provider=await open(args);return {...provider,request:async(...args)=>{
+  const normal=await provider.request(...args);return ++requests===1?new Response('Service unavailable',{status:503,headers:{'content-type':'text/plain'}}):normal;}};};
+ const r=await runGeorgiaHostCapture({...f.args,pause:async ms=>{waits.push(ms);f.advance(ms);}});
+ assert.equal(r.passed,true,JSON.stringify(r));assert.equal(r.pageCount,2);assert.equal(r.requestCount,3);assert.equal(r.verifiedSourceObjects,8);
+ assert.deepEqual(f.events.filter(row=>row.kind==='source').map(row=>row.page),[1,1,2]);assert.deepEqual(waits,[30000,250]);
+ const retry=f.progress.find(row=>row.httpStatus===503);assert.equal(retry.attemptNumber,1);assert.equal(retry.retry.allowed,true);
+ assert.equal(retry.retry.delayMs,30000);assert.equal(f.progress.filter(row=>row.httpStatus===200)[0].attemptNumber,2);
+ const root=r.sourceReference.sourceRoot,receipt=JSON.parse(f.objects.get(root+'response-receipts/autopapa-list/1.json'));
+ assert.equal(receipt.response.httpStatus,503);assert.equal(receipt.raw.sha256,hash(f.objects.get(root+'raw/autopapa-list/1.bin')));
+});
+
+test('provider-only REG capability denies aggregate, MyAuto, other owner, state, generation, listing, deletion and control mutations',async()=>{
+ const binding=syntheticAutoPapaHostBinding(),root=parserSourceRoot('georgia',binding.identity),own=parserProviderSourceRoot('georgia',binding.identity,IDS[0]);
+ const prefix='https://s3.regru.cloud/avtocena-staging-8120751/migration-staging/full-20261011/';let calls=0;
+ const get=createGeorgiaHostRegFetch({binding,identity:binding.identity,fetcher:async()=>{calls++;return new Response('private synthetic');}});
+ const body=Buffer.from('x'),headers={'if-none-match':'*','x-amz-acl':'private','content-type':'application/octet-stream','x-amz-content-sha256':hash(body)};
+ const denied=[root+'invocation.json',root+'collection.json',parserProviderSourceRoot('georgia',binding.identity,IDS[1])+'invocation.json',
+  parserProviderSourceRoot('georgia',binding.identity,IDS[1])+'raw/myauto-list/1.bin',own+'raw/myauto-list/1.bin',
+  root.replace('/909/','/910/')+'providers/'+IDS[0]+'/collection.json',root.replace('/source/','/generation/')+'manifest.json',
+  'catalog/market-rebuild/v1/georgia/lease.json','catalog/market-rebuild/v1/georgia/accepted.json','catalog/market-rebuild/v1/georgia/intent.json'];
+ for(const key of denied)for(const method of ['GET','PUT'])await assert.rejects(get(prefix+key,{method,redirect:'error',
+  ...(method==='PUT'?{body,headers}:{headers:{}})}),/georgia_host_source_/);
+ for(const [url,method]of [[prefix+own+'collection.json','DELETE'],['https://s3.regru.cloud/avtocena-staging-8120751?list-type=2','GET'],
+  [prefix+'catalog/operations/collection-controls-v1.json','PUT']])await assert.rejects(get(url,{method,redirect:'error',headers,body}),/georgia_host_source_/);
+ assert.equal(calls,0);await get(prefix+own+'raw/autopapa-list/1.bin',{method:'GET',headers:{},redirect:'error'});assert.equal(calls,1);
+ assert.throws(()=>createGeorgiaHostRegFetch({binding,identity:binding.identity,cycleLease:{owner:binding.identity,epoch:1,nonce:'a'.repeat(32)}}),/cycle_lease_forbidden/);
+});
+
+test('MyAuto cannot obtain a native nonce or spawn even when its program bytes are otherwise known',async()=>{
+ const binding=syntheticAutoPapaHostBinding();let sent=0,spawned=0;
+ const authority=new GeorgiaHostWorkerAuthority({binding,identity:binding.identity,packageSha256:bindingDigest(binding),send:()=>sent++});
+ await assert.rejects(authority.verify(IDS[1]),/native_sequence/);assert.equal(sent,0);
+ await assert.rejects(openGeorgiaLocalProvider({binding,sourceId:IDS[1],spawnImpl:()=>spawned++}),/provider_scope/);assert.equal(spawned,0);
+});
+
+test('Georgia or AutoPapa switch off stops before the first source GET; MyAuto off remains permitted',async t=>{
+ for(const mode of ['market','source'])await t.test(mode,async()=>{const f=fixture();
+  if(mode==='market')f.controls.markets.georgia.enabled=false;else f.controls.sources[IDS[0]].enabled=false;
+  const r=await runGeorgiaHostCapture(f.args);assert.equal(r.passed,false);assert.equal(r.errorCode,'georgia_host_source_owner_disabled');
+  assert.equal(r.sourceRequests,0);assert.equal(r.providerSessions,0);assert.equal(f.objects.size,0);
+ });
+});
+
+test('each actual AutoPapa request and mutation is freshly guarded; revocation after GET or raw readback stops the next write',async t=>{
+ for(const phase of ['response','raw','receipt','native'])await t.test(phase,async()=>{
+  const f=fixture();let revoked=false,cut=-1;
+  const revoke=()=>{if(!revoked){revoked=true;cut=f.events.length;if(phase!=='native')f.controls.sources[IDS[0]].enabled=false;}};
+  if(phase==='response'||phase==='native')f.hooks.afterSource=revoke;
+  else f.hooks.before=row=>{if(row.method==='GET'&&row.part==='body'&&row.key?.includes(phase==='raw'?'/raw/':'/response-receipts/'))revoke();};
+  const native=f.args.nativeAuthority;if(phase==='native')f.args.nativeAuthority=async()=>{if(revoked)throw Error('readonly_invocation_head_mismatch');return native();};
+  const r=await runGeorgiaHostCapture(f.args);assert.equal(r.passed,false);assert.equal(r.sourceRequests,1);assert.equal(r.marketCoverageComplete,false);
+  assert.equal(f.events.slice(cut).some(row=>['source','put'].includes(row.kind)),false);assert.equal(r.capture,undefined);
+  assert.equal([...f.objects.keys()].some(key=>key.endsWith('/collection.json')),false);assert.equal(f.events.filter(row=>row.kind==='close').length,1);
+ });
+});
+
+test('privacy and a changed body during final full replay withhold a successful provider proof',async t=>{
+ for(const mode of ['private_acl','final_raw','final_receipt'])await t.test(mode,async()=>{const f=fixture({pages:1});let reads=0;
+  f.hooks.before=row=>{if(row.method==='GET'&&row.key?.includes(mode==='final_receipt'?'/response-receipts/':'/raw/')){
+   if(mode==='private_acl'&&row.part==='acl')return new Response('not a private ACL');
+   if(mode!=='private_acl'&&row.part==='body'&&++reads===2)return new Response('changed after collection',{headers:{etag:'"changed"'}});
+  }};
+  const r=await runGeorgiaHostCapture(f.args);assert.equal(r.passed,false);assert.equal(r.capture,undefined);assert.equal(r.marketCoverageComplete,false);
+  assert.doesNotMatch(JSON.stringify(r),/changed after collection|not a private ACL/);
+ });
+});
+
+test('an existing owner archive is never resumed or relabeled and refusal403 retains evidence without retry or collection',async()=>{
+ const f=fixture({pages:1}),first=await runGeorgiaHostCapture(f.args);assert.equal(first.passed,true);
+ const before=f.events.length,again=await runGeorgiaHostCapture(f.args);assert.equal(again.passed,false);
+ assert.equal(again.errorCode,'georgia_provider_capture_capture_exists');assert.equal(again.sourceRequests,0);
+ assert.equal(f.events.slice(before).some(row=>['source','put'].includes(row.kind)),false);
+ const rejected=fixture({pages:1}),open=rejected.args.openProvider;
+ rejected.args.openProvider=async args=>{const provider=await open(args);return {...provider,request:async(...args)=>{
+  await provider.request(...args);return new Response('Access denied',{status:403,headers:{'content-type':'text/plain'}});}};};
+ const denial=await runGeorgiaHostCapture(rejected.args);assert.equal(denial.passed,false);assert.equal(denial.sourceRequests,1);
+ assert.equal(rejected.progress[0].retry.allowed,false);assert.equal(rejected.progress[0].retry.reason,'http_not_retryable');
+ assert.equal([...rejected.objects.keys()].some(key=>key.includes('/raw/')),true);
+ assert.equal([...rejected.objects.keys()].some(key=>key.includes('/response-receipts/')),true);
+ assert.equal([...rejected.objects.keys()].some(key=>key.endsWith('/collection.json')),false);
+});
+
+test('controller validates exact provider proof and truthful one-SSH/one-provider accounting without market authority',async()=>{
+ const f=fixture({pages:1}),value=await runGeorgiaHostCapture(f.args),args=remoteArgs(f,value),result=await collectGeorgiaCompleteSourceOnHost(args);
+ assert.equal(result.sshSessions,1);assert.equal(result.providerSessions,1);assert.equal(result.providerRequests,1);assert.equal(result.hostCleanupConfirmed,true);
+ assert.deepEqual(result.sourceRoots,[result.source.sourceRoot]);assert.deepEqual(Object.keys(result.providerProgramSha256),[IDS[0]]);
+ for(const change of [r=>r.marketCoverageComplete=true,r=>r.myautoRequests=1,r=>r.providerSessions=2,r=>r.publicationAuthority=true,
+  r=>r.capture.inventory.objectCount++,r=>r.capture.source.providers[1].status='captured_complete']){
+  const bad=structuredClone(value);change(bad);await assert.rejects(collectGeorgiaCompleteSourceOnHost({...args,
+   runHost:async()=>({value:bad,cleanup,nativeChecks:value.timing.nativeChecks.count})}),/georgia_host_source_/);
+ }
+ await assert.rejects(collectGeorgiaCompleteSourceOnHost({...args,profile:'complete-source'}),/sealed_caller/);
+});
+
+test('actual marker/profile/code identity is separate from the approved controller and the package omits MyAuto program',async t=>{
+ const f=await hostNativeFixture(t,{profile:'autopapa-source'}),sealed=await sealGeorgiaHostPackage({...f,profile:'autopapa-source'});
+ assert.equal(sealed.binding.workflow,PROFILE.workflow);assert.equal(sealed.binding.job,'collect');assert.equal(sealed.binding.operation,PROFILE.operation);
+ assert.notEqual(f.identity.revision,f.invocation.approvedSourceSha);assert.equal(f.identity.revision,f.invocation.sourceSha);
+ assert.deepEqual(sealed.binding.files.map(row=>row.name),['node','worker.mjs','autopapa.py']);assert.equal(sealed.paths.length,3);
+ assert.ok(sealed.sourceFiles.some(row=>row.path==='scripts/catalog-next/georgia-autopapa-source-entry.mjs'));
+ assert.ok(sealed.sourceFiles.some(row=>row.path==='.github/workflows/catalog-next-georgia-autopapa-source.yml'));
+ assert.equal(sealed.sourceFiles.some(row=>row.path==='scripts/catalog-next/georgia-myauto-source-host.py'),false);
+ for(const patch of [{GITHUB_JOB:'cycle'},{GITHUB_RUN_ATTEMPT:'2'},{GITHUB_EVENT_NAME:'workflow_dispatch'},
+  {GITHUB_WORKFLOW_REF:'jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-complete-source.yml@refs/heads/main'}])
+  assert.throws(()=>verifyAutoPapaSourceInvocation({root:f.root,environment:{...f.environment,...patch}}),/native|invocation/);
+ const runtime=await import(pathToFileURL(sealed.paths[1]).href),capture=fixture({pages:1});
+ const report=await runtime.runGeorgiaHostCapture({...capture.args,binding:sealed.binding,packageSha256:sealed.packageSha256});
+ assert.equal(report.passed,true,JSON.stringify(report));assert.equal(report.marketCoverageComplete,false);assert.deepEqual(report.identity,f.identity);
+});
+
+test('AutoPapa package rejects mixed workflow/marker/operation bindings and additional executable files',()=>{
+ const binding=syntheticAutoPapaHostBinding();assert.equal(validateGeorgiaHostBinding(binding),binding);
+ for(const change of [b=>b.operation='collect-complete-georgia-saved-source-v1',b=>b.job='cycle',b=>b.invocation.markerPath='.github/market-runs/catalog-next-georgia-complete-source.json',
+  b=>b.files.push({name:'myauto.py',bytes:1,sha256:'4'.repeat(64)}),b=>b.invocation.approvedSourceSha=b.identity.revision]){
+  const bad=structuredClone(binding);change(bad);assert.throws(()=>validateGeorgiaHostBinding(bad),/georgia_host_source_/);
+ }
+});
+
+test('native provider entry checks only Georgia/AutoPapa at both boundaries and exposes age without granting adoption',async t=>{
+ const temp=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-autopapa-native-host-'));t.after(()=>fs.rm(temp,{recursive:true,force:true}));
+ const f=fixture({pages:1}),value=await runGeorgiaHostCapture(f.args),result=await collectGeorgiaCompleteSourceOnHost(remoteArgs(f,value));let reads=0;
+ const args={root:process.cwd(),environment:{GITHUB_RUN_ID:f.binding.identity.runId,GITHUB_RUN_ATTEMPT:'1',RUNNER_TEMP:temp},verifyInvocation:()=>f.binding.invocation,
+  clock:()=>new Date(f.time()+1000).toISOString(),createControls:()=>({assertPrivateBucket:async()=>true,readControls:async()=>{reads++;return f.controls;}}),
+  collect:async received=>{assert.equal(received.profile,'autopapa-source');return result;}};
+ const report=await runGeorgiaAutoPapaSourceOnHost(args);assert.equal(report.passed,true,JSON.stringify(report));assert.equal(reads,2);
+ assert.equal(report.captureComplete,true);assert.equal(report.marketCoverageComplete,false);assert.equal(report.sourceCompleteness,false);
+ assert.equal(report.automaticAdoption,false);assert.equal(report.reuse.fullMarketPreparationAllowed,false);assert.equal(report.reuse.requiresCompleteMyAuto,true);
+ assert.equal(report.reuse.reuseAgeLimitAt,new Date(Date.parse(report.sourceObservedAt)+48*3600000).toISOString());assert.equal(report.reuse.withinAgeWindow,true);
+ reads=0;const disabled=await runGeorgiaAutoPapaSourceOnHost({...args,createControls:()=>({assertPrivateBucket:async()=>true,readControls:async()=>{
+  if(++reads===2)f.controls.sources[IDS[0]].enabled=false;return f.controls;}})});
+ assert.equal(disabled.passed,false);assert.equal(disabled.sshSessions,1);assert.equal(disabled.hostCleanupConfirmed,true);assert.equal(disabled.sourceReference,undefined);
+});
+
+test('native provider entry prevents packaging when its market/source or privacy is disabled and preserves actual failure counters',async t=>{
+ for(const mode of ['owner','privacy'])await t.test(mode,async()=>{const f=fixture();if(mode==='owner')f.controls.sources[IDS[0]].enabled=false;
+  const r=await runGeorgiaAutoPapaSourceOnHost({root:process.cwd(),environment:{GITHUB_RUN_ID:'909',GITHUB_RUN_ATTEMPT:'1'},verifyInvocation:()=>f.binding.invocation,
+   createControls:()=>({assertPrivateBucket:async()=>{if(mode==='privacy')throw Error('parser_storage_bucket_acl');},readControls:async()=>f.controls}),
+   collect:()=>assert.fail('startup denied before package or SSH')});assert.equal(r.passed,false);assert.equal(r.sshSessions,0);assert.equal(r.sourceRequests,0);
+ });
+ const f=fixture({pages:1});f.hooks.afterSource=()=>{f.controls.sources[IDS[0]].enabled=false;};const value=await runGeorgiaHostCapture(f.args);
+ await assert.rejects(collectGeorgiaCompleteSourceOnHost(remoteArgs(f,value)),error=>{assert.equal(error.report.sshSessions,1);
+  assert.equal(error.report.providerSessions,1);assert.equal(error.report.sourceRequests,1);assert.equal(error.report.hostCleanupConfirmed,true);return true;});
+});
+
+test('provider age is measured from the original observation, and48h never grants preparation or automatic adoption',()=>{
+ const old='2026-12-01T01:00:00.000Z',at='2026-12-03T01:00:00.000Z',row=georgiaAutoPapaReuseObservation(old,at);
+ assert.equal(row.ageMs,48*3600000);assert.equal(row.reuseAgeLimitAt,at);assert.equal(row.withinAgeWindow,false);
+ assert.equal(row.automaticAdoption,false);assert.equal(row.fullMarketPreparationAllowed,false);assert.equal(row.requiresSeparateNativeReview,true);
+ assert.throws(()=>georgiaAutoPapaReuseObservation(at,old),/reuse_clock/);
+});

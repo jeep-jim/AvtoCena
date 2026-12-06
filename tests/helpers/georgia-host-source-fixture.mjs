@@ -1,6 +1,7 @@
 import {defaultCollectionControls} from '../../apps/web/lib/catalog/collection-controls-schema.ts';
 import {GEORGIA_HOST_SOURCE_IDS as IDS,GEORGIA_HOST_WORKFLOW,GEORGIA_HOST_OPERATION,GEORGIA_HOST_MARKER,
- GEORGIA_HOST_NODE_VERSION,GEORGIA_HOST_CYCLE_PROFILE as CYCLE,georgiaHostHash as hash} from '../../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
+ GEORGIA_HOST_NODE_VERSION,GEORGIA_HOST_CYCLE_PROFILE as CYCLE,GEORGIA_HOST_AUTOPAPA_PROFILE as AUTOPAPA,
+ georgiaHostHash as hash} from '../../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
 import {parserSourceRoot} from '../../scripts/catalog-next/parser-source-storage.mjs';
 import {autoPapaHtml} from './georgia-saved-source-fixtures.mjs';
 import {myAutoJson} from './georgia-myauto-source-fixture.mjs';
@@ -13,6 +14,10 @@ export function syntheticHostBinding(){
   sourceManifestSha256:'c'.repeat(64),files:['node','worker.mjs','autopapa.py','myauto.py'].map((name,index)=>({name,bytes:1,sha256:String(index+1).repeat(64)}))};
 }
 export const bindingDigest=value=>hash(Buffer.from(JSON.stringify(value)+'\n'));
+export function syntheticAutoPapaHostBinding(){const binding=syntheticHostBinding();
+ Object.assign(binding,{workflow:AUTOPAPA.workflow,job:AUTOPAPA.job,operation:AUTOPAPA.operation});
+ binding.invocation.markerPath=AUTOPAPA.marker;binding.files=binding.files.slice(0,3);return binding;
+}
 const acl=(owner='offline-owner')=>'<AccessControlPolicy><Owner><ID>'+owner+'</ID></Owner><AccessControlList><Grant>'
  +'<Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="CanonicalUser"><ID>'+owner+'</ID></Grantee>'
  +'<Permission>FULL_CONTROL</Permission></Grant></AccessControlList></AccessControlPolicy>';
@@ -77,14 +82,16 @@ export async function hostNativeFixture(t,{profile='complete-source'}={}){
   'docs/operations/regcloud-staging-known-hosts','package.json','package-lock.json',
   '.github/workflows/catalog-next-georgia-complete-source.yml']);
  if(profile==='cycle'){paths.add('.github/workflows/catalog-next-georgia-cycle.yml');paths.add('scripts/catalog-next/georgia-cycle-entry.mjs');}
+ if(profile==='autopapa-source'){paths.add('.github/workflows/catalog-next-georgia-autopapa-source.yml');paths.add('scripts/catalog-next/georgia-autopapa-source-entry.mjs');}
  for(const name of paths){const target=path.join(root,name);await fs.mkdir(path.dirname(target),{recursive:true});
   await fs.copyFile(path.join(actual,name),target);}
  const git=async(...args)=>(await execute('git',['-c','user.name=Offline fixture','-c','user.email=fixture@example.invalid',...args],{cwd:root})).stdout.trim();
  await git('init','-q','--initial-branch=main');await git('add','--all');await git('commit','-qm','reviewed synthetic source closure');
  const approved=await git('rev-parse','HEAD');
- if(profile==='complete-source'){
+ if(profile==='complete-source'||profile==='autopapa-source'){
+  const marker=profile==='autopapa-source'?AUTOPAPA.marker:GEORGIA_HOST_MARKER,operation=profile==='autopapa-source'?AUTOPAPA.operation:GEORGIA_HOST_OPERATION;
   await fs.mkdir(path.join(root,'.github/market-runs'),{recursive:true});
-  await fs.writeFile(path.join(root,GEORGIA_HOST_MARKER),JSON.stringify({version:1,operation:GEORGIA_HOST_OPERATION,approvedSourceSha:approved})+'\n');
+  await fs.writeFile(path.join(root,marker),JSON.stringify({version:1,operation,approvedSourceSha:approved})+'\n');
   await git('add','--all');await git('commit','-qm','exact synthetic native marker');
  }
  const revision=await git('rev-parse','HEAD');
@@ -94,6 +101,8 @@ export async function hostNativeFixture(t,{profile='complete-source'}={}){
  let verify;
  if(profile==='cycle'){Object.assign(environment,{GITHUB_EVENT_NAME:'schedule',GITHUB_JOB:CYCLE.job,GITHUB_WORKFLOW_REF:CYCLE.workflow});
   verify=(await import('../../scripts/catalog-next/georgia-cycle-entry.mjs')).verifyGeorgiaCycleInvocation;
+ }else if(profile==='autopapa-source'){Object.assign(environment,{GITHUB_JOB:AUTOPAPA.job,GITHUB_WORKFLOW_REF:AUTOPAPA.workflow});
+  verify=(await import('../../scripts/catalog-next/georgia-autopapa-source-entry.mjs')).verifyAutoPapaSourceInvocation;
  }else verify=(await import('../../scripts/catalog-next/georgia-complete-source-entry.mjs')).verifyGeorgiaCompleteSourceInvocation;
  const invocation=verify({root,environment}),identity={runId:'909',attempt:'1',revision};
  return {temp,root,directory,environment,identity,invocation,git,

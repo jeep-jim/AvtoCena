@@ -120,12 +120,16 @@ test('mixed marker/code commit is rejected before storage, controls or SSH',asyn
 },true));
 test('workflows retain source-only job scope, credential phase and metadata-only artifacts',async()=>{
   const workflow=await fs.readFile('.github/workflows/catalog-next-georgia-autopapa-source.yml','utf8'),ci=await fs.readFile('.github/workflows/catalog-next-georgia-autopapa-source-ci.yml','utf8');
-  assert.ok(workflow.includes('paths: ['+AUTOPAPA_SOURCE_MARKER+']'));assert.match(workflow,/group: catalog-next-georgia\n  cancel-in-progress: false/);
+  assert.ok(workflow.includes('paths: ['+AUTOPAPA_SOURCE_MARKER+']'));assert.match(workflow,/group: catalog-next-georgia-source\n  cancel-in-progress: false\n  queue: max/);
+  assert.match(workflow,/timeout-minutes: 360/);assert.match(workflow,/georgia-autopapa-source-entry\.mjs --collect-on-host/);
   assert.ok(workflow.indexOf('--verify')<workflow.indexOf('secrets.REGCLOUD_SSH_KEY'));
   assert.doesNotMatch(workflow,/workflow_dispatch:|schedule:|pull_request:|sudo|ssh-keyscan/);
   assert.doesNotMatch(ci,/secrets\.|environment:|--collect|upload-artifact/);
   const artifact=workflow.slice(workflow.indexOf('uses: actions/upload-artifact'));assert.doesNotMatch(artifact,/\.bin|\/source\/|\.mjs|\.py|ssh-key|\/tmp\//);
-  for(const file of ['catalog-next-georgia-autopapa-source-entry.test.mjs','catalog-next-georgia-autopapa-source-ssh.test.mjs',
+  for(const file of ['catalog-next-georgia-autopapa-host.test.mjs','catalog-next-georgia-complete-source-host.test.mjs',
+    'catalog-next-georgia-complete-source-host-ssh.test.mjs','catalog-next-georgia-complete-source-host-package.test.mjs',
+    'catalog-next-georgia-source-immutable-write.test.mjs','catalog-next-georgia-provider-capture.test.mjs','catalog-next-georgia-complete-source-host.test.py',
+    'catalog-next-georgia-autopapa-source-entry.test.mjs','catalog-next-georgia-autopapa-source-ssh.test.mjs',
     'catalog-next-georgia-saved-source.test.mjs','catalog-next-georgia-normalized-source.test.mjs','catalog-next-georgia-autopapa-source-host.test.py']) {
     assert.ok(workflow.includes(file));assert.ok(ci.includes(file));
   }

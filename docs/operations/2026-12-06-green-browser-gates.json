@@ -105,7 +105,15 @@
       "actual stalled response causes bounded drain failure",
       "finite diagnostic redaction"
     ],
-    "nativeChromiumAfterFixPending": true
+    "nativeChromiumAfterFixPending": false,
+    "nativeChromiumAfterFixPassed": true,
+    "localChromiumAttempt": {
+      "passed": false,
+      "phase": "browser_launch",
+      "browserContexts": 0,
+      "reason": "Chromium wrapper target executable missing",
+      "acceptanceEvidence": false
+    }
   },
   "files": [
     {
@@ -124,5 +132,81 @@
       "sha256": "a62958c6c1e8386a5db2c0dff0bd5462694de909fb6742dffd132fe215b2647f"
     }
   ],
-  "publicationAccepted": false
+  "publicationAccepted": false,
+  "ci289": {
+    "version": 1,
+    "kind": "green-ci289-browser-gate-audit",
+    "runId": 47603918542,
+    "jobId": 145938117624,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47603918542",
+    "controllerSha": "2ed139607936d05c6b1e65b993a7714fe5370c89",
+    "nativeJobConclusion": "success",
+    "gateStep": 22,
+    "gateConclusion": "success",
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+    "artifactId": 15967909535,
+    "artifactBytes": 323404,
+    "artifactSha256": "041e4fc0b2d5ececdcb0ee5a198e4dfd7b763f26dc2976c113ffe9948d95144d",
+    "zipCrcVerified": true,
+    "reportSha256": "314513ef7a5ed5fa27e67173366cfa3e808111b1a7ec32ff185359dc1200df41",
+    "mode": "exact-runtime-next-development",
+    "productionAcceptance": false,
+    "browserRedirectAcceptance": false,
+    "sourceRequests": 0,
+    "productionMutations": 0,
+    "responseBodySubstitutions": 0,
+    "cases": [
+      {
+        "name": "populated",
+        "passed": true,
+        "siteRequests": 110,
+        "apiRequests": 6,
+        "elapsedMs": 7713,
+        "emptyComplete": false,
+        "detailCase": "priced",
+        "contexts": 1,
+        "pages": 1,
+        "documents": 5,
+        "backs": 2,
+        "lifetime": {
+          "started": 119,
+          "settled": 119,
+          "pending": 0,
+          "closing": true,
+          "closed": true,
+          "blockedAfterClose": 0,
+          "drainTimedOut": false,
+          "firstFailure": null
+        },
+        "observerSha256": "9085dab20f367a47725c53c8a361021d02a3a8a35d9d692b7ba9543d77cf27e3"
+      },
+      {
+        "name": "empty",
+        "passed": true,
+        "siteRequests": 96,
+        "apiRequests": 6,
+        "elapsedMs": 4702,
+        "emptyComplete": true,
+        "detailCase": "not_applicable_complete_empty",
+        "contexts": 1,
+        "pages": 1,
+        "documents": 5,
+        "backs": 2,
+        "lifetime": {
+          "started": 95,
+          "settled": 95,
+          "pending": 0,
+          "closing": true,
+          "closed": true,
+          "blockedAfterClose": 0,
+          "drainTimedOut": false,
+          "firstFailure": null
+        },
+        "observerSha256": "7f0abebb6ba5785f2db042ed35b8a19f4399340576394d54ba7d808334043708"
+      }
+    ],
+    "finishedAt": "2026-12-06T03:43:06.701Z",
+    "rootIndependentArchiveAndReportVerification": true
+  }
 }

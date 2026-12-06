@@ -9,6 +9,7 @@ on:
       - scripts/catalog-next/georgia-source-replay.mjs
       - scripts/catalog-next/georgia-source-immutable-write.mjs
       - scripts/catalog-next/georgia-autopapa-provider*
+      - scripts/catalog-next/georgia-autopapa-source-entry.mjs
       - scripts/catalog-next/georgia-myauto-source*
       - scripts/catalog-next/georgia-myauto-saved-source.mjs
       - scripts/catalog-next/georgia-myauto-json.mjs
@@ -23,9 +24,11 @@ on:
       - tests/catalog-next-georgia-source-immutable-write.test.mjs
       - tests/catalog-next-georgia-parallel-source.test.mjs
       - tests/catalog-next-georgia-autopapa-provider*
+      - tests/catalog-next-georgia-autopapa-host.test.mjs
       - tests/catalog-next-georgia-myauto-source*
       - tests/helpers/georgia-myauto-source-fixture.mjs
       - .github/workflows/catalog-next-georgia-complete-source*.yml
+      - .github/workflows/catalog-next-georgia-autopapa-source*.yml
 permissions:
   contents: read
 concurrency:
@@ -47,6 +50,7 @@ jobs:
       - name: Verify real invocation isolation and both complete immutable provider chains
         run: |
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
+            tests/catalog-next-georgia-autopapa-host.test.mjs \
             tests/catalog-next-georgia-complete-source.test.mjs \
             tests/catalog-next-georgia-complete-source-native.test.mjs \
             tests/catalog-next-georgia-complete-source-entry.test.mjs \
