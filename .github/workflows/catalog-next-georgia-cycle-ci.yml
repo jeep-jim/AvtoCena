@@ -55,6 +55,7 @@ jobs:
         run: |
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
             tests/catalog-next-georgia-cycle-entry.test.mjs \
+            tests/catalog-next-georgia-cycle-host-source.test.mjs \
             tests/catalog-next-georgia-retention-entry.test.mjs \
             tests/catalog-next-georgia-operational-workflows.test.mjs \
             tests/catalog-legacy-georgia-retirement.test.mjs \

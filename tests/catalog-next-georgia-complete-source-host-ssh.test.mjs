@@ -9,7 +9,7 @@ import {spawn} from 'node:child_process';
 import {setImmediate as turn} from 'node:timers/promises';
 import {GeorgiaCompleteHostSession,runGeorgiaHostSsh,georgiaHostBootstrap} from '../scripts/catalog-next/georgia-complete-source-host-ssh.mjs';
 import {hashGeorgiaHostFile} from '../scripts/catalog-next/georgia-complete-source-host-package.mjs';
-import {georgiaHostHash as hash} from '../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
+import {georgiaHostHash as hash,GEORGIA_HOST_CYCLE_PROFILE as CYCLE} from '../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
 import {syntheticHostBinding,bindingDigest} from './helpers/georgia-host-source-fixture.mjs';
 
 function fixture({guard}={}){
@@ -32,6 +32,7 @@ test('one-use host requests cause a fresh native check and exact ACK, and succes
  await f.session.start({accessKeyId:'offline',secretAccessKey:'PRIVATE'},10000);
  f.emit(f.request());await turn();await f.session.queue;
  const ack=f.commands.find(row=>row.kind==='authority');assert.equal(checks,2);assert.equal(ack.nonce,f.request().nonce);
+ assert.equal(new Date(ack.checkedAt).toISOString(),ack.checkedAt);
  assert.equal(ack.allowed,true);assert.deepEqual(ack.identity,f.binding.identity);assert.equal(f.commands[1].kind,'liveness');
  f.finish();const result=await f.session.finished;assert.equal(result.nativeChecks,1);assert.equal(result.cleanup.descendantsReaped,true);
  assert.equal(f.session.exitedCode,0);
@@ -95,6 +96,17 @@ test('actual pinned Node + actual Python supervisor complete the offline binary 
  assert.equal(result.value.passed,true);assert.equal(result.nativeChecks,1);
  assert.deepEqual(result.cleanup,{workerExited:true,descendantsReaped:true,temporaryDirectoryRemoved:true});
  await assert.rejects(fs.stat(path.join(f.directory,'source-host-ssh-key')),{code:'ENOENT'});
+});
+
+test('cycle lease pin travels only in the private start frame through the actual supervisor and never in package/result',async t=>{
+ const worker="import readline from 'node:readline';let start;const input=readline.createInterface({input:process.stdin});input.on('line',line=>{const row=JSON.parse(line);if(!start){start=row;if(start.binding.job!=='cycle'||start.cycleLease?.epoch!==7||start.cycleLease?.nonce?.length!==32||JSON.stringify(start.cycleLease.owner)!==JSON.stringify(start.binding.identity))process.exit(2);process.stdout.write(JSON.stringify({kind:'authorize',sequence:1,nonce:'a'.repeat(64),sourceId:null,identity:start.binding.identity,packageSha256:start.packageSha256})+'\\n');}else{if(row.kind!=='authority'||!row.allowed||!Number.isFinite(Date.parse(row.checkedAt)))process.exit(2);process.stdout.write(JSON.stringify({kind:'worker_result',value:{identity:start.binding.identity,packageSha256:start.packageSha256,passed:true}})+'\\n',()=>process.exit(0));}});";
+ const f=await transportFixture(t,worker),binding=f.sealed.binding;
+ Object.assign(binding,{workflow:CYCLE.workflow,job:CYCLE.job,operation:CYCLE.operation,
+  invocation:{version:1,event:'schedule',sourceSha:binding.identity.revision,approvedSourceSha:binding.identity.revision,action:'cycle'}});
+ f.sealed.packageSha256=bindingDigest(binding);const cycleLease={owner:binding.identity,epoch:7,nonce:'4f'.repeat(16)};
+ assert.equal(JSON.stringify(binding).includes(cycleLease.nonce),false);
+ const result=await runGeorgiaHostSsh({...f,cycleLease});assert.equal(result.value.passed,true);assert.equal(result.nativeChecks,1);
+ assert.equal(JSON.stringify(result).includes(cycleLease.nonce),false);assert.equal(result.cleanup.descendantsReaped,true);
 });
 
 test('cancellation during awaited initial native verification cannot start SSH or leak a bootstrap',async t=>{

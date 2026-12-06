@@ -56,7 +56,7 @@ export async function createParserMarketLeaseManager({market,storage,owner}) {
   });
   const timer = setInterval(() => assertAuthority().catch(error => { failure ??= error; }),60000);
   timer.unref();
-  return {state,lease,run,assertAuthority,
+  return {state,lease,run,assertAuthority,get failure(){return failure??null;},
     retentionState:{...state,assertLease:() => assertAuthority()},
     async close() { clearInterval(timer); return run(async () => { Object.assign(lease,await state.releaseLease({lease})); return true; }); },
   };

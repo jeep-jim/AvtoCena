@@ -6,6 +6,7 @@ catalog operation, detached worker, or caller-selected path/command. Every
 authority frame is bound to the real native invocation and a one-use nonce.
 """
 import ctypes
+import datetime
 import errno
 import hashlib
 import json
@@ -98,6 +99,23 @@ def validate_binding(value):
         need(exact(file, ["name", "bytes", "sha256"]) and file["name"] == NAMES[index]
              and positive(file["bytes"]) and file["bytes"] <= LIMITS[index] and digest(file["sha256"]), "files")
     return value
+
+
+def validate_cycle_lease(binding, value):
+    if binding["workflow"] != CYCLE_WORKFLOW:
+        need(value is None, "cycle_lease_forbidden")
+        return
+    need(exact(value, ["owner", "epoch", "nonce"]) and value["owner"] == binding["identity"]
+         and positive(value["epoch"]) and digest(value["nonce"], 32), "cycle_lease_binding")
+
+
+def iso(value):
+    if type(value) is not str or re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z", value) is None:
+        return False
+    try:
+        return datetime.datetime.strptime(value, "%Y-%m-%dT%H:%M:%S.%fZ").isoformat(timespec="milliseconds") + "Z" == value
+    except ValueError:
+        return False
 
 
 class Reader:
@@ -212,10 +230,10 @@ def authority_request(row, binding, package_sha, sequence, nonces):
 
 
 def authority_reply(row, pending, binding, package_sha):
-    need(pending is not None and exact(row, ["kind", "sequence", "nonce", "identity", "packageSha256", "allowed"])
+    need(pending is not None and exact(row, ["kind", "sequence", "nonce", "identity", "packageSha256", "allowed", "checkedAt"])
          and row["kind"] == "authority" and row["sequence"] == pending["sequence"] and row["nonce"] == pending["nonce"]
          and row["identity"] == binding["identity"] and row["packageSha256"] == package_sha
-         and row["allowed"] is True, "authority_response")
+         and row["allowed"] is True and iso(row["checkedAt"]), "authority_response")
 
 
 def supervise(child, reader, binding, package_sha, deadline):
@@ -312,8 +330,12 @@ def main():
         send({"kind": "ready", "packageSha256": package_sha, "nodeVersion": NODE_VERSION,
               "nodeSha256": binding["files"][0]["sha256"], "bundleSha256": binding["files"][1]["sha256"]})
         start = reader.line(time.monotonic() + 30)
-        need(exact(start, ["kind", "packageSha256", "credentials", "budgetMs"]) and start["kind"] == "start"
+        start_keys = ["kind", "packageSha256", "credentials", "budgetMs"]
+        if binding["workflow"] == CYCLE_WORKFLOW:
+            start_keys.append("cycleLease")
+        need(exact(start, start_keys) and start["kind"] == "start"
              and start["packageSha256"] == package_sha and positive(start["budgetMs"]) and start["budgetMs"] <= MAX_MS, "start")
+        validate_cycle_lease(binding, start.get("cycleLease"))
         credentials = start["credentials"]
         need(exact(credentials, ["accessKeyId", "secretAccessKey"]) and type(credentials["accessKeyId"]) is str
              and re.fullmatch("[A-Za-z0-9_+=./-]{1,256}", credentials["accessKeyId"]) is not None
@@ -325,8 +347,11 @@ def main():
         child = subprocess.Popen([node, os.path.join(directory, "worker.mjs"), "--host-worker"],
                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                  cwd=directory, env=ENVIRONMENT, start_new_session=True)
-        child.stdin.write(encoded({"kind": "start", "binding": binding, "packageSha256": package_sha,
-                                   "credentials": credentials, "budgetMs": start["budgetMs"]}))
+        private_start = {"kind": "start", "binding": binding, "packageSha256": package_sha,
+                         "credentials": credentials, "budgetMs": start["budgetMs"]}
+        if binding["workflow"] == CYCLE_WORKFLOW:
+            private_start["cycleLease"] = start["cycleLease"]
+        child.stdin.write(encoded(private_start))
         child.stdin.flush()
         result = supervise(child, reader, binding, package_sha, deadline)
     except SourceError as cause:

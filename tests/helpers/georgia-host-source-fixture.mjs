@@ -1,6 +1,6 @@
 import {defaultCollectionControls} from '../../apps/web/lib/catalog/collection-controls-schema.ts';
 import {GEORGIA_HOST_SOURCE_IDS as IDS,GEORGIA_HOST_WORKFLOW,GEORGIA_HOST_OPERATION,GEORGIA_HOST_MARKER,
- GEORGIA_HOST_NODE_VERSION,georgiaHostHash as hash} from '../../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
+ GEORGIA_HOST_NODE_VERSION,GEORGIA_HOST_CYCLE_PROFILE as CYCLE,georgiaHostHash as hash} from '../../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
 import {parserSourceRoot} from '../../scripts/catalog-next/parser-source-storage.mjs';
 import {autoPapaHtml} from './georgia-saved-source-fixtures.mjs';
 import {myAutoJson} from './georgia-myauto-source-fixture.mjs';
@@ -30,6 +30,10 @@ export function hostCaptureFixture({pages=2}={}){
   if(row.part==='policy'){events.push({kind:'policy'});return new Response('<Error><Code>NoSuchBucketPolicy</Code></Error>',{status:404});}
   if(key==='catalog/operations/collection-controls-v1.json'){
    assert.equal(options.method,'GET');events.push({kind:'owner'});return new Response(JSON.stringify(controls),{headers:{etag:'"controls"'}});}
+  if(key==='catalog/market-rebuild/v1/georgia/lease.json'){
+   assert.equal(options.method,'GET');events.push({kind:'lease'});const value=objects.get(key);
+   return new Response(value??'',{status:value?200:404,headers:value?{etag:'"lease-'+hash(value).slice(0,16)+'"'}:{}});
+  }
   assert.ok(key?.startsWith(root));
   if(options.method==='PUT'){
    assert.equal(events.at(-1).kind,'owner','fresh owner read is immediately before every actual mutation');
@@ -46,7 +50,7 @@ export function hostCaptureFixture({pages=2}={}){
    await hooks.afterSource?.(sourceId,page);return new Response(sourceId===IDS[0]?autoPapaHtml({page,last:pages}):myAutoJson({page,total:pages}),
     {headers:{'content-type':sourceId===IDS[0]?'text/html':'application/json'}});},
   async close(){events.push({kind:'close',sourceId});}};};
- return {binding,packageSha256,objects,events,progress,controls,hooks,sourceCounts,fetcher,openProvider,
+ return {binding,packageSha256,objects,events,progress,controls,hooks,sourceCounts,fetcher,openProvider,time:()=>clock,advance:ms=>{clock+=ms;},
   args:{binding,packageSha256,credentials:{accessKeyId:'offline-access',secretAccessKey:'OFFLINE_PRIVATE_KEY'},fetcher,openProvider,
    nativeAuthority:async()=>{events.push({kind:'native'});return true;},now:()=>new Date(clock++).toISOString(),monotonic:()=>clock++,
    pause:async ms=>{clock+=ms;},onProgress:async row=>progress.push(row)}};
@@ -54,7 +58,7 @@ export function hostCaptureFixture({pages=2}={}){
 
 /** Explicit offline native Git fixture, containing the current reviewed code
  * under a synthetic approval + marker transition. It has no live credential. */
-export async function hostNativeFixture(t){
+export async function hostNativeFixture(t,{profile='complete-source'}={}){
  const fs=await import('node:fs/promises'),path=await import('node:path'),os=await import('node:os');
  const {execFile}=await import('node:child_process'),{promisify}=await import('node:util'),{build}=await import('esbuild');
  const execute=promisify(execFile),actual=process.cwd(),temp=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-host-native-test-'));
@@ -69,18 +73,26 @@ export async function hostNativeFixture(t){
   'scripts/catalog-next/georgia-complete-source-entry.mjs','scripts/lib/readonly-marker-invocation.mjs',
   'docs/operations/regcloud-staging-known-hosts','package.json','package-lock.json',
   '.github/workflows/catalog-next-georgia-complete-source.yml']);
+ if(profile==='cycle'){paths.add('.github/workflows/catalog-next-georgia-cycle.yml');paths.add('scripts/catalog-next/georgia-cycle-entry.mjs');}
  for(const name of paths){const target=path.join(root,name);await fs.mkdir(path.dirname(target),{recursive:true});
   await fs.copyFile(path.join(actual,name),target);}
  const git=async(...args)=>(await execute('git',['-c','user.name=Offline fixture','-c','user.email=fixture@example.invalid',...args],{cwd:root})).stdout.trim();
  await git('init','-q','--initial-branch=main');await git('add','--all');await git('commit','-qm','reviewed synthetic source closure');
- const approved=await git('rev-parse','HEAD');await fs.mkdir(path.join(root,'.github/market-runs'),{recursive:true});
- await fs.writeFile(path.join(root,GEORGIA_HOST_MARKER),JSON.stringify({version:1,operation:GEORGIA_HOST_OPERATION,approvedSourceSha:approved})+'\n');
- await git('add','--all');await git('commit','-qm','exact synthetic native marker');const revision=await git('rev-parse','HEAD');
+ const approved=await git('rev-parse','HEAD');
+ if(profile==='complete-source'){
+  await fs.mkdir(path.join(root,'.github/market-runs'),{recursive:true});
+  await fs.writeFile(path.join(root,GEORGIA_HOST_MARKER),JSON.stringify({version:1,operation:GEORGIA_HOST_OPERATION,approvedSourceSha:approved})+'\n');
+  await git('add','--all');await git('commit','-qm','exact synthetic native marker');
+ }
+ const revision=await git('rev-parse','HEAD');
  const event=path.join(temp,'event.json');await fs.writeFile(event,JSON.stringify({before:approved,after:revision,ref:'refs/heads/main',created:false,deleted:false,forced:false}));
  const environment={GITHUB_REPOSITORY:'jeep-jim/AvtoCena',GITHUB_REPOSITORY_ID:'1289722938',GITHUB_REF:'refs/heads/main',GITHUB_RUN_ATTEMPT:'1',
   GITHUB_RUN_ID:'909',GITHUB_SHA:revision,GITHUB_EVENT_NAME:'push',GITHUB_EVENT_PATH:event,GITHUB_JOB:'collect',GITHUB_WORKFLOW_REF:GEORGIA_HOST_WORKFLOW,RUNNER_TEMP:temp};
- const {verifyGeorgiaCompleteSourceInvocation}=await import('../../scripts/catalog-next/georgia-complete-source-entry.mjs');
- const invocation=verifyGeorgiaCompleteSourceInvocation({root,environment}),identity={runId:'909',attempt:'1',revision};
+ let verify;
+ if(profile==='cycle'){Object.assign(environment,{GITHUB_EVENT_NAME:'schedule',GITHUB_JOB:CYCLE.job,GITHUB_WORKFLOW_REF:CYCLE.workflow});
+  verify=(await import('../../scripts/catalog-next/georgia-cycle-entry.mjs')).verifyGeorgiaCycleInvocation;
+ }else verify=(await import('../../scripts/catalog-next/georgia-complete-source-entry.mjs')).verifyGeorgiaCompleteSourceInvocation;
+ const invocation=verify({root,environment}),identity={runId:'909',attempt:'1',revision};
  return {temp,root,directory,environment,identity,invocation,git,
-  assertNativeAuthority:async()=>verifyGeorgiaCompleteSourceInvocation({root,environment})};
+  assertNativeAuthority:async()=>verify({root,environment})};
 }

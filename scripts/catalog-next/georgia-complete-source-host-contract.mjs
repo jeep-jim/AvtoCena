@@ -101,6 +101,6 @@ export function georgiaHostProgress(value){
  return row;
 }
 export function georgiaHostSafeError(error){
- return /^(?:georgia_[a-z0-9_]+|parser_(?:source_storage|storage|market_reg)_[a-z0-9_]+|readonly_invocation_[a-z0-9_]+)$/.test(error?.message??'')
+ return /^(?:georgia_[a-z0-9_]+|parser_(?:source_storage|storage|market_reg|state)_[a-z0-9_]+|readonly_invocation_[a-z0-9_]+)$/.test(error?.message??'')
   &&error.message.length<=180?error.message:'georgia_host_source_failed';
 }

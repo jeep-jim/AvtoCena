@@ -36,6 +36,7 @@ jobs:
             tests/catalog-next-georgia-complete-source-native.test.mjs \
             tests/catalog-next-georgia-complete-source-entry.test.mjs \
             tests/catalog-next-georgia-complete-source-host.test.mjs \
+            tests/catalog-next-georgia-complete-source-host-lease.test.mjs \
             tests/catalog-next-georgia-complete-source-host-ssh.test.mjs \
             tests/catalog-next-georgia-complete-source-host-package.test.mjs \
             tests/catalog-next-georgia-myauto-source.test.mjs \

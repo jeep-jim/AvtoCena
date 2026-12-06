@@ -7,6 +7,7 @@ import {GEORGIA_HOST_CAPTURE_MS,GEORGIA_HOST_NODE_VERSION,GEORGIA_HOST_SOURCE_ID
  validateGeorgiaHostBinding,georgiaHostNeed as need,georgiaHostExact as exact,georgiaHostSame as same,
  georgiaHostHash as hash,georgiaHostDigest as digest,georgiaHostSafeError}
  from './georgia-complete-source-host-contract.mjs';
+import {validateGeorgiaHostCycleLease} from './georgia-complete-source-host-lease.mjs';
 
 const HOST_PIN='fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c';
 const quote=value=>"'"+value.replaceAll("'","'\\''")+"'";
@@ -84,7 +85,8 @@ export class GeorgiaCompleteHostSession {
     &&same(row.identity,binding.identity)&&row.packageSha256===packageSha256,'ssh_authority_request');
    this.sequence=row.sequence;this.nonces.add(row.nonce);
    need(same(await this.verifyNative(),binding.invocation),'native_invocation');need(!this.failure,'ssh_failed');this.nativeChecks++;
-   await this.write(json({kind:'authority',sequence:row.sequence,nonce:row.nonce,identity:binding.identity,packageSha256,allowed:true}));return;
+   await this.write(json({kind:'authority',sequence:row.sequence,nonce:row.nonce,identity:binding.identity,packageSha256,allowed:true,
+    checkedAt:new Date().toISOString()}));return;
   }
   if(row.kind==='progress'){
    need(exact(row,['kind','value'])&&same(row.value?.identity,binding.identity)&&row.value?.packageSha256===packageSha256,'ssh_progress');
@@ -95,11 +97,13 @@ export class GeorgiaCompleteHostSession {
    &&typeof row.value?.passed==='boolean','ssh_result');
   this.final=row;clearInterval(this.heartbeat);this.child.stdin.end();
  }
- async start(credentials,budgetMs){
+ async start(credentials,budgetMs,cycleLease){
   need(this.readySeen&&!this.started&&!this.failure&&Number.isSafeInteger(budgetMs)&&budgetMs>0&&budgetMs<=GEORGIA_HOST_CAPTURE_MS,'ssh_start');
   need(same(await this.verifyNative(),this.sealed.binding.invocation),'native_invocation');
   need(!this.failure,'ssh_failed');
-  this.started=true;await this.write(json({kind:'start',packageSha256:this.sealed.packageSha256,credentials,budgetMs}));
+  const privateLease=validateGeorgiaHostCycleLease(this.sealed.binding,cycleLease);
+  this.started=true;await this.write(json({kind:'start',packageSha256:this.sealed.packageSha256,credentials,budgetMs,
+   ...(privateLease?{cycleLease:privateLease}:{})}));
   const ping=()=>{if(this.failure||this.final)return;
    void this.write(json({kind:'liveness',sequence:++this.liveness,identity:this.sealed.binding.identity,packageSha256:this.sealed.packageSha256}))
     .catch(error=>this.fail(error));};
@@ -112,11 +116,12 @@ export class GeorgiaCompleteHostSession {
  }
 }
 
-export async function runGeorgiaHostSsh({root,directory,privateKey,sealed,credentials,assertNativeAuthority,onProgress,
+export async function runGeorgiaHostSsh({root,directory,privateKey,sealed,credentials,cycleLease,assertNativeAuthority,onProgress,
  signal,budgetMs=GEORGIA_HOST_CAPTURE_MS,spawnImpl=spawn}={}){
  validateGeorgiaHostBinding(sealed?.binding);need(digest(sealed.packageSha256)&&sealed.packageSha256===hash(json(sealed.binding))
   &&sealed.supervisor instanceof Uint8Array&&sealed.supervisor.length>0&&sealed.supervisor.length<=128*1024
   &&hash(sealed.supervisor)===sealed.supervisorSha256&&Array.isArray(sealed.paths)&&sealed.paths.length===4,'ssh_package');
+ validateGeorgiaHostCycleLease(sealed.binding,cycleLease);
  const known=path.join(root,'docs/operations/regcloud-staging-known-hosts');need(hash(await fs.readFile(known))===HOST_PIN,'host_pin');
  need(typeof privateKey==='string'&&privateKey.length>0&&typeof assertNativeAuthority==='function','ssh_capability');
  const info=await fs.lstat(directory);need(info.isDirectory()&&!info.isSymbolicLink()&&(info.mode&0o777)===0o700,'ssh_directory');
@@ -145,7 +150,7 @@ export async function runGeorgiaHostSsh({root,directory,privateKey,sealed,creden
   }
   await session.ready;clearTimeout(bootstrapTimer);
   deadlineTimer=setTimeout(()=>session.fail(Error('georgia_host_source_deadline')),budgetMs+15000);
-  await session.start(credentials,budgetMs);return await session.finished;
+  await session.start(credentials,budgetMs,cycleLease);return await session.finished;
  }catch(error){session?.fail(error);throw error;}
  finally{
   clearTimeout(bootstrapTimer);clearTimeout(deadlineTimer);signal?.removeEventListener('abort',abort);

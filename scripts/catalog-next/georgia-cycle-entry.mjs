@@ -31,7 +31,11 @@ export const GEORGIA_SERVING_RUNTIME_SHA='3e2d8e229d694b1401f845298f48cc191de256
 export const GEORGIA_SERVING_RUNTIME_TREE='80a9cc9b36b08b807c181dcc6b2a614303888045';
 const RETAINED_RUNTIME='d09cf6625293b59ac41e3ba26617ad638d77ad6c';
 const PRICING_RUNTIME='1d5bb7455c162a65bf06e1b20f392122badfad66';
-const collectCompleteGeorgiaSource=async args=>(await import('./georgia-complete-source-native.mjs')).collectCompleteGeorgiaSource(args);
+const collectHostSource=async args=>{
+ const host=await import('./georgia-complete-source-host-controller.mjs');
+ need(host.GEORGIA_HOST_CYCLE_LEASE_PROTOCOL==='private-current-lease-read-v1','source_host_lease_protocol');
+ return host.collectGeorgiaCompleteSourceOnHost(args);
+};
 const need=(value,code)=>{if(!value)throw Error('georgia_cycle_native_'+code);};
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const same=(a,b)=>parserMarketStateModel('georgia').digest(a)===parserMarketStateModel('georgia').digest(b);
@@ -40,7 +44,7 @@ const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&ne
 const sha=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const safe=error=>{
  let message;try{message=Object.getOwnPropertyDescriptor(error,'message')?.value;}catch{}
- return typeof message==='string'&&/^(?:georgia_(?:cycle_native|complete_native|complete_source|saved_source|native_prepare|prepare|source_inventory|autopapa_provider|myauto_source)|parser_(?:cycle|state|retention|storage|generation|private|immutable|ssh|host)|readonly_invocation)_[a-z0-9_]{1,120}$/.test(message)
+ return typeof message==='string'&&/^(?:georgia_(?:cycle_native|host_source|complete_native|complete_source|saved_source|native_prepare|prepare|source_inventory|autopapa_provider|myauto_source)|parser_(?:cycle|state|retention|storage|generation|private|immutable|ssh|host)|readonly_invocation)_[a-z0-9_]{1,120}$/.test(message)
   ?message:'georgia_cycle_native_failed';
 };
 const log=value=>process.stdout.write(JSON.stringify(value)+'\n');
@@ -49,6 +53,19 @@ const git=(root,args)=>{
   {cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:65536});}
  catch{throw Error('georgia_cycle_native_git_unverified');}
 };
+
+/** Only the compiled cycle profile and its private acquired lease reach the
+ * immutable source worker. Broader runner storage and publication capabilities
+ * remain in this process. The worker independently reads current lease/controls. */
+export async function collectGeorgiaCycleSourceOnHost({root,directory,privateKey,identity,invocation,storageCredentials,
+ cycleLease,assertNativeAuthority,onProgress,collect=collectHostSource}={}){
+ need(invocation?.action==='cycle'&&invocation.sourceSha===identity?.revision,'source_host_action');
+ const result=await collect({root,directory,privateKey,identity,invocation,profile:'cycle',storageCredentials,
+  cycleLease,assertNativeAuthority,onProgress});
+ need(result?.executionMode==='reg-host-worker-v1'&&result.sshSessions===1&&result.providerSessions===2
+  &&result.hostCleanupConfirmed===true&&natural(result.cycleLeaseChecks)&&result.cycleLeaseChecks>0,'source_host_result');
+ return result;
+}
 
 export function verifyGeorgiaNativeHead({root=ROOT,environment=process.env}={}){
  need(environment.GITHUB_REPOSITORY==='jeep-jim/AvtoCena'&&environment.GITHUB_REPOSITORY_ID==='1289722938'
@@ -144,10 +161,12 @@ export async function restoreGeorgiaCycleGeneration({reference,storage,runnerTem
 }
 
 const progressFields=['sourceRows','rows','processedRows','admittedRows','excludedRows','pricedRows','sellerOnlyRows','unpricedRows',
- 'unknownYearRows','missingPhotoRows','missingMakeModelRows','cityCount','cityPriceRows','receivedBytes','expectedBytes','bytes','parts','totalParts'];
+ 'unknownYearRows','missingPhotoRows','missingMakeModelRows','cityCount','cityPriceRows','receivedBytes','expectedBytes','bytes','parts','totalParts',
+ 'sourceRequests','sourceCount','providerSessions','cycleLeaseChecks','sequence','pageNumber','pageCount','rawRows','canonicalRows'];
 export function georgiaCycleProgress(value){
  const phase=typeof value?.phase==='string'&&/^(?:georgia_|parser_host_|generation_)[a-z_]{1,80}$/.test(value.phase)?value.phase:'georgia_cycle_progress';
  return {phase,...Object.fromEntries(progressFields.filter(key=>natural(value?.[key])).map(key=>[key,value[key]])),
+  ...(GEORGIA_PREPARATION_SOURCE_IDS.includes(value?.sourceId)?{sourceId:value.sourceId}:{}),
   ...(PARSER_INSTALL_FILES.includes(value?.file)?{file:value.file}:{})};
 }
 
@@ -156,7 +175,7 @@ export function georgiaCycleProgress(value){
 export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,clock=()=>new Date().toISOString(),
  createStorage=createParserMarketRegStorage,createManager=createParserMarketLeaseManager,runCycle=runParserMarketCycle,
  openHost=openParserMarketDataSsh,restore=restorePrivateParserGeneration,prepare=prepareGeorgiaPrivateGeneration,
- capture=collectCompleteGeorgiaSource,createInputReader=createGeorgiaRuntimeReader,
+ capture=collectGeorgiaCycleSourceOnHost,createInputReader=createGeorgiaRuntimeReader,
  assertEnabled=assertGeorgiaCollectionEnabled,request=globalThis.fetch,onProgress=async()=>{}}={}){
  const invocation=verifyGeorgiaCycleInvocation({root,environment}),plans=await readGeorgiaCyclePlans(root);
  const {plan,preparationPlan}=plans,owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
@@ -164,8 +183,9 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  const report={version:1,kind:'georgia-native-cycle-report-v1',market:'georgia',invocation,owner,minimumYear:2015,intervalHours:48,
   runtimeSha:plan.runtimeSha,pricingRuntimeSha:preparationPlan.runtimeSha,completed:false,published:false,status:'starting',
   sourceRequests:0,officialFxRequests:0,pricingInputReads:0,restoredGenerations:0,preparedGenerations:0,hostSessions:0,
+  sourceSshSessions:0,sourceProviderSessions:0,sourceLeaseChecks:0,
   runtimeChanged:false,leaseReleased:false};
- const temporaryDirectories=[];let ownerFailure;
+ const temporaryDirectories=[];let ownerFailure,sourceLeaseManager;
  const unchanged=async()=>{
   need(same(invocation,verifyGeorgiaCycleInvocation({root,environment})),'invocation_changed');
   need(same(plans,await readGeorgiaCyclePlans(root)),'plan_changed');
@@ -182,10 +202,12 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
   need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');await ownerGuard();
   const guardedManager=async input=>{
    const manager=await createManager(input),state={...manager.state};
+   sourceLeaseManager=manager;
    for(const method of ['reserve','commit','reconcile'])state[method]=async(...args)=>{
     await unchanged();await ownerGuard();return manager.state[method](...args);
    };
-   return {...manager,state,assertAuthority:async()=>{await ownerGuard();return manager.assertAuthority();}};
+   return {...manager,state,get failure(){return manager.failure??null;},
+    assertAuthority:async()=>{await ownerGuard();return manager.assertAuthority();}};
   };
   const nativeHost=async()=>{
    await unchanged();await ownerGuard();
@@ -223,16 +245,48 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     await assertAuthority();const selected=scopedSource(root,sourceId);providerStores.set(sourceId,selected);return selected;
    };
    const sourceDirectory=await fs.mkdtemp(path.join(runnerTemp,'georgia-cycle-source-'));temporaryDirectories.push(sourceDirectory);
+   // Full runner authority brackets the host operation. Per-operation authority
+   // is a fresh private host lease/control read; nonce ACKs validate actual Git
+   // invocation/plans and a latched heartbeat failure, without a stale lease cache.
+   await unchanged();await assertAuthority();
+   const held=sourceLeaseManager?.lease?.value;
+   need(held?.status==='held'&&same(held.owner,owner)&&natural(held.epoch)&&held.epoch>0
+    &&/^[a-f0-9]{32}$/.test(held.nonce??''),'source_lease');
+   const cycleLease=Object.freeze({owner:Object.freeze(structuredClone(held.owner)),epoch:held.epoch,nonce:held.nonce});
+   const assertNativeAuthority=async()=>{
+    await unchanged();need(sourceLeaseManager&&sourceLeaseManager.failure===null,'source_lease_failed');
+    const live=sourceLeaseManager.lease.value;
+    need(live.status==='held'&&same(live.owner,cycleLease.owner)&&live.epoch===cycleLease.epoch&&live.nonce===cycleLease.nonce,'source_lease_changed');
+    return invocation;
+   };
    let captured;
    try{captured=await capture({root,directory:sourceDirectory,privateKey:environment.SSH_PRIVATE_KEY,identity:owner,
+    invocation,cycleLease,storageCredentials:{accessKeyId:environment.YC_OBJECT_STORAGE_ACCESS_KEY_ID,
+     secretAccessKey:environment.YC_OBJECT_STORAGE_SECRET_ACCESS_KEY},assertNativeAuthority,
     storage:sourceStorage,createProviderStorage,assertAuthority,now:clock,onProgress:progress});}catch(error){
     if(natural(error?.report?.sourceRequests))report.sourceRequests+=error.report.sourceRequests;
-    if(natural(error?.report?.hostSessions))report.hostSessions+=error.report.hostSessions;
+    if(natural(error?.report?.sshSessions)){report.sourceSshSessions+=error.report.sshSessions;report.hostSessions+=error.report.sshSessions;}
+    else if(natural(error?.report?.hostSessions))report.hostSessions+=error.report.hostSessions;
+    if(natural(error?.report?.providerSessions))report.sourceProviderSessions+=error.report.providerSessions;
+    if(natural(error?.report?.cycleLeaseChecks))report.sourceLeaseChecks+=error.report.cycleLeaseChecks;
     throw error;
    }
    const saved=validateGeorgiaOwnedCompleteSource(captured?.source,owner);
-   need(natural(captured.providerRequests)&&captured.providerRequests>=saved.totalPageCount&&captured.hostSessions===2,'source_transport_result');
-   report.sourceRequests+=captured.providerRequests;report.hostSessions+=captured.hostSessions;
+   need(natural(captured.providerRequests)&&captured.providerRequests>=saved.totalPageCount,'source_transport_result');
+   if(captured.executionMode!==undefined){
+    need(captured.executionMode==='reg-host-worker-v1'&&captured.sshSessions===1&&captured.providerSessions===2
+     &&captured.hostCleanupConfirmed===true&&natural(captured.cycleLeaseChecks)&&captured.cycleLeaseChecks>0,'source_transport_result');
+    report.sourceExecutionMode=captured.executionMode;report.sourceSshSessions+=captured.sshSessions;
+    report.sourceProviderSessions+=captured.providerSessions;report.sourceLeaseChecks+=captured.cycleLeaseChecks;
+    report.hostSessions+=captured.sshSessions;
+   }else{
+    // Explicit dependency fixtures retain the original two-provider transport.
+    // The production default above accepts only the sealed single-SSH worker.
+    need(capture!==collectGeorgiaCycleSourceOnHost&&captured.hostSessions===2,'source_transport_result');report.hostSessions+=captured.hostSessions;
+    report.sourceSshSessions+=captured.hostSessions;report.sourceProviderSessions+=2;
+   }
+   report.sourceRequests+=captured.providerRequests;
+   await unchanged();await assertAuthority();
    // Native capture already performs a complete immutable inventory replay.
    need(captured.inventory?.sourceRoot===sourceRoot&&captured.inventory.collectionSha256===saved.collection.sha256
     &&captured.inventory.captureComplete===true&&captured.inventory.marketCoverageComplete===true

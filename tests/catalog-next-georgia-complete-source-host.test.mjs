@@ -93,7 +93,7 @@ test('authority replies bind exact identity, package, sequence and fresh one-use
   await t.test('changed ACK fails closed',async()=>{
    let request;const a=new GeorgiaHostWorkerAuthority({send:async row=>{request=row;},identity:syntheticHostBinding().identity,packageSha256:'d'.repeat(64)});
    const promise=a.verify(null);await Promise.resolve();const response={kind:'authority',sequence:request.sequence,nonce:request.nonce,
-    identity:request.identity,packageSha256:request.packageSha256,allowed:true};change(response);
+    identity:request.identity,packageSha256:request.packageSha256,allowed:true,checkedAt:'2026-12-06T03:00:00.000Z'};change(response);
    assert.throws(()=>a.receive(response));await assert.rejects(promise);
    await assert.rejects(a.verify(null));
   });

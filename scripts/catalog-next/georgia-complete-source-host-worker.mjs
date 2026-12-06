@@ -15,6 +15,8 @@ import {GeorgiaMyAutoSourceSshSession,createMyAutoSourceRequest} from './georgia
 import {GEORGIA_HOST_SOURCE_IDS as IDS,GEORGIA_HOST_CAPTURE_MS,validateGeorgiaHostBinding,validateGeorgiaHostComplete,
  georgiaHostNeed as need,georgiaHostExact as exact,georgiaHostSame as same,georgiaHostHash as hash,georgiaHostDigest as digest,
  georgiaHostProgress,georgiaHostSafeError} from './georgia-complete-source-host-contract.mjs';
+import {GEORGIA_HOST_LEASE_KEY,validateGeorgiaHostCycleLease,createGeorgiaHostCycleLeaseGuard,georgiaHostIso}
+ from './georgia-complete-source-host-lease.mjs';
 
 const SETTINGS=Object.freeze({YC_OBJECT_STORAGE_ENDPOINT:'https://s3.regru.cloud',YC_OBJECT_STORAGE_REGION:'us-east-1',
  YC_OBJECT_STORAGE_BUCKET:'avtocena-staging-8120751',YC_OBJECT_STORAGE_PREFIX:'migration-staging/full-20261011/'});
@@ -28,7 +30,10 @@ const clone=value=>structuredClone(value);
 
 /** Last-mile fence also constrains the broader controls adapter. Neither the
  * worker nor its source children receive a catalog/pointer/delete capability. */
-export function createGeorgiaHostRegFetch({identity,fetcher=globalThis.fetch,signal,monotonic=()=>performance.now(),onTiming=()=>{}}){
+export function createGeorgiaHostRegFetch({identity,binding,cycleLease,fetcher=globalThis.fetch,signal,monotonic=()=>performance.now(),onTiming=()=>{}}){
+ const leasePin=binding?validateGeorgiaHostCycleLease(binding,cycleLease):null;
+ need(binding||cycleLease===undefined,'cycle_lease_forbidden');
+ if(binding)need(['runId','attempt','revision'].every(key=>identity?.[key]===binding.identity[key]),'reg_identity');
  const root=parserSourceRoot('georgia',identity),children=IDS.map(id=>parserProviderSourceRoot('georgia',identity,id));
  const sourceKey=key=>{
   if([root+'invocation.json',root+'collection.json'].includes(key))return true;
@@ -48,6 +53,8 @@ export function createGeorgiaHostRegFetch({identity,fetcher=globalThis.fetch,sig
   let area;
   if(isBucket){need(options.method==='GET'&&['acl','policy'].includes(part),'reg_bucket');area=part==='acl'?'bucketAcl':'bucketPolicy';}
   else if(key===CONTROL){need(options.method==='GET'&&part==='body','reg_controls');area='controlsRead';}
+  else if(leasePin&&key===GEORGIA_HOST_LEASE_KEY){need(options.method==='GET'&&['acl','body'].includes(part),'reg_lease');
+   area=part==='acl'?'leaseAcl':'leaseBody';}
   else{need(key!==null&&sourceKey(key)&&['acl','body'].includes(part),'reg_source');
    area=options.method==='PUT'?'sourcePut':part==='acl'?'objectAcl':'objectBody';}
   const headers=new Headers(options.headers);
@@ -87,30 +94,35 @@ export async function openGeorgiaLocalProvider({sourceId,binding,directory=proce
  }};
 }
 
-export async function runGeorgiaHostCapture({binding,packageSha256,credentials,nativeAuthority,signal,
+export async function runGeorgiaHostCapture({binding,packageSha256,credentials,cycleLease,nativeAuthority,signal,
  fetcher=globalThis.fetch,openProvider=openGeorgiaLocalProvider,createStorage=createParserSourceStorage,createControls=createParserMarketRegStorage,
  collect=collectCompleteGeorgiaSavedSource,enumerate=enumerateCompleteGeorgiaSourceObjects,now=()=>new Date().toISOString(),
  monotonic=()=>performance.now(),pause=pauseDefault,onProgress=async()=>{}}){
  validateGeorgiaHostBinding(binding);need(digest(packageSha256)&&typeof nativeAuthority==='function','capability');
+ const privateLease=validateGeorgiaHostCycleLease(binding,cycleLease);
  need(exact(credentials,['accessKeyId','secretAccessKey'])&&typeof credentials.accessKeyId==='string'&&typeof credentials.secretAccessKey==='string','credentials');
  const identity=binding.identity,root=parserSourceRoot('georgia',identity),started=monotonic();
  const metrics={reg:{count:0,totalMs:0,byOperation:{}},nativeChecks:metric(),source:Object.fromEntries(IDS.map(id=>[id,metric()]))};
  const report={version:1,kind:'georgia-host-complete-source-result-v1',identity:clone(identity),packageSha256,
   passed:false,completed:false,captureComplete:false,marketCoverageComplete:false,phase:'owner_controls',
-  sourceRequests:0,providerResponses:0,providerSessions:0,storageCreateAttempts:0,marketStateWrites:0,hostCatalogWrites:0,
+  sourceRequests:0,providerResponses:0,providerSessions:0,storageCreateAttempts:0,cycleLeaseChecks:0,marketStateWrites:0,hostCatalogWrites:0,
   priceCalculations:0,officialFxRequests:0,runtimeChanged:false,activated:false,startedAt:now()};
  const timings=()=>({...clone(metrics),elapsedMs:Math.max(0,Math.round(monotonic()-started))});
- const restricted=createGeorgiaHostRegFetch({identity,fetcher,signal,monotonic,onTiming:(area,ms)=>{
+ const restricted=createGeorgiaHostRegFetch({identity,binding,cycleLease,fetcher,signal,monotonic,onTiming:(area,ms)=>{
   metrics.reg.count++;metrics.reg.totalMs+=Math.max(0,Math.round(ms));measure(metrics.reg.byOperation[area]??=metric(),ms);}});
  const environment={...SETTINGS,YC_OBJECT_STORAGE_ACCESS_KEY_ID:credentials.accessKeyId,YC_OBJECT_STORAGE_SECRET_ACCESS_KEY:credentials.secretAccessKey};
  const hosts=new Map(),children=new Map(),stages=new Map();let ownerFailure;
  const controls=createControls({market:'georgia',environment,fetcher:restricted});
+ const leaseGuard=privateLease?createGeorgiaHostCycleLeaseGuard({binding,cycleLease,storage:{read:key=>controls.read(key)},now}):null;
  const guard=async sourceId=>{
   need(sourceId===undefined||IDS.includes(sourceId),'owner_scope');if(ownerFailure)throw ownerFailure;
   try{need(!signal?.aborted,'cancelled');const at=monotonic();
-   need(await nativeAuthority(sourceId??null)!==false,'native_authority');measure(metrics.nativeChecks,monotonic()-at);
+   const ack=await nativeAuthority(sourceId??null);need(ack!==false,'native_authority');measure(metrics.nativeChecks,monotonic()-at);
+   let finishLease;
+   if(leaseGuard){need(ack&&exact(ack,['checkedAt']),'native_clock');finishLease=await leaseGuard.assertCurrent(ack.checkedAt);}
    const current=validateCollectionControls(await controls.readControls());
-   need((sourceId?[sourceId]:IDS).every(id=>collectionEnabled(current,id)),'owner_disabled');need(!signal?.aborted,'cancelled');return true;
+   need((sourceId?[sourceId]:IDS).every(id=>collectionEnabled(current,id)),'owner_disabled');
+   if(finishLease){finishLease();report.cycleLeaseChecks=leaseGuard.checks;}need(!signal?.aborted,'cancelled');return true;
   }catch(error){ownerFailure=Error(georgiaHostSafeError(error));throw ownerFailure;}
  };
  const wrap=(original,expected,sourceId)=>{
@@ -153,10 +165,10 @@ export async function runGeorgiaHostCapture({binding,packageSha256,credentials,n
   report.phase='source_collection';
   const source=await collect({identity,storage,createProviderStorage,request,assertAuthority:guard,now,pause,
    onProgress:async value=>onProgress({...georgiaHostProgress({...value,stages:stages.get(value.sourceId)}),identity:clone(identity),packageSha256,
-    sourceRequests:report.sourceRequests,providerSessions:report.providerSessions,timing:timings()})});
+    sourceRequests:report.sourceRequests,providerSessions:report.providerSessions,cycleLeaseChecks:report.cycleLeaseChecks,timing:timings()})});
   report.phase='source_verification';
   await onProgress({phase:'georgia_source_verification',identity:clone(identity),packageSha256,sourceRequests:report.sourceRequests,
-   providerSessions:report.providerSessions,timing:timings()});
+   providerSessions:report.providerSessions,cycleLeaseChecks:report.cycleLeaseChecks,timing:timings()});
   const inventory=await enumerate({identity,storage,expectedCollectionSha256:source.collection.sha256,openProviderStorage:async reference=>{
    need(same(reference,source.providerReferences.find(row=>row.sourceId===reference.sourceId)),'inventory_reference');const child=children.get(reference.sourceId);
    need(child?.root===reference.sourceRoot,'inventory_storage');return {root:child.root,read:(...args)=>child.read(...args),assertPrivateBucket:(...args)=>child.assertPrivateBucket(...args)};}});
@@ -194,10 +206,10 @@ export class GeorgiaHostWorkerAuthority {
   result.catch(()=>{});try{await this.send({kind:'authorize',sequence,nonce,sourceId,identity:this.identity,packageSha256:this.packageSha256});}
   catch{this.fail();}return result;
  }
- receive(row){try{const pending=this.pending;need(pending&&exact(row,['kind','sequence','nonce','identity','packageSha256','allowed'])
+  receive(row){try{const pending=this.pending;need(pending&&exact(row,['kind','sequence','nonce','identity','packageSha256','allowed','checkedAt'])
    &&row.kind==='authority'&&row.sequence===pending.sequence&&row.nonce===pending.nonce&&same(row.identity,this.identity)
-   &&row.packageSha256===this.packageSha256&&row.allowed===true,'native_response');
-   clearTimeout(pending.timer);this.pending=null;pending.resolve(true);
+   &&row.packageSha256===this.packageSha256&&row.allowed===true&&georgiaHostIso(row.checkedAt),'native_response');
+   clearTimeout(pending.timer);this.pending=null;pending.resolve({checkedAt:row.checkedAt});
   }catch(error){this.fail(error);throw error;}}
 }
 
@@ -206,9 +218,10 @@ async function main(){
  const input=readline.createInterface({input:process.stdin,crlfDelay:Infinity}),life=new AbortController();let initial,authority;
  const initialPromise=new Promise((resolve,reject)=>{
   input.on('line',line=>{try{need(Buffer.byteLength(line)<=65536,'input_size');const row=JSON.parse(line);
-   if(!initial){need(exact(row,['kind','binding','packageSha256','credentials','budgetMs'])&&row.kind==='start'
+   if(!initial){need(row?.binding,'start');validateGeorgiaHostBinding(row.binding);
+    const cycle=row.binding.job==='cycle';need(exact(row,['kind','binding','packageSha256','credentials','budgetMs',...(cycle?['cycleLease']:[])])&&row.kind==='start'
     &&Number.isSafeInteger(row.budgetMs)&&row.budgetMs>0&&row.budgetMs<=GEORGIA_HOST_CAPTURE_MS,'start');
-    validateGeorgiaHostBinding(row.binding);need(digest(row.packageSha256),'package_digest');initial=row;resolve(row);
+    validateGeorgiaHostCycleLease(row.binding,row.cycleLease);need(digest(row.packageSha256),'package_digest');initial=row;resolve(row);
    }else{need(authority,'early_authority');authority.receive(row);}}
    catch(error){authority?.fail(error);life.abort();reject(error);}});
   input.on('close',()=>{authority?.fail();life.abort();reject(Error('georgia_host_source_eof'));});
@@ -217,7 +230,7 @@ async function main(){
  authority=new GeorgiaHostWorkerAuthority({send,identity:start.binding.identity,packageSha256:start.packageSha256});
  const timer=setTimeout(()=>{authority.fail(Error('georgia_host_source_deadline'));life.abort();},start.budgetMs);
  const stop=()=>{authority.fail(Error('georgia_host_source_signal'));life.abort();};process.once('SIGTERM',stop);process.once('SIGINT',stop);
- try{const report=await runGeorgiaHostCapture({binding:start.binding,packageSha256:start.packageSha256,credentials:start.credentials,
+ try{const report=await runGeorgiaHostCapture({binding:start.binding,packageSha256:start.packageSha256,credentials:start.credentials,cycleLease:start.cycleLease,
   nativeAuthority:id=>authority.verify(id),signal:life.signal,onProgress:value=>send({kind:'progress',value})});
   await send({kind:'worker_result',value:report});process.exitCode=report.passed?0:1;
  }finally{clearTimeout(timer);input.removeAllListeners();input.close();process.stdin.destroy();}

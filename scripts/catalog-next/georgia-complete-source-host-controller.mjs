@@ -4,6 +4,8 @@ import {parserSourceRoot} from './parser-source-storage.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {sealGeorgiaHostPackage} from './georgia-complete-source-host-package.mjs';
 import {runGeorgiaHostSsh} from './georgia-complete-source-host-ssh.mjs';
+import {validateGeorgiaHostCycleLease,GEORGIA_HOST_CYCLE_LEASE_PROTOCOL} from './georgia-complete-source-host-lease.mjs';
+export {GEORGIA_HOST_CYCLE_LEASE_PROTOCOL} from './georgia-complete-source-host-lease.mjs';
 import {GEORGIA_HOST_CAPTURE_MS,GEORGIA_HOST_SOURCE_IDS as IDS,validateGeorgiaHostComplete,georgiaHostNeed as need,
  georgiaHostSame as same,georgiaHostExact as exact,georgiaHostNatural as natural,georgiaHostDigest as digest,
  georgiaHostProgress,georgiaHostSafeError} from './georgia-complete-source-host-contract.mjs';
@@ -17,33 +19,39 @@ export function checkedGeorgiaHostTiming(value){
   &&exact(value.reg,['count','totalMs','byOperation'])&&natural(value.reg.count)&&natural(value.reg.totalMs)
   &&value.reg.byOperation&&typeof value.reg.byOperation==='object'&&!Array.isArray(value.reg.byOperation),'timing');
  const rows=Object.entries(value.reg.byOperation);
- need(rows.every(([key,row])=>['controlsRead','bucketAcl','bucketPolicy','sourcePut','objectAcl','objectBody'].includes(key)&&metric(row))
+ need(rows.every(([key,row])=>['controlsRead','bucketAcl','bucketPolicy','sourcePut','objectAcl','objectBody','leaseAcl','leaseBody'].includes(key)&&metric(row))
   &&rows.reduce((n,[,row])=>n+row.count,0)===value.reg.count&&rows.reduce((n,[,row])=>n+row.totalMs,0)===value.reg.totalMs,'timing');
  return clone(value);
 }
 function checkedProgress(value,binding,packageSha256){
  need(same(value?.identity,binding.identity)&&value?.packageSha256===packageSha256,'progress_binding');
  const row=georgiaHostProgress(value);if(value.phase==='georgia_source_verification')row.phase=value.phase;
- return {...row,identity:clone(binding.identity),packageSha256,executionMode:'reg-host-worker-v1',timing:checkedGeorgiaHostTiming(value.timing)};
+ need(natural(value.cycleLeaseChecks)&&(binding.job==='cycle'||value.cycleLeaseChecks===0),'progress_lease_checks');
+ return {...row,identity:clone(binding.identity),packageSha256,executionMode:'reg-host-worker-v1',cycleLeaseChecks:value.cycleLeaseChecks,
+  timing:checkedGeorgiaHostTiming(value.timing)};
 }
 function checkedResult(value,sealed,nativeChecks){
  need(value?.version===1&&value.kind==='georgia-host-complete-source-result-v1'&&same(value.identity,sealed.binding.identity)
   &&value.packageSha256===sealed.packageSha256&&typeof value.passed==='boolean'&&typeof value.completed==='boolean'
   &&typeof value.captureComplete==='boolean'&&typeof value.marketCoverageComplete==='boolean'
-  &&['sourceRequests','providerResponses','providerSessions','storageCreateAttempts'].every(key=>natural(value[key]))
+  &&['sourceRequests','providerResponses','providerSessions','storageCreateAttempts','cycleLeaseChecks'].every(key=>natural(value[key]))
   &&value.providerSessions<=2&&value.providerResponses<=value.sourceRequests
   &&['marketStateWrites','hostCatalogWrites','priceCalculations','officialFxRequests'].every(key=>value[key]===0)
   &&value.runtimeChanged===false&&value.activated===false,'result');
  const timing=checkedGeorgiaHostTiming(value.timing);
  need(timing.nativeChecks.count===nativeChecks&&IDS.reduce((n,id)=>n+timing.source[id].count,0)===value.sourceRequests,'result_counters');
+ need(sealed.binding.job==='cycle'?value.cycleLeaseChecks<=nativeChecks:value.cycleLeaseChecks===0,'result_lease_checks');
+ if(sealed.binding.job!=='cycle')need(!timing.reg.byOperation.leaseAcl&&!timing.reg.byOperation.leaseBody,'source_only_lease_reads');
  const common={sourceRequests:value.sourceRequests,providerResponses:value.providerResponses,providerSessions:value.providerSessions,
-  storageCreateAttempts:value.storageCreateAttempts,sshSessions:1,hostCleanupConfirmed:true,timing};
+  storageCreateAttempts:value.storageCreateAttempts,cycleLeaseChecks:value.cycleLeaseChecks,sshSessions:1,hostCleanupConfirmed:true,timing};
  if(!value.passed){need(value.completed===false&&value.captureComplete===false&&value.marketCoverageComplete===false,'failed_result');
   const error=Error(georgiaHostSafeError({message:value.errorCode}));Object.defineProperty(error,'report',{value:common,enumerable:true});throw error;}
  need(value.completed&&value.captureComplete&&value.marketCoverageComplete&&exact(value.capture,['source','inventory']),'complete_result');
  const complete=validateGeorgiaHostComplete(value.capture.source,value.capture.inventory,sealed.binding.identity);
  need(value.providerSessions===2&&value.sourceRequests>=complete.pageCount&&value.providerResponses===value.sourceRequests
   &&Object.entries(complete).every(([key,expected])=>same(value[key],expected)),'complete_counters');
+ need(sealed.binding.job!=='cycle'||value.cycleLeaseChecks===nativeChecks&&nativeChecks>0
+  &&timing.reg.byOperation.leaseAcl?.count>=nativeChecks&&timing.reg.byOperation.leaseBody?.count>=nativeChecks,'complete_lease_checks');
  return {source:clone(value.capture.source),inventory:clone(value.capture.inventory),...common,...complete};
 }
 
@@ -52,13 +60,14 @@ function checkedResult(value,sealed,nativeChecks){
  * the source-only entry has no market lease/state/publication capability.
  * The returned source/inventory are verified projections, never iterators or
  * caller claims. Exactly one SSH supervisor owns two local provider children. */
-export async function collectGeorgiaCompleteSourceOnHost({root,directory,identity,invocation,profile,privateKey,storageCredentials,
+export async function collectGeorgiaCompleteSourceOnHost({root,directory,identity,invocation,profile,privateKey,storageCredentials,cycleLease,
  assertNativeAuthority,onProgress=async()=>{},signal,budgetMs=GEORGIA_HOST_CAPTURE_MS,
  sealPackage=sealGeorgiaHostPackage,runHost=runGeorgiaHostSsh}={}){
  parserSourceRoot('georgia',identity);need(['complete-source','cycle'].includes(profile)&&typeof assertNativeAuthority==='function'
   &&typeof onProgress==='function'&&exact(storageCredentials,['accessKeyId','secretAccessKey'])
   &&typeof storageCredentials.accessKeyId==='string'&&typeof storageCredentials.secretAccessKey==='string','collector_capability');
  need(same(await assertNativeAuthority(),invocation),'native_invocation');
+ need(profile==='cycle'?cycleLease!==undefined:cycleLease===undefined,'cycle_lease_profile');
  // Remove these explicitly supplied storage/SSH/GitHub secret variables while
  // starting the compiler. This is not a claim about every runner environment
  // variable. Existing caller values are restored before the caller resumes.
@@ -66,12 +75,14 @@ export async function collectGeorgiaCompleteSourceOnHost({root,directory,identit
  let sealed;
  try{sealed=await sealPackage({root,directory,identity,invocation,profile,assertNativeAuthority});}
  finally{for(const [key,value]of hidden)process.env[key]=value;}
+ const privateLease=validateGeorgiaHostCycleLease(sealed.binding,cycleLease);
  const proof={executionMode:'reg-host-worker-v1',packageSha256:sealed.packageSha256,sourceManifestSha256:sealed.binding.sourceManifestSha256,
   nodeVersion:sealed.binding.nodeVersion,nodeSha256:sealed.binding.files[0].sha256,bundleSha256:sealed.binding.files[1].sha256,
-  supervisorSha256:sealed.supervisorSha256,providerProgramSha256:Object.fromEntries(IDS.map((id,index)=>[id,sealed.binding.files[index+2].sha256]))};
+  supervisorSha256:sealed.supervisorSha256,providerProgramSha256:Object.fromEntries(IDS.map((id,index)=>[id,sealed.binding.files[index+2].sha256])),
+  ...(privateLease?{cycleLeaseProtocol:GEORGIA_HOST_CYCLE_LEASE_PROTOCOL}:{})};
  need(Object.values(proof).filter(value=>typeof value==='string'&&value.length===64).every(digest),'package_proof');
  await onProgress({phase:'georgia_source_host_start',identity:clone(identity),...proof,sourceRequests:0,sshSessions:0,providerSessions:0});
- const remote=await runHost({root,directory,privateKey,sealed,credentials:storageCredentials,assertNativeAuthority,
+ const remote=await runHost({root,directory,privateKey,sealed,credentials:storageCredentials,cycleLease:privateLease??undefined,assertNativeAuthority,
   signal,budgetMs,onProgress:value=>onProgress(checkedProgress(value,sealed.binding,sealed.packageSha256))});
  need(remote&&exact(remote.cleanup,['workerExited','descendantsReaped','temporaryDirectoryRemoved'])
   &&Object.values(remote.cleanup).every(value=>value===true)&&natural(remote.nativeChecks),'cleanup_result');

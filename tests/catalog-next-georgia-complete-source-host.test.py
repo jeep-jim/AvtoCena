@@ -67,7 +67,7 @@ class ContractTests(unittest.TestCase):
         with self.assertRaises(host.SourceError):
             host.authority_request(request, self.binding, self.package, 0, {request["nonce"]})
         reply = {"kind": "authority", "sequence": 1, "nonce": request["nonce"], "identity": request["identity"],
-                 "packageSha256": self.package, "allowed": True}
+                 "packageSha256": self.package, "allowed": True, "checkedAt": "2026-12-06T03:00:00.000Z"}
         host.authority_reply(reply, request, self.binding, self.package)
         for field, value in [("sequence", 2), ("nonce", "e" * 64), ("allowed", False), ("packageSha256", "f" * 64)]:
             with self.assertRaises(host.SourceError):
@@ -83,6 +83,23 @@ class ContractTests(unittest.TestCase):
         changed["invocation"]["action"] = "finalize"
         with self.assertRaises(host.SourceError):
             host.validate_binding(changed)
+
+    def test_private_lease_capability_is_cycle_only_and_bound_to_actual_owner(self):
+        pin = {"owner": self.binding["identity"], "epoch": 7, "nonce": "e" * 32}
+        with self.assertRaises(host.SourceError):
+            host.validate_cycle_lease(self.binding, pin)
+        host.validate_cycle_lease(self.binding, None)
+        cycle = {**self.binding, "workflow": host.CYCLE_WORKFLOW}
+        host.validate_cycle_lease(cycle, pin)
+        for changed in (None, {**pin, "epoch": 0}, {**pin, "owner": {**pin["owner"], "runId": "910"}},
+                        {**pin, "nonce": "not-a-native-lease"}, {**pin, "extra": True}):
+            with self.assertRaises(host.SourceError):
+                host.validate_cycle_lease(cycle, changed)
+
+    def test_native_ack_timestamp_is_an_exact_current_response_field(self):
+        self.assertTrue(host.iso("2026-12-06T03:00:00.000Z"))
+        for value in (None, 123, "2026-12-06", "2026-13-06T03:00:00.000Z", "2026-12-06T03:00:00Z"):
+            self.assertFalse(host.iso(value))
 
 
 class ActualSupervisorTests(unittest.TestCase):
