@@ -973,6 +973,7 @@ jobs:
             ${{ runner.temp }}/green-live-runtime-browser/failure.log
             ${{ runner.temp }}/green-live-runtime-browser/*-observer.json
             ${{ runner.temp }}/green-live-runtime-browser/*-server.log
+            ${{ runner.temp }}/green-live-runtime-browser/*-before-close-*.png
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/green-local/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/green-local/*.png
             catalog-next-green-local-browser.json

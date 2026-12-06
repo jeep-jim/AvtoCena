@@ -112,8 +112,15 @@ async function prewarm(origin,target){
   }
 }
 async function observe(origin,target,name){
+  const navStarted=Date.now(),navigation=[];
+  const observedUrl=value=>{try{const url=new URL(value),city=url.searchParams.get('city'),cut=url.searchParams.get('preparedCut');return {
+    origin:url.origin===ORIGIN?'public':'other',
+    path:/^\/cars\/(?:green|offer\/green-[0-9]+(?:\/[a-z0-9-]{1,160})?)$/.test(url.pathname)?url.pathname:'other',
+    city:city===null?null:city===CITY?'expected':'other',preparedCut:cut===null?null:cut===target.generationId?'expected':'other',
+    market:['japan','green'].includes(url.searchParams.get('market'))?url.searchParams.get('market'):null,
+    stock:url.searchParams.get('stock')==='green'?'green':null};}catch{return {path:'invalid'};}};
   const trace={contexts:0,pages:0,initialViewport:null,resizes:[],goto:[],backs:0,continued:0,documents:0,assets:0,apis:0,
-    webSocketFences:0,webSocketsBlocked:0,canonicalRedirectsResolved:0,transportFailure:null,transportDiagnostic:null,lifetimes:[]};
+    webSocketFences:0,webSocketsBlocked:0,canonicalRedirectsResolved:0,transportFailure:null,transportDiagnostic:null,lifetimes:[],navigation,backResults:[]};
   const require=createRequire(import.meta.url),actual=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const shim=path.join(working,'playwright-'+name+'.mjs');
   const key='avtocena.green.browser.gate.'+name;
@@ -127,7 +134,14 @@ async function observe(origin,target,name){
     browser.newContext=async options=>{
       trace.contexts++;trace.initialViewport=options.viewport;const context=await newContext(options);
       const lifetime=createGreenBrowserRouteLifetime(),closeContext=context.close.bind(context);
-      context.close=()=>lifetime.close(closeContext).finally(()=>{trace.lifetimes[0]=lifetime.snapshot();});contexts.push(context);
+      context.close=()=>lifetime.close(async()=>{
+        for(const [index,page]of context.pages().entries()){
+          trace.beforeClose={at:Date.now()-navStarted,url:observedUrl(page.url())};
+          try{trace.beforeClose.dom=await page.evaluate(expected=>({readyState:document.readyState,greenMatches:document.querySelector('[data-green-generation]')?.getAttribute('data-green-generation')===expected,offerPresent:Boolean(document.querySelector('main[data-offer-id]')),historyLength:history.length}),target.generationId);}catch{}
+          try{await page.screenshot({path:path.join(outputRoot,name+'-before-close-'+index+'.png'),timeout:5000});}catch{}
+        }
+        return closeContext();
+      }).finally(()=>{trace.lifetimes[0]=lifetime.snapshot();});contexts.push(context);
       // HTTP routing does not cover Next development's HMR WebSocket. A routed
       // WebSocket never connects to its server unless connectToServer is called;
       // this handler only closes it. Install the fence before creating any page.
@@ -149,9 +163,10 @@ async function observe(origin,target,name){
       }));
       context.newPage=async()=>{
         trace.pages++;const page=await newPage();const resize=page.setViewportSize.bind(page),go=page.goto.bind(page),back=page.goBack.bind(page);
+        page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigation.push({at:Date.now()-navStarted,...observedUrl(frame.url())});});
         page.setViewportSize=async size=>{await resize(size);trace.resizes.push(size);};
         page.goto=async(url,options)=>{const parsed=new URL(url);trace.goto.push({path:parsed.pathname,width:page.viewportSize().width});return go(url,options);};
-        page.goBack=async options=>{const result=await back(options);trace.backs++;return result;};return page;
+        page.goBack=async options=>{const before=observedUrl(page.url()),at=Date.now()-navStarted;const result=await back(options);trace.backs++;trace.backResults.push({at,before,after:observedUrl(page.url()),finishedAt:Date.now()-navStarted,status:result?.status()??null});return result;};return page;
       };return context;
     };return browser;
   }};
