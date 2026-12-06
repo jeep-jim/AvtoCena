@@ -4,6 +4,9 @@ assertLegacyEuropePipelineAllowed(process.env.RECOVERY_BATCH_MARKETS || 'uae,geo
 import {assertLegacyUaePublicationAllowed} from './lib/legacy-uae-publication-guard.mjs';
 assertLegacyUaePublicationAllowed(process.env.RECOVERY_BATCH_MARKETS || "uae,georgia");
 
+import {assertLegacyGeorgiaPublicationAllowed} from './lib/legacy-georgia-publication-guard.mjs';
+assertLegacyGeorgiaPublicationAllowed(process.env.RECOVERY_BATCH_MARKETS || 'uae,georgia');
+
 import fs from "node:fs/promises";
 import path from "node:path";
 

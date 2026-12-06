@@ -46,7 +46,7 @@ test('missing bootstrap proof blocks manual publication; the schedule waits befo
  assert.equal(blocked.hostSessions+blocked.sourceRequests+blocked.officialFxRequests,0);assert.equal(blocked.leaseReleased,true);
  const scheduled=await run(f,{environment:{...f.environment,GITHUB_EVENT_NAME:'schedule'}});
  assert.equal(scheduled.status,'awaiting_initial_publication');assert.equal(scheduled.completed,true);assert.equal(scheduled.hostSessions,0);
- assert.equal(await f.cycle.legacyGeorgiaWriterAllowed({createStorage:()=>f.storage}),true);
+ assert.equal(await f.cycle.legacyGeorgiaWriterAllowed({createStorage:()=>assert.fail('legacy retirement has no storage IO')}),false);
 });
 
 test('48 elapsed hours uses the accepted source observation; due refresh owns both child roots and one FX request',async t=>{
@@ -206,12 +206,9 @@ test('production serving pins cannot be supplied through the plan; a still-unbou
  assert.equal(f.events.length,0);
 });
 
-test('legacy writer guard permits confirmed absence and rejects corrupt or inaccessible accepted state',async t=>{
- const f=await georgiaEntryFixture(t);assert.equal(await f.cycle.legacyGeorgiaWriterAllowed({createStorage:()=>f.storage}),true);
- await f.seed();assert.equal(await f.cycle.legacyGeorgiaWriterAllowed({createStorage:()=>f.storage}),false);
- f.objects.set(f.model.root+'accepted.json',{etag:'"broken"',data:Buffer.from('{not accepted state}')});
- await assert.rejects(f.cycle.legacyGeorgiaWriterAllowed({createStorage:()=>f.storage}),/parser_state_/);
- await assert.rejects(f.cycle.legacyGeorgiaWriterAllowed({createStorage:()=>({...f.storage,read:()=>{throw Error('unavailable');}})}),/parser_state_read_failed/);
+test('legacy writer retirement is unconditional before bootstrap and does not read accepted state',async()=>{
+ assert.equal(await production.legacyGeorgiaWriterAllowed({createStorage:()=>assert.fail('legacy retirement has no storage IO')}),false);
+ assert.equal(await production.legacyGeorgiaWriterAllowed(),false);
 });
 
 test('restore rejects cross-owner provider roots even when the diagnostic archive itself is immutable and complete',async t=>{

@@ -4,6 +4,9 @@ assertLegacyEuropePipelineAllowed(process.env.CATALOG_REBUILD_MARKETS);
 import {assertLegacyUaePublicationAllowed} from './lib/legacy-uae-publication-guard.mjs';
 assertLegacyUaePublicationAllowed(process.env.CATALOG_REBUILD_MARKETS);
 
+import {assertLegacyGeorgiaPublicationAllowed} from './lib/legacy-georgia-publication-guard.mjs';
+assertLegacyGeorgiaPublicationAllowed(process.env.CATALOG_REBUILD_MARKETS);
+
 const { catalogConfirmedWithdrawalIndex, catalogOfferWithdrawnByReport } = await import("../apps/web/lib/catalog/source-retention.ts");
 const { catalogOfferFreshness, catalogOfferWithinRetention, catalogMarketRetentionMs, preserveCatalogOfferObservation } = await import("../apps/web/lib/catalog/refresh-policy.ts");
 import fs from "node:fs/promises";

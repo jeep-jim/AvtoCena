@@ -4,6 +4,9 @@ assertLegacyEuropePipelineAllowed(process.env.RECOVERY_BATCH_MARKETS || 'uae,geo
 import {assertLegacyUaePublicationAllowed} from './lib/legacy-uae-publication-guard.mjs';
 assertLegacyUaePublicationAllowed(process.env.RECOVERY_BATCH_MARKETS || "uae,georgia");
 
+import {assertLegacyGeorgiaPublicationAllowed} from './lib/legacy-georgia-publication-guard.mjs';
+assertLegacyGeorgiaPublicationAllowed(process.env.RECOVERY_BATCH_MARKETS || 'uae,georgia');
+
 const { catalogConfirmedWithdrawalIndex, catalogOfferWithdrawnByReport } = await import("../apps/web/lib/catalog/source-retention.ts");
 const { catalogOfferFreshness, catalogOfferWithinRetention, catalogMarketRetentionMs, preserveCatalogOfferObservation } = await import("../apps/web/lib/catalog/refresh-policy.ts");
 import crypto from "node:crypto";

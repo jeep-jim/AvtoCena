@@ -1,3 +1,6 @@
+import {assertLegacyGeorgiaPublicationAllowed} from './lib/legacy-georgia-publication-guard.mjs';
+assertLegacyGeorgiaPublicationAllowed('georgia');
+
 import fs from "node:fs/promises";
 
 const { persistCatalogOffers, readAllOffersForMaintenance, readMarketOffers } = await import("../apps/web/lib/catalog/storage.ts");

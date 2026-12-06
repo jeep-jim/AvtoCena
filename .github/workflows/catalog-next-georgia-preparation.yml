@@ -6,8 +6,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: catalog-next-georgia
+  group: catalog-next-georgia-preparation
   cancel-in-progress: false
+  queue: max
 jobs:
   prepare:
     if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'

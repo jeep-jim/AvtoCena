@@ -11,6 +11,12 @@ on:
       - .github/workflows/catalog-next-georgia-cycle*.yml
       - .github/workflows/catalog-next-georgia-retention.yml
       - .github/workflows/catalog-refresh-georgia.yml
+      - scripts/lib/legacy-georgia-publication-guard.mjs
+      - scripts/catalog-publish-*.mjs
+      - scripts/catalog-live-recovery-publish*.mjs
+      - scripts/catalog-replace-georgia-atomic.mjs
+      - tests/catalog-legacy-georgia-retirement.test.mjs
+      - .github/workflows/catalog-next-georgia-preparation.yml
   pull_request:
     paths:
       - scripts/catalog-next/georgia-*
@@ -21,6 +27,12 @@ on:
       - .github/workflows/catalog-next-georgia-cycle*.yml
       - .github/workflows/catalog-next-georgia-retention.yml
       - .github/workflows/catalog-refresh-georgia.yml
+      - scripts/lib/legacy-georgia-publication-guard.mjs
+      - scripts/catalog-publish-*.mjs
+      - scripts/catalog-live-recovery-publish*.mjs
+      - scripts/catalog-replace-georgia-atomic.mjs
+      - tests/catalog-legacy-georgia-retirement.test.mjs
+      - .github/workflows/catalog-next-georgia-preparation.yml
 permissions:
   contents: read
 concurrency:
@@ -44,6 +56,8 @@ jobs:
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
             tests/catalog-next-georgia-cycle-entry.test.mjs \
             tests/catalog-next-georgia-retention-entry.test.mjs \
+            tests/catalog-next-georgia-operational-workflows.test.mjs \
+            tests/catalog-legacy-georgia-retirement.test.mjs \
             tests/catalog-next-georgia-source-inventory.test.mjs \
             tests/catalog-next-parser-market-cycle.test.mjs \
             tests/catalog-next-parser-market-state.test.mjs \

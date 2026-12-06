@@ -100,13 +100,10 @@ export async function readGeorgiaCyclePlans(root=ROOT){
  return {plan,preparationPlan};
 }
 
-/** The legacy workflow may run only before the first durable native acceptance.
- * Corrupt, unreadable or noncanonical state is never interpreted as absence. */
-export async function legacyGeorgiaWriterAllowed({environment=process.env,createStorage=createParserMarketRegStorage}={}){
- const storage=createStorage({market:'georgia',environment});
- need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');
- return !(await parserMarketStateModel('georgia').createState({storage}).read('accepted')).found;
-}
+/** Legacy publication is retired before staging the native pointer. Keeping an
+ * accepted-state fallback would race the first native acceptance. No IO grants
+ * permission to resume a writer that does not own the native Georgia lease. */
+export async function legacyGeorgiaWriterAllowed(){return false;}
 
 export async function assertGeorgiaCollectionEnabled(storage){
  const [{validateCollectionControls},{collectionEnabled}]=await Promise.all([

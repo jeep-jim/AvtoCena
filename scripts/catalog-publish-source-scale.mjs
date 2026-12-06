@@ -1,3 +1,10 @@
+import {assertLegacyGeorgiaPublicationAllowed} from './lib/legacy-georgia-publication-guard.mjs';
+assertLegacyGeorgiaPublicationAllowed(process.env.CATALOG_REBUILD_MARKETS);
+const { PUBLIC_CATALOG_MARKETS } = await import("../apps/web/lib/catalog/runtime-config.ts");
+const configuredMarkets = String(process.env.CATALOG_REBUILD_MARKETS || "").split(",").map((value) => value.trim()).filter(Boolean);
+const markets = configuredMarkets.length ? configuredMarkets : [...PUBLIC_CATALOG_MARKETS];
+assertLegacyGeorgiaPublicationAllowed(markets);
+
 const { catalogOfferFreshness, catalogOfferWithinRetention, catalogMarketRetentionMs, preserveCatalogOfferObservation } = await import("../apps/web/lib/catalog/refresh-policy.ts");
 const { catalogConfirmedWithdrawalIndex, catalogOfferWithdrawnByReport } = await import("../apps/web/lib/catalog/source-retention.ts");
 import crypto from "node:crypto";
@@ -17,7 +24,6 @@ const {
   readAllOffersForMaintenance,
   readMarketOffers,
 } = await import("../apps/web/lib/catalog/storage.ts");
-const { PUBLIC_CATALOG_MARKETS } = await import("../apps/web/lib/catalog/runtime-config.ts");
 
 const inputDir = process.env.CATALOG_REBUILD_INPUT_DIR || "catalog-rebuild";
 const reportFile = process.env.CATALOG_REBUILD_PUBLISH_REPORT || "catalog-source-scale-publish-report.json";
@@ -44,8 +50,6 @@ const v2Policy = {
 const generationKeepCount = Math.max(2, Number(process.env.CATALOG_GENERATION_KEEP_COUNT || 2));
 const generationCleanupGraceMs = Math.max(retentionMs, Number(process.env.CATALOG_GENERATION_CLEANUP_GRACE_MS || 4 * 24 * 60 * 60 * 1_000));
 const generationHistoryPath = "catalog/generation-history.json";
-const configuredMarkets = String(process.env.CATALOG_REBUILD_MARKETS || "").split(",").map((value) => value.trim()).filter(Boolean);
-const markets = configuredMarkets.length ? configuredMarkets : [...PUBLIC_CATALOG_MARKETS];
 const COMMERCIAL_RE = /\b(?:truck|dump|tipper|bus|minibus|kei\s*truck|commercial|cargo|lorry|tractor|forklift|excavator|machinery|canter|fighter|ranger|dutro|forward|giga|elf|profia|8\s*tonne|8\s*ton)\b|(?:货车|卡车|客车|巴士|工程机械|商用车)/i;
 
 function imageKey(image) {
