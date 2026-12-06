@@ -123,18 +123,26 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
   phase='browser_launch';browser=await chromium.launch({headless:true,executablePath:environment.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
   const catalogQuery=new URLSearchParams({market:'georgia',city:CITY,preparedCut:target.generationId});
   const catalogUrl=ORIGIN+'/cars/georgia?'+catalogQuery;
-  for(const width of [390,1440]){
-   viewport=width;phase='context';const context=await browser.newContext({viewport:{width,height:1000},serviceWorkers:'block'}),page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);
-   let pageErrors=0;page.on('pageerror',()=>pageErrors++);
-   await context.route('**/*',async route=>{
+  viewport=390;phase='context';const context=await browser.newContext({viewport:{width:390,height:1000},serviceWorkers:'block'}),page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);
+  let pageErrors=0;page.on('pageerror',()=>pageErrors++);
+  await context.route('**/*',async route=>{
     const request=route.request(),url=new URL(request.url()),api=url.pathname.startsWith('/api/');
     const georgiaApi=url.pathname==='/api/catalog/georgia'||['/api/catalog/brand-counts','/api/catalog/models','/api/catalog/colors'].includes(url.pathname)
      &&url.searchParams.get('market')==='georgia';
     if(url.origin!==ORIGIN||!['GET','HEAD'].includes(request.method())||request.resourceType()==='image'||api&&!georgiaApi){await route.abort('blockedbyclient');return;}
     if(Date.now()>=deadline||report.siteRequests>=256||api&&report.apiRequests>=32){budgetExceeded=true;await route.abort('blockedbyclient');return;}
     report.siteRequests++;if(api)report.apiRequests++;await route.continue();
-   });
-   phase='catalog_navigation';const navigation=await page.goto(catalogUrl,{waitUntil:'domcontentloaded'});need(navigation?.status()===200,'catalog_ui');
+  });
+  for(const width of [390,1440]){
+   viewport=width;
+   if(width===390){phase='catalog_navigation';const navigation=await page.goto(catalogUrl,{waitUntil:'domcontentloaded'});need(navigation?.status()===200,'catalog_ui');}
+   else{
+    // Mobile Back already returned to the pinned catalog. Observe that same
+    // anonymous page at desktop width, then repeat identity/count/detail/Back.
+    phase='catalog_resize';await page.setViewportSize({width,height:1000});
+    const current=new URL(page.url());need(current.origin===ORIGIN&&current.pathname==='/cars/georgia'
+      &&current.searchParams.get('city')===CITY&&current.searchParams.get('preparedCut')===target.generationId,'catalog_cut');
+   }
    const catalog=page.locator('[data-georgia-generation="'+target.generationId+'"]').first();await catalog.waitFor({state:'visible'});need(await catalog.getAttribute('data-georgia-manifest')===target.manifestSha256,'catalog_cut');
    need(Number(await catalog.locator('[data-catalog-result-count]').first().getAttribute('data-catalog-result-count'))===first.total,'catalog_count');
    if(car){
@@ -155,13 +163,14 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
    }
    phase='back';await page.goBack({waitUntil:'domcontentloaded'});const back=new URL(page.url());need(back.origin===ORIGIN&&back.pathname==='/cars/georgia'&&back.searchParams.get('preparedCut')===target.generationId,'back');
    await page.locator('[data-georgia-generation="'+target.generationId+'"]').first().waitFor({state:'visible'});
-   phase='overflow';need(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow');need(pageErrors===0,'page_error');await context.close();
+   phase='overflow';need(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow');need(pageErrors===0,'page_error');
   }
+  await context.close();
   report.identityPassed=true;report.backNavigationPassed=true;phase='final_health';await health();need(!budgetExceeded,'budget');
   report.generationPinnedPassed=true;report.readOnlyBrowserFence=true;report.passed=true;report.timingObserved=true;report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();
   phase='report_binding';need(georgiaLocalLiveAcceptancePassed(report,{runtimeSha,nonce,generationManifestSha256:oracle.generationManifestSha256,oracleSha256:hash(oracleRaw),georgiaTarget:target,startedAt:new Date(started).toISOString(),finishedAt:report.checkedAt}),'report_binding');
   return report;
- }catch(error){const message=Object.getOwnPropertyDescriptor(error||{},'message')?.value;report.failureDiagnostic={version:1,kind:'georgia-local-browser-failure-v1',phase,viewport,errorCode:ERROR_CODES.has(message)?message:'georgia_local_live_operation_failed'};throw error;}
+ }catch(error){const message=Object.getOwnPropertyDescriptor(error||{},'message')?.value;report.failureDiagnostic={version:1,kind:'georgia-local-browser-failure-v1',phase,viewport,errorCode:budgetExceeded?'georgia_local_live_budget':ERROR_CODES.has(message)?message:'georgia_local_live_operation_failed'};throw error;}
  finally{clearTimeout(totalTimer);await browser?.close().catch(()=>{});report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();if(environment.OUTPUT)await fs.writeFile(environment.OUTPUT,JSON.stringify(report)+'\n',{mode:0o600,flag:'wx'});}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){try{await runGeorgiaLocalLive();}catch{process.exitCode=1;}}

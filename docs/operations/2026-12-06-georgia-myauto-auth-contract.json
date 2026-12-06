@@ -1,0 +1,287 @@
+{
+  "version": 1,
+  "kind": "georgia-myauto-retained-auth-contract-evidence-v1",
+  "checkedOn": "2026-12-06",
+  "dateTimezone": "Asia/Krasnoyarsk",
+  "scope": {
+    "newProviderRequests": 0,
+    "downloadedScriptsExecuted": 0,
+    "hostEnvironmentRead": false,
+    "secretValuesRead": false,
+    "configurationChanged": false,
+    "sourceBodiesRepublished": false
+  },
+  "sourceAttempt": {
+    "runId": "47599716848",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47599716848",
+    "artifactZipSha256": "8501496ac106bd040b7cb11639d685509c6c3168eeb50a7d698f384697d3bde1",
+    "reportSha256": "be1e53c7ba3f03cf0886a02112d6358bd84a4d656be7e9c8f223ab53b0747247",
+    "archiveCrcVerified": true,
+    "reportMatchesArchive": true,
+    "reportMatchesNativeLog": true,
+    "nativeLogComparison": "Separately verified by the release controller.",
+    "report": {
+      "identity": {
+        "runId": "47599716848",
+        "attempt": "1",
+        "revision": "8169e234e1639c3895b1dbaf8c436a3ebdf0a3b4"
+      },
+      "invocation": {
+        "version": 1,
+        "event": "push",
+        "sourceSha": "8169e234e1639c3895b1dbaf8c436a3ebdf0a3b4",
+        "approvedSourceSha": "b5b484e0d29325f70d4f555d02051e2495125b1f",
+        "markerPath": ".github/market-runs/catalog-next-georgia-complete-source.json"
+      },
+      "minimumYear": 2015,
+      "executionMode": "reg-host-worker-v1",
+      "passed": false,
+      "completed": false,
+      "phase": "source_collection",
+      "captureComplete": false,
+      "marketCoverageComplete": false,
+      "sourceRequests": 8,
+      "sshSessions": 1,
+      "providerSessions": 2,
+      "storageCreateAttempts": 18,
+      "marketStateWrites": 0,
+      "hostCatalogWrites": 0,
+      "priceCalculations": 0,
+      "officialFxRequests": 0,
+      "runtimeChanged": false,
+      "activated": false,
+      "startedAt": "2026-12-06T02:44:56.897Z",
+      "finishedAt": "2026-12-06T02:46:05.714Z",
+      "errorCode": "georgia_provider_capture_http_status",
+      "hostCleanupConfirmed": true
+    },
+    "hostElapsedMs": 45622,
+    "providerRequestCounts": {
+      "autopapa_georgia_open": 2,
+      "myauto_georgia_list": 6
+    },
+    "nativeProgressObservation": {
+      "basis": "Native run progress log reviewed by the release controller; these HTTP statuses are not fields of the aggregate report.",
+      "sourceId": "myauto_georgia_list",
+      "successfulPageNumbers": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "successfulHttpStatus": 200,
+      "failedPageNumber": 6,
+      "failedHttpStatus": 401,
+      "rawFailureBodyInspected": false
+    }
+  },
+  "retainedOfficialAsset": {
+    "url": "https://myauto.ge/build/js/main.b8a33ad2caa8.js",
+    "bytes": 9187509,
+    "sha256": "b3233567120d6227d8a20c3b045e8851c8b16c2d69d70ce94898fd3d00d5eba3",
+    "nativeEvidencePath": "docs/operations/2026-12-05-georgia-myauto-modern1.json",
+    "originalCaptureRunId": "47551690949",
+    "originalCaptureJobId": "145772608311",
+    "originalObservedAt": "2026-12-05T18:08:44.774Z",
+    "originalReportSha256": "59b5887b10aac96914a8232532606ea31887caa71bcbf2e5782dbf4e25cf37a7"
+  },
+  "staticEvidence": {
+    "offsetEncoding": "utf16_code_units",
+    "ranges": "start_inclusive_end_exclusive",
+    "excerptHashEncoding": "UTF8",
+    "excerpts": [
+      {
+        "moduleId": "4212",
+        "purpose": "listing_request",
+        "start": 1734450,
+        "end": 1735006,
+        "sha256": "3d530a8fd2bb91ca0fc302ff7ac14c9f69f993808adffb7ce20d423aec726ba1"
+      },
+      {
+        "moduleId": null,
+        "purpose": "failed_http_status_propagation",
+        "start": 1621965,
+        "end": 1622615,
+        "sha256": "8bda8b7aebf6c9b7cdd4e948363401beb8b44113f4ac6f03f523875da33ca909"
+      },
+      {
+        "moduleId": "49747",
+        "purpose": "vehicles_failure_reducer",
+        "start": 1614541,
+        "end": 1615507,
+        "sha256": "d60467279bf55b0a6ed9c4b6b0c6d9b9aa5233fcfeb44c93e5991e3168220f07"
+      },
+      {
+        "moduleId": null,
+        "purpose": "vehicles_status_401_opens_auth_modal",
+        "start": 1341987,
+        "end": 1342357,
+        "sha256": "10bfa2dd0bae856720183af98efb8ddf50107a81a43301bfb38bca673d0c4c83"
+      },
+      {
+        "moduleId": "40575",
+        "purpose": "get_transport_optional_auth_headers",
+        "start": 1741710,
+        "end": 1742067,
+        "sha256": "46d6771ee486861b8b6233e4be76768f8040ff62aa0b8c4ba9e47c289b11f58c"
+      },
+      {
+        "moduleId": "70450",
+        "purpose": "optional_existing_access_token",
+        "start": 1791551,
+        "end": 1791870,
+        "sha256": "2170df429c18776c121efda1affcc2f0ef5498c526b076ae22eaed9d1bbd47b5"
+      },
+      {
+        "moduleId": "69125",
+        "purpose": "page_parameter_name_mapping",
+        "start": 102120,
+        "end": 102131,
+        "sha256": "8ab0247df20f30a2c32047b294c040123bccb75550fb6bdf14dcbb43c86f6779"
+      },
+      {
+        "moduleId": "88480",
+        "purpose": "listing_query_serialization",
+        "start": 1781923,
+        "end": 1782776,
+        "sha256": "65dfb56de9f55dc3e09c11b425b683d1bf8639f760907125b7a042ab82c23997"
+      },
+      {
+        "moduleId": "53188",
+        "purpose": "pagination_from_response_last_page",
+        "start": 1348598,
+        "end": 1352788,
+        "sha256": "ed29f109cd248f219e4066cc6d164d570b5489bddeb316ef263ab2d384703aa2"
+      }
+    ],
+    "verifiedFlow": [
+      "The listing helper returns the actual HTTP status.",
+      "A failed listing request dispatches that status in VEHICLES_FETCH_FAILED.",
+      "The vehicles reducer retains the status in vehicles state.",
+      "The mounted listing component reads vehicles.status and opens authModal with isCloseEnabled=false on HTTP401."
+    ],
+    "requestContract": {
+      "method": "GET",
+      "urlTemplate": "https://api2.myauto.ge/:locale/products:search",
+      "optionalTokenSources": [
+        "Existing AccessToken cookie",
+        "Explicit AccessToken URL parameter"
+      ],
+      "tokenAbsentResult": "undefined",
+      "headerNames": [
+        "Authorization",
+        "authToken"
+      ],
+      "noTokenValuesIncluded": true
+    },
+    "paginationContract": {
+      "uiParameter": "page",
+      "apiParameter": "Page",
+      "nextPage": "currentPage + 1",
+      "lastPageBasis": "data.meta.last_page",
+      "fivePageRuleEstablished": false
+    }
+  },
+  "configurationAudit": {
+    "method": "Static reads of available local Git file versions; no runtime environment or account inspection.",
+    "identicalReviewedBodyRevisions": [
+      "65c12cf49c89eaefc287e229e36866a15ca94d0e",
+      "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "d09cf6625293b59ac41e3ba26617ad638d77ad6c"
+    ],
+    "files": [
+      {
+        "path": "apps/web/lib/catalog/myauto-list-source.ts",
+        "inspectedRevisions": [
+          "65c12cf49c89eaefc287e229e36866a15ca94d0e",
+          "3e2d8e229d694b1401f845298f48cc191de256ba",
+          "b592758d6e94dac2e024517d47afac446df43166",
+          "c0d18e13b23d5010fedf015e558b27b9dbc001bd",
+          "8c4a9609a52743545a7a149c7a03b11481b13233",
+          "30c5e161eb2ba464a2f921a103ebb408f82a702e",
+          "5db78858554765db511de85c234c5d1246cd63da",
+          "6779982a6919e1246d523865b3746769a7c70229",
+          "b2ee62dc744f9541b29f044e415645a94c1c4acb",
+          "53fbdc0fe6537b010adc9c9f9b336bdd4d34453b",
+          "6f9cb8e2f499f7078f333196511c952612cde599",
+          "d4f517633eec2e03900570f7dc2f4390b85b3ac7",
+          "1f34d60cb8a762c4d5314896d8d427648b07112c",
+          "25aeb71f90c7c961f3115d87e4f72460b5617cda",
+          "1c77706ae6cd0f60393260d05297795dd1bfe400",
+          "a330cf11227bcd696fd2b9a341f467893cb66778",
+          "ad0b553b4d2b54befc66c72e9c2908570c6ee286",
+          "41ad42e23c3e832316b3aa467320a62172f92e1f",
+          "439b23cdde3c46a290d402050deb37c95bd4efef"
+        ],
+        "distinctFileBodies": 15,
+        "environmentVariableNames": [
+          "CATALOG_IMAGE_STORAGE_MODE",
+          "CATALOG_MAX_IMAGES_PER_OFFER",
+          "CATALOG_SOURCE_TIMEOUT_MS"
+        ],
+        "supplierAuthenticationConfigurationFound": false,
+        "identicalReviewedBodySha256": "f26edbb410db4885edfb2b80e02e1a3be3fa0afe75e023f3751c8c04ac0167ee"
+      },
+      {
+        "path": "apps/web/lib/catalog/georgia-yandex-recovery.ts",
+        "inspectedRevisions": [
+          "65c12cf49c89eaefc287e229e36866a15ca94d0e",
+          "b592758d6e94dac2e024517d47afac446df43166",
+          "c0d18e13b23d5010fedf015e558b27b9dbc001bd",
+          "8c4a9609a52743545a7a149c7a03b11481b13233",
+          "30c5e161eb2ba464a2f921a103ebb408f82a702e",
+          "16bbcd892ccdcea32e0d95ec00ee434d57732372",
+          "b2ee62dc744f9541b29f044e415645a94c1c4acb",
+          "c9e5fe4fcf799eadc73166957875cafdf68474b1",
+          "c5c64f66d0cd618e6ec24f6ece90b44ab632d20e",
+          "2a46d49a7a4f66d42bacab57d19989e453d1da25",
+          "11dffbf3ade4540a05db0e378106a5d39d4ecff6",
+          "7d508c3206522f51f77d317fe1a9bfffeb75b983",
+          "93d74e664631cf39dd5a45c9b3604dec6cbcc2e4",
+          "599912dc3569a256bbee1787b51f7c6196c23836"
+        ],
+        "distinctFileBodies": 10,
+        "environmentVariableNames": [],
+        "supplierAuthenticationConfigurationFound": false,
+        "identicalReviewedBodySha256": "00749def2f8776e7084592f491ca51774ff3b9309d42f74c405172778f43c301"
+      }
+    ],
+    "unavailablePathRevisionsExcluded": [
+      "493e3883b2ab165f28fb8106b3fd01f0fc611f7d",
+      "4e93cd08640c7d5c04cd2072959d78a0c0e7824c",
+      "efde41541ff329ba74724bc26633d720143924c0"
+    ],
+    "bridge": {
+      "reviewedRevision": "65c12cf49c89eaefc287e229e36866a15ca94d0e",
+      "files": [
+        {
+          "path": "apps/web/lib/catalog/yandex-source-bridge.ts",
+          "sha256": "837c08ea8e6556db6f7f1d2ba5b1b85937e6dddbf45d7941b67adef9e508fb45"
+        },
+        {
+          "path": "apps/web/lib/catalog/source-bridge-auth.ts",
+          "sha256": "7bffc18e7e05f2919c1e9c12724f7400947d96eb0b8f86c5d6faf1233e8c4bfb"
+        }
+      ],
+      "configurationNames": [
+        "CATALOG_YANDEX_SOURCE_BRIDGE_ORIGIN",
+        "CATALOG_DISABLE_YANDEX_SOURCE_BRIDGE"
+      ],
+      "internalSignatureSecretEnvironmentName": "YC_OBJECT_STORAGE_SECRET_ACCESS_KEY",
+      "authenticationTarget": "AvtoCena internal source bridge, not MyAuto",
+      "supplierCredentialValuesRead": false
+    },
+    "bounds": "No MyAuto supplier authentication configuration was found in the inspected request implementations. This does not establish the contents of uninspected host settings or all historical deployments."
+  },
+  "interpretation": {
+    "authCauseNotYetEstablished": true,
+    "raw401InspectionPending": true,
+    "noFivePageRuleEstablished": true,
+    "rateLimitCauseEstablished": false,
+    "omittedExistingMyAutoCredentialConfigurationEstablished": false,
+    "completeGeorgiaSourceObtained": false,
+    "publicationPerformed": false,
+    "limit": "The upstream frontend explicitly treats listing HTTP401 as an authentication condition. That behavior does not establish the cause of the retained page6 response or a universal five-page limit."
+  }
+}

@@ -110,6 +110,7 @@ jobs:
           set -euo pipefail
           GEORGIA_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
           GEORGIA_LIVE_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-runtime-projection.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
+          GEORGIA_LIVE_FLOW_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-flow-runtime.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-flow-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
           cd "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
           node --import tsx tests/browser/georgia-local-reader.mjs
           cd "$GITHUB_WORKSPACE"
@@ -772,6 +773,7 @@ jobs:
           path: |
             ${{ runner.temp }}/georgia-local-fixtures.json
             ${{ runner.temp }}/georgia-live-runtime-projection.json
+            ${{ runner.temp }}/georgia-live-flow-runtime.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-local/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-local/*.png
             catalog-next-georgia-local-browser.json
@@ -786,6 +788,7 @@ jobs:
             ${{ runner.temp }}/green-local-fixtures.json
             ${{ runner.temp }}/green-live-runtime-flow.json
             ${{ runner.temp }}/green-live-runtime-browser/report.json
+            ${{ runner.temp }}/green-live-runtime-browser/failure.log
             ${{ runner.temp }}/green-live-runtime-browser/*-observer.json
             ${{ runner.temp }}/green-live-runtime-browser/*-server.log
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/green-local/report.json

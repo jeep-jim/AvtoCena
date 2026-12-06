@@ -16,6 +16,7 @@ import {createRequire} from 'node:module';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {GREEN_LOCAL_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/green-local-code-scope.mjs';
 import {runGreenLocalLive} from '../scripts/catalog-next/green-local-live.mjs';
+import {fulfillGreenLocalBrowserRoute} from './helpers/green-live-browser-transport.mjs';
 
 const ROOT=fileURLToPath(new URL('..',import.meta.url));
 const runtimeRoot=path.resolve(process.argv[2]||'');
@@ -30,7 +31,8 @@ const report={version:1,kind:'green-live-runtime-browser-v1',mode:'exact-runtime
   runtimeSha:GREEN_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,runtimeTree:GREEN_LOCAL_EXACT_SOURCE_PROOF.runtimeTree,
   passed:false,sourceRequests:0,productionMutations:0,responseBodySubstitutions:0,
   serverNetwork:'loopback_only',transport:'public_origin_to_loopback',
-  browserWebSockets:'denied_before_page_creation',cases:[],stage:'initial'};
+  browserWebSockets:'denied_before_page_creation',browserRedirectAcceptance:false,
+  redirectTransport:'bounded_same_green_detail_loopback_resolution',cases:[],stage:'initial'};
 const stage=value=>{report.stage=value;console.log(JSON.stringify({kind:report.kind,stage:value}));};
 const deadline=Date.now()+8*60*1000;
 let working,server,browser,serverOutput=Buffer.alloc(0),fixtureModule,reader;
@@ -111,7 +113,7 @@ async function prewarm(origin,target){
 }
 async function observe(origin,target,name){
   const trace={contexts:0,pages:0,initialViewport:null,resizes:[],goto:[],backs:0,continued:0,documents:0,assets:0,apis:0,
-    webSocketFences:0,webSocketsBlocked:0};
+    webSocketFences:0,webSocketsBlocked:0,canonicalRedirectsResolved:0,transportFailure:null};
   const require=createRequire(import.meta.url),actual=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const shim=path.join(working,'playwright-'+name+'.mjs');
   const key='avtocena.green.browser.gate.'+name;
@@ -131,13 +133,13 @@ async function observe(origin,target,name){
         if(property==='continue')return async options=>{
           need(options===undefined,'route_override');const request=route.request(),url=new URL(request.url());
           need(url.origin===ORIGIN&&['GET','HEAD'].includes(request.method()),'route_origin');
-          const local=new URL(url.pathname+url.search,origin);
-          const response=await route.fetch({url:local.href,maxRedirects:0,timeout:30000});
-          const headers=response.headers(),location=headers.location;
-          if(location){const redirect=new URL(location,origin);need([origin,ORIGIN].includes(redirect.origin),'redirect_origin');
-            if(redirect.origin===origin)headers.location=ORIGIN+redirect.pathname+redirect.search;}
-          trace.continued++;if(request.isNavigationRequest())trace.documents++;else if(url.pathname.startsWith('/api/'))trace.apis++;else trace.assets++;
-          await route.fulfill({response,headers});
+          try{
+            const resolved=await fulfillGreenLocalBrowserRoute({route,origin});trace.canonicalRedirectsResolved+=resolved.redirects;
+            trace.continued++;if(request.isNavigationRequest())trace.documents++;else if(url.pathname.startsWith('/api/'))trace.apis++;else trace.assets++;
+          }catch(error){
+            const code=String(error?.message||'');trace.transportFailure=/^green_live_browser_transport_[a-z_]+$/.test(code)?code:'green_live_browser_transport_operation_failed';
+            await route.abort('blockedbyclient').catch(()=>{});
+          }
         };
         const value=Reflect.get(target,property);return typeof value==='function'?value.bind(target):value;
       }})));
@@ -158,14 +160,15 @@ async function observe(origin,target,name){
       OUTPUT:observerPath,PLAYWRIGHT_MODULE:pathToFileURL(shim).href,CHROME_BIN:process.env.CHROME_BIN||'/usr/bin/chromium'},
       fetcher:async(url,options)=>{const parsed=new URL(url);need(parsed.origin===ORIGIN&&options.method==='GET','api_origin');
         return fetch(new URL(parsed.pathname+parsed.search,origin),options);}});
-    assert.equal(result.passed,true);assert.equal(result.emptyComplete,name==='empty');
+    need(trace.transportFailure===null,'transport');assert.equal(result.passed,true);assert.equal(result.emptyComplete,name==='empty');
     assert.equal(trace.contexts,1);assert.equal(trace.pages,1);assert.equal(trace.backs,2);assert.equal(trace.webSocketFences,1);
     assert.deepEqual(trace.initialViewport,{width:390,height:1000});assert.deepEqual(trace.resizes,[{width:1440,height:1000}]);
     assert.equal(trace.goto.length,3);assert.deepEqual(trace.goto.map(row=>row.width),[390,390,1440]);
     need(result.siteRequests<=256&&result.apiRequests<=32&&result.elapsedMs<=240000,'observer_bounds');
     return {name,passed:true,emptyComplete:result.emptyComplete,detailCase:result.detailCase,siteRequests:result.siteRequests,
       apiRequests:result.apiRequests,elapsedMs:result.elapsedMs,trace};
-  }finally{delete globalThis[Symbol.for(key)];await browser?.close().catch(()=>{});browser=null;}
+  }catch(error){report.failedCase={name,trace};if(trace.transportFailure)throw Error(trace.transportFailure);throw error;}
+  finally{delete globalThis[Symbol.for(key)];await browser?.close().catch(()=>{});browser=null;}
 }
 try{
   need(process.argv[2]&&process.argv[3]&&runtimeRoot!==outputRoot,'arguments');

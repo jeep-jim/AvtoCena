@@ -1,0 +1,49 @@
+name: Inspect saved MyAuto 401 from Georgia 47599716848 - read only
+on:
+  push:
+    branches: [main]
+    paths: ['.github/market-runs/georgia-myauto-401-47599716848-readonly.json']
+permissions:
+  contents: read
+concurrency:
+  group: georgia-myauto-401-47599716848-readonly-inspection
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify exact saved target, marker and read-only fence offline
+        run: |
+          node scripts/catalog-next/inspect-georgia-myauto-401-47599716848.mjs --verify
+          node --check scripts/catalog-next/inspect-georgia-myauto-401-47599716848.mjs
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-inspect-georgia-myauto-401-47599716848.test.mjs tests/readonly-marker-invocation.test.mjs
+      - name: Read the exact private receipt and saved raw body with six GETs maximum
+        env:
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          node scripts/catalog-next/inspect-georgia-myauto-401-47599716848.mjs --inspect > georgia-myauto-401-47599716848-readonly.json
+      - name: Preserve sanitized diagnosis only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: georgia-myauto-401-47599716848-readonly
+          path: georgia-myauto-401-47599716848-readonly.json
+          if-no-files-found: ignore
+          retention-days: 14

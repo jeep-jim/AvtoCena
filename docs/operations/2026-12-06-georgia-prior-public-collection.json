@@ -1,0 +1,277 @@
+{
+  "version": 1,
+  "kind": "historical-georgia-public-source-evidence",
+  "scope": "read-only repository and native GitHub logs; no live source requests",
+  "september9": {
+    "runId": "34338186281",
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/34338186281",
+    "controllerSha": "473b5a5b47253ac5be0afa30239536362d7f6086",
+    "workflow": ".github/workflows/catalog-five-market-full-rebuild.yml",
+    "overallConclusion": "failure",
+    "collect": {
+      "jobId": "102422554309",
+      "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/34338186281/job/102422554309",
+      "qualityStatus": "partial",
+      "startedAt": "2026-09-09T10:04:51.768Z",
+      "completedAt": "2026-09-09T12:56:03.051Z",
+      "sources": [
+        {
+          "sourceId": "myauto_georgia_list",
+          "sourceUrl": "https://www.myauto.ge/",
+          "pages": 2000,
+          "listingRows": 1968,
+          "duplicates": 1932,
+          "normalizationFailures": 0,
+          "outsideAge": 0,
+          "withdrawn": 0,
+          "detailAttempts": 36,
+          "withImages": 36,
+          "observations": 36,
+          "stopReason": "budget",
+          "cursor": "2001",
+          "errors": [],
+          "health": {
+            "ok": true,
+            "message": "Yandex myauto bridge page 2000: 1",
+            "checkedAt": "2026-09-09T12:56:03.050Z",
+            "httpStatus": 200,
+            "contentType": "application/json"
+          }
+        },
+        {
+          "sourceId": "autopapa_georgia_open",
+          "sourceUrl": "https://autopapa.ge/",
+          "pages": 904,
+          "listingRows": 8377,
+          "duplicates": 12,
+          "normalizationFailures": 0,
+          "outsideAge": 0,
+          "withdrawn": 0,
+          "detailAttempts": 8365,
+          "withImages": 8365,
+          "observations": 8365,
+          "stopReason": "list_failed",
+          "cursor": "905",
+          "errors": [
+            {
+              "stage": "list",
+              "message": "The operation was aborted due to timeout"
+            },
+            {
+              "stage": "list",
+              "message": "The operation was aborted due to timeout"
+            },
+            {
+              "stage": "list",
+              "message": "yandex_bridge_non_json_500_autopapa_905"
+            }
+          ],
+          "health": {
+            "ok": true,
+            "message": "Yandex autopapa bridge page 904: 8",
+            "checkedAt": "2026-09-09T12:03:03.770Z",
+            "httpStatus": 200,
+            "contentType": "application/json"
+          }
+        }
+      ]
+    },
+    "publication": {
+      "jobId": "102487492067",
+      "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/34338186281/job/102487492067",
+      "published": true,
+      "publishedAt": "2026-09-09T14:42:57.912Z",
+      "publicationError": "",
+      "generationId": "gen_1788963194949_060839af",
+      "publishedMarketCount": 8392,
+      "addedCount": 4424,
+      "previousPublicCount": 3968,
+      "calculatedCount": 0,
+      "calculationPendingCount": 8392,
+      "selectedCandidateSourceCounts": {
+        "autopapa_georgia_open": 8369,
+        "myauto_georgia_list": 38
+      },
+      "selectedMarketCount": 8407,
+      "sourceRefreshStates": {
+        "autopapa_georgia_open": {
+          "sourceId": "autopapa_georgia_open",
+          "observed": true,
+          "authoritative": false,
+          "liveReports": 1,
+          "pages": 904,
+          "freshSaved": 8365,
+          "restoredSaved": 0,
+          "stopReasons": [
+            "list_failed"
+          ]
+        },
+        "myauto_georgia_list": {
+          "sourceId": "myauto_georgia_list",
+          "observed": true,
+          "authoritative": false,
+          "liveReports": 1,
+          "pages": 2000,
+          "freshSaved": 36,
+          "restoredSaved": 0,
+          "stopReasons": [
+            "budget"
+          ]
+        }
+      },
+      "finalProviderSplitProven": false,
+      "finalProviderSplitNote": "Selected candidate source counts sum to8407, while final published Georgia count is8392; do not equate them."
+    }
+  },
+  "september7": {
+    "runId": "34084620827",
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/34084620827",
+    "jobId": "101626177157",
+    "controllerSha": "0f336ade40a71f866a7ed14bfd5869875b625ba9",
+    "workflow": ".github/workflows/catalog-five-market-trial-bridge-completion.yml",
+    "actualFinalReport": {
+      "productionInputsUnchanged": true,
+      "configurationMismatches": 0,
+      "markets": [
+        {
+          "market": "georgia",
+          "sourceId": "autopapa_georgia_open",
+          "summary": {
+            "pages": 5,
+            "sourceListingRows": null,
+            "adapterRejectedRows": null,
+            "adapterUnexaminedRows": null,
+            "returnedRows": 42,
+            "duplicateRows": 0,
+            "normalizationRejected": 0,
+            "uniqueNormalizedRows": 42,
+            "unexaminedRows": 0,
+            "examined": 42,
+            "detailWorkBlocked": 0,
+            "calculated": 0,
+            "allowedYearExamined": 42,
+            "allowedYearCalculated": 0,
+            "passingAllFilters": 0,
+            "failures": {
+              "verified_specifications_required": 42
+            },
+            "limitation": "Source-order bounded sample. Adapter rejections, duplicates, unexamined rows and year exclusions are separate. This is not the acceptance ratio of a full fresh inventory."
+          },
+          "status": "listing_received"
+        },
+        {
+          "market": "korea",
+          "status": "not_attempted"
+        }
+      ]
+    }
+  },
+  "august8": {
+    "runs": [
+      {
+        "runId": "31258461039",
+        "controllerSha": "afb7ff11a4556c798011919b43d1b03a4a9f3939",
+        "georgiaCollectJobId": "93105506278",
+        "publishJobId": "93107417878",
+        "collectConclusion": "success",
+        "publishConclusion": "success"
+      },
+      {
+        "runId": "31261148705",
+        "controllerSha": "1f7df29e7f9eb50a844d8f58c9bf1705c5026409",
+        "georgiaCollectJobId": "93112079500",
+        "publishJobId": "93115461096",
+        "collectConclusion": "success",
+        "publishConclusion": "failure"
+      }
+    ],
+    "workflow": ".github/workflows/catalog-live-recovery-uae-georgia-direct.yml",
+    "logs": "HTTP410 for all four selected jobs",
+    "artifacts": 0,
+    "primaryCount112Verified": false,
+    "sourceFromExactCode": "auto_georgia_open",
+    "sourceHost": "www.auto.ge",
+    "sourceUrls": [
+      "https://www.auto.ge/en/auto/index.html",
+      "https://www.auto.ge/en/auto/indexN.html"
+    ],
+    "configuredLimits": {
+      "targetRows": 1000,
+      "maxPages": 120,
+      "timeMs": 2700000,
+      "minYear": 2011
+    },
+    "currentTwoProviderContractChanged": false
+  },
+  "historicalAutoPapaContract": {
+    "codeSha": "473b5a5b47253ac5be0afa30239536362d7f6086",
+    "runner": "GitHub Ubuntu24.04/Node24.20.0",
+    "bridgeUrlTemplate": "https://avtocena.com/api/internal/georgia-recovery-e2f913?source=autopapa&pages=1&startPage=N",
+    "bridgeAccept": "application/json",
+    "bridgeUserAgent": "AvtoCena-Catalog-Collector/1.0",
+    "sourceUrlTemplate": "https://autopapa.ge/en/usd/search?order=date_desc&s%5Byear_from%5D=2020&show_comments=1&page=N",
+    "sourceHeaders": {
+      "accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+      "accept-language": "en-US,en;q=0.9,ka;q=0.8",
+      "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/150 Safari/537.36"
+    },
+    "sourceClient": "Node fetch",
+    "redirect": "follow",
+    "sourceCredentialsConfigured": false,
+    "backendRuntimeShaObservedInCapture": false,
+    "listingFinishedProof": false,
+    "bridgePayloadPartial": true,
+    "serverEnrichment": [
+      "exact listing detail and original gallery",
+      "source seller price",
+      "reference enrichment",
+      "customs/preliminary pricing"
+    ],
+    "sourceCaps": {
+      "maxPages": 2000,
+      "maxUniqueRows": 100000,
+      "elapsedMs": 12600000,
+      "minYear": 2020
+    }
+  },
+  "currentAutoPapaComparison": {
+    "client": "Python http.client on fixed REG source host",
+    "yearFrom": 2015,
+    "sourceUserAgentChanged": false,
+    "redirectsFollowed": false,
+    "ordinaryPageDelayMs": 250,
+    "transientStatusPolicy": {
+      "statuses": [
+        502,
+        503,
+        504
+      ],
+      "maxAttempts": 3,
+      "delaysMs": [
+        30000,
+        90000
+      ]
+    },
+    "rawPrivateAclBodyHashBeforeParse": true,
+    "terminalPaginationProofRequired": true,
+    "requiresBothProviders": true,
+    "currentRunFailureIsNotProofOfPermanentAutoPapaDenial": true
+  },
+  "primaryLogDigests": [
+    {
+      "jobId": "102422554309",
+      "decodedLogSha256": "e223e6a6713b87eed6d9dcdb63a0c5e087944bd25cc880f274a55415f0a54137",
+      "bytes": 27276
+    },
+    {
+      "jobId": "102487492067",
+      "decodedLogSha256": "6121c466e2cbabd0c85b5cb495ac66bd566df384880a62e4b573decbfa0d68fd",
+      "bytes": 1215388
+    },
+    {
+      "jobId": "101626177157",
+      "decodedLogSha256": "8a113af0272bd4604e35931a1161e4320678fe7fe25dabd98a5905199f9264f9",
+      "bytes": 28084
+    }
+  ]
+}
