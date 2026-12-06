@@ -11,6 +11,7 @@ import {catalogBrandSelections} from '@/lib/catalog/brands';
 import {filterSelections} from '@/lib/catalog/filter-selections';
 import {CHINA_MIN_MODEL_YEAR} from "@/lib/catalog/china-year-policy";
 import {KOREA_MIN_MODEL_YEAR} from "@/lib/catalog/korea-year-policy";
+import {GEORGIA_MIN_MODEL_YEAR} from "@/lib/catalog/georgia-year-policy";
 import {JAPAN_MIN_MODEL_YEAR} from "@/lib/catalog/japan-year-policy";
 import {rememberFilterScroll,restoreFilterScroll,lockFilterScrollAnchor} from "@/lib/catalog/filter-scroll";
 import {SELECTION_EVENT,OPEN_SELECTION_FILTERS} from "@/lib/dealers/selection-share";
@@ -24,7 +25,7 @@ import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
 import {dealerBrowsingHref} from "@/lib/dealers/browsing-context";
 import { CityPickerDialog, LocationIcon } from "../home/CitySelector";
 import { useSelectedCity } from "../../lib/location/selected-city";
-import { adoptJapanCatalogCity, japanCatalogCity, persistCity, readSelectedCity } from "../../lib/location/selected-city";
+import { adoptJapanCatalogCity, japanCatalogCity, georgiaCatalogCity, persistCity, readSelectedCity } from "../../lib/location/selected-city";
 import { parseEngineCc } from "../../lib/catalog/engine-input";
 
 import { CatalogFilterUiEnhancer } from "./CatalogFilterUiEnhancer";
@@ -317,7 +318,7 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
     <div className="ac-range-fields-shell mt-2.5">
       <div className={`grid gap-3 md:grid-cols-2 xl:grid-cols-4`}>
         {filterSelections(draft.market).includes("japan")&&draft.stock!=="green"&&<div className="mb-3"><p className="mb-2 text-xs font-semibold text-[var(--ac-muted)]">Дата продажи на аукционе</p><SimpleSelect name="salePeriod" value={draft.salePeriod} placeholder="За всё время" options={[{value:"",label:"За всё время"},...AUCTION_SALE_PERIODS]} onChange={value=>setField("salePeriod",value)}/></div>}
-        <DualRange title="Год" fromName="yearFrom" toName="yearTo" fromValue={draft.yearFrom} toValue={draft.yearTo} min={!draft.market || draft.market.includes("|") || draft.market === "uae" || (draft.market === "japan" && draft.stock === "green") ? 1886 : draft.market === "china" ? CHINA_MIN_MODEL_YEAR : draft.market === "japan" ? JAPAN_MIN_MODEL_YEAR : draft.market === "korea" ? KOREA_MIN_MODEL_YEAR : new Date().getFullYear() - 6} max={new Date().getFullYear() + (!draft.market || draft.market === "uae" ? 1 : 0)} step={1} format={(value) => String(Math.round(value))} onChange={(from, to) => { setField("yearFrom", from); setField("yearTo", to); }} />
+        <DualRange title="Год" fromName="yearFrom" toName="yearTo" fromValue={draft.yearFrom} toValue={draft.yearTo} min={!draft.market || draft.market.includes("|") || draft.market === "uae" || (draft.market === "japan" && draft.stock === "green") ? 1886 : draft.market === "georgia" ? GEORGIA_MIN_MODEL_YEAR : draft.market === "china" ? CHINA_MIN_MODEL_YEAR : draft.market === "japan" ? JAPAN_MIN_MODEL_YEAR : draft.market === "korea" ? KOREA_MIN_MODEL_YEAR : new Date().getFullYear() - 6} max={new Date().getFullYear() + (!draft.market || draft.market === "uae" ? 1 : 0)} step={1} format={(value) => String(Math.round(value))} onChange={(from, to) => { setField("yearFrom", from); setField("yearTo", to); }} />
         {<DualRange title="Цена" fromName="budgetFrom" toName="budget" fromValue={draft.budgetFrom} toValue={draft.budget} min={0} max={30_000_000} step={100_000} unit=" ₽" onChange={(from, to) => { setField("budgetFrom", from); setField("budget", to); }} />}
         <DualRange title="Пробег" fromName="mileageFrom" toName="mileageTo" fromValue={draft.mileageFrom} toValue={draft.mileageTo} min={0} max={500_000} step={5_000} unit=" км" onChange={(from, to) => { setField("mileageFrom", from); setField("mileageTo", to); }} />
         <div className="min-w-0 space-y-2.5">
@@ -332,8 +333,8 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
 
 export function CatalogFilters({ initial, facets, resultCount, auctionResults=false }: { initial: Record<string, string>; facets?: Facets; resultCount?: number; auctionResults?:boolean }) {
   const dealer=useDealerBrowsing();
-  const sourceModels=auctionResults||initial.stock==="green"?facets?.models:undefined;
-  const selectedCity=useSelectedCity(japanCatalogCity("/cars",new URLSearchParams(initial).toString())??"");
+  const sourceModels=auctionResults||initial.stock==="green"||initial.market==="georgia"&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||'')?facets?.models:undefined;
+  const selectedCity=useSelectedCity(georgiaCatalogCity("/cars",new URLSearchParams(initial).toString())??japanCatalogCity("/cars",new URLSearchParams(initial).toString())??"");
   useEffect(()=>{adoptJapanCatalogCity();},[initial.market,initial.city,initial.stock]);
   const router = useRouter();
   const [pending,startTransition]=useTransition();
@@ -411,7 +412,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
       if(submitted.current===nextQuery)return;
       submitted.current=nextQuery;
       const query=new URLSearchParams(nextQuery);
-      if(draft.market==='japan'&&draft.stock==='green'&&/^gen_green_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);
+      if(draft.market==='japan'&&draft.stock==='green'&&/^gen_green_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);if(draft.market==='georgia'&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);
       const current=new URLSearchParams(window.location.search);if(current.get("selection")==="1")query.set("selection","1");
       const city=readSelectedCity();if(city)query.set("city",city);
       for(const key of ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"]) { const value=current.get(key); if(value)query.set(key,value); }
@@ -455,7 +456,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
 
   useEffect(()=>{
     if(!dealer)return;
-    const query=new URLSearchParams(catalogQuery(draft,sortKey,sortDirection));if(draft.market==='japan'&&draft.stock==='green'&&initial.preparedCut)query.set('preparedCut',initial.preparedCut);if(selectedCity)query.set('city',selectedCity);
+    const query=new URLSearchParams(catalogQuery(draft,sortKey,sortDirection));if(draft.market==='japan'&&draft.stock==='green'&&initial.preparedCut)query.set('preparedCut',initial.preparedCut);if(draft.market==='georgia'&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);if(selectedCity)query.set('city',selectedCity);
     window.dispatchEvent(new CustomEvent(SELECTION_EVENT,{detail:{dealerId:dealer.id,query:query.toString(),pending:updating,filtersOpen:mobileOpen}}));
   },[dealer?.id,draft,sortKey,sortDirection,selectedCity,updating,mobileOpen]);
   useEffect(()=>{
@@ -481,7 +482,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
     // cards while source COUNT/makes for that narrowed query returns zero.
     if(draft.market==='japan'&&draft.stock!=='green')return new URLSearchParams({market:'japan'}).toString();
     const contextDraft: FilterDraft = { ...draft, make: "", model: "" };
-    const params=new URLSearchParams(catalogQuery(contextDraft, '', 'asc'));if(draft.market==='japan'&&draft.stock==='green'&&initial.preparedCut)params.set('preparedCut',initial.preparedCut);if(initial.source&&draft.market===initial.market)params.set('source',initial.source);return params.toString();
+    const params=new URLSearchParams(catalogQuery(contextDraft, '', 'asc'));if(draft.market==='japan'&&draft.stock==='green'&&initial.preparedCut)params.set('preparedCut',initial.preparedCut);if(draft.market==='georgia'&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))params.set('preparedCut',initial.preparedCut);if(initial.source&&draft.market===initial.market)params.set('source',initial.source);return params.toString();
   }, [draft]);
   const bodyOptions = useMemo(() => catalogFilterOptions(bodies, bodies.slice(1).map(option => option.value), draft.bodyType), [activeFacets, draft.bodyType,auctionResults]);
   const fuelOptions = useMemo(() => catalogFilterOptions(fuels, fuels.slice(1).map(option=>option.value), draft.fuel), [activeFacets, draft.fuel]);
@@ -543,7 +544,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
     // the full current draft instead of letting the old URL win that race.
     const nextQuery = catalogQuery(draft, sortKey, sortDirection);
     submitted.current = nextQuery;
-    const query = new URLSearchParams(nextQuery);if(draft.market==='japan'&&draft.stock==='green'&&/^gen_green_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);if(initial.source&&draft.market===initial.market)query.set('source',initial.source);
+    const query = new URLSearchParams(nextQuery);if(draft.market==='japan'&&draft.stock==='green'&&/^gen_green_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);if(draft.market==='georgia'&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))query.set('preparedCut',initial.preparedCut);if(initial.source&&draft.market===initial.market)query.set('source',initial.source);
     if (city) query.set("city", city);
     const current = new URLSearchParams(window.location.search);if(current.get("selection")==="1")query.set("selection","1");
     for (const key of ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"]) {

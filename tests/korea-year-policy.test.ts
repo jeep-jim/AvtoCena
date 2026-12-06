@@ -31,7 +31,9 @@ test('China, Japan, other-market age and vehicle-type protections retain their b
   assert.equal(age({market:'china',year:2013},now).eligible,false);
   assert.equal(age({market:'japan',year:2008},now).eligible,true);
   assert.equal(age({market:'japan',year:2007},now).eligible,false);
-  for(const market of ['europe','georgia'])assert.equal(age({market,year:2015},now).eligible,false);
+  assert.equal(age({market:'europe',year:2015},now).eligible,false);
+  assert.equal(age({market:'georgia',year:2014},now).eligible,false);
+  assert.equal(age({market:'georgia',year:2015},now).eligible,true);
   assert.equal(catalogVehicleExcluded({market:'korea',year:2015,bodyType:'truck'}),true);
 });
 

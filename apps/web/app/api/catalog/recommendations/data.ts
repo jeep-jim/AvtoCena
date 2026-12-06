@@ -1,3 +1,5 @@
+import {georgiaLocalOfferGuard,georgiaLocalRuntimeConfigured,readLocalGeorgiaOffer} from '@/lib/catalog/georgia-local-reader';
+import {loadPreparedGeorgiaRecommendations} from '@/lib/catalog/georgia-saved-recommendations';
 import {greenLocalOfferGuard,greenLocalRuntimeConfigured,readLocalGreenOffer} from '@/lib/catalog/green-local-reader';
 import {loadPreparedGreenRecommendations} from '@/lib/catalog/green-saved-recommendations';
 import {uaeLocalOfferGuard,uaeLocalRuntimeConfigured,readLocalUaeOffer} from '@/lib/catalog/uae-local-reader';
@@ -42,6 +44,11 @@ async function bounded<T>(jobs:(()=>Promise<T>)[]):Promise<T[]> {
 export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{id:string;markets?:string[];city?:string;preparedCut?:string}):Promise<RelatedRecommendations> {
   // Only a trusted, visible current record supplies identity/provenance. The
   // browser never submits prices, source IDs, SQL, visitor IP or vehicle facts.
+  if(preparedCut?.startsWith('gen_georgia_')){
+    const scoped=georgiaLocalRuntimeConfigured()?await readLocalGeorgiaOffer(id,city,preparedCut):null;
+    if(!scoped?.offer||!georgiaLocalOfferGuard(scoped.offer))throw Error('georgia_recommendation_cut_changed');
+    return loadPreparedGeorgiaRecommendations(scoped.offer,markets);
+  }
   if(preparedCut?.startsWith('gen_green_')){
     const scoped=greenLocalRuntimeConfigured()?await readLocalGreenOffer(id,city,preparedCut):null;
     if(!scoped?.offer||!greenLocalOfferGuard(scoped.offer))throw Error('green_recommendation_cut_changed');
@@ -59,6 +66,7 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
   }
   const current=await getOfferDetailRecord(id);
   if(!current)throw Error('recommendation_offer_unavailable');
+  if(georgiaLocalOfferGuard(current))return loadPreparedGeorgiaRecommendations(current,markets);
   if(greenLocalOfferGuard(current))return loadPreparedGreenRecommendations(current,markets);
   if(uaeLocalOfferGuard(current))return loadPreparedUaeRecommendations(current,markets);
   if(koreaLocalOfferGuard(current))return loadPreparedKoreaRecommendations(current,markets);

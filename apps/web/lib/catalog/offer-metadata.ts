@@ -1,3 +1,4 @@
+import {hasPreparedGeorgiaPresentation} from './georgia-prepared-guard';
 import {socialImageMetadata,socialImageUrl} from './social-image';
 import {offerParameterDraft} from './offer-parameter-draft';
 import {sharedOfferScenario} from './shared-offer-scenario';
@@ -37,7 +38,7 @@ export async function generateOfferMetadata({params,searchParams}:{params:Promis
  if(!stored)return {title:'Автомобиль — АвтоЦена',robots:{index:false,follow:true}};
  const [display,saved,client]=await Promise.all([resolveOfferDisplay(stored,safePower,q.modificationId||''),detail.prepared?Promise.resolve(null):getSavedOfferCalculation(stored),q.calculation?getSavedOfferCalculation(stored,q.calculation):Promise.resolve(null)]);
  const explicit=q.estimate?await sharedOfferScenario(stored,q.estimate):null;
- const automatic=!(detail.prepared&&isGreenCornerOffer(stored))&&!client&&!saved&&display.sellerPricing&&!display.selectionRequired ? await sharedOfferScenario(stored,encodeShareDraft(offerParameterDraft(display.offer,display.raw))) : null;
+ const automatic=!(detail.prepared&&(isGreenCornerOffer(stored)||hasPreparedGeorgiaPresentation(stored)))&&!client&&!saved&&display.sellerPricing&&!display.selectionRequired ? await sharedOfferScenario(stored,encodeShareDraft(offerParameterDraft(display.offer,display.raw))) : null;
  const scenario=explicit||client||saved||automatic;
  const {offer,raw,pricedOffer,visibleRub,sellerPricing,selectionRequired}=display;
  const presented=presentCatalogOffer(raw);
@@ -45,6 +46,11 @@ export async function generateOfferMetadata({params,searchParams}:{params:Promis
  const title=offerShareTitle({title:presented.title,year:scenario?.draft.year||offer.year,engineCc:scenario?.draft.engineCc||offer.engineCc,fuel:scenario?.draft.fuel||offer.fuel,totalRub});
  const description=`${scenario?.draft.deliveryCity?`Доставка: ${scenario.draft.deliveryCity}. `:''}Фотографии, характеристики и состав стоимости — в карточке автомобиля.`;
  const query=new URLSearchParams();for(const key of ['calculation','powerHp','modificationId','estimate','share','dealer'] as const)if(q[key])query.set(key,q[key]!);
+ if(stored.market==='georgia'){
+  for(const key of ['market','preparedCut','city'] as const)if(q[key])query.set(key,q[key]!);
+  const prepared=detail.prepared?(stored as any).preparedGeorgiaSelection:null;
+  if(prepared){query.set('market','georgia');query.set('preparedCut',prepared.generationId);if(prepared.city)query.set('city',prepared.city);}
+ }
  if(isGreenCornerOffer(stored)){
   for(const key of ['market','preparedCut','city'] as const)if(q[key])query.set(key,q[key]!);
   const prepared=detail.prepared?(stored as any).preparedGreenSelection:null;

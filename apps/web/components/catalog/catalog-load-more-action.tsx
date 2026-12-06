@@ -29,6 +29,7 @@ export async function loadMoreCatalog(query: CatalogSearchParams, page: number, 
     throw error;
   }
   if (result.page !== page || !Array.isArray(result.items) || !(Number.isSafeInteger(result.total)||result.total===null)) throw new CatalogPageRequestError("invalid");
+  if(query.market==='georgia'&&query.preparedCut&&(result.preparedGeorgia?.generationId!==query.preparedCut||result.items.some((row:any)=>row?.market!=='georgia'||row.preparedGeorgiaSelection?.generationId!==query.preparedCut)))throw new CatalogPageRequestError('unavailable');
   if(query.market==='china'&&query.preparedCut&&(result.generationId!==query.preparedCut||result.items.some((row:any)=>row?.market!=='china'||row.preparedChinaSelection?.generationId!==query.preparedCut)))throw new CatalogPageRequestError('unavailable');
   return {incomplete:Boolean(result.partial||result.stale||result.interrupted||result.scanLimited),cards: result.items.map((offer: any) => <CatalogCard key={offer.id} offer={offer} compact dense />), ids: result.items.map((offer: any) => offer.id), total: result.total, countSummary:query.market==='japan'?(result.countSummary??null) as AjesCountSummary|null:undefined, page, generationId: result.generationId, nextCursor: typeof result.nextCursor === "string" ? result.nextCursor : result.nextCursor === null ? null : undefined, hasMore: typeof result.hasMore === "boolean" ? result.hasMore : undefined};
 }

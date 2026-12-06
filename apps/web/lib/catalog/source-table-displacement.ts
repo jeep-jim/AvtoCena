@@ -1,3 +1,4 @@
+import {georgiaPreparedOfferGuard} from './georgia-prepared-guard';
 import {greenPreparedOfferGuard} from './green-prepared-guard';
 import {applyUaeManualSpecifications} from './uae-manual-specifications';
 import type { VehicleOffer } from './types';
@@ -33,7 +34,7 @@ export function enrichOfferWithSourceTableDisplacement<T extends VehicleOffer>(o
 
 /** Prefill a pickup scenario only from an explicit total mass, never curb weight. */
 export function enrichOfferWithSourceTableParameters<T extends VehicleOffer>(input:T):T {
- const guard=greenPreparedOfferGuard(input);if(guard){guard();return input;}
+ const guard=(greenPreparedOfferGuard(input)||georgiaPreparedOfferGuard(input));if(guard){guard();return input;}
   const offer=enrichOfferWithSourceTableDisplacement(input);
   const snapshot=offer.operational?.sourceSpecifications;
   const evidence:any=offer.operational?.semanticEvidence || {};

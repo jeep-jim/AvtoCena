@@ -1,3 +1,4 @@
+import {GEORGIA_MIN_MODEL_YEAR} from './georgia-year-policy';
 import {assertCollectionEnabled} from './collection-controls';
 import { assertSourceAccess, optionalSourceDetailFailure } from "./source-access-refusal";
 import { captureSourceTable, namedTechnicalGroups } from "./source-table-capture";
@@ -339,7 +340,7 @@ export function parseAutoPapaGeorgiaListing(markup: string, pageUrl = `${BASE_UR
     const fuelTokens = [...cardText.matchAll(/\b(petrol\/gas|petrol|gasoline|diesel|hybrid|plug[- ]?in hybrid|phev|electric|ev|lpg)\b/gi)].map((match) => match[1]);
     const semanticEvidence = autoPapaSpecificationEvidence({ years: yearTokens, fuels: fuelTokens, engines: engineTokens });
     const year = semanticEvidence.year.status === "exact" ? semanticEvidence.year.value || 0 : 0;
-    if (!identity.make || !identity.model || year < 2020 || !price || price < 500 || price > 5_000_000 || NON_CAR_RE.test(`${identity.title} ${cardText}`)) continue;
+    if (!identity.make || !identity.model || year < GEORGIA_MIN_MODEL_YEAR || !price || price < 500 || price > 5_000_000 || NON_CAR_RE.test(`${identity.title} ${cardText}`)) continue;
 
     const kMileage = cardText.match(/\b([0-9]{1,3}(?:[\s,.'][0-9]{3})*|[0-9]{1,7})\s*K\.\s*km\b/i)?.[1];
     const regularMileage = cardText.match(/\b([0-9]{1,3}(?:[\s,.'][0-9]{3})*|[0-9]{1,7})\s*km\b/i)?.[1];
@@ -407,7 +408,7 @@ export class AutoPapaGeorgiaAdapter implements CatalogSourceAdapter {
     const page = Math.max(1, Number(cursor || 1));
     const url = new URL(`${BASE_URL}/en/usd/search`);
     url.searchParams.set("order", "date_desc");
-    url.searchParams.set("s[year_from]", "2020");
+    url.searchParams.set("s[year_from]", String(GEORGIA_MIN_MODEL_YEAR));
     url.searchParams.set("show_comments", "1");
     url.searchParams.set("page", String(page));
     const result = await request(url.toString());
@@ -421,7 +422,7 @@ export class AutoPapaGeorgiaAdapter implements CatalogSourceAdapter {
   mapStatus(): OfferStatus { return "active"; }
 
   normalizeOffer(raw: AutoPapaGeorgiaRow): VehicleOffer | null {
-    if (!raw?.id || !raw.make || !raw.model || raw.year < 2020 || !raw.price || !raw.detailUrl) return null;
+    if (!raw?.id || !raw.make || !raw.model || !Number.isInteger(raw.year) || raw.year < GEORGIA_MIN_MODEL_YEAR || !raw.price || !raw.detailUrl) return null;
     const now = new Date().toISOString();
     const semanticEvidence = raw.semanticEvidence || autoPapaSpecificationEvidence({ years: [String(raw.year)], fuels: raw.fuel ? [raw.fuel] : [], engines: raw.engineCc ? [`${raw.engineCc / 1_000} l`] : [] });
     const fuel = semanticEvidence.fuel.status === "exact" ? semanticEvidence.fuel.value : undefined;

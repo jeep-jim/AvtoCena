@@ -1,3 +1,4 @@
+import {GEORGIA_MIN_MODEL_YEAR} from './georgia-year-policy';
 import {assertCollectionEnabled} from './collection-controls';
 import { assertSourceAccess, optionalSourceDetailFailure } from "./source-access-refusal";
 import { captureSourceTable, namedTechnicalGroups } from "./source-table-capture";
@@ -304,7 +305,7 @@ export function parseMyAutoListingMarkup(markup: string, pageUrl: string): MyAut
     const title = [...entry.titles].sort((left, right) => right.length - left.length)[0] || "";
     const { make, model } = deriveMakeModel(title);
     const year = Number(text.match(/\b(19\d{2}|20\d{2})\s*(?:წ|year)?\b/i)?.[1]);
-    if (!year || year < 2020) continue;
+    if (!year || year < GEORGIA_MIN_MODEL_YEAR) continue;
     const numberTokens = [...text.matchAll(/(?:^|\s)([0-9]{1,3}(?:[ ,][0-9]{3})+|[0-9]{4,6})(?=\s|$)/g)]
       .map((match) => integer(match[1]))
       .filter((value): value is number => Boolean(value && value !== year && value > 2_999 && value < 2_000_000));
@@ -368,7 +369,7 @@ export class MyAutoListAdapter implements CatalogSourceAdapter {
   mapStatus(): OfferStatus { return "active"; }
 
   normalizeOffer(raw: MyAutoListRow): VehicleOffer | null {
-    if (!raw?.id || !raw.make || !raw.model || !raw.year || raw.year < 2020 || !raw.price || !raw.detailUrl) return null;
+    if (!raw?.id || !raw.make || !raw.model || !Number.isInteger(raw.year) || raw.year < GEORGIA_MIN_MODEL_YEAR || !raw.price || !raw.detailUrl) return null;
     const now = new Date().toISOString();
     const evidence = myAutoListingSpecificationEvidence(raw);
     const exactFuel = evidence.fuel.status === "exact" ? evidence.fuel.value : undefined;

@@ -15,6 +15,13 @@ export function preparedGreenShareContext(pathname:string,market:unknown,prepare
     ?{market:'green',preparedCut}:null;
 }
 
+/** Georgia's stable source hash and saved generation remain paired in a share. */
+export function preparedGeorgiaShareContext(pathname:string,market:unknown,preparedCut:unknown){
+  return /^\/cars\/offer\/(?:[a-f0-9]{24}|[A-Za-z0-9_-]+--[a-f0-9]{24})(?:\/[A-Za-z0-9_-]{1,160})?$/.test(pathname)
+    &&market==='georgia'&&typeof preparedCut==='string'&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(preparedCut)
+    ?{market:'georgia',preparedCut}:null;
+}
+
 /** Shared by HTML metadata, native share and clipboard text. Never invent missing specs/prices. */
 export function offerShareTitle(input:{title:string;year?:unknown;engineCc?:unknown;fuel?:unknown;totalRub?:unknown}) {
   const positive=(v:unknown)=>Number.isFinite(Number(v))&&Number(v)>0?Number(v):0;
@@ -29,6 +36,8 @@ export function offerShareUrl(locationUrl:string,canonical:string|null,version?:
   if(target.origin!==current.origin)target.href=current.origin+current.pathname;
   target.search='';target.hash='';
   for(const key of ['calculation','powerHp','modificationId','estimate','share','dealer']){const value=current.searchParams.get(key);if(value)target.searchParams.set(key,value);}
+  const georgia=preparedGeorgiaShareContext(target.pathname,current.searchParams.get('market'),current.searchParams.get('preparedCut'));
+  if(georgia)for(const [key,value] of Object.entries(georgia))target.searchParams.set(key,value);
   const green=preparedGreenShareContext(target.pathname,current.searchParams.get('market'),current.searchParams.get('preparedCut'));
   if(green)for(const [key,value] of Object.entries(green))target.searchParams.set(key,value);
   const city=offerShareCity(current.searchParams.get('city'));if(city)target.searchParams.set('city',city);

@@ -1,3 +1,4 @@
+import {georgiaPreparedOfferGuard} from './georgia-prepared-guard';
 import {greenPreparedOfferGuard} from './green-prepared-guard';
 import {publicationWithdrawn} from './publication-policy';
 import {AsyncLocalStorage} from 'node:async_hooks';
@@ -50,7 +51,7 @@ export function editorialHidden(offer:Identity,index=context.getStore()){
 }
 export function editorialHasHidden(market?:string){return editorialEntries().some(e=>e.status!=='visible'&&(!market||market==='any'||e.market===market));}
 export function applyCatalogEditorial<T extends Identity>(offer:T,index=context.getStore()):T{
- const prepared=greenPreparedOfferGuard(offer);if(prepared){prepared();return offer;}
+ const prepared=(greenPreparedOfferGuard(offer)||georgiaPreparedOfferGuard(offer));if(prepared){prepared();return offer;}
  const entry=matchingEditorial(offer,index);if(!entry)return offer;
  return {...applyCatalogEditorialPrice(applyCatalogEditorialSpecifications(offer,index),index),...(entry.title?{editorialTitle:entry.title}:{}),...(entry.photos?{
   cardImageUrl:entry.photos[0],images:entry.photos.map((url,i)=>({id:`editorial-${i}`,url,mimeType:'image/webp',size:0})),
@@ -70,7 +71,7 @@ export function applyCatalogEditorialPrice<T extends Identity>(offer:T,index=con
   calculationSnapshot:undefined} as T;
 }
 export function applyCatalogEditorialSpecifications<T extends Identity>(offer:T,index=context.getStore()):T{
- const prepared=greenPreparedOfferGuard(offer);if(prepared){prepared();return offer;}
+ const prepared=(greenPreparedOfferGuard(offer)||georgiaPreparedOfferGuard(offer));if(prepared){prepared();return offer;}
  const specifications=matchingEditorial(offer,index)?.specifications;
  return specifications&&Object.keys(specifications).length?{...offer,...specifications,editorialSpecifications:specifications}:offer;
 }

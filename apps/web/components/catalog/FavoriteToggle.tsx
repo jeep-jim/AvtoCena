@@ -8,6 +8,8 @@ export type FavoriteSnapshot = {
   fuel?: string; powertrainKind?: string;
   id: string;
   sourceId?: string; offerType?: string;
+  preparedGeorgiaSelection?: {version:1;generationId:string;city?:string};
+  preparedGeorgiaCityPrices?: {version:1;generationId:string;baseRub:number|null;values:Record<string,number|null>;quoteStatuses:Record<string,string>};
   preparedGreenSelection?: {version:1;generationId:string;city?:string};
   preparedGreenCityPrices?: {version:1;generationId:string;baseRub:number|null;values:Record<string,number|null>;quoteStatuses:Record<string,string>};
   dealerId?: string; dealerName?: string;

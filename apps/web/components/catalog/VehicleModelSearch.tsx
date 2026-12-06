@@ -241,7 +241,7 @@ export function VehicleModelSearch({
   const japaneseAuctions=contextual&&sourceMarket==='japan'&&sourceStock!=='green';
   const supplierKey=JSON.stringify([sourceMarket,sourceStock,make,Boolean(sourceItems)]);
   const supplierSearches=supplierResult.key===supplierKey?supplierResult.searches:[];
-  const sourceOnly=japaneseAuctions||Boolean(sourceItems)&&sourceStock==='green';
+  const sourceOnly=japaneseAuctions||Boolean(sourceItems)&&(sourceStock==='green'||sourceMarket==='georgia');
   const sourceSearch=useMemo(()=>sourceItems?createModelSuggestionSearch({version:1,brands:[],models:sourceItems.map(item=>[item.make,item.model,item.aliases||[],1])}):null,[sourceItems]);
   const items=useMemo(()=>{
     // A Japanese auction option must come from this source's directory or an
@@ -299,7 +299,7 @@ export function VehicleModelSearch({
   useEffect(()=>{
     setSupplierResult(current=>japaneseAuctions&&current.key===supplierKey?current:{key:supplierKey,searches:[],complete:false});
     setSupplierError(false);setSupplierLoading(0);
-    if(!contextual||!open||sourceStock==='green')return;
+    if(!contextual||!open||sourceStock==='green'||sourceMarket==='georgia'&&sourceItems)return;
     const markets=modelDirectoryMarkets(sourceMarket,make,Boolean(sourceItems));
     let cancelled=false;setSupplierLoading(markets.length);
     // Each directory can extend the picker immediately, independently of peers.

@@ -1,3 +1,4 @@
+import {georgiaPreparedOfferGuard} from './georgia-prepared-guard';
 import {greenPreparedOfferGuard} from './green-prepared-guard';
 import {hasAstraPower30Evidence,astraOfferIdentity} from '../encyclopedia/astra-power30-evidence';
 import { restoreSourceModelName } from "./source-model-name";
@@ -342,7 +343,7 @@ async function applyDisplayIdentity<T extends DisplayCarrier>(offer: T): Promise
 /** A verified presentation rename retains the same car and technical inputs.
  * Rebind only here, after the existing display resolver has chosen the name. */
 export async function applyEncyclopediaDisplayIdentity<T extends DisplayCarrier>(offer:T):Promise<T & {encyclopediaDisplayIdentity?:DisplayIdentity}>{
- const prepared=greenPreparedOfferGuard(offer);if(prepared){prepared();return offer;}
+ const prepared=(greenPreparedOfferGuard(offer)||georgiaPreparedOfferGuard(offer));if(prepared){prepared();return offer;}
  const result=await applyDisplayIdentity(offer);
  if(hasAstraPower30Evidence(offer)&&astraOfferIdentity(result)!==astraOfferIdentity(offer)
   &&astraOfferIdentity({...result,make:offer.make,model:offer.model})===astraOfferIdentity(offer)){
