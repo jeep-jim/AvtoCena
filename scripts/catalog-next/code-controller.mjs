@@ -7,6 +7,7 @@ import {isJapanDetailFilterStabilityProfile, JAPAN_DETAIL_FILTER_STABILITY_EXACT
   JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS} from './japan-detail-filter-stability-code-scope.mjs';
 import {randomBytes} from 'node:crypto';
 import {types} from 'node:util';
+import {checkedChinaImageStorageFailure} from './image-storage.mjs';
 import {createChinaState, createChinaStateStorage, validateChinaCodeTransition,
   validateChinaGenerationReference, inspectChinaPublicationState, checkedChinaStateStorageFailure} from './china-state.mjs';
 import {checkedServerSpeedReport, checkedHomePhaseTimingReport, checkedJapanServerTimingObservation,
@@ -339,6 +340,12 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     Object.assign(report, {errorCode: originalFailure, finishedAt: at()});
     const storageFailure = storageFailureEvidence(error);
     if (storageFailure) report.stateStorageFailure = storageFailure;
+    try {
+      const descriptor = error && typeof error === 'object' && !types.isProxy(error)
+        ? Object.getOwnPropertyDescriptor(error, 'imageStorageFailure') : undefined;
+      if (descriptor && Object.hasOwn(descriptor, 'value'))
+        report.imageStorageFailure = checkedChinaImageStorageFailure(descriptor.value);
+    } catch {}
     try { if (error?.serverSpeed !== undefined) report.serverSpeedFailure = checkedServerSpeedReport(error.serverSpeed); } catch {}
     try { if (error?.homePhaseTiming !== undefined)
       report.homePhaseTiming = checkedHomePhaseTimingReport(error.homePhaseTiming, {runtimeSha: plan.runtimeSha, nonce}); } catch {}

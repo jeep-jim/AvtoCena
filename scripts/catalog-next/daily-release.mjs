@@ -34,7 +34,7 @@ import {types} from 'node:util';
 import {verifyFrozenSpeedBaselines} from '../verify-frozen-speed-baselines.mjs';
 import {verifyServingCompatibility, servingPricingCompatibilityPassed} from './serving-compatibility.mjs';
 import {createPrivateChinaGenerationStorage} from './generation-storage.mjs';
-import {createPrivateChinaImageStorage} from './image-storage.mjs';
+import {createPrivateChinaImageStorage, checkedChinaImageStorageFailure} from './image-storage.mjs';
 import {restorePrivateChinaGeneration} from './private-generation.mjs';
 import {openChinaSshSession, checkedServerSpeedReport, checkedHomePhaseTimingReport, checkedJapanServerTimingObservation,
   checkedTerminalAppImageCleanupReport, terminalAppImageCleanupPending,
@@ -1074,6 +1074,12 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
       // Optional public observations must survive normalization without ever
       // replacing the gate failure or changing the rollback path.
       try { failure.stateStorageFailure = checkedChinaStateStorageFailure(error?.stateStorageFailure); } catch {}
+      try {
+        const descriptor = error && typeof error === 'object' && !types.isProxy(error)
+          ? Object.getOwnPropertyDescriptor(error, 'imageStorageFailure') : undefined;
+        if (descriptor && Object.hasOwn(descriptor, 'value'))
+          failure.imageStorageFailure = checkedChinaImageStorageFailure(descriptor.value);
+      } catch {}
       try { if (error?.serverSpeed !== undefined) failure.serverSpeed = checkedServerSpeedReport(error.serverSpeed); } catch {}
       try { if (error?.homePhaseTiming !== undefined)
         failure.homePhaseTiming = checkedHomePhaseTimingReport(error.homePhaseTiming, {runtimeSha: candidate.runtimeSha, nonce}); } catch {}

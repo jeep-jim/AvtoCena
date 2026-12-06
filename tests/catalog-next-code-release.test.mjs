@@ -645,6 +645,47 @@ test('CRM boundary failure cannot produce ACCEPTED: ' + crmPhoto + '/' + failure
   await stage.close();
 });
 
+test('typed image upload failure survives both release wrappers without exposing private fields or evaluating accessors', async t => {
+  for (const mode of ['valid', 'extra', 'cause', 'getter', 'proxy']) {
+    const f = await fixture(t), token = 'b'.repeat(32), storage = memoryStorage(f.previous);
+    const diagnostic = {version: 1, kind: 'china-image-storage-failure-v1', method: 'PUT',
+      target: 'image', part: 'object', phase: 'headers', cause: 'ECONNRESET'};
+    let evaluated = 0;
+    const sourceError = Object.assign(Error('china_image_storage_transport'), {
+      imageStorageFailure: {...diagnostic}, rawOutput: 'PRIVATE_RAW_OUTPUT'});
+    if (mode === 'extra') sourceError.imageStorageFailure.privateUrl = 'PRIVATE_URL';
+    if (mode === 'cause') sourceError.imageStorageFailure.cause = 'PRIVATE_MESSAGE';
+    if (mode === 'getter') Object.defineProperty(sourceError, 'imageStorageFailure', {
+      get() { evaluated++; throw Error('PRIVATE_GETTER'); }});
+    if (mode === 'proxy') sourceError.imageStorageFailure = new Proxy(diagnostic, {
+      ownKeys() { evaluated++; throw Error('PRIVATE_PROXY'); }});
+    f.flags.afterImageStage = () => { throw sourceError; };
+    let stageError;
+    await assert.rejects(runChinaCodeCycle({
+      plan: {version: 1, market: 'china', minimumYear: 2014, runtimeSha: nextSha,
+        retainedRuntime: oldSha, pricingRuntimeSha: pricingSha},
+      imageId: f.candidate.imageId, invocation: {version: 1, sourceSha: '9'.repeat(40)},
+      owner: {runId: '200', attempt: '1', revision: '9'.repeat(40)}, nonce: token, storage,
+      now: () => acceptedAt, scheduleHeartbeat: () => () => {},
+      async stageCodeRelease(input) {
+        try { return await f.release.stageCodeRelease(input); }
+        catch (error) { stageError = error; throw error; }
+      },
+      recoverRelease: async () => assert.fail('a failed upload creates no publication reservation'),
+    }), error => {
+      const expected = mode === 'valid' ? diagnostic : undefined;
+      assert.equal(error.message, sourceError.message); assert.equal(error.report.errorCode, sourceError.message);
+      assert.deepEqual(stageError.imageStorageFailure, expected);
+      assert.deepEqual(error.report.imageStorageFailure, expected);
+      assert.equal(error.report.published, false); assert.equal(error.report.leaseReleased, true);
+      assert.equal(evaluated, 0); assert.doesNotMatch(JSON.stringify(error.report), /PRIVATE/); return true;
+    });
+    assert.deepEqual(await storage.read('accepted'), f.previous); assert.equal((await storage.read('intent')).found, false);
+    assert.equal(f.calls.includes('start'), false); assert.equal(f.calls.includes('switch'), false);
+    assert.equal(f.imageCalls.filter(name => name === 'stage').length, 1);
+  }
+});
+
 for (const mode of ['valid', 'missing', 'private-speed', 'private-timing', 'wrong-runtime', 'wrong-nonce',
   'speed-getter', 'timing-getter']) {
   test('failed server gate survives both code release wrappers: ' + mode, async t => {
