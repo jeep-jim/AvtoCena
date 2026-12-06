@@ -10,9 +10,12 @@ on:
       - 'scripts/catalog-next/europe-saved-source.mjs'
       - 'scripts/catalog-next/europe-saved-normalizer.ts'
       - 'scripts/catalog-next/europe-prepare-saved-batch.ts'
+      - 'scripts/catalog-next/europe-prepare-saved-pages.ts'
       - 'tests/catalog-next-europe-source-contract.test.mjs'
       - 'tests/catalog-next-europe-pricing-context.*.mjs'
       - 'tests/catalog-next-europe-prepare-saved-batch.*'
+      - 'tests/catalog-next-europe-prepare-saved-pages.*'
+      - 'tests/helpers/europe-saved-pages-fixture.mjs'
       - '.github/operations/catalog-next/europe-source-policy.json'
       - '.github/workflows/verify-europe-source-foundation.yml'
 permissions:
@@ -47,4 +50,5 @@ jobs:
             tests/catalog-next-europe-source-contract.test.mjs \
             tests/catalog-next-europe-pricing-context.test.mjs \
             tests/catalog-next-europe-pricing-context.check.mjs \
-            tests/catalog-next-europe-prepare-saved-batch.check.mjs
+            tests/catalog-next-europe-prepare-saved-batch.check.mjs \
+            tests/catalog-next-europe-prepare-saved-pages.check.mjs

@@ -148,6 +148,7 @@ test('ordinary object configuration reads one explicit synthetic setting through
 test('unknown storage reads, query variants, writes and missing synthetic authentication remain failed diagnostics',async t=>{
   for(const [name,request,counter]of [
     ['unknown key',{relative:'/green-fixture/auth/PRIVATE_SYNTHETIC_USER.json'},'unexpectedReads'],
+    ['native Green layout saved-calculation read',{relative:'/green-fixture/offer-calculations/'+createHash('sha256').update('green-27').digest('hex')+'.json'},'unexpectedReads'],
     ['query variant',{relative:'/green-fixture/settings/public-features.json?list-type=2'},'unexpectedReads'],
     ['write',{method:'PUT'},'deniedMethods'],
     ['missing synthetic signature',{headers:{authorization:''}},'invalidAuthentication']

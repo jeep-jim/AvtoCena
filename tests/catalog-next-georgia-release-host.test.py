@@ -237,7 +237,7 @@ class GeorgiaReleaseHostTests(unittest.TestCase):
         return {'speedBase64':base64.b64encode(raw).decode(),'detailsBase64':base64.b64encode(host.json_bytes(details)).decode()},details
 
     def test_bound_source_pricing_and_fixture_proofs_reject_changed_bytes_or_missing_market_preservation(self):
-        self.assertTrue(host.georgia_local_binding_ready());self.assertEqual(len(host.GEORGIA_LOCAL_CODE_FILES),69)
+        self.assertTrue(host.georgia_local_binding_ready());self.assertEqual(len(host.GEORGIA_LOCAL_CODE_FILES),72)
         self.assertTrue(host.georgia_local_plan(self.plan));self.assertTrue(host.georgia_local_source_passed(host.GEORGIA_LOCAL_EXACT_SOURCE_PROOF,self.plan))
         for fields in ({'runtimeSha':'0'*40},{'retainedRuntime':'f'*40},{'runtimeFiles':[]},{'countAcceptance':'invented'}):
             self.assertFalse(host.georgia_local_plan({**self.plan,**fields}))
@@ -247,7 +247,7 @@ class GeorgiaReleaseHostTests(unittest.TestCase):
             **{key:True for key in ('formulasUnchanged','chinaPricingUnchanged','koreaPricingUnchanged','uaePricingUnchanged','greenPricingUnchanged','encyclopediaBytesPreserved')}}
         proof={'georgiaLocalPricingProjection':projection,'protectedPricingPathsUnchanged':False,'otherProtectedPricingPathsUnchanged':True,
             'runtimeSha':self.plan['runtimeSha'],'runtimeTree':self.plan['runtimeTree'],'pricingRuntimeSha':'64c6338e0db23c8999096bceefbf113c0136fe15',
-            'pricingRuntimeTree':'d2fc1f171316bfb0dc76f09e90409d4d7336f6b3','retainedPricingToServingDiffSha256':'666e96d6d6032bb407fa087014fd8d91ddd08d1607c0c0cbb2610a251554a0ca'}
+            'pricingRuntimeTree':'d2fc1f171316bfb0dc76f09e90409d4d7336f6b3','retainedPricingToServingDiffSha256':'4d74bc26bc0c756384c6a0c4c055b0959c188e1384c075fc54676a5f40ba6957'}
         self.assertTrue(host.serving_pricing_compatibility_passed(proof,self.plan))
         self.assertFalse(host.serving_pricing_compatibility_passed({**proof,
             'retainedPricingToServingDiffSha256':'2ce15638a88c834052e6f8ffd76078cb296289c8bd7ddaabb4feacbf61807846'},self.plan))

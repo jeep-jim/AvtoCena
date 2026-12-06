@@ -43,7 +43,7 @@ if (!georgiaLocalBindingReady()) {
 test('Georgia source profile binds the direct accepted Green successor and exact reviewed files',()=>{
  assert.equal(georgiaLocalBindingReady(),true);assert.equal(isGeorgiaLocalProfile(plan()),true);
  assert.equal(checkedCatalogCodeScope(plan()),GEORGIA_LOCAL_CODE_SCOPE);
- assert.equal(GEORGIA_LOCAL_RETAINED_RUNTIME,'a467843ad68b9fe834b66cb6c46bbfa8975931ee');
+ assert.equal(GEORGIA_LOCAL_RETAINED_RUNTIME,'b638952e1c32255b2aa44999894c4712532cdafb');
  assert.equal(isGreenLocalProfile(GEORGIA_LOCAL_RETAINED_SERVING_PLAN),true);
  assert.equal(hash(JSON.stringify(GEORGIA_LOCAL_REVIEWED_FILES)),GEORGIA_LOCAL_EXACT_SOURCE_PROOF.manifestSha256);
  assert.deepEqual(GEORGIA_LOCAL_PROTECTED_EXCEPTIONS,['apps/web/lib/encyclopedia/calculation-index.ts']);

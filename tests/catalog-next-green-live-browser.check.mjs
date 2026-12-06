@@ -1,9 +1,9 @@
-/** The real controller observer against exact B4 Next routes and Chromium.
+/** The real controller observer against exact reviewed Next routes and Chromium.
  * All data is synthetic, all sockets are loopback-only, and only the public
  * origin is translated to the isolated local server. HTML/JSON/JS bodies and
  * the observer's request fence, counters, deadlines and predicates are intact.
  * Development is the default. The standalone production diagnostic builds
- * exact B4 once and starts that same build with each synthetic generation.
+ * the exact runtime once and starts that same build with each synthetic generation.
  * Neither mode is production acceptance or a deployed request-count claim. */
 import './helpers/korea-local-fullpage-network.mjs';
 import assert from 'node:assert/strict';
@@ -250,6 +250,9 @@ async function observe(origin,target,name){
     assert.deepEqual(trace.initialViewport,{width:390,height:1000});assert.deepEqual(trace.resizes,[{width:1440,height:1000}]);
     const populated=name!=='empty';
     assert.equal(trace.goto.length,1);assert.deepEqual(trace.goto.map(row=>row.width),[390]);
+    assert.equal(trace.documents,1,'hydrated controls, links and Back preserve the document');
+    assert.equal(result.emptyFilterChanges,populated?0:2);assert.equal(result.emptyFilterHttpFailures,0);
+    if(!populated)need(result.emptyFilterHttpResponses>=1,'empty_filter_http_evidence');
     assert.equal(result.detailClickAttempts,populated?2:0);assert.equal(result.detailHttpFailures,0);
     if(populated){need(result.detailHttpResponses>=1,'detail_http_evidence');assert.equal(trace.documents,1,'real Next Link and Back must preserve the document');}
     need(result.siteRequests<=256&&result.apiRequests<=32&&result.elapsedMs<=240000,'observer_bounds');
@@ -260,7 +263,8 @@ async function observe(origin,target,name){
     return {name,passed:true,emptyComplete:result.emptyComplete,detailCase:result.detailCase,siteRequests:result.siteRequests,
       apiRequests:result.apiRequests,elapsedMs:result.elapsedMs,catalogPage:result.catalogPage,
       detailClickAttempts:result.detailClickAttempts,detailHttpResponses:result.detailHttpResponses,
-      detailHttpFailures:result.detailHttpFailures,browserRequests:result.browserRequests,trace};
+      detailHttpFailures:result.detailHttpFailures,emptyFilterChanges:result.emptyFilterChanges,
+      emptyFilterHttpResponses:result.emptyFilterHttpResponses,emptyFilterHttpFailures:result.emptyFilterHttpFailures,browserRequests:result.browserRequests,trace};
   }catch(error){report.failedCase={name,trace};throw error;}
   finally{delete globalThis[Symbol.for(key)];await browser?.close().catch(()=>{});browser=null;}
 }

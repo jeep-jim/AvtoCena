@@ -114,6 +114,39 @@ for(const market of ['green','georgia']){
   assert.equal(f.events.slice(afterAcceptance).some(row=>row.operation==='openHost'),false);
   assert.deepEqual(f.counts(),{prepares:1,restores:0});
  }));
+ test(`${market}: a reviewed serving replacement reuses a prepared bootstrap without changing its source or pricing reference`,async()=>fixture(market,async f=>{
+  f.candidate.runtimeSha=f.input.plan.retainedRuntime;
+  const staged=await runParserMarketCycle(f.input);
+  assert.equal(staged.status,'prepared_for_code_release');
+  const preparedIntent=await f.state.read('intent'),preparedPointer=f.pointer();
+  const replacement={...f.input,plan:{...f.input.plan,runtimeSha:'e'.repeat(40)},
+   prepareGeneration:()=>assert.fail('replacement must not collect or reprice'),
+   restoreGeneration:()=>assert.fail('already installed bootstrap must not be restored')};
+  assert.notEqual(replacement.plan.runtimeSha,f.input.plan.runtimeSha);
+  const resumed=await runParserMarketCycle(replacement);
+  assert.equal(resumed.status,'prepared_for_code_release');assert.equal(resumed.runtimeSha,replacement.plan.runtimeSha);
+  assert.equal(resumed.published,false);assert.equal(resumed.leaseReleased,true);
+  assert.deepEqual(await f.state.read('intent'),preparedIntent);assert.deepEqual(f.pointer(),preparedPointer);
+  await assert.rejects(runParserMarketCycle({...replacement,finalize:true}),error=>{
+   assert.equal(error.message,'parser_cycle_finalize_runtime_pending');
+   assert.equal(error.report.published,false);assert.equal(error.report.leaseReleased,true);return true;
+  });
+  assert.equal((await f.state.read('accepted')).found,false);
+  f.setRuntime(replacement.plan.runtimeSha);
+  const deferred=await runParserMarketCycle({...replacement,scheduled:true});
+  assert.equal(deferred.status,'awaiting_initial_finalization');assert.equal(deferred.published,false);
+  assert.deepEqual(await f.state.read('intent'),preparedIntent);
+  const beforeFinalize=f.events.length,accepted=await runParserMarketCycle({...replacement,finalize:true});
+  assert.equal(accepted.status,'accepted');assert.equal(accepted.published,true);assert.equal(accepted.leaseReleased,true);
+  assert.equal(accepted.runtimeSha,replacement.plan.runtimeSha);
+  assert.deepEqual((await f.state.read('accepted')).value.current,preparedIntent.value.candidate);
+  assert.equal((await f.state.read('accepted')).value.current.runtimeSha,f.input.plan.retainedRuntime);
+  assert.deepEqual(f.pointer(),preparedPointer);assert.deepEqual(f.counts(),{prepares:1,restores:0});
+  const hostCalls=f.events.slice(beforeFinalize).filter(row=>row.operation==='host');
+  assert.deepEqual(hostCalls.map(row=>row.method),['observe','verify_reference']);
+  assert.equal(hostCalls[1].params.runtimeSha,replacement.plan.runtimeSha);
+  assert.deepEqual(hostCalls[1].params.generation,pair(preparedIntent.value.candidate));
+ }));
  test(`${market}: a failed initial host stage restores the exact saved candidate without preparing or collecting again`,async()=>fixture(market,async f=>{
   f.hooks.host=method=>{if(method==='init')throw Error('parser_host_fixture_stage_failure');};
   await assert.rejects(runParserMarketCycle(f.input),/stage_failure/);

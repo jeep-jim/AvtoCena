@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "kind": "parser-empty-filter-observer-evidence-v1",
+  "preparedAt": "2026-12-06T09:45:15+00:00",
+  "behavior": "Use existing hydrated controls. Mobile fills the year and clicks Show cars: pointer blur and sheet close occur before the ordinary delayed router.push. Desktop uses the visible field and Tab. Require exact city/cut/filter URL and actual GET200 HTML/RSC. After both the filter and each single Back, require the persistent form to settle with the expected hidden year, generation/manifest/count and no cards. Do not click the hidden desktop expansion button.",
+  "boundaries": {
+    "siteRequestLimit": 256,
+    "apiRequestLimit": 32,
+    "elapsedLimitMs": 240000,
+    "extraBackAttempts": 0,
+    "fallbackGoto": false,
+    "runtimeChangedByObserverPatch": false,
+    "productionObjectFixtureChanged": false,
+    "responseBodySubstitutionsAdded": false,
+    "productionAcceptance": false
+  },
+  "observedProductionFailure": "2026-12-06-prepared-city-context.json",
+  "observedNativeReportSha256": "ff1bb69a0f8c14ff24d9bb589baf62dea1cef84e42287b75804c5793ddaa9744",
+  "syntheticModel": "Green49static+4background per document; Georgia52static per document. These are explicit controlled pressure models, not measured new production request counts.",
+  "greenNarrowControllerHelperTransport": {
+    "passed": 51,
+    "failed": 0
+  },
+  "sourceReview": "Root and Europe reviewed the exact OverlayBackHistory, CatalogFilters and sidebar CSS; both final observer and harness changes have independent source review.",
+  "nextRequired": "Exact selected runtime native CI and one genuine production-build browser diagnostic; then code release and explicit market finalization.",
+  "preOverlayLocalCases": [
+    {
+      "market": "green",
+      "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+      "runtimeTree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+      "casesPassed": 61,
+      "realSavedReader": true,
+      "realBrowser": false,
+      "flowReport": {
+        "bytes": 46850,
+        "sha256": "49dcde2464f329fef41ea9596d28daac3e66193808b1a7fd0dc0e5313258b291"
+      },
+      "oldControlReport": {
+        "bytes": 1477,
+        "sha256": "ac3239501914663a5362276f7eabf455d8b12419e765e827c18f3a153b7be0a8"
+      },
+      "syntheticComparison": {
+        "scenario": "empty-production-shaped-pressure",
+        "oldSiteRequests": 256,
+        "oldDocuments": 5,
+        "oldFailure": {
+          "version": 1,
+          "kind": "green-local-browser-failure-v1",
+          "phase": "back",
+          "viewport": 1440,
+          "errorCode": "green_local_live_budget"
+        },
+        "newSiteRequests": 63,
+        "newApiRequests": 6,
+        "newDocuments": 1
+      }
+    },
+    {
+      "market": "georgia",
+      "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+      "runtimeTree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
+      "casesPassed": 61,
+      "realSavedReader": true,
+      "realBrowser": false,
+      "flowReport": {
+        "bytes": 51079,
+        "sha256": "f422bb5cd79e1362b619a2f10b36574c7b5901a00dcb5b06768a3f082f2155b1"
+      },
+      "oldControlReport": {
+        "bytes": 1460,
+        "sha256": "b43103efbd2da9a0edc54a8f47d4dbfda94e6f23393cdad758e6cc60cab621f0"
+      },
+      "syntheticComparison": {
+        "scenario": "empty-asset-pressure",
+        "oldSiteRequests": 256,
+        "oldDocuments": 5,
+        "oldFailure": {
+          "version": 1,
+          "kind": "georgia-local-browser-failure-v1",
+          "phase": "back",
+          "viewport": 1440,
+          "errorCode": "georgia_local_live_budget"
+        },
+        "newSiteRequests": 62,
+        "newApiRequests": 6,
+        "newDocuments": 1
+      }
+    }
+  ],
+  "preOverlayReviewedFiles": [
+    {
+      "path": "scripts/catalog-next/green-local-live.mjs",
+      "sha256": "cddcc66a33adc45ad56e6b018057373525a3d1e75f489e399ee04d8a9245f20e"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-local-live.mjs",
+      "sha256": "ab18e09f2f4eb4667862ca35361f78136fd27c647ea4b173cef6bc5194b1fb4e"
+    },
+    {
+      "path": "tests/catalog-next-green-live-runtime.check.mjs",
+      "sha256": "f139198d297a13818897da205e1f1414aa7d2fc5eb684d663d269446a057ff15"
+    },
+    {
+      "path": "tests/catalog-next-georgia-live-flow-runtime.check.mjs",
+      "sha256": "647163e85aebc7d0888d362ce7c424538541437d766bd4d49c7d5d5725bf51e7"
+    },
+    {
+      "path": "tests/catalog-next-green-live-browser.check.mjs",
+      "sha256": "cf51e9e332c3aca0b83a753b78a5ee3a252702c0a78c48e23e55e241a88d7b4a"
+    },
+    {
+      "path": "tests/catalog-next-green-production-browser.check.mjs",
+      "sha256": "299e6d37ab23b678bee443533b1e938003874ffd3c358ed88d37217d23a966ef"
+    }
+  ],
+  "localCases": [
+    {
+      "market": "green",
+      "reviewedLocalCommit": "3165c021dc59eda94167b457c965e0cdb0c2ee9d",
+      "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+      "runtimeTree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+      "casesPassed": 74,
+      "flowReport": {
+        "bytes": 56970,
+        "sha256": "85f016e800521e0f8b15fc9f393ff5e5c4aa2113848175caae267ff1464ab9ef"
+      },
+      "oldOverlayControl": {
+        "bytes": 1416,
+        "sha256": "455a636e238dc02a0469693e6e0043d90510f81620ce7f24fe9831e0df5e68b8",
+        "outcome": "Actual previous observer fails at the one mobile Back; applying while the sheet is open leaves the filtered URL in history."
+      }
+    },
+    {
+      "market": "georgia",
+      "reviewedLocalCommit": "eaf8a0a11113dfc55562699f2873102d0628ce5e",
+      "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+      "runtimeTree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
+      "casesPassed": 97,
+      "flowReport": {
+        "bytes": 108466,
+        "sha256": "9a17888c8e36146edfa873b7da1de7fa4c43c01865331e255b888e998f0b9524"
+      },
+      "oldOverlayControl": {
+        "bytes": 1834,
+        "sha256": "2480b2dc8844743b3b705a0c542709f6116cc83875c6266700176a1f81ac787e",
+        "outcome": "Actual previous observer fails at the one mobile Back; applying while the sheet is open leaves the filtered URL in history."
+      }
+    }
+  ],
+  "mergedAt": "2026-12-06T09:55:42+00:00",
+  "reviewedFiles": [
+    {
+      "path": "scripts/catalog-next/green-local-live.mjs",
+      "sha256": "06839a82b2b219a4a4887fc136d9b870abddde5f49e47f1b35020f2362da197e"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-local-live.mjs",
+      "sha256": "d7a3d6577e1d33801b7679b33f2df0ca6e21b7771855d4fad78e1f5cbad58df6"
+    },
+    {
+      "path": "tests/catalog-next-green-live-runtime.check.mjs",
+      "sha256": "7a55b39ba095b6c86c470154b7b1d1eedda2a64dc88cfd6a01e6b008ed8a4555"
+    },
+    {
+      "path": "tests/catalog-next-georgia-live-flow-runtime.check.mjs",
+      "sha256": "70f2163d1268a8dc209fb4d426bdf888162141278dc4ea5099ee086969347b70"
+    },
+    {
+      "path": "tests/catalog-next-green-live-browser.check.mjs",
+      "sha256": "52016b38f8ad66a256e4a265e507f6699f66d398f4d7cd8b006911df4784991b"
+    },
+    {
+      "path": "tests/catalog-next-green-production-browser.check.mjs",
+      "sha256": "20d438211d3730e7220d7e494ea0ad2b837c22ee3b225b55dd8441dd4a031a8f"
+    }
+  ],
+  "externalProduction3": {
+    "runId": 47634848348,
+    "jobId": 146035491040,
+    "controllerSha": "45c3297369cde1f3c3bc17ca60d9e23d6edae6f3",
+    "markerSha": "974eb4d6c074a0e58595cb46d84104d4348d1959",
+    "runtimeSha": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+    "isSelectedRuntime": false,
+    "finishedAt": "2026-12-06T09:50:29.963Z",
+    "artifact": {
+      "id": 15981592230,
+      "bytes": 311241,
+      "sha256": "0a698c6789060aa74ba6b6b136defd88c6f1cd7675c350377b3242f624cb9a84",
+      "rootSizeHashAndCrcVerified": true,
+      "reportSha256": "9a13059e9aaa016a627a27f46d73da56f5b52c74dcdfafc539459808315e57e2"
+    },
+    "result": "failure",
+    "cause": "locator.click timeout on the CSS-hidden desktop Advanced filters button. Mobile Show cars followed by one Back returned yearTo2007 to no year filter while preserving city/cut.",
+    "emptySiteRequests": 75,
+    "emptyApiRequests": 5,
+    "emptyElapsedMs": 21864,
+    "emptyDocuments": 1,
+    "emptyBacks": 1,
+    "mobileBackMs": 6,
+    "requestBudgetExhausted": false,
+    "productionAcceptance": false
+  }
+}

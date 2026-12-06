@@ -19,12 +19,6 @@ assert.deepEqual(execFileSync('/usr/bin/git',['rev-parse','HEAD','HEAD^{tree}'],
  [GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeTree]);
 execFileSync('/usr/bin/git',['diff','--quiet','HEAD','--'],{cwd:runtimeRoot});
 const runtimeFile=name=>pathToFileURL(path.join(runtimeRoot,name)).href,hash=value=>createHash('sha256').update(value).digest('hex');
-const sidebarCss=await fs.readFile(path.join(runtimeRoot,'apps/web/components/catalog/catalog-sidebar.css'),'utf8');
-const filterComponent=await fs.readFile(path.join(runtimeRoot,'apps/web/components/catalog/CatalogFilters.tsx'),'utf8');
-assert.match(sidebarCss,/@media\(min-width:1024px\)\{[\s\S]*?\.ac-catalog-sidebar \.ac-filter-settings\{display:none!important\}/);
-assert.match(filterComponent,/<section className="ac-advanced-fields mt-3"><AdvancedFields /);
-const desktopFilterContract={sidebarCssSha256:hash(sidebarCss),filterComponentSha256:hash(filterComponent),
- advancedToggleHidden:true,yearFieldRenderedWithoutExpansion:true};
 const ORIGIN='https://avtocena.com',CITY='Красноярск',KEY=Symbol.for('avtocena.georgia.live.offline-trace.v1');
 const previousRoot=process.env.CATALOG_GEORGIA_LOCAL_ROOT,previousDirectory=process.cwd(),previousFetch=globalThis.fetch;
 const cleanups=[],cases=[];let reader,storage,previousRead,previousReadMeta,mutableReads=0,networkRequests=0;
@@ -38,6 +32,7 @@ try{
  const {georgiaPreparedInitialScenario}=await import(runtimeFile('apps/web/lib/catalog/georgia-detail-presentation.ts'));
  const {isSellerPricedOffer}=await import(runtimeFile('apps/web/lib/catalog/seller-price-contract.ts'));
  const {offerCardPath}=await import(runtimeFile('apps/web/lib/catalog/offer-url.ts'));
+ const {dealerBrowsingHref}=await import(runtimeFile('apps/web/lib/dealers/browsing-context.ts'));
  cleanups.push(()=>resetCatalogReadCachesForTests());
  const {getJsonStorage}=await import(runtimeFile('apps/web/lib/data.ts'));
  storage=getJsonStorage();previousRead=storage.readJson;previousReadMeta=storage.readJsonWithMeta;
@@ -87,10 +82,11 @@ try{
  }
  function transport({target,scenario,assetsPerNavigation=42}){
   const trace=[],denied=[],listeners=new Map(),history=[];let current=null,view=null,width=390,routeHandler,contextCount=0,browserClosed=false;
-  let pendingBackCommit=null,pendingBackTimer,lastDetailUrl,lastNavigationKind,lastNavigationWidth;
-  let mobileOpen=false,yearText='',acknowledgedYear='';
+  let pendingBackCommit=null,pendingBackTimer,pendingBackState=null,pendingBackStateTimer,lastDetailUrl,lastNavigationKind,lastNavigationWidth;
+  let dialogOpen=false,overlayApplied=false,fieldValue='',appliedYear='',lastEmptyUrl;
   const emptyFault=name=>scenario===name||scenario==='desktop-'+name&&width===1440;
-  const loadedDetails=new Set();
+  const emptyStage=(name,kind)=>emptyFault(name)&&lastNavigationKind===kind&&lastNavigationWidth===width;
+  const loadedDetails=new Set(),loadedEmpty=new Set();
   const witness=()=>{assert(view,'a real saved reader view must precede DOM observation');return view;};
   const selectedLink=selector=>{
    assert(selector.includes('[data-georgia-generation="'+target.generationId+'"] article a[data-intent-prefetch="true"]'));
@@ -108,31 +104,26 @@ try{
   };
   const locator=(kind,selector='')=>({
    first(){return this;},
-   async waitFor({state}){
-    if(state==='hidden'){assert.equal(kind,'mobile-form');assert.equal(mobileOpen,false);trace.push({kind:'filter-hidden',width});return;}
+   async waitFor({state}){if(kind==='empty-dialog'){assert.equal(state,'hidden');assert.equal(dialogOpen,false);return;}
     assert.equal(state,'visible');const value=witness();
-    if(kind==='year-input'){
-     if(width===390)assert(mobileOpen,'mobile year input requires the actual filter sheet');
-     if(emptyFault('empty-hidden-input'))throw Error('PRIVATE_FILTER_INPUT_NOT_VISIBLE');
-    }
-    if(kind==='mobile-form')assert(mobileOpen);
     assert.equal(kind==='catalog'||kind==='link'?value.kind==='catalog':kind==='detail'?value.kind==='detail':true,true);
     if(kind==='catalog')assert(selector.includes(target.generationId));
     if(kind==='link')selectedLink(selector);
     if(kind==='detail')assert(selector.includes(value.offer.id));
+    if(kind==='empty-open')assert.equal(width,390);
+    if(kind==='empty-close'||kind==='empty-apply')assert.equal(dialogOpen,true);
+    if(kind==='empty-field')assert.equal(width===390?dialogOpen:selector.startsWith('form.ac-catalog-filter-panel'),true);
     trace.push({kind:'visible',view:kind,width});
    },
    locator(next){return locator(next==='[data-catalog-result-count]'?'total':next==='h1'?'title':next==='.ac-offer-price-panel'?'price-panel':next==='.ac-price'?'primary-price':next.includes('article')?'articles':next,next);},
-   getByRole(role,options){assert.equal(kind,'mobile-form');assert.equal(role,'button');assert.deepEqual(options,{name:'Показать автомобили',exact:true});return locator('apply-filter');},
+   getByRole(role,options){assert.equal(kind,'empty-dialog');assert.equal(role,'button');assert.deepEqual(options,{name:'Показать автомобили',exact:true});
+    return locator('empty-apply',selector+' button[data-ac-react-close="1"]:not([data-ac-mobile-close])');},
    async getAttribute(name){const value=witness();trace.push({kind:'attribute',name,width});
     if(name==='href'){assert.equal(kind,'link');return selectedLink(selector);}
-    if(name==='aria-expanded'){assert.equal(kind,'advanced-toggle');return 'false';}
     if(name==='data-georgia-manifest')return scenario==='desktop-manifest'&&width===1440
-     ||emptyFault('empty-filter-manifest')&&lastNavigationKind==='filter'&&lastNavigationWidth===width
-     ||emptyFault('empty-back-manifest')&&lastNavigationKind==='back'&&lastNavigationWidth===width?'f'.repeat(64):target.manifestSha256;
+     ||emptyStage('empty-filter-manifest','filter')||emptyStage('empty-back-manifest','back')?'f'.repeat(64):target.manifestSha256;
     if(name==='data-catalog-result-count')return String(value.result.total+(scenario==='desktop-total'&&width===1440
-     ||emptyFault('empty-filter-total')&&lastNavigationKind==='filter'&&lastNavigationWidth===width
-     ||emptyFault('empty-back-total')&&lastNavigationKind==='back'&&lastNavigationWidth===width?1:0));
+     ||emptyStage('empty-filter-total','filter')||emptyStage('empty-back-total','back')?1:0));
     if(name==='data-prepared-georgia-generation')return scenario==='desktop-detail-generation'&&width===1440?'gen_georgia_999_1':value.offer.preparedGeorgiaSelection.generationId;
     if(name==='data-offer-price-rub'){const price=priceWitness(value.offer);return price.rub===null?null:String(price.rub+(scenario==='desktop-price'&&width===1440?1:0));}
     assert.fail('unplanned DOM attribute '+name);
@@ -143,37 +134,64 @@ try{
     assert.fail('unplanned DOM text '+kind);
    },
    async count(){if(kind==='price-panel'||kind==='primary-price')return 1;assert.equal(kind,'articles');
-    if(emptyFault('empty-filter-cards')&&lastNavigationKind==='filter'&&lastNavigationWidth===width||emptyFault('empty-back-cards')&&lastNavigationKind==='back'&&lastNavigationWidth===width)return 1;
+    if(emptyStage('empty-filter-cards','filter')||emptyStage('empty-back-cards','back'))return 1;
     return witness().result.items.length;},
-   async fill(value){assert.equal(kind,'year-input');assert.equal(value,'2015');assert(trace.some(row=>row.kind==='hydrated-filter'&&row.width===width));yearText=value;trace.push({kind:'filter-fill',width,value});},
-   async press(key){assert.equal(kind,'year-input');assert.equal(width,1440);assert.equal(key,'Enter');return commitFilter('enter');},
-   async click(){
-    if(kind==='open-filter'){assert.equal(width,390);assert.equal(mobileOpen,false);mobileOpen=true;history.push({url:current,document:false,overlay:true});trace.push({kind:'filter-open',width});return;}
-    if(kind==='advanced-toggle'){assert.equal(width,1440);trace.push({kind:'hidden-filter-expand-attempt',width});throw Error('PRIVATE_HIDDEN_FILTER_EXPAND');}
-    if(kind==='apply-filter')return commitFilter('pointer-blur-close');
+   async click(){if(kind==='empty-open'||kind==='empty-close'||kind==='empty-apply'){
+     assert(trace.some(row=>row.kind==='hydrated-control'&&row.selector===selector&&row.width===width));
+     if(kind==='empty-open'){
+      assert.equal(dialogOpen,false);dialogOpen=true;history.push({url:current,document:false,overlay:true});trace.push({kind,width});return;
+     }
+     if(kind==='empty-apply')return commitFilter('pointer-blur-close');
+     closeMobile();return;
+    }
     assert.equal(kind,'link');assert(trace.some(row=>row.kind==='hydrated-link'&&row.width===width));
-    const url=new URL(selectedLink(selector),ORIGIN).href;history.push({url,document:false});return navigate(url,'click',{document:false});}
-
+    const url=new URL(selectedLink(selector),ORIGIN).href;history.push({url,document:false});return navigate(url,'click',{document:false});},
+   async fill(value){assert.equal(kind,'empty-field');assert.equal(value,'2025');fieldValue=value;trace.push({kind:'empty-fill',width,value});},
+   async press(key){assert.equal(kind,'empty-field');assert.equal(key,'Tab');assert.equal(fieldValue,'2025');
+    assert(trace.some(row=>row.kind==='hydrated-control'&&row.selector===selector&&row.width===width));
+    return commitFilter('keyboard-tab');
+   }
   });
-  async function commitFilter(action){
-   assert.equal(yearText,'2015');
-   if(width===390){
-    assert.equal(action,'pointer-blur-close');assert.equal(mobileOpen,true);
-    const overlay=history.pop();assert.equal(overlay.overlay,true);assert.equal(overlay.url,current);
-    mobileOpen=false;trace.push({kind:'filter-close',width,action});
-   }else{assert.equal(action,'enter');assert.equal(mobileOpen,false);}
+  function closeMobile(){
+   assert(dialogOpen);assert(history.at(-1)?.overlay);
+   dialogOpen=false;
+   // Exact C4 OverlayBackHistory retains an applied route on close. Before
+   // any route change, closing consumes only the redundant overlay entry.
+   if(overlayApplied)history.at(-1).overlay=false;else history.pop();
+   overlayApplied=false;trace.push({kind:'empty-close',width,yearFrom:new URL(history.at(-1).url).searchParams.get('yearFrom')});
+  }
+  async function commitFilter(method){
+   assert.equal(fieldValue,'2025');
+   if(method==='pointer-blur-close'){
+    assert.equal(width,390);assert(dialogOpen);
+    trace.push({kind:'empty-apply',width,method});
+    if(!emptyFault('empty-overlay-close-late'))closeMobile();
+   }
    if(emptyFault('empty-input-no-commit'))return;
-   const prior=new URL(current),url=new URL('/cars/georgia',ORIGIN);
-   url.searchParams.set('city',prior.searchParams.get('city'));url.searchParams.set('preparedCut',target.generationId);url.searchParams.set('yearTo','2015');
-   history.push({url:url.href,document:false});await navigate(url.href,'filter',{document:false});
-   const changed=new URL(current);
-   if(emptyFault('empty-filter-wrong-year'))changed.searchParams.set('yearTo','2014');
-   if(emptyFault('empty-filter-wrong-cut'))changed.searchParams.set('preparedCut','gen_georgia_999_1');
-   if(emptyFault('empty-filter-wrong-city'))changed.searchParams.set('city','Москва');
-   if(emptyFault('empty-filter-duplicate-cut'))changed.searchParams.append('preparedCut',target.generationId);
-   if(emptyFault('empty-filter-unexpected-key'))changed.searchParams.set('scenario','forbidden');
-   if(emptyFault('empty-filter-foreign-origin'))changed.hostname='foreign.invalid';
-   current=changed.href;
+   const query=new URLSearchParams({market:'georgia',yearFrom:fieldValue,preparedCut:target.generationId,city:CITY});
+   const url=new URL(dealerBrowsingHref('/cars?'+query,null),ORIGIN);
+   assert.equal(url.pathname,'/cars/georgia');assert.equal(url.searchParams.has('market'),false);
+   // Applying a query with the sheet still open replaces its previous entry
+   // with that query, then pushes a new overlay entry above it. Closing after
+   // this leaves two filtered routes; one Back cannot reach the original URL.
+   if(dialogOpen){
+    assert(history.at(-1)?.overlay);history[history.length-1]={url:url.href,document:false};overlayApplied=true;
+   }
+   history.push({url:url.href,document:false,...(dialogOpen?{overlay:true}:{})});
+   trace.push({kind:'filter-commit',width,method,overlayOpen:dialogOpen});
+   await navigate(url.href,'filter',{document:false});
+   if(method==='pointer-blur-close'&&dialogOpen)closeMobile();
+   const wrong=new URL(current);
+   if(emptyFault('empty-filter-wrong-year'))wrong.searchParams.set('yearFrom','2024');
+   if(emptyFault('empty-filter-wrong-cut'))wrong.searchParams.set('preparedCut','gen_georgia_999_1');
+   if(emptyFault('empty-filter-wrong-city'))wrong.searchParams.set('city','Москва');
+   if(emptyFault('empty-filter-wrong-market'))wrong.searchParams.set('market','green');
+   if(emptyFault('empty-filter-duplicate-query'))wrong.searchParams.append('yearFrom','2025');
+   if(emptyFault('empty-filter-duplicate-cut'))wrong.searchParams.append('preparedCut',target.generationId);
+   if(emptyFault('empty-filter-unexpected-key'))wrong.searchParams.set('unreviewed','1');
+   if(emptyFault('empty-filter-wrong-path'))wrong.pathname='/cars';
+   if(emptyFault('empty-filter-foreign-origin'))wrong.hostname='foreign.invalid';
+   current=wrong.href;
   }
   async function request(url,{method='GET',resourceType='script',required=true}={}){
    let disposition=null;
@@ -193,8 +211,20 @@ try{
    listeners.get('response')?.({url:()=>observed.href,status:()=>status,headers:()=>({'content-type':type}),request:()=>({method:()=>method})});
    trace.push({kind:'detail-response',width,status});
   }
+  function emptyResponse(url,{late=false}={}){
+   if(scenario==='empty-http-missing')return;
+   const observed=new URL(url);observed.searchParams.set('_rsc','fixture-empty');
+   let status=200,type='text/x-component',method='GET';
+   if(late||scenario==='empty-http-status'||scenario==='empty-desktop-http-failure'&&width===1440)status=500;
+   if(scenario==='empty-http-mime')type='application/json';
+   if(scenario==='empty-http-head')method='HEAD';
+   if(scenario==='empty-http-wrong-cut')observed.searchParams.set('preparedCut','gen_georgia_999_1');
+   if(scenario==='empty-http-wrong-year')observed.searchParams.set('yearFrom','2024');
+   listeners.get('response')?.({url:()=>observed.href,status:()=>status,headers:()=>({'content-type':type}),request:()=>({method:()=>method})});
+   trace.push({kind:'empty-response',width,status});
+  }
   async function navigate(url,kind,{document=true}={}){
-   const parsed=new URL(url);lastNavigationKind=kind;lastNavigationWidth=width;trace.push({kind,width,path:parsed.pathname,yearTo:parsed.searchParams.get('yearTo')});
+   const parsed=new URL(url);trace.push({kind,width,path:parsed.pathname,yearFrom:parsed.searchParams.get('yearFrom')});
    if(scenario==='operation-error'&&kind==='back'&&width===1440)throw Error('PRIVATE_OTHER_PLAYWRIGHT_EXCEPTION');
    if(document){
     await request(url,{resourceType:'document'});
@@ -202,12 +232,17 @@ try{
    }else if(kind==='click'&&(!loadedDetails.has(parsed.pathname)||scenario==='desktop-http-failure'&&width===1440)){
     await request(url+'&_rsc=fixture1',{resourceType:'fetch'});
     for(let n=0;n<8;n++)await request(ORIGIN+'/_next/static/chunks/detail-client-'+n+'.js');
-   }else if(kind==='back'||kind==='filter')await request(url+'&_rsc=fixture1',{resourceType:'fetch'});
+   }else if(kind==='filter'&&(!loadedEmpty.has(parsed.href)||scenario==='empty-desktop-http-failure'&&width===1440)){
+    await request(url+'&_rsc=fixture-empty',{resourceType:'fetch'});emptyResponse(url);loadedEmpty.add(parsed.href);
+   }else if(kind==='back')await request(url+'&_rsc=fixture1',{resourceType:'fetch'});
    if(scenario==='site-budget'&&kind==='back'&&width===1440)
     for(let n=0;n<260;n++)await request(ORIGIN+'/_next/static/chunks/back-cascade-'+n+'.js');
    if(scenario==='late-detail-http-failure'&&kind==='back'&&width===1440)detailResponse(lastDetailUrl,{late:true});
-   current=url;
-   if(parsed.pathname==='/cars/georgia'){view={kind:'catalog',result:await api(parsed,scenario)};acknowledgedYear=parsed.searchParams.get('yearTo')||'';yearText=acknowledgedYear;}
+   current=url;lastNavigationKind=kind;lastNavigationWidth=width;
+   if(parsed.pathname==='/cars/georgia'){
+    view={kind:'catalog',result:await api(parsed,scenario)};fieldValue=appliedYear=parsed.searchParams.get('yearFrom')||'';
+    if(kind==='filter')lastEmptyUrl=url;
+   }
    else{
     const id=parsed.pathname.match(/^\/cars\/offer\/([a-f0-9]{24})(?:\/|$)/)?.[1],result=await reader.readLocalGeorgiaOffer(id,parsed.searchParams.get('city'),parsed.searchParams.get('preparedCut'));
     assert(result?.offer);view={kind:'detail',offer:result.offer};
@@ -219,22 +254,29 @@ try{
   }
   const page={setDefaultTimeout(value){assert.equal(value,20000);},setDefaultNavigationTimeout(value){assert.equal(value,45000);},
    on(name,fn){assert(['pageerror','response'].includes(name));listeners.set(name,fn);},url:()=>current,
-   locator(selector){return locator(selector.includes('a[data-intent-prefetch')?'link':selector.startsWith('[data-georgia-generation')?'catalog':selector.startsWith('main[')?'detail'
-    :selector.includes('input[aria-label="Год: до"]')?'year-input':selector.includes('button[aria-label="Открыть фильтры"]')?'open-filter'
-    :selector.includes('button[aria-label="Расширенные фильтры"]')?'advanced-toggle':selector==='form[role="dialog"][aria-label="Фильтры каталога"]'?'mobile-form':selector,selector);},
-   async goto(url){assert.equal(current,null,'only the first catalog may use page.goto; empty filtering must use its real UI');history.push({url,document:true});return navigate(url,'goto');},
+   locator(selector){return locator(selector.includes('a[data-intent-prefetch')?'link':selector.startsWith('[data-georgia-generation')?'catalog':selector.startsWith('main[')?'detail':
+    selector.includes('ac-filter-more-button')?'empty-open':selector.includes('input[aria-label="Год: от"]')?'empty-field':
+    selector.includes('button[aria-label="Свернуть фильтры"]')?'empty-close':selector.startsWith('form.ac-mobile-filter-sheet')?'empty-dialog':selector,selector);},
+   async goto(url){history.push({url,document:true});return navigate(url,'goto');},
    async goBack(){
     assert(history.length>=2);const departure=history.pop(),previous=current,response=await navigate(history.at(-1).url,'back',{document:departure.document});
     // Model a traversal whose navigation promise settles before the browser
     // publishes its final URL. The commit is independent of any observer wait.
-    if([width===390?'mobile-back-url-pending':'desktop-back-url-pending','empty-'+(width===390?'mobile-back-url-pending':'desktop-back-url-pending')].includes(scenario)){
+    const backScenario=scenario.replace(/^empty-/, '');
+    if(backScenario===(width===390?'mobile-back-url-pending':'desktop-back-url-pending')){
      const destination=current;current=previous;
      pendingBackCommit=new Promise(resolve=>{pendingBackTimer=setTimeout(()=>{
       current=destination;trace.push({kind:'back-url-committed',width});resolve();
      },0);});
     }
-    if(emptyFault('empty-back-year-retained')){const wrong=new URL(current);wrong.searchParams.set('yearTo','2015');current=wrong.href;}
+    if(backScenario===(width===390?'mobile-back-state-pending':'desktop-back-state-pending')){
+     appliedYear='2025';pendingBackState=new Promise(resolve=>{pendingBackStateTimer=setTimeout(()=>{
+      appliedYear='';trace.push({kind:'back-state-committed',width});resolve();
+     },0);});
+    }
+    if(emptyFault('empty-back-year-retained'))current=lastEmptyUrl;
     if(width===1440){
+     if(scenario==='empty-back-filter')current=lastEmptyUrl;
      if(scenario==='desktop-back-detail')current=previous;
      if(scenario==='desktop-back-canonical-detail'){const wrong=new URL(previous);wrong.pathname+='/toyota-camry-2018';current=wrong.href;}
      if(scenario==='desktop-back-wrong-cut'){const wrong=new URL(current);wrong.searchParams.set('preparedCut','gen_georgia_999_1');current=wrong.href;}
@@ -250,29 +292,30 @@ try{
     if(!predicate(new URL(current))&&pendingBackCommit)await pendingBackCommit;
     if(!predicate(new URL(current)))throw Error('PRIVATE_WRONG_HISTORY_WAIT_TIMEOUT');
    },
-   async waitForFunction(predicate,selector,{timeout}){
+   async waitForFunction(predicate,argument,{timeout}){
     assert(Number.isFinite(timeout)&&timeout>0&&timeout<=20000);
     const previous=globalThis.document;
     try{
-     if(selector&&typeof selector==='object'){
-      assert.deepEqual(Object.keys(selector).sort(),['selector','yearTo']);assert.equal(selector.selector,'form.ac-catalog-filter-panel');assert(['','2015'].includes(selector.yearTo));
-      const phase=lastNavigationKind==='filter'?'filter':'back';
-      const busy=emptyFault('empty-'+phase+'-unacknowledged');
-      const value=emptyFault('empty-'+phase+'-stale-year')?(phase==='filter'?'':'2015'):acknowledgedYear;
-      globalThis.document={querySelector:query=>{assert.equal(query,selector.selector);return {getAttribute:name=>{assert.equal(name,'aria-busy');return busy?'true':'false';},querySelector:query=>{assert.equal(query,'input[name="yearTo"]');return {value};}};}};
-      if(!predicate(selector))throw Error('PRIVATE_FILTER_ACK_TIMEOUT');
-      trace.push({kind:'filter-ack',width,yearTo:selector.yearTo});return;
+     if(typeof argument==='string'){
+      selectedLink(argument);
+      globalThis.document={querySelector:value=>{assert.equal(value,argument);return {'__reactProps$fixture':scenario==='unhydrated-link'?{}:{onClick(){}}};}};
+     }else if(argument.selector){
+      assert.deepEqual(argument.events,argument.selector.includes('input')?['onChange','onBlur']:['onClick']);
+      const unhydrated=emptyFault('empty-unhydrated-input')&&argument.selector.includes('input')
+       ||emptyFault('empty-unhydrated-open')&&argument.selector.includes('ac-filter-more-button')
+       ||emptyFault('empty-unhydrated-apply')&&argument.selector.includes('data-ac-react-close');
+      globalThis.document={querySelector:value=>{assert.equal(value,argument.selector);return {'__reactProps$fixture':unhydrated?{}:{onClick(){},onChange(){},onBlur(){}}};}};
+     }else{
+      assert(['2025',''].includes(argument.year));assert.equal(argument.form,'form.ac-catalog-filter-panel');
+      globalThis.document={querySelector:value=>{assert.equal(value,argument.form);return {getAttribute:name=>{assert.equal(name,'aria-busy');
+       return scenario==='empty-unsettled'||emptyStage('empty-filter-unacknowledged','filter')||emptyStage('empty-back-unacknowledged','back')?'true':'false';},
+       querySelector:selector=>{assert.equal(selector,'input[type="hidden"][name="yearFrom"]');
+        return {value:emptyStage('empty-filter-stale-year','filter')?'':emptyStage('empty-back-stale-year','back')?'2025':appliedYear};}};}};
      }
-     if(selector.includes('input[aria-label="Год: до"]')){
-      globalThis.document={querySelector:value=>{assert.equal(value,selector);return {'__reactProps$fixture':emptyFault('empty-unhydrated-input')?{}:{onChange(){},onBlur(){}}};}};
-      if(!predicate(selector))throw Error('PRIVATE_FILTER_HYDRATION_TIMEOUT');
-      trace.push({kind:'hydrated-filter',width});return;
-     }
-     selectedLink(selector);
-     globalThis.document={querySelector:value=>{assert.equal(value,selector);return {'__reactProps$fixture':scenario==='unhydrated-link'?{}:{onClick(){}}};}};
-     if(!predicate(selector))throw Error('PRIVATE_LINK_HYDRATION_TIMEOUT');
+     if(!predicate(argument)&&pendingBackState)await pendingBackState;
+     if(!predicate(argument))throw Error('PRIVATE_CONTROL_WAIT_TIMEOUT');
     }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
-    trace.push({kind:'hydrated-link',width});
+    trace.push({kind:typeof argument==='string'?'hydrated-link':argument.selector?'hydrated-control':'filter-settled',selector:argument.selector,width,yearFrom:argument.year});
    },
    async evaluate(){trace.push({kind:'overflow',width});return true;},
    async setViewportSize(value){assert.deepEqual(value,{width:1440,height:1000});assert.equal(witness().kind,'catalog');
@@ -289,12 +332,12 @@ try{
     for(const [url,method,resourceType]of [[ORIGIN+'/api/catalog/georgia','POST','fetch'],['https://supplier.invalid/list','GET','fetch'],
      [ORIGIN+'/api/catalog/import','GET','fetch'],[ORIGIN+'/photo.jpg','GET','image']])
      assert.equal(await request(url,{method,resourceType,required:false}),'aborted');
-   },async close(){trace.push({kind:'context-close'});}};
+   },async close(){if(scenario==='empty-late-http-failure')emptyResponse(lastEmptyUrl,{late:true});trace.push({kind:'context-close'});}};
   return {trace,denied,contexts:()=>contextCount,closed:()=>browserClosed,
    async launch(options){assert.equal(options.headless,true);assert.deepEqual(options.args,['--no-sandbox','--disable-dev-shm-usage']);
     return {async newContext(options){contextCount++;assert.equal(options.serviceWorkers,'block');assert.equal(options.viewport.height,1000);
       width=options.viewport.width;trace.push({kind:'context',width});return context;},
-     async close(){clearTimeout(pendingBackTimer);browserClosed=true;trace.push({kind:'browser-close'});}};
+     async close(){clearTimeout(pendingBackTimer);clearTimeout(pendingBackStateTimer);browserClosed=true;trace.push({kind:'browser-close'});}};
    }};
  }
  async function runCase(scenario,{saved=full,assetsPerNavigation=42,errorCode=null}={}){
@@ -307,7 +350,7 @@ try{
   const fetcher=async(url,options)=>{
    assert.equal(url.origin,ORIGIN);assert.equal(options.method,'GET');assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');
    assert.equal(options.cache,'no-store');assert(options.signal instanceof AbortSignal);
-   if(saved.manifest.rows===0&&url.searchParams.has('yearTo'))assert.equal(url.searchParams.get('yearTo'),'2015');
+   if(saved.manifest.rows===0&&url.searchParams.has('yearFrom'))assert.equal(url.searchParams.get('yearFrom'),'2025');
    const body=url.pathname==='/api/health'?{ok:true,releaseSha:oracle.runtimeSha,calculationVersion:'4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'}:await api(url,scenario);
    assert(['/api/health','/api/catalog/georgia'].includes(url.pathname));
    return new Response(JSON.stringify(body),{headers:{'content-type':'application/json','x-avtocena-georgia-generation':target.generationId,
@@ -320,36 +363,43 @@ try{
   assert.equal(driver.contexts(),1);assert.equal(driver.trace.filter(row=>row.kind==='page').length,1);assert.equal(driver.closed(),true);
   assert.doesNotMatch(JSON.stringify(report),/PRIVATE_|supplier\.invalid/);
   if(errorCode){assert.equal(report.passed,false);assert.equal(report.failureDiagnostic.errorCode,errorCode);
-   if(scenario.startsWith('desktop-back-')||scenario.startsWith('desktop-empty-back-')){
+   if(scenario.startsWith('desktop-back-')||scenario.startsWith('desktop-empty-back-')||scenario==='empty-back-filter'){
     assert.equal(driver.trace.filter(row=>row.kind==='back').length,2,'wrong history never triggers an extra Back');
+    assert.equal(report.backNavigationPassed,false);assert.equal(report.identityPassed,false);
+   }
+   if(scenario==='empty-overlay-close-late'||scenario.startsWith('empty-back-')&&scenario!=='empty-back-filter'){
+    assert.equal(driver.trace.filter(row=>row.kind==='back').length,1,'a stale mobile return never triggers an extra Back');
     assert.equal(report.backNavigationPassed,false);assert.equal(report.identityPassed,false);
    }
    if(scenario.startsWith('link-')||scenario==='unhydrated-link')assert.equal(report.detailClickAttempts,0);
   }
   else{
    const populated=saved.manifest.rows!==0;
-   assert.equal(report.passed,true);assert.equal(report.siteRequests,populated?assetsPerNavigation+18:assetsPerNavigation+11);assert.equal(report.apiRequests,6);
+   assert.equal(report.passed,true);assert.equal(report.siteRequests,populated?assetsPerNavigation+18:assetsPerNavigation+10);assert.equal(report.apiRequests,6);
    assert.equal(report.browserRequests.document,1);
    assert.equal(report.detailClickAttempts,populated?2:0);assert.equal(report.detailHttpResponses,populated?1:0);
    assert.equal(report.detailHttpFailures,0);
+   assert.equal(report.emptyFilterAttempts,populated?0:2);assert.equal(report.emptyFilterHttpResponses,populated?0:1);
+   assert.equal(report.emptyFilterHttpFailures,0);
    assert.equal(report.catalogPage,scenario==='page-two-priced'?2:1);
    if(scenario==='page-two-priced')assert.equal(report.detailCase,'priced');
    const navigation=driver.trace.filter(row=>['goto','click','filter','back','resize'].includes(row.kind));
    assert.deepEqual(navigation.map(row=>[row.kind,row.width]),[['goto',390],[populated?'click':'filter',390],['back',390],['resize',1440],[populated?'click':'filter',1440],['back',1440]]);
+   if(!populated){assert.deepEqual(driver.trace.filter(row=>row.kind==='empty-open'||row.kind==='empty-close').map(row=>[row.kind,row.width]),[['empty-open',390],['empty-close',390]]);
+    assert.deepEqual(driver.trace.filter(row=>row.kind==='empty-fill').map(row=>[row.width,row.value]),[[390,'2025'],[1440,'2025']]);
+    assert.deepEqual(driver.trace.filter(row=>row.kind==='filter-commit').map(row=>[row.width,row.method,row.overlayOpen]),[[390,'pointer-blur-close',false],[1440,'keyboard-tab',false]]);
+    assert.deepEqual(driver.trace.filter(row=>row.kind==='filter-settled').map(row=>[row.width,row.yearFrom]),[[390,'2025'],[390,''],[1440,'2025'],[1440,'']]);
+    assert.equal(driver.trace.find(row=>row.kind==='empty-close').yearFrom,null);
+    assert.equal(navigation.filter(row=>row.kind==='back'&&row.yearFrom===null).length,2);
+   }
    const observations=populated?[390,390,1440,1440]:[390,390,390,1440,1440,1440];
    assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-catalog-result-count').map(row=>row.width),observations);
    assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-georgia-manifest').map(row=>row.width),observations);
-   if(!populated){
-    assert.deepEqual(driver.trace.filter(row=>row.kind==='filter-ack').map(row=>[row.width,row.yearTo]),[[390,'2015'],[390,''],[1440,'2015'],[1440,'']]);
-    assert.equal(driver.trace.filter(row=>row.kind==='filter-close').length,1);
-    assert.equal(driver.trace.filter(row=>row.kind==='filter-fill').length,2);
-    assert.equal(driver.trace.filter(row=>row.kind==='hidden-filter-expand-attempt').length,0);
-    assert.equal(navigation.filter(row=>row.kind==='back'&&row.yearTo===null).length,2);
-   }
    assert.deepEqual(driver.trace.filter(row=>row.kind==='overflow').map(row=>row.width),[390,1440]);
    assert.equal(report.backNavigationPassed,true);assert.equal(report.generationPinnedPassed,true);assert.equal(report.emptyComplete,saved.manifest.rows===0);
    assert.equal(report.sameCityDetailPassed,saved.manifest.rows===0?null:true);
    if(scenario.endsWith('-back-url-pending'))assert.equal(driver.trace.filter(row=>row.kind==='back-url-committed').length,1);
+   if(scenario.endsWith('-back-state-pending'))assert.equal(driver.trace.filter(row=>row.kind==='back-state-committed').length,1);
   }
   assert.equal(georgiaLocalLiveAcceptancePassed(report,{runtimeSha:oracle.runtimeSha,nonce:environment.VERIFICATION_NONCE,
    generationManifestSha256:oracle.generationManifestSha256,oracleSha256:hash(oracleBytes),georgiaTarget:target}),!errorCode);
@@ -366,26 +416,38 @@ print('passed')
   cases.push({scenario,passed:true,rows:saved.manifest.rows,syntheticPaginationPermutation:scenario==='page-two-priced',syntheticAssetsPerDocument:assetsPerNavigation,apiRequests:report.apiRequests,siteRequests:report.siteRequests,
    catalogPage:report.catalogPage,detailClickAttempts:report.detailClickAttempts,detailHttpResponses:report.detailHttpResponses,
    detailHttpFailures:report.detailHttpFailures,browserRequests:report.browserRequests,
-   navigation:driver.trace.filter(row=>['goto','click','filter','back','resize'].includes(row.kind)),failureDiagnostic:report.failureDiagnostic??null});
+   emptyFilterAttempts:report.emptyFilterAttempts,emptyFilterHttpResponses:report.emptyFilterHttpResponses,emptyFilterHttpFailures:report.emptyFilterHttpFailures,
+   navigation:driver.trace.filter(row=>['goto','click','filter','back','resize','empty-open','empty-close','empty-fill','empty-apply','filter-commit','filter-settled','back-state-committed'].includes(row.kind)),failureDiagnostic:report.failureDiagnostic??null});
   return report;
  }
  // Explicit synthetic pressure: the former five full document navigations
  // exceed the unchanged site fence. This is not a production request count.
  await runCase('asset-pressure',{assetsPerNavigation:52});
- await runCase('priced');await runCase('empty',{saved:empty});await runCase('page-two-priced');
- await runCase('empty-desktop-visible-field',{saved:empty});
  await runCase('empty-asset-pressure',{saved:empty,assetsPerNavigation:52});
+ await runCase('priced');await runCase('empty',{saved:empty});await runCase('page-two-priced');
  await runCase('empty-mobile-back-url-pending',{saved:empty});await runCase('empty-desktop-back-url-pending',{saved:empty});
+ await runCase('empty-mobile-back-state-pending',{saved:empty});await runCase('empty-desktop-back-state-pending',{saved:empty});
+ for(const scenario of ['empty-filter-wrong-year','empty-filter-wrong-cut','empty-filter-wrong-city','empty-filter-wrong-market',
+  'empty-filter-duplicate-query','empty-filter-wrong-path','empty-filter-foreign-origin','empty-http-missing','empty-http-status',
+  'empty-http-mime','empty-http-head','empty-http-wrong-cut','empty-http-wrong-year','empty-desktop-http-failure','empty-late-http-failure'])
+  await runCase(scenario,{saved:empty,errorCode:'georgia_local_live_filter'});
+ for(const scenario of ['empty-unhydrated-open','empty-unhydrated-input','empty-unhydrated-apply'])
+  await runCase(scenario,{saved:empty,errorCode:'georgia_local_live_operation_failed'});
+ await runCase('empty-unsettled',{saved:empty,errorCode:'georgia_local_live_filter'});
+ await runCase('empty-filter-manifest',{saved:empty,errorCode:'georgia_local_live_catalog_cut'});
+ await runCase('empty-filter-total',{saved:empty,errorCode:'georgia_local_live_catalog_count'});
+ await runCase('empty-back-filter',{saved:empty,errorCode:'georgia_local_live_back'});
+ await runCase('empty-overlay-close-late',{saved:empty,errorCode:'georgia_local_live_back'});
  const emptyFailures=[
-  ...['empty-input-no-commit','empty-filter-wrong-year','empty-filter-wrong-cut','empty-filter-wrong-city','empty-filter-duplicate-cut','empty-filter-unexpected-key','empty-filter-foreign-origin',
-   'empty-filter-unacknowledged','empty-filter-stale-year'].map(scenario=>[scenario,'georgia_local_live_filter']),
-  ['empty-unhydrated-input','georgia_local_live_operation_failed'],
-  ['empty-hidden-input','georgia_local_live_operation_failed'],
+  ...['empty-input-no-commit','empty-filter-duplicate-cut','empty-filter-unexpected-key','empty-filter-unacknowledged','empty-filter-stale-year'].map(scenario=>[scenario,'georgia_local_live_filter']),
   ...['empty-back-year-retained','empty-back-unacknowledged','empty-back-stale-year'].map(scenario=>[scenario,'georgia_local_live_back']),
-  ...['empty-filter-manifest','empty-back-manifest'].map(scenario=>[scenario,'georgia_local_live_catalog_cut']),
-  ...['empty-filter-total','empty-filter-cards','empty-back-total','empty-back-cards'].map(scenario=>[scenario,'georgia_local_live_catalog_count']),
+  ['empty-back-manifest','georgia_local_live_catalog_cut'],
+  ...['empty-filter-cards','empty-back-total','empty-back-cards'].map(scenario=>[scenario,'georgia_local_live_catalog_count']),
  ];
  for(const [scenario,errorCode]of emptyFailures)for(const prefix of ['','desktop-'])await runCase(prefix+scenario,{saved:empty,errorCode});
+ for(const [scenario,errorCode]of [['empty-unhydrated-input','georgia_local_live_operation_failed'],['empty-filter-manifest','georgia_local_live_catalog_cut'],['empty-filter-total','georgia_local_live_catalog_count'],
+  ...['empty-filter-wrong-year','empty-filter-wrong-cut','empty-filter-wrong-city','empty-filter-duplicate-query','empty-filter-foreign-origin'].map(scenario=>[scenario,'georgia_local_live_filter'])])
+  await runCase('desktop-'+scenario,{saved:empty,errorCode});
  await runCase('mobile-back-url-pending');await runCase('desktop-back-url-pending');
  for(const scenario of ['desktop-back-detail','desktop-back-canonical-detail','desktop-back-wrong-cut','desktop-back-foreign-origin','desktop-back-wrong-city','desktop-back-wrong-page'])
   await runCase(scenario,{errorCode:'georgia_local_live_back'});
@@ -405,7 +467,7 @@ print('passed')
  const report={version:1,kind:'georgia-live-runtime-flow-v1',mode:'synthetic-offline-runtime-fixture',
   runtimeSha:GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,runtimeTree:GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeTree,passed:true,
   actualSavedReader:true,actualPublicOffer:true,jsonBoundary:true,realBrowser:false,productionAcceptance:false,
-  desktopFilterContract,
+  syntheticOverlayBackHistory:true,
   syntheticPaginationPermutationCases:['page-two-priced'],
   syntheticAssetsPerDocumentDefault:42,syntheticDetailChunks:8,siteBudget:256,apiBudget:32,elapsedBudgetMs:240000,mutableReads,networkRequests,cases};
  if(process.env.GEORGIA_LIVE_FLOW_RUNTIME_REPORT)await fs.writeFile(process.env.GEORGIA_LIVE_FLOW_RUNTIME_REPORT,JSON.stringify(report)+'\n',{flag:'wx',mode:0o600});

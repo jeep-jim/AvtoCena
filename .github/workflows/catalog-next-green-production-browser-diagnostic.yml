@@ -40,7 +40,7 @@ jobs:
       - name: Checkout only the frozen B5 application runtime
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: a467843ad68b9fe834b66cb6c46bbfa8975931ee
+          ref: b638952e1c32255b2aa44999894c4712532cdafb
           path: green-production-diagnostic-runtime
           fetch-depth: 2
           persist-credentials: false

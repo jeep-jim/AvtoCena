@@ -33,9 +33,9 @@ export const GEORGIA_CYCLE_OPERATION='cycle-georgia-saved-catalog-v1';
 export const GEORGIA_FINALIZE_OPERATION='finalize-georgia-saved-catalog-v1';
 export const GEORGIA_CYCLE_WORKFLOW='jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-cycle.yml@refs/heads/main';
 export const GEORGIA_CYCLE_REPORT='catalog-next-georgia-cycle-report.json';
-export const GEORGIA_SERVING_RUNTIME_SHA='e5d4096d3800d21390c143701efd55d638db21ec';
-export const GEORGIA_SERVING_RUNTIME_TREE='d55cb7a065cddca52ad8fb0413e5b30626eaac08';
-const RETAINED_RUNTIME='a467843ad68b9fe834b66cb6c46bbfa8975931ee';
+export const GEORGIA_SERVING_RUNTIME_SHA='21abbc5081cfda6175d237fd3a3b11c0d6b7194b';
+export const GEORGIA_SERVING_RUNTIME_TREE='6a5af28bd375e828c31255a207c0d2c5fd4419b2';
+const RETAINED_RUNTIME='b638952e1c32255b2aa44999894c4712532cdafb';
 const PRICING_RUNTIME='1d5bb7455c162a65bf06e1b20f392122badfad66';
 const collectHostSource=async args=>{
  const host=await import('./georgia-complete-source-host-controller.mjs');

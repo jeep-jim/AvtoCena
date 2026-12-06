@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "kind": "prepared-city-context-candidate-evidence-v1",
+  "observedAt": "2026-12-06T09:31:46+00:00",
+  "status": "reviewed_runtime_candidates_not_production_accepted",
+  "runtimeChain": [
+    {
+      "market": "green",
+      "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+      "runtimeTree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+      "soleParent": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "runtimeDiffSha256": "ec3bd02dbf3fd641430fd7d735ecc441c6beb109a30d8d03c386685f364ffa88",
+      "reviewedFiles": 73
+    },
+    {
+      "market": "georgia",
+      "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+      "runtimeTree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
+      "soleParent": "b638952e1c32255b2aa44999894c4712532cdafb",
+      "runtimeDiffSha256": "547e91aee68c646ffee42aa725dc364be6116547b46077eda4918c11932a4cb3",
+      "reviewedFiles": 72
+    }
+  ],
+  "behavior": {
+    "ordinaryPreparedCards": "The verified prepared reader guard bypasses the legacy saved-calculation lookup in OfferLayout. The leaf emits JSON-LD from the same frozen selected-city quote and prepared cut as its visible card.",
+    "negativeControls": "Identity-matching mutable saved records, serialized or altered guard metadata, stale ledger authority and wrong cuts remain covered. The old layout reaches mutable management knowledge in the matching-record negative control.",
+    "preserved": "Explicit recalculation actions, source route identity, legacy offers, accepted neighboring markets, pricing formulas, source dates and prepared generation remain unchanged.",
+    "greenGeneration": "gen_green_47547575888_1",
+    "greenGenerationRepreparationRequired": false,
+    "georgiaRetainedImageBound": false
+  },
+  "localVerification": {
+    "exactRuntimeGate": [
+      {
+        "market": "green",
+        "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+        "runtimeTree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+        "soleParent": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "directBoundaryTests": 9,
+        "leafTests": 7,
+        "passed": 16,
+        "failed": 0,
+        "exactIdentityAndTrackedBytesVerifiedBeforeAndAfter": true,
+        "ordinaryMutableStorageAndNetworkReads": 0,
+        "log": {
+          "bytes": 2384,
+          "sha256": "8433773eb250704d7478700dfeb95d2b8efda0761bf012f8540c7adef14c7fbd"
+        }
+      },
+      {
+        "market": "georgia",
+        "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+        "runtimeTree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
+        "soleParent": "b638952e1c32255b2aa44999894c4712532cdafb",
+        "directBoundaryTests": 5,
+        "leafTests": 7,
+        "passed": 12,
+        "failed": 0,
+        "exactIdentityAndTrackedBytesVerifiedBeforeAndAfter": true,
+        "ordinaryMutableStorageAndNetworkReads": 0,
+        "log": {
+          "bytes": 2027,
+          "sha256": "0cf86a684e5a88f74dbd583dcbe87575334e41ab6be14426144c694574f5403a"
+        }
+      }
+    ],
+    "integration": {
+      "nodeTestsPassed": 46,
+      "nodeTestsFailed": 0,
+      "greenHostTestsPassed": 17,
+      "georgiaHostTestsPassed": 25,
+      "nativeCandidateChecks": "pending",
+      "productionBrowser": "pending",
+      "productionAcceptance": false
+    }
+  },
+  "precedingAlternateRuntimeDiagnostic": {
+    "runId": 47632356893,
+    "jobId": 146027575333,
+    "attempt": 1,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47632356893/job/146027575333",
+    "markerSha": "85d8d912d343d13021a4c29aa8c10095568d8afc",
+    "controllerSha": "9af06a851710c70da91b34c152f24580fd4ab987",
+    "runtimeSha": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+    "runtimeTree": "bcdfbc9850be1b215dc161872cc7003cc271192f",
+    "isSelectedRuntime": false,
+    "conclusion": "failure",
+    "finishedAt": "2026-12-06T09:21:48.573Z",
+    "stage": "empty_observe",
+    "errorCode": "green_local_live_budget",
+    "artifact": {
+      "id": 15980193955,
+      "bytes": 314174,
+      "sha256": "091857e9131c4952f8a331b0b9059a6d20ae83757bf0ad3ce0c73173695471a0",
+      "shaSizeAndZipCrcVerified": true,
+      "reportBytes": 313152,
+      "reportSha256": "ff1bb69a0f8c14ff24d9bb589baf62dea1cef84e42287b75804c5793ddaa9744",
+      "reportMatchesJobLog": true
+    },
+    "populated": {
+      "passed": true,
+      "siteRequests": 91,
+      "apiRequests": 7,
+      "elapsedMs": 16193,
+      "documentRequests": 1,
+      "backs": 2,
+      "staticRequests": 63,
+      "repeatedStaticPaths": 0
+    },
+    "empty": {
+      "passed": false,
+      "documentRequests": 5,
+      "gotoCalls": 3,
+      "backs": 2,
+      "activeNavigation": "back_2",
+      "browserRequestsAdmitted": 251,
+      "directApiRequests": 5,
+      "siteBudget": 256,
+      "staticRequests": 242,
+      "uniqueStaticPaths": 49,
+      "repeatedStaticPaths": 193,
+      "admittedByNavigationStep": {
+        "goto_1": 58,
+        "goto_2": 50,
+        "back_1": 57,
+        "goto_3": 53,
+        "back_2": 33
+      }
+    },
+    "observedCause": "The empty observer still performs two full filtered page.goto navigations and two Back document reloads. The trace contains 193 repeated static path requests across five documents and exhausts the unchanged request fence.",
+    "nextRequiredChange": "Use existing hydrated public filter navigation for the empty case; preserve both Back checks, exact city/cut/page, original request/time limits and genuine response bodies.",
+    "sourceRequests": 0,
+    "productionMutations": 0,
+    "responseBodySubstitutions": 0,
+    "productionAcceptance": false
+  },
+  "historicalAlternateEvidence": "2026-12-06-green-georgia-prepared-layout.json"
+}

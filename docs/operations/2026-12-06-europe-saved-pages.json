@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "kind": "europe-saved-pages-preparation-review-v1",
+  "base": "85d8d912d343d13021a4c29aa8c10095568d8afc",
+  "module": "scripts/catalog-next/europe-prepare-saved-pages.ts",
+  "scope": "An explicitly supplied set of immutable mobile.de saved SRP/VIP pins for one owner and the existing 2015-plus policy.",
+  "behavior": [
+    "Snapshot pins and the validated policy before the first asynchronous read.",
+    "Preflight all usable supplied observations and build one compact census of source IDs before starting any pricing worker.",
+    "Retain every raw occurrence, source date and provenance; exclude every repeated source ID from pricing, without selecting a winner.",
+    "An unusable supplied response prevents all workers; the sealed pricing context must cover the maximum supplied observation date.",
+    "Replay exact receipt pins one page at a time. Only full iterator completion returns replayComplete=true; each yielded page has replayComplete=false.",
+    "Use the unchanged sealed worker per eligible source page, preserving ID and dates. The existing single-page API is unchanged."
+  ],
+  "authority": {
+    "sourceCompleteness": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "newCollectorInstalled": false,
+    "freshEuropeRestored": false
+  },
+  "localChecks": {
+    "foundation": {
+      "passed": 46,
+      "failed": 0,
+      "skipped": 0,
+      "realAcceptedRuntimeCases": 6,
+      "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "log": {
+        "bytes": 4116,
+        "sha256": "008e7f6e395e99bfaab4068ec4558a7feb20e667d7db4eef8ccf0473ddb328e7"
+      }
+    },
+    "savedSource": {
+      "passed": 186,
+      "failed": 0,
+      "skipped": 0,
+      "log": {
+        "bytes": 16999,
+        "sha256": "9373a6f17fde4bd8682a92274b3df1a5a99b1e290ffec60854a446b76cc8c833"
+      }
+    },
+    "rootIndependentNewUnitCases": {
+      "passed": 9,
+      "failed": 0
+    },
+    "secondIndependentNewUnitCases": {
+      "passed": 9,
+      "failed": 0
+    },
+    "typecheck": "passed",
+    "syntaxYamlAndDiff": "passed",
+    "sourceReviewBlockers": 0
+  },
+  "nativeVerification": "Added to the existing verify-europe-saved-source and verify-europe-source-foundation workflows; combined controller checks pending.",
+  "newSourceOrFxRequests": 0,
+  "productionMutations": 0,
+  "unresolvedSource": "The last original mobile.de request remains HTTP403; see 2026-12-06-europe-source-observation5.json. No historical archive or AutoScout data is published as fresh mobile.de.",
+  "reviewedLocalCommit": "fa93c83512a7c1b7920d3e9e8a4915b6d006238b",
+  "reviewedLocalTree": "7c863373c426d584d8fbca5998ad3359d0cbf9d8",
+  "reviewedFiles": [
+    {
+      "path": "scripts/catalog-next/europe-prepare-saved-pages.ts",
+      "sha256": "0f27322bcca5d9d37ed4b290c2e46212c3e0a8797fbb27514fa5f53529dd80f4"
+    },
+    {
+      "path": "tests/catalog-next-europe-prepare-saved-pages.test.ts",
+      "sha256": "40ada5a9ec5e9743af973b36b4d091e792303ccb0adf433bee4a6365f61cf570"
+    },
+    {
+      "path": "tests/catalog-next-europe-prepare-saved-pages.check.mjs",
+      "sha256": "580688049dfdbefcb4273630d66dd4d35988060243d132df4660b4d04689a4bf"
+    },
+    {
+      "path": "tests/helpers/europe-saved-pages-fixture.mjs",
+      "sha256": "32deaa551f11df6c378ce820139dd9f88d8c5dfac8b96947aa3e37cb881f2dce"
+    },
+    {
+      "path": ".github/workflows/verify-europe-saved-source.yml",
+      "sha256": "0404cd45b3ddc19552178826f6d3567f78beab173876765bc44a3065324b0d4d"
+    },
+    {
+      "path": ".github/workflows/verify-europe-source-foundation.yml",
+      "sha256": "503112178ac86b5154e12027dc1577c33d2bd2cf6416dcc719a4c27532ccc532"
+    }
+  ]
+}

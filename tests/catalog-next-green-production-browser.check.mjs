@@ -367,9 +367,12 @@ async function observe(origin,target,name){
     need(trace.transportFailure===null,'transport');assert.equal(result.passed,true);assert.equal(result.emptyComplete,name==='empty');
     assert.equal(trace.contexts,1);assert.equal(trace.pages,1);assert.equal(trace.backs,2);assert.equal(trace.webSocketFences,1);
     assert.deepEqual(trace.initialViewport,{width:390,height:1000});assert.deepEqual(trace.resizes,[{width:1440,height:1000}]);
-    // One explicit goto opens the catalog; later navigation uses hydrated
-    // card links or actual year filter controls.
+    // Actual hydrated card links or year controls preserve one document.
+    // Both viewports still traverse Back exactly once.
     assert.equal(trace.goto.length,1);
+    assert.equal(trace.documents,1,'hydrated controls, links and Back preserve the document');
+    assert.equal(result.emptyFilterChanges,name==='empty'?2:0);assert.equal(result.emptyFilterHttpFailures,0);
+    if(name==='empty')need(result.emptyFilterHttpResponses>=1,'empty_filter_http_evidence');
     assert.deepEqual(trace.goto.map(row=>row.width),[390]);
     assert.equal(result.detailClickAttempts,name==='empty'?0:2);
     assert.equal(result.detailNavigation,name==='empty'?'not_applicable_complete_empty':'catalog_link');
@@ -377,7 +380,8 @@ async function observe(origin,target,name){
     need(name==='empty'?result.detailHttpResponses===0:result.detailHttpResponses>=1,'detail_http_evidence');
     need(result.siteRequests<=256&&result.apiRequests<=32&&result.elapsedMs<=240000,'observer_bounds');
     return {name,passed:true,emptyComplete:result.emptyComplete,detailCase:result.detailCase,siteRequests:result.siteRequests,
-      apiRequests:result.apiRequests,elapsedMs:result.elapsedMs,trace};
+      apiRequests:result.apiRequests,elapsedMs:result.elapsedMs,emptyFilterChanges:result.emptyFilterChanges,
+      emptyFilterHttpResponses:result.emptyFilterHttpResponses,emptyFilterHttpFailures:result.emptyFilterHttpFailures,trace};
   }catch(error){report.failedCase={name,trace};throw error;}
   finally{delete globalThis[Symbol.for(key)];await browser?.close().catch(()=>{});browser=null;}
 }

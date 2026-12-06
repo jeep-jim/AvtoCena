@@ -26,8 +26,8 @@ LOCK = Path('/run/lock/avtocena-uae-generation.lock')
 RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 # Exact reviewed Green successor. UAE preparation keeps pricing on 1d; this
 # pair only observes which compatible application currently serves its data.
-UAE_REVIEWED_SERVING_PAIR = ('1d5bb7455c162a65bf06e1b20f392122badfad66', 'a467843ad68b9fe834b66cb6c46bbfa8975931ee')
-UAE_REVIEWED_GEORGIA_SERVING_CHAIN = UAE_REVIEWED_SERVING_PAIR + ('e5d4096d3800d21390c143701efd55d638db21ec',)
+UAE_REVIEWED_SERVING_PAIR = ('1d5bb7455c162a65bf06e1b20f392122badfad66', 'b638952e1c32255b2aa44999894c4712532cdafb')
+UAE_REVIEWED_GEORGIA_SERVING_CHAIN = UAE_REVIEWED_SERVING_PAIR + ('21abbc5081cfda6175d237fd3a3b11c0d6b7194b',)
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}

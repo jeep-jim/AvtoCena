@@ -2,7 +2,8 @@
 // Run with node (not the broad controller test glob):
 // node tests/catalog-next-prepared-layout-runtime.check.mjs --runtime-root <checkout> --market green|georgia
 // The wrapper reads the old layout from retained1d and creates only a small
-// temporary layout/config plus per-case synthetic fixtures. No build/browser.
+// temporary layout/config plus per-case synthetic fixtures. The exact runtime
+// leaf suite then proves selected city/cut/ledger output. No build/browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -17,10 +18,9 @@ const FILE=fileURLToPath(import.meta.url);
 const RELATIVE='apps/web/app/(public)/cars/offer/[id]/layout.tsx';
 const RETAINED='1d5bb7455c162a65bf06e1b20f392122badfad66';
 const OLD_SHA256='6e1a274650353aec8fc24782daa0a7135148a6ee8bc899defc460712e335a327';
-const NEW_SHA256='fdfe01a802f3a0a4c67e1e3adbf4a46a36ac0683d8f8af1e74d6c04fbcbb57c5';
 const PINNED=Object.freeze({
-  green:Object.freeze({revision:'a467843ad68b9fe834b66cb6c46bbfa8975931ee',tree:'bcdfbc9850be1b215dc161872cc7003cc271192f',parent:RETAINED}),
-  georgia:Object.freeze({revision:'e5d4096d3800d21390c143701efd55d638db21ec',tree:'d55cb7a065cddca52ad8fb0413e5b30626eaac08',parent:'a467843ad68b9fe834b66cb6c46bbfa8975931ee'}),
+  green:Object.freeze({revision:'b638952e1c32255b2aa44999894c4712532cdafb',tree:'04d2966ef769c9e959c46692ce09cc8836714e3d',parent:RETAINED,layoutSha256:'759fed0c364a895d275803cb84c0e97951502dd8c07c4ce4a7bb9ca181b11c63',leafSuiteSha256:'5319f45ae87a7f6a132cdf4ade2698d3078e60726c968f998f113140cc0c145e'}),
+  georgia:Object.freeze({revision:'21abbc5081cfda6175d237fd3a3b11c0d6b7194b',tree:'6a5af28bd375e828c31255a207c0d2c5fd4419b2',parent:'b638952e1c32255b2aa44999894c4712532cdafb',layoutSha256:'550d52a6820d119b384d68bc0029fce7271085eae16b918dea8e444109162d92',leafSuiteSha256:'d7a08a3d6a9485666a2a3d7a6f7d2733f93b59047178c2e55440a1aca8ccc6f6'}),
 });
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 async function checkedRuntime(runtime,market){
@@ -31,10 +31,12 @@ async function checkedRuntime(runtime,market){
   assert.deepEqual(git('rev-parse','HEAD','HEAD^{tree}').split('\n'),[pin.revision,pin.tree],'unexpected runtime revision/tree');
   assert.equal(git('show','-s','--format=%P','HEAD'),pin.parent,'unexpected runtime parent');
   execFileSync('git',['diff','--quiet','HEAD','--'],{cwd:canonical});
-  assert.equal(sha256(await fs.readFile(path.join(canonical,RELATIVE))),NEW_SHA256,'changed reviewed layout');
+  assert.equal(sha256(await fs.readFile(path.join(canonical,RELATIVE))),pin.layoutSha256,'changed reviewed layout');
+  const leafSuite=path.join(canonical,'tests',market+'-offer-structured-data.test.ts');
+  assert.equal(sha256(await fs.readFile(leafSuite)),pin.leafSuiteSha256,'changed reviewed leaf regression');
   const old=execFileSync('git',['show',RETAINED+':'+RELATIVE],{cwd:canonical});
   assert.equal(sha256(old),OLD_SHA256,'changed retained layout');
-  return {runtime:canonical,market,pin,old};
+  return {runtime:canonical,market,pin,old,leafSuite};
 }
 async function wrapper(){
   const args=process.argv.slice(2);
@@ -48,11 +50,20 @@ async function wrapper(){
     await fs.writeFile(config,JSON.stringify({compilerOptions:{target:'ES2022',module:'ESNext',moduleResolution:'Bundler',jsx:'react',esModuleInterop:true,baseUrl:path.join(context.runtime,'apps/web'),paths:{'@/*':['./*']}}})+'\n');
     const loader=createRequire(path.join(context.runtime,'package.json')).resolve('tsx');
     const inherited=Object.fromEntries(['PATH','TMPDIR','TMP','TEMP','LANG','LC_ALL','TZ'].filter(key=>typeof process.env[key]==='string').map(key=>[key,process.env[key]]));
-    process.stdout.write(JSON.stringify({kind:'prepared-layout-runtime',market:context.market,runtimeSha:context.pin.revision,runtimeTree:context.pin.tree,oldLayoutSha256:OLD_SHA256,newLayoutSha256:NEW_SHA256,sourceLevel:true})+'\n');
+    process.stdout.write(JSON.stringify({kind:'prepared-layout-runtime',market:context.market,runtimeSha:context.pin.revision,runtimeTree:context.pin.tree,oldLayoutSha256:OLD_SHA256,newLayoutSha256:context.pin.layoutSha256,leafSuiteSha256:context.pin.leafSuiteSha256,sourceLevel:true})+'\n');
     const child=spawnSync(process.execPath,['--import',loader,'--test',FILE],{cwd:context.runtime,env:{...inherited,PREPARED_LAYOUT_FIXTURE_CHILD:'1',LAYOUT_RUNTIME_ROOT:context.runtime,LAYOUT_PREPARED_MARKET:context.market,LAYOUT_TEST_TEMP:temporary,TSX_TSCONFIG_PATH:config,JSON_STORAGE_DRIVER:'local',NODE_ENV:'test',CATALOG_LIVE_RATE_DISABLED:'1'},stdio:'inherit',timeout:60000});
     if(child.error)throw child.error;
     assert.equal(child.signal,null,'layout regression child did not exit normally');
     assert.equal(child.status,0,'layout regression child failed');
+    // Keep the direct old-layout/poisoned-storage boundary checks above. The
+    // leaf owns JSON-LD now, and its reviewed suite executes the actual page,
+    // reader and shared storage fence for city, rollback cut and explicit edits.
+    const leaf=spawnSync(process.execPath,['--import',loader,'--test','--test-concurrency=1',context.leafSuite],{
+      cwd:context.runtime,env:{...inherited,JSON_STORAGE_DRIVER:'local',NODE_ENV:'test',CATALOG_LIVE_RATE_DISABLED:'1'},stdio:'inherit',timeout:60000});
+    if(leaf.error)throw leaf.error;
+    assert.equal(leaf.signal,null,'leaf regression child did not exit normally');
+    assert.equal(leaf.status,0,'leaf regression child failed');
+    await checkedRuntime(context.runtime,context.market);
   }finally{await fs.rm(temporary,{recursive:true,force:true});}
 }
 async function runLayoutRegression({runtime,market},ROOT,oldFile){
@@ -82,10 +93,16 @@ const idAt=n=>market==='green'?'green-'+n:fixture.georgiaFixtureId(n);
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const savedKey=id=>'offer-calculations/'+digest(id)+'.json';
 const call=(layout,id)=>layout({params:Promise.resolve({id}),children:'synthetic_child'});
-const jsonLd=element=>{
+const jsonLdRows=element=>{
   const walk=node=>!node?[]:Array.isArray(node)?node.flatMap(walk):typeof node==='object'&&node.props
     ?[...(node.type==='script'&&node.props.type==='application/ld+json'?[JSON.parse(node.props.dangerouslySetInnerHTML.__html)]:[]),...walk(node.props.children)]:[];
-  const rows=walk(element);assert.equal(rows.length,1);return rows[0];
+  return walk(element);
+};
+const jsonLd=element=>{const rows=jsonLdRows(element);assert.equal(rows.length,1);return rows[0];};
+const assertDelegated=element=>{
+  assert.deepEqual(jsonLdRows(element),[],'layout cannot publish an unqualified city/cut quote');
+  const contains=node=>node==='synthetic_child'||(Array.isArray(node)?node.some(contains):Boolean(node&&typeof node==='object'&&node.props&&contains(node.props.children)));
+  assert.ok(contains(element),'layout preserves the actual leaf child');
 };
 function recordFor(offer){
   return {version:'11111111-1111-4111-8111-111111111111',offerId:offer.id,identity:savedOfferIdentity(offer),
@@ -127,8 +144,7 @@ test('new actual '+market+' layout never reads a matching saved record or repric
   assert.deepEqual(io.reads,[savedKey(id),'knowledge/management-vehicle-parameters/v1/current.json']);io.reads.length=0;
   for(const n of [4,5,27,40]){
     const detail=await readOfferDetailForPage(idAt(n));assert.equal(detail.prepared,true);assert.ok(guard(detail.offer));
-    const priceProof=JSON.stringify(detail.offer),result=jsonLd(await call(newLayout,idAt(n)));
-    assert.equal(result['@type'],'Car');assert.equal(result.offers?.price===9999999,false);
+    const priceProof=JSON.stringify(detail.offer);assertDelegated(await call(newLayout,idAt(n)));
     assert.equal(JSON.stringify(detail.offer),priceProof);
   }
   const after=await readOffer(id,'Красноярск');assert.deepEqual(after.offer,before.offer);
@@ -136,12 +152,12 @@ test('new actual '+market+' layout never reads a matching saved record or repric
   assert.deepEqual(io.reads,[]);assert.deepEqual(io.writes,[]);assert.equal(io.network(),0);
 });
 
-test('new actual '+market+' layout equals old missing-record rendering, without doing the lookup',async t=>{
+test('new actual '+market+' layout delegates the quote to the leaf without the old missing-record lookup',async t=>{
   await prepared(t);const reads=[],storage=getJsonStorage();
   t.mock.method(storage,'readJsonWithMeta',async(key,fallback)=>{reads.push(key);assert.equal(key,savedKey(idAt(27)));return {found:false,value:fallback};});
   t.mock.method(globalThis,'fetch',async()=>{throw Error('layout_network_forbidden');});
   const prior=jsonLd(await call(oldLayout,idAt(27)));assert.deepEqual(reads,[savedKey(idAt(27))]);reads.length=0;
-  const fixed=jsonLd(await call(newLayout,idAt(27)));assert.deepEqual(fixed,prior);assert.deepEqual(reads,[]);
+  assert.equal(prior['@type'],'Car');assertDelegated(await call(newLayout,idAt(27)));assert.deepEqual(reads,[]);
 });
 
 test('explicit edited '+market+' page reader still detaches preparation and keeps its saved-calculation entry',async t=>{

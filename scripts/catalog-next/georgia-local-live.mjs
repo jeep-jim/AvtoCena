@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {GEORGIA_LOCAL_CODE_SCOPE,GEORGIA_LOCAL_TIMING_POLICY,checkedGeorgiaLocalTarget} from './georgia-local-code-scope.mjs';
 import {georgiaLocalLiveAcceptancePassed} from './georgia-local-code-browser.mjs';
-const ORIGIN='https://avtocena.com',CITY='Красноярск',MAX_BYTES=4*1024**2;
+const ORIGIN='https://avtocena.com',CITY='Красноярск',EMPTY_YEAR_FROM='2025',MAX_BYTES=4*1024**2;
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const need=(value,code)=>{if(!value)throw Error('georgia_local_live_'+code);};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -80,6 +80,18 @@ export function georgiaLiveDetailUrlMatches(value,id,target,{allowRsc=false}={})
    &&(!url.searchParams.has('_rsc')||url.searchParams.get('_rsc').length>0&&url.searchParams.get('_rsc').length<=128);
  }catch{return false;}
 }
+/** CatalogFilters canonicalizes its public Georgia route and drops market/page. */
+export function georgiaLiveEmptyFilterUrlMatches(value,target,{allowRsc=false}={}){
+ try{
+  const url=value instanceof URL?value:new URL(value,ORIGIN),keys=[...url.searchParams.keys()];
+  return url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash&&url.pathname==='/cars/georgia'
+   &&url.searchParams.get('city')===CITY&&url.searchParams.get('preparedCut')===target.generationId
+   &&url.searchParams.get('yearFrom')===EMPTY_YEAR_FROM&&new Set(keys).size===keys.length
+   &&keys.every(key=>['city','preparedCut','yearFrom'].includes(key)||allowRsc&&key==='_rsc')
+   &&(!url.searchParams.has('_rsc')||url.searchParams.get('_rsc').length>0&&url.searchParams.get('_rsc').length<=128);
+ }catch{return false;}
+}
+const emptyResponseKey=value=>{const url=new URL(value,ORIGIN);url.searchParams.delete('_rsc');url.searchParams.sort();return url.href;};
 export function selectGeorgiaLiveDetail(items){
  return items.find(row=>georgiaLiveSavedRub(row)!==null)||items[0]||null;
 }
@@ -99,6 +111,7 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
   identityPassed:false,readOnlyBrowserFence:false,generationPinnedPassed:false,backNavigationPassed:false,
   emptyComplete:false,detailCase:null,productionMutations:0,directSupplierApiRequests:0,unexpectedRequests:0,apiRequests:0,siteRequests:0,
   detailNavigation:null,detailClickAttempts:0,detailHttpResponses:0,detailHttpFailures:0,catalogPage:null,
+  emptyFilterNavigation:null,emptyFilterAttempts:0,emptyFilterHttpResponses:0,emptyFilterHttpFailures:0,
   browserRequests:{document:0,script:0,stylesheet:0,fetch:0,xhr:0,other:0},
   elapsedMs:0,checkedAt:new Date().toISOString()};
  let browser,budgetExceeded=false,phase='initial',viewport=null;
@@ -127,39 +140,34 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
   report.catalogPassed=true;report.paginationPassed=true;
   const car=selectGeorgiaLiveDetail([...first.items,...second.items]);
   report.detailNavigation=car?'catalog_link':'not_applicable_complete_empty';
+  report.emptyFilterNavigation=car?'not_applicable_populated':'catalog_year_control';
   const catalogPage=!car||first.items.some(row=>row.id===car.id)?1:2;report.catalogPage=catalogPage;
   const filterQuery=new URLSearchParams(query);filterQuery.set('page','1');
   if(car?.make)filterQuery.set('make',car.make);if(Number.isSafeInteger(car?.year)&&car.year>0){filterQuery.set('yearFrom',String(car.year));filterQuery.set('yearTo',String(car.year));}
-  if(!car)filterQuery.set('yearTo','2015');
+  if(!car)filterQuery.set('yearFrom',EMPTY_YEAR_FROM);
   phase='search_filter';const filtered=checkedGeorgiaLiveSearch(await json('/api/catalog/georgia?'+filterQuery),target,{allowEmpty:true});
   need(filtered.total<=first.total&&filtered.items.every(row=>(!filterQuery.has('make')||row.make===car.make)&&(!filterQuery.has('yearFrom')||row.year===car.year)),'filter');report.filterPassed=true;
   phase='browser_import';const playwright=await import(environment.PLAYWRIGHT_MODULE||'playwright'),{chromium}=playwright.chromium?playwright:playwright.default;
   phase='browser_launch';browser=await chromium.launch({headless:true,executablePath:environment.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
   const catalogQuery=new URLSearchParams({market:'georgia',city:CITY,preparedCut:target.generationId,page:String(catalogPage)});
   const catalogUrl=ORIGIN+'/cars/georgia?'+catalogQuery;
-  const emptyCatalogMatches=(url,yearTo=null)=>{
-   const keys=[...url.searchParams.keys()];
-   return url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash&&url.pathname==='/cars/georgia'
-    &&(!url.searchParams.has('market')||url.searchParams.get('market')==='georgia')
-    &&url.searchParams.get('city')===CITY&&url.searchParams.get('preparedCut')===target.generationId
-    &&(url.searchParams.get('page')||'1')==='1'
-    &&(yearTo===null?!url.searchParams.has('yearTo'):url.searchParams.get('yearTo')===yearTo)
-    &&new Set(keys).size===keys.length&&keys.every(key=>['market','city','preparedCut','page',...(yearTo===null?[]:['yearTo'])].includes(key));
-  };
-  const backMatches=url=>url.origin===ORIGIN&&url.pathname==='/cars/georgia'&&url.searchParams.get('preparedCut')===target.generationId
-   &&url.searchParams.get('city')===CITY&&(url.searchParams.get('page')||'1')===String(catalogPage)
-   &&(Boolean(car)||emptyCatalogMatches(url));
   viewport=390;phase='context';const context=await browser.newContext({viewport:{width:390,height:1000},serviceWorkers:'block'}),page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);
   let pageErrors=0;page.on('pageerror',()=>pageErrors++);
   // Register before interaction: the actual Next Link may prefetch on focus
   // and reuse this exact immutable detail response on the second click.
-  const detailResponses=new Set(),detailFailures=new Set();
+  const detailResponses=new Set(),detailFailures=new Set(),emptyResponses=new Set(),emptyFailures=new Set();
   page.on('response',response=>{
     try{const url=new URL(response.url());
       if(car&&response.request().method()==='GET'&&georgiaLiveDetailUrlMatches(url,car.id,target,{allowRsc:true})){
         if(response.status()===200&&/^(?:text\/html|text\/x-component)(?:;|$)/i.test(response.headers()['content-type']||'')){
           detailResponses.add(url.pathname);report.detailHttpResponses++;
         }else{detailFailures.add(url.pathname);report.detailHttpFailures++;}
+      }
+      if(!car&&response.request().method()==='GET'&&georgiaLiveEmptyFilterUrlMatches(url,target,{allowRsc:true})){
+        const key=emptyResponseKey(url);
+        if(response.status()===200&&/^(?:text\/html|text\/x-component)(?:;|$)/i.test(response.headers()['content-type']||'')){
+          emptyResponses.add(key);report.emptyFilterHttpResponses++;
+        }else{emptyFailures.add(key);report.emptyFilterHttpFailures++;}
       }
     }catch{}
   });
@@ -179,14 +187,13 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
    need(Number(await catalog.locator('[data-catalog-result-count]').first().getAttribute('data-catalog-result-count'))===first.total,'catalog_count');
    if(!car)need(await catalog.locator('article').count()===0,'catalog_count');
   }
-  async function observeEmptyFilterCommit(yearTo,code){
+  async function observeEmptyFilterCommit(year,code){
    const remaining=deadline-Date.now();need(!budgetExceeded&&remaining>0,'budget');
-   // The unchanged filters expose the pending router transition and committed
-   // server query. An empty old result alone cannot prove the new filter ran.
-   try{await page.waitForFunction(({selector,yearTo})=>{
-    const form=document.querySelector(selector);
-    return form?.getAttribute('aria-busy')==='false'&&form.querySelector('input[name="yearTo"]')?.value===yearTo;
-   },{selector:'form.ac-catalog-filter-panel',yearTo},{timeout:Math.min(20000,remaining)});}
+   // This persistent form remains mounted when the mobile sheet closes. Its
+   // committed hidden field must agree with the new query, including on Back.
+   try{await page.waitForFunction(({form,year})=>{const node=document.querySelector(form);return node?.getAttribute('aria-busy')==='false'
+     &&node.querySelector('input[type="hidden"][name="yearFrom"]')?.value===year;},
+     {form:'form.ac-catalog-filter-panel',year},{timeout:Math.min(20000,remaining)});}
    catch{need(false,code);}
   }
   for(const width of [390,1440]){
@@ -196,7 +203,9 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
     // Mobile Back already returned to the pinned catalog. Observe that same
     // anonymous page at desktop width, then repeat identity/count/detail/Back.
     phase='catalog_resize';await page.setViewportSize({width,height:1000});
-    need(backMatches(new URL(page.url())),'catalog_cut');
+    const current=new URL(page.url());need(current.origin===ORIGIN&&current.pathname==='/cars/georgia'
+      &&current.searchParams.get('city')===CITY&&current.searchParams.get('preparedCut')===target.generationId
+      &&(current.searchParams.get('page')||'1')===String(catalogPage),'catalog_cut');
    }
    await observeCatalog();
    if(car){
@@ -223,29 +232,45 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
     else{need(georgiaLiveUnpricedDetailMatches(car,attribute,displayedPrice,await panel.innerText()),'same_city_price');report.detailCase='unpriced';}
     report.sameCityDetailPassed=true;
    }else{
-    phase='empty_filter_hydration';
-    const formSelector=width===390?'form[role="dialog"][aria-label="Фильтры каталога"]':'form.ac-catalog-filter-panel';
-    if(width===390)await page.locator('button[aria-label="Открыть фильтры"]').first().click();
-    // The desktop sidebar always renders these fields; its legacy expand
-    // button is hidden by the exact runtime's sidebar CSS.
-    const inputSelector=formSelector+' input[aria-label="Год: до"]',input=page.locator(inputSelector).first();await input.waitFor({state:'visible'});
+    phase='empty_filter_navigation';
+    const form=width===390?'form.ac-mobile-filter-sheet[aria-label="Фильтры каталога"]':'form.ac-catalog-filter-panel';
+    const hydrated=async(selector,events)=>{
+      const remaining=deadline-Date.now();need(!budgetExceeded&&remaining>0,'budget');
+      await page.waitForFunction(({selector,events})=>{const node=document.querySelector(selector);return node&&Object.keys(node)
+        .some(key=>key.startsWith('__reactProps$')&&events.every(event=>typeof node[key]?.[event]==='function'));},
+        {selector,events},{timeout:Math.min(20000,remaining)});
+    };
+    if(width===390){
+      const selector='button.ac-filter-more-button[aria-label="Открыть фильтры"]';
+      const open=page.locator(selector).first();await open.waitFor({state:'visible'});await hydrated(selector,['onClick']);await open.click();
+    }
+    const selector=form+' input[aria-label="Год: от"]',field=page.locator(selector).first();
+    await field.waitFor({state:'visible'});await hydrated(selector,['onChange','onBlur']);
+    let apply;
+    if(width===390){
+      const applySelector=form+' button[data-ac-react-close="1"]:not([data-ac-mobile-close])';
+      apply=page.locator(form).getByRole('button',{name:'Показать автомобили',exact:true});
+      await apply.waitFor({state:'visible'});await hydrated(applySelector,['onClick']);
+    }
+    report.emptyFilterAttempts++;await field.fill(EMPTY_YEAR_FROM);
+    // Pointer blur and the real Show cars click close the mobile sheet within
+    // the existing coalescing window, before router.push creates a route entry.
+    // A keyboard commit while it stays open would retain a filtered overlay
+    // entry, so the following single Back would still show the filtered query.
+    if(apply)await apply.click();else await field.press('Tab');
     const remaining=deadline-Date.now();need(!budgetExceeded&&remaining>0,'budget');
-    await page.waitForFunction(selector=>{const node=document.querySelector(selector);return node&&Object.keys(node)
-     .some(key=>key.startsWith('__reactProps$')&&typeof node[key]?.onChange==='function'&&typeof node[key]?.onBlur==='function');},inputSelector,{timeout:Math.min(20000,remaining)});
-    phase='empty_filter_navigation';await input.fill('2015');
-    // On mobile, pointer blur commits the range and this ordinary button
-    // closes the sheet within the runtime's existing coalescing window. Enter
-    // while it is open would apply the query above an extra overlay history step.
-    if(width===390)await page.locator(formSelector).getByRole('button',{name:'Показать автомобили',exact:true}).click();
-    else await input.press('Enter');
-    const filterRemaining=deadline-Date.now();need(!budgetExceeded&&filterRemaining>0,'budget');
-    try{await page.waitForURL(url=>emptyCatalogMatches(url,'2015'),{waitUntil:'domcontentloaded',timeout:Math.min(20000,filterRemaining)});}
+    try{await page.waitForURL(url=>georgiaLiveEmptyFilterUrlMatches(url,target),{waitUntil:'domcontentloaded',timeout:Math.min(20000,remaining)});}
     catch{need(false,'filter');}
-    need(emptyCatalogMatches(new URL(page.url()),'2015'),'filter');
-    phase='empty_filter_result';await observeEmptyFilterCommit('2015','filter');await observeCatalog();
+    need(georgiaLiveEmptyFilterUrlMatches(new URL(page.url()),target),'filter');
+    phase='empty_filter_result';await observeEmptyFilterCommit(EMPTY_YEAR_FROM,'filter');await observeCatalog();
+    const key=emptyResponseKey(page.url());need(emptyResponses.has(key)&&!emptyFailures.has(key),'filter');
+    if(width===390)await page.locator(form).waitFor({state:'hidden'});
     report.detailCase='not_applicable_complete_empty';report.sameCityDetailPassed=null;
    }
    phase='back';await page.goBack({waitUntil:'domcontentloaded'});
+   const backMatches=url=>url.origin===ORIGIN&&url.pathname==='/cars/georgia'&&url.searchParams.get('preparedCut')===target.generationId
+    &&url.searchParams.get('city')===CITY&&(url.searchParams.get('page')||'1')===String(catalogPage)
+    &&(car||url.href===catalogUrl);
    // One Back must finish at this same pinned catalog. Wait for its URL
    // completion without issuing another traversal or accepting stale DOM.
    const backRemaining=deadline-Date.now();need(!budgetExceeded&&backRemaining>0,'budget');
@@ -255,7 +280,7 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
    if(!car)await observeEmptyFilterCommit('','back');await observeCatalog();
    phase='overflow';need(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow');need(pageErrors===0,'page_error');
   }
-  phase='detail_completion';await context.close();need(detailFailures.size===0,'detail_url');
+  phase='detail_completion';await context.close();need(detailFailures.size===0,'detail_url');need(emptyFailures.size===0,'filter');
   report.identityPassed=true;report.backNavigationPassed=true;phase='final_health';await health();need(!budgetExceeded,'budget');
   report.generationPinnedPassed=true;report.readOnlyBrowserFence=true;report.passed=true;report.timingObserved=true;report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();
   phase='report_binding';need(georgiaLocalLiveAcceptancePassed(report,{runtimeSha,nonce,generationManifestSha256:oracle.generationManifestSha256,oracleSha256:hash(oracleRaw),georgiaTarget:target,startedAt:new Date(started).toISOString(),finishedAt:report.checkedAt}),'report_binding');

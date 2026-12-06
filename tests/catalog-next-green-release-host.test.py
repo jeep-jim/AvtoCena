@@ -200,11 +200,9 @@ class GreenReleaseHostTests(unittest.TestCase):
             'unrelatedBrowserBenchmarksExecuted':False,'serverTiming':timing}
         return {'speedBase64':base64.b64encode(raw).decode(),'detailsBase64':base64.b64encode(host.json_bytes(details)).decode()},details
 
-    def test_bound_source_pricing_and_fixture_proofs_reject_changed_bytes_or_missing_market_preservation(self):
-        self.assertTrue(host.green_local_binding_ready());self.assertEqual(len(host.GREEN_LOCAL_CODE_FILES),70)
-        self.assertTrue(host.green_local_plan(self.plan));self.assertTrue(host.green_local_source_passed(host.GREEN_LOCAL_EXACT_SOURCE_PROOF,self.plan))
-        for fields in ({'runtimeSha':'0'*40},{'retainedRuntime':'f'*40},{'runtimeFiles':[]},{'countAcceptance':'invented'}):
-            self.assertFalse(host.green_local_plan({**self.plan,**fields}))
+    def synthetic_current_image_proofs(self):
+        # Unit-only proof shape for the current compiled source. No historical
+        # image identity, receipt or build evidence is relabelled as a new build.
         projection={'version':1,'kind':'green-local-pricing-projection-v1','retainedRuntime':host.GREEN_LOCAL_RETAINED,
             'runtimeSha':self.plan['runtimeSha'],'reviewedManifestSha256':host.GREEN_LOCAL_EXACT_SOURCE_PROOF['manifestSha256'],
             'originalPricingFiles':host.GREEN_LOCAL_PRICING_ORIGINALS,
@@ -212,19 +210,26 @@ class GreenReleaseHostTests(unittest.TestCase):
         proof={'greenLocalPricingProjection':projection,'protectedPricingPathsUnchanged':False,'otherProtectedPricingPathsUnchanged':True,
             'runtimeSha':self.plan['runtimeSha'],'runtimeTree':self.plan['runtimeTree'],'pricingRuntimeSha':'64c6338e0db23c8999096bceefbf113c0136fe15',
             'pricingRuntimeTree':'d2fc1f171316bfb0dc76f09e90409d4d7336f6b3','retainedPricingToServingDiffSha256':'6d9c5e4c9b78f3afb0297d0ddf84fe89f2b9dacf409fbce706b61214c7624060'}
-        self.assertTrue(host.serving_pricing_compatibility_passed(proof,self.plan))
-        for key in ('formulasUnchanged','koreaPricingUnchanged','uaePricingUnchanged','encyclopediaBytesPreserved'):
-            changed=copy.deepcopy(proof);changed['greenLocalPricingProjection'][key]=False
-            self.assertFalse(host.serving_pricing_compatibility_passed(changed,self.plan))
         fixture={'version':1,'kind':'green-local-fixtures-v1','mode':'controlled-runtime-fixture','runtimeSha':self.plan['runtimeSha'],
             'runtimeTree':self.plan['runtimeTree'],'reviewedManifestSha256':host.GREEN_LOCAL_EXACT_SOURCE_PROOF['manifestSha256'],
             'passed':True,'reportSha256':'f'*64,'cases':6,'screenshots':[{'name':str(width)+'-'+kind+'.png','sha256':'d'*64,'bytes':100}
              for width in (390,1440) for kind in ('catalog','detail')]}
+        return {**self.plan,'protectedPathExceptions':copy.deepcopy(host.GREEN_LOCAL_PROTECTED_EXCEPTIONS),
+            'greenLocalReviewedSource':host.GREEN_LOCAL_EXACT_SOURCE_PROOF,'greenLocalFixtures':fixture,'servingCompatibility':proof}
+
+    def test_bound_source_pricing_and_fixture_proofs_reject_changed_bytes_or_missing_market_preservation(self):
+        self.assertTrue(host.green_local_binding_ready());self.assertEqual(len(host.GREEN_LOCAL_CODE_FILES),73)
+        self.assertTrue(host.green_local_plan(self.plan));self.assertTrue(host.green_local_source_passed(host.GREEN_LOCAL_EXACT_SOURCE_PROOF,self.plan))
+        for fields in ({'runtimeSha':'0'*40},{'retainedRuntime':'f'*40},{'runtimeFiles':[]},{'countAcceptance':'invented'}):
+            self.assertFalse(host.green_local_plan({**self.plan,**fields}))
+        image=self.synthetic_current_image_proofs();proof=image['servingCompatibility'];fixture=image['greenLocalFixtures']
+        self.assertTrue(host.serving_pricing_compatibility_passed(proof,self.plan))
+        for key in ('formulasUnchanged','koreaPricingUnchanged','uaePricingUnchanged','encyclopediaBytesPreserved'):
+            changed=copy.deepcopy(proof);changed['greenLocalPricingProjection'][key]=False
+            self.assertFalse(host.serving_pricing_compatibility_passed(changed,self.plan))
         self.assertTrue(host.green_local_fixture_passed(fixture,self.plan))
         self.assertFalse(host.green_local_fixture_passed({**fixture,'cases':5},self.plan))
         self.assertFalse(host.green_local_fixture_passed({**fixture,'passed':False},self.plan))
-        image={**self.plan,'protectedPathExceptions':copy.deepcopy(host.GREEN_LOCAL_PROTECTED_EXCEPTIONS),
-            'greenLocalReviewedSource':host.GREEN_LOCAL_EXACT_SOURCE_PROOF,'greenLocalFixtures':fixture,'servingCompatibility':proof}
         self.assertTrue(host.green_local_image_passed(image,self.plan))
         self.assertEqual(host.GREEN_LOCAL_PROTECTED_EXCEPTIONS,['apps/web/lib/encyclopedia/calculation-index.ts'])
         for exceptions in (None,[],host.GREEN_LOCAL_PROTECTED_EXCEPTIONS*2,
@@ -234,6 +239,39 @@ class GreenReleaseHostTests(unittest.TestCase):
         changed=copy.deepcopy(image);changed['servingCompatibility']['greenLocalPricingProjection']['encyclopediaBytesPreserved']=False
         self.assertFalse(host.green_local_image_passed(changed,self.plan))
         self.assertFalse(host.green_local_image_passed(image,{**self.plan,'codeScope':host.UAE_LOCAL_CODE_SCOPE}))
+
+    def test_actual_code106_receipt_cannot_authorize_the_new_compiled_runtime(self):
+        image=json.loads((REPOSITORY/'tests/fixtures/catalog-next-green-code106-image-receipt.json').read_bytes())
+        identity_keys=('codeScope','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')
+        transport={key:image[key] for key in identity_keys}
+        self.assertNotEqual(image['runtimeSha'],host.GREEN_LOCAL_EXACT_SOURCE_PROOF['runtimeSha'])
+        self.assertFalse(host.green_local_image_passed(image,transport))
+        self.assertFalse(host.green_local_image_passed(image,self.plan))
+
+    def test_current_image_proofs_bind_transport_identity_without_duplicating_reviewed_files(self):
+        # The native transport plan intentionally has no runtimeFiles. Exercise
+        # this contract with current synthetic proofs, not a rewritten CODE106 receipt.
+        image=self.synthetic_current_image_proofs()
+        identity_keys=('codeScope','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')
+        transport={key:image[key] for key in identity_keys}
+        self.assertNotIn('runtimeFiles',transport)
+        self.assertFalse(host.green_local_plan(transport))
+        self.assertTrue(host.green_local_image_passed(image,transport))
+        for key in identity_keys:
+            changed=copy.deepcopy(transport);changed[key]='different'
+            self.assertFalse(host.green_local_image_passed(image,changed),key)
+        for files in (None,[],image['runtimeFiles'][:-1],image['runtimeFiles']+[image['runtimeFiles'][0]]):
+            changed=copy.deepcopy(image)
+            if files is None:changed.pop('runtimeFiles')
+            else:changed['runtimeFiles']=files
+            self.assertFalse(host.green_local_image_passed(changed,transport))
+        self.assertFalse(host.green_local_image_passed(image,{**transport,'runtimeFiles':[]}))
+        changed=copy.deepcopy(image);changed['greenLocalReviewedSource']['files']-=1
+        self.assertFalse(host.green_local_image_passed(changed,transport))
+        changed=copy.deepcopy(image);changed['greenLocalFixtures']['runtimeTree']='f'*40
+        self.assertFalse(host.green_local_image_passed(changed,transport))
+        changed=copy.deepcopy(image);changed['servingCompatibility']['greenLocalPricingProjection']['formulasUnchanged']=False
+        self.assertFalse(host.green_local_image_passed(changed,transport))
 
     def test_actual_code106_image_binds_to_transport_identity_without_duplicating_reviewed_files(self):
         # The CODE106 image passed the controller and full image-receipt gate,
@@ -247,7 +285,7 @@ class GreenReleaseHostTests(unittest.TestCase):
         self.assertNotIn('runtimeFiles',transport)
         self.assertFalse(host.green_local_plan(transport))
         self.assertFalse(host.green_local_image_passed(image,transport))
-        historical_rows=[copy.deepcopy(row) for row in host.GREEN_LOCAL_REVIEWED_FILES if row['path'] in image['runtimeFiles']]
+        historical_rows=json.loads((REPOSITORY/'tests/fixtures/catalog-next-green-code106-reviewed-files.json').read_bytes())
         self.assertEqual([row['path'] for row in historical_rows],sorted(image['runtimeFiles']))
         self.assertEqual(hashlib.sha256(json.dumps(historical_rows,separators=(',',':')).encode()).hexdigest(),
                          image['greenLocalReviewedSource']['manifestSha256'])
@@ -274,6 +312,7 @@ class GreenReleaseHostTests(unittest.TestCase):
             self.assertFalse(host.green_local_image_passed(changed,transport))
         self.assertTrue(host.green_local_binding_ready())
         self.assertFalse(host.green_local_image_passed(image,transport))
+
 
     def test_actual_builder_nonempty_and_empty_manifests_source_descriptor_and_zero_dispositions(self):
         self.assertEqual(host.read_green_local_target(),self.target)
