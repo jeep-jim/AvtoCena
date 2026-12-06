@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "kind": "georgia-provider-preserving-preactivation-review-v1",
+  "reviewedController": "a864b9ad88a3457172ce5fc14d5c29b31be64750",
+  "observedAt": "2026-12-06T06:57:14Z",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "generic_cross_owner_adoption_has_unresolved_gc_dependency",
+  "productionDeletionObserved": false,
+  "activationPerformedByReview": false,
+  "scope": {
+    "market": "georgia",
+    "greenReleaseBlockedByThisFinding": false,
+    "fullFreshMarketProven": false,
+    "partialCoverageFieldsHonest": true,
+    "captureComplete": false,
+    "marketCoverageComplete": false,
+    "assemblyComplete": true
+  },
+  "inactiveBindingsAtReviewedController": {
+    "autoPapaReference": null,
+    "preparationBootstrapSource": null,
+    "preparationSourceModePresent": false,
+    "cycleBootstrapReference": null,
+    "georgiaRetainedImage": null
+  },
+  "confirmedStaticTrace": [
+    "Assembly accepts a canonical AutoPapa reference from an arbitrary owner with a matching complete private archive; it does not establish that the owner is an independent provider-only capture.",
+    "A full/cycle generation A can own the provider subtree A/source/providers/autopapa_georgia_open/. A preserving generation B can reference that external subtree.",
+    "The inventory for retiring B excludes external provider bytes, so B cannot delete the shared producer subtree.",
+    "protectedReferences exports aggregate reference.sourceRoot for current, rollback, prepared and pinned generations; it does not expand nested providerReferences.",
+    "When A becomes retired, GC(A) can include its own provider subtree. A B/source/ protected aggregate root does not match A/source/, so the producer-side GC does not protect that dependency."
+  ],
+  "safeResolutionRequired": "Before generic cross-owner adoption, prove and enforce an independent provider-only origin with no producing generation GC owner, or protect referenced provider roots from every producing generation GC lane. A successful source3 archive alone does not repair the generic validator.",
+  "coverageLimit": "The new C3 reader and preparation/cycle support explicitly incomplete provider-preserving generations. They retain MyAuto status and dates, including null/zero, without calling MyAuto. That is distinct from a complete fresh two-provider market.",
+  "reviewMethod": {
+    "rootReadExactAdmissionInventoryRetentionAndGcCode": true,
+    "independentPeerTraceConfirmed": true,
+    "liveStorageReadOrDeletePerformed": false,
+    "newTestsOrProviderRequestsPerformed": false
+  },
+  "sources": {
+    "admission": "https://github.com/jeep-jim/AvtoCena/blob/a864b9ad88a3457172ce5fc14d5c29b31be64750/scripts/catalog-next/georgia-provider-preserving-entry.mjs",
+    "inventory": "https://github.com/jeep-jim/AvtoCena/blob/a864b9ad88a3457172ce5fc14d5c29b31be64750/scripts/catalog-next/georgia-source-inventory.mjs",
+    "retention": "https://github.com/jeep-jim/AvtoCena/blob/a864b9ad88a3457172ce5fc14d5c29b31be64750/scripts/catalog-next/parser-market-retention.mjs",
+    "gc": "https://github.com/jeep-jim/AvtoCena/blob/a864b9ad88a3457172ce5fc14d5c29b31be64750/scripts/catalog-next/parser-market-generation-gc.mjs",
+    "schema": "https://github.com/jeep-jim/AvtoCena/blob/a864b9ad88a3457172ce5fc14d5c29b31be64750/scripts/catalog-next/georgia-provider-preserving-schema.mjs"
+  }
+}
