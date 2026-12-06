@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "kind": "georgia-autopapa-source3-complete-verification-v1",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47616667691/job/145978243174",
+  "nativeReport": {
+    "version": 2,
+    "kind": "georgia-native-autopapa-provider-source-v2",
+    "identity": {
+      "runId": "47616667691",
+      "attempt": "1",
+      "revision": "42fe569da49a0bee45ace9f80d66a1d5aeb47c30"
+    },
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "42fe569da49a0bee45ace9f80d66a1d5aeb47c30",
+      "approvedSourceSha": "800996c4ebecd2c5a9676292a18a66ecdd580e48",
+      "markerPath": ".github/market-runs/catalog-next-georgia-autopapa-source.json"
+    },
+    "minimumYear": 2015,
+    "executionMode": "reg-host-worker-v1",
+    "passed": true,
+    "completed": true,
+    "phase": "complete",
+    "captureComplete": true,
+    "marketCoverageComplete": false,
+    "sourceRequests": 1581,
+    "sshSessions": 1,
+    "providerSessions": 1,
+    "storageCreateAttempts": 3164,
+    "marketStateWrites": 0,
+    "hostCatalogWrites": 0,
+    "priceCalculations": 0,
+    "officialFxRequests": 0,
+    "runtimeChanged": false,
+    "activated": false,
+    "startedAt": "2026-12-06T06:12:28.402Z",
+    "market": "georgia",
+    "sourceId": "autopapa_georgia_open",
+    "myautoRequests": 0,
+    "sourcePageQuota": null,
+    "sourceRowQuota": null,
+    "sourceCompleteness": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "deletionAuthority": false,
+    "automaticAdoption": false,
+    "packageSha256": "b640a6de16eba4a666b48674258065c389253b40c26e93a11d951bf0fa630976",
+    "sourceManifestSha256": "ab7ec8f875bb17a09c2b32247c7bc4d906249511e53e852e810d308de3068924",
+    "nodeVersion": "v24.22.3",
+    "nodeSha256": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01",
+    "bundleSha256": "4310528e3276296f4a70edf3736a72faf47af055ccb3fc1d3ad4236aa40500ce",
+    "supervisorSha256": "8834991afe370bb2db37b13877b10342ba82f7f0f6f02e6eeec24f28e87b988d",
+    "providerProgramSha256": {
+      "autopapa_georgia_open": "732abd57b64c974f172119b6c3ca26043b03a1008e3c45d076c8e01fa10c067c"
+    },
+    "timing": {
+      "reg": {
+        "count": 33514,
+        "totalMs": 2575968,
+        "byOperation": {
+          "bucketAcl": {
+            "count": 6332,
+            "totalMs": 502372,
+            "maxMs": 1796
+          },
+          "bucketPolicy": {
+            "count": 6332,
+            "totalMs": 477942,
+            "maxMs": 1683
+          },
+          "controlsRead": {
+            "count": 5024,
+            "totalMs": 395594,
+            "maxMs": 2048
+          },
+          "objectAcl": {
+            "count": 6331,
+            "totalMs": 401899,
+            "maxMs": 1685
+          },
+          "objectBody": {
+            "count": 6331,
+            "totalMs": 432583,
+            "maxMs": 1760
+          },
+          "sourcePut": {
+            "count": 3164,
+            "totalMs": 365578,
+            "maxMs": 9195
+          }
+        }
+      },
+      "nativeChecks": {
+        "count": 5024,
+        "totalMs": 1849144,
+        "maxMs": 426
+      },
+      "source": {
+        "autopapa_georgia_open": {
+          "count": 1581,
+          "totalMs": 7664927,
+          "maxMs": 7862
+        },
+        "myauto_georgia_list": {
+          "count": 0,
+          "totalMs": 0,
+          "maxMs": 0
+        }
+      },
+      "elapsedMs": 16261024
+    },
+    "hostCleanupConfirmed": true,
+    "reuse": {
+      "status": "provider_archive_only",
+      "automaticAdoption": false,
+      "fullMarketPreparationAllowed": false,
+      "requiresCompleteMyAuto": true,
+      "maximumProviderAgeHours": 48,
+      "evaluatedAt": "2026-12-06T10:43:50.080Z",
+      "ageMs": 84382,
+      "reuseAgeLimitAt": "2026-12-08T10:42:25.698Z",
+      "withinAgeWindow": true,
+      "requiresSeparateNativeReview": true
+    },
+    "sourceCount": 14600,
+    "pageCount": 1462,
+    "requestCount": 1581,
+    "rawRows": 14619,
+    "sourceStartedAt": "2026-12-06T06:12:50.038Z",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "sourceFinishedAt": "2026-12-06T10:42:27.211Z",
+    "verifiedSourceObjects": 3164,
+    "providers": [
+      {
+        "sourceId": "autopapa_georgia_open",
+        "status": "captured_complete",
+        "sourceCount": 14600,
+        "pageCount": 1462,
+        "rawRows": 14619,
+        "paginationProof": {
+          "version": 1,
+          "kind": "autopapa-observed-next-chain-proof-v2",
+          "scopeSha256": "d8ec653a19d6df9eaadf76736d1de0c2a588dee8c2ca49653c14772e74526c1e",
+          "pageCount": 1462,
+          "requestCount": 1581,
+          "rawRows": 14619,
+          "uniqueSourceIds": 14600,
+          "duplicateRows": 19,
+          "firstPage": 1,
+          "terminalPage": 1462,
+          "terminalReceiptSha256": "5e64ff7d4b21128f6f08d506382f46a22740eb30ef7a8dcc1196ac9567bdcdd1",
+          "highestAdvertisedPage": 1462,
+          "terminalReachedAllAdvertisedPages": true,
+          "fixedRequestScope": true,
+          "continuousObservedNext": true,
+          "terminalPagerProven": true,
+          "allCanonicalRowsAccountedFor": true,
+          "canonicalSelection": "latest_source_observation",
+          "upstreamAtomicSnapshot": false,
+          "retryPolicy": {
+            "version": 1,
+            "kind": "autopapa-exact-queue-full-v1",
+            "generic": {
+              "statuses": [
+                502,
+                503,
+                504
+              ],
+              "maximumAttemptsPerPage": 3,
+              "delaysMs": [
+                30000,
+                90000
+              ],
+              "retryTransportErrors": false,
+              "retryRefusalStatuses": false,
+              "retryChallenges": false
+            },
+            "exactBody": {
+              "httpStatus": 503,
+              "contentType": "text/html",
+              "redirected": false,
+              "bytes": 189,
+              "sha256": "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4",
+              "maximumAttemptsPerPage": 5,
+              "delaysMs": [
+                30000,
+                90000,
+                300000,
+                600000
+              ]
+            }
+          }
+        }
+      },
+      {
+        "sourceId": "myauto_georgia_list",
+        "status": "not_collected",
+        "sourceCount": null,
+        "pageCount": null,
+        "rawRows": null,
+        "paginationProof": null
+      }
+    ],
+    "sourceReference": {
+      "sourceId": "autopapa_georgia_open",
+      "identity": {
+        "runId": "47616667691",
+        "attempt": "1",
+        "revision": "42fe569da49a0bee45ace9f80d66a1d5aeb47c30"
+      },
+      "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47616667691/1/source/providers/autopapa_georgia_open/",
+      "collectionSha256": "5dcc042fd89b45e8740c7295f5daec6947308d76bcfc7ae1edc311f4e888b5bd"
+    },
+    "nativeIdentityChecks": 5024,
+    "finishedAt": "2026-12-06T10:43:50.082Z"
+  },
+  "independentRootVerification": {
+    "version": 1,
+    "runId": 47616667691,
+    "jobId": 145978243174,
+    "artifactId": 15983453045,
+    "artifactBytes": 2743,
+    "artifactSha256": "7beed8e96a580338ad24204247d396292f405eeed4a0957ad006b63038d6192f",
+    "artifactCrcVerified": true,
+    "sidecarVerified": true,
+    "nativeAggregateEqualsArtifact": true,
+    "reportSha256": "8ddfc2c9d7999bdf541eadc2ad0413fb83452229540ac4a2c230041260dd0314",
+    "sourceReference": {
+      "sourceId": "autopapa_georgia_open",
+      "identity": {
+        "runId": "47616667691",
+        "attempt": "1",
+        "revision": "42fe569da49a0bee45ace9f80d66a1d5aeb47c30"
+      },
+      "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47616667691/1/source/providers/autopapa_georgia_open/",
+      "collectionSha256": "5dcc042fd89b45e8740c7295f5daec6947308d76bcfc7ae1edc311f4e888b5bd"
+    },
+    "sourceCount": 14600,
+    "pageCount": 1462,
+    "rawRows": 14619,
+    "requestCount": 1581,
+    "verifiedSourceObjects": 3164,
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "captureComplete": true,
+    "marketCoverageComplete": false,
+    "myautoRequests": 0,
+    "hostCleanupConfirmed": true
+  },
+  "scope": {
+    "fullAutoPapaObservedPaginationAndReplay": true,
+    "upstreamAtomicSnapshot": false,
+    "freshMyAutoCollected": false,
+    "georgiaMarketCoverageComplete": false,
+    "preparationOrPublicationByThisSourceRun": false
+  },
+  "nextStep": "Existing provider-preserving v2 assembly: replay this exact AutoPapa archive and independently re-read the current published MyAuto baseline with its original dates. Source-only legacy reuse flags remain unchanged; v2 is a separate reviewed native operation."
+}

@@ -5300,7 +5300,51 @@ def japan_sanctions_ui_report_binding_passed(report, required):
         (not isinstance(report.get('checks'), dict) or 'sanctionsUi' not in report['checks'])
 
 
+# CODE111 is a verified, rolled-back Green image. Its small image receipt is
+# retained after bulk retirement. These immutable pins are for reading that
+# terminal history only; they never extend the active deployment profile.
+GREEN_CODE111_TERMINAL_PLAN = {
+    'mode': 'code-update', 'codeScope': 'catalog-green-local-v1',
+    'acceptancePolicy': 'green-functional-observed-timing-v1',
+    'runtimeSha': 'd09cf6625293b59ac41e3ba26617ad638d77ad6c',
+    'runtimeTree': '5e5a0e7ac2029e9bd15fe542f156215baa0ed75b',
+    'runtimeDiffSha256': '818ae9c8774cc11f8cdd3a448ee4a9ec487c9e16df79dd275b1ec1b88d6847cb',
+    'imageId': 'sha256:c9e50f8c6b815b777444593f5e8f432518219a19dd085ed259add177430892e5',
+    'controllerSha': '3cd37b015abebeac806a20f7690f8ed7b32609f0',
+    'retainedRuntime': '1d5bb7455c162a65bf06e1b20f392122badfad66',
+    'pricingRuntimeSha': '64c6338e0db23c8999096bceefbf113c0136fe15',
+}
+GREEN_CODE111_IMAGE_RECEIPT_SHA256 = 'b68da9b6950a909ec0d1648167510fcd261d9cac2441c447cd92d0333185c03e'
+GREEN_CODE111_IMAGE_RECEIPT_BYTES = 30734
+
+
 def validate_plan(plan):
+    """All init, deployment and ordinary recovery paths use the active profile."""
+    return _validate_plan(plan)
+
+
+def validate_terminal_rollback_plan(plan, image_receipt_raw=None):
+    """Read one exact historical image only inside resolved rollback cleanup.
+
+    The caller separately binds the private intent, unchanged accepted state,
+    rollback receipt, retired-files proof and both host locks. No input flag can
+    enable this path in validate_plan or any deployment/recovery protocol.
+    """
+    if plan.get('runtimeSha') != GREEN_CODE111_TERMINAL_PLAN['runtimeSha']:
+        return validate_plan(plan)
+    need(all(plan.get(key) == value for key, value in GREEN_CODE111_TERMINAL_PLAN.items())
+         and 'countAcceptance' not in plan, 'green_terminal_history_plan')
+    need(isinstance(image_receipt_raw, bytes) and len(image_receipt_raw) == GREEN_CODE111_IMAGE_RECEIPT_BYTES
+         and sha(image_receipt_raw) == GREEN_CODE111_IMAGE_RECEIPT_SHA256, 'green_terminal_history_receipt')
+    proof = plan.get('codeImageStorageProof')
+    need(isinstance(proof, dict) and proof.get('imageReceiptSha256') == GREEN_CODE111_IMAGE_RECEIPT_SHA256,
+         'green_terminal_history_receipt')
+    # The normal storage-proof validator also binds this hash to the exact
+    # image-receipt descriptor in PLAN and checks the unchanged image proof.
+    return _validate_plan(plan, terminal_green=True)
+
+
+def _validate_plan(plan, *, terminal_green=False):
     need(plan.get('mode') in (None, 'generation-update', 'code-update'), 'plan_mode')
     if plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE or code_update(plan) and (
             plan.get('retainedRuntime') == GEORGIA_LOCAL_RETAINED
@@ -5317,7 +5361,7 @@ def validate_plan(plan):
     if plan.get('codeScope') == GREEN_LOCAL_CODE_SCOPE or code_update(plan) and (
             plan.get('retainedRuntime') == GREEN_LOCAL_RETAINED
             or GREEN_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') is not None and plan.get('runtimeSha') == GREEN_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']):
-        need(code_update(plan) and green_local_identity(plan), 'green_code_identity')
+        need(code_update(plan) and (green_local_identity(plan) or terminal_green), 'green_code_identity')
         checked_green_target(plan.get('greenTarget'))
         checked_korea_target(plan.get('preservedKoreaTarget'))
         checked_uae_target(plan.get('preservedUaeTarget'))
@@ -5332,7 +5376,7 @@ def validate_plan(plan):
         checked_uae_target(plan.get('uaeTarget'))
         checked_korea_target(plan.get('preservedKoreaTarget'))
         need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == UAE_LOCAL_RETAINED_IMAGE, 'uae_retained_image')
-    elif 'uaeTarget' in plan or 'preservedKoreaTarget' in plan and not (green_observed_timing(plan) or georgia_observed_timing(plan)):
+    elif 'uaeTarget' in plan or 'preservedKoreaTarget' in plan and not (green_observed_timing(plan) or georgia_observed_timing(plan) or terminal_green):
         need(False, 'uae_target_scope')
     if plan.get('codeScope') == KOREA_LOCAL_CODE_SCOPE or plan.get('retainedRuntime') == KOREA_LOCAL_RETAINED and code_update(plan):
         need(code_update(plan) and korea_local_identity(plan), 'korea_code_identity')
@@ -5355,7 +5399,7 @@ def validate_plan(plan):
             need(code_update(plan) and japan_detail_filter_stability_identity(plan),
                  'code_japan_detail_filter_stability_identity')
     if 'acceptancePolicy' in plan:
-        need(japan_observed_timing(plan) or korea_observed_timing(plan) or uae_observed_timing(plan) or green_observed_timing(plan) or georgia_observed_timing(plan), 'timing_policy_scope')
+        need(japan_observed_timing(plan) or korea_observed_timing(plan) or uae_observed_timing(plan) or green_observed_timing(plan) or georgia_observed_timing(plan) or terminal_green, 'timing_policy_scope')
     if 'countAcceptance' in plan:
         need(japan_observed_timing(plan) and
              ((plan.get('retainedRuntime') == JAPAN_STABILITY_EXACT_COUNT_RETAINED and
@@ -6423,7 +6467,10 @@ class TerminalAppImageCleanup:
         for parent in (BASE, directory.parent.parent, directory.parent, directory, directory / 'generation'):
             private_directory(parent)
         plan, plan_raw = self.pin(directory / 'PLAN.json')
-        validate_plan(plan)
+        historical_image_raw = None
+        if plan.get('runtimeSha') == GREEN_CODE111_TERMINAL_PLAN['runtimeSha']:
+            _, historical_image_raw = self.pin(directory / 'image-receipt.json')
+        validate_terminal_rollback_plan(plan, historical_image_raw)
         need(code_update(plan) and plan.get('runtimeSha') == candidate['runtimeSha'] and
              plan.get('imageId') == candidate['imageId'] and plan.get('nonce') == intent['nonce'] and
              plan.get('previousAcceptedState') == previous and
@@ -6433,12 +6480,19 @@ class TerminalAppImageCleanup:
                  ('pricingRuntimeSha', 'generationId', 'generationManifestSha256', 'sourceDescriptorSha256')) and
              plan.get('privateGenerationReceiptSha256') == candidate['receiptSha256'], 'app_image_failed_plan')
         self.require_absent(directory / 'ACCEPTED.json', 'app_image_failed_accepted')
-        outcome = read_outcome({'runtimeSha': candidate['runtimeSha'], 'nonce': intent['nonce']}, verify_current=False)
         proof = intent['resolution'].get('rollbackProof')
-        need(outcome.get('status') == 'rolled_back' and isinstance(proof, dict) and
-             outcome.get('hostRollbackBase64') == proof.get('hostRollbackBase64') and
-             outcome.get('hostRollbackSha256') == proof.get('hostRollbackSha256'), 'app_image_rollback_proof')
-        rollback, rollback_raw = self.pin(directory / 'ROLLED_BACK.json')
+        try:
+            rollback, rollback_raw = self.pin(directory / 'ROLLED_BACK.json')
+        except FileNotFoundError:
+            need(False, 'app_image_rollback_proof')
+        # Keep every read_outcome rollback binding without passing historical
+        # deployment authority into that ordinary recovery API. ACCEPTED.json
+        # was required absent above; both exact receipt representations must
+        # match the already-resolved private intent.
+        need(rollback.get('release') == plan['runtimeSha'] and rollback.get('nonce') == plan['nonce']
+             and rollback.get('generationManifestSha256') == plan['generationManifestSha256'], 'recovery_receipt')
+        need(isinstance(proof, dict) and base64.b64encode(rollback_raw).decode() == proof.get('hostRollbackBase64')
+             and sha(rollback_raw) == proof.get('hostRollbackSha256'), 'app_image_rollback_proof')
         cleanup, _ = self.pin(directory / 'FAILED_CODE_CLEANUP.json')
         need(sha(rollback_raw) == proof['hostRollbackSha256'] and
              rollback.get('retainedRuntimeSha') == previous['current']['runtimeSha'] and

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "kind": "china-image-storage-v1",
+  "imageId": "sha256:c9e50f8c6b815b777444593f5e8f432518219a19dd085ed259add177430892e5",
+  "configSha256": "4d3a0b158f9b54618089deeb86f2c05a72ffdb167275341059ab8636ac143ab2",
+  "rootFsSha256": "42b8ec36c247fb410727bac374ae57a0f5d01c2a3e42246f920b2180d0ee10fb",
+  "platform": "linux/amd64",
+  "manifestId": "sha256:c9e50f8c6b815b777444593f5e8f432518219a19dd085ed259add177430892e5",
+  "contentBytes": 259118842,
+  "unpackedBytes": 1177346048,
+  "totalBytes": 1436464890,
+  "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+  "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+  "runtimeDiffSha256": "818ae9c8774cc11f8cdd3a448ee4a9ec487c9e16df79dd275b1ec1b88d6847cb",
+  "archiveBytes": 259136000,
+  "archiveSha256": "7f3d6f463fe5dc5280ad4b995d581c4360404b1f1b8ae3606f62fe5cd052d2be",
+  "imageReceiptSha256": "b68da9b6950a909ec0d1648167510fcd261d9cac2441c447cd92d0333185c03e",
+  "builder": {
+    "version": "29.1.3",
+    "driver": "overlayfs",
+    "driverType": "io.containerd.snapshotter.v1"
+  }
+}

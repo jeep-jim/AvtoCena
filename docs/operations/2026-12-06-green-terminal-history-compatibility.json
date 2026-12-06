@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "kind": "green-code111-terminal-history-compatibility-v1",
+  "baseController": "4b8d1f81be392735e444c8f64413c273af6d671d",
+  "failureRun": 47637803437,
+  "failureReference": "2026-12-06-green-code112.json",
+  "actualFailure": {
+    "stage": "before code stage/reserve/activation",
+    "errorCode": "china_code_app_image_cleanup_pending",
+    "diagnostic": {
+      "phase": "host_prepare",
+      "code": "operation_failed"
+    },
+    "rawNativeSubcodeEstablished": false
+  },
+  "actualStateObservation": {
+    "runId": 47639446625,
+    "observedAt": "2026-12-06T10:37:58.745Z",
+    "accepted": {
+      "found": true,
+      "hasCurrent": true,
+      "ownerRunId": "47597744314",
+      "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "generationId": "gen_china_47597744314_1",
+      "acceptedAt": "2026-12-06T06:32:59.609732Z",
+      "hasPendingReservation": false,
+      "reservationCreatedAt": null
+    },
+    "intent": {
+      "found": true,
+      "status": "aborted",
+      "ownerRunId": "47623681352",
+      "candidateOwnerRunId": "47597744314",
+      "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+      "generationId": "gen_china_47597744314_1",
+      "transition": "code-update",
+      "createdAt": "2026-12-06T08:11:04.342Z",
+      "resolvedAt": "2026-12-06T08:11:48.153Z",
+      "resolutionKind": "rolled_back"
+    },
+    "lease": {
+      "found": true,
+      "status": "released",
+      "ownerRunId": "47637803437",
+      "acquiredAt": "2026-12-06T10:32:15.573Z",
+      "expiresAt": "2026-12-06T10:52:15.573Z",
+      "releasedAt": "2026-12-06T10:32:30.370Z",
+      "expired": null
+    },
+    "atomicSnapshot": false
+  },
+  "reproducedIncompatibility": {
+    "version": 1,
+    "kind": "green-code111-old-controller-negative-control-v1",
+    "controllerSha": "f78be2911879131c3c960bb4f0a9cfd1934e8a63",
+    "hostModuleSha256": "18bf0ca5a7bc3d907619f56be0d7dfde476c41a858dc5bf21c6128500fb1b881",
+    "syntheticPrivateHistory": true,
+    "actualImageReceiptSha256": "b68da9b6950a909ec0d1648167510fcd261d9cac2441c447cd92d0333185c03e",
+    "scenario": "green_code111_already_absent",
+    "oldControllerExitCode": 1,
+    "observedFailure": "china_host_green_code_identity",
+    "newHelperApiAssertionRemovedOnly": true,
+    "hostRequests": 0,
+    "sourceRequests": 0
+  },
+  "changedProductionFiles": [
+    {
+      "path": "scripts/catalog-next/release-host.py",
+      "bytes": 798963,
+      "sha256": "69693295d4cdf70ff7eb3b69e896777f6b7322c0544e1d27a7b3774278366c6f"
+    },
+    {
+      "path": "scripts/catalog-next/release-ssh.mjs",
+      "bytes": 38456,
+      "sha256": "b65daf652dfbf4d60aa6664411a40bf16f34829231a33348f756560eebce9648"
+    }
+  ],
+  "fixedHistoricalProfile": {
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+    "runtimeDiffSha256": "818ae9c8774cc11f8cdd3a448ee4a9ec487c9e16df79dd275b1ec1b88d6847cb",
+    "imageId": "sha256:c9e50f8c6b815b777444593f5e8f432518219a19dd085ed259add177430892e5",
+    "controllerSha": "3cd37b015abebeac806a20f7690f8ed7b32609f0",
+    "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "pricingRuntime": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "actualImageReceiptBytes": 30734,
+    "actualImageReceiptSha256": "b68da9b6950a909ec0d1648167510fcd261d9cac2441c447cd92d0333185c03e"
+  },
+  "repair": {
+    "entry": "validate_terminal_rollback_plan",
+    "caller": "TerminalAppImageCleanup.select_target, resolved aborted code-update/rolled_back branch only",
+    "activeValidatePlanUnchanged": true,
+    "ordinaryReadOutcomeUnchanged": true,
+    "sourceOrRuntimePinsChanged": false,
+    "globalProfileSwitching": false,
+    "legacyModuleExecution": false,
+    "callerControlledPermissionFlag": false,
+    "historicalImageReceiptPinnedAndRechecked": true,
+    "preservedRollbackChecks": [
+      "absence of ACCEPTED.json",
+      "release/nonce/generationManifest equals PLAN",
+      "exact Base64 and SHA equals private rollbackProof",
+      "retained runtime/image and retainedRunning/candidateRemoved/ingressRestored",
+      "FAILED_CODE_CLEANUP plan/rollback hashes and protectedDeploymentsPreserved"
+    ],
+    "preservedDeletionChecks": [
+      "resolved unchanged publication and fresh authority",
+      "both host flock locks",
+      "current and rollback containers/ingress/immutable proofs",
+      "all operational image references and root-owned retirement files",
+      "reviewed absolute image pins and exact image ownership",
+      "force=false/noprune=true DELETE and post-delete exact image/container sets"
+    ],
+    "finiteDiagnosticCodesAdded": [
+      "china_host_green_code_identity",
+      "china_host_green_terminal_history_plan",
+      "china_host_green_terminal_history_receipt"
+    ]
+  },
+  "validation": {
+    "tests": 52,
+    "passed": 52,
+    "failed": 0,
+    "skipped": 0,
+    "realProofReaders": true,
+    "realFlockLocks": true,
+    "dockerAndHealthSynthetic": true,
+    "newDeployAndOrdinaryRecoveryStillStrict": true,
+    "activeProfileUnchanged": true,
+    "syntaxPassed": true,
+    "diffCheckPassed": true,
+    "log": {
+      "path": "/workspace/scratch/f7954861a53f/green-code111-terminal-tests/final-result.log",
+      "bytes": 3182,
+      "sha256": "40942693991c24d0d87030523f8a37df883c6e1df5232f020f1d25477444df2a"
+    },
+    "oldControllerNegative": {
+      "path": "/workspace/scratch/f7954861a53f/green-code111-terminal-tests/old-controller-negative.json",
+      "bytes": 586,
+      "sha256": "3d3e35260d72586411c973b1da28b01abf26320dee4041a99a6d90ea7913afe0"
+    },
+    "additionalUnchangedMarketHostSuites": {
+      "green": {
+        "passed": 17,
+        "failed": 0
+      },
+      "georgia": {
+        "passed": 25,
+        "failed": 0
+      }
+    }
+  },
+  "testFiles": [
+    {
+      "path": "tests/catalog-next-app-image-retirement.test.mjs",
+      "bytes": 27239,
+      "sha256": "9de37b9f2db477bb78fbe7a2f3e65f5812ef0c46492a7df861ffd9beff8523dd"
+    },
+    {
+      "path": "tests/fixtures/catalog-next-green-code111-image-receipt.json",
+      "bytes": 30734,
+      "sha256": "b68da9b6950a909ec0d1648167510fcd261d9cac2441c447cd92d0333185c03e"
+    },
+    {
+      "path": "tests/fixtures/catalog-next-green-code111-image-storage-proof.json",
+      "bytes": 1064,
+      "sha256": "180016407e14cd1baa39d93c64b5030f89fac9ae56228b5a25c78cf82b307486"
+    }
+  ],
+  "testLimit": "Actual CODE111 receipt/storage-proof bytes, synthetic private publication state/nonces and Docker/health. Real private proof readers and flock locks exercised. This does not claim the current private host file exists or a new deployment is accepted.",
+  "selectedGreenRuntime": "b638952e1c32255b2aa44999894c4712532cdafb",
+  "selectedGeorgiaRuntime": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+  "georgiaRetainedImageBound": false,
+  "productionAccepted": false,
+  "nextStep": "Native code release with all existing pre-host and live gates; exact historical receipt must be present on host, then only actual accepted image may bind Georgia."
+}

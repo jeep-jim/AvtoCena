@@ -3,13 +3,29 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const hostFile = fileURLToPath(new URL('../scripts/catalog-next/release-host.py', import.meta.url));
+// Unmodified public build evidence from CODE111/run47623681352, artifact15978012101.
+// Private host receipts/nonces below remain synthetic; this is no production authority.
+const code111ReceiptFile = fileURLToPath(new URL('./fixtures/catalog-next-green-code111-image-receipt.json', import.meta.url));
+const code111StorageFile = fileURLToPath(new URL('./fixtures/catalog-next-green-code111-image-storage-proof.json', import.meta.url));
 // Real proof readers and image phase; Docker, public health and subprocess I/O
 // are substituted. Files, immutable receipts and both flock locks are real.
 const harness = String.raw`import base64,copy,importlib.util,json,os,pathlib,stat,sys,tempfile,types
 spec=importlib.util.spec_from_file_location('host',sys.argv[1]);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 case=sys.argv[2]
+green_code111=case.startswith('green_code111_')
+if green_code111:
+ case='rollback_'+case[len('green_code111_'):]
+ image_receipt_raw=pathlib.Path(sys.argv[3]).read_bytes()
+ storage_raw=pathlib.Path(sys.argv[4]).read_bytes()
+ assert len(image_receipt_raw)==30734 and m.sha(image_receipt_raw)=='b68da9b6950a909ec0d1648167510fcd261d9cac2441c447cd92d0333185c03e'
+ assert m.sha(storage_raw)=='180016407e14cd1baa39d93c64b5030f89fac9ae56228b5a25c78cf82b307486'
+ image_receipt=json.loads(image_receipt_raw);storage_proof=json.loads(storage_raw)
+ assert image_receipt['greenLocalReviewedSource']['files']==len(image_receipt['runtimeFiles'])==69
+ assert storage_proof['imageReceiptSha256']==m.sha(image_receipt_raw)
 rollback=case.startswith('rollback_')
 if rollback:case=case[len('rollback_'):]
+if green_code111 and case=='strict_deploy':case='already_absent'
+active_green_profile=copy.deepcopy(m.GREEN_LOCAL_EXACT_SOURCE_PROOF)
 def forbidden(*a,**k):raise AssertionError('external I/O forbidden')
 def refused(fn,part=None):
  try:fn()
@@ -45,11 +61,14 @@ with tempfile.TemporaryDirectory() as temp:
  m.regular=regular
  m.private_directory=lambda p:m.need(p.resolve().is_relative_to(root) and p.is_dir() and not p.stat().st_mode&0o022,'fixture_directory')
  m.subprocess.run=forbidden
- m.health=lambda port,runtime:m.need(port==3004 and runtime=='b'*40,'fixture_health')
- pricing='c'*40
+ retained_runtime=image_receipt['retainedRuntime'] if green_code111 else 'b'*40
+ m.health=lambda port,runtime:m.need(port==3004 and runtime==retained_runtime,'fixture_health')
+ pricing=image_receipt['pricingRuntimeSha'] if green_code111 else 'c'*40
  baseline='32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59'
  def write(p,raw):
   p.write_bytes(raw);p.chmod(0o400)
+ def rewrite(p,raw):
+  p.chmod(0o600);write(p,raw)
  def descriptor(name,raw):
   return {'name':name,'bytes':len(raw),'sha256':baseline if name=='accepted-speed-baseline.json' else m.sha(raw),
    'compressedBytes':len(raw)+10,'compressedSha256':'d'*64}
@@ -73,12 +92,34 @@ with tempfile.TemporaryDirectory() as temp:
     previousAcceptedStateSha256=previous['sha256'])
   if failed:plan.update(codeScope=m.PHOTO_CODE_SCOPE,codeSourcePlanSha256=m.sha((source['directory']/'PLAN.json').read_bytes()),
     codeSourceOracleSha256=m.sha((source['directory']/'acceptance.json').read_bytes()))
+  if failed and green_code111:
+   # Actual old runtime/build bytes; only the private state/nonce/data records are synthetic.
+   plan.update(runtimeTree=image_receipt['runtimeTree'],runtimeDiffSha256=image_receipt['runtimeDiffSha256'],
+    controllerSha='3cd37b015abebeac806a20f7690f8ed7b32609f0',codeScope='catalog-green-local-v1',
+    acceptancePolicy='green-functional-observed-timing-v1',codeImageStorageProof=copy.deepcopy(storage_proof),
+    greenTarget={'generationId':'gen_green_111_1','manifestSha256':'a'*64},
+    preservedKoreaTarget={'generationId':'gen_korea_100_1','manifestSha256':'b'*64},
+    preservedUaeTarget={'generationId':'gen_uae_100_1','manifestSha256':'c'*64},
+    greenBundledKnowledge={'version':1,'kind':'green-accepted-bundled-knowledge-v1',
+     'runtimeSha':m.GREEN_LOCAL_RETAINED,'runtimeTree':m.GREEN_BUNDLED_RUNTIME_TREE,'imageId':m.GREEN_LOCAL_RETAINED_IMAGE,
+     'gitInventorySha256':m.GREEN_BUNDLED_GIT_INVENTORY_SHA256,'receiptSha256':'a'*64,
+     'files':143,'bytes':143,'verifiedArchiveFiles':157,'verifiedArchiveBytes':157,'archivesRead':6,
+     'rootFilesystemReadOnly':False,'mountOverridesPresent':False,'filesystemEqualityVerified':True})
   files={}
   for name in m.described_files(plan):
-   files[name]=raw if name=='GENERATION.json' else ('immutable '+str(run)+' '+name).encode()
+   files[name]=image_receipt_raw if failed and green_code111 and name=='image-receipt.json' else raw if name=='GENERATION.json' else ('immutable '+str(run)+' '+name).encode()
    write((directory/'generation' if name in m.GENERATION_FILES else directory)/name,files[name])
   plan['files']=[descriptor(name,content) for name,content in files.items()]
-  plan_raw=m.json_bytes(plan);write(directory/'PLAN.json',plan_raw);m.validate_plan(plan)
+  if failed and green_code111:
+   # The large archive is already retired; preserve its genuine descriptor without creating it.
+   archive=next(row for row in plan['files'] if row['name']=='image.tar')
+   archive.update(bytes=image_receipt['bytes'],sha256=image_receipt['sha256'])
+  plan_raw=m.json_bytes(plan);write(directory/'PLAN.json',plan_raw)
+  if failed and green_code111:
+   refused(lambda:m.validate_plan(plan),'green_code_identity')
+   refused(lambda:m.validate_plan({**plan,'terminal_green':True}),'green_code_identity')
+   refused(lambda:m.validate_terminal_rollback_plan(plan),'green_terminal_history_receipt')
+  else:m.validate_plan(plan)
   reference={'market':'china','generationId':generation['generationId'],
    'owner':copy.deepcopy(source['reference']['owner']) if source else {'runId':str(run),'attempt':'1','revision':runtime},
    'receiptSha256':plan['privateGenerationReceiptSha256'],'sourceDescriptorSha256':plan['sourceDescriptorSha256'],
@@ -101,17 +142,18 @@ with tempfile.TemporaryDirectory() as temp:
    reference['proof']={'kind':'china-accepted-proof-v1','hostReceiptBase64':base64.b64encode(receipt_raw).decode(),
     'hostReceiptSha256':m.sha(receipt_raw)}
   return {'reference':reference,'directory':directory,'nonce':nonce,'plan':plan,'generation':generation}
- image_a='sha256:'+'1'*64;image_b='sha256:'+'2'*64;image_f='sha256:'+'3'*64
+ image_a='sha256:'+'1'*64;image_b=m.GREEN_LOCAL_RETAINED_IMAGE if green_code111 else 'sha256:'+'2'*64
+ image_f=image_receipt['imageId'] if green_code111 else 'sha256:'+'3'*64
  if case=='shared_image':image_a=image_b
  a=deployment('a'*40,image_a,101,'1'*32)
- b=deployment('b'*40,image_b,102,'2'*32)
+ b=deployment(retained_runtime,image_b,102,'2'*32)
  # An already accepted historical B and its rollback A; the new C is the exact
  # successor whose plan/private intent bind this complete observation.
  previous={'version':1,'kind':'china-accepted-state-v1','market':'china','revision':3,'current':b['reference'],
   'rollback':a['reference'],'pending':None,'commit':{'nonce':b['nonce'],'acceptedAt':'2026-11-26T01:00:00Z','intentSha256':'4'*64}}
  previous=obs(previous,'before')
- target=deployment('f'*40,image_f,102,'4'*32,previous,True,b) if rollback else a
- current=b if rollback else deployment('b'*40,image_b,103,'3'*32,previous)
+ target=deployment(image_receipt['runtimeSha'] if green_code111 else 'f'*40,image_f,102,'4'*32,previous,True,b) if rollback else a
+ current=b if rollback else deployment(retained_runtime,image_b,103,'3'*32,previous)
  candidate=copy.deepcopy(target['reference'] if rollback else current['reference']);candidate.pop('proof',None)
  pending={'version':1,'kind':'china-publication-intent-v1','market':'china','revision':4,
   'owner':{'runId':'104','attempt':'1','revision':'e'*40},'createdAt':'2026-11-26T01:00:00Z',
@@ -148,6 +190,8 @@ with tempfile.TemporaryDirectory() as temp:
   protected=[current,b]
  publication={'accepted':accepted,'intent':obs(intent,'intent')}
  original_publication=copy.deepcopy(publication)
+ if green_code111:
+  refused(lambda:m.read_outcome({'runtimeSha':target['reference']['runtimeSha'],'nonce':target['nonce']},verify_current=False),'green_code_identity')
  for file in target['plan']['files']:
   if file['name'] in m.HOST_BULK_FILES:
    (target['directory'] if file['name']=='image.tar' else target['directory']/'generation').joinpath(file['name']).unlink()
@@ -207,9 +251,38 @@ with tempfile.TemporaryDirectory() as temp:
    'acceptedSha256':accepted['sha256'],'hostReceiptSha256':None};publication['intent']=obs(intent,'intent')
  if case=='unresolved':
   intent['status']='pending';intent['resolution']=None;publication['intent']=obs(intent,'intent')
+ historical_refusals={'runtime','tree','diff','image','controller','pricing','retained','receipt','receipt_bytes',
+  'receipt_files','nonce','rollback','rollback_release','rollback_manifest','rollback_raw','unexpected_accepted',
+  'cleanup','protected_receipt','protected_generation'}
+ if green_code111 and case in historical_refusals:
+  if case in ('runtime','tree','diff','image','controller','pricing','retained','receipt','nonce'):
+   plan=copy.deepcopy(target['plan'])
+   fields={'runtime':'runtimeSha','tree':'runtimeTree','diff':'runtimeDiffSha256','image':'imageId',
+    'controller':'controllerSha','pricing':'pricingRuntimeSha','retained':'retainedRuntime','nonce':'nonce'}
+   if case=='receipt':
+    plan['codeImageStorageProof']['imageReceiptSha256']='e'*64
+    next(row for row in plan['files'] if row['name']=='image-receipt.json')['sha256']='e'*64
+   else:
+    key=fields[case];plan[key]='sha256:'+'e'*64 if case=='image' else 'e'*(64 if case=='diff' else 32 if case=='nonce' else 40)
+   rewrite(target['directory']/'PLAN.json',m.json_bytes(plan))
+  elif case in ('receipt_bytes','receipt_files'):
+   changed=image_receipt_raw+b' ' if case=='receipt_bytes' else m.json_bytes({**image_receipt,'runtimeFiles':image_receipt['runtimeFiles'][:-1]})
+   rewrite(target['directory']/'image-receipt.json',changed)
+  elif case in ('rollback','rollback_release','rollback_manifest'):
+   value=json.loads((target['directory']/'ROLLED_BACK.json').read_bytes())
+   key={'rollback':'nonce','rollback_release':'release','rollback_manifest':'generationManifestSha256'}[case]
+   value[key]='e'*(32 if key=='nonce' else 40 if key=='release' else 64)
+   rewrite(target['directory']/'ROLLED_BACK.json',m.json_bytes(value))
+  elif case=='rollback_raw':rewrite(target['directory']/'ROLLED_BACK.json',(target['directory']/'ROLLED_BACK.json').read_bytes()+b' ')
+  elif case=='unexpected_accepted':write(target['directory']/'ACCEPTED.json',b'{}')
+  elif case=='cleanup':
+   value=json.loads((target['directory']/'FAILED_CODE_CLEANUP.json').read_bytes());value['planSha256']='e'*64
+   rewrite(target['directory']/'FAILED_CODE_CLEANUP.json',m.json_bytes(value))
+  elif case=='protected_receipt':rewrite(b['directory']/'ACCEPTED.json',(b['directory']/'ACCEPTED.json').read_bytes()+b' ')
+  elif case=='protected_generation':rewrite(b['directory']/'generation'/'GENERATION.json',(b['directory']/'generation'/'GENERATION.json').read_bytes()+b' ')
  params={'action':'prepare','publication':publication,'currentState':copy.deepcopy(publication),
   'policySource':policy_raw.decode(),'policySourceSha256':m.sha(policy_raw)}
- if case in ('wrong_id','bulk_remains','missing_proof','unresolved'):
+ if case in ('wrong_id','bulk_remains','missing_proof','unresolved') or green_code111 and case in historical_refusals:
   refused(lambda:m.TerminalAppImageCleanup(params))
   assert not deletes
  else:
@@ -240,6 +313,9 @@ with tempfile.TemporaryDirectory() as temp:
     elif case=='proof_drift':
      file=target['directory']/'PLAN.json';file.chmod(0o600);file.write_bytes(file.read_bytes()+b' ')
      refused(lambda:cleanup.remove(remove),'proof_changed');assert not deletes
+    elif green_code111 and case=='receipt_drift':
+     file=target['directory']/'image-receipt.json';file.chmod(0o600);file.write_bytes(file.read_bytes()+b' ')
+     refused(lambda:cleanup.remove(remove),'proof_changed');assert not deletes
     elif case in ('delete_lost','delete_unconfirmed'):
      refused(lambda:cleanup.remove(remove))
      pending_report=cleanup.pending();assert pending_report['completed'] is False and pending_report['uncertain'] is True
@@ -266,6 +342,9 @@ with tempfile.TemporaryDirectory() as temp:
   assert (item['directory']/'PLAN.json').exists() and (item['directory']/'ACCEPTED.json').exists()
   assert (item['directory']/'generation'/'details.sqlite').exists()
  assert (target['directory']/'PLAN.json').exists() and (target['directory']/'generation'/'GENERATION.json').exists()
+ if green_code111:
+  assert m.GREEN_LOCAL_EXACT_SOURCE_PROOF==active_green_profile
+  refused(lambda:m.validate_plan(target['plan']),'green_code_identity')
  print(json.dumps({'case':sys.argv[2],'passed':True,'deletes':len(deletes)}))
 `;
 
@@ -275,5 +354,19 @@ for (const scenario of ["success","rollback_success","already_absent","rollback_
     assert.equal(result.status, 0, result.stderr || result.stdout);
     const report = JSON.parse(result.stdout);
     assert.equal(report.passed, true); assert.ok(report.deletes >= 0 && report.deletes <= 1);
+  });
+}
+
+for (const scenario of ['already_absent','strict_deploy','success','runtime','tree','diff','image','controller','pricing','retained',
+  'receipt','receipt_bytes','receipt_files','nonce','rollback','rollback_release','rollback_manifest','rollback_raw','unexpected_accepted',
+  'cleanup','protected_receipt','protected_generation',
+  'stopped_container','authority_changed','proof_drift','receipt_drift','new_container','bulk_remains','missing_proof']) {
+  test('terminal Green CODE111 history: ' + scenario, {timeout: 30000}, () => {
+    const result = spawnSync('python3', ['-I', '-B', '-c', harness, hostFile, 'green_code111_'+scenario,
+      code111ReceiptFile, code111StorageFile], {encoding:'utf8',timeout:25000});
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const report=JSON.parse(result.stdout);
+    assert.equal(report.passed,true);
+    assert.equal(report.deletes,scenario==='success'?1:0,'only the unchanged exact-image remove case may DELETE');
   });
 }

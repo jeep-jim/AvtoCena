@@ -52,6 +52,7 @@ const APP_IMAGE_FAILURE_CODES = new Set([
     app_image_reference_hash app_image_retirement_incomplete app_image_rollback_proof app_image_rollback_state
     app_image_sequence app_image_successor browser_evidence_encoding browser_evidence_size code_completion_predecessor
     code_crm_predecessor code_only_identity code_pagination_predecessor code_scope code_source_binding
+    green_code_identity green_terminal_history_plan green_terminal_history_receipt
     code_stability_predecessor code_storage_binding code_storage_builder code_storage_bytes code_storage_proof
     code_storage_receipt code_usability_predecessor count_acceptance_scope data_only_identity environment
     environment_duplicates file_owner file_size health_identity http_response ingress_backend mounted_generation
