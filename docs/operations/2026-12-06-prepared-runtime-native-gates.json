@@ -1,0 +1,373 @@
+{
+  "version": 1,
+  "kind": "prepared-runtime-native-gates-v1",
+  "runtimes": {
+    "green": {
+      "sha": "b638952e1c32255b2aa44999894c4712532cdafb",
+      "tree": "04d2966ef769c9e959c46692ce09cc8836714e3d"
+    },
+    "georgia": {
+      "sha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+      "tree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2"
+    }
+  },
+  "controllerChecks": [
+    {
+      "controllerSha": "d09ececa9a1e5f5b0d3e34274cae8662ef1c59fb",
+      "allTenPushChecks": "success",
+      "fullRunId": 47635883872,
+      "jobId": 146040853785,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47635883872",
+      "artifactId": 15982691604,
+      "artifactBytes": 606817,
+      "artifactSha256": "c65594aed63b24d6f99109447ad1343eec36703a4f6d29936ae90ff933574958",
+      "crcPassed": true,
+      "allSixPngsDecoded": true,
+      "checks": {
+        "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+        "runtimeTree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+        "controllerTests": {
+          "total": 6099,
+          "passed": 6066,
+          "failed": 0,
+          "skipped": 33
+        },
+        "runtimeRequiredFiles": 36,
+        "runtimeTests": {
+          "passed": 262,
+          "failed": 0,
+          "skipped": 0
+        },
+        "preparedLayoutSourceCases": 9,
+        "actualLeafCases": 7,
+        "controlledBrowserCases": 6,
+        "controlledBrowserPngs": 4,
+        "observerFlowCases": 74,
+        "nextDevelopmentCases": [
+          {
+            "name": "populated",
+            "siteRequests": 49,
+            "apiRequests": 7,
+            "elapsedMs": 4958,
+            "detailClickAttempts": 2,
+            "emptyFilterChanges": 0
+          },
+          {
+            "name": "empty",
+            "siteRequests": 44,
+            "apiRequests": 6,
+            "elapsedMs": 2877,
+            "detailClickAttempts": 0,
+            "emptyFilterChanges": 2
+          }
+        ],
+        "allPngsFullyDecoded": 6,
+        "providerFxRequests": 0,
+        "productionMutations": 0,
+        "productionAcceptance": false
+      }
+    },
+    {
+      "controllerSha": "f78be2911879131c3c960bb4f0a9cfd1934e8a63",
+      "fullRunId": 47637403280,
+      "jobId": 146043658623,
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47637403280",
+      "artifactId": 15982783095,
+      "artifactBytes": 607867,
+      "artifactSha256": "ceef240f86901b0441aab0b3143d485dca850f5722621d80982f91ec7cc0fb6b",
+      "crcPassed": true,
+      "allSixPngsDecoded": true,
+      "checks": {
+        "controllerSha": "f78be2911879131c3c960bb4f0a9cfd1934e8a63",
+        "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+        "runtimeTree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+        "runtimeRequiredFiles": 36,
+        "nativeTestSummaries": [
+          "ℹ tests 6099",
+          "ℹ pass 6066",
+          "ℹ fail 0",
+          "ℹ skipped 33",
+          "ℹ tests 9",
+          "ℹ pass 9",
+          "ℹ fail 0",
+          "ℹ skipped 0",
+          "ℹ tests 7",
+          "ℹ pass 7",
+          "ℹ fail 0",
+          "ℹ skipped 0",
+          "ℹ tests 262",
+          "ℹ pass 262",
+          "ℹ fail 0",
+          "ℹ skipped 0"
+        ],
+        "preparedLayoutSourceCases": 9,
+        "actualLeafCases": 7,
+        "controlledBrowserCases": 6,
+        "controlledBrowserPngs": 4,
+        "observerFlowCases": 79,
+        "nextDevelopmentCases": [
+          {
+            "name": "populated",
+            "siteRequests": 49,
+            "apiRequests": 7,
+            "elapsedMs": 5179,
+            "detailClickAttempts": 2,
+            "emptyFilterChanges": 0
+          },
+          {
+            "name": "empty",
+            "siteRequests": 44,
+            "apiRequests": 6,
+            "elapsedMs": 4246,
+            "detailClickAttempts": 0,
+            "emptyFilterChanges": 2
+          }
+        ],
+        "allPngsFullyDecoded": 6,
+        "providerFxRequests": 0,
+        "productionMutations": 0,
+        "productionAcceptance": false
+      }
+    },
+    {
+      "controllerSha": "77392ea42027d4797f6f7b8e8c6f7722e846bdb9",
+      "fullRunId": 47638655699,
+      "jobId": 146047707256,
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47638655699",
+      "artifactId": 15983850310,
+      "artifactBytes": 608224,
+      "artifactSha256": "37ab861ab58c77c2be4a5cd0685a1b861234819365598d9f7a0619c7bef193f6",
+      "crcPassed": true,
+      "allSixPngsDecoded": true,
+      "checks": {
+        "controllerSha": "77392ea42027d4797f6f7b8e8c6f7722e846bdb9",
+        "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+        "runtimeTree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+        "runtimeRequiredFiles": 36,
+        "nativeTestSummaries": [
+          "ℹ tests 6128",
+          "ℹ pass 6095",
+          "ℹ fail 0",
+          "ℹ skipped 33",
+          "ℹ tests 9",
+          "ℹ pass 9",
+          "ℹ fail 0",
+          "ℹ skipped 0",
+          "ℹ tests 7",
+          "ℹ pass 7",
+          "ℹ fail 0",
+          "ℹ skipped 0",
+          "ℹ tests 262",
+          "ℹ pass 262",
+          "ℹ fail 0",
+          "ℹ skipped 0"
+        ],
+        "preparedLayoutSourceCases": 9,
+        "actualLeafCases": 7,
+        "controlledBrowserCases": 6,
+        "controlledBrowserPngs": 4,
+        "observerFlowCases": 79,
+        "nextDevelopmentCases": [
+          {
+            "name": "populated",
+            "siteRequests": 51,
+            "apiRequests": 8,
+            "elapsedMs": 6424,
+            "detailClickAttempts": 2,
+            "emptyFilterChanges": 0
+          },
+          {
+            "name": "empty",
+            "siteRequests": 44,
+            "apiRequests": 6,
+            "elapsedMs": 3798,
+            "detailClickAttempts": 0,
+            "emptyFilterChanges": 2
+          }
+        ],
+        "allPngsFullyDecoded": 6,
+        "providerFxRequests": 0,
+        "productionMutations": 0,
+        "productionAcceptance": false
+      }
+    }
+  ],
+  "strictProduction": {
+    "runId": 47635940967,
+    "jobId": 146039026632,
+    "controllerSha": "d09ececa9a1e5f5b0d3e34274cae8662ef1c59fb",
+    "markerSha": "e83bbe8ea720b8e7cfa9f54be993f31728e2aa12",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47635940967",
+    "artifactId": 15981871552,
+    "bytes": 291227,
+    "sha256": "5ca950c71e4a9353d8e6523d28e71884f7c6bf6e45703301805ad8fca4816f1f",
+    "crcPassed": true,
+    "files": 10,
+    "passed": true,
+    "cases": [
+      {
+        "name": "populated",
+        "passed": true,
+        "siteRequests": 90,
+        "apiRequests": 6,
+        "elapsedMs": 8243,
+        "documents": 1,
+        "detailClicks": 2,
+        "emptyFilterChanges": 0,
+        "backs": 2,
+        "logicalRequestBreakdown": {
+          "document": 1,
+          "static": 63,
+          "rsc": 6,
+          "api": 6,
+          "other": 14
+        }
+      },
+      {
+        "name": "empty",
+        "passed": true,
+        "siteRequests": 84,
+        "apiRequests": 6,
+        "elapsedMs": 1429,
+        "documents": 1,
+        "detailClicks": 0,
+        "emptyFilterChanges": 2,
+        "backs": 2,
+        "logicalRequestBreakdown": {
+          "document": 1,
+          "static": 49,
+          "rsc": 11,
+          "api": 6,
+          "other": 17
+        }
+      }
+    ],
+    "oneBuild": true,
+    "sameCompiledFilesAfterBothCases": [
+      "populated",
+      "empty"
+    ],
+    "compiledFingerprintSha256": "985403a935d213f28800e8e5fe768d1a7462c11e5a8d6a8b729ee2e4877005cf",
+    "singleAllowedObjectKey": [
+      "settings/public-features.json"
+    ],
+    "unexpectedObjectReads": 0,
+    "sourceRequests": 0,
+    "productionMutations": 0,
+    "responseBodySubstitutions": 0,
+    "decodedPngs": 2
+  },
+  "additionalBackValidationProduction": {
+    "runId": 47637438206,
+    "jobId": 146043765539,
+    "markerSha": "95ce520bed5cc47e80b9a6709ad6970f943d17af",
+    "controllerSha": "f78be2911879131c3c960bb4f0a9cfd1934e8a63",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47637438206",
+    "artifactId": 15982204443,
+    "artifact": {
+      "bytes": 311745,
+      "sha256": "1e0a4f3606cacc375da62e12015e337242f3d163eb1cbf62f3b70ac99b900d8b",
+      "crcVerified": true,
+      "safePathsVerified": true
+    },
+    "reportSha256": "14605bcfa89101c55d9f6362b126d12b02287327a17652774f549535225ff03e",
+    "passed": true,
+    "cases": [
+      {
+        "name": "populated",
+        "siteRequests": 90,
+        "apiRequests": 6,
+        "elapsedMs": 9551,
+        "documents": 1,
+        "backTraversals": 2,
+        "uiChanges": 2,
+        "admittedBrowserRequests": 84,
+        "staticRequests": 63,
+        "uniqueStaticPaths": 63,
+        "rscRequests": 6,
+        "transportSettled": true,
+        "pngSha256": "afe1d9313fcec3f87a2d1c4ece0ad6237a43244d7247eb0ff43ac3c5da7d3be4"
+      },
+      {
+        "name": "empty",
+        "siteRequests": 84,
+        "apiRequests": 6,
+        "elapsedMs": 2077,
+        "documents": 1,
+        "backTraversals": 2,
+        "uiChanges": 2,
+        "admittedBrowserRequests": 78,
+        "staticRequests": 49,
+        "uniqueStaticPaths": 49,
+        "rscRequests": 11,
+        "transportSettled": true,
+        "pngSha256": "981167b5836aa3deb673fbeecfda405d1a2c4fbfd8b7df41128a9ef1adb5f6b6"
+      }
+    ],
+    "observerSha256": "2453576d82e8c7e585b6c5e780e0d149ef1e142a6d6634d490509d8c2faa2187",
+    "sourceRequests": 0,
+    "productionMutations": 0,
+    "responseBodySubstitutions": 0,
+    "decodedPngs": 2,
+    "fixtureLimit": "This separate diagnostic has 67 permitted object keys; strict single-key isolation and unchanged compiled inventories are established by the earlier strict run, not inferred from this broader fixture."
+  },
+  "fixedGeorgia": {
+    "controllerSha": "d09ececa9a1e5f5b0d3e34274cae8662ef1c59fb",
+    "runId": 47635883891,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47635883891",
+    "conclusion": "success",
+    "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+    "runtimeRequiredFiles": 40,
+    "runtimeTestsPassed": 323,
+    "runtimeTestsFailed": 0,
+    "runtimeTestsSkipped": 0,
+    "actualLayoutCases": 5,
+    "actualLeafCases": 7,
+    "browserCases": 6,
+    "decodedPngs": 4,
+    "artifactId": 15981563991,
+    "artifactBytes": 278074,
+    "artifactSha256": "7c9ed2842d6c0661fb423241b55d37c08017c4feced9e15f4e992c0fa71023a4",
+    "crcPassed": true
+  },
+  "europeOnD09": {
+    "sourceFoundation": {
+      "runId": 47635883900,
+      "testsPassed": 46,
+      "conclusion": "success"
+    },
+    "savedSource": {
+      "runId": 47635883920,
+      "testsPassed": 186,
+      "conclusion": "success"
+    }
+  },
+  "establishesProductionAcceptance": false,
+  "establishesFreshEuropeSource": false,
+  "establishesCompletedGeorgiaSource3": false,
+  "limits": [
+    "Native fixture evidence is separate from actual code publication and explicit market finalization.",
+    "The whole controller suite has 33 historical skips; targeted runtime, layout and leaf suites have no failures or skips.",
+    "The prepared generation, original source dates, formulas and accepted neighboring data are not changed by these checks."
+  ],
+  "europeSequentialCollectorOn773": {
+    "controllerSha": "77392ea42027d4797f6f7b8e8c6f7722e846bdb9",
+    "runId": 47638655752,
+    "jobId": 146047706952,
+    "attempt": 1,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47638655752/job/146047706952",
+    "conclusion": "success",
+    "tests": 215,
+    "passed": 215,
+    "failed": 0,
+    "skipped": 0,
+    "artifactCount": 0,
+    "nativeLogBytes": 44821,
+    "nativeLogSha256": "ff64a953ec9855b43c4e9f7af6bbcc0bfafbd958e009cefcb20b987cf3e8fad0",
+    "sourceRequests": 0,
+    "productionMutations": 0,
+    "establishesFreshSource": false
+  }
+}

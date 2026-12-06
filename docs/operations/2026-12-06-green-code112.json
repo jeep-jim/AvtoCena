@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "kind": "green-code112-terminal-artifact-audit-v1",
+  "runId": 47637803437,
+  "jobId": 146044931523,
+  "markerSha": "99589dbb2b580df283e0638308acfa22dc8cd4af",
+  "terminalConclusion": "failure",
+  "failedStep": 39,
+  "artifacts": [
+    {
+      "id": 15982784469,
+      "name": "china-photo-code-release-result",
+      "bytes": 8173,
+      "sha256": "e99ff5b71914a13aee5fccb82ca94a86f63a9adc8730c04283a9cc23f284c201"
+    },
+    {
+      "id": 15982789503,
+      "name": "green-local-code-evidence",
+      "bytes": 608207,
+      "sha256": "bf217ce9fe8da4e7378ccf8ebe3da22d2049269dbe5c0a55306b2285d8698994"
+    }
+  ],
+  "zipCrcAndPathsVerified": true,
+  "files": [
+    {
+      "path": "release/extracted/AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+      "bytes": 1163,
+      "sha256": "5598a9587c12518ea2f6bc249a349712f6af8bf10cdecdedf2fa240d2db2c2b6"
+    },
+    {
+      "path": "release/extracted/_temp/china-release-build/image-receipt.json",
+      "bytes": 31098,
+      "sha256": "362fb21777796850cfb9ab72543c85862d4b9c478045a4f365e644b18b2bad13"
+    },
+    {
+      "path": "release/extracted/_temp/china-release-build/image-storage-proof.json",
+      "bytes": 1064,
+      "sha256": "d0336c7e6c87dc426603f00920c1dc19f55e6dba9e59a078908bcb35a0c40a64"
+    }
+  ],
+  "actualCycle": {
+    "version": 1,
+    "kind": "china-code-cycle-v1",
+    "market": "china",
+    "completed": false,
+    "published": false,
+    "status": "failed",
+    "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+    "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0,
+    "codeScope": "catalog-green-local-v1",
+    "acceptancePolicy": "green-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": false,
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": false,
+      "status": "pending",
+      "uncertain": false,
+      "errorCode": "proof_invalid",
+      "failureDiagnostic": {
+        "version": 1,
+        "kind": "china-terminal-app-image-failure-v1",
+        "phase": "host_prepare",
+        "code": "operation_failed"
+      }
+    },
+    "appImageCleanupPending": true,
+    "errorCode": "china_code_app_image_cleanup_pending",
+    "finishedAt": "2026-12-06T10:32:30.002Z",
+    "leaseReleased": true
+  },
+  "image": {
+    "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+    "runtimeTree": "04d2966ef769c9e959c46692ce09cc8836714e3d",
+    "imageId": "sha256:b1d3dcbfa26f1e261bbf553b7ad60d2150ee4b905f00ae438013f390a9b54783",
+    "archiveRoundTripVerified": true,
+    "accepted": false
+  },
+  "existingPureValidatorReplay": {
+    "verifyChinaImageStorageProof": true,
+    "readGreenLocalFixtures": true,
+    "green_local_image_passed": true,
+    "green_local_pricing_passed": true
+  },
+  "preHost": {
+    "flowCases": 79,
+    "flowPassed": true,
+    "developmentBrowserPassed": true,
+    "browserCases": [
+      {
+        "name": "populated",
+        "siteRequests": 49,
+        "apiRequests": 7,
+        "elapsedMs": 5476
+      },
+      {
+        "name": "empty",
+        "siteRequests": 44,
+        "apiRequests": 6,
+        "elapsedMs": 3259
+      }
+    ]
+  },
+  "actualLiveReportPresent": false,
+  "noCodeStageOrActivationObserved": true,
+  "historicalFailureReproduction": {
+    "basis": "Exact B4 identity from actual CODE111 receipt; synthetic first-guard transport-plan projection only",
+    "currentValidatorThrows": "china_host_green_code_identity",
+    "exportedDiagnosticCode": "operation_failed",
+    "completeHistoricalPlanAvailable": false,
+    "privateHostReadPerformed": false,
+    "status": "source-derived deterministic incompatibility; raw native cause not exported",
+    "actualNativeCauseEstablished": false,
+    "currentTerminalB4IntentObservedLater": true
+  },
+  "productionAcceptance": false,
+  "publicationAuthority": false,
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47637803437/job/146044931523",
+  "observedTerminalLocalTime": "2026-12-06T17:32:30.002+07:00",
+  "subsequentReadonlyState": {
+    "runId": 47639446625,
+    "jobId": 146050204259,
+    "markerSha": "a4cdb44d530ae102a14b18049294284dd0283373",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47639446625/job/146050204259",
+    "artifactId": 15983357484,
+    "artifactBytes": 816,
+    "artifactSha256": "f7e34c199efe805013c0ae73cc2dd51375e37e8b47da8c66a193f4073343f837",
+    "crcVerified": true,
+    "reportBytes": 1386,
+    "reportSha256": "90e179999ada567f90855acfd0a9a841e259f6379640f61b01e3da5da390ba22",
+    "report": {
+      "version": 1,
+      "kind": "china-daily-state-readonly-v1",
+      "targetRunId": "46291804670",
+      "completed": true,
+      "startedAt": "2026-12-06T10:37:56.102Z",
+      "observedAt": "2026-12-06T10:37:58.745Z",
+      "atomicSnapshot": false,
+      "publicationStage": "resolved",
+      "acceptedOwnerIsTargetRun": false,
+      "intentOwnerIsTargetRun": false,
+      "intentCandidateOwnerIsTargetRun": false,
+      "leaseOwnerIsTargetRun": false,
+      "accepted": {
+        "found": true,
+        "hasCurrent": true,
+        "ownerRunId": "47597744314",
+        "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "generationId": "gen_china_47597744314_1",
+        "acceptedAt": "2026-12-06T06:32:59.609732Z",
+        "hasPendingReservation": false,
+        "reservationCreatedAt": null
+      },
+      "intent": {
+        "found": true,
+        "status": "aborted",
+        "ownerRunId": "47623681352",
+        "candidateOwnerRunId": "47597744314",
+        "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+        "generationId": "gen_china_47597744314_1",
+        "transition": "code-update",
+        "createdAt": "2026-12-06T08:11:04.342Z",
+        "resolvedAt": "2026-12-06T08:11:48.153Z",
+        "resolutionKind": "rolled_back"
+      },
+      "lease": {
+        "found": true,
+        "status": "released",
+        "ownerRunId": "47637803437",
+        "acquiredAt": "2026-12-06T10:32:15.573Z",
+        "expiresAt": "2026-12-06T10:52:15.573Z",
+        "releasedAt": "2026-12-06T10:32:30.370Z",
+        "expired": null
+      },
+      "scope": {
+        "stateDocumentGets": 3,
+        "metadataGets": 5,
+        "totalGets": 8,
+        "writes": 0,
+        "hostRequests": 0,
+        "sourceRequests": 0,
+        "hostPhaseProven": false,
+        "permitsCancel": false,
+        "permitsRollback": false,
+        "permitsLeaseMutation": false
+      }
+    },
+    "limitation": "A later non-atomic state observation establishes the retained terminal owner/runtime. It does not export private PLAN bytes, candidate imageId, or the raw host exception."
+  }
+}
