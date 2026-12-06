@@ -176,7 +176,10 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
       yield {sourceId,pageNumber:receipt.sequence,sourcePageNumber:receipt.sourcePageNumber,attemptNumber:receipt.attemptNumber,receivedAt:receipt.receivedAt,
         receiptSha256:reference.receipt.sha256,rawPin:receipt.raw,rawItemsCount:result.page.items.length,duplicateAppearances:result.page.items.length-items.length,items};
     }};
-    return {...summary(ctx,c,pin),pages:pages()};
+    // Only the completed, hash-verified replay can supply these canonical IDs.
+    // Keep this in-memory continuation out of persisted summaries/receipts.
+    return Object.defineProperty({...summary(ctx,c,pin),pages:pages()},'canonicalSourceIds',{
+      value:Object.freeze([...state.seen.keys()]),enumerable:false});
   }
   return Object.freeze({collect,open,scopeSha256,scope});
 }

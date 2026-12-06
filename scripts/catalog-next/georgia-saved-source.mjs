@@ -177,5 +177,6 @@ export async function openGeorgiaSavedSource({identity,storage,expectedCollectio
         duplicateAppearances:saved.page.items.length-items.length,items};
     }
   };
-  return {...summary(ctx,collection,collectionPin),pages:pages()};
+  return Object.defineProperty({...summary(ctx,collection,collectionPin),pages:pages()},'canonicalSourceIds',{
+    value:Object.freeze([...seen.keys()]),enumerable:false});
 }

@@ -11,6 +11,8 @@ import {openGeorgiaPricingContext,sealGeorgiaPricingContext} from '../scripts/ca
 import {beginGeorgiaRuntimeContext,createGeorgiaBundledReader,captureGeorgiaPricingFx} from '../scripts/catalog-next/georgia-runtime-context.mjs';
 import {collectGeorgiaSavedSource,georgiaSavedSourceRoot} from '../scripts/catalog-next/georgia-saved-source.mjs';
 import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
+import {myAutoJson,myAutoRow} from './helpers/georgia-myauto-source-fixture.mjs';
+import {collectCompleteGeorgiaSavedSource} from '../scripts/catalog-next/georgia-complete-source.mjs';
 import {georgiaInputFixture,georgiaInputAt,georgiaSourceAt,hash,json,syntheticCbrXml,sourceId,georgiaTestSources,georgiaTestEncyclopedia}
  from './helpers/georgia-pricing-input-fixture.mjs';
 
@@ -90,6 +92,41 @@ test('a changed retained source and a missing required manual input fail before 
  manual.values['offer-calculation-previews/current.json'].entries[offerId]={market:'georgia',sourceId:georgiaTestSources[0],sourceOfferId:'100001'};
  await assert.rejects(prepareGeorgiaSavedGeneration(manual.input),/required_object_missing/);assert.equal(manual.fxCalls(),0);
  await assert.rejects(fs.stat(path.join(manual.input.outputDirectory,'generation','GENERATION.json')),{code:'ENOENT'});
+});
+
+test('complete production provider adapters reach actual1d preparation with exactly two verified saved-object passes',async t=>{
+ const f=await georgiaInputFixture(t,{offers:[],includeManual:false}),identity={runId:'913',attempt:'1',revision:'a'.repeat(40)},
+  objects=new Map(),reads=new Map(),stores=new Map(),sourcePages=new Map(georgiaTestSources.map(id=>[id,0]));
+ const storage=root=>({root,assertPrivateBucket:async()=>({verified:true}),
+  read:async key=>{assert.ok(key.startsWith(root));reads.set(key,(reads.get(key)??0)+1);return objects.get(key)??null;},
+  create:async(key,bytes,condition)=>{assert.ok(key.startsWith(root));assert.deepEqual(condition,{ifNoneMatch:'*'});
+   assert.equal(objects.has(key),false);objects.set(key,Buffer.from(bytes));}});
+ const aggregate=storage(georgiaSavedSourceRoot(identity));let tick=Date.parse(georgiaSourceAt),fxCalls=0;
+ const source=await collectCompleteGeorgiaSavedSource({identity,storage:aggregate,
+  createProviderStorage:async({sourceId,sourceRoot})=>{const child=storage(sourceRoot);stores.set(sourceId,child);return child;},
+  request:async source=>{const page=sourcePages.get(source)+1;sourcePages.set(source,page);
+   return new Response(source===georgiaTestSources[0]?autoPapaHtml({page,last:2,
+    rows:[{id:String(100000+page),year:page===1?2015:2014,price:12000,extra:'1.6 l petrol 122 hp'}]}):
+    myAutoJson({page,rows:[myAutoRow({car_id:71352619,prod_year:2020,price_usd:page===1?9900:12000})]}),
+    {headers:{'content-type':source===georgiaTestSources[0]?'text/html':'application/json'}});},
+  assertAuthority:async()=>true,now:()=>new Date(tick++).toISOString(),pause:async ms=>{tick+=ms;}});
+ const before=[...objects].map(([key,bytes])=>[key,hash(bytes)]);reads.clear();tick=Date.parse(georgiaInputAt);
+ const result=await prepareGeorgiaSavedGeneration({sourceIdentity:identity,sourceStorage:aggregate,sourceCollectionSha:source.collection.sha256,
+  sourceMode:'complete',openProviderStorage:async ref=>stores.get(ref.sourceId),runtimeRoot,
+  runtimeSha:GEORGIA_PRICING_RUNTIME_SHA,runtimeTree:GEORGIA_PRICING_RUNTIME_TREE,encyclopedia:georgiaTestEncyclopedia,
+  outputDirectory:path.join(f.parent,'complete-prepared'),generationId:'gen_georgia_914_1',readObject:f.readObject,bundledInputs:f.bundled,
+  now:()=>new Date(tick++).toISOString(),pricingBatchSize:2,assertAuthority:async()=>true,
+  requestFx:async()=>{fxCalls++;return new Response(syntheticCbrXml,{headers:{'content-type':'application/xml'}});}});
+ assert.equal(result.source.marketCoverageComplete,true);assert.equal(result.normalizedSnapshot.sourceCount,3);
+ assert.equal(result.generation.manifest.rows,2);assert.equal(result.generation.manifest.sourceRows,3);
+ assert.equal(result.generation.reconciliation.sourceRawRows,4);assert.equal(result.generation.reconciliation.before2015Rows,1);
+ assert.equal(result.normalizedSnapshot.items.find(row=>row.sourceId===georgiaTestSources[1]).sourcePrice,12000);
+ assert.equal(result.normalization.rows,3);assert.equal(fxCalls,1);assert.equal(result.sourceRequests,0);
+ for(const key of objects.keys())if(/\/(?:raw|response-receipts)\//.test(key))assert.equal(reads.get(key),2,key);
+ assert.deepEqual([...objects].map(([key,bytes])=>[key,hash(bytes)]),before);
+ assert.deepEqual([...sourcePages.values()],[2,2]);
+ for(const name of ['georgia-myauto-json.mjs','georgia-myauto-enums.mjs'])
+  assert.ok(result.normalizationInputs.some(pin=>pin.file.endsWith('/'+name)));
 });
 
 test('actual exact1d Git knowledge, including all legacy model chunks, materializes and seals without missing-data fallbacks',async t=>{

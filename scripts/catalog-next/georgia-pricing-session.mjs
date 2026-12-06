@@ -12,7 +12,7 @@ const safe=message=>typeof message==='string'&&/^georgia_context_[a-z_]{1,64}$/.
 /** At most one command/result is in flight. Finished batch output is released
  * before another command; neither credentials nor inherited runtime caches
  * cross the child boundary. A failed/revoked session always reaps its child. */
-class PricingTransport{
+export class GeorgiaPricingTransport{
  constructor(child,timeoutMs){
   this.child=child;this.timeoutMs=timeoutMs;this.sequence=0;this.pending=null;this.failure=null;this.closed=false;
   this.exit=new Promise(resolve=>{this.resolveExit=resolve;});
@@ -29,7 +29,8 @@ class PricingTransport{
   });
   child.stderr.resume();child.stdin.on('error',()=>this.fail(Error('georgia_context_worker_pipe')));
   child.on('error',()=>this.fail(Error('georgia_context_worker_start')));
-  child.on('close',(code,signal)=>{this.closed=true;this.exitResult={code,signal};
+  child.on('close',(code,signal)=>{this.closed=true;this.exitResult={code,signal};buffer+=decoder.end();
+   if(buffer.length)this.fail(Error('georgia_context_session_protocol'));
    if(this.pending)this.fail(Error('georgia_context_worker_closed'));this.resolveExit(this.exitResult);});
  }
  fail(error){this.failure??=error;const pending=this.pending;if(pending){this.pending=null;clearTimeout(pending.timer);pending.reject(this.failure);}}
@@ -45,7 +46,7 @@ class PricingTransport{
  async finish(){
   this.child.stdin.end();let timer;
   const expired=new Promise((resolve,reject)=>{timer=setTimeout(()=>{const error=Error('georgia_context_worker_timeout');this.fail(error);reject(error);},this.timeoutMs);});
-  try{const result=await Promise.race([this.exit,expired]);need(!this.failure&&result.code===0,'worker_exit');}finally{clearTimeout(timer);}
+  try{const result=await Promise.race([this.exit,expired]);if(this.failure)throw this.failure;need(result.code===0,'worker_exit');}finally{clearTimeout(timer);}
  }
  async close(){
   if(this.closed)return;
@@ -63,7 +64,7 @@ export async function openGeorgiaPricingSession({directory,runtimeRoot,expectedR
  const worker=fileURLToPath(new URL('./georgia-pricing-worker.mjs',import.meta.url));
  const child=spawn(process.execPath,['--import',pathToFileURL(loader).href,worker,'--session'],{cwd:directory,
   env:{PATH:systemPath,JSON_STORAGE_DRIVER:'local',CATALOG_LIVE_RATE_DISABLED:'1',NODE_ENV:'production',TZ:'UTC'},stdio:['pipe','pipe','pipe']});
- const transport=new PricingTransport(child,timeoutMs);let finished=false,batches=0,parentContextOpens=1,workerContextOpens=0;
+ const transport=new GeorgiaPricingTransport(child,timeoutMs);let finished=false,batches=0,parentContextOpens=1,workerContextOpens=0;
  const cleanup=async action=>{try{return await action();}catch(error){await transport.close();throw error;}};
  await cleanup(async()=>{await assertAuthority();const ready=await transport.request('init',{input:{version:1,directory,runtimeRoot,expectedReceiptSha256}});
   need(ready?.ready===true&&ready.contextReceiptSha256===expectedReceiptSha256&&ready.contextOpens===1,'session_ready');

@@ -94,6 +94,12 @@ async function build(t,options={}){
   const f=fixture(options.count??12,options),outputDirectory=path.join(root,'generation');
   return {...f,...await buildGeorgiaGeneration({...f,generationId:'gen_georgia_32_1',outputDirectory}),root,outputDirectory};
 }
+function batchSlice(batch,from,to){
+  const offers=batch.offers.slice(from,to),wanted=new Set(offers.map(row=>row.id));
+  return {...batch,offers,dispositions:batch.dispositions.filter(row=>wanted.has(row.id)),
+    calculations:Object.fromEntries(Object.entries(batch.calculations).filter(([id])=>wanted.has(id))),
+    cityPrices:Object.fromEntries(Object.entries(batch.cityPrices).filter(([id])=>wanted.has(id)))};
+}
 
 test('Georgia generation retains all canonical source rows, admits 2015+ without a price/photo quota and preserves fractional city ledgers',async t=>{
   const f=await build(t),query=await openGeorgiaQueryIndex({filename:f.paths.query,manifest:f.queryIndex});t.after(()=>query.close());
@@ -165,4 +171,58 @@ test('source proof, per-provider counts, sealed aliases and minimum year cannot 
       /georgia_generation_(provider_reconciliation|provider_proof|provider_reference_binding|provider_chronology|source_authority|semantic_models|minimum_year|reconciliation)/);
     await assert.rejects(fs.stat(path.join(outputDirectory,'GENERATION.json')),{code:'ENOENT'});
   }
+});
+
+test('the complete snapshot is serialized only for initial hash, retained artifact and terminal hash regardless of batch count',async t=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-generation-linear-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const counts=[];
+  for(const size of [12,1]){
+    const f=fixture(),snapshot=f.normalizedSnapshot,stringify=JSON.stringify;let serializations=0;
+    const preparedBatches=async function*(){for(let offset=0;offset<f.preparedBatch.offers.length;offset+=size)
+      yield batchSlice(f.preparedBatch,offset,offset+size);};
+    JSON.stringify=function(value,...args){if(value===snapshot||value?.snapshot===snapshot)serializations++;return stringify.call(JSON,value,...args);};
+    try{
+      const built=await buildGeorgiaGeneration({...f,preparedBatch:undefined,preparedBatches:preparedBatches(),
+        generationId:'gen_georgia_40_1',outputDirectory:path.join(root,String(size))});
+      assert.equal(built.manifest.sourceRows,12);assert.equal(built.manifest.rows,10);
+      assert.equal(Object.isFrozen(snapshot),true);assert.equal(Object.isFrozen(snapshot.items),true);
+      assert.equal(Object.isFrozen(snapshot.items[0].operational.raw),true);
+    }finally{JSON.stringify=stringify;}
+    counts.push(serializations);
+  }
+  assert.deepEqual(counts,[3,3]);
+});
+
+test('row and array mutation after an accepted batch cannot change a sealed snapshot or complete its generation',async t=>{
+  for(const kind of ['row','array'])await t.test(kind,async t=>{
+    const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-generation-tamper-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
+    const f=fixture(),outputDirectory=path.join(root,'generation');let attempted=false;
+    const preparedBatches=async function*(){yield batchSlice(f.preparedBatch,0,6);yield batchSlice(f.preparedBatch,6,12);};
+    await assert.rejects(buildGeorgiaGeneration({...f,preparedBatch:undefined,preparedBatches:preparedBatches(),
+      generationId:'gen_georgia_41_1',outputDirectory,onProgress:async value=>{
+        if(value.phase==='georgia_preparing'&&!attempted){attempted=true;
+          if(kind==='row')f.normalizedSnapshot.items[8].sourcePrice=1;
+          else f.normalizedSnapshot.items.push({...f.normalizedSnapshot.items[0]});
+        }
+      }}),TypeError);
+    assert.equal(attempted,true);assert.equal(f.normalizedSnapshot.items.length,12);assert.equal(f.normalizedSnapshot.items[8].sourcePrice,10000);
+    await assert.rejects(fs.stat(path.join(outputDirectory,'GENERATION.json')),{code:'ENOENT'});
+  });
+});
+
+test('snapshot accessors, cycles, proxies and unsupported objects are rejected before hashing or freezing',async t=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-generation-data-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  let getterCalls=0;
+  const edits=[
+    value=>Object.defineProperty(value.items[0],'dynamic',{enumerable:true,get(){getterCalls++;return 1;}}),
+    value=>{value.items[0].cycle=value;},value=>{value.items[0].dynamic=new Date();},
+    value=>{value.items[0].dynamic=new Map();},value=>{value.items[0].dynamic=new Proxy({},{get(){throw Error('proxy executed');}});},
+    value=>{value.items[0].toJSON=()=>{throw Error('JSON hook executed');};},
+  ];
+  for(const [index,edit]of edits.entries()){
+    const f=fixture();edit(f.normalizedSnapshot);
+    await assert.rejects(buildGeorgiaGeneration({...f,generationId:'gen_georgia_42_1',outputDirectory:path.join(root,String(index))}),/georgia_generation_snapshot_data/);
+    assert.equal(Object.isFrozen(f.normalizedSnapshot),false);
+  }
+  assert.equal(getterCalls,0);
 });

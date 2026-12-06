@@ -10,6 +10,7 @@ import {runGeorgiaNativePreparation,GEORGIA_PREPARATION_MARKER,GEORGIA_PREPARATI
 import {GEORGIA_PREPARATION_PLAN} from '../scripts/catalog-next/georgia-native-prepare.mjs';
 import {georgiaSavedSourceRoot} from '../scripts/catalog-next/georgia-saved-source.mjs';
 import {georgiaRuntimeObjectLimit} from '../scripts/catalog-next/georgia-runtime-context.mjs';
+import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema.ts';
 
 const execute=promisify(execFile),sha=value=>createHash('sha256').update(value).digest('hex');
 const git=async(root,...args)=>(await execute('git',['-c','user.name=Offline test','-c','user.email=offline@example.invalid',...args],{cwd:root})).stdout.trim();
@@ -68,6 +69,44 @@ test('native reviewed preparation records actual capability-call counts and publ
  for(const key of ['hostRequests','marketStateWrites','deletions'])assert.equal(report[key],0);
  for(const key of ['published','activated','runtimeChanged'])assert.equal(report[key],false);
  assert.doesNotMatch(JSON.stringify({report,progress}),/synthetic-secret-never-report|must-never-reach/);
+});
+test('default owner checks read one fresh controls object per boundary for both sources without cached authority',async t=>{
+ const args=await fixture(t),deps=dependencies(),controls=defaultCollectionControls(),create=deps.createStorage;
+ let ownerReads=0;delete deps.assertEnabled;
+ deps.createStorage=input=>({...create(input),readControls:async()=>{ownerReads++;return structuredClone(controls);}});
+ const report=await runGeorgiaNativePreparation({...args,...deps});assert.equal(report.passed,true,report.errorCode);
+ assert.equal(ownerReads,7);assert.equal(report.privacyChecks,3);assert.equal(report.storageWriteCalls,2);
+});
+test('immutable source and private-ACL reads do not multiply owner reads; the next mutation still reads fresh controls',async t=>{
+ const args=await fixture(t),deps=dependencies(),controls=defaultCollectionControls(),create=deps.createStorage;
+ let ownerReads=0;delete deps.assertEnabled;
+ deps.createStorage=input=>({...create(input),readControls:async()=>{ownerReads++;return structuredClone(controls);}});
+ deps.prepare=async({storage,sourceReference,assertAuthority,owner})=>{
+  await assertAuthority();assert.equal(ownerReads,2);
+  for(let i=0;i<100;i++){await storage.assertPrivateBucket();await storage.read(georgiaSavedSourceRoot(sourceReference.identity)+'collection.json');}
+  assert.equal(ownerReads,2);controls.sources.myauto_georgia_list.enabled=false;
+  const key='catalog/market-rebuild/v1/georgia/runs/'+owner.runId+'/'+owner.attempt+'/generation/complete.json';
+  await assert.rejects(storage.write(key,Buffer.from('{}'),{ifNoneMatch:'*'}),/owner_disabled/);
+  assert.equal(ownerReads,3);controls.sources.myauto_georgia_list.enabled=true;
+  await assert.rejects(storage.write(key,Buffer.from('{}'),{ifNoneMatch:'*'}),/owner_disabled/);
+  assert.equal(ownerReads,3);throw Error('georgia_preparation_native_owner_disabled');
+ };
+ const report=await runGeorgiaNativePreparation({...args,...deps});assert.equal(report.passed,false);
+ assert.equal(report.storageReadCalls,100);assert.equal(report.privacyChecks,102);assert.equal(report.storageWriteCalls,0);
+});
+test('fresh default controls stop a newly disabled owner before FX and before final success',async t=>{
+ for(const boundary of ['fx','final'])await t.test(boundary,async t=>{
+  const args=await fixture(t),deps=dependencies(),controls=defaultCollectionControls(),create=deps.createStorage,prepare=deps.prepare;
+  delete deps.assertEnabled;deps.createStorage=input=>({...create(input),readControls:async()=>structuredClone(controls)});
+  deps.prepare=async input=>{
+   if(boundary==='fx'){controls.sources.autopapa_georgia_open.enabled=false;
+    return input.requestFx('https://www.cbr.ru/scripts/XML_daily.asp',{method:'GET'});}
+   const result=await prepare(input);controls.markets.georgia.enabled=false;return result;
+  };
+  const report=await runGeorgiaNativePreparation({...args,...deps});assert.equal(report.passed,false);
+  assert.equal(report.errorCode,'georgia_preparation_native_owner_disabled');assert.equal(report.completed,false);
+  if(boundary==='fx'){assert.equal(report.officialFxRequests,0);assert.equal(report.storageWriteCalls,0);}
+ });
 });
 test('owner off or unverified private bucket stops before any preparation or official FX request',async t=>{
  for(const reason of ['owner','privacy'])await t.test(reason,async t=>{

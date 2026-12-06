@@ -1,7 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage.mjs';
 import {openGeorgiaSavedSource,collectGeorgiaSavedSource,GEORGIA_REQUIRED_SOURCE_IDS} from './georgia-saved-source.mjs';
-import {openGeorgiaNormalizedSource} from './georgia-normalized-source.mjs';
+import {openGeorgiaNormalizedSource,georgiaStableOfferId} from './georgia-normalized-source.mjs';
 import {collectAutoPapaProviderSource,openAutoPapaProviderSource} from './georgia-autopapa-provider-source.mjs';
 
 const IDS=GEORGIA_REQUIRED_SOURCE_IDS,hash=value=>createHash('sha256').update(value).digest('hex');
@@ -168,15 +168,19 @@ export async function openCompleteGeorgiaSavedSource(args={}){
 /** Normalization uses the accepted per-provider normalizer and baseline policy.
  * Aggregate and underlying provider pins both survive in every ledger row. */
 export async function openCompleteGeorgiaNormalizedSource({...args}={}){
-  const opened=await openCompleteContext(args),normalized=[];
+  return normalizeOpened(await openCompleteContext(args),args.baseline);
+}
+async function normalizeOpened(opened,baseline,canonicalIds){
+  const normalized=[],expectedIds=canonicalIds&&new Set(canonicalIds);
   for(const capture of opened.captures)normalized.push({reference:capture.reference,source:await openGeorgiaNormalizedSource({
     identity:capture.reference.identity,storage:capture.storage,expectedCollectionSha256:capture.reference.collectionSha256,
-    baseline:args.baseline,openSource:async()=>capture.saved})});
+    baseline,openSource:async()=>capture.saved})});
   need(normalized.every(value=>same(value.source.baseline,normalized[0].source.baseline)),'baseline_binding');
   let completion=null;const rows=async function*(){const seen=new Set(),counts={rows:0,sourcePriceKnown:0,unpriced:0,needsSpecs:0,unknownYear:0,before2015:0,baselineMatched:0};
     const providers=Object.fromEntries(IDS.map(id=>[id,0]));
     for(const value of normalized){for await(const row of value.source.rows){
-      need(row.sourceId===value.reference.sourceId&&row.rawRef.collectionSha256===value.reference.collectionSha256&&!seen.has(row.id),'normalized_provider');seen.add(row.id);
+      need(row.sourceId===value.reference.sourceId&&row.rawRef.collectionSha256===value.reference.collectionSha256&&!seen.has(row.id)
+        &&(!expectedIds||expectedIds.has(row.id)),'normalized_provider');seen.add(row.id);
       yield frozen({...row,rawRef:{...row.rawRef,collectionSha256:opened.header.collection.sha256,providerCollectionSha256:value.reference.collectionSha256,
         providerIdentity:clone(value.reference.identity),providerSourceRoot:value.reference.sourceRoot}});
     }
@@ -188,6 +192,23 @@ export async function openCompleteGeorgiaNormalizedSource({...args}={}){
   };
   return {...opened.header,kind:'georgia-complete-normalized-source-v1',baseline:normalized[0].source.baseline,rows:rows(),
     getCompletion(){need(completion!==null,'normalization_not_exhausted');return completion;}};
+}
+/** A preparation needs canonical IDs before it can capture the owner's saved
+ * baseline. Reuse the fully verified provider replay for those IDs, then allow
+ * exactly one lazy normalization replay through the same pinned read closures.
+ * Both passes still read and verify every retained raw/receipt object. */
+export async function openCompleteGeorgiaPreparationSource(args={}){
+  const opened=await openCompleteContext(args),ids=[];
+  for(const capture of opened.captures){
+    const canonical=capture.saved.canonicalSourceIds;
+    need(Array.isArray(canonical)&&canonical.length===capture.saved.sourceCount
+      &&new Set(canonical).size===canonical.length,'canonical_ids');
+    for(const sourceOfferId of canonical)ids.push(georgiaStableOfferId(capture.reference.sourceId,sourceOfferId));
+  }
+  need(ids.length===opened.header.sourceCount&&new Set(ids).size===ids.length,'canonical_ids');
+  let consumed=false;
+  return Object.freeze({source:opened.header,sourceOfferIds:Object.freeze(ids),
+    async normalize(baseline){need(!consumed,'normalization_consumed');consumed=true;return normalizeOpened(opened,baseline,ids);}});
 }
 /** Inventory comes from verified actual object reads, not inferred page counts
  * or a provider-supplied delete list. It grants no deletion authority. */

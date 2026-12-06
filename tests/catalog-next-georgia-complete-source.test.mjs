@@ -6,8 +6,9 @@ import {collectGeorgiaSavedSource,openGeorgiaSavedSource} from '../scripts/catal
 import {collectAutoPapaProviderSource,openAutoPapaProviderSource} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
 import {parseAutoPapaSavedPage,autoPapaSourceUrl} from '../scripts/catalog-next/georgia-autopapa-html.mjs';
 import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
+import {myAutoJson,myAutoRow} from './helpers/georgia-myauto-source-fixture.mjs';
 import {assembleCompleteGeorgiaSavedSource,openCompleteGeorgiaSavedSource,openCompleteGeorgiaNormalizedSource,
- enumerateCompleteGeorgiaSourceObjects,collectCompleteGeorgiaSavedSource,validateGeorgiaProviderReference} from '../scripts/catalog-next/georgia-complete-source.mjs';
+ openCompleteGeorgiaPreparationSource,enumerateCompleteGeorgiaSourceObjects,collectCompleteGeorgiaSavedSource,validateGeorgiaProviderReference} from '../scripts/catalog-next/georgia-complete-source.mjs';
 
 const ids=['autopapa_georgia_open','myauto_georgia_list'],hash=v=>createHash('sha256').update(v).digest('hex'),json=v=>Buffer.from(JSON.stringify(v)+'\n');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -43,10 +44,11 @@ async function openSyntheticProvider({sourceId,identity,storage,expectedCollecti
   {sourceId:id,status:'not_collected',sourceCount:null,pageCount:null,rawRows:null,paginationProof:null});
  const pages=async function*(){const {value}=await get(v.raw,v.raw.key);yield {sourceId,pageNumber:1,receivedAt:v.observedAt,receiptSha256:v.receipt.sha256,rawPin:v.raw,
   rawItemsCount:initial.value.items.length,duplicateAppearances:0,items:value.items};};
- return {version:1,kind:'georgia-saved-source-v1',market:'georgia',identity,sourceRoot:storage.root,sourceStartedAt:'2026-12-05T17:59:59.000Z',
+ return Object.defineProperty({version:1,kind:'georgia-saved-source-v1',market:'georgia',identity,sourceRoot:storage.root,sourceStartedAt:'2026-12-05T17:59:59.000Z',
   sourceFinishedAt:v.observedAt,sourceObservedAt:v.observedAt,sourceCount:v.sourceCount,captureComplete:true,marketCoverageComplete:false,requiredSourceIds:ids,
   providers,paginationProof:{version:1,kind:'georgia-provider-pagination-proof-v1',scopeSha256:'b'.repeat(64),rawRows:v.sourceCount,uniqueSourceIds:v.sourceCount,providers},
-  collection:{key:storage.root+'collection.json',bytes:c.bytes.length,sha256:expectedCollectionSha256},sourceCompleteness:false,publicationAuthority:false,withdrawalAuthority:false,pages:pages()};
+  collection:{key:storage.root+'collection.json',bytes:c.bytes.length,sha256:expectedCollectionSha256},sourceCompleteness:false,publicationAuthority:false,withdrawalAuthority:false,pages:pages()},
+  'canonicalSourceIds',{value:Object.freeze(initial.value.items.map(row=>row.sourceOfferId)),enumerable:false});
 }
 async function fixture(){
  const a=memory(owner(961)),b=memory(owner(962)),aggregate=memory(owner(963));let page=0;
@@ -74,6 +76,52 @@ test('complete normalization keeps pre2015/unknown/unpriced cars in the ledger a
   assert.equal(row.rawRef.providerCollectionSha256,ref.collectionSha256);assert.equal(row.rawRef.providerSourceRoot,ref.sourceRoot);assert.deepEqual(row.rawRef.providerIdentity,ref.identity);}
  const done=normalized.getCompletion();assert.equal(done.rows,4);assert.equal(done.before2015,1);assert.equal(done.unknownYear,1);assert.equal(done.unpriced,2);
  assert.deepEqual(done.providers,{autopapa_georgia_open:2,myauto_georgia_list:2});assert.equal(rows.find(row=>row.sourceId===ids[0]&&row.sourceOfferId==='720001').offer.sourcePrice,10000.25);
+});
+test('preparation canonical IDs and normalization reuse exactly two verified raw passes without changing source receipts',async()=>{
+ const f=await fixture(),saved=await assembleCompleteGeorgiaSavedSource(f);f.a.events.length=0;f.b.events.length=0;
+ const opened=await openCompleteGeorgiaPreparationSource({...f,expectedCollectionSha256:saved.collection.sha256});
+ assert.deepEqual(opened.source,saved);assert.equal(Object.isFrozen(opened.sourceOfferIds),true);
+ assert.equal(opened.sourceOfferIds.length,4);assert.equal(new Set(opened.sourceOfferIds).size,4);
+ const raw=[...f.a.objects.keys(),...f.b.objects.keys()].filter(key=>key.includes('/raw/'));
+ const reads=()=>[...f.a.events,...f.b.events].filter(event=>event.startsWith('read:'));
+ for(const key of raw)assert.equal(reads().filter(event=>event==='read:'+key).length,1);
+ const normalized=await opened.normalize(null),rows=[];for await(const row of normalized.rows)rows.push(row);
+ assert.deepEqual(rows.map(row=>row.id).sort(),[...opened.sourceOfferIds].sort());
+ assert.equal(normalized.getCompletion().rows,4);
+ for(const key of raw)assert.equal(reads().filter(event=>event==='read:'+key).length,2);
+ await assert.rejects(opened.normalize(null),/normalization_consumed/);
+});
+test('a retained raw change after the canonical ID replay prevents normalization through the reused continuation',async()=>{
+ const f=await fixture(),saved=await assembleCompleteGeorgiaSavedSource(f);
+ const opened=await openCompleteGeorgiaPreparationSource({...f,expectedCollectionSha256:saved.collection.sha256});
+ f.a.objects.set(f.a.root+'raw/autopapa-list/1.bin',Buffer.from('changed after canonical replay'));
+ const normalized=await opened.normalize(null);
+ await assert.rejects(normalized.rows.next(),/object_changed/);
+ assert.throws(()=>normalized.getCompletion(),/not_exhausted/);
+});
+test('both production provider adapters retain latest duplicates and reconcile every receipt in exactly two preparation passes',async()=>{
+ const aggregate=memory(owner(966)),stores=new Map(),requested=new Map(ids.map(id=>[id,0]));
+ let tick=Date.parse('2026-12-05T18:00:00.000Z');
+ const saved=await collectCompleteGeorgiaSavedSource({identity:aggregate.identity,storage:aggregate.storage,
+  createProviderStorage:async({sourceId,identity})=>{const f=memory(identity,sourceId);stores.set(sourceId,f);return f.storage;},
+  request:async sourceId=>{const page=requested.get(sourceId)+1;requested.set(sourceId,page);
+   return new Response(sourceId===ids[0]?autoPapaHtml({page,last:2}):myAutoJson({page,
+    rows:[myAutoRow({car_id:71352619,price_usd:page===1?10000:12000})]}),
+    {headers:{'content-type':sourceId===ids[0]?'text/html':'application/json'}});},
+  assertAuthority:async()=>true,now:()=>new Date(tick++).toISOString(),pause:async ms=>{tick+=ms;}});
+ for(const f of stores.values())f.events.length=0;
+ const opened=await openCompleteGeorgiaPreparationSource({identity:aggregate.identity,storage:aggregate.storage,
+  expectedCollectionSha256:saved.collection.sha256,openProviderStorage:async ref=>stores.get(ref.sourceId).storage});
+ assert.equal(opened.sourceOfferIds.length,3);assert.equal(saved.providers[1].rawRows,2);
+ const objects=[...stores.values()].flatMap(f=>[...f.objects.keys()]).filter(key=>/\/(?:raw|response-receipts)\//.test(key));
+ const reads=()=>[...stores.values()].flatMap(f=>f.events).filter(event=>event.startsWith('read:'));
+ for(const key of objects)assert.equal(reads().filter(event=>event==='read:'+key).length,1);
+ const normalized=await opened.normalize(null),rows=[];for await(const row of normalized.rows)rows.push(row);
+ assert.equal(rows.length,3);assert.deepEqual(rows.map(row=>row.id).sort(),[...opened.sourceOfferIds].sort());
+ assert.equal(rows.find(row=>row.sourceId===ids[1]).offer.sourcePrice,12000);
+ assert.equal(normalized.getCompletion().rows,3);
+ for(const key of objects)assert.equal(reads().filter(event=>event==='read:'+key).length,2);
+ assert.deepEqual([...requested.values()],[2,2]);
 });
 test('GC inventory is an exact immutable read inventory of aggregate and both provider objects and grants no deletion authority',async()=>{
  const f=await fixture(),saved=await assembleCompleteGeorgiaSavedSource(f),inventory=await enumerateCompleteGeorgiaSourceObjects({...f,expectedCollectionSha256:saved.collection.sha256});

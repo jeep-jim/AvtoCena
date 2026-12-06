@@ -134,13 +134,13 @@ export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTe
  await assertAuthority();need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');
  const sourceRoot=georgiaSavedSourceRoot(sourceReference.identity);
  const scopedSource=root=>Object.freeze({root,assertPrivateBucket:()=>storage.assertPrivateBucket(),read:async key=>{
-  parserMarketScope('georgia').key(key);need(typeof key==='string'&&key.startsWith(root),'source_read_scope');await assertAuthority();
+  parserMarketScope('georgia').key(key);need(typeof key==='string'&&key.startsWith(root),'source_read_scope');
   const row=await storage.read(key);return row.found?row.data:null;
  }});
  const sourceStorage=scopedSource(sourceRoot);
  const openProviderStorage=async reference=>{
   const expected=sourceReference.providerReferences.find(row=>row.sourceId===reference?.sourceId);
-  need(expected&&sameProviderReference(reference,expected),'provider_read_scope');await assertAuthority();
+  need(expected&&sameProviderReference(reference,expected),'provider_read_scope');
   return scopedSource(expected.sourceRoot);
  };
  const prepared=await prepareGeorgiaSavedGeneration({sourceIdentity:sourceReference.identity,sourceStorage,

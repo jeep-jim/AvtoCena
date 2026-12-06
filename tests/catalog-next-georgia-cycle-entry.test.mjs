@@ -107,6 +107,43 @@ test('partial coverage and an out-of-owner child capability fail before pricing'
  });
 });
 
+test('scheduled source reads and progress do not repeat owner authority, but a disabled owner stops the next mutation',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;
+ f.hooks.capture=async args=>{
+  const ownerReads=()=>f.events.filter(value=>value.kind==='owner').length;
+  const initial=ownerReads(),privacy=f.events.filter(value=>value.kind==='privacy').length;
+  for(let i=0;i<100;i++){
+   await args.storage.assertPrivateBucket();await args.storage.read(args.storage.root+'invocation.json');
+   await args.onProgress({phase:'georgia_source_page_saved'});
+  }
+  assert.equal(ownerReads(),initial);assert.equal(f.events.filter(value=>value.kind==='privacy').length,privacy+100);
+  const sourceId='autopapa_georgia_open',root=args.storage.root+'providers/'+sourceId+'/';
+  const child=await args.createProviderStorage({sourceId,identity:args.identity,sourceRoot:root});
+  const checked=ownerReads();assert.equal(checked,initial+1);
+  for(let i=0;i<100;i++)await child.read(root+'collection.json');assert.equal(ownerReads(),checked);
+  const writes=f.events.filter(value=>value.kind==='write').length;f.setEnabled(false);
+  await assert.rejects(child.create(root+'invocation.json',Buffer.from('{}'),{ifNoneMatch:'*'}),/collection_disabled/);
+  assert.equal(ownerReads(),checked+1);assert.equal(f.events.filter(value=>value.kind==='write').length,writes);
+  throw Error('georgia_cycle_native_collection_disabled');
+ };
+ const report=await run(f);assert.equal(report.completed,false);assert.equal(report.officialFxRequests,0);
+ assert.equal((await f.state.read('accepted')).sha256,before);assert.equal(report.leaseReleased,true);
+});
+
+test('scheduled preparation immutable reads retain the next-write owner gate and cannot publish after revocation',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;
+ f.hooks.prepare=async args=>{
+  const ownerReads=()=>f.events.filter(value=>value.kind==='owner').length,initial=ownerReads();
+  for(let i=0;i<100;i++)await args.storage.read(parserSourceRoot('georgia',args.sourceReference.identity)+'collection.json');
+  assert.equal(ownerReads(),initial);const writes=f.events.filter(value=>value.kind==='write').length;f.setEnabled(false);
+  await assert.rejects(args.storage.write(f.scope.generationRoot(args.owner)+'/complete.json',Buffer.from('{}'),{ifNoneMatch:'*'}),/collection_disabled/);
+  assert.equal(ownerReads(),initial+1);assert.equal(f.events.filter(value=>value.kind==='write').length,writes);
+  throw Error('georgia_cycle_native_collection_disabled');
+ };
+ const report=await run(f);assert.equal(report.completed,false);assert.equal(report.published,false);assert.equal(report.leaseReleased,true);
+ assert.equal((await f.state.read('accepted')).sha256,before);assert.equal((await f.state.read('intent')).value.status,'committed');
+});
+
 test('disabled collection and failed privacy stop before lease acquisition and external capabilities',async t=>{
  for(const mode of ['owner','privacy'])await t.test(mode,async t=>{
   const f=await georgiaEntryFixture(t);if(mode==='owner')f.setEnabled(false);else f.setPrivacy(false);

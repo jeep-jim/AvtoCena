@@ -50,20 +50,29 @@ export async function runGeorgiaNativePreparation({root=ROOT,environment=process
   privacyChecks:0,marketStateWrites:0,hostRequests:0,deletions:0,published:false,activated:false,runtimeChanged:false};
  let ownerFailure;const inputAvailability=new Map();
  try {
-  const assertOwner=assertEnabled??(await import('../../apps/web/lib/catalog/collection-controls.ts')).assertCollectionEnabled;
+  const original=createStorage({market:'georgia',environment});
+  let enabledScope;
+  if(!assertEnabled){
+   report.privacyChecks++;need((await original.assertPrivateBucket())?.verified===true,'private_bucket');
+   const [{validateCollectionControls},{collectionEnabled}]=await Promise.all([
+    import('../../apps/web/lib/catalog/collection-controls.ts'),import('../../apps/web/lib/catalog/collection-controls-schema.ts')]);
+   // This one actual controls object authorizes this one boundary for both
+   // sources. It is never retained as authority for a later operation.
+   enabledScope=async()=>{const controls=validateCollectionControls(await original.readControls());
+    return GEORGIA_PREPARATION_SOURCE_IDS.every(id=>collectionEnabled(controls,id));};
+  }else enabledScope=async()=>{for(const id of GEORGIA_PREPARATION_SOURCE_IDS)if(await assertEnabled(id)===false)return false;return true;};
   const guard=async()=>{
    if(ownerFailure)throw ownerFailure;
-   try{for(const sourceId of GEORGIA_PREPARATION_SOURCE_IDS)await assertOwner(sourceId);return true;}catch(error){ownerFailure=error;throw error;}
+   try{need(await enabledScope()!==false,'owner_disabled');return true;}catch(error){ownerFailure=error;throw error;}
   };
   await guard();report.phase='private_storage';
-  const original=createStorage({market:'georgia',environment});
   const storage={market:'georgia',root:scope.root,
-   assertPrivateBucket:async()=>{await guard();report.privacyChecks++;return original.assertPrivateBucket();},
-   read:async(key,...args)=>{await guard();scope.key(key);need(sourceRoots.some(prefix=>key.startsWith(prefix))||key.startsWith(generationRoot+'/'),'storage_read_scope');
+   assertPrivateBucket:async()=>{report.privacyChecks++;return original.assertPrivateBucket();},
+   read:async(key,...args)=>{scope.key(key);need(sourceRoots.some(prefix=>key.startsWith(prefix))||key.startsWith(generationRoot+'/'),'storage_read_scope');
     report.storageReadCalls++;return original.read(key,...args);},
-   write:async(key,bytes,condition,...args)=>{await guard();scope.immutable(key);
+   write:async(key,bytes,condition,...args)=>{scope.immutable(key);
     need(key.startsWith(generationRoot+'/')&&condition&&Object.keys(condition).length===1&&condition.ifNoneMatch==='*','storage_write_scope');
-    report.storageWriteCalls++;return original.write(key,bytes,condition,...args);}};
+    await guard();report.storageWriteCalls++;return original.write(key,bytes,condition,...args);}};
   need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');
   const originalReader=createInputReader({environment});
   const readObject=async input=>{await guard();report.pricingInputReadCalls++;const result=await originalReader(input);
@@ -72,9 +81,9 @@ export async function runGeorgiaNativePreparation({root=ROOT,environment=process
     inputAvailability.set(input.key,row);
    }return result;};
   const officialRequest=async(url,options)=>{
-   await guard();need(url==='https://www.cbr.ru/scripts/XML_daily.asp'&&options?.method==='GET'&&report.officialFxRequests===0,'official_request_scope');
+   need(url==='https://www.cbr.ru/scripts/XML_daily.asp'&&options?.method==='GET'&&report.officialFxRequests===0,'official_request_scope');
    const headers=new Headers(options.headers);need(!headers.has('authorization')&&!headers.has('cookie')&&!headers.has('proxy-authorization'),'official_credentials');
-   report.officialFxRequests++;return request(url,{...options,redirect:'error',credentials:'omit'});
+   await guard();report.officialFxRequests++;return request(url,{...options,redirect:'error',credentials:'omit'});
   };
   report.phase='preparation';
   const progress=async value=>{if(typeof value?.phase==='string'&&/^georgia_[a-z_]+$/.test(value.phase))report.phase=value.phase;await onProgress({phase:report.phase,

@@ -99,14 +99,18 @@ export async function prepareGeorgiaSavedGeneration({sourceIdentity,sourceStorag
  await assertAuthority();await inspectGeorgiaPricingRuntime({runtimeRoot,runtimeSha,runtimeTree});
  const normalizationInputs=await georgiaNormalizerPins(sourceMode);
  const full=sourceMode==='complete'?await import('./georgia-complete-source.mjs'):null;
- const openSource=full?.openCompleteGeorgiaSavedSource??openGeorgiaSavedSource;
- const openNormalized=full?.openCompleteGeorgiaNormalizedSource??openGeorgiaNormalizedSource;
- need(sourceMode!=='complete'||typeof full?.openCompleteGeorgiaSavedSource==='function'
-  &&typeof full?.openCompleteGeorgiaNormalizedSource==='function','complete_source_api');
+ need(sourceMode!=='complete'||typeof full?.openCompleteGeorgiaPreparationSource==='function','complete_source_api');
  const sourceArguments={identity:sourceIdentity,storage:sourceStorage,expectedCollectionSha256:sourceCollectionSha,
   ...(sourceMode==='complete'?{openProviderStorage}:{} )};
- const opened=await openSource(sourceArguments),{pages,...source}=opened,ids=[];
- for await(const page of pages)for(const row of page.items)ids.push(georgiaStableOfferId(row.sourceId,row.sourceOfferId));
+ let source,ids,normalize;
+ if(full){
+  const opened=await full.openCompleteGeorgiaPreparationSource(sourceArguments);
+  source=opened.source;ids=opened.sourceOfferIds;normalize=baseline=>opened.normalize(baseline);
+ }else{
+  const {pages,...saved}=await openGeorgiaSavedSource(sourceArguments);source=saved;ids=[];
+  for await(const page of pages)for(const row of page.items)ids.push(georgiaStableOfferId(row.sourceId,row.sourceOfferId));
+  normalize=baseline=>openGeorgiaNormalizedSource({...sourceArguments,baseline});
+ }
  need(ids.length===source.sourceCount&&new Set(ids).size===ids.length,'source_reconciliation');
  const sourceDescriptor=georgiaSourceDescriptor(source),sourceSeal=digest(sourceDescriptor);
  need(sourceMode==='complete'?source.marketCoverageComplete===true:source.marketCoverageComplete===false,'source_mode');
@@ -119,7 +123,7 @@ export async function prepareGeorgiaSavedGeneration({sourceIdentity,sourceStorag
  const materialized=await beginGeorgiaRuntimeContext({outputDirectory:contextDirectory,encyclopedia,sourceOfferIds:ids,now,bundled,
   readObject:async input=>{await assertAuthority();return readObject(input);}});
  await assertAuthority();
- const normalized=await openNormalized({...sourceArguments,baseline:materialized.baseline}),items=[];
+ const normalized=await normalize(materialized.baseline),items=[];
  const ledger=await fs.open(path.join(contextDirectory,'NORMALIZATION.ndjson'),'wx',0o600);
  try{for await(const row of normalized.rows){items.push(row.offer);const {offer:_offer,raw:_raw,...disposition}=row;
    await ledger.writeFile(JSON.stringify(disposition)+'\n');}await ledger.sync();}finally{await ledger.close();}

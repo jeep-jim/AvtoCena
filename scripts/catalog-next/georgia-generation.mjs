@@ -4,6 +4,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {DatabaseSync} from 'node:sqlite';
+import {types} from 'node:util';
 import {buildGeorgiaQueryIndex,buildGeorgiaRowKeys,createGeorgiaQuerySemantics} from './georgia-query-index.mjs';
 import {calculatedCatalogPrice} from '../../apps/web/lib/catalog/calculated-price.ts';
 import {catalogDisplayGroup,catalogDisplayPrice} from '../../apps/web/lib/catalog/display-order.ts';
@@ -21,6 +22,27 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const FILES={details:'details.sqlite',query:'query.sqlite',semantics:'FILTER_SEMANTICS.json',fx:'FX_RECEIPT.json',
   context:'RUNTIME_CONTEXT.json',source:'SOURCE.json',normalized:'NORMALIZED.json',reconciliation:'RECONCILIATION.json',
   dispositions:'DISPOSITIONS.ndjson',manifest:'GENERATION.json'};
+function freezePlainSnapshot(snapshot){
+  const visited=new WeakSet(),active=new WeakSet(),nodes=[];
+  const inspect=value=>{
+    if(value===null||value===undefined||typeof value==='string'||typeof value==='boolean')return;
+    if(typeof value==='number'){need(Number.isFinite(value),'snapshot_data');return;}
+    need(typeof value==='object'&&!types.isProxy(value),'snapshot_data');
+    const prototype=Object.getPrototypeOf(value);
+    need((Array.isArray(value)?prototype===Array.prototype:prototype===Object.prototype||prototype===null)
+      &&Object.getOwnPropertySymbols(value).length===0&&!active.has(value),'snapshot_data');
+    if(visited.has(value))return;
+    active.add(value);
+    for(const descriptor of Object.values(Object.getOwnPropertyDescriptors(value))){
+      need(Object.hasOwn(descriptor,'value'),'snapshot_data');inspect(descriptor.value);
+    }
+    active.delete(value);visited.add(value);nodes.push(value);
+  };
+  // Validate the entire graph before freezing anything or invoking JSON.
+  // Accessors, executable JSON hooks, proxies and cycles cannot manufacture
+  // changing data behind an apparently frozen outer object.
+  inspect(snapshot);for(const value of nodes)Object.freeze(value);
+}
 async function sealFile(filename){
   const before=await fs.lstat(filename);need(before.isFile()&&!before.isSymbolicLink()&&before.nlink===1,'file_type');
   const sum=createHash('sha256');let bytes=0;
@@ -116,6 +138,7 @@ export async function buildGeorgiaGeneration({context,normalizedSnapshot,source,
   need(receipt?.version===1&&receipt.kind==='georgia-pricing-context-v1'&&receipt.market==='georgia'&&receipt.pricingMarket==='georgia'
     &&SHA.test(context.receiptSha256??'')&&digest(receipt)===context.receiptSha256,'context');
   need(!Object.hasOwn(receipt,'georgiaBundledKnowledgeReceiptSha256')||SHA.test(receipt.georgiaBundledKnowledgeReceiptSha256??''),'bundled_knowledge_binding');
+  freezePlainSnapshot(normalizedSnapshot);
   need(normalizedSnapshot?.version===1&&Array.isArray(normalizedSnapshot.items)
     &&normalizedSnapshot.sourceCount===normalizedSnapshot.items.length&&normalizedSnapshot.updatedAt===receipt.sourceObservedAt
     &&digest(normalizedSnapshot)===receipt.sourceSnapshotSha256
@@ -132,7 +155,10 @@ export async function buildGeorgiaGeneration({context,normalizedSnapshot,source,
     &&fx?.receipt?.market==='georgia'&&digest(fx.receipt)===fx.receiptSha256,'input_binding');
   const contextSha=context.receiptSha256,normalizedSha=receipt.sourceSnapshotSha256;
   const sourceSeal=digest(sourceDescriptor),modelsSeal=digest(semanticModels);
-  const check=async()=>{await assertAuthority();need(digest(receipt)===contextSha&&digest(normalizedSnapshot)===normalizedSha
+  // The full source graph is immutable after its initial hash. Only the small
+  // contextual seals need rechecking at each batch/query authority boundary;
+  // the full source hash is checked again before the final generation seal.
+  const check=async()=>{await assertAuthority();need(digest(receipt)===contextSha
     &&digest(georgiaSourceDescriptor(source))===sourceSeal&&digest(semanticModels)===modelsSeal,'inputs_changed');};
   await check();await fs.mkdir(outputDirectory,{mode:0o700});need(await fs.realpath(outputDirectory)===outputDirectory,'directory');
   const paths=Object.fromEntries(Object.entries(FILES).map(([key,name])=>[key,path.join(outputDirectory,name)]));
@@ -260,7 +286,8 @@ export async function buildGeorgiaGeneration({context,normalizedSnapshot,source,
       filterSemanticsSha256:semantics.receiptSha256,queryIndex,files,rows:counts.admittedRows,sourceRows:counts.sourceRows,
       cityKeys:semantics.cityKeys,cityLedgerCodec:'gzip-georgia-city-prices-v1',canonicalOrder:'runtime-display-source-balance-v1',reconciliation,
       prepared:true,published:false,activationAuthorized:false};
-    await check();for(const file of Object.values(files))await fs.chmod(path.join(outputDirectory,file.name),0o400);
+    await check();need(digest(normalizedSnapshot)===normalizedSha,'inputs_changed');
+    for(const file of Object.values(files))await fs.chmod(path.join(outputDirectory,file.name),0o400);
     const descriptor=await jsonFile(paths.manifest,manifest);await fs.chmod(paths.manifest,0o400);done=true;
     await onProgress({phase:'georgia_generation_prepared',generationId,rows:counts.admittedRows,manifestSha256:descriptor.sha256});
     return {manifest,manifestSha256:descriptor.sha256,manifestPath:paths.manifest,paths,files,queryIndex,reconciliation};

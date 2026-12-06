@@ -32,6 +32,7 @@ jobs:
         run: |
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
             tests/catalog-next-georgia-runtime-context.test.mjs \
+            tests/catalog-next-georgia-pricing-session.test.mjs \
             tests/catalog-next-georgia-preparation-entry.test.mjs \
             tests/catalog-next-georgia-native-prepare.test.mjs
           GEORGIA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/georgia-pricing-runtime-1d5bb7455c162a65bf06e1b20f392122badfad66" \

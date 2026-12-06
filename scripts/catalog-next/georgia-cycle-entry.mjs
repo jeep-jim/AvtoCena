@@ -213,7 +213,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    }
    const sourceRoot=georgiaSavedSourceRoot(owner),generationRoot=scope.generationRoot(owner)+'/';
    const scopedSource=(root,sourceId)=>({root,assertPrivateBucket:()=>storage.assertPrivateBucket(),
-    async read(key){scope.key(key);need(key.startsWith(root),'source_read_scope');await assertAuthority();return (await storage.read(key)).data;},
+    async read(key){scope.key(key);need(key.startsWith(root),'source_read_scope');return (await storage.read(key)).data;},
     async create(key,bytes,condition){scope.immutable(key);need(key.startsWith(root)&&condition?.ifNoneMatch==='*'&&Object.keys(condition).length===1,'source_write_scope');
      if(sourceId){const route=sourceId==='autopapa_georgia_open'?'autopapa':'myauto',tail=key.slice(root.length);
       need(['invocation.json','collection.json'].includes(tail)||new RegExp('^(?:raw|response-receipts)/'+route+'-(?:list|detail)/[1-9]\\d*\\.(?:bin|json)$').test(tail),'provider_write_scope');
@@ -228,9 +228,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    const sourceDirectory=await fs.mkdtemp(path.join(runnerTemp,'georgia-cycle-source-'));temporaryDirectories.push(sourceDirectory);
    let captured;
    try{captured=await capture({root,directory:sourceDirectory,privateKey:environment.SSH_PRIVATE_KEY,identity:owner,
-    storage:sourceStorage,createProviderStorage,assertAuthority,now:clock,onProgress:async value=>{
-     await assertAuthority();await progress(value);
-    }});}catch(error){
+    storage:sourceStorage,createProviderStorage,assertAuthority,now:clock,onProgress:progress});}catch(error){
     if(natural(error?.report?.sourceRequests))report.sourceRequests+=error.report.sourceRequests;
     if(natural(error?.report?.hostSessions))report.hostSessions+=error.report.hostSessions;
     throw error;
@@ -247,15 +245,15 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     sourceCount:saved.sourceCount,providerReferences:saved.providerReferences};validateGeorgiaSourceReference(sourceReference);
    const generationStorage={market:'georgia',root:scope.root,assertPrivateBucket:()=>storage.assertPrivateBucket(),
     async read(key,...args){scope.key(key);need(key.startsWith(sourceRoot)||key.startsWith(generationRoot),'preparation_read_scope');
-     await assertAuthority();return storage.read(key,...args);},
+     return storage.read(key,...args);},
     async write(key,bytes,condition,...args){scope.immutable(key);need(key.startsWith(generationRoot)&&condition?.ifNoneMatch==='*'
      &&Object.keys(condition).length===1,'preparation_write_scope');await assertAuthority();return storage.write(key,bytes,condition,...args);}};
    const inputReader=createInputReader({environment});
    const readObject=async input=>{await assertAuthority();report.pricingInputReads++;return inputReader(input);};
    const requestFx=async(url,options)=>{
-    await assertAuthority();need(url==='https://www.cbr.ru/scripts/XML_daily.asp'&&options?.method==='GET'&&report.officialFxRequests===0,'official_request_scope');
+    need(url==='https://www.cbr.ru/scripts/XML_daily.asp'&&options?.method==='GET'&&report.officialFxRequests===0,'official_request_scope');
     const headers=new Headers(options.headers);need(!['authorization','cookie','proxy-authorization'].some(key=>headers.has(key)),'official_credentials');
-    report.officialFxRequests++;return request(url,{...options,redirect:'error',credentials:'omit'});
+    await assertAuthority();report.officialFxRequests++;return request(url,{...options,redirect:'error',credentials:'omit'});
    };
    const result=await prepare({root,runtimeRoot:georgiaPricingRuntimeDirectory(runnerTemp),runnerTemp,plan:preparationPlan,owner,
     storage:generationStorage,sourceReference,assertAuthority,onProgress:progress,environment,readObject,requestFx,now:clock});
