@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "kind": "myauto-official-public-route-review-v1",
+  "checkedOn": "2026-12-06",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "no_verified_complete_public_inventory_route_found",
+  "absenceOfAllPublicRoutesProven": false,
+  "catalogue": {
+    "root": "https://myauto.ge/en/catalog",
+    "observedChain": [
+      "https://myauto.ge/ka/catalog/modellist/145",
+      "https://myauto.ge/ka/catalog/modelgenerations/1683",
+      "https://myauto.ge/ka/catalog/submodellist/4688?man_id=145&model_id=1683"
+    ],
+    "observedContent": "Vehicle make/model/generation/trim specifications, including engine, transmission, drive, acceleration and fuel consumption. The checked branch is not a sale-offer index.",
+    "activeListingCountInferred": false,
+    "rootIndependentlyOpenedRootAndTrimPage": true
+  },
+  "officialHelp": {
+    "listingManagement": "https://new-front.myauto.ge/en/faq/6",
+    "listingLifecycle": "https://new-front.myauto.ge/en/faq/4/11/58",
+    "rootIndependentlyOpened": true,
+    "finding": "Inspected help sections document adding/editing and active/inactive/expired listing status; no complete outbound feed contract was found in those sections. An indexed URL alone is not evidence of a currently active offer."
+  },
+  "retrievalGaps": [
+    {
+      "url": "https://myauto.ge/robots.txt",
+      "result": "not accessible via web retrieval tool",
+      "sourceHttpStatus": null,
+      "contentsVerified": false,
+      "absenceProven": false
+    },
+    {
+      "url": "https://www.myauto.ge/robots.txt",
+      "result": "not accessible via web retrieval tool",
+      "sourceHttpStatus": null,
+      "contentsVerified": false,
+      "absenceProven": false
+    },
+    {
+      "url": "https://myauto.ge/sitemap.xml",
+      "result": "not accessible via web retrieval tool",
+      "sourceHttpStatus": null,
+      "contentsVerified": false,
+      "absenceProven": false
+    },
+    {
+      "url": "https://www.myauto.ge/sitemap.xml",
+      "result": "not accessible via web retrieval tool",
+      "sourceHttpStatus": null,
+      "contentsVerified": false,
+      "absenceProven": false
+    }
+  ],
+  "limits": {
+    "documentedFullFeedUrl": null,
+    "completeActiveInventoryCoverageVerified": false,
+    "snapshotOrFreshnessContractVerified": false,
+    "customApiProbes": 0,
+    "protectedPaginationTraversed": false,
+    "queryPartitioningToEvadeLogin": false,
+    "guessedOfferIds": 0,
+    "accountOrCookieChanges": false,
+    "collectorImplemented": false,
+    "collectionOrPublicationAuthorityAdded": false
+  },
+  "conclusion": "This bounded primary-source review does not establish a usable complete public MyAuto source. It does not prove that such a source cannot exist; robots/sitemap contents remain unverified."
+}
