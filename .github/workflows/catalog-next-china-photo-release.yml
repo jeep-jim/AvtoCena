@@ -109,6 +109,7 @@ jobs:
         run: |
           set -euo pipefail
           GEORGIA_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          node tests/catalog-next-prepared-layout-runtime.check.mjs --runtime-root "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA" --market georgia | tee "$RUNNER_TEMP/georgia-prepared-layout.log"
           GEORGIA_LIVE_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-runtime-projection.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
           GEORGIA_LIVE_FLOW_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-flow-runtime.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-flow-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
           cd "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
@@ -128,6 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           GREEN_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          node tests/catalog-next-prepared-layout-runtime.check.mjs --runtime-root "$RUNNER_TEMP/china-serving-runtime-$GREEN_CODE_SHA" --market green | tee "$RUNNER_TEMP/green-prepared-layout.log"
           cd "$RUNNER_TEMP/china-serving-runtime-$GREEN_CODE_SHA"
           node --import tsx tests/browser/green-local-reader.mjs
           cd "$GITHUB_WORKSPACE"
@@ -773,6 +775,7 @@ jobs:
           name: georgia-local-code-evidence
           path: |
             ${{ runner.temp }}/georgia-local-fixtures.json
+            ${{ runner.temp }}/georgia-prepared-layout.log
             ${{ runner.temp }}/georgia-live-runtime-projection.json
             ${{ runner.temp }}/georgia-live-flow-runtime.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-local/report.json
@@ -787,6 +790,7 @@ jobs:
           name: green-local-code-evidence
           path: |
             ${{ runner.temp }}/green-local-fixtures.json
+            ${{ runner.temp }}/green-prepared-layout.log
             ${{ runner.temp }}/green-live-runtime-flow.json
             ${{ runner.temp }}/green-live-runtime-browser/report.json
             ${{ runner.temp }}/green-live-runtime-browser/failure.log

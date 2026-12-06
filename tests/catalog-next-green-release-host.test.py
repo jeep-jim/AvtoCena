@@ -201,7 +201,7 @@ class GreenReleaseHostTests(unittest.TestCase):
         return {'speedBase64':base64.b64encode(raw).decode(),'detailsBase64':base64.b64encode(host.json_bytes(details)).decode()},details
 
     def test_bound_source_pricing_and_fixture_proofs_reject_changed_bytes_or_missing_market_preservation(self):
-        self.assertTrue(host.green_local_binding_ready());self.assertEqual(len(host.GREEN_LOCAL_CODE_FILES),69)
+        self.assertTrue(host.green_local_binding_ready());self.assertEqual(len(host.GREEN_LOCAL_CODE_FILES),70)
         self.assertTrue(host.green_local_plan(self.plan));self.assertTrue(host.green_local_source_passed(host.GREEN_LOCAL_EXACT_SOURCE_PROOF,self.plan))
         for fields in ({'runtimeSha':'0'*40},{'retainedRuntime':'f'*40},{'runtimeFiles':[]},{'countAcceptance':'invented'}):
             self.assertFalse(host.green_local_plan({**self.plan,**fields}))
@@ -238,27 +238,42 @@ class GreenReleaseHostTests(unittest.TestCase):
     def test_actual_code106_image_binds_to_transport_identity_without_duplicating_reviewed_files(self):
         # The CODE106 image passed the controller and full image-receipt gate,
         # but the native transport plan intentionally has no runtimeFiles.
-        image=json.loads((REPOSITORY/'tests/fixtures/catalog-next-green-code106-image-receipt.json').read_bytes())
+        # Keep its actual B4 bytes and historical profile separate from B5.
+        raw=(REPOSITORY/'tests/fixtures/catalog-next-green-code106-image-receipt.json').read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),'b02711a33febcf167270d4d0424325f493553ebad558d9c271ada81962abd32a')
+        image=json.loads(raw)
         identity_keys=('codeScope','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')
         transport={key:image[key] for key in identity_keys}
         self.assertNotIn('runtimeFiles',transport)
         self.assertFalse(host.green_local_plan(transport))
-        self.assertTrue(host.green_local_image_passed(image,transport))
-        for key in identity_keys:
-            changed=copy.deepcopy(transport);changed[key]='different'
-            self.assertFalse(host.green_local_image_passed(image,changed),key)
-        for files in (None,[],image['runtimeFiles'][:-1],image['runtimeFiles']+[image['runtimeFiles'][0]]):
-            changed=copy.deepcopy(image)
-            if files is None:changed.pop('runtimeFiles')
-            else:changed['runtimeFiles']=files
+        self.assertFalse(host.green_local_image_passed(image,transport))
+        historical_rows=[copy.deepcopy(row) for row in host.GREEN_LOCAL_REVIEWED_FILES if row['path'] in image['runtimeFiles']]
+        self.assertEqual([row['path'] for row in historical_rows],sorted(image['runtimeFiles']))
+        self.assertEqual(hashlib.sha256(json.dumps(historical_rows,separators=(',',':')).encode()).hexdigest(),
+                         image['greenLocalReviewedSource']['manifestSha256'])
+        with patch.multiple(host,GREEN_LOCAL_REVIEWED_FILES=historical_rows,
+                            GREEN_LOCAL_CODE_FILES=set(image['runtimeFiles']),
+                            GREEN_LOCAL_EXACT_SOURCE_PROOF=copy.deepcopy(image['greenLocalReviewedSource'])):
+            self.assertTrue(host.green_local_binding_ready())
+            self.assertFalse(host.green_local_plan(transport))
+            self.assertTrue(host.green_local_image_passed(image,transport))
+            for key in identity_keys:
+                changed=copy.deepcopy(transport);changed[key]='different'
+                self.assertFalse(host.green_local_image_passed(image,changed),key)
+            for files in (None,[],image['runtimeFiles'][:-1],image['runtimeFiles']+[image['runtimeFiles'][0]]):
+                changed=copy.deepcopy(image)
+                if files is None:changed.pop('runtimeFiles')
+                else:changed['runtimeFiles']=files
+                self.assertFalse(host.green_local_image_passed(changed,transport))
+            self.assertFalse(host.green_local_image_passed(image,{**transport,'runtimeFiles':[]}))
+            changed=copy.deepcopy(image);changed['greenLocalReviewedSource']['files']-=1
             self.assertFalse(host.green_local_image_passed(changed,transport))
-        self.assertFalse(host.green_local_image_passed(image,{**transport,'runtimeFiles':[]}))
-        changed=copy.deepcopy(image);changed['greenLocalReviewedSource']['files']-=1
-        self.assertFalse(host.green_local_image_passed(changed,transport))
-        changed=copy.deepcopy(image);changed['greenLocalFixtures']['runtimeTree']='f'*40
-        self.assertFalse(host.green_local_image_passed(changed,transport))
-        changed=copy.deepcopy(image);changed['servingCompatibility']['greenLocalPricingProjection']['formulasUnchanged']=False
-        self.assertFalse(host.green_local_image_passed(changed,transport))
+            changed=copy.deepcopy(image);changed['greenLocalFixtures']['runtimeTree']='f'*40
+            self.assertFalse(host.green_local_image_passed(changed,transport))
+            changed=copy.deepcopy(image);changed['servingCompatibility']['greenLocalPricingProjection']['formulasUnchanged']=False
+            self.assertFalse(host.green_local_image_passed(changed,transport))
+        self.assertTrue(host.green_local_binding_ready())
+        self.assertFalse(host.green_local_image_passed(image,transport))
 
     def test_actual_builder_nonempty_and_empty_manifests_source_descriptor_and_zero_dispositions(self):
         self.assertEqual(host.read_green_local_target(),self.target)

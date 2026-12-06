@@ -37,12 +37,12 @@ jobs:
           console.log(JSON.stringify(report));
           JS
       - run: npm ci --no-audit --no-fund
-      - name: Checkout only the frozen B4 application runtime
+      - name: Checkout only the frozen B5 application runtime
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: d09cf6625293b59ac41e3ba26617ad638d77ad6c
+          ref: a467843ad68b9fe834b66cb6c46bbfa8975931ee
           path: green-production-diagnostic-runtime
-          fetch-depth: 1
+          fetch-depth: 2
           persist-credentials: false
       - name: Prepare Chromium and the pinned optional tracing peer
         run: |
@@ -76,6 +76,8 @@ jobs:
           verifyReadonlyInvocation({root:process.cwd(),markerPath:'.github/market-runs/catalog-next-green-production-browser-diagnostic.json',operation:'diagnose-green-production-browser-v1'});
           JS
           export TMPDIR="$RUNNER_TEMP"
+          node tests/catalog-next-prepared-layout-runtime.check.mjs --runtime-root "$GITHUB_WORKSPACE/green-production-diagnostic-runtime" --market green | tee "$RUNNER_TEMP/green-prepared-layout.log"
+          GREEN_PRODUCTION_RUNTIME_ROOT="$GITHUB_WORKSPACE/green-production-diagnostic-runtime" node --import tsx --test tests/catalog-next-green-production-object-store.check.mjs
           node --check tests/catalog-next-green-production-browser.check.mjs
           node --import tsx tests/catalog-next-green-production-browser.check.mjs "$GITHUB_WORKSPACE/green-production-diagnostic-runtime" "$RUNNER_TEMP/green-production-browser"
       - name: Preserve bounded production-build fixture diagnostics
@@ -86,6 +88,7 @@ jobs:
           path: |
             ${{ runner.temp }}/green-production-browser-diagnostic-invocation.json
             ${{ runner.temp }}/green-production-browser-dependencies.json
+            ${{ runner.temp }}/green-prepared-layout.log
             ${{ runner.temp }}/green-production-browser/report.json
             ${{ runner.temp }}/green-production-browser/failure.log
             ${{ runner.temp }}/green-production-browser/*-observer.json

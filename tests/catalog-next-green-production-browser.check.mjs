@@ -1,5 +1,5 @@
 /** Diagnostic production-mode replay of the unchanged Green observer.
- * The exact B4 tracked runtime and its installed matching-lock dependencies are
+ * The exact pinned tracked runtime and its installed matching-lock dependencies are
  * copied privately, built with the Dockerfile's ordinary npm prebuild/build,
  * and served with the standalone server and static/public/data layout.
  * Only synthetic reader generations and loopback transport are used. No
@@ -21,6 +21,7 @@ import {pathToFileURL,fileURLToPath} from 'node:url';
 import {GREEN_LOCAL_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/green-local-code-scope.mjs';
 import {runGreenLocalLive} from '../scripts/catalog-next/green-local-live.mjs';
 import {fulfillGreenLocalBrowserRoute,createGreenBrowserRouteLifetime,greenBrowserTransportDiagnostic} from './helpers/green-live-browser-transport.mjs';
+import {createGreenProductionObjectStore} from './helpers/green-production-object-store.mjs';
 
 const ROOT=fileURLToPath(new URL('..',import.meta.url));
 const runtimeRoot=path.resolve(process.argv[2]||'');
@@ -37,11 +38,11 @@ const report={version:1,kind:'green-production-runtime-browser-v1',mode:'exact-r
   passed:false,sourceRequests:0,productionMutations:0,responseBodySubstitutions:0,
   serverNetwork:'loopback_only',transport:'public_origin_to_loopback',
   browserWebSockets:'denied_before_page_creation',browserRedirectAcceptance:false,
-  redirectTransport:'bounded_same_green_detail_loopback_resolution',cases:[],stage:'initial'};
+  redirectTransport:'bounded_same_green_detail_loopback_resolution',cases:[],prewarm:[],stage:'initial'};
 const stage=value=>{report.stage=value;console.log(JSON.stringify({kind:report.kind,stage:value}));};
 // This includes the build; the observer retains its own unchanged 240s bound.
 const deadline=Date.now()+20*60*1000;
-let working,server,browser,serverOutput=Buffer.alloc(0),fixtureModule,reader;
+let working,server,browser,objectStore,serverOutput=Buffer.alloc(0),fixtureModule,reader;
 const children=new Set(),cleanups=[];
 const kill=(child,signal='SIGTERM')=>{if(child?.pid)try{process.kill(-child.pid,signal);}catch{}};
 const totalTimer=setTimeout(()=>{for(const child of children)kill(child);void browser?.close().catch(()=>{});},20*60*1000);
@@ -112,7 +113,7 @@ function selectGreenProductionAssetPages(manifest){
   const comparisonPath=name=>name.split('/').filter(segment=>!(segment[0]==='('&&segment.endsWith(')'))).join('/');
   for(const [name,files]of Object.entries(manifest.pages||{})){
     const comparable=comparisonPath(name);
-    if(comparable==='/layout'||comparable.startsWith('/cars/green/')||comparable.startsWith('/cars/offer/')){
+    if(name==='/layout'||name==='/(public)/layout'||comparable.startsWith('/cars/green/')||comparable.startsWith('/cars/offer/')){
       need(Array.isArray(files)&&files.every(file=>typeof file==='string'&&file.length<=512&&!file.split('/').includes('..')),'asset_manifest');
       pages[name]=files;
     }
@@ -177,7 +178,7 @@ async function startServer(runtime,localRoot){
   server=spawn(process.execPath,[path.join(standalone,'apps/web/server.js')],
     {cwd:standalone,detached:true,stdio:['ignore','pipe','pipe'],env:{...cleanEnv(),
       NODE_OPTIONS:'--import '+networkHook,NEXT_TELEMETRY_DISABLED:'1',NODE_ENV:'production',PORT:String(selected),HOSTNAME:'127.0.0.1',
-      JSON_STORAGE_DRIVER:'local',CATALOG_LIVE_RATE_DISABLED:'1',AUTH_SECRET:'synthetic-green-fullpage-fixture',
+      ...objectStore.environment,CATALOG_LIVE_RATE_DISABLED:'1',AUTH_SECRET:'synthetic-green-fullpage-fixture',
       CATALOG_GREEN_LOCAL_ROOT:localRoot,AVTOCENA_RELEASE_SHA:report.runtimeSha,AVTOCENA_CALCULATION_VERSION:CALCULATION}});
   children.add(server);server.once('exit',()=>children.delete(server));
   const collect=chunk=>{serverOutput=Buffer.concat([serverOutput,chunk]).subarray(-128*1024);};
@@ -191,15 +192,20 @@ async function startServer(runtime,localRoot){
   }
   need(ready,'server_ready');return origin;
 }
-async function prewarm(origin,target){
+async function prewarm(origin,target,name){
+  const request=async(kind,relative)=>{
+    const response=await localGet(origin,relative);
+    need(report.prewarm.length<14&&Number.isSafeInteger(response.status)&&response.status>=100&&response.status<=599,'prewarm_status');
+    report.prewarm.push({case:name,route:kind,status:response.status});return response;
+  };
   const query=new URLSearchParams({market:'japan',stock:'green',city:CITY,pageSize:'24',page:'1',preparedCut:target.generationId});
-  const health=await localGet(origin,'/api/health');need(health.status===200,'health');await body(health);
-  const api=await localGet(origin,'/api/catalog/green?'+query);need(api.status===200,'api');const rows=JSON.parse(await body(api));
-  const catalog=await localGet(origin,'/cars/green?'+query);need(catalog.status===200,'catalog');await body(catalog);
+  const health=await request('health','/api/health');need(health.status===200,'health');await body(health);
+  const api=await request('green_api','/api/catalog/green?'+query);need(api.status===200,'api');const rows=JSON.parse(await body(api));
+  const catalog=await request('green_catalog','/cars/green?'+query);need(catalog.status===200,'catalog');await body(catalog);
   if(rows.items[0]){
     let relative='/cars/offer/'+rows.items[0].id+'?'+new URLSearchParams({market:'green',city:CITY,preparedCut:target.generationId});
     for(let i=0;i<4;i++){
-      const response=await localGet(origin,relative);await body(response);
+      const response=await request('green_detail',relative);await body(response);
       if(response.status===200)return;
       need([301,302,303,307,308].includes(response.status),'detail');
       const location=response.headers.get('location');need(location,'detail_location');
@@ -360,7 +366,14 @@ async function observe(origin,target,name){
     need(trace.transportFailure===null,'transport');assert.equal(result.passed,true);assert.equal(result.emptyComplete,name==='empty');
     assert.equal(trace.contexts,1);assert.equal(trace.pages,1);assert.equal(trace.backs,2);assert.equal(trace.webSocketFences,1);
     assert.deepEqual(trace.initialViewport,{width:390,height:1000});assert.deepEqual(trace.resizes,[{width:1440,height:1000}]);
-    assert.equal(trace.goto.length,3);assert.deepEqual(trace.goto.map(row=>row.width),[390,390,1440]);
+    // Populated cases follow the actual hydrated card links. The empty case
+    // retains its two explicit filter navigations; neither adds a Back retry.
+    assert.equal(trace.goto.length,name==='empty'?3:1);
+    assert.deepEqual(trace.goto.map(row=>row.width),name==='empty'?[390,390,1440]:[390]);
+    assert.equal(result.detailClickAttempts,name==='empty'?0:2);
+    assert.equal(result.detailNavigation,name==='empty'?'not_applicable_complete_empty':'catalog_link');
+    assert.equal(result.detailHttpFailures,0);
+    need(name==='empty'?result.detailHttpResponses===0:result.detailHttpResponses>=1,'detail_http_evidence');
     need(result.siteRequests<=256&&result.apiRequests<=32&&result.elapsedMs<=240000,'observer_bounds');
     return {name,passed:true,emptyComplete:result.emptyComplete,detailCase:result.detailCase,siteRequests:result.siteRequests,
       apiRequests:result.apiRequests,elapsedMs:result.elapsedMs,trace};
@@ -378,6 +391,7 @@ try{
   stage('copy_exact_runtime');const runtime=await copyRuntime();
   stage('production_build');await buildProduction(runtime);
   stage('production_standalone_layout');await standaloneLayout(runtime);
+  stage('loopback_public_object_store');objectStore=await createGreenProductionObjectStore({dataRoot:path.join(runtime,'apps/web/.next/standalone/data')});
   await import(pathToFileURL(path.join(runtimeRoot,'tests/helpers/server-only-hook.mjs')).href);
   fixtureModule=await import(pathToFileURL(path.join(runtimeRoot,'tests/helpers/green-local-reader-fixture.mjs')).href);
   reader=await import(pathToFileURL(path.join(runtimeRoot,'apps/web/lib/catalog/green-local-reader.ts')).href);
@@ -391,12 +405,13 @@ try{
     const target={generationId:fixture.manifest.generationId,manifestSha256:fixture.manifestSha256};
     stage(name+'_next_start');const origin=await startServer(runtime,fixture.root);
     try{
-      stage(name+'_warm_production_routes');await prewarm(origin,target);
+      stage(name+'_warm_production_routes');await prewarm(origin,target,name);objectStore.assertClean();await objectStore.assertUnchanged();
       stage(name+'_observe');report.cases.push(await observe(origin,target,name));
+      objectStore.assertClean();await objectStore.assertUnchanged();
       assert.deepEqual(await Promise.all(sourceFiles.map(async file=>hash(await fs.readFile(file)))),before);
     }finally{await stop(server);await fs.writeFile(path.join(outputRoot,name+'-server.log'),serverOutput,{flag:'wx',mode:0o600});server=null;}
   }
-  git(['diff','--quiet','HEAD','--']);report.passed=true;stage('complete');
+  objectStore.assertClean();await objectStore.assertUnchanged();git(['diff','--quiet','HEAD','--']);report.passed=true;stage('complete');
 }catch(error){
   const message=String(error?.message||'');
   report.errorCode=/^green_[a-z_]+$/.test(message)?message:'green_live_browser_operation_failed';
@@ -405,6 +420,7 @@ try{
 }
 finally{
   clearTimeout(totalTimer);await browser?.close().catch(()=>{});for(const child of children)await stop(child);
+  if(objectStore){await objectStore.close();report.objectStore=objectStore.snapshot();}
   await reader?.resetLocalGreenReaderForTests();for(const cleanup of cleanups.reverse())await cleanup();
   if(working)await fs.rm(working,{recursive:true,force:true});
   report.finishedAt=new Date().toISOString();

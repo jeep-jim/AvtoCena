@@ -37,10 +37,10 @@ jobs:
           console.log(JSON.stringify(report));
           JS
       - run: npm ci --no-audit --no-fund
-      - name: Checkout only the exact B4 application runtime
+      - name: Checkout only the exact B5 application runtime
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: d09cf6625293b59ac41e3ba26617ad638d77ad6c
+          ref: a467843ad68b9fe834b66cb6c46bbfa8975931ee
           path: green-diagnostic-runtime
           fetch-depth: 1
           persist-credentials: false

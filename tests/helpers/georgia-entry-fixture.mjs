@@ -106,7 +106,7 @@ export async function georgiaEntryFixture(t,{bootstrap=true,ageHours=0,operation
    objects.delete(key);deleted.push(key);events.push({kind:'delete',key});return {removed:true,absent:true};}};
  const preparationPlan=JSON.parse(await fs.readFile(path.join(repo,'.github/operations/catalog-next/georgia-preparation-plan.json')));
  const plan={version:1,market:'georgia',minimumYear:2015,intervalHours:48,runtimeSha:loaded.runtimeSha,runtimeTree:loaded.runtimeTree,
-  retainedRuntime:'d09cf6625293b59ac41e3ba26617ad638d77ad6c',bootstrapReference:null};runtime=plan.retainedRuntime;
+  retainedRuntime:'a467843ad68b9fe834b66cb6c46bbfa8975931ee',bootstrapReference:null};runtime=plan.retainedRuntime;
  const state=model.createState({storage});
  async function archive({owner,source,selectedStorage=storage}){
   const directory=await fs.mkdtemp(path.join(temporary,'archive-')),descriptor=georgiaSourceDescriptor(source),sourceBytes=Buffer.from(JSON.stringify(descriptor));

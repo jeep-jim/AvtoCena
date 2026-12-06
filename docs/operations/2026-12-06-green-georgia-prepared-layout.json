@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "kind": "prepared-green-georgia-layout-successor-v1",
+  "recordedAt": "2026-12-06T09:15:40Z",
+  "baseControllerSha": "7eef85b1dd79243e4c8d94ffb270d329a0d99d97",
+  "status": "prepared_not_deployed",
+  "productionAcceptance": false,
+  "nativeCandidateChecksCompleted": false,
+  "observedGapEvidence": "2026-12-06-green-production-browser-diagnostic.json",
+  "observedProductionDiagnostic": {
+    "runId": 47629824715,
+    "jobId": 146019555674,
+    "siteRequests": 75,
+    "apiRequests": 5,
+    "budgetExhausted": false,
+    "failure": "unconditional legacy saved-calculation lookup in prepared OfferLayout"
+  },
+  "runtimeFile": "apps/web/app/(public)/cars/offer/[id]/layout.tsx",
+  "oldLayoutSha256": "6e1a274650353aec8fc24782daa0a7135148a6ee8bc899defc460712e335a327",
+  "newLayoutSha256": "fdfe01a802f3a0a4c67e1e3adbf4a46a36ac0683d8f8af1e74d6c04fbcbb57c5",
+  "behavior": "Retain detail.prepared; skip legacy saved calculation only for prepared Green or prepared Georgia. Legacy rows and other prepared markets keep their existing branch.",
+  "runtimeCandidates": {
+    "B5": {
+      "revision": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+      "tree": "bcdfbc9850be1b215dc161872cc7003cc271192f",
+      "soleParent": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "layoutSha256": "fdfe01a802f3a0a4c67e1e3adbf4a46a36ac0683d8f8af1e74d6c04fbcbb57c5"
+    },
+    "C4": {
+      "revision": "e5d4096d3800d21390c143701efd55d638db21ec",
+      "tree": "d55cb7a065cddca52ad8fb0413e5b30626eaac08",
+      "soleParent": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+      "layoutSha256": "fdfe01a802f3a0a4c67e1e3adbf4a46a36ac0683d8f8af1e74d6c04fbcbb57c5"
+    }
+  },
+  "greenSourceProof": {
+    "version": 1,
+    "kind": "catalog-green-local-source-v1",
+    "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "runtimeSha": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+    "runtimeTree": "bcdfbc9850be1b215dc161872cc7003cc271192f",
+    "runtimeDiffSha256": "0d6741f28be36e4a870ed64d113571428c08a5bb9fb185badefbbd491340471c",
+    "manifestSha256": "c1df5a9c13f9475d34d017a8e0a1accb848f04976f4821e48e4aa85ec9bdb289",
+    "files": 70
+  },
+  "georgiaSourceProof": {
+    "version": 1,
+    "kind": "catalog-georgia-local-source-v1",
+    "retainedRuntime": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+    "runtimeSha": "e5d4096d3800d21390c143701efd55d638db21ec",
+    "runtimeTree": "d55cb7a065cddca52ad8fb0413e5b30626eaac08",
+    "runtimeDiffSha256": "e0adaf423f544f0b7bc6c27d721f3844b1149d8fef15ed9b850aa3c049b4e31e",
+    "manifestSha256": "454ce043b8b7314ca0c09d576c0efd5ff7cb96f039d4f498e763b45ac6fe0c99",
+    "files": 69
+  },
+  "greenPricingToServingDiffSha256": "666e96d6d6032bb407fa087014fd8d91ddd08d1607c0c0cbb2610a251554a0ca",
+  "georgiaPricingToServingDiffSha256": "9ec103f51ef6b7d38acbc697effefaef64a03e1f0ffd96b8eafb37f7eb9c84e0",
+  "actualGitRootVerification": {
+    "eachCandidateChangesOnlyLayoutAgainstB4OrC3": true,
+    "georgia69FileDeltaByteIdentical": true,
+    "greenReviewedFiles": 70,
+    "georgiaReviewedFiles": 69,
+    "greenPricingToServingFiles": 439,
+    "georgiaPricingToServingFiles": 456,
+    "greenSourceVerifierPassed": true,
+    "georgiaSourceVerifierBlockedByUnacceptedGreenImage": true
+  },
+  "authorSourceLevelRegression": {
+    "results": {
+      "green": {
+        "tests": 9,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "logSha256": "eb4b7879925fcf2b91abdf554646f474fd18cb1745621a263f1fb375f608b218"
+      },
+      "georgia": {
+        "tests": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "logSha256": "934dcd20b468284c435232300d7c036bcb6e4f74adcf559ad31b85446a987087"
+      }
+    },
+    "method": {
+      "realLayoutBodies": true,
+      "realGreenAndGeorgiaSqliteReaders": true,
+      "matchingSavedRecordReadByActualLocalStorage": true,
+      "oldLayoutReadsSavedThenManagementKnowledge": true,
+      "newPreparedLayoutMutableReads": 0,
+      "newPreparedLayoutWrites": 0,
+      "sourceRequests": 0,
+      "networkRequests": 0,
+      "frameworkCacheWrappersControlled": true,
+      "chinaKoreaUaeActualPreparedReaderCompatibility": true,
+      "legacyEuropeActualReaderCompatibility": true
+    },
+    "limits": [
+      "No Next production build or Chromium run in this proof.",
+      "AJ Japan compatibility uses an explicit controlled readOfferDetailForPage dependency with actual old/new layout bodies and actual saved-calculation/storage; it does not exercise AJ provider or Next request context.",
+      "The original scratch test imports exact B4/C3 plus the frozen candidate overlay. A separate controller check will target exact B5/C4.",
+      "This does not claim the production saved record existed, nor any deployment or acceptance."
+    ],
+    "frozenManifestSha256": "9175d847470870b3d87d7557516561b39fd7907f91dcf2a649deac4f8a908ae9",
+    "allFrozenFileHashesIndependentlyVerified": true
+  },
+  "portableRegression": {
+    "file": "tests/catalog-next-prepared-layout-runtime.check.mjs",
+    "sha256": "1f0c94abbe7387dfa66031eb6b9654499559b2f887d33ecd5d3a9c1a7f06df0f",
+    "exactB5": {
+      "tests": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    "exactC4ExecutedLocally": false,
+    "oldLayoutFromRetainedGitBlob": true,
+    "runtimeTrackedCleanAfter": true,
+    "dependencyLoader": "runtime package.json",
+    "childEnvironment": "bounded system fields plus explicit test configuration",
+    "productionOrNetworkIsolationProof": false,
+    "logSha256": "5b0e2de614bea22a7ce06a24e0bdf9fca2cf450b33214b62142d9e9b18e8c2ee"
+  },
+  "bindingValidation": {
+    "nodeTargeted": {
+      "tests": 106,
+      "passed": 106,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pythonGreenHost": {
+      "tests": 15,
+      "passed": 15
+    },
+    "pythonGeorgiaHost": {
+      "tests": 25,
+      "passed": 25
+    },
+    "pythonKoreaHost": {
+      "tests": 16,
+      "passed": 16
+    },
+    "pythonUaeHost": {
+      "tests": 16,
+      "passed": 16
+    },
+    "actualGitGreenSourceVerified": true,
+    "actualGitGreenPricingProjectionVerified": true,
+    "actualGitC4ExactRowsAndParentVerified": true,
+    "georgiaProductionBindingReady": false,
+    "nativeFullCiOrBrowserExecuted": false,
+    "logs": {
+      "node-targeted.log": {
+        "bytes": 10471,
+        "sha256": "ca6ee5b0929e5b2f4c5d8468e2cb911202a5d45672898435a829609ef7d54985"
+      },
+      "python-green-host.log": {
+        "bytes": 114,
+        "sha256": "f054b7f0b984d5d57955cf3f2a7c2344ceac2f66137ba5a470e15f1d4619ed46"
+      },
+      "python-georgia-host-final.log": {
+        "bytes": 124,
+        "sha256": "8e5e12dd043e4eaf129aacd2b94cc73bf3158ffd3ef9294660b1a7723856cde3"
+      },
+      "python-korea-host.log": {
+        "bytes": 115,
+        "sha256": "64c7dec8cd5e7578ea3af480aba71d5ab11d0dd226096bd9286a42bbf021ab35"
+      },
+      "python-uae-host.log": {
+        "bytes": 115,
+        "sha256": "b710960ebbdc355256ac62971b4e1338d4e05de5050bcd8e484ae7f76bb3d4ce"
+      }
+    }
+  },
+  "rootPythonAstChangedOnly": {
+    "scripts/catalog-next/release-host.py": [
+      "GREEN_LOCAL_REVIEWED_FILES",
+      "GREEN_LOCAL_EXACT_SOURCE_PROOF",
+      "GEORGIA_LOCAL_RETAINED",
+      "GEORGIA_LOCAL_EXACT_SOURCE_PROOF",
+      "georgia_local_pricing_passed"
+    ],
+    "scripts/catalog-next/korea-data-host.py": [
+      "KOREA_REVIEWED_GREEN_SERVING_CHAIN",
+      "KOREA_REVIEWED_GEORGIA_SERVING_CHAIN"
+    ],
+    "scripts/catalog-next/uae-data-host.py": [
+      "UAE_REVIEWED_SERVING_PAIR",
+      "UAE_REVIEWED_GEORGIA_SERVING_CHAIN"
+    ]
+  },
+  "historicalCode106ReceiptSha256": "b02711a33febcf167270d4d0424325f493553ebad558d9c271ada81962abd32a",
+  "historicalCode106ReceiptUnchanged": true,
+  "productionDiagnosticFixture": {
+    "driver": "actual unchanged ObjectJsonStorage with strict finite loopback object store",
+    "runtimeDataModuleSha256": "c7041edd1e814299828de94e1cacc62755f2962c2e7ac8497a13b98038df7308",
+    "legacySavedCalculationKeys": "refused and latched",
+    "rootActualClientTests": {
+      "tests": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    "siteRequestLimit": 256,
+    "apiRequestLimit": 32,
+    "totalDeadlineMs": 240000,
+    "realCardClicks": true,
+    "responseSubstitution": false
+  },
+  "preserved": {
+    "pricingGenerationRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "greenBootstrapGeneration": "gen_green_47547575888_1",
+    "greenIntervalHours": 72,
+    "georgiaIntervalHours": 48,
+    "greenAllYears": true,
+    "georgiaMinimumYear": 2015,
+    "acceptedRetainedImage": "sha256:a3864195aefc5b73a3c9d803df05f9341d9e526dee8dd91dbdc9851e1957ec56",
+    "georgiaRetainedImage": null,
+    "sourceRequestsInCorrection": 0,
+    "productionReleaseInvoked": false
+  },
+  "next": "Publish reviewed bindings and regression gates; require native B5 full CI and production browser diagnostic, then release/live acceptance and explicit Green finalize. Bind only the resulting accepted image for C4. Georgia source3 remains independent and incomplete until terminal sealed proof.",
+  "independentPortableAndWorkflowReview": {
+    "passed": true,
+    "reviewedCheckSha256": "1f0c94abbe7387dfa66031eb6b9654499559b2f887d33ecd5d3a9c1a7f06df0f",
+    "yamlFilesParsed": 4,
+    "blockingFindings": 0,
+    "method": "read-only code and wiring review; no additional test/build claims"
+  }
+}
