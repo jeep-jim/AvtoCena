@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "kind": "georgia-autopapa-saved503-inspection-v1",
+  "checkedOn": "2026-12-06",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "reviewed_ready_for_native_read",
+  "targetIdentity": {
+    "runId": "47605319979",
+    "attempt": "1",
+    "revision": "f48dbff0477111ec79a8c72f4372cd349fd54926"
+  },
+  "sourceId": "autopapa_georgia_open",
+  "sequence": 53,
+  "pageNumber": 43,
+  "attemptNumber": 3,
+  "httpStatus": 503,
+  "retryReason": "attempts_exhausted",
+  "scope": {
+    "maximumGets": 6,
+    "maximumElapsedMs": 180000,
+    "maximumReceiptBytes": 524288,
+    "maximumRawBytes": 65536,
+    "order": [
+      "bucketAcl",
+      "bucketPolicy",
+      "receiptAcl",
+      "receiptBody",
+      "rawAcl",
+      "rawBody"
+    ],
+    "privateAclAndCanonicalReceiptBeforeRaw": true,
+    "actualRawLengthAndShaBeforeClassification": true,
+    "independentNativeRawHashAvailable": false,
+    "sourceRequests": 0,
+    "storageWrites": 0,
+    "listRequests": 0,
+    "hostRequests": 0,
+    "controlRequests": 0,
+    "marketStateRequests": 0,
+    "deleteRequests": 0,
+    "fullReceiptChainVerified": false,
+    "captureCompletenessProven": false,
+    "publicationAuthority": false,
+    "causeEstablished": false
+  },
+  "validation": {
+    "authorPassed": 57,
+    "rootPassed": 57,
+    "peerPassed": 57,
+    "failed": 0,
+    "skipped": 0,
+    "syntaxPassed": true,
+    "peerReviewBlockers": 0,
+    "rootLogBytes": 3851,
+    "rootLogSha256": "70379b6c102519ea193c0553d197e24d522222d7b797eea7b3801864ee81c31b",
+    "authorLogSha256": "bcd6072f5a766e49c4231d059b482c5d04fb06ff5509cb69c684c1c653575483",
+    "peerLogSha256": "69156ba68c83c6983a98e96ef350e9ef9bc02d13a640fbbe8e000d9924a89a8f",
+    "actualProviderReceiptFixture": {
+      "sourceRequests": 53,
+      "storedObjects": 107,
+      "finalSequence": 53,
+      "finalPage": 43,
+      "finalAttempt": 3
+    },
+    "fixtureCorrection": "The existing 90-second retry uses three 30-second authority-check slices. Only the test expectation was corrected; source retry policy stayed 30/90 seconds."
+  },
+  "files": [
+    {
+      "path": "scripts/catalog-next/inspect-georgia-autopapa-503-47605319979.mjs",
+      "bytes": 18966,
+      "sha256": "5ef7c028d3b959df9bceb240deff30dbafc3542f817d9367e074bc77d11a177e"
+    },
+    {
+      "path": ".github/workflows/inspect-georgia-autopapa-503-47605319979.yml",
+      "bytes": 2317,
+      "sha256": "c22d591be8a907d8821e478c920b095471ad950742fe6ed0e08032dca9ebc624"
+    },
+    {
+      "path": "tests/catalog-next-inspect-georgia-autopapa-503-47605319979.test.mjs",
+      "bytes": 28110,
+      "sha256": "866e1f2598d5e5270e26df365614b2618f6157178802c7047f6d43f02bf070e7"
+    }
+  ],
+  "nativeReadLaunched": false,
+  "result": null
+}

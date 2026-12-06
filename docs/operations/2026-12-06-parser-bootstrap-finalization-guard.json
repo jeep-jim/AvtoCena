@@ -47,7 +47,7 @@
     "rootLogSha256": "ee30beaec70efb785894fad2fa974493e4bfcf4774062ce0655d166a078bd63e",
     "independentReviewFiles": 6,
     "independentReviewBlockers": 0,
-    "nativeCiPending": true,
+    "nativeCiPending": false,
     "cases": [
       "ordinary cycle defers visible candidate without accepting",
       "scheduled cycle defers visible candidate without accepting",
@@ -56,7 +56,8 @@
       "simulated code rollback leaves bootstrap unaccepted",
       "later exact runtime plus explicit finalize accepts",
       "post-acceptance cadence retains exact original due time"
-    ]
+    ],
+    "nativeCiPassed": true
   },
   "queueObservation": {
     "observedAt": "2026-12-06T04:00:15Z",
@@ -112,5 +113,43 @@
     }
   ],
   "sourceRequestsFromVerification": 0,
-  "productionMutationsFromVerification": 0
+  "productionMutationsFromVerification": 0,
+  "reviewedControllerSha": "90630543a931de69a000412b23fb75ef661bf7b7",
+  "nativeChecks": [
+    {
+      "name": "Green cycle",
+      "runId": "47606228488",
+      "jobId": "145945317854",
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47606228488/job/145945317854"
+    },
+    {
+      "name": "Georgia cycle",
+      "runId": "47606228471",
+      "jobId": "145945317630",
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47606228471/job/145945317630"
+    },
+    {
+      "name": "Green preparation",
+      "runId": "47606228492",
+      "jobId": "145945317734",
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47606228492/job/145945317734"
+    },
+    {
+      "name": "Georgia preparation",
+      "runId": "47606228613",
+      "jobId": "145945317900",
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47606228613/job/145945317900"
+    },
+    {
+      "name": "reviewed catalog code and required market checks",
+      "runId": "47606228472",
+      "jobId": "145945317890",
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47606228472/job/145945317890"
+    }
+  ]
 }

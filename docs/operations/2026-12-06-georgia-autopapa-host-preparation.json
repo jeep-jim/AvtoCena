@@ -3,7 +3,7 @@
   "kind": "georgia-autopapa-host-preparation-v1",
   "checkedOn": "2026-12-06",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "native_ci_passed_collection_running",
+  "status": "native_ci_passed_source_attempt_failed_http503",
   "baseControllerSha": "2ed139607936d05c6b1e65b993a7714fe5370c89",
   "profile": "autopapa-source",
   "workflow": "jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-autopapa-source.yml@refs/heads/main",
@@ -209,11 +209,16 @@
     "approvedControllerSha": "5df0588988219d8e7d4854bfdcc48e38d16bc9b5",
     "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47605319979/job/145942486489",
     "sourceStageStartedAt": "2026-12-06T03:52:12Z",
-    "lastObservedStatus": "in_progress",
+    "lastObservedStatus": "completed",
     "sourceCount": null,
     "pageCount": null,
-    "requestCount": null,
-    "terminalReportAvailable": false,
-    "note": "Native stage start does not establish a first supplier request. Running logs were unavailable; no source counters inferred."
+    "requestCount": 53,
+    "terminalReportAvailable": true,
+    "note": "Full sourceCount/pageCount absent: capture failed at page43 after three retained HTTP503 responses. Request count is actual source requests, not a completed collection header.",
+    "conclusion": "failure",
+    "finishedAt": "2026-12-06T04:04:48.571Z",
+    "errorCode": "georgia_provider_capture_http_status",
+    "hostCleanupConfirmed": true,
+    "resultEvidence": "2026-12-06-georgia-autopapa-source1.json"
   }
 }

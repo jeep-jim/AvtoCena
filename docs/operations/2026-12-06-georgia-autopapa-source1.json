@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "kind": "georgia-autopapa-native-source1-evidence-v1",
+  "runId": "47605319979",
+  "jobId": "145942486489",
+  "attempt": 1,
+  "nativeConclusion": "failure",
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47605319979/job/145942486489",
+  "identity": {
+    "runId": "47605319979",
+    "attempt": "1",
+    "revision": "f48dbff0477111ec79a8c72f4372cd349fd54926"
+  },
+  "approvedControllerSha": "5df0588988219d8e7d4854bfdcc48e38d16bc9b5",
+  "startedAt": "2026-12-06T03:52:12.979Z",
+  "finishedAt": "2026-12-06T04:04:48.571Z",
+  "errorCode": "georgia_provider_capture_http_status",
+  "failure": {
+    "sourceId": "autopapa_georgia_open",
+    "pageNumber": 43,
+    "finalSequence": 53,
+    "attemptNumber": 3,
+    "httpStatus": 503,
+    "retryAllowed": false,
+    "retryReason": "attempts_exhausted",
+    "attempts": [
+      {
+        "sequence": 51,
+        "attemptNumber": 1,
+        "httpStatus": 503,
+        "retryDelayMs": 30000
+      },
+      {
+        "sequence": 52,
+        "attemptNumber": 2,
+        "httpStatus": 503,
+        "retryDelayMs": 90000
+      },
+      {
+        "sequence": 53,
+        "attemptNumber": 3,
+        "httpStatus": 503,
+        "retryDelayMs": null
+      }
+    ],
+    "allFinalAttemptRawAndReceiptVerificationTimesObserved": true,
+    "sourceHttp503CauseEstablished": false,
+    "savedFailureBodyInspected": false,
+    "independentRawHashFromNativeLogAvailable": false
+  },
+  "counts": {
+    "sourceRequests": 53,
+    "sshSessions": 1,
+    "providerSessions": 1,
+    "storageCreateAttempts": 107,
+    "myautoRequests": 0,
+    "marketStateWrites": 0,
+    "hostCatalogWrites": 0,
+    "priceCalculations": 0,
+    "officialFxRequests": 0
+  },
+  "coverage": {
+    "captureComplete": false,
+    "marketCoverageComplete": false,
+    "sealedSourceCount": null,
+    "sealedPageCount": null,
+    "observedProgressEvents": 13,
+    "observedHttp503Events": 11,
+    "observedHttp200Pages": [
+      1,
+      25
+    ],
+    "successfulPagesDerived": 42,
+    "derivation": "53 reported requests minus 11 failure-always-logged HTTP503 responses = 42 successful sequential pages; other successful response events were not printed. No reconstructed event rows or timestamps.",
+    "fullCaptureClaimed": false
+  },
+  "safety": {
+    "runtimeChanged": false,
+    "activated": false,
+    "hostCleanupConfirmed": true,
+    "sourceCompleteness": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "deletionAuthority": false,
+    "automaticAdoption": false
+  },
+  "timing": {
+    "reg": {
+      "count": 945,
+      "totalMs": 76011,
+      "byOperation": {
+        "bucketAcl": {
+          "count": 217,
+          "totalMs": 16821,
+          "maxMs": 1272
+        },
+        "bucketPolicy": {
+          "count": 217,
+          "totalMs": 17031,
+          "maxMs": 1165
+        },
+        "controlsRead": {
+          "count": 188,
+          "totalMs": 17350,
+          "maxMs": 1405
+        },
+        "objectAcl": {
+          "count": 108,
+          "totalMs": 5952,
+          "maxMs": 87
+        },
+        "objectBody": {
+          "count": 108,
+          "totalMs": 9054,
+          "maxMs": 1243
+        },
+        "sourcePut": {
+          "count": 107,
+          "totalMs": 9803,
+          "maxMs": 1079
+        }
+      }
+    },
+    "nativeChecks": {
+      "count": 188,
+      "totalMs": 58416,
+      "maxMs": 319
+    },
+    "source": {
+      "autopapa_georgia_open": {
+        "count": 53,
+        "totalMs": 234226,
+        "maxMs": 9230
+      },
+      "myauto_georgia_list": {
+        "count": 0,
+        "totalMs": 0,
+        "maxMs": 0
+      }
+    },
+    "elapsedMs": 740068
+  },
+  "artifacts": {
+    "artifactId": "15969635959",
+    "zipBytes": 1744,
+    "zipSha256": "cfb6b0dc4058c1642e53cfc628b5d1f1cd6804f6b7b5fb4edf1e69635475a84d",
+    "reportBytes": 3126,
+    "reportSha256": "8b74672e46e431950ee4cc9f7dc612eba615ef1a371e872a30f2a51a7a7493e4",
+    "logBytes": 88730,
+    "logSha256": "1a64db2ffe426a80c8236847ed84afc958657aff43d8ade40a1ed17a41c228ff",
+    "observedTimelineSha256": "85506e037b6c9909a2b56a9b181a5fe94dce473169a9c3bc3dc41a99641ad07c"
+  },
+  "verification": {
+    "rootIndependentNativeJobAndArtifactApiChecked": true,
+    "rootIndependentZipCrcAndExtractedBytesChecked": true,
+    "rootIndependentReportSidecarChecked": true,
+    "rootIndependentReportMatchesNativeLog": true,
+    "agentIndependentVerification": true,
+    "sourceProbesAfterFailure": 0,
+    "rerunPerformed": false
+  }
+}
