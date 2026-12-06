@@ -3,7 +3,7 @@
   "kind": "georgia-autopapa-saved503-inspection-v1",
   "checkedOn": "2026-12-06",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "reviewed_ready_for_native_read",
+  "status": "native_read_verified_cause_unestablished",
   "targetIdentity": {
     "runId": "47605319979",
     "attempt": "1",
@@ -81,6 +81,162 @@
       "sha256": "866e1f2598d5e5270e26df365614b2618f6157178802c7047f6d43f02bf070e7"
     }
   ],
-  "nativeReadLaunched": false,
-  "result": null
+  "nativeReadLaunched": true,
+  "result": {
+    "completed": true,
+    "elapsedMs": 2317,
+    "privateBucketVerified": true,
+    "privateReceiptVerified": true,
+    "privateRawVerified": true,
+    "result": {
+      "receipt": {
+        "canonical": true,
+        "identityVerified": true,
+        "scopeVerified": true,
+        "sequence": 53,
+        "sourcePageNumber": 43,
+        "attemptNumber": 3,
+        "sha256": "84113cf3bb3e5817adcea680a7bac98f67eaea0cfb4aa0917b9cfdd1a17e1f57",
+        "requestedAt": "2026-12-06T04:04:46.575Z",
+        "receivedAt": "2026-12-06T04:04:47.178Z",
+        "parsedAt": "2026-12-06T04:04:47.776Z",
+        "httpStatus": 503,
+        "contentType": "text/html",
+        "redirected": false,
+        "failureCode": "georgia_provider_capture_http_status",
+        "retryAllowed": false,
+        "retryReason": "attempts_exhausted",
+        "fixedRequestVerified": true,
+        "configuredRequestHeaderNames": [
+          "accept",
+          "accept-language",
+          "user-agent"
+        ],
+        "configuredRequestHeadersSha256": "b31076851b837076aed2096353e413c50f22311db0b43694fed0ddc61f6b14fe"
+      },
+      "raw": {
+        "bytes": 189,
+        "sha256": "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4",
+        "receiptBound": true,
+        "independentNativePin": null
+      },
+      "responseHeaders": null,
+      "responseHeadersEvidence": "not_retained_by_source_transport",
+      "body": {
+        "format": "html_or_xml",
+        "recognized503": {
+          "statusText": false,
+          "jsonStatus": false,
+          "serviceUnavailable": false,
+          "temporarilyUnavailable": false
+        },
+        "staticTitle": {
+          "present": false,
+          "serviceUnavailable": false,
+          "temporarilyUnavailable": false,
+          "accessDenied": false,
+          "justAMoment": false
+        },
+        "vendorMarkers": {
+          "nginx": false,
+          "apache": false,
+          "cloudflare": false,
+          "varnish": false,
+          "liteSpeed": false,
+          "akamai": false,
+          "ddosGuard": false
+        },
+        "challengeMarkers": {
+          "captcha": false,
+          "recaptcha": false,
+          "hcaptcha": false,
+          "cloudflareChallenge": false,
+          "verifyHuman": false,
+          "javascriptChallenge": false,
+          "accessDenied": false
+        },
+        "unrecognizedValuesRedacted": true,
+        "rawTextIncluded": false,
+        "causeEstablished": false
+      }
+    },
+    "requests": {
+      "totalGets": 6,
+      "byObject": {
+        "bucketAcl": 1,
+        "bucketPolicy": 1,
+        "receiptAcl": 1,
+        "receiptBody": 1,
+        "rawAcl": 1,
+        "rawBody": 1
+      },
+      "responseBytes": 3358,
+      "httpStatuses": {
+        "200": 5,
+        "404": 1
+      },
+      "lastFailure": null
+    }
+  },
+  "nativeRead": {
+    "runId": "47607429038",
+    "jobId": "145949134817",
+    "markerSha": "507f211265ff582709d5f203cb313e6b915c8f73",
+    "approvedControllerSha": "323d73ad55ddd9b80bf9c97b7dd102cdebef0911",
+    "conclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47607429038/job/145949134817",
+    "artifactId": "15969118684",
+    "zipBytes": 1577,
+    "zipSha256": "8413b997068615c7ce571dfce4e1110b5da650ce510d7f6c5d6d955c4e9e7f05",
+    "reportBytes": 2921,
+    "reportSha256": "fbea8121c31c0f7ff36198a42a1fce74097b71b277a08cbe6fb3e832018aff0a",
+    "rootIndependentArtifactVerification": true,
+    "agentIndependentArtifactVerification": true,
+    "nativeOfflinePassed": 57
+  },
+  "interpretation": "The verified189-byte HTML/XML body matched none of the fixed markers. This does not establish absence of another challenge, emitter or cause.",
+  "encryptedPrivateReadPreparation": {
+    "status": "reviewed_ready_for_native_export",
+    "purpose": "Inspect the exact previously verified189 bytes in private without publishing plaintext",
+    "maximumGets": 6,
+    "maximumElapsedMs": 180000,
+    "receiptSha256": "84113cf3bb3e5817adcea680a7bac98f67eaea0cfb4aa0917b9cfdd1a17e1f57",
+    "rawBytes": 189,
+    "rawSha256": "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4",
+    "algorithm": "RSA-3072-OAEP-SHA256",
+    "cipherBytes": 384,
+    "publicKeySha256": "5232a12318f2844298aeb5c3dbc04b70105ddee566791f9c894e9e6671d2cad4",
+    "privateKeyCommitted": false,
+    "recipientOverridesAllowed": false,
+    "sourceRequests": 0,
+    "storageWrites": 0,
+    "validation": {
+      "authorPassed": 72,
+      "rootPassed": 72,
+      "peerPassed": 72,
+      "failed": 0,
+      "skipped": 0,
+      "rootLogSha256": "e864fe61787b894365683468a1a1b1b265f1f391be8778d00ea230db891cf2c2",
+      "authorLogSha256": "0b7ff2ec66ac885ea721837bff5b4de21d1d9d2f39b6b993f66af12c4f57b47a",
+      "peerLogSha256": "358d7928aca5bb760fc111b2caddbe9dd347806a10eb618ecf0cc628b1200dff",
+      "rootActualWrapperSyntheticEncryptionDecryptionRoundTripPassed": true
+    },
+    "files": [
+      {
+        "path": "scripts/catalog-next/export-georgia-autopapa-503-47605319979.mjs",
+        "bytes": 7624,
+        "sha256": "183960056b82377cb7f445ff249995c4ee31c62264fb955186984a7bcfc61efd"
+      },
+      {
+        "path": ".github/workflows/export-georgia-autopapa-503-47605319979.yml",
+        "bytes": 2376,
+        "sha256": "32cd79c809001d69e096f7e42559c2650bba7bee25b8d63d6474570abee3c3e0"
+      },
+      {
+        "path": "tests/catalog-next-export-georgia-autopapa-503-47605319979.test.mjs",
+        "bytes": 16770,
+        "sha256": "c9dfabc4ccf95d9e7f380a2d22e4848c94cbf169d4870e5dcd9198109b34aa2c"
+      }
+    ]
+  }
 }
