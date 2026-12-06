@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "kind": "parser-markets-post-c4-public-verification-v1",
+  "recordedAtUtc": "2026-12-06T15:06:49Z",
+  "recordedAtKrasnoyarsk": "2026-12-06T22:06:49+07:00",
+  "mainShaAtFinalization": "7ceb32c2ccd060af1333d9f584df1e5509389aa2",
+  "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+  "boundedPublicRead": {
+    "requests": 3,
+    "providerOrPrivateRequests": 0,
+    "runtimeMutations": 0,
+    "requestPolicy": "One GET per endpoint, no retries or redirect follow-ups; page 1/pageSize 1 and exact preparedCut for each catalog",
+    "networkTimingsAreObservationOnly": true
+  },
+  "health": {
+    "name": "health",
+    "url": "https://avtocena.com/api/health",
+    "requests": 1,
+    "observedAt": "2026-12-06T15:01:47.499249Z",
+    "httpStatus": 200,
+    "httpDate": "Sun, 06 Dec 2026 15:01:55 GMT",
+    "contentType": "application/json",
+    "generationHeader": null,
+    "manifestHeader": null,
+    "bodySha256": "b3dd70d5d1f78f22817ac5a2ff8a6fd072606544e49d651ffe5441082de2c523",
+    "bytes": 217,
+    "body": {
+      "ok": true,
+      "service": "avtocena-web",
+      "catalogProjectionParts": "scoped-v1",
+      "releaseSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "elapsedMs": 8329
+  },
+  "georgia": {
+    "name": "catalog",
+    "url": "https://avtocena.com/api/catalog/georgia?market=georgia&city=%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA&pageSize=1&page=1&preparedCut=gen_georgia_47642613918_1",
+    "requests": 1,
+    "observedAt": "2026-12-06T15:01:47.499843Z",
+    "httpStatus": 200,
+    "httpDate": "Sun, 06 Dec 2026 15:01:55 GMT",
+    "contentType": "application/json",
+    "generationHeader": "gen_georgia_47642613918_1",
+    "manifestHeader": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
+    "bodySha256": "fa123c223565c8ce0dae006c5e316cf2398ee46b5ab5e3b61131fe239e325d68",
+    "bytes": 5462,
+    "elapsedMs": 7897,
+    "response": {
+      "ok": true,
+      "total": 14600,
+      "page": 1,
+      "pageSize": 1,
+      "generationId": "gen_georgia_47642613918_1",
+      "preparedGeorgia": {
+        "generationId": "gen_georgia_47642613918_1",
+        "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
+        "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+        "pricingAsOf": "2026-12-06T11:22:14.100Z",
+        "sourceCoverage": {
+          "mode": "provider_preserving",
+          "marketCoverageComplete": false,
+          "freshSourceIds": [
+            "autopapa_georgia_open"
+          ],
+          "providers": [
+            {
+              "sourceId": "autopapa_georgia_open",
+              "status": "captured_complete",
+              "sourceCount": 14600,
+              "sourceObservedAt": "2026-12-06T10:42:25.698Z"
+            },
+            {
+              "sourceId": "myauto_georgia_list",
+              "status": "retained_previous",
+              "sourceCount": 0,
+              "sourceObservedAt": null,
+              "snapshotUpdatedAt": "2026-11-13T22:57:29.333Z"
+            }
+          ]
+        }
+      }
+    },
+    "sample": {
+      "id": "e46172f48368291200902cbf",
+      "sourceOfferId": "951653",
+      "sourcePrice": 34500,
+      "sourceCurrency": "USD",
+      "totalRub": 4840133,
+      "sellerPriceRub": 2876548,
+      "catalogPricingMode": "seller",
+      "calculationStatus": "needs_data",
+      "deliveryCity": "Красноярск",
+      "firstSeenAt": "2026-12-06T10:41:13.459Z",
+      "updatedAt": "2026-12-06T10:41:13.459Z",
+      "preparedGeorgiaSelection": {
+        "version": 1,
+        "generationId": "gen_georgia_47642613918_1",
+        "city": "Красноярск"
+      },
+      "savedCityPrice": {
+        "city": "Красноярск",
+        "valueRub": 4945133,
+        "quoteStatus": "estimated",
+        "generationId": "gen_georgia_47642613918_1",
+        "namedCityCount": 32,
+        "contextCountIncludingUnquoted": 33
+      }
+    },
+    "allRowsRead": false,
+    "headerVerification": "Georgia generation/manifest headers checked and exact"
+  },
+  "green": {
+    "name": "green",
+    "url": "https://avtocena.com/api/catalog/green?market=japan&stock=green&city=%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D1%8F%D1%80%D1%81%D0%BA&pageSize=1&page=1&preparedCut=gen_green_47547575888_1",
+    "requests": 1,
+    "observedAt": "2026-12-06T15:01:47.493397Z",
+    "httpStatus": 200,
+    "httpDate": "Sun, 06 Dec 2026 15:01:55 GMT",
+    "contentType": "application/json",
+    "generationHeader": null,
+    "manifestHeader": null,
+    "bodySha256": "b006e60c67f85a8cb4ed29447f48e308e0499fdc40417c7c3dbdc10b9a20559f",
+    "bytes": 4728,
+    "elapsedMs": 8055,
+    "response": {
+      "ok": true,
+      "total": 524,
+      "page": 1,
+      "pageSize": 1,
+      "generationId": "gen_green_47547575888_1",
+      "preparedGreen": {
+        "generationId": "gen_green_47547575888_1",
+        "manifestSha256": "221526dcc88b5230c96785b6245424e272fe02caac3581ea90c39577a2a42a30",
+        "sourceObservedAt": "2026-12-05T14:47:58.129Z",
+        "pricingAsOf": "2026-12-05T17:25:27.070Z"
+      }
+    },
+    "sample": {
+      "id": "green-713369",
+      "sourceOfferId": "713369",
+      "sourcePrice": 2848950,
+      "sourceCurrency": "JPY",
+      "totalRub": null,
+      "sellerPriceRub": 1572620,
+      "catalogPricingMode": "seller",
+      "calculationStatus": "needs_data",
+      "deliveryCity": "Красноярск",
+      "firstSeenAt": "2026-09-22T07:37:35.861Z",
+      "updatedAt": "2026-12-05T14:46:48.124Z",
+      "preparedGreenSelection": {
+        "version": 1,
+        "generationId": "gen_green_47547575888_1",
+        "city": "Красноярск"
+      },
+      "savedCityPrice": {
+        "city": "Красноярск",
+        "valueRub": 2548020.4,
+        "quoteStatus": "estimated",
+        "generationId": "gen_green_47547575888_1",
+        "namedCityCount": 32,
+        "contextCountIncludingUnquoted": 33
+      }
+    },
+    "allRowsRead": false,
+    "headerVerification": "Generation/manifest verified in response body; this helper did not capture Green-specific headers"
+  },
+  "checks": {
+    "georgia": {
+      "healthHttp200": true,
+      "healthOk": true,
+      "runtimeExact": true,
+      "catalogHttp200": true,
+      "catalogOk": true,
+      "rows14600": true,
+      "singleItem": true,
+      "generationHeaderExact": true,
+      "manifestHeaderExact": true,
+      "preparedGenerationExact": true,
+      "preparedManifestExact": true,
+      "sourceDateExact": true,
+      "pricingDateExact": true
+    },
+    "green": {
+      "http200": true,
+      "ok": true,
+      "rows524": true,
+      "oneItem": true,
+      "generationExact": true,
+      "manifestExact": true,
+      "sourceDateExact": true,
+      "pricingDateExact": true
+    }
+  },
+  "passed": true,
+  "rawEvidence": [
+    {
+      "name": "georgia-post-finalize4-public.json",
+      "bytes": 11055,
+      "sha256": "d6267a953fe06c19261a9b624b5b1168ea63d8f42513dc8fd6bc8dbd7aaddfc0"
+    },
+    {
+      "name": "green-post-c4-public.json",
+      "bytes": 8400,
+      "sha256": "f7538110a04f516fdefa7256739ace31fb5d5467e049a52bd222f9897a93d931"
+    }
+  ],
+  "browserInspection": {
+    "url": "https://avtocena.com/cars/georgia",
+    "title": "Авто из Грузии под заказ — каталог и расчёт цены — АвтоЦена",
+    "observedBeforeUtc": "2026-12-06T15:06:49Z",
+    "evidenceType": "Live browser accessibility tree and visual screenshot observation",
+    "totalDisplayed": 14600,
+    "loadedCards": 24,
+    "lastPageDisplayed": 609,
+    "selectedCity": "Новокузнецк",
+    "photosVisible": true,
+    "pricesVisible": true,
+    "firstMazdaCx5VisibleRub": 4940133,
+    "matchingSavedSampleLedgerCity": "Новокузнецк",
+    "matchingSavedSampleLedgerRub": 4940133,
+    "pageMarkedDeliverable": true,
+    "fullUserFlowRepeated": false,
+    "savedScreenshotArtifact": false,
+    "networkCountersExported": false
+  },
+  "nativeFullFlowEvidence": {
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47660552319",
+    "document": "docs/operations/2026-12-06-georgia-code115.json",
+    "actualBrowserReportSha256": "516431b22581d9fdcdfcfadcff93d1f9c46dbfe7c98f24a9de68b5f5e22b2723"
+  },
+  "boundaries": [
+    "Public totals do not certify prices for every row; preparation2 contains the 403/13327/870 Georgia classification.",
+    "Georgia fresh AutoPapa capture is complete; verified retained MyAuto baseline is zero and full fresh market coverage remains false.",
+    "Saved city ledger presence and selected sample identity are verified; this is not a fresh calculation.",
+    "Browser-selected Novokuznetsk was observed, not changed during this inspection.",
+    "Green was checked through an ordinary public API response after C4; its earlier actual full browser flow belongs to CODE113.",
+    "Future scheduled refreshes, Europe source availability and global cleanup completion are not proved by these reads."
+  ]
+}

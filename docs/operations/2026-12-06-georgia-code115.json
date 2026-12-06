@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "kind": "georgia-code115-accepted-runtime-evidence-v1",
+  "timeZone": "Asia/Krasnoyarsk",
+  "scope": "Accepted C4 code and actual Georgia browser acceptance; market finalization is recorded separately.",
+  "native": {
+    "runId": 47660552319,
+    "runNumber": 115,
+    "attempt": 1,
+    "jobId": 146116853157,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47660552319/job/146116853157",
+    "markerSha": "b1c785490b3fa34de27c889aff99118a5dd675a8",
+    "approvedSourceSha": "f35aafc9a7e9f0c1067ee0a9bd41462ef4176484",
+    "markerTree": "6e2ca77dfe64f85379c0afe149aa6e549580d43a",
+    "markerOnly": true,
+    "conclusion": "success",
+    "finishedAtUtc": "2026-12-06T14:52:44.632Z",
+    "finishedAtKrasnoyarsk": "2026-12-06T21:52:44.632+07:00"
+  },
+  "runtime": {
+    "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+    "runtimeTree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
+    "reviewedFiles": 72,
+    "runtimeDiffSha256": "547e91aee68c646ffee42aa725dc364be6116547b46077eda4918c11932a4cb3",
+    "imageId": "sha256:8509f037d29891f4fc2d21f9ce2aa185abb53050ec6fab8d9398a8c2ac1e76c2",
+    "retainedRuntime": "b638952e1c32255b2aa44999894c4712532cdafb",
+    "retainedImageId": "sha256:b0e38aa62d01ea5b06046a9b834159288835c3dbd5151fc2be424e865f8f2148",
+    "archiveBytes": 259238912,
+    "archiveSha256": "192d7b0c1c6a67de459764f98e9969058e07c615dbe90351f4646c341220c2ba",
+    "archiveRoundTripVerified": true
+  },
+  "actualCodeCycle": {
+    "status": "accepted",
+    "completed": true,
+    "published": true,
+    "leaseReleased": true,
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0,
+    "codeScope": "catalog-georgia-local-v1",
+    "acceptancePolicy": "georgia-functional-observed-timing-v1",
+    "timingObserved": true,
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "retentionPreserved": true,
+    "acceptedGenerationId": "gen_china_47597744314_1",
+    "generationManifestSha256": "dc7c5f2467c93542885b48175fc2697ab06e7b0465a3cc36c8fda84398c09c88"
+  },
+  "actualGeorgiaLive": {
+    "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+    "georgiaTarget": {"generationId": "gen_georgia_47642613918_1", "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f"},
+    "passed": true,
+    "checkedAt": "2026-12-06T14:51:51.194Z",
+    "passedChecks": ["catalogPassed", "filterPassed", "paginationPassed", "sameCityDetailPassed", "identityPassed", "readOnlyBrowserFence", "generationPinnedPassed", "backNavigationPassed"],
+    "detailCase": "priced",
+    "emptyComplete": false,
+    "siteRequests": 88,
+    "apiRequests": 6,
+    "elapsedMs": 15779,
+    "documentRequests": 1,
+    "detailNavigation": "catalog_link",
+    "detailClickAttempts": 2,
+    "detailHttpResponses": 1,
+    "detailHttpFailures": 0,
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "unexpectedRequests": 0
+  },
+  "imageCleanup": {
+    "hostCleanup": {"completed": true, "retiredContainers": 1},
+    "appImageCleanupPending": true,
+    "completed": false,
+    "status": "pending",
+    "uncertain": false,
+    "errorCode": "proof_invalid",
+    "failureDiagnostic": {"version": 1, "kind": "china-terminal-app-image-failure-v1", "phase": "host_prepare", "code": "china_host_app_image_other_reference"},
+    "acceptedStatusPreserved": true
+  },
+  "nativeGates": {
+    "controller": {"tests": 6197, "passed": 6164, "skipped": 33, "failed": 0},
+    "greenHostPythonPassed": 17,
+    "georgiaHostPythonPassed": 28,
+    "preparedLayoutPassed": 5,
+    "preparedLeafPassed": 7,
+    "readerPassed": 50,
+    "controlledBrowserCasesPassed": 6,
+    "controlledFixtureScreenshots": 4,
+    "syntheticFlowCasesPassed": 99,
+    "syntheticProjectionRows": 38,
+    "syntheticProjectionPythonRows": 38,
+    "buildAndImageRoundTripPassed": true
+  },
+  "priorRequiredCi": {
+    "runId": 47654740380,
+    "controllerSha": "dcb173b9acf4d755f1f81810162ac146b009c271",
+    "conclusion": "success",
+    "runtimeFiles": 40,
+    "runtimePassed": 323,
+    "failed": 0,
+    "skipped": 0,
+    "executableAndPlanDifferencesToCode115": 0,
+    "runtime323WasNotRepeatedInCode115": true
+  },
+  "artifacts": [
+    {
+      "artifactId": 15993188187,
+      "name": "china-photo-code-release-result",
+      "zipBytes": 8255,
+      "zipSha256": "e0c25eadc73eb61c107941cbe4bd8b189492f4f28150ccc1be66744fb6f7e4e0",
+      "members": 3,
+      "apiDigestMatches": true,
+      "crcPassed": true,
+      "safePaths": true
+    },
+    {
+      "artifactId": 15993164581,
+      "name": "georgia-local-code-evidence",
+      "zipBytes": 283881,
+      "zipSha256": "41c2495c12c86e9bd3ec7363c23268bf61a2c35098e528a3e13d55eba50618b4",
+      "members": 10,
+      "apiDigestMatches": true,
+      "crcPassed": true,
+      "safePaths": true
+    }
+  ],
+  "reportDigests": [
+    {"name": "catalog-next-china-photo-release-report.json", "bytes": 2846, "sha256": "4018df530f23e132db2e9e6ce9f14c6b15ff4b894027d818883b791a546ec8e5"},
+    {"name": "catalog-next-georgia-local-browser.json", "bytes": 1396, "sha256": "516431b22581d9fdcdfcfadcff93d1f9c46dbfe7c98f24a9de68b5f5e22b2723"}
+  ],
+  "imageProofDigests": {"receiptSha256": "5fc11734f89a2eab64f7e1a455c83205e10d51afaf3e018946e312ef7a391ec5", "storageProofSha256": "d45b03d86dae4b18312ef89c1d8f762827725a25feb96d34d78ebc08c0ac09a6"},
+  "independentChecks": {
+    "exactControllerAndMarkerParent": true,
+    "nativeLogEqualsCycleFlowAndProjection": true,
+    "nodeImageStorageValidator": true,
+    "pythonImageValidator": true,
+    "pythonPricingValidator": true,
+    "fixtureProofReconstructedExactly": true,
+    "fixturePngFullyDecodedAndHashBound": 4,
+    "strictActualLiveValidator": true,
+    "liveNonceAndChinaManifestBoundToAcceptedCycle": true,
+    "oracleBytesExported": false,
+    "independentOracleRehash": false,
+    "controlledFixtureIsSeparateFromActualLive": true
+  },
+  "terminalLog": {
+    "bytes": 1031416,
+    "sha256": "c52935b468e434407661137d12c56da0fdf59a533e6db5554a2ed9e22dd93540",
+    "cycleEqualsArtifact": true,
+    "flowEqualsArtifact": true,
+    "projectionEqualsArtifact": true
+  },
+  "preparedGeneration": {
+    "evidence": "docs/operations/2026-12-06-georgia-preparation2.json",
+    "rows": 14600,
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "rowCountExportedByCode115Live": false,
+    "sameGenerationAndManifestVerified": true
+  },
+  "boundaries": [
+    "CODE115 itself does not export retained Korea/Green pointer pairs or counts. The separately verified native followers and root public reads above establish their recorded post-release state.",
+    "The prepared source is provider-preserving and partial: fresh AutoPapa with verified published MyAuto baseline zero; no full two-provider coverage is asserted.",
+    "App-image cleanup remains pending with china_host_app_image_other_reference; accepted publication and released lease are preserved.",
+    "This audit performed no new supplier, FX, host, public-site, workflow or mutation action."
+  ],
+  "finalizationEvidence": "docs/operations/2026-12-06-georgia-finalize4.json",
+  "postReleasePreservation": {
+    "nativeFollowers": [
+      {
+        "market": "korea",
+        "runId": 47663498465,
+        "jobId": 146126136429,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47663498465",
+        "status": "already_accepted",
+        "servingRuntimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+        "generationId": "gen_korea_47646496901_1",
+        "manifestSha256": "8122719fcd94e7ef7cc044c406d14f54226a745146935ad8675bc5a3662ceb88",
+        "leaseReleased": true,
+        "retentionPending": 0,
+        "artifactId": 15993781436,
+        "zipSha256": "96d8b5a7bfaf64a006c0888c1cb176e31456803bc3c588e9f17178225d518413",
+        "reportSha256": "1773cf4e75716068d1316b7046e50d6ce1fc48ba2223bb4be9f6dd46523f7094",
+        "sourceTrafficCountersExported": false
+      },
+      {
+        "market": "uae",
+        "runId": 47663498477,
+        "jobId": 146126136437,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47663498477",
+        "status": "already_accepted",
+        "servingRuntimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+        "generationId": "gen_uae_47459875082_1",
+        "manifestSha256": "c60ca4178f61e818d9208b5e345bd34cf2a0641da01473e9ae2abc48ba5e27f0",
+        "leaseReleased": true,
+        "retentionPending": 0,
+        "artifactId": 15992539521,
+        "zipSha256": "832907e99d692be8a783d04bd4a969f9a103f4cff9f9925c834ce7f99fcaeabb",
+        "reportSha256": "afa844d50f6d275b9ce6aac3e2bae60cc9643c8f29718f3c735e09da250d140c",
+        "sourceTrafficCountersExported": false
+      }
+    ],
+    "greenPublic": {
+      "evidence": "docs/operations/2026-12-06-parser-public-verification.json",
+      "aggregateSha256": "f7538110a04f516fdefa7256739ace31fb5d5467e049a52bd222f9897a93d931",
+      "httpStatus": 200,
+      "total": 524,
+      "generationId": "gen_green_47547575888_1",
+      "manifestSha256": "221526dcc88b5230c96785b6245424e272fe02caac3581ea90c39577a2a42a30",
+      "originalDatesPreserved": true,
+      "pairVerifiedFromBody": true
+    },
+    "auditMadeAdditionalPublicRequests": 0
+  },
+  "publicGeorgiaCountEvidence": {
+    "evidence": "docs/operations/2026-12-06-parser-public-verification.json",
+    "aggregateSha256": "d6267a953fe06c19261a9b624b5b1168ea63d8f42513dc8fd6bc8dbd7aaddfc0",
+    "httpStatus": 200,
+    "total": 14600,
+    "healthRuntimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+    "verifiedAfterFinalization": true,
+    "separateFromCode115LiveReport": true
+  }
+}

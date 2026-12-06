@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "kind": "georgia-finalize4-accepted-market-evidence-v1",
+  "timeZone": "Asia/Krasnoyarsk",
+  "scope": "Explicit finalization of the exact prepared Georgia generation after accepted C4 code; no recollection, repricing or runtime change.",
+  "native": {
+    "runId": 47663973327,
+    "runNumber": 4,
+    "attempt": 1,
+    "jobId": 146127660366,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47663973327/job/146127660366",
+    "operation": "finalize-georgia-saved-catalog-v1",
+    "markerSha": "7ceb32c2ccd060af1333d9f584df1e5509389aa2",
+    "approvedSourceSha": "b1c785490b3fa34de27c889aff99118a5dd675a8",
+    "tree": "d50ed9cfda06d42aeeadd3a289d2c1c93f4eab73",
+    "singleParentAndOnlyGeorgiaMarkerVerified": true,
+    "conclusion": "success",
+    "finishedAtUtc": "2026-12-06T14:59:21.394Z",
+    "finishedAtKrasnoyarsk": "2026-12-06T21:59:21.394+07:00"
+  },
+  "accepted": {
+    "status": "accepted",
+    "completed": true,
+    "published": true,
+    "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+    "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "runtimeChanged": false,
+    "leaseReleased": true,
+    "generationId": "gen_georgia_47642613918_1",
+    "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "minimumYear": 2015,
+    "intervalHours": 48
+  },
+  "nativeCounters": {
+    "sourceRequests": 0,
+    "officialFxRequests": 0,
+    "pricingInputReads": 0,
+    "restoredGenerations": 0,
+    "preparedGenerations": 0,
+    "hostSessions": 1,
+    "sourceSshSessions": 0,
+    "sourceProviderSessions": 0,
+    "sourceLeaseChecks": 0
+  },
+  "retention": {"completed": true, "cleanupPending": false, "enqueued": 0, "pending": 0, "completedReceiptsSkipped": 0},
+  "preparationBinding": {
+    "evidence": "docs/operations/2026-12-06-georgia-preparation2.json",
+    "runId": 47642613918,
+    "rows": 14600,
+    "sameGenerationManifestAndDates": true,
+    "rowCountExportedByFinalization": false
+  },
+  "nativeGate": {"jsPassed": 94, "pythonPassed": 28, "failed": 0, "skipped": 0},
+  "artifact": {
+    "artifactId": 15993153151,
+    "zipBytes": 1177,
+    "zipSha256": "d3957efe81ae89b7f8f2883bd868ea217aeb5432d13700072a1fbaf6f546cd28",
+    "apiDigestMatches": true,
+    "zipCrcPassed": true,
+    "safePaths": true,
+    "sidecarVerified": true,
+    "reportBytes": 1447,
+    "reportSha256": "c185e33a581224b74bcd0a6394938f16c503705dcc8027f3c548086222267bd0",
+    "nativeLogEqualsReport": true
+  },
+  "terminalLog": {"bytes": 38770, "sha256": "a3fb6988611c34a81cce2ac67a8b882df9c8ecc7e2f5ebc838a49434585af8cf"},
+  "cadence": {
+    "intervalHours": 48,
+    "basis": "sourceObservedAt",
+    "nextDueAt": "2026-12-08T10:42:25.698Z",
+    "nextDueAtKrasnoyarsk": "2026-12-08T17:42:25.698+07:00",
+    "hourlyDueCheckConfigured": true,
+    "newScheduledRefreshObservedByThisFinalization": false
+  },
+  "boundaries": [
+    "The source and pricing dates are unchanged from preparation2; finalization time is not a new source observation.",
+    "Georgia generation retention completed with zero pending. CODE115 app-image cleanup is a separate pending operation and is not reported as completed here.",
+    "The provider-preserving source retains incomplete full-market coverage; zero published MyAuto rows are not newly collected MyAuto inventory.",
+    "No additional supplier, FX, host, public-site request, marker or workflow rerun was made by this artifact audit."
+  ],
+  "codeAcceptanceEvidence": "docs/operations/2026-12-06-georgia-code115.json",
+  "postFinalizationPublic": {
+    "evidence": "docs/operations/2026-12-06-parser-public-verification.json",
+    "aggregateBytes": 11055,
+    "aggregateSha256": "d6267a953fe06c19261a9b624b5b1168ea63d8f42513dc8fd6bc8dbd7aaddfc0",
+    "requestsByRoot": 2,
+    "additionalRequestsByThisAudit": 0,
+    "privateOrSourceRequests": 0,
+    "health": {"httpStatus": 200, "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b", "bodySha256": "b3dd70d5d1f78f22817ac5a2ff8a6fd072606544e49d651ffe5441082de2c523"},
+    "catalog": {
+      "observedAt": "2026-12-06T15:01:47.499843Z",
+      "httpDate": "Sun, 06 Dec 2026 15:01:55 GMT",
+      "httpStatus": 200,
+      "total": 14600,
+      "page": 1,
+      "pageSize": 1,
+      "itemCount": 1,
+      "generationId": "gen_georgia_47642613918_1",
+      "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
+      "headerAndBodyPairMatch": true,
+      "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+      "pricingAsOf": "2026-12-06T11:22:14.100Z",
+      "sourceCoverageMode": "provider_preserving",
+      "marketCoverageComplete": false,
+      "providerCounts": {"autopapa_georgia_open": 14600, "myauto_georgia_list": 0},
+      "bodySha256": "fa123c223565c8ce0dae006c5e316cf2398ee46b5ab5e3b61131fe239e325d68"
+    }
+  }
+}

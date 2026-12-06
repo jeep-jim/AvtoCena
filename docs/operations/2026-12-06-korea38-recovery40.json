@@ -1,0 +1,362 @@
+{
+  "version": 1,
+  "kind": "korea-cycle-recovery-evidence-v1",
+  "checkedAtUtc": "2026-12-06T14:25:08Z",
+  "checkedAtKrasnoyarsk": "2026-12-06T21:25:08+07:00",
+  "documentationBase": "f35aafc9a7e9f0c1067ee0a9bd41462ef4176484",
+  "status": "same prepared Korea generation accepted by recovery40 on B5; retention45 completed with no pending tasks",
+  "generation": {
+    "generationId": "gen_korea_47646496901_1",
+    "manifestSha256": "8122719fcd94e7ef7cc044c406d14f54226a745146935ad8675bc5a3662ceb88",
+    "rowsObservedInFailedCandidateAndPublicResponse": 119540,
+    "minimumYear": 2015,
+    "intervalHours": 48,
+    "sourceObservedAt": "2026-12-06T13:06:35.594Z",
+    "pricingAsOf": "2026-12-06T13:16:31.326Z",
+    "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+    "servingRuntimeSha": "b638952e1c32255b2aa44999894c4712532cdafb"
+  },
+  "failedCycle38": {
+    "run": {
+      "id": 47646496901,
+      "number": 38,
+      "attempt": 1,
+      "headSha": "76a8e6a74c9dbdec4047dafa7c34728017c8a7a0",
+      "event": "schedule",
+      "path": ".github/workflows/catalog-next-korea-cycle.yml",
+      "conclusion": "failure",
+      "jobId": 146072543180,
+      "createdAtUtc": "2026-12-06T11:56:50Z",
+      "updatedAtUtc": "2026-12-06T14:12:47Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47646496901/job/146072543180"
+    },
+    "artifact": {
+      "id": 15991702993,
+      "zipBytes": 560,
+      "zipSha256": "0ce783dca42c1698fa1443fd3965dd81b54298b2f00a8bc4c1e2f12d0db130da",
+      "apiDigestVerified": true,
+      "crcVerified": true,
+      "safePathsVerified": true,
+      "reportBytes": 661,
+      "reportSha256": "abc9fb4e1241f44fb293e87e89654a641c8158a3af3c3ce28ef66cbfb5025f19",
+      "logBytes": 400986,
+      "logSha256": "fd76d21392dbb46d69ede432b6e6cdfb15bacd6206df133042a900293074d529",
+      "reportEqualsNativeLog": true
+    },
+    "savedAudit": {
+      "bytes": 3432,
+      "sha256": "11f4720417a18ed2b920fa7e7da4bbfe0f94595bede3a22cf575c5b77969f3e4"
+    },
+    "nativeReport": {
+      "version": 1,
+      "kind": "korea-cycle-report-v1",
+      "market": "korea",
+      "minimumYear": 2015,
+      "intervalHours": 48,
+      "completed": false,
+      "published": false,
+      "status": "failed",
+      "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "leaseReleased": true,
+      "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "servingRuntimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+      "sourceRows": 119540,
+      "rows": 119540,
+      "generationId": "gen_korea_47646496901_1",
+      "manifestSha256": "8122719fcd94e7ef7cc044c406d14f54226a745146935ad8675bc5a3662ceb88",
+      "errorCode": "korea_host_failed",
+      "finishedAt": "2026-12-06T14:12:41.218Z"
+    },
+    "uploadSummary": {
+      "filesReportedReceived": 8,
+      "allExpectedBytesReportedReceived": true,
+      "lastUploadAtUtc": "2026-12-06T14:09:48.0997468Z",
+      "uploadEvidenceBytes": 1924,
+      "uploadEvidenceSha256": "2cc1e34650e2d1a7d6f394f946b69383a2c3f9367223132ac1bb02f570befef7"
+    },
+    "boundaries": {
+      "genericHostRpcCauseKnown": false,
+      "failingRpcMethodExported": false,
+      "absenceOfPointerMutationProvedByPublishedFalse": false,
+      "privateAcceptedStateProvedByThisFailedReport": false,
+      "originalFailedReportPreserved": true
+    }
+  },
+  "publicObservationAfterFailure": {
+    "requests": 2,
+    "evidenceBytes": 8902,
+    "evidenceSha256": "1f23f7ae89803d3bf9f7e7f00b2d131b90c466250f389e14ffb3c7639739c66a",
+    "results": [
+      {
+        "name": "health",
+        "url": "https://avtocena.com/api/health",
+        "requests": 1,
+        "observedAt": "2026-12-06T14:15:48.126121Z",
+        "httpStatus": 200,
+        "httpDate": "Sun, 06 Dec 2026 14:15:53 GMT",
+        "contentType": "application/json",
+        "generationHeader": null,
+        "manifestHeader": null,
+        "bodySha256": "40aa3f59f0c19937a1248ef386cebbfff89b495bd49f6496d692d3ac9d8732d1",
+        "bytes": 217,
+        "elapsedMs": 5971,
+        "bodySummary": {
+          "ok": true,
+          "releaseSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+        }
+      },
+      {
+        "name": "korea",
+        "url": "https://avtocena.com/api/catalog/search?market=korea&page=1&pageSize=1",
+        "requests": 1,
+        "observedAt": "2026-12-06T14:15:48.126808Z",
+        "httpStatus": 200,
+        "httpDate": "Sun, 06 Dec 2026 14:15:54 GMT",
+        "contentType": "application/json",
+        "generationHeader": null,
+        "manifestHeader": null,
+        "bodySha256": "2217dc1e9a65c9f5aef8751ec9cb4d1e85dc64a8b7ce8c566340c0ecbe85e98c",
+        "bytes": 4690,
+        "elapsedMs": 6068,
+        "bodySummary": {
+          "ok": true,
+          "total": 119540,
+          "page": 1,
+          "pageSize": 1,
+          "preparedKorea": {
+            "generationId": "gen_korea_47646496901_1",
+            "manifestSha256": "8122719fcd94e7ef7cc044c406d14f54226a745146935ad8675bc5a3662ceb88",
+            "sourceObservedAt": "2026-12-06T13:06:35.594Z",
+            "pricingAsOf": "2026-12-06T13:16:31.326Z"
+          }
+        }
+      }
+    ],
+    "boundaries": {
+      "newCandidateServedAtObservation": true,
+      "privateStateCommitProvedByThesePublicGets": false,
+      "offerRowsCopiedToPublicDocument": false,
+      "responseBodyHashesAreFromSavedRootObservation": true,
+      "newPublicRequestsByThisDocumentation": 0
+    }
+  },
+  "recovery40": {
+    "run": {
+      "id": 47660090828,
+      "number": 40,
+      "attempt": 1,
+      "headSha": "f35aafc9a7e9f0c1067ee0a9bd41462ef4176484",
+      "event": "push",
+      "path": ".github/workflows/catalog-next-korea-cycle.yml",
+      "conclusion": "success",
+      "jobId": 146115406605,
+      "createdAtUtc": "2026-12-06T14:18:48Z",
+      "updatedAtUtc": "2026-12-06T14:20:48Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47660090828/job/146115406605"
+    },
+    "artifact": {
+      "id": 15991903161,
+      "zipBytes": 635,
+      "zipSha256": "97ed0dc43a738a40adc6e94f41fc5451b9e76cac640c17e972071de3669b4acd",
+      "apiDigestVerified": true,
+      "crcVerified": true,
+      "safePathsVerified": true,
+      "reportBytes": 853,
+      "reportSha256": "2b0465fa0031660c79e4fea8a9693289207d6e872f40050263a953b681392a60",
+      "logBytes": 116666,
+      "logSha256": "223bcce05309b4d4b422238337d3728c87915794183b90c17295ee1eca75f7e1",
+      "reportEqualsNativeLog": true
+    },
+    "savedAudit": {
+      "bytes": 2538,
+      "sha256": "559cd7809871c9cb4b03eade09e32ba8707783b80f8f43ee527bbdc552bb014c"
+    },
+    "marker": {
+      "soleParent": "aac24c5f08a0e0b8b65c1c2feba7168cfd30408e",
+      "markerOnlyDiff": true,
+      "payload": {
+        "version": 1,
+        "operation": "refresh-korea-local-catalog",
+        "approvedSourceSha": "aac24c5f08a0e0b8b65c1c2feba7168cfd30408e"
+      }
+    },
+    "nativeReport": {
+      "version": 1,
+      "kind": "korea-cycle-report-v1",
+      "market": "korea",
+      "minimumYear": 2015,
+      "intervalHours": 48,
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "leaseReleased": true,
+      "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "servingRuntimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+      "generationId": "gen_korea_47646496901_1",
+      "manifestSha256": "8122719fcd94e7ef7cc044c406d14f54226a745146935ad8675bc5a3662ceb88",
+      "sourceObservedAt": "2026-12-06T13:06:35.594Z",
+      "pricingAsOf": "2026-12-06T13:16:31.326Z",
+      "retention": {
+        "completed": true,
+        "cleanupPending": false,
+        "enqueued": 0,
+        "pending": 0,
+        "completedReceiptsSkipped": 0,
+        "acceptedStateWrites": 0
+      },
+      "finishedAt": "2026-12-06T14:20:45.423Z"
+    },
+    "nativeJsonPhases": {
+      "korea_invocation_verified": 1,
+      "korea_runtime_verified": 1
+    },
+    "newPricingResultRecords": 0,
+    "existingCodePath": {
+      "preparedIntentHandledBeforeDueCollection": true,
+      "hostCurrentCandidateSkipsRestoreInstallAndPublish": true,
+      "verifyReferenceChecksPointerRuntimeAndServedGeneration": true,
+      "stateReconcilePerformsAcceptedAndIntentCas": true,
+      "evidenceType": "reviewed controller semantics consistent with the saved public observation and actual native report/log"
+    },
+    "boundaries": {
+      "sourcePreparationAndUploadPhasesAbsent": true,
+      "sourceTrafficCountersExported": false,
+      "zeroSourceOrReprepareCountersClaimed": false,
+      "acceptedByNativeCycleReport": true,
+      "independentPrivateStateReadByDocumentation": false,
+      "newHostProviderOrSiteRequestsByDocumentation": 0
+    }
+  },
+  "retention45": {
+    "run": {
+      "id": 47660300208,
+      "number": 45,
+      "attempt": 1,
+      "headSha": "f35aafc9a7e9f0c1067ee0a9bd41462ef4176484",
+      "event": "workflow_run",
+      "path": ".github/workflows/catalog-next-korea-retention.yml",
+      "conclusion": "success",
+      "jobId": 146116062123,
+      "createdAtUtc": "2026-12-06T14:20:54Z",
+      "updatedAtUtc": "2026-12-06T14:22:30Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47660300208/job/146116062123"
+    },
+    "artifact": {
+      "id": 15991444049,
+      "zipBytes": 969,
+      "zipSha256": "a1e274614ec3ab1a3ba9cd0ded7d1cf7e2427542d3844e1acab7b9236325a7e1",
+      "apiDigestVerified": true,
+      "crcVerified": true,
+      "safePathsVerified": true,
+      "reportBytes": 4078,
+      "reportSha256": "0e9924f14303feb0cd5e5f75bdd3cc818d43c97a669f3b1dfcd937b44a99a315",
+      "logBytes": 52424,
+      "logSha256": "c7d7a40e7c4263ed304413acd809fdeea71169aa3f00b96dcf62c928f622ab7d",
+      "reportEqualsNativeLog": true
+    },
+    "savedAudit": {
+      "bytes": 5469,
+      "sha256": "34fa51e1b06c8e512c13e353052195e84b392599a27e6c8c54f1ebfc0f716472"
+    },
+    "summaryFromNativeReport": {
+      "version": 1,
+      "kind": "korea-retention-report-v1",
+      "market": "korea",
+      "completed": true,
+      "status": "nothing_to_retire",
+      "published": false,
+      "pending": 0,
+      "collected": 0,
+      "deletedObjects": 0,
+      "deletedBytes": 0,
+      "alreadyAbsentObjects": 0,
+      "completionReceiptsWritten": 0,
+      "completionReceiptsReused": 0,
+      "acceptedStateWrites": 0,
+      "intentStateWrites": 0,
+      "providerRequests": 0,
+      "applicationBuilds": 0,
+      "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+      "servingRuntimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+      "leaseReleased": true,
+      "enqueue": {
+        "completed": true,
+        "enqueued": 0,
+        "pending": 0,
+        "completedReceiptsSkipped": 0
+      },
+      "finishedAt": "2026-12-06T14:22:25.375Z",
+      "failedSourceCleanup": {
+        "reviewedSources": 2,
+        "completed": true,
+        "status": "already_empty",
+        "deletedObjects": 0,
+        "deletedBytes": 0,
+        "remainingObjects": 0,
+        "acceptedStateWrites": 0,
+        "intentStateWrites": 0,
+        "providerRequests": 0,
+        "applicationBuilds": 0,
+        "hostWrites": 0
+      },
+      "abandonedGenerationCleanup": {
+        "reviewedGenerations": 2,
+        "completed": true,
+        "status": "already_empty",
+        "deletedObjects": 0,
+        "deletedBytes": 0,
+        "remainingObjects": 0,
+        "acceptedStateWrites": 0,
+        "intentStateWrites": 0,
+        "providerRequests": 0,
+        "applicationBuilds": 0,
+        "hostWrites": 0
+      }
+    },
+    "boundaries": {
+      "queueEmptyAtReportedCompletion": true,
+      "deletionOfPreviouslyAbsentObjectsClaimed": false,
+      "otherMarketsRetentionCompletionClaimed": false
+    }
+  },
+  "cadence": {
+    "anchor": "accepted.current.sourceObservedAt",
+    "sourceObservedAt": "2026-12-06T13:06:35.594Z",
+    "intervalHours": 48,
+    "computedNextDueAtUtc": "2026-12-08T13:06:35.594Z",
+    "computedNextDueAtKrasnoyarsk": "2026-12-08T20:06:35.594+07:00",
+    "calculation": "2026-12-06T13:06:35.594Z + 48 elapsed hours = 2026-12-08T13:06:35.594Z",
+    "nativeNotDueForThisNewAnchorObservedByThisDocument": false,
+    "nextActualScheduledSourceRefreshProved": false
+  },
+  "codeEvidence": {
+    "scripts/catalog-next/korea-cycle-entry.mjs": {
+      "sha256": "ab686adf34fc30170d024b9125b0463fb51c0a9d4e71243352c3d133603fef1b",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/f35aafc9a7e9f0c1067ee0a9bd41462ef4176484/scripts/catalog-next/korea-cycle-entry.mjs"
+    },
+    "scripts/catalog-next/korea-data-host.py": {
+      "sha256": "ba84ecd84c7dbc59b2bf5cfe79543e7db4fed13b9314088c3eb4c854ee1ebb65",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/f35aafc9a7e9f0c1067ee0a9bd41462ef4176484/scripts/catalog-next/korea-data-host.py"
+    },
+    "scripts/catalog-next/korea-state.mjs": {
+      "sha256": "801f6fd5587c920a6d5adb9fc9f85e171d941ddb61a7bc88363a40db4d0c040a",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/f35aafc9a7e9f0c1067ee0a9bd41462ef4176484/scripts/catalog-next/korea-state.mjs"
+    },
+    "scripts/catalog-next/korea-cadence.mjs": {
+      "sha256": "36d1502674b685bb64b5c448b90651b5f4809480e05cb6b72d696de42e25d78c",
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/f35aafc9a7e9f0c1067ee0a9bd41462ef4176484/scripts/catalog-next/korea-cadence.mjs"
+    }
+  },
+  "boundaries": {
+    "c4PublicationOrFinalizationClaimed": false,
+    "newSupplierRequestsByDocumentation": 0,
+    "newHostRequestsByDocumentation": 0,
+    "newPrivateStorageRequestsByDocumentation": 0,
+    "newSiteRequestsByDocumentation": 0,
+    "remoteMutationsByDocumentation": 0,
+    "runtimeOrCodeFilesChanged": false,
+    "currentMarkdownChanged": false
+  }
+}

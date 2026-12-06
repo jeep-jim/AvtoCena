@@ -1,11 +1,11 @@
 {
   "version": 1,
   "kind": "parser-schedules-readonly-checkpoint-v1",
-  "observedAtUtc": "2026-12-06T12:35:45Z",
-  "observedAtKrasnoyarsk": "2026-12-06T19:35:45+07:00",
-  "mainSha": "62c4ac8585f2118451cbcbc6990d01d58b32c31e",
-  "mainTree": "96f36637ad61a3431242319279bada0e7331c002",
-  "status": "active_and_configured; post-finalization scheduled execution unobserved",
+  "observedAtUtc": "2026-12-06T15:06:49Z",
+  "observedAtKrasnoyarsk": "2026-12-06T22:06:49+07:00",
+  "mainSha": "7ceb32c2ccd060af1333d9f584df1e5509389aa2",
+  "mainTree": "d50ed9cfda06d42aeeadd3a289d2c1c93f4eab73",
+  "status": "active_and_configured; Green scheduled not_due verified; Georgia published and finalized; subsequent Georgia scheduled execution not yet observed",
   "workflows": [
     {
       "market": "green",
@@ -20,10 +20,36 @@
       "manifestSha256": "221526dcc88b5230c96785b6245424e272fe02caac3581ea90c39577a2a42a30",
       "dueAt": "2026-12-08T14:47:58.129Z",
       "dueAtKrasnoyarsk": "2026-12-08T21:47:58.129+07:00",
-      "dueAtEvidence": "calculated_from_accepted_source; actual scheduled not_due report not observed",
+      "dueAtEvidence": "actual schedule run 47657938148 nextDueAt; matches accepted source observation plus 72 hours",
       "evidence": "docs/operations/2026-12-06-green-code113.json",
       "workflowCodeUrl": "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/.github/workflows/catalog-next-green-cycle.yml",
-      "planCodeUrl": "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/.github/operations/catalog-next/green-cycle-plan.json"
+      "planCodeUrl": "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/.github/operations/catalog-next/green-cycle-plan.json",
+      "scheduledExecutionEvidence": "docs/operations/2026-12-06-green-scheduled5-not-due.json",
+      "postFinalizationSchedule": {
+        "runId": 47657938148,
+        "jobId": 146108606271,
+        "event": "schedule",
+        "headSha": "cfe3520f5c195456dde98f397b05b68748cc749d",
+        "conclusion": "success",
+        "status": "not_due",
+        "finishedAtUtc": "2026-12-06T13:58:28.284Z",
+        "nextDueAt": "2026-12-08T14:47:58.129Z",
+        "postFinalizationNotDueObserved": true,
+        "published": false,
+        "sourceRequests": 0,
+        "officialFxRequests": 0,
+        "pricingInputReads": 0,
+        "restoredGenerations": 0,
+        "preparedGenerations": 0,
+        "runtimeChanged": false,
+        "leaseReleased": true,
+        "targetGenerationExported": false,
+        "targetManifestExported": false,
+        "freshGenerationPairVerified": false,
+        "nextAutomaticRefreshProved": false,
+        "reportSha256": "2c3ab9044c7fa28cc72761dd27036a0f0901d54ab11253e161cfc160269ca47a",
+        "evidence": "docs/operations/2026-12-06-green-scheduled5-not-due.json"
+      }
     },
     {
       "market": "georgia",
@@ -38,10 +64,31 @@
       "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
       "dueAt": "2026-12-08T10:42:25.698Z",
       "dueAtKrasnoyarsk": "2026-12-08T17:42:25.698+07:00",
-      "dueAtEvidence": "planned_from_prepared_source; actual finalization not claimed by this checkpoint",
-      "evidence": "docs/operations/2026-12-06-georgia-preparation2.json",
+      "dueAtEvidence": "computed from actual finalize4 accepted sourceObservedAt plus 48 hours; no subsequent scheduled not_due or future full refresh claimed",
+      "evidence": "docs/operations/2026-12-06-georgia-finalize4.json",
       "workflowCodeUrl": "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/.github/workflows/catalog-next-georgia-cycle.yml",
-      "planCodeUrl": "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/.github/operations/catalog-next/georgia-cycle-plan.json"
+      "planCodeUrl": "https://github.com/jeep-jim/AvtoCena/blob/62c4ac8585f2118451cbcbc6990d01d58b32c31e/.github/operations/catalog-next/georgia-cycle-plan.json",
+      "initialPublicationFinalized": {
+        "runId": 47663973327,
+        "jobId": 146127660366,
+        "event": "push",
+        "headSha": "7ceb32c2ccd060af1333d9f584df1e5509389aa2",
+        "conclusion": "success",
+        "status": "accepted",
+        "finishedAtUtc": "2026-12-06T14:59:21.394Z",
+        "published": true,
+        "runtimeChanged": false,
+        "sourceRequests": 0,
+        "officialFxRequests": 0,
+        "pricingInputReads": 0,
+        "restoredGenerations": 0,
+        "preparedGenerations": 0,
+        "leaseReleased": true,
+        "postFinalizationScheduledNotDueObserved": false,
+        "nextAutomaticRefreshProved": false,
+        "reportSha256": "c185e33a581224b74bcd0a6394938f16c503705dcc8027f3c548086222267bd0",
+        "evidence": "docs/operations/2026-12-06-georgia-finalize4.json"
+      }
     }
   ],
   "elapsedHoursGate": {
@@ -97,6 +144,31 @@
     "remoteMutations": 0,
     "testsRun": 0,
     "newNetworkRequestsToCreateThisDocument": 0,
-    "currentMarkdownChanged": false
+    "currentMarkdownChanged": true,
+    "scope": "Schedule checkpoint assembled from already verified native reports and existing workflow definitions; no new network requests for this document. Separate public verification is linked in its own document."
+  },
+  "previousCheckpoint": {
+    "observedAtUtc": "2026-12-06T12:35:45Z",
+    "observedAtKrasnoyarsk": "2026-12-06T19:35:45+07:00",
+    "mainSha": "62c4ac8585f2118451cbcbc6990d01d58b32c31e",
+    "mainTree": "96f36637ad61a3431242319279bada0e7331c002",
+    "status": "active_and_configured; post-finalization scheduled execution unobserved"
+  },
+  "subsequentScheduledObservation": {
+    "checkedAtUtc": "2026-12-06T14:00:03Z",
+    "market": "green",
+    "runId": 47657938148,
+    "postFinalizationNotDueObserved": true,
+    "nativeNextDueAt": "2026-12-08T14:47:58.129Z",
+    "nextAutomaticRefreshProved": false,
+    "evidence": "docs/operations/2026-12-06-green-scheduled5-not-due.json",
+    "earlierObservationPreserved": "actualScheduledObservation remains the bounded API window checked at 2026-12-06T12:34:50Z"
+  },
+  "priorTopLevelCheckpoint": {
+    "observedAtUtc": "2026-12-06T14:00:03Z",
+    "observedAtKrasnoyarsk": "2026-12-06T21:00:03+07:00",
+    "mainSha": "aac24c5f08a0e0b8b65c1c2feba7168cfd30408e",
+    "mainTree": "a321857770e4d3bf7297621fec2c6ce52b8460cc",
+    "status": "active_and_configured; Green post-finalization scheduled not_due verified; Georgia finalization not claimed"
   }
 }

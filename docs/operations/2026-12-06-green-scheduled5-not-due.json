@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "kind": "green-scheduled-not-due-evidence-v1",
+  "checkedAtUtc": "2026-12-06T14:00:03Z",
+  "checkedAtKrasnoyarsk": "2026-12-06T21:00:03+07:00",
+  "documentationBase": "aac24c5f08a0e0b8b65c1c2feba7168cfd30408e",
+  "status": "post-finalization automatic schedule verified; source refresh not due",
+  "run": {
+    "id": 47657938148,
+    "number": 5,
+    "attempt": 1,
+    "headSha": "cfe3520f5c195456dde98f397b05b68748cc749d",
+    "event": "schedule",
+    "path": ".github/workflows/catalog-next-green-cycle.yml",
+    "conclusion": "success",
+    "jobId": 146108606271,
+    "createdAtUtc": "2026-12-06T13:57:06Z",
+    "updatedAtUtc": "2026-12-06T13:58:33Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47657938148/job/146108606271"
+  },
+  "artifact": {
+    "id": 15991765006,
+    "zipBytes": 934,
+    "zipSha256": "fcb03cd73d7a154376faa7a58f7049f6730cf62583a894b72fe727e2c768c951",
+    "apiDigestVerified": true,
+    "crcVerified": true,
+    "safePathsVerified": true,
+    "reportBytes": 1023,
+    "reportSha256": "2c3ab9044c7fa28cc72761dd27036a0f0901d54ab11253e161cfc160269ca47a",
+    "sidecarVerified": true,
+    "logBytes": 32279,
+    "logSha256": "8d262254eb5012c74cb6ccc2f01ccf4d6df160ba3053e597eeaf06f85b4550c7",
+    "reportEqualsNativeLog": true
+  },
+  "nativeReport": {
+    "version": 1,
+    "kind": "green-native-cycle-report-v1",
+    "market": "green",
+    "invocation": {
+      "version": 1,
+      "event": "schedule",
+      "sourceSha": "cfe3520f5c195456dde98f397b05b68748cc749d",
+      "approvedSourceSha": "cfe3520f5c195456dde98f397b05b68748cc749d",
+      "action": "cycle"
+    },
+    "owner": {
+      "runId": "47657938148",
+      "attempt": "1",
+      "revision": "cfe3520f5c195456dde98f397b05b68748cc749d"
+    },
+    "minimumYear": null,
+    "intervalHours": 72,
+    "runtimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+    "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "completed": true,
+    "published": false,
+    "status": "not_due",
+    "sourceRequests": 0,
+    "officialFxRequests": 0,
+    "pricingInputReads": 0,
+    "restoredGenerations": 0,
+    "preparedGenerations": 0,
+    "hostSessions": 1,
+    "runtimeChanged": false,
+    "leaseReleased": true,
+    "servingRuntimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+    "nextDueAt": "2026-12-08T14:47:58.129Z",
+    "finishedAt": "2026-12-06T13:58:28.284Z"
+  },
+  "finishedAtKrasnoyarsk": "2026-12-06T20:58:28.284+07:00",
+  "cadence": {
+    "acceptedSourceObservedAt": "2026-12-05T14:47:58.129Z",
+    "acceptedEvidence": "docs/operations/2026-12-06-green-code113.json",
+    "elapsedHours": 72,
+    "computedDueAt": "2026-12-08T14:47:58.129Z",
+    "matchesNativeNextDue": true,
+    "nextDueAtKrasnoyarsk": "2026-12-08T21:47:58.129+07:00",
+    "dueCalculation": "2026-12-05T14:47:58.129Z + 72 elapsed hours = 2026-12-08T14:47:58.129Z",
+    "nextDueAtMeaning": "eligibility threshold; this not_due run did not perform the future refresh",
+    "historicalAcceptedAnchorOnly": true,
+    "freshGenerationPairVerifiedByThisReport": false
+  },
+  "verification": {
+    "artifactAuditBytes": 2554,
+    "artifactAuditSha256": "54a9da025530d3df16264084f1c18e1347c7ab1df6ae96eca0d259cb702cfea1",
+    "localSizeSha256CrcAndSidecarRechecked": true,
+    "nativeReportExactlyMatchesSavedLog": true
+  },
+  "boundaries": {
+    "targetGenerationExportedByScheduledReport": false,
+    "targetManifestExportedByScheduledReport": false,
+    "sourceRecollectionObserved": false,
+    "newHostProviderOrSiteRequestsByAudit": 0,
+    "automaticScheduleObserved": true,
+    "manualDispatchUsedForThisRun": false,
+    "postFinalizationNotDueObserved": true,
+    "nextAutomaticSourceRefreshProved": false,
+    "newNetworkRequestsToCreateThisDocument": 0,
+    "remoteMutationsByDocumentation": 0,
+    "currentMarkdownChanged": false
+  }
+}
