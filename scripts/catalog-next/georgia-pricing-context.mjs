@@ -5,6 +5,7 @@ import {execFile, spawn} from 'node:child_process';
 import {promisify} from 'node:util';
 import {createRequire} from 'node:module';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {isGeorgiaProviderPreservingSource,georgiaProviderPreservingDescriptor} from './georgia-provider-preserving-schema.mjs';
 
 const exec = promisify(execFile), SHA = /^[a-f0-9]{64}$/, REV = /^[a-f0-9]{40}$/;
 const RECEIPT = 'GEORGIA_PRICING_CONTEXT.json';
@@ -268,7 +269,10 @@ export async function inspectGeorgiaPricingInputs(directory) {
   need(Array.isArray(semanticModels)&&semanticModels.every(row=>object(row)&&typeof row.make==='string'
     &&typeof row.model==='string'&&Array.isArray(row.aliases)&&Array.isArray(row.makeAliases)),'semantic_models');
   const descriptor=valueAt(values,'catalog/georgia/source-descriptor.json');
-  need(descriptor?.version===1&&descriptor.kind==='georgia-generation-source-v1'&&descriptor.market==='georgia'
+  if(isGeorgiaProviderPreservingSource(descriptor)){
+    georgiaProviderPreservingDescriptor(descriptor);
+    need(descriptor.sourceCount===source.items.length&&descriptor.sourceObservedAt===source.updatedAt,'source_descriptor');
+  }else need(descriptor?.version===1&&descriptor.kind==='georgia-generation-source-v1'&&descriptor.market==='georgia'
     &&descriptor.sourceCount===source.items.length&&descriptor.sourceObservedAt===source.updatedAt
     &&SHA.test(descriptor.sourceCollectionSha??'')&&descriptor.captureComplete===true
     &&typeof descriptor.marketCoverageComplete==='boolean','source_descriptor');

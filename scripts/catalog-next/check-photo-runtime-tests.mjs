@@ -217,6 +217,9 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
       ...GREEN_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...GEORGIA_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...UAE_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name))])].sort();
+    // Both source contracts must be exercised by the exact reviewed C3 tree;
+    // retaining only the v1 suite cannot validate provider-preserving serving.
+    need(['tests/georgia-local-reader.test.ts','tests/georgia-composite-reader.test.ts'].every(name=>files.includes(name)),'georgia_reader_suite');
     for (const filename of files) {
       need(sourceFiles.has(filename), 'test_missing');
       const stat=await fs.lstat(path.join(runtimeRoot,filename));

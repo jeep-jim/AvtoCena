@@ -132,6 +132,41 @@ test('AutoPapa-only preparation explicitly preserves missing MyAuto coverage wit
   assert.equal(f.reconciliation.marketCoverageComplete,false);assert.equal(f.reconciliation.sourceRawRows,14);
 });
 
+test('a provider-preserving generation keeps source identity and dates while reconciling fresh raw rows separately from retained input',async t=>{
+  const f=fixture(),fresh=f.source.providers[0],old='2026-10-15T00:00:00.000Z';
+  for(const offer of [...f.normalizedSnapshot.items,...f.preparedBatch.offers])if(offer.sourceId===sources[1]){
+    offer.firstSeenAt=old;offer.updatedAt=old;
+  }
+  const retainedRows=f.normalizedSnapshot.items.filter(row=>row.sourceId===sources[1]);
+  const ref={sourceId:sources[0],identity:{runId:'21',attempt:'1',revision:'d'.repeat(40)},
+    sourceRoot:'catalog/market-rebuild/v1/georgia/runs/21/1/source/providers/'+sources[0]+'/',collectionSha256:'3'.repeat(64)};
+  fresh.providerReference=ref;
+  const retainedBaseline={version:1,kind:'georgia-retained-published-provider-v1',sourceId:sources[1],rowCount:retainedRows.length,
+    snapshotUpdatedAt:old,sourceObservedAt:old,availability:'published_provider_available',publishedManifestSha256:'1'.repeat(64),
+    publishedMarketEntrySha256:'2'.repeat(64),retainedRowsSha256:digest(retainedRows),objectInventorySha256:'3'.repeat(64),
+    objectCount:3,verifiedAt:at,upstreamComplete:false,storageReadbackVerified:true};
+  f.source={version:2,kind:'georgia-provider-preserving-source-v2',market:'georgia',sourceIdentity:f.source.identity,
+    sourceRoot:f.source.sourceRoot,collection:{...f.source.collection,key:f.source.sourceRoot+'collection.json'},
+    sourceCollectionSha:f.source.collection.sha256,sourceStartedAt:at,sourceObservedAt:at,sourceFinishedAt:at,sourceCount:12,totalPageCount:1,
+    assemblyComplete:true,captureComplete:false,marketCoverageComplete:false,requiredSourceIds:sources,freshSourceIds:[sources[0]],providerReferences:[ref],
+    providers:[fresh,{sourceId:sources[1],status:'retained_previous',sourceCount:retainedRows.length,rawRows:null,pageCount:null,paginationProof:null,
+      sourceObservedAt:old,snapshotUpdatedAt:old,baselineSha256:digest(retainedBaseline)}],retainedBaseline,
+    paginationProof:{version:2,kind:'georgia-provider-preserving-proof-v2',freshProviderProofSha256:digest(fresh.paginationProof),
+      retainedBaselineSha256:digest(retainedBaseline),sourceCount:12},publicationAuthority:false,withdrawalAuthority:false};
+  f.context.receipt.sourceBinding.sourceDescriptorSha256=digest(georgiaSourceDescriptor(f.source));
+  f.context.receipt.sourceSnapshotSha256=digest(f.normalizedSnapshot);f.context.receiptSha256=digest(f.context.receipt);
+  f.preparedBatch.contextReceiptSha256=f.context.receiptSha256;
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-preserving-generation-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const built=await buildGeorgiaGeneration({...f,generationId:'gen_georgia_32_1',outputDirectory:path.join(root,'generation')});
+  assert.equal(built.manifest.source.version,2);assert.equal(built.reconciliation.assemblyComplete,true);
+  assert.equal(built.reconciliation.captureComplete,false);assert.equal(built.reconciliation.marketCoverageComplete,false);
+  assert.equal(built.reconciliation.sourceRawRows,fresh.rawRows);assert.equal(built.reconciliation.retainedInputRows,retainedRows.length);
+  assert.equal(built.reconciliation.processedRows,12);assert.equal(built.manifest.rows,10);
+  const saved=JSON.parse(await fs.readFile(built.paths.normalized));
+  assert.deepEqual(saved.snapshot.items.filter(row=>row.sourceId===sources[1]),retainedRows);
+  assert.equal(built.manifest.source.sourceObservedAt,at);assert.equal(built.manifest.source.providers[1].sourceObservedAt,old);
+});
+
 test('a complete observed empty Georgia source produces a zero-row generation with both provider proofs',async t=>{
   const f=await build(t,{count:0});
   assert.equal(f.manifest.rows,0);assert.equal(f.manifest.sourceRows,0);assert.equal(f.manifest.source.marketCoverageComplete,true);

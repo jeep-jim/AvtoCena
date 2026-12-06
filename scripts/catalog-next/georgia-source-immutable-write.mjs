@@ -74,6 +74,9 @@ function scope(identity,sourceId,storage,key){
  const tail=key.slice(root.length);
  if(tail==='invocation.json')return 'invocation';
  if(tail==='collection.json')return 'collection';
+ if(sourceId===null){const retained=/^(raw|response-receipts)\/retained-myauto\/([1-9]\d*)\.(bin|json)$/.exec(tail);
+  need(retained&&Number.isSafeInteger(Number(retained[2]))&&String(Number(retained[2]))===retained[2]
+   &&(retained[1]==='raw'?retained[3]==='bin':retained[3]==='json'),'scope');return retained[1]==='raw'?'raw':'receipt';}
  need(sourceId!==null&&Object.hasOwn(ROUTES,sourceId),'scope');
  const match=/^(raw|response-receipts)\/([a-z-]+)\/([1-9]\d*)\.(bin|json)$/.exec(tail);
  need(match&&match[2]===ROUTES[sourceId]&&Number.isSafeInteger(Number(match[3]))&&String(Number(match[3]))===match[3]

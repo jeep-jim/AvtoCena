@@ -13,6 +13,9 @@ export const GEORGIA_HOST_CYCLE_PROFILE=Object.freeze({workflow:'jeep-jim/AvtoCe
  job:'cycle',marker:'.github/market-runs/catalog-next-georgia-cycle.json',operation:'cycle-georgia-saved-catalog-v1'});
 export const GEORGIA_HOST_AUTOPAPA_PROFILE=Object.freeze({workflow:'jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-autopapa-source.yml@refs/heads/main',
  job:'collect',marker:'.github/market-runs/catalog-next-georgia-autopapa-source.json',operation:'collect-georgia-autopapa-saved-source-v1'});
+// Version2 adds exactly one capture mode under the existing cycle lease. The
+// host captures AutoPapa only; retained MyAuto/adoption remain runner concerns.
+export const GEORGIA_HOST_AUTOPAPA_CYCLE_MODE='autopapa-only-v1';
 export const GEORGIA_HOST_FILE_NAMES=Object.freeze(['node','worker.mjs','autopapa.py','myauto.py']);
 export const GEORGIA_HOST_FILE_LIMITS=Object.freeze([192*1024*1024,2*1024*1024,128*1024,128*1024]);
 export const georgiaHostHash=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -25,20 +28,23 @@ export const georgiaHostDigest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.
 const sha=value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value);
 const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
 const need=georgiaHostNeed,same=georgiaHostSame,exact=georgiaHostExact,natural=georgiaHostNatural;
-export const georgiaHostIsAutoPapa=binding=>binding?.workflow===GEORGIA_HOST_AUTOPAPA_PROFILE.workflow;
+export const georgiaHostIsAutoPapaCycle=binding=>binding?.version===2
+ &&binding.captureMode===GEORGIA_HOST_AUTOPAPA_CYCLE_MODE&&binding.workflow===GEORGIA_HOST_CYCLE_PROFILE.workflow;
+export const georgiaHostIsAutoPapa=binding=>binding?.workflow===GEORGIA_HOST_AUTOPAPA_PROFILE.workflow||georgiaHostIsAutoPapaCycle(binding);
 export const georgiaHostSourceIds=binding=>georgiaHostIsAutoPapa(binding)?GEORGIA_HOST_SOURCE_IDS.slice(0,1):GEORGIA_HOST_SOURCE_IDS;
 export const georgiaHostFileNames=binding=>georgiaHostIsAutoPapa(binding)?GEORGIA_HOST_FILE_NAMES.slice(0,3):GEORGIA_HOST_FILE_NAMES;
 
 export function validateGeorgiaHostBinding(value){
- need(exact(value,['version','identity','invocation','workflow','job','operation','nodeVersion','sourceManifestSha256','files'])
-  &&value.version===1
+ const providerCycle=value?.version===2;
+ need(exact(value,['version',...(providerCycle?['captureMode']:[]),'identity','invocation','workflow','job','operation','nodeVersion','sourceManifestSha256','files'])
+  &&(value.version===1||providerCycle&&georgiaHostIsAutoPapaCycle(value))
   &&value.nodeVersion===GEORGIA_HOST_NODE_VERSION&&georgiaHostDigest(value.sourceManifestSha256),'binding');
  const {identity,invocation}=value;parserSourceRoot('georgia',identity);
  need(identity.attempt==='1'&&sha(identity.revision)&&invocation?.version===1&&invocation.sourceSha===identity.revision
   &&sha(invocation.approvedSourceSha),'native_binding');
- if(value.workflow===GEORGIA_HOST_WORKFLOW||georgiaHostIsAutoPapa(value)){
-  const operation=georgiaHostIsAutoPapa(value)?GEORGIA_HOST_AUTOPAPA_PROFILE.operation:GEORGIA_HOST_OPERATION;
-  const marker=georgiaHostIsAutoPapa(value)?GEORGIA_HOST_AUTOPAPA_PROFILE.marker:GEORGIA_HOST_MARKER;
+ if(value.workflow===GEORGIA_HOST_WORKFLOW||value.workflow===GEORGIA_HOST_AUTOPAPA_PROFILE.workflow){
+  const operation=value.workflow===GEORGIA_HOST_AUTOPAPA_PROFILE.workflow?GEORGIA_HOST_AUTOPAPA_PROFILE.operation:GEORGIA_HOST_OPERATION;
+  const marker=value.workflow===GEORGIA_HOST_AUTOPAPA_PROFILE.workflow?GEORGIA_HOST_AUTOPAPA_PROFILE.marker:GEORGIA_HOST_MARKER;
   need(value.job==='collect'&&value.operation===operation
    &&exact(invocation,['version','event','sourceSha','approvedSourceSha','markerPath'])&&invocation.event==='push'
    &&invocation.approvedSourceSha!==invocation.sourceSha&&invocation.markerPath===marker,'native_binding');

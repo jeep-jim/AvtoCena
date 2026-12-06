@@ -1,6 +1,6 @@
 import {defaultCollectionControls} from '../../apps/web/lib/catalog/collection-controls-schema.ts';
 import {GEORGIA_HOST_SOURCE_IDS as IDS,GEORGIA_HOST_WORKFLOW,GEORGIA_HOST_OPERATION,GEORGIA_HOST_MARKER,
- GEORGIA_HOST_NODE_VERSION,GEORGIA_HOST_CYCLE_PROFILE as CYCLE,GEORGIA_HOST_AUTOPAPA_PROFILE as AUTOPAPA,
+ GEORGIA_HOST_NODE_VERSION,GEORGIA_HOST_CYCLE_PROFILE as CYCLE,GEORGIA_HOST_AUTOPAPA_PROFILE as AUTOPAPA,GEORGIA_HOST_AUTOPAPA_CYCLE_MODE,
  georgiaHostHash as hash} from '../../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
 import {parserSourceRoot} from '../../scripts/catalog-next/parser-source-storage.mjs';
 import {autoPapaHtml} from './georgia-saved-source-fixtures.mjs';
@@ -17,6 +17,11 @@ export const bindingDigest=value=>hash(Buffer.from(JSON.stringify(value)+'\n'));
 export function syntheticAutoPapaHostBinding(){const binding=syntheticHostBinding();
  Object.assign(binding,{workflow:AUTOPAPA.workflow,job:AUTOPAPA.job,operation:AUTOPAPA.operation});
  binding.invocation.markerPath=AUTOPAPA.marker;binding.files=binding.files.slice(0,3);return binding;
+}
+export function syntheticAutoPapaCycleBinding(){const binding=syntheticHostBinding();
+ Object.assign(binding,{version:2,captureMode:GEORGIA_HOST_AUTOPAPA_CYCLE_MODE,workflow:CYCLE.workflow,job:CYCLE.job,operation:CYCLE.operation,
+  invocation:{version:1,event:'schedule',sourceSha:binding.identity.revision,approvedSourceSha:binding.identity.revision,action:'cycle'}});
+ binding.files=binding.files.slice(0,3);return binding;
 }
 const acl=(owner='offline-owner')=>'<AccessControlPolicy><Owner><ID>'+owner+'</ID></Owner><AccessControlList><Grant>'
  +'<Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="CanonicalUser"><ID>'+owner+'</ID></Grantee>'
@@ -81,7 +86,7 @@ export async function hostNativeFixture(t,{profile='complete-source'}={}){
   'scripts/catalog-next/georgia-complete-source-entry.mjs','scripts/lib/readonly-marker-invocation.mjs',
   'docs/operations/regcloud-staging-known-hosts','package.json','package-lock.json',
   '.github/workflows/catalog-next-georgia-complete-source.yml']);
- if(profile==='cycle'){paths.add('.github/workflows/catalog-next-georgia-cycle.yml');paths.add('scripts/catalog-next/georgia-cycle-entry.mjs');}
+ if(profile==='cycle'||profile==='autopapa-cycle'){paths.add('.github/workflows/catalog-next-georgia-cycle.yml');paths.add('scripts/catalog-next/georgia-cycle-entry.mjs');}
  if(profile==='autopapa-source'){paths.add('.github/workflows/catalog-next-georgia-autopapa-source.yml');paths.add('scripts/catalog-next/georgia-autopapa-source-entry.mjs');}
  for(const name of paths){const target=path.join(root,name);await fs.mkdir(path.dirname(target),{recursive:true});
   await fs.copyFile(path.join(actual,name),target);}
@@ -99,7 +104,7 @@ export async function hostNativeFixture(t,{profile='complete-source'}={}){
  const environment={GITHUB_REPOSITORY:'jeep-jim/AvtoCena',GITHUB_REPOSITORY_ID:'1289722938',GITHUB_REF:'refs/heads/main',GITHUB_RUN_ATTEMPT:'1',
   GITHUB_RUN_ID:'909',GITHUB_SHA:revision,GITHUB_EVENT_NAME:'push',GITHUB_EVENT_PATH:event,GITHUB_JOB:'collect',GITHUB_WORKFLOW_REF:GEORGIA_HOST_WORKFLOW,RUNNER_TEMP:temp};
  let verify;
- if(profile==='cycle'){Object.assign(environment,{GITHUB_EVENT_NAME:'schedule',GITHUB_JOB:CYCLE.job,GITHUB_WORKFLOW_REF:CYCLE.workflow});
+ if(profile==='cycle'||profile==='autopapa-cycle'){Object.assign(environment,{GITHUB_EVENT_NAME:'schedule',GITHUB_JOB:CYCLE.job,GITHUB_WORKFLOW_REF:CYCLE.workflow});
   verify=(await import('../../scripts/catalog-next/georgia-cycle-entry.mjs')).verifyGeorgiaCycleInvocation;
  }else if(profile==='autopapa-source'){Object.assign(environment,{GITHUB_JOB:AUTOPAPA.job,GITHUB_WORKFLOW_REF:AUTOPAPA.workflow});
   verify=(await import('../../scripts/catalog-next/georgia-autopapa-source-entry.mjs')).verifyAutoPapaSourceInvocation;
@@ -119,7 +124,8 @@ export async function runGeorgiaRealAutoPapaHostFixture({queueBody,responses,sub
  const fs=await import('node:fs/promises'),path=await import('node:path'),os=await import('node:os'),{pathToFileURL}=await import('node:url');
  const {execFile}=await import('node:child_process'),{promisify}=await import('node:util'),{build}=await import('esbuild'),execute=promisify(execFile);
  assert.ok(queueBody instanceof Uint8Array);assert.ok(Array.isArray(responses)&&responses.length>0);
- assert.ok(['autopapa-source','complete-source','cycle'].includes(callerProfile));
+ assert.ok(['autopapa-source','complete-source','cycle','autopapa-cycle'].includes(callerProfile));
+ const autopapa=callerProfile==='autopapa-source'||callerProfile==='autopapa-cycle';
  assert.equal(typeof cycleLeaseRenewal,'boolean');
  assert.ok(handshakeOverride===null||['legacy','unknown'].includes(handshakeOverride));
  assert.ok(stopDuringWait===null||[3,4].includes(stopDuringWait.attempt)&&['owner','cancel'].includes(stopDuringWait.kind));
@@ -144,8 +150,8 @@ export async function runGeorgiaRealAutoPapaHostFixture({queueBody,responses,sub
   const pythonText=originals.get(pythonPath).toString();assert.equal(pythonText.split(actualHash).length,2);
   const python=Buffer.from(substituteQueueHash?pythonText.replace(actualHash,fixtureHash):pythonText),worker=Buffer.from(built.outputFiles[0].contents);
   const bodies=[Buffer.from('unused-node-pin'),worker,python];
-  if(callerProfile!=='autopapa-source')bodies.push(await fs.readFile(path.join(actual,'scripts/catalog-next/georgia-myauto-source-host.py')));
-  const binding=callerProfile==='autopapa-source'?syntheticAutoPapaHostBinding():syntheticHostBinding();
+  if(!autopapa)bodies.push(await fs.readFile(path.join(actual,'scripts/catalog-next/georgia-myauto-source-host.py')));
+  const binding=callerProfile==='autopapa-cycle'?syntheticAutoPapaCycleBinding():callerProfile==='autopapa-source'?syntheticAutoPapaHostBinding():syntheticHostBinding();
   if(callerProfile==='cycle')Object.assign(binding,{workflow:CYCLE.workflow,job:CYCLE.job,operation:CYCLE.operation,
    invocation:{version:1,event:'schedule',sourceSha:binding.identity.revision,approvedSourceSha:binding.identity.revision,action:'cycle'}});
   binding.files=binding.files.map((row,index)=>({...row,bytes:bodies[index].length,sha256:hash(bodies[index])}));
@@ -230,8 +236,8 @@ syncBuiltinESMExports();
 const f=hostCaptureFixture({pages:1}),pauses=[],stop=new AbortController();let leaseRenewals=0;
 Object.assign(f.args,{binding:config.binding,packageSha256:config.packageSha256,signal:stop.signal});
 delete f.args.openProvider;
-if(config.callerProfile==='autopapa-source')f.controls.sources.myauto_georgia_list.enabled=false;
-if(config.callerProfile==='cycle'){
+if(config.callerProfile==='autopapa-source'||config.callerProfile==='autopapa-cycle')f.controls.sources.myauto_georgia_list.enabled=false;
+if(config.callerProfile==='cycle'||config.callerProfile==='autopapa-cycle'){
  const model=parserMarketStateModel('georgia'),lease={version:1,kind:'georgia-lease-v1',market:'georgia',epoch:7,status:'held',owner:config.binding.identity,
   nonce:'fa'.repeat(16),expiresAt:new Date(f.time()+900000).toISOString()};
  f.objects.set(model.keys.lease,model.bytes(lease));f.args.cycleLease={owner:lease.owner,epoch:lease.epoch,nonce:lease.nonce};

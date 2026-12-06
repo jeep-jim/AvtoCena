@@ -84,11 +84,12 @@ function checkedResult(value,sealed,nativeChecks){
 export async function collectGeorgiaCompleteSourceOnHost({root,directory,identity,invocation,profile,privateKey,storageCredentials,cycleLease,
  assertNativeAuthority,onProgress=async()=>{},signal,budgetMs=GEORGIA_HOST_CAPTURE_MS,
  sealPackage=sealGeorgiaHostPackage,runHost=runGeorgiaHostSsh}={}){
- parserSourceRoot('georgia',identity);need(['complete-source','cycle','autopapa-source'].includes(profile)&&typeof assertNativeAuthority==='function'
+ parserSourceRoot('georgia',identity);need(['complete-source','cycle','autopapa-source','autopapa-cycle'].includes(profile)&&typeof assertNativeAuthority==='function'
   &&typeof onProgress==='function'&&exact(storageCredentials,['accessKeyId','secretAccessKey'])
   &&typeof storageCredentials.accessKeyId==='string'&&typeof storageCredentials.secretAccessKey==='string','collector_capability');
  need(same(await assertNativeAuthority(),invocation),'native_invocation');
- need(profile==='cycle'?cycleLease!==undefined:cycleLease===undefined,'cycle_lease_profile');
+ const cycle=profile==='cycle'||profile==='autopapa-cycle',autopapa=profile==='autopapa-source'||profile==='autopapa-cycle';
+ need(cycle?cycleLease!==undefined:cycleLease===undefined,'cycle_lease_profile');
  // Remove these explicitly supplied storage/SSH/GitHub secret variables while
  // starting the compiler. This is not a claim about every runner environment
  // variable. Existing caller values are restored before the caller resumes.
@@ -97,8 +98,9 @@ export async function collectGeorgiaCompleteSourceOnHost({root,directory,identit
  try{sealed=await sealPackage({root,directory,identity,invocation,profile,assertNativeAuthority});}
  finally{for(const [key,value]of hidden)process.env[key]=value;}
  need(same(sealed?.binding?.identity,identity)&&same(sealed.binding.invocation,invocation)
-  &&sealed.binding.workflow===(profile==='cycle'?GEORGIA_HOST_CYCLE_PROFILE.workflow:
-   profile==='autopapa-source'?GEORGIA_HOST_AUTOPAPA_PROFILE.workflow:GEORGIA_HOST_WORKFLOW),'sealed_caller');
+  &&sealed.binding.workflow===(cycle?GEORGIA_HOST_CYCLE_PROFILE.workflow:
+   profile==='autopapa-source'?GEORGIA_HOST_AUTOPAPA_PROFILE.workflow:GEORGIA_HOST_WORKFLOW)
+  &&sealed.binding.version===(profile==='autopapa-cycle'?2:1)&&georgiaHostIsAutoPapa(sealed.binding)===autopapa,'sealed_caller');
  const privateLease=validateGeorgiaHostCycleLease(sealed.binding,cycleLease);
  const proof={executionMode:'reg-host-worker-v1',packageSha256:sealed.packageSha256,sourceManifestSha256:sealed.binding.sourceManifestSha256,
   nodeVersion:sealed.binding.nodeVersion,nodeSha256:sealed.binding.files[0].sha256,bundleSha256:sealed.binding.files[1].sha256,

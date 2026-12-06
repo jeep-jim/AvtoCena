@@ -112,6 +112,7 @@ jobs:
           GEORGIA_LIVE_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-runtime-projection.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
           GEORGIA_LIVE_FLOW_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-flow-runtime.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-flow-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
           cd "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/georgia-local-reader.test.ts tests/georgia-composite-reader.test.ts
           node --import tsx tests/browser/georgia-local-reader.mjs
           cd "$GITHUB_WORKSPACE"
           node --input-type=module <<'JS'

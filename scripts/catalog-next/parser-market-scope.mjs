@@ -7,7 +7,7 @@ export const PARSER_GENERATION_FILES = Object.freeze([
   'RUNTIME_CONTEXT.json','SOURCE.json','NORMALIZED.json','PRICING_CONTEXT.tar.gz',
 ]);
 const ROUTES = Object.freeze({green:['green-stock','green-calculator','green-payment-rate'],
-  georgia:['myauto-list','myauto-detail','autopapa-list','autopapa-detail']});
+  georgia:['myauto-list','myauto-detail','autopapa-list','autopapa-detail','retained-myauto']});
 const GEORGIA_PROVIDERS = Object.freeze({autopapa_georgia_open:['autopapa-list','autopapa-detail'],myauto_georgia_list:['myauto-list','myauto-detail']});
 const positive = value => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 const need = (value,code) => {if (!value) throw Error('parser_market_scope_' + code);};

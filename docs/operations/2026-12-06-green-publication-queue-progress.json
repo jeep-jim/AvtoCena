@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "kind": "green-publication-queue-progress-v1",
+  "checkedAt": "2026-12-06T06:41:47Z",
+  "timezone": "Asia/Krasnoyarsk",
+  "china": {
+    "runId": 47597744314,
+    "jobId": 145921864649,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47597744314/job/145921864649",
+    "conclusion": "success",
+    "workflowCompletedAt": "2026-12-06T06:33:59Z",
+    "report": {
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "sourcePrepared": true,
+      "applicationBuilds": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "preparedGenerationId": "gen_china_47597744314_1",
+      "acceptedGenerationId": "gen_china_47597744314_1",
+      "sourceObservedAt": "2026-12-06T04:48:46.294Z",
+      "finishedAt": "2026-12-06T06:33:49.055Z",
+      "leaseReleased": true
+    },
+    "jobCompletedAt": "2026-12-06T06:33:58Z"
+  },
+  "code110": {
+    "runId": 47602099717,
+    "jobId": 145984142505,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47602099717/job/145984142505",
+    "headSha": "c4ec0f418586c50b2b457be6dbbf8bd62372401a",
+    "status": "in_progress",
+    "conclusion": null,
+    "workflowRunningAt": "2026-12-06T06:34:04Z",
+    "currentStep": "Verify complete Green observer flow on the exact B4 runtime",
+    "acceptedB4Observed": false,
+    "acceptedImageId": null,
+    "duplicateReleaseStarted": false,
+    "jobStartedAt": "2026-12-06T06:34:03Z",
+    "currentStepStartedAt": "2026-12-06T06:41:23Z"
+  },
+  "phaseIntervals": [
+    {
+      "phase": "refresh_complete_source_to_prepare_frozen_prices_and_indexes",
+      "startedAt": "2026-12-06T02:41:36.715Z",
+      "finishedAt": "2026-12-06T04:51:08.367Z",
+      "minutes": 129.53
+    },
+    {
+      "phase": "prepare_frozen_prices_and_indexes_to_generation_prepared",
+      "startedAt": "2026-12-06T04:51:08.367Z",
+      "finishedAt": "2026-12-06T05:30:21.816Z",
+      "minutes": 39.22
+    },
+    {
+      "phase": "save_private_generation_to_complete",
+      "startedAt": "2026-12-06T05:30:24.273Z",
+      "finishedAt": "2026-12-06T05:59:33.804Z",
+      "minutes": 29.16
+    },
+    {
+      "phase": "restore_runtime_generation_to_release_initializing",
+      "startedAt": "2026-12-06T05:59:37.782Z",
+      "finishedAt": "2026-12-06T06:11:31.648Z",
+      "minutes": 11.9
+    },
+    {
+      "phase": "release_initializing_to_candidate_checked",
+      "startedAt": "2026-12-06T06:11:31.648Z",
+      "finishedAt": "2026-12-06T06:31:59.515Z",
+      "minutes": 20.46
+    }
+  ],
+  "boundaries": {
+    "readOnly": true,
+    "sourceRequests": 0,
+    "storageWrites": 0,
+    "hostMutations": 0,
+    "workflowCancels": 0,
+    "workflowReruns": 0
+  }
+}

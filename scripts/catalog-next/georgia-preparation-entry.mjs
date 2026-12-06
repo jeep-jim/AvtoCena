@@ -7,7 +7,8 @@ import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {parserMarketScope} from './parser-market-scope.mjs';
 import {georgiaSavedSourceRoot} from './georgia-saved-source.mjs';
 import {createGeorgiaRuntimeReader} from './georgia-runtime-context.mjs';
-import {checkoutGeorgiaPricingRuntime,georgiaPricingRuntimeDirectory,readGeorgiaPreparationPlan,prepareGeorgiaPrivateGeneration,georgiaPreparationSourceRoots,GEORGIA_PREPARATION_SOURCE_IDS} from './georgia-native-prepare.mjs';
+import {checkoutGeorgiaPricingRuntime,georgiaPricingRuntimeDirectory,readGeorgiaPreparationPlan,prepareGeorgiaPrivateGeneration,georgiaPreparationSourceRoots,
+ GEORGIA_PREPARATION_SOURCE_IDS,isGeorgiaPreservingReference,georgiaSourceMatchesReference} from './georgia-native-prepare.mjs';
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 export const GEORGIA_PREPARATION_MARKER='.github/market-runs/catalog-next-georgia-preparation.json';
@@ -42,6 +43,7 @@ export async function runGeorgiaNativePreparation({root=ROOT,environment=process
  const invocation=verifyGeorgiaPreparationInvocation({root,environment}),plan=await readGeorgiaPreparationPlan(root);
  const owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
  need(plan.bootstrapSource!==null,'bootstrap_source_missing');
+ const enabledSourceIds=isGeorgiaPreservingReference(plan.bootstrapSource)?GEORGIA_PREPARATION_SOURCE_IDS.slice(0,1):GEORGIA_PREPARATION_SOURCE_IDS;
  const sourceRoots=georgiaPreparationSourceRoots(plan.bootstrapSource);
  const scope=parserMarketScope('georgia'),generationRoot=scope.generationRoot(owner),sourceRoot=sourceRoots[0];
  const report={version:1,kind:'georgia-native-private-preparation-v1',market:'georgia',invocation,owner,
@@ -59,8 +61,8 @@ export async function runGeorgiaNativePreparation({root=ROOT,environment=process
    // This one actual controls object authorizes this one boundary for both
    // sources. It is never retained as authority for a later operation.
    enabledScope=async()=>{const controls=validateCollectionControls(await original.readControls());
-    return GEORGIA_PREPARATION_SOURCE_IDS.every(id=>collectionEnabled(controls,id));};
-  }else enabledScope=async()=>{for(const id of GEORGIA_PREPARATION_SOURCE_IDS)if(await assertEnabled(id)===false)return false;return true;};
+    return enabledSourceIds.every(id=>collectionEnabled(controls,id));};
+  }else enabledScope=async()=>{for(const id of enabledSourceIds)if(await assertEnabled(id)===false)return false;return true;};
   const guard=async()=>{
    if(ownerFailure)throw ownerFailure;
    try{need(await enabledScope()!==false,'owner_disabled');return true;}catch(error){ownerFailure=error;throw error;}
@@ -96,7 +98,8 @@ export async function runGeorgiaNativePreparation({root=ROOT,environment=process
    &&result.reference.sourceRoot===sourceRoot&&result.reference.sourceReceiptSha256===plan.bootstrapSource.collectionSha256
    &&result.reference.runtimeSha===plan.runtimeSha&&same(result.reference.owner,owner)
    &&[result.reference.receiptSha256,result.reference.manifestSha256].every(value=>/^[a-f0-9]{64}$/.test(value??''))
-   &&result.manifest?.source?.marketCoverageComplete===true&&result.manifest?.minimumYear===2015
+   &&(isGeorgiaPreservingReference(plan.bootstrapSource)?georgiaSourceMatchesReference(result.manifest?.source,plan.bootstrapSource)
+    :result.manifest?.source?.marketCoverageComplete===true)&&result.manifest?.minimumYear===2015
    &&result.sourceRows===plan.bootstrapSource.sourceCount&&Number.isSafeInteger(result.rows)&&result.rows>=0&&result.rows<=result.sourceRows
    &&result.sourceObservedAt===plan.bootstrapSource.sourceObservedAt&&iso(result.pricingAsOf)
    &&result.reference.sourceObservedAt===result.sourceObservedAt&&result.reference.pricingAsOf===result.pricingAsOf,'prepared_result');

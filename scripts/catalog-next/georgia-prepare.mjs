@@ -29,9 +29,11 @@ const completeDependencies=['scripts/catalog-next/georgia-complete-source.mjs','
  'scripts/catalog-next/georgia-myauto-enums.mjs',
  'scripts/catalog-next/georgia-myauto-saved-source.mjs'];
 export async function georgiaNormalizerPins(sourceMode){
- need(['complete','provider'].includes(sourceMode),'source_mode');
+ need(['complete','provider','preserving'].includes(sourceMode),'source_mode');
  const pins=[];
- for(const file of [...controllerDependencies,...(sourceMode==='complete'?completeDependencies:[])].sort()){
+ for(const file of [...controllerDependencies,...(['complete','preserving'].includes(sourceMode)?completeDependencies:[]),
+  ...(sourceMode==='preserving'?['scripts/catalog-next/georgia-provider-preserving-source.mjs','scripts/catalog-next/georgia-provider-preserving-schema.mjs',
+   'scripts/catalog-next/georgia-retained-provider.mjs']:[])].sort()){
   const filename=path.join(ROOT,file),before=await fs.lstat(filename);
   need(before.isFile()&&!before.isSymbolicLink()&&before.nlink===1&&await fs.realpath(filename)===filename,'normalizer_file');
   const bytes=await fs.readFile(filename),after=await fs.lstat(filename);
@@ -92,19 +94,23 @@ export async function prepareGeorgiaSavedGeneration({sourceIdentity,sourceStorag
  onProgress=async()=>{},pricingTimeoutMs=300000,pricingBatchSize=256,sourceMode='complete'}={}){
  need(runtimeSha===GEORGIA_PRICING_RUNTIME_SHA&&runtimeTree===GEORGIA_PRICING_RUNTIME_TREE,'accepted_runtime');
  need(typeof assertAuthority==='function'&&typeof onProgress==='function'&&typeof readObject==='function'&&typeof requestFx==='function'
-  &&['complete','provider'].includes(sourceMode)&&(sourceMode!=='complete'||typeof openProviderStorage==='function')
+  &&['complete','provider','preserving'].includes(sourceMode)&&(!['complete','preserving'].includes(sourceMode)||typeof openProviderStorage==='function')
   &&Number.isSafeInteger(pricingBatchSize)&&pricingBatchSize>0&&Number.isSafeInteger(pricingTimeoutMs)&&pricingTimeoutMs>0,'capabilities');
  need(path.isAbsolute(outputDirectory)&&path.normalize(outputDirectory)===outputDirectory
   &&outputDirectory!==runtimeRoot&&!outputDirectory.startsWith(runtimeRoot+path.sep)
   &&await fs.realpath(path.dirname(outputDirectory))===path.dirname(outputDirectory),'directory');
  await assertAuthority();await inspectGeorgiaPricingRuntime({runtimeRoot,runtimeSha,runtimeTree});
  const normalizationInputs=await georgiaNormalizerPins(sourceMode);
+ const preserving=sourceMode==='preserving'?await import('./georgia-provider-preserving-source.mjs'):null;
  const full=sourceMode==='complete'?await import('./georgia-complete-source.mjs'):null;
  need(sourceMode!=='complete'||typeof full?.openCompleteGeorgiaPreparationSource==='function','complete_source_api');
  const sourceArguments={identity:sourceIdentity,storage:sourceStorage,expectedCollectionSha256:sourceCollectionSha,
-  ...(sourceMode==='complete'?{openProviderStorage}:{} )};
+  ...(['complete','preserving'].includes(sourceMode)?{openProviderStorage}:{} )};
  let source,ids,normalize;
- if(full){
+ if(preserving){
+  const opened=await preserving.openGeorgiaProviderPreservingPreparationSource(sourceArguments);
+  source=opened.source;ids=opened.sourceOfferIds;normalize=baseline=>opened.normalize(baseline);
+ }else if(full){
   const opened=await full.openCompleteGeorgiaPreparationSource(sourceArguments);
   source=opened.source;ids=opened.sourceOfferIds;normalize=baseline=>opened.normalize(baseline);
  }else{
@@ -114,7 +120,9 @@ export async function prepareGeorgiaSavedGeneration({sourceIdentity,sourceStorag
  }
  need(ids.length===source.sourceCount&&new Set(ids).size===ids.length,'source_reconciliation');
  const sourceDescriptor=georgiaSourceDescriptor(source),sourceSeal=digest(sourceDescriptor);
- need(sourceMode==='complete'?source.marketCoverageComplete===true:source.marketCoverageComplete===false,'source_mode');
+ need(sourceMode==='complete'?source.marketCoverageComplete===true:sourceMode==='preserving'
+  ?source.version===2&&source.assemblyComplete===true&&source.captureComplete===false&&source.marketCoverageComplete===false
+  :source.marketCoverageComplete===false,'source_mode');
  await fs.mkdir(outputDirectory,{mode:0o700});need(await fs.realpath(outputDirectory)===outputDirectory,'directory');
  const contextDirectory=path.join(outputDirectory,'pricing-context');
  const bundled=bundledInputs??await createGeorgiaBundledReader({runtimeRoot,runtimeSha,runtimeTree});

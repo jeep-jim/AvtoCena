@@ -3,6 +3,7 @@ import {gunzipSync} from 'node:zlib';
 import {parserMarketStateModel} from './parser-market-state.mjs';
 import {parserMarketScope,PARSER_GENERATION_FILES} from './parser-market-scope.mjs';
 import {PARSER_GC_WORKERS,runParserGcWorkPool} from './parser-market-gc-pool.mjs';
+import {isGeorgiaProviderPreservingSource,georgiaProviderPreservingDescriptor} from './georgia-provider-preserving-schema.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const need = (v,c) => { if (!v) throw Error('parser_gc_' + c); };
@@ -71,7 +72,9 @@ async function sourceInventoryObjects({storage,source,reference,assertUnreferenc
   }else{
     await assertUnreferenced();
     const verified=await readSourceInventory({storage,source,reference});
-    need(verified?.captureComplete===true&&Array.isArray(verified.objects),'source_inventory');
+    const preserving=market==='georgia'&&isGeorgiaProviderPreservingSource(source);
+    need((preserving?verified?.assemblyComplete===true&&verified.captureComplete===false&&verified.marketCoverageComplete===false
+      &&verified.sourceCount===source.sourceCount:verified?.captureComplete===true)&&Array.isArray(verified.objects),'source_inventory');
     const objects=verified.objects.map(row=>({key:row.key,etag:row.etag,bytes:row.bytes}))
       .sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
     value=checkedSourceInventory({version:1,kind:market+'-verified-source-inventory-v1',...binding,
@@ -132,9 +135,11 @@ async function retirementPlan({storage,reference,witness,assertUnreferenced,read
     }
   }
   const source = await packedSmallFile(storage,receipt.files.find(file => file.name === 'SOURCE.json'));
-  need(source?.version===1&&source.kind===market+'-generation-source-v1'&&source.market===market
+  const preserving=market==='georgia'&&isGeorgiaProviderPreservingSource(source);
+  if(preserving)georgiaProviderPreservingDescriptor(source);
+  need((preserving||source?.version===1&&source.kind===market+'-generation-source-v1'&&source.captureComplete===true)&&source.market===market
     &&source.sourceRoot===reference.sourceRoot&&source.sourceCollectionSha===reference.sourceReceiptSha256
-    &&source.sourceObservedAt===reference.sourceObservedAt&&source.captureComplete===true,'source_binding');
+    &&source.sourceObservedAt===reference.sourceObservedAt,'source_binding');
   const sourceObjects=await sourceInventoryObjects({storage,source,reference,assertUnreferenced,readSourceInventory});
   const generationObjects=await storage.list(root);
   need(generationObjects.length === expected.size && generationObjects.every(row => expected.get(row.key) === row.size),'generation_inventory');

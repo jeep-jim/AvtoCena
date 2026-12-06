@@ -33,6 +33,7 @@ jobs:
             tests/catalog-next-georgia-runtime-context.test.mjs \
             tests/catalog-next-georgia-query-index.test.mjs \
             tests/catalog-next-georgia-generation.test.mjs \
+            tests/catalog-next-georgia-provider-preserving-source.test.mjs \
             tests/catalog-next-georgia-native-prepare.test.mjs \
             tests/catalog-next-georgia-pricing-session.test.mjs \
             tests/catalog-next-georgia-preparation-entry.test.mjs

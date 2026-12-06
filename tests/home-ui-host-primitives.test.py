@@ -12,6 +12,7 @@ import unittest
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
+GATE_ROOT = ROOT / 'tests/fixtures/home-ui-gates-20261124'
 
 
 def load(name, path):
@@ -347,7 +348,7 @@ class HostPrimitiveTests(unittest.TestCase):
             self.assertEqual(target.read_bytes(), raw)
 
     def test_full_server_runner_preserves_exact_programs_baseline_routes_and_phases(self):
-        baseline = json.loads((ROOT / 'docs/operations/2026-11-11-accepted-speed-baseline.json').read_text())
+        baseline = json.loads((GATE_ROOT / 'docs/operations/2026-11-11-accepted-speed-baseline.json').read_text())
         routes = list(dict.fromkeys(row['path'] for row in baseline['samples']))
         rows = [{'performanceGate': period, 'path': route, 'functionalPassed': True}
                 for route in routes for period in ('warm', 'after_ttl', 'after_directory_ttl')]
@@ -358,16 +359,16 @@ class HostPrimitiveTests(unittest.TestCase):
             calls.append((args, kwargs))
             return types.SimpleNamespace(returncode=0, stdout=b'\n'.join(host.json_bytes(row) for row in rows))
         with mock.patch.object(host, 'regular', side_effect=lambda path, **_: (Path(path).read_bytes(), None)):
-            result = host.run_full_server_gate(ROOT, NONCE, 'private', execute)
+            result = host.run_full_server_gate(GATE_ROOT, NONCE, 'private', execute)
             self.assertEqual(len(result['phases']), 51)
             self.assertEqual(calls[0][0][-2:], ['http://127.0.0.1:3003', host.SOURCE])
             self.assertEqual(calls[0][1]['env']['AVTOCENA_RELEASE_MARKETS'], '')
             self.assertEqual(calls[0][1]['env']['AVTOCENA_SPEED_BASELINE_MODE'], 'enforce')
-            host.run_full_server_gate(ROOT, NONCE, 'public', execute)
+            host.run_full_server_gate(GATE_ROOT, NONCE, 'public', execute)
             self.assertEqual(calls[-1][0][-2], 'https://avtocena.com')
             rows.pop(0)
             with self.assertRaisesRegex(host.HostError, 'server_coverage'):
-                host.run_full_server_gate(ROOT, NONCE, 'private', execute)
+                host.run_full_server_gate(GATE_ROOT, NONCE, 'private', execute)
 
     def test_unpinned_shared_gate_is_rejected_before_execution(self):
         def changed_gate(path, **_):
@@ -378,7 +379,7 @@ class HostPrimitiveTests(unittest.TestCase):
         execute = mock.Mock()
         with mock.patch.object(host, 'regular', side_effect=changed_gate):
             with self.assertRaisesRegex(host.HostError, 'server_gate_source'):
-                host.run_full_server_gate(ROOT, NONCE, 'private', execute)
+                host.run_full_server_gate(GATE_ROOT, NONCE, 'private', execute)
             execute.assert_not_called()
 
     def test_loopback_home_uses_real_ssh_peer_for_japanese_market_count(self):

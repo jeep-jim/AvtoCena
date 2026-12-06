@@ -13,6 +13,8 @@ import {collectGeorgiaSavedSource,georgiaSavedSourceRoot} from '../scripts/catal
 import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
 import {myAutoJson,myAutoRow} from './helpers/georgia-myauto-source-fixture.mjs';
 import {collectCompleteGeorgiaSavedSource} from '../scripts/catalog-next/georgia-complete-source.mjs';
+import {assembleGeorgiaProviderPreservingSource} from '../scripts/catalog-next/georgia-provider-preserving-source.mjs';
+import {preservingFixture} from './helpers/georgia-preserving-source-fixture.mjs';
 import {georgiaInputFixture,georgiaInputAt,georgiaSourceAt,hash,json,syntheticCbrXml,sourceId,georgiaTestSources,georgiaTestEncyclopedia}
  from './helpers/georgia-pricing-input-fixture.mjs';
 
@@ -127,6 +129,28 @@ test('complete production provider adapters reach actual1d preparation with exac
  assert.deepEqual([...sourcePages.values()],[2,2]);
  for(const name of ['georgia-myauto-json.mjs','georgia-myauto-enums.mjs'])
   assert.ok(result.normalizationInputs.some(pin=>pin.file.endsWith('/'+name)));
+});
+
+test('retained published MyAuto and a fresh complete AutoPapa reach the sealed actual1d pricing runtime as separate coverage',async t=>{
+ const inputs=await georgiaInputFixture(t,{offers:[],includeManual:false}),f=await preservingFixture({observedAt:georgiaSourceAt});
+ const source=await assembleGeorgiaProviderPreservingSource(f.args);let fxCalls=0,tick=Date.parse(georgiaInputAt);
+ const before=[...f.storage.objects,...f.provider.objects].map(([key,bytes])=>[key,hash(bytes)]);
+ const result=await prepareGeorgiaSavedGeneration({sourceIdentity:f.owner,sourceStorage:f.storage,sourceCollectionSha:source.collection.sha256,
+  sourceMode:'preserving',openProviderStorage:f.args.openProviderStorage,runtimeRoot,runtimeSha:GEORGIA_PRICING_RUNTIME_SHA,
+  runtimeTree:GEORGIA_PRICING_RUNTIME_TREE,encyclopedia:georgiaTestEncyclopedia,
+  outputDirectory:path.join(inputs.parent,'preserving-prepared'),generationId:'gen_georgia_915_1',
+  readObject:inputs.readObject,bundledInputs:inputs.bundled,now:()=>new Date(tick++).toISOString(),pricingBatchSize:2,assertAuthority:async()=>true,
+  requestFx:async()=>{fxCalls++;return new Response(syntheticCbrXml,{headers:{'content-type':'application/xml'}});}});
+ assert.equal(result.source.version,2);assert.equal(result.source.assemblyComplete,true);assert.equal(result.source.captureComplete,false);
+ assert.equal(result.source.marketCoverageComplete,false);assert.equal(result.normalizedSnapshot.sourceCount,2);
+ assert.deepEqual(result.normalizedSnapshot.items.find(row=>row.sourceId==='myauto_georgia_list'),f.original);
+ assert.equal(result.generation.manifest.source.providers[1].sourceObservedAt,f.original.operational.savedSourceObservedAt);
+ assert.equal(result.generation.reconciliation.sourceRawRows,1);assert.equal(result.generation.reconciliation.retainedInputRows,1);
+ assert.equal(result.generation.reconciliation.allInputRowsAccountedFor,true);assert.equal(fxCalls,1);assert.equal(result.sourceRequests,0);
+ assert.deepEqual([...f.storage.objects,...f.provider.objects].map(([key,bytes])=>[key,hash(bytes)]),before);
+ for(const name of ['georgia-provider-preserving-source.mjs','georgia-provider-preserving-schema.mjs','georgia-retained-provider.mjs'])
+  assert.ok(result.normalizationInputs.some(pin=>pin.file.endsWith('/'+name)));
+ await openGeorgiaPricingContext({directory:result.paths.pricingContext,runtimeRoot,expectedReceiptSha256:result.context.receiptSha256});
 });
 
 test('actual exact1d Git knowledge, including all legacy model chunks, materializes and seals without missing-data fallbacks',async t=>{

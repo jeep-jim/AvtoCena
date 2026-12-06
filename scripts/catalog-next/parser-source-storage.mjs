@@ -2,7 +2,7 @@ import {signRawGcS3Request} from '../lib/catalog-raw-gc-s3.mjs';
 import {privateOwnerAcl,nonGrantingPolicy} from './private-storage.mjs';
 const MARKETS = Object.freeze({
   green:Object.freeze(['green-stock','green-calculator','green-payment-rate']),
-  georgia:Object.freeze(['myauto-list','myauto-detail','autopapa-list','autopapa-detail']),
+  georgia:Object.freeze(['myauto-list','myauto-detail','autopapa-list','autopapa-detail','retained-myauto']),
 });
 const GEORGIA_PROVIDER_ROUTES = Object.freeze({
   autopapa_georgia_open:Object.freeze(['autopapa-list','autopapa-detail']),

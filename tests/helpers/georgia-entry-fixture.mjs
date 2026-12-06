@@ -189,6 +189,6 @@ export async function georgiaEntryFixture(t,{bootstrap=true,ageHours=0,operation
   readSourceInventory:loaded.inventory.georgiaSavedSourceInventory};
  events.length=0;
  return {...loaded,temporary,root,environment,plan,preparationPlan,prior,initialSource,storage,objects,events,deleted,retired,state,model,scope,references,deps,hooks,
-  archive,seed:()=>accept(prior.reference),setEnabled:value=>{enabled=value;},setPrivacy:value=>{privacy=value;},setRuntime:value=>{runtime=value;},
+  archive,seed:()=>accept(prior.reference),seedReference:accept,setEnabled:value=>{enabled=value;},setPrivacy:value=>{privacy=value;},setRuntime:value=>{runtime=value;},
   pointer:()=>structuredClone(pointer)};
 }

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "kind": "georgia-retained-baseline-native-evidence-v1",
+  "timezone": "Asia/Krasnoyarsk",
+  "native": {
+    "runId": 47618679845,
+    "attempt": 1,
+    "headSha": "d61ca806705860c61411f8822162abf38399d240",
+    "conclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47618679845",
+    "completedAtUtc": "2026-12-06T06:36:22Z",
+    "jobId": 145984566662
+  },
+  "report": {
+    "version": 1,
+    "kind": "georgia-retained-myauto-availability-v1",
+    "checkedAt": "2026-12-06T06:36:18.441Z",
+    "sourceId": "myauto_georgia_list",
+    "completed": true,
+    "privateBucketVerified": true,
+    "baselineStable": true,
+    "publishedManifestPresent": true,
+    "publishedGeorgiaPresent": true,
+    "internalProviderPresent": false,
+    "publishedGeorgiaRows": 1123,
+    "publishedProviderRows": 0,
+    "internalProviderRows": 0,
+    "publishedProviderMissingInternal": 0,
+    "publishedMarketUpdatedAt": "2026-11-13T22:57:29.333Z",
+    "internalProviderUpdatedAt": null,
+    "providerObservedAt": null,
+    "publishedManifestSha256": "17fcd02fab7d01f97f97b62f894f478bf1e35cc2797b0e659c2d33d5463f94f2",
+    "internalManifestSha256": "723424650c2f494affb338a720de5cc50e9d04461869afa5840ef4aaeca25c06",
+    "publishedMarketEntrySha256": "e2cc9d4d1722e907fc4b3994f2af21eaf005a964b24a7b1587fb2c2a1c9dcc84",
+    "retainedRowsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "objectInventorySha256": "d8f55cad147acb268471445fac897c16d374fc61f4e1ab263abb30f1b907f8c8",
+    "objectCount": 5,
+    "availability": "published_provider_empty",
+    "completeUpstreamSourceProven": false,
+    "publicationAuthority": false,
+    "withdrawalAuthority": false,
+    "storageWrites": 0,
+    "sourceRequests": 0,
+    "officialFxRequests": 0,
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "d61ca806705860c61411f8822162abf38399d240",
+      "approvedSourceSha": "8c851f215e8df7a7b5b0211d4744d1e899f5f665",
+      "markerPath": ".github/market-runs/georgia-retained-provider-readonly.json"
+    },
+    "storageGetRequests": 24
+  },
+  "interpretation": {
+    "publishedMyAutoRowsProven": 0,
+    "publishedGeorgiaRowsProven": 1123,
+    "publishedProviderEmptyProven": true,
+    "missingManifestTreatedAsEmpty": false,
+    "upstreamMyAutoCompletenessClaimed": false,
+    "generationPublishedByThisRun": false
+  }
+}

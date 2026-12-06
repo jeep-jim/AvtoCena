@@ -10,18 +10,28 @@ import {runGeorgiaHostCapture,createGeorgiaHostRegFetch,openGeorgiaLocalProvider
 import {collectGeorgiaCompleteSourceOnHost,runGeorgiaAutoPapaSourceOnHost,georgiaAutoPapaReuseObservation}
  from '../scripts/catalog-next/georgia-complete-source-host-controller.mjs';
 import {sealGeorgiaHostPackage} from '../scripts/catalog-next/georgia-complete-source-host-package.mjs';
-import {GEORGIA_HOST_AUTOPAPA_PROFILE as PROFILE,GEORGIA_HOST_SOURCE_IDS as IDS,validateGeorgiaHostBinding,validateGeorgiaHostComplete,
+import {GEORGIA_HOST_AUTOPAPA_PROFILE as PROFILE,GEORGIA_HOST_CYCLE_PROFILE as CYCLE,GEORGIA_HOST_SOURCE_IDS as IDS,validateGeorgiaHostBinding,validateGeorgiaHostComplete,
  georgiaHostHash as hash} from '../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
+import {GEORGIA_HOST_LEASE_KEY,validateGeorgiaHostCycleLease} from '../scripts/catalog-next/georgia-complete-source-host-lease.mjs';
+import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
 import {verifyAutoPapaSourceInvocation} from '../scripts/catalog-next/georgia-autopapa-source-entry.mjs';
 import {parserSourceRoot,parserProviderSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
 import {AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256,AUTOPAPA_PROVIDER_SCOPE_SHA256} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
 import {AUTOPAPA_QUEUE_FULL_RETRY_POLICY} from '../scripts/catalog-next/georgia-provider-capture.mjs';
-import {hostCaptureFixture,hostNativeFixture,syntheticAutoPapaHostBinding,bindingDigest,runGeorgiaRealAutoPapaHostFixture} from './helpers/georgia-host-source-fixture.mjs';
+import {hostCaptureFixture,hostNativeFixture,syntheticAutoPapaHostBinding,syntheticAutoPapaCycleBinding,syntheticHostBinding,bindingDigest,runGeorgiaRealAutoPapaHostFixture} from './helpers/georgia-host-source-fixture.mjs';
 import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
 
 function fixture(options){const f=hostCaptureFixture(options),binding=syntheticAutoPapaHostBinding();
  Object.assign(f.binding,binding);f.packageSha256=bindingDigest(f.binding);f.args.packageSha256=f.packageSha256;
  f.controls.sources[IDS[1]].enabled=false;return f;
+}
+function cycleFixture(){const f=fixture({pages:1});Object.assign(f.binding,syntheticAutoPapaCycleBinding());
+ f.packageSha256=bindingDigest(f.binding);f.args.packageSha256=f.packageSha256;
+ f.held={version:1,kind:'georgia-lease-v1',market:'georgia',epoch:7,status:'held',owner:structuredClone(f.binding.identity),
+  nonce:'fa'.repeat(16),expiresAt:new Date(f.time()+900000).toISOString()};
+ f.args.cycleLease={owner:structuredClone(f.held.owner),epoch:f.held.epoch,nonce:f.held.nonce};
+ f.objects.set(GEORGIA_HOST_LEASE_KEY,parserMarketStateModel('georgia').bytes(f.held));
+ f.args.nativeAuthority=async()=>{f.events.push({kind:'native'});return {checkedAt:f.args.now()};};return f;
 }
 const cleanup={workerExited:true,descendantsReaped:true,temporaryDirectoryRemoved:true};
 function remoteArgs(f,value){return {root:process.cwd(),directory:'/explicit-offline-unused',identity:f.binding.identity,invocation:f.binding.invocation,
@@ -177,6 +187,70 @@ test('AutoPapa package rejects mixed workflow/marker/operation bindings and addi
   b=>b.files.push({name:'myauto.py',bytes:1,sha256:'4'.repeat(64)}),b=>b.invocation.approvedSourceSha=b.identity.revision]){
   const bad=structuredClone(binding);change(bad);assert.throws(()=>validateGeorgiaHostBinding(bad),/georgia_host_source_/);
  }
+});
+
+test('AutoPapa cycle v2 binds only the existing cycle invocation, three files, exact mode and a mandatory owned lease',()=>{
+ const binding=syntheticAutoPapaCycleBinding(),pin={owner:binding.identity,epoch:7,nonce:'fa'.repeat(16)};
+ assert.equal(validateGeorgiaHostBinding(binding),binding);assert.deepEqual(validateGeorgiaHostCycleLease(binding,pin),pin);
+ for(const event of ['schedule','workflow_dispatch','push']){
+  const b=structuredClone(binding);b.invocation={version:1,event,sourceSha:b.identity.revision,approvedSourceSha:event==='push'?'a'.repeat(40):b.identity.revision,
+   ...(event==='schedule'?{}:{markerPath:event==='push'?CYCLE.marker:null}),action:'cycle'};
+  assert.equal(validateGeorgiaHostBinding(b),b);
+ }
+ for(const change of [b=>b.version=1,b=>b.version=3,b=>b.captureMode='full',b=>delete b.captureMode,
+  b=>b.workflow=PROFILE.workflow,b=>b.job='collect',b=>b.operation=PROFILE.operation,b=>b.invocation.action='finalize',
+  b=>b.invocation.approvedSourceSha='a'.repeat(40),b=>b.files=syntheticHostBinding().files]){
+  const bad=structuredClone(binding);change(bad);assert.throws(()=>validateGeorgiaHostBinding(bad),/georgia_host_source_/);
+ }
+ for(const bad of [undefined,{...pin,owner:{...pin.owner,runId:'910'}},{...pin,epoch:0}])
+  assert.throws(()=>validateGeorgiaHostCycleLease(binding,bad),/cycle_lease/);
+});
+
+test('AutoPapa cycle capability grants only the exact lease read and AutoPapa archive, with no MyAuto nonce or program',async()=>{
+ const f=cycleFixture(),binding=f.binding,root=parserSourceRoot('georgia',binding.identity),own=parserProviderSourceRoot('georgia',binding.identity,IDS[0]);
+ const prefix='https://s3.regru.cloud/avtocena-staging-8120751/migration-staging/full-20261011/';let calls=0,sent=0,spawned=0;
+ const request=createGeorgiaHostRegFetch({binding,identity:binding.identity,cycleLease:f.args.cycleLease,fetcher:async()=>{calls++;return new Response('x');}});
+ for(const key of [GEORGIA_HOST_LEASE_KEY,own+'raw/autopapa-list/1.bin'])await request(prefix+key,{method:'GET',headers:{},redirect:'error'});
+ const body=Buffer.from('x'),headers={'if-none-match':'*','x-amz-acl':'private','content-type':'application/octet-stream','x-amz-content-sha256':hash(body)};
+ for(const key of [root+'collection.json',root+'invocation.json',parserProviderSourceRoot('georgia',binding.identity,IDS[1])+'raw/myauto-list/1.bin',
+  GEORGIA_HOST_LEASE_KEY.replace('lease.json','accepted.json'),GEORGIA_HOST_LEASE_KEY.replace('lease.json','intent.json')])
+  for(const method of ['GET','PUT'])await assert.rejects(request(prefix+key,{method,headers,body:method==='PUT'?body:undefined,redirect:'error'}),/georgia_host_source_/);
+ await assert.rejects(request(prefix+GEORGIA_HOST_LEASE_KEY,{method:'PUT',headers,body,redirect:'error'}),/reg_lease/);assert.equal(calls,2);
+ const authority=new GeorgiaHostWorkerAuthority({binding,identity:binding.identity,packageSha256:f.packageSha256,send:()=>sent++});
+ await assert.rejects(authority.verify(IDS[1]),/native_sequence/);assert.equal(sent,0);
+ await assert.rejects(openGeorgiaLocalProvider({binding,sourceId:IDS[1],spawnImpl:()=>spawned++}),/provider_scope/);assert.equal(spawned,0);
+});
+
+test('AutoPapa cycle controller requires its sealed v2 mode and preserves provider-only proof plus one lease check per ACK',async()=>{
+ const f=cycleFixture(),value=await runGeorgiaHostCapture(f.args),args={...remoteArgs(f,value),profile:'autopapa-cycle',cycleLease:f.args.cycleLease};
+ assert.equal(value.passed,true,JSON.stringify(value));const result=await collectGeorgiaCompleteSourceOnHost(args);
+ assert.equal(result.providerSessions,1);assert.deepEqual(Object.keys(result.providerProgramSha256),[IDS[0]]);
+ assert.equal(result.source.marketCoverageComplete,false);assert.equal(result.source.sourceCompleteness,false);
+ assert.equal(result.source.captureComplete,true);assert.deepEqual(result.sourceRoots,[result.source.sourceRoot]);
+ assert.equal(result.cycleLeaseChecks,value.timing.nativeChecks.count);assert.ok(result.cycleLeaseChecks>0);
+ assert.equal(JSON.stringify(result).includes(f.held.nonce),false);
+ assert.throws(()=>validateGeorgiaHostComplete(result.source,result.inventory,f.binding.identity),/complete_result/);
+ for(const patch of [{profile:'cycle'},{cycleLease:undefined}])await assert.rejects(collectGeorgiaCompleteSourceOnHost({...args,...patch}),/sealed_caller|cycle_lease_profile/);
+ const full=syntheticHostBinding();Object.assign(full,{workflow:CYCLE.workflow,job:CYCLE.job,operation:CYCLE.operation,invocation:f.binding.invocation});
+ await assert.rejects(collectGeorgiaCompleteSourceOnHost({...args,sealPackage:async()=>({binding:full}),runHost:()=>assert.fail('mixed full binding cannot start')}),/sealed_caller/);
+ const bad={...value,cycleLeaseChecks:value.cycleLeaseChecks-1};
+ await assert.rejects(collectGeorgiaCompleteSourceOnHost({...args,runHost:async()=>({value:bad,cleanup,nativeChecks:value.timing.nativeChecks.count})}),/complete_lease_checks/);
+});
+
+test('actual scheduled AutoPapa-only package seals v2 mode, cycle code and three executables without MyAuto program',async t=>{
+ const f=await hostNativeFixture(t,{profile:'autopapa-cycle'}),sealed=await sealGeorgiaHostPackage({...f,profile:'autopapa-cycle'});
+ assert.equal(sealed.binding.version,2);assert.equal(sealed.binding.captureMode,'autopapa-only-v1');assert.equal(sealed.binding.workflow,CYCLE.workflow);
+ assert.equal(sealed.binding.job,'cycle');assert.equal(sealed.binding.invocation.event,'schedule');
+ assert.deepEqual(sealed.binding.files.map(row=>row.name),['node','worker.mjs','autopapa.py']);assert.equal(sealed.paths.length,3);
+ assert.ok(sealed.sourceFiles.some(row=>row.path==='scripts/catalog-next/georgia-cycle-entry.mjs'));
+ assert.ok(sealed.sourceFiles.some(row=>row.path==='.github/workflows/catalog-next-georgia-cycle.yml'));
+ assert.equal(sealed.sourceFiles.some(row=>row.path==='scripts/catalog-next/georgia-myauto-source-host.py'),false);
+ const runtime=await import(pathToFileURL(sealed.paths[1]).href),capture=cycleFixture();
+ capture.held.owner=structuredClone(f.identity);capture.args.cycleLease.owner=structuredClone(f.identity);
+ capture.objects.set(GEORGIA_HOST_LEASE_KEY,parserMarketStateModel('georgia').bytes(capture.held));
+ const report=await runtime.runGeorgiaHostCapture({...capture.args,binding:sealed.binding,packageSha256:sealed.packageSha256});
+ assert.equal(report.passed,true,JSON.stringify(report));assert.equal(report.marketCoverageComplete,false);assert.equal(report.myautoRequests,0);
+ assert.equal(report.providerSessions,1);assert.equal(report.cycleLeaseChecks,report.timing.nativeChecks.count);assert.ok(report.cycleLeaseChecks>0);
 });
 
 test('native provider entry checks only Georgia/AutoPapa at both boundaries and exposes age without granting adoption',async t=>{
@@ -362,6 +436,30 @@ test('actual complete/cycle callers use the aligned queue profile through five r
  });
 });
 
+test('actual AutoPapa-only cycle retries five times under its renewed lease and returns a replayed incomplete market proof',async()=>{
+ const f=await realQueue({callerProfile:'autopapa-cycle'}),r=f.report;assert.equal(r.passed,true,JSON.stringify(r));
+ assert.equal(r.captureComplete,true);assert.equal(r.marketCoverageComplete,false);assert.equal(r.sourceCompleteness,false);
+ assert.equal(r.publicationAuthority,false);assert.equal(r.withdrawalAuthority,false);assert.equal(r.deletionAuthority,false);
+ assert.equal(r.myautoRequests,0);assert.equal(r.providerSessions,1);assert.equal(r.sourceRequests,5);assert.equal(r.pageCount,1);assert.equal(r.sourceCount,1);
+ assert.equal(r.verifiedSourceObjects,12);assert.equal(r.timing.source[IDS[1]].count,0);
+ assert.deepEqual(f.httpEvents.map(row=>[row.sourceId,row.monotonicSeconds]),[0,30,120,420,1020].map(seconds=>[IDS[0],seconds]));
+ assert.equal(f.spawned.length,1);assert.deepEqual(f.spawned[0].originalProfileArgs,['--retry-profile=autopapa-exact-queue-full-v1']);
+ assert.equal(f.spawned[0].closed,true);assert.equal(f.spawned[0].exitCode,0);assert.deepEqual(f.cleanupFallbacks,[]);
+ assert.equal(f.leaseRenewals,1);assert.ok(r.cycleLeaseChecks>0);assert.equal(r.cycleLeaseChecks,r.timing.nativeChecks.count);
+ assert.equal(r.timing.reg.byOperation.leaseBody.count,r.cycleLeaseChecks);
+ assert.equal(r.timing.reg.byOperation.leaseAcl.count,r.cycleLeaseChecks);
+ const root=parserProviderSourceRoot('georgia',r.identity,IDS[0]),aggregate=parserSourceRoot('georgia',r.identity);
+ assert.equal(f.objects.some(row=>row.key===aggregate+'collection.json'||row.key===aggregate+'invocation.json'),false);
+ assert.ok(f.objects.every(row=>row.key===GEORGIA_HOST_LEASE_KEY||row.key.startsWith(root)));
+ const sealedAt=f.events.findIndex(row=>row.kind==='put'&&row.key===root+'collection.json');assert.ok(sealedAt>0);
+ for(let sequence=1;sequence<=5;sequence++)for(const tail of ['raw/autopapa-list/'+sequence+'.bin','response-receipts/autopapa-list/'+sequence+'.json']){
+  assert.ok(f.events.slice(sealedAt+1).some(row=>row.kind==='acl'&&row.key===root+tail));
+  assert.ok(f.events.slice(sealedAt+1).some(row=>row.kind==='read'&&row.key===root+tail));
+ }
+ assert.equal(f.events.some(row=>row.kind==='put'&&row.key===GEORGIA_HOST_LEASE_KEY),false);
+ assert.throws(()=>validateGeorgiaHostComplete(r.capture.source,r.capture.inventory,r.identity),/complete_result/);
+});
+
 test('full/cycle queue handling keeps generic three attempts and stops refusal/challenge without publishing an aggregate',async t=>{
  const cases=[
   ['queue_exhausted',Array.from({length:5},()=>({status:503}))],
@@ -370,7 +468,7 @@ test('full/cycle queue handling keeps generic three attempts and stops refusal/c
   ['401',[{status:401}]],['403',[{status:403}]],['challenge',[{status:503,body:Buffer.from('captcha')}]],
   ['mixed_fourth',[...Array.from({length:3},()=>({status:503})),{status:502}]],
  ];
- for(const callerProfile of ['complete-source','cycle'])for(const [name,responses]of cases)await t.test(callerProfile+'_'+name,async()=>{
+ for(const callerProfile of ['complete-source','cycle','autopapa-cycle'])for(const [name,responses]of cases)await t.test(callerProfile+'_'+name,async()=>{
   const f=await realQueue({callerProfile,responses}),r=f.report;
   assert.equal(r.passed,false);assert.equal(r.errorCode,'georgia_provider_capture_http_status');
   assert.equal(f.httpEvents.filter(row=>row.sourceId===IDS[0]).length,responses.length);
@@ -383,7 +481,7 @@ test('full/cycle queue handling keeps generic three attempts and stops refusal/c
 });
 
 test('full/cycle long waits preserve owner and cancellation boundaries before the next provider or immutable write',async t=>{
- for(const callerProfile of ['complete-source','cycle'])for(const [attempt,kind]of [[3,'owner'],[4,'cancel']])await t.test(callerProfile+'_'+kind,async()=>{
+ for(const callerProfile of ['complete-source','cycle','autopapa-cycle'])for(const [attempt,kind]of [[3,'owner'],[4,'cancel']])await t.test(callerProfile+'_'+kind,async()=>{
   const f=await realQueue({callerProfile,stopDuringWait:{attempt,kind}}),r=f.report;
   assert.equal(r.passed,false);assert.equal(r.errorCode,kind==='owner'?'georgia_host_source_owner_disabled':'georgia_host_source_cancelled');
   assert.equal(f.httpEvents.filter(row=>row.sourceId===IDS[0]).length,attempt);assert.ok(f.stoppedAt!==null);
@@ -393,10 +491,12 @@ test('full/cycle long waits preserve owner and cancellation boundaries before th
  });
 });
 
-test('scheduled retry does not outlive an expired lease when the separate runner stops renewing it',async()=>{
- const f=await realQueue({callerProfile:'cycle',cycleLeaseRenewal:false}),r=f.report;
+test('scheduled retry does not outlive an expired lease when the separate runner stops renewing it',async t=>{
+ for(const callerProfile of ['cycle','autopapa-cycle'])await t.test(callerProfile,async()=>{
+ const f=await realQueue({callerProfile,cycleLeaseRenewal:false}),r=f.report;
  assert.equal(r.passed,false);assert.equal(r.errorCode,'georgia_host_source_cycle_lease_expired');
  assert.equal(f.httpEvents.filter(row=>row.sourceId===IDS[0]).length,4);assert.equal(f.leaseRenewals,0);
  assert.equal(f.objects.some(row=>row.key===parserSourceRoot('georgia',r.identity)+'collection.json'),false);
  assert.ok(f.spawned.every(row=>row.closed));assert.deepEqual(f.cleanupFallbacks,[]);
+ });
 });

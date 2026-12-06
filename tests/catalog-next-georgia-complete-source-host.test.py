@@ -4,6 +4,7 @@ The test bundle performs no source/storage/network operation. Its stubborn
 child makes EOF, signal, and deadline cleanup observable at the OS boundary.
 """
 import hashlib
+import copy
 import importlib.util
 import json
 import os
@@ -40,6 +41,14 @@ def binding_for(bodies):
             "nodeVersion": host.NODE_VERSION, "sourceManifestSha256": "c" * 64,
             "files": [{"name": name, "bytes": len(body), "sha256": sha(body)}
                       for name, body in zip(host.NAMES, bodies)]}
+
+
+def autopapa_cycle_binding(binding):
+    revision = binding["identity"]["revision"]
+    return {**binding, "version": 2, "captureMode": "autopapa-only-v1", "workflow": host.CYCLE_WORKFLOW,
+            "job": "cycle", "operation": host.CYCLE_OPERATION, "files": binding["files"][:3],
+            "invocation": {"version": 1, "event": "schedule", "sourceSha": revision,
+                           "approvedSourceSha": revision, "action": "cycle"}}
 
 
 class ContractTests(unittest.TestCase):
@@ -120,6 +129,32 @@ class ContractTests(unittest.TestCase):
         with self.assertRaises(host.SourceError):
             host.authority_request({**request, "sourceId": host.IDS[1]}, value, package, 0, set())
 
+    def test_autopapa_cycle_has_strict_v2_mode_three_files_and_required_owner_lease(self):
+        value = autopapa_cycle_binding(self.binding)
+        host.validate_binding(value)
+        pin = {"owner": value["identity"], "epoch": 7, "nonce": "fa" * 16}
+        host.validate_cycle_lease(value, pin)
+        for change in ({"version": 1}, {"version": 3}, {"captureMode": "full"}, {"workflow": host.AUTOPAPA_WORKFLOW},
+                       {"job": "collect"}, {"operation": host.AUTOPAPA_OPERATION}, {"files": self.binding["files"]},
+                       {"invocation": {**value["invocation"], "action": "finalize"}}):
+            with self.subTest(change=list(change)):
+                with self.assertRaises(host.SourceError):
+                    host.validate_binding({**value, **change})
+        missing = copy.deepcopy(value)
+        del missing["captureMode"]
+        with self.assertRaises(host.SourceError):
+            host.validate_binding(missing)
+        for invalid in (None, {**pin, "epoch": 0}, {**pin, "owner": {**pin["owner"], "runId": "910"}}):
+            with self.assertRaises(host.SourceError):
+                host.validate_cycle_lease(value, invalid)
+        package = sha(encoded(value))
+        request = {"kind": "authorize", "sequence": 1, "nonce": "d" * 64, "sourceId": host.IDS[0],
+                   "identity": value["identity"], "packageSha256": package}
+        host.authority_request(request, value, package, 0, set())
+        host.authority_request({**request, "sourceId": None}, value, package, 0, set())
+        with self.assertRaises(host.SourceError):
+            host.authority_request({**request, "sourceId": host.IDS[1]}, value, package, 0, set())
+
 
 class ActualSupervisorTests(unittest.TestCase):
     @classmethod
@@ -131,7 +166,7 @@ class ActualSupervisorTests(unittest.TestCase):
         node = node_path.read_bytes()
         worker = b'''import readline from 'node:readline';import {spawn} from 'node:child_process';
 const input=readline.createInterface({input:process.stdin});
-input.once('line',line=>{const start=JSON.parse(line);const c=spawn('/usr/bin/python3',['-I','-B','-c','import signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);print("ready",flush=True);time.sleep(60)'],{stdio:['ignore','pipe','ignore']});c.stdout.once('data',()=>{process.stdout.write(JSON.stringify({kind:'progress',value:{identity:start.binding.identity,packageSha256:start.packageSha256,workerPid:process.pid,descendantPid:c.pid}})+'\\n');});setInterval(()=>{},1000);});
+input.once('line',line=>{const start=JSON.parse(line);const c=spawn('/usr/bin/python3',['-I','-B','-c','import signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);print("ready",flush=True);time.sleep(60)'],{stdio:['ignore','pipe','ignore']});c.stdout.once('data',()=>{process.stdout.write(JSON.stringify({kind:'progress',value:{identity:start.binding.identity,packageSha256:start.packageSha256,workerPid:process.pid,descendantPid:c.pid,leaseSupplied:!!start.cycleLease,files:start.binding.files.length}})+'\\n');});setInterval(()=>{},1000);});
 '''
         cls.bodies = [node, worker, b"# synthetic only\n", b"# synthetic only\n"]
         cls.binding = binding_for(cls.bodies)
@@ -143,9 +178,11 @@ input.once('line',line=>{const start=JSON.parse(line);const c=spawn('/usr/bin/py
         self.assertTrue(line, "expected a protocol frame before EOF")
         return json.loads(line)
 
-    def lifecycle(self, mode, autopapa=False):
+    def lifecycle(self, mode, autopapa=False, autopapa_cycle=False):
         binding, bodies = self.binding, self.bodies
-        if autopapa:
+        if autopapa_cycle:
+            binding, bodies = autopapa_cycle_binding(binding), bodies[:3]
+        elif autopapa:
             binding = {**binding, "workflow": host.AUTOPAPA_WORKFLOW, "operation": host.AUTOPAPA_OPERATION,
                        "invocation": {**binding["invocation"], "markerPath": host.AUTOPAPA_MARKER}, "files": binding["files"][:3]}
             bodies = bodies[:3]
@@ -158,13 +195,18 @@ input.once('line',line=>{const start=JSON.parse(line);const c=spawn('/usr/bin/py
                 process.stdin.write(body)
             process.stdin.flush()
             self.assertEqual(self.readrow(process)["kind"], "ready")
-            process.stdin.write(encoded({"kind": "start", "packageSha256": package,
-                                         "credentials": {"accessKeyId": "offline-access", "secretAccessKey": "OFFLINE_PRIVATE_TEST_SECRET"},
-                                         "budgetMs": 1500 if mode == "deadline" else 30000}))
+            start = {"kind": "start", "packageSha256": package,
+                     "credentials": {"accessKeyId": "offline-access", "secretAccessKey": "OFFLINE_PRIVATE_TEST_SECRET"},
+                     "budgetMs": 1500 if mode == "deadline" else 30000}
+            if autopapa_cycle:
+                start["cycleLease"] = {"owner": binding["identity"], "epoch": 7, "nonce": "fa" * 16}
+            process.stdin.write(encoded(start))
             process.stdin.write(encoded({"kind": "liveness", "sequence": 1, "identity": binding["identity"], "packageSha256": package}))
             process.stdin.flush()
             progress = self.readrow(process)
             self.assertEqual(progress["kind"], "progress")
+            self.assertEqual(progress["value"]["leaseSupplied"], autopapa_cycle)
+            self.assertEqual(progress["value"]["files"], 3 if autopapa or autopapa_cycle else 4)
             pids = [progress["value"][name] for name in ["workerPid", "descendantPid"]]
             started = time.monotonic()
             if mode == "eof":
@@ -200,6 +242,12 @@ input.once('line',line=>{const start=JSON.parse(line);const c=spawn('/usr/bin/py
 
     def test_autopapa_three_file_eof_reaps_node_and_term_ignoring_descendant(self):
         self.lifecycle("eof", autopapa=True)
+
+    def test_autopapa_cycle_passes_private_lease_and_reaps_after_upstream_eof(self):
+        self.lifecycle("eof", autopapa_cycle=True)
+
+    def test_autopapa_cycle_passes_private_lease_and_reaps_after_deadline(self):
+        self.lifecycle("deadline", autopapa_cycle=True)
 
 
 if __name__ == "__main__":

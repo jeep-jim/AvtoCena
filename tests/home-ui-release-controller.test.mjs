@@ -11,10 +11,13 @@ import {assertFullServerReceipt, assertHomeBrowserVerdict, assertReviewedInvento
 import {assertStagedCalculatorBuild} from '../scripts/lib/catalog-staged-budget.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+// This historical controller pins the reviewed 24.11 gate bytes; later shared
+// gate changes belong to their own contracts, not a new approval for this one.
+const gateRoot = path.join(root, 'tests/fixtures/home-ui-gates-20261124');
 const sourceProof = () => ({version:1, clean:true, reviewedFilterChangesOnly:true,
   ...Object.fromEntries(['source','tree','retainedSource','retainedTree','sourceCalculationVersion',
     'servingCalculationVersion','codeDiffSha256','sourceClosureRecords','codePaths'].map(key => [key, structuredClone(HOME_UI[key])]))});
-const nonce = 'a'.repeat(32), {routes} = verifyHomeGateFiles(root);
+const nonce = 'a'.repeat(32), {routes} = verifyHomeGateFiles(gateRoot);
 const serverReceipt = phase => ({release:HOME_UI.source, nonce, phase, exitCode:0, logSha256:'b'.repeat(64),
   baselineSha256:GATE_FILES['docs/operations/2026-11-11-accepted-speed-baseline.json'],
   summary:{performanceGate:'summary', marketScope:'', functionalPassed:true, acceptedBaselineEnforced:true,
@@ -53,7 +56,7 @@ test('the bridge admits only the exact reviewed home tuple and source proof', ()
 });
 
 test('server invocation pins both original baselines and all 17 routes, overriding inherited Korea-only scope', async () => {
-  const command = homeServerGateInvocation(root, 'http://127.0.0.1:3003', {
+  const command = homeServerGateInvocation(gateRoot, 'http://127.0.0.1:3003', {
     AVTOCENA_RELEASE_MARKETS:'korea', AVTOCENA_SPEED_BASELINE_MODE:'observe', KEEP:'same',
   });
   assert.equal(command.routes.length, 17); assert.ok(command.routes.includes('/'));
@@ -61,12 +64,12 @@ test('server invocation pins both original baselines and all 17 routes, overridi
   assert.equal(command.env.AVTOCENA_RELEASE_MARKETS, '');
   assert.equal(command.env.AVTOCENA_SPEED_BASELINE_MODE, 'enforce');
   assert.equal(command.env.KEEP, 'same'); assert.equal(command.args[2], HOME_UI.source);
-  assert.throws(() => homeServerGateInvocation(root, 'https://avtocena.com'), /candidate_gate_address/);
+  assert.throws(() => homeServerGateInvocation(gateRoot, 'https://avtocena.com'), /candidate_gate_address/);
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'home-gate-contract-'));
   try {
     for (const name of Object.keys(GATE_FILES)) {
       await fs.mkdir(path.dirname(path.join(directory, name)), {recursive:true});
-      await fs.copyFile(path.join(root, name), path.join(directory, name));
+      await fs.copyFile(path.join(gateRoot, name), path.join(directory, name));
     }
     assert.equal(verifyHomeGateFiles(directory).routes.length, 17);
     await fs.appendFile(path.join(directory, 'scripts/regcloud-performance-gate.py'), '\n# changed\n');
@@ -93,7 +96,7 @@ test('partial routes, missing expired phases, changed baselines and stale browse
 
 function actor(overrides = {}) {
   const calls = [], inventory = inventoryFixture();
-  const context = {sourceProof:sourceProof(), inventory, reviewedInventorySha256:sha256(JSON.stringify(inventory)), nonce, controllerRoot:root};
+  const context = {sourceProof:sourceProof(), inventory, reviewedInventorySha256:sha256(JSON.stringify(inventory)), nonce, controllerRoot:gateRoot};
   const methods = ['assertFreshInventory','assertNonceUnused','verifyPinnedBuildAndRequiredChecks','verifyExactPrivateBinding',
     'assertLeaseOwned','verifyCandidateIdentity','verifyPrivateCardPriceAndAuthParity','switchExactIngressCompareAndSwap',
     'verifyPublicCandidateIdentity','recordAcceptedRelease','restoreExactIngressCompareAndSwap','verifyRetainedPublicIdentity',

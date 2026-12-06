@@ -11,6 +11,7 @@ import {inspectGeorgiaPricingRuntime,openGeorgiaPricingContext} from './georgia-
 import {createPrivateParserGenerationStorage} from './parser-market-private-storage.mjs';
 import {savePrivateParserGeneration} from './parser-market-private-generation.mjs';
 import {parserMarketScope} from './parser-market-scope.mjs';
+import {isGeorgiaProviderPreservingSource,georgiaProviderPreservingDescriptor} from './georgia-provider-preserving-schema.mjs';
 
 export const GEORGIA_PREPARATION_PLAN='.github/operations/catalog-next/georgia-preparation-plan.json';
 const execute=promisify(execFile),SHA=/^[a-f0-9]{64}$/;
@@ -27,14 +28,26 @@ export function validateGeorgiaPreparationPlan(plan) {
   &&plan.runtimeSha===GEORGIA_PRICING_RUNTIME_SHA&&plan.runtimeTree===GEORGIA_PRICING_RUNTIME_TREE
   &&plan.encyclopedia?.bindingReleaseSha===encyclopediaPin.bindingReleaseSha
   &&plan.encyclopedia?.expectedIndexDigest===encyclopediaPin.expectedIndexDigest,'plan');
+ need(plan.sourceMode===undefined||plan.sourceMode==='provider-preserving','plan_source_mode');
  need(Object.hasOwn(plan,'bootstrapSource'),'plan_bootstrap');
- if(plan.bootstrapSource!==null)validateGeorgiaSourceReference(plan.bootstrapSource);return plan;
+ if(plan.bootstrapSource!==null){validateGeorgiaSourceReference(plan.bootstrapSource);
+  need(isGeorgiaPreservingReference(plan.bootstrapSource)===(plan.sourceMode==='provider-preserving'),'plan_source_mode');}
+ return plan;
 }
 export const GEORGIA_PREPARATION_SOURCE_IDS=Object.freeze(['autopapa_georgia_open','myauto_georgia_list']);
+export const isGeorgiaPreservingReference=reference=>reference?.version===2&&reference.kind==='georgia-provider-preserving-reference-v2';
+export function georgiaSourceMatchesReference(source,reference){
+ if(isGeorgiaPreservingReference(reference)){
+  georgiaProviderPreservingDescriptor(source);return source.assemblyComplete===true&&source.captureComplete===false&&source.marketCoverageComplete===false;
+ }
+ return !isGeorgiaProviderPreservingSource(source)&&source?.marketCoverageComplete===true&&source.captureComplete===true;
+}
 export function validateGeorgiaSourceReference(reference) {
+ const preserving=isGeorgiaPreservingReference(reference);
  need(reference&&SHA.test(reference.collectionSha256??'')&&iso(reference.sourceObservedAt)
   &&Number.isSafeInteger(reference.sourceCount)&&reference.sourceCount>=0
-  &&Array.isArray(reference.providerReferences)&&reference.providerReferences.length===2,'source_reference');
+  &&Array.isArray(reference.providerReferences)&&reference.providerReferences.length===(preserving?1:2),'source_reference');
+ if(reference.version!==undefined)need(preserving,'source_reference_version');
  const root=georgiaSavedSourceRoot(reference.identity),roots=new Set([root]);
  for(const [index,provider]of reference.providerReferences.entries()){
   need(provider?.sourceId===GEORGIA_PREPARATION_SOURCE_IDS[index]&&SHA.test(provider.collectionSha256??''),'provider_reference');
@@ -128,6 +141,8 @@ export async function archiveGeorgiaPricingContext({directory,filename,assertAut
 export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTemp,plan,owner,storage,sourceReference,
  assertAuthority,onProgress=async()=>{},environment=process.env,readObject,requestFx=globalThis.fetch,now}={}) {
  validateGeorgiaPreparationPlan(plan);validateGeorgiaSourceReference(sourceReference);parserMarketScope('georgia').generationRoot(owner);
+ const preserving=isGeorgiaPreservingReference(sourceReference);
+ need(preserving===(plan.sourceMode==='provider-preserving'),'source_mode');
  need(storage?.market==='georgia'&&typeof storage.read==='function'&&typeof storage.write==='function'
   &&typeof storage.assertPrivateBucket==='function'&&typeof assertAuthority==='function','capabilities');
  need(path.isAbsolute(root)&&path.isAbsolute(runnerTemp)&&await fs.realpath(runnerTemp)===runnerTemp,'workspace');
@@ -147,12 +162,12 @@ export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTe
   sourceCollectionSha:sourceReference.collectionSha256,openProviderStorage,runtimeRoot,runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
   encyclopedia:plan.encyclopedia,outputDirectory:path.join(runnerTemp,'georgia-prepared-'+owner.runId+'-'+owner.attempt),
   generationId:'gen_georgia_'+owner.runId+'_'+owner.attempt,readObject:readObject??createGeorgiaRuntimeReader({environment}),
-  requestFx,now,assertAuthority,onProgress});
+  requestFx,now,assertAuthority,onProgress,sourceMode:preserving?'preserving':'complete'});
  need(prepared.source.sourceObservedAt===sourceReference.sourceObservedAt&&prepared.source.sourceCount===sourceReference.sourceCount
-  &&prepared.source.marketCoverageComplete===true&&prepared.source.captureComplete===true
+  &&georgiaSourceMatchesReference(prepared.source,sourceReference)
   &&equal(prepared.source.requiredSourceIds,GEORGIA_PREPARATION_SOURCE_IDS)
   &&prepared.source.providerReferences?.every((row,index)=>sameProviderReference(row,sourceReference.providerReferences[index]))
-  &&prepared.source.providerReferences.length===2,'source_binding');
+  &&prepared.source.providerReferences.length===(preserving?1:2),'source_binding');
  const filename=path.join(prepared.paths.directory,'PRICING_CONTEXT.tar.gz');
  await archiveGeorgiaPricingContext({directory:prepared.paths.pricingContext,filename,assertAuthority,
   verifyContext:directory=>openGeorgiaPricingContext({directory,runtimeRoot,expectedReceiptSha256:prepared.context.receiptSha256})});

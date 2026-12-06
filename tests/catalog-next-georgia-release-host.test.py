@@ -32,7 +32,7 @@ import {buildGeorgiaGeneration,georgiaSourceDescriptor} from './scripts/catalog-
 const input=JSON.parse(await new Promise(resolve=>{let value='';process.stdin.on('data',part=>value+=part);process.stdin.on('end',()=>resolve(value));}));
 const hash=value=>createHash('sha256').update(typeof value==='string'?value:JSON.stringify(value)).digest('hex');
 const at='2026-12-05T00:00:00.000Z',runtime='1d5bb7455c162a65bf06e1b20f392122badfad66',collection='a'.repeat(64),sources=['autopapa_georgia_open','myauto_georgia_list'];
-for(const count of [0,2]){
+for(const {count,preserving} of [{count:0,preserving:false},{count:2,preserving:false},{count:0,preserving:true},{count:2,preserving:true}]){
  const items=Array.from({length:count},(_,index)=>({id:hash(sources[index]+':'+(index+1)).slice(0,24),sourceOfferId:String(index+1),sourceId:sources[index],
   market:'georgia',offerType:'fixed',status:'active',make:'Synthetic',model:'Unpriced',year:index?2014:2015,sourcePrice:null,
   sourceCurrency:null,totalRub:null,catalogPricingMode:'seller',images:[],updatedAt:at,firstSeenAt:at}));
@@ -47,6 +47,27 @@ for(const count of [0,2]){
  const source={identity,sourceRoot:root,collection:{key:root+'collection.json',bytes:1000,sha256:collection},
   sourceStartedAt:at,sourceObservedAt:at,sourceFinishedAt:at,sourceCount:count,captureComplete:true,marketCoverageComplete:true,
   requiredSourceIds:sources,providerReferences,providers,paginationProof:{version:1,kind:'georgia-provider-pagination-proof-v1',scopeSha256:hash(JSON.stringify(scope)+'\n'),rawRows:count,uniqueSourceIds:count,providers}};
+ if(preserving){
+  const old='2026-11-24T00:00:00.000Z',retainedRows=items.filter(row=>row.sourceId===sources[1]);
+  for(const row of items){row.sourceObservedAt=row.sourceId===sources[1]?old:at;
+   if(row.sourceId===sources[1])row.updatedAt=row.firstSeenAt=old;}
+  const baseline={version:1,kind:'georgia-retained-published-provider-v1',sourceId:sources[1],rowCount:retainedRows.length,
+   snapshotUpdatedAt:old,sourceObservedAt:retainedRows.length?old:null,
+   availability:retainedRows.length?'published_provider_available':'published_provider_empty',
+   publishedManifestSha256:'d'.repeat(64),publishedMarketEntrySha256:'e'.repeat(64),retainedRowsSha256:hash(retainedRows),
+   objectInventorySha256:'f'.repeat(64),objectCount:2,verifiedAt:at,upstreamComplete:false,storageReadbackVerified:true};
+  const fresh=providers[0];Object.assign(fresh.paginationProof,{kind:'autopapa-observed-next-chain-proof-v2',
+   firstPage:1,terminalPage:1,terminalReceiptSha256:'6'.repeat(64),fixedRequestScope:true,continuousObservedNext:true,
+   terminalPagerProven:true,canonicalSelection:'latest_source_observation',terminalReachedAllAdvertisedPages:true,
+   requestCount:1,highestAdvertisedPage:1});
+  const retained={sourceId:sources[1],status:'retained_previous',sourceCount:baseline.rowCount,rawRows:null,pageCount:null,
+   paginationProof:null,sourceObservedAt:baseline.sourceObservedAt,snapshotUpdatedAt:old,baselineSha256:hash(baseline)};
+  Object.assign(source,{version:2,kind:'georgia-provider-preserving-source-v2',market:'georgia',sourceCollectionSha:collection,
+   totalPageCount:1,assemblyComplete:true,captureComplete:false,marketCoverageComplete:false,freshSourceIds:[sources[0]],
+   providerReferences:[providerReferences[0]],providers:[fresh,retained],retainedBaseline:baseline,
+   paginationProof:{version:2,kind:'georgia-provider-preserving-proof-v2',freshProviderProofSha256:hash(fresh.paginationProof),
+    retainedBaselineSha256:hash(baseline),sourceCount:count},publicationAuthority:false,withdrawalAuthority:false});
+ }
  const snapshot={version:1,updatedAt:at,sourceCount:count,items},fx={version:1,market:'georgia',pricingAsOf:at,observedAt:at,rates:{}},semanticModels=[];
  const receipt={version:1,kind:'georgia-pricing-context-v1',market:'georgia',pricingMarket:'georgia',runtimeSha:runtime,georgiaBundledKnowledgeReceiptSha256:'a'.repeat(64),
   sourceObservedAt:at,pricingAsOf:at,sourceBinding:{sourceCollectionSha:collection,sourceDescriptorSha256:hash(georgiaSourceDescriptor(source))},sourceSnapshotSha256:hash(snapshot),
@@ -58,7 +79,7 @@ for(const count of [0,2]){
   deliveryCities:['Красноярск'],deliveryTariffVersion:'synthetic-schema-fixture',deliveryQuoteStatuses:{'Красноярск':'estimated'},offers:items,
   dispositions:items.map((row,index)=>({id:row.id,sourceOfferId:row.sourceOfferId,state:'unpriced',admitted:index===0,
    reason:index===0?'needs_data':'before_2015',missing:['source_price']})),cityPrices,calculations:{}};
- await buildGeorgiaGeneration({source,context,normalizedSnapshot:snapshot,semanticModels,generationId:'gen_georgia_'+(count+10)+'_1',outputDirectory:path.join(input.directory,String(count)),preparedBatch:batch});
+ await buildGeorgiaGeneration({source,context,normalizedSnapshot:snapshot,semanticModels,generationId:'gen_georgia_'+(count+(preserving?110:10))+'_1',outputDirectory:path.join(input.directory,(preserving?'preserving-':'')+count),preparedBatch:batch});
 }
 console.log('built');
 """
@@ -216,7 +237,7 @@ class GeorgiaReleaseHostTests(unittest.TestCase):
         return {'speedBase64':base64.b64encode(raw).decode(),'detailsBase64':base64.b64encode(host.json_bytes(details)).decode()},details
 
     def test_bound_source_pricing_and_fixture_proofs_reject_changed_bytes_or_missing_market_preservation(self):
-        self.assertTrue(host.georgia_local_binding_ready());self.assertEqual(len(host.GEORGIA_LOCAL_CODE_FILES),68)
+        self.assertTrue(host.georgia_local_binding_ready());self.assertEqual(len(host.GEORGIA_LOCAL_CODE_FILES),69)
         self.assertTrue(host.georgia_local_plan(self.plan));self.assertTrue(host.georgia_local_source_passed(host.GEORGIA_LOCAL_EXACT_SOURCE_PROOF,self.plan))
         for fields in ({'runtimeSha':'0'*40},{'retainedRuntime':'f'*40},{'runtimeFiles':[]},{'countAcceptance':'invented'}):
             self.assertFalse(host.georgia_local_plan({**self.plan,**fields}))
@@ -302,6 +323,87 @@ class GeorgiaReleaseHostTests(unittest.TestCase):
         self.assertEqual((manifest['rows'],manifest['sourceRows']),(0,0))
         self.assertEqual((self.georgia_root/'generations'/empty['generationId']/'DISPOSITIONS.ndjson').read_bytes(),b'')
         self.assertEqual(manifest['files']['dispositions']['sha256'],host.sha(b''))
+
+    def preserving_manifest(self,count=2):
+        manifest=json.loads((Path(self.builder_temp.name)/('preserving-'+str(count))/'GENERATION.json').read_bytes())
+        target={'generationId':manifest['generationId'],'manifestSha256':host.sha(host.json_bytes(manifest))}
+        return manifest,target
+
+    def reseal_preserving_source(self,manifest):
+        source=manifest['source'];baseline=source['retainedBaseline'];retained=source['providers'][1]
+        retained['baselineSha256']=source['paginationProof']['retainedBaselineSha256']=host.sha(host.json_bytes(baseline))
+        source['paginationProof']['freshProviderProofSha256']=host.sha(host.json_bytes(source['providers'][0]['paginationProof']))
+        raw=host.json_bytes(source);manifest['files']['source']={'name':'SOURCE.json','bytes':len(raw),'sha256':host.sha(raw)}
+
+    def test_actual_provider_preserving_builder_is_mountable_without_claiming_myauto_freshness(self):
+        target,manifest=self.install('preserving-2')
+        self.assertEqual(host.read_georgia_local_target(),target)
+        self.assertEqual(host.read_georgia_generation_manifest(target),manifest)
+        source=manifest['source'];fresh,retained=source['providers']
+        self.assertEqual((manifest['sourceRows'],manifest['rows']),(2,1))
+        self.assertEqual((manifest['reconciliation']['sourceRawRows'],manifest['reconciliation']['retainedInputRows']),(1,1))
+        self.assertFalse(source['captureComplete']);self.assertFalse(source['marketCoverageComplete'])
+        self.assertEqual(manifest['sourceObservedAt'],fresh['sourceObservedAt'])
+        self.assertEqual(retained['sourceObservedAt'],'2026-11-24T00:00:00.000Z')
+        self.assertIsNone(retained['pageCount']);self.assertIsNone(retained['paginationProof'])
+        self.assertLess(retained['sourceObservedAt'],manifest['sourceObservedAt'])
+
+    def test_confirmed_empty_or_absent_published_provider_is_distinct_from_a_missing_manifest(self):
+        target,manifest=self.install('preserving-0');self.assertEqual(host.read_georgia_local_target(),target)
+        self.assertEqual(manifest['source']['retainedBaseline']['availability'],'published_provider_empty')
+        absent=copy.deepcopy(manifest);baseline=absent['source']['retainedBaseline'];retained=absent['source']['providers'][1]
+        baseline.update(availability='published_georgia_absent',snapshotUpdatedAt=None,publishedMarketEntrySha256=None)
+        retained['snapshotUpdatedAt']=None;self.reseal_preserving_source(absent)
+        self.assertEqual(host.checked_georgia_manifest(absent,target),absent)
+        for missing in [None,'']:
+            broken=copy.deepcopy(absent);broken['source']['retainedBaseline']['publishedManifestSha256']=missing
+            self.reseal_preserving_source(broken)
+            self.assert_refused(lambda:host.checked_georgia_manifest(broken,target),'georgia_preserving_baseline')
+        broken=copy.deepcopy(absent);broken['source']['retainedBaseline']['availability']='published_manifest_missing'
+        self.reseal_preserving_source(broken)
+        self.assert_refused(lambda:host.checked_georgia_manifest(broken,target),'georgia_preserving_baseline_absent')
+
+    def test_unknown_retained_observation_stays_unknown_and_is_not_replaced_with_the_fresh_clock(self):
+        manifest,target=self.preserving_manifest();source=manifest['source']
+        source['retainedBaseline']['sourceObservedAt']=source['providers'][1]['sourceObservedAt']=None
+        self.reseal_preserving_source(manifest)
+        self.assertEqual(host.checked_georgia_manifest(manifest,target),manifest)
+        source['providers'][1]['sourceObservedAt']=source['sourceObservedAt'];self.reseal_preserving_source(manifest)
+        self.assert_refused(lambda:host.checked_georgia_manifest(manifest,target),'georgia_preserving_retained_binding')
+
+    def test_provider_preserving_manifest_rejects_false_completeness_and_retained_pagination(self):
+        for key in ['captureComplete','marketCoverageComplete','publicationAuthority','withdrawalAuthority']:
+            manifest,target=self.preserving_manifest();manifest['source'][key]=True;self.reseal_preserving_source(manifest)
+            self.assert_refused(lambda:host.checked_georgia_manifest(manifest,target),'georgia_preserving_source')
+        for key,value in [('status','captured_complete'),('pageCount',1),('paginationProof',{})]:
+            manifest,target=self.preserving_manifest();manifest['source']['providers'][1][key]=value;self.reseal_preserving_source(manifest)
+            self.assert_refused(lambda:host.checked_georgia_manifest(manifest,target),'georgia_preserving_retained_binding')
+        manifest,target=self.preserving_manifest();manifest['reconciliation']['marketCoverageComplete']=True
+        self.assert_refused(lambda:host.checked_georgia_manifest(manifest,target),'georgia_reconciliation')
+
+    def test_provider_preserving_host_requires_the_complete_fresh_terminal_proof(self):
+        for key,value,reason in [('terminalReceiptSha256',None,'fresh_proof'),('canonicalSelection','first','fresh_proof'),
+                ('fixedRequestScope',False,'fresh_proof'),('continuousObservedNext',False,'fresh_proof'),
+                ('terminalPagerProven',False,'fresh_proof'),('terminalPage',2,'fresh_proof'),
+                ('terminalReachedAllAdvertisedPages',False,'terminal'),('highestAdvertisedPage',2,'terminal'),
+                ('requestCount',0,'terminal')]:
+            manifest,target=self.preserving_manifest();manifest['source']['providers'][0]['paginationProof'][key]=value
+            self.reseal_preserving_source(manifest)
+            self.assert_refused(lambda:host.checked_georgia_manifest(manifest,target),'georgia_preserving_'+reason)
+        manifest,target=self.preserving_manifest();source=manifest['source'];source['paginationProof']['freshProviderProofSha256']='f'*64
+        raw=host.json_bytes(source);manifest['files']['source'].update(bytes=len(raw),sha256=host.sha(raw))
+        self.assert_refused(lambda:host.checked_georgia_manifest(manifest,target),'georgia_preserving_reconciliation')
+
+    def test_preserving_reconciliation_counts_raw_fresh_pages_and_retained_rows_separately(self):
+        for key,value in [('retainedInputRows',0),('sourceRawRows',2),('assemblyComplete',False)]:
+            manifest,target=self.preserving_manifest();manifest['reconciliation'][key]=value
+            self.assert_refused(lambda:host.checked_georgia_manifest(manifest,target),'georgia_preserving_reconciliation')
+        manifest,target=self.preserving_manifest();source=manifest['source']
+        source['retainedBaseline']['verifiedAt']='2026-12-06T00:00:00.000Z';self.reseal_preserving_source(manifest)
+        self.assert_refused(lambda:host.checked_georgia_manifest(manifest,target),'georgia_preserving_time')
+        manifest,target=self.preserving_manifest();manifest['source']['sourceObservedAt']='2026-11-24T00:00:00.000Z'
+        self.reseal_preserving_source(manifest)
+        self.assert_refused(lambda:host.checked_georgia_manifest(manifest,target),'georgia_preserving_time')
 
     def test_real_plan_validator_requires_the_bound_georgia_profile_and_all_four_targets(self):
         plan={**self.plan,'version':1,'market':'china','servingCalculationVersion':host.CALCULATION,

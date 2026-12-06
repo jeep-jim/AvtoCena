@@ -13,8 +13,9 @@ import {assertPublicationQuiescence,controllerCodeFingerprint,githubReader,findP
 import {browserVerdict} from '../.github/operations/home-ui-activation-20261123/browser.mjs';
 
 const root=path.resolve(fileURLToPath(new URL('..',import.meta.url))),nonce='a'.repeat(32);
+const gateRoot=path.join(root,'tests/fixtures/home-ui-gates-20261124');
 const inventory=JSON.parse(await fs.readFile(path.join(root,INVENTORY_FILE),'utf8'));
-const {routes}=verifyHomeGateFiles(root);
+const {routes}=verifyHomeGateFiles(gateRoot);
 const proof=()=>({version:1,clean:true,reviewedFilterChangesOnly:true,...Object.fromEntries(['source','tree','retainedSource','retainedTree',
   'sourceCalculationVersion','servingCalculationVersion','codeDiffSha256','sourceClosureRecords','codePaths'].map(key=>[key,structuredClone(HOME_UI[key])]))});
 const server=phase=>({release:HOME_UI.source,nonce,phase,exitCode:0,logSha256:'b'.repeat(64),
@@ -46,7 +47,7 @@ function transition(fault){
     async close(){events.push('close');if(routed&&!accepted)throw Error('synthetic_close_routed');return {closed:true};},
     abort:()=>events.push('abort'),
   };
-  const options={session,authority,verifyQuiescence:async()=>{events.push('live-queue');if(fault==='new-writer')throw Error('other_workflow_active');},sourceProof:proof(),controllerRoot:root,
+  const options={session,authority,verifyQuiescence:async()=>{events.push('live-queue');if(fault==='new-writer')throw Error('other_workflow_active');},sourceProof:proof(),controllerRoot:gateRoot,
     receipt:{plan:{nonce,imageArchiveBytes:42},planSha256:'e'.repeat(64),inventory},
     verifyBuild:async()=>events.push('build-proof'),bind:async()=>events.push('private-binding'),
     resources:{},imagePath:'/synthetic/image.tar',indexPath:'/synthetic/private.json'};

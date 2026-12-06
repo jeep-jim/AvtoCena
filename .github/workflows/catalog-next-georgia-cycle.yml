@@ -48,6 +48,8 @@ jobs:
           node --import tsx scripts/catalog-next/georgia-cycle-entry.mjs --verify
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
             tests/catalog-next-georgia-cycle-entry.test.mjs \
+            tests/catalog-next-georgia-provider-preserving-source.test.mjs \
+            tests/catalog-next-georgia-provider-preserving-cycle.test.mjs \
             tests/catalog-next-georgia-cycle-host-source.test.mjs \
             tests/catalog-next-georgia-retention-entry.test.mjs \
             tests/catalog-next-georgia-operational-workflows.test.mjs \
@@ -56,7 +58,7 @@ jobs:
           python3 -I -B tests/catalog-next-parser-market-data-host.test.py georgia
       - name: Checkout the separately pinned pricing runtime without data credentials
         run: node --import tsx scripts/catalog-next/georgia-cycle-entry.mjs --checkout
-      - name: Restore bootstrap or collect a due full Georgia source and publish verified saved data
+      - name: Restore bootstrap or refresh due Georgia providers and publish verified saved data
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
           JSON_STORAGE_DRIVER: object

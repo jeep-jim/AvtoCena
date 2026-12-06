@@ -3,8 +3,8 @@
   "market": "georgia",
   "minimumYear": 2015,
   "intervalHours": 48,
-  "runtimeSha": "3e2d8e229d694b1401f845298f48cc191de256ba",
-  "runtimeTree": "80a9cc9b36b08b807c181dcc6b2a614303888045",
+  "runtimeSha": "3c36a41ff595721ec504f72f0c1c41ee76f382af",
+  "runtimeTree": "bbd82b96f4de593c5dcd7ea9833b4892f113bd21",
   "retainedRuntime": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
   "bootstrapReference": null
 }

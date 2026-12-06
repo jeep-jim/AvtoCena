@@ -21,14 +21,14 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 3e2d8e229d694b1401f845298f48cc191de256ba
+          ref: 3c36a41ff595721ec504f72f0c1c41ee76f382af
           path: runtime
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
-      - name: Verify the fixed C2 tree, direct B4 parent and exact reviewed test set
+      - name: Verify the fixed C3 tree, direct B4 parent and exact reviewed test set
         working-directory: controller
         run: |
           node --input-type=module <<'JS'
@@ -39,19 +39,19 @@ jobs:
           import {execFileSync} from 'node:child_process';
           const root=path.resolve('../runtime');
           const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
-          assert.equal(git('rev-parse','HEAD'),'3e2d8e229d694b1401f845298f48cc191de256ba');
-          assert.equal(git('rev-parse','HEAD^{tree}'),'80a9cc9b36b08b807c181dcc6b2a614303888045');
+          assert.equal(git('rev-parse','HEAD'),'3c36a41ff595721ec504f72f0c1c41ee76f382af');
+          assert.equal(git('rev-parse','HEAD^{tree}'),'bbd82b96f4de593c5dcd7ea9833b4892f113bd21');
           assert.equal(git('rev-parse','HEAD^'),'d09cf6625293b59ac41e3ba26617ad638d77ad6c');
           git('diff','--quiet','--no-ext-diff','HEAD','--');
           const bytes=fs.readFileSync('.github/operations/catalog-next/georgia-c-runtime-tests.json');
-          assert.equal(createHash('sha256').update(bytes).digest('hex'),'404887ae918e9db68e7d09c9fa9da1be4c6917a000cb2931e2b83b6e5716aa4a');
-          const files=JSON.parse(bytes);assert.equal(files.length,37);assert.equal(new Set(files).size,37);
+          assert.equal(createHash('sha256').update(bytes).digest('hex'),'01b67a0c5aba83f600b1d4f75649f38178000cf89eeb724b2e579c72f128da4b');
+          const files=JSON.parse(bytes);assert.equal(files.length,38);assert.equal(new Set(files).size,38);
           for(const file of files){assert.match(file,/^tests\/[a-z0-9-]+\.test\.(?:ts|mjs)$/);git('cat-file','-e','HEAD:'+file);}
           JS
       - name: Install exact runtime dependencies
         working-directory: runtime
         run: npm ci --include=dev --no-audit --no-fund
-      - name: Run all 37 required runtime test files with the existing offline guard
+      - name: Run all 38 required runtime test files with the existing offline guard
         working-directory: controller
         run: |
           node --input-type=module <<'JS'
@@ -78,18 +78,18 @@ jobs:
           import fs from 'node:fs';
           import {execFileSync} from 'node:child_process';
           const report=JSON.parse(fs.readFileSync('artifacts/georgia-local/report.json','utf8'));
-          assert.equal(report.runtimeSha,'3e2d8e229d694b1401f845298f48cc191de256ba');
-          assert.equal(report.runtimeTree,'80a9cc9b36b08b807c181dcc6b2a614303888045');
+          assert.equal(report.runtimeSha,'3c36a41ff595721ec504f72f0c1c41ee76f382af');
+          assert.equal(report.runtimeTree,'bbd82b96f4de593c5dcd7ea9833b4892f113bd21');
           assert.equal(report.mode,'controlled-runtime-fixture');assert.equal(report.passed,true);
           assert.equal(report.cases,6);assert.equal(report.screenshots,4);
           assert.equal(report.externalRequests,0);assert.equal(report.providerAndFxRequests,0);
           execFileSync('git',['diff','--quiet','--no-ext-diff','HEAD','--']);
           JS
-      - name: Preserve actual C2 browser evidence
+      - name: Preserve actual C3 browser evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: georgia-c2-fixed-runtime-browser
+          name: georgia-c3-fixed-runtime-browser
           path: |
             runtime/artifacts/georgia-local/report.json
             runtime/artifacts/georgia-local/*.png

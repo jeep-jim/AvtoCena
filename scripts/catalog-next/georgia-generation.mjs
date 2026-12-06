@@ -9,6 +9,7 @@ import {buildGeorgiaQueryIndex,buildGeorgiaRowKeys,createGeorgiaQuerySemantics} 
 import {calculatedCatalogPrice} from '../../apps/web/lib/catalog/calculated-price.ts';
 import {catalogDisplayGroup,catalogDisplayPrice} from '../../apps/web/lib/catalog/display-order.ts';
 import {catalogPowerBand} from '../../apps/web/lib/catalog/power-mix.ts';
+import {isGeorgiaProviderPreservingSource,georgiaProviderPreservingDescriptor} from './georgia-provider-preserving-schema.mjs';
 
 const SHA=/^[a-f0-9]{64}$/,GENERATION=/^gen_georgia_[1-9]\d*_[1-9]\d*$/,ID=/^[a-f0-9]{24}$/;
 const SOURCES=['autopapa_georgia_open','myauto_georgia_list'];
@@ -69,6 +70,7 @@ const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&ne
  * provider-specific; the builder binds its complete bytes and reconciles every
  * canonical ID. Complete traversal of one provider never means complete Georgia. */
 export function georgiaSourceDescriptor(source){
+  if(isGeorgiaProviderPreservingSource(source))return georgiaProviderPreservingDescriptor(source);
   const identity=source?.identity??source?.sourceIdentity,collection=source?.collection;
   need(identity&&/^[1-9]\d*$/.test(identity.runId??'')&&/^[1-9]\d*$/.test(identity.attempt??'')
     &&/^[a-f0-9]{40}$/.test(identity.revision??''),'source_identity');
@@ -165,7 +167,8 @@ export async function buildGeorgiaGeneration({context,normalizedSnapshot,source,
   const db=new DatabaseSync(paths.details,{allowExtension:false});let closed=false,done=false;
   const ledger=await fs.open(paths.dispositions,'wx',0o600);let ledgerClosed=false;
   const counts={sourceRows:normalizedSnapshot.items.length,processedRows:0,admittedRows:0,excludedRows:0,
-    sourceRawRows:sourceDescriptor.paginationProof.rawRows,pricedRows:0,sellerOnlyRows:0,unpricedRows:0,
+    sourceRawRows:isGeorgiaProviderPreservingSource(sourceDescriptor)?sourceDescriptor.providers[0].rawRows:sourceDescriptor.paginationProof.rawRows,
+    ...(isGeorgiaProviderPreservingSource(sourceDescriptor)?{retainedInputRows:sourceDescriptor.retainedBaseline.rowCount}:{}),pricedRows:0,sellerOnlyRows:0,unpricedRows:0,
     unknownYearRows:0,before2015Rows:0,missingPhotoRows:0,missingMakeModelRows:0,exclusions:{}};
   let deliveryCities,deliveryTariffVersion,deliveryQuoteStatuses;const modelPairs=new Map();
   try{
@@ -272,6 +275,7 @@ export async function buildGeorgiaGeneration({context,normalizedSnapshot,source,
       ...counts,cityCount:semantics.cityKeys.length,cityPriceRows:counts.admittedRows*semantics.cityKeys.length,
       sourceObservedAt:receipt.sourceObservedAt,pricingAsOf:receipt.pricingAsOf,allInputRowsAccountedFor:true,
       captureComplete:sourceDescriptor.captureComplete,marketCoverageComplete:sourceDescriptor.marketCoverageComplete,
+      ...(isGeorgiaProviderPreservingSource(sourceDescriptor)?{assemblyComplete:true}:{}),
       sourceApiCalls:0,otherMarketsWritten:false,missingValuesInvented:false,published:false};
     const files={details:await sealFile(paths.details),query:queryIndex.file,
       semantics:await jsonFile(paths.semantics,semantics.receipt),fx:await jsonFile(paths.fx,fx),

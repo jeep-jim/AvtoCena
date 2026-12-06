@@ -35,6 +35,7 @@ CYCLE_OPERATION = "cycle-georgia-saved-catalog-v1"
 AUTOPAPA_WORKFLOW = "jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-autopapa-source.yml@refs/heads/main"
 AUTOPAPA_MARKER = ".github/market-runs/catalog-next-georgia-autopapa-source.json"
 AUTOPAPA_OPERATION = "collect-georgia-autopapa-saved-source-v1"
+AUTOPAPA_CYCLE_MODE = "autopapa-only-v1"
 ENVIRONMENT = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}
 
 
@@ -70,21 +71,31 @@ def send(row):
     sys.stdout.buffer.flush()
 
 
+def is_autopapa_cycle(value):
+    return type(value) is dict and value.get("version") == 2 and value.get("captureMode") == AUTOPAPA_CYCLE_MODE and value.get("workflow") == CYCLE_WORKFLOW
+
+
+def is_autopapa(value):
+    return type(value) is dict and (value.get("workflow") == AUTOPAPA_WORKFLOW or is_autopapa_cycle(value))
+
+
 def validate_binding(value):
-    need(exact(value, ["version", "identity", "invocation", "workflow", "job", "operation", "nodeVersion", "sourceManifestSha256", "files"])
-         and value["version"] == 1 and value["nodeVersion"] == NODE_VERSION and digest(value["sourceManifestSha256"]), "binding")
+    provider_cycle = type(value) is dict and value.get("version") == 2
+    need(exact(value, ["version", *(["captureMode"] if provider_cycle else []), "identity", "invocation", "workflow", "job", "operation", "nodeVersion", "sourceManifestSha256", "files"])
+         and (value["version"] == 1 or provider_cycle and is_autopapa_cycle(value))
+         and value["nodeVersion"] == NODE_VERSION and digest(value["sourceManifestSha256"]), "binding")
     owner, invocation = value["identity"], value["invocation"]
     need(exact(owner, ["runId", "attempt", "revision"]) and type(owner["runId"]) is str
          and re.fullmatch("[1-9][0-9]*", owner["runId"]) is not None and owner["attempt"] == "1"
          and digest(owner["revision"], 40), "identity")
     need(type(invocation) is dict and invocation.get("version") == 1 and invocation.get("sourceSha") == owner["revision"]
          and digest(invocation.get("approvedSourceSha"), 40), "native_binding")
-    autopapa = value["workflow"] == AUTOPAPA_WORKFLOW
-    if value["workflow"] == WORKFLOW or autopapa:
-        need(value["job"] == "collect" and value["operation"] == (AUTOPAPA_OPERATION if autopapa else OPERATION)
+    autopapa_source = value["workflow"] == AUTOPAPA_WORKFLOW
+    if value["workflow"] == WORKFLOW or autopapa_source:
+        need(value["job"] == "collect" and value["operation"] == (AUTOPAPA_OPERATION if autopapa_source else OPERATION)
              and exact(invocation, ["version", "event", "sourceSha", "approvedSourceSha", "markerPath"])
              and invocation["event"] == "push" and invocation["approvedSourceSha"] != invocation["sourceSha"]
-             and invocation["markerPath"] == (AUTOPAPA_MARKER if autopapa else MARKER), "native_binding")
+             and invocation["markerPath"] == (AUTOPAPA_MARKER if autopapa_source else MARKER), "native_binding")
     else:
         need(value["workflow"] == CYCLE_WORKFLOW and value["job"] == "cycle" and value["operation"] == CYCLE_OPERATION
              and invocation.get("action") == "cycle", "cycle_binding")
@@ -98,7 +109,7 @@ def validate_binding(value):
             need(invocation.get("event") == "push" and exact(invocation, ["version", "event", "sourceSha", "approvedSourceSha", "markerPath", "action"])
                  and invocation["markerPath"] == CYCLE_MARKER and invocation["approvedSourceSha"] != invocation["sourceSha"], "cycle_binding")
     files = value["files"]
-    need(type(files) is list and len(files) == (3 if autopapa else 4), "files")
+    need(type(files) is list and len(files) == (3 if is_autopapa(value) else 4), "files")
     for index, file in enumerate(files):
         need(exact(file, ["name", "bytes", "sha256"]) and file["name"] == NAMES[index]
              and positive(file["bytes"]) and file["bytes"] <= LIMITS[index] and digest(file["sha256"]), "files")
@@ -227,7 +238,7 @@ def signal_failure(_signum, _frame):
 
 
 def authority_request(row, binding, package_sha, sequence, nonces):
-    source_ids = IDS[:1] if binding["workflow"] == AUTOPAPA_WORKFLOW else IDS
+    source_ids = IDS[:1] if is_autopapa(binding) else IDS
     need(exact(row, ["kind", "sequence", "nonce", "sourceId", "identity", "packageSha256"])
          and row["kind"] == "authorize" and positive(row["sequence"]) and row["sequence"] == sequence + 1
          and digest(row["nonce"]) and row["nonce"] not in nonces and row["sourceId"] in (None, *source_ids)

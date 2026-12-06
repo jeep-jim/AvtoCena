@@ -197,6 +197,8 @@ test('native Georgia publication has one image producer after the real fixture a
  for(const name of ['catalog-next-china-photo-release.yml','verify-china-photo-code.yml']){
   const text=readFileSync(new URL('../.github/workflows/'+name,import.meta.url),'utf8'),check='tests/catalog-next-georgia-live-runtime.check.mjs \"$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA\"';
   assert.equal(text.split(check).length-1,1);assert(text.indexOf(check)<text.indexOf('node --import tsx tests/browser/georgia-local-reader.mjs'));
+  const readers='node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/georgia-local-reader.test.ts tests/georgia-composite-reader.test.ts';
+  assert.equal(text.split(readers).length-1,1);assert(text.indexOf(readers)<text.indexOf('node --import tsx tests/browser/georgia-local-reader.mjs'));
   assert(text.includes('${{ runner.temp }}/georgia-live-runtime-projection.json'));
  }
  assert.doesNotMatch(fixture.text,/continue-on-error|\|\|\s*(?:true|:)/);
