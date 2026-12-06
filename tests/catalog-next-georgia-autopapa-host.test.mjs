@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {pathToFileURL} from 'node:url';
+import {build} from 'esbuild';
 import {runGeorgiaHostCapture,createGeorgiaHostRegFetch,openGeorgiaLocalProvider,GeorgiaHostWorkerAuthority}
  from '../scripts/catalog-next/georgia-complete-source-host-worker.mjs';
 import {collectGeorgiaCompleteSourceOnHost,runGeorgiaAutoPapaSourceOnHost,georgiaAutoPapaReuseObservation}
@@ -13,6 +14,8 @@ import {GEORGIA_HOST_AUTOPAPA_PROFILE as PROFILE,GEORGIA_HOST_SOURCE_IDS as IDS,
  georgiaHostHash as hash} from '../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
 import {verifyAutoPapaSourceInvocation} from '../scripts/catalog-next/georgia-autopapa-source-entry.mjs';
 import {parserSourceRoot,parserProviderSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
+import {AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256,AUTOPAPA_PROVIDER_SCOPE_SHA256} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
+import {AUTOPAPA_QUEUE_FULL_RETRY_POLICY} from '../scripts/catalog-next/georgia-provider-capture.mjs';
 import {hostCaptureFixture,hostNativeFixture,syntheticAutoPapaHostBinding,bindingDigest} from './helpers/georgia-host-source-fixture.mjs';
 
 function fixture(options){const f=hostCaptureFixture(options),binding=syntheticAutoPapaHostBinding();
@@ -33,6 +36,8 @@ test('AutoPapa alone completes the real v2 raw/retry proof and full replay while
  assert.equal(r.sourceRequests,2);assert.equal(r.providerSessions,1);assert.equal(r.myautoRequests,0);assert.equal(r.cycleLeaseChecks,0);
  assert.equal(r.sourceCount,2);assert.equal(r.verifiedSourceObjects,6);assert.equal(r.capture.inventory.objectCount,6);
  assert.equal(r.capture.source.providers[1].status,'not_collected');assert.equal(r.capture.source.providers[1].sourceCount,null);
+ assert.equal(r.capture.source.providers[0].paginationProof.scopeSha256,AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256);
+ assert.deepEqual(r.capture.source.providers[0].paginationProof.retryPolicy,AUTOPAPA_QUEUE_FULL_RETRY_POLICY);
  assert.equal(r.timing.source[IDS[1]].count,0);assert.equal(r.timing.reg.byOperation.leaseAcl,undefined);
  assert.deepEqual(f.events.filter(row=>row.kind==='provider'||row.kind==='close').map(row=>[row.kind,row.sourceId]),[['provider',IDS[0]],['close',IDS[0]]]);
  assert.ok([...f.objects.keys()].every(key=>key.startsWith(root)));assert.equal(f.objects.has(parserSourceRoot('georgia',f.binding.identity)+'collection.json'),false);
@@ -136,7 +141,9 @@ test('controller validates exact provider proof and truthful one-SSH/one-provide
  assert.equal(result.sshSessions,1);assert.equal(result.providerSessions,1);assert.equal(result.providerRequests,1);assert.equal(result.hostCleanupConfirmed,true);
  assert.deepEqual(result.sourceRoots,[result.source.sourceRoot]);assert.deepEqual(Object.keys(result.providerProgramSha256),[IDS[0]]);
  for(const change of [r=>r.marketCoverageComplete=true,r=>r.myautoRequests=1,r=>r.providerSessions=2,r=>r.publicationAuthority=true,
-  r=>r.capture.inventory.objectCount++,r=>r.capture.source.providers[1].status='captured_complete']){
+  r=>r.capture.inventory.objectCount++,r=>r.capture.source.providers[1].status='captured_complete',
+  r=>r.capture.source.providers[0].paginationProof.scopeSha256=AUTOPAPA_PROVIDER_SCOPE_SHA256,
+  r=>r.capture.source.providers[0].paginationProof.retryPolicy.generic.delaysMs[0]=1]){
   const bad=structuredClone(value);change(bad);await assert.rejects(collectGeorgiaCompleteSourceOnHost({...args,
    runHost:async()=>({value:bad,cleanup,nativeChecks:value.timing.nativeChecks.count})}),/georgia_host_source_/);
  }
@@ -157,6 +164,10 @@ test('actual marker/profile/code identity is separate from the approved controll
  const runtime=await import(pathToFileURL(sealed.paths[1]).href),capture=fixture({pages:1});
  const report=await runtime.runGeorgiaHostCapture({...capture.args,binding:sealed.binding,packageSha256:sealed.packageSha256});
  assert.equal(report.passed,true,JSON.stringify(report));assert.equal(report.marketCoverageComplete,false);assert.deepEqual(report.identity,f.identity);
+ assert.equal(report.capture.source.providers[0].paginationProof.scopeSha256,AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256);
+ assert.deepEqual(report.capture.source.providers[0].paginationProof.retryPolicy,AUTOPAPA_QUEUE_FULL_RETRY_POLICY);
+ assert.ok(sealed.sourceFiles.some(row=>row.path==='scripts/catalog-next/georgia-provider-capture.mjs'));
+ assert.ok(sealed.sourceFiles.some(row=>row.path==='scripts/catalog-next/georgia-autopapa-provider-source.mjs'));
 });
 
 test('AutoPapa package rejects mixed workflow/marker/operation bindings and additional executable files',()=>{
@@ -198,4 +209,53 @@ test('provider age is measured from the original observation, and48h never grant
  assert.equal(row.ageMs,48*3600000);assert.equal(row.reuseAgeLimitAt,at);assert.equal(row.withinAgeWindow,false);
  assert.equal(row.automaticAdoption,false);assert.equal(row.fullMarketPreparationAllowed,false);assert.equal(row.requiresSeparateNativeReview,true);
  assert.throws(()=>georgiaAutoPapaReuseObservation(at,old),/reuse_clock/);
+});
+
+test('isolated exact-body hash fixture exercises patient host retries, full private replay and both long-wait stop boundaries',async t=>{
+ // No private source body is committed or read by this test. The isolated
+ // bundle changes exactly one hash literal, leaving production nonconfigurable.
+ const body=Buffer.from('EXPLICIT OFFLINE HOST QUEUE FIXTURE'.padEnd(189,'.')),
+  actualSha='f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4';
+ const filename=path.resolve('scripts/catalog-next/georgia-provider-capture.mjs'),original=await fs.readFile(filename,'utf8');
+ assert.equal(original.split(actualSha).length,2);assert.notEqual(hash(body),actualSha);
+ const directory=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-queue-host-offline-'));t.after(()=>fs.rm(directory,{recursive:true,force:true}));
+ let substitutions=0;
+ const built=await build({entryPoints:[path.resolve('scripts/catalog-next/georgia-complete-source-host-worker.mjs')],bundle:true,
+  platform:'node',format:'esm',target:'node24',write:false,logLevel:'silent',plugins:[{name:'explicit-offline-queue-hash-only',setup(builder){
+   builder.onLoad({filter:/georgia-provider-capture\.mjs$/},args=>{assert.equal(args.path,filename);substitutions++;
+    return {contents:original.replace(actualSha,hash(body)),loader:'js',resolveDir:path.dirname(filename)};});
+  }}]});
+ assert.equal(substitutions,1);assert.equal(await fs.readFile(filename,'utf8'),original);
+ const target=path.join(directory,'synthetic-host-hash-only.mjs');await fs.writeFile(target,built.outputFiles[0].contents,{mode:0o600});
+ const runtime=await import(pathToFileURL(target).href);
+ const queueFixture=()=>{const f=fixture({pages:1}),open=f.args.openProvider;
+  f.args.openProvider=async args=>{const provider=await open(args);return {...provider,request:async(...requestArgs)=>{
+   const normal=await provider.request(...requestArgs);return f.sourceCounts[IDS[0]]<=4?
+    new Response(body,{status:503,headers:{'content-type':'text/html'}}):normal;}};};return f;};
+ await t.test('fifth attempt succeeds and every retained response is fully replayed',async()=>{
+  const f=queueFixture(),waits=[],r=await runtime.runGeorgiaHostCapture({...f.args,pause:async ms=>{waits.push(ms);f.advance(ms);}});
+  assert.equal(r.passed,true,JSON.stringify(r));assert.equal(r.pageCount,1);assert.equal(r.requestCount,5);assert.equal(r.verifiedSourceObjects,12);
+  assert.equal(r.sourceRequests,5);assert.equal(r.providerSessions,1);assert.equal(r.myautoRequests,0);assert.equal(r.marketCoverageComplete,false);
+  assert.equal(r.publicationAuthority,false);assert.equal(r.cycleLeaseChecks,0);assert.deepEqual(waits,Array(34).fill(30000));
+  assert.deepEqual(f.progress.filter(row=>row.httpStatus===503).map(row=>row.retry.delayMs),[30000,90000,300000,600000]);
+  assert.ok(f.progress.filter(row=>row.httpStatus===503).every(row=>row.retry.reason==='bounded_exact_queue_full_retry'));
+  assert.deepEqual(f.events.filter(row=>row.kind==='source').map(row=>row.page),[1,1,1,1,1]);
+  assert.notEqual(r.capture.source.providers[0].paginationProof.scopeSha256,AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256);
+  const root=r.sourceReference.sourceRoot,collectionAt=f.events.findIndex(row=>row.kind==='put'&&row.key===root+'collection.json');
+  for(let sequence=1;sequence<=5;sequence++)for(const name of ['raw/autopapa-list/'+sequence+'.bin','response-receipts/autopapa-list/'+sequence+'.json']){
+   const key=root+name;assert.ok(f.events.slice(collectionAt+1).some(row=>row.kind==='acl'&&row.key===key));
+   assert.ok(f.events.slice(collectionAt+1).some(row=>row.kind==='read'&&row.key===key));
+  }
+  assert.doesNotMatch(JSON.stringify({report:r,progress:f.progress}),/EXPLICIT OFFLINE HOST|OFFLINE_PRIVATE_KEY|offline-access/);
+ });
+ for(const attempt of [3,4])for(const mode of ['owner','cancel'])await t.test(mode+'_during_wait_after_attempt'+attempt,async()=>{
+  const f=queueFixture(),stop=new AbortController();let stoppedAt=null;
+  const r=await runtime.runGeorgiaHostCapture({...f.args,signal:stop.signal,pause:async ms=>{f.advance(ms);
+   if(f.sourceCounts[IDS[0]]===attempt){stoppedAt=f.events.length;if(mode==='owner')f.controls.sources[IDS[0]].enabled=false;else stop.abort();}}});
+  assert.equal(r.passed,false);assert.equal(r.sourceRequests,attempt);assert.equal(r.marketCoverageComplete,false);assert.equal(r.capture,undefined);
+  assert.ok(stoppedAt!==null);assert.equal(f.events.slice(stoppedAt).some(row=>['source','put'].includes(row.kind)),false);
+  assert.equal([...f.objects.keys()].some(key=>key.endsWith('/collection.json')),false);
+  assert.equal(f.events.filter(row=>row.kind==='close').length,1);
+  assert.equal(r.errorCode,mode==='owner'?'georgia_host_source_owner_disabled':'georgia_host_source_cancelled');
+ });
 });

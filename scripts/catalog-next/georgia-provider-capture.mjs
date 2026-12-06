@@ -14,6 +14,11 @@ const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&ne
 const NO_AUTHORITY=Object.freeze({sourceCompleteness:false,publicationAuthority:false,withdrawalAuthority:false});
 export const GEORGIA_TRANSIENT_SOURCE_POLICY=Object.freeze({statuses:Object.freeze([502,503,504]),maximumAttemptsPerPage:3,
   delaysMs:Object.freeze([30000,90000]),retryTransportErrors:false,retryRefusalStatuses:false,retryChallenges:false});
+export const AUTOPAPA_QUEUE_FULL_RETRY_PROFILE='autopapa-exact-queue-full-v1';
+export const AUTOPAPA_QUEUE_FULL_RETRY_POLICY=Object.freeze({version:1,kind:AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,
+  generic:GEORGIA_TRANSIENT_SOURCE_POLICY,exactBody:Object.freeze({httpStatus:503,contentType:'text/html',redirected:false,bytes:189,
+    sha256:'f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4',
+    maximumAttemptsPerPage:5,delaysMs:Object.freeze([30000,90000,300000,600000])})});
 const contentType=value=>{const mime=String(value??'').split(';')[0].trim().toLowerCase();return ['text/html','application/xhtml+xml','application/json','text/plain','application/octet-stream'].includes(mime)?mime:mime?'other':'missing';};
 function transientBodyKnownSafe(bytes){
   let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{return false;}
@@ -24,15 +29,17 @@ const safe=error=>/^(?:georgia_autopapa_html|georgia_myauto_html|georgia_provide
 /** The descriptor is committed controller code, never read from a source or
  * supplied through a workflow parameter. Both public transports enforce the
  * same source-specific URL/header contract independently. */
-export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKind,headers,urlForPage,parsePage,acceptedContentTypes}={}){
+export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKind,headers,urlForPage,parsePage,acceptedContentTypes,retryProfile}={}){
   need(IDS.includes(sourceId)&&route===(sourceId===IDS[0]?'autopapa-list':'myauto-list')
     &&typeof parserKind==='string'&&typeof proofKind==='string'&&typeof urlForPage==='function'&&typeof parsePage==='function'
     &&object(headers)&&Array.isArray(acceptedContentTypes)&&acceptedContentTypes.length>0,'descriptor');
+  need(retryProfile===undefined||retryProfile===AUTOPAPA_QUEUE_FULL_RETRY_PROFILE&&sourceId===IDS[0],'retry_profile');
+  const retryPolicy=retryProfile===undefined?GEORGIA_TRANSIENT_SOURCE_POLICY:AUTOPAPA_QUEUE_FULL_RETRY_POLICY;
   const fixedHeaders=Object.freeze({...headers}),fixedContentTypes=Object.freeze([...acceptedContentTypes]),firstUrl=urlForPage(1);
   const scope=Object.freeze({version:2,kind:'georgia-physical-provider-source-v2',sourceId,route,parserKind,proofKind,
     sourceRootLayout:'real-native-owner/provider-child',firstUrl,headers:fixedHeaders,method:'GET',redirect:'manual',credentials:'omit',
     acceptedContentTypes:fixedContentTypes,targetMinimumModelYear:2015,sourcePageQuota:null,sourceRowQuota:null,
-    pagination:'saved_observed_next_only',canonicalSelection:'latest_source_observation',retryPolicy:GEORGIA_TRANSIENT_SOURCE_POLICY});
+    pagination:'saved_observed_next_only',canonicalSelection:'latest_source_observation',retryPolicy});
   const scopeSha256=hash(json(scope));
   function context(identity,storage,assertAuthority,signal){
     const root=parserProviderSourceRoot('georgia',identity,sourceId);need(identity.revision!=='0'.repeat(40)&&storage?.root===root
@@ -69,9 +76,15 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
     if(response.redirected)return {page:null,analysis:null,failure:'georgia_provider_capture_redirected',retry:{allowed:false,delayMs:null,reason:'redirect_not_followed'}};
     if(response.httpStatus!==200){
       const transient=GEORGIA_TRANSIENT_SOURCE_POLICY.statuses.includes(response.httpStatus),safeBody=transient&&transientBodyKnownSafe(bytes);
-      const allowed=safeBody&&attempt<GEORGIA_TRANSIENT_SOURCE_POLICY.maximumAttemptsPerPage;
-      return {page:null,analysis:null,failure:'georgia_provider_capture_http_status',retry:{allowed,delayMs:allowed?GEORGIA_TRANSIENT_SOURCE_POLICY.delaysMs[attempt-1]:null,
-        reason:!transient?'http_not_retryable':!safeBody?'challenge_or_unrecognized_encoding':allowed?'bounded_transient_retry':'attempts_exhausted'}};
+      const match=retryPolicy===AUTOPAPA_QUEUE_FULL_RETRY_POLICY?retryPolicy.exactBody:null;
+      // Only already retained and verified bytes may select this exception.
+      // A different body uses the original policy and the same page attempt;
+      // switching responses never resets or extends the attempt counter.
+      const queue=safeBody&&match&&response.httpStatus===match.httpStatus&&response.contentType===match.contentType
+        &&response.redirected===match.redirected&&bytes?.length===match.bytes&&hash(bytes)===match.sha256;
+      const policy=queue?match:GEORGIA_TRANSIENT_SOURCE_POLICY,allowed=safeBody&&attempt<policy.maximumAttemptsPerPage;
+      return {page:null,analysis:null,failure:'georgia_provider_capture_http_status',retry:{allowed,delayMs:allowed?policy.delaysMs[attempt-1]:null,
+        reason:!transient?'http_not_retryable':!safeBody?'challenge_or_unrecognized_encoding':allowed?(queue?'bounded_exact_queue_full_retry':'bounded_transient_retry'):'attempts_exhausted'}};
     }
     try{need(fixedContentTypes.includes(response.contentType),'content_type');const page=validatePage(parsePage(bytes,url),number,url);
       return {page,analysis:analysisOf(page),failure:null,retry:{allowed:false,delayMs:null,reason:'page_complete'}};
@@ -81,7 +94,7 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
     rawRows:state.rawRows,uniqueSourceIds:state.seen.size,duplicateRows:state.rawRows-state.seen.size,firstPage:1,terminalPage:state.completedPages,
     terminalReceiptSha256:terminalReceipt,highestAdvertisedPage:state.highestAdvertisedPage,terminalReachedAllAdvertisedPages:true,
     fixedRequestScope:true,continuousObservedNext:true,terminalPagerProven:true,allCanonicalRowsAccountedFor:true,
-    canonicalSelection:'latest_source_observation',upstreamAtomicSnapshot:false,retryPolicy:GEORGIA_TRANSIENT_SOURCE_POLICY};}
+    canonicalSelection:'latest_source_observation',upstreamAtomicSnapshot:false,retryPolicy};}
   function coverage(providerProof){const providers=IDS.map(id=>id===sourceId?{sourceId,status:'captured_complete',sourceCount:providerProof.uniqueSourceIds,
     pageCount:providerProof.pageCount,rawRows:providerProof.rawRows,paginationProof:providerProof}:{sourceId:id,status:'not_collected',sourceCount:null,pageCount:null,rawRows:null,paginationProof:null});
     return {providers,paginationProof:{version:1,kind:'georgia-provider-pagination-proof-v1',scopeSha256,rawRows:providerProof.rawRows,uniqueSourceIds:providerProof.uniqueSourceIds,providers}};}

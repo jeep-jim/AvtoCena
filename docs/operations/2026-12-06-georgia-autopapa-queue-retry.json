@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "kind": "autopapa-exact-queue-full-retry-controller-v1",
+  "checkedOn": "2026-12-06",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "reviewed_offline_verified_native_ci_pending",
+  "baseControllerSha": "57de0f512048c6a0c9c925bdc7e315909d90c058",
+  "evidence": "2026-12-06-georgia-autopapa-saved503.json",
+  "sourceDeclaredError": "queue_full",
+  "underlyingServerOrMigrationCauseEstablished": false,
+  "scope": {
+    "onlyProfile": "autopapa-source",
+    "sourceId": "autopapa_georgia_open",
+    "oldScopeSha256": "2ea27716a66062adf019c74a4e3d158c70fe59c77be033801d433c49a26195b9",
+    "newScopeSha256": "d8ec653a19d6df9eaadf76736d1de0c2a588dee8c2ca49653c14772e74526c1e",
+    "exactError": {
+      "httpStatus": 503,
+      "contentType": "text/html",
+      "redirected": false,
+      "rawBytes": 189,
+      "rawSha256": "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4"
+    },
+    "exactErrorTotalAttempts": 5,
+    "exactErrorDelaysMs": [
+      30000,
+      90000,
+      300000,
+      600000
+    ],
+    "genericTransientTotalAttempts": 3,
+    "genericTransientDelaysMs": [
+      30000,
+      90000
+    ],
+    "singlePageAttemptCounterAcrossDifferentBodies": true,
+    "authorityWaitSliceMs": 30000,
+    "retryAuthRefusals": false,
+    "retryChallenges": false,
+    "retryUnknownTransportFailure": false,
+    "sourcePageQuota": null,
+    "sourceRowQuota": null,
+    "sourceHeadersChanged": false,
+    "sourceUrlsChanged": false,
+    "sourceAuthenticationChanged": false,
+    "fullMarketAndScheduledCollectorsUnchanged": true,
+    "oldArchivesKeepOriginalPolicy": true,
+    "knownHashVerifiedScopeDispatchOnly": true,
+    "fullPrivateRawReceiptReplayBeforeCompletion": true,
+    "rawPersistedAndVerifiedBeforeAnalysis": true,
+    "automaticArchiveAdoptionAdded": false,
+    "freshnessRenewalAdded": false,
+    "bootstrapRetentionCadenceChanged": false,
+    "marketPublicationAuthorityAdded": false
+  },
+  "validation": {
+    "rootOperationalWorkflowJsPassed": 357,
+    "rootLegacyPythonPassed": 4,
+    "rootProviderPythonPassed": 6,
+    "rootSupervisorPythonPassed": 10,
+    "authorOperationalWorkflowJsPassed": 357,
+    "authorLegacyPythonPassed": 4,
+    "authorProviderPythonPassed": 6,
+    "authorSupervisorPythonPassed": 10,
+    "peerFocusedPassed": 84,
+    "authorFocusedPassed": 84,
+    "failed": 0,
+    "skipped": 0,
+    "peerReviewBlockers": 0,
+    "rootLogSha256": "2c14038ededeffc03ef4acbdd536860fb84e1a118a11c7b3539bebeb3de32ca2",
+    "authorLogSha256": "fef589fe5f9ea0e3ffd6346f622cc272912bffacb59d6bbac65a429692363ad8",
+    "peerLogSha256": "687b3586bd7ed35e4031578cc07fa4260ab67e759bbdd21763dff52094eb1c14",
+    "rootExactPrivateResponseIntegration": {
+      "version": 1,
+      "kind": "private-exact-response-offline-integration-v1",
+      "productionModuleUnmodified": true,
+      "hashOverride": false,
+      "sourceRawBytes": 189,
+      "sourceRawSha256": "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4",
+      "legacyScopeSha256": "2ea27716a66062adf019c74a4e3d158c70fe59c77be033801d433c49a26195b9",
+      "newScopeSha256": "d8ec653a19d6df9eaadf76736d1de0c2a588dee8c2ca49653c14772e74526c1e",
+      "cases": [
+        {
+          "mode": "success",
+          "passed": true,
+          "simulatedSourceResponses": 5,
+          "plannedDelayMs": 1020000,
+          "guardedPauseSlices": 34,
+          "sealed": true,
+          "networkRequests": 0
+        },
+        {
+          "mode": "exhausted",
+          "passed": true,
+          "simulatedSourceResponses": 5,
+          "plannedDelayMs": 1020000,
+          "guardedPauseSlices": 34,
+          "sealed": false,
+          "networkRequests": 0
+        },
+        {
+          "mode": "legacy",
+          "passed": true,
+          "simulatedSourceResponses": 3,
+          "plannedDelayMs": 120000,
+          "guardedPauseSlices": 4,
+          "sealed": false,
+          "networkRequests": 0
+        },
+        {
+          "mode": "mixed",
+          "passed": true,
+          "simulatedSourceResponses": 4,
+          "plannedDelayMs": 420000,
+          "guardedPauseSlices": 14,
+          "sealed": false,
+          "networkRequests": 0
+        }
+      ],
+      "networkRequests": 0,
+      "remoteMutations": 0,
+      "fullPlaintextPrinted": false
+    },
+    "ciPositiveFixtures": "Explicit one-hash substitution in isolated offline bundles only; production has no override; exact private source body and private key were not read by author or peer."
+  },
+  "frozenManifestSha256": "73f7ddbcfc6d77106e62c940b4b55a350c2fe65db369703c5e3293f7e56fa5f8",
+  "files": [
+    {
+      "path": "scripts/catalog-next/georgia-provider-capture.mjs",
+      "bytes": 22897,
+      "sha256": "8e2504a5d48bde6ba09d4cef3295090586ecc0ba3439568097a7c1d9db0ee3fe"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-autopapa-provider-source.mjs",
+      "bytes": 2923,
+      "sha256": "0ad3d45067f400f2869506727dd67a485a3a08578a622097b329d6a1d558ad22"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-complete-source-host-worker.mjs",
+      "bytes": 27659,
+      "sha256": "a7effaa0e23040ba3f20f273df765a0070f4698238cdca13f70b1c2d7e5408aa"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-complete-source-host-contract.mjs",
+      "bytes": 13915,
+      "sha256": "1aa84985cd29e98630d99d3b2a50e5ad5b1e3d5e770e58a969d922b5f61cde41"
+    },
+    {
+      "path": "tests/catalog-next-georgia-provider-capture.test.mjs",
+      "bytes": 34388,
+      "sha256": "37d9d70f46163b2f9fe17524f715f6640b22bf2ff7c3899dd78d8b76dc1c6313"
+    },
+    {
+      "path": "tests/catalog-next-georgia-autopapa-host.test.mjs",
+      "bytes": 25687,
+      "sha256": "076242449f9350e8efbc77fbf1adad206e4fe150ea16855f40116dd998e25738"
+    },
+    {
+      "path": "tests/catalog-next-georgia-complete-source-host-package.test.mjs",
+      "bytes": 6059,
+      "sha256": "9a3ed75f6727c2cae355b4e38368c6fa9822f7dcd349ec1dd2790352c3a4002e"
+    }
+  ],
+  "nativeSourceLaunched": false,
+  "nativeChecks": null,
+  "actualFullAutoPapaArchiveAccepted": false,
+  "fullGeorgiaPublished": false
+}

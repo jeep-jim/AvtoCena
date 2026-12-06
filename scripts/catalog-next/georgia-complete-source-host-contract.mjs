@@ -1,5 +1,7 @@
 import {createHash} from 'node:crypto';
 import {parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage.mjs';
+import {AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256} from './georgia-autopapa-provider-source.mjs';
+import {AUTOPAPA_QUEUE_FULL_RETRY_POLICY} from './georgia-provider-capture.mjs';
 
 export const GEORGIA_HOST_SOURCE_IDS=Object.freeze(['autopapa_georgia_open','myauto_georgia_list']);
 export const GEORGIA_HOST_NODE_VERSION='v24.22.3';
@@ -75,7 +77,8 @@ export function validateGeorgiaHostAutoPapa(source,inventory,identity){
  need(provider?.sourceId===id&&provider.status==='captured_complete'&&provider.sourceCount===source.sourceCount
   &&Number.isSafeInteger(provider.pageCount)&&provider.pageCount>0&&natural(provider.rawRows)&&provider.rawRows>=provider.sourceCount
   &&same(missing,{sourceId:GEORGIA_HOST_SOURCE_IDS[1],status:'not_collected',sourceCount:null,pageCount:null,rawRows:null,paginationProof:null})
-  &&proof?.version===1&&proof.kind==='autopapa-observed-next-chain-proof-v2'&&georgiaHostDigest(proof.scopeSha256)
+  &&proof?.version===1&&proof.kind==='autopapa-observed-next-chain-proof-v2'&&proof.scopeSha256===AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256
+  &&same(proof.retryPolicy,AUTOPAPA_QUEUE_FULL_RETRY_POLICY)&&source.paginationProof?.scopeSha256===proof.scopeSha256
   &&proof.pageCount===provider.pageCount&&Number.isSafeInteger(proof.requestCount)&&proof.requestCount>=proof.pageCount
   &&proof.rawRows===provider.rawRows&&proof.uniqueSourceIds===provider.sourceCount&&proof.firstPage===1&&proof.terminalPage===provider.pageCount
   &&proof.terminalReachedAllAdvertisedPages===true&&proof.fixedRequestScope===true&&proof.continuousObservedNext===true
@@ -137,7 +140,7 @@ export function georgiaHostProgress(value){
  if(value?.failure===null||typeof value?.failure==='string'&&/^georgia_[a-z0-9_]{1,120}$/.test(value.failure))row.failure=value.failure;
  if(exact(value?.retry,['allowed','delayMs','reason'])&&typeof value.retry.allowed==='boolean'
   &&(value.retry.delayMs===null||natural(value.retry.delayMs))&&['transport_unverified','redirect_not_followed','http_not_retryable',
-   'challenge_or_unrecognized_encoding','bounded_transient_retry','attempts_exhausted','page_complete','unrecognized_success_body'].includes(value.retry.reason))
+   'challenge_or_unrecognized_encoding','bounded_transient_retry','bounded_exact_queue_full_retry','attempts_exhausted','page_complete','unrecognized_success_body'].includes(value.retry.reason))
   row.retry=structuredClone(value.retry);
  if(value?.stages&&typeof value.stages==='object'){
   const stages={};for(const key of ['sourceRequestedAt','sourceReceivedAt','requestedAt','receivedAt','rawVerifiedAt','parsedAt','receiptVerifiedAt'])

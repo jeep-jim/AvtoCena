@@ -49,7 +49,11 @@
     "independentRawHashFromNativeLogAvailable": false,
     "savedInspectionEvidence": "2026-12-06-georgia-autopapa-saved503.json",
     "rawBytes": 189,
-    "rawSha256": "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4"
+    "rawSha256": "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4",
+    "sourceDeclaredError": "queue_full",
+    "sourceErrorHeading": "This website is under heavy load (queue full)",
+    "sourceRequestsRetryLater": true,
+    "underlyingCauseEvidence": "The exact private body reports overload; no server metrics, emitter attribution or migration/IP cause is established."
   },
   "counts": {
     "sourceRequests": 53,

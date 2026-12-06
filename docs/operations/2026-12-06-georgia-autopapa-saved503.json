@@ -3,7 +3,7 @@
   "kind": "georgia-autopapa-saved503-inspection-v1",
   "checkedOn": "2026-12-06",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "native_read_verified_cause_unestablished",
+  "status": "exact_private_response_verified_source_declared_queue_full",
   "targetIdentity": {
     "runId": "47605319979",
     "attempt": "1",
@@ -194,9 +194,9 @@
     "agentIndependentArtifactVerification": true,
     "nativeOfflinePassed": 57
   },
-  "interpretation": "The verified189-byte HTML/XML body matched none of the fixed markers. This does not establish absence of another challenge, emitter or cause.",
+  "interpretation": "The fixed-marker inspector did not identify the error. A subsequent exact encrypted read and private decryption verified the source heading: This website is under heavy load (queue full). The response asks to retry later. This is the source-declared overload, not independently measured server load or proof of a migration/IP cause.",
   "encryptedPrivateReadPreparation": {
-    "status": "reviewed_ready_for_native_export",
+    "status": "native_export_succeeded_exact_private_decryption_verified",
     "purpose": "Inspect the exact previously verified189 bytes in private without publishing plaintext",
     "maximumGets": 6,
     "maximumElapsedMs": 180000,
@@ -238,5 +238,40 @@
         "sha256": "c9dfabc4ccf95d9e7f380a2d22e4848c94cbf169d4870e5dcd9198109b34aa2c"
       }
     ]
+  },
+  "encryptedPrivateRead": {
+    "runId": "47608435032",
+    "jobId": "145952341371",
+    "markerSha": "57de0f512048c6a0c9c925bdc7e315909d90c058",
+    "approvedControllerSha": "529fb483a908e2a33f98977fddb5ea760197e0ae",
+    "conclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47608435032/job/145952341371",
+    "artifactId": "15970261223",
+    "zipBytes": 1599,
+    "zipSha256": "0d3147d39dfffa567ba3f0a1d033f5afb1e84d1600e47bb822560e81519fb361",
+    "reportBytes": 2322,
+    "reportSha256": "bf121de12c7a679440b705ccf91247ea375f6c2a4b9109d60f55ee725a502ca3",
+    "cipherBytes": 384,
+    "cipherSha256": "36478379e30d081cce0a52b99e03e9379f72891d30129c0099403917f37518f2",
+    "nativeOfflinePassed": 72,
+    "storageGets": 6,
+    "elapsedMs": 1581,
+    "newSourceRequests": 0,
+    "storageWrites": 0,
+    "privateBucketReceiptRawVerified": true,
+    "knownReceiptAndRawPinsVerified": true,
+    "rootIndependentNativeJobAndArtifactApiChecked": true,
+    "rootIndependentZipCrcAndExtractedReportChecked": true,
+    "rootPrivateDecryptionVerified": true,
+    "decryptedBytes": 189,
+    "decryptedSha256": "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4",
+    "sourceDeclaredError": "queue_full",
+    "sourceErrorHeading": "This website is under heavy load (queue full)",
+    "sourceRequestsRetryLater": true,
+    "underlyingServerOrNetworkCauseEstablished": false,
+    "fullPlaintextPublished": false,
+    "privateKeyPublished": false,
+    "sourceCaptureComplete": false,
+    "marketPublicationAuthority": false
   }
 }
