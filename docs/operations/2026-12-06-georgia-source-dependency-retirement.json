@@ -175,5 +175,11 @@
     }
   },
   "productionPublicationPerformed": false,
-  "controllerPublicationState": "committed_with_this_report_native_ci_pending"
+  "controllerPublicationState": "committed_with_this_report_native_ci_pending",
+  "nativeVerification": {
+    "reference": "2026-12-06-georgia-source-dependency-native-verification.json",
+    "controllerSha": "a89f2339a684c684ef62ab1aff0eb1b9798b2081",
+    "allSixExactHeadAttemptOneChecks": "success",
+    "productionAcceptance": false
+  }
 }

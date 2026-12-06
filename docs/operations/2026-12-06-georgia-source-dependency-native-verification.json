@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "kind": "georgia-source-dependency-native-verification-v1",
+  "controllerSha": "a89f2339a684c684ef62ab1aff0eb1b9798b2081",
+  "observedAtUtc": "2026-12-06T07:54:40.426113+00:00",
+  "checks": [
+    {
+      "label": "global-ci-302",
+      "runId": "47624234471",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47624234471",
+      "path": ".github/workflows/verify-china-photo-code.yml",
+      "head": "a89f2339a684c684ef62ab1aff0eb1b9798b2081",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "updatedAt": "2026-12-06T07:52:45Z",
+      "jobId": 146001952255,
+      "completedAt": "2026-12-06T07:52:44Z",
+      "nativeLog": {
+        "bytes": 869971,
+        "sha256": "e618feda293e209206a93bfc77186aa6a4e523a8cb68d57750b69aec2d1333fc",
+        "totals": [
+          "2026-12-06T07:47:59.9495978Z Ran 13 tests in 0.198s",
+          "2026-12-06T07:47:59.9496234Z OK",
+          "2026-12-06T07:48:20.3703127Z ℹ tests 6074",
+          "2026-12-06T07:48:20.3703352Z ℹ suites 0",
+          "2026-12-06T07:48:20.3703569Z ℹ pass 6041",
+          "2026-12-06T07:48:20.3703783Z ℹ fail 0",
+          "2026-12-06T07:48:20.3704023Z ℹ cancelled 0",
+          "2026-12-06T07:48:20.3704246Z ℹ skipped 33",
+          "2026-12-06T07:48:20.3704461Z ℹ todo 0",
+          "2026-12-06T07:48:20.3704713Z ℹ duration_ms 279822.275819",
+          "2026-12-06T07:48:21.0363470Z Ran 15 tests in 0.562s",
+          "2026-12-06T07:48:21.0363790Z OK",
+          "2026-12-06T07:48:22.8170243Z Ran 25 tests in 1.667s",
+          "2026-12-06T07:48:22.8170545Z OK",
+          "2026-12-06T07:51:09.9644339Z ℹ tests 255",
+          "2026-12-06T07:51:09.9644873Z ℹ suites 0",
+          "2026-12-06T07:51:09.9645293Z ℹ pass 255",
+          "2026-12-06T07:51:09.9645702Z ℹ fail 0",
+          "2026-12-06T07:51:09.9646133Z ℹ cancelled 0",
+          "2026-12-06T07:51:09.9646592Z ℹ skipped 0",
+          "2026-12-06T07:51:09.9647020Z ℹ todo 0",
+          "2026-12-06T07:51:09.9647497Z ℹ duration_ms 30201.755561"
+        ]
+      }
+    },
+    {
+      "label": "georgia-cycle-30",
+      "runId": "47624234526",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47624234526",
+      "path": ".github/workflows/catalog-next-georgia-cycle-ci.yml",
+      "head": "a89f2339a684c684ef62ab1aff0eb1b9798b2081",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "updatedAt": "2026-12-06T07:44:03Z",
+      "jobId": 146001952443,
+      "completedAt": "2026-12-06T07:44:02Z",
+      "nativeLog": {
+        "bytes": 71535,
+        "sha256": "01b976ecb52ec57e914c184ac4a34e9b4e96acbf412b687e4998233e41c0b328",
+        "totals": [
+          "2026-12-06T07:44:00.2225533Z ℹ tests 415",
+          "2026-12-06T07:44:00.2225775Z ℹ suites 0",
+          "2026-12-06T07:44:00.2226018Z ℹ pass 415",
+          "2026-12-06T07:44:00.2226268Z ℹ fail 0",
+          "2026-12-06T07:44:00.2226502Z ℹ cancelled 0",
+          "2026-12-06T07:44:00.2226732Z ℹ skipped 0",
+          "2026-12-06T07:44:00.2226999Z ℹ todo 0",
+          "2026-12-06T07:44:00.2227260Z ℹ duration_ms 16579.542012",
+          "2026-12-06T07:44:00.5834136Z Ran 15 tests in 0.134s",
+          "2026-12-06T07:44:00.5834641Z OK",
+          "2026-12-06T07:44:00.7859094Z Ran 15 tests in 0.121s",
+          "2026-12-06T07:44:00.7859908Z OK"
+        ]
+      }
+    },
+    {
+      "label": "georgia-preparation-29",
+      "runId": "47624234495",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47624234495",
+      "path": ".github/workflows/catalog-next-georgia-preparation-ci.yml",
+      "head": "a89f2339a684c684ef62ab1aff0eb1b9798b2081",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "updatedAt": "2026-12-06T07:44:46Z",
+      "jobId": 146001952364,
+      "completedAt": "2026-12-06T07:44:45Z",
+      "nativeLog": {
+        "bytes": 34394,
+        "sha256": "c7430287671d8afc8231dcc9efb404a81907998fbbc8a5e39b812da0c582d6b7",
+        "totals": [
+          "2026-12-06T07:44:03.9862066Z ℹ tests 93",
+          "2026-12-06T07:44:03.9862871Z ℹ suites 0",
+          "2026-12-06T07:44:03.9863340Z ℹ pass 93",
+          "2026-12-06T07:44:03.9863655Z ℹ fail 0",
+          "2026-12-06T07:44:03.9864032Z ℹ cancelled 0",
+          "2026-12-06T07:44:03.9864340Z ℹ skipped 0",
+          "2026-12-06T07:44:03.9864616Z ℹ todo 0",
+          "2026-12-06T07:44:03.9864928Z ℹ duration_ms 2542.540148",
+          "2026-12-06T07:44:44.2838176Z ℹ tests 19",
+          "2026-12-06T07:44:44.2838664Z ℹ suites 0",
+          "2026-12-06T07:44:44.2839000Z ℹ pass 19",
+          "2026-12-06T07:44:44.2839299Z ℹ fail 0",
+          "2026-12-06T07:44:44.2839565Z ℹ cancelled 0",
+          "2026-12-06T07:44:44.2839985Z ℹ skipped 0",
+          "2026-12-06T07:44:44.2840293Z ℹ todo 0",
+          "2026-12-06T07:44:44.2840593Z ℹ duration_ms 40266.7142"
+        ]
+      }
+    },
+    {
+      "label": "georgia-complete-source-17",
+      "runId": "47624234560",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47624234560",
+      "path": ".github/workflows/catalog-next-georgia-complete-source-ci.yml",
+      "head": "a89f2339a684c684ef62ab1aff0eb1b9798b2081",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "updatedAt": "2026-12-06T07:44:37Z",
+      "jobId": 146001952654,
+      "completedAt": "2026-12-06T07:44:37Z",
+      "nativeLog": {
+        "bytes": 68187,
+        "sha256": "8bbf66092f9010f51e1d5cfee274aa25a1d209a6007668913ef4965665857c23",
+        "totals": [
+          "2026-12-06T07:44:16.4980633Z ℹ tests 383",
+          "2026-12-06T07:44:16.4980843Z ℹ suites 0",
+          "2026-12-06T07:44:16.4981060Z ℹ pass 383",
+          "2026-12-06T07:44:16.4981259Z ℹ fail 0",
+          "2026-12-06T07:44:16.4981466Z ℹ cancelled 0",
+          "2026-12-06T07:44:16.4981678Z ℹ skipped 0",
+          "2026-12-06T07:44:16.4981887Z ℹ todo 0",
+          "2026-12-06T07:44:16.4982130Z ℹ duration_ms 33199.012282",
+          "2026-12-06T07:44:16.7681692Z Ran 10 tests in 0.214s",
+          "2026-12-06T07:44:16.7682032Z OK",
+          "2026-12-06T07:44:16.9053971Z Ran 6 tests in 0.055s",
+          "2026-12-06T07:44:16.9054384Z OK",
+          "2026-12-06T07:44:34.2646584Z Ran 13 tests in 17.294s",
+          "2026-12-06T07:44:34.2646836Z OK"
+        ]
+      }
+    },
+    {
+      "label": "green-cycle-21",
+      "runId": "47624234479",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47624234479",
+      "path": ".github/workflows/catalog-next-green-cycle-ci.yml",
+      "head": "a89f2339a684c684ef62ab1aff0eb1b9798b2081",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "updatedAt": "2026-12-06T07:43:50Z",
+      "jobId": 146001952355,
+      "completedAt": "2026-12-06T07:43:49Z",
+      "nativeLog": {
+        "bytes": 43140,
+        "sha256": "d56d685eb79cd5de43a3a049db4f6f89f7eaf9cff8a7ec6ef3e3721e2882272d",
+        "totals": [
+          "2026-12-06T07:43:47.3286597Z ℹ tests 194",
+          "2026-12-06T07:43:47.3286746Z ℹ suites 0",
+          "2026-12-06T07:43:47.3286878Z ℹ pass 194",
+          "2026-12-06T07:43:47.3287013Z ℹ fail 0",
+          "2026-12-06T07:43:47.3287151Z ℹ cancelled 0",
+          "2026-12-06T07:43:47.3287291Z ℹ skipped 0",
+          "2026-12-06T07:43:47.3287418Z ℹ todo 0",
+          "2026-12-06T07:43:47.3287565Z ℹ duration_ms 11694.572002",
+          "2026-12-06T07:43:47.6528115Z Ran 15 tests in 0.246s",
+          "2026-12-06T07:43:47.6528704Z OK"
+        ]
+      }
+    },
+    {
+      "label": "green-preparation-21",
+      "runId": "47624234518",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47624234518",
+      "path": ".github/workflows/catalog-next-green-preparation-ci.yml",
+      "head": "a89f2339a684c684ef62ab1aff0eb1b9798b2081",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "updatedAt": "2026-12-06T07:44:25Z",
+      "jobId": 146001952469,
+      "completedAt": "2026-12-06T07:44:25Z",
+      "nativeLog": {
+        "bytes": 36867,
+        "sha256": "f574de4b5c607e3b0e1956060964f679b18e5630d67d2ee65255348de4a55bda",
+        "totals": [
+          "2026-12-06T07:44:01.0825210Z ℹ tests 143",
+          "2026-12-06T07:44:01.0825389Z ℹ suites 0",
+          "2026-12-06T07:44:01.0825569Z ℹ pass 143",
+          "2026-12-06T07:44:01.0825780Z ℹ fail 0",
+          "2026-12-06T07:44:01.0825963Z ℹ cancelled 0",
+          "2026-12-06T07:44:01.0826177Z ℹ skipped 0",
+          "2026-12-06T07:44:01.0826355Z ℹ todo 0",
+          "2026-12-06T07:44:01.0826566Z ℹ duration_ms 10243.162092",
+          "2026-12-06T07:44:21.9017317Z ℹ tests 9",
+          "2026-12-06T07:44:21.9017540Z ℹ suites 0",
+          "2026-12-06T07:44:21.9017725Z ℹ pass 9",
+          "2026-12-06T07:44:21.9017899Z ℹ fail 0",
+          "2026-12-06T07:44:21.9018042Z ℹ cancelled 0",
+          "2026-12-06T07:44:21.9018168Z ℹ skipped 0",
+          "2026-12-06T07:44:21.9018283Z ℹ todo 0",
+          "2026-12-06T07:44:21.9018426Z ℹ duration_ms 20797.810306"
+        ]
+      }
+    }
+  ],
+  "greenRequiredBrowser": {
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+    "passed": true,
+    "cases": [
+      {
+        "name": "populated",
+        "passed": true,
+        "emptyComplete": false,
+        "siteRequests": 109,
+        "apiRequests": 6,
+        "elapsedMs": 8688
+      },
+      {
+        "name": "empty",
+        "passed": true,
+        "emptyComplete": true,
+        "siteRequests": 96,
+        "apiRequests": 6,
+        "elapsedMs": 5036
+      }
+    ],
+    "sourceRequests": 0,
+    "productionMutations": 0,
+    "artifact": {
+      "id": 15976439214,
+      "size_in_bytes": 568604,
+      "digest": "sha256:fe7d18bc7416301ef3071f5e98976d4127798f77cf48ee80532b77edce173cc7",
+      "workflow_run": {
+        "id": 47624234471,
+        "repository_id": 1289722938,
+        "head_repository_id": 1289722938,
+        "head_branch": "main",
+        "head_sha": "a89f2339a684c684ef62ab1aff0eb1b9798b2081"
+      }
+    },
+    "zipCrcVerified": true,
+    "memberCount": 14,
+    "jsonReportCount": 6,
+    "fullyDecodedPngCount": 6,
+    "nativeAggregateExactlyEqualsArtifact": true,
+    "aggregateReport": {
+      "name": "_temp/green-live-runtime-browser/report.json",
+      "bytes": 9821,
+      "sha256": "34fe76a4dfa71fcf76688e4b0e365559979a1a90116b06d7b99c71d7993d9b7b"
+    }
+  },
+  "scope": {
+    "gcCorrection": "2026-12-06-georgia-source-dependency-retirement.json",
+    "testResultsAuthorizeNoProductionAcceptance": true,
+    "code111SeparateRun": "https://github.com/jeep-jim/AvtoCena/actions/runs/47623681352",
+    "autoPapaSource3SeparateRun": "https://github.com/jeep-jim/AvtoCena/actions/runs/47616667691",
+    "source3FullCaptureNotInferred": true,
+    "noDeletionOrActivationPerformedByThisAudit": true
+  }
+}
