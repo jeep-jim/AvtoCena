@@ -276,7 +276,7 @@ function pickCycleResult(value){
  if(!value||typeof value!=='object')return {};
  const result={};
  for(const key of ['completed','published','leaseReleased','rolledBack','reconciliationRequired','hostSessionClosed'])if(typeof value[key]==='boolean')result[key]=value[key];
- if(['not_due','awaiting_initial_publication','prepared_for_code_release','accepted','already_accepted','accepted_needs_reconciliation','failed'].includes(value.status))result.status=value.status;
+ if(['not_due','awaiting_initial_publication','prepared_for_code_release','awaiting_initial_finalization','accepted','already_accepted','accepted_needs_reconciliation','failed'].includes(value.status))result.status=value.status;
  for(const key of ['sourceRows','rows'])if(natural(value[key]))result[key]=value[key];
  if([GREEN_SERVING_RUNTIME_SHA,GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
  if(/^gen_green_[1-9]\d*_[1-9]\d*$/.test(value.generationId??''))result.generationId=value.generationId;

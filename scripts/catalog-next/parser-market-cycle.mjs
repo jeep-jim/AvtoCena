@@ -134,6 +134,14 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
         return report;
       }
       need(observed.runtimeSha === servingRuntimeSha,'pending_runtime_changed');
+      if (bootstrap && !finalize) {
+        // A visible candidate runtime can still be awaiting code-release
+        // acceptance and roll back. First data acceptance is explicit only.
+        report.completed = true; report.status = 'awaiting_initial_finalization';
+        report.generationId = intent.value.candidate.generationId;
+        report.manifestSha256 = intent.value.candidate.manifestSha256;
+        return report;
+      }
       if (!samePair(observed.pointer?.current,intent.value.candidate)) {
         need(!finalize && samePair(observed.pointer?.current,intent.value.previous.value?.current),'pending_host_state');
         const saved = await restoreGeneration({reference:intent.value.candidate,storage});

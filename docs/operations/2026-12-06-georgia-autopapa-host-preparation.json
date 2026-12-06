@@ -3,7 +3,7 @@
   "kind": "georgia-autopapa-host-preparation-v1",
   "checkedOn": "2026-12-06",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "offline_verified_native_ci_and_collection_pending",
+  "status": "native_ci_passed_collection_running",
   "baseControllerSha": "2ed139607936d05c6b1e65b993a7714fe5370c89",
   "profile": "autopapa-source",
   "workflow": "jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-autopapa-source.yml@refs/heads/main",
@@ -147,6 +147,73 @@
     }
   ],
   "sourceRequestsFromVerification": 0,
-  "sourceCaptureLaunched": false,
-  "publicationAccepted": false
+  "sourceCaptureLaunched": true,
+  "publicationAccepted": false,
+  "reviewedControllerSha": "5df0588988219d8e7d4854bfdcc48e38d16bc9b5",
+  "nativeCi": [
+    {
+      "name": "AutoPapa source",
+      "runId": "47605165276",
+      "jobId": "145942005944",
+      "conclusion": "success",
+      "javascriptPassed": 320,
+      "pythonPassed": [
+        4,
+        6,
+        10
+      ],
+      "logSha256": "aa107958e49ca6928612d0f3e431befcf1ca97e82fb3824436d760bb2d658f21",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47605165276/job/145942005944"
+    },
+    {
+      "name": "complete Georgia source",
+      "runId": "47605165235",
+      "jobId": "145942006043",
+      "conclusion": "success",
+      "javascriptPassed": 277,
+      "pythonPassed": [
+        6,
+        6,
+        10
+      ],
+      "logSha256": "91b04c9848c976f0b7c607dcbba60940a8374cfaafd4e4ec44491fb47cfba62b",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47605165235/job/145942006043"
+    },
+    {
+      "name": "Georgia cycle and retention",
+      "runId": "47605165290",
+      "jobId": "145942005882",
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47605165290/job/145942005882"
+    },
+    {
+      "name": "Georgia private preparation",
+      "runId": "47605165267",
+      "jobId": "145942005974",
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47605165267/job/145942005974"
+    },
+    {
+      "name": "reviewed catalog code and required market checks",
+      "runId": "47605165264",
+      "jobId": "145942006057",
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47605165264/job/145942006057"
+    }
+  ],
+  "sourceCapture": {
+    "runId": "47605319979",
+    "jobId": "145942486489",
+    "attempt": 1,
+    "revision": "f48dbff0477111ec79a8c72f4372cd349fd54926",
+    "approvedControllerSha": "5df0588988219d8e7d4854bfdcc48e38d16bc9b5",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47605319979/job/145942486489",
+    "sourceStageStartedAt": "2026-12-06T03:52:12Z",
+    "lastObservedStatus": "in_progress",
+    "sourceCount": null,
+    "pageCount": null,
+    "requestCount": null,
+    "terminalReportAvailable": false,
+    "note": "Native stage start does not establish a first supplier request. Running logs were unavailable; no source counters inferred."
+  }
 }

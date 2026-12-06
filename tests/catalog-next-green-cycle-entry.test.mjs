@@ -125,6 +125,24 @@ test('bootstrap restores the exact completed private archive with no source, FX 
  assert.equal(first.restoredGenerations,1);assert.equal(first.preparedGenerations,0);assert.equal(first.sourceRequests,0);assert.equal(first.officialFxRequests,0);
  assert.equal(first.generationId,f.prior.reference.generationId);assert.equal((await f.state.read('accepted')).found,false);
  const second=await runGreenNativeCycle(input);assert.equal(second.completed,true);assert.equal(second.restoredGenerations,0);
+ const preparedIntent=await f.state.read('intent');
+ f.setRuntime(f.plan.runtimeSha);
+ for(const event of ['push','schedule']){
+  const start=f.events.length,deferred=await runGreenNativeCycle({...input,environment:{...f.environment,GITHUB_EVENT_NAME:event}});
+  assert.equal(deferred.status,'awaiting_initial_finalization',deferred.errorCode);assert.equal(deferred.completed,true);
+  assert.equal(deferred.published,false);assert.equal(deferred.leaseReleased,true);assert.equal(deferred.retention,undefined);
+  assert.equal(deferred.generationId,f.prior.reference.generationId);assert.equal(deferred.manifestSha256,f.prior.reference.manifestSha256);
+  assert.equal(deferred.sourceRequests+deferred.officialFxRequests+deferred.pricingInputReads+deferred.preparedGenerations+deferred.restoredGenerations,0);
+  assert.equal((await f.state.read('accepted')).found,false);assert.deepEqual(await f.state.read('intent'),preparedIntent);
+  const events=f.events.slice(start);
+  assert.deepEqual(events.filter(row=>row.kind==='host').map(row=>row.method),['observe']);
+  assert.equal(events.some(row=>row.kind==='write'&&row.key!==f.model.keys.lease),false);
+  assert.doesNotMatch(JSON.stringify(deferred),/synthetic-key|synthetic-secret|never-report-private/);
+ }
+ f.setRuntime(f.plan.retainedRuntime);
+ const rolledBack=await runGreenNativeCycle({...input,environment:{...f.environment,GITHUB_EVENT_NAME:'schedule'}});
+ assert.equal(rolledBack.status,'prepared_for_code_release');assert.equal(rolledBack.published,false);
+ assert.equal((await f.state.read('accepted')).found,false);assert.deepEqual(await f.state.read('intent'),preparedIntent);
  f.setRuntime(f.plan.runtimeSha);
  const finalized=await runGreenNativeCycle({...input,environment:{...f.environment,GITHUB_EVENT_NAME:'workflow_dispatch',EXPECTED_CONTROLLER_SHA:f.environment.GITHUB_SHA,GREEN_CYCLE_ACTION:'finalize'}});
  assert.equal(finalized.status,'accepted',finalized.errorCode);assert.equal(finalized.published,true);assert.equal(finalized.leaseReleased,true);

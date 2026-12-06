@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "kind": "parser-bootstrap-explicit-finalization-guard-v1",
+  "checkedOn": "2026-12-06",
+  "timezone": "Asia/Krasnoyarsk",
+  "baseControllerSha": "f48dbff0477111ec79a8c72f4372cd349fd54926",
+  "confirmedBehaviorBefore": "A scheduled cycle could reconcile a prepared bootstrap after observing the candidate runtime, while the separate code release could still roll back. The existing offline test explicitly exercised automatic initial acceptance.",
+  "productionOccurrenceEstablished": false,
+  "beforeEvidence": {
+    "cycleFile": "scripts/catalog-next/parser-market-cycle.mjs",
+    "testFile": "tests/catalog-next-parser-market-cycle.test.mjs",
+    "runtimeGroup": "catalog-next-china",
+    "marketGroup": "catalog-next-green",
+    "sharedReconciliationCodeAcceptanceGate": false
+  },
+  "change": {
+    "markets": [
+      "green",
+      "georgia"
+    ],
+    "condition": "prepared bootstrap with previous.found=false, exact serving runtime observed, and finalize=false",
+    "status": "awaiting_initial_finalization",
+    "published": false,
+    "candidateIdentityPreserved": true,
+    "ordinaryCycleDeferred": true,
+    "scheduledCycleDeferred": true,
+    "explicitFinalizePreserved": true,
+    "retainedRuntimeDormantRecoveryPreserved": true,
+    "acceptedMarketRefreshAndRecoveryPreserved": true,
+    "intervalHours": {
+      "green": 72,
+      "georgia": 48
+    },
+    "sourcePolicyChanged": false,
+    "hostAclOrFlockChanged": false,
+    "schedulesChanged": false,
+    "runtimeChanged": false
+  },
+  "requiredOperationalGate": "Invoke explicit finalize only after independently verifying the terminal accepted code release and its exact image. This patch does not add a code-receipt reader to manual finalize.",
+  "validation": {
+    "authorFocusedTestsPassed": 63,
+    "rootJavascriptPassed": 93,
+    "rootPythonHostPassed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "rootLogBytes": 9128,
+    "rootLogSha256": "ee30beaec70efb785894fad2fa974493e4bfcf4774062ce0655d166a078bd63e",
+    "independentReviewFiles": 6,
+    "independentReviewBlockers": 0,
+    "nativeCiPending": true,
+    "cases": [
+      "ordinary cycle defers visible candidate without accepting",
+      "scheduled cycle defers visible candidate without accepting",
+      "accepted and prepared intent unchanged; only lease writes",
+      "no source, FX, pricing, preparation, restore, install or retention while deferred",
+      "simulated code rollback leaves bootstrap unaccepted",
+      "later exact runtime plus explicit finalize accepts",
+      "post-acceptance cadence retains exact original due time"
+    ]
+  },
+  "queueObservation": {
+    "observedAt": "2026-12-06T04:00:15Z",
+    "workflow": "catalog-next-green-cycle.yml",
+    "activeGreenRuns": 0,
+    "statusesChecked": [
+      "in_progress",
+      "queued",
+      "pending",
+      "waiting",
+      "requested"
+    ],
+    "completeStatusCounts": [
+      2,
+      4,
+      1,
+      0,
+      0
+    ],
+    "evidenceSha256": "99ade8d9a68672c60054c832e14163ccdc0582c75e2c6cb8336fe9e19f5c714b",
+    "futureSchedulesExcluded": false
+  },
+  "files": [
+    {
+      "path": "scripts/catalog-next/parser-market-cycle.mjs",
+      "bytes": 14789,
+      "sha256": "8e2bba93a9fb46a00b46d8359b1f4fb7e8ea2f3c8b3a2b3958ae365f38ed619c"
+    },
+    {
+      "path": "scripts/catalog-next/green-cycle-entry.mjs",
+      "bytes": 25024,
+      "sha256": "d8a1bf212d160ff0465ad87c3e71c9077cc6b8f84f7c34d39cc48e5c10d8fa28"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-cycle-entry.mjs",
+      "bytes": 30287,
+      "sha256": "cb118446f21c115addf6de5bf35d5776653637016e194223774cfad19aa3580b"
+    },
+    {
+      "path": "tests/catalog-next-parser-market-cycle.test.mjs",
+      "bytes": 11803,
+      "sha256": "87f33726002771e6c67e55a413ff5a1123dea952bcd2a615953c8f9b7463c42c"
+    },
+    {
+      "path": "tests/catalog-next-green-cycle-entry.test.mjs",
+      "bytes": 30000,
+      "sha256": "5c5ed6b60612675e553687aea4b3be9c9b3aa2c7ec692abf2c38105d6aafde69"
+    },
+    {
+      "path": "tests/catalog-next-georgia-cycle-entry.test.mjs",
+      "bytes": 23540,
+      "sha256": "af78b8c1cd1ed72cdf608294351e8ab09f09281007b4566e70c7ef47474251dc"
+    }
+  ],
+  "sourceRequestsFromVerification": 0,
+  "productionMutationsFromVerification": 0
+}

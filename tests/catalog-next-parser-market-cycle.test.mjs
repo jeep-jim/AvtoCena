@@ -76,15 +76,42 @@ async function fixture(market,work){
 }
 
 for(const market of ['green','georgia']){
- test(`${market}: initial generation remains dormant until the exact serving runtime, then ordinary cadence can finalize`,async()=>fixture(market,async f=>{
+ test(`${market}: visible initial runtime defers ordinary and scheduled acceptance through rollback until explicit finalize`,async()=>fixture(market,async f=>{
   const stage=await runParserMarketCycle(f.input);
   assert.equal(stage.status,'prepared_for_code_release');assert.equal(stage.published,false);assert.equal(stage.leaseReleased,true);
   assert.equal((await f.state.read('accepted')).found,false);assert.equal((await f.state.read('intent')).value.status,'prepared');
   const again=await runParserMarketCycle(f.input);assert.equal(again.status,'prepared_for_code_release');
+  const preparedIntent=await f.state.read('intent'),preparedPointer=f.pointer();
+  async function unchangedBootstrap(start){
+   assert.equal((await f.state.read('accepted')).found,false);
+   assert.deepEqual(await f.state.read('intent'),preparedIntent);assert.deepEqual(f.pointer(),preparedPointer);
+   assert.deepEqual(f.counts(),{prepares:1,restores:0});
+   const events=f.events.slice(start);
+   assert.deepEqual(events.filter(row=>row.operation==='host').map(row=>row.method),['observe']);
+   assert.equal(events.some(row=>row.operation==='write'&&row.key!==f.model.keys.lease),false);
+  }
   f.setRuntime(f.input.plan.runtimeSha);
-  const accepted=await runParserMarketCycle({...f.input,scheduled:true});
+  for(const scheduled of [false,true]){
+   const start=f.events.length,deferred=await runParserMarketCycle({...f.input,scheduled});
+   assert.equal(deferred.status,'awaiting_initial_finalization');assert.equal(deferred.completed,true);
+   assert.equal(deferred.published,false);assert.equal(deferred.leaseReleased,true);assert.equal(deferred.retention,undefined);
+   assert.equal(deferred.generationId,f.candidate.generationId);assert.equal(deferred.manifestSha256,f.candidate.manifestSha256);
+   await unchangedBootstrap(start);
+  }
+  f.setRuntime(f.input.plan.retainedRuntime);
+  const rollbackStart=f.events.length,rolledBack=await runParserMarketCycle({...f.input,scheduled:true});
+  assert.equal(rolledBack.status,'prepared_for_code_release');assert.equal(rolledBack.published,false);
+  await unchangedBootstrap(rollbackStart);
+  f.setRuntime(f.input.plan.runtimeSha);
+  const accepted=await runParserMarketCycle({...f.input,finalize:true});
   assert.equal(accepted.status,'accepted');assert.equal(accepted.published,true);assert.equal(accepted.leaseReleased,true);
   assert.equal((await f.state.read('accepted')).value.current.generationId,f.candidate.generationId);
+  assert.equal((await f.state.read('intent')).value.status,'committed');
+  assert.deepEqual(f.counts(),{prepares:1,restores:0});
+  const afterAcceptance=f.events.length,current=await runParserMarketCycle({...f.input,scheduled:true});
+  assert.equal(current.status,'not_due');assert.equal(current.completed,true);
+  assert.equal(current.nextDueAt,new Date(Date.parse(f.candidate.sourceObservedAt)+f.input.plan.intervalHours*3600000).toISOString());
+  assert.equal(f.events.slice(afterAcceptance).some(row=>row.operation==='openHost'),false);
   assert.deepEqual(f.counts(),{prepares:1,restores:0});
  }));
  test(`${market}: a failed initial host stage restores the exact saved candidate without preparing or collecting again`,async()=>fixture(market,async f=>{
