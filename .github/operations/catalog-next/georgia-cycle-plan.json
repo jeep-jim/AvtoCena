@@ -6,5 +6,19 @@
   "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
   "runtimeTree": "6a5af28bd375e828c31255a207c0d2c5fd4419b2",
   "retainedRuntime": "b638952e1c32255b2aa44999894c4712532cdafb",
-  "bootstrapReference": null
+  "bootstrapReference": {
+    "generationId": "gen_georgia_47642613918_1",
+    "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+    "receiptSha256": "561ee6a488706efca86094eb43beaaa540d90d3829a82d89611a0d49f50dbc0c",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "owner": {
+      "runId": "47642613918",
+      "attempt": "1",
+      "revision": "e6a54de75f4af4f883b795117e976da8e613c5f5"
+    }
+  }
 }
