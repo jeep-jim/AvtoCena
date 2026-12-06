@@ -25,7 +25,7 @@ function sourceUrl(row) {
   const match=row.sourceId==='autopapa_georgia_open'&&url.hostname==='autopapa.ge'
     ?/^\/en\/usd\/[^/?#]+\/[^/?#]+\/([1-9]\d{4,})\/?$/.exec(url.pathname)
     :row.sourceId==='myauto_georgia_list'&&['www.myauto.ge','myauto.ge'].includes(url.hostname)
-      ?/^\/en\/pr\/([1-9]\d*)\/[^/?#]+\/?$/.exec(url.pathname):null;
+      ?/^\/en\/pr\/([1-9]\d*)(?:\/[^/?#]+)?\/?$/.exec(url.pathname):null;
   need(match&&match[1]===row.sourceOfferId&&url.href===row.detailUrl,'detail_binding');return url.href;
 }
 function fact(row,key) {

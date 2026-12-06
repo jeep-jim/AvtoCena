@@ -8,11 +8,15 @@ on:
       - scripts/catalog-next/georgia-autopapa-provider*
       - scripts/catalog-next/georgia-myauto-source*
       - scripts/catalog-next/georgia-myauto-saved-source.mjs
+      - scripts/catalog-next/georgia-myauto-json.mjs
+      - scripts/catalog-next/georgia-myauto-enums.mjs
       - scripts/catalog-next/parser-source-storage.mjs
       - scripts/catalog-next/parser-market-scope.mjs
       - tests/catalog-next-georgia-complete-source*.mjs
       - tests/catalog-next-georgia-provider-*.mjs
       - tests/catalog-next-georgia-autopapa-provider*
+      - tests/catalog-next-georgia-myauto-source*
+      - tests/helpers/georgia-myauto-source-fixture.mjs
       - .github/workflows/catalog-next-georgia-complete-source*.yml
 permissions:
   contents: read
@@ -41,7 +45,10 @@ jobs:
             tests/catalog-next-georgia-provider-capture.test.mjs \
             tests/catalog-next-georgia-provider-source-scope.test.mjs \
             tests/catalog-next-georgia-autopapa-provider-ssh.test.mjs \
+            tests/catalog-next-georgia-myauto-source.test.mjs \
+            tests/catalog-next-georgia-myauto-source-ssh.test.mjs \
             tests/catalog-next-parser-source-storage.test.mjs \
             tests/catalog-next-parser-market-scope.test.mjs \
             tests/readonly-marker-invocation.test.mjs
           python3 -I -B tests/catalog-next-georgia-autopapa-provider-host.test.py
+          python3 -I -B tests/catalog-next-georgia-myauto-source-host.test.py
