@@ -1373,7 +1373,29 @@ GREEN_LOCAL_ROOT = Path('/opt/avtocena/catalog-green')
 GREEN_LOCAL_MOUNT = '/run/avtocena-green-catalog'
 GREEN_SOURCE_SCOPE_SHA256 = '56231302b07461c1692ad70f3bebe8f5ae3ab62091c24765a96b0b6332afb2ec'
 
-CODE_SCOPE_FILES = {GREEN_LOCAL_CODE_SCOPE: GREEN_LOCAL_CODE_FILES, UAE_LOCAL_CODE_SCOPE: UAE_LOCAL_CODE_FILES, KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
+
+# Exact Georgia successor; retained image is filled only from the accepted Green release.
+GEORGIA_LOCAL_CODE_SCOPE = 'catalog-georgia-local-v1'
+GEORGIA_LOCAL_TIMING_POLICY = 'georgia-functional-observed-timing-v1'
+GEORGIA_LOCAL_PROTECTED_EXCEPTIONS = ['apps/web/lib/encyclopedia/calculation-index.ts']
+GEORGIA_LOCAL_RETAINED = 'd09cf6625293b59ac41e3ba26617ad638d77ad6c'
+GEORGIA_LOCAL_RETAINED_IMAGE = None
+GEORGIA_LOCAL_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/api/catalog/search/route.ts', 'beforeMode': '100644', 'beforeSha256': '1a69bfaf8db629eae08aa36f0378fbea99a150dc487a01e538fea86c0b1a8e12', 'afterMode': '100644', 'afterSha256': 'e0c6a27bc0caa5ccb524ea318e2b5741a6d934d33935b7e9970e388379f72831'}, {'path': 'apps/web/app/(public)/cars/offer/[id]/page.tsx', 'beforeMode': '100644', 'beforeSha256': 'fb85a9b74c537935f7356f295260c6d4c44be8a29c8e116e5ba1834f3b56b27b', 'afterMode': '100644', 'afterSha256': 'cbcf7dfe1aef3907ee96eec37c521c84943a15b721edd81adda6d62061c7fba4'}, {'path': 'apps/web/app/api/catalog/brand-counts/route.ts', 'beforeMode': '100644', 'beforeSha256': '2a73b52f41fd1a29c4c76fb11b04618c5391ccf70cb616f250bd0e00e8320242', 'afterMode': '100644', 'afterSha256': 'a92b369cd9f7d8b87908fc9de3145a73d96b076f9dbcd530e450de543d4113de'}, {'path': 'apps/web/app/api/catalog/colors/route.ts', 'beforeMode': '100644', 'beforeSha256': 'db981ec3a1d4e0c287894efe788a8b88d125c6007ff377ea21cff53a1ef322f0', 'afterMode': '100644', 'afterSha256': '20b9dc35324e8350903030c991ab69a998c7adcdeb9ca7c66b9a0f09041665b6'}, {'path': 'apps/web/app/api/catalog/georgia/route.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'a9ff722946e9614697a48d789476d8812b9066f5224f3b61edc14f02a6738cd0'}, {'path': 'apps/web/app/api/catalog/models/route.ts', 'beforeMode': '100644', 'beforeSha256': '7bd9d5a21ae3680632ce0e207d01a98c0e79d61574be4865878408a4aba0aeea', 'afterMode': '100644', 'afterSha256': 'fd655cfe2aaa49304b951a2dbc92f18178342c2e79bdc59a74151eb5329cb1b5'}, {'path': 'apps/web/app/api/catalog/recommendations/data.ts', 'beforeMode': '100644', 'beforeSha256': 'cdfcc29ab829cbe1bfb8031b173ba15c06b12ff86aa3c26278e6e0e609620c7a', 'afterMode': '100644', 'afterSha256': '84ec059f55921a7e0431a783c5adb1f0b6220a1e481797f829a7ed0e84cd08c8'}, {'path': 'apps/web/app/api/catalog/saved-previews/route.ts', 'beforeMode': '100644', 'beforeSha256': '3bed1769a57ac603d0bdc787ee3701cbe43972788a398c3e8309480ef4d26ca0', 'afterMode': '100644', 'afterSha256': '5394b67041667f5ad708a934bdf276018a3ef053154a3a3a23ecab6cb0158353'}, {'path': 'apps/web/components/catalog/CatalogCard.tsx', 'beforeMode': '100644', 'beforeSha256': '728d14252d2df4b989d637dd9d59711d0bbc70f9ad79774cecd759dd5370e5ad', 'afterMode': '100644', 'afterSha256': 'c9c0b2f6db1484d7b86210ca8e16f913195db073f668449cbe0d53bef666417f'}, {'path': 'apps/web/components/catalog/CatalogContent.tsx', 'beforeMode': '100644', 'beforeSha256': '41577b53edb2a89449a175f1bf20051ca0b801c68cbbbc924faeba6134469200', 'afterMode': '100644', 'afterSha256': 'f5ddd3862669640321de0a03dce6eadbd3302202e5071a45ee2f826eba4d25cc'}, {'path': 'apps/web/components/catalog/CatalogFilters.tsx', 'beforeMode': '100644', 'beforeSha256': '584117f5dfd1813b77297cced2feec14d45799dbf9d3139e04098878c970983b', 'afterMode': '100644', 'afterSha256': 'f46bba2ef0f7f174011edd2d82b42c66cf8da1d576c8a05db4333c16e9c75d07'}, {'path': 'apps/web/components/catalog/CatalogPrice.tsx', 'beforeMode': '100644', 'beforeSha256': '9b2ed5cb405f2ec8e41cf43d1c401b55579fd2a78ff3241d84542fbff4ef0e75', 'afterMode': '100644', 'afterSha256': '8e456f9747b96ed2be5f20452958aa3c0f79f51fc0a598d4f2b6079fa6ffbeec'}, {'path': 'apps/web/components/catalog/FavoriteToggle.tsx', 'beforeMode': '100644', 'beforeSha256': '9149295811140810b01624e231d8813b3d19cedc904d0f70fba74fa4b0b37312', 'afterMode': '100644', 'afterSha256': '2c1bf63bd5bc7fe236f35215e6036e003ea6a013f9db2c7f5639379b36f33bc8'}, {'path': 'apps/web/components/catalog/GeorgiaCatalog.tsx', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '1ded9574dee2e504e271eed282e47e072eb898f00605624e38c1a05bfd0ebee6'}, {'path': 'apps/web/components/catalog/InlineOfferParameters.tsx', 'beforeMode': '100644', 'beforeSha256': '0f7267de30e62e246fa8d32a5c1472667458b94ecdb117770a52f2f954ccbe29', 'afterMode': '100644', 'afterSha256': 'e8d7541afa3365ce4e84189951f605408e327d369de80b88fdf20937e688e703'}, {'path': 'apps/web/components/catalog/PriceTrend.tsx', 'beforeMode': '100644', 'beforeSha256': 'db54b99e4fc7cbc85d9d70b2623e5870434201ca3d2e1c0d34e5ccf29741ba89', 'afterMode': '100644', 'afterSha256': 'deb40e0e194d54dbb9885be63df5b058dc5949f034025a5bfc2fae8f4bc78d4d'}, {'path': 'apps/web/components/catalog/ShareLinkButton.tsx', 'beforeMode': '100644', 'beforeSha256': '912351a87a531ae4c33e8785461ed10b6353ff5fbed12b91a59964ea3e26b894', 'afterMode': '100644', 'afterSha256': '11afa5b3d06e82229100f152daa1c66b4c0dd3c9b78dbb8c5508f10f3eeea9e7'}, {'path': 'apps/web/components/catalog/VehicleModelSearch.tsx', 'beforeMode': '100644', 'beforeSha256': 'ae143501a90ba7c21fc93d4be779226c1faf55e7c2b80b090b95ffde7ec3a9a9', 'afterMode': '100644', 'afterSha256': 'ab798b6aaf76fbb6c4da4edbb360988ceb221ac1fc2aed0d97a09685b67b7b23'}, {'path': 'apps/web/components/catalog/catalog-load-more-action.tsx', 'beforeMode': '100644', 'beforeSha256': 'd16e92ad336405f57c55ee27a5a034834e181a9ca6f010d4f0c300f50c9ea624', 'afterMode': '100644', 'afterSha256': '41b6c6ce7a71681686fd5eb3ba16f36aa669a31c64a9fcb61d3d623045cf0750'}, {'path': 'apps/web/components/catalog/useSavedCalculationPreview.ts', 'beforeMode': '100644', 'beforeSha256': 'fc801e0550b54e6d697d5f432bbb101b79e045c7cbab03fea0d72c84595422f2', 'afterMode': '100644', 'afterSha256': '3cc7e3ffbc507bf9d3b76ae284528d2fc6e836d4b58ba8cbb31b6360bfd4f47e'}, {'path': 'apps/web/instrumentation.ts', 'beforeMode': '100644', 'beforeSha256': '650db75b6e3d53c8da8032c74288bd3f6165f59bc1ed15d8718f125d228f00b9', 'afterMode': '100644', 'afterSha256': '9dc75aab0f06c546950d3b849105cdaf9d49a220ffe97ce033a201f3941ec168'}, {'path': 'apps/web/lib/catalog/autopapa-georgia-source.ts', 'beforeMode': '100644', 'beforeSha256': '36f8e7e81dc9ecf3d3b31b43b79f1affaa444d50e0f5da3df51a1531d802c58f', 'afterMode': '100644', 'afterSha256': '1aee80ba6773a105cc6b933da8006698c6708eb92494614280e5a07cddadad4c'}, {'path': 'apps/web/lib/catalog/card-city-delivery.ts', 'beforeMode': '100644', 'beforeSha256': 'd548072f26498819748559f2e5cdfae5f0c3a4061a6fef73fc3f269c020fedd3', 'afterMode': '100644', 'afterSha256': '26ca62a3ff2b0966b78226a4189198994a4b966d661b6656baa92157470d4e19'}, {'path': 'apps/web/lib/catalog/display-enrichment.ts', 'beforeMode': '100644', 'beforeSha256': 'ed480a3d409ea9570e20bad80dd3af6d122a7bab9e10529fbe57fa0c65e47f19', 'afterMode': '100644', 'afterSha256': '41d9d1e56eab466c875853b91a6a9889944b659a9df7233c211abdf2f528fffe'}, {'path': 'apps/web/lib/catalog/display-identity.ts', 'beforeMode': '100644', 'beforeSha256': '2e833e35207b3d314ccef0212045c39f4b6665ef480f206e03d8386c7a459c6c', 'afterMode': '100644', 'afterSha256': '62c4a4411f19f80172159f8fe17d2215e5dd775818a0082ef155e94fd3779c5a'}, {'path': 'apps/web/lib/catalog/editorial.ts', 'beforeMode': '100644', 'beforeSha256': '93b34151707f521bf73cda03d26c20a998350ed4934d44dcc0842da5f4525978', 'afterMode': '100644', 'afterSha256': 'cba06a05ec32022f9fc5f31e4886cccb4131033abaa56aac265568485b06f1ff'}, {'path': 'apps/web/lib/catalog/georgia-detail-presentation.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'e9ead5c37447d887ee0bf971a1d88c6a4e6753e05fce18bf1e982064c5648d33'}, {'path': 'apps/web/lib/catalog/georgia-local-reader.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '64ea8cf71b1d8d6a08c9e999b13556e34f670b90619373a1e0591f889d1da1d0'}, {'path': 'apps/web/lib/catalog/georgia-prepared-guard.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '7e87903e27f0e5f1c51739fde2083577cc7817c76dc5a35e1cc031c2be85ec72'}, {'path': 'apps/web/lib/catalog/georgia-saved-recommendations.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '69e049cc6cfb0c05af62ff1de4708ff306a869e067ed38d4c21d003c5ced9019'}, {'path': 'apps/web/lib/catalog/georgia-year-policy.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'dc1c03ee33501505324036d677ccf23845df40954a9b6f9ea6d766a1eb31401c'}, {'path': 'apps/web/lib/catalog/inventory-admission.ts', 'beforeMode': '100644', 'beforeSha256': '0f0e77ee70eecff70702c594f8517251bbd2ea0e3f427bf169e9d3d5b8a7a866', 'afterMode': '100644', 'afterSha256': 'd35f6a29970333aaeaa5150aef3b6abce1d42e58b0cc2bf596222306ac97b124'}, {'path': 'apps/web/lib/catalog/japan-delivered-preview.ts', 'beforeMode': '100644', 'beforeSha256': '00134b267462de84d7a9ed4a514e8be8ed8390ea75f5225deefc90c663cdc5c0', 'afterMode': '100644', 'afterSha256': 'a19bfb40177190ee67c4e71d84d192489df2582f4f888249cec763fe59e46d43'}, {'path': 'apps/web/lib/catalog/live-business-pricing.ts', 'beforeMode': '100644', 'beforeSha256': '6e2c1c921b9c164982bc51bf763ebd91146bb3af3c44834e80e8cb6f74bc2550', 'afterMode': '100644', 'afterSha256': '335ba235286b5a8df524890a2fb9e7e22f5e4f2a83937e39af674ee017a73430'}, {'path': 'apps/web/lib/catalog/management-knowledge.ts', 'beforeMode': '100644', 'beforeSha256': 'e88697472dad411e172d51f00e23f20d417a8d71f485ba4b1dc1722a4b24d3e9', 'afterMode': '100644', 'afterSha256': '3176f8bfcbcfbb6947419bf39bd2d6614ddd52616445d31326cce87a074a4914'}, {'path': 'apps/web/lib/catalog/management-previews.ts', 'beforeMode': '100644', 'beforeSha256': '6cd3f090f311a5ac77d731bcb15af2757dc0c30b3c42027c2fda9f362e65682a', 'afterMode': '100644', 'afterSha256': 'd4c04d2d45f18ceb18808d4564478105c6e0a727f767ba95598275e813c8dbc7'}, {'path': 'apps/web/lib/catalog/market-page.ts', 'beforeMode': '100644', 'beforeSha256': '2dccc06bb739a9cee142275c5544d81860b0fe260f0f266cdd788452fe4ac97b', 'afterMode': '100644', 'afterSha256': '74ff0046313b28464cece26b92f38b0f5b574e5f3cc138bbb196cb7471bc7140'}, {'path': 'apps/web/lib/catalog/myauto-list-source.ts', 'beforeMode': '100644', 'beforeSha256': 'f26edbb410db4885edfb2b80e02e1a3be3fa0afe75e023f3751c8c04ac0167ee', 'afterMode': '100644', 'afterSha256': '0bb05c763919823af286687c7d4acc4c0fdb5f37d2c926eec689c7e9e31512ba'}, {'path': 'apps/web/lib/catalog/offer-display-data.ts', 'beforeMode': '100644', 'beforeSha256': '941489475bb206d3758b2ed28a57b09690da31ccd7a13b7ef835594ac256450e', 'afterMode': '100644', 'afterSha256': 'c5b6cc06f329f14edf2fd6c85c568610780c28da253a7f91a689946ca7f31e9b'}, {'path': 'apps/web/lib/catalog/offer-metadata.ts', 'beforeMode': '100644', 'beforeSha256': 'ec47c78ccf0a48e4133992d71051a70349c2705134a97fb6cf40a7ccdf06b1b6', 'afterMode': '100644', 'afterSha256': 'e99be7ac3551560a8cef5415a288cab0df03c090c0ba1f13b866be97a7fde1cb'}, {'path': 'apps/web/lib/catalog/offer-page-data.ts', 'beforeMode': '100644', 'beforeSha256': '1ddf981c8b2511070dd69b81beae6d8e11371072a45f7e5262e20fcfffd15b6c', 'afterMode': '100644', 'afterSha256': 'a9c1b057ed86df90b5c0471fabdd813a4937482636fd263b49c74fc42403dbfe'}, {'path': 'apps/web/lib/catalog/offer-quality.ts', 'beforeMode': '100644', 'beforeSha256': '4e9404fbbe08c65bd93b25cb6dca0d564beaf28f0757c0c154ec77ba3ffb87b2', 'afterMode': '100644', 'afterSha256': '0ff7b5e51cc4c3bd0a1ab43a4cf138147bb21895a29ae7af73732962af1bf091'}, {'path': 'apps/web/lib/catalog/offer-share.ts', 'beforeMode': '100644', 'beforeSha256': '8212d91d223c16a8798c622cb34b0fa68eb3a87ff8a068e0cb0fdc5f10517c75', 'afterMode': '100644', 'afterSha256': 'd3c36b008ff336752389c0b4c38729b75758f5ec716260c64f729899144e89f5'}, {'path': 'apps/web/lib/catalog/offer-url.ts', 'beforeMode': '100644', 'beforeSha256': '4899064b4f399608d851effe0faeda4403c5f5e6c3c21d1c0883e894fff82bf1', 'afterMode': '100644', 'afterSha256': 'f4587e6f917a009baf0be682c53b1e0f9f3ac862e4e2b71ae7bfcd3ed2cdc1e0'}, {'path': 'apps/web/lib/catalog/safe-public-pricing.ts', 'beforeMode': '100644', 'beforeSha256': '78abba022aba4f322b059a2f16f37dea3f3f41f7bfff1c22465d2632f333d5b8', 'afterMode': '100644', 'afterSha256': 'abff7323510473d036c35f226b83447f62bb6f0a356173088b05a184408f28ae'}, {'path': 'apps/web/lib/catalog/saved-calculation-previews.ts', 'beforeMode': '100644', 'beforeSha256': 'ff73124b34eac87c9c4bb4445262a699367fea65c2815069ecd98c0b99ccc2a4', 'afterMode': '100644', 'afterSha256': '85210ec7dcd3780709abbae3f5d8f2612b86849ff28526f88a475e48c4a3c95a'}, {'path': 'apps/web/lib/catalog/short-share.ts', 'beforeMode': '100644', 'beforeSha256': 'bff662348676d28ab46d5d9e14304665e7f9a21f7dd0cf1835f630c527fafe91', 'afterMode': '100644', 'afterSha256': '30a8455549fb179f8a22467b7e8138a8cebed6f96b878601ec72b74eb07e5567'}, {'path': 'apps/web/lib/catalog/source-table-displacement.ts', 'beforeMode': '100644', 'beforeSha256': '98b0fc88b2123a8eb545906f742907e409c3fa0681ad5342ddec13fc643e2eb8', 'afterMode': '100644', 'afterSha256': '0a1424390179a49f81d5b5ddb9e6886f90dbe0a27113cfa443d04881fdb0f703'}, {'path': 'apps/web/lib/catalog/spec-normalization.ts', 'beforeMode': '100644', 'beforeSha256': 'af7a116170a9034ea2d10b99e13fec392c078a7e68ac63fbbcc4403778aaf89c', 'afterMode': '100644', 'afterSha256': '1215bbed4105bc754c21dfd22fc2015a6d2c3afd6e1339cb3e37ebce7e8ad044'}, {'path': 'apps/web/lib/catalog/storage.ts', 'beforeMode': '100644', 'beforeSha256': '195eb543f9b2aa80ee7e09031029a58d2966a28b96d9bdc32594af5d8db04855', 'afterMode': '100644', 'afterSha256': '4dea231d5700b93e093b722c69d523d9a99275ab18ff8308e21ba6b02cee0c95'}, {'path': 'apps/web/lib/encyclopedia/calculation-index.ts', 'beforeMode': '100644', 'beforeSha256': 'b7ca1d5971e88151c583ac6e54f1c07b751f3d397d836b7b8926ad322567d43e', 'afterMode': '100644', 'afterSha256': '8e73d1cab3dc53ddbfa4c81a38ff5db3f58eac1af50383e8b4c38a62a847ad89'}, {'path': 'apps/web/lib/location/selected-city.ts', 'beforeMode': '100644', 'beforeSha256': 'f20121ef9a84d3ebb5528a7a8ea33d25b65dacea41cc889adf530ac50d6ca044', 'afterMode': '100644', 'afterSha256': 'd704353f2655fd92e18fa975700a7e38ab1185ea4956099248566607c7bcd9f8'}, {'path': 'scripts/catalog-next/georgia-generation.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '4e0a4bea84aa7cfc6257baf5a170571b6241dfc84f354c4f8f794a70a92fa912'}, {'path': 'scripts/catalog-next/georgia-query-index.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '0d49c591c5192b8b2e745b40dfd9652119801b9a0d831a61fcfeaae6f2b47135'}, {'path': 'tests/browser/georgia-local-reader-fixture.tsx', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '8599e5eda6ff76225dca7f6b8cbb842fcd8f30de60fa8dfb1af0db13d0422e4a'}, {'path': 'tests/browser/georgia-local-reader.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'c5646f3df2f6dbd9ce534b39ef054451e6834aba81af6515202999998bc20c6e'}, {'path': 'tests/catalog-editable-power-scenario.test.ts', 'beforeMode': '100644', 'beforeSha256': '3c739d86ac31d6d6e4f6ea77e17bc8c1982b6c03b77f2be36e34f16de5576160', 'afterMode': '100644', 'afterSha256': '41d102cd30c72552b5f3180dc04db1aeb34f65716fab2b665f0bc91ec4f82fba'}, {'path': 'tests/catalog-model-year-quota.test.ts', 'beforeMode': '100644', 'beforeSha256': '0677ff8a0dedf3cec4dadcffeb23c3c33b289798ce460bab5808f6752ac4d062', 'afterMode': '100644', 'afterSha256': 'd22c3ebef213062251326f1778c2a6165b3c3be3cc8054d399767ba925ea8527'}, {'path': 'tests/catalog-operations.test.ts', 'beforeMode': '100644', 'beforeSha256': 'cf4fb75930a804519def73f5beade14b9226d6283be89933fa66fbb1bdd063b2', 'afterMode': '100644', 'afterSha256': 'a7937298252c10a8b0c8ac29f35cdb96df88365c2ae18c24b97e290aa1315532'}, {'path': 'tests/catalog-owner-open-inventory.test.ts', 'beforeMode': '100644', 'beforeSha256': '7dd56057bf07d39446dca75025d8cc54c91897652ef28eb0fada853747988737', 'afterMode': '100644', 'afterSha256': 'f529e5854ba82606ea441e360da0657e2b1b47cf77765ed42c2b38691371b9c1'}, {'path': 'tests/china-year-policy.test.ts', 'beforeMode': '100644', 'beforeSha256': 'd1a034c3514d6432347153e511103b88d308769daf8fc0bc4de55679c5f5c0b2', 'afterMode': '100644', 'afterSha256': '3f1f36aec3df90efc63fa20bbc0b45e40328d387812381824376c4330de3aafc'}, {'path': 'tests/georgia-local-reader.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'f9d345f39d93a5ca9cdd9a3473461bb800353b7302ef478377d987a3cd151a65'}, {'path': 'tests/georgia-year-policy.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '6f1513f4172fbdc1787678a8e73bce3f0c762ee77405c4692a163750267693f1'}, {'path': 'tests/helpers/georgia-local-reader-fixture.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'a1721f379e0f33ddbaeb07ceac75f021c9c30db0a60a567fb9b32ebbd8536232'}, {'path': 'tests/home-editorial-empty.test.ts', 'beforeMode': '100644', 'beforeSha256': '11c54457a34716224f040ed06219e621e02a8ed119b787abffd863112689e917', 'afterMode': '100644', 'afterSha256': '379900d6a4136b09220bfe3a2f410f6b4d0549174487c1787733e0907cbb5cb9'}, {'path': 'tests/korea-year-policy.test.ts', 'beforeMode': '100644', 'beforeSha256': 'eec283ff2bb733c1a2163f760337fe277f7709a9de2215b73f5002086eefe0e3', 'afterMode': '100644', 'afterSha256': '4eeb9dd3ace826ffdce956b75c745878244ec983ab6053f53b01b3304645eb60'}, {'path': 'tests/offer-navigation-performance.test.ts', 'beforeMode': '100644', 'beforeSha256': '02ffadc6dc42be5e422e2fb037ec885f74f2ee23747002c355c9763350cd422b', 'afterMode': '100644', 'afterSha256': '0f6f431049bd5b6f45e582cc5a9dee81e72143e8f3abf31556e4ea4449c4198c'}, {'path': 'tests/prepared-china-detail-city.test.ts', 'beforeMode': '100644', 'beforeSha256': 'c4dbb4015112514d03c37b904e720ebeacc6a7a851397f5a0308cb524d82028a', 'afterMode': '100644', 'afterSha256': '67b4de7867f94f3b87a9d420e6068ec48956955bd2669fd4f2639adc987ed558'}]
+GEORGIA_LOCAL_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'catalog-georgia-local-source-v1', 'retainedRuntime': 'd09cf6625293b59ac41e3ba26617ad638d77ad6c', 'runtimeSha': '3e2d8e229d694b1401f845298f48cc191de256ba', 'runtimeTree': '80a9cc9b36b08b807c181dcc6b2a614303888045', 'runtimeDiffSha256': '1f169a2f87f0e908833b3a4a65a7ab494e5262326bf3781df06b7229bd9d5c86', 'manifestSha256': 'd8a013510ab4f41a55b29c65e748a3dac313eb6d113163d7457f461223d6ca2d', 'files': 68}
+GEORGIA_LOCAL_PRICING_ORIGINALS = {'apps/web/lib/catalog/live-business-pricing.ts': '6e2c1c921b9c164982bc51bf763ebd91146bb3af3c44834e80e8cb6f74bc2550', 'apps/web/lib/catalog/editorial.ts': '93b34151707f521bf73cda03d26c20a998350ed4934d44dcc0842da5f4525978', 'apps/web/lib/encyclopedia/calculation-index.ts': 'b7ca1d5971e88151c583ac6e54f1c07b751f3d397d836b7b8926ad322567d43e'}
+GEORGIA_LOCAL_REQUIRED_FILES = {'apps/web/lib/catalog/georgia-local-reader.ts', 'scripts/catalog-next/georgia-query-index.mjs', 'apps/web/lib/catalog/georgia-prepared-guard.ts'}
+GEORGIA_LOCAL_CODE_FILES = {row['path'] for row in GEORGIA_LOCAL_REVIEWED_FILES}
+GEORGIA_LOCAL_ROOT = Path('/opt/avtocena/catalog-georgia')
+GEORGIA_LOCAL_MOUNT = '/run/avtocena-georgia-catalog'
+GEORGIA_BUNDLED_RUNTIME = '1d5bb7455c162a65bf06e1b20f392122badfad66'
+GEORGIA_BUNDLED_RUNTIME_TREE = '7cd6380a11f4daf812974b06b44cc3aa0cb81248'
+# Exact Georgia reader inventory includes legacy direct vehicle-knowledge JSON.
+# Whole archives also bind ancillary files; only selected files enter the pricing receipt.
+GEORGIA_BUNDLED_GIT_FILES = [{'path': 'data/catalog/knowledge-core/chunks/models-0001.json', 'gitBlobSha1': '0f3aab7b7c5af10fc621d221754fee42ee0365d7'}, {'path': 'data/catalog/knowledge-core/chunks/models-0002.json', 'gitBlobSha1': 'ef632b550d2fc99e55633eec445ff978ef2e8afd'}, {'path': 'data/catalog/knowledge-core/chunks/models-0003.json', 'gitBlobSha1': '3bb46e3a13c8dba8b0cf0b7941ea3e69344266a7'}, {'path': 'data/catalog/knowledge-core/chunks/models-0004.json', 'gitBlobSha1': 'c748ff6381314c51187c9e22b1e5e6d61aaaa7d2'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0001.json', 'gitBlobSha1': 'e221bb642efe2b7051582033c30d9369de55f5d6'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0002.json', 'gitBlobSha1': '981aa845a76e33b931b631b83911919df9bca890'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0003.json', 'gitBlobSha1': '76ff8c0872a7845fb214f00032038c8e3d62f067'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0004.json', 'gitBlobSha1': '53ea4e27f13c04ab6742ffd5c5bdfa50b6409b1a'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0005.json', 'gitBlobSha1': '9b51280a1d6353f125a51cb5be04e52bedd07d22'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0006.json', 'gitBlobSha1': 'c611e65f2ca8c87e9e44e067bba6a690aee872fd'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0007.json', 'gitBlobSha1': 'bb32f6505643a3354950ad861ce6cd1ce81400d5'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0008.json', 'gitBlobSha1': '2ba620983a0ce8f3763d042c1476f861766a77cc'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0009.json', 'gitBlobSha1': '6977229686da50228542ef60ec799e9bc4d1b57f'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0010.json', 'gitBlobSha1': 'e51013dd43d4e935b69966ae0eec71cfefee258f'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0011.json', 'gitBlobSha1': '2d4d71efa6048a354d345fea3368547327b3cf93'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0012.json', 'gitBlobSha1': '73e3868171bd2eab54012f57a238cbe14814d47d'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0013.json', 'gitBlobSha1': '6d21f92966d5afab2ed3827c28788b075501dd83'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0014.json', 'gitBlobSha1': 'c8aec41dd5f1b5182251e1db381556e72d16371f'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0015.json', 'gitBlobSha1': '3fbbc2f608d5e9f1aa259eb78064b5f7ea3ee70e'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0016.json', 'gitBlobSha1': 'ae9d6e8ae278e7cd8306b97571266f17e56c7a60'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0017.json', 'gitBlobSha1': '0b215849f32f45cffe6d7bb00301ec683d119196'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0018.json', 'gitBlobSha1': 'c45cf4e350e4b10f4b8ebdc9b4efe6c81f38cac0'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0019.json', 'gitBlobSha1': '6ff0f22a5d442440e5fc0997d29fb5aad350ad77'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0020.json', 'gitBlobSha1': '9f61efae9e05cd2025f1f6690b584f8f3e041040'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0021.json', 'gitBlobSha1': 'd71345c03cb5c2a042c26d2ea69e84d7c66763b5'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0022.json', 'gitBlobSha1': 'c361f4a417a711cb2986ce1d83e5d861a1a1d446'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0023.json', 'gitBlobSha1': '0888d11a75bd8d2e5ba7502344a1a7f58c0fbfcb'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0024.json', 'gitBlobSha1': '1fa52126d895948a5c16b56ce4a92dd4dd8b8b91'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0025.json', 'gitBlobSha1': 'f0e6eb9e6f2e07bb945d4d55030c646eccab35de'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0026.json', 'gitBlobSha1': 'e539e9ad36dbc9242edcbfd0a9119600088fc0dd'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0027.json', 'gitBlobSha1': '4051096333ba0eb989168ab6f4c24cc813595479'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0028.json', 'gitBlobSha1': 'deb785efb0e7560cae55c4ed8b1ab98136c3746b'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0029.json', 'gitBlobSha1': 'fa799b0fb05019d025152bec3d07903e76a0c0e6'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0030.json', 'gitBlobSha1': '769d7706c0bbb918f1bd18bd757315563d5bc1b1'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0031.json', 'gitBlobSha1': 'b6aaa7fd27c34fc1ffb079bdb5b973233dbc690a'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0032.json', 'gitBlobSha1': 'c7eab0c0a99db342d89049648a9dd8af293358a4'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0033.json', 'gitBlobSha1': 'cd2c966c1dd89a5d4f007fbb9fc1613553485ea9'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0034.json', 'gitBlobSha1': '6286b6f1c13faf411b00402c46966433689c4e31'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0035.json', 'gitBlobSha1': '13ab02877a3ba538ec37fa7b74c6fe902ad12740'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0036.json', 'gitBlobSha1': '004e484a4a1671ce0e15f13d119517c72fb391ef'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0037.json', 'gitBlobSha1': 'ca7ab53c8895621599891cfcea682675103fd8c9'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0038.json', 'gitBlobSha1': '76a045507421d986fefcb089f2dad47d9a50e805'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0039.json', 'gitBlobSha1': '9fb63a3adb27dc09ecf69f416ae9e2d72b8859ff'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0040.json', 'gitBlobSha1': '77ca1c4ef612098a9acb4492ab36840ff1c9c132'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0041.json', 'gitBlobSha1': 'bbf5b31bb4b41d54e34af73f92a28083cf158e89'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0042.json', 'gitBlobSha1': '4a32716bc00f5d35365e99dadfdd595a09ef47c4'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0043.json', 'gitBlobSha1': 'b0852e82477a96a8d417963694bab9e29d8bed21'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0044.json', 'gitBlobSha1': 'e1664dcbb53ec6ec7af96b8201a5ebc0df02babe'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0045.json', 'gitBlobSha1': 'd4666cf5c0ffe01e5df83896af2d887d20f843d1'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0046.json', 'gitBlobSha1': '03ef1570b5538ddcd96ed01a2a2da1c65388e927'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0047.json', 'gitBlobSha1': '1c51a5102fb800ca1b5ae5b5ace0ba93948b7d22'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0048.json', 'gitBlobSha1': 'ea00dfc306a496f098782c26473073cb4644f839'}, {'path': 'data/catalog/knowledge-core/chunks/variants-0049.json', 'gitBlobSha1': '73cc533d827eb5f1fdf6a5f4a97dc08531a28e0c'}, {'path': 'data/catalog/knowledge-core/manifest.json', 'gitBlobSha1': 'a5ec772a739bc564ef6dc461a5533819b00a92ef'}, {'path': 'data/catalog/power-knowledge/vehicles.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/power-reference/30-minute-power.json', 'gitBlobSha1': '76f476ead4f82b191a2b047e9df6e62ec54d6d46'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/brands-0001.json', 'gitBlobSha1': '5cea6a0202e6ad0986bb5f23518d2bbb0cdd2f1c'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/brands-0002.json', 'gitBlobSha1': 'ca4d5e78629e4c7567d67930d02654a78ce7e1df'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0001.json', 'gitBlobSha1': 'a837e4b1f0189cbef6f0649531216a6b96c7f0ea'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0002.json', 'gitBlobSha1': 'cfa44e5ba379740140f8965ebd62a568ed0ecaf2'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0003.json', 'gitBlobSha1': 'bfb24158e9c55d92a715dee00ab9ad429d0484ba'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0004.json', 'gitBlobSha1': 'b3d96eb4efe61232bba3e748ca81a7a86f5a09c0'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0005.json', 'gitBlobSha1': 'd286913c53a9eae985c4da4e36d89c577d4fd609'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0006.json', 'gitBlobSha1': '2b3d4d17c6e86ecedb110ef7ab2b6e7f3c5a2133'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/models-0007.json', 'gitBlobSha1': '5b12ddef470d3cbe338d6b3ba02e574f81d356bc'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0001.json', 'gitBlobSha1': 'b06cf2c8ee0b09474f9e5bae9fff89291809f9bc'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0002.json', 'gitBlobSha1': '4c09ac6daa6d5b2cc4c846634caf113699c1cfe5'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0003.json', 'gitBlobSha1': '4b45b6fe2b11aa8d733520252a1c6d91efd74060'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0004.json', 'gitBlobSha1': '1132850c654ff330be50561733892284c8da9259'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0005.json', 'gitBlobSha1': '3c9d317d02ead930609ecda7a377784b1a3d87c4'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0006.json', 'gitBlobSha1': '09978ef8f1113127f232bc19774adef13676edec'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0007.json', 'gitBlobSha1': '708fdcd0dc14a20baf9fd3927670398b72fc0e9e'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0008.json', 'gitBlobSha1': '01cefda1b32d5b5b827233c7428a6290cff50b00'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0009.json', 'gitBlobSha1': 'da266bf83cfe223d8ca016c61fee468f21face9d'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0010.json', 'gitBlobSha1': '93dc38680722fdc70d840e95c58b129cab85322a'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0011.json', 'gitBlobSha1': 'be01a5e45fe4e8aa90d7c2d2999311f9fce4ebf4'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0012.json', 'gitBlobSha1': '4d8d7c4bb2a9868a66a20041884a81477592daa9'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0013.json', 'gitBlobSha1': '8512c19f4601fbbefbc9f300bebee6c3eefb2586'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0014.json', 'gitBlobSha1': 'd72744b6e228e094dbe523e2180846236079b443'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0015.json', 'gitBlobSha1': 'cf830d7831c9bc2ffef1d58899d2f38bcea16ea5'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0016.json', 'gitBlobSha1': 'b0e07e465f2eae47af134eba7fed3061714ff8ff'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0017.json', 'gitBlobSha1': 'f9f8b5a2090f8dd3e53e6b33d8d6e5c27fc985d1'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0018.json', 'gitBlobSha1': '59f948101c2fe7e8eaa8a0ba60684c653dd4c7d0'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0019.json', 'gitBlobSha1': '9238cb32612c6eb4db17e4c9951ac4882464057c'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0020.json', 'gitBlobSha1': 'c9ad8dc9e2d29e83aa87137e3d3ded1b058bdbda'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0021.json', 'gitBlobSha1': 'faeb9f1bf4e0cd7c22d4a10739203a93d5d53918'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0022.json', 'gitBlobSha1': '1bf351d5a5dcbc9858f2c4bf445f7598b5cdf1b8'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0023.json', 'gitBlobSha1': '813ea2ac5ac86ae48f302f1731e568a6c94659fa'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0024.json', 'gitBlobSha1': '4a0055588cc5464af7cfb775908faaa3a832c6c0'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0025.json', 'gitBlobSha1': '8eb2dfa16f9379c1af3177bedf9226743d31eccb'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0026.json', 'gitBlobSha1': '441d171ad7c7ffcb2179e9450dffd4de539b2d74'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0027.json', 'gitBlobSha1': '699ddcb2ac72b371eb1f7573db6dcdbc00e8ac79'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0028.json', 'gitBlobSha1': 'bb48672bad6c0303d9a96cbffa1510f83ba45fa9'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0029.json', 'gitBlobSha1': '27aa51b0838ea82232129af4d1028e2c45ecf106'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0030.json', 'gitBlobSha1': 'b7d57c7346c76927f9aafb7f18011c3607b13b85'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0031.json', 'gitBlobSha1': 'f9c37ea6832765922b642b903c7f4c6980579b9e'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0032.json', 'gitBlobSha1': '54bb14e5af6479802e3123036a59ad2d79f815c7'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0033.json', 'gitBlobSha1': 'f677831b8ae9dcb80ad8b646ada9d9692d1b0f66'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0034.json', 'gitBlobSha1': 'c4f9c322c8e118e8a0fcdfdf9620fbe08d5e322b'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0035.json', 'gitBlobSha1': 'cc730a70b9d8a6a9495a5496e867ff99d24c44d5'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0036.json', 'gitBlobSha1': 'bf20b1d38044b76642903fbe958d8c7a89dbe364'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0037.json', 'gitBlobSha1': 'f6d660ca543c3db8321620c3133834e426894695'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0038.json', 'gitBlobSha1': 'b0cbf81a9142e302b8028f77e4fe99de54511ee5'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0039.json', 'gitBlobSha1': 'b5f9cf785f0f0c77999c34ef05bb551f3eeb1c78'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0040.json', 'gitBlobSha1': 'a0bd388acbcb634171b0fa8af406dceb5227a6a8'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0041.json', 'gitBlobSha1': '02ec84b766833bb9a3efcd72739ceb8b9a88efa2'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0042.json', 'gitBlobSha1': '34cb4ecb3047f3d53a01b82868901e6db7c30855'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0043.json', 'gitBlobSha1': 'e5057c36ff70d5fd0ea52b030bad93f0af3fc480'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0044.json', 'gitBlobSha1': 'c6bc0a8175dfd711883589aeb6ac2664e1f850bb'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0045.json', 'gitBlobSha1': 'f7bd6cfb2782073c42c6935701086d7c3d5d53c2'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0046.json', 'gitBlobSha1': 'd6f0e6835d4e796e8f1b1139f7b9eed460b3d3d6'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0047.json', 'gitBlobSha1': '5e64710bca4364b575c142d6eaecc1b1d69f3491'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0048.json', 'gitBlobSha1': 'fb070ddaa679ea0419726b6c1acd575762cb0665'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0049.json', 'gitBlobSha1': 'e1120f7cad5f7781385bc02f43bd5ab491cc4ddf'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0050.json', 'gitBlobSha1': '9909b9a4590a8c65dcfa2e6fde93540b8aab1af7'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0051.json', 'gitBlobSha1': '9c17c768883efc1a894b29d33a384500541639f9'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0052.json', 'gitBlobSha1': '7a362cb1b5c2db5be0f1465053eb5399648c690e'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0053.json', 'gitBlobSha1': '700d76d97228adcc48b92306d8db705469016601'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0054.json', 'gitBlobSha1': 'def4bd9b5b098c7a22b7bd4908049f76e0695106'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0055.json', 'gitBlobSha1': '773a30b02b0d4d0da3fe552b0838f7b961755b18'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0056.json', 'gitBlobSha1': 'aa0bf05e39ba2ce91e962a063870197c114d3d03'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0057.json', 'gitBlobSha1': 'c9654ace6b4b6a0866dd02fd306902a75c76b38e'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0058.json', 'gitBlobSha1': '956fe92c1e67588e8f637c0c4db72d363d9fe5ab'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0059.json', 'gitBlobSha1': 'f07eb6ec5691699dee3640a3dfffb4697a4c7a97'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0060.json', 'gitBlobSha1': 'f1c6e16bf1ce2281c4611868012c731fa3bf4567'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0061.json', 'gitBlobSha1': '8fa264ff341132cc5cef2782edc1f2c079162a3b'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0062.json', 'gitBlobSha1': '39b7af36919d1a8aaf3db4eb41238ab455b80bcf'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0063.json', 'gitBlobSha1': '2c09b13ec641f5337ad8b5c6bf22e681e249eba0'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0064.json', 'gitBlobSha1': '984a28d3e38cd68d004af9ae6a6ab6ee0c181102'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0065.json', 'gitBlobSha1': '2f33a21ee0fb25fc8e4a09b5dbb95d6ced5826ea'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0066.json', 'gitBlobSha1': 'faf3b392e6b57e9d22f145f1b168100ec8628778'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0067.json', 'gitBlobSha1': '518e8b32d80b219a7cbdea4b87b3dbd1878a2e52'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0068.json', 'gitBlobSha1': '967be02801a4a205badbd9bda66f9a69ce5de1b3'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0069.json', 'gitBlobSha1': 'fcb9188697a910fc4e3525e2612d1662a2c152ea'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0070.json', 'gitBlobSha1': '911322875b947a791c514707d3ed2c2a0b0322ce'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0071.json', 'gitBlobSha1': '619b9c7b749cf359d8ff99b52daca4d1c54d5d2b'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0072.json', 'gitBlobSha1': '6b6c7aad691e826f9b76e2153a385fc9808b35b5'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0073.json', 'gitBlobSha1': '735e2fbe8e4bf574391b764ac1f18da8fb88a425'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0074.json', 'gitBlobSha1': '78fe13a9b4171d99cbc6d0f3ec8f12e0bf838331'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0075.json', 'gitBlobSha1': '2867af02ffe6b16d395752880d278e1cfc27cdb1'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0076.json', 'gitBlobSha1': '8ca05ad066bf8095e26b65ecac718435e30e2052'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/variants-0077.json', 'gitBlobSha1': '0d71cb65b15f745f6f2478119f874d3b2ca6b04f'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/manifest.json', 'gitBlobSha1': '285e033270fb7d365acccc75250eb4d9dae5fc69'}, {'path': 'data/catalog/vehicle-knowledge/models-0001-5191fcf0-d67c-499d-845d-1602e2cdfd08.json', 'gitBlobSha1': '5bd75c90c21977c8d5f5a6ab161f87ccd0e985ee'}, {'path': 'data/catalog/vehicle-knowledge/models-0002-da27175b-6035-4ab2-b200-38fb7091ee98.json', 'gitBlobSha1': '79a422c4f4616bbfd5604db923deb0e90587cd2b'}, {'path': 'data/catalog/vehicle-knowledge/models-0003-09f55372-e2c7-4bde-b55e-e43a531f5ee6.json', 'gitBlobSha1': 'e47254f26958108341a88136975e6955f6c9e519'}, {'path': 'data/catalog/vehicle-knowledge/models-0004-d5777c11-2d0e-489b-8755-ee99cd0713a3.json', 'gitBlobSha1': 'a3c45d00b0c36e214c11ebf9f9bdf8102391f1e8'}, {'path': 'data/catalog/vehicle-knowledge/models-0005-120cf36c-17b7-451b-951f-f8cb87b7bd13.json', 'gitBlobSha1': '8db24a60e97d6e4b2a09716bd536dd2995c89713'}, {'path': 'data/catalog/vehicle-knowledge/models-0006-1e532411-8bda-440b-b78f-b8030a441911.json', 'gitBlobSha1': '110607d7f6749607e44c31f8c9f336c22ef923d2'}, {'path': 'data/catalog/vehicle-knowledge/models-0007-f4472321-9176-4d18-8eba-70a338ee55d6.json', 'gitBlobSha1': 'f7746f1563aef2105916c09d92ced738a611189d'}, {'path': 'data/catalog/vehicle-knowledge/models-0008-a549ce37-5ecb-4a6a-8d7a-3472af395569.json', 'gitBlobSha1': '82d7ad057aafde327fbfe0bc0b7432592296b851'}, {'path': 'data/catalog/vehicle-knowledge/models-0009-431c986c-4701-4a1b-a4a3-b86c6fd5c4ff.json', 'gitBlobSha1': 'b9c9b21c3ed6cb98f99490c5d58975743cbd6f25'}, {'path': 'data/catalog/vehicle-knowledge/models-0010-5acdadd4-648e-4a80-b87e-aff91bc832cf.json', 'gitBlobSha1': 'c6e1b37018974430753b8ea4409c84dc443489e6'}, {'path': 'data/catalog/vehicle-knowledge/models-0011-3d0107d6-75c4-46f9-9442-b9bc97cb56d3.json', 'gitBlobSha1': 'b1fea2151b89f9dfc4600aee5c909c5bda8c35b2'}, {'path': 'data/catalog/vehicle-knowledge/models-0012-a048b6dc-2ac8-40b7-9301-179c4578644e.json', 'gitBlobSha1': '428fef84e9d0b8403ba12c550fd87f8fd54c85ea'}, {'path': 'data/catalog/vehicle-knowledge/models-0013-94b0eea4-8123-4f18-93fd-a795ed67456e.json', 'gitBlobSha1': '790fe60c30d061360e03e1b387d6e861a536f1ae'}, {'path': 'data/catalog/vehicle-knowledge/models-0014-cc6bcf69-7455-4b51-aacd-b06f889f1f02.json', 'gitBlobSha1': '20efb9dbb0615f7eef0200117dccecce7176bf5b'}, {'path': 'data/catalog/vehicle-knowledge/models-0015-b6d98f28-5564-479d-b984-a2ed4f10056b.json', 'gitBlobSha1': '79865424a885730d9effb847cd1b6c419e858bfb'}, {'path': 'data/catalog/vehicle-knowledge/models-0016-60bf96b3-cc23-4a56-b5d9-f23ae916bc6d.json', 'gitBlobSha1': '20ad0dda2b8534f17acccd5ea99c14613073d707'}, {'path': 'data/catalog/vehicle-knowledge/models-0017-a417d743-9fb1-4294-b872-3b08d7632b3e.json', 'gitBlobSha1': '5619e6ca83f73bd9ea356951bf02c11e4ff7db6b'}, {'path': 'data/catalog/vehicle-knowledge/models-0018-5c5c5179-6c01-4a78-8af8-c72f9a549473.json', 'gitBlobSha1': 'a8a5ad0a33740064fa08a34f3ecafe0fe31cd283'}, {'path': 'data/catalog/vehicle-knowledge/models-0019-5c3e94b0-f4dc-4f00-bb15-638d2d04c449.json', 'gitBlobSha1': 'bb6efe0b9724fe31bf90a4d1fedcf7a70ba96aef'}, {'path': 'data/catalog/vehicle-knowledge/models-0020-42f3f70f-cc37-4395-bc09-00a0a3ddca24.json', 'gitBlobSha1': '353ddee313c042ce5a39f3894b554dbf0aaa6f28'}, {'path': 'data/catalog/vehicle-knowledge/models-index.json', 'gitBlobSha1': '4dae2f5d4b88711c0dedb2b21d331ab1eaa71c25'}, {'path': 'data/catalog/vehicle-knowledge/models.json', 'gitBlobSha1': '02d50a0ac57d2f2e941872cf6d7107db2e59a671'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-models.json', 'gitBlobSha1': 'ea9a0ea9669d9baab3bb8a428733e63daa564efd'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-runtime-variants-0001.json', 'gitBlobSha1': '9715e90b3cb14b833b5058961282a35e48076277'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0001.json', 'gitBlobSha1': 'be7f7d7a2bd8baa12c5e25a5e42b5340eebaeb08'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0002.json', 'gitBlobSha1': '005923b8a3d7feca16c0ac5ebc26b5e52310afb3'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0003.json', 'gitBlobSha1': 'c56d82d93c1e3814e96754ec69938f2e28c1f051'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0004.json', 'gitBlobSha1': '46957829590a2f551308af38d33c0ad5d4ffb6b8'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0005.json', 'gitBlobSha1': '10cb3efb2d5fac6e053caf0ab033a8c4c08cfd04'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0006.json', 'gitBlobSha1': 'a97c68b47fee5dddbd48aab0dc91039dba50515c'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0007.json', 'gitBlobSha1': '67278cd53f73a34c7e4dcce775ab4b2991ab8402'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0008.json', 'gitBlobSha1': '9ab6def2e6e25788c8465389f1499dd204bc04c0'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0009.json', 'gitBlobSha1': '13d3f1b35d23b3ca667aa4ac33807deb09168d38'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0010.json', 'gitBlobSha1': 'fe04cf63cba997ae50698fbbdc2619d43aebca21'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0011.json', 'gitBlobSha1': '34d0c210f3150555160f791605fff99a2a23cd5a'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0012.json', 'gitBlobSha1': 'a287025c6e652c85afa0f6991d004792b858ddf0'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-0013.json', 'gitBlobSha1': 'c22e0a49cef8e94f69b46f6f57d1a5d009a15219'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-all-index.json', 'gitBlobSha1': '51fa846294b223a437e960bc3177049b7d4c52fb'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-variants-index.json', 'gitBlobSha1': 'b00a065df5aac0841080cb9e247743e3031af4bd'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-verified-variants-index.json', 'gitBlobSha1': '9d355d67b4874fec74e27f9d5ec24b5872b05261'}, {'path': 'data/catalog/vehicle-knowledge/v2-bridge-verified-variants.json', 'gitBlobSha1': 'a98440d0d1c4d3ddf3e6d22dcb249eb81a88a132'}, {'path': 'data/catalog/vehicle-knowledge/variant-build-report.json', 'gitBlobSha1': '4cd2523c077ed44a61430ae860a5a0fbbd3ab9e5'}, {'path': 'data/catalog/vehicle-knowledge/variants-0001-4814d66f-eba7-48a0-bc5e-e3b94a85a3b5.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0002-412c6dd3-da25-4994-a23a-cc5664cbc92c.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0003-4a7bbc74-87e0-4217-a748-0a149b140524.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0004-f345dcc0-5bb3-40e0-b3fa-e164d44ddb44.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0005-a40333a0-0de2-47b3-b784-83fd791bcabc.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0006-3c0a05fb-070f-491c-93d8-2e9a509babdb.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0007-0666d7d8-74af-4786-b81d-b0df390762eb.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0008-1e06fb5c-d740-465f-bb06-89b93f497f98.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0009-7a0ff8a6-f784-4c57-b0f7-f8362a0a4157.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0010-a38eb57d-16f0-461b-bd61-320d2be28d8a.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0011-76aa1d46-6e72-4cba-b6fb-451040313675.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0012-773ba272-d98e-4bc5-af23-7d70a6977b26.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0013-1ca1852c-cb8e-4ca2-b01e-ee5974b37d1f.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0014-ac87d298-6e5c-416a-a553-45a23e7bf6d1.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0015-68340be4-7ce6-4621-b61c-610f74bc3b46.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0016-bf138a1c-23fa-445d-8b9e-1b040f6ea134.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0017-1dbacba3-bcd1-45cf-b870-0b69e2efaa96.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0018-624501f3-325c-4d2a-a2cf-a0a03d441755.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0019-d9447d4f-558d-418a-9f40-4bbb99ff4453.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0020-b8be4c66-3133-4f7c-8408-af2dc82cf28e.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0021-6c2de4a4-7010-443e-8f9e-a99cf8c77a04.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0022-289de590-10dd-4d20-a53c-d9098df34276.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0023-8df3e719-33f4-417d-9ed5-3fe3027e3e4f.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0024-21645544-8c8d-48cb-a247-0f666271e385.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0025-1ef6a34f-9653-4ff4-bfcd-2a2de51f1e24.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0026-30ee3c17-33eb-4485-a54e-b7d315f08d30.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0027-7f0ae58e-4756-4462-a55d-e4e1c4a85ff6.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0028-4c955422-9777-47b8-9485-d17e021eea5f.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0029-eb333d60-2dd5-4b10-b981-d079c07a5a7b.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0030-4ca01f07-23ab-4edd-bad7-24146ad0f577.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0031-dce6a3ee-aa9d-401f-8d9c-24b387caca2a.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0032-2bcc71a3-17b0-4a9d-9d41-a53a60a5f9d6.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0033-fd476b57-e683-4d7b-a3cd-1ebd38f90910.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0034-c52c638c-cd1d-4180-9bc0-5a45671eeec7.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0035-9e4bec42-20cf-45fb-ae48-7465dcc6063e.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0036-d236289f-d79c-44dd-8a06-cbfb2836a1f2.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0037-8c40ebc2-9169-4880-8c54-a1d623d4007b.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0038-f0e18977-17dc-49a1-b529-26e884b9fc7e.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0039-b1a9e75f-9421-47e9-9dc0-c295cf3df7cf.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0040-0ec3ee5f-1c70-459c-a106-562d2dc6b4c5.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0041-2554b90f-fff6-49ae-8737-675dad74f9c9.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0042-9c1417d9-8503-4e99-882f-8f985958b444.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0043-7d69aaf2-c2c8-46e3-801b-4f24a44d3129.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0044-b96818f4-4df1-4bb6-b14f-0e9436275457.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0045-612f32c6-c263-491e-8baa-d9635c7e2040.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0046-ba479dea-8f84-4502-a496-2becdc8db4c6.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0047-bfe6a51b-f204-4118-b99a-68c1a59af8e0.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0048-3eb783dd-1db9-48b6-8c8f-b76e1938539d.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0049-42688066-94f1-4320-9b4d-e0436db400bf.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0050-0aa53878-c1a6-4ca7-adb1-b6a3e2139d37.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0051-d0a560a9-b57f-417a-8664-62614e95de9b.json', 'gitBlobSha1': 'c7ef261196f8c7ca10475cba2bac392d47bac6e9'}, {'path': 'data/catalog/vehicle-knowledge/variants-0052-4e720b72-ad6c-4b22-bc5a-9ddefdf0a295.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0053-6532c599-c7b8-4db9-80bb-d661be91167c.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0054-30ec66b9-41f6-4a5f-8bef-8f62763d6147.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0055-f9be0c2b-a6aa-4d0c-af6b-87356d86080f.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0056-3047365b-b7c1-4c83-a0cd-2118690ca2a6.json', 'gitBlobSha1': '8de033af83b7e598107b8a39d73dbfc17b4b8bc6'}, {'path': 'data/catalog/vehicle-knowledge/variants-0057-572a085a-44d7-42a8-9294-17e59a2dc97f.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0058-34d8de53-9f8f-4f5f-9b31-d840f2b1ce2e.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0059-8b9f0ff6-b648-4b2c-9653-38bccb103d2e.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0060-c8af12bc-c632-4fca-bf0f-23f335952ceb.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0061-789e42c8-6f77-45ea-a443-44d2d25d6c69.json', 'gitBlobSha1': '87dfc8310d90019c0d6acfe449d68641b6e20f2a'}, {'path': 'data/catalog/vehicle-knowledge/variants-0062-e4d8de69-15f5-4a7e-ad0d-e468219c75a3.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-0063-3e12c751-c781-412b-8e8f-c16cc1244915.json', 'gitBlobSha1': 'fe51488c7066f6687ef680d6bfaa4f7768ef205c'}, {'path': 'data/catalog/vehicle-knowledge/variants-index.json', 'gitBlobSha1': 'd9aee64e4ae393c35e9985848676b3c824d52b43'}, {'path': 'data/catalog/vehicle-knowledge/variants.json', 'gitBlobSha1': 'c7270686adf63743f14df11f2ebf01258fb30b12'}]
+GEORGIA_BUNDLED_ANCILLARY_GIT_FILES = [{'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/_template.json', 'gitBlobSha1': '2ed27d47e699f2ea9f01ed3f539ff4d967b95631'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/facelifts-0001.json', 'gitBlobSha1': 'afde51b14e0a73faa3a92e61c8be23394192527a'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0001.json', 'gitBlobSha1': '3df2c7baf96ea7fe30eebbe7733bfaac3de8d81e'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0002.json', 'gitBlobSha1': '91da01ab31e472473779b26e76defa43cefb56a8'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0003.json', 'gitBlobSha1': '2d7cd11bd3bc0843d20a86d2b107a97b0c480313'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0004.json', 'gitBlobSha1': '5391ebf246c1bb46c70ba20c0b1922a03c276793'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0005.json', 'gitBlobSha1': '01c732c8aa7a8e3dcade0f056b9a2cea42188adf'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0006.json', 'gitBlobSha1': '071879766116cab0df15e522c35efd61be8a138b'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/media-0001.json', 'gitBlobSha1': 'bcaed994ac437a068c89f4ecadb617854b9a9abf'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/media-0002.json', 'gitBlobSha1': '460b33805445e0121da089de292885fcd26f95d1'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/sources-0001.json', 'gitBlobSha1': '473d2194fd8ce6314e5b3a584a0f309b74eab4f3'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/sources-0002.json', 'gitBlobSha1': '0618e5d3a7d6a37e5272e040ee086b62e4b6b6a9'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/sources-0003.json', 'gitBlobSha1': '92ea05fc55c6cde1e216e4121c61e9411ea633ec'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/sources-0004.json', 'gitBlobSha1': '0810a0b0d4384f983eec2ce3971141015e9ca171'}, {'path': 'data/catalog/vehicle-knowledge/ATTRIBUTION.md', 'gitBlobSha1': '9d4f6708496ba009a8e862dadb4336b8eb7826cb'}, {'path': 'data/catalog/vehicle-knowledge/encyclopedia-verified/verified-corpus-index.json', 'gitBlobSha1': '9bc20e4251cb8d5d4b7c32745c4df33d5da699e9'}, {'path': 'data/catalog/vehicle-knowledge/encyclopedia-verified/verified-corpus-part-01.json', 'gitBlobSha1': '9b8ed77c3ae6aac0475a6353580471a9e7713c75'}, {'path': 'data/catalog/vehicle-knowledge/encyclopedia-verified/verified-corpus-part-02.json', 'gitBlobSha1': '40a12dbe249a7a5d475cf1718396a731aa2821e7'}, {'path': 'data/catalog/vehicle-knowledge/encyclopedia-verified/verified-corpus-part-03.json', 'gitBlobSha1': '77740589c3798611616fec190a251fccfbcc674c'}, {'path': 'data/catalog/vehicle-knowledge/encyclopedia-verified/verified-corpus-part-04.json', 'gitBlobSha1': '3e13414fc967911d63464d3d065316ce96f3f3e5'}]
+GEORGIA_BUNDLED_GIT_INVENTORY_SHA256 = '1eddf3a52c8c65d9b608e3784389d025750da28123f49c1010d804080775c393'
+
+CODE_SCOPE_FILES = {GEORGIA_LOCAL_CODE_SCOPE: GEORGIA_LOCAL_CODE_FILES, GREEN_LOCAL_CODE_SCOPE: GREEN_LOCAL_CODE_FILES, UAE_LOCAL_CODE_SCOPE: UAE_LOCAL_CODE_FILES, KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
                     JAPAN_CODE_SCOPE: JAPAN_CODE_FILES, JAPAN_COMPLETION_CODE_SCOPE: JAPAN_COMPLETION_CODE_FILES,
                     JAPAN_COMPLETION_V2_CODE_SCOPE: JAPAN_COMPLETION_V2_CODE_FILES,
                     JAPAN_USABILITY_CODE_SCOPE: JAPAN_USABILITY_CODE_FILES,
@@ -1656,7 +1678,7 @@ def backend(raw):
     return int(found[0])
 
 
-def response_json(port, route, timeout=30, korea_target=None, uae_target=None, green_target=None):
+def response_json(port, route, timeout=30, korea_target=None, uae_target=None, green_target=None, georgia_target=None):
     connection = http.client.HTTPConnection('127.0.0.1', port, timeout=timeout)
     try:
         connection.request('GET', route, headers={'Host': 'avtocena.com', 'Accept': 'application/json', 'Connection': 'close'})
@@ -1671,6 +1693,10 @@ def response_json(port, route, timeout=30, korea_target=None, uae_target=None, g
             target=checked_uae_target(uae_target)
             need(response.getheader('x-avtocena-uae-generation') == target['generationId']
                  and response.getheader('x-avtocena-uae-manifest') == target['manifestSha256'], 'uae_response_generation')
+        if georgia_target is not None:
+            target=checked_georgia_target(georgia_target)
+            need(response.getheader('x-avtocena-georgia-generation') == target['generationId']
+                 and response.getheader('x-avtocena-georgia-manifest') == target['manifestSha256'], 'georgia_response_generation')
         if green_target is not None:
             target=checked_green_target(green_target)
             need(response.getheader('x-avtocena-green-generation') == target['generationId']
@@ -2069,6 +2095,477 @@ def uae_live_passed(report,plan,oracle_sha):
     except (ReleaseError,KeyError,TypeError):
         return False
 
+
+
+def georgia_local_binding_ready():
+    proof, rows = GEORGIA_LOCAL_EXACT_SOURCE_PROOF, GEORGIA_LOCAL_REVIEWED_FILES
+    if not (isinstance(proof, dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
+            and proof.get('version') == 1 and proof.get('kind') == 'catalog-georgia-local-source-v1'
+            and proof.get('retainedRuntime') == GEORGIA_LOCAL_RETAINED and isinstance(GEORGIA_LOCAL_RETAINED_IMAGE,str)
+            and re.fullmatch(r'sha256:[a-f0-9]{64}',GEORGIA_LOCAL_RETAINED_IMAGE) and type(proof.get('files')) is int
+            and proof['files'] > 0 and len(rows) == proof['files'] and len(GEORGIA_LOCAL_CODE_FILES) == len(rows)
+            and GEORGIA_LOCAL_REQUIRED_FILES <= GEORGIA_LOCAL_CODE_FILES
+            and all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{40}', proof[key]) for key in ('runtimeSha','runtimeTree'))
+            and proof['runtimeSha'] != GEORGIA_LOCAL_RETAINED
+            and all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', proof[key]) for key in ('runtimeDiffSha256','manifestSha256'))):
+        return False
+    for row in rows:
+        if not (isinstance(row,dict) and set(row) == {'path','beforeMode','afterMode','beforeSha256','afterSha256'}
+                and isinstance(row.get('path'),str) and row['path'] and not row['path'].startswith('/')
+                and not re.search(r'[\x00-\x1f\x7f\\]',row['path']) and all(part not in ('','.','..') for part in row['path'].split('/'))):
+            return False
+        for prefix in ('before','after'):
+            if not ((row[prefix+'Mode'] is None and row[prefix+'Sha256'] is None) or
+                    row[prefix+'Mode'] in ('100644','100755') and isinstance(row[prefix+'Sha256'],str)
+                    and re.fullmatch(r'[a-f0-9]{64}',row[prefix+'Sha256'])):
+                return False
+        if row['beforeMode'] == row['afterMode'] and row['beforeSha256'] == row['afterSha256']:
+            return False
+    return [row['path'] for row in rows] == sorted(GEORGIA_LOCAL_CODE_FILES) and sha(json.dumps(rows,separators=(',',':')).encode()) == proof['manifestSha256']
+
+
+def georgia_local_identity(plan):
+    return georgia_local_binding_ready() and isinstance(plan,dict) and plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE and \
+        plan.get('retainedRuntime') == GEORGIA_LOCAL_RETAINED and all(plan.get(key) == GEORGIA_LOCAL_EXACT_SOURCE_PROOF[key]
+            for key in ('runtimeSha','runtimeTree','runtimeDiffSha256')) and \
+        plan.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY and 'countAcceptance' not in plan
+
+
+def georgia_local_plan(plan):
+    return georgia_local_identity(plan) and isinstance(plan.get('runtimeFiles'),list) and \
+        len(plan['runtimeFiles']) == len(GEORGIA_LOCAL_CODE_FILES) and all(isinstance(name,str) for name in plan['runtimeFiles']) and \
+        set(plan['runtimeFiles']) == GEORGIA_LOCAL_CODE_FILES
+
+
+def georgia_observed_timing(plan):
+    return code_update(plan) and georgia_local_identity(plan)
+
+
+def georgia_timing_fields(value):
+    return isinstance(value,dict) and value.get('timingPolicy') == GEORGIA_LOCAL_TIMING_POLICY and \
+        value.get('speedGateRequired') is False and 'speedPassed' in value and value['speedPassed'] is None and \
+        value.get('timingObserved') is True
+
+
+def checked_georgia_target(value):
+    need(isinstance(value,dict) and set(value) == {'generationId','manifestSha256'} and
+         isinstance(value.get('generationId'),str) and re.fullmatch(r'gen_georgia_[1-9][0-9]*_[1-9][0-9]*',value['generationId']) and
+         isinstance(value.get('manifestSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['manifestSha256']), 'georgia_target')
+    return dict(value)
+
+
+def checked_georgia_public_row(row,target):
+    # The exact runtime publicOffer DTO removes sourceId. Its remaining public
+    # lot key and stable hash still bind it to exactly one of the two providers.
+    need(isinstance(row,dict) and row.get('market') == 'georgia' and row.get('offerType') == 'fixed'
+         and isinstance(row.get('id'),str) and re.fullmatch(r'[a-f0-9]{24}',row['id'])
+         and isinstance(row.get('sourceOfferId'),str) and re.fullmatch(r'[0-9]+',row['sourceOfferId']), 'georgia_candidate_admission')
+    matches=[source for source in ('autopapa_georgia_open','myauto_georgia_list')
+             if row['id'] == sha((source+':'+row['sourceOfferId']).encode())[:24]]
+    need(len(matches) == 1 and ('sourceId' not in row or row['sourceId'] == matches[0])
+         and type(row.get('year')) is int and row['year'] >= 2015
+         and isinstance(row.get('preparedGeorgiaSelection'),dict)
+         and row['preparedGeorgiaSelection'].get('generationId') == target['generationId']
+         and row['preparedGeorgiaSelection'].get('city') == 'Красноярск', 'georgia_candidate_admission')
+    return row
+
+
+def georgia_local_source_passed(value,plan):
+    exact=GEORGIA_LOCAL_EXACT_SOURCE_PROOF
+    return georgia_local_plan(plan) and isinstance(value,dict) and set(value) == set(exact) and all(
+        type(value[key]) is type(expected) and value[key] == expected for key,expected in exact.items())
+
+
+def georgia_local_fixture_passed(value,plan):
+    names=[str(width)+'-'+kind+'.png' for width in (390,1440) for kind in ('catalog','detail')]
+    return georgia_local_plan(plan) and isinstance(value,dict) and value.get('version') == 1 and \
+        value.get('kind') == 'georgia-local-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture' and value.get('runtimeSha') == plan.get('runtimeSha') and value.get('runtimeTree') == plan.get('runtimeTree') and \
+        value.get('reviewedManifestSha256') == GEORGIA_LOCAL_EXACT_SOURCE_PROOF['manifestSha256'] and value.get('passed') is True and \
+        isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) and value.get('cases') == 6 and \
+        isinstance(value.get('screenshots'),list) and len(value['screenshots']) == 4 and all(isinstance(row,dict) and row.get('name') == names[index] and
+            isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']) and type(row.get('bytes')) is int and row['bytes'] > 24
+            for index,row in enumerate(value['screenshots']))
+
+
+
+def checked_georgia_manifest(manifest,target):
+    """Bind both fully traversed private own-provider sources to the generation.
+    Provider raw rows, canonical IDs, chronology and immutable references must
+    reconcile before a dormant Georgia generation can be mounted for serving."""
+    target=checked_georgia_target(target)
+    natural=lambda value:type(value) is int and 0 <= value <= 9007199254740991
+    digest=lambda value:isinstance(value,str) and re.fullmatch(r'[a-f0-9]{64}',value)
+    def instant(value):
+        if not isinstance(value,str) or not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z',value):return False
+        try:datetime.datetime.fromisoformat(value.replace('Z','+00:00'));return True
+        except ValueError:return False
+    def source_identity(value):
+        return isinstance(value,dict) and set(value) == {'runId','attempt','revision'} and all(
+            isinstance(value.get(key),str) and re.fullmatch(r'[1-9][0-9]*',value[key]) for key in ('runId','attempt')) and \
+            isinstance(value.get('revision'),str) and re.fullmatch(r'[a-f0-9]{40}',value['revision'])
+    need(isinstance(manifest,dict) and manifest.get('version') == 1 and manifest.get('schemaVersion') == 1
+         and manifest.get('kind') == 'georgia-local-generation-v1' and manifest.get('market') == 'georgia'
+         and manifest.get('vehicleMarket') == 'georgia' and type(manifest.get('minimumYear')) is int and manifest['minimumYear'] == 2015
+         and manifest.get('generationId') == target['generationId'] and manifest.get('prepared') is True
+         and manifest.get('published') is False and manifest.get('activationAuthorized') is False
+         and manifest.get('pricingRuntimeSha') == GEORGIA_BUNDLED_RUNTIME
+         and digest(manifest.get('georgiaBundledKnowledgeReceiptSha256')) and natural(manifest.get('rows'))
+         and natural(manifest.get('sourceRows')) and manifest['rows'] <= manifest['sourceRows'], 'georgia_manifest')
+    source=manifest.get('source');need(isinstance(source,dict),'georgia_source')
+    identity=source.get('sourceIdentity');need(source_identity(identity),'georgia_source_identity')
+    root='catalog/market-rebuild/v1/georgia/runs/'+identity['runId']+'/'+identity['attempt']+'/source/'
+    ids=['autopapa_georgia_open','myauto_georgia_list'];providers=source.get('providers');references=source.get('providerReferences')
+    need(source.get('version') == 1 and source.get('kind') == 'georgia-generation-source-v1' and source.get('market') == 'georgia'
+         and source.get('sourceRoot') == root and source.get('captureComplete') is True and source.get('marketCoverageComplete') is True
+         and source.get('requiredSourceIds') == ids and source.get('publicationAuthority') is False and source.get('withdrawalAuthority') is False
+         and isinstance(providers,list) and len(providers) == 2 and isinstance(references,list) and len(references) == 2
+         and source.get('sourceObservedAt') == manifest.get('sourceObservedAt') and source.get('sourceCount') == manifest['sourceRows'], 'georgia_source')
+    collection=source.get('collection')
+    need(isinstance(collection,dict) and set(collection) == {'key','bytes','sha256'} and collection.get('key') in ('collection.json',root+'collection.json')
+         and natural(collection.get('bytes')) and collection['bytes'] > 0 and digest(collection.get('sha256'))
+         and source.get('sourceCollectionSha') == collection['sha256'], 'georgia_source_collection')
+    count=manifest['sourceRows'];unique=raw_rows=pages=0;roots={root}
+    for index,provider in enumerate(providers):
+        reference=references[index];need(isinstance(provider,dict) and isinstance(reference,dict),'georgia_provider')
+        owner=reference.get('identity');need(source_identity(owner),'georgia_provider_identity')
+        base='catalog/market-rebuild/v1/georgia/runs/'+owner['runId']+'/'+owner['attempt']+'/source/'
+        need(set(reference) == {'sourceId','identity','sourceRoot','collectionSha256'} and reference.get('sourceId') == ids[index]
+             and reference.get('sourceRoot') in (base,base+'providers/'+ids[index]+'/') and reference['sourceRoot'] not in roots
+             and digest(reference.get('collectionSha256')) and provider.get('providerReference') == reference, 'georgia_provider_reference')
+        roots.add(reference['sourceRoot']);proof=provider.get('paginationProof')
+        need(provider.get('sourceId') == ids[index] and provider.get('status') == 'captured_complete'
+             and natural(provider.get('sourceCount')) and natural(provider.get('rawRows')) and natural(provider.get('pageCount'))
+             and provider['pageCount'] > 0 and isinstance(proof,dict) and proof.get('version') == 1
+             and isinstance(proof.get('kind'),str) and digest(proof.get('scopeSha256'))
+             and proof.get('pageCount') == provider['pageCount'] and proof.get('rawRows') == provider['rawRows']
+             and proof.get('uniqueSourceIds') == provider['sourceCount'] and natural(proof.get('duplicateRows'))
+             and proof['rawRows'] == proof['uniqueSourceIds']+proof['duplicateRows']
+             and proof.get('allCanonicalRowsAccountedFor') is True and proof.get('upstreamAtomicSnapshot') is False,'georgia_provider_pagination')
+        need(all(instant(provider.get(key)) for key in ('sourceStartedAt','sourceObservedAt','sourceFinishedAt'))
+             and provider['sourceStartedAt'] <= provider['sourceObservedAt'] <= provider['sourceFinishedAt'],'georgia_provider_time')
+        unique+=provider['sourceCount'];raw_rows+=provider['rawRows'];pages+=provider['pageCount']
+    pagination=source.get('paginationProof')
+    need(unique == count and source.get('totalPageCount') == pages and isinstance(pagination,dict) and pagination.get('version') == 1
+         and pagination.get('kind') == 'georgia-provider-pagination-proof-v1'
+         and pagination.get('scopeSha256') == sha(json_bytes({'version':1,'kind':'georgia-complete-own-provider-bindings-v1','requiredSourceIds':ids,'providerReferences':references})+b'\n')
+         and pagination.get('rawRows') == raw_rows and pagination.get('uniqueSourceIds') == unique and pagination.get('providers') == providers,
+         'georgia_source_pagination')
+    need(all(instant(manifest.get(key)) for key in ('sourceObservedAt','pricingAsOf')) and source.get('sourceStartedAt') == min(row['sourceStartedAt'] for row in providers)
+         and source['sourceObservedAt'] == max(row['sourceObservedAt'] for row in providers)
+         and source.get('sourceFinishedAt') == max(row['sourceFinishedAt'] for row in providers)
+         and source['sourceFinishedAt'] <= manifest['pricingAsOf'],'georgia_manifest_time')
+    need(all(digest(manifest.get(key)) for key in ('contextReceiptSha256','pricingReceiptSha256','sourceSnapshotSha256','filterSemanticsSha256')),
+         'georgia_manifest_digest')
+    files=manifest.get('files');required={'details':'details.sqlite','query':'query.sqlite','semantics':'FILTER_SEMANTICS.json','fx':'FX_RECEIPT.json',
+        'context':'RUNTIME_CONTEXT.json','source':'SOURCE.json','normalized':'NORMALIZED.json','reconciliation':'RECONCILIATION.json','dispositions':'DISPOSITIONS.ndjson'}
+    need(isinstance(files,dict) and set(files) == set(required),'georgia_manifest_files')
+    for key,name in required.items():
+        row=files[key]
+        need(isinstance(row,dict) and set(row) == {'name','bytes','sha256'} and row.get('name') == name and natural(row.get('bytes'))
+             and (row['bytes'] > 0 or name == 'DISPOSITIONS.ndjson' and row['bytes'] == 0 and count == 0) and digest(row.get('sha256')),'georgia_manifest_file')
+    source_raw=json_bytes(source);need(files['source']['bytes'] == len(source_raw) and files['source']['sha256'] == sha(source_raw),'georgia_source_descriptor')
+    if count == 0:need(files['dispositions']['bytes'] == 0 and files['dispositions']['sha256'] == sha(b''),'georgia_empty_dispositions')
+    reconciliation=manifest.get('reconciliation');cities=manifest.get('cityKeys')
+    need(isinstance(cities,list) and len(cities) > 0 and len(cities) == len(set(cities)) and all(isinstance(city,str) and city for city in cities)
+         and manifest.get('cityLedgerCodec') == 'gzip-georgia-city-prices-v1' and manifest.get('canonicalOrder') == 'runtime-display-source-balance-v1', 'georgia_manifest_cities')
+    need(isinstance(reconciliation,dict) and reconciliation.get('version') == 1 and reconciliation.get('kind') == 'georgia-generation-reconciliation-v1'
+         and reconciliation.get('market') == 'georgia' and reconciliation.get('generationId') == target['generationId'] and reconciliation.get('minimumYear') == 2015
+         and reconciliation.get('allInputRowsAccountedFor') is True and reconciliation.get('captureComplete') is True and reconciliation.get('marketCoverageComplete') is True
+         and reconciliation.get('sourceRows') == count and reconciliation.get('processedRows') == count and reconciliation.get('admittedRows') == manifest['rows']
+         and natural(reconciliation.get('excludedRows')) and reconciliation['excludedRows'] == count-manifest['rows']
+         and reconciliation.get('cityCount') == len(cities) and reconciliation.get('cityPriceRows') == manifest['rows']*len(cities)
+         and reconciliation.get('sourceApiCalls') == 0 and reconciliation.get('otherMarketsWritten') is False and reconciliation.get('missingValuesInvented') is False,
+         'georgia_reconciliation')
+    return manifest
+
+
+def read_georgia_generation_manifest(target):
+    target=checked_georgia_target(target)
+    directory=GEORGIA_LOCAL_ROOT / 'generations' / target['generationId'];info=directory.lstat()
+    need(stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode) and info.st_uid == 0
+         and stat.S_IMODE(info.st_mode) in (0o555,0o755), 'georgia_generation_directory')
+    manifest_file=directory / 'GENERATION.json';info=manifest_file.lstat()
+    need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1
+         and stat.S_IMODE(info.st_mode) in (0o400,0o444) and 0 < info.st_size <= 1024*1024, 'georgia_manifest_file')
+    raw=manifest_file.read_bytes();need(len(raw) == info.st_size and sha(raw) == target['manifestSha256'], 'georgia_manifest_hash')
+    return checked_georgia_manifest(json.loads(raw),target)
+
+
+def read_georgia_local_target():
+    for directory in (GEORGIA_LOCAL_ROOT,GEORGIA_LOCAL_ROOT / 'generations'):
+        info=directory.lstat()
+        need(stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode) and info.st_uid == 0
+             and stat.S_IMODE(info.st_mode) in (0o555,0o755), 'georgia_directory')
+    pointer=GEORGIA_LOCAL_ROOT / 'accepted.json';info=pointer.lstat()
+    need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1
+         and stat.S_IMODE(info.st_mode) in (0o400,0o600) and 0 < info.st_size <= 4096, 'georgia_pointer')
+    raw=pointer.read_bytes();value=json.loads(raw)
+    need(isinstance(value,dict) and set(value) == {'version','kind','market','current','rollback'}
+         and value.get('version') == 1 and value.get('kind') == 'georgia-local-accepted-v1' and value.get('market') == 'georgia', 'georgia_pointer')
+    target=checked_georgia_target(value.get('current'))
+    if value.get('rollback') is not None: checked_georgia_target(value['rollback'])
+    read_georgia_generation_manifest(target)
+    need(pointer.read_bytes() == raw, 'georgia_pointer_changed')
+    return target
+
+
+def assert_georgia_preserved_targets(plan):
+    need(read_georgia_local_target() == checked_georgia_target(plan.get('georgiaTarget')), 'georgia_target_changed')
+    checked_georgia_knowledge_binding(plan['georgiaTarget'],plan.get('georgiaBundledKnowledge'))
+    need(read_korea_local_target() == checked_korea_target(plan.get('preservedKoreaTarget')), 'georgia_korea_target_changed')
+    need(read_uae_local_target() == checked_uae_target(plan.get('preservedUaeTarget')), 'georgia_uae_target_changed')
+    need(read_green_local_target() == checked_green_target(plan.get('preservedGreenTarget')), 'georgia_green_target_changed')
+
+
+def add_georgia_local_mount(plan,env,mounts,binds,candidate_env):
+    need(georgia_observed_timing(plan), 'georgia_mount_scope');assert_georgia_preserved_targets(plan)
+    for market,root,mount in (('korea',KOREA_LOCAL_ROOT,KOREA_LOCAL_MOUNT),('uae',UAE_LOCAL_ROOT,UAE_LOCAL_MOUNT),('green',GREEN_LOCAL_ROOT,GREEN_LOCAL_MOUNT)):
+        retained=[row for row in mounts if row.get('Destination') == mount]
+        entry='CATALOG_'+market.upper()+'_LOCAL_ROOT'
+        need(env.get(entry) == mount and len(retained) == 1 and retained[0].get('Type') == 'bind'
+             and retained[0].get('Source') == str(root) and retained[0].get('RW') is False
+             and binds.count(str(root)+':'+mount+':ro') == 1 and candidate_env.count(entry+'='+mount) == 1,
+             'georgia_'+market+'_mount')
+    need('CATALOG_GEORGIA_LOCAL_ROOT' not in env and not any(row.get('Destination') == GEORGIA_LOCAL_MOUNT
+         or row.get('Source') == str(GEORGIA_LOCAL_ROOT) for row in mounts)
+         and not any(row.split('=',1)[0] == 'CATALOG_GEORGIA_LOCAL_ROOT' for row in candidate_env), 'georgia_mount_collision')
+    return (list(binds)+[str(GEORGIA_LOCAL_ROOT)+':'+GEORGIA_LOCAL_MOUNT+':ro'],
+            list(candidate_env)+['CATALOG_GEORGIA_LOCAL_ROOT='+GEORGIA_LOCAL_MOUNT])
+
+
+def georgia_local_pricing_passed(proof,plan):
+    p=proof.get('georgiaLocalPricingProjection') if isinstance(proof,dict) else None
+    return georgia_local_identity(plan) and isinstance(p,dict) and p.get('version') == 1 \
+        and p.get('kind') == 'georgia-local-pricing-projection-v1' and p.get('runtimeSha') == plan.get('runtimeSha') \
+        and p.get('retainedRuntime') == GEORGIA_LOCAL_RETAINED and p.get('reviewedManifestSha256') == GEORGIA_LOCAL_EXACT_SOURCE_PROOF['manifestSha256'] \
+        and p.get('originalPricingFiles') == GEORGIA_LOCAL_PRICING_ORIGINALS \
+        and all(p.get(key) is True for key in ('formulasUnchanged','chinaPricingUnchanged','koreaPricingUnchanged','uaePricingUnchanged','greenPricingUnchanged','encyclopediaBytesPreserved')) \
+        and proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True \
+        and proof.get('runtimeSha') == plan.get('runtimeSha') and proof.get('runtimeTree') == plan.get('runtimeTree') \
+        and proof.get('pricingRuntimeSha') == '64c6338e0db23c8999096bceefbf113c0136fe15' \
+        and proof.get('pricingRuntimeTree') == 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3' \
+        and proof.get('retainedPricingToServingDiffSha256') == '2ce15638a88c834052e6f8ffd76078cb296289c8bd7ddaabb4feacbf61807846' \
+        and 'sharedPricingExportOnly' not in proof
+
+
+def georgia_local_image_passed(image,plan):
+    # The transport plan carries the fixed runtime identity. The complete
+    # reviewed file list belongs to the separately sealed image receipt.
+    return isinstance(image,dict) and georgia_local_identity(plan) and georgia_local_plan(image) \
+        and ('runtimeFiles' not in plan or georgia_local_plan(plan)) \
+        and all(image.get(key) == plan.get(key) for key in ('codeScope','retainedRuntime',
+            'runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')) \
+        and image.get('protectedPathExceptions') == GEORGIA_LOCAL_PROTECTED_EXCEPTIONS \
+        and georgia_local_source_passed(image.get('georgiaLocalReviewedSource'),image) \
+        and georgia_local_fixture_passed(image.get('georgiaLocalFixtures'),image) \
+        and georgia_local_pricing_passed(image.get('servingCompatibility'),plan)
+
+
+GEORGIA_BUNDLED_SCOPES = ('/app/data/catalog/vehicle-encyclopedia-v2', '/app/data/catalog/knowledge-core',
+    '/app/data/catalog/power-reference/30-minute-power.json', '/app/data/catalog/power-knowledge/vehicles.json',
+    '/app/data/catalog/vehicle-knowledge')
+GEORGIA_BUNDLED_ARCHIVES = (GEORGIA_BUNDLED_SCOPES[0]+'/chunks', GEORGIA_BUNDLED_SCOPES[1]+'/chunks',
+    GEORGIA_BUNDLED_SCOPES[0]+'/manifest.json', GEORGIA_BUNDLED_SCOPES[1]+'/manifest.json',
+    GEORGIA_BUNDLED_SCOPES[2], GEORGIA_BUNDLED_SCOPES[3], GEORGIA_BUNDLED_SCOPES[4])
+GEORGIA_BUNDLED_DIRECTORY_ARCHIVES = frozenset((GEORGIA_BUNDLED_ARCHIVES[0], GEORGIA_BUNDLED_ARCHIVES[1], GEORGIA_BUNDLED_ARCHIVES[6]))
+GEORGIA_BUNDLED_MAX_BYTES = 512 * 1024 * 1024
+
+
+def georgia_container_path(value):
+    need(isinstance(value,str) and value.startswith('/') and not value.startswith('//') and not re.search(r'[\x00-\x1f\x7f\\]',value)
+         and str(Path(value)) == value and not any(part in ('.','..') for part in value.split('/')), 'georgia_knowledge_path')
+    return Path(value)
+
+
+def georgia_knowledge_mount_guard(container):
+    """All effective and requested Docker mount representations are checked.
+    Read-only mounts still override Git data and are therefore rejected here."""
+    scopes=[Path(name) for name in GEORGIA_BUNDLED_SCOPES]
+    def destination(value):
+        target=georgia_container_path(value)
+        need(all(target != scope and target not in scope.parents and scope not in target.parents for scope in scopes),
+             'georgia_knowledge_mount_override')
+    need(isinstance(container,dict) and isinstance(container.get('Mounts'),list)
+         and isinstance(container.get('HostConfig'),dict) and isinstance(container.get('Config'),dict), 'georgia_knowledge_mounts')
+    for row in container['Mounts']:
+        need(isinstance(row,dict), 'georgia_knowledge_mounts');destination(row.get('Destination'))
+    config=container['HostConfig']
+    need(type(config.get('ReadonlyRootfs')) is bool, 'georgia_knowledge_rootfs')
+    binds=[] if config.get('Binds') is None else config['Binds']
+    need(isinstance(binds,list), 'georgia_knowledge_mounts')
+    for row in binds:
+        need(isinstance(row,str) and 2 <= len(row.split(':')) <= 3, 'georgia_knowledge_mounts')
+        destination(row.split(':')[1])
+    mounts=[] if config.get('Mounts') is None else config['Mounts']
+    need(isinstance(mounts,list), 'georgia_knowledge_mounts')
+    for row in mounts:
+        need(isinstance(row,dict) and ('Target' in row or 'Destination' in row)
+             and not ('Target' in row and 'Destination' in row and row['Target'] != row['Destination']), 'georgia_knowledge_mounts')
+        destination(row.get('Target',row.get('Destination')))
+    tmpfs={} if config.get('Tmpfs') is None else config['Tmpfs']
+    volumes={} if container['Config'].get('Volumes') is None else container['Config']['Volumes']
+    need(isinstance(tmpfs,dict) and isinstance(volumes,dict) and config.get('VolumesFrom') in (None,[]), 'georgia_knowledge_mounts')
+    for target in (*tmpfs,*volumes):destination(target)
+    return config['ReadonlyRootfs']
+
+
+def checked_georgia_bundled_knowledge(proof):
+    fields={'version','kind','runtimeSha','runtimeTree','imageId','gitInventorySha256','receiptSha256','files','bytes',
+        'verifiedArchiveFiles','verifiedArchiveBytes','archivesRead','rootFilesystemReadOnly','mountOverridesPresent','filesystemEqualityVerified'}
+    need(isinstance(proof,dict) and set(proof) == fields and proof.get('version') == 1
+         and proof.get('kind') == 'georgia-accepted-bundled-knowledge-v1'
+         and proof.get('runtimeSha') == GEORGIA_BUNDLED_RUNTIME and proof.get('runtimeTree') == GEORGIA_BUNDLED_RUNTIME_TREE
+         and proof.get('imageId') == GEORGIA_LOCAL_RETAINED_IMAGE
+         and proof.get('gitInventorySha256') == GEORGIA_BUNDLED_GIT_INVENTORY_SHA256
+         and isinstance(proof.get('receiptSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',proof['receiptSha256'])
+         and type(proof.get('files')) is int and proof['files'] == 250
+         and type(proof.get('verifiedArchiveFiles')) is int and proof['verifiedArchiveFiles'] == 270
+         and type(proof.get('archivesRead')) is int and proof['archivesRead'] == 7
+         and type(proof.get('bytes')) is int and type(proof.get('verifiedArchiveBytes')) is int
+         and 0 < proof['bytes'] <= proof['verifiedArchiveBytes'] <= GEORGIA_BUNDLED_MAX_BYTES
+         and type(proof.get('rootFilesystemReadOnly')) is bool and proof.get('mountOverridesPresent') is False
+         and proof.get('filesystemEqualityVerified') is True, 'georgia_knowledge_proof')
+    return proof
+
+
+def checked_georgia_knowledge_binding(target,proof):
+    proof=checked_georgia_bundled_knowledge(proof)
+    manifest=read_georgia_generation_manifest(target)
+    need(manifest['georgiaBundledKnowledgeReceiptSha256'] == proof['receiptSha256'], 'georgia_knowledge_generation_binding')
+    return manifest
+
+
+def georgia_archive_stat(response,filename,directory):
+    value=response.getheader('X-Docker-Container-Path-Stat')
+    need(isinstance(value,str) and 0 < len(value) <= 8192, 'georgia_knowledge_stat')
+    try:statistic=json.loads(base64.b64decode(value,validate=True))
+    except (ValueError,TypeError):need(False,'georgia_knowledge_stat')
+    # Docker's API uses Go FileMode: bit 31 is a directory; all other type
+    # flags, links and special modes are rejected rather than followed.
+    need(isinstance(statistic,dict) and statistic.get('name') == Path(filename).name
+         and type(statistic.get('size')) is int and statistic['size'] >= 0
+         and type(statistic.get('mode')) is int and statistic['mode'] & ~0o777 == ((1 << 31) if directory else 0)
+         and statistic.get('linkTarget') == '', 'georgia_knowledge_stat')
+    return statistic
+
+
+class GeorgiaArchiveReader:
+    def __init__(self,response,budget):self.response=response;self.budget=budget
+    def read(self,size):
+        need(type(size) is int and size >= 0 and time.monotonic() < self.budget['deadline'], 'georgia_knowledge_archive_bound')
+        raw=self.response.read(min(size,64*1024,GEORGIA_BUNDLED_MAX_BYTES-self.budget['bytes']+1))
+        self.budget['bytes']+=len(raw)
+        need(self.budget['bytes'] <= GEORGIA_BUNDLED_MAX_BYTES and time.monotonic() < self.budget['deadline'], 'georgia_knowledge_archive_bound')
+        return raw
+
+
+def verify_georgia_bundled_knowledge(container):
+    """Hash exact Git-bound accepted FS inputs through read-only Docker archives.
+    Nothing is extracted, executed or written, and no file content is returned.
+    Whole chunk directories prove absence of extra reader-matching filenames."""
+    readonly=georgia_knowledge_mount_guard(container)
+    need(container.get('Image') == GEORGIA_LOCAL_RETAINED_IMAGE
+         and env_map(container).get('AVTOCENA_RELEASE_SHA') == GEORGIA_LOCAL_RETAINED
+         and re.fullmatch(r'[a-f0-9]{64}',container.get('Id','')), 'georgia_knowledge_runtime')
+    inventory=sorted(GEORGIA_BUNDLED_GIT_FILES+GEORGIA_BUNDLED_ANCILLARY_GIT_FILES,key=lambda row:row['path'])
+    need(len(inventory) == 270 and len(GEORGIA_BUNDLED_GIT_FILES) == 250
+         and len({row['path'] for row in inventory}) == 270
+         and canonical_sha(inventory) == GEORGIA_BUNDLED_GIT_INVENTORY_SHA256, 'georgia_knowledge_inventory')
+    expected={row['path']:row['gitBlobSha1'] for row in inventory};found={}
+    budget={'bytes':0,'deadline':time.monotonic()+120}
+    def request(method,filename):
+        need(time.monotonic() < budget['deadline'], 'georgia_knowledge_archive_bound')
+        connection=Docker();connection.timeout=min(30,max(1,budget['deadline']-time.monotonic()))
+        try:
+            connection.request(method,'/containers/'+container['Id']+'/archive?'+urlencode({'path':filename}))
+            response=connection.getresponse();need(response.status == 200, 'georgia_knowledge_archive_http')
+            return connection,response
+        except BaseException:connection.close();raise
+    parents=sorted({str(parent) for filename in GEORGIA_BUNDLED_ARCHIVES for parent in Path(filename).parents if str(parent) != '/'})
+    def ancestor_stats():
+        result={}
+        for filename in parents:
+            connection,response=request('HEAD',filename)
+            try:result[filename]=georgia_archive_stat(response,filename,True);need(response.read(1) == b'', 'georgia_knowledge_head_body')
+            finally:connection.close()
+        return result
+    try:
+        ancestors=ancestor_stats()
+        for filename in GEORGIA_BUNDLED_ARCHIVES:
+            directory=filename in GEORGIA_BUNDLED_DIRECTORY_ARCHIVES;relative=filename.removeprefix('/app/')
+            chosen={name:oid for name,oid in expected.items() if name.startswith(relative+'/')} if directory else {relative:expected[relative]}
+            root=Path(filename).name;members={};directories=set()
+            expected_directories={relative}|{str(parent) for name in chosen for parent in Path(name).parents
+                if str(parent).startswith(relative+'/')} if directory else set()
+            connection,response=request('GET',filename)
+            try:
+                statistic=georgia_archive_stat(response,filename,directory);reader=GeorgiaArchiveReader(response,budget)
+                with tarfile.open(fileobj=reader,mode='r|') as archive:
+                    for member in archive:
+                        name=member.name.rstrip('/') if member.isdir() else member.name
+                        need(isinstance(name,str) and name and not name.startswith('/') and not re.search(r'[\x00-\x1f\x7f\\]',name)
+                             and all(part not in ('','.','..') for part in name.split('/')) and not member.linkname,
+                             'georgia_knowledge_archive_member')
+                        full=relative if name == root else relative+'/'+name[len(root)+1:] if directory and name.startswith(root+'/') else None
+                        if directory and member.isdir():
+                            need(full in expected_directories and full not in directories and member.size == 0,
+                                 'georgia_knowledge_archive_member')
+                            directories.add(full);continue
+                        need(member.isfile() and full in chosen and full not in members
+                             and type(member.size) is int and 0 < member.size <= 64*1024*1024,
+                             'georgia_knowledge_archive_member')
+                        if not directory:need(member.size == statistic['size'], 'georgia_knowledge_archive_size')
+                        blob=hashlib.sha1(b'blob '+str(member.size).encode()+b'\0');digest=hashlib.sha256();size=0
+                        source=archive.extractfile(member);need(source is not None,'georgia_knowledge_archive_member')
+                        with source:
+                            for raw in iter(lambda:source.read(64*1024),b''):size+=len(raw);blob.update(raw);digest.update(raw)
+                        need(size == member.size and blob.hexdigest() == chosen[full], 'georgia_knowledge_file_hash')
+                        members[full]={'path':full,'gitBlobSha1':chosen[full],'bytes':size,'sha256':digest.hexdigest()}
+                    # Drain the tar stream, including buffered bytes, so a
+                    # concatenated archive cannot hide after an end marker.
+                    while True:
+                        trailing=archive.fileobj.read(64*1024)
+                        if not trailing:break
+                        need(not any(trailing), 'georgia_knowledge_archive_trailer')
+                need(set(members) == set(chosen) and directories == expected_directories, 'georgia_knowledge_file_set')
+                found.update(members)
+            finally:connection.close()
+        need(set(found) == set(expected) and ancestor_stats() == ancestors, 'georgia_knowledge_files_changed')
+        selected=[found[row['path']] for row in GEORGIA_BUNDLED_GIT_FILES]
+        receipt={'version':1,'kind':'georgia-bundled-knowledge-v1','runtimeSha':GEORGIA_BUNDLED_RUNTIME,
+                 'runtimeTree':GEORGIA_BUNDLED_RUNTIME_TREE,'files':selected}
+        return checked_georgia_bundled_knowledge({'version':1,'kind':'georgia-accepted-bundled-knowledge-v1',
+            'runtimeSha':GEORGIA_BUNDLED_RUNTIME,'runtimeTree':GEORGIA_BUNDLED_RUNTIME_TREE,'imageId':GEORGIA_LOCAL_RETAINED_IMAGE,
+            'gitInventorySha256':GEORGIA_BUNDLED_GIT_INVENTORY_SHA256,'receiptSha256':canonical_sha(receipt),
+            'files':len(selected),'bytes':sum(row['bytes'] for row in selected),'verifiedArchiveFiles':len(found),
+            'verifiedArchiveBytes':sum(row['bytes'] for row in found.values()),'archivesRead':len(GEORGIA_BUNDLED_ARCHIVES),
+            'rootFilesystemReadOnly':readonly,'mountOverridesPresent':False,'filesystemEqualityVerified':True})
+    except ReleaseError:raise
+    except Exception:need(False,'georgia_knowledge_archive_read')
+
+
+def georgia_live_passed(report,plan,oracle_sha,rows=None):
+    try:
+        empty=report.get('emptyComplete')
+        detail=(empty is True and report.get('detailCase') == 'not_applicable_complete_empty' and 'sameCityDetailPassed' in report
+                and report['sameCityDetailPassed'] is None) or (empty is False and report.get('detailCase') in ('priced','unpriced')
+                and report.get('sameCityDetailPassed') is True)
+        checked=report.get('checkedAt');valid_time=isinstance(checked,str) and datetime.datetime.fromisoformat(checked.replace('Z','+00:00')).tzinfo is not None
+        return isinstance(report,dict) and report.get('version') == 1 and report.get('kind') == 'georgia-local-browser-v1' \
+            and report.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE and georgia_timing_fields(report) and report.get('passed') is True \
+            and report.get('release') == plan['runtimeSha'] and report.get('nonce') == plan['nonce'] \
+            and report.get('generationManifestSha256') == plan['generationManifestSha256'] and report.get('oracleSha256') == oracle_sha \
+            and isinstance(oracle_sha,str) and re.fullmatch(r'[a-f0-9]{64}',oracle_sha) \
+            and checked_georgia_target(report.get('georgiaTarget')) == checked_georgia_target(plan.get('georgiaTarget')) \
+            and all(report.get(key) is True for key in ('catalogPassed','filterPassed','paginationPassed','identityPassed',
+                'readOnlyBrowserFence','generationPinnedPassed','backNavigationPassed')) and detail and valid_time \
+            and (rows is None or type(rows) is int and rows >= 0 and empty == (rows == 0)) \
+            and all(type(report.get(key)) is int and report[key] == 0 for key in ('productionMutations','directSupplierApiRequests','unexpectedRequests')) \
+            and type(report.get('apiRequests')) is int and 6 <= report['apiRequests'] <= 32 \
+            and type(report.get('siteRequests')) is int and report['apiRequests'] <= report['siteRequests'] <= 256 \
+            and type(report.get('elapsedMs')) in (int,float) and math.isfinite(report['elapsedMs']) and 0 <= report['elapsedMs'] <= 240000
+    except (ReleaseError,KeyError,TypeError,ValueError,AttributeError):
+        return False
 
 
 def green_local_binding_ready():
@@ -2575,6 +3072,8 @@ def serving_pricing_compatibility_passed(proof, plan):
     """Only the exact admitted-pricing profile may present the fixed byte proof."""
     if not isinstance(proof, dict) or not isinstance(plan, dict):
         return False
+    if plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE:
+        return georgia_local_pricing_passed(proof,plan)
     if plan.get('codeScope') == GREEN_LOCAL_CODE_SCOPE:
         return green_local_pricing_passed(proof,plan)
     if plan.get('codeScope') == KOREA_LOCAL_CODE_SCOPE:
@@ -4502,6 +5001,20 @@ def accepted_reference_receipt(reference):
                 'sourceCursor': 'sourceCursor', 'sourceObservedAt': 'sourceObservedAt'}
     need(all(reference.get(left) == receipt.get(right) and left in reference and right in receipt
              for left, right in bindings.items()), 'predecessor_reference')
+    if receipt.get('release') == GEORGIA_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') or receipt.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE:
+        if any(key in receipt for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId')):
+            need(georgia_local_binding_ready() and receipt.get('transition') == 'code-update'
+                 and receipt.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE and receipt.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY
+                 and 'countAcceptance' not in receipt and receipt.get('release') == GEORGIA_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']
+                 and receipt.get('retainedRuntimeSha') == GEORGIA_LOCAL_RETAINED and receipt.get('retainedImageId') == GEORGIA_LOCAL_RETAINED_IMAGE,
+                 'georgia_code_receipt')
+            checked_georgia_target(receipt.get('georgiaTarget'))
+            need(type(receipt.get('georgiaRows')) is int and 0 <= receipt['georgiaRows'] <= 9007199254740991,
+                 'georgia_code_receipt')
+            checked_georgia_bundled_knowledge(receipt.get('georgiaBundledKnowledge'))
+            checked_korea_target(receipt.get('preservedKoreaTarget'))
+            checked_uae_target(receipt.get('preservedUaeTarget'))
+            checked_green_target(receipt.get('preservedGreenTarget'))
     if receipt.get('release') == GREEN_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') or receipt.get('codeScope') == GREEN_LOCAL_CODE_SCOPE:
         if any(key in receipt for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId')):
             need(green_local_binding_ready() and receipt.get('transition') == 'code-update'
@@ -4672,6 +5185,18 @@ def japan_sanctions_ui_report_binding_passed(report, required):
 
 def validate_plan(plan):
     need(plan.get('mode') in (None, 'generation-update', 'code-update'), 'plan_mode')
+    if plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE or code_update(plan) and (
+            plan.get('retainedRuntime') == GEORGIA_LOCAL_RETAINED
+            or GEORGIA_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') is not None and plan.get('runtimeSha') == GEORGIA_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']):
+        need(code_update(plan) and georgia_local_identity(plan), 'georgia_code_identity')
+        checked_georgia_target(plan.get('georgiaTarget'))
+        checked_korea_target(plan.get('preservedKoreaTarget'))
+        checked_uae_target(plan.get('preservedUaeTarget'))
+        checked_green_target(plan.get('preservedGreenTarget'))
+        checked_georgia_bundled_knowledge(plan.get('georgiaBundledKnowledge'))
+        need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == GEORGIA_LOCAL_RETAINED_IMAGE, 'georgia_retained_image')
+    elif 'georgiaTarget' in plan or 'preservedGreenTarget' in plan or 'georgiaBundledKnowledge' in plan:
+        need(False, 'georgia_target_scope')
     if plan.get('codeScope') == GREEN_LOCAL_CODE_SCOPE or code_update(plan) and (
             plan.get('retainedRuntime') == GREEN_LOCAL_RETAINED
             or GREEN_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') is not None and plan.get('runtimeSha') == GREEN_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']):
@@ -4681,7 +5206,7 @@ def validate_plan(plan):
         checked_uae_target(plan.get('preservedUaeTarget'))
         checked_green_bundled_knowledge(plan.get('greenBundledKnowledge'))
         need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == GREEN_LOCAL_RETAINED_IMAGE, 'green_retained_image')
-    elif 'greenTarget' in plan or 'preservedUaeTarget' in plan or 'greenBundledKnowledge' in plan:
+    elif 'greenTarget' in plan or 'preservedUaeTarget' in plan and not georgia_observed_timing(plan) or 'greenBundledKnowledge' in plan:
         need(False, 'green_target_scope')
     if plan.get('codeScope') == UAE_LOCAL_CODE_SCOPE or code_update(plan) and (
             plan.get('retainedRuntime') == UAE_LOCAL_RETAINED
@@ -4690,7 +5215,7 @@ def validate_plan(plan):
         checked_uae_target(plan.get('uaeTarget'))
         checked_korea_target(plan.get('preservedKoreaTarget'))
         need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == UAE_LOCAL_RETAINED_IMAGE, 'uae_retained_image')
-    elif 'uaeTarget' in plan or 'preservedKoreaTarget' in plan and not green_observed_timing(plan):
+    elif 'uaeTarget' in plan or 'preservedKoreaTarget' in plan and not (green_observed_timing(plan) or georgia_observed_timing(plan)):
         need(False, 'uae_target_scope')
     if plan.get('codeScope') == KOREA_LOCAL_CODE_SCOPE or plan.get('retainedRuntime') == KOREA_LOCAL_RETAINED and code_update(plan):
         need(code_update(plan) and korea_local_identity(plan), 'korea_code_identity')
@@ -4713,7 +5238,7 @@ def validate_plan(plan):
             need(code_update(plan) and japan_detail_filter_stability_identity(plan),
                  'code_japan_detail_filter_stability_identity')
     if 'acceptancePolicy' in plan:
-        need(japan_observed_timing(plan) or korea_observed_timing(plan) or uae_observed_timing(plan) or green_observed_timing(plan), 'timing_policy_scope')
+        need(japan_observed_timing(plan) or korea_observed_timing(plan) or uae_observed_timing(plan) or green_observed_timing(plan) or georgia_observed_timing(plan), 'timing_policy_scope')
     if 'countAcceptance' in plan:
         need(japan_observed_timing(plan) and
              ((plan.get('retainedRuntime') == JAPAN_STABILITY_EXACT_COUNT_RETAINED and
@@ -5411,7 +5936,8 @@ def code_preflight(params):
     need(isinstance(params, dict) and (set(params) == {'previousAccepted'}
          or set(params) == {'previousAccepted','koreaLocal'} and params['koreaLocal'] is True
          or set(params) == {'previousAccepted','uaeLocal'} and params['uaeLocal'] is True
-         or set(params) == {'previousAccepted','greenLocal'} and params['greenLocal'] is True), 'code_preflight_parameters')
+         or set(params) == {'previousAccepted','greenLocal'} and params['greenLocal'] is True
+         or set(params) == {'previousAccepted','georgiaLocal'} and params['georgiaLocal'] is True), 'code_preflight_parameters')
     state = checked_accepted_observation(params['previousAccepted'])
     reference = state['current']
     lock = os.open('/run/lock/avtocena-runtime-change.lock', os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
@@ -5422,6 +5948,9 @@ def code_preflight(params):
         receipt = verified_history(reference)
         retained = verify_live_reference(reference, receipt['nonce'])
         identity = protected_identity(retained)
+        georgia_knowledge=verify_georgia_bundled_knowledge(retained) if params.get('georgiaLocal') is True else None
+        georgia_target=read_georgia_local_target() if params.get('georgiaLocal') is True else None
+        if georgia_target is not None:checked_georgia_knowledge_binding(georgia_target,georgia_knowledge)
         green_knowledge=verify_green_bundled_knowledge(retained) if params.get('greenLocal') is True else None
         green_target=read_green_local_target() if params.get('greenLocal') is True else None
         if green_target is not None:checked_green_knowledge_binding(green_target,green_knowledge)
@@ -5453,6 +5982,9 @@ def code_preflight(params):
                 **({'koreaTarget': read_korea_local_target()} if params.get('koreaLocal') is True else {}),
                 **({'uaeTarget': read_uae_local_target(), 'preservedKoreaTarget':read_korea_local_target()}
                    if params.get('uaeLocal') is True else {}),
+                **({'georgiaTarget':georgia_target,'preservedKoreaTarget':read_korea_local_target(),
+                    'preservedUaeTarget':read_uae_local_target(),'preservedGreenTarget':read_green_local_target(),'georgiaBundledKnowledge':georgia_knowledge}
+                   if params.get('georgiaLocal') is True else {}),
                 **({'greenTarget':green_target,'preservedKoreaTarget':read_korea_local_target(),
                     'preservedUaeTarget':read_uae_local_target(),'greenBundledKnowledge':green_knowledge}
                    if params.get('greenLocal') is True else {})}
@@ -7044,6 +7576,10 @@ class Host:
                  and uae_local_fixture_passed(image.get('uaeLocalFixtures'),image), 'uae_image_binding')
         else:
             need('uaeLocalReviewedSource' not in image and 'uaeLocalFixtures' not in image, 'uae_image_scope')
+        if scope == GEORGIA_LOCAL_CODE_SCOPE:
+            need(georgia_local_image_passed(image,self.plan), 'georgia_image_binding')
+        else:
+            need('georgiaLocalReviewedSource' not in image and 'georgiaLocalFixtures' not in image, 'georgia_image_scope')
         if scope == GREEN_LOCAL_CODE_SCOPE:
             need(green_local_image_passed(image,self.plan), 'green_image_binding')
         else:
@@ -7347,6 +7883,9 @@ class Host:
         need(env.get('AVTOCENA_RELEASE_SHA') == retained_runtime(self.plan) and env.get('AVTOCENA_CALCULATION_VERSION') == CALCULATION and
              self.retained['State']['Running'] and not self.retained['HostConfig']['Privileged'], 'serving_identity')
         need(self.retained['Config'].get('WorkingDir') == '/app' and self.retained['Config'].get('User', '') in ('', 'root', '0'), 'serving_config')
+        if georgia_observed_timing(self.plan):
+            self.georgia_bundled_knowledge=verify_georgia_bundled_knowledge(self.retained)
+            need(self.georgia_bundled_knowledge == self.plan['georgiaBundledKnowledge'], 'georgia_knowledge_preflight_changed')
         if green_observed_timing(self.plan):
             self.green_bundled_knowledge=verify_green_bundled_knowledge(self.retained)
             need(self.green_bundled_knowledge == self.plan['greenBundledKnowledge'], 'green_knowledge_preflight_changed')
@@ -7423,6 +7962,8 @@ class Host:
             binds,candidate_env=add_korea_local_mount(self.plan,env,mounts,binds,candidate_env)
         if uae_observed_timing(self.plan):
             binds,candidate_env=add_uae_local_mount(self.plan,env,mounts,binds,candidate_env)
+        if georgia_observed_timing(self.plan):
+            binds,candidate_env=add_georgia_local_mount(self.plan,env,mounts,binds,candidate_env)
         if green_observed_timing(self.plan):
             binds,candidate_env=add_green_local_mount(self.plan,env,mounts,binds,candidate_env)
         self.spec = {'Image': self.plan['imageId'], 'WorkingDir': '/app',
@@ -7515,6 +8056,8 @@ class Host:
 
     def verify_candidate(self):
         self.guard()
+        if georgia_observed_timing(self.plan):
+            assert_georgia_preserved_targets(self.plan)
         if green_observed_timing(self.plan):
             assert_green_preserved_targets(self.plan)
         if korea_observed_timing(self.plan):
@@ -7593,6 +8136,22 @@ class Host:
             uae_check={'generationId':target['generationId'],'manifestSha256':target['manifestSha256'],
                        'catalogPassed':True,'identityPassed':True,'retainedKoreaPointerPassed':True,
                        'preservedKoreaTarget':self.plan['preservedKoreaTarget']}
+        georgia_check=None
+        if georgia_observed_timing(self.plan):
+            target=self.plan['georgiaTarget'];manifest=read_georgia_generation_manifest(target)
+            value=response_json(self.port,'/api/catalog/georgia?'+urlencode({'market':'georgia','city':'Красноярск','page':'1','pageSize':'1',
+                                'preparedCut':target['generationId']}),georgia_target=target)
+            need(value.get('ok') is True and value.get('generationId') == target['generationId']
+                 and value.get('preparedGeorgia',{}).get('generationId') == target['generationId']
+                 and value.get('preparedGeorgia',{}).get('manifestSha256') == target['manifestSha256']
+                 and type(value.get('total')) is int and value['total'] == manifest['rows']
+                 and isinstance(value.get('items'),list) and len(value['items']) == min(1,manifest['rows'])
+                 and not any(value.get(key) for key in ('partial','stale','interrupted','countIncomplete')), 'georgia_candidate_search')
+            for row in value['items']:checked_georgia_public_row(row,target)
+            assert_georgia_preserved_targets(self.plan)
+            georgia_check={**target,'rows':manifest['rows'],'sourceRows':manifest['sourceRows'],'emptyComplete':manifest['rows'] == 0,
+                         'catalogPassed':True,'identityPassed':True,'retainedKoreaPointerPassed':True,'retainedUaePointerPassed':True,'retainedGreenPointerPassed':True,
+                         'preservedKoreaTarget':self.plan['preservedKoreaTarget'],'preservedUaeTarget':self.plan['preservedUaeTarget'],'preservedGreenTarget':self.plan['preservedGreenTarget']}
         green_check=None
         if green_observed_timing(self.plan):
             target=self.plan['greenTarget'];manifest=read_green_generation_manifest(target)
@@ -7617,7 +8176,7 @@ class Host:
                          'preservedKoreaTarget':self.plan['preservedKoreaTarget'],'preservedUaeTarget':self.plan['preservedUaeTarget']}
         self.functional_passed = True
         return {'functionalPassed': True, 'cases': checked, **({'korea':korea_check} if korea_check is not None else {}),
-                **({'uae':uae_check} if uae_check is not None else {}), **({'green':green_check} if green_check is not None else {})}
+                **({'uae':uae_check} if uae_check is not None else {}), **({'green':green_check} if green_check is not None else {}), **({'georgia':georgia_check} if georgia_check is not None else {})}
 
     def save_home_timing(self, since):
         self.home_phase_timing = None
@@ -7639,16 +8198,16 @@ class Host:
 
     def speed(self):
         self.verify_candidate()
-        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan):
+        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan):
             # Owner-authorized Japan policy: measure actual health, without
             # replaying unrelated home/China latency benchmarks. Readiness and
             # the immutable retained-data oracle remain functional gates.
             need(self.functional_passed, 'timing_before_functional')
             started = time.monotonic()
             health(self.port, self.plan['runtimeSha'])
-            report = {'version': 1, 'kind': 'green-server-timing-observation-v1' if green_observed_timing(self.plan) else 'uae-server-timing-observation-v1' if uae_observed_timing(self.plan) else 'korea-server-timing-observation-v1' if korea_observed_timing(self.plan) else 'japan-server-timing-observation-v1',
+            report = {'version': 1, 'kind': 'georgia-server-timing-observation-v1' if georgia_observed_timing(self.plan) else 'green-server-timing-observation-v1' if green_observed_timing(self.plan) else 'uae-server-timing-observation-v1' if uae_observed_timing(self.plan) else 'korea-server-timing-observation-v1' if korea_observed_timing(self.plan) else 'japan-server-timing-observation-v1',
                       'release': self.plan['runtimeSha'], 'nonce': self.plan['nonce'],
-                      'timingPolicy': GREEN_LOCAL_TIMING_POLICY if green_observed_timing(self.plan) else UAE_LOCAL_TIMING_POLICY if uae_observed_timing(self.plan) else KOREA_LOCAL_TIMING_POLICY if korea_observed_timing(self.plan) else JAPAN_OBSERVED_TIMING_POLICY, 'speedGateRequired': False,
+                      'timingPolicy': GEORGIA_LOCAL_TIMING_POLICY if georgia_observed_timing(self.plan) else GREEN_LOCAL_TIMING_POLICY if green_observed_timing(self.plan) else UAE_LOCAL_TIMING_POLICY if uae_observed_timing(self.plan) else KOREA_LOCAL_TIMING_POLICY if korea_observed_timing(self.plan) else JAPAN_OBSERVED_TIMING_POLICY, 'speedGateRequired': False,
                       'speedPassed': None, 'timingObserved': True, 'broadServerBenchmarkExecuted': False,
                       'healthSeconds': round(time.monotonic() - started, 4),
                       'baselineSha256': '32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59'}
@@ -7693,7 +8252,7 @@ class Host:
         command(['/usr/bin/systemctl', 'reload', 'nginx'])
 
     def switch(self):
-        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan):
+        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan):
             need(self.functional_passed and self.timing_observed and not self.switched and not self.accepted, 'switch_before_checks')
         else:
             need(self.functional_passed and self.speed_passed and not self.switched and not self.accepted, 'switch_before_checks')
@@ -7709,7 +8268,7 @@ class Host:
         return {'switched': True, 'nonce': self.plan['nonce'], 'release': self.plan['runtimeSha']}
 
     def accept(self, verdict):
-        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan):
+        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan):
             need(self.switched and self.functional_passed and self.timing_observed and not self.accepted, 'accept_before_switch')
         else:
             need(self.switched and self.functional_passed and self.speed_passed and not self.accepted, 'accept_before_switch')
@@ -7719,7 +8278,7 @@ class Host:
              verdict.get('countAcceptance') == self.plan.get('countAcceptance') and
              ('countAcceptance' in verdict) == ('countAcceptance' in self.plan) and
              verdict.get('passed') is True and verdict.get('functionalPassed') is True and
-             (green_timing_fields(verdict) if green_observed_timing(self.plan) else uae_timing_fields(verdict) if uae_observed_timing(self.plan) else korea_timing_fields(verdict) if korea_observed_timing(self.plan) else observed_timing_fields(verdict) if japan_observed_timing(self.plan) else verdict.get('speedPassed') is True) and
+             (georgia_timing_fields(verdict) if georgia_observed_timing(self.plan) else green_timing_fields(verdict) if green_observed_timing(self.plan) else uae_timing_fields(verdict) if uae_observed_timing(self.plan) else korea_timing_fields(verdict) if korea_observed_timing(self.plan) else observed_timing_fields(verdict) if japan_observed_timing(self.plan) else verdict.get('speedPassed') is True) and
              all(re.fullmatch(r'[a-f0-9]{64}', verdict.get(key, '')) for key in
                  ('reportSha256', 'speedReportSha256', 'detailsReportSha256')), 'browser_verdict')
         reports = []
@@ -7751,6 +8310,16 @@ class Host:
         if uae_observed_timing(self.plan):
             proof.update(acceptancePolicy=UAE_LOCAL_TIMING_POLICY,codeScope=UAE_LOCAL_CODE_SCOPE,
                          uaeTarget=self.plan['uaeTarget'],preservedKoreaTarget=self.plan['preservedKoreaTarget'])
+        if georgia_observed_timing(self.plan):
+            knowledge=verify_georgia_bundled_knowledge(self.retained)
+            need(knowledge == self.plan['georgiaBundledKnowledge'] == self.georgia_bundled_knowledge,
+                 'georgia_knowledge_preflight_changed')
+            georgia_manifest=checked_georgia_knowledge_binding(self.plan['georgiaTarget'],knowledge)
+            proof.update(acceptancePolicy=GEORGIA_LOCAL_TIMING_POLICY,codeScope=GEORGIA_LOCAL_CODE_SCOPE,
+                         georgiaTarget=self.plan['georgiaTarget'],preservedKoreaTarget=self.plan['preservedKoreaTarget'],
+                         preservedUaeTarget=self.plan['preservedUaeTarget'],preservedGreenTarget=self.plan['preservedGreenTarget'],
+                         georgiaRows=georgia_manifest['rows'],
+                         georgiaBundledKnowledge=knowledge)
         if green_observed_timing(self.plan):
             knowledge=verify_green_bundled_knowledge(self.retained)
             need(knowledge == self.plan['greenBundledKnowledge'] == self.green_bundled_knowledge,
@@ -7801,22 +8370,36 @@ class Host:
         details_raw, details = decode_report(params.get('detailsBase64'), browser_report_limit(self.plan, 'BROWSER_DETAILS.json'))
         korea = korea_observed_timing(self.plan)
         uae = uae_observed_timing(self.plan)
+        georgia = georgia_observed_timing(self.plan)
         green = green_observed_timing(self.plan)
         observed = japan_observed_timing(self.plan)
         mini_related_count = japan_mini_related_count_plan(self.plan)
         social_preview = selection_social_preview_family_host_plan(self.plan)
-        timing_bound = green_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json'),read_green_generation_manifest(self.plan['greenTarget'])['rows']) if green else uae_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if uae else korea_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if korea else (observed_timing_fields(speed) and speed.get('kind') ==
+        timing_bound = georgia_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json'),read_georgia_generation_manifest(self.plan['georgiaTarget'])['rows']) if georgia else green_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json'),read_green_generation_manifest(self.plan['greenTarget'])['rows']) if green else uae_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if uae else korea_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if korea else (observed_timing_fields(speed) and speed.get('kind') ==
                         ('japan-mini-related-count-live-v1' if mini_related_count or social_preview else 'catalog-japan-browser-v1')
                         and speed.get('nonce') == self.plan['nonce']) if observed else \
             (speed.get('browserPassed') is True and speed.get('speedGuard', {}).get('passed') is True)
         need(speed.get('release') == self.plan['runtimeSha'] and speed.get('passed') is True and timing_bound and
              all(value.get('countAcceptance') == self.plan.get('countAcceptance') and
                  ('countAcceptance' in value) == ('countAcceptance' in self.plan) for value in (speed, details)) and
-             details.get('kind') == ('green-code-browser-details-v1' if green else 'uae-code-browser-details-v1' if uae else 'korea-code-browser-details-v1' if korea else 'japan-code-browser-details-v1' if observed else 'china-browser-details-v1') and
+             details.get('kind') == ('georgia-code-browser-details-v1' if georgia else 'green-code-browser-details-v1' if green else 'uae-code-browser-details-v1' if uae else 'korea-code-browser-details-v1' if korea else 'japan-code-browser-details-v1' if observed else 'china-browser-details-v1') and
              details.get('passed') is True and
              details.get('release') == self.plan['runtimeSha'] and details.get('nonce') == self.plan['nonce'] and
              details.get('generationManifestSha256') == self.plan['generationManifestSha256'] and
              details.get('precedingSpeedReportSha256') == sha(speed_raw), 'browser_evidence_binding')
+        if georgia:
+            need(georgia_timing_fields(details) and details.get('retainedChinaOraclePassed') is True
+                 and details.get('unrelatedBrowserBenchmarksExecuted') is False
+                 and details.get('oracleSha256') == file_sha(self.directory / 'acceptance.json')
+                 and details.get('georgiaReport') == params['speedBase64']
+                 and details.get('georgiaReportSha256') == sha(speed_raw)
+                 and checked_georgia_target(details.get('georgiaTarget')) == self.plan['georgiaTarget']
+                 and details.get('retainedKoreaPointerPassed') is True and details.get('retainedUaePointerPassed') is True and details.get('retainedGreenPointerPassed') is True
+                 and checked_korea_target(details.get('preservedKoreaTarget')) == self.plan['preservedKoreaTarget']
+                 and checked_uae_target(details.get('preservedUaeTarget')) == self.plan['preservedUaeTarget']
+                 and checked_green_target(details.get('preservedGreenTarget')) == self.plan['preservedGreenTarget'], 'georgia_browser_binding')
+            regular(self.directory / 'SERVER_TIMING.json',16*1024)
+            need(details.get('serverTiming') == json.loads((self.directory / 'SERVER_TIMING.json').read_bytes()), 'georgia_server_timing_binding')
         if green:
             need(green_timing_fields(details) and details.get('retainedChinaOraclePassed') is True
                  and details.get('unrelatedBrowserBenchmarksExecuted') is False

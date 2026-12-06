@@ -1,0 +1,121 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {readKoreaPlans,koreaServingObservationParameters,checkedKoreaServingRuntimeObservation} from '../scripts/catalog-next/korea-prepare.mjs';
+import {readUaePlans,uaeServingObservationParameters,checkedUaeServingRuntimeObservation} from '../scripts/catalog-next/uae-prepare.mjs';
+import {readGreenCyclePlans,GREEN_CYCLE_PLAN} from '../scripts/catalog-next/green-cycle-entry.mjs';
+import {GREEN_PREPARATION_PLAN} from '../scripts/catalog-next/green-native-prepare.mjs';
+import {checkedParserServingRuntimeChoices} from '../scripts/catalog-next/parser-market-cycle.mjs';
+import {GEORGIA_LOCAL_RETAINED_SERVING_PLAN,GEORGIA_LOCAL_EXACT_SOURCE_PROOF,GEORGIA_LOCAL_RETAINED_IMAGE,georgiaLocalBindingReady} from '../scripts/catalog-next/georgia-local-code-scope.mjs';
+import {GREEN_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/green-local-code-scope.mjs';
+import {UAE_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/uae-local-code-scope.mjs';
+import {runGeorgiaBoundFixtureTests} from './helpers/georgia-bound-unit-harness.mjs';
+
+const ROOT=fileURLToPath(new URL('../',import.meta.url));
+const korea=UAE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha,uae=GREEN_LOCAL_RETAINED_SERVING_PLAN.runtimeSha;
+const green=GEORGIA_LOCAL_RETAINED_SERVING_PLAN.runtimeSha,georgia=GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha;
+const scopeDirectory='.github/operations/catalog-next';
+
+test('Georgia serving plans reject an unbound image and preserve all three existing pricing plans when exactly bound',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-serving-successor-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
+ const directory=path.join(root,scopeDirectory);await fs.mkdir(directory,{recursive:true});
+ const plans={};
+ for(const name of ['korea-serving-plan.json','uae-serving-plan.json',path.basename(GREEN_CYCLE_PLAN),path.basename(GREEN_PREPARATION_PLAN)]){
+  const raw=await fs.readFile(path.join(ROOT,scopeDirectory,name));plans[name]=JSON.parse(raw);await fs.writeFile(path.join(directory,name),raw);
+ }
+ const successor=JSON.parse(await fs.readFile(path.join(ROOT,scopeDirectory,'georgia-code-serving-plan.json')));
+ const write=value=>fs.writeFile(path.join(directory,'china-code-serving-plan.json'),JSON.stringify(value));
+ await write(successor);
+ if(!georgiaLocalBindingReady()){
+  assert.equal(GEORGIA_LOCAL_RETAINED_IMAGE,null);
+  for(const reader of [readKoreaPlans,readUaePlans,readGreenCyclePlans])await assert.rejects(()=>reader(root),/plan_binding/);
+  await write(GEORGIA_LOCAL_RETAINED_SERVING_PLAN);
+  assert.deepEqual((await readKoreaPlans(root)).servingRuntimeShas,[korea,uae,green]);
+  assert.deepEqual((await readUaePlans(root)).servingRuntimeShas,[uae,green]);
+  assert.deepEqual((await readGreenCyclePlans(root)).servingRuntimeShas,[green]);
+  return;
+ }
+ for(const [reader,name,choices,pricing] of [[readKoreaPlans,'korea-serving-plan.json',[korea,uae,green,georgia],korea],
+  [readUaePlans,'uae-serving-plan.json',[uae,green,georgia],uae],[readGreenCyclePlans,path.basename(GREEN_CYCLE_PLAN),[green,georgia],green]]){
+  const result=await reader(root);assert.deepEqual(result.plan,plans[name]);assert.equal(result.plan.runtimeSha,pricing);
+  assert.deepEqual(result.servingRuntimeShas,choices);
+  if(reader===readGreenCyclePlans)assert.deepEqual(result.preparationPlan,plans[path.basename(GREEN_PREPARATION_PLAN)]);
+ }
+ for(const change of [{runtimeSha:'f'.repeat(40)},{runtimeTree:'e'.repeat(40)},{retainedRuntime:uae},
+  {runtimeFiles:[]},{runtimeDiffSha256:'f'.repeat(64)},{acceptancePolicy:'unbound'},
+  {pricingRuntimeSha:'f'.repeat(40)},{pricingRuntimeTree:'e'.repeat(40)},{encyclopedia:{unbound:true}}]){
+  await write({...successor,...change});
+  for(const reader of [readKoreaPlans,readUaePlans,readGreenCyclePlans])await assert.rejects(()=>reader(root),/plan_binding/);
+ }
+ await write(GEORGIA_LOCAL_RETAINED_SERVING_PLAN);
+ assert.deepEqual((await readKoreaPlans(root)).servingRuntimeShas,[korea,uae,green]);
+ assert.deepEqual((await readUaePlans(root)).servingRuntimeShas,[uae,green]);
+ assert.deepEqual((await readGreenCyclePlans(root)).servingRuntimeShas,[green]);
+});
+
+test('Georgia serving observations admit only exact ordered chains; Green preparation never becomes Georgia pricing',()=>{
+ if(!georgiaLocalBindingReady()){
+  assert.equal(GEORGIA_LOCAL_RETAINED_IMAGE,null);
+  assert.throws(()=>koreaServingObservationParameters([korea,uae,green,georgia]),/serving_runtime_choices/);
+  assert.throws(()=>uaeServingObservationParameters([uae,green,georgia]),/serving_runtime_choices/);
+  assert.throws(()=>checkedParserServingRuntimeChoices('green',{runtimeSha:green},[green,georgia]),/serving_runtime_choices/);
+  assert.deepEqual(koreaServingObservationParameters([korea,uae,green]),{runtimeShas:[korea,uae,green]});
+  assert.deepEqual(uaeServingObservationParameters([uae,green]),{runtimeShas:[uae,green]});
+  assert.deepEqual(checkedParserServingRuntimeChoices('green',{runtimeSha:green}),[green]);
+  return;
+ }
+ for(const [market,parameters,checked,choices] of [['korea',koreaServingObservationParameters,checkedKoreaServingRuntimeObservation,[korea,uae,green,georgia]],
+  ['uae',uaeServingObservationParameters,checkedUaeServingRuntimeObservation,[uae,green,georgia]]]){
+  assert.deepEqual(parameters(choices),{runtimeShas:choices});
+  for(const runtimeSha of choices)assert.equal(checked({version:1,kind:market+'-host-observation-v1',runtimeSha},choices),runtimeSha);
+  for(const bad of [choices.toReversed(),[...choices,'f'.repeat(40)],choices.map((value,index)=>index===choices.length-1?'f'.repeat(40):value),[choices[0],choices[0]]])
+   assert.throws(()=>parameters(bad),/serving_runtime_choices/);
+  for(const change of [{version:2},{kind:'unbound'},{runtimeSha:'f'.repeat(40)}])
+   assert.throws(()=>checked({version:1,kind:market+'-host-observation-v1',runtimeSha:georgia,...change},choices),/serving_runtime_observation/);
+ }
+ assert.deepEqual(checkedParserServingRuntimeChoices('green',{runtimeSha:green},[green,georgia]),[green,georgia]);
+ for(const bad of [[georgia,green],[green,green],[green,'f'.repeat(40)],[green,georgia,'f'.repeat(40)]])
+  assert.throws(()=>checkedParserServingRuntimeChoices('green',{runtimeSha:green},bad),/serving_runtime_choices/);
+ assert.throws(()=>checkedParserServingRuntimeChoices('georgia',{runtimeSha:green},[green,georgia]),/serving_runtime_choices/);
+ assert.deepEqual(checkedParserServingRuntimeChoices('green',{runtimeSha:green}),[green]);
+});
+
+test('Korea and UAE Python hosts require exact compiled Georgia chains and reject changing runtime identity before HTTP',()=>{
+ const script=String.raw`import importlib.util,json,sys,tempfile,pathlib
+from unittest.mock import patch
+values=json.load(sys.stdin)
+for market in ('korea','uae'):
+ spec=importlib.util.spec_from_file_location('host_'+market,str(pathlib.Path(sys.argv[1])/'scripts/catalog-next'/(market+'-data-host.py')))
+ m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+ choices=values[market];assert list(getattr(m,market.upper()+'_REVIEWED_GEORGIA_SERVING_CHAIN'))==choices
+ def runtime(sha):return dict(release=sha,port=3004,container='c'*64)
+ def rejected(fn,reason):
+  try:fn()
+  except RuntimeError as error:assert str(error)==market+'_host_'+reason,str(error)
+  else:raise AssertionError('accepted '+reason)
+ with tempfile.TemporaryDirectory(prefix='georgia-serving-host-') as tmp,patch.object(m,'ROOT',pathlib.Path(tmp)/'absent'):
+  for sha in choices:
+   with patch.object(m,'running_runtime',return_value=runtime(sha)):
+    assert m.Session().observe(dict(runtimeShas=choices))['runtimeSha']==sha
+  for bad in (choices[::-1],choices+['f'*40],choices[:-1]+['f'*40],[choices[0]]*len(choices)):
+   rejected(lambda:m.Session().observe(dict(runtimeShas=bad)),'observe_input')
+  with patch.object(m,'running_runtime',side_effect=[runtime(choices[-2]),runtime(choices[-1])]):
+   rejected(lambda:m.Session().observe(dict(runtimeShas=choices)),'runtime_changed')
+  target=dict(generationId='gen_'+market+'_123_1',manifestSha256='d'*64)
+  def forbidden(*args,**kwargs):raise AssertionError('changed runtime must not contact HTTP')
+  with patch.object(m,'directory',return_value=None),patch.object(m,'read_pointer',return_value=(dict(current=target),'e'*64)),patch.object(m,'running_runtime',return_value=runtime(choices[-1])),patch.object(m,'http_json',side_effect=forbidden):
+   rejected(lambda:m.Session().verify_reference(dict(runtimeSha=choices[-2],generation=target,nonce='f'*32)),'runtime_changed')
+print('PASS')`;
+ const result=spawnSync('python3',['-I','-B','-c',script,ROOT],{encoding:'utf8',input:JSON.stringify({korea:[korea,uae,green,georgia],uae:[uae,green,georgia]})});
+ assert.equal(result.status,0,result.stderr);assert.equal(result.stdout.trim(),'PASS');
+});
+
+if(!georgiaLocalBindingReady())test('positive Georgia successor branches run in an isolated synthetic unit process without binding production',async()=>{
+ assert.deepEqual(await runGeorgiaBoundFixtureTests(import.meta.url),
+  {passed:true,mode:'synthetic-unbound-profile-unit-fixture',productionBindingUnchanged:true});
+ assert.equal(GEORGIA_LOCAL_RETAINED_IMAGE,null);assert.equal(georgiaLocalBindingReady(),false);
+});

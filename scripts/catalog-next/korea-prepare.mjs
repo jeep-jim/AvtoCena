@@ -22,6 +22,8 @@ import {isUaeLocalProfile,UAE_LOCAL_RETAINED_SERVING_PLAN,UAE_LOCAL_EXACT_SOURCE
   uaeLocalBindingReady} from './uae-local-code-scope.mjs';
 import {isGreenLocalProfile,GREEN_LOCAL_RETAINED_SERVING_PLAN,GREEN_LOCAL_EXACT_SOURCE_PROOF,
   greenLocalBindingReady,verifyGreenLocalPricingProjection} from './green-local-code-scope.mjs';
+import {isGeorgiaLocalProfile,GEORGIA_LOCAL_RETAINED_SERVING_PLAN,GEORGIA_LOCAL_EXACT_SOURCE_PROOF,
+  georgiaLocalBindingReady,verifyGeorgiaLocalPricingProjection} from './georgia-local-code-scope.mjs';
 
 const execute = promisify(execFile), hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const need = (v,c) => { if (!v) throw Error('korea_prepare_' + c); };
@@ -31,13 +33,20 @@ const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local
 export async function readKoreaPlans(root) {
   const [plan,servingCodePlan] = await Promise.all(['korea-serving-plan.json','china-code-serving-plan.json']
     .map(name => fs.readFile(path.join(root,'.github/operations/catalog-next',name),'utf8').then(JSON.parse)));
-  const greenSuccessor = isGreenLocalProfile(servingCodePlan);
-  const predecessorPlan = greenSuccessor ? GREEN_LOCAL_RETAINED_SERVING_PLAN : servingCodePlan;
-  if (greenSuccessor) need(servingCodePlan.version === 1 && servingCodePlan.market === 'china'
+  const georgiaSuccessor = isGeorgiaLocalProfile(servingCodePlan);
+  const greenServingPlan = georgiaSuccessor ? GEORGIA_LOCAL_RETAINED_SERVING_PLAN : servingCodePlan;
+  if (georgiaSuccessor) need(servingCodePlan.version === 1 && servingCodePlan.market === 'china'
     && servingCodePlan.minimumYear === 2014
-    && servingCodePlan.pricingRuntimeSha === predecessorPlan.pricingRuntimeSha
-    && servingCodePlan.pricingRuntimeTree === predecessorPlan.pricingRuntimeTree
-    && JSON.stringify(servingCodePlan.encyclopedia) === JSON.stringify(predecessorPlan.encyclopedia),'serving_plan_binding');
+    && servingCodePlan.pricingRuntimeSha === greenServingPlan.pricingRuntimeSha
+    && servingCodePlan.pricingRuntimeTree === greenServingPlan.pricingRuntimeTree
+    && JSON.stringify(servingCodePlan.encyclopedia) === JSON.stringify(greenServingPlan.encyclopedia),'serving_plan_binding');
+  const greenSuccessor = isGreenLocalProfile(greenServingPlan);
+  const predecessorPlan = greenSuccessor ? GREEN_LOCAL_RETAINED_SERVING_PLAN : greenServingPlan;
+  if (greenSuccessor) need(greenServingPlan.version === 1 && greenServingPlan.market === 'china'
+    && greenServingPlan.minimumYear === 2014
+    && greenServingPlan.pricingRuntimeSha === predecessorPlan.pricingRuntimeSha
+    && greenServingPlan.pricingRuntimeTree === predecessorPlan.pricingRuntimeTree
+    && JSON.stringify(greenServingPlan.encyclopedia) === JSON.stringify(predecessorPlan.encyclopedia),'serving_plan_binding');
   const successor = isUaeLocalProfile(predecessorPlan);
   const codePlan = successor ? UAE_LOCAL_RETAINED_SERVING_PLAN : predecessorPlan;
   if (successor) need(predecessorPlan.version === 1 && predecessorPlan.market === 'china'
@@ -52,15 +61,24 @@ export async function readKoreaPlans(root) {
   if (Object.hasOwn(plan,'bootstrapSourceArchive')) validateKoreaCompleteSourceReference(plan.bootstrapSourceArchive);
   // Pricing remains on exact accepted a230. Reviewed serving successors admit
   // the same frozen Korea data through byte-identical reader/query modules.
-  const servingRuntimeShas = greenSuccessor ? [plan.runtimeSha,predecessorPlan.runtimeSha,servingCodePlan.runtimeSha]
+  const servingRuntimeShas = georgiaSuccessor ? [plan.runtimeSha,predecessorPlan.runtimeSha,greenServingPlan.runtimeSha,servingCodePlan.runtimeSha]
+    : greenSuccessor ? [plan.runtimeSha,predecessorPlan.runtimeSha,servingCodePlan.runtimeSha]
     : successor ? [plan.runtimeSha,servingCodePlan.runtimeSha] : [plan.runtimeSha];
-  return {plan,codePlan,servingCodePlan,servingRuntimeShas};
+  return {plan,codePlan,servingCodePlan,greenServingPlan,servingRuntimeShas};
 }
 
 export function koreaServingObservationParameters(runtimeShas) {
-  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 3
+  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 4
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};
+  if (runtimeShas.length === 4) {
+    need(georgiaLocalBindingReady() && isGreenLocalProfile(GEORGIA_LOCAL_RETAINED_SERVING_PLAN)
+      && runtimeShas[3] === GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
+      && runtimeShas[2] === GEORGIA_LOCAL_RETAINED_SERVING_PLAN.runtimeSha
+      && new Set(runtimeShas).size === 4,'serving_runtime_choices');
+    koreaServingObservationParameters(runtimeShas.slice(0,3));
+    return {runtimeShas:[...runtimeShas]};
+  }
   if (runtimeShas.length === 3) {
     need(greenLocalBindingReady() && uaeLocalBindingReady() && isUaeLocalProfile(GREEN_LOCAL_RETAINED_SERVING_PLAN)
       && runtimeShas[0] === UAE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha
@@ -83,7 +101,7 @@ export function checkedKoreaServingRuntimeObservation(observed,runtimeShas) {
 }
 
 export async function checkoutKoreaRuntime({root,runnerTemp,install = true}) {
-  const {plan,codePlan,servingCodePlan} = await readKoreaPlans(root);
+  const {plan,codePlan,servingCodePlan,greenServingPlan} = await readKoreaPlans(root);
   const directory = path.join(runnerTemp,'korea-runtime-' + plan.runtimeSha);
   await fs.mkdir(directory,{mode:0o700});
   const git = async args => (await execute('/usr/bin/git',args,{cwd:directory,env:{PATH:systemPath,GIT_TERMINAL_PROMPT:'0'},
@@ -95,10 +113,17 @@ export async function checkoutKoreaRuntime({root,runnerTemp,install = true}) {
   need(String(await git(['rev-parse','HEAD^{tree}'])).trim() === plan.runtimeTree,'runtime_tree');
   await verifyKoreaLocalReviewedSource({git,plan:codePlan});
   await verifyKoreaLocalPricingProjection({git,plan:codePlan});
-  if (isGreenLocalProfile(servingCodePlan)) {
+  if (isGreenLocalProfile(greenServingPlan)) {
+    await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
+      '--depth=2','https://github.com/jeep-jim/AvtoCena.git',greenServingPlan.runtimeSha]);
+    await verifyGreenLocalPricingProjection({git,plan:greenServingPlan});
+    need(String(await git(['rev-parse','HEAD'])).trim() === plan.runtimeSha,'pricing_runtime_changed');
+    await git(['diff','--quiet','--no-ext-diff','HEAD','--']);
+  }
+  if (isGeorgiaLocalProfile(servingCodePlan)) {
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
       '--depth=2','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
-    await verifyGreenLocalPricingProjection({git,plan:servingCodePlan});
+    await verifyGeorgiaLocalPricingProjection({git,plan:servingCodePlan});
     need(String(await git(['rev-parse','HEAD'])).trim() === plan.runtimeSha,'pricing_runtime_changed');
     await git(['diff','--quiet','--no-ext-diff','HEAD','--']);
   }

@@ -1,3 +1,4 @@
+import {projectGeorgiaDailyRelease} from './helpers/georgia-daily-release-projection.mjs';
 import * as accepted from '../scripts/catalog-next/japan-chassis-fixture-compatibility-code-scope.mjs';
 import {japanChassisFixtureCompatibilityPlan,japanChassisFixtureCompatibilityFixtureProof} from './helpers/japan-chassis-fixture-compatibility-fixture.mjs';
 import test from 'node:test';
@@ -71,7 +72,7 @@ test('public DTO successor binds accepted release94 directly and preserves every
   };
   for(const [name,expected]of Object.entries(frozen)) {
     const source=await fs.readFile(new URL('../scripts/catalog-next/'+name,import.meta.url),'utf8');
-    assert.equal(hash(name==='daily-release.mjs'?withoutReviewedImageDiagnostic(source):source),expected,name);
+    assert.equal(hash(name==='daily-release.mjs'?withoutReviewedImageDiagnostic(projectGeorgiaDailyRelease(source).toString('utf8')):source),expected,name);
   }
   const policies=Object.keys(gates).filter(name=>name.endsWith('Required'));
   assert.equal(policies.length,17);

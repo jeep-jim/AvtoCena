@@ -1,3 +1,4 @@
+import {GEORGIA_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/georgia-local-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -15,7 +16,7 @@ import {checkedGreenLiveSearch,greenLiveDetailPathMatches,greenLiveSavedRub,gree
 import {isUaeLocalProfile} from '../scripts/catalog-next/uae-local-code-scope.mjs';
 import {readChinaDailyPlans,selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
-const plan=()=>JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/china-code-serving-plan.json',import.meta.url),'utf8'));
+const plan=()=>structuredClone(GEORGIA_LOCAL_RETAINED_SERVING_PLAN);
 const target={generationId:'gen_green_123_1',manifestSha256:'a'.repeat(64)};
 const binding={runtimeSha:'b'.repeat(40),nonce:'c'.repeat(32),generationManifestSha256:'d'.repeat(64),oracleSha256:'e'.repeat(64),greenTarget:target};
 function report(){return {version:1,kind:'green-local-browser-v1',codeScope:GREEN_LOCAL_CODE_SCOPE,release:binding.runtimeSha,

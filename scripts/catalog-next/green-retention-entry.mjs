@@ -80,7 +80,7 @@ export async function runGreenNativeRetention({root=ROOT,environment=process.env
  retention=parserMarketRetentionModel('green'),collector=parserMarketGenerationCollector('green'),
  readSourceInventory=greenSavedSourceInventory,onProgress=async()=>{}}={}){
  const invocation=await verifyGreenRetentionInvocation({root,environment}),plans=await readGreenCyclePlans(root);
- const {plan}=plans,storage=createStorage({market:'green',environment});
+ const {plan,servingRuntimeShas}=plans,storage=createStorage({market:'green',environment});
  const owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
  const report={version:1,kind:'green-native-retention-report-v1',market:'green',invocation,owner,
   completed:false,status:'starting',published:false,providerRequests:0,applicationBuilds:0,acceptedStateWrites:0,intentStateWrites:0,
@@ -105,8 +105,13 @@ export async function runGreenNativeRetention({root=ROOT,environment=process.env
    completionReceiptsWritten:0,completionReceiptsReused:0});return report;}
   await unchanged();await manager.assertAuthority();
   directory=await fs.mkdtemp(path.join(await fs.realpath(environment.RUNNER_TEMP),'green-retention-ssh-'));
-  host=await openHost({market:'green',root,directory,privateKey:environment.SSH_PRIVATE_KEY});host.runtimeSha=plan.runtimeSha;report.hostSessions++;
-  const observed=await host.call('observe',{runtimeSha:plan.runtimeSha});
+  host=await openHost({market:'green',root,directory,privateKey:environment.SSH_PRIVATE_KEY});report.hostSessions++;
+  const observed=await host.call('observe',servingRuntimeShas.length===1
+   ?{runtimeSha:servingRuntimeShas[0]}:{runtimeShas:servingRuntimeShas});
+  need(observed?.version===1&&observed.kind==='green-host-observation-v1'
+   &&servingRuntimeShas.includes(observed.runtimeSha),'serving_runtime_observation');
+  host.runtimeSha=observed.runtimeSha;
+  if(servingRuntimeShas.length>1)report.servingRuntimeSha=host.runtimeSha;
   need(samePair(observed.pointer?.current,accepted.value.current)&&samePair(observed.pointer?.rollback,accepted.value.rollback),'host_accepted');
   const readPins=createGreenRetentionPinReader(host),pins=await readPins();
   const result=await retention.maintain({state:manager.retentionState,lease,storage,readPinnedGenerations:async()=>pins,

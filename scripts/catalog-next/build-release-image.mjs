@@ -1,3 +1,5 @@
+import {GEORGIA_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_PROTECTED_EXCEPTIONS, isGeorgiaLocalProfile, verifyGeorgiaLocalReviewedSource, verifyGeorgiaLocalPricingProjection} from './georgia-local-code-scope.mjs';
+import {readGeorgiaLocalFixtures} from './georgia-local-code-browser.mjs';
 import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_PROTECTED_EXCEPTIONS, isGreenLocalProfile, verifyGreenLocalReviewedSource, verifyGreenLocalPricingProjection} from './green-local-code-scope.mjs';
 import {readGreenLocalFixtures} from './green-local-code-browser.mjs';
 import {KOREA_LOCAL_CODE_SCOPE, isKoreaLocalProfile, verifyKoreaLocalReviewedSource} from './korea-local-code-scope.mjs';
@@ -99,7 +101,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   need(!crm || isExactCrmChinaScope(plan) || isExactCrmJapanPhotoScope(plan), 'crm_scope');
   need(plan.codeScope !== JAPAN_PAGINATION_CODE_SCOPE || isExactJapanPaginationScope(plan), 'pagination_scope');
   need(plan.codeScope !== JAPAN_STABILITY_CODE_SCOPE || isExactJapanStabilityScope(plan), 'stability_scope');
-  need(plan.acceptancePolicy === undefined || isGreenLocalProfile(plan) || isKoreaLocalProfile(plan) || isUaeLocalProfile(plan) || (plan.codeScope === JAPAN_STABILITY_CODE_SCOPE
+  need(plan.acceptancePolicy === undefined || isGeorgiaLocalProfile(plan) || isGreenLocalProfile(plan) || isKoreaLocalProfile(plan) || isUaeLocalProfile(plan) || (plan.codeScope === JAPAN_STABILITY_CODE_SCOPE
     && japanObservedTimingRequired(plan)), 'acceptance_policy');
   need(plan.countAcceptance === undefined || japanCountAcceptance(plan) === plan.countAcceptance, 'count_acceptance');
   const sourceRoot = await fs.realpath(runtimeRoot);
@@ -120,6 +122,8 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   const koreaLocalReviewedSource = isKoreaLocalProfile(plan) ? await verifyKoreaLocalReviewedSource({git,plan}) : null;
   need(plan.codeScope !== UAE_LOCAL_CODE_SCOPE || isUaeLocalProfile(plan), 'uae_scope');
   const uaeLocalReviewedSource = isUaeLocalProfile(plan) ? await verifyUaeLocalReviewedSource({git,plan}) : null;
+  need(plan.codeScope !== GEORGIA_LOCAL_CODE_SCOPE || isGeorgiaLocalProfile(plan), 'georgia_scope');
+  const georgiaLocalReviewedSource = isGeorgiaLocalProfile(plan) ? await verifyGeorgiaLocalReviewedSource({git,plan}) : null;
   need(plan.codeScope !== GREEN_LOCAL_CODE_SCOPE || isGreenLocalProfile(plan), 'green_scope');
   const greenLocalReviewedSource = isGreenLocalProfile(plan) ? await verifyGreenLocalReviewedSource({git,plan}) : null;
   const privacy = isPrivacyUiProfile(plan);
@@ -142,8 +146,10 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   const selectionCitySharingReviewedSource = selectionCitySharing ? await verifySelectionCitySharingReviewedSource({git, plan}) : null;
   // Historical exceptions retain their exact contract. The new owner-requested
   // removal checks every before/after blob before admitting explicit exceptions.
+  if (georgiaLocalReviewedSource) await verifyGeorgiaLocalPricingProjection({git,plan});
   if (greenLocalReviewedSource) await verifyGreenLocalPricingProjection({git,plan});
-  const exceptions = greenLocalReviewedSource ? GREEN_LOCAL_PROTECTED_EXCEPTIONS
+  const exceptions = georgiaLocalReviewedSource ? GEORGIA_LOCAL_PROTECTED_EXCEPTIONS
+    : greenLocalReviewedSource ? GREEN_LOCAL_PROTECTED_EXCEPTIONS
     : privacy ? PRIVACY_UI_PROTECTED_EXCEPTIONS : crm ? CRM_CHINA_PROTECTED_EXCEPTIONS : [];
   await git(['diff', '--quiet', '--no-ext-diff', plan.retainedRuntime, plan.runtimeSha, '--', ...protectedPaths,
     ...exceptions.map(name => ':(exclude,literal)' + name)]);
@@ -154,6 +160,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     ...(plan.countAcceptance === undefined ? {} : {countAcceptance: plan.countAcceptance}),
     ...(koreaLocalReviewedSource ? {koreaLocalReviewedSource} : {}),
     ...(uaeLocalReviewedSource ? {uaeLocalReviewedSource} : {}),
+    ...(georgiaLocalReviewedSource ? {georgiaLocalReviewedSource} : {}),
     ...(greenLocalReviewedSource ? {greenLocalReviewedSource} : {}),
     ...(uiPhoto ? {japanUiPhotoReviewedSource} : {}),
     ...(cookie ? {cookieNoticeReviewedSource} : {}),
@@ -163,7 +170,8 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     ...(selectionCitySharing ? {selectionCitySharingReviewedSource} : {}),
     ...(japanMiniRelatedCount ? {japanMiniRelatedCountReviewedSource} : {}),
     ...(selectionSocialPreview ? {selectionSocialPreviewReviewedSource} : {}),
-    ...(greenLocalReviewedSource ? {protectedPathExceptions: [...GREEN_LOCAL_PROTECTED_EXCEPTIONS]}
+    ...(georgiaLocalReviewedSource ? {protectedPathExceptions: [...GEORGIA_LOCAL_PROTECTED_EXCEPTIONS]}
+      : greenLocalReviewedSource ? {protectedPathExceptions: [...GREEN_LOCAL_PROTECTED_EXCEPTIONS]}
       : privacy ? {protectedPathExceptions: [...PRIVACY_UI_PROTECTED_EXCEPTIONS], privacyUiReviewedSource}
       : crm ? {protectedPathExceptions: [...CRM_CHINA_PROTECTED_EXCEPTIONS]} : {})};
 }
@@ -338,8 +346,10 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
     ? await readSelectionCitySharingFixtures({runtimeRoot, plan}) : null;
   const koreaLocalFixtures = isKoreaLocalProfile(plan) ? await readKoreaLocalFixtures({runtimeRoot,plan}) : null;
   const uaeLocalFixtures = isUaeLocalProfile(plan) ? await readUaeLocalFixtures({runtimeRoot,plan}) : null;
+  const georgiaLocalFixtures = isGeorgiaLocalProfile(plan) ? await readGeorgiaLocalFixtures({runtimeRoot,plan}) : null;
   const greenLocalFixtures = isGreenLocalProfile(plan) ? await readGreenLocalFixtures({runtimeRoot,plan}) : null;
   const verifyFixtureEvidenceUnchanged = async () => {
+    if (georgiaLocalFixtures) need(JSON.stringify(await readGeorgiaLocalFixtures({runtimeRoot,plan})) === JSON.stringify(georgiaLocalFixtures), 'georgia_fixture_changed');
     if (greenLocalFixtures) need(JSON.stringify(await readGreenLocalFixtures({runtimeRoot,plan})) === JSON.stringify(greenLocalFixtures), 'green_fixture_changed');
     if (uaeLocalFixtures) need(JSON.stringify(await readUaeLocalFixtures({runtimeRoot,plan})) === JSON.stringify(uaeLocalFixtures), 'uae_fixture_changed');
     if (koreaLocalFixtures) need(JSON.stringify(await readKoreaLocalFixtures({runtimeRoot,plan})) === JSON.stringify(koreaLocalFixtures), 'korea_fixture_changed');
@@ -402,6 +412,7 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
       ...proof, ...inspected, ...archiveSeal, builder, sourceArchive, servingCompatibility,
       ...(koreaLocalFixtures ? {koreaLocalFixtures} : {}),
       ...(uaeLocalFixtures ? {uaeLocalFixtures} : {}),
+      ...(georgiaLocalFixtures ? {georgiaLocalFixtures} : {}),
       ...(greenLocalFixtures ? {greenLocalFixtures} : {}),
       ...(selectionCitySharing ? {selectionCitySharingFixtures} : {}),
       ...(japanMiniRelatedCount ? {japanMiniRelatedCountFixtures} : {}),

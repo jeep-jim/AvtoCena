@@ -1,3 +1,5 @@
+import {GEORGIA_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_TIMING_POLICY, GEORGIA_LOCAL_EXACT_SOURCE_PROOF, georgiaLocalBindingReady, georgiaLocalReceipt, georgiaObservedTiming, checkedGeorgiaLocalTarget, checkedGeorgiaBundledKnowledgeProof} from './georgia-local-code-scope.mjs';
+import {georgiaLocalLiveAcceptancePassed} from './georgia-local-code-browser.mjs';
 import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_TIMING_POLICY, GREEN_LOCAL_EXACT_SOURCE_PROOF, greenLocalBindingReady, greenLocalReceipt, greenObservedTiming, checkedGreenLocalTarget, checkedGreenBundledKnowledgeProof} from './green-local-code-scope.mjs';
 import {greenLocalLiveAcceptancePassed} from './green-local-code-browser.mjs';
 import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_TIMING_POLICY, KOREA_LOCAL_EXACT_SOURCE_PROOF, koreaLocalBindingReady, koreaLocalReceipt, koreaObservedTiming, checkedKoreaLocalTarget} from './korea-local-code-scope.mjs';
@@ -188,6 +190,7 @@ function hostProof(value, reference) {
   const browser = receipt.browser;
   const koreaPolicy = receipt.acceptancePolicy === KOREA_LOCAL_TIMING_POLICY;
   const uaePolicy = receipt.acceptancePolicy === UAE_LOCAL_TIMING_POLICY;
+  const georgiaPolicy = receipt.acceptancePolicy === GEORGIA_LOCAL_TIMING_POLICY;
   const greenPolicy = receipt.acceptancePolicy === GREEN_LOCAL_TIMING_POLICY;
   const japanPolicy = receipt.acceptancePolicy === JAPAN_OBSERVED_TIMING_POLICY;
   if (koreaPolicy || receipt.codeScope === KOREA_LOCAL_CODE_SCOPE || receipt.release === KOREA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
@@ -202,6 +205,17 @@ function hostProof(value, reference) {
     need(uaeLocalBindingReady() && uaeLocalReceipt(receipt), 'uae_code_receipt');
     checkedUaeLocalTarget(receipt.uaeTarget);
     checkedKoreaLocalTarget(receipt.preservedKoreaTarget);
+  }
+  if (georgiaPolicy || receipt.codeScope === GEORGIA_LOCAL_CODE_SCOPE || receipt.release === GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
+    && ['transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId']
+      .some(key => Object.hasOwn(receipt,key))) {
+    need(georgiaLocalBindingReady() && georgiaLocalReceipt(receipt), 'georgia_code_receipt');
+    checkedGeorgiaLocalTarget(receipt.georgiaTarget);
+    checkedKoreaLocalTarget(receipt.preservedKoreaTarget);
+    checkedUaeLocalTarget(receipt.preservedUaeTarget);
+    checkedGreenLocalTarget(receipt.preservedGreenTarget);
+    need(Number.isSafeInteger(receipt.georgiaRows) && receipt.georgiaRows >= 0, 'georgia_code_rows');
+    checkedGeorgiaBundledKnowledgeProof(receipt.georgiaBundledKnowledge);
   }
   if (greenPolicy || receipt.codeScope === GREEN_LOCAL_CODE_SCOPE || receipt.release === GREEN_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
     && ['transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId']
@@ -234,7 +248,7 @@ function hostProof(value, reference) {
         && japanDetailFilterStabilityReceipt(receipt), 'detail_filter_code_receipt');
   }
   if (Object.hasOwn(receipt, 'acceptancePolicy')) need((japanPolicy && receipt.codeScope === JAPAN_STABILITY_CODE_SCOPE
-    || koreaPolicy && koreaLocalReceipt(receipt) || uaePolicy && uaeLocalReceipt(receipt) || greenPolicy && greenLocalReceipt(receipt))
+    || koreaPolicy && koreaLocalReceipt(receipt) || uaePolicy && uaeLocalReceipt(receipt) || greenPolicy && greenLocalReceipt(receipt) || georgiaPolicy && georgiaLocalReceipt(receipt))
     && receipt.transition === 'code-update', 'timing_policy_scope');
   if (Object.hasOwn(receipt, 'countAcceptance')) need(japanPolicy && receipt.transition === 'code-update'
     && receipt.codeScope === JAPAN_STABILITY_CODE_SCOPE
@@ -253,7 +267,7 @@ function hostProof(value, reference) {
             && receipt.retainedImageId === PRIVACY_UI_RETAINED_IMAGE
           || japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt) || numericCountUiReceipt(receipt) || strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt) || selectionCitySharingReceipt(receipt) || japanMiniRelatedCountReceipt(receipt) || selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt) || selectionUsabilityReceipt(receipt) || selectionEntryReceipt(receipt) || japanChassisReliabilityFamilyReceipt(receipt))), 'count_acceptance_scope');
   need(browser?.release === receipt.release && browser.nonce === receipt.nonce && browser.passed === true
-    && browser.functionalPassed === true && (greenPolicy ? greenObservedTiming(browser) : uaePolicy ? uaeObservedTiming(browser) : koreaPolicy ? koreaObservedTiming(browser) : japanPolicy ? observedTiming(browser) : browser.speedPassed === true)
+    && browser.functionalPassed === true && (georgiaPolicy ? georgiaObservedTiming(browser) : greenPolicy ? greenObservedTiming(browser) : uaePolicy ? uaeObservedTiming(browser) : koreaPolicy ? koreaObservedTiming(browser) : japanPolicy ? observedTiming(browser) : browser.speedPassed === true)
     && browser.countAcceptance === receipt.countAcceptance
     && ['reportSha256', 'speedReportSha256', 'detailsReportSha256'].every(key => HASH.test(browser[key] ?? '')), 'browser_binding');
   if (Object.hasOwn(receipt, 'transition')) {
@@ -622,11 +636,16 @@ function acceptanceProof(candidate, intent, evidence) {
     && hash(Buffer.concat([evidence.browserSpeedBytes, evidence.browserDetailsBytes])) === receipt.browser.reportSha256, 'report_hashes');
   const koreaPolicy = koreaLocalReceipt(receipt);
   const uaePolicy = uaeLocalReceipt(receipt);
+  const georgiaPolicy = georgiaLocalReceipt(receipt);
   const greenPolicy = greenLocalReceipt(receipt);
   const japanPolicy = receipt.acceptancePolicy === JAPAN_OBSERVED_TIMING_POLICY;
   const miniRelatedCount = japanMiniRelatedCountReceipt(receipt);
   const socialPreview = selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt) || selectionUsabilityReceipt(receipt) || selectionEntryReceipt(receipt) || japanChassisReliabilityFamilyReceipt(receipt);
-  need(speed.release === candidate.runtimeSha && speed.passed === true && (greenPolicy
+  need(speed.release === candidate.runtimeSha && speed.passed === true && (georgiaPolicy
+    ? speed.emptyComplete === (receipt.georgiaRows === 0) && georgiaLocalLiveAcceptancePassed(speed,{runtimeSha:candidate.runtimeSha,nonce:intent.nonce,
+        generationManifestSha256:candidate.generationManifestSha256,oracleSha256:details.oracleSha256,georgiaTarget:receipt.georgiaTarget,
+        startedAt:intent.createdAt,finishedAt:receipt.acceptedAt})
+    : greenPolicy
     ? speed.emptyComplete === (receipt.greenRows === 0) && greenLocalLiveAcceptancePassed(speed,{runtimeSha:candidate.runtimeSha,nonce:intent.nonce,
         generationManifestSha256:candidate.generationManifestSha256,oracleSha256:details.oracleSha256,greenTarget:receipt.greenTarget,
         startedAt:intent.createdAt,finishedAt:receipt.acceptedAt})
@@ -643,10 +662,21 @@ function acceptanceProof(candidate, intent, evidence) {
       && speed.nonce === intent.nonce && speed.generationManifestSha256 === candidate.generationManifestSha256
       && observedTiming(speed)
     : speed.browserPassed === true && speed.speedGuard?.passed === true), 'speed_report_binding');
-  need(details.kind === (greenPolicy ? 'green-code-browser-details-v1' : uaePolicy ? 'uae-code-browser-details-v1' : koreaPolicy ? 'korea-code-browser-details-v1' : japanPolicy ? 'japan-code-browser-details-v1' : 'china-browser-details-v1')
+  need(details.kind === (georgiaPolicy ? 'georgia-code-browser-details-v1' : greenPolicy ? 'green-code-browser-details-v1' : uaePolicy ? 'uae-code-browser-details-v1' : koreaPolicy ? 'korea-code-browser-details-v1' : japanPolicy ? 'japan-code-browser-details-v1' : 'china-browser-details-v1')
     && details.passed === true && details.release === candidate.runtimeSha
     && details.nonce === intent.nonce && details.generationManifestSha256 === candidate.generationManifestSha256
     && details.precedingSpeedReportSha256 === receipt.browser.speedReportSha256, 'details_report_binding');
+  if (georgiaPolicy) {
+    need(georgiaObservedTiming(details) && details.retainedChinaOraclePassed === true
+      && details.unrelatedBrowserBenchmarksExecuted === false && details.oracleSha256 === speed.oracleSha256
+      && equal(checkedGeorgiaLocalTarget(details.georgiaTarget), checkedGeorgiaLocalTarget(receipt.georgiaTarget))
+      && details.retainedKoreaPointerPassed === true && details.retainedUaePointerPassed === true && details.retainedGreenPointerPassed === true
+      && equal(checkedKoreaLocalTarget(details.preservedKoreaTarget),checkedKoreaLocalTarget(receipt.preservedKoreaTarget))
+      && equal(checkedUaeLocalTarget(details.preservedUaeTarget),checkedUaeLocalTarget(receipt.preservedUaeTarget))
+      && equal(checkedGreenLocalTarget(details.preservedGreenTarget),checkedGreenLocalTarget(receipt.preservedGreenTarget))
+      && details.georgiaReport === evidence.browserSpeedBytes.toString('base64')
+      && details.georgiaReportSha256 === receipt.browser.speedReportSha256, 'georgia_timing_report_binding');
+  }
   if (greenPolicy) {
     need(greenObservedTiming(details) && details.retainedChinaOraclePassed === true
       && details.unrelatedBrowserBenchmarksExecuted === false && details.oracleSha256 === speed.oracleSha256

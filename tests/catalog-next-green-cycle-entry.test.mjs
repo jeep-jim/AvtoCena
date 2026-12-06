@@ -9,12 +9,14 @@ import {createHash} from 'node:crypto';
 import {runGreenNativeCycle,verifyGreenCycleInvocation,validateGreenCyclePlan,legacyGreenWriterAllowed,
  GREEN_CYCLE_PLAN,GREEN_CYCLE_MARKER,GREEN_CYCLE_OPERATION,GREEN_FINALIZE_OPERATION,GREEN_CYCLE_WORKFLOW} from '../scripts/catalog-next/green-cycle-entry.mjs';
 import {GREEN_PREPARATION_PLAN} from '../scripts/catalog-next/green-native-prepare.mjs';
+import {GEORGIA_LOCAL_RETAINED_SERVING_PLAN,GEORGIA_LOCAL_EXACT_SOURCE_PROOF,GEORGIA_LOCAL_RETAINED_IMAGE,georgiaLocalBindingReady} from '../scripts/catalog-next/georgia-local-code-scope.mjs';
 import {parserMarketScope} from '../scripts/catalog-next/parser-market-scope.mjs';
 import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
 import {createParserMarketLeaseManager} from '../scripts/catalog-next/parser-market-cycle.mjs';
 import {createPrivateParserGenerationStorage} from '../scripts/catalog-next/parser-market-private-storage.mjs';
 import {savePrivateParserGeneration} from '../scripts/catalog-next/parser-market-private-generation.mjs';
 import {collectGreenSavedSource,greenSavedSourceRoot} from '../scripts/catalog-next/green-saved-source.mjs';
+import {runGeorgiaBoundFixtureTests} from './helpers/georgia-bound-unit-harness.mjs';
 
 const execute=promisify(execFile),hash=value=>createHash('sha256').update(value).digest('hex');
 const git=async(root,...args)=>(await execute('git',['-c','user.name=Offline test','-c','user.email=offline@example.invalid',...args],{cwd:root})).stdout.trim();
@@ -24,7 +26,7 @@ const publicResponse=url=>new Response(JSON.stringify(url.includes('/auto/calcul
  :url.includes('/exchange-rate/')?{data:{exchangeRate:{sell:'56.7',nominal:'100'}}}
  :{data:{lotsPaginatedList:{totalCount:0,items:[]}}}),{headers:{'content-type':'application/json'}});
 
-async function fixture(t,{bootstrap=true,operation=GREEN_CYCLE_OPERATION,extra=false,ageHours=0}={}){
+async function fixture(t,{bootstrap=true,operation=GREEN_CYCLE_OPERATION,extra=false,ageHours=0,servingPlan=GEORGIA_LOCAL_RETAINED_SERVING_PLAN}={}){
  const temporary=await fs.mkdtemp(path.join(os.tmpdir(),'green-native-cycle-'));t.after(()=>fs.rm(temporary,{recursive:true,force:true}));
  const root=path.join(temporary,'repo'),eventPath=path.join(temporary,'event.json'),scope=parserMarketScope('green'),model=parserMarketStateModel('green');
  const objects=new Map(),events=[];let version=0,enabled=true,privacy=true,sourceClock=Date.now()-ageHours*3600000-1000;
@@ -69,6 +71,7 @@ async function fixture(t,{bootstrap=true,operation=GREEN_CYCLE_OPERATION,extra=f
  const prior=await archive({owner:priorOwner,sourceReference:preparationPlan.bootstrapSource});plan.bootstrapReference=bootstrap?prior.reference:null;
  await fs.mkdir(path.join(root,'.github/market-runs'),{recursive:true});await fs.mkdir(path.dirname(path.join(root,GREEN_CYCLE_PLAN)),{recursive:true});
  await fs.writeFile(path.join(root,GREEN_CYCLE_PLAN),JSON.stringify(plan));await fs.writeFile(path.join(root,GREEN_PREPARATION_PLAN),JSON.stringify(preparationPlan));
+ await fs.writeFile(path.join(root,'.github/operations/catalog-next/china-code-serving-plan.json'),JSON.stringify(servingPlan));
  await git(root,'init','-q','--initial-branch=main');await fs.writeFile(path.join(root,'reviewed.txt'),'synthetic controller\n');
  await git(root,'add','--all');await git(root,'commit','-qm','synthetic reviewed controller');const approved=await git(root,'rev-parse','HEAD');
  await fs.writeFile(path.join(root,GREEN_CYCLE_MARKER),JSON.stringify({version:1,operation,approvedSourceSha:approved}));
@@ -83,7 +86,7 @@ async function fixture(t,{bootstrap=true,operation=GREEN_CYCLE_OPERATION,extra=f
   openHost:async input=>{assert.equal(input.market,'green');events.push({kind:'host_open'});
    return {failure:null,async close(){events.push({kind:'host_close'});},async upload(){assert.fail('fixture already has staged files');},
     async call(method,params){events.push({kind:'host',method});await hooks.host?.(method,params);
-     if(method==='observe'){assert.ok((params.runtimeShas??[params.runtimeSha]).includes(runtime));return {runtimeSha:runtime,pointer:structuredClone(pointer),pointerSha256:pointer?hash(JSON.stringify(pointer)):null};}
+     if(method==='observe'){assert.ok((params.runtimeShas??[params.runtimeSha]).includes(runtime));return {version:1,kind:'green-host-observation-v1',runtimeSha:runtime,pointer:structuredClone(pointer),pointerSha256:pointer?hash(JSON.stringify(pointer)):null};}
      if(method==='init'){pendingPlan=params;return {kind:'green-data-stage-ready-v1',generation:params.generation,ready:true};}
      if(method==='publish'){pointer={current:pendingPlan.generation,rollback:pointer?.current??null};return {generation:pointer.current};}
      if(method==='verify'||method==='verify_reference'){const generation=method==='verify'?pendingPlan.generation:params.generation;assert.deepEqual(pointer.current,generation);return {verified:true,...generation};}
@@ -240,3 +243,55 @@ test('legacy writer guard distinguishes durable accepted state from absence and 
  const key=f.model.root+'accepted.json';f.objects.set(key,{etag:'"broken"',data:Buffer.from('{not accepted state}')});
  await assert.rejects(legacyGreenWriterAllowed({createStorage:()=>f.storage}),/parser_state_/);
 });
+
+if(!georgiaLocalBindingReady()){
+ test('unbound Georgia plan cannot start Green source work or alter its existing accepted generation',async t=>{
+  assert.equal(GEORGIA_LOCAL_RETAINED_IMAGE,null);
+  const servingPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url)));
+  const f=await fixture(t,{ageHours:73,servingPlan});await f.seed();const accepted=(await f.state.read('accepted')).sha256,before=f.events.length;
+  await assert.rejects(()=>runGreenNativeCycle({root:f.root,environment:f.environment,...f.deps}),/serving_plan_binding/);
+  assert.equal((await f.state.read('accepted')).sha256,accepted);
+  assert.equal(f.events.slice(before).some(row=>['write','host_open','network'].includes(row.kind)),false);
+ });
+ test('positive Green cycle compatibility runs in an isolated synthetic unit process without binding production',async()=>{
+  assert.deepEqual(await runGeorgiaBoundFixtureTests(import.meta.url),
+   {passed:true,mode:'synthetic-unbound-profile-unit-fixture',productionBindingUnchanged:true});
+  assert.equal(GEORGIA_LOCAL_RETAINED_IMAGE,null);assert.equal(georgiaLocalBindingReady(),false);
+ });
+}else{
+test('Green refresh on the exact Georgia successor preserves its 1d pricing archive and existing market state',async t=>{
+ assert.equal(georgiaLocalBindingReady(),true,'actual accepted Green image must be bound before enabling Georgia');
+ const servingPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url)));
+ const f=await fixture(t,{ageHours:73,servingPlan});await f.seed();f.setRuntime(GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha);
+ f.hooks.host=(method,params)=>{
+  if(method==='observe')assert.deepEqual(params.runtimeShas??[params.runtimeSha],params.runtimeShas
+   ?[f.plan.runtimeSha,servingPlan.runtimeSha]:[servingPlan.runtimeSha]);
+  if(method==='init'||method==='verify_reference')assert.equal(params.runtimeSha,servingPlan.runtimeSha);
+ };
+ const result=await runGreenNativeCycle({root:f.root,environment:f.environment,...f.deps});
+ assert.equal(result.status,'accepted',result.errorCode);assert.equal(result.published,true);assert.equal(result.leaseReleased,true);
+ assert.equal(result.runtimeSha,f.plan.runtimeSha);assert.equal(result.servingRuntimeSha,servingPlan.runtimeSha);
+ assert.equal(result.pricingRuntimeSha,f.preparationPlan.runtimeSha);assert.equal(result.preparedGenerations,1);assert.equal(result.officialFxRequests,1);
+ assert.ok(result.sourceRequests>0);assert.equal((await f.state.read('accepted')).value.current.runtimeSha,f.preparationPlan.runtimeSha);
+});
+
+test('Green recovery reuses its saved 1d archive when the serving process returns from Georgia to accepted Green',async t=>{
+ assert.equal(georgiaLocalBindingReady(),true);
+ const servingPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url)));
+ const f=await fixture(t,{ageHours:73,servingPlan});await f.seed();f.setRuntime(servingPlan.runtimeSha);
+ const before=(await f.state.read('accepted')).sha256;
+ f.hooks.host=method=>{if(method==='init')f.setEnabled(false);};
+ const input={root:f.root,environment:f.environment,...f.deps},staged=await runGreenNativeCycle(input);
+ assert.equal(staged.completed,false);assert.equal(staged.published,false);assert.equal(staged.preparedGenerations,1);
+ assert.equal((await f.state.read('accepted')).sha256,before);assert.equal((await f.state.read('intent')).value.status,'prepared');
+ f.setEnabled(true);f.setRuntime(f.plan.runtimeSha);f.hooks.host=(method,params)=>{
+  if(method==='init'||method==='verify_reference')assert.equal(params.runtimeSha,f.plan.runtimeSha);
+ };
+ const restored=await runGreenNativeCycle({...input,request:()=>assert.fail('saved recovery never recollects source or FX'),
+  prepare:()=>assert.fail('saved recovery never recalculates')});
+ assert.equal(restored.status,'accepted',restored.errorCode);assert.equal(restored.published,true);assert.equal(restored.leaseReleased,true);
+ assert.equal(restored.servingRuntimeSha,f.plan.runtimeSha);assert.equal(restored.pricingRuntimeSha,f.preparationPlan.runtimeSha);
+ assert.equal(restored.restoredGenerations,1);assert.equal(restored.preparedGenerations+restored.sourceRequests+restored.officialFxRequests,0);
+ assert.equal((await f.state.read('accepted')).value.current.runtimeSha,f.preparationPlan.runtimeSha);
+});
+}

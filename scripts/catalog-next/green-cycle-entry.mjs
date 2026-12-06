@@ -8,7 +8,11 @@ import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {parserMarketScope} from './parser-market-scope.mjs';
 import {parserMarketStateModel} from './parser-market-state.mjs';
 import {safeParserStorageDiagnostic,safeParserImmutableDiagnostic} from './parser-market-immutable-write.mjs';
-import {runParserMarketCycle,createParserMarketLeaseManager,PARSER_INSTALL_FILES} from './parser-market-cycle.mjs';
+import {runParserMarketCycle,createParserMarketLeaseManager,PARSER_INSTALL_FILES,
+ checkedParserServingRuntimeChoices} from './parser-market-cycle.mjs';
+import {isGreenLocalProfile} from './green-local-code-scope.mjs';
+import {isGeorgiaLocalProfile,GEORGIA_LOCAL_RETAINED_SERVING_PLAN,
+ GEORGIA_LOCAL_EXACT_SOURCE_PROOF} from './georgia-local-code-scope.mjs';
 import {createPrivateParserGenerationStorage} from './parser-market-private-storage.mjs';
 import {restorePrivateParserGeneration} from './parser-market-private-generation.mjs';
 import {openParserMarketDataSsh} from './parser-market-data-ssh.mjs';
@@ -93,7 +97,20 @@ export async function readGreenCyclePlans(root=ROOT){
  const preparationPlan=await readGreenPreparationPlan(root),filename=path.join(root,GREEN_CYCLE_PLAN),info=await fs.lstat(filename);
  need(info.isFile()&&!info.isSymbolicLink(),'plan_file');
  const plan=validateGreenCyclePlan(JSON.parse(await fs.readFile(filename,'utf8')),preparationPlan);
- return {plan,preparationPlan};
+ const servingFilename=path.join(root,'.github/operations/catalog-next/china-code-serving-plan.json'),servingInfo=await fs.lstat(servingFilename);
+ need(servingInfo.isFile()&&!servingInfo.isSymbolicLink(),'serving_plan_file');
+ const servingCodePlan=JSON.parse(await fs.readFile(servingFilename,'utf8'));
+ const successor=isGeorgiaLocalProfile(servingCodePlan),greenPlan=successor?GEORGIA_LOCAL_RETAINED_SERVING_PLAN:servingCodePlan;
+ need(isGreenLocalProfile(greenPlan)&&greenPlan.version===1&&greenPlan.market==='china'&&greenPlan.minimumYear===2014
+  &&greenPlan.runtimeSha===plan.runtimeSha&&greenPlan.runtimeTree===plan.runtimeTree
+  &&greenPlan.pricingRuntimeSha===GEORGIA_LOCAL_RETAINED_SERVING_PLAN.pricingRuntimeSha
+  &&greenPlan.pricingRuntimeTree===GEORGIA_LOCAL_RETAINED_SERVING_PLAN.pricingRuntimeTree
+  &&same(greenPlan.encyclopedia,preparationPlan.encyclopedia),'serving_plan_binding');
+ if(successor)need(servingCodePlan.version===1&&servingCodePlan.market==='china'&&servingCodePlan.minimumYear===2014
+  &&servingCodePlan.pricingRuntimeSha===greenPlan.pricingRuntimeSha&&servingCodePlan.pricingRuntimeTree===greenPlan.pricingRuntimeTree
+  &&same(servingCodePlan.encyclopedia,greenPlan.encyclopedia),'serving_plan_binding');
+ const servingRuntimeShas=checkedParserServingRuntimeChoices('green',plan,successor?[plan.runtimeSha,servingCodePlan.runtimeSha]:[plan.runtimeSha]);
+ return {plan,preparationPlan,servingCodePlan,servingRuntimeShas};
 }
 
 /** The legacy workflow may run only before the first durable native acceptance.
@@ -240,7 +257,8 @@ export async function runGreenNativeCycle({root=ROOT,environment=process.env,clo
     &&natural(result.rows)&&result.rows<=result.sourceRows&&sha(reference.receiptSha256)&&sha(reference.manifestSha256),'prepared_result');
    await unchanged();await assertAuthority();report.preparedGenerations++;return result;
   };
-  const result=await runCycle({market:'green',storage,owner,plan,createManager:guardedManager,prepareGeneration,
+  const result=await runCycle({market:'green',storage,owner,plan,servingRuntimeShas:plans.servingRuntimeShas,
+   createManager:guardedManager,prepareGeneration,
    restoreGeneration:restoreSaved,openHost:nativeHost,finalize:invocation.action==='finalize',scheduled:invocation.event==='schedule',
    onProgress:value=>onProgress(greenCycleProgress(value))});
   await unchanged();
@@ -260,6 +278,7 @@ function pickCycleResult(value){
  for(const key of ['completed','published','leaseReleased','rolledBack','reconciliationRequired','hostSessionClosed'])if(typeof value[key]==='boolean')result[key]=value[key];
  if(['not_due','awaiting_initial_publication','prepared_for_code_release','accepted','already_accepted','accepted_needs_reconciliation','failed'].includes(value.status))result.status=value.status;
  for(const key of ['sourceRows','rows'])if(natural(value[key]))result[key]=value[key];
+ if([GREEN_SERVING_RUNTIME_SHA,GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
  if(/^gen_green_[1-9]\d*_[1-9]\d*$/.test(value.generationId??''))result.generationId=value.generationId;
  if(sha(value.manifestSha256))result.manifestSha256=value.manifestSha256;
  for(const key of ['sourceObservedAt','pricingAsOf','nextDueAt'])if(iso(value[key]))result[key]=value[key];

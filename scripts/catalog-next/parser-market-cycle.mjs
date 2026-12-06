@@ -6,6 +6,9 @@ import {parserMarketStateModel,PARSER_LEASE_MS} from './parser-market-state.mjs'
 import {parserMarketRefreshDecision,PARSER_REFRESH_HOURS} from './parser-market-cadence.mjs';
 import {parserMarketRetentionModel} from './parser-market-retention.mjs';
 import {safeParserStorageDiagnostic,safeParserImmutableDiagnostic} from './parser-market-immutable-write.mjs';
+import {GREEN_LOCAL_EXACT_SOURCE_PROOF} from './green-local-code-scope.mjs';
+import {GEORGIA_LOCAL_EXACT_SOURCE_PROOF,GEORGIA_LOCAL_RETAINED_SERVING_PLAN,
+  georgiaLocalBindingReady} from './georgia-local-code-scope.mjs';
 const need=(value,code)=>{if(!value)throw Error('parser_cycle_'+code);};
 const safe=error=>/^[a-z][a-z0-9_:-]{2,160}$/.test(error?.message??'')?error.message:'parser_cycle_failed';
 const pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
@@ -13,6 +16,16 @@ const samePair=(a,b)=>JSON.stringify(pair(a))===JSON.stringify(pair(b));
 export const PARSER_INSTALL_FILES=Object.freeze(['GENERATION.json','details.sqlite','query.sqlite',
   'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson']);
 const INSTALL_FILES=PARSER_INSTALL_FILES;
+export function checkedParserServingRuntimeChoices(market,plan,choices=[plan?.runtimeSha]) {
+ need(Array.isArray(choices)&&choices.length>=1&&choices.length<=2&&choices[0]===plan?.runtimeSha
+  &&choices.every(value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value))
+  &&new Set(choices).size===choices.length,'serving_runtime_choices');
+ if(choices.length===2)need(market==='green'&&georgiaLocalBindingReady()
+  &&choices[0]===GREEN_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
+  &&choices[0]===GEORGIA_LOCAL_RETAINED_SERVING_PLAN.runtimeSha
+  &&choices[1]===GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,'serving_runtime_choices');
+ return [...choices];
+}
 export async function sealParserInstallFile(filename){
  const before=await fs.lstat(filename);need(before.isFile()&&!before.isSymbolicLink()&&before.nlink===1,'file_type');
  const hash=createHash('sha256');let bytes=0;
@@ -69,27 +82,39 @@ export async function installParserGeneration({market,session,reference,paths,pr
 }
 
 export async function runParserMarketCycle({market,storage,owner,plan,prepareGeneration,restoreGeneration,openHost,
-  finalize=false,scheduled=false,createManager=createParserMarketLeaseManager,onProgress=()=>{}}={}) {
+  servingRuntimeShas,finalize=false,scheduled=false,createManager=createParserMarketLeaseManager,onProgress=()=>{}}={}) {
   const model=parserMarketStateModel(market),retention=parserMarketRetentionModel(market);
   need(storage?.market===market&&plan?.market===market&&plan.intervalHours===PARSER_REFRESH_HOURS[market]
     &&plan.minimumYear===(market==='green'?null:2015)
     &&/^[a-f0-9]{40}$/.test(plan.runtimeSha??'')&&/^[a-f0-9]{40}$/.test(plan.retainedRuntime??'')
     &&typeof prepareGeneration==='function'&&typeof restoreGeneration==='function'&&typeof openHost==='function','arguments');
+  const servingChoices=checkedParserServingRuntimeChoices(market,plan,servingRuntimeShas);
   const report={version:1,kind:market+'-cycle-report-v1',market,minimumYear:plan.minimumYear,intervalHours:plan.intervalHours,
     completed:false,published:false,status:'starting',runtimeSha:plan.runtimeSha,leaseReleased:false};
   const log=onProgress;
   let manager,session,pointerPublished = false,intent,accepted,remoteCommitted = false;
+  let servingRuntimeSha=plan.runtimeSha;
+  const hostPlan=()=>({...plan,runtimeSha:servingRuntimeSha});
   try {
     await storage.assertPrivateBucket();
     manager = await createManager({market,storage,owner});
     const {state,lease,run,assertAuthority} = manager;
     [accepted,intent] = await Promise.all([state.read('accepted'),state.read('intent')]);
+    if(servingChoices.length>1){
+      need(accepted.found,'serving_successor_before_bootstrap');
+      session=await openHost();
+      const observed=await session.call('observe',{runtimeShas:servingChoices});
+      need(observed?.version===1&&observed.kind===market+'-host-observation-v1'
+        &&servingChoices.includes(observed.runtimeSha),'serving_runtime_observation');
+      servingRuntimeSha=observed.runtimeSha;report.servingRuntimeSha=servingRuntimeSha;
+      await session.close();session=null;
+    }
     if (intent.value?.status === 'prepared') {
       const bootstrap = !intent.value.previous.found;
       session = await openHost();
       let observed = await session.call('observe',bootstrap
-        ? {runtimeShas:[...new Set([plan.retainedRuntime,plan.runtimeSha])]}
-        : {runtimeSha:plan.runtimeSha});
+        ? {runtimeShas:[...new Set([plan.retainedRuntime,servingRuntimeSha])]}
+        : {runtimeSha:servingRuntimeSha});
       if (bootstrap && observed.runtimeSha === plan.retainedRuntime) {
         need(!finalize,'finalize_runtime_pending');
         report.status = 'prepared_for_code_release';
@@ -102,31 +127,31 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
           need(observed.pointer === null,'bootstrap_host_state');
           const saved = await restoreGeneration({reference:intent.value.candidate,storage});
           await installParserGeneration({market,session,reference:intent.value.candidate,paths:saved.paths,
-            previous:observed.pointer,plan,nonce:intent.value.nonce,bootstrap:true,
+            previous:observed.pointer,plan:hostPlan(),nonce:intent.value.nonce,bootstrap:true,
             assertAuthority,onProgress:log});
         }
         report.completed = true;
         return report;
       }
-      need(observed.runtimeSha === plan.runtimeSha,'pending_runtime_changed');
+      need(observed.runtimeSha === servingRuntimeSha,'pending_runtime_changed');
       if (!samePair(observed.pointer?.current,intent.value.candidate)) {
         need(!finalize && samePair(observed.pointer?.current,intent.value.previous.value?.current),'pending_host_state');
         const saved = await restoreGeneration({reference:intent.value.candidate,storage});
         await installParserGeneration({market,session,reference:intent.value.candidate,paths:saved.paths,
-          previous:intent.value.previous.value,plan,nonce:intent.value.nonce,bootstrap:false,assertAuthority,onProgress:log});
+          previous:intent.value.previous.value,plan:hostPlan(),nonce:intent.value.nonce,bootstrap:false,assertAuthority,onProgress:log});
         pointerPublished = true;
-        observed = await session.call('observe',{runtimeSha:plan.runtimeSha});
+        observed = await session.call('observe',{runtimeSha:servingRuntimeSha});
       }
       const resolved = await run(() => state.reconcile({lease,intent,readPublished:async () => observed.pointer,
         verifyPublished:async ({reference}) => session.call('verify_reference',{
-          runtimeSha:plan.runtimeSha,generation:pair(reference),nonce:intent.value.nonce})}));
+          runtimeSha:servingRuntimeSha,generation:pair(reference),nonce:intent.value.nonce})}));
       need(resolved.completed === true && resolved.published === true,'reconciliation_pending');
       accepted = resolved.accepted; intent = resolved.intent; remoteCommitted = true;
       report.status = 'accepted'; report.published = true;
     } else if (finalize) {
       need(accepted.found,'finalize_missing');
       session = await openHost();
-      await session.call('verify_reference',{runtimeSha:plan.runtimeSha,generation:pair(accepted.value.current),nonce:accepted.value.publicationNonce});
+      await session.call('verify_reference',{runtimeSha:servingRuntimeSha,generation:pair(accepted.value.current),nonce:accepted.value.publicationNonce});
       report.status = 'already_accepted'; remoteCommitted = true;
     } else {
       const decision = parserMarketRefreshDecision({market,accepted:accepted.value,intent:intent.value});
@@ -140,7 +165,7 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
         need(preserved.completed === true,'retention_witness_not_durable');
       }
       session = await openHost();
-      const before = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : plan.runtimeSha});
+      const before = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : servingRuntimeSha});
       need(samePair(before.pointer?.current,accepted.value?.current),'host_state');
       await session.close(); session = null;
       const prepared = await prepareGeneration({plan,owner,storage,assertAuthority,onProgress:log});
@@ -151,7 +176,7 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
       intent = await run(() => state.reserve({lease,previousAccepted:accepted,candidate:prepared.reference,nonce}));
       session = await openHost();
       await installParserGeneration({market,session,reference:prepared.reference,paths:prepared.paths,previous:accepted.value,
-        plan,nonce,bootstrap,assertAuthority,onProgress:log});
+        plan:hostPlan(),nonce,bootstrap,assertAuthority,onProgress:log});
       pointerPublished = true;
       if (bootstrap) {
         report.completed = true; report.status = 'prepared_for_code_release'; return report;

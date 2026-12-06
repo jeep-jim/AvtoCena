@@ -9,19 +9,21 @@ import {createHash} from 'node:crypto';
 import {runGreenNativeRetention,verifyGreenRetentionInvocation,createGreenRetentionPinReader,GREEN_RETENTION_WORKFLOW} from '../scripts/catalog-next/green-retention-entry.mjs';
 import {GREEN_CYCLE_PLAN} from '../scripts/catalog-next/green-cycle-entry.mjs';
 import {GREEN_PREPARATION_PLAN} from '../scripts/catalog-next/green-native-prepare.mjs';
+import {GEORGIA_LOCAL_RETAINED_SERVING_PLAN,GEORGIA_LOCAL_RETAINED_IMAGE,georgiaLocalBindingReady} from '../scripts/catalog-next/georgia-local-code-scope.mjs';
 import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
 import {parserMarketScope} from '../scripts/catalog-next/parser-market-scope.mjs';
 import {createParserMarketLeaseManager} from '../scripts/catalog-next/parser-market-cycle.mjs';
 import {savePrivateParserGeneration} from '../scripts/catalog-next/parser-market-private-generation.mjs';
 import {createPrivateParserGenerationStorage} from '../scripts/catalog-next/parser-market-private-storage.mjs';
 import {collectGreenSavedSource,greenSavedSourceRoot} from '../scripts/catalog-next/green-saved-source.mjs';
+import {runGeorgiaBoundFixtureTests} from './helpers/georgia-bound-unit-harness.mjs';
 
 const execute=promisify(execFile),hash=value=>createHash('sha256').update(value).digest('hex');
 const git=async(root,...args)=>(await execute('git',['-c','user.name=Offline test','-c','user.email=offline@example.invalid',...args],{cwd:root})).stdout.trim();
 const pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
 const turn=()=>new Promise(resolve=>setImmediate(resolve));
 
-async function fixture(t,{generations=3}={}){
+async function fixture(t,{generations=3,servingPlan=GEORGIA_LOCAL_RETAINED_SERVING_PLAN,runtimeSha}={}){
  const temporary=await fs.mkdtemp(path.join(os.tmpdir(),'green-native-retention-'));t.after(()=>fs.rm(temporary,{recursive:true,force:true}));
  const root=path.join(temporary,'repo'),scope=parserMarketScope('green'),model=parserMarketStateModel('green'),objects=new Map(),events=[],deleted=[];
  let etag=0;const hooks={remove:null,pins:null,observe:null},retired=new Set();
@@ -33,9 +35,11 @@ async function fixture(t,{generations=3}={}){
   async remove(key,condition){scope.immutable(key);await hooks.remove?.(key);const row=objects.get(key);assert.equal(row?.etag,condition.ifMatch);
    objects.delete(key);deleted.push(key);events.push({kind:'delete',key});return {removed:true,absent:true};}};
  const plan=JSON.parse(await fs.readFile(new URL('../'+GREEN_CYCLE_PLAN,import.meta.url),'utf8'));plan.bootstrapReference=null;
+ let runtime=runtimeSha??plan.runtimeSha;
  const preparationPlan=JSON.parse(await fs.readFile(new URL('../'+GREEN_PREPARATION_PLAN,import.meta.url),'utf8'));
  await fs.mkdir(path.dirname(path.join(root,GREEN_CYCLE_PLAN)),{recursive:true});
  await fs.writeFile(path.join(root,GREEN_CYCLE_PLAN),JSON.stringify(plan));await fs.writeFile(path.join(root,GREEN_PREPARATION_PLAN),JSON.stringify(preparationPlan));
+ await fs.writeFile(path.join(root,'.github/operations/catalog-next/china-code-serving-plan.json'),JSON.stringify(servingPlan));
  await git(root,'init','-q','--initial-branch=main');await git(root,'add','--all');await git(root,'commit','-qm','synthetic reviewed retention');
  const revision=await git(root,'rev-parse','HEAD'),environment={GITHUB_REPOSITORY:'jeep-jim/AvtoCena',GITHUB_REPOSITORY_ID:'1289722938',
   GITHUB_REF:'refs/heads/main',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'77',GITHUB_SHA:revision,GITHUB_JOB:'cleanup',GITHUB_EVENT_NAME:'schedule',
@@ -73,10 +77,12 @@ async function fixture(t,{generations=3}={}){
  const deps={createStorage:()=>storage,openHost:async input=>{
   assert.equal(input.market,'green');events.push({kind:'openHost'});
   return {async close(){events.push({kind:'closeHost'});},async call(method,params){
-   events.push({kind:'host',method});
+   events.push({kind:'host',method,params});
    if(method==='observe'){
-    assert.equal(params.runtimeSha,plan.runtimeSha);const accepted=(await state.read('accepted')).value;
-    return hooks.observe?hooks.observe():{pointer:{current:pair(accepted.current),rollback:pair(accepted.rollback)},pointerSha256:'d'.repeat(64)};
+    if(!(params.runtimeShas??[params.runtimeSha]).includes(runtime))throw Error('parser_host_runtime_changed');
+    const accepted=(await state.read('accepted')).value;
+    return hooks.observe?hooks.observe():{version:1,kind:'green-host-observation-v1',runtimeSha:runtime,
+     pointer:{current:pair(accepted.current),rollback:pair(accepted.rollback)},pointerSha256:'d'.repeat(64)};
    }
    if(method==='pins')return hooks.pins?hooks.pins():{version:1,kind:'green-reader-pins-v1',generations:[]};
    if(method==='retire'){
@@ -86,7 +92,8 @@ async function fixture(t,{generations=3}={}){
    assert.fail('cleanup host method '+method);
   }};
  }};
- events.length=0;return {root,environment,storage,state,model,objects,events,deleted,hooks,references,deps,retired};
+ events.length=0;return {root,environment,storage,state,model,objects,events,deleted,hooks,references,deps,retired,
+  setRuntime:value=>{runtime=value;}};
 }
 
 test('native retention composes the real immutable collector and never changes accepted state or retained neighbours',async t=>{
@@ -167,4 +174,33 @@ test('retention invocation rejects foreign follower, rerun and unpinned manual c
   {GITHUB_EVENT_NAME:'workflow_dispatch',EXPECTED_CONTROLLER_SHA:'a'.repeat(40)}])
   await assert.rejects(runGreenNativeRetention({...f,...f.deps,environment:{...f.environment,...patch}}),/(?:green_retention_native|green_cycle_native)_/);
  assert.equal(f.events.length,0);
+});
+
+if(!georgiaLocalBindingReady()){
+ test('unbound Georgia cannot enable Green retirement capabilities',async t=>{
+  assert.equal(GEORGIA_LOCAL_RETAINED_IMAGE,null);
+  const servingPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url)));
+  const f=await fixture(t,{servingPlan,runtimeSha:servingPlan.runtimeSha}),accepted=(await f.state.read('accepted')).sha256;
+  await assert.rejects(()=>runGreenNativeRetention({root:f.root,environment:f.environment,...f.deps}),/serving_plan_binding/);
+  assert.equal(f.events.length,0);assert.equal(f.deleted.length,0);assert.equal((await f.state.read('accepted')).sha256,accepted);
+ });
+ test('positive Green retirement successor checks run only in an isolated offline unit process',async()=>{
+  assert.deepEqual(await runGeorgiaBoundFixtureTests(import.meta.url),
+   {passed:true,mode:'synthetic-unbound-profile-unit-fixture',productionBindingUnchanged:true});
+  assert.equal(GEORGIA_LOCAL_RETAINED_IMAGE,null);assert.equal(georgiaLocalBindingReady(),false);
+ });
+}else test('Green retention uses the freshly observed exact Georgia successor and refuses a later runtime change before retirement',async t=>{
+ const servingPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url)));
+ for(const changed of [false,true])await t.test(changed?'changed before retirement':'exact successor',async t=>{
+  const f=await fixture(t,{servingPlan,runtimeSha:servingPlan.runtimeSha}),accepted=(await f.state.read('accepted')).sha256;
+  if(changed)f.hooks.pins=()=>{f.setRuntime(servingPlan.retainedRuntime);return {version:1,kind:'green-reader-pins-v1',generations:[]};};
+  const result=await runGreenNativeRetention({root:f.root,environment:f.environment,...f.deps});
+  assert.equal(result.servingRuntimeSha,servingPlan.runtimeSha);assert.equal(result.leaseReleased,true);
+  const observations=f.events.filter(row=>row.kind==='host'&&row.method==='observe');
+  assert.deepEqual(observations[0].params,{runtimeShas:[servingPlan.retainedRuntime,servingPlan.runtimeSha]});
+  assert.ok(observations.length>=2);assert.deepEqual(observations[1].params,{runtimeSha:servingPlan.runtimeSha});
+  assert.equal((await f.state.read('accepted')).sha256,accepted);
+  if(changed){assert.equal(result.completed,false);assert.equal(f.retired.size,0);assert.equal(f.deleted.length,0);}
+  else{assert.equal(result.completed,true,result.errorCode);assert.equal(result.collected,1);assert.ok(result.deletedObjects>0);}
+ });
 });

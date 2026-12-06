@@ -30,6 +30,7 @@ KOREA_REVIEWED_SERVING_PAIR = ('a2305966a5144be2aa3410a3826520bc63b785d4', '1d5b
 # Green B is a direct successor of 1d with the accepted Korea SQL reader,
 # query semantics and pricing worker byte-identical. a230 remains pricing.
 KOREA_REVIEWED_GREEN_SERVING_CHAIN = ('a2305966a5144be2aa3410a3826520bc63b785d4', '1d5bb7455c162a65bf06e1b20f392122badfad66', 'd09cf6625293b59ac41e3ba26617ad638d77ad6c')
+KOREA_REVIEWED_GEORGIA_SERVING_CHAIN = KOREA_REVIEWED_GREEN_SERVING_CHAIN + ('3e2d8e229d694b1401f845298f48cc191de256ba',)
 FILES = {'GENERATION.json','details.sqlite','query.sqlite','reports.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
@@ -273,9 +274,10 @@ class Session:
         if set(params) == {'runtimeShas'}:
             # Only compiled reviewed chains are accepted, in their exact order.
             # This observes a serving runtime, never selects a pricing context.
+            georgia = params['runtimeShas'] == list(KOREA_REVIEWED_GEORGIA_SERVING_CHAIN)
             green = params['runtimeShas'] == list(KOREA_REVIEWED_GREEN_SERVING_CHAIN)
-            allowed = KOREA_REVIEWED_GREEN_SERVING_CHAIN if green else KOREA_REVIEWED_SERVING_PAIR
-            count = 3 if green else 2
+            allowed = KOREA_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else KOREA_REVIEWED_GREEN_SERVING_CHAIN if green else KOREA_REVIEWED_SERVING_PAIR
+            count = 4 if georgia else 3 if green else 2
             need(len(allowed) == count and len(set(allowed)) == count
                  and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed)
                  and params['runtimeShas'] == list(allowed),'observe_input')
