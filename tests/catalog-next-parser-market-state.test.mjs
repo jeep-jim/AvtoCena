@@ -30,11 +30,14 @@ function fixture(market,objects=new Map()) {
 }
 
 for(const market of ['green','georgia']) {
-  test(`${market}: 48 hours cross month/year boundaries without repricing resetting source time`,()=>{
+  test(`${market}: its configured interval crosses month/year boundaries without repricing resetting source time`,()=>{
     const f=fixture(market),accepted={market,current:f.reference(101,{pricingAsOf:'2027-01-02T23:29:00.000Z'})};
+    const dueAt=market==='green'?'2027-01-03T23:30:00.000Z':'2027-01-02T23:30:00.000Z';
     assert.deepEqual(parserMarketRefreshDecision({market,accepted,now:'2027-01-01T23:30:00.000Z'}),
-      {due:false,reason:'not_due',dueAt:'2027-01-02T23:30:00.000Z'});
-    assert.equal(parserMarketRefreshDecision({market,accepted,now:'2027-01-02T23:30:00.000Z'}).due,true);
+      {due:false,reason:'not_due',dueAt});
+    assert.equal(parserMarketRefreshDecision({market,accepted,now:'2027-01-02T23:30:00.000Z'}).due,market==='georgia');
+    assert.equal(parserMarketRefreshDecision({market,accepted,now:new Date(Date.parse(dueAt)-1).toISOString()}).due,false);
+    assert.equal(parserMarketRefreshDecision({market,accepted,now:dueAt}).due,true);
     assert.equal(parserMarketRefreshDecision({market,accepted,intent:{status:'prepared'},now:'2027-01-03T00:00:00.000Z'}).reason,'reconcile_intent');
     assert.throws(()=>parserMarketRefreshDecision({market,accepted,now:'2026-12-30T00:00:00.000Z'}),/observation/);
     assert.throws(()=>parserMarketRefreshDecision({market,accepted:{...accepted,market:'uae'},now:TIME}),/market/);

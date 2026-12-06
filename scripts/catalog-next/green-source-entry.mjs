@@ -34,7 +34,7 @@ export async function runGreenNativeSourceCapture({root = ROOT,environment = pro
   const invocation = verifyGreenSourceInvocation({root,environment});
   const identity = {runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
   const report = {version:1,kind:'green-native-saved-source-v1',market:'green',invocation,identity,
-    allYears:true,intervalHours:48,passed:false,completed:false,status:'starting',phase:'owner_controls',
+    allYears:true,intervalHours:72,passed:false,completed:false,status:'starting',phase:'owner_controls',
     providerRequests:0,storageCreateAttempts:0,sourceCaptureComplete:false,
     publicationStarted:false,marketStateWrites:0,hostRequests:0,runtimeChanged:false,activated:false};
   let ownerFailure;

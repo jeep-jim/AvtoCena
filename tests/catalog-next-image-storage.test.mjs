@@ -4,7 +4,10 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {createPrivateChinaImageStorage} from '../scripts/catalog-next/image-storage.mjs';
+import http from 'node:http';
+import {setTimeout as wait, setImmediate as nextTurn} from 'node:timers/promises';
+import {createPrivateChinaImageStorage, putChinaImageHttps,
+  checkedChinaImageStorageFailure} from '../scripts/catalog-next/image-storage.mjs';
 import {signRawGcS3Request, signImmutableS3FilePut} from '../scripts/lib/catalog-raw-gc-s3.mjs';
 
 const hash = raw => createHash('sha256').update(raw).digest('hex');
@@ -173,7 +176,12 @@ test('five minutes without upload progress aborts as timeout and cannot be retri
   const {storage, state, filename} = await fixture(t, {state: {onUploadChunk: ({request}) => {
     t.mock.timers.tick(300001); assert.equal(request.signal.aborted, true);
   }}});
-  await assert.rejects(storage.stage(filename), {message: 'china_image_storage_timeout'});
+  await assert.rejects(storage.stage(filename), error => {
+    assert.equal(error.message, 'china_image_storage_timeout');
+    assert.equal(error.imageStorageFailure.cause, 'TIME_LIMIT');
+    assert.equal(error.imageStorageFailure.method, 'PUT');
+    return true;
+  });
   await assert.rejects(storage.stage(filename), /stage_order/);
   await assert.rejects(storage.downloadSource(), /download_order/);
   assert.equal(state.object, null); assert.equal(state.calls.filter(row => row.request.method === 'PUT').length, 1);
@@ -186,13 +194,143 @@ test('a transport failure in the middle of PUT is not retried, grants no downloa
     assert.equal(chunkNumber, 1); assert.equal(request.signal.aborted, false);
     throw Object.assign(Error('private transport detail with authorization material'), {code: 'ECONNRESET'});
   }}});
-  await assert.rejects(storage.stage(filename), {message: 'china_image_storage_transport'});
+  await assert.rejects(storage.stage(filename), error => {
+    assert.equal(error.message, 'china_image_storage_transport');
+    assert.deepEqual(error.imageStorageFailure, {version: 1, kind: 'china-image-storage-failure-v1',
+      method: 'PUT', target: 'image', part: 'object', phase: 'headers', cause: 'ECONNRESET'});
+    assert.doesNotMatch(JSON.stringify(error), /authorization|private transport/);
+    return true;
+  });
   await assert.rejects(storage.stage(filename), /stage_order/);
   await assert.rejects(storage.downloadSource(), /download_order/);
   assert.equal(state.object, null); assert.equal(state.calls.filter(row => row.request.method === 'PUT').length, 1);
   assert.deepEqual(await storage.cleanup(), {completed: true, removed: 0});
   assert.equal(state.calls.filter(row => row.request.method === 'POST').length, 0);
   assert.doesNotMatch(JSON.stringify(state.progress), /authorization|ECONNRESET|private transport/);
+});
+
+const uploadUrl = 'https://s3.regru.cloud/avtocena-staging-8120751/migration-staging/full-20261011/'
+  + 'catalog/market-rebuild/v1/china/code-images/' + runtimeSha + '/' + nonce + '/' + 'c'.repeat(64) + '/image.tar.gz';
+const uploadOptions = (body, signal = new AbortController().signal, length = 3 * 1024 * 1024) => ({
+  method: 'PUT', redirect: 'error', signal, body,
+  headers: {'content-length': String(length), 'content-type': 'application/gzip',
+    'if-none-match': '*', 'x-amz-acl': 'private', 'authorization': 'test-only-signature'},
+});
+async function localUploadServer(t, listener) {
+  const server = http.createServer(listener), calls = [];
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); });
+  const requestImpl = (url, options, callback) => {
+    calls.push({url: url.href, options});
+    assert.equal(url.href, uploadUrl); assert.equal(options.method, 'PUT');
+    assert.equal(options.agent, false); assert.equal(options.maxHeaderSize, 16 * 1024);
+    assert.equal(Object.hasOwn(options, 'rejectUnauthorized'), false);
+    assert.equal(Object.hasOwn(options, 'checkServerIdentity'), false);
+    assert.equal(Object.hasOwn(options, 'timeout'), false);
+    return http.request('http://127.0.0.1:' + server.address().port, options, callback);
+  };
+  return {server, calls, requestImpl};
+}
+
+test('native image PUT transmits the exact stream beyond five minutes with the caller idle signal', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const chunk = Buffer.alloc(1024 * 1024, 43), sum = createHash('sha256');
+  let received = 0, serverDigest, elapsed = 0, timer;
+  const controller = new AbortController(), touch = () => {
+    clearTimeout(timer); timer = setTimeout(() => controller.abort(), 300000);
+  };
+  const fixture = await localUploadServer(t, async (request, response) => {
+    assert.equal(request.headers['if-none-match'], '*'); assert.equal(request.headers['x-amz-acl'], 'private');
+    assert.equal(request.headers.authorization, 'test-only-signature');
+    for await (const bytes of request) { received += bytes.length; sum.update(bytes); }
+    serverDigest = sum.digest('hex'); response.writeHead(200, {etag: '"' + 'd'.repeat(32) + '"'}); response.end();
+  });
+  touch();
+  try {
+    const body = (async function* () {
+      for (let index = 0; index < 3; index++) {
+        yield chunk;
+        await nextTurn(); elapsed += 240000; t.mock.timers.tick(240000);
+        assert.equal(controller.signal.aborted, false); touch();
+      }
+    })();
+    const result = await putChinaImageHttps(uploadUrl, uploadOptions(body, controller.signal), fixture.requestImpl);
+    for await (const _ of result.body) {}
+    assert.equal(result.status, 200); assert.equal(elapsed, 720000);
+    assert.equal(received, chunk.length * 3); assert.equal(serverDigest, hash(Buffer.concat([chunk, chunk, chunk])));
+    assert.equal(fixture.calls.length, 1); assert.equal(result.redirected, false); assert.equal(result.url, uploadUrl);
+  } finally { clearTimeout(timer); }
+});
+
+test('native image PUT respects real socket backpressure instead of buffering the whole image', async t => {
+  let produced = 0, received = 0, observedBackpressure = false;
+  const chunk = Buffer.alloc(1024 * 1024, 45), total = 32;
+  const fixture = await localUploadServer(t, async (request, response) => {
+    request.pause(); await wait(30); observedBackpressure = produced < total;
+    for await (const bytes of request) received += bytes.length;
+    response.end();
+  });
+  const body = (async function* () { for (let index = 0; index < total; index++) { produced++; yield chunk; } })();
+  const result = await putChinaImageHttps(uploadUrl, uploadOptions(body, undefined, chunk.length * total), fixture.requestImpl);
+  for await (const _ of result.body) {}
+  assert.equal(result.status, 200); assert.equal(received, chunk.length * total);
+  assert.equal(observedBackpressure, true); assert.equal(fixture.calls.length, 1);
+});
+
+test('early refusal and redirect responses stop the native upload without retry or redirect', async t => {
+  for (const status of [412, 302]) {
+    const fixture = await localUploadServer(t, (_request, response) => {
+      response.writeHead(status, {location: 'https://untrusted.invalid/secret', connection: 'close'}); response.end();
+    });
+    const body = (async function* () { for (let index = 0; index < 32; index++) yield Buffer.alloc(1024 * 1024, 46); })();
+    const result = await putChinaImageHttps(uploadUrl, uploadOptions(body, undefined, 32 * 1024 * 1024), fixture.requestImpl);
+    assert.equal(result.status, status); assert.equal(result.redirected, false); assert.equal(fixture.calls.length, 1);
+    for await (const _ of result.body) {}
+  }
+});
+
+test('native upload connection reset and cancellation settle without a replay', async t => {
+  const reset = await localUploadServer(t, request => { request.once('data', () => request.socket.destroy()); });
+  const body = () => (async function* () { for (let index = 0; index < 32; index++) yield Buffer.alloc(1024 * 1024, 47); })();
+  await assert.rejects(putChinaImageHttps(uploadUrl, uploadOptions(body(), undefined, 32 * 1024 * 1024), reset.requestImpl));
+  assert.equal(reset.calls.length, 1);
+  const controller = new AbortController();
+  const aborted = await localUploadServer(t, request => { request.resume(); request.once('end', () => controller.abort()); });
+  const small = (async function* () { yield Buffer.alloc(1024, 48); })();
+  await assert.rejects(putChinaImageHttps(uploadUrl, uploadOptions(small, controller.signal, 1024), aborted.requestImpl),
+    error => error.code === 'ABORT_ERR');
+  assert.equal(aborted.calls.length, 1);
+});
+
+test('native upload connection refusal is terminal and foreign destinations are rejected before connection', async t => {
+  const fixture = await localUploadServer(t, () => {}), port = fixture.server.address().port;
+  await new Promise(resolve => fixture.server.close(resolve));
+  let calls = 0;
+  const requestImpl = (_url, options, callback) => { calls++; return http.request('http://127.0.0.1:' + port, options, callback); };
+  const body = () => (async function* () { yield Buffer.alloc(1024, 49); })();
+  await assert.rejects(putChinaImageHttps(uploadUrl, uploadOptions(body(), undefined, 1024), requestImpl),
+    error => error.code === 'ECONNREFUSED');
+  assert.equal(calls, 1);
+  for (const url of [uploadUrl.replace('s3.regru.cloud', 'untrusted.invalid'), uploadUrl + '?redirect=1', uploadUrl.replace('/image.tar.gz', '/other')])
+    await assert.rejects(putChinaImageHttps(url, uploadOptions(body(), undefined, 1024), requestImpl), /upload_request/);
+  assert.equal(calls, 1);
+});
+
+test('image transport diagnostics admit only finite data and never evaluate error getters', async t => {
+  let evaluated = 0;
+  const error = Object.defineProperties({}, {message: {get() { evaluated++; throw Error('private'); }},
+    cause: {get() { evaluated++; throw Error('private'); }}, code: {get() { evaluated++; throw Error('private'); }}});
+  const {storage, state, filename} = await fixture(t, {state: {onUploadChunk: () => { throw error; }}});
+  await assert.rejects(storage.stage(filename), failure => {
+    assert.equal(failure.message, 'china_image_storage_transport');
+    assert.equal(failure.imageStorageFailure.cause, 'UNKNOWN');
+    assert.deepEqual(checkedChinaImageStorageFailure(failure.imageStorageFailure), failure.imageStorageFailure);
+    for (const change of [{cause: 'private-url'}, {extra: 'private-secret'}, {method: 'DELETE'}])
+      assert.throws(() => checkedChinaImageStorageFailure({...failure.imageStorageFailure, ...change}), /failure_evidence/);
+    assert.throws(() => checkedChinaImageStorageFailure(new Proxy(failure.imageStorageFailure, {ownKeys() { evaluated++; return []; }})), /failure_evidence/);
+    return true;
+  });
+  assert.equal(evaluated, 0); assert.equal(state.calls.filter(row => row.request.method === 'PUT').length, 1);
 });
 
 test('an unacknowledged creation with different bytes cannot be deleted', async t => {

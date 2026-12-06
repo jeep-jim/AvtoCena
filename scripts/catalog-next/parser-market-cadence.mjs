@@ -1,5 +1,5 @@
 import {parserMarketScope} from './parser-market-scope.mjs';
-export const PARSER_REFRESH_MS = 48 * 60 * 60 * 1000;
+export const PARSER_REFRESH_HOURS = Object.freeze({green:72,georgia:48});
 /** Reprocessing saved source bytes never advances their observation date. */
 export function parserMarketRefreshDecision({market,accepted=null,intent=null,now=new Date().toISOString()}={}) {
   parserMarketScope(market);
@@ -10,6 +10,6 @@ export function parserMarketRefreshDecision({market,accepted=null,intent=null,no
   if(accepted.market!==market)throw Error('parser_cadence_market');
   const observed=Date.parse(accepted.current?.sourceObservedAt);
   if(!Number.isFinite(observed)||observed>clock)throw Error('parser_cadence_observation');
-  const dueAt=new Date(observed+PARSER_REFRESH_MS).toISOString(),due=clock>=Date.parse(dueAt);
+  const dueAt=new Date(observed+PARSER_REFRESH_HOURS[market]*60*60*1000).toISOString(),due=clock>=Date.parse(dueAt);
   return {due,reason:due?'source_due':'not_due',dueAt};
 }

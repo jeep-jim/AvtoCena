@@ -3,7 +3,7 @@ import {createReadStream} from 'node:fs';
 import path from 'node:path';
 import {randomBytes,createHash} from 'node:crypto';
 import {parserMarketStateModel,PARSER_LEASE_MS} from './parser-market-state.mjs';
-import {parserMarketRefreshDecision} from './parser-market-cadence.mjs';
+import {parserMarketRefreshDecision,PARSER_REFRESH_HOURS} from './parser-market-cadence.mjs';
 import {parserMarketRetentionModel} from './parser-market-retention.mjs';
 import {safeParserStorageDiagnostic,safeParserImmutableDiagnostic} from './parser-market-immutable-write.mjs';
 const need=(value,code)=>{if(!value)throw Error('parser_cycle_'+code);};
@@ -71,11 +71,11 @@ export async function installParserGeneration({market,session,reference,paths,pr
 export async function runParserMarketCycle({market,storage,owner,plan,prepareGeneration,restoreGeneration,openHost,
   finalize=false,scheduled=false,createManager=createParserMarketLeaseManager,onProgress=()=>{}}={}) {
   const model=parserMarketStateModel(market),retention=parserMarketRetentionModel(market);
-  need(storage?.market===market&&plan?.market===market&&plan.intervalHours===48
+  need(storage?.market===market&&plan?.market===market&&plan.intervalHours===PARSER_REFRESH_HOURS[market]
     &&plan.minimumYear===(market==='green'?null:2015)
     &&/^[a-f0-9]{40}$/.test(plan.runtimeSha??'')&&/^[a-f0-9]{40}$/.test(plan.retainedRuntime??'')
     &&typeof prepareGeneration==='function'&&typeof restoreGeneration==='function'&&typeof openHost==='function','arguments');
-  const report={version:1,kind:market+'-cycle-report-v1',market,minimumYear:plan.minimumYear,intervalHours:48,
+  const report={version:1,kind:market+'-cycle-report-v1',market,minimumYear:plan.minimumYear,intervalHours:plan.intervalHours,
     completed:false,published:false,status:'starting',runtimeSha:plan.runtimeSha,leaseReleased:false};
   const log=onProgress;
   let manager,session,pointerPublished = false,intent,accepted,remoteCommitted = false;

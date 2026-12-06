@@ -43,7 +43,7 @@ export async function runGreenNativePreparation({root=ROOT,environment=process.e
  const owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
  const scope=parserMarketScope('green'),generationRoot=scope.generationRoot(owner),sourceRoot=greenSavedSourceRoot(plan.bootstrapSource.identity);
  const report={version:1,kind:'green-native-private-preparation-v1',market:'green',invocation,owner,
-  passed:false,completed:false,status:'starting',phase:'owner_controls',minimumYear:null,intervalHours:48,
+  passed:false,completed:false,status:'starting',phase:'owner_controls',minimumYear:null,intervalHours:72,
   sourceRequests:0,officialFxRequests:0,pricingInputReadCalls:0,storageReadCalls:0,storageWriteCalls:0,
   privacyChecks:0,marketStateWrites:0,hostRequests:0,deletions:0,published:false,activated:false,runtimeChanged:false};
  let ownerFailure;const inputAvailability=new Map();

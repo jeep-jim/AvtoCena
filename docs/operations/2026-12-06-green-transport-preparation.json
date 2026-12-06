@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "kind": "green-transport-preparation-v1",
+  "date": "2026-12-06",
+  "timezone": "Asia/Krasnoyarsk",
+  "published": false,
+  "historicalFailure": {
+    "runId": "47554742687",
+    "errorCode": "china_image_storage_transport",
+    "leafCauseEstablished": false,
+    "phase": "image_reg_staging",
+    "lastProgressBytes": 73400320,
+    "expectedBytes": 256151028
+  },
+  "changes": [
+    "Native verified HTTPS streaming for the existing create-only image PUT; idle cancellation and full readback preserved",
+    "Finite allowlisted transport diagnostics without private error text",
+    "Green keeps existing 72-hour interval; Georgia remains 48 hours"
+  ],
+  "localChecks": {
+    "imageStorage": {
+      "tests": 19,
+      "passed": 19,
+      "failed": 0,
+      "realSocketCases": true
+    },
+    "cadenceAndCycles": {
+      "tests": 68,
+      "passed": 68,
+      "failed": 0
+    }
+  },
+  "files": {
+    "scripts/catalog-next/image-storage.mjs": "50325f766e95a40ed0a31488d63cedb3d8d2093b8de368b0b7ddfabd57f0a75f",
+    "tests/catalog-next-image-storage.test.mjs": "2fd67735c7811e47161b636f6dd7befd87871a4fb2a7f8f20ce585dbbe26cc6b",
+    "scripts/catalog-next/parser-market-cadence.mjs": "63c5e5e2ff93ead7467cc508355097d0fe98b890bcc414590f1244b7db74ce9c",
+    "scripts/catalog-next/parser-market-cycle.mjs": "90cd97c326323bbec07fc3cfbfbd83dc57dbb09b7daf94bfdff15d64574c338c",
+    "scripts/catalog-next/green-cycle-entry.mjs": "9b9a96d45a2328fbf6c76c1615ebe774fce5ce67ba5fc282547bbf13ea8b7727"
+  },
+  "next": "Exact-source native CI and fresh publication of unchanged Green B4 runtime"
+}

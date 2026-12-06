@@ -2,7 +2,7 @@
   "version": 1,
   "market": "green",
   "minimumYear": null,
-  "intervalHours": 48,
+  "intervalHours": 72,
   "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
   "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
   "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",

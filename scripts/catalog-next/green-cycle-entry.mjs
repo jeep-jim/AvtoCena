@@ -77,7 +77,7 @@ export function verifyGreenCycleInvocation({root=ROOT,environment=process.env}={
 
 export function validateGreenCyclePlan(plan,preparationPlan){
  need(plan&&Object.keys(plan).sort().join(',')==='bootstrapReference,intervalHours,market,minimumYear,retainedRuntime,runtimeSha,runtimeTree,version'
-  &&plan.version===1&&plan.market==='green'&&plan.minimumYear===null&&plan.intervalHours===48
+  &&plan.version===1&&plan.market==='green'&&plan.minimumYear===null&&plan.intervalHours===72
   &&plan.runtimeSha===GREEN_SERVING_RUNTIME_SHA&&plan.runtimeTree===GREEN_SERVING_RUNTIME_TREE
   &&plan.retainedRuntime===RETAINED_RUNTIME&&preparationPlan?.runtimeSha===RETAINED_RUNTIME,'plan');
  if(plan.bootstrapReference!==null){
@@ -155,7 +155,7 @@ export async function runGreenNativeCycle({root=ROOT,environment=process.env,clo
  const invocation=verifyGreenCycleInvocation({root,environment}),plans=await readGreenCyclePlans(root);
  const {plan,preparationPlan}=plans,owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
  const runnerTemp=await fs.realpath(environment.RUNNER_TEMP),scope=parserMarketScope('green'),storage=createStorage({market:'green',environment});
- const report={version:1,kind:'green-native-cycle-report-v1',market:'green',invocation,owner,minimumYear:null,intervalHours:48,
+ const report={version:1,kind:'green-native-cycle-report-v1',market:'green',invocation,owner,minimumYear:null,intervalHours:plan.intervalHours,
   runtimeSha:plan.runtimeSha,pricingRuntimeSha:preparationPlan.runtimeSha,completed:false,published:false,status:'starting',
   sourceRequests:0,officialFxRequests:0,pricingInputReads:0,restoredGenerations:0,preparedGenerations:0,hostSessions:0,
   runtimeChanged:false,leaseReleased:false};

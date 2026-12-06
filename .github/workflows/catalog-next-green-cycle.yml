@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths: [.github/market-runs/catalog-next-green-cycle.json]
   schedule:
-    # The controller checks 48 elapsed hours from the actual source observation.
+    # Preserve the existing three-day interval from the actual source observation.
     - cron: '41 * * * *'
   workflow_dispatch:
     inputs:

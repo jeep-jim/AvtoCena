@@ -139,8 +139,8 @@ test('missing bootstrap proof fails closed before host contact, while scheduled 
  assert.equal(await legacyGreenWriterAllowed({createStorage:()=>f.storage}),true);
 });
 
-test('the accepted source observation controls the 48h cadence and a due cycle composes the real saved collector',async t=>{
- for(const [hours,due]of [[47,false],[49,true]])await t.test(String(hours),async t=>{
+test('the accepted source observation controls the 72h cadence and a due cycle composes the real saved collector',async t=>{
+ for(const [hours,due]of [[48,false],[71,false],[72,true],[73,true]])await t.test(String(hours),async t=>{
   const f=await fixture(t,{ageHours:hours});await f.seed();f.events.length=0;
   const previous=(await f.state.read('accepted')).value.current,progress=[];
   const result=await runGreenNativeCycle({root:f.root,environment:{...f.environment,GITHUB_EVENT_NAME:'schedule'},...f.deps,onProgress:async value=>progress.push(value)});
@@ -157,7 +157,7 @@ test('the accepted source observation controls the 48h cadence and a due cycle c
 });
 
 test('interrupted staging restores the reserved exact generation and cannot repeat source or FX',async t=>{
- const f=await fixture(t,{ageHours:49});await f.seed();let fail=true;
+ const f=await fixture(t,{ageHours:73});await f.seed();let fail=true;
  f.hooks.host=method=>{if(method==='init'&&fail)throw Error('parser_host_fixture_stage_failed');};
  const input={root:f.root,environment:f.environment,...f.deps};const first=await runGreenNativeCycle(input);
  assert.equal(first.completed,false);assert.equal(first.sourceRequests,3);assert.equal(first.officialFxRequests,1);
@@ -167,7 +167,7 @@ test('interrupted staging restores the reserved exact generation and cannot repe
 });
 
 test('a source HTTP refusal is saved and leaves the accepted generation unchanged',async t=>{
- const f=await fixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;
+ const f=await fixture(t,{ageHours:73});await f.seed();const before=(await f.state.read('accepted')).sha256;
  f.hooks.request=()=>new Response('synthetic-refusal-private-body',{status:403,headers:{'content-type':'text/html'}});
  const result=await runGreenNativeCycle({root:f.root,environment:f.environment,...f.deps});
  assert.equal(result.completed,false);assert.equal(result.sourceRequests,1);assert.equal(result.officialFxRequests,0);assert.equal(result.preparedGenerations,0);
@@ -186,7 +186,7 @@ test('owner disable and failed privacy stop before lease, host and external requ
 });
 
 test('owner disable between staging and publication preserves accepted data and resumes the same archive after re-enable',async t=>{
- const f=await fixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;
+ const f=await fixture(t,{ageHours:73});await f.seed();const before=(await f.state.read('accepted')).sha256;
  f.hooks.host=method=>{if(method==='init')f.setEnabled(false);};
  const input={root:f.root,environment:f.environment,...f.deps},blocked=await runGreenNativeCycle(input);
  assert.equal(blocked.completed,false);assert.equal(blocked.published,false);assert.equal(blocked.leaseReleased,true);
@@ -198,7 +198,7 @@ test('owner disable between staging and publication preserves accepted data and 
 });
 
 test('a tracked controller change during preparation blocks reservation and publication',async t=>{
- const f=await fixture(t,{ageHours:49});await f.seed();const before=(await f.state.read('accepted')).sha256;
+ const f=await fixture(t,{ageHours:73});await f.seed();const before=(await f.state.read('accepted')).sha256;
  const result=await runGreenNativeCycle({root:f.root,environment:f.environment,...f.deps,prepare:async args=>{
   const saved=await f.deps.prepare(args);await fs.appendFile(path.join(f.root,'reviewed.txt'),'late change\n');return saved;
  }});
@@ -209,7 +209,7 @@ test('a tracked controller change during preparation blocks reservation and publ
 
 test('new source and preparation capabilities reject foreign URL, credentials and state writes',async t=>{
  for(const mode of ['url','cookie','state','second_fx'])await t.test(mode,async t=>{
-  const f=await fixture(t,{ageHours:49});await f.seed();const input={root:f.root,environment:f.environment,...f.deps};
+  const f=await fixture(t,{ageHours:73});await f.seed();const input={root:f.root,environment:f.environment,...f.deps};
   if(['url','cookie'].includes(mode))input.capture=async({request})=>request(mode==='url'?'https://invalid.example/':'https://akebono.world/graphql/catalog/open',
    {method:'POST',headers:mode==='cookie'?{cookie:'private'}:{}});
   if(mode==='state')input.prepare=async({storage})=>storage.write('catalog/market-rebuild/v1/green/accepted.json',Buffer.from('{}'),{ifNoneMatch:'*'});

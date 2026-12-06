@@ -23,7 +23,7 @@ async function fixture(market,work){
     assert.ok(condition.ifNoneMatch==='*'&&!prior||condition.ifMatch===prior?.etag);
     objects.set(key,{etag:'"v'+(++version)+'"',data:Buffer.from(data)});}};
   const owner={runId:'101',attempt:'1',revision:'c'.repeat(40)};
-  const plan={market,minimumYear:market==='green'?null:2015,intervalHours:48,runtimeSha:'b'.repeat(40),retainedRuntime:'a'.repeat(40)};
+  const plan={market,minimumYear:market==='green'?null:2015,intervalHours:market==='green'?72:48,runtimeSha:'b'.repeat(40),retainedRuntime:'a'.repeat(40)};
   const state=model.createState({storage}),paths={};
   for(const name of PARSER_INSTALL_FILES){paths[name]=path.join(directory,name);await fs.writeFile(paths[name],name==='DISPOSITIONS.ndjson'?'':'synthetic '+name);}
   const candidate={generationId:`gen_${market}_101_1`,manifestSha256:hash(await fs.readFile(paths['GENERATION.json'])),
@@ -64,7 +64,7 @@ async function fixture(market,work){
   const seed=async({old=true}={})=>{
    const manager=await createParserMarketLeaseManager({market,storage,owner:{...owner,runId:'99'}});
    const reference={...candidate,generationId:`gen_${market}_99_1`,manifestSha256:'9'.repeat(64),
-    sourceRoot:model.root+'runs/99/1/source/',sourceObservedAt:new Date(Date.now()-(old?49*3600000:1000)).toISOString()};
+    sourceRoot:model.root+'runs/99/1/source/',sourceObservedAt:new Date(Date.now()-(old?(market==='green'?73:49)*3600000:1000)).toISOString()};
    const intent=await manager.state.reserve({lease:manager.lease,previousAccepted:await state.read('accepted'),candidate:reference,nonce:'9'.repeat(32)});
    await manager.state.commit({lease:manager.lease,intent,verification:{verified:true,...reference}});await manager.close();
    pointer={current:pair(reference),rollback:null};runtime=plan.runtimeSha;return reference;
