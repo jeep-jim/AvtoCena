@@ -2,7 +2,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
-import {openGeorgiaPricingContext,georgiaPricingLinkedInputs} from './georgia-pricing-context.mjs';
+import {openGeorgiaPricingContext,georgiaPricingLinkedInputs,GEORGIA_PRICING_RUNTIME_PATHS} from './georgia-pricing-context.mjs';
+import {createGeorgiaPricingFileGuard} from './georgia-pricing-files.mjs';
+import {createInterface} from 'node:readline';
+import {once} from 'node:events';
 
 const need=(value,code)=>{if(!value)throw Error('georgia_context_'+code);};
 const sha=value=>createHash('sha256').update(value).digest('hex');
@@ -11,7 +14,7 @@ const positive=value=>typeof value==='number'&&Number.isFinite(value)&&value>0;
 const money=value=>positive(value)&&value<=Number.MAX_SAFE_INTEGER;
 let networkAttempts=0,storageWrites=0,unsealedReads=0,phase='input';
 globalThis.fetch=async()=>{networkAttempts++;throw Error('georgia_context_network_forbidden');};
-const result={version:1,kind:'georgia-pricing-batch-v1',market:'georgia',pricingMarket:'georgia',completed:false};
+const newResult=()=>({version:1,kind:'georgia-pricing-batch-v1',market:'georgia',pricingMarket:'georgia',completed:false});
 function freezeClock(at){const NativeDate=globalThis.Date,instant=NativeDate.parse(at);
  globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[instant]));}static now(){return instant;}};}
 function clearDerivedPrices(input){return {...input,totalRub:null,previousTotalRub:null,priceDeltaRub:null,priceChangedAt:undefined,
@@ -26,11 +29,11 @@ function calculationPatch(base,delivered){
  }return patch;
 }
 
-try{
- need(process.argv.length===2&&process.env.JSON_STORAGE_DRIVER==='local'&&!process.env.AVTOCENA_RELEASE_SHA,'worker_scope');
- const chunks=[];for await(const chunk of process.stdin)chunks.push(chunk);const input=JSON.parse(Buffer.concat(chunks));
- need(input?.version===1&&process.cwd()===input.directory&&Array.isArray(input.offers),'worker_input');phase='open';
- const {receipt}=await openGeorgiaPricingContext(input);need(input.offers.length>0||receipt.counts.sourceOffers===0,'empty_batch_scope');
+
+async function openWorker(input,{persistent=false}={}){
+ need(input?.version===1&&process.cwd()===input.directory,'worker_input');phase='open';
+ const files=persistent?await createGeorgiaPricingFileGuard({directory:input.directory,runtimeRoot:input.runtimeRoot,runtimePaths:GEORGIA_PRICING_RUNTIME_PATHS}):null;
+ const {receipt}=await openGeorgiaPricingContext(input);
  const load=name=>import(pathToFileURL(path.join(input.runtimeRoot,name)).href);freezeClock(receipt.pricingAsOf);
  phase='data';const data=await load('apps/web/lib/data.ts');need(data.getDataRoot()===path.join(input.directory,'data'),'data_root');
  const storage=data.getJsonStorage(),readable=new Set([...receipt.files.map(row=>row.file),...receipt.absentPaths]);
@@ -41,13 +44,8 @@ try{
   if(!readable.has(name)){unsealedReads++;throw Error('georgia_context_read_scope');}return read(name,...args);
  };
  const captured=async name=>JSON.parse(await fs.readFile(path.join(input.directory,'data',name),'utf8'));
- const source=await captured('catalog/georgia/current.json'),sourceById=new Map(source.items.map(row=>[row.id,row])),ids=new Set();
- for(const offer of input.offers){
-  need(offer?.market==='georgia'&&['autopapa_georgia_open','myauto_georgia_list'].includes(offer.sourceId)
-   &&offer.offerType==='fixed'&&typeof offer.sourceOfferId==='string'&&offer.sourceOfferId.length>0
-   &&offer.id===sha(offer.sourceId+':'+offer.sourceOfferId).slice(0,24)&&!ids.has(offer.id),'offer_scope');
-  need(same(offer,sourceById.get(offer.id)),'offer_source_binding');ids.add(offer.id);
- }
+ const sourceById=new Map();
+ {const source=await captured('catalog/georgia/current.json');for(const row of source.items)sourceById.set(row.id,sha(JSON.stringify(row)));}
  phase='runtime';
  const rates=await load('apps/web/lib/catalog/rates.ts'),editorialRuntime=await load('apps/web/lib/catalog/editorial.ts'),
   business=await load('apps/web/lib/catalog/live-business-pricing.ts'),display=await load('apps/web/lib/catalog/display-identity.ts'),
@@ -63,7 +61,6 @@ try{
  const editorial=await captured('catalog-editorial/current.json'),previewIndex=await captured('offer-calculation-previews/current.json'),
   managementIndex=await captured('knowledge/management-vehicle-parameters/v1/current.json');
  const fx=rates.importCatalogFxBatch(receipt.fxBatch,receipt.fxBatch.receiptSha256);
- const offers=[],dispositions=[],calculations={},cityPrices={},enrichment={activeBusinessRows:0,savedScenarioRows:0,sellerPreviewRows:0,managementScenarioRows:0,unpricedRows:0};
  const rateSupported=offer=>!offer.sourceCurrency||Object.hasOwn(receipt.fxBatch.receipt.rates,String(offer.sourceCurrency).trim().toUpperCase());
  function assertRate(rate){if(!rate)return;const expected=receipt.fxBatch.receipt.rates[rate.currency];
   need(expected&&['currency','cbrRate','nominal','effectiveRate','rateDate','rateSource'].every(key=>rate[key]===expected[key]),'unsealed_rate');}
@@ -100,6 +97,20 @@ try{
    cityDeliveryRub:quote.status==='estimated'?quote.amountRub:0,deliveryCity:quote.city});
   return calculationFromFull({...offer,totalRub:replayed.totalRub,calculationSnapshot:{...snapshot,...replayed.snapshot,deliveryQuote:quote}});
  }
+
+ const binding={...input};
+ return {receipt,contextOpens:1,
+  async batch(batchOffers){
+   if(files)await files.assertUnchanged();
+   const input={...binding,offers:batchOffers},result=newResult(),ids=new Set();
+   need(Array.isArray(input.offers)&&(input.offers.length>0||receipt.counts.sourceOffers===0),'empty_batch_scope');
+ for(const offer of input.offers){
+  need(offer?.market==='georgia'&&['autopapa_georgia_open','myauto_georgia_list'].includes(offer.sourceId)
+   &&offer.offerType==='fixed'&&typeof offer.sourceOfferId==='string'&&offer.sourceOfferId.length>0
+   &&offer.id===sha(offer.sourceId+':'+offer.sourceOfferId).slice(0,24)&&!ids.has(offer.id),'offer_scope');
+  need(sha(JSON.stringify(offer))===sourceById.get(offer.id),'offer_source_binding');ids.add(offer.id);
+ }
+ const offers=[],dispositions=[],calculations={},cityPrices={},enrichment={activeBusinessRows:0,savedScenarioRows:0,sellerPreviewRows:0,managementScenarioRows:0,unpricedRows:0};
 
  phase='calculate';
  await rates.withCatalogFxBatch(fx,()=>editorialRuntime.withCatalogEditorialSnapshot(editorial,async()=>{
@@ -186,13 +197,50 @@ try{
    offers.push(publicCard);
   }
  }));
- need(networkAttempts===0&&storageWrites===0&&unsealedReads===0,'unexpected_io');phase='reopen';await openGeorgiaPricingContext(input);
+ need(networkAttempts===0&&storageWrites===0&&unsealedReads===0,'unexpected_io');phase='reopen';
+ if(files)await files.assertUnchanged();else await openGeorgiaPricingContext(input);
  Object.assign(result,{completed:true,contextReceiptSha256:input.expectedReceiptSha256,runtimeSha:receipt.runtimeSha,
   sourceCollectionSha:receipt.sourceBinding.sourceCollectionSha,sourceObservedAt:receipt.sourceObservedAt,pricingAsOf:receipt.pricingAsOf,
   calculationPath:receipt.calculationPath,ratesMode:receipt.ratesMode,networkAttempts,storageWrites,unsealedReads,enrichment,
   deliveryTariffVersion:city.DELIVERY_TARIFF_VERSION,deliveryCities:[...city.DELIVERY_CITIES],
   deliveryQuoteStatuses:Object.fromEntries([...city.DELIVERY_CITIES,'__unquoted__'].map(destination=>[destination,city.quoteCityDelivery(destination,'georgia').status])),
   offers,dispositions,calculations,cityPrices});
-}catch(error){result.errorCode=/^georgia_context_[a-z_]{1,64}$/.test(error?.message??'')?error.message:'georgia_context_worker_'+phase;
- Object.assign(result,{networkAttempts,storageWrites,unsealedReads});process.exitCode=1;}
-process.stdout.write(JSON.stringify(result));
+   return result;
+  },
+  async finish(){
+   need(files,'session_scope');await files.assertUnchanged();await openGeorgiaPricingContext(binding);await files.assertUnchanged();
+   return {closed:true,contextReceiptSha256:binding.expectedReceiptSha256,contextOpens:2,networkAttempts,storageWrites,unsealedReads};
+  }
+ };
+}
+
+const safeError=error=>/^georgia_context_[a-z_]{1,64}$/.test(error?.message??'')?error.message:'georgia_context_worker_'+phase;
+async function emit(value){if(!process.stdout.write(JSON.stringify(value)+'\n'))await once(process.stdout,'drain');}
+async function session(){
+ let worker=null,nextId=1,finished=false;
+ const lines=createInterface({input:process.stdin,crlfDelay:Infinity});
+ for await(const line of lines){
+  let command;
+  try{
+   command=JSON.parse(line);need(command?.id===nextId++&&command.version===1,'session_protocol');
+   let result;
+   if(command.method==='init'){need(worker===null,'session_protocol');worker=await openWorker(command.input,{persistent:true});
+    result={ready:true,contextReceiptSha256:command.input.expectedReceiptSha256,contextOpens:worker.contextOpens};
+   }else if(command.method==='batch'){need(worker!==null,'session_protocol');result=await worker.batch(command.offers);
+   }else{need(command.method==='finish'&&worker!==null,'session_protocol');result=await worker.finish();finished=true;}
+   await emit({id:command.id,ok:true,result});if(finished)break;
+  }catch(error){await emit({id:command?.id??null,ok:false,error:safeError(error),networkAttempts,storageWrites,unsealedReads});process.exitCode=1;break;}
+ }
+ lines.close();process.stdin.destroy();if(!finished)process.exitCode=1;
+}
+if(process.argv.length===3&&process.argv[2]==='--session'){
+ need(process.env.JSON_STORAGE_DRIVER==='local'&&!process.env.AVTOCENA_RELEASE_SHA,'worker_scope');await session();
+}else{
+ const result=newResult();
+ try{
+  need(process.argv.length===2&&process.env.JSON_STORAGE_DRIVER==='local'&&!process.env.AVTOCENA_RELEASE_SHA,'worker_scope');
+  const chunks=[];for await(const chunk of process.stdin)chunks.push(chunk);const input=JSON.parse(Buffer.concat(chunks));
+  const worker=await openWorker(input);Object.assign(result,await worker.batch(input.offers));
+ }catch(error){Object.assign(result,{errorCode:safeError(error),networkAttempts,storageWrites,unsealedReads});process.exitCode=1;}
+ await emit(result);
+}

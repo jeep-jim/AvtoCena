@@ -13,6 +13,7 @@ import {sealGeorgiaPricingContext,openGeorgiaPricingContext,runGeorgiaPricingCon
  from '../scripts/catalog-next/georgia-pricing-context.mjs';
 import {georgiaSourceDescriptor,buildGeorgiaGeneration} from '../scripts/catalog-next/georgia-generation.mjs';
 import {openGeorgiaQueryIndex} from '../scripts/catalog-next/georgia-query-index.mjs';
+import {openGeorgiaPricingSession} from '../scripts/catalog-next/georgia-pricing-session.mjs';
 
 const runtimeRoot=process.env.GEORGIA_TEST_RUNTIME_ROOT;
 assert.ok(runtimeRoot&&path.isAbsolute(runtimeRoot),'GEORGIA_TEST_RUNTIME_ROOT is mandatory');
@@ -163,4 +164,72 @@ test('genuine complete-empty Georgia context returns actual delivery metadata an
  const built=await buildGeorgiaGeneration({context:f.context,normalizedSnapshot:f.normalizedSnapshot,source:f.source,semanticModels:f.semanticModels,
   generationId:'gen_georgia_100_1',outputDirectory:path.join(f.directory,'empty-generation'),preparedBatch:prepared});
  assert.equal(built.manifest.rows,0);assert.equal(built.manifest.sourceRows,0);
+});
+
+test('one sealed actual1d worker keeps exact batch and city results across batches with four full context opens for the entire session',async t=>{
+ const f=await fixture(t),args={directory:f.directory,runtimeRoot,expectedReceiptSha256:f.context.receiptSha256};
+ const session=await openGeorgiaPricingSession(args);t.after(()=>session.close());const pid=session.workerPid;
+ for(const offers of [f.offers.slice(0,3),f.offers.slice(3,6),f.offers.slice(6)]){
+  const ordinary=await runGeorgiaPricingContextBatch({...args,offers});
+  assert.deepEqual(await session.batch(offers),ordinary);assert.equal(session.workerPid,pid);
+ }
+ const finish=await session.finish();assert.deepEqual(finish,{completed:true,contextReceiptSha256:f.context.receiptSha256,
+  workerProcesses:1,batches:3,parentContextOpens:2,workerContextOpens:2});
+ assert.equal(session.closed,true);assert.throws(()=>process.kill(pid,0),{code:'ESRCH'});
+});
+
+test('captured-input edits, restoredmtime edits, symlink replacement and new entries between batches stop the persistent worker',async t=>{
+ for(const kind of ['content','restoredmtime','symlink','new_entry'])await t.test(kind,async t=>{
+  const f=await fixture(t),session=await openGeorgiaPricingSession({directory:f.directory,runtimeRoot,expectedReceiptSha256:f.context.receiptSha256});
+  t.after(()=>session.close());await session.batch(f.offers.slice(0,2));
+  const filename=path.join(f.directory,'data/markets/markets.json');
+  if(kind==='new_entry')await fs.writeFile(path.join(f.directory,'data/new-unsealed.json'),'{}');
+  else if(kind==='symlink'){await fs.rename(filename,filename+'.prior');await fs.symlink(filename+'.prior',filename);}
+  else{const prior=await fs.stat(filename),bytes=await fs.readFile(filename,'utf8');await fs.writeFile(filename,bytes.replace('90000','90001'));
+   if(kind==='restoredmtime')await fs.utimes(filename,prior.atime,prior.mtime);}
+  await assert.rejects(session.batch(f.offers.slice(2,4)),/georgia_context_files_changed/);
+  assert.equal(session.closed,true);assert.throws(()=>process.kill(session.workerPid,0),{code:'ESRCH'});
+ });
+});
+
+test('a controlled runtime edit between batches is detected even when its pricing module is already cached',async t=>{
+ const f=await fixture(t),clone=path.join(os.tmpdir(),'georgia-pricing-runtime-tamper-'+path.basename(f.directory));
+ await run('/usr/bin/git',['worktree','add','--quiet','--no-checkout','--detach',clone,runtimeSha],{cwd:runtimeRoot});
+ t.after(()=>run('/usr/bin/git',['worktree','remove','--force',clone],{cwd:runtimeRoot}));
+ // Keep the real checked/imported boundary while avoiding a second copy of
+ // unrelated historical research reports in a constrained test filesystem.
+ await run('/usr/bin/git',['sparse-checkout','set','--no-cone','/apps/web/lib/','/packages/','/scripts/',
+  '/package.json','/package-lock.json','/apps/web/package.json','/apps/web/tsconfig.json',
+  '/data/catalog/refresh-policy-v1.json','/data/catalog/power-reference/reported-power30-precedents.json',
+  '/data/catalog/research/public-quote-quarantine-20260916.json'],{cwd:clone});
+ await run('/usr/bin/git',['reset','--hard','--quiet','HEAD'],{cwd:clone});
+ await fs.symlink(path.join(runtimeRoot,'node_modules'),path.join(clone,'node_modules'),'dir');
+ const session=await openGeorgiaPricingSession({directory:f.directory,runtimeRoot:clone,expectedReceiptSha256:f.context.receiptSha256});
+ t.after(()=>session.close());await session.batch(f.offers.slice(0,2));
+ await fs.appendFile(path.join(clone,'apps/web/lib/catalog/city-delivery.ts'),'\n// between-batch tamper fixture\n');
+ await assert.rejects(session.batch(f.offers.slice(2,4)),/georgia_context_files_changed/);
+ assert.equal(session.closed,true);assert.throws(()=>process.kill(session.workerPid,0),{code:'ESRCH'});
+});
+
+test('fresh authority before send and after result closes a revoked worker without accepting another batch',async t=>{
+ for(const revokeAt of ['before','after'])await t.test(revokeAt,async t=>{
+  const f=await fixture(t);let enabled=true,reads=0,failAt=Infinity;
+  const session=await openGeorgiaPricingSession({directory:f.directory,runtimeRoot,expectedReceiptSha256:f.context.receiptSha256,
+   assertAuthority:async()=>{reads++;if(!enabled||reads===failAt)throw Error('owner_disabled');}});
+  t.after(()=>session.close());await session.batch(f.offers.slice(0,2));
+  if(revokeAt==='before')enabled=false;else failAt=reads+2;
+  await assert.rejects(session.batch(f.offers.slice(2,4)),/owner_disabled/);
+  assert.equal(session.diagnostics().batches,1);assert.equal(session.closed,true);
+  assert.throws(()=>process.kill(session.workerPid,0),{code:'ESRCH'});
+ });
+});
+
+test('the final seal rejects a change after the last accepted batch and reaps the worker',async t=>{
+ const f=await fixture(t),session=await openGeorgiaPricingSession({directory:f.directory,runtimeRoot,expectedReceiptSha256:f.context.receiptSha256});
+ t.after(()=>session.close());await session.batch(f.offers);
+ const filename=path.join(f.directory,'data/catalog/georgia/current.json');
+ await fs.appendFile(filename,' ');
+ await assert.rejects(session.finish(),/georgia_context_files_changed/);
+ assert.equal(session.diagnostics().finished,false);assert.equal(session.closed,true);
+ assert.throws(()=>process.kill(session.workerPid,0),{code:'ESRCH'});
 });

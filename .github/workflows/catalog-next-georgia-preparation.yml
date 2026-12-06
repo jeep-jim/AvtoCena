@@ -36,7 +36,8 @@ jobs:
             tests/catalog-next-georgia-native-prepare.test.mjs
           GEORGIA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/georgia-pricing-runtime-1d5bb7455c162a65bf06e1b20f392122badfad66" \
             node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
-            tests/catalog-next-georgia-prepare.check.mjs
+            tests/catalog-next-georgia-prepare.check.mjs \
+            tests/catalog-next-georgia-pricing-context.check.mjs
       - name: Prepare only from the exact saved source and retain full private context
         env:
           JSON_STORAGE_DRIVER: object

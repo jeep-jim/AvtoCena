@@ -10,8 +10,9 @@ const exec = promisify(execFile), SHA = /^[a-f0-9]{64}$/, REV = /^[a-f0-9]{40}$/
 const RECEIPT = 'GEORGIA_PRICING_CONTEXT.json';
 const BUNDLED_RECEIPT = 'GEORGIA_BUNDLED_KNOWLEDGE.json';
 const systemPath = path.dirname(process.execPath) + ':/usr/local/bin:/usr/bin:/bin';
-const runtimePaths = ['apps/web/lib', 'packages', 'scripts', 'data', 'package.json', 'package-lock.json',
-  'tsconfig.json', 'apps/web/package.json', 'apps/web/tsconfig.json'];
+export const GEORGIA_PRICING_RUNTIME_PATHS = Object.freeze(['apps/web/lib', 'packages', 'scripts', 'data', 'package.json', 'package-lock.json',
+  'tsconfig.json', 'apps/web/package.json', 'apps/web/tsconfig.json']);
+const runtimePaths=GEORGIA_PRICING_RUNTIME_PATHS;
 // Explicitly compare the imported calculation boundary with Git blobs as well
 // as git diff: sparse checkouts can hide modified skip-worktree files from diff.
 const runtimeInputs = ["apps/web/lib/data.ts", "apps/web/lib/bundled-data.ts", "apps/web/lib/business-settings.ts", "apps/web/lib/effective-market-settings.ts", "apps/web/lib/catalog/customs-pricing.ts", "apps/web/lib/catalog/knowledge-core.ts", "apps/web/lib/catalog/encyclopedia-identity-data.ts", "apps/web/lib/catalog/vehicle-knowledge.ts", "apps/web/lib/catalog/power-reference.ts", "apps/web/lib/catalog/power-knowledge.ts", "apps/web/lib/catalog/explicit-engine-displacement.ts", "apps/web/lib/catalog/modification-contract.ts", "apps/web/lib/catalog/modification-matching.ts", "apps/web/lib/catalog/rates.ts", "apps/web/lib/catalog/editorial.ts", "apps/web/lib/catalog/editorial-specifications.ts", "apps/web/lib/catalog/live-business-pricing.ts", "apps/web/lib/catalog/market-logistics.ts", "apps/web/lib/catalog/estimated-market-config.ts", "apps/web/lib/catalog/spec-normalization.ts", "apps/web/lib/catalog/powertrain-safety.ts", "apps/web/lib/catalog/combustion-power-consistency.ts", "apps/web/lib/encyclopedia/calculation-index.ts", "apps/web/lib/catalog/saved-calculation-previews.ts", "apps/web/lib/catalog/saved-offer-calculation.ts", "apps/web/lib/catalog/saved-calculation-input.ts", "apps/web/lib/catalog/seller-delivered-preview.ts", "apps/web/lib/catalog/management-knowledge.ts", "apps/web/lib/catalog/management-previews.ts", "apps/web/lib/catalog/customer-parameters.ts", "apps/web/lib/catalog/power30-precedent.ts", "apps/web/lib/catalog/card-city-delivery.ts", "apps/web/lib/catalog/city-delivery.ts", "apps/web/lib/catalog/safe-public-pricing.ts", "apps/web/lib/catalog/display-identity.ts", "apps/web/lib/catalog/calculated-price.ts", "apps/web/lib/catalog/saved-calculation-preview.ts", "apps/web/lib/catalog/customer-price-breakdown.ts", "apps/web/lib/catalog/customs-breakdown.ts", "apps/web/lib/catalog/pricing-replay-inputs.ts", "apps/web/lib/catalog/source-model-name.ts", "apps/web/lib/catalog/model-filter.ts", "apps/web/lib/catalog/catalog-color-index.ts", "apps/web/lib/catalog/catalog-sort.ts", "apps/web/lib/catalog/display-order.ts", "apps/web/lib/catalog/power-mix.ts", "packages/engine/src/calculation/calculateAvtocena.ts", "packages/engine/src/calculation/russiaCustomsV2.ts", "data/catalog/refresh-policy-v1.json", "data/catalog/power-reference/reported-power30-precedents.json", "data/catalog/research/public-quote-quarantine-20260916.json"];
@@ -422,7 +423,11 @@ export async function runGeorgiaPricingContextBatch({directory, runtimeRoot, exp
     });
   });
   await openGeorgiaPricingContext({directory, runtimeRoot, expectedReceiptSha256});
-  need(result?.kind === 'georgia-pricing-batch-v1' && result.market === 'georgia' && result.pricingMarket === 'georgia'
+  return checkedGeorgiaPricingBatchResult(result,{receipt,expectedReceiptSha256,offers});
+}
+
+export function checkedGeorgiaPricingBatchResult(result,{receipt,expectedReceiptSha256,offers}){
+  need(result?.completed === true && result.kind === 'georgia-pricing-batch-v1' && result.market === 'georgia' && result.pricingMarket === 'georgia'
     && result.ratesMode === receipt.ratesMode && result.contextReceiptSha256 === expectedReceiptSha256
     && result.runtimeSha === receipt.runtimeSha && result.sourceObservedAt === receipt.sourceObservedAt && result.pricingAsOf === receipt.pricingAsOf
     && result.sourceCollectionSha === receipt.sourceBinding.sourceCollectionSha

@@ -7,7 +7,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {openGeorgiaSavedSource} from './georgia-saved-source.mjs';
 import {openGeorgiaNormalizedSource,georgiaStableOfferId} from './georgia-normalized-source.mjs';
 import {beginGeorgiaRuntimeContext,captureGeorgiaPricingFx,createGeorgiaBundledReader} from './georgia-runtime-context.mjs';
-import {inspectGeorgiaPricingRuntime,sealGeorgiaPricingContext,openGeorgiaPricingContext,runGeorgiaPricingContextBatch} from './georgia-pricing-context.mjs';
+import {inspectGeorgiaPricingRuntime,sealGeorgiaPricingContext,openGeorgiaPricingContext} from './georgia-pricing-context.mjs';
+import {openGeorgiaPricingSession} from './georgia-pricing-session.mjs';
 import {buildGeorgiaGeneration,georgiaSourceDescriptor} from './georgia-generation.mjs';
 
 export const GEORGIA_PRICING_RUNTIME_SHA='1d5bb7455c162a65bf06e1b20f392122badfad66';
@@ -148,14 +149,17 @@ export async function prepareGeorgiaSavedGeneration({sourceIdentity,sourceStorag
   georgiaBundledKnowledgeReceiptSha256:materialized.georgiaBundledKnowledgeReceiptSha256});
  await onProgress({phase:'georgia_prices_prepare',sourceRows:source.sourceCount,pricingAsOf:fxBatch.receipt.pricingAsOf});
  const preparedBatches=async function*(){
-  let offset=0;
-  do{
-   await assertAuthority();const offers=items.slice(offset,offset+pricingBatchSize);
-   const prepared=await runGeorgiaPricingContextBatch({directory:contextDirectory,runtimeRoot,
-    expectedReceiptSha256:context.receiptSha256,offers,timeoutMs:pricingTimeoutMs});
-   await assertAuthority();yield prepared;offset+=offers.length;
-   await onProgress({phase:'georgia_prices_batch_prepared',processedRows:offset,sourceRows:source.sourceCount});
-  }while(offset<items.length);
+  let offset=0,session;
+  try{
+   session=await openGeorgiaPricingSession({directory:contextDirectory,runtimeRoot,
+    expectedReceiptSha256:context.receiptSha256,timeoutMs:pricingTimeoutMs,assertAuthority});
+   do{
+    const offers=items.slice(offset,offset+pricingBatchSize),prepared=await session.batch(offers);
+    yield prepared;offset+=offers.length;
+    await onProgress({phase:'georgia_prices_batch_prepared',processedRows:offset,sourceRows:source.sourceCount});
+   }while(offset<items.length);
+   await session.finish();
+  }finally{await session?.close();}
  };
  const generation=await buildGeorgiaGeneration({context,normalizedSnapshot:snapshot,source,semanticModels,generationId,
   outputDirectory:path.join(outputDirectory,'generation'),preparedBatches:preparedBatches(),assertAuthority,onProgress});
