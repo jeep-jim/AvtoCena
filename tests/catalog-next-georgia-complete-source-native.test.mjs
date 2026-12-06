@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {parserSourceRoot,parserProviderSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
 import {collectCompleteGeorgiaSource} from '../scripts/catalog-next/georgia-complete-source-native.mjs';
+import {GEORGIA_COMPLETE_SOURCE_ROOT} from '../scripts/catalog-next/georgia-complete-source-entry.mjs';
 
 const ids=['autopapa_georgia_open','myauto_georgia_list'],identity={runId:'967',attempt:'1',revision:'a'.repeat(40)};
 async function fixture(run){const directory=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-complete-native-test-'));try{await run({root:process.cwd(),directory});}finally{await fs.rm(directory,{recursive:true,force:true});}}
@@ -33,6 +34,12 @@ test('native composition owns two fixed host sessions, one real capture identity
  assert.deepEqual(progress.map(row=>[row.sourceRequests,row.hostSessions]),[[1,1],[2,2]]);assert.equal(result.inventory.objectCount,10);
  assert.deepEqual(f.events.filter(row=>row.startsWith('close:')),ids.map(id=>'close:'+id));assert.doesNotMatch(JSON.stringify(result),/PRIVATE_/);
  for(const directory of f.directories)await assert.rejects(fs.stat(directory),{code:'ENOENT'});
+}));
+test('the entry default controller root satisfies the native canonical-directory boundary',async()=>fixture(async args=>{
+ assert.equal(GEORGIA_COMPLETE_SOURCE_ROOT,await fs.realpath(GEORGIA_COMPLETE_SOURCE_ROOT));
+ const f=dependencies(),result=await collectCompleteGeorgiaSource({...args,...f,root:GEORGIA_COMPLETE_SOURCE_ROOT});
+ assert.equal(result.sourceRequests,2);assert.equal(result.hostSessions,2);
+ await assert.rejects(collectCompleteGeorgiaSource({...args,...dependencies(),root:GEORGIA_COMPLETE_SOURCE_ROOT+'/'}),/directories/);
 }));
 test('owner revocation during session startup cannot issue a provider GET and still closes/removes the started session',async()=>fixture(async args=>{
  const f=dependencies(),open=f.openAutoPapaHost;let disabled=false;f.assertAuthority=async()=>!disabled;f.openAutoPapaHost=async value=>{const host=await open(value);disabled=true;return host;};

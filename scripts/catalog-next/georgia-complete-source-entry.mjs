@@ -7,7 +7,8 @@ import {createParserSourceStorage,parserSourceRoot,parserProviderSourceRoot} fro
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {GEORGIA_REQUIRED_SOURCE_IDS} from './georgia-saved-source.mjs';
 
-const ROOT=fileURLToPath(new URL('../../',import.meta.url));
+export const GEORGIA_COMPLETE_SOURCE_ROOT=path.resolve(fileURLToPath(new URL('../../',import.meta.url)));
+const ROOT=GEORGIA_COMPLETE_SOURCE_ROOT;
 export const GEORGIA_COMPLETE_SOURCE_MARKER='.github/market-runs/catalog-next-georgia-complete-source.json';
 export const GEORGIA_COMPLETE_SOURCE_OPERATION='collect-complete-georgia-saved-source-v1';
 export const GEORGIA_COMPLETE_SOURCE_WORKFLOW='jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-complete-source.yml@refs/heads/main';
