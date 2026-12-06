@@ -6,8 +6,8 @@ import {pathToFileURL} from 'node:url';
 import {sealGeorgiaHostPackage,hashGeorgiaHostFile} from '../scripts/catalog-next/georgia-complete-source-host-package.mjs';
 import {georgiaHostHash as hash,GEORGIA_HOST_NODE_VERSION} from '../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
 import {hostNativeFixture,hostCaptureFixture} from './helpers/georgia-host-source-fixture.mjs';
-import {AUTOPAPA_PROVIDER_SCOPE_SHA256} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
-import {GEORGIA_TRANSIENT_SOURCE_POLICY} from '../scripts/catalog-next/georgia-provider-capture.mjs';
+import {AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
+import {AUTOPAPA_QUEUE_FULL_RETRY_POLICY} from '../scripts/catalog-next/georgia-provider-capture.mjs';
 import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
 import {GEORGIA_HOST_LEASE_KEY} from '../scripts/catalog-next/georgia-complete-source-host-lease.mjs';
 
@@ -30,8 +30,8 @@ test('host package seals immutable actual Git blobs, full static replay closure 
  const report=await runtime.runGeorgiaHostCapture({...capture.args,binding:sealed.binding,packageSha256:sealed.packageSha256});
  assert.equal(report.passed,true,JSON.stringify(report));assert.equal(report.sourceCount,2);
  assert.deepEqual(report.identity,f.identity);assert.equal(report.capture.inventory.objectCount,10);
- assert.equal(report.capture.source.providers[0].paginationProof.scopeSha256,AUTOPAPA_PROVIDER_SCOPE_SHA256);
- assert.deepEqual(report.capture.source.providers[0].paginationProof.retryPolicy,GEORGIA_TRANSIENT_SOURCE_POLICY);
+ assert.equal(report.capture.source.providers[0].paginationProof.scopeSha256,AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256);
+ assert.deepEqual(report.capture.source.providers[0].paginationProof.retryPolicy,AUTOPAPA_QUEUE_FULL_RETRY_POLICY);
 });
 
 test('dirty tracked source is rejected by actual native verification before compilation',async t=>{
@@ -61,6 +61,6 @@ test('actual scheduled cycle invocation seals its own compiled caller and canoni
  const report=await runtime.runGeorgiaHostCapture({...capture.args,binding:sealed.binding,packageSha256:sealed.packageSha256,
   cycleLease:{owner:held.owner,epoch:held.epoch,nonce:held.nonce},nativeAuthority:async()=>({checkedAt:capture.args.now()})});
  assert.equal(report.passed,true,JSON.stringify(report));assert.equal(report.marketCoverageComplete,true);
- assert.equal(report.capture.source.providers[0].paginationProof.scopeSha256,AUTOPAPA_PROVIDER_SCOPE_SHA256);
- assert.deepEqual(report.capture.source.providers[0].paginationProof.retryPolicy,GEORGIA_TRANSIENT_SOURCE_POLICY);
+ assert.equal(report.capture.source.providers[0].paginationProof.scopeSha256,AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256);
+ assert.deepEqual(report.capture.source.providers[0].paginationProof.retryPolicy,AUTOPAPA_QUEUE_FULL_RETRY_POLICY);
 });

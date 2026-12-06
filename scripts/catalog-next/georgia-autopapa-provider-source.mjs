@@ -7,7 +7,8 @@ const descriptor={sourceId:AUTOPAPA_SOURCE_ID,route:'autopapa-list',
   parserKind:'observed-autopapa-article-pager-v2',proofKind:'autopapa-observed-next-chain-proof-v2',
   headers:AUTOPAPA_HEADERS,urlForPage:autoPapaSourceUrl,parsePage:parseAutoPapaSavedPage,acceptedContentTypes:['text/html','application/xhtml+xml']};
 // The default object remains the original v2 profile, including its scope hash
-// and 30/90-second retry decisions. Complete-market callers keep that collector.
+// and 30/90-second retry decisions. Legacy callers keep that collector; host
+// captures explicitly select queueCapture together with the matching transport.
 const capture=createGeorgiaProviderCapture(descriptor);
 const queueCapture=createGeorgiaProviderCapture({...descriptor,retryProfile:AUTOPAPA_QUEUE_FULL_RETRY_PROFILE});
 export const collectAutoPapaProviderSource=capture.collect;

@@ -115,11 +115,12 @@ export async function hostNativeFixture(t,{profile='complete-source'}={}){
  * A private caller may supply the actual retained body with substituteQueueHash
  * false; neither its body nor its base64 appears in returned diagnostics. */
 export async function runGeorgiaRealAutoPapaHostFixture({queueBody,responses,substituteQueueHash=false,callerProfile='autopapa-source',
- stopDuringWait=null,earlyPythonWaitAfterAttempt=null,handshakeOverride=null}={}){
+ stopDuringWait=null,earlyPythonWaitAfterAttempt=null,handshakeOverride=null,cycleLeaseRenewal=true}={}){
  const fs=await import('node:fs/promises'),path=await import('node:path'),os=await import('node:os'),{pathToFileURL}=await import('node:url');
  const {execFile}=await import('node:child_process'),{promisify}=await import('node:util'),{build}=await import('esbuild'),execute=promisify(execFile);
  assert.ok(queueBody instanceof Uint8Array);assert.ok(Array.isArray(responses)&&responses.length>0);
  assert.ok(['autopapa-source','complete-source','cycle'].includes(callerProfile));
+ assert.equal(typeof cycleLeaseRenewal,'boolean');
  assert.ok(handshakeOverride===null||['legacy','unknown'].includes(handshakeOverride));
  assert.ok(stopDuringWait===null||[3,4].includes(stopDuringWait.attempt)&&['owner','cancel'].includes(stopDuringWait.kind));
  assert.ok(earlyPythonWaitAfterAttempt===null||[3,4].includes(earlyPythonWaitAfterAttempt));
@@ -150,7 +151,7 @@ export async function runGeorgiaRealAutoPapaHostFixture({queueBody,responses,sub
   binding.files=binding.files.map((row,index)=>({...row,bytes:bodies[index].length,sha256:hash(bodies[index])}));
   for(let i=1;i<bodies.length;i++)await fs.writeFile(path.join(directory,binding.files[i].name),bodies[i],{mode:0o400});
   const encodeResponse=row=>({status:row.status,contentType:row.contentType??'text/html',bodyBase64:Buffer.from(row.body??queueBody).toString('base64')});
-  const config={binding,packageSha256:bindingDigest(binding),callerProfile,stopDuringWait,earlyPythonWaitAfterAttempt,handshakeOverride,
+  const config={binding,packageSha256:bindingDigest(binding),callerProfile,stopDuringWait,earlyPythonWaitAfterAttempt,handshakeOverride,cycleLeaseRenewal,
    responses:{[IDS[0]]:responses.map(encodeResponse),[IDS[1]]:[encodeResponse({status:200,contentType:'application/json',body:myAutoJson({page:1,total:1})})]}};
   await fs.writeFile(path.join(directory,'fixture-config.json'),JSON.stringify(config),{mode:0o600});
   await fs.writeFile(path.join(directory,'python-clock.txt'),'0',{mode:0o600});
@@ -226,7 +227,7 @@ cp.spawn=(file,args,options)=>{
  spawned.push(row);children.push(child);child.once('close',(code,signal)=>{row.closed=true;row.exitCode=code;row.signal=signal;});return child;
 };
 syncBuiltinESMExports();
-const f=hostCaptureFixture({pages:1}),pauses=[],stop=new AbortController();
+const f=hostCaptureFixture({pages:1}),pauses=[],stop=new AbortController();let leaseRenewals=0;
 Object.assign(f.args,{binding:config.binding,packageSha256:config.packageSha256,signal:stop.signal});
 delete f.args.openProvider;
 if(config.callerProfile==='autopapa-source')f.controls.sources.myauto_georgia_list.enabled=false;
@@ -234,7 +235,15 @@ if(config.callerProfile==='cycle'){
  const model=parserMarketStateModel('georgia'),lease={version:1,kind:'georgia-lease-v1',market:'georgia',epoch:7,status:'held',owner:config.binding.identity,
   nonce:'fa'.repeat(16),expiresAt:new Date(f.time()+900000).toISOString()};
  f.objects.set(model.keys.lease,model.bytes(lease));f.args.cycleLease={owner:lease.owner,epoch:lease.epoch,nonce:lease.nonce};
- f.args.nativeAuthority=async()=>{f.events.push({kind:'native'});return {checkedAt:f.args.now()};};
+ f.args.nativeAuthority=async()=>{
+  // Fixture for the separate runner heartbeat: preserve the same owner/epoch/
+  // nonce and15-minute TTL, renewing below5minutes as its production manager.
+  // The real host guard still reads and validates every updated private lease.
+  if(config.cycleLeaseRenewal&&Date.parse(lease.expiresAt)-f.time()<5*60000){
+   lease.expiresAt=new Date(f.time()+900000).toISOString();f.objects.set(model.keys.lease,model.bytes(lease));leaseRenewals++;
+  }
+  f.events.push({kind:'native'});return {checkedAt:f.args.now()};
+ };
 }
 const readEvents=async sourceId=>{try{return (await fs.readFile('http-events-'+sourceId+'.jsonl','utf8')).trim().split('\\n').filter(Boolean).map(JSON.parse);}
  catch(error){if(error.code==='ENOENT')return [];throw error;}};
@@ -242,7 +251,10 @@ let pythonMilliseconds=0,reduced=false,stoppedAt=null;
 f.args.pause=async ms=>{
  const attempts=(await readEvents('autopapa_georgia_open')).length;pauses.push({ms,afterAttempt:attempts});f.advance(ms);
  let part=ms;if(config.earlyPythonWaitAfterAttempt===attempts&&!reduced){part-=1;reduced=true;}
- pythonMilliseconds+=part;await fs.writeFile('python-clock.txt',String(pythonMilliseconds/1000));
+ // Both real Python children can read this fixture clock concurrently. Publish
+ // the whole new value atomically so a sibling never observes a truncated file.
+ pythonMilliseconds+=part;await fs.writeFile('python-clock.next.txt',String(pythonMilliseconds/1000));
+ await fs.rename('python-clock.next.txt','python-clock.txt');
  if(config.stopDuringWait?.attempt===attempts){stoppedAt=f.events.length;
   if(config.stopDuringWait.kind==='owner')f.controls.sources.autopapa_georgia_open.enabled=false;else stop.abort();}
 };
@@ -256,7 +268,7 @@ const httpEvents=(await Promise.all(['autopapa_georgia_open','myauto_georgia_lis
 const objects=[...f.objects].map(([key,bytes])=>({key,bytes:bytes.length}));
 const providerInvocations=[...f.objects].filter(([key])=>key.endsWith('/invocation.json')&&key.includes('/providers/')).map(([key,bytes])=>{
  const value=JSON.parse(bytes);return {key,sourceId:value.sourceId,scopeSha256:value.scopeSha256,retryPolicy:value.scope.retryPolicy};});
-process.stdout.write(JSON.stringify({report,fatal,progress:f.progress,events:f.events,objects,providerInvocations,httpEvents,pauses,spawned,cleanupFallbacks,stoppedAt})+'\\n');
+process.stdout.write(JSON.stringify({report,fatal,progress:f.progress,events:f.events,objects,providerInvocations,httpEvents,pauses,spawned,cleanupFallbacks,stoppedAt,leaseRenewals})+'\\n');
 `;
   await fs.writeFile(path.join(directory,'harness.mjs'),harness,{mode:0o600});
   const {stdout}=await execute(process.execPath,['--import',import.meta.resolve('tsx'),'--import',pathToFileURL(path.join(actual,'tests/helpers/offline-fetch.mjs')).href,

@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "kind": "green-release-queue-current-china-state-v1",
+  "observedAt": "2026-12-06T06:16:36.778Z",
+  "timezone": "Asia/Krasnoyarsk",
+  "pendingGreenRelease": {
+    "runId": "47602099717",
+    "invocationRevision": "c4ec0f418586c50b2b457be6dbbf8bd62372401a",
+    "status": "pending",
+    "jobsAllocated": 0,
+    "finalized": false,
+    "metadataCheckedBeforeStateObserver": true
+  },
+  "stateObserver": {
+    "runId": "47617057525",
+    "jobId": "145979476035",
+    "revision": "ddff3ae1ca86158eb480e68f0b8322e4e819a050",
+    "approvedSourceSha": "c51802ccb387049e9fe2f2c7462c13e02b6ebcc3",
+    "nativeConclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47617057525/job/145979476035",
+    "historicalTargetRunId": "46291804670",
+    "historicalTargetFlagsUsedForCurrentRun": false
+  },
+  "currentActiveRunId": "47597744314",
+  "atomicSnapshot": false,
+  "publicationStage": "resolved",
+  "accepted": {
+    "found": true,
+    "hasCurrent": true,
+    "ownerRunId": "46910850542",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "generationId": "gen_china_46910850542_1",
+    "acceptedAt": "2026-12-05T02:53:46.657922Z",
+    "hasPendingReservation": false,
+    "reservationCreatedAt": null
+  },
+  "intent": {
+    "found": true,
+    "status": "aborted",
+    "ownerRunId": "47590748697",
+    "candidateOwnerRunId": "46910850542",
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "generationId": "gen_china_46910850542_1",
+    "transition": "code-update",
+    "createdAt": "2026-12-06T02:30:53.612Z",
+    "resolvedAt": "2026-12-06T02:31:52.065Z",
+    "resolutionKind": "rolled_back"
+  },
+  "lease": {
+    "found": true,
+    "status": "held",
+    "ownerRunId": "47597744314",
+    "acquiredAt": "2026-12-06T02:39:24.402Z",
+    "expiresAt": "2026-12-06T06:25:08.542Z",
+    "releasedAt": null,
+    "expired": false
+  },
+  "scope": {
+    "stateDocumentGets": 3,
+    "metadataGets": 5,
+    "totalGets": 8,
+    "writes": 0,
+    "hostRequests": 0,
+    "sourceRequests": 0,
+    "hostPhaseProven": false,
+    "permitsCancel": false,
+    "permitsRollback": false,
+    "permitsLeaseMutation": false
+  },
+  "verification": {
+    "probeAndDependenciesUnchangedFrom800996c": true,
+    "offlineGuardTestsPassed": 12,
+    "zipCrcVerified": true,
+    "artifactId": "15973738078",
+    "zipBytes": 821,
+    "zipSha256": "e86afa2786b6b18ff77709522f07e7d249839c6a38c244ee55652b8ab04ce9f6",
+    "reportSha256": "68c0be54f673c629f42af4dc7841e6129bb07bf1f177d0199da96f7eeeed2d7b"
+  },
+  "interpretation": "The active China run owns an unexpired lease and has no pending publication reservation in this non-atomic observation. The exact preparation subphase, source progress, host activity and finish time are not established. Green release110 remains queued; this observation neither authorizes cancellation nor establishes publication."
+}

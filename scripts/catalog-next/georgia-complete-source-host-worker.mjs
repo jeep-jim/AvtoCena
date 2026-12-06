@@ -8,7 +8,7 @@ import {performance} from 'node:perf_hooks';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {createParserSourceStorage,parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
-import {collectCompleteGeorgiaSavedSource,enumerateCompleteGeorgiaSourceObjects} from './georgia-complete-source.mjs';
+import {collectCompleteGeorgiaQueueSavedSource,enumerateCompleteGeorgiaSourceObjects} from './georgia-complete-source.mjs';
 import {collectAutoPapaQueueProviderSource,openAutoPapaProviderSource} from './georgia-autopapa-provider-source.mjs';
 import {AUTOPAPA_QUEUE_FULL_RETRY_PROFILE} from './georgia-provider-capture.mjs';
 import {validateCollectionControls} from '../../apps/web/lib/catalog/collection-controls.ts';
@@ -85,15 +85,16 @@ export function createGeorgiaHostRegFetch({identity,binding,cycleLease,fetcher=g
  };
 }
 
-/** The validated provider-only binding selects one fixed retry profile. Other
- * callers keep the original transport profile; no request URL/header changes. */
+/** Every validated host caller selects the same fixed AutoPapa retry profile;
+ * full/cycle collectors and their JS/Python transport must agree. MyAuto and
+ * the legacy SSH path are unchanged; no request URL/header changes. */
 export async function openGeorgiaLocalProvider({sourceId,binding,directory=process.cwd(),spawnImpl=spawn}){
  validateGeorgiaHostBinding(binding);need(georgiaHostSourceIds(binding).includes(sourceId),'provider_scope');
  const index=IDS.indexOf(sourceId),file=binding.files[index+2];
  const program=await fs.readFile(path.join(directory,file.name));need(program.length===file.bytes&&hash(program)===file.sha256,'provider_program');
  const bootstrap='import hashlib,sys;raw=sys.stdin.buffer.read('+program.length+');assert len(raw)=='+program.length
   +';assert hashlib.sha256(raw).hexdigest()=='+JSON.stringify(file.sha256)+';exec(compile(raw,"<exact-georgia-provider>","exec"))';
- const retryProfile=index===0&&georgiaHostIsAutoPapa(binding)?AUTOPAPA_QUEUE_FULL_RETRY_PROFILE:undefined;
+ const retryProfile=index===0?AUTOPAPA_QUEUE_FULL_RETRY_PROFILE:undefined;
  const args=['-I','-B','-c',bootstrap,...(retryProfile===undefined?[]:['--retry-profile='+retryProfile])];
  const child=spawnImpl('/usr/bin/python3',args,{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','pipe']});
  const session=index===0?new GeorgiaAutoPapaProviderSshSession(child,{retryProfile}):new GeorgiaMyAutoSourceSshSession(child);
@@ -129,7 +130,7 @@ async function replayAutoPapa({identity,source,storage,open}){
 
 export async function runGeorgiaHostCapture({binding,packageSha256,credentials,cycleLease,nativeAuthority,signal,
  fetcher=globalThis.fetch,openProvider=openGeorgiaLocalProvider,createStorage=createParserSourceStorage,createControls=createParserMarketRegStorage,
- collect=collectCompleteGeorgiaSavedSource,enumerate=enumerateCompleteGeorgiaSourceObjects,
+ collect=collectCompleteGeorgiaQueueSavedSource,enumerate=enumerateCompleteGeorgiaSourceObjects,
  collectAutoPapa=collectAutoPapaQueueProviderSource,openAutoPapa=openAutoPapaProviderSource,now=()=>new Date().toISOString(),
  monotonic=()=>performance.now(),pause=pauseDefault,onProgress=async()=>{}}){
  validateGeorgiaHostBinding(binding);need(digest(packageSha256)&&typeof nativeAuthority==='function','capability');

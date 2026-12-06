@@ -335,16 +335,68 @@ test('real child READY profile mismatch and unknown fixed flag stop before GET a
  });
 });
 
-test('actual complete/cycle callers keep old scope, old READY and exactly three AutoPapa HTTP attempts',async t=>{
+test('actual complete/cycle callers use the aligned queue profile through five real Python GETs and full aggregate replay',async t=>{
  for(const callerProfile of ['complete-source','cycle'])await t.test(callerProfile,async()=>{
-  const f=await realQueue({callerProfile,responses:Array.from({length:3},()=>({status:503}))});
-  assert.equal(f.report.passed,false);assert.equal(f.report.errorCode,'georgia_provider_capture_http_status');
-  const http=f.httpEvents.filter(row=>row.sourceId===IDS[0]);assert.equal(http.length,3);
-  assert.deepEqual(http.map(row=>row.monotonicSeconds),[0,30,120]);
-  assert.deepEqual(f.spawned.find(row=>row.sourceId===IDS[0]).originalProfileArgs,[]);
-  assert.deepEqual(f.spawned.find(row=>row.sourceId===IDS[0]).executedProfileArgs,[]);
-  assert.equal(f.providerInvocations.find(row=>row.sourceId===IDS[0]).scopeSha256,AUTOPAPA_PROVIDER_SCOPE_SHA256);
-  assert.deepEqual(f.providerInvocations.find(row=>row.sourceId===IDS[0]).retryPolicy,AUTOPAPA_QUEUE_FULL_RETRY_POLICY.generic);
+  const f=await realQueue({callerProfile}),r=f.report;assert.equal(r.passed,true,JSON.stringify(r));
+  assert.equal(r.marketCoverageComplete,true);assert.equal(r.sourceCount,2);assert.equal(r.pageCount,2);
+  assert.equal(r.sourceRequests,6);assert.equal(r.verifiedSourceObjects,18);
+  const http=f.httpEvents.filter(row=>row.sourceId===IDS[0]);assert.equal(http.length,5);
+  assert.deepEqual(http.map(row=>row.monotonicSeconds),[0,30,120,420,1020]);
+  const auto=f.spawned.find(row=>row.sourceId===IDS[0]),myauto=f.spawned.find(row=>row.sourceId===IDS[1]);
+  assert.deepEqual(auto.originalProfileArgs,['--retry-profile=autopapa-exact-queue-full-v1']);
+  assert.deepEqual(auto.executedProfileArgs,auto.originalProfileArgs);assert.deepEqual(myauto.originalProfileArgs,[]);
+  assert.equal(f.httpEvents.filter(row=>row.sourceId===IDS[1]).length,1);
+  const invocation=f.providerInvocations.find(row=>row.sourceId===IDS[0]);
+  assert.notEqual(invocation.scopeSha256,AUTOPAPA_PROVIDER_SCOPE_SHA256);
+  assert.equal(invocation.retryPolicy.kind,AUTOPAPA_QUEUE_FULL_RETRY_POLICY.kind);
+  assert.deepEqual(invocation.retryPolicy.generic,AUTOPAPA_QUEUE_FULL_RETRY_POLICY.generic);
+  assert.equal(invocation.retryPolicy.exactBody.maximumAttemptsPerPage,5);
+  const root=parserProviderSourceRoot('georgia',r.identity,IDS[0]),aggregate=parserSourceRoot('georgia',r.identity);
+  const sealedAt=f.events.findIndex(row=>row.kind==='put'&&row.key===aggregate+'collection.json');assert.ok(sealedAt>0);
+  for(let sequence=1;sequence<=5;sequence++)for(const tail of ['raw/autopapa-list/'+sequence+'.bin','response-receipts/autopapa-list/'+sequence+'.json']){
+   assert.ok(f.events.slice(sealedAt+1).some(row=>row.kind==='acl'&&row.key===root+tail));
+   assert.ok(f.events.slice(sealedAt+1).some(row=>row.kind==='read'&&row.key===root+tail));
+  }
+  assert.equal(f.leaseRenewals,callerProfile==='cycle'?1:0);
   assert.ok(f.spawned.every(row=>row.closed));assert.deepEqual(f.cleanupFallbacks,[]);
  });
+});
+
+test('full/cycle queue handling keeps generic three attempts and stops refusal/challenge without publishing an aggregate',async t=>{
+ const cases=[
+  ['queue_exhausted',Array.from({length:5},()=>({status:503}))],
+  ['generic503',Array.from({length:3},()=>({status:503,body:Buffer.from('temporary unavailable')}))],
+  ['generic502',Array.from({length:3},()=>({status:502}))],
+  ['401',[{status:401}]],['403',[{status:403}]],['challenge',[{status:503,body:Buffer.from('captcha')}]],
+  ['mixed_fourth',[...Array.from({length:3},()=>({status:503})),{status:502}]],
+ ];
+ for(const callerProfile of ['complete-source','cycle'])for(const [name,responses]of cases)await t.test(callerProfile+'_'+name,async()=>{
+  const f=await realQueue({callerProfile,responses}),r=f.report;
+  assert.equal(r.passed,false);assert.equal(r.errorCode,'georgia_provider_capture_http_status');
+  assert.equal(f.httpEvents.filter(row=>row.sourceId===IDS[0]).length,responses.length);
+  const root=parserProviderSourceRoot('georgia',r.identity,IDS[0]),aggregate=parserSourceRoot('georgia',r.identity);
+  assert.equal(f.objects.some(row=>row.key===root+'collection.json'||row.key===aggregate+'collection.json'),false);
+  const last=f.progress.filter(row=>row.sourceId===IDS[0]&&row.phase==='georgia_source_progress').at(-1);
+  assert.equal(last.retry.allowed,false);assert.equal(last.attemptNumber,responses.length);
+  assert.ok(f.spawned.every(row=>row.closed));assert.deepEqual(f.cleanupFallbacks,[]);
+ });
+});
+
+test('full/cycle long waits preserve owner and cancellation boundaries before the next provider or immutable write',async t=>{
+ for(const callerProfile of ['complete-source','cycle'])for(const [attempt,kind]of [[3,'owner'],[4,'cancel']])await t.test(callerProfile+'_'+kind,async()=>{
+  const f=await realQueue({callerProfile,stopDuringWait:{attempt,kind}}),r=f.report;
+  assert.equal(r.passed,false);assert.equal(r.errorCode,kind==='owner'?'georgia_host_source_owner_disabled':'georgia_host_source_cancelled');
+  assert.equal(f.httpEvents.filter(row=>row.sourceId===IDS[0]).length,attempt);assert.ok(f.stoppedAt!==null);
+  assert.equal(f.events.slice(f.stoppedAt).some(row=>['source','put'].includes(row.kind)),false);
+  const aggregate=parserSourceRoot('georgia',r.identity);assert.equal(f.objects.some(row=>row.key===aggregate+'collection.json'),false);
+  assert.ok(f.spawned.every(row=>row.closed));assert.deepEqual(f.cleanupFallbacks,[]);
+ });
+});
+
+test('scheduled retry does not outlive an expired lease when the separate runner stops renewing it',async()=>{
+ const f=await realQueue({callerProfile:'cycle',cycleLeaseRenewal:false}),r=f.report;
+ assert.equal(r.passed,false);assert.equal(r.errorCode,'georgia_host_source_cycle_lease_expired');
+ assert.equal(f.httpEvents.filter(row=>row.sourceId===IDS[0]).length,4);assert.equal(f.leaseRenewals,0);
+ assert.equal(f.objects.some(row=>row.key===parserSourceRoot('georgia',r.identity)+'collection.json'),false);
+ assert.ok(f.spawned.every(row=>row.closed));assert.deepEqual(f.cleanupFallbacks,[]);
 });
