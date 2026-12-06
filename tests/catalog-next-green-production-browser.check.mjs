@@ -290,7 +290,8 @@ async function observe(origin,target,name){
     path:url.pathname.length<=240&&/^\/cars\/(?:green|offer\/green-[0-9]+(?:\/[a-z0-9-]{1,160})?)$/.test(url.pathname)?url.pathname:'other',
     city:city===null?null:city===CITY?'expected':'other',preparedCut:cut===null?null:cut===target.generationId?'expected':'other',
     market:['japan','green'].includes(url.searchParams.get('market'))?url.searchParams.get('market'):null,
-    stock:url.searchParams.get('stock')==='green'?'green':null};}catch{return {path:'invalid'};}};
+    stock:url.searchParams.get('stock')==='green'?'green':null,
+    yearTo:url.searchParams.get('yearTo')===null?null:url.searchParams.get('yearTo')==='2007'?'2007':'other'};}catch{return {path:'invalid'};}};
   const trace={contexts:0,pages:0,initialViewport:null,resizes:[],goto:[],backs:0,continued:0,documents:0,assets:0,apis:0,
     webSocketFences:0,webSocketsBlocked:0,canonicalRedirectsResolved:0,transportFailure:null,transportDiagnostic:null,lifetimes:[],navigation,navigationOmitted:0,backResults:[]};
   const recordRequest=createRequestTrace(trace,navStarted);
@@ -366,10 +367,10 @@ async function observe(origin,target,name){
     need(trace.transportFailure===null,'transport');assert.equal(result.passed,true);assert.equal(result.emptyComplete,name==='empty');
     assert.equal(trace.contexts,1);assert.equal(trace.pages,1);assert.equal(trace.backs,2);assert.equal(trace.webSocketFences,1);
     assert.deepEqual(trace.initialViewport,{width:390,height:1000});assert.deepEqual(trace.resizes,[{width:1440,height:1000}]);
-    // Populated cases follow the actual hydrated card links. The empty case
-    // retains its two explicit filter navigations; neither adds a Back retry.
-    assert.equal(trace.goto.length,name==='empty'?3:1);
-    assert.deepEqual(trace.goto.map(row=>row.width),name==='empty'?[390,390,1440]:[390]);
+    // One explicit goto opens the catalog; later navigation uses hydrated
+    // card links or actual year filter controls.
+    assert.equal(trace.goto.length,1);
+    assert.deepEqual(trace.goto.map(row=>row.width),[390]);
     assert.equal(result.detailClickAttempts,name==='empty'?0:2);
     assert.equal(result.detailNavigation,name==='empty'?'not_applicable_complete_empty':'catalog_link');
     assert.equal(result.detailHttpFailures,0);

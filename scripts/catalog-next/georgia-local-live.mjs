@@ -130,13 +130,25 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
   const catalogPage=!car||first.items.some(row=>row.id===car.id)?1:2;report.catalogPage=catalogPage;
   const filterQuery=new URLSearchParams(query);filterQuery.set('page','1');
   if(car?.make)filterQuery.set('make',car.make);if(Number.isSafeInteger(car?.year)&&car.year>0){filterQuery.set('yearFrom',String(car.year));filterQuery.set('yearTo',String(car.year));}
-  if(!car)filterQuery.set('yearTo','2007');
+  if(!car)filterQuery.set('yearTo','2015');
   phase='search_filter';const filtered=checkedGeorgiaLiveSearch(await json('/api/catalog/georgia?'+filterQuery),target,{allowEmpty:true});
   need(filtered.total<=first.total&&filtered.items.every(row=>(!filterQuery.has('make')||row.make===car.make)&&(!filterQuery.has('yearFrom')||row.year===car.year)),'filter');report.filterPassed=true;
   phase='browser_import';const playwright=await import(environment.PLAYWRIGHT_MODULE||'playwright'),{chromium}=playwright.chromium?playwright:playwright.default;
   phase='browser_launch';browser=await chromium.launch({headless:true,executablePath:environment.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
   const catalogQuery=new URLSearchParams({market:'georgia',city:CITY,preparedCut:target.generationId,page:String(catalogPage)});
   const catalogUrl=ORIGIN+'/cars/georgia?'+catalogQuery;
+  const emptyCatalogMatches=(url,yearTo=null)=>{
+   const keys=[...url.searchParams.keys()];
+   return url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash&&url.pathname==='/cars/georgia'
+    &&(!url.searchParams.has('market')||url.searchParams.get('market')==='georgia')
+    &&url.searchParams.get('city')===CITY&&url.searchParams.get('preparedCut')===target.generationId
+    &&(url.searchParams.get('page')||'1')==='1'
+    &&(yearTo===null?!url.searchParams.has('yearTo'):url.searchParams.get('yearTo')===yearTo)
+    &&new Set(keys).size===keys.length&&keys.every(key=>['market','city','preparedCut','page',...(yearTo===null?[]:['yearTo'])].includes(key));
+  };
+  const backMatches=url=>url.origin===ORIGIN&&url.pathname==='/cars/georgia'&&url.searchParams.get('preparedCut')===target.generationId
+   &&url.searchParams.get('city')===CITY&&(url.searchParams.get('page')||'1')===String(catalogPage)
+   &&(Boolean(car)||emptyCatalogMatches(url));
   viewport=390;phase='context';const context=await browser.newContext({viewport:{width:390,height:1000},serviceWorkers:'block'}),page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);
   let pageErrors=0;page.on('pageerror',()=>pageErrors++);
   // Register before interaction: the actual Next Link may prefetch on focus
@@ -161,6 +173,22 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
     const type=request.resourceType(),bucket=Object.hasOwn(report.browserRequests,type)?type:'other';report.browserRequests[bucket]++;
     await route.continue();
   });
+  async function observeCatalog(){
+   const catalog=page.locator('[data-georgia-generation="'+target.generationId+'"]').first();await catalog.waitFor({state:'visible'});
+   need(await catalog.getAttribute('data-georgia-manifest')===target.manifestSha256,'catalog_cut');
+   need(Number(await catalog.locator('[data-catalog-result-count]').first().getAttribute('data-catalog-result-count'))===first.total,'catalog_count');
+   if(!car)need(await catalog.locator('article').count()===0,'catalog_count');
+  }
+  async function observeEmptyFilterCommit(yearTo,code){
+   const remaining=deadline-Date.now();need(!budgetExceeded&&remaining>0,'budget');
+   // The unchanged filters expose the pending router transition and committed
+   // server query. An empty old result alone cannot prove the new filter ran.
+   try{await page.waitForFunction(({selector,yearTo})=>{
+    const form=document.querySelector(selector);
+    return form?.getAttribute('aria-busy')==='false'&&form.querySelector('input[name="yearTo"]')?.value===yearTo;
+   },{selector:'form.ac-catalog-filter-panel',yearTo},{timeout:Math.min(20000,remaining)});}
+   catch{need(false,code);}
+  }
   for(const width of [390,1440]){
    viewport=width;
    if(width===390){phase='catalog_navigation';const navigation=await page.goto(catalogUrl,{waitUntil:'domcontentloaded'});need(navigation?.status()===200,'catalog_ui');}
@@ -168,12 +196,9 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
     // Mobile Back already returned to the pinned catalog. Observe that same
     // anonymous page at desktop width, then repeat identity/count/detail/Back.
     phase='catalog_resize';await page.setViewportSize({width,height:1000});
-    const current=new URL(page.url());need(current.origin===ORIGIN&&current.pathname==='/cars/georgia'
-      &&current.searchParams.get('city')===CITY&&current.searchParams.get('preparedCut')===target.generationId
-      &&(current.searchParams.get('page')||'1')===String(catalogPage),'catalog_cut');
+    need(backMatches(new URL(page.url())),'catalog_cut');
    }
-   const catalog=page.locator('[data-georgia-generation="'+target.generationId+'"]').first();await catalog.waitFor({state:'visible'});need(await catalog.getAttribute('data-georgia-manifest')===target.manifestSha256,'catalog_cut');
-   need(Number(await catalog.locator('[data-catalog-result-count]').first().getAttribute('data-catalog-result-count'))===first.total,'catalog_count');
+   await observeCatalog();
    if(car){
     phase='detail_navigation';const prefix='[data-georgia-generation="'+target.generationId+'"] article a[data-intent-prefetch="true"]';
     const linkSelector=prefix+'[href^="/cars/offer/'+car.id+'/"],'+prefix+'[href^="/cars/offer/'+car.id+'?"]';
@@ -198,20 +223,38 @@ export async function runGeorgiaLocalLive({environment=process.env,fetcher=globa
     else{need(georgiaLiveUnpricedDetailMatches(car,attribute,displayedPrice,await panel.innerText()),'same_city_price');report.detailCase='unpriced';}
     report.sameCityDetailPassed=true;
    }else{
-    need(await catalog.locator('article').count()===0,'catalog_count');
-    phase='empty_filter_navigation';const response=await page.goto(ORIGIN+'/cars/georgia?'+filterQuery,{waitUntil:'domcontentloaded'});need(response?.status()===200,'catalog_ui');
+    phase='empty_filter_hydration';
+    const formSelector=width===390?'form[role="dialog"][aria-label="Фильтры каталога"]':'form.ac-catalog-filter-panel';
+    if(width===390)await page.locator('button[aria-label="Открыть фильтры"]').first().click();
+    else{
+     const expand=page.locator(formSelector+' button[aria-label="Расширенные фильтры"]').first();
+     if(await expand.getAttribute('aria-expanded')!=='true')await expand.click();
+    }
+    const inputSelector=formSelector+' input[aria-label="Год: до"]',input=page.locator(inputSelector).first();await input.waitFor({state:'visible'});
+    const remaining=deadline-Date.now();need(!budgetExceeded&&remaining>0,'budget');
+    await page.waitForFunction(selector=>{const node=document.querySelector(selector);return node&&Object.keys(node)
+     .some(key=>key.startsWith('__reactProps$')&&typeof node[key]?.onChange==='function'&&typeof node[key]?.onBlur==='function');},inputSelector,{timeout:Math.min(20000,remaining)});
+    phase='empty_filter_navigation';await input.fill('2015');
+    // On mobile, pointer blur commits the range and this ordinary button
+    // closes the sheet within the runtime's existing coalescing window. Enter
+    // while it is open would apply the query above an extra overlay history step.
+    if(width===390)await page.locator(formSelector).getByRole('button',{name:'Показать автомобили',exact:true}).click();
+    else await input.press('Enter');
+    const filterRemaining=deadline-Date.now();need(!budgetExceeded&&filterRemaining>0,'budget');
+    try{await page.waitForURL(url=>emptyCatalogMatches(url,'2015'),{waitUntil:'domcontentloaded',timeout:Math.min(20000,filterRemaining)});}
+    catch{need(false,'filter');}
+    need(emptyCatalogMatches(new URL(page.url()),'2015'),'filter');
+    phase='empty_filter_result';await observeEmptyFilterCommit('2015','filter');await observeCatalog();
     report.detailCase='not_applicable_complete_empty';report.sameCityDetailPassed=null;
    }
    phase='back';await page.goBack({waitUntil:'domcontentloaded'});
-   const backMatches=url=>url.origin===ORIGIN&&url.pathname==='/cars/georgia'&&url.searchParams.get('preparedCut')===target.generationId
-    &&url.searchParams.get('city')===CITY&&(url.searchParams.get('page')||'1')===String(catalogPage);
    // One Back must finish at this same pinned catalog. Wait for its URL
    // completion without issuing another traversal or accepting stale DOM.
    const backRemaining=deadline-Date.now();need(!budgetExceeded&&backRemaining>0,'budget');
    try{await page.waitForURL(backMatches,{waitUntil:'domcontentloaded',timeout:Math.min(20000,backRemaining)});}
    catch{need(false,'back');}
    need(backMatches(new URL(page.url())),'back');
-   await page.locator('[data-georgia-generation="'+target.generationId+'"]').first().waitFor({state:'visible'});
+   if(!car)await observeEmptyFilterCommit('','back');await observeCatalog();
    phase='overflow';need(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow');need(pageErrors===0,'page_error');
   }
   phase='detail_completion';await context.close();need(detailFailures.size===0,'detail_url');

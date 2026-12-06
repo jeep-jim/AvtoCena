@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "kind": "green-georgia-layout-native-verification-v1",
+  "controllerSha": "9af06a851710c70da91b34c152f24580fd4ab987",
+  "observedAt": "2026-12-06T09:28:44Z",
+  "nativeChecks": [
+    {
+      "id": 47632310477,
+      "name": "Verify independent Georgia cycle and retention",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 32,
+      "workflow_id": 442256143
+    },
+    {
+      "id": 47632310535,
+      "name": "Verify independent Green cycle and retention",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 24,
+      "workflow_id": 442168245
+    },
+    {
+      "id": 47632310502,
+      "name": "Verify saved Green private preparation",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 24,
+      "workflow_id": 442135621
+    },
+    {
+      "id": 47632310474,
+      "name": "Verify fixed Georgia runtime in real Chromium",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 4,
+      "workflow_id": 442272736
+    },
+    {
+      "id": 47632310534,
+      "name": "Verify independent UAE implementation",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 15,
+      "workflow_id": 441519708
+    },
+    {
+      "id": 47632310576,
+      "name": "Verify saved Georgia private preparation",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 31,
+      "workflow_id": 442248965
+    },
+    {
+      "id": 47632310491,
+      "name": "Verify independent Korea implementation",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 47,
+      "workflow_id": 440336402
+    },
+    {
+      "id": 47632310566,
+      "name": "Verify reviewed catalog code and required market checks",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 304,
+      "workflow_id": 430265946
+    }
+  ],
+  "greenCi304Scope": "Required full CI succeeded; no production acceptance is claimed. Exact production diagnostic47632356893 remains failed on empty observer navigation.",
+  "georgiaAudit": {
+    "schemaVersion": 1,
+    "controllerSha": "9af06a851710c70da91b34c152f24580fd4ab987",
+    "checks": [
+      {
+        "runId": "47632310474",
+        "jobId": "146027425662",
+        "runNumber": 4,
+        "attempt": 1,
+        "headSha": "9af06a851710c70da91b34c152f24580fd4ab987",
+        "conclusion": "success",
+        "metadataUpdatedAt": "2026-12-06T09:19:15Z",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47632310474",
+        "allStepsPassed": true,
+        "javascriptTestGroups": [
+          5,
+          309
+        ],
+        "pythonTestGroups": [],
+        "metadataSha256": "816ae64dbe7dc31fe79f155bb8ed24a68cafb59bcd239c9a9cb592191668a911",
+        "decodedUtf8JobLogSha256": "ca5161a713b7ac87b95fc9b4cd7204d631055e46f33c6b73a831ea900e1c57bb",
+        "decodedUtf8JobLogBytes": 87620
+      },
+      {
+        "runId": "47632310477",
+        "jobId": "146027425699",
+        "runNumber": 32,
+        "attempt": 1,
+        "headSha": "9af06a851710c70da91b34c152f24580fd4ab987",
+        "conclusion": "success",
+        "metadataUpdatedAt": "2026-12-06T09:18:32Z",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47632310477",
+        "allStepsPassed": true,
+        "javascriptTestGroups": [
+          416
+        ],
+        "pythonTestGroups": [
+          15,
+          15
+        ],
+        "metadataSha256": "fec73203c3f0ba081873e303460d005abb7e0b7d6f71b38d7825884737fe1ed3",
+        "decodedUtf8JobLogSha256": "8139eddba5b8460da26064da61d9ae2e8d6f702931964be9395d7825922f7836",
+        "decodedUtf8JobLogBytes": 71958
+      },
+      {
+        "runId": "47632310576",
+        "jobId": "146027426048",
+        "runNumber": 31,
+        "attempt": 1,
+        "headSha": "9af06a851710c70da91b34c152f24580fd4ab987",
+        "conclusion": "success",
+        "metadataUpdatedAt": "2026-12-06T09:19:30Z",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47632310576",
+        "allStepsPassed": true,
+        "javascriptTestGroups": [
+          93,
+          19
+        ],
+        "pythonTestGroups": [],
+        "metadataSha256": "6a2bd8dbbf300f32158183069462b0b76998d2500987b68fb91c75146a2bc77a",
+        "decodedUtf8JobLogSha256": "eb82ee4d1f8c60217e506b3d0a15a2d4742a25d37f063cc4526ef1da19956225",
+        "decodedUtf8JobLogBytes": 34390
+      }
+    ],
+    "fixedRuntime": {
+      "sha": "e5d4096d3800d21390c143701efd55d638db21ec",
+      "tree": "d55cb7a065cddca52ad8fb0413e5b30626eaac08",
+      "directParent": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+      "portablePreparedLayoutCases": 5,
+      "requiredRuntimeTestFiles": 38,
+      "requiredRuntimeTestCases": 309,
+      "browserCases": 6,
+      "browserViewports": [
+        390,
+        1440
+      ],
+      "screenshotsDecoded": 4,
+      "mode": "controlled-runtime-fixture"
+    },
+    "artifact": {
+      "id": "15980287918",
+      "bytes": 277677,
+      "sha256": "a59970ad402d7a4aedb381f1fddeb08e5431e5f901af7e5bf2176bd54d96ebe3",
+      "metadataAndNativeDigestMatch": true,
+      "crcVerified": true,
+      "memberCount": 6,
+      "jsonCount": 1,
+      "pngCount": 4,
+      "reportSha256": "f22d08c5ebf9d2374ac6d75fd4daf08730d21335919ccb61c505e28d009ce7d3",
+      "nativeBrowserSummaryMatchesReportProjection": true,
+      "preparedLayoutArtifactLogExactlyMatchesTimestampStrippedNativeLog": true,
+      "preparedLayoutLogSha256": "6e46c5ad322df7f3fd6768bf56283d90166770b577699ea442f20a3b84dfdf63"
+    },
+    "browserResults": {
+      "kind": "georgia-local-reader-browser-v1",
+      "passed": true,
+      "cases": 6,
+      "screenshots": 4,
+      "catalogPassed": true,
+      "filterPassed": true,
+      "paginationPassed": true,
+      "sameCityDetailPassed": true,
+      "minimumYearPassed": true,
+      "unknownPreserved": true,
+      "identityPassed": true,
+      "generationPinnedPassed": true,
+      "backNavigationPassed": true,
+      "overflowPassed": true,
+      "ssrBuildPassed": true,
+      "externalRequests": 0,
+      "providerAndFxRequests": 0
+    },
+    "limits": [
+      "Controlled runtime fixture with actual components/readers and Chromium; no production activation or live acceptance claim.",
+      "Native job prints the bounded browser summary, not the full report. Exact artifact runtime/tree pins are separately checked by the successful native binding step and independently here.",
+      "This audit performed only read-only GitHub metadata/log/artifact retrieval and local artifact verification; no new workflow, supplier request, local build or runtime copy."
+    ]
+  },
+  "rootVerification": {
+    "artifactDigestAndSize": true,
+    "crcAllSixMembers": true,
+    "allFourPngDecoded": true,
+    "runtimeTreeAndSha": true,
+    "nativeLogBytesHashesAndTestGroups": true,
+    "portableLogEqualsNativeBlock": true
+  },
+  "productionActivation": false,
+  "productionAcceptance": false,
+  "georgiaRetainedImage": null
+}

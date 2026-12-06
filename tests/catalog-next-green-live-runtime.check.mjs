@@ -1,4 +1,4 @@
-/** Complete observer control-flow regression against the exact B4 SQLite
+/** Complete observer control-flow regression against the exact pinned SQLite
  * reader and public Green API DTO. Browser transport/DOM witnesses below are
  * explicit offline traces, not Chromium or production acceptance evidence.
  * The separate real-component browser gate exercises rendering/hydration. */
@@ -64,7 +64,7 @@ try{
  async function api(url){
   const params=Object.fromEntries(url.searchParams),page=Number(params.page||1),pageSize=Math.min(48,Number(params.pageSize)||24);
   const result=await readGreenCornerSelection(params,false,pageSize);
-  // Same route transformation and serialization as the frozen B4 endpoint.
+  // Same route transformation and serialization as the pinned endpoint.
   // In particular this uses publicGreenOffer, not generic publicOffer.
   return JSON.parse(JSON.stringify({ok:true,items:result.items.map(publicGreenOffer),total:result.total,page,pageSize,
    hasMore:page*pageSize<result.total,generationId:result.preparedGreen.generationId,preparedGreen:result.preparedGreen}));
@@ -72,7 +72,9 @@ try{
  function transport({target,scenario,assetsPerNavigation=42}){
   const trace=[],denied=[],listeners=new Map(),history=[];let current=null,view=null,width=390,routeHandler,contextCount=0,browserClosed=false;
   let pendingBackCommit=null,pendingBackTimer,lastDetailUrl;
+  let filterOpen=false,filterExpanded=false,filterText='',committedYear='',lastNavigation=null,lastNavigationWidth=null;
   const loadedDetails=new Set();
+  const fault=name=>scenario===name||scenario===name+'-'+width;
   const witness=()=>{assert(view,'a real saved reader view must precede DOM observation');return view;};
   const selectedLink=selector=>{
    const id=selector.match(/\/cars\/offer\/(green-\d+)/)?.[1],offer=witness().result?.items.find(row=>row.id===id);
@@ -92,13 +94,16 @@ try{
     if(kind==='catalog')assert(selector.includes(target.generationId));
     if(kind==='link')selectedLink(selector);
     if(kind==='detail')assert(selector.includes(value.offer.id));
+    if(kind==='year-input')assert(width===390?filterOpen:filterExpanded);
     trace.push({kind:'visible',view:kind,width});
    },
    locator(next){return locator(next==='[data-catalog-total]'?'total':next==='h1'?'title':next==='.ac-offer-price-panel'?'price':next.includes('article')?'articles':next,next);},
+   getByRole(role,options){assert.equal(kind,'filter-form');assert.equal(role,'button');assert.deepEqual(options,{name:'Показать автомобили',exact:true});return locator('show-cars');},
    async getAttribute(name){const value=witness();trace.push({kind:'attribute',name,width});
     if(name==='href'){assert.equal(kind,'link');return selectedLink(selector);}
-    if(name==='data-green-manifest')return scenario==='desktop-manifest'&&width===1440?'f'.repeat(64):target.manifestSha256;
-    if(name==='data-catalog-total')return String(value.result.total+(scenario==='desktop-total'&&width===1440?1:0));
+    if(name==='aria-expanded'){assert.equal(kind,'expand-filters');return String(filterExpanded);}
+    if(name==='data-green-manifest')return scenario==='desktop-manifest'&&width===1440||lastNavigationWidth===width&&fault('empty-'+lastNavigation+'-manifest')?'f'.repeat(64):target.manifestSha256;
+    if(name==='data-catalog-total')return String(value.result.total+(scenario==='desktop-total'&&width===1440||lastNavigationWidth===width&&fault('empty-'+lastNavigation+'-total')?1:0));
     if(name==='data-offer-price-rub')return String(value.offer.preparedGreenCalculation.calculation.totalRub+(scenario==='desktop-price'&&width===1440?1:0));
     assert.fail('unplanned DOM attribute '+name);
    },
@@ -106,10 +111,33 @@ try{
     if(kind==='price')return 'Под ключ '+Math.round(value.offer.preparedGreenCalculation.calculation.totalRub).toLocaleString('ru-RU')+' ₽';
     return 'Цена по запросу';
    },
-   async count(){assert.equal(kind,'articles');return witness().result.items.length;},
-   async click(){assert.equal(kind,'link');assert(trace.some(row=>row.kind==='hydrated-link'&&row.width===width));
+   async count(){assert.equal(kind,'articles');return witness().result.items.length+(lastNavigationWidth===width&&fault('empty-'+lastNavigation+'-cards')?1:0);},
+   async fill(value){assert.equal(kind,'year-input');assert.equal(value,'2007');assert(trace.some(row=>row.kind==='hydrated-input'&&row.width===width));
+    assert(width===390?filterOpen:filterExpanded);filterText=value;trace.push({kind:'filter-fill',width});},
+   async press(key){assert.equal(kind,'year-input');assert.equal(width,1440,'mobile must close its actual overlay before applying the query');assert.equal(key,'Enter');return applyFilter();},
+   async click(){
+    if(kind==='open-filters'){assert.equal(width,390);assert.equal(filterOpen,false);filterOpen=true;
+     history.push({url:current,document:false,overlay:true});trace.push({kind:'filter-open',width});return;}
+    if(kind==='expand-filters'){assert.equal(width,1440);filterExpanded=true;trace.push({kind:'filter-expand',width});return;}
+    if(kind==='show-cars'){assert.equal(width,390);assert.equal(filterOpen,true);assert.equal(history.at(-1).overlay,true);
+     // Explicitly model the runtime's normal pointer-blur/close coalescing.
+     // Only the separate Chromium gate can prove its actual event timing.
+     filterOpen=false;history.pop();trace.push({kind:'filter-close',width});return applyFilter();}
+    assert.equal(kind,'link');assert(trace.some(row=>row.kind==='hydrated-link'&&row.width===width));
     const url=new URL(selectedLink(selector),ORIGIN).href;history.push({url,document:false});return navigate(url,'click',{document:false});}
   });
+  async function applyFilter(){
+   assert.equal(filterText,'2007');assert.equal(filterOpen,false);assert(!history.at(-1).overlay);
+   committedYear=fault('empty-filter-no-commit')?'':filterText;
+   const url=new URL(current);url.searchParams.delete('page');if(committedYear)url.searchParams.set('yearTo',committedYear);
+   if(fault('empty-filter-wrong-year'))url.searchParams.set('yearTo','2008');
+   if(fault('empty-filter-wrong-cut'))url.searchParams.set('preparedCut','gen_green_999_1');
+   if(fault('empty-filter-wrong-city'))url.searchParams.set('city','Москва');
+   if(fault('empty-filter-duplicate-cut'))url.searchParams.append('preparedCut',target.generationId);
+   if(fault('empty-filter-extra-query'))url.searchParams.set('unreviewed','1');
+   if(fault('empty-filter-fragment'))url.hash='unreviewed';
+   history.push({url:url.href,document:false});return navigate(url.href,'filter',{document:false});
+  }
   async function request(url,{method='GET',resourceType='script',required=true}={}){
    let disposition=null;
    await routeHandler({request:()=>({url:()=>url,method:()=>method,resourceType:()=>resourceType}),
@@ -129,7 +157,7 @@ try{
    trace.push({kind:'detail-response',width,status});
   }
   async function navigate(url,kind,{document=true}={}){
-   const parsed=new URL(url);trace.push({kind,width,path:parsed.pathname});
+   const parsed=new URL(url);lastNavigation=kind;lastNavigationWidth=width;trace.push({kind,width,path:parsed.pathname});
    if(scenario==='operation-error'&&kind==='back'&&width===1440)throw Error('PRIVATE_OTHER_PLAYWRIGHT_EXCEPTION');
    if(document){
     await request(url,{resourceType:'document'});
@@ -137,14 +165,19 @@ try{
    }else if(kind==='click'&&(!loadedDetails.has(parsed.pathname)||scenario==='desktop-http-failure'&&width===1440)){
     await request(url+'&_rsc=fixture1',{resourceType:'fetch'});
     for(let n=0;n<8;n++)await request(ORIGIN+'/_next/static/chunks/detail-client-'+n+'.js');
-   }else if(kind==='back')await request(url+'&_rsc=fixture1',{resourceType:'fetch'});
+   }else if(kind==='back'||kind==='filter')await request(url+'&_rsc=fixture1',{resourceType:'fetch'});
    // An unexpected asset cascade must still hit the unchanged site fence,
    // even when normal customer navigation avoids full document reloads.
    if(scenario==='site-budget'&&kind==='back'&&width===1440)
     for(let n=0;n<260;n++)await request(ORIGIN+'/_next/static/chunks/back-cascade-'+n+'.js');
    if(scenario==='late-detail-http-failure'&&kind==='back'&&width===1440)detailResponse(lastDetailUrl,{late:true});
    current=url;
-   if(parsed.pathname==='/cars/green')view={kind:'catalog',result:await api(parsed)};
+   if(parsed.pathname==='/cars/green'){
+    // Faulted URL ownership must reach the observer predicate; it cannot make
+    // the real reader consume a foreign generation during this offline test.
+    const readerUrl=new URL(parsed);readerUrl.searchParams.set('preparedCut',target.generationId);
+    view={kind:'catalog',result:await api(readerUrl)};
+   }
    else{
     const id=parsed.pathname.match(/^\/cars\/offer\/(green-\d+)(?:\/|$)/)?.[1],result=await reader.readLocalGreenOffer(id,parsed.searchParams.get('city'),parsed.searchParams.get('preparedCut'));
     assert(result?.offer);view={kind:'detail',offer:result.offer};
@@ -156,10 +189,14 @@ try{
   }
   const page={setDefaultTimeout(value){assert.equal(value,20000);},setDefaultNavigationTimeout(value){assert.equal(value,45000);},
    on(name,fn){assert(['pageerror','response'].includes(name));listeners.set(name,fn);},url:()=>current,
-   locator(selector){return locator(selector.includes('a[data-intent-prefetch')?'link':selector.startsWith('[data-green-generation')?'catalog':selector.startsWith('main[')?'detail':selector,selector);},
-   async goto(url){history.push({url,document:true});return navigate(url,'goto');},
+   locator(selector){return locator(selector.includes('a[data-intent-prefetch')?'link':selector.startsWith('[data-green-generation')?'catalog':selector.startsWith('main[')?'detail'
+    :selector.includes('input[aria-label="Год: до"]')?'year-input':selector.includes('button[aria-label="Открыть фильтры"]')?'open-filters'
+    :selector.includes('button[aria-label="Расширенные фильтры"]')?'expand-filters':selector.startsWith('form')?'filter-form':selector,selector);},
+   async goto(url){assert.equal(history.length,0,'only the first catalog may use a full page.goto');history.push({url,document:true});return navigate(url,'goto');},
    async goBack(){
     assert(history.length>=2);const departure=history.pop(),previous=current,response=await navigate(history.at(-1).url,'back',{document:departure.document});
+    committedYear='';filterText='';
+    if(fault('empty-back-filter-stuck'))current=previous;
     // Model a traversal whose navigation promise settles before the browser
     // publishes its final URL. The commit is independent of any observer wait.
     if(scenario===(width===390?'mobile-back-url-pending':'desktop-back-url-pending')){
@@ -185,13 +222,28 @@ try{
     if(!predicate(new URL(current)))throw Error('PRIVATE_WRONG_HISTORY_WAIT_TIMEOUT');
    },
    async waitForFunction(predicate,selector,{timeout}){
-    assert(Number.isFinite(timeout)&&timeout>0&&timeout<=20000);selectedLink(selector);
+    assert(Number.isFinite(timeout)&&timeout>0&&timeout<=20000);
     const previous=globalThis.document;
     try{
-     globalThis.document={querySelector:value=>{assert.equal(value,selector);return {'__reactProps$fixture':scenario==='unhydrated-link'?{}:{onClick(){}}};}};
-     if(!predicate(selector))throw Error('PRIVATE_LINK_HYDRATION_TIMEOUT');
+     if(typeof selector==='object'){
+      assert.deepEqual(selector,{selector:'form.ac-catalog-filter-panel',yearTo:lastNavigation==='filter'?'2007':''});
+      globalThis.document={querySelector:value=>{assert.equal(value,selector.selector);return {
+       getAttribute:name=>{assert.equal(name,'aria-busy');return fault('empty-'+lastNavigation+'-pending')?'true':'false';},
+       querySelector:value=>{assert.equal(value,'input[name="yearTo"]');return {value:fault('empty-'+lastNavigation+'-stale-value')?'2008':committedYear};}
+      };}};
+      if(!predicate(selector))throw Error('PRIVATE_FILTER_ACK_TIMEOUT');
+      trace.push({kind:'filter-ack',width,yearTo:selector.yearTo});
+     }else if(selector.includes('input[aria-label="Год: до"]')){
+      globalThis.document={querySelector:value=>{assert.equal(value,selector);return {'__reactProps$fixture':fault('empty-unhydrated-input')?{}:{onChange(){},onBlur(){}}};}};
+      if(!predicate(selector))throw Error('PRIVATE_INPUT_HYDRATION_TIMEOUT');
+      trace.push({kind:'hydrated-input',width});
+     }else{
+      selectedLink(selector);
+      globalThis.document={querySelector:value=>{assert.equal(value,selector);return {'__reactProps$fixture':scenario==='unhydrated-link'?{}:{onClick(){}}};}};
+      if(!predicate(selector))throw Error('PRIVATE_LINK_HYDRATION_TIMEOUT');
+      trace.push({kind:'hydrated-link',width});
+     }
     }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
-    trace.push({kind:'hydrated-link',width});
    },
    async evaluate(){trace.push({kind:'overflow',width});return true;},
    async setViewportSize(value){assert.deepEqual(value,{width:1440,height:1000});assert.equal(witness().kind,'catalog');
@@ -240,19 +292,27 @@ try{
     assert.equal(report.backNavigationPassed,false);assert.equal(report.identityPassed,false);
    }
    if(scenario.startsWith('link-')||scenario==='unhydrated-link')assert.equal(report.detailClickAttempts,0);
+   if(scenario.startsWith('empty-back-'))assert.equal(driver.trace.filter(row=>row.kind==='back').length,scenario.endsWith('-390')?1:2,'wrong empty history never triggers an extra Back');
+   if(scenario.startsWith('empty-unhydrated-input'))assert.equal(driver.trace.filter(row=>row.kind==='filter-fill').length,scenario.endsWith('-390')?0:1);
   }
   else{
    const populated=saved.manifest.rows!==0;
-   assert.equal(report.passed,true);assert.equal(report.siteRequests,populated?assetsPerNavigation+18:6+5*(1+assetsPerNavigation));assert.equal(report.apiRequests,6);
-   assert.equal(report.browserRequests.document,populated?1:5);
+   assert.equal(report.passed,true);assert.equal(report.siteRequests,assetsPerNavigation+(populated?18:11));assert.equal(report.apiRequests,6);
+   assert.equal(report.browserRequests.document,1);
    assert.equal(report.detailClickAttempts,populated?2:0);assert.equal(report.detailHttpResponses,populated?1:0);
    assert.equal(report.detailHttpFailures,0);
    assert.equal(report.catalogPage,scenario==='page-two-priced'?2:1);
    if(scenario==='page-two-priced')assert.equal(report.detailCase,'priced');
-   const navigation=driver.trace.filter(row=>['goto','click','back','resize'].includes(row.kind));
-   assert.deepEqual(navigation.map(row=>[row.kind,row.width]),[['goto',390],[populated?'click':'goto',390],['back',390],['resize',1440],[populated?'click':'goto',1440],['back',1440]]);
-   assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-catalog-total').map(row=>row.width),[390,1440]);
-   assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-green-manifest').map(row=>row.width),[390,1440]);
+   const navigation=driver.trace.filter(row=>['goto','click','filter','back','resize'].includes(row.kind));
+   assert.deepEqual(navigation.map(row=>[row.kind,row.width]),[['goto',390],[populated?'click':'filter',390],['back',390],['resize',1440],[populated?'click':'filter',1440],['back',1440]]);
+   const catalogObservations=populated?[390,390,1440,1440]:[390,390,390,1440,1440,1440];
+   assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-catalog-total').map(row=>row.width),catalogObservations);
+   assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-green-manifest').map(row=>row.width),catalogObservations);
+   if(!populated){
+    assert.deepEqual(driver.trace.filter(row=>row.kind==='filter-ack').map(row=>[row.width,row.yearTo]),[[390,'2007'],[390,''],[1440,'2007'],[1440,'']]);
+    assert.deepEqual(driver.trace.filter(row=>['filter-open','filter-fill','filter-close','filter-expand','filter'].includes(row.kind)).map(row=>[row.kind,row.width]),
+     [['filter-open',390],['filter-fill',390],['filter-close',390],['filter',390],['filter-expand',1440],['filter-fill',1440],['filter',1440]]);
+   }
    assert.deepEqual(driver.trace.filter(row=>row.kind==='overflow').map(row=>row.width),[390,1440]);
    assert.equal(report.backNavigationPassed,true);assert.equal(report.generationPinnedPassed,true);assert.equal(report.emptyComplete,saved.manifest.rows===0);
    assert.equal(report.sameCityDetailPassed,saved.manifest.rows===0?null:true);
@@ -271,13 +331,23 @@ print('passed')
   cases.push({scenario,passed:true,rows:saved.manifest.rows,syntheticAssetsPerDocument:assetsPerNavigation,apiRequests:report.apiRequests,siteRequests:report.siteRequests,
    catalogPage:report.catalogPage,detailClickAttempts:report.detailClickAttempts,detailHttpResponses:report.detailHttpResponses,
    detailHttpFailures:report.detailHttpFailures,browserRequests:report.browserRequests,
-   navigation:driver.trace.filter(row=>['goto','click','back','resize'].includes(row.kind)),failureDiagnostic:report.failureDiagnostic??null});
+   navigation:driver.trace.filter(row=>['goto','click','filter','back','resize'].includes(row.kind)),failureDiagnostic:report.failureDiagnostic??null});
   return report;
  }
  // Synthetic asset pressure, not a measurement of production asset count:
  // the former five full document loads exceed the existing 256-site fence.
  await runCase('asset-pressure',{assetsPerNavigation:52});
  await runCase('priced');await runCase('empty',{saved:empty});await runCase('page-two-priced',{saved:pageTwo});
+ await runCase('empty-asset-pressure',{saved:empty,assetsPerNavigation:52});
+ for(const width of [390,1440]){
+  await runCase('empty-unhydrated-input-'+width,{saved:empty,errorCode:'green_local_live_operation_failed'});
+  for(const failure of ['no-commit','wrong-year','wrong-cut','wrong-city','duplicate-cut','extra-query','fragment','pending','stale-value'])
+   await runCase('empty-filter-'+failure+'-'+width,{saved:empty,errorCode:'green_local_live_filter'});
+  for(const stage of ['filter','back'])for(const [failure,errorCode]of [['manifest','green_local_live_catalog_cut'],['total','green_local_live_catalog_count'],['cards','green_local_live_catalog_count']])
+   await runCase('empty-'+stage+'-'+failure+'-'+width,{saved:empty,errorCode});
+  for(const failure of ['filter-stuck','pending','stale-value'])
+   await runCase('empty-back-'+failure+'-'+width,{saved:empty,errorCode:'green_local_live_back'});
+ }
  await runCase('mobile-back-url-pending');await runCase('desktop-back-url-pending');
  for(const scenario of ['desktop-back-detail','desktop-back-canonical-detail','desktop-back-wrong-cut','desktop-back-foreign-origin','desktop-back-wrong-city','desktop-back-wrong-page'])
   await runCase(scenario,{errorCode:'green_local_live_back'});

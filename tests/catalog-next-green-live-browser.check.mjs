@@ -170,6 +170,7 @@ async function observe(origin,target,name){
     city:city===null?null:city===CITY?'expected':'other',preparedCut:cut===null?null:cut===target.generationId?'expected':'other',
     market:['japan','green'].includes(url.searchParams.get('market'))?url.searchParams.get('market'):null,
     stock:url.searchParams.get('stock')==='green'?'green':null,
+    yearTo:url.searchParams.get('yearTo')===null?null:url.searchParams.get('yearTo')==='2007'?'2007':'other',
     page:url.searchParams.get('page')===null?null:['1','2'].includes(url.searchParams.get('page'))?url.searchParams.get('page'):'other'};}catch{return {path:'invalid'};}};
   const trace={contexts:0,pages:0,initialViewport:null,resizes:[],goto:[],backs:0,continued:0,documents:0,assets:0,apis:0,
     observerJsonRequests:0,logicalRequestBreakdown:{document:0,static:0,rsc:0,api:0,other:0},
@@ -248,7 +249,7 @@ async function observe(origin,target,name){
     assert.equal(trace.contexts,1);assert.equal(trace.pages,1);assert.equal(trace.backs,2);assert.equal(trace.webSocketFences,1);
     assert.deepEqual(trace.initialViewport,{width:390,height:1000});assert.deepEqual(trace.resizes,[{width:1440,height:1000}]);
     const populated=name!=='empty';
-    assert.equal(trace.goto.length,populated?1:3);assert.deepEqual(trace.goto.map(row=>row.width),populated?[390]:[390,390,1440]);
+    assert.equal(trace.goto.length,1);assert.deepEqual(trace.goto.map(row=>row.width),[390]);
     assert.equal(result.detailClickAttempts,populated?2:0);assert.equal(result.detailHttpFailures,0);
     if(populated){need(result.detailHttpResponses>=1,'detail_http_evidence');assert.equal(trace.documents,1,'real Next Link and Back must preserve the document');}
     need(result.siteRequests<=256&&result.apiRequests<=32&&result.elapsedMs<=240000,'observer_bounds');

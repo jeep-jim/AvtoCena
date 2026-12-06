@@ -1,4 +1,4 @@
-/** Complete observer control-flow regression against the exact C3 SQLite
+/** Complete observer control-flow regression against the exact C4 SQLite
  * reader and public Georgia API DTO. Browser transport/DOM witnesses below are
  * explicit offline traces, not Chromium or production acceptance evidence.
  * The separate real-component browser gate exercises rendering/hydration. */
@@ -21,7 +21,7 @@ execFileSync('/usr/bin/git',['diff','--quiet','HEAD','--'],{cwd:runtimeRoot});
 const runtimeFile=name=>pathToFileURL(path.join(runtimeRoot,name)).href,hash=value=>createHash('sha256').update(value).digest('hex');
 const ORIGIN='https://avtocena.com',CITY='Красноярск',KEY=Symbol.for('avtocena.georgia.live.offline-trace.v1');
 const previousRoot=process.env.CATALOG_GEORGIA_LOCAL_ROOT,previousDirectory=process.cwd(),previousFetch=globalThis.fetch;
-const cleanups=[],cases=[];let reader,storage,previousRead,mutableReads=0,networkRequests=0;
+const cleanups=[],cases=[];let reader,storage,previousRead,previousReadMeta,mutableReads=0,networkRequests=0;
 const directory=await fs.mkdtemp(path.join(process.env.RUNNER_TEMP||os.tmpdir(),'georgia-live-runtime-flow-'));
 await fs.chmod(directory,0o700);cleanups.push(()=>fs.rm(directory,{recursive:true,force:true}));
 try{
@@ -34,8 +34,8 @@ try{
  const {offerCardPath}=await import(runtimeFile('apps/web/lib/catalog/offer-url.ts'));
  cleanups.push(()=>resetCatalogReadCachesForTests());
  const {getJsonStorage}=await import(runtimeFile('apps/web/lib/data.ts'));
- storage=getJsonStorage();previousRead=storage.readJson;
- storage.readJson=async()=>{mutableReads++;throw Error('georgia_live_runtime_mutable_read_forbidden');};
+ storage=getJsonStorage();previousRead=storage.readJson;previousReadMeta=storage.readJsonWithMeta;
+ storage.readJson=storage.readJsonWithMeta=async()=>{mutableReads++;throw Error('georgia_live_runtime_mutable_read_forbidden');};
  globalThis.fetch=async()=>{networkRequests++;throw Error('georgia_live_runtime_network_forbidden');};
  const full=await fixture.writeGeorgiaFixtureGeneration({after:fn=>cleanups.push(fn)},
   {root:path.join(directory,'full'),count:130,fractionalRub:0.4});
@@ -53,7 +53,7 @@ try{
   assert(result);
   if(scenario==='page-two-priced'){
    // This branch is an explicit synthetic DTO pagination permutation. The
-   // actual C3 writer sorts calculated rows first, so this order is not claimed
+   // actual C4 writer sorts calculated rows first, so this order is not claimed
    // as current runtime behavior. Every row/price still comes from that reader;
    // the generation, query index and native ordering are never changed.
    const all=[];
@@ -66,7 +66,7 @@ try{
    const ordered=[...all.filter(unpriced),...all.filter(row=>!unpriced(row))];
    const offset=(result.page-1)*result.pageSize;result={...result,items:ordered.slice(offset,offset+result.pageSize)};
   }
-  // Exact frozen C3 route transformation, including sourceId removal and the
+  // Exact frozen C4 route transformation, including sourceId removal and the
   // JSON boundary. Identity must still pass the observer's stable-ID proof.
   const response=JSON.parse(JSON.stringify({ok:true,...result,items:result.items.map(publicOffer)}));
   assert(response.items.every(row=>!Object.hasOwn(row,'sourceId')&&!Object.hasOwn(row,'operational')));
@@ -81,7 +81,9 @@ try{
  }
  function transport({target,scenario,assetsPerNavigation=42}){
   const trace=[],denied=[],listeners=new Map(),history=[];let current=null,view=null,width=390,routeHandler,contextCount=0,browserClosed=false;
-  let pendingBackCommit=null,pendingBackTimer,lastDetailUrl;
+  let pendingBackCommit=null,pendingBackTimer,lastDetailUrl,lastNavigationKind,lastNavigationWidth;
+  let mobileOpen=false,expanded=false,yearText='',acknowledgedYear='';
+  const emptyFault=name=>scenario===name||scenario==='desktop-'+name&&width===1440;
   const loadedDetails=new Set();
   const witness=()=>{assert(view,'a real saved reader view must precede DOM observation');return view;};
   const selectedLink=selector=>{
@@ -100,7 +102,11 @@ try{
   };
   const locator=(kind,selector='')=>({
    first(){return this;},
-   async waitFor({state}){assert.equal(state,'visible');const value=witness();
+   async waitFor({state}){
+    if(state==='hidden'){assert.equal(kind,'mobile-form');assert.equal(mobileOpen,false);trace.push({kind:'filter-hidden',width});return;}
+    assert.equal(state,'visible');const value=witness();
+    if(kind==='year-input')assert(width===390?mobileOpen:expanded,'year input must be exposed through the real controls');
+    if(kind==='mobile-form')assert(mobileOpen);
     assert.equal(kind==='catalog'||kind==='link'?value.kind==='catalog':kind==='detail'?value.kind==='detail':true,true);
     if(kind==='catalog')assert(selector.includes(target.generationId));
     if(kind==='link')selectedLink(selector);
@@ -108,10 +114,16 @@ try{
     trace.push({kind:'visible',view:kind,width});
    },
    locator(next){return locator(next==='[data-catalog-result-count]'?'total':next==='h1'?'title':next==='.ac-offer-price-panel'?'price-panel':next==='.ac-price'?'primary-price':next.includes('article')?'articles':next,next);},
+   getByRole(role,options){assert.equal(kind,'mobile-form');assert.equal(role,'button');assert.deepEqual(options,{name:'Показать автомобили',exact:true});return locator('apply-filter');},
    async getAttribute(name){const value=witness();trace.push({kind:'attribute',name,width});
     if(name==='href'){assert.equal(kind,'link');return selectedLink(selector);}
-    if(name==='data-georgia-manifest')return scenario==='desktop-manifest'&&width===1440?'f'.repeat(64):target.manifestSha256;
-    if(name==='data-catalog-result-count')return String(value.result.total+(scenario==='desktop-total'&&width===1440?1:0));
+    if(name==='aria-expanded'){assert.equal(kind,'advanced-toggle');return String(expanded);}
+    if(name==='data-georgia-manifest')return scenario==='desktop-manifest'&&width===1440
+     ||emptyFault('empty-filter-manifest')&&lastNavigationKind==='filter'&&lastNavigationWidth===width
+     ||emptyFault('empty-back-manifest')&&lastNavigationKind==='back'&&lastNavigationWidth===width?'f'.repeat(64):target.manifestSha256;
+    if(name==='data-catalog-result-count')return String(value.result.total+(scenario==='desktop-total'&&width===1440
+     ||emptyFault('empty-filter-total')&&lastNavigationKind==='filter'&&lastNavigationWidth===width
+     ||emptyFault('empty-back-total')&&lastNavigationKind==='back'&&lastNavigationWidth===width?1:0));
     if(name==='data-prepared-georgia-generation')return scenario==='desktop-detail-generation'&&width===1440?'gen_georgia_999_1':value.offer.preparedGeorgiaSelection.generationId;
     if(name==='data-offer-price-rub'){const price=priceWitness(value.offer);return price.rub===null?null:String(price.rub+(scenario==='desktop-price'&&width===1440?1:0));}
     assert.fail('unplanned DOM attribute '+name);
@@ -121,10 +133,39 @@ try{
     if(kind==='price-panel')return priceWitness(value.offer).panel+'\n'+priceWitness(value.offer).text;
     assert.fail('unplanned DOM text '+kind);
    },
-   async count(){if(kind==='price-panel'||kind==='primary-price')return 1;assert.equal(kind,'articles');return witness().result.items.length;},
-   async click(){assert.equal(kind,'link');assert(trace.some(row=>row.kind==='hydrated-link'&&row.width===width));
+   async count(){if(kind==='price-panel'||kind==='primary-price')return 1;assert.equal(kind,'articles');
+    if(emptyFault('empty-filter-cards')&&lastNavigationKind==='filter'&&lastNavigationWidth===width||emptyFault('empty-back-cards')&&lastNavigationKind==='back'&&lastNavigationWidth===width)return 1;
+    return witness().result.items.length;},
+   async fill(value){assert.equal(kind,'year-input');assert.equal(value,'2015');assert(trace.some(row=>row.kind==='hydrated-filter'&&row.width===width));yearText=value;trace.push({kind:'filter-fill',width,value});},
+   async press(key){assert.equal(kind,'year-input');assert.equal(width,1440);assert.equal(key,'Enter');return commitFilter('enter');},
+   async click(){
+    if(kind==='open-filter'){assert.equal(width,390);assert.equal(mobileOpen,false);mobileOpen=true;history.push({url:current,document:false,overlay:true});trace.push({kind:'filter-open',width});return;}
+    if(kind==='advanced-toggle'){assert.equal(width,1440);expanded=!expanded;trace.push({kind:'filter-expand',width});return;}
+    if(kind==='apply-filter')return commitFilter('pointer-blur-close');
+    assert.equal(kind,'link');assert(trace.some(row=>row.kind==='hydrated-link'&&row.width===width));
     const url=new URL(selectedLink(selector),ORIGIN).href;history.push({url,document:false});return navigate(url,'click',{document:false});}
+
   });
+  async function commitFilter(action){
+   assert.equal(yearText,'2015');
+   if(width===390){
+    assert.equal(action,'pointer-blur-close');assert.equal(mobileOpen,true);
+    const overlay=history.pop();assert.equal(overlay.overlay,true);assert.equal(overlay.url,current);
+    mobileOpen=false;trace.push({kind:'filter-close',width,action});
+   }else{assert.equal(action,'enter');assert.equal(mobileOpen,false);}
+   if(emptyFault('empty-input-no-commit'))return;
+   const prior=new URL(current),url=new URL('/cars/georgia',ORIGIN);
+   url.searchParams.set('city',prior.searchParams.get('city'));url.searchParams.set('preparedCut',target.generationId);url.searchParams.set('yearTo','2015');
+   history.push({url:url.href,document:false});await navigate(url.href,'filter',{document:false});
+   const changed=new URL(current);
+   if(emptyFault('empty-filter-wrong-year'))changed.searchParams.set('yearTo','2014');
+   if(emptyFault('empty-filter-wrong-cut'))changed.searchParams.set('preparedCut','gen_georgia_999_1');
+   if(emptyFault('empty-filter-wrong-city'))changed.searchParams.set('city','Москва');
+   if(emptyFault('empty-filter-duplicate-cut'))changed.searchParams.append('preparedCut',target.generationId);
+   if(emptyFault('empty-filter-unexpected-key'))changed.searchParams.set('scenario','forbidden');
+   if(emptyFault('empty-filter-foreign-origin'))changed.hostname='foreign.invalid';
+   current=changed.href;
+  }
   async function request(url,{method='GET',resourceType='script',required=true}={}){
    let disposition=null;
    await routeHandler({request:()=>({url:()=>url,method:()=>method,resourceType:()=>resourceType}),
@@ -144,7 +185,7 @@ try{
    trace.push({kind:'detail-response',width,status});
   }
   async function navigate(url,kind,{document=true}={}){
-   const parsed=new URL(url);trace.push({kind,width,path:parsed.pathname});
+   const parsed=new URL(url);lastNavigationKind=kind;lastNavigationWidth=width;trace.push({kind,width,path:parsed.pathname,yearTo:parsed.searchParams.get('yearTo')});
    if(scenario==='operation-error'&&kind==='back'&&width===1440)throw Error('PRIVATE_OTHER_PLAYWRIGHT_EXCEPTION');
    if(document){
     await request(url,{resourceType:'document'});
@@ -152,12 +193,12 @@ try{
    }else if(kind==='click'&&(!loadedDetails.has(parsed.pathname)||scenario==='desktop-http-failure'&&width===1440)){
     await request(url+'&_rsc=fixture1',{resourceType:'fetch'});
     for(let n=0;n<8;n++)await request(ORIGIN+'/_next/static/chunks/detail-client-'+n+'.js');
-   }else if(kind==='back')await request(url+'&_rsc=fixture1',{resourceType:'fetch'});
+   }else if(kind==='back'||kind==='filter')await request(url+'&_rsc=fixture1',{resourceType:'fetch'});
    if(scenario==='site-budget'&&kind==='back'&&width===1440)
     for(let n=0;n<260;n++)await request(ORIGIN+'/_next/static/chunks/back-cascade-'+n+'.js');
    if(scenario==='late-detail-http-failure'&&kind==='back'&&width===1440)detailResponse(lastDetailUrl,{late:true});
    current=url;
-   if(parsed.pathname==='/cars/georgia')view={kind:'catalog',result:await api(parsed,scenario)};
+   if(parsed.pathname==='/cars/georgia'){view={kind:'catalog',result:await api(parsed,scenario)};acknowledgedYear=parsed.searchParams.get('yearTo')||'';yearText=acknowledgedYear;}
    else{
     const id=parsed.pathname.match(/^\/cars\/offer\/([a-f0-9]{24})(?:\/|$)/)?.[1],result=await reader.readLocalGeorgiaOffer(id,parsed.searchParams.get('city'),parsed.searchParams.get('preparedCut'));
     assert(result?.offer);view={kind:'detail',offer:result.offer};
@@ -169,18 +210,21 @@ try{
   }
   const page={setDefaultTimeout(value){assert.equal(value,20000);},setDefaultNavigationTimeout(value){assert.equal(value,45000);},
    on(name,fn){assert(['pageerror','response'].includes(name));listeners.set(name,fn);},url:()=>current,
-   locator(selector){return locator(selector.includes('a[data-intent-prefetch')?'link':selector.startsWith('[data-georgia-generation')?'catalog':selector.startsWith('main[')?'detail':selector,selector);},
-   async goto(url){history.push({url,document:true});return navigate(url,'goto');},
+   locator(selector){return locator(selector.includes('a[data-intent-prefetch')?'link':selector.startsWith('[data-georgia-generation')?'catalog':selector.startsWith('main[')?'detail'
+    :selector.includes('input[aria-label="Год: до"]')?'year-input':selector.includes('button[aria-label="Открыть фильтры"]')?'open-filter'
+    :selector.includes('button[aria-label="Расширенные фильтры"]')?'advanced-toggle':selector==='form[role="dialog"][aria-label="Фильтры каталога"]'?'mobile-form':selector,selector);},
+   async goto(url){assert.equal(current,null,'only the first catalog may use page.goto; empty filtering must use its real UI');history.push({url,document:true});return navigate(url,'goto');},
    async goBack(){
     assert(history.length>=2);const departure=history.pop(),previous=current,response=await navigate(history.at(-1).url,'back',{document:departure.document});
     // Model a traversal whose navigation promise settles before the browser
     // publishes its final URL. The commit is independent of any observer wait.
-    if(scenario===(width===390?'mobile-back-url-pending':'desktop-back-url-pending')){
+    if([width===390?'mobile-back-url-pending':'desktop-back-url-pending','empty-'+(width===390?'mobile-back-url-pending':'desktop-back-url-pending')].includes(scenario)){
      const destination=current;current=previous;
      pendingBackCommit=new Promise(resolve=>{pendingBackTimer=setTimeout(()=>{
       current=destination;trace.push({kind:'back-url-committed',width});resolve();
      },0);});
     }
+    if(emptyFault('empty-back-year-retained')){const wrong=new URL(current);wrong.searchParams.set('yearTo','2015');current=wrong.href;}
     if(width===1440){
      if(scenario==='desktop-back-detail')current=previous;
      if(scenario==='desktop-back-canonical-detail'){const wrong=new URL(previous);wrong.pathname+='/toyota-camry-2018';current=wrong.href;}
@@ -198,9 +242,24 @@ try{
     if(!predicate(new URL(current)))throw Error('PRIVATE_WRONG_HISTORY_WAIT_TIMEOUT');
    },
    async waitForFunction(predicate,selector,{timeout}){
-    assert(Number.isFinite(timeout)&&timeout>0&&timeout<=20000);selectedLink(selector);
+    assert(Number.isFinite(timeout)&&timeout>0&&timeout<=20000);
     const previous=globalThis.document;
     try{
+     if(selector&&typeof selector==='object'){
+      assert.deepEqual(Object.keys(selector).sort(),['selector','yearTo']);assert.equal(selector.selector,'form.ac-catalog-filter-panel');assert(['','2015'].includes(selector.yearTo));
+      const phase=lastNavigationKind==='filter'?'filter':'back';
+      const busy=emptyFault('empty-'+phase+'-unacknowledged');
+      const value=emptyFault('empty-'+phase+'-stale-year')?(phase==='filter'?'':'2015'):acknowledgedYear;
+      globalThis.document={querySelector:query=>{assert.equal(query,selector.selector);return {getAttribute:name=>{assert.equal(name,'aria-busy');return busy?'true':'false';},querySelector:query=>{assert.equal(query,'input[name="yearTo"]');return {value};}};}};
+      if(!predicate(selector))throw Error('PRIVATE_FILTER_ACK_TIMEOUT');
+      trace.push({kind:'filter-ack',width,yearTo:selector.yearTo});return;
+     }
+     if(selector.includes('input[aria-label="Год: до"]')){
+      globalThis.document={querySelector:value=>{assert.equal(value,selector);return {'__reactProps$fixture':emptyFault('empty-unhydrated-input')?{}:{onChange(){},onBlur(){}}};}};
+      if(!predicate(selector))throw Error('PRIVATE_FILTER_HYDRATION_TIMEOUT');
+      trace.push({kind:'hydrated-filter',width});return;
+     }
+     selectedLink(selector);
      globalThis.document={querySelector:value=>{assert.equal(value,selector);return {'__reactProps$fixture':scenario==='unhydrated-link'?{}:{onClick(){}}};}};
      if(!predicate(selector))throw Error('PRIVATE_LINK_HYDRATION_TIMEOUT');
     }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
@@ -239,6 +298,7 @@ try{
   const fetcher=async(url,options)=>{
    assert.equal(url.origin,ORIGIN);assert.equal(options.method,'GET');assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');
    assert.equal(options.cache,'no-store');assert(options.signal instanceof AbortSignal);
+   if(saved.manifest.rows===0&&url.searchParams.has('yearTo'))assert.equal(url.searchParams.get('yearTo'),'2015');
    const body=url.pathname==='/api/health'?{ok:true,releaseSha:oracle.runtimeSha,calculationVersion:'4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'}:await api(url,scenario);
    assert(['/api/health','/api/catalog/georgia'].includes(url.pathname));
    return new Response(JSON.stringify(body),{headers:{'content-type':'application/json','x-avtocena-georgia-generation':target.generationId,
@@ -251,7 +311,7 @@ try{
   assert.equal(driver.contexts(),1);assert.equal(driver.trace.filter(row=>row.kind==='page').length,1);assert.equal(driver.closed(),true);
   assert.doesNotMatch(JSON.stringify(report),/PRIVATE_|supplier\.invalid/);
   if(errorCode){assert.equal(report.passed,false);assert.equal(report.failureDiagnostic.errorCode,errorCode);
-   if(scenario.startsWith('desktop-back-')){
+   if(scenario.startsWith('desktop-back-')||scenario.startsWith('desktop-empty-back-')){
     assert.equal(driver.trace.filter(row=>row.kind==='back').length,2,'wrong history never triggers an extra Back');
     assert.equal(report.backNavigationPassed,false);assert.equal(report.identityPassed,false);
    }
@@ -259,16 +319,23 @@ try{
   }
   else{
    const populated=saved.manifest.rows!==0;
-   assert.equal(report.passed,true);assert.equal(report.siteRequests,populated?assetsPerNavigation+18:6+5*(1+assetsPerNavigation));assert.equal(report.apiRequests,6);
-   assert.equal(report.browserRequests.document,populated?1:5);
+   assert.equal(report.passed,true);assert.equal(report.siteRequests,populated?assetsPerNavigation+18:assetsPerNavigation+11);assert.equal(report.apiRequests,6);
+   assert.equal(report.browserRequests.document,1);
    assert.equal(report.detailClickAttempts,populated?2:0);assert.equal(report.detailHttpResponses,populated?1:0);
    assert.equal(report.detailHttpFailures,0);
    assert.equal(report.catalogPage,scenario==='page-two-priced'?2:1);
    if(scenario==='page-two-priced')assert.equal(report.detailCase,'priced');
-   const navigation=driver.trace.filter(row=>['goto','click','back','resize'].includes(row.kind));
-   assert.deepEqual(navigation.map(row=>[row.kind,row.width]),[['goto',390],[populated?'click':'goto',390],['back',390],['resize',1440],[populated?'click':'goto',1440],['back',1440]]);
-   assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-catalog-result-count').map(row=>row.width),[390,1440]);
-   assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-georgia-manifest').map(row=>row.width),[390,1440]);
+   const navigation=driver.trace.filter(row=>['goto','click','filter','back','resize'].includes(row.kind));
+   assert.deepEqual(navigation.map(row=>[row.kind,row.width]),[['goto',390],[populated?'click':'filter',390],['back',390],['resize',1440],[populated?'click':'filter',1440],['back',1440]]);
+   const observations=populated?[390,390,1440,1440]:[390,390,390,1440,1440,1440];
+   assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-catalog-result-count').map(row=>row.width),observations);
+   assert.deepEqual(driver.trace.filter(row=>row.kind==='attribute'&&row.name==='data-georgia-manifest').map(row=>row.width),observations);
+   if(!populated){
+    assert.deepEqual(driver.trace.filter(row=>row.kind==='filter-ack').map(row=>[row.width,row.yearTo]),[[390,'2015'],[390,''],[1440,'2015'],[1440,'']]);
+    assert.equal(driver.trace.filter(row=>row.kind==='filter-close').length,1);
+    assert.equal(driver.trace.filter(row=>row.kind==='filter-fill').length,2);
+    assert.equal(navigation.filter(row=>row.kind==='back'&&row.yearTo===null).length,2);
+   }
    assert.deepEqual(driver.trace.filter(row=>row.kind==='overflow').map(row=>row.width),[390,1440]);
    assert.equal(report.backNavigationPassed,true);assert.equal(report.generationPinnedPassed,true);assert.equal(report.emptyComplete,saved.manifest.rows===0);
    assert.equal(report.sameCityDetailPassed,saved.manifest.rows===0?null:true);
@@ -289,13 +356,24 @@ print('passed')
   cases.push({scenario,passed:true,rows:saved.manifest.rows,syntheticPaginationPermutation:scenario==='page-two-priced',syntheticAssetsPerDocument:assetsPerNavigation,apiRequests:report.apiRequests,siteRequests:report.siteRequests,
    catalogPage:report.catalogPage,detailClickAttempts:report.detailClickAttempts,detailHttpResponses:report.detailHttpResponses,
    detailHttpFailures:report.detailHttpFailures,browserRequests:report.browserRequests,
-   navigation:driver.trace.filter(row=>['goto','click','back','resize'].includes(row.kind)),failureDiagnostic:report.failureDiagnostic??null});
+   navigation:driver.trace.filter(row=>['goto','click','filter','back','resize'].includes(row.kind)),failureDiagnostic:report.failureDiagnostic??null});
   return report;
  }
  // Explicit synthetic pressure: the former five full document navigations
  // exceed the unchanged site fence. This is not a production request count.
  await runCase('asset-pressure',{assetsPerNavigation:52});
  await runCase('priced');await runCase('empty',{saved:empty});await runCase('page-two-priced');
+ await runCase('empty-asset-pressure',{saved:empty,assetsPerNavigation:52});
+ await runCase('empty-mobile-back-url-pending',{saved:empty});await runCase('empty-desktop-back-url-pending',{saved:empty});
+ const emptyFailures=[
+  ...['empty-input-no-commit','empty-filter-wrong-year','empty-filter-wrong-cut','empty-filter-wrong-city','empty-filter-duplicate-cut','empty-filter-unexpected-key','empty-filter-foreign-origin',
+   'empty-filter-unacknowledged','empty-filter-stale-year'].map(scenario=>[scenario,'georgia_local_live_filter']),
+  ['empty-unhydrated-input','georgia_local_live_operation_failed'],
+  ...['empty-back-year-retained','empty-back-unacknowledged','empty-back-stale-year'].map(scenario=>[scenario,'georgia_local_live_back']),
+  ...['empty-filter-manifest','empty-back-manifest'].map(scenario=>[scenario,'georgia_local_live_catalog_cut']),
+  ...['empty-filter-total','empty-filter-cards','empty-back-total','empty-back-cards'].map(scenario=>[scenario,'georgia_local_live_catalog_count']),
+ ];
+ for(const [scenario,errorCode]of emptyFailures)for(const prefix of ['','desktop-'])await runCase(prefix+scenario,{saved:empty,errorCode});
  await runCase('mobile-back-url-pending');await runCase('desktop-back-url-pending');
  for(const scenario of ['desktop-back-detail','desktop-back-canonical-detail','desktop-back-wrong-cut','desktop-back-foreign-origin','desktop-back-wrong-city','desktop-back-wrong-page'])
   await runCase(scenario,{errorCode:'georgia_local_live_back'});
@@ -321,7 +399,7 @@ print('passed')
  console.log(JSON.stringify(report));
 }finally{
  delete globalThis[KEY];await reader?.resetLocalGeorgiaReaderForTests();
- if(storage)storage.readJson=previousRead;globalThis.fetch=previousFetch;
+ if(storage){storage.readJson=previousRead;storage.readJsonWithMeta=previousReadMeta;}globalThis.fetch=previousFetch;
  if(previousRoot===undefined)delete process.env.CATALOG_GEORGIA_LOCAL_ROOT;else process.env.CATALOG_GEORGIA_LOCAL_ROOT=previousRoot;
  for(const cleanup of cleanups.reverse())await cleanup();process.chdir(previousDirectory);
 }

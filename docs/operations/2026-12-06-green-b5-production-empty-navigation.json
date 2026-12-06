@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "kind": "green-b5-production-empty-navigation-v1",
+  "controllerSha": "9af06a851710c70da91b34c152f24580fd4ab987",
+  "invocationSha": "85d8d912d343d13021a4c29aa8c10095568d8afc",
+  "markerOnlyApprovedParentVerified": true,
+  "runId": 47632356893,
+  "jobId": 146027575333,
+  "attempt": 1,
+  "workflowRunNumber": 2,
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47632356893/job/146027575333",
+  "runtimeSha": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+  "runtimeTree": "bcdfbc9850be1b215dc161872cc7003cc271192f",
+  "conclusion": "failure",
+  "finishedAt": "2026-12-06T09:21:48.573Z",
+  "stage": "empty_observe",
+  "errorCode": "green_local_live_budget",
+  "productionBuildCompleted": true,
+  "standaloneLayoutCompleted": true,
+  "browserExecuted": true,
+  "sourceLevelPreparedLayoutTests": {
+    "tests": 9,
+    "passed": 9,
+    "failed": 0
+  },
+  "actualObjectClientTests": {
+    "tests": 9,
+    "passed": 9,
+    "failed": 0
+  },
+  "populated": {
+    "passed": true,
+    "siteRequests": 91,
+    "apiRequests": 7,
+    "elapsedMs": 16193,
+    "detailClickAttempts": 2,
+    "detailHttpResponses": 1,
+    "detailHttpFailures": 0,
+    "goto": 1,
+    "backs": 2,
+    "browserAdmitted": 85,
+    "directJsonRequests": 6,
+    "uniqueStaticPaths": 63,
+    "repeatedStaticRequests": 0,
+    "sameCityPrice": true,
+    "generationIdentityAndBack": true
+  },
+  "empty": {
+    "passed": false,
+    "siteRequests": 256,
+    "apiRequests": 5,
+    "elapsedMs": 2108,
+    "failureDiagnostic": {
+      "version": 1,
+      "kind": "green-local-browser-failure-v1",
+      "phase": "back",
+      "viewport": 1440,
+      "errorCode": "green_local_live_budget"
+    },
+    "goto": 3,
+    "backs": 2,
+    "documents": 5,
+    "browserAdmitted": 251,
+    "directJsonRequestsBeforeFinalHealth": 5,
+    "admittedStaticRequests": 226,
+    "uniqueStaticPaths": 49,
+    "repeatedStaticRequests": 177,
+    "admittedByNavigationStep": {
+      "goto_1": 58,
+      "goto_2": 50,
+      "back_1": 57,
+      "goto_3": 53,
+      "back_2": 33
+    },
+    "traceRows": 285,
+    "omittedTraceRows": 0,
+    "observedMechanism": "Two explicit page.goto calls to filtered empty catalog plus two Back document traversals reload production assets. 251 admitted browser requests plus five initial direct JSON requests exhaust unchanged256 limit.",
+    "completeFinalEmptyAcceptance": false
+  },
+  "objectStore": {
+    "firstFailure": null,
+    "counts": {
+      "requests": 3,
+      "get": 3,
+      "head": 0,
+      "found": 0,
+      "missing": 3,
+      "notModified": 0,
+      "refused": 0,
+      "mutationAttempts": 0,
+      "omitted": 0
+    },
+    "allRequests": "GET settings/public-features.json -> genuine404",
+    "legacySavedCalculationKeysAllowed": false,
+    "finalAllCaseImmutableAssertionReached": false,
+    "populatedPostCaseImmutableAssertionPassed": true
+  },
+  "buildAssets": {
+    "manifestSha256": "1aa6e7ea34ce7e8619cf83c29381841aa6c05b0da75a4fda3dd9da577ddca321",
+    "uniqueSelectedAssets": 58
+  },
+  "prewarm": [
+    {
+      "case": "populated",
+      "route": "health",
+      "status": 200
+    },
+    {
+      "case": "populated",
+      "route": "green_api",
+      "status": 200
+    },
+    {
+      "case": "populated",
+      "route": "green_catalog",
+      "status": 200
+    },
+    {
+      "case": "populated",
+      "route": "green_detail",
+      "status": 308
+    },
+    {
+      "case": "populated",
+      "route": "green_detail",
+      "status": 200
+    },
+    {
+      "case": "empty",
+      "route": "health",
+      "status": 200
+    },
+    {
+      "case": "empty",
+      "route": "green_api",
+      "status": 200
+    },
+    {
+      "case": "empty",
+      "route": "green_catalog",
+      "status": 200
+    }
+  ],
+  "artifact": {
+    "artifactId": 15980193955,
+    "bytes": 314174,
+    "sha256": "091857e9131c4952f8a331b0b9059a6d20ae83757bf0ad3ce0c73173695471a0",
+    "crcVerified": true,
+    "files": [
+      {
+        "path": "green-production-browser-diagnostic-invocation.json",
+        "bytes": 434,
+        "sha256": "2e53af27951ba2d95b5928a2218b149a561fbb06e35536e80ce235845bf1508e"
+      },
+      {
+        "path": "green-prepared-layout.log",
+        "bytes": 1387,
+        "sha256": "83a6dafdf0085cd55166906be98ad8658ac58ebe4da14d4dab4d3a367db435d8"
+      },
+      {
+        "path": "green-production-browser-dependencies.json",
+        "bytes": 165,
+        "sha256": "467f86f6b32370014930a7870234059fdcfc1660fc94870173ba14fc4d6ae478"
+      },
+      {
+        "path": "green-production-browser/empty-before-close-0.png",
+        "bytes": 104524,
+        "sha256": "cc56cb23f2aa8f47a4b2c28db1beb79bd45e540e45872055cf13798bcaab695b",
+        "png": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      {
+        "path": "green-production-browser/empty-observer.json",
+        "bytes": 1444,
+        "sha256": "6bf9aefab38e337e1953604cb39eb98780d6b48881c322e4acbde67dd0c079ec"
+      },
+      {
+        "path": "green-production-browser/empty-server.log",
+        "bytes": 145,
+        "sha256": "e96585da82e79a9e134c58796f081a4b6d1abc707c9b841f98b6b48b6008b5ea"
+      },
+      {
+        "path": "green-production-browser/failure.log",
+        "bytes": 605,
+        "sha256": "7b660d83c938357045fefe698a1e4ad058aa5e7e543f051b99b970ed9e119b8a"
+      },
+      {
+        "path": "green-production-browser/populated-before-close-0.png",
+        "bytes": 169595,
+        "sha256": "09e936ddae28e4536c0e58b698bc9547faf29f40fe3fdcaa826fac6ea13fb688",
+        "png": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      {
+        "path": "green-production-browser/populated-observer.json",
+        "bytes": 1254,
+        "sha256": "56e1ed811f13c8f99d3c9fb153066aee3d480ceae0e1bcea95f5a57f47dbebef"
+      },
+      {
+        "path": "green-production-browser/populated-server.log",
+        "bytes": 145,
+        "sha256": "cabfc3e4e0f38ff712f28bff03b062a4ba0f2b5ac97fa6d42a843895f828531b"
+      },
+      {
+        "path": "green-production-browser/production-assets.json",
+        "bytes": 8417,
+        "sha256": "d9bdc48d168945d4042d3c527ebb4348bc584aa6523efb2f8097505af7047697"
+      },
+      {
+        "path": "green-production-browser/production-build.log",
+        "bytes": 26232,
+        "sha256": "0bee0714437b36d9fa9746f463a5b76ee6651e399aff89bdc938eab951373d38"
+      },
+      {
+        "path": "green-production-browser/report.json",
+        "bytes": 313152,
+        "sha256": "ff1bb69a0f8c14ff24d9bb589baf62dea1cef84e42287b75804c5793ddaa9744"
+      }
+    ]
+  },
+  "nativeDecodedUtf8Bytes": 244276,
+  "nativeDecodedUtf8Sha256": "170c84d862c03d1b4622ea7627ff7616277470f8474ee675d9279fced2d97060",
+  "nativeFinalReportEqualsArtifact": true,
+  "pngFullyDecoded": 2,
+  "pngVisuallyInspected": 2,
+  "sourceRequests": 0,
+  "productionMutations": 0,
+  "responseBodySubstitutions": 0,
+  "productionAcceptance": false,
+  "code111RequestDistributionEstablished": false,
+  "next": "Replace empty observer hard navigation with the existing hydrated year filter UI, preserving both Back checks, exact generation/manifest/city/total, unchanged256/32/240 fences and explicit absence of yearTo after Back. Validate again in actual production browser before release."
+}

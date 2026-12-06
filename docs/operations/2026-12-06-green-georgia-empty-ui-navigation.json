@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "kind": "green-georgia-empty-ui-navigation-correction-v1",
+  "recordedAt": "2026-12-06T09:41:44Z",
+  "baseControllerSha": "85d8d912d343d13021a4c29aa8c10095568d8afc",
+  "observedFailureEvidence": "2026-12-06-green-b5-production-empty-navigation.json",
+  "runtimeChanged": false,
+  "greenRuntimeSha": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+  "georgiaRuntimeSha": "e5d4096d3800d21390c143701efd55d638db21ec",
+  "files": [
+    {
+      "path": "scripts/catalog-next/green-local-live.mjs",
+      "bytes": 21568,
+      "sha256": "5ad929f406357883cf47173896a2a1f843fd4802eb9e3bc378d3d340215d03a1"
+    },
+    {
+      "path": "tests/catalog-next-green-live-runtime.check.mjs",
+      "bytes": 31722,
+      "sha256": "fff404d22c1b8229224f10cb9505ceeac0a205eb8aced9101794222c85ff10f6"
+    },
+    {
+      "path": "tests/catalog-next-green-live-browser.check.mjs",
+      "bytes": 25134,
+      "sha256": "5611102f214df61c15ef343c5ceed4d1035babdb182252a544992e8f0852c965"
+    },
+    {
+      "path": "tests/catalog-next-green-production-browser.check.mjs",
+      "bytes": 32439,
+      "sha256": "355b833bb00913fc33ffe85fff6acf449f0ed88a0577d40a4cc1b03a0a8407f1"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-local-live.mjs",
+      "bytes": 23999,
+      "sha256": "469b779ec2c830554d470e3f8d0ac38562df0578e5bad0ffb853f6f1b61d35b2"
+    },
+    {
+      "path": "tests/catalog-next-georgia-live-flow-runtime.check.mjs",
+      "bytes": 34570,
+      "sha256": "086bf507f5b96040b6f905d6d7d7aac5312d0f91e82946e7e56800ff8e7aa0ba"
+    }
+  ],
+  "flow": {
+    "initialExplicitGoto": 1,
+    "viewports": [
+      390,
+      1440
+    ],
+    "mobile": "Existing open-filter button, hydrated year-upper input fill, ordinary show-cars button; pointer blur and sheet close use the existing runtime coalescing behavior.",
+    "desktop": "Existing advanced year-upper input, fill and Enter.",
+    "greenYearTo": 2007,
+    "georgiaYearTo": 2015,
+    "filteredUrl": "Exact path, city, preparedCut, market semantics and yearTo; duplicate or extra query fields rejected.",
+    "serverAcknowledgement": "The real form exposes aria-busy=pending or draftQuery!=initialServerQuery. Require false plus matching hidden year value, generation, manifest, total0 and no cards.",
+    "back": "One native Back per viewport, yearTo absent, exact original city/cut/page and matching cleared server query plus generation/manifest/total/card checks.",
+    "backCount": 2,
+    "historyManipulatedByObserver": false,
+    "nativeRuntimeOverlayTimingClaimed": false
+  },
+  "preserved": {
+    "siteRequestLimit": 256,
+    "apiRequestLimit": 32,
+    "deadlineMs": 240000,
+    "populatedCardLinksAndPriceChecks": true,
+    "routeAndNetworkFences": true,
+    "sourceAndStorageAuthority": false,
+    "imageBindings": true,
+    "pricingAndEncyclopedia": true
+  },
+  "validation": {
+    "greenControlledFlow": {
+      "syntaxFiles": 4,
+      "exactRuntime": "a467843ad68b9fe834b66cb6c46bbfa8975931ee",
+      "exactRuntimeTree": "bcdfbc9850be1b215dc161872cc7003cc271192f",
+      "controlFlowCases": 72,
+      "realBrowser": false,
+      "networkRequests": 0,
+      "mutableReads": 0,
+      "acceptanceUnitCases": 8,
+      "reportPath": "/workspace/scratch/f7954861a53f/green-empty-ui-check/runtime-flow-final.json",
+      "reportSha256": "add4772759c1b89822267551d92518ae3a5586c94d2b8c919b67bbbd4de54133"
+    },
+    "georgiaControlledFlow": {
+      "syntaxFiles": 2,
+      "runtimeSha": "e5d4096d3800d21390c143701efd55d638db21ec",
+      "runtimeTree": "d55cb7a065cddca52ad8fb0413e5b30626eaac08",
+      "cases": 78,
+      "passed": 78,
+      "failed": 0,
+      "mutableReadBoundaries": [
+        "readJson",
+        "readJsonWithMeta"
+      ],
+      "mutableReads": 0,
+      "networkRequests": 0,
+      "runtimeTrackedCleanAfter": true,
+      "actualSavedReader": true,
+      "actualPublicOffer": true,
+      "javaScriptAndPythonReportPredicates": true,
+      "reportSha256": "2bf7f05235583fbdb7e8a129388ea003e31c01bbc2e6f02dff08e8aa7390b601",
+      "reportPath": "/workspace/scratch/f7954861a53f/georgia-empty-ui-parity/result.json",
+      "logSha256": "2bf7f05235583fbdb7e8a129388ea003e31c01bbc2e6f02dff08e8aa7390b601",
+      "command": "TMPDIR=/workspace/scratch/f7954861a53f/tmp GEORGIA_LIVE_FLOW_RUNTIME_REPORT=/workspace/scratch/f7954861a53f/georgia-empty-ui-parity/result.json JSON_STORAGE_DRIVER=local NODE_ENV=test CATALOG_LIVE_RATE_DISABLED=1 node --import tsx tests/catalog-next-georgia-live-flow-runtime.check.mjs /workspace/scratch/f7954861a53f/green-b5-live-runtime"
+    },
+    "independentReadOnlyReviewOfBothObserversAndGreenHarnesses": true,
+    "rootReadExactRuntimeAcknowledgementAndBothObserverDiffs": true,
+    "rootActualFrozenBytesAndReportHashesVerified": true,
+    "rootWhitespaceCorrection": {
+      "path": "tests/catalog-next-georgia-live-flow-runtime.check.mjs",
+      "beforeSha256": "11039f7c31e0703b102f9fcd53fb6dc4c3299f13b6d1da2c876bac9fca995147",
+      "afterSha256": "086bf507f5b96040b6f905d6d7d7aac5312d0f91e82946e7e56800ff8e7aa0ba",
+      "change": "remove two trailing spaces on otherwise empty line147",
+      "semanticsChanged": false
+    },
+    "gitDiffCheck": true,
+    "nativeProductionBrowserStillRequired": true,
+    "productionAcceptance": false
+  },
+  "traceChange": "Both Green harnesses record only the bounded yearTo classification null/2007/other. Request admission and counting are unchanged. The assertion requires one explicit goto; actual document count remains exported, without adding a new empty-document acceptance policy.",
+  "limits": [
+    "Controlled-flow browser transport is synthetic. Actual SQLite readers, DTO and report predicates are used.",
+    "No successful production-empty browser result is claimed yet.",
+    "The current measured empty failure does not establish the historical CODE111 request distribution."
+  ]
+}
