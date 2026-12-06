@@ -285,6 +285,16 @@ jobs:
           npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
           tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
           node -e "require.resolve('@opentelemetry/api')"
+      - name: Verify complete Green observer flow on the exact B4 runtime
+        if: steps.photo_scope.outputs.scope == 'catalog-green-local-v1'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          GREEN_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          GREEN_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$GREEN_CODE_SHA"
+          export TMPDIR="$RUNNER_TEMP"
+          GREEN_LIVE_RUNTIME_REPORT="$RUNNER_TEMP/green-live-runtime-flow.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-green-live-runtime.check.mjs "$GREEN_RUNTIME_ROOT"
+          node --import tsx tests/catalog-next-green-live-browser.check.mjs "$GREEN_RUNTIME_ROOT" "$RUNNER_TEMP/green-live-runtime-browser"
       - name: Verify ordinary Japan page filling on the exact candidate before host contact
         if: steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
         run: |
@@ -774,6 +784,10 @@ jobs:
           name: green-local-code-evidence
           path: |
             ${{ runner.temp }}/green-local-fixtures.json
+            ${{ runner.temp }}/green-live-runtime-flow.json
+            ${{ runner.temp }}/green-live-runtime-browser/report.json
+            ${{ runner.temp }}/green-live-runtime-browser/*-observer.json
+            ${{ runner.temp }}/green-live-runtime-browser/*-server.log
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/green-local/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/green-local/*.png
             catalog-next-green-local-browser.json

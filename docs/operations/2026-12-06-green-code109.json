@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "kind": "green-code109-independent-audit-v1",
+  "runId": "47590748697",
+  "jobId": "145914655673",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47590748697",
+  "invocationRevision": "bd9340dea094db9da18de0825ae7f1c82875a783",
+  "approvedSourceSha": "0afd4a4153e6cf2870db19d909e15f5848da2435",
+  "accepted": false,
+  "acceptedImageId": null,
+  "release": {
+    "status": "rolled_back",
+    "completed": false,
+    "published": false,
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "retainedRuntime": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "errorCode": "china_daily_release_green_live_binding",
+    "retentionPreserved": true,
+    "recovered": true,
+    "leaseReleased": true,
+    "finishedAt": "2026-12-06T02:32:13.749Z"
+  },
+  "zeroMutationCounters": {
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "live": {
+    "passed": false,
+    "catalogPassed": true,
+    "filterPassed": true,
+    "paginationPassed": true,
+    "sameCityDetailPassed": true,
+    "identityPassed": false,
+    "readOnlyBrowserFence": false,
+    "generationPinnedPassed": false,
+    "backNavigationPassed": false,
+    "emptyComplete": false,
+    "detailCase": "priced",
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "unexpectedRequests": 0,
+    "apiRequests": 5,
+    "siteRequests": 256,
+    "elapsedMs": 15889,
+    "failureDiagnostic": {
+      "version": 1,
+      "kind": "green-local-browser-failure-v1",
+      "phase": "back",
+      "viewport": 1440,
+      "errorCode": "green_local_live_operation_failed"
+    },
+    "checkedAt": "2026-12-06T02:31:19.344Z"
+  },
+  "image": {
+    "builtButUnacceptedImageId": "sha256:e25431f2406f7a7fdea45e3e03ba1915da0a2657fa9fa6676a84613d75e78fb5",
+    "runtimeSha": "d09cf6625293b59ac41e3ba26617ad638d77ad6c",
+    "runtimeTree": "5e5a0e7ac2029e9bd15fe542f156215baa0ed75b",
+    "runtimeFiles": 69,
+    "exactFrozenPlanBindings": true,
+    "rawReceiptSha256": "d25a2d6ac6d5c73a57901d7915dbfca1049de56e1a519b19719321692ffea36b",
+    "storageProofReceiptSha256": "d25a2d6ac6d5c73a57901d7915dbfca1049de56e1a519b19719321692ffea36b",
+    "archiveBindingsMatch": true,
+    "imageBindingsMatch": true,
+    "largeImageArchiveIndependentlyDownloaded": false
+  },
+  "cleanup": {
+    "completed": true,
+    "status": "removed",
+    "uncertain": false,
+    "imagesRemoved": 1,
+    "reason": "exact_terminal_image"
+  },
+  "artifacts": [
+    {
+      "id": "15965507862",
+      "name": "china-photo-code-release-result",
+      "bytes": 8815,
+      "sha256": "7e409bd4ab4250b5865e3984ba651d0fddf39f6e039b052022e350e410629860"
+    },
+    {
+      "id": "15965209218",
+      "name": "green-local-code-evidence",
+      "bytes": 318960,
+      "sha256": "3c34270fc4f556936889a9b5309bd672625b16207ec5ac8e705c2c1b3c0a53f4"
+    }
+  ],
+  "rawReportSha256": "2e85d0c0797f1b89b9ca5d21a1de95a539130bc39ac700b443563c5f8bfd33bc",
+  "rawLiveSha256": "d26148b9d426bc6ec9b5b8b0da5bebf9d010ee98cfc4a2858305c62af62bd30c",
+  "controlledFixture": {
+    "passed": true,
+    "cases": 6,
+    "screenshotsDecodedAndHashesVerified": 4,
+    "receiptBindsActualFixtureProof": true,
+    "productionAcceptance": false
+  },
+  "failureAssessment": {
+    "earliestRecordedPhase": "back",
+    "viewport": 1440,
+    "requestLimitReached": true,
+    "finalHealthRequiresAnotherPermittedRequest": true,
+    "underlyingPlaywrightExceptionRetained": false,
+    "specificCauseBeyondFiniteDiagnosticEstablished": false,
+    "additionalNeighborLiveAcceptanceEstablished": false
+  }
+}
