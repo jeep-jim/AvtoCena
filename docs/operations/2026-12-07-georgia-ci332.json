@@ -1,0 +1,283 @@
+{
+  "version": 1,
+  "kind": "georgia-ci332-native-evidence-v1",
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47780564823",
+  "sourceCommitUrl": "https://github.com/jeep-jim/AvtoCena/commit/a75146fc3c1cfd952c87670c440dc15bd8dc12b3",
+  "independentAudit": {
+    "version": 1,
+    "kind": "georgia-ci332-independent-audit-v1",
+    "passed": true,
+    "controllerSha": "a75146fc3c1cfd952c87670c440dc15bd8dc12b3",
+    "controllerTree": "4c1b3dd9a48a22869152b972ec199f16380ebe02",
+    "soleParent": "ca7b021c63e101c6b00d94748aa86247ef29a70e",
+    "commitProvenance": "native-git-api",
+    "exactFrozenControllerFiles": 12,
+    "generic": {
+      "runId": 47780564823,
+      "runNumber": 332,
+      "jobId": 146498249714,
+      "conclusion": "success",
+      "startedAt": "2026-12-07T08:27:51Z",
+      "completedAt": "2026-12-07T08:36:16Z",
+      "nativeTestGroups": [
+        {
+          "at": "2026-12-07T08:31:48.8671352Z",
+          "tests": 7047,
+          "pass": 7014,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 33,
+          "todo": 0
+        },
+        {
+          "at": "2026-12-07T08:34:26.8975987Z",
+          "tests": 5,
+          "pass": 5,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        {
+          "at": "2026-12-07T08:34:31.7431544Z",
+          "tests": 7,
+          "pass": 7,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        {
+          "at": "2026-12-07T08:34:48.9403098Z",
+          "tests": 13,
+          "pass": 13,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        {
+          "at": "2026-12-07T08:34:50.6644690Z",
+          "tests": 39,
+          "pass": 39,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        {
+          "at": "2026-12-07T08:35:49.5497509Z",
+          "tests": 335,
+          "pass": 335,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      ],
+      "workflowPythonPassed": [
+        17,
+        40
+      ],
+      "runtimeSelectionFiles": 41,
+      "typescriptWebAndEnginePassed": true
+    },
+    "otherRuns": [
+      {
+        "name": "preparation",
+        "runId": 47780564549,
+        "runNumber": 52,
+        "workflowId": 442248965,
+        "workflowPath": ".github/workflows/catalog-next-georgia-preparation-ci.yml",
+        "jobId": 146498248331,
+        "headSha": "a75146fc3c1cfd952c87670c440dc15bd8dc12b3",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-07T08:27:50Z",
+        "completedAt": "2026-12-07T08:29:39Z",
+        "javascript": [
+          {
+            "at": "2026-12-07T08:28:45.8504459Z",
+            "tests": 289,
+            "pass": 289,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          {
+            "at": "2026-12-07T08:29:35.3296423Z",
+            "tests": 19,
+            "pass": 19,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        ],
+        "pythonPassed": [],
+        "artifacts": [],
+        "savedLogReused": true,
+        "log": {
+          "path": "/workspace/scratch/5965c3f3baca/evidence/georgia-ci332/other-jobs/146498248331.log",
+          "bytes": 57552,
+          "sha256": "805d658a600c00ac5dee59cd6d5dbd541e310ae6ede32b049f41cf11591fc1f1"
+        }
+      },
+      {
+        "name": "cycle",
+        "runId": 47780564822,
+        "runNumber": 55,
+        "workflowId": 442256143,
+        "workflowPath": ".github/workflows/catalog-next-georgia-cycle-ci.yml",
+        "jobId": 146498249910,
+        "headSha": "a75146fc3c1cfd952c87670c440dc15bd8dc12b3",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-07T08:27:50Z",
+        "completedAt": "2026-12-07T08:29:09Z",
+        "javascript": [
+          {
+            "at": "2026-12-07T08:29:04.2264820Z",
+            "tests": 599,
+            "pass": 599,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        ],
+        "pythonPassed": [
+          28,
+          15
+        ],
+        "artifacts": [],
+        "savedLogReused": true,
+        "log": {
+          "path": "/workspace/scratch/5965c3f3baca/evidence/georgia-ci332/other-jobs/146498249910.log",
+          "bytes": 93621,
+          "sha256": "532f8dffbab38739ff813ea31d10bbf01b28ae205858866e1ebfb3f4d2695860"
+        }
+      }
+    ],
+    "artifact": {
+      "id": 16042213234,
+      "bytes": 1621832,
+      "sha256": "fa31f76b1096dbaf9e698136e244497a1ceacaf4e121003c824ec5186525ceee",
+      "files": 11,
+      "cases": 6,
+      "screenshots": 4,
+      "closedInventoryPassed": true,
+      "unchangedAuditorPassed": true,
+      "actualPythonParityPassed": true,
+      "nativeFieldRoundtripPassed": true,
+      "nativeFieldRoundtripLogBound": true
+    },
+    "unchangedAuditors": {
+      "verify-georgia-c7-native.mjs": "842fe47cf3374c3c482a4bacd0b431e6ca197f59c46c6936aa6b51866f9e1d46",
+      "verify-georgia-artifact.py": "3660b641f0c78ab9e06cc8734d1d2a49d2ffda1c52d330493969c787accb7496"
+    },
+    "evidence": {
+      "native-api.json": {
+        "bytes": 36864,
+        "sha256": "9b96621025115662740bbb1245836f6e89c4f729002ec3aac0974ca4ad1bb843"
+      },
+      "other-native-api.json": {
+        "bytes": 37811,
+        "sha256": "6374574385e7a58aa5e2b9857ede78e35dcd7b1f25417bf70683a073592220e6"
+      },
+      "job.log": {
+        "bytes": 1106978,
+        "sha256": "0bb688dfb38d95b50a4853baaa9e00013c04a8b12e963b0b1c922bff4704f49a"
+      },
+      "download-audit.json": {
+        "bytes": 2659,
+        "sha256": "b490d4baba01e14b9e51a267456e96744c5ea743c3abfe47664a48d540be2663"
+      },
+      "verification.json": {
+        "bytes": 13695,
+        "sha256": "e27c798d8bf327b042912faa122c7e5b82da850b92d372dcf9d714013ce81763"
+      },
+      "artifact-audit.json": {
+        "bytes": 6331,
+        "sha256": "454a909a64477f5258fa2d5a6ab34291726b7974cb66e1962d7202f7a118d984"
+      },
+      "other-ci-audit.json": {
+        "bytes": 2393,
+        "sha256": "afba33a6770bf10e8af98d1003ac2643eaf5f08cc575dde0c751c62c24ba3f5c"
+      },
+      "controller-source-audit.json": {
+        "bytes": 4245,
+        "sha256": "77aaa29e7a3f5a360d1e426ee2d0e4ab5af78ebd58b5470d67cd40ff6cb5d1d0"
+      }
+    },
+    "limitations": [
+      "Controller suite contains 33 explicit skips; mandatory C7 reader and runtime suites have zero skips.",
+      "Field roundtrip uses synthetic source responses and in-memory private storage; no production installation is asserted.",
+      "Controlled Chromium is separate from full live Next SPA and production publication acceptance.",
+      "Source checkout is intentionally sparse with historical HEAD; verified native Git API commit binds exact tree and reviewed frozen file bytes."
+    ]
+  },
+  "fieldRoundtrip": {
+    "version": 1,
+    "kind": "georgia-field-c7-runtime-roundtrip-v1",
+    "passed": true,
+    "syntheticFixture": true,
+    "privateTransport": "in_memory_fixture",
+    "sourceTransport": "synthetic_capture_responses",
+    "liveObservation": false,
+    "publicationAuthority": false,
+    "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+    "runtimeTree": "3c558ea3159ca98b44065974b231da5823186573",
+    "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "networkCalls": 0,
+    "mutableCatalogCalls": 0,
+    "privateReads": 60,
+    "privateWrites": 29,
+    "privacyChecks": 10,
+    "checks": {
+      "currentObservedDomWitnesses": true,
+      "privateSaveReadbackRestore": true,
+      "unchangedPrivateFiles": [
+        "FILTER_SEMANTICS.json",
+        "FX_RECEIPT.json",
+        "GALLERY_SOURCE.ndjson",
+        "NORMALIZED.json",
+        "PRESENTATION.json",
+        "PRICING_CONTEXT.tar.gz",
+        "RUNTIME_CONTEXT.json",
+        "SOURCE.json"
+      ],
+      "pythonHostManifest": true,
+      "servingSubsetOnly": true,
+      "actualC7Reader": true,
+      "sourceRows": 8,
+      "publicRows": 7,
+      "duplicateLatestObservation": true,
+      "bodyPageCountFacets": true,
+      "mileagePageDetailPublicDto": true,
+      "trueZeroAndUnknownDistinct": true,
+      "zeroRangeContractUnchanged": true,
+      "previewAndExistingConflictsRetained": true,
+      "budgetAliasPageCountFacets": true,
+      "cityMoneyAndFullLedgersUnchanged": true,
+      "gallery18Unchanged": true,
+      "sourceDatesIdsOrderAndPowerUnchanged": true,
+      "retainedCutUnchanged": true,
+      "unknownCutRejected": true,
+      "externalReadsBlocked": true
+    },
+    "source": {
+      "head": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "tree": "3c558ea3159ca98b44065974b231da5823186573",
+      "sourceBytesMatch": true,
+      "readerSha256": "77a05b416ac0e07ce21a93f47d31bd5acb192e47c80b13a7b29b08fbaf2c43f1"
+    },
+    "privateFiles": {
+      "parent": 13,
+      "derivative": 14,
+      "serving": 8
+    }
+  },
+  "fieldRoundtripSha256": "45a831aee5e6dcd9aeb83f19954ac454db70f9fc69fb9b29924a94db39db7faa"
+}

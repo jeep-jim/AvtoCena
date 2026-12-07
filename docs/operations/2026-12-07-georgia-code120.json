@@ -1,0 +1,270 @@
+{
+  "version": 1,
+  "kind": "georgia-code120-accepted-native-evidence-v1",
+  "native": {
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47778167653",
+    "runId": 47778167653,
+    "jobId": 146490361395,
+    "attempt": 1,
+    "headSha": "ca7b021c63e101c6b00d94748aa86247ef29a70e",
+    "tree": "a866735ec310a57cc90a49490db407702f3629fd",
+    "invocation": {
+      "event": "push",
+      "controllerSha": "ca7b021c63e101c6b00d94748aa86247ef29a70e",
+      "controllerTree": "a866735ec310a57cc90a49490db407702f3629fd",
+      "approvedParent": "64239f406194adb2f7cf936f399c176dfc4cb6d5",
+      "approvedParentTree": "58e1cdc5ea73fb1158e85b5b046d4d975617fda6",
+      "markerPath": ".github/market-runs/catalog-next-china-photo-release.json",
+      "markerOnlyCommit": true,
+      "commitProvenance": "native-git-api"
+    },
+    "conclusion": "success"
+  },
+  "cycle": {
+    "version": 1,
+    "kind": "china-code-cycle-v1",
+    "market": "china",
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+    "retainedRuntime": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0,
+    "codeScope": "catalog-georgia-local-v1",
+    "acceptancePolicy": "georgia-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": true,
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "already_absent",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "imageId": "sha256:1a88d8a8dfcbc8741d41e9a9d0417b69818278fcf3f6f6dee3428ffc107eeb92",
+      "witnessSha256": "55396c3227d2537f26c48599757f9f8bd121043111ca82df97cd4a5af4912b32",
+      "diskFreeBytesBefore": 25861300224,
+      "diskFreeBytesAfter": 25861300224,
+      "measuredFreeBytesChange": 0,
+      "reason": "already_absent"
+    },
+    "retentionPreserved": true,
+    "serverTiming": {
+      "version": 1,
+      "kind": "georgia-server-timing-observation-v1",
+      "release": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "nonceSha256": "a36e900a1d46fbf31ff96d28ee0b6ae1e520a75242fa7d1cf68ce1ba0b898a92",
+      "timingPolicy": "georgia-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": true,
+      "broadServerBenchmarkExecuted": false,
+      "healthSeconds": 0.0034,
+      "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
+    },
+    "hostCleanup": {
+      "completed": true,
+      "retiredContainers": 1
+    },
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+      "imageId": "sha256:472e9bb23f67d80fde3f8c97a0919462929124bff5d86d0d0f07693c2400c75b",
+      "witnessSha256": "fb5f0009d820c30bc8d7acc798eef6932f44424a8b0a4ae25ca43f2419c5a8f7",
+      "diskFreeBytesBefore": 24678588416,
+      "diskFreeBytesAfter": 25872687104,
+      "measuredFreeBytesChange": 1194098688,
+      "reason": "exact_terminal_image"
+    },
+    "finishedAt": "2026-12-07T08:37:55.788Z",
+    "acceptedGenerationId": "gen_china_47597744314_1",
+    "acceptedRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+    "imageId": "sha256:cd64b017002aa5e923a2a5e83203ea2cff48609e7e778aab8c4f21aa7252e2b0",
+    "sourceObservedAt": "2026-12-06T04:48:46.294Z",
+    "sourceCursor": 13604947,
+    "generationManifestSha256": "dc7c5f2467c93542885b48175fc2697ab06e7b0465a3cc36c8fda84398c09c88",
+    "leaseReleased": true
+  },
+  "cycleDigest": {
+    "bytes": 2880,
+    "sha256": "e0dde3568bda8c23f1d564db4763709bf2dd88467d84a182220af45432144ff2"
+  },
+  "image": {
+    "imageId": "sha256:cd64b017002aa5e923a2a5e83203ea2cff48609e7e778aab8c4f21aa7252e2b0",
+    "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+    "runtimeTree": "3c558ea3159ca98b44065974b231da5823186573",
+    "bytes": 259246592,
+    "sha256": "844f2f2c240296ecaf52abf5acb4d9c4b319d4bc52d1d4f94d185b8805c2f2a0",
+    "receiptSha256": "81369cbee3f094190b03688570516601dac289e65856ef9ef1da094a9da0c6b4",
+    "archiveRoundTripVerified": true,
+    "storageProofVerified": true,
+    "accepted": true
+  },
+  "live": {
+    "report": {
+      "version": 1,
+      "kind": "georgia-local-browser-v1",
+      "codeScope": "catalog-georgia-local-v1",
+      "release": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "nonceSha256": "a36e900a1d46fbf31ff96d28ee0b6ae1e520a75242fa7d1cf68ce1ba0b898a92",
+      "generationManifestSha256": "dc7c5f2467c93542885b48175fc2697ab06e7b0465a3cc36c8fda84398c09c88",
+      "oracleSha256": "b4fb30340cab9d4637e761775f27d00163962ac0ca555d548bd83dd0a962f8d4",
+      "georgiaTarget": {
+        "generationId": "gen_georgia_47739901226_1",
+        "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759"
+      },
+      "timingPolicy": "georgia-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": true,
+      "passed": true,
+      "catalogPassed": true,
+      "filterPassed": true,
+      "paginationPassed": true,
+      "sameCityDetailPassed": true,
+      "identityPassed": true,
+      "readOnlyBrowserFence": true,
+      "generationPinnedPassed": true,
+      "backNavigationPassed": true,
+      "emptyComplete": false,
+      "detailCase": "priced",
+      "productionMutations": 0,
+      "directSupplierApiRequests": 0,
+      "unexpectedRequests": 0,
+      "apiRequests": 6,
+      "siteRequests": 88,
+      "detailNavigation": "catalog_link",
+      "detailClickAttempts": 2,
+      "detailHttpResponses": 1,
+      "detailHttpFailures": 0,
+      "catalogPage": 1,
+      "emptyFilterNavigation": "not_applicable_populated",
+      "emptyFilterAttempts": 0,
+      "emptyFilterHttpResponses": 0,
+      "emptyFilterHttpFailures": 0,
+      "browserRequests": {
+        "document": 1,
+        "script": 43,
+        "stylesheet": 16,
+        "fetch": 6,
+        "xhr": 0,
+        "other": 16
+      },
+      "elapsedMs": 13431,
+      "checkedAt": "2026-12-07T08:37:04.783Z"
+    },
+    "passedExistingValidator": true,
+    "reportDigest": {
+      "bytes": 1396,
+      "sha256": "3386a47dd6d21d43238c4203c6b9c44bc6cecf5113ac0bc9bbe5d0dd817de995"
+    },
+    "expectedTarget": {
+      "generationId": "gen_georgia_47739901226_1",
+      "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759"
+    },
+    "nonceBoundToCycle": true,
+    "chinaManifestBoundToCycle": true,
+    "oracleDigestConsistencyChecked": true,
+    "oracleBytesIndependentlyAvailable": false
+  },
+  "postBrowserPhases": [
+    {
+      "at": "2026-12-07T08:37:04.8000117Z",
+      "phase": "code_georgia_browser_passed"
+    },
+    {
+      "at": "2026-12-07T08:37:04.8026614Z",
+      "phase": "code_post_browser_authority"
+    },
+    {
+      "at": "2026-12-07T08:37:07.2605460Z",
+      "phase": "code_post_browser_health"
+    },
+    {
+      "at": "2026-12-07T08:37:07.9412846Z",
+      "phase": "code_browser_evidence"
+    },
+    {
+      "at": "2026-12-07T08:37:08.1618491Z",
+      "phase": "code_browser_accept"
+    },
+    {
+      "at": "2026-12-07T08:37:08.8164515Z",
+      "phase": "code_host_receipt_validation"
+    },
+    {
+      "at": "2026-12-07T08:37:08.8170803Z",
+      "phase": "code_host_receipt_validated"
+    }
+  ],
+  "verification": {
+    "artifactAuditPassed": true,
+    "publicationAccepted": true,
+    "cleanupComplete": true,
+    "pythonValidation": {
+      "georgia_local_image_passed": true,
+      "georgia_local_pricing_passed": true,
+      "georgia_live_passed": true
+    },
+    "auditBytes": 24519,
+    "auditSha256": "ae3f7b4709689339e2335ab687d782fea3c71378bab9d683aebcd6ea264d6757",
+    "auditorSources": {
+      "javascript": {
+        "bytes": 19215,
+        "sha256": "842fe47cf3374c3c482a4bacd0b431e6ca197f59c46c6936aa6b51866f9e1d46"
+      },
+      "python": {
+        "bytes": 3069,
+        "sha256": "3660b641f0c78ab9e06cc8734d1d2a49d2ffda1c52d330493969c787accb7496"
+      }
+    },
+    "nativeLog": {
+      "bytes": 1126109,
+      "sha256": "dab691fcb19b3c3ad731628d45d80b9a2b274d3ac15bfd4b1ec7176ff59f591a"
+    },
+    "nativeMetadata": {
+      "bytes": 30897,
+      "sha256": "356e545182e8e3a3a3fbc28077a9d5e89bc93d288f4b5b1a69aad2583e8cae82"
+    }
+  },
+  "artifacts": [
+    {
+      "id": 16042921709,
+      "name": "georgia-local-code-evidence",
+      "bytes": 1621688,
+      "sha256": "6ecac55e8bced1b3f8965df976ac70988c395e00d0f4adde0fa5135e4017046c",
+      "zipCrcVerified": true,
+      "safePathsVerified": true,
+      "extractedBytesVerified": true
+    },
+    {
+      "id": 16042362784,
+      "name": "china-photo-code-release-result",
+      "bytes": 8861,
+      "sha256": "67a43684ca5d71384bf598ea1fdef59eac251b57886c3dd1a8f7de9944588c5b",
+      "zipCrcVerified": true,
+      "safePathsVerified": true,
+      "extractedBytesVerified": true
+    }
+  ],
+  "limitations": [
+    "Georgia generation gen_georgia_47739901226_1 and manifest 0a2847c3 remain unchanged by this application release.",
+    "This accepted application release does not publish the pending saved-field derivative.",
+    "Measured application image cleanup is distinct from data-generation retention.",
+    "CODE119 low-level failure cause remains unestablished.",
+    "Live oracle digest consistency is verified; independent original oracle bytes are unavailable."
+  ]
+}
