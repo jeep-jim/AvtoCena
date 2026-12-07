@@ -12,12 +12,12 @@ const at='2026-12-05T00:00:00.000Z',runtimeSha='1d5bb7455c162a65bf06e1b20f392122
 const sources=['autopapa_georgia_open','myauto_georgia_list'];
 const cities=[...DELIVERY_CITIES];
 export const georgiaFixtureId=(n)=>hash(sources[(n-1)%2]+':'+n).slice(0,24);
-export function georgiaFixtureInputs(count=40,{complete=true,duplicates=2,fractionalRub=.4}={}){
+export function georgiaFixtureInputs(count=40,{complete=true,duplicates=2,fractionalRub=.4,mileageBySourceOfferId={}}={}){
   const items=Array.from({length:count},(_,index)=>{
     const n=index+1,sourceId=complete?sources[index%2]:sources[0],sourceOfferId=String(n);
     return {id:hash(sourceId+':'+sourceOfferId).slice(0,24),market:'georgia',sourceId,sourceOfferId,offerType:'fixed',status:'active',
       make:'Fixture',model:n%2?'Sedan':'Hatch',year:n===1?2014:n===2?null:n===3||n===4?2015:2015+n%12,
-      powerHp:n===count?null:100+n,engineCc:n===count?null:1600,fuel:n===count?null:'petrol',mileageKm:n*5000,sourcePrice:n%10?10000:null,sourceCurrency:'USD',
+      powerHp:n===count?null:100+n,engineCc:n===count?null:1600,fuel:n===count?null:'petrol',mileageKm:Object.hasOwn(mileageBySourceOfferId,sourceOfferId)?mileageBySourceOfferId[sourceOfferId]:n*5000,sourcePrice:n%10?10000:null,sourceCurrency:'USD',
       bodyType:n%2?'sedan':'hatchback',transmission:n%3?'automatic':'manual',drive:n%2?'fwd':'awd',color:n%2?'white':'black',
       updatedAt:at,firstSeenAt:at,images:[],vin:'PRIVATE-VIN',frameNumber:'PRIVATE-FRAME',
       operational:{raw:{fixture:true}},totalRub:null,catalogPricingMode:'seller'};
@@ -87,11 +87,11 @@ export function georgiaFixtureInputs(count=40,{complete=true,duplicates=2,fracti
     offers,dispositions,cityPrices,calculations};
   return {source,context,normalizedSnapshot:snapshot,semanticModels,preparedBatch};
 }
-export async function writeGeorgiaFixtureGeneration(t,{count=40,generationId='gen_georgia_32_1',root,complete=true,fractionalRub=.4}={}){
+export async function writeGeorgiaFixtureGeneration(t,{count=40,generationId='gen_georgia_32_1',root,complete=true,fractionalRub=.4,mileageBySourceOfferId={}}={}){
  const provided=Boolean(root);root ||= await fs.mkdtemp(path.join(os.tmpdir(),'georgia-generation-'));
  if(!provided)t.after(()=>fs.rm(root,{recursive:true,force:true}));
  await fs.mkdir(path.join(root,'generations'),{recursive:true});
- const args=georgiaFixtureInputs(count,{complete,fractionalRub}),outputDirectory=path.join(root,'generations',generationId);
+ const args=georgiaFixtureInputs(count,{complete,fractionalRub,mileageBySourceOfferId}),outputDirectory=path.join(root,'generations',generationId);
  const built=await buildGeorgiaGeneration({...args,generationId,outputDirectory});
  return {...args,...built,root,outputDirectory};
 }
